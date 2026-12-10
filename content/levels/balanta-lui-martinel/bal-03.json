@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-03",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 3,
+  "access": "free",
+  "title": {
+    "ro": "Cinci mere",
+    "en": "Five apples"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5",
+    "prescolar-5-6"
+  ],
+  "subject": "numeratie",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.et2019.E.2.2",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea și formarea mulțimilor echivalente în limitele 1–5.",
+      "en": "Counting and making equal sets within 1–5."
+    },
+    "newConcept": {
+      "ro": "Cantități până la 5.",
+      "en": "Amounts up to 5."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 2 (tot atâtea, până la 3).",
+      "en": "Level 2 (just as many, up to 3)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Câte mere sunt? Pune la fel de multe.",
+      "en": "How many apples are there? Put just as many."
+    },
+    "voice": "bal-03.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Numără merele din stânga: unu, doi, trei, patru, cinci.",
+        "en": "Count the apples on the left: one, two, three, four, five."
+      },
+      "voice": "bal-03.hint-1",
+      "highlight": "pan:left"
+    }
+  ],
+  "success": {
+    "voice": "bal.balanced",
+    "sticker": "scale/sun"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "LA1",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "LA2",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "LA3",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "LA4",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "LA5",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "TA1",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA2",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA3",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA4",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA5",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA6",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA7",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "live",
+      "dropTargets": [
+        "right"
+      ],
+      "freeItemsOnPans": null
+    },
+    "display": {
+      "equation": "none",
+      "pips": false
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 1
+    }
+  },
+  "verified": {
+    "solutions": 1,
+    "examples": [
+      {
+        "left": [],
+        "right": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total": 5
+      }
+    ]
+  }
+}

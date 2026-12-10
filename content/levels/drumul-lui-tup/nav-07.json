@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-07",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 7,
+  "access": "plus",
+  "title": {
+    "ro": "Ocolește piatra",
+    "en": "Go around the rock"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6",
+    "clasa-pregatitoare"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.et2019.A.2.2",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.et2019.E.1.4",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul înțelege că un obstacol blochează drumul direct și caută un drum ocolitor.",
+      "en": "The child understands that an obstacle blocks the direct way and looks for a way around."
+    },
+    "newConcept": {
+      "ro": "Obstacolul: pe aici nu se poate trece.",
+      "en": "The obstacle: you cannot get through here."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 6 (drum din două direcții).",
+      "en": "Level 6 (a path of two directions)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "O piatră îi stă în cale. Ocolește piatra!",
+      "en": "A rock is in the way. Go around the rock!"
+    },
+    "voice": "nav-07.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Piatra închide drumul. Încearcă pe jos.",
+        "en": "The rock blocks the way. Try the way below."
+      },
+      "voice": "nav-07.hint-1",
+      "highlight": "command:down"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "burrow/violet"
+  },
+  "config": {
+    "theme": "meadow-noon",
+    "map": [
+      "S#G",
+      "..."
+    ],
+    "control": {
+      "mode": "direct",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        }
+      ],
+      "slots": null,
+      "speakDirections": true
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    }
+  },
+  "verified": {
+    "minCommands": 4,
+    "hops": 4,
+    "optimalSolutions": 1,
+    "example": [
+      "down",
+      "right",
+      "right",
+      "up"
+    ]
+  }
+}

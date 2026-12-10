@@ -1,0 +1,37 @@
+// Bundle budgets (doc 02 §6): initial JS ≤ 230 kB gzip, each engine chunk ≤ 70 kB, CSS total ≤ 40 kB.
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const DIST = join(import.meta.dirname, '../dist');
+type Chunk = { file: string; imports?: string[]; css?: string[]; isEntry?: boolean; src?: string; dynamicImports?: string[] };
+const manifest = JSON.parse(readFileSync(join(DIST, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;
+const gz = (file: string) => gzipSync(readFileSync(join(DIST, file))).length;
+const kb = (n: number) => `${(n / 1024).toFixed(1)} kB`;
+
+function closure(key: string, seen = new Set<string>()): Set<string> {
+  if (seen.has(key)) return seen;
+  seen.add(key);
+  for (const i of manifest[key]?.imports ?? []) closure(i, seen);
+  return seen;
+}
+const entry = Object.keys(manifest).find((k) => manifest[k]!.isEntry)!;
+const initial = [...closure(entry)].reduce((s, k) => s + gz(manifest[k]!.file), 0);
+const fails: string[] = [];
+console.log(`initial JS  ${kb(initial)} (budget 230 kB)`);
+if (initial > 230 * 1024) fails.push('initial JS over budget');
+
+for (const [key, chunk] of Object.entries(manifest)) {
+  const m = key.match(/src\/engines\/([^/]+)\/index\.ts$/);
+  if (!m) continue;
+  const own = [...closure(key)].filter((k) => !closure(entry).has(k)).reduce((s, k) => s + gz(manifest[k]!.file), 0);
+  console.log(`engine ${m[1]}  ${kb(own)} (budget 70 kB)  ${chunk.file}`);
+  if (own > 70 * 1024) fails.push(`engine ${m[1]} over budget`);
+}
+const assets = join(DIST, 'assets');
+const css = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.css')).reduce((s, f) => s + gz(`assets/${f}`), 0) : 0;
+console.log(`CSS total   ${kb(css)} (budget 40 kB)`);
+if (css > 40 * 1024) fails.push('CSS over budget');
+const fonts = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.woff2')) : [];
+console.log(`fonts       ${fonts.length} file(s)`);
+if (fails.length) { fails.forEach((f) => console.error(f)); process.exit(1); }

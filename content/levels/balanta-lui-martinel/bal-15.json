@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-15",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 15,
+  "access": "plus",
+  "title": {
+    "ro": "Marea cântărire",
+    "en": "The big weigh-in"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2"
+  ],
+  "subject": "adunare-egalitate",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.1.4",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c1.1.6",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c2.1.6",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 5,
+  "pedagogy": {
+    "objective": {
+      "ro": "Sinteză: sume pe ambele talere, trei termeni și mai multe soluții (9 + 8 = 5 + ? + ?).",
+      "en": "Synthesis: sums on both pans, three terms and several solutions (9 + 8 = 5 + ? + ?)."
+    },
+    "newConcept": {
+      "ro": "— (sinteză, fără concept nou).",
+      "en": "— (synthesis, no new concept)."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 11, 12 și 13.",
+      "en": "Levels 11, 12 and 13."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Nouă plus opt. Ce două cuburi lipsesc? Găsește două feluri!",
+      "en": "Nine plus eight. Which two blocks are missing? Find two ways!"
+    },
+    "voice": "bal-15.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Află întâi cât cântăresc împreună nouă și opt.",
+        "en": "First find out how much nine and eight weigh together."
+      },
+      "voice": "bal-15.hint-1",
+      "highlight": "pan:left"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Mai lipsesc doisprezece. Ce două cuburi fac doisprezece?",
+        "en": "Twelve is still missing. Which two blocks make twelve?"
+      },
+      "voice": "bal-15.hint-2",
+      "highlight": "equation"
+    }
+  ],
+  "success": {
+    "voice": "bal.balanced",
+    "sticker": "bear-paw/mint"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "L9",
+        "kind": "block",
+        "value": 9,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "L8",
+        "kind": "block",
+        "value": 8,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "R5",
+        "kind": "block",
+        "value": 5,
+        "at": "right",
+        "locked": true
+      },
+      {
+        "id": "T3",
+        "kind": "block",
+        "value": 3,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T4",
+        "kind": "block",
+        "value": 4,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T6",
+        "kind": "block",
+        "value": 6,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T7",
+        "kind": "block",
+        "value": 7,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T8",
+        "kind": "block",
+        "value": 8,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T9",
+        "kind": "block",
+        "value": 9,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "on-request",
+      "dropTargets": [
+        "right"
+      ],
+      "freeItemsOnPans": {
+        "exact": 2
+      }
+    },
+    "display": {
+      "equation": "compare",
+      "pips": false
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 2
+    }
+  },
+  "verified": {
+    "solutions": 2,
+    "examples": [
+      {
+        "left": [],
+        "right": [
+          4,
+          8
+        ],
+        "total": 17
+      },
+      {
+        "left": [],
+        "right": [
+          3,
+          9
+        ],
+        "total": 17
+      }
+    ]
+  }
+}

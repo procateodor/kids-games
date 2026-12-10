@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-03",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 3,
+  "access": "free",
+  "title": {
+    "ro": "Stânga sau dreapta?",
+    "en": "Left or right?"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5",
+    "prescolar-5-6"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.et2019.A.2.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 1,
+  "pedagogy": {
+    "objective": {
+      "ro": "Discriminarea stânga/dreapta: copilul alege singur direcția corectă dintre două.",
+      "en": "Telling left from right: the child picks the correct direction out of two, unaided."
+    },
+    "newConcept": {
+      "ro": "Alegerea între două direcții.",
+      "en": "Choosing between two directions."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 1–2 (fiecare direcție, separat).",
+      "en": "Levels 1–2 (each direction on its own)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Stânga sau dreapta? Tu alegi drumul!",
+      "en": "Left or right? You choose the way!"
+    },
+    "voice": "nav-03.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Uită-te unde e morcovul. Apoi alege săgeata.",
+        "en": "Look where the carrot is. Then pick an arrow."
+      },
+      "voice": "nav-03.hint-1",
+      "highlight": "goal"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "rock/sun"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "map": [
+      ".S..G"
+    ],
+    "control": {
+      "mode": "direct",
+      "palette": [
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        }
+      ],
+      "slots": null,
+      "speakDirections": true
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    }
+  },
+  "verified": {
+    "minCommands": 3,
+    "hops": 3,
+    "optimalSolutions": 1,
+    "example": [
+      "right",
+      "right",
+      "right"
+    ]
+  }
+}

@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-13",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 13,
+  "access": "plus",
+  "title": {
+    "ro": "Trei cuburi",
+    "en": "Three blocks"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2"
+  ],
+  "subject": "adunare-egalitate",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.1.4",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Adunarea a trei termeni în concentrul 0–20; mai multe soluții posibile.",
+      "en": "Adding three terms within 0–20; several possible solutions."
+    },
+    "newConcept": {
+      "ro": "Sumă cu trei termeni.",
+      "en": "A sum with three terms."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 11 (mai multe feluri de a obține o sumă).",
+      "en": "Level 11 (several ways to make a sum)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Alege trei cuburi care, împreună, fac cincisprezece.",
+      "en": "Choose three blocks that make fifteen together."
+    },
+    "voice": "bal-13.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Alege două cuburi. Cât mai lipsește până la cincisprezece?",
+        "en": "Choose two blocks. How much is missing to make fifteen?"
+      },
+      "voice": "bal-13.hint-1",
+      "highlight": "tray:first"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Încearcă să pornești cu patru și cinci.",
+        "en": "Try starting with four and five."
+      },
+      "voice": "bal-13.hint-2",
+      "highlight": "equation"
+    }
+  ],
+  "success": {
+    "voice": "bal.balanced",
+    "sticker": "scale/mint"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "L15",
+        "kind": "block",
+        "value": 15,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "T3",
+        "kind": "block",
+        "value": 3,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T4",
+        "kind": "block",
+        "value": 4,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T5",
+        "kind": "block",
+        "value": 5,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T6",
+        "kind": "block",
+        "value": 6,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T7",
+        "kind": "block",
+        "value": 7,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T8",
+        "kind": "block",
+        "value": 8,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "on-request",
+      "dropTargets": [
+        "right"
+      ],
+      "freeItemsOnPans": {
+        "exact": 3
+      }
+    },
+    "display": {
+      "equation": "equals",
+      "pips": false
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 1
+    }
+  },
+  "verified": {
+    "solutions": 3,
+    "examples": [
+      {
+        "left": [],
+        "right": [
+          4,
+          5,
+          6
+        ],
+        "total": 15
+      },
+      {
+        "left": [],
+        "right": [
+          3,
+          5,
+          7
+        ],
+        "total": 15
+      },
+      {
+        "left": [],
+        "right": [
+          3,
+          4,
+          8
+        ],
+        "total": 15
+      }
+    ]
+  }
+}

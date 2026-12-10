@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-10",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 10,
+  "access": "free",
+  "title": {
+    "ro": "Două feluri de săgeți",
+    "en": "Two kinds of arrows"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c1.2.1",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Planificarea unui traseu cu schimbare de direcție; numărarea pașilor pe fiecare direcție.",
+      "en": "Planning a route with a change of direction; counting the steps in each direction."
+    },
+    "newConcept": {
+      "ro": "Un plan cu două direcții.",
+      "en": "A plan with two directions."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 9 (planul) și nivelul 6 (drum din două direcții).",
+      "en": "Level 9 (the plan) and level 6 (a path of two directions)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Fă un plan cu două feluri de săgeți.",
+      "en": "Make a plan with two kinds of arrows."
+    },
+    "voice": "nav-10.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Numără: câți pași spre dreapta și câți în sus?",
+        "en": "Count: how many steps to the right, and how many up?"
+      },
+      "voice": "nav-10.hint-1",
+      "highlight": "goal"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Trei săgeți spre dreapta și două în sus.",
+        "en": "Three arrows to the right and two up."
+      },
+      "voice": "nav-10.hint-2",
+      "highlight": "command:right"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "butterfly/violet"
+  },
+  "config": {
+    "theme": "forest-edge",
+    "map": [
+      "...G",
+      "....",
+      "S..."
+    ],
+    "control": {
+      "mode": "program",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        }
+      ],
+      "slots": 6,
+      "speakDirections": false
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    }
+  },
+  "verified": {
+    "minCommands": 5,
+    "hops": 5,
+    "optimalSolutions": 10,
+    "example": [
+      "up",
+      "up",
+      "right",
+      "right",
+      "right"
+    ]
+  }
+}

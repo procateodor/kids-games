@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-10",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 10,
+  "access": "free",
+  "title": {
+    "ro": "Numărul care lipsește",
+    "en": "The missing number"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1"
+  ],
+  "subject": "adunare-egalitate",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.1.6",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c1.1.6",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Aflarea termenului necunoscut: 3 + ? = 8; copilul calculează, apoi verifică pe balanță.",
+      "en": "Finding the unknown term: 3 + ? = 8; the child works it out, then checks on the scale."
+    },
+    "newConcept": {
+      "ro": "Numărul care lipsește stă lângă celălalt termen, nu singur pe taler.",
+      "en": "The missing number sits next to the other term, not alone on a pan."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 9 (scrierea cu + și =).",
+      "en": "Level 9 (writing with + and =)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Trei și încă ceva fac opt. Găsește numărul care lipsește!",
+      "en": "Three and something make eight. Find the missing number!"
+    },
+    "voice": "bal-10.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Cubul care lipsește stă lângă cubul trei.",
+        "en": "The missing block goes next to the three block."
+      },
+      "voice": "bal-10.hint-1",
+      "highlight": "pan:left"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Numără de la trei până la opt. Câți pași ai făcut?",
+        "en": "Count from three up to eight. How many steps did you take?"
+      },
+      "voice": "bal-10.hint-2",
+      "highlight": "equation"
+    }
+  ],
+  "success": {
+    "voice": "bal.balanced",
+    "sticker": "bear-paw/violet"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "L3",
+        "kind": "block",
+        "value": 3,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "R8",
+        "kind": "block",
+        "value": 8,
+        "at": "right",
+        "locked": true
+      },
+      {
+        "id": "T3",
+        "kind": "block",
+        "value": 3,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T4",
+        "kind": "block",
+        "value": 4,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T5",
+        "kind": "block",
+        "value": 5,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T6",
+        "kind": "block",
+        "value": 6,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "on-request",
+      "dropTargets": [
+        "left"
+      ],
+      "freeItemsOnPans": {
+        "exact": 1
+      }
+    },
+    "display": {
+      "equation": "equals",
+      "pips": false
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 1
+    }
+  },
+  "verified": {
+    "solutions": 1,
+    "examples": [
+      {
+        "left": [
+          5
+        ],
+        "right": [],
+        "total": 8
+      }
+    ]
+  }
+}

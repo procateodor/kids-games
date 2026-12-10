@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-02",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 2,
+  "access": "free",
+  "title": {
+    "ro": "Trei și trei",
+    "en": "Three and three"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5",
+    "prescolar-5-6"
+  ],
+  "subject": "numeratie",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.et2019.E.2.2",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 1,
+  "pedagogy": {
+    "objective": {
+      "ro": "Formarea unei mulțimi cu tot atâtea elemente (1–3) prin punere în corespondență și numărare.",
+      "en": "Making a set with just as many items (1–3) by matching one to one and counting."
+    },
+    "newConcept": {
+      "ro": "Numeri și pui „tot atâtea”.",
+      "en": "You count and put “just as many”."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 1 (echilibrul).",
+      "en": "Level 1 (balance)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Numără merele și pune tot atâtea în partea cealaltă.",
+      "en": "Count the apples and put just as many on the other side."
+    },
+    "voice": "bal-02.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Balanța coboară unde sunt mai multe mere. Mai pune un măr.",
+        "en": "The side with more apples goes down. Put one more apple."
+      },
+      "voice": "bal-02.hint-1",
+      "highlight": "tray:first"
+    }
+  ],
+  "success": {
+    "voice": "bal.balanced",
+    "sticker": "number-block/sun"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "LA1",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "LA2",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "LA3",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "TA1",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA2",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA3",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA4",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA5",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "live",
+      "dropTargets": [
+        "right"
+      ],
+      "freeItemsOnPans": null
+    },
+    "display": {
+      "equation": "none",
+      "pips": false
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 1
+    }
+  },
+  "verified": {
+    "solutions": 1,
+    "examples": [
+      {
+        "left": [],
+        "right": [
+          1,
+          1,
+          1
+        ],
+        "total": 3
+      }
+    ]
+  }
+}

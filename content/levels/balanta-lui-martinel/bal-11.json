@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-11",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 11,
+  "access": "free",
+  "title": {
+    "ro": "Prietenii lui zece",
+    "en": "Friends of ten"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1"
+  ],
+  "subject": "adunare-egalitate",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.1.4",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c1.1.4",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Descompunerea lui 10 în perechi de numere; copilul caută mai multe soluții, nu doar una.",
+      "en": "Splitting 10 into pairs of numbers; the child looks for several solutions, not just one."
+    },
+    "newConcept": {
+      "ro": "Aceeași sumă se poate obține în mai multe feluri.",
+      "en": "The same sum can be made in several ways."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 8 (două cuburi fac un număr), cu numere până la 10.",
+      "en": "Level 8 (two blocks make a number), with numbers up to 10."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Zece se poate face în multe feluri. Găsește trei perechi!",
+      "en": "Ten can be made in many ways. Find three pairs!"
+    },
+    "voice": "bal-11.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Alege un cub. Ce cub îi mai trebuie ca să facă zece?",
+        "en": "Pick a block. Which block does it need to make ten?"
+      },
+      "voice": "bal-11.hint-1",
+      "highlight": "tray:first"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 8
+      },
+      "text": {
+        "ro": "Uită-te la perechile găsite. Acum caută una nouă!",
+        "en": "Look at the pairs you found. Now look for a new one!"
+      },
+      "voice": "bal-11.hint-2",
+      "highlight": "found"
+    }
+  ],
+  "success": {
+    "voice": "bal.balanced",
+    "sticker": "apple/mint"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "L10",
+        "kind": "block",
+        "value": 10,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "T1",
+        "kind": "block",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T2",
+        "kind": "block",
+        "value": 2,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T3",
+        "kind": "block",
+        "value": 3,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T4",
+        "kind": "block",
+        "value": 4,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T6",
+        "kind": "block",
+        "value": 6,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T7",
+        "kind": "block",
+        "value": 7,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T8",
+        "kind": "block",
+        "value": 8,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T9",
+        "kind": "block",
+        "value": 9,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "on-request",
+      "dropTargets": [
+        "right"
+      ],
+      "freeItemsOnPans": {
+        "exact": 2
+      }
+    },
+    "display": {
+      "equation": "equals",
+      "pips": false
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 3
+    }
+  },
+  "verified": {
+    "solutions": 4,
+    "examples": [
+      {
+        "left": [],
+        "right": [
+          4,
+          6
+        ],
+        "total": 10
+      },
+      {
+        "left": [],
+        "right": [
+          3,
+          7
+        ],
+        "total": 10
+      },
+      {
+        "left": [],
+        "right": [
+          2,
+          8
+        ],
+        "total": 10
+      },
+      {
+        "left": [],
+        "right": [
+          1,
+          9
+        ],
+        "total": 10
+      }
+    ]
+  }
+}

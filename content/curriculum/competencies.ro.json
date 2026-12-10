@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "note": "The verbatim official wording (text, page) was in Appendix A of the implementation plan, which was not available to this session. Every entry keeps text null and textStatus 'pending-verbatim' until a person copies the wording from the official document. Never fill these fields from memory (rule 8 of the briefing). See DECISIONS.md D-002.",
+  "sources": {
+    "et2019": {
+      "title": "Curriculum pentru educația timpurie (2019)",
+      "act": null,
+      "grades": ["prescolar-3-5", "prescolar-5-6"]
+    },
+    "mem": {
+      "title": "Programa școlară pentru disciplina Matematică și explorarea mediului, clasa pregătitoare, clasa I și clasa a II-a (2013)",
+      "act": null,
+      "grades": ["clasa-pregatitoare", "clasa-1", "clasa-2"]
+    },
+    "mat": {
+      "title": "Programa școlară pentru disciplina Matematică, clasele a III-a – a IV-a",
+      "act": null,
+      "grades": ["clasa-3", "clasa-4"]
+    }
+  },
+  "competencies": [
+    { "id": "ro.et2019.A.2.2", "source": "et2019", "code": "ET 2019 · A 2.2", "grades": ["prescolar-3-5", "prescolar-5-6"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.et2019.E.1.4", "source": "et2019", "code": "ET 2019 · E 1.4", "grades": ["prescolar-3-5", "prescolar-5-6"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.et2019.E.2.1", "source": "et2019", "code": "ET 2019 · E 2.1", "grades": ["prescolar-3-5", "prescolar-5-6"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.et2019.E.2.2", "source": "et2019", "code": "ET 2019 · E 2.2", "grades": ["prescolar-3-5", "prescolar-5-6"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.cp.1.1", "source": "mem", "code": "MEM · CP · 1.1", "grades": ["clasa-pregatitoare"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.cp.1.4", "source": "mem", "code": "MEM · CP · 1.4", "grades": ["clasa-pregatitoare"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.cp.1.6", "source": "mem", "code": "MEM · CP · 1.6", "grades": ["clasa-pregatitoare"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.cp.2.1", "source": "mem", "code": "MEM · CP · 2.1", "grades": ["clasa-pregatitoare"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.c1.1.2", "source": "mem", "code": "MEM · I · 1.2", "grades": ["clasa-1"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.c1.1.4", "source": "mem", "code": "MEM · I · 1.4", "grades": ["clasa-1"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.c1.1.5", "source": "mem", "code": "MEM · I · 1.5", "grades": ["clasa-1"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.c1.1.6", "source": "mem", "code": "MEM · I · 1.6", "grades": ["clasa-1"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.c1.2.1", "source": "mem", "code": "MEM · I · 2.1", "grades": ["clasa-1"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.c1.4.2", "source": "mem", "code": "MEM · I · 4.2", "grades": ["clasa-1"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.c2.1.5", "source": "mem", "code": "MEM · II · 1.5", "grades": ["clasa-2"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.c2.1.6", "source": "mem", "code": "MEM · II · 1.6", "grades": ["clasa-2"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mem.c2.2.1", "source": "mem", "code": "MEM · II · 2.1", "grades": ["clasa-2"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
+    { "id": "ro.mat.c3.3.1", "source": "mat", "code": "MAT · III · 3.1", "grades": ["clasa-3"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" }
+  ]
+}

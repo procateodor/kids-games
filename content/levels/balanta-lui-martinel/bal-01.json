@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-01",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 1,
+  "access": "free",
+  "title": {
+    "ro": "Un măr și încă un măr",
+    "en": "One apple and one more"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5",
+    "prescolar-5-6"
+  ],
+  "subject": "numeratie",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.2",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 1,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul descoperă ce înseamnă „balanța stă dreaptă”: aceeași cantitate pe ambele talere.",
+      "en": "The child discovers what “the scale is level” means: the same amount on both pans."
+    },
+    "newConcept": {
+      "ro": "Echilibrul: la fel de mult în stânga și în dreapta.",
+      "en": "Balance: just as much on the left as on the right."
+    },
+    "buildsOn": {
+      "ro": "—",
+      "en": "—"
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Pune un măr pe talerul gol, ca balanța să stea dreaptă.",
+      "en": "Put an apple on the empty pan, so the scale is level."
+    },
+    "voice": "bal-01.intro"
+  },
+  "demo": {
+    "kind": "ghost-drag",
+    "from": "tray:first",
+    "to": "pan:right"
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Ia un măr din coș și pune-l pe taler.",
+        "en": "Take an apple from the basket and put it on the pan."
+      },
+      "voice": "bal-01.hint-1",
+      "highlight": "tray:first"
+    }
+  ],
+  "success": {
+    "voice": "bal.balanced",
+    "sticker": "apple/sun"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "LA1",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "TA1",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA2",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "live",
+      "dropTargets": [
+        "right"
+      ],
+      "freeItemsOnPans": null
+    },
+    "display": {
+      "equation": "none",
+      "pips": false
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 1
+    }
+  },
+  "verified": {
+    "solutions": 1,
+    "examples": [
+      {
+        "left": [],
+        "right": [
+          1
+        ],
+        "total": 1
+      }
+    ]
+  }
+}

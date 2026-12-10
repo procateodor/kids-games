@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-11",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 11,
+  "access": "free",
+  "title": {
+    "ro": "Atenție la pietre",
+    "en": "Mind the rocks"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1",
+    "clasa-2"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c1.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c1.4.2",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c2.2.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Planificarea în jurul obstacolelor și corectarea planului după o încercare nereușită (depanare).",
+      "en": "Planning around obstacles and fixing the plan after a failed try (debugging)."
+    },
+    "newConcept": {
+      "ro": "Planul trebuie să ocolească obstacolele; dacă Țup se lovește, repari planul.",
+      "en": "The plan must go around obstacles; if Țup bumps into something, you fix the plan."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 10 (plan cu două direcții) și nivelul 7 (obstacol).",
+      "en": "Level 10 (a plan with two directions) and level 7 (obstacle)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Atenție la pietre! Gândește drumul înainte să pornești.",
+      "en": "Mind the rocks! Think about the way before you start."
+    },
+    "voice": "nav-11.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Pietrele închid drumul de sus. Încearcă pe jos.",
+        "en": "The rocks block the way at the top. Try the way below."
+      },
+      "voice": "nav-11.hint-1",
+      "highlight": "goal"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Coboară de două ori, mergi de trei ori spre dreapta, apoi urcă.",
+        "en": "Go down twice, go right three times, then go up."
+      },
+      "voice": "nav-11.hint-2",
+      "highlight": "command:down"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "carrot/mint"
+  },
+  "config": {
+    "theme": "forest-edge",
+    "map": [
+      "S.#.",
+      "..#G",
+      "...."
+    ],
+    "control": {
+      "mode": "program",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        }
+      ],
+      "slots": 7,
+      "speakDirections": false
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    }
+  },
+  "verified": {
+    "minCommands": 6,
+    "hops": 6,
+    "optimalSolutions": 3,
+    "example": [
+      "down",
+      "down",
+      "right",
+      "right",
+      "right",
+      "up"
+    ]
+  }
+}

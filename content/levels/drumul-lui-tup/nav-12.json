@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-12",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 12,
+  "access": "free",
+  "title": {
+    "ro": "Morcovul din drum",
+    "en": "The carrot on the way"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c1.4.2",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c2.2.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Un traseu cu punct intermediar: ordinea pașilor contează (întâi morcovul, apoi vizuina).",
+      "en": "A route with a stop on the way: the order of the steps matters (first the carrot, then the burrow)."
+    },
+    "newConcept": {
+      "ro": "Obiectiv în doi pași: aduni morcovul, apoi mergi acasă.",
+      "en": "A two-step goal: you collect the carrot, then you go home."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 11 (plan cu obstacole).",
+      "en": "Level 11 (a plan with obstacles)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Ia morcovul, apoi du-l pe Țup acasă, la vizuină.",
+      "en": "Get the carrot, then take Țup home to the burrow."
+    },
+    "voice": "nav-12.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Treci întâi pe la morcov.",
+        "en": "Go past the carrot first."
+      },
+      "voice": "nav-12.hint-1",
+      "highlight": "collectible:0"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Vizuina se deschide doar după ce Țup are morcovul.",
+        "en": "The burrow opens only after Țup has the carrot."
+      },
+      "voice": "nav-12.hint-2",
+      "highlight": "goal"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.burrow",
+    "sticker": "burrow/mint"
+  },
+  "config": {
+    "theme": "forest-edge",
+    "map": [
+      "S.C.",
+      "...H"
+    ],
+    "control": {
+      "mode": "program",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        }
+      ],
+      "slots": 5,
+      "speakDirections": false
+    },
+    "rules": {
+      "collectAllBeforeGoal": true
+    }
+  },
+  "verified": {
+    "minCommands": 4,
+    "hops": 4,
+    "optimalSolutions": 2,
+    "example": [
+      "right",
+      "right",
+      "down",
+      "right"
+    ]
+  }
+}

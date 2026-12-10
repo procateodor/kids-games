@@ -1,0 +1,26 @@
+{
+  "app": {
+    "name": "Poiana",
+    "title": "Poiana — games for learning",
+    "tagline": "Games in which children learn by moving, trying and discovering.",
+    "letters": "Romanian letters: ă â î ș ț Ă Â Î Ș Ț"
+  },
+  "language": {
+    "label": "Limbă / Language",
+    "ro": "Română",
+    "en": "English",
+    "switchTo": "Change the language to {{language}}"
+  },
+  "count": {
+    "level_one": "{{count}} level",
+    "level_other": "{{count}} levels",
+    "game_one": "{{count}} game",
+    "game_other": "{{count}} games",
+    "sticker_one": "{{count}} sticker",
+    "sticker_other": "{{count}} stickers",
+    "hint_one": "{{count}} hint",
+    "hint_other": "{{count}} hints",
+    "retry_one": "{{count}} retry",
+    "retry_other": "{{count}} retries"
+  }
+}

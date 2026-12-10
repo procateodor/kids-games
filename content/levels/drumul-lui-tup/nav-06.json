@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-06",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 6,
+  "access": "plus",
+  "title": {
+    "ro": "După colț",
+    "en": "Around the corner"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6",
+    "clasa-pregatitoare"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.et2019.A.2.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Combinarea a două direcții pentru a ajunge la o țintă aflată pe diagonală; mai multe drumuri corecte.",
+      "en": "Combining two directions to reach a target that lies diagonally; several correct paths."
+    },
+    "newConcept": {
+      "ro": "Un drum făcut din două direcții.",
+      "en": "A path made of two directions."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 1–5 (cele patru direcții, pe rând).",
+      "en": "Levels 1–5 (the four directions, one at a time)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Morcovul e sus, în dreapta. Ai nevoie de două feluri de săgeți!",
+      "en": "The carrot is up on the right. Use two kinds of arrows!"
+    },
+    "voice": "nav-06.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Du-l pe Țup întâi în sus. Apoi vezi încotro e morcovul.",
+        "en": "Take Țup up first. Then see which way the carrot is."
+      },
+      "voice": "nav-06.hint-1",
+      "highlight": "command:up"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "carrot/violet"
+  },
+  "config": {
+    "theme": "meadow-noon",
+    "map": [
+      "..G",
+      "...",
+      "S.."
+    ],
+    "control": {
+      "mode": "direct",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        }
+      ],
+      "slots": null,
+      "speakDirections": true
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    }
+  },
+  "verified": {
+    "minCommands": 4,
+    "hops": 4,
+    "optimalSolutions": 6,
+    "example": [
+      "up",
+      "up",
+      "right",
+      "right"
+    ]
+  }
+}

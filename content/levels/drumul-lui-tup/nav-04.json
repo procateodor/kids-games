@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-04",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 4,
+  "access": "free",
+  "title": {
+    "ro": "Sus, la morcov",
+    "en": "Up to the carrot"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5",
+    "prescolar-5-6"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.et2019.A.2.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 1,
+  "pedagogy": {
+    "objective": {
+      "ro": "Asocierea cuvântului „sus” cu direcția pe verticală.",
+      "en": "Linking the word “up” with the vertical direction."
+    },
+    "newConcept": {
+      "ro": "Direcția sus.",
+      "en": "The direction up."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 1–3 (mecanica săriturii).",
+      "en": "Levels 1–3 (how hopping works)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Morcovul e sus. Apasă săgeata în sus!",
+      "en": "The carrot is up there. Press the up arrow!"
+    },
+    "voice": "nav-04.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "command:up",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Apasă săgeata albastră. Țup sare în sus.",
+        "en": "Press the blue arrow. Țup hops up."
+      },
+      "voice": "nav-04.hint-1",
+      "highlight": "command:up"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "bush/sun"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "map": [
+      "G",
+      ".",
+      "S"
+    ],
+    "control": {
+      "mode": "direct",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        }
+      ],
+      "slots": null,
+      "speakDirections": true
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    }
+  },
+  "verified": {
+    "minCommands": 2,
+    "hops": 2,
+    "optimalSolutions": 1,
+    "example": [
+      "up",
+      "up"
+    ]
+  }
+}

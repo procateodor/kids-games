@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-05",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 5,
+  "access": "plus",
+  "title": {
+    "ro": "Sus sau jos?",
+    "en": "Up or down?"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5",
+    "prescolar-5-6"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.et2019.A.2.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Introducerea direcției „jos” și discriminarea sus/jos.",
+      "en": "Introducing the direction “down” and telling up from down."
+    },
+    "newConcept": {
+      "ro": "Direcția jos.",
+      "en": "The direction down."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 4 (sus) și nivelul 3 (alegerea între două direcții).",
+      "en": "Level 4 (up) and level 3 (choosing between two directions)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Acum morcovul e jos. Du-l pe Țup la morcov!",
+      "en": "Now the carrot is down below. Take Țup to the carrot!"
+    },
+    "voice": "nav-05.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "command:down",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Uită-te unde e morcovul: sus sau jos?",
+        "en": "Look where the carrot is: up or down?"
+      },
+      "voice": "nav-05.hint-1",
+      "highlight": "goal"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "butterfly/sun"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "map": [
+      ".",
+      "S",
+      ".",
+      "G"
+    ],
+    "control": {
+      "mode": "direct",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        }
+      ],
+      "slots": null,
+      "speakDirections": true
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    }
+  },
+  "verified": {
+    "minCommands": 2,
+    "hops": 2,
+    "optimalSolutions": 1,
+    "example": [
+      "down",
+      "down"
+    ]
+  }
+}

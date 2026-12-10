@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-09",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 9,
+  "access": "free",
+  "title": {
+    "ro": "Planul lui Țup",
+    "en": "Țup’s plan"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c1.2.1",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Trecerea de la mișcare directă la planificare: copilul construiește întâi șirul de comenzi, apoi îl pornește.",
+      "en": "Moving from direct movement to planning: the child first builds the row of commands, then starts it."
+    },
+    "newConcept": {
+      "ro": "Planul: pui săgețile în șir, apoi apeși „Pornește”.",
+      "en": "The plan: you put the arrows in a row, then press “Go”."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 1–8 (direcțiile); o singură direcție, ca atenția să rămână pe ideea de plan.",
+      "en": "Levels 1–8 (the directions); one direction only, so attention stays on the idea of a plan."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Acum faci un plan. Pune săgețile în șir, apoi apasă pe Pornește.",
+      "en": "Now you make a plan. Put the arrows in a row, then press Go."
+    },
+    "voice": "nav-09.intro"
+  },
+  "demo": {
+    "kind": "ghost-program",
+    "commands": [
+      "right",
+      "right",
+      "right"
+    ],
+    "thenTap": "run"
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Numără pașii până la morcov.",
+        "en": "Count the steps to the carrot."
+      },
+      "voice": "nav-09.hint-1",
+      "highlight": "goal"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Țup are nevoie de trei săgeți spre dreapta.",
+        "en": "Țup needs three arrows pointing right."
+      },
+      "voice": "nav-09.hint-2",
+      "highlight": "command:right"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "bush/violet"
+  },
+  "config": {
+    "theme": "forest-edge",
+    "map": [
+      "S..G"
+    ],
+    "control": {
+      "mode": "program",
+      "palette": [
+        {
+          "dir": "right",
+          "times": 1
+        }
+      ],
+      "slots": 3,
+      "speakDirections": false
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    }
+  },
+  "verified": {
+    "minCommands": 3,
+    "hops": 3,
+    "optimalSolutions": 1,
+    "example": [
+      "right",
+      "right",
+      "right"
+    ]
+  }
+}

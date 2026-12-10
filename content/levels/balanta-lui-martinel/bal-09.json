@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-09",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 9,
+  "access": "free",
+  "title": {
+    "ro": "Semnul egal",
+    "en": "The equals sign"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1"
+  ],
+  "subject": "adunare-egalitate",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.1.4",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.cp.1.6",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Citirea scrierii matematice a ceea ce se vede pe balanță: 4 + 2 = 6; semnul „=” înseamnă „cântărește la fel”.",
+      "en": "Reading the written maths for what is on the scale: 4 + 2 = 6; the “=” sign means “weighs the same”."
+    },
+    "newConcept": {
+      "ro": "Scrierea cu + și =, afișată deasupra balanței.",
+      "en": "Writing with + and =, shown above the scale."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 8 (două numere fac împreună un număr).",
+      "en": "Level 8 (two numbers together make a number)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Patru plus doi. Care cub cântărește la fel?",
+      "en": "Four plus two. Which block weighs the same?"
+    },
+    "voice": "bal-09.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Uită-te deasupra balanței. Acolo scrie ce e pe talere.",
+        "en": "Look above the scale. It shows what is on the pans."
+      },
+      "voice": "bal-09.hint-1",
+      "highlight": "equation"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Pornește de la patru și numără încă doi pași.",
+        "en": "Start from four and count two more steps."
+      },
+      "voice": "bal-09.hint-2",
+      "highlight": "pan:left"
+    }
+  ],
+  "success": {
+    "voice": "bal.balanced",
+    "sticker": "sack/violet"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "L4",
+        "kind": "block",
+        "value": 4,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "L2",
+        "kind": "block",
+        "value": 2,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "T3",
+        "kind": "block",
+        "value": 3,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T5",
+        "kind": "block",
+        "value": 5,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T6",
+        "kind": "block",
+        "value": 6,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T7",
+        "kind": "block",
+        "value": 7,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "on-request",
+      "dropTargets": [
+        "right"
+      ],
+      "freeItemsOnPans": {
+        "exact": 1
+      }
+    },
+    "display": {
+      "equation": "equals",
+      "pips": false
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 1
+    }
+  },
+  "verified": {
+    "solutions": 1,
+    "examples": [
+      {
+        "left": [],
+        "right": [
+          6
+        ],
+        "total": 6
+      }
+    ]
+  }
+}

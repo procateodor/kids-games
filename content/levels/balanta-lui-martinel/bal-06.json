@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-06",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 6,
+  "access": "plus",
+  "title": {
+    "ro": "Care cub se potrivește?",
+    "en": "Which block fits?"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6",
+    "clasa-pregatitoare"
+  ],
+  "subject": "numeratie",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.cp.1.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Alegerea cifrei care corespunde unei cantități numărate (drumul invers față de nivelul 5).",
+      "en": "Choosing the digit that matches a counted amount (the reverse of level 5)."
+    },
+    "newConcept": {
+      "ro": "Alegi cifra potrivită pentru o cantitate.",
+      "en": "You choose the right digit for an amount."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 5 (cifră → cantitate).",
+      "en": "Level 5 (digit → amount)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Numără merele. Care cub are același număr?",
+      "en": "Count the apples. Which block has the same number?"
+    },
+    "voice": "bal-06.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Numără merele, apoi bulinele de pe cuburi.",
+        "en": "Count the apples, then the dots on the blocks."
+      },
+      "voice": "bal-06.hint-1",
+      "highlight": "pan:left"
+    }
+  ],
+  "success": {
+    "voice": "bal.balanced",
+    "sticker": "apple/violet"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "LA1",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "LA2",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "LA3",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "LA4",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "T2",
+        "kind": "block",
+        "value": 2,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T3",
+        "kind": "block",
+        "value": 3,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T4",
+        "kind": "block",
+        "value": 4,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T5",
+        "kind": "block",
+        "value": 5,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "live",
+      "dropTargets": [
+        "right"
+      ],
+      "freeItemsOnPans": {
+        "exact": 1
+      }
+    },
+    "display": {
+      "equation": "none",
+      "pips": true
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 1
+    }
+  },
+  "verified": {
+    "solutions": 1,
+    "examples": [
+      {
+        "left": [],
+        "right": [
+          4
+        ],
+        "total": 4
+      }
+    ]
+  }
+}

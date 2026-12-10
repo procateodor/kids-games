@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-07",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 7,
+  "access": "plus",
+  "title": {
+    "ro": "Până la zece",
+    "en": "Up to ten"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6",
+    "clasa-pregatitoare"
+  ],
+  "subject": "numeratie",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.cp.1.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea în limitele 1–10 și formarea unei mulțimi după un număr dat.",
+      "en": "Counting within 1–10 and making a set for a given number."
+    },
+    "newConcept": {
+      "ro": "Cantități până la 10.",
+      "en": "Amounts up to 10."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 5 (cubul cu număr), cu numere mai mari.",
+      "en": "Level 5 (the number block), with larger numbers."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Cubul are numărul șapte. Pune tot atâtea mere.",
+      "en": "The block has the number seven. Put just as many apples."
+    },
+    "voice": "bal-07.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Numără cu voce tare în timp ce pui merele.",
+        "en": "Count out loud while you put the apples."
+      },
+      "voice": "bal-07.hint-1",
+      "highlight": "tray:first"
+    }
+  ],
+  "success": {
+    "voice": "bal.balanced",
+    "sticker": "number-block/violet"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "L7",
+        "kind": "block",
+        "value": 7,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "TA1",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA2",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA3",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA4",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA5",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA6",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA7",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA8",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA9",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "TA10",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "live",
+      "dropTargets": [
+        "right"
+      ],
+      "freeItemsOnPans": null
+    },
+    "display": {
+      "equation": "none",
+      "pips": true
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 1
+    }
+  },
+  "verified": {
+    "solutions": 1,
+    "examples": [
+      {
+        "left": [],
+        "right": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total": 7
+      }
+    ]
+  }
+}

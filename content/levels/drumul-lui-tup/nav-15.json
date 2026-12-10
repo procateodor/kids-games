@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-15",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 15,
+  "access": "plus",
+  "title": {
+    "ro": "Marea aventură",
+    "en": "The big adventure"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-2",
+    "clasa-3"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.c2.2.1",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c2.1.5",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mat.c3.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 5,
+  "pedagogy": {
+    "objective": {
+      "ro": "Sinteză: traseu cu doi morcovi, obstacole, blocuri cu repetare și locuri limitate.",
+      "en": "Synthesis: a route with two carrots, obstacles, repeating arrows and limited places."
+    },
+    "newConcept": {
+      "ro": "— (sinteză, fără concept nou).",
+      "en": "— (synthesis, no new concept)."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 11–14.",
+      "en": "Levels 11–14."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Adună amândoi morcovii, apoi du-l pe Țup acasă. Succes!",
+      "en": "Collect both carrots, then take Țup home. Good luck!"
+    },
+    "voice": "nav-15.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Începe cu morcovul de sus.",
+        "en": "Start with the carrot at the top."
+      },
+      "voice": "nav-15.hint-1",
+      "highlight": "collectible:0"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Săgeata cu ori trei te duce direct la primul morcov.",
+        "en": "The times-three arrow takes you straight to the first carrot."
+      },
+      "voice": "nav-15.hint-2",
+      "highlight": "command:right*3"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.burrow",
+    "sticker": "butterfly/mint"
+  },
+  "config": {
+    "theme": "sunset",
+    "map": [
+      "S..C.#",
+      ".##..#",
+      "...#C.",
+      "#....H"
+    ],
+    "control": {
+      "mode": "program",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 2
+        },
+        {
+          "dir": "right",
+          "times": 3
+        },
+        {
+          "dir": "down",
+          "times": 2
+        }
+      ],
+      "slots": 6,
+      "speakDirections": false
+    },
+    "rules": {
+      "collectAllBeforeGoal": true
+    }
+  },
+  "verified": {
+    "minCommands": 5,
+    "hops": 8,
+    "optimalSolutions": 27,
+    "example": [
+      "right",
+      "right*3",
+      "down",
+      "down*2",
+      "right"
+    ]
+  }
+}

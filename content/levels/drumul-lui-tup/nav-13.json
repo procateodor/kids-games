@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-13",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 13,
+  "access": "plus",
+  "title": {
+    "ro": "Cel mai scurt drum",
+    "en": "The shortest way"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c2.2.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Compararea a două trasee posibile (șase și opt pași) și alegerea celui mai scurt, cu un număr limitat de comenzi.",
+      "en": "Comparing two possible routes (six and eight steps) and choosing the shorter one, with a limited number of commands."
+    },
+    "newConcept": {
+      "ro": "Număr limitat de locuri în plan: cauți drumul cel mai scurt.",
+      "en": "A limited number of places in the plan: you look for the shortest way."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 11–12.",
+      "en": "Levels 11–12."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Ai doar șase locuri. Găsește cel mai scurt drum!",
+      "en": "You have only six places. Find the shortest way!"
+    },
+    "voice": "nav-13.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Sunt două drumuri. Numără pașii pe fiecare.",
+        "en": "There are two ways. Count the steps on each."
+      },
+      "voice": "nav-13.hint-1",
+      "highlight": "goal"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Drumul pe sus are șase pași. Cel pe jos are opt.",
+        "en": "The way over the top has six steps. The one below has eight."
+      },
+      "voice": "nav-13.hint-2",
+      "highlight": "command:up"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "rock/mint"
+  },
+  "config": {
+    "theme": "sunset",
+    "map": [
+      ".....",
+      "S###G",
+      ".#...",
+      "...#."
+    ],
+    "control": {
+      "mode": "program",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        }
+      ],
+      "slots": 6,
+      "speakDirections": false
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    }
+  },
+  "verified": {
+    "minCommands": 6,
+    "hops": 6,
+    "optimalSolutions": 1,
+    "example": [
+      "up",
+      "right",
+      "right",
+      "right",
+      "right",
+      "down"
+    ]
+  }
+}

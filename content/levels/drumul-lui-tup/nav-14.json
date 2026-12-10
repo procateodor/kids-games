@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-14",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 14,
+  "access": "plus",
+  "title": {
+    "ro": "Săgeata care repetă",
+    "en": "The repeating arrow"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2",
+    "clasa-3"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c1.1.5",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Repetarea unei comenzi ca adunare repetată: „de două ori câte trei salturi” fac șase salturi.",
+      "en": "Repeating a command as repeated addition: “two times three hops” make six hops."
+    },
+    "newConcept": {
+      "ro": "Săgeata care repetă (×2, ×3).",
+      "en": "The repeating arrow (×2, ×3)."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 13 (locuri limitate), pe un traseu drept, ca atenția să rămână pe repetare.",
+      "en": "Level 13 (limited places), on a straight route, so attention stays on repeating."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Săgeata cu ori trei îl face pe Țup să sară de trei ori.",
+      "en": "The times-three arrow makes Țup hop three times."
+    },
+    "voice": "nav-14.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "command:right*3",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Sunt șase pași până la morcov și doar două locuri.",
+        "en": "It is six steps to the carrot, and there are only two places."
+      },
+      "voice": "nav-14.hint-1",
+      "highlight": "goal"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Folosește de două ori săgeata cu ori trei.",
+        "en": "Use the times-three arrow twice."
+      },
+      "voice": "nav-14.hint-2",
+      "highlight": "command:right*3"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "bush/mint"
+  },
+  "config": {
+    "theme": "sunset",
+    "map": [
+      "S.....G"
+    ],
+    "control": {
+      "mode": "program",
+      "palette": [
+        {
+          "dir": "right",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 2
+        },
+        {
+          "dir": "right",
+          "times": 3
+        }
+      ],
+      "slots": 2,
+      "speakDirections": false
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    }
+  },
+  "verified": {
+    "minCommands": 2,
+    "hops": 6,
+    "optimalSolutions": 1,
+    "example": [
+      "right*3",
+      "right*3"
+    ]
+  }
+}

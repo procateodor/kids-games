@@ -1,0 +1,17 @@
+node_modules
+dist
+dev-dist
+coverage
+playwright-report
+test-results
+storybook-static
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+apps/web/src/content/levels/
+apps/web/src/content/curriculum/
+apps/web/src/content/voice/
+apps/web/src/content/levels-index.generated.json
+apps/api/content-plus/

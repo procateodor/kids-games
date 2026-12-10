@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-08",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 8,
+  "access": "plus",
+  "title": {
+    "ro": "Prin poiană",
+    "en": "Through the meadow"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6",
+    "clasa-pregatitoare"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.et2019.A.2.2",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.et2019.E.1.4",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Consolidare: un drum mai lung, cu obstacole, parcurs pas cu pas.",
+      "en": "Practice: a longer path with obstacles, taken step by step."
+    },
+    "newConcept": {
+      "ro": "— (consolidare, fără concept nou).",
+      "en": "— (practice, no new concept)."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 6–7.",
+      "en": "Levels 6–7."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Găsește drumul printre tufișuri, până la morcov.",
+      "en": "Find the way between the bushes, all the way to the carrot."
+    },
+    "voice": "nav-08.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Tufișurile închid drumul. Caută un loc liber pe jos.",
+        "en": "The bushes block the way. Look for a free spot below."
+      },
+      "voice": "nav-08.hint-1",
+      "highlight": "command:down"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "rock/violet"
+  },
+  "config": {
+    "theme": "meadow-noon",
+    "map": [
+      "S.B..",
+      "..B.G",
+      "....."
+    ],
+    "control": {
+      "mode": "direct",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        }
+      ],
+      "slots": null,
+      "speakDirections": true
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    }
+  },
+  "verified": {
+    "minCommands": 7,
+    "hops": 7,
+    "optimalSolutions": 6,
+    "example": [
+      "down",
+      "down",
+      "right",
+      "right",
+      "right",
+      "up",
+      "right"
+    ]
+  }
+}

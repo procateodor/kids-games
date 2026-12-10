@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-08",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 8,
+  "access": "free",
+  "title": {
+    "ro": "Două cuburi fac cinci",
+    "en": "Two blocks make five"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1"
+  ],
+  "subject": "adunare-egalitate",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.1.4",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Compunerea unui număr din două numere mai mici; există mai multe soluții corecte.",
+      "en": "Composing a number from two smaller numbers; there are several correct solutions."
+    },
+    "newConcept": {
+      "ro": "Două numere împreună fac un alt număr. Întâi te gândești, apoi cântărești.",
+      "en": "Two numbers together make another number. First you think, then you weigh."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 5–7 (cuburile cu numere).",
+      "en": "Levels 5–7 (the number blocks)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Pune două cuburi care fac cinci. Apoi apasă pe Cântărește.",
+      "en": "Put two blocks that make five. Then press Weigh."
+    },
+    "voice": "bal-08.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "weigh",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Pune un cub și gândește-te cât mai lipsește până la cinci.",
+        "en": "Put one block and think how much is still missing to make five."
+      },
+      "voice": "bal-08.hint-1",
+      "highlight": "tray:first"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Dacă talerul din dreapta coboară, ia un cub mai mic.",
+        "en": "If the right pan goes down, take a smaller block."
+      },
+      "voice": "bal-08.hint-2",
+      "highlight": "pan:right"
+    }
+  ],
+  "success": {
+    "voice": "bal.balanced",
+    "sticker": "scale/violet"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "L5",
+        "kind": "block",
+        "value": 5,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "T1",
+        "kind": "block",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T2",
+        "kind": "block",
+        "value": 2,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T3",
+        "kind": "block",
+        "value": 3,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T4",
+        "kind": "block",
+        "value": 4,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "on-request",
+      "dropTargets": [
+        "right"
+      ],
+      "freeItemsOnPans": {
+        "exact": 2
+      }
+    },
+    "display": {
+      "equation": "none",
+      "pips": true
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 1
+    }
+  },
+  "verified": {
+    "solutions": 2,
+    "examples": [
+      {
+        "left": [],
+        "right": [
+          2,
+          3
+        ],
+        "total": 5
+      },
+      {
+        "left": [],
+        "right": [
+          1,
+          4
+        ],
+        "total": 5
+      }
+    ]
+  }
+}

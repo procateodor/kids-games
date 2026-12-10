@@ -1,0 +1,31 @@
+{
+  "app": {
+    "name": "Poiana",
+    "title": "Poiana — jocuri de învățat",
+    "tagline": "Jocuri în care copiii învață mișcând, încercând și descoperind.",
+    "letters": "Litere românești: ă â î ș ț Ă Â Î Ș Ț"
+  },
+  "language": {
+    "label": "Limbă / Language",
+    "ro": "Română",
+    "en": "English",
+    "switchTo": "Schimbă limba în {{language}}"
+  },
+  "count": {
+    "level_one": "{{count}} nivel",
+    "level_few": "{{count}} niveluri",
+    "level_other": "{{count}} de niveluri",
+    "game_one": "{{count}} joc",
+    "game_few": "{{count}} jocuri",
+    "game_other": "{{count}} de jocuri",
+    "sticker_one": "{{count}} abțibild",
+    "sticker_few": "{{count}} abțibilduri",
+    "sticker_other": "{{count}} de abțibilduri",
+    "hint_one": "{{count}} indiciu",
+    "hint_few": "{{count}} indicii",
+    "hint_other": "{{count}} de indicii",
+    "retry_one": "{{count}} reîncercare",
+    "retry_few": "{{count}} reîncercări",
+    "retry_other": "{{count}} de reîncercări"
+  }
+}

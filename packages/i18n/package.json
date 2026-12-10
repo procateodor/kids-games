@@ -1,0 +1,21 @@
+{
+  "name": "@poiana/i18n",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./locales/*": "./src/locales/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "tsx scripts/check-catalogues.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  },
+  "dependencies": {
+    "i18next": "^27.2.11",
+    "i18next-resources-to-backend": "^1.3.0"
+  }
+}

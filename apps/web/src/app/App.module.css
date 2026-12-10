@@ -1,0 +1,5 @@
+.page { max-width: 62ch; margin: 10vh auto; padding: 32px; color: #241f47; background: #fff9ee; }
+.title { font-family: 'Baloo 2 Variable', system-ui, sans-serif; font-weight: 700; font-size: 48px; margin: 0; }
+.text { font-family: 'Nunito Variable', system-ui, sans-serif; font-weight: 500; font-size: 20px; line-height: 1.5; }
+.button { font: 700 22px 'Baloo 2 Variable', system-ui, sans-serif; min-height: 56px; padding: 0 24px; border-radius: 20px;
+  border: 0; background: #6b4de6; color: #fff; cursor: pointer; }
