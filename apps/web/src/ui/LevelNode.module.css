@@ -9,6 +9,9 @@
 .suggested::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 4px solid var(--accent-edge);
   animation: ring 1600ms var(--ease-out) infinite; pointer-events: none; }
 .numeral { line-height: 1; }
+.sticker { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.sticker > span { box-shadow: none !important; }
+.node:has(.sticker) .badge { z-index: 1; }
 .badge { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 30%; height: 30%; border-radius: 50%;
   background: var(--progress-fill); color: var(--action-label); box-shadow: 0 0 0 2px var(--surface-card); }
 .dot { position: absolute; bottom: 8%; right: 8%; width: 10px; height: 10px; border-radius: 50%; background: var(--status-retry-text); }

@@ -1,0 +1,78 @@
+{
+  "title": "Class progress",
+  "className": "Class name",
+  "deviceNote": "Progress is saved on this device only.",
+  "summary": {
+    "label": "At a glance",
+    "games": "Games played",
+    "levels": "Levels finished",
+    "levelsValue": "{{done}} of {{total}}",
+    "time": "Play time",
+    "last": "Last activity",
+    "none": "—"
+  },
+  "duration": {
+    "minutes": "{{m}} min",
+    "hours": "{{h}} h {{m}} min"
+  },
+  "strip": "Levels of {{game}}",
+  "notPlayed": "Level {{order}} has not been played yet.",
+  "levelNumbers": "Level {{order}}: {{list}}",
+  "table": {
+    "nr": "No.",
+    "level": "Level",
+    "state": "Status",
+    "completions": "Solved",
+    "attempts": "Attempts",
+    "retries": "Retries",
+    "hints": "Hints",
+    "last": "Last played"
+  },
+  "state": {
+    "done": "Finished",
+    "started": "Started"
+  },
+  "coverage": {
+    "title": "Competences practised",
+    "note": "The match with the curriculum is the team's proposal and must be validated by the teacher.",
+    "value": "{{done}} of {{levels}} finished",
+    "grade": "{{source}} · {{grades}}",
+    "unpractised": "Not practised yet ({{n}})"
+  },
+  "trouble": {
+    "title": "Found it hard",
+    "retries": "On average {{value}} per attempt",
+    "hints": "On average {{value}} per attempt",
+    "abandons": "Left unsolved {{value}}",
+    "cue": "To revisit: {{concept}}",
+    "open": "Open the level",
+    "rule": "A level appears here if, on average, it needed at least two retries or one hint, or if it was left unsolved twice.",
+    "empty": "No level has caused trouble so far."
+  },
+  "actions": {
+    "csv": "Download the report (CSV)",
+    "print": "Print",
+    "export": "Export",
+    "reset": "Clear progress"
+  },
+  "printed": "Printed on {{date}}",
+  "empty": "You have not played any level yet.",
+  "emptyAction": "Choose a game",
+  "csv": {
+    "clasa": "class",
+    "joc": "game",
+    "nivel": "level",
+    "titlu_nivel": "level_title",
+    "grupa_varsta": "age_band",
+    "competente": "competences",
+    "rezolvari": "solved",
+    "incercari": "attempts",
+    "reincercari": "retries",
+    "indicii": "hints",
+    "abandonuri": "abandons",
+    "timp_total_sec": "total_time_sec",
+    "prima_rezolvare": "first_solved",
+    "ultima_activitate": "last_activity",
+    "a_dat_batai_de_cap": "found_it_hard"
+  }
+}

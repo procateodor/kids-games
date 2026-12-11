@@ -3,3 +3,9 @@
 .badge[data-state='ready'] { color: var(--status-success-text); background: var(--status-success-bg); }
 .ring { width: 16px; height: 16px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: spin 900ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.icon { display: none; }
+@media (max-width: 599px) {
+  .badge { padding: 0 var(--space-2); }
+  .icon { display: inline-flex; }
+  .text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

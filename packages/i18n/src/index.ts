@@ -7,12 +7,14 @@ import roLibrary from './locales/ro/library.json';
 import roDetails from './locales/ro/details.json';
 import roGame from './locales/ro/game.json';
 import roGames from './locales/ro/games.json';
+import roAlbum from './locales/ro/album.json';
+import roTeacher from './locales/ro/teacher.json';
 
-export const NAMESPACES = ['common', 'shell', 'library', 'details', 'game', 'games'] as const;
+export const NAMESPACES = ['common', 'shell', 'library', 'details', 'game', 'games', 'album', 'teacher'] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
 /** Romanian is bundled (doc 19 §2): the first paint never waits for a catalogue. */
-export const roResources = { common: roCommon, shell: roShell, library: roLibrary, details: roDetails, game: roGame, games: roGames } as const;
+export const roResources = { common: roCommon, shell: roShell, library: roLibrary, details: roDetails, game: roGame, games: roGames, album: roAlbum, teacher: roTeacher } as const;
 
 /** Any namespace not bundled is loaded on demand (English always, Romanian for lazy namespaces). */
 const lazy = resourcesToBackend((lng: string, ns: string) =>

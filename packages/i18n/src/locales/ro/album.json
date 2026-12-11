@@ -1,0 +1,12 @@
+{
+  "title": "Albumul cu abțibilduri",
+  "empty": "Albumul e gol deocamdată. Rezolvă un nivel și primești primul abțibild!",
+  "emptyAction": "Hai la joacă",
+  "earned": "Abțibild câștigat, nivelul {{order}}, {{title}}",
+  "free": "Loc liber, nivelul {{order}}",
+  "plate": "Nivelul {{order}} · {{title}}",
+  "plateFree": "Rezolvă nivelul {{order}} ca să-l câștigi.",
+  "again": "Joacă din nou",
+  "play": "Joacă",
+  "close": "Închide"
+}

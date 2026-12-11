@@ -1,0 +1,11 @@
+.page { padding-top: var(--space-5); padding-bottom: var(--space-8); }
+.title { font: var(--type-h1); margin: 0 0 var(--space-5); }
+.emptyStrip { margin-bottom: var(--space-6); }
+.emptyStrip > div { margin: 0 auto; }
+.album { background: var(--surface-raised); border-radius: var(--r-xl); padding: var(--space-6); margin-bottom: var(--space-7); }
+.heading { display: flex; align-items: center; gap: var(--space-3); font: var(--type-h2); margin: 0 0 var(--space-5); }
+.mascot { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; }
+.grid { list-style: none; margin: 0; padding: 0 0 var(--space-8); display: grid; grid-template-columns: repeat(5, max-content);
+  justify-content: space-around; gap: var(--space-5); }
+@media (max-width: 599px) { .grid { grid-template-columns: repeat(3, max-content); } .album { padding: var(--space-4); } }
+.banner { margin-bottom: var(--space-5); }

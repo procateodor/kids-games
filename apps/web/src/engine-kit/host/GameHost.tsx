@@ -39,6 +39,8 @@ export interface GameHostProps {
   bandComplete: boolean;
   /** Labels for the band-complete overlay; the kit does not read the catalog. */
   bandLabels?: { current: string; next: string };
+  /** The stickers of the band just completed, shown in a row on the band-complete overlay (doc 04 §6). */
+  bandStickers?: string[];
   onCompleted(attempt: AttemptSummary): void;
   onAbandoned(attempt: AttemptSummary): void;
   onNavigate(to: { levelId: string } | 'exit' | 'album'): void;
@@ -67,7 +69,7 @@ export function GameHost(props: GameHostProps) {
   );
 }
 
-function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, onCompleted, onAbandoned, onNavigate, mode = 'play', renderSticker, fullscreen }: GameHostProps) {
+function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, bandStickers, onCompleted, onAbandoned, onNavigate, mode = 'play', renderSticker, fullscreen }: GameHostProps) {
   const { level, engine } = loaded;
   const preview = mode === 'preview';
   const { t } = useTranslation('game');
@@ -366,6 +368,7 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
             fullscreen={fs.status} classroom={settings.classroomMode} />
           {overlay && session.phase === 'success' && (
             <SuccessOverlay variant={variant} renderSticker={renderSticker} sticker={level.success.sticker} reduced={reduced}
+              bandStickers={variant === 'band' ? bandStickers : undefined}
               onStickerLanded={() => audio.playSfx('sfx.sticker')}
               title={variant === 'band' ? t('success.bandTitle', { band: bandLabels?.current ?? '' }) : variant === 'game' ? t('success.gameTitle') : t('success.title')}
               caption={variant === 'band' ? t('success.bandCaption', { next: bandLabels?.next ?? '' }) : variant === 'game' ? t('success.gameCaption') : variant === 'level-replay' ? t('success.replay') : t('success.newSticker')}

@@ -27,7 +27,19 @@
     "hint_other": "{{count}} de indicii",
     "retry_one": "{{count}} reîncercare",
     "retry_few": "{{count}} reîncercări",
-    "retry_other": "{{count}} de reîncercări"
+    "retry_other": "{{count}} de reîncercări",
+    "completion_one": "{{count}} rezolvare",
+    "completion_few": "{{count}} rezolvări",
+    "completion_other": "{{count}} de rezolvări",
+    "attempt_one": "{{count}} încercare",
+    "attempt_few": "{{count}} încercări",
+    "attempt_other": "{{count}} de încercări",
+    "times_one": "o dată",
+    "times_few": "de {{count}} ori",
+    "times_other": "de {{count}} de ori",
+    "minute_one": "{{count}} minut",
+    "minute_few": "{{count}} minute",
+    "minute_other": "{{count}} de minute"
   },
   "toast": {
     "dismiss": "Mai târziu"

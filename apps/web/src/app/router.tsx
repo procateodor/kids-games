@@ -10,6 +10,7 @@ import { NotFound } from '@/screens/NotFound';
 import { useFullscreenFailedToast } from '@/screens/Play/useFullscreen';
 import { OfflineStatus } from '@/platform/offline/OfflineStatus';
 import { UpdateToast } from '@/ui/UpdateToast';
+import { StorageNotice } from '@/ui/StorageNotice';
 import css from './App.module.css';
 
 function Root() {
@@ -18,6 +19,7 @@ function Root() {
     <SettingsEffects>
       <OfflineStatus />
       <UpdateToast />
+      <StorageNotice />
       <Outlet />
       <ToastHost paused={pathname.startsWith('/joaca/')} />
     </SettingsEffects>

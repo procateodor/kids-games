@@ -1,0 +1,17 @@
+.section { display: grid; gap: var(--space-3); }
+.heading { font: var(--type-h2); margin: 0; }
+.note { font: var(--type-small); color: var(--text-secondary); margin: 0; max-width: 70ch; }
+.list { list-style: none; margin: 0; padding: 0; background: var(--surface-card); border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
+.row { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border-subtle); }
+.row:first-child { border-top: 0; }
+.head { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.text { font: var(--type-body); }
+.pending { font: var(--type-small); font-style: italic; color: var(--text-secondary); margin: 0; }
+.meta { font: var(--type-small); color: var(--text-secondary); margin: 0; }
+.bar { display: grid; grid-template-columns: minmax(160px, 320px) auto; align-items: center; gap: var(--space-3); }
+.value { font: var(--type-small); font-variant-numeric: tabular-nums; }
+@media (max-width: 599px) { .bar { grid-template-columns: 1fr; } }
+/* Doc 08 §3.3: the bars fill on the report's first render (600 ms, after 200 ms); none under reduced motion. */
+.bar [class*='fill'] { transform-origin: left; animation: grow 600ms var(--ease-out) 200ms both; }
+:root[data-reduced-motion='true'] .bar [class*='fill'] { animation: none; }
+@keyframes grow { from { transform: scaleX(0); } }

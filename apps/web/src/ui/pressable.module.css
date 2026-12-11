@@ -1,6 +1,8 @@
 /* The pressable recipe (doc 03 §6.1): a face, a darker bottom edge and visible travel. Only translate and
-   box-shadow change, so pressing never moves neighbours; margin-bottom reserves the edge. */
-.pressable {
+   box-shadow change, so pressing never moves neighbours; margin-bottom reserves the edge.
+   The defaults sit in :where() (specificity 0): a lazily loaded chunk that composes this recipe repeats these rules
+   after the main stylesheet, and they must never override a variant (quiet, destructive…) set by the composer. */
+:where(.pressable) {
   --face: var(--action-face); --edge: var(--action-edge); --label: var(--action-label); --depth: var(--edge-md);
   position: relative; isolation: isolate; border-radius: var(--r-md);
   background: var(--face); color: var(--label);
@@ -12,7 +14,7 @@
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-.pressable::before {
+:where(.pressable)::before {
   content: ''; position: absolute; inset: 3px 3px auto 3px; height: 40%; z-index: -1; pointer-events: none;
   border-radius: calc(var(--r-md) - 3px) calc(var(--r-md) - 3px) 0 0;
   background: linear-gradient(var(--highlight), rgba(255, 255, 255, 0));

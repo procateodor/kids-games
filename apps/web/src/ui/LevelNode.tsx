@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { Icon } from './icons/Icon';
+import { Sticker } from './Sticker';
 import css from './LevelNode.module.css';
 
 export type LevelNodeState = 'new' | 'started' | 'completed';
@@ -8,6 +9,8 @@ export type LevelNodeState = 'new' | 'started' | 'completed';
 export interface LevelNodeProps {
   levelId: string; order: number; title: string; state: LevelNodeState;
   suggested?: boolean; current?: boolean; locked?: boolean;
+  /** The level's sticker id: a completed node shows it in place of the numeral (doc 04 §4.1). */
+  sticker?: string;
   size?: number;
   showTitle?: boolean;
   info?: { newConcept: string; difficulty: number };
@@ -17,7 +20,7 @@ export interface LevelNodeProps {
 }
 
 /** One level on the path, in the teacher bar's strip or the report strip (doc 12 §B.7). Never disabled. */
-export function LevelNode({ levelId, order, title, state, suggested, current, locked, size = 96, showTitle, info, onSelect, onLockedSelect, onKeyDown }: LevelNodeProps) {
+export function LevelNode({ levelId, order, title, state, sticker, suggested, current, locked, size = 96, showTitle, info, onSelect, onLockedSelect, onKeyDown }: LevelNodeProps) {
   const { t } = useTranslation('details');
   const key = locked ? 'locked' : suggested ? 'suggested' : state;
   return (
@@ -26,7 +29,9 @@ export function LevelNode({ levelId, order, title, state, suggested, current, lo
         aria-current={current ? 'true' : undefined} aria-label={t(`node.${key}`, { order, title })}
         style={{ width: size, height: size, fontSize: size * 0.375 }}
         onKeyDown={onKeyDown} onClick={() => (locked ? onLockedSelect?.(levelId) : onSelect(levelId))}>
-        <span className={css.numeral}>{order}</span>
+        {state === 'completed' && sticker && !suggested
+          ? <span className={css.sticker}><Sticker id={sticker} size="fill" /></span>
+          : <span className={css.numeral}>{order}</span>}
         {state === 'completed' && <span className={css.badge}><Icon name="check" size={Math.round(size * 0.2)} /></span>}
         {state === 'started' && <span className={css.dot} />}
         {locked && <span className={css.lock}><Icon name="lock" size={Math.round(size * 0.2)} /></span>}

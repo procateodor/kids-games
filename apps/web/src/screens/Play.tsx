@@ -62,6 +62,11 @@ export function Play() {
   const current = siblings[index];
   const bandComplete = !!(game && current && next && bandOf(game, current.order) !== bandOf(game, next.order));
   const bandLabels = game && current && next ? { current: p(game.bands[bandOf(game, current.order)]!.label), next: p(game.bands[bandOf(game, next.order)]!.label) } : undefined;
+  const bandStickers = useMemo(() => {
+    if (!game || !current || !bandComplete) return undefined;
+    const band = bandOf(game, current.order);
+    return levelsOf(gameId).filter((l) => bandOf(game, l.order) === band).map((l) => l.sticker);
+  }, [game, gameId, current, bandComplete]);
   const exit = () => navigate(`/jocuri/${gameId}`);
   const art = <CharacterRenderer character="martinel" size={160} mouth="oh" />;
 
@@ -83,7 +88,7 @@ export function Play() {
       {state.status === 'ready' && (
         <PlayErrorBoundary key={`${levelId}:${retryKey}`} onRestart={() => setRetryKey((k) => k + 1)} onBack={exit}>
           <GameHost key={`${levelId}:${retryKey}`} fullscreen={fullscreen} loaded={state.loaded} siblings={siblings} nextLevelId={next?.id ?? null}
-            bandComplete={bandComplete} bandLabels={bandLabels}
+            bandComplete={bandComplete} bandLabels={bandLabels} bandStickers={bandStickers}
             renderSticker={(id, size) => <Sticker id={id} size={size} />}
             onCompleted={(a) => {
               useProgress.getState().recordCompletion({ ...a, levelId, gameId });

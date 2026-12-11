@@ -1,0 +1,78 @@
+{
+  "title": "Progresul clasei",
+  "className": "Numele clasei",
+  "deviceNote": "Progresul este salvat doar pe acest dispozitiv.",
+  "summary": {
+    "label": "Pe scurt",
+    "games": "Jocuri jucate",
+    "levels": "Niveluri terminate",
+    "levelsValue": "{{done}} din {{total}}",
+    "time": "Timp de joc",
+    "last": "Ultima activitate",
+    "none": "—"
+  },
+  "duration": {
+    "minutes": "{{m}} min",
+    "hours": "{{h}} h {{m}} min"
+  },
+  "strip": "Nivelurile jocului {{game}}",
+  "notPlayed": "Nivelul {{order}} nu a fost jucat încă.",
+  "levelNumbers": "Nivelul {{order}}: {{list}}",
+  "table": {
+    "nr": "Nr.",
+    "level": "Nivel",
+    "state": "Stare",
+    "completions": "Rezolvări",
+    "attempts": "Încercări",
+    "retries": "Reîncercări",
+    "hints": "Indicii",
+    "last": "Ultima dată"
+  },
+  "state": {
+    "done": "Terminat",
+    "started": "Început"
+  },
+  "coverage": {
+    "title": "Competențe exersate",
+    "note": "Corespondența cu programa este o propunere a echipei și trebuie validată de cadrul didactic.",
+    "value": "{{done}} din {{levels}} terminate",
+    "grade": "{{source}} · {{grades}}",
+    "unpractised": "Încă neexersate ({{n}})"
+  },
+  "trouble": {
+    "title": "A dat bătăi de cap",
+    "retries": "În medie {{value}} pe încercare",
+    "hints": "În medie {{value}} pe încercare",
+    "abandons": "Abandonat {{value}}",
+    "cue": "De reluat: {{concept}}",
+    "open": "Deschide nivelul",
+    "rule": "Un nivel apare aici dacă, în medie, a avut nevoie de cel puțin două reîncercări sau de un indiciu, ori dacă a fost abandonat de două ori.",
+    "empty": "Niciun nivel nu a ridicat probleme până acum."
+  },
+  "actions": {
+    "csv": "Descarcă raportul (CSV)",
+    "print": "Tipărește",
+    "export": "Exportă",
+    "reset": "Șterge progresul"
+  },
+  "printed": "Tipărit pe {{date}}",
+  "empty": "Încă nu ați jucat niciun nivel.",
+  "emptyAction": "Alege un joc",
+  "csv": {
+    "clasa": "clasa",
+    "joc": "joc",
+    "nivel": "nivel",
+    "titlu_nivel": "titlu_nivel",
+    "grupa_varsta": "grupa_varsta",
+    "competente": "competente",
+    "rezolvari": "rezolvari",
+    "incercari": "incercari",
+    "reincercari": "reincercari",
+    "indicii": "indicii",
+    "abandonuri": "abandonuri",
+    "timp_total_sec": "timp_total_sec",
+    "prima_rezolvare": "prima_rezolvare",
+    "ultima_activitate": "ultima_activitate",
+    "a_dat_batai_de_cap": "a_dat_batai_de_cap"
+  }
+}

@@ -35,8 +35,12 @@ for (const file of namespaces) {
   for (const [lang, m] of [['ro', ro], ['en', en]] as const)
     for (const [k, v] of m) if (!v.trim()) problems.push(`${file}: "${k}" empty in ${lang}`);
   for (const k of rb) {
-    const rv = [...ro].filter(([key]) => key.replace(PLURAL, '') === k).map(([, v]) => placeholders(v));
-    const ev = [...en].filter(([key]) => key.replace(PLURAL, '') === k).map(([, v]) => placeholders(v));
+    // A `_one` form may spell the number out („o dată”, "once"), so `count` is optional there.
+    const forms = (m: Map<string, string>) => [...m].filter(([key]) => key.replace(PLURAL, '') === k)
+      .map(([key, v]) => { const ph = placeholders(v); return key.endsWith('_one') && !ph.split(',').includes('count') ? 'count' + (ph ? `,${ph}` : '') : ph; })
+      .map((ph) => ph.split(',').filter(Boolean).sort().join(','));
+    const rv = forms(ro);
+    const ev = forms(en);
     if (new Set([...rv, ...ev]).size > 1) problems.push(`${file}: "${k}" placeholders differ`);
   }
   keys += rb.size;

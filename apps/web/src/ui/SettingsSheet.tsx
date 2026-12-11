@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettings, CLASS_NAME_MAX } from '@/platform/settings/settingsStore';
-import { useProgress } from '@/platform/progress/progressStore';
-import { Sheet, Modal } from './overlays/Modal';
+import { Sheet } from './overlays/Modal';
+import { ResetDialog } from './ResetDialog';
 import { TextField } from './forms/TextField';
 import { Switch } from './Switch';
 import { Slider } from './Slider';
@@ -10,7 +10,6 @@ import { SegmentedControl } from './SegmentedControl';
 import { Button } from './Button';
 import { LanguageSwitch } from './LanguageSwitch';
 import { ThemeSwitch } from './ThemeSwitch';
-import { showToast } from './toastStore';
 import { audio } from '@/platform/audio/AudioManager';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { useOfflineStore } from '@/platform/offline/sw-register';
@@ -80,17 +79,5 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
       </Sheet>
       <ResetDialog open={confirm} onClose={() => setConfirm(false)} />
     </>
-  );
-}
-
-/** The one reset confirmation, used here and on the Progress page (doc 04 §8.2). */
-export function ResetDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t } = useTranslation('shell');
-  const reset = () => { useProgress.getState().resetAll(); onClose(); showToast({ text: t('reset.done'), tone: 'success' }); };
-  return (
-    <Modal open={open} onClose={onClose} role="alertdialog" title={t('reset.title')}
-      footer={<><Button variant="quiet" autoFocus onClick={onClose}>{t('reset.cancel')}</Button><Button variant="destructive" onClick={reset}>{t('reset.confirm')}</Button></>}>
-      <p>{t('reset.body')}</p>
-    </Modal>
   );
 }

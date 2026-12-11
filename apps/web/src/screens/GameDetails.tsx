@@ -80,7 +80,7 @@ export function GameDetails() {
         <LevelPath label={p(game.bands[band]!.label)} levels={bandLevels.map((l) => {
           const lp = progress.levels[l.id];
           return {
-            levelId: l.id, order: l.order, title: p(l.title),
+            levelId: l.id, order: l.order, title: p(l.title), sticker: l.sticker,
             state: lp?.completions ? 'completed' : lp?.totals.attempts ? 'started' : 'new',
             suggested: l.id === target, info: { newConcept: p(l.pedagogy.newConcept), difficulty: l.difficulty }, onSelect: launch,
           };
@@ -94,7 +94,7 @@ export function GameDetails() {
         <p className={css.fixed}>{t('ideasFixed')}</p>
       </section>
 
-      <Disclosure summary={t('tableToggle')}><LevelTable rows={all} onRowSelect={launch} /></Disclosure>
+      <Disclosure summary={t('tableToggle')}><LevelTable variant="pedagogy" rows={all} onRowSelect={launch} /></Disclosure>
     </div>
   );
 }

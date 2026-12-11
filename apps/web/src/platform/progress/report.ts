@@ -77,3 +77,34 @@ export function difficulties(state: ProgressState): Difficulty[] {
   }
   return out;
 }
+
+export interface ProgressSummary {
+  /** Games with at least one attempt. */
+  gamesPlayed: number;
+  /** Distinct levels completed at least once; the same number is the sticker count. */
+  levelsCompleted: number;
+  /** Levels in the index (the „din 30”). */
+  levelsTotal: number;
+  /** Sum of every attempt's duration. */
+  durationMs: number;
+  /** ISO time of the newest activity, or null. */
+  lastActivity: string | null;
+}
+
+/** The four tiles of the report (doc 10 §6.1). Counts and sums only: no score, no ranking. */
+export function progressSummary(state: ProgressState, index: LevelIndexEntry[]): ProgressSummary {
+  const known = new Set(index.map((l) => l.id));
+  const levels = Object.values(state.levels).filter((l) => known.has(l.levelId));
+  const last = levels.reduce<string | null>((m, l) => (m === null || l.lastPlayedAt > m ? l.lastPlayedAt : m), null);
+  return {
+    gamesPlayed: new Set(levels.filter((l) => l.totals.attempts > 0).map((l) => l.gameId)).size,
+    levelsCompleted: levels.filter((l) => l.completions > 0).length,
+    levelsTotal: index.length,
+    durationMs: levels.reduce((s, l) => s + l.totals.durationMs, 0),
+    lastActivity: last,
+  };
+}
+
+/** Whether a level is on the „A dat bătăi de cap” list. */
+export const isDifficult = (state: ProgressState, levelId: string): boolean =>
+  difficulties({ ...state, levels: state.levels[levelId] ? { [levelId]: state.levels[levelId] } : {} }).length > 0;

@@ -22,7 +22,15 @@
     "hint_one": "{{count}} hint",
     "hint_other": "{{count}} hints",
     "retry_one": "{{count}} retry",
-    "retry_other": "{{count}} retries"
+    "retry_other": "{{count}} retries",
+    "completion_one": "{{count}} solve",
+    "completion_other": "{{count}} solves",
+    "attempt_one": "{{count}} attempt",
+    "attempt_other": "{{count}} attempts",
+    "times_one": "once",
+    "times_other": "{{count}} times",
+    "minute_one": "{{count}} minute",
+    "minute_other": "{{count}} minutes"
   },
   "toast": {
     "dismiss": "Later"

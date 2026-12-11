@@ -1,0 +1,17 @@
+/* Print stylesheet of the report (doc 04 §8.2, doc 12 §B.10): A4 portrait, black on white, class name and date on
+   top, regions 2–5 only. Scoped to the report page so that printing any other page is unaffected. */
+@media print {
+  @page { size: A4 portrait; margin: 14mm; }
+  body:has([data-print-report]) { background: #fff !important; color: #000 !important; }
+  body:has([data-print-report]) header,
+  body:has([data-print-report]) nav,
+  body:has([data-print-report]) [role='status'],
+  [data-print-report] [data-no-print],
+  [data-print-report] [role='note'] { display: none !important; }
+  [data-print-report] button { font-weight: 700; }
+  [data-print-report] [data-print-only] { display: block !important; font-size: 14pt; }
+  [data-print-report] * { color: #000 !important; box-shadow: none !important; }
+  [data-print-report] section, [data-print-report] table { break-inside: avoid-page; }
+  [data-print-report] details { display: block; }
+  [data-print-report] details > :not(summary) { display: block !important; }
+}
