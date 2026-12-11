@@ -22,7 +22,8 @@
   "update": {
     "available": "Este disponibilă o versiune nouă.",
     "apply": "Actualizează",
-    "later": "Mai târziu"
+    "later": "Mai târziu",
+    "required": "Această versiune a aplicației este prea veche pentru cont. Actualizează pentru a păstra progresul."
   },
   "boot": {
     "loading": "Se încarcă poiana…"

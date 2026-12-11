@@ -7,11 +7,16 @@ export type OfflineState = 'preparing' | 'ready' | 'unavailable' | 'unknown';
 interface OfflineStore {
   state: OfflineState;
   updateAvailable: boolean;
+  /**
+   * This build is older than the API's `minClientVersion` (doc 21 §9; the API answers it with 426 `client.outdated`):
+   * the update is offered on the library screens, never mid-game, until it is applied.
+   */
+  outdated: boolean;
   /** Set by the registration hook; activates the waiting worker and reloads. */
   apply: (() => void) | null;
   set(p: Partial<Omit<OfflineStore, 'set'>>): void;
 }
-export const useOfflineStore = create<OfflineStore>()((set) => ({ state: 'unknown', updateAvailable: false, apply: null, set: (p) => set(p) }));
+export const useOfflineStore = create<OfflineStore>()((set) => ({ state: 'unknown', updateAvailable: false, outdated: false, apply: null, set: (p) => set(p) }));
 
 const readyBefore = () => { try { return !!localStorage.getItem(OFFLINE_KEY); } catch { return false; } };
 

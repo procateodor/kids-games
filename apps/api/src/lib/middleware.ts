@@ -1,21 +1,12 @@
 import type { MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { isOlderRelease } from '@poiana/shared';
 import { AppError } from './errors';
 
 const BOOTSTRAP = /\/bootstrap$/;
 
-/** Compares release tags like `v2027.03.2` part by part; `dev` and anything unparsable never count as older. */
-export function isOlder(version: string, min: string): boolean {
-  const parts = (v: string) => (/^v?\d+(\.\d+)*$/.test(v) ? v.replace(/^v/, '').split('.').map(Number) : null);
-  const a = parts(version);
-  const b = parts(min);
-  if (!a || !b) return false;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const d = (a[i] ?? 0) - (b[i] ?? 0);
-    if (d !== 0) return d < 0;
-  }
-  return false;
-}
+/** Shared with the app's update prompt (packages/shared). */
+export const isOlder = isOlderRelease;
 
 /** Step 8 (doc 16 §1.3): `426 client.outdated` for a client older than `MIN_CLIENT_VERSION`, except `bootstrap`. */
 export function clientVersion(min: string): MiddlewareHandler {

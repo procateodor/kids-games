@@ -10,6 +10,7 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/
 COPY apps/api/package.json apps/api/
+COPY apps/site/package.json apps/site/
 COPY packages/shared/package.json packages/shared/
 COPY packages/i18n/package.json packages/i18n/
 COPY packages/tokens/package.json packages/tokens/
@@ -21,7 +22,11 @@ FROM manifests AS build
 RUN --mount=type=secret,id=ca,required=false NODE_EXTRA_CA_CERTS=/run/secrets/ca npm ci --no-audit --no-fund
 COPY . .
 ARG APP_RELEASE=local
-RUN APP_RELEASE=${APP_RELEASE} VITE_PLATFORM=on npm run build -w @poiana/web \
+# The web project's error-reporting address (a DSN is an address, not a secret; empty: the app reports nothing).
+ARG SENTRY_DSN_WEB=
+# The security contact of /.well-known/security.txt (mailto: or https://; empty: no file, tools/security-txt.mjs).
+ARG SECURITY_CONTACT=
+RUN APP_RELEASE=${APP_RELEASE} VITE_SENTRY_DSN_WEB=${SENTRY_DSN_WEB} SECURITY_CONTACT=${SECURITY_CONTACT} VITE_PLATFORM=on npm run build -w @poiana/web \
  && npm run build -w @poiana/api
 
 # Production dependencies of the API only, from the same lockfile; no install scripts run.

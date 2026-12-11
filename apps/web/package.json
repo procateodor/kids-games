@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build && tsx scripts/write-headers.ts && node scripts/precompress.mjs",
+    "build": "tsc --noEmit && vite build && tsx scripts/write-headers.ts && node ../../tools/security-txt.mjs dist && node scripts/precompress.mjs",
     "preview": "vite preview",
     "predev": "npm run content:prepare",
     "prebuild": "npm run content:prepare",
@@ -34,6 +34,7 @@
     "@poiana/i18n": "*",
     "@poiana/shared": "*",
     "@poiana/tokens": "*",
+    "@sentry/react": "^11.26.0",
     "@tanstack/react-query": "^5.108.7",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",

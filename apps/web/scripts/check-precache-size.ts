@@ -22,6 +22,7 @@ const fails = [
   urls.some((u) => u.startsWith('audio/voice/en/')) && 'the English voice must not be precached',
   // Phase 19 (doc 14 §8.2): the back office reaches only the devices of staff who open it.
   urls.some((u) => /(^|\/)admin-[^/]*$/.test(u)) && 'the back office must not be precached',
+  urls.some((u) => /(^|\/)reporting-[^/]*$/.test(u)) && 'error reporting is online-only and must not be precached',
   ...big.map((u) => `${u} is over 3 MB`),
 ].filter(Boolean);
 if (fails.length) { fails.forEach((f) => console.error(f)); process.exit(1); }

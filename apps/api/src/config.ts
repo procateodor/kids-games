@@ -74,6 +74,13 @@ export const envSchema = z.object({
   EMAIL_HOURLY_CAP: int(10, 1),
   // Metrics and traces (doc 21 §5.5): the OTLP/HTTP base URL of the backend chosen in task 11; unset, nothing is sent.
   OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
+  /**
+   * Error reporting (doc 21 §5.3): the project addresses (DSNs) of the API and of the web app at the provider's EU
+   * region. A DSN is an address, not a secret. Unset, nothing is reported; set, reports are sent only while the
+   * `errorReporting` switch is on. The web app's reports reach the provider only through this process.
+   */
+  SENTRY_DSN_API: z.url().optional(),
+  SENTRY_DSN_WEB: z.url().optional(),
 });
 export type Env = z.infer<typeof envSchema>;
 

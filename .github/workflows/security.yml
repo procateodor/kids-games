@@ -1,0 +1,43 @@
+# Security checks (doc 13 Phase 20 §5.2; doc 21 §10.2 was not received, so this is the proposal of DECISIONS D-097).
+# Every action is pinned to a commit, with its release in a comment. A finding of high severity fails the run.
+name: security
+on:
+  push: { branches: [main] }
+  pull_request:
+  schedule: [{ cron: '17 3 * * 1' }]    # weekly, for advisories published after the last change
+permissions: { contents: read }
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      # What ships (the image's production dependencies) must have no high or critical advisory.
+      - run: npm audit --omit=dev --audit-level=high
+      # Development tools are reported, not blocking (DECISIONS D-068, D-094).
+      - run: npm audit --audit-level=critical
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0 }
+      - uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with: { extra_args: --results=verified,unknown }
+  codeql:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, security-events: write }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with: { languages: javascript-typescript, queries: security-extended }
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: docker build -f apps/api/Dockerfile -t poiana:scan --build-arg APP_RELEASE=${{ github.sha }} .
+      # The image scan blocks on high and critical findings that have a fix.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with: { image-ref: 'poiana:scan', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '1', format: table }

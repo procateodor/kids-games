@@ -28,6 +28,9 @@ import { contentRoutes } from './modules/content/routes';
 import type { ContentStore } from './modules/content/policy';
 import type { Signer } from './lib/crypto';
 import { billingRoutes, WEBHOOK_PATH } from './modules/billing/routes';
+import { telemetryRoutes } from './modules/telemetry/routes';
+import { routePattern } from './lib/logger';
+import type { ErrorReporter } from './lib/sentry';
 import { adminRoutes } from './modules/admin/routes';
 import type { BillingProvider } from './modules/billing/provider';
 
@@ -61,6 +64,10 @@ export interface Deps {
   content?: ContentStore;
   /** The payment provider (modules/billing/provider.ts); absent, there is no checkout, portal or reconciliation. */
   billing?: BillingProvider | null;
+  /** Error reporting (lib/sentry.ts); absent, unexpected errors are only logged. */
+  reporter?: ErrorReporter;
+  /** How the telemetry relay reaches the provider; tests pass a stand-in. */
+  forward?: typeof fetch;
 }
 
 /** The versioned API. Built by chaining, so that `AppType` carries every route for the typed client (doc 16 §1.4). */
@@ -81,7 +88,8 @@ export function createV1(deps: Deps) {
     .route('/', entitlementRoutes(deps))
     .route('/', contentRoutes(deps))
     .route('/', billingRoutes(deps))
-    .route('/', adminRoutes(deps));
+    .route('/', adminRoutes(deps))
+    .route('/', telemetryRoutes(deps));
   // …one `.route()` per module as later phases add them
 }
 export type AppType = ReturnType<typeof createV1>;
@@ -132,6 +140,7 @@ export function createApp(deps: Deps) {
   app.onError((err, c) => {
     if (err instanceof AppError) return problem(c, err.code, err.status, err.extra);
     deps.log.error({ reqId: c.get('requestId'), err: { name: err.name, message: err.message, stack: err.stack } }, 'unhandled');
+    deps.reporter?.capture(err, { route: routePattern(c), status: '500' });
     return problem(c, 'internal');
   });
   return app;

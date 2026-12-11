@@ -11,21 +11,24 @@ let later = false;
 /**
  * „Este disponibilă o versiune nouă.” with „Actualizează”: never during play; the flag is kept and the toast
  * appears on return to the library (doc 11 §A.3). „Mai târziu” hides it for the session; the new worker then waits
- * for the next launch.
+ * for the next launch. A build older than the API accepts says so instead (`update.required`).
  */
 export function UpdateToast() {
   const { t } = useTranslation('shell');
   const { pathname } = useLocation();
   const available = useOfflineStore((s) => s.updateAvailable);
+  const outdated = useOfflineStore((s) => s.outdated);
   const apply = useOfflineStore((s) => s.apply);
   useEffect(() => {
     const toasts = useToasts.getState();
-    if (!available || later || !OFFER.test(pathname)) { toasts.dismissId('update'); return; }
+    // An outdated build (platform/version) is offered again on every return to the library, even after „Mai târziu”.
+    if (!(available || outdated) || (later && !outdated) || !OFFER.test(pathname)) { toasts.dismissId('update'); return; }
     toasts.show({
-      id: 'update', tone: 'info', text: t('update.available'), durationMs: null, dismissLabel: t('update.later'),
-      action: { label: t('update.apply'), onAction: () => apply?.() },
+      id: 'update', tone: 'info', text: t(outdated ? 'update.required' : 'update.available'), durationMs: null, dismissLabel: t('update.later'),
+      // With no waiting worker yet, a reload fetches the new version through the worker's update check.
+      action: { label: t('update.apply'), onAction: () => (apply ? apply() : location.reload()) },
       onDismiss: () => { later = true; },
     });
-  }, [available, pathname, apply, t]);
+  }, [available, outdated, pathname, apply, t]);
   return null;
 }

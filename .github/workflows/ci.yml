@@ -1,3 +1,4 @@
+# Every action is pinned to a commit, with its release in a comment (doc 13 Phase 20 §5.2). Update them together.
 name: ci
 on:
   push: { branches: [main] }
@@ -7,8 +8,8 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run lint
@@ -20,11 +21,24 @@ jobs:
         working-directory: apps/web
       - run: npm run e2e -w @poiana/web
         env: { PW_CHROMIUM: none }
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run build -w @poiana/tokens
+      - run: npm run typecheck -w @poiana/site
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/site
+      - run: npm run e2e -w @poiana/site
+        env: { PW_CHROMIUM: none, CI: 'true' }
   platform-on:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run build -w @poiana/web
@@ -32,8 +46,8 @@ jobs:
   stories:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run build -w @poiana/tokens
@@ -51,8 +65,8 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U poiana -d poiana" --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run build -w @poiana/tokens   # the e-mail templates read its colours
@@ -65,8 +79,8 @@ jobs:
   image-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: docker build -f apps/api/Dockerfile -t poiana:ci --build-arg APP_RELEASE=${{ github.sha }} .

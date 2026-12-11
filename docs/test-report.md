@@ -239,3 +239,16 @@ The questions of doc 11 §B.4 and doc 21 §8 are not answered here, and nothing 
   - sound-off on both engines;
   - screen readers.
 - **Devices:** no real device or other browser was tested (§6).
+
+## 12. Phase 20, local results (2026-12-11)
+
+Run in the development container, not on staging (which does not exist: DECISIONS.md D-067, D-095). They show that
+the procedures and scripts work. They say nothing about production capacity or timing.
+
+| Check | Result |
+|---|---|
+| Restore drill (`tools/restore-drill.sh`): the development database (28 tables, 496 kB backup) on PostgreSQL 16 into an empty database | backup 0.2 s, restore 0.6 s, total 3.0 s; every row count equal |
+| Load scripts (`tests/load/school-morning.js`, k6 v2.4.0) at `SCALE=0.02`, `MINUTE=2`, one source, `SINGLE_SCHOOL=1`, against a local API with 30 seeded accounts | every threshold passed: sync p95 29 ms with 0 % failed, sign-in with no server error, bootstrap 100 %, no 429; 480 requests. The first run found that one school's sign-ins would meet the per-network limit (fixed, D-096) |
+| Content-Security-Policy, every route of the app in Romanian and English, anonymous and signed in (`e2e/platform/csp.spec.ts`) | 0 violations, after fixing react-aria's inline style (D-096) |
+| Error reports (`e2e/platform/reporting.spec.ts`) | anonymous: nothing sent; signed in: relayed through the app's own origin, scrubbed (no address, user, request or breadcrumbs) |
+

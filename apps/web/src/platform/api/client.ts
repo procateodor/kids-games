@@ -1,4 +1,5 @@
 import { hc } from 'hono/client';
+import { markOutdated } from '@/platform/version/outdated';
 import type { AppType } from '@poiana/api';
 import {
   problemDetails, type ChildCreate, type FeatureFlags, type PrivacyRequestStatus, type ProblemDetails, type SchoolRequestInput, type SchoolRequestStatus, type SyncRequest,
@@ -33,6 +34,7 @@ export async function unwrap<R extends { ok: boolean; status: number; json(): Pr
   if (res.ok) return (res.status === 204 ? undefined : await res.json()) as never;
   const parsed = problemDetails.safeParse(await res.json().catch(() => null));
   if (!parsed.success) throw new NetworkError(`unexpected ${res.status}`);
+  if (parsed.data.code === 'client.outdated') markOutdated();
   throw new ApiError(parsed.data);
 }
 

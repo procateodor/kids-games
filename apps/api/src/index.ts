@@ -22,14 +22,15 @@ import { createDb } from './db/client';
 import { startQueue } from './jobs/queue';
 import { createLogger } from './lib/logger';
 import { startTelemetry } from './lib/otel';
+import { initErrorReporting } from './lib/sentry';
 import { createLimiters } from './lib/rate-limit';
 import { createReadiness } from './lib/readiness';
 import { createSwitches } from './lib/switches';
 
 /**
  * Process entry (doc 16 §1.6): config → logger → database → switches → queue → app → listen; drain on SIGTERM.
- * Metrics and traces (lib/otel.ts) start only when OTEL_EXPORTER_OTLP_ENDPOINT is set; error reporting (doc 21 §5.3)
- * joins when its provider is chosen (D-066).
+ * Metrics and traces (lib/otel.ts) start only when OTEL_EXPORTER_OTLP_ENDPOINT is set; error reporting (lib/sentry.ts,
+ * doc 21 §5.3) only when SENTRY_DSN_API is set, and sends only while the `errorReporting` switch is on.
  */
 /** Baked in by scripts/build.mjs; under `tsx` (npm run dev) it is read from the migration journal instead. */
 function newestMigration(dir: string): number {
@@ -46,6 +47,7 @@ async function main() {
   const { pool, db } = createDb(env.DATABASE_URL, env.DATABASE_POOL_MAX);
   const switches = createSwitches(db, config.flags);
   const stopSwitches = await switches.start((err) => log.warn({ err: (err as Error).message }, 'switches.refresh_failed'));
+  const reporter = initErrorReporting({ dsn: env.SENTRY_DSN_API, release: env.RELEASE, environment: env.APP_ENV, on: () => switches.current().errorReporting });
   const transport = smtpTransport(env.SMTP_URL);
   // The payment provider (doc 18 §3): only with its key; the key never leaves modules/billing/provider.ts.
   const billing = env.STRIPE_SECRET_KEY ? stripeProvider(env.STRIPE_SECRET_KEY) : null;
@@ -60,7 +62,7 @@ async function main() {
     'privacy.export': exportDataJob({ db, log, mailer: viaMailer, origin: env.APP_ORIGIN }),
     'privacy.deletions': deleteAccountsJob({ db, log, mailer: viaMailer }),
     'privacy.retention': retentionJob({ db, log }),
-  } : null);
+  } : null, (err, job) => reporter.capture(err, { job }));
   const mailer = createMailer({ db, jobs: queue, secret: env.AUTH_SECRET, hourlyCap: env.EMAIL_HOURLY_CAP, log });
   late.mailer = mailer;
   log.info({ payments: billing ? 'provider' : env.STRIPE_WEBHOOK_SECRET ? 'webhook-only' : 'off' }, 'billing.mode');
@@ -80,7 +82,7 @@ async function main() {
   let draining = false;
   const app = createApp({
     config, db, log, limits, now: () => new Date(), jobs: queue, switches, themeScriptHash, telemetry: telemetry.middleware,
-    authHandler: (req) => auth.handler(req), mailer, signer, content, billing,
+    authHandler: (req) => auth.handler(req), mailer, signer, content, billing, reporter,
     identity: withDevices(authIdentity(auth), db, env.APP_ENV === 'staging' || env.APP_ENV === 'production', () => new Date()),
     ready: createReadiness(pool, newestMigration(env.MIGRATIONS_DIR), { started: () => started, draining: () => draining, queue: () => queue.started() }),
   });
@@ -90,7 +92,7 @@ async function main() {
     serverOptions: { keepAliveTimeout: env.HTTP_KEEP_ALIVE_SECONDS * 1000, headersTimeout: env.HTTP_HEADERS_TIMEOUT_SECONDS * 1000 },
   }, (info) => {
     started = true;
-    log.info({ port: info.port, telemetry: telemetry.enabled }, 'listening');
+    log.info({ port: info.port, telemetry: telemetry.enabled, errorReporting: reporter.enabled }, 'listening');
   });
 
   // SIGTERM: 1. readyz answers 503; 2. wait DRAIN_SECONDS; 3. finish in-flight requests; 4. stop the queue; 5. close the pool.
@@ -105,6 +107,7 @@ async function main() {
         await queue.stop();
         await pool.end();
         await telemetry.shutdown().catch(() => {});          // flushes the last spans and metrics
+        await reporter.flush().catch(() => {});
         clearTimeout(force);
         log.info('stopped');
         process.exit(0);

@@ -22,7 +22,8 @@
   "update": {
     "available": "A new version is available.",
     "apply": "Update",
-    "later": "Later"
+    "later": "Later",
+    "required": "This version of the app is too old for the account. Update to keep saving progress."
   },
   "boot": {
     "loading": "Loading the glade…"

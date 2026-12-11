@@ -32,7 +32,7 @@ export interface Queue {
  * that need them; Phase 13 starts the queue so that sending works and readiness can check it. With `handlers` null
  * (`JOBS_ENABLED=false`) this instance sends jobs but works none.
  */
-export async function startQueue(url: string, log: Logger, handlers: Handlers | null): Promise<Queue> {
+export async function startQueue(url: string, log: Logger, handlers: Handlers | null, report?: (err: unknown, job: string) => void): Promise<Queue> {
   const boss = new PgBoss({ connectionString: url, application_name: 'poiana-jobs', max: 4 });
   boss.on('error', (err) => log.error({ err: { name: err.name, message: err.message } }, 'queue.error'));
   let running = false;
@@ -40,7 +40,12 @@ export async function startQueue(url: string, log: Logger, handlers: Handlers | 
   running = true;
   for (const [name, handle] of Object.entries(handlers ?? {})) {
     await boss.createQueue(name, QUEUE_OPTIONS[name]);
-    await boss.work(name, async (jobs) => { for (const job of jobs) await handle(job.data as object); });
+    // A failing job is reported (lib/sentry.ts) and rethrown, so the queue's retries still apply.
+    await boss.work(name, async (jobs) => {
+      for (const job of jobs) {
+        try { await handle(job.data as object); } catch (err) { report?.(err, name); throw err; }
+      }
+    });
     if (SCHEDULES[name]) await boss.schedule(name, SCHEDULES[name], {}, { tz: 'UTC' });
   }
   return {

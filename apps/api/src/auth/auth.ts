@@ -107,8 +107,10 @@ export function createAuth(o: { env: Env; db: Db; mailer: Mailer; onPasswordRese
       max: 60,
       // Per network (/24, /48), placeholders for doc 17 §2 and doc 21 §2 (D-070). A school signs in from one address,
       // so these only stop spraying; five wrong passwords for one account are counted per account (auth/routes.ts).
+      // Sign-in allows 300 per network in 15 minutes: the load check's single school (60 classes behind one address,
+      // doc 14 §8.4) must never meet a 429, retries and a second device included (D-096).
       customRules: {
-        '/sign-in/email': { window: 900, max: 60 },
+        '/sign-in/email': { window: 900, max: 300 },
         '/sign-up/email': { window: 3600, max: 10 },
         '/sign-in/magic-link': { window: 900, max: 3 },
         '/request-password-reset': { window: 900, max: 3 },

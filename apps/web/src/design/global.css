@@ -4,6 +4,8 @@
   html, body, #root { height: 100%; margin: 0; }
   button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
   img, svg { display: block; max-width: 100%; }
+  /* react-aria's pressable rule, shipped here instead of the inline <style> it would insert (index.html). */
+  [data-react-aria-pressable] { touch-action: pan-x pan-y pinch-zoom; }
 }
 @layer base {
   html {
