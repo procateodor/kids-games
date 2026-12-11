@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ApiError, NetworkError, patchMe } from '@/platform/api/client';
 import { resendVerification } from '@/platform/session/authApi';
+import { useDevice } from '@/platform/session/deviceStore';
 import { useSession } from '@/platform/session/sessionStore';
 import { signOut } from '@/platform/session/signOut';
 import { ME_KEY, useMe, establish } from '@/platform/session/useMe';
@@ -30,12 +31,15 @@ export function AccountHome() {
   const [params] = useSearchParams();
   const qc = useQueryClient();
   const profile = useSession((s) => s.profile);
-  const me = useMe();
+  const paired = useDevice((s) => !!s.device);
+  const me = useMe(!!profile || !paired);
   const [saved, setSaved] = useState(false);
   const [resent, setResent] = useState(false);
   const form = useForm({ resolver: zodResolver(nameForm), values: { name: me.data?.name ?? profile?.name ?? '' } });
   useEffect(() => { setSaved(false); }, [profile?.name]);
 
+  // A paired board has no adult signed in (doc 17 §7): its adult area is the board's own connection page.
+  if (!profile && paired) return <Navigate to="/conecteaza" replace />;
   const ended = me.error instanceof ApiError && me.error.code === 'auth.required';
   if (ended || (!profile && !me.data && !me.isPending)) return <Navigate to="/cont/autentificare" replace />;
   if (!profile && me.isPending) return <Loader text={tShell('boot.loading')} />;
@@ -87,7 +91,12 @@ export function AccountHome() {
       <section className={css.section} aria-labelledby="acc-classes">
         <h2 id="acc-classes" className={css.sectionTitle}>{t('home.classes')}</h2>
         <p className={css.note}>{t('home.classesHelper')}</p>
-        <Link className={css.link} to="/cont/clase">{t('home.classesLink')}</Link>
+        <ul className={css.links}>
+          <li><Link className={css.link} to="/cont/clase">{t('home.classesLink')}</Link></li>
+          <li><Link className={css.link} to="/cont/copii">{t('home.childrenLink')}</Link></li>
+          <li><Link className={css.link} to="/cont/dispozitive">{t('home.devicesLink')}</Link></li>
+          <li><Link className={css.link} to="/scoala">{t('home.schoolLink')}</Link></li>
+        </ul>
       </section>
 
       <section className={css.section} aria-labelledby="acc-prefs">

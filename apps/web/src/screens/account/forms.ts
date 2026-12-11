@@ -20,3 +20,18 @@ export const classNameField = z.string().trim().min(1, 'errors.required').max(30
   // eslint-disable-next-line no-control-regex -- control characters are exactly what the rule refuses
   .regex(/^[^<>{}\u0000-\u001f]*$/u, 'errors.classNameChars');
 export const classForm = z.object({ name: classNameField });
+
+/** A board's code (doc 13 Phase 16): read off a board, so spaces and lower case are forgiven. */
+export const pairForm = z.object({
+  code: z.string().transform((s) => s.replace(/[\s-]/g, '').toUpperCase()).pipe(z.string().regex(/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/, 'errors.pairCode')),
+  name: z.string().trim().min(1, 'errors.required').max(40, 'errors.deviceNameLong')
+    // eslint-disable-next-line no-control-regex -- control characters are exactly what the rule refuses
+    .regex(/^[^<>{}\u0000-\u001f]*$/u, 'errors.classNameChars'),
+});
+
+/** A school's name (`orgName` in @poiana/shared). */
+export const schoolForm = z.object({
+  name: z.string().trim().min(2, 'errors.schoolNameShort').max(80, 'errors.schoolNameLong')
+    // eslint-disable-next-line no-control-regex -- control characters are exactly what the rule refuses
+    .regex(/^[^<>{}\u0000-\u001f]*$/u, 'errors.classNameChars'),
+});

@@ -12,10 +12,11 @@ import css from './account.module.css';
 
 /**
  * Pages reached from an e-mail open without the gate (doc 22 §2.6): the person clicked a link sent to their own inbox.
- * Verification and magic-link landings carry `verificat=1` or `link=1`; the reset page carries its token.
+ * Verification and magic-link landings carry `verificat=1` or `link=1`; the reset page carries its token; an
+ * invitation into a school asks again for the account's own session before anything changes.
  */
 export const fromEmail = (pathname: string, search: string) =>
-  pathname === '/cont/parola-noua' || (pathname === '/cont' && /[?&](verificat|link)=1\b/.test(search));
+  pathname === '/cont/parola-noua' || pathname === '/cont/invitatie' || (pathname === '/cont' && /[?&](verificat|link)=1\b/.test(search));
 
 /** The adult area (doc 22 §1–§2): behind the gate, with its own bar; closing it again when the adult leaves. */
 export function AdultArea() {

@@ -17,16 +17,11 @@ import { Button } from '@/ui/Button';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { FormTextField } from '@/ui/adult/formBindings';
 import { Modal } from '@/ui/overlays/Modal';
+import { failureOf } from './failure';
 import { classForm } from './forms';
 import css from './account.module.css';
 
 export const CLASSES_KEY = ['classes'] as const;
-
-const failureOf = (e: unknown): AuthFailure =>
-  e instanceof NetworkError ? 'network'
-    : e instanceof ApiError
-      ? e.code === 'rate.limited' ? 'rateLimited' : e.code === 'client.outdated' ? 'outdated' : e.code === 'service.unavailable' ? 'maintenance' : 'unknown'
-      : 'network';
 
 /**
  * The classes screen (doc 10 §7.1, §7.3; doc 22 §5 was not available, so its layout is this project's): create,

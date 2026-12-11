@@ -73,3 +73,18 @@ export const enableTwoFactor = (password: string) => authCall<{ totpURI: string;
 export const disableTwoFactor = (password: string) => authCall('/two-factor/disable', { password });
 
 export { NetworkError };
+
+// Schools (doc 17 §5, Phase 16): created and managed through the library's organization endpoints; read through `/orgs`.
+const slugOf = () => `scoala-${crypto.randomUUID().slice(0, 8)}`;
+export const createSchool = (name: string) => authCall<{ id: string }>('/organization/create', { name, slug: slugOf() });
+export const inviteMember = (organizationId: string, email: string, role: 'admin' | 'teacher') =>
+  authCall('/organization/invite-member', { organizationId, email, role });
+export const cancelInvitation = (invitationId: string) => authCall('/organization/cancel-invitation', { invitationId });
+export const removeMember = (organizationId: string, memberIdOrEmail: string) => authCall('/organization/remove-member', { organizationId, memberIdOrEmail });
+export const updateMemberRole = (organizationId: string, memberId: string, role: 'admin' | 'teacher') =>
+  authCall('/organization/update-member-role', { organizationId, memberId, role });
+export const leaveSchool = (organizationId: string) => authCall('/organization/leave', { organizationId });
+export interface InvitationView { id: string; organizationId: string; organizationName: string; inviterEmail?: string; role: string; status: string; expiresAt: string }
+export const getInvitation = (id: string) => authCall<InvitationView>(`/organization/get-invitation?id=${encodeURIComponent(id)}`);
+export const acceptInvitation = (invitationId: string) => authCall('/organization/accept-invitation', { invitationId });
+export const rejectInvitation = (invitationId: string) => authCall('/organization/reject-invitation', { invitationId });

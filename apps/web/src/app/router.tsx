@@ -15,13 +15,16 @@ import { StorageNotice } from '@/ui/StorageNotice';
 import { DEV_TOOLS } from '@/platform/devTools';
 import { accountRoutes } from '@/screens/account/routes';
 import { useSession } from '@/platform/session/sessionStore';
+import { useDevice } from '@/platform/session/deviceStore';
 import css from './App.module.css';
 
 /** Platform build only (doc 15 §3): the adult area and, in account mode, the session's background effects. */
 const PLATFORM = import.meta.env.VITE_PLATFORM === 'on';
 const SessionEffects = PLATFORM ? lazy(() => import('@/platform/session/SessionEffects')) : null;
 function AccountMode() {
-  const active = useSession((s) => !!s.profile || s.pendingSignOut);
+  const session = useSession((s) => !!s.profile || s.pendingSignOut);
+  const paired = useDevice((s) => !!s.device);
+  const active = session || paired;
   return active && SessionEffects ? <Suspense fallback={null}><SessionEffects /></Suspense> : null;
 }
 

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { fetchMe } from '@/platform/api/client';
 import { useBootstrap } from '@/platform/api/useBootstrap';
 import { AuthError, googleStart, sendMagicLink, signInPassword, verifyTotp, type AuthFailure } from '@/platform/session/authApi';
@@ -16,10 +16,15 @@ import css from './account.module.css';
 
 const failureOf = (e: unknown): AuthFailure => (e instanceof AuthError ? e.failure : 'network');
 
+/** Where to go after signing in: only a page of the adult area of this app (no other origin, no protocol-relative path). */
+export const returnTo = (v: string | null) => (v && /^\/(cont|scoala|conecteaza)(\/[\w-]*)*(\?[\w=&%-]*)?$/.test(v) ? v : '/cont');
+
 /** Sign in (doc 22 §4): password, a magic link, or Google when configured; a second factor when the account has one. */
 export function SignIn() {
   const { t } = useTranslation('account');
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const back = returnTo(params.get('inapoi'));
   const signedIn = useSession((s) => !!s.profile);
   const bootstrap = useBootstrap();
   const [failure, setFailure] = useState<AuthFailure | null>(null);
@@ -28,9 +33,9 @@ export function SignIn() {
   const form = useForm({ resolver: zodResolver(signInForm), defaultValues: { email: '', password: '' } });
   const code = useForm({ resolver: zodResolver(codeForm), defaultValues: { code: '' } });
 
-  if (signedIn && step === 'password') return <Navigate to="/cont" replace />;
+  if (signedIn && step === 'password') return <Navigate to={back} replace />;
 
-  const finish = async () => { establish(await fetchMe()); navigate('/cont', { replace: true }); };
+  const finish = async () => { establish(await fetchMe()); navigate(back, { replace: true }); };
 
   const onPassword = form.handleSubmit(async (v) => {
     setFailure(null); setNews(null);
@@ -90,6 +95,7 @@ export function SignIn() {
       <div className={css.links}>
         <Link className={css.link} to="/cont/resetare" state={{ email: form.getValues('email') }}>{t('signIn.forgot')}</Link>
         <p className={css.note}>{t('signIn.noAccount')} <Link className={css.link} to="/cont/creare">{t('signIn.create')}</Link></p>
+        <p className={css.note}>{t('signIn.board')} <Link className={css.link} to="/conecteaza">{t('signIn.boardLink')}</Link></p>
       </div>
     </>
   );

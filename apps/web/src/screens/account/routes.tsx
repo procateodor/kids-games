@@ -10,17 +10,32 @@ const area = async () => {
   return import('./screens');
 };
 
+/**
+ * One layout for the whole adult area, so the gate stays passed while the adult moves between `/cont/*`, `/scoala/*`
+ * and `/conecteaza` (doc 04 §A, Phase 16).
+ */
 export const accountRoutes: RouteObject = {
-  path: '/cont',
   lazy: async () => ({ Component: (await area()).AdultArea }),
   children: [
-    { index: true, lazy: async () => ({ Component: (await area()).AccountHome }) },
-    { path: 'autentificare', lazy: async () => ({ Component: (await area()).SignIn }) },
-    { path: 'creare', lazy: async () => ({ Component: (await area()).CreateAccount }) },
-    { path: 'verificare', lazy: async () => ({ Component: (await area()).CheckEmail }) },
-    { path: 'resetare', lazy: async () => ({ Component: (await area()).ResetRequest }) },
-    { path: 'parola-noua', lazy: async () => ({ Component: (await area()).NewPassword }) },
-    { path: 'clase', lazy: async () => ({ Component: (await area()).Classes }) },
-    { path: 'securitate', lazy: async () => ({ Component: (await area()).Security }) },
+    {
+      path: '/cont',
+      children: [
+        { index: true, lazy: async () => ({ Component: (await area()).AccountHome }) },
+        { path: 'autentificare', lazy: async () => ({ Component: (await area()).SignIn }) },
+        { path: 'creare', lazy: async () => ({ Component: (await area()).CreateAccount }) },
+        { path: 'verificare', lazy: async () => ({ Component: (await area()).CheckEmail }) },
+        { path: 'resetare', lazy: async () => ({ Component: (await area()).ResetRequest }) },
+        { path: 'parola-noua', lazy: async () => ({ Component: (await area()).NewPassword }) },
+        { path: 'clase', lazy: async () => ({ Component: (await area()).Classes }) },
+        { path: 'copii', lazy: async () => ({ Component: (await area()).Children }) },
+        { path: 'asociaza', lazy: async () => ({ Component: (await area()).Pair }) },
+        { path: 'dispozitive', lazy: async () => ({ Component: (await area()).Devices }) },
+        { path: 'invitatie', lazy: async () => ({ Component: (await area()).Invitation }) },
+        { path: 'securitate', lazy: async () => ({ Component: (await area()).Security }) },
+      ],
+    },
+    { path: '/conecteaza', lazy: async () => ({ Component: (await area()).Connect }) },
+    { path: '/scoala', lazy: async () => ({ Component: (await area()).Schools }) },
+    { path: '/scoala/:orgId', lazy: async () => ({ Component: (await area()).School }) },
   ],
 };

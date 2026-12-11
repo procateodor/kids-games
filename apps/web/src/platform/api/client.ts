@@ -1,6 +1,6 @@
 import { hc } from 'hono/client';
 import type { AppType } from '@poiana/api';
-import { problemDetails, type ProblemDetails, type SyncRequest } from '@poiana/shared';
+import { problemDetails, type ChildCreate, type ProblemDetails, type SyncRequest } from '@poiana/shared';
 
 /**
  * The typed client of doc 16 §1.4: the only file that calls `hc`. The web imports the API's **type** only, so no
@@ -46,3 +46,19 @@ export const patchClass = (id: string, json: { name?: string; archived?: boolean
   unwrap(api.classes[':id'].$patch({ param: { id }, json }));
 export const fetchClassProgress = (id: string) => unwrap(api.classes[':id'].progress.$get({ param: { id } }));
 export const postSync = (json: SyncRequest) => unwrap(api.sync.$post({ json }));
+
+// Schools, child profiles and devices (doc 13 Phase 16).
+export const fetchOrgs = () => unwrap(api.orgs.$get());
+export const fetchOrg = (id: string) => unwrap(api.orgs[':id'].$get({ param: { id } }));
+export const createOrgClass = (id: string, name: string) => unwrap(api.orgs[':id'].classes.$post({ param: { id }, json: { name } }));
+export const fetchChildren = () => unwrap(api.children.$get());
+export const createChild = (json: ChildCreate) => unwrap(api.children.$post({ json }));
+export const patchChild = (id: string, json: Partial<ChildCreate>) => unwrap(api.children[':id'].$patch({ param: { id }, json }));
+export const deleteChild = (id: string) => unwrap(api.children[':id'].$delete({ param: { id } }));
+export const startPairing = () => unwrap(api.devices.pairings.$post());
+export const claimPairing = (id: string, secret: string) => unwrap(api.devices.pairings[':id'].claim.$post({ param: { id }, json: { secret } }));
+export const approvePairing = (json: { code: string; classId: string; name: string }) => unwrap(api.devices.$post({ json }));
+export const fetchDevices = () => unwrap(api.devices.$get());
+export const revokeDevice = (id: string) => unwrap(api.devices[':id'].$delete({ param: { id } }));
+export const fetchDeviceSelf = () => unwrap(api.devices.self.$get());
+export const unpairSelf = () => unwrap(api.devices.self.$delete());

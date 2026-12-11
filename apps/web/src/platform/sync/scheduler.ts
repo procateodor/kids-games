@@ -2,6 +2,8 @@ import { newId, SYNC_HISTORY_MAX, SYNC_MAX_EVENTS, type SyncResponse } from '@po
 import { ApiError, fetchClassProgress, NetworkError, postSync } from '@/platform/api/client';
 import { useProgress } from '@/platform/progress/progressStore';
 import { useSettings } from '@/platform/settings/settingsStore';
+import { useDevice } from '@/platform/session/deviceStore';
+import { useSession } from '@/platform/session/sessionStore';
 import { fromSyncEvents, toSyncEvent, type OutboxEntry } from './convert';
 import { appendOutbox, readCursors, readOutbox, removeFromOutbox, waitingFor, writeCursor } from './outbox';
 import { useSyncStatus } from './status';
@@ -94,6 +96,12 @@ async function runOnce(): Promise<Outcome> {
           await switchClass('local');
         }
         continue;
+      }
+      // A paired board the server no longer knows (revoked on a phone, or idle for too long): it unpairs (doc 17 §7).
+      if (e instanceof ApiError && e.status === 401 && useDevice.getState().device && !useSession.getState().profile) {
+        const { unpair } = await import('./device');
+        await unpair(false);
+        return 'ok';
       }
       if (e instanceof ApiError || e instanceof NetworkError) return 'failed';
       throw e;

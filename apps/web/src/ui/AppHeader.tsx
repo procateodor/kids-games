@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useSession } from '@/platform/session/sessionStore';
+import { useDevice } from '@/platform/session/deviceStore';
 import { getI18n } from '@/platform/i18n/init';
 import { ClassroomSwitch } from './ClassroomSwitch';
 import { LanguageSwitch } from './LanguageSwitch';
@@ -18,7 +19,9 @@ const SyncStatusBadge = import.meta.env.VITE_PLATFORM === 'on'
   ? lazy(async () => { await getI18n().loadNamespaces('account'); return import('./SyncStatusBadge'); })
   : null;
 function SyncBadgeSlot() {
-  const signedIn = useSession((s) => !!s.profile);
+  const adult = useSession((s) => !!s.profile);
+  const paired = useDevice((s) => !!s.device);
+  const signedIn = adult || paired;
   const synced = useSettings((s) => s.activeClassId !== 'local' && !s.classroomMode);
   return signedIn && synced && SyncStatusBadge ? <Suspense fallback={null}><SyncStatusBadge /></Suspense> : null;
 }
