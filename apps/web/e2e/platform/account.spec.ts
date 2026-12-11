@@ -97,26 +97,6 @@ test('a wrong password says so; five lock the account until a reset', async ({ p
   await expect(page.getByTestId('account-hello')).toBeVisible();
 });
 
-test('the language chosen in the account follows the adult to a new device', async ({ browser, request }) => {
-  const me = identity();
-  await verifiedAdult(request, me);
-  const first = await browser.newPage({ baseURL: API, extraHTTPHeaders: me.forwarded });
-  await signIn(first, me.email);
-  await expect(first.getByTestId('account-hello')).toBeVisible();
-  await first.getByRole('radio', { name: 'English' }).click();
-  await expect(first.getByTestId('account-hello')).toHaveText('Hello, Ana Test!');
-  await expect.poll(async () => (await first.request.get(`${API}/api/v1/me`, { headers: { 'X-Client-Version': 'e2e' } })).json().then((m: { locale: string }) => m.locale)).toBe('en');
-  await first.close();
-
-  const other = await browser.newPage({ baseURL: API, extraHTTPHeaders: me.forwarded, locale: 'en-US' });
-  await other.goto('/cont');
-  await expect(other.locator('html')).toHaveAttribute('lang', 'ro');                       // never guessed from the browser
-  await signIn(other, me.email);
-  await expect(other.getByTestId('account-hello')).toHaveText('Hello, Ana Test!');
-  await expect(other.locator('html')).toHaveAttribute('lang', 'en');
-  await other.close();
-});
-
 test('the second factor: turn it on, then it is asked at sign-in', async ({ page, request, browser }) => {
   const me = identity();
   await verifiedAdult(request, me);

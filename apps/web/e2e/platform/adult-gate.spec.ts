@@ -8,11 +8,26 @@ test('the settings sheet leads to the gate, which has no text field and says wha
   await page.addInitScript(() => localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { welcomed: true, classroomPromptSeen: true }, version: 1 })));
   await page.goto('/jocuri');
   await page.getByRole('button', { name: /Setări/ }).click();
+  // Doc 13 Phase 14 §13: nothing reachable before the gate mentions an account.
+  const ACCOUNT_WORDS = /\b(cont|contul|conturi|conturile|autentificare|e-mail|parol[aă])\b/i;
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(await page.getByRole('dialog').innerText()).not.toMatch(ACCOUNT_WORDS);
   await page.getByRole('button', { name: 'Pentru adulți' }).click();
   await expect(page).toHaveURL(/\/cont$/);
   await expect(page.getByTestId('adult-gate')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);
   await expect(page.getByText('Nu verifică vârsta nimănui.', { exact: false })).toBeVisible();
+  expect(await page.locator('body').innerText()).not.toMatch(ACCOUNT_WORDS);
+});
+
+test('the welcome screen and the library say nothing of accounts', async ({ page }) => {
+  const ACCOUNT_WORDS = /\b(cont|contul|conturi|conturile|autentificare|e-mail|parol[aă])\b/i;
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  expect(await page.locator('body').innerText()).not.toMatch(ACCOUNT_WORDS);
+  await page.getByRole('button', { name: 'Intră în poiană' }).click();
+  await expect(page.getByRole('heading', { name: 'Jocuri' })).toBeVisible();
+  expect(await page.locator('body').innerText()).not.toMatch(ACCOUNT_WORDS);
 });
 
 test('three wrong answers lock the gate for 30 seconds, announced as an alert', async ({ page }) => {

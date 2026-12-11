@@ -42,6 +42,7 @@
     "lead": "Jocuri în care copiii învață mișcând, încercând și descoperind.",
     "benefit1": "Pornești un joc în câteva secunde, direct pe tabla interactivă.",
     "benefit2": "Fără conturi și fără reclame. Progresul rămâne pe acest dispozitiv.",
+    "benefit2Platform": "Fără reclame. Progresul rămâne pe acest dispozitiv.",
     "benefit3": "Deschide Poiana o dată cu internet. După aceea merge și fără.",
     "enter": "Intră în poiană"
   },
@@ -81,11 +82,12 @@
     "groupAbout": "Despre",
     "version": "Poiana · versiunea {{version}}",
     "privacy": "Fără conturi și fără reclame. Progresul rămâne pe acest dispozitiv.",
+    "privacyPlatform": "Fără reclame. Progresul rămâne pe acest dispozitiv.",
     "iphone": "Pe iPhone, adaugă Poiana pe ecranul principal ca să se deschidă pe tot ecranul.",
     "voiceUnavailable": "Vocea în engleză nu este disponibilă încă.",
     "voiceMissing": "Vocea nu este disponibilă încă. Instrucțiunile apar scrise pe ecran.",
     "adultsLabel": "Pentru adulți",
-    "adultsHelper": "Contul și clasele se administrează de aici."
+    "adultsHelper": "Pagini pentru părinți și profesori, după o întrebare de verificare."
   },
   "reset": {
     "title": "Ștergi tot progresul de pe acest dispozitiv?",

@@ -2,11 +2,13 @@ import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { RateLimiterRes } from 'rate-limiter-flexible';
 import { z } from 'zod';
-import { CONSENT_DOCUMENTS, displayName } from '@poiana/shared';
+import { displayName } from '@poiana/shared';
 import type { AppEnv, Deps } from '../app';
-import { consent, user } from '../db/schema';
+import { user } from '../db/schema';
 import { recipientHash } from '../email/send';
 import { AppError, problem } from '../lib/errors';
+import { currentVersions } from '../modules/privacy/policy';
+import { recordSignUpConsents } from '../modules/privacy/service';
 import { clientIp, ipNetwork, originGuard } from '../lib/security';
 import { CLIENT_IP_HEADER } from './auth';
 
@@ -18,11 +20,6 @@ export const signUpBody = z.strictObject({
   locale: z.enum(['ro', 'en']).default('ro'),
   callbackURL: z.string().startsWith('/').optional(),
   accept: z.strictObject({ terms: z.literal(true), privacy: z.literal(true) }),
-});
-
-export const currentVersions = (env: Deps['config']['env']): Record<(typeof CONSENT_DOCUMENTS)[number], string> => ({
-  terms: env.LEGAL_TERMS_VERSION ?? 'unset',
-  privacy: env.LEGAL_PRIVACY_VERSION ?? 'unset',
 });
 
 /**
@@ -57,8 +54,7 @@ export function authRoutes(deps: Deps & { authHandler: (req: Request) => Promise
     if (res.ok && !existed) {
       const created = await deps.db.query.user.findFirst({ where: eq(user.email, email), columns: { id: true } });
       if (created) {
-        const versions = currentVersions(env);
-        await deps.db.insert(consent).values(CONSENT_DOCUMENTS.map((document) => ({ userId: created.id, document, version: versions[document] })));
+        await recordSignUpConsents(deps.db, created.id, currentVersions(env));
       }
     }
     return res;

@@ -15,6 +15,7 @@ import { limit, type Limiters } from './lib/rate-limit';
 import { originGuard, securityHeaders } from './lib/security';
 import type { Switches } from './lib/switches';
 import { accountRoutes } from './modules/accounts/routes';
+import { privacyRoutes } from './modules/privacy/routes';
 import { systemRoutes } from './modules/system/routes';
 
 export type AppEnv = { Variables: { requestId: string; actorRef?: string; actor: Actor } };
@@ -49,8 +50,9 @@ export function createV1(deps: Deps) {
     .use(maintenanceGate(() => deps.switches.current().maintenance))     // 9  read per request
     .use(resolveActor(deps.identity ?? ANONYMOUS_IDENTITY))               // 10
     .route('/', systemRoutes(deps))
-    .route('/', accountRoutes(deps));
-  // …one `.route()` per module as later phases add them: me, classes, sync, children, orgs, devices, billing, content, privacy, admin
+    .route('/', accountRoutes(deps))
+    .route('/', privacyRoutes(deps));
+  // …one `.route()` per module as later phases add them: classes, sync, children, orgs, devices, billing, content, admin
 }
 export type AppType = ReturnType<typeof createV1>;
 

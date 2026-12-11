@@ -83,7 +83,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
           <section aria-labelledby="set-about">
             <h3 id="set-about" className={css.heading}>{t('settings.groupAbout')}</h3>
             <p className={css.about}>{t('settings.version', { version: __APP_BUILD__.slice(0, 10) })}</p>
-            <p className={css.about}>{t('settings.privacy')}</p>
+            <p className={css.about}>{t(import.meta.env.VITE_PLATFORM === 'on' ? 'settings.privacyPlatform' : 'settings.privacy')}</p>
             {offline === 'ready' && <p className={css.about}>{t('offline.readyWords')}</p>}
             {offline === 'unavailable' && <p className={css.about} data-testid="offline-unavailable">{t('offline.unavailable')}</p>}
             {iPhone && <p className={css.about}>{t('settings.iphone')}</p>}

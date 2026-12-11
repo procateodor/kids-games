@@ -8,7 +8,13 @@ import { Icon, type IconName } from '@/ui/icons/Icon';
 import { LanguageSwitch } from '@/ui/LanguageSwitch';
 import css from './Welcome.module.css';
 
-const BENEFITS = [['play', 'welcome.benefit1'], ['teacher', 'welcome.benefit2'], ['offline-ready', 'welcome.benefit3']] as const satisfies ReadonlyArray<readonly [IconName, string]>;
+// The platform build has adult accounts, so it does not promise "no accounts"; neither line mentions them before the
+// adult gate (doc 13 Phase 14 §13).
+const BENEFITS = [
+  ['play', 'welcome.benefit1'],
+  ['teacher', import.meta.env.VITE_PLATFORM === 'on' ? 'welcome.benefit2Platform' : 'welcome.benefit2'],
+  ['offline-ready', 'welcome.benefit3'],
+] as const satisfies ReadonlyArray<readonly [IconName, string]>;
 
 /** First visit only: what this is and that it is safe, then out of the way (doc 04 §1). */
 export function Welcome() {
