@@ -28,8 +28,11 @@ for _ in $(seq 1 60); do docker exec "$DB" pg_isready -U poiana -d poiana >/dev/
 docker exec "$DB" pg_isready -U poiana -d poiana >/dev/null || fail "postgres did not start"
 docker run -d --name "$MAIL" --network "$NET" -p "127.0.0.1:$MAIL_PORT:8025" axllent/mailpit:v1.34.1 >/dev/null
 
+# The entitlement signing key is made for this run, like AUTH_SECRET, and never written to disk or printed.
+ENTITLEMENT_SIGNING_KEY="$(node -e "const k=require('crypto').generateKeyPairSync('ec',{namedCurve:'P-256'}).privateKey.export({format:'jwk'});process.stdout.write(JSON.stringify({...k,kid:'smoke'}))")"
 ENV=(--env-file "$(dirname "$0")/../infra/ci-smoke.env" -e APP_ORIGIN="http://localhost:$PORT"
      -e DATABASE_URL="postgres://poiana:$PASS@$DB:5432/poiana" -e AUTH_SECRET="$AUTH_SECRET"
+     -e ENTITLEMENT_SIGNING_KEY="$ENTITLEMENT_SIGNING_KEY"
      -e SMTP_URL="smtp://$MAIL:1025")
 
 echo "image-smoke: migrate"

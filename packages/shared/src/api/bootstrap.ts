@@ -4,6 +4,10 @@ import { z } from 'zod';
 export const featureFlags = z.strictObject({
   maintenance: z.boolean(),
   errorReporting: z.boolean(),
+  /** Phase 17 (doc 18 §9): the trial may be started. */
+  trial: z.boolean(),
+  /** Phase 17 (doc 18 §6): plus content is served. Off, no one gets `content.plus`. */
+  plusContent: z.boolean(),
 });
 export type FeatureFlags = z.infer<typeof featureFlags>;
 export const FLAG_KEYS = Object.keys(featureFlags.shape) as (keyof FeatureFlags)[];

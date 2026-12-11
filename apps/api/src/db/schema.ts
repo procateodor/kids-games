@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, bigserial, boolean, index, integer, pgTable, primaryKey, text, timestamp, varchar } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, check, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { organization, user as authUser } from './auth-schema';
 
 /**
@@ -147,3 +147,29 @@ export const devicePairing = pgTable('device_pairing', {
   claimedAt: timestamp('claimed_at', { withTimezone: true, mode: 'date' }),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
 }, (t) => [index('device_pairing_code_idx').on(t.code)]);
+
+/**
+ * What an adult or a school has beyond the free plan (doc 18 §2): one row per trial, plan period, school licence or
+ * staff grant, for a user or for an organization (exactly one of the two). Phase 17 writes trials; Phase 18 writes
+ * plans and licences from the payment provider. A row is never deleted while it can explain an entitlement; it ends.
+ */
+export const entitlementGrant = pgTable('entitlement_grant', {
+  id: text('id').primaryKey().default(sql`uuidv7()`),
+  userId: text('user_id').references(() => authUser.id, { onDelete: 'cascade' }),
+  orgId: text('org_id').references(() => organization.id, { onDelete: 'cascade' }),
+  /** `trial`, `plan`, `licence`, `staff` (GRANT_SOURCES in @poiana/shared). */
+  source: text('source').notNull(),
+  /** A plan id of @poiana/shared: which capabilities the grant gives. */
+  plan: text('plan').notNull(),
+  startsAt: timestamp('starts_at', { withTimezone: true, mode: 'date' }).notNull(),
+  /** Null: until revoked. */
+  endsAt: timestamp('ends_at', { withTimezone: true, mode: 'date' }),
+  revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+}, (t) => [
+  index('entitlement_grant_user_idx').on(t.userId),
+  index('entitlement_grant_org_idx').on(t.orgId),
+  // One trial per account, ever (doc 18 §9).
+  uniqueIndex('entitlement_grant_one_trial').on(t.userId).where(sql`source = 'trial'`),
+  check('entitlement_grant_owner', sql`(user_id is null) <> (org_id is null)`),
+]);

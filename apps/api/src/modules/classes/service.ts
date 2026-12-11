@@ -6,7 +6,7 @@ import { classLevelState, member, organization, progressEvent, schoolClass } fro
 import { AppError } from '../../lib/errors';
 import { encodeCursor } from '../sync/policy';
 import { toAttemptEvent, toLevelState } from '../sync/service';
-import { CAPABILITIES, classAccess, mayHaveAnotherActiveClass, type ClassAccess, type ClassActor } from './policy';
+import { classAccess, mayHaveAnotherActiveClass, type ClassAccess, type ClassActor } from './policy';
 
 export type ClassRow = typeof schoolClass.$inferSelect;
 type Tx = Pick<Db, 'select'>;
@@ -58,13 +58,13 @@ export async function summaries(db: Db, userId: string, rows: ClassRow[]): Promi
 }
 
 /** The adult's own classes, then those of the schools they belong to. Child profiles are listed on their own route. */
-export async function listClasses(db: Db, userId: string): Promise<ClassesResponse> {
+export async function listClasses(db: Db, userId: string, multiple: boolean): Promise<ClassesResponse> {
   const orgIds = (await db.select({ id: member.organizationId }).from(member).where(eq(member.userId, userId))).map((m) => m.id);
   const rows = await db.select().from(schoolClass).where(and(
     eq(schoolClass.kind, 'class'),
     or(and(eq(schoolClass.ownerId, userId), isNull(schoolClass.orgId)), orgIds.length ? inArray(schoolClass.orgId, orgIds) : sql`false`),
   )).orderBy(schoolClass.createdAt);
-  return { classes: await summaries(db, userId, rows), capabilities: { multiple: CAPABILITIES['classes.multiple'] } };
+  return { classes: await summaries(db, userId, rows), capabilities: { multiple } };
 }
 
 /** Active classes of one's own: school classes and child profiles do not count (the school's licence covers its own). */
@@ -74,17 +74,17 @@ const activeCount = async (db: Db, userId: string) =>
   )))[0]?.n ?? 0;
 
 /** A class of one's own, or, with `orgId`, a school's class (any member may create one). */
-export async function createClass(db: Db, userId: string, name: string, orgId: string | null = null): Promise<ClassSummary> {
+export async function createClass(db: Db, userId: string, name: string, orgId: string | null, multiple: boolean): Promise<ClassSummary> {
   if (orgId) {
     if (!(await roleIn(db, userId, orgId))) throw new AppError('not_found');
-  } else if (!mayHaveAnotherActiveClass(await activeCount(db, userId))) throw new AppError('capability.required');
+  } else if (!mayHaveAnotherActiveClass(await activeCount(db, userId), multiple)) throw new AppError('capability.required');
   const [row] = await db.insert(schoolClass).values({ ownerId: userId, name, orgId }).returning();
   return (await summaries(db, userId, [row!]))[0]!;
 }
 
-export async function updateClass(db: Db, userId: string, id: string, patch: ClassPatch): Promise<ClassSummary> {
+export async function updateClass(db: Db, userId: string, id: string, patch: ClassPatch, multiple: boolean): Promise<ClassSummary> {
   const row = await usableClass(db, { kind: 'user', userId }, id, { manage: true, kind: 'class' });
-  if (patch.archived === false && row.archivedAt !== null && !row.orgId && !mayHaveAnotherActiveClass(await activeCount(db, userId))) {
+  if (patch.archived === false && row.archivedAt !== null && !row.orgId && !mayHaveAnotherActiveClass(await activeCount(db, userId), multiple)) {
     throw new AppError('capability.required');
   }
   const set: Partial<ClassRow> = { updatedAt: new Date() };

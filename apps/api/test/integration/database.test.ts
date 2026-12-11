@@ -11,6 +11,7 @@ import { createSwitches } from '../../src/lib/switches';
 import { sync } from '../../src/modules/sync/service';
 import { newId, type SyncEvent } from '@poiana/shared';
 import { captureLog, testEnv } from '../helpers';
+import { createSigner } from '../../src/lib/crypto';
 
 /**
  * Against a real PostgreSQL 18 (doc 16 §11): `DATABASE_URL` names a server where this test may create and drop a database.
@@ -40,7 +41,7 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
     const config = loadConfig(testEnv({ DATABASE_URL: dbUrl() }) as NodeJS.ProcessEnv);
     const { db } = createDb(dbUrl(), 2);
     const app = createApp({ config, db, log: captureLog().log, limits: createLimiters(null), now: () => new Date(), jobs: { send: async () => {} },
-      switches: createSwitches(db, config.flags), ready, themeScriptHash: 'sha256-test' });
+      switches: createSwitches(db, config.flags), ready, themeScriptHash: 'sha256-test', signer: await createSigner({}) });
 
     const behind = await app.request('/api/readyz');
     expect(behind.status).toBe(503);
@@ -63,7 +64,7 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
     await runMigrations(dbUrl(), DIR);
     const pool = new pg.Pool({ connectionString: dbUrl(), max: 1 });
     const tables = (await pool.query("select table_name from information_schema.tables where table_schema = 'public' order by 1")).rows.map((r) => r.table_name as string);
-    expect(tables).toEqual(['account', 'auth_rate_limit', 'class', 'class_level_state', 'consent', 'device', 'device_pairing', 'email_log', 'feature_switch', 'invitation', 'member', 'organization', 'progress_event', 'rate_limit', 'session', 'two_factor', 'user', 'verification']);
+    expect(tables).toEqual(['account', 'auth_rate_limit', 'class', 'class_level_state', 'consent', 'device', 'device_pairing', 'email_log', 'entitlement_grant', 'feature_switch', 'invitation', 'member', 'organization', 'progress_event', 'rate_limit', 'session', 'two_factor', 'user', 'verification']);
     const id = (await pool.query('select uuidv7()::text as id')).rows[0].id as string;
     expect(id).toMatch(/^[0-9a-f-]{14}7/);
     await pool.end();
@@ -71,10 +72,10 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
 
   it('a switch row wins over its default after a restart; the shared limiter stores its counters', async () => {
     const { pool, db } = createDb(dbUrl(), 2);
-    const first = createSwitches(db, { maintenance: false, errorReporting: false });
+    const first = createSwitches(db, { maintenance: false, errorReporting: false, trial: true, plusContent: true });
     await first.refresh();
     await first.set('maintenance', true);
-    const restarted = createSwitches(db, { maintenance: false, errorReporting: false });
+    const restarted = createSwitches(db, { maintenance: false, errorReporting: false, trial: true, plusContent: true });
     await restarted.refresh();
     expect(restarted.current().maintenance).toBe(true);
     await restarted.set('maintenance', false);

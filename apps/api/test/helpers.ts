@@ -1,3 +1,5 @@
+import { generateKeyPairSync } from 'node:crypto';
+import { createSigner } from '../src/lib/crypto';
 import { Writable } from 'node:stream';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
@@ -16,7 +18,10 @@ import { createSwitches } from '../src/lib/switches';
 
 export const ORIGIN = 'http://app.test';
 
+/** A signing key made when the tests run (never a committed one), for configurations that require it. */
+const runKey = JSON.stringify({ ...generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ format: 'jwk' }), kid: 'test-run' });
 export const testEnv = (over: Record<string, string> = {}) => ({
+  ...(over.APP_ENV === 'staging' || over.APP_ENV === 'production' ? { ENTITLEMENT_SIGNING_KEY: runKey } : {}),
   APP_ENV: 'test', APP_ORIGIN: ORIGIN, DATABASE_URL: 'postgres://unused', WEB_ROOT: 'test/fixtures/web', RELEASE: 'v2027.01.1',
   AUTH_SECRET: 'test-only-secret-test-only-secret-0000', AUTH_BREACHED_PASSWORD_CHECK: 'false',
   SMTP_URL: 'smtp://localhost:1025', EMAIL_FROM: 'Poiana <noreply@app.test>', ...over,
@@ -37,7 +42,7 @@ export function captureLog(level = 'info') {
   return { log: createLogger(level, 'test', 'test', stream), lines, text: () => lines.map((l) => JSON.stringify(l)).join('\n') };
 }
 
-export async function testApp(over: { env?: Record<string, string>; limits?: Limiters; ready?: Partial<Deps['ready']>; config?: Config; telemetry?: Deps['telemetry']; auth?: boolean } = {}) {
+export async function testApp(over: { env?: Record<string, string>; limits?: Limiters; ready?: Partial<Deps['ready']>; config?: Config; telemetry?: Deps['telemetry']; auth?: boolean; content?: Deps['content'] } = {}) {
   const config = over.config ?? loadConfig(testEnv(over.env) as NodeJS.ProcessEnv);
   const db = await testDb();
   const logs = captureLog();
@@ -51,6 +56,8 @@ export async function testApp(over: { env?: Record<string, string>; limits?: Lim
     jobs, switches, themeScriptHash: 'sha256-test',
     ready: { database: async () => true, migrations: async () => true, queue: () => true, accepting: () => true, ...over.ready },
     telemetry: over.telemetry,
+    signer: await createSigner({}),
+    content: over.content,
   };
   if (over.auth) {
     const mailer = createMailer({ db, jobs, secret: config.env.AUTH_SECRET, hourlyCap: config.env.EMAIL_HOURLY_CAP, log: logs.log });

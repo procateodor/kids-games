@@ -4,7 +4,6 @@ import { AGE_BANDS, AVATARS } from '@poiana/shared';
 import type { Db } from '../../db/client';
 import { schoolClass } from '../../db/schema';
 import { AppError } from '../../lib/errors';
-import { CAPABILITIES } from '../classes/policy';
 import { stats, usableClass, type ClassRow } from '../classes/service';
 import { mayAddChild } from './policy';
 
@@ -17,14 +16,14 @@ async function summary(db: Db, r: ClassRow): Promise<ChildSummary> {
 
 const mine = (userId: string) => and(eq(schoolClass.ownerId, userId), eq(schoolClass.kind, 'child'));
 
-export async function listChildren(db: Db, userId: string): Promise<ChildrenResponse> {
+export async function listChildren(db: Db, userId: string, profiles: boolean): Promise<ChildrenResponse> {
   const rows = await db.select().from(schoolClass).where(mine(userId)).orderBy(schoolClass.createdAt);
-  return { children: await Promise.all(rows.map((r) => summary(db, r))), capabilities: { profiles: CAPABILITIES['profiles.children'] } };
+  return { children: await Promise.all(rows.map((r) => summary(db, r))), capabilities: { profiles } };
 }
 
-export async function createChild(db: Db, userId: string, c: ChildCreate): Promise<ChildSummary> {
+export async function createChild(db: Db, userId: string, c: ChildCreate, profiles: boolean): Promise<ChildSummary> {
   const [n] = await db.select({ n: count() }).from(schoolClass).where(mine(userId));
-  const refusal = mayAddChild(n?.n ?? 0);
+  const refusal = mayAddChild(n?.n ?? 0, profiles);
   if (refusal) throw new AppError(refusal);
   const [row] = await db.insert(schoolClass).values({ ownerId: userId, kind: 'child', name: c.nickname, avatar: c.avatar, ageBand: c.ageBand }).returning();
   return summary(db, row!);

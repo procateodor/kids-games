@@ -1,3 +1,5 @@
+import { createSigner } from './lib/crypto';
+import { loadContent } from './modules/content/policy';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { serve } from '@hono/node-server';
@@ -50,11 +52,16 @@ async function main() {
   if (!existsSync(cspFile) && env.APP_ENV !== 'local') throw new ConfigError(`WEB_ROOT: no csp.json (build the web app first)`);
   const themeScriptHash = existsSync(cspFile) ? (JSON.parse(readFileSync(cspFile, 'utf8')) as { themeScriptHash: string }).themeScriptHash : 'sha256-local';
 
+  const signer = await createSigner({ privateJwk: env.ENTITLEMENT_SIGNING_KEY, previous: env.ENTITLEMENT_PREVIOUS_KEYS });
+  if (!env.ENTITLEMENT_SIGNING_KEY) log.warn({ kid: signer.kid }, 'entitlements.key_for_this_process');
+  const content = loadContent(env.CONTENT_PLUS_DIR);
+  log.info({ plusLevels: content.manifest.levels.length }, 'content.loaded');
+
   let started = false;
   let draining = false;
   const app = createApp({
     config, db, log, limits, now: () => new Date(), jobs: queue, switches, themeScriptHash, telemetry: telemetry.middleware,
-    authHandler: (req) => auth.handler(req), mailer,
+    authHandler: (req) => auth.handler(req), mailer, signer, content,
     identity: withDevices(authIdentity(auth), db, env.APP_ENV === 'staging' || env.APP_ENV === 'production', () => new Date()),
     ready: createReadiness(pool, newestMigration(env.MIGRATIONS_DIR), { started: () => started, draining: () => draining, queue: () => queue.started() }),
   });

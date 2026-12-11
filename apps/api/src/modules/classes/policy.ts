@@ -4,9 +4,8 @@ import type { OrgRoleName } from '@poiana/shared';
  * Doc 16 §5: pure decisions about classes. A class belongs to the adult who made it; a school's class (Phase 16) may
  * be used by every member of the school and managed by its owner and admins; a paired board may use its one class.
  * Anyone else is told the class does not exist (404). More than one active class of one's own needs
- * `classes.multiple` (doc 18 §1), which until Phase 17 is this constant; so is `profiles.children` (D-079).
+ * `classes.multiple` (doc 18 §1), resolved per adult by `modules/entitlements` (Phase 17).
  */
-export const CAPABILITIES = { 'classes.multiple': false, 'profiles.children': true } as const;
 
 /** Who is asking: an adult, or a paired board (its device session, which names one class). */
 export type ClassActor = { kind: 'user'; userId: string } | { kind: 'device'; deviceId: string; classId: string };
@@ -25,5 +24,5 @@ export function classAccess(actor: ClassActor, cls: { id: string; ownerId: strin
 }
 
 /** Whether one more active (not archived) class of one's own is allowed, given how many the adult already has. */
-export const mayHaveAnotherActiveClass = (activeCount: number, multiple: boolean = CAPABILITIES['classes.multiple']) =>
+export const mayHaveAnotherActiveClass = (activeCount: number, multiple: boolean) =>
   multiple || activeCount === 0;

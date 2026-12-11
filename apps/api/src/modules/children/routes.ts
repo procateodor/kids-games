@@ -4,6 +4,7 @@ import type { AppEnv, Deps } from '../../app';
 import { currentUser, requireUser } from '../../auth/guards';
 import { limit } from '../../lib/rate-limit';
 import { validate } from '../../lib/validate';
+import { capable } from '../entitlements/service';
 import { createChild, deleteChild, listChildren, updateChild } from './service';
 
 /** `/api/v1/children` (doc 17 §6, Phase 16): a verified adult's child profiles. Another adult's profile is `not_found`. */
@@ -12,10 +13,13 @@ export function childRoutes(deps: Deps) {
   return new Hono<AppEnv>()
     .use('/children', ...guard)
     .use('/children/*', ...guard)
-    .get('/children', async (c) => { c.header('Cache-Control', 'no-store'); return c.json(await listChildren(deps.db, currentUser(c).userId), 200); })
+    .get('/children', async (c) => { c.header('Cache-Control', 'no-store'); const userId = currentUser(c).userId;
+      return c.json(await listChildren(deps.db, userId, await capable(deps, userId, 'profiles.children')), 200);
+    })
     .post('/children', validate('json', childCreate), async (c) => {
       c.header('Cache-Control', 'no-store');
-      return c.json(await createChild(deps.db, currentUser(c).userId, c.req.valid('json')), 201);
+      const userId = currentUser(c).userId;
+      return c.json(await createChild(deps.db, userId, c.req.valid('json'), await capable(deps, userId, 'profiles.children')), 201);
     })
     .patch('/children/:id', validate('param', classIdParam), validate('json', childPatch), async (c) => {
       c.header('Cache-Control', 'no-store');

@@ -9,3 +9,5 @@ export * from './sync';
 export * from './orgs';
 export * from './children';
 export * from './devices';
+export * from './plans';
+export * from './entitlements';

@@ -43,6 +43,8 @@ COPY --from=deps --chown=root:root /src/node_modules ./node_modules
 COPY --from=build --chown=root:root /src/apps/api/dist ./dist
 COPY --from=build --chown=root:root /src/apps/api/src/db/migrations ./migrations
 COPY --from=build --chown=root:root /src/apps/web/dist ./web
+# Plus levels (doc 18 §6), written by `content:build` in the platform build above; served only to entitled actors.
+COPY --from=build --chown=root:root /src/apps/api/content-plus ./content-plus
 COPY --chown=root:root apps/api/package.json ./package.json
 # Files belong to root and are read-only for the process, which runs as the image's unprivileged user.
 USER node

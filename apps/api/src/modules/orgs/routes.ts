@@ -21,6 +21,6 @@ export function orgRoutes(deps: Deps) {
     })
     .post('/orgs/:id/classes', validate('param', orgIdParam), validate('json', classCreate), async (c) => {
       c.header('Cache-Control', 'no-store');
-      return c.json(await createClass(deps.db, currentUser(c).userId, c.req.valid('json').name, c.req.valid('param').id), 201);
+      return c.json(await createClass(deps.db, currentUser(c).userId, c.req.valid('json').name, c.req.valid('param').id, false), 201);
     });
 }

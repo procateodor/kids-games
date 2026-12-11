@@ -4,6 +4,7 @@ import type { AppEnv, Deps } from '../../app';
 import { classActorOf, currentUser, requireUser, requireUserOrDevice } from '../../auth/guards';
 import { limit } from '../../lib/rate-limit';
 import { validate } from '../../lib/validate';
+import { capable } from '../entitlements/service';
 import { classProgress, createClass, listClasses, updateClass } from './service';
 
 /**
@@ -18,15 +19,18 @@ export function classRoutes(deps: Deps) {
     .use('/classes/*', limited)
     .get('/classes', verified, async (c) => {
       c.header('Cache-Control', 'no-store');
-      return c.json(await listClasses(deps.db, currentUser(c).userId), 200);
+      const userId = currentUser(c).userId;
+      return c.json(await listClasses(deps.db, userId, await capable(deps, userId, 'classes.multiple')), 200);
     })
     .post('/classes', verified, validate('json', classCreate), async (c) => {
       c.header('Cache-Control', 'no-store');
-      return c.json(await createClass(deps.db, currentUser(c).userId, c.req.valid('json').name), 201);
+      const userId = currentUser(c).userId;
+      return c.json(await createClass(deps.db, userId, c.req.valid('json').name, null, await capable(deps, userId, 'classes.multiple')), 201);
     })
     .patch('/classes/:id', verified, validate('param', classIdParam), validate('json', classPatch), async (c) => {
       c.header('Cache-Control', 'no-store');
-      return c.json(await updateClass(deps.db, currentUser(c).userId, c.req.valid('param').id, c.req.valid('json')), 200);
+      const userId = currentUser(c).userId;
+      return c.json(await updateClass(deps.db, userId, c.req.valid('param').id, c.req.valid('json'), await capable(deps, userId, 'classes.multiple')), 200);
     })
     .get('/classes/:id/progress', requireUserOrDevice(), validate('param', classIdParam), async (c) => {
       c.header('Cache-Control', 'no-store');

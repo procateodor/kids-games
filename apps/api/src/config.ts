@@ -36,6 +36,17 @@ export const envSchema = z.object({
   DRAIN_SECONDS: int(10),
   FLAG_MAINTENANCE: bool.default(false),
   FLAG_ERROR_REPORTING: bool.default(false),
+  FLAG_TRIAL: bool.default(true),
+  FLAG_PLUS_CONTENT: bool.default(true),
+  /**
+   * The private key that signs entitlement tokens (doc 18 §5, doc 21 §3): an EC P-256 JWK with `d` and `kid`, as JSON. A
+   * secret. Required in staging and production; elsewhere a key is made for the life of the process (D-085).
+   */
+  ENTITLEMENT_SIGNING_KEY: z.string().min(20).optional(),
+  /** Public keys still accepted after a rotation: a JSON array of public JWKs. Not secret. */
+  ENTITLEMENT_PREVIOUS_KEYS: z.string().optional(),
+  /** Where `content:build` put the plus levels (doc 18 §6). */
+  CONTENT_PLUS_DIR: z.string().min(1).default('content-plus'),
   LEGAL_TERMS_VERSION: z.string().min(1).optional(),
   LEGAL_PRIVACY_VERSION: z.string().min(1).optional(),
   LEGAL_WITHDRAWAL_WAIVER_VERSION: z.string().min(1).optional(),
@@ -73,5 +84,6 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   }
   const env = parsed.data;
   if (env.GOOGLE_CLIENT_ID !== undefined && env.GOOGLE_CLIENT_SECRET === undefined) throw new ConfigError('Invalid configuration:\n  GOOGLE_CLIENT_SECRET: missing');
-  return { env, flags: { maintenance: env.FLAG_MAINTENANCE, errorReporting: env.FLAG_ERROR_REPORTING } };
+  if ((env.APP_ENV === 'staging' || env.APP_ENV === 'production') && env.ENTITLEMENT_SIGNING_KEY === undefined) throw new ConfigError('Invalid configuration:\n  ENTITLEMENT_SIGNING_KEY: missing');
+  return { env, flags: { maintenance: env.FLAG_MAINTENANCE, errorReporting: env.FLAG_ERROR_REPORTING, trial: env.FLAG_TRIAL, plusContent: env.FLAG_PLUS_CONTENT } };
 }

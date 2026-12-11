@@ -78,7 +78,7 @@ describe('health and bootstrap (doc 16 §1.5)', () => {
     const body = bootstrapResponse.parse(await res.json());
     expect(body).toEqual({
       apiVersion: 1, release: 'v2027.01.1', minClientVersion: 'v2027.01.0', serverTime: '2027-01-15T10:00:00.000Z',
-      flags: { maintenance: false, errorReporting: false }, legal: { termsVersion: null, privacyVersion: null, withdrawalWaiverVersion: null },
+      flags: { maintenance: false, errorReporting: false, trial: true, plusContent: true }, legal: { termsVersion: null, privacyVersion: null, withdrawalWaiverVersion: null },
       auth: { google: false },
     });
     await switches.set('errorReporting', true);
