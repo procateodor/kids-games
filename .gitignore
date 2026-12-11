@@ -15,3 +15,4 @@ apps/web/src/content/curriculum/
 apps/web/src/content/voice/
 apps/web/src/content/levels-index.generated.json
 apps/api/content-plus/
+apps/site/.astro/

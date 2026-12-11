@@ -1,0 +1,16 @@
+---
+// For schools and For parents: a lead, a list and a closing line.
+import Base from '../layouts/Base.astro';
+import { appLink, strings, type Lang } from '../lib/i18n';
+interface Props { lang: Lang; page: 'schools' | 'parents' }
+const { lang, page } = Astro.props;
+const t = strings(lang);
+const s = t[page];
+---
+<Base lang={lang} page={page} title={s.title}>
+  <h1>{s.title}</h1>
+  <p class="lead">{s.lead}</p>
+  <ul class="promises">{s.points.map((p) => <li>{p}</li>)}</ul>
+  {'offer' in s && <p class="measure">{s.offer}</p>}
+  <div class="actions"><a class="button" href={appLink()}>{t.cta.play}</a></div>
+</Base>

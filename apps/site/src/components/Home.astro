@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import Shots from './Shots.astro';
+import { GAMES } from '../lib/games';
+import { PAGES, appLink, strings, type Lang } from '../lib/i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = strings(lang);
+---
+<Base lang={lang} page="home" title={t.home.title}>
+  <h1>{t.home.title}</h1>
+  <p class="lead">{t.home.lead}</p>
+  <div class="actions">
+    <a class="button" href={appLink()}>{t.cta.play}</a>
+    <a class="button quiet" href={PAGES.schools[lang]}>{t.nav.schools}</a>
+  </div>
+  <h2>{t.home.promisesTitle}</h2>
+  <ul class="promises">{t.home.promises.map((p) => <li>{p}</li>)}</ul>
+  <h2>{t.home.gamesTitle}</h2>
+  <ul class="cards">
+    {GAMES.map((g) => (
+      <li class="card">
+        <h3><a href={`${PAGES.games[lang]}#${g.id}`}>{g.title[lang]}</a></h3>
+        <p class="tagline">{g.tagline[lang]}</p>
+      </li>
+    ))}
+  </ul>
+  <h2>{t.home.screenshotsTitle}</h2>
+  <Shots lang={lang} />
+  <p class="note">{t.home.honest}</p>
+</Base>

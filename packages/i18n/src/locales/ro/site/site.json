@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "siteName": "Poiana",
+    "description": "Jocuri educative în limba română pentru copiii de 3–10 ani, fără reclame și fără cont pentru copii."
+  },
+  "nav": {
+    "label": "Navigare principală",
+    "home": "Acasă",
+    "games": "Jocurile",
+    "schools": "Pentru școli",
+    "parents": "Pentru părinți",
+    "skip": "Sari la conținut",
+    "other": "English"
+  },
+  "cta": {
+    "play": "Deschide jocurile",
+    "schools": "Cere o ofertă pentru școală"
+  },
+  "home": {
+    "title": "Jocuri educative pentru copiii de 3–10 ani",
+    "lead": "Poiana are jocuri scurte în limba română, gândite pentru acasă și pentru clasă. Copiii joacă fără cont, fără reclame și fără să fie grăbiți.",
+    "promisesTitle": "Ce găsești și ce nu găsești în Poiana",
+    "promises": [
+      "Fără reclame și fără cumpărături pentru copii.",
+      "Fără cont pentru copii: jocurile merg și fără internet, după prima deschidere.",
+      "Fără clasamente, scoruri, vieți sau cronometre.",
+      "Româna este limba de bază; engleza este o opțiune."
+    ],
+    "gamesTitle": "Jocurile de acum",
+    "screenshotsTitle": "Cum arată",
+    "honest": "Poiana este la început. Nu afirmăm ce rezultate de învățare au jocurile până nu le arată un pilot în școli."
+  },
+  "games": {
+    "title": "Jocurile",
+    "lead": "Fiecare joc are niveluri pentru cei mici și pentru cei mari. Un adult poate citi, pentru fiecare joc, idei de discuție pentru clasă.",
+    "ideas": "Idei pentru clasă",
+    "bands": "Grupe de vârstă"
+  },
+  "schools": {
+    "title": "Pentru școli",
+    "lead": "Profesorii pot folosi jocurile pe tabla din clasă, fără cont pe tablă și fără date despre copii.",
+    "points": [
+      "Modul pentru clasă: jocuri mari, ușor de urmărit de toată clasa.",
+      "Progresul clasei se poate păstra în contul profesorului; copiii nu au cont.",
+      "O școală poate avea o licență pentru toți profesorii ei, pe bază de factură."
+    ],
+    "offer": "Pentru o ofertă, intră în contul tău Poiana și completează cererea din pagina planurilor."
+  },
+  "parents": {
+    "title": "Pentru părinți",
+    "lead": "Copilul poate juca imediat, fără cont. Dacă vrei să păstrezi progresul pe mai multe dispozitive, îți faci tu un cont de adult.",
+    "points": [
+      "Profilul unui copil are doar o poreclă, un abțibild și o grupă de vârstă.",
+      "Datele contului le poți descărca sau șterge oricând, din cont.",
+      "Nu folosim reclame și nu urmărim copiii pe internet."
+    ]
+  },
+  "legal": {
+    "privacyTitle": "Confidențialitate",
+    "termsTitle": "Termeni de utilizare",
+    "pending": "Textul acestei pagini este în pregătire și va fi publicat după ce îl aprobă specialiștii. Până atunci, întrebările despre date se trimit din contul Poiana."
+  },
+  "footer": {
+    "label": "Subsol",
+    "privacy": "Confidențialitate",
+    "terms": "Termeni",
+    "company": "Informațiile despre firmă vor fi publicate înainte de lansare.",
+    "made": "Poiana — jocuri educative în limba română."
+  },
+  "notFound": {
+    "title": "Pagina nu există",
+    "body": "Adresa poate fi greșită sau pagina a fost mutată.",
+    "home": "Mergi la prima pagină"
+  },
+  "shots": {
+    "library": "Biblioteca de jocuri, cu cele două jocuri",
+    "nav": "Un nivel din Drumul lui Țup: iepurașul, morcovul și săgețile",
+    "balance": "Un nivel din Balanța lui Martinel: balanța și merele"
+  }
+}

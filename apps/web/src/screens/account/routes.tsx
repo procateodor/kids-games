@@ -9,6 +9,11 @@ const area = async () => {
   await getI18n().loadNamespaces('account');
   return import('./screens');
 };
+/** The back office, a chunk of its own that the service worker never precaches (Phase 19). */
+const admin = async () => {
+  await getI18n().loadNamespaces('account');
+  return import('../admin/admin');
+};
 
 /**
  * One layout for the whole adult area, so the gate stays passed while the adult moves between `/cont/*`, `/scoala/*`,
@@ -32,6 +37,7 @@ export const accountRoutes: RouteObject = {
         { path: 'dispozitive', lazy: async () => ({ Component: (await area()).Devices }) },
         { path: 'invitatie', lazy: async () => ({ Component: (await area()).Invitation }) },
         { path: 'abonament', lazy: async () => ({ Component: (await area()).Subscription }) },
+        { path: 'date', lazy: async () => ({ Component: (await area()).MyData }) },
         { path: 'securitate', lazy: async () => ({ Component: (await area()).Security }) },
       ],
     },
@@ -40,9 +46,15 @@ export const accountRoutes: RouteObject = {
     { path: '/planuri/scoala', lazy: async () => ({ Component: (await area()).SchoolRequest }) },
     // The back office (doc 22 §10): staff with a second factor; the server refuses everyone else.
     { path: '/admin', loader: () => redirect('/admin/cereri') },
-    { path: '/admin/cereri', lazy: async () => ({ Component: (await area()).SchoolRequests }) },
-    { path: '/admin/licente', lazy: async () => ({ Component: (await area()).Licences }) },
-    { path: '/admin/acces', lazy: async () => ({ Component: (await area()).Grants }) },
+    { path: '/admin/cereri', lazy: async () => ({ Component: (await admin()).SchoolRequests }) },
+    { path: '/admin/licente', lazy: async () => ({ Component: (await admin()).Licences }) },
+    { path: '/admin/acces', lazy: async () => ({ Component: (await admin()).Grants }) },
+    { path: '/admin/utilizatori', lazy: async () => ({ Component: (await admin()).Users }) },
+    { path: '/admin/scoli', lazy: async () => ({ Component: (await admin()).SchoolsAdmin }) },
+    { path: '/admin/date', lazy: async () => ({ Component: (await admin()).DataRequests }) },
+    { path: '/admin/jurnal', lazy: async () => ({ Component: (await admin()).AuditLog }) },
+    { path: '/admin/evenimente', lazy: async () => ({ Component: (await admin()).Webhooks }) },
+    { path: '/admin/comutatoare', lazy: async () => ({ Component: (await admin()).Switches }) },
     { path: '/conecteaza', lazy: async () => ({ Component: (await area()).Connect }) },
     { path: '/scoala', lazy: async () => ({ Component: (await area()).Schools }) },
     { path: '/scoala/:orgId', lazy: async () => ({ Component: (await area()).School }) },

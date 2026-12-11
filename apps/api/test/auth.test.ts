@@ -230,7 +230,10 @@ describe('guards (doc 16 §5.2)', () => {
 
   it('staff need the staff flag and a second factor', async () => {
     const v = { ...adult, emailVerified: true };
-    expect((await (await guarded(v).request('/admin')).json()).code).toBe('auth.forbidden');
+    // Phase 19: anyone who is not staff, a paired board included, is told there is nothing here.
+    expect((await (await guarded(v).request('/admin')).json()).code).toBe('not_found');
+    expect((await guarded(v).request('/admin')).status).toBe(404);
+    expect((await guarded({ kind: 'anonymous' }).request('/admin')).status).toBe(404);
     expect((await (await guarded({ ...v, staff: true }).request('/admin')).json()).code).toBe('auth.second_factor_required');
     expect((await guarded({ ...v, staff: true, twoFactor: true }).request('/admin')).status).toBe(200);
   });

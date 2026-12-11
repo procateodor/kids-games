@@ -70,7 +70,7 @@ test('a school asks for an offer; staff create its licence; its owner gets the s
   // An adult who is not staff is refused by the server and told so by the page.
   await open(o.page, '/admin/cereri');
   await expect(o.page.getByTestId('not-staff')).toBeVisible();
-  expect((await o.page.request.get('/api/v1/admin/school-requests')).status()).toBe(403);
+  expect((await o.page.request.get('/api/v1/admin/school-requests')).status()).toBe(404);
 
   // Staff: marked in the database, then a second factor, which the back office requires.
   const { default: pg } = await import('pg');
@@ -94,7 +94,10 @@ test('a school asks for an offer; staff create its licence; its owner gets the s
   await open(s.page, '/admin/cereri');
   const item = s.page.getByTestId('school-request').filter({ hasText: school });
   await expect(item).toContainText('12 profesori');
-  await expect(item).toContainText(owner.email);
+  // The address is masked until revealed (Phase 19); the reveal goes to the audit log.
+  await expect(item).not.toContainText(owner.email);
+  await item.getByRole('button', { name: 'Arată adresa' }).click();
+  await expect(item.getByTestId('revealed-email')).toHaveText(owner.email);
   await item.getByRole('button', { name: 'Creează licența' }).click();
   await expect(s.page).toHaveURL(/\/admin\/licente\?cerere=/);
   await s.page.getByRole('button', { name: 'Caută', exact: true }).click();

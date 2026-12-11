@@ -18,6 +18,8 @@ const TITLES: Record<ErrorCode, string> = {
   'auth.locked': 'Too many wrong passwords; try again later.',
   'capability.required': "The account's plan does not include this.",
   'limit.reached': 'A limit has been reached.',
+  'privacy.school_owner': 'Transfer or close the school before deleting this account.',
+  'privacy.subscription_live': 'Cancel the subscription before deleting this account.',
   'origin.refused': 'Cross-origin write refused.',
   not_found: 'Not found.',
   'request.too_large': 'Request body too large.',

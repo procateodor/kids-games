@@ -57,7 +57,20 @@
     "pairCode": "The code has six characters, as on the board.",
     "deviceNameLong": "The name can have at most 40 characters.",
     "schoolNameShort": "A school's name has at least 2 characters.",
-    "schoolNameLong": "A school's name can have at most 80 characters."
+    "schoolNameLong": "A school's name can have at most 80 characters.",
+    "validation": "Some fields are not filled in correctly. Check them and try again.",
+    "signInRequired": "Sign in to continue.",
+    "forbidden": "Your account cannot make this change.",
+    "secondFactor": "This page needs the second factor turned on.",
+    "originRefused": "The request came from another page and was stopped. Reload the page.",
+    "notFound": "We could not find what you were looking for. It may have been deleted.",
+    "capability": "The account's plan does not include this.",
+    "limitReached": "You have reached the maximum. Try again later.",
+    "schoolOwner": "You are the only owner of a school with other members. Name another owner before deleting your account.",
+    "subscriptionLive": "You have a subscription that renews. Cancel it on the subscription page before deleting your account.",
+    "tooLarge": "The data sent is too large.",
+    "unsupportedType": "The request could not be read. Reload the page.",
+    "internal": "The server ran into an error. Try again in a few minutes."
   },
   "signIn": {
     "title": "Sign in",
@@ -117,7 +130,6 @@
     "security": "Security",
     "securityLink": "Second factor and active sessions",
     "privacy": "Privacy",
-    "privacyPlaceholder": "This is where you will be able to download or delete your account's data. The feature is being prepared.",
     "signOut": "Sign out",
     "signOutHelper": "The games and the local class stay on this device. Your account's classes and data are removed from here; they stay in your account.",
     "signedOut": "You have signed out.",
@@ -130,7 +142,9 @@
     "schoolLink": "My school",
     "plans": "Plan",
     "plansLink": "Plans and extra levels",
-    "subscriptionLink": "My subscription"
+    "subscriptionLink": "My subscription",
+    "privacyHelper": "Download your account data or delete your account.",
+    "privacyLink": "My data"
   },
   "security": {
     "title": "Security",
@@ -512,7 +526,13 @@
     "nav": {
       "requests": "School requests",
       "licences": "Licences",
-      "grants": "Access granted by hand"
+      "grants": "Access granted by hand",
+      "users": "Users",
+      "schools": "Schools",
+      "privacy": "Data requests",
+      "audit": "Audit log",
+      "webhooks": "Payment events",
+      "switches": "Switches"
     },
     "invalidDate": "Enter a valid date as YYYY-MM-DD.",
     "dateHelper": "As YYYY-MM-DD, for example 2027-08-31.",
@@ -572,6 +592,138 @@
       "until": "until {{date}}",
       "revoke": "Revoke",
       "revoked": "Revoked"
+    },
+    "reveal": "Show the address",
+    "yes": "Yes",
+    "no": "No",
+    "more": "More",
+    "users": {
+      "title": "Users",
+      "search": "Search by address or name",
+      "searchHelper": "At least two characters.",
+      "name": "Name",
+      "email": "Address",
+      "created": "Created on",
+      "open": "Open",
+      "none": "No user found.",
+      "staff": "staff",
+      "verified": "Address confirmed",
+      "twoFactor": "Second factor",
+      "plan": "Plan",
+      "counts": "Has",
+      "countsValue": "{{classes}} classes, {{children}} child profiles, {{devices}} boards, {{sessions}} open sessions",
+      "schools": "Schools",
+      "privacy": "Data requests",
+      "endSessions": "End all sessions",
+      "ended": "Ended {{n}} sessions."
+    },
+    "schools": {
+      "title": "Schools",
+      "members": "Members",
+      "classes": "Classes",
+      "licence": "Licence",
+      "until": "until {{date}}",
+      "people": "Members"
+    },
+    "privacy": {
+      "title": "Data requests",
+      "filter": "Request status",
+      "kind": "Request",
+      "asked": "Asked on",
+      "due": "Due",
+      "erased": "(account deleted)",
+      "kinds": {
+        "export": "Download",
+        "delete": "Deletion"
+      },
+      "statuses": {
+        "pending": "Being prepared",
+        "ready": "Ready",
+        "scheduled": "Scheduled",
+        "cancelled": "Cancelled",
+        "done": "Done",
+        "expired": "Expired",
+        "failed": "Failed"
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "at": "When",
+      "who": "Who",
+      "action": "What",
+      "target": "On",
+      "system": "The system",
+      "empty": "No entries."
+    },
+    "webhooks": {
+      "title": "Payment events",
+      "filter": "Show",
+      "all": "All",
+      "unprocessed": "Unprocessed",
+      "received": "Received",
+      "type": "Type",
+      "processed": "Processed",
+      "notYet": "Not yet",
+      "empty": "No events."
+    },
+    "switches": {
+      "title": "Switches",
+      "name": "Switch",
+      "state": "State",
+      "change": "Change",
+      "on": "On",
+      "off": "Off",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "changed": "The switch was changed. Every server reads it within 30 seconds.",
+      "confirmTitle": "Change “{{name}}”?",
+      "about": {
+        "maintenance": "Maintenance mode: the API answers 503 to every request except health and start-up. The games keep working on devices.",
+        "errorReporting": "Sending errors to the reporting service.",
+        "trial": "The 14-day trial, for accounts that have not used it.",
+        "plusContent": "The plus levels for the plans that include them.",
+        "checkout": "Buying a subscription through the payment provider."
+      }
     }
+  },
+  "privacy": {
+    "title": "My data",
+    "intro": "Here you download everything we keep about your account and, if you want, delete the account. You do not need to write to anyone.",
+    "back": "Back to the account",
+    "export": {
+      "title": "Download your data",
+      "explain": "We prepare a .zip file with your account data: the profile, the classes and child profiles with their progress, the schools, the connected boards, the plans and the messages sent. We write to you when it is ready; you download it from here, for 7 days.",
+      "ask": "Prepare the file",
+      "asked": "We are preparing the file. We will write to you when it is ready.",
+      "ready": "Ready, can be downloaded until {{date}}.",
+      "download": "Download ({{size}} kB)",
+      "status": {
+        "pending": "Asked on {{date}}, being prepared.",
+        "gone": "Asked on {{date}}, no longer available."
+      }
+    },
+    "delete": {
+      "title": "Delete the account",
+      "explain": "The deletion happens after 14 days. Until then you can change your mind. After that it cannot be undone.",
+      "what1": "The account, your classes and child profiles with all their progress, and the boards connected to them are deleted.",
+      "what2": "Classes you created in a school stay with the school.",
+      "what3": "Progress kept on devices without an account stays on them.",
+      "start": "Delete the account…",
+      "confirmTitle": "Delete the account?",
+      "confirmBody": "Type the account's address to confirm.",
+      "typeEmail": "The account's address ({{email}})",
+      "mismatch": "That is not the account's address.",
+      "confirm": "Delete the account",
+      "asked": "The deletion is scheduled. We sent you an e-mail.",
+      "scheduledTitle": "The account will be deleted",
+      "scheduled": "The account and its data will be deleted on {{date}}.",
+      "cancel": "Cancel the deletion",
+      "cancelled": "The deletion was cancelled. The account stays."
+    }
+  },
+  "consentRefresh": {
+    "title": "The documents have changed",
+    "body": "We updated the documents you accepted when you created the account. Read them and confirm to continue.",
+    "accept": "Confirm"
   }
 }

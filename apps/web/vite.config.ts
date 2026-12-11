@@ -50,7 +50,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,json,mp3}'],
         // The English voice is outside the precache and has its own runtime cache (doc 09 §3.8, §6.3).
-        globIgnores: ['audio/voice/en/**', 'audio/sfx/PLACEHOLDERS.json', 'csp.json', '.vite/**'],
+        // The back office's chunk is never precached (Phase 19): it reaches only the devices of staff who open it.
+        globIgnores: ['audio/voice/en/**', 'audio/sfx/PLACEHOLDERS.json', 'csp.json', '.vite/**', 'assets/admin-*'],
         runtimeCaching: [{
           urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith('/audio/voice/en/'),
           handler: 'CacheFirst',

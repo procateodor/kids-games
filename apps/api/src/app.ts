@@ -28,6 +28,7 @@ import { contentRoutes } from './modules/content/routes';
 import type { ContentStore } from './modules/content/policy';
 import type { Signer } from './lib/crypto';
 import { billingRoutes, WEBHOOK_PATH } from './modules/billing/routes';
+import { adminRoutes } from './modules/admin/routes';
 import type { BillingProvider } from './modules/billing/provider';
 
 export type AppEnv = { Variables: { requestId: string; actorRef?: string; actor: Actor } };
@@ -79,7 +80,8 @@ export function createV1(deps: Deps) {
     .route('/', deviceRoutes(deps))
     .route('/', entitlementRoutes(deps))
     .route('/', contentRoutes(deps))
-    .route('/', billingRoutes(deps));
+    .route('/', billingRoutes(deps))
+    .route('/', adminRoutes(deps));
   // …one `.route()` per module as later phases add them
 }
 export type AppType = ReturnType<typeof createV1>;

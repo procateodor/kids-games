@@ -15,6 +15,11 @@ const sample = (template: EmailMessage['template']): EmailMessage => {
     case 'payment-failed': return { template, data: { url: URL_ } };
     case 'licence-activated':
     case 'licence-expiring': return { template, data: { url: URL_, school: 'Școala Gimnazială nr. 1', date: new Date('2027-09-01T00:00:00Z') } };
+    case 'export-ready':
+    case 'deletion-scheduled': return { template, data: { url: URL_, date: '2027-03-15T10:00:00.000Z' } };
+    case 'deletion-cancelled': return { template, data: { url: URL_ } };
+    case 'deletion-completed': return { template, data: {} };
+    case 'school-request-received': return { template, data: { school: 'Școala Gimnazială nr. 1' } };
   }
 };
 
@@ -31,8 +36,10 @@ describe.each<Locale>(['ro', 'en'])('emails in %s', (locale) => {
     if ('url' in m.data) {
       expect(out.html).toContain(m.data.url.replace(/&/g, '&amp;'));
       expect(out.text).toContain(m.data.url);
-    } else {
+    } else if ('date' in m.data) {
       expect(out.text).toMatch(locale === 'ro' ? /1 martie 2027/ : /1 March 2027/);
+    } else if ('school' in m.data) {
+      expect(out.text).toContain(m.data.school);
     }
     if (locale === 'ro') expect(out.html + out.subject).not.toMatch(/[şţŞŢ]/);
   });

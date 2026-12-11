@@ -25,11 +25,15 @@ export function requireUser(o: { verified?: boolean } = {}): MiddlewareHandler<A
   };
 }
 
-/** Staff: the flag set by `scripts/create-staff.ts`, and a second factor, always (doc 17 §4). */
+/**
+ * Staff: the flag set by `scripts/create-staff.ts`, and a second factor, always (doc 17 §4). Anyone else, a paired
+ * board included, is answered `404`, so the back office's routes are not revealed (Phase 19, doc 14 §8.2).
+ */
 export function requireStaff(): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
+    const actor = c.get('actor');
+    if (actor.kind !== 'user' || !actor.staff) throw new AppError('not_found');
     const user = currentUser(c, { verified: true });
-    if (!user.staff) throw new AppError('auth.forbidden');
     if (!user.twoFactor) throw new AppError('auth.second_factor_required');
     await next();
   };

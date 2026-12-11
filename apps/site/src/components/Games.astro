@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import { GAMES } from '../lib/games';
+import { appLink, strings, type Lang } from '../lib/i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = strings(lang);
+---
+<Base lang={lang} page="games" title={t.games.title}>
+  <h1>{t.games.title}</h1>
+  <p class="lead">{t.games.lead}</p>
+  <ul class="cards">
+    {GAMES.map((g) => (
+      <li class="card" id={g.id}>
+        <h2>{g.title[lang]}</h2>
+        <p class="tagline">{g.tagline[lang]}</p>
+        <p>{g.description[lang]}</p>
+        <h3>{t.games.bands}</h3>
+        <dl>
+          {g.bands.map((b) => (<><dt>{b.ageBand.replace('-', '–')}</dt><dd>{b.label[lang]}</dd></>))}
+        </dl>
+        <h3>{t.games.ideas}</h3>
+        <ul>{g.classroomIdeas.map((i) => <li>{i[lang]}</li>)}</ul>
+      </li>
+    ))}
+  </ul>
+  <div class="actions"><a class="button" href={appLink()}>{t.cta.play}</a></div>
+</Base>

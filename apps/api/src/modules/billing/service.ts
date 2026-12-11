@@ -1,14 +1,15 @@
 import { and, asc, desc, eq, gt, ilike, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import {
-  LICENCE_REMINDER_DAYS, LOOKUP_KEYS, PAID_PLANS, BILLING_INTERVALS, TRIAL_REMINDER_DAYS, lookupKeyOf,
+  LICENCE_REMINDER_DAYS, LOOKUP_KEYS, maskEmail, PAID_PLANS, BILLING_INTERVALS, TRIAL_REMINDER_DAYS, lookupKeyOf,
   type BillingPlansResponse, type LicenceView, type ManualGrantView, type SchoolRequestStatus, type SchoolRequestView,
   type SubscriptionState, type SubscriptionView,
 } from '@poiana/shared';
 import type { EmailMessage, Locale } from '@poiana/emails';
 import type { Db } from '../../db/client';
 import { member, organization, user } from '../../db/auth-schema';
-import { auditLog, billingCustomer, entitlementGrant, licence, reminderSent, schoolRequest, subscription } from '../../db/schema';
+import { billingCustomer, entitlementGrant, licence, reminderSent, schoolRequest, subscription } from '../../db/schema';
 import { AppError } from '../../lib/errors';
+import { audit } from '../../lib/audit';
 import type { Mailer } from '../../auth/auth';
 import type { BillingProvider, ProviderSubscription } from './provider';
 import { accessUntil, isNewer, stateOf, transition } from './state';
@@ -191,9 +192,7 @@ export async function reconcile(db: Db, provider: BillingProvider, now: Date): P
 
 // ── The audit log (doc 22 §10) ──────────────────────────────────────────────────────────────────────────────────────
 
-export async function audit(db: Db | Tx, e: { actorId: string; action: string; targetType: string; targetId: string; detail?: Record<string, unknown> }) {
-  await db.insert(auditLog).values({ actorId: e.actorId, action: e.action, targetType: e.targetType, targetId: e.targetId, detail: e.detail ?? {} });
-}
+export { audit } from '../../lib/audit';
 
 // ── School requests (doc 22 §3, §10) ────────────────────────────────────────────────────────────────────────────────
 
@@ -210,7 +209,7 @@ export async function createSchoolRequest(db: Db, userId: string, input: { schoo
 }
 
 const requestView = (r: typeof schoolRequest.$inferSelect): SchoolRequestView => ({
-  id: r.id, school: r.school, city: r.city, contactName: r.contactName, email: r.email, role: r.role as SchoolRequestView['role'],
+  id: r.id, school: r.school, city: r.city, contactName: r.contactName, email: maskEmail(r.email), role: r.role as SchoolRequestView['role'],
   teachers: r.teachers, message: r.message, status: r.status as SchoolRequestStatus, createdAt: r.createdAt.toISOString(),
 });
 
@@ -288,7 +287,7 @@ export async function changeLicence(db: Db, actorId: string, id: string, change:
 // ── Grants by hand (doc 22 §10) ─────────────────────────────────────────────────────────────────────────────────────
 
 const grantView = (g: typeof entitlementGrant.$inferSelect, email: string): ManualGrantView => ({
-  id: g.id, email, plan: g.plan, startsAt: g.startsAt.toISOString(), endsAt: g.endsAt?.toISOString() ?? null,
+  id: g.id, userId: g.userId, email: maskEmail(email), plan: g.plan, startsAt: g.startsAt.toISOString(), endsAt: g.endsAt?.toISOString() ?? null,
   revokedAt: g.revokedAt?.toISOString() ?? null, note: g.note ?? '',
 });
 

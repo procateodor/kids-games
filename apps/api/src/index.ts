@@ -12,6 +12,9 @@ import { createMailer, recipientHash, smtpTransport } from './email/send';
 import { sendEmailJob } from './jobs/send-email';
 import { reconcileBillingJob } from './jobs/reconcile-billing';
 import { remindersJob } from './jobs/reminders';
+import { exportDataJob } from './jobs/export-data';
+import { deleteAccountsJob } from './jobs/delete-account';
+import { retentionJob } from './jobs/retention';
 import { stripeProvider } from './modules/billing/provider';
 import type { Mailer } from './auth/auth';
 import { ConfigError, loadConfig } from './config';
@@ -46,7 +49,7 @@ async function main() {
   const transport = smtpTransport(env.SMTP_URL);
   // The payment provider (doc 18 §3): only with its key; the key never leaves modules/billing/provider.ts.
   const billing = env.STRIPE_SECRET_KEY ? stripeProvider(env.STRIPE_SECRET_KEY) : null;
-  // The reminders job sends through the mailer, which sends through the queue: the job reaches it once both exist.
+  // The reminder and privacy jobs send through the mailer, which sends through the queue: the job reaches it once both exist.
   const late: { mailer: Mailer | null } = { mailer: null };
   const viaMailer: Mailer = { send: async (m) => { await late.mailer?.send(m); } };
   const queue = await startQueue(env.DATABASE_URL, log, env.JOBS_ENABLED ? {
@@ -54,6 +57,9 @@ async function main() {
     'devices.expire': expireDevicesJob({ db, log }),
     'billing.reconcile': reconcileBillingJob({ db, log, provider: billing }),
     'billing.reminders': remindersJob({ db, log, mailer: viaMailer, origin: env.APP_ORIGIN }),
+    'privacy.export': exportDataJob({ db, log, mailer: viaMailer, origin: env.APP_ORIGIN }),
+    'privacy.deletions': deleteAccountsJob({ db, log, mailer: viaMailer }),
+    'privacy.retention': retentionJob({ db, log }),
   } : null);
   const mailer = createMailer({ db, jobs: queue, secret: env.AUTH_SECRET, hourlyCap: env.EMAIL_HOURLY_CAP, log });
   late.mailer = mailer;

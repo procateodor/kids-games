@@ -1,6 +1,8 @@
 import { hc } from 'hono/client';
 import type { AppType } from '@poiana/api';
-import { problemDetails, type ChildCreate, type ProblemDetails, type SchoolRequestInput, type SchoolRequestStatus, type SyncRequest } from '@poiana/shared';
+import {
+  problemDetails, type ChildCreate, type FeatureFlags, type PrivacyRequestStatus, type ProblemDetails, type SchoolRequestInput, type SchoolRequestStatus, type SyncRequest,
+} from '@poiana/shared';
 
 /**
  * The typed client of doc 16 §1.4: the only file that calls `hc`. The web imports the API's **type** only, so no
@@ -83,3 +85,24 @@ export const adminChangeLicence = (id: string, json: { endsOn?: string; revoke?:
 export const adminGrants = () => unwrap(api.admin.grants.$get());
 export const adminCreateGrant = (json: { email: string; plan: 'family' | 'teacher'; endsOn: string; reason: string }) => unwrap(api.admin.grants.$post({ json }));
 export const adminRevokeGrant = (id: string) => unwrap(api.admin.grants[':id'].$delete({ param: { id } }));
+
+// Phase 19: consents, the adult's own privacy requests, and the back office's second part (doc 22 §10).
+export const fetchConsents = () => unwrap(api.me.consents.$get());
+export const acceptConsentCall = (document: 'terms' | 'privacy') => unwrap(api.me.consents.$post({ json: { document } }));
+export const fetchPrivacyRequests = () => unwrap(api.privacy.requests.$get());
+export const requestExportCall = () => unwrap(api.privacy.export.$post());
+export const requestDeletionCall = (email: string) => unwrap(api.privacy.delete.$post({ json: { email } }));
+export const cancelDeletionCall = () => unwrap(api.privacy.delete.cancel.$post());
+/** The export's address: a plain link, so the browser downloads the file itself with the session cookie. */
+export const exportDownloadUrl = (id: string) => `/api/v1/privacy/requests/${encodeURIComponent(id)}/download`;
+export const adminUsers = (q: string) => unwrap(api.admin.users.$get({ query: { q } }));
+export const adminUser = (id: string) => unwrap(api.admin.users[':id'].$get({ param: { id } }));
+export const adminEndSessions = (id: string) => unwrap(api.admin.users[':id'].sessions.end.$post({ param: { id } }));
+export const adminReveal = (type: 'user' | 'school_request', id: string) => unwrap(api.admin.reveal.$post({ json: { type, id } }));
+export const adminSchools = (q: string) => unwrap(api.admin.schools.$get({ query: q ? { q } : {} }));
+export const adminSchool = (id: string) => unwrap(api.admin.schools[':id'].$get({ param: { id } }));
+export const adminPrivacyRequests = (status?: PrivacyRequestStatus) => unwrap(api.admin['privacy-requests'].$get({ query: status ? { status } : {} }));
+export const adminAudit = (query: { targetType?: string; targetId?: string; action?: string; before?: string }) => unwrap(api.admin.audit.$get({ query }));
+export const adminWebhooks = (query: { before?: string; unprocessed?: '1' }) => unwrap(api.admin.webhooks.$get({ query }));
+export const adminSwitches = () => unwrap(api.admin.switches.$get());
+export const adminSetSwitches = (json: Partial<FeatureFlags>) => unwrap(api.admin.switches.$patch({ json }));

@@ -30,7 +30,9 @@ import { ME_KEY } from '@/platform/session/useMe';
 import { Subscription } from '@/screens/account/Subscription';
 import { SUBSCRIPTION_KEY } from '@/screens/account/Plans';
 import { SchoolRequests } from '@/screens/admin/SchoolRequests';
-import type { SubscriptionView, SchoolRequestView } from '@poiana/shared';
+import { Webhooks } from '@/screens/admin/Webhooks';
+import { DangerZone } from '@/screens/account/components/DangerZone';
+import type { SubscriptionView, SchoolRequestView, WebhookEventView } from '@poiana/shared';
 
 /**
  * The adult area's components (doc 22 §7). The workbench has no platform build, so the `account` catalogue is added
@@ -219,3 +221,26 @@ function Requests() {
   return ready ? <AdultProviders><main style={{ display: 'grid', gap: 24, maxWidth: 720 }}><SchoolRequests /></main></AdultProviders> : null;
 }
 export const BackOfficeRequests: StoryObj = { name: 'Back office: school requests', render: () => <Requests /> };
+
+/** The back office's payment events: id, type and whether each was processed; never a payload (doc 22 §10). */
+function WebhookLog() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    signedIn(true);
+    const key = ['admin', 'webhooks', 'all'];
+    queryClient.setQueryDefaults(key, { staleTime: Infinity });
+    queryClient.setQueryData(key, { events: [
+      { id: 'evt_2', type: 'invoice.payment_failed', receivedAt: '2026-12-02T09:30:00.000Z', processedAt: null },
+      { id: 'evt_1', type: 'customer.subscription.created', receivedAt: '2026-12-01T08:00:00.000Z', processedAt: '2026-12-01T08:00:01.000Z' },
+    ] satisfies WebhookEventView[], next: null });
+    setReady(true);
+  }, []);
+  return ready ? <AdultProviders><main style={{ display: 'grid', gap: 24, maxWidth: 880 }}><Webhooks /></main></AdultProviders> : null;
+}
+export const BackOfficeWebhooks: StoryObj = { name: 'Back office: payment events', render: () => <WebhookLog /> };
+
+/** `DangerZone` (doc 22 §7): explained first, confirmed by typing the account's own address. */
+export const DangerZoneStory: StoryObj = {
+  name: 'Danger zone',
+  render: () => <main style={{ maxWidth: 640 }}><DangerZone email="ana@example.test" onConfirm={async () => true} /></main>,
+};

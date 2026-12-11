@@ -1,0 +1,18 @@
+---
+// Real screenshots of the app, made by scripts/screenshots.ts from the offline build (doc 22 §9).
+import { strings, type Lang } from '../lib/i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = strings(lang);
+const shots = ['library', 'nav', 'balance'] as const;
+---
+<ul class="shots">
+  {shots.map((id) => (
+    <li>
+      <figure>
+        <img src={`/screenshots/${id}-${lang}.jpg`} width="1280" height="800" loading="lazy" decoding="async" alt="" />
+        <figcaption>{t.shots[id]}</figcaption>
+      </figure>
+    </li>
+  ))}
+</ul>

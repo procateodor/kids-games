@@ -18,6 +18,7 @@ import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { FormTextField } from '@/ui/adult/formBindings';
 import { showToast } from '@/ui/toastStore';
 import { nameForm } from './forms';
+import { ConsentRefresh } from './components/ConsentRefresh';
 import css from './account.module.css';
 
 /**
@@ -61,6 +62,7 @@ export function AccountHome() {
       <h1 className={css.title}>{t('home.title')}</h1>
       {params.get('verificat') === '1' && me.data?.emailVerified && <StatusBanner>{t('verify.done')}</StatusBanner>}
       <p className={css.intro} data-testid="account-hello">{t('home.hello', { name })}</p>
+      {!offline && <ConsentRefresh />}
       {offline && <ErrorBanner failure="network" />}
       {offline && <p className={css.note}>{t('home.offline')}</p>}
 
@@ -121,7 +123,8 @@ export function AccountHome() {
 
       <section className={css.section} aria-labelledby="acc-privacy">
         <h2 id="acc-privacy" className={css.sectionTitle}>{t('home.privacy')}</h2>
-        <p className={css.note}>{t('home.privacyPlaceholder')}</p>
+        <p className={css.note}>{t('home.privacyHelper')}</p>
+        <Link className={css.link} to="/cont/date" data-testid="my-data-link">{t('home.privacyLink')}</Link>
       </section>
 
       <section className={css.section} aria-labelledby="acc-out">

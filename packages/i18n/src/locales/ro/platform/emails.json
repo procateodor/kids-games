@@ -87,5 +87,40 @@
     "heading": "Licența se încheie",
     "body": "Licența școlii „{{school}}” se încheie pe {{date}}. Pentru prelungire, răspunde la acest mesaj sau scrie-ne din pagina de planuri.",
     "action": "Deschide pagina școlii"
+  },
+  "exportReady": {
+    "subject": "Datele contului tău sunt pregătite",
+    "preview": "Le poți descărca din cont în următoarele zile.",
+    "heading": "Datele tale sunt pregătite",
+    "body": "Fișierul cu datele contului tău Poiana este pregătit. Îl poți descărca din pagina „Datele mele”, după ce intri în cont, până pe {{date}}.",
+    "action": "Deschide „Datele mele”",
+    "notYou": "Dacă nu tu ai cerut datele, schimbă parola contului."
+  },
+  "deletionScheduled": {
+    "subject": "Contul tău va fi șters",
+    "preview": "Poți anula ștergerea până la data din mesaj.",
+    "heading": "Ștergerea contului este programată",
+    "body": "Ai cerut ștergerea contului Poiana. Contul și datele lui vor fi șterse pe {{date}}. Până atunci poți anula ștergerea din pagina „Datele mele”.",
+    "action": "Deschide „Datele mele”",
+    "notYou": "Dacă nu tu ai cerut ștergerea, intră în cont, anulează-o și schimbă parola."
+  },
+  "deletionCancelled": {
+    "subject": "Ștergerea contului a fost anulată",
+    "preview": "Contul tău rămâne așa cum era.",
+    "heading": "Ștergerea a fost anulată",
+    "body": "Ștergerea contului tău Poiana a fost anulată. Contul și datele lui rămân așa cum erau.",
+    "action": "Deschide contul"
+  },
+  "deletionCompleted": {
+    "subject": "Contul tău a fost șters",
+    "preview": "Contul și datele lui au fost șterse.",
+    "heading": "Contul a fost șters",
+    "body": "Contul tău Poiana și datele lui au fost șterse. Progresul păstrat pe dispozitive, fără cont, rămâne acolo până îl ștergi din setări. Acesta este ultimul mesaj pe care ți-l trimitem."
+  },
+  "schoolRequestReceived": {
+    "subject": "Am primit cererea pentru școală",
+    "preview": "Îți răspundem la adresa contului.",
+    "heading": "Am primit cererea",
+    "body": "Am primit cererea de ofertă pentru {{school}}. Îți răspundem la adresa acestui cont."
   }
 }

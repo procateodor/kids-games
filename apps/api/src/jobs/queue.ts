@@ -9,6 +9,7 @@ export type Handlers = Record<string, (data: object) => Promise<void>>;
  */
 export const QUEUE_OPTIONS: Record<string, QueueOptions> = {
   'email.send': { retryLimit: 5, retryDelay: 30, retryBackoff: true, retentionSeconds: 86_400, deleteAfterSeconds: 3_600, expireInSeconds: 120 },
+  'privacy.export': { retryLimit: 3, retryDelay: 60, retryBackoff: true, deleteAfterSeconds: 3_600, expireInSeconds: 600 },
 };
 
 /** Recurring jobs (doc 16 §7), in UTC: the job runs on one instance whatever the number of processes. */
@@ -16,6 +17,8 @@ export const SCHEDULES: Record<string, string> = {
   'devices.expire': '17 3 * * *',
   'billing.reconcile': '43 4 * * *',
   'billing.reminders': '11 9 * * *',
+  'privacy.deletions': '7 * * * *',
+  'privacy.retention': '29 2 * * *',
 };
 
 export interface Queue {

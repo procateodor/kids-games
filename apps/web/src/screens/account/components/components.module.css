@@ -16,3 +16,8 @@
 .terms { display: grid; gap: 0.25rem; }
 .preContract { font: var(--type-small); color: var(--text-secondary); white-space: pre-line; }
 .preContract:empty { display: none; }
+/* DangerZone (doc 22 §7): set apart by its border and its heading, not by colour alone. */
+.danger { display: grid; gap: 0.75rem; padding: 1.25rem; border-radius: var(--r-md); border: var(--border-width) solid var(--status-error-line); background: var(--surface-card); }
+.danger h2 { font: var(--type-h3); margin: 0; }
+.danger p, .danger ul { margin: 0; font: var(--type-body); line-height: 1.5; }
+.danger ul { padding-inline-start: 1.25rem; display: grid; gap: 0.25rem; }

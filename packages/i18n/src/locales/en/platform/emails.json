@@ -87,5 +87,40 @@
     "heading": "Licence ending",
     "body": "The licence of “{{school}}” ends on {{date}}. To extend it, reply to this message or write to us from the plans page.",
     "action": "Open the school page"
+  },
+  "exportReady": {
+    "subject": "Your account data is ready",
+    "preview": "You can download it from your account in the next few days.",
+    "heading": "Your data is ready",
+    "body": "The file with your Poiana account data is ready. You can download it from the “My data” page, after signing in, until {{date}}.",
+    "action": "Open “My data”",
+    "notYou": "If you did not ask for your data, change your account password."
+  },
+  "deletionScheduled": {
+    "subject": "Your account will be deleted",
+    "preview": "You can cancel the deletion until the date in this message.",
+    "heading": "Account deletion is scheduled",
+    "body": "You asked for your Poiana account to be deleted. The account and its data will be deleted on {{date}}. Until then you can cancel the deletion from the “My data” page.",
+    "action": "Open “My data”",
+    "notYou": "If you did not ask for this, sign in, cancel it and change your password."
+  },
+  "deletionCancelled": {
+    "subject": "Account deletion cancelled",
+    "preview": "Your account stays as it was.",
+    "heading": "Deletion cancelled",
+    "body": "The deletion of your Poiana account has been cancelled. The account and its data stay as they were.",
+    "action": "Open your account"
+  },
+  "deletionCompleted": {
+    "subject": "Your account has been deleted",
+    "preview": "The account and its data have been deleted.",
+    "heading": "Account deleted",
+    "body": "Your Poiana account and its data have been deleted. Progress kept on devices without an account stays there until you erase it in the settings. This is the last message we send you."
+  },
+  "schoolRequestReceived": {
+    "subject": "We received your school request",
+    "preview": "We will reply to your account's address.",
+    "heading": "Request received",
+    "body": "We received the request for an offer for {{school}}. We will reply to this account's address."
   }
 }

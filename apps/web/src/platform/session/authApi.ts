@@ -7,7 +7,10 @@ import { NetworkError } from '@/platform/api/client';
  */
 export type AuthFailure =
   | 'invalidCredentials' | 'unverified' | 'locked' | 'rateLimited' | 'breached' | 'weakPassword' | 'invalidToken'
-  | 'invalidCode' | 'network' | 'outdated' | 'maintenance' | 'unknown';
+  | 'invalidCode' | 'network' | 'outdated' | 'maintenance' | 'unknown'
+  // Phase 19: one message for each of the API's other codes (doc 16 §4.2), so none falls back to „unknown”.
+  | 'validation' | 'signInRequired' | 'forbidden' | 'secondFactor' | 'originRefused' | 'notFound' | 'capability' | 'limitReached'
+  | 'schoolOwner' | 'subscriptionLive' | 'tooLarge' | 'unsupportedType' | 'internal';
 
 export class AuthError extends Error {
   constructor(readonly failure: AuthFailure, readonly retryAfter?: number) { super(failure); }

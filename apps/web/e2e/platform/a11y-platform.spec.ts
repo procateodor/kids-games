@@ -58,6 +58,13 @@ for (const locale of ['ro', 'en'] as const) {
       await go('/cont/abonament');
       await expect(page.getByText(/^(Nu ai un abonament\.|You have no subscription\.)$/)).toBeVisible();
       expect(await axe(page), 'subscription').toEqual([]);
+      await go('/cont/date');
+      await expect(page.getByTestId('danger-zone')).toBeVisible();
+      expect(await axe(page), 'my data').toEqual([]);
+      await page.getByTestId('danger-zone').getByRole('button').click();
+      await expect(page.getByRole('alertdialog')).toBeVisible();
+      expect(await axe(page), 'deletion dialog').toEqual([]);
+      await page.keyboard.press('Escape');
       await go('/planuri/scoala');
       await page.getByRole('button', { name: /^(Trimite cererea|Send the request)$/ }).click();   // with its errors
       await expect(page.getByText(/^(Completează acest câmp\.|Fill in this field\.)$/).first()).toBeVisible();

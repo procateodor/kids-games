@@ -111,6 +111,7 @@ export const manualGrantInput = z.object({
   reason: z.string().trim().min(3).max(200),
 }).strict();
 export const manualGrantView = z.object({
-  id: z.string(), email: z.string(), plan: z.string(), startsAt: z.string(), endsAt: z.string().nullable(), revokedAt: z.string().nullable(), note: z.string(),
+  /** The address masked (Phase 19): revealed one at a time, through the audit log. */
+  id: z.string(), userId: z.string().nullable(), email: z.string(), plan: z.string(), startsAt: z.string(), endsAt: z.string().nullable(), revokedAt: z.string().nullable(), note: z.string(),
 });
 export type ManualGrantView = z.infer<typeof manualGrantView>;

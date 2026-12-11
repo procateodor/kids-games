@@ -1,0 +1,17 @@
+---
+// A legal page is a slot (doc 21 §8): it shows only text the specialist supplied and approved.
+// Approved text goes in src/legal/<page>.<lang>.html; until then the page says the text is being
+// prepared, and docs/launch-checklist.md lists the slot as blocking.
+import Base from '../layouts/Base.astro';
+import { strings, type Lang } from '../lib/i18n';
+interface Props { lang: Lang; page: 'privacy' | 'terms' }
+const { lang, page } = Astro.props;
+const t = strings(lang);
+const approved = import.meta.glob<string>('../legal/*.html', { eager: true, query: '?raw', import: 'default' });
+const text = approved[`../legal/${page}.${lang}.html`];
+const title = page === 'privacy' ? t.legal.privacyTitle : t.legal.termsTitle;
+---
+<Base lang={lang} page={page} title={title}>
+  <h1>{title}</h1>
+  {text ? <div class="measure" set:html={text} /> : <p class="note" data-slot={page} data-pending="true">{t.legal.pending}</p>}
+</Base>

@@ -1,0 +1,10 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "resolveJsonModule": true,
+    "types": ["node"]
+  },
+  "include": ["src", "e2e", "scripts", "playwright.config.ts", ".astro/types.d.ts"],
+  "exclude": ["dist"]
+}

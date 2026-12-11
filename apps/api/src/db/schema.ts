@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, bigserial, boolean, check, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, check, customType, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { organization, user as authUser } from './auth-schema';
 
 /**
@@ -268,3 +268,28 @@ export const auditLog = pgTable('audit_log', {
   detail: jsonb('detail').notNull().default({}),
 }, (t) => [index('audit_log_target_idx').on(t.targetType, t.targetId)]);
 
+
+/**
+ * An adult's export or deletion request (Phase 19, doc 21 §4). A deletion is `scheduled` with its `dueAt`; once done
+ * the row loses its user and stays as the record that an erasure happened, nothing more.
+ */
+export const privacyRequest = pgTable('privacy_request', {
+  id: text('id').primaryKey().default(sql`uuidv7()`),
+  userId: text('user_id').references(() => authUser.id, { onDelete: 'set null' }),
+  kind: text('kind').notNull(),
+  status: text('status').notNull(),
+  dueAt: timestamp('due_at', { withTimezone: true, mode: 'date' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }),
+  completedAt: timestamp('completed_at', { withTimezone: true, mode: 'date' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+}, (t) => [index('privacy_request_user_idx').on(t.userId), index('privacy_request_status_idx').on(t.status, t.dueAt)]);
+
+/** PostgreSQL `bytea` as a Node Buffer (drizzle 0.45 has no built-in column for it). */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+
+/** An export's file (a zip), kept apart from the request so lists stay light; deleted when it expires. */
+export const privacyExport = pgTable('privacy_export', {
+  requestId: text('request_id').primaryKey().references(() => privacyRequest.id, { onDelete: 'cascade' }),
+  file: bytea('file').notNull(),
+  size: integer('size').notNull(),
+});

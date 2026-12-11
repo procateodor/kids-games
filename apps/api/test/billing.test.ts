@@ -276,12 +276,17 @@ describe('school requests and the back office (doc 22 §10)', () => {
     const { id } = (await r.json()) as { id: string };
     for (let i = 0; i < 2; i++) expect((await t.app.request('/api/v1/billing/school-requests', as(cookie, 'POST', input))).status).toBe(201);
     expect((await t.app.request('/api/v1/billing/school-requests', as(cookie, 'POST', input))).status).toBe(409);
-    // Not staff: refused.
-    expect((await t.app.request('/api/v1/admin/school-requests', as(cookie, 'GET'))).status).toBe(403);
+    // Not staff: nothing is there (Phase 19).
+    expect((await t.app.request('/api/v1/admin/school-requests', as(cookie, 'GET'))).status).toBe(404);
     const staff = await staffCookie(t);
     const list = (await (await t.app.request('/api/v1/admin/school-requests?status=new', as(staff.cookie, 'GET'))).json()) as { requests: { id: string; email: string }[] };
     expect(list.requests).toHaveLength(3);
-    expect(list.requests[0]!.email).toMatch(/@example\.test$/);
+    // The address is masked until revealed, and the reveal is audited (Phase 19).
+    expect(list.requests[0]!.email).toMatch(/^a\*\*\*@example\.test$/);
+    const shown = await t.app.request('/api/v1/admin/reveal', as(staff.cookie, 'POST', { type: 'school_request', id }));
+    expect(((await shown.json()) as { email: string }).email).toMatch(/^ana-[a-z0-9]+@example\.test$/);
+    expect((await t.deps.db.select().from(auditLog)).map((a) => a.action)).toEqual(['email.reveal']);
+    await t.deps.db.delete(auditLog);
     expect((await t.app.request(`/api/v1/admin/school-requests/${id}`, as(staff.cookie, 'PATCH', { status: 'in_progress' }))).status).toBe(200);
     const audit = await t.deps.db.select().from(auditLog);
     expect(audit).toMatchObject([{ actorId: staff.id, action: 'school_request.status', targetId: id, detail: { status: 'in_progress' } }]);

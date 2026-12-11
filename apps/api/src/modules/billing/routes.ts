@@ -7,7 +7,7 @@ import { AppError } from '../../lib/errors';
 import { validate } from '../../lib/validate';
 import { SignatureError, verifyEvent } from './provider';
 import {
-  billingPlans, changeLicence, createLicence, createManualGrant, createSchoolRequest, hasCustomer, listLicences, listManualGrants,
+  billingPlans, changeLicence, createLicence, createManualGrant, createSchoolRequest, emailUser, hasCustomer, listLicences, listManualGrants,
   listSchoolRequests, openPortal, revokeManualGrant, searchOrgs, setRequestStatus, startCheckout, subscriptionOf,
 } from './service';
 import { handleEvent } from './webhook';
@@ -48,8 +48,10 @@ export function billingRoutes(deps: Deps) {
       return c.json({ subscription: await subscriptionOf(deps.db, userId, !!deps.billing && await hasCustomer(deps.db, userId)) }, 200);
     })
     .post('/billing/school-requests', verified, validate('json', schoolRequestInput), async (c) => {
-      const id = await createSchoolRequest(deps.db, currentUser(c).userId, c.req.valid('json'));
+      const me = currentUser(c);
+      const id = await createSchoolRequest(deps.db, me.userId, c.req.valid('json'));
       deps.log.info({ request: id }, 'billing.school_request');
+      await emailUser(deps.db, deps.mailer, me.userId, { template: 'school-request-received', data: { school: c.req.valid('json').school } });
       return c.json({ id }, 201);
     })
 

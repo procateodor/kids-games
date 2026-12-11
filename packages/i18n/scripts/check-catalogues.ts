@@ -22,6 +22,8 @@ const problems: string[] = [];
 const list = (lang: string) => [
   ...readdirSync(join(root, lang)).filter((f) => f.endsWith('.json')),
   ...readdirSync(join(root, lang, 'platform')).filter((f) => f.endsWith('.json')).map((f) => `platform/${f}`),
+  // The public site's (Phase 19), built by apps/site and never loaded by the app.
+  ...readdirSync(join(root, lang, 'site')).filter((f) => f.endsWith('.json')).map((f) => `site/${f}`),
 ];
 const namespaces = list('ro');
 const enNs = list('en');

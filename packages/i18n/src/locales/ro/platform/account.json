@@ -59,7 +59,20 @@
     "pairCode": "Codul are șase caractere, ca pe tablă.",
     "deviceNameLong": "Numele poate avea cel mult 40 de caractere.",
     "schoolNameShort": "Numele școlii are cel puțin 2 caractere.",
-    "schoolNameLong": "Numele școlii poate avea cel mult 80 de caractere."
+    "schoolNameLong": "Numele școlii poate avea cel mult 80 de caractere.",
+    "validation": "Unele câmpuri nu sunt completate corect. Verifică-le și încearcă din nou.",
+    "signInRequired": "Intră în cont ca să continui.",
+    "forbidden": "Contul tău nu poate face această schimbare.",
+    "secondFactor": "Pentru această pagină trebuie să pornești al doilea factor.",
+    "originRefused": "Cererea a venit din altă pagină și a fost oprită. Reîncarcă pagina.",
+    "notFound": "Nu am găsit ce căutai. Poate a fost șters.",
+    "capability": "Planul contului nu include această funcție.",
+    "limitReached": "Ai ajuns la numărul maxim. Încearcă din nou mai târziu.",
+    "schoolOwner": "Ești singurul proprietar al unei școli cu alți membri. Numește alt proprietar înainte să ștergi contul.",
+    "subscriptionLive": "Ai un abonament care se reînnoiește. Anulează-l din pagina abonamentului înainte să ștergi contul.",
+    "tooLarge": "Datele trimise sunt prea mari.",
+    "unsupportedType": "Cererea nu a putut fi citită. Reîncarcă pagina.",
+    "internal": "A apărut o eroare la server. Încearcă din nou peste câteva minute."
   },
   "signIn": {
     "title": "Intră în cont",
@@ -119,7 +132,6 @@
     "security": "Securitate",
     "securityLink": "Al doilea factor și sesiunile active",
     "privacy": "Confidențialitate",
-    "privacyPlaceholder": "Aici vei putea descărca sau șterge datele contului. Funcția este în pregătire.",
     "signOut": "Ieși din cont",
     "signOutHelper": "Pe acest dispozitiv rămân jocurile și clasa locală. Clasele din cont și datele contului se șterg de aici; în cont rămân.",
     "signedOut": "Ai ieșit din cont.",
@@ -132,7 +144,9 @@
     "schoolLink": "Școala mea",
     "plans": "Plan",
     "plansLink": "Planuri și nivelurile în plus",
-    "subscriptionLink": "Abonamentul meu"
+    "subscriptionLink": "Abonamentul meu",
+    "privacyHelper": "Descarcă datele contului sau șterge contul.",
+    "privacyLink": "Datele mele"
   },
   "security": {
     "title": "Securitate",
@@ -517,7 +531,13 @@
     "nav": {
       "requests": "Cereri de la școli",
       "licences": "Licențe",
-      "grants": "Acces acordat manual"
+      "grants": "Acces acordat manual",
+      "users": "Utilizatori",
+      "schools": "Școli",
+      "privacy": "Cereri privind datele",
+      "audit": "Jurnal",
+      "webhooks": "Evenimente de plată",
+      "switches": "Comutatoare"
     },
     "invalidDate": "Scrie o dată validă, de forma AAAA-LL-ZZ.",
     "dateHelper": "De forma AAAA-LL-ZZ, de exemplu 2027-08-31.",
@@ -577,6 +597,138 @@
       "until": "până pe {{date}}",
       "revoke": "Revocă",
       "revoked": "Revocat"
+    },
+    "reveal": "Arată adresa",
+    "yes": "Da",
+    "no": "Nu",
+    "more": "Mai multe",
+    "users": {
+      "title": "Utilizatori",
+      "search": "Caută după adresă sau nume",
+      "searchHelper": "Cel puțin două caractere.",
+      "name": "Nume",
+      "email": "Adresa",
+      "created": "Creat pe",
+      "open": "Deschide",
+      "none": "Niciun utilizator găsit.",
+      "staff": "echipă",
+      "verified": "Adresă confirmată",
+      "twoFactor": "Al doilea factor",
+      "plan": "Plan",
+      "counts": "Are",
+      "countsValue": "{{classes}} clase, {{children}} profiluri de copii, {{devices}} table, {{sessions}} sesiuni deschise",
+      "schools": "Școli",
+      "privacy": "Cereri privind datele",
+      "endSessions": "Închide toate sesiunile",
+      "ended": "Am închis {{n}} sesiuni."
+    },
+    "schools": {
+      "title": "Școli",
+      "members": "Membri",
+      "classes": "Clase",
+      "licence": "Licență",
+      "until": "până pe {{date}}",
+      "people": "Membri"
+    },
+    "privacy": {
+      "title": "Cereri privind datele",
+      "filter": "Starea cererii",
+      "kind": "Cerere",
+      "asked": "Cerută pe",
+      "due": "Termen",
+      "erased": "(cont șters)",
+      "kinds": {
+        "export": "Descărcare",
+        "delete": "Ștergere"
+      },
+      "statuses": {
+        "pending": "În pregătire",
+        "ready": "Gata",
+        "scheduled": "Programată",
+        "cancelled": "Anulată",
+        "done": "Încheiată",
+        "expired": "Expirată",
+        "failed": "Eșuată"
+      }
+    },
+    "audit": {
+      "title": "Jurnal de audit",
+      "at": "Când",
+      "who": "Cine",
+      "action": "Ce",
+      "target": "Asupra",
+      "system": "Sistemul",
+      "empty": "Nicio înregistrare."
+    },
+    "webhooks": {
+      "title": "Evenimente de plată",
+      "filter": "Afișează",
+      "all": "Toate",
+      "unprocessed": "Neprocesate",
+      "received": "Primit",
+      "type": "Tip",
+      "processed": "Procesat",
+      "notYet": "Încă nu",
+      "empty": "Niciun eveniment."
+    },
+    "switches": {
+      "title": "Comutatoare",
+      "name": "Comutator",
+      "state": "Stare",
+      "change": "Schimbă",
+      "on": "Pornit",
+      "off": "Oprit",
+      "turnOn": "Pornește",
+      "turnOff": "Oprește",
+      "changed": "Comutatorul a fost schimbat. Toate serverele îl citesc în cel mult 30 de secunde.",
+      "confirmTitle": "Schimbi „{{name}}”?",
+      "about": {
+        "maintenance": "Mod de întreținere: API-ul răspunde 503 la toate cererile, în afară de stare și de pornire. Jocurile merg în continuare pe dispozitive.",
+        "errorReporting": "Trimiterea erorilor către serviciul de raportare.",
+        "trial": "Perioada de încercare de 14 zile, pentru conturile care nu au folosit-o.",
+        "plusContent": "Nivelurile în plus pentru planurile care le includ.",
+        "checkout": "Cumpărarea unui abonament prin furnizorul de plăți."
+      }
     }
+  },
+  "privacy": {
+    "title": "Datele mele",
+    "intro": "Aici descarci tot ce păstrăm despre contul tău și, dacă vrei, ștergi contul. Nu trebuie să scrii nimănui.",
+    "back": "Înapoi la cont",
+    "export": {
+      "title": "Descarcă datele",
+      "explain": "Pregătim un fișier .zip cu datele contului: profilul, clasele și profilurile copiilor cu progresul lor, școlile, tablele conectate, planurile și mesajele trimise. Îți scriem când e gata; îl descarci de aici, timp de 7 zile.",
+      "ask": "Pregătește fișierul",
+      "asked": "Pregătim fișierul. Îți scriem când e gata.",
+      "ready": "Gata, se poate descărca până pe {{date}}.",
+      "download": "Descarcă ({{size}} kB)",
+      "status": {
+        "pending": "Cerut pe {{date}}, în pregătire.",
+        "gone": "Cerut pe {{date}}, nu mai este disponibil."
+      }
+    },
+    "delete": {
+      "title": "Șterge contul",
+      "explain": "Ștergerea are loc după 14 zile. Până atunci poți să te răzgândești. După aceea nu mai poate fi anulată.",
+      "what1": "Se șterg contul, clasele și profilurile copiilor tale, cu tot progresul lor, și tablele conectate la ele.",
+      "what2": "Clasele pe care le-ai creat într-o școală rămân școlii.",
+      "what3": "Progresul păstrat pe dispozitive fără cont rămâne pe ele.",
+      "start": "Șterge contul…",
+      "confirmTitle": "Ștergi contul?",
+      "confirmBody": "Scrie adresa contului ca să confirmi.",
+      "typeEmail": "Adresa contului ({{email}})",
+      "mismatch": "Adresa nu este cea a contului.",
+      "confirm": "Șterge contul",
+      "asked": "Ștergerea este programată. Ți-am trimis un e-mail.",
+      "scheduledTitle": "Contul va fi șters",
+      "scheduled": "Contul și datele lui vor fi șterse pe {{date}}.",
+      "cancel": "Anulează ștergerea",
+      "cancelled": "Ștergerea a fost anulată. Contul rămâne."
+    }
+  },
+  "consentRefresh": {
+    "title": "Documentele s-au schimbat",
+    "body": "Am actualizat documentele pe care le-ai acceptat la crearea contului. Citește-le și confirmă ca să continui.",
+    "accept": "Confirm"
   }
 }

@@ -9,6 +9,7 @@ import { Button } from '@/ui/Button';
 import { ChoiceList } from '@/ui/adult/ChoiceList';
 import { ErrorBanner } from '@/ui/adult/ErrorBanner';
 import { failureOf } from '../account/failure';
+import { RevealEmail } from './RevealEmail';
 import { StaffOnly } from './StaffOnly';
 import css from './admin.module.css';
 
@@ -34,7 +35,7 @@ export function SchoolRequests() {
         {q.data?.requests.map((r) => (
           <li key={r.id} className={css.item} data-testid="school-request">
             <h3>{r.school}, {r.city}</h3>
-            <p>{r.contactName} ({t(`schoolRequest.roles.${r.role}`)}) · {r.email}</p>
+            <p>{r.contactName} ({t(`schoolRequest.roles.${r.role}`)}) · <RevealEmail masked={r.email} type="school_request" id={r.id} /></p>
             <p>{t('admin.requests.teachers', { n: r.teachers })}</p>
             {r.message && <p>{r.message}</p>}
             <p className={css.meta}>{t('admin.requests.received', { date: fmt(r.createdAt) })} · {t(`admin.requests.statuses.${r.status}`)}</p>

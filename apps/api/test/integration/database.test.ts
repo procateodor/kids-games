@@ -74,7 +74,7 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
       const tables = (await pool.query("select table_name from information_schema.tables where table_schema = 'public' order by 1")).rows.map((r) => r.table_name as string);
       expect(tables).toEqual([
         'account', 'audit_log', 'auth_rate_limit', 'billing_customer', 'class', 'class_level_state', 'consent', 'device', 'device_pairing', 'email_log',
-        'entitlement_grant', 'feature_switch', 'invitation', 'licence', 'member', 'organization', 'progress_event', 'rate_limit', 'reminder_sent',
+        'entitlement_grant', 'feature_switch', 'invitation', 'licence', 'member', 'organization', 'privacy_export', 'privacy_request', 'progress_event', 'rate_limit', 'reminder_sent',
         'school_request', 'session', 'subscription', 'two_factor', 'user', 'verification', 'webhook_event',
       ]);
       const id = (await pool.query('select uuidv7()::text as id')).rows[0].id as string;

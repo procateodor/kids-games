@@ -1,0 +1,62 @@
+---
+// Every page of the site: language, alternates, navigation, the consumer-information footer slot.
+import '../styles/site.css';
+import { PAGES, other, strings, appLink, type Lang, type PageId } from '../lib/i18n';
+
+interface Props { lang: Lang; page: PageId | null; title: string; description?: string }
+const { lang, page, title, description } = Astro.props;
+const t = strings(lang);
+const alt = other(lang);
+const href = (id: PageId, l: Lang = lang) => PAGES[id][l];
+const site = Astro.site ?? new URL('https://poiana.example');
+const nav: PageId[] = ['home', 'games', 'schools', 'parents'];
+const fullTitle = page === 'home' ? `${t.meta.siteName} — ${title}` : `${title} — ${t.meta.siteName}`;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description ?? t.meta.description} />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {page && <link rel="canonical" href={new URL(href(page), site).href} />}
+    {page && <link rel="alternate" hreflang="ro" href={new URL(href(page, 'ro'), site).href} />}
+    {page && <link rel="alternate" hreflang="en" href={new URL(href(page, 'en'), site).href} />}
+    {page && <link rel="alternate" hreflang="x-default" href={new URL(href(page, 'ro'), site).href} />}
+  </head>
+  <body>
+    <a class="skip" href="#content">{t.nav.skip}</a>
+    <header class="site">
+      <div class="wrap">
+        <a class="brand" href={href('home')}>{t.meta.siteName}</a>
+        <nav class="main" aria-label={t.nav.label}>
+          <ul>
+            {nav.map((id) => (
+              <li><a href={href(id)} aria-current={id === page ? 'page' : undefined}>{t.nav[id]}</a></li>
+            ))}
+          </ul>
+        </nav>
+        <a class="lang" href={href(page ?? 'home', alt)} hreflang={alt} lang={alt}>{t.nav.other}</a>
+      </div>
+    </header>
+    <main id="content" tabindex="-1">
+      <div class="wrap">
+        <slot />
+      </div>
+    </main>
+    <footer class="site" aria-label={t.footer.label}>
+      <div class="wrap">
+        <ul>
+          <li><a href={href('privacy')}>{t.footer.privacy}</a></li>
+          <li><a href={href('terms')}>{t.footer.terms}</a></li>
+          <li><a href={appLink()}>{t.cta.play}</a></li>
+        </ul>
+        <p>{t.footer.made}</p>
+        <!-- Consumer-information slot (doc 21 §8): approved company details go here; blocking in docs/launch-checklist.md. -->
+        <p data-slot="company">{t.footer.company}</p>
+      </div>
+    </footer>
+  </body>
+</html>

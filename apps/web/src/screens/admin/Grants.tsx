@@ -8,6 +8,7 @@ import { TextField } from '@/ui/forms/TextField';
 import { ChoiceList } from '@/ui/adult/ChoiceList';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { failureOf } from '../account/failure';
+import { RevealEmail } from './RevealEmail';
 import { StaffOnly, validDay } from './StaffOnly';
 import account from '../account/account.module.css';
 import css from './admin.module.css';
@@ -33,8 +34,8 @@ export function Grants() {
     if (Object.keys(next).length) return;
     setFailure(null); setNews(null);
     try {
-      const g = await adminCreateGrant({ email: form.email.trim(), plan, endsOn: form.endsOn, reason: form.reason.trim() });
-      setNews(t('admin.grants.created', { email: g.email })); setForm({ email: '', endsOn: '', reason: '' });
+      await adminCreateGrant({ email: form.email.trim(), plan, endsOn: form.endsOn, reason: form.reason.trim() });
+      setNews(t('admin.grants.created', { email: form.email.trim() })); setForm({ email: '', endsOn: '', reason: '' });
       await list.refetch();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'not_found') setErrors({ email: t('admin.grants.noAccount') });
@@ -64,7 +65,7 @@ export function Grants() {
         <ul className={css.list}>
           {list.data?.grants.map((g) => (
             <li key={g.id} className={css.item} data-testid="grant">
-              <h3>{g.email} · {t(`plans.names.${g.plan as 'family' | 'teacher'}`)}</h3>
+              <h3><RevealEmail masked={g.email} type="user" id={g.userId} /> · {t(`plans.names.${g.plan as 'family' | 'teacher'}`)}</h3>
               <p>{g.endsAt ? t('admin.grants.until', { date: fmt(g.endsAt) }) : ''} · {g.note}</p>
               {g.revokedAt ? <p className={css.meta}>{t('admin.grants.revoked')}</p>
                 : <div><Button variant="quiet" onClick={() => void revoke(g.id)}>{t('admin.grants.revoke')}</Button></div>}

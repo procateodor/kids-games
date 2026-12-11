@@ -23,11 +23,18 @@ export type EmailMessage =
   | { template: 'trial-ending'; data: { date: Date | string; url: string } }
   | { template: 'payment-failed'; data: { url: string } }
   | { template: 'licence-activated'; data: { school: string; date: Date | string; url: string } }
-  | { template: 'licence-expiring'; data: { school: string; date: Date | string; url: string } };
+  | { template: 'licence-expiring'; data: { school: string; date: Date | string; url: string } }
+  // Phase 19 (doc 22 §8): privacy requests and the school request's receipt.
+  | { template: 'export-ready'; data: { date: Date | string; url: string } }
+  | { template: 'deletion-scheduled'; data: { date: Date | string; url: string } }
+  | { template: 'deletion-cancelled'; data: { url: string } }
+  | { template: 'deletion-completed'; data: Record<string, never> }
+  | { template: 'school-request-received'; data: { school: string } };
 export type TemplateName = EmailMessage['template'];
 export const TEMPLATES: readonly TemplateName[] = [
   'verify', 'magic-link', 'reset', 'password-changed', 'invitation', 'device-paired',
   'trial-started', 'trial-ending', 'payment-failed', 'licence-activated', 'licence-expiring',
+  'export-ready', 'deletion-scheduled', 'deletion-cancelled', 'deletion-completed', 'school-request-received',
 ];
 
 export interface RenderedEmail { subject: string; html: string; text: string }
@@ -48,6 +55,8 @@ const KEY: Record<TemplateName, string> = {
   verify: 'verify', 'magic-link': 'magicLink', reset: 'reset', 'password-changed': 'passwordChanged', invitation: 'invitation', 'device-paired': 'devicePaired',
   'trial-started': 'trialStarted', 'trial-ending': 'trialEnding', 'payment-failed': 'paymentFailed',
   'licence-activated': 'licenceActivated', 'licence-expiring': 'licenceExpiring',
+  'export-ready': 'exportReady', 'deletion-scheduled': 'deletionScheduled', 'deletion-cancelled': 'deletionCancelled',
+  'deletion-completed': 'deletionCompleted', 'school-request-received': 'schoolRequestReceived',
 };
 /** A job's data crosses the queue as JSON, so a date arrives as its ISO string: both are accepted. */
 const longDate = (locale: Locale, d: Date | string) =>
@@ -120,6 +129,28 @@ function element(locale: Locale, m: EmailMessage): { subject: string; el: ReactE
           <Action href={m.data.url} label={t(`${k}.action`)} fallback={t('common.linkFallback')} />
         </>),
       };
+    case 'export-ready':
+    case 'deletion-scheduled':
+      return {
+        subject: t(`${k}.subject`),
+        el: frame(<>
+          <Paragraph>{t(`${k}.body`, { date: dayDate(locale, m.data.date) })}</Paragraph>
+          <Action href={m.data.url} label={t(`${k}.action`)} fallback={t('common.linkFallback')} />
+          <Paragraph>{t(`${k}.notYou`)}</Paragraph>
+        </>),
+      };
+    case 'deletion-cancelled':
+      return {
+        subject: t(`${k}.subject`),
+        el: frame(<>
+          <Paragraph>{t(`${k}.body`)}</Paragraph>
+          <Action href={m.data.url} label={t(`${k}.action`)} fallback={t('common.linkFallback')} />
+        </>),
+      };
+    case 'deletion-completed':
+      return { subject: t(`${k}.subject`), el: frame(<Paragraph>{t(`${k}.body`)}</Paragraph>) };
+    case 'school-request-received':
+      return { subject: t(`${k}.subject`), el: frame(<Paragraph>{t(`${k}.body`, { school: m.data.school })}</Paragraph>) };
     case 'password-changed': {
       const date = longDate(locale, m.data.date);
       return {

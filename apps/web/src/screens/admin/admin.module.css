@@ -7,3 +7,12 @@
 .item p { margin: 0; font: var(--type-body); }
 .meta { font: var(--type-small); color: var(--text-secondary); }
 .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
+.reveal { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.table { width: 100%; border-collapse: collapse; font: var(--type-body); }
+.table th, .table td { text-align: start; padding: 0.5rem; border-bottom: var(--border-width) solid var(--border-subtle); vertical-align: top; }
+.table th { font: var(--type-label); }
+.detail { display: grid; gap: 0.75rem; padding: 1rem; border-radius: var(--r-md); background: var(--surface-card); border: var(--border-width) solid var(--border-subtle); }
+.detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; }
+.detail dt { font: var(--type-label); }
+.detail dd { margin: 0; }
+.code { font-family: ui-monospace, monospace; font-size: 0.875em; overflow-wrap: anywhere; }

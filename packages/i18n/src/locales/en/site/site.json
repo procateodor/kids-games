@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "siteName": "Poiana",
+    "description": "Educational games in Romanian for children aged 3–10, with no advertising and no accounts for children."
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "games": "The games",
+    "schools": "For schools",
+    "parents": "For parents",
+    "skip": "Skip to content",
+    "other": "Română"
+  },
+  "cta": {
+    "play": "Open the games",
+    "schools": "Ask for a school offer"
+  },
+  "home": {
+    "title": "Educational games for children aged 3–10",
+    "lead": "Poiana has short games in Romanian, made for home and for the classroom. Children play with no account, no advertising and no rush.",
+    "promisesTitle": "What you find in Poiana, and what you do not",
+    "promises": [
+      "No advertising and no purchases for children.",
+      "No accounts for children: the games work offline after the first visit.",
+      "No leaderboards, scores, lives or timers.",
+      "Romanian is the main language; English is an option."
+    ],
+    "gamesTitle": "The games so far",
+    "screenshotsTitle": "What it looks like",
+    "honest": "Poiana is at its beginning. We make no claim about learning outcomes until a pilot in schools shows them."
+  },
+  "games": {
+    "title": "The games",
+    "lead": "Each game has levels for the younger and for the older children. For each game, an adult can read ideas for a classroom discussion.",
+    "ideas": "Ideas for the classroom",
+    "bands": "Age bands"
+  },
+  "schools": {
+    "title": "For schools",
+    "lead": "Teachers can use the games on the classroom board, with no account on the board and no data about the children.",
+    "points": [
+      "Classroom mode: large games the whole class can follow.",
+      "The class's progress can be kept in the teacher's account; children have no account.",
+      "A school can have a licence for all its teachers, by invoice."
+    ],
+    "offer": "For an offer, sign in to your Poiana account and fill in the request on the plans page."
+  },
+  "parents": {
+    "title": "For parents",
+    "lead": "Your child can play right away, with no account. If you want to keep progress across devices, you make an adult account for yourself.",
+    "points": [
+      "A child profile has only a nickname, a sticker and an age band.",
+      "You can download or delete your account's data at any time, from the account.",
+      "We use no advertising and do not track children online."
+    ]
+  },
+  "legal": {
+    "privacyTitle": "Privacy",
+    "termsTitle": "Terms of use",
+    "pending": "The text of this page is being prepared and will be published once the specialists approve it. Until then, questions about data can be sent from your Poiana account."
+  },
+  "footer": {
+    "label": "Footer",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "company": "The company details will be published before launch.",
+    "made": "Poiana — educational games in Romanian."
+  },
+  "notFound": {
+    "title": "This page does not exist",
+    "body": "The address may be wrong or the page may have moved.",
+    "home": "Go to the home page"
+  },
+  "shots": {
+    "library": "The games library, with the two games",
+    "nav": "A level of Țup’s Path: the bunny, the carrot and the arrows",
+    "balance": "A level of Martinel’s Scale: the scale and the apples"
+  }
+}

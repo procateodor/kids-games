@@ -12,3 +12,5 @@ export * from './devices';
 export * from './plans';
 export * from './entitlements';
 export * from './billing';
+export * from './privacy';
+export * from './admin';

@@ -27,6 +27,12 @@ export function StaffOnly({ title, children }: { title: string; children: ReactN
         <NavLink className={css.link} to="/admin/cereri">{t('admin.nav.requests')}</NavLink>
         <NavLink className={css.link} to="/admin/licente">{t('admin.nav.licences')}</NavLink>
         <NavLink className={css.link} to="/admin/acces">{t('admin.nav.grants')}</NavLink>
+        <NavLink className={css.link} to="/admin/utilizatori">{t('admin.nav.users')}</NavLink>
+        <NavLink className={css.link} to="/admin/scoli">{t('admin.nav.schools')}</NavLink>
+        <NavLink className={css.link} to="/admin/date">{t('admin.nav.privacy')}</NavLink>
+        <NavLink className={css.link} to="/admin/jurnal">{t('admin.nav.audit')}</NavLink>
+        <NavLink className={css.link} to="/admin/evenimente">{t('admin.nav.webhooks')}</NavLink>
+        <NavLink className={css.link} to="/admin/comutatoare">{t('admin.nav.switches')}</NavLink>
       </nav>
       <h1 className={css.title}>{title}</h1>
       {children}
