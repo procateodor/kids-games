@@ -19,5 +19,30 @@
     "track": "The plan",
     "palette": "The arrows",
     "dpad": "The directions"
+  },
+  "bal": {
+    "block": {
+      "tray": "Block with the number {{n}}, in the basket",
+      "left": "Block with the number {{n}}, on the left pan",
+      "right": "Block with the number {{n}}, on the right pan",
+      "locked": "Block with the number {{n}}, fixed"
+    },
+    "apple": {
+      "tray": "Apple, in the basket",
+      "left": "Apple, on the left pan",
+      "right": "Apple, on the right pan",
+      "locked": "Apple, fixed"
+    },
+    "sack": "Sack with an unknown number",
+    "weigh": "Weigh",
+    "dropOn": {
+      "left": "Put it on the left pan",
+      "right": "Put it on the right pan",
+      "tray": "Put it back in the basket"
+    },
+    "found": "Found: {{n}} of {{of}}",
+    "unknown": "unknown number",
+    "blank": "empty place",
+    "pending": "not known yet"
   }
 }

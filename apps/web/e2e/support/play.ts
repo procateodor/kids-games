@@ -55,3 +55,32 @@ export async function playNavScript(page: Page, script: Array<{ type: string; co
 }
 
 export const success = (page: Page) => expect(page.getByTestId('success-overlay')).toBeVisible({ timeout: 20_000 });
+
+/** Tap-to-move (doc 05 §8.3): select an item, then activate the zone's target. A selection is not a step. */
+export async function tapMove(page: Page, itemId: string, zone: 'pan:left' | 'pan:right' | 'tray') {
+  await idle(page);
+  await page.getByTestId(`item-${itemId}`).click();
+  const target = page.getByTestId(`zone-${zone}`).getByRole('button');
+  await expect(target).toBeAttached();
+  // the zone's button lies under the items it contains: activate it as a keyboard user would
+  await act(page, () => target.evaluate((b: HTMLElement) => b.click()));
+}
+
+interface BalItem { id: string; kind: string; value: number; at: string; locked: boolean }
+/** Moves free items so that the pans hold the free values of one verified example, then weighs if needed. */
+export async function playBalanceExample(page: Page, config: { items: BalItem[]; rules: { weighing: string } }, ex: { left: number[]; right: number[] }) {
+  const now = new Map<string, string>(await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-testid^="item-"] [data-place]')].map((e) => [e.closest('[data-testid]')!.getAttribute('data-testid')!.slice(5), e.dataset.place!] as [string, string])));
+  const free = config.items.filter((i) => !i.locked);
+  const want = new Map<string, string>();
+  for (const side of ['left', 'right'] as const) {
+    for (const v of ex[side]) {
+      const pool = free.filter((i) => i.value === v && !want.has(i.id));
+      const pick = pool.find((i) => now.get(i.id) === side) ?? pool.find((i) => now.get(i.id) === 'tray') ?? pool[0]!;
+      want.set(pick.id, side);
+    }
+  }
+  for (const i of free) if (!want.has(i.id) && now.get(i.id) !== 'tray') await tapMove(page, i.id, 'tray');
+  for (const [id, side] of want) if (now.get(id) !== side) await tapMove(page, id, `pan:${side}` as 'pan:left');
+  if (config.rules.weighing === 'on-request') await act(page, () => page.getByTestId('weigh-button').click());
+}

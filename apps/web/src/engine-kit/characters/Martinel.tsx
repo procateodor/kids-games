@@ -24,10 +24,10 @@ export function MartinelArt({ mouth = 'smile' }: { mouth?: MartinelMouth }) {
         <g data-part="eye-right" style={{ transformOrigin: '134px 76px' }}><ellipse cx="134" cy="76" rx="8" ry="10" fill="var(--ink-900)" /><circle cx="131" cy="72" r="3" fill="var(--white)" /></g>
         <path data-part="brow-left" d="M78 60 q8 -6 16 0" fill="none" stroke="var(--bear-700)" strokeWidth="4" strokeLinecap="round" style={{ transformOrigin: '86px 60px' }} />
         <path data-part="brow-right" d="M126 60 q8 -6 16 0" fill="none" stroke="var(--bear-700)" strokeWidth="4" strokeLinecap="round" style={{ transformOrigin: '134px 60px' }} />
-        <g data-part="mouth">
-          {mouth === 'smile' && <path d="M100 110 q10 9 20 0" fill="none" stroke="var(--ink-900)" strokeWidth="3" strokeLinecap="round" />}
-          {mouth === 'open' && <ellipse cx="110" cy="113" rx="10" ry="8" fill="var(--apple-700)" />}
-          {mouth === 'oh' && <circle cx="110" cy="114" r="7" fill="var(--ink-900)" />}
+        <g data-part="mouth" data-mouth={mouth}>
+          <path data-shape="smile" d="M100 110 q10 9 20 0" fill="none" stroke="var(--ink-900)" strokeWidth="3" strokeLinecap="round" />
+          <ellipse data-shape="open" cx="110" cy="113" rx="10" ry="8" fill="var(--apple-700)" />
+          <circle data-shape="oh" cx="110" cy="114" r="7" fill="var(--ink-900)" />
         </g>
       </g>
     </>

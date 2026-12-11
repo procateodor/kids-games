@@ -5,7 +5,7 @@ import type { SceneProps } from '@/engine-kit/types';
 import { useStage } from '@/engine-kit/stage/StageContext';
 import { bindAudio } from '@/engine-kit/stage/play';
 import { useAnchor } from '@/engine-kit/anchors/AnchorRegistry';
-import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
+import { CharacterRenderer, type TupPose } from '@/engine-kit/characters/CharacterRenderer';
 import { DropZones } from '@/engine-kit/input/DropZones';
 import { Draggable } from '@/engine-kit/input/Draggable';
 import { useTap } from '@/engine-kit/input/useTap';
@@ -59,12 +59,21 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const [running, setRunning] = useState(false);
   const [paws, setPaws] = useState<Cell[]>([]);
   useEffect(() => { if (!busy) { setRunning(false); setActive(null); } }, [busy]);
+  const [oneShot, setOneShot] = useState<TupPose | null>(null);
+  const poseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(poseTimer.current), []);
+  const tupPose: TupPose = oneShot ?? (state.status === 'won' ? 'cheer' : audioApi.speaking ? 'talk' : 'idle');
   const root = useRef<HTMLDivElement>(null);
   const el = useCallback((id: string) => root.current?.querySelector<HTMLElement>(`[data-el="${CSS.escape(id)}"]`) ?? null, []);
 
   const ctxRef = useRef<Omit<NavCtx, 'audio'>>(null as never);
   ctxRef.current = {
     ...env, config, layout, tup, el, flip: stage.flip, setActive, setDone, setRunning,
+    pose: (p, ms = 900) => {
+      clearTimeout(poseTimer.current);
+      setOneShot(p);
+      if (p) poseTimer.current = setTimeout(() => setOneShot(null), ms * env.speed);
+    },
     addPaw: (cell) => setPaws((p) => [...p, cell].slice(-30)),
     pulse: (id) => {
       const target = id === 'slots' ? root.current?.querySelectorAll<HTMLElement>('[data-empty-slot]') : root.current?.querySelectorAll<HTMLElement>(`[data-pulse="${id}"]`);
@@ -136,7 +145,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
         <div className={css.tupShadow} />
         <motion.div style={{ scaleX: tup.face, position: 'absolute', inset: 0 }}>
           <motion.div ref={mascotAnchor} style={{ y: tup.lift, scaleX: tup.sx, scaleY: tup.sy, transformOrigin: '50% 100%', position: 'absolute', inset: 0 }}>
-            <CharacterRenderer character="tup" size={h} idle={!busy} />
+            <CharacterRenderer character="tup" size={h} idle={!busy || tupPose !== 'idle'} pose={tupPose} speed={env.speed} />
           </motion.div>
         </motion.div>
       </motion.div>

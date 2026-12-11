@@ -5,6 +5,7 @@ import type { Emitted } from '@/engine-kit/types';
 import { parseMap } from '../logic/parseMap';
 import { cmdKey, DIRS, type Cell, type NavEvent, type NavState } from '../logic/types';
 import type { NavConfig } from '../schema';
+import type { TupPose } from '@/engine-kit/characters/CharacterRenderer';
 import { feetAt, type NavLayout } from './layout';
 
 export interface NavCtx {
@@ -20,6 +21,8 @@ export interface NavCtx {
   setRunning(on: boolean): void;
   addPaw(c: Cell): void;
   pulse(id: 'palette' | 'run' | 'slots' | 'blocks'): void;
+  /** A one-shot or held pose of Țup (doc 08 §4.2); null returns to the loops. */
+  pose(p: TupPose | null, ms?: number): void;
 }
 
 const HOP_RATE = { up: 1.12, down: 0.89, left: 1, right: 1 } as const;
@@ -63,6 +66,7 @@ export async function navDirector(ctx: NavCtx, e: Emitted<NavState, NavEvent>, s
   const c = ctx.layout.cell;
   switch (e.type) {
     case 'nav/hop': {
+      ctx.pose(null);
       if (ctx.speakDirections && ctx.config.control.mode === 'direct') void ctx.audio.voice(`nav.dir.${e.dir}`, { priority: 'low' });
       await faceTowards(ctx, e.dir, signal);
       ctx.addPaw(e.from);
@@ -120,6 +124,7 @@ export async function navDirector(ctx: NavCtx, e: Emitted<NavState, NavEvent>, s
       return;
     }
     case 'nav/run-start':
+      ctx.pose('ready', 60_000);
       ctx.setRunning(true);
       ctx.setDone(0);
       ctx.audio.sfx('run');
@@ -142,7 +147,8 @@ export async function navDirector(ctx: NavCtx, e: Emitted<NavState, NavEvent>, s
       else if (e.outcome === 'bumped') {
         ctx.el(`block:${e.failedIndex}`)?.animate([{ rotate: '0deg' }, { rotate: '-6deg' }, { rotate: '6deg' }, { rotate: '-4deg' }, { rotate: '0deg' }], { duration: 360 * k });
         await wait(360 * k, signal);
-      } else { ctx.pulse('slots'); await wait(400 * k, signal); }
+      } else { ctx.pose('look', 1600); ctx.pulse('slots'); await wait(400 * k, signal); }
+      if (e.outcome !== 'short') ctx.pose(null);
       return;
     case 'nav/return': {
       const dist = Math.abs(e.from.col - e.to.col) + Math.abs(e.from.row - e.to.row);
@@ -154,6 +160,9 @@ export async function navDirector(ctx: NavCtx, e: Emitted<NavState, NavEvent>, s
       await wait((260 + 80 * Math.max(0, n - 1)) * k, signal);
       return;
     }
+    case 'feedback/retry':
+      ctx.pose('oops', 900);
+      return;
     case 'feedback/notice':
       if (e.reason === 'empty-program') ctx.pulse('palette');
       if (e.reason === 'track-full') ctx.pulse('run');

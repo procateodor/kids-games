@@ -8,8 +8,6 @@ import { levelEnvelope } from '../src/engine-kit/level-schema';
 import type { EngineLogic, LevelEnvelope } from '../src/engine-kit/types';
 import { indexText } from './build-level-index';
 
-/** Engines whose logic is not written yet: their levels are reported, not failed (doc 13 Phase 4, task 10). */
-const PENDING_ENGINES: string[] = ['number-balance'];
 
 const ROOT = join(import.meta.dirname, '..');
 const CONTENT = join(ROOT, 'src/content');
@@ -82,11 +80,7 @@ for (const file of walk(LEVELS)) {
 
   // engine pass (Phases 5–6)
   const engine = engines.get(l.engine);
-  if (!engine) {
-    if (PENDING_ENGINES.includes(l.engine)) continue;
-    err(l.id, `engine ${l.engine} has no logic/index.ts`);
-    continue;
-  }
+  if (!engine) { err(l.id, `engine ${l.engine} has no logic/index.ts`); continue; }
   const cfg = engine.configSchema.safeParse(l.config);
   if (!cfg.success) { cfg.error.issues.forEach((i) => err(l.id, `config.${i.path.join('.')}: ${i.message}`)); continue; }
   for (const p of engine.lint(cfg.data, l)) err(l.id, p);
@@ -108,10 +102,10 @@ for (const [game, ls] of byGame) {
   const st = ls.map((l) => l.success.sticker);
   if (new Set(st).size !== st.length) warnings.push(`${game}: two levels share a sticker`);
 }
-// games: engine exists or is pending; bands match level age bands
+// games: engine exists; bands match level age bands
 for (const f of readdirSync(join(CONTENT, 'games'))) {
   const g = JSON.parse(readFileSync(join(CONTENT, 'games', f), 'utf8'));
-  if (!engines.has(g.engine) && !PENDING_ENGINES.includes(g.engine)) err(f, `engine ${g.engine} does not exist`);
+  if (!engines.has(g.engine)) err(f, `engine ${g.engine} does not exist`);
   const ls = (byGame.get(g.id) ?? []).sort((a, b) => a.order - b.order);
   if (!ls.length) err(f, 'no levels');
   for (const l of ls) {
@@ -129,5 +123,4 @@ if (release) {
 
 warnings.forEach((w) => console.warn(`warning  ${w}`));
 if (errors.length) { errors.forEach((e) => console.error(e)); console.error(`\n${errors.length} error(s)`); process.exit(1); }
-const pending = levels.filter((l) => !engines.has(l.engine)).length;
-console.log(`validate:content: ${levels.length} level(s) valid${pending ? ` (${pending} with engine pending)` : ''}, ${Object.keys(lines.ro).length} voice lines per language`);
+console.log(`validate:content: ${levels.length} level(s) valid, ${Object.keys(lines.ro).length} voice lines per language`);

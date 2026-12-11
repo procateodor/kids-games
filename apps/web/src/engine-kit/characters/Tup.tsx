@@ -1,6 +1,6 @@
 /** Țup, the bunny (doc 03 §7.3): box 140 × 180, feet at the bottom centre, facing right.
  *  Layers for animation (doc 08 §4): shadow (sibling, does not squash) · flip · rig · head-group, ears, eyes, mouth. */
-export type TupMouth = 'smile' | 'oh' | 'flat';
+export type TupMouth = 'smile' | 'oh' | 'flat' | 'open';
 const SHADOW = 'rgba(36,31,71,0.18)';
 
 export function TupArt({ mouth = 'smile' }: { mouth?: TupMouth }) {
@@ -32,11 +32,13 @@ export function TupArt({ mouth = 'smile' }: { mouth?: TupMouth }) {
           <ellipse cx="86" cy="70" rx="7" ry="9" fill="var(--ink-900)" /><circle cx="83.5" cy="66.5" r="2.5" fill="var(--white)" />
         </g>
         <path data-part="nose" d="M65 82 h10 l-5 7 z" fill="var(--ear-pink)" stroke="var(--ear-pink)" strokeWidth="3" strokeLinejoin="round" />
-        <g data-part="mouth" fill="none" stroke="var(--ink-900)" strokeWidth="3" strokeLinecap="round">
-          {mouth === 'smile' && <path d="M64 92 q3 4 6 0 q3 4 6 0" />}
-          {mouth === 'oh' && <ellipse cx="70" cy="95" rx="4" ry="5" fill="var(--ink-900)" />}
-          {mouth === 'flat' && <path d="M65 94 h10" />}
+        <g data-part="mouth" fill="none" stroke="var(--ink-900)" strokeWidth="3" strokeLinecap="round" data-mouth={mouth}>
+          <path data-shape="smile" d="M64 92 q3 4 6 0 q3 4 6 0" />
+          <ellipse data-shape="oh" cx="70" cy="95" rx="4" ry="5" fill="var(--ink-900)" />
+          <path data-shape="flat" d="M65 94 h10" />
+          <ellipse data-shape="open" cx="70" cy="95" rx="6" ry="6" fill="var(--ink-900)" />
         </g>
+        <text data-part="question" x="112" y="22" textAnchor="middle" fill="var(--retry-ink)" style={{ font: '800 44px/1 var(--font-display)' }}>?</text>
         <ellipse data-part="cheek-left" cx="40" cy="88" rx="8" ry="5" fill="var(--blush)" opacity="0.6" />
         <ellipse data-part="cheek-right" cx="100" cy="88" rx="8" ry="5" fill="var(--blush)" opacity="0.6" />
       </g>

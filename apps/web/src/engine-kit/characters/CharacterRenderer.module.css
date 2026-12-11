@@ -1,12 +1,80 @@
+/* Mascot rigs (doc 08 §4). Loops are CSS keyframes on data-part groups; poses are chosen by data-pose on the
+   root and use the same parts, so a pose and a loop never fight over one transform (the loop pauses). Durations
+   scale with --k, the classroom speed factor. Reduced motion stops loops in global.css; blinking stays. */
 .root { position: relative; flex: none; }
 .shadow { position: absolute; left: 18%; right: 18%; bottom: -2%; height: 9%; border-radius: 50%; background: rgba(36, 31, 71, 0.18); }
 .flip, .rig { position: absolute; inset: 0; }
 .rig { transform-origin: 50% 100%; }
-.root svg [data-part] { transform-box: fill-box; }
+.root svg [data-part] { transform-box: fill-box; transform-origin: center; transition: translate 200ms var(--ease-out), rotate 200ms var(--ease-out), scale 200ms var(--ease-out); }
 .root svg [data-part='head-group'], .root svg [data-part^='ear'], .root svg [data-part^='arm'] { transform-box: view-box; }
-/* Idle loops (doc 08 §4.1). Paused under reduced motion by global.css. */
-.root[data-idle] .rig { animation: breathe 2400ms var(--ease-in-out) infinite alternate; }
-.root[data-idle][data-character='martinel'] .rig { animation-duration: 3200ms; }
-.root[data-idle] svg [data-part^='eye-'] { animation: blink 4800ms linear infinite; transform-origin: center; }
-@keyframes breathe { to { transform: scale(0.985, 1.03); } }
-@keyframes blink { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(0.1); } }
+.root svg [data-part='body'] { transform-origin: 50% 100%; }
+
+/* mouths: one shape visible */
+.root svg [data-part='mouth'] [data-shape] { display: none; }
+.root svg [data-mouth='smile'] [data-shape='smile'], .root svg [data-mouth='oh'] [data-shape='oh'],
+.root svg [data-mouth='flat'] [data-shape='flat'], .root svg [data-mouth='open'] [data-shape='open'] { display: inline; }
+.root svg [data-part='question'] { opacity: 0; transform-origin: center; }
+
+/* 4.1 always-on loops */
+.root[data-idle] svg [data-part='body'] { animation: breathe calc(2400ms * var(--k, 1)) var(--ease-in-out) infinite alternate; }
+.root[data-idle] svg [data-part='head-group'] { animation: headBreathe calc(2400ms * var(--k, 1)) var(--ease-in-out) infinite alternate; }
+.root[data-idle][data-character='martinel'] svg [data-part='body'],
+.root[data-idle][data-character='martinel'] svg [data-part='head-group'] { animation-duration: calc(3200ms * var(--k, 1)); }
+.root[data-idle][data-character='martinel'] svg [data-part='head-group'] { animation-name: headBreatheBig; }
+.root[data-idle][data-character='martinel'] svg [data-part^='arm-'] { animation: armBreathe calc(3200ms * var(--k, 1)) var(--ease-in-out) infinite alternate; }
+@keyframes breathe { to { scale: 0.985 1.03; } }
+@keyframes headBreathe { to { translate: 0 -1.5px; } }
+@keyframes headBreatheBig { to { translate: 0 -2px; } }
+@keyframes armBreathe { to { rotate: 2deg; } }
+
+/* a pose on a part pauses its loop */
+.root:not([data-pose='idle']) svg [data-part='head-group'],
+.root:not([data-pose='idle']):not([data-pose='talk']) svg [data-part^='arm-'] { animation: none; }
+
+/* eyes follow --gx/--gy (watch, peek, look) */
+.root svg [data-part^='eye-'] { translate: var(--gx, 0) var(--gy, 0); }
+
+/* ---- Țup (doc 08 §4.2) ---- */
+.root[data-character='tup'][data-pose='ready'] .rig { scale: 1.05 0.92; transition: scale 150ms var(--ease-out); }
+.root[data-character='tup'][data-pose='ready'] svg [data-part='ear-left'] { rotate: -8deg; }
+.root[data-character='tup'][data-pose='ready'] svg [data-part='ear-right'] { rotate: 8deg; }
+.root[data-character='tup'][data-pose='look'] svg [data-part='head-group'] { rotate: var(--lean, 8deg); }
+.root[data-character='tup'][data-pose='oops'] svg [data-part='head-group'] { rotate: -10deg; }
+.root[data-character='tup'][data-pose='oops'] svg [data-part='ear-left'] { rotate: -18deg; }
+.root[data-character='tup'][data-pose='oops'] svg [data-part='ear-right'] { rotate: 18deg; }
+.root[data-character='tup'][data-pose='oops'] svg [data-part='question'] { animation: question calc(300ms * var(--k, 1)) var(--ease-out) forwards; }
+.root[data-character='tup'][data-pose='cheer'] .rig { animation: tupHop calc(320ms * var(--k, 1)) var(--ease-out) 2 alternate; }
+.root[data-character='tup'][data-pose='cheer'] svg [data-part='ear-left'] { animation: earsCheer calc(320ms * var(--k, 1)) var(--ease-in-out) infinite alternate; }
+.root[data-character='tup'][data-pose='cheer'] svg [data-part='ear-right'] { animation: earsCheer calc(320ms * var(--k, 1)) var(--ease-in-out) infinite alternate-reverse; }
+.root[data-character='tup'][data-pose='cheer'] svg [data-part='head-group'] { animation: headSway calc(1200ms * var(--k, 1)) var(--ease-in-out) calc(640ms * var(--k, 1)) infinite alternate; }
+.root[data-character='tup'][data-pose='talk'] svg [data-part='mouth'] { animation: tupTalk calc(360ms * var(--k, 1)) var(--ease-in-out) infinite alternate; transform-origin: center; }
+@keyframes question { from { opacity: 0; translate: 0 0; scale: 0.6; } to { opacity: 1; translate: 0 -24px; scale: 1; } }
+@keyframes tupHop { 0% { translate: 0 0; scale: 1.08 0.9; } 50% { translate: 0 -34px; scale: 0.95 1.05; } 100% { translate: 0 0; scale: 1.08 0.9; } }
+@keyframes earsCheer { from { rotate: -20deg; } to { rotate: 20deg; } }
+@keyframes headSway { from { rotate: -4deg; } to { rotate: 4deg; } }
+@keyframes tupTalk { from { scale: 1 1; } to { scale: 1 1.6; } }
+
+/* ---- Martinel (doc 08 §4.3) ---- */
+.root[data-character='martinel'][data-pose='lean'] svg [data-part='head-group'],
+.root[data-character='martinel'][data-pose='think'] svg [data-part='head-group'] { rotate: var(--lean, 0deg); transition: rotate 400ms var(--ease-out); }
+.root[data-character='martinel'][data-pose='think'] svg [data-part='brow-left'] { rotate: -12deg; }
+.root[data-character='martinel'][data-pose='think'] svg [data-part='brow-right'] { rotate: 12deg; }
+.root[data-character='martinel'][data-pose='whoa'] svg [data-part='arm-left'] { rotate: 24deg; transition-duration: 160ms; }
+.root[data-character='martinel'][data-pose='whoa'] svg [data-part='arm-right'] { rotate: -24deg; transition-duration: 160ms; }
+.root[data-character='martinel'][data-pose='whoa'] svg [data-part='head-group'] { translate: 0 -4px; }
+.root[data-character='martinel'][data-pose='no'] svg [data-part='head-group'] { animation: shakeHead calc(360ms * var(--k, 1)) var(--ease-in-out); }
+.root[data-character='martinel'][data-pose='peek'] svg [data-part='head-group'] { translate: 0 -3px; }
+.root[data-character='martinel'][data-pose='peek'] svg [data-part^='brow-'] { translate: 0 -3px; }
+.root[data-character='martinel'][data-pose='oops'] svg [data-part^='brow-'] { translate: 0 -5px; }
+.root[data-character='martinel'][data-pose='oops'] svg [data-part='head-group'] { rotate: 8deg; }
+.root[data-character='martinel'][data-pose='clap'] svg [data-part='arm-left'] { animation: clapLeft calc(220ms * var(--k, 1)) var(--ease-in-out) 4 alternate; }
+.root[data-character='martinel'][data-pose='clap'] svg [data-part='arm-right'] { animation: clapRight calc(220ms * var(--k, 1)) var(--ease-in-out) 4 alternate; }
+.root[data-character='martinel'][data-pose='cheer'] .rig { animation: bearHop calc(300ms * var(--k, 1)) var(--ease-out) 6 alternate; }
+.root[data-character='martinel'][data-pose='cheer'] svg [data-part='arm-left'] { animation: clapLeft calc(220ms * var(--k, 1)) var(--ease-in-out) calc(1800ms * var(--k, 1)) infinite alternate; rotate: 30deg; }
+.root[data-character='martinel'][data-pose='cheer'] svg [data-part='arm-right'] { animation: clapRight calc(220ms * var(--k, 1)) var(--ease-in-out) calc(1800ms * var(--k, 1)) infinite alternate; rotate: -30deg; }
+.root[data-character='martinel'][data-pose='talk'] svg [data-shape='open'] { display: inline; animation: talkSwap calc(720ms * var(--k, 1)) steps(1) infinite; }
+@keyframes shakeHead { 25% { rotate: -6deg; } 50% { rotate: 6deg; } 75% { rotate: -4deg; } }
+@keyframes clapLeft { to { rotate: -38deg; } }
+@keyframes clapRight { to { rotate: 38deg; } }
+@keyframes bearHop { 0% { translate: 0 0; scale: 1.06 0.92; } 100% { translate: 0 -28px; scale: 0.97 1.04; } }
+@keyframes talkSwap { 0% { opacity: 0; } 50% { opacity: 1; } }

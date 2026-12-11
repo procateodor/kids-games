@@ -19,5 +19,30 @@
     "track": "Planul",
     "palette": "Săgețile",
     "dpad": "Direcțiile"
+  },
+  "bal": {
+    "block": {
+      "tray": "Cub cu numărul {{n}}, în coș",
+      "left": "Cub cu numărul {{n}}, pe talerul din stânga",
+      "right": "Cub cu numărul {{n}}, pe talerul din dreapta",
+      "locked": "Cub cu numărul {{n}}, fix"
+    },
+    "apple": {
+      "tray": "Măr, în coș",
+      "left": "Măr, pe talerul din stânga",
+      "right": "Măr, pe talerul din dreapta",
+      "locked": "Măr, fix"
+    },
+    "sack": "Sac cu număr necunoscut",
+    "weigh": "Cântărește",
+    "dropOn": {
+      "left": "Pune pe talerul din stânga",
+      "right": "Pune pe talerul din dreapta",
+      "tray": "Pune înapoi în coș"
+    },
+    "found": "Găsite: {{n}} din {{of}}",
+    "unknown": "număr necunoscut",
+    "blank": "loc liber",
+    "pending": "nu știm încă"
   }
 }

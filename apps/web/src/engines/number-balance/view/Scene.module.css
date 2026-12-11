@@ -1,0 +1,62 @@
+/* Balance scene (doc 07 §5, §7). Stage units = px inside the 1600 × 900 stage. Z-order, back to front (doc 07 §7):
+   Martinel < post and base < stumps < table < hangers < beam and hub < pans < items on pans < ribbon and shelf
+   < tray basket and „Cântărește” < tray items < dragged item < effects. Scene art never takes pointer events. */
+.scene { position: absolute; inset: 0; }
+.martinel { position: absolute; z-index: 2; pointer-events: none; transform-origin: 50% 100%; }
+.post { position: absolute; z-index: 3; pointer-events: none; }
+.stump { position: absolute; z-index: 4; pointer-events: none; transform-origin: 50% 100%; }
+.table { position: absolute; z-index: 5; pointer-events: none; }
+.hangers { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; }
+.beam { position: absolute; z-index: 7; pointer-events: none; transform-origin: 50% 50%; }
+.hub { position: absolute; z-index: 8; pointer-events: none; }
+.beamCover { display: none; }
+.scaleImg { position: absolute; pointer-events: none; z-index: 0; }
+.sparkle { position: absolute; z-index: 9; width: 16px; height: 16px; border-radius: 50%; background: var(--sun-400);
+  box-shadow: 0 0 0 4px var(--white); opacity: 0; pointer-events: none; }
+
+.panFrame { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.panLoad { position: absolute; left: 0; top: 0; }
+.dish { position: absolute; left: -210px; top: 0; width: 420px; height: 40px; pointer-events: none; }
+.glow, .miss { position: absolute; left: -220px; top: -10px; width: 440px; height: 60px; border-radius: 50%; opacity: 0; pointer-events: none; }
+.glow { border: 6px solid var(--success-500); }
+.miss { border: 6px solid var(--retry-500); }
+.nest { position: absolute; left: -202px; top: -9px; pointer-events: none; }
+.panItems { position: absolute; left: 0; top: 0; }
+.ghost { position: absolute; border: 4px dashed var(--ink-300); border-radius: 20px; pointer-events: none; }
+
+.item { background: none; }
+.itemArt { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; pointer-events: none; }
+
+.tray { position: absolute; z-index: 30; pointer-events: none; transition: opacity 150ms linear; }
+.trayItems { position: absolute; inset: 0; z-index: 40; pointer-events: none; transition: opacity 150ms linear; }
+.trayItems > * { pointer-events: auto; }
+.tray[data-running], .trayItems[data-running] { opacity: 0.6; }
+.anchorBox { position: absolute; pointer-events: none; }
+.weighing { opacity: 1; }
+.scene[data-weighing] [data-el='weigh'] { opacity: 0.6; transition: opacity 150ms linear; }
+.scene[data-weighing] [data-el='weigh'] svg { animation: rock 600ms var(--ease-in-out) infinite alternate; }
+
+/* the ribbon (doc 07 §6, doc 08 §5.5) */
+.ribbon { position: absolute; z-index: 25; display: flex; align-items: center; justify-content: center; gap: 16px; border-radius: 34px;
+  background: var(--plate-bg); box-shadow: 0 6px 0 var(--plate-edge); color: var(--ink-900); font: 800 56px/1 var(--font-display); pointer-events: none; }
+.terms { display: inline-flex; align-items: center; gap: 10px; }
+.termWrap { display: inline-flex; align-items: center; gap: 10px; }
+.term { min-width: 0.6em; text-align: center; }
+.term[data-unknown] { color: var(--violet-600); }
+.plus { color: var(--ink-700); }
+.placeholder { display: inline-block; width: 44px; height: 48px; border: 4px dashed var(--ink-400); border-radius: 10px; }
+.sign { display: inline-grid; place-items: center; min-width: 72px; height: 56px; }
+.glyph { display: grid; place-items: center; color: var(--ink-400); transition: color 160ms linear; }
+.ribbon[data-sign='tilt-left'] .glyph, .ribbon[data-sign='tilt-right'] .glyph { color: var(--ink-500); }
+.equals { display: grid; place-items: center; min-width: 72px; height: 56px; border-radius: 28px; background: var(--success-tint); color: var(--success-ink);
+  animation: signIn 260ms var(--ease-out); }
+.compare { color: var(--ink-900); animation: signIn 220ms var(--ease-out); }
+
+/* found shelf (doc 07 §5.1, §7) */
+.shelf { position: absolute; z-index: 25; border-radius: 34px; background: var(--plate-bg); box-shadow: 0 6px 0 var(--plate-edge); pointer-events: none; }
+.chip { position: absolute; display: grid; place-items: center; width: 120px; height: 48px; border-radius: 24px; border: 4px dashed var(--ink-400);
+  box-sizing: border-box; color: var(--success-ink); font: 700 30px/1 var(--font-display); }
+.chip[data-filled] { border: none; background: var(--success-tint); }
+
+@keyframes rock { from { rotate: -10deg; } to { rotate: 10deg; } }
+@keyframes signIn { from { scale: 0.6; opacity: 0; } 70% { scale: 1.15; opacity: 1; } }
