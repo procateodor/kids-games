@@ -5,6 +5,9 @@ import type { ReactElement } from 'react';
 import { translator, type Locale } from './copy';
 import { Action, Layout, Paragraph } from './Layout';
 
+/** Doc 18 §9 (proposal, @poiana/shared GRACE_DAYS): kept here so the e-mails need no other package. */
+const GRACE_DAYS = 7;
+
 export type { Locale } from './copy';
 
 /** The messages of Phase 14 (doc 22 §8). Each names the data it needs; the API passes nothing else. */
@@ -14,9 +17,18 @@ export type EmailMessage =
   | { template: 'reset'; data: { url: string; minutes: number } }
   | { template: 'password-changed'; data: { date: Date | string } }
   | { template: 'invitation'; data: { url: string; school: string; inviter: string; days: number } }
-  | { template: 'device-paired'; data: { device: string; className: string; date: Date | string; url: string } };
+  | { template: 'device-paired'; data: { device: string; className: string; date: Date | string; url: string } }
+  // Phase 18 (doc 22 §8): billing. Never a price, a card or an invoice in a message; the provider sends receipts.
+  | { template: 'trial-started'; data: { date: Date | string; url: string } }
+  | { template: 'trial-ending'; data: { date: Date | string; url: string } }
+  | { template: 'payment-failed'; data: { url: string } }
+  | { template: 'licence-activated'; data: { school: string; date: Date | string; url: string } }
+  | { template: 'licence-expiring'; data: { school: string; date: Date | string; url: string } };
 export type TemplateName = EmailMessage['template'];
-export const TEMPLATES: readonly TemplateName[] = ['verify', 'magic-link', 'reset', 'password-changed', 'invitation', 'device-paired'];
+export const TEMPLATES: readonly TemplateName[] = [
+  'verify', 'magic-link', 'reset', 'password-changed', 'invitation', 'device-paired',
+  'trial-started', 'trial-ending', 'payment-failed', 'licence-activated', 'licence-expiring',
+];
 
 export interface RenderedEmail { subject: string; html: string; text: string }
 
@@ -34,10 +46,16 @@ export function duration(locale: Locale, n: number, unit: 'hour' | 'minute'): st
 
 const KEY: Record<TemplateName, string> = {
   verify: 'verify', 'magic-link': 'magicLink', reset: 'reset', 'password-changed': 'passwordChanged', invitation: 'invitation', 'device-paired': 'devicePaired',
+  'trial-started': 'trialStarted', 'trial-ending': 'trialEnding', 'payment-failed': 'paymentFailed',
+  'licence-activated': 'licenceActivated', 'licence-expiring': 'licenceExpiring',
 };
 /** A job's data crosses the queue as JSON, so a date arrives as its ISO string: both are accepted. */
 const longDate = (locale: Locale, d: Date | string) =>
   new Intl.DateTimeFormat(locale === 'ro' ? 'ro-RO' : 'en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Bucharest' }).format(new Date(d));
+
+/** A day, for the ends of trials and licences: „11 decembrie 2026”. */
+const dayDate = (locale: Locale, d: Date | string) =>
+  new Intl.DateTimeFormat(locale === 'ro' ? 'ro-RO' : 'en-GB', { dateStyle: 'long', timeZone: 'Europe/Bucharest' }).format(new Date(d));
 
 function element(locale: Locale, m: EmailMessage): { subject: string; el: ReactElement } {
   const t = translator(locale);
@@ -79,6 +97,27 @@ function element(locale: Locale, m: EmailMessage): { subject: string; el: ReactE
           <Paragraph>{t(`${k}.body`, { device: m.data.device, className: m.data.className, date: longDate(locale, m.data.date) })}</Paragraph>
           <Action href={m.data.url} label={t(`${k}.action`)} fallback={t('common.linkFallback')} />
           <Paragraph>{t(`${k}.notYou`)}</Paragraph>
+        </>),
+      };
+    case 'trial-started':
+    case 'trial-ending':
+    case 'licence-activated':
+    case 'licence-expiring': {
+      const values = { date: dayDate(locale, m.data.date), school: 'school' in m.data ? m.data.school : '' };
+      return {
+        subject: t(`${k}.subject`, values),
+        el: frame(<>
+          <Paragraph>{t(`${k}.body`, values)}</Paragraph>
+          <Action href={m.data.url} label={t(`${k}.action`)} fallback={t('common.linkFallback')} />
+        </>),
+      };
+    }
+    case 'payment-failed':
+      return {
+        subject: t(`${k}.subject`),
+        el: frame(<>
+          <Paragraph>{t(`${k}.body`, { days: GRACE_DAYS })}</Paragraph>
+          <Action href={m.data.url} label={t(`${k}.action`)} fallback={t('common.linkFallback')} />
         </>),
       };
     case 'password-changed': {

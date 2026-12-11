@@ -38,6 +38,8 @@ export const envSchema = z.object({
   FLAG_ERROR_REPORTING: bool.default(false),
   FLAG_TRIAL: bool.default(true),
   FLAG_PLUS_CONTENT: bool.default(true),
+  /** Hosted checkout (doc 18 §4). Off by default: the blocking questions of doc 18 §10 are open (D-089). */
+  FLAG_CHECKOUT: bool.default(false),
   /**
    * The private key that signs entitlement tokens (doc 18 §5, doc 21 §3): an EC P-256 JWK with `d` and `kid`, as JSON. A
    * secret. Required in staging and production; elsewhere a key is made for the life of the process (D-085).
@@ -45,6 +47,14 @@ export const envSchema = z.object({
   ENTITLEMENT_SIGNING_KEY: z.string().min(20).optional(),
   /** Public keys still accepted after a rotation: a JSON array of public JWKs. Not secret. */
   ENTITLEMENT_PREVIOUS_KEYS: z.string().optional(),
+  /**
+   * The payment provider (doc 18 §3–§4): its secret API key and the secret that signs its webhooks. Secrets. The key
+   * needs the webhook secret (a subscription we start must be heard back); the webhook secret alone receives events
+   * with no checkout, portal or reconciliation; neither, and the webhook refuses every call. Test-mode values only
+   * outside production (doc 13 Phase 18 §14).
+   */
+  STRIPE_SECRET_KEY: z.string().min(10).optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().min(10).optional(),
   /** Where `content:build` put the plus levels (doc 18 §6). */
   CONTENT_PLUS_DIR: z.string().min(1).default('content-plus'),
   LEGAL_TERMS_VERSION: z.string().min(1).optional(),
@@ -84,6 +94,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   }
   const env = parsed.data;
   if (env.GOOGLE_CLIENT_ID !== undefined && env.GOOGLE_CLIENT_SECRET === undefined) throw new ConfigError('Invalid configuration:\n  GOOGLE_CLIENT_SECRET: missing');
+  if (env.STRIPE_SECRET_KEY !== undefined && env.STRIPE_WEBHOOK_SECRET === undefined) throw new ConfigError('Invalid configuration:\n  STRIPE_WEBHOOK_SECRET: missing');
+  if (env.APP_ENV !== 'production' && env.STRIPE_SECRET_KEY?.startsWith('sk_live_')) throw new ConfigError('Invalid configuration:\n  STRIPE_SECRET_KEY: invalid');
   if ((env.APP_ENV === 'staging' || env.APP_ENV === 'production') && env.ENTITLEMENT_SIGNING_KEY === undefined) throw new ConfigError('Invalid configuration:\n  ENTITLEMENT_SIGNING_KEY: missing');
-  return { env, flags: { maintenance: env.FLAG_MAINTENANCE, errorReporting: env.FLAG_ERROR_REPORTING, trial: env.FLAG_TRIAL, plusContent: env.FLAG_PLUS_CONTENT } };
+  return { env, flags: { maintenance: env.FLAG_MAINTENANCE, errorReporting: env.FLAG_ERROR_REPORTING, trial: env.FLAG_TRIAL, plusContent: env.FLAG_PLUS_CONTENT, checkout: env.FLAG_CHECKOUT } };
 }

@@ -14,6 +14,8 @@ export const QUEUE_OPTIONS: Record<string, QueueOptions> = {
 /** Recurring jobs (doc 16 §7), in UTC: the job runs on one instance whatever the number of processes. */
 export const SCHEDULES: Record<string, string> = {
   'devices.expire': '17 3 * * *',
+  'billing.reconcile': '43 4 * * *',
+  'billing.reminders': '11 9 * * *',
 };
 
 export interface Queue {

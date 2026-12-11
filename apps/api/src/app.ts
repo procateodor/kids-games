@@ -27,6 +27,8 @@ import { entitlementRoutes } from './modules/entitlements/routes';
 import { contentRoutes } from './modules/content/routes';
 import type { ContentStore } from './modules/content/policy';
 import type { Signer } from './lib/crypto';
+import { billingRoutes, WEBHOOK_PATH } from './modules/billing/routes';
+import type { BillingProvider } from './modules/billing/provider';
 
 export type AppEnv = { Variables: { requestId: string; actorRef?: string; actor: Actor } };
 
@@ -56,6 +58,8 @@ export interface Deps {
   signer: Signer;
   /** The plus content; absent, it is read from CONTENT_PLUS_DIR when the routes are built. */
   content?: ContentStore;
+  /** The payment provider (modules/billing/provider.ts); absent, there is no checkout, portal or reconciliation. */
+  billing?: BillingProvider | null;
 }
 
 /** The versioned API. Built by chaining, so that `AppType` carries every route for the typed client (doc 16 §1.4). */
@@ -74,8 +78,9 @@ export function createV1(deps: Deps) {
     .route('/', orgRoutes(deps))
     .route('/', deviceRoutes(deps))
     .route('/', entitlementRoutes(deps))
-    .route('/', contentRoutes(deps));
-  // …one `.route()` per module as later phases add them: billing, admin
+    .route('/', contentRoutes(deps))
+    .route('/', billingRoutes(deps));
+  // …one `.route()` per module as later phases add them
 }
 export type AppType = ReturnType<typeof createV1>;
 
@@ -100,7 +105,7 @@ export function createApp(deps: Deps) {
 
   app.route('/api', healthRoutes(deps.ready, env.RELEASE));               // healthz, readyz
   if (deps.authHandler) app.route('/api/auth', authRoutes({ ...deps, authHandler: deps.authHandler }));   // 5  before maintenance
-  app.use('/api/v1/*', originGuard(env.APP_ORIGIN, (p) => p.startsWith('/api/v1/telemetry/')));   // 6  CSRF: Origin + JSON
+  app.use('/api/v1/*', originGuard(env.APP_ORIGIN, (p) => p.startsWith('/api/v1/telemetry/') || p === WEBHOOK_PATH));   // 6  CSRF: Origin + JSON; the provider's webhook is signed instead
   if (env.ADMIN_IP_ALLOWLIST.length) {
     app.use('/api/v1/admin/*', ipRestriction(getConnInfo, { allowList: env.ADMIN_IP_ALLOWLIST }));  // 7  optional
   }

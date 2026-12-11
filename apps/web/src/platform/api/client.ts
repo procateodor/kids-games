@@ -1,6 +1,6 @@
 import { hc } from 'hono/client';
 import type { AppType } from '@poiana/api';
-import { problemDetails, type ChildCreate, type ProblemDetails, type SyncRequest } from '@poiana/shared';
+import { problemDetails, type ChildCreate, type ProblemDetails, type SchoolRequestInput, type SchoolRequestStatus, type SyncRequest } from '@poiana/shared';
 
 /**
  * The typed client of doc 16 §1.4: the only file that calls `hc`. The web imports the API's **type** only, so no
@@ -67,3 +67,19 @@ export const unpairSelf = () => unwrap(api.devices.self.$delete());
 export const fetchEntitlements = () => unwrap(api.me.entitlements.$get());
 export const fetchEntitlementKeys = () => unwrap(api.entitlements.keys.$get());
 export const startTrialCall = () => unwrap(api.me.trial.$post());
+
+// Phase 18: billing (doc 18 §4, §8) and the back office (doc 22 §10).
+export const fetchBillingPlans = () => unwrap(api.billing.plans.$get());
+export const startCheckoutCall = (lookupKey: string) => unwrap(api.billing.checkout.$post({ json: { lookupKey } }));
+export const openPortalCall = () => unwrap(api.billing.portal.$post());
+export const fetchSubscription = () => unwrap(api.me.subscription.$get());
+export const sendSchoolRequest = (json: SchoolRequestInput) => unwrap(api.billing['school-requests'].$post({ json }));
+export const adminRequests = (status?: SchoolRequestStatus) => unwrap(api.admin['school-requests'].$get({ query: status ? { status } : {} }));
+export const adminSetRequest = (id: string, status: SchoolRequestStatus) => unwrap(api.admin['school-requests'][':id'].$patch({ param: { id }, json: { status } }));
+export const adminOrgs = (q: string) => unwrap(api.admin.orgs.$get({ query: { q } }));
+export const adminLicences = () => unwrap(api.admin.licences.$get());
+export const adminCreateLicence = (json: { orgId: string; startsOn: string; endsOn: string; reference: string; requestId?: string }) => unwrap(api.admin.licences.$post({ json }));
+export const adminChangeLicence = (id: string, json: { endsOn?: string; revoke?: true }) => unwrap(api.admin.licences[':id'].$patch({ param: { id }, json }));
+export const adminGrants = () => unwrap(api.admin.grants.$get());
+export const adminCreateGrant = (json: { email: string; plan: 'family' | 'teacher'; endsOn: string; reason: string }) => unwrap(api.admin.grants.$post({ json }));
+export const adminRevokeGrant = (id: string) => unwrap(api.admin.grants[':id'].$delete({ param: { id } }));

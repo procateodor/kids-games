@@ -52,5 +52,40 @@
     "body": "Tabla „{{device}}” a fost conectată la clasa „{{className}}” pe {{date}}.",
     "action": "Vezi dispozitivele",
     "notYou": "Dacă nu ai conectat tu această tablă, deconectează-o din lista de dispozitive."
+  },
+  "trialStarted": {
+    "subject": "Perioada de încercare a început",
+    "preview": "Toate nivelurile sunt deschise pentru contul tău.",
+    "heading": "Încercare pornită",
+    "body": "Toate nivelurile și funcțiile Poiana sunt deschise pentru contul tău până pe {{date}}. Nu ți s-a cerut nicio plată și nu urmează nicio plată automată.",
+    "action": "Vezi planurile"
+  },
+  "trialEnding": {
+    "subject": "Perioada de încercare se încheie curând",
+    "preview": "Perioada de încercare se încheie în câteva zile.",
+    "heading": "Încercarea se încheie",
+    "body": "Perioada de încercare se încheie pe {{date}}. După aceea, jocurile și nivelurile de bază rămân deschise; nivelurile în plus se închid din nou.",
+    "action": "Vezi planurile"
+  },
+  "paymentFailed": {
+    "subject": "Plata abonamentului nu a reușit",
+    "preview": "Verifică metoda de plată.",
+    "heading": "Plata nu a reușit",
+    "body": "Plata pentru reînnoirea abonamentului nu a reușit. Furnizorul de plăți mai încearcă în zilele următoare, iar nivelurile rămân deschise încă {{days}} zile. Verifică metoda de plată din pagina abonamentului.",
+    "action": "Deschide abonamentul"
+  },
+  "licenceActivated": {
+    "subject": "Licența școlii „{{school}}” este activă",
+    "preview": "Membrii școlii au acum toate nivelurile.",
+    "heading": "Licență activă",
+    "body": "Licența școlii „{{school}}” este activă până pe {{date}}. Profesorii școlii și tablele claselor ei au acum toate nivelurile; se văd la următoarea deschidere a aplicației.",
+    "action": "Deschide pagina școlii"
+  },
+  "licenceExpiring": {
+    "subject": "Licența școlii „{{school}}” se încheie curând",
+    "preview": "Licența școlii se încheie curând.",
+    "heading": "Licența se încheie",
+    "body": "Licența școlii „{{school}}” se încheie pe {{date}}. Pentru prelungire, răspunde la acest mesaj sau scrie-ne din pagina de planuri.",
+    "action": "Deschide pagina școlii"
   }
 }

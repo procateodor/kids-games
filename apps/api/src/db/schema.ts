@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, bigserial, boolean, check, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, check, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { organization, user as authUser } from './auth-schema';
 
 /**
@@ -165,11 +165,106 @@ export const entitlementGrant = pgTable('entitlement_grant', {
   /** Null: until revoked. */
   endsAt: timestamp('ends_at', { withTimezone: true, mode: 'date' }),
   revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
+  /** The subscription (source `plan`) or licence (source `licence`) the grant follows; null for trials and staff grants. */
+  subscriptionId: text('subscription_id'),
+  licenceId: text('licence_id'),
+  /** Staff grants: the reason given, for the audit log's reader. */
+  note: text('note'),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
 }, (t) => [
+  uniqueIndex('entitlement_grant_subscription').on(t.subscriptionId),
+  uniqueIndex('entitlement_grant_licence').on(t.licenceId),
   index('entitlement_grant_user_idx').on(t.userId),
   index('entitlement_grant_org_idx').on(t.orgId),
   // One trial per account, ever (doc 18 §9).
   uniqueIndex('entitlement_grant_one_trial').on(t.userId).where(sql`source = 'trial'`),
   check('entitlement_grant_owner', sql`(user_id is null) <> (org_id is null)`),
 ]);
+
+/**
+ * Billing (doc 18 §3–§4, Phase 18). The provider's customer for an adult: created at their first checkout and kept, so
+ * the portal shows their history. Holds no card data: only the provider's id.
+ */
+export const billingCustomer = pgTable('billing_customer', {
+  userId: text('user_id').primaryKey().references(() => authUser.id, { onDelete: 'cascade' }),
+  customerId: text('customer_id').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+});
+
+/**
+ * Our record of a subscription (doc 18 §4): the state machine of `modules/billing/state.ts` moves it, from the
+ * provider's events in the order they happened (`eventAt`), never in the order they arrived.
+ */
+export const subscription = pgTable('subscription', {
+  id: text('id').primaryKey().default(sql`uuidv7()`),
+  userId: text('user_id').notNull().references(() => authUser.id, { onDelete: 'cascade' }),
+  providerSubscriptionId: text('provider_subscription_id').notNull().unique(),
+  customerId: text('customer_id').notNull(),
+  plan: text('plan').notNull(),
+  interval: text('interval').notNull(),
+  state: text('state').notNull(),
+  currentPeriodEnd: timestamp('current_period_end', { withTimezone: true, mode: 'date' }).notNull(),
+  endedAt: timestamp('ended_at', { withTimezone: true, mode: 'date' }),
+  /** When the provider created the newest event applied: an older one changes nothing. */
+  eventAt: timestamp('event_at', { withTimezone: true, mode: 'date' }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+}, (t) => [index('subscription_user_idx').on(t.userId)]);
+
+/** Each provider event once (doc 18 §4): a second delivery of the same id is acknowledged and changes nothing. */
+export const webhookEvent = pgTable('webhook_event', {
+  id: text('id').primaryKey(),
+  type: text('type').notNull(),
+  receivedAt: timestamp('received_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+  processedAt: timestamp('processed_at', { withTimezone: true, mode: 'date' }),
+});
+
+/** A school's licence (doc 18 §8): invoiced outside the product, created in the back office, given to members as a grant. */
+export const licence = pgTable('licence', {
+  id: text('id').primaryKey().default(sql`uuidv7()`),
+  orgId: text('org_id').notNull().references(() => organization.id, { onDelete: 'cascade' }),
+  startsAt: timestamp('starts_at', { withTimezone: true, mode: 'date' }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true, mode: 'date' }).notNull(),
+  reference: text('reference').notNull(),
+  createdBy: text('created_by').references(() => authUser.id, { onDelete: 'set null' }),
+  revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+}, (t) => [index('licence_org_idx').on(t.orgId)]);
+
+/** „Cere o ofertă pentru școală” (doc 22 §3): kept for staff until handled. */
+export const schoolRequest = pgTable('school_request', {
+  id: text('id').primaryKey().default(sql`uuidv7()`),
+  userId: text('user_id').references(() => authUser.id, { onDelete: 'set null' }),
+  email: text('email').notNull(),
+  school: text('school').notNull(),
+  city: text('city').notNull(),
+  contactName: text('contact_name').notNull(),
+  role: text('role').notNull(),
+  teachers: integer('teachers').notNull(),
+  message: text('message').notNull(),
+  status: text('status').notNull().default('new'),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+}, (t) => [index('school_request_status_idx').on(t.status)]);
+
+/** A reminder sent (doc 18 §9): one per kind and subject, so a job that runs twice sends nothing twice. */
+export const reminderSent = pgTable('reminder_sent', {
+  kind: text('kind').notNull(),
+  refId: text('ref_id').notNull(),
+  sentAt: timestamp('sent_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+}, (t) => [primaryKey({ columns: [t.kind, t.refId] })]);
+
+/**
+ * What staff did (doc 22 §10, doc 21 §2): who, what, to which record, and the values that changed. Never a card, a
+ * password or a token. Append-only.
+ */
+export const auditLog = pgTable('audit_log', {
+  id: text('id').primaryKey().default(sql`uuidv7()`),
+  at: timestamp('at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+  actorId: text('actor_id').references(() => authUser.id, { onDelete: 'set null' }),
+  action: text('action').notNull(),
+  targetType: text('target_type').notNull(),
+  targetId: text('target_id').notNull(),
+  detail: jsonb('detail').notNull().default({}),
+}, (t) => [index('audit_log_target_idx').on(t.targetType, t.targetId)]);
+

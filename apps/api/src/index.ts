@@ -10,6 +10,10 @@ import { withDevices } from './modules/devices/identity';
 import { expireDevicesJob } from './jobs/expire-devices';
 import { createMailer, recipientHash, smtpTransport } from './email/send';
 import { sendEmailJob } from './jobs/send-email';
+import { reconcileBillingJob } from './jobs/reconcile-billing';
+import { remindersJob } from './jobs/reminders';
+import { stripeProvider } from './modules/billing/provider';
+import type { Mailer } from './auth/auth';
 import { ConfigError, loadConfig } from './config';
 import { createDb } from './db/client';
 import { startQueue } from './jobs/queue';
@@ -40,11 +44,20 @@ async function main() {
   const switches = createSwitches(db, config.flags);
   const stopSwitches = await switches.start((err) => log.warn({ err: (err as Error).message }, 'switches.refresh_failed'));
   const transport = smtpTransport(env.SMTP_URL);
+  // The payment provider (doc 18 §3): only with its key; the key never leaves modules/billing/provider.ts.
+  const billing = env.STRIPE_SECRET_KEY ? stripeProvider(env.STRIPE_SECRET_KEY) : null;
+  // The reminders job sends through the mailer, which sends through the queue: the job reaches it once both exist.
+  const late: { mailer: Mailer | null } = { mailer: null };
+  const viaMailer: Mailer = { send: async (m) => { await late.mailer?.send(m); } };
   const queue = await startQueue(env.DATABASE_URL, log, env.JOBS_ENABLED ? {
     'email.send': sendEmailJob({ db, transport, from: env.EMAIL_FROM, log }),
     'devices.expire': expireDevicesJob({ db, log }),
+    'billing.reconcile': reconcileBillingJob({ db, log, provider: billing }),
+    'billing.reminders': remindersJob({ db, log, mailer: viaMailer, origin: env.APP_ORIGIN }),
   } : null);
   const mailer = createMailer({ db, jobs: queue, secret: env.AUTH_SECRET, hourlyCap: env.EMAIL_HOURLY_CAP, log });
+  late.mailer = mailer;
+  log.info({ payments: billing ? 'provider' : env.STRIPE_WEBHOOK_SECRET ? 'webhook-only' : 'off' }, 'billing.mode');
   const limits = createLimiters(pool, env.RATE_LIMIT_ENABLED);
   const auth = createAuth({ env, db, mailer, onPasswordReset: async (email) => { await limits.signInFailures?.delete(recipientHash(env.AUTH_SECRET, email)); } });
   // The hash of the inline theme script of index.html, written to dist/csp.json by the web build (doc 21 §2.1).
@@ -61,7 +74,7 @@ async function main() {
   let draining = false;
   const app = createApp({
     config, db, log, limits, now: () => new Date(), jobs: queue, switches, themeScriptHash, telemetry: telemetry.middleware,
-    authHandler: (req) => auth.handler(req), mailer, signer, content,
+    authHandler: (req) => auth.handler(req), mailer, signer, content, billing,
     identity: withDevices(authIdentity(auth), db, env.APP_ENV === 'staging' || env.APP_ENV === 'production', () => new Date()),
     ready: createReadiness(pool, newestMigration(env.MIGRATIONS_DIR), { started: () => started, draining: () => draining, queue: () => queue.started() }),
   });

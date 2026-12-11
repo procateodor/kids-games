@@ -54,6 +54,17 @@ for (const locale of ['ro', 'en'] as const) {
       await page.getByTestId('start-trial').click();
       await expect(page.getByTestId('offline-pack')).toBeVisible();
       expect(await axe(page), 'plans with the trial and the pack').toEqual([]);
+      const go = (path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
+      await go('/cont/abonament');
+      await expect(page.getByText(/^(Nu ai un abonament\.|You have no subscription\.)$/)).toBeVisible();
+      expect(await axe(page), 'subscription').toEqual([]);
+      await go('/planuri/scoala');
+      await page.getByRole('button', { name: /^(Trimite cererea|Send the request)$/ }).click();   // with its errors
+      await expect(page.getByText(/^(Completează acest câmp\.|Fill in this field\.)$/).first()).toBeVisible();
+      expect(await axe(page), 'school request').toEqual([]);
+      await go('/admin/cereri');
+      await expect(page.getByTestId('not-staff')).toBeVisible();
+      expect(await axe(page), 'back office, not staff').toEqual([]);
       await page.evaluate(() => { history.pushState({}, '', '/cont/clase'); dispatchEvent(new PopStateEvent('popstate')); });
       await page.getByRole('button', { name: /^(Creează clasa|Create the class)$/ }).click();   // with its error
       await expect(page.getByText(/^(Completează acest câmp\.|Fill in this field\.)$/)).toBeVisible();

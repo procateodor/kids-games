@@ -30,6 +30,12 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
     await admin.query(`create database ${NAME}`);
   });
   afterAll(async () => {
+    // Pools closed by the tests can leave their sessions for a moment; the forced drop would then end them under a client.
+    for (let i = 0; i < 50; i++) {
+      const { rows } = await admin.query('select count(*)::int as n from pg_stat_activity where datname = $1', [NAME]);
+      if (rows[0].n === 0) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
     await admin.query(`drop database if exists ${NAME} with (force)`);
     await admin.end();
   });
@@ -64,19 +70,24 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
     await runMigrations(dbUrl(), DIR);
     await runMigrations(dbUrl(), DIR);
     const pool = new pg.Pool({ connectionString: dbUrl(), max: 1 });
-    const tables = (await pool.query("select table_name from information_schema.tables where table_schema = 'public' order by 1")).rows.map((r) => r.table_name as string);
-    expect(tables).toEqual(['account', 'auth_rate_limit', 'class', 'class_level_state', 'consent', 'device', 'device_pairing', 'email_log', 'entitlement_grant', 'feature_switch', 'invitation', 'member', 'organization', 'progress_event', 'rate_limit', 'session', 'two_factor', 'user', 'verification']);
-    const id = (await pool.query('select uuidv7()::text as id')).rows[0].id as string;
-    expect(id).toMatch(/^[0-9a-f-]{14}7/);
-    await pool.end();
+    try {
+      const tables = (await pool.query("select table_name from information_schema.tables where table_schema = 'public' order by 1")).rows.map((r) => r.table_name as string);
+      expect(tables).toEqual([
+        'account', 'audit_log', 'auth_rate_limit', 'billing_customer', 'class', 'class_level_state', 'consent', 'device', 'device_pairing', 'email_log',
+        'entitlement_grant', 'feature_switch', 'invitation', 'licence', 'member', 'organization', 'progress_event', 'rate_limit', 'reminder_sent',
+        'school_request', 'session', 'subscription', 'two_factor', 'user', 'verification', 'webhook_event',
+      ]);
+      const id = (await pool.query('select uuidv7()::text as id')).rows[0].id as string;
+      expect(id).toMatch(/^[0-9a-f-]{14}7/);
+    } finally { await pool.end(); }
   });
 
   it('a switch row wins over its default after a restart; the shared limiter stores its counters', async () => {
     const { pool, db } = createDb(dbUrl(), 2);
-    const first = createSwitches(db, { maintenance: false, errorReporting: false, trial: true, plusContent: true });
+    const first = createSwitches(db, { maintenance: false, errorReporting: false, trial: true, plusContent: true, checkout: false });
     await first.refresh();
     await first.set('maintenance', true);
-    const restarted = createSwitches(db, { maintenance: false, errorReporting: false, trial: true, plusContent: true });
+    const restarted = createSwitches(db, { maintenance: false, errorReporting: false, trial: true, plusContent: true, checkout: false });
     await restarted.refresh();
     expect(restarted.current().maintenance).toBe(true);
     await restarted.set('maintenance', false);

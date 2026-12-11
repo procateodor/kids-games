@@ -129,7 +129,8 @@
     "devicesLink": "Devices (class boards)",
     "schoolLink": "My school",
     "plans": "Plan",
-    "plansLink": "Plans and extra levels"
+    "plansLink": "Plans and extra levels",
+    "subscriptionLink": "My subscription"
   },
   "security": {
     "title": "Security",
@@ -415,7 +416,28 @@
       "classes.multiple": "Several classes in the account",
       "profiles.children": "Profiles for children",
       "offline.packs": "The extra levels downloaded for use without internet"
-    }
+    },
+    "free": "Free, with no time limit",
+    "byOffer": "By offer and invoice for the school",
+    "per": {
+      "month": "{{amount}} a month",
+      "year": "{{amount}} a year"
+    },
+    "renews": {
+      "month": "{{amount}} is paid at the start of each month until you cancel.",
+      "year": "{{amount}} is paid once a year until you cancel."
+    },
+    "howToCancel": "Cancel at any time from “My subscription”; the levels stay open until the end of the paid period.",
+    "canceled": "No payment was made. Nothing has changed.",
+    "manage": "My subscription",
+    "interval": "How you pay",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "buy": "Subscribe",
+    "providerNote": "Payment happens on the payment provider’s page; Poiana neither sees nor keeps card details.",
+    "schoolTitle": "For schools",
+    "schoolBody": "A school gets a licence for all its teachers and its classes’ boards, by offer and invoice.",
+    "schoolLink": "Ask for an offer for a school"
   },
   "pack": {
     "title": "Without internet",
@@ -430,6 +452,126 @@
       "network": "The download stopped: there is no internet. Try again.",
       "locked": "The plan no longer includes the extra levels.",
       "storage": "There is no room on this device, or the browser does not allow saving."
+    }
+  },
+  "subscription": {
+    "title": "My subscription",
+    "none": "You have no subscription.",
+    "plansLink": "See the plans",
+    "line": "{{plan}}, paid {{interval}}",
+    "interval": {
+      "month": "monthly",
+      "year": "yearly"
+    },
+    "states": {
+      "pending": "Waiting for the payment to be confirmed.",
+      "active": "Active.",
+      "canceling": "Cancelled. The levels stay open until {{date}}.",
+      "past_due": "The payment did not go through. The levels stay open until {{date}}; please check your payment method.",
+      "ended": "Ended."
+    },
+    "renews": "Renews on {{date}}.",
+    "portal": "Payment, invoices and cancelling",
+    "portalNote": "Opens the payment provider’s page."
+  },
+  "checkoutReturn": {
+    "title": "Thank you!",
+    "waiting": "Confirming the payment…",
+    "done": "The subscription is active. Every level is open.",
+    "slow": "The confirmation is taking a while. The levels open by themselves within a few minutes; you can close this page.",
+    "subscription": "See the subscription",
+    "back": "Back to the games"
+  },
+  "schoolRequest": {
+    "title": "Ask for an offer for a school",
+    "intro": "Tell us a few things about the school. We reply to your account’s address, {{email}}.",
+    "school": "School name",
+    "city": "Town or city",
+    "contactName": "Your name",
+    "role": "Your role at the school",
+    "roles": {
+      "director": "Head teacher",
+      "teacher": "Teacher",
+      "secretary": "School office",
+      "other": "Another role"
+    },
+    "teachers": "How many teachers would use Poiana",
+    "message": "Message (optional)",
+    "send": "Send the request",
+    "sent": "The request has been sent. We will write to your account’s address.",
+    "tooMany": "You already have three requests in progress. We will write to your account’s address about them.",
+    "signIn": "Sign in to send a request",
+    "verify": "Confirm your e-mail address to send a request.",
+    "required": "Fill in this field.",
+    "teachersInvalid": "Enter a number from 1 to 500."
+  },
+  "admin": {
+    "title": "Administration",
+    "notStaff": "This page is for the Poiana team only.",
+    "needsTwoFactor": "Turn on the second factor to use the administration pages.",
+    "nav": {
+      "requests": "School requests",
+      "licences": "Licences",
+      "grants": "Access granted by hand"
+    },
+    "invalidDate": "Enter a valid date as YYYY-MM-DD.",
+    "dateHelper": "As YYYY-MM-DD, for example 2027-08-31.",
+    "save": "Save",
+    "requests": {
+      "title": "School requests",
+      "filter": "Request status",
+      "empty": "No requests with this status.",
+      "statuses": {
+        "new": "New",
+        "in_progress": "In progress",
+        "licensed": "Licence created",
+        "declined": "Declined"
+      },
+      "teachers": "{{n}} teachers",
+      "received": "Received on {{date}}",
+      "take": "Take it",
+      "licence": "Create the licence",
+      "decline": "Decline"
+    },
+    "licences": {
+      "title": "Licences",
+      "new": "New licence",
+      "search": "Search the school by name",
+      "find": "Search",
+      "school": "School",
+      "noResults": "No school with this name.",
+      "pickSchool": "Choose the school.",
+      "startsOn": "First day",
+      "endsOn": "Last day",
+      "endAfterStart": "The last day comes after the first.",
+      "reference": "Invoice or contract number",
+      "create": "Create the licence",
+      "created": "The licence for “{{school}}” has been created.",
+      "changed": "The licence has been updated.",
+      "list": "Licences",
+      "empty": "No licences.",
+      "period": "{{from}} – {{to}}",
+      "revoked": "Revoked",
+      "newEnd": "Another last day",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke the licence of “{{school}}”?",
+      "revokeBody": "The school’s members lose the extra levels at their next refresh."
+    },
+    "grants": {
+      "title": "Access granted by hand",
+      "intro": "For special cases, such as a pilot school. The reason is kept in the log.",
+      "email": "Account address",
+      "plan": "Plan",
+      "endsOn": "Last day",
+      "reason": "Reason",
+      "create": "Grant access",
+      "created": "Access granted for {{email}}.",
+      "noAccount": "There is no account with this address.",
+      "list": "Granted",
+      "empty": "No access granted by hand.",
+      "until": "until {{date}}",
+      "revoke": "Revoke",
+      "revoked": "Revoked"
     }
   }
 }

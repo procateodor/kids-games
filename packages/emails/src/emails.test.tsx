@@ -10,6 +10,11 @@ const sample = (template: EmailMessage['template']): EmailMessage => {
     case 'password-changed': return { template, data: { date: new Date('2027-03-01T08:30:00Z') } };
     case 'invitation': return { template, data: { url: URL_, school: 'Școala Gimnazială nr. 1', inviter: 'Ana Pop', days: 7 } };
     case 'device-paired': return { template, data: { url: URL_, device: 'Tabla din 2B', className: 'Clasa a II-a B', date: new Date('2027-03-01T08:30:00Z') } };
+    case 'trial-started':
+    case 'trial-ending': return { template, data: { url: URL_, date: '2027-03-15T10:00:00.000Z' } };
+    case 'payment-failed': return { template, data: { url: URL_ } };
+    case 'licence-activated':
+    case 'licence-expiring': return { template, data: { url: URL_, school: 'Școala Gimnazială nr. 1', date: new Date('2027-09-01T00:00:00Z') } };
   }
 };
 

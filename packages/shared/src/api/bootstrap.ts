@@ -8,6 +8,11 @@ export const featureFlags = z.strictObject({
   trial: z.boolean(),
   /** Phase 17 (doc 18 §6): plus content is served. Off, no one gets `content.plus`. */
   plusContent: z.boolean(),
+  /**
+   * Phase 18 (doc 18 §4): „Abonează-te” may lead to the provider's checkout. Off until the questions of doc 18 §10 are
+   * answered and the pre-contract text exists (DECISIONS.md D-089).
+   */
+  checkout: z.boolean(),
 });
 export type FeatureFlags = z.infer<typeof featureFlags>;
 export const FLAG_KEYS = Object.keys(featureFlags.shape) as (keyof FeatureFlags)[];

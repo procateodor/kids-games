@@ -26,6 +26,11 @@ import cards from '@/screens/account/components/components.module.css';
 import { Classes, CLASSES_KEY } from '@/screens/account/Classes';
 import { queryClient } from '@/platform/api/queryClient';
 import { useSession } from '@/platform/session/sessionStore';
+import { ME_KEY } from '@/platform/session/useMe';
+import { Subscription } from '@/screens/account/Subscription';
+import { SUBSCRIPTION_KEY } from '@/screens/account/Plans';
+import { SchoolRequests } from '@/screens/admin/SchoolRequests';
+import type { SubscriptionView, SchoolRequestView } from '@poiana/shared';
 
 /**
  * The adult area's components (doc 22 §7). The workbench has no platform build, so the `account` catalogue is added
@@ -158,3 +163,59 @@ export const OfflinePack: StoryObj = {
   name: 'Offline pack',
   render: () => <OfflinePackButton format={(at) => new Date(at).toISOString().slice(0, 10)} />,
 };
+
+/**
+ * Phase 18: a card that can be bought shows the total, the renewal period and how to cancel before the button. The
+ * amounts are placeholders for the workbench only; real prices come from the provider.
+ */
+export const PlanCardsPriced: StoryObj = {
+  name: 'Plan cards with a price',
+  render: () => (
+    <div className={cards.cards}>
+      <PlanCard plan={PLANS.free} current />
+      <PlanCard plan={PLANS.family} price={{ amount: 1234, currency: 'ron', interval: 'month' }} />
+      <PlanCard plan={PLANS.teacher} price={{ amount: 12340, currency: 'ron', interval: 'year' }} />
+      <PlanCard plan={PLANS.school} />
+    </div>
+  ),
+};
+
+const signedIn = (staff = false) => {
+  useSession.setState({ profile: { id: 'u1', name: 'Ana Pop', locale: 'ro', emailVerified: true, twoFactorEnabled: staff } });
+  queryClient.setQueryDefaults(ME_KEY, { staleTime: Infinity });
+  queryClient.setQueryData(ME_KEY, { id: 'u1', name: 'Ana Pop', email: 'ana@poiana.test', emailVerified: true, locale: 'ro', twoFactorEnabled: staff, staff, createdAt: '2026-09-01T08:00:00.000Z' });
+};
+
+/** „Abonamentul meu” in each state our record can hold; the record is seeded, so nothing is fetched. */
+function SubscriptionIn({ state }: { state: SubscriptionView['state'] }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    signedIn();
+    queryClient.setQueryDefaults(SUBSCRIPTION_KEY, { staleTime: Infinity });
+    queryClient.setQueryData(SUBSCRIPTION_KEY, { subscription: {
+      plan: 'family', interval: 'month', state, currentPeriodEnd: '2027-01-10T08:00:00.000Z',
+      accessUntil: state === 'pending' ? null : state === 'past_due' ? '2027-01-17T08:00:00.000Z' : '2027-01-10T08:00:00.000Z', portal: true,
+    } satisfies SubscriptionView });
+    setReady(true);
+  }, [state]);
+  return ready ? <AdultProviders><main style={{ display: 'grid', gap: 24, maxWidth: 640 }}><Subscription /></main></AdultProviders> : null;
+}
+export const SubscriptionActive: StoryObj = { name: 'Subscription: active', render: () => <SubscriptionIn state="active" /> };
+export const SubscriptionPastDue: StoryObj = { name: 'Subscription: payment failed', render: () => <SubscriptionIn state="past_due" /> };
+export const SubscriptionCanceling: StoryObj = { name: 'Subscription: cancelled, until the period ends', render: () => <SubscriptionIn state="canceling" /> };
+
+/** The back office's school requests as staff with a second factor see them (doc 22 §10). */
+function Requests() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    signedIn(true);
+    const key = ['admin', 'requests', 'new'];
+    queryClient.setQueryDefaults(key, { staleTime: Infinity });
+    queryClient.setQueryData(key, { requests: [
+      { id: 'r1', school: 'Școala Gimnazială nr. 1', city: 'Cluj-Napoca', contactName: 'Maria Pop', email: 'maria@scoala.test', role: 'director', teachers: 12, message: 'Pentru clasele primare.', status: 'new', createdAt: '2026-12-01T08:00:00.000Z' },
+    ] satisfies SchoolRequestView[] });
+    setReady(true);
+  }, []);
+  return ready ? <AdultProviders><main style={{ display: 'grid', gap: 24, maxWidth: 720 }}><SchoolRequests /></main></AdultProviders> : null;
+}
+export const BackOfficeRequests: StoryObj = { name: 'Back office: school requests', render: () => <Requests /> };

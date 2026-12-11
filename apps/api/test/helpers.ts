@@ -42,7 +42,7 @@ export function captureLog(level = 'info') {
   return { log: createLogger(level, 'test', 'test', stream), lines, text: () => lines.map((l) => JSON.stringify(l)).join('\n') };
 }
 
-export async function testApp(over: { env?: Record<string, string>; limits?: Limiters; ready?: Partial<Deps['ready']>; config?: Config; telemetry?: Deps['telemetry']; auth?: boolean; content?: Deps['content'] } = {}) {
+export async function testApp(over: { env?: Record<string, string>; limits?: Limiters; ready?: Partial<Deps['ready']>; config?: Config; telemetry?: Deps['telemetry']; auth?: boolean; content?: Deps['content']; billing?: Deps['billing'] } = {}) {
   const config = over.config ?? loadConfig(testEnv(over.env) as NodeJS.ProcessEnv);
   const db = await testDb();
   const logs = captureLog();
@@ -58,6 +58,7 @@ export async function testApp(over: { env?: Record<string, string>; limits?: Lim
     telemetry: over.telemetry,
     signer: await createSigner({}),
     content: over.content,
+    billing: over.billing,
   };
   if (over.auth) {
     const mailer = createMailer({ db, jobs, secret: config.env.AUTH_SECRET, hourlyCap: config.env.EMAIL_HOURLY_CAP, log: logs.log });

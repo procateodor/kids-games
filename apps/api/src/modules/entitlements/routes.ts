@@ -1,6 +1,7 @@
 import { Hono, type MiddlewareHandler } from 'hono';
 import type { AppEnv, Deps } from '../../app';
 import { classActorOf, currentUser, requireUser } from '../../auth/guards';
+import { emailUser } from '../billing/service';
 import { AppError } from '../../lib/errors';
 import type { ClassActor } from '../classes/policy';
 import { entitlementsFor, startTrial } from './service';
@@ -31,7 +32,11 @@ export function entitlementRoutes(deps: Deps) {
       if (!flags().trial) throw new AppError('not_found');
       const actor = { kind: 'user' as const, userId: currentUser(c).userId };
       await startTrial(deps.db, actor.userId, deps.now());
-      return c.json(await entitlementsFor({ db: deps.db, signer: deps.signer, actor, flags: flags(), now: deps.now() }), 201);
+      const result = await entitlementsFor({ db: deps.db, signer: deps.signer, actor, flags: flags(), now: deps.now() });
+      if (result.trial.endsAt) {
+        await emailUser(deps.db, deps.mailer, actor.userId, { template: 'trial-started', data: { date: result.trial.endsAt, url: `${deps.config.env.APP_ORIGIN}/planuri` } });
+      }
+      return c.json(result, 201);
     })
     .get('/entitlements/keys', (c) => {
       c.header('Cache-Control', 'public, max-age=3600');

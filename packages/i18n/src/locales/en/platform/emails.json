@@ -52,5 +52,40 @@
     "body": "The board “{{device}}” was connected to the class “{{className}}” on {{date}}.",
     "action": "See your devices",
     "notYou": "If you did not connect this board, disconnect it from your list of devices."
+  },
+  "trialStarted": {
+    "subject": "Your trial has started",
+    "preview": "Every level is open for your account.",
+    "heading": "Trial started",
+    "body": "Every level and feature of Poiana is open for your account until {{date}}. No payment was asked for, and none will be taken automatically.",
+    "action": "See the plans"
+  },
+  "trialEnding": {
+    "subject": "Your trial ends soon",
+    "preview": "Your trial ends in a few days.",
+    "heading": "Trial ending",
+    "body": "Your trial ends on {{date}}. After that, the games and their basic levels stay open; the extra levels close again.",
+    "action": "See the plans"
+  },
+  "paymentFailed": {
+    "subject": "Your subscription payment did not go through",
+    "preview": "Please check your payment method.",
+    "heading": "Payment failed",
+    "body": "The payment to renew your subscription did not go through. The payment provider will try again over the next days, and the levels stay open for {{days}} more days. Please check your payment method on the subscription page.",
+    "action": "Open the subscription"
+  },
+  "licenceActivated": {
+    "subject": "The licence of “{{school}}” is active",
+    "preview": "The school’s members now have every level.",
+    "heading": "Licence active",
+    "body": "The licence of “{{school}}” is active until {{date}}. The school’s teachers and its classes’ boards now have every level; they appear the next time the app is opened.",
+    "action": "Open the school page"
+  },
+  "licenceExpiring": {
+    "subject": "The licence of “{{school}}” ends soon",
+    "preview": "The school’s licence ends soon.",
+    "heading": "Licence ending",
+    "body": "The licence of “{{school}}” ends on {{date}}. To extend it, reply to this message or write to us from the plans page.",
+    "action": "Open the school page"
   }
 }

@@ -131,7 +131,8 @@
     "devicesLink": "Dispozitive (table ale clasei)",
     "schoolLink": "Școala mea",
     "plans": "Plan",
-    "plansLink": "Planuri și nivelurile în plus"
+    "plansLink": "Planuri și nivelurile în plus",
+    "subscriptionLink": "Abonamentul meu"
   },
   "security": {
     "title": "Securitate",
@@ -420,7 +421,28 @@
       "classes.multiple": "Mai multe clase în cont",
       "profiles.children": "Profiluri pentru copii",
       "offline.packs": "Nivelurile în plus descărcate pentru folosire fără internet"
-    }
+    },
+    "free": "Gratuit, fără limită de timp",
+    "byOffer": "Prin ofertă și factură pentru școală",
+    "per": {
+      "month": "{{amount}} pe lună",
+      "year": "{{amount}} pe an"
+    },
+    "renews": {
+      "month": "Se plătesc {{amount}} la începutul fiecărei luni, până anulezi.",
+      "year": "Se plătesc {{amount}} o dată pe an, până anulezi."
+    },
+    "howToCancel": "Anulezi oricând din „Abonamentul meu”; nivelurile rămân deschise până la sfârșitul perioadei plătite.",
+    "canceled": "Plata nu a fost făcută. Nu s-a schimbat nimic.",
+    "manage": "Abonamentul meu",
+    "interval": "Cum plătești",
+    "monthly": "Lunar",
+    "yearly": "Anual",
+    "buy": "Abonează-te",
+    "providerNote": "Plata se face pe pagina furnizorului de plăți; Poiana nu vede și nu păstrează datele cardului.",
+    "schoolTitle": "Pentru școli",
+    "schoolBody": "O școală primește o licență pentru toți profesorii ei și pentru tablele claselor, pe bază de ofertă și factură.",
+    "schoolLink": "Cere o ofertă pentru școală"
   },
   "pack": {
     "title": "Fără internet",
@@ -435,6 +457,126 @@
       "network": "Descărcarea s-a oprit: nu este internet. Încearcă din nou.",
       "locked": "Planul nu mai include nivelurile în plus.",
       "storage": "Pe acest dispozitiv nu este loc sau browserul nu permite salvarea."
+    }
+  },
+  "subscription": {
+    "title": "Abonamentul meu",
+    "none": "Nu ai un abonament.",
+    "plansLink": "Vezi planurile",
+    "line": "{{plan}}, plată {{interval}}",
+    "interval": {
+      "month": "lunară",
+      "year": "anuală"
+    },
+    "states": {
+      "pending": "Se așteaptă confirmarea plății.",
+      "active": "Activ.",
+      "canceling": "Anulat. Nivelurile rămân deschise până pe {{date}}.",
+      "past_due": "Plata nu a reușit. Nivelurile rămân deschise până pe {{date}}; verifică metoda de plată.",
+      "ended": "Încheiat."
+    },
+    "renews": "Se reînnoiește pe {{date}}.",
+    "portal": "Plată, facturi și anulare",
+    "portalNote": "Se deschide pagina furnizorului de plăți."
+  },
+  "checkoutReturn": {
+    "title": "Mulțumim!",
+    "waiting": "Plata se confirmă…",
+    "done": "Abonamentul este activ. Toate nivelurile sunt deschise.",
+    "slow": "Confirmarea întârzie. Nivelurile se deschid singure în câteva minute; poți închide această pagină.",
+    "subscription": "Vezi abonamentul",
+    "back": "Înapoi la jocuri"
+  },
+  "schoolRequest": {
+    "title": "Cere o ofertă pentru școală",
+    "intro": "Spune-ne câteva lucruri despre școală. Îți răspundem la adresa contului tău, {{email}}.",
+    "school": "Numele școlii",
+    "city": "Localitatea",
+    "contactName": "Numele tău",
+    "role": "Rolul tău în școală",
+    "roles": {
+      "director": "Director",
+      "teacher": "Profesor",
+      "secretary": "Secretariat",
+      "other": "Alt rol"
+    },
+    "teachers": "Câți profesori ar folosi Poiana",
+    "message": "Mesaj (opțional)",
+    "send": "Trimite cererea",
+    "sent": "Cererea a fost trimisă. Îți scriem la adresa contului.",
+    "tooMany": "Ai deja trei cereri în lucru. Îți scriem despre ele la adresa contului.",
+    "signIn": "Intră în cont ca să trimiți o cerere",
+    "verify": "Confirmă adresa de e-mail ca să trimiți o cerere.",
+    "required": "Completează acest câmp.",
+    "teachersInvalid": "Scrie un număr între 1 și 500."
+  },
+  "admin": {
+    "title": "Administrare",
+    "notStaff": "Această pagină este doar pentru echipa Poiana.",
+    "needsTwoFactor": "Activează al doilea factor ca să folosești administrarea.",
+    "nav": {
+      "requests": "Cereri de la școli",
+      "licences": "Licențe",
+      "grants": "Acces acordat manual"
+    },
+    "invalidDate": "Scrie o dată validă, de forma AAAA-LL-ZZ.",
+    "dateHelper": "De forma AAAA-LL-ZZ, de exemplu 2027-08-31.",
+    "save": "Salvează",
+    "requests": {
+      "title": "Cereri de la școli",
+      "filter": "Starea cererii",
+      "empty": "Nicio cerere în această stare.",
+      "statuses": {
+        "new": "Nouă",
+        "in_progress": "În lucru",
+        "licensed": "Licență creată",
+        "declined": "Refuzată"
+      },
+      "teachers": "{{n}} profesori",
+      "received": "Primită pe {{date}}",
+      "take": "Preia",
+      "licence": "Creează licența",
+      "decline": "Refuză"
+    },
+    "licences": {
+      "title": "Licențe",
+      "new": "Licență nouă",
+      "search": "Caută școala după nume",
+      "find": "Caută",
+      "school": "Școala",
+      "noResults": "Nicio școală cu acest nume.",
+      "pickSchool": "Alege școala.",
+      "startsOn": "Prima zi",
+      "endsOn": "Ultima zi",
+      "endAfterStart": "Ultima zi este după prima.",
+      "reference": "Numărul facturii sau al contractului",
+      "create": "Creează licența",
+      "created": "Licența pentru „{{school}}” a fost creată.",
+      "changed": "Licența a fost actualizată.",
+      "list": "Licențele",
+      "empty": "Nicio licență.",
+      "period": "{{from}} – {{to}}",
+      "revoked": "Revocată",
+      "newEnd": "Altă ultimă zi",
+      "revoke": "Revocă",
+      "revokeTitle": "Revoci licența școlii „{{school}}”?",
+      "revokeBody": "Membrii școlii pierd nivelurile în plus la următoarea actualizare."
+    },
+    "grants": {
+      "title": "Acces acordat manual",
+      "intro": "Pentru situații speciale, de exemplu o școală pilot. Motivul se păstrează în jurnal.",
+      "email": "Adresa contului",
+      "plan": "Planul",
+      "endsOn": "Ultima zi",
+      "reason": "Motivul",
+      "create": "Acordă accesul",
+      "created": "Acces acordat pentru {{email}}.",
+      "noAccount": "Nu există un cont cu această adresă.",
+      "list": "Acordate",
+      "empty": "Niciun acces acordat manual.",
+      "until": "până pe {{date}}",
+      "revoke": "Revocă",
+      "revoked": "Revocat"
     }
   }
 }

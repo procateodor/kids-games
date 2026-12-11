@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API, PASSWORD, fromNetwork, identity, linkIn, mailTo, passGate, platformOnly, signIn, verifiedAdult } from './support';
+import { API, PASSWORD, fromNetwork, identity, linkIn, mailTo, passGate, platformOnly, signIn, totp, verifiedAdult } from './support';
 
 /** Doc 13 Phase 14: an adult creates an account, confirms it, signs in and out, resets the password. */
 platformOnly();
@@ -123,16 +123,3 @@ test('the second factor: turn it on, then it is asked at sign-in', async ({ page
   await expect(other.getByTestId('account-hello')).toBeVisible();
   await other.close();
 });
-
-/** RFC 6238 with SHA-1 and 30-second steps, as authenticator apps compute it. */
-async function totp(secret: string, offsetSeconds = 0) {
-  const { createHmac } = await import('node:crypto');
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  const bits = [...secret.replace(/=+$/, '').toUpperCase()].map((c) => alphabet.indexOf(c).toString(2).padStart(5, '0')).join('');
-  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor((Date.now() / 1000 + offsetSeconds) / 30)));
-  const h = createHmac('sha1', key).update(counter).digest();
-  const o = h[19]! & 15;
-  return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-}

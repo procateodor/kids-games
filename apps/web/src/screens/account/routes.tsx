@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router';
+import { redirect, type RouteObject } from 'react-router';
 import { getI18n } from '@/platform/i18n/init';
 
 /**
@@ -31,10 +31,18 @@ export const accountRoutes: RouteObject = {
         { path: 'asociaza', lazy: async () => ({ Component: (await area()).Pair }) },
         { path: 'dispozitive', lazy: async () => ({ Component: (await area()).Devices }) },
         { path: 'invitatie', lazy: async () => ({ Component: (await area()).Invitation }) },
+        { path: 'abonament', lazy: async () => ({ Component: (await area()).Subscription }) },
         { path: 'securitate', lazy: async () => ({ Component: (await area()).Security }) },
       ],
     },
     { path: '/planuri', lazy: async () => ({ Component: (await area()).Plans }) },
+    { path: '/planuri/gata', lazy: async () => ({ Component: (await area()).CheckoutReturn }) },
+    { path: '/planuri/scoala', lazy: async () => ({ Component: (await area()).SchoolRequest }) },
+    // The back office (doc 22 §10): staff with a second factor; the server refuses everyone else.
+    { path: '/admin', loader: () => redirect('/admin/cereri') },
+    { path: '/admin/cereri', lazy: async () => ({ Component: (await area()).SchoolRequests }) },
+    { path: '/admin/licente', lazy: async () => ({ Component: (await area()).Licences }) },
+    { path: '/admin/acces', lazy: async () => ({ Component: (await area()).Grants }) },
     { path: '/conecteaza', lazy: async () => ({ Component: (await area()).Connect }) },
     { path: '/scoala', lazy: async () => ({ Component: (await area()).Schools }) },
     { path: '/scoala/:orgId', lazy: async () => ({ Component: (await area()).School }) },

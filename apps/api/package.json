@@ -57,6 +57,7 @@
     "pg-boss": "^12.41.0",
     "pino": "^10.4.0",
     "rate-limiter-flexible": "^11.7.1",
+    "stripe": "^23.3.0",
     "zod": "^4.6.7"
   }
 }
