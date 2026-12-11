@@ -81,4 +81,5 @@ export const routes = [
   },
 ];
 
-export const createRouter = () => createBrowserRouter(routes);
+// BASE_URL is `/` except when the app is served from a sub-path (GitHub Pages: `/kids-games/`, vite.config.ts).
+export const createRouter = () => createBrowserRouter(routes, { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' });

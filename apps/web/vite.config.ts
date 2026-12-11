@@ -10,8 +10,13 @@ import { themeInit } from './build/themeInit.ts';
 const BROWSERS = ['chrome >= 109', 'edge >= 109', 'firefox >= 115', 'safari >= 15.6', 'ios_saf >= 15.6'];
 const ESBUILD_STYLE_TARGETS = ['chrome109', 'edge109', 'firefox115', 'safari15.6'];
 const PLATFORM = process.env.VITE_PLATFORM === 'on' ? 'on' : 'off';
+// The path the app is served under: `/` everywhere except a host that serves it from a sub-path, such as GitHub
+// Pages for a project repository (`/kids-games/`, set by .github/workflows/deploy-web.yml). Always with both slashes.
+const BASE = `/${(process.env.VITE_BASE ?? '').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
 export default defineConfig({
+  base: BASE,
   define: {
     __APP_BUILD__: JSON.stringify(new Date().toISOString()),
     __APP_RELEASE__: JSON.stringify(process.env.APP_RELEASE ?? 'dev'),
@@ -27,14 +32,14 @@ export default defineConfig({
       injectRegister: false,                          // registration is done by useRegisterSW (useOfflineStatus.ts)
       includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        id: '/',
+        id: BASE,
         name: 'Poiana',
         short_name: 'Poiana',
         description: 'Jocuri educative interactive pentru grădiniță și clasele primare.',
         lang: 'ro',
         dir: 'ltr',
-        start_url: '/',
-        scope: '/',
+        start_url: BASE,
+        scope: BASE,
         display: 'fullscreen',
         display_override: ['fullscreen', 'standalone'],
         orientation: 'landscape',
@@ -53,13 +58,15 @@ export default defineConfig({
         // The back office's chunk is never precached (Phase 19): it reaches only the devices of staff who open it.
         globIgnores: ['audio/voice/en/**', 'audio/sfx/PLACEHOLDERS.json', 'csp.json', '.vite/**', 'assets/admin-*', 'assets/reporting-*'],
         runtimeCaching: [{
-          urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith('/audio/voice/en/'),
+          // A RegExp, not a function: the worker's routes are serialised into sw.js and cannot read BASE. Unanchored,
+          // Workbox matches it on same-origin requests only (a cross-origin match would have to start at index 0).
+          urlPattern: new RegExp(escapeRe(`${BASE}audio/voice/en/`)),
           handler: 'CacheFirst',
           options: { cacheName: 'poiana-voice-en-v1' },
         }],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/audio\//, /^\/icons\//],
+        navigateFallback: `${BASE}index.html`,
+        navigateFallbackDenylist: ['api/', 'audio/', 'icons/'].map((d) => new RegExp(`^${escapeRe(BASE + d)}`)),
         cleanupOutdatedCaches: true,
         clientsClaim: false,                          // with 'prompt', the new worker must not take over mid-game
         skipWaiting: false,

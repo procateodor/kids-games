@@ -1,13 +1,9 @@
-# Publishes the static web app (`VITE_PLATFORM=off`: no accounts, nothing sent anywhere) to Cloudflare Pages after the
-# `ci` workflow has passed on a push to main. It can also be started by hand (Actions → deploy-web → Run workflow).
-# Every action is pinned to a commit, with its release in a comment, like ci.yml (doc 13 Phase 20 §5.2).
+# Publishes the static web app (`VITE_PLATFORM=off`: no accounts, nothing sent anywhere) to GitHub Pages after the
+# `ci` workflow has passed on a push to main. It can also be started by hand on main (Actions → deploy-web → Run
+# workflow). Every action is pinned to a commit, with its release in a comment, like ci.yml (doc 13 Phase 20 §5.2).
 #
-# One-time setup (docs/runbook.md, "Static web app on Cloudflare Pages"):
-#   repository secrets   CLOUDFLARE_API_TOKEN   (Account → Cloudflare Pages → Edit, nothing else)
-#                        CLOUDFLARE_ACCOUNT_ID
-#   repository variables CF_PAGES_PROJECT       (optional, default "poiana")
-#                        SECURITY_CONTACT       (optional, mailto:… or https://…; writes /.well-known/security.txt)
-#                        CSP_ENFORCE            (optional, "1" sends the enforcing CSP instead of report-only)
+# One-time setup (docs/runbook.md, "Static web app on GitHub Pages"): Settings → Pages → Source: GitHub Actions.
+# Optional repository variable SECURITY_CONTACT (mailto:… or https://…) writes /.well-known/security.txt.
 name: deploy-web
 on:
   workflow_run:
@@ -17,50 +13,53 @@ on:
   workflow_dispatch:
 permissions: { contents: read }
 # One deploy at a time; a newer push waits for the running one instead of cancelling it half-way.
-concurrency: { group: deploy-web, cancel-in-progress: false }
+concurrency: { group: pages, cancel-in-progress: false }
 jobs:
-  pages:
-    # Only after a green ci run started by a push (not by a pull request), or when started by hand.
+  build:
+    # Only after a green ci run started by a push to main (not by a pull request), or when started by hand on main:
+    # a manual run from any other branch would publish that branch as the live site.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
-    env:
-      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-      PROJECT: ${{ vars.CF_PAGES_PROJECT || 'poiana' }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    # The build installs and runs dependencies, so it holds no deploy rights: it can only read the repository and
+    # the Pages settings. Publishing is the next job's.
+    permissions: { contents: read, pages: read }
     steps:
-      - name: Check the Cloudflare secrets
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets (see docs/runbook.md)."
-            exit 1
-          fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { ref: '${{ env.SHA }}' }
+        with: { ref: '${{ github.event.workflow_run.head_sha || github.sha }}' }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version-file: .nvmrc, cache: npm }
+      # Reads where Pages serves the site: base_path is "/kids-games" for <owner>.github.io/kids-games/, empty with
+      # a custom domain.
+      - id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - run: npm ci
-      # The off build: tokens and content are prepared by the web package's prebuild; dist/_headers carries the
-      # security headers, the CSP and the cache rules in Cloudflare Pages' own format.
+      # Tokens and content are prepared by the web package's prebuild.
       - name: Build the web app
         run: npm run build -w @poiana/web
         env:
           VITE_PLATFORM: 'off'
+          VITE_BASE: '${{ steps.pages.outputs.base_path }}/'
           SECURITY_CONTACT: ${{ vars.SECURITY_CONTACT }}
-          CSP_ENFORCE: ${{ vars.CSP_ENFORCE }}
-      # Build bookkeeping that the browser never needs.
-      - run: rm -f apps/web/dist/csp.json
-      # Creates the Pages project on the first run; afterwards it already exists and the error is expected.
-      - name: Make sure the Pages project exists
-        run: npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main || echo "project $PROJECT already exists"
-      - name: Deploy to Cloudflare Pages
-        # The commit title is passed through the environment, never pasted into the command (no shell injection).
-        env:
-          TITLE: ${{ github.event.workflow_run.display_title || 'manual deploy' }}
-        run: >-
-          npx --yes wrangler@4 pages deploy apps/web/dist
-          --project-name="$PROJECT" --branch=main
-          --commit-hash="$SHA" --commit-message="$TITLE"
-          --commit-dirty=true
+      # Pages has no rewrites: it answers an unknown path with 404.html, so that is the app too, and its router shows
+      # the page (or the app's own not-found screen). _headers and csp.json are for other hosts and the build only.
+      - name: Prepare for GitHub Pages
+        working-directory: apps/web/dist
+        run: |
+          cp index.html 404.html
+          rm -f _headers csp.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with: { path: apps/web/dist }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # Runs no project code: it only hands the uploaded build to Pages.
+    permissions: { pages: write, id-token: write }
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

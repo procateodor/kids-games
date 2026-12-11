@@ -43,28 +43,26 @@ store **(provider)**. Never put a secret in a file, an image, a log or a ticket.
 `readyz` of the previous version stays green after the next release's migration, because it checks only for its own
 newest migration (`apps/api/src/lib/readiness.ts`). Not yet tested against staging (DECISIONS.md D-097).
 
-### 3a. Static web app on Cloudflare Pages
+### 3a. Static web app on GitHub Pages
 
 The `off` build (no accounts, nothing sent anywhere) is published by `.github/workflows/deploy-web.yml` after `ci`
-passes on a push to main. It can also be started by hand: Actions → deploy-web → Run workflow.
+passes on a push to main. It can also be started by hand on main: Actions → deploy-web → Run workflow.
 
 One-time setup:
 
-1. In Cloudflare, create an API token with **Account → Cloudflare Pages → Edit** and nothing else, and note the
-   account ID (dashboard sidebar).
-2. In GitHub → Settings → Secrets and variables → Actions, add the secrets `CLOUDFLARE_API_TOKEN` and
-   `CLOUDFLARE_ACCOUNT_ID`. Never paste the token anywhere else.
-3. Optional repository variables: `CF_PAGES_PROJECT` (default `poiana`), `SECURITY_CONTACT` (`mailto:…` or
-   `https://…`; writes `/.well-known/security.txt`), `CSP_ENFORCE=1` (sends the enforcing CSP; the default is
-   report-only).
-4. The first run creates the Pages project (production branch `main`) and serves it at `https://<project>.pages.dev`.
-   Add a custom domain in the Pages project if wanted.
-5. Leave **Web Analytics** and any other script injection off on the Pages project: the anonymous build must make no
-   third-party request (privacy rule; e2e `privacy.spec.ts`).
+1. GitHub → Settings → Pages → Build and deployment → Source: **GitHub Actions**. On a private repository this needs
+   a paid GitHub plan, and the published site is public either way (only Enterprise Cloud offers private Pages).
+2. Optional repository variable `SECURITY_CONTACT` (`mailto:…` or `https://…`) writes `/.well-known/security.txt`.
+3. The site is served at `https://<owner>.github.io/kids-games/`. The build reads that sub-path from the Pages
+   settings (`VITE_BASE`), so a custom domain added later in the same settings works without a change.
 
-The headers (security headers, CSP, cache rules) come from `dist/_headers`, written by the build. Pages serves
-`index.html` for paths it does not know, so the app's own routes, including its not-found page, work. To roll back,
-promote an earlier deployment in the Pages project's Deployments list.
+What differs from other hosts:
+
+- Pages has no rewrites. The workflow copies `index.html` to `404.html`, so a deep link (`/kids-games/jocuri`) still
+  opens the app, but its first load answers with status 404; once the service worker is installed it answers itself.
+- Pages cannot send custom headers: `dist/_headers` (CSP, `Referrer-Policy`, `Permissions-Policy`, cache rules) is
+  not used there. A host that reads `_headers` is needed before the security headers of doc 21 §2 apply.
+- To roll back, re-run the deploy-web run of an earlier commit (Actions → deploy-web → the run → Re-run all jobs).
 
 ## 4. Roll back
 
