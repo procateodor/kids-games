@@ -12,6 +12,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
+      # The tokens and the level, voice and curriculum content are generated (gitignored); the typecheck needs them.
+      - run: npm run content:prepare -w @poiana/web
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
@@ -50,7 +52,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
-      - run: npm run build -w @poiana/tokens
+      # The stories import the generated content (voice lines, levels) as well as the tokens.
+      - run: npm run content:prepare -w @poiana/web
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
       - run: npm run e2e:stories -w @poiana/web
