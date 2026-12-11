@@ -1,0 +1,54 @@
+# Changelog
+
+## v0.1.0-prototype (2026-12-11)
+
+This is the first prototype: two games, 30 levels, and an app that runs only on the device. It is built to be put in front of teachers and children in a pilot (`docs/pilot.md`). Deviations from the blueprint are listed in `DECISIONS.md`. Known gaps are in `docs/known-issues.md`.
+
+### By phase
+
+| Phase | Content | Commit |
+|---|---|---|
+| 1 | Workspace, web scaffold, content source, level validator and solver | `34378c1` |
+| 2 | Design tokens, three themes (light, dark, high contrast), primitives, component workbench | `4ed8cbb` |
+| 3 | App shell: routes, header, settings, library, game details, Romanian and English | `11f94a0` |
+| 4 | Engine kit: game host, session, event queue, input kit, stage, HUD | `1351df8` |
+| 5 | „Drumul lui Țup” (spatial orientation), 15 levels | `8c5d98d` |
+| 6 | „Balanța lui Martinel” (number sense, addition, equality), 15 levels | `4e1622c` |
+| 7 | Motion and audio: character rig, success sequence, captions, placeholder effects | `5b682da` |
+| 8 | Classroom mode: board scale, fullscreen, screen kept awake, teacher bar, reach rule | `98ac4e6` |
+| 9 | Offline: service worker, precache, update toast that never interrupts play | `79e8ac3` |
+| 10 | Progress, sticker album, teacher report, CSV export | `fb024b0` |
+| 11 | Coverage, performance (low-performance mode, frame budget), accessibility, overflow, privacy and all-levels tests; test report | `b48d4fe` |
+| 12 | Polish and pilot readiness: labelled settings controls, motion and first-run passes, teacher guide, pilot protocol, known issues | this release |
+
+### What it does
+
+- **Two games, 15 levels each, in two age bands.** There are no scores, lives or timers, and no level can be failed.
+- **Romanian by default; English as the second language.**
+- **For teachers:**
+  - a library with filters by age, grade, subject and curriculum competence;
+  - a game details page with what children practise, and classroom ideas;
+  - a teacher bar inside the game;
+  - a progress report with CSV export.
+- **On the device only:**
+  - no accounts, no advertising, no third-party requests and no cookies;
+  - storage holds only the settings, progress and offline keys.
+- **Offline after one visit.**
+- **Tested:**
+  - 301 unit and component tests;
+  - 246 end-to-end checks across desktop, tablet and whiteboard emulation;
+  - all 30 levels completed by touch;
+  - automated accessibility checks on every screen in three themes.
+
+  Results and gaps are in `docs/test-report.md`.
+
+### Not in this release
+
+- **Missing assets:**
+  - voice files (the instructions appear as captions);
+  - final sound effects;
+  - official competence wording.
+- **Not done:**
+  - testing on a real board or device;
+  - a hosted preview;
+  - accounts, sync, plans and payments (Phases 13–20).

@@ -65,6 +65,9 @@ Choices made where the blueprint was silent, contradictory or could not be follo
 | D-059 | 2026-12-11 | Broken level fixtures | The per-level checks of the validator moved to `scripts/validate-level.ts` (unchanged rules; a level that is not solvable no longer also reports the replay). `scripts/validate-level.test.ts` breaks twelve real levels in code, one rule each, and expects the matching error path, instead of keeping ten JSON copies that would go stale with the levels | Doc 14 §2 „Level files” |
 | D-060 | 2026-12-11 | Measuring the scale spring | Doc 08 describes the spring as „settled within 2 % after roughly 1.3 s”, which is the decay envelope; the measured last excursion beyond 2 % of the change is ≈ 1.07 s, with a 27 % first overshoot as printed. The performance spec checks the overshoot (27 % ± 10 %) and rest by 1.43 s (1.3 s + 10 %), and the hop's 520 ms ± 10 % (measured 517 ms) | Doc 13 Phase 11 animation check |
 | D-061 | 2026-12-11 | Old-browser page checked by forcing the floor check | Doc 14 §7 allows checking the old-browser page with an old Chromium build or by forcing the check to fail. No old Chromium exists here, so `foundation.spec` replaces `CSS.supports` with a function that answers false before `floor-check.js` runs, and asserts the message replaces the app. The test report (`docs/test-report.md`) records what Phase 11 verified and what it did not | Doc 14 §7, §8.3 |
+| D-062 | 2026-12-11 | Labels on the Settings segmented controls | The screen review of Phase 12 found the five segmented controls of the Settings sheet without a visible label (only `aria-label`), against doc 04 §C.2, which gives each a label („Limbă / Language”, „Aspect”, „Indicii automate”, „Viteza animațiilor”, „Mișcare redusă”): a teacher saw „Automat / Pornite / Oprite” with nothing saying what it controls. `SegmentedControl` gained `showLabel` and `helper` (the label becomes the group's `aria-labelledby`, the helper its `aria-describedby`); the teacher bar's speed control on the stage keeps the label as its accessible name only | Doc 04 §C.2; doc 13 Phase 12 task 1 |
+| D-063 | 2026-12-11 | Phase 12 items that cannot be done here | Task 3 (a language pass by a native Romanian speaker with teaching experience) needs a person: automated checks were run instead and the review is listed in `docs/known-issues.md` (K11). The acceptance criteria (a new teacher at a board, a five-year-old on `nav-01` and `bal-01`) are observations and are reported as untested (K7). Visual baselines are still not committed (D-056). The preview is not deployed (D-042). The tag `v0.1.0-prototype` is created on the Phase 12 commit | Doc 13 Phase 12 §13: "if no observation was possible, the criterion is reported as untested" |
+| D-064 | 2026-12-11 | „Voce” while the Romanian files are missing | Doc 09 §3.8 disables the „Voce” switch, with a note, when the interface language has no voice set; the app applied it to English only, so in Romanian the sheet promised „Instrucțiunile sunt citite cu voce tare.” while nothing is spoken (D-030). The rule now applies to any language whose manifest block is empty, with the note „Vocea nu este disponibilă încă. Instrucțiunile apar scrise pe ecran.” (`shell:settings.voiceMissing`); English keeps its own note from doc 09 §3.8. Once `voice:generate` fills `voice.ro`, the switch works as before with no code change | Doc 09 §3.8; doc 13 Phase 12 (friction removal) |
 
 ## Phase 7 reviews (2026-12-11)
 
@@ -96,3 +99,72 @@ Final run on the committed build:
 | Size budgets | all met |
 
 The `nav-16` add-and-delete check was done once, by hand, and the level file was then removed.
+
+## Phase 12 reviews (2026-12-11)
+
+**Screen review against docs 03 and 04 (task 1).** Every screen was captured at 1920 × 1080 and 1280 × 800 and compared with the region tables of doc 04 and the do-and-don't list of doc 03 §11. The screens were the welcome, the library (with and without results), both game pages, the album, the report, the not-found page, the Settings sheet and four levels.
+
+- **One deviation was found and fixed** (D-062).
+- **Checked and found to match the documents:**
+  - the reserved check-mark space of the filter chips (doc 12 §A.3);
+  - the two „Șterge filtrele” buttons in an empty library (doc 04 §2);
+  - the theme options wrapping onto two lines in the 480 px sheet.
+
+**Motion pass (task 2).** All 30 levels were played with real touch at „Lent” speed, and the longest stretch with input locked was recorded for each.
+
+| What locks input | Measured | Shown to the child |
+|---|---|---|
+| A hop | 0.84 s (0.52 s × 1.6) | Țup moves |
+| An apple, while the live scale settles | 1.1 s | the scale swings |
+| A failed weighing (`bal-15`) | 5.9 s | the scale's answer and the retry feedback |
+| A program run | up to 12.8 s (`nav-15`, every step played) | Țup follows the plan |
+| The final move, then the success sequence | about 2.3 s | the move and the celebration |
+
+No input lock happens without something on screen showing why, so nothing was removed. Whether children try to place apples during the swing is a pilot observation (K12).
+
+**Language pass (task 3).** The automated checks ran over the 650 Romanian strings of the catalogues, levels, game files and voice script:
+
+- no cedilla letters (ş, ţ);
+- no straight quotes;
+- no doubled or edge spaces;
+- no common words without diacritics. The only hits were maths expressions with „?”.
+
+The native-speaker review has not been done (D-063, K11).
+
+**First-run pass (task 4).** Storage was cleared and the path to a playing `nav-01` was timed three times on the emulated board, uncached: 3.1 s, 3.0 s and 3.2 s.
+
+| Step | Time |
+|---|---|
+| Welcome | 0.2 s |
+| Library | 0.6 s |
+| Classroom prompt dismissed | about 1.3 s |
+| Launch tap | 1.4 s |
+| Level loaded | 1.5 s |
+| Playing, after the instruction | about 3.1 s |
+
+The slowest machine step is the level intro (about 1.6 s), which is designed content and can be skipped with a tap; it was not changed. The slowest human steps cannot be measured without a teacher (pilot P1).
+
+**Open questions of doc 01 §9 (task 7).** All 16 stay open, and each is deferred to an owner:
+
+| Owner | Questions |
+|---|---|
+| The pilot | 1 (board browsers), 2 (installing on boards), 5 (teachers and the proposed links), 10 (reach at a board), 16 (worth of English) |
+| A specialist | 3 (voice redistribution), 6, 13 and 14 (legal and tax), 11 (voice for young children) |
+| The product owner | 7 (name), 8 (art), 12 (plans) |
+| Before Phase 13 | 4 (curriculum in force, with K4), 15 (package versions) |
+| Not used in this build | 9 (market figures) |
+
+The status of each is in `docs/test-report.md` §9.
+
+**Eight-perspective review on the built product (doc 14 §6, repeated).**
+
+| Perspective | Finding | Result |
+|---|---|---|
+| Architect | The presented-state mechanism ran across 30 levels at two speeds (60 touch runs), with no desynchronised end state. The framework claim still needs a third engine. | K14 |
+| Frontend | The settings controls had no visible labels. With no Romanian voice files, the „Voce” switch claimed the instructions are read aloud. Budgets: 189 kB initial JS, 12–16 kB per engine, 1.7 MB precache. | D-062, D-064, fixed |
+| QA | Full regression passes. Gaps: screen readers, real devices, visual baselines. | K5, K8, K9 |
+| Game designer | The held scale is verified on `bal-08` to `bal-15`. Whether children compute before weighing can only be observed. | pilot P4 |
+| Children's UX | The largest gap for non-readers is the missing voice. The live-scale lock is visible but may slow the youngest. | K1, K12 |
+| Teacher | Teacher guide written. The band-complete quotation marks are for the language reviewer. | K11 |
+| Motion designer | No animation locks input without showing why. The hop and spring measurements are in the test report. | motion pass above |
+| Product owner | Curriculum wording is not entered. Legal questions are open. The pilot consent text is a draft for the school and a data-protection specialist. | K4, `docs/pilot.md` §5 |

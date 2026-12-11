@@ -75,6 +75,14 @@ it('SegmentedControl moves with arrow keys', async () => {
   expect(screen.getByRole('radio', { name: 'Lent' })).toHaveFocus();
 });
 
+it('SegmentedControl in a form shows its label and helper and names the group with them (doc 04 §C.2)', () => {
+  render(<SegmentedControl showLabel helper="Automat: pornite acasă." label="Indicii automate" value="auto" onChange={() => {}}
+    options={[{ value: 'auto', label: 'Automat' }, { value: 'off', label: 'Oprite' }]} />);
+  expect(screen.getByText('Indicii automate')).toBeVisible();
+  const group = screen.getByRole('radiogroup', { name: 'Indicii automate' });
+  expect(group).toHaveAccessibleDescription('Automat: pornite acasă.');
+});
+
 it('Tabs use roving focus with Home/End', async () => {
   function C() {
     const [v, set] = useState(0);

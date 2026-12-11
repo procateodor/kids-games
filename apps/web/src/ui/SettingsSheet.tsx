@@ -26,7 +26,9 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
   const iPhone = typeof navigator !== 'undefined' && /iPhone/.test(navigator.userAgent);
   const pct = (v: number) => Math.round(v * 100);
   const offline = useOfflineStore((o) => o.state);
-  const noVoice = s.locale === 'en' && !audio.hasVoice('en');          // doc 09 §3.8: English text released before English audio
+  // Doc 09 §3.8: English text released before English audio. The same holds for Romanian while its files are not
+  // generated (D-030, D-064): the switch is disabled and says so, instead of promising instructions read aloud.
+  const noVoice = !audio.hasVoice(s.locale);
 
   return (
     <>
@@ -41,26 +43,24 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
           <section aria-labelledby="set-look">
             <h3 id="set-look" className={css.heading}>{t('settings.groupLook')}</h3>
             <LanguageSwitch variant="segmented" />
-            <ThemeSwitch />
-            <p className={css.helper}>{t('settings.themeHelper')}</p>
+            <ThemeSwitch helper={t('settings.themeHelper')} />
           </section>
           <section aria-labelledby="set-sound">
             <h3 id="set-sound" className={css.heading}>{t('settings.groupSound')}</h3>
             <Switch label={t('settings.sound')} helper={t('settings.soundHelp')} checked={!s.muted} onChange={(v) => s.set('muted', !v)} />
             <Slider label={t('settings.sfxVolume')} value={pct(s.sfxVolume)} onChange={(v) => s.set('sfxVolume', v / 100)} onCommit={() => void audio.sample('sfx')} />
-            <Switch label={t('settings.voice')} helper={noVoice ? t('settings.voiceUnavailable') : t('settings.voiceHelper')}
+            <Switch label={t('settings.voice')} helper={noVoice ? t(s.locale === 'en' ? 'settings.voiceUnavailable' : 'settings.voiceMissing') : t('settings.voiceHelper')}
               checked={s.voiceEnabled && !noVoice} disabled={noVoice} onChange={(v) => s.set('voiceEnabled', v)} />
             <Slider label={t('settings.voiceVolume')} value={pct(s.voiceVolume)} onChange={(v) => s.set('voiceVolume', v / 100)} onCommit={() => void audio.sample('voice')} />
             <Switch label={t('settings.speakDirections')} helper={t('settings.speakDirectionsHelper')} checked={s.speakDirections} onChange={(v) => s.set('speakDirections', v)} />
           </section>
           <section aria-labelledby="set-help">
             <h3 id="set-help" className={css.heading}>{t('settings.groupHelp')}</h3>
-            <SegmentedControl label={t('settings.autoHints')} value={s.autoHints} onChange={(v) => s.set('autoHints', v)}
+            <SegmentedControl showLabel helper={t('settings.autoHintsHelper')} label={t('settings.autoHints')} value={s.autoHints} onChange={(v) => s.set('autoHints', v)}
               options={[{ value: 'auto', label: t('settings.auto') }, { value: 'on', label: t('settings.on') }, { value: 'off', label: t('settings.off') }]} />
-            <p className={css.helper}>{t('settings.autoHintsHelper')}</p>
-            <SegmentedControl label={t('settings.speed')} value={s.speed} onChange={(v) => s.set('speed', v)}
+            <SegmentedControl showLabel label={t('settings.speed')} value={s.speed} onChange={(v) => s.set('speed', v)}
               options={[{ value: 'normal', label: t('settings.normal') }, { value: 'slow', label: t('settings.slow') }]} />
-            <SegmentedControl label={t('settings.reducedMotion')} value={s.reducedMotion} onChange={(v) => s.set('reducedMotion', v)}
+            <SegmentedControl showLabel label={t('settings.reducedMotion')} value={s.reducedMotion} onChange={(v) => s.set('reducedMotion', v)}
               options={[{ value: 'system', label: t('settings.system') }, { value: 'on', label: t('settings.yes') }, { value: 'off', label: t('settings.no') }]} />
           </section>
           {s.activeClassId === 'local' && (

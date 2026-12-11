@@ -82,7 +82,8 @@
     "version": "Poiana · version {{version}}",
     "privacy": "No accounts and no ads. Progress stays on this device.",
     "iphone": "On iPhone, add Poiana to the home screen so that it opens full screen.",
-    "voiceUnavailable": "The English voice is not available yet."
+    "voiceUnavailable": "The English voice is not available yet.",
+    "voiceMissing": "The voice is not available yet. Instructions are shown as text."
   },
   "reset": {
     "title": "Delete all progress on this device?",

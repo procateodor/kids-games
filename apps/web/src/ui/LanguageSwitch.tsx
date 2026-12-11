@@ -16,7 +16,7 @@ export function LanguageSwitch({ variant }: { variant: 'menu' | 'segmented' | 'w
   const name = (l: Locale) => t(`language.${l}`);
 
   if (variant === 'segmented')
-    return <SegmentedControl label={t('language.label')} value={locale} onChange={choose} options={LOCALES.map((l) => ({ value: l, label: name(l), lang: l }))} />;
+    return <SegmentedControl showLabel label={t('language.label')} value={locale} onChange={choose} options={LOCALES.map((l) => ({ value: l, label: name(l), lang: l }))} />;
   if (variant === 'welcome')
     return (
       <div className={css.welcome} role="group" aria-labelledby="lang-label">

@@ -1,6 +1,16 @@
 # Poiana prototype: test report
 
-Phase 11 of doc 13 (testing and optimisation). Date: 2026-12-11. Build: the commit that adds this file, on branch `claude/keen-feynman-x6xihl`.
+Phase 11 of doc 13 (testing and optimisation), updated for Phase 12 (final polish). Date: 2026-12-11.
+
+Phase 12 review results are in `DECISIONS.md` under "Phase 12 reviews":
+
+- the screen review;
+- the motion pass at „Lent” speed;
+- the language checks;
+- the first-run timing;
+- the eight-perspective review.
+
+Known gaps are listed in `docs/known-issues.md`. Build: the commit that adds this file, on branch `claude/keen-feynman-x6xihl`.
 
 This report says what was checked, how, and what was not. Each line of the final checklist (doc 14 §7) is marked:
 
@@ -15,7 +25,7 @@ Nothing here is a statement that the app complies with any law or standard. Lega
 | Area | Result |
 |---|---|
 | Lint, type-check, build | pass |
-| Unit and component tests (`npm test`) | 301 tests pass; coverage thresholds met (§3) |
+| Unit and component tests (`npm test`) | 302 tests pass; coverage thresholds met (§3) |
 | Content validator | all 30 levels pass; 12 broken fixtures each fail with the expected error |
 | End-to-end, desktop / tablet / whiteboard / performance | 246 passed, 350 skipped by design (a suite runs only in its project), 0 failed; plus the old-browser test, added later and run on its own: passed |
 | Stories e2e (`npm run e2e:stories`) | 113 passed |

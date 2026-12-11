@@ -7,3 +7,6 @@
 .stage .option { min-height: 64px; font-size: 26px; }
 :global(html[data-classroom='true']) .group { min-height: 72px; }
 :global(html[data-classroom='true']) .option { min-height: 64px; }
+.field { display: grid; gap: var(--space-2); }
+.label { font: var(--type-body); color: var(--text-primary); }
+.helper { font: var(--type-small); color: var(--text-secondary); }

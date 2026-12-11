@@ -1,0 +1,40 @@
+# Known issues: v0.1.0-prototype
+
+These are the known gaps in the prototype at the end of Phase 12. Each issue names:
+
+- its record in `DECISIONS.md` (D-nnn) or `docs/test-report.md`;
+- what closes it.
+
+Ordered by weight for the pilot.
+
+## Blocks or weakens the pilot
+
+| # | Issue | Effect in the pilot | What closes it | Record |
+|---|---|---|---|---|
+| K1 | **No voice files.** The 103 Romanian lines were not generated: the text-to-speech key is not available to this work. Every line is shown as a caption, and nothing is spoken. In Settings, „Voce” is disabled and says so (D-064). | Children aged 3–6 who cannot read need the teacher to read the instruction aloud. Question P2 of the pilot is weaker without voice. | Run `npm run voice:generate` with the key, in the way doc 21 §3 says. Then have the 103 lines reviewed by a preschool teacher or speech therapist (doc 01 §9 item 11). | D-030 |
+| K2 | **No English voice.** The English voice set does not exist. „Voce” is disabled while the interface is English. | English is caption-only. | Choose an English voice and generate it. | D-031 |
+| K3 | **Placeholder sound effects.** The 27 effects are synthesised tones. | Sound feedback is functional but not final. | Commission or license real effects. | D-029 |
+| K4 | **Competence wording not entered.** The 18 competences show their code, source and grade with „Formularea oficială urmează să fie introdusă” instead of the official text. | Teachers cannot judge the „propunere” links from the wording (doc 01 §9 items 4–5). | A person copies the wording verbatim, with page numbers, from the documents in force. | D-002 |
+| K5 | **No real board or device tested.** Every touch result comes from Chromium emulation. Not tested: an interactive panel, a panel's own Android browser, an Android tablet, an iPad, a phone, Firefox, Chrome 109. | The main scenario of the product is unverified. | Device sheet of `docs/pilot.md` §3.3; matrix of `docs/test-report.md` §6. | D-009, D-040, test report §6 |
+| K6 | **No preview deployment.** The build is ready to upload, with security headers in `dist/_headers`, but it has not been hosted. | A school cannot open the app until it is hosted. | Upload `apps/web/dist` to a static host. Then install it on a tablet and an iPad, and play offline. | D-042 |
+| K7 | **Phase 12 acceptance criteria are untested.** They are: a new teacher launches a level on a board in under 30 s without help; a five-year-old completes `nav-01` and `bal-01` without an adult explaining. | Both are pilot observations. | `docs/pilot.md` §3.1 and §3.2. | this file |
+
+## Quality items
+
+| # | Issue | What closes it | Record |
+|---|---|---|---|
+| K8 | Visual screenshot baselines are not committed. | Take them on the CI image, in a commit whose message starts with `visual:`. | D-056 |
+| K9 | No screen-reader check: NVDA and VoiceOver were not available. | The manual script of doc 11 §C.9. | test report §7 |
+| K10 | Keyboard-only completion is automated on two levels. The manual check on four levels was not done. | Manual check. | test report §8 |
+| K11 | The native-speaker language review of every caption, label and voice line has not been done. Automated checks found no cedilla letters (ş, ţ), no straight quotes and no missing diacritics. Two candidates for the reviewer: | A Romanian teacher reviews `packages/i18n/src/locales/ro` and the level texts. | Phase 12 review in DECISIONS.md |
+| | • The band-complete title uses guillemets as its only quotes: „Ai terminat «Pas cu pas»!”. Standard Romanian puts guillemets inside „…”, so this is a question for the language reviewer. | | |
+| | • The register of the 3–6 band captions. | | |
+| K12 | A live scale (levels 1–7) locks input while it settles: about 1.1 s at „Lent” (measured); about 0.7 s at normal (derived: 1.1 s ÷ 1.6). The child sees the scale move, so the lock is not silent. It still delays the next apple. | Observe in the pilot whether children try to place during the swing. | Phase 12 motion pass |
+| K13 | The browser floor (Chrome 109, Firefox 115, Safari 15.6) is a claim. The old-browser page was tested only by forcing the check to fail. | Device matrix row 8. | D-009, D-061 |
+| K14 | The "framework is real" claim is not provable with two engines. | The pattern engine, built after the pilot (doc 13). | doc 01 §8 |
+
+## Not issues, but limits of the prototype
+
+- Progress lives on one device. There are no accounts and no sync.
+- Two games, 30 levels.
+- The legal questions of doc 11 §B.4 and doc 21 §8 are open. The prototype makes no compliance claim.
