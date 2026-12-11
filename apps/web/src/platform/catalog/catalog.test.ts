@@ -1,0 +1,111 @@
+import { availableGrades, bandOf, filterGames, games, getGame, levelIndex, levelsOf, levelsOfBand } from './catalog';
+import { quickLaunchTarget } from './quickLaunch';
+import { NO_FILTERS, type LevelIndexEntry } from './types';
+import { emptyProgress } from '@/platform/progress/progressStore';
+import { suggestedNext, competencyCoverage, difficulties } from '@/platform/progress/report';
+import type { AttemptRecord, ProgressState } from '@/platform/progress/types';
+
+const nav = getGame('drumul-lui-tup')!;
+const bal = getGame('balanta-lui-martinel')!;
+
+it('loads both game files and the 30-level index', () => {
+  expect(games.map((g) => g.id)).toEqual(['drumul-lui-tup', 'balanta-lui-martinel']);
+  expect(levelIndex).toHaveLength(30);
+  expect(levelsOf(nav.id).map((l) => l.order)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
+});
+
+describe('filterGames', () => {
+  it('each group alone', () => {
+    expect(filterGames({ ...NO_FILTERS, ages: ['3-6'] })).toHaveLength(2);
+    expect(filterGames({ ...NO_FILTERS, subjects: ['orientare-spatiala'] }).map((g) => g.id)).toEqual(['drumul-lui-tup']);
+    expect(filterGames({ ...NO_FILTERS, grades: ['clasa-3'] }).map((g) => g.id)).toEqual(['drumul-lui-tup']);
+    expect(filterGames({ ...NO_FILTERS, competency: 'ro.mem.cp.1.4' }).map((g) => g.id)).toEqual(['balanta-lui-martinel']);
+  });
+  it('combines groups per level (AND across groups)', () => {
+    // No level is both for ages 3–6 and clasa a II-a (doc 12 §B.5 acceptance 2).
+    expect(filterGames({ ...NO_FILTERS, ages: ['3-6'], grades: ['clasa-2'] })).toEqual([]);
+    expect(filterGames({ ...NO_FILTERS, ages: ['3-6', '7-10'], subjects: ['numeratie'] }).map((g) => g.id)).toEqual(['balanta-lui-martinel']);
+  });
+});
+
+it('availableGrades lists only grades with levels (no clasa a IV-a)', () => {
+  expect(availableGrades()).toEqual(['prescolar-3-5', 'prescolar-5-6', 'clasa-pregatitoare', 'clasa-1', 'clasa-2', 'clasa-3']);
+  const extra = [...levelIndex, { ...levelIndex[0]!, id: 'nav-99', grades: ['clasa-4'] } as LevelIndexEntry];
+  expect(availableGrades(extra)).toContain('clasa-4');
+});
+
+it('bandOf follows fromOrder, so a sixteenth level joins the last band', () => {
+  expect(bandOf(nav, 1)).toBe(0);
+  expect(bandOf(nav, 8)).toBe(0);
+  expect(bandOf(nav, 9)).toBe(1);
+  expect(bandOf(nav, 16)).toBe(1);
+  expect(bandOf(bal, 8)).toBe(1);
+  expect(levelsOfBand(nav, 0)).toHaveLength(8);
+  expect(levelsOfBand(bal, 1)).toHaveLength(8);
+});
+
+const rec = (levelId: string, outcome: AttemptRecord['outcome'], i: number): AttemptRecord => ({
+  id: `r${i}`, levelId, gameId: levelId.startsWith('nav') ? 'drumul-lui-tup' : 'balanta-lui-martinel', startedAt: new Date(1e12 + i).toISOString(),
+  durationMs: 1000, outcome, moves: 1, runs: 0, retries: 0, hintsShown: 0, restarts: 0,
+});
+/** History newest first; `levels` derived from it. */
+function stateOf(...records: Array<[string, AttemptRecord['outcome']]>): ProgressState {
+  const s = emptyProgress();
+  records.forEach(([id, o], i) => {
+    const r = rec(id, o, i);
+    s.history.unshift(r);
+    const prev = s.levels[id] ?? { levelId: id, gameId: r.gameId, completions: 0, firstCompletedAt: null, lastPlayedAt: r.startedAt, totals: { attempts: 0, retries: 0, hintsShown: 0, abandons: 0, durationMs: 0 } };
+    s.levels[id] = { ...prev, completions: prev.completions + (o === 'completed' ? 1 : 0), totals: { ...prev.totals, attempts: prev.totals.attempts + 1, abandons: prev.totals.abandons + (o === 'abandoned' ? 1 : 0) } };
+  });
+  return s;
+}
+
+describe('suggestedNext (doc 10 §5.4)', () => {
+  const G = 'drumul-lui-tup';
+  it('no history: the first level, or the first of the band for a grade', () => {
+    expect(suggestedNext(emptyProgress(), levelIndex, G)).toBe('nav-01');
+    expect(suggestedNext(emptyProgress(), levelIndex, G, { grade: 'clasa-1' })).toBe('nav-09');
+    expect(suggestedNext(emptyProgress(), levelIndex, G, { ageBand: '7-10' })).toBe('nav-09');
+  });
+  it('step 1: the level after the most recently completed one', () => {
+    expect(suggestedNext(stateOf(['nav-09', 'completed']), levelIndex, G)).toBe('nav-10');
+  });
+  it('step 1 follows the last completed level even after an abandon elsewhere', () => {
+    expect(suggestedNext(stateOf(['nav-09', 'completed'], ['nav-10', 'completed'], ['nav-03', 'abandoned']), levelIndex, G)).toBe('nav-11');
+  });
+  it('step 4 inside a band when everything is completed', () => {
+    const all = Array.from({ length: 8 }, (_, i) => [`nav-0${i + 1}`, 'completed'] as [string, 'completed']);
+    expect(suggestedNext(stateOf(...all), levelIndex, G, { ageBand: '3-6' })).toBe('nav-08');
+  });
+  it('step 2: first uncompleted level of the band of the last played', () => {
+    expect(suggestedNext(stateOf(['nav-11', 'completed'], ['nav-12', 'completed'], ['nav-12', 'abandoned']), levelIndex, G)).toBe('nav-13');
+    expect(suggestedNext(stateOf(['nav-15', 'completed']), levelIndex, G)).toBe('nav-09');
+  });
+  it('skips levels that are not playable', () => {
+    expect(suggestedNext(stateOf(['nav-04', 'completed']), levelIndex, G, { isPlayable: (id) => id !== 'nav-05' })).toBe('nav-06');
+  });
+});
+
+describe('quickLaunchTarget (doc 04 §B)', () => {
+  const G = 'balanta-lui-martinel';
+  it('uses suggestedNext without filters, per band with one age', () => {
+    expect(quickLaunchTarget(emptyProgress(), levelIndex, G, NO_FILTERS)).toBe('bal-01');
+    expect(quickLaunchTarget(emptyProgress(), levelIndex, G, { ...NO_FILTERS, ages: ['7-10'] })).toBe('bal-08');
+  });
+  it('one grade and nothing played: the first level of the band that serves the grade', () => {
+    expect(quickLaunchTarget(emptyProgress(), levelIndex, G, { ...NO_FILTERS, grades: ['clasa-2'] })).toBe('bal-08');
+  });
+  it('other combinations: the first matching uncompleted level, or the last matching one', () => {
+    expect(quickLaunchTarget(emptyProgress(), levelIndex, G, { ...NO_FILTERS, competency: 'ro.mem.c1.1.6' })).toBe('bal-10');
+    const s = stateOf(['bal-10', 'completed'], ['bal-12', 'completed'], ['bal-14', 'completed'], ['bal-15', 'completed']);
+    expect(quickLaunchTarget(s, levelIndex, G, { ...NO_FILTERS, competency: 'ro.mem.c1.1.6' })).toBe('bal-15');
+  });
+});
+
+it('competency coverage and the trouble rule', () => {
+  const s = stateOf(['nav-06', 'completed']);
+  const cov = competencyCoverage(s, levelIndex).find((c) => c.ref === 'ro.mem.cp.2.1')!;
+  expect(cov).toMatchObject({ levelsCompleted: 1, alignment: 'direct' });
+  const t = stateOf(['nav-07', 'abandoned'], ['nav-07', 'abandoned']);
+  expect(difficulties(t)).toEqual([{ levelId: 'nav-07', reasons: ['abandons'] }]);
+});

@@ -1,0 +1,32 @@
+{
+  "back": "Jocuri",
+  "start": "Pornește",
+  "progressNone": "Niciun nivel rezolvat încă",
+  "progress": "{{done}} din {{total}} niveluri rezolvate",
+  "band": "{{label}} · {{ages}} · {{levels}}",
+  "bandsLabel": "Grupe de vârstă",
+  "next": "Următorul",
+  "node": {
+    "completed": "Nivelul {{order}}, {{title}}, rezolvat",
+    "started": "Nivelul {{order}}, {{title}}, nerezolvat",
+    "new": "Nivelul {{order}}, {{title}}",
+    "suggested": "Nivelul {{order}}, {{title}}, următorul recomandat",
+    "locked": "Nivelul {{order}}, {{title}}, se deschide cu un adult",
+    "difficulty": "Dificultate {{n}} din 5"
+  },
+  "competencies": "Ce exersează copiii",
+  "levelsRange": "Nivelurile {{range}}",
+  "ideas": "Idei pentru clasă",
+  "ideasFixed": "Schimbați copilul de la tablă după fiecare nivel.",
+  "tableToggle": "Vezi toate nivelurile și obiectivele",
+  "table": {
+    "nr": "Nr.",
+    "level": "Nivel",
+    "objective": "Ce învață copilul",
+    "newConcept": "Nou în acest nivel",
+    "difficulty": "Dificultate",
+    "competencies": "Competențe"
+  },
+  "notFound": "Nu găsim acest joc.",
+  "previewPlay": "Pornește jocul"
+}

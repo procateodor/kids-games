@@ -1,0 +1,19 @@
+{
+  "id": "balanta-lui-martinel", "engine": "number-balance", "order": 2, "levelPrefix": "bal", "mascot": "martinel",
+  "title": { "ro": "Balanța lui Martinel", "en": "Martinel’s Scale" },
+  "tagline": { "ro": "Pune, ia și potrivește până când balanța stă dreaptă.",
+               "en": "Add, take away and adjust until the scale stays level." },
+  "description": { "ro": "Copiii echilibrează o balanță cu mere și cuburi cu numere. Așa descoperă ce înseamnă „la fel de mult” și semnul egal.",
+                   "en": "Children balance a scale with apples and number blocks. This is how they discover what “just as much” and the equals sign mean." },
+  "cover": { "background": "--sky-200", "accent": "--sun-400" },
+  "subjects": ["numeratie", "adunare-egalitate"],
+  "bands": [
+    { "ageBand": "3-6",  "label": { "ro": "Număr și potrivesc", "en": "I count and match" }, "fromOrder": 1 },
+    { "ageBand": "7-10", "label": { "ro": "Adun și egalez", "en": "I add and balance" }, "fromOrder": 8 }
+  ],
+  "classroomIdeas": [
+    { "ro": "Care taler este mai greu? De unde știți?", "en": "Which pan is heavier? How can you tell?" },
+    { "ro": "Câte mere mai trebuie ca balanța să stea dreaptă?", "en": "How many more apples do we need for the scale to stay level?" },
+    { "ro": "Mai există și alte cuburi care, împreună, fac același număr?", "en": "Are there other blocks that make the same number together?" }
+  ]
+}

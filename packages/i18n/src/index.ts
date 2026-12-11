@@ -2,12 +2,15 @@ import i18next, { type i18n as I18n, type Module } from 'i18next';
 import resourcesToBackend from 'i18next-resources-to-backend';
 import { DEFAULT_LOCALE, type Locale } from '@poiana/shared';
 import roCommon from './locales/ro/common.json';
+import roShell from './locales/ro/shell.json';
+import roLibrary from './locales/ro/library.json';
+import roDetails from './locales/ro/details.json';
 
-export const NAMESPACES = ['common'] as const;
+export const NAMESPACES = ['common', 'shell', 'library', 'details'] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
 /** Romanian is bundled (doc 19 §2): the first paint never waits for a catalogue. */
-export const roResources = { common: roCommon } as const;
+export const roResources = { common: roCommon, shell: roShell, library: roLibrary, details: roDetails } as const;
 
 /** Any namespace not bundled is loaded on demand (English always, Romanian for lazy namespaces). */
 const lazy = resourcesToBackend((lng: string, ns: string) =>

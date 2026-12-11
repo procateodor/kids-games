@@ -1,0 +1,103 @@
+{
+  "nav": {
+    "label": "Principal",
+    "home": "Poiana — jocuri",
+    "games": "Jocuri",
+    "album": "Album",
+    "progress": "Progres"
+  },
+  "header": {
+    "classroom": "Mod clasă",
+    "settings": "Setări",
+    "fullscreen": "Ecran complet",
+    "fullscreenExit": "Ieși din ecran complet"
+  },
+  "offline": {
+    "preparing": "Se pregătește pentru offline…",
+    "ready": "Disponibil offline ✓",
+    "readyToast": "Gata! Poiana merge acum și fără internet.",
+    "unavailable": "Acest browser nu poate salva jocurile pentru offline.",
+    "readyWords": "Disponibil offline"
+  },
+  "update": {
+    "available": "Este disponibilă o versiune nouă.",
+    "apply": "Actualizează"
+  },
+  "boot": {
+    "loading": "Se încarcă poiana…"
+  },
+  "storage": {
+    "full": "Nu mai e loc pe dispozitiv. Progresul nu a putut fi salvat.",
+    "unavailable": "Acest browser nu păstrează progresul. Jocurile merg normal.",
+    "corrupt": "Nu am putut citi progresul salvat. Am pornit de la zero."
+  },
+  "error": {
+    "notFound": "Pagina aceasta nu există.",
+    "crash": "Hopa, ceva n-a mers.",
+    "reload": "Reîncarcă pagina"
+  },
+  "welcome": {
+    "title": "Bun venit în Poiana!",
+    "lead": "Jocuri în care copiii învață mișcând, încercând și descoperind.",
+    "benefit1": "Pornești un joc în câteva secunde, direct pe tabla interactivă.",
+    "benefit2": "Fără conturi și fără reclame. Progresul rămâne pe acest dispozitiv.",
+    "benefit3": "Deschide Poiana o dată cu internet. După aceea merge și fără.",
+    "enter": "Intră în poiană"
+  },
+  "settings": {
+    "title": "Setări",
+    "groupClass": "Clasă",
+    "classroomHelper": "Butoane mai mari, ecran complet, indicii doar la cererea ta.",
+    "className": "Numele clasei",
+    "classNameHelper": "Nu scrie nume de copii.",
+    "groupLook": "Limbă și aspect",
+    "theme": "Aspect",
+    "themeHelper": "Se aplică pe acest dispozitiv.",
+    "groupSound": "Sunet",
+    "sound": "Sunet",
+    "sfxVolume": "Volum efecte",
+    "voice": "Voce",
+    "voiceHelper": "Instrucțiunile sunt citite cu voce tare.",
+    "voiceVolume": "Volum voce",
+    "speakDirections": "Spune direcțiile cu voce",
+    "speakDirectionsHelper": "În Drumul lui Țup, fiecare săgeată își spune numele.",
+    "soundHelp": "Nu se aude? Verifică volumul și modul silențios al dispozitivului.",
+    "groupHelp": "Ajutor și mișcare",
+    "autoHints": "Indicii automate",
+    "autoHintsHelper": "Automat: pornite acasă, oprite în Modul clasă.",
+    "auto": "Automat",
+    "on": "Pornite",
+    "off": "Oprite",
+    "speed": "Viteza animațiilor",
+    "normal": "Normal",
+    "slow": "Lent",
+    "reducedMotion": "Mișcare redusă",
+    "system": "Ca în sistem",
+    "yes": "Da",
+    "no": "Nu",
+    "groupProgress": "Progres",
+    "reset": "Șterge progresul",
+    "groupAbout": "Despre",
+    "version": "Poiana · versiunea {{version}}",
+    "privacy": "Fără conturi și fără reclame. Progresul rămâne pe acest dispozitiv.",
+    "iphone": "Pe iPhone, adaugă Poiana pe ecranul principal ca să se deschidă pe tot ecranul."
+  },
+  "reset": {
+    "title": "Ștergi tot progresul de pe acest dispozitiv?",
+    "body": "Abțibildurile și raportul se pierd. Acțiunea nu poate fi anulată.",
+    "cancel": "Renunță",
+    "confirm": "Șterge progresul",
+    "done": "Progresul a fost șters."
+  },
+  "classroomPrompt": {
+    "title": "Ești la o tablă interactivă?",
+    "body": "Modul clasă face butoanele mai mari, pornește jocurile pe tot ecranul și lasă indiciile în seama ta. Îl poți opri oricând din bara de sus.",
+    "accept": "Pornește Modul clasă",
+    "later": "Nu acum"
+  },
+  "fullscreenFailed": "Ecranul complet nu a pornit. Pe calculator poți apăsa F11.",
+  "rotate": {
+    "title": "Întoarce telefonul",
+    "body": "Jocurile se joacă pe lat."
+  }
+}

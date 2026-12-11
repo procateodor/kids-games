@@ -9,7 +9,8 @@
     "label": "Limbă / Language",
     "ro": "Română",
     "en": "English",
-    "switchTo": "Change the language to {{language}}"
+    "switchTo": "Change the language to {{language}}",
+    "menuName": "Language: {{language}}"
   },
   "count": {
     "level_one": "{{count}} level",
@@ -28,5 +29,49 @@
   },
   "dialog": {
     "close": "Close"
+  },
+  "age": {
+    "3-6": "Ages 3–6",
+    "7-10": "Ages 7–10"
+  },
+  "grade": {
+    "prescolar-3-5": "Kindergarten 3–5",
+    "prescolar-5-6": "Kindergarten 5–6",
+    "clasa-pregatitoare": "Preparatory class",
+    "clasa-1": "Year 1",
+    "clasa-2": "Year 2",
+    "clasa-3": "Year 3",
+    "clasa-4": "Year 4"
+  },
+  "subject": {
+    "orientare-spatiala": "Finding your way",
+    "numeratie": "Counting",
+    "adunare-egalitate": "Adding and equality",
+    "siruri-numerice": "Number sequences",
+    "limba-romana": "Romanian language",
+    "modele-secvente": "Patterns and sequences"
+  },
+  "theme": {
+    "system": "Like the system",
+    "light": "Light",
+    "dark": "Dark",
+    "contrast": "High contrast"
+  },
+  "level": {
+    "short": "Level {{order}}",
+    "named": "Level {{order}} · {{title}}"
+  },
+  "alignment": {
+    "direct": "direct match",
+    "proposed": "proposal"
+  },
+  "curriculum": {
+    "textPending": "The official wording will be added.",
+    "disclaimer": "The link to the curriculum is the team’s proposal and must be confirmed by the teacher.",
+    "quoted": "The wording is quoted from the official documents."
+  },
+  "back": {
+    "games": "Back to games",
+    "levels": "Back to levels"
   }
 }

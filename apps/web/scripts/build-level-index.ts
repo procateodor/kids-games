@@ -5,13 +5,9 @@ import { join } from 'node:path';
 const LEVELS = join(import.meta.dirname, '../src/content/levels');
 const PLUS = join(import.meta.dirname, '../../../content/levels');
 
-export interface LevelIndexEntry {
-  id: string; gameId: string; engine: string; order: number; access: 'free' | 'plus';
-  title: { ro: string; en: string }; ageBand: '3-6' | '7-10'; grades: string[]; subject: string;
-  competencies: { ref: string; alignment: 'direct' | 'proposed' }[]; difficulty: number;
-  pedagogy: { objective: { ro: string; en: string }; newConcept: { ro: string; en: string }; buildsOn: { ro: string; en: string } };
-  sticker: string;
-}
+import type { LevelIndexEntry } from '../src/platform/catalog/types';
+export type { LevelIndexEntry };
+
 
 /** The index lists every level, free or plus, so the library can show what exists (doc 05 §4.4). */
 export function buildIndex(): LevelIndexEntry[] {

@@ -1,0 +1,29 @@
+{
+  "title": "Games",
+  "count": "{{games}} · {{levels}}",
+  "continue": {
+    "eyebrow": "Carry on where you left off",
+    "button": "Continue"
+  },
+  "filters": {
+    "title": "Filters",
+    "age": "Age",
+    "grade": "Class / group",
+    "subject": "Area",
+    "competency": "Competence",
+    "chooseCompetency": "Choose a competence",
+    "clear": "Clear the filters",
+    "remove": "Remove the filter {{label}}",
+    "pickerTitle": "Choose a competence",
+    "search": "Search by code or word"
+  },
+  "card": {
+    "start": "Start",
+    "details": "{{title}} — details",
+    "startLabel": "Start {{title}}, level {{order}}",
+    "progress": "{{done}} of {{total}} solved",
+    "matching_one": "{{count}} matching level",
+    "matching_other": "{{count}} matching levels"
+  },
+  "empty": "No game matches the chosen filters."
+}

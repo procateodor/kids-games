@@ -1,0 +1,5 @@
+.path { list-style: none; margin: 0; padding: var(--space-6); border-radius: var(--r-lg); background: var(--surface-raised);
+  display: flex; flex-wrap: wrap; gap: var(--space-6) 16px; }
+.item { position: relative; }
+.item + .item::before { content: ''; position: absolute; top: 48px; right: calc(100% - 4px); width: 24px; height: 0;
+  border-top: 6px dotted var(--border-strong); }

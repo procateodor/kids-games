@@ -1,0 +1,76 @@
+import { test, expect } from '@playwright/test';
+import { seriousViolations as axe } from './support/axe';
+
+test('first visit: Welcome → Library; the second visit goes straight to the library', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Bun venit în Poiana!' })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await expect(page.getByRole('button', { name: 'Intră în poiană' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/jocuri$/);
+  await expect(page.getByRole('heading', { name: 'Jocuri' })).toBeVisible();
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/jocuri$/);
+});
+
+test('filter by „3–6 ani”, then one tap launches the first level', async ({ page }) => {
+  await page.goto('/jocuri');
+  await expect(page.getByText('2 jocuri · 30 de niveluri')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: /3–6 ani/ }).first().click();
+  await expect(page).toHaveURL(/varsta=3-6/);
+  await expect(page.getByText('2 jocuri · 15 niveluri')).toBeVisible();
+  await page.getByRole('button', { name: 'Pornește Drumul lui Țup, nivelul 1' }).click();
+  await expect(page).toHaveURL(/\/joaca\/drumul-lui-tup\/nav-01$/);
+});
+
+test('„3–6 ani” with „Clasa a II-a” gives the empty state; clearing restores the grid', async ({ page }) => {
+  await page.goto('/jocuri?varsta=3-6&clasa=clasa-2');
+  await expect(page.getByText('Niciun joc nu se potrivește cu filtrele alese.')).toBeVisible();
+  await page.getByRole('button', { name: 'Șterge filtrele' }).last().click();
+  await expect(page.getByTestId('game-card-drumul-lui-tup')).toBeVisible();
+});
+
+test('game details: band tabs, level path and competences; a node launches its level', async ({ page }) => {
+  await page.goto('/jocuri/balanta-lui-martinel');
+  await expect(page.getByRole('heading', { name: 'Balanța lui Martinel', level: 1 })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('tab', { name: /Adun și egalez/ }).click();
+  await expect(page.getByRole('button', { name: 'Nivelul 8, Două cuburi fac cinci, următorul recomandat' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ce exersează copiii' })).toBeVisible();
+  await page.getByTestId('level-node-bal-10').click();
+  await expect(page).toHaveURL(/\/joaca\/balanta-lui-martinel\/bal-10$/);
+});
+
+test('switching to English changes every string and <html lang>, and survives a reload', async ({ page }) => {
+  await page.goto('/jocuri');
+  await page.getByRole('button', { name: /Limbă: Română/ }).click();
+  await page.getByRole('menuitem', { name: 'English' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('heading', { name: 'Games' })).toBeVisible();
+  await expect(page.getByText('2 games · 30 levels')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Games' })).toBeVisible();
+});
+
+test('the settings sheet applies changes at once; dark theme passes axe', async ({ page }) => {
+  await page.goto('/jocuri');
+  await page.getByRole('button', { name: 'Setări' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Setări' });
+  await sheet.getByRole('radio', { name: 'Întunecat' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await sheet.getByRole('switch', { name: /Mod clasă/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-classroom', 'true');
+  expect(await axe(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await axe(page)).toEqual([]);
+});
+
+test('an unknown route shows the not-found panel', async ({ page }) => {
+  await page.goto('/nu-exista');
+  await expect(page.getByText('Pagina aceasta nu există.')).toBeVisible();
+});

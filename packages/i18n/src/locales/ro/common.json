@@ -9,7 +9,8 @@
     "label": "Limbă / Language",
     "ro": "Română",
     "en": "English",
-    "switchTo": "Schimbă limba în {{language}}"
+    "switchTo": "Schimbă limba în {{language}}",
+    "menuName": "Limbă: {{language}}"
   },
   "count": {
     "level_one": "{{count}} nivel",
@@ -33,5 +34,49 @@
   },
   "dialog": {
     "close": "Închide"
+  },
+  "age": {
+    "3-6": "3–6 ani",
+    "7-10": "7–10 ani"
+  },
+  "grade": {
+    "prescolar-3-5": "Grădiniță 3–5 ani",
+    "prescolar-5-6": "Grădiniță 5–6 ani",
+    "clasa-pregatitoare": "Clasa pregătitoare",
+    "clasa-1": "Clasa I",
+    "clasa-2": "Clasa a II-a",
+    "clasa-3": "Clasa a III-a",
+    "clasa-4": "Clasa a IV-a"
+  },
+  "subject": {
+    "orientare-spatiala": "Orientare în spațiu",
+    "numeratie": "Numerație",
+    "adunare-egalitate": "Adunare și egalitate",
+    "siruri-numerice": "Șiruri numerice",
+    "limba-romana": "Limba română",
+    "modele-secvente": "Modele și secvențe"
+  },
+  "theme": {
+    "system": "Ca în sistem",
+    "light": "Luminos",
+    "dark": "Întunecat",
+    "contrast": "Contrast mare"
+  },
+  "level": {
+    "short": "Nivelul {{order}}",
+    "named": "Nivelul {{order}} · {{title}}"
+  },
+  "alignment": {
+    "direct": "potrivire directă",
+    "proposed": "propunere"
+  },
+  "curriculum": {
+    "textPending": "Formularea oficială urmează să fie introdusă.",
+    "disclaimer": "Corespondența cu programa este o propunere a echipei și trebuie validată de cadrul didactic.",
+    "quoted": "Formulările sunt citate din documentele oficiale."
+  },
+  "back": {
+    "games": "Înapoi la jocuri",
+    "levels": "Înapoi la niveluri"
   }
 }

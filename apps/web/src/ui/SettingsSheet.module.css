@@ -1,0 +1,4 @@
+.groups { display: grid; gap: var(--space-6); }
+.groups section { display: grid; gap: var(--space-3); }
+.heading { font: var(--type-label); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); margin: 0; }
+.helper, .about { font: var(--type-small); color: var(--text-secondary); margin: 0; }

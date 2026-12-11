@@ -7,6 +7,7 @@ import '@/design/tokens.css';
 import '@/design/global.css';
 import { App } from '@/app/App';
 import { initI18n } from '@/platform/i18n/init';
+import { useSettings } from '@/platform/settings/settingsStore';
 
 for (const href of [balooLatin, nunitoLatin]) {
   const link = document.createElement('link');
@@ -18,7 +19,7 @@ declare global { interface Window { __poianaUnsupported?: boolean } }
 
 async function start() {
   if (window.__poianaUnsupported) return; // floor-check.js already showed its message
-  await initI18n('ro');
+  await initI18n(useSettings.getState().locale);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

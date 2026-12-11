@@ -1,0 +1,9 @@
+.scroll { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font: var(--type-small); background: var(--surface-card); border-radius: var(--r-lg); overflow: hidden; }
+.table th, .table td { padding: var(--space-3) var(--space-4); text-align: left; vertical-align: top; border-top: 1px solid var(--border-subtle); }
+.table thead th { font: var(--type-label); letter-spacing: 0.04em; text-transform: uppercase; background: var(--surface-raised); border-top: 0; }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+.link { font: var(--type-small); font-weight: 800; color: var(--text-link); text-align: left; min-height: 44px; }
+.dots { color: var(--text-link); letter-spacing: 2px; }
+.rest { color: var(--border-subtle); letter-spacing: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }

@@ -12,7 +12,7 @@ export const ratio = (a, b) => {
 const TEXT = [
   ['text-primary', 'surface-page'], ['text-primary', 'surface-card'], ['text-primary', 'surface-raised'],
   ['text-secondary', 'surface-page'], ['text-secondary', 'surface-card'], ['text-secondary', 'surface-raised'],
-  ['text-tertiary', 'surface-page'], ['text-tertiary', 'surface-card'],
+  ['text-tertiary', 'surface-page'], ['text-tertiary', 'surface-card'], ['text-secondary', 'surface-sunken'],
   ['text-link', 'surface-page'], ['text-link', 'surface-card'],
   ['action-label', 'action-face'], ['accent-label', 'accent-face'], ['quiet-label', 'quiet-face'],
   ['danger-label', 'danger-face'], ['selected-text', 'selected-bg'], ['plate-text', 'plate-bg'],

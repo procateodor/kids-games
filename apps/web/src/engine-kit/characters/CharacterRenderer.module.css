@@ -1,0 +1,12 @@
+.root { position: relative; flex: none; }
+.shadow { position: absolute; left: 18%; right: 18%; bottom: -2%; height: 9%; border-radius: 50%; background: rgba(36, 31, 71, 0.18); }
+.flip, .rig { position: absolute; inset: 0; }
+.rig { transform-origin: 50% 100%; }
+.root svg [data-part] { transform-box: fill-box; }
+.root svg [data-part='head-group'], .root svg [data-part^='ear'], .root svg [data-part^='arm'] { transform-box: view-box; }
+/* Idle loops (doc 08 §4.1). Paused under reduced motion by global.css. */
+.root[data-idle] .rig { animation: breathe 2400ms var(--ease-in-out) infinite alternate; }
+.root[data-idle][data-character='martinel'] .rig { animation-duration: 3200ms; }
+.root[data-idle] svg [data-part^='eye-'] { animation: blink 4800ms linear infinite; transform-origin: center; }
+@keyframes breathe { to { transform: scale(0.985, 1.03); } }
+@keyframes blink { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(0.1); } }

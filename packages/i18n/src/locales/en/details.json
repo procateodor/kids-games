@@ -1,0 +1,32 @@
+{
+  "back": "Games",
+  "start": "Start",
+  "progressNone": "No level solved yet",
+  "progress": "{{done}} of {{total}} levels solved",
+  "band": "{{label}} · {{ages}} · {{levels}}",
+  "bandsLabel": "Age groups",
+  "next": "Next",
+  "node": {
+    "completed": "Level {{order}}, {{title}}, solved",
+    "started": "Level {{order}}, {{title}}, not solved yet",
+    "new": "Level {{order}}, {{title}}",
+    "suggested": "Level {{order}}, {{title}}, suggested next",
+    "locked": "Level {{order}}, {{title}}, opens with a grown-up",
+    "difficulty": "Difficulty {{n}} of 5"
+  },
+  "competencies": "What children practise",
+  "levelsRange": "Levels {{range}}",
+  "ideas": "Ideas for the class",
+  "ideasFixed": "Let a different child come to the board after each level.",
+  "tableToggle": "See all levels and objectives",
+  "table": {
+    "nr": "No.",
+    "level": "Level",
+    "objective": "What the child learns",
+    "newConcept": "New in this level",
+    "difficulty": "Difficulty",
+    "competencies": "Competences"
+  },
+  "notFound": "We cannot find this game.",
+  "previewPlay": "Start the game"
+}

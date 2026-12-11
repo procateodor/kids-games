@@ -1,0 +1,19 @@
+{
+  "id": "drumul-lui-tup", "engine": "grid-navigation", "order": 1, "levelPrefix": "nav", "mascot": "tup",
+  "title": { "ro": "Drumul lui Țup", "en": "Țup’s Path" },
+  "tagline": { "ro": "Sus, jos, stânga, dreapta: du iepurașul la morcov.",
+               "en": "Up, down, left, right: take the bunny to the carrot." },
+  "description": { "ro": "Copiii îl ghidează pe iepurașul Țup cu săgeți. Cei mici îl mișcă pas cu pas; cei mari fac un plan și îl pornesc.",
+                   "en": "Children guide Țup the bunny with arrows. The younger ones move him step by step; the older ones make a plan and run it." },
+  "cover": { "background": "--grass-400", "accent": "--dir-right" },
+  "subjects": ["orientare-spatiala"],
+  "bands": [
+    { "ageBand": "3-6",  "label": { "ro": "Pas cu pas", "en": "Step by step" },  "fromOrder": 1 },
+    { "ageBand": "7-10", "label": { "ro": "Fac un plan", "en": "I make a plan" }, "fromOrder": 9 }
+  ],
+  "classroomIdeas": [
+    { "ro": "Unde este morcovul față de Țup: la stânga sau la dreapta?", "en": "Where is the carrot from Țup: to the left or to the right?" },
+    { "ro": "Câți pași credeți că face Țup până la morcov? Numărăm împreună!", "en": "How many steps do you think Țup needs to reach the carrot? Let’s count together!" },
+    { "ro": "Ce s-ar întâmpla dacă am apăsa mai întâi săgeata în jos?", "en": "What would happen if we pressed the down arrow first?" }
+  ]
+}

@@ -1,0 +1,25 @@
+.card { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 300px; min-height: 360px;
+  border-radius: var(--r-lg); background: var(--surface-card); box-shadow: 0 var(--edge-lg) 0 var(--border-subtle), var(--shadow-1);
+  margin-bottom: var(--edge-lg); transition: translate 160ms var(--ease-out); animation: in 280ms var(--ease-out) both; }
+@media (hover: hover) { .card:hover { translate: 0 -4px; box-shadow: 0 var(--edge-lg) 0 var(--border-subtle), var(--shadow-2); } }
+.cover { position: relative; height: 180px; border-radius: var(--r-lg) var(--r-lg) 0 0; display: flex; align-items: flex-end; justify-content: center; }
+.cover > * { margin-bottom: -16px; }
+.body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); flex: 1; }
+.title { font: var(--type-h2); margin: 0; }
+.link { color: var(--text-primary); text-decoration: none; }
+.link::after { content: ''; position: absolute; inset: 0; z-index: 0; border-radius: inherit; }
+.link:focus-visible { outline: none; box-shadow: none; }
+.link:focus-visible::after { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 3px; }
+.tagline { font: var(--type-small); color: var(--text-secondary); margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.meta { display: grid; gap: var(--space-1); font: var(--type-small); color: var(--text-secondary); margin: 0; }
+.start { position: relative; z-index: 1; margin-top: auto; }
+.target { font: var(--type-small); color: var(--text-secondary); margin: 0; text-align: center; }
+.continue { display: flex; align-items: center; gap: var(--space-5); min-height: 120px; padding: var(--space-3) var(--space-5);
+  border-radius: var(--r-lg); background: var(--surface-raised); margin-bottom: var(--space-6); animation: down 300ms var(--ease-out) both; }
+.continueText { flex: 1; }
+.eyebrow { font: var(--type-small); color: var(--text-secondary); margin: 0; }
+.continueTitle { font: var(--type-h3); margin: 0; }
+@keyframes in { from { opacity: 0; translate: 0 16px; } }
+@keyframes down { from { opacity: 0; translate: 0 -24px; } }
+@media (max-width: 599px) { .continue { flex-wrap: wrap; } .card { min-width: 0; } }

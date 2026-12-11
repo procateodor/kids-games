@@ -1,0 +1,5 @@
+.backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.clouds { animation: drift 90s linear infinite; }
+.backdrop:not([data-animated]) .clouds { animation: none; }
+:global(html[data-theme='contrast']) .extra { display: none; }
+@keyframes drift { from { transform: translateX(-300px); } to { transform: translateX(300px); } }

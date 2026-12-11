@@ -1,5 +1,3 @@
-.page { max-width: 62ch; margin: 10vh auto; padding: 32px; color: #241f47; background: #fff9ee; }
-.title { font-family: 'Baloo 2 Variable', system-ui, sans-serif; font-weight: 700; font-size: 48px; margin: 0; }
-.text { font-family: 'Nunito Variable', system-ui, sans-serif; font-weight: 500; font-size: 20px; line-height: 1.5; }
-.button { font: 700 22px 'Baloo 2 Variable', system-ui, sans-serif; min-height: 56px; padding: 0 24px; border-radius: 20px;
-  border: 0; background: #6b4de6; color: #fff; cursor: pointer; }
+.shell { min-height: 100%; display: flex; flex-direction: column; }
+.main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 var(--space-5) var(--space-8); }
+@media (max-width: 599px) { .main { padding: 0 var(--space-4) calc(64px + var(--space-7) + env(safe-area-inset-bottom)); } }

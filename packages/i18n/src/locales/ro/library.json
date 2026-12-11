@@ -1,0 +1,30 @@
+{
+  "title": "Jocuri",
+  "count": "{{games}} · {{levels}}",
+  "continue": {
+    "eyebrow": "Continuați de unde ați rămas",
+    "button": "Continuă"
+  },
+  "filters": {
+    "title": "Filtre",
+    "age": "Vârstă",
+    "grade": "Clasă / grupă",
+    "subject": "Domeniu",
+    "competency": "Competență",
+    "chooseCompetency": "Alege o competență",
+    "clear": "Șterge filtrele",
+    "remove": "Șterge filtrul {{label}}",
+    "pickerTitle": "Alege o competență",
+    "search": "Caută după cod sau cuvânt"
+  },
+  "card": {
+    "start": "Pornește",
+    "details": "{{title}} — detalii",
+    "startLabel": "Pornește {{title}}, nivelul {{order}}",
+    "progress": "{{done}} din {{total}} rezolvate",
+    "matching_one": "{{count}} nivel potrivit",
+    "matching_few": "{{count}} niveluri potrivite",
+    "matching_other": "{{count}} de niveluri potrivite"
+  },
+  "empty": "Niciun joc nu se potrivește cu filtrele alese."
+}

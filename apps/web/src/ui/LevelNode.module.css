@@ -1,0 +1,26 @@
+.wrap { position: relative; display: grid; justify-items: center; gap: var(--space-1); }
+.node { composes: pressable from './pressable.module.css';
+  --face: var(--quiet-face); --edge: var(--quiet-edge); --label: var(--quiet-label); --depth: var(--edge-md);
+  border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800;
+  box-shadow: 0 var(--depth) 0 var(--edge), inset 0 0 0 2px var(--quiet-border), var(--shadow-control); }
+.node::before { border-radius: 50% 50% 0 0; }
+.node[data-state='completed'] { --face: var(--status-success-bg); --label: var(--status-success-text); }
+.suggested { --face: var(--accent-face); --edge: var(--accent-edge); --label: var(--accent-label); }
+.suggested::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 4px solid var(--accent-edge);
+  animation: ring 1600ms var(--ease-out) infinite; pointer-events: none; }
+.numeral { line-height: 1; }
+.badge { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 30%; height: 30%; border-radius: 50%;
+  background: var(--progress-fill); color: var(--action-label); box-shadow: 0 0 0 2px var(--surface-card); }
+.dot { position: absolute; bottom: 8%; right: 8%; width: 10px; height: 10px; border-radius: 50%; background: var(--status-retry-text); }
+.lock { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 30%; height: 30%; border-radius: 50%;
+  background: var(--surface-card); color: var(--text-primary); box-shadow: 0 0 0 2px var(--border-strong); }
+.tag { font: var(--type-label); letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: var(--r-pill);
+  background: var(--accent-face); color: var(--accent-label); }
+.title { font: var(--type-small); text-align: center; max-width: 120px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.info { position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; z-index: 5; width: 240px; display: none; gap: 4px;
+  padding: var(--space-3); border-radius: var(--r-md); background: var(--surface-card); box-shadow: var(--shadow-pop); font: var(--type-small); text-align: left; }
+@media (hover: hover) { .wrap:hover .info { display: grid; } }
+.wrap:has(.node:focus-visible) .info { display: grid; }
+.diff { color: var(--text-link); letter-spacing: 2px; }
+.diffRest { color: var(--border-subtle); }
+@keyframes ring { from { scale: 1; opacity: 0.7; } to { scale: 1.35; opacity: 0; } }
