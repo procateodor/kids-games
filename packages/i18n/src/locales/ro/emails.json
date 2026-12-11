@@ -1,0 +1,39 @@
+{
+  "common": {
+    "greeting": "Bună ziua,",
+    "linkFallback": "Dacă butonul nu funcționează, copiază acest link în browser:",
+    "footer": "Primești acest mesaj pentru că adresa ta a fost folosită pentru un cont Poiana. Mesajul a fost trimis automat; nu răspunde la el.",
+    "signature": "Echipa Poiana"
+  },
+  "verify": {
+    "subject": "Confirmă adresa de e-mail pentru Poiana",
+    "preview": "Un pas până la contul tău Poiana.",
+    "heading": "Confirmă adresa de e-mail",
+    "body": "Ai creat un cont Poiana pentru adulți. Confirmă adresa de e-mail ca să poți folosi contul.",
+    "action": "Confirmă adresa",
+    "expiry": "Linkul este valabil {{duration}}. Dacă nu ai creat tu contul, ignoră acest mesaj: fără confirmare, contul nu poate fi folosit."
+  },
+  "magicLink": {
+    "subject": "Linkul tău de conectare la Poiana",
+    "preview": "Conectează-te la Poiana fără parolă.",
+    "heading": "Conectează-te la Poiana",
+    "body": "Ai cerut un link de conectare. Apasă butonul ca să intri în cont.",
+    "action": "Conectează-te",
+    "expiry": "Linkul funcționează o singură dată și expiră în {{duration}}. Dacă nu l-ai cerut tu, ignoră acest mesaj."
+  },
+  "reset": {
+    "subject": "Resetează parola contului Poiana",
+    "preview": "Alege o parolă nouă.",
+    "heading": "Alege o parolă nouă",
+    "body": "Ai cerut resetarea parolei. Apasă butonul ca să alegi o parolă nouă.",
+    "action": "Alege o parolă nouă",
+    "expiry": "Linkul este valabil {{duration}} și funcționează o singură dată. Dacă nu l-ai cerut tu, ignoră acest mesaj: parola rămâne aceeași."
+  },
+  "passwordChanged": {
+    "subject": "Parola contului Poiana a fost schimbată",
+    "preview": "Parola contului tău a fost schimbată.",
+    "heading": "Parola a fost schimbată",
+    "body": "Parola contului tău Poiana a fost schimbată pe {{date}}. Celelalte sesiuni deschise au fost închise.",
+    "notYou": "Dacă nu ai făcut tu schimbarea, resetează parola din pagina de conectare a aplicației: „Am uitat parola”."
+  }
+}

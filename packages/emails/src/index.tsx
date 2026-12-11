@@ -1,0 +1,74 @@
+import { render, toPlainText } from '@react-email/render';
+import type { ReactElement } from 'react';
+import { translator, type Locale } from './copy';
+import { Action, Layout, Paragraph } from './Layout';
+
+export type { Locale } from './copy';
+
+/** The messages of Phase 14 (doc 22 §8). Each names the data it needs; the API passes nothing else. */
+export type EmailMessage =
+  | { template: 'verify'; data: { url: string; hours: number } }
+  | { template: 'magic-link'; data: { url: string; minutes: number } }
+  | { template: 'reset'; data: { url: string; minutes: number } }
+  | { template: 'password-changed'; data: { date: Date } };
+export type TemplateName = EmailMessage['template'];
+export const TEMPLATES: readonly TemplateName[] = ['verify', 'magic-link', 'reset', 'password-changed'];
+
+export interface RenderedEmail { subject: string; html: string; text: string }
+
+/**
+ * „24 de ore”, „10 minute”, „o oră”: Romanian puts „de” after a number whose last two digits are 00 or 20–99.
+ * English: "24 hours", "1 hour".
+ */
+export function duration(locale: Locale, n: number, unit: 'hour' | 'minute'): string {
+  if (locale === 'en') return `${n} ${unit}${n === 1 ? '' : 's'}`;
+  const [one, many] = unit === 'hour' ? ['o oră', 'ore'] : ['un minut', 'minute'];
+  if (n === 1) return one;
+  const tail = n % 100;
+  return `${n} ${n >= 20 && (tail === 0 || tail >= 20) ? 'de ' : ''}${many}`;
+}
+
+const KEY: Record<TemplateName, string> = { verify: 'verify', 'magic-link': 'magicLink', reset: 'reset', 'password-changed': 'passwordChanged' };
+
+function element(locale: Locale, m: EmailMessage): { subject: string; el: ReactElement } {
+  const t = translator(locale);
+  const k = KEY[m.template];
+  const frame = (children: ReactElement) => (
+    <Layout locale={locale} preview={t(`${k}.preview`)} heading={t(`${k}.heading`)} footer={t('common.footer')} signature={t('common.signature')}>
+      <Paragraph>{t('common.greeting')}</Paragraph>
+      {children}
+    </Layout>
+  );
+  const link = (expiry: string, url: string) => ({
+    subject: t(`${k}.subject`),
+    el: frame(<>
+      <Paragraph>{t(`${k}.body`)}</Paragraph>
+      <Action href={url} label={t(`${k}.action`)} fallback={t('common.linkFallback')} />
+      <Paragraph>{expiry}</Paragraph>
+    </>),
+  });
+  switch (m.template) {
+    case 'verify':
+      return link(t(`${k}.expiry`, { duration: duration(locale, m.data.hours, 'hour') }), m.data.url);
+    case 'magic-link':
+    case 'reset':
+      return link(t(`${k}.expiry`, { duration: duration(locale, m.data.minutes, 'minute') }), m.data.url);
+    case 'password-changed': {
+      const date = new Intl.DateTimeFormat(locale === 'ro' ? 'ro-RO' : 'en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Bucharest' }).format(m.data.date);
+      return {
+        subject: t(`${k}.subject`),
+        el: frame(<>
+          <Paragraph>{t(`${k}.body`, { date })}</Paragraph>
+          <Paragraph>{t(`${k}.notYou`)}</Paragraph>
+        </>),
+      };
+    }
+  }
+}
+
+/** Renders one message to its subject, HTML and plain text, in the recipient's language. */
+export async function renderEmail(locale: Locale, message: EmailMessage): Promise<RenderedEmail> {
+  const { subject, el } = element(locale, message);
+  const html = await render(el);
+  return { subject, html, text: toPlainText(html) };
+}

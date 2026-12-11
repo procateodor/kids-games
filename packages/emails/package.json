@@ -1,0 +1,25 @@
+{
+  "name": "@poiana/emails",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@poiana/i18n": "*",
+    "@poiana/tokens": "*",
+    "@react-email/render": "^2.3.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-email": "^6.11.20"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "vitest": "^5.1.2"
+  }
+}

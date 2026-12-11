@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { renderEmail, TEMPLATES, type EmailMessage, type Locale } from './index';
+
+const URL_ = 'https://app.poiana.test/api/auth/verify-email?token=abc123&callbackURL=%2Fcont';
+const sample = (template: EmailMessage['template']): EmailMessage => {
+  switch (template) {
+    case 'verify': return { template, data: { url: URL_, hours: 24 } };
+    case 'magic-link': return { template, data: { url: URL_, minutes: 10 } };
+    case 'reset': return { template, data: { url: URL_, minutes: 60 } };
+    case 'password-changed': return { template, data: { date: new Date('2027-03-01T08:30:00Z') } };
+  }
+};
+
+/** Doc 13 Phase 14 §12: every message renders to HTML and text in both languages, with no remote images. */
+describe.each<Locale>(['ro', 'en'])('emails in %s', (locale) => {
+  it.each(TEMPLATES)('%s renders to HTML and text with no remote resource', async (template) => {
+    const m = sample(template);
+    const out = await renderEmail(locale, m);
+    expect(out.subject.length).toBeGreaterThan(5);
+    expect(out.html).toMatch(new RegExp(`<html[^>]*lang="${locale}"`));
+    expect(out.html).not.toMatch(/<img|<link[^>]+stylesheet|@import|url\(|<script/i);
+    expect(out.html + out.text + out.subject).not.toMatch(/\{\{|undefined|NaN/);
+    expect(out.text).toContain('Poiana');
+    if ('url' in m.data) {
+      expect(out.html).toContain(m.data.url.replace(/&/g, '&amp;'));
+      expect(out.text).toContain(m.data.url);
+    } else {
+      expect(out.text).toMatch(locale === 'ro' ? /1 martie 2027/ : /1 March 2027/);
+    }
+    if (locale === 'ro') expect(out.html + out.subject).not.toMatch(/[şţŞŢ]/);
+  });
+});
+
+describe('durations', () => {
+  it('follow Romanian number agreement', async () => {
+    const { duration } = await import('./index');
+    expect([1, 2, 10, 19, 20, 24, 60, 100, 101, 120].map((n) => duration('ro', n, 'hour'))).toEqual(
+      ['o oră', '2 ore', '10 ore', '19 ore', '20 de ore', '24 de ore', '60 de ore', '100 de ore', '101 ore', '120 de ore']);
+    expect(duration('ro', 1, 'minute')).toBe('un minut');
+    expect(duration('en', 1, 'hour')).toBe('1 hour');
+    expect(duration('en', 60, 'minute')).toBe('60 minutes');
+  });
+});
