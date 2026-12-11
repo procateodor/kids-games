@@ -1,0 +1,57 @@
+{
+  "start": "Start",
+  "startGame": "Start the game",
+  "loading": "Getting the level ready…",
+  "banner": {
+    "replay": "Repeat the instruction: {{text}}"
+  },
+  "hud": {
+    "exit": "Leave the game",
+    "hint": "Hint",
+    "soundOff": "Turn the sound off",
+    "soundOn": "Turn the sound on",
+    "soundUnavailable": "Sound is not available",
+    "restart": "Restart the level",
+    "teacher": "Teacher controls",
+    "dots": "Level {{order}} of {{total}}, {{done}} solved"
+  },
+  "teacher": {
+    "title": "Teacher controls",
+    "levels": "Levels",
+    "previous": "Previous level",
+    "next": "Next level",
+    "close": "Close",
+    "replay": "Repeat the instruction",
+    "hint": "Hint",
+    "restart": "Start again",
+    "sound": "Sound",
+    "voice": "Voice",
+    "speed": "Speed",
+    "normal": "Normal",
+    "slow": "Slow",
+    "fullscreen": "Full screen",
+    "fullscreenExit": "Leave full screen",
+    "exit": "Leave the game"
+  },
+  "success": {
+    "title": "Well done!",
+    "newSticker": "You won a new sticker!",
+    "replay": "You solved the level again.",
+    "bandTitle": "You finished “{{band}}”!",
+    "bandCaption": "Next: “{{next}}”.",
+    "gameTitle": "You finished the whole game!",
+    "gameCaption": "All the game’s stickers are in the album.",
+    "next": "Next",
+    "again": "Again",
+    "album": "See the album",
+    "announce": "Level finished. You won a sticker."
+  },
+  "error": {
+    "notFound": "We cannot find this level.",
+    "invalid": "This level has a problem.",
+    "engineLoad": "The game has not downloaded yet. Connect to the internet once.",
+    "crash": "Oops, something went wrong.",
+    "retry": "Try again",
+    "restart": "Restart the level"
+  }
+}

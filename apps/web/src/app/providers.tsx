@@ -5,6 +5,7 @@ import { applyTheme, watchSystemTheme } from '@/platform/settings/theme';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { changeLocale, getI18n } from '@/platform/i18n/init';
 import { useProgress } from '@/platform/progress/progressStore';
+import { audio } from '@/platform/audio/AudioManager';
 
 /** The one place where settings become side effects on the document (doc 10 §4). */
 export function SettingsEffects({ children }: { children: ReactNode }) {
@@ -23,6 +24,22 @@ export function SettingsEffects({ children }: { children: ReactNode }) {
   useEffect(() => { if (getI18n().language !== locale) void changeLocale(locale); }, [locale]);
   useEffect(() => { document.documentElement.setAttribute('data-reduced-motion', String(reduced)); }, [reduced]);
   useEffect(() => { useProgress.getState().setProfileName(className); }, [className]);
+  const muted = useSettings((s) => s.muted);
+  const sfxVolume = useSettings((s) => s.sfxVolume);
+  const voiceVolume = useSettings((s) => s.voiceVolume);
+  const voiceEnabled = useSettings((s) => s.voiceEnabled);
+  useEffect(() => { audio.configure({ muted, sfxVolume, voiceVolume, voiceEnabled, locale }); }, [muted, sfxVolume, voiceVolume, voiceEnabled, locale]);
+  useEffect(() => {
+    // The safety net of doc 09 §7: any gesture unlocks audio until it first succeeds; shared effects load when idle.
+    const unlock = () => { void audio.unlock().then((ok) => { if (ok) { window.removeEventListener('pointerup', unlock, true); window.removeEventListener('keydown', unlock, true); } }); };
+    window.addEventListener('pointerup', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1000));
+    idle(() => void audio.preloadShared());
+    const onVisible = () => { if (!document.hidden) void audio.unlock(); else audio.stopVoice(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { window.removeEventListener('pointerup', unlock, true); window.removeEventListener('keydown', unlock, true); document.removeEventListener('visibilitychange', onVisible); };
+  }, []);
 
   return (
     <MotionConfig reducedMotion={reducedPref === 'on' ? 'always' : reducedPref === 'off' ? 'never' : 'user'}>

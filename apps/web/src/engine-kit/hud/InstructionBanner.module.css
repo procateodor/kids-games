@@ -1,0 +1,14 @@
+.banner { position: absolute; left: 200px; top: 104px; width: 1200px; height: 80px; display: flex; align-items: center; gap: 16px;
+  padding: 0 16px; border-radius: 28px; background: var(--plate-bg); color: var(--plate-text); box-shadow: 0 8px 0 var(--plate-edge);
+  transition: background 160ms linear, color 160ms linear; z-index: 20; }
+.banner[data-mode='retry'] { background: var(--status-retry-bg); color: var(--status-retry-text); }
+.disc { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--selected-bg); color: var(--action-face); }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 36px; }
+.bars span { width: 8px; height: 36px; border-radius: 4px; background: var(--action-face); transform-origin: bottom; scale: 1 0.35; transition: scale 160ms; }
+.disc[data-speaking] .bars span { animation: bar 700ms var(--ease-in-out) infinite alternate; }
+.disc[data-speaking] .bars span:nth-child(2) { animation-delay: 120ms; }
+.disc[data-speaking] .bars span:nth-child(3) { animation-delay: 240ms; }
+.text { flex: 1; min-width: 0; font-weight: 700; line-height: 1.15; white-space: nowrap; overflow: hidden; text-align: center;
+  animation: in 160ms var(--ease-out); }
+@keyframes bar { from { scale: 1 0.35; } to { scale: 1 1; } }
+@keyframes in { from { opacity: 0; translate: 0 6px; } }

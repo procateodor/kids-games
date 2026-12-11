@@ -1,0 +1,10 @@
+.catcher { position: absolute; inset: 0; z-index: 48; }
+.panel { position: absolute; left: 176px; top: 104px; width: 1248px; height: 268px; z-index: 49; border-radius: 28px;
+  background: var(--surface-card); box-shadow: var(--shadow-pop); animation: in 200ms var(--ease-out); transform-origin: top right; }
+.strip { position: absolute; left: 100px; top: 12px; width: 952px; height: 100px; display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden;
+  touch-action: pan-x; scrollbar-width: none; padding: 0 8px; mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+.strip::-webkit-scrollbar { display: none; }
+.strip > * { flex: none; }
+.cell { justify-content: flex-start; font: 600 26px/1.1 var(--font-text); text-align: left; white-space: normal; }
+.speed { position: absolute; width: 295px; }
+@keyframes in { from { opacity: 0; scale: 0.9; } }

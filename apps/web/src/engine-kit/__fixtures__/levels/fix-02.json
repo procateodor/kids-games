@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "gameId": "fixture",
+  "engine": "tap-count",
+  "access": "free",
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5"
+  ],
+  "subject": "numeratie",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 1,
+  "pedagogy": {
+    "objective": {
+      "ro": "Testul kitului.",
+      "en": "The kit test."
+    },
+    "newConcept": {
+      "ro": "Nimic.",
+      "en": "Nothing."
+    },
+    "buildsOn": {
+      "ro": "—",
+      "en": "—"
+    }
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "tap",
+    "repeat": 1
+  },
+  "success": {
+    "voice": "shared.success.1",
+    "sticker": "carrot/sun"
+  },
+  "id": "fix-02",
+  "order": 2,
+  "title": {
+    "ro": "Apasă o dată",
+    "en": "Press once"
+  },
+  "instruction": {
+    "text": {
+      "ro": "Apasă butonul verde, apoi bifa.",
+      "en": "Press the green button, then the tick."
+    },
+    "voice": "fix-02.intro"
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 5000
+      },
+      "text": {
+        "ro": "Apasă butonul verde.",
+        "en": "Press the green button."
+      },
+      "voice": "fix-02.hint-1",
+      "highlight": "tap"
+    }
+  ],
+  "config": {
+    "target": 1,
+    "theme": "orchard"
+  }
+}

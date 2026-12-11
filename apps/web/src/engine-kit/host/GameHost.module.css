@@ -1,0 +1,2 @@
+.host { position: fixed; inset: 0; overflow: hidden; background: var(--sky-200); }
+.host[data-mode='preview'] { position: absolute; }

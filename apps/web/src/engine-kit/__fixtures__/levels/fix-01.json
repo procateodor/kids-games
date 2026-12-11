@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "gameId": "fixture",
+  "engine": "tap-count",
+  "access": "free",
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5"
+  ],
+  "subject": "numeratie",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 1,
+  "pedagogy": {
+    "objective": {
+      "ro": "Testul kitului.",
+      "en": "The kit test."
+    },
+    "newConcept": {
+      "ro": "Nimic.",
+      "en": "Nothing."
+    },
+    "buildsOn": {
+      "ro": "—",
+      "en": "—"
+    }
+  },
+  "demo": null,
+  "success": {
+    "voice": "shared.success.1",
+    "sticker": "carrot/sun"
+  },
+  "id": "fix-01",
+  "order": 1,
+  "title": {
+    "ro": "Apasă de trei ori",
+    "en": "Press three times"
+  },
+  "instruction": {
+    "text": {
+      "ro": "Apasă butonul verde, apoi bifa.",
+      "en": "Press the green button, then the tick."
+    },
+    "voice": "fix-01.intro"
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 5000
+      },
+      "text": {
+        "ro": "Apasă butonul verde.",
+        "en": "Press the green button."
+      },
+      "voice": "fix-01.hint-1",
+      "highlight": "tap"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Numără apăsările.",
+        "en": "Count the presses."
+      },
+      "voice": "fix-01.hint-2",
+      "highlight": "tap"
+    }
+  ],
+  "config": {
+    "target": 3,
+    "theme": "meadow-morning"
+  }
+}

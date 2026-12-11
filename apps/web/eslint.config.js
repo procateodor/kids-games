@@ -33,6 +33,11 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' }],
       'no-console': ['warn', { allow: ['warn', 'error', 'log'] }],
       'jsx-a11y/no-autofocus': ['error', { ignoreNonDOM: true }],
+      // React Compiler rules of react-hooks 7: the project does not use the compiler, and the kit keeps the latest
+      // callbacks in refs on purpose (DECISIONS.md D-015). Rules of hooks and exhaustive deps stay errors.
+      'react-hooks/refs': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/immutability': 'warn',
     },
   },
   { files: ['scripts/**', 'e2e/**', 'build/**', '*.config.{js,ts}', 'public/**'], languageOptions: { globals: { ...globals.node, ...globals.browser } }, rules: { '@typescript-eslint/no-unused-vars': ['error', { caughtErrors: 'none' }] } },

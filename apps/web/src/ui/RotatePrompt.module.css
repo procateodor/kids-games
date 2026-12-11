@@ -1,0 +1,4 @@
+.prompt { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: var(--space-4);
+  padding: var(--space-6); text-align: center; background: var(--action-edge); color: var(--action-label); }
+.title { font: var(--type-h1); }
+.body { font: var(--type-body-lg); margin: 0; }

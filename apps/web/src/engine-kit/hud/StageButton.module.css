@@ -1,0 +1,16 @@
+.button { position: absolute; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 16px;
+  border-radius: 20px; font: 700 26px/1.1 var(--font-display); touch-action: none;
+  --face: var(--quiet-face); --edge: var(--quiet-edge); --label: var(--quiet-label); --depth: 6px;
+  background: var(--face); color: var(--label); box-shadow: 0 var(--depth) 0 var(--edge), inset 0 0 0 2px var(--quiet-border), var(--shadow-control);
+  transition: translate 90ms var(--ease-press), box-shadow 90ms var(--ease-press); }
+.button::after { content: ''; position: absolute; inset: -12px; }
+.button[data-pressed='true'] { translate: 0 calc(var(--depth) - 2px); box-shadow: 0 2px 0 var(--edge), var(--shadow-control); }
+.button[data-released='true'] { animation: pop 180ms var(--ease-out); }
+.button[aria-disabled='true'] { opacity: 0.6; cursor: default; }
+.button:focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus-halo); }
+.sun { --face: var(--accent-face); --edge: var(--accent-edge); --label: var(--accent-label); box-shadow: 0 var(--depth) 0 var(--edge), var(--shadow-control); }
+.violet { --face: var(--action-face); --edge: var(--action-edge); --label: var(--action-label); --depth: 8px; box-shadow: 0 var(--depth) 0 var(--edge), var(--shadow-control); }
+.success { --face: var(--success-500); --edge: var(--success-ink); --label: var(--white); --depth: 8px; box-shadow: 0 var(--depth) 0 var(--edge), var(--shadow-control); }
+.button[aria-pressed='true'] { --face: var(--selected-bg); --label: var(--selected-text); }
+.label { overflow: hidden; text-overflow: ellipsis; }
+@keyframes pop { 40% { scale: 1.06; } }

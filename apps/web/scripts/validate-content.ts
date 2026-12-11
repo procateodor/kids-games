@@ -1,43 +1,133 @@
-// Content validator (doc 05 §9). Phase 1 form: every content JSON parses, the two voice files have the same
-// ids, the curriculum registry parses, the index is current. Grows with Phases 4–6.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+// Content validator (doc 05 §9). Runs in Node: it imports engine `logic/index.ts` files and nothing else.
+//   tsx scripts/validate-content.ts            check (CI)
+//   tsx scripts/validate-content.ts --release  also fail on missing, stale or unreviewed audio (doc 09 §4)
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, basename } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { levelEnvelope } from '../src/engine-kit/level-schema';
+import type { EngineLogic, LevelEnvelope } from '../src/engine-kit/types';
 import { indexText } from './build-level-index';
 
-const CONTENT = join(import.meta.dirname, '../src/content');
+/** Engines whose logic is not written yet: their levels are reported, not failed (doc 13 Phase 4, task 10). */
+const PENDING_ENGINES: string[] = ['grid-navigation', 'number-balance'];
+
+const ROOT = join(import.meta.dirname, '..');
+const CONTENT = join(ROOT, 'src/content');
+const LEVELS = join(ROOT, '../../content/levels');      // every level, free and plus
+const release = process.argv.includes('--release');
 const errors: string[] = [];
+const warnings: string[] = [];
+const err = (where: string, msg: string) => errors.push(`${where}: ${msg}`);
 
-function walk(dir: string): string[] {
-  return readdirSync(dir).flatMap((f) => {
-    const p = join(dir, f);
-    return statSync(p).isDirectory() ? walk(p) : p.endsWith('.json') ? [p] : [];
-  });
-}
-const parsed = new Map<string, unknown>();
-for (const file of walk(CONTENT)) {
-  try { parsed.set(file, JSON.parse(readFileSync(file, 'utf8'))); }
-  catch (e) { errors.push(`${file}: ${(e as Error).message}`); }
+const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => {
+  const p = join(dir, f);
+  return statSync(p).isDirectory() ? walk(p) : p.endsWith('.json') ? [p] : [];
+});
+for (const f of walk(CONTENT)) { try { JSON.parse(readFileSync(f, 'utf8')); } catch (e) { err(f, (e as Error).message); } }
+
+const lines = {
+  ro: JSON.parse(readFileSync(join(CONTENT, 'voice/lines.ro.json'), 'utf8')).lines as Record<string, string>,
+  en: JSON.parse(readFileSync(join(CONTENT, 'voice/lines.en.json'), 'utf8')).lines as Record<string, string>,
+};
+if (Object.keys(lines.ro).sort().join() !== Object.keys(lines.en).sort().join()) err('voice', 'ro and en id sets differ');
+const registry = JSON.parse(readFileSync(join(CONTENT, 'curriculum/competencies.ro.json'), 'utf8')) as { competencies: { id: string; grades: string[] }[] };
+const competence = new Map(registry.competencies.map((c) => [c.id, c]));
+const MOTIFS: Record<string, string[]> = {
+  nav: ['carrot', 'burrow', 'rock', 'bush', 'butterfly'],
+  bal: ['apple', 'number-block', 'scale', 'sack', 'bear-paw'],
+};
+const words = (s: string) => s.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
+// ------------------------------------------------------------ engines (logic only)
+type AnyLogic = EngineLogic<unknown, unknown, unknown, { type: string }>;
+const engines = new Map<string, AnyLogic>();
+for (const dir of existsSync(join(ROOT, 'src/engines')) ? readdirSync(join(ROOT, 'src/engines')) : []) {
+  const entry = join(ROOT, 'src/engines', dir, 'logic/index.ts');
+  if (existsSync(entry)) engines.set(dir, (await import(pathToFileURL(entry).href)).default as AnyLogic);
 }
 
-const voice = (lang: string) => parsed.get(join(CONTENT, `voice/lines.${lang}.json`)) as { lines: Record<string, string> } | undefined;
-const ro = voice('ro');
-const en = voice('en');
-if (!ro || !en) errors.push('voice: lines.ro.json or lines.en.json missing');
-else {
-  const a = Object.keys(ro.lines).sort().join();
-  const b = Object.keys(en.lines).sort().join();
-  if (a !== b) errors.push('voice: ro and en id sets differ');
-}
-if (!parsed.get(join(CONTENT, 'curriculum/competencies.ro.json'))) errors.push('curriculum: registry missing');
+// ------------------------------------------------------------ levels
+const levels: LevelEnvelope[] = [];
+for (const file of walk(LEVELS)) {
+  const raw = JSON.parse(readFileSync(file, 'utf8'));
+  const parsed = levelEnvelope.safeParse(raw);
+  const where = basename(file);
+  if (!parsed.success) { parsed.error.issues.forEach((i) => err(where, `${i.path.join('.')}: ${i.message}`)); continue; }
+  const l = parsed.data as LevelEnvelope;
+  levels.push(l);
+  if (`${l.id}.json` !== where) err(where, `id ${l.id} does not match the file name`);
+  for (const c of l.competencies) {
+    const reg = competence.get(c.ref);
+    if (!reg) err(l.id, `unknown competence ${c.ref}`);
+    else if (c.alignment === 'direct' && !reg.grades.some((g) => (l.grades as string[]).includes(g))) err(l.id, `direct link ${c.ref} to a grade the level is not tagged for`);
+  }
+  const voices: Array<[string, { ro: string; en: string } | null]> = [
+    [l.instruction.voice, l.instruction.text], ...l.hints.map((h) => [h.voice, h.text] as [string, { ro: string; en: string }]), [l.success.voice, null],
+  ];
+  for (const [id, text] of voices) {
+    for (const lang of ['ro', 'en'] as const) {
+      if (!(id in lines[lang])) { err(l.id, `voice ${id} missing in lines.${lang}.json`); continue; }
+      if (text && text[lang] !== lines[lang][id]) err(l.id, `caption of ${id} (${lang}) differs from the script`);
+    }
+  }
+  for (const lang of ['ro', 'en'] as const) {
+    if (l.ageBand === '3-6' && words(l.instruction.text[lang]) > 12) err(l.id, `instruction over 12 words (${lang})`);
+    for (const h of l.hints) if (words(h.text[lang]) > 16) err(l.id, `hint over 16 words (${lang})`);
+    if (words(l.instruction.text[lang]) > 16) err(l.id, `instruction over 16 words (${lang})`);
+    if (/[şţŞŢ]/.test(JSON.stringify(l))) err(l.id, 'cedilla letter');
+  }
+  const [motif, bg] = l.success.sticker.split('/');
+  const prefix = l.id.split('-')[0]!;
+  if (!MOTIFS[prefix]?.includes(motif!) || !['sun', 'violet', 'mint'].includes(bg!)) err(l.id, `unknown sticker ${l.success.sticker}`);
 
-const levels = [...parsed.keys()].filter((p) => /levels\/[^/]+\/[a-z]+-\d{2}\.json$/.test(p));
-const indexPath = join(CONTENT, 'levels/index.generated.json');
-try {
-  if (readFileSync(indexPath, 'utf8') !== indexText()) errors.push('levels/index.generated.json is out of date: run npm run build:index');
-} catch { errors.push('levels/index.generated.json missing: run npm run build:index'); }
-
-if (errors.length) {
-  errors.forEach((e) => console.error(e));
-  process.exit(1);
+  // engine pass (Phases 5–6)
+  const engine = engines.get(l.engine);
+  if (!engine) {
+    if (PENDING_ENGINES.includes(l.engine)) continue;
+    err(l.id, `engine ${l.engine} has no logic/index.ts`);
+    continue;
+  }
+  const cfg = engine.configSchema.safeParse(l.config);
+  if (!cfg.success) { cfg.error.issues.forEach((i) => err(l.id, `config.${i.path.join('.')}: ${i.message}`)); continue; }
+  for (const p of engine.lint(cfg.data, l)) err(l.id, p);
+  const solved = engine.solve(cfg.data);
+  if (!solved.solvable) err(l.id, 'not solvable');
+  let st = engine.init(cfg.data);
+  for (const a of solved.script) st = engine.reduce(st, a, cfg.data).state;
+  if (!engine.evaluate(st, cfg.data).solved) err(l.id, 'replaying the solver script does not solve the level');
+  const anchors = [...l.hints.map((h) => h.highlight), ...(l.demo ? (l.demo.kind === 'ghost-tap' ? [l.demo.target] : l.demo.kind === 'ghost-drag' ? [l.demo.from, l.demo.to] : [...l.demo.commands.map((c) => `command:${c}`), l.demo.thenTap]) : [])];
+  for (const a of anchors) if (!engine.anchorPattern.test(a)) err(l.id, `anchor ${a} is not one the engine provides`);
+  if (JSON.stringify(l.verified) !== JSON.stringify(solved.facts)) err(l.id, `verified block out of date: ${JSON.stringify(solved.facts)}`);
 }
-console.log(`validate:content: ${levels.length} level(s), ${Object.keys(ro!.lines).length} voice lines per language, ok`);
+// order gap-free per game; duplicate stickers
+const byGame = new Map<string, LevelEnvelope[]>();
+levels.forEach((l) => byGame.set(l.gameId, [...(byGame.get(l.gameId) ?? []), l]));
+for (const [game, ls] of byGame) {
+  const orders = ls.map((l) => l.order).sort((a, b) => a - b);
+  orders.forEach((o, i) => { if (o !== i + 1) err(game, `order is not gap-free (${orders.join(',')})`); });
+  const st = ls.map((l) => l.success.sticker);
+  if (new Set(st).size !== st.length) warnings.push(`${game}: two levels share a sticker`);
+}
+// games: engine exists or is pending; bands match level age bands
+for (const f of readdirSync(join(CONTENT, 'games'))) {
+  const g = JSON.parse(readFileSync(join(CONTENT, 'games', f), 'utf8'));
+  if (!engines.has(g.engine) && !PENDING_ENGINES.includes(g.engine)) err(f, `engine ${g.engine} does not exist`);
+  const ls = (byGame.get(g.id) ?? []).sort((a, b) => a.order - b.order);
+  if (!ls.length) err(f, 'no levels');
+  for (const l of ls) {
+    let band = 0;
+    g.bands.forEach((b: { fromOrder: number }, i: number) => { if (l.order >= b.fromOrder) band = i; });
+    if (g.bands[band].ageBand !== l.ageBand) err(l.id, `age band ${l.ageBand} differs from its band in ${f}`);
+  }
+}
+try { if (readFileSync(join(CONTENT, 'levels/index.generated.json'), 'utf8') !== indexText()) err('index', 'out of date: run npm run build:index'); }
+catch { err('index', 'missing: run npm run build:index'); }
+if (release) {
+  const manifest = JSON.parse(readFileSync(join(CONTENT, 'audio-manifest.json'), 'utf8'));
+  for (const id of Object.keys(lines.ro)) if (!manifest.voice?.ro?.[id] || manifest.voice.ro[id].stale || !manifest.voice.ro[id].reviewed) err('release', `voice ro ${id} missing, stale or unreviewed`);
+}
+
+warnings.forEach((w) => console.warn(`warning  ${w}`));
+if (errors.length) { errors.forEach((e) => console.error(e)); console.error(`\n${errors.length} error(s)`); process.exit(1); }
+const pending = levels.filter((l) => !engines.has(l.engine)).length;
+console.log(`validate:content: ${levels.length} level(s) valid${pending ? ` (${pending} with engine pending)` : ''}, ${Object.keys(lines.ro).length} voice lines per language`);

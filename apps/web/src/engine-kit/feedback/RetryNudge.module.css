@@ -1,0 +1,5 @@
+.bubble { position: absolute; width: 220px; height: 120px; display: grid; place-items: center; border-radius: 28px; z-index: 25;
+  background: var(--surface-card); box-shadow: 0 6px 0 var(--plate-edge); pointer-events: none; animation: pop 260ms var(--ease-out) 100ms both; }
+.bubble::after { content: ''; position: absolute; bottom: -24px; left: calc(50% - 14px); border: 14px solid transparent; border-top: 14px solid var(--surface-card); border-bottom-width: 14px; }
+.disc { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--status-retry-bg); color: var(--status-retry-text); }
+@keyframes pop { from { opacity: 0; scale: 0; } }

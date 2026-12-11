@@ -1,0 +1,57 @@
+{
+  "start": "Începe",
+  "startGame": "Începe jocul",
+  "loading": "Se pregătește nivelul…",
+  "banner": {
+    "replay": "Repetă instrucțiunea: {{text}}"
+  },
+  "hud": {
+    "exit": "Ieși din joc",
+    "hint": "Indiciu",
+    "soundOff": "Oprește sunetul",
+    "soundOn": "Pornește sunetul",
+    "soundUnavailable": "Sunetul nu este disponibil",
+    "restart": "Reia nivelul",
+    "teacher": "Comenzi pentru profesor",
+    "dots": "Nivelul {{order}} din {{total}}, {{done}} rezolvate"
+  },
+  "teacher": {
+    "title": "Comenzi pentru profesor",
+    "levels": "Niveluri",
+    "previous": "Nivelul anterior",
+    "next": "Nivelul următor",
+    "close": "Închide",
+    "replay": "Repetă instrucțiunea",
+    "hint": "Indiciu",
+    "restart": "De la capăt",
+    "sound": "Sunet",
+    "voice": "Voce",
+    "speed": "Viteză",
+    "normal": "Normal",
+    "slow": "Lent",
+    "fullscreen": "Ecran complet",
+    "fullscreenExit": "Ieși din ecran complet",
+    "exit": "Ieși din joc"
+  },
+  "success": {
+    "title": "Bravo!",
+    "newSticker": "Ai câștigat un abțibild nou!",
+    "replay": "Ai rezolvat din nou nivelul.",
+    "bandTitle": "Ai terminat «{{band}}»!",
+    "bandCaption": "Urmează «{{next}}».",
+    "gameTitle": "Ai terminat tot jocul!",
+    "gameCaption": "Toate abțibildurile jocului sunt în album.",
+    "next": "Mai departe",
+    "again": "Din nou",
+    "album": "Vezi albumul",
+    "announce": "Nivel terminat. Ai câștigat un abțibild."
+  },
+  "error": {
+    "notFound": "Nu găsim acest nivel.",
+    "invalid": "Nivelul acesta are o problemă.",
+    "engineLoad": "Jocul nu s-a descărcat încă. Conectează-te o dată la internet.",
+    "crash": "Hopa, ceva n-a mers.",
+    "retry": "Încearcă din nou",
+    "restart": "Reia nivelul"
+  }
+}

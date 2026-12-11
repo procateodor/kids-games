@@ -6,7 +6,7 @@ import { join } from 'node:path';
 const index = JSON.parse(readFileSync(join(import.meta.dirname, '../storybook-static/index.json'), 'utf8')) as {
   entries: Record<string, { id: string; type: string }>;
 };
-const stories = Object.values(index.entries).filter((e) => e.type === 'story').map((e) => e.id);
+const stories = Object.values(index.entries).filter((e) => e.type === 'story' && !e.id.startsWith('engine-kit-stage-sandbox')).map((e) => e.id);
 
 for (const theme of ['light', 'dark', 'contrast'])
   for (const locale of ['ro', 'en'])

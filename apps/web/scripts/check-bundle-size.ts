@@ -35,3 +35,8 @@ if (css > 40 * 1024) fails.push('CSS over budget');
 const fonts = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.woff2')) : [];
 console.log(`fonts       ${fonts.length} file(s)`);
 if (fails.length) { fails.forEach((f) => console.error(f)); process.exit(1); }
+
+// The fixture engine never reaches a production bundle (doc 13 Phase 4 acceptance).
+const leaked = readdirSync(assets).filter((f) => f.endsWith('.js') && /tap-count|fx\/tapped/.test(readFileSync(join(assets, f), 'utf8')));
+if (leaked.length) { console.error(`fixture engine found in ${leaked.join(', ')}`); process.exit(1); }
+console.log('fixtures    none in dist');

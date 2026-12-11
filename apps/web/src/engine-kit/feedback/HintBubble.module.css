@@ -1,0 +1,7 @@
+.layer { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.ring { position: absolute; border: 8px solid var(--sun-400); box-shadow: 0 0 0 4px var(--white); animation: ring 1000ms ease-in-out 4 alternate; }
+.plate { position: absolute; min-height: 88px; display: flex; align-items: center; justify-content: center; padding: 8px 28px;
+  border-radius: 28px; background: var(--surface-card); color: var(--text-primary); font: 700 36px/1.15 var(--font-display);
+  box-shadow: 0 6px 0 var(--plate-edge); text-align: center; animation: pop 260ms var(--ease-out); }
+@keyframes ring { to { scale: 1.08; opacity: 0.6; } }
+@keyframes pop { from { opacity: 0; scale: 0.9; translate: 0 8px; } }

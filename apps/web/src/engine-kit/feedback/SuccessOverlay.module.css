@@ -1,0 +1,11 @@
+.scrim { position: absolute; inset: 0; z-index: 40; background: rgba(27, 24, 56, 0.35); animation: fade 200ms linear; }
+.panel { position: absolute; left: 360px; top: 150px; width: 880px; height: 620px; border-radius: 40px; background: var(--surface-card);
+  box-shadow: var(--shadow-pop); color: var(--text-primary); }
+.title { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-weight: 800; line-height: 1; margin: 0; }
+.sticker { position: absolute; left: 0; right: 0; top: 170px; height: 160px; display: grid; place-items: center; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 760px; }
+.star { display: grid; place-items: center; border-radius: 50%; background: var(--sun-100); color: var(--sun-600); border: 10px solid var(--white); box-shadow: 0 4px 0 rgba(36,31,71,0.1); }
+.caption { position: absolute; left: 40px; right: 40px; top: 350px; text-align: center; font: 700 30px/1.1 var(--font-display); color: var(--text-secondary); margin: 0; }
+.button, .primaryButton { z-index: 41; font-size: 40px; }
+.button { font-size: 34px; }
+@keyframes fade { from { opacity: 0; } }
