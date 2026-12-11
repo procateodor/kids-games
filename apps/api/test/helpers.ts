@@ -66,3 +66,19 @@ export async function testApp(over: { env?: Record<string, string>; limits?: Lim
 export const cookiesOf = (res: Response) => res.headers.getSetCookie().map((c) => c.split(';')[0] ?? '').filter((c) => c && !c.endsWith('=')).join('; ');
 
 export const json = { 'Content-Type': 'application/json', Origin: ORIGIN };
+
+/** An adult signed up and verified through the real library; returns the session cookie. Needs `testApp({ auth: true })`. */
+export async function verifiedAdult(t: Awaited<ReturnType<typeof testApp>>, email: string, password = 'livada-cu-meri-42') {
+  const res = await t.app.request('/api/auth/sign-up/email', {
+    method: 'POST', headers: json,
+    body: JSON.stringify({ name: 'Profesor', email, password, locale: 'ro', accept: { terms: true, privacy: true } }),
+  });
+  if (res.status !== 200) throw new Error(`sign-up ${res.status}`);
+  const mail = t.mails().filter((m) => m.to === email && m.message.template === 'verify').at(-1)!;
+  const url = new URL((mail.message.data as { url: string }).url);
+  return cookiesOf(await t.app.request(url.pathname + url.search, { headers: { Origin: ORIGIN } }));
+}
+
+/** A JSON request with a session cookie. */
+export const as = (cookie: string, method: string, body?: unknown): RequestInit =>
+  ({ method, headers: { ...json, Cookie: cookie }, body: body === undefined ? undefined : JSON.stringify(body) });

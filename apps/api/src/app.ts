@@ -10,12 +10,14 @@ import type { Db } from './db/client';
 import type { Queue } from './jobs/queue';
 import { AppError, problem } from './lib/errors';
 import { healthRoutes, requestIds, requestLog, type Logger, type Readiness } from './lib/logger';
-import { clientVersion, maintenanceGate } from './lib/middleware';
+import { clientVersion, maintenanceGate, maxBody } from './lib/middleware';
 import { limit, type Limiters } from './lib/rate-limit';
 import { originGuard, securityHeaders } from './lib/security';
 import type { Switches } from './lib/switches';
 import { accountRoutes } from './modules/accounts/routes';
 import { privacyRoutes } from './modules/privacy/routes';
+import { classRoutes } from './modules/classes/routes';
+import { syncRoutes } from './modules/sync/routes';
 import { systemRoutes } from './modules/system/routes';
 
 export type AppEnv = { Variables: { requestId: string; actorRef?: string; actor: Actor } };
@@ -51,8 +53,10 @@ export function createV1(deps: Deps) {
     .use(resolveActor(deps.identity ?? ANONYMOUS_IDENTITY))               // 10
     .route('/', systemRoutes(deps))
     .route('/', accountRoutes(deps))
-    .route('/', privacyRoutes(deps));
-  // …one `.route()` per module as later phases add them: classes, sync, children, orgs, devices, billing, content, admin
+    .route('/', privacyRoutes(deps))
+    .route('/', classRoutes(deps))
+    .route('/', syncRoutes(deps));
+  // …one `.route()` per module as later phases add them: children, orgs, devices, billing, content, admin
 }
 export type AppType = ReturnType<typeof createV1>;
 
@@ -71,6 +75,9 @@ export function createApp(deps: Deps) {
     hstsMaxAge: env.APP_ENV === 'production' || env.APP_ENV === 'staging' ? 63_072_000 : 0,
   }));
   app.use('/api/*', limit(deps.limits, 'flood', hops));                   // 4  per address, in memory
+  const syncBody = maxBody('sync');
+  const defaultBody = maxBody();
+  app.use('/api/*', (c, next) => (c.req.path === '/api/v1/sync' ? syncBody : defaultBody)(c, next));   // 13, before any parsing
 
   app.route('/api', healthRoutes(deps.ready, env.RELEASE));               // healthz, readyz
   if (deps.authHandler) app.route('/api/auth', authRoutes({ ...deps, authHandler: deps.authHandler }));   // 5  before maintenance

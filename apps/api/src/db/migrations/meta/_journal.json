@@ -15,6 +15,13 @@
       "when": 1796964628154,
       "tag": "0001_auth_email_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796974401517,
+      "tag": "0002_classes_sync",
+      "breakpoints": true
     }
   ]
 }

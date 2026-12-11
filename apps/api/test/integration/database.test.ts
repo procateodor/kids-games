@@ -8,6 +8,8 @@ import { startQueue } from '../../src/jobs/queue';
 import { createLimiters } from '../../src/lib/rate-limit';
 import { createReadiness } from '../../src/lib/readiness';
 import { createSwitches } from '../../src/lib/switches';
+import { sync } from '../../src/modules/sync/service';
+import { newId, type SyncEvent } from '@poiana/shared';
 import { captureLog, testEnv } from '../helpers';
 
 /**
@@ -61,7 +63,7 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
     await runMigrations(dbUrl(), DIR);
     const pool = new pg.Pool({ connectionString: dbUrl(), max: 1 });
     const tables = (await pool.query("select table_name from information_schema.tables where table_schema = 'public' order by 1")).rows.map((r) => r.table_name as string);
-    expect(tables).toEqual(['account', 'auth_rate_limit', 'consent', 'email_log', 'feature_switch', 'rate_limit', 'session', 'two_factor', 'user', 'verification']);
+    expect(tables).toEqual(['account', 'auth_rate_limit', 'class', 'class_level_state', 'consent', 'email_log', 'feature_switch', 'progress_event', 'rate_limit', 'session', 'two_factor', 'user', 'verification']);
     const id = (await pool.query('select uuidv7()::text as id')).rows[0].id as string;
     expect(id).toMatch(/^[0-9a-f-]{14}7/);
     await pool.end();
@@ -94,5 +96,34 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
     expect(seen).toEqual([{ n: 1 }]);
     await queue.stop();
     expect(queue.started()).toBe(false);
+  });
+
+  it('concurrent syncs to one class: a device reading by cursor sees every event exactly once', async () => {
+    const { pool, db } = createDb(dbUrl(), 10);
+    const [owner] = (await pool.query("insert into \"user\" (id, name, email, email_verified, created_at, updated_at) values ($1, 'T', 't@example.test', true, now(), now()) returning id", [newId()])).rows as { id: string }[];
+    const [cls] = (await pool.query('insert into class (owner_id, name) values ($1, $2) returning id', [owner!.id, 'Concurentă'])).rows as { id: string }[];
+    const now = new Date();
+    const ev = (i: number): SyncEvent => ({ type: 'attempt.completed', id: newId(now.getTime() - 100_000 + i), levelId: `nav-0${1 + (i % 9)}`, gameId: 'drumul-lui-tup',
+      occurredAt: new Date(now.getTime() - 100_000 + i).toISOString(), durationMs: 1000, moves: 1, runs: 1, retries: 0, hintsShown: 0, restarts: 0 });
+    const all = Array.from({ length: 200 }, (_, i) => ev(i));
+    // A reader polls by cursor while 20 writers send 10 events each at the same time.
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    let writing = true;
+    const reader = (async () => {
+      while (writing || cursor === null) {
+        const r = await sync(db, owner!.id, { classId: cls!.id, cursor, events: [] }, now);
+        seen.push(...r.changes.map((e) => e.id)); cursor = r.cursor;
+      }
+      for (;;) { const r = await sync(db, owner!.id, { classId: cls!.id, cursor, events: [] }, now); seen.push(...r.changes.map((e) => e.id)); cursor = r.cursor; if (!r.more) break; }
+    })();
+    await Promise.all(Array.from({ length: 20 }, (_, w) => sync(db, owner!.id, { classId: cls!.id, cursor: null, events: all.slice(w * 10, w * 10 + 10) }, now)));
+    writing = false;
+    await reader;
+    expect(seen.length).toBe(200);
+    expect(new Set(seen).size).toBe(200);
+    const states = (await pool.query('select sum(completions)::int as n from class_level_state where class_id = $1', [cls!.id])).rows[0] as { n: number };
+    expect(states.n).toBe(200);
+    await pool.end();
   });
 });

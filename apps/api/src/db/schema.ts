@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, boolean, index, integer, pgTable, text, timestamp, varchar } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, index, integer, pgTable, primaryKey, text, timestamp, varchar } from 'drizzle-orm/pg-core';
 import { user as authUser } from './auth-schema';
 
 /**
@@ -57,3 +57,57 @@ export const consent = pgTable('consent', {
   version: text('version').notNull(),
   acceptedAt: timestamp('accepted_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
 }, (t) => [index('consent_user_idx').on(t.userId)]);
+
+/**
+ * Classes (doc 13 Phase 15, doc 10 §7): owned by one adult; a name and nothing about the children. `resetAt` is the
+ * newest „Șterge progresul”: attempts that started at or before it do not count. Archived classes keep their progress
+ * and still accept events, so a device that played offline loses nothing (D-074).
+ */
+export const schoolClass = pgTable('class', {
+  id: text('id').primaryKey().default(sql`uuidv7()`),
+  ownerId: text('owner_id').notNull().references(() => authUser.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
+  resetAt: timestamp('reset_at', { withTimezone: true, mode: 'date' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+}, (t) => [index('class_owner_idx').on(t.ownerId)]);
+
+/**
+ * Progress events (doc 10 §7.4): append-only, with the id the device made, so a repeat is recognised. `seq` orders
+ * them as the server received them and is the sync cursor. No child identity, address or free text.
+ */
+export const progressEvent = pgTable('progress_event', {
+  id: text('id').primaryKey(),
+  classId: text('class_id').notNull().references(() => schoolClass.id, { onDelete: 'cascade' }),
+  seq: bigserial('seq', { mode: 'number' }).notNull().unique(),
+  type: text('type').notNull(),
+  levelId: text('level_id'),
+  gameId: text('game_id'),
+  occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' }).notNull(),
+  durationMs: integer('duration_ms').notNull().default(0),
+  moves: integer('moves').notNull().default(0),
+  runs: integer('runs').notNull().default(0),
+  retries: integer('retries').notNull().default(0),
+  hintsShown: integer('hints_shown').notNull().default(0),
+  restarts: integer('restarts').notNull().default(0),
+  receivedAt: timestamp('received_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+}, (t) => [index('progress_event_class_seq_idx').on(t.classId, t.seq), index('progress_event_class_occurred_idx').on(t.classId, t.occurredAt)]);
+
+/**
+ * The materialised state per class and level (doc 10 §5.2's `LevelProgress`): sums, the earliest completion and the
+ * latest play, over the attempts after the class's reset. Built only from order-independent operations.
+ */
+export const classLevelState = pgTable('class_level_state', {
+  classId: text('class_id').notNull().references(() => schoolClass.id, { onDelete: 'cascade' }),
+  levelId: text('level_id').notNull(),
+  gameId: text('game_id').notNull(),
+  completions: integer('completions').notNull().default(0),
+  firstCompletedAt: timestamp('first_completed_at', { withTimezone: true, mode: 'date' }),
+  lastPlayedAt: timestamp('last_played_at', { withTimezone: true, mode: 'date' }).notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  retries: integer('retries').notNull().default(0),
+  hintsShown: integer('hints_shown').notNull().default(0),
+  abandons: integer('abandons').notNull().default(0),
+  durationMs: bigint('duration_ms', { mode: 'number' }).notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.classId, t.levelId] })]);

@@ -16,16 +16,18 @@ export const LIMIT_CLASSES = {
   telemetry: { points: 30, duration: 60 },
   /** Wrong passwords for one account (doc 17 §10): the sixth attempt within 15 minutes is refused. Keyed by an HMAC of the address. */
   signInFailures: { points: 5, duration: 900 },
+  /** Classes and sync, per signed-in adult: a board syncing after every level and a teacher's screens stay far below. */
+  sync: { points: 120, duration: 60 },
 } as const;
 export type LimitClass = keyof typeof LIMIT_CLASSES;
 export type Limiters = Record<LimitClass, RateLimiterAbstract | null>;
 
 /** `pool` null (tests, or `RATE_LIMIT_ENABLED=false`): only the in-memory flood guard. */
 export function createLimiters(pool: pg.Pool | null, enabled = true): Limiters {
-  if (!enabled) return { flood: null, public: null, telemetry: null, signInFailures: null };
+  if (!enabled) return { flood: null, public: null, telemetry: null, signInFailures: null, sync: null };
   const pgLimiter = (name: LimitClass) =>
     pool ? new RateLimiterPostgres({ storeClient: pool, storeType: 'pool', tableName: 'rate_limit', tableCreated: true, clearExpiredByTimeout: true, keyPrefix: name, ...LIMIT_CLASSES[name] }) : new RateLimiterMemory({ keyPrefix: name, ...LIMIT_CLASSES[name] });
-  return { flood: new RateLimiterMemory({ keyPrefix: 'flood', ...LIMIT_CLASSES.flood }), public: pgLimiter('public'), telemetry: pgLimiter('telemetry'), signInFailures: pgLimiter('signInFailures') };
+  return { flood: new RateLimiterMemory({ keyPrefix: 'flood', ...LIMIT_CLASSES.flood }), public: pgLimiter('public'), telemetry: pgLimiter('telemetry'), signInFailures: pgLimiter('signInFailures'), sync: pgLimiter('sync') };
 }
 
 /** Applies one class, keyed by the actor once it is known, else by address; 429 with Retry-After (doc 16 §4.7). */
