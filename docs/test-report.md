@@ -17,8 +17,8 @@ Nothing here is a statement that the app complies with any law or standard. Lega
 | Lint, type-check, build | pass |
 | Unit and component tests (`npm test`) | 301 tests pass; coverage thresholds met (§3) |
 | Content validator | all 30 levels pass; 12 broken fixtures each fail with the expected error |
-| End-to-end, desktop / tablet / whiteboard / performance | E2E_RESULT |
-| Stories e2e (`npm run e2e:stories`) | STORIES_RESULT |
+| End-to-end, desktop / tablet / whiteboard / performance | 246 passed, 350 skipped by design (a suite runs only in its project), 0 failed; plus the old-browser test, added later and run on its own: passed |
+| Stories e2e (`npm run e2e:stories`) | 113 passed |
 | Bundle budgets | met (§4) |
 | Frame budget under 4× CPU throttle | met: worst frame 33 ms against 50 ms (§5) |
 | Real devices (doc 14 §5) | **none tested**: no board, tablet, iPad, phone, Firefox or Chrome 109 was available (§6) |
@@ -68,7 +68,7 @@ Coverage is measured with `@vitest/coverage-v8`. The thresholds below make `npm 
 |---|---|---|
 | Engine logic (`src/engines/*/logic`) | 95 % lines and branches | 100 % lines, 96.8 % branches |
 | Engine kit (`src/engine-kit`) | 85 % lines | 86.7 % lines |
-| Platform (`src/platform`) | 85 % lines | 92.9 % lines |
+| Platform (`src/platform`) | 85 % lines | 92.7 % lines |
 
 Writing these tests found one bug. Lifting a second finger during a drag ended the drag; this is fixed (D-052).
 
@@ -76,11 +76,11 @@ Writing these tests found one bug. Lifting a second finger during a drag ended t
 
 | Budget | Limit | Measured |
 |---|---|---|
-| Initial JavaScript (gzip) | 230 kB | SIZE_INITIAL |
-| Engine chunk, `grid-navigation` (gzip) | 70 kB | SIZE_NAV |
-| Engine chunk, `number-balance` (gzip) | 70 kB | SIZE_BAL |
-| CSS (gzip) | 40 kB | SIZE_CSS |
-| Precache | 12 MB | SIZE_PRECACHE |
+| Initial JavaScript (gzip) | 230 kB | 189.1 kB |
+| Engine chunk, `grid-navigation` (gzip) | 70 kB | 12.3 kB |
+| Engine chunk, `number-balance` (gzip) | 70 kB | 16.3 kB |
+| CSS (gzip) | 40 kB | 23.3 kB |
+| Precache | 12 MB | 1.70 MB (130 files; effects 0.18 MB; voice 0 MB) |
 | Fixture engine in `dist` | none | none |
 
 The precache is small because no voice files exist yet (D-030). With all 206 voice files the precache will grow, and it must be measured again.
@@ -140,7 +140,7 @@ The automated gate was zero serious or critical axe violations: 28 of 28 checks 
 
 | Line | Status | Evidence or reason |
 |---|---|---|
-| `nav-16.json` adds a playable level with no code change | **Not done in Phase 11** | the level index is built from the folder (`scripts/build-level-index.ts`), and the 15 levels per game load from it. The manual add-and-delete was not repeated in this phase. |
+| `nav-16.json` adds a playable level with no code change | **Verified** | `nav-15` was copied to `content/levels/drumul-lui-tup/nav-16.json`, the source that `content/build.mjs` copies into `src/content/levels`, with a new id, order and title. After a build, the second age tab of the game page listed 8 levels instead of 7, and a temporary e2e test completed `nav-16` from the library. Both files were then deleted. |
 | A game is added by adding files only | **Partly** | the fixture engine of Phase 4 loads through the registry glob in unit tests (`GameHost.test.tsx`). The manual copy-an-engine check was not done; doc 13 says the real proof is the first MVP step. |
 | No `__fixtures__` file in the production build | **Verified** | `npm run size` prints „fixtures none in dist” and fails otherwise |
 | Logic imports neither React, the DOM nor other folders | **Verified** | lint rule on `src/engines/*/logic/**` (`eslint.config.js`) |
@@ -224,7 +224,6 @@ The questions of doc 11 §B.4 and doc 21 §8 are not answered here, and nothing 
 - **Sound effects:** they are placeholders (D-029).
 - **Visual baselines:** not committed (D-056). They should be taken on the CI image, in a commit whose message starts with `visual:`.
 - **Manual checks of doc 14 §7 not done in this phase:**
-  - `nav-16` add-and-delete;
   - copy-an-engine;
   - four keyboard-only levels;
   - sound-off on both engines;

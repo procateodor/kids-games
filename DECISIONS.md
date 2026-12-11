@@ -75,3 +75,24 @@ Choices made where the blueprint was silent, contradictory or could not be follo
 ## Phase 10 reviews (2026-12-11)
 
 **Teacher-facing review.** No teacher was available to this work, so the report was reviewed against its own two questions, „what did we practise” and „what is left”, on a fixture history and in the e2e flow. *What did we practise*: the tiles (games played, levels finished „n din 30” with the same number as stickers, play time, last activity), one strip and one table per game, and „Competențe exersate” with the official wording from the registry, the source and grades, the alignment badge and „n din m niveluri terminate”. *What is left*: the strip shows every level, including those never played („Nivelul 9 nu a fost jucat încă.”); competences with no finished level are folded under „Încă neexersate (n)”; „A dat bătăi de cap” lists levels by the printed rule, with the level's new concept as a cue. Nothing ranks, scores or names a child: every number is a count, a sum or the printed rule, and the only free text is the class name, whose field already asks not to type children's names. Open for the first teacher pilot: whether the report reads from three metres in classroom mode (not measured here), the print layout on a real printer, and opening the CSV in Excel and LibreOffice with a Romanian locale (the file was checked by parsing: BOM, semicolons, quoting, diacritics). Not done: the „node completes” and „path segment fills” animations of doc 08 §3.3 on the details page (cosmetic; the album drop-in, the counter and the coverage bars are done).
+
+## Phase 11 reviews (2026-12-11)
+
+**Test review.** The checks run, and what was not checked, are in `docs/test-report.md`:
+
+- every line of the doc 14 §7 checklist is marked verified, partly or not done, with its evidence;
+- the device matrix records all eight rows as not tested, or as emulation only;
+- the doc 11 §C.9 manual script records the screen-reader steps as not done.
+
+Final run on the committed build:
+
+| Check | Result |
+|---|---|
+| Lint, type-check, build | pass |
+| Unit and component tests | 301 pass |
+| Content validator | pass |
+| End-to-end | 246 passed, 0 failed |
+| Stories | 113 passed |
+| Size budgets | all met |
+
+The `nav-16` add-and-delete check was done once, by hand, and the level file was then removed.
