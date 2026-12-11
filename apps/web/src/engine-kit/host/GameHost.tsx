@@ -27,6 +27,7 @@ import { useEventQueue, type Director } from './useEventQueue';
 import { useHints } from './useHints';
 import { useIdleTimer } from './useIdleTimer';
 import { StartGate } from './StartGate';
+import { samplePerfOnce } from '@/platform/perf/perf';
 import css from './GameHost.module.css';
 
 export type AttemptSummary = Pick<Attempt, 'moves' | 'runs' | 'retries' | 'hintsShown' | 'restarts'> & { durationMs: number };
@@ -57,11 +58,12 @@ const isShared = (e: EngineEventBase): e is SharedEvent => e.type === 'feedback/
 /** Runs one loaded level: session, event queue, hints, audio, success, teacher controls (doc 05 §6, doc 12 §C.3). */
 export function GameHost(props: GameHostProps) {
   const { level } = props.loaded;
+  const { p } = useLocale();
   return (
     <div className={css.host} data-testid="game-host" data-mode={props.mode ?? 'play'} id="game-host">
       <Backdrop theme={((level.config as { theme?: string }).theme ?? 'meadow-morning') as ThemeId} animated={props.mode !== 'preview'} />
       <AudioScope engineId={level.engine}>
-        <Stage label={`${level.title.ro}`}>
+        <Stage label={p(level.title)}>
           <HostInner {...props} />
         </Stage>
       </AudioScope>
@@ -309,6 +311,8 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
   const Scene = engine.Scene;
   const sceneState = session.shown;
   const interactive = !preview && session.phase === 'playing' && !queue.busy && !teacher;
+  // The first level after load measures the frame rate once (doc 11 §D.3.8).
+  useEffect(() => { if (!preview && session.phase === 'playing') void samplePerfOnce(); }, [preview, session.phase]);
   // Low-performance devices pause ambient loops while the event queue plays (doc 08 §8).
   useEffect(() => {
     const html = document.documentElement;

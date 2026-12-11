@@ -25,7 +25,7 @@ export default function CompetencyPicker({ options, onSelect, onClose }: { optio
       <TextField type="search" label={t('filters.search')} value={q} onChange={setQ} />
       {groups.map(([source, items]) => (
         <section key={source} className={css.group}>
-          <h3 className={css.source}>{source}</h3>
+          <h3 className={css.source} lang="ro">{source}</h3>
           <ul className={css.list}>
             {items.map((o) => (
               <li key={o.ref}>

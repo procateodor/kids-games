@@ -1,5 +1,5 @@
 .switch { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-2); border-radius: var(--r-pill); }
-.label { font: var(--type-button-sm); }
+.label { font: var(--type-button-sm); white-space: nowrap; }
 .track { position: relative; width: 64px; height: 36px; border-radius: var(--r-pill); background: var(--field-bg);
   border: var(--border-width) solid var(--border-strong); transition: background 160ms var(--ease-in-out); }
 .thumb { position: absolute; top: 2px; left: 2px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;

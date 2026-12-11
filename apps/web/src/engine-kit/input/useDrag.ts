@@ -101,6 +101,7 @@ export function useDrag(o: UseDragOptions) {
     },
     onPointerUp(e: PointerEvent<HTMLElement>) {
       const d = g.current;
+      if (d && d.pointerId !== e.pointerId) return;          // another finger lifted: the drag goes on (doc 05 §8.1)
       g.current = null;
       const active = pointerPolicy.isActive(e.pointerId, owner);
       pointerPolicy.release(e.pointerId);
@@ -114,6 +115,7 @@ export function useDrag(o: UseDragOptions) {
     },
     onPointerCancel(e: PointerEvent<HTMLElement>) {
       const d = g.current;
+      if (d && d.pointerId !== e.pointerId) return;
       g.current = null;
       pointerPolicy.release(e.pointerId);
       ctx.setCandidate(null);

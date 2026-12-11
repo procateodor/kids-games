@@ -101,5 +101,19 @@
   "rotate": {
     "title": "Turn the phone",
     "body": "The games are played sideways."
+  },
+  "diag": {
+    "title": "Diagnostics",
+    "intro": "For support. Nothing here is sent anywhere.",
+    "browser": "Browser",
+    "viewport": "Window",
+    "pixelRatio": "Pixel density",
+    "fps": "Frames per second (measured)",
+    "notMeasured": "Not measured yet; start a level.",
+    "perf": "Performance mode",
+    "perfLow": "Reduced",
+    "perfNormal": "Normal",
+    "offline": "Offline",
+    "build": "Version"
   }
 }

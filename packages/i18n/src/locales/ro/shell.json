@@ -101,5 +101,19 @@
   "rotate": {
     "title": "Întoarce telefonul",
     "body": "Jocurile se joacă pe lat."
+  },
+  "diag": {
+    "title": "Diagnostic",
+    "intro": "Pentru asistență. Nimic de aici nu este trimis nicăieri.",
+    "browser": "Browser",
+    "viewport": "Fereastră",
+    "pixelRatio": "Densitate pixeli",
+    "fps": "Cadre pe secundă (măsurate)",
+    "notMeasured": "Încă nemăsurat; pornește un nivel.",
+    "perf": "Mod de performanță",
+    "perfLow": "Redus",
+    "perfNormal": "Normal",
+    "offline": "Offline",
+    "build": "Versiune"
   }
 }

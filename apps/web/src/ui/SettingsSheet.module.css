@@ -2,3 +2,7 @@
 .groups section { display: grid; gap: var(--space-3); }
 .heading { font: var(--type-label); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); margin: 0; }
 .helper, .about { font: var(--type-small); color: var(--text-secondary); margin: 0; }
+.diag { display: grid; gap: var(--space-2); margin: 0; font: var(--type-small); }
+.diag div { display: grid; gap: var(--space-1); }
+.diag dt { color: var(--text-secondary); }
+.diag dd { margin: 0; color: var(--text-primary); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }

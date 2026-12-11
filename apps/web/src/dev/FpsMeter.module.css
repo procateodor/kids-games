@@ -1,0 +1,6 @@
+.meter {
+  position: fixed; inset-inline-start: var(--space-2); inset-block-end: var(--space-2); z-index: 9999;
+  padding: var(--space-1) var(--space-2); border-radius: var(--r-sm);
+  background: var(--surface-raised); color: var(--text-primary); border: var(--border-width) solid var(--border-strong);
+  font: var(--type-small); font-variant-numeric: tabular-nums; pointer-events: none;
+}

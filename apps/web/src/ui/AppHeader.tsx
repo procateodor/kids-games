@@ -21,7 +21,8 @@ const NAV: Array<{ to: string; key: 'games' | 'album' | 'progress'; icon: IconNa
 /** On every route except Play (doc 04 §C.1). On `compact` the navigation moves to a bottom bar. */
 export function AppHeader() {
   const { t } = useTranslation('shell');
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  // `?diag=1` opens Settings with the diagnostics panel (doc 11 §D.4).
+  const [settingsOpen, setSettingsOpen] = useState(() => typeof location !== 'undefined' && new URLSearchParams(location.search).get('diag') === '1');
   const [scrolled, setScrolled] = useState(false);
   const classroom = useSettings((s) => s.classroomMode);
   const fs = useFullscreenState();
@@ -50,7 +51,7 @@ export function AppHeader() {
               <IconButton icon={fs.on ? 'fullscreen-exit' : 'fullscreen'} aria-label={t(fs.on ? 'header.fullscreenExit' : 'header.fullscreen')} onClick={fs.toggle} />
             )}
             <span className={css.wide}><LanguageSwitch variant="menu" /></span>
-            <IconButton icon="settings" aria-label={t('header.settings')} onClick={() => setSettingsOpen(true)} />
+            <IconButton icon="settings" data-testid="header-settings" aria-label={t('header.settings')} onClick={() => setSettingsOpen(true)} />
           </div>
         </div>
       </header>

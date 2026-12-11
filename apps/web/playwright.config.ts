@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 const LOCAL_CHROMIUM = process.env.PW_CHROMIUM ?? '/opt/pw-browsers/chromium';
 const launchOptions = existsSync(LOCAL_CHROMIUM) ? { executablePath: LOCAL_CHROMIUM } : {};
 const PORT = Number(process.env.E2E_PORT ?? 4173);
+const PERF = /performance\.spec\.ts$/;
 
 export default defineConfig({
   testDir: './e2e',
@@ -20,9 +21,12 @@ export default defineConfig({
     timeout: 240_000,
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 }, launchOptions } },
-    { name: 'tablet', use: { browserName: 'chromium', viewport: { width: 1280, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1.5, launchOptions } },
-    { name: 'whiteboard', use: { browserName: 'chromium', viewport: { width: 1920, height: 1080 }, hasTouch: true, deviceScaleFactor: 1, launchOptions } },
+    { name: 'desktop', testIgnore: PERF, use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 }, launchOptions } },
+    { name: 'tablet', testIgnore: PERF, use: { browserName: 'chromium', viewport: { width: 1280, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1.5, launchOptions } },
+    { name: 'whiteboard', testIgnore: PERF, use: { browserName: 'chromium', viewport: { width: 1920, height: 1080 }, hasTouch: true, deviceScaleFactor: 1, launchOptions } },
+    // The frame budget is measured with nothing else running: this project starts when the three above have finished
+    // (DECISIONS.md D-055). Alone: `npx playwright test --project=performance --no-deps`.
+    { name: 'performance', testMatch: PERF, dependencies: ['desktop', 'tablet', 'whiteboard'], use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 }, launchOptions } },
     ...(process.env.E2E_WEBKIT ? [{ name: 'ipad', use: { ...devices['iPad (gen 7) landscape'] } }] : []),
   ],
 });

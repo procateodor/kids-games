@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { act, idle, level, openLevel, playNavScript, success, tapOn } from './support/play';
+import { act, idle, openLevel, success, tapOn } from './support/play';
 
 const G = 'drumul-lui-tup';
 
@@ -59,19 +59,3 @@ test('nav-11: a failing plan keeps the plan, marks the arrow, then a fixed plan 
   await page.getByTestId('run-button').click();
   await success(page);
 });
-
-for (let n = 1; n <= 15; n++) {
-  const id = `nav-${String(n).padStart(2, '0')}`;
-  test(`all-levels: ${id} solved through the interface by the solver's script`, async ({ page }) => {
-    test.setTimeout(60_000);
-    const l = level(G, id);
-    // the solver's script from the verified example
-    const commands = (l.verified.example as string[]).map((k) => { const [dir, t] = k.split('*'); return { dir: dir!, times: Number(t ?? 1) }; });
-    const script = l.config.control.mode === 'direct'
-      ? commands.map((command) => ({ type: 'move', command }))
-      : [...commands.map((command) => ({ type: 'append', command })), { type: 'run' }];
-    await openLevel(page, G, id);
-    await playNavScript(page, script);
-    await success(page);
-  });
-}

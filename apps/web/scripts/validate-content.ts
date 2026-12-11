@@ -3,9 +3,8 @@
 //   tsx scripts/validate-content.ts --release  also fail on missing, stale or unreviewed audio (doc 09 §4)
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, basename } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { levelEnvelope } from '../src/engine-kit/level-schema';
-import type { EngineLogic, LevelEnvelope } from '../src/engine-kit/types';
+import type { LevelEnvelope } from '../src/engine-kit/types';
+import { loadEngines, validateLevel, type LevelContext } from './validate-level';
 import { indexText } from './build-level-index';
 
 
@@ -30,74 +29,18 @@ const lines = {
 if (Object.keys(lines.ro).sort().join() !== Object.keys(lines.en).sort().join()) err('voice', 'ro and en id sets differ');
 const registry = JSON.parse(readFileSync(join(CONTENT, 'curriculum/competencies.ro.json'), 'utf8')) as { competencies: { id: string; grades: string[] }[] };
 const competence = new Map(registry.competencies.map((c) => [c.id, c]));
-const MOTIFS: Record<string, string[]> = {
-  nav: ['carrot', 'burrow', 'rock', 'bush', 'butterfly'],
-  bal: ['apple', 'number-block', 'scale', 'sack', 'bear-paw'],
-};
-const words = (s: string) => s.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-
-// ------------------------------------------------------------ engines (logic only)
-type AnyLogic = EngineLogic<unknown, unknown, unknown, { type: string }>;
-const engines = new Map<string, AnyLogic>();
-for (const dir of existsSync(join(ROOT, 'src/engines')) ? readdirSync(join(ROOT, 'src/engines')) : []) {
-  const entry = join(ROOT, 'src/engines', dir, 'logic/index.ts');
-  if (existsSync(entry)) engines.set(dir, (await import(pathToFileURL(entry).href)).default as AnyLogic);
-}
-
-// ------------------------------------------------------------ levels
+// ------------------------------------------------------------ engines (logic only) and levels
+const engines = await loadEngines(ROOT);
+const ctx: LevelContext = { lines, competence, engines };
 const levels: LevelEnvelope[] = [];
 const usedSfx = new Set<string>();
 const usedVoice = new Set<string>();
 for (const file of walk(LEVELS)) {
-  const raw = JSON.parse(readFileSync(file, 'utf8'));
-  const parsed = levelEnvelope.safeParse(raw);
-  const where = basename(file);
-  if (!parsed.success) { parsed.error.issues.forEach((i) => err(where, `${i.path.join('.')}: ${i.message}`)); continue; }
-  const l = parsed.data as LevelEnvelope;
-  levels.push(l);
-  if (`${l.id}.json` !== where) err(where, `id ${l.id} does not match the file name`);
-  for (const c of l.competencies) {
-    const reg = competence.get(c.ref);
-    if (!reg) err(l.id, `unknown competence ${c.ref}`);
-    else if (c.alignment === 'direct' && !reg.grades.some((g) => (l.grades as string[]).includes(g))) err(l.id, `direct link ${c.ref} to a grade the level is not tagged for`);
-  }
-  const voices: Array<[string, { ro: string; en: string } | null]> = [
-    [l.instruction.voice, l.instruction.text], ...l.hints.map((h) => [h.voice, h.text] as [string, { ro: string; en: string }]), [l.success.voice, null],
-  ];
-  for (const [id, text] of voices) {
-    for (const lang of ['ro', 'en'] as const) {
-      if (!(id in lines[lang])) { err(l.id, `voice ${id} missing in lines.${lang}.json`); continue; }
-      if (text && text[lang] !== lines[lang][id]) err(l.id, `caption of ${id} (${lang}) differs from the script`);
-    }
-  }
-  for (const lang of ['ro', 'en'] as const) {
-    if (l.ageBand === '3-6' && words(l.instruction.text[lang]) > 12) err(l.id, `instruction over 12 words (${lang})`);
-    for (const h of l.hints) if (words(h.text[lang]) > 16) err(l.id, `hint over 16 words (${lang})`);
-    if (words(l.instruction.text[lang]) > 16) err(l.id, `instruction over 16 words (${lang})`);
-    if (/[şţŞŢ]/.test(JSON.stringify(l))) err(l.id, 'cedilla letter');
-  }
-  const [motif, bg] = l.success.sticker.split('/');
-  const prefix = l.id.split('-')[0]!;
-  if (!MOTIFS[prefix]?.includes(motif!) || !['sun', 'violet', 'mint'].includes(bg!)) err(l.id, `unknown sticker ${l.success.sticker}`);
-
-  // engine pass (Phases 5–6)
-  const engine = engines.get(l.engine);
-  if (!engine) { err(l.id, `engine ${l.engine} has no logic/index.ts`); continue; }
-  const cfg = engine.configSchema.safeParse(l.config);
-  if (!cfg.success) { cfg.error.issues.forEach((i) => err(l.id, `config.${i.path.join('.')}: ${i.message}`)); continue; }
-  for (const p of engine.lint(cfg.data, l)) err(l.id, p);
-  const declared = engine.audio(cfg.data);
-  declared.sfx.forEach((n) => usedSfx.add(`${l.engine}/${n}`));
-  declared.voice.forEach((id) => { usedVoice.add(id); for (const lang of ['ro', 'en'] as const) if (!(id in lines[lang])) err(l.id, `engine voice ${id} missing in lines.${lang}.json`); });
-  voices.forEach(([id]) => usedVoice.add(id));
-  const solved = engine.solve(cfg.data);
-  if (!solved.solvable) err(l.id, 'not solvable');
-  let st = engine.init(cfg.data);
-  for (const a of solved.script) st = engine.reduce(st, a, cfg.data).state;
-  if (!engine.evaluate(st, cfg.data).solved) err(l.id, 'replaying the solver script does not solve the level');
-  const anchors = [...l.hints.map((h) => h.highlight), ...(l.demo ? (l.demo.kind === 'ghost-tap' ? [l.demo.target] : l.demo.kind === 'ghost-drag' ? [l.demo.from, l.demo.to] : [...l.demo.commands.map((c) => `command:${c}`), l.demo.thenTap]) : [])];
-  for (const a of anchors) if (!engine.anchorPattern.test(a)) err(l.id, `anchor ${a} is not one the engine provides`);
-  if (JSON.stringify(l.verified) !== JSON.stringify(solved.facts)) err(l.id, `verified block out of date: ${JSON.stringify(solved.facts)}`);
+  const r = validateLevel(JSON.parse(readFileSync(file, 'utf8')), basename(file), ctx);
+  errors.push(...r.errors);
+  if (r.level) levels.push(r.level);
+  r.usedSfx.forEach((x) => usedSfx.add(x));
+  r.usedVoice.forEach((x) => usedVoice.add(x));
 }
 // order gap-free per game; duplicate stickers
 const byGame = new Map<string, LevelEnvelope[]>();

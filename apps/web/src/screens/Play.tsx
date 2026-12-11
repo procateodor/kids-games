@@ -17,11 +17,11 @@ import { RotatePrompt } from '@/ui/RotatePrompt';
 import { PlayErrorBoundary } from './Play/PlayErrorBoundary';
 import { useWakeLock } from './Play/useWakeLock';
 import { useFullscreen } from './Play/useFullscreen';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { DEV_TOOLS } from '@/platform/devTools';
 
 /** The reach overlay of Phase 8 exists only in development and in builds made with VITE_DEV_TOOLS=on (the e2e build). */
-const DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === 'on';
 const ReachOverlay = DEV_TOOLS ? lazy(() => import('@/dev/ReachOverlay')) : null;
-import { useSettings } from '@/platform/settings/settingsStore';
 
 type LoadState = { status: 'loading' } | { status: 'ready'; loaded: LoadedLevel } | { status: 'error'; code: 'not-found' | 'invalid' | 'engine-load' };
 

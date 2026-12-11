@@ -18,7 +18,7 @@ export function CompetencyList({ items }: { items: CompetencyOption[] }) {
               <Chip tone={c.alignment === 'direct' ? 'success' : 'warning'}>{t(`common:alignment.${c.alignment}`)}</Chip>
             </div>
             {c.text ? <q lang="ro" className={css.text}>{c.text}</q> : <p className={css.pending}>{t('common:curriculum.textPending')}</p>}
-            <p className={css.meta}>{c.sourceTitle}</p>
+            <p className={css.meta} lang="ro">{c.sourceTitle}</p>
             <p className={css.meta}>{t('levelsRange', { range: rangeText(c.levels) })}</p>
           </li>
         ))}

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Outlet, redirect, useLocation } from 'react-router';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { AppHeader } from '@/ui/AppHeader';
@@ -11,7 +12,12 @@ import { useFullscreenFailedToast } from '@/screens/Play/useFullscreen';
 import { OfflineStatus } from '@/platform/offline/OfflineStatus';
 import { UpdateToast } from '@/ui/UpdateToast';
 import { StorageNotice } from '@/ui/StorageNotice';
+import { DEV_TOOLS } from '@/platform/devTools';
 import css from './App.module.css';
+
+/** `?fps=1` shows the development FPS meter (doc 11 §D.4); absent from production builds. */
+const FpsMeter = DEV_TOOLS ? lazy(() => import('@/dev/FpsMeter')) : null;
+const showFps = DEV_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('fps') === '1';
 
 function Root() {
   const { pathname } = useLocation();
@@ -22,6 +28,7 @@ function Root() {
       <StorageNotice />
       <Outlet />
       <ToastHost paused={pathname.startsWith('/joaca/')} />
+      {showFps && FpsMeter && <Suspense fallback={null}><FpsMeter /></Suspense>}
     </SettingsEffects>
   );
 }

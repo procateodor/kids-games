@@ -2,7 +2,8 @@ import { useRef, type KeyboardEvent } from 'react';
 import clsx from 'clsx';
 import css from './SegmentedControl.module.css';
 
-export interface SegmentOption<T extends string> { value: T; label: string }
+/** `lang` marks a label written in another language (a language's own name, doc 22 §7.6). */
+export interface SegmentOption<T extends string> { value: T; label: string; lang?: string }
 
 /** 2–4 exclusive options as a radio group; arrow keys move (doc 12 §A.6). */
 export function SegmentedControl<T extends string>({ value, options, onChange, label, unit = 'px' }: {
@@ -22,7 +23,7 @@ export function SegmentedControl<T extends string>({ value, options, onChange, l
       {options.map((o, i) => (
         <button key={o.value} ref={(el) => { refs.current[i] = el; }} type="button" role="radio"
           aria-checked={o.value === value} tabIndex={o.value === value ? 0 : -1}
-          className={css.option} onClick={() => onChange(o.value)} onKeyDown={(e) => move(e, i)}>
+          lang={o.lang} className={css.option} onClick={() => onChange(o.value)} onKeyDown={(e) => move(e, i)}>
           {o.label}
         </button>
       ))}

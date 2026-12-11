@@ -26,3 +26,5 @@
 .firefly { animation-name: glow, wander; animation-timing-function: var(--ease-in-out); animation-iteration-count: infinite; animation-direction: alternate; }
 @keyframes glow { from { opacity: 0.2; } to { opacity: 0.9; } }
 @keyframes wander { from { translate: -20px 10px; } to { translate: 20px -10px; } }
+/* Low-performance mode (doc 11 §D.3.8): no parallax, so the far clouds stand still. */
+:global(html[data-perf='low']) .cloudsFar { animation: none; }

@@ -36,7 +36,7 @@
     "title": "Competențe exersate",
     "note": "Corespondența cu programa este o propunere a echipei și trebuie validată de cadrul didactic.",
     "value": "{{done}} din {{levels}} terminate",
-    "grade": "{{source}} · {{grades}}",
+    "grade": "<src>{{source}}</src> · {{grades}}",
     "unpractised": "Încă neexersate ({{n}})"
   },
   "trouble": {

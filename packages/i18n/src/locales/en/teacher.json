@@ -36,7 +36,7 @@
     "title": "Competences practised",
     "note": "The match with the curriculum is the team's proposal and must be validated by the teacher.",
     "value": "{{done}} of {{levels}} finished",
-    "grade": "{{source}} · {{grades}}",
+    "grade": "<src>{{source}}</src> · {{grades}}",
     "unpractised": "Not practised yet ({{n}})"
   },
   "trouble": {

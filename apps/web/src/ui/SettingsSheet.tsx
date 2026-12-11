@@ -13,6 +13,8 @@ import { ThemeSwitch } from './ThemeSwitch';
 import { audio } from '@/platform/audio/AudioManager';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { useOfflineStore } from '@/platform/offline/sw-register';
+import { Diagnostics } from './Diagnostics';
+import { diagnosticsRequested } from '@/platform/perf/perf';
 import css from './SettingsSheet.module.css';
 
 /** All device settings; every change applies and persists at once — no Save button (doc 04 §C.2). */
@@ -75,6 +77,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
             {offline === 'unavailable' && <p className={css.about} data-testid="offline-unavailable">{t('offline.unavailable')}</p>}
             {iPhone && <p className={css.about}>{t('settings.iphone')}</p>}
           </section>
+          {diagnosticsRequested() && <Diagnostics />}
         </div>
       </Sheet>
       <ResetDialog open={confirm} onClose={() => setConfirm(false)} />

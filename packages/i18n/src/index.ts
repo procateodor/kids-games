@@ -1,4 +1,4 @@
-import i18next, { type i18n as I18n, type Module } from 'i18next';
+import i18next, { type i18n as I18n, type InitOptions, type Module } from 'i18next';
 import resourcesToBackend from 'i18next-resources-to-backend';
 import { DEFAULT_LOCALE, type Locale } from '@poiana/shared';
 import roCommon from './locales/ro/common.json';
@@ -25,7 +25,8 @@ const lazy = resourcesToBackend((lng: string, ns: string) =>
  * Creates the one i18next instance. No language detector: the language is never guessed from the
  * browser (doc 19 §6); the caller passes the stored setting, or Romanian on a first run.
  */
-export async function createI18n(locale: Locale = DEFAULT_LOCALE, plugins: Module[] = []): Promise<I18n> {
+/** `extra` is for development tools only (the pseudo-locale's post-processor); it never changes the language rules. */
+export async function createI18n(locale: Locale = DEFAULT_LOCALE, plugins: Module[] = [], extra: Pick<InitOptions, 'postProcess'> = {}): Promise<I18n> {
   const instance = i18next.createInstance();
   instance.use(lazy);
   for (const p of plugins) instance.use(p);
@@ -39,6 +40,7 @@ export async function createI18n(locale: Locale = DEFAULT_LOCALE, plugins: Modul
     partialBundledLanguages: true,
     interpolation: { escapeValue: false },
     returnNull: false,
+    ...extra,
   });
   return instance;
 }

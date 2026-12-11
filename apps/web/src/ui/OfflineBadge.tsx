@@ -11,7 +11,7 @@ export function OfflineBadge() {
   return (
     <span className={css.badge} data-state={state} data-testid="offline-badge" role="status">
       {state === 'preparing' ? <span className={css.ring} aria-hidden="true" /> : <span className={css.icon} aria-hidden="true"><Icon name="offline-ready" size={20} /></span>}
-      {/* On a phone the chip keeps only its icon so the header fits; the words stay for screen readers. */}
+      {/* Below 1280 px the chip keeps only its icon so the header fits; the words stay for screen readers. */}
       <span className={css.text}>{state === 'ready' ? t('offline.ready') : t('offline.preparing')}</span>
     </span>
   );

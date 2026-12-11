@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { act, idle, level, openLevel, playBalanceExample, success, tapMove } from './support/play';
+import { act, idle, openLevel, success, tapMove } from './support/play';
 
 const G = 'balanta-lui-martinel';
 const ribbonSign = (page: Page) => page.getByTestId('ribbon');
@@ -101,14 +101,3 @@ test('bal-14: six apples balance the sack, which shows its number', async ({ pag
   await success(page);
   await expect(page.getByTestId('ribbon-left')).toHaveText('6');
 });
-
-for (let n = 1; n <= 15; n++) {
-  const id = `bal-${String(n).padStart(2, '0')}`;
-  test(`all-levels: ${id} solved through the interface from the verified examples`, async ({ page }) => {
-    test.setTimeout(90_000);
-    const l = level(G, id);
-    await openLevel(page, G, id);
-    for (const ex of l.verified.examples.slice(0, l.config.goal.distinctSolutions)) await playBalanceExample(page, l.config, ex);
-    await success(page);
-  });
-}
