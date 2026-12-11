@@ -21,8 +21,9 @@ test('create an account, confirm it from the e-mail and land in the account', as
 
   const mail = await mailTo(request, me.email, /Confirmă adresa/);
   await page.goto(linkIn(mail));
+  // The confirmation lands on /cont?verificat=1, which carries no token: it is gated like any address (D-099).
+  await passGate(page);
   await expect(page.getByTestId('account-hello')).toHaveText('Bună, Ana Test!');
-  await expect(page.getByTestId('adult-gate')).toHaveCount(0);                              // came from the inbox
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('poiana.session.v1') ?? 'null'));
   expect(stored).toMatchObject({ v: 1, user: { name: 'Ana Test', emailVerified: true } });
   expect(JSON.stringify(stored)).not.toContain(me.email);                                   // the profile only, no address

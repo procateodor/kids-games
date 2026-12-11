@@ -28,7 +28,6 @@ const LAYERS = [
 
 export function Footer({ onNavigate }: { onNavigate(): void }) {
   const { t } = useTranslation('shell');
-  const privacy = import.meta.env.VITE_PLATFORM === 'on' ? 'welcome.benefit2Platform' : 'welcome.benefit2';
   return (
     <footer className={css.footer}>
       <div className={css.soil} style={{ '--_soil-a': v('--earth-700'), '--_soil-b': v('--wood-800'), '--_soil-c': v('--ink-900'),
@@ -118,7 +117,7 @@ export function Footer({ onNavigate }: { onNavigate(): void }) {
               {LINKS.map(([to, key, icon]) => <li key={to}><Link to={to} onClick={onNavigate}><Icon name={icon} size={18} />{t(key)}</Link></li>)}
             </ul>
           </nav>
-          <p className={css.small}>{t(privacy)}</p>
+          <p className={css.small}>{t('welcome.benefit2')}</p>
           <p className={css.small}>© 2026 Poiana</p>
         </div>
       </div>

@@ -57,6 +57,8 @@ test('an owner creates a school, invites a teacher who accepts; roles decide wha
   const t = await adult(browser, teacher);
   await t.page.goto(linkIn(mail));
   await expect(t.page).toHaveURL(/\/cont\/autentificare\?inapoi=/);
+  // The invitation opens without the gate, but only that page: the sign-in page is gated (D-099).
+  await passGate(t.page);
   await t.page.getByLabel('Adresa de e-mail').fill(teacher.email);
   await t.page.getByLabel('Parola').fill('o frază destul de lungă 42');
   await t.page.getByRole('button', { name: 'Intră în cont' }).click();

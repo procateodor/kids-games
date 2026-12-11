@@ -23,7 +23,7 @@ import css from './Welcome.module.css';
 // adult gate (doc 13 Phase 14 §13).
 const BENEFITS = [
   [Rocket, 'welcome.benefit1', 'welcome.benefit1Title', '--sun-100', '--sun-400', '--carrot-500'],
-  [Shield, import.meta.env.VITE_PLATFORM === 'on' ? 'welcome.benefit2Platform' : 'welcome.benefit2', 'welcome.benefit2Title', '--violet-100', '--violet-300', '--violet-600'],
+  [Shield, 'welcome.benefit2', 'welcome.benefit2Title', '--violet-100', '--violet-300', '--violet-600'],
   [Offline, 'welcome.benefit3', 'welcome.benefit3Title', '--success-tint', '--grass-400', '--water-600'],
 ] as const;
 
@@ -179,8 +179,11 @@ export function Welcome() {
           </ul>
         </section>
 
-        {/* ---------- News: same heading style as „Ce urmează”; nothing is sent or kept (D-098) ---------- */}
-        <News head={{ section: css.sectionHead, eyebrow: css.eyebrow, h2: css.h2, lead: css.sectionLead }} />
+        {/* ---------- News: same heading style as „Ce urmează”; nothing is sent or kept (D-098). Not in the account
+             build, where nothing before the adult gate may ask for an address or mention accounts (D-100). ---------- */}
+        {import.meta.env.VITE_PLATFORM !== 'on' && (
+          <News head={{ section: css.sectionHead, eyebrow: css.eyebrow, h2: css.h2, lead: css.sectionLead }} />
+        )}
         </div>
         </div>
 
