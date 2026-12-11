@@ -32,6 +32,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,json,mp3}'],
+        // The English voice is outside the precache and has its own runtime cache (doc 09 §3.8, §6.3).
+        globIgnores: ['audio/voice/en/**', 'audio/sfx/PLACEHOLDERS.json'],
+        runtimeCaching: [{
+          urlPattern: ({ url }) => url.pathname.startsWith('/audio/voice/en/'),
+          handler: 'CacheFirst',
+          options: { cacheName: 'poiana-voice-en-v1' },
+        }],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,

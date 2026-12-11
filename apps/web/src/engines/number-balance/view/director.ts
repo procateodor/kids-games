@@ -122,7 +122,11 @@ export async function balDirector(ctx: BalCtx, e: Emitted<BalanceState, BalanceE
       await settled(ctx.angle, 0, signal, 1100 * k);
       ctx.audio.sfx('balanced');
       ctx.pose('clap', 900);
-      if (ctx.reduced) for (const el of ctx.all('[data-glow]')) once(el, [{ opacity: 0.8 }, { opacity: 0.8 }], 600 * k);
+      if (ctx.reduced) {                                           // §9.2: a static outline for 600, not an animation
+        const glows = ctx.all('[data-glow]');
+        glows.forEach((el) => { el.style.opacity = '0.8'; });
+        setTimeout(() => glows.forEach((el) => { el.style.opacity = ''; }), 600 * k);
+      }
       else {
         once(ctx.el('hub'), [{ scale: 1 }, { scale: 1.25 }, { scale: 1 }], 300 * k);
         for (const el of ctx.all('[data-glow]')) once(el, [{ opacity: 0, scale: 1 }, { opacity: 0.8, scale: 1.05 }, { opacity: 0, scale: 1.1 }], 600 * k);

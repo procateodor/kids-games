@@ -1,0 +1,32 @@
+{
+  "note": "Synthesised by scripts/make-placeholder-sfx.ts; replace with sourced or designed sounds (doc 09 §2.6).",
+  "files": {
+    "sfx.tap": 2089,
+    "sfx.open": 3343,
+    "sfx.close": 2925,
+    "sfx.start": 7941,
+    "sfx.hint": 8777,
+    "sfx.retry": 7941,
+    "sfx.success": 22987,
+    "sfx.confetti": 11702,
+    "sfx.sticker": 8777,
+    "sfx.pick": 2089,
+    "sfx.return": 4597,
+    "grid-navigation/hop": 4179,
+    "grid-navigation/land": 2507,
+    "grid-navigation/bump": 5433,
+    "grid-navigation/collect": 6269,
+    "grid-navigation/arrive": 10031,
+    "grid-navigation/block-add": 2507,
+    "grid-navigation/block-remove": 2507,
+    "grid-navigation/run": 7105,
+    "grid-navigation/step": 1671,
+    "number-balance/drop": 3343,
+    "number-balance/reject": 4179,
+    "number-balance/creak": 8777,
+    "number-balance/weigh": 4597,
+    "number-balance/balanced": 15046,
+    "number-balance/found": 10031,
+    "number-balance/reveal": 13374
+  }
+}

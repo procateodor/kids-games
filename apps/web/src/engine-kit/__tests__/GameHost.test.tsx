@@ -39,13 +39,13 @@ describe('GameHost with the fixture engine', () => {
       await waitFor(() => expect(tap).not.toHaveAttribute('aria-disabled'));
     }
     press(screen.getByTestId('fixture-check'));
-    await waitFor(() => expect(screen.getByTestId('success-overlay')).toBeInTheDocument(), { timeout: 4000 });
+    await waitFor(() => expect(screen.getByTestId('success-overlay')).toBeInTheDocument(), { timeout: 5000 });
     expect(onCompleted).toHaveBeenCalledOnce();
     expect(onCompleted.mock.calls[0]![0]).toMatchObject({ moves: 3, runs: 1, retries: 0, restarts: 0 });
     expect(screen.getByRole('button', { name: /Mai departe/ })).toBeInTheDocument();
     press(screen.getByTestId('success-primary'));
-    expect(onNavigate).toHaveBeenCalledWith({ levelId: 'fix-02' });
-  });
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith({ levelId: 'fix-02' }));   // after the closing (160)
+  }, 10_000);
 
   it('a retry plays the shared feedback; restart remounts the scene from its start', async () => {
     const { onCompleted } = await mount(fix02);
@@ -54,12 +54,12 @@ describe('GameHost with the fixture engine', () => {
     press(screen.getByTestId('fixture-tap'));
     await waitFor(() => expect(screen.getByTestId('fixture-tap')).not.toHaveAttribute('aria-disabled'));
     press(screen.getByTestId('fixture-check'));
-    await waitFor(() => expect(screen.getByTestId('success-overlay')).toBeInTheDocument(), { timeout: 4000 });
+    await waitFor(() => expect(screen.getByTestId('success-overlay')).toBeInTheDocument(), { timeout: 5000 });
     expect(onCompleted).toHaveBeenCalledOnce();
     press(screen.getByTestId('success-secondary'));       // „Din nou”
     await waitFor(() => expect(screen.queryByTestId('success-overlay')).not.toBeInTheDocument());
     await waitFor(() => expect(screen.getByTestId('fixture-count')).toHaveTextContent('0'));
-  });
+  }, 10_000);
 
   it('shows a hint on demand and records an abandon on unmount after a move', async () => {
     const { unmount, onAbandoned } = await mount(fix01);

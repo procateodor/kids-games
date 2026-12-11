@@ -1,0 +1,28 @@
+/* Ambient loops (doc 08 §8): CSS keyframes only, at most 12 animated elements per theme; paused by one rule
+   while the tab is hidden and, in low-performance mode, while the event queue is busy. */
+:global(html[data-ambient='paused']) :global(.ambient) { animation-play-state: paused !important; }
+.cloudsNear { animation: drift 90s linear infinite; animation-delay: -30s; }
+.cloudsFar { animation: drift 140s linear infinite; animation-delay: -70s; }
+@keyframes drift { from { translate: -1200px 0; } to { translate: 1200px 0; } }
+.rays { animation: spin 120s linear infinite; }
+.disc { animation: breathe 6s var(--ease-in-out) infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes breathe { to { scale: 1.03; } }
+.tuft { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 3200ms var(--ease-in-out) infinite alternate; }
+@keyframes sway { from { rotate: -3deg; } to { rotate: 3deg; } }
+.butterfly { animation: flutter 18s linear infinite; }
+.wings { transform-box: fill-box; transform-origin: center; animation: flap 360ms var(--ease-in-out) infinite alternate; }
+@keyframes flutter {
+  0%, 100% { translate: 0 0; } 17% { translate: 120px -60px; } 33% { translate: 260px -20px; }
+  50% { translate: 300px 60px; } 67% { translate: 170px 100px; } 83% { translate: 40px 60px; }
+}
+@keyframes flap { to { scale: 0.3 1; } }
+.canopy { transform-box: fill-box; transform-origin: 50% 100%; animation: canopy 5000ms var(--ease-in-out) infinite alternate; }
+@keyframes canopy { from { rotate: -1.5deg; } to { rotate: 1.5deg; } }
+.apple { transform-box: fill-box; transform-origin: 50% 0; animation: swing 2800ms var(--ease-in-out) infinite alternate; }
+@keyframes swing { from { rotate: -4deg; } to { rotate: 4deg; } }
+.leaf { transform-box: fill-box; transform-origin: center; animation: fall 9000ms var(--ease-in) infinite; }
+@keyframes fall { 0% { translate: 0 0; rotate: 0deg; opacity: 1; } 44% { translate: 60px 220px; rotate: 200deg; opacity: 0; } 100% { translate: 60px 220px; opacity: 0; } }
+.firefly { animation-name: glow, wander; animation-timing-function: var(--ease-in-out); animation-iteration-count: infinite; animation-direction: alternate; }
+@keyframes glow { from { opacity: 0.2; } to { opacity: 0.9; } }
+@keyframes wander { from { translate: -20px 10px; } to { translate: 20px -10px; } }

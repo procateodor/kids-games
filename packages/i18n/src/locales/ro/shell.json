@@ -80,7 +80,8 @@
     "groupAbout": "Despre",
     "version": "Poiana · versiunea {{version}}",
     "privacy": "Fără conturi și fără reclame. Progresul rămâne pe acest dispozitiv.",
-    "iphone": "Pe iPhone, adaugă Poiana pe ecranul principal ca să se deschidă pe tot ecranul."
+    "iphone": "Pe iPhone, adaugă Poiana pe ecranul principal ca să se deschidă pe tot ecranul.",
+    "voiceUnavailable": "Vocea în engleză nu este disponibilă încă."
   },
   "reset": {
     "title": "Ștergi tot progresul de pe acest dispozitiv?",

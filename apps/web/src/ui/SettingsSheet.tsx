@@ -11,6 +11,7 @@ import { Button } from './Button';
 import { LanguageSwitch } from './LanguageSwitch';
 import { ThemeSwitch } from './ThemeSwitch';
 import { showToast } from './toastStore';
+import { audio } from '@/platform/audio/AudioManager';
 import css from './SettingsSheet.module.css';
 
 /** All device settings; every change applies and persists at once — no Save button (doc 04 §C.2). */
@@ -21,6 +22,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
   const [confirm, setConfirm] = useState(false);
   const iPhone = typeof navigator !== 'undefined' && /iPhone/.test(navigator.userAgent);
   const pct = (v: number) => Math.round(v * 100);
+  const noVoice = s.locale === 'en' && !audio.hasVoice('en');          // doc 09 §3.8: English text released before English audio
 
   return (
     <>
@@ -41,9 +43,10 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
           <section aria-labelledby="set-sound">
             <h3 id="set-sound" className={css.heading}>{t('settings.groupSound')}</h3>
             <Switch label={t('settings.sound')} helper={t('settings.soundHelp')} checked={!s.muted} onChange={(v) => s.set('muted', !v)} />
-            <Slider label={t('settings.sfxVolume')} value={pct(s.sfxVolume)} onChange={(v) => s.set('sfxVolume', v / 100)} />
-            <Switch label={t('settings.voice')} helper={t('settings.voiceHelper')} checked={s.voiceEnabled} onChange={(v) => s.set('voiceEnabled', v)} />
-            <Slider label={t('settings.voiceVolume')} value={pct(s.voiceVolume)} onChange={(v) => s.set('voiceVolume', v / 100)} />
+            <Slider label={t('settings.sfxVolume')} value={pct(s.sfxVolume)} onChange={(v) => s.set('sfxVolume', v / 100)} onCommit={() => void audio.sample('sfx')} />
+            <Switch label={t('settings.voice')} helper={noVoice ? t('settings.voiceUnavailable') : t('settings.voiceHelper')}
+              checked={s.voiceEnabled && !noVoice} disabled={noVoice} onChange={(v) => s.set('voiceEnabled', v)} />
+            <Slider label={t('settings.voiceVolume')} value={pct(s.voiceVolume)} onChange={(v) => s.set('voiceVolume', v / 100)} onCommit={() => void audio.sample('voice')} />
             <Switch label={t('settings.speakDirections')} helper={t('settings.speakDirectionsHelper')} checked={s.speakDirections} onChange={(v) => s.set('speakDirections', v)} />
           </section>
           <section aria-labelledby="set-help">

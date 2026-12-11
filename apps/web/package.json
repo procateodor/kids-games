@@ -21,7 +21,10 @@
     "build:storybook": "storybook build -o storybook-static",
     "lint": "eslint .",
     "validate:content": "tsx scripts/validate-content.ts",
-    "size": "tsx scripts/check-bundle-size.ts"
+    "size": "tsx scripts/check-bundle-size.ts && tsx scripts/check-precache-size.ts",
+    "audio:manifest": "tsx scripts/build-audio-manifest.ts",
+    "voice:generate": "tsx scripts/generate-voice.ts",
+    "sfx:placeholders": "tsx scripts/make-placeholder-sfx.ts"
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "^5.3.1",

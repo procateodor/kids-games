@@ -1,5 +1,9 @@
 .backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.clouds { animation: drift 90s linear infinite; }
-.backdrop:not([data-animated]) .clouds { animation: none; }
+/* A static backdrop (game previews, loading): no ambient loop runs. */
+.backdrop:not([data-animated]) :global(.ambient) { animation: none !important; }
 :global(html[data-theme='contrast']) .extra { display: none; }
-@keyframes drift { from { transform: translateX(-300px); } to { transform: translateX(300px); } }
+/* Entrance parallax, once per stage enter (doc 08 §8): far hills 24 u, near hills 48 u, 600 ms. */
+.backdrop[data-animated] .hillsFar { animation: enterFar 600ms var(--ease-out) both; }
+.backdrop[data-animated] .hillsNear { animation: enterNear 600ms var(--ease-out) both; }
+@keyframes enterFar { from { translate: 24px 0; } }
+@keyframes enterNear { from { translate: 48px 0; } }

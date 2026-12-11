@@ -127,6 +127,8 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
   hintsRef.current = hints;
 
   // ---------------------------------------------------------------- shared events and the director
+  /** A reveal carries information, so the success line that follows it is captioned in the banner (doc 09 §8). */
+  const revealed = useRef(false);
   const sceneDirector = useRef<Director<AnyState, AnyEvent>>(async () => {});
   const playShared = useCallback(async (e: SharedEvent, signal: AbortSignal) => {
     if (e.type === 'feedback/retry') {
@@ -148,6 +150,7 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
   }, [flashBanner, locale, speed]);
   useEffect(() => {
     queue.registerDirector(async (event: Emitted<AnyState, AnyEvent>, signal) => {
+      if ((event as { type: string }).type.endsWith('/reveal')) revealed.current = true;
       if (isShared(event) && event.type !== 'feedback/partial') {
         await Promise.all([playShared(event, signal), sceneDirector.current(event, signal)]);
       } else await sceneDirector.current(event, signal);
@@ -192,8 +195,10 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
     idle.reset();
     introMode.current = 'quiet';
     completedOnce.current = false;
+    revealed.current = false;
+    setBanner({ mode: 'instruction', text: p(level.instruction.text) });
     sessionDispatch({ type: 'RESTART', state: engine.init(level.config) });
-  }, [queue, hints, idle, engine, level]);
+  }, [queue, hints, idle, engine, level, p]);
 
   // ---------------------------------------------------------------- loading → intro → playing
   useEffect(() => {
@@ -247,15 +252,20 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
     setBubble(null);
     hints.stopPulsing();
     audio.playSfx('sfx.success');
+    // Doc 08 §6: V is the success line's length, capped at 3 s; with no file the caption stands for about 1.5 s.
+    const V = Math.min(3000, audio.lineDurationMs(level.success.voice) ?? 1500);
     const timers: ReturnType<typeof setTimeout>[] = [];
     timers.push(setTimeout(() => {
-      void audio.speak(level.success.voice, { enqueue: true }).then(() => audio.speak(audio.nextInGroup('shared.success', 4), { enqueue: true }));
+      const caption = revealed.current ? voiceText(level.success.voice, locale) : undefined;
+      if (caption) { clearTimeout(bannerTimer.current); setBanner({ mode: 'notice', text: caption }); }
+      void audio.speak(level.success.voice, { enqueue: true });
     }, 400));
+    timers.push(setTimeout(() => void audio.speak(audio.nextInGroup('shared.success', 4), { enqueue: true }), 400 + V + 150));
     timers.push(setTimeout(() => {
       if (confetti.current) fireConfetti(confetti.current, bandComplete || nextLevelId === null ? 'band' : 'level', { reduced, lowPerf: document.documentElement.dataset.perf === 'low' });
       audio.playSfx('sfx.confetti');
-    }, 750));
-    timers.push(setTimeout(() => setOverlay(true), 1650));
+    }, 400 + V + 350));
+    timers.push(setTimeout(() => setOverlay(true), Math.min(400 + V + 1250, 3500)));
     const start = performance.now();
     const skip = () => { if (performance.now() - start >= 600) setOverlay(true); };
     window.addEventListener('pointerdown', skip, { capture: true });
@@ -294,6 +304,12 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
   const Scene = engine.Scene;
   const sceneState = session.shown;
   const interactive = !preview && session.phase === 'playing' && !queue.busy && !teacher;
+  // Low-performance devices pause ambient loops while the event queue plays (doc 08 §8).
+  useEffect(() => {
+    const html = document.documentElement;
+    if (html.dataset.perf !== 'low' || document.hidden) return;
+    if (queue.busy) html.setAttribute('data-ambient', 'paused'); else html.removeAttribute('data-ambient');
+  }, [queue.busy]);
   const order = level.order;
   const done = siblings.filter((s) => s.completed).map((s) => s.order);
   const fsEnabled = typeof document !== 'undefined' && !!document.fullscreenEnabled;
@@ -348,7 +364,8 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
             muted={settings.muted} voiceEnabled={settings.voiceEnabled} speed={settings.speed}
             fullscreen={!fsEnabled ? 'unavailable' : document.fullscreenElement ? 'on' : 'off'} classroom={settings.classroomMode} />
           {overlay && session.phase === 'success' && (
-            <SuccessOverlay variant={variant} renderSticker={renderSticker} sticker={level.success.sticker}
+            <SuccessOverlay variant={variant} renderSticker={renderSticker} sticker={level.success.sticker} reduced={reduced}
+              onStickerLanded={() => audio.playSfx('sfx.sticker')}
               title={variant === 'band' ? t('success.bandTitle', { band: bandLabels?.current ?? '' }) : variant === 'game' ? t('success.gameTitle') : t('success.title')}
               caption={variant === 'band' ? t('success.bandCaption', { next: bandLabels?.next ?? '' }) : variant === 'game' ? t('success.gameCaption') : variant === 'level-replay' ? t('success.replay') : t('success.newSticker')}
               primary={primary} secondary={{ label: t('success.again'), icon: 'restart', onSelect: restart }} />

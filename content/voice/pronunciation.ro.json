@@ -1,0 +1,7 @@
+{
+  "note": "Applied only when building a TTS request, never to captions (doc 09 §3.5). Entries start as identity mappings and change only after listening.",
+  "entries": {
+    "Țup": { "alias": "Țup" },
+    "Martinel": { "alias": "Martinel" }
+  }
+}

@@ -5,6 +5,7 @@ import { applyTheme, watchSystemTheme } from '@/platform/settings/theme';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { changeLocale, getI18n } from '@/platform/i18n/init';
 import { useProgress } from '@/platform/progress/progressStore';
+import { warmVoicePackWhenIdle } from '@/platform/audio/voicePack';
 import { audio } from '@/platform/audio/AudioManager';
 
 /** The one place where settings become side effects on the document (doc 10 §4). */
@@ -29,6 +30,7 @@ export function SettingsEffects({ children }: { children: ReactNode }) {
   const voiceVolume = useSettings((s) => s.voiceVolume);
   const voiceEnabled = useSettings((s) => s.voiceEnabled);
   useEffect(() => { audio.configure({ muted, sfxVolume, voiceVolume, voiceEnabled, locale }); }, [muted, sfxVolume, voiceVolume, voiceEnabled, locale]);
+  useEffect(() => { if (import.meta.env.PROD) warmVoicePackWhenIdle(locale); }, [locale]);
   useEffect(() => {
     // The safety net of doc 09 §7: any gesture unlocks audio until it first succeeds; shared effects load when idle.
     const unlock = () => { void audio.unlock().then((ok) => { if (ok) { window.removeEventListener('pointerup', unlock, true); window.removeEventListener('keydown', unlock, true); } }); };
@@ -36,7 +38,12 @@ export function SettingsEffects({ children }: { children: ReactNode }) {
     window.addEventListener('keydown', unlock, true);
     const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1000));
     idle(() => void audio.preloadShared());
-    const onVisible = () => { if (!document.hidden) void audio.unlock(); else audio.stopVoice(); };
+    // Ambient loops pause while the tab is hidden (doc 08 §8); GameHost also pauses them in low-performance mode.
+    const onVisible = () => {
+      document.documentElement.toggleAttribute('data-ambient', document.hidden);
+      if (document.hidden) document.documentElement.setAttribute('data-ambient', 'paused');
+      if (!document.hidden) void audio.unlock(); else audio.stopVoice();
+    };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.removeEventListener('pointerup', unlock, true); window.removeEventListener('keydown', unlock, true); document.removeEventListener('visibilitychange', onVisible); };
   }, []);

@@ -1,1 +1,168 @@
-{ "schemaVersion": 1, "sfx": {}, "voice": {} }
+{
+  "schemaVersion": 1,
+  "sfx": {
+    "grid-navigation/arrive": {
+      "file": "sfx/grid-navigation/arrive.mp3",
+      "bytes": 10031,
+      "durationMs": 627,
+      "placeholder": true
+    },
+    "grid-navigation/block-add": {
+      "file": "sfx/grid-navigation/block-add.mp3",
+      "bytes": 2507,
+      "durationMs": 157,
+      "placeholder": true
+    },
+    "grid-navigation/block-remove": {
+      "file": "sfx/grid-navigation/block-remove.mp3",
+      "bytes": 2507,
+      "durationMs": 157,
+      "placeholder": true
+    },
+    "grid-navigation/bump": {
+      "file": "sfx/grid-navigation/bump.mp3",
+      "bytes": 5433,
+      "durationMs": 340,
+      "placeholder": true
+    },
+    "grid-navigation/collect": {
+      "file": "sfx/grid-navigation/collect.mp3",
+      "bytes": 6269,
+      "durationMs": 392,
+      "placeholder": true
+    },
+    "grid-navigation/hop": {
+      "file": "sfx/grid-navigation/hop.mp3",
+      "bytes": 4179,
+      "durationMs": 261,
+      "placeholder": true
+    },
+    "grid-navigation/land": {
+      "file": "sfx/grid-navigation/land.mp3",
+      "bytes": 2507,
+      "durationMs": 157,
+      "placeholder": true
+    },
+    "grid-navigation/run": {
+      "file": "sfx/grid-navigation/run.mp3",
+      "bytes": 7105,
+      "durationMs": 444,
+      "placeholder": true
+    },
+    "grid-navigation/step": {
+      "file": "sfx/grid-navigation/step.mp3",
+      "bytes": 1671,
+      "durationMs": 104,
+      "placeholder": true
+    },
+    "number-balance/balanced": {
+      "file": "sfx/number-balance/balanced.mp3",
+      "bytes": 15046,
+      "durationMs": 940,
+      "placeholder": true
+    },
+    "number-balance/creak": {
+      "file": "sfx/number-balance/creak.mp3",
+      "bytes": 8777,
+      "durationMs": 549,
+      "placeholder": true
+    },
+    "number-balance/drop": {
+      "file": "sfx/number-balance/drop.mp3",
+      "bytes": 3343,
+      "durationMs": 209,
+      "placeholder": true
+    },
+    "number-balance/found": {
+      "file": "sfx/number-balance/found.mp3",
+      "bytes": 10031,
+      "durationMs": 627,
+      "placeholder": true
+    },
+    "number-balance/reject": {
+      "file": "sfx/number-balance/reject.mp3",
+      "bytes": 4179,
+      "durationMs": 261,
+      "placeholder": true
+    },
+    "number-balance/reveal": {
+      "file": "sfx/number-balance/reveal.mp3",
+      "bytes": 13374,
+      "durationMs": 836,
+      "placeholder": true
+    },
+    "number-balance/weigh": {
+      "file": "sfx/number-balance/weigh.mp3",
+      "bytes": 4597,
+      "durationMs": 287,
+      "placeholder": true
+    },
+    "sfx.close": {
+      "file": "sfx/shared/close.mp3",
+      "bytes": 2925,
+      "durationMs": 183,
+      "placeholder": true
+    },
+    "sfx.confetti": {
+      "file": "sfx/shared/confetti.mp3",
+      "bytes": 11702,
+      "durationMs": 731,
+      "placeholder": true
+    },
+    "sfx.hint": {
+      "file": "sfx/shared/hint.mp3",
+      "bytes": 8777,
+      "durationMs": 549,
+      "placeholder": true
+    },
+    "sfx.open": {
+      "file": "sfx/shared/open.mp3",
+      "bytes": 3343,
+      "durationMs": 209,
+      "placeholder": true
+    },
+    "sfx.pick": {
+      "file": "sfx/shared/pick.mp3",
+      "bytes": 2089,
+      "durationMs": 131,
+      "placeholder": true
+    },
+    "sfx.retry": {
+      "file": "sfx/shared/retry.mp3",
+      "bytes": 7941,
+      "durationMs": 496,
+      "placeholder": true
+    },
+    "sfx.return": {
+      "file": "sfx/shared/return.mp3",
+      "bytes": 4597,
+      "durationMs": 287,
+      "placeholder": true
+    },
+    "sfx.start": {
+      "file": "sfx/shared/start.mp3",
+      "bytes": 7941,
+      "durationMs": 496,
+      "placeholder": true
+    },
+    "sfx.sticker": {
+      "file": "sfx/shared/sticker.mp3",
+      "bytes": 8777,
+      "durationMs": 549,
+      "placeholder": true
+    },
+    "sfx.success": {
+      "file": "sfx/shared/success.mp3",
+      "bytes": 22987,
+      "durationMs": 1437,
+      "placeholder": true
+    },
+    "sfx.tap": {
+      "file": "sfx/shared/tap.mp3",
+      "bytes": 2089,
+      "durationMs": 131,
+      "placeholder": true
+    }
+  },
+  "voice": {}
+}

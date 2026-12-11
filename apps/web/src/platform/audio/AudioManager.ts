@@ -108,6 +108,25 @@ class AudioManagerImpl {
     });
   }
 
+  /** Whether the voice language has a released set of files (doc 09 §3.8: a set is complete or absent). */
+  hasVoice(locale: Locale): boolean { return Object.keys(manifest.voice[locale] ?? {}).length > 0; }
+
+  /** The settings sheet's samples on slider release (doc 09 §10): loads the line if needed, then speaks it. */
+  async sample(kind: 'sfx' | 'voice'): Promise<void> {
+    await this.unlock();
+    if (kind === 'sfx') { await this.preloadShared(); return this.playSfx('sfx.tap'); }
+    const id = 'shared.success.1';
+    const e = manifest.voice[this.settings.locale]?.[id];
+    if (e && !e.stale) await this.load(this.voice, id, e.file);
+    await this.speak(id);
+  }
+
+  /** The length of a line's file in the current voice language, from the manifest; undefined when it has none. */
+  lineDurationMs(lineId: string): number | undefined {
+    const e = manifest.voice[this.settings.locale]?.[lineId];
+    return e && !e.stale && !this.failed.has(lineId) ? e.durationMs : undefined;
+  }
+
   /** Next id of a rotating group: nextInGroup('shared.retry', 3) → 'shared.retry.2'. Never the same twice in a row. */
   nextInGroup(group: string, size: number): string {
     const n = ((this.groups.get(group) ?? 0) % size) + 1;
@@ -134,20 +153,28 @@ class AudioManagerImpl {
     this.lastStart.set(lineId, performance.now());
     log(lineId);
     const text = voiceText(lineId, this.settings.locale);
-    if (usable && entry && howl) {
-      const soundId = howl.play();
-      howl.volume(this.settings.voiceVolume, soundId);
-      howl.once('end', done, soundId);
-      howl.once('playerror', () => { this.failed.add(lineId); done(); }, soundId);
-      watchdog = setTimeout(done, entry.durationMs + 500);
-      this.current = { lineId, priority, route: 'file', done, stop: () => { howl.fade(this.settings.voiceVolume, 0, 80, soundId); setTimeout(() => howl.stop(soundId), 90); } };
-      this.duck(true);
-    } else if (SPEECH_FALLBACK && this.systemVoice && text) {
+    const viaSpeech = (): boolean => {
+      if (!SPEECH_FALLBACK || !this.systemVoice || !text) return false;
       watchdog = setTimeout(done, text.split(/\s+/).length * 450 + 1500);
       this.current = { lineId, priority, route: 'speech', done, stop: () => speechSynthesis.cancel() };
       speakWithSystemVoice(text, this.systemVoice, this.settings.voiceVolume, this.settings.locale, done);
       this.duck(true);
-    } else {
+      return true;
+    };
+    if (usable && entry && howl) {
+      const soundId = howl.play();
+      howl.volume(this.settings.voiceVolume, soundId);
+      howl.once('end', done, soundId);
+      howl.once('playerror', () => {                           // §4: the same call continues with route 2, then 3
+        this.failed.add(lineId);
+        console.warn(`[audio] cannot play ${lineId}`);
+        clearTimeout(watchdog);
+        if (!viaSpeech()) done(); else this.emit();
+      }, soundId);
+      watchdog = setTimeout(done, entry.durationMs + 500);
+      this.current = { lineId, priority, route: 'file', done, stop: () => { howl.fade(this.settings.voiceVolume, 0, 80, soundId); setTimeout(() => howl.stop(soundId), 90); } };
+      this.duck(true);
+    } else if (!viaSpeech()) {
       return done();                                           // caption only
     }
     this.emit();
