@@ -10,6 +10,10 @@ import { z } from 'zod';
 export const ERROR_CODES = [
   'validation.failed',      // 400: a body, query or parameter failed its schema (unknown keys included)
   'auth.required',          // 401: no session where one is needed (Phase 14)
+  'auth.unverified',        // 403: the e-mail address is not verified yet (sync, checkout, account changes; doc 17 §3)
+  'auth.forbidden',         // 403: signed in, but this actor may not do this (staff routes, another user's data)
+  'auth.second_factor_required', // 403: a staff account without a second factor (doc 17 §4)
+  'auth.locked',            // 429: too many wrong passwords for one account; with Retry-After (doc 17 §10)
   'origin.refused',         // 403: a write from another origin (doc 21 §2.3)
   'not_found',              // 404: unknown /api path or resource
   'request.too_large',      // 413: body over the route's limit (doc 16 §1.5)
@@ -40,6 +44,7 @@ export type ProblemDetails = z.infer<typeof problemDetails>;
 
 /** HTTP status of each code, used by the API's `problem()` helper. */
 export const STATUS_OF: Record<ErrorCode, number> = {
-  'validation.failed': 400, 'auth.required': 401, 'origin.refused': 403, not_found: 404, 'request.too_large': 413,
+  'validation.failed': 400, 'auth.required': 401, 'auth.unverified': 403, 'auth.forbidden': 403,
+  'auth.second_factor_required': 403, 'auth.locked': 429, 'origin.refused': 403, not_found: 404, 'request.too_large': 413,
   'request.unsupported_type': 415, 'client.outdated': 426, 'rate.limited': 429, internal: 500, 'service.unavailable': 503,
 };

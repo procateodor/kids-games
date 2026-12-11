@@ -42,6 +42,14 @@ export function clientIp(c: Context, hops: number): string {
   try { return getConnInfo(c).remote.address ?? 'unknown'; } catch { return 'unknown'; }
 }
 
+/** The network of an address as an address (`203.0.113.0`, `2001:db8:1::`): what the authentication library stores. */
+export function ipNetwork(ip: string): string {
+  const v4 = /^(?:::ffff:)?(\d+)\.(\d+)\.(\d+)\.\d+$/.exec(ip);
+  if (v4) return `${v4[1]}.${v4[2]}.${v4[3]}.0`;
+  if (ip.includes(':')) return `${ip.split(':').slice(0, 3).join(':')}::`;
+  return '0.0.0.0';
+}
+
 /** What a log line may hold of an address: the /24 of IPv4, the /48 of IPv6 (doc 21 §5.1). */
 export function ipPrefix(ip: string): string {
   const v4 = /^(?:::ffff:)?(\d+)\.(\d+)\.(\d+)\.\d+$/.exec(ip);

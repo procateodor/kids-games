@@ -17,7 +17,9 @@
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "auth:generate": "auth generate --config src/auth/generate-config.ts --output src/db/auth-schema.ts --yes",
+    "create-staff": "tsx --env-file-if-exists=.env scripts/create-staff.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
@@ -44,6 +46,8 @@
     "@opentelemetry/sdk-metrics": "^3.1.2",
     "@opentelemetry/sdk-node": "0.302.0",
     "@opentelemetry/sdk-trace": "^3.1.2",
+    "@poiana/emails": "*",
+    "@poiana/shared": "*",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "hono": "5.0.1",

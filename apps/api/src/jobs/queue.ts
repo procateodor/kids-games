@@ -1,7 +1,15 @@
-import { PgBoss } from 'pg-boss';
+import { PgBoss, type QueueOptions } from 'pg-boss';
 import type { Logger } from '../lib/logger';
 
 export type Handlers = Record<string, (data: object) => Promise<void>>;
+
+/**
+ * Per-queue settings (doc 16 §7). `email.send` carries an address and a one-time link, so a finished job is deleted
+ * after an hour and an unstarted one after a day; a failure is retried with backoff.
+ */
+export const QUEUE_OPTIONS: Record<string, QueueOptions> = {
+  'email.send': { retryLimit: 5, retryDelay: 30, retryBackoff: true, retentionSeconds: 86_400, deleteAfterSeconds: 3_600, expireInSeconds: 120 },
+};
 
 export interface Queue {
   send(queue: string, data: object, options?: { singletonKey?: string; startAfter?: Date }): Promise<void>;
@@ -21,11 +29,11 @@ export async function startQueue(url: string, log: Logger, handlers: Handlers | 
   await boss.start();
   running = true;
   for (const [name, handle] of Object.entries(handlers ?? {})) {
-    await boss.createQueue(name);
+    await boss.createQueue(name, QUEUE_OPTIONS[name]);
     await boss.work(name, async (jobs) => { for (const job of jobs) await handle(job.data as object); });
   }
   return {
-    async send(queue, data, options = {}) { await boss.createQueue(queue); await boss.send(queue, data, options); },
+    async send(queue, data, options = {}) { await boss.createQueue(queue, QUEUE_OPTIONS[queue]); await boss.send(queue, data, options); },
     async stop() { running = false; await boss.stop({ graceful: true, timeout: 20_000 }); },
     started: () => running,
   };

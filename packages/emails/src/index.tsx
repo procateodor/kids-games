@@ -1,3 +1,5 @@
+/** @jsxRuntime automatic */
+/** @jsxImportSource react */
 import { render, toPlainText } from '@react-email/render';
 import type { ReactElement } from 'react';
 import { translator, type Locale } from './copy';

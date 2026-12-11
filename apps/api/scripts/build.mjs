@@ -6,13 +6,22 @@ import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+// Workspace packages (@poiana/*) are bundled; their own npm dependencies stay external like ours.
+const workspaceDeps = (name, seen = new Set()) => {
+  if (seen.has(name)) return [];
+  seen.add(name);
+  const dir = { '@poiana/shared': 'shared', '@poiana/emails': 'emails', '@poiana/i18n': 'i18n', '@poiana/tokens': 'tokens' }[name];
+  const p = JSON.parse(readFileSync(new URL(`../../../packages/${dir}/package.json`, import.meta.url), 'utf8'));
+  return Object.keys(p.dependencies ?? {}).flatMap((d) => (d.startsWith('@poiana/') ? workspaceDeps(d, seen) : [d]));
+};
+const external = [...new Set(Object.keys(pkg.dependencies ?? {}).flatMap((d) => (d.startsWith('@poiana/') ? workspaceDeps(d) : [d])))];
 const journal = JSON.parse(readFileSync(new URL('../src/db/migrations/meta/_journal.json', import.meta.url), 'utf8'));
 const when = Math.max(...journal.entries.map((e) => e.when));
 
 await build({
-  entryPoints: { index: 'src/index.ts', migrate: 'src/db/migrate.ts' },
+  entryPoints: { index: 'src/index.ts', migrate: 'src/db/migrate.ts', 'create-staff': 'scripts/create-staff.ts' },
   outdir: 'dist', bundle: true, platform: 'node', format: 'esm', target: 'node22', sourcemap: true,
-  external: Object.keys(pkg.dependencies ?? {}),
+  external, jsx: 'automatic', loader: { '.json': 'json' },
   define: { __MIGRATION_WHEN__: String(when) },
   logLevel: 'warning',
 });

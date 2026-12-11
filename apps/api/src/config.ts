@@ -41,6 +41,16 @@ export const envSchema = z.object({
   LEGAL_WITHDRAWAL_WAIVER_VERSION: z.string().min(1).optional(),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  /** Signs sessions and tokens of the authentication library (doc 17 §2). A secret: at least 32 characters. */
+  AUTH_SECRET: z.string().min(32),
+  /** The breached-password check (k-anonymity range query, doc 11 B.6). Off only in tests without a network. */
+  AUTH_BREACHED_PASSWORD_CHECK: bool.default(true),
+  /** SMTP of the transactional e-mail provider (doc 16 §8): smtp(s)://user:password@host:port. May hold a secret. */
+  SMTP_URL: z.string().regex(/^smtps?:\/\//, 'must be an smtp:// or smtps:// address'),
+  /** The sender, e.g. `Poiana <noreply@app.example>`. */
+  EMAIL_FROM: z.string().min(3),
+  /** At most this many messages to one address in an hour (doc 16 §8); more are not sent and logged as suppressed. */
+  EMAIL_HOURLY_CAP: int(10, 1),
   // Metrics and traces (doc 21 §5.5): the OTLP/HTTP base URL of the backend chosen in task 11; unset, nothing is sent.
   OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
 });

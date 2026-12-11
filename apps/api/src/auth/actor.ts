@@ -1,6 +1,27 @@
+import type { Locale } from '@poiana/shared';
+
 /**
- * Who is making a request (doc 16 §5.1). Phase 13 knows only the anonymous actor: sessions arrive with the
- * authentication library in Phase 14 (doc 17), which adds the user, device and staff kinds here.
+ * Who is making a request (doc 16 §5.1). Adults only: there is no child actor (doc 11 B.2). The device kind of a
+ * paired board arrives with Phase 16 (doc 17 §7).
  */
-export type Actor = { kind: 'anonymous' };
+export type Actor =
+  | { kind: 'anonymous' }
+  | {
+      kind: 'user';
+      userId: string;
+      sessionId: string;
+      emailVerified: boolean;
+      staff: boolean;
+      twoFactor: boolean;
+      locale: Locale;
+      /** When the session was created: a "fresh" sign-in is required for sensitive changes. */
+      sessionCreatedAt: Date;
+    };
+export type UserActor = Extract<Actor, { kind: 'user' }>;
 export const ANONYMOUS: Actor = { kind: 'anonymous' };
+
+/** Reads the actor of a request from its cookie (the authentication library, doc 17 §2). */
+export interface Identity {
+  resolve(headers: Headers): Promise<Actor>;
+}
+export const ANONYMOUS_IDENTITY: Identity = { resolve: async () => ANONYMOUS };

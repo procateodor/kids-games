@@ -1,0 +1,123 @@
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { haveIBeenPwned, magicLink, twoFactor } from 'better-auth/plugins';
+import type { EmailMessage, Locale } from '@poiana/emails';
+import type { Env } from '../config';
+import type { Db } from '../db/client';
+import * as schema from '../db/schema';
+import { newId } from '../lib/ids';
+
+/** Hands a message to the e-mail queue (src/email/send.ts); the library never talks to SMTP itself. */
+export interface Mailer {
+  send(m: { to: string; userId: string | null; locale: Locale; message: EmailMessage }): Promise<void>;
+}
+
+export const SESSION_DAYS = 30;
+export const VERIFY_HOURS = 24;
+export const MAGIC_LINK_MINUTES = 10;
+export const RESET_MINUTES = 60;
+/** The address our handler sets from the socket and the trusted proxy hops (lib/security.ts `clientIp`); a client's own value is replaced. */
+export const CLIENT_IP_HEADER = 'x-poiana-client-ip';
+
+const localeOf = (u: object): Locale => ('locale' in u && u.locale === 'en' ? 'en' : 'ro');
+
+/**
+ * The authentication library (doc 17 §2; the configuration printed there was not in the plan received, D-070).
+ * Adults only: e-mail and password with verification required, magic link (existing accounts only), Google when
+ * configured, an optional second factor (required for staff by `requireStaff`), a breached-password check.
+ * Sessions live in our database; the cookie is host-only, HttpOnly, Secure outside local and test, SameSite=Lax,
+ * named `__Secure-poiana.session_token` (doc 15 §1).
+ */
+export function createAuth(o: { env: Env; db: Db; mailer: Mailer }) {
+  const { env } = o;
+  const secure = env.APP_ENV === 'staging' || env.APP_ENV === 'production';
+  const google = env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+    ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET, prompt: 'select_account' as const } }
+    : undefined;
+
+  return betterAuth({
+    appName: 'Poiana',
+    baseURL: env.APP_ORIGIN,
+    basePath: '/api/auth',
+    secret: env.AUTH_SECRET,
+    trustedOrigins: [env.APP_ORIGIN],
+    telemetry: { enabled: false },                    // no request leaves for the library's own statistics
+    database: drizzleAdapter(o.db, { provider: 'pg', schema }),
+    user: {
+      additionalFields: {
+        locale: { type: 'string', required: false, defaultValue: 'ro', input: true },
+        staff: { type: 'boolean', required: false, defaultValue: false, input: false },
+      },
+    },
+    session: {
+      expiresIn: SESSION_DAYS * 86_400,
+      updateAge: 86_400,
+      freshAge: 15 * 60,                              // deleting, changing the e-mail or the second factor needs a recent sign-in
+    },
+    account: { accountLinking: { enabled: true, trustedProviders: ['google'] } },
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: true,
+      autoSignIn: false,
+      minPasswordLength: 10,
+      maxPasswordLength: 128,
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: RESET_MINUTES * 60,
+      sendResetPassword: async ({ user, url }) => {
+        await o.mailer.send({ to: user.email, userId: user.id, locale: localeOf(user), message: { template: 'reset', data: { url, minutes: RESET_MINUTES } } });
+      },
+      onPasswordReset: async ({ user }) => {
+        await o.mailer.send({ to: user.email, userId: user.id, locale: localeOf(user), message: { template: 'password-changed', data: { date: new Date() } } });
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+      expiresIn: VERIFY_HOURS * 3600,
+      sendVerificationEmail: async ({ user, url }) => {
+        await o.mailer.send({ to: user.email, userId: user.id, locale: localeOf(user), message: { template: 'verify', data: { url, hours: VERIFY_HOURS } } });
+      },
+    },
+    ...(google ? { socialProviders: google } : {}),
+    rateLimit: {
+      enabled: env.RATE_LIMIT_ENABLED,
+      storage: 'database',
+      modelName: 'authRateLimit',
+      window: 60,
+      max: 60,
+      // Per network (/24, /48), placeholders for doc 17 §2 and doc 21 §2 (D-070). A school signs in from one address,
+      // so these only stop spraying; five wrong passwords for one account are counted per account (auth/routes.ts).
+      customRules: {
+        '/sign-in/email': { window: 900, max: 60 },
+        '/sign-up/email': { window: 3600, max: 10 },
+        '/sign-in/magic-link': { window: 900, max: 3 },
+        '/request-password-reset': { window: 900, max: 3 },
+        '/send-verification-email': { window: 900, max: 3 },
+        '/two-factor/verify-totp': { window: 900, max: 5 },
+        '/two-factor/verify-backup-code': { window: 900, max: 5 },
+      },
+    },
+    advanced: {
+      cookiePrefix: 'poiana',
+      useSecureCookies: secure,
+      defaultCookieAttributes: { sameSite: 'lax', httpOnly: true, secure },
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+      database: { generateId: () => newId() },
+    },
+    plugins: [
+      magicLink({
+        expiresIn: MAGIC_LINK_MINUTES * 60,
+        disableSignUp: true,                          // a magic link signs in; accounts are created with the form and its consents
+        sendMagicLink: async ({ email, url }) => {
+          const user = await o.db.query.user.findFirst({ where: (u, { eq }) => eq(u.email, email.toLowerCase()) });
+          if (!user) return;                          // nothing to say to a stranger, and nothing is sent
+          await o.mailer.send({ to: email, userId: user.id, locale: localeOf(user), message: { template: 'magic-link', data: { url, minutes: MAGIC_LINK_MINUTES } } });
+        },
+      }),
+      twoFactor({ issuer: 'Poiana', skipVerificationOnEnable: false }),
+      ...(env.AUTH_BREACHED_PASSWORD_CHECK ? [haveIBeenPwned()] : []),
+    ],
+  });
+}
+export type Auth = ReturnType<typeof createAuth>;

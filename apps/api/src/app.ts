@@ -2,8 +2,9 @@ import { Hono, type MiddlewareHandler } from 'hono';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { ipRestriction } from 'hono/ip-restriction';
-import type { Actor } from './auth/actor';
+import { ANONYMOUS_IDENTITY, type Actor, type Identity } from './auth/actor';
 import { resolveActor } from './auth/guards';
+import { authRoutes } from './auth/routes';
 import type { Config } from './config';
 import type { Db } from './db/client';
 import type { Queue } from './jobs/queue';
@@ -13,6 +14,7 @@ import { clientVersion, maintenanceGate } from './lib/middleware';
 import { limit, type Limiters } from './lib/rate-limit';
 import { originGuard, securityHeaders } from './lib/security';
 import type { Switches } from './lib/switches';
+import { accountRoutes } from './modules/accounts/routes';
 import { systemRoutes } from './modules/system/routes';
 
 export type AppEnv = { Variables: { requestId: string; actorRef?: string; actor: Actor } };
@@ -33,6 +35,10 @@ export interface Deps {
   themeScriptHash: string;
   /** lib/otel.ts: a server span and the duration histogram per /api request; absent when telemetry is off. */
   telemetry?: MiddlewareHandler | null;
+  /** The authentication library's handler (doc 17 §2), mounted at /api/auth/*; absent, no one can sign in. */
+  authHandler?: (req: Request) => Promise<Response>;
+  /** Reads the actor from a request's session cookie; absent, every request is anonymous. */
+  identity?: Identity;
 }
 
 /** The versioned API. Built by chaining, so that `AppType` carries every route for the typed client (doc 16 §1.4). */
@@ -41,8 +47,9 @@ export function createV1(deps: Deps) {
   return new Hono<AppEnv>()
     .use(clientVersion(config.env.MIN_CLIENT_VERSION))                    // 8
     .use(maintenanceGate(() => deps.switches.current().maintenance))     // 9  read per request
-    .use(resolveActor())                                                  // 10
-    .route('/', systemRoutes(deps));
+    .use(resolveActor(deps.identity ?? ANONYMOUS_IDENTITY))               // 10
+    .route('/', systemRoutes(deps))
+    .route('/', accountRoutes(deps));
   // …one `.route()` per module as later phases add them: me, classes, sync, children, orgs, devices, billing, content, privacy, admin
 }
 export type AppType = ReturnType<typeof createV1>;
@@ -64,7 +71,7 @@ export function createApp(deps: Deps) {
   app.use('/api/*', limit(deps.limits, 'flood', hops));                   // 4  per address, in memory
 
   app.route('/api', healthRoutes(deps.ready, env.RELEASE));               // healthz, readyz
-  // 5 `/api/auth/*`, the authentication library, arrives in Phase 14 (doc 17 §2).
+  if (deps.authHandler) app.route('/api/auth', authRoutes({ ...deps, authHandler: deps.authHandler }));   // 5  before maintenance
   app.use('/api/v1/*', originGuard(env.APP_ORIGIN, (p) => p.startsWith('/api/v1/telemetry/')));   // 6  CSRF: Origin + JSON
   if (env.ADMIN_IP_ALLOWLIST.length) {
     app.use('/api/v1/admin/*', ipRestriction(getConnInfo, { allowList: env.ADMIN_IP_ALLOWLIST }));  // 7  optional
