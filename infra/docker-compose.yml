@@ -1,0 +1,56 @@
+# Local services for the API (doc 16 §1). Local values only; nothing here is a secret or used outside a laptop.
+#   docker compose -f infra/docker-compose.yml up -d db          PostgreSQL 18 for `npm run dev`
+#   docker compose -f infra/docker-compose.yml --profile image up --build    the production image on :8787
+#   docker compose -f infra/docker-compose.yml up -d             all development services
+# apps/api/.env.example matches these values (DATABASE_URL uses localhost:5432).
+# mail: Mailpit catches every message the API sends (SMTP on :1025, the inbox at http://localhost:8025).
+# storage: SeaweedFS answers the S3 API on :8333, without credentials (development only; MinIO no longer publishes
+# community images). The API uses neither yet: e-mail arrives in Phase 14, files later (DECISIONS.md D-066).
+name: poiana
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: poiana
+      POSTGRES_PASSWORD: poiana-local
+      POSTGRES_DB: poiana
+    ports: ['127.0.0.1:5432:5432']
+    volumes: [db:/var/lib/postgresql]
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'poiana', '-d', 'poiana']
+      interval: 2s
+      retries: 30
+
+  mail:
+    image: axllent/mailpit:v1.34.1
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+
+  storage:
+    image: chrislusf/seaweedfs:4.57
+    command: ['server', '-dir=/data', '-s3', '-s3.port=8333', '-master.volumeSizeLimitMB=64', '-volume.max=4']
+    ports: ['127.0.0.1:8333:8333']
+    volumes: [storage:/data]
+
+  migrate:
+    profiles: [image]
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    image: poiana:local
+    command: ['node', 'dist/migrate.js']
+    environment: &app-env
+      APP_ENV: local
+      APP_ORIGIN: http://localhost:8787
+      RELEASE: local
+      MIN_CLIENT_VERSION: '0'
+      DATABASE_URL: postgres://poiana:poiana-local@db:5432/poiana
+    depends_on: { db: { condition: service_healthy } }
+
+  app:
+    profiles: [image]
+    image: poiana:local
+    environment: *app-env
+    ports: ['127.0.0.1:8787:8787']
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+volumes:
+  db:
+  storage:

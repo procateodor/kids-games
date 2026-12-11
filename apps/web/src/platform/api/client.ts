@@ -1,0 +1,37 @@
+import { hc } from 'hono/client';
+import type { AppType } from '@poiana/api';
+import { problemDetails, type ProblemDetails } from '@poiana/shared';
+
+/**
+ * The typed client of doc 16 §1.4: the only file that calls `hc`. The web imports the API's **type** only, so no
+ * server code reaches the bundle (doc 15 §2), and none of `platform/api` is in the `off` build: it is reached only
+ * through imports guarded by `import.meta.env.VITE_PLATFORM === 'on'` (doc 15 §3).
+ */
+export const api = hc<AppType>('/api/v1', {
+  // Same origin: the session cookie travels by itself. Content-Type on every call: the origin guard refuses a non-GET
+  // without it, a body-less DELETE included (doc 21 §2.3).
+  headers: () => ({ 'X-Client-Version': __APP_RELEASE__, 'Content-Type': 'application/json' }),
+  init: { credentials: 'same-origin' },
+});
+
+export class ApiError extends Error {
+  constructor(readonly problem: ProblemDetails) { super(problem.code); }
+  get code() { return this.problem.code; }
+  get status() { return this.problem.status; }
+}
+/** The request never reached the API, or the answer was not ours (offline, captive portal, proxy error page). */
+export class NetworkError extends Error {}
+
+/** Turns a typed client call into data or a typed error. Query hooks use nothing else. */
+export async function unwrap<R extends { ok: boolean; status: number; json(): Promise<unknown> }>(
+  call: Promise<R>,
+): Promise<R extends { ok: true; json(): Promise<infer T> } ? T : never> {
+  let res: R;
+  try { res = await call; } catch { throw new NetworkError('network'); }
+  if (res.ok) return (res.status === 204 ? undefined : await res.json()) as never;
+  const parsed = problemDetails.safeParse(await res.json().catch(() => null));
+  if (!parsed.success) throw new NetworkError(`unexpected ${res.status}`);
+  throw new ApiError(parsed.data);
+}
+
+export const fetchBootstrap = () => unwrap(api.bootstrap.$get({ query: {} }));

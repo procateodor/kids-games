@@ -41,3 +41,35 @@ jobs:
         working-directory: apps/web
       - run: npm run e2e:stories -w @poiana/web
         env: { PW_CHROMIUM: none }
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_USER: poiana, POSTGRES_PASSWORD: ci-only, POSTGRES_DB: poiana }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U poiana -d poiana" --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run lint -w @poiana/api
+      - run: npm run typecheck -w @poiana/api
+      - run: npm test -w @poiana/api
+      - run: npm run test:integration -w @poiana/api
+        env: { DATABASE_URL: 'postgres://poiana:ci-only@localhost:5432/postgres' }
+      - run: npm run build -w @poiana/api
+  image-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: docker build -f apps/api/Dockerfile -t poiana:ci --build-arg APP_RELEASE=${{ github.sha }} .
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: tools/image-smoke.sh poiana:ci
+        env: { PW_CHROMIUM: none }

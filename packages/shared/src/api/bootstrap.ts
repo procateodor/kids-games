@@ -1,0 +1,28 @@
+import { z } from 'zod';
+
+/** Feature switches the web may read (doc 15 §6, doc 16 §3.2). A switch is a boolean; its default lives in the API configuration. */
+export const featureFlags = z.strictObject({
+  maintenance: z.boolean(),
+  errorReporting: z.boolean(),
+});
+export type FeatureFlags = z.infer<typeof featureFlags>;
+export const FLAG_KEYS = Object.keys(featureFlags.shape) as (keyof FeatureFlags)[];
+
+/**
+ * `GET /api/v1/bootstrap` (doc 16 §1.3): what an adult screen needs before anything else. Legal versions are `null`
+ * until the legal texts exist (doc 22; DECISIONS.md D-066).
+ */
+export const bootstrapResponse = z.strictObject({
+  apiVersion: z.literal(1),
+  release: z.string(),
+  minClientVersion: z.string(),
+  serverTime: z.iso.datetime(),
+  flags: featureFlags,
+  legal: z.strictObject({
+    termsVersion: z.string().nullable(),
+    privacyVersion: z.string().nullable(),
+    withdrawalWaiverVersion: z.string().nullable(),
+  }),
+  auth: z.strictObject({ google: z.boolean() }),
+});
+export type BootstrapResponse = z.infer<typeof bootstrapResponse>;

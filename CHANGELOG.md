@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Phase 13, backend foundation (local).** `apps/api` (Hono on Node, Drizzle on PostgreSQL 18): health, readiness and `bootstrap`, the standard error format, request ids, security headers, rate limits, feature switches, the job queue; metrics and traces behind `OTEL_EXPORTER_OTLP_ENDPOINT`. The web app's typed client is loaded only in the platform build; the games-only build is unchanged. `npm run dev` starts both processes. The production image (`apps/api/Dockerfile`) and `tools/image-smoke.sh`; local services in `infra/docker-compose.yml`. Staging, deploys and the alert wait for the providers (DECISIONS.md D-067).
+
 ## v0.1.0-prototype (2026-12-11)
 
 This is the first prototype: two games, 30 levels, and an app that runs only on the device. It is built to be put in front of teachers and children in a pilot (`docs/pilot.md`). Deviations from the blueprint are listed in `DECISIONS.md`. Known gaps are in `docs/known-issues.md`.
@@ -19,7 +23,7 @@ This is the first prototype: two games, 30 levels, and an app that runs only on 
 | 9 | Offline: service worker, precache, update toast that never interrupts play | `79e8ac3` |
 | 10 | Progress, sticker album, teacher report, CSV export | `fb024b0` |
 | 11 | Coverage, performance (low-performance mode, frame budget), accessibility, overflow, privacy and all-levels tests; test report | `b48d4fe` |
-| 12 | Polish and pilot readiness: labelled settings controls, motion and first-run passes, teacher guide, pilot protocol, known issues | this release |
+| 12 | Polish and pilot readiness: labelled settings controls, motion and first-run passes, teacher guide, pilot protocol, known issues | `6c314d8` |
 
 ### What it does
 

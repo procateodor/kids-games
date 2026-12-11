@@ -80,6 +80,9 @@ export default defineConfig({
     cssMinify: 'lightningcss',
     manifest: true,
   },
+  // Doc 16 §1: in development the API runs beside Vite and is reached at the same origin through this proxy, so
+  // cookies and the origin guard behave as in production. `npm run dev` at the root starts both.
+  server: { proxy: { '/api': { target: process.env.API_DEV_URL ?? 'http://localhost:8787', changeOrigin: false } } },
   test: {
     environment: 'jsdom',
     globals: true,

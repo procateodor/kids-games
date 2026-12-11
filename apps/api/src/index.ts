@@ -1,0 +1,82 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { serve } from '@hono/node-server';
+import { createApp } from './app';
+import { ConfigError, loadConfig } from './config';
+import { createDb } from './db/client';
+import { startQueue } from './jobs/queue';
+import { createLogger } from './lib/logger';
+import { startTelemetry } from './lib/otel';
+import { createLimiters } from './lib/rate-limit';
+import { createReadiness } from './lib/readiness';
+import { createSwitches } from './lib/switches';
+
+/**
+ * Process entry (doc 16 §1.6): config → logger → database → switches → queue → app → listen; drain on SIGTERM.
+ * Metrics and traces (lib/otel.ts) start only when OTEL_EXPORTER_OTLP_ENDPOINT is set; error reporting (doc 21 §5.3)
+ * joins when its provider is chosen (D-066).
+ */
+/** Baked in by scripts/build.mjs; under `tsx` (npm run dev) it is read from the migration journal instead. */
+function newestMigration(dir: string): number {
+  if (typeof __MIGRATION_WHEN__ === 'number') return __MIGRATION_WHEN__;
+  const journal = JSON.parse(readFileSync(join(dir, 'meta', '_journal.json'), 'utf8')) as { entries: { when: number }[] };
+  return Math.max(...journal.entries.map((e) => e.when));
+}
+
+async function main() {
+  const config = loadConfig();
+  const { env } = config;
+  const log = createLogger(env.LOG_LEVEL, env.RELEASE, env.APP_ENV);
+  const telemetry = startTelemetry({ endpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT, release: env.RELEASE, env: env.APP_ENV });
+  const { pool, db } = createDb(env.DATABASE_URL, env.DATABASE_POOL_MAX);
+  const switches = createSwitches(db, config.flags);
+  const stopSwitches = await switches.start((err) => log.warn({ err: (err as Error).message }, 'switches.refresh_failed'));
+  const queue = await startQueue(env.DATABASE_URL, log, env.JOBS_ENABLED ? {} : null);
+  const limits = createLimiters(pool, env.RATE_LIMIT_ENABLED);
+  // The hash of the inline theme script of index.html, written to dist/csp.json by the web build (doc 21 §2.1).
+  const cspFile = join(env.WEB_ROOT, 'csp.json');
+  if (!existsSync(cspFile) && env.APP_ENV !== 'local') throw new ConfigError(`WEB_ROOT: no csp.json (build the web app first)`);
+  const themeScriptHash = existsSync(cspFile) ? (JSON.parse(readFileSync(cspFile, 'utf8')) as { themeScriptHash: string }).themeScriptHash : 'sha256-local';
+
+  let started = false;
+  let draining = false;
+  const app = createApp({
+    config, db, log, limits, now: () => new Date(), jobs: queue, switches, themeScriptHash, telemetry: telemetry.middleware,
+    ready: createReadiness(pool, newestMigration(env.MIGRATIONS_DIR), { started: () => started, draining: () => draining, queue: () => queue.started() }),
+  });
+  const server = serve({
+    fetch: app.fetch, port: env.PORT, hostname: '0.0.0.0',
+    // Idle connections are closed by the proxy, never by us first (doc 16 §1.6): 65 s and 66 s for a 60 s proxy.
+    serverOptions: { keepAliveTimeout: env.HTTP_KEEP_ALIVE_SECONDS * 1000, headersTimeout: env.HTTP_HEADERS_TIMEOUT_SECONDS * 1000 },
+  }, (info) => {
+    started = true;
+    log.info({ port: info.port, telemetry: telemetry.enabled }, 'listening');
+  });
+
+  // SIGTERM: 1. readyz answers 503; 2. wait DRAIN_SECONDS; 3. finish in-flight requests; 4. stop the queue; 5. close the pool.
+  const shutdown = (signal: string) => {
+    if (draining) return;
+    draining = true;
+    log.info({ signal, drainSeconds: env.DRAIN_SECONDS }, 'draining');
+    const force = setTimeout(() => process.exit(1), (env.DRAIN_SECONDS + 30) * 1000);
+    setTimeout(() => {
+      server.close(async () => {
+        stopSwitches();
+        await queue.stop();
+        await pool.end();
+        await telemetry.shutdown().catch(() => {});          // flushes the last spans and metrics
+        clearTimeout(force);
+        log.info('stopped');
+        process.exit(0);
+      });
+      if ('closeIdleConnections' in server) server.closeIdleConnections();
+    }, env.DRAIN_SECONDS * 1000);
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+main().catch((err: unknown) => {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exit(1);
+});

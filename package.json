@@ -2,10 +2,16 @@
   "name": "poiana",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/*", "packages/*"],
-  "engines": { "node": ">=22.22.0" },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.22.0"
+  },
   "scripts": {
-    "dev": "npm run dev --workspace apps/web",
+    "dev": "node tools/dev.mjs",
+    "dev:web": "npm run dev --workspace apps/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run content:check && npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",

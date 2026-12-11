@@ -1,0 +1,48 @@
+# syntax=docker/dockerfile:1
+# The single production image (doc 16 §1.6): the API process serves /api and the platform build of the web app.
+# Build from the repository root:  docker build -f apps/api/Dockerfile -t poiana:local .
+# Release step (migrations):         docker run --rm --env-file .env poiana:local node dist/migrate.js
+ARG NODE_IMAGE=node:26-slim
+
+FROM ${NODE_IMAGE} AS manifests
+WORKDIR /src
+COPY package.json package-lock.json ./
+COPY apps/web/package.json apps/web/
+COPY apps/api/package.json apps/api/
+COPY packages/shared/package.json packages/shared/
+COPY packages/i18n/package.json packages/i18n/
+COPY packages/tokens/package.json packages/tokens/
+
+# An optional extra CA for a build behind a TLS-inspecting proxy, passed as a secret so it never lands in a layer:
+#   docker build --secret id=ca,src=/path/to/ca.crt ...   (absent: Node ignores the missing file with a warning)
+FROM manifests AS build
+RUN --mount=type=secret,id=ca,required=false NODE_EXTRA_CA_CERTS=/run/secrets/ca npm ci --no-audit --no-fund
+COPY . .
+ARG APP_RELEASE=local
+RUN APP_RELEASE=${APP_RELEASE} VITE_PLATFORM=on npm run build -w @poiana/web \
+ && npm run build -w @poiana/api
+
+# Production dependencies of the API only, from the same lockfile; no install scripts run.
+FROM manifests AS deps
+# npm keeps optional peers that dev tools installed (lockfile `devOptional`: typescript, @types, pglite); they are
+# removed here, with the workspace links, so the image holds what the server imports and nothing else.
+RUN --mount=type=secret,id=ca,required=false NODE_EXTRA_CA_CERTS=/run/secrets/ca npm ci --omit=dev --workspace @poiana/api --no-audit --no-fund --ignore-scripts \
+ && node -e "const fs=require('fs');const l=require('./package-lock.json').packages;for(const[k,v]of Object.entries(l))if(v.devOptional&&k.startsWith('node_modules/'))fs.rmSync(k,{recursive:true,force:true})" \
+ && rm -rf node_modules/@poiana && find node_modules -mindepth 1 -maxdepth 1 -type d -empty -delete
+
+FROM ${NODE_IMAGE} AS runtime
+ENV NODE_ENV=production \
+    WEB_ROOT=/app/web \
+    MIGRATIONS_DIR=/app/migrations \
+    PORT=8787
+WORKDIR /app
+COPY --from=deps --chown=root:root /src/node_modules ./node_modules
+COPY --from=build --chown=root:root /src/apps/api/dist ./dist
+COPY --from=build --chown=root:root /src/apps/api/src/db/migrations ./migrations
+COPY --from=build --chown=root:root /src/apps/web/dist ./web
+COPY --chown=root:root apps/api/package.json ./package.json
+# Files belong to root and are read-only for the process, which runs as the image's unprivileged user.
+USER node
+EXPOSE 8787
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||8787)+'/api/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+CMD ["node", "--enable-source-maps", "dist/index.js"]

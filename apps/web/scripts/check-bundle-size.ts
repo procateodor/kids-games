@@ -43,3 +43,11 @@ if (fails.length) { fails.forEach((f) => console.error(f)); process.exit(1); }
 const leaked = readdirSync(assets).filter((f) => f.endsWith('.js') && /tap-count|fx\/tapped/.test(readFileSync(join(assets, f), 'utf8')));
 if (leaked.length) { console.error(`fixture engine found in ${leaked.join(', ')}`); process.exit(1); }
 console.log('fixtures    none in dist');
+
+// Doc 16 §1.1: the `off` build carries no platform code, so anonymous mode cannot make an /api request.
+// Checked when the build was made without VITE_PLATFORM=on (the default, and the gate's build).
+if (process.env.VITE_PLATFORM !== 'on') {
+  const api = readdirSync(assets).filter((f) => f.endsWith('.js') && /\/api\/v1|X-Client-Version|QueryClient/.test(readFileSync(join(assets, f), 'utf8')));
+  if (api.length) { console.error(`platform code in the off build: ${api.join(', ')}`); process.exit(1); }
+  console.log('platform    none in the off build');
+}

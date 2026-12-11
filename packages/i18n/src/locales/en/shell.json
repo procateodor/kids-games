@@ -115,6 +115,9 @@
     "perfLow": "Reduced",
     "perfNormal": "Normal",
     "offline": "Offline",
-    "build": "Version"
+    "build": "Version",
+    "api": "Server (API)",
+    "apiUp": "answering · {{release}}",
+    "apiDown": "not answering"
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePerf } from '@/platform/perf/perf';
 import { useOfflineStore } from '@/platform/offline/sw-register';
@@ -6,8 +6,11 @@ import css from './SettingsSheet.module.css';
 
 /**
  * The hidden diagnostics panel of doc 11 §D.4, shown in Settings after `?diag=1`: what a teacher can read out or
- * photograph for support. It only reads this device; nothing is sent anywhere.
+ * photograph for support. It only reads this device; nothing is sent anywhere. In the platform build it also asks the
+ * app's own `/api` for its release (one request, own origin); the `off` build contains no API code at all (doc 15 §3).
  */
+const ApiStatus = import.meta.env.VITE_PLATFORM === 'on' ? lazy(() => import('@/platform/api/ApiStatus')) : null;
+
 export function Diagnostics() {
   const { t } = useTranslation('shell');
   const perf = usePerf();
@@ -36,6 +39,7 @@ export function Diagnostics() {
         {rows.map(([id, label, value]) => (
           <div key={id} data-diag={id}><dt>{label}</dt><dd>{value}</dd></div>
         ))}
+        {ApiStatus && <Suspense fallback={null}><ApiStatus /></Suspense>}
       </dl>
     </section>
   );

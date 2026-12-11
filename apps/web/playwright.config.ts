@@ -13,7 +13,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: `http://localhost:${PORT}`, locale: 'ro-RO', trace: 'off', serviceWorkers: 'allow', launchOptions },
-  webServer: {
+  // With E2E_API_URL the API process serves the platform build (headers.spec.ts); no preview server is started.
+  webServer: process.env.E2E_API_URL ? undefined : {
     // The audio log (doc 09 §11) and the reach overlay (Phase 8) are compiled in for the end-to-end build only.
     command: `VITE_AUDIO_LOG=on VITE_DEV_TOOLS=on npm run build && npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,

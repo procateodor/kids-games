@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/dev-dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+apps/web/playwright-report
+apps/web/test-results
+apps/web/storybook-static
+apps/web/src/content/levels
+apps/web/src/content/curriculum
+apps/web/src/content/voice
+apps/web/src/content/levels-index.generated.json
+apps/api/content-plus
+.git

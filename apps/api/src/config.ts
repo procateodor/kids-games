@@ -1,0 +1,67 @@
+import { z } from 'zod';
+import type { FeatureFlags } from '@poiana/shared';
+
+/**
+ * The API's configuration, read once from environment variables (doc 15 §5, doc 16 §1.6). The full variable list of
+ * doc 16 §9 was in the part of the blueprint this work did not receive; these are the names doc 16 §1 uses, and the
+ * later phases add theirs here (DECISIONS.md D-066). Values never appear in a message: an invalid or missing variable
+ * stops the process with its name only.
+ */
+const bool = z.enum(['true', 'false']).transform((v) => v === 'true');
+const list = z.string().transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean));
+const int = (def: number, min = 0) => z.coerce.number().int().min(min).default(def);
+
+export const envSchema = z.object({
+  APP_ENV: z.enum(['local', 'test', 'staging', 'production']),
+  PORT: int(8787, 1),
+  /** The one origin of app and API, e.g. https://app.poiana.example (doc 15 §1). */
+  APP_ORIGIN: z.url(),
+  /** The release tag of doc 21 §9.7, or `dev`. */
+  RELEASE: z.string().min(1).default('dev'),
+  MIN_CLIENT_VERSION: z.string().min(1).default('0'),
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgres:// address'),
+  DATABASE_POOL_MAX: int(10, 1),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** Proxies in front of the process that append to X-Forwarded-For; 0 means the socket address is the client. */
+  TRUSTED_PROXY_HOPS: int(0),
+  CSP_REPORT_ONLY: bool.default(true),
+  ADMIN_IP_ALLOWLIST: list.default([]),
+  /** The built web app (`apps/web/dist`), served by this process outside local development. */
+  WEB_ROOT: z.string().min(1).default('../web/dist'),
+  MIGRATIONS_DIR: z.string().min(1).default('src/db/migrations'),
+  JOBS_ENABLED: bool.default(true),
+  RATE_LIMIT_ENABLED: bool.default(true),
+  HTTP_KEEP_ALIVE_SECONDS: int(65, 1),
+  HTTP_HEADERS_TIMEOUT_SECONDS: int(66, 1),
+  DRAIN_SECONDS: int(10),
+  FLAG_MAINTENANCE: bool.default(false),
+  FLAG_ERROR_REPORTING: bool.default(false),
+  LEGAL_TERMS_VERSION: z.string().min(1).optional(),
+  LEGAL_PRIVACY_VERSION: z.string().min(1).optional(),
+  LEGAL_WITHDRAWAL_WAIVER_VERSION: z.string().min(1).optional(),
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  // Metrics and traces (doc 21 §5.5): the OTLP/HTTP base URL of the backend chosen in task 11; unset, nothing is sent.
+  OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
+});
+export type Env = z.infer<typeof envSchema>;
+
+export interface Config {
+  env: Env;
+  /** Defaults of the feature switches; the `feature_switch` table overrides them (doc 16 §3.2). */
+  flags: FeatureFlags;
+}
+
+export class ConfigError extends Error {}
+
+/** Parses `source`; on failure throws a message that lists variable names and reasons, never values. */
+export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = envSchema.safeParse(source);
+  if (!parsed.success) {
+    const lines = parsed.error.issues.map((i) => { const name = String(i.path[0] ?? '?'); return `  ${name}: ${source[name] === undefined ? 'missing' : 'invalid'}`; });
+    throw new ConfigError(`Invalid configuration:\n${[...new Set(lines)].join('\n')}`);
+  }
+  const env = parsed.data;
+  if (env.GOOGLE_CLIENT_ID !== undefined && env.GOOGLE_CLIENT_SECRET === undefined) throw new ConfigError('Invalid configuration:\n  GOOGLE_CLIENT_SECRET: missing');
+  return { env, flags: { maintenance: env.FLAG_MAINTENANCE, errorReporting: env.FLAG_ERROR_REPORTING } };
+}
