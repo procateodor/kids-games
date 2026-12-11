@@ -168,3 +168,14 @@ The status of each is in `docs/test-report.md` §9.
 | Teacher | Teacher guide written. The band-complete quotation marks are for the language reviewer. | K11 |
 | Motion designer | No animation locks input without showing why. The hop and spring measurements are in the test report. | motion pass above |
 | Product owner | Curriculum wording is not entered. Legal questions are open. The pilot consent text is a draft for the school and a data-protection specialist. | K4, `docs/pilot.md` §5 |
+
+**Final regression on the Phase 12 commit.**
+
+| Check | Result |
+|---|---|
+| Lint, type-check, build | pass |
+| Unit and component tests | 302 pass |
+| Content validator | pass |
+| End-to-end | 249 passed, 0 failed |
+| Stories | 113 passed |
+| Size budgets | met |

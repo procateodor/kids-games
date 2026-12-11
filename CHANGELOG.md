@@ -35,8 +35,8 @@ This is the first prototype: two games, 30 levels, and an app that runs only on 
   - storage holds only the settings, progress and offline keys.
 - **Offline after one visit.**
 - **Tested:**
-  - 301 unit and component tests;
-  - 246 end-to-end checks across desktop, tablet and whiteboard emulation;
+  - 302 unit and component tests;
+  - 249 end-to-end checks across desktop, tablet and whiteboard emulation;
   - all 30 levels completed by touch;
   - automated accessibility checks on every screen in three themes.
 

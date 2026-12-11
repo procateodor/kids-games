@@ -27,7 +27,7 @@ Nothing here is a statement that the app complies with any law or standard. Lega
 | Lint, type-check, build | pass |
 | Unit and component tests (`npm test`) | 302 tests pass; coverage thresholds met (§3) |
 | Content validator | all 30 levels pass; 12 broken fixtures each fail with the expected error |
-| End-to-end, desktop / tablet / whiteboard / performance | 246 passed, 350 skipped by design (a suite runs only in its project), 0 failed; plus the old-browser test, added later and run on its own: passed |
+| End-to-end, desktop / tablet / whiteboard / performance | 249 passed, 350 skipped by design (a suite runs only in its project), 0 failed (final Phase 12 run, the old-browser test included) |
 | Stories e2e (`npm run e2e:stories`) | 113 passed |
 | Bundle budgets | met (§4) |
 | Frame budget under 4× CPU throttle | met: worst frame 33 ms against 50 ms (§5) |
