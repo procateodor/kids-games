@@ -1,5 +1,5 @@
-import ro from '@poiana/i18n/locales/ro/emails.json' with { type: 'json' };
-import en from '@poiana/i18n/locales/en/emails.json' with { type: 'json' };
+import ro from '@poiana/i18n/locales/ro/platform/emails.json' with { type: 'json' };
+import en from '@poiana/i18n/locales/en/platform/emails.json' with { type: 'json' };
 
 export type Locale = 'ro' | 'en';
 type Catalogue = typeof ro;

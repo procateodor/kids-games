@@ -61,7 +61,7 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
     await runMigrations(dbUrl(), DIR);
     const pool = new pg.Pool({ connectionString: dbUrl(), max: 1 });
     const tables = (await pool.query("select table_name from information_schema.tables where table_schema = 'public' order by 1")).rows.map((r) => r.table_name as string);
-    expect(tables).toEqual(['feature_switch', 'rate_limit']);
+    expect(tables).toEqual(['account', 'auth_rate_limit', 'consent', 'email_log', 'feature_switch', 'rate_limit', 'session', 'two_factor', 'user', 'verification']);
     const id = (await pool.query('select uuidv7()::text as id')).rows[0].id as string;
     expect(id).toMatch(/^[0-9a-f-]{14}7/);
     await pool.end();

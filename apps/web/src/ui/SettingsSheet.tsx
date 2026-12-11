@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useSettings, CLASS_NAME_MAX } from '@/platform/settings/settingsStore';
 import { Sheet } from './overlays/Modal';
@@ -29,6 +30,9 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
   // Doc 09 §3.8: English text released before English audio. The same holds for Romanian while its files are not
   // generated (D-030, D-064): the switch is disabled and says so, instead of promising instructions read aloud.
   const noVoice = !audio.hasVoice(s.locale);
+  const navigate = useNavigate();
+  // „Pentru adulți” (doc 04 §C.2): the way to the adult gate; platform build only, never in classroom mode (doc 21 T21).
+  const adults = import.meta.env.VITE_PLATFORM === 'on' && !s.classroomMode;
 
   return (
     <>
@@ -67,6 +71,13 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
             <section aria-labelledby="set-progress">
               <h3 id="set-progress" className={css.heading}>{t('settings.groupProgress')}</h3>
               <Button variant="destructive" icon="trash" onClick={() => setConfirm(true)}>{t('settings.reset')}</Button>
+            </section>
+          )}
+          {adults && (
+            <section aria-labelledby="set-adults">
+              <h3 id="set-adults" className={css.heading}>{t('settings.adultsLabel')}</h3>
+              <p className={css.about}>{t('settings.adultsHelper')}</p>
+              <Button variant="secondary" icon="lock" onClick={() => { onClose(); navigate('/cont'); }}>{t('settings.adultsLabel')}</Button>
             </section>
           )}
           <section aria-labelledby="set-about">

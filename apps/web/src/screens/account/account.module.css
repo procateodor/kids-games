@@ -1,0 +1,40 @@
+/* The adult area: a document layout in rem (doc 22 §4), not the game stage; shell motion only (doc 08 §3). */
+.area { min-height: 100dvh; background: var(--surface-page); color: var(--text-primary); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;
+  padding: var(--space-3) var(--space-5); border-bottom: var(--border-width) solid var(--border-subtle); background: var(--surface-card); }
+.barTitle { font: var(--type-label); margin: 0; }
+.main { width: 100%; max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; display: grid; gap: 1.5rem; }
+.title { font: var(--type-title, var(--type-heading)); margin: 0; }
+.intro { font: var(--type-body); line-height: 1.5; margin: 0; color: var(--text-secondary); }
+.form { display: grid; gap: 1.25rem; }
+.section { display: grid; gap: 1rem; padding: 1.5rem; border-radius: var(--r-md); background: var(--surface-card);
+  border: var(--border-width) solid var(--border-subtle); }
+.sectionTitle { font: var(--type-label); margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.links { display: grid; gap: 0.5rem; }
+.link { font: var(--type-body); color: var(--text-link); min-height: 48px; display: inline-flex; align-items: center;
+  text-decoration: underline; text-underline-offset: 0.2em; }
+.link:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
+.divider { display: flex; align-items: center; gap: 0.75rem; color: var(--text-secondary); font: var(--type-small); }
+.divider::before, .divider::after { content: ''; flex: 1; border-top: var(--border-width) solid var(--border-subtle); }
+.note { font: var(--type-small); color: var(--text-secondary); margin: 0; }
+.mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 1.05rem; letter-spacing: 0.06em;
+  word-break: break-all; padding: 0.75rem 1rem; border-radius: var(--r-sm); background: var(--field-bg); border: var(--border-width) solid var(--field-border); }
+.codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.5rem; padding: 0; margin: 0; list-style: none; }
+.sessions { display: grid; gap: 0.75rem; padding: 0; margin: 0; list-style: none; }
+.session { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0;
+  border-bottom: var(--border-width) solid var(--border-subtle); }
+
+/* The adult gate (doc 22 §2) */
+.gate { display: grid; gap: 1.25rem; justify-items: center; text-align: center; }
+.question { font: var(--type-display, var(--type-title)); font-size: clamp(2rem, 6vw, 3rem); margin: 0; }
+.answer { min-width: 10rem; min-height: 4rem; display: grid; place-items: center; font-size: 2.25rem; font-weight: 700;
+  border-radius: var(--r-md); background: var(--field-bg); border: var(--border-width) solid var(--field-border); }
+.answerEmpty { font: var(--type-small); color: var(--text-secondary); }
+.keypad { display: grid; grid-template-columns: repeat(3, 4.5rem); gap: 0.75rem; }
+.key { min-height: 4rem; min-width: 4.5rem; font-size: 1.75rem; font-weight: 700; border-radius: var(--r-md); cursor: pointer;
+  color: var(--text-primary); background: var(--surface-card); border: var(--border-width) solid var(--border-strong, var(--field-border)); }
+.key:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
+.key:disabled { opacity: 0.45; cursor: not-allowed; }
+.message { min-height: 1.5rem; font: var(--type-body); margin: 0; }
+.message[data-tone='error'] { color: var(--status-error-text); }

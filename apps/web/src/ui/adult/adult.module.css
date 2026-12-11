@@ -1,0 +1,16 @@
+/* Adult screens are document layouts in rem, not the game stage (doc 22 §4, doc 13 Phase 14 §10). */
+.banner { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border-radius: var(--r-md);
+  font: var(--type-body); line-height: 1.45; }
+.banner[data-tone='error'] { color: var(--status-error-text); background: var(--status-error-bg, var(--status-warning-bg)); }
+.banner[data-tone='success'] { color: var(--status-info-text); background: var(--status-info-bg); }
+.banner[data-tone='info'] { color: var(--status-info-text); background: var(--status-info-bg); }
+.check { display: flex; align-items: flex-start; gap: var(--space-3); min-height: 48px; padding: var(--space-2) 0; cursor: pointer;
+  font: var(--type-body); color: var(--text-primary); }
+.box { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-top: 0.1rem; border-radius: var(--r-xs, 6px);
+  border: var(--border-width) solid var(--field-border); background: var(--field-bg); color: var(--action-label, #fff); }
+.check[data-selected] .box { background: var(--action-face); border-color: var(--action-face); }
+.check[data-focus-visible] .box { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
+.check[data-invalid] .box { border-color: var(--status-error-line); }
+.checkText { display: grid; gap: var(--space-1); }
+.note { font: var(--type-small); color: var(--text-secondary); }
+.fieldError { font: var(--type-small); color: var(--status-error-text); }

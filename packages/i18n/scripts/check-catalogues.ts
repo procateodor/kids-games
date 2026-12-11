@@ -18,8 +18,13 @@ function flatten(tree: Tree, prefix = '', out = new Map<string, string>()): Map<
 const placeholders = (s: string) => [...s.matchAll(/\{\{\s*(\w+)[^}]*\}\}/g)].map((m) => m[1]).sort().join(',');
 
 const problems: string[] = [];
-const namespaces = readdirSync(join(root, 'ro')).filter((f) => f.endsWith('.json'));
-const enNs = readdirSync(join(root, 'en')).filter((f) => f.endsWith('.json'));
+// The games' namespaces, and the platform's under platform/ (doc 15 §3: kept out of the games-only build).
+const list = (lang: string) => [
+  ...readdirSync(join(root, lang)).filter((f) => f.endsWith('.json')),
+  ...readdirSync(join(root, lang, 'platform')).filter((f) => f.endsWith('.json')).map((f) => `platform/${f}`),
+];
+const namespaces = list('ro');
+const enNs = list('en');
 for (const f of new Set([...namespaces, ...enNs])) if (!namespaces.includes(f) || !enNs.includes(f)) problems.push(`${f}: missing in one language`);
 
 let keys = 0;

@@ -13,7 +13,17 @@ import { OfflineStatus } from '@/platform/offline/OfflineStatus';
 import { UpdateToast } from '@/ui/UpdateToast';
 import { StorageNotice } from '@/ui/StorageNotice';
 import { DEV_TOOLS } from '@/platform/devTools';
+import { accountRoutes } from '@/screens/account/routes';
+import { useSession } from '@/platform/session/sessionStore';
 import css from './App.module.css';
+
+/** Platform build only (doc 15 §3): the adult area and, in account mode, the session's background effects. */
+const PLATFORM = import.meta.env.VITE_PLATFORM === 'on';
+const SessionEffects = PLATFORM ? lazy(() => import('@/platform/session/SessionEffects')) : null;
+function AccountMode() {
+  const active = useSession((s) => !!s.profile || s.pendingSignOut);
+  return active && SessionEffects ? <Suspense fallback={null}><SessionEffects /></Suspense> : null;
+}
 
 /** `?fps=1` shows the development FPS meter (doc 11 §D.4); absent from production builds. */
 const FpsMeter = DEV_TOOLS ? lazy(() => import('@/dev/FpsMeter')) : null;
@@ -24,6 +34,7 @@ function Root() {
   return (
     <SettingsEffects>
       <OfflineStatus />
+      {PLATFORM && <AccountMode />}
       <UpdateToast />
       <StorageNotice />
       <Outlet />
@@ -62,6 +73,7 @@ export const routes = [
         ],
       },
       { path: '/joaca/:gameId/:levelId', errorElement: <RouteError />, lazy: async () => ({ Component: (await import('@/screens/Play')).Play }) },
+      ...(PLATFORM ? [{ ...accountRoutes, errorElement: <RouteError /> }] : []),
     ],
   },
 ];

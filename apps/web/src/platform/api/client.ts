@@ -35,3 +35,6 @@ export async function unwrap<R extends { ok: boolean; status: number; json(): Pr
 }
 
 export const fetchBootstrap = () => unwrap(api.bootstrap.$get({ query: {} }));
+
+export const fetchMe = () => unwrap(api.me.$get());
+export const patchMe = (json: { name?: string; locale?: 'ro' | 'en' }) => unwrap(api.me.$patch({ json }));
