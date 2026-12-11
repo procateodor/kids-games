@@ -30,7 +30,7 @@ export function ToastHost({ paused = false }: { paused?: boolean }) {
           {toast.action && (
             <Button size="sm" onClick={() => { toast.action!.onAction(); dismiss(toast.key); }}>{toast.action.label}</Button>
           )}
-          <button type="button" className={css.close} aria-label={t('toast.dismiss')} onClick={() => dismiss(toast.key)}>
+          <button type="button" className={css.close} aria-label={toast.dismissLabel ?? t('toast.dismiss')} onClick={() => { toast.onDismiss?.(); dismiss(toast.key); }}>
             <Icon name="close" size={20} />
           </button>
         </div>

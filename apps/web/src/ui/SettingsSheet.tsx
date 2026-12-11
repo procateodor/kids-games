@@ -13,6 +13,7 @@ import { ThemeSwitch } from './ThemeSwitch';
 import { showToast } from './toastStore';
 import { audio } from '@/platform/audio/AudioManager';
 import { setClassroomMode } from '@/platform/settings/classroom';
+import { useOfflineStore } from '@/platform/offline/sw-register';
 import css from './SettingsSheet.module.css';
 
 /** All device settings; every change applies and persists at once — no Save button (doc 04 §C.2). */
@@ -23,6 +24,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
   const [confirm, setConfirm] = useState(false);
   const iPhone = typeof navigator !== 'undefined' && /iPhone/.test(navigator.userAgent);
   const pct = (v: number) => Math.round(v * 100);
+  const offline = useOfflineStore((o) => o.state);
   const noVoice = s.locale === 'en' && !audio.hasVoice('en');          // doc 09 §3.8: English text released before English audio
 
   return (
@@ -70,6 +72,8 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
             <h3 id="set-about" className={css.heading}>{t('settings.groupAbout')}</h3>
             <p className={css.about}>{t('settings.version', { version: __APP_BUILD__.slice(0, 10) })}</p>
             <p className={css.about}>{t('settings.privacy')}</p>
+            {offline === 'ready' && <p className={css.about}>{t('offline.readyWords')}</p>}
+            {offline === 'unavailable' && <p className={css.about} data-testid="offline-unavailable">{t('offline.unavailable')}</p>}
             {iPhone && <p className={css.about}>{t('settings.iphone')}</p>}
           </section>
         </div>

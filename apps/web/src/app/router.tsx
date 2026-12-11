@@ -8,12 +8,16 @@ import { Welcome } from '@/screens/Welcome';
 import { Library } from '@/screens/Library';
 import { NotFound } from '@/screens/NotFound';
 import { useFullscreenFailedToast } from '@/screens/Play/useFullscreen';
+import { OfflineStatus } from '@/platform/offline/OfflineStatus';
+import { UpdateToast } from '@/ui/UpdateToast';
 import css from './App.module.css';
 
 function Root() {
   const { pathname } = useLocation();
   return (
     <SettingsEffects>
+      <OfflineStatus />
+      <UpdateToast />
       <Outlet />
       <ToastHost paused={pathname.startsWith('/joaca/')} />
     </SettingsEffects>

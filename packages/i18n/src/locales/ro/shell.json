@@ -21,7 +21,8 @@
   },
   "update": {
     "available": "Este disponibilă o versiune nouă.",
-    "apply": "Actualizează"
+    "apply": "Actualizează",
+    "later": "Mai târziu"
   },
   "boot": {
     "loading": "Se încarcă poiana…"

@@ -21,7 +21,8 @@
   },
   "update": {
     "available": "A new version is available.",
-    "apply": "Update"
+    "apply": "Update",
+    "later": "Later"
   },
   "boot": {
     "loading": "Loading the glade…"

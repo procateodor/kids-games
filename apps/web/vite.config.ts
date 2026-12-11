@@ -20,28 +20,48 @@ export default defineConfig({
   plugins: [
     react(),
     themeInit(fileURLToPath(new URL('./src/design/theme-init.js', import.meta.url))),
-    // Minimal on purpose until Phase 9: doc 11 §A.2 owns the full PWA and Workbox options.
+    // Doc 11 §A.2: everything is precached (audio included) except the English voice; a new version waits for the
+    // app to apply it on a shell screen (A.3), so a class never sees a reload in the middle of a level.
     VitePWA({
       registerType: 'prompt',
-      injectRegister: false,
-      includeAssets: ['audio/**/*.mp3', 'icons/*'],
+      injectRegister: false,                          // registration is done by useRegisterSW (useOfflineStatus.ts)
+      includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Poiana', short_name: 'Poiana', lang: 'ro',
-        display: 'fullscreen', orientation: 'landscape', start_url: '/',
-        theme_color: '#6B4DE6', background_color: '#FFF9EE', icons: [],
+        id: '/',
+        name: 'Poiana',
+        short_name: 'Poiana',
+        description: 'Jocuri educative interactive pentru grădiniță și clasele primare.',
+        lang: 'ro',
+        dir: 'ltr',
+        start_url: '/',
+        scope: '/',
+        display: 'fullscreen',
+        display_override: ['fullscreen', 'standalone'],
+        orientation: 'landscape',
+        theme_color: '#6B4DE6',
+        background_color: '#FFF9EE',
+        categories: ['education', 'kids'],
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,json,mp3}'],
         // The English voice is outside the precache and has its own runtime cache (doc 09 §3.8, §6.3).
-        globIgnores: ['audio/voice/en/**', 'audio/sfx/PLACEHOLDERS.json'],
+        globIgnores: ['audio/voice/en/**', 'audio/sfx/PLACEHOLDERS.json', 'csp.json', '.vite/**'],
         runtimeCaching: [{
-          urlPattern: ({ url }) => url.pathname.startsWith('/audio/voice/en/'),
+          urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith('/audio/voice/en/'),
           handler: 'CacheFirst',
           options: { cacheName: 'poiana-voice-en-v1' },
         }],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//, /^\/audio\//, /^\/icons\//],
         cleanupOutdatedCaches: true,
+        clientsClaim: false,                          // with 'prompt', the new worker must not take over mid-game
+        skipWaiting: false,
       },
       devOptions: { enabled: false },
     }),

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && tsx scripts/write-headers.ts",
     "preview": "vite preview",
     "predev": "npm run content:prepare",
     "prebuild": "npm run content:prepare",

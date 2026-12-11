@@ -7,17 +7,22 @@ export interface ToastSpec {
   action?: { label: string; onAction: () => void };
   /** Default 5000; null (always with an action) = until dismissed. */
   durationMs?: number | null;
+  /** The close button's label when it means more than „close” (the update toast: „Mai târziu”). */
+  dismissLabel?: string;
+  onDismiss?(): void;
   /** Shown only on shell screens: toasts raised during Play wait (doc 04 §C.3). */
 }
 interface ToastState {
   queue: (ToastSpec & { key: number })[];
   show(t: ToastSpec): void;
   dismiss(key: number): void;
+  dismissId(id: string): void;
 }
 let next = 1;
 export const useToasts = create<ToastState>()((set) => ({
   queue: [],
   show: (t) => set((s) => (t.id && s.queue.some((q) => q.id === t.id) ? s : { queue: [...s.queue, { ...t, key: next++ }] })),
   dismiss: (key) => set((s) => ({ queue: s.queue.filter((q) => q.key !== key) })),
+  dismissId: (id) => set((s) => (s.queue.some((q) => q.id === id) ? { queue: s.queue.filter((q) => q.id !== id) } : s)),
 }));
 export const showToast = (t: ToastSpec) => useToasts.getState().show(t);

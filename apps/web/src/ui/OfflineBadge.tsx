@@ -1,4 +1,16 @@
-/** Offline status chip (doc 04 §C.1, doc 11 §A.6). Rendered from Phase 9, when the service worker is registered. */
+import { useTranslation } from 'react-i18next';
+import { useOfflineStore } from '@/platform/offline/sw-register';
+import css from './OfflineBadge.module.css';
+
+/** Offline status chip in the library header (doc 04 §C.1, doc 11 §A.6): preparing, ready, or nothing. */
 export function OfflineBadge() {
-  return null;
+  const { t } = useTranslation('shell');
+  const state = useOfflineStore((s) => s.state);
+  if (state !== 'preparing' && state !== 'ready') return null;
+  return (
+    <span className={css.badge} data-state={state} data-testid="offline-badge" role="status">
+      {state === 'preparing' && <span className={css.ring} aria-hidden="true" />}
+      {state === 'ready' ? t('offline.ready') : t('offline.preparing')}
+    </span>
+  );
 }
