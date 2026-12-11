@@ -46,10 +46,11 @@ Where each suite runs is set in `playwright.config.ts` and explained in D-055.
 | `foundation` | desktop, tablet, whiteboard | fonts with Romanian glyphs; no foreign request; the old-browser page when the floor check fails |
 | `navigation`, `balance` | desktop, tablet, whiteboard | engine behaviour, hints, restarts, the „Cântărește” rule on `bal-08` |
 | `all-levels` | tablet | all 30 levels completed with real touch taps |
-| `audio` | desktop | muted levels complete with captions; reduced motion leaves nothing animating longer than 200 ms; the audio log |
-| `launch`, `classroom` | desktop, tablet, whiteboard | one tap from the library to play; 12 s / 22 s launch budget; the reach rule (y ≥ 380) and target sizes on every level |
-| `offline` | desktop, tablet, whiteboard | playable offline after one visit; updates never activate during play |
-| `progress` | desktop, tablet, whiteboard | album, report, CSV, reset; phone width |
+| `audio` | desktop, tablet, whiteboard | muted levels complete with captions; reduced motion leaves nothing animating longer than 200 ms; the audio log |
+| `launch` | desktop, tablet, whiteboard | the library opens and a level launches |
+| `classroom` | whiteboard | one tap from the library to play within 12 s / 22 s; the reach rule (y ≥ 380) and target sizes on every level |
+| `offline` | desktop (service-worker tests run once) | playable offline after one visit; updates never activate during play |
+| `progress` | desktop | album, report, CSV, reset; phone width |
 | `a11y` | desktop | axe on 8 screens × 3 themes, and on one level per engine in `playing` and `success`; keyboard-only completion of `nav-01` and `bal-01` |
 | `overflow` | desktop | no text overflow in English and in the pseudo-locale at 1024 × 768 and 1920 × 1080; Romanian at 200 % zoom |
 | `untranslated` | desktop | no Romanian string on an English screen |
