@@ -3,7 +3,7 @@ import { STATIC_SECURITY_HEADERS } from '@poiana/shared';
 
 /**
  * Doc 16 §1.4 and §1.7: the API process serving the platform build sends the security headers and the cache rules
- * on every kind of response. Needs a running API: `E2E_API_URL=http://localhost:8787 npx playwright test headers`
+ * on every kind of response. Needs a running API: `E2E_API_URL=http://localhost:8787 npm run e2e:platform`
  * (CI's image-smoke job sets it); skipped otherwise. Requests only, no browser; desktop project only.
  */
 const API = process.env.E2E_API_URL;

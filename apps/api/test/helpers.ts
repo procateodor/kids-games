@@ -5,7 +5,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { createApp, type Deps } from '../src/app';
 import { createAuth } from '../src/auth/auth';
 import { authIdentity } from '../src/auth/identity';
-import { createMailer, type EmailJob } from '../src/email/send';
+import { createMailer, recipientHash, type EmailJob } from '../src/email/send';
 import { loadConfig, type Config } from '../src/config';
 import type { Db } from '../src/db/client';
 import * as schema from '../src/db/schema';
@@ -44,15 +44,16 @@ export async function testApp(over: { env?: Record<string, string>; limits?: Lim
   await switches.refresh();
   const sent: { queue: string; data: object }[] = [];
   const jobs = { send: async (queue: string, data: object) => { sent.push({ queue, data }); } };
+  const limits = over.limits ?? createLimiters(null);
   const deps: Deps = {
-    config, db, log: logs.log, limits: over.limits ?? createLimiters(null), now: () => new Date('2027-01-15T10:00:00Z'),
+    config, db, log: logs.log, limits, now: () => new Date('2027-01-15T10:00:00Z'),
     jobs, switches, themeScriptHash: 'sha256-test',
     ready: { database: async () => true, migrations: async () => true, queue: () => true, accepting: () => true, ...over.ready },
     telemetry: over.telemetry,
   };
   if (over.auth) {
     const mailer = createMailer({ db, jobs, secret: config.env.AUTH_SECRET, hourlyCap: config.env.EMAIL_HOURLY_CAP, log: logs.log });
-    const auth = createAuth({ env: config.env, db, mailer });
+    const auth = createAuth({ env: config.env, db, mailer, onPasswordReset: async (email) => { await limits.signInFailures?.delete(recipientHash(config.env.AUTH_SECRET, email)); } });
     deps.authHandler = (req) => auth.handler(req);
     deps.identity = authIdentity(auth);
   }

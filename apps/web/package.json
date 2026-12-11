@@ -16,6 +16,7 @@
     "test": "npm run validate:content && node scripts/check-token-usage.mjs && vitest run --coverage",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "e2e:platform": "playwright test --project=desktop e2e/platform/",
     "e2e:stories": "playwright test -c playwright.stories.config.ts",
     "storybook": "storybook dev -p 6006",
     "build:storybook": "storybook build -o storybook-static",

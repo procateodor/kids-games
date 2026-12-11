@@ -55,6 +55,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
+      - run: npm run build -w @poiana/tokens   # the e-mail templates read its colours
       - run: npm run lint -w @poiana/api
       - run: npm run typecheck -w @poiana/api
       - run: npm test -w @poiana/api

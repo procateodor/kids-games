@@ -88,7 +88,7 @@ export function SignIn() {
         </>
       )}
       <div className={css.links}>
-        <Link className={css.link} to="/cont/resetare">{t('signIn.forgot')}</Link>
+        <Link className={css.link} to="/cont/resetare" state={{ email: form.getValues('email') }}>{t('signIn.forgot')}</Link>
         <p className={css.note}>{t('signIn.noAccount')} <Link className={css.link} to="/cont/creare">{t('signIn.create')}</Link></p>
       </div>
     </>

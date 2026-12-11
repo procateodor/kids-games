@@ -1,0 +1,21 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/** Custom properties set from components through `style`, not in a stylesheet. */
+const INLINE = new Set(['--gx', '--gy', '--k', '--lean', '--stage-scale']);
+
+const cssFiles = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? cssFiles(join(dir, e.name)) : e.name.endsWith('.css') ? [join(dir, e.name)] : []));
+
+describe('stylesheets', () => {
+  it('use only custom properties the tokens or the app define', () => {
+    const src = join(import.meta.dirname, '..', 'src');
+    const files = cssFiles(src);
+    const tokens = readFileSync(join(import.meta.dirname, '..', '..', '..', 'packages', 'tokens', 'dist', 'tokens.css'), 'utf8');
+    const defined = new Set([tokens, ...files.map((f) => readFileSync(f, 'utf8'))].flatMap((s) => [...s.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])));
+    const missing = files.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/var\((--[\w-]+)/g)]
+      .map((m) => m[1]!).filter((v) => !defined.has(v) && !INLINE.has(v)).map((v) => `${f.slice(src.length + 1)}: ${v}`));
+    expect(missing).toEqual([]);
+  });
+});

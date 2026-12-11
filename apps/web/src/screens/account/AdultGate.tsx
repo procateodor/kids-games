@@ -8,7 +8,7 @@ import css from './account.module.css';
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 
 /**
- * The adult gate (doc 22 §2): a sum an adult does at once and a young child cannot, answered on a keypad (no text field
+ * The adult gate (doc 22 §2): a multiplication an adult does at once and a young child cannot, answered on a keypad (no text field
  * on a surface a child may see, doc 11 B.2). Three wrong answers close it for 30 seconds, said aloud to assistive
  * technology. It says honestly what it is: a speed bump, not an age check.
  */

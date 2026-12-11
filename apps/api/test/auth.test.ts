@@ -190,6 +190,20 @@ describe('magic link and password reset (doc 17 §3)', () => {
     const old = await t.app.request('/api/auth/sign-in/email', post('', { email: 'ana@example.test', password: PASSWORD }));
     expect(old.status).toBe(401);
   });
+
+  it('lifts the sign-in lockout once the password is reset', async () => {
+    const t = await testApp({ auth: true, limits: createLimiters(null) });
+    await signedUp(t);
+    await verified(t);
+    for (let i = 0; i < 5; i++) await t.app.request('/api/auth/sign-in/email', post('', { email: 'ana@example.test', password: `gresit-${i}-parola` }));
+    expect((await t.app.request('/api/auth/sign-in/email', post('', { email: 'ana@example.test', password: PASSWORD }))).status).toBe(429);
+    await t.app.request('/api/auth/request-password-reset', post('', { email: 'ana@example.test', redirectTo: '/cont/parola-noua' }));
+    const link = new URL((t.mails().at(-1)!.message.data as { url: string }).url);
+    const token = new URL((await t.app.request(link.pathname + link.search)).headers.get('location')!, ORIGIN).searchParams.get('token');
+    expect((await t.app.request('/api/auth/reset-password', post('', { newPassword: 'parola-noua-si-lunga', token }))).status).toBe(200);
+    const after = await t.app.request('/api/auth/sign-in/email', post('', { email: 'ana@example.test', password: 'parola-noua-si-lunga' }));
+    expect(after.status).toBe(200);
+  });
 });
 
 describe('guards (doc 16 §5.2)', () => {

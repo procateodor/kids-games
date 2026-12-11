@@ -4,12 +4,12 @@
   padding: var(--space-3) var(--space-5); border-bottom: var(--border-width) solid var(--border-subtle); background: var(--surface-card); }
 .barTitle { font: var(--type-label); margin: 0; }
 .main { width: 100%; max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; display: grid; gap: 1.5rem; }
-.title { font: var(--type-title, var(--type-heading)); margin: 0; }
+.title { font: var(--type-h1); margin: 0; }
 .intro { font: var(--type-body); line-height: 1.5; margin: 0; color: var(--text-secondary); }
 .form { display: grid; gap: 1.25rem; }
 .section { display: grid; gap: 1rem; padding: 1.5rem; border-radius: var(--r-md); background: var(--surface-card);
   border: var(--border-width) solid var(--border-subtle); }
-.sectionTitle { font: var(--type-label); margin: 0; }
+.sectionTitle { font: var(--type-h3); margin: 0; }
 .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .links { display: grid; gap: 0.5rem; }
 .link { font: var(--type-body); color: var(--text-link); min-height: 48px; display: inline-flex; align-items: center;
@@ -27,7 +27,7 @@
 
 /* The adult gate (doc 22 §2) */
 .gate { display: grid; gap: 1.25rem; justify-items: center; text-align: center; }
-.question { font: var(--type-display, var(--type-title)); font-size: clamp(2rem, 6vw, 3rem); margin: 0; }
+.question { font: var(--type-display); font-size: clamp(2rem, 6vw, 3rem); margin: 0; }
 .answer { min-width: 10rem; min-height: 4rem; display: grid; place-items: center; font-size: 2.25rem; font-weight: 700;
   border-radius: var(--r-md); background: var(--field-bg); border: var(--border-width) solid var(--field-border); }
 .answerEmpty { font: var(--type-small); color: var(--text-secondary); }

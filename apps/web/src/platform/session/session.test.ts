@@ -1,0 +1,149 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { GATE_LOCK_MS, newQuestion, useGate } from './gate';
+import { ACCOUNT_KEYS, SESSION_KEY, useSession, type Profile } from './sessionStore';
+import { retryPendingSignOut, signOut } from './signOut';
+import type { AuthError} from './authApi';
+import { signInPassword } from './authApi';
+import { queryClient } from '@/platform/api/queryClient';
+
+const server = setupServer();
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+
+const ana: Profile = { id: 'u1', name: 'Ana', locale: 'ro', emailVerified: true, twoFactorEnabled: false };
+
+describe('adult gate (doc 22 §2)', () => {
+  beforeEach(() => { useGate.getState().close(); useGate.getState().unlock(); });
+
+  it('asks a two-digit by one-digit product', () => {
+    for (const r of [0, 0.5, 0.9999]) {
+      const q = newQuestion(() => r);
+      expect(q.a).toBeGreaterThanOrEqual(12); expect(q.a).toBeLessThanOrEqual(19);
+      expect(q.b).toBeGreaterThanOrEqual(3); expect(q.b).toBeLessThanOrEqual(9);
+    }
+  });
+
+  it('opens on the right answer', () => {
+    const { a, b } = useGate.getState().question;
+    expect(useGate.getState().answer(a * b)).toBe('pass');
+    expect(useGate.getState().passed).toBe(true);
+  });
+
+  it('locks for 30 seconds after three wrong answers, then asks a new question', () => {
+    const g = useGate.getState;
+    const { a, b } = g().question;
+    expect(g().answer(a * b + 1, 1000)).toBe('wrong');
+    expect(g().answer(a * b + 1, 1000)).toBe('wrong');
+    expect(g().answer(a * b + 1, 1000)).toBe('locked');
+    expect(g().answer(a * b, 1000 + GATE_LOCK_MS - 1)).toBe('locked');   // even the right answer, while locked
+    expect(g().passed).toBe(false);
+    g().unlock();
+    expect(g().wrong).toBe(0);
+    const q = g().question;
+    expect(g().answer(q.a * q.b, 1000 + GATE_LOCK_MS)).toBe('pass');
+  });
+
+  it('closes behind the adult', () => {
+    const { a, b } = useGate.getState().question;
+    useGate.getState().answer(a * b);
+    useGate.getState().close();
+    expect(useGate.getState().passed).toBe(false);
+  });
+});
+
+describe('session store (doc 11 A.7)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('stores the public profile only', () => {
+    useSession.getState().setProfile(ana);
+    expect(JSON.parse(localStorage.getItem(SESSION_KEY)!)).toEqual({ v: 1, user: ana });
+  });
+
+  it('keeps a marker when the server could not be told of a sign-out', () => {
+    useSession.getState().setProfile(ana);
+    useSession.getState().clear(true);
+    expect(JSON.parse(localStorage.getItem(SESSION_KEY)!)).toEqual({ v: 1, pendingSignOut: true });
+    useSession.getState().clear(false);
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+
+  it('reads a stored profile at start-up and ignores anything malformed', async () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ v: 1, user: ana }));
+    vi.resetModules();
+    expect((await import('./sessionStore')).useSession.getState().profile).toEqual(ana);
+    for (const bad of ['{', JSON.stringify({ v: 2, user: ana }), JSON.stringify({ v: 1, user: { name: 'x' } })]) {
+      localStorage.setItem(SESSION_KEY, bad);
+      vi.resetModules();
+      const s = (await import('./sessionStore')).useSession.getState();
+      expect([s.profile, s.pendingSignOut]).toEqual([null, false]);
+    }
+  });
+});
+
+describe('sign-out (doc 11 A.11)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useSession.getState().setProfile(ana);
+    for (const k of ACCOUNT_KEYS) localStorage.setItem(k, '{}');
+    localStorage.setItem('poiana.progress.v1', '{"kept":true}');
+    queryClient.setQueryData(['me'], { name: 'Ana' });
+  });
+
+  it('revokes the session, then removes account data and keeps the local class', async () => {
+    let called = 0;
+    server.use(http.post('*/api/auth/sign-out', () => { called++; return HttpResponse.json({ success: true }); }));
+    expect(await signOut()).toBe(true);
+    expect(called).toBe(1);
+    expect(ACCOUNT_KEYS.map((k) => localStorage.getItem(k))).toEqual(ACCOUNT_KEYS.map(() => null));
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(localStorage.getItem('poiana.progress.v1')).toBe('{"kept":true}');
+    expect(queryClient.getQueryData(['me'])).toBeUndefined();
+  });
+
+  it('signs out here when offline and finishes on the server later', async () => {
+    server.use(http.post('*/api/auth/sign-out', () => HttpResponse.error()));
+    expect(await signOut()).toBe(false);
+    expect(useSession.getState()).toMatchObject({ profile: null, pendingSignOut: true });
+    expect(ACCOUNT_KEYS.map((k) => localStorage.getItem(k))).toEqual(ACCOUNT_KEYS.map(() => null));
+    server.use(http.post('*/api/auth/sign-out', () => HttpResponse.json({ success: true })));
+    await retryPendingSignOut();
+    expect(useSession.getState().pendingSignOut).toBe(false);
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+
+  it('counts a session the server already ended as signed out', async () => {
+    server.use(http.post('*/api/auth/sign-out', () => HttpResponse.json({ code: 'UNAUTHORIZED' }, { status: 401 })));
+    expect(await signOut()).toBe(true);
+    expect(useSession.getState().pendingSignOut).toBe(false);
+  });
+});
+
+describe('authentication errors', () => {
+  const failure = async (res: () => Response) => {
+    server.use(http.post('*/api/auth/sign-in/email', res));
+    try { await signInPassword({ email: 'ana@example.test', password: 'x' }); } catch (e) { return e as AuthError; }
+    throw new Error('expected a failure');
+  };
+
+  it('maps the library and the API codes to messages', async () => {
+    expect((await failure(() => HttpResponse.json({ code: 'INVALID_EMAIL_OR_PASSWORD' }, { status: 401 }))).failure).toBe('invalidCredentials');
+    expect((await failure(() => HttpResponse.json({ code: 'EMAIL_NOT_VERIFIED' }, { status: 403 }))).failure).toBe('unverified');
+    const locked = await failure(() => HttpResponse.json(
+      { type: 'about:blank', title: 'Locked', status: 429, code: 'auth.locked', requestId: 'r' },
+      { status: 429, headers: { 'Content-Type': 'application/problem+json', 'Retry-After': '600' } }));
+    expect([locked.failure, locked.retryAfter]).toEqual(['locked', 600]);
+    expect((await failure(() => HttpResponse.error())).failure).toBe('network');
+    expect((await failure(() => new HttpResponse(null, { status: 502 }))).failure).toBe('network');
+  });
+
+  it('sends the client version and no credentials beyond the same-origin cookie', async () => {
+    let headers: Headers | undefined;
+    server.use(http.post('*/api/auth/sign-in/email', ({ request }) => { headers = request.headers; return HttpResponse.json({}); }));
+    await signInPassword({ email: 'ana@example.test', password: 'x' });
+    expect(headers?.get('X-Client-Version')).toBeTruthy();
+    expect(headers?.get('Authorization')).toBeNull();
+  });
+});

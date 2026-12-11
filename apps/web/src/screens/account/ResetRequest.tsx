@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { AuthError, requestReset, type AuthFailure } from '@/platform/session/authApi';
 import { Button } from '@/ui/Button';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
@@ -15,7 +15,9 @@ export function ResetRequest() {
   const { t } = useTranslation('account');
   const [failure, setFailure] = useState<AuthFailure | null>(null);
   const [sent, setSent] = useState(false);
-  const form = useForm({ resolver: zodResolver(emailForm), defaultValues: { email: '' } });
+  // The address already typed on the sign-in page comes along (router state, never the URL).
+  const typed = (useLocation().state as { email?: unknown } | null)?.email;
+  const form = useForm({ resolver: zodResolver(emailForm), defaultValues: { email: typeof typed === 'string' ? typed : '' } });
   const onSubmit = form.handleSubmit(async (v) => {
     setFailure(null);
     try { await requestReset(v.email); setSent(true); } catch (e) { setFailure(e instanceof AuthError ? e.failure : 'network'); }

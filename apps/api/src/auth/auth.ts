@@ -28,7 +28,11 @@ const localeOf = (u: object): Locale => ('locale' in u && u.locale === 'en' ? 'e
  * Sessions live in our database; the cookie is host-only, HttpOnly, Secure outside local and test, SameSite=Lax,
  * named `__Secure-poiana.session_token` (doc 15 §1).
  */
-export function createAuth(o: { env: Env; db: Db; mailer: Mailer }) {
+/**
+ * `onPasswordReset` runs after a successful reset with the account's address: the app clears the account's sign-in
+ * lockout there, since the lockout message tells the person to reset their password (doc 17 §3, D-070).
+ */
+export function createAuth(o: { env: Env; db: Db; mailer: Mailer; onPasswordReset?: (email: string) => Promise<void> }) {
   const { env } = o;
   const secure = env.APP_ENV === 'staging' || env.APP_ENV === 'production';
   const google = env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
@@ -67,6 +71,7 @@ export function createAuth(o: { env: Env; db: Db; mailer: Mailer }) {
         await o.mailer.send({ to: user.email, userId: user.id, locale: localeOf(user), message: { template: 'reset', data: { url, minutes: RESET_MINUTES } } });
       },
       onPasswordReset: async ({ user }) => {
+        await o.onPasswordReset?.(user.email);
         await o.mailer.send({ to: user.email, userId: user.id, locale: localeOf(user), message: { template: 'password-changed', data: { date: new Date() } } });
       },
     },

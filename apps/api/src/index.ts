@@ -4,7 +4,7 @@ import { serve } from '@hono/node-server';
 import { createApp } from './app';
 import { createAuth } from './auth/auth';
 import { authIdentity } from './auth/identity';
-import { createMailer, sendEmailJob, smtpTransport } from './email/send';
+import { createMailer, recipientHash, sendEmailJob, smtpTransport } from './email/send';
 import { ConfigError, loadConfig } from './config';
 import { createDb } from './db/client';
 import { startQueue } from './jobs/queue';
@@ -37,8 +37,8 @@ async function main() {
   const transport = smtpTransport(env.SMTP_URL);
   const queue = await startQueue(env.DATABASE_URL, log, env.JOBS_ENABLED ? { 'email.send': sendEmailJob({ db, transport, from: env.EMAIL_FROM, log }) } : null);
   const mailer = createMailer({ db, jobs: queue, secret: env.AUTH_SECRET, hourlyCap: env.EMAIL_HOURLY_CAP, log });
-  const auth = createAuth({ env, db, mailer });
   const limits = createLimiters(pool, env.RATE_LIMIT_ENABLED);
+  const auth = createAuth({ env, db, mailer, onPasswordReset: async (email) => { await limits.signInFailures?.delete(recipientHash(env.AUTH_SECRET, email)); } });
   // The hash of the inline theme script of index.html, written to dist/csp.json by the web build (doc 21 §2.1).
   const cspFile = join(env.WEB_ROOT, 'csp.json');
   if (!existsSync(cspFile) && env.APP_ENV !== 'local') throw new ConfigError(`WEB_ROOT: no csp.json (build the web app first)`);

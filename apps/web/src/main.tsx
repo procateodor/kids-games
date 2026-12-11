@@ -1,3 +1,4 @@
+import '@/platform/zodConfig';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import balooLatin from '@fontsource-variable/baloo-2/files/baloo-2-latin-wght-normal.woff2?url';
