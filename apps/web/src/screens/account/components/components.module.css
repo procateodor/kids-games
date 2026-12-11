@@ -1,0 +1,15 @@
+/* PlanCard and OfflinePackButton (doc 22 §7). Adult-area tokens only. */
+.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.card { display: grid; gap: 0.75rem; align-content: start; padding: 1.25rem; border-radius: var(--r-md); background: var(--surface-card);
+  border: var(--border-width) solid var(--border-subtle); }
+.card[data-current='true'] { border-color: var(--action-face); border-width: 2px; }
+.cardTitle { font: var(--type-h3); margin: 0; }
+.current { font: var(--type-label); margin: 0; color: var(--text-primary); }
+.cardNote { font: var(--type-small); color: var(--text-secondary); margin: 0; }
+.features { font: var(--type-body); line-height: 1.5; margin: 0; padding-inline-start: 1.25rem; display: grid; gap: 0.25rem; }
+.price { font: var(--type-label); margin: 0; }
+.pack { display: grid; gap: 0.75rem; }
+.pack p { margin: 0; font: var(--type-body); }
+.row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.bar { display: block; width: 100%; margin-top: 0.5rem; accent-color: var(--action-face); }
+.error { color: var(--status-error-text); }

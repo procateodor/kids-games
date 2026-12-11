@@ -16,6 +16,14 @@ for (const locale of ['ro', 'en'] as const) {
     test(`axe: gate and signed-out screens (${locale}, ${theme})`, async ({ page }) => {
       await fromNetwork(page, identity().forwarded);
       await seed(page, theme, locale);
+      // Without a plan: the locked levels on the game's page and the sheet of a locked level (doc 18 §7).
+      await page.goto('/jocuri/drumul-lui-tup');
+      await page.getByRole('tab').last().click();
+      await expect(page.getByTestId('lock-badge').first()).toBeVisible();
+      expect(await axe(page), 'locked levels').toEqual([]);
+      await page.goto('/joaca/drumul-lui-tup/nav-13');
+      await expect(page.getByTestId('locked-sheet')).toBeVisible();
+      expect(await axe(page), 'locked sheet').toEqual([]);
       await page.goto('/cont');
       await expect(page.getByTestId('adult-gate')).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
@@ -40,6 +48,12 @@ for (const locale of ['ro', 'en'] as const) {
       await page.getByRole('link', { name: /Al doilea factor|second factor/i }).click();
       await expect(page.getByTestId('two-factor-state')).toBeVisible();
       expect(await axe(page), 'security').toEqual([]);
+      await page.evaluate(() => { history.pushState({}, '', '/planuri'); dispatchEvent(new PopStateEvent('popstate')); });
+      await expect(page.getByTestId('plan-family')).toBeVisible();
+      expect(await axe(page), 'plans').toEqual([]);
+      await page.getByTestId('start-trial').click();
+      await expect(page.getByTestId('offline-pack')).toBeVisible();
+      expect(await axe(page), 'plans with the trial and the pack').toEqual([]);
       await page.evaluate(() => { history.pushState({}, '', '/cont/clase'); dispatchEvent(new PopStateEvent('popstate')); });
       await page.getByRole('button', { name: /^(Creează clasa|Create the class)$/ }).click();   // with its error
       await expect(page.getByText(/^(Completează acest câmp\.|Fill in this field\.)$/)).toBeVisible();

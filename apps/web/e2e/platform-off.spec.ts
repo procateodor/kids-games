@@ -9,7 +9,7 @@ import { act, openLevel, success } from './support/play';
 test.skip(() => test.info().project.name !== 'desktop', 'runs on the desktop project');
 
 test('the off build makes no /api request and has no server row', async ({ page, context }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const api: string[] = [];
   context.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/api')) api.push(r.url()); });
 
@@ -24,6 +24,18 @@ test('the off build makes no /api request and has no server row', async ({ page,
   await success(page);
   await page.goto('/progres');
   await expect(page.locator('h1').first()).toBeVisible();
+
+  // Doc 13 Phase 17 §13: the games-only build contains every level and no lock; a plus level plays from the bundle.
+  for (const game of ['drumul-lui-tup', 'balanta-lui-martinel']) {
+    await page.goto(`/jocuri/${game}`);
+    const tabs = page.getByRole('tab');
+    for (let i = 0; i < await tabs.count(); i++) {
+      await tabs.nth(i).click();
+      await expect(page.locator('#band-panel [data-testid^="level-node-"]').first()).toBeVisible();
+      await expect(page.getByTestId('lock-badge')).toHaveCount(0);
+    }
+  }
+  await openLevel(page, 'drumul-lui-tup', 'nav-13');
 
   expect(api).toEqual([]);
 });

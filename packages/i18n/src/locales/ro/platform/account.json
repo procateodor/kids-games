@@ -129,7 +129,9 @@
     "classesLink": "Clasele mele",
     "childrenLink": "Profilurile copiilor",
     "devicesLink": "Dispozitive (table ale clasei)",
-    "schoolLink": "Școala mea"
+    "schoolLink": "Școala mea",
+    "plans": "Plan",
+    "plansLink": "Planuri și nivelurile în plus"
   },
   "security": {
     "title": "Securitate",
@@ -384,5 +386,55 @@
     "decline": "Refuză",
     "declined": "Ai refuzat invitația.",
     "gone": "Invitația nu mai este valabilă sau a fost trimisă altei adrese. Cere una nouă."
+  },
+  "plans": {
+    "title": "Planuri",
+    "intro": "Jocurile și nivelurile de bază rămân gratuite, cu sau fără cont. Un plan deschide nivelurile în plus și funcțiile pentru mai multe clase.",
+    "now": "Ce ai acum",
+    "board": "Acest dispozitiv folosește planul clasei lui.",
+    "onTrial": "Perioadă de încercare, până pe {{date}}",
+    "validUntil": "Pe acest dispozitiv, fără internet, informația rămâne valabilă până pe {{date}}.",
+    "trialTitle": "Încearcă gratuit",
+    "trialBody": "Toate nivelurile și funcțiile, {{days}} de zile, o singură dată pentru fiecare cont. Nu ți se cere nicio plată.",
+    "trialStart": "Pornește încercarea de {{days}} de zile",
+    "trialVerify": "Confirmă adresa de e-mail ca să poți porni perioada de încercare.",
+    "trialStarted": "Perioada de încercare a început și ține până pe {{date}}.",
+    "trialUsed": "Perioada de încercare a fost folosită deja pentru acest cont.",
+    "signIn": "Intră în cont ca să vezi planul tău",
+    "list": "Planurile",
+    "current": "Planul tău",
+    "forAdult": "Pentru un părinte sau un profesor.",
+    "forSchool": "Pentru o școală, pentru toți membrii ei.",
+    "priceTbd": "Preț de stabilit",
+    "proposal": "Propunere: conținutul planului nu este încă definitiv.",
+    "noPurchase": "Planurile nu se pot cumpăra încă. Prețurile vor fi anunțate aici.",
+    "names": {
+      "free": "Gratuit",
+      "family": "Familie",
+      "teacher": "Profesor",
+      "school": "Școală"
+    },
+    "capabilities": {
+      "base": "Toate jocurile și nivelurile de bază",
+      "content.plus": "Nivelurile în plus din fiecare joc",
+      "classes.multiple": "Mai multe clase în cont",
+      "profiles.children": "Profiluri pentru copii",
+      "offline.packs": "Nivelurile în plus descărcate pentru folosire fără internet"
+    }
+  },
+  "pack": {
+    "title": "Fără internet",
+    "intro": "Salvează nivelurile în plus pe acest dispozitiv, ca să meargă și fără internet cât timp planul e valabil.",
+    "download": "Descarcă pentru offline",
+    "update": "Actualizează nivelurile salvate",
+    "remove": "Șterge de pe dispozitiv",
+    "starting": "Se pregătește descărcarea…",
+    "progress": "Se descarcă: {{done}} din {{total}} niveluri",
+    "saved": "{{n}} niveluri salvate pe {{date}}.",
+    "errors": {
+      "network": "Descărcarea s-a oprit: nu este internet. Încearcă din nou.",
+      "locked": "Planul nu mai include nivelurile în plus.",
+      "storage": "Pe acest dispozitiv nu este loc sau browserul nu permite salvarea."
+    }
   }
 }

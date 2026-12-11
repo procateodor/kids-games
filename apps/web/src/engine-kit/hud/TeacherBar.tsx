@@ -8,7 +8,9 @@ import css from './TeacherBar.module.css';
 export type TeacherAction = 'previous' | 'next' | 'replay-instruction' | 'hint' | 'restart' | 'toggle-sound' | 'toggle-voice' | 'toggle-fullscreen' | 'exit';
 export interface TeacherBarProps {
   open: boolean; onClose(): void;
-  levels: Array<{ id: string; order: number; title: string; completed: boolean }>;
+  levels: Array<{ id: string; order: number; title: string; completed: boolean; locked?: boolean }>;
+  /** A locked level was tapped: the host speaks its one sentence. */
+  onLocked?(): void;
   currentId: string;
   onPickLevel(levelId: string): void;
   onAction(action: TeacherAction): void;
@@ -70,9 +72,10 @@ export function TeacherBar(p: TeacherBarProps) {
       <div ref={panel} className={css.panel} role="dialog" aria-label={t('teacher.title')} data-testid="teacher-bar">
         <StageButton rect={{ x: 16, y: 12, w: 72, h: 72 }} icon="back" ariaLabel={t('teacher.previous')} disabled={!p.canPrevious} onTap={() => p.onAction('previous')} />
         <div ref={strip} className={css.strip} role="group" aria-label={t('teacher.levels')}>
-          {p.levels.map((l) => (
+          {/* In classroom mode a locked level is not shown at all (doc 18 §7, doc 22 §3). */}
+          {p.levels.filter((l) => !(p.classroom && l.locked)).map((l) => (
             <LevelNode key={l.id} levelId={l.id} order={l.order} title={l.title} size={72} current={l.id === p.currentId}
-              state={l.completed ? 'completed' : 'new'} onKeyDown={moveInStrip} onSelect={(id) => { if (id !== p.currentId) p.onPickLevel(id); else p.onClose(); }} />
+              state={l.completed ? 'completed' : 'new'} locked={l.locked} onLockedSelect={() => p.onLocked?.()} onKeyDown={moveInStrip} onSelect={(id) => { if (id !== p.currentId) p.onPickLevel(id); else p.onClose(); }} />
           ))}
         </div>
         <StageButton rect={{ x: 1064, y: 12, w: 72, h: 72 }} icon="next" ariaLabel={t('teacher.next')} disabled={!p.canNext} onTap={() => p.onAction('next')} />

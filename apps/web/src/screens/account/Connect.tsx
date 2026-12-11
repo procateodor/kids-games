@@ -6,6 +6,7 @@ import { ApiError, claimPairing, NetworkError, startPairing } from '@/platform/a
 import { useDevice } from '@/platform/session/deviceStore';
 import { useSession } from '@/platform/session/sessionStore';
 import { pairWith, unpair } from '@/platform/sync/device';
+import { grants, useEntitlements } from '@/platform/entitlements/store';
 import { Button } from '@/ui/Button';
 import { Loader } from '@/ui/Loader';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
@@ -14,6 +15,7 @@ import { Modal } from '@/ui/overlays/Modal';
 import { showToast } from '@/ui/toastStore';
 import type { AuthFailure } from '@/platform/session/authApi';
 import { failureOf } from './failure';
+import { OfflinePackButton } from './components/OfflinePackButton';
 import css from './account.module.css';
 
 export const POLL_MS = 3000;
@@ -23,10 +25,12 @@ export const POLL_MS = 3000;
  * phone. The board never holds an adult's account: once paired it shows its class's name and nothing of the teacher.
  */
 export function Connect() {
-  const { t } = useTranslation('account');
+  const { t, i18n } = useTranslation('account');
   const navigate = useNavigate();
   const signedIn = useSession((s) => !!s.profile);
   const device = useDevice((s) => s.device);
+  const plus = useEntitlements((s) => grants(s.data, 'content.plus'));
+  const fmt = (at: number) => new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-GB' : 'ro-RO', { dateStyle: 'medium' }).format(new Date(at));
   const [pairing, setPairing] = useState<(PairingStart & { deadline: number }) | null>(null);
   const [expired, setExpired] = useState(false);
   const [waitingNet, setWaitingNet] = useState(false);
@@ -77,6 +81,13 @@ export function Connect() {
           <p className={css.note}>{t('connect.pairedNote')}</p>
           <div><Button variant="secondary" onClick={() => setConfirm(true)}>{t('connect.disconnect')}</Button></div>
         </section>
+        {plus && (
+          <section className={css.section} aria-labelledby="con-pack">
+            <h2 id="con-pack" className={css.sectionTitle}>{t('pack.title')}</h2>
+            <p className={css.note}>{t('pack.intro')}</p>
+            <OfflinePackButton format={fmt} />
+          </section>
+        )}
         <Modal open={confirm} onClose={() => setConfirm(false)} role="alertdialog" title={t('connect.disconnectTitle')}
           footer={<><Button variant="quiet" autoFocus onClick={() => setConfirm(false)}>{t('classes.cancel')}</Button>
             <Button variant="destructive" onClick={() => void unpair(true).then(() => { setConfirm(false); showToast({ tone: 'success', text: t('connect.disconnected') }); })}>{t('connect.disconnect')}</Button></>}>

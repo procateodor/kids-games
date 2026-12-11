@@ -5,10 +5,11 @@ import type { LevelProgress } from '@/platform/progress/types';
 import { getCompetency } from '@/platform/curriculum/registry';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { Chip } from './Chip';
+import { Icon } from './icons/Icon';
 import css from './LevelTable.module.css';
 
 export type LevelTableProps =
-  | { variant: 'pedagogy'; rows: LevelIndexEntry[]; onRowSelect(levelId: string): void }
+  | { variant: 'pedagogy'; rows: LevelIndexEntry[]; onRowSelect(levelId: string): void; isLocked?(levelId: string): boolean }
   | { variant: 'report'; rows: Array<{ level: LevelIndexEntry; progress: LevelProgress }>; highlighted?: string | null; onRowSelect(levelId: string): void };
 
 /** A short date, „12 dec.”, in the interface language. */
@@ -23,7 +24,7 @@ export function LevelTable(props: LevelTableProps) {
   return props.variant === 'pedagogy' ? <PedagogyTable {...props} /> : <ReportTable {...props} />;
 }
 
-function PedagogyTable({ rows, onRowSelect }: Extract<LevelTableProps, { variant: 'pedagogy' }>) {
+function PedagogyTable({ rows, onRowSelect, isLocked }: Extract<LevelTableProps, { variant: 'pedagogy' }>) {
   const { t } = useTranslation('details');
   const { p } = useLocale();
   return (
@@ -36,7 +37,9 @@ function PedagogyTable({ rows, onRowSelect }: Extract<LevelTableProps, { variant
           {rows.map((l) => (
             <tr key={l.id}>
               <td className={css.num}>{l.order}</td>
-              <th scope="row"><button type="button" className={css.link} onClick={() => onRowSelect(l.id)}>{p(l.title)}</button></th>
+              <th scope="row"><button type="button" className={css.link} onClick={() => onRowSelect(l.id)}
+                aria-label={isLocked?.(l.id) ? t('node.locked', { order: l.order, title: p(l.title) }) : undefined}>
+                {p(l.title)}{isLocked?.(l.id) && <> <Icon name="lock" size={16} /></>}</button></th>
               <td>{p(l.pedagogy.objective)}</td>
               <td>{p(l.pedagogy.newConcept)}</td>
               <td aria-label={t('node.difficulty', { n: l.difficulty })}><span className={css.dots}>{'●'.repeat(l.difficulty)}</span><span className={css.rest}>{'●'.repeat(5 - l.difficulty)}</span></td>

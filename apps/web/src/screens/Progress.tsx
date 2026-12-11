@@ -8,6 +8,7 @@ import { downloadCsv, exportCsv } from '@/platform/progress/csv';
 import { useSettings, CLASS_NAME_MAX } from '@/platform/settings/settingsStore';
 import { storageStatus } from '@/platform/storage/safeStorage';
 import { useLocale } from '@/platform/i18n/useLocale';
+import { useIsPlayable } from '@/platform/entitlements/access';
 import { CharacterRenderer, type CharacterId } from '@/engine-kit/characters/CharacterRenderer';
 import { EmptyState } from '@/ui/EmptyState';
 import { Banner } from '@/ui/Banner';
@@ -34,6 +35,7 @@ export function Progress() {
   const { p } = useLocale();
   const navigate = useNavigate();
   const state = useProgress();
+  const playable = useIsPlayable();
   const settings = useSettings();
   const [draft, setDraft] = useState(settings.className);
   const [confirm, setConfirm] = useState(false);
@@ -127,7 +129,8 @@ export function Progress() {
                     return (
                       <li key={l.id}>
                         <LevelNode levelId={l.id} order={l.order} title={p(l.title)} size={56} sticker={l.sticker}
-                          state={lp?.completions ? 'completed' : lp?.totals.attempts ? 'started' : 'new'} onSelect={() => selectNode(l.id, l.order)} />
+                          state={lp?.completions ? 'completed' : lp?.totals.attempts ? 'started' : 'new'} onSelect={() => selectNode(l.id, l.order)}
+                          locked={!playable(l.id)} />
                       </li>
                     );
                   })}

@@ -35,7 +35,8 @@ export type AttemptSummary = Pick<Attempt, 'moves' | 'runs' | 'retries' | 'hints
 export interface GameHostProps {
   loaded: LoadedLevel;
   /** Levels of the same game, in order, from the level index: HUD dots and the teacher bar's strip. */
-  siblings: Array<{ id: string; order: number; title: string; completed: boolean }>;
+  /** The game's levels; `locked` ones (a plan opens them) are skipped by previous and next. */
+  siblings: Array<{ id: string; order: number; title: string; completed: boolean; locked?: boolean }>;
   nextLevelId: string | null;
   bandComplete: boolean;
   /** Labels for the band-complete overlay; the kit does not read the catalog. */
@@ -324,11 +325,13 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
   const docFs = useFullscreenState();
   const fs = fullscreen ?? { status: !docFs.enabled ? 'unavailable' as const : docFs.on ? 'on' as const : 'off' as const, toggle: docFs.toggle };
 
+  const here = siblings.findIndex((s) => s.id === level.id);
+  const previousId = here > 0 ? siblings.slice(0, here).reverse().find((s) => !s.locked)?.id : undefined;
+  const nextOpenId = here >= 0 ? siblings.slice(here + 1).find((s) => !s.locked)?.id : undefined;
   const teacherAction = (a: TeacherAction) => {
-    const i = siblings.findIndex((s) => s.id === level.id);
     switch (a) {
-      case 'previous': if (i > 0) onNavigate({ levelId: siblings[i - 1]!.id }); break;
-      case 'next': if (i >= 0 && i < siblings.length - 1) onNavigate({ levelId: siblings[i + 1]!.id }); break;
+      case 'previous': if (previousId) onNavigate({ levelId: previousId }); break;
+      case 'next': if (nextOpenId) onNavigate({ levelId: nextOpenId }); break;
       case 'replay-instruction': setTeacher(false); flashBanner('instruction', p(level.instruction.text)); void audio.speak(level.instruction.voice); break;
       case 'hint': setTeacher(false); hints.showNext(); break;
       case 'restart': restart(); break;
@@ -366,8 +369,7 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
           {gate && <StartGate onStart={() => void startFromGate()} />}
           <TeacherBar open={teacher} onClose={() => setTeacher(false)} levels={siblings} currentId={level.id}
             onPickLevel={(id) => onNavigate({ levelId: id })} onAction={teacherAction} onSpeed={(v) => settings.set('speed', v)}
-            canPrevious={siblings.findIndex((s) => s.id === level.id) > 0}
-            canNext={siblings.findIndex((s) => s.id === level.id) < siblings.length - 1}
+            canPrevious={!!previousId} canNext={!!nextOpenId} onLocked={() => void audio.speak('shared.locked')}
             muted={settings.muted} voiceEnabled={settings.voiceEnabled} speed={settings.speed}
             fullscreen={fs.status} classroom={settings.classroomMode} />
           {overlay && session.phase === 'success' && (

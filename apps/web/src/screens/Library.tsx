@@ -6,6 +6,7 @@ import { competencyOptions } from '@/platform/catalog/competencies';
 import { quickLaunchTarget } from '@/platform/catalog/quickLaunch';
 import { useProgress } from '@/platform/progress/progressStore';
 import { completedCount, suggestedNext } from '@/platform/progress/report';
+import { useIsPlayable } from '@/platform/entitlements/access';
 import { prepareLaunch } from '@/platform/launch';
 import { FilterBar } from '@/ui/FilterBar';
 import { ContinueCard, GameCard } from '@/ui/GameCard';
@@ -22,6 +23,7 @@ export function Library() {
   const navigate = useNavigate();
   const [filters, setFilters] = useLibraryFilters();
   const progress = useProgress();
+  const playable = useIsPlayable();
   const shown = filterGames(filters);
   const active = hasActiveFilter(filters);
   const available = useMemo(() => ({ grades: availableGrades(), subjects: availableSubjects(), competencies: competencyOptions(levelIndex) }), []);
@@ -31,7 +33,7 @@ export function Library() {
   const last = progress.history[0];
   const lastGame = last ? getGame(last.gameId) : undefined;
   const continueTarget = lastGame && completedCount(progress, lastGame.id) < levelsOf(lastGame.id).length
-    ? getLevel(suggestedNext(progress, levelIndex, lastGame.id)) : undefined;
+    ? getLevel(suggestedNext(progress, levelIndex, lastGame.id, { isPlayable: playable })) : undefined;
 
   return (
     <div className={css.page}>
@@ -51,7 +53,7 @@ export function Library() {
         ) : (
           <div className={css.grid}>
             {shown.map((g) => {
-              const target = getLevel(quickLaunchTarget(progress, levelIndex, g.id, filters))!;
+              const target = getLevel(quickLaunchTarget(progress, levelIndex, g.id, filters, playable))!;
               return (
                 <GameCard key={g.id} game={g} target={target} onLaunch={(id) => launch(g.id, id)}
                   progress={active ? { matching: matchingLevels(g.id, filters).length } : { completed: completedCount(progress, g.id), total: levelsOf(g.id).length }} />

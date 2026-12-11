@@ -12,5 +12,6 @@ export { Pair } from './Pair';
 export { Devices } from './Devices';
 export { Invitation } from './Invitation';
 export { Connect } from './Connect';
+export { Plans } from './Plans';
 export { Schools } from '../school/Schools';
 export { School } from '../school/School';

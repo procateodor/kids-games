@@ -53,5 +53,9 @@
     "crash": "Oops, something went wrong.",
     "retry": "Try again",
     "restart": "Restart the level"
+  },
+  "locked": {
+    "noPlan": "This level opens with a grown-up.",
+    "offline": "This level needs the internet the first time."
   }
 }

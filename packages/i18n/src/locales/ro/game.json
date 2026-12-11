@@ -53,5 +53,9 @@
     "crash": "Hopa, ceva n-a mers.",
     "retry": "Încearcă din nou",
     "restart": "Reia nivelul"
+  },
+  "locked": {
+    "noPlan": "Nivelul acesta se deschide cu un adult.",
+    "offline": "Nivelul acesta are nevoie de internet prima dată."
   }
 }

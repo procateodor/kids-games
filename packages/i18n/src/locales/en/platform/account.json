@@ -127,7 +127,9 @@
     "classesLink": "My classes",
     "childrenLink": "Children's profiles",
     "devicesLink": "Devices (class boards)",
-    "schoolLink": "My school"
+    "schoolLink": "My school",
+    "plans": "Plan",
+    "plansLink": "Plans and extra levels"
   },
   "security": {
     "title": "Security",
@@ -379,5 +381,55 @@
     "decline": "Decline",
     "declined": "You declined the invitation.",
     "gone": "The invitation is no longer valid or was sent to another address. Ask for a new one."
+  },
+  "plans": {
+    "title": "Plans",
+    "intro": "The games and the basic levels stay free, with or without an account. A plan opens the extra levels and the features for several classes.",
+    "now": "What you have now",
+    "board": "This device uses its class’s plan.",
+    "onTrial": "Trial, until {{date}}",
+    "validUntil": "On this device, without internet, this stays valid until {{date}}.",
+    "trialTitle": "Try it free",
+    "trialBody": "Every level and feature for {{days}} days, once per account. No payment is asked for.",
+    "trialStart": "Start the {{days}}-day trial",
+    "trialVerify": "Confirm your e-mail address to start the trial.",
+    "trialStarted": "The trial has started and runs until {{date}}.",
+    "trialUsed": "This account has already used its trial.",
+    "signIn": "Sign in to see your plan",
+    "list": "The plans",
+    "current": "Your plan",
+    "forAdult": "For a parent or a teacher.",
+    "forSchool": "For a school, for all its members.",
+    "priceTbd": "Price to be decided",
+    "proposal": "Proposal: what this plan includes is not final yet.",
+    "noPurchase": "Plans cannot be bought yet. Prices will be announced here.",
+    "names": {
+      "free": "Free",
+      "family": "Family",
+      "teacher": "Teacher",
+      "school": "School"
+    },
+    "capabilities": {
+      "base": "Every game and its basic levels",
+      "content.plus": "The extra levels of every game",
+      "classes.multiple": "Several classes in the account",
+      "profiles.children": "Profiles for children",
+      "offline.packs": "The extra levels downloaded for use without internet"
+    }
+  },
+  "pack": {
+    "title": "Without internet",
+    "intro": "Save the extra levels on this device so they also work without internet while the plan is valid.",
+    "download": "Download for offline",
+    "update": "Update the saved levels",
+    "remove": "Remove from this device",
+    "starting": "Getting ready to download…",
+    "progress": "Downloading: {{done}} of {{total}} levels",
+    "saved": "{{n}} levels saved on {{date}}.",
+    "errors": {
+      "network": "The download stopped: there is no internet. Try again.",
+      "locked": "The plan no longer includes the extra levels.",
+      "storage": "There is no room on this device, or the browser does not allow saving."
+    }
   }
 }

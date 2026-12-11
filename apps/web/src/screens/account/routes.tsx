@@ -11,8 +11,8 @@ const area = async () => {
 };
 
 /**
- * One layout for the whole adult area, so the gate stays passed while the adult moves between `/cont/*`, `/scoala/*`
- * and `/conecteaza` (doc 04 §A, Phase 16).
+ * One layout for the whole adult area, so the gate stays passed while the adult moves between `/cont/*`, `/scoala/*`,
+ * `/planuri` and `/conecteaza` (doc 04 §A, Phase 16).
  */
 export const accountRoutes: RouteObject = {
   lazy: async () => ({ Component: (await area()).AdultArea }),
@@ -34,6 +34,7 @@ export const accountRoutes: RouteObject = {
         { path: 'securitate', lazy: async () => ({ Component: (await area()).Security }) },
       ],
     },
+    { path: '/planuri', lazy: async () => ({ Component: (await area()).Plans }) },
     { path: '/conecteaza', lazy: async () => ({ Component: (await area()).Connect }) },
     { path: '/scoala', lazy: async () => ({ Component: (await area()).Schools }) },
     { path: '/scoala/:orgId', lazy: async () => ({ Component: (await area()).School }) },

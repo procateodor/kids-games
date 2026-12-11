@@ -39,7 +39,7 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
     let draining = false;
     const ready = createReadiness(pool, __MIGRATION_WHEN__, { started: () => true, draining: () => draining, queue: () => true });
     const config = loadConfig(testEnv({ DATABASE_URL: dbUrl() }) as NodeJS.ProcessEnv);
-    const { db } = createDb(dbUrl(), 2);
+    const { db, pool: appPool } = createDb(dbUrl(), 2);
     const app = createApp({ config, db, log: captureLog().log, limits: createLimiters(null), now: () => new Date(), jobs: { send: async () => {} },
       switches: createSwitches(db, config.flags), ready, themeScriptHash: 'sha256-test', signer: await createSigner({}) });
 
@@ -57,6 +57,7 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
     draining = true;
     expect(await (await app.request('/api/readyz')).json()).toMatchObject({ ok: false, accepting: false });
     await pool.end();
+    await appPool.end();
   });
 
   it('migrations run from empty to current and are repeatable', async () => {

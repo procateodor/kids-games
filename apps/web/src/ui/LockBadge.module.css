@@ -1,0 +1,6 @@
+.lock { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 30%; height: 30%; border-radius: 50%;
+  background: var(--surface-card); color: var(--text-primary); box-shadow: 0 0 0 2px var(--border-strong); pointer-events: none; }
+.lock[data-nudge] { animation: nudge 320ms var(--ease-out); }
+@keyframes nudge { 20% { translate: -3px 0; } 45% { translate: 3px 0; } 70% { translate: -2px 0; } 100% { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .lock[data-nudge] { animation: none; } }
+:root[data-reduced-motion='true'] .lock[data-nudge] { animation: none; }

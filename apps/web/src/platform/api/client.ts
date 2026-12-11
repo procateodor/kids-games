@@ -62,3 +62,8 @@ export const fetchDevices = () => unwrap(api.devices.$get());
 export const revokeDevice = (id: string) => unwrap(api.devices[':id'].$delete({ param: { id } }));
 export const fetchDeviceSelf = () => unwrap(api.devices.self.$get());
 export const unpairSelf = () => unwrap(api.devices.self.$delete());
+
+// Phase 17: entitlements (doc 18 §2, §5, §9).
+export const fetchEntitlements = () => unwrap(api.me.entitlements.$get());
+export const fetchEntitlementKeys = () => unwrap(api.entitlements.keys.$get());
+export const startTrialCall = () => unwrap(api.me.trial.$post());

@@ -2,7 +2,9 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { GameHost } from '@/engine-kit/host/GameHost';
-import { loadLevel, type LoadedLevel } from '@/engine-kit/loadLevel';
+import { loadLevel, type LoadedLevel, type RemoteLevelSource } from '@/engine-kit/loadLevel';
+import { LockedLevelSheet } from '@/engine-kit/LockedLevelSheet';
+import { isPlayable } from '@/platform/entitlements/access';
 import { EngineNotFoundError, LevelInvalidError, LevelLockedError, LevelNotFoundError } from '@/engine-kit/errors';
 import { Backdrop } from '@/engine-kit/stage/Backdrop';
 import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
@@ -23,7 +25,14 @@ import { DEV_TOOLS } from '@/platform/devTools';
 /** The reach overlay of Phase 8 exists only in development and in builds made with VITE_DEV_TOOLS=on (the e2e build). */
 const ReachOverlay = DEV_TOOLS ? lazy(() => import('@/dev/ReachOverlay')) : null;
 
-type LoadState = { status: 'loading' } | { status: 'ready'; loaded: LoadedLevel } | { status: 'error'; code: 'not-found' | 'invalid' | 'engine-load' };
+type LoadState = { status: 'loading' } | { status: 'ready'; loaded: LoadedLevel } | { status: 'error'; code: 'not-found' | 'invalid' | 'engine-load' }
+  | { status: 'locked'; reason: 'no-plan' | 'offline' };
+
+const PLATFORM = import.meta.env.VITE_PLATFORM === 'on';
+/** Plus levels come from the API in the platform build (doc 18 §6); the games-only build has every level bundled. */
+const remote: RemoteLevelSource | undefined = PLATFORM
+  ? (gameId, levelId) => import('@/platform/entitlements/remoteLevels').then((m) => m.remoteLevelSource(gameId, levelId))
+  : undefined;
 
 /** The only place that knows the catalog and the stores: it loads the level and wires the host (doc 12 §C.3). */
 export function Play() {
@@ -39,13 +48,24 @@ export function Play() {
 
   useEffect(() => {
     let cancelled = false;
+    // The check is made here, when the level opens: a plan that lapses later never interrupts it (doc 13 Phase 17 §13).
+    if (!isPlayable(levelId)) {
+      setState({ status: 'locked', reason: 'no-plan' });
+      void audio.speak('shared.locked');
+      return;
+    }
     setState({ status: 'loading' });
-    loadLevel(gameId, levelId).then(
+    loadLevel(gameId, levelId, remote).then(
       (loaded) => { if (!cancelled) setState({ status: 'ready', loaded }); },
       (err: unknown) => {
         if (cancelled) return;
+        if (err instanceof LevelLockedError) {
+          setState({ status: 'locked', reason: err.reason });
+          void audio.speak(err.reason === 'offline' ? 'shared.locked.offline' : 'shared.locked');
+          return;
+        }
         console.error(err);
-        const code = err instanceof LevelNotFoundError || err instanceof LevelLockedError ? 'not-found'
+        const code = err instanceof LevelNotFoundError ? 'not-found'
           : err instanceof LevelInvalidError || err instanceof EngineNotFoundError || (err as { name?: string })?.name === 'ZodError' ? 'invalid' : 'engine-load';
         setState({ status: 'error', code });
       },
@@ -55,10 +75,14 @@ export function Play() {
 
   const game = getGame(gameId);
   const progress = useProgress.getState();
-  const siblings = useMemo(() => levelsOf(gameId).map((l) => ({ id: l.id, order: l.order, title: p(l.title), completed: (progress.levels[l.id]?.completions ?? 0) > 0 })),
+  const siblings = useMemo(() => levelsOf(gameId).map((l) => ({
+    id: l.id, order: l.order, title: p(l.title), completed: (progress.levels[l.id]?.completions ?? 0) > 0, locked: !isPlayable(l.id),
+  })),
     [gameId, levelId, retryKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const index = siblings.findIndex((s) => s.id === levelId);
-  const next = index >= 0 ? siblings[index + 1] ?? null : null;
+  // „Mai departe” never leads a child into a lock: past the last open level of the run there is no next.
+  const following = index >= 0 ? siblings[index + 1] ?? null : null;
+  const next = following && !following.locked ? following : null;
   const current = siblings[index];
   const bandComplete = !!(game && current && next && bandOf(game, current.order) !== bandOf(game, next.order));
   const bandLabels = game && current && next ? { current: p(game.bands[bandOf(game, current.order)]!.label), next: p(game.bands[bandOf(game, next.order)]!.label) } : undefined;
@@ -79,6 +103,8 @@ export function Play() {
           <div style={{ position: 'relative' }}><Loader text={t('loading')} art={<CharacterRenderer character={game?.mascot === 'martinel' ? 'martinel' : 'tup'} size={160} />} /></div>
         </div>
       )}
+      {state.status === 'locked' && <LockedLevelSheet reason={state.reason} art={art} onBack={exit}
+        onAdults={PLATFORM && !classroom ? () => navigate('/planuri') : undefined} />}
       {state.status === 'error' && (
         <ErrorPanel art={art} message={t(state.code === 'not-found' ? 'error.notFound' : state.code === 'invalid' ? 'error.invalid' : 'error.engineLoad')}
           actions={state.code === 'engine-load'
@@ -92,7 +118,7 @@ export function Play() {
             renderSticker={(id, size) => <Sticker id={id} size={size} />}
             onCompleted={(a) => {
               useProgress.getState().recordCompletion({ ...a, levelId, gameId });
-              if (next) void loadLevel(gameId, next.id).then((l) => audio.preloadLevel(l.level, l.engine.audio(l.level.config))).catch(() => {});
+              if (next) void loadLevel(gameId, next.id, remote).then((l) => audio.preloadLevel(l.level, l.engine.audio(l.level.config))).catch(() => {});
             }}
             onAbandoned={(a) => useProgress.getState().recordAbandon({ ...a, levelId, gameId })}
             onNavigate={(to) => {

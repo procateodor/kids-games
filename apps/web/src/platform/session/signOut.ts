@@ -29,6 +29,8 @@ export async function signOut(): Promise<boolean> {
   removeSyncedClasses();
   for (const k of ACCOUNT_KEYS) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
   (await import('@/platform/sync/outbox').catch(() => null))?.forgetMemory();
+  // Nothing beyond the free levels stays, and no plus level either (doc 18 §6).
+  await (await import('@/platform/entitlements/renew').catch(() => null))?.clearEntitlements();
   queryClient.clear();
   useSession.getState().clear(!reached);
   return reached;

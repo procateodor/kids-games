@@ -7,6 +7,9 @@ import { useProgress } from '@/platform/progress/progressStore';
 import { completedCount, suggestedNext } from '@/platform/progress/report';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { prepareLaunch } from '@/platform/launch';
+import { useIsPlayable } from '@/platform/entitlements/access';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { audio } from '@/platform/audio/AudioManager';
 import { CharacterRenderer, type CharacterId } from '@/engine-kit/characters/CharacterRenderer';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
@@ -28,13 +31,15 @@ export function GameDetails() {
   const { p } = useLocale();
   const navigate = useNavigate();
   const progress = useProgress();
+  const playable = useIsPlayable();
+  const classroom = useSettings((s) => s.classroomMode);
   const game = getGame(gameId);
   const all = game ? levelsOf(game.id) : [];
   const ageFilter = params.get('varsta')?.split(',') as AgeBand[] | undefined;
   const initialBand = useMemo(() => {
     if (!game) return 0;
     if (ageFilter?.length === 1) { const i = game.bands.findIndex((b) => b.ageBand === ageFilter[0]); if (i >= 0) return i; }
-    const next = all.find((l) => l.id === suggestedNext(progress, all, game.id));
+    const next = all.find((l) => l.id === suggestedNext(progress, all, game.id, { isPlayable: playable }));
     return next ? bandOf(game, next.order) : 0;
   }, [game]); // eslint-disable-line react-hooks/exhaustive-deps
   const [band, setBand] = useState(initialBand);
@@ -43,8 +48,10 @@ export function GameDetails() {
     return <ErrorPanel art={<CharacterRenderer character="martinel" size={160} mouth="oh" />} message={t('notFound')}
       actions={[{ label: t('common:back.games'), onAction: () => navigate('/jocuri'), primary: true }]} />;
   }
-  const bandLevels = levelsOfBand(game, band);
-  const target = suggestedNext(progress, all, game.id, { ageBand: game.bands[band]!.ageBand });
+  // In classroom mode a locked level is not shown at all; elsewhere it shows its lock (doc 18 §7, doc 22 §3).
+  const bandLevels = levelsOfBand(game, band).filter((l) => !classroom || playable(l.id));
+  const target = suggestedNext(progress, all, game.id, { ageBand: game.bands[band]!.ageBand, isPlayable: playable });
+  const speakLocked = () => void audio.speak('shared.locked');
   const targetLevel = all.find((l) => l.id === target)!;
   const done = completedCount(progress, game.id);
   const launch = (levelId: string) => { prepareLaunch(); navigate(`/joaca/${game.id}/${levelId}`); };
@@ -83,6 +90,7 @@ export function GameDetails() {
             levelId: l.id, order: l.order, title: p(l.title), sticker: l.sticker,
             state: lp?.completions ? 'completed' : lp?.totals.attempts ? 'started' : 'new',
             suggested: l.id === target, info: { newConcept: p(l.pedagogy.newConcept), difficulty: l.difficulty }, onSelect: launch,
+            locked: !playable(l.id), onLockedSelect: speakLocked,
           };
         })} />
         <CompetencyList items={competencyOptions(bandLevels)} />
@@ -94,7 +102,8 @@ export function GameDetails() {
         <p className={css.fixed}>{t('ideasFixed')}</p>
       </section>
 
-      <Disclosure summary={t('tableToggle')}><LevelTable variant="pedagogy" rows={all} onRowSelect={launch} /></Disclosure>
+      <Disclosure summary={t('tableToggle')}><LevelTable variant="pedagogy" rows={all.filter((l) => !classroom || playable(l.id))} isLocked={(id) => !playable(id)}
+        onRowSelect={(id) => (playable(id) ? launch(id) : speakLocked())} /></Disclosure>
     </div>
   );
 }

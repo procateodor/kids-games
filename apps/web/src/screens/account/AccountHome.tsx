@@ -99,6 +99,11 @@ export function AccountHome() {
         </ul>
       </section>
 
+      <section className={css.section} aria-labelledby="acc-plans">
+        <h2 id="acc-plans" className={css.sectionTitle}>{t('home.plans')}</h2>
+        <Link className={css.link} to="/planuri" data-testid="plans-link">{t('home.plansLink')}</Link>
+      </section>
+
       <section className={css.section} aria-labelledby="acc-prefs">
         <h2 id="acc-prefs" className={css.sectionTitle}>{t('home.preferences')}</h2>
         <p className={css.note}>{t('home.preferencesHelper')}</p>

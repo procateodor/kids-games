@@ -15,8 +15,6 @@
 .badge { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 30%; height: 30%; border-radius: 50%;
   background: var(--progress-fill); color: var(--action-label); box-shadow: 0 0 0 2px var(--surface-card); }
 .dot { position: absolute; bottom: 8%; right: 8%; width: 10px; height: 10px; border-radius: 50%; background: var(--status-retry-text); }
-.lock { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 30%; height: 30%; border-radius: 50%;
-  background: var(--surface-card); color: var(--text-primary); box-shadow: 0 0 0 2px var(--border-strong); }
 .tag { font: var(--type-label); letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: var(--r-pill);
   background: var(--accent-face); color: var(--accent-label); }
 .title { font: var(--type-small); text-align: center; max-width: 120px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -27,3 +25,6 @@
 .diff { color: var(--text-link); letter-spacing: 2px; }
 .diffRest { color: var(--border-subtle); }
 @keyframes ring { from { scale: 1; opacity: 0.7; } to { scale: 1.35; opacity: 0; } }
+.plate { position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; z-index: 6; width: max-content; max-width: 240px;
+  padding: var(--space-2) var(--space-3); border-radius: var(--r-md); background: var(--surface-card); box-shadow: var(--shadow-pop);
+  font: var(--type-small); color: var(--text-primary); text-align: center; pointer-events: none; }

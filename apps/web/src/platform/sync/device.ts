@@ -30,5 +30,6 @@ export async function unpair(tellServer: boolean): Promise<void> {
     for (const k of [...keys, OUTBOX_KEY, CURSORS_KEY, OFFERED_KEY]) localStorage.removeItem(k);
   } catch { /* storage unavailable */ }
   forgetMemory();
+  await (await import('@/platform/entitlements/renew')).clearEntitlements();
   useDevice.getState().set(null);
 }

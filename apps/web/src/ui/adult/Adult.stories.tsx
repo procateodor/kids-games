@@ -19,6 +19,10 @@ import { DeviceList } from './DeviceList';
 import { InviteDialog } from './InviteDialog';
 import { MemberTable } from './MemberTable';
 import { PairingCode } from './PairingCode';
+import { PLAN_IDS, PLANS } from '@poiana/shared';
+import { PlanCard } from '@/screens/account/components/PlanCard';
+import { OfflinePackButton } from '@/screens/account/components/OfflinePackButton';
+import cards from '@/screens/account/components/components.module.css';
 import { Classes, CLASSES_KEY } from '@/screens/account/Classes';
 import { queryClient } from '@/platform/api/queryClient';
 import { useSession } from '@/platform/session/sessionStore';
@@ -141,4 +145,16 @@ export const Invite: StoryObj = { render: () => <InviteDialog open onClose={() =
 export const ChildProfile: StoryObj = {
   name: 'Child profile',
   render: () => <ChildProfileEditor submitLabel="Creează profilul" onSubmit={() => Promise.resolve(true)} />,
+};
+
+/** `/planuri`'s cards (doc 22 §7): proposals, „Preț de stabilit”, no way to buy. */
+export const PlanCards: StoryObj = {
+  name: 'Plan cards',
+  render: () => <div className={cards.cards}>{PLAN_IDS.map((id) => <PlanCard key={id} plan={PLANS[id]} current={id === 'family'} />)}</div>,
+};
+
+/** „Descarcă pentru offline”, before anything is saved (doc 18 §6). */
+export const OfflinePack: StoryObj = {
+  name: 'Offline pack',
+  render: () => <OfflinePackButton format={(at) => new Date(at).toISOString().slice(0, 10)} />,
 };

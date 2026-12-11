@@ -17,7 +17,7 @@ import css from './account.module.css';
 const failureOf = (e: unknown): AuthFailure => (e instanceof AuthError ? e.failure : 'network');
 
 /** Where to go after signing in: only a page of the adult area of this app (no other origin, no protocol-relative path). */
-export const returnTo = (v: string | null) => (v && /^\/(cont|scoala|conecteaza)(\/[\w-]*)*(\?[\w=&%-]*)?$/.test(v) ? v : '/cont');
+export const returnTo = (v: string | null) => (v && /^\/(cont|scoala|conecteaza|planuri)(\/[\w-]*)*(\?[\w=&%-]*)?$/.test(v) ? v : '/cont');
 
 /** Sign in (doc 22 §4): password, a magic link, or Google when configured; a second factor when the account has one. */
 export function SignIn() {

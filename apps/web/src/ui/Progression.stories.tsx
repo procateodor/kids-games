@@ -5,6 +5,8 @@ import { StickerSlot } from './StickerSlot';
 import { ProgressSummary } from './ProgressSummary';
 import { TroubleList } from './TroubleList';
 import { LevelNode } from './LevelNode';
+import { LockBadge } from './LockBadge';
+import { LockedLevelSheet } from '@/engine-kit/LockedLevelSheet';
 import { BACKGROUNDS } from './stickers';
 
 const meta: Meta = { title: 'Progression/All' };
@@ -50,9 +52,22 @@ export const Report: StoryObj = {
         <LevelNode levelId="b" order={2} title="Doi" state="started" size={56} onSelect={() => {}} />
         <LevelNode levelId="c" order={3} title="Trei" state="new" size={56} onSelect={() => {}} />
         <LevelNode levelId="d" order={4} title="Patru" state="completed" sticker="apple/mint" onSelect={() => {}} />
+        <LevelNode levelId="e" order={5} title="Cinci" state="new" size={56} locked onSelect={() => {}} />
+        <LevelNode levelId="f" order={6} title="Șase" state="new" locked onSelect={() => {}} />
       </div>
       <TroubleList onOpen={() => {}} items={[{ levelId: 'x', title: 'Drumul lui Țup · 7. Ocolește piatra', reasons: ['În medie 3 reîncercări pe încercare', 'Abandonat de 2 ori'], cue: 'De reluat: ocolirea unui obstacol' }]} />
       <TroubleList onOpen={() => {}} items={[]} />
+    </div>
+  ),
+};
+
+/** A locked level (doc 18 §7): a small lock and, on a tap, one sentence. Never a price, a plan or a way to buy. */
+export const Locked: StoryObj = {
+  render: () => (
+    <div style={{ display: 'grid', gap: 24, justifyItems: 'start' }}>
+      <LockBadge size={24} nudge={0} />
+      <LockedLevelSheet reason="no-plan" onBack={() => {}} onAdults={() => {}} />
+      <LockedLevelSheet reason="offline" onBack={() => {}} />
     </div>
   ),
 };

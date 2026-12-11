@@ -28,5 +28,6 @@
     "competencies": "Competences"
   },
   "notFound": "We cannot find this game.",
-  "previewPlay": "Start the game"
+  "previewPlay": "Start the game",
+  "lockedPlate": "This level opens with a grown-up."
 }
