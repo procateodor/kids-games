@@ -1,0 +1,17 @@
+/* Frosted glass over the landing's scene (D-098): navigation, theme and language, the same material as the hero's
+   chips. A dense white frost with a strong blur, a bright hairline edge and dark text; no drop shadow, no text
+   shadow. The chosen option is a solid violet chip. */
+.pill { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: var(--r-pill);
+  background: var(--pill-bg); color: var(--pill-text); border: 1px solid var(--pill-border);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 1px 0 var(--pill-border); }
+.lead { margin: 0 var(--space-1) 0 var(--space-2); }
+.icon, .text { display: grid; place-items: center; min-height: 44px; min-width: 44px; border-radius: var(--r-pill); color: inherit;
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out), scale 200ms var(--ease-out); }
+.text { padding: 0 var(--space-4); font: var(--type-button-sm); letter-spacing: 0.04em; }
+.icon[aria-pressed='true'], .text[aria-pressed='true'] { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
+.icon:active, .text:active { scale: 0.92; }
+@media (hover: hover) { .icon:not([aria-pressed='true']):hover, .text:not([aria-pressed='true']):hover { background: var(--selected-bg); color: var(--selected-text); } }
+@media (max-width: 599px) {
+  .lead { display: none; }
+  .text { padding: 0 var(--space-2); }
+}

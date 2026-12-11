@@ -3,6 +3,10 @@
   *, *::before, *::after { box-sizing: border-box; }
   html, body, #root { height: 100%; margin: 0; }
   button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  /* everything else a child can press shows the hand too */
+  a[href], [role='button'], [role='link'], [role='tab'], [role='switch'], [role='menuitem'], [role='option'], summary, select,
+  input[type='checkbox'], input[type='radio'], input[type='range'], input[type='file'], label[for] { cursor: pointer; }
+  button:disabled, [aria-disabled='true'] { cursor: not-allowed; }
   img, svg { display: block; max-width: 100%; }
   /* react-aria's pressable rule, shipped here instead of the inline <style> it would insert (index.html). */
   [data-react-aria-pressable] { touch-action: pan-x pan-y pinch-zoom; }

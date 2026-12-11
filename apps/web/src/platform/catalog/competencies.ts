@@ -2,7 +2,7 @@ import { getCompetency, sources } from '@/platform/curriculum/registry';
 import type { LevelIndexEntry } from './types';
 
 export interface CompetencyOption {
-  ref: string; code: string; text: string | null; sourceTitle: string; sourceId: string;
+  ref: string; code: string; text: string | null; gloss: string | null; sourceTitle: string; sourceId: string;
   levels: number[]; levelCount: number; alignment: 'direct' | 'proposed';
 }
 
@@ -13,7 +13,7 @@ export function competencyOptions(levels: LevelIndexEntry[]): CompetencyOption[]
     const reg = getCompetency(c.ref);
     const src = sources.find((s) => s.id === reg?.source);
     const o = map.get(c.ref) ?? {
-      ref: c.ref, code: reg?.code ?? c.ref, text: reg?.text ?? null, sourceTitle: src?.title ?? '', sourceId: src?.id ?? '',
+      ref: c.ref, code: reg?.code ?? c.ref, text: reg?.text ?? null, gloss: reg?.glossEn ?? null, sourceTitle: src?.title ?? '', sourceId: src?.id ?? '',
       levels: [], levelCount: 0, alignment: 'proposed' as const,
     };
     o.levels.push(l.order);

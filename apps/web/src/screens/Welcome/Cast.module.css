@@ -1,0 +1,43 @@
+/* The friends' extra life on the landing (D-098). Transforms and opacity only; reduced motion stops all of it. */
+.friend > :global([data-character]) { filter: drop-shadow(-8px 10px 12px var(--scene-shadow)); }
+:global(html[data-theme='contrast']) .friend > :global([data-character]) { filter: none; }
+.friend { cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* The head leans a little towards the pointer; a pose that turns the head wins (its rule is more specific). */
+.friend :global([data-part='head-group']) { rotate: var(--_tilt, 0deg); }
+@media (hover: hover) { .friend:hover :global([data-part='rig']) { scale: 1.03; transition: scale 300ms var(--ease-out); } }
+
+/* Martinel waves: his raised arm swings at the shoulder (beats the idle arm loop by specificity). */
+.friend[data-wave] :global([data-character][data-idle] svg [data-part='arm-right']) { animation: wave 1.6s var(--ease-in-out) both; }
+@keyframes wave {
+  0% { rotate: 0deg; } 18% { rotate: -150deg; } 32% { rotate: -122deg; } 46% { rotate: -152deg; }
+  60% { rotate: -122deg; } 74% { rotate: -148deg; } 100% { rotate: 0deg; }
+}
+
+/* A burst of hearts from a tap. */
+.hearts { position: absolute; left: 50%; top: 30%; width: 0; height: 0; pointer-events: none; z-index: 2; }
+.heart { position: absolute; width: 26px; height: 24px; left: -13px; top: -12px; opacity: 0;
+  animation: heart 1000ms var(--ease-out) both; animation-delay: var(--_d); }
+/* Each heart flies out along its own angle: rotate first, then move along the rotated axis. */
+@keyframes heart {
+  0% { opacity: 0; transform: rotate(var(--_a)) translateY(0) scale(0.3); }
+  20% { opacity: 1; transform: rotate(var(--_a)) translateY(-30px) scale(1.1); }
+  100% { opacity: 0; transform: rotate(var(--_a)) translateY(-130px) scale(0.9); }
+}
+
+/* Speech: a frosted-glass bubble above the speaker's head (the same glass as the hero's pills), its tail pointing down at them; it pops in each time. */
+.say { position: absolute; left: 50%; bottom: calc(100% - 6px); z-index: 3; width: max-content; max-width: 14rem; translate: -50% 0;
+  padding: var(--space-2) var(--space-4); border-radius: var(--r-lg); background: var(--pill-bg); color: var(--pill-text); border: 1px solid var(--pill-border);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 1px 0 var(--pill-border);
+  font: var(--type-button-sm); text-align: center;
+  transform-origin: 50% 100%; animation: say 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both; pointer-events: none; }
+.say::after { content: ''; position: absolute; left: 50%; top: 100%; width: 14px; height: 14px; translate: -50% -8px; rotate: 45deg;
+  background: var(--pill-bg); border-right: 1px solid var(--pill-border); border-bottom: 1px solid var(--pill-border);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); }
+.say[data-side='bear'] { bottom: calc(100% - 22px); }
+@keyframes say { from { opacity: 0; scale: 0.4; } }
+@media (max-width: 599px) { .say { max-width: 10.5rem; font-size: 0.95rem; } }
+
+/* A long, soft shadow on the grass, falling left away from the sun (D-098); the renderer's own contact shadow stays. */
+.castShadow { position: absolute; z-index: -1; left: -34%; bottom: -1%; width: 104%; height: 13%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--scene-shadow), var(--scene-shadow) 35%, transparent); filter: blur(5px); rotate: -4deg; opacity: 0.85; }
+:global(html[data-theme='contrast']) .castShadow { display: none; }

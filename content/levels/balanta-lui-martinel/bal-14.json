@@ -81,63 +81,63 @@
         "locked": true
       },
       {
-        "id": "TA1",
+        "id": "T1",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA2",
+        "id": "T2",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA3",
+        "id": "T3",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA4",
+        "id": "T4",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA5",
+        "id": "T5",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA6",
+        "id": "T6",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA7",
+        "id": "T7",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA8",
+        "id": "T8",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA9",
+        "id": "T9",
         "kind": "unit",
         "value": 1,
         "at": "tray",

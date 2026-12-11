@@ -83,9 +83,10 @@
     "proposed": "propunere"
   },
   "curriculum": {
-    "textPending": "Formularea oficială urmează să fie introdusă.",
     "disclaimer": "Corespondența cu programa este o propunere a echipei și trebuie validată de cadrul didactic.",
-    "quoted": "Formulările sunt citate din documentele oficiale."
+    "quoted": "Formulările sunt citate din documentele oficiale.",
+    "unofficialGloss": "traducere neoficială",
+    "officialText": "Textul oficial (în română)"
   },
   "back": {
     "games": "Înapoi la jocuri",

@@ -1,0 +1,14 @@
+/* The grown-ups' backdrop (D-098). Inline palette clouds, blurred; dots and shapes are faint so cards stay readable. */
+.aurora { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(transparent, var(--text-primary) 12%, var(--text-primary) 82%, transparent); mask-image: linear-gradient(transparent, var(--text-primary) 12%, var(--text-primary) 82%, transparent); }
+.blob { position: absolute; aspect-ratio: 1; border-radius: 50%; opacity: 0.38; filter: blur(30px);
+  animation: drift 22s var(--ease-in-out) infinite alternate; animation-delay: var(--_d); }
+:global(html[data-theme='dark']) .blob { opacity: 0.2; }
+@keyframes drift { 0% { translate: 0 0; scale: 1; } 50% { translate: 4vw -3vw; scale: 1.12; } 100% { translate: -3vw 2vw; scale: 0.94; } }
+.dots { position: absolute; inset: 0; background-image: radial-gradient(var(--border-subtle) 1.4px, transparent 1.6px); background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(transparent, var(--text-primary) 20%, var(--text-primary) 80%, transparent); mask-image: linear-gradient(transparent, var(--text-primary) 20%, var(--text-primary) 80%, transparent); }
+.shape { position: absolute; width: clamp(26px, 3vw, 44px); opacity: 0.55; animation: float calc(6s + var(--_i) * 0.7s) var(--ease-in-out) infinite alternate; }
+.shape svg { display: block; width: 100%; height: auto; overflow: visible; }
+@keyframes float { from { translate: 0 -8px; } to { translate: 0 10px; } }
+:global(html[data-theme='contrast']) .aurora { display: none; }
+@media (max-width: 799px) { .shape { display: none; } }

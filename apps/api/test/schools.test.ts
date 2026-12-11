@@ -49,6 +49,18 @@ describe('schools (doc 17 §5)', () => {
     expect((await (await t.app.request('/api/v1/orgs', as(s.teacher, 'GET'))).json())).toEqual({ orgs: [{ id: s.orgId, name: 'Școala a', role: 'teacher' }] });
   });
 
+  it('the library\'s own member and school endpoints are closed over HTTP, so a teacher cannot read addresses (doc 17 §2.6)', async () => {
+    const t = await testApp({ auth: true });
+    const s = await school(t, 'd');
+    for (const path of [`list-members?organizationId=${s.orgId}`, `get-full-organization?organizationId=${s.orgId}`]) {
+      const res = await t.app.request(`/api/auth/organization/${path}`, as(s.teacher, 'GET'));
+      expect(res.status, path).toBe(404);
+      expect(await res.text(), path).not.toContain('owner-d@example.test');
+    }
+    for (const path of ['update', 'delete'])
+      expect((await auth(t, s.owner, path, { organizationId: s.orgId, data: { name: 'x' } })).status, path).toBe(404);
+  });
+
   it('a teacher uses the school\'s class but cannot rename it or erase its progress; the owner can', async () => {
     const t = await testApp({ auth: true });
     const s = await school(t, 'b');

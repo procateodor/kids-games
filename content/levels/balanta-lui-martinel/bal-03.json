@@ -70,84 +70,84 @@
     "unit": "apple",
     "items": [
       {
-        "id": "LA1",
+        "id": "L1",
         "kind": "unit",
         "value": 1,
         "at": "left",
         "locked": true
       },
       {
-        "id": "LA2",
+        "id": "L2",
         "kind": "unit",
         "value": 1,
         "at": "left",
         "locked": true
       },
       {
-        "id": "LA3",
+        "id": "L3",
         "kind": "unit",
         "value": 1,
         "at": "left",
         "locked": true
       },
       {
-        "id": "LA4",
+        "id": "L4",
         "kind": "unit",
         "value": 1,
         "at": "left",
         "locked": true
       },
       {
-        "id": "LA5",
+        "id": "L5",
         "kind": "unit",
         "value": 1,
         "at": "left",
         "locked": true
       },
       {
-        "id": "TA1",
+        "id": "T1",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA2",
+        "id": "T2",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA3",
+        "id": "T3",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA4",
+        "id": "T4",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA5",
+        "id": "T5",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA6",
+        "id": "T6",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA7",
+        "id": "T7",
         "kind": "unit",
         "value": 1,
         "at": "tray",

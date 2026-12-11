@@ -122,7 +122,7 @@ test.describe('audio log', () => {
     await openLevel(page, BAL, 'bal-04');
     await idle(page);
     await clearLog(page);
-    const a = (await page.getByTestId('item-RA5').boundingBox())!;
+    const a = (await page.getByTestId('item-R5').boundingBox())!;
     const stage = (await page.getByTestId('stage').boundingBox())!;
     const k = stage.width / 1600;
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -147,7 +147,7 @@ test.describe('audio log', () => {
     await openLevel(page, BAL, 'bal-01');
     await idle(page);
     await clearLog(page);
-    await page.getByTestId('item-LA1').click();
+    await page.getByTestId('item-L1').click();
     await page.waitForTimeout(800);
     expect(await audioLog(page)).toEqual([]);
   });

@@ -1,0 +1,69 @@
+/* The painted glade behind the hero (D-098). Transforms and opacity only; data-reduced-motion freezes every loop. */
+.scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.art { display: block; width: 100%; height: 100%; }
+
+/* Day and night are the same picture: the colour theme chooses the sky and the light. */
+.night { display: none; }
+:global(html[data-theme='dark']) .night { display: inline; }
+:global(html[data-theme='dark']) .day { display: none; }
+:global(html[data-theme='dark']) .drift { opacity: 0.32; }
+/* The contrast theme keeps the hero plain: no scenery behind text. */
+:global(html[data-theme='contrast']) .scene { display: none; }
+
+/* Depth, all eased by script. Scrolling (--_p 0…1) walks into the glade: the sky layers sink (--_s > 0: the sun sets, far
+   hills lag), the near ground rises (--_s < 0) and zooms in a little from the bottom (--_z), clouds slide apart (--_sx).
+   The pointer (--_mx/--_my) moves each layer away from the cursor by its depth --_d. */
+.layer { transform-box: view-box; transform-origin: 50% 100%;
+  translate: calc(var(--_mx, 0) * var(--_d, 0) * -10px + var(--_p, 0) * var(--_sx, 0) * 1px) calc(var(--_p, 0) * var(--_s, 0) * 1px + var(--_my, 0) * var(--_d, 0) * -4px);
+  scale: calc(1 + var(--_p, 0) * var(--_z, 0)); }
+.dusk { opacity: calc(var(--_p, 0) * 1.1); }
+.dim { opacity: calc(var(--_p, 0) * 1.2); }
+
+.drift { animation: drift 70s var(--ease-in-out) infinite alternate; }
+.slow { animation-duration: 95s; }
+.slower { animation-duration: 120s; animation-direction: alternate-reverse; }
+@keyframes drift { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+
+.rays { transform-box: view-box; transform-origin: 1240px 250px; animation: spin 140s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+.pulse { transform-box: view-box; transform-origin: 1240px 250px; animation: pulse 6s var(--ease-in-out) infinite alternate; }
+@keyframes pulse { from { scale: 0.94; opacity: 0.85; } to { scale: 1.06; opacity: 1; } }
+
+.star { animation: twinkle 3.4s var(--ease-in-out) infinite alternate; }
+@keyframes twinkle { from { opacity: 0.25; } to { opacity: 1; } }
+.firefly { animation: firefly 6s var(--ease-in-out) infinite alternate; }
+@keyframes firefly { 0% { translate: 0 0; opacity: 0.2; } 50% { opacity: 1; } 100% { translate: 18px -26px; opacity: 0.35; } }
+
+.sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 3.2s var(--ease-in-out) infinite alternate; }
+@keyframes sway { from { rotate: -5deg; } to { rotate: 5deg; } }
+
+/* Birds glide right to left and flap; butterflies flutter on a small loop; blades sway at the base. */
+.bird { animation: glide 26s linear infinite; translate: 1700px var(--_by); }
+@keyframes glide { from { translate: 1700px var(--_by); } to { translate: -120px calc(var(--_by) - 60px); } }
+.wings { transform-box: fill-box; transform-origin: center; animation: flap 0.6s var(--ease-in-out) infinite alternate; }
+@keyframes flap { from { scale: 1 1; } to { scale: 1 -0.6; } }
+.flutter { animation: loop 9s var(--ease-in-out) infinite; }
+@keyframes loop { 0%, 100% { translate: 0 0; } 25% { translate: 40px -30px; } 50% { translate: 80px 0; } 75% { translate: 30px 20px; } }
+.wingL, .wingR { transform-box: fill-box; animation: beat 0.22s ease-in-out infinite alternate; }
+.wingL { transform-origin: 100% 50%; } .wingR { transform-origin: 0% 50%; }
+@keyframes beat { to { scale: 0.25 1; } }
+.blade { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 2.8s var(--ease-in-out) infinite alternate; }
+
+/* Phones: no birds; they would cross the headline. */
+@media (max-width: 599px) { .bird { display: none; } }
+
+/* Shadows (D-098): contact shadows are crisp, cast shadows soft and long, falling left away from the sun; the hills
+   occlude the layer behind them. Blur is a CSS filter on the SVG shapes. */
+.contact { filter: blur(1.5px); }
+.shade { filter: blur(5px); }
+.occlude { filter: blur(12px); }
+
+/* Arrival (D-098): instead of fading in, the glade assembles itself by depth. The sun rises, the far hills, the mid
+   hills, the meadow and the front bushes come up from below one after another (the nearer, the further they travel and
+   the later they start), and the clouds glide in from the sides. CSS `transform`, so it adds to the parallax
+   `translate`/`scale` without touching them; fill backwards, so nothing is held once it lands. */
+.inSun { animation: inUp 1900ms cubic-bezier(0.22, 1, 0.36, 1) backwards; --_from: 340px; }
+.inUp { animation: inUp 1500ms cubic-bezier(0.22, 1, 0.36, 1) var(--_delay, 0ms) backwards; }
+.inSide { animation: inSide 2100ms cubic-bezier(0.22, 1, 0.36, 1) var(--_delay, 0ms) backwards; }
+@keyframes inUp { from { transform: translateY(var(--_from, 200px)); } }
+@keyframes inSide { from { transform: translateX(var(--_from, 300px)); } }

@@ -32,7 +32,7 @@ function romanianOnly(): string[] {
     if (typeof r.ro === 'string' && typeof r.en === 'string' && r.ro !== r.en) set.add(r.ro.trim());
     for (const v of Object.values(r)) pairs(v);
   };
-  for (const g of readdirSync(join(ROOT, 'content/levels'))) for (const f of readdirSync(join(ROOT, 'content/levels', g))) pairs(JSON.parse(readFileSync(join(ROOT, 'content/levels', g, f), 'utf8')));
+  for (const g of readdirSync(join(ROOT, 'content/levels'))) for (const f of readdirSync(join(ROOT, 'content/levels', g)).filter((f) => f.endsWith('.json'))) pairs(JSON.parse(readFileSync(join(ROOT, 'content/levels', g, f), 'utf8')));
   // strings short enough to be English words too, or names, are not evidence
   return [...set].filter((s) => s.length >= 6 && !/^(Poiana|Martinel|Țup)\b/.test(s) && !/^[\d\s·–.,:;!?()%/+=-]+$/.test(s));
 }

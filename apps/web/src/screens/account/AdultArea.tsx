@@ -11,12 +11,15 @@ import { AdultGate } from './AdultGate';
 import css from './account.module.css';
 
 /**
- * Pages reached from an e-mail open without the gate (doc 22 §2.6): the person clicked a link sent to their own inbox.
- * Verification and magic-link landings carry `verificat=1` or `link=1`; the reset page carries its token; an
- * invitation into a school asks again for the account's own session before anything changes.
+ * Pages reached from an e-mail open without the gate (doc 22 §2.6), and only when the link carries what was sent to
+ * the inbox: the reset page its token, an invitation its id (which still asks for the account's own session before
+ * anything changes). The exemption opens that one page, never the rest of the area (doc 21 threat T21). A bare
+ * `/cont?verificat=1` or `?link=1` carries no token and is gated like any other address (DECISIONS.md D-099).
  */
-export const fromEmail = (pathname: string, search: string) =>
-  pathname === '/cont/parola-noua' || pathname === '/cont/invitatie' || (pathname === '/cont' && /[?&](verificat|link)=1\b/.test(search));
+export function fromEmail(pathname: string, search: string): boolean {
+  const q = new URLSearchParams(search);
+  return (pathname === '/cont/parola-noua' && !!q.get('token')) || (pathname === '/cont/invitatie' && !!q.get('id'));
+}
 
 /** The adult area (doc 22 §1–§2): behind the gate, with its own bar; closing it again when the adult leaves. */
 export function AdultArea() {
@@ -27,7 +30,6 @@ export function AdultArea() {
   const profile = useSession((s) => s.profile);
   const open = passed || fromEmail(pathname, search);
 
-  useEffect(() => { if (open && !passed) useGate.setState({ passed: true }); }, [open, passed]);
   useEffect(() => () => useGate.getState().close(), []);
 
   const onMenu = async (id: 'home' | 'security' | 'signOut') => {

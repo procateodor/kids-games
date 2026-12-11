@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEngines, validateLevel, type LevelContext } from './validate-level';
+import { normalizeRegistry, type RawRegistry } from '../src/platform/curriculum/normalize';
 
 /**
  * doc 14 §2, „Level files”: every real level passes, and ten deliberately broken fixtures fail, each with the
@@ -15,7 +16,7 @@ beforeAll(async () => {
     ro: JSON.parse(readFileSync(join(CONTENT, 'voice/lines.ro.json'), 'utf8')).lines,
     en: JSON.parse(readFileSync(join(CONTENT, 'voice/lines.en.json'), 'utf8')).lines,
   };
-  const registry = JSON.parse(readFileSync(join(CONTENT, 'curriculum/competencies.ro.json'), 'utf8')) as { competencies: { id: string; grades: string[] }[] };
+  const registry = normalizeRegistry(JSON.parse(readFileSync(join(CONTENT, 'curriculum/competencies.ro.json'), 'utf8')) as RawRegistry);
   ctx = { lines, competence: new Map(registry.competencies.map((c) => [c.id, c])), engines: await loadEngines(ROOT) };
 });
 

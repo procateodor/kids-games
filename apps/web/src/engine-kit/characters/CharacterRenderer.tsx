@@ -53,7 +53,7 @@ function useBlink(svg: React.RefObject<SVGSVGElement | null>, character: Charact
     const q = (name: string) => svg.current?.querySelector<SVGGElement>(`[data-part="${name}"]`) ?? null;
     const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms));
     const blinkOnce = () => {
-      for (const e of ['eye-left', 'eye-right']) q(e)?.animate([{ scale: '1 1' }, { scale: '1 0.1' }, { scale: '1 1' }], { duration: 140 });
+      for (const e of ['eye-left', 'eye-right']) q(e)?.animate([{ scale: '1 1' }, { scale: '1 0.08', offset: 0.45 }, { scale: '1 0.08', offset: 0.55 }, { scale: '1 1' }], { duration: 170, easing: 'ease-in-out' });
     };
     const blink = () => {
       if (!document.hidden) {
@@ -96,7 +96,7 @@ export const CharacterRenderer = forwardRef<CharacterHandle, CharacterRendererPr
   const width = (size * box.width) / box.height;
   const m = POSE_MOUTH[pose] ?? mouth ?? 'smile';
   const vars = {
-    '--gx': `${Math.max(-4, Math.min(4, gaze?.x ?? 0))}px`, '--gy': `${Math.max(-3, Math.min(3, gaze?.y ?? 0))}px`,
+    '--gx': `${Math.max(-2.5, Math.min(2.5, gaze?.x ?? 0))}px`, '--gy': `${Math.max(-2, Math.min(2, gaze?.y ?? 0))}px`,
     '--lean': `${lean}deg`, '--k': speed, width, height: size,
   } as CSSProperties;
   return (

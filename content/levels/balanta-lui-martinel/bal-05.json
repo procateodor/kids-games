@@ -77,35 +77,35 @@
         "locked": true
       },
       {
-        "id": "TA1",
+        "id": "T1",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA2",
+        "id": "T2",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA3",
+        "id": "T3",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA4",
+        "id": "T4",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA5",
+        "id": "T5",
         "kind": "unit",
         "value": 1,
         "at": "tray",

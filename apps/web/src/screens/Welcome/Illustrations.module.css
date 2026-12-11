@@ -1,0 +1,26 @@
+/* Motion for the landing's small illustrations (D-098). Transforms and opacity only. */
+.art { display: block; width: 100%; height: 100%; overflow: visible; }
+.rocket { animation: lift 4.4s var(--ease-in-out) infinite; }
+@keyframes lift { 0%, 100% { translate: 0 1px; } 50% { translate: 0 -5px; } }
+.flame { transform-box: fill-box; transform-origin: 50% 0; animation: flicker 0.18s ease-in-out infinite alternate; }
+@keyframes flicker { from { scale: 1 0.8; } to { scale: 0.9 1.15; } }
+.twinkle { animation: twinkle 2.2s var(--ease-in-out) infinite alternate; }
+@keyframes twinkle { from { opacity: 0.2; } to { opacity: 1; } }
+.beat { transform-box: fill-box; transform-origin: center; animation: beat 2.4s var(--ease-in-out) infinite; }
+@keyframes beat { 0%, 60%, 100% { scale: 1; } 75% { scale: 1.04; } }
+.halo { transform-box: fill-box; transform-origin: center; animation: halo 2.4s var(--ease-out) infinite; }
+@keyframes halo { 0% { scale: 0.8; opacity: 0.35; } 100% { scale: 1.2; opacity: 0; } }
+.cloud { animation: drift 5s var(--ease-in-out) infinite alternate; }
+@keyframes drift { from { translate: -6px 0; } to { translate: 8px 4px; } }
+.check { transform-box: fill-box; transform-origin: center; animation: pop 3s var(--ease-in-out) infinite; }
+@keyframes pop { 0%, 70%, 100% { scale: 1; } 82% { scale: 1.07; } }
+
+/* Gifts: the box squashes, the lid pops up with a spring and settles, a glow swells and sparkles fly out (D-098). */
+.gift { width: 124px; height: auto; overflow: visible; transform-origin: 50% 100%; animation: squash 4.2s var(--ease-in-out) infinite; }
+.lid { transform-box: fill-box; transform-origin: 20% 100%; animation: lid 4.2s var(--ease-in-out) infinite; }
+.glow { opacity: 0; transform-box: fill-box; transform-origin: center; animation: swell 4.2s var(--ease-out) infinite; }
+.spark { opacity: 0; animation: spark 4.2s var(--ease-out) infinite; }
+@keyframes squash { 0%, 58%, 100% { scale: 1; } 62% { scale: 1.08 0.9; } 68% { scale: 0.96 1.05; } 74% { scale: 1; } }
+@keyframes lid { 0%, 60%, 100% { translate: 0 0; rotate: 0deg; } 68% { translate: 0 -30px; rotate: -16deg; } 80% { translate: 0 -24px; rotate: -12deg; } 92% { translate: 0 0; rotate: 0deg; } }
+@keyframes swell { 0%, 62%, 100% { opacity: 0; scale: 0.4; } 70% { opacity: 0.9; scale: 1; } 90% { opacity: 0; scale: 1.3; } }
+@keyframes spark { 0%, 62% { opacity: 0; translate: 0 0; } 70% { opacity: 1; } 90%, 100% { opacity: 0; translate: var(--_dx) var(--_dy); } }

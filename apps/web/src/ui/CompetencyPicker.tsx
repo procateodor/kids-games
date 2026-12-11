@@ -4,6 +4,7 @@ import type { CompetencyOption } from '@/platform/catalog/competencies';
 import { Modal } from './overlays/Modal';
 import { TextField } from './forms/TextField';
 import { Chip } from './Chip';
+import { CompetencyText } from './CompetencyText';
 import css from './CompetencyPicker.module.css';
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -14,7 +15,7 @@ export default function CompetencyPicker({ options, onSelect, onClose }: { optio
   const [q, setQ] = useState('');
   const groups = useMemo(() => {
     const n = norm(q.trim());
-    const hit = options.filter((o) => !n || norm(`${o.code} ${o.ref} ${o.text ?? ''}`).includes(n));
+    const hit = options.filter((o) => !n || norm(`${o.code} ${o.ref} ${o.text ?? ''} ${o.gloss ?? ''}`).includes(n));
     const by = new Map<string, CompetencyOption[]>();
     hit.forEach((o) => by.set(o.sourceTitle, [...(by.get(o.sourceTitle) ?? []), o]));
     return [...by.entries()];
@@ -35,7 +36,7 @@ export default function CompetencyPicker({ options, onSelect, onClose }: { optio
                     {o.alignment === 'proposed' && <Chip tone="warning">{t('common:alignment.proposed')}</Chip>}
                     <span className={css.count}>{t('common:count.level', { count: o.levelCount })}</span>
                   </span>
-                  {o.text ? <q lang="ro" className={css.text}>{o.text}</q> : <span className={css.pending}>{t('common:curriculum.textPending')}</span>}
+                  {o.text && <CompetencyText text={o.text} gloss={o.gloss ?? o.text} />}
                 </button>
               </li>
             ))}

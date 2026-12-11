@@ -82,7 +82,7 @@ for (const viewport of [{ width: 1920, height: 1080 }, { width: 3840, height: 21
       await idle(page);
       const cdp = await page.context().newCDPSession(page);
       const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Array<{ x: number; y: number; id: number }>) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
-      const from = await centre(page, 'item-RA5');
+      const from = await centre(page, 'item-R5');
       const other = await stagePoint(page, 300, 780);
       const to = await stagePoint(page, 1240, 800);
       const before = Number(await host(page).getAttribute('data-accepted'));
@@ -94,7 +94,7 @@ for (const viewport of [{ width: 1920, height: 1080 }, { width: 3840, height: 21
       await touch('touchEnd', [{ x: other.x + 30, y: other.y, id: 2 }]);                  // and leaves (CDP releases the points named)
       for (let i = 1; i <= 10; i++) await touch('touchMove', [{ x: mid.x + ((to.x - mid.x) * i) / 10, y: mid.y + ((to.y - mid.y) * i) / 10, id: 1 }]);
       await touch('touchEnd', [{ ...to, id: 1 }]);
-      await expect(page.getByTestId('item-RA5').locator('[data-place]')).toHaveAttribute('data-place', 'tray');
+      await expect(page.getByTestId('item-R5').locator('[data-place]')).toHaveAttribute('data-place', 'tray');
       await expect(host(page)).toHaveAttribute('data-accepted', String(before + 1));
       await expect(page.locator('[data-testid^="item-"][data-state="selected"]')).toHaveCount(0);
     });

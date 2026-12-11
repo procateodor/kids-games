@@ -1,19 +1,136 @@
-.page { position: relative; min-height: 100%; display: grid; place-items: center; padding: 140px var(--space-4) var(--space-6); }
-.card { position: relative; z-index: 1; width: min(880px, 92vw); padding: var(--space-7); border-radius: var(--r-xl); background: var(--surface-card);
-  box-shadow: var(--shadow-2); text-align: center; display: grid; justify-items: center; gap: var(--space-4); animation: in 280ms var(--ease-out); }
-.mascots { display: flex; gap: var(--space-5); align-items: flex-end; margin-top: calc(-64px - 220px + var(--space-7)); margin-bottom: var(--space-2); }
-.title { font: var(--type-display); }
-.lead { font: var(--type-body-lg); color: var(--text-secondary); max-width: 62ch; margin: 0; }
-.benefits { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-4); text-align: left; }
-.benefits li { display: flex; align-items: center; gap: var(--space-4); font: var(--type-body); }
-.badge { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--selected-bg); color: var(--text-link); }
-.enter { margin-top: var(--space-6); }
-@keyframes in { from { opacity: 0; translate: 0 16px; scale: 0.98; } }
-@media (max-width: 1023px) { .card { padding: var(--space-6); } }
+/* The landing (doc 04 §1, extended by DECISIONS.md D-098). The hero paints its own glade; the sections sit on the page
+   surface. Semantic tokens only; motion is CSS (transforms and opacity), frozen by data-reduced-motion. */
+.root { position: relative; min-height: 100%; overflow-x: clip; background: var(--surface-page); }
+.page { position: relative; z-index: 1; display: grid;
+  /* one vertical rhythm for every section (D-098): the same space above and below each, and between heading and content */
+  --_sy: clamp(72px, 9vw, 136px); --_sgap: clamp(var(--space-7), 4vw, var(--space-9)); }
+.meadow { position: relative; isolation: isolate;
+  background: radial-gradient(55% 45% at 12% 12%, var(--highlight), transparent 70%), radial-gradient(45% 40% at 88% 70%, var(--highlight), transparent 70%), var(--surface-meadow); }
+.meadow .main { position: relative; z-index: 1; }
+:global(html[data-theme='dark']) .meadow { background: var(--surface-meadow); }
+/* the games get room: more air above the heading, between heading and cards, and below the cards */
+.main { width: min(1320px, 100%); margin: 0 auto; display: grid; gap: calc(var(--_sy) * 1.4); padding: var(--_sy) var(--space-6); }
+@keyframes jelly { 30% { scale: 1.12 0.88; } 50% { scale: 0.92 1.08; } 70% { scale: 1.04 0.96; } 100% { scale: 1; } }
+@keyframes dropIn { from { opacity: 0; translate: 0 -140px; scale: 0.8 1.15; } }
+
+/* ---------- Sections ---------- */
+.section { display: grid; gap: var(--_sgap); scroll-margin-top: var(--space-6); }
+.sectionHead { justify-self: center; display: grid; justify-items: center; gap: var(--space-2); max-width: 46rem; text-align: center; }
+.h2 { font: var(--type-h2); font-size: clamp(2rem, 1.2rem + 2.4vw, 3.25rem); letter-spacing: -0.01em; margin: 0; color: var(--text-primary); }
+.sectionLead { margin: 0; font: var(--type-body-lg); color: var(--text-secondary); }
+[data-reveal]:not([data-shown]) .sectionHead { opacity: 0; }
+[data-reveal][data-shown] .sectionHead { animation: headIn 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes headIn { from { opacity: 0; translate: 0 24px; scale: 0.92; rotate: -2deg; } }
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(var(--space-5), 2.4vw, var(--space-7)); }
+
+/* Section label: a quiet overline, no pill: the word in the section's ink, between two short strokes that fade out
+   from a coloured dot (tint and ink are palette pairs set inline). */
+.eyebrow { justify-self: center; display: inline-flex; align-items: center; gap: var(--space-3); margin: 0;
+  color: var(--_ink, var(--text-link)); font: var(--type-label); font-size: 0.95rem; letter-spacing: 0.16em; text-transform: uppercase; }
+.eyebrow::before, .eyebrow::after { content: ''; width: clamp(24px, 4vw, 44px); height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--_ink, var(--text-link))); }
+.eyebrow::after { background: linear-gradient(270deg, transparent, var(--_ink, var(--text-link))); }
+:global(html[data-theme='dark']) .eyebrow { color: var(--_tint, var(--text-link)); }
+:global(html[data-theme='dark']) .eyebrow::before { background: linear-gradient(90deg, transparent, var(--_tint, var(--text-link))); }
+:global(html[data-theme='dark']) .eyebrow::after { background: linear-gradient(270deg, transparent, var(--_tint, var(--text-link))); }
+:global(html[data-theme='contrast']) .eyebrow { color: var(--text-primary); }
+.eyebrowGlass { --_ink: var(--scene-text); --_tint: var(--scene-text); }
+
+/* ---------- Sticker parade: a full-width painted band; two rows slide opposite ways (half a track = one copy) ---------- */
+.parade { position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr); padding: calc(var(--_sy) * 0.7) 0 var(--_sy); gap: var(--_sgap); overflow: hidden;
+  background: linear-gradient(180deg, var(--_band-a), var(--_band-b)); }
+.sparkles { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.sparkles svg { position: absolute; animation: twinkle calc(2.6s + var(--_i) * 0.3s) var(--ease-in-out) infinite alternate; }
+@keyframes twinkle { from { opacity: 0.15; scale: 0.6; rotate: 0deg; } to { opacity: 0.9; scale: 1; rotate: 45deg; } }
+:global(html[data-theme='contrast']) .sparkles { display: none; }
+.onBand { color: var(--scene-text); text-shadow: 0 3px 18px var(--scene-shadow); }
+:global(html[data-theme='contrast']) .parade { background: var(--surface-page); box-shadow: inset 0 3px 0 var(--border-strong), inset 0 -3px 0 var(--border-strong); }
+[data-reveal]:not([data-shown]).parade .sectionHead { opacity: 0; }
+.marquee { min-width: 0; display: grid; gap: var(--space-4); overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, var(--surface-card) 6%, var(--surface-card) 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, var(--surface-card) 6%, var(--surface-card) 94%, transparent); }
+.track { display: flex; gap: var(--space-5); width: max-content; padding: var(--space-2) var(--space-5) var(--space-3) 0;
+  animation: marquee 90s linear infinite; animation-play-state: paused; }
+.track[data-reverse] { animation-direction: reverse; animation-duration: 110s; }
+.marquee[data-live] .track { animation-play-state: running; }
+@media (hover: hover) { .marquee[data-live]:hover .track { animation-play-state: paused; } }
+@keyframes marquee { to { translate: -50% 0; } }
+.paradeItem { flex: none; width: 5.75rem; rotate: var(--_tilt); transition: scale 420ms cubic-bezier(0.22, 1, 0.36, 1), rotate 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (hover: hover) { .paradeItem:hover { scale: 1.2; rotate: 0deg; } }
+
+/* ---------- The grown-ups' sections: a full-width lounge over a drifting colour backdrop (Aurora) ---------- */
+.lounge { position: relative; isolation: isolate; }
+.lounge > .main { position: relative; }
+
+/* Cards with a gradient edge (inline palette --_g1/--_g2), a 3D lean towards the pointer and a soft spotlight that follows
+   it (TiltCard → --_rx/--_ry/--_px/--_py). „Pe scurt” is a bento: one large card beside two wide ones. */
+.benefits, .coming { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
+.benefits { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto auto; }
+.benefits li, .coming li { position: relative; overflow: hidden; display: grid; align-content: start; gap: var(--space-3); padding: var(--space-5) var(--space-5) var(--space-6);
+  border-radius: var(--r-xl); border: 2px solid transparent;
+  background: linear-gradient(var(--surface-card), var(--surface-card)) padding-box, linear-gradient(140deg, var(--_g1), var(--_g2)) border-box;
+  box-shadow: 0 22px 44px var(--scene-shadow), var(--shadow-control);
+  transform: perspective(1100px) rotateX(var(--_rx, 0deg)) rotateY(var(--_ry, 0deg)); will-change: transform;
+  transition: transform 160ms var(--ease-out), translate 320ms cubic-bezier(0.33, 1, 0.68, 1), box-shadow 320ms cubic-bezier(0.33, 1, 0.68, 1); }
+:global(html[data-theme='contrast']) .benefits li, :global(html[data-theme='contrast']) .coming li { background: var(--surface-card); border-color: var(--border-strong); }
+.spot { position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity 240ms var(--ease-out);
+  background: radial-gradient(circle at var(--_px, 50%) var(--_py, 0%), var(--_tint), transparent 55%); }
+.benefits li > :not(.spot):not(.num), .coming li > :not(.spot):not(.num) { position: relative; z-index: 1; }
+@media (hover: hover) {
+  .benefits li:hover, .coming li:hover { translate: 0 -6px; box-shadow: 0 30px 60px var(--scene-shadow), var(--shadow-control); }
+  .benefits li:hover .spot, .coming li:hover .spot { opacity: 0.9; }
+}
+[data-reveal]:not([data-shown]) .benefits li, [data-reveal]:not([data-shown]) .coming li { opacity: 0; }
+[data-reveal][data-shown] .benefits li, [data-reveal][data-shown] .coming li { animation: benefitIn 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(120ms + var(--_i) * 110ms); }
+@keyframes benefitIn { from { opacity: 0; translate: 0 24px; } }
+.num { position: absolute; top: var(--space-4); right: var(--space-4); z-index: 2; font: 800 0.9rem/1 var(--font-display); letter-spacing: 0.08em;
+  padding: var(--space-1) var(--space-2); border-radius: var(--r-pill); background: linear-gradient(140deg, var(--_g1), var(--_g2)); color: var(--scene-text); }
+:global(html[data-theme='contrast']) .num { background: var(--surface-card); color: var(--text-primary); box-shadow: 0 0 0 2px var(--border-strong); }
+/* The picture window: a tinted pane with a dot grid and a glow under the art. */
+.illus { position: relative; display: block; height: 170px; margin-bottom: var(--space-2); padding: var(--space-3); border-radius: var(--r-lg);
+  background: radial-gradient(60% 70% at 50% 85%, var(--highlight), transparent 70%), radial-gradient(var(--highlight) 1.2px, transparent 1.5px) 0 0 / 16px 16px, var(--_tint); }
+:global(html[data-theme='dark']) .illus { background: radial-gradient(60% 70% at 50% 85%, var(--highlight), transparent 70%), radial-gradient(var(--highlight) 1.2px, transparent 1.5px) 0 0 / 16px 16px, var(--selected-bg); }
+/* bento: the first card is tall with a big picture; the other two lay the picture beside the words */
+.benefits li:first-child { grid-row: span 2; }
+.benefits li:first-child .illus { height: clamp(220px, 24vw, 300px); }
+.benefits li:not(:first-child) { grid-template-columns: minmax(120px, 0.8fr) minmax(0, 1.2fr); grid-template-rows: auto 1fr; column-gap: var(--space-5); align-items: center; }
+.benefits li:not(:first-child) .illus { grid-row: 1 / 3; height: 100%; min-height: 150px; margin: 0; }
+.benefits li:not(:first-child) .benefitTitle { align-self: end; padding-right: var(--space-7); }
+.benefits li:not(:first-child) .benefitText { align-self: start; }
+.benefitTitle { margin: 0; font: var(--type-h3); color: var(--text-primary); }
+.benefitText { margin: 0; font: var(--type-body); color: var(--text-secondary); }
+@media (max-width: 1023px) {
+  .benefits { grid-template-columns: minmax(0, 1fr); }
+  .benefits li:first-child { grid-row: auto; }
+}
 @media (max-width: 599px) {
-  .page { padding-top: 100px; }
-  .card { width: 100%; padding: var(--space-5); }
-  .mascots { margin-top: calc(-64px - 140px + var(--space-5)); }
-  .mascots > * { height: 140px !important; width: auto !important; aspect-ratio: auto; }
-  .enter { width: 100%; }
+  .benefits li:not(:first-child) { grid-template-columns: minmax(0, 1fr); }
+  .benefits li:not(:first-child) .illus { grid-row: auto; height: 150px; }
+}
+
+/* ---------- Coming next: gift cards that open now and then ---------- */
+.coming li { justify-items: center; text-align: center; }
+.coming .illus { justify-self: stretch; display: grid; place-items: end center; }
+/* „being built”: diagonal stripes slide slowly behind the gift */
+.building { overflow: hidden; }
+.building::before { content: ''; position: absolute; inset: -40px 0 0 -60px; pointer-events: none; opacity: 0.55;
+  background: repeating-linear-gradient(135deg, var(--highlight) 0 14px, transparent 14px 28px); animation: stripes 3s linear infinite; }
+@keyframes stripes { to { translate: 39.6px 0; } }
+.building > * { position: relative; }
+.comingHint { margin: 0; font: var(--type-body); color: var(--text-secondary); max-width: 28ch; }
+
+/* ---------- Responsive (doc 03 §5.1) ---------- */
+@media (max-width: 1023px) {
+  .main { padding-inline: var(--space-5); }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* An odd last tile is centred under the pair instead of hanging on the left. */
+  .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--space-6)) / 2); }
+  .benefits, .coming { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 599px) {
+  .main { padding-inline: var(--space-4); }
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tiles > :last-child:nth-child(odd) { width: 100%; }
+  .paradeItem { width: 4.5rem; }
 }

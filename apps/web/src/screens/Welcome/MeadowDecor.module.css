@@ -1,0 +1,16 @@
+/* Meadow details in the games band's gutters (D-098). */
+.decor { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.spot { position: absolute; width: calc(56px * var(--_s)); }
+.spot[data-side='left'] { left: max(12px, calc(50% - 720px)); }
+.spot[data-side='right'] { right: max(12px, calc(50% - 720px)); }
+.spot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sway { transform-origin: 50% 100%; animation: sway calc(3s + var(--_i) * 0.3s) var(--ease-in-out) infinite alternate; }
+@keyframes sway { from { rotate: -5deg; } to { rotate: 5deg; } }
+:global(html[data-theme='contrast']) .decor { display: none; }
+@media (max-width: 1400px) { .decor { display: none; } }
+
+/* The ground under the games: texture (D-098). */
+.ground { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.tex { opacity: 0.32; }
+:global(html[data-theme='dark']) .tex { opacity: 0.14; }
+:global(html[data-theme='contrast']) .ground { display: none; }

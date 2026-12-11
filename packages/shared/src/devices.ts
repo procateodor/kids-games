@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { label } from './text';
 
 /**
  * Board pairing (doc 13 Phase 16, doc 17 §7): a board shows a code; an adult approves it on their phone for one of
@@ -10,7 +11,7 @@ export const PAIRING_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const PAIRING_CODE_LENGTH = 6;
 export const PAIRING_MINUTES = 10;
 export const DEVICE_IDLE_DAYS = 180;
-export const DEVICE_NAME_MAX = 40;
+export const DEVICE_NAME_MAX = 30;   // doc 21 §2.6
 
 export const pairingCode = z.string().trim().toUpperCase().regex(new RegExp(`^[${PAIRING_ALPHABET}]{${PAIRING_CODE_LENGTH}}$`));
 
@@ -32,7 +33,7 @@ export type PairingStatus = z.infer<typeof pairingStatus>;
 export const pairApprove = z.strictObject({
   code: pairingCode,
   classId: z.uuid(),
-  name: z.string().trim().min(1).max(DEVICE_NAME_MAX).regex(/^[^<>{}\u0000-\u001f]*$/u),
+  name: label(DEVICE_NAME_MAX),
 });
 
 export const deviceSummary = z.strictObject({

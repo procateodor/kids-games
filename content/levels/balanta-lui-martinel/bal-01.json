@@ -74,21 +74,21 @@
     "unit": "apple",
     "items": [
       {
-        "id": "LA1",
+        "id": "L1",
         "kind": "unit",
         "value": 1,
         "at": "left",
         "locked": true
       },
       {
-        "id": "TA1",
+        "id": "T1",
         "kind": "unit",
         "value": 1,
         "at": "tray",
         "locked": false
       },
       {
-        "id": "TA2",
+        "id": "T2",
         "kind": "unit",
         "value": 1,
         "at": "tray",

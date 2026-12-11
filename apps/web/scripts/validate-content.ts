@@ -6,6 +6,7 @@ import { join, basename } from 'node:path';
 import type { LevelEnvelope } from '../src/engine-kit/types';
 import { loadEngines, validateLevel, type LevelContext } from './validate-level';
 import { indexText } from './build-level-index';
+import { normalizeRegistry, type RawRegistry } from '../src/platform/curriculum/normalize';
 
 
 const ROOT = join(import.meta.dirname, '..');
@@ -27,7 +28,7 @@ const lines = {
   en: JSON.parse(readFileSync(join(CONTENT, 'voice/lines.en.json'), 'utf8')).lines as Record<string, string>,
 };
 if (Object.keys(lines.ro).sort().join() !== Object.keys(lines.en).sort().join()) err('voice', 'ro and en id sets differ');
-const registry = JSON.parse(readFileSync(join(CONTENT, 'curriculum/competencies.ro.json'), 'utf8')) as { competencies: { id: string; grades: string[] }[] };
+const registry = normalizeRegistry(JSON.parse(readFileSync(join(CONTENT, 'curriculum/competencies.ro.json'), 'utf8')) as RawRegistry);
 const competence = new Map(registry.competencies.map((c) => [c.id, c]));
 // ------------------------------------------------------------ engines (logic only) and levels
 const engines = await loadEngines(ROOT);

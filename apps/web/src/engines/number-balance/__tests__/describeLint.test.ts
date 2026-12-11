@@ -77,10 +77,10 @@ describe('number-balance describe (doc 07 §4.4)', () => {
     const s0 = logic.init(cfg);
     expect(describeState(s0, cfg, 'ro')).toBe('Pe talerul din stânga: 1 măr, în total 1. Talerul din dreapta este gol. Talerul din stânga e mai greu.');
     expect(describeState(s0, cfg, 'en')).toBe('On the left pan: 1 apple, 1 in total. The right pan is empty. The left pan is heavier.');
-    const two = { ...s0, placement: { ...s0.placement, TA1: 'right' as const, TA2: 'right' as const }, order: { left: ['LA1'], right: ['TA1', 'TA2'] } };
+    const two = { ...s0, placement: { ...s0.placement, T1: 'right' as const, T2: 'right' as const }, order: { left: ['L1'], right: ['T1', 'T2'] } };
     expect(describeState(two, cfg, 'en')).toContain('On the right pan: apples: 2, 2 in total. The right pan is heavier.');
     expect(describeState(two, cfg, 'ro')).toContain('Pe talerul din dreapta: mere: 2, în total 2. Talerul din dreapta e mai greu.');
-    const won = run(cfg, [place('TA1', 'right')]);
+    const won = run(cfg, [place('T1', 'right')]);
     expect(describeState(won, cfg, 'en')).toMatch(/The scale is level\.$/);
     expect(describeState(won, cfg, 'ro')).toMatch(/Balanța stă dreaptă\.$/);
   });
@@ -89,7 +89,7 @@ describe('number-balance describe (doc 07 §4.4)', () => {
     const s0 = logic.init(cfg);
     expect(describeState(s0, cfg, 'en')).toContain('On the left pan: a sack with an unknown number.');
     expect(describeState(s0, cfg, 'ro')).toContain('Pe talerul din stânga: un sac cu număr necunoscut.');
-    const won = run(cfg, ['TA1', 'TA2', 'TA3', 'TA4', 'TA5', 'TA6'].map((id) => place(id, 'right')));
+    const won = run(cfg, ['T1', 'T2', 'T3', 'T4', 'T5', 'T6'].map((id) => place(id, 'right')));
     expect(won.status).toBe('won');
     expect(describeState(won, cfg, 'en')).toContain('On the left pan: a sack with an unknown number, 6 in total.');
   });
@@ -110,7 +110,7 @@ describe('number-balance ribbon and audio', () => {
   it('a won sack shows its number; a single exact target pads placeholders', () => {
     const cfg = cfgOf('bal-14');
     expect(expression('left', logic.init(cfg), cfg)).toEqual([{ kind: 'unknown', itemId: 'M1' }]);
-    const won = run(cfg, ['TA1', 'TA2', 'TA3', 'TA4', 'TA5', 'TA6'].map((id) => place(id, 'right')));
+    const won = run(cfg, ['T1', 'T2', 'T3', 'T4', 'T5', 'T6'].map((id) => place(id, 'right')));
     expect(expression('left', won, cfg)).toEqual([{ kind: 'number', value: 6 }]);
     expect(sign(won, cfg)).toBe('=');
     expect(sign(logic.init(cfg), cfg)).toBe('>');

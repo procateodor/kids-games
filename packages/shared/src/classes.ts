@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { label } from './text';
 
 /**
  * Classes (doc 13 Phase 15, doc 10 §7.1): a teacher's groups of children, each with its own progress. A class has a
@@ -8,7 +9,7 @@ import { z } from 'zod';
 export const CLASS_NAME_MAX = 30;
 
 /** The class name a teacher types: no children's names is asked of them on screen; here only length and characters. */
-export const className = z.string().trim().min(1).max(CLASS_NAME_MAX).regex(/^[^<>{}\u0000-\u001f]*$/u);
+export const className = label(CLASS_NAME_MAX);
 
 export const classSummary = z.strictObject({
   id: z.string(),

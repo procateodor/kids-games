@@ -74,9 +74,10 @@
     "proposed": "proposal"
   },
   "curriculum": {
-    "textPending": "The official wording will be added.",
     "disclaimer": "The link to the curriculum is the team’s proposal and must be confirmed by the teacher.",
-    "quoted": "The wording is quoted from the official documents."
+    "quoted": "The wording is quoted from the official documents.",
+    "unofficialGloss": "unofficial translation",
+    "officialText": "Official text (Romanian)"
   },
   "back": {
     "games": "Back to games",

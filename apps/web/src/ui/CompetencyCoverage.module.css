@@ -5,8 +5,6 @@
 .row { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border-subtle); }
 .row:first-child { border-top: 0; }
 .head { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.text { font: var(--type-body); }
-.pending { font: var(--type-small); font-style: italic; color: var(--text-secondary); margin: 0; }
 .meta { font: var(--type-small); color: var(--text-secondary); margin: 0; }
 .bar { display: grid; grid-template-columns: minmax(160px, 320px) auto; align-items: center; gap: var(--space-3); }
 .value { font: var(--type-small); font-variant-numeric: tabular-nums; }

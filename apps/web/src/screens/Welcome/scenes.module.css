@@ -1,0 +1,101 @@
+/* Landing dioramas. Transforms and opacity only; every loop is paused until its tile is on screen ([data-live]).
+   Reduced motion freezes them on their first frame through global.css; the start frames are complete pictures. */
+.scene { position: absolute; inset: 0; pointer-events: none; }
+.art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.scene * { animation-play-state: paused; }
+:global([data-live]) .scene * { animation-play-state: running; }
+
+/* ---------- Țup's path: 5 s cycle. Hop i runs from i·10 % to (i+1)·10 %; the cheer runs 62–80 %. ---------- */
+/* The hopper is exactly one cell (80 of 500 units), so translate 100 % moves one cell. */
+.hopper { position: absolute; left: 10%; top: 11.2%; width: 16%; aspect-ratio: 1; display: grid; place-items: end center;
+  translate: 0 200%; animation: walk 5s var(--ease-in-out) infinite; }
+.hop { width: 100%; height: 100%; display: grid; place-items: end center; transform-origin: 50% 100%; animation: hop 5s linear infinite; }
+/* The rabbit stands a little taller than its cell, feet on the cell's lower third. */
+.hop > * { width: auto !important; height: 128% !important; aspect-ratio: 140 / 180; margin-bottom: 14%; }
+@keyframes walk {
+  0% { translate: 0 200%; opacity: 1; }
+  10% { translate: 100% 200%; } 20% { translate: 200% 200%; } 30% { translate: 200% 100%; }
+  40% { translate: 300% 100%; } 50% { translate: 300% 0; } 60% { translate: 400% 0; }
+  86% { translate: 400% 0; opacity: 1; } 92% { translate: 400% 0; opacity: 0; }
+  93% { translate: 0 200%; opacity: 0; } 100% { translate: 0 200%; opacity: 1; }
+}
+@keyframes hop {
+  0%, 10%, 20%, 30%, 40%, 50% { translate: 0 0; scale: 1.08 0.9; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  5%, 15%, 25%, 35%, 45%, 55% { translate: 0 -42%; scale: 0.95 1.06; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+  60% { translate: 0 0; scale: 1.1 0.88; }
+  62% { translate: 0 0; scale: 1; }
+  66% { translate: 0 -28%; scale: 0.96 1.05; } 70% { translate: 0 0; scale: 1.06 0.92; }
+  74% { translate: 0 -28%; scale: 0.96 1.05; } 78% { translate: 0 0; scale: 1.06 0.92; }
+  80%, 100% { translate: 0 0; scale: 1; }
+}
+.trail { stroke-dasharray: 100 100; stroke-dashoffset: 100; opacity: 0.85; animation: trail 5s var(--ease-in-out) infinite; }
+@keyframes trail {
+  0% { stroke-dashoffset: 100; opacity: 0.85; }
+  60% { stroke-dashoffset: 0; } 86% { stroke-dashoffset: 0; opacity: 0.85; }
+  92%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+.carrot { transform-box: fill-box; transform-origin: 50% 80%; animation: carrot 5s var(--ease-out) infinite; }
+@keyframes carrot {
+  0%, 56% { scale: 1; rotate: 0deg; }
+  62% { scale: 1.3; rotate: -10deg; } 68% { scale: 1.15; rotate: 8deg; } 74% { scale: 1.2; rotate: -4deg; }
+  82%, 100% { scale: 1; rotate: 0deg; }
+}
+.sparkles path { transform-box: fill-box; transform-origin: center; opacity: 0; animation: sparkle 5s var(--ease-out) infinite; }
+@keyframes sparkle {
+  0%, 59% { opacity: 0; scale: 0.2; rotate: 0deg; }
+  64% { opacity: 1; scale: 1.3; } 76% { opacity: 1; scale: 1; rotate: 90deg; }
+  84%, 100% { opacity: 0; scale: 0.4; rotate: 140deg; }
+}
+
+/* ---------- Martinel's balance: 6 s cycle. 5 | 2 (left heavy) → a 3 drops (26–34 %) → swing → level (55 %) ---------- */
+/* Pans follow the beam's ends: offset = −112 · sin(angle) units, written out for each keyframe angle. */
+.beam { animation: beam 6s var(--ease-in-out) infinite; rotate: -7deg; }
+@keyframes beam {
+  0%, 32% { rotate: -7deg; } 40% { rotate: 5deg; } 46% { rotate: -3deg; } 51% { rotate: 1deg; } 55%, 84% { rotate: 0deg; }
+  94%, 100% { rotate: -7deg; }
+}
+.panLeft { animation: panLeft 6s var(--ease-in-out) infinite; translate: 0 13.6px; }
+@keyframes panLeft {
+  0%, 32% { translate: 0 13.6px; } 40% { translate: 0 -9.8px; } 46% { translate: 0 5.9px; } 51% { translate: 0 -2.0px; }
+  55%, 84% { translate: 0 0; } 94%, 100% { translate: 0 13.6px; }
+}
+.panRight { animation: panRight 6s var(--ease-in-out) infinite; translate: 0 -13.6px; }
+@keyframes panRight {
+  0%, 32% { translate: 0 -13.6px; } 40% { translate: 0 9.8px; } 46% { translate: 0 -5.9px; } 51% { translate: 0 2.0px; }
+  55%, 84% { translate: 0 0; } 94%, 100% { translate: 0 -13.6px; }
+}
+.drop { opacity: 0; animation: drop 6s infinite; }
+@keyframes drop {
+  0%, 22% { opacity: 0; translate: 0 -150px; }
+  24% { opacity: 1; translate: 0 -150px; animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  32% { opacity: 1; translate: 0 0; }
+  84% { opacity: 1; translate: 0 0; animation-timing-function: var(--ease-in); }
+  92%, 100% { opacity: 0; translate: 0 -60px; }
+}
+.equals { opacity: 0; scale: 0; animation: equals 6s infinite; }
+@keyframes equals {
+  0%, 54% { opacity: 0; scale: 0; }
+  60% { opacity: 1; scale: 1.2; animation-timing-function: var(--ease-out); } 64% { scale: 1; }
+  82% { opacity: 1; scale: 1; } 88%, 100% { opacity: 0; scale: 0.6; }
+}
+.bear { position: absolute; left: 2%; bottom: 25%; transform-origin: 50% 100%; animation: bearCheer 6s infinite; }
+@keyframes bearCheer {
+  0%, 55% { translate: 0 0; scale: 1; }
+  58% { translate: 0 0; scale: 1.06 0.94; } 62% { translate: 0 -14px; scale: 0.97 1.04; } 66% { translate: 0 0; scale: 1.04 0.96; }
+  70% { translate: 0 -8px; scale: 1; } 74%, 100% { translate: 0 0; scale: 1; }
+}
+
+/* ---------- The album: 4 s cycle. A fan of five stickers bobs; a sixth drops into the middle and settles ---------- */
+.fan { position: absolute; left: 0; right: 0; top: 44%; height: 0; }
+.fanItem, .newcomer { position: absolute; left: 50%; top: 0; aspect-ratio: 1; translate: -50% -50%; }
+.fanItem { width: 25%; rotate: calc(var(--_i) * 14deg); transform-origin: 50% 260%;
+  animation: bob 4s var(--ease-in-out) infinite alternate; animation-delay: calc(var(--_i) * 220ms); }
+@keyframes bob { from { scale: 1; } to { scale: 1.08; } }
+.newcomer { width: 29%; z-index: 1; opacity: 0; animation: newcomer 4s infinite; }
+@keyframes newcomer {
+  0%, 10% { opacity: 0; translate: -50% -260%; rotate: -24deg; scale: 1.4; }
+  14% { opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  30% { translate: -50% -50%; rotate: 6deg; scale: 0.92; animation-timing-function: var(--ease-out); }
+  38% { translate: -50% -60%; rotate: -4deg; scale: 1.04; } 46% { translate: -50% -50%; rotate: 0deg; scale: 1; }
+  84% { opacity: 1; translate: -50% -50%; scale: 1; } 94%, 100% { opacity: 0; translate: -50% -50%; scale: 0.5; }
+}

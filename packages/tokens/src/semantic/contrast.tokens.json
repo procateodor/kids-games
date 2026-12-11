@@ -235,6 +235,66 @@
   "highlight": {
    "$type": "string",
    "$value": "rgba(255, 255, 255, 0.28)"
+  },
+  "scene-text": {
+   "$type": "color",
+   "$value": "{color.black}"
+  },
+  "scene-text-soft": {
+   "$type": "color",
+   "$value": "{color.black}"
+  },
+  "scene-shadow": {
+   "$type": "string",
+   "$value": "rgba(0, 0, 0, 0)"
+  },
+  "glass-bg": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "glass-border": {
+   "$type": "color",
+   "$value": "{color.black}"
+  },
+  "glass-selected-bg": {
+   "$type": "color",
+   "$value": "{color.black}"
+  },
+  "glass-selected-text": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "glass-deep-bg": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "surface-meadow": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "pill-bg": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "pill-text": {
+   "$type": "color",
+   "$value": "{color.black}"
+  },
+  "pill-border": {
+   "$type": "color",
+   "$value": "{color.black}"
+  },
+  "pill-selected-bg": {
+   "$type": "color",
+   "$value": "{color.black}"
+  },
+  "pill-selected-text": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "plate-glass": {
+   "$type": "color",
+   "$value": "{color.white}"
   }
  }
 }

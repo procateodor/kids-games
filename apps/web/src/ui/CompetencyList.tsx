@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { CompetencyOption } from '@/platform/catalog/competencies';
 import { rangeText } from '@/platform/catalog/competencies';
 import { Chip } from './Chip';
+import { CompetencyText } from './CompetencyText';
 import css from './CompetencyList.module.css';
 
 /** Which official competences a band practises, with honest alignment labels (doc 12 §B.8). */
@@ -17,7 +18,7 @@ export function CompetencyList({ items }: { items: CompetencyOption[] }) {
               <Chip tone="brand">{c.code}</Chip>
               <Chip tone={c.alignment === 'direct' ? 'success' : 'warning'}>{t(`common:alignment.${c.alignment}`)}</Chip>
             </div>
-            {c.text ? <q lang="ro" className={css.text}>{c.text}</q> : <p className={css.pending}>{t('common:curriculum.textPending')}</p>}
+            {c.text && <CompetencyText text={c.text} gloss={c.gloss ?? c.text} />}
             <p className={css.meta} lang="ro">{c.sourceTitle}</p>
             <p className={css.meta}>{t('levelsRange', { range: rangeText(c.levels) })}</p>
           </li>

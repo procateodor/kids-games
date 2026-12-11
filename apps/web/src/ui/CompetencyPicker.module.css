@@ -5,6 +5,4 @@
 @media (hover: hover) { .row:hover { background: var(--surface-page); } }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .count { font: var(--type-small); color: var(--text-secondary); }
-.text { font: var(--type-body); }
-.pending { font: var(--type-small); color: var(--text-tertiary); font-style: italic; }
 .note { font: var(--type-small); color: var(--text-secondary); margin: 0; }

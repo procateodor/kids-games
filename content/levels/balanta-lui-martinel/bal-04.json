@@ -74,56 +74,56 @@
     "unit": "apple",
     "items": [
       {
-        "id": "LA1",
+        "id": "L1",
         "kind": "unit",
         "value": 1,
         "at": "left",
         "locked": true
       },
       {
-        "id": "LA2",
+        "id": "L2",
         "kind": "unit",
         "value": 1,
         "at": "left",
         "locked": true
       },
       {
-        "id": "LA3",
+        "id": "L3",
         "kind": "unit",
         "value": 1,
         "at": "left",
         "locked": true
       },
       {
-        "id": "RA1",
+        "id": "R1",
         "kind": "unit",
         "value": 1,
         "at": "right",
         "locked": false
       },
       {
-        "id": "RA2",
+        "id": "R2",
         "kind": "unit",
         "value": 1,
         "at": "right",
         "locked": false
       },
       {
-        "id": "RA3",
+        "id": "R3",
         "kind": "unit",
         "value": 1,
         "at": "right",
         "locked": false
       },
       {
-        "id": "RA4",
+        "id": "R4",
         "kind": "unit",
         "value": 1,
         "at": "right",
         "locked": false
       },
       {
-        "id": "RA5",
+        "id": "R5",
         "kind": "unit",
         "value": 1,
         "at": "right",

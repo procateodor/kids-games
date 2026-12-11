@@ -9,9 +9,9 @@ test('bal-01 by touch: one apple on the empty pan balances the scale', async ({ 
   const page = await ctx.newPage();
   await openLevel(page, G, 'bal-01');
   await idle(page);
-  const item = (await page.getByTestId('item-TA1').boundingBox())!;
+  const item = (await page.getByTestId('item-T1').boundingBox())!;
   await page.touchscreen.tap(item.x + item.width / 2, item.y + item.height / 2);
-  await expect(page.getByTestId('item-TA1')).toHaveAttribute('data-state', 'selected');
+  await expect(page.getByTestId('item-T1')).toHaveAttribute('data-state', 'selected');
   await act(page, () => page.getByTestId('zone-pan:right').getByRole('button').evaluate((b: HTMLElement) => b.click()));
   await success(page);
   await ctx.close();
@@ -19,7 +19,7 @@ test('bal-01 by touch: one apple on the empty pan balances the scale', async ({ 
 
 test('bal-04 by dragging two apples off the pan', async ({ page }) => {
   await openLevel(page, G, 'bal-04');
-  for (const id of ['RA5', 'RA4']) {
+  for (const id of ['R5', 'R4']) {
     await idle(page);
     const a = (await page.getByTestId(`item-${id}`).boundingBox())!;
     const tray = (await page.getByTestId('zone-tray').boundingBox())!;
@@ -96,7 +96,7 @@ test('bal-11: three pairs make ten; a repeat is noticed and not counted', async 
 
 test('bal-14: six apples balance the sack, which shows its number', async ({ page }) => {
   await openLevel(page, G, 'bal-14');
-  for (let i = 1; i <= 6; i++) await tapMove(page, `TA${i}`, 'pan:right');
+  for (let i = 1; i <= 6; i++) await tapMove(page, `T${i}`, 'pan:right');
   await expect(page.getByTestId('item-M1')).toContainText('6');
   await success(page);
   await expect(page.getByTestId('ribbon-left')).toHaveText('6');

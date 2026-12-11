@@ -132,7 +132,7 @@ test('the scale spring (doc 08 §5): first swing about 27 % past the target, at 
     requestAnimationFrame(f);
   }));
   const before = await page.locator('[data-el="beam"]').evaluate((b: HTMLElement) => Number(/rotate\((-?[\d.e-]+)deg\)/.exec(b.style.transform)?.[1] ?? 0));
-  await tapMove(page, 'TA1', 'pan:right');
+  await tapMove(page, 'T1', 'pan:right');
   const samples = await trace;
   const change = 0 - before;                                           // bal-01 balances: the target is level
   const overshoot = Math.max(...samples.map(([, a]) => (a - 0) / change));

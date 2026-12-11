@@ -126,6 +126,18 @@ export function createAuth(o: { env: Env; db: Db; mailer: Mailer; onPasswordRese
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       database: { generateId: () => newId() },
     },
+    // Library endpoints that must not exist over HTTP in this product (doc 17 §2.6, verbatim list). Server-side calls
+    // through auth.api.* still work. The organization ones would hand every member the addresses of colleagues that
+    // GET /api/v1/orgs/:orgId hides from teachers (DECISIONS.md D-099).
+    disabledPaths: [
+      '/device/token', '/device/approve',
+      '/admin/list-users', '/admin/get-user', '/admin/ban-user', '/admin/unban-user', '/admin/list-user-sessions',
+      '/admin/revoke-user-session', '/admin/revoke-user-sessions', '/admin/has-permission', '/admin/impersonate-user',
+      '/admin/stop-impersonating', '/admin/create-user', '/admin/set-user-password', '/admin/set-role', '/admin/update-user',
+      '/admin/remove-user',
+      '/organization/delete', '/organization/list-members', '/organization/get-full-organization', '/organization/update',
+      '/two-factor/send-otp', '/two-factor/verify-otp',
+    ],
     plugins: [
       magicLink({
         expiresIn: MAGIC_LINK_MINUTES * 60,

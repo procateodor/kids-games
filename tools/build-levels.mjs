@@ -1,414 +1,345 @@
 #!/usr/bin/env node
-// Dependency-free generator, validator and reference solver for the level content (doc 05 §9).
-//   node tools/build-levels.mjs --write   regenerate content/levels/**, content/voice/*.json (with `verified`)
-//   node tools/build-levels.mjs --check   regenerate in memory and fail if any file on disk differs, or on any error
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
+// Reference validator + solver for the prototype levels (plain Node, no dependencies).
+// It proves every level is solvable, computes the facts quoted in the level design docs,
+// and emits the level JSON files exactly as the app must consume them.
+import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NAV_LEVELS, BAL_LEVELS, SHARED_LINES, FREE_LEVELS, sticker } from './levels-source.mjs';
+import { navLevels, balLevels, sharedVoice, sharedVoiceEn, FREE_LEVELS, BAND_STARTS } from './levels-source.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const mode = process.argv.includes('--write') ? 'write' : 'check';
-const errors = [];
-const warnings = [];
-const err = (id, msg) => errors.push(`${id}: ${msg}`);
-
-// ------------------------------------------------------------------ shared helpers
+// `--check` (added in this repository, DECISIONS.md D-099): compare every output with the file on disk instead of
+// writing it, and fail on a stale or unknown level file. Without the flag (or with `--write`) the tool writes, as before.
+const CHECK = process.argv.includes('--check');
+const written = new Set();
+const stale = [];
+const out = (p, s) => {
+  const f = join(ROOT, p); written.add(f);
+  if (CHECK) { if (!existsSync(f) || readFileSync(f, 'utf8') !== s) stale.push(p); return; }
+  mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, s);
+};
 const pad = (n) => String(n).padStart(2, '0');
-const words = (s) => s.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-const CEDILLA = /[şţŞŢ]/;
-const RO_LETTERS = /[ăâîșțĂÂÎȘȚ]/;
-const NAMES = /Țup|Martinel/g;
-
-let METRICS = null;
-const metricsPath = join(ROOT, 'tools/caption-metrics.json');
-if (existsSync(metricsPath)) METRICS = JSON.parse(readFileSync(metricsPath, 'utf8'));
-/** Estimated width of a caption at 36 units in Nunito 700 (doc 09 §3.2 rule 10). */
-function captionWidth(text) {
-  if (!METRICS) return null;
-  let w = 0;
-  for (const ch of text) {
-    const adv = METRICS.advances[ch];
-    if (adv === undefined) return { unknown: ch };
-    w += adv;
-  }
-  return { width: (w * 36) / METRICS.unitsPerEm };
-}
-const CAPTION_LIMIT = 1063;
-
-// ------------------------------------------------------------------ navigation
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const ARROW = { up: '↑', down: '↓', left: '←', right: '→' };
-const cmdKey = (c) => (c.times === 1 ? c.dir : `${c.dir}*${c.times}`);
+const cmdKey = (c) => (c.times > 1 ? `${c.dir}*${c.times}` : c.dir);
+const cmdGlyph = (c) => ARROW[c.dir] + (c.times > 1 ? `×${c.times}` : '');
+const fail = (m) => { console.error('LEVEL ERROR: ' + m); process.exitCode = 1; };
+const note = (m) => console.log('note: ' + m);
 
-export function parseMap(map) {
-  const rows = map.length;
-  const cols = map[0].length;
-  let start = null;
-  let goal = null;
-  const collectibles = [];
-  const blocked = {};
-  map.forEach((row, r) =>
-    [...row].forEach((ch, c) => {
+// ---------- Two languages (doc 05 §3 `LocalizedText`, doc 19 §5) ----------
+// Romanian is the source; English must exist for every text, must not be empty, must not be a copy of
+// the Romanian text, and must not contain Romanian letters outside the proper names.
+const NAMES = /Țup|Martinel/g;
+const lettersOf = (t) => t.replace(NAMES, '').replace(/[^\p{L}]/gu, '');
+function loc(where, ro, en) {
+  if (typeof ro !== 'string' || !ro.trim()) fail(`${where}: missing Romanian text`);
+  if (typeof en !== 'string' || !en.trim()) { fail(`${where}: missing English text`); return { ro, en: en ?? '' }; }
+  if (en === ro && lettersOf(ro).length > 0) fail(`${where}: English text is a copy of the Romanian text`);
+  if (/[ăâîșțĂÂÎȘȚşţŞŢ]/.test(en.replace(NAMES, ''))) fail(`${where}: English text contains Romanian letters`);
+  if (/[“]/.test(ro)) fail(`${where}: Romanian text uses the English opening quotation mark`);
+  if (/[„]/.test(en)) fail(`${where}: English text uses Romanian quotation marks`);
+  return { ro, en };
+}
+// A level title is shown on the level node, in the success overlay and in teacher tables: at most 28 characters.
+const TITLE_MAX = 28;
+const checkTitle = (id, t) => { for (const l of ['ro', 'en']) if ([...t[l]].length > TITLE_MAX) fail(`${id} title (${l}): ${[...t[l]].length} characters > ${TITLE_MAX}`); return t; };
+function enOf(id, lv) {
+  const e = lv.en; if (!e) { fail(`${id}: no English block in levels-source.mjs`); return { hints: [] }; }
+  if ((e.hints ?? []).length !== lv.hints.length) fail(`${id}: ${lv.hints.length} Romanian hint(s) but ${(e.hints ?? []).length} English`);
+  if (!!e.successLine !== !!lv.successLine) fail(`${id}: successLine must exist in both languages or in neither`);
+  return { ...e, hints: e.hints ?? [] };
+}
+// ---------- Free and plus (doc 05 §3 `LevelAccess`, doc 18 §1) ----------
+const accessOf = (game, n) => (FREE_LEVELS[game].includes(n) ? 'free' : 'plus');
+function checkFreePath(game, levels) {
+  const max = levels.length, free = FREE_LEVELS[game], starts = BAND_STARTS[game];
+  for (const n of free) if (!levels.some((l) => l.n === n)) fail(`${game}: FREE_LEVELS names level ${n}, which does not exist`);
+  if (new Set(free).size !== free.length) fail(`${game}: FREE_LEVELS has a duplicate`);
+  starts.forEach((from, i) => {
+    const to = (starts[i + 1] ?? max + 1) - 1; const inBand = free.filter((n) => n >= from && n <= to).sort((a, b) => a - b);
+    // A child without a plan must be able to start each age band and walk a gap-free run of levels.
+    if (!inBand.includes(from)) fail(`${game}: the first level of the band starting at ${from} is not free`);
+    inBand.forEach((n, k) => { if (n !== from + k) fail(`${game}: free levels of the band ${from}–${to} are not one run from its first level (${inBand.join(', ')})`); });
+    console.log(` ${game} band ${from}–${to}: free ${inBand.join(', ') || 'none'}; plus ${Array.from({ length: to - from + 1 }, (_, k) => from + k).filter((n) => !inBand.includes(n)).join(', ') || 'none'}`);
+  });
+  // Information for the product owner, not an error: free levels whose teacher note builds on a plus level.
+  for (const l of levels) { if (accessOf(game, l.n) !== 'free') continue;
+    const refs = new Set();
+    for (const m of l.buildsOn.matchAll(/[Nn]ivel(?:ul|urile) ([\d–, și]+)/g)) for (const part of m[1].split(/,|și/)) {
+      const r = part.trim().match(/^(\d+)(?:–(\d+))?$/); if (!r) continue;
+      for (let n = +r[1]; n <= +(r[2] ?? r[1]); n++) refs.add(n); }
+    const plus = [...refs].filter((n) => accessOf(game, n) === 'plus');
+    if (plus.length) note(`${game}-${pad(l.n)} is free but its „buildsOn” names plus level(s) ${plus.join(', ')}`);
+  }
+}
+
+const registryPath = join(ROOT, 'content/curriculum/competencies.ro.json');
+const registry = existsSync(registryPath) ? JSON.parse(readFileSync(registryPath, 'utf8')) : null;
+// Every competence keeps its official Romanian wording in `text` and carries an English gloss in
+// `unofficialEn`. The gloss is our translation for English-speaking readers; it has no official standing.
+if (registry) for (const c of registry.competencies) {
+  if (typeof c.unofficialEn !== 'string' || !c.unofficialEn.trim()) fail(`curriculum ${c.id}: missing unofficialEn gloss`);
+  else if (c.unofficialEn === c.text) fail(`curriculum ${c.id}: unofficialEn is a copy of the official text`);
+}
+const gradeOf = (g) => (g.startsWith('prescolar') ? 'prescolar' : g);
+const checkComp = (id, ids, grades) => { if (!registry) return; for (const c of ids) {
+  const e = registry.competencies.find((x) => x.id === c.ref);
+  if (!e) { fail(`${id}: unknown competency ${c.ref}`); continue; }
+  if (!grades.map(gradeOf).includes(e.grade)) fail(`${id}: competency ${c.ref} is for ${e.grade}, level grades are ${grades.join(', ')}`);
+} };
+// Stickers: motif/background, both from fixed sets (doc 03 §10). 5 motifs per game x 3 backgrounds = 15 per game.
+const MOTIFS = { nav: ['carrot', 'burrow', 'rock', 'bush', 'butterfly'], bal: ['apple', 'number-block', 'scale', 'sack', 'bear-paw'] };
+const BACKGROUNDS = ['sun', 'violet', 'mint'];
+const sticker = (game, n) => `${MOTIFS[game][(n - 1) % 5]}/${BACKGROUNDS[Math.floor((n - 1) / 5) % 3]}`;
+const TRIGGERS = { nav: { idle: { idleMs: 9000 }, failedRuns: { failedRuns: 2 } }, bal: { idle: { idleMs: 12000 }, failedRuns: { failedRuns: 2 }, stuck: { movesWithoutSuccess: 8 } } };
+const trig = (game, id, t) => { const x = TRIGGERS[game][t]; if (!x) fail(`${id}: unknown hint trigger ${t}`); return x; };
+
+// ---------- Grid navigation ----------
+function parseMap(map) {
+  const rows = map.length, cols = map[0].length; let start = null, goal = null; const collectibles = [], blocked = new Set();
+  map.forEach((line, r) => { if (line.length !== cols) throw new Error('ragged map');
+    [...line].forEach((ch, c) => {
       if (ch === 'S') start = { col: c, row: r };
-      if (ch === 'G' || ch === 'H') goal = { col: c, row: r, kind: ch === 'G' ? 'carrot' : 'burrow' };
-      if (ch === 'C') collectibles.push({ col: c, row: r });
-      if (ch === '#') blocked[`${c},${r}`] = 'rock';
-      if (ch === 'B') blocked[`${c},${r}`] = 'bush';
-      if (ch === 'W') blocked[`${c},${r}`] = 'pond';
-      if (ch === '_') blocked[`${c},${r}`] = 'void';
-    }),
-  );
+      else if (ch === 'G') goal = { col: c, row: r, kind: 'carrot' };
+      else if (ch === 'H') goal = { col: c, row: r, kind: 'burrow' };
+      else if (ch === 'C') collectibles.push({ col: c, row: r });
+      else if ('#BW_'.includes(ch)) blocked.add(`${c},${r}`);
+      else if (ch !== '.') throw new Error('bad map char ' + ch);
+    }); });
   return { rows, cols, start, goal, collectibles, blocked };
 }
-
-function lintNav(cfg, id) {
-  const m = cfg.map;
-  if (m.some((r) => r.length !== m[0].length)) err(id, 'rows of different lengths');
-  const all = m.join('');
-  if ((all.match(/S/g) ?? []).length !== 1) err(id, 'not exactly one S');
-  if ((all.match(/[GH]/g) ?? []).length !== 1) err(id, 'not exactly one of G/H');
-  const { mode, slots, palette } = cfg.control;
-  if (mode === 'program' && slots === null) err(id, 'slots null in program mode');
-  if (mode === 'direct' && slots !== null) err(id, 'slots set in direct mode');
-  const keys = palette.map(cmdKey);
-  if (new Set(keys).size !== keys.length) err(id, 'duplicate palette entries');
-  if (cfg.rules.collectAllBeforeGoal && !all.includes('C')) err(id, 'collectAllBeforeGoal without C');
-  if (mode === 'direct' && palette.some((c) => c.times > 1)) err(id, 'times > 1 in direct mode');
-  if (m.length > 5 || m[0].length > 7) err(id, 'board larger than 7 × 5');
-}
-
-export function solveNav(cfg) {
-  const pm = parseMap(cfg.map);
-  const full = (1 << pm.collectibles.length) - 1;
-  const cIndex = new Map(pm.collectibles.map((c, i) => [`${c.col},${c.row}`, i]));
-  const palette = cfg.control.palette;
-  const needAll = cfg.rules.collectAllBeforeGoal;
-  // apply one command; returns { won, state, hops } or null if it bumps
-  const apply = ([c, r, mask], cmd) => {
-    let hops = 0;
-    for (let i = 0; i < cmd.times; i++) {
-      const [dc, dr] = DIRS[cmd.dir];
-      const nc = c + dc;
-      const nr = r + dr;
-      if (nc < 0 || nr < 0 || nc >= pm.cols || nr >= pm.rows || pm.blocked[`${nc},${nr}`]) return null;
-      c = nc; r = nr; hops++;
-      const ci = cIndex.get(`${c},${r}`);
-      if (ci !== undefined) mask |= 1 << ci;
-      if (c === pm.goal.col && r === pm.goal.row && (!needAll || mask === full)) return { won: true, hops };
-    }
-    return { won: false, state: [c, r, mask], hops };
-  };
-  const key = (s) => s.join(',');
-  const startState = [pm.start.col, pm.start.row, 0];
-  let frontier = [{ s: startState, count: 1, path: [], hops: 0 }];
-  const seen = new Set([key(startState)]);
-  for (let depth = 1; depth <= 40 && frontier.length; depth++) {
-    const next = new Map();
-    let wonCount = 0;
-    let example = null;
-    for (const node of frontier) {
-      for (const cmd of palette) {
-        const res = apply(node.s, cmd);
-        if (!res) continue;
-        if (res.won) {
-          wonCount += node.count;
-          if (!example) example = { path: [...node.path, cmd], hops: node.hops + res.hops };
-          continue;
-        }
-        const k = key(res.state);
-        if (seen.has(k)) continue;
-        const e = next.get(k);
-        if (e) { e.count += node.count; continue; }
-        next.set(k, { s: res.state, count: node.count, path: [...node.path, cmd], hops: node.hops + res.hops });
+function solveNav(lv) {
+  const m = parseMap(lv.map); const full = (1 << m.collectibles.length) - 1; const needAll = !!lv.collectAll;
+  const walk = (c, r) => c >= 0 && r >= 0 && c < m.cols && r < m.rows && !m.blocked.has(`${c},${r}`);
+  const pick = (c, r, mask) => { m.collectibles.forEach((k, i) => { if (k.col === c && k.row === r) mask |= 1 << i; }); return mask; };
+  const key = (s) => `${s.c},${s.r},${s.mask}`;
+  const start = { c: m.start.col, r: m.start.row, mask: 0 };
+  const dist = new Map([[key(start), 0]]), ways = new Map([[key(start), 1]]), prev = new Map(); let frontier = [start];
+  let best = null, bestWays = 0, bestEnd = null, depth = 0;
+  while (frontier.length && best === null) {
+    depth++; const next = [];
+    for (const s of frontier) for (const cmd of lv.palette) {
+      let { c, r, mask } = s; let ok = true, won = false; const [dx, dy] = DIRS[cmd.dir];
+      for (let i = 0; i < cmd.times; i++) {
+        if (!walk(c + dx, r + dy)) { ok = false; break; }
+        c += dx; r += dy; mask = pick(c, r, mask);
+        if (c === m.goal.col && r === m.goal.row && (!needAll || mask === full)) { won = true; break; }
       }
+      if (!ok) { if (lv.mode === 'direct') continue; else continue; } // direct: bump = no move; program: run fails
+      const t = { c, r, mask }, k = key(t);
+      if (won) { if (best === null) best = depth; if (depth === best) { bestWays += ways.get(key(s)); if (!bestEnd) { bestEnd = { from: key(s), cmd }; } } continue; }
+      if (!dist.has(k)) { dist.set(k, depth); ways.set(k, ways.get(key(s))); prev.set(k, { from: key(s), cmd }); next.push(t); }
+      else if (dist.get(k) === depth) ways.set(k, ways.get(k) + ways.get(key(s)));
     }
-    if (wonCount > 0) {
-      const ex = example.path;
-      const script =
-        cfg.control.mode === 'direct'
-          ? ex.map((c) => ({ type: 'move', command: c }))
-          : [...ex.map((c) => ({ type: 'append', command: c })), { type: 'run' }];
-      return {
-        solvable: true,
-        facts: { minCommands: depth, hops: example.hops, optimalSolutions: wonCount, example: ex.map(cmdKey) },
-        script,
-      };
-    }
-    for (const k of next.keys()) seen.add(k);
-    frontier = [...next.values()];
+    frontier = next;
   }
-  return { solvable: false, facts: {}, script: [] };
+  if (best === null) return null;
+  const path = [bestEnd.cmd]; let k = bestEnd.from; while (prev.has(k)) { path.unshift(prev.get(k).cmd); k = prev.get(k).from; }
+  return { min: best, ways: bestWays, example: path, hops: path.reduce((a, c) => a + c.times, 0), m };
 }
 
-// ------------------------------------------------------------------ balance
-const WIDTH = { mystery: 124, block: 96, unit: 74 };
-export function fits(items) {
-  if (items.length === 0) return true;
-  if (items.every((i) => i.kind === 'unit')) return items.length <= 10;
-  const w = items.reduce((a, i) => a + WIDTH[i.kind], 0) + 8 * (items.length - 1);
-  return w <= 404;
-}
-
-function ribbonTerms(cfg) {
-  const exact = cfg.rules.freeItemsOnPans?.exact ?? null;
-  const single = cfg.rules.dropTargets.length === 1 ? cfg.rules.dropTargets[0] : null;
-  const side = (pan) => {
-    const on = cfg.items.filter((i) => i.at === pan);
-    const locked = on.filter((i) => i.locked);
-    const free = on.filter((i) => !i.locked);
-    let terms = 0;
-    let appleRun = false;
-    for (const i of [...locked, ...free]) {
-      if (i.kind === 'unit') { if (!appleRun) terms++; appleRun = true; } else { terms++; appleRun = false; }
-    }
-    if (exact !== null && single === pan) terms += Math.max(0, exact - free.length);
-    if (terms === 0) terms = 1;
-    return terms;
+const nav = navLevels.map((lv) => {
+  const id = `nav-${pad(lv.n)}`; const s = solveNav(lv);
+  if (!s) { fail(`${id} unsolvable`); return null; }
+  if (lv.mode === 'program' && s.min > lv.slots) fail(`${id}: needs ${s.min} commands, has ${lv.slots} slots`);
+  if (lv.palette.length === 0) fail(`${id}: empty palette`);
+  checkComp(id, lv.competencies, lv.grades);
+  if (!lv.hints.length) fail(`${id}: no hint`);
+  if (lv.mode === 'direct' && lv.hints.some((h) => h[0] === 'failedRuns')) fail(`${id}: failedRuns hint in direct mode`);
+  const en = enOf(id, lv);
+  const hints = lv.hints.map(([trigger, text, highlight], i) => ({
+    trigger: trig('nav', id, trigger), text: loc(`${id} hint ${i + 1}`, text, en.hints[i]), voice: `${id}.hint-${i + 1}`, highlight }));
+  const json = {
+    schemaVersion: 1, id, gameId: 'drumul-lui-tup', engine: 'grid-navigation', order: lv.n, access: accessOf('nav', lv.n),
+    title: checkTitle(id, loc(`${id} title`, lv.title, en.title)), ageBand: lv.age, grades: lv.grades, subject: 'orientare-spatiala', competencies: lv.competencies, difficulty: lv.difficulty,
+    pedagogy: { objective: loc(`${id} objective`, lv.objective, en.objective), newConcept: loc(`${id} newConcept`, lv.newConcept, en.newConcept), buildsOn: loc(`${id} buildsOn`, lv.buildsOn, en.buildsOn) },
+    instruction: { text: loc(`${id} intro`, lv.intro, en.intro), voice: `${id}.intro` }, demo: lv.demo, hints,
+    success: { voice: s.m.goal.kind === 'burrow' ? 'nav.success.burrow' : 'nav.success.carrot', sticker: sticker('nav', lv.n) },
+    config: { theme: lv.theme, map: lv.map,
+      control: { mode: lv.mode, palette: lv.palette, slots: lv.mode === 'program' ? lv.slots : null, speakDirections: lv.age === '3-6' },
+      rules: { collectAllBeforeGoal: !!lv.collectAll } },
+    verified: { minCommands: s.min, hops: s.hops, optimalSolutions: s.ways, example: s.example.map(cmdKey) },
   };
-  return side('left') + side('right');
-}
+  out(`content/levels/drumul-lui-tup/${id}.json`, JSON.stringify(json, null, 2) + '\n');
+  return { lv, id, s, json };
+}).filter(Boolean);
 
-function lintBal(cfg, lvl, id) {
-  const ids = cfg.items.map((i) => i.id);
-  if (new Set(ids).size !== ids.length) err(id, 'duplicate item ids');
-  for (const i of cfg.items) {
-    if (i.kind === 'unit' && i.value !== 1) err(id, `${i.id}: unit with value ≠ 1`);
-    if (i.locked && i.at === 'tray') err(id, `${i.id}: locked item in tray`);
-    if (!i.locked && i.at !== 'tray' && !cfg.rules.dropTargets.includes(i.at)) err(id, `${i.id}: free item on a non-target pan`);
-    if (i.kind === 'mystery' && (!i.locked || i.value > 10 || cfg.rules.weighing === 'on-request'))
-      err(id, `${i.id}: mystery rules`);
-  }
-  for (const pan of ['left', 'right']) {
-    const on = cfg.items.filter((i) => i.at === pan);
-    if (!cfg.rules.dropTargets.includes(pan) && on.length === 0) err(id, `${pan}: not a target and empty`);
-    if (!fits(on)) err(id, `${pan}: starting pan does not fit`);
-  }
-  if (cfg.goal.distinctSolutions > 1 && (!cfg.rules.freeItemsOnPans || cfg.rules.weighing === 'live'))
-    err(id, 'several solutions need exact and on-request');
-  const tray = cfg.items.filter((i) => i.at === 'tray').length;
-  if (tray > (cfg.rules.weighing === 'live' ? 10 : 9)) err(id, 'too many tray items');
-  if (cfg.display.equation !== 'none' && ribbonTerms(cfg) > 5) err(id, 'ribbon has more than five terms');
-  const early = ['prescolar-3-5', 'prescolar-5-6', 'clasa-pregatitoare'];
-  if (cfg.display.equation === 'compare' && lvl.grades.some((g) => early.includes(g)))
-    err(id, '„compare” ribbon on a preschool or clasa pregătitoare level');
-  if (cfg.display.equation !== 'none' && lvl.grades.every((g) => g.startsWith('prescolar')))
-    err(id, 'ribbon on an all-preschool level');
+// ---------- Number balance ----------
+// Pan capacity (doc 07 §4.1 `fits`): apples alone: at most 10; otherwise one row no wider than 404 units
+// (block 96, sack 124, apple 74, gaps 8). Free items of one level are all of the same kind in the prototype.
+const WIDTH = { block: 96, mystery: 124, unit: 74 };
+function fits(lv, side, extraFree) {
+  const freeKind = lv.items.find((i) => !i.locked)?.kind ?? 'unit';
+  const kinds = [...lv.items.filter((i) => i.locked && i.at === side).map((i) => i.kind), ...Array(extraFree).fill(freeKind)];
+  if (kinds.every((k) => k === 'unit')) return kinds.length <= 10;
+  return kinds.reduce((a, k) => a + WIDTH[k], 0) + 8 * (kinds.length - 1) <= 404;
 }
-
-export function solveBal(cfg) {
-  const free = cfg.items.filter((i) => !i.locked);
-  const targets = cfg.rules.dropTargets;
-  const options = ['tray', ...targets];
-  const base = options.length;
-  const total = base ** free.length;
-  const keys = new Map();
-  for (let n = 0; n < total; n++) {
-    const place = {};
-    let x = n;
-    for (const it of free) { place[it.id] = options[x % base]; x = Math.floor(x / base); }
-    const at = (i) => (i.locked ? i.at : place[i.id]);
-    const left = cfg.items.filter((i) => at(i) === 'left');
-    const right = cfg.items.filter((i) => at(i) === 'right');
-    const sum = (a) => a.reduce((s, i) => s + i.value, 0);
-    if (sum(left) === 0 || sum(left) !== sum(right)) continue;
-    const onPans = free.filter((i) => place[i.id] !== 'tray').length;
-    if (cfg.rules.freeItemsOnPans && onPans !== cfg.rules.freeItemsOnPans.exact) continue;
-    if (!fits(left) || !fits(right)) continue;
-    const fl = left.filter((i) => !i.locked).map((i) => i.value).sort((a, b) => a - b);
-    const fr = right.filter((i) => !i.locked).map((i) => i.value).sort((a, b) => a - b);
-    const k = `${fl.join(',')}|${fr.join(',')}`;
-    if (!keys.has(k)) keys.set(k, { place, left: fl, right: fr, total: sum(left) });
-  }
-  const sols = [...keys.values()];
-  const script = [];
-  const current = Object.fromEntries(free.map((i) => [i.id, i.at]));
-  for (const s of sols.slice(0, cfg.goal.distinctSolutions)) {
-    for (const it of free) if (current[it.id] !== 'tray' && s.place[it.id] === 'tray') {
-      script.push({ type: 'place', itemId: it.id, to: 'tray' }); current[it.id] = 'tray';
+function solveBal(lv) {
+  const free = lv.items.filter((i) => !i.locked); const base = { left: 0, right: 0 };
+  for (const i of lv.items) if (i.locked) base[i.at] += i.value;
+  const places = ['tray', ...lv.drop]; const sols = new Map();
+  const rec = (idx, acc) => {
+    if (idx === free.length) {
+      const L = base.left + acc.left.reduce((a, b) => a + b, 0), R = base.right + acc.right.reduce((a, b) => a + b, 0);
+      const used = acc.left.length + acc.right.length;
+      if (L !== R || L === 0) return;
+      if (lv.count?.exact != null && used !== lv.count.exact) return;
+      if (!fits(lv, 'left', acc.left.length) || !fits(lv, 'right', acc.right.length)) return;
+      const k = `L[${[...acc.left].sort((a, b) => a - b)}] R[${[...acc.right].sort((a, b) => a - b)}]`;
+      sols.set(k, { left: [...acc.left].sort((a, b) => a - b), right: [...acc.right].sort((a, b) => a - b), total: L });
+      return;
     }
-    for (const it of free) if (s.place[it.id] !== 'tray' && current[it.id] !== s.place[it.id]) {
-      script.push({ type: 'place', itemId: it.id, to: s.place[it.id] }); current[it.id] = s.place[it.id];
-    }
-    if (cfg.rules.weighing === 'on-request') script.push({ type: 'weigh' });
-    for (const it of free) current[it.id] = cfg.goal.distinctSolutions > 1 ? 'tray' : current[it.id];
-  }
-  return {
-    solvable: sols.length >= cfg.goal.distinctSolutions,
-    facts: { solutions: sols.length, examples: sols.slice(0, 6).map(({ left, right, total }) => ({ left, right, total })) },
-    script,
+    for (const p of places) { if (p !== 'tray') acc[p].push(free[idx].value); rec(idx + 1, acc); if (p !== 'tray') acc[p].pop(); }
   };
+  rec(0, { left: [], right: [] });
+  return { sols: [...sols.values()], base };
 }
+const desc = (items, at) => { const xs = items.filter((i) => i.at === at); if (!xs.length) return '—';
+  const u = xs.filter((i) => i.kind === 'unit').length; const parts = [];
+  for (const i of xs) { if (i.kind === 'block') parts.push(`cub ${i.value}${i.locked ? '' : ''}`); if (i.kind === 'mystery') parts.push(`sac „?” (ascunde ${i.value})`); }
+  if (u) parts.push(`${u} ${u === 1 ? 'măr' : 'mere'}`); return parts.join(' + '); };
 
-// ------------------------------------------------------------------ building the files
-const lines = { ro: {}, en: {} };
-const addLine = (id, txt) => { lines.ro[id] = txt.ro; lines.en[id] = txt.en; };
-for (const [k, v] of Object.entries(SHARED_LINES)) addLine(k, v);
-
-function envelope(src) {
-  const prefix = src.game;
-  const id = `${prefix}-${pad(src.n)}`;
-  const hints = src.hints.map(([trigger, text, highlight], i) => {
-    const voice = `${id}.hint-${i + 1}`;
-    return { trigger, text, voice, highlight };
-  });
-  addLine(`${id}.intro`, src.intro);
-  hints.forEach((h) => addLine(h.voice, h.text));
-  let successVoice;
-  if (src.success) { successVoice = `${id}.success`; addLine(successVoice, src.success); }
-  const lvl = {
-    schemaVersion: 1,
-    id,
-    gameId: prefix === 'nav' ? 'drumul-lui-tup' : 'balanta-lui-martinel',
-    engine: prefix === 'nav' ? 'grid-navigation' : 'number-balance',
-    order: src.n,
-    access: FREE_LEVELS.has(id) ? 'free' : 'plus',
-    title: src.title,
-    ageBand: src.band,
-    grades: src.grades,
-    subject: prefix === 'nav' ? 'orientare-spatiala' : src.n <= 7 ? 'numeratie' : 'adunare-egalitate',
-    competencies: src.competencies.map(([ref, alignment]) => ({ ref, alignment })),
-    difficulty: src.difficulty,
-    pedagogy: { objective: src.objective, newConcept: src.newConcept, buildsOn: src.buildsOn },
-    instruction: { text: src.intro, voice: `${id}.intro` },
-    demo: src.demo,
-    hints,
-    success: { voice: successVoice, sticker: sticker(prefix, src.n) },
-    config: null,
+const bal = balLevels.map((lv) => {
+  const id = `bal-${pad(lv.n)}`; const s = solveBal(lv); const need = lv.distinct ?? 1;
+  if (s.sols.length < need) { fail(`${id}: ${s.sols.length} solutions, needs ${need}`); return null; }
+  const ids = new Set(); for (const i of lv.items) { if (ids.has(i.id)) fail(`${id}: duplicate item id ${i.id}`); ids.add(i.id); }
+  for (const side of ['left', 'right']) { const n = lv.items.filter((i) => i.at === side).length; if (n > 10) fail(`${id}: pan overflow`); }
+  // Curriculum rule: MEM 1.6 for clasa pregatitoare lists only =, +, - ; no < or > below clasa I, no written signs in preschool-only levels.
+  if (lv.equation === 'compare' && lv.grades.some((g) => g.startsWith('prescolar') || g === 'clasa-pregatitoare')) fail(`${id}: 'compare' ribbon not allowed for ${lv.grades.join(', ')}`);
+  if (lv.equation !== 'none' && lv.grades.every((g) => g.startsWith('prescolar'))) fail(`${id}: preschool-only level must not show an equation ribbon`);
+  checkComp(id, lv.competencies, lv.grades);
+  if (!lv.hints.length) fail(`${id}: no hint`);
+  if (!['live', 'on-request'].includes(lv.weighing)) fail(`${id}: weighing must be live or on-request`);
+  if (lv.weighing === 'live' && lv.hints.some((h) => h[0] === 'failedRuns')) fail(`${id}: failedRuns hint needs on-request weighing`);
+  if (lv.items.some((i) => i.kind === 'mystery' && (i.value > 10 || lv.weighing !== 'live'))) fail(`${id}: a sack hides at most 10 and needs live weighing`);
+  for (const side of ['left', 'right']) if (!fits(lv, side, lv.items.filter((i) => !i.locked && i.at === side).length)) fail(`${id}: ${side} pan starts over capacity`);
+  { const n = lv.items.filter((i) => !i.locked).length, max = lv.weighing === 'live' ? 10 : 9; if (n > max) fail(`${id}: ${n} free items do not fit the tray (max ${max}, doc 07 §5.4)`); }
+  if ((lv.distinct ?? 1) > 3) fail(`${id}: at most 3 distinct solutions`);
+  if (lv.equation !== 'none') { const terms = (side) => { const xs = lv.items.filter((i) => i.locked && i.at === side); const n = xs.filter((i) => i.kind !== 'unit').length + (xs.some((i) => i.kind === 'unit') ? 1 : 0); const ghosts = lv.drop.length === 1 && lv.drop[0] === side && lv.count?.exact ? lv.count.exact : 0; return Math.max(1, n + ghosts); }; if (terms('left') + terms('right') > 5) fail(`${id}: ribbon too long (${terms('left') + terms('right')} terms, max 5)`); }
+  if ((lv.distinct ?? 1) > 1 && lv.weighing !== 'on-request') fail(`${id}: several solutions need on-request weighing`);
+  const en = enOf(id, lv);
+  if (lv.successLine) loc(`${id} success line`, lv.successLine, en.successLine);
+  const hints = lv.hints.map(([trigger, text, highlight], i) => ({
+    trigger: trig('bal', id, trigger), text: loc(`${id} hint ${i + 1}`, text, en.hints[i]), voice: `${id}.hint-${i + 1}`, highlight }));
+  const json = {
+    schemaVersion: 1, id, gameId: 'balanta-lui-martinel', engine: 'number-balance', order: lv.n, access: accessOf('bal', lv.n),
+    title: checkTitle(id, loc(`${id} title`, lv.title, en.title)), ageBand: lv.age, grades: lv.grades, subject: lv.n <= 7 ? 'numeratie' : 'adunare-egalitate', competencies: lv.competencies, difficulty: lv.difficulty,
+    pedagogy: { objective: loc(`${id} objective`, lv.objective, en.objective), newConcept: loc(`${id} newConcept`, lv.newConcept, en.newConcept), buildsOn: loc(`${id} buildsOn`, lv.buildsOn, en.buildsOn) },
+    instruction: { text: loc(`${id} intro`, lv.intro, en.intro), voice: `${id}.intro` }, demo: lv.demo, hints,
+    success: { voice: lv.successLine ? `${id}.success` : 'bal.balanced', sticker: sticker('bal', lv.n) },
+    config: { theme: 'orchard', unit: 'apple', items: lv.items,
+      rules: { weighing: lv.weighing, dropTargets: lv.drop, freeItemsOnPans: lv.count ?? null },
+      display: { equation: lv.equation, pips: lv.pips },
+      goal: { type: 'balance', distinctSolutions: need } },
+    verified: { solutions: s.sols.length, examples: s.sols.slice(0, 6) },
   };
-  if (prefix === 'nav') {
-    lvl.success.voice = src.map.join('').includes('H') ? 'nav.success.burrow' : 'nav.success.carrot';
-    lvl.config = {
-      theme: src.theme,
-      map: src.map,
-      control: { mode: src.mode, palette: src.palette, slots: src.slots ?? null, speakDirections: src.mode === 'direct' },
-      rules: { collectAllBeforeGoal: !!src.collectAll },
-    };
-  } else {
-    lvl.success.voice = successVoice ?? 'bal.balanced';
-    lvl.config = {
-      theme: 'orchard',
-      unit: 'apple',
-      items: src.items,
-      rules: {
-        weighing: src.weighing,
-        dropTargets: src.dropTargets,
-        freeItemsOnPans: src.exact === null ? null : { exact: src.exact },
-      },
-      display: { equation: src.equation, pips: src.pips },
-      goal: { type: 'balance', distinctSolutions: src.distinct },
-    };
+  out(`content/levels/balanta-lui-martinel/${id}.json`, JSON.stringify(json, null, 2) + '\n');
+  return { lv, id, s, json };
+}).filter(Boolean);
+
+// ---------- Free path ----------
+console.log('access:');
+checkFreePath('nav', navLevels); checkFreePath('bal', balLevels);
+
+// ---------- Voice manifests (one per language, identical ids) ----------
+const voice = { ...sharedVoice }, voiceEn = { ...sharedVoiceEn };
+for (const k of Object.keys(sharedVoice)) loc(`voice ${k}`, sharedVoice[k], sharedVoiceEn[k]);
+for (const k of Object.keys(sharedVoiceEn)) if (!(k in sharedVoice)) fail(`voice ${k}: exists in English only`);
+for (const { id, lv, json } of [...nav, ...bal]) {
+  voice[`${id}.intro`] = json.instruction.text.ro; voiceEn[`${id}.intro`] = json.instruction.text.en;
+  json.hints.forEach((h) => { voice[h.voice] = h.text.ro; voiceEn[h.voice] = h.text.en; });
+  if (lv.successLine) { voice[`${id}.success`] = lv.successLine; voiceEn[`${id}.success`] = lv.en.successLine; }
+}
+const words = (t) => t.replace(/[!?.,„”“’]/g, '').split(/\s+/).filter(Boolean).length;
+// A caption is one line in the InstructionBanner (doc 12 §C.5): text area 1,096 stage units wide, and the
+// smallest size it may use is 36. Width is estimated from the font's advance widths (tools/caption-metrics.json,
+// produced by tools/measure-caption-font.mjs); the table ignores kerning, so 3 % of the width is kept in reserve.
+const METRICS = JSON.parse(readFileSync(join(ROOT, 'tools/caption-metrics.json'), 'utf8'));
+const CAPTION = { area: 1096, size: 36, reserve: 0.03 };
+const captionWidth = (t) => [...t].reduce((a, c) => a + (METRICS.advances[c] ?? METRICS.fallback), 0) * CAPTION.size / 1000;
+for (const [lang, set] of [['ro', voice], ['en', voiceEn]]) for (const [k, t] of Object.entries(set)) {
+  if (/[şţŞŢ]/.test(t)) fail(`${k} (${lang}): cedilla diacritics`);
+  const lim = /^(nav|bal)-\d\d\.intro$/.test(k) && [...nav, ...bal].find((x) => x.id === k.slice(0, 6)).lv.age === '3-6' ? 12 : 16;
+  if (words(t) > lim) fail(`${k} (${lang}): ${words(t)} words > ${lim}`);
+  for (const c of t) if (!(c in METRICS.advances)) fail(`${k} (${lang}): character “${c}” is not in tools/caption-metrics.json`);
+  const w = captionWidth(t), max = CAPTION.area * (1 - CAPTION.reserve);
+  if (w > max) fail(`${k} (${lang}): caption is ${Math.round(w)} units wide at size ${CAPTION.size}, limit ${Math.round(max)} (${t.length} characters)`);
+}
+{ const a = Object.keys(voice).sort().join('|'), b = Object.keys(voiceEn).sort().join('|'); if (a !== b) fail('voice: the Romanian and English id sets differ'); }
+out('content/voice/lines.ro.json', JSON.stringify({ locale: 'ro-RO', schemaVersion: 1, lines: voice }, null, 2) + '\n');
+out('content/voice/lines.en.json', JSON.stringify({ locale: 'en-GB', schemaVersion: 1, lines: voiceEn }, null, 2) + '\n');
+
+// ---------- Markdown fragments for the docs ----------
+const compCell = (ids) => ids.map((c) => '`' + c.ref + '` (' + c.alignment + ')').join(', ');
+const hintLines = (json) => json.hints.map((h, i) => `${i + 1}. „${h.text.ro}” — trigger \`${JSON.stringify(h.trigger)}\`, points at \`${h.highlight}\``).join('<br>');
+// The English of the same level: what the child hears and reads, then the teacher notes.
+const enRows = (json) => `| English: title, instruction, hints | “${json.title.en}” · “${json.instruction.text.en}” · ${json.hints.map((h, i) => `${i + 1}. “${h.text.en}”`).join(' ')} |\n`
+  + `| English: teacher notes | Objective: ${json.pedagogy.objective.en} New concept: ${json.pedagogy.newConcept.en} Builds on: ${json.pedagogy.buildsOn.en} |\n`;
+const accessRow = (json) => `| Access | \`${json.access}\` |\n`;
+let md = '';
+for (const { lv, id, s, json } of nav) {
+  md += `\n### ${id} — „${lv.title}”\n\n`;
+  md += '```\n' + lv.map.join('\n') + '\n```\n\n';
+  md += `| Field | Value |\n|---|---|\n`;
+  md += accessRow(json);
+  md += `| Age band / grades | ${lv.age} · ${lv.grades.join(', ')} |\n| Difficulty | ${lv.difficulty} / 5 |\n`;
+  md += `| Educational objective | ${lv.objective} |\n| New concept | ${lv.newConcept} |\n| Builds on | ${lv.buildsOn} |\n`;
+  md += `| Competencies | ${compCell(lv.competencies)} |\n`;
+  md += `| Grid / environment | ${s.m.cols} × ${s.m.rows}, theme \`${lv.theme}\`; start (${s.m.start.col},${s.m.start.row}); goal ${s.m.goal.kind === 'burrow' ? 'vizuină' : 'morcov'} at (${s.m.goal.col},${s.m.goal.row})${s.m.collectibles.length ? `; ${s.m.collectibles.length} morcov(i) de adunat` : ''}; ${s.m.blocked.size} blocked cell(s) |\n`;
+  md += `| Control | \`${lv.mode}\`${lv.mode === 'program' ? `, ${lv.slots} slots` : ''}; palette: ${lv.palette.map(cmdGlyph).join(' ')} |\n`;
+  md += `| Expected solution | ${s.example.map(cmdGlyph).join(' ')} — ${s.min} command(s), ${s.hops} hop(s); ${s.ways} optimal solution(s)${lv.mode === 'program' ? `; spare slots: ${lv.slots - s.min}` : ''} |\n`;
+  md += `| Validation | ${lv.collectAll ? 'Success when Țup enters the burrow cell after collecting every carrot.' : 'Success when Țup enters the goal cell.'}${lv.mode === 'program' ? ' A run that ends elsewhere or hits a blocked cell is a retry.' : ' Bumps never fail the level.'} |\n`;
+  md += `| Voice instruction | „${lv.intro}” (\`${id}.intro\`) |\n| Hints | ${hintLines(json)} |\n`;
+  md += enRows(json);
+  md += `| Demo | ${lv.demo ? '`' + JSON.stringify(lv.demo) + '`' : 'none'} |\n| Success feedback | voice \`${json.success.voice}\` + shared success line; sticker \`${json.success.sticker}\` |\n`;
+}
+out('content/levels/drumul-lui-tup/LEVELS.generated.md', md);
+md = '';
+for (const { lv, id, s, json } of bal) {
+  const free = lv.items.filter((i) => !i.locked && i.at === 'tray');
+  md += `\n### ${id} — „${lv.title}”\n\n| Field | Value |\n|---|---|\n`;
+  md += accessRow(json);
+  md += `| Age band / grades | ${lv.age} · ${lv.grades.join(', ')} |\n| Difficulty | ${lv.difficulty} / 5 |\n`;
+  md += `| Educational objective | ${lv.objective} |\n| New concept | ${lv.newConcept} |\n| Builds on | ${lv.buildsOn} |\n`;
+  md += `| Competencies | ${compCell(lv.competencies)} |\n`;
+  md += `| Initial state | Left pan: ${desc(lv.items, 'left')}. Right pan: ${desc(lv.items, 'right')}. Tray: ${desc(lv.items, 'tray')}. |\n`;
+  md += `| Weighing | ${lv.weighing === 'live' ? '`live`: the scale reacts to every item at once' : '`on-request`: the scale is held level until the child taps „Cântărește”'} |\n`;
+  md += `| Interactions | Drop targets: ${lv.drop.join(', ')} pan${lv.count ? `; exactly ${lv.count.exact} free item(s) must be on the pans` : ''}; unlocked items can always go back to the tray |\n`;
+  md += `| Display | Equation ribbon: \`${lv.equation}\`; pips on blocks: ${lv.pips ? 'yes' : 'no'} |\n`;
+  md += `| Expected solution(s) | ${s.sols.length} valid end state(s): ${s.sols.slice(0, 6).map((x) => `${x.left.length ? 'left +' + x.left.join('+') + '; ' : ''}${x.right.length ? 'right +' + x.right.join('+') : 'right: nothing added'} (=${x.total})`).join(' · ')}${lv.distinct ? ` — the level asks for ${lv.distinct} different ones` : ''} |\n`;
+  md += `| Validation | left sum = right sum, both > 0${lv.count ? `, and exactly ${lv.count.exact} free item(s) on the pans` : ''}${lv.distinct ? `, repeated until ${lv.distinct} distinct solutions are found` : ''} |\n`;
+  md += `| Voice instruction | „${lv.intro}” (\`${id}.intro\`) |\n| Hints | ${hintLines(json)} |\n`;
+  md += enRows(json).replace('|\n| English: teacher notes', `${lv.successLine ? ` · success: “${lv.en.successLine}”` : ''} |\n| English: teacher notes`);
+  md += `| Demo | ${lv.demo ? '`' + JSON.stringify(lv.demo) + '`' : 'none'} |\n| Success feedback | ${lv.successLine ? `„${lv.successLine}” (\`${id}.success\`)` : 'voice `bal.balanced`'} + shared success line; sticker \`${json.success.sticker}\` |\n`;
+}
+out('content/levels/balanta-lui-martinel/LEVELS.generated.md', md);
+
+console.log(`nav: ${nav.length} levels`); for (const { id, s, lv } of nav) console.log(` ${id} ${lv.mode.padEnd(7)} min=${s.min} hops=${s.hops} ways=${s.ways} slots=${lv.slots ?? '-'}  ${s.example.map(cmdGlyph).join(' ')}`);
+console.log(`bal: ${bal.length} levels`); for (const { id, s, lv } of bal) console.log(` ${id} solutions=${s.sols.length} ${s.sols.slice(0, 5).map((x) => `[L+${x.left} R+${x.right}]`).join(' ')}`);
+console.log(`voice lines: ro ${Object.keys(voice).length}, en ${Object.keys(voiceEn).length}`);
+for (const [lang, set] of [['ro', voice], ['en', voiceEn]]) { const ws = Object.entries(set).map(([k, t]) => [captionWidth(t), k]).sort((x, y) => y[0] - x[0]);
+  console.log(`captions ${lang}: ${Object.values(set).reduce((a, t) => a + words(t), 0)} words; widest ${ws[0][1]} = ${Math.round(ws[0][0])} of ${Math.round(CAPTION.area * (1 - CAPTION.reserve))} units at size ${CAPTION.size}`); }
+{ const all = [...nav, ...bal].map((x) => x.json.access); console.log(`access: ${all.filter((a) => a === 'free').length} free, ${all.filter((a) => a === 'plus').length} plus`); }
+
+// ---------- The hand-written "progression at a glance" tables must agree with the level data ----------
+for (const [file, set] of [['tools/doc-parts/06a.md', nav], ['tools/doc-parts/07a.md', bal]]) {
+  const text = readFileSync(join(ROOT, file), 'utf8');
+  for (const { lv, json, id } of set) {
+    const row = text.split('\n').find((l) => l.startsWith(`| ${lv.n} | ${json.title.ro} |`));
+    if (!row) { fail(`${file}: no table row for ${id} „${json.title.ro}”`); continue; }
+    const cells = row.split('|').map((c) => c.trim());
+    if (cells[3] !== json.title.en) fail(`${file}: ${id} English title is “${cells[3]}”, level data says “${json.title.en}”`);
+    if (cells[4] !== json.access) fail(`${file}: ${id} access is ${cells[4]}, level data says ${json.access}`);
   }
-  return lvl;
 }
 
-const levels = [...NAV_LEVELS, ...BAL_LEVELS].map(envelope);
-const curriculum = JSON.parse(readFileSync(join(ROOT, 'content/curriculum/competencies.ro.json'), 'utf8'));
-const compById = new Map(curriculum.competencies.map((c) => [c.id, c]));
-const STICKERS = {
-  nav: ['carrot', 'burrow', 'rock', 'bush', 'butterfly'],
-  bal: ['apple', 'number-block', 'scale', 'sack', 'bear-paw'],
-};
-
-// ------------------------------------------------------------------ validation
-function checkText(id, label, txt) {
-  for (const lang of ['ro', 'en']) {
-    if (!txt?.[lang]?.trim()) err(id, `${label}: missing ${lang}`);
-    if (CEDILLA.test(txt?.[lang] ?? '')) err(id, `${label}: cedilla letter in ${lang}`);
+// ---------- --check: stale or unknown files fail the run (D-099) ----------
+if (CHECK) {
+  for (const game of ['drumul-lui-tup', 'balanta-lui-martinel']) {
+    const dir = join(ROOT, 'content/levels', game);
+    if (existsSync(dir)) for (const f of readdirSync(dir)) if (!written.has(join(dir, f))) stale.push(`content/levels/${game}/${f} (unknown)`);
   }
-  if (txt.en === txt.ro && !/^[\d—–\s.()-]+$/.test(txt.ro) && txt.ro !== '—') err(id, `${label}: en is a copy of ro`);
-  if (RO_LETTERS.test(txt.en.replace(NAMES, ''))) err(id, `${label}: Romanian letter in English`);
-  if (/„/.test(txt.en)) err(id, `${label}: Romanian quotation mark in English`);
+  for (const p of stale) console.error(`stale    ${p}`);
+  if (stale.length) { console.error(`${stale.length} file(s) out of date: run node tools/build-levels.mjs`); process.exitCode = 1; }
+  else if (!process.exitCode) console.log('check: every generated file is up to date');
 }
-
-const lineLimitFor = new Map();
-for (const lvl of levels) {
-  const id = lvl.id;
-  for (const [label, txt] of [['title', lvl.title], ['objective', lvl.pedagogy.objective], ['newConcept', lvl.pedagogy.newConcept],
-    ['buildsOn', lvl.pedagogy.buildsOn], ['instruction', lvl.instruction.text], ...lvl.hints.map((h, i) => [`hint ${i + 1}`, h.text])])
-    checkText(id, label, txt);
-  for (const lang of ['ro', 'en']) if ([...lvl.title[lang]].length > 28) err(id, `title longer than 28 characters (${lang})`);
-  lineLimitFor.set(lvl.instruction.voice, lvl.ageBand === '3-6' ? 12 : 16);
-  for (const r of lvl.competencies) {
-    const c = compById.get(r.ref);
-    if (!c) { err(id, `unknown competence ${r.ref}`); continue; }
-    if (r.alignment === 'direct' && !c.grades.some((g) => lvl.grades.includes(g)))
-      err(id, `direct link ${r.ref} to a grade the level is not tagged for`);
-  }
-  const [motif, bg] = lvl.success.sticker.split('/');
-  if (!STICKERS[id.slice(0, 3)].includes(motif) || !['sun', 'violet', 'mint'].includes(bg)) err(id, `unknown sticker ${lvl.success.sticker}`);
-  if (lvl.hints.length < 1 || lvl.hints.length > 3) err(id, 'needs 1–3 hints');
-  if (lvl.engine === 'grid-navigation') {
-    lintNav(lvl.config, id);
-    const res = solveNav(lvl.config);
-    if (!res.solvable) err(id, 'not solvable');
-    else if (lvl.config.control.mode === 'program' && lvl.config.control.slots < res.facts.minCommands)
-      err(id, `slots (${lvl.config.control.slots}) < minimum commands (${res.facts.minCommands})`);
-    lvl.verified = res.facts;
-  } else {
-    lintBal(lvl.config, lvl, id);
-    const res = solveBal(lvl.config);
-    if (!res.solvable) err(id, `not solvable (${res.facts.solutions} of ${lvl.config.goal.distinctSolutions})`);
-    lvl.verified = res.facts;
-  }
-}
-// duplicate stickers, order gaps, free path per band
-for (const prefix of ['nav', 'bal']) {
-  const own = levels.filter((l) => l.id.startsWith(prefix));
-  const s = own.map((l) => l.success.sticker);
-  if (new Set(s).size !== s.length) warnings.push(`${prefix}: two levels share a sticker`);
-  own.forEach((l, i) => { if (l.order !== i + 1) err(l.id, 'order is not gap-free'); });
-  for (const band of ['3-6', '7-10']) {
-    const inBand = own.filter((l) => l.ageBand === band);
-    let freeRun = true;
-    for (const l of inBand) {
-      if (l.access === 'free' && !freeRun) warnings.push(`${l.id}: free level after a plus level in band ${band}`);
-      if (l.access !== 'free') freeRun = false;
-    }
-    if (inBand[0]?.access !== 'free') err(inBand[0].id, `band ${band} does not start with a free level`);
-  }
-}
-// voice lines: word limits, cedilla, caption width
-for (const lang of ['ro', 'en']) {
-  for (const [id, text] of Object.entries(lines[lang])) {
-    const limit = lineLimitFor.get(id) ?? 16;
-    if (words(text) > limit) err(id, `${lang} line has ${words(text)} words (limit ${limit})`);
-    if (CEDILLA.test(text)) err(id, `${lang}: cedilla letter`);
-    const w = captionWidth(text);
-    if (w?.unknown) err(id, `${lang}: character ${JSON.stringify(w.unknown)} not in caption metrics`);
-    else if (w && w.width > CAPTION_LIMIT) err(id, `${lang}: caption ${Math.round(w.width)} units wide (limit ${CAPTION_LIMIT})`);
-  }
-}
-if (!METRICS) warnings.push('tools/caption-metrics.json missing: caption width not checked');
-const roIds = Object.keys(lines.ro).sort().join();
-if (roIds !== Object.keys(lines.en).sort().join()) errors.push('voice: ro and en id sets differ');
-
-// ------------------------------------------------------------------ write or compare
-const outputs = new Map();
-for (const lvl of levels) {
-  const ordered = { ...lvl };
-  outputs.set(join(ROOT, 'content/levels', lvl.gameId, `${lvl.id}.json`), JSON.stringify(ordered, null, 2) + '\n');
-}
-for (const [lang, locale] of [['ro', 'ro-RO'], ['en', 'en-GB']])
-  outputs.set(join(ROOT, `content/voice/lines.${lang}.json`), JSON.stringify({ locale, schemaVersion: 1, lines: lines[lang] }, null, 2) + '\n');
-
-for (const w of warnings) console.warn(`warning  ${w}`);
-if (errors.length) {
-  for (const e of errors) console.error(`error    ${e}`);
-  console.error(`\n${errors.length} error(s)`);
-  process.exit(1);
-}
-let stale = 0;
-for (const [path, text] of outputs) {
-  if (mode === 'write') { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); continue; }
-  if (!existsSync(path) || readFileSync(path, 'utf8') !== text) { console.error(`stale    ${path.slice(ROOT.length + 1)}`); stale++; }
-}
-for (const game of ['drumul-lui-tup', 'balanta-lui-martinel']) {
-  const dir = join(ROOT, 'content/levels', game);
-  if (existsSync(dir)) for (const f of readdirSync(dir))
-    if (f.endsWith('.json') && !outputs.has(join(dir, f))) { console.error(`unknown  ${game}/${f}`); stale++; }
-}
-if (stale) { console.error(`\n${stale} file(s) out of date: run node tools/build-levels.mjs --write`); process.exit(1); }
-const solved = levels.length;
-console.log(`${solved} levels valid and solvable; ${Object.keys(lines.ro).length} voice lines per language${mode === 'write' ? ' (written)' : ''}`);
-for (const l of levels) console.log(`  ${l.id}  ${l.access.padEnd(4)}  ${JSON.stringify(l.verified).slice(0, 110)}`);

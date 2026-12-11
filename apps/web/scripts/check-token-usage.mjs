@@ -21,7 +21,7 @@ for (const file of [...walk(join(ROOT, 'src/ui')), ...(() => { try { return walk
     if (/#[0-9a-fA-F]{3,8}\b/.test(line)) problems.push(`${rel}:${i + 1} literal colour`);
     for (const m of line.matchAll(/var\(--([\w-]+)/g)) {
       const name = m[1];
-      if (LOCAL.has(name)) continue;
+      if (LOCAL.has(name) || name.startsWith('_')) continue;   // --_name: a component-local variable, never a token
       if (!declared.has(name)) problems.push(`${rel}:${i + 1} unknown token --${name}`);
       else if (palette.has(name)) problems.push(`${rel}:${i + 1} palette token --${name} in shell CSS`);
     }

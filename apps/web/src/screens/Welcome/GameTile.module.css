@@ -1,0 +1,89 @@
+/* A painted square with a pressable edge (doc 03 §6.1, depth 8). The stage sits at z-index −1 inside the tile's own
+   stacking context, so the plate stays in normal flow and the title link's ::after can cover the whole square.
+   Tilt: `transform` from --rx/--ry (useTilt); entrance, hover and press use the individual translate/scale/rotate. */
+.tile {
+  position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end;
+  aspect-ratio: 1; min-height: 300px; padding: var(--space-4); border-radius: var(--r-xl);
+  background: radial-gradient(120% 85% at 28% 0%, var(--highlight), transparent 60%), var(--_tile); color: var(--plate-text);
+  box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), inset 0 -60px 80px -56px var(--_tile-edge), var(--shadow-2), var(--shadow-control);
+  margin-bottom: var(--edge-lg);
+  transform: perspective(1000px) rotateX(var(--_rx, 0deg)) rotateY(var(--_ry, 0deg));
+  transition: transform 160ms var(--ease-out), translate 320ms cubic-bezier(0.33, 1, 0.68, 1), box-shadow 320ms cubic-bezier(0.33, 1, 0.68, 1); will-change: transform;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+:global([data-reveal]:not([data-shown])) .tile { opacity: 0; }
+:global([data-reveal][data-shown]) .tile {
+  animation: tileIn 560ms var(--ease-out) backwards; animation-delay: calc(var(--_i) * 120ms);
+}
+@keyframes tileIn { from { opacity: 0; translate: 0 36px; } }
+
+.stage { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; }
+.pattern {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle, var(--highlight) 2.5px, transparent 3px) 0 0 / 26px 26px,
+    linear-gradient(150deg, var(--highlight), transparent 45%);
+}
+
+
+.plate {
+  min-height: 112px; display: flex; align-items: center; gap: var(--space-3);
+  border-radius: var(--r-lg); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  /* a light glass plate over the scene (D-098; no backdrop blur: the scene beneath animates, and blurring it every frame made the tiles stutter); solid card in dark and contrast themes, where glass would lose contrast */
+  background: var(--plate-glass); border: 1px solid var(--pill-border); color: var(--pill-text);
+  box-shadow: inset 0 1px 0 var(--pill-border), 0 8px 22px var(--scene-shadow), var(--shadow-control);
+}
+:global(html[data-theme='dark']) .plate, :global(html[data-theme='contrast']) .plate { background: var(--surface-card); color: var(--text-primary);
+  border-color: transparent; box-shadow: 0 var(--edge-sm) 0 var(--plate-edge), var(--shadow-1), var(--shadow-control); }
+.plateText { flex: 1; min-width: 0; }
+/* The round play button: always visible, so a child sees what to press; it grows when the tile is pointed at. */
+.go { position: relative; flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  background: var(--accent-face); color: var(--accent-label); box-shadow: 0 var(--edge-sm) 0 var(--accent-edge), var(--shadow-control);
+  transition: scale 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+.go svg { translate: 2px 0; }
+.go::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--accent-face); opacity: 0;
+  animation: ring 2.6s var(--ease-out) infinite; animation-delay: calc(1s + var(--_i) * 400ms); }
+@keyframes ring { 0% { opacity: 0.7; scale: 0.85; } 70%, 100% { opacity: 0; scale: 1.35; } }
+.title { font: var(--type-h3); margin: 0; }
+.link { color: inherit; text-decoration: none; outline: none; }
+.link::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: var(--r-xl); }
+.link:focus-visible { outline: none; box-shadow: none; }
+.link:focus-visible::after { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 4px; box-shadow: 0 0 0 4px var(--focus-halo); }
+
+/* The tagline opens on hover and focus: rows 0fr → 1fr (snaps where the browser cannot animate grid rows). */
+.more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 300ms var(--ease-out); }
+.moreInner { overflow: hidden; min-height: 0; }
+.tagline { margin: var(--space-1) 0 0; font: var(--type-small); color: var(--plate-text); opacity: 0; transition: opacity 200ms var(--ease-out); }
+
+.chips { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chips li { padding: 2px var(--space-3); border-radius: var(--r-pill); font: var(--type-label); background: var(--selected-bg); color: var(--selected-text); }
+
+.shine {
+  position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--_px, 50%) var(--_py, 0%), var(--highlight), transparent 45%);
+  transition: opacity 240ms var(--ease-out);
+}
+
+/* Open state: mouse hover, or keyboard focus anywhere in the tile. */
+.tile:focus-within { translate: 0 -6px; box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), inset 0 -60px 80px -56px var(--_tile-edge), var(--shadow-pop), var(--shadow-control); }
+.tile:focus-within .more { grid-template-rows: 1fr; }
+.tile:focus-within .go { scale: 1.12; }
+.tile:focus-within .tagline { opacity: 1; }
+@media (hover: hover) {
+  .tile:hover { translate: 0 -6px; box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), inset 0 -60px 80px -56px var(--_tile-edge), var(--shadow-pop), var(--shadow-control); }
+  .tile:hover .more { grid-template-rows: 1fr; }
+  .tile:hover .tagline { opacity: 1; }
+  .tile:hover .shine { opacity: 1; }
+}
+/* Touch screens have no hover: everything is shown from the start. */
+@media (hover: none) {
+  .more { grid-template-rows: 1fr; }
+  .tagline { opacity: 1; }
+}
+/* Press: the pressable travel, depth 8 → 2. */
+.tile:active { translate: 0 calc(var(--edge-lg) - 2px); box-shadow: 0 2px 0 var(--_tile-edge), var(--shadow-1), var(--shadow-control);
+  transition-duration: var(--dur-press); }
+
+@media (max-width: 599px) { .tile { min-height: 0; } }
+
+/* Night: the pastel tiles are toned down so they do not glare on the dark meadow. */
+:global(html[data-theme='dark']) .tile { filter: brightness(0.84) saturate(0.92); }

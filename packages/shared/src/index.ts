@@ -15,3 +15,4 @@ export * from './billing';
 export * from './privacy';
 export * from './admin';
 export * from './errorReport';
+export * from './text';

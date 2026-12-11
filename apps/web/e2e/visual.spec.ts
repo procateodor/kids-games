@@ -40,7 +40,7 @@ test('the scale at d = 1 (bal-01 at start) and d = 0 (bal-01 balanced)', async (
   await openLevel(page, 'balanta-lui-martinel', 'bal-01', '?perf=normal');
   await idle(page);
   await expect(page.getByTestId('stage')).toHaveScreenshot('scale-d1.png', shot);
-  await tapMove(page, 'TA1', 'pan:right');
+  await tapMove(page, 'T1', 'pan:right');
   await page.waitForTimeout(1600);                                       // the spring is at rest within 1.3 s
   await expect(page.getByTestId('stage')).toHaveScreenshot('scale-d0.png', { ...shot, mask: [page.getByTestId('success-overlay')] });
   await success(page);

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/** Custom properties set from components through `style`, not in a stylesheet. */
+/** Custom properties set from components through `style`, not in a stylesheet. `--_name` is always component-local (D-098). */
 const INLINE = new Set(['--gx', '--gy', '--k', '--lean', '--stage-scale']);
 
 const cssFiles = (dir: string): string[] =>
@@ -15,7 +15,7 @@ describe('stylesheets', () => {
     const tokens = readFileSync(join(import.meta.dirname, '..', '..', '..', 'packages', 'tokens', 'dist', 'tokens.css'), 'utf8');
     const defined = new Set([tokens, ...files.map((f) => readFileSync(f, 'utf8'))].flatMap((s) => [...s.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])));
     const missing = files.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/var\((--[\w-]+)/g)]
-      .map((m) => m[1]!).filter((v) => !defined.has(v) && !INLINE.has(v)).map((v) => `${f.slice(src.length + 1)}: ${v}`));
+      .map((m) => m[1]!).filter((v) => !defined.has(v) && !INLINE.has(v) && !v.startsWith('--_')).map((v) => `${f.slice(src.length + 1)}: ${v}`));
     expect(missing).toEqual([]);
   });
 });

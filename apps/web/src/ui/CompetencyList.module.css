@@ -3,7 +3,5 @@
 .list { list-style: none; margin: 0; padding: 0; }
 .row { display: grid; gap: var(--space-2); min-height: 88px; padding: var(--space-4) 0; border-top: 1px solid var(--border-subtle); }
 .head { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.text { font: var(--type-body); }
-.pending { font: var(--type-small); color: var(--text-tertiary); font-style: italic; margin: 0; }
 .meta, .note { font: var(--type-small); color: var(--text-secondary); margin: 0; }
 .note { margin-top: var(--space-4); }

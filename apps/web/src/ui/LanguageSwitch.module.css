@@ -1,6 +1,0 @@
-.welcome { display: grid; justify-items: center; gap: var(--space-3); margin-top: var(--space-5); }
-.label { font: var(--type-label); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
-.buttons { display: flex; gap: var(--space-4); flex-wrap: wrap; justify-content: center; }
-.big { min-height: 72px; min-width: 12rem; padding: 0 var(--space-5); border-radius: var(--r-md); font: var(--type-button);
-  color: var(--quiet-label); background: var(--quiet-face); border: var(--border-width) solid var(--border-strong); }
-.big[aria-pressed='true'] { background: var(--selected-bg); color: var(--selected-text); border-color: var(--selected-border); }

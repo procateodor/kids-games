@@ -19,9 +19,9 @@ const place = (itemId: string, to: 'left' | 'right' | 'tray'): BalanceAction => 
 describe('number-balance reducer (doc 07 §4.6)', () => {
   it('1. live: an apple on the right in bal-01 balances and wins', () => {
     const cfg = cfgOf('bal-01');
-    const r = run(cfg, [place('TA1', 'right')]);
+    const r = run(cfg, [place('T1', 'right')]);
     expect(r.events).toEqual([
-      expect.objectContaining({ type: 'bal/move', itemId: 'TA1', from: 'tray', to: 'right' }),
+      expect.objectContaining({ type: 'bal/move', itemId: 'T1', from: 'tray', to: 'right' }),
       { type: 'bal/tilt', from: -1, to: 0, left: 1, right: 1, flipped: false },
       { type: 'bal/balanced', total: 1 },
     ]);
@@ -29,16 +29,16 @@ describe('number-balance reducer (doc 07 §4.6)', () => {
   });
   it('2. live: four apples against four win; an overshot pan is fixed by returning one', () => {
     const base = cfgOf('bal-02');
-    const cfg: BalanceConfig = { ...base, items: [...base.items, { id: 'LA4', kind: 'unit', value: 1, at: 'left', locked: true }] };
-    const three = run(cfg, ['TA1', 'TA2', 'TA3'].map((id) => place(id, 'right')));
+    const cfg: BalanceConfig = { ...base, items: [...base.items, { id: 'L4', kind: 'unit', value: 1, at: 'left', locked: true }] };
+    const three = run(cfg, ['T1', 'T2', 'T3'].map((id) => place(id, 'right')));
     expect(three.events.find((e) => e.type === 'bal/tilt')).toMatchObject({ from: -2, to: -1 });
     expect(logic.evaluate(three.state, cfg).solved).toBe(false);
-    expect(logic.evaluate(run(cfg, [place('TA4', 'right')], three.state).state, cfg).solved).toBe(true);
+    expect(logic.evaluate(run(cfg, [place('T4', 'right')], three.state).state, cfg).solved).toBe(true);
     // An overshoot (five on the right): taking one back tilts from +1 to 0 and wins.
     const over: BalanceState = { ...logic.init(cfg),
-      placement: { ...logic.init(cfg).placement, TA1: 'right', TA2: 'right', TA3: 'right', TA4: 'right', TA5: 'right' },
-      order: { left: ['LA1', 'LA2', 'LA3', 'LA4'], right: ['TA1', 'TA2', 'TA3', 'TA4', 'TA5'] } };
-    const back = logic.reduce(over, place('TA5', 'tray'), cfg);
+      placement: { ...logic.init(cfg).placement, T1: 'right', T2: 'right', T3: 'right', T4: 'right', T5: 'right' },
+      order: { left: ['L1', 'L2', 'L3', 'L4'], right: ['T1', 'T2', 'T3', 'T4', 'T5'] } };
+    const back = logic.reduce(over, place('T5', 'tray'), cfg);
     expect(back.events.find((e) => e.type === 'bal/tilt')).toMatchObject({ from: 1, to: 0 });
     expect(logic.evaluate(back.state, cfg).solved).toBe(true);
   });
@@ -53,14 +53,14 @@ describe('number-balance reducer (doc 07 §4.6)', () => {
     const cfg = cfgOf('bal-05');
     const s = logic.init(cfg);
     expect(logic.reduce(s, { type: 'poke', itemId: 'L3' }, cfg)).toEqual({ state: s, events: [{ type: 'bal/poke', itemId: 'L3' }] });
-    expect(logic.reduce(s, { type: 'poke', itemId: 'TA1' }, cfg).events).toEqual([]);
+    expect(logic.reduce(s, { type: 'poke', itemId: 'T1' }, cfg).events).toEqual([]);
     expect(logic.reduce(s, place('L3', 'tray'), cfg).events).toEqual([]);
   });
   it('5. a pan that is not a drop target refuses, same state', () => {
     const cfg = cfgOf('bal-05');
     const s = logic.init(cfg);
-    const r = logic.reduce(s, place('TA1', 'left'), cfg);
-    expect(r.events).toEqual([{ type: 'bal/rejected', itemId: 'TA1', to: 'left', reason: 'not-a-target' }]);
+    const r = logic.reduce(s, place('T1', 'left'), cfg);
+    expect(r.events).toEqual([{ type: 'bal/rejected', itemId: 'T1', to: 'left', reason: 'not-a-target' }]);
     expect(r.state).toBe(s);
   });
   it('6. the eleventh apple and a fourth block are refused as full', () => {
@@ -70,15 +70,15 @@ describe('number-balance reducer (doc 07 §4.6)', () => {
     expect(fits(Array.from({ length: 4 }, () => ({ kind: 'block' as const })))).toBe(false);   // 4 × 96 + 24 = 408 > 404
     const base = cfgOf('bal-07');
     const items = [{ id: 'L20', kind: 'block' as const, value: 20, at: 'left' as const, locked: true }, ...base.items.filter((i) => !i.locked),
-      { id: 'TA11', kind: 'unit' as const, value: 1, at: 'tray' as const, locked: false }];
+      { id: 'T11', kind: 'unit' as const, value: 1, at: 'tray' as const, locked: false }];
     const cfg: BalanceConfig = { ...base, items };
-    const r = run(cfg, Array.from({ length: 11 }, (_, i) => place(`TA${i + 1}`, 'right')));
-    expect(r.events).toEqual([{ type: 'bal/rejected', itemId: 'TA11', to: 'right', reason: 'full' }]);
+    const r = run(cfg, Array.from({ length: 11 }, (_, i) => place(`T${i + 1}`, 'right')));
+    expect(r.events).toEqual([{ type: 'bal/rejected', itemId: 'T11', to: 'right', reason: 'full' }]);
   });
   it('7. moving an item where it already is does nothing', () => {
     const cfg = cfgOf('bal-04');
     const s = logic.init(cfg);
-    expect(logic.reduce(s, place('RA1', 'right'), cfg)).toEqual({ state: s, events: [] });
+    expect(logic.reduce(s, place('R1', 'right'), cfg)).toEqual({ state: s, events: [] });
   });
   it('8. on-request bal-08: placing shows only moves; weighing 2 + 3 balances and wins without a hold', () => {
     const cfg = cfgOf('bal-08');
@@ -134,7 +134,7 @@ describe('number-balance reducer (doc 07 §4.6)', () => {
   });
   it('13. mystery: six apples against the sack balance, then the sack is revealed', () => {
     const cfg = cfgOf('bal-14');
-    const r = run(cfg, Array.from({ length: 6 }, (_, i) => place(`TA${i + 1}`, 'right')));
+    const r = run(cfg, Array.from({ length: 6 }, (_, i) => place(`T${i + 1}`, 'right')));
     expect(types(r.events).slice(-2)).toEqual(['bal/balanced', 'bal/reveal']);
     expect(r.events.at(-1)).toEqual({ type: 'bal/reveal', itemId: 'M1', value: 6 });
   });

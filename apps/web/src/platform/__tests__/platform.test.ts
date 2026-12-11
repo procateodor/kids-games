@@ -127,7 +127,7 @@ describe('offline status (doc 11 §A.6–A.7)', () => {
 
 describe('curriculum registry and competence options', () => {
   it('lists sources and finds competences by id', () => {
-    expect(sources.map((s) => s.id)).toEqual(['et2019', 'mem', 'mat']);
+    expect(sources.map((s) => s.id)).toEqual(['ro.et2019', 'ro.mem', 'ro.mat']);
     const first = allCompetencies()[0]!;
     expect(getCompetency(first.id)).toBe(first);
     expect(getCompetency('nope')).toBeUndefined();
@@ -141,8 +141,18 @@ describe('curriculum registry and competence options', () => {
       lvl(2, [{ ref, alignment: 'direct' }, { ref: 'zz.unknown', alignment: 'proposed' }] as LevelIndexEntry['competencies']),
     ]);
     expect(o).toHaveLength(2);
-    expect(o[0]).toMatchObject({ ref, levels: [1, 2], levelCount: 2, alignment: 'direct', sourceId: 'et2019' });
+    expect(o[0]).toMatchObject({ ref, levels: [1, 2], levelCount: 2, alignment: 'direct', sourceId: 'ro.et2019' });
     expect(o[1]).toMatchObject({ ref: 'zz.unknown', code: 'zz.unknown', text: null, sourceTitle: '', alignment: 'proposed' });
+  });
+  it('carries the verbatim Romanian text and the English gloss of Appendix A (doc 19 §5.5)', () => {
+    const c = getCompetency('ro.mem.cp.2.1')!;
+    expect(c.code).toBe('MEM · CP · 2.1');
+    expect(c.text).toMatch(/\S/);
+    expect(c.glossEn).toMatch(/\S/);
+    expect(c.glossEn).not.toBe(c.text);
+    expect(getCompetency('ro.et2019.A.2.2')).toMatchObject({ code: 'ET 2019 · A 2.2', grades: ['prescolar-3-5', 'prescolar-5-6'], page: 19 });
+    expect(getCompetency('ro.mat.c3.3.1')!.code).toBe('MAT · III · 3.1');
+    for (const x of allCompetencies()) expect(x.text, x.id).toBeTruthy();
   });
   it('writes level ranges', () => {
     expect(rangeText([3, 1, 2, 2, 5, 7, 8])).toBe('1–3, 5, 7–8');

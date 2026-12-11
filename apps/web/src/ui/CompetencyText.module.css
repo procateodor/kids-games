@@ -1,0 +1,7 @@
+.text { font: var(--type-body); }
+.wrap { display: grid; gap: var(--space-1); }
+.gloss { font: var(--type-body); margin: 0; }
+.label { font: var(--type-small); color: var(--text-secondary); }
+.official summary { display: inline-flex; align-items: center; min-height: 44px; font: var(--type-small); font-weight: 700; color: var(--text-link);
+  cursor: pointer; }
+.official[open] summary { margin-bottom: var(--space-1); }

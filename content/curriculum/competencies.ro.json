@@ -1,41 +1,321 @@
 {
   "schemaVersion": 1,
-  "note": "The verbatim official wording (text, page) was in Appendix A of the implementation plan, which was not available to this session. Every entry keeps text null and textStatus 'pending-verbatim' until a person copies the wording from the official document. Never fill these fields from memory (rule 8 of the briefing). See DECISIONS.md D-002.",
-  "sources": {
-    "et2019": {
+  "locale": "ro",
+  "notes": [
+    "Texts are verbatim from the cited PDFs; the only change is normalising cedilla ş/ţ to comma-below ș/ț. Typos in the originals are kept.",
+    "Not checked: whether the 2013/2014 programmes have been amended since. Re-verify against programe.ise.ro / rocnee.eu before public launch.",
+    "status=verified means the wording was read in the PDF. Whether a LEVEL matches a competence is recorded on the level as alignment=direct|proposed and needs review by a practising teacher.",
+    "unofficialEn is our own English gloss of `text`, for readers of the English interface. It is an unofficial translation with no legal or curricular standing; the Romanian `text` is the only authoritative wording, and the interface labels the gloss as „traducere neoficială” / “unofficial translation” wherever it is shown. Official example activities (`officialActivities`) are not translated."
+  ],
+  "sources": [
+    {
+      "id": "ro.et2019",
       "title": "Curriculum pentru educația timpurie (2019)",
-      "act": null,
-      "grades": ["prescolar-3-5", "prescolar-5-6"]
+      "act": "Anexa la OMEN nr. 4.694/2.08.2019",
+      "url": "https://www.edu.ro/sites/default/files/Curriculum%20ET_2019_aug.pdf",
+      "host": "edu.ro (official)",
+      "readOn": "2026-12-10"
     },
-    "mem": {
-      "title": "Programa școlară pentru disciplina Matematică și explorarea mediului, clasa pregătitoare, clasa I și clasa a II-a (2013)",
-      "act": null,
-      "grades": ["clasa-pregatitoare", "clasa-1", "clasa-2"]
+    {
+      "id": "ro.mem",
+      "title": "Programa școlară pentru disciplina Matematică și explorarea mediului — clasa pregătitoare, clasa I și clasa a II-a",
+      "act": "Anexa nr. 2 la OMEN nr. 3418/19.03.2013",
+      "url": "https://www.edums.ro/invprimar/25_Matematica_explorarea_mediului_CP_II_OMEN.pdf",
+      "host": "ISJ Mureș mirror (programe.ise.ro was unreachable); not compared byte-for-byte with the original",
+      "readOn": "2026-12-10"
     },
-    "mat": {
-      "title": "Programa școlară pentru disciplina Matematică, clasele a III-a – a IV-a",
-      "act": null,
-      "grades": ["clasa-3", "clasa-4"]
+    {
+      "id": "ro.mat",
+      "title": "Programa școlară pentru disciplina Matematică — clasele a III-a – a IV-a",
+      "act": "Anexa nr. 2 la OMEN nr. 5003/02.12.2014",
+      "url": "https://www.edums.ro/invprimar/MATEMATICA%20III%20IV%202014.pdf",
+      "host": "ISJ Mureș mirror; not compared byte-for-byte with the original",
+      "readOn": "2026-12-10"
     }
-  },
+  ],
   "competencies": [
-    { "id": "ro.et2019.A.2.2", "source": "et2019", "code": "ET 2019 · A 2.2", "grades": ["prescolar-3-5", "prescolar-5-6"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.et2019.E.1.4", "source": "et2019", "code": "ET 2019 · E 1.4", "grades": ["prescolar-3-5", "prescolar-5-6"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.et2019.E.2.1", "source": "et2019", "code": "ET 2019 · E 2.1", "grades": ["prescolar-3-5", "prescolar-5-6"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.et2019.E.2.2", "source": "et2019", "code": "ET 2019 · E 2.2", "grades": ["prescolar-3-5", "prescolar-5-6"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.cp.1.1", "source": "mem", "code": "MEM · CP · 1.1", "grades": ["clasa-pregatitoare"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.cp.1.4", "source": "mem", "code": "MEM · CP · 1.4", "grades": ["clasa-pregatitoare"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.cp.1.6", "source": "mem", "code": "MEM · CP · 1.6", "grades": ["clasa-pregatitoare"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.cp.2.1", "source": "mem", "code": "MEM · CP · 2.1", "grades": ["clasa-pregatitoare"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.c1.1.2", "source": "mem", "code": "MEM · I · 1.2", "grades": ["clasa-1"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.c1.1.4", "source": "mem", "code": "MEM · I · 1.4", "grades": ["clasa-1"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.c1.1.5", "source": "mem", "code": "MEM · I · 1.5", "grades": ["clasa-1"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.c1.1.6", "source": "mem", "code": "MEM · I · 1.6", "grades": ["clasa-1"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.c1.2.1", "source": "mem", "code": "MEM · I · 2.1", "grades": ["clasa-1"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.c1.4.2", "source": "mem", "code": "MEM · I · 4.2", "grades": ["clasa-1"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.c2.1.5", "source": "mem", "code": "MEM · II · 1.5", "grades": ["clasa-2"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.c2.1.6", "source": "mem", "code": "MEM · II · 1.6", "grades": ["clasa-2"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mem.c2.2.1", "source": "mem", "code": "MEM · II · 2.1", "grades": ["clasa-2"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" },
-    { "id": "ro.mat.c3.3.1", "source": "mat", "code": "MAT · III · 3.1", "grades": ["clasa-3"], "text": null, "page": null, "glossEn": null, "textStatus": "pending-verbatim" }
+    {
+      "id": "ro.et2019.A.2.2",
+      "source": "ro.et2019",
+      "grade": "prescolar",
+      "code": "A 2.2",
+      "text": "Se orientează în spațiu pe baza simțurilor.",
+      "unofficialEn": "Finds their way in space using the senses.",
+      "page": 19,
+      "status": "verified",
+      "domain": "A. Dezvoltarea fizică, a sănătății și igienei personale",
+      "dimension": "2. Conduită senzorio-motorie, pentru orientarea mișcării"
+    },
+    {
+      "id": "ro.et2019.E.1.4",
+      "source": "ro.et2019",
+      "grade": "prescolar",
+      "code": "E 1.4",
+      "text": "Identifică posibile răspunsuri/soluții la întrebări, situații - problemă și provocări din viața proprie și a grupului de colegi",
+      "unofficialEn": "Identifies possible answers or solutions to questions, problem situations and challenges from their own life and that of their group of peers.",
+      "page": 24,
+      "status": "verified",
+      "domain": "E. Dezvoltarea cognitivă și cunoașterea lumii",
+      "dimension": "1. Relații, operații și deducții logice în mediul apropiat"
+    },
+    {
+      "id": "ro.et2019.E.2.1",
+      "source": "ro.et2019",
+      "grade": "prescolar",
+      "code": "E 2.1",
+      "text": "Demonstrează familiarizarea cu conceptul de număr și cu numerația",
+      "unofficialEn": "Shows familiarity with the concept of number and with counting.",
+      "page": 24,
+      "status": "verified",
+      "domain": "E. Dezvoltarea cognitivă și cunoașterea lumii",
+      "dimension": "2. Cunoștințe și deprinderi elementare matematice pentru rezolvarea de probleme și cunoașterea mediului apropiat"
+    },
+    {
+      "id": "ro.et2019.E.2.2",
+      "source": "ro.et2019",
+      "grade": "prescolar",
+      "code": "E 2.2",
+      "text": "Demonstrează familiarizarea cu informații despre mărime, formă, greutate, înălțime, lungime, volum",
+      "unofficialEn": "Shows familiarity with information about size, shape, weight, height, length and volume.",
+      "page": 24,
+      "status": "verified",
+      "domain": "E. Dezvoltarea cognitivă și cunoașterea lumii",
+      "dimension": "2. Cunoștințe și deprinderi elementare matematice pentru rezolvarea de probleme și cunoașterea mediului apropiat"
+    },
+    {
+      "id": "ro.et2019.E.2.4",
+      "source": "ro.et2019",
+      "grade": "prescolar",
+      "code": "E 2.4",
+      "text": "Efectuează operații de seriere, grupare, clasificare, măsurare a obiectelor",
+      "unofficialEn": "Carries out operations of ordering, grouping, classifying and measuring objects.",
+      "page": 24,
+      "status": "verified",
+      "domain": "E. Dezvoltarea cognitivă și cunoașterea lumii",
+      "dimension": "2. Cunoștințe și deprinderi elementare matematice pentru rezolvarea de probleme și cunoașterea mediului apropiat"
+    },
+    {
+      "id": "ro.mem.cp.1.1",
+      "source": "ro.mem",
+      "grade": "clasa-pregatitoare",
+      "code": "1.1",
+      "text": "Recunoașterea și scrierea numerelor în concentrul 0-31",
+      "unofficialEn": "Recognising and writing numbers in the range 0–31.",
+      "page": 4,
+      "status": "verified"
+    },
+    {
+      "id": "ro.mem.cp.1.2",
+      "source": "ro.mem",
+      "grade": "clasa-pregatitoare",
+      "code": "1.2",
+      "text": "Compararea numerelor în concentrul 0-31",
+      "unofficialEn": "Comparing numbers in the range 0–31.",
+      "page": 5,
+      "status": "verified"
+    },
+    {
+      "id": "ro.mem.cp.1.4",
+      "source": "ro.mem",
+      "grade": "clasa-pregatitoare",
+      "code": "1.4",
+      "text": "Efectuarea de adunări și scăderi în concentrul 0-31, prin adăugarea /extragerea a 1-5 elemente dintr-o mulțime dată",
+      "unofficialEn": "Carrying out additions and subtractions in the range 0–31, by adding 1–5 items to a given set or taking 1–5 items out of it.",
+      "page": 6,
+      "status": "verified",
+      "officialActivities": [
+        "compunerea și descompunerea unor mulțimi de obiecte având drept cardinal un număr de elemente mai mic decât 10; mai mic decât 31;",
+        "adăugarea/extragerea de elemente dintr-o mulțime dată, pentru a obține mulțimi „cu tot atâtea elemente”;"
+      ]
+    },
+    {
+      "id": "ro.mem.cp.1.5",
+      "source": "ro.mem",
+      "grade": "clasa-pregatitoare",
+      "code": "1.5",
+      "text": "Efectuarea de adunări repetate/ scăderi repetate prin numărare și reprezentări obiectuale în concentrul 0-31",
+      "unofficialEn": "Carrying out repeated additions and repeated subtractions by counting and with objects, in the range 0–31.",
+      "page": 7,
+      "status": "verified"
+    },
+    {
+      "id": "ro.mem.cp.1.6",
+      "source": "ro.mem",
+      "grade": "clasa-pregatitoare",
+      "code": "1.6",
+      "text": "Utilizarea unor denumiri și simboluri matematice (sumă, total, diferență, =, +. -) în rezolvarea și/sau compunerea de probleme",
+      "unofficialEn": "Using mathematical names and symbols (sum, total, difference, =, +, −) when solving and/or composing problems.",
+      "page": 8,
+      "status": "verified",
+      "note": "„+. -” is a typo in the original. The list has no < or >, so levels tagged for clasa pregătitoare show only „=” in the equation ribbon.",
+      "officialActivities": [
+        "aflarea unui termen necunoscut, folosind metoda balanței;"
+      ]
+    },
+    {
+      "id": "ro.mem.cp.2.1",
+      "source": "ro.mem",
+      "grade": "clasa-pregatitoare",
+      "code": "2.1",
+      "text": "Orientarea și mișcarea în spațiu în raport cu repere/direcții precizate, folosind sintagme de tipul: în, pe, deasupra, dedesubt, lângă, în fața, în spatele, sus, jos, stânga, dreapta, orizontal, vertical, oblic",
+      "unofficialEn": "Orientation and movement in space in relation to stated landmarks or directions, using phrases such as: in, on, above, below, next to, in front of, behind, up, down, left, right, horizontal, vertical, oblique.",
+      "page": 9,
+      "status": "verified",
+      "officialActivities": [
+        "utilizarea unui program simplu de calculator pentru vizualizarea unor deplasări în plan;",
+        "jocuri de deplasare a mașinilor către diverse puncte, în funcție de anumite cerințe",
+        "jocuri cu mașinuțe într-un labirint"
+      ]
+    },
+    {
+      "id": "ro.mem.cp.4.2",
+      "source": "ro.mem",
+      "grade": "clasa-pregatitoare",
+      "code": "4.2",
+      "text": "Identificarea relațiilor de tipul „dacă... atunci…” între două evenimente succesive",
+      "unofficialEn": "Identifying relations of the type “if … then …” between two successive events.",
+      "page": 15,
+      "status": "verified"
+    },
+    {
+      "id": "ro.mem.c1.1.2",
+      "source": "ro.mem",
+      "grade": "clasa-1",
+      "code": "1.2",
+      "text": "Compararea numerelor în concentrul 0-100",
+      "unofficialEn": "Comparing numbers in the range 0–100.",
+      "page": 5,
+      "status": "verified",
+      "officialActivities": [
+        "scrierea rezultatelor obținute prin comparare, utilizând semnele <, >, =;"
+      ]
+    },
+    {
+      "id": "ro.mem.c1.1.4",
+      "source": "ro.mem",
+      "grade": "clasa-1",
+      "code": "1.4",
+      "text": "Efectuarea de adunări și scăderi, mental și în scris, în concentrul 0-100, recurgând frecvent la numărare",
+      "unofficialEn": "Carrying out additions and subtractions, mentally and in writing, in the range 0–100, frequently resorting to counting.",
+      "page": 6,
+      "status": "verified",
+      "officialActivities": [
+        "compunerea și descompunerea numerelor în concentrul 0 – 100, folosind obiecte, desene și numere;"
+      ]
+    },
+    {
+      "id": "ro.mem.c1.1.5",
+      "source": "ro.mem",
+      "grade": "clasa-1",
+      "code": "1.5",
+      "text": "Efectuarea de adunări repetate/ scăderi repetate prin numărare și reprezentări obiectuale în concentrul 0-100",
+      "unofficialEn": "Carrying out repeated additions and repeated subtractions by counting and with objects, in the range 0–100.",
+      "page": 7,
+      "status": "verified"
+    },
+    {
+      "id": "ro.mem.c1.1.6",
+      "source": "ro.mem",
+      "grade": "clasa-1",
+      "code": "1.6",
+      "text": "Utilizarea unor denumiri și simboluri matematice (termen, sumă, total, diferență, <, >, =, +. -) în rezolvarea și/sau compunerea de probleme",
+      "unofficialEn": "Using mathematical names and symbols (term, sum, total, difference, <, >, =, +, −) when solving and/or composing problems.",
+      "page": 8,
+      "status": "verified",
+      "note": "„+. -” is a typo in the original.",
+      "officialActivities": [
+        "aflarea unui termen necunoscut, folosind metoda balanței;"
+      ]
+    },
+    {
+      "id": "ro.mem.c1.2.1",
+      "source": "ro.mem",
+      "grade": "clasa-1",
+      "code": "2.1",
+      "text": "Orientarea și mișcarea în spațiu în raport cu repere/direcții date folosind sintagme de tipul: în, pe, deasupra, dedesubt, lângă, în față, în spate, stânga, dreapta, orizontal, vertical, oblic , interior, exterior,",
+      "unofficialEn": "Orientation and movement in space in relation to given landmarks or directions, using phrases such as: in, on, above, below, next to, in front, behind, left, right, horizontal, vertical, oblique, inside, outside.",
+      "page": 9,
+      "status": "verified",
+      "note": "Spacing and trailing comma as in the original. The clasa I list names stânga/dreapta but not sus/jos.",
+      "officialActivities": [
+        "jocuri care necesită orientarea în tabele și folosirea cuvintelor „rând” și „coloană”;"
+      ]
+    },
+    {
+      "id": "ro.mem.c1.4.2",
+      "source": "ro.mem",
+      "grade": "clasa-1",
+      "code": "4.2",
+      "text": "Identificarea unor consecințe ale unor acțiuni, fenomene, procese simple",
+      "unofficialEn": "Identifying consequences of simple actions, phenomena and processes.",
+      "page": 15,
+      "status": "verified"
+    },
+    {
+      "id": "ro.mem.c2.1.4",
+      "source": "ro.mem",
+      "grade": "clasa-2",
+      "code": "1.4",
+      "text": "Efectuarea de adunări și scăderi, mental și în scris, în concentrul 0-1000, recurgând la numărare și/sau grupare ori de câte ori este necesar",
+      "unofficialEn": "Carrying out additions and subtractions, mentally and in writing, in the range 0–1000, resorting to counting and/or grouping whenever necessary.",
+      "page": 6,
+      "status": "verified"
+    },
+    {
+      "id": "ro.mem.c2.1.5",
+      "source": "ro.mem",
+      "grade": "clasa-2",
+      "code": "1.5",
+      "text": "Efectuarea de înmulțiri și împărțiri în concentrul 0-1000 prin adunări/scăderi repetate",
+      "unofficialEn": "Carrying out multiplications and divisions in the range 0–1000 through repeated additions and subtractions.",
+      "page": 7,
+      "status": "verified"
+    },
+    {
+      "id": "ro.mem.c2.1.6",
+      "source": "ro.mem",
+      "grade": "clasa-2",
+      "code": "1.6",
+      "text": "Utilizarea unor denumiri și simboluri matematice (sumă, total, termenii unei sume, diferență, rest, descăzut, scăzător, produs, factorii unui produs, cât, deîmpărțit, împărțitor, <, >, =, +, -, ·, :) în rezolvarea și/sau compunerea de probleme",
+      "unofficialEn": "Using mathematical names and symbols (sum, total, terms of a sum, difference, remainder, minuend, subtrahend, product, factors of a product, quotient, dividend, divisor, <, >, =, +, −, ·, :) when solving and/or composing problems.",
+      "page": 8,
+      "status": "verified",
+      "officialActivities": [
+        "aflarea unui termen necunoscut, folosind metoda balanței, proba adunării/scăderii sau prin încercării;"
+      ]
+    },
+    {
+      "id": "ro.mem.c2.2.1",
+      "source": "ro.mem",
+      "grade": "clasa-2",
+      "code": "2.1",
+      "text": "Localizarea unor obiecte prin stabilirea unor coordonate în raport cu un sistem de referință dat, folosind sintagmele învățate",
+      "unofficialEn": "Locating objects by establishing coordinates in relation to a given reference system, using the phrases learnt.",
+      "page": 9,
+      "status": "verified"
+    },
+    {
+      "id": "ro.mat.c3.3.1",
+      "source": "ro.mat",
+      "grade": "clasa-3",
+      "code": "3.1",
+      "text": "Localizarea unor obiecte în spațiu și în reprezentări, în situații familiare",
+      "unofficialEn": "Locating objects in space and in representations, in familiar situations.",
+      "page": 9,
+      "status": "verified"
+    },
+    {
+      "id": "ro.mat.c3.5.1",
+      "source": "ro.mat",
+      "grade": "clasa-3",
+      "code": "5.1",
+      "text": "Utilizarea terminologiei specifice și a unor simboluri matematice în rezolvarea și/sau compunerea de probleme cu raționamente simple",
+      "unofficialEn": "Using specific terminology and mathematical symbols when solving and/or composing problems with simple reasoning.",
+      "page": 12,
+      "status": "verified",
+      "officialActivities": [
+        "aflarea unui termen necunoscut, folosind metoda balanței sau prin efectuarea probei adunării/ scăderii"
+      ]
+    }
   ]
 }

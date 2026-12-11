@@ -44,7 +44,7 @@ for (const [game, id] of [['drumul-lui-tup', 'nav-01'], ['balanta-lui-martinel',
     expect(await axe(page)).toEqual([]);
     if (id === 'nav-01') for (let i = 0; i < 2; i++) await act(page, () => page.keyboard.press('ArrowRight'));
     else {
-      await page.getByTestId('item-TA1').focus();
+      await page.getByTestId('item-T1').focus();
       await page.keyboard.press('Enter');
       await act(page, () => page.keyboard.press('ArrowRight'));
     }
@@ -89,9 +89,9 @@ test('keyboard only: nav-01 from the game page to the success overlay', async ({
 test('keyboard only: bal-01 from the game page to the success overlay', async ({ page }) => {
   test.setTimeout(60_000);
   await launchByKeyboard(page, 'balanta-lui-martinel', 'bal-01');
-  await tabTo(page, 'item-TA1');
+  await tabTo(page, 'item-T1');
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('item-TA1')).toHaveAttribute('data-state', 'selected');
+  await expect(page.getByTestId('item-T1')).toHaveAttribute('data-state', 'selected');
   await act(page, () => page.keyboard.press('ArrowRight'));
   await success(page);
   await expect(page.getByTestId('success-overlay').locator(':focus')).toHaveCount(1);
