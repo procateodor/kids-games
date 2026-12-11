@@ -1,0 +1,23 @@
+{
+  "nav": {
+    "arrow": {
+      "up": "Arrow pointing up",
+      "down": "Arrow pointing down",
+      "left": "Arrow pointing left",
+      "right": "Arrow pointing right"
+    },
+    "times": {
+      "2": "twice",
+      "3": "three times",
+      "4": "four times"
+    },
+    "withTimes": "{{arrow}}, {{times}}",
+    "slot": "Place {{n}}: {{arrow}}. Press to take it out.",
+    "slotEmpty": "Place {{n}}, empty",
+    "dropOn": "Put the arrow in place {{n}}",
+    "run": "Go",
+    "track": "The plan",
+    "palette": "The arrows",
+    "dpad": "The directions"
+  }
+}

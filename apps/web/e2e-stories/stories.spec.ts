@@ -15,6 +15,9 @@ for (const theme of ['light', 'dark', 'contrast'])
         await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=theme:${theme};locale:${locale}`);
         await page.locator('#storybook-root > *').first().waitFor();
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        // Entrances fade from opacity 0: wait for every finite animation before measuring contrast.
+        await page.waitForFunction(() =>
+          document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity));
         // The workbench's own accessibility addon may be running axe at the same moment: retry.
         let result: Awaited<ReturnType<AxeBuilder['analyze']>> | undefined;
         for (let attempt = 0; attempt < 5 && !result; attempt++) {

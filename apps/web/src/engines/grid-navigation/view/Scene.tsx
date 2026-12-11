@@ -1,0 +1,293 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, useMotionValue, useTransform } from 'motion/react';
+import { useTranslation } from 'react-i18next';
+import type { SceneProps } from '@/engine-kit/types';
+import { useStage } from '@/engine-kit/stage/StageContext';
+import { bindAudio } from '@/engine-kit/stage/play';
+import { useAnchor } from '@/engine-kit/anchors/AnchorRegistry';
+import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
+import { DropZones } from '@/engine-kit/input/DropZones';
+import { Draggable } from '@/engine-kit/input/Draggable';
+import { useTap } from '@/engine-kit/input/useTap';
+import { StageButton } from '@/engine-kit/hud/StageButton';
+import { useDirectorEnv } from '@/engine-kit/host/useDirectorEnv';
+import { useAudio } from '@/platform/audio/useAudio';
+import { useLocale } from '@/platform/i18n/useLocale';
+import type { NavConfig } from '../schema';
+import { parseMap } from '../logic/parseMap';
+import { describe } from '../logic/describe';
+import { cmdKey, type Cell, type Command, type NavAction, type NavEvent, type NavState } from '../logic/types';
+import { navDirector, type NavCtx } from './director';
+import { DPAD, feetAt, layoutFor, PALETTE, PALETTE_ORDER, RUN, slotRect } from './layout';
+import { BurrowArt, CarrotArt, ObstacleArt, TileArt } from './art';
+import { CommandArt } from './CommandBlock';
+import css from './Scene.module.css';
+
+type Props = SceneProps<NavConfig, NavState, NavAction, NavEvent>;
+
+/** „Drumul lui Țup”: board, Țup, goal and carrots; the D-pad (direct) or the plan, palette and Run (program). */
+export function Scene({ level, state, interactive, busy, dispatch, registerDirector }: Props) {
+  const config = level.config;
+  const pm = parseMap(config.map);
+  const layout = useMemo(() => layoutFor(config), [config]);
+  const { t } = useTranslation('games');
+  const { locale } = useLocale();
+  const env = useDirectorEnv(config.control.speakDirections);
+  const audioApi = useAudio();
+  const stage = useStage();
+  const c = layout.cell;
+
+  // Țup's position is director-owned (doc 06 §4.1): set from state on mount and whenever the queue is idle.
+  const start = feetAt(layout, state.actor);
+  const tup = {
+    x: useMotionValue(start.x), y: useMotionValue(start.y), face: useMotionValue(state.actor.facing === 'left' ? -1 : 1),
+    lift: useMotionValue(0), sx: useMotionValue(1), sy: useMotionValue(1), opacity: useMotionValue(1),
+  };
+  const w = 0.93 * c;
+  const h = 1.2 * c;
+  const left = useTransform(tup.x, (v) => v - w / 2);
+  const top = useTransform(tup.y, (v) => v - h);
+  useEffect(() => {
+    if (busy) return;
+    const p = feetAt(layout, state.actor);
+    tup.x.set(p.x); tup.y.set(p.y); tup.lift.set(0); tup.sx.set(1); tup.sy.set(1); tup.opacity.set(1);
+    tup.face.set(state.actor.facing === 'left' ? -1 : 1);
+  }, [busy, state.actor, layout]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [active, setActive] = useState<number | null>(null);
+  const [done, setDone] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [paws, setPaws] = useState<Cell[]>([]);
+  useEffect(() => { if (!busy) { setRunning(false); setActive(null); } }, [busy]);
+  const root = useRef<HTMLDivElement>(null);
+  const el = useCallback((id: string) => root.current?.querySelector<HTMLElement>(`[data-el="${CSS.escape(id)}"]`) ?? null, []);
+
+  const ctxRef = useRef<Omit<NavCtx, 'audio'>>(null as never);
+  ctxRef.current = {
+    ...env, config, layout, tup, el, flip: stage.flip, setActive, setDone, setRunning,
+    addPaw: (cell) => setPaws((p) => [...p, cell].slice(-30)),
+    pulse: (id) => {
+      const target = id === 'slots' ? root.current?.querySelectorAll<HTMLElement>('[data-empty-slot]') : root.current?.querySelectorAll<HTMLElement>(`[data-pulse="${id}"]`);
+      target?.forEach((n, i) => n.animate([{ scale: 1 }, { scale: 1.08 }, { scale: 1 }], { duration: 300, delay: i * 40 }));
+    },
+  };
+  useEffect(() => {
+    registerDirector((e, signal) => navDirector({ ...ctxRef.current, audio: bindAudio(audioApi, signal) }, e, signal));
+  }, [registerDirector, audioApi]);
+
+  // Keyboard (doc 06 §9): arrows move or append; Enter runs; Backspace removes the last block.
+  useEffect(() => {
+    if (!interactive) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const dir = ({ ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' } as const)[e.key as 'ArrowUp'];
+      if (dir) {
+        const command = config.control.palette.find((p) => p.dir === dir && p.times === 1);
+        if (!command) return;
+        e.preventDefault();
+        dispatch(config.control.mode === 'direct' ? { type: 'move', command } : { type: 'append', command });
+      } else if (config.control.mode === 'program' && e.key === 'Enter' && (e.target as HTMLElement)?.tagName !== 'BUTTON') {
+        e.preventDefault(); dispatch({ type: 'run' });
+      } else if (config.control.mode === 'program' && e.key === 'Backspace' && state.program.length) {
+        e.preventDefault(); dispatch({ type: 'removeAt', index: state.program.length - 1 });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [interactive, config, dispatch, state.program.length]);
+
+  const arrowLabel = (cmd: Command) => cmd.times > 1
+    ? t('nav.withTimes', { arrow: t(`nav.arrow.${cmd.dir}`), times: t(`nav.times.${cmd.times as 2 | 3 | 4}`) })
+    : t(`nav.arrow.${cmd.dir}`);
+  const missing = state.collected.filter((v) => !v).length;
+  const actorAway = state.actor.col !== pm.start.col || state.actor.row !== pm.start.row;
+  const tupAnchor = useAnchor('actor');
+  const mascotAnchor = useAnchor('mascot');
+  const trackAnchor = useAnchor('track');
+
+  return (
+    <div ref={root} className={css.scene} data-mode={config.control.mode}>
+      {/* the board */}
+      <div className={css.board} role="img" aria-label={describe(state, config, locale)}
+        style={{ left: layout.origin.x - 12, top: layout.origin.y - 4, width: layout.cols * c + 24, height: layout.rows * c + 24 }} />
+      {config.map.flatMap((row, r) => [...row].map((ch, col) => {
+        const kind = pm.blocked[`${col},${r}`];
+        const x = layout.origin.x + col * c;
+        const y = layout.origin.y + r * c;
+        return (
+          <CellView key={`${col},${r}`} x={x} y={y} c={c} col={col} row={r} kind={ch === '_' ? 'void' : kind}
+            alt={(col + r) % 2 === 1} startMarker={ch === 'S' && actorAway} />
+        );
+      }))}
+      {paws.map((p, i) => {
+        const q = { x: layout.origin.x + (p.col + 0.5) * c, y: layout.origin.y + (p.row + 0.5) * c };
+        return <span key={i} className={css.paw} style={{ left: q.x - 0.09 * c, top: q.y - 0.05 * c, width: 0.18 * c, height: 0.18 * c }} />;
+      })}
+      {/* goal and carrots */}
+      <GoalView kind={pm.goal.kind} cell={pm.goal} layout={layout} missing={missing} needAll={config.rules.collectAllBeforeGoal && pm.collectibles.length > 0} />
+      {pm.collectibles.map((cell, i) => (
+        <Collectible key={i} index={i} cell={cell} c={c} origin={layout.origin} collected={state.collected[i] ?? false}
+          signOffset={{ x: (pm.goal.col - cell.col) * c + 0.35 * c, y: (pm.goal.row - cell.row) * c - 0.35 * c }} speed={env.speed} />
+      ))}
+      {/* Țup */}
+      <motion.div ref={tupAnchor} className={css.tup} style={{ x: left, y: top, width: w, height: h, opacity: tup.opacity, zIndex: 10 + state.actor.row }}
+        data-testid="tup" data-cell={`${state.actor.col},${state.actor.row}`}>
+        <div className={css.tupShadow} />
+        <motion.div style={{ scaleX: tup.face, position: 'absolute', inset: 0 }}>
+          <motion.div ref={mascotAnchor} style={{ y: tup.lift, scaleX: tup.sx, scaleY: tup.sy, transformOrigin: '50% 100%', position: 'absolute', inset: 0 }}>
+            <CharacterRenderer character="tup" size={h} idle={!busy} />
+          </motion.div>
+        </motion.div>
+      </motion.div>
+
+      {config.control.mode === 'direct' ? (
+        <div className={css.dpadPlate} data-testid="dpad">
+          {config.control.palette.map((cmd) => (
+            <PadButton key={cmd.dir} command={cmd} label={arrowLabel(cmd)} disabled={!interactive} onTap={() => dispatch({ type: 'move', command: cmd })} />
+          ))}
+        </div>
+      ) : (
+        <>
+          <div ref={trackAnchor} className={css.trackPlate} data-running={running || undefined} />
+          <ol className={css.track} aria-label={t('nav.track')} data-running={running || undefined} data-el="track">
+            {Array.from({ length: config.control.slots ?? 0 }, (_, i) => {
+              const cmd = state.program[i];
+              const r = slotRect(i);
+              const failed = state.lastRun?.outcome === 'bumped' && state.lastRun.failedIndex === i;
+              return (
+                <li key={i}>
+                  {cmd ? (
+                    <TrackBlock index={i} command={cmd} rect={r} label={t('nav.slot', { n: i + 1, arrow: arrowLabel(cmd) })}
+                      mark={active === i ? 'active' : failed ? 'failed' : null} dim={running && i < done && active !== i}
+                      disabled={!interactive} onTap={() => dispatch({ type: 'removeAt', index: i })} />
+                  ) : (
+                    <EmptySlot index={i} rect={r} label={t('nav.slotEmpty', { n: i + 1 })} />
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          <DropZones zones={Array.from({ length: config.control.slots ?? 0 }, (_, i) => {
+            const r = slotRect(i);
+            return { id: `slot:${i}`, rect: { x: r.x, y: r.y, w: r.w, h: r.h }, magnet: 24, accepts: () => true, look: 'slot' as const, label: t('nav.dropOn', { n: i + 1 }) };
+          })} />
+          <StageButton rect={RUN} variant="success" icon="play" iconSize={56} ariaLabel={t('nav.run')} anchor="run" disabled={!interactive}
+            onTap={() => dispatch({ type: 'run' })} data-testid="run-button" className={running ? css.runRunning : undefined} />
+          <span data-pulse="run" className={css.runPulse} style={{ left: RUN.x, top: RUN.y, width: RUN.w, height: RUN.h }} />
+          <div className={css.dock} data-running={running || undefined} />
+          <div className={css.palette} role="group" aria-label={t('nav.palette')} data-running={running || undefined}>
+            {paletteOrder(config.control.palette).map((cmd, i) => {
+              const full = state.program.length >= (config.control.slots ?? 0);
+              return (
+                <Draggable key={cmdKey(cmd)} id={`command:${cmdKey(cmd)}`} flipId={`command:${cmdKey(cmd)}`} anchor={`command:${cmdKey(cmd)}`}
+                  home={{ x: PALETTE.x + i * (PALETTE.size + PALETTE.gap), y: PALETTE.y }} width={128} height={128} disabled={!interactive}
+                  label={arrowLabel(cmd)} z={30} className={css.paletteItem}
+                  onTap={() => dispatch({ type: 'append', command: cmd })}
+                  onDrop={(zone) => {
+                    if (!zone?.startsWith('slot:')) return false;
+                    dispatch({ type: 'insert', command: cmd, index: Number(zone.slice(5)) });
+                    return !full;
+                  }}>
+                  <span data-pulse="palette" style={{ display: 'block' }}><CommandArt command={cmd} size={128} /></span>
+                </Draggable>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Palette order: left, up, down, right, then multi-hop blocks in file order (doc 06 §5.2). */
+function paletteOrder(palette: Command[]): Command[] {
+  const singles = PALETTE_ORDER.flatMap((d) => palette.filter((p) => p.dir === d && p.times === 1));
+  return [...singles, ...palette.filter((p) => p.times > 1)];
+}
+
+function CellView({ x, y, c, col, row, kind, alt, startMarker }: { x: number; y: number; c: number; col: number; row: number; kind?: string; alt: boolean; startMarker: boolean }) {
+  const anchor = useAnchor(kind ? undefined : `cell:${col},${row}`);
+  if (kind === 'void') return null;
+  return (
+    <>
+      <div ref={anchor} className={css.tile} style={{ left: x, top: y, width: c, height: c, zIndex: row }} aria-hidden="true">
+        {kind === 'pond' ? <ObstacleArt kind="pond" /> : <TileArt alt={alt} />}
+        {startMarker && <span className={css.startMarker} />}
+      </div>
+      {kind && kind !== 'pond' && (
+        <div data-el={`obstacle:${col},${row}`} className={css.obstacle} aria-hidden="true"
+          style={{ left: x + 0.1 * c, top: y + 0.05 * c, width: 0.8 * c, height: 0.8 * c, zIndex: 10 + row }}>
+          <ObstacleArt kind={kind as 'rock'} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function GoalView({ kind, cell, layout, missing, needAll }: { kind: 'carrot' | 'burrow'; cell: Cell; layout: ReturnType<typeof layoutFor>; missing: number; needAll: boolean }) {
+  const anchor = useAnchor('goal');
+  const c = layout.cell;
+  const x = layout.origin.x + cell.col * c;
+  const y = layout.origin.y + cell.row * c;
+  const size = kind === 'carrot' ? { w: 0.5 * c, h: 0.72 * c } : { w: 0.9 * c, h: 0.7 * c };
+  return (
+    <div ref={anchor} data-el="goal" className={css.goal} aria-hidden="true" data-testid="goal"
+      style={{ left: x + (c - size.w) / 2, top: y + c * 0.5 - size.h * 0.55, width: size.w, height: size.h, zIndex: 9 + cell.row }}>
+      {kind === 'carrot' ? <CarrotArt /> : <BurrowArt />}
+      {kind === 'burrow' && needAll && (
+        <span className={css.sign} style={{ width: 0.26 * c, height: 0.26 * c, fontSize: 0.18 * c }} data-testid="burrow-sign">{missing > 0 ? missing : '✓'}</span>
+      )}
+    </div>
+  );
+}
+
+function Collectible({ index, cell, c, origin, collected, signOffset, speed }: {
+  index: number; cell: Cell; c: number; origin: { x: number; y: number }; collected: boolean; signOffset: { x: number; y: number }; speed: number;
+}) {
+  const anchor = useAnchor(`collectible:${index}`);
+  return (
+    <motion.div ref={anchor} className={css.collectible} aria-hidden="true" data-testid={`collectible-${index}`} data-collected={collected || undefined}
+      style={{ left: origin.x + (cell.col + 0.5) * c - 0.18 * c, top: origin.y + (cell.row + 0.5) * c - 0.3 * c, width: 0.36 * c, height: 0.52 * c, zIndex: 8 + cell.row }}
+      initial={false}
+      animate={collected
+        ? { scale: [1, 1.3, 0.4], opacity: [1, 1, 0], x: [0, 0, signOffset.x], y: [0, -0.2 * c, signOffset.y], transition: { duration: 0.52 * speed, times: [0, 0.2, 1] } }
+        : { scale: 1, opacity: 1, x: 0, y: 0, transition: { duration: 0.26 * speed, delay: 0.08 * index } }}>
+      <CarrotArt />
+    </motion.div>
+  );
+}
+
+function PadButton({ command, label, disabled, onTap }: { command: Command; label: string; disabled: boolean; onTap(): void }) {
+  const tap = useTap(onTap, { disabled });
+  const anchor = useAnchor(`command:${cmdKey(command)}`);
+  const p = DPAD[command.dir];
+  return (
+    <button ref={anchor} type="button" className={css.padButton} aria-label={label} aria-disabled={disabled || undefined}
+      data-testid={`command-block-${cmdKey(command)}`} style={{ left: p.x - 64, top: p.y - 64 }} {...tap}>
+      <CommandArt command={command} size={128} />
+    </button>
+  );
+}
+
+function TrackBlock({ index, command, rect, label, mark, dim, disabled, onTap }: {
+  index: number; command: Command; rect: { x: number; y: number; w: number; h: number }; label: string;
+  mark: 'active' | 'failed' | null; dim: boolean; disabled: boolean; onTap(): void;
+}) {
+  const tap = useTap(onTap, { disabled });
+  const anchor = useAnchor(`slot:${index}`);
+  const { flip } = useStage();
+  return (
+    <button type="button" ref={(e) => { anchor(e); flip.register(`block:${index}`, e); }} data-el={`block:${index}`} data-pulse="blocks"
+      className={css.trackBlock} aria-label={label} aria-disabled={disabled || undefined} data-testid={`track-block-${index}`}
+      style={{ left: rect.x + 4, top: rect.y + 4, opacity: dim ? 0.6 : 1 }} {...tap}>
+      <CommandArt command={command} size={96} mark={mark} />
+    </button>
+  );
+}
+
+function EmptySlot({ index, rect, label }: { index: number; rect: { x: number; y: number; w: number; h: number }; label: string }) {
+  const anchor = useAnchor(`slot:${index}`);
+  return <span ref={anchor} className={css.emptySlot} data-empty-slot aria-label={label} role="img"
+    style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>{index + 1}</span>;
+}

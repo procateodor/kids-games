@@ -15,6 +15,8 @@ export interface UseDragOptions {
   home: { x: number; y: number };
   disabled?: boolean;
   onPick?(): void;
+  /** When given, a tap (or Enter/Space) calls this instead of selecting the item for tap-to-move. */
+  onTap?(): void;
   /** Return true when the drop was accepted (the item will be re-laid out); otherwise it springs home. */
   onDrop(zoneId: string | null): boolean | void;
 }
@@ -103,7 +105,7 @@ export function useDrag(o: UseDragOptions) {
       const active = pointerPolicy.isActive(e.pointerId, owner);
       pointerPolicy.release(e.pointerId);
       if (!d || !active) { if (d?.dragging) { ctx.setCandidate(null); setState('idle'); goHome(); } return; }
-      if (!d.dragging) { setState((s) => (s === 'held' ? 'idle' : s)); toggleSelect(); return; }
+      if (!d.dragging) { setState((s) => (s === 'held' ? 'idle' : s)); if (opts.current.onTap) opts.current.onTap(); else toggleSelect(); return; }
       const p = stage.toStage(e.clientX, e.clientY);
       const zone = ctx.candidateAt(p, opts.current.id) ?? ctx.refusingAt(p, opts.current.id);
       ctx.setCandidate(null);
@@ -120,7 +122,10 @@ export function useDrag(o: UseDragOptions) {
     onLostPointerCapture(e: PointerEvent<HTMLElement>) {
       if (g.current?.dragging && g.current.pointerId === e.pointerId) bind.onPointerCancel(e);
     },
-    onClick(e: MouseEvent<HTMLElement>) { if (e.detail === 0 && !opts.current.disabled) toggleSelect(); },
+    onClick(e: MouseEvent<HTMLElement>) {
+      if (e.detail !== 0 || opts.current.disabled) return;
+      if (opts.current.onTap) opts.current.onTap(); else toggleSelect();
+    },
     onKeyDown(e: KeyboardEvent<HTMLElement>) { if (e.key === 'Escape' && isSelected) { e.stopPropagation(); ctx.selected?.deselect(); } },
   }), [stage, ctx, isSelected]); // eslint-disable-line react-hooks/exhaustive-deps
 

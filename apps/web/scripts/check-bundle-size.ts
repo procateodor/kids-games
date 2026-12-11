@@ -21,10 +21,13 @@ const fails: string[] = [];
 console.log(`initial JS  ${kb(initial)} (budget 230 kB)`);
 if (initial > 230 * 1024) fails.push('initial JS over budget');
 
+// An engine's own cost: what its chunk adds once the host (the Play route and the engine kit) is loaded.
+const playKey = Object.keys(manifest).find((k) => /src\/screens\/Play\.tsx$/.test(k));
+const loaded = new Set([...closure(entry), ...(playKey ? closure(playKey) : [])]);
 for (const [key, chunk] of Object.entries(manifest)) {
   const m = key.match(/src\/engines\/([^/]+)\/index\.ts$/);
   if (!m) continue;
-  const own = [...closure(key)].filter((k) => !closure(entry).has(k)).reduce((s, k) => s + gz(manifest[k]!.file), 0);
+  const own = [...closure(key)].filter((k) => !loaded.has(k)).reduce((s, k) => s + gz(manifest[k]!.file), 0);
   console.log(`engine ${m[1]}  ${kb(own)} (budget 70 kB)  ${chunk.file}`);
   if (own > 70 * 1024) fails.push(`engine ${m[1]} over budget`);
 }

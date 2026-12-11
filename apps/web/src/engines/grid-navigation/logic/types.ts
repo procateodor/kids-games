@@ -1,0 +1,46 @@
+import type { Command, Direction } from '../schema';
+
+export type { Command, Direction };
+export interface Cell { col: number; row: number }
+export type BlockedKind = 'rock' | 'bush' | 'pond' | 'void';
+export interface ParsedMap {
+  cols: number; rows: number;
+  start: Cell;
+  goal: Cell & { kind: 'carrot' | 'burrow' };
+  collectibles: Cell[];
+  blocked: Record<string, BlockedKind>;
+}
+
+export interface NavState {
+  actor: Cell & { facing: 'left' | 'right' };
+  collected: boolean[];
+  program: Command[];
+  status: 'playing' | 'won';
+  lastRun: null | { outcome: 'won' | 'bumped' | 'short'; failedIndex: number | null };
+}
+
+export type NavAction =
+  | { type: 'move'; command: Command }
+  | { type: 'append'; command: Command }
+  | { type: 'insert'; command: Command; index: number }
+  | { type: 'removeAt'; index: number }
+  | { type: 'run' };
+
+export type NavEvent =
+  | { type: 'nav/hop'; from: Cell; to: Cell; dir: Direction }
+  | { type: 'nav/bump'; at: Cell; dir: Direction; into: BlockedKind | 'edge' }
+  | { type: 'nav/collect'; index: number; at: Cell; remaining: number }
+  | { type: 'nav/burrow-closed'; missing: number }
+  | { type: 'nav/arrive'; goal: 'carrot' | 'burrow' }
+  | { type: 'nav/program-changed'; change: 'add' | 'remove'; index: number; command: Command }
+  | { type: 'nav/run-start'; length: number }
+  | { type: 'nav/step-start'; index: number; command: Command }
+  | { type: 'nav/step-end'; index: number }
+  | { type: 'nav/run-end'; outcome: 'won' | 'bumped' | 'short'; failedIndex: number | null }
+  | { type: 'nav/return'; from: Cell; to: Cell }
+  | { type: 'nav/reset-collectibles' };
+
+export const DIRS: Record<Direction, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+/** A command is identified by `dir` when `times` is 1, otherwise `dir*times` (doc 06 §3). */
+export const cmdKey = (c: Command): string => (c.times === 1 ? c.dir : `${c.dir}*${c.times}`);
+export const sameCommand = (a: Command, b: Command) => a.dir === b.dir && a.times === b.times;

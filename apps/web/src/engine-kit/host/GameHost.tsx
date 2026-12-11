@@ -53,7 +53,7 @@ const isShared = (e: EngineEventBase): e is SharedEvent => e.type === 'feedback/
 export function GameHost(props: GameHostProps) {
   const { level } = props.loaded;
   return (
-    <div className={css.host} data-testid="game-host" data-mode={props.mode ?? 'play'}>
+    <div className={css.host} data-testid="game-host" data-mode={props.mode ?? 'play'} id="game-host">
       <Backdrop theme={((level.config as { theme?: string }).theme ?? 'meadow-morning') as ThemeId} animated={props.mode !== 'preview'} />
       <AudioScope engineId={level.engine}>
         <Stage label={`${level.title.ro}`}>
@@ -94,8 +94,11 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
   const [teacher, setTeacher] = useState(false);
   const [overlay, setOverlay] = useState(false);
   const [gate, setGate] = useState(false);
+  /** What the intro is waiting for, exposed to the end-to-end tests: the gate, or a skippable intro. */
+  const [introStage, setIntroStage] = useState<'none' | 'gate' | 'skippable'>('none');
   const [demoActive, setDemoActive] = useState(false);
   const [live, setLive] = useState('');
+  const [accepted, setAccepted] = useState(0);
   const confetti = useRef<HTMLCanvasElement>(null);
   const introMode = useRef<'full' | 'quiet'>('full');
   const gatePassed = useRef(false);
@@ -161,6 +164,7 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
     idle.reset();
     setNudge(false);
     setBubble(null);
+    setAccepted((n) => n + 1);
     sessionDispatch({
       type: 'STEP', state: step.state,
       counts: { moves: step.counts?.moves ?? 0, runs: step.counts?.runs ?? 0 },
@@ -209,7 +213,8 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
       const id = setTimeout(() => sessionDispatch({ type: 'INTRO_DONE', now: performance.now() }), 300);
       return () => clearTimeout(id);
     }
-    if (audio.locked && !gatePassed.current) { setGate(true); return; }
+    if (audio.locked && !gatePassed.current) { setGate(true); setIntroStage('gate'); return; }
+    setIntroStage('skippable');
     let skipped = false;
     const finish = () => { if (skipped) return; skipped = true; audio.stopVoice(); setDemoActive(false); sessionDispatch({ type: 'INTRO_DONE', now: performance.now() }); };
     audio.playSfx('sfx.start');
@@ -221,7 +226,7 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
     void Promise.all([minDwell, voice, demo]).then(finish);
     const skip = () => finish();
     window.addEventListener('pointerdown', skip, { capture: true, once: true });
-    return () => window.removeEventListener('pointerdown', skip, { capture: true });
+    return () => { window.removeEventListener('pointerdown', skip, { capture: true }); setIntroStage('none'); };
   }, [session.phase, session.sceneKey, gate]); // eslint-disable-line react-hooks/exhaustive-deps
   const demoResolve = useRef<() => void>(() => {});
 
@@ -350,6 +355,7 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
           )}
           <ConfettiCanvas ref={confetti} />
           <div className="visually-hidden" aria-live="polite" data-testid="live-region">{live}</div>
+          <span hidden data-testid="host-state" data-phase={session.phase} data-busy={queue.busy ? 'true' : 'false'} data-accepted={accepted} data-intro={introStage} />
         </>
       )}
       {demoActive && level.demo && (

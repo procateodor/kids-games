@@ -17,22 +17,24 @@ export interface DraggableProps {
   flipId?: string;
   z?: number;
   onPick?(): void;
+  onTap?(): void;
   onDrop(zoneId: string | null): boolean | void;
   /** A tap on a locked item (doc 07 §4.3): it never drags or selects. */
   onPoke?(): void;
+  className?: string;
   children: ReactNode;
 }
 
 /** A sprite bound to `useDrag`, with every drag state drawn the same way (doc 12 §C.8). `home` is its top-left. */
 export function Draggable(p: DraggableProps) {
-  const drag = useDrag({ id: p.id, home: p.home, disabled: p.disabled || p.locked, onPick: p.onPick, onDrop: p.onDrop });
+  const drag = useDrag({ id: p.id, home: p.home, disabled: p.disabled || p.locked, onPick: p.onPick, onTap: p.onTap, onDrop: p.onDrop });
   const poke = useTap(() => p.onPoke?.(), { disabled: !p.locked || p.disabled });
   const anchor = useAnchor(p.anchor);
   const { flip } = useStage();
   const handlers = p.locked ? poke : drag.bind;
   return (
     <motion.button type="button" ref={(el: HTMLButtonElement | null) => { anchor(el); if (p.flipId) flip.register(p.flipId, el); }}
-      className={css.item} data-state={p.locked ? 'locked' : drag.state} data-testid={`item-${p.id}`}
+      className={p.className ? `${css.item} ${p.className}` : css.item} data-state={p.locked ? 'locked' : drag.state} data-testid={`item-${p.id}`}
       aria-label={p.label} aria-pressed={p.locked ? undefined : drag.selected}
       style={{ left: p.home.x, top: p.home.y, width: p.width, height: p.height, x: drag.x, y: drag.y, zIndex: drag.state === 'dragging' ? 50 : p.z }}
       {...handlers}>

@@ -9,7 +9,7 @@ import type { EngineLogic, LevelEnvelope } from '../src/engine-kit/types';
 import { indexText } from './build-level-index';
 
 /** Engines whose logic is not written yet: their levels are reported, not failed (doc 13 Phase 4, task 10). */
-const PENDING_ENGINES: string[] = ['grid-navigation', 'number-balance'];
+const PENDING_ENGINES: string[] = ['number-balance'];
 
 const ROOT = join(import.meta.dirname, '..');
 const CONTENT = join(ROOT, 'src/content');

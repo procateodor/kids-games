@@ -1,0 +1,23 @@
+{
+  "nav": {
+    "arrow": {
+      "up": "Săgeată în sus",
+      "down": "Săgeată în jos",
+      "left": "Săgeată spre stânga",
+      "right": "Săgeată spre dreapta"
+    },
+    "times": {
+      "2": "de două ori",
+      "3": "de trei ori",
+      "4": "de patru ori"
+    },
+    "withTimes": "{{arrow}}, {{times}}",
+    "slot": "Locul {{n}}: {{arrow}}. Apasă pentru a o scoate.",
+    "slotEmpty": "Locul {{n}}, liber",
+    "dropOn": "Pune săgeata pe locul {{n}}",
+    "run": "Pornește",
+    "track": "Planul",
+    "palette": "Săgețile",
+    "dpad": "Direcțiile"
+  }
+}
