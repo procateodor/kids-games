@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { AGE_BANDS, AVATARS, NICKNAME_MAX, type ChildCreate } from '@poiana/shared';
@@ -24,7 +24,7 @@ export function ChildProfileEditor({ initial, submitLabel, onSubmit, onCancel }:
 }) {
   const { t } = useTranslation('account');
   const form = useForm<ChildCreate>({ resolver: zodResolver(profileForm), defaultValues: initial ?? { nickname: '', avatar: AVATARS[0], ageBand: '5-6' } });
-  const [avatar, ageBand] = form.watch(['avatar', 'ageBand']);
+  const [avatar, ageBand] = useWatch({ control: form.control, name: ['avatar', 'ageBand'] });
   const submit = form.handleSubmit(async (v) => { if (await onSubmit(v) && !initial) form.reset(); });
   return (
     <form className={css.choices} onSubmit={(e) => void submit(e)} noValidate data-testid="child-editor">

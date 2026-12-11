@@ -57,5 +57,53 @@ for (const locale of ['ro', 'en'] as const) {
       await expect(page.getByTestId('sync-status')).toBeVisible();
       expect(await axe(page), 'library with the sync badge').toEqual([]);
     });
+
+    test(`axe: schools, children, devices and pairing (${locale}, ${theme})`, async ({ page, browser, request }) => {
+      test.setTimeout(90_000);
+      const me = identity();
+      await verifiedAdult(request, { ...me, locale });
+      await fromNetwork(page, me.forwarded);
+      await seed(page, theme, locale);
+      await signIn(page, me.email);
+      await expect(page.getByTestId('account-hello')).toBeVisible();
+      const go = (path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
+
+      await go('/cont/copii');
+      await page.getByRole('button', { name: /^(Creează profilul|Create the profile)$/ }).click();   // with its error
+      await expect(page.getByTestId('child-editor').getByText(/^(Completează acest câmp\.|Fill in this field\.)$/)).toBeVisible();
+      expect(await axe(page), 'children').toEqual([]);
+      await page.getByLabel(/^(Poreclă|Nickname)$/).fill('Albinuța');
+      await page.getByRole('button', { name: /^(Creează profilul|Create the profile)$/ }).click();
+      await expect(page.getByTestId('child-row')).toHaveCount(1);
+      expect(await axe(page), 'children with a profile').toEqual([]);
+
+      await go('/cont/asociaza?cod=K7M2QX');
+      await expect(page.getByRole('radio')).toHaveCount(1);
+      expect(await axe(page), 'pair').toEqual([]);
+      await go('/cont/dispozitive');
+      await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
+      expect(await axe(page), 'devices').toEqual([]);
+
+      await go('/scoala');
+      await page.getByLabel(/^(Numele școlii|School name)$/).fill('Școala nr. 1');
+      await page.getByRole('button', { name: /^(Creează școala|Create the school)$/ }).click();
+      await expect(page.getByTestId('school-licence')).toBeVisible();
+      expect(await axe(page), 'school').toEqual([]);
+      await page.getByRole('button', { name: /^(Invită un coleg|Invite a colleague)$/ }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      expect(await axe(page), 'invite dialog').toEqual([]);
+
+      // The board: no account; the code and its QR code.
+      const ctx = await browser.newContext();
+      const board = await ctx.newPage();
+      await fromNetwork(board, me.forwarded);
+      await seed(board, theme, locale);
+      await board.goto('/conecteaza');
+      await passGate(board);
+      await board.getByRole('button', { name: /^(Afișează codul|Show the code)$/ }).click();
+      await expect(board.getByTestId('pairing-qr')).toBeVisible();
+      expect(await axe(board), 'connect').toEqual([]);
+      await ctx.close();
+    });
   }
 }

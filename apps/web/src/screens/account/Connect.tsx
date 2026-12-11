@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import type { PairingStart } from '@poiana/shared';
+import { PAIRING_MINUTES, type PairingStart } from '@poiana/shared';
 import { ApiError, claimPairing, NetworkError, startPairing } from '@/platform/api/client';
 import { useDevice } from '@/platform/session/deviceStore';
 import { useSession } from '@/platform/session/sessionStore';
 import { pairWith, unpair } from '@/platform/sync/device';
 import { Button } from '@/ui/Button';
+import { Loader } from '@/ui/Loader';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { PairingCode } from '@/ui/adult/PairingCode';
 import { Modal } from '@/ui/overlays/Modal';
@@ -26,7 +27,7 @@ export function Connect() {
   const navigate = useNavigate();
   const signedIn = useSession((s) => !!s.profile);
   const device = useDevice((s) => s.device);
-  const [pairing, setPairing] = useState<PairingStart | null>(null);
+  const [pairing, setPairing] = useState<(PairingStart & { deadline: number }) | null>(null);
   const [expired, setExpired] = useState(false);
   const [waitingNet, setWaitingNet] = useState(false);
   const [failure, setFailure] = useState<AuthFailure | null>(null);
@@ -35,7 +36,9 @@ export function Connect() {
 
   const start = async () => {
     setFailure(null); setExpired(false);
-    try { setPairing(await startPairing()); } catch (e) { setFailure(failureOf(e)); }
+    // The deadline is counted on this board's own clock from the code's lifetime: a board whose clock is wrong would
+    // otherwise see every code as expired (or never expired). The server's answer is final either way.
+    try { setPairing({ ...(await startPairing()), deadline: Date.now() + PAIRING_MINUTES * 60_000 }); } catch (e) { setFailure(failureOf(e)); }
   };
 
   useEffect(() => {
@@ -43,7 +46,7 @@ export function Connect() {
     let stop = false;
     const tick = async () => {
       if (stop || done.current) return;
-      if (Date.now() >= Date.parse(pairing.expiresAt)) { setExpired(true); setPairing(null); return; }
+      if (Date.now() >= pairing.deadline) { setExpired(true); setPairing(null); return; }
       try {
         const s = await claimPairing(pairing.id, pairing.secret);
         setWaitingNet(false);
@@ -98,7 +101,8 @@ export function Connect() {
             <li>{t('connect.step2', { code: pairing.code })}</li>
             <li>{t('connect.step3')}</li>
           </ol>
-          <p className={css.note} role="status">{t(waitingNet ? 'connect.offline' : 'connect.waiting')}</p>
+          {/* Doc 13 Phase 16 §11: the waiting state is the shell loader; success is the standard toast. */}
+          <Loader delayMs={0} text={t(waitingNet ? 'connect.offline' : 'connect.waiting')} />
           <div><Button variant="quiet" onClick={() => setPairing(null)}>{t('classes.cancel')}</Button></div>
         </section>
       ) : (

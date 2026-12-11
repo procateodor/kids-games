@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createTransport } from 'nodemailer';
 import { emailLog } from '../src/db/schema';
 import { createMailer, type EmailJob } from '../src/email/send';
-import { revive } from '../src/email/render';
+import { renderMessage } from '../src/email/render';
 import { sendEmailJob } from '../src/jobs/send-email';
 import { captureLog, testDb } from './helpers';
 
@@ -47,9 +47,9 @@ describe('e-mail (doc 16 §8)', () => {
     expect(logs.text()).not.toMatch(/example\.test/i);
   });
 
-  it('revives a date that crossed the queue as JSON', () => {
-    const crossed = JSON.parse(JSON.stringify({ template: 'password-changed', data: { date: new Date('2027-01-15T10:00:00Z') } }));
-    const m = revive(crossed);
-    expect(m.template === 'password-changed' && m.data.date instanceof Date).toBe(true);
+  it.each(['password-changed', 'device-paired'] as const)('renders %s with a date that crossed the queue as JSON', async (template) => {
+    const data = { date: new Date('2027-01-15T10:00:00Z'), device: 'Tabla', className: 'Clasa I', url: 'https://app.poiana.test/cont/dispozitive' };
+    const crossed = JSON.parse(JSON.stringify({ template, data })) as Parameters<typeof renderMessage>[1];
+    expect((await renderMessage('ro', crossed)).text).toContain('2027');
   });
 });

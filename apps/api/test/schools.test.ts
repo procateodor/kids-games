@@ -94,4 +94,21 @@ describe('schools (doc 17 §5)', () => {
     expect((await t.app.request(`/api/v1/orgs/${s.orgId}`, as(s.teacher, 'GET'))).status).toBe(404);
     expect((await t.app.request('/api/v1/sync', as(s.teacher, 'POST', { classId: s.classId, cursor: null, events: [] }))).status).toBe(404);
   });
+
+  it('an administrator who created a school class loses it once removed', async () => {
+    const t = await testApp({ auth: true });
+    const s = await school(t, 'f');
+    const [m] = await t.deps.db.select().from(member).where(eq(member.role, 'teacher'));
+    expect((await auth(t, s.owner, 'update-member-role', { memberId: m!.id, role: 'admin', organizationId: s.orgId })).status).toBe(200);
+    const made = await t.app.request(`/api/v1/orgs/${s.orgId}/classes`, as(s.teacher, 'POST', { name: 'Clasa I A' }));
+    expect(made.status).toBe(201);
+    const id = ((await made.json()) as { id: string }).id;
+    expect((await t.app.request(`/api/v1/classes/${id}`, as(s.teacher, 'PATCH', { name: 'Clasa I B' }))).status).toBe(200);
+    expect((await auth(t, s.owner, 'remove-member', { memberIdOrEmail: m!.id, organizationId: s.orgId })).status).toBe(200);
+    expect((await t.app.request(`/api/v1/classes/${id}/progress`, as(s.teacher, 'GET'))).status).toBe(404);
+    expect((await t.app.request(`/api/v1/classes/${id}`, as(s.teacher, 'PATCH', { name: 'A mea' }))).status).toBe(404);
+    const list = (await (await t.app.request('/api/v1/classes', as(s.teacher, 'GET'))).json()) as ClassesResponse;
+    expect(list.classes.map((c) => c.id)).not.toContain(id);
+    expect((await t.app.request(`/api/v1/classes/${id}/progress`, as(s.owner, 'GET'))).status).toBe(200);
+  });
 });

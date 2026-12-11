@@ -13,6 +13,12 @@ import { ErrorBanner, StatusBanner } from './ErrorBanner';
 import { FormTextField } from './formBindings';
 import { AdultProviders } from './AdultProviders';
 import { SyncStatusView } from '../SyncStatusBadge';
+import { ChildProfileEditor } from './ChildProfileEditor';
+import { ChoiceList } from './ChoiceList';
+import { DeviceList } from './DeviceList';
+import { InviteDialog } from './InviteDialog';
+import { MemberTable } from './MemberTable';
+import { PairingCode } from './PairingCode';
 import { Classes, CLASSES_KEY } from '@/screens/account/Classes';
 import { queryClient } from '@/platform/api/queryClient';
 import { useSession } from '@/platform/session/sessionStore';
@@ -94,3 +100,45 @@ function ClassList() {
   return ready ? <AdultProviders><main style={{ display: 'grid', gap: 24, maxWidth: 640 }}><Classes /></main></AdultProviders> : null;
 }
 export const ClassListStory: StoryObj = { name: 'Class list', render: () => <ClassList /> };
+
+/** Phase 16: the board's code as read across a classroom, with the QR code of the approval address. */
+export const Pairing: StoryObj = { render: () => <PairingCode code="K7M2QX" url="https://app.poiana.test/cont/asociaza?cod=K7M2QX" label="Codul tablei" /> };
+
+function Choices() {
+  const [v, setV] = useState<'a' | 'b' | 'c'>('a');
+  return <ChoiceList legend="Joacă pentru" value={v} onChange={setV}
+    choices={[{ value: 'a', label: 'Clasa a II-a B' }, { value: 'b', label: 'Grupa mare', detail: 'Școala Gimnazială nr. 1' }, { value: 'c', label: 'Albinuța', detail: 'profilul unui copil' }]} />;
+}
+export const Choice: StoryObj = { render: () => <Choices /> };
+
+const fmt = (d: string) => new Intl.DateTimeFormat('ro-RO', { dateStyle: 'medium' }).format(new Date(d));
+export const Devices: StoryObj = {
+  render: () => (
+    <DeviceList format={fmt} onRevoke={() => {}} devices={[
+      { id: 'd1', name: 'Tabla din clasă', classId: 'c1', className: 'Clasa a II-a B', createdAt: '2027-02-01T08:00:00Z', lastSeenAt: '2027-03-01T09:30:00Z' },
+      { id: 'd2', name: 'Tableta 1', classId: 'c2', className: 'Grupa mare', createdAt: '2027-02-10T08:00:00Z', lastSeenAt: '2027-02-28T12:00:00Z' },
+    ]} />
+  ),
+};
+
+const members = [
+  { id: 'm1', userId: 'u1', name: 'Maria Pop', email: 'maria@scoala.test', role: 'owner' as const, joinedAt: '2027-01-01T08:00:00Z' },
+  { id: 'm2', userId: 'u2', name: 'Dan Ionescu', email: 'dan@scoala.test', role: 'admin' as const, joinedAt: '2027-01-02T08:00:00Z' },
+  { id: 'm3', userId: 'u3', name: 'Ioana Rus', email: 'ioana@scoala.test', role: 'teacher' as const, joinedAt: '2027-01-03T08:00:00Z' },
+];
+/** As the owner sees the school (addresses, actions) and as a teacher sees it (names only). */
+export const Members: StoryObj = {
+  render: () => (
+    <div style={{ display: 'grid', gap: 32 }}>
+      <MemberTable members={members} manage selfId="u1" onRole={() => {}} onRemove={() => {}} />
+      <MemberTable members={members.map((m) => ({ ...m, email: null }))} manage={false} selfId="u3" onRole={() => {}} onRemove={() => {}} />
+    </div>
+  ),
+};
+
+export const Invite: StoryObj = { render: () => <InviteDialog open onClose={() => {}} onInvite={() => Promise.resolve(true)} /> };
+
+export const ChildProfile: StoryObj = {
+  name: 'Child profile',
+  render: () => <ChildProfileEditor submitLabel="Creează profilul" onSubmit={() => Promise.resolve(true)} />,
+};

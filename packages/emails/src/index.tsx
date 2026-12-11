@@ -12,9 +12,9 @@ export type EmailMessage =
   | { template: 'verify'; data: { url: string; hours: number } }
   | { template: 'magic-link'; data: { url: string; minutes: number } }
   | { template: 'reset'; data: { url: string; minutes: number } }
-  | { template: 'password-changed'; data: { date: Date } }
+  | { template: 'password-changed'; data: { date: Date | string } }
   | { template: 'invitation'; data: { url: string; school: string; inviter: string; days: number } }
-  | { template: 'device-paired'; data: { device: string; className: string; date: Date; url: string } };
+  | { template: 'device-paired'; data: { device: string; className: string; date: Date | string; url: string } };
 export type TemplateName = EmailMessage['template'];
 export const TEMPLATES: readonly TemplateName[] = ['verify', 'magic-link', 'reset', 'password-changed', 'invitation', 'device-paired'];
 
@@ -35,8 +35,9 @@ export function duration(locale: Locale, n: number, unit: 'hour' | 'minute'): st
 const KEY: Record<TemplateName, string> = {
   verify: 'verify', 'magic-link': 'magicLink', reset: 'reset', 'password-changed': 'passwordChanged', invitation: 'invitation', 'device-paired': 'devicePaired',
 };
-const longDate = (locale: Locale, d: Date) =>
-  new Intl.DateTimeFormat(locale === 'ro' ? 'ro-RO' : 'en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Bucharest' }).format(d);
+/** A job's data crosses the queue as JSON, so a date arrives as its ISO string: both are accepted. */
+const longDate = (locale: Locale, d: Date | string) =>
+  new Intl.DateTimeFormat(locale === 'ro' ? 'ro-RO' : 'en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Bucharest' }).format(new Date(d));
 
 function element(locale: Locale, m: EmailMessage): { subject: string; el: ReactElement } {
   const t = translator(locale);

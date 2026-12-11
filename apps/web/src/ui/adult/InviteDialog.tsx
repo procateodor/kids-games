@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { Button } from '../Button';
@@ -18,7 +18,7 @@ export type InviteValues = z.infer<typeof inviteForm>;
 export function InviteDialog({ open, onClose, onInvite }: { open: boolean; onClose: () => void; onInvite: (v: InviteValues) => Promise<boolean> }) {
   const { t } = useTranslation('account');
   const form = useForm<InviteValues>({ resolver: zodResolver(inviteForm), defaultValues: { email: '', role: 'teacher' } });
-  const role = form.watch('role');
+  const role = useWatch({ control: form.control, name: 'role' });
   const submit = form.handleSubmit(async (v) => { if (await onInvite(v)) { form.reset(); onClose(); } });
   return (
     <Modal open={open} onClose={onClose} title={t('school.inviteTitle')}

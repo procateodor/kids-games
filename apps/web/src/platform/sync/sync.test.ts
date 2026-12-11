@@ -10,6 +10,8 @@ import { addLocalProgress, resetClass, switchClass } from './activeClass';
 import { appendOutbox, OUTBOX_MAX, readCursors, readOutbox, removeFromOutbox, writeCursor } from './outbox';
 import { backoff, resetSchedulerForTests, startSync, syncNow } from './scheduler';
 import { useSyncStatus } from './status';
+import { pairWith, unpair } from './device';
+import { DEVICE_KEY, useDevice } from '@/platform/session/deviceStore';
 
 const CLASS = '0190a3b4-0000-7000-8000-00000000c1a5';
 const t0 = Date.parse('2026-12-01T09:00:00.000Z');
@@ -268,6 +270,57 @@ describe('scheduler (doc 10 §7.2)', () => {
     appendOutbox([{ classId: stranger, event: toSyncEvent(rec()) }]);
     expect(await syncNow()).toBe('ok');
     expect(readOutbox()).toEqual([]);
+    expect(useSettings.getState().activeClassId).toBe('local');
+  });
+});
+
+describe('a paired board (doc 13 Phase 16)', () => {
+  beforeEach(async () => {
+    localStorage.clear(); useDevice.getState().set(null); await switchClass('local'); useProgress.getState().resetAll();
+    fake = fakeServer();
+    server.use(...fake.handlers);
+  });
+  const board = { id: 'd1', classId: CLASS, className: 'Clasa a II-a B' };
+
+  it('plays for its class, keeping only the class\'s id and name', async () => {
+    useProgress.getState().recordCompletion(input);
+    await pairWith(board);
+    expect(useSettings.getState().activeClassId).toBe(CLASS);
+    expect(JSON.parse(localStorage.getItem(DEVICE_KEY)!)).toEqual({ v: 1, ...board });
+    const stop = startSync();
+    useProgress.getState().recordCompletion(input);
+    expect(await syncNow()).toBe('ok');
+    stop();
+    expect(fake.events).toHaveLength(1);
+  });
+
+  it('forgets the class when the server no longer knows the board, and the local class is as it was', async () => {
+    useProgress.getState().recordCompletion(input);
+    await pairWith(board);
+    server.use(http.post('*/api/v1/sync', () => HttpResponse.json({ type: 'about:blank', title: 'Unauthorized', status: 401, code: 'auth.required' }, { status: 401 })));
+    useProgress.getState().recordCompletion(input);
+    appendOutbox([{ classId: CLASS, event: toSyncEvent(rec()) }]);
+    writeCursor(CLASS, 'c1.0');
+    await syncNow();
+    await expect.poll(() => useDevice.getState().device).toBeNull();
+    expect(localStorage.getItem(DEVICE_KEY)).toBeNull();
+    expect(useSettings.getState().activeClassId).toBe('local');
+    expect(readOutbox()).toEqual([]);
+    expect(readCursors()).toEqual({});
+    expect(localStorage.getItem(`${PROGRESS_KEY}:${CLASS}`)).toBeNull();
+    expect(useProgress.getState().history).toHaveLength(1);
+  });
+
+  it('unpairs itself: one last send, then the server is told', async () => {
+    let told = false;
+    server.use(http.delete('*/api/v1/devices/self', () => { told = true; return new HttpResponse(null, { status: 204 }); }));
+    await pairWith(board);
+    startSync();
+    useProgress.getState().recordCompletion(input);
+    await unpair(true);
+    expect(told).toBe(true);
+    expect(fake.events).toHaveLength(1);
+    expect(useDevice.getState().device).toBeNull();
     expect(useSettings.getState().activeClassId).toBe('local');
   });
 });

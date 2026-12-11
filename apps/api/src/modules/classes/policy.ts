@@ -17,8 +17,10 @@ const NONE: ClassAccess = { use: false, manage: false };
 /** `orgRole`: the adult's role in the class's school, or null when the class has none or they are not a member. */
 export function classAccess(actor: ClassActor, cls: { id: string; ownerId: string; orgId: string | null }, orgRole: OrgRoleName | null): ClassAccess {
   if (actor.kind === 'device') return actor.classId === cls.id ? { use: true, manage: false } : NONE;
+  // A school's class belongs to the school: membership decides, so whoever leaves or is removed loses it at once, even
+  // a class they created. Its creator manages it while still a member.
+  if (cls.orgId) return orgRole ? { use: true, manage: orgRole === 'owner' || orgRole === 'admin' || cls.ownerId === actor.userId } : NONE;
   if (cls.ownerId === actor.userId) return { use: true, manage: true };
-  if (cls.orgId && orgRole) return { use: true, manage: orgRole === 'owner' || orgRole === 'admin' };
   return NONE;
 }
 

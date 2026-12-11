@@ -43,3 +43,14 @@ describe('durations', () => {
     expect(duration('en', 60, 'minute')).toBe('60 minutes');
   });
 });
+
+describe('dates from the queue', () => {
+  it('render the same from a Date and from its JSON string', async () => {
+    // A job's data is stored as JSON: the worker receives the ISO string, not a Date (found by the Phase 16 e2e).
+    const asDate = sample('device-paired');
+    const asJson = JSON.parse(JSON.stringify(asDate)) as EmailMessage;
+    expect((await renderEmail('ro', asJson)).text).toBe((await renderEmail('ro', asDate)).text);
+    const changed = JSON.parse(JSON.stringify(sample('password-changed'))) as EmailMessage;
+    expect((await renderEmail('ro', changed)).text).toContain('2027');
+  });
+});
