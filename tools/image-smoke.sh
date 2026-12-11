@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 # Image smoke test (doc 16 §1.6): the production image migrates an empty PostgreSQL 18, starts, answers healthz,
-# readyz and bootstrap, serves the platform build with the security headers (e2e/headers.spec.ts), and drains on
-# SIGTERM with exit code 0. Local values only; nothing here is a secret.
+# readyz and bootstrap, serves the platform build, passes the platform specs (e2e/platform: security headers, the
+# adult area, accounts and e-mail through a mail catcher), and drains on SIGTERM with exit code 0. The database
+# password and the auth secret are made up for each run and never printed.
 #   tools/image-smoke.sh [image]        (default poiana:local; build it first, see apps/api/Dockerfile)
-# Set SMOKE_SKIP_E2E=1 to skip the Playwright headers spec.
+# Set SMOKE_SKIP_E2E=1 to skip the Playwright specs.
 set -euo pipefail
 IMAGE="${1:-poiana:local}"
 NET="poiana-smoke-$$"
 DB="poiana-smoke-db-$$"
+MAIL="poiana-smoke-mail-$$"
 APP="poiana-smoke-app-$$"
 PORT="${SMOKE_PORT:-18787}"
-PASS="smoke-only-$$"
+MAIL_PORT="${SMOKE_MAIL_PORT:-18025}"
+PASS="$(openssl rand -hex 16)"
+AUTH_SECRET="$(openssl rand -hex 32)"
 cleanup() {
-  docker rm -f "$APP" "$DB" >/dev/null 2>&1 || true
+  docker rm -f "$APP" "$DB" "$MAIL" >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -22,9 +26,11 @@ docker network create "$NET" >/dev/null
 docker run -d --name "$DB" --network "$NET" -e POSTGRES_USER=poiana -e POSTGRES_PASSWORD="$PASS" -e POSTGRES_DB=poiana postgres:18 >/dev/null
 for _ in $(seq 1 60); do docker exec "$DB" pg_isready -U poiana -d poiana >/dev/null 2>&1 && break; sleep 1; done
 docker exec "$DB" pg_isready -U poiana -d poiana >/dev/null || fail "postgres did not start"
+docker run -d --name "$MAIL" --network "$NET" -p "127.0.0.1:$MAIL_PORT:8025" axllent/mailpit:v1.34.1 >/dev/null
 
 ENV=(--env-file "$(dirname "$0")/../infra/ci-smoke.env" -e APP_ORIGIN="http://localhost:$PORT"
-     -e DATABASE_URL="postgres://poiana:$PASS@$DB:5432/poiana")
+     -e DATABASE_URL="postgres://poiana:$PASS@$DB:5432/poiana" -e AUTH_SECRET="$AUTH_SECRET"
+     -e SMTP_URL="smtp://$MAIL:1025")
 
 echo "image-smoke: migrate"
 docker run --rm --network "$NET" "${ENV[@]}" "$IMAGE" node dist/migrate.js || fail "migration"
@@ -42,8 +48,8 @@ curl -fsI "http://localhost:$PORT/" | grep -qi '^strict-transport-security:' || 
 [ "$(docker inspect -f '{{.Config.User}}' "$IMAGE")" = "node" ] || fail "image must run as the unprivileged user"
 
 if [ -z "${SMOKE_SKIP_E2E:-}" ]; then
-  echo "image-smoke: headers spec"
-  (cd "$(dirname "$0")/../apps/web" && E2E_API_URL="http://localhost:$PORT" npx playwright test headers --project=desktop --reporter=line) || fail "headers spec"
+  echo "image-smoke: platform specs"
+  (cd "$(dirname "$0")/../apps/web" && E2E_API_URL="http://localhost:$PORT" E2E_MAIL_URL="http://localhost:$MAIL_PORT" npm run e2e:platform -- --reporter=line) || fail "platform specs"
 fi
 
 echo "image-smoke: drain on SIGTERM"
@@ -52,4 +58,6 @@ code="$(docker inspect -f '{{.State.ExitCode}}' "$APP")"
 [ "$code" = "0" ] || fail "exit code $code after SIGTERM"
 docker logs "$APP" 2>&1 | grep -q '"draining"\|drain' || fail "no drain line in the log"
 if docker logs "$APP" 2>&1 | grep -q "$PASS"; then fail "the database password appeared in the log"; fi
+if docker logs "$APP" 2>&1 | grep -q "$AUTH_SECRET"; then fail "the auth secret appeared in the log"; fi
+if docker logs "$APP" 2>&1 | grep -qi "@example.test"; then fail "an e-mail address appeared in the log"; fi
 echo "image-smoke: OK"

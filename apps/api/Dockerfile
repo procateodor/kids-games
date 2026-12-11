@@ -6,12 +6,14 @@ ARG NODE_IMAGE=node:26-slim
 
 FROM ${NODE_IMAGE} AS manifests
 WORKDIR /src
+# Every workspace's manifest (the root package.json lists them): one missing makes npm install the wrong tree.
 COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/
 COPY apps/api/package.json apps/api/
 COPY packages/shared/package.json packages/shared/
 COPY packages/i18n/package.json packages/i18n/
 COPY packages/tokens/package.json packages/tokens/
+COPY packages/emails/package.json packages/emails/
 
 # An optional extra CA for a build behind a TLS-inspecting proxy, passed as a secret so it never lands in a layer:
 #   docker build --secret id=ca,src=/path/to/ca.crt ...   (absent: Node ignores the missing file with a warning)
@@ -24,10 +26,11 @@ RUN APP_RELEASE=${APP_RELEASE} VITE_PLATFORM=on npm run build -w @poiana/web \
 
 # Production dependencies of the API only, from the same lockfile; no install scripts run.
 FROM manifests AS deps
-# npm keeps optional peers that dev tools installed (lockfile `devOptional`: typescript, @types, pglite); they are
-# removed here, with the workspace links, so the image holds what the server imports and nothing else.
+# npm keeps optional peers that dev tools installed (lockfile `devOptional`: typescript, @types, pglite, and vitest
+# with vite and rolldown, optional peers of better-auth) and their dev-only dependencies (`dev`); they are removed
+# here, with the workspace links, so the image holds what the server imports and nothing else.
 RUN --mount=type=secret,id=ca,required=false NODE_EXTRA_CA_CERTS=/run/secrets/ca npm ci --omit=dev --workspace @poiana/api --no-audit --no-fund --ignore-scripts \
- && node -e "const fs=require('fs');const l=require('./package-lock.json').packages;for(const[k,v]of Object.entries(l))if(v.devOptional&&k.startsWith('node_modules/'))fs.rmSync(k,{recursive:true,force:true})" \
+ && node -e "const fs=require('fs');const l=require('./package-lock.json').packages;for(const[k,v]of Object.entries(l))if((v.devOptional||v.dev)&&k.startsWith('node_modules/'))fs.rmSync(k,{recursive:true,force:true})" \
  && rm -rf node_modules/@poiana && find node_modules -mindepth 1 -maxdepth 1 -type d -empty -delete
 
 FROM ${NODE_IMAGE} AS runtime

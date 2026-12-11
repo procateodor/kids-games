@@ -15,11 +15,11 @@
     "@poiana/tokens": "*",
     "@react-email/render": "^2.3.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-email": "^6.11.20"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
+    "react-email": "^6.11.20",
     "vitest": "^5.1.2"
   }
 }

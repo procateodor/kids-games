@@ -1,7 +1,8 @@
 // Bundles the API for the image (doc 16 §1.6): dist/index.js (the server) and dist/migrate.js (the release step).
 // __MIGRATION_WHEN__ is the `when` of the newest migration in src/db/migrations, so readiness can tell whether the
 // database holds this image's schema without reading the journal at run time. Workspace packages are bundled in;
-// npm dependencies stay external and are installed in the image.
+// npm dependencies stay external and are installed in the image, except the ones a workspace package lists under
+// devDependencies because only their source is needed (react-email: its components, not its preview server).
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 
