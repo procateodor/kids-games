@@ -1,0 +1,356 @@
+{
+ "color": {
+  "ink-900": {
+   "$type": "color",
+   "$value": "#241F47"
+  },
+  "ink-700": {
+   "$type": "color",
+   "$value": "#4B4670"
+  },
+  "ink-500": {
+   "$type": "color",
+   "$value": "#6F6A94"
+  },
+  "ink-400": {
+   "$type": "color",
+   "$value": "#9D98C2"
+  },
+  "ink-300": {
+   "$type": "color",
+   "$value": "#B9B5D3"
+  },
+  "ink-100": {
+   "$type": "color",
+   "$value": "#E8E6F2"
+  },
+  "cream-50": {
+   "$type": "color",
+   "$value": "#FFF9EE"
+  },
+  "cream-100": {
+   "$type": "color",
+   "$value": "#FFF1D9"
+  },
+  "white": {
+   "$type": "color",
+   "$value": "#FFFFFF"
+  },
+  "black": {
+   "$type": "color",
+   "$value": "#000000"
+  },
+  "night-900": {
+   "$type": "color",
+   "$value": "#1B1838"
+  },
+  "night-800": {
+   "$type": "color",
+   "$value": "#262250"
+  },
+  "night-700": {
+   "$type": "color",
+   "$value": "#2F2A5E"
+  },
+  "night-600": {
+   "$type": "color",
+   "$value": "#3D3873"
+  },
+  "night-500": {
+   "$type": "color",
+   "$value": "#57518F"
+  },
+  "violet-500": {
+   "$type": "color",
+   "$value": "#6B4DE6"
+  },
+  "violet-600": {
+   "$type": "color",
+   "$value": "#5538C8"
+  },
+  "violet-700": {
+   "$type": "color",
+   "$value": "#4129A6"
+  },
+  "violet-100": {
+   "$type": "color",
+   "$value": "#E9E3FF"
+  },
+  "violet-300": {
+   "$type": "color",
+   "$value": "#A794FF"
+  },
+  "sun-400": {
+   "$type": "color",
+   "$value": "#FFC93C"
+  },
+  "sun-600": {
+   "$type": "color",
+   "$value": "#D99A00"
+  },
+  "sun-100": {
+   "$type": "color",
+   "$value": "#FFF3C9"
+  },
+  "dir-up": {
+   "$type": "color",
+   "$value": "#2478E8"
+  },
+  "dir-up-edge": {
+   "$type": "color",
+   "$value": "#1558B8"
+  },
+  "dir-down": {
+   "$type": "color",
+   "$value": "#149A5C"
+  },
+  "dir-down-edge": {
+   "$type": "color",
+   "$value": "#0C7443"
+  },
+  "dir-left": {
+   "$type": "color",
+   "$value": "#E8457F"
+  },
+  "dir-left-edge": {
+   "$type": "color",
+   "$value": "#BC2A60"
+  },
+  "dir-right": {
+   "$type": "color",
+   "$value": "#DE6400"
+  },
+  "dir-right-edge": {
+   "$type": "color",
+   "$value": "#A84F00"
+  },
+  "success-500": {
+   "$type": "color",
+   "$value": "#149A5C"
+  },
+  "success-ink": {
+   "$type": "color",
+   "$value": "#0B6B3F"
+  },
+  "success-tint": {
+   "$type": "color",
+   "$value": "#DDF7E8"
+  },
+  "retry-500": {
+   "$type": "color",
+   "$value": "#FF8A5B"
+  },
+  "retry-ink": {
+   "$type": "color",
+   "$value": "#9A3A12"
+  },
+  "retry-tint": {
+   "$type": "color",
+   "$value": "#FFE8DC"
+  },
+  "error-500": {
+   "$type": "color",
+   "$value": "#D92D4A"
+  },
+  "error-ink": {
+   "$type": "color",
+   "$value": "#A11231"
+  },
+  "error-tint": {
+   "$type": "color",
+   "$value": "#FFE1E6"
+  },
+  "warning-500": {
+   "$type": "color",
+   "$value": "#FFB020"
+  },
+  "warning-ink": {
+   "$type": "color",
+   "$value": "#7A4B00"
+  },
+  "warning-tint": {
+   "$type": "color",
+   "$value": "#FFF0CC"
+  },
+  "info-500": {
+   "$type": "color",
+   "$value": "#2478E8"
+  },
+  "info-ink": {
+   "$type": "color",
+   "$value": "#0B4FA8"
+  },
+  "info-tint": {
+   "$type": "color",
+   "$value": "#E0EEFF"
+  },
+  "success-200": {
+   "$type": "color",
+   "$value": "#8FE3B5"
+  },
+  "success-900": {
+   "$type": "color",
+   "$value": "#123D2B"
+  },
+  "retry-200": {
+   "$type": "color",
+   "$value": "#FFB89A"
+  },
+  "retry-900": {
+   "$type": "color",
+   "$value": "#4A2616"
+  },
+  "error-200": {
+   "$type": "color",
+   "$value": "#FFA3B1"
+  },
+  "error-900": {
+   "$type": "color",
+   "$value": "#4A1522"
+  },
+  "warning-200": {
+   "$type": "color",
+   "$value": "#FFD37A"
+  },
+  "warning-900": {
+   "$type": "color",
+   "$value": "#47310A"
+  },
+  "info-200": {
+   "$type": "color",
+   "$value": "#9CC6FF"
+  },
+  "info-900": {
+   "$type": "color",
+   "$value": "#12305C"
+  },
+  "grass-300": {
+   "$type": "color",
+   "$value": "#B5E88F"
+  },
+  "grass-400": {
+   "$type": "color",
+   "$value": "#8FD86A"
+  },
+  "grass-500": {
+   "$type": "color",
+   "$value": "#6CC24A"
+  },
+  "grass-700": {
+   "$type": "color",
+   "$value": "#3F8F2E"
+  },
+  "sky-100": {
+   "$type": "color",
+   "$value": "#E3F5FF"
+  },
+  "sky-200": {
+   "$type": "color",
+   "$value": "#BFE8FF"
+  },
+  "sky-400": {
+   "$type": "color",
+   "$value": "#7CCBFF"
+  },
+  "dusk-200": {
+   "$type": "color",
+   "$value": "#FFD9A8"
+  },
+  "dusk-400": {
+   "$type": "color",
+   "$value": "#FFB08A"
+  },
+  "earth-300": {
+   "$type": "color",
+   "$value": "#E2B98A"
+  },
+  "earth-500": {
+   "$type": "color",
+   "$value": "#B97F4C"
+  },
+  "earth-700": {
+   "$type": "color",
+   "$value": "#7A4E2A"
+  },
+  "wood-400": {
+   "$type": "color",
+   "$value": "#D9A066"
+  },
+  "wood-600": {
+   "$type": "color",
+   "$value": "#A86B32"
+  },
+  "wood-800": {
+   "$type": "color",
+   "$value": "#6E4420"
+  },
+  "stone-300": {
+   "$type": "color",
+   "$value": "#C9CEDB"
+  },
+  "stone-500": {
+   "$type": "color",
+   "$value": "#9AA1B5"
+  },
+  "stone-700": {
+   "$type": "color",
+   "$value": "#6C7389"
+  },
+  "water-400": {
+   "$type": "color",
+   "$value": "#5CC8F2"
+  },
+  "water-600": {
+   "$type": "color",
+   "$value": "#2E9FD1"
+  },
+  "carrot-500": {
+   "$type": "color",
+   "$value": "#FF8A1F"
+  },
+  "carrot-700": {
+   "$type": "color",
+   "$value": "#D96A0B"
+  },
+  "leaf-500": {
+   "$type": "color",
+   "$value": "#4CAF50"
+  },
+  "apple-500": {
+   "$type": "color",
+   "$value": "#F0483E"
+  },
+  "apple-700": {
+   "$type": "color",
+   "$value": "#C42B2B"
+  },
+  "fur-100": {
+   "$type": "color",
+   "$value": "#FBF3EA"
+  },
+  "fur-300": {
+   "$type": "color",
+   "$value": "#E6D6C2"
+  },
+  "ear-pink": {
+   "$type": "color",
+   "$value": "#FFB3C7"
+  },
+  "bear-500": {
+   "$type": "color",
+   "$value": "#B9793F"
+  },
+  "bear-700": {
+   "$type": "color",
+   "$value": "#8F5A2B"
+  },
+  "muzzle-200": {
+   "$type": "color",
+   "$value": "#F3D9B1"
+  },
+  "blush": {
+   "$type": "color",
+   "$value": "#FF9DB0"
+  }
+ }
+}

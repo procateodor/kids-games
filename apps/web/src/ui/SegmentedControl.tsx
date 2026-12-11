@@ -1,0 +1,31 @@
+import { useRef, type KeyboardEvent } from 'react';
+import clsx from 'clsx';
+import css from './SegmentedControl.module.css';
+
+export interface SegmentOption<T extends string> { value: T; label: string }
+
+/** 2–4 exclusive options as a radio group; arrow keys move (doc 12 §A.6). */
+export function SegmentedControl<T extends string>({ value, options, onChange, label, unit = 'px' }: {
+  value: T; options: SegmentOption<T>[]; onChange: (v: T) => void; label: string; unit?: 'px' | 'stage';
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const move = (e: KeyboardEvent, i: number) => {
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const n = (i + d + options.length) % options.length;
+    onChange(options[n]!.value);
+    refs.current[n]?.focus();
+  };
+  return (
+    <div role="radiogroup" aria-label={label} className={clsx(css.group, unit === 'stage' && css.stage)}>
+      {options.map((o, i) => (
+        <button key={o.value} ref={(el) => { refs.current[i] = el; }} type="button" role="radio"
+          aria-checked={o.value === value} tabIndex={o.value === value ? 0 : -1}
+          className={css.option} onClick={() => onChange(o.value)} onKeyDown={(e) => move(e, i)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}

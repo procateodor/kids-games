@@ -1,0 +1,9 @@
+.loader { display: grid; justify-items: center; align-content: center; gap: var(--space-4); min-height: 60vh; color: var(--text-primary); }
+.art { width: 160px; height: 160px; display: grid; place-items: end center; animation: hop 700ms var(--ease-in-out) infinite; }
+.dots { display: flex; gap: 10px; }
+.dots span { width: 12px; height: 12px; border-radius: 50%; background: var(--action-face); animation: dot 1050ms steps(1) infinite; opacity: 0.3; }
+.dots span:nth-child(2) { animation-delay: 350ms; }
+.dots span:nth-child(3) { animation-delay: 700ms; }
+.text { font: var(--type-body-lg); margin: 0; }
+@keyframes hop { 0%, 100% { translate: 0 0; } 50% { translate: 0 -24px; } }
+@keyframes dot { 0% { opacity: 1; } 33% { opacity: 0.3; } }

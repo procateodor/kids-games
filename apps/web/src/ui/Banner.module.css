@@ -1,0 +1,3 @@
+.banner { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-radius: var(--r-md);
+  font: var(--type-small); color: var(--status-info-text); background: var(--status-info-bg); }
+.banner[data-tone='warning'] { color: var(--status-warning-text); background: var(--status-warning-bg); }

@@ -1,0 +1,4 @@
+.list { display: flex; gap: var(--space-3); overflow-x: auto; padding: 4px; }
+.tab { flex: none; min-height: 72px; padding: 0 var(--space-5); border-radius: var(--r-pill); font: var(--type-button);
+  color: var(--quiet-label); background: var(--quiet-face); border: var(--border-width) solid var(--border-subtle); white-space: nowrap; }
+.tab[aria-selected='true'] { background: var(--action-face); color: var(--action-label); border-color: var(--action-face); }

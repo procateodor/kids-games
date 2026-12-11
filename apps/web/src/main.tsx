@@ -4,6 +4,7 @@ import balooLatin from '@fontsource-variable/baloo-2/files/baloo-2-latin-wght-no
 import nunitoLatin from '@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2?url';
 import '@/design/fonts.css';
 import '@/design/tokens.css';
+import '@/design/global.css';
 import { App } from '@/app/App';
 import { initI18n } from '@/platform/i18n/init';
 

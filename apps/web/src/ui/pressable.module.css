@@ -1,0 +1,28 @@
+/* The pressable recipe (doc 03 §6.1): a face, a darker bottom edge and visible travel. Only translate and
+   box-shadow change, so pressing never moves neighbours; margin-bottom reserves the edge. */
+.pressable {
+  --face: var(--action-face); --edge: var(--action-edge); --label: var(--action-label); --depth: var(--edge-md);
+  position: relative; isolation: isolate; border-radius: var(--r-md);
+  background: var(--face); color: var(--label);
+  box-shadow: 0 var(--depth) 0 var(--edge), var(--shadow-control);
+  margin-bottom: var(--depth);
+  translate: 0 0;
+  transition: translate var(--dur-press) var(--ease-press), box-shadow var(--dur-press) var(--ease-press),
+    filter 120ms linear;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.pressable::before {
+  content: ''; position: absolute; inset: 3px 3px auto 3px; height: 40%; z-index: -1; pointer-events: none;
+  border-radius: calc(var(--r-md) - 3px) calc(var(--r-md) - 3px) 0 0;
+  background: linear-gradient(var(--highlight), rgba(255, 255, 255, 0));
+}
+.pressable:active:not(:disabled), .pressable[data-pressed='true'] {
+  translate: 0 calc(var(--depth) - 2px);
+  box-shadow: 0 2px 0 var(--edge), var(--shadow-control);
+}
+.pressable:disabled, .pressable[aria-disabled='true'] {
+  --face: var(--disabled-face); --label: var(--disabled-label); box-shadow: var(--shadow-control); cursor: not-allowed;
+}
+.pressable:disabled::before { display: none; }
+@media (hover: hover) { .pressable:hover:not(:disabled) { filter: brightness(1.06); } }

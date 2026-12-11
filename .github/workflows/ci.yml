@@ -29,3 +29,15 @@ jobs:
       - run: npm ci
       - run: npm run build -w @poiana/web
         env: { VITE_PLATFORM: 'on' }
+  stories:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run build -w @poiana/tokens
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npm run e2e:stories -w @poiana/web
+        env: { PW_CHROMIUM: none }

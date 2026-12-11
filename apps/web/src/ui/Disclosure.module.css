@@ -1,0 +1,7 @@
+.details { border-top: 1px solid var(--border-subtle); }
+.summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer;
+  font: var(--type-button-sm); color: var(--text-link); list-style: none; }
+.summary::-webkit-details-marker { display: none; }
+.chevron { transition: rotate 200ms var(--ease-out); }
+.details[open] .chevron { rotate: 180deg; }
+.body { padding-bottom: var(--space-4); }

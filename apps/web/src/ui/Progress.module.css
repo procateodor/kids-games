@@ -1,0 +1,8 @@
+.dots { display: inline-flex; align-items: center; gap: 8px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--dot-rest); transition: background 240ms var(--ease-out), scale 240ms var(--ease-out); }
+.dot[data-state='done'] { background: var(--dot-done); }
+.dot[data-state='current'] { background: var(--dot-current); width: 16px; height: 16px; }
+.bar { position: relative; display: block; height: 6px; border-radius: var(--r-pill); overflow: hidden; background: var(--progress-track); }
+.segments { background-image: linear-gradient(to right, transparent calc(100% - 2px), var(--surface-card) 0); }
+.fill { position: absolute; inset: 0; transform-origin: left; background: var(--progress-fill); transition: transform 600ms var(--ease-out); }
+.stage { gap: 8px; }

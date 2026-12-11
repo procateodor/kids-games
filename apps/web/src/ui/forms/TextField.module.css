@@ -1,0 +1,9 @@
+.field { display: grid; gap: var(--space-1); }
+.label { font: var(--type-body); color: var(--text-primary); }
+.input { min-height: 56px; padding: 0 var(--space-4); border-radius: var(--r-sm); font: var(--type-body); color: var(--text-primary);
+  background: var(--field-bg); border: var(--border-width) solid var(--field-border); }
+.input[data-focused] { border-color: var(--focus-ring); }
+.input[data-focus-visible] { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
+.input[data-invalid] { border-color: var(--status-error-line); }
+.helper { font: var(--type-small); color: var(--text-secondary); }
+.error { font: var(--type-small); color: var(--status-error-text); }

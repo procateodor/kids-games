@@ -1,0 +1,2 @@
+.icon { flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.icon [data-fill] { fill: currentColor; }

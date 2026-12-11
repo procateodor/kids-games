@@ -1,0 +1,35 @@
+@layer reset, base, components;
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body, #root { height: 100%; margin: 0; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  img, svg { display: block; max-width: 100%; }
+}
+@layer base {
+  html {
+    font-family: var(--font-text); font-size: 100%; font-weight: 500;
+    color: var(--text-primary); background: var(--surface-page);
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%; text-rendering: optimizeLegibility;
+  }
+  html[data-classroom='true'] { font-size: 125%; }
+  body { font-size: 1.125rem; line-height: 1.5; overscroll-behavior: none; }
+  h1, h2, h3 { font-family: var(--font-display); margin: 0; }
+  a { color: var(--text-link); }
+  :focus-visible {
+    outline: var(--focus-width) solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus-halo);
+  }
+  ::selection { background: var(--selected-bg); }
+  .visually-hidden {
+    position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+    clip-path: inset(50%); white-space: nowrap; margin: -1px; padding: 0; border: 0;
+  }
+  /* Reduced motion keys on an attribute, not on the media query, so that the in-app setting
+     can override the system in both directions (doc 08 §9.1). providers.tsx sets the attribute. */
+  html[data-reduced-motion='true'] *, html[data-reduced-motion='true'] *::before, html[data-reduced-motion='true'] *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+  @media (forced-colors: active) {
+    :focus-visible { outline-color: Highlight; }
+  }
+}

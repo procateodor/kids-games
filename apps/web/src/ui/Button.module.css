@@ -1,0 +1,26 @@
+.button {
+  composes: pressable from './pressable.module.css';
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  white-space: nowrap; text-decoration: none; user-select: none;
+}
+.lg { min-height: 72px; min-width: 200px; padding: 0 32px; font: var(--type-button-lg); --depth: var(--edge-lg); }
+.md { min-height: 56px; min-width: 140px; padding: 0 24px; font: var(--type-button); --depth: var(--edge-md); }
+.sm { min-height: 44px; min-width: 96px; padding: 0 16px; font: var(--type-button-sm); --depth: var(--edge-sm); border-radius: var(--r-sm); }
+.full { width: 100%; }
+/* In classroom mode md renders at lg metrics and sm at md metrics (doc 12 §A.1). */
+:global(html[data-classroom='true']) .md { min-height: 72px; min-width: 200px; padding: 0 32px; font: var(--type-button-lg); --depth: var(--edge-lg); }
+:global(html[data-classroom='true']) .sm { min-height: 56px; min-width: 140px; padding: 0 24px; font: var(--type-button); --depth: var(--edge-md); border-radius: var(--r-md); }
+
+.primary { --face: var(--action-face); --edge: var(--action-edge); --label: var(--action-label); }
+.secondary { --face: var(--accent-face); --edge: var(--accent-edge); --label: var(--accent-label); }
+.quiet { --face: var(--quiet-face); --edge: var(--quiet-edge); --label: var(--quiet-label);
+  box-shadow: 0 var(--depth) 0 var(--edge), inset 0 0 0 2px var(--quiet-border), var(--shadow-control); }
+.destructive { --face: var(--danger-face); --edge: var(--danger-edge); --label: var(--danger-label);
+  box-shadow: 0 var(--depth) 0 var(--edge), inset 0 0 0 2px var(--danger-edge), var(--shadow-control); }
+/* The painted Run button keeps its palette in every theme (doc 12 §A.1). */
+.success { --face: var(--success-500); --edge: var(--success-ink); --label: var(--white); }
+
+.iconOnly { min-width: 0; padding: 0; }
+.iconLg { width: 72px; height: 72px; min-height: 72px; }
+.iconMd { width: 56px; height: 56px; min-height: 56px; }
+:global(html[data-classroom='true']) .iconMd { width: 72px; height: 72px; min-height: 72px; }

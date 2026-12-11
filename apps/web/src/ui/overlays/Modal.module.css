@@ -1,0 +1,34 @@
+.overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--scrim);
+  padding: var(--space-4); }
+.overlay[data-entering] { animation: fade 160ms linear; }
+.overlay[data-exiting] { animation: fade 160ms linear reverse; }
+.modal { width: min(560px, 92vw); max-height: 88vh; max-height: 88dvh; display: flex; border-radius: var(--r-xl);
+  background: var(--surface-card); color: var(--text-primary); box-shadow: var(--shadow-pop); }
+.wide { width: min(720px, 92vw); }
+.modal[data-entering] { animation: pop 260ms var(--ease-out); }
+.modal[data-exiting] { animation: out 140ms var(--ease-in) forwards; }
+.dialog { display: flex; flex-direction: column; width: 100%; min-height: 0; outline: none; padding: var(--space-6); gap: var(--space-5); }
+.header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.title { font: var(--type-h2); margin: 0; }
+.body { overflow: auto; min-height: 0; flex: 1; }
+.footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); }
+.sheetOverlay { padding: 0; place-items: stretch; }
+.sheet { position: fixed; display: flex; background: var(--surface-card); color: var(--text-primary); box-shadow: var(--shadow-pop); }
+.side-right, .side-auto { top: 0; right: 0; bottom: 0; width: min(480px, 100vw); border-radius: var(--r-xl) 0 0 var(--r-xl); }
+.side-right[data-entering], .side-auto[data-entering] { animation: from-right 260ms var(--ease-out); }
+.side-right[data-exiting], .side-auto[data-exiting] { animation: from-right 200ms var(--ease-in) reverse forwards; }
+.side-bottom { left: 0; right: 0; bottom: 0; max-height: 88vh; max-height: 88dvh; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+.side-bottom[data-entering] { animation: from-bottom 260ms var(--ease-out); }
+@media (max-width: 1023px) {
+  .side-auto { top: auto; left: 0; width: auto; max-height: 88vh; max-height: 88dvh; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+  .side-auto[data-entering] { animation: from-bottom 260ms var(--ease-out); }
+}
+@media (max-width: 599px) {
+  .dialog { padding: var(--space-5); }
+  .footer > * { flex: 1 1 100%; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; scale: 0.92; translate: 0 16px; } }
+@keyframes out { to { opacity: 0; scale: 0.97; } }
+@keyframes from-right { from { translate: 100% 0; } }
+@keyframes from-bottom { from { translate: 0 100%; } }

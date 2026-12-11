@@ -22,5 +22,11 @@
     "hint_other": "{{count}} hints",
     "retry_one": "{{count}} retry",
     "retry_other": "{{count}} retries"
+  },
+  "toast": {
+    "dismiss": "Later"
+  },
+  "dialog": {
+    "close": "Close"
   }
 }

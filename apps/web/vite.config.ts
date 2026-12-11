@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import browserslist from 'browserslist';
 import { browserslistToTargets } from 'lightningcss';
 import { fileURLToPath } from 'node:url';
+import { themeInit } from './build/themeInit.ts';
 
 // Keep in sync with .browserslistrc and doc 03 §2.
 const BROWSERS = ['chrome >= 109', 'edge >= 109', 'firefox >= 115', 'safari >= 15.6', 'ios_saf >= 15.6'];
@@ -18,6 +19,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    themeInit(fileURLToPath(new URL('./src/design/theme-init.js', import.meta.url))),
     // Minimal on purpose until Phase 9: doc 11 §A.2 owns the full PWA and Workbox options.
     VitePWA({
       registerType: 'prompt',

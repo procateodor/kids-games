@@ -1,0 +1,25 @@
+{
+  "type": {
+    "display":   { "$type": "typography", "$value": { "fontFamily": "display", "fontSize": "clamp(40px, 3.2vw + 20px, 72px)", "lineHeight": 1.05, "fontWeight": 800 } },
+    "h1":        { "$type": "typography", "$value": { "fontFamily": "display", "fontSize": "clamp(32px, 2vw + 20px, 48px)", "lineHeight": 1.1, "fontWeight": 700 } },
+    "h2":        { "$type": "typography", "$value": { "fontFamily": "display", "fontSize": "clamp(24px, 1.2vw + 16px, 34px)", "lineHeight": 1.15, "fontWeight": 700 } },
+    "h3":        { "$type": "typography", "$value": { "fontFamily": "display", "fontSize": "22px", "lineHeight": 1.2, "fontWeight": 700 } },
+    "body-lg":   { "$type": "typography", "$value": { "fontFamily": "text", "fontSize": "20px", "lineHeight": 1.5, "fontWeight": 500 } },
+    "body":      { "$type": "typography", "$value": { "fontFamily": "text", "fontSize": "18px", "lineHeight": 1.5, "fontWeight": 500 } },
+    "small":     { "$type": "typography", "$value": { "fontFamily": "text", "fontSize": "16px", "lineHeight": 1.45, "fontWeight": 600 } },
+    "label":     { "$type": "typography", "$value": { "fontFamily": "text", "fontSize": "15px", "lineHeight": 1.2, "fontWeight": 800 } },
+    "button-lg": { "$type": "typography", "$value": { "fontFamily": "display", "fontSize": "26px", "lineHeight": 1, "fontWeight": 700 } },
+    "button":    { "$type": "typography", "$value": { "fontFamily": "display", "fontSize": "22px", "lineHeight": 1, "fontWeight": 700 } },
+    "button-sm": { "$type": "typography", "$value": { "fontFamily": "display", "fontSize": "18px", "lineHeight": 1, "fontWeight": 700 } }
+  },
+  "stage": {
+    "instruction":   { "size": 44, "lineHeight": 1.15, "weight": 700 },
+    "hudTitle":      { "size": 30, "lineHeight": 1.1, "weight": 700 },
+    "numeral":       { "size": 64, "lineHeight": 1, "weight": 800 },
+    "equation":      { "size": 56, "lineHeight": 1, "weight": 800 },
+    "multiplier":    { "size": 36, "lineHeight": 1, "weight": 800 },
+    "overlayTitle":  { "size": 88, "lineHeight": 1, "weight": 800 },
+    "overlayButton": { "size": 40, "lineHeight": 1, "weight": 700 },
+    "small":         { "size": 26, "lineHeight": 1.2, "weight": 600 }
+  }
+}

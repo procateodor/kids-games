@@ -27,5 +27,11 @@
     "retry_one": "{{count}} reîncercare",
     "retry_few": "{{count}} reîncercări",
     "retry_other": "{{count}} de reîncercări"
+  },
+  "toast": {
+    "dismiss": "Mai târziu"
+  },
+  "dialog": {
+    "close": "Închide"
   }
 }
