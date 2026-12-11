@@ -11,8 +11,8 @@ const host = (page: Page) => page.getByTestId('host-state');
  * Opens a level by URL. The start gate appears only while audio is locked (doc 09 §7), which a headless browser
  * may not be, so the host's `data-intro` says which it is; a tap skips the intro and any demo.
  */
-export async function openLevel(page: Page, game: string, id: string) {
-  await page.goto(`/joaca/${game}/${id}`);
+export async function openLevel(page: Page, game: string, id: string, query = '') {
+  await page.goto(`/joaca/${game}/${id}${query}`);
   const ready = async () => {
     const h = host(page);
     if (!(await h.count())) return 'wait';

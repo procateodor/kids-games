@@ -14,7 +14,7 @@ export function WeighButton({ weighing, disabled, readyKey, reduced, onWeigh }: 
     return () => clearTimeout(id);
   }, [readyKey, reduced]);
   return (
-    <StageButton ref={ref} rect={WEIGH} variant="success" icon="scale" iconSize={64} ariaLabel={t('bal.weigh')} anchor="weigh"
+    <StageButton ref={ref} rect={WEIGH} target="primary" variant="success" icon="scale" iconSize={64} ariaLabel={t('bal.weigh')} anchor="weigh"
       pressed={weighing} disabled={disabled} onTap={onWeigh} data-testid="weigh-button" data-el="weigh"
       className={weighing ? css.weighing : undefined} />
   );

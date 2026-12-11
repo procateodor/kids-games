@@ -13,8 +13,8 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: `http://localhost:${PORT}`, locale: 'ro-RO', trace: 'off', serviceWorkers: 'allow', launchOptions },
   webServer: {
-    // The audio log (doc 09 §11) is compiled in for the end-to-end build only.
-    command: `VITE_AUDIO_LOG=on npm run build && npx vite preview --port ${PORT} --strictPort`,
+    // The audio log (doc 09 §11) and the reach overlay (Phase 8) are compiled in for the end-to-end build only.
+    command: `VITE_AUDIO_LOG=on VITE_DEV_TOOLS=on npm run build && npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,

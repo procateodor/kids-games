@@ -10,6 +10,7 @@ import { prepareLaunch } from '@/platform/launch';
 import { FilterBar } from '@/ui/FilterBar';
 import { ContinueCard, GameCard } from '@/ui/GameCard';
 import { EmptyState } from '@/ui/EmptyState';
+import { ClassroomPrompt } from '@/ui/ClassroomPrompt';
 import { Button } from '@/ui/Button';
 import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
 import { useLibraryFilters } from './Library/useLibraryFilters';
@@ -34,6 +35,7 @@ export function Library() {
 
   return (
     <div className={css.page}>
+      <ClassroomPrompt />
       <div className={css.titleRow}>
         <h1 className={css.title}>{t('title')}</h1>
         <p className={css.count} aria-live="polite">

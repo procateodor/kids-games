@@ -1,6 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
 
+// The classroom-mode offer (Phase 8) opens on wide touch screens; it has its own test in classroom.spec.ts.
+test.beforeEach(({ page }) => page.addInitScript(() => {
+  if (!localStorage.getItem('poiana.settings.v1')) localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { classroomPromptSeen: true }, version: 1 }));
+}));
+
 test('first visit: Welcome → Library; the second visit goes straight to the library', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Bun venit în Poiana!' })).toBeVisible();

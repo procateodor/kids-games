@@ -4,7 +4,8 @@ export interface Placed { id: string; x: number; y: number; w: number; h: number
 
 /** Sizes on a pan (doc 07 §5.3). */
 export const panBlockH = (v: number) => Math.min(132, 84 + 3 * v);
-export const trayBlockH = (v: number) => Math.min(160, 96 + 4 * v);
+/** Tray height `96 + 4·value` (doc 07 §5.3), never below the 112 of a primary child control (doc 05 §7, D-041). */
+export const trayBlockH = (v: number) => Math.max(112, Math.min(160, 96 + 4 * v));
 
 /**
  * Lays out one pan in its local coordinates: x relative to the pan centre, y up from the surface (negative).

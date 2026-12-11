@@ -32,7 +32,7 @@ export function Hud(p: HudProps) {
           <StageButton rect={{ x: 1352, y: 12, w: 72, h: 72 }} icon={p.muted || !p.soundAvailable ? 'sound-off' : 'sound-on'}
             ariaLabel={!p.soundAvailable ? t('hud.soundUnavailable') : p.muted ? t('hud.soundOn') : t('hud.soundOff')} onTap={p.onToggleSound} data-testid="hud-sound" />
           <StageButton rect={{ x: 1440, y: 12, w: 72, h: 72 }} icon="restart" ariaLabel={t('hud.restart')} onTap={p.onRestart} data-testid="hud-restart" />
-          <StageButton rect={{ x: 1528, y: 12, w: 60, h: 72 }} icon="teacher" ariaLabel={t('hud.teacher')} onTap={p.onOpenTeacherBar} data-testid="hud-teacher" />
+          <StageButton rect={{ x: 1524, y: 12, w: 64, h: 72 }} icon="teacher" ariaLabel={t('hud.teacher')} onTap={p.onOpenTeacherBar} data-testid="hud-teacher" />
         </>
       )}
     </div>

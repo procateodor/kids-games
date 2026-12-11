@@ -7,6 +7,7 @@ import { SettingsEffects } from './providers';
 import { Welcome } from '@/screens/Welcome';
 import { Library } from '@/screens/Library';
 import { NotFound } from '@/screens/NotFound';
+import { useFullscreenFailedToast } from '@/screens/Play/useFullscreen';
 import css from './App.module.css';
 
 function Root() {
@@ -20,6 +21,7 @@ function Root() {
 }
 
 function Shell() {
+  useFullscreenFailedToast();
   return (
     <div className={css.shell}>
       <AppHeader />

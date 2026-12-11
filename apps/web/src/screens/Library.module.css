@@ -6,6 +6,7 @@
 .filters { position: sticky; top: calc(4.5rem + var(--space-5)); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-6); }
 @media (min-width: 1600px) { .layout { grid-template-columns: 340px 1fr; } .grid { grid-template-columns: repeat(3, minmax(300px, 1fr)); } }
-:global(html[data-classroom='true']) .grid { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+/* Classroom: large cards, three columns at most (doc 10 §3.2). */
+:global(html[data-classroom='true']) .grid { grid-template-columns: repeat(auto-fill, minmax(max(360px, calc((100% - 2 * var(--space-6)) / 3)), 1fr)); }
 @media (max-width: 1023px) { .layout { grid-template-columns: 1fr; } .filters { position: static; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 599px) { .grid { grid-template-columns: 1fr; } }

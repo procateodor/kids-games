@@ -12,6 +12,7 @@ import { LanguageSwitch } from './LanguageSwitch';
 import { ThemeSwitch } from './ThemeSwitch';
 import { showToast } from './toastStore';
 import { audio } from '@/platform/audio/AudioManager';
+import { setClassroomMode } from '@/platform/settings/classroom';
 import css from './SettingsSheet.module.css';
 
 /** All device settings; every change applies and persists at once — no Save button (doc 04 §C.2). */
@@ -30,7 +31,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
         <div className={css.groups}>
           <section aria-labelledby="set-class">
             <h3 id="set-class" className={css.heading}>{t('settings.groupClass')}</h3>
-            <Switch label={t('header.classroom')} helper={t('settings.classroomHelper')} checked={s.classroomMode} onChange={(v) => s.set('classroomMode', v)} />
+            <Switch label={t('header.classroom')} helper={t('settings.classroomHelper')} checked={s.classroomMode} onChange={setClassroomMode} />
             <TextField label={t('settings.className')} helper={t('settings.classNameHelper')} maxLength={CLASS_NAME_MAX}
               value={draft} onChange={setDraft} onBlur={() => s.set('className', draft.trim() || s.className)} />
           </section>

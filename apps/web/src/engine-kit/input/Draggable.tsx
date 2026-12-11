@@ -22,6 +22,8 @@ export interface DraggableProps {
   /** A tap on a locked item (doc 07 §4.3): it never drags or selects. */
   onPoke?(): void;
   className?: string;
+  /** The size class of doc 05 §7 (default `primary`); the hit area is the art grown by 12 on every side. */
+  target?: 'primary' | 'object' | 'exception';
   children: ReactNode;
 }
 
@@ -34,7 +36,7 @@ export function Draggable(p: DraggableProps) {
   const handlers = p.locked ? poke : drag.bind;
   return (
     <motion.button type="button" ref={(el: HTMLButtonElement | null) => { anchor(el); if (p.flipId) flip.register(p.flipId, el); }}
-      className={p.className ? `${css.item} ${p.className}` : css.item} data-state={p.locked ? 'locked' : drag.state} data-testid={`item-${p.id}`}
+      className={p.className ? `${css.item} ${p.className}` : css.item} data-state={p.locked ? 'locked' : drag.state} data-testid={`item-${p.id}`} data-target={p.target ?? 'primary'} data-hit={12}
       aria-label={p.label} aria-pressed={p.locked ? undefined : drag.selected}
       style={{ left: p.home.x, top: p.home.y, width: p.width, height: p.height, x: drag.x, y: drag.y, zIndex: drag.state === 'dragging' ? 50 : p.z }}
       {...handlers}>

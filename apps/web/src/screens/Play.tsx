@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { GameHost } from '@/engine-kit/host/GameHost';
@@ -16,6 +16,11 @@ import { Sticker } from '@/ui/Sticker';
 import { RotatePrompt } from '@/ui/RotatePrompt';
 import { PlayErrorBoundary } from './Play/PlayErrorBoundary';
 import { useWakeLock } from './Play/useWakeLock';
+import { useFullscreen } from './Play/useFullscreen';
+
+/** The reach overlay of Phase 8 exists only in development and in builds made with VITE_DEV_TOOLS=on (the e2e build). */
+const DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === 'on';
+const ReachOverlay = DEV_TOOLS ? lazy(() => import('@/dev/ReachOverlay')) : null;
 import { useSettings } from '@/platform/settings/settingsStore';
 
 type LoadState = { status: 'loading' } | { status: 'ready'; loaded: LoadedLevel } | { status: 'error'; code: 'not-found' | 'invalid' | 'engine-load' };
@@ -30,6 +35,7 @@ export function Play() {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const classroom = useSettings((s) => s.classroomMode);
   useWakeLock(classroom && state.status !== 'error');
+  const fullscreen = useFullscreen();
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +82,7 @@ export function Play() {
       )}
       {state.status === 'ready' && (
         <PlayErrorBoundary key={`${levelId}:${retryKey}`} onRestart={() => setRetryKey((k) => k + 1)} onBack={exit}>
-          <GameHost key={`${levelId}:${retryKey}`} loaded={state.loaded} siblings={siblings} nextLevelId={next?.id ?? null}
+          <GameHost key={`${levelId}:${retryKey}`} fullscreen={fullscreen} loaded={state.loaded} siblings={siblings} nextLevelId={next?.id ?? null}
             bandComplete={bandComplete} bandLabels={bandLabels}
             renderSticker={(id, size) => <Sticker id={id} size={size} />}
             onCompleted={(a) => {
@@ -91,6 +97,7 @@ export function Play() {
             }} />
         </PlayErrorBoundary>
       )}
+      {ReachOverlay && state.status === 'ready' && new URLSearchParams(window.location.search).has('reach') && <Suspense fallback={null}><ReachOverlay /></Suspense>}
     </>
   );
 }

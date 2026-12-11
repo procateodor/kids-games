@@ -99,9 +99,9 @@ export function SuccessOverlay(p: SuccessOverlayProps) {
         </div>
         <motion.p className={css.caption} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0.16 : 0.2, delay: 0.7 }}>{p.caption}</motion.p>
       </motion.div>
-      <StageButton rect={{ x: 420, y: 608, w: 240, h: 112 }} variant="quiet" icon={p.secondary.icon} iconSize={40}
+      <StageButton target="primary" rect={{ x: 420, y: 608, w: 240, h: 112 }} variant="quiet" icon={p.secondary.icon} iconSize={40}
         label={p.secondary.label} onTap={leave(p.secondary)} data-testid="success-secondary" className={css.button} />
-      <StageButton ref={primary} rect={{ x: 720, y: 600, w: 360, h: 120 }} variant="violet" icon={p.primary.icon} iconSize={48} iconEnd
+      <StageButton ref={primary} target="primary" rect={{ x: 720, y: 600, w: 360, h: 120 }} variant="violet" icon={p.primary.icon} iconSize={48} iconEnd
         label={p.primary.label} onTap={leave(p.primary)} data-testid="success-primary" className={css.primaryButton} />
     </div>
   );

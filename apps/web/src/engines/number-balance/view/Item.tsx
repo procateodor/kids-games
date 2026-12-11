@@ -26,7 +26,8 @@ export function ItemSprite(p: ItemSpriteProps) {
   return (
     <Draggable id={it.id} flipId={`item:${it.id}`} anchor={`item:${it.id}`} home={p.home} width={p.w} height={p.h}
       locked={it.locked || it.kind === 'mystery'} disabled={p.disabled} label={p.label} z={p.z} onPick={p.onPick}
-      className={css.item} onDrop={p.onDrop} onPoke={p.onPoke}>
+      className={css.item} onDrop={p.onDrop} onPoke={p.onPoke}
+      target={p.place === 'tray' ? 'primary' : Math.min(p.w, p.h) >= 96 ? 'object' : 'exception'}>
       <span className={css.itemArt} data-kind={it.kind} data-place={p.place} data-el={`item:${it.id}`}>
         {it.kind === 'unit' ? <Apple />
           : it.kind === 'block' ? <NumberBlock value={it.value} locked={it.locked} pips={p.pips} w={p.w} h={p.h} />

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FlipRegistry } from './play';
 import { StageContext, STAGE_H, STAGE_W, type StageApi } from './StageContext';
 import { AnchorRegistryProvider } from '../anchors/AnchorRegistry';
@@ -44,6 +44,13 @@ export function Stage({ children, label }: { children: ReactNode; label: string 
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const value = useMemo(() => ({ ...api, scale }), [api, scale]);
+  // Doc 05 §8.1: no text selection starts on the stage (React has no selectstart prop).
+  useEffect(() => {
+    const el = stage.current;
+    const stop = (e: Event) => e.preventDefault();
+    el?.addEventListener('selectstart', stop);
+    return () => el?.removeEventListener('selectstart', stop);
+  }, []);
 
   return (
     <div ref={host} className={css.host}>

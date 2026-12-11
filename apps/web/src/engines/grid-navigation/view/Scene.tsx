@@ -181,7 +181,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
             const r = slotRect(i);
             return { id: `slot:${i}`, rect: { x: r.x, y: r.y, w: r.w, h: r.h }, magnet: 24, accepts: () => true, look: 'slot' as const, label: t('nav.dropOn', { n: i + 1 }) };
           })} />
-          <StageButton rect={RUN} variant="success" icon="play" iconSize={56} ariaLabel={t('nav.run')} anchor="run" disabled={!interactive}
+          <StageButton rect={RUN} target="primary" variant="success" icon="play" iconSize={56} ariaLabel={t('nav.run')} anchor="run" disabled={!interactive}
             onTap={() => dispatch({ type: 'run' })} data-testid="run-button" className={running ? css.runRunning : undefined} />
           <span data-pulse="run" className={css.runPulse} style={{ left: RUN.x, top: RUN.y, width: RUN.w, height: RUN.h }} />
           <div className={css.dock} data-running={running || undefined} />
@@ -273,7 +273,7 @@ function PadButton({ command, label, disabled, onTap }: { command: Command; labe
   const p = DPAD[command.dir];
   return (
     <button ref={anchor} type="button" className={css.padButton} aria-label={label} aria-disabled={disabled || undefined}
-      data-testid={`command-block-${cmdKey(command)}`} style={{ left: p.x - 64, top: p.y - 64 }} {...tap}>
+      data-testid={`command-block-${cmdKey(command)}`} data-target="primary" data-hit={12} style={{ left: p.x - 64, top: p.y - 64 }} {...tap}>
       <CommandArt command={command} size={128} />
     </button>
   );
@@ -288,7 +288,7 @@ function TrackBlock({ index, command, rect, label, mark, dim, disabled, onTap }:
   const { flip } = useStage();
   return (
     <button type="button" ref={(e) => { anchor(e); flip.register(`block:${index}`, e); }} data-el={`block:${index}`} data-pulse="blocks"
-      className={css.trackBlock} aria-label={label} aria-disabled={disabled || undefined} data-testid={`track-block-${index}`}
+      className={css.trackBlock} aria-label={label} aria-disabled={disabled || undefined} data-testid={`track-block-${index}`} data-target="object" data-hit={10}
       style={{ left: rect.x + 4, top: rect.y + 4, opacity: dim ? 0.6 : 1 }} {...tap}>
       <CommandArt command={command} size={96} mark={mark} />
     </button>

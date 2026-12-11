@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { audio } from '@/platform/audio/AudioManager';
 import { AudioScope } from '@/platform/audio/useAudio';
+import { useFullscreenState } from '@/ui/useFullscreenState';
 import { voiceText } from '@/platform/audio/voice';
 import { useSettings, selectAutoHints, selectSpeedFactor } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
@@ -43,6 +44,8 @@ export interface GameHostProps {
   onNavigate(to: { levelId: string } | 'exit' | 'album'): void;
   mode?: 'play' | 'preview';
   renderSticker?(id: string, size: number): ReactNode;
+  /** The Play route's fullscreen state (`useFullscreen`, doc 10 §3.3); without it the host reads the document. */
+  fullscreen?: { status: 'on' | 'off' | 'unavailable'; toggle(): void };
 }
 
 type AnyState = unknown;
@@ -64,7 +67,7 @@ export function GameHost(props: GameHostProps) {
   );
 }
 
-function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, onCompleted, onAbandoned, onNavigate, mode = 'play', renderSticker }: GameHostProps) {
+function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, onCompleted, onAbandoned, onNavigate, mode = 'play', renderSticker, fullscreen }: GameHostProps) {
   const { level, engine } = loaded;
   const preview = mode === 'preview';
   const { t } = useTranslation('game');
@@ -312,7 +315,8 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
   }, [queue.busy]);
   const order = level.order;
   const done = siblings.filter((s) => s.completed).map((s) => s.order);
-  const fsEnabled = typeof document !== 'undefined' && !!document.fullscreenEnabled;
+  const docFs = useFullscreenState();
+  const fs = fullscreen ?? { status: !docFs.enabled ? 'unavailable' as const : docFs.on ? 'on' as const : 'off' as const, toggle: docFs.toggle };
 
   const teacherAction = (a: TeacherAction) => {
     const i = siblings.findIndex((s) => s.id === level.id);
@@ -324,10 +328,7 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
       case 'restart': restart(); break;
       case 'toggle-sound': settings.set('muted', !settings.muted); break;
       case 'toggle-voice': settings.set('voiceEnabled', !settings.voiceEnabled); break;
-      case 'toggle-fullscreen':
-        if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-        else void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
-        break;
+      case 'toggle-fullscreen': fs.toggle(); break;
       case 'exit': onNavigate('exit'); break;
     }
   };
@@ -362,7 +363,7 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, on
             canPrevious={siblings.findIndex((s) => s.id === level.id) > 0}
             canNext={siblings.findIndex((s) => s.id === level.id) < siblings.length - 1}
             muted={settings.muted} voiceEnabled={settings.voiceEnabled} speed={settings.speed}
-            fullscreen={!fsEnabled ? 'unavailable' : document.fullscreenElement ? 'on' : 'off'} classroom={settings.classroomMode} />
+            fullscreen={fs.status} classroom={settings.classroomMode} />
           {overlay && session.phase === 'success' && (
             <SuccessOverlay variant={variant} renderSticker={renderSticker} sticker={level.success.sticker} reduced={reduced}
               onStickerLanded={() => audio.playSfx('sfx.sticker')}
