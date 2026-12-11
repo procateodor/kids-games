@@ -83,12 +83,20 @@ describe('session store (doc 11 A.7)', () => {
   });
 });
 
+/** A local class with one attempt: what must survive a sign-out. */
+const kept = {
+  profile: { id: 'local', name: 'Clasa mea' }, levels: {},
+  history: [{ id: '0190a3b4-0000-7000-8000-0000000000aa', levelId: 'nav-01', gameId: 'drumul-lui-tup', startedAt: '2026-12-01T10:00:00.000Z',
+    durationMs: 1000, outcome: 'completed', moves: 1, runs: 1, retries: 0, hintsShown: 0, restarts: 0 }],
+};
+
 describe('sign-out (doc 11 A.11)', () => {
   beforeEach(() => {
     localStorage.clear();
     useSession.getState().setProfile(ana);
     for (const k of ACCOUNT_KEYS) localStorage.setItem(k, '{}');
-    localStorage.setItem('poiana.progress.v1', '{"kept":true}');
+    localStorage.setItem('poiana.progress.v1', JSON.stringify({ state: { ...kept, version: 1 }, version: 1 }));
+    localStorage.setItem('poiana.progress.v1:0190a3b4-0000-7000-8000-000000000001', JSON.stringify({ state: kept, version: 1 }));
     queryClient.setQueryData(['me'], { name: 'Ana' });
   });
 
@@ -99,7 +107,8 @@ describe('sign-out (doc 11 A.11)', () => {
     expect(called).toBe(1);
     expect(ACCOUNT_KEYS.map((k) => localStorage.getItem(k))).toEqual(ACCOUNT_KEYS.map(() => null));
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
-    expect(localStorage.getItem('poiana.progress.v1')).toBe('{"kept":true}');
+    expect((JSON.parse(localStorage.getItem('poiana.progress.v1') ?? '{}') as { state: typeof kept }).state.history).toEqual(kept.history);
+    expect(localStorage.getItem('poiana.progress.v1:0190a3b4-0000-7000-8000-000000000001')).toBeNull();
     expect(queryClient.getQueryData(['me'])).toBeUndefined();
   });
 

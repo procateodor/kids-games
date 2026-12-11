@@ -1,6 +1,6 @@
 import { hc } from 'hono/client';
 import type { AppType } from '@poiana/api';
-import { problemDetails, type ProblemDetails } from '@poiana/shared';
+import { problemDetails, type ProblemDetails, type SyncRequest } from '@poiana/shared';
 
 /**
  * The typed client of doc 16 §1.4: the only file that calls `hc`. The web imports the API's **type** only, so no
@@ -38,3 +38,11 @@ export const fetchBootstrap = () => unwrap(api.bootstrap.$get({ query: {} }));
 
 export const fetchMe = () => unwrap(api.me.$get());
 export const patchMe = (json: { name?: string; locale?: 'ro' | 'en' }) => unwrap(api.me.$patch({ json }));
+
+// Classes and sync (doc 13 Phase 15, doc 10 §7). Only `platform/sync` and the classes screen call these.
+export const fetchClasses = () => unwrap(api.classes.$get());
+export const createClass = (name: string) => unwrap(api.classes.$post({ json: { name } }));
+export const patchClass = (id: string, json: { name?: string; archived?: boolean }) =>
+  unwrap(api.classes[':id'].$patch({ param: { id }, json }));
+export const fetchClassProgress = (id: string) => unwrap(api.classes[':id'].progress.$get({ param: { id } }));
+export const postSync = (json: SyncRequest) => unwrap(api.sync.$post({ json }));

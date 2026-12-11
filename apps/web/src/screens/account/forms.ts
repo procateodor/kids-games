@@ -15,3 +15,8 @@ export const newPasswordForm = z.object({ password: passwordField });
 export const codeForm = z.object({ code: z.string().trim().regex(/^\d{6}$/, 'errors.code') });
 export const nameForm = z.object({ name: nameField });
 export const passwordConfirmForm = z.object({ password: z.string().min(1, 'errors.required') });
+/** A class name (doc 10 §7.1): the server's rule (`className` in @poiana/shared), with this screen's messages. */
+export const classNameField = z.string().trim().min(1, 'errors.required').max(30, 'errors.classNameLong')
+  // eslint-disable-next-line no-control-regex -- control characters are exactly what the rule refuses
+  .regex(/^[^<>{}\u0000-\u001f]*$/u, 'errors.classNameChars');
+export const classForm = z.object({ name: classNameField });

@@ -6,3 +6,4 @@ export { CheckEmail } from './CheckEmail';
 export { ResetRequest } from './ResetRequest';
 export { NewPassword } from './NewPassword';
 export { Security } from './Security';
+export { Classes } from './Classes';

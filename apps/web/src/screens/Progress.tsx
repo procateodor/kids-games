@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { games, levelIndex, levelsOf } from '@/platform/catalog/catalog';
-import { useProgress, PROGRESS_KEY } from '@/platform/progress/progressStore';
+import { outboxNotice, useProgress, PROGRESS_KEY } from '@/platform/progress/progressStore';
 import { competencyCoverage, difficulties, progressSummary, TROUBLE_RULE } from '@/platform/progress/report';
 import { downloadCsv, exportCsv } from '@/platform/progress/csv';
 import { useSettings, CLASS_NAME_MAX } from '@/platform/settings/settingsStore';
@@ -24,6 +24,8 @@ import './Progress/print.css';
 
 /** „Nu am putut citi progresul salvat.” is shown once per app start (doc 04 §C.3). */
 let corruptShown = false;
+/** „O parte din istoric nu a putut fi trimis” is shown once (doc 10 §7.2). */
+let droppedShown = false;
 const COMPACT = '(max-width: 599px)';
 
 /** The teacher's report (doc 04 §8.2, doc 10 §6): counts and sums computed on this device; nothing names a child. */
@@ -38,6 +40,7 @@ export function Progress() {
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [plate, setPlate] = useState<{ levelId: string; text: string } | null>(null);
   const [menu, setMenu] = useState(false);
+  const [dropped] = useState(() => { const show = outboxNotice.dropped && !droppedShown; if (show) droppedShown = true; return show; });
   const [corrupt] = useState(() => { const show = !corruptShown && storageStatus.corrupt.has(PROGRESS_KEY); if (show) corruptShown = true; return show; });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -87,14 +90,20 @@ export function Progress() {
     <div className={css.page} data-print-report>
       <div className={css.titleRow}>
         <h1 className={css.title}>{t('title')}</h1>
-        <div className={css.className} data-no-print>
-          <TextField label={t('className')} maxLength={CLASS_NAME_MAX} value={draft} onChange={setDraft}
-            onBlur={() => settings.set('className', draft.trim() || settings.className)} />
-        </div>
-        <p className={css.note}>{t('deviceNote')}</p>
-        <p className={css.printOnly} data-print-only>{settings.className} · {t('printed', { date: shortDate(new Date().toISOString(), i18n.language) })}</p>
+        {local ? (
+          <div className={css.className} data-no-print>
+            <TextField label={t('className')} maxLength={CLASS_NAME_MAX} value={draft} onChange={setDraft}
+              onBlur={() => settings.set('className', draft.trim() || settings.className)} />
+          </div>
+        ) : (
+          // A synced class is renamed in the adult area (`/cont/clase`), where its name is saved in the account.
+          <p className={css.note} data-no-print data-testid="synced-class-name">{t('classNameSynced')}: <strong>{state.profile.name}</strong></p>
+        )}
+        <p className={css.note}>{t(local ? 'deviceNote' : 'deviceNoteSynced')}</p>
+        <p className={css.printOnly} data-print-only>{state.profile.name} · {t('printed', { date: shortDate(new Date().toISOString(), i18n.language) })}</p>
       </div>
       {!storageStatus.available && <Banner>{t('shell:storage.unavailable')}</Banner>}
+      {dropped && <Banner tone="warning">{t('outboxDropped')}</Banner>}
       {corrupt && <Banner tone="warning">{t('shell:storage.corrupt')}</Banner>}
 
       {!played ? (

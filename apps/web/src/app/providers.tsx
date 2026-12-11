@@ -24,7 +24,9 @@ export function SettingsEffects({ children }: { children: ReactNode }) {
   useEffect(() => { applyTheme(theme); return watchSystemTheme(theme); }, [theme]);
   useEffect(() => { if (getI18n().language !== locale) void changeLocale(locale); }, [locale]);
   useEffect(() => { document.documentElement.setAttribute('data-reduced-motion', String(reduced)); }, [reduced]);
-  useEffect(() => { useProgress.getState().setProfileName(className); }, [className]);
+  // The local class takes its name from the settings; a synced class keeps the name it has on the server (doc 10 §7.1).
+  const activeClassId = useSettings((s) => s.activeClassId);
+  useEffect(() => { if (activeClassId === 'local') useProgress.getState().setProfileName(className); }, [className, activeClassId]);
   const muted = useSettings((s) => s.muted);
   const sfxVolume = useSettings((s) => s.sfxVolume);
   const voiceVolume = useSettings((s) => s.voiceVolume);

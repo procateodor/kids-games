@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/platform/settings/settingsStore';
+import { useSession } from '@/platform/session/sessionStore';
+import { getI18n } from '@/platform/i18n/init';
 import { ClassroomSwitch } from './ClassroomSwitch';
 import { LanguageSwitch } from './LanguageSwitch';
 import { IconButton } from './Button';
@@ -11,6 +13,15 @@ import { OfflineBadge } from './OfflineBadge';
 import css from './AppHeader.module.css';
 
 const SettingsSheet = lazy(() => import('./SettingsSheet'));
+/** Platform build only (doc 15 §3): the sync badge and its words come with the `account` catalogue. */
+const SyncStatusBadge = import.meta.env.VITE_PLATFORM === 'on'
+  ? lazy(async () => { await getI18n().loadNamespaces('account'); return import('./SyncStatusBadge'); })
+  : null;
+function SyncBadgeSlot() {
+  const signedIn = useSession((s) => !!s.profile);
+  const synced = useSettings((s) => s.activeClassId !== 'local' && !s.classroomMode);
+  return signedIn && synced && SyncStatusBadge ? <Suspense fallback={null}><SyncStatusBadge /></Suspense> : null;
+}
 
 const NAV: Array<{ to: string; key: 'games' | 'album' | 'progress'; icon: IconName }> = [
   { to: '/jocuri', key: 'games', icon: 'home' },
@@ -45,6 +56,7 @@ export function AppHeader() {
           </nav>
           <div className={css.tools}>
             <OfflineBadge />
+            {SyncStatusBadge && <SyncBadgeSlot />}
             <span className={css.wide}><ClassroomSwitch /></span>
             <span className={css.narrow}><ClassroomSwitch compact /></span>
             {fs.enabled && (fs.on || classroom) && (

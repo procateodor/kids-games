@@ -7,8 +7,8 @@ import type { Locale } from '@poiana/shared';
  * in an HttpOnly cookie the app cannot read. Its presence is what puts the device in account mode (doc 11 B.1).
  */
 export const SESSION_KEY = 'poiana.session.v1';
-/** Account-mode keys removed at sign-out, in the order of doc 11 A.11 (entitlements, outbox and sync arrive later). */
-export const ACCOUNT_KEYS = ['poiana.entitlements.v1', 'poiana.outbox.v1', 'poiana.sync.v1'] as const;
+/** Account-mode keys removed at sign-out (doc 11 A.11), besides every `poiana.progress.v1:<classId>`. */
+export const ACCOUNT_KEYS = ['poiana.entitlements.v1', 'poiana.outbox.v1', 'poiana.sync.v1', 'poiana.classes.v1'] as const;
 
 export interface Profile { id: string; name: string; locale: Locale; emailVerified: boolean; twoFactorEnabled: boolean }
 type Stored = { v: 1; user: Profile } | { v: 1; pendingSignOut: true };

@@ -47,7 +47,18 @@ console.log('fixtures    none in dist');
 // Doc 16 §1.1: the `off` build carries no platform code, so anonymous mode cannot make an /api request.
 // Checked when the build was made without VITE_PLATFORM=on (the default, and the gate's build).
 if (process.env.VITE_PLATFORM !== 'on') {
-  const api = readdirSync(assets).filter((f) => f.endsWith('.js') && /\/api\/v1|X-Client-Version|QueryClient/.test(readFileSync(join(assets, f), 'utf8')));
+  // Progress sync too (doc 13 Phase 15): the outbox and the cursors exist only in the platform build.
+  const api = readdirSync(assets).filter((f) => f.endsWith('.js') && /\/api\/v1|X-Client-Version|QueryClient|poiana\.outbox\.v1|poiana\.sync\.v1/.test(readFileSync(join(assets, f), 'utf8')));
   if (api.length) { console.error(`platform code in the off build: ${api.join(', ')}`); process.exit(1); }
   console.log('platform    none in the off build');
+}
+
+// Doc 10 §7.2, doc 11 part A: the service worker never caches, queues or replays `/api/*`. Its only runtime route is
+// the English voice; a background-sync queue or an /api route would show here.
+if (existsSync(join(DIST, 'sw.js'))) {
+  const sw = readFileSync(join(DIST, 'sw.js'), 'utf8');
+  if (/background-sync|BackgroundSync|"\/api\/v1/.test(sw) || !/navigateFallbackDenylist|\^\\\/api\\\//.test(sw)) {
+    console.error('the service worker touches /api'); process.exit(1);
+  }
+  console.log('sw          never caches /api');
 }

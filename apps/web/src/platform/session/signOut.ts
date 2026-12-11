@@ -1,17 +1,34 @@
 import { queryClient } from '@/platform/api/queryClient';
 import { AuthError, signOutServer } from './authApi';
+import { PROGRESS_KEY } from '@/platform/progress/progressStore';
 import { ACCOUNT_KEYS, useSession } from './sessionStore';
 
+/** Every synced class's progress on this device: `poiana.progress.v1:<classId>` (doc 10 §7.1). */
+function removeSyncedClasses() {
+  try {
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
+      .filter((k): k is string => !!k && k.startsWith(`${PROGRESS_KEY}:`));
+    for (const k of keys) localStorage.removeItem(k);
+  } catch { /* storage unavailable */ }
+}
+
 /**
- * Sign-out, in the order of doc 11 A.11: (1) a last attempt to send the outbox (none before Phase 15); (2) revoke the
- * server session; (3) delete the account-mode keys; (4) drop cached account data. The anonymous local class and its
- * progress stay. Offline, every step but (2) still runs and the marker `pendingSignOut` remains until the server is told.
- * Returns whether the server was reached.
+ * Sign-out, in the order of doc 11 A.11: (1) a last attempt to send the outbox; (2) revoke the server session;
+ * (3) back to the local class, and delete the synced classes and the account-mode keys; (4) drop cached account
+ * data. The anonymous local class and its progress stay. Offline, every step but (2) still runs and the marker
+ * `pendingSignOut` remains until the server is told. Returns whether the server was reached.
  */
 export async function signOut(): Promise<boolean> {
+  const sync = await import('@/platform/sync/scheduler').catch(() => null);
+  const classes = await import('@/platform/sync/activeClass').catch(() => null);
+  await sync?.lastAttempt().catch(() => {});
+  sync?.stopSync();
   let reached = true;
   try { await signOutServer(); } catch (e) { reached = !(e instanceof AuthError && e.failure === 'network'); }
+  await classes?.switchClass('local');
+  removeSyncedClasses();
   for (const k of ACCOUNT_KEYS) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
+  (await import('@/platform/sync/outbox').catch(() => null))?.forgetMemory();
   queryClient.clear();
   useSession.getState().clear(!reached);
   return reached;

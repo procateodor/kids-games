@@ -74,5 +74,8 @@
     "prima_rezolvare": "prima_rezolvare",
     "ultima_activitate": "ultima_activitate",
     "a_dat_batai_de_cap": "a_dat_batai_de_cap"
-  }
+  },
+  "deviceNoteSynced": "Progresul acestei clase este salvat pe acest dispozitiv și în contul tău.",
+  "outboxDropped": "O parte din istoricul vechi nu a putut fi trimis în cont; rămâne doar pe acest dispozitiv.",
+  "classNameSynced": "Clasa"
 }

@@ -84,6 +84,12 @@ export function AccountHome() {
         )}
       </section>
 
+      <section className={css.section} aria-labelledby="acc-classes">
+        <h2 id="acc-classes" className={css.sectionTitle}>{t('home.classes')}</h2>
+        <p className={css.note}>{t('home.classesHelper')}</p>
+        <Link className={css.link} to="/cont/clase">{t('home.classesLink')}</Link>
+      </section>
+
       <section className={css.section} aria-labelledby="acc-prefs">
         <h2 id="acc-prefs" className={css.sectionTitle}>{t('home.preferences')}</h2>
         <p className={css.note}>{t('home.preferencesHelper')}</p>

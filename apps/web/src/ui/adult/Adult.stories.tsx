@@ -11,6 +11,11 @@ import { AccountMenu } from './AccountMenu';
 import { ConsentCheckbox } from './ConsentCheckbox';
 import { ErrorBanner, StatusBanner } from './ErrorBanner';
 import { FormTextField } from './formBindings';
+import { AdultProviders } from './AdultProviders';
+import { SyncStatusView } from '../SyncStatusBadge';
+import { Classes, CLASSES_KEY } from '@/screens/account/Classes';
+import { queryClient } from '@/platform/api/queryClient';
+import { useSession } from '@/platform/session/sessionStore';
 
 /**
  * The adult area's components (doc 22 §7). The workbench has no platform build, so the `account` catalogue is added
@@ -61,3 +66,31 @@ function Fields() {
 export const FormFields: StoryObj = { render: () => <Fields /> };
 
 export const Menu: StoryObj = { render: () => <div style={{ display: 'flex', justifyContent: 'end' }}><AccountMenu name="Ana Pop" onAction={() => {}} /></div> };
+
+/** The three sync states of the header badge (doc 10 §7.2), each with an icon and words. */
+export const SyncStatus: StoryObj = {
+  render: () => (
+    <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+      <SyncStatusView state="synced" /><SyncStatusView state="waiting" /><SyncStatusView state="unreachable" />
+    </div>
+  ),
+};
+
+/** The classes screen with two classes, one archived; the list is seeded, so nothing is fetched. */
+function ClassList() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    useSession.setState({ profile: { id: 'u1', name: 'Ana Pop', locale: 'ro', emailVerified: true, twoFactorEnabled: false } });
+    queryClient.setQueryDefaults(CLASSES_KEY, { staleTime: Infinity });
+    queryClient.setQueryData(CLASSES_KEY, {
+      capabilities: { multiple: false },
+      classes: [
+        { id: '0190a3b4-0000-7000-8000-000000000001', name: 'Grupa mare', archived: false, createdAt: '2026-09-01T08:00:00.000Z', levelsCompleted: 7, lastActivityAt: '2026-12-01T10:00:00.000Z' },
+        { id: '0190a3b4-0000-7000-8000-000000000002', name: 'Clasa a II-a B', archived: true, createdAt: '2025-09-01T08:00:00.000Z', levelsCompleted: 0, lastActivityAt: null },
+      ],
+    });
+    setReady(true);
+  }, []);
+  return ready ? <AdultProviders><main style={{ display: 'grid', gap: 24, maxWidth: 640 }}><Classes /></main></AdultProviders> : null;
+}
+export const ClassListStory: StoryObj = { name: 'Class list', render: () => <ClassList /> };

@@ -74,5 +74,8 @@
     "prima_rezolvare": "first_solved",
     "ultima_activitate": "last_activity",
     "a_dat_batai_de_cap": "found_it_hard"
-  }
+  },
+  "deviceNoteSynced": "This class's progress is saved on this device and in your account.",
+  "outboxDropped": "Some older history could not be sent to the account; it stays on this device only.",
+  "classNameSynced": "Class"
 }

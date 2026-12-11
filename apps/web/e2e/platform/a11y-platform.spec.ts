@@ -40,6 +40,22 @@ for (const locale of ['ro', 'en'] as const) {
       await page.getByRole('link', { name: /Al doilea factor|second factor/i }).click();
       await expect(page.getByTestId('two-factor-state')).toBeVisible();
       expect(await axe(page), 'security').toEqual([]);
+      await page.evaluate(() => { history.pushState({}, '', '/cont/clase'); dispatchEvent(new PopStateEvent('popstate')); });
+      await page.getByRole('button', { name: /^(Creează clasa|Create the class)$/ }).click();   // with its error
+      await expect(page.getByText(/^(Completează acest câmp\.|Fill in this field\.)$/)).toBeVisible();
+      await page.getByLabel(/^(Numele clasei|Class name)$/).fill('Grupa mare');
+      await page.getByRole('button', { name: /^(Creează clasa|Create the class)$/ }).click();
+      await expect(page.getByTestId('class-row')).toHaveCount(1);
+      await page.getByRole('button', { name: /^(Joacă aici|Play here)$/ }).click();
+      await expect(page.getByTestId('class-on-device')).toBeVisible();
+      expect(await axe(page), 'classes').toEqual([]);
+      await page.getByRole('button', { name: /^(Șterge progresul clasei|Erase progress of the class)/ }).click();
+      await expect(page.getByRole('alertdialog')).toBeVisible();
+      expect(await axe(page), 'reset dialog').toEqual([]);
+      await page.getByRole('button', { name: /^(Anulează|Cancel)$/ }).click();
+      await page.getByRole('link', { name: /^(Înapoi la jocuri|Back to the games)$/ }).click();   // `seed` runs again on a reload
+      await expect(page.getByTestId('sync-status')).toBeVisible();
+      expect(await axe(page), 'library with the sync badge').toEqual([]);
     });
   }
 }

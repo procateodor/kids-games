@@ -20,6 +20,7 @@ export const accountRoutes: RouteObject = {
     { path: 'verificare', lazy: async () => ({ Component: (await area()).CheckEmail }) },
     { path: 'resetare', lazy: async () => ({ Component: (await area()).ResetRequest }) },
     { path: 'parola-noua', lazy: async () => ({ Component: (await area()).NewPassword }) },
+    { path: 'clase', lazy: async () => ({ Component: (await area()).Classes }) },
     { path: 'securitate', lazy: async () => ({ Component: (await area()).Security }) },
   ],
 };

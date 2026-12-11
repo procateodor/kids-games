@@ -1,0 +1,10 @@
+.badge { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3);
+  border-radius: var(--r-pill); font: var(--type-small); white-space: nowrap; color: var(--status-info-text); background: var(--status-info-bg); }
+.badge[data-state='synced'] { color: var(--status-success-text); background: var(--status-success-bg); }
+.badge[data-state='unreachable'] { color: var(--status-warning-text); background: var(--status-warning-bg); }
+.icon { display: inline-flex; }
+/* Below 1280 px the header has no room for the words: the icon stays, the words remain for screen readers. */
+@media (max-width: 1279px) {
+  .badge { padding: 0 var(--space-2); }
+  .text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
