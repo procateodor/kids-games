@@ -5,7 +5,7 @@ import { Menu } from '../overlays/Menu';
 export function AccountMenu({ name, onAction }: { name: string; onAction: (id: 'home' | 'security' | 'signOut') => void }) {
   const { t } = useTranslation('account');
   return (
-    <Menu label={name} ariaLabel={t('menu.label')} icon="settings"
+    <Menu label={name} ariaLabel={t('menu.label', { name })} icon="settings"
       items={[{ id: 'home', label: t('menu.home') }, { id: 'security', label: t('menu.security') }, { id: 'signOut', label: t('menu.signOut') }]}
       onAction={(id) => onAction(id as 'home' | 'security' | 'signOut')} />
   );

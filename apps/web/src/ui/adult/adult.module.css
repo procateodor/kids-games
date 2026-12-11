@@ -7,7 +7,7 @@
 .check { display: flex; align-items: flex-start; gap: var(--space-3); min-height: 48px; padding: var(--space-2) 0; cursor: pointer;
   font: var(--type-body); color: var(--text-primary); }
 .box { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-top: 0.1rem; border-radius: var(--r-sm);
-  border: var(--border-width) solid var(--field-border); background: var(--field-bg); color: var(--action-label, #fff); }
+  border: var(--border-width) solid var(--field-border); background: var(--field-bg); color: var(--action-label); }
 .check[data-selected] .box { background: var(--action-face); border-color: var(--action-face); }
 .check[data-focus-visible] .box { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
 .check[data-invalid] .box { border-color: var(--status-error-line); }

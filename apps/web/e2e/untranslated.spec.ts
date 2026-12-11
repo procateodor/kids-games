@@ -16,7 +16,8 @@ const ROOT = join(import.meta.dirname, '../../..');
 function romanianOnly(): string[] {
   const set = new Set<string>();
   const loc = join(ROOT, 'packages/i18n/src/locales');
-  for (const f of readdirSync(join(loc, 'ro'))) {
+  const files = [...readdirSync(join(loc, 'ro')).filter((f) => f.endsWith('.json')), ...readdirSync(join(loc, 'ro', 'platform')).map((f) => `platform/${f}`)];
+  for (const f of files) {
     const ro = JSON.parse(readFileSync(join(loc, 'ro', f), 'utf8'));
     const en = JSON.parse(readFileSync(join(loc, 'en', f), 'utf8'));
     const walk = (r: unknown, e: unknown) => {

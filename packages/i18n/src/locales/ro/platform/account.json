@@ -141,7 +141,7 @@
     "staffNeedsTwoFactor": "Conturile echipei Poiana trebuie să aibă al doilea factor pornit."
   },
   "menu": {
-    "label": "Meniul contului",
+    "label": "{{name}}, meniul contului",
     "home": "Contul tău",
     "security": "Securitate",
     "signOut": "Ieși din cont"

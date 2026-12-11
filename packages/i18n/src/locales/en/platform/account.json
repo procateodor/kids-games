@@ -139,7 +139,7 @@
     "staffNeedsTwoFactor": "Poiana team accounts must have the second factor turned on."
   },
   "menu": {
-    "label": "Account menu",
+    "label": "{{name}}, account menu",
     "home": "Your account",
     "security": "Security",
     "signOut": "Sign out"

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Phase 13, backend foundation (local).** `apps/api` (Hono on Node, Drizzle on PostgreSQL 18): health, readiness and `bootstrap`, the standard error format, request ids, security headers, rate limits, feature switches, the job queue; metrics and traces behind `OTEL_EXPORTER_OTLP_ENDPOINT`. The web app's typed client is loaded only in the platform build; the games-only build is unchanged. `npm run dev` starts both processes. The production image (`apps/api/Dockerfile`) and `tools/image-smoke.sh`; local services in `infra/docker-compose.yml`. Staging, deploys and the alert wait for the providers (DECISIONS.md D-067).
+- **Phase 14, accounts and sessions (local).** Adults (never children) can create an account, confirm the address, sign in with a password, a magic link or a second factor, reset the password, see and close their sessions, and sign out; the account keeps their language. The adult area (`/cont`) is behind a multiplication gate on a keypad and exists only in the platform build, which also loads its catalogue alone. E-mail goes through a queue, in the account's language, as HTML and plain text with nothing to fetch. `/api/v1/me` and the consents endpoints; a staff account is created from the command line. The production image now runs the platform specs against a mail catcher. Staging waits for the providers; the settings that doc 17 would fix are placeholders (DECISIONS.md D-070 to D-073).
 
 ## v0.1.0-prototype (2026-12-11)
 
