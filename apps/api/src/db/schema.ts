@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { bigint, bigserial, boolean, index, integer, pgTable, primaryKey, text, timestamp, varchar } from 'drizzle-orm/pg-core';
-import { user as authUser } from './auth-schema';
+import { organization, user as authUser } from './auth-schema';
 
 /**
  * Our tables (doc 16 §2.10). Phase 13 created `feature_switch` and `rate_limit`; Phase 14 adds the library's tables,
@@ -66,12 +66,18 @@ export const consent = pgTable('consent', {
 export const schoolClass = pgTable('class', {
   id: text('id').primaryKey().default(sql`uuidv7()`),
   ownerId: text('owner_id').notNull().references(() => authUser.id, { onDelete: 'cascade' }),
+  /** A school's class (Phase 16): every member of the school may use it. Null: the owner's own class. */
+  orgId: text('org_id').references(() => organization.id, { onDelete: 'set null' }),
+  /** `class`, or `child`: a family's child profile, a class of one (doc 10 §7.4) with a nickname, an avatar and an age band. */
+  kind: text('kind').notNull().default('class'),
   name: text('name').notNull(),
+  avatar: text('avatar'),
+  ageBand: text('age_band'),
   archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
   resetAt: timestamp('reset_at', { withTimezone: true, mode: 'date' }),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
-}, (t) => [index('class_owner_idx').on(t.ownerId)]);
+}, (t) => [index('class_owner_idx').on(t.ownerId), index('class_org_idx').on(t.orgId)]);
 
 /**
  * Progress events (doc 10 §7.4): append-only, with the id the device made, so a repeat is recognised. `seq` orders
@@ -111,3 +117,33 @@ export const classLevelState = pgTable('class_level_state', {
   abandons: integer('abandons').notNull().default(0),
   durationMs: bigint('duration_ms', { mode: 'number' }).notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.classId, t.levelId] })]);
+
+/**
+ * Paired boards (doc 17 §7, Phase 16): a device session that may sync one class and nothing more. Only a hash of its
+ * token is stored. `lastSeenAt` is refreshed at most hourly; a device unused for 180 days is revoked by a job.
+ */
+export const device = pgTable('device', {
+  id: text('id').primaryKey().default(sql`uuidv7()`),
+  classId: text('class_id').notNull().references(() => schoolClass.id, { onDelete: 'cascade' }),
+  /** The adult who approved the pairing; the device-paired e-mail goes to them. */
+  approvedBy: text('approved_by').notNull().references(() => authUser.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  tokenHash: text('token_hash').unique(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+  revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
+}, (t) => [index('device_class_idx').on(t.classId), index('device_approved_by_idx').on(t.approvedBy)]);
+
+/**
+ * A pairing in progress: the code a board shows, approved once on an adult's phone, then claimed once by the board
+ * with the secret only it holds (a hash here). Expires after 10 minutes.
+ */
+export const devicePairing = pgTable('device_pairing', {
+  id: text('id').primaryKey().default(sql`uuidv7()`),
+  code: text('code').notNull(),
+  secretHash: text('secret_hash').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+  deviceId: text('device_id').references(() => device.id, { onDelete: 'cascade' }),
+  claimedAt: timestamp('claimed_at', { withTimezone: true, mode: 'date' }),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`),
+}, (t) => [index('device_pairing_code_idx').on(t.code)]);

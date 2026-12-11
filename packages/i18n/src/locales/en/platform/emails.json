@@ -35,5 +35,22 @@
     "heading": "Password changed",
     "body": "The password of your Poiana account was changed on {{date}}. Your other open sessions were signed out.",
     "notYou": "If you did not make this change, reset your password from the app's sign-in page: “Forgot password”."
+  },
+  "invitation": {
+    "subject": "Invitation to the school “{{school}}” on Poiana",
+    "preview": "You have been invited to teach with Poiana.",
+    "heading": "An invitation from your school",
+    "body": "{{inviter}} invites you to the school “{{school}}” on Poiana, to use the school's classes together.",
+    "action": "See the invitation",
+    "expiry": "The invitation is valid for {{days}} days. You need a Poiana account with this e-mail address.",
+    "notYou": "If you weren't expecting this invitation, you can ignore this message."
+  },
+  "devicePaired": {
+    "subject": "A board was connected to your account",
+    "preview": "A board now plays for one of your classes.",
+    "heading": "Board connected",
+    "body": "The board “{{device}}” was connected to the class “{{className}}” on {{date}}.",
+    "action": "See your devices",
+    "notYou": "If you did not connect this board, disconnect it from your list of devices."
   }
 }

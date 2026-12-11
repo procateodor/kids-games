@@ -51,8 +51,9 @@ export function Classes() {
   const unverified = list.error instanceof ApiError && list.error.code === 'auth.unverified';
   const classes = list.data?.classes ?? [];
   const active = classes.filter((c) => !c.archived);
+  const ownActive = active.filter((c) => !c.org);
   const archived = classes.filter((c) => c.archived);
-  const mayCreate = !list.data || list.data.capabilities.multiple || active.length === 0;
+  const mayCreate = !list.data || list.data.capabilities.multiple || ownActive.length === 0;
   const fmt = (d: string) => new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-GB' : 'ro-RO', { dateStyle: 'medium' }).format(new Date(d));
 
   const act = async (fn: () => Promise<unknown>, done?: string) => {
@@ -146,6 +147,7 @@ export function Classes() {
                   <>
                     <span>
                       <strong>{c.name}</strong>
+                      {c.org && <> · <span>{t('classes.ofSchool', { school: c.org.name })}</span></>}
                       {c.id === activeClassId && <> · <span data-testid="class-on-device">{t('classes.onDevice')}</span></>}
                       <br /><span className={css.note}>
                         {t('classes.levels', { count: c.levelsCompleted })} · {c.lastActivityAt ? t('classes.lastActivity', { date: fmt(c.lastActivityAt) }) : t('classes.noActivity')}
@@ -153,9 +155,11 @@ export function Classes() {
                     </span>
                     <span className={css.row}>
                       {c.id !== activeClassId && <Button size="sm" onClick={() => void choose(c)}>{t('classes.choose')}</Button>}
-                      <Button size="sm" variant="quiet" aria-label={t('classes.renameNamed', { name: c.name })} onClick={() => { rename.reset({ name: c.name }); setRenaming(c.id); }}>{t('classes.rename')}</Button>
-                      <Button size="sm" variant="quiet" aria-label={t('classes.archiveNamed', { name: c.name })} onClick={() => void archive(c, true)}>{t('classes.archive')}</Button>
-                      <Button size="sm" variant="quiet" aria-label={t('classes.resetNamed', { name: c.name })} onClick={() => setResetting(c)}>{t('classes.reset')}</Button>
+                      {c.manage && <>
+                        <Button size="sm" variant="quiet" aria-label={t('classes.renameNamed', { name: c.name })} onClick={() => { rename.reset({ name: c.name }); setRenaming(c.id); }}>{t('classes.rename')}</Button>
+                        <Button size="sm" variant="quiet" aria-label={t('classes.archiveNamed', { name: c.name })} onClick={() => void archive(c, true)}>{t('classes.archive')}</Button>
+                        <Button size="sm" variant="quiet" aria-label={t('classes.resetNamed', { name: c.name })} onClick={() => setResetting(c)}>{t('classes.reset')}</Button>
+                      </>}
                     </span>
                   </>
                 )}

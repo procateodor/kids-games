@@ -17,6 +17,7 @@ export const ERROR_CODES = [
   'origin.refused',         // 403: a write from another origin (doc 21 §2.3)
   'not_found',              // 404: unknown /api path or resource; also another teacher's class, so its existence is not revealed
   'capability.required',    // 403: the account's plan does not include this (more than one class, doc 18 §1)
+  'limit.reached',          // 409: a fixed limit, not a plan's (child profiles per adult, Phase 16)
   'request.too_large',      // 413: body over the route's limit (doc 16 §1.5)
   'request.unsupported_type', // 415: a write that is not application/json (doc 21 §2.3)
   'client.outdated',        // 426: X-Client-Version older than MIN_CLIENT_VERSION (doc 16 §4.8)
@@ -46,6 +47,6 @@ export type ProblemDetails = z.infer<typeof problemDetails>;
 /** HTTP status of each code, used by the API's `problem()` helper. */
 export const STATUS_OF: Record<ErrorCode, number> = {
   'validation.failed': 400, 'auth.required': 401, 'auth.unverified': 403, 'auth.forbidden': 403,
-  'auth.second_factor_required': 403, 'auth.locked': 429, 'origin.refused': 403, not_found: 404, 'capability.required': 403, 'request.too_large': 413,
+  'auth.second_factor_required': 403, 'auth.locked': 429, 'origin.refused': 403, not_found: 404, 'capability.required': 403, 'limit.reached': 409, 'request.too_large': 413,
   'request.unsupported_type': 415, 'client.outdated': 426, 'rate.limited': 429, internal: 500, 'service.unavailable': 503,
 };

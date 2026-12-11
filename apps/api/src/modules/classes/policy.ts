@@ -1,14 +1,27 @@
-import type { UserActor } from '../../auth/actor';
+import type { OrgRoleName } from '@poiana/shared';
 
 /**
- * Doc 16 §5: pure decisions about classes. A class belongs to the adult who made it; anyone else is told it does not
- * exist (404), so its existence is not revealed. More than one active class needs `classes.multiple` (doc 18 §1),
- * which until Phase 17 is this constant (doc 13 Phase 15 task 6).
+ * Doc 16 §5: pure decisions about classes. A class belongs to the adult who made it; a school's class (Phase 16) may
+ * be used by every member of the school and managed by its owner and admins; a paired board may use its one class.
+ * Anyone else is told the class does not exist (404). More than one active class of one's own needs
+ * `classes.multiple` (doc 18 §1), which until Phase 17 is this constant; so is `profiles.children` (D-079).
  */
-export const CAPABILITIES = { 'classes.multiple': false } as const;
+export const CAPABILITIES = { 'classes.multiple': false, 'profiles.children': true } as const;
 
-export const ownsClass = (actor: Pick<UserActor, 'userId'>, cls: { ownerId: string }) => cls.ownerId === actor.userId;
+/** Who is asking: an adult, or a paired board (its device session, which names one class). */
+export type ClassActor = { kind: 'user'; userId: string } | { kind: 'device'; deviceId: string; classId: string };
 
-/** Whether one more active (not archived) class is allowed, given how many the adult already has. */
+export interface ClassAccess { use: boolean; manage: boolean }
+const NONE: ClassAccess = { use: false, manage: false };
+
+/** `orgRole`: the adult's role in the class's school, or null when the class has none or they are not a member. */
+export function classAccess(actor: ClassActor, cls: { id: string; ownerId: string; orgId: string | null }, orgRole: OrgRoleName | null): ClassAccess {
+  if (actor.kind === 'device') return actor.classId === cls.id ? { use: true, manage: false } : NONE;
+  if (cls.ownerId === actor.userId) return { use: true, manage: true };
+  if (cls.orgId && orgRole) return { use: true, manage: orgRole === 'owner' || orgRole === 'admin' };
+  return NONE;
+}
+
+/** Whether one more active (not archived) class of one's own is allowed, given how many the adult already has. */
 export const mayHaveAnotherActiveClass = (activeCount: number, multiple: boolean = CAPABILITIES['classes.multiple']) =>
   multiple || activeCount === 0;

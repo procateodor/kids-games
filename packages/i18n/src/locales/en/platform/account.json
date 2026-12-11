@@ -197,7 +197,8 @@
     "restoredDone": "The class “{{name}}” was restored.",
     "resetTitle": "Erase the progress of the class “{{name}}”?",
     "resetBody": "The class's progress is erased from your account and from all its devices. This can't be undone.",
-    "resetDone": "The progress of the class “{{name}}” was erased."
+    "resetDone": "The progress of the class “{{name}}” was erased.",
+    "ofSchool": "a class of “{{school}}”"
   },
   "sync": {
     "synced": "Progress saved to the account",

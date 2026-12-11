@@ -40,7 +40,7 @@ export const syncRequest = z.strictObject({
 });
 export type SyncRequest = z.infer<typeof syncRequest>;
 
-export const SYNC_REJECTIONS = ['event.future', 'event.conflict'] as const;
+export const SYNC_REJECTIONS = ['event.future', 'event.conflict', 'event.refused'] as const;
 
 export const syncResponse = z.strictObject({
   /** Ids stored now or already held: either way the device may drop them from its outbox. */

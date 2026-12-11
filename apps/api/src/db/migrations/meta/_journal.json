@@ -22,6 +22,13 @@
       "when": 1796974401517,
       "tag": "0002_classes_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796978760367,
+      "tag": "0003_schools_children_devices",
+      "breakpoints": true
     }
   ]
 }

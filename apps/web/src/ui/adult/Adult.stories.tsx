@@ -85,8 +85,8 @@ function ClassList() {
     queryClient.setQueryData(CLASSES_KEY, {
       capabilities: { multiple: false },
       classes: [
-        { id: '0190a3b4-0000-7000-8000-000000000001', name: 'Grupa mare', archived: false, createdAt: '2026-09-01T08:00:00.000Z', levelsCompleted: 7, lastActivityAt: '2026-12-01T10:00:00.000Z' },
-        { id: '0190a3b4-0000-7000-8000-000000000002', name: 'Clasa a II-a B', archived: true, createdAt: '2025-09-01T08:00:00.000Z', levelsCompleted: 0, lastActivityAt: null },
+        { id: '0190a3b4-0000-7000-8000-000000000001', name: 'Grupa mare', archived: false, createdAt: '2026-09-01T08:00:00.000Z', levelsCompleted: 7, lastActivityAt: '2026-12-01T10:00:00.000Z', org: null, manage: true },
+        { id: '0190a3b4-0000-7000-8000-000000000002', name: 'Clasa a II-a B', archived: true, createdAt: '2025-09-01T08:00:00.000Z', levelsCompleted: 0, lastActivityAt: null, org: null, manage: true },
       ],
     });
     setReady(true);

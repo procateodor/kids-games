@@ -201,7 +201,8 @@
     "restoredDone": "Clasa «{{name}}» a fost scoasă din arhivă.",
     "resetTitle": "Ștergi progresul clasei «{{name}}»?",
     "resetBody": "Progresul clasei se șterge din cont și de pe toate dispozitivele ei. Nu se poate anula.",
-    "resetDone": "Progresul clasei «{{name}}» a fost șters."
+    "resetDone": "Progresul clasei «{{name}}» a fost șters.",
+    "ofSchool": "clasă a școlii „{{school}}”"
   },
   "sync": {
     "synced": "Progres salvat în cont",

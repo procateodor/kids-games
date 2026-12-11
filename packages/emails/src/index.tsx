@@ -12,9 +12,11 @@ export type EmailMessage =
   | { template: 'verify'; data: { url: string; hours: number } }
   | { template: 'magic-link'; data: { url: string; minutes: number } }
   | { template: 'reset'; data: { url: string; minutes: number } }
-  | { template: 'password-changed'; data: { date: Date } };
+  | { template: 'password-changed'; data: { date: Date } }
+  | { template: 'invitation'; data: { url: string; school: string; inviter: string; days: number } }
+  | { template: 'device-paired'; data: { device: string; className: string; date: Date; url: string } };
 export type TemplateName = EmailMessage['template'];
-export const TEMPLATES: readonly TemplateName[] = ['verify', 'magic-link', 'reset', 'password-changed'];
+export const TEMPLATES: readonly TemplateName[] = ['verify', 'magic-link', 'reset', 'password-changed', 'invitation', 'device-paired'];
 
 export interface RenderedEmail { subject: string; html: string; text: string }
 
@@ -30,7 +32,11 @@ export function duration(locale: Locale, n: number, unit: 'hour' | 'minute'): st
   return `${n} ${n >= 20 && (tail === 0 || tail >= 20) ? 'de ' : ''}${many}`;
 }
 
-const KEY: Record<TemplateName, string> = { verify: 'verify', 'magic-link': 'magicLink', reset: 'reset', 'password-changed': 'passwordChanged' };
+const KEY: Record<TemplateName, string> = {
+  verify: 'verify', 'magic-link': 'magicLink', reset: 'reset', 'password-changed': 'passwordChanged', invitation: 'invitation', 'device-paired': 'devicePaired',
+};
+const longDate = (locale: Locale, d: Date) =>
+  new Intl.DateTimeFormat(locale === 'ro' ? 'ro-RO' : 'en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Bucharest' }).format(d);
 
 function element(locale: Locale, m: EmailMessage): { subject: string; el: ReactElement } {
   const t = translator(locale);
@@ -55,8 +61,27 @@ function element(locale: Locale, m: EmailMessage): { subject: string; el: ReactE
     case 'magic-link':
     case 'reset':
       return link(t(`${k}.expiry`, { duration: duration(locale, m.data.minutes, 'minute') }), m.data.url);
+    case 'invitation':
+      return {
+        subject: t(`${k}.subject`, { school: m.data.school }),
+        el: frame(<>
+          <Paragraph>{t(`${k}.body`, { inviter: m.data.inviter, school: m.data.school })}</Paragraph>
+          <Action href={m.data.url} label={t(`${k}.action`)} fallback={t('common.linkFallback')} />
+          <Paragraph>{t(`${k}.expiry`, { days: m.data.days })}</Paragraph>
+          <Paragraph>{t(`${k}.notYou`)}</Paragraph>
+        </>),
+      };
+    case 'device-paired':
+      return {
+        subject: t(`${k}.subject`),
+        el: frame(<>
+          <Paragraph>{t(`${k}.body`, { device: m.data.device, className: m.data.className, date: longDate(locale, m.data.date) })}</Paragraph>
+          <Action href={m.data.url} label={t(`${k}.action`)} fallback={t('common.linkFallback')} />
+          <Paragraph>{t(`${k}.notYou`)}</Paragraph>
+        </>),
+      };
     case 'password-changed': {
-      const date = new Intl.DateTimeFormat(locale === 'ro' ? 'ro-RO' : 'en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Bucharest' }).format(m.data.date);
+      const date = longDate(locale, m.data.date);
       return {
         subject: t(`${k}.subject`),
         el: frame(<>

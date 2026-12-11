@@ -17,6 +17,7 @@ const TITLES: Record<ErrorCode, string> = {
   'auth.second_factor_required': 'A second factor is required for this account.',
   'auth.locked': 'Too many wrong passwords; try again later.',
   'capability.required': "The account's plan does not include this.",
+  'limit.reached': 'A limit has been reached.',
   'origin.refused': 'Cross-origin write refused.',
   not_found: 'Not found.',
   'request.too_large': 'Request body too large.',

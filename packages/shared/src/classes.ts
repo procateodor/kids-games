@@ -18,6 +18,10 @@ export const classSummary = z.strictObject({
   /** Distinct levels completed at least once, from the server's state. */
   levelsCompleted: z.number().int().nonnegative(),
   lastActivityAt: z.iso.datetime().nullable(),
+  /** A school's class (Phase 16), which every member of the school may use; `null` for the adult's own class. */
+  org: z.strictObject({ id: z.string(), name: z.string() }).nullable(),
+  /** Whether this adult may rename, archive or reset it: its owner, or the school's owner or admins. */
+  manage: z.boolean(),
 });
 export type ClassSummary = z.infer<typeof classSummary>;
 

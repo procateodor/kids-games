@@ -4,6 +4,8 @@ import { serve } from '@hono/node-server';
 import { createApp } from './app';
 import { createAuth } from './auth/auth';
 import { authIdentity } from './auth/identity';
+import { withDevices } from './modules/devices/identity';
+import { expireDevicesJob } from './jobs/expire-devices';
 import { createMailer, recipientHash, smtpTransport } from './email/send';
 import { sendEmailJob } from './jobs/send-email';
 import { ConfigError, loadConfig } from './config';
@@ -36,7 +38,10 @@ async function main() {
   const switches = createSwitches(db, config.flags);
   const stopSwitches = await switches.start((err) => log.warn({ err: (err as Error).message }, 'switches.refresh_failed'));
   const transport = smtpTransport(env.SMTP_URL);
-  const queue = await startQueue(env.DATABASE_URL, log, env.JOBS_ENABLED ? { 'email.send': sendEmailJob({ db, transport, from: env.EMAIL_FROM, log }) } : null);
+  const queue = await startQueue(env.DATABASE_URL, log, env.JOBS_ENABLED ? {
+    'email.send': sendEmailJob({ db, transport, from: env.EMAIL_FROM, log }),
+    'devices.expire': expireDevicesJob({ db, log }),
+  } : null);
   const mailer = createMailer({ db, jobs: queue, secret: env.AUTH_SECRET, hourlyCap: env.EMAIL_HOURLY_CAP, log });
   const limits = createLimiters(pool, env.RATE_LIMIT_ENABLED);
   const auth = createAuth({ env, db, mailer, onPasswordReset: async (email) => { await limits.signInFailures?.delete(recipientHash(env.AUTH_SECRET, email)); } });
@@ -49,7 +54,8 @@ async function main() {
   let draining = false;
   const app = createApp({
     config, db, log, limits, now: () => new Date(), jobs: queue, switches, themeScriptHash, telemetry: telemetry.middleware,
-    authHandler: (req) => auth.handler(req), identity: authIdentity(auth),
+    authHandler: (req) => auth.handler(req), mailer,
+    identity: withDevices(authIdentity(auth), db, env.APP_ENV === 'staging' || env.APP_ENV === 'production', () => new Date()),
     ready: createReadiness(pool, newestMigration(env.MIGRATIONS_DIR), { started: () => started, draining: () => draining, queue: () => queue.started() }),
   });
   const server = serve({

@@ -11,6 +11,11 @@ export const QUEUE_OPTIONS: Record<string, QueueOptions> = {
   'email.send': { retryLimit: 5, retryDelay: 30, retryBackoff: true, retentionSeconds: 86_400, deleteAfterSeconds: 3_600, expireInSeconds: 120 },
 };
 
+/** Recurring jobs (doc 16 §7), in UTC: the job runs on one instance whatever the number of processes. */
+export const SCHEDULES: Record<string, string> = {
+  'devices.expire': '17 3 * * *',
+};
+
 export interface Queue {
   send(queue: string, data: object, options?: { singletonKey?: string; startAfter?: Date }): Promise<void>;
   stop(): Promise<void>;
@@ -31,6 +36,7 @@ export async function startQueue(url: string, log: Logger, handlers: Handlers | 
   for (const [name, handle] of Object.entries(handlers ?? {})) {
     await boss.createQueue(name, QUEUE_OPTIONS[name]);
     await boss.work(name, async (jobs) => { for (const job of jobs) await handle(job.data as object); });
+    if (SCHEDULES[name]) await boss.schedule(name, SCHEDULES[name], {}, { tz: 'UTC' });
   }
   return {
     async send(queue, data, options = {}) { await boss.createQueue(queue, QUEUE_OPTIONS[queue]); await boss.send(queue, data, options); },

@@ -35,5 +35,22 @@
     "heading": "Parola a fost schimbată",
     "body": "Parola contului tău Poiana a fost schimbată pe {{date}}. Celelalte sesiuni deschise au fost închise.",
     "notYou": "Dacă nu ai făcut tu schimbarea, resetează parola din pagina de conectare a aplicației: „Am uitat parola”."
+  },
+  "invitation": {
+    "subject": "Invitație în școala „{{school}}” pe Poiana",
+    "preview": "O invitație să predai cu Poiana, împreună cu școala ta.",
+    "heading": "O invitație de la școala ta",
+    "body": "{{inviter}} te invită în școala „{{school}}” pe Poiana, ca să folosiți împreună clasele școlii.",
+    "action": "Vezi invitația",
+    "expiry": "Invitația este valabilă {{days}} zile. Ai nevoie de un cont Poiana cu această adresă de e-mail.",
+    "notYou": "Dacă nu aștepți această invitație, poți ignora mesajul."
+  },
+  "devicePaired": {
+    "subject": "O tablă a fost conectată la contul tău",
+    "preview": "O tablă joacă acum pentru una dintre clasele tale.",
+    "heading": "Tablă conectată",
+    "body": "Tabla „{{device}}” a fost conectată la clasa „{{className}}” pe {{date}}.",
+    "action": "Vezi dispozitivele",
+    "notYou": "Dacă nu ai conectat tu această tablă, deconectează-o din lista de dispozitive."
   }
 }

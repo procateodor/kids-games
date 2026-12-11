@@ -4,7 +4,8 @@ import { SYNC_MAX_CHANGES } from '@poiana/shared';
 import type { Db } from '../../db/client';
 import { classLevelState, progressEvent, schoolClass } from '../../db/schema';
 import { AppError } from '../../lib/errors';
-import { ownsClass } from '../classes/policy';
+import type { ClassActor } from '../classes/policy';
+import { accessTo } from '../classes/service';
 import { decodeCursor, encodeCursor, isFuture } from './policy';
 
 export { encodeCursor } from './policy';
@@ -57,15 +58,18 @@ async function rebuild(tx: Tx, classId: string, resetAt: Date | null, levels: st
 }
 
 /** `POST /api/v1/sync` for the class's owner (doc 10 §7.2). Writes and reads under the class's row lock. */
-export async function sync(db: Db, userId: string, req: SyncRequest, now: Date): Promise<SyncResponse> {
+export async function sync(db: Db, actor: ClassActor, req: SyncRequest, now: Date): Promise<SyncResponse> {
   return db.transaction(async (tx) => {
     const [cls] = await tx.select().from(schoolClass).where(eq(schoolClass.id, req.classId)).for('update');
-    if (!cls || !ownsClass({ userId }, cls)) throw new AppError('not_found');
+    const access = cls ? await accessTo(tx, actor, cls) : null;
+    if (!cls || !access?.use) throw new AppError('not_found');
 
     const accepted: string[] = [];
     const rejected: SyncResponse['rejected'] = [];
     const fresh = req.events.filter((e) => {
       if (isFuture(e, now)) { rejected.push({ id: e.id, code: 'event.future' }); return false; }
+      // A reset needs an adult who manages the class: never a paired board (doc 16 §6.6), nor a school's teacher.
+      if (e.type === 'progress.reset' && !access.manage) { rejected.push({ id: e.id, code: 'event.refused' }); return false; }
       return true;
     });
     const unique = [...new Map(fresh.map((e) => [e.id, e])).values()];

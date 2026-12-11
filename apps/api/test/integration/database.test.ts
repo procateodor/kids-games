@@ -63,7 +63,7 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
     await runMigrations(dbUrl(), DIR);
     const pool = new pg.Pool({ connectionString: dbUrl(), max: 1 });
     const tables = (await pool.query("select table_name from information_schema.tables where table_schema = 'public' order by 1")).rows.map((r) => r.table_name as string);
-    expect(tables).toEqual(['account', 'auth_rate_limit', 'class', 'class_level_state', 'consent', 'email_log', 'feature_switch', 'progress_event', 'rate_limit', 'session', 'two_factor', 'user', 'verification']);
+    expect(tables).toEqual(['account', 'auth_rate_limit', 'class', 'class_level_state', 'consent', 'device', 'device_pairing', 'email_log', 'feature_switch', 'invitation', 'member', 'organization', 'progress_event', 'rate_limit', 'session', 'two_factor', 'user', 'verification']);
     const id = (await pool.query('select uuidv7()::text as id')).rows[0].id as string;
     expect(id).toMatch(/^[0-9a-f-]{14}7/);
     await pool.end();
@@ -112,12 +112,12 @@ describe.skipIf(!ADMIN_URL)('real database', () => {
     let writing = true;
     const reader = (async () => {
       while (writing || cursor === null) {
-        const r = await sync(db, owner!.id, { classId: cls!.id, cursor, events: [] }, now);
+        const r = await sync(db, { kind: 'user', userId: owner!.id }, { classId: cls!.id, cursor, events: [] }, now);
         seen.push(...r.changes.map((e) => e.id)); cursor = r.cursor;
       }
-      for (;;) { const r = await sync(db, owner!.id, { classId: cls!.id, cursor, events: [] }, now); seen.push(...r.changes.map((e) => e.id)); cursor = r.cursor; if (!r.more) break; }
+      for (;;) { const r = await sync(db, { kind: 'user', userId: owner!.id }, { classId: cls!.id, cursor, events: [] }, now); seen.push(...r.changes.map((e) => e.id)); cursor = r.cursor; if (!r.more) break; }
     })();
-    await Promise.all(Array.from({ length: 20 }, (_, w) => sync(db, owner!.id, { classId: cls!.id, cursor: null, events: all.slice(w * 10, w * 10 + 10) }, now)));
+    await Promise.all(Array.from({ length: 20 }, (_, w) => sync(db, { kind: 'user', userId: owner!.id }, { classId: cls!.id, cursor: null, events: all.slice(w * 10, w * 10 + 10) }, now)));
     writing = false;
     await reader;
     expect(seen.length).toBe(200);

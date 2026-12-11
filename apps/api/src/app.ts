@@ -18,6 +18,10 @@ import { accountRoutes } from './modules/accounts/routes';
 import { privacyRoutes } from './modules/privacy/routes';
 import { classRoutes } from './modules/classes/routes';
 import { syncRoutes } from './modules/sync/routes';
+import { childRoutes } from './modules/children/routes';
+import { orgRoutes } from './modules/orgs/routes';
+import { deviceRoutes } from './modules/devices/routes';
+import type { Mailer } from './auth/auth';
 import { systemRoutes } from './modules/system/routes';
 
 export type AppEnv = { Variables: { requestId: string; actorRef?: string; actor: Actor } };
@@ -42,6 +46,8 @@ export interface Deps {
   authHandler?: (req: Request) => Promise<Response>;
   /** Reads the actor from a request's session cookie; absent, every request is anonymous. */
   identity?: Identity;
+  /** The e-mail queue (src/email/send.ts), for the messages the API sends itself (doc 22 §8). */
+  mailer?: Mailer;
 }
 
 /** The versioned API. Built by chaining, so that `AppType` carries every route for the typed client (doc 16 §1.4). */
@@ -55,8 +61,11 @@ export function createV1(deps: Deps) {
     .route('/', accountRoutes(deps))
     .route('/', privacyRoutes(deps))
     .route('/', classRoutes(deps))
-    .route('/', syncRoutes(deps));
-  // …one `.route()` per module as later phases add them: children, orgs, devices, billing, content, admin
+    .route('/', syncRoutes(deps))
+    .route('/', childRoutes(deps))
+    .route('/', orgRoutes(deps))
+    .route('/', deviceRoutes(deps));
+  // …one `.route()` per module as later phases add them: billing, content, admin
 }
 export type AppType = ReturnType<typeof createV1>;
 

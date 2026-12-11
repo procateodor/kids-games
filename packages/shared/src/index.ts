@@ -6,3 +6,6 @@ export * from './api/bootstrap';
 export * from './api/me';
 export * from './classes';
 export * from './sync';
+export * from './orgs';
+export * from './children';
+export * from './devices';

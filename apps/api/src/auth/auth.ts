@@ -1,6 +1,8 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { haveIBeenPwned, magicLink, twoFactor } from 'better-auth/plugins';
+import { haveIBeenPwned, magicLink, organization, twoFactor } from 'better-auth/plugins';
+import { createAccessControl } from 'better-auth/plugins/access';
+import { adminAc, defaultStatements, memberAc, ownerAc } from 'better-auth/plugins/organization/access';
 import type { EmailMessage, Locale } from '@poiana/emails';
 import type { Env } from '../config';
 import type { Db } from '../db/client';
@@ -18,6 +20,18 @@ export const MAGIC_LINK_MINUTES = 10;
 export const RESET_MINUTES = 60;
 /** The address our handler sets from the socket and the trusted proxy hops (lib/security.ts `clientIp`); a client's own value is replaced. */
 export const CLIENT_IP_HEADER = 'x-poiana-client-ip';
+
+/** Schools (doc 17 §5, D-078): three roles. An owner and an admin manage members and classes; a teacher teaches. */
+const ac = createAccessControl(defaultStatements);
+export const ORG_ROLES = {
+  owner: ac.newRole(ownerAc.statements),
+  admin: ac.newRole(adminAc.statements),
+  teacher: ac.newRole(memberAc.statements),
+};
+export type OrgRole = keyof typeof ORG_ROLES;
+export const INVITATION_DAYS = 7;
+export const ORGS_PER_USER = 3;
+export const MEMBERS_PER_ORG = 200;
 
 const localeOf = (u: object): Locale => ('locale' in u && u.locale === 'en' ? 'en' : 'ro');
 
@@ -121,6 +135,26 @@ export function createAuth(o: { env: Env; db: Db; mailer: Mailer; onPasswordRese
         },
       }),
       twoFactor({ issuer: 'Poiana', skipVerificationOnEnable: false }),
+      organization({
+        ac,
+        roles: ORG_ROLES,
+        creatorRole: 'owner',
+        // Only a verified adult creates a school or is invited into one; invitations go to the address typed.
+        allowUserToCreateOrganization: (u) => u.emailVerified === true,
+        organizationLimit: ORGS_PER_USER,
+        membershipLimit: MEMBERS_PER_ORG,
+        invitationExpiresIn: INVITATION_DAYS * 86_400,
+        cancelPendingInvitationsOnReInvite: true,
+        requireEmailVerificationOnInvitation: true,
+        sendInvitationEmail: async (d) => {
+          const url = `${env.APP_ORIGIN}/cont/invitatie?id=${encodeURIComponent(d.id)}`;
+          const existing = await o.db.query.user.findFirst({ where: (u, { eq }) => eq(u.email, d.email.toLowerCase()) });
+          await o.mailer.send({
+            to: d.email, userId: existing?.id ?? null, locale: existing ? localeOf(existing) : localeOf(d.inviter.user),
+            message: { template: 'invitation', data: { url, school: d.organization.name, inviter: d.inviter.user.name, days: INVITATION_DAYS } },
+          });
+        },
+      }),
       ...(env.AUTH_BREACHED_PASSWORD_CHECK ? [haveIBeenPwned()] : []),
     ],
   });
