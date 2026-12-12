@@ -43,3 +43,12 @@ reconstruiește fișierul unic:
 ```bash
 node games/bradutul-cu-surprize/build.mjs
 ```
+
+## Capturi de ecran
+
+| | |
+|---|---|
+| ![Ecranul de start](screenshots/1-ecran-start.webp) | ![Bradul](screenshots/2-bradul.webp) |
+| ![Întrebare](screenshots/3-intrebare.webp) | ![Răspuns corect](screenshots/4-raspuns-corect.webp) |
+| ![Joc în desfășurare](screenshots/5-joc-in-desfasurare.webp) | ![Final](screenshots/6-final.webp) |
+| ![Diplomă](screenshots/7-diploma.webp) | |
