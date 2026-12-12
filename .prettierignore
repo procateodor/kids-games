@@ -3,3 +3,4 @@ dist
 coverage
 content/levels
 *.generated.json
+games/*/*.html

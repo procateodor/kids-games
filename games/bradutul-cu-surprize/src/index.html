@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14284c">
+<meta name="description" content="Brăduțul cu surprize – joc educativ de iarnă pentru clasele pregătitoare – a IV-a. CRED în Educație.">
+<title>Brăduțul cu surprize – CRED în Educație</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+
+<main class="shell">
+  <div class="stage" id="stage" role="region" aria-label="Brăduțul cu surprize – joc interactiv">
+    <div class="scene" role="img" aria-label="Decor de iarnă: un brad împodobit cu globuri surpriză, un spiriduș vesel și daruri sub brad"></div>
+    <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+
+    <img class="logo" id="logo" src="assets/logo.webp" alt="CRED în Educație – Învăț, descopăr, creez, reușesc" width="640" height="640">
+
+    <button class="star-top" id="starTop" type="button" aria-label="Steaua din vârful bradului"></button>
+    <div class="baubles" id="baubles" role="group" aria-label="Globurile surpriză"></div>
+
+    <button class="elf" id="elf" type="button" aria-label="Spiridușul – apasă pentru încurajări"></button>
+    <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
+
+    <div class="parchment" id="parchment" aria-live="polite"></div>
+
+    <div class="cats" id="cats" aria-label="Categorii"></div>
+
+    <button class="art-btn" id="btnNew" type="button" data-rect="35,752,252,828"><span class="sr">Joc nou</span></button>
+    <button class="art-btn" id="btnHelp" type="button" data-rect="1383,752,1642,830"><span class="sr">Instrucțiuni</span></button>
+    <button class="art-btn round" id="btnSound" type="button" data-rect="1579,14,1651,86" aria-pressed="true"><span class="sr">Sunet</span></button>
+
+    <button class="mini-btn" id="btnMusic" type="button" aria-pressed="false" title="Muzică (M)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5a3 3 0 1 1-2-2.83V5.2l12-2.7v12.5a3 3 0 1 1-2-2.83V7.06l-8 1.8v9.64z"/></svg>
+      <span class="sr">Muzică</span>
+    </button>
+    <button class="mini-btn" id="btnFull" type="button" title="Ecran complet (F)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-enter" d="M4 9V4h5v2H6v3H4zm10-5h6v5h-2V6h-4V4zM6 15v3h3v2H4v-5h2zm12 3v-3h2v5h-6v-2h4z"/><path class="ic-exit" d="M7 4h2v5H4V7h3V4zm8 0h2v3h3v2h-5V4zM4 15h5v5H7v-3H4v-2zm11 0h5v2h-3v3h-2v-5z"/></svg>
+      <span class="sr">Ecran complet</span>
+    </button>
+
+    <div class="pill pill-score" aria-live="polite"><span class="pill-label">Puncte:</span> <b id="score">0</b></div>
+    <div class="pill pill-open"><span class="pill-label">Globuri deschise:</span> <b><span id="opened">0</span> / <span id="total">20</span></b></div>
+  </div>
+  <p class="rotate-hint">📱 Întoarce telefonul pe orizontală pentru o imagine mai mare.</p>
+</main>
+
+<!-- ───────────── Ecranul de start / setări ───────────── -->
+<dialog class="dlg dlg-setup" id="dlgSetup" aria-labelledby="setupTitle">
+  <form method="dialog" class="card" id="setupForm">
+    <div class="snowcap" aria-hidden="true"></div>
+    <header class="setup-head">
+      <img class="setup-logo" src="assets/logo.webp" alt="" width="640" height="640">
+      <div>
+        <p class="kicker">CRED în Educație prezintă</p>
+        <h1 id="setupTitle">Brăduțul cu surprize</h1>
+        <p class="lede">Un joc de iarnă cu 20 de globuri pline de provocări pentru clasele pregătitoare – a IV-a.</p>
+      </div>
+    </header>
+
+    <fieldset class="opt">
+      <legend>Pentru ce clasă jucăm?</legend>
+      <div class="chips" id="gradeChips">
+        <label><input type="radio" name="grade" value="0"><span>Pregătitoare</span></label>
+        <label><input type="radio" name="grade" value="1"><span>Clasa I</span></label>
+        <label><input type="radio" name="grade" value="2" checked><span>Clasa a II-a</span></label>
+        <label><input type="radio" name="grade" value="3"><span>Clasa a III-a</span></label>
+        <label><input type="radio" name="grade" value="4"><span>Clasa a IV-a</span></label>
+        <label><input type="radio" name="grade" value="mix"><span>🎲 Amestecat</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="opt">
+      <legend>Cine joacă?</legend>
+      <div class="chips" id="teamChips">
+        <label><input type="radio" name="teams" value="1" checked><span>👩‍🏫 Toată clasa</span></label>
+        <label><input type="radio" name="teams" value="2"><span>2 echipe</span></label>
+        <label><input type="radio" name="teams" value="3"><span>3 echipe</span></label>
+        <label><input type="radio" name="teams" value="4"><span>4 echipe</span></label>
+      </div>
+      <div class="team-names" id="teamNames"></div>
+    </fieldset>
+
+    <div class="opt-row">
+      <fieldset class="opt">
+        <legend>Cronometru</legend>
+        <div class="chips small" id="timerChips">
+          <label><input type="radio" name="timer" value="0" checked><span>Fără</span></label>
+          <label><input type="radio" name="timer" value="30"><span>30 s</span></label>
+          <label><input type="radio" name="timer" value="60"><span>60 s</span></label>
+          <label><input type="radio" name="timer" value="90"><span>90 s</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="opt">
+        <legend>Categorii</legend>
+        <div class="chips small" id="catChips"></div>
+      </fieldset>
+    </div>
+
+    <div class="card-actions">
+      <button type="button" class="btn btn-ghost" id="btnResume" hidden>↩︎ Continuă jocul</button>
+      <button type="submit" class="btn btn-primary btn-big" id="btnStart" value="start">🎄 Începe jocul!</button>
+    </div>
+    <p class="fineprint">Sfat: pe tabla interactivă apasă <kbd>F</kbd> pentru ecran complet.</p>
+  </form>
+</dialog>
+
+<!-- ───────────── Provocarea ───────────── -->
+<dialog class="dlg dlg-q" id="dlgQ" aria-labelledby="qText">
+  <div class="card q-card" id="qCard">
+    <div class="snowcap" aria-hidden="true"></div>
+    <div class="q-top">
+      <span class="cat-chip" id="qCat"></span>
+      <span class="grade-chip" id="qGrade"></span>
+      <span class="magic-chip" id="qMagic" hidden>✨ Glob magic · puncte duble!</span>
+      <span class="spacer"></span>
+      <div class="timer" id="qTimer" hidden>
+        <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="t-bg" cx="22" cy="22" r="19"/><circle class="t-fg" id="qTimerRing" cx="22" cy="22" r="19"/></svg>
+        <span id="qTimerText">30</span>
+      </div>
+    </div>
+    <p class="q-turn" id="qTurn" hidden></p>
+    <h2 class="q-text" id="qText"></h2>
+    <div class="q-options" id="qOptions"></div>
+    <div class="q-hint" id="qHint" hidden></div>
+    <div class="q-feedback" id="qFeedback" role="status" aria-live="assertive"></div>
+    <div class="card-actions" id="qActions"></div>
+    <div class="q-tools">
+      <button type="button" class="tool" id="btnSpeak">🔊 Citește cu voce tare</button>
+      <button type="button" class="tool" id="btnHint">💡 Indiciu</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ───────────── Instrucțiuni ───────────── -->
+<dialog class="dlg dlg-help" id="dlgHelp" aria-labelledby="helpTitle">
+  <form method="dialog" class="card">
+    <div class="snowcap" aria-hidden="true"></div>
+    <h2 id="helpTitle">📜 Cum se joacă?</h2>
+    <ol class="rules">
+      <li><span>🎄</span><div><b>Alege un glob</b> de pe brad. Fiecare ascunde o provocare din una dintre cele cinci categorii.</div></li>
+      <li><span>🗣️</span><div><b>Răspunde</b> vorbind, arătând, desenând sau mișcându-te. La întrebările cu variante, apasă răspunsul corect.</div></li>
+      <li><span>⭐</span><div><b>10 puncte</b> pentru un răspuns corect din prima, <b>5 puncte</b> din a doua încercare. La sarcinile deschise, profesorul apasă <i>„Am reușit!”</i>.</div></li>
+      <li><span>✨</span><div>Un <b>glob magic</b> ascuns dublează punctele. Cine îl va găsi?</div></li>
+      <li><span>👥</span><div>În modul <b>pe echipe</b>, echipele răspund pe rând. Pergamentul arată cine urmează.</div></li>
+      <li><span>🎓</span><div>La final puteți tipări o <b>diplomă</b> pentru clasă sau pentru echipa câștigătoare.</div></li>
+    </ol>
+    <div class="teacher-note">
+      <b>Pentru profesor:</b> fiecare provocare are un <i>indiciu</i> care o face mai ușoară sau o extinde. Butonul <i>„Citește cu voce tare”</i> îi ajută pe cei care încă învață să citească.
+    </div>
+    <p class="keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> alege varianta · <kbd>F</kbd> ecran complet · <kbd>M</kbd> muzică · <kbd>S</kbd> sunet · <kbd>Esc</kbd> închide</p>
+    <div class="card-actions"><button class="btn btn-primary" value="ok">Am înțeles!</button></div>
+  </form>
+</dialog>
+
+<!-- ───────────── Final ───────────── -->
+<dialog class="dlg dlg-end" id="dlgEnd" aria-labelledby="endTitle">
+  <div class="card">
+    <div class="snowcap" aria-hidden="true"></div>
+    <div class="end-stars" id="endStars" aria-hidden="true"></div>
+    <h2 id="endTitle">Bravo! Ați descoperit toate surprizele!</h2>
+    <p class="end-summary" id="endSummary"></p>
+    <div class="podium" id="podium"></div>
+    <div class="breakdown" id="breakdown"></div>
+    <label class="dip-name">Numele de pe diplomă
+      <input type="text" id="dipName" maxlength="60" autocomplete="off">
+    </label>
+    <div class="card-actions">
+      <button type="button" class="btn btn-gold" id="btnDiploma">🎓 Tipărește diploma</button>
+      <button type="button" class="btn btn-primary" id="btnAgain">🔄 Joc nou</button>
+      <button type="button" class="btn btn-ghost" id="btnEndClose">Vezi bradul</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ───────────── Diploma (doar la tipărire) ───────────── -->
+<section class="diploma" id="diploma" aria-hidden="true">
+  <div class="dip-frame">
+    <img class="dip-logo" src="assets/logo.webp" alt="" width="640" height="640">
+    <p class="dip-kicker">CRED în Educație</p>
+    <h1>Diplomă</h1>
+    <p class="dip-for">se acordă</p>
+    <p class="dip-name-out" id="dipNameOut"></p>
+    <p class="dip-text" id="dipText"></p>
+    <p class="dip-stars" id="dipStars"></p>
+    <div class="dip-foot">
+      <div><span id="dipDate"></span><small>Data</small></div>
+      <div class="dip-motto">Învăț · Descopăr · Creez · Reușesc</div>
+      <div><span>&nbsp;</span><small>Semnătura profesorului</small></div>
+    </div>
+  </div>
+</section>
+
+<script src="questions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

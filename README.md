@@ -28,3 +28,7 @@ node tools/build-levels.mjs --check   # validate, solve, and fail on stale files
 
 `content/build.mjs` copies content into `apps/web/src/content` (all 30 levels with `VITE_PLATFORM=off`,
 only free levels with `on`).
+
+## Alte jocuri
+
+- [Brăduțul cu surprize – CRED în Educație](games/bradutul-cu-surprize/) – joc de iarnă de sine stătător, un singur fișier HTML offline.
