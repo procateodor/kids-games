@@ -6,7 +6,7 @@
   // ───────────────────────── Date fixe ─────────────────────────
   const W = 1672, H = 941; // dimensiunile ilustrației; toate coordonatele de mai jos sunt în pixeli ai imaginii
   const BANK = window.BRADUT_BANK || [];
-  const STORE_KEY = 'bradut-cred-v5';
+  const STORE_KEY = 'bradut-cred-v6';
   const ROUND = 20;
 
   // centrul și raza fiecărui glob pictat pe brad
@@ -21,6 +21,7 @@
   ];
 
   const CATS = {
+    log:  { name: 'Logică',           icon: '🧩', color: '#0d8487', rect: null }, // fără indicator pictat în ilustrație
     ro:   { name: 'Limba română',     icon: '📖', color: '#1f4e9c', rect: [1400, 295, 1652, 358] },
     mate: { name: 'Matematică',       icon: '🔢', color: '#6b3fa0', rect: [1382, 365, 1652, 430] },
     st:   { name: 'Științe',          icon: '🌿', color: '#2a8a45', rect: [1400, 437, 1647, 502] },
@@ -28,6 +29,7 @@
     cr:   { name: 'Creativitate',     icon: '🎨', color: '#d2542a', rect: [1398, 578, 1654, 642] }
   };
   const CAT_KEYS = Object.keys(CATS);
+  const SIGN_KEYS = CAT_KEYS.filter(k => CATS[k].rect); // categoriile care au indicator pe scenă
   const GRADES = ['Clasa pregătitoare', 'Clasa I', 'Clasa a II-a', 'Clasa a III-a', 'Clasa a IV-a'];
   const GRADE_SHORT = ['Pregătitoare', 'Clasa I', 'Clasa a II-a', 'Clasa a III-a', 'Clasa a IV-a'];
   const TEAMS = [
@@ -289,7 +291,7 @@
 
   // indicatoarele de categorie
   const catEls = {};
-  CAT_KEYS.forEach(k => {
+  SIGN_KEYS.forEach(k => {
     const d = document.createElement('div');
     d.className = 'cat'; placeArt(d, ...CATS[k].rect, false);
     d.innerHTML = '<span class="badge"></span>';
@@ -307,25 +309,26 @@
 
   // ───────────────────────── Selecția întrebărilor ─────────────────────────
   const keyOf = q => q.q;
+  /**
+   * Alege până la 20 de provocări. Regula de aur: NICIODATĂ de la o clasă mai mare decât cea aleasă.
+   * Întâi se folosesc provocările clasei alese, luate pe rând din fiecare categorie bifată; abia dacă nu
+   * ajung, se completează cu provocări de la clasele mai mici (mai ușoare). Cele nefolosite recent au prioritate.
+   */
   function pickQuestions(grade, cats) {
-    const per = cats.map((_, i) => Math.floor(ROUND / cats.length) + (i < ROUND % cats.length ? 1 : 0));
     const usedSet = new Set(used);
+    const tiers = grade === 'mix' ? [null] : Array.from({ length: +grade + 1 }, (_, k) => +grade - k);
     const out = [];
-    cats.forEach((c, ci) => {
-      let tiers;
-      if (grade === 'mix') tiers = [BANK.filter(q => q.c === c)];
-      else {
-        const g = +grade, order = [g, g - 1, g + 1, g - 2, g + 2, g - 3, g + 3, g - 4, g + 4].filter(x => x >= 0 && x <= 4);
-        tiers = order.map(gg => BANK.filter(q => q.c === c && q.g === gg));
+    for (const g of tiers) {
+      const queues = shuffle(cats).map(c => {
+        const pool = BANK.filter(q => q.c === c && (g === null || q.g === g));
+        return [...shuffle(pool.filter(q => !usedSet.has(keyOf(q)))), ...shuffle(pool.filter(q => usedSet.has(keyOf(q))))];
+      });
+      // pe rând, câte una din fiecare categorie, ca jocul să fie echilibrat
+      while (out.length < ROUND && queues.some(q => q.length)) {
+        for (const q of queues) { if (q.length && out.length < ROUND) out.push(q.shift()); }
       }
-      const chosen = [];
-      for (const tier of tiers) {
-        const fresh = shuffle(tier.filter(q => !usedSet.has(keyOf(q)))), old = shuffle(tier.filter(q => usedSet.has(keyOf(q))));
-        for (const q of [...fresh, ...old]) { if (chosen.length >= per[ci]) break; chosen.push(q); }
-        if (chosen.length >= per[ci]) break;
-      }
-      out.push(...chosen);
-    });
+      if (out.length >= ROUND) break;
+    }
     used = [...used.filter(k => !out.some(q => keyOf(q) === k)), ...out.map(keyOf)];
     return shuffle(out);
   }
@@ -371,7 +374,7 @@
     $('#opened').textContent = open;
     $('#total').textContent = game.items.length;
     renderScore();
-    CAT_KEYS.forEach(k => {
+    SIGN_KEYS.forEach(k => {
       const el = catEls[k], all = game.items.filter(it => it.q.c === k), left = all.filter(it => !it.res).length;
       el.classList.toggle('off', !all.length);
       el.classList.toggle('done', all.length > 0 && left === 0);
@@ -403,8 +406,14 @@
     } else {
       p.innerHTML = `<span class="p-grade">${esc(gradeLabel())}</span>
         <p class="p-main">Alege un glob, descoperă <em>provocarea</em> și arată ce știi!</p>
-        <p class="p-small">✨ Un glob magic dublează punctele.</p>`;
+        <p class="p-small">${logicLine()}✨ Un glob magic dublează punctele.</p>`;
     }
+  }
+
+  function logicLine() {
+    const all = game.items.filter(it => it.q.c === 'log');
+    if (!all.length) return '';
+    return `🧩 Logică: ${all.filter(it => !it.res).length} din ${all.length} globuri<br>`;
   }
 
   function floater(text, x, y) {
@@ -434,7 +443,7 @@
   function showQuestion(i) {
     const it = game.items[i], q = it.q, cat = CATS[q.c], magic = i === game.magic;
     cur = { i, it, tries: 0, done: false, timer: 0, left: +settings.timer || 0, magic };
-    CAT_KEYS.forEach(k => catEls[k].classList.toggle('active', k === q.c));
+    SIGN_KEYS.forEach(k => catEls[k].classList.toggle('active', k === q.c));
     const card = $('#qCard');
     card.style.setProperty('--cc', cat.color);
     $('#qCat').textContent = `${cat.icon} ${cat.name}`;
@@ -544,7 +553,7 @@
     stopTimer(); Voice.stop();
     cur = null; dlgQ.close();
     b.classList.remove('is-opening');
-    CAT_KEYS.forEach(k => catEls[k].classList.remove('active'));
+    SIGN_KEYS.forEach(k => catEls[k].classList.remove('active'));
     say('Bine, revenim mai târziu la acest glob! 😉', 2500);
   }
 
@@ -554,7 +563,7 @@
     const magic = cur.magic;
     stopTimer(); Voice.stop();
     cur = null; dlgQ.close();
-    CAT_KEYS.forEach(k => catEls[k].classList.remove('active'));
+    SIGN_KEYS.forEach(k => catEls[k].classList.remove('active'));
     if (it.res === 'win' || it.res === 'half') { FX.burst(x, y, magic ? 70 : 40, magic ? 1.4 : 1); floater(`+${it.pts}`, x, y); }
     const answered = game.turn;
     if (game.teams.length > 1) game.turn = (game.turn + 1) % game.teams.length;
@@ -665,6 +674,10 @@
     $('#btnStart').focus({ preventScroll: true });
   }
   $('#teamChips').addEventListener('change', buildTeamNames);
+  $('#btnOnlyLogic').addEventListener('click', () => {
+    $$('input[name=cat]').forEach(i => { i.checked = i.value === 'log'; });
+    Sound.play('tap');
+  });
   $('#catChips').addEventListener('change', e => {
     const checked = $$('input[name=cat]:checked');
     if (!checked.length) e.target.checked = true; // cel puțin o categorie
@@ -746,7 +759,7 @@
   if (game) render(); else { baubleEls.forEach(b => { b.className = 'bauble'; }); renderPlaceholder(); }
   function renderPlaceholder() {
     $('#parchment').innerHTML = '<p class="p-main">Alege un glob, descoperă <em>provocarea</em> și arată ce știi!</p>';
-    CAT_KEYS.forEach(k => { catEls[k].querySelector('.badge').textContent = '?'; });
+    SIGN_KEYS.forEach(k => { catEls[k].querySelector('.badge').textContent = '?'; });
   }
   openSetup();
 })();

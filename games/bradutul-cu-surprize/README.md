@@ -8,10 +8,14 @@ Funcționează complet **offline**, dintr-un singur fișier HTML.
 
 ## Ce conține
 
-- **20 de globuri** pe brad, fiecare cu o provocare din 5 categorii: Limba română, Matematică, Științe,
+- **20 de globuri** pe brad, fiecare cu o provocare din 6 categorii: Logică, Limba română, Matematică, Științe,
   Cultură generală, Creativitate.
-- **138 de provocări** adaptate pe clase (pregătitoare, I, II, III, IV sau „Amestecat”), cu variante de răspuns
+- **240 de provocări** adaptate pe clase (pregătitoare, I, II, III, IV sau „Amestecat”), cu variante de răspuns
   verificate automat, indicii și explicații; sarcinile deschise sunt validate de profesor.
+- **Seturi de logică** de dificultate medie, câte 20 pentru fiecare clasă (șiruri, intrusul, deducții, ghicitori, probleme
+  de gândire); butonul „🧩 Doar logică” face un joc numai cu ele.
+- Jocul **nu folosește niciodată întrebări de la o clasă mai mare** decât cea aleasă; dacă o categorie nu are destule
+  provocări, completează cu altele de la aceeași clasă sau, la nevoie, de la clasele mai mici.
 - **Toată clasa sau 2–4 echipe** cu nume editabile; pergamentul arată cine urmează și clasamentul.
 - **Puncte**: 10 din prima încercare, 5 din a doua; un **glob magic** ascuns dublează punctele.
 - **Cronometru** opțional (30 / 60 / 90 s), **citire cu voce tare** (dacă sistemul are o voce românească),
@@ -33,7 +37,7 @@ src/
 build.mjs        creează fișierul unic Bradutul_cu_Surprize_CRED_in_Educatie.html
 ```
 
-În `questions.js`, fiecare provocare are: `c` (categoria), `g` (clasa: 0 = pregătitoare … 4 = a IV-a), `q` (cerința),
+În `questions.js`, fiecare provocare are: `c` (categoria: `log`, `ro`, `mate`, `st`, `cg`, `cr`), `g` (clasa: 0 = pregătitoare … 4 = a IV-a), `q` (cerința),
 `o` (variantele – **prima este cea corectă**, jocul le amestecă), `h` (indiciul) și `x` (explicația).
 Fără `o`, provocarea devine o sarcină deschisă, validată de profesor.
 
