@@ -1,5 +1,6 @@
 import { useAnchor } from '@/engine-kit/anchors/AnchorRegistry';
 import { SHELF } from './geometry';
+import glass from '@/ui/scenery/glass.module.css';
 import css from './Scene.module.css';
 
 /** „4 + 6” from a solution key such as "|4,6" (the free values, sorted). */
@@ -11,7 +12,7 @@ export function FoundShelf({ of, found, label }: { of: number; found: string[]; 
   const w = of * 120 + (of - 1) * 12;
   const x0 = (SHELF.w - w) / 2;
   return (
-    <div ref={anchor} className={css.shelf} role="img" aria-label={label} data-testid="found-shelf"
+    <div ref={anchor} className={`${css.shelf} ${glass.glass} ${glass.plate}`} role="img" aria-label={label} data-testid="found-shelf"
       style={{ left: SHELF.x, top: SHELF.y, width: SHELF.w, height: SHELF.h }}>
       {Array.from({ length: of }, (_, i) => {
         const key = found[i];

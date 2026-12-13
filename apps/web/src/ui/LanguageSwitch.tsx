@@ -3,12 +3,12 @@ import { LOCALES, type Locale } from '@poiana/shared';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { changeLocale } from '@/platform/i18n/init';
 import { useLocale } from '@/platform/i18n/useLocale';
-import { SegmentedControl } from './SegmentedControl';
+import { ChoiceGrid } from './ChoiceGrid';
 import { LazyMenu } from './lazy';
 import { PillButton, PillGroup, type PillSize } from './Pill';
 
 /** Each language name is written in its own language, with `lang` (doc 22 §7.6). Changing never reloads. */
-export function LanguageSwitch({ variant, size }: { variant: 'menu' | 'segmented' | 'pill'; size?: PillSize }) {
+export function LanguageSwitch({ variant, size, labelHidden }: { variant: 'menu' | 'segmented' | 'pill'; size?: PillSize; labelHidden?: boolean }) {
   const { t } = useTranslation();
   const { locale } = useLocale();
   const set = useSettings((s) => s.set);
@@ -16,7 +16,7 @@ export function LanguageSwitch({ variant, size }: { variant: 'menu' | 'segmented
   const name = (l: Locale) => t(`language.${l}`);
 
   if (variant === 'segmented')
-    return <SegmentedControl showLabel label={t('language.label')} value={locale} onChange={choose} options={LOCALES.map((l) => ({ value: l, label: name(l), lang: l }))} />;
+    return <ChoiceGrid indicator={false} columns={2} showLabel={!labelHidden} label={t('language.label')} value={locale} onChange={choose} options={LOCALES.map((l) => ({ value: l, label: name(l), lang: l }))} />;
   // The landing's compact pill (D-098): the same choice, named „Limbă / Language” for screen readers.
   if (variant === 'pill')
     return (

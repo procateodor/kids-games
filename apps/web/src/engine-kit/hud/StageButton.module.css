@@ -1,21 +1,36 @@
+/* A pressable on the stage, in stage units, in ui/Button's variant language (D-105): the same face and edge tokens, the
+   edge depth from the --edge-* scale by importance (lg: the commit buttons and the overlay's main action; md: the other
+   actions), the same light on the face; glass has no edge and presses by shrinking. --_rim: the quiet key's inner line. */
 .button { position: absolute; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 16px;
-  border-radius: 20px; font: 700 26px/1.1 var(--font-display); touch-action: none;
-  --face: var(--quiet-face); --edge: var(--quiet-edge); --label: var(--quiet-label); --depth: 6px;
-  background: var(--face); color: var(--label); box-shadow: 0 var(--depth) 0 var(--edge), inset 0 0 0 2px var(--quiet-border), var(--shadow-control);
+  border: 0; border-radius: 20px; font: 700 26px/1.1 var(--font-display); touch-action: none;
+  --face: var(--quiet-face); --edge: var(--quiet-edge); --label: var(--quiet-label); --depth: var(--edge-md); --_rim: 0 0 transparent;
+  background: var(--face) linear-gradient(var(--highlight), transparent 40%) no-repeat; color: var(--label);
+  box-shadow: 0 var(--depth) 0 var(--edge), var(--_rim), var(--shadow-control);
   transition: translate 90ms var(--ease-press), box-shadow 90ms var(--ease-press); }
 .button::after { content: ''; position: absolute; inset: -12px; }
-.button[data-pressed='true'] { translate: 0 calc(var(--depth) - 2px); box-shadow: 0 2px 0 var(--edge), var(--shadow-control); }
+.button[data-pressed='true'] { translate: 0 var(--depth); box-shadow: 0 0 0 var(--edge), var(--_rim); }
 .button[data-released='true'] { animation: pop 180ms var(--ease-out); }
 .button[aria-disabled='true'] { opacity: 0.6; cursor: default; }
-.button:focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus-halo); }
-.sun { --face: var(--accent-face); --edge: var(--accent-edge); --label: var(--accent-label); box-shadow: 0 var(--depth) 0 var(--edge), var(--shadow-control); }
-.violet { --face: var(--action-face); --edge: var(--action-edge); --label: var(--action-label); --depth: 8px; box-shadow: 0 var(--depth) 0 var(--edge), var(--shadow-control); }
-.success { --face: var(--success-500); --edge: var(--success-ink); --label: var(--white); --depth: 8px; box-shadow: 0 var(--depth) 0 var(--edge), var(--shadow-control); }
-.glass { --face: var(--pill-bg); --label: var(--pill-text); --depth: 0px; border: 2px solid var(--pill-border); box-shadow: 0 10px 30px var(--scene-shadow);
-  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); }
-.glass[data-pressed='true'] { translate: none; scale: 0.95; }
-.glass:focus-visible { outline-color: var(--focus-ring-scene); }
-:global(html[data-theme='contrast']) .glass { box-shadow: none; border-color: var(--border-strong); }
-.button[aria-pressed='true'] { --face: var(--selected-bg); --label: var(--selected-text); }
+.button:focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 var(--depth) 0 var(--edge), 0 0 0 3px var(--focus-halo); }
+.quiet { --_rim: inset 0 0 0 2px var(--quiet-border); }
+.sun { --face: var(--accent-face); --edge: var(--accent-edge); --label: var(--accent-label); }
+.violet { --face: var(--action-face); --edge: var(--action-edge); --label: var(--action-label); --depth: var(--edge-lg); }
+/* the painted commit button keeps its palette in every theme, as ui/Button's success (doc 12 §A.1) */
+.success { --face: var(--success-500); --edge: var(--success-ink); --label: var(--white); --depth: var(--edge-lg); }
+/* on (aria-pressed: Listen while the beat plays, Clap, Weigh while weighing): the violet chip, held down */
+.button[aria-pressed='true'] { --face: var(--pill-selected-bg); --edge: var(--action-edge); --label: var(--pill-selected-text);
+  translate: 0 var(--depth); box-shadow: 0 0 0 var(--edge); }
+/* Glass (D-102): ui/Button's glass, its hairline 2 stage units so it stays visible when the stage is scaled down */
+.glass { --face: var(--pill-bg); --label: var(--pill-text); --depth: 0px; background: var(--face); border: 2px solid var(--pill-border);
+  box-shadow: inset 0 2px 0 var(--pill-border); -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+  transition: scale 90ms var(--ease-press); }
+.glass[data-pressed='true'] { translate: none; scale: 0.94; box-shadow: inset 0 2px 0 var(--pill-border); }
+.glass:focus-visible { outline-color: var(--focus-ring-scene); box-shadow: 0 0 0 3px var(--focus-halo-scene); }
+.glass[aria-pressed='true'] { translate: none; border-color: var(--pill-selected-bg); box-shadow: none; }
+@media (pointer: coarse) {
+  .glass { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); }
+}
+:global(html[data-theme='contrast']) .glass { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-color: var(--border-strong); }
+@media (forced-colors: active) { .button { border: 2px solid ButtonText; } }
 .label { overflow: hidden; text-overflow: ellipsis; }
 @keyframes pop { 40% { scale: 1.06; } }

@@ -9,7 +9,7 @@ const declared = new Set([...tokens.matchAll(/--([\w-]+):/g)].map((m) => m[1]));
 const palette = new Set(JSON.parse(readFileSync(join(ROOT, '../../packages/tokens/src/primitive/color.tokens.json'), 'utf8')).color
   ? Object.keys(JSON.parse(readFileSync(join(ROOT, '../../packages/tokens/src/primitive/color.tokens.json'), 'utf8')).color) : []);
 const PAINTED = [/src\/ui\/stickers\//, /src\/ui\/avatars\//, /src\/engine-kit\//, /src\/engines\//];
-const LOCAL = new Set(['face', 'edge', 'label', 'depth', 'stage-scale', 'tap-min']);
+const LOCAL = new Set(['face', 'face-hover', 'edge', 'label', 'depth', 'stage-scale', 'tap-min']);
 
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.module.css') ? [p] : []; });
 const problems = [];
@@ -28,6 +28,6 @@ for (const file of [...walk(join(ROOT, 'src/ui')), ...(() => { try { return walk
   });
 }
 // The painted Run button variant is the documented exception (doc 12 §A.1).
-const filtered = problems.filter((p) => !/Button\.module\.css.*--(success-500|success-ink|white)/.test(p));
+const filtered = problems.filter((p) => !/Button\.module\.css.*--(success-500|success-ink|success-900|white)/.test(p));
 if (filtered.length) { filtered.forEach((p) => console.error(p)); process.exit(1); }
 console.log('token usage: shell CSS uses semantic tokens only');

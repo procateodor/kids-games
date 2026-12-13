@@ -15,7 +15,8 @@ const TEXT = [
   ['text-tertiary', 'surface-page'], ['text-tertiary', 'surface-card'], ['text-secondary', 'surface-sunken'],
   ['text-link', 'surface-page'], ['text-link', 'surface-card'],
   ['action-label', 'action-face'], ['accent-label', 'accent-face'], ['quiet-label', 'quiet-face'],
-  ['danger-label', 'danger-face'], ['selected-text', 'selected-bg'], ['plate-text', 'plate-bg'],
+  ['danger-label', 'danger-face'], ['action-label', 'action-face-hover'], ['accent-label', 'accent-face-hover'],
+  ['quiet-label', 'quiet-face-hover'], ['quiet-label', 'quiet-face-pressed'], ['danger-label', 'danger-face-hover'], ['selected-text', 'selected-bg'], ['plate-text', 'plate-bg'],
   ['status-success-text', 'status-success-bg'], ['status-retry-text', 'status-retry-bg'], ['status-error-text', 'status-error-bg'],
   ['status-warning-text', 'status-warning-bg'], ['status-info-text', 'status-info-bg'], ['text-primary', 'field-bg'],
   // D-102 foundations: the inverted toast, titles painted on the sky cap and the album band, the chosen glass tab.

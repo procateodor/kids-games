@@ -3,5 +3,9 @@
 .dot { display: grid; place-items: center; width: 32px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 .dot::before { content: ''; width: 10px; height: 10px; border-radius: 5px; background: var(--dot-rest); transition: width var(--dur-fast) var(--ease-out); }
 .dot[aria-current]::before { width: 24px; background: var(--dot-current); }
+/* on painted scenery (tone="scene"): the scene's light text, the resting dots slightly softer; the ring turns light */
+.scene .dot::before { background: var(--scene-text-soft); }
+.scene .dot[aria-current]::before { background: var(--scene-text); }
+.scene .dot { --_ring: var(--focus-ring-scene); --_halo: var(--focus-halo-scene); }
 :global(html[data-theme='contrast']) .dot::before { border: 2px solid var(--border-strong); }
 @media (forced-colors: active) { .dot::before { forced-color-adjust: none; background: CanvasText; } .dot[aria-current]::before { background: Highlight; } }

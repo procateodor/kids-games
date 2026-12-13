@@ -3,6 +3,7 @@ import { Link, type LinkProps } from 'react-router';
 import clsx from 'clsx';
 import { Icon, type IconName } from './icons/Icon';
 import { usePressed } from './usePressed';
+import { Badge } from './Badge';
 import css from './Button.module.css';
 
 /**
@@ -12,12 +13,16 @@ import css from './Button.module.css';
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'destructive' | 'success' | 'sun' | 'glass';
 export type ButtonSize = 'lg' | 'md' | 'sm';
-
 /** Class names of a button, so that a trigger rendered by the primitives library looks the same (doc 12 §A.1). */
 export const buttonClass = (variant: ButtonVariant = 'primary', size: ButtonSize = 'md', fullWidth = false) =>
   clsx(css.button, css[variant], css[size], fullWidth && css.full);
 
 const ICON_SIZE: Record<ButtonSize, number> = { lg: 26, md: 22, sm: 18 };
+
+/** The round icon slot (D-109): the glyph centred in a disc the size of S, concentric with the button's round end. */
+function Slot({ icon, size }: { icon: IconName; size: ButtonSize }) {
+  return <span className={css.slot} data-slot="" aria-hidden="true"><Icon name={icon} size={ICON_SIZE[size]} /></span>;
+}
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   variant?: ButtonVariant;
@@ -25,19 +30,22 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   icon?: IconName;
   iconEnd?: IconName;
   fullWidth?: boolean;
+  /** A count on the top-right corner (Badge): the number of active filters, of new items. */
+  badge?: number;
   children: ReactNode;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'primary', size = 'md', icon, iconEnd, fullWidth, className, children, type = 'button', ...rest },
+  { variant = 'primary', size = 'md', icon, iconEnd, fullWidth, badge, className, children, type = 'button', ...rest },
   ref,
 ) {
   const pressed = usePressed<HTMLButtonElement>();
   return (
-    <button ref={ref} type={type} className={clsx(buttonClass(variant, size, fullWidth), className)} {...pressed} {...rest}>
-      {icon && <Icon name={icon} size={ICON_SIZE[size]} />}
+    <button ref={ref} type={type} className={clsx(buttonClass(variant, size, fullWidth), icon && css.leading, iconEnd && css.trailing, className)} {...pressed} {...rest}>
+      {icon && <Slot icon={icon} size={size} />}
       <span>{children}</span>
-      {iconEnd && <Icon name={iconEnd} size={ICON_SIZE[size]} />}
+      {iconEnd && <Slot icon={iconEnd} size={size} />}
+      {badge ? <Badge count={badge} className={css.badge} /> : null}
     </button>
   );
 });
@@ -45,8 +53,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   icon: IconName;
   variant?: ButtonVariant;
-  /** lg 72 px, md 56 px (72 in classroom mode); `xl` 64 px is the round sun play disc of a tile. */
-  size?: 'xl' | 'lg' | 'md';
+  /** lg 72 px, md 56 px (72 in classroom mode), sm 44 px (56 in classroom mode: a sheet's Close); `xl` 64 px is the round sun play disc of a tile. */
+  size?: 'xl' | 'lg' | 'md' | 'sm';
   'aria-label': string;
 }
 
@@ -58,10 +66,10 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   return (
     <button
       ref={ref} type={type}
-      className={clsx(css.button, css[variant], css.iconOnly, size === 'lg' ? css.iconLg : size === 'xl' ? css.iconXl : css.iconMd, className)}
+      className={clsx(css.button, css[variant], css.iconOnly, size === 'lg' ? css.iconLg : size === 'xl' ? css.iconXl : size === 'sm' ? css.iconSm : css.iconMd, className)}
       {...pressed} {...rest}
     >
-      <Icon name={icon} size={size === 'md' ? 28 : 32} />
+      <Icon name={icon} size={size === 'sm' ? 20 : size === 'md' ? 24 : size === 'xl' ? 28 : 32} />
     </button>
   );
 });
@@ -82,10 +90,10 @@ export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(functio
   ref,
 ) {
   return (
-    <Link ref={ref} className={clsx(buttonClass(variant, size, fullWidth), className)} {...rest}>
-      {icon && <Icon name={icon} size={ICON_SIZE[size]} />}
+    <Link ref={ref} className={clsx(buttonClass(variant, size, fullWidth), icon && css.leading, iconEnd && css.trailing, className)} {...rest}>
+      {icon && <Slot icon={icon} size={size} />}
       <span>{children}</span>
-      {iconEnd && <Icon name={iconEnd} size={ICON_SIZE[size]} />}
+      {iconEnd && <Slot icon={iconEnd} size={size} />}
     </Link>
   );
 });

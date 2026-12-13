@@ -5,8 +5,7 @@ import { ButtonLink } from './Button';
 import { TextLink } from './TextLink';
 import { Tabs } from './Tabs';
 import { Panel } from './Panel';
-import { Ribbon } from './Ribbon';
-import { MetaList } from './MetaList';
+import { Tag, TagList } from './Tag';
 import { SlabTile, slabCover } from './SlabTile';
 import { Button } from './Button';
 
@@ -75,14 +74,17 @@ export const Panels: StoryObj = {
   ),
 };
 
-/** The „Nou” ribbon on a corner, and a list of facts with dividers. */
-export const RibbonAndFacts: StoryObj = {
+/** Tags: every tone, soft and solid, and a row of facts. */
+export const Tags: StoryObj = {
   render: () => (
-    <div style={{ display: 'grid', gap: 24 }}>
-      <div style={{ position: 'relative', width: 220, height: 120, borderRadius: 24, background: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}>
-        <Ribbon>Nou</Ribbon>
+    <div style={{ display: 'grid', gap: 16 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {(['neutral', 'new', 'brand', 'info', 'success', 'warning', 'retry', 'sun'] as const).map((tone) => <Tag key={tone} tone={tone}>{tone}</Tag>)}
       </div>
-      <MetaList items={['3–6 ani', '7–10 ani', '15 niveluri']} label="Despre joc" />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <Tag tone="new" variant="solid">Nou</Tag><Tag tone="neutral" variant="solid">Nivelul 3</Tag><Tag tone="success" icon="check">Rezolvat</Tag>
+      </div>
+      <TagList items={['3–6 ani', '7–10 ani', '15 niveluri']} label="Despre joc" />
     </div>
   ),
 };
@@ -95,7 +97,7 @@ export const GameTiles: StoryObj = {
         <SlabTile key={i} index={i} face={i ? '--sky-200' : '--grass-300'} edge={i ? '--water-600' : '--grass-700'}
           scene={<div style={{ position: 'absolute', inset: 0, background: i ? 'var(--sky-100)' : 'var(--sun-100)' }} />}
           action={<button type="button" className={slabCover} aria-label={i ? 'Pornește Balanța lui Martinel' : 'Pornește Drumul lui Țup'} />}
-          rows={<MetaList items={['3–6 ani', '15 niveluri']} />}>
+          rows={<TagList items={['3–6 ani', '15 niveluri']} />}>
           <h3 style={{ font: 'var(--type-h3)', margin: 0 }}>{i ? 'Balanța lui Martinel' : 'Drumul lui Țup'}</h3>
           <p style={{ font: 'var(--type-small)', margin: '4px 0 0' }}>{i ? 'Pune, ia și potrivește.' : 'Sus, jos, stânga, dreapta.'}</p>
         </SlabTile>

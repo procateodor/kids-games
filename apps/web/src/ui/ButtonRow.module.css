@@ -1,0 +1,12 @@
+/* ButtonRow (D-107): one row, no overflow; buttons grow with their words and wrap them when the row is narrow. */
+.row { display: flex; align-items: stretch; gap: var(--space-2); min-width: 0; }
+.row > * { flex: 1 1 auto; min-width: 0; }
+.start { justify-content: flex-start; }
+.start > * { flex-grow: 0; }
+.end { justify-content: flex-end; }
+.end > * { flex-grow: 0; }
+.stretch > * { flex-grow: 1; }
+@media (max-width: 599px) {
+  .stackPhone { flex-direction: column; }
+  .stackPhone > * { width: 100%; }
+}

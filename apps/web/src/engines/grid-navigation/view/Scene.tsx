@@ -23,6 +23,7 @@ import { DOCK, DPAD, feetAt, layoutFor, PAD_BTN, PALETTE, PALETTE_ORDER, RUN, sl
 import { BurrowArt, CarrotArt, cellSeed, NavDefs, ObstacleArt, TileArt, TrailArt } from './art';
 import { playFx } from './fx';
 import { CommandArt } from './CommandBlock';
+import glass from '@/ui/scenery/glass.module.css';
 import css from './Scene.module.css';
 
 type Props = SceneProps<NavConfig, NavState, NavAction, NavEvent>;
@@ -182,7 +183,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
         </Pad>
       ) : (
         <>
-          <div ref={trackAnchor} className={css.trackPlate} data-running={running || undefined}
+          <div ref={trackAnchor} className={`${css.trackPlate} ${glass.glass} ${glass.plate}`} data-running={running || undefined}
             style={{ left: TRACK.x, top: TRACK.y, width: TRACK.w, height: TRACK.h }} />
           <ol className={css.track} aria-label={t('nav.track')} data-running={running || undefined} data-el="track">
             {Array.from({ length: config.control.slots ?? 0 }, (_, i) => {
@@ -216,7 +217,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
           <StageButton rect={RUN} target="primary" variant="success" icon="play" iconSize={56} ariaLabel={t('nav.run')} anchor="run" disabled={!interactive}
             onTap={() => dispatch({ type: 'run' })} data-testid="run-button" className={running ? css.runRunning : undefined} />
           <span data-pulse="run" className={css.runPulse} style={{ left: RUN.x, top: RUN.y, width: RUN.w, height: RUN.h }} />
-          <div className={css.dock} data-running={running || undefined} style={{ left: DOCK.x, top: DOCK.y, width: DOCK.w, height: DOCK.h }} />
+          <div className={`${css.dock} ${glass.glass} ${glass.plate}`} data-running={running || undefined} style={{ left: DOCK.x, top: DOCK.y, width: DOCK.w, height: DOCK.h }} />
           <div className={css.palette} role="group" aria-label={t('nav.palette')} data-running={running || undefined}>
             {paletteOrder(config.control.palette).map((cmd, i) => {
               const full = state.program.length >= (config.control.slots ?? 0);
@@ -304,7 +305,7 @@ function Pad({ pad, label, children }: { pad: PadLayout; label: string; children
   return (
     <div role="group" aria-label={label} data-testid="dpad" data-kind={pad.kind} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
       {pad.plates.map((b, i) => (
-        <span key={i} className={css.padPlate} aria-hidden="true" style={{ left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: pad.kind === 'beside' ? '50%' : 40 }} />
+        <span key={i} className={`${css.padPlate} ${glass.glass} ${glass.plate}`} aria-hidden="true" style={{ left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: pad.kind === 'beside' ? '50%' : 40 }} />
       ))}
       {pad.kind === 'cross' && pad.plates.length > 1 && <PawMark />}
       {children}

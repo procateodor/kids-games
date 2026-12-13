@@ -1,4 +1,0 @@
-/* Ribbon: the „Nou” tag (a game not yet played, a sticker just earned). */
-.ribbon { position: absolute; z-index: 3; padding: 0 var(--space-3); border-radius: var(--r-pill); background: var(--selected-bg); color: var(--selected-text);
-  font: var(--type-small); font-weight: 800; box-shadow: var(--shadow-1); pointer-events: none; white-space: nowrap; }
-:global(html[data-theme='contrast']) .ribbon { box-shadow: 0 0 0 var(--border-width) var(--border-strong); }

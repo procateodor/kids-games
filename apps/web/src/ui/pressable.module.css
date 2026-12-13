@@ -1,30 +1,63 @@
-/* The pressable recipe (doc 03 §6.1): a face, a darker bottom edge and visible travel. Only translate and
-   box-shadow change, so pressing never moves neighbours; margin-bottom reserves the edge.
+/* The pressable recipe (doc 03 §6.1; D-108): a flat face and a darker edge under it, nothing else: no side lines, no
+   inner light. The edge is a shadow directly under the face, so it follows the whole rounded shape (a border tapered
+   into the corners and looked cut off at the sides); margin-bottom keeps its room in the layout, so nothing overlaps.
+   Pressing sinks the face onto the edge: the face moves down and the edge shrinks by the same amount, inside the room
+   already kept, so the layout, and every neighbour, stays where it is.
+   --face, --edge, --label: the colours; --depth: the edge (--edge-sm/md/lg, by size); --_r: the radius (round ends by
+   default, so an icon in a round disc sits flush with the curve); --_line: an outline for white faces only.
    The defaults sit in :where() (specificity 0): a lazily loaded chunk that composes this recipe repeats these rules
    after the main stylesheet, and they must never override a variant (quiet, destructive…) set by the composer. */
 :where(.pressable) {
-  --face: var(--action-face); --edge: var(--action-edge); --label: var(--action-label); --depth: var(--edge-md);
-  position: relative; isolation: isolate; border-radius: var(--r-md);
+  --face: var(--action-face); --face-hover: initial; --edge: var(--action-edge); --label: var(--action-label); --depth: var(--edge-md);
+  position: relative; isolation: isolate; box-sizing: border-box; border: 0; border-radius: var(--_r, var(--r-pill));
   background: var(--face); color: var(--label);
-  box-shadow: 0 var(--depth) 0 var(--edge), var(--shadow-control);
+  box-shadow: 0 var(--depth) 0 var(--edge), inset 0 0 0 var(--border-width) var(--_line, transparent), var(--shadow-control);
   margin-bottom: var(--depth);
   translate: 0 0;
   transition: translate var(--dur-press) var(--ease-press), box-shadow var(--dur-press) var(--ease-press),
-    filter 120ms linear;
+    background-color var(--dur-base) var(--ease-out), filter 120ms linear;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-:where(.pressable)::before {
-  content: ''; position: absolute; inset: 3px 3px auto 3px; height: 40%; z-index: -1; pointer-events: none;
-  border-radius: calc(var(--r-md) - 3px) calc(var(--r-md) - 3px) 0 0;
-  background: linear-gradient(var(--highlight), rgba(255, 255, 255, 0));
-}
 .pressable:active:not(:disabled), .pressable[data-pressed='true'] {
-  translate: 0 calc(var(--depth) - 2px);
-  box-shadow: 0 2px 0 var(--edge), var(--shadow-control);
+  /* pressed all the way down (D-113): the face drops by the full depth and the edge is gone */
+  translate: 0 var(--depth);
+  box-shadow: 0 0 0 var(--edge), inset 0 0 0 var(--border-width) var(--_line, transparent);
 }
+/* disabled (D-113): flat grey, already sunk (no edge, nothing to press), its line grey too; the icon disc quiet */
 .pressable:disabled, .pressable[aria-disabled='true'] {
-  --face: var(--disabled-face); --label: var(--disabled-label); box-shadow: var(--shadow-control); cursor: not-allowed;
+  --face: var(--disabled-face); --face-hover: var(--disabled-face); --edge: var(--disabled-face); --label: var(--disabled-label);
+  --_line: transparent; --_slot-bg: var(--surface-card); --_slot-fg: var(--disabled-label);
+  translate: 0 var(--depth); box-shadow: none; cursor: not-allowed;
 }
-.pressable:disabled::before { display: none; }
-@media (hover: hover) { .pressable:hover:not(:disabled) { filter: brightness(1.06); } }
+/* The states (D-109), from tokens: hover takes the face's own hover colour (--face-hover: a lighter violet, a lighter
+   sun, a deeper red; a violet whisper with a violet outline on white); pressed sinks onto the edge; disabled is flat
+   grey with no edge. A block without its own hover colour (the painted success) brightens a little. */
+@media (hover: hover) {
+  .pressable:hover:not(:disabled):not([aria-disabled='true']) { background: var(--face-hover, var(--face)); }
+}
+:global(html[data-reduced-motion='true']) .pressable { transition: background-color var(--dur-base) var(--ease-out), filter 120ms linear; }
+
+/* The control colours, shared by every chunky control (Button, Tabs, SegmentedControl, LevelNode): `neutral` is the
+   white block with a light outline (an unchosen option, a quiet button); `chosen` is the violet block (a chosen option,
+   a switch that is on: the primary action's colours). */
+.neutral { --face: var(--quiet-face); --face-hover: var(--quiet-face-hover); --edge: var(--quiet-edge); --label: var(--quiet-label); --_line: var(--quiet-border); }
+/* the white block (D-112): a 2 px light line on every side and a thicker bottom in the same grey, so it reads on white
+   (sheets, cards) as well as on the page; hover changes only the face, never the line */
+.neutral:active:not(:disabled):not([aria-checked='true']):not([aria-selected='true']) { background: var(--quiet-face-pressed); }
+.chosen { --face: var(--action-face); --face-hover: var(--action-face-hover); --edge: var(--action-edge); --label: var(--action-label); --_line: transparent; }
+
+/* Glass: frosted over painted scenery, flat (D-107): no edge, pressed by shrinking a little. */
+.glassFace { --face: var(--pill-bg); --label: var(--pill-text); --_line: var(--pill-border); --depth: 0px;
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); }
+.glassFace.glassFace { box-shadow: inset 0 0 0 1px var(--pill-border); margin-bottom: 0; }
+.glassFace.glassFace:active:not(:disabled), .glassFace.glassFace[data-pressed='true'] { translate: none; scale: 0.94; box-shadow: inset 0 0 0 1px var(--pill-border); }
+/* glass hover (D-110), the same everywhere (pills, play/pause, glass buttons and tabs): the violet tint and its ink */
+@media (hover: hover) { .glassFace:hover:not(:disabled) { background: var(--selected-bg); color: var(--selected-text); } }
+@media (pointer: coarse) { .glassFace { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); } }
+:global(html[data-theme='contrast']) .glassFace { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Forced colours (Windows contrast themes) drop backgrounds and shadows: a system-coloured border keeps the shape. */
+@media (forced-colors: active) {
+  .pressable { border: 2px solid ButtonText; }
+}

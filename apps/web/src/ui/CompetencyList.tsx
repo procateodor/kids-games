@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { CompetencyOption } from '@/platform/catalog/competencies';
 import { rangeText } from '@/platform/catalog/competencies';
-import { Chip } from './Chip';
+import { Tag } from './Tag';
 import { CompetencyText } from './CompetencyText';
 import css from './CompetencyList.module.css';
 
@@ -15,8 +15,8 @@ export function CompetencyList({ items }: { items: CompetencyOption[] }) {
         {items.map((c) => (
           <li key={c.ref} className={css.row}>
             <div className={css.head}>
-              <Chip tone="brand">{c.code}</Chip>
-              <Chip tone={c.alignment === 'direct' ? 'success' : 'warning'}>{t(`common:alignment.${c.alignment}`)}</Chip>
+              <Tag tone="brand">{c.code}</Tag>
+              <Tag tone={c.alignment === 'direct' ? 'success' : 'warning'}>{t(`common:alignment.${c.alignment}`)}</Tag>
             </div>
             {c.text && <CompetencyText text={c.text} gloss={c.gloss ?? c.text} />}
             <p className={css.meta} lang="ro">{c.sourceTitle}</p>

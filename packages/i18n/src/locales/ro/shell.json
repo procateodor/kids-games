@@ -89,7 +89,8 @@
     "skip": "Sari la conținut",
     "paradePause": "Oprește mișcarea abțibildurilor",
     "motionStop": "Oprește mișcarea",
-    "motionStart": "Pornește mișcarea"
+    "motionStart": "Pornește mișcarea",
+    "newsClear": "Șterge adresa"
   },
   "settings": {
     "title": "Setări",
@@ -133,7 +134,14 @@
     "voiceMissing": "Vocea nu este disponibilă încă. Instrucțiunile apar scrise pe ecran.",
     "adultsLabel": "Pentru adulți",
     "adultsHelper": "Pagini pentru părinți și profesori, după o întrebare de verificare.",
-    "overline": "Pe acest dispozitiv"
+    "overline": "Pe acest dispozitiv",
+    "infoVersion": "Versiune",
+    "infoOffline": "Offline",
+    "groupHints": "Indicii",
+    "groupMotion": "Mișcare",
+    "slowMotion": "Animații mai lente",
+    "slowMotionHelper": "Mișcările din joc se fac mai încet.",
+    "language": "Limbă"
   },
   "reset": {
     "title": "Ștergeți tot progresul de pe acest dispozitiv?",

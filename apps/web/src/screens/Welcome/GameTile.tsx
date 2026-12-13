@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { SlabTile } from '@/ui/SlabTile';
-import { MetaList } from '@/ui/MetaList';
+import { TagList } from '@/ui/Tag';
 import css from '@/ui/SlabTile.module.css';
 
 export interface GameTileProps {
@@ -26,7 +26,7 @@ export function GameTile({ to, title, tagline, chips, face, edge, scene, period,
   return (
     <SlabTile face={face} edge={edge} scene={scene} period={period} index={index}
       action={<Link to={to} className={css.cover} aria-labelledby={titleId} aria-describedby={taglineId} title={open} onClick={onOpen} />}
-      rows={<MetaList items={chips} />}>
+      rows={<TagList variant="plain" items={chips} />}>
       <h3 id={titleId} className={css.title}>{title}</h3>
       <p id={taglineId} className={css.tagline}>{tagline}</p>
     </SlabTile>

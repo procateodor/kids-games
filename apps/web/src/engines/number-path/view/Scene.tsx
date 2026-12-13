@@ -20,6 +20,7 @@ import { editableStones, stepOf, type FillState, type JumpState, type PathAction
 import { sirDirector, type SirCtx } from './director';
 import { BANK, BY_CARROT, CHECK, GOAL, jumpRects, LINE_Y, lineStone, lineX, onStone, SHELF, stoneRects, TILE, trayRects, TUP_H, TUP_W, type Rect } from './layout';
 import { BrookArt, CarrotArt, EmptyStoneArt, JumpArt, NightSky, StoneArt } from './art';
+import glass from '@/ui/scenery/glass.module.css';
 import css from './Scene.module.css';
 import { FX, S } from './styles';
 
@@ -253,7 +254,7 @@ function JumpBoard({ task, state, busy, revealed, overshoot, interactive, dispat
         );
       })}
       {task.distinctSolutions > 1 && (
-        <div style={{ ...S.shelf, left: SHELF.x, top: SHELF.y, width: SHELF.w, height: SHELF.h }} role="group"
+        <div className={`${glass.glass} ${glass.plate}`} style={{ ...S.shelf, left: SHELF.x, top: SHELF.y, width: SHELF.w, height: SHELF.h }} role="group"
           aria-label={t('sir.found', { n: state.found.length, of: task.distinctSolutions })} data-testid="found-shelf">
           {Array.from({ length: task.distinctSolutions }, (_, i) => (
             <span key={i} style={S.chip(state.found[i] !== undefined)} data-el={`chip:${i + 1}`} data-filled={state.found[i] !== undefined || undefined} data-testid={`chip-${i + 1}`}>

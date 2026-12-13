@@ -1,35 +1,23 @@
-/* The shell header (D-102). Solid by default (screens without a sky cap); transparent over a cap (data-over), where the
+/* The shell header (D-102; D-109: it scrolls away with the page, never sticky). Solid by default (screens without a sky cap); transparent over a cap (data-over), where the
    logo takes the scene's ink and every control is the landing's glass. */
-.header { position: sticky; top: 0; z-index: 10; background: var(--surface-page); box-shadow: inset 0 -1px 0 var(--border-subtle);
+.header { position: relative; z-index: 10; background: var(--surface-page); box-shadow: inset 0 -1px 0 var(--border-subtle);
   transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
-.header[data-over] { background: transparent; box-shadow: none; }
+.header { color: var(--text-link); }
+.header[data-over] { background: transparent; box-shadow: none; color: var(--scene-text); }
 /* Solid, the same pills read as paper: the frost would be white on cream, so the glass takes the card and a hairline. */
 .header:not([data-over]) { --pill-bg: var(--surface-card); --pill-border: var(--border-subtle); }
-/* Labels longer than Romanian and English (a future language, the pseudo-locale) wrap the tools onto a second row
-   instead of pushing the page sideways (doc 14 §8.3). */
-.inner { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-4); row-gap: var(--space-2); width: min(1320px, 100%);
-  min-height: 80px; margin: 0 auto; box-sizing: border-box;
-  padding: max(var(--space-2), env(safe-area-inset-top)) max(var(--space-5), env(safe-area-inset-right)) var(--space-2) max(var(--space-5), env(safe-area-inset-left)); }
-/* as wide as the page body on large screens (ui/page/Page.module.css) */
-@media (min-width: 1600px) { .inner { width: min(1680px, calc(100vw - 80px)); } }
-.brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); padding-right: var(--space-2);
-  font: 800 1.75rem/1 var(--font-display); letter-spacing: -0.01em; color: var(--text-link); text-decoration: none; border-radius: var(--r-pill);
-  transition: color var(--dur-base) var(--ease-out); }
-.brand svg { flex: none; }
-.header[data-over] .brand { color: var(--scene-text); text-shadow: 0 2px 12px var(--scene-shadow); }
-.nav { margin-left: var(--space-2); }
-.tools { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
-.pickers { display: flex; align-items: center; gap: var(--space-2); }
+/* The bar (ui/TopBar) is as wide as the page body on large screens (ui/page/Page.module.css). */
+@media (min-width: 1600px) { .bar.bar { width: min(1680px, calc(100vw - 80px)); } }
+.pickers { display: flex; align-items: center; gap: var(--space-3); }
 .classroomCompact { display: none; }
 .bottom { display: none; }
 
-/* The tools step down as the bar narrows: „Mod clasă” keeps its words from 1440 px, then its board icon; the theme and
-   language pickers show from 1280 px (below, they are in Settings). */
-@media (max-width: 1439px) { .classroomWide { display: none; } .classroomCompact { display: inline-flex; } }
-@media (max-width: 1279px) { .pickers { display: none; } }
+/* The tools step down as the bar narrows: „Mod clasă” keeps its words from 1280 px, then its board icon; the theme and
+   language pickers show from 1100 px (below, they are in Settings). */
+@media (max-width: 1279px) { .classroomWide { display: none; } .classroomCompact { display: inline-flex; } }
+@media (max-width: 1099px) { .pickers { display: none; } }
 @media (max-width: 599px) {
-  .inner { min-height: 68px; padding-left: max(var(--space-4), env(safe-area-inset-left)); padding-right: max(var(--space-3), env(safe-area-inset-right)); }
-  .nav, .classroom { display: none; }
+  .classroom { display: none; }
   /* Phones: the navigation is a solid bar at the foot of the screen, its current tab a violet pill (56 px targets). */
   .bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: var(--space-1);
     padding: 6px max(var(--space-2), env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(var(--space-2), env(safe-area-inset-left));
@@ -40,11 +28,12 @@
   .tab svg { flex: none; }
   .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tab:active { scale: 0.95; }
-  .tab[aria-current='page'] { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
+  /* the current tab is the chosen block (D-106): the violet face on its darker edge, inside its own box */
+  .tab { box-sizing: border-box; border: var(--border-width) solid transparent; border-bottom-width: calc(var(--border-width) + var(--edge-sm)); }
+  .tab[aria-current='page'] { background: var(--action-face); color: var(--action-label); border-color: var(--action-face); border-bottom-color: var(--action-edge); }
 }
 /* the narrowest phones: the tab's icon over its word */
 @media (max-width: 359px) { .tab { flex-direction: column; gap: 2px; font-size: 0.8rem; } }
-:global(html[data-classroom='true']) .inner { min-height: 96px; }
 :global(html[data-theme='contrast']) .header { box-shadow: inset 0 -2px 0 var(--border-strong); }
 :global(html[data-theme='contrast']) .header[data-over] { box-shadow: none; }
 :global(html[data-theme='contrast']) .bottom { box-shadow: inset 0 2px 0 var(--border-strong); }

@@ -5,7 +5,8 @@ import { pedagogyOf } from '@/platform/catalog/pedagogy';
 import type { LevelProgress } from '@/platform/progress/types';
 import { getCompetency } from '@/platform/curriculum/registry';
 import { useLocale } from '@/platform/i18n/useLocale';
-import { Chip } from './Chip';
+import { Tag } from './Tag';
+import { DataTable, type DataTableColumn } from './DataTable';
 import { Icon } from './icons/Icon';
 import css from './LevelTable.module.css';
 
@@ -18,8 +19,9 @@ export const shortDate = (iso: string, locale: string) =>
   new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'short' }).format(new Date(iso));
 
 /**
- * The level table (doc 12 §B.10). `pedagogy` (details page): objective, new concept, difficulty, competences; a row
- * launches the level. `report` (progress page): one row per level with an attempt, counts only; a row opens the game.
+ * The level table (doc 12 §B.10), drawn by ui/DataTable (one table look, D-105). `pedagogy` (details page): objective,
+ * new concept, difficulty, competences; a row launches the level. `report` (progress page): one row per level with an
+ * attempt, counts only; a row opens the game.
  */
 export function LevelTable(props: LevelTableProps) {
   return props.variant === 'pedagogy' ? <PedagogyTable {...props} /> : <ReportTable {...props} />;
@@ -28,59 +30,48 @@ export function LevelTable(props: LevelTableProps) {
 function PedagogyTable({ rows, onRowSelect, isLocked }: Extract<LevelTableProps, { variant: 'pedagogy' }>) {
   const { t } = useTranslation('details');
   const { p } = useLocale();
-  return (
-    <div className={css.scroll}>
-      <table className={css.table}>
-        <thead>
-          <tr>{(['nr', 'level', 'objective', 'newConcept', 'difficulty', 'competencies'] as const).map((k) => <th key={k} scope="col">{t(`table.${k}`)}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((l) => (
-            <tr key={l.id}>
-              <td className={css.num}>{l.order}</td>
-              <th scope="row"><button type="button" className={css.link} onClick={() => onRowSelect(l.id)}
-                aria-label={isLocked?.(l.id) ? t('node.locked', { order: l.order, title: p(l.title) }) : undefined}>
-                {p(l.title)}{isLocked?.(l.id) && <> <Icon name="lock" size={16} /></>}</button></th>
-              <td>{p(pedagogyOf(l.id).objective)}</td>
-              <td>{p(pedagogyOf(l.id).newConcept)}</td>
-              <td aria-label={t('node.difficulty', { n: l.difficulty })}><span className={css.dots}>{'●'.repeat(l.difficulty)}</span><span className={css.rest}>{'●'.repeat(5 - l.difficulty)}</span></td>
-              <td><span className={css.chips}>{l.competencies.map((c) => <Chip key={c.ref} tone="brand">{getCompetency(c.ref)?.code ?? c.ref}</Chip>)}</span></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  const columns: DataTableColumn<LevelIndexEntry>[] = [
+    { id: 'nr', header: t('table.nr'), numeric: true, cell: (l) => l.order },
+    { id: 'level', header: t('table.level'), rowHeader: true, cell: (l) => (
+      <button type="button" className={css.link} onClick={() => onRowSelect(l.id)}
+        aria-label={isLocked?.(l.id) ? t('node.locked', { order: l.order, title: p(l.title) }) : undefined}>
+        {p(l.title)}{isLocked?.(l.id) && <> <Icon name="lock" size={16} /></>}</button>
+    ) },
+    { id: 'objective', header: t('table.objective'), cell: (l) => p(pedagogyOf(l.id).objective) },
+    { id: 'newConcept', header: t('table.newConcept'), cell: (l) => p(pedagogyOf(l.id).newConcept) },
+    { id: 'difficulty', header: t('table.difficulty'), cell: (l) => (
+      <span role="img" aria-label={t('node.difficulty', { n: l.difficulty })}>
+        <span className={css.dots}>{'●'.repeat(l.difficulty)}</span><span className={css.rest}>{'●'.repeat(5 - l.difficulty)}</span>
+      </span>
+    ) },
+    { id: 'competencies', header: t('table.competencies'), cell: (l) => (
+      <span className={css.chips}>{l.competencies.map((c) => <Tag key={c.ref} tone="brand">{getCompetency(c.ref)?.code ?? c.ref}</Tag>)}</span>
+    ) },
+  ];
+  return <DataTable label={t('table.label')} className={css.levels} verticalAlign="top" columns={columns} rows={rows} rowKey={(l) => l.id} />;
 }
+
+type ReportRow = Extract<LevelTableProps, { variant: 'report' }>['rows'][number];
 
 function ReportTable({ rows, highlighted, onRowSelect }: Extract<LevelTableProps, { variant: 'report' }>) {
   const { t, i18n } = useTranslation('teacher');
   const { p } = useLocale();
+  const columns: DataTableColumn<ReportRow>[] = [
+    { id: 'nr', header: t('table.nr'), numeric: true, cell: ({ level: l }) => l.order },
+    { id: 'level', header: t('table.level'), rowHeader: true, cell: ({ level: l }) => (
+      <button type="button" className={css.link} onClick={() => onRowSelect(l.id)}>{p(l.title)}</button>
+    ) },
+    { id: 'state', header: t('table.state'), cell: ({ progress: lp }) => (
+      lp.completions > 0 ? <Tag tone="success">{t('state.done')}</Tag> : <Tag tone="retry">{t('state.started')}</Tag>
+    ) },
+    { id: 'completions', header: t('table.completions'), numeric: true, cell: ({ progress: lp }) => lp.completions },
+    { id: 'attempts', header: t('table.attempts'), numeric: true, cell: ({ progress: lp }) => lp.totals.attempts },
+    { id: 'retries', header: t('table.retries'), numeric: true, cell: ({ progress: lp }) => lp.totals.retries },
+    { id: 'hints', header: t('table.hints'), numeric: true, cell: ({ progress: lp }) => lp.totals.hintsShown },
+    { id: 'last', header: t('table.last'), cell: ({ progress: lp }) => shortDate(lp.lastPlayedAt, i18n.language) },
+  ];
   return (
-    <div className={css.scroll}>
-      <table className={clsx(css.table, css.report)}>
-        <thead>
-          <tr>
-            {(['nr', 'level', 'state'] as const).map((k) => <th key={k} scope="col">{t(`table.${k}`)}</th>)}
-            {(['completions', 'attempts', 'retries', 'hints'] as const).map((k) => <th key={k} scope="col" className={css.num}>{t(`table.${k}`)}</th>)}
-            <th scope="col">{t('table.last')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ level: l, progress: lp }) => (
-            <tr key={l.id} id={`report-row-${l.id}`} data-testid={`report-row-${l.id}`} className={clsx(highlighted === l.id && css.highlight)}>
-              <td className={css.num}>{l.order}</td>
-              <th scope="row"><button type="button" className={css.link} onClick={() => onRowSelect(l.id)}>{p(l.title)}</button></th>
-              <td>{lp.completions > 0 ? <Chip tone="success">{t('state.done')}</Chip> : <Chip tone="retry">{t('state.started')}</Chip>}</td>
-              <td className={css.num}>{lp.completions}</td>
-              <td className={css.num}>{lp.totals.attempts}</td>
-              <td className={css.num}>{lp.totals.retries}</td>
-              <td className={css.num}>{lp.totals.hintsShown}</td>
-              <td>{shortDate(lp.lastPlayedAt, i18n.language)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable label={t('table.label')} className={clsx(css.levels, css.report)} columns={columns} rows={rows} rowKey={({ level: l }) => l.id}
+      rowProps={({ level: l }) => ({ id: `report-row-${l.id}`, 'data-testid': `report-row-${l.id}`, 'data-highlight': highlighted === l.id ? 'true' : undefined })} />
   );
 }

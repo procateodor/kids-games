@@ -1,6 +1,5 @@
 import { Fragment, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import clsx from 'clsx';
-import glass from './scenery/glass.module.css';
 import css from './Tabs.module.css';
 
 export interface TabItem { label: string; detail?: string; glyph?: ReactNode }
@@ -28,7 +27,7 @@ export function Tabs({ value, items, onChange, label, idPrefix, panelId, materia
     refs.current[n]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className={clsx(css.tabs, material === 'glass' ? glass.glass : css.paper, fill === 'phone' && css.fillPhone, className)}>
+    <div role="tablist" aria-label={label} className={clsx(css.tabs, material === 'glass' && css.glass, fill === 'phone' && css.fillPhone, className)}>
       {items.map((t, i) => (
         <button key={t.label} ref={(el) => { refs.current[i] = el; }} type="button" role="tab" id={`${idPrefix}-tab-${i}`}
           aria-controls={panelId} aria-selected={i === value} tabIndex={i === value ? 0 : -1}

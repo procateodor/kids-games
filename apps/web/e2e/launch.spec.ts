@@ -70,13 +70,9 @@ test('game details: band tabs, level path and competences; a node launches its l
 
 test('switching to English changes every string and <html lang>, and survives a reload', async ({ page }) => {
   await page.goto('/jocuri');
-  // The language moved from the header into the settings sheet (D-102).
-  await page.getByTestId('header-settings').click();
-  const sheet = page.getByRole('dialog', { name: 'Setări' });
-  await sheet.getByRole('radio', { name: 'English' }).click();
+  // From 1100 px the language is the header's pill (D-111); Settings repeats it only on narrower screens.
+  await page.getByRole('button', { name: 'EN · English' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await page.keyboard.press('Escape');
-  await expect(sheet).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Games', exact: true })).toBeVisible();
   await expect(page.getByText(librarySummary('en'), { exact: true })).toBeVisible();
   expect(await axe(page)).toEqual([]);
@@ -84,19 +80,25 @@ test('switching to English changes every string and <html lang>, and survives a 
   await expect(page.getByRole('heading', { name: 'Games', exact: true })).toBeVisible();
 });
 
-test('the settings sheet applies changes at once; dark theme passes axe', async ({ page }) => {
+test('the header and the settings sheet apply changes at once; dark theme passes axe', async ({ page }) => {
   await page.goto('/jocuri');
+  // the look and „Mod clasă” are in the header at this width (D-111); the sheet holds sound, hints and motion
+  await page.getByRole('button', { name: 'Întunecat' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('switch', { name: /Mod clasă/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-classroom', 'true');
   await page.getByRole('button', { name: 'Setări' }).click();
   const sheet = page.getByRole('dialog', { name: 'Setări' });
-  await sheet.getByRole('radio', { name: 'Întunecat' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await sheet.getByRole('switch', { name: /Mod clasă/ }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-classroom', 'true');
+  await sheet.getByRole('switch', { name: 'Animații mai lente' }).click();
+  await expect(sheet.getByRole('switch', { name: 'Animații mai lente' })).toHaveAttribute('aria-checked', 'true');
   expect(await axe(page)).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  // The tiles render a moment after the reload and fade in: wait for them, so axe (which waits for running animations)
+  // does not measure a tile half-way through its entrance.
+  await expect(page.getByTestId('game-card-drumul-lui-tup')).toBeVisible();
   expect(await axe(page)).toEqual([]);
 });
 

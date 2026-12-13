@@ -18,20 +18,25 @@
 .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; flex: none; pointer-events: auto;
   width: var(--_B); height: var(--_B); padding: 0; border-radius: 50%; touch-action: none; transition: scale 90ms var(--ease-press); }
 .btn::after { content: ''; position: absolute; inset: -4px; }
-.btn[data-pressed='true'] { scale: 0.92; }
+/* glass (the tone's frost comes from ui/scenery/glass): presses by shrinking, as ui/Button's glass */
+.btn[data-pressed='true'] { scale: 0.94; }
 .btn[aria-disabled='true'] { opacity: 0.5; }
 .btn:focus-visible { outline: 4px solid var(--focus-ring-scene); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus-halo-scene); }
-.sun { background: var(--accent-face); color: var(--accent-label); border: 0; box-shadow: inset 0 -4px 0 var(--accent-edge), 0 6px 18px var(--scene-shadow); }
-.slab { background: var(--quiet-face); color: var(--quiet-label); border: 0; box-shadow: inset 0 0 0 2px var(--quiet-border), 0 4px 0 var(--quiet-edge); }
-.slab[aria-pressed='true'] { background: var(--selected-bg); color: var(--selected-text); }
-.slab:focus-visible { outline-color: var(--focus-ring); }
+/* on (a toggle, aria-pressed): the violet chip (D-105) */
+.btn[aria-pressed='true'] { background: var(--pill-selected-bg); color: var(--pill-selected-text); border-color: var(--pill-selected-bg); }
+/* sun: the hint, a small action, so ui/Button's sun slab with the small edge; it presses down onto its edge */
+.sun { --face: var(--accent-face); --edge: var(--accent-edge); --label: var(--accent-label); --depth: var(--edge-sm);
+  background: var(--face) linear-gradient(var(--highlight), transparent 40%) no-repeat; color: var(--label); border: 0;
+  box-shadow: 0 var(--depth) 0 var(--edge), 0 12px 28px var(--scene-shadow), var(--shadow-control);
+  transition: scale 90ms var(--ease-press), translate 90ms var(--ease-press), box-shadow 90ms var(--ease-press); }
+.sun[data-pressed='true'] { scale: none; translate: 0 var(--depth); box-shadow: 0 0 0 var(--edge); }
+.sun:focus-visible { box-shadow: 0 var(--depth) 0 var(--edge), 0 0 0 3px var(--focus-halo-scene); }
 .wide { width: auto; justify-content: flex-start; padding: 0 0.8em; border-radius: calc(var(--_B) * 0.3); text-align: left;
   font: 700 clamp(14px, calc(25px * var(--_s)), 30px)/1.1 var(--font-display); }
 .pulsing { animation: pulse 1600ms var(--ease-out) infinite; }
 .pulsing::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 4px solid var(--accent-face); animation: ring 1600ms var(--ease-out) infinite; }
 @keyframes pulse { 50% { scale: 1.12; } }
 @keyframes ring { from { opacity: 0.8; } to { scale: 1.5; opacity: 0; } }
-:global(html[data-theme='contrast']) .sun { box-shadow: inset 0 0 0 3px var(--border-strong); }
 /* reduced motion: the due hint shows as a still ring, no pulse */
 :global(html[data-reduced-motion='true']) .pulsing { animation: none; }
 :global(html[data-reduced-motion='true']) .pulsing::before { animation: none; opacity: 0.8; }

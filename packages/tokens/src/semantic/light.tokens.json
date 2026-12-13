@@ -70,7 +70,7 @@
   },
   "quiet-edge": {
    "$type": "color",
-   "$value": "{color.ink-100}"
+   "$value": "{color.ink-75}"
   },
   "quiet-label": {
    "$type": "color",
@@ -78,19 +78,19 @@
   },
   "quiet-border": {
    "$type": "color",
-   "$value": "{color.ink-100}"
+   "$value": "{color.ink-75}"
   },
   "danger-face": {
    "$type": "color",
-   "$value": "{color.white}"
+   "$value": "{color.error-500}"
   },
   "danger-edge": {
    "$type": "color",
-   "$value": "{color.error-tint}"
+   "$value": "{color.error-ink}"
   },
   "danger-label": {
    "$type": "color",
-   "$value": "{color.error-ink}"
+   "$value": "{color.white}"
   },
   "disabled-face": {
    "$type": "color",
@@ -134,7 +134,7 @@
   },
   "field-border": {
    "$type": "color",
-   "$value": "{color.ink-500}"
+   "$value": "{color.ink-450}"
   },
   "status-success-bg": {
    "$type": "color",
@@ -284,6 +284,10 @@
    "$type": "string",
    "$value": "rgba(255, 255, 255, 0.85)"
   },
+  "pill-edge": {
+   "$type": "string",
+   "$value": "rgba(43, 33, 110, 0.24)"
+  },
   "pill-selected-bg": {
    "$type": "color",
    "$value": "{color.violet-600}"
@@ -355,6 +359,34 @@
   "focus-halo-scene": {
    "$type": "color",
    "$value": "{color.violet-700}"
+  },
+  "quiet-face-hover": {
+   "$type": "color",
+   "$value": "{color.violet-25}"
+  },
+  "quiet-face-pressed": {
+   "$type": "color",
+   "$value": "{color.ink-50}"
+  },
+  "quiet-border-hover": {
+   "$type": "color",
+   "$value": "{color.violet-300}"
+  },
+  "action-face-hover": {
+   "$type": "color",
+   "$value": "{color.violet-400}"
+  },
+  "accent-face-hover": {
+   "$type": "color",
+   "$value": "{color.sun-300}"
+  },
+  "danger-face-hover": {
+   "$type": "color",
+   "$value": "{color.error-600}"
+  },
+  "track-tint": {
+   "$type": "color",
+   "$value": "rgba(36, 31, 71, 0.12)"
   }
  }
 }

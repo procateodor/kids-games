@@ -11,8 +11,13 @@ export interface DataTableColumn<T> {
   hiddenHeader?: boolean;
   /** The cell names its row (`<th scope="row">`), as a switch's name does. */
   rowHeader?: boolean;
+  /** A column of counts: end-aligned, tabular figures (header and cells). */
+  numeric?: boolean;
   cell(row: T): ReactNode;
 }
+
+/** What a row may carry: test ids and state markers, and an `id` to scroll to. */
+export type DataTableRowProps = DataAttributes & { id?: string };
 
 export interface DataTableProps<T> extends DataAttributes {
   /** Names the table and its scroll region for screen readers; shown only as `caption` when one is given. */
@@ -22,8 +27,8 @@ export interface DataTableProps<T> extends DataAttributes {
   columns?: DataTableColumn<T>[];
   rows?: readonly T[];
   rowKey?(row: T): string;
-  /** Test ids and state markers per row (`data-testid`, `data-on`). */
-  rowProps?(row: T): DataAttributes;
+  /** Test ids and state markers per row (`data-testid`, `data-on`), and an `id`. */
+  rowProps?(row: T): DataTableRowProps;
   /** `top` for rows with long, wrapping cells (the back office); `middle` keeps a row's buttons level with its words. */
   verticalAlign?: 'top' | 'middle';
   /** Instead of `columns` and `rows`: the table's own `<thead>` and `<tbody>`, styled the same. */
@@ -32,9 +37,10 @@ export interface DataTableProps<T> extends DataAttributes {
 }
 
 /**
- * One table for the adult pages (account, school, back office, doc 22): a header row in the label type, a hairline
- * under every row, start-aligned cells. On a narrow screen the table scrolls sideways inside its wrapper, which then
- * becomes a named region that takes keyboard focus, so the hidden columns can be reached without a pointer.
+ * One table for the adult pages (account, school, back office, doc 22) and the level tables (LevelTable): paper, a
+ * header row in the label type, a hairline under every row, start-aligned cells (`numeric` columns end-aligned). On a
+ * narrow screen the table scrolls sideways inside its wrapper, which then becomes a named region that takes keyboard
+ * focus, so the hidden columns can be reached without a pointer.
  */
 export function DataTable<T>({ label, caption, columns, rows, rowKey, rowProps, verticalAlign = 'middle', children, className, ...rest }: DataTableProps<T>) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -61,14 +67,18 @@ export function DataTable<T>({ label, caption, columns, rows, rowKey, rowProps, 
             <thead>
               <tr>
                 {columns.map((c) => (
-                  <th key={c.id} scope="col">{c.hiddenHeader ? <span className="visually-hidden">{c.header}</span> : c.header}</th>
+                  <th key={c.id} scope="col" className={c.numeric ? css.numeric : undefined}>
+                    {c.hiddenHeader ? <span className="visually-hidden">{c.header}</span> : c.header}
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {rows.map((row, i) => (
                 <tr key={rowKey ? rowKey(row) : i} {...rowProps?.(row)}>
-                  {columns.map((c) => (c.rowHeader ? <th key={c.id} scope="row">{c.cell(row)}</th> : <td key={c.id}>{c.cell(row)}</td>))}
+                  {columns.map((c) => (c.rowHeader
+                    ? <th key={c.id} scope="row" className={c.numeric ? css.numeric : undefined}>{c.cell(row)}</th>
+                    : <td key={c.id} className={c.numeric ? css.numeric : undefined}>{c.cell(row)}</td>))}
                 </tr>
               ))}
             </tbody>

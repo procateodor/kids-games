@@ -1,3 +1,4 @@
+import { AdultScope } from '@/ui/adult/AdultScope';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -130,7 +131,9 @@ export function Progress() {
           <EmptyState art={<CharacterRenderer character="martinel" size={140} />} text={t('empty')}
             action={<Button variant="sun" size="lg" icon="play" onClick={() => navigate('/jocuri/')}>{t('emptyAction')}</Button>} />
         ) : (
-          <>
+          // The report itself is the grown-ups' part: AdultScope gives its buttons, and the dialogs it opens, the flat adult
+          // form (ui/Button, D-105). A box-less wrapper (display: contents), so the page's rhythm still spaces its sections.
+          <AdultScope className={css.report}>
             <Section overline={t('summary.label')}>
               <SummaryTiles summary={summary} />
             </Section>
@@ -143,7 +146,7 @@ export function Progress() {
                   <Card as="section" key={game.id} className={css.game} aria-labelledby={`report-${game.id}`} data-testid={`report-${game.id}`}>
                     <div className={css.gameHead}>
                       <h2 id={`report-${game.id}`} className={css.h2}>
-                        <MascotDisc who={game.mascot} size={56} headSize={44} tint={TINT[game.mascot] ?? '--selected-bg'}
+                        <MascotDisc who={game.mascot} size="md" tint={TINT[game.mascot] ?? '--selected-bg'}
                           fallback={<CharacterRenderer character={game.mascot as CharacterId} size={44} />} />
                         {p(game.title)}
                       </h2>
@@ -154,7 +157,7 @@ export function Progress() {
                         const lp = state.levels[l.id];
                         return (
                           <li key={l.id}>
-                            <LevelNode levelId={l.id} order={l.order} title={p(l.title)} size={56} sticker={l.sticker}
+                            <LevelNode levelId={l.id} order={l.order} title={p(l.title)} size="sm" material="paper" sticker={l.sticker}
                               state={lp?.completions ? 'completed' : lp?.totals.attempts ? 'started' : 'new'} onSelect={() => selectNode(l.id, l.order)}
                               locked={!playable(l.id)} />
                           </li>
@@ -189,7 +192,7 @@ export function Progress() {
               </div>
               {local && <Button size="md" variant="destructive" icon="trash" onClick={() => setConfirm(true)} data-testid="report-reset">{t('actions.reset')}</Button>}
             </div>
-          </>
+          </AdultScope>
         )}
       </Page>
       <ResetDialog open={confirm} onClose={() => setConfirm(false)} />

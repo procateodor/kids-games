@@ -14,6 +14,7 @@ import { addLocalProgress, localHistory, resetClass, switchClass } from '@/platf
 import { markOffered, wasOffered } from '@/platform/sync/outbox';
 import { syncNow } from '@/platform/sync/scheduler';
 import { Button } from '@/ui/Button';
+import { Chip } from '@/ui/Chip';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { FormTextField } from '@/ui/adult/formBindings';
 import { Modal } from '@/ui/overlays/Modal';
@@ -141,7 +142,7 @@ export function Classes() {
                     <span>
                       <strong>{c.name}</strong>
                       {c.org && <> · <span>{t('classes.ofSchool', { school: c.org.name })}</span></>}
-                      {c.id === activeClassId && <> · <span data-testid="class-on-device">{t('classes.onDevice')}</span></>}
+                      {c.id === activeClassId && <> <span data-testid="class-on-device" className={css.onDevice}><Chip tone="brand" icon="check">{t('classes.onDevice')}</Chip></span></>}
                       <br /><span className={css.note}>
                         {t('classes.levels', { count: c.levelsCompleted })} · {c.lastActivityAt ? t('classes.lastActivity', { date: fmt(c.lastActivityAt) }) : t('classes.noActivity')}
                       </span>

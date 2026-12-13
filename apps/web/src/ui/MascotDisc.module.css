@@ -1,4 +1,13 @@
 /* A friend's head in a tinted circle (MascotDisc.tsx). The tint is a semantic variable set inline (--_tint). */
 .disc { position: relative; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--_tint); }
 .sized { width: var(--_size); height: var(--_size); }
+/* the scale (sm 40, md 56, lg 72; classroom mode adds 8 / 8 / 16 px); the head glyph is 80 % of the disc */
+.sm, .md, .lg { width: var(--_size); height: var(--_size); }
+.sm { --_size: 40px; }
+.md { --_size: 56px; }
+.lg { --_size: 72px; }
+:global(html[data-classroom='true']) .sm { --_size: 48px; }
+:global(html[data-classroom='true']) .md { --_size: 64px; }
+:global(html[data-classroom='true']) .lg { --_size: 88px; }
+.head { width: 80%; height: 80%; }
 .clip { overflow: hidden; }

@@ -7,6 +7,7 @@ import { useSession } from '@/platform/session/sessionStore';
 import { useMe } from '@/platform/session/useMe';
 import type { AuthFailure } from '@/platform/session/authApi';
 import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import { TextField } from '@/ui/forms/TextField';
 import { ChoiceList } from '@/ui/adult/ChoiceList';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
@@ -62,16 +63,18 @@ export function SchoolRequest() {
       {state === 'sent' ? <StatusBanner>{t('schoolRequest.sent')}</StatusBanner>
         : state === 'tooMany' ? <StatusBanner tone="info">{t('schoolRequest.tooMany')}</StatusBanner>
           : me.data && !me.data.emailVerified ? <p className={css.note}>{t('schoolRequest.verify')}</p> : (
-            <form className={`${css.formCard} ${css.form}`} onSubmit={(e) => void submit(e)} noValidate aria-label={t('schoolRequest.title')}>
-              <TextField label={t('schoolRequest.school')} value={v.school} onChange={set('school')} maxLength={120} error={errors.school} />
-              <TextField label={t('schoolRequest.city')} value={v.city} onChange={set('city')} maxLength={80} error={errors.city} />
-              <TextField label={t('schoolRequest.contactName')} value={v.contactName} onChange={set('contactName')} maxLength={80} error={errors.contactName} autoComplete="name" />
-              <ChoiceList name="role" legend={t('schoolRequest.role')} value={role} onChange={setRole}
-                choices={SCHOOL_ROLES.map((r) => ({ value: r, label: t(`schoolRequest.roles.${r}`) }))} />
-              <TextField label={t('schoolRequest.teachers')} value={v.teachers} onChange={set('teachers')} maxLength={3} error={errors.teachers} />
-              <TextField label={t('schoolRequest.message')} value={v.message} onChange={set('message')} maxLength={1000} />
-              <div><Button type="submit" variant="primary" disabled={state === 'sending'}>{t('schoolRequest.send')}</Button></div>
-            </form>
+            <Card surface="warm">
+              <form className={css.form} onSubmit={(e) => void submit(e)} noValidate aria-label={t('schoolRequest.title')}>
+                <TextField label={t('schoolRequest.school')} value={v.school} onChange={set('school')} maxLength={120} error={errors.school} />
+                <TextField label={t('schoolRequest.city')} value={v.city} onChange={set('city')} maxLength={80} error={errors.city} />
+                <TextField label={t('schoolRequest.contactName')} value={v.contactName} onChange={set('contactName')} maxLength={80} error={errors.contactName} autoComplete="name" />
+                <ChoiceList name="role" legend={t('schoolRequest.role')} value={role} onChange={setRole}
+                  choices={SCHOOL_ROLES.map((r) => ({ value: r, label: t(`schoolRequest.roles.${r}`) }))} />
+                <TextField label={t('schoolRequest.teachers')} value={v.teachers} onChange={set('teachers')} maxLength={3} error={errors.teachers} />
+                <TextField label={t('schoolRequest.message')} value={v.message} onChange={set('message')} maxLength={1000} />
+                <div><Button type="submit" variant="primary" disabled={state === 'sending'}>{t('schoolRequest.send')}</Button></div>
+              </form>
+            </Card>
           )}
       <TextLink to="/planuri">{t('subscription.plansLink')}</TextLink>
     </>

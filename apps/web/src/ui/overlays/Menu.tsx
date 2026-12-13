@@ -6,7 +6,11 @@ import css from './Menu.module.css';
 
 export interface MenuItemSpec { id: string; label: ReactNode; lang?: string; selected?: boolean }
 
-/** Menu button on the primitives library (doc 20 §4.4). */
+/**
+ * Menu button on the primitives library (doc 20 §4.4). The trigger is a paper button (flat, D-105) of the small size,
+ * 44 px on the adult pages, the tap size on a child's screen (`[data-shell]`) and in classroom mode; the chosen item is
+ * the violet chip.
+ */
 export function Menu({ label, ariaLabel, icon, items, onAction, variant = 'quiet' }: {
   label: ReactNode; ariaLabel?: string; icon?: IconName; items: MenuItemSpec[]; onAction: (id: string) => void; variant?: ButtonVariant;
 }) {
@@ -20,7 +24,7 @@ export function Menu({ label, ariaLabel, icon, items, onAction, variant = 'quiet
       <Popover className={css.popover} placement="bottom end">
         <AriaMenu className={css.menu} onAction={(k) => onAction(String(k))}>
           {items.map((i) => (
-            <MenuItem key={i.id} id={i.id} className={css.item} lang={i.lang}>
+            <MenuItem key={i.id} id={i.id} className={css.item} lang={i.lang} data-chosen={i.selected ? '' : undefined}>
               <span>{i.label}</span>
               {i.selected && <Icon name="check" size={18} />}
             </MenuItem>

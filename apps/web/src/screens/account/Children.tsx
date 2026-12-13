@@ -10,6 +10,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { switchClass } from '@/platform/sync/activeClass';
 import { syncNow } from '@/platform/sync/scheduler';
 import { Button } from '@/ui/Button';
+import { Chip } from '@/ui/Chip';
 import { Sticker } from '@/ui/Sticker';
 import { ChildProfileEditor } from '@/ui/adult/ChildProfileEditor';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
@@ -79,7 +80,7 @@ export function Children() {
                       <span className={css.row}>
                         <Sticker id={c.avatar} size={40} />
                         <span><strong>{c.nickname}</strong> · {t('children.years', { band: c.ageBand.replace('-', '–') })}
-                          {c.id === activeClassId && <> · <span data-testid="child-on-device">{t('classes.onDevice')}</span></>}
+                          {c.id === activeClassId && <> <span data-testid="child-on-device" className={css.onDevice}><Chip tone="brand" icon="check">{t('classes.onDevice')}</Chip></span></>}
                           <br /><span className={css.note}>{t('classes.levels', { count: c.levelsCompleted })}</span></span>
                       </span>
                       <span className={css.row}>

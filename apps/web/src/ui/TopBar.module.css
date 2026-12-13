@@ -1,0 +1,26 @@
+/* The top bar (TopBar.tsx; D-104): the landing hero's bar, shared by every page. Clear of a notch, the status bar and
+   rounded corners (safe-area insets). */
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4);
+  width: min(1320px, 100%); margin: 0 auto; box-sizing: border-box;
+  padding: max(var(--space-4), env(safe-area-inset-top)) max(var(--space-6), env(safe-area-inset-right)) var(--space-4) max(var(--space-6), env(safe-area-inset-left)); }
+.start { display: flex; align-items: center; gap: var(--space-5); min-width: 0; }
+.logo { display: inline-flex; align-items: center; gap: var(--space-2); height: 54px; font: 800 1.75rem/1 var(--font-display); letter-spacing: -0.01em;
+  color: inherit; text-decoration: none; border-radius: var(--r-md); }
+.logo svg { display: block; flex: none; }
+.tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-3); margin-left: auto; }
+@media (max-width: 899px) { .navWide { display: none; } }
+@media (max-width: 599px) {
+  .nav { display: none; }
+  .bar { padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) var(--space-3) max(var(--space-4), env(safe-area-inset-left)); }
+  .tools { gap: var(--space-2); }
+}
+@media (max-width: 359px) {
+  .bar { padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
+}
+/* logo="leafOnPhones": the landing's bar holds the theme and language pickers, so a phone keeps the leaf alone, and
+   the narrowest phone (or a desktop at 400 % zoom) gives the whole bar to the pickers, centred. */
+@media (max-width: 599px) { .leafOnPhones .word { display: none; } }
+@media (max-width: 359px) {
+  .leafOnPhones .start { display: none; }
+  .leafOnPhones .tools { margin-inline: auto; justify-content: center; }
+}

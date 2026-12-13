@@ -10,7 +10,8 @@ import admin from './admin.module.css';
 
 /**
  * The back office's sections. Text links, not the frosted pill: nine sections do not fit one capsule on the paper
- * sheet, and the frost is the material of controls over scenery (D-102). The current one is marked `aria-current`.
+ * sheet, and the frost is the material of controls over scenery (D-102). The current one is marked `aria-current` and
+ * drawn as the violet chip (D-105).
  */
 const NAV = [
   ['/admin/cereri', 'requests'], ['/admin/licente', 'licences'], ['/admin/acces', 'grants'], ['/admin/utilizatori', 'users'],

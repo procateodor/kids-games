@@ -10,7 +10,7 @@
 
 /* the stat tile: the icon tile spans the label, the value and the line under it */
 .stat { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: start; gap: var(--space-1) var(--space-4);
-  min-width: 0; padding: var(--space-5); border-radius: var(--r-lg); background: var(--surface-card); color: var(--text-primary); box-shadow: var(--shadow-1); }
+  min-width: 0; padding: var(--space-5); border-radius: var(--r-lg); background: var(--surface-card); color: var(--text-primary); border: var(--border-width) solid var(--border-subtle); }
 .stat > .square { grid-row: span 3; align-self: start; }
 .label { font: var(--type-small); font-weight: 700; color: var(--text-secondary); }
 .value { font: var(--type-h2); font-variant-numeric: tabular-nums; white-space: nowrap; }

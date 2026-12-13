@@ -1,36 +1,56 @@
-/* Chips (D-102): sentence case. A decorative chip is a 40 px tinted pill; a filter chip is a 56 px target (72 in classroom). */
+/* Chips (D-102, D-105): sentence case. A decorative chip is a 40 px tinted pill; a filter chip, a chosen filter
+   (tone="selected") and a chip button are `--tap-min` targets (56 px, 72 in classroom mode), all paper or the violet chip. */
 .chip {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-4);
   border-radius: var(--r-pill); font: var(--type-small); font-weight: 700; line-height: 1.2;
   color: var(--text-secondary); background: var(--surface-sunken);
 }
 .chip[data-tone='brand'] { color: var(--selected-text); background: var(--selected-bg); }
+/* a chosen filter outside its picker: the solid violet chip, as tall as the FilterChip it stands for */
+.chip[data-tone='selected'] { min-height: var(--tap-min); font: var(--type-button-sm); color: var(--pill-selected-text); background: var(--pill-selected-bg); }
+/* a label on painted scenery: the frosted glass (scenery/glass.module.css), no edge, no shadow */
+.chip[data-tone='glass'] { color: var(--pill-text); background: var(--pill-bg); border: 1px solid var(--pill-border); box-shadow: inset 0 1px 0 var(--pill-border);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); }
+@media (pointer: coarse) { .chip[data-tone='glass'] { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); } }
+:global(html[data-theme='contrast']) .chip[data-tone='glass'] { -webkit-backdrop-filter: none; backdrop-filter: none; border-width: 2px; box-shadow: none; }
 .chip[data-tone='success'] { color: var(--status-success-text); background: var(--status-success-bg); }
 .chip[data-tone='retry'] { color: var(--status-retry-text); background: var(--status-retry-bg); }
 .chip[data-tone='warning'] { color: var(--status-warning-text); background: var(--status-warning-bg); }
 .chip[data-tone='info'] { color: var(--status-info-text); background: var(--status-info-bg); }
 .chip[data-removable] { padding-right: var(--space-1); }
-/* 32 px seen, 56 px to press (the ring around it extends the hit area) */
+/* 32 px seen, `--tap-min` to press (the ring around it extends the hit area: 56 px, 72 in classroom mode) */
 .remove { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: inherit;
   transition: background-color var(--dur-fast) linear; }
-.remove::before { content: ''; position: absolute; inset: -12px; border-radius: 50%; }
+.remove::before { content: ''; position: absolute; inset: calc((var(--tap-min) - 32px) / -2); border-radius: 50%; }
 @media (hover: hover) { .remove:hover { background: var(--highlight); } }
-.filter {
-  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); padding: 0 var(--space-5) 0 var(--space-3);
-  border-radius: var(--r-pill); font: var(--type-button-sm); color: var(--text-primary); background: var(--surface-card);
-  box-shadow: inset 0 0 0 var(--border-width) var(--border-subtle), var(--shadow-1);
-  transition: background-color var(--dur-fast) linear, color var(--dur-fast) linear, box-shadow var(--dur-fast) linear, scale var(--dur-press) var(--ease-press);
-}
+/* on a chosen filter (56 px): the remove is the md button's round slot (D-111): 40 px, a 22 px glyph, 8 px from the end */
+.chip[data-tone='selected'] { padding-left: var(--space-5); gap: var(--space-3); }
+.chip[data-tone='selected'][data-removable] { padding-right: 8px; }
+.chip[data-tone='selected'] .remove { width: 40px; height: 40px; background: var(--highlight); }
+.chip[data-tone='selected'] .remove > svg { width: 22px; height: 22px; }
+.chip[data-tone='selected'] .remove::before { inset: calc((var(--tap-min) - 40px) / -2); }
+@media (hover: hover) { .chip[data-tone='selected'] .remove:hover { background: var(--pill-selected-text); color: var(--pill-selected-bg); } }
+.filter { --_h: 44px;
+  display: inline-flex; align-items: center; gap: var(--space-2); box-sizing: border-box; min-height: var(--_h); padding: 0 var(--space-5) 0 var(--space-3);
+  border-radius: var(--r-pill); border: var(--border-width) solid var(--border-subtle); background: var(--surface-card); color: var(--text-primary);
+  font: var(--type-button-sm); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background-color var(--dur-fast) linear, color var(--dur-fast) linear, border-color var(--dur-fast) linear, scale var(--dur-press) var(--ease-press); }
+/* A tag-like control (D-107): flat, never an edge. On a child's screen (the shell) it is a child's target: --tap-min. */
+:global([data-shell]) .filter { --_h: var(--tap-min); }
 .filter:active { scale: 0.97; }
-@media (hover: hover) { .filter:hover { background: var(--surface-raised); } }
-.filter[aria-pressed='true'] { background: var(--pill-selected-bg); color: var(--pill-selected-text); box-shadow: var(--shadow-1); }
+@media (hover: hover) { .filter:not([aria-pressed='true']):hover { background: var(--quiet-face-hover); } }
+.filter[aria-pressed='true'] { background: var(--action-face); border-color: var(--action-face); color: var(--action-label); }
+:global(html[data-theme='contrast']) .filter { border-color: var(--border-strong); }
+/* a chip button: the filter chip's paper, its icon in place of the check (never pressed) */
+.action { padding: 0 var(--space-5) 0 var(--space-4); }
+.action > svg { flex: none; }
 .check { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--border-strong);
   transition: background-color var(--dur-fast) linear, box-shadow var(--dur-fast) linear; }
 .check svg { opacity: 0; scale: 0.4; transition: opacity var(--dur-fast) linear, scale var(--dur-base) var(--ease-out); }
-.filter[aria-pressed='true'] .check { background: var(--pill-selected-text); box-shadow: none; color: var(--pill-selected-bg); }
+.filter[aria-pressed='true'] .check { background: var(--action-label); box-shadow: none; color: var(--action-face); }
 .filter[aria-pressed='true'] .check svg { opacity: 1; scale: 1; }
-:global(html[data-theme='contrast']) .filter { box-shadow: inset 0 0 0 var(--border-width) var(--border-strong); }
 @media (forced-colors: active) {
-  .filter { border: 2px solid ButtonText; }
+  .filter { border-color: ButtonText; }
+  .chip[data-tone='selected'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .filter[aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }

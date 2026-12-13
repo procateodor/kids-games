@@ -12,10 +12,10 @@ import { useLocale } from '@/platform/i18n/useLocale';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { prepareLaunch } from '@/platform/launch';
 import { Page } from '@/ui/page/Page';
-import { FilterBar } from '@/ui/FilterBar';
+import { ClearFilters, FilterBar } from '@/ui/FilterBar';
 import { EmptyState } from '@/ui/EmptyState';
 import { ClassroomPrompt } from '@/ui/ClassroomPrompt';
-import { Button, IconButton } from '@/ui/Button';
+import { PlayDiscButton } from '@/ui/PlayDisc';
 import { hasMascotHead, MascotHead } from '@/ui/scenery/MascotHead';
 import { Card } from '@/ui/Card';
 import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
@@ -59,7 +59,7 @@ export function Library() {
         <FilterBar value={filters} onChange={setFilters} available={available} />
         {shown.length === 0 ? (
           <EmptyState art={<CharacterRenderer character="martinel" size={150} mouth="oh" />} text={t('empty')}
-            action={<Button onClick={() => setFilters({ ages: [], grades: [], subjects: [], competency: null })}>{t('filters.clear')}</Button>} />
+            action={<ClearFilters onClear={() => setFilters({ ages: [], grades: [], subjects: [], competency: null })} />} />
         ) : (
           <div className={css.grid}>
             {shown.map((g, i) => (
@@ -76,7 +76,7 @@ export function Library() {
   );
 }
 
-/** „Continuă”: the last game's next level, one tap from the cap (a glass plate on the sky, a 72 px sun button). */
+/** „Continuă”: the last game's next level, one tap from the cap (a glass plate on the sky, the large play disc as its button). */
 function ContinuePlate({ game, target, onLaunch }: { game: GameDefinition; target: LevelIndexEntry; onLaunch(levelId: string): void }) {
   const { t } = useTranslation(['library', 'common']);
   const { p } = useLocale();
@@ -89,7 +89,7 @@ function ContinuePlate({ game, target, onLaunch }: { game: GameDefinition; targe
         <p className={css.eyebrow}>{t('continue.eyebrow')}</p>
         <h2 id="continue-h" className={css.continueTitle}>{title} · {t('common:level.short', { order: target.order })}</h2>
       </div>
-      <IconButton variant="sun" size="lg" icon="play" aria-label={t('continue.label', { title, order: target.order })} onClick={() => onLaunch(target.id)} />
+      <PlayDiscButton size="lg" aria-label={t('continue.label', { title, order: target.order })} onClick={() => onLaunch(target.id)} />
     </Card>
   );
 }

@@ -6,6 +6,7 @@ import type { LicenceView } from '@poiana/shared';
 import { adminChangeLicence, adminCreateLicence, adminLicences, adminOrgs } from '@/platform/api/client';
 import type { AuthFailure } from '@/platform/session/authApi';
 import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import { TextField } from '@/ui/forms/TextField';
 import { ChoiceList } from '@/ui/adult/ChoiceList';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
@@ -83,7 +84,7 @@ export function Licences() {
         {list.data && !list.data.licences.length && <p>{t('admin.licences.empty')}</p>}
         <ul className={css.list}>
           {list.data?.licences.map((l) => (
-            <li key={l.id} className={css.item} data-testid="licence">
+            <Card as="li" key={l.id} className={css.item} data-testid="licence">
               <h3>{l.orgName}</h3>
               <p>{t('admin.licences.period', { from: fmt(new Date(new Date(l.startsAt).getTime() + 1).toISOString()), to: fmt(l.endsAt) })} · {l.reference}</p>
               {l.revokedAt ? <p className={css.meta}>{t('admin.licences.revoked')}</p> : (
@@ -93,7 +94,7 @@ export function Licences() {
                   <Button variant="quiet" onClick={() => setRevoking(l)}>{t('admin.licences.revoke')}</Button>
                 </div>
               )}
-            </li>
+            </Card>
           ))}
         </ul>
       </Panel>

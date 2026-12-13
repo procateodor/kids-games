@@ -336,6 +336,10 @@
    "$type": "color",
    "$value": "#FFB3C7"
   },
+  "ear-pink-edge": {
+   "$type": "color",
+   "$value": "#F28DAA"
+  },
   "bear-500": {
    "$type": "color",
    "$value": "#B9793F"
@@ -351,6 +355,54 @@
   "blush": {
    "$type": "color",
    "$value": "#FF9DB0"
+  },
+  "violet-50": {
+   "$type": "color",
+   "$value": "#F5F2FF"
+  },
+  "violet-200": {
+   "$type": "color",
+   "$value": "#C9BEFF"
+  },
+  "violet-400": {
+   "$type": "color",
+   "$value": "#7558EC"
+  },
+  "sun-300": {
+   "$type": "color",
+   "$value": "#FFD666"
+  },
+  "error-600": {
+   "$type": "color",
+   "$value": "#C4233F"
+  },
+  "ink-450": {
+   "$type": "color",
+   "$value": "#8C87B3"
+  },
+  "violet-75": {
+   "$type": "color",
+   "$value": "#EEE9FF"
+  },
+  "ink-200": {
+   "$type": "color",
+   "$value": "#D3D0E6"
+  },
+  "night-950": {
+   "$type": "color",
+   "$value": "#110E28"
+  },
+  "violet-25": {
+   "$type": "color",
+   "$value": "#FAF8FF"
+  },
+  "ink-75": {
+   "$type": "color",
+   "$value": "#EEEDF5"
+  },
+  "ink-50": {
+   "$type": "color",
+   "$value": "#F4F3F8"
   }
  }
 }

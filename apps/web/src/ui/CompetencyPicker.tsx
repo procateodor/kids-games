@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { CompetencyOption } from '@/platform/catalog/competencies';
 import { Modal } from './overlays/Modal';
 import { TextField } from './forms/TextField';
-import { Chip } from './Chip';
+import { Tag } from './Tag';
 import { CompetencyText } from './CompetencyText';
 import css from './CompetencyPicker.module.css';
 
@@ -32,8 +32,8 @@ export default function CompetencyPicker({ options, onSelect, onClose }: { optio
               <li key={o.ref}>
                 <button type="button" className={css.row} onClick={() => onSelect(o.ref)}>
                   <span className={css.head}>
-                    <Chip tone="brand">{o.code}</Chip>
-                    {o.alignment === 'proposed' && <Chip tone="warning">{t('common:alignment.proposed')}</Chip>}
+                    <Tag tone="brand">{o.code}</Tag>
+                    {o.alignment === 'proposed' && <Tag tone="warning">{t('common:alignment.proposed')}</Tag>}
                     <span className={css.count}>{t('common:count.level', { count: o.levelCount })}</span>
                   </span>
                   {o.text && <CompetencyText text={o.text} gloss={o.gloss ?? o.text} />}

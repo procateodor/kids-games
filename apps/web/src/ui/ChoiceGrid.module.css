@@ -1,0 +1,44 @@
+/* The tabular selection (ChoiceGrid.tsx; D-109). Geometry: a 56 px tile (a 32 px round slot 12 px from the left, the
+   words, a 22 px indicator 16 px from the right), 8 px between tiles; columns of at least --_min, so words get their
+   width and a narrow box adds rows instead of breaking words. States, from tokens: white with the light line; hover the
+   violet whisper and a violet line; pressed the violet tint; chosen the violet tint, a violet line, the filled
+   indicator; focus the shared ring. */
+.field { display: grid; gap: var(--space-2); min-width: 0; }
+.label { font: var(--type-body); color: var(--text-primary); }
+.helper { font: var(--type-small); color: var(--text-secondary); }
+.grid { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(min(var(--_min), 100%), 1fr)); }
+.grid[data-columns]:not([data-columns='auto']) { grid-template-columns: repeat(var(--_cols), minmax(0, 1fr)); }
+@media (max-width: 419px) { .grid[data-columns='3'] { grid-template-columns: minmax(0, 1fr); } }
+.option { position: relative; display: flex; align-items: center; gap: var(--space-3); min-width: 0; min-height: 56px;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-4); border-radius: var(--r-md); text-align: left; cursor: pointer;
+  background: var(--quiet-face); color: var(--quiet-label);
+  /* the white block's border (D-112): a 2 px line and a small 3D bottom in the same grey */
+  border: var(--border-width) solid var(--quiet-border); border-bottom-width: calc(var(--border-width) + var(--edge-sm));
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), scale var(--dur-fast) var(--ease-out);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.withIcon { padding-left: var(--space-3); }
+@media (hover: hover) { .option:not([aria-checked='true']):hover { background: var(--quiet-face-hover); } }
+/* pressed all the way (D-113): the thicker bottom collapses to the line, the tile drops by the same amount (no layout move) */
+.option:active { background: var(--quiet-face-pressed); border-bottom-width: var(--border-width); margin-top: var(--edge-sm); }
+.option[aria-checked='true'] { background: var(--selected-bg); color: var(--selected-text); border-color: var(--selected-border); }
+.option:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
+.slot { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-sunken); color: var(--text-primary); }
+.slot > svg { display: block; }
+.option[aria-checked='true'] .slot { background: var(--surface-card); color: var(--selected-text); }
+.words { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.name { font: var(--type-button-sm); overflow-wrap: break-word; }
+.detail { font: var(--type-small); color: var(--text-secondary); }
+.option[aria-checked='true'] .detail { color: inherit; }
+/* the indicators: a radio dot or a check box, 22 px, line in the field grey; chosen, filled violet */
+.dot, .box { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 22px; height: 22px; color: transparent;
+  border: var(--border-width) solid var(--field-border); background: var(--surface-card); transition: background-color var(--dur-fast) linear, border-color var(--dur-fast) linear; }
+.dot { border-radius: 50%; }
+.box { border-radius: 6px; }
+.option[aria-checked='true'] .dot { border: 7px solid var(--action-face); }
+.option[aria-checked='true'] .box { border-color: var(--action-face); background: var(--action-face); color: var(--action-label); }
+:global(html[data-classroom='true']) .option { min-height: var(--tap-min); }
+:global(html[data-theme='contrast']) .option { border-color: var(--border-strong); }
+@media (forced-colors: active) {
+  .option { border: 2px solid ButtonText; }
+  .option[aria-checked='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

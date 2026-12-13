@@ -17,7 +17,10 @@ export interface CardProps extends HTMLAttributes<HTMLElement> {
   edge?: string;
   /** Paper only: the warm raised surface instead of white. */
   surface?: 'white' | 'warm';
-  /** Lifts when pointed at (320 ms, no overshoot) and sinks when pressed; give it a stretched link inside. */
+  /**
+   * Lifts when pointed at (320 ms, no overshoot); a slab also sinks onto its edge when pressed, paper has no edge
+   * (D-105). Give it a stretched link inside.
+   */
   interactive?: boolean;
   as?: 'div' | 'article' | 'section' | 'li';
   children: ReactNode;

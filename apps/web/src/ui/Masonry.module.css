@@ -1,0 +1,4 @@
+/* Masonry (Masonry.tsx; D-110): a grid of 4 px rows once the script runs; each item spans its own height. */
+.masonry { display: grid; align-items: start; }
+.masonry[data-masonry] { grid-auto-rows: 4px; row-gap: 0; }
+.masonry[data-masonry] > * { align-self: start; }

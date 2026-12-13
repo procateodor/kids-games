@@ -15,10 +15,10 @@
 .icon { padding: 0; }
 .option svg { flex: none; }
 /* The chosen option: a pressed choice, the current page, or a switch that is on. */
-.option[aria-pressed='true'], .option[aria-current='page'], .option[aria-checked='true'] { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
-.option:active { scale: 0.92; }
+.option[aria-pressed='true'], .option[aria-current='page'], .option[aria-checked='true'], .option[data-on] { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
+.option:active { scale: 0.94; }
 @media (hover: hover) {
-  .option:not([aria-pressed='true']):not([aria-current='page']):not([aria-checked='true']):hover { background: var(--selected-bg); color: var(--selected-text); }
+  .option:not([aria-pressed='true']):not([aria-current='page']):not([aria-checked='true']):not([data-on]):hover { background: var(--selected-bg); color: var(--selected-text); }
 }
 :global(html[data-classroom='true']) .lg .text { font: var(--type-button); padding: 0 var(--space-6); }
 @media (max-width: 599px) {
@@ -29,5 +29,5 @@
 @media (max-width: 1023px) { .linkIcon { display: none; } }
 /* Forced colours drop the violet chip: the chosen option is drawn in the system's selection colours (R4 QA S7). */
 @media (forced-colors: active) {
-  .option[aria-pressed='true'], .option[aria-current='page'], .option[aria-checked='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .option[aria-pressed='true'], .option[aria-current='page'], .option[aria-checked='true'], .option[data-on] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }

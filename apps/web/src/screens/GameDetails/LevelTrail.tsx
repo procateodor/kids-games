@@ -1,9 +1,5 @@
-import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Icon } from '@/ui/icons/Icon';
-import { Sticker } from '@/ui/Sticker';
-import { Callout } from '@/ui/Callout';
-import { ChildHand } from '@/ui/scenery/ChildHand';
+import type { CSSProperties, KeyboardEvent } from 'react';
+import { LevelNode } from '@/ui/LevelNode';
 import { useInView } from '@/ui/scenery/motion';
 import css from './LevelTrail.module.css';
 
@@ -38,18 +34,19 @@ function trail(points: Array<[number, number]>, bulge: number): string {
 }
 
 /**
- * A band's levels as a winding trail of slab stones (D-102, app plan §2 Game details; doc 04 §4.1): 72 px stones, 88 in
- * classroom mode, alternately high and low along an SVG trail. One row on a tablet and a board; on a phone, rows of
- * four that wind back and forth. A solved stone shows its sticker; the suggested one is the sun stone with a child's
- * hand tapping it (one loop, only on screen; still under reduced motion); a locked one shows a small closed gate, never
- * a price, and a tap shows its one sentence for 4 s (the caller speaks it, doc 10 §4.1). Arrow keys move along the
- * trail; Enter launches. The list keeps the level order for keyboards and screen readers whatever the layout.
+ * A band's levels as a winding trail of stones (D-102, app plan §2 Game details; doc 04 §4.1): each stone is a
+ * `LevelNode size="md"` (72 px, 88 in classroom mode; `n` below must match it for the SVG's geometry), alternately
+ * high and low along an SVG trail. One row on a tablet and a board; on a phone, rows of four that wind back and forth.
+ * A solved stone shows its sticker; the suggested one is the sun stone with a child's hand tapping it (`cue="hand"`, one
+ * loop, only on screen; still under reduced motion); a locked one shows the closed gate (LockBadge), never a price, and
+ * a tap shows its one sentence for 4 s (the caller speaks it, doc 10 §4.1). Arrow keys move along the trail; Enter
+ * launches. The list keeps the level order for keyboards and screen readers whatever the layout.
  */
 export function LevelTrail({ levels, label, classroom, onSelect, onLockedSelect }: {
   levels: TrailLevel[]; label: string; classroom: boolean; onSelect(levelId: string): void; onLockedSelect(levelId: string): void;
 }) {
   const [ref, live] = useInView<HTMLDivElement>({ live: true, margin: '0px' });
-  const n = classroom ? 88 : 72;
+  const n = classroom ? 88 : 72; // LevelNode size="md"
   const count = levels.length;
   const rowH = n * 1.5 + 4 + TITLE;
   const rows = Math.ceil(count / PHONE_COLS);
@@ -86,52 +83,13 @@ export function LevelTrail({ levels, label, classroom, onSelect, onLockedSelect 
           const style = { '--_wc': i + 1, '--_pr': r + 1, '--_pc': c + 1 } as CSSProperties;
           return (
             <li key={l.levelId} className={css.item} data-low={i % 2 ? '' : undefined} style={style}>
-              <Stone level={l} onSelect={onSelect} onLockedSelect={onLockedSelect} onKeyDown={move} />
+              <LevelNode levelId={l.levelId} order={l.order} title={l.title} state={l.state} sticker={l.sticker} suggested={l.suggested}
+                locked={l.locked} size="md" cue="hand" onSelect={onSelect} onLockedSelect={onLockedSelect} onKeyDown={move} />
+              <span className={css.title} aria-hidden="true">{l.title}</span>
             </li>
           );
         })}
       </ol>
     </div>
-  );
-}
-
-function Stone({ level: l, onSelect, onLockedSelect, onKeyDown }: {
-  level: TrailLevel; onSelect(id: string): void; onLockedSelect(id: string): void; onKeyDown(e: KeyboardEvent<HTMLButtonElement>): void;
-}) {
-  const { t } = useTranslation('details');
-  const [plate, setPlate] = useState(0);
-  useEffect(() => {
-    if (!plate) return;
-    const id = setTimeout(() => setPlate(0), 4000);
-    return () => clearTimeout(id);
-  }, [plate]);
-  const key = l.locked ? 'locked' : l.suggested ? 'suggested' : l.state;
-  const done = l.state === 'completed';
-  return (
-    <>
-      <span className={css.spot}>
-        <button type="button" className={css.stone} data-state={l.locked ? 'locked' : l.suggested ? 'suggested' : l.state}
-          data-testid={`level-node-${l.levelId}`} aria-label={t(`node.${key}`, { order: l.order, title: l.title })} onKeyDown={onKeyDown}
-          onClick={() => { if (l.locked) { setPlate((k) => k + 1); onLockedSelect(l.levelId); } else onSelect(l.levelId); }}>
-          {done && l.sticker && !l.suggested
-            ? <span className={css.sticker}><Sticker id={l.sticker} size="fill" /></span>
-            : <span className={css.numeral}>{l.order}</span>}
-          {done && <span className={css.check}><Icon name="check" size={16} /></span>}
-          {l.state === 'started' && !l.locked && <span className={css.dot} />}
-          {l.locked && (
-            <span key={plate} className={css.gate} data-nudge={plate > 0 || undefined} data-testid="lock-badge" aria-hidden="true">
-              <Icon name="gate" size={18} />
-            </span>
-          )}
-        </button>
-        {l.suggested && !l.locked && (
-          <span className={css.hand} aria-hidden="true">
-            <svg viewBox="-24 -6 60 60" focusable="false"><ChildHand /></svg>
-          </span>
-        )}
-        {l.locked && plate > 0 && <Callout as="span" className={css.plate} data-testid="locked-plate">{t('lockedPlate')}</Callout>}
-      </span>
-      <span className={css.title} aria-hidden="true">{l.title}</span>
-    </>
   );
 }

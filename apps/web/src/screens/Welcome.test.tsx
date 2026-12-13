@@ -135,12 +135,12 @@ describe('Welcome landing (doc 04 §1, D-098)', () => {
       const stop = screen.getByRole('button', { name: 'Oprește mișcarea' });
       expect(stop.hasAttribute('aria-pressed')).toBe(false);   // its name says what it does, so it is no toggle
       expect(stop.closest('section')?.getAttribute('aria-labelledby')).toBe('welcome-title');
-      // the sticker band's pause is the same disc
-      expect(stop.className).toBe(screen.getByRole('button', { name: 'Oprește mișcarea abțibildurilor' }).className.split(' ')[0]);
+      // the sticker band's pause is the same control (the navbar's pill option, D-111)
+      expect(stop.className).toBe(screen.getByRole('button', { name: 'Oprește mișcarea abțibildurilor' }).className);
       fireEvent.click(stop);
       expect(useSettings.getState().reducedMotion).toBe('on');
       const start = screen.getByRole('button', { name: 'Pornește mișcarea' });
-      expect(start.hasAttribute('data-stopped')).toBe(true);
+      expect(start.hasAttribute('data-on')).toBe(true);   // the chosen pill option
       fireEvent.click(start);
       expect(screen.getByRole('button', { name: 'Oprește mișcarea' })).toBeTruthy();
     } finally {

@@ -1,23 +1,57 @@
-/* Tabs (Tabs.tsx): one capsule of tabs, the selected one a violet chip. */
-.tabs { display: inline-flex; max-width: 100%; gap: 4px; padding: 4px; border-radius: var(--r-lg); overflow-x: auto; }
-.paper { background: var(--surface-card); border: var(--border-width) solid var(--border-subtle); color: var(--text-primary); }
-.tab { flex: 1 0 auto; display: inline-flex; align-items: center; gap: var(--space-2); min-height: calc(var(--tap-min) + 8px);
-  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-3); border-radius: calc(var(--r-lg) - 4px); color: var(--pill-text); text-align: left;
-  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out); }
-.paper .tab { color: var(--text-primary); }
-@media (hover: hover) { .tab[aria-selected='false']:hover { background: var(--highlight); } }
-.tab[aria-selected='true'] { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
-.glyph { display: grid; flex: none; }
+/* A row of choices (Tabs.tsx and SegmentedControl.tsx share it; D-106): every option is its own chunky block, the
+   size of a medium button (the same face height, line, edge and press), white with a light line on a page, frosted
+   over scenery, and the chosen one the violet block, whether it is a tab (aria-selected) or a choice (aria-checked).
+   The row never scrolls (a child must see every option): when it is too narrow, options wrap onto a second line. */
+.tabs { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: var(--space-2); }
+.tab { composes: pressable neutral from './pressable.module.css';
+  --_button-h: 56px; --depth: var(--edge-md);
+  flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--_button-h); padding: var(--space-1) var(--space-4) var(--space-1) var(--space-3); text-align: left; }
+.glass .tab { --face: var(--pill-bg); --label: var(--pill-text); box-shadow: inset 0 0 0 1px var(--pill-border); margin-bottom: 0;
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); }
+.glass .tab:active:not(:disabled) { translate: none; scale: 0.96; box-shadow: inset 0 0 0 1px var(--pill-border); }
+@media (hover: hover) { .glass .tab:not([aria-selected='true']):not([aria-checked='true']):hover { background: var(--selected-bg); color: var(--selected-text); } }
+.glass .tab::before { display: none; }
+@media (pointer: coarse) { .glass .tab { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); } }
+:global(html[data-theme='contrast']) .glass .tab { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tab.tab[aria-selected='true'], .tab.tab[aria-checked='true'] { --face: var(--action-face); --face-hover: var(--action-face-hover); --edge: var(--action-edge); --label: var(--action-label); --_line: transparent; background: var(--face); }
+@media (hover: hover) { .tab.tab[aria-selected='true']:hover, .tab.tab[aria-checked='true']:hover { background: var(--face-hover); } }
+.glass .tab.tab[aria-selected='true'], .glass .tab.tab[aria-checked='true'] { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.glyph { display: grid; place-items: center; flex: none; }
+.glyph svg { display: block; }
 .words { display: grid; }
 .nowrap { white-space: nowrap; }
 .label { font: var(--type-button-sm); white-space: nowrap; }
-.detail { font: var(--type-small); font-size: 0.875rem; opacity: 0.85; white-space: nowrap; }
+.detail { font: var(--type-small); font-size: 0.875rem; opacity: 0.9; white-space: nowrap; }
+:global(html[data-classroom='true']) .tab { --_button-h: 72px; --depth: var(--edge-lg); }
 :global(html[data-classroom='true']) .label { font: var(--type-button); }
-@media (forced-colors: active) { .tab[aria-selected='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+@media (forced-colors: active) {
+  .tab[aria-selected='true'], .tab[aria-checked='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
+/* Equal parts (a choice): every option the same width, its words centred and allowed to wrap (never hyphenated). */
+.equal { display: flex; width: 100%; }
+.equal .tab { flex: 1 1 auto; min-width: 0; padding-inline: var(--space-3); text-align: center; }
+/* every option grows with its words: a longer label gets a wider option, and wraps inside it before the row overflows */
+.equal .label { white-space: normal; overflow-wrap: break-word; hyphens: manual; line-height: 1.15; }
+/* Stacked: the glyph above the words. */
+.stacked .tab { flex-direction: column; gap: 2px; padding: var(--space-1) var(--space-3); line-height: 1.1; }
 /* fill="phone": equal parts across a phone; the words wrap (after a „·” only); a narrow phone drops the glyphs. */
 @media (max-width: 599px) {
-  .fillPhone { display: flex; width: 100%; }
+  .fillPhone { display: flex; flex-wrap: nowrap; width: 100%; }
   .fillPhone .tab { flex: 1 1 0; min-width: 0; padding-inline: var(--space-2); }
   .fillPhone .label, .fillPhone .detail { white-space: normal; }
 }
 @media (max-width: 359px) { .fillPhone .glyph { display: none; } }
+
+/* Inset (D-108): the grouped track of a setting, the header pills' shape on a page: one sunken capsule holding flat
+   options that fill it in equal parts, the chosen one a violet chip. A choice of state, not an action: no edge. */
+.inset { display: flex; flex-wrap: nowrap; width: 100%; gap: 4px; padding: 4px; border-radius: var(--r-lg);
+  background: var(--surface-sunken); box-shadow: inset 0 0 0 var(--border-width) var(--border-subtle); }
+.inset .tab { --_button-h: 48px; --_r: var(--r-md); flex: 1 1 0; min-width: 0; padding: var(--space-1) var(--space-2); text-align: center;
+  background: transparent; box-shadow: none; margin-bottom: 0; }
+.inset .tab:active:not(:disabled) { translate: none; scale: 0.96; box-shadow: none; }
+@media (hover: hover) { .inset .tab:not([aria-checked='true']):hover { background: var(--quiet-face-hover); } }
+.inset .tab.tab[aria-checked='true'] { box-shadow: none; }
+.inset .label { white-space: normal; overflow-wrap: break-word; line-height: 1.15; }
+:global(html[data-classroom='true']) .inset .tab { --_button-h: var(--tap-min); }
+:global(html[data-theme='contrast']) .inset { box-shadow: inset 0 0 0 var(--border-width) var(--border-strong); }

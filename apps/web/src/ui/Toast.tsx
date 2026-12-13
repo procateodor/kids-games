@@ -69,7 +69,8 @@ function useClearOfFocus(box: HTMLElement | null) {
 /**
  * One visible toast at a time, the rest queued (doc 12 §A.5). Not rendered while `paused` (the Play route). The look is
  * an inverted pill (D-102) with a friend's head or a tone icon; in the shell it sits clear of the phones' bottom bar
- * and, on larger screens, at the top centre under the header (Toast.module.css, `html[data-tabbar]`).
+ * and, on larger screens, at the top centre under the header (Toast.module.css, `html[data-tabbar]`). Toasts show on
+ * children's screens: the action (a paper button, D-105) and the close button are at least the tap size.
  */
 export function ToastHost({ paused = false }: { paused?: boolean }) {
   const { t } = useTranslation();
@@ -99,7 +100,7 @@ export function ToastHost({ paused = false }: { paused?: boolean }) {
             : toneIcon && <span className={css.icon} aria-hidden="true"><Icon name={toneIcon} size={18} /></span>}
           <span className={css.text}>{toast.text}</span>
           {toast.action && (
-            <Button size="sm" variant="secondary" className={css.action} onClick={() => { toast.action!.onAction(); dismiss(toast.key); }}>{toast.action.label}</Button>
+            <Button size="md" variant="secondary" className={css.action} onClick={() => { toast.action!.onAction(); dismiss(toast.key); }}>{toast.action.label}</Button>
           )}
           <button type="button" className={css.close} aria-label={toast.dismissLabel ?? t('toast.dismiss')} onClick={() => { toast.onDismiss?.(); dismiss(toast.key); }}>
             <Icon name="close" size={20} />

@@ -20,6 +20,7 @@
   "notPlayed": "Nivelul {{order}} nu a fost jucat încă.",
   "levelNumbers": "Nivelul {{order}}: {{list}}",
   "table": {
+    "label": "Nivelurile jucate",
     "nr": "Nr.",
     "level": "Nivel",
     "state": "Stare",

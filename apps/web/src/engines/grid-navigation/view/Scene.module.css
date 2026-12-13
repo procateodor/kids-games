@@ -11,21 +11,23 @@
 .obstacle { position: absolute; transform-origin: 50% 90%; }
 .goal { position: absolute; transform-origin: 50% 100%; pointer-events: none; }
 .sign { position: absolute; top: -8%; right: -8%; display: grid; place-items: center; border-radius: 50%; background: var(--cream-100);
-  color: var(--ink-900); font-weight: 800; line-height: 1; box-shadow: 0 2px 0 rgba(36,31,71,0.2); }
+  color: var(--ink-900); font-weight: 800; line-height: 1; box-shadow: 0 0 0 2px rgba(36,31,71,0.2); }
 .collectible { position: absolute; pointer-events: none; animation: twinkle 1400ms ease-in-out infinite alternate; }
 .collectible[data-collected] { animation: none; }
 .tup { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
 .tupShadow { position: absolute; left: 18%; right: 18%; bottom: -4%; height: 9%; border-radius: 50%; background: rgba(36, 31, 71, 0.2); }
 
-/* the arrows of a direct level: plates sized to the arrows present (games design P1 #6) */
-.padPlate { position: absolute; background: var(--plate-bg); box-shadow: 0 8px 0 var(--plate-edge), inset 0 3px 0 var(--highlight); }
+/* the arrows of a direct level: plates sized to the arrows present (games design P1 #6). The plates, the track and the
+   dock hold the controls and are not pressed themselves: glass plates (ui/scenery/glass `glass plate`, set in the TSX),
+   no slab edge (D-105); the arrows and the command blocks on them keep theirs. */
+.padPlate { position: absolute; }
 .padButton { position: absolute; width: 128px; height: 128px; padding: 0; border-radius: 28px; touch-action: none; pointer-events: auto; }
 .padButton::after { content: ''; position: absolute; inset: -12px; }
 .padButton[aria-disabled='true'] { cursor: default; }
 .padButton:focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 4px; }
 .padButton[data-released='true'] > * { animation: pop 180ms var(--ease-out); }
 
-.trackPlate, .dock { position: absolute; border-radius: 28px; background: var(--plate-bg); box-shadow: 0 8px 0 var(--plate-edge), inset 0 3px 0 var(--highlight); }
+.trackPlate, .dock { position: absolute; border-radius: 28px; }
 .track { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .track > li > * { pointer-events: auto; }
 .trackBlock { position: absolute; width: 96px; height: 96px; padding: 0; border-radius: 22px; touch-action: none; z-index: 5; }

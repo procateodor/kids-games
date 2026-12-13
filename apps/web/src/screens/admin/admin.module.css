@@ -1,8 +1,12 @@
 /* The back office (doc 22 §10): adult-area tokens only. */
-.nav { display: flex; flex-wrap: wrap; gap: 1rem; }
-.nav a[aria-current='page'] { font-weight: 700; text-decoration-thickness: 2px; }
+/* The sections: text links; the current one is the violet chip (D-105). */
+.nav { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; }
+.nav a { padding-inline: var(--space-3); border-radius: var(--r-pill); }
+.nav a[aria-current='page'] { font-weight: 700; text-decoration: none; background: var(--pill-selected-bg); color: var(--pill-selected-text); }
+@media (forced-colors: active) { .nav a[aria-current='page'] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
 .list { display: grid; gap: 1rem; padding: 0; margin: 0; list-style: none; }
-.item { display: grid; gap: 0.5rem; padding: 1rem; border-radius: var(--r-md); background: var(--surface-card); border: var(--border-width) solid var(--border-subtle); }
+/* A record in a list: a ui/Card (paper); its content in a column. */
+.item { display: grid; gap: 0.5rem; }
 .item h3 { font: var(--type-label); margin: 0; }
 .item p { margin: 0; font: var(--type-body); }
 .meta { font: var(--type-small); color: var(--text-secondary); }

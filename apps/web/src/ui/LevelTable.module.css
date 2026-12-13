@@ -1,24 +1,9 @@
-/* The table scrolls inside its own box when it is wider than the card; a soft shadow on the side that hides columns
-   says so (the covers scroll with the table and hide each shadow at its end: background-attachment local, no script). */
-.scroll { overflow-x: auto; border-radius: var(--r-lg);
-  background:
-    linear-gradient(to right, var(--surface-card) 40%, transparent) left center / 48px 100% no-repeat local,
-    linear-gradient(to left, var(--surface-card) 40%, transparent) right center / 48px 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, var(--scrim-soft), transparent) left center / 16px 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, var(--scrim-soft), transparent) right center / 16px 100% no-repeat scroll,
-    var(--surface-card); }
-.table { width: 100%; border-collapse: collapse; font: var(--type-small); }
-.table th, .table td { padding: var(--space-3) var(--space-4); text-align: left; vertical-align: top; border-top: 1px solid var(--border-subtle); }
-.table thead th { font: var(--type-label); letter-spacing: 0.04em; text-transform: uppercase; background: var(--surface-raised); border-top: 0; }
-.num { font-variant-numeric: tabular-nums; text-align: right; }
-.link { font: var(--type-small); font-weight: 800; color: var(--text-link); text-align: left; min-height: 44px; }
+/* The level tables' cells (LevelTable.tsx); the table itself is ui/DataTable, the one table look (D-105). */
+.levels table { font: var(--type-small); }
+.link { font: var(--type-small); font-weight: 800; color: var(--text-link); text-align: start; min-height: 44px; }
 .dots { color: var(--text-link); letter-spacing: 2px; }
 .rest { color: var(--border-subtle); letter-spacing: 2px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.report { max-width: 1100px; }
+.report table { max-width: 1100px; }
 .report tbody tr { height: 56px; }
-.report td { vertical-align: middle; }
-.report th[scope='row'] { vertical-align: middle; }
-.highlight { background: var(--status-warning-bg); transition: background 300ms linear; }
-/* tablets and landscape phones: tighter cells, so the report's eight columns fit a 768 px card or scroll only a little */
-@media (max-width: 1023px) { .table th, .table td { padding: var(--space-2) var(--space-3); } }
+.report tbody tr[data-highlight='true'] { background: var(--status-warning-bg); transition: background 300ms linear; }

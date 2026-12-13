@@ -20,6 +20,7 @@
   "ideasFixed": "Schimbați copilul de la tablă după fiecare nivel.",
   "tableToggle": "Vezi toate nivelurile și obiectivele",
   "table": {
+    "label": "Nivelurile jocului și ce învață copilul în fiecare",
     "nr": "Nr.",
     "level": "Nivel",
     "objective": "Ce învață copilul",

@@ -39,9 +39,9 @@ function writeAlbumSeen(at: string) {
   try { localStorage.setItem(ALBUM_KEY, JSON.stringify({ seenAt: at })); } catch { /* storage full or off: the badges come back next time */ }
 }
 
-/** The friend's head at the band's heading: a 60 px frosted disc (the band is a scene). */
+/** The friend's head at the band's heading: the heading disc (MascotDisc md, as on the report's cards), frosted (the band is a scene). */
 const head = (mascot: string) => (
-  <MascotDisc who={mascot} size={60} headSize={48} tint="--pill-bg" fallback={<CharacterRenderer character={mascot as CharacterId} size={48} />} />
+  <MascotDisc who={mascot} size="md" tint="--pill-bg" fallback={<CharacterRenderer character={mascot as CharacterId} size={44} />} />
 );
 
 /**

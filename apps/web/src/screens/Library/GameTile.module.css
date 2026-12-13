@@ -12,22 +12,20 @@
 .title { overflow-wrap: break-word; }
 .small li { white-space: nowrap; }
 .friend { position: absolute; left: 50%; top: 8%; translate: -50% 0; }
-.progress { display: block; margin-top: var(--space-2); }
-/* the round play disc beside the words, a size up from the landing's (64 px; 88 in classroom mode, to tap from the board) */
-.go { width: 64px; height: 64px; }
-.go svg { width: 30px; height: 30px; }
-:global(html[data-classroom='true']) .go { width: 88px; height: 88px; }
-:global(html[data-classroom='true']) .go svg { width: 40px; height: 40px; }
-:global(html[data-theme='contrast']) .tile { box-shadow: 0 0 0 var(--border-width) var(--border-strong); margin-bottom: 0; }
+.progress { display: block; margin-top: var(--space-2);
+  /* always there, 0 included (D-109); the track a translucent tint, so it takes the shade of the card under it (D-110) */
+  --progress-track: var(--track-tint); --progress-fill: var(--_tile-edge); }
+:global(html[data-theme='contrast']) .tile { box-shadow: 0 var(--edge-lg) 0 var(--border-strong); }
 
 /* „Detalii” (the game's page, for the grown-ups): a glass ButtonLink on the picture's top right, above the tile's play
-   action and outside it, a 44 px target. The shell lifts every small button to `--tap-min` for the children's choices;
-   this one is the adults' way in, so it sets its own `--tap-min` (every mode, as before). */
-.details { --tap-min: 44px; }
-.tile .details.details { position: absolute; z-index: 3; top: var(--space-3); right: var(--space-3); min-width: 0; margin: 0; }
+   action and outside it. A small button on the children's screens follows the shell's scale (`--tap-min`: 56 px, 72 in
+   classroom mode, ui/Button). Pointed at, it lightens like the other glass controls (nothing here is selected). */
+.tile .details.details { position: absolute; z-index: 3; top: var(--space-3); right: var(--space-3); min-width: 0; margin: 0;
+  /* the small frosted chip for the grown-ups (D-108): 40 px, not a child's target; classroom mode makes it --tap-min */
+  min-height: 40px; padding: 0 var(--space-4); font: var(--type-small); font-weight: 800; }
+:global(html[data-classroom='true']) .tile .details.details { min-height: var(--tap-min); padding: 0 var(--space-5); font: var(--type-button-sm); }
 @media (hover: hover) { .details:hover { background: var(--selected-bg); color: var(--selected-text); } }
 :global(html[data-theme='contrast']) .details { background: var(--surface-card); color: var(--text-primary); border-color: var(--border-strong); }
-/* „Nou”: a small ribbon on the corner of the tile's painted face (its top left, every theme, never over the words) for
-   a game not yet played here; a crown after the title of a game with every level solved. Neither moves. */
-.ribbon { top: var(--space-3); left: var(--space-3); }
 .crown { display: inline-block; width: 1.2em; height: auto; margin-left: var(--space-2); vertical-align: -0.1em; }
+/* „Nou” (D-112): no icon, small capitals, a little letter spacing: a quiet label above the title */
+.fresh { min-height: 24px; padding: 0 10px; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }

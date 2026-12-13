@@ -19,9 +19,9 @@
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--_B) * 3.8)), 1fr)); gap: var(--_g); }
 .grid > button { width: 100%; min-width: 0; }
 .grid > button > span { min-width: 0; overflow-wrap: break-word; hyphens: manual; }
-/* the level being played: a ring round its stone (and aria-current on it) */
-.strip button[aria-current='true'] { position: relative; }
-.strip button[aria-current='true']::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 4px solid var(--accent-edge); pointer-events: none; }
-:global(html[data-theme='contrast']) .strip button[aria-current='true']::after { border-color: var(--border-strong); }
+/* the level being played (aria-current): the violet chip, the chosen option (D-105), with a ring in the chip's colour
+   round its stone so it is told by its shape too, not by colour alone (contrast: the chip and the ring are black) */
+.strip button[aria-current='true'] { position: relative; --face: var(--pill-selected-bg); --edge: var(--action-edge); --label: var(--pill-selected-text); --_line: var(--pill-selected-bg); }
+.strip button[aria-current='true']::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 4px solid var(--pill-selected-bg); pointer-events: none; }
 :global(html[data-theme='contrast']) .panel { border: 3px solid var(--border-strong); }
 @keyframes in { from { opacity: 0; scale: 0.96; } }

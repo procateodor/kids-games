@@ -209,7 +209,7 @@ export function Welcome() {
               );
             })}
             <GameTile index={ordered.length} to="/album/" title={t('welcome.albumTitle')} tagline={t('welcome.albumTagline')} open={t('welcome.tileOpen')}
-              chips={[t('common:count.sticker', { count: PARADE.length })]} face="--ear-pink" edge="--dir-left" scene={<Diorama kind="album" />} period={DIORAMA_PERIOD.album} onOpen={markSeen} />
+              chips={[t('common:count.sticker', { count: PARADE.length })]} face="--ear-pink" edge="--ear-pink-edge" scene={<Diorama kind="album" />} period={DIORAMA_PERIOD.album} onOpen={markSeen} />
           </div>
           {/* the whole library, centred under the tiles (product owner) */}
           <ButtonLink to="/jocuri/" variant="secondary" iconEnd="next" className={css.allGames} onClick={markSeen}>{t('welcome.gamesAll')}</ButtonLink>

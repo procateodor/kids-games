@@ -6,12 +6,13 @@ const meta: Meta = { title: 'Library/DataTable' };
 export default meta;
 
 const members = [
-  { id: '1', name: 'Ana Pop', email: 'ana@example.test', role: 'Proprietar' },
-  { id: '2', name: 'Ion Ionescu', email: 'ion@example.test', role: 'Profesor' },
-  { id: '3', name: 'Maria Rusu', email: 'maria@example.test', role: 'Administrator' },
+  { id: '1', name: 'Ana Pop', email: 'ana@example.test', role: 'Proprietar', classes: 1 },
+  { id: '2', name: 'Ion Ionescu', email: 'ion@example.test', role: 'Profesor', classes: 3 },
+  { id: '3', name: 'Maria Rusu', email: 'maria@example.test', role: 'Administrator', classes: 12 },
 ];
 
-/** A school's members: a hidden header over the row buttons, which sit level with the words (`verticalAlign="middle"`). */
+/** A school's members: a hidden header over the row buttons, which sit level with the words (`verticalAlign="middle"`);
+ *  a `numeric` column of counts, end-aligned. */
 export const Members: StoryObj = {
   render: () => (
     <div style={{ maxWidth: 640 }}>
@@ -19,6 +20,7 @@ export const Members: StoryObj = {
         columns={[
           { id: 'name', header: 'Nume', cell: (m) => <>{m.name}<br /><span style={{ font: 'var(--type-small)', color: 'var(--text-secondary)' }}>{m.email}</span></> },
           { id: 'role', header: 'Rol', cell: (m) => m.role },
+          { id: 'classes', header: 'Clase', numeric: true, cell: (m) => m.classes },
           { id: 'act', header: 'Acțiuni', hiddenHeader: true, cell: (m) => <Button size="sm" variant="quiet" aria-label={`Scoate din școală: ${m.name}`}>Scoate</Button> },
         ]} />
     </div>

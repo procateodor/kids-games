@@ -1,5 +1,7 @@
-.lock { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 30%; height: 30%; border-radius: 50%;
+/* The level lock (LockBadge.tsx): a white disc with a firm ring on its node's top right corner; it nudges when tapped. */
+.lock { position: absolute; top: -4px; right: -4px; z-index: 1; display: grid; place-items: center; width: 38%; height: 38%; border-radius: 50%;
   background: var(--surface-card); color: var(--text-primary); box-shadow: 0 0 0 2px var(--border-strong); pointer-events: none; }
+.lock:not([data-sized]) svg { width: 62%; height: 62%; }
 .lock[data-nudge] { animation: nudge 320ms var(--ease-out); }
 @keyframes nudge { 20% { translate: -3px 0; } 45% { translate: 3px 0; } 70% { translate: -2px 0; } 100% { translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .lock[data-nudge] { animation: none; } }

@@ -3,6 +3,8 @@
 .synced { margin: 0; font: var(--type-body); }
 .printOnly { display: none; }
 .banners { display: grid; gap: var(--space-3); }
+/* the report (the adult part, data-adult): no box of its own, its sections stay children of the page's rhythm */
+.report { display: contents; }
 
 /* summary tiles (ui/IconTile stat tiles) */
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5); }

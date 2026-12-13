@@ -46,8 +46,9 @@
   box-shadow: 0 0 14px 5px var(--accent-face); opacity: 0.6; }
 .glowA { animation: var(--_lm, lm-ug-glowA) 8s var(--ease-in-out) infinite; }
 .glowB { animation: var(--_lm, lm-ug-glowB) 8s var(--ease-in-out) infinite; }
+/* the burrow's little sign: decoration, never pressed, so no slab edge (D-105) */
 .sign { position: absolute; left: 0; bottom: 2%; padding: var(--space-1) var(--space-3); border-radius: var(--r-sm); rotate: -4deg;
-  background: var(--accent-face); color: var(--accent-label); font: var(--type-label); box-shadow: 0 var(--edge-sm) 0 var(--accent-edge); }
+  background: var(--accent-face); color: var(--accent-label); font: var(--type-label); }
 
 /* The words, on the darker soil */
 .content { position: relative; z-index: 1; width: min(1320px, 100%); margin: 0 auto; padding-top: clamp(190px, 18vw, 260px);

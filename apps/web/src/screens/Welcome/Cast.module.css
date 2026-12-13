@@ -83,12 +83,14 @@
   transform-origin: 50% 100%; opacity: 0; pointer-events: none; }
 .friend[data-live] .say { animation: var(--_lm, lm-ca-say) 42s linear calc(var(--_k) * 7s - 42s) infinite; }
 :global(html[data-reduced-motion='true']) .say[data-first] { opacity: 1; }
-/* The tail: a triangle that starts just under the bubble's edge and never overlaps the glass (product owner: a square
-   half under the translucent body showed through it as a rectangle). In the contrast theme it is the edge's solid
-   colour, joined to the edge. */
-.say::after { content: ''; position: absolute; left: var(--_tail); top: calc(100% + 1px); width: 18px; height: 10px; translate: -50% 0;
-  background: var(--pill-bg); clip-path: polygon(0 0, 100% 0, 50% 100%); }
-:global(html[data-theme='contrast']) .say::after { top: 100%; background: var(--pill-border); }
+/* The tail (D-108): two small frosted dots trailing from the bubble toward the speaker, the same glass, line and blur
+   as the bubble (a sharp triangle without the blur looked pasted on). --_tail places them along the bubble's foot. */
+.say::before, .say::after { content: ''; position: absolute; left: var(--_tail); border-radius: 50%; translate: -50% 0;
+  background: var(--pill-bg); border: 1px solid var(--pill-border);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); }
+.say::before { top: calc(100% + 4px); width: 12px; height: 12px; }
+.say::after { top: calc(100% + 19px); width: 7px; height: 7px; margin-left: calc(var(--_lean, 0px)); }
+:global(html[data-theme='contrast']) .say::before, :global(html[data-theme='contrast']) .say::after { -webkit-backdrop-filter: none; backdrop-filter: none; border-width: 2px; }
 /* Țup's bubble floats above his ear tips and to the left, its tail pointing back at him, so the ears never pierce it. */
 .say[data-side='tup'] { bottom: calc(121% + 4px); translate: -62% 0; transform-origin: 62% 100%; --_tail: 62%; }
 .say[data-side='bear'] { bottom: calc(100% + 4px); }
@@ -102,7 +104,7 @@
   .say[data-side='tup'] { left: 92%; bottom: 60%; translate: 0 0; transform-origin: 0 100%; --_tail: 16%; }
   .say[data-side='bear'] { left: auto; right: 88%; bottom: 64%; translate: 0 0; transform-origin: 100% 100%; --_tail: 84%; }
 }
-@media (pointer: coarse) { .say { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); } }
+@media (pointer: coarse) { .say, .say::before, .say::after { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); } }
 
 /* A long, soft shadow on the grass, falling left away from the sun (D-098); the renderer's own contact shadow stays. */
 .castShadow { position: absolute; z-index: -1; left: -34%; bottom: -1%; width: 104%; height: 13%; border-radius: 50%; pointer-events: none;

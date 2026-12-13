@@ -6,6 +6,7 @@ import { SCHOOL_REQUEST_STATUSES, type SchoolRequestStatus } from '@poiana/share
 import { adminRequests, adminSetRequest } from '@/platform/api/client';
 import type { AuthFailure } from '@/platform/session/authApi';
 import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import { ChoiceList } from '@/ui/adult/ChoiceList';
 import { ErrorBanner } from '@/ui/adult/ErrorBanner';
 import { failureOf } from '../account/failure';
@@ -33,7 +34,7 @@ export function SchoolRequests() {
       {q.data && !q.data.requests.length && <p>{t('admin.requests.empty')}</p>}
       <ul className={css.list}>
         {q.data?.requests.map((r) => (
-          <li key={r.id} className={css.item} data-testid="school-request">
+          <Card as="li" key={r.id} className={css.item} data-testid="school-request">
             <h3>{r.school}, {r.city}</h3>
             <p>{r.contactName} ({t(`schoolRequest.roles.${r.role}`)}) · <RevealEmail masked={r.email} type="school_request" id={r.id} /></p>
             <p>{t('admin.requests.teachers', { n: r.teachers })}</p>
@@ -48,7 +49,7 @@ export function SchoolRequests() {
                 </>
               )}
             </div>
-          </li>
+          </Card>
         ))}
       </ul>
     </StaffOnly>

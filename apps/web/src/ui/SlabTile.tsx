@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import clsx from 'clsx';
-import { Icon } from './icons/Icon';
+import { PlayDisc } from './PlayDisc';
 import { useInView, useTilt } from './scenery/motion';
 import css from './SlabTile.module.css';
 
@@ -22,6 +22,8 @@ export interface SlabTileProps {
   extras?: ReactNode;
   /** The plate's first row, beside the round play disc and centred with it: the title and the tagline. */
   children: ReactNode;
+  /** A small label above the title, inside the plate (a „Nou” Tag). */
+  flag?: ReactNode;
   /** The rows under it, across the plate's whole width: facts, progress. */
   rows?: ReactNode;
   className?: string;
@@ -40,7 +42,7 @@ export interface SlabTileProps {
  * it, so a link stretched from the title covered only the plate). Nothing interactive sits inside that action; a second
  * control (the library's „Detalii”) is a sibling above it.
  */
-export function SlabTile({ face, edge, scene, period, index, action, extras, children, rows, className, plateClassName, goClassName, tilt = 7, testId }: SlabTileProps) {
+export function SlabTile({ face, edge, scene, period, index, action, extras, flag, children, rows, className, plateClassName, goClassName, tilt = 7, testId }: SlabTileProps) {
   const tiltRef = useTilt<HTMLElement>(tilt);
   const [live, inView] = useInView<HTMLDivElement>({ live: true, margin: '0px' });
   const style = { '--_tile': `var(${face})`, '--_tile-edge': `var(${edge})`, '--_i': index, '--_period': period ? `${period}s` : undefined } as CSSProperties;
@@ -51,9 +53,9 @@ export function SlabTile({ face, edge, scene, period, index, action, extras, chi
         <div className={css.lift}>{scene}</div>
       </div>
       <div className={clsx(css.plate, plateClassName)}>
-        <div className={css.head}>{children}</div>
+        <div className={css.head}>{flag && <span className={css.flag}>{flag}</span>}{children}</div>
         {/* the visible „play” affordance; the action over the tile is what takes the tap */}
-        <span className={clsx(css.go, goClassName)} aria-hidden="true"><Icon name="play" size={26} /></span>
+        <PlayDisc size="sm" className={clsx(css.go, goClassName)} />
         {rows && <div className={css.rows}>{rows}</div>}
       </div>
       <span className={css.shine} aria-hidden="true" />

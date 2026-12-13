@@ -17,13 +17,20 @@
 :global(html[data-theme='contrast']) .gate::before { display: none; }
 .gateHead, .gateCaption { position: absolute; }
 .gateHead { animation: peek 1400ms var(--ease-in-out) infinite alternate; }
-.gate .gateDisc { border-radius: 50%; box-shadow: inset 0 -10px 0 var(--accent-edge), 0 0 0 8px var(--sun-100), 0 18px 40px var(--scene-shadow); }
+/* the disc is ui/PlayDisc's look at the gate's stage size: StageButton's sun slab (the accent face, the --accent-edge edge;
+   contrast: the control outline) with the deepest edge of the scale, as the one big action of the screen */
+.gate .gateDisc { --depth: var(--edge-lg); border-radius: 50%; }
+.gate .gateDisc svg { translate: 4px 0; }
 .gateCaption { width: 240px; padding: 6px 0; border-radius: var(--r-pill); text-align: center; font: 700 30px/1.1 var(--font-display); }
 @keyframes peek { from { translate: 0 10px; } }
 .scene { display: contents; }
-/* The adult's notice on the gate (no voice on this device): a plate at the top of the scene, with a quiet key. */
+/* The adult's notice on the gate (no voice on this device): a glass plate at the top of the scene; its key is glass too
+   (a tool for the adult, D-105: no slab edge), pressing by shrinking. */
 .voiceNotice { position: absolute; left: 360px; top: 212px; width: 880px; display: flex; align-items: center; gap: 24px; padding: 18px 20px 18px 32px; }
 .voiceNoticeText { flex: 1; margin: 0; font: 700 28px/1.25 var(--font-text); }
-.voiceNoticeButton { flex: none; min-height: 72px; padding: 0 28px; border: 0; border-radius: var(--r-pill); background: var(--quiet-face); color: var(--quiet-label);
-  box-shadow: inset 0 0 0 2px var(--quiet-border), 0 4px 0 var(--quiet-edge); font: 700 28px/1 var(--font-display); }
-.voiceNoticeButton:focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 3px; }
+.voiceNoticeButton { flex: none; min-height: 72px; padding: 0 28px; border-radius: var(--r-pill); font: 700 28px/1 var(--font-display);
+  transition: scale 90ms var(--ease-press); }
+.voiceNoticeButton:active { scale: 0.94; }
+/* the hairline 2 stage units (over the glass module's 1 px), so it stays visible when the stage is scaled down */
+.voiceNotice .voiceNoticeButton { border-width: 2px; }
+.voiceNoticeButton:focus-visible { outline: 4px solid var(--focus-ring-scene); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus-halo-scene); }

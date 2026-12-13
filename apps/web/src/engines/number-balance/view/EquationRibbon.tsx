@@ -2,6 +2,7 @@ import { useAnchor } from '@/engine-kit/anchors/AnchorRegistry';
 import type { RibbonSign, Term } from '../logic/expression';
 import { RIBBON } from './geometry';
 import { ScaleGlyph } from './art';
+import glass from '@/ui/scenery/glass.module.css';
 import css from './Scene.module.css';
 
 function Terms({ terms, side }: { terms: Term[]; side: 'left' | 'right' }) {
@@ -24,7 +25,7 @@ export function EquationRibbon({ left, right, sign, text }: { left: Term[]; righ
   const anchor = useAnchor('equation');
   const tilt = sign === 'tilt-left' ? -12 : sign === 'tilt-right' ? 12 : 0;
   return (
-    <div ref={anchor} className={css.ribbon} role="img" aria-label={text} data-testid="ribbon" data-sign={sign}
+    <div ref={anchor} className={`${css.ribbon} ${glass.glass} ${glass.plate}`} role="img" aria-label={text} data-testid="ribbon" data-sign={sign}
       style={{ left: RIBBON.x, top: RIBBON.y, width: RIBBON.w, height: RIBBON.h }}>
       <Terms terms={left} side="left" />
       <span className={css.sign} data-el="sign">

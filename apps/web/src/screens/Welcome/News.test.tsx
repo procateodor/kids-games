@@ -18,11 +18,15 @@ describe('News sign-up on the landing (D-098, restored in D-102: no gate by the 
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     await renderWithI18n(<News />);
     const field = screen.getByRole('textbox', { name: 'Adresa de e-mail' }) as HTMLInputElement;
+    // D-113: the button stays disabled until the address looks whole; leaving the field says what is wrong
+    expect((screen.getByRole('button', { name: 'Anunțați-mă' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(field, { target: { value: 'not-an-address' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Anunțați-mă' }));
+    expect((screen.getByRole('button', { name: 'Anunțați-mă' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.blur(field);
     expect(field.getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByText('Scrieți o adresă de e-mail întreagă.')).toBeTruthy();
     fireEvent.change(field, { target: { value: 'ana@example.test' } });
+    expect((screen.getByRole('button', { name: 'Anunțați-mă' }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Anunțați-mă' }));
     expect(screen.getByRole('status').textContent).toMatch(/nu a fost trimisă și nu a fost păstrată/);
     expect(screen.queryByRole('textbox')).toBeNull();

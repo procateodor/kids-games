@@ -6,7 +6,8 @@
 
 /* the way back, a glass ButtonLink above the title: the overline's capitals and shadow are not its own */
 .back { padding: 0 var(--space-5) 0 var(--space-4); text-transform: none; letter-spacing: 0; text-shadow: none; }
-@media (hover: hover) { .back:hover { background: var(--pill-selected-bg); color: var(--pill-selected-text); } }
+/* pointed at, it lightens like the other glass controls (the solid violet chip is for a chosen option only) */
+@media (hover: hover) { .back:hover { background: var(--selected-bg); color: var(--selected-text); } }
 
 /* the age bands: glass tabs (ui/Tabs) under the start button */
 .go { display: grid; justify-items: start; gap: var(--space-4); min-width: 0; max-width: 100%; }
@@ -18,28 +19,22 @@
 }
 
 /* the hero: the window on the game, its friend standing beside it on the hill */
-.hero { position: relative; display: flex; align-items: flex-end; padding-left: clamp(84px, 8vw, 128px); margin-bottom: calc(var(--space-2) + var(--edge-lg)); }
+.hero { position: relative; display: flex; align-items: flex-end; padding-left: clamp(84px, 8vw, 128px); margin-bottom: var(--space-2); }
 .friend { position: absolute; left: 0; bottom: -12px; z-index: 1; display: grid; pointer-events: none; transform-origin: 50% 100%; }
 :global([data-live]) .friend { animation: breathe 3.6s var(--ease-in-out) infinite alternate; }
 @keyframes breathe { to { scale: 1.02 0.985; } }
-.window { position: relative; isolation: isolate; display: block; width: clamp(300px, 34vw, 540px); aspect-ratio: 5 / 3; padding: 0; border-radius: var(--r-xl);
-  background: radial-gradient(120% 85% at 28% 0%, var(--highlight), transparent 60%), var(--_face);
-  box-shadow: 0 var(--edge-lg) 0 var(--_edge), var(--shadow-tile), var(--shadow-control); cursor: pointer;
-  transition: translate var(--dur-slow) var(--ease-out); -webkit-tap-highlight-color: transparent; }
-@media (hover: hover) { .window:hover { translate: 0 -4px; } }
-.window:active { translate: 0 calc(var(--edge-lg) - 2px); box-shadow: 0 2px 0 var(--_edge), var(--shadow-1); transition-duration: var(--dur-press); }
+/* the window: a slab Card in the game's paint (face, edge, light, lift and press come from ui/Card); a button laid over
+   it (SlabTile's cover) takes the tap, the play disc inside it. The doubled class keeps its own padding and corners. */
+.window.window { display: block; flex: none; width: clamp(300px, 34vw, 540px); aspect-ratio: 5 / 3; padding: 0; border-radius: var(--r-xl);
+  cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .scene { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; contain: paint; }
 /* the diorama's top 60 %: everything that moves (scenes.tsx keeps its moving art above y 300 of 500) */
 .square { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; }
 .alone { position: absolute; inset: 0; display: grid; place-items: end center; }
 /* the play disc in the window's lower right corner, half outside, clear of the friends */
-.disc { position: absolute; right: -10px; bottom: -12px; z-index: 2; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%;
-  background: var(--accent-face); color: var(--accent-label); box-shadow: 0 var(--edge-md) 0 var(--accent-edge), var(--shadow-control); }
-.disc svg { translate: 2px 0; }
-:global(html[data-classroom='true']) .disc { width: 92px; height: 92px; }
-:global(html[data-classroom='true']) .window { width: clamp(300px, 26vw, 480px); }
-:global(html[data-theme='contrast']) .window { box-shadow: 0 0 0 var(--border-width) var(--border-strong); }
-@media (max-width: 899px) { .window { width: clamp(280px, 44vw, 420px); } }
+.disc { position: absolute; right: -10px; bottom: -12px; z-index: 2; }
+:global(html[data-classroom='true']) .window.window { width: clamp(300px, 26vw, 480px); }
+@media (max-width: 899px) { .window.window { width: clamp(280px, 44vw, 420px); } }
 /* phones: the title and the start button first; the window gives way to the friend peeking over the hedge */
 @media (max-width: 599px) { .hero { display: none; } }
 

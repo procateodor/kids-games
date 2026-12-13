@@ -3,6 +3,7 @@ import { Dialog, Heading, Modal as AriaModal, ModalOverlay } from 'react-aria-co
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { IconButton } from '../Button';
+import { useAdultScope } from '../adult/AdultScope';
 import css from './Modal.module.css';
 
 export interface ModalProps {
@@ -18,7 +19,10 @@ export interface ModalProps {
   overline?: string;
 }
 
-/** Blocking dialog on the primitives library: focus contained and returned, background inert (doc 12 §A.4). */
+/**
+ * Blocking dialog on the primitives library: focus contained and returned, background inert (doc 12 §A.4). Paper: its
+ * close button is the flat quiet icon button at the tap size (D-105).
+ */
 export function Modal({ open, onClose, title, size = 'default', dismissible = true, role = 'dialog', children, footer, overline }: ModalProps) {
   return (
     <Surface kind="modal" open={open} onClose={onClose} title={title} dismissible={dismissible} role={role} footer={footer} overline={overline}
@@ -46,10 +50,12 @@ function Surface({ kind, open, onClose, title, dismissible = true, role, footer,
   kind: 'modal' | 'sheet'; className: string;
 }) {
   const { t } = useTranslation();
+  // A dialog renders outside the page's tree: one opened in the adult area carries its mark (paper buttons, D-105).
+  const adult = useAdultScope();
   return (
     <ModalOverlay isOpen={open} onOpenChange={(o) => { if (!o) onClose(); }} isDismissable={dismissible}
       isKeyboardDismissDisabled={!dismissible} className={clsx(css.overlay, kind === 'sheet' && css.sheetOverlay)}>
-      <AriaModal className={className}>
+      <AriaModal className={className} data-adult={adult ? '' : undefined}>
         <Dialog role={role} className={css.dialog}>
           {kind === 'sheet' && <span className={css.handle} aria-hidden="true" />}
           <header className={css.header}>

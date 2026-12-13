@@ -1,29 +1,33 @@
 .field { display: grid; gap: var(--space-1); }
 .label { font: var(--type-body); color: var(--text-primary); }
-.input { min-height: 56px; padding: 0 var(--space-4); border-radius: var(--r-sm); font: var(--type-body); color: var(--text-primary);
-  background: var(--field-bg); border: var(--border-width) solid var(--field-border); }
+/* A field (D-113): white with a plain 2 px light border, no 3D bottom (a field is typed into, not pressed). Focus turns the
+   border violet: no ring. While it has text, a clear (×) button sits at its end. */
+.input { min-height: 56px; padding: 0 var(--space-4); border-radius: var(--r-md); font: var(--type-body); color: var(--text-primary);
+  background: var(--field-bg); border: var(--border-width) solid var(--quiet-border);
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out); }
+@media (hover: hover) { .input:not([data-focused]):hover { background: var(--quiet-face-hover); } }
 .input[data-focused] { border-color: var(--focus-ring); }
-.input[data-focus-visible] { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
+.input:focus, .input[data-focus-visible] { outline: none; }
 .input[data-invalid] { border-color: var(--status-error-line); }
+:global(html[data-theme='contrast']) .input { border-color: var(--field-border); }
 .helper { font: var(--type-small); color: var(--text-secondary); }
 .error { font: var(--type-small); color: var(--status-error-text); }
 
-/* ---------- Pill (the landing's sign-up, D-098): the field and its end slot share one pill, so they are the same
-   height. A gradient edge (inline palette --_g1/--_g2), the icon in a tinted disc, a soft shadow; focus shows on the
-   pill (a rounded ring and a soft glow), never as a box around the bare input. ---------- */
+/* ---------- Pill (the landing's sign-up, D-098, D-113): the field and its end slot (a button) share one rounded white
+   field with a plain 2 px light border (no 3D bottom). The envelope's
+   round slot and the button sit 6 px inside the border, mirror images. No ring: focus turns the border violet. ---------- */
 .pillField { display: grid; gap: var(--space-2); }
-.pill { display: flex; align-items: center; gap: var(--space-3); padding: 6px 6px 6px 8px; border-radius: var(--r-pill);
-  border: 2px solid transparent; color: var(--text-secondary);
-  background: linear-gradient(var(--field-bg), var(--field-bg)) padding-box, linear-gradient(120deg, var(--_g1), var(--_g2)) border-box;
-  box-shadow: 0 14px 34px var(--scene-shadow), var(--shadow-control);
-  transition: box-shadow 220ms var(--ease-out), translate 220ms var(--ease-out); }
-@media (hover: hover) { .pill:hover { translate: 0 -2px; box-shadow: 0 18px 40px var(--scene-shadow), var(--shadow-control); } }
-.pill:focus-within { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 4px;
-  box-shadow: 0 0 0 6px var(--focus-halo), 0 18px 40px var(--scene-shadow); }
-.pill[data-invalid] { background: linear-gradient(var(--field-bg), var(--field-bg)) padding-box, linear-gradient(var(--status-error-line), var(--status-error-line)) border-box; }
-:global(html[data-theme='contrast']) .pill { background: var(--field-bg); border-color: var(--field-border); }
-.startIcon { flex: none; display: grid; place-items: center; padding: 10px; border-radius: 50%; background: var(--selected-bg); color: var(--selected-text); }
-.startIcon > svg { display: block; }
+.pill { position: relative; display: flex; align-items: center; gap: var(--space-3); padding: 6px;
+  border-radius: var(--r-pill); color: var(--text-secondary); background: var(--field-bg);
+  border: var(--border-width) solid var(--quiet-border);
+  transition: border-color var(--dur-base) var(--ease-out); }
+.pill:focus-within { border-color: var(--focus-ring); }
+.pill[data-invalid] { border-color: var(--status-error-line); }
+:global(html[data-theme='contrast']) .pill { border-color: var(--field-border); }
+/* the envelope in a 40 px round slot 8 px from the start: the mirror of the button's slot at the other end (D-112) */
+.startIcon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--selected-bg); color: var(--selected-text); }
+.startIcon > svg { display: block; width: 20px; height: 20px; }
+.pill .end > * { flex: none; }
 .pillInput { flex: 1; min-width: 0; height: 48px; border: 0; padding: 0 var(--space-1); background: transparent; color: var(--text-primary);
   font: var(--type-body); font-size: 1.05rem; }
 .pillInput:focus, .pillInput:focus-visible { outline: none; box-shadow: none; }
@@ -36,3 +40,13 @@
   .pill { flex-wrap: wrap; border-radius: var(--r-lg); padding: var(--space-2); }
   .pillInput { flex-basis: 70%; }
 }
+
+/* the clear (×) button (D-113): a 32 px round quiet disc inside the field's end; the sunken grey, darker on hover */
+.control { position: relative; display: block; }
+.withClear { padding-right: calc(var(--space-2) + 32px + var(--space-2)); width: 100%; box-sizing: border-box; }
+.clear { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--surface-sunken); color: var(--text-secondary); cursor: pointer; transition: background-color var(--dur-fast) linear, color var(--dur-fast) linear; }
+.clear > svg { display: block; }
+@media (hover: hover) { .clear:hover { background: var(--quiet-face-pressed); color: var(--text-primary); } }
+.clear:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
+.control > .clear { position: absolute; top: 50%; right: var(--space-2); translate: 0 -50%; }

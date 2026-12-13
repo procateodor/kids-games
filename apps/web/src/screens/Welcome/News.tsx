@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { Button } from '@/ui/Button';
-import { Icon } from '@/ui/icons/Icon';
+import { Banner } from '@/ui/Banner';
 import { PillField } from '@/ui/forms/PillField';
 import { Section } from '@/ui/page/Section';
 import css from './News.module.css';
@@ -24,9 +24,11 @@ export function News() {
   const [invalid, setInvalid] = useState(false);
   const [address, setAddress] = useState('');
   const email = useRef<HTMLInputElement>(null);
-  const thanks = useRef<HTMLParagraphElement>(null);
+  const thanks = useRef<HTMLDivElement>(null);
   useEffect(() => { if (done) thanks.current?.focus(); }, [done]);
   if (classroom) return null;
+  // an address that looks whole (the browser's own check runs again on submit); until then the button is disabled (D-113)
+  const looksValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(address.trim());
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -45,12 +47,15 @@ export function News() {
       {!done ? (
         <form className={css.form} noValidate onSubmit={submit}>
           <PillField inputRef={email} type="email" name="email" autoComplete="email" isRequired maxLength={254}
-            label={t('welcome.newsEmail')} labelHidden placeholder={t('welcome.newsPlaceholder')} value={address} onChange={setAddress}
+            label={t('welcome.newsEmail')} labelHidden placeholder={t('welcome.newsPlaceholder')} value={address}
+            onChange={(v) => { setAddress(v); if (invalid && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())) setInvalid(false); }}
+            onBlur={() => setInvalid(address.trim() !== '' && !looksValid)} clearLabel={t('welcome.newsClear')}
             error={invalid ? t('welcome.newsInvalid') : undefined} startIcon="mail"
-            end={<Button type="submit" size="sm" variant="secondary" iconEnd="next" className={css.submit}>{t('welcome.newsSubmit')}</Button>} />
+            end={<Button type="submit" size="sm" variant="secondary" iconEnd="next" className={css.submit} disabled={!looksValid}>{t('welcome.newsSubmit')}</Button>} />
         </form>
       ) : (
-        <p ref={thanks} tabIndex={-1} className={css.thanks} role="status"><Icon name="check" size={22} />{t('welcome.newsThanks')}</p>
+        // the success Banner (a status); its box takes the focus, so the sentence is read where the form was
+        <div ref={thanks} tabIndex={-1} className={css.thanks}><Banner tone="success">{t('welcome.newsThanks')}</Banner></div>
       )}
     </Section>
   );

@@ -89,7 +89,8 @@
     "skip": "Skip to content",
     "paradePause": "Pause the moving stickers",
     "motionStop": "Stop the motion",
-    "motionStart": "Start the motion"
+    "motionStart": "Start the motion",
+    "newsClear": "Clear the address"
   },
   "settings": {
     "title": "Settings",
@@ -133,7 +134,14 @@
     "voiceMissing": "The voice is not available yet. Instructions are shown as text.",
     "adultsLabel": "For adults",
     "adultsHelper": "Pages for parents and teachers, after a check question.",
-    "overline": "On this device"
+    "overline": "On this device",
+    "infoVersion": "Version",
+    "infoOffline": "Offline",
+    "groupHints": "Hints",
+    "groupMotion": "Motion",
+    "slowMotion": "Slower animations",
+    "slowMotionHelper": "Movements in the games play more slowly.",
+    "language": "Language"
   },
   "reset": {
     "title": "Delete all progress on this device?",

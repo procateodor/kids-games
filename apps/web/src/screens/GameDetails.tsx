@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { bandOf, getGame, levelsOf, levelsOfBand, type GameDefinition } from '@/platform/catalog/catalog';
@@ -16,8 +16,7 @@ import { Page, Overline } from '@/ui/page/Page';
 import { Button, ButtonLink } from '@/ui/Button';
 import { Tabs } from '@/ui/Tabs';
 import { Card } from '@/ui/Card';
-import { Chip } from '@/ui/Chip';
-import { Icon } from '@/ui/icons/Icon';
+import { Tag } from '@/ui/Tag';
 import { CompetencyList } from '@/ui/CompetencyList';
 import { Disclosure } from '@/ui/Disclosure';
 import { LevelTable } from '@/ui/LevelTable';
@@ -29,6 +28,7 @@ import { GameScene, edgeOf, hasScene, loadSceneMotion } from './Library/gameArt'
 import { LevelTrail } from './GameDetails/LevelTrail';
 import { WorldDecor } from './GameDetails/WorldDecor';
 import tile from '@/ui/SlabTile.module.css';
+import { PlayDisc } from '@/ui/PlayDisc';
 import css from './GameDetails.module.css';
 
 /**
@@ -115,8 +115,8 @@ export function GameDetails() {
             <h2 id="about-h" className={css.h2}>{t('about')}</h2>
             <p className={css.text}>{p(game.description)}</p>
             <div className={css.chips}>
-              {game.bands.map((b) => <Chip key={b.ageBand}>{t(`common:age.${b.ageBand}`)}</Chip>)}
-              {game.subjects.map((s) => <Chip key={s} tone="brand">{t(`common:subject.${s}`)}</Chip>)}
+              {game.bands.map((b) => <Tag key={b.ageBand}>{t(`common:age.${b.ageBand}`)}</Tag>)}
+              {game.subjects.map((s) => <Tag key={s} tone="brand">{t(`common:subject.${s}`)}</Tag>)}
             </div>
             <p className={css.meta}>{done ? t('progress', { done, total: all.length }) : t('progressNone')}</p>
             <p className={css.meta}>{t('common:level.named', { order: targetLevel.order, title: p(targetLevel.title) })}</p>
@@ -138,13 +138,13 @@ export function GameDetails() {
 }
 
 /**
- * The hero: a slab window on the game (the landing's diorama, its moving band) with the game's friend standing beside
- * it on the hill, never under the play disc, which sits in the window's lower right corner. The window is a large
- * tap target for children; keyboards and screen readers use „Pornește nivelul N”, so it is hidden from them.
+ * The hero: a slab window on the game (the landing's diorama, its moving band; `Card material="slab"` in the game's
+ * paint, interactive) with the game's friend standing beside it on the hill, never under the play disc, which sits in
+ * the window's lower right corner. The whole window is a large tap target for children (a button laid over it, the
+ * disc inside it); keyboards and screen readers use „Pornește nivelul N”, so it is hidden from them.
  */
 function Hero({ game, classroom, onLaunch }: { game: GameDefinition; classroom: boolean; onLaunch(): void }) {
   const scene = hasScene(game.engine);
-  const face = { '--_face': `var(${game.cover.background})`, '--_edge': `var(${edgeOf(game.cover.background)})` } as CSSProperties;
   return (
     <div className={css.hero}>
       {scene && (
@@ -152,13 +152,15 @@ function Hero({ game, classroom, onLaunch }: { game: GameDefinition; classroom: 
           <CharacterRenderer character={game.mascot as CharacterId} size={classroom ? 176 : 148} />
         </span>
       )}
-      <button type="button" className={css.window} style={face} onClick={onLaunch} aria-hidden="true" tabIndex={-1}>
+      <Card material="slab" face={game.cover.background} edge={edgeOf(game.cover.background)} interactive className={css.window}>
         <span className={css.scene}>
           <span className={tile.pattern} />
           {scene ? <span className={css.square}><GameScene engine={game.engine} /></span> : <span className={css.alone}><CharacterRenderer character={game.mascot as CharacterId} size={160} /></span>}
         </span>
-        <span className={css.disc}><Icon name="play" size={34} /></span>
-      </button>
+        <button type="button" className={tile.cover} onClick={onLaunch} aria-hidden="true" tabIndex={-1}>
+          <PlayDisc size="lg" className={css.disc} />
+        </button>
+      </Card>
     </div>
   );
 }

@@ -1,0 +1,24 @@
+/* PlayDisc (D-108): the sun disc like the sun button: a flat round face with only its darker edge under it (a shadow
+   that follows the circle; its room is kept by margin-bottom). The decorative disc on a tile and the PlayDiscButton
+   share it; the button sinks onto its edge when pressed, inside the room already kept, so nothing moves. */
+.disc { --_edge: var(--edge-sm); box-sizing: border-box; display: grid; place-items: center; border-radius: 50%;
+  background: var(--accent-face); color: var(--accent-label);
+  box-shadow: 0 var(--_edge) 0 var(--accent-edge), var(--shadow-control); margin-bottom: var(--_edge); }
+.disc svg { translate: 2px 0; }
+.sm { width: 52px; height: 52px; }
+.md { width: 64px; height: 64px; }
+.lg { --_edge: var(--edge-md); width: 76px; height: 76px; }
+:global(html[data-classroom='true']) .sm { width: 72px; height: 72px; }
+:global(html[data-classroom='true']) .md { width: 88px; height: 88px; }
+:global(html[data-classroom='true']) .md svg { width: 40px; height: 40px; }
+:global(html[data-classroom='true']) .lg { width: 92px; height: 92px; }
+
+/* PlayDiscButton: the disc is the action. */
+.button { position: relative; flex: none; padding: 0; border: 0; cursor: pointer; translate: 0 0;
+  transition: translate var(--dur-press) var(--ease-press), box-shadow var(--dur-press) var(--ease-press), filter 120ms linear;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.button:active, .button[data-pressed='true'] { translate: 0 var(--_edge); box-shadow: none; }
+@media (hover: hover) { .button:hover { background: var(--accent-face-hover); } }
+.button:focus-visible::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 3px var(--_halo, var(--focus-halo)); }
+@media (forced-colors: active) { .disc { border: 2px solid ButtonText; } }

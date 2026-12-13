@@ -1,20 +1,20 @@
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/platform/settings/settingsStore';
 import type { ThemeSetting } from '@/platform/settings/theme';
-import { SegmentedControl } from './SegmentedControl';
-import { Icon, type IconName } from './icons/Icon';
+import { ChoiceGrid } from './ChoiceGrid';
+import type { IconName } from './icons/Icon';
 import { PillButton, PillGroup, type PillSize } from './Pill';
 
 const OPTIONS: ThemeSetting[] = ['system', 'light', 'dark', 'contrast'];
 
 /** The look of the shell; game scenes keep their painted colours (doc 20 §3, doc 22 §7.7). */
-export function ThemeSwitch({ helper, variant = 'segmented', size }: { helper?: string; variant?: 'segmented' | 'pill'; size?: PillSize }) {
+export function ThemeSwitch({ helper, variant = 'segmented', size, labelHidden }: { helper?: string; variant?: 'segmented' | 'pill'; size?: PillSize; labelHidden?: boolean }) {
   const { t } = useTranslation(['common', 'shell']);
   const theme = useSettings((s) => s.theme);
   const set = useSettings((s) => s.set);
   if (variant === 'pill') return <ThemePill size={size} value={theme} onChange={(v) => set('theme', v)} label={t('shell:settings.theme')} name={(o) => t(`theme.${o}`)} />;
-  return <SegmentedControl showLabel helper={helper} label={t('shell:settings.theme')} value={theme} onChange={(v) => set('theme', v)}
-    options={OPTIONS.map((o) => ({ value: o, label: t(`theme.${o}`), icon: <Icon name={GLYPH[o]} size={20} /> }))} />;
+  return <ChoiceGrid indicator={false} columns={1} showLabel={!labelHidden} helper={helper} label={t('shell:settings.theme')} value={theme} onChange={(v) => set('theme', v)}
+    options={OPTIONS.map((o) => ({ value: o, label: t(`theme.${o}`), icon: GLYPH[o] }))} />;
 }
 
 /** The landing's glyphs on the Settings choice (D-102): auto, sun, moon and the contrast eye. */

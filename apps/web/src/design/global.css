@@ -18,8 +18,6 @@
     -webkit-text-size-adjust: 100%; text-size-adjust: 100%; text-rendering: optimizeLegibility;
   }
   html[data-classroom='true'] { font-size: 125%; }
-  /* the header's height (AppHeader measures it): the sky cap slides under the header by this much (D-102) */
-  html { scroll-padding-top: var(--_header-h, 0px); }
   body { font-size: 1.125rem; line-height: 1.5; overscroll-behavior: none; }
   /* Safari before 16 has no `overflow: clip`, so the shell's clip (App.module.css) does nothing there and a 100vw sky
      cap scrolls sideways. `hidden` on body propagates to the viewport (html stays visible), so the sticky header keeps

@@ -42,7 +42,7 @@ function VoiceNotice() {
   return (
     <div className={`${css.voiceNotice} ${glass.glass} ${glass.plate}`} role="status" data-testid="voice-notice">
       <p className={css.voiceNoticeText}>{t('voiceNotice.text')}</p>
-      <button type="button" className={css.voiceNoticeButton} onClick={dismiss}>{t('voiceNotice.dismiss')}</button>
+      <button type="button" className={`${css.voiceNoticeButton} ${glass.glass}`} onClick={dismiss}>{t('voiceNotice.dismiss')}</button>
     </div>
   );
 }

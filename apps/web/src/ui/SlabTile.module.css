@@ -5,9 +5,14 @@
   position: relative; isolation: isolate; display: flex; flex-direction: column;
   padding: var(--space-4); border-radius: var(--r-xl);
   background: radial-gradient(120% 85% at 28% 0%, var(--highlight), transparent 60%), var(--_tile); color: var(--plate-text);
-  box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), var(--shadow-2), var(--shadow-control);
-  margin-bottom: var(--edge-lg);
-  transition: transform 160ms var(--ease-out), translate 320ms cubic-bezier(0.33, 1, 0.68, 1), box-shadow 320ms cubic-bezier(0.33, 1, 0.68, 1);
+  /* One edge (D-108), like a button's: a shadow directly under the face, one shade darker, its room kept by
+     margin-bottom; no line around the tile, so the picture runs edge to edge. */
+  box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), var(--shadow-control); margin-bottom: var(--edge-lg);
+  /* Everything the tile paints is clipped to its rounded shape, the edge under it included (the clip reaches down by
+     the edge's depth), so no part of it can show a square corner while the tilt's 3D layer eases back after the
+     pointer leaves (Chrome drops a rounded overflow clip inside a 3D layer). The cover's focus ring is drawn inside. */
+  clip-path: inset(0 0 calc(-1 * var(--edge-lg)) 0 round var(--r-xl));
+  transition: transform 160ms var(--ease-out), translate 320ms cubic-bezier(0.33, 1, 0.68, 1);
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
 :global([data-reveal]:not([data-shown])) .tile { opacity: 0; }
@@ -17,7 +22,9 @@
 @keyframes tileIn { from { opacity: 0; translate: 0 36px; } }
 /* The tilt only where a mouse or pen can drive it; a finger never does, so touch screens keep no 3D layer per tile. */
 @media (hover: hover) and (pointer: fine) {
-  .tile { transform: perspective(1000px) rotateX(var(--_rx, 0deg)) rotateY(var(--_ry, 0deg)); }
+  /* Only while pointed at: a tile at rest keeps no 3D layer (Chrome dropped the rounded clip of the scene inside a 3D
+     layer, so a tile left square-cornered after the pointer moved away). The tilt eases back to flat on leave. */
+  .tile:hover { transform: perspective(1000px) rotateX(var(--_rx, 0deg)) rotateY(var(--_ry, 0deg)); }
 }
 
 /* The scene's loops and the play ring exist only while the tile is on screen (data-live): off screen --_lm is none, so
@@ -27,17 +34,16 @@
    its ~1,000 descendants at every crossing (the scene's sprites and glint switch in scenes.module.css). */
 .go { --_lm: none; }
 .tile[data-live] .go { --_lm: initial; }
-.stage { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; contain: paint; }
+/* Clipped by clip-path (rounded) as well as overflow: clip-path keeps its rounding inside a composited or 3D layer. */
+.stage { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; clip-path: inset(0 round var(--r-xl)); contain: paint; }
 /* The scene is a square pinned to the top of the tile; the tile takes its height from the plate under it. */
 .lift { position: absolute; inset: 0; bottom: auto; aspect-ratio: 1; }
 /* Around the plate every tile shows its own face, whatever its scene paints there (the album's paper, a meadow): where
    the plate starts (53.6 % of the width, like the plate's margin: a padding percentage is of the width too) the scene
-   fades into the face, behind the glass, and the face darkens into the edge at the foot. So the band around the plate
-   has the edge's colour on all six tiles, at the same inset (product owner). Still pixels only: nothing here moves.
+   fades into the face, behind the glass, so the band around the plate is the tile's own face on all six tiles. Still pixels only: nothing here moves.
    At night it is toned down like the face (the scrim below: black at 0.5 × 0.3). */
 .stage::after { content: ''; position: absolute; inset: 0; padding-top: 53.6%; pointer-events: none;
-  background: linear-gradient(transparent, var(--_tile) var(--space-6)) content-box;
-  box-shadow: inset 0 -60px 80px -56px var(--_tile-edge); }
+  background: linear-gradient(transparent, var(--_tile) var(--space-6)) content-box; }
 :global(html[data-theme='dark']) .stage::after { filter: brightness(0.85); }
 :global(html[data-theme='contrast']) .stage::after { display: none; }
 .pattern {
@@ -51,7 +57,9 @@
    (what the game practises: a parent on a laptop reads it without hovering), the facts on one full-width row, and the
    play button beside the words. It grows to the row's height (flex: 1), so plates side by side end level. */
 .plate {
-  flex: 1; margin-top: calc(53.6% + 1px); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center;
+  /* only as tall as its words, pinned to the tile's foot (D-113): tiles in a row are equally tall, and a plate with more
+     lines grows upward over the scene's still part instead of stretching the tile */
+  flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center;
   align-items: center; gap: 0 var(--space-3);
   border-radius: var(--r-lg); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   /* The hero controls' frosted glass (ScenePill, Hero eyebrow and features): the same tint, hairline, blur and inner
@@ -65,23 +73,25 @@
 /* Row one: the title and tagline beside the round play button, the two centred on each other; the facts and progress
    below, across the whole plate. The play button is always visible, so a child sees what to press; it grows when the
    tile is pointed at. */
-.head { grid-column: 1; grid-row: 1; align-self: center; min-width: 0; }
+.head { grid-column: 1; grid-row: 1; align-self: start; min-width: 0; }
+/* the spacer above the plate: at least the scene's moving band (53.6 % of the width, a padding percentage is of the
+   width), and it takes any extra height of a taller row, so the plate sits on the tile's foot */
+.tile::before { content: ''; display: block; flex: 1 0 auto; padding-top: calc(53.6% + 1px); }
+/* a label above the title (D-109: „Nou”), inside the plate with the words it belongs to */
+.flag { display: flex; margin-bottom: var(--space-2); }
 .rows { grid-column: 1 / -1; grid-row: 2; min-width: 0; margin-top: var(--space-2); }
-.go { position: relative; grid-column: 2; grid-row: 1; align-self: center; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
-  background: var(--accent-face); color: var(--accent-label); box-shadow: 0 var(--edge-sm) 0 var(--accent-edge), var(--shadow-control);
-  transition: scale 420ms cubic-bezier(0.22, 1, 0.36, 1); }
-.go svg { translate: 2px 0; }
+.go { position: relative; grid-column: 2; grid-row: 1; align-self: start; /* top-aligned with the title (D-110) */ transition: scale 420ms cubic-bezier(0.22, 1, 0.36, 1); }
 .go::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--accent-face); opacity: 0;
   animation: var(--_lm, lm-sc-ring) var(--_period, 7.2s) infinite; }
 .title { font: var(--type-h3); margin: 0; }
 /* The landing tile's one link, over the whole tile (above the plate); its focus ring follows the tile's corners. */
 .cover { position: absolute; inset: 0; z-index: 2; border-radius: var(--r-xl); outline: none; -webkit-tap-highlight-color: transparent; }
-.cover:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 4px; box-shadow: 0 0 0 calc(var(--focus-width) + 4px) var(--focus-halo); }
+.cover:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: calc(-1 * var(--focus-width) - 4px); box-shadow: none; }
 /* The library's tile keeps its title link (stretched over the plate) beside a real play button. */
 .link { color: inherit; text-decoration: none; outline: none; }
 .link::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: var(--r-xl); }
 .link:focus-visible { outline: none; box-shadow: none; }
-.link:focus-visible::after { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 4px; box-shadow: 0 0 0 4px var(--focus-halo); }
+.link:focus-visible::after { outline: var(--focus-width) solid var(--focus-ring); outline-offset: calc(-1 * var(--focus-width) - 4px); }
 
 .tagline { margin: var(--space-1) 0 0; font: var(--type-small); color: var(--pill-text); }
 
@@ -89,27 +99,30 @@
 /* The light that follows the pointer: soft, over the scene but under the plate (R5: over the plate it washed out the
    words, worst at night), and fainter at night. */
 .shine {
-  position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0;
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit; clip-path: inset(0 round var(--r-xl)); pointer-events: none; opacity: 0;
   background: radial-gradient(circle at var(--_px, 50%) var(--_py, 0%), var(--highlight), transparent 40%);
   transition: opacity 240ms var(--ease-out); --_lit: 0.75;
 }
 :global(html[data-theme='dark']) .shine { --_lit: 0.5; }
 
 /* Pointed at (mouse hover, or keyboard focus anywhere in the tile): the tile rises, the play button grows. */
-.tile:focus-within { translate: 0 -6px; box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), var(--shadow-pop), var(--shadow-control); }
+.tile:focus-within { translate: 0 -6px; }
 .tile:focus-within .go { scale: 1.12; }
 @media (hover: hover) {
-  .tile:hover { translate: 0 -6px; box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), var(--shadow-pop), var(--shadow-control); }
+  .tile:hover { translate: 0 -6px; }
   .tile:hover .go { scale: 1.12; }
   .tile:hover .shine { opacity: var(--_lit); }
 }
+/* Pressed, the tile sinks onto its edge: it moves down by its depth and the clip hides what would pass its old bottom. */
+.tile:active { translate: 0 var(--edge-lg); box-shadow: none; clip-path: inset(0 round var(--r-xl)); transition-duration: var(--dur-press); }
+
 /* 200 % zoom and the narrowest screens (under 300 px): one column on the plate, the play button under the rows, so
    the words keep the whole width instead of being clipped beside the button. */
 @media (max-width: 299px) {
   .tile { padding: var(--space-2); }
   .plate { grid-template-columns: minmax(0, 1fr); padding: var(--space-3); }
   .title { overflow-wrap: break-word; }
-  .go { grid-column: 1; grid-row: 3; justify-self: end; width: 44px; height: 44px; margin-top: var(--space-2); }
+  .go { grid-column: 1; grid-row: 3; justify-self: end; margin-top: var(--space-2); }
 }
 /* Landscape phones: a tile as tall as the scene's moving band would not fit the screen beside its plate, so each tile
    takes the whole row and lies on its side: the scene's top 58 % (everything that moves) on the left, the plate on the
@@ -121,12 +134,10 @@
   .tile:nth-child(n):nth-child(n):nth-child(n) { grid-column: 1 / -1; justify-self: stretch; width: auto; }
   .tile { aspect-ratio: 100 / 33; }
   .lift { right: auto; width: 56%; }
-  .plate { margin: 0 0 0 calc(56% - var(--space-4)); }
+  .tile::before { display: none; }
+  .plate { margin: auto 0 0 calc(56% - var(--space-4)); }
   .stage::after { padding: 0 0 0 calc(56% - var(--space-4)); background: linear-gradient(90deg, transparent, var(--_tile) var(--space-6)) content-box; }
 }
-/* Press: the pressable travel, depth 8 → 2. */
-.tile:active { translate: 0 calc(var(--edge-lg) - 2px); box-shadow: 0 2px 0 var(--_tile-edge), var(--shadow-1), var(--shadow-control);
-  transition-duration: var(--dur-press); }
 
 /* Night: a still scrim tones the tile's painted face down, under the scene, so the game pieces and the album's cream
    paper keep their daylight colours (a scrim over the scene turned the paper a muddy grey; a filter on the tile would

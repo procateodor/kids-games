@@ -6,8 +6,7 @@
    four tiles keep their titles on one line). Tiles keep a modest size, so on a 1280 × 800 screen and on a board the
    play buttons sit on the first screen. Rows wrap and centre, so an unfinished last row (3 + 2, 4 + 1, 2 + 1) sits in
    the middle instead of hanging on the left; tiles in a row end level (align-items: stretch). */
-.grid { --_cols: 1; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: var(--_gap); }
-.grid > * { flex: 0 0 calc((100% - (var(--_cols) - 1) * var(--_gap)) / var(--_cols)); }
+.grid { --_cols: 1; display: grid; grid-template-columns: repeat(var(--_cols), minmax(0, 1fr)); align-items: stretch; gap: var(--_gap); }
 @media (min-width: 600px) { .grid { --_cols: 2; } }
 @media (min-width: 1024px) { .grid { --_cols: 3; } }
 @media (min-width: 1600px) { .grid { --_cols: 4; } }

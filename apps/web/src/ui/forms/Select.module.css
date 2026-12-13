@@ -1,0 +1,18 @@
+/* The dropdown (Select.tsx; D-109, D-110): the text field's look (56 px, the filled grey face, only the bottom edge),
+   the chevron in a 40 px round slot 8 px from the end, so it sits like a button's trailing icon. */
+.field { display: grid; gap: var(--space-1); min-width: 0; }
+.label { font: var(--type-body); color: var(--text-primary); }
+.control { position: relative; display: block; }
+.select { box-sizing: border-box; width: 100%; min-height: 56px; padding: 0 calc(8px + 40px + var(--space-2)) 0 var(--space-4);
+  border-radius: var(--r-md); font: var(--type-body); color: var(--text-primary); background: var(--field-bg); cursor: pointer;
+  border: var(--border-width) solid var(--quiet-border);
+  -webkit-appearance: none; appearance: none; transition: border-color var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out); }
+@media (hover: hover) { .select:not(:disabled):hover { background: var(--quiet-face-hover); } }
+.select:focus, .select:focus-visible { outline: none; border-color: var(--focus-ring); }
+.select:disabled { color: var(--disabled-label); background: var(--disabled-face); border-color: var(--disabled-face); cursor: not-allowed; }
+:global(html[data-theme='contrast']) .select { border-color: var(--field-border); }
+.chevron { position: absolute; top: 50%; translate: 0 -50%; right: 8px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--surface-sunken); color: var(--text-primary); pointer-events: none; }
+.helper { font: var(--type-small); color: var(--text-secondary); }
+:global(html[data-classroom='true']) .select { min-height: var(--tap-min); }
+@media (forced-colors: active) { .chevron { forced-color-adjust: auto; } }

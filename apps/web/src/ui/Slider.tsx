@@ -1,17 +1,42 @@
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
+import { Icon, type IconName } from './icons/Icon';
 import css from './Slider.module.css';
 
-/** Volume: a native range in steps of 10; `onCommit` fires once on release (doc 12 §A.6). Values are 0–100. */
-export function Slider({ value, onChange, onCommit, label }: {
-  value: number; onChange: (v: number) => void; onCommit?: () => void; label: string;
-}) {
+export interface SliderProps {
+  value: number;
+  onChange: (v: number) => void;
+  /** Fires once on release (pointer or key), e.g. to play a sample at the new volume (doc 12 §A.6). */
+  onCommit?: () => void;
+  label: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  /** The value as shown in the badge (default: the number). */
+  format?: (v: number) => string;
+  /** Glyphs at the two ends (a quiet and a loud speaker). */
+  iconStart?: IconName;
+  iconEnd?: IconName;
+}
+
+/**
+ * A range (D-109): a native `<input type="range">` (keyboard, screen readers and touch for free) drawn as a 12 px sunken
+ * track with a violet fill and a light top band, and a 32 px white knob with a violet ring and a small bottom edge that
+ * grows a little under the finger. The value sits in a badge beside the label; optional glyphs at the two ends.
+ */
+export function Slider({ value, onChange, onCommit, label, min = 0, max = 100, step = 10, format, iconStart, iconEnd }: SliderProps) {
   const id = useId();
+  const pct = max === min ? 0 : ((value - min) / (max - min)) * 100;
   return (
     <div className={css.row}>
       <label htmlFor={id} className={css.label}>{label}</label>
-      <input id={id} className={css.input} type="range" min={0} max={100} step={10} value={value}
-        onChange={(e) => onChange(Number(e.target.value))} onPointerUp={onCommit} onKeyUp={onCommit} />
-      <output htmlFor={id} className={css.value}>{value}</output>
+      <output htmlFor={id} className={css.value}>{format ? format(value) : value}</output>
+      <div className={css.track}>
+        {iconStart && <Icon name={iconStart} size={20} className={css.end} />}
+        <input id={id} className={css.input} type="range" min={min} max={max} step={step} value={value}
+          style={{ '--_p': `${pct}%` } as CSSProperties}
+          onChange={(e) => onChange(Number(e.target.value))} onPointerUp={onCommit} onKeyUp={onCommit} />
+        {iconEnd && <Icon name={iconEnd} size={20} className={css.end} />}
+      </div>
     </div>
   );
 }

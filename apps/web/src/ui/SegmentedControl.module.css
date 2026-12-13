@@ -1,28 +1,7 @@
-/* Exclusive choices (doc 12 §A.6; D-102): a sunken track, the chosen option a raised paper chip with the violet line. */
-.group { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-lg); background: var(--surface-sunken); }
-.option { flex: 1 1 0; min-width: 0; min-height: var(--tap-min); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
-  padding: var(--space-1) var(--space-3); border-radius: calc(var(--r-lg) - 4px);
-  font: var(--type-button-sm); line-height: 1.15; color: var(--text-secondary); text-align: center; overflow-wrap: break-word; hyphens: manual;
-  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), scale var(--dur-press) var(--ease-press); }
-.option:active { scale: 0.97; }
-@media (hover: hover) { .option[aria-checked='false']:hover { color: var(--text-primary); background: var(--highlight); } }
-.option[aria-checked='true'] { background: var(--surface-card); color: var(--text-primary); font-weight: 800;
-  box-shadow: var(--shadow-1), inset 0 0 0 var(--border-width) var(--selected-border); }
-.icon { flex: none; display: inline-grid; place-items: center; }
-.icon svg { display: block; }
-@media (max-width: 419px) {
-  .group[data-count='4'] { display: grid; grid-template-columns: 1fr 1fr; }
-}
-.stage { min-height: 72px; }
-.stage .option { min-height: 64px; font-size: 26px; }
-:global(html[data-classroom='true']) .option { min-height: var(--tap-min); }
-:global(html[data-classroom='true']) .stage .option { min-height: 64px; }
+/* SegmentedControl: the Tabs capsule (Tabs.module.css) as a radio group; only what differs lives here. */
+@media (max-width: 419px) { .group[data-count='4'] { display: grid; grid-template-columns: 1fr 1fr; } }
+/* On the game's stage (the teacher bar), in stage units. */
+.stage > * { min-height: 64px; font-size: 26px; }
 .field { display: grid; gap: var(--space-2); }
 .label { font: var(--type-body); color: var(--text-primary); }
 .helper { font: var(--type-small); color: var(--text-secondary); }
-@media (forced-colors: active) {
-  .option[aria-checked='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
-}
-/* layout="stacked": the icon above the words, one line each. */
-.stacked .option { flex-direction: column; gap: 2px; padding: var(--space-1) var(--space-4); line-height: 1.1; white-space: nowrap; }
-@media (max-width: 599px) { .stacked .option { padding-inline: var(--space-1); } }

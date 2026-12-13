@@ -82,7 +82,7 @@
   },
   "danger-face": {
    "$type": "color",
-   "$value": "{color.white}"
+   "$value": "{color.error-ink}"
   },
   "danger-edge": {
    "$type": "color",
@@ -90,7 +90,7 @@
   },
   "danger-label": {
    "$type": "color",
-   "$value": "{color.error-ink}"
+   "$value": "{color.white}"
   },
   "disabled-face": {
    "$type": "color",
@@ -284,6 +284,10 @@
    "$type": "color",
    "$value": "{color.black}"
   },
+  "pill-edge": {
+   "$type": "color",
+   "$value": "{color.black}"
+  },
   "pill-selected-bg": {
    "$type": "color",
    "$value": "{color.black}"
@@ -355,6 +359,34 @@
   "focus-halo-scene": {
    "$type": "color",
    "$value": "{color.sun-400}"
+  },
+  "quiet-face-hover": {
+   "$type": "color",
+   "$value": "{color.violet-50}"
+  },
+  "quiet-face-pressed": {
+   "$type": "color",
+   "$value": "{color.ink-100}"
+  },
+  "quiet-border-hover": {
+   "$type": "color",
+   "$value": "{color.black}"
+  },
+  "action-face-hover": {
+   "$type": "color",
+   "$value": "{color.violet-600}"
+  },
+  "accent-face-hover": {
+   "$type": "color",
+   "$value": "{color.sun-300}"
+  },
+  "danger-face-hover": {
+   "$type": "color",
+   "$value": "{color.error-900}"
+  },
+  "track-tint": {
+   "$type": "color",
+   "$value": "{color.ink-100}"
   }
  }
 }

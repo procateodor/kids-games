@@ -20,6 +20,7 @@
   "ideasFixed": "Let a different child come to the board after each level.",
   "tableToggle": "See all levels and objectives",
   "table": {
+    "label": "The game's levels and what the child learns in each",
     "nr": "No.",
     "level": "Level",
     "objective": "What the child learns",

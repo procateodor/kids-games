@@ -1,7 +1,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 import type { CompetencyCoverage as Coverage } from '@/platform/progress/report';
 import { getCompetency, sources } from '@/platform/curriculum/registry';
-import { Chip } from './Chip';
+import { Tag } from './Tag';
 import { CompetencyText } from './CompetencyText';
 import { ProgressBar } from './Progress';
 import { Disclosure } from './Disclosure';
@@ -39,8 +39,8 @@ function Row({ c }: { c: Coverage }) {
   return (
     <li className={css.row} data-testid={`coverage-${c.ref}`}>
       <div className={css.head}>
-        <Chip tone="brand">{reg?.code ?? c.ref}</Chip>
-        <Chip tone={c.alignment === 'direct' ? 'success' : 'warning'}>{t(`common:alignment.${c.alignment}`)}</Chip>
+        <Tag tone="brand">{reg?.code ?? c.ref}</Tag>
+        <Tag tone={c.alignment === 'direct' ? 'success' : 'warning'}>{t(`common:alignment.${c.alignment}`)}</Tag>
       </div>
       {reg && <CompetencyText text={reg.text} gloss={reg.glossEn} />}
       <p className={css.meta}><Trans t={t} i18nKey="coverage.grade" values={{ source, grades }} components={{ src: <span lang="ro" /> }} /></p>

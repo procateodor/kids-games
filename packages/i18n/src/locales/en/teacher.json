@@ -20,6 +20,7 @@
   "notPlayed": "Level {{order}} has not been played yet.",
   "levelNumbers": "Level {{order}}: {{list}}",
   "table": {
+    "label": "Levels played",
     "nr": "No.",
     "level": "Level",
     "state": "Status",

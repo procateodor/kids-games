@@ -1,0 +1,30 @@
+/* Tags (Tag.tsx; D-107): flat pills with a 2 px line in their own tint; no edge, no shadow. */
+.tag { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; box-sizing: border-box; border-radius: var(--r-pill);
+  border: var(--border-width) solid var(--_line); background: var(--_bg); color: var(--_ink); font-weight: 800; white-space: nowrap; }
+.tag > span { overflow: hidden; text-overflow: ellipsis; }
+.tag svg { flex: none; }
+.sm { min-height: 26px; padding: 0 var(--space-2); font: var(--type-small); font-weight: 800; font-size: 0.875rem; }
+.md { min-height: 32px; padding: 0 var(--space-3); font: var(--type-small); font-weight: 800; }
+
+/* soft: a tint with a slightly deeper line */
+.tag[data-tone='neutral'] { --_bg: var(--surface-card); --_line: var(--border-subtle); --_ink: var(--text-primary); }
+.tag[data-tone='new'], .tag[data-tone='brand'] { --_bg: var(--selected-bg); --_line: var(--selected-bg); --_ink: var(--selected-text); }
+.tag[data-tone='info'] { --_bg: var(--status-info-bg); --_line: var(--status-info-bg); --_ink: var(--status-info-text); }
+.tag[data-tone='success'] { --_bg: var(--status-success-bg); --_line: var(--status-success-bg); --_ink: var(--status-success-text); }
+.tag[data-tone='warning'] { --_bg: var(--status-warning-bg); --_line: var(--status-warning-bg); --_ink: var(--status-warning-text); }
+.tag[data-tone='retry'] { --_bg: var(--status-retry-bg); --_line: var(--status-retry-bg); --_ink: var(--status-retry-text); }
+.tag[data-tone='glass'] { --_bg: var(--pill-bg); --_line: var(--pill-border); --_ink: var(--pill-text);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); }
+:global(html[data-theme='contrast']) .tag[data-tone='glass'] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tag[data-tone='sun'] { --_bg: var(--accent-face); --_line: var(--accent-face); --_ink: var(--accent-label); }
+/* solid: the strong form */
+.tag[data-variant='solid'][data-tone='new'], .tag[data-variant='solid'][data-tone='brand'] { --_bg: var(--action-face); --_line: var(--action-face); --_ink: var(--action-label); }
+.tag[data-variant='solid'][data-tone='neutral'] { --_bg: var(--text-primary); --_line: var(--text-primary); --_ink: var(--surface-card); }
+:global(html[data-theme='contrast']) .tag { --_line: var(--border-strong); }
+
+.list { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; min-width: 0; }
+.list > li { display: flex; min-width: 0; }
+/* plain: one quiet line of facts, separated by neutral middots (drawn, so a screen reader reads a list) */
+.plain { list-style: none; display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; min-width: 0;
+  font: var(--type-small); font-weight: 700; color: inherit; opacity: 0.85; }
+.plain > li + li::before { content: '·'; display: inline-block; padding: 0 var(--space-2); opacity: 0.6; }

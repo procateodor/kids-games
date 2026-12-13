@@ -6,8 +6,9 @@ import { Diorama, hasDiorama, loadDioramas } from '@/screens/Welcome/Diorama';
  * diorama (a future engine) shows its mascot on the face instead. Palette names, used inline only.
  */
 const EDGE: Record<string, string> = {
-  '--grass-400': '--grass-700', '--sky-200': '--water-600', '--sky-100': '--sky-400', '--violet-100': '--violet-300', '--retry-tint': '--retry-500',
-  '--ear-pink': '--dir-left',
+  // One step darker than the face, like a button's edge (D-107): the edge reads as the card's own shade, not a frame.
+  '--grass-400': '--grass-500', '--sky-200': '--sky-400', '--sky-100': '--sky-200', '--violet-100': '--violet-300', '--retry-tint': '--retry-200',
+  '--ear-pink': '--ear-pink-edge',
 };
 
 export const hasScene = (engine: string) => hasDiorama(engine);
@@ -16,7 +17,7 @@ export const hasScene = (engine: string) => hasDiorama(engine);
 export function GameScene({ engine }: { engine: string }) {
   return hasDiorama(engine) ? <Diorama kind={engine} /> : null;
 }
-export const edgeOf = (face: string) => EDGE[face] ?? '--ink-500';
+export const edgeOf = (face: string) => EDGE[face] ?? '--ink-300';
 
 /**
  * The dioramas' loops are the landing's keyframes, installed through the CSSOM by its lazily loaded chunk (D-101);

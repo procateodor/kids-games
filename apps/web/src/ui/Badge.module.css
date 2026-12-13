@@ -1,0 +1,11 @@
+/* The notification badge (Badge.tsx; D-110): 22 px tall, round, a 2 px ring in the page colour so it stands off any
+   face, tabular figures; tones from tokens. On a button it sits on the top-right corner, half outside. */
+.badge { box-sizing: border-box; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill);
+  font: var(--type-small); font-size: 0.8125rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--surface-page); background: var(--_bg); color: var(--_fg); }
+.badge[data-tone='action'] { --_bg: var(--action-face); --_fg: var(--action-label); }
+.badge[data-tone='danger'] { --_bg: var(--danger-face); --_fg: var(--danger-label); }
+.badge[data-tone='accent'] { --_bg: var(--accent-face); --_fg: var(--accent-label); }
+.badge[data-tone='neutral'] { --_bg: var(--surface-sunken); --_fg: var(--text-primary); }
+:global(html[data-classroom='true']) .badge { min-width: 26px; height: 26px; font-size: 0.9375rem; }
+@media (forced-colors: active) { .badge { forced-color-adjust: none; background: Highlight; color: HighlightText; } }

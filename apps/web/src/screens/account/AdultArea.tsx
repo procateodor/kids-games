@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { AccountMenu } from '@/ui/adult/AccountMenu';
 import { AdultProviders } from '@/ui/adult/AdultProviders';
+import { AdultScope } from '@/ui/adult/AdultScope';
 import { useGate } from '@/platform/session/gate';
 import { useSession } from '@/platform/session/sessionStore';
 import { signOut } from '@/platform/session/signOut';
@@ -22,7 +23,10 @@ export function fromEmail(pathname: string, search: string): boolean {
   return (pathname === '/cont/parola-noua' && !!q.get('token')) || (pathname === '/cont/invitatie' && !!q.get('id'));
 }
 
-/** The adult area (doc 22 §1–§2): behind the gate, with its own bar; closing it again when the adult leaves. */
+/**
+ * The adult area (doc 22 §1–§2): behind the gate, with its own bar; closing it again when the adult leaves. Its root is
+ * an AdultScope (`data-adult`): the buttons of every adult page, school and back office page are paper (D-105).
+ */
 export function AdultArea() {
   const { t } = useTranslation('account');
   const { pathname, search } = useLocation();
@@ -45,7 +49,7 @@ export function AdultArea() {
 
   return (
     <AdultProviders>
-      <div className={css.area}>
+      <AdultScope className={css.area}>
         <header className={css.bar}>
           <TextLink to="/jocuri">{t('area.back')}</TextLink>
           <p className={css.barTitle}>{t('area.title')}</p>
@@ -54,7 +58,7 @@ export function AdultArea() {
         <main id="main" className={open ? css.main : css.mainGate}>
           {open ? <Outlet /> : <AdultGate />}
         </main>
-      </div>
+      </AdultScope>
     </AdultProviders>
   );
 }

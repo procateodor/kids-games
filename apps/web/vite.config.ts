@@ -110,6 +110,9 @@ export default defineConfig({
         navigateFallback: `${BASE}index.html`,
         navigateFallbackDenylist: ['api/', 'audio/', 'icons/'].map((d) => new RegExp(`^${escapeRe(BASE + d)}`)),
         cleanupOutdatedCaches: true,
+        // The Workbox runtime inside sw.js, not a separate workbox-*.js: the browser's update check re-fetches a worker's
+        // imported scripts, and offline that fetch failed (harmless, but a failed request on every offline reload).
+        inlineWorkboxRuntime: true,
         clientsClaim: false,                          // with 'prompt', the new worker must not take over mid-game
         skipWaiting: false,
       },

@@ -1,6 +1,5 @@
 import { useId, useLayoutEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { Button } from '@/ui/Button';
 import type { IconName } from '@/ui/icons/Icon';
 import { LanguageSwitch } from '@/ui/LanguageSwitch';
@@ -9,13 +8,12 @@ import { playPauseCorner } from '@/ui/PlayPause';
 import { MOTIFS } from '@/ui/stickers';
 import { ThemeSwitch } from '@/ui/ThemeSwitch';
 import { useQuietNotices } from '@/ui/Toast';
-import { PillGroup, PillLink } from '@/ui/Pill';
+import { TopBar } from '@/ui/TopBar';
 import { Overline } from '@/ui/page/Section';
 import { HeroScene } from './HeroScene';
 import { useInView, useSceneMotion } from '@/ui/scenery/motion';
 import { Cast } from './Cast';
 import { MeadowTex } from './MeadowDecor';
-import { HOME_STATE } from '@/app/home';
 import css from './Hero.module.css';
 
 /*
@@ -154,32 +152,16 @@ export function Hero({ onEnter, onNavigate }: { onEnter(): void; onNavigate(): v
     <section ref={(el) => { stageRef.current = el; liveRef(el); castRef(el); }} className={css.hero} data-off={live ? undefined : ''} aria-labelledby="welcome-title">
       <HeroScene />
 
-      <div className={css.bar}>
-        <div className={css.start}>
-          {/* the logo links home, like the header's (here it only brings the page back to its top) */}
-          <Link to="/" state={HOME_STATE} className={css.logo} aria-label={t('nav.home')} onClick={toTop}>
-            <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true" focusable="false">
-              <path d="M6 26 C 6 12 14 5 27 5 C 27 18 20 26 6 26 Z" fill="var(--grass-400)" />
-              <path d="M6 26 C 12 20 17 15 22 10" stroke="var(--grass-700)" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-            </svg>
-            Poiana
-          </Link>
-          <PillGroup as="nav" label={t('nav.label')} className={css.nav} data-og-hide="keep">
-            {NAV.map(([to, key, icon]) => <PillLink key={to} to={to} icon={icon} onClick={onNavigate}>{t(key)}</PillLink>)}
-          </PillGroup>
-        </div>
-        <div className={css.pickers} data-og-hide="keep">
-          <ThemeSwitch variant="pill" />
-          <LanguageSwitch variant="pill" />
-        </div>
-      </div>
+      <TopBar className={css.bar} logo="leafOnPhones" navFrom={900} homeLabel={t('nav.home')} navLabel={t('nav.label')} onHome={toTop} onNavigate={onNavigate}
+        nav={NAV.map(([to, key, icon]) => ({ to, icon, label: t(key) }))}
+        tools={<><ThemeSwitch variant="pill" /><LanguageSwitch variant="pill" /></>} />
 
       <div className={css.content}>
         <div className={css.copy} data-m="copy">
           <Title />
           <p className={css.lead}>{t('welcome.lead')}</p>
           <div className={css.actions} data-og-hide="drop">
-            <Button size="lg" variant="secondary" icon="play" className={css.enter} onClick={onEnter} onPointerEnter={eager} onPointerDown={eager}>{t('welcome.enter')}</Button>
+            <Button size="lg" variant="sun" icon="play" className={css.enter} onClick={onEnter} onPointerEnter={eager} onPointerDown={eager}>{t('welcome.enter')}</Button>
             {/* a burst of sparkles when the button is pointed at or pressed (CSS, R5) */}
             <span className={css.burst} aria-hidden="true">
               {BURST.map(([x, y, c], i) => (

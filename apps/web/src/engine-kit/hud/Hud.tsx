@@ -11,8 +11,12 @@ import css from './Hud.module.css';
 
 export interface ChromeButtonProps {
   icon: IconName; label: string; size: number;
-  /** `glass`: a frosted disc on the sky; `sun`: the hint, the HUD's only colour; `slab`: a paper key (teacher bar). */
-  tone?: 'glass' | 'sun' | 'slab';
+  /**
+   * The material by the button's job (D-105): `glass`, a frosted tool over the scene (the HUD, the teacher bar's keys and
+   * navigation); `sun`, the hint, a child's action and the HUD's only colour, ui/Button's sun slab. A toggle that is on
+   * (`pressed`) is the violet chip.
+   */
+  tone?: 'glass' | 'sun';
   text?: ReactNode; pressed?: boolean; disabled?: boolean; anchor?: string; className?: string;
   onTap(): void; 'data-testid'?: string;
 }
@@ -25,7 +29,7 @@ export const ChromeButton = forwardRef<HTMLButtonElement, ChromeButtonProps>(fun
   const anchorRef = useAnchor(anchor);
   return (
     <button type="button" ref={(el) => { anchorRef(el); if (typeof ref === 'function') ref(el); else if (ref) ref.current = el; }}
-      className={clsx(css.btn, tone === 'glass' ? glass.glass : css[tone], text != null && css.wide, className)} aria-label={text != null ? undefined : label}
+      className={clsx(css.btn, tone === 'glass' ? glass.glass : css.sun, text != null && css.wide, className)} aria-label={text != null ? undefined : label}
       aria-pressed={pressed} aria-disabled={disabled || undefined} data-testid={rest['data-testid']} data-target="teacher" {...tap}>
       <Icon name={icon} size={Math.round(size * (text != null ? 0.42 : 0.46))} />
       {text != null && <span>{text}</span>}

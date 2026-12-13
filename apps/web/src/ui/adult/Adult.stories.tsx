@@ -12,6 +12,7 @@ import { ConsentCheckbox } from './ConsentCheckbox';
 import { ErrorBanner, StatusBanner } from './ErrorBanner';
 import { FormTextField } from './formBindings';
 import { AdultProviders } from './AdultProviders';
+import { AdultScope } from './AdultScope';
 import { SyncStatusView } from '../SyncStatusBadge';
 import { ChildProfileEditor } from './ChildProfileEditor';
 import { ChoiceList } from './ChoiceList';
@@ -35,8 +36,8 @@ import { DangerZone } from '@/screens/account/components/DangerZone';
 import type { SubscriptionView, SchoolRequestView, WebhookEventView } from '@poiana/shared';
 
 /**
- * The adult area's components (doc 22 §7). The workbench has no platform build, so the `account` catalogue is added
- * here; nothing in these stories calls the API.
+ * The adult area's components (doc 22 §7), inside an AdultScope as in the adult area (paper buttons, D-105). The
+ * workbench has no platform build, so the `account` catalogue is added here; nothing in these stories calls the API.
  */
 function WithAccountCatalogue({ children }: { children: ReactNode }) {
   const i18n = getI18n();
@@ -44,7 +45,8 @@ function WithAccountCatalogue({ children }: { children: ReactNode }) {
     i18n.addResourceBundle('ro', 'account', roAccount);
     i18n.addResourceBundle('en', 'account', enAccount);
   }
-  return <MemoryRouter>{children}</MemoryRouter>;
+  // As in the adult area: an AdultScope, so every button is paper (D-105).
+  return <MemoryRouter><AdultScope>{children}</AdultScope></MemoryRouter>;
 }
 const withAccount: Decorator = (Story) => <WithAccountCatalogue><Story /></WithAccountCatalogue>;
 

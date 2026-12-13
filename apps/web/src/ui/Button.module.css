@@ -1,73 +1,83 @@
+/* Buttons (D-108, D-109): every variant is the pressable block (pressable.module.css): a flat face with round ends and a
+   darker edge under it, sinking onto the edge when pressed. No side lines, no soft drop shadow. */
 .button {
   composes: pressable from './pressable.module.css';
-  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
-  white-space: nowrap; text-decoration: none; user-select: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--_gap);
+  padding: 0 var(--_pad);
+  text-align: center; line-height: 1.15; text-wrap: balance; text-decoration: none; user-select: none;
+  /* A long label never pushes its row wider than the space it has (D-107): it wraps, balanced, inside the button. */
+  max-width: 100%; overflow-wrap: break-word;
 }
-.lg { min-height: 72px; min-width: 200px; padding: 0 32px; font: var(--type-button-lg); --depth: var(--edge-lg); }
-.md { min-height: 56px; min-width: 140px; padding: 0 24px; font: var(--type-button); --depth: var(--edge-md); }
-.sm { min-height: 44px; min-width: 96px; padding: 0 16px; font: var(--type-button-sm); --depth: var(--edge-sm); border-radius: var(--r-sm); }
+/* The geometry (D-109), one rule for every size and every case. --_button-h: the face (H); --_slot: the round icon
+   slot (S); --_inset: (H − S) / 2, so a slot at the end is concentric with the round end; --_pad: the side with words;
+   --_gap: between the slot and the words (half the padding); --_icon: the glyph inside the slot.
+     sm  H 44  S 32  inset 6   pad 20  gap 10  glyph 18
+     md  H 56  S 40  inset 8   pad 24  gap 12  glyph 22
+     lg  H 72  S 48  inset 12  pad 32  gap 16  glyph 26
+   With an icon, that side's padding becomes the inset (`.leading`, `.trailing`, set by Button). Icon-only: a circle of
+   H, the glyph centred. Read by Keypad (square keys). */
+.lg { --_button-h: 72px; --_slot: 48px; --_pad: 32px; --_icon: 26px; --depth: var(--edge-lg); min-width: min(200px, 100%); font: var(--type-button-lg); }
+.md { --_button-h: 56px; --_slot: 40px; --_pad: 24px; --_icon: 22px; --depth: var(--edge-md); min-width: min(140px, 100%); font: var(--type-button); }
+.sm { --_button-h: 44px; --_slot: 32px; --_pad: 20px; --_icon: 18px; --depth: var(--edge-sm); min-width: min(96px, 100%); font: var(--type-button-sm); }
+.lg, .md, .sm { --_inset: calc((var(--_button-h) - var(--_slot)) / 2); --_gap: calc(var(--_pad) / 2); min-height: var(--_button-h); }
+.leading { padding-left: var(--_inset); }
+.trailing { padding-right: var(--_inset); }
+/* The slot: a round space the size of S, the glyph centred in it; filled per variant (--_slot-bg), so every icon, round
+   or not, keeps the same distance from the end and from the words. */
+.slot { flex: none; display: grid; place-items: center; width: var(--_slot); height: var(--_slot); border-radius: 50%;
+  background: var(--_slot-bg, transparent); color: var(--_slot-fg, currentColor); }
+.slot > svg { display: block; width: var(--_icon); height: var(--_icon); }
+.slot [data-icon='play'] { translate: 8% 0; }
 .full { width: 100%; }
 /* In classroom mode md renders at lg metrics and sm at md metrics (doc 12 §A.1). */
-:global(html[data-classroom='true']) .md { min-height: 72px; min-width: 200px; padding: 0 32px; font: var(--type-button-lg); --depth: var(--edge-lg); }
-:global(html[data-classroom='true']) .sm { min-height: 56px; min-width: 140px; padding: 0 24px; font: var(--type-button); --depth: var(--edge-md); border-radius: var(--r-md); }
+:global(html[data-classroom='true']) .md { --_button-h: 72px; --_slot: 48px; --_pad: 32px; --_icon: 26px; --depth: var(--edge-lg); min-width: min(200px, 100%); font: var(--type-button-lg); }
+:global(html[data-classroom='true']) .sm { --_button-h: 56px; --_slot: 40px; --_pad: 24px; --_icon: 22px; --depth: var(--edge-md); min-width: min(140px, 100%); font: var(--type-button); }
 
-.primary { --face: var(--action-face); --edge: var(--action-edge); --label: var(--action-label); }
-.secondary { --face: var(--accent-face); --edge: var(--accent-edge); --label: var(--accent-label); }
-.quiet { --face: var(--quiet-face); --edge: var(--quiet-edge); --label: var(--quiet-label);
-  box-shadow: 0 var(--depth) 0 var(--edge), inset 0 0 0 2px var(--quiet-border), var(--shadow-control); }
-.destructive { --face: var(--danger-face); --edge: var(--danger-edge); --label: var(--danger-label);
-  box-shadow: 0 var(--depth) 0 var(--edge), inset 0 0 0 2px var(--danger-edge), var(--shadow-control); }
+/* The states (D-109): every variant has its own face, hover face, edge and words, from tokens; no state borrows another
+   state's colour. Every solid button's icon sits in a white disc, its glyph in the button's own deep shade (D-112), as on
+   the landing's yellow buttons. */
+.primary { --face: var(--action-face); --face-hover: var(--action-face-hover); --edge: var(--action-edge); --label: var(--action-label); --_slot-bg: var(--white); --_slot-fg: var(--action-edge); }
+.secondary { --face: var(--accent-face); --face-hover: var(--accent-face-hover); --edge: var(--accent-edge); --label: var(--accent-label); --_slot-bg: var(--white); --_slot-fg: var(--accent-label); }
+.quiet { composes: neutral from './pressable.module.css'; --_slot-bg: var(--surface-sunken); }
+.destructive { --face: var(--danger-face); --face-hover: var(--danger-face-hover); --edge: var(--danger-edge); --label: var(--danger-label); --_slot-bg: var(--white); --_slot-fg: var(--danger-edge); }
 /* The painted Run button keeps its palette in every theme (doc 12 §A.1). */
-.success { --face: var(--success-500); --edge: var(--success-ink); --label: var(--white); }
+.success { --face: var(--success-500); --edge: var(--success-ink); --label: var(--white); --_slot-bg: var(--white); --_slot-fg: var(--success-ink); }
+/* small words need 4.5:1: white on the success green is 3.6:1, so the small size takes the deeper green (6.6:1) */
+.success.sm { --face: var(--success-ink); --edge: var(--success-900); }
+/* Sun (D-102): the main action, the sun-yellow block with its icon in a white disc (the secondary colours). */
+.sun { --face: var(--accent-face); --face-hover: var(--accent-face-hover); --edge: var(--accent-edge); --label: var(--accent-label); --_slot-bg: var(--white); --_slot-fg: var(--accent-label); }
 
-/* Sun (D-102): the landing's main action. A pill with the icon in a white disc and a soft shadow on the sky. */
-.sun { --face: var(--accent-face); --edge: var(--accent-edge); --label: var(--accent-label); border-radius: var(--r-pill);
-  box-shadow: 0 var(--depth) 0 var(--edge), 0 12px 28px var(--scene-shadow), var(--shadow-control); }
-.sun::before { border-radius: var(--r-pill) var(--r-pill) 0 0; inset: 3px 14px auto; }
-.sun:not(.iconOnly) { padding-left: var(--space-2); }
-.sun:not(.iconOnly) > svg:first-child { box-sizing: content-box; padding: 7px 6px 7px 8px; border-radius: 50%;
-  background: var(--surface-card); color: var(--text-primary); box-shadow: 0 2px 6px var(--scene-shadow); }
-.sun.iconOnly { border-radius: 50%; }
-.sun.iconOnly::before { border-radius: 50% 50% 0 0 / 100% 100% 0 0; inset: 3px 8px auto; }
-.sun.iconOnly [data-icon='play'] { translate: 2px 0; }
-:global(html[data-theme='contrast']) .sun { box-shadow: 0 var(--depth) 0 var(--edge), var(--shadow-control); }
+/* Glass (D-102, D-107): flat frost over scenery, no edge, pressed by shrinking; a `quiet` button inside `[data-on-scene]`
+   turns to the same glass. */
+.glass { composes: glassFace from './pressable.module.css'; --_slot-bg: transparent; }
+:global([data-on-scene]) .quiet.quiet { --_slot-bg: transparent; --face: var(--pill-bg); --label: var(--pill-text); --_line: var(--pill-border); box-shadow: inset 0 0 0 1px var(--pill-border); margin-bottom: 0;
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); }
+:global([data-on-scene]) .quiet.quiet:active:not(:disabled) { translate: none; scale: 0.96; box-shadow: inset 0 0 0 1px var(--pill-border); }
 
-/* Glass (D-102): the frosted control over scenery, the ScenePill material. No edge: it presses by shrinking. */
-.glass, :global([data-on-scene]) .quiet {
-  --face: var(--pill-bg); --label: var(--pill-text); --depth: 0px; margin-bottom: 0; border-radius: var(--r-pill);
-  border: 1px solid var(--pill-border); box-shadow: inset 0 1px 0 var(--pill-border);
-  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
-  transition: scale var(--dur-press) var(--ease-press), background-color var(--dur-base) var(--ease-out), filter 120ms linear;
-}
-.glass::before, :global([data-on-scene]) .quiet::before { display: none; }
-.glass.glass:active:not(:disabled), .glass.glass[data-pressed='true'],
-:global([data-on-scene]) .quiet.quiet:active:not(:disabled), :global([data-on-scene]) .quiet.quiet[data-pressed='true'] {
-  translate: none; scale: 0.94; box-shadow: inset 0 1px 0 var(--pill-border); }
-.glass.iconOnly, :global([data-on-scene]) .quiet.iconOnly { border-radius: 50%; }
-@media (pointer: coarse) {
-  .glass, :global([data-on-scene]) .quiet { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); }
-}
-:global(html[data-theme='contrast']) .glass, :global(html[data-theme='contrast'] [data-on-scene]) .quiet {
-  -webkit-backdrop-filter: none; backdrop-filter: none; border-width: 2px; box-shadow: none; }
-
-.iconOnly { min-width: 0; padding: 0; }
-.iconLg { width: 72px; height: 72px; min-height: 72px; }
-.iconXl { width: 64px; height: 64px; min-height: 64px; --depth: var(--edge-md); }
-.iconMd { width: 56px; height: 56px; min-height: 56px; }
-:global(html[data-classroom='true']) .iconMd { width: 72px; height: 72px; min-height: 72px; }
-:global(html[data-classroom='true']) .iconXl { width: 88px; height: 88px; min-height: 88px; }
+/* Icon-only: a circle of H on the same size scale, the glyph centred (the inset is (H − glyph) / 2 on every side). */
+.iconOnly { flex: none; min-width: 0; padding: 0; --_r: 50%; }
+.iconOnly > svg { width: var(--_icon); height: var(--_icon); }
+.iconOnly [data-icon='play'] { translate: 8% 0; }
+.iconLg { --_button-h: 72px; --_icon: 32px; --depth: var(--edge-lg); width: 72px; height: 72px; min-height: 0; }
+.iconXl { --_button-h: 64px; --_icon: 28px; --depth: var(--edge-md); width: 64px; height: 64px; min-height: 0; }
+.iconMd { --_button-h: 56px; --_icon: 24px; --depth: var(--edge-md); width: 56px; height: 56px; min-height: 0; }
+.iconSm { --_button-h: 44px; --_icon: 20px; --depth: var(--edge-sm); width: 44px; height: 44px; min-height: 0; }
+:global(html[data-classroom='true']) .iconSm { --_icon: 24px; width: 56px; height: 56px; }
+:global(html[data-classroom='true']) .iconMd { --_icon: 32px; width: 72px; height: 72px; }
+:global(html[data-classroom='true']) .iconXl { --_icon: 36px; width: 88px; height: 88px; }
 
 /* Children's screens (the shell, [data-shell]): every target is at least 56 px, 72 in classroom mode (doc 03, D-102);
    the adult pages keep the compact small button. */
 :global([data-shell]) .sm, :global(html[data-classroom='true'] [data-shell]) .sm { min-height: var(--tap-min); }
 
-/* The focus ring's halo band, drawn by a pseudo-element: the button's own shadows (its edge) would replace the global
-   rule's halo box-shadow, which left the ring alone against a face of the same colour. */
+/* The focus ring's halo band, drawn by a pseudo-element, so it shows whatever the face colour. */
 .button:focus-visible::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   box-shadow: 0 0 0 3px var(--_halo, var(--focus-halo)); }
 
-/* Forced colours (Windows contrast themes) drop backgrounds and box-shadows, which are this button's whole edge: a
-   system-coloured border keeps it a button and not bare text (R4 QA S7). */
+/* Forced colours (Windows contrast themes): a system-coloured border keeps it a button and not bare text (R4 QA S7). */
 @media (forced-colors: active) {
   .button { border: 2px solid ButtonText; }
 }
+
+/* A badge on the top-right corner (D-110), half outside the round end. */
+.badge { position: absolute; top: -6px; right: -4px; z-index: 1; }

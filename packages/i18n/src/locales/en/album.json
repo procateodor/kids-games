@@ -12,5 +12,7 @@
   "overline": "My collection",
   "lead": "Every level you solve hangs a new sticker on the line.",
   "fresh": "new!",
-  "count": "{{done}} of {{total}} stickers"
+  "count": "{{done}} of {{total}} stickers",
+  "pages": "Levels in {{game}}",
+  "page": "Levels {{from}}–{{to}}"
 }

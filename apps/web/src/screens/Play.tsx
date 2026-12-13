@@ -15,6 +15,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { audio } from '@/platform/audio/AudioManager';
 import { ErrorPanel } from '@/ui/ErrorPanel';
+import { Card } from '@/ui/Card';
 import { Sticker } from '@/ui/Sticker';
 import { Loader } from '@/ui/Loader';
 import { PlayErrorBoundary } from './Play/PlayErrorBoundary';
@@ -143,20 +144,20 @@ export function Play() {
       )}
       {state.status === 'locked' && (
         <Scenery theme={lastTheme.current}>
-          <div className={css.sheet}>
+          <Card material="glass" className={css.sheet}>
             <LockedLevelSheet reason={state.reason} art={art} onBack={exit} onAdults={PLATFORM && !classroom ? () => navigate('/planuri') : undefined} />
-          </div>
+          </Card>
         </Scenery>
       )}
       {state.status === 'error' && (
         <Scenery theme={lastTheme.current}>
-          <div className={css.sheet}>
+          <Card material="glass" className={css.sheet}>
             <ErrorPanel art={art} tone={state.code === 'engine-load' ? 'broken' : 'lost'}
               message={t(state.code === 'not-found' ? 'error.notFound' : state.code === 'invalid' ? 'error.invalid' : 'error.engineLoad')}
               actions={state.code === 'engine-load'
                 ? [{ label: t('error.retry'), onAction: () => setRetryKey((k) => k + 1), primary: true }, { label: t('common:back.games'), onAction: () => navigate('/jocuri/') }]
                 : [{ label: t('common:back.levels'), onAction: exit, primary: true }]} />
-          </div>
+          </Card>
         </Scenery>
       )}
       {state.status === 'ready' && underlay && <Backdrop theme={underlay} animated={false} />}

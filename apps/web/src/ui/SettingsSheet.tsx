@@ -1,18 +1,16 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { useSettings, CLASS_NAME_MAX } from '@/platform/settings/settingsStore';
+import { useSettings } from '@/platform/settings/settingsStore';
 import { Sheet } from './overlays/Modal';
 import { ResetDialog } from './ResetDialog';
-import { TextField } from './forms/TextField';
 import { Switch } from './Switch';
 import { Slider } from './Slider';
-import { SegmentedControl } from './SegmentedControl';
+import { ChoiceGrid } from './ChoiceGrid';
 import { Button } from './Button';
 import { LanguageSwitch } from './LanguageSwitch';
 import { ThemeSwitch } from './ThemeSwitch';
-import { Icon, type IconName } from './icons/Icon';
-import { IconTile, type IconTileTone } from './IconTile';
+import { SettingsSection } from './SettingsSection';
 import { audio } from '@/platform/audio/AudioManager';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { useOfflineStore } from '@/platform/offline/sw-register';
@@ -20,27 +18,13 @@ import { Diagnostics } from './Diagnostics';
 import { diagnosticsRequested } from '@/platform/perf/perf';
 import css from './SettingsSheet.module.css';
 
-/**
- * One group of the sheet (D-102): paper with a tinted icon tile and a sentence-case heading, then its 56 px rows.
- */
-function Group({ id, icon, tone, title, className, children }: { id: string; icon: IconName; tone: IconTileTone; title: string; className?: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className={className ? `${css.group} ${className}` : css.group}>
-      <h3 id={id} className={css.heading}>
-        <IconTile icon={icon} tone={tone} size="sm" />
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
-
-/** All device settings, in five groups (class; language and look; sound; help and motion; about), then the way to the
- * adult area (platform build, never in classroom mode); every change applies and persists at once — no Save button (doc 04 §C.2). */
+/** The device settings (D-111): sound, hints and motion, each its own short group, then the actions as full-width
+ * buttons (the way to the adult area, the red reset) and About as a footnote. „Mod clasă” (phones) and the language
+ * and look (under 1100 px) appear only where the header has no room for them. Every change applies and persists at
+ * once — no Save button (doc 04 §C.2). */
 export default function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation('shell');
   const s = useSettings();
-  const [draft, setDraft] = useState(s.className);
   const [confirm, setConfirm] = useState(false);
   const iPhone = typeof navigator !== 'undefined' && /iPhone/.test(navigator.userAgent);
   const pct = (v: number) => Math.round(v * 100);
@@ -56,53 +40,63 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
     <>
       <Sheet open={open} onClose={onClose} title={t('settings.title')} overline={t('settings.overline')}>
         <div className={css.groups}>
-          <Group id="set-class" icon="teacher" tone="success" title={t('settings.groupClass')}>
+          {/* Only where the header has no room for them (D-111): „Mod clasă” on phones, the language and the look
+              under 1100 px; wider, the header holds them and Settings does not repeat them. */}
+          <SettingsSection id="set-class" icon="teacher" title={t('settings.groupClass')} className={css.phoneOnly}>
             <Switch label={t('header.classroom')} helper={t('settings.classroomHelper')} checked={s.classroomMode} onChange={setClassroomMode} />
-            <TextField label={t('settings.className')} helper={t('settings.classNameHelper')} maxLength={CLASS_NAME_MAX}
-              value={draft} onChange={setDraft} onBlur={() => s.set('className', draft.trim() || s.className)} />
-          </Group>
-          <Group id="set-look" icon="globe" tone="brand" title={t('settings.groupLook')} className={css.look}>
-            <LanguageSwitch variant="segmented" />
-            <ThemeSwitch helper={t('settings.themeHelper')} />
-          </Group>
-          <Group id="set-sound" icon="sound-on" tone="info" title={t('settings.groupSound')}>
+          </SettingsSection>
+          <SettingsSection id="set-language" icon="globe" title={t('settings.language')} className={css.narrowOnly}>
+            <LanguageSwitch variant="segmented" labelHidden />
+          </SettingsSection>
+          <SettingsSection id="set-look" icon="auto" title={t('settings.theme')} className={css.narrowOnly}>
+            <ThemeSwitch labelHidden />
+          </SettingsSection>
+          <SettingsSection id="set-sound" icon="sound-on" title={t('settings.groupSound')}>
             <Switch label={t('settings.sound')} helper={t('settings.soundHelp')} checked={!s.muted} onChange={(v) => s.set('muted', !v)} />
-            <Slider label={t('settings.sfxVolume')} value={pct(s.sfxVolume)} onChange={(v) => s.set('sfxVolume', v / 100)} onCommit={() => void audio.sample('sfx')} />
+            {/* a volume only where its sound plays */}
+            {!s.muted && <Slider label={t('settings.sfxVolume')} iconStart="sound-off" iconEnd="sound-on" format={(v) => `${v}%`} value={pct(s.sfxVolume)} onChange={(v) => s.set('sfxVolume', v / 100)} onCommit={() => void audio.sample('sfx')} />}
             <Switch label={t('settings.voice')} helper={noVoice ? t(s.locale === 'en' ? 'settings.voiceUnavailable' : 'settings.voiceMissing') : t('settings.voiceHelper')}
               checked={s.voiceEnabled && !noVoice} disabled={noVoice} onChange={(v) => s.set('voiceEnabled', v)} />
-            <Slider label={t('settings.voiceVolume')} value={pct(s.voiceVolume)} onChange={(v) => s.set('voiceVolume', v / 100)} onCommit={() => void audio.sample('voice')} />
+            {s.voiceEnabled && !noVoice && (
+              <Slider label={t('settings.voiceVolume')} iconStart="sound-off" iconEnd="voice" format={(v) => `${v}%`} value={pct(s.voiceVolume)} onChange={(v) => s.set('voiceVolume', v / 100)} onCommit={() => void audio.sample('voice')} />
+            )}
             <Switch label={t('settings.speakDirections')} helper={t('settings.speakDirectionsHelper')} checked={s.speakDirections} onChange={(v) => s.set('speakDirections', v)} />
-          </Group>
-          <Group id="set-help" icon="hint" tone="retry" title={t('settings.groupHelp')}>
-            <SegmentedControl showLabel helper={t('settings.autoHintsHelper')} label={t('settings.autoHints')} value={s.autoHints} onChange={(v) => s.set('autoHints', v)}
-              options={[{ value: 'auto', label: t('settings.auto') }, { value: 'on', label: t('settings.on') }, { value: 'off', label: t('settings.off') }]} />
-            <SegmentedControl showLabel label={t('settings.speed')} value={s.speed} onChange={(v) => s.set('speed', v)}
-              options={[{ value: 'normal', label: t('settings.normal') }, { value: 'slow', label: t('settings.slow') }]} />
-            <SegmentedControl showLabel label={t('settings.reducedMotion')} value={s.reducedMotion} onChange={(v) => s.set('reducedMotion', v)}
+          </SettingsSection>
+          <SettingsSection id="set-hints" icon="hint" title={t('settings.groupHints')}>
+            {/* on keeps the automatic behaviour (on at home, on request in classroom mode); off turns them off */}
+            <Switch label={t('settings.autoHints')} helper={t('settings.autoHintsHelper')} checked={s.autoHints !== 'off'} onChange={(v) => s.set('autoHints', v ? 'auto' : 'off')} />
+          </SettingsSection>
+          <SettingsSection id="set-speed" icon="play" title={t('settings.speed')}>
+            <Switch label={t('settings.slowMotion')} helper={t('settings.slowMotionHelper')} checked={s.speed === 'slow'} onChange={(v) => s.set('speed', v ? 'slow' : 'normal')} />
+          </SettingsSection>
+          <SettingsSection id="set-motion" icon="pause" title={t('settings.reducedMotion')}>
+            <ChoiceGrid indicator={false} columns={1} showLabel={false} label={t('settings.reducedMotion')} value={s.reducedMotion} onChange={(v) => s.set('reducedMotion', v)}
               options={[{ value: 'system', label: t('settings.system') }, { value: 'on', label: t('settings.yes') }, { value: 'off', label: t('settings.no') }]} />
-          </Group>
-          {s.activeClassId === 'local' && (
-            <Group id="set-progress" icon="trash" tone="neutral" title={t('settings.groupProgress')}>
-              <Button variant="destructive" size="md" icon="trash" className={css.start} onClick={() => setConfirm(true)}>{t('settings.reset')}</Button>
-            </Group>
+          </SettingsSection>
+          {/* The actions, last and apart: the same full-width buttons, the icon before the words; the way to the adult
+              area (platform build, never in classroom mode) and, on this device's own class, the red reset. */}
+          {(adults || s.activeClassId === 'local') && (
+            <div className={css.actions}>
+              {adults && (
+                <Button variant="quiet" fullWidth icon="lock" iconEnd="next" aria-describedby="set-adults-h" onClick={() => { onClose(); navigate('/cont'); }}>
+                  {t('settings.adultsLabel')}
+                </Button>
+              )}
+              {adults && <p id="set-adults-h" className={css.hint}>{t('settings.adultsHelper')}</p>}
+              {s.activeClassId === 'local' && (
+                <Button variant="destructive" fullWidth icon="trash" onClick={() => setConfirm(true)}>{t('settings.reset')}</Button>
+              )}
+            </div>
           )}
-          <Group id="set-about" icon="info" tone="neutral" title={t('settings.groupAbout')}>
-            <p className={css.about}>{t('settings.version', { version: __APP_BUILD__.slice(0, 10) })}</p>
-            <p className={css.about}>{t(import.meta.env.VITE_PLATFORM === 'on' ? 'settings.privacyPlatform' : 'settings.privacy')}</p>
-            {offline === 'ready' && <p className={css.about}>{t('offline.readyWords')}</p>}
-            {offline === 'unavailable' && <p className={css.about} data-testid="offline-unavailable">{t('offline.unavailable')}</p>}
-            {iPhone && <p className={css.about}>{t('settings.iphone')}</p>}
-          </Group>
-          {adults && (
-            <button type="button" className={css.adults} aria-describedby="set-adults-h" onClick={() => { onClose(); navigate('/cont'); }}>
-              <IconTile icon="lock" size="sm" />
-              <span className={css.adultsText}>
-                <span className={css.adultsLabel}>{t('settings.adultsLabel')}</span>
-                <span id="set-adults-h" className={css.about} aria-hidden="true">{t('settings.adultsHelper')}</span>
-              </span>
-              <Icon name="next" size={22} />
-            </button>
-          )}
+          {/* About, as a quiet footnote under everything (D-111, D-112): the version and whether it works offline. */}
+          <footer className={css.about} aria-label={t('settings.groupAbout')}>
+            <p>
+              {t('settings.infoVersion')} {__APP_BUILD__.slice(0, 10)}
+              {offline === 'ready' && <> · {t('offline.readyWords')}</>}
+              {offline === 'unavailable' && <> · <span data-testid="offline-unavailable">{t('offline.unavailable')}</span></>}
+            </p>
+            {iPhone && <p>{t('settings.iphone')}</p>}
+          </footer>
           {diagnosticsRequested() && <Diagnostics />}
         </div>
       </Sheet>

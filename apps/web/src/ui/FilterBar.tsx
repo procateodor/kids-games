@@ -1,17 +1,16 @@
-import { lazy, Suspense, useId, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AgeBand, GradeId, SubjectId } from '@/engine-kit/types';
 import type { LibraryFilters } from '@/platform/catalog/types';
 import type { CompetencyOption } from '@/platform/catalog/competencies';
 import { hasActiveFilter } from '@/platform/catalog/catalog';
-import { FilterChip, Chip } from './Chip';
+import { ChoiceGrid } from './ChoiceGrid';
 import { Button } from './Button';
 import { LazySheet } from './lazy';
 import { SegmentedControl, type SegmentOption } from './SegmentedControl';
 import { MascotHead } from './scenery/MascotHead';
 import css from './FilterBar.module.css';
 
-const CompetencyPicker = lazy(() => import('./CompetencyPicker'));
 
 export interface FilterBarProps {
   value: LibraryFilters;
@@ -19,22 +18,21 @@ export interface FilterBarProps {
   available: { grades: GradeId[]; subjects: SubjectId[]; competencies: CompetencyOption[] };
 }
 
-const toggle = <T,>(list: T[], v: T, on: boolean) => (on ? [...list, v] : list.filter((x) => x !== v));
 const NONE: LibraryFilters = { ages: [], grades: [], subjects: [], competency: null };
 
 /**
- * Narrow the library (doc 04 §2) in one strip (D-102): the age as a choice of three (all, 3–6 with Țup, 7–10 with
- * Martinel), „Mai multe filtre (n)” opening a sheet with the class, the area and the competence, and every chosen
- * filter from the sheet as a removable chip. OR inside a group, AND across groups; changes apply at once. The strip
+ * Narrow the library (doc 04 §2) in one strip (D-102, D-105: paper): the age as a choice of three (all, 3–6 with Țup,
+ * 7–10 with Martinel), „Mai multe filtre (n)” (a quiet Button, the same block as the age choices) opening a sheet with the class, the area and the
+ * competence, and every chosen filter from the sheet as the solid violet chip with a remove button, as it looks
+ * chosen in the sheet. OR inside a group, AND across groups; changes apply at once. The strip
  * never grows taller than one row on a board (doc 04 §2), whatever the number of classes.
  */
 export function FilterBar({ value, onChange, available }: FilterBarProps) {
   const { t } = useTranslation(['library', 'common', 'shell']);
   const [sheet, setSheet] = useState(false);
-  const [picker, setPicker] = useState(false);
-  const more = value.grades.length + value.subjects.length + (value.competency ? 1 : 0);
+  // every active filter counts on the badge, the age choice included (D-111: „3–6 ani” and „7–10 ani” are filters too)
+  const more = value.ages.length + value.grades.length + value.subjects.length + (value.competency ? 1 : 0);
   const age: 'all' | AgeBand = value.ages.length === 1 ? value.ages[0]! : 'all';
-  const chosen = available.competencies.find((c) => c.ref === value.competency);
   const glyph = (art: ReactNode) => <span className={css.glyph}>{art}</span>;
   const ages: SegmentOption<'all' | AgeBand>[] = [
     { value: 'all', label: t('shell:filters.all'), icon: glyph(<span className={css.pair}><MascotHead who="tup" size={26} /><MascotHead who="martinel" size={26} /></span>) },
@@ -45,66 +43,54 @@ export function FilterBar({ value, onChange, available }: FilterBarProps) {
   return (
     <div className={css.strip}>
       <div className={css.age}>
-        <SegmentedControl layout="stacked" className={css.ageGroup} label={t('filters.age')} value={age} options={ages} onChange={(a) => onChange({ ...value, ages: a === 'all' ? [] : [a] })} />
+        <SegmentedControl width="fit" fill="phone" label={t('filters.age')} value={age} options={ages} onChange={(a) => onChange({ ...value, ages: a === 'all' ? [] : [a] })} />
       </div>
-      <Button variant="quiet" icon="filter" className={css.more} aria-haspopup="dialog" onClick={() => setSheet(true)}>
-        {more ? t('shell:filters.moreCount', { count: more }) : t('shell:filters.more')}
+      <Button variant="quiet" size="md" icon="filter" className={css.more} aria-haspopup="dialog" badge={more}
+        aria-label={more ? t('shell:filters.moreCount', { count: more }) : undefined} onClick={() => setSheet(true)}>
+        {t('shell:filters.more')}
       </Button>
-      {(more > 0 || hasActiveFilter(value)) && (
-        <ul className={css.active} aria-label={t('shell:filters.active')}>
-          {value.grades.map((g) => (
-            <li key={g}><Chip tone="brand" onRemove={() => onChange({ ...value, grades: toggle(value.grades, g, false) })}
-              removeLabel={t('filters.remove', { label: t(`common:grade.${g}`) })}>{t(`common:grade.${g}`)}</Chip></li>
-          ))}
-          {value.subjects.map((s) => (
-            <li key={s}><Chip tone="brand" onRemove={() => onChange({ ...value, subjects: toggle(value.subjects, s, false) })}
-              removeLabel={t('filters.remove', { label: t(`common:subject.${s}`) })}>{t(`common:subject.${s}`)}</Chip></li>
-          ))}
-          {chosen && (
-            <li><Chip tone="brand" onRemove={() => onChange({ ...value, competency: null })} removeLabel={t('filters.remove', { label: chosen.code })}>{chosen.code}</Chip></li>
-          )}
-          <li><Button variant="quiet" size="sm" className={css.clear} onClick={() => onChange(NONE)}>{t('filters.clear')}</Button></li>
-        </ul>
-      )}
+      {/* the chosen filters are not listed here (D-112: many chips were noise); the badge says how many, Clear removes them */}
+      {(more > 0 || hasActiveFilter(value)) && <ClearFilters onClear={() => onChange(NONE)} />}
       <LazySheet open={sheet} onClose={() => setSheet(false)} title={t('filters.title')} side="auto"
-        footer={<Button fullWidth onClick={() => setSheet(false)}>{t('shell:filters.show')}</Button>}>
+        footer={
+          <div className={css.footer}>
+            <Button fullWidth icon="check" onClick={() => setSheet(false)}>{t('shell:filters.show')}</Button>
+            {more > 0 && <Button variant="quiet" fullWidth icon="close" onClick={() => onChange(NONE)}>{t('filters.clear')}</Button>}
+          </div>
+        }>
         <div className={css.groups}>
           <Group label={t('filters.grade')}>
-            {available.grades.map((g) => (
-              <FilterChip key={g} selected={value.grades.includes(g)} onToggle={(on) => onChange({ ...value, grades: toggle(value.grades, g, on) })}>{t(`common:grade.${g}`)}</FilterChip>
-            ))}
+            <ChoiceGrid multiple indicator={false} showLabel={false} minWidth="9.5rem" label={t('filters.grade')} value={value.grades}
+              options={available.grades.map((g) => ({ value: g, label: t(`common:grade.${g}`) }))}
+              onChange={(grades) => onChange({ ...value, grades })} />
           </Group>
           <Group label={t('filters.subject')}>
-            {available.subjects.map((s) => (
-              <FilterChip key={s} selected={value.subjects.includes(s)} onToggle={(on) => onChange({ ...value, subjects: toggle(value.subjects, s, on) })}>{t(`common:subject.${s}`)}</FilterChip>
-            ))}
+            <ChoiceGrid multiple indicator={false} showLabel={false} minWidth="13rem" label={t('filters.subject')} value={value.subjects}
+              options={available.subjects.map((s) => ({ value: s, label: t(`common:subject.${s}`) }))}
+              onChange={(subjects) => onChange({ ...value, subjects })} />
           </Group>
-          <Group label={t('filters.competency')}>
-            {chosen ? (
-              <Chip tone="brand" onRemove={() => onChange({ ...value, competency: null })} removeLabel={t('filters.remove', { label: chosen.code })}>{chosen.code}</Chip>
-            ) : (
-              <Button variant="quiet" icon="search" onClick={() => setPicker(true)}>{t('filters.chooseCompetency')}</Button>
-            )}
-          </Group>
-          {more > 0 && <Button variant="quiet" size="sm" className={css.clearAll} onClick={() => onChange({ ...value, grades: [], subjects: [], competency: null })}>{t('filters.clear')}</Button>}
         </div>
       </LazySheet>
-      {picker && (
-        <Suspense fallback={null}>
-          <CompetencyPicker options={available.competencies} onClose={() => setPicker(false)}
-            onSelect={(ref) => { onChange({ ...value, competency: ref }); setPicker(false); }} />
-        </Suspense>
-      )}
     </div>
   );
 }
 
+/** One group of the sheet (D-110): a plain heading over its options. */
 function Group({ label, children }: { label: string; children: ReactNode }) {
   const id = useId();
   return (
-    <div role="group" aria-labelledby={id} className={css.group}>
-      <span id={id} className={css.label}>{label}</span>
-      <div className={css.chips}>{children}</div>
-    </div>
+    <section aria-labelledby={id} className={css.group}>
+      <h3 id={id} className={css.label}>{label}</h3>
+      {children}
+    </section>
   );
+}
+
+/**
+ * „Șterge filtrele”: the quiet Button that clears the filters (the strip and the library's empty state; D-110: a real
+ * button, the same block as „Mai multe filtre”).
+ */
+export function ClearFilters({ onClear, className }: { onClear(): void; className?: string }) {
+  const { t } = useTranslation('library');
+  return <Button variant="quiet" size="md" icon="close" className={className} onClick={onClear}>{t('filters.clear')}</Button>;
 }

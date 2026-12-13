@@ -1,11 +1,11 @@
 .banner { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
-  border-radius: var(--r-lg); font: var(--type-small); color: var(--text-primary); background: var(--surface-card); box-shadow: var(--shadow-1); }
+  border-radius: var(--r-lg); font: var(--type-small); color: var(--text-primary); background: var(--surface-card); border: var(--border-width) solid var(--border-subtle); }
 .tile { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md);
   color: var(--status-info-text); background: var(--status-info-bg); }
 .banner[data-tone='warning'] .tile { color: var(--status-warning-text); background: var(--status-warning-bg); }
 .banner[data-tone='success'] .tile { color: var(--status-success-text); background: var(--status-success-bg); }
 /* A failure is set apart by its line as well as its tile, never by colour alone (the words say what went wrong). */
-.banner[data-tone='error'] { box-shadow: var(--shadow-1), inset 0 0 0 var(--border-width) var(--status-error-line); }
+.banner[data-tone='error'] { border-color: var(--status-error-line); }
 .banner[data-tone='error'] .tile { color: var(--status-error-text); background: var(--status-error-bg); }
 .text { min-width: 0; }
 @media (forced-colors: active) { .banner { border: 2px solid CanvasText; } }

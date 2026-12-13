@@ -28,8 +28,9 @@ const IDLE_CLOSE_MS = 10_000;
 
 /**
  * The in-game menu for the adult, above the child reach line (D-102): a frosted-glass panel („Pentru profesor”) under the HUD,
- * with the game's levels as a strip of stones (stickers on the done ones) and the actions as paper keys. Exit leaves
- * at once, without a question; it closes by itself after 10 s untouched.
+ * with the game's levels as a strip of stones (stickers on the done ones) and the actions as glass keys: tools for the
+ * adult, so no slab edge (D-105); the hint keeps its sun slab, a toggle that is on is the violet chip. Exit leaves at
+ * once, without a question; it closes by itself after 10 s untouched.
  */
 export function TeacherBar(p: TeacherBarProps) {
   const { t } = useTranslation('game');
@@ -83,7 +84,7 @@ export function TeacherBar(p: TeacherBarProps) {
     if (p.classroom) keys.unshift(fs); else keys.push(fs);
   }
   const key = (b: Key) => (
-    <ChromeButton key={b.key} icon={b.icon} label={b.label} text={b.label} size={size} tone={b.tone ?? 'slab'} pressed={b.pressed}
+    <ChromeButton key={b.key} icon={b.icon} label={b.label} text={b.label} size={size} tone={b.tone} pressed={b.pressed}
       onTap={() => p.onAction(b.action)} data-testid={`teacher-${b.key}`} />
   );
 
@@ -93,22 +94,22 @@ export function TeacherBar(p: TeacherBarProps) {
       <div ref={panel} className={`${css.panel} ${glass.glass}`} role="dialog" aria-label={t('teacher.title')} data-testid="teacher-bar">
         <p className={css.overline} aria-hidden="true">{t('teacher.overline')}</p>
         <div className={css.row}>
-          <ChromeButton icon="back" label={t('teacher.previous')} size={size} tone="slab" disabled={!p.canPrevious} onTap={() => p.onAction('previous')} />
+          <ChromeButton icon="back" label={t('teacher.previous')} size={size} disabled={!p.canPrevious} onTap={() => p.onAction('previous')} />
           <div ref={strip} className={css.strip} role="group" aria-label={t('teacher.levels')}>
             {/* In classroom mode a locked level is not shown at all (doc 18 §7, doc 22 §3). */}
             {p.levels.filter((l) => !(p.classroom && l.locked)).map((l) => (
-              <LevelNode key={l.id} levelId={l.id} order={l.order} title={l.title} size={size} current={l.id === p.currentId} sticker={l.sticker}
+              <LevelNode key={l.id} levelId={l.id} order={l.order} title={l.title} size={size} material="glass" current={l.id === p.currentId} sticker={l.sticker}
                 state={l.completed ? 'completed' : 'new'} locked={l.locked} onLockedSelect={() => p.onLocked?.()} onKeyDown={moveInStrip}
                 onSelect={(id) => { if (id !== p.currentId) p.onPickLevel(id); else p.onClose(); }} />
             ))}
           </div>
-          <ChromeButton icon="next" label={t('teacher.next')} size={size} tone="slab" disabled={!p.canNext} onTap={() => p.onAction('next')} />
-          <ChromeButton icon="close" label={t('teacher.close')} size={size} tone="slab" onTap={p.onClose} />
+          <ChromeButton icon="next" label={t('teacher.next')} size={size} disabled={!p.canNext} onTap={() => p.onAction('next')} />
+          <ChromeButton icon="close" label={t('teacher.close')} size={size} onTap={p.onClose} />
         </div>
         <div className={css.grid}>
           {keys.map(key)}
           <div className={css.speed}>
-            <SegmentedControl label={t('teacher.speed')} value={p.speed} onChange={p.onSpeed}
+            <SegmentedControl label={t('teacher.speed')} value={p.speed} onChange={p.onSpeed} material="glass"
               options={[{ value: 'normal', label: t('teacher.normal') }, { value: 'slow', label: t('teacher.slow') }]} />
           </div>
           {key({ key: 'exit', icon: 'home', label: t('teacher.exit'), action: 'exit' })}

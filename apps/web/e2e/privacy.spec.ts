@@ -24,8 +24,9 @@ test('every screen and a played level: own origin only, no cookies, documented s
   }
   await page.goto('/jocuri?diag=1');                                    // opens Settings with the diagnostics panel
   await expect(page.getByTestId('diagnostics')).toBeVisible();
-  await page.getByRole('dialog').getByRole('radio', { name: 'English' }).click();
   await page.keyboard.press('Escape');
+  // from 1100 px the language is the header's pill (D-111)
+  await page.getByRole('button', { name: 'EN · English' }).click();
   await openLevel(page, 'drumul-lui-tup', 'nav-01');
   for (let i = 0; i < 2; i++) await act(page, () => page.keyboard.press('ArrowRight'));
   await success(page);

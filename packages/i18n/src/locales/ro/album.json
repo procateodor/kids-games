@@ -12,5 +12,7 @@
   "overline": "Colecția mea",
   "lead": "Fiecare nivel rezolvat îți aduce un abțibild pe sfoară.",
   "fresh": "nou!",
-  "count": "{{done}} din {{total}} abțibilduri"
+  "count": "{{done}} din {{total}} abțibilduri",
+  "pages": "Nivelurile din {{game}}",
+  "page": "Nivelurile {{from}}–{{to}}"
 }

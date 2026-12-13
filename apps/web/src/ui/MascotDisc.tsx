@@ -7,9 +7,13 @@ export interface MascotDiscProps {
   /** A game's mascot (a `CharacterDef` id). One without a head glyph shows `fallback` (a small full character). */
   who: string;
   fallback?: ReactNode;
-  /** The disc's diameter in px; `fill` leaves the size to the caller's class (the game's banner, in stage units). */
-  size?: number | 'fill';
-  /** The head glyph's size in px (MascotHead's 48 × 48 box). */
+  /**
+   * The scale: `sm` 40 px, `md` 56 px (a heading's friend: the report's cards, the album's bands), `lg` 72 px; classroom
+   * mode enlarges all three, and the head glyph is 80 % of the disc. `fill` leaves the size to the caller's class (the
+   * game's banner, in stage units); a number is a diameter in px (kept for older callers). Default `md`.
+   */
+  size?: 'sm' | 'md' | 'lg' | 'fill' | number;
+  /** The head glyph's size in px (MascotHead's 48 × 48 box), for `fill` and a px size. */
   headSize?: number;
   /** A semantic colour variable name for the disc, e.g. '--status-success-bg'. Default '--selected-bg'. */
   tint?: string;
@@ -25,12 +29,14 @@ export interface MascotDiscProps {
  * A friend's head in a tinted circle (D-102): a report card's heading, an album band's heading, the game banner's
  * speaker. Decorative (`aria-hidden`): the words next to it name the game.
  */
-export function MascotDisc({ who, fallback, size = 56, headSize, tint = '--selected-bg', clip = true, className, children, ...rest }: MascotDiscProps) {
-  const style = { '--_tint': `var(${tint})`, ...(size === 'fill' ? null : { '--_size': `${size}px` }) } as CSSProperties;
-  const head = headSize ?? (size === 'fill' ? 48 : Math.round(size * 0.8));
+export function MascotDisc({ who, fallback, size = 'md', headSize, tint = '--selected-bg', clip = true, className, children, ...rest }: MascotDiscProps) {
+  const px = typeof size === 'number';
+  const scale = size === 'sm' || size === 'md' || size === 'lg' ? size : undefined;
+  const style = { '--_tint': `var(${tint})`, ...(px ? { '--_size': `${size}px` } : null) } as CSSProperties;
+  const head = headSize ?? (px ? Math.round(size * 0.8) : 48);
   return (
-    <span className={clsx(css.disc, size !== 'fill' && css.sized, clip && css.clip, className)} style={style} aria-hidden="true" {...rest}>
-      {hasMascotHead(who) ? <MascotHead who={who} size={head} /> : fallback}
+    <span className={clsx(css.disc, px && css.sized, scale && css[scale], clip && css.clip, className)} style={style} aria-hidden="true" {...rest}>
+      {hasMascotHead(who) ? <MascotHead who={who} size={head} className={scale ? css.head : undefined} /> : fallback}
       {children}
     </span>
   );

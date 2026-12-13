@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError, adminCreateGrant, adminGrants, adminRevokeGrant } from '@/platform/api/client';
 import type { AuthFailure } from '@/platform/session/authApi';
 import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import { TextField } from '@/ui/forms/TextField';
 import { ChoiceList } from '@/ui/adult/ChoiceList';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
@@ -52,24 +53,26 @@ export function Grants() {
       <p className={account.intro}>{t('admin.grants.intro')}</p>
       <ErrorBanner failure={failure ?? (list.error ? failureOf(list.error) : null)} />
       {news && <StatusBanner>{news}</StatusBanner>}
-      <form className={`${account.formCard} ${account.form}`} onSubmit={(e) => void create(e)} noValidate aria-label={t('admin.grants.title')}>
-        <TextField type="email" label={t('admin.grants.email')} value={form.email} onChange={set('email')} maxLength={254} error={errors.email} />
-        <ChoiceList name="plan" legend={t('admin.grants.plan')} value={plan} onChange={setPlan}
-          choices={(['family', 'teacher'] as const).map((p) => ({ value: p, label: t(`plans.names.${p}`) }))} />
-        <TextField label={t('admin.grants.endsOn')} helper={t('admin.dateHelper')} value={form.endsOn} onChange={set('endsOn')} maxLength={10} error={errors.endsOn} />
-        <TextField label={t('admin.grants.reason')} value={form.reason} onChange={set('reason')} maxLength={200} error={errors.reason} />
-        <div><Button type="submit" variant="primary">{t('admin.grants.create')}</Button></div>
-      </form>
+      <Card surface="warm">
+        <form className={account.form} onSubmit={(e) => void create(e)} noValidate aria-label={t('admin.grants.title')}>
+          <TextField type="email" label={t('admin.grants.email')} value={form.email} onChange={set('email')} maxLength={254} error={errors.email} />
+          <ChoiceList name="plan" legend={t('admin.grants.plan')} value={plan} onChange={setPlan}
+            choices={(['family', 'teacher'] as const).map((p) => ({ value: p, label: t(`plans.names.${p}`) }))} />
+          <TextField label={t('admin.grants.endsOn')} helper={t('admin.dateHelper')} value={form.endsOn} onChange={set('endsOn')} maxLength={10} error={errors.endsOn} />
+          <TextField label={t('admin.grants.reason')} value={form.reason} onChange={set('reason')} maxLength={200} error={errors.reason} />
+          <div><Button type="submit" variant="primary">{t('admin.grants.create')}</Button></div>
+        </form>
+      </Card>
       <Panel title={t('admin.grants.list')}>
         {list.data && !list.data.grants.length && <p>{t('admin.grants.empty')}</p>}
         <ul className={css.list}>
           {list.data?.grants.map((g) => (
-            <li key={g.id} className={css.item} data-testid="grant">
+            <Card as="li" key={g.id} className={css.item} data-testid="grant">
               <h3><RevealEmail masked={g.email} type="user" id={g.userId} /> · {t(`plans.names.${g.plan as 'family' | 'teacher'}`)}</h3>
               <p>{g.endsAt ? t('admin.grants.until', { date: fmt(g.endsAt) }) : ''} · {g.note}</p>
               {g.revokedAt ? <p className={css.meta}>{t('admin.grants.revoked')}</p>
                 : <div><Button variant="quiet" onClick={() => void revoke(g.id)}>{t('admin.grants.revoke')}</Button></div>}
-            </li>
+            </Card>
           ))}
         </ul>
       </Panel>

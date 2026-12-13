@@ -1,4 +1,5 @@
-/* The library's filter strip (D-102): the age choice, „Mai multe filtre”, the chosen filters as chips. One row where the
+/* The library's filter strip (D-102, D-105: paper, no edge): the age choice, „Mai multe filtre”, the chosen filters as
+   violet chips. One row where the
    strip has the width (a board: the class list lives in the sheet, so it never grows several screens tall); it wraps
    in a narrow column. */
 .strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-width: 0; }
@@ -12,15 +13,14 @@
 .more { flex: none; }
 .active { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
 .active > li { display: flex; }
-.clear, .clearAll { min-width: 0; }
 @media (max-width: 599px) {
   .age { width: 100%; }
 }
 
-/* the sheet */
+/* the sheet (D-110): two or three plain groups, each a heading over compact selection tiles (no indicators: the chosen
+   tile is the violet tint with a violet line); the competence a full-width button; Show (and Clear) in the footer. */
 .groups { display: grid; gap: var(--space-6); }
-.group { display: grid; gap: var(--space-3); }
-.label { font: var(--type-label); color: var(--text-secondary); }
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-.clearAll { justify-self: start; }
-:global(html[data-theme='contrast']) .ageGroup { box-shadow: inset 0 0 0 2px var(--border-strong); }
+.group { display: grid; gap: var(--space-3); min-width: 0; }
+.label { margin: 0; font: var(--type-h3); color: var(--text-primary); }
+/* the footer: the two actions stacked full width, Show first (words never break beside each other) */
+.footer { display: grid; gap: var(--space-3); width: 100%; }
