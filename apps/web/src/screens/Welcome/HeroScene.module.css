@@ -18,6 +18,11 @@
 :global(html[data-theme='dark']) svg .night { display: inline; }
 :global(html[data-theme='dark']) .day { display: none; }
 :global(html[data-theme='dark']) .drift { opacity: 0.32; }
+/* Where the copy is centred over the sky (Hero.module.css, under 1024 px), the middle of the sky deepens and the sun's
+   wash is left out, so the white words keep their contrast with no shade behind them (product owner). (The dark
+   theme's .day rule outranks both.) */
+.scrimMid { display: none; }
+@media (max-width: 1023px) { .scrimMid { display: inline; } .wash { display: none; } }
 /* The contrast theme keeps the hero plain: no scenery behind text. */
 :global(html[data-theme='contrast']) .scene { display: none; }
 

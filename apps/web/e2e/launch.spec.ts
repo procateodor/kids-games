@@ -19,6 +19,23 @@ test('first visit: Welcome → Library; the second visit goes straight to the li
   await expect(page.getByRole('heading', { name: 'Jocuri', exact: true })).toBeVisible();
   await page.goto('/');
   await expect(page).toHaveURL(/\/jocuri\/?$/);
+  // the header's logo still brings a returning visitor back to the landing (product owner)
+  await page.getByRole('link', { name: 'Poiana — jocuri' }).click();
+  await expect(page.getByRole('heading', { name: 'Bun venit în Poiana!' })).toBeVisible();
+  await expect(page).not.toHaveURL(/\/jocuri\/?$/);
+});
+
+test('the landing: whole game tiles open their game, „Vezi toate jocurile” sits under them, the footer has no links', async ({ page }) => {
+  await page.goto('/');
+  const games = page.getByRole('region', { name: 'La ce te joci azi?' });
+  await expect(games.getByRole('link', { name: 'Vezi toate jocurile' })).toBeVisible();
+  await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(0);
+  // a tap on a tile's picture (not on its words) opens the game
+  const tile = games.locator('article').filter({ has: page.getByRole('heading', { name: 'Balanța lui Martinel' }) });
+  await tile.scrollIntoViewIfNeeded();
+  const box = (await tile.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.25);
+  await expect(page).toHaveURL(/\/jocuri\/balanta-lui-martinel\/?$/);
 });
 
 test('filter by „3–6 ani”, then one tap launches the first level', async ({ page }) => {

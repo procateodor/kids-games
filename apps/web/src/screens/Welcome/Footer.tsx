@@ -1,7 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Icon, type IconName } from '@/ui/icons/Icon';
 import { Carrot } from '@/ui/stickers/Carrot';
 import { useInView } from './motion';
 import { MascotSvg, StickerDisc } from './sceneParts';
@@ -22,14 +20,10 @@ import css from './Footer.module.css';
  * is off screen (data-live).
  */
 const v = (n: string) => `var(${n})`;
-const LINKS = [['/jocuri/', 'nav.games', 'play'], ['/album/', 'nav.album', 'sticker'], ['/progres/', 'nav.progress', 'star']] as const satisfies ReadonlyArray<readonly [string, string, IconName]>;
-/**
- * Pebbles keep clear of the words (bottom left) so the text never sits on a stone. Joined to the closing call, the words
- * start near the top, over the two stones in their column (`words`) and the sprout: those are left out then (CSS).
- */
+/** Pebbles keep clear of the words (bottom left) so the text never sits on a stone. */
 const PEBBLES = [
-  { x: 120, y: 170, rx: 22, ry: 13, words: true }, { x: 700, y: 160, rx: 20, ry: 12 },
-  { x: 340, y: 150, rx: 14, ry: 9, words: true }, { x: 980, y: 470, rx: 18, ry: 11 }, { x: 1380, y: 430, rx: 14, ry: 9 }, { x: 1300, y: 190, rx: 24, ry: 14 },
+  { x: 120, y: 170, rx: 22, ry: 13 }, { x: 700, y: 160, rx: 20, ry: 12 },
+  { x: 340, y: 150, rx: 14, ry: 9 }, { x: 980, y: 470, rx: 18, ry: 11 }, { x: 1380, y: 430, rx: 14, ry: 9 }, { x: 1300, y: 190, rx: 24, ry: 14 },
   { x: 1420, y: 280, rx: 16, ry: 10 },
 ];
 /** Layers of earth across the footer, darker as they go down. */
@@ -169,22 +163,17 @@ function MoleTunnel() {
   );
 }
 
-/**
- * `joined`: the closing call („Gata de joacă?”, Underground) sits right above in the same earth. The footer then does
- * not tear the page open again, and leaves out its burrow and the gardener on the rim: the den above is the page's one
- * burrow, and the soil's colours carry on from the band's foot without a seam.
- */
-export function Footer({ onNavigate, joined = false }: { onNavigate(): void; joined?: boolean }) {
+export function Footer() {
   const { t } = useTranslation('shell');
   const [live, inView] = useInView<HTMLSpanElement>({ live: true, margin: '0px' });
   return (
-    <footer className={css.footer} data-live={inView || undefined} data-joined={joined || undefined}>
-      <div className={css.soil} style={{ '--_soil-a': v(joined ? '--wood-800' : '--earth-700'), '--_soil-b': v('--wood-800'), '--_soil-c': v('--ink-900'),
-        '--_night-a': v(joined ? '--night-900' : '--wood-800'), '--_night-b': v('--night-900') } as CSSProperties}>
+    <footer className={css.footer} data-live={inView || undefined}>
+      <div className={css.soil} style={{ '--_soil-a': v('--earth-700'), '--_soil-b': v('--wood-800'), '--_soil-c': v('--ink-900'),
+        '--_night-a': v('--wood-800'), '--_night-b': v('--night-900') } as CSSProperties}>
         <span ref={live} className={css.sentinel} aria-hidden="true" />
         {/* the page tears open again (another stretch of the same edge), with Țup's carrot patch in the turf; the burrow's
             shaft starts under it */}
-        {!joined && <Crack variant="footer" />}
+        <Crack variant="footer" />
         <svg className={css.strata} viewBox="0 0 1440 660" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
           {LAYERS.map((d, i) => <path key={i} d={`${d} V660 H0 Z`} fill={v('--ink-900')} opacity={0.06 + i * 0.03} />)}
           <g className={css.seams} stroke={v('--earth-300')} strokeWidth="2" strokeDasharray="2 14" strokeLinecap="round" opacity="0.22" fill="none">
@@ -213,7 +202,7 @@ export function Footer({ onNavigate, joined = false }: { onNavigate(): void; joi
             <path d="M0 0 m-16 0 a16 16 0 1 1 32 0 a11 11 0 1 1 -22 0 a6 6 0 1 1 12 0 a2.5 2.5 0 1 1 -5 0" />
           </g>
           {PEBBLES.map((p, i) => (
-            <g key={i} className={css.pebble} data-words={p.words || undefined}>
+            <g key={i} className={css.pebble}>
               <ellipse cx={p.x} cy={p.y} rx={p.rx} ry={p.ry} fill={v(i % 2 ? '--stone-500' : '--stone-300')} opacity="0.85" />
               <ellipse cx={p.x - p.rx * 0.3} cy={p.y - p.ry * 0.35} rx={p.rx * 0.35} ry={p.ry * 0.25} fill={v('--white')} opacity="0.35" />
             </g>
@@ -224,7 +213,7 @@ export function Footer({ onNavigate, joined = false }: { onNavigate(): void; joi
         </span>
 
         {/* Țup's burrow, in the same column as the finale's den: the tunnel from the den comes straight down into it */}
-        {!joined && <div className={css.burrowRow} aria-hidden="true">
+        <div className={css.burrowRow} aria-hidden="true">
           <span />
           <div className={css.burrow}>
             <Burrow />
@@ -240,7 +229,7 @@ export function Footer({ onNavigate, joined = false }: { onNavigate(): void; joi
             ))}
             <span className={css.sign}>{t('welcome.footerBurrow')}</span>
           </div>
-        </div>}
+        </div>
 
         <div className={css.content}>
           <p className={css.brand}>
@@ -251,11 +240,6 @@ export function Footer({ onNavigate, joined = false }: { onNavigate(): void; joi
             Poiana
           </p>
           <p className={css.made}>{t('welcome.footerMade')}</p>
-          <nav aria-label={t('welcome.footerNav')}>
-            <ul className={css.links}>
-              {LINKS.map(([to, key, icon]) => <li key={to}><Link to={to} onClick={onNavigate}><Icon name={icon} size={18} />{t(key)}</Link></li>)}
-            </ul>
-          </nav>
           <p className={css.small}>{t('welcome.benefit2')}</p>
           <p className={css.small}>© 2026 Poiana</p>
         </div>
@@ -284,11 +268,11 @@ export function Footer({ onNavigate, joined = false }: { onNavigate(): void; joi
         </div>
       </div>
       {/* by day: Țup on the turf beside his carrot patch (the Crack's carrot), watering it; outside the soil's clip */}
-      {!joined && <div className={css.gardener} aria-hidden="true">
+      <div className={css.gardener} aria-hidden="true">
         <span className={css.gTup}><span className={css.breathe}><MascotSvg who="tup" /></span></span>
         <span className={css.can}><WateringCan /></span>
         <span className={css.drops}><Drops /></span>
-      </div>}
+      </div>
     </footer>
   );
 }

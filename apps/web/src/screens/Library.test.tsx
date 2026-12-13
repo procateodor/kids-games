@@ -32,6 +32,20 @@ describe('Library (D-102: cap, slab tiles)', () => {
     expect(within(tile).getByRole('progressbar').getAttribute('aria-valuemax')).toBe('15');
   });
 
+  it('is the landing’s tile: the whole tile is its play action, with „Detalii” beside it, never inside it', async () => {
+    await renderAt('/jocuri');
+    const tile = screen.getByTestId('game-card-drumul-lui-tup');
+    const play = within(tile).getByRole('button', { name: 'Pornește Drumul lui Țup, nivelul 1' });
+    const details = within(tile).getByRole('link', { name: 'Drumul lui Țup — detalii' });
+    expect(details.textContent).toBe('Detalii');
+    // both are the tile's own children: the play action (laid over the whole tile) is empty, so nothing is nested in it
+    expect(play.parentElement).toBe(tile);
+    expect(details.parentElement).toBe(tile);
+    expect(play.children).toHaveLength(0);
+    expect(tile.querySelectorAll('a, button, input, [tabindex]')).toHaveLength(2);
+    expect(play.getAttribute('data-testid')).toBe('quick-launch-drumul-lui-tup');
+  });
+
   it('the tile’s play button launches its level at once', async () => {
     const router = await renderAt('/jocuri');
     fireEvent.click(screen.getByTestId('quick-launch-balanta-lui-martinel'));

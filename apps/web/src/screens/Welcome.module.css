@@ -11,6 +11,11 @@
   /* the page's side padding never runs under a notch or a rounded corner (viewport-fit=cover) */
   --_pl: max(var(--space-6), env(safe-area-inset-left)); --_pr: max(var(--space-6), env(safe-area-inset-right)); }
 
+/* Each band overlaps the one above by a pixel and is opaque (painted later, it covers that band's last row): at a
+   fractional position (1270 px wide, 125 % zoom) a band's clipped edge would otherwise blend with the page behind it
+   into a hairline between the bands (product owner). */
+.page > :not(:first-child) { margin-top: -1px; }
+
 /* The skip link: the first stop for the keyboard; hidden until focused, then a pill at the top left. */
 .skip { position: absolute; z-index: 10; left: max(var(--space-4), env(safe-area-inset-left)); top: max(var(--space-3), env(safe-area-inset-top));
   padding: var(--space-3) var(--space-5); border-radius: var(--r-pill); background: var(--surface-card); color: var(--text-primary);
@@ -21,8 +26,11 @@
 /* Each band below the hero is skipped by the renderer (style, layout, paint) until it comes near the screen; the
    placeholder heights are the bands' measured heights, and `auto` keeps the real one once a band has been drawn. */
 .meadow, .parade, .lounge { content-visibility: auto; }
-.meadow { position: relative; isolation: isolate; contain-intrinsic-size: auto 1300px;
-  background: radial-gradient(55% 45% at 12% 12%, var(--highlight), transparent 70%), radial-gradient(45% 40% at 88% 70%, var(--highlight), transparent 70%), var(--surface-meadow); }
+.meadow { position: relative; isolation: isolate; contain-intrinsic-size: auto 1430px;
+  /* (the plain meadow colour at the very top, where the hero's strip of meadow under the hedge, plain and textured the
+     same way, runs on into it with no visible step; the light comes in below it) */
+  background: linear-gradient(var(--surface-meadow), transparent 180px), radial-gradient(55% 45% at 12% 12%, var(--highlight), transparent 70%),
+    radial-gradient(45% 40% at 88% 70%, var(--highlight), transparent 70%), var(--surface-meadow); }
 .meadow .main { position: relative; z-index: 1; }
 :global(html[data-theme='dark']) .meadow { background: var(--surface-meadow); }
 /* the games get room: more air above the heading, between heading and cards, and below the cards */
@@ -41,6 +49,8 @@
 @keyframes headIn { from { opacity: 0; translate: 0 24px; scale: 0.92; rotate: -2deg; } }
 
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(var(--space-5), 2.4vw, var(--space-7)); }
+/* „Vezi toate jocurile”, centred under the tiles */
+.allGames { justify-self: center; }
 
 /* Section label: a quiet overline, no pill: the word in the section's ink, between two short strokes that fade out
    from a coloured dot (tint and ink are palette pairs set inline). A long label wraps into balanced, centred lines. */
@@ -118,15 +128,13 @@
 :global(html[data-reduced-motion='true']) .paradeItem:hover .paradeFace, :global(html[data-reduced-motion='true']) .paradeItem[data-lift] .paradeFace { scale: none; rotate: var(--_tilt); transform: none; }
 :global(html[data-reduced-motion='true']) .strip use[data-lift] { scale: none; rotate: var(--_tilt, 0deg); }
 
-/* The play/pause button: the keyboard's (and anyone's) way to stop the band; a glass disc at the section's bottom
-   right (R5, product owner), level with the page's side padding. */
-.pause { position: absolute; right: max(var(--_pr), calc((100% - 1320px) / 2 + var(--_pr))); bottom: var(--space-5); z-index: 2;
-  display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%;
-  border: 1px solid var(--pill-border); background: var(--pill-bg); color: var(--pill-text); box-shadow: var(--shadow-control);
-  transition: scale var(--dur-fast) var(--ease-out); }
-.pause[aria-pressed='true'] { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
-.pause:active { scale: 0.94; }
-:global(html[data-theme='contrast']) .pause { background: var(--surface-card); color: var(--text-primary); border: 2px solid var(--border-strong); }
+/* The play/pause disc (ui/PlayPause, the hero's too): the keyboard's (and anyone's) way to stop the band, at the band's
+   bottom right, inset from the window's edge. Under reduced motion the band does not move, so it has nothing to do
+   (the hero's switch stays: it is the way to start the motion again). */
+/* It sits low in the band: 8 px above the band's foot, where the hills below (Hills, flipped: the first back hill's
+   crest at the right end is 0.457 of their height down) take over, so it stands as far above that hill as the hero's
+   disc stands above the meadow (Hero.module.css). */
+.pause { --_pp-bottom: var(--space-2); }
 :global(html[data-reduced-motion='true']) .pause { display: none; }
 /* the washing line's posts (phones only; the wood is set inline) */
 .post { display: none; position: absolute; top: 18px; bottom: 0; width: 7px; border-radius: 4px 4px 0 0; pointer-events: none; }
@@ -134,8 +142,10 @@
 .post:last-of-type { right: calc(var(--_er) - 3.5px); }
 :global(html[data-theme='contrast']) .post { display: none !important; }
 
-/* ---------- The grown-ups' sections: a full-width lounge over a drifting colour backdrop (Aurora) ---------- */
-.lounge { position: relative; isolation: isolate; contain-intrinsic-size: auto 1130px; }
+/* ---------- The grown-ups' sections: a full-width lounge over a drifting colour backdrop (Aurora) ----------
+   (two lounges: „Pe scurt”, then, after „Gata de joacă?”, „Ce exersează copiii” with the news form, .loungeNews) */
+.lounge { position: relative; isolation: isolate; contain-intrinsic-size: auto 1100px; background: var(--surface-page); }
+.lounge.loungeNews { contain-intrinsic-size: auto 1220px; }
 .lounge > .main { position: relative; }
 
 /* Cards with a gradient edge (inline palette --_g1/--_g2), a 3D lean towards a mouse with a soft spotlight that follows
@@ -206,7 +216,7 @@
 /* ---------- Responsive (doc 03 §5.1) ---------- */
 @media (max-width: 1023px) {
   .page { --_pl: max(var(--space-5), env(safe-area-inset-left)); --_pr: max(var(--space-5), env(safe-area-inset-right)); }
-  .meadow { contain-intrinsic-size: auto 1490px; }
+  .meadow { contain-intrinsic-size: auto 1650px; }
   .parade { contain-intrinsic-size: auto 540px; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* An odd last tile is centred under the pair instead of hanging on the left. */
@@ -216,6 +226,7 @@
    (picture on top), so no column gets too narrow for its words; „Ce urmează” keeps its three columns. */
 @media (min-width: 600px) and (max-width: 1279px) {
   .lounge { contain-intrinsic-size: auto 1110px; }
+  .lounge.loungeNews { contain-intrinsic-size: auto 1030px; }
   .benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .benefits li:first-child { grid-column: 1 / -1; grid-row: auto; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     grid-template-rows: 1fr auto auto 1fr; column-gap: var(--space-5); align-items: center; }
@@ -228,32 +239,33 @@
 @media (min-width: 600px) and (max-width: 1023px) {
   .coming { gap: var(--space-4); }
   .coming li { padding-inline: var(--space-4); }
-  .lounge { contain-intrinsic-size: auto 1010px; }
+  .lounge { contain-intrinsic-size: auto 1050px; }
+  .lounge.loungeNews { contain-intrinsic-size: auto 950px; }
 }
 /* Phones: a tighter rhythm, one row of stickers, „Pe scurt” as compact cards (the class picture on top, the other two
    pictures beside their words) and „Ce urmează” as a row to swipe, with the next card peeking in. */
 @media (max-width: 599px) {
   .page { --_sy: 56px; --_sgap: var(--space-6); --_pl: max(var(--space-4), env(safe-area-inset-left)); --_pr: max(var(--space-4), env(safe-area-inset-right)); }
-  .meadow { contain-intrinsic-size: auto 2560px; }
+  .meadow { contain-intrinsic-size: auto 2750px; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
   .tiles > :last-child:nth-child(odd) { width: 100%; }
   .eyebrow { letter-spacing: 0.1em; }
   .eyebrow::before, .eyebrow::after { display: none; }
   /* the line runs between two posts; a sticker slides behind a post and is gone (the mask ends under each post's
-     middle, --_el/--_er), so every sticker between them reads whole. The play/pause button keeps the band's bottom
-     right, under the line, where a thumb rests (room for it below the stickers). */
+     middle, --_el/--_er), so every sticker between them reads whole. The play/pause disc keeps the band's bottom
+     right, under the line, where a thumb rests (room for it below the stickers: its 16 px inset, 44 px, 16 px). */
   .parade { --_slot: 5.5rem; --_item: 4.5rem; padding-bottom: calc(44px + 2 * var(--space-4)); contain-intrinsic-size: auto 345px;
     --_el: calc(max(var(--space-3), env(safe-area-inset-left)) + 21.5px); --_er: calc(max(var(--space-3), env(safe-area-inset-right)) + 21.5px); }
   .post { display: block; }
-  .pause { bottom: var(--space-4); }
   .marquee { --_m: linear-gradient(90deg, transparent var(--_el), var(--surface-card) calc(var(--_el) + 3px), var(--surface-card) calc(100% - var(--_er) - 3px), transparent calc(100% - var(--_er))); }
   /* contrast: no posts to slide behind, so the stickers run to the screen's edges */
   :global(html[data-theme='contrast']) .marquee { --_m: none; }
-  .lounge { contain-intrinsic-size: auto 950px; }
+  .lounge { contain-intrinsic-size: auto 1020px; }
+  .lounge.loungeNews { contain-intrinsic-size: auto 970px; }
   /* tighter seams on phones: under the last „Pe scurt” card and between „Ce exersează copiii” and the news */
   .lounge > .main { gap: calc(var(--_sy) * 1.4 - var(--space-6)); }
-  /* .adults: the first lounge („Pe scurt”), which the second lounge („Ce exersează copiii”, the news) follows; it keeps
-     room for the last card's shadow (a band with content-visibility clips its paint to its own box) */
+  /* .adults: the first lounge („Pe scurt”), which „Gata de joacă?” follows; it keeps room for the last card's shadow
+     (a band with content-visibility clips its paint to its own box) */
   .adults > .main { padding-bottom: calc(var(--_sy) - var(--space-4)); }
 
   .benefits { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }

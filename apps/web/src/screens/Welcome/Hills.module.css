@@ -1,6 +1,10 @@
 /* The rounded meadow edge between landing bands (D-098). Loops run only while the edge is on screen (data-live). */
-.hills { position: relative; height: clamp(56px, 8vw, 120px); margin: -1px 0; background: var(--_above); overflow: hidden; }
-.hills > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Below the front hill's lowest crest (81 % down) the box's own background is already the band below, and the picture
+   runs 2 px past the box's foot: at a fractional height (1270 px wide, 125 % zoom) the last row of pixels is never
+   the band above, so no hairline shows between the bands (product owner). */
+.hills { position: relative; height: clamp(56px, 8vw, 120px); margin: -1px 0; overflow: hidden;
+  background: linear-gradient(var(--_above) 85%, var(--_below) 85%); }
+.hills > svg { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 2px); display: block; }
 .hills[data-flip] > svg { scale: -1 1; }
 .tuft, .star { position: absolute; }
 /* Off screen the loops are removed, not paused: a paused loop keeps its compositor layer (R3 perf). */

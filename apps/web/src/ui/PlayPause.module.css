@@ -1,0 +1,16 @@
+/* The landing's round play/pause disc (D-098; the hero's motion switch and the sticker band's pause share it): a glass
+   disc that shows „pause” while the motion runs and „play” once it is stopped, then in the chosen violet. */
+.disc { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--pill-border); background: var(--pill-bg); color: var(--pill-text); box-shadow: var(--shadow-control);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6);
+  transition: scale var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.disc[data-stopped] { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
+.disc:active { scale: 0.94; }
+@media (hover: hover) { .disc:not([data-stopped]):hover { background: var(--selected-bg); color: var(--selected-text); } }
+:global(html[data-theme='contrast']) .disc { background: var(--surface-card); color: var(--text-primary); border: 2px solid var(--border-strong);
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (forced-colors: active) { .disc[data-stopped] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+/* Its place: the bottom right of its full-width section, measured from the window's edge (not the centred content
+   column), with an inset that keeps it off the corner and clear of a notch (product owner). A section sets
+   --_pp-bottom so that the disc stands at the same distance above the edge one sees (Hero, Welcome). */
+.corner { position: absolute; z-index: 3; right: max(clamp(16px, 3vw, 40px), env(safe-area-inset-right)); bottom: var(--_pp-bottom, clamp(16px, 3vw, 32px)); }

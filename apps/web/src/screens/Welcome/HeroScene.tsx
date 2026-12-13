@@ -75,7 +75,9 @@ const BLADES = [0, 1, 2].map((k) => Array.from({ length: 70 }, (_, i) => i).filt
   return `M${x - 3} 900Q${x + lean} ${r2(900 - h * 0.6)} ${x + lean * 2} ${900 - h}Q${x + 1} ${900 - h * 0.5} ${x + 3} 900Z`;
 }).join(''));
 
-const FAR = 'M-240 600 C -120 570 -60 560 0 560 C 200 470 380 500 560 530 C 760 562 900 470 1100 480 C 1300 490 1450 540 1600 520 C 1700 508 1780 512 1840 520';
+/* The far hills dip low on the left, under the headline's side of the sky: the copy, centred in its column (product
+   owner), keeps its lead on the sky there, not on the pale hills (there is no shade behind the words). */
+const FAR = 'M-240 600 C -120 590 -60 585 0 580 C 180 548 380 552 560 552 C 760 552 900 470 1100 480 C 1300 490 1450 540 1600 520 C 1700 508 1780 512 1840 520';
 const MID = 'M-240 650 C -140 640 -60 650 0 640 C 220 580 420 600 640 620 C 880 642 1040 570 1260 585 C 1420 596 1520 620 1600 610 C 1700 602 1780 606 1840 612';
 const NEAR = 'M-240 726 C -140 724 -60 722 0 720 C 260 690 520 700 760 705 C 980 710 1080 646 1300 636 C 1460 630 1540 652 1600 662 C 1700 668 1780 670 1840 672';
 const CLOSE = ' V1020 H-240 Z';
@@ -173,7 +175,8 @@ function Defs({ p }: { p: string }) {
       <linearGradient id={`${p}bush`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={v('--grass-500')} /><stop offset="1" stopColor={v('--grass-700')} /></linearGradient>
       <radialGradient id={`${p}leaf`} cx="0.62" cy="0.3"><stop offset="0" stopColor={v('--grass-300')} /><stop offset="0.55" stopColor={v('--grass-500')} /><stop offset="1" stopColor={v('--grass-700')} /></radialGradient>
       <linearGradient id={`${p}tint`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={v('--night-900')} stopOpacity="0" /><stop offset="0.3" stopColor={v('--night-900')} stopOpacity="0.45" /><stop offset="1" stopColor={v('--night-900')} stopOpacity="0.62" /></linearGradient>
-      <radialGradient id={`${p}scrim`} cx="0.5" cy="0.5"><stop offset="0" stopColor={v('--violet-700')} stopOpacity="0.55" /><stop offset="1" stopColor={v('--violet-700')} stopOpacity="0" /></radialGradient>
+      <radialGradient id={`${p}scrim`} cx="0.5" cy="0.5"><stop offset="0" stopColor={v('--violet-700')} stopOpacity="0.65" /><stop offset="1" stopColor={v('--violet-700')} stopOpacity="0" /></radialGradient>
+      <radialGradient id={`${p}scrimMid`} cx="0.5" cy="0.5"><stop offset="0" stopColor={v('--violet-700')} stopOpacity="0.85" /><stop offset="0.6" stopColor={v('--violet-700')} stopOpacity="0.6" /><stop offset="1" stopColor={v('--violet-700')} stopOpacity="0" /></radialGradient>
       <linearGradient id={`${p}side`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1600" y2="0">
         <stop offset="0" stopColor={v('--ink-900')} stopOpacity="0.22" /><stop offset="0.5" stopColor={v('--ink-900')} stopOpacity="0" />
         <stop offset="0.8" stopColor={v('--sun-100')} stopOpacity="0" /><stop offset="1" stopColor={v('--sun-100')} stopOpacity="0.28" />
@@ -291,8 +294,12 @@ export const HeroScene = memo(function HeroScene({ className, fit = 'bottom', cl
           <Defs p={p} />
           <rect className={css.day} width="1600" height="900" fill={`url(#${p}day)`} />
           <rect className={css.night} width="1600" height="900" fill={`url(#${p}night)`} />
-          {/* a soft scrim keeps the headline's side of the sky dark enough for white text */}
-          <ellipse className={css.day} cx="380" cy="330" rx="620" ry="380" fill={`url(#${p}scrim)`} />
+          {/* a soft scrim keeps the headline's side of the sky dark enough for white text; where the copy is centred
+              (tablets, phones) the sky deepens in the middle instead, and the sun's warm wash (below), whose sun is at
+              the crop's edge or beyond it there, is left out (HeroScene.module.css): there are no shades behind the
+              words (product owner), so the sky itself keeps them readable */}
+          <ellipse className={css.day} cx="400" cy="390" rx="680" ry="400" fill={`url(#${p}scrim)`} />
+          <ellipse className={`${css.day} ${css.scrimMid}`} cx="800" cy="330" rx="620" ry="330" fill={`url(#${p}scrimMid)`} />
         </Art>
 
         {/* night: stars in three groups that twinkle in turn, and the crescent moon */}
@@ -414,7 +421,7 @@ export const HeroScene = memo(function HeroScene({ className, fit = 'bottom', cl
 
         {/* light: a warm wash from the sun over everything, and darker corners for depth; at night everything below the sky dims */}
         <Art>
-          <rect className={css.day} width="1600" height="900" fill={`url(#${p}wash)`} />
+          <rect className={`${css.day} ${css.wash}`} width="1600" height="900" fill={`url(#${p}wash)`} />
           <rect width="1600" height="900" fill={`url(#${p}vignette)`} />
           <rect className={css.night} y="300" width="1600" height="600" fill={`url(#${p}tint)`} />
         </Art>

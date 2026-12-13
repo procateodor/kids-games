@@ -49,28 +49,11 @@
 .sign { position: absolute; left: 0; bottom: 2%; padding: var(--space-1) var(--space-3); border-radius: var(--r-sm); rotate: -4deg;
   background: var(--accent-face); color: var(--accent-label); font: var(--type-label); box-shadow: 0 var(--edge-sm) 0 var(--accent-edge); }
 
-/* joined to the closing call above: no tear and no burrow to make room for, so the words start near the top */
-.footer[data-joined] .soil { min-height: 0; }
-.footer[data-joined] .content { padding-top: var(--space-5); }
-/* the words then start where the sprout and the stones in their column are drawn: those are left out */
-.footer[data-joined] .sprout, .footer[data-joined] .pebble[data-words] { display: none; }
-:global(html[data-theme='contrast']) .footer[data-joined] .soil { box-shadow: none; }
-
 /* The words, on the darker soil */
 .content { position: relative; z-index: 1; width: min(1320px, 100%); margin: 0 auto; padding-top: clamp(190px, 18vw, 260px);
   display: grid; justify-items: start; gap: var(--space-4); }
 .brand { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; font: 800 1.75rem/1 var(--font-display); }
 .made { margin: 0; font: var(--type-body); color: var(--scene-text-soft); max-width: 40ch; }
-.links { list-style: none; margin: var(--space-2) 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
-/* glass chips with an icon, a deep tint so the 18 px label keeps AA over any soil (WCAG 1.4.3); they warm up when
-   pointed at */
-.links a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-4) 0 var(--space-3);
-  border-radius: var(--r-pill); color: var(--scene-text); font: var(--type-button-sm); text-decoration: none;
-  background: var(--glass-deep-bg); border: 1px solid var(--glass-border); transition: background-color 200ms var(--ease-out), translate 200ms var(--ease-out); }
-.links a svg { color: var(--accent-face); }
-@media (hover: hover) { .links a:hover { background: var(--accent-face); color: var(--accent-label); translate: 0 -2px; } .links a:hover svg { color: inherit; } }
-:global(html[data-theme='contrast']) .links a { color: var(--text-primary); border-color: var(--border-strong); background: transparent; }
-:global(html[data-theme='contrast']) .links a svg { color: var(--text-primary); }
 .small { margin: 0; font: var(--type-small); color: var(--scene-text-soft); text-wrap: balance; }
 
 /* Deep down: a mole runs along its winding tunnel, digs at the raw end (crumbs fly), and is back at the start for the
@@ -113,7 +96,6 @@
   .burrowRow > span:first-child { display: none; }
   .burrow { width: min(280px, 80%); }
   .content { padding-top: var(--space-4); justify-items: center; text-align: center; gap: var(--space-3); }
-  .links { justify-content: center; }
   .moleLane { left: max(6%, calc(50% - 200px)); }
 }
 /* 200 % zoom: the mole's lane shrinks to fit the screen */

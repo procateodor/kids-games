@@ -58,6 +58,23 @@ export function MeadowDecor() {
 }
 
 /**
+ * The ground's texture tile (140 × 110 px, user space): grass blades, seeds and a clover. Shared with the strip of
+ * meadow under the hero's hedge, which starts the same rows at its foot (`y="100%"`), so the texture runs on unbroken
+ * from the hero into the games band.
+ */
+export function MeadowTex({ id, y }: { id: string; y?: string }) {
+  return (
+    <pattern id={id} y={y} width="140" height="110" patternUnits="userSpaceOnUse">
+      <g stroke={v('--grass-500')} strokeWidth="2.2" strokeLinecap="round" fill="none">
+        <path d="M14 30 q2 -8 -2 -14 M18 30 q0 -9 5 -13 M86 86 q2 -8 -2 -14 M90 86 q0 -9 5 -13 M118 40 q-2 -7 1 -12 M52 100 q1 -7 -2 -11" />
+      </g>
+      <path fill={v('--grass-400')} d="M58 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M126 92a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M32.4 70a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M98.4 14a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0" />
+      <path transform="translate(70 58) scale(0.42)" fill={v('--grass-500')} d={CLOVER} />
+    </pattern>
+  );
+}
+
+/**
  * The meadow's ground (D-098): a fine, repeating texture of grass blades, clover and seeds, so the games sit on grass and
  * not on a flat tint. It fills the whole band, from the hedge to the hills that close it (R5, product owner: it used to
  * fade out under the heading and stop above the hills); it is faint enough that the heading and lead keep AA over it.
@@ -66,13 +83,7 @@ export function MeadowGround() {
   return (
     <svg className={css.ground} aria-hidden="true" focusable="false" preserveAspectRatio="none">
       <defs>
-        <pattern id="meadow-tex" width="140" height="110" patternUnits="userSpaceOnUse">
-          <g stroke={v('--grass-500')} strokeWidth="2.2" strokeLinecap="round" fill="none">
-            <path d="M14 30 q2 -8 -2 -14 M18 30 q0 -9 5 -13 M86 86 q2 -8 -2 -14 M90 86 q0 -9 5 -13 M118 40 q-2 -7 1 -12 M52 100 q1 -7 -2 -11" />
-          </g>
-          <path fill={v('--grass-400')} d="M58 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M126 92a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M32.4 70a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M98.4 14a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0" />
-          <path transform="translate(70 58) scale(0.42)" fill={v('--grass-500')} d={CLOVER} />
-        </pattern>
+        <MeadowTex id="meadow-tex" />
       </defs>
       <rect className={css.tex} width="100%" height="100%" fill="url(#meadow-tex)" />
     </svg>

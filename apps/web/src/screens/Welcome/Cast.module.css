@@ -83,8 +83,12 @@
   transform-origin: 50% 100%; opacity: 0; pointer-events: none; }
 .friend[data-live] .say { animation: var(--_lm, lm-ca-say) 42s linear calc(var(--_k) * 7s - 42s) infinite; }
 :global(html[data-reduced-motion='true']) .say[data-first] { opacity: 1; }
-.say::after { content: ''; position: absolute; left: var(--_tail); top: 100%; width: 14px; height: 14px; translate: -50% -8px; rotate: 45deg;
-  background: var(--pill-bg); border-right: 1px solid var(--pill-border); border-bottom: 1px solid var(--pill-border); }
+/* The tail: a triangle that starts just under the bubble's edge and never overlaps the glass (product owner: a square
+   half under the translucent body showed through it as a rectangle). In the contrast theme it is the edge's solid
+   colour, joined to the edge. */
+.say::after { content: ''; position: absolute; left: var(--_tail); top: calc(100% + 1px); width: 18px; height: 10px; translate: -50% 0;
+  background: var(--pill-bg); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+:global(html[data-theme='contrast']) .say::after { top: 100%; background: var(--pill-border); }
 /* Țup's bubble floats above his ear tips and to the left, its tail pointing back at him, so the ears never pierce it. */
 .say[data-side='tup'] { bottom: calc(121% + 4px); translate: -62% 0; transform-origin: 62% 100%; --_tail: 62%; }
 .say[data-side='bear'] { bottom: calc(100% + 4px); }

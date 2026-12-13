@@ -5,28 +5,30 @@
 .under { --_lm: none; position: relative; isolation: isolate; overflow: hidden; color: var(--scene-text);
   /* the same rhythm as the other sections (--_sy), plus room for the tears top and bottom */
   padding: calc(var(--_sy, 96px) + clamp(80px, 9vw, 120px)) var(--space-6);
-  background: linear-gradient(var(--_soil-a), var(--_soil-b) 55%, var(--_soil-c)); }
+  /* the page's colour in the band's first and last 3 px, under the tears (which cover them): wherever the band's edge
+     falls between two pixels, that row is the page's colour, never soil (no hairline; product owner) */
+  --_rim: linear-gradient(var(--surface-page) 3px, transparent 3px), linear-gradient(to top, var(--surface-page) 3px, transparent 3px);
+  background: var(--_rim), linear-gradient(var(--_soil-a), var(--_soil-b) 55%, var(--_soil-c)); }
 .under[data-live] { --_lm: initial; }
-/* joined to the footer below (same earth, no tear at the foot): the usual rhythm under the content */
-.under[data-joined] { padding-bottom: var(--_sy, 96px); }
-:global(html[data-theme='contrast']) .under[data-joined] { box-shadow: inset 0 3px 0 var(--border-strong); }
 .sentinel { position: absolute; inset: 0; pointer-events: none; }
-:global(html[data-theme='dark']) .under { background: linear-gradient(var(--_soil-b), var(--_soil-c) 60%, var(--_night)); }
+:global(html[data-theme='dark']) .under { background: var(--_rim), linear-gradient(var(--_soil-b), var(--_soil-c) 60%, var(--_night)); }
 :global(html[data-theme='contrast']) .under { background: var(--surface-page); color: var(--text-primary); box-shadow: inset 0 3px 0 var(--border-strong), inset 0 -3px 0 var(--border-strong); }
-:global(html[data-theme='contrast']) .crack, :global(html[data-theme='contrast']) .soil, :global(html[data-theme='contrast']) .life, :global(html[data-theme='contrast']) .pebbles, :global(html[data-theme='contrast']) .text::before,
+:global(html[data-theme='contrast']) .crack, :global(html[data-theme='contrast']) .soil, :global(html[data-theme='contrast']) .life, :global(html[data-theme='contrast']) .pebbles,
 :global(html[data-theme='contrast']) .lamp, :global(html[data-theme='contrast']) .jar, :global(html[data-theme='contrast']) .furniture { display: none; }
 
 /* the tear: page surface above and below, a lip of lighter earth with loose crumbs (still); tiles keep their shape */
-.crack { position: absolute; left: 0; top: -1px; z-index: 2; width: 100%; height: clamp(80px, 9vw, 120px); color: var(--surface-page); overflow: visible; pointer-events: none; }
-.crack[data-bottom] { top: auto; bottom: -1px; scale: -1 -1; }
+/* (2 px past the band's edge, which clips it: at a fractional position the band's first and last rows of pixels are
+   still the page's colour, so no hairline of soil shows along the tear; product owner) */
+.crack { position: absolute; left: 0; top: -2px; z-index: 2; width: 100%; height: calc(clamp(80px, 9vw, 120px) + 2px); color: var(--surface-page); overflow: visible; pointer-events: none; }
+.crack[data-bottom] { top: auto; bottom: -2px; scale: -1 -1; }
 @media (max-width: 799px) { .carrotRoot { display: none; } }
 
 .soil, .pebbles { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 :global(html[data-theme='dark']) .soil, :global(html[data-theme='dark']) .pebbles { opacity: 0.6; }
 .life { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .roots { position: absolute; left: 0; top: clamp(60px, 7vw, 100px); width: 100%; height: 160px; }
-/* glow-worms: three phases of one pulse */
-.glow { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-face); box-shadow: 0 0 14px 5px var(--accent-face); opacity: 0.6; }
+/* glow-worms: three phases of one pulse; placed like the crystals (--_x/--_y, on centred layouts --_px/--_py) */
+.glow { position: absolute; left: var(--_x); top: var(--_y); width: 9px; height: 9px; border-radius: 50%; background: var(--accent-face); box-shadow: 0 0 14px 5px var(--accent-face); opacity: 0.6; }
 .glowA { animation: var(--_lm, lm-ug-glowA) 8s var(--ease-in-out) infinite; }
 .glowB { animation: var(--_lm, lm-ug-glowB) 8s var(--ease-in-out) infinite; }
 .glowC { animation: var(--_lm, lm-ug-glowC) 8s var(--ease-in-out) infinite; }
@@ -43,13 +45,8 @@
 .inner { position: relative; z-index: 1; width: min(1240px, 100%); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center; gap: var(--space-7); }
 .text { position: relative; display: grid; justify-items: start; gap: var(--space-4); }
-/* a soft, still shade of the soil behind the words: it dims the light earth and any glow-worm under them, so the lead
-   keeps AA on the light soil near the tear (phones; WCAG 1.4.3) */
-.text::before { content: ''; position: absolute; inset: -18% -12%; z-index: -1; pointer-events: none;
-  background: radial-gradient(farthest-side, var(--scene-shadow) 30%, transparent); }
 .title { margin: 0; font: 800 clamp(2.2rem, 1.4rem + 3vw, 4rem)/1.05 var(--font-display); letter-spacing: -0.01em; }
-/* full --scene-text (not the soft tint), no text shadow: the shade behind the words keeps AA over the light soil and
-   the glow-worms (WCAG 1.4.3) */
+/* full --scene-text (not the soft tint), with no text shadow and no shade behind the words (product owner) */
 .lead { margin: 0; font: var(--type-body-lg); color: var(--scene-text); max-width: 36ch; }
 :global(html[data-theme='contrast']) .title, :global(html[data-theme='contrast']) .lead { color: var(--text-primary); }
 
@@ -99,12 +96,15 @@
 @media (max-width: 1099px) { .pantry { display: none; } }
 /* Phones and tablets: the words over the den, both centred; the tunnel out of the den still leads down to the tear. */
 @media (max-width: 899px) {
-  .under { padding: calc(var(--_sy, 72px) * 0.5 + 84px) var(--space-4); }
+  /* the words sit high in the band here, where the earth is lightest: the soil starts one shade deeper, so white keeps
+     AA on it without any shade behind the words (product owner) */
+  .under { padding: calc(var(--_sy, 72px) * 0.5 + 84px) var(--space-4);
+    background: var(--_rim), linear-gradient(var(--_soil-b), var(--_soil-b) 55%, var(--_soil-c)); }
   .inner { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: var(--space-6); }
   .text { justify-items: center; }
   .tunnelIn, .seams, .pebbles { display: none; }
   /* phones: a sticker either side of the heading and a crystal beside the den's floor; the rest stay buried */
-  .buried, .crystal { left: var(--_px); top: var(--_py); }
+  .buried, .crystal, .glow { left: var(--_px); top: var(--_py); }
   .buried { width: 40px; }
   .buried:not([data-phone]), .crystal:not([data-phone]) { display: none; }
 }

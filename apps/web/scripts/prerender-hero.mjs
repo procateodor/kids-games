@@ -55,7 +55,7 @@ try {
 /**
  * The sharing card: the hero at 1200 × 630 in the light theme, at rest (reduced motion: no entrance half-way), with the
  * logo, the headline, the line under it and Țup and Martinel, but none of its controls (tabs, theme and language pills,
- * the button, the feature chips, the motion pill). A failure keeps the card from public/og and only warns.
+ * the button, the motion switch). A failure keeps the card from public/og and only warns.
  */
 async function photographCard() {
   try {

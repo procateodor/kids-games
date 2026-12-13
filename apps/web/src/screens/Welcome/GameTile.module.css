@@ -1,11 +1,11 @@
 /* A painted tile with a pressable edge (doc 03 §6.1, depth 8). The stage sits at z-index −1 inside the tile's own
-   stacking context, so the plate stays in normal flow and the title link's ::after can cover the whole tile.
+   stacking context, so the plate stays in normal flow; on the landing one link (.cover) lies over the whole tile.
    Tilt: `transform` from --rx/--ry (useTilt); entrance, hover and press use the individual translate/scale/rotate. */
 .tile {
   position: relative; isolation: isolate; display: flex; flex-direction: column;
   padding: var(--space-4); border-radius: var(--r-xl);
   background: radial-gradient(120% 85% at 28% 0%, var(--highlight), transparent 60%), var(--_tile); color: var(--plate-text);
-  box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), inset 0 -60px 80px -56px var(--_tile-edge), var(--shadow-2), var(--shadow-control);
+  box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), var(--shadow-2), var(--shadow-control);
   margin-bottom: var(--edge-lg);
   transition: transform 160ms var(--ease-out), translate 320ms cubic-bezier(0.33, 1, 0.68, 1), box-shadow 320ms cubic-bezier(0.33, 1, 0.68, 1);
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
@@ -30,6 +30,16 @@
 .stage { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; contain: paint; }
 /* The scene is a square pinned to the top of the tile; the tile takes its height from the plate under it. */
 .lift { position: absolute; inset: 0; bottom: auto; aspect-ratio: 1; }
+/* Around the plate every tile shows its own face, whatever its scene paints there (the album's paper, a meadow): where
+   the plate starts (53.6 % of the width, like the plate's margin: a padding percentage is of the width too) the scene
+   fades into the face, behind the glass, and the face darkens into the edge at the foot. So the band around the plate
+   has the edge's colour on all six tiles, at the same inset (product owner). Still pixels only: nothing here moves.
+   At night it is toned down like the face (the scrim below: black at 0.5 × 0.3). */
+.stage::after { content: ''; position: absolute; inset: 0; padding-top: 53.6%; pointer-events: none;
+  background: linear-gradient(transparent, var(--_tile) var(--space-6)) content-box;
+  box-shadow: inset 0 -60px 80px -56px var(--_tile-edge); }
+:global(html[data-theme='dark']) .stage::after { filter: brightness(0.85); }
+:global(html[data-theme='contrast']) .stage::after { display: none; }
 .pattern {
   position: absolute; inset: 0;
   background: radial-gradient(circle, var(--highlight) 2.5px, transparent 3px) 0 0 / 26px 26px,
@@ -52,14 +62,19 @@
   -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 1px 0 var(--pill-border);
 }
 :global(html[data-theme='contrast']) .plate { -webkit-backdrop-filter: none; backdrop-filter: none; border-width: 2px; box-shadow: none; }
-/* The round play button: always visible, so a child sees what to press; it grows when the tile is pointed at. */
-.go { position: relative; grid-column: 2; grid-row: 1 / span 2; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+/* The round play button: always visible, so a child sees what to press; it grows when the tile is pointed at. Centred
+   on the plate's whole text block (title, tagline and facts), beside it. */
+.go { position: relative; grid-column: 2; grid-row: 1 / span 3; align-self: center; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
   background: var(--accent-face); color: var(--accent-label); box-shadow: 0 var(--edge-sm) 0 var(--accent-edge), var(--shadow-control);
   transition: scale 420ms cubic-bezier(0.22, 1, 0.36, 1); }
 .go svg { translate: 2px 0; }
 .go::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--accent-face); opacity: 0;
   animation: var(--_lm, lm-sc-ring) var(--_period, 7.2s) infinite; }
 .title { grid-column: 1; grid-row: 1; font: var(--type-h3); margin: 0; }
+/* The landing tile's one link, over the whole tile (above the plate); its focus ring follows the tile's corners. */
+.cover { position: absolute; inset: 0; z-index: 2; border-radius: var(--r-xl); outline: none; -webkit-tap-highlight-color: transparent; }
+.cover:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 4px; box-shadow: 0 0 0 calc(var(--focus-width) + 4px) var(--focus-halo); }
+/* The library's tile keeps its title link (stretched over the plate) beside a real play button. */
 .link { color: inherit; text-decoration: none; outline: none; }
 .link::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: var(--r-xl); }
 .link:focus-visible { outline: none; box-shadow: none; }
@@ -69,7 +84,7 @@
 
 /* Facts as in the hero's feature strip: plain text on the glass, hairline dividers, no second material. Every item
    carries its divider on the left; the list starts one gap early and clips, so the first item of each line has none. */
-.chips { grid-column: 1 / -1; grid-row: 3; list-style: none; margin: var(--space-1) 0 0 calc(-1 * var(--space-3)); padding: 0; overflow: hidden;
+.chips { grid-column: 1; grid-row: 3; list-style: none; margin: var(--space-1) 0 0 calc(-1 * var(--space-3)); padding: 0; overflow: hidden;
   display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--space-1); }
 .chips li { margin-left: -1px; padding: 0 var(--space-3); border-left: 1px solid var(--border-subtle);
   font: var(--type-small); font-weight: 700; line-height: 1.3; }
@@ -84,10 +99,10 @@
 :global(html[data-theme='dark']) .shine { --_lit: 0.5; }
 
 /* Pointed at (mouse hover, or keyboard focus anywhere in the tile): the tile rises, the play button grows. */
-.tile:focus-within { translate: 0 -6px; box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), inset 0 -60px 80px -56px var(--_tile-edge), var(--shadow-pop), var(--shadow-control); }
+.tile:focus-within { translate: 0 -6px; box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), var(--shadow-pop), var(--shadow-control); }
 .tile:focus-within .go { scale: 1.12; }
 @media (hover: hover) {
-  .tile:hover { translate: 0 -6px; box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), inset 0 -60px 80px -56px var(--_tile-edge), var(--shadow-pop), var(--shadow-control); }
+  .tile:hover { translate: 0 -6px; box-shadow: 0 var(--edge-lg) 0 var(--_tile-edge), var(--shadow-pop), var(--shadow-control); }
   .tile:hover .go { scale: 1.12; }
   .tile:hover .shine { opacity: var(--_lit); }
 }
@@ -111,6 +126,7 @@
   .tile { aspect-ratio: 100 / 33; }
   .lift { right: auto; width: 56%; }
   .plate { margin: 0 0 0 calc(56% - var(--space-4)); }
+  .stage::after { padding: 0 0 0 calc(56% - var(--space-4)); background: linear-gradient(90deg, transparent, var(--_tile) var(--space-6)) content-box; }
 }
 /* Press: the pressable travel, depth 8 → 2. */
 .tile:active { translate: 0 calc(var(--edge-lg) - 2px); box-shadow: 0 2px 0 var(--_tile-edge), var(--shadow-1), var(--shadow-control);

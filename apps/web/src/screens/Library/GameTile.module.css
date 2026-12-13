@@ -1,5 +1,5 @@
-/* A game in the library (D-102): the landing's slab tile (Welcome/GameTile.module.css, already in the first
-   stylesheet), with a real play button and the progress. Only the differences live here. */
+/* A game in the library (D-102): the landing's slab tile (SlabTile, Welcome/GameTile.module.css, already in the first
+   stylesheet), with the progress and a „Detalii” chip. Only the differences live here. */
 .tile { min-width: 0; animation: rise 480ms var(--ease-out) backwards; animation-delay: calc(var(--_i) * 90ms); }
 @keyframes rise { from { opacity: 0; translate: 0 24px; } }
 /* Reduced motion: no entrance at all. The global rule only shortens animations and keeps their delays, so with the
@@ -14,16 +14,23 @@
 .small li { white-space: nowrap; }
 .friend { position: absolute; left: 50%; top: 8%; translate: -50% 0; }
 .progress { display: block; margin-top: var(--space-2); }
-/* the round sun play button beside the words: above the stretched link, grows when the tile is pointed at */
-.go { z-index: 3; grid-column: 2; grid-row: 1 / span 4; transition: scale 420ms var(--ease-out); }
-.tile:focus-within .go { scale: 1.08; }
-@media (hover: hover) { .tile:hover .go { scale: 1.08; } }
+/* the round play disc beside the words, a size up from the landing's (64 px; 88 in classroom mode, to tap from the board) */
+.go { grid-column: 2; grid-row: 1 / span 4; width: 64px; height: 64px; }
+.go svg { width: 30px; height: 30px; }
+:global(html[data-classroom='true']) .go { width: 88px; height: 88px; }
+:global(html[data-classroom='true']) .go svg { width: 40px; height: 40px; }
 :global(html[data-theme='contrast']) .tile { box-shadow: 0 0 0 var(--border-width) var(--border-strong); margin-bottom: 0; }
 @media (max-width: 299px) { .go { grid-column: 1; grid-row: auto; justify-self: end; margin-top: var(--space-2); } }
-/* The title link's own box is at least 44 px tall (WCAG 2.5.8, as measured on the <a>; its ::after already covers the
-   whole tile): 9 px more above and below its line (22 px × 1.2 = 26.4 px; 1.375rem in classroom mode), given back by
-   negative margins, so the plate does not move. */
-.title > a { display: inline-block; padding-block: 9px; margin-block: -9px; }
+/* „Detalii” (the game's page, for the grown-ups): a glass chip on the picture's top right, above the tile's play
+   action and outside it, a 44 px target. */
+.details { position: absolute; z-index: 3; top: var(--space-3); right: var(--space-3); display: inline-flex; align-items: center; min-height: 44px;
+  padding: 0 var(--space-4); border-radius: var(--r-pill); font: var(--type-button-sm); text-decoration: none;
+  background: var(--pill-bg); color: var(--pill-text); border: 1px solid var(--pill-border);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); box-shadow: inset 0 1px 0 var(--pill-border);
+  transition: background-color var(--dur-fast) var(--ease-out); }
+@media (hover: hover) { .details:hover { background: var(--selected-bg); color: var(--selected-text); } }
+:global(html[data-theme='contrast']) .details { background: var(--surface-card); color: var(--text-primary); border: 2px solid var(--border-strong);
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* „Nou”: a small ribbon on the corner of the tile's painted face (its top left, every theme, never over the words) for
    a game not yet played here; a crown after the title of a game with every level solved. Neither moves. */
 .ribbon { position: absolute; top: var(--space-3); left: var(--space-3); z-index: 3; padding: 0 var(--space-3);

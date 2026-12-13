@@ -5,6 +5,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useSession } from '@/platform/session/sessionStore';
 import { useDevice } from '@/platform/session/deviceStore';
 import { getI18n } from '@/platform/i18n/init';
+import { HOME_STATE } from '@/app/home';
 import { ClassroomSwitch } from './ClassroomSwitch';
 import { IconButton } from './Button';
 import { Icon } from './icons/Icon';
@@ -69,7 +70,8 @@ export function AppHeader() {
     <>
       <header ref={ref} className={css.header} data-over={over || undefined} data-on-scene={over ? '' : undefined}>
         <div className={css.inner}>
-          <Link to="/jocuri/" className={css.brand} aria-label={t('nav.home')}>
+          {/* the logo opens the landing, also for a returning visitor (HOME_STATE; product owner) */}
+          <Link to="/" state={HOME_STATE} className={css.brand} aria-label={t('nav.home')}>
             <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true" focusable="false">
               <path d="M6 26 C 6 12 14 5 27 5 C 27 18 20 26 6 26 Z" fill="var(--grass-400)" />
               <path d="M6 26 C 12 20 17 15 22 10" stroke="var(--grass-700)" strokeWidth="2.5" fill="none" strokeLinecap="round" />

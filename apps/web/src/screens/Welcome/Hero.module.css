@@ -1,6 +1,6 @@
 /* The landing hero (D-098). Semantic tokens only (the scene's own colours live in HeroScene). Text over the sky uses
-   --scene-text on the sky's dark side, with no text shadow (R5: the product owner found them muddy); the lead keeps a
-   soft shade of the sky behind its words. The contrast theme turns the scene off and the same tokens become black on white.
+   --scene-text on the sky's dark side, with no text shadow and no shade behind the words (the product owner found them
+   muddy). The contrast theme turns the scene off and the same tokens become black on white.
    Motion: transforms and opacity, frozen by data-reduced-motion, paused while the hero is scrolled away (data-off). */
 .hero {
   position: relative; isolation: isolate; overflow: hidden;
@@ -22,7 +22,8 @@
   width: min(1320px, 100%); margin: 0 auto; animation: drop 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   padding: max(var(--space-4), env(safe-area-inset-top)) max(var(--space-6), env(safe-area-inset-right)) var(--space-4) max(var(--space-6), env(safe-area-inset-left)); }
 .start { display: flex; align-items: center; gap: var(--space-5); min-width: 0; }
-.logo { display: inline-flex; align-items: center; gap: var(--space-2); height: 54px; font: 800 1.75rem/1 var(--font-display); letter-spacing: -0.01em; }
+.logo { display: inline-flex; align-items: center; gap: var(--space-2); height: 54px; font: 800 1.75rem/1 var(--font-display); letter-spacing: -0.01em;
+  color: inherit; text-decoration: none; border-radius: var(--r-md); }
 .logo svg { display: block; }
 .tab { display: inline-flex; gap: var(--space-2); text-decoration: none; }
 .tab svg { flex: none; }
@@ -35,7 +36,11 @@
   padding: 0 max(var(--space-6), env(safe-area-inset-right)) 0 max(var(--space-6), env(safe-area-inset-left)); }
 /* The copy paints above the friends (z-index): where a short or zoomed screen brings them close, Țup's ears pass behind
    the button instead of over it, and every tap on it reaches it (R4 QA B1). */
-.copy { min-width: 0; display: grid; justify-items: start; gap: var(--space-5); padding-bottom: clamp(80px, 14vh, 180px); transform-origin: 0 0; z-index: 1; }
+/* The copy (eyebrow, headline, lead, button) is centred in the height of its column (product owner): the column runs
+   from the top bar down to the meadow's horizon, not to the hedge, so the lead stays on the sky, where white keeps its
+   contrast (on the pale far hills it would not, and there is no shade behind the words). */
+.copy { min-width: 0; align-self: center; display: grid; justify-items: start; gap: var(--space-5); padding-bottom: clamp(48px, 10vh, 120px);
+  transform-origin: 0 0; z-index: 1; }
 
 .eyebrow { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-5); max-width: 100%; text-wrap: balance;
   justify-self: start;
@@ -57,17 +62,13 @@
 .letter > .ripple { display: inline-block; animation: var(--_lm, lm-he-wave) 7s var(--ease-in-out) calc(var(--_i) * 90ms - 3s) infinite; }
 @keyframes pop { from { opacity: 0; translate: 0 0.5em; scale: 0.4; rotate: -12deg; } }
 
-.lead { margin: 0; max-width: 34ch; font: 600 clamp(1.15rem, 1rem + 0.5vw, 1.4rem)/1.5 var(--font-text); color: var(--scene-text);
-  animation: riseText 1000ms cubic-bezier(0.22, 1, 0.36, 1) 700ms backwards; --_rise: 90px;
-  position: relative; isolation: isolate; }
-/* The lead is body-size text over a sky that lightens towards the hills: full-strength text and a soft shade of the
-   sky behind its words keep it at 4.5:1 or more over the real pixels, at every size (R4 QA S2). The shade is a rounded
-   box with a wide feathered edge (a spread shadow, no filter), so every line's ends sit in it, not only the middle. */
-.lead::before { content: ''; position: absolute; z-index: -1; inset: 0 -0.25em; border-radius: 2em; pointer-events: none;
-  background: var(--scene-shadow); box-shadow: 0 0 1.6em 1em var(--scene-shadow); opacity: var(--_shade, 0.55); }
-/* Forced colours: no shade (backgrounds are the system's), and the headline's lines part a little, so the text
-   backplate of each letter of „Poiana!” does not cut into the line above. */
-@media (forced-colors: active) { .lead::before, .titleLead::before, .brand::before { display: none; } .title { line-height: 1.12; } }
+/* The lead is plain text on the sky, with no shade behind it (product owner): bold and at least 19.2 px, so it is large
+   text in WCAG's sense, in full --scene-text (white, the lightest there is). */
+.lead { margin: 0; max-width: 34ch; font: 700 clamp(1.2rem, 1.05rem + 0.5vw, 1.4rem)/1.5 var(--font-text); color: var(--scene-text);
+  animation: riseText 1000ms cubic-bezier(0.22, 1, 0.36, 1) 700ms backwards; --_rise: 90px; }
+/* Forced colours: the headline's lines part a little, so the text backplate of each letter of „Poiana!” does not cut
+   into the line above. */
+@media (forced-colors: active) { .title { line-height: 1.12; } }
 
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-4); animation: rise 1000ms cubic-bezier(0.22, 1, 0.36, 1) 820ms backwards; --_rise: 110px; }
 /* The main action: the sun-yellow accent button, the play icon in a white disc, a light that sweeps across it now and then. */
@@ -78,11 +79,13 @@
 .enter::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
   background: linear-gradient(105deg, transparent 35%, var(--highlight) 45%, var(--highlight) 52%, transparent 62%);
   translate: -120% 0; animation: var(--_lm, lm-he-sweep) 5.5s var(--ease-in-out) -0.5s infinite; }
-/* Pointed at or pressed, the button answers (R5): the play disc spins once with a little overshoot and the friends cheer
-   (Cast); a burst of sparkles flies out from behind it. Transforms and opacity only; nothing moves the layout. */
-.enter svg { transition: rotate 700ms cubic-bezier(0.34, 1.56, 0.64, 1), scale 300ms var(--ease-out); }
+/* Pointed at or pressed, the button answers (R5): the play disc grows a little with an overshoot (it does not spin:
+   product owner) and the friends cheer (Cast); a burst of sparkles flies out from behind it. Transforms and opacity
+   only; nothing moves the layout. */
+.enter svg { transition: scale 360ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .enter:active svg { scale: 0.88; }
-@media (hover: hover) { .enter:hover svg { rotate: 360deg; } }
+@media (hover: hover) { .enter:hover svg { scale: 1.1; } .enter:hover:active svg { scale: 0.88; } }
+:global(html[data-reduced-motion='true']) .enter svg { scale: none; }
 .actions { position: relative; }
 .burst { position: absolute; left: 50%; top: 45%; width: 0; height: 0; pointer-events: none; }
 .burst svg { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; max-width: none; opacity: 0; }
@@ -96,19 +99,11 @@
 .enter.enter:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 3px;
   box-shadow: 0 var(--depth) 0 var(--edge), 0 0 0 calc(var(--focus-width) + 6px) var(--focus-halo), 0 12px 28px var(--scene-shadow), var(--shadow-control); }
 
-.features { list-style: none; margin: 0; padding: var(--space-2); display: inline-flex; flex-wrap: wrap; align-items: center; border-radius: var(--r-lg);
-  background: var(--pill-bg); color: var(--pill-text); border: 1px solid var(--pill-border);
-  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 1px 0 var(--pill-border);
-  animation: rise 1000ms cubic-bezier(0.22, 1, 0.36, 1) 940ms backwards; --_rise: 130px; }
-.features li { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2);
-  font: var(--type-small); font-weight: 700; }
-.features li + li { border-left: 1px solid var(--border-subtle); }
-.features svg { box-sizing: content-box; padding: 5px; border-radius: 50%; background: var(--pill-selected-bg); color: var(--pill-selected-text); }
-:global(html[data-theme='contrast']) .features svg, :global(html[data-theme='contrast']) .eyebrow svg { background: transparent; color: var(--text-primary); }
+:global(html[data-theme='contrast']) .eyebrow svg { background: transparent; color: var(--text-primary); }
 
 /* On touch screens the frost is lighter: a smaller blur over the moving sky costs far less on a phone's GPU. */
 @media (pointer: coarse) {
-  .eyebrow, .features, .bar .pickers > * { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); }
+  .eyebrow, .bar .pickers > * { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); }
 }
 
 /* ---------- The friends on the meadow ---------- */
@@ -143,9 +138,14 @@
 .bushLights { animation: bushUp 1200ms cubic-bezier(0.22, 1, 0.36, 1) 500ms backwards; }
 :global(html[data-theme='dark']) .bush, :global(html[data-theme='dark']) .bushLights { filter: brightness(0.5) saturate(0.85); }
 :global(html[data-theme='contrast']) .wave { display: none; }
-/* The play/pause pill at the section's bottom right, on the hedge, level with the top bar's right edge (R5). */
-.motion { position: absolute; z-index: 3; bottom: var(--space-3); right: max(var(--space-6), env(safe-area-inset-right), calc((100% - 1320px) / 2 + var(--space-6)));
-  animation: fade 900ms var(--ease-out) 1100ms backwards; }
+/* the meadow's texture in the strip under the hedge, as faint as in the games band (MeadowDecor.module.css .tex) */
+.groundTex { opacity: 0.32; }
+:global(html[data-theme='dark']) .groundTex { opacity: 0.14; }
+/* The play/pause disc sits at the hero's bottom right, on the hedge, inset from the window's edge (PlayPause's corner,
+   like the sticker band's); it fades in with the copy. It stands as far above the meadow's edge under the hedge (at
+   its right end 0.233 of the hedge's height, less the 1 px overlap) as the band's disc stands above the band's first
+   hill (Welcome.module.css): 8 px + 0.457 × the hills' height (the same clamp) − 1 px. */
+.motion { animation: fade 900ms var(--ease-out) 1100ms backwards; --_pp-bottom: calc(6px + 0.69 * clamp(56px, 8vw, 120px)); }
 
 /* ---------- Depth with the scroll, on the compositor (D-101, R2 perf) ----------
    Where the browser runs scroll-driven animations, every `data-m` element (the scene's planes, the copy, the friends,
@@ -189,14 +189,8 @@
   .eyebrow { justify-self: center; }
   .brand { justify-self: center; }
   .lead { max-width: 40ch; }
-  .lead::before { --_shade: 0.75; }
-  /* Centred, the headline crosses the sun's rays: the lead's soft shade sits behind each of its lines too (R5, no text
-     shadow), so white and sun yellow keep 3:1 over the real pixels. */
   .titleLead { justify-self: center; }
-  .titleLead, .brand { position: relative; isolation: isolate; }
-  .titleLead::before, .brand::before { content: ''; position: absolute; z-index: -1; inset: 0.12em 0.05em 0.06em; border-radius: 0.6em; pointer-events: none;
-    background: var(--scene-shadow); box-shadow: 0 0 0.5em 0.3em var(--scene-shadow); opacity: 0.6; }
-  .actions, .features { justify-content: center; }
+  .actions { justify-content: center; }
   .cast { min-height: 0; margin-top: var(--space-5); }
   .tup [data-character] { height: 230px !important; width: auto !important; aspect-ratio: 140 / 180; }
   .martinel [data-character] { height: 252px !important; width: auto !important; aspect-ratio: 220 / 260; }
@@ -206,7 +200,6 @@
   .floater:nth-child(3) { left: 102% !important; }
 }
 @media (max-width: 599px) {
-  .motion { bottom: 2px; right: max(var(--space-4), env(safe-area-inset-right)); }
   .bar { padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) var(--space-3) max(var(--space-4), env(safe-area-inset-left)); }
   .logo { font-size: 0; gap: 0; }
   .logo svg { width: 34px; height: 34px; }
@@ -217,7 +210,6 @@
   .eyebrow { font-size: 0.875rem; padding-right: var(--space-3); margin-bottom: var(--space-3); }
   .actions { width: 100%; }
   .actions > * { flex: 1 1 100%; }
-  .features { display: none; }
   /* The friends grow with the screen's height, so a tall phone shows them big instead of empty sky. */
   .tup [data-character] { height: clamp(160px, 22svh, 214px) !important; }
   .martinel [data-character] { height: clamp(176px, 24svh, 234px) !important; }
@@ -261,16 +253,12 @@
   .bar { padding-top: max(var(--space-2), env(safe-area-inset-top)); padding-bottom: var(--space-1); }
   .content { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); justify-items: stretch; align-items: center; text-align: start; padding-top: 0; }
   .copy { justify-items: start; gap: var(--space-3); padding-bottom: var(--space-4); }
-  .features { display: none; }
   /* the eyebrow stays (it is the h1's first line, R4 QA M3), as one compact line */
   .eyebrow { margin-bottom: var(--space-2); padding-block: 2px; font-size: 0.8125rem; }
   .eyebrow svg { display: none; }
   .title { font-size: clamp(2rem, 11svh, 3rem); }
   .brand, .titleLead { justify-self: start; }
-  .motion { bottom: 2px; right: max(var(--space-3), env(safe-area-inset-right)); }
   .lead { font-size: 1rem; max-width: 38ch; }
-  /* (here the lead's line ends run over the bright hills: the shade is at full strength) */
-  .lead::before { --_shade: 1; inset: -0.15em -0.6em; }
   .actions { justify-content: flex-start; width: auto; }
   .actions > * { flex: 0 1 auto; }
   .cast { margin: 0 0 var(--space-2); align-self: end; }

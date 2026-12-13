@@ -20,6 +20,7 @@
   },
   "card": {
     "details": "{{title}} — detalii",
+    "detailsShort": "Detalii",
     "startLabel": "Pornește {{title}}, nivelul {{order}}",
     "progress": "{{done}} din {{total}} rezolvate",
     "matching_one": "{{count}} nivel potrivit",

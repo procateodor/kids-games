@@ -20,6 +20,7 @@
   },
   "card": {
     "details": "{{title}} — details",
+    "detailsShort": "Details",
     "startLabel": "Start {{title}}, level {{order}}",
     "progress": "{{done}} of {{total}} solved",
     "matching_one": "{{count}} matching level",

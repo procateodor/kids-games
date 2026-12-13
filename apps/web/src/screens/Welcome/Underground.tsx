@@ -20,7 +20,8 @@ import css from './Underground.module.css';
  */
 const v = (n: string) => `var(${n})`;
 const px = (o: Record<string, string | number>) => o as CSSProperties;
-const GLOWWORMS = [[6, 44], [14, 78], [27, 58], [44, 86], [58, 26], [69, 80], [86, 30], [95, 64]] as const;
+/** Glow-worms: x %, y % of the band, and where the words are centred over the soil (under 900 px) a place clear of them. */
+const GLOWWORMS: ReadonlyArray<readonly [number, number, number?, number?]> = [[6, 44], [14, 78], [27, 58], [44, 86], [58, 26, 10, 36], [69, 80], [86, 30], [95, 64]];
 /*
  * Crystals, buried stickers and pebbles share one system: x and y in percent of the band, so none can land on another
  * at any width (the pebbles used to be in the soil picture's own units, which slice-scale differently). On wide screens
@@ -343,16 +344,12 @@ function Jar() {
   );
 }
 
-/**
- * `joined`: the footer follows directly, in the same earth, so the band's tear does not close at its foot and the tunnel
- * out of the den is left out (the footer has no burrow for it to lead to then).
- */
-export function Underground({ sectionRef, shown, onEnter, joined = false }: { sectionRef: Ref<HTMLElement>; shown: boolean; onEnter(): void; joined?: boolean }) {
+export function Underground({ sectionRef, shown, onEnter }: { sectionRef: Ref<HTMLElement>; shown: boolean; onEnter(): void }) {
   const { t } = useTranslation('shell');
   const [live, inView] = useInView<HTMLSpanElement>({ live: true, margin: '0px' });
   const jar = `jar${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
-    <section ref={sectionRef} className={css.under} data-reveal data-shown={shown || undefined} data-live={inView || undefined} data-joined={joined || undefined} aria-labelledby="ready-title"
+    <section ref={sectionRef} className={css.under} data-reveal data-shown={shown || undefined} data-live={inView || undefined} aria-labelledby="ready-title"
       style={px({ '--_soil-a': v('--earth-500'), '--_soil-b': v('--earth-700'), '--_soil-c': v('--wood-800'), '--_night': v('--night-900'),
         '--_den-a': v('--wood-600'), '--_den-b': v('--wood-800'), '--_lamp': v('--sun-400') })}>
       <span ref={live} className={css.sentinel} aria-hidden="true" />
@@ -367,7 +364,7 @@ export function Underground({ sectionRef, shown, onEnter, joined = false }: { se
           </g>
         </svg>
         <Pantry jar={jar} />
-        {GLOWWORMS.map(([x, y], i) => <span key={i} className={`${css.glow} ${GLOW(i)}`} style={px({ left: `${x}%`, top: `${y}%` })} />)}
+        {GLOWWORMS.map(([x, y, pxx = x, pyy = y], i) => <span key={i} className={`${css.glow} ${GLOW(i)}`} style={px({ '--_x': `${x}%`, '--_y': `${y}%`, '--_px': `${pxx}%`, '--_py': `${pyy}%` })} />)}
         {CRYSTALS.map((c, i) => (
           <span key={i} className={css.crystal} data-phone={c.p ? '' : undefined} style={{ ...spot(c), scale: c.s }}>
             <svg viewBox="0 0 40 50" focusable="false">
@@ -389,7 +386,7 @@ export function Underground({ sectionRef, shown, onEnter, joined = false }: { se
         </div>
         <div className={css.denWrap} aria-hidden="true">
           <Tunnel d="M60 0 C 60 320 80 520 160 660 C 215 760 240 830 250 900" />
-          {!joined && <Tunnel out d="M34 0 C 40 70 110 96 146 150 C 170 186 176 236 176 300 V900" />}
+          <Tunnel out d="M34 0 C 40 70 110 96 146 150 C 170 186 176 236 176 300 V900" />
           <div className={css.den}>
             <span className={css.lamp} />
             <DenFurniture jar={jar} />
@@ -404,7 +401,7 @@ export function Underground({ sectionRef, shown, onEnter, joined = false }: { se
           </div>
         </div>
       </div>
-      {!joined && <Crack variant="bottom" />}
+      <Crack variant="bottom" />
     </section>
   );
 }

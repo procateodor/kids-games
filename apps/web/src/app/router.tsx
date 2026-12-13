@@ -17,6 +17,7 @@ import { useSession } from '@/platform/session/sessionStore';
 import { useDevice } from '@/platform/session/deviceStore';
 import { reloadAfterPreloadError } from './preloadReload';
 import { useRouteFocus } from './useRouteFocus';
+import { isHomeState } from './home';
 
 /** Platform build only (doc 15 §3): the adult area and, in account mode, the session's background effects. */
 const PLATFORM = import.meta.env.VITE_PLATFORM === 'on';
@@ -90,11 +91,14 @@ function Root() {
 /**
  * `/` without a loader (D-101): a route with a loader renders nothing on the first pass, which cleared the pre-rendered
  * hero for a few blank frames. The landing decides on mount, as the loader did, whether a returning visitor goes to the
- * library; reading the flag once keeps a click that marks the welcome as seen on its way.
+ * library; reading the flag once keeps a click that marks the welcome as seen on its way. The logo (the header's and
+ * the hero's) links here with the `home` state: that always shows the landing, also to a returning visitor, while
+ * opening `/` by its address still takes them to the games (product owner).
  */
-function Landing() {
+export function Landing() {
+  const home = isHomeState(useLocation().state);
   const [welcomed] = useState(() => useSettings.getState().welcomed);
-  return welcomed ? <Navigate to="/jocuri/" replace /> : <Welcome />;
+  return welcomed && !home ? <Navigate to="/jocuri/" replace /> : <Welcome />;
 }
 
 export const routes = [

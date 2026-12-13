@@ -5,6 +5,8 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { Icon } from '@/ui/icons/Icon';
+import { buttonClass } from '@/ui/Button';
+import { PlayPauseButton, playPauseCorner } from '@/ui/PlayPause';
 import { games, levelIndex, levelsOf } from '@/platform/catalog/catalog';
 import { GameTile } from './Welcome/GameTile';
 import { Diorama, DIORAMA_PERIOD, loadDioramas } from './Welcome/Diorama';
@@ -218,6 +220,8 @@ export function Welcome() {
             <GameTile index={ordered.length} to="/album/" title={t('welcome.albumTitle')} tagline={t('welcome.albumTagline')} open={t('welcome.tileOpen')}
               chips={[t('common:count.sticker', { count: PARADE.length })]} face="--ear-pink" edge="--dir-left" scene={<Diorama kind="album" />} period={DIORAMA_PERIOD.album} onOpen={markSeen} />
           </div>
+          {/* the whole library, centred under the tiles (product owner) */}
+          <Link to="/jocuri/" className={`${buttonClass('secondary', 'md')} ${css.allGames}`} onClick={markSeen}>{t('welcome.gamesAll')}<Icon name="next" size={20} /></Link>
         </section>
         </div>
         {/* the band's own foot: its grass texture runs on behind the hills (R5) */}
@@ -266,11 +270,8 @@ export function Welcome() {
           <span className={css.post} style={POST} aria-hidden="true" />
           <span className={css.post} style={POST} aria-hidden="true" />
           </div>
-          {/* play/pause at the band's bottom right (R5, product owner) */}
-          <button type="button" className={css.pause} aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-            <Icon name={paused ? 'play' : 'pause'} size={22} />
-            <span className="visually-hidden">{t('welcome.paradePause')}</span>
-          </button>
+          {/* play/pause at the band's bottom right, inset from the window's edge: the hero's disc, in the same place (product owner) */}
+          <PlayPauseButton stopped={paused} pressed={paused} label={t('welcome.paradePause')} className={`${playPauseCorner} ${css.pause}`} onClick={() => setPaused((p) => !p)} />
         </section>
         <Hills above="var(--violet-500)" below="var(--surface-page)" layers={['var(--violet-300)']} flip />
         </>}
@@ -300,8 +301,13 @@ export function Welcome() {
         </div>
         </div>}
 
-        {/* ---------- New games and news share one backdrop with floating shapes ---------- */}
-        {stage > 3 && <div className={css.lounge}>
+        {/* ---------- „Gata de joacă?”: a peek under the glade, right after the grown-ups' section, torn open at its top
+             and closed again at its foot; a tunnel leads down from the den, under the next sections, into the footer's
+             burrow ---------- */}
+        {stage > 3 && <Underground sectionRef={readyRef} shown={readyShown} onEnter={enter} />}
+
+        {/* ---------- „Ce exersează copiii” and the news share one backdrop with floating shapes ---------- */}
+        {stage > 4 && <div className={`${css.lounge} ${css.loungeNews}`}>
         <Aurora />
         <div className={css.main}>
         {/* ---------- „Ce exersează copiii”: three of the games at a glance, each card a way into its game (no promises
@@ -340,21 +346,16 @@ export function Welcome() {
           )}
         </section>
 
-        {/* ---------- News: same heading style as the section above; no form until sign-up is real (D-102), just where
-             new games appear and a link to them. Not in the account build, which has its own adult pages (D-100). ---------- */}
+        {/* ---------- News: same heading style as the section above; the sign-up form, nothing sent or kept (D-098).
+             Not in the account build, which has its own adult pages (D-100). ---------- */}
         {import.meta.env.VITE_PLATFORM !== 'on' && (
           <News head={{ section: css.sectionHead, eyebrow: css.eyebrow, h2: css.h2, lead: css.sectionLead }} />
         )}
         </div>
         </div>}
 
-        {/* ---------- „Gata de joacă?”, the closing call: a peek under the glade, just before the footer. The two are one
-             stretch of earth (joined): the band's tear does not close and the footer's does not open again, and the
-             den is the only burrow (the footer leaves its own out), so the page ends once ---------- */}
-        {stage > 4 && <Underground sectionRef={readyRef} shown={readyShown} onEnter={enter} joined />}
-
       </main>
-      {stage > 5 && <Footer onNavigate={markSeen} joined />}
+      {stage > 5 && <Footer />}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { Button } from '@/ui/Button';
 import { Icon, type IconName } from '@/ui/icons/Icon';
 import { LanguageSwitch } from '@/ui/LanguageSwitch';
 import { MotionSwitch } from '@/ui/MotionSwitch';
+import { playPauseCorner } from '@/ui/PlayPause';
 import { MOTIFS } from '@/ui/stickers';
 import { ThemeSwitch } from '@/ui/ThemeSwitch';
 import { useQuietNotices } from '@/ui/Toast';
@@ -12,17 +13,18 @@ import pill from '@/ui/ScenePill.module.css';
 import { HeroScene } from './HeroScene';
 import { useInView, useSceneMotion } from './motion';
 import { Cast } from './Cast';
+import { MeadowTex } from './MeadowDecor';
+import { HOME_STATE } from '@/app/home';
 import css from './Hero.module.css';
 
 /*
  * The landing hero (D-098): a painted glade that follows the colour theme (day sun or night moon), the headline
  * straight on the sky's dark side, a sun-yellow „Intră în poiană”, and Țup and Martinel standing on the meadow.
  * The top bar holds the logo, glass tabs to the games, album and progress, and the theme and language pills; the motion
- * pill, which stops every animation on the page (WCAG 2.2.2, R4), sits at the hero's bottom right (R5). Painted colours are inline palette tokens; text is semantic.
+ * switch, which stops (and restarts) every animation on the page (WCAG 2.2.2, R4), sits at the hero's bottom right. Painted colours are inline palette tokens; text is semantic.
  * `data-og-hide` marks the controls that the sharing card leaves out (scripts/prerender-hero.mjs photographs the hero):
  * `keep` keeps their place, `drop` lets the copy close up.
  */
-const FEATURES = [['check', 'welcome.featureAds'], ['offline-ready', 'welcome.featureOffline'], ['teacher', 'welcome.featureBoard']] as const satisfies ReadonlyArray<readonly [IconName, string]>;
 // Soap bubbles drift over the meadow, each carrying one of the stickers' toys (R4 art: round sticker badges floating in
 // the sky read as unexplained UI badges). The number block floats left of Țup, clear of both speech bubbles. Wider
 // screens only: a phone's crop has no free sky for them (Hero.module.css).
@@ -73,6 +75,32 @@ function HedgeRow({ m, className, children }: { m?: string; className?: string; 
   return m ? <div data-m={m} className={css.row}>{art}</div> : art;
 }
 
+/** The meadow's wavy edge under the hedge, in units of the hedge's box (0–1; it was M0 120 V100 C 240 86 … of 1440 × 120). */
+const GROUND = 'M0 1V0.8333C0.1667 0.7167 0.3333 0.7 0.5 0.8C0.6667 0.9 0.8333 0.8833 1 0.7667V1Z';
+
+/**
+ * The strip of meadow at the hero's foot, under the hedge: the games band's colour and its texture (MeadowTex), whose
+ * rows start at the strip's foot, so the pattern runs on into the band below with no plain band between (product
+ * owner). The wave is a clip in the box's own units, so the texture keeps its size at any width (no stretching).
+ */
+function MeadowStrip() {
+  const id = `ms${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  return (
+    <div className={css.ground}>
+      <svg focusable="false">
+        <defs>
+          <clipPath id={`${id}c`} clipPathUnits="objectBoundingBox"><path d={GROUND} /></clipPath>
+          <MeadowTex id={`${id}t`} y="100%" />
+        </defs>
+        <g clipPath={`url(#${id}c)`}>
+          <rect width="100%" height="100%" fill="currentColor" />
+          <rect className={css.groundTex} width="100%" height="100%" fill={`url(#${id}t)`} />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 // The eyebrow is the h1's first line: the search phrase („Jocuri educative pentru copii de 3–10 ani”) belongs to the
 // page's main heading; it still looks like the frosted chip above the greeting (D-101). A visually hidden „. ” ends it,
 // so the heading's text (what search engines and copy-paste read) is two sentences, not „…3–10 ani Bun venit…”.
@@ -119,19 +147,22 @@ export function Hero({ onEnter, onNavigate }: { onEnter(): void; onNavigate(): v
     for (const a of el.getAnimations({ subtree: true })) if (a.timeline === document.timeline) a.currentTime = dt;
   }, [stageRef]);
 
+  const toTop = () => window.scrollTo({ top: 0, behavior: document.documentElement.dataset.reducedMotion === 'true' ? 'auto' : 'smooth' });
+
   return (
     <section ref={(el) => { stageRef.current = el; liveRef(el); castRef(el); }} className={css.hero} data-off={live ? undefined : ''} aria-labelledby="welcome-title">
       <HeroScene />
 
       <div className={css.bar}>
         <div className={css.start}>
-          <span className={css.logo}>
+          {/* the logo links home, like the header's (here it only brings the page back to its top) */}
+          <Link to="/" state={HOME_STATE} className={css.logo} aria-label={t('nav.home')} onClick={toTop}>
             <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true" focusable="false">
               <path d="M6 26 C 6 12 14 5 27 5 C 27 18 20 26 6 26 Z" fill="var(--grass-400)" />
               <path d="M6 26 C 12 20 17 15 22 10" stroke="var(--grass-700)" strokeWidth="2.5" fill="none" strokeLinecap="round" />
             </svg>
             Poiana
-          </span>
+          </Link>
           <nav className={`${pill.pill} ${css.nav}`} aria-label={t('nav.label')} data-og-hide="keep">
             {NAV.map(([to, key, icon]) => (
               <Link key={to} to={to} className={`${pill.text} ${css.tab}`} onClick={onNavigate}><Icon name={icon} size={18} />{t(key)}</Link>
@@ -157,9 +188,6 @@ export function Hero({ onEnter, onNavigate }: { onEnter(): void; onNavigate(): v
               ))}
             </span>
           </div>
-          <ul className={css.features} data-og-hide="drop">
-            {FEATURES.map(([icon, key]) => <li key={key}><Icon name={icon} size={18} />{t(key)}</li>)}
-          </ul>
         </div>
 
         <div className={css.cast} data-m="cast" aria-hidden="true">
@@ -178,11 +206,11 @@ export function Hero({ onEnter, onNavigate }: { onEnter(): void; onNavigate(): v
       <div className={css.wave} aria-hidden="true">
         {BUSHES.map(([d, c]) => <HedgeRow key={c} m="bush" className={css.bush}><path d={d} fill={`var(${c})`} /></HedgeRow>)}
         <HedgeRow m="lights" className={css.bushLights}><path d={LIGHTS} fill="var(--grass-400)" /></HedgeRow>
-        <HedgeRow className={css.ground}><path d="M0 120 V100 C 240 86 480 84 720 96 C 960 108 1200 106 1440 92 V120 Z" fill="currentColor" /></HedgeRow>
+        <MeadowStrip />
       </div>
-      {/* the hero's play/pause: it stops every animation on the page (WCAG 2.2.2); at the section's bottom right, like
-           the sticker band's (R5, product owner) */}
-      <div className={css.motion} data-og-hide="drop"><MotionSwitch /></div>
+      {/* the hero's play/pause: it stops every animation on the page (WCAG 2.2.2) and starts them again; at the
+           section's bottom right, inset from the window's edge, the same disc and place as the sticker band's (product owner) */}
+      <div className={`${playPauseCorner} ${css.motion}`} data-og-hide="drop"><MotionSwitch /></div>
     </section>
   );
 }
