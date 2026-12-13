@@ -13,8 +13,9 @@
 .small li { white-space: nowrap; }
 .friend { position: absolute; left: 50%; top: 8%; translate: -50% 0; }
 .progress { display: block; margin-top: var(--space-2);
-  /* always there, 0 included (D-109); the track a translucent tint, so it takes the shade of the card under it (D-110) */
-  --progress-track: var(--track-tint); --progress-fill: var(--_tile-edge); }
+  /* always there, 0 included (D-109); in the card's own colour (D-117): the track the card's face, the fill the brightest
+     shade of the same colour (set inline from the face, gameArt `fillOf`) */
+  --progress-track: var(--_tile); --progress-fill: var(--_fill, var(--_tile-edge)); }
 :global(html[data-theme='contrast']) .tile { box-shadow: 0 var(--edge-lg) 0 var(--border-strong); }
 
 /* „Detalii” (the game's page, for the grown-ups): a glass ButtonLink on the picture's top right, above the tile's play

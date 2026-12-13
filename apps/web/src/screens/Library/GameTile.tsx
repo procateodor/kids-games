@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import type { GameDefinition } from '@/platform/catalog/catalog';
@@ -6,7 +6,7 @@ import type { LevelIndexEntry } from '@/platform/catalog/types';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { CharacterRenderer, type CharacterId } from '@/engine-kit/characters/CharacterRenderer';
 import { ProgressBar } from '@/ui/Progress';
-import { GameScene, edgeOf, hasScene } from './gameArt';
+import { GameScene, edgeOf, fillOf, hasScene } from './gameArt';
 import { SlabTile, slabCover } from '@/ui/SlabTile';
 import { Tag, TagList } from '@/ui/Tag';
 import { ButtonLink } from '@/ui/Button';
@@ -66,7 +66,7 @@ export function GameTile({ game, target, levels, progress, index, fresh = false,
       rows={<>
         <TagList variant="plain" items={meta} className={css.small} />
         {'completed' in progress && (
-          <span className={css.progress}>
+          <span className={css.progress} style={{ '--_fill': `var(${fillOf(game.cover.background)})` } as CSSProperties}>
             <ProgressBar value={progress.completed} max={progress.total} showValue
               label={t('card.progress', { done: progress.completed, total: progress.total })} />
           </span>

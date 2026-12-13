@@ -6,7 +6,10 @@
 .tab { composes: pressable neutral from './pressable.module.css';
   --_button-h: 56px; --depth: var(--edge-md);
   flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
-  min-height: var(--_button-h); padding: var(--space-1) var(--space-4) var(--space-1) var(--space-3); text-align: left; }
+  min-height: var(--_button-h); padding: var(--space-1) var(--space-4) var(--space-1) var(--space-3); text-align: left;
+  /* the press moves (sink and edge); the colours do not fade, so choosing a tab never shows a half-violet face with a
+     grey line (the face's fade was slower than the line's) */
+  transition: translate var(--dur-press) var(--ease-press), box-shadow var(--dur-press) var(--ease-press); }
 .glass .tab { --face: var(--pill-bg); --label: var(--pill-text); box-shadow: inset 0 0 0 1px var(--pill-border); margin-bottom: 0;
   -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); }
 .glass .tab:active:not(:disabled) { translate: none; scale: 0.96; box-shadow: inset 0 0 0 1px var(--pill-border); }
@@ -14,7 +17,8 @@
 .glass .tab::before { display: none; }
 @media (pointer: coarse) { .glass .tab { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); } }
 :global(html[data-theme='contrast']) .glass .tab { -webkit-backdrop-filter: none; backdrop-filter: none; }
-.tab.tab[aria-selected='true'], .tab.tab[aria-checked='true'] { --face: var(--action-face); --face-hover: var(--action-face-hover); --edge: var(--action-edge); --label: var(--action-label); --_line: transparent; background: var(--face); }
+.tab.tab[aria-selected='true'], .tab.tab[aria-checked='true'] { --face: var(--action-face); --face-hover: var(--action-face-hover); --edge: var(--action-edge); --label: var(--action-label); --_line: transparent; background: var(--face);
+  transition: translate var(--dur-press) var(--ease-press); }   /* becoming chosen: violet at once, face and edge together */
 @media (hover: hover) { .tab.tab[aria-selected='true']:hover, .tab.tab[aria-checked='true']:hover { background: var(--face-hover); } }
 .glass .tab.tab[aria-selected='true'], .glass .tab.tab[aria-checked='true'] { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .glyph { display: grid; place-items: center; flex: none; }
