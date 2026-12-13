@@ -7,7 +7,7 @@ import { retryPendingSignOut, signOut } from './signOut';
 import type { AuthError} from './authApi';
 import { signInPassword } from './authApi';
 import { queryClient } from '@/platform/api/queryClient';
-import { useProgress } from '@/platform/progress/progressStore';
+import { loadClass, useProgress } from '@/platform/progress/progressStore';
 import { useSettings } from '@/platform/settings/settingsStore';
 
 const server = setupServer();
@@ -134,6 +134,7 @@ describe('sign-out (doc 11 A.11)', () => {
     // The device plays for a synced class, whose progress is in memory.
     const synced = '0190a3b4-0000-7000-8000-000000000001';
     useSettings.getState().set('activeClassId', synced);
+    await loadClass(synced, 'Grupa mare');                   // the store saves under the synced class's key now
     const syncedAttempt = { ...kept.history[0]!, outcome: 'completed' as const, id: '0190a3b4-0000-7000-8000-0000000000bb' };
     useProgress.setState({ profile: { id: synced, name: 'Grupa mare' }, history: [syncedAttempt] });
     try {
@@ -147,6 +148,29 @@ describe('sign-out (doc 11 A.11)', () => {
       expect(useSession.getState().profile).toBeNull();
       expect(queryClient.getQueryData(['me'])).toBeUndefined();
     } finally { s1.mockRestore(); s2.mockRestore(); }
+  });
+
+  it('never overwrites the local class\'s stored progress when reloading it fails', async () => {
+    server.use(http.post('*/api/auth/sign-out', () => HttpResponse.json({ success: true })));
+    // One module graph for the test and for sign-out's own dynamic imports (an earlier test resets the modules).
+    vi.resetModules();
+    const { signOut } = await import('./signOut');
+    const { loadClass, useProgress } = await import('@/platform/progress/progressStore');
+    const { useSettings } = await import('@/platform/settings/settingsStore');
+    const synced = '0190a3b4-0000-7000-8000-000000000001';
+    useSettings.getState().set('activeClassId', synced);
+    await loadClass(synced, 'Grupa mare');                   // the store saves under the synced class's key now
+    useProgress.setState({ profile: { id: synced, name: 'Grupa mare' }, history: [] });
+    // The real switch runs; only its reload of the local class fails, once (storage hiccup).
+    const spy = vi.spyOn(useProgress.persist, 'rehydrate').mockRejectedValueOnce(new Error('storage unavailable'));
+    try {
+      expect(await signOut()).toBe(true);
+      const stored = JSON.parse(localStorage.getItem('poiana.progress.v1') ?? '{}') as { state?: typeof kept };
+      expect(stored.state?.history.map((h) => h.id)).toEqual(kept.history.map((h) => h.id));
+      expect(useSettings.getState().activeClassId).toBe('local');
+      expect(useProgress.getState().profile.id).toBe('local');
+      expect(ACCOUNT_KEYS.map((k) => localStorage.getItem(k))).toEqual(ACCOUNT_KEYS.map(() => null));
+    } finally { spy.mockRestore(); }
   });
 
   it('counts a session the server already ended as signed out', async () => {

@@ -27,19 +27,24 @@ export async function signOut(): Promise<boolean> {
   let reached = true;
   try { await signOutServer(); } catch (e) { reached = !(e instanceof AuthError && e.failure === 'network'); }
   // Each step below runs even if an earlier one fails (storage unavailable, say): a sign-out never stops half-way
-  // with the account's keys or session left on the device. If the local class cannot be loaded, the synced class
-  // still leaves memory and the device plays for the local class again.
-  await classes?.switchClass('local').catch(async () => {
-    useSettings.getState().set('activeClassId', 'local');
-    await dropToLocalClass(useSettings.getState().className);
-  });
-  removeSyncedClasses();
-  for (const k of ACCOUNT_KEYS) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
-  (await import('@/platform/sync/outbox').catch(() => null))?.forgetMemory();
-  // Nothing beyond the free levels stays, and no plus level either (doc 18 §6).
-  await (await import('@/platform/entitlements/renew').catch(() => null))?.clearEntitlements().catch(() => {});
-  queryClient.clear();
-  useSession.getState().clear(!reached);
+  // with the account's keys, session or cached data left on the device. If the local class cannot be loaded, the
+  // synced class still leaves memory and the device plays for the local class again.
+  try {
+    await classes?.switchClass('local').catch(async () => {
+      try {
+        useSettings.getState().set('activeClassId', 'local');
+        await dropToLocalClass(useSettings.getState().className);
+      } catch { /* storage unavailable: the rest of the sign-out still runs */ }
+    });
+    removeSyncedClasses();
+  } finally {
+    for (const k of ACCOUNT_KEYS) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
+    try { (await import('@/platform/sync/outbox').catch(() => null))?.forgetMemory(); } catch { /* ignore */ }
+    // Nothing beyond the free levels stays, and no plus level either (doc 18 §6).
+    await (await import('@/platform/entitlements/renew').catch(() => null))?.clearEntitlements().catch(() => {});
+    queryClient.clear();
+    useSession.getState().clear(!reached);
+  }
   return reached;
 }
 

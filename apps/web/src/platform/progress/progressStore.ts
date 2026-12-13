@@ -203,19 +203,30 @@ export const useProgress = create<ProgressStore>()(
  */
 export async function loadClass(id: string, name: string): Promise<void> {
   if (useProgress.getState().profile.id === id && current.id === id) return;
+  const before = current;
   current = { id, name };
   useProgress.persist.setOptions({ name: progressKey(id) });
-  await useProgress.persist.rehydrate();
+  try {
+    await useProgress.persist.rehydrate();
+  } catch (e) {
+    // Not loaded: the store keeps writing where its memory came from, never into the class it failed to load.
+    current = before;
+    useProgress.persist.setOptions({ name: progressKey(before.id) });
+    throw e;
+  }
 }
 
 /**
  * Sign-out's fallback when the local class could not be loaded (storage unavailable): the class held before leaves
- * memory at once, so nothing of the signed-out account stays on screen. Its empty state is written under that class's
- * key, which sign-out deletes next; then the store points at the local class again and reloads it if it can (the
- * local class's own storage is never overwritten here).
+ * memory at once, so nothing of the signed-out account stays on screen. The emptied state is written only under a
+ * throwaway key, removed at once (and by sign-out's sweep of `poiana.progress.v1:*`), so no class's stored progress
+ * is overwritten, the local class's least of all; then the store points at the local class and reloads it if it can.
  */
 export async function dropToLocalClass(name: string): Promise<void> {
+  const scratch = `${PROGRESS_KEY}:signing-out`;
+  useProgress.persist.setOptions({ name: scratch });
   useProgress.setState({ ...emptyProgress(name), resetAt: null });
+  try { localStorage.removeItem(scratch); } catch { /* storage unavailable: the sweep tries again */ }
   current = { id: 'local', name };
   useProgress.persist.setOptions({ name: PROGRESS_KEY });
   await useProgress.persist.rehydrate().catch(() => {});
