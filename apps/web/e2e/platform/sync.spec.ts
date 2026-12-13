@@ -79,7 +79,7 @@ test('a level played offline on device A is seen on device B once A is online', 
   await chooseClass(b.page, 'Grupa mare');
   await b.page.goto('/progres');
   await expect(b.page.getByTestId('synced-class-name')).toContainText('Grupa mare');
-  await expect(b.page.getByText('Progresul acestei clase este salvat pe acest dispozitiv și în contul tău.')).toBeVisible();
+  await expect(b.page.getByText('Progresul acestei clase este salvat pe acest dispozitiv și în contul dumneavoastră.')).toBeVisible();
   await expect(b.page.getByTestId('report-row-nav-01')).toBeVisible();
   await expect(b.page.getByTestId('report-reset')).toHaveCount(0);                  // „Șterge progresul” only for the local class
   // In classroom mode the badge is hidden.

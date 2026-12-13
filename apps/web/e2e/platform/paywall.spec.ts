@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { openLevel } from '../support/play';
+import { LEVELS } from '../support/catalog';
 import { fromNetwork, identity, passGate, platformOnly, signIn, verifiedAdult } from './support';
 
 /**
@@ -10,6 +11,8 @@ import { fromNetwork, identity, passGate, platformOnly, signIn, verifiedAdult } 
 platformOnly();
 
 const GAMES = ['drumul-lui-tup', 'balanta-lui-martinel'];
+// The offline pack holds every plus level of every game, not only the two games counted on screen.
+const PLUS_LEVELS = LEVELS.filter((l) => l.access === 'plus').length;
 
 const settled = (page: Page) => page.addInitScript(() => {
   if (!localStorage.getItem('poiana.settings.v1')) {
@@ -122,7 +125,7 @@ test('free: 16 open and 14 locked; the trial opens all 30; the pack plays offlin
   await page.goto('/planuri');
   await passGate(page);
   await page.getByRole('button', { name: 'Descarcă pentru offline' }).click();
-  await expect(page.getByTestId('pack-saved')).toContainText('14 niveluri salvate');
+  await expect(page.getByTestId('pack-saved')).toContainText(`${PLUS_LEVELS} niveluri salvate`);
   await ctx.setOffline(true);
   await openLevel(page, 'drumul-lui-tup', 'nav-15');
   await openLevel(page, 'balanta-lui-martinel', 'bal-14');

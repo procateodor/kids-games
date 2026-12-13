@@ -36,11 +36,15 @@ export function AccountHome() {
   const me = useMe(!!profile || !paired);
   const [saved, setSaved] = useState(false);
   const [resent, setResent] = useState(false);
+  // While signing out the session empties before the handler navigates: hold a loader, or the guard below would send
+  // the adult to the sign-in page instead of back to the games.
+  const [leaving, setLeaving] = useState(false);
   const form = useForm({ resolver: zodResolver(nameForm), values: { name: me.data?.name ?? profile?.name ?? '' } });
   useEffect(() => { setSaved(false); }, [profile?.name]);
 
   // A paired board has no adult signed in (doc 17 §7): its adult area is the board's own connection page.
   if (!profile && paired) return <Navigate to="/conecteaza" replace />;
+  if (leaving) return <Loader text={tShell('boot.loading')} />;
   const ended = me.error instanceof ApiError && me.error.code === 'auth.required';
   if (ended || (!profile && !me.data && !me.isPending)) return <Navigate to="/cont/autentificare" replace />;
   if (!profile && me.isPending) return <Loader text={tShell('boot.loading')} />;
@@ -52,6 +56,7 @@ export function AccountHome() {
     try { const next = await patchMe({ name: v.name }); qc.setQueryData(ME_KEY, next); establish(next); setSaved(true); } catch { /* the banner below shows the network state */ }
   });
   const onSignOut = async () => {
+    setLeaving(true);
     const reached = await signOut();
     showToast({ tone: 'success', text: t(reached ? 'home.signedOut' : 'home.signedOutOffline') });
     navigate('/jocuri', { replace: true });

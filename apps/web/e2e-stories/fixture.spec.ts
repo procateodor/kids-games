@@ -39,8 +39,13 @@ test('touch: the same with taps, and a slow press still counts', async ({ browse
   await ctx.close();
 });
 
-test('keyboard: Tab to the buttons, Enter to press; Escape opens the teacher bar', async ({ page }) => {
+test('keyboard: Tab to the buttons, Enter to press; Escape opens the teacher bar while playing', async ({ page }) => {
   await open(page);
+  // Escape toggles the teacher bar during play...
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('teacher-bar')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('teacher-bar')).toBeHidden();
   await page.getByTestId('fixture-tap').focus();
   for (let i = 1; i <= 3; i++) {
     await page.keyboard.press('Enter');
@@ -50,8 +55,9 @@ test('keyboard: Tab to the buttons, Enter to press; Escape opens the teacher bar
   await page.getByTestId('fixture-check').focus();
   await page.keyboard.press('Enter');
   await done(page);
+  // ...but not under the success overlay, where the chrome is inert (GameHost).
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('teacher-bar')).toBeVisible();
+  await expect(page.getByTestId('teacher-bar')).toBeHidden();
 });
 
 test('a wrong check plays the retry feedback and the failedRuns hint', async ({ page }) => {

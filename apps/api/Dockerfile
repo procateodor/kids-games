@@ -39,6 +39,11 @@ RUN --mount=type=secret,id=ca,required=false NODE_EXTRA_CA_CERTS=/run/secrets/ca
  && rm -rf node_modules/@poiana && find node_modules -mindepth 1 -maxdepth 1 -type d -empty -delete
 
 FROM ${NODE_IMAGE} AS runtime
+# The runtime only runs node: the base image's npm, npx and corepack (and the archive tools npm bundles, which the
+# image scan flags) are removed, and Debian's security fixes published after the base image are applied.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production \
     WEB_ROOT=/app/web \
     MIGRATIONS_DIR=/app/migrations \

@@ -9,7 +9,7 @@ const ROOT = join(import.meta.dirname, '../../../..');
 const GAMES_DIR = join(ROOT, 'apps/web/src/content/games');
 const LEVELS_DIR = join(ROOT, 'content/levels');
 
-export interface E2eLevel { id: string; gameId: string; ageBand: '3-6' | '7-10' }
+export interface E2eLevel { id: string; gameId: string; ageBand: '3-6' | '7-10'; access?: 'free' | 'plus' }
 export const GAME_IDS: string[] = readdirSync(GAMES_DIR).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')).sort();
 export const LEVELS: E2eLevel[] = GAME_IDS.flatMap((g) => readdirSync(join(LEVELS_DIR, g)).filter((f) => /^[a-z]+-\d{2}\.json$/.test(f))
   .map((f) => JSON.parse(readFileSync(join(LEVELS_DIR, g, f), 'utf8')) as E2eLevel));
