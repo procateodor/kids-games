@@ -57,9 +57,12 @@ export function AccountHome() {
   });
   const onSignOut = async () => {
     setLeaving(true);
-    const reached = await signOut();
-    showToast({ tone: 'success', text: t(reached ? 'home.signedOut' : 'home.signedOutOffline') });
-    navigate('/jocuri', { replace: true });
+    try {
+      const reached = await signOut();
+      showToast({ tone: 'success', text: t(reached ? 'home.signedOut' : 'home.signedOutOffline') });
+    } finally {
+      navigate('/jocuri', { replace: true });   // never left on the loader, whatever happened
+    }
   };
 
   return (

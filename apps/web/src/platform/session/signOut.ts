@@ -25,12 +25,14 @@ export async function signOut(): Promise<boolean> {
   sync?.stopSync();
   let reached = true;
   try { await signOutServer(); } catch (e) { reached = !(e instanceof AuthError && e.failure === 'network'); }
-  await classes?.switchClass('local');
+  // Each step below runs even if an earlier one fails (storage unavailable, say): a sign-out never stops half-way
+  // with the account's keys or session left on the device.
+  await classes?.switchClass('local').catch(() => {});
   removeSyncedClasses();
   for (const k of ACCOUNT_KEYS) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
   (await import('@/platform/sync/outbox').catch(() => null))?.forgetMemory();
   // Nothing beyond the free levels stays, and no plus level either (doc 18 §6).
-  await (await import('@/platform/entitlements/renew').catch(() => null))?.clearEntitlements();
+  await (await import('@/platform/entitlements/renew').catch(() => null))?.clearEntitlements().catch(() => {});
   queryClient.clear();
   useSession.getState().clear(!reached);
   return reached;

@@ -123,6 +123,20 @@ describe('sign-out (doc 11 A.11)', () => {
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
   });
 
+  it('still removes the account data when switching class or deleting the pack fails', async () => {
+    server.use(http.post('*/api/auth/sign-out', () => HttpResponse.json({ success: true })));
+    const classes = await import('@/platform/sync/activeClass');
+    const renew = await import('@/platform/entitlements/renew');
+    const s1 = vi.spyOn(classes, 'switchClass').mockRejectedValue(new Error('storage unavailable'));
+    const s2 = vi.spyOn(renew, 'clearEntitlements').mockRejectedValue(new Error('storage unavailable'));
+    try {
+      expect(await signOut()).toBe(true);
+      expect(ACCOUNT_KEYS.map((k) => localStorage.getItem(k))).toEqual(ACCOUNT_KEYS.map(() => null));
+      expect(useSession.getState().profile).toBeNull();
+      expect(queryClient.getQueryData(['me'])).toBeUndefined();
+    } finally { s1.mockRestore(); s2.mockRestore(); }
+  });
+
   it('counts a session the server already ended as signed out', async () => {
     server.use(http.post('*/api/auth/sign-out', () => HttpResponse.json({ code: 'UNAUTHORIZED' }, { status: 401 })));
     expect(await signOut()).toBe(true);
