@@ -59,8 +59,11 @@ echo "image-smoke: drain on SIGTERM"
 docker stop -t 15 "$APP" >/dev/null
 code="$(docker inspect -f '{{.State.ExitCode}}' "$APP")"
 [ "$code" = "0" ] || fail "exit code $code after SIGTERM"
-docker logs "$APP" 2>&1 | grep -q '"draining"\|drain' || fail "no drain line in the log"
-if docker logs "$APP" 2>&1 | grep -q "$PASS"; then fail "the database password appeared in the log"; fi
-if docker logs "$APP" 2>&1 | grep -q "$AUTH_SECRET"; then fail "the auth secret appeared in the log"; fi
-if docker logs "$APP" 2>&1 | grep -qi "@example.test"; then fail "an e-mail address appeared in the log"; fi
+# The log is read once: `docker logs | grep -q` under pipefail fails when grep stops at the first match and docker
+# logs is killed writing the rest (SIGPIPE), so a line that is there would read as missing.
+LOGS="$(docker logs "$APP" 2>&1)"
+grep -q '"draining"\|drain' <<<"$LOGS" || fail "no drain line in the log"
+if grep -qF "$PASS" <<<"$LOGS"; then fail "the database password appeared in the log"; fi
+if grep -qF "$AUTH_SECRET" <<<"$LOGS"; then fail "the auth secret appeared in the log"; fi
+if grep -qi "@example.test" <<<"$LOGS"; then fail "an e-mail address appeared in the log"; fi
 echo "image-smoke: OK"
