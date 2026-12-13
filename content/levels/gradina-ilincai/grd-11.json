@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "id": "grd-11",
+  "gameId": "gradina-ilincai",
+  "engine": "garden-crawl",
+  "order": 11,
+  "access": "free",
+  "title": {
+    "ro": "Din cinci în cinci, mereu",
+    "en": "In fives, on and on"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.1.5",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea din 5 în 5, cât mai departe.",
+      "en": "Counting in fives, as far as possible."
+    },
+    "newConcept": {
+      "ro": "Grădina crește frunze la nesfârșit; Ilinca grăbește pasul.",
+      "en": "The garden grows leaves without end; Ilinca speeds up."
+    },
+    "buildsOn": {
+      "ro": "Din cinci în cinci până la 25.",
+      "en": "In fives up to 25."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Cinci, zece, cincisprezece… Până unde poți număra din cinci în cinci?",
+      "en": "Five, ten, fifteen… How far can you count in fives?"
+    },
+    "voice": "grd-11.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "pad:right",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Adaugă cinci: frunza următoare are cu cinci mai mult.",
+        "en": "Add five: the next leaf has five more."
+      },
+      "voice": "grd-11.hint-1",
+      "highlight": "leaf:0"
+    }
+  ],
+  "success": {
+    "voice": "grd.success",
+    "sticker": "gift-box/mint"
+  },
+  "config": {
+    "theme": "sunset",
+    "cols": 18,
+    "rows": 11,
+    "rocks": [
+      {
+        "col": 5,
+        "row": 1
+      },
+      {
+        "col": 5,
+        "row": 2
+      },
+      {
+        "col": 5,
+        "row": 3
+      },
+      {
+        "col": 11,
+        "row": 7
+      },
+      {
+        "col": 11,
+        "row": 8
+      },
+      {
+        "col": 11,
+        "row": 9
+      },
+      {
+        "col": 14,
+        "row": 3
+      },
+      {
+        "col": 15,
+        "row": 3
+      }
+    ],
+    "start": {
+      "col": 2,
+      "row": 5,
+      "dir": "right",
+      "length": 3
+    },
+    "targets": [],
+    "decoys": [],
+    "items": [],
+    "speed": "normal",
+    "hearts": 1,
+    "grow": true,
+    "endless": {
+      "from": 5,
+      "step": 5,
+      "goal": 12,
+      "seed": 777,
+      "itemEvery": 4
+    }
+  },
+  "verified": {
+    "steps": 114,
+    "turns": 29,
+    "route": "D1 R12 D1 L2 U7 L8 D4 R4 U2 L2 U2 L2 D7 R6 U1 R4 D2 L1 D1 L1 U3 L7 D3 R4 D1 L6 U5 R10 U5"
+  }
+}

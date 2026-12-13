@@ -31,6 +31,36 @@
       "durationMs": 104,
       "placeholder": true
     },
+    "garden-crawl/bump": {
+      "file": "sfx/garden-crawl/bump.mp3",
+      "bytes": 5433,
+      "durationMs": 340,
+      "placeholder": true
+    },
+    "garden-crawl/curl": {
+      "file": "sfx/garden-crawl/curl.mp3",
+      "bytes": 4597,
+      "durationMs": 287,
+      "placeholder": true
+    },
+    "garden-crawl/gift": {
+      "file": "sfx/garden-crawl/gift.mp3",
+      "bytes": 13374,
+      "durationMs": 836,
+      "placeholder": true
+    },
+    "garden-crawl/munch": {
+      "file": "sfx/garden-crawl/munch.mp3",
+      "bytes": 6269,
+      "durationMs": 392,
+      "placeholder": true
+    },
+    "garden-crawl/power": {
+      "file": "sfx/garden-crawl/power.mp3",
+      "bytes": 6269,
+      "durationMs": 392,
+      "placeholder": true
+    },
     "grid-navigation/arrive": {
       "file": "sfx/grid-navigation/arrive.mp3",
       "bytes": 10031,

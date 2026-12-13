@@ -1,0 +1,32 @@
+{
+  "lines": {
+    "grd.oops": "Hopa! Ilinca o ia de la capăt.",
+    "grd.not-yet": "Nu încă! Caută numărul care urmează.",
+    "grd.power": "Ce surpriză!",
+    "grd.milestone": "Uau, ce de frunze! Mai poți?",
+    "grd.success": "Bravo! Ilinca a mâncat toate frunzele.",
+    "grd-01.hint-1": "Apasă săgeata verde spre dreapta.",
+    "grd-01.intro": "Apasă săgeata spre dreapta. Ilinca mănâncă frunzele!",
+    "grd-02.hint-1": "Frunza cu doi e sus. Apasă săgeata în sus.",
+    "grd-02.intro": "Unu, doi, trei! Întoarce-o pe Ilinca cu săgețile.",
+    "grd-03.hint-1": "Inimile te apără. Ia inima de jos.",
+    "grd-03.intro": "Mănâncă frunzele de la unu la patru. Ia și inima!",
+    "grd-04.hint-1": "Caută frunza cu numărul care urmează.",
+    "grd-04.hint-2": "Melcul face totul mai încet. Ia-l!",
+    "grd-04.intro": "Doar frunzele de la unu la cinci! Ocolește-le pe celelalte.",
+    "grd-05.hint-1": "Ce e în cadou? Treci prin el!",
+    "grd-05.intro": "Ocolește pietrele și mănâncă frunzele până la șase.",
+    "grd-06.hint-1": "Caută frunza cu numărul care urmează.",
+    "grd-06.intro": "Numără cât poți de departe! Frunzele cresc una după alta.",
+    "grd-07.hint-1": "După șase vine opt, sărind peste șapte.",
+    "grd-07.intro": "Ilinca mănâncă din doi în doi: doi, patru, șase…",
+    "grd-08.hint-1": "După cincisprezece vine douăzeci.",
+    "grd-08.intro": "Cinci, zece, cincisprezece… Mănâncă din cinci în cinci!",
+    "grd-09.hint-1": "Caută frunza cu zece mai mult.",
+    "grd-09.intro": "Zece, douăzeci, treizeci… Ilinca grăbește pasul!",
+    "grd-10.hint-1": "Cu doi mai puțin decât paisprezece este doisprezece.",
+    "grd-10.intro": "Douăzeci, optsprezece, șaisprezece… Numără înapoi!",
+    "grd-11.hint-1": "Adaugă cinci: frunza următoare are cu cinci mai mult.",
+    "grd-11.intro": "Cinci, zece, cincisprezece… Până unde poți număra din cinci în cinci?"
+  }
+}

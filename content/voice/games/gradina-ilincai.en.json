@@ -1,0 +1,32 @@
+{
+  "lines": {
+    "grd.oops": "Oops! Ilinca starts again.",
+    "grd.not-yet": "Not yet! Look for the next number.",
+    "grd.power": "What a surprise!",
+    "grd.milestone": "Wow, so many leaves! Can you keep going?",
+    "grd.success": "Well done! Ilinca ate every leaf.",
+    "grd-01.hint-1": "Press the arrow that points right.",
+    "grd-01.intro": "Press the right arrow. Ilinca eats the leaves!",
+    "grd-02.hint-1": "Leaf two is up there. Press the up arrow.",
+    "grd-02.intro": "One, two, three! Turn Ilinca with the arrows.",
+    "grd-03.hint-1": "Hearts shield you. Take the heart down below.",
+    "grd-03.intro": "Eat the leaves from one to four. Take the heart too!",
+    "grd-04.hint-1": "Look for the leaf with the next number.",
+    "grd-04.hint-2": "The snail makes everything slower. Take it!",
+    "grd-04.intro": "Only the leaves from one to five! Go around the others.",
+    "grd-05.hint-1": "What is in the gift? Crawl over it!",
+    "grd-05.intro": "Go around the rocks and eat the leaves up to six.",
+    "grd-06.hint-1": "Look for the leaf with the next number.",
+    "grd-06.intro": "Count as far as you can! The leaves keep growing.",
+    "grd-07.hint-1": "After six comes eight, skipping seven.",
+    "grd-07.intro": "Ilinca eats in twos: two, four, six…",
+    "grd-08.hint-1": "After fifteen comes twenty.",
+    "grd-08.intro": "Five, ten, fifteen… Eat in fives!",
+    "grd-09.hint-1": "Look for the leaf with ten more.",
+    "grd-09.intro": "Ten, twenty, thirty… Ilinca speeds up!",
+    "grd-10.hint-1": "Two less than fourteen is twelve.",
+    "grd-10.intro": "Twenty, eighteen, sixteen… Count back!",
+    "grd-11.hint-1": "Add five: the next leaf has five more.",
+    "grd-11.intro": "Five, ten, fifteen… How far can you count in fives?"
+  }
+}

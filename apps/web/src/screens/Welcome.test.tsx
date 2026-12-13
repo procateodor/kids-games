@@ -32,12 +32,13 @@ describe('Welcome landing (doc 04 §1, D-098)', () => {
     expect(router.state.historyAction).toBe('REPLACE');
   });
 
-  it('shows one tile per game (all five) and one for the album, each a link to its page', async () => {
+  it('shows one tile per game (all six) and one for the album, each a link to its page', async () => {
     await renderAt();
     const games = screen.getByRole('region', { name: 'La ce te joci azi?' });
     const tiles = [['Drumul lui Țup', '/jocuri/drumul-lui-tup/'], ['Balanța lui Martinel', '/jocuri/balanta-lui-martinel/'],
       ['Pietrele lui Țup', '/jocuri/pietrele-lui-tup/'], ['Mărgelele lui Martinel', '/jocuri/margelele-lui-martinel/'],
-      ['Cuvintele Ilincăi', '/jocuri/cuvintele-ilincai/'], ['Albumul cu abțibilduri', '/album/']];
+      ['Cuvintele Ilincăi', '/jocuri/cuvintele-ilincai/'], ['Grădina Ilincăi', '/jocuri/gradina-ilincai/'],
+      ['Albumul cu abțibilduri', '/album/']];
     for (const [name, href] of tiles) expect(within(games).getByRole('link', { name }).getAttribute('href')).toBe(href);
     expect(within(games).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(tiles.map(([name]) => name));
   });
@@ -45,7 +46,7 @@ describe('Welcome landing (doc 04 §1, D-098)', () => {
   it('makes each whole tile one link: one focus stop, one name, described by its tagline, nothing interactive inside', async () => {
     await renderAt();
     const articles = [...document.querySelectorAll('#jocuri article')];
-    expect(articles).toHaveLength(6);
+    expect(articles).toHaveLength(7);
     for (const tile of articles) {
       const focusable = tile.querySelectorAll('a, button, input, [tabindex]');
       expect(focusable).toHaveLength(1);
@@ -62,7 +63,7 @@ describe('Welcome landing (doc 04 §1, D-098)', () => {
     const router = await renderAt();
     const games = screen.getByRole('region', { name: 'La ce te joci azi?' });
     const all = within(games).getByRole('link', { name: 'Vezi toate jocurile' });
-    expect(all.previousElementSibling?.querySelectorAll('article')).toHaveLength(6);
+    expect(all.previousElementSibling?.querySelectorAll('article')).toHaveLength(7);
     expect(screen.getAllByRole('link', { name: 'Vezi toate jocurile' })).toHaveLength(1);
     fireEvent.click(all);
     expect(useSettings.getState().welcomed).toBe(true);
@@ -85,7 +86,7 @@ describe('Welcome landing (doc 04 §1, D-098)', () => {
     const defined = new Set([...keyframes.matchAll(/@keyframes (lm-sc-[\w-]+)/g)].map((m) => m[1]));
     expect([...new Set(named())].filter((n) => !defined.has(n))).toEqual([]);
     // one scene per tile, the album's included
-    expect(document.querySelectorAll('#jocuri article [aria-hidden="true"] > div > div').length).toBe(6);
+    expect(document.querySelectorAll('#jocuri article [aria-hidden="true"] > div > div').length).toBe(7);
   });
 
   it('a tile marks the welcome as seen and opens its game', async () => {
@@ -173,7 +174,7 @@ describe('Welcome landing (doc 04 §1, D-098)', () => {
   it('puts „Gata de joacă?” right after the grown-ups\' section, torn open at its top and its foot, and the footer opens with its own tear and burrow', async () => {
     await renderAt();
     const heads = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(heads).toEqual(['La ce te joci azi?', '75 de niveluri și tot atâtea abțibilduri de strâns', 'Pe scurt, despre Poiana', 'Gata de joacă?',
+    expect(heads).toEqual(['La ce te joci azi?', '86 de niveluri și tot atâtea abțibilduri de strâns', 'Pe scurt, despre Poiana', 'Gata de joacă?',
       'Numere, modele și silabe', 'Vești despre jocurile noi']);
     const ready = screen.getByRole('region', { name: 'Gata de joacă?' });
     // two tears (the band's top and foot); nothing joins it to the footer any more

@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "id": "grd-09",
+  "gameId": "gradina-ilincai",
+  "engine": "garden-crawl",
+  "order": 9,
+  "access": "plus",
+  "title": {
+    "ro": "Din zece în zece",
+    "en": "In tens"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.1.5",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea din 10 în 10 până la 60.",
+      "en": "Counting in tens up to 60."
+    },
+    "newConcept": {
+      "ro": "Grădina merge mai repede; inimile ajută.",
+      "en": "The garden goes faster; hearts help."
+    },
+    "buildsOn": {
+      "ro": "Din cinci în cinci.",
+      "en": "In fives."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Zece, douăzeci, treizeci… Ilinca grăbește pasul!",
+      "en": "Ten, twenty, thirty… Ilinca speeds up!"
+    },
+    "voice": "grd-09.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "pad:right",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Caută frunza cu zece mai mult.",
+        "en": "Look for the leaf with ten more."
+      },
+      "voice": "grd-09.hint-1",
+      "highlight": "hud"
+    }
+  ],
+  "success": {
+    "voice": "grd.success",
+    "sticker": "sunflower/violet"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "cols": 10,
+    "rows": 7,
+    "rocks": [
+      {
+        "col": 3,
+        "row": 3
+      },
+      {
+        "col": 4,
+        "row": 3
+      },
+      {
+        "col": 5,
+        "row": 3
+      },
+      {
+        "col": 6,
+        "row": 3
+      }
+    ],
+    "start": {
+      "col": 2,
+      "row": 1,
+      "dir": "right",
+      "length": 3
+    },
+    "targets": [
+      {
+        "col": 5,
+        "row": 1,
+        "label": "10"
+      },
+      {
+        "col": 8,
+        "row": 1,
+        "label": "20"
+      },
+      {
+        "col": 8,
+        "row": 5,
+        "label": "30"
+      },
+      {
+        "col": 4,
+        "row": 5,
+        "label": "40"
+      },
+      {
+        "col": 1,
+        "row": 5,
+        "label": "50"
+      },
+      {
+        "col": 1,
+        "row": 3,
+        "label": "60"
+      }
+    ],
+    "decoys": [
+      {
+        "col": 7,
+        "row": 4,
+        "label": "35"
+      },
+      {
+        "col": 2,
+        "row": 6,
+        "label": "45"
+      },
+      {
+        "col": 6,
+        "row": 0,
+        "label": "15"
+      }
+    ],
+    "items": [
+      {
+        "col": 8,
+        "row": 3,
+        "kind": "heart"
+      }
+    ],
+    "speed": "brisk",
+    "hearts": 1,
+    "grow": true
+  },
+  "verified": {
+    "steps": 19,
+    "turns": 3,
+    "route": "R6 D4 L7 U2"
+  }
+}

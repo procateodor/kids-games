@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "id": "grd-04",
+  "gameId": "gradina-ilincai",
+  "engine": "garden-crawl",
+  "order": 4,
+  "access": "plus",
+  "title": {
+    "ro": "Frunze cu alte numere",
+    "en": "Leaves with other numbers"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.et2019.A.2.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea până la 5, recunoscând cifrele.",
+      "en": "Counting to 5 and recognising the digits."
+    },
+    "newConcept": {
+      "ro": "O frunză cu alt număr nu se mănâncă acum; melcul încetinește grădina.",
+      "en": "A leaf with another number is not for now; the snail slows the garden down."
+    },
+    "buildsOn": {
+      "ro": "Inima din iarbă: numărarea până la 4.",
+      "en": "The heart in the grass: counting to 4."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Doar frunzele de la unu la cinci! Ocolește-le pe celelalte.",
+      "en": "Only the leaves from one to five! Go around the others."
+    },
+    "voice": "grd-04.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "pad:right",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 10000
+      },
+      "text": {
+        "ro": "Caută frunza cu numărul care urmează.",
+        "en": "Look for the leaf with the next number."
+      },
+      "voice": "grd-04.hint-1",
+      "highlight": "hud"
+    },
+    {
+      "trigger": {
+        "idleMs": 20000
+      },
+      "text": {
+        "ro": "Melcul face totul mai încet. Ia-l!",
+        "en": "The snail makes everything slower. Take it!"
+      },
+      "voice": "grd-04.hint-2",
+      "highlight": "item:0"
+    }
+  ],
+  "success": {
+    "voice": "grd.success",
+    "sticker": "strawberry/mint"
+  },
+  "config": {
+    "theme": "meadow-noon",
+    "cols": 8,
+    "rows": 5,
+    "rocks": [],
+    "start": {
+      "col": 1,
+      "row": 2,
+      "dir": "right",
+      "length": 2
+    },
+    "targets": [
+      {
+        "col": 3,
+        "row": 2,
+        "label": "1"
+      },
+      {
+        "col": 6,
+        "row": 2,
+        "label": "2"
+      },
+      {
+        "col": 6,
+        "row": 4,
+        "label": "3"
+      },
+      {
+        "col": 3,
+        "row": 4,
+        "label": "4"
+      },
+      {
+        "col": 1,
+        "row": 0,
+        "label": "5"
+      }
+    ],
+    "decoys": [
+      {
+        "col": 5,
+        "row": 0,
+        "label": "7"
+      },
+      {
+        "col": 2,
+        "row": 4,
+        "label": "9"
+      }
+    ],
+    "items": [
+      {
+        "col": 4,
+        "row": 2,
+        "kind": "snail"
+      }
+    ],
+    "speed": "slow",
+    "hearts": 2,
+    "grow": true
+  },
+  "verified": {
+    "steps": 16,
+    "turns": 4,
+    "route": "R5 D2 L3 U4 L2"
+  }
+}

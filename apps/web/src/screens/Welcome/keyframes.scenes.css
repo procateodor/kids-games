@@ -1044,3 +1044,143 @@
   100% { opacity: 0; scale: 1; translate: 0% -12%; }
 }
 /* ---- end of the generated R5 loops ---- */
+
+/* ---- generated: the garden diorama (Grădina Ilincăi, 8 s; scratch generator, positions in units from each sprite's solved place) ---- */
+@keyframes lm-sc-gSeg0 {
+  0% { opacity: 0; translate: -168% 112%; } /* 0.00 s */
+  3.75% { opacity: 1; translate: -168% 112%; } /* 0.30 s */
+  9.38% { opacity: 1; translate: -168% 112%; animation-timing-function: var(--ease-in-out); } /* 0.75 s */
+  15% { opacity: 1; translate: -112% 112%; } /* 1.20 s */
+  16.88% { opacity: 1; translate: -112% 112%; animation-timing-function: var(--ease-in-out); } /* 1.35 s */
+  22.50% { opacity: 1; translate: -112% 56%; } /* 1.80 s */
+  24.38% { opacity: 1; translate: -112% 56%; animation-timing-function: var(--ease-in-out); } /* 1.95 s */
+  30% { opacity: 1; translate: -112% 0%; } /* 2.40 s */
+  31.87% { opacity: 1; translate: -112% 0%; animation-timing-function: var(--ease-in-out); } /* 2.55 s */
+  37.50% { opacity: 1; translate: -56% 0%; } /* 3.00 s */
+  39.38% { opacity: 1; translate: -56% 0%; animation-timing-function: var(--ease-in-out); } /* 3.15 s */
+  45% { opacity: 1; translate: 0% 0%; } /* 3.60 s */
+  82.50% { opacity: 1; translate: 0% 0%; animation-timing-function: var(--ease-in); } /* 6.60 s */
+  87.50% { opacity: 0; translate: 0% 0%; } /* 7.00 s */
+  100% { opacity: 0; translate: 0% 0%; } /* 8.00 s */
+}
+@keyframes lm-sc-gSeg1 {
+  0% { opacity: 0; translate: -168% 112%; } /* 0.00 s */
+  3.75% { opacity: 1; translate: -168% 112%; } /* 0.30 s */
+  9.38% { opacity: 1; translate: -168% 112%; animation-timing-function: var(--ease-in-out); } /* 0.75 s */
+  15% { opacity: 1; translate: -112% 112%; } /* 1.20 s */
+  16.88% { opacity: 1; translate: -112% 112%; animation-timing-function: var(--ease-in-out); } /* 1.35 s */
+  22.50% { opacity: 1; translate: -56% 112%; } /* 1.80 s */
+  24.38% { opacity: 1; translate: -56% 112%; animation-timing-function: var(--ease-in-out); } /* 1.95 s */
+  30% { opacity: 1; translate: -56% 56%; } /* 2.40 s */
+  31.87% { opacity: 1; translate: -56% 56%; animation-timing-function: var(--ease-in-out); } /* 2.55 s */
+  37.50% { opacity: 1; translate: -56% 0%; } /* 3.00 s */
+  39.38% { opacity: 1; translate: -56% 0%; animation-timing-function: var(--ease-in-out); } /* 3.15 s */
+  45% { opacity: 1; translate: 0% 0%; } /* 3.60 s */
+  82.50% { opacity: 1; translate: 0% 0%; animation-timing-function: var(--ease-in); } /* 6.60 s */
+  87.50% { opacity: 0; translate: 0% 0%; } /* 7.00 s */
+  100% { opacity: 0; translate: 0% 0%; } /* 8.00 s */
+}
+@keyframes lm-sc-gSeg2 {
+  0% { opacity: 0; translate: -168% 112%; } /* 0.00 s */
+  3.75% { opacity: 1; translate: -168% 112%; } /* 0.30 s */
+  9.38% { opacity: 1; translate: -168% 112%; animation-timing-function: var(--ease-in-out); } /* 0.75 s */
+  15% { opacity: 1; translate: -112% 112%; } /* 1.20 s */
+  16.88% { opacity: 1; translate: -112% 112%; animation-timing-function: var(--ease-in-out); } /* 1.35 s */
+  22.50% { opacity: 1; translate: -56% 112%; } /* 1.80 s */
+  24.38% { opacity: 1; translate: -56% 112%; animation-timing-function: var(--ease-in-out); } /* 1.95 s */
+  30% { opacity: 1; translate: 0% 112%; } /* 2.40 s */
+  31.87% { opacity: 1; translate: 0% 112%; animation-timing-function: var(--ease-in-out); } /* 2.55 s */
+  37.50% { opacity: 1; translate: 0% 56%; } /* 3.00 s */
+  39.38% { opacity: 1; translate: 0% 56%; animation-timing-function: var(--ease-in-out); } /* 3.15 s */
+  45% { opacity: 1; translate: 0% 0%; } /* 3.60 s */
+  82.50% { opacity: 1; translate: 0% 0%; animation-timing-function: var(--ease-in); } /* 6.60 s */
+  87.50% { opacity: 0; translate: 0% 0%; } /* 7.00 s */
+  100% { opacity: 0; translate: 0% 0%; } /* 8.00 s */
+}
+@keyframes lm-sc-gCheer {
+  0% { translate: 0 0; } /* 0.00 s */
+  46.25% { translate: 0 0; animation-timing-function: var(--ease-out); } /* 3.70 s */
+  49.38% { translate: 0 -14%; animation-timing-function: var(--ease-in); } /* 3.95 s */
+  52.50% { translate: 0 0; animation-timing-function: var(--ease-out); } /* 4.20 s */
+  55.62% { translate: 0 -10%; animation-timing-function: var(--ease-in); } /* 4.45 s */
+  58.75% { translate: 0 0; } /* 4.70 s */
+  100% { translate: 0 0; } /* 8.00 s */
+}
+@keyframes lm-sc-gLeaf1 {
+  0% { opacity: 0; scale: 0.6; animation-timing-function: var(--ease-out); } /* 0.00 s */
+  5% { opacity: 1; scale: 1; } /* 0.40 s */
+  13.12% { opacity: 1; scale: 1; animation-timing-function: var(--ease-in); } /* 1.05 s */
+  16.25% { opacity: 0; scale: 0.3; } /* 1.30 s */
+  100% { opacity: 0; scale: 0.3; } /* 8.00 s */
+}
+@keyframes lm-sc-gMunch1 {
+  0% { opacity: 0; scale: 0.5; } /* 0.00 s */
+  14.75% { opacity: 0; scale: 0.5; animation-timing-function: var(--ease-out); } /* 1.18 s */
+  16% { opacity: 1; scale: 1; animation-timing-function: var(--ease-out); } /* 1.28 s */
+  21.88% { opacity: 0; scale: 1.6; } /* 1.75 s */
+  100% { opacity: 0; scale: 1.6; } /* 8.00 s */
+}
+@keyframes lm-sc-gLeaf2 {
+  0% { opacity: 0; scale: 0.6; animation-timing-function: var(--ease-out); } /* 0.00 s */
+  5% { opacity: 1; scale: 1; } /* 0.40 s */
+  28.12% { opacity: 1; scale: 1; animation-timing-function: var(--ease-in); } /* 2.25 s */
+  31.25% { opacity: 0; scale: 0.3; } /* 2.50 s */
+  100% { opacity: 0; scale: 0.3; } /* 8.00 s */
+}
+@keyframes lm-sc-gMunch2 {
+  0% { opacity: 0; scale: 0.5; } /* 0.00 s */
+  29.75% { opacity: 0; scale: 0.5; animation-timing-function: var(--ease-out); } /* 2.38 s */
+  31% { opacity: 1; scale: 1; animation-timing-function: var(--ease-out); } /* 2.48 s */
+  36.88% { opacity: 0; scale: 1.6; } /* 2.95 s */
+  100% { opacity: 0; scale: 1.6; } /* 8.00 s */
+}
+@keyframes lm-sc-gLeaf3 {
+  0% { opacity: 0; scale: 0.6; animation-timing-function: var(--ease-out); } /* 0.00 s */
+  5% { opacity: 1; scale: 1; } /* 0.40 s */
+  43.12% { opacity: 1; scale: 1; animation-timing-function: var(--ease-in); } /* 3.45 s */
+  46.25% { opacity: 0; scale: 0.3; } /* 3.70 s */
+  100% { opacity: 0; scale: 0.3; } /* 8.00 s */
+}
+@keyframes lm-sc-gMunch3 {
+  0% { opacity: 0; scale: 0.5; } /* 0.00 s */
+  44.75% { opacity: 0; scale: 0.5; animation-timing-function: var(--ease-out); } /* 3.58 s */
+  46% { opacity: 1; scale: 1; animation-timing-function: var(--ease-out); } /* 3.68 s */
+  51.88% { opacity: 0; scale: 1.6; } /* 4.15 s */
+  100% { opacity: 0; scale: 1.6; } /* 8.00 s */
+}
+@keyframes lm-sc-gKeyR {
+  0% { opacity: 0; translate: 0 0; } /* 0.00 s */
+  8.50% { opacity: 0; translate: 0 0; animation-timing-function: var(--ease-out); } /* 0.68 s */
+  10% { opacity: 1; translate: 0 3%; } /* 0.80 s */
+  12.75% { opacity: 1; translate: 0 3%; animation-timing-function: var(--ease-out); } /* 1.02 s */
+  15% { opacity: 0; translate: 0 0; } /* 1.20 s */
+  36% { opacity: 0; translate: 0 0; animation-timing-function: var(--ease-out); } /* 2.88 s */
+  37.50% { opacity: 1; translate: 0 3%; } /* 3.00 s */
+  40.25% { opacity: 1; translate: 0 3%; animation-timing-function: var(--ease-out); } /* 3.22 s */
+  42.50% { opacity: 0; translate: 0 0; } /* 3.40 s */
+  100% { opacity: 0; translate: 0 0; } /* 8.00 s */
+}
+@keyframes lm-sc-gKeyU {
+  0% { opacity: 0; translate: 0 0; } /* 0.00 s */
+  22.88% { opacity: 0; translate: 0 0; animation-timing-function: var(--ease-out); } /* 1.83 s */
+  24.38% { opacity: 1; translate: 0 3%; } /* 1.95 s */
+  27.12% { opacity: 1; translate: 0 3%; animation-timing-function: var(--ease-out); } /* 2.17 s */
+  29.38% { opacity: 0; translate: 0 0; } /* 2.35 s */
+  100% { opacity: 0; translate: 0 0; } /* 8.00 s */
+}
+@keyframes lm-sc-gGift {
+  0% { translate: 0 0; animation-timing-function: var(--ease-in-out); } /* 0.00 s */
+  25% { translate: 0 -6%; animation-timing-function: var(--ease-in-out); } /* 2.00 s */
+  50% { translate: 0 0; animation-timing-function: var(--ease-in-out); } /* 4.00 s */
+  75% { translate: 0 -6%; animation-timing-function: var(--ease-in-out); } /* 6.00 s */
+  100% { translate: 0 0; } /* 8.00 s */
+}
+@keyframes lm-sc-gJoy {
+  0% { opacity: 0; translate: 0 6%; } /* 0.00 s */
+  46.25% { opacity: 0; translate: 0 6%; animation-timing-function: var(--ease-out); } /* 3.70 s */
+  50% { opacity: 1; translate: 0 0; } /* 4.00 s */
+  77.50% { opacity: 1; translate: 0 0; animation-timing-function: var(--ease-in); } /* 6.20 s */
+  82.50% { opacity: 0; translate: 0 -8%; } /* 6.60 s */
+  100% { opacity: 0; translate: 0 -8%; } /* 8.00 s */
+}
+/* ---- end of the garden loops ---- */

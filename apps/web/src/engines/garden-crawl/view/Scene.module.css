@@ -1,0 +1,82 @@
+/* „Grădina Ilincăi” (D-115). The garden's colours are the palette's (scene art); plates and words take semantic tokens,
+   so they read in every theme. Segments glide from cell to cell over the clock's step (transition set inline). */
+.scene { position: absolute; inset: 0; isolation: isolate; --_board: rgba(36, 31, 71, 0.16); }   /* its layers stay inside: the host's cards go over the whole scene */
+:global(html[data-theme='dark']) .scene { --_board: rgba(0, 0, 0, 0.34); }
+.scene[data-shaking='a'] .board, .scene[data-shaking='b'] .board { animation: shake 300ms var(--ease-out); }
+.board { position: absolute; border-radius: 34px; background: var(--_board); translate: 0 14px; filter: blur(6px); }
+.tile, .thing, .leaf, .item, .segment, .head, .burst { position: absolute; display: block; pointer-events: none; }
+.tile { z-index: 1; }
+.thing { z-index: 5; }
+.leaf { z-index: 6; transition: scale 260ms var(--ease-out), opacity 260ms var(--ease-out); }
+.leaf[data-next] { animation: glow 1.6s var(--ease-in-out) infinite; }
+.leaf[data-eaten] { scale: 0.2; opacity: 0; }
+.item { z-index: 6; animation: bob 2.2s var(--ease-in-out) infinite; transition: scale 240ms var(--ease-out), opacity 240ms var(--ease-out); }
+.item[data-taken] { animation: none; scale: 1.6; opacity: 0; }
+.segment, .head { transition-property: left, top, width, height; transition-timing-function: linear; }
+.head { filter: drop-shadow(0 4px 0 rgba(36, 31, 71, 0.18)); }
+.burst { z-index: 60; border-radius: 50%; animation: burst 650ms var(--ease-out) forwards; }
+.burst[data-kind='munch'] { background: radial-gradient(circle, var(--sun-400) 0 18%, transparent 19%), radial-gradient(circle, var(--leaf-500) 0 30%, transparent 62%); }
+.burst[data-kind='power'] { background: radial-gradient(circle, var(--white) 0 14%, var(--sun-400) 15% 30%, transparent 64%); }
+.burst[data-kind='gift'] { background: conic-gradient(var(--apple-500), var(--sun-400), var(--leaf-500), var(--dir-up), var(--violet-500), var(--apple-500)); mask: radial-gradient(circle, #000 0 40%, transparent 62%); }
+.bubble { position: absolute; z-index: 70; translate: -50% -100%; padding: 8px 16px; border-radius: var(--r-pill); white-space: nowrap;
+  font: var(--type-button-sm); color: var(--pill-text); animation: hint 1.4s var(--ease-in-out) infinite; }
+
+/* the status plate */
+.hud { position: absolute; z-index: 80; display: flex; align-items: center; gap: 20px; padding: 16px 24px; box-sizing: border-box; color: var(--plate-text); }
+.hudNext { display: grid; justify-items: center; gap: 4px; }
+.hudLeaf { display: block; width: 104px; height: 104px; }
+.hudLabel { font: var(--type-button-sm); }
+.hudRight { display: grid; gap: 8px; flex: 1; }
+.hearts { display: flex; gap: 8px; }
+.heart { display: block; width: 48px; height: 48px; opacity: 0.25; filter: grayscale(1); transition: opacity 240ms var(--ease-out), filter 240ms var(--ease-out), scale 240ms var(--ease-out); }
+.heart[data-on] { opacity: 1; filter: none; animation: pop 320ms var(--ease-out); }
+.powers { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
+.meter { display: inline-flex; align-items: center; gap: 6px; }
+.meterIcon { display: block; width: 32px; height: 32px; }
+.meterBar { display: block; width: 64px; height: 10px; border-radius: var(--r-pill); background: var(--track-tint); overflow: hidden; }
+.meterBar > span { display: block; height: 100%; background: var(--action-face); transform-origin: left; transition: transform 300ms linear; }
+.toast { position: absolute; z-index: 90; display: flex; align-items: center; gap: 12px; padding: 10px 16px; box-sizing: border-box; border-radius: var(--r-lg);
+  font: var(--type-button-sm); color: var(--pill-text); animation: toast 2.2s var(--ease-out) forwards; }
+.toastIcon { flex: none; display: block; width: 44px; height: 44px; }
+
+/* the endless garden: how far to the sticker, then the „Gata!” button (the action colour, chunky, like the host's) */
+.goal { position: absolute; z-index: 80; display: grid; align-content: center; gap: 8px; padding: 12px 24px; box-sizing: border-box; border-radius: var(--r-lg);
+  font: var(--type-button-sm); color: var(--pill-text); }
+.goalBar { display: block; height: 14px; border-radius: var(--r-pill); background: var(--track-tint); overflow: hidden; }
+.goalBar > span { display: block; height: 100%; background: var(--action-face); transform-origin: left; transition: transform 300ms var(--ease-out); }
+.finish { position: absolute; z-index: 85; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 24px; border: 0; border-radius: var(--r-pill);
+  background: var(--action-face); color: var(--action-label); font: var(--type-button); cursor: pointer; pointer-events: auto; touch-action: none;
+  box-shadow: 0 8px 0 var(--action-edge); transition: translate 90ms var(--ease-press), box-shadow 90ms var(--ease-press); }
+/* „ready”: a soft ring breathes behind the button; the button itself never moves until pressed */
+.finish::before { content: ''; position: absolute; inset: -6px -6px 2px; z-index: -1; border-radius: inherit; background: var(--action-face);
+  opacity: 0; animation: ready 1.8s var(--ease-in-out) infinite; pointer-events: none; }
+.finish[data-pressed] { translate: 0 8px; box-shadow: 0 0 0 var(--action-edge); }
+.finish:focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 4px; }
+.finishIcon { flex: none; display: block; width: 48px; height: 48px; }
+.leaf[data-fresh] { animation: sprout 360ms var(--ease-out), glow 1.6s 360ms var(--ease-in-out) infinite; }
+.item[data-fresh] { animation: sprout 360ms var(--ease-out), bob 2.2s 360ms var(--ease-in-out) infinite; }
+.toast[data-milestone] { font: var(--type-button); }
+
+/* the D-pad */
+.padGroup { position: absolute; inset: 0; pointer-events: none; z-index: 85; }
+.padPlate { position: absolute; border-radius: 40px; }
+.padButton { position: absolute; padding: 0; border: 0; background: none; border-radius: 28px; touch-action: none; pointer-events: auto; cursor: pointer;
+  transition: translate 90ms var(--ease-press), filter 120ms linear; }
+.padButton::after { content: ''; position: absolute; inset: -12px; }
+.padButton[data-on] { translate: 0 6px; filter: brightness(1.08); }
+.padButton[aria-disabled='true'] { cursor: default; opacity: 0.6; }
+.padButton:focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 4px; }
+
+@keyframes sprout { from { scale: 0.2; opacity: 0; } }
+@keyframes ready { 50% { opacity: 0.35; } }
+@keyframes glow { 50% { scale: 1.08; filter: drop-shadow(0 0 10px var(--sun-400)); } }
+@keyframes bob { 50% { translate: 0 -6px; } }
+@keyframes burst { from { scale: 0.4; opacity: 1; } to { scale: 1.8; opacity: 0; } }
+@keyframes hint { 50% { translate: -50% calc(-100% - 6px); } }
+@keyframes pop { 40% { scale: 1.25; } }
+@keyframes shake { 20% { translate: -10px 14px; } 40% { translate: 10px 14px; } 60% { translate: -6px 14px; } 80% { translate: 4px 14px; } }
+@keyframes toast { 0% { opacity: 0; translate: 0 -8px; } 12% { opacity: 1; translate: 0 0; } 85% { opacity: 1; } 100% { opacity: 0; } }
+:global(html[data-reduced-motion='true']) .leaf, :global(html[data-reduced-motion='true']) .item, :global(html[data-reduced-motion='true']) .bubble,
+:global(html[data-reduced-motion='true']) .finish::before { animation: none; }
+:global(html[data-theme='contrast']) .tile { filter: contrast(1.2); }
+.finish:hover { background: var(--action-face-hover); }

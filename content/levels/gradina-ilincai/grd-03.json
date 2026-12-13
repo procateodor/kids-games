@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "id": "grd-03",
+  "gameId": "gradina-ilincai",
+  "engine": "garden-crawl",
+  "order": 3,
+  "access": "free",
+  "title": {
+    "ro": "Inima din iarbă",
+    "en": "The heart in the grass"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.et2019.A.2.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea până la 4, ocolind marginea grădinii.",
+      "en": "Counting to 4 while steering clear of the garden's edge."
+    },
+    "newConcept": {
+      "ro": "O inimă o apără pe Ilinca: la o lovitură doar se oprește.",
+      "en": "A heart shields Ilinca: a bump only stops her."
+    },
+    "buildsOn": {
+      "ro": "Colțul grădinii: întoarcerea cu săgețile.",
+      "en": "The garden corner: turning with the arrows."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Mănâncă frunzele de la unu la patru. Ia și inima!",
+      "en": "Eat the leaves from one to four. Take the heart too!"
+    },
+    "voice": "grd-03.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "pad:right",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 10000
+      },
+      "text": {
+        "ro": "Inimile te apără. Ia inima de jos.",
+        "en": "Hearts shield you. Take the heart down below."
+      },
+      "voice": "grd-03.hint-1",
+      "highlight": "item:0"
+    }
+  ],
+  "success": {
+    "voice": "grd.success",
+    "sticker": "sunflower/sun"
+  },
+  "config": {
+    "theme": "meadow-noon",
+    "cols": 7,
+    "rows": 5,
+    "rocks": [],
+    "start": {
+      "col": 1,
+      "row": 1,
+      "dir": "right",
+      "length": 2
+    },
+    "targets": [
+      {
+        "col": 3,
+        "row": 1,
+        "label": "1"
+      },
+      {
+        "col": 5,
+        "row": 1,
+        "label": "2"
+      },
+      {
+        "col": 5,
+        "row": 3,
+        "label": "3"
+      },
+      {
+        "col": 2,
+        "row": 3,
+        "label": "4"
+      }
+    ],
+    "decoys": [],
+    "items": [
+      {
+        "col": 4,
+        "row": 3,
+        "kind": "heart"
+      }
+    ],
+    "speed": "slow",
+    "hearts": 1,
+    "grow": true
+  },
+  "verified": {
+    "steps": 9,
+    "turns": 2,
+    "route": "R4 D2 L3"
+  }
+}

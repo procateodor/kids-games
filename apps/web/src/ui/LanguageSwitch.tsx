@@ -4,6 +4,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { changeLocale } from '@/platform/i18n/init';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { ChoiceGrid } from './ChoiceGrid';
+import { Flag } from './Flag';
 import { LazyMenu } from './lazy';
 import { PillButton, PillGroup, type PillSize } from './Pill';
 
@@ -16,7 +17,8 @@ export function LanguageSwitch({ variant, size, labelHidden }: { variant: 'menu'
   const name = (l: Locale) => t(`language.${l}`);
 
   if (variant === 'segmented')
-    return <ChoiceGrid indicator={false} columns={2} showLabel={!labelHidden} label={t('language.label')} value={locale} onChange={choose} options={LOCALES.map((l) => ({ value: l, label: name(l), lang: l }))} />;
+    return <ChoiceGrid indicator={false} columns={2} showLabel={!labelHidden} label={t('language.label')} value={locale} onChange={choose}
+      options={LOCALES.map((l) => ({ value: l, label: name(l), lang: l, icon: <Flag code={l} /> }))} />;
   // The landing's compact pill (D-098): the same choice, named „Limbă / Language” for screen readers.
   if (variant === 'pill')
     return (

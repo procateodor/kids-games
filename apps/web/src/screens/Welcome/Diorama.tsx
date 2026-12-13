@@ -11,7 +11,7 @@ const Scenes = lazy(loadDioramas);
 
 /** Each diorama's loop length in seconds. */
 export const DIORAMA_PERIOD: Record<string, number> = {
-  'grid-navigation': 7.2, 'number-balance': 6.8, 'number-path': 7.6, 'bead-pattern': 7.2, 'syllable-words': 8, album: 5.6,
+  'grid-navigation': 7.2, 'number-balance': 6.8, 'number-path': 7.6, 'bead-pattern': 7.2, 'syllable-words': 8, 'garden-crawl': 8, album: 5.6,
 };
 export const hasDiorama = (kind: string) => kind in DIORAMA_PERIOD;
 

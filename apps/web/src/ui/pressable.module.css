@@ -28,7 +28,8 @@
 .pressable:disabled, .pressable[aria-disabled='true'] {
   --face: var(--disabled-face); --face-hover: var(--disabled-face); --edge: var(--disabled-face); --label: var(--disabled-label);
   --_line: transparent; --_slot-bg: var(--surface-card); --_slot-fg: var(--disabled-label);
-  translate: 0 var(--depth); box-shadow: none; cursor: not-allowed;
+  /* centred in its own footprint (face plus the edge's room), so inside a field or a row it stays centred */
+  translate: 0 calc(var(--depth) / 2); box-shadow: none; cursor: not-allowed;
 }
 /* The states (D-109), from tokens: hover takes the face's own hover colour (--face-hover: a lighter violet, a lighter
    sun, a deeper red; a violet whisper with a violet outline on white); pressed sinks onto the edge; disabled is flat

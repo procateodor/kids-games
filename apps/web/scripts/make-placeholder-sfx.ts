@@ -71,6 +71,12 @@ const CLIPS: Record<string, Clip> = {
   'bead-pattern/knot': { ms: 380, cls: 'normal', standIn: 'number-balance/weigh', tones: [{ t: 0, d: 160, f: 0, wave: 'noise', amp: 0.4, a: 40 }, ...marimba('E5', 170, 200)] },
   'bead-pattern/clap': { ms: 120, cls: 'normal', standIn: 'grid-navigation/block-add', tones: [{ t: 0, d: 90, f: 0, wave: 'noise', a: 1 }, { t: 0, d: 30, f: 1800, amp: 0.2, a: 1 }] },
   'bead-pattern/stomp': { ms: 160, cls: 'normal', standIn: 'grid-navigation/land', tones: [{ t: 0, d: 150, f: 110, f2: 70, a: 2 }, { t: 0, d: 50, f: 0, wave: 'noise', amp: 0.3, a: 1 }] },
+  // garden-crawl (Grădina Ilincăi): a leaf munched, a soft bump, curling back up, a power-up's sparkle, a gift opening
+  'garden-crawl/munch': { ms: 180, cls: 'normal', standIn: 'syllable-words/nibble', tones: [{ t: 0, d: 70, f: 0, wave: 'noise', amp: 0.6, a: 1, trem: 50 }, { t: 80, d: 90, f: 0, wave: 'noise', amp: 0.5, a: 1, trem: 50 }] },
+  'garden-crawl/bump': { ms: 220, cls: 'quiet', standIn: 'grid-navigation/bump', tones: [{ t: 0, d: 200, f: 180, f2: 120, a: 2, wave: 'tri' }] },
+  'garden-crawl/curl': { ms: 420, cls: 'quiet', standIn: 'shared/return', tones: [{ t: 0, d: 400, f: 700, f2: 300, a: 10, wave: 'tri' }] },
+  'garden-crawl/power': { ms: 420, cls: 'normal', standIn: 'grid-navigation/collect', tones: [...marimba('E6', 0, 200), ...marimba('A6', 110, 260)] },
+  'garden-crawl/gift': { ms: 700, cls: 'feature', standIn: 'number-balance/reveal', tones: [{ t: 0, d: 260, f: 0, wave: 'noise', amp: 0.3, a: 60, trem: 14 }, ...marimba('C6', 280, 200), ...marimba('E6', 380, 200), ...marimba('G6', 480, 220)] },
   // syllable-words (Cuvintele Ilincăi): a clap per syllable, a segment growing, a cut, a nibble
   'syllable-words/clap': { ms: 120, cls: 'normal', standIn: 'grid-navigation/block-add', tones: [{ t: 0, d: 90, f: 0, wave: 'noise', a: 1 }, { t: 0, d: 30, f: 1800, amp: 0.2, a: 1 }] },
   'syllable-words/grow': { ms: 160, cls: 'quiet', standIn: 'shared/pick', tones: [{ t: 0, d: 150, f: 500, f2: 1000, a: 4 }] },

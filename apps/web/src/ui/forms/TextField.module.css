@@ -14,10 +14,10 @@
 .error { font: var(--type-small); color: var(--status-error-text); }
 
 /* ---------- Pill (the landing's sign-up, D-098, D-113): the field and its end slot (a button) share one rounded white
-   field with a plain 2 px light border (no 3D bottom). The envelope's
-   round slot and the button sit 6 px inside the border, mirror images. No ring: focus turns the border violet. ---------- */
+   field with a plain 2 px light border (no 3D bottom), 10 px of room around the envelope and the button. The envelope's
+   round slot and the button sit 10 px inside the border, mirror images. No ring: focus turns the border violet. ---------- */
 .pillField { display: grid; gap: var(--space-2); }
-.pill { position: relative; display: flex; align-items: center; gap: var(--space-3); padding: 6px;
+.pill { position: relative; display: flex; align-items: center; gap: var(--space-3); padding: 10px;
   border-radius: var(--r-pill); color: var(--text-secondary); background: var(--field-bg);
   border: var(--border-width) solid var(--quiet-border);
   transition: border-color var(--dur-base) var(--ease-out); }
@@ -25,7 +25,7 @@
 .pill[data-invalid] { border-color: var(--status-error-line); }
 :global(html[data-theme='contrast']) .pill { border-color: var(--field-border); }
 /* the envelope in a 40 px round slot 8 px from the start: the mirror of the button's slot at the other end (D-112) */
-.startIcon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--selected-bg); color: var(--selected-text); }
+.startIcon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--selected-bg); color: var(--selected-text); }
 .startIcon > svg { display: block; width: 20px; height: 20px; }
 .pill .end > * { flex: none; }
 .pillInput { flex: 1; min-width: 0; height: 48px; border: 0; padding: 0 var(--space-1); background: transparent; color: var(--text-primary);

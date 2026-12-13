@@ -5,7 +5,8 @@ import { ChoiceGrid } from './ChoiceGrid';
 import type { IconName } from './icons/Icon';
 import { PillButton, PillGroup, type PillSize } from './Pill';
 
-const OPTIONS: ThemeSetting[] = ['system', 'light', 'dark', 'contrast'];
+/** The look offered in Settings (D-114: high contrast is no longer offered; a saved one still applies). */
+const OPTIONS: ThemeSetting[] = ['system', 'light', 'dark'];
 
 /** The look of the shell; game scenes keep their painted colours (doc 20 §3, doc 22 §7.7). */
 export function ThemeSwitch({ helper, variant = 'segmented', size, labelHidden }: { helper?: string; variant?: 'segmented' | 'pill'; size?: PillSize; labelHidden?: boolean }) {
