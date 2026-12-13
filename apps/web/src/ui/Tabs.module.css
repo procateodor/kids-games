@@ -22,7 +22,7 @@
 .words { display: grid; }
 .nowrap { white-space: nowrap; }
 .label { font: var(--type-button-sm); white-space: nowrap; }
-.detail { font: var(--type-small); font-size: 0.875rem; opacity: 0.9; white-space: nowrap; }
+.detail { font: var(--type-small); font-size: 0.875rem; white-space: nowrap; }   /* full label colour: small text keeps 4.5:1 on the violet chosen tab */
 :global(html[data-classroom='true']) .tab { --_button-h: 72px; --depth: var(--edge-lg); }
 :global(html[data-classroom='true']) .label { font: var(--type-button); }
 @media (forced-colors: active) {

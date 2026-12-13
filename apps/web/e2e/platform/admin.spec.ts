@@ -38,7 +38,8 @@ test('not staff: every back-office endpoint is 404, the pages say so, and the se
   await open(a.page, '/admin/utilizatori');
   await expect(a.page.getByTestId('not-staff')).toBeVisible();
   const sw = await (await request.get('/sw.js')).text();
-  expect(sw).toContain('precacheAndRoute');
+  // the worker carries its precache list (the Workbox runtime is inlined and minified, D-113, so no function name to look for)
+  expect(sw).toMatch(/\{url:"index\.html",revision:"[0-9a-f]+"\}/);
   expect(sw).not.toMatch(/admin-/);
   await a.ctx.close();
 });

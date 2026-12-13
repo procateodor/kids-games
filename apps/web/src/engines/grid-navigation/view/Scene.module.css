@@ -44,6 +44,10 @@
 .palette > * { pointer-events: auto; }
 .paletteItem { border-radius: 28px; }
 [data-running] > .paletteItem, .track[data-running] .trackBlock, .dock[data-running] { opacity: 0.6; transition: opacity 150ms linear; }
+/* While Țup runs, the two full-width glass strips stop frosting: a backdrop blur is recomputed on every frame the scene
+   moves beneath it, and these two cost the run its frame budget under the 4× throttle (performance spec, D-103). They
+   are faded and not pressable then anyway; the frost is back as soon as the run ends. */
+.trackPlate[data-running], .dock[data-running] { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .leaf { position: absolute; z-index: 6; display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 20px 0 10px; border-radius: 32px;
   background: var(--status-success-bg); color: var(--status-success-text); font: 700 28px/1 var(--font-display); white-space: nowrap;
   animation: leafIn 520ms var(--ease-out) backwards; }
