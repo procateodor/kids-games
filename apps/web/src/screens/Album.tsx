@@ -3,15 +3,19 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { games, levelsOf } from '@/platform/catalog/catalog';
 import { useProgress } from '@/platform/progress/progressStore';
+import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { CharacterRenderer, type CharacterId } from '@/engine-kit/characters/CharacterRenderer';
-import { StickerSlot } from '@/ui/StickerSlot';
+import { Page } from '@/ui/page/Page';
+import { hasMascotHead, MascotHead } from '@/ui/scenery/MascotHead';
 import { EmptyState } from '@/ui/EmptyState';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Banner';
 import { storageStatus } from '@/platform/storage/safeStorage';
+import { Band } from './Album/Band';
+import { Pin } from './Album/Peg';
 import css from './Album.module.css';
 
 /**
@@ -20,16 +24,42 @@ import css from './Album.module.css';
  */
 let albumSeenAt = new Date(performance.timeOrigin).toISOString();
 
-/** The children's sticker album (doc 04 §8.1): one page per game, one slot per level, no counters. */
+/**
+ * When the album was last opened on this device, kept (`poiana.album.v1`: one timestamp, nothing about the child): a
+ * sticker earned after it wears a „nou!” badge on this visit. None stored yet: every earned sticker is new to the album.
+ */
+export const ALBUM_KEY = 'poiana.album.v1';
+function readAlbumSeen(): string {
+  try {
+    const v = JSON.parse(localStorage.getItem(ALBUM_KEY) ?? 'null') as { seenAt?: unknown } | null;
+    return typeof v?.seenAt === 'string' ? v.seenAt : '';
+  } catch { return ''; }
+}
+function writeAlbumSeen(at: string) {
+  try { localStorage.setItem(ALBUM_KEY, JSON.stringify({ seenAt: at })); } catch { /* storage full or off: the badges come back next time */ }
+}
+
+const head = (mascot: string) => hasMascotHead(mascot)
+  ? <MascotHead who={mascot} size={48} />
+  : <CharacterRenderer character={mascot as CharacterId} size={48} />;
+
+/**
+ * The children's sticker album (doc 04 §8.1; D-102): a dusk cap with the friends peeking over the hedge, then one
+ * washing line per game across a violet band, one pin per level, each band's heading with its count („6/15”). The
+ * waiting places show their level numbers on paper tags; a sticker earned since the album was last opened wears a
+ * „nou!” badge. An empty album opens with Țup holding an empty pin and one way to play.
+ */
 export function Album() {
   const { t } = useTranslation(['album', 'shell']);
   const { p } = useLocale();
+  useDocumentTitle(t('shell:seo.album'));
   const navigate = useNavigate();
   const levels = useProgress((s) => s.levels);
   const reduced = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
   const [open, setOpen] = useState<string | null>(null);
   const [seenAt] = useState(albumSeenAt);
-  useEffect(() => () => { albumSeenAt = new Date().toISOString(); }, []);
+  const [badgeSince] = useState(readAlbumSeen);
+  useEffect(() => { writeAlbumSeen(new Date().toISOString()); return () => { albumSeenAt = new Date().toISOString(); }; }, []);
 
   const pages = useMemo(() => {
     let drop = 0;
@@ -39,39 +69,33 @@ export function Album() {
         const lp = levels[l.id];
         const earned = (lp?.completions ?? 0) > 0;
         const isNew = earned && !!lp?.firstCompletedAt && lp.firstCompletedAt > seenAt;
-        return { level: l, earned, dropIndex: isNew ? drop++ : null };
+        const fresh = earned && !!lp?.firstCompletedAt && lp.firstCompletedAt > badgeSince;
+        return { level: l, earned, fresh, dropIndex: isNew ? drop++ : null };
       }),
     }));
-  }, [levels, seenAt]);
+  }, [levels, seenAt, badgeSince]);
   const none = pages.every((pg) => pg.slots.every((s) => !s.earned));
 
   return (
-    <div className={css.page}>
-      <h1 className={css.title}>{t('title')}</h1>
-      {!storageStatus.available && <div className={css.banner}><Banner>{t('shell:storage.unavailable')}</Banner></div>}
+    <Page scene="album" overline={t('overline')} title={t('title')} lead={t('lead')}
+      decor={(
+        <span className={css.peek}>
+          <CharacterRenderer character="tup" size={112} gaze={{ x: 2, y: -1 }} />
+          <CharacterRenderer character="martinel" size={104} facing="left" />
+        </span>
+      )}>
+      {!storageStatus.available && <Banner>{t('shell:storage.unavailable')}</Banner>}
       {none && (
-        <div className={css.emptyStrip}>
-          <EmptyState art={<CharacterRenderer character="tup" size={140} />} text={t('empty')}
-            action={<Button size="md" onClick={() => navigate('/jocuri')}>{t('emptyAction')}</Button>} />
-        </div>
+        <EmptyState text={t('empty')}
+          art={<span className={css.holding}><CharacterRenderer character="tup" size={140} /><Pin className={css.heldPin} /></span>}
+          action={<Button variant="sun" size="lg" icon="play" onClick={() => navigate('/jocuri/')}>{t('emptyAction')}</Button>} />
       )}
-      {pages.map(({ game, slots }) => (
-        <section key={game.id} className={css.album} aria-labelledby={`album-${game.id}`} data-testid={`album-${game.id}`}>
-          <h2 id={`album-${game.id}`} className={css.heading}>
-            <span className={css.mascot} aria-hidden="true"><CharacterRenderer character={game.mascot as CharacterId} size={64} /></span>
-            {p(game.title)}
-          </h2>
-          <ol className={css.grid}>
-            {slots.map(({ level: l, earned, dropIndex }) => (
-              <li key={l.id}>
-                <StickerSlot levelId={l.id} order={l.order} title={p(l.title)} sticker={l.sticker} earned={earned} dropIndex={dropIndex}
-                  open={open === l.id} reduced={reduced} onToggle={(id) => setOpen((o) => (o === id ? null : id))}
-                  onPlay={(id) => navigate(`/joaca/${game.id}/${id}`)} />
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))}
-    </div>
+      <div className={css.bands} data-empty={none || undefined}>
+        {pages.map(({ game, slots }) => (
+          <Band key={game.id} gameId={game.id} title={p(game.title)} head={head(game.mascot)} slots={slots} open={open} reduced={reduced}
+            onToggle={setOpen} onPlay={(id) => navigate(`/joaca/${game.id}/${id}`)} />
+        ))}
+      </div>
+    </Page>
   );
 }

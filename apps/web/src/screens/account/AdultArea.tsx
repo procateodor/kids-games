@@ -50,7 +50,7 @@ export function AdultArea() {
           <p className={css.barTitle}>{t('area.title')}</p>
           {open && profile && <AccountMenu name={profile.name} onAction={(id) => void onMenu(id)} />}
         </header>
-        <main id="main" className={css.main}>
+        <main id="main" className={open ? css.main : css.mainGate}>
           {open ? <Outlet /> : <AdultGate />}
         </main>
       </div>

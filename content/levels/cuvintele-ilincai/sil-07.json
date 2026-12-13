@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "sil-07",
+  "gameId": "cuvintele-ilincai",
+  "engine": "syllable-words",
+  "order": 7,
+  "access": "plus",
+  "title": {
+    "ro": "Balanța",
+    "en": "The scales"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "limba-romana",
+  "competencies": [
+    {
+      "ref": "ro.et2019.D.3.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul desparte în silabe un cuvânt cu silabe închise.",
+      "en": "The child splits a word with closed syllables."
+    },
+    "newConcept": {
+      "ro": "O silabă poate avea trei sunete: lan.",
+      "en": "A syllable can have three sounds: lan."
+    },
+    "buildsOn": {
+      "ro": "Cuvintele de trei silabe.",
+      "en": "Words of three syllables."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Bate din palme: ba-lan-ță. Alege omida cu tot atâtea bucăți.",
+      "en": "Clap along: ba-lan-tsa. Pick one with as many segments."
+    },
+    "voice": "sil-07.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 10000
+      },
+      "text": {
+        "ro": "Bate încet cu Ilinca: ba-lan-ță.",
+        "en": "Clap slowly with Ilinca: ba-lan-tsa."
+      },
+      "voice": "sil-07.hint-1",
+      "highlight": "clap"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Ba-lan-ță: trei bătăi. Caută omida cu trei bucăți.",
+        "en": "Ba-lan-tsa: three claps. Find the three-segment caterpillar."
+      },
+      "voice": "sil-07.hint-2",
+      "highlight": "choice:1"
+    }
+  ],
+  "success": {
+    "voice": "sil.grown",
+    "sticker": "snail/violet"
+  },
+  "config": {
+    "theme": "sunset",
+    "case": "upper",
+    "task": {
+      "mode": "count",
+      "word": {
+        "id": "balanta",
+        "syllables": [
+          "BA",
+          "LAN",
+          "ȚĂ"
+        ],
+        "picture": "balanta"
+      },
+      "choices": [
+        2,
+        3,
+        4
+      ]
+    }
+  },
+  "verified": {
+    "words": [
+      "BALANȚĂ"
+    ],
+    "syllables": [
+      3
+    ]
+  }
+}

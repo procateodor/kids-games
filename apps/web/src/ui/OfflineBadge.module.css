@@ -1,12 +1,13 @@
-.badge { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3);
-  border-radius: var(--r-pill); font: var(--type-small); white-space: nowrap; color: var(--text-secondary); background: var(--surface-raised); }
-.badge[data-state='ready'] { color: var(--status-success-text); background: var(--status-success-bg); }
-.ring { width: 16px; height: 16px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: spin 900ms linear infinite; }
+/* The header's offline status (D-102): a small frosted pill like the header's other tools; ready shows a green tick tile. */
+.badge { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px;
+  padding: 0 var(--space-4) 0 var(--space-2); border-radius: var(--r-pill); font: var(--type-small); font-weight: 700; white-space: nowrap; }
+.ring { width: 18px; height: 18px; margin-left: var(--space-1); border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent;
+  animation: spin 900ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.icon { display: none; }
+.icon { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--status-success-bg); color: var(--status-success-text); }
 /* Below 1280 px the header has no room for the words: the icon stays, the words remain for screen readers. */
 @media (max-width: 1279px) {
-  .badge { padding: 0 var(--space-2); }
-  .icon { display: inline-flex; }
+  .badge { padding: 0 var(--space-2); min-width: 44px; justify-content: center; }
   .text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+@media (max-width: 1279px) { .badge[data-state='preparing'] .ring { margin-left: 0; } }

@@ -14,6 +14,7 @@
     "withTimes": "{{arrow}}, {{times}}",
     "slot": "Locul {{n}}: {{arrow}}. Apasă pentru a o scoate.",
     "slotEmpty": "Locul {{n}}, liber",
+    "slotUnused": "Locul {{n}}: {{arrow}}. Țup a ajuns fără săgeata asta.",
     "dropOn": "Pune săgeata pe locul {{n}}",
     "run": "Pornește",
     "track": "Planul",
@@ -44,5 +45,57 @@
     "unknown": "număr necunoscut",
     "blank": "loc liber",
     "pending": "nu știm încă"
+  },
+  "sir": {
+    "row": "Pietrele din pârâu",
+    "tray": "Pietrele de pus",
+    "stone": {
+      "given": "Piatra {{n}}: {{value}}",
+      "empty": "Piatra {{n}}: goală",
+      "placed": "Piatra {{n}}: {{value}}. Apasă ca s-o scoți.",
+      "wrong": "Piatra {{n}}: {{value}}, nu se potrivește. Apasă ca s-o scoți."
+    },
+    "tile": "Piatra cu {{value}}",
+    "check": "Sari!",
+    "jump": "Sari din {{n}} în {{n}}",
+    "found": "Sărituri găsite: {{n}} din {{of}}"
+  },
+  "mod": {
+    "cord": "Șiragul de mărgele",
+    "story": "Pozele de pe sfoară",
+    "slot": "Locul {{n}}: {{what}}",
+    "slotMarked": "Locul {{n}}: {{what}}, nu se potrivește",
+    "empty": "gol",
+    "tray": "Mărgelele de pe tarabă",
+    "trayPictures": "Pozele de pe tarabă",
+    "tile": "{{what}}, pe tarabă",
+    "tie": "Leagă!",
+    "tieLabel": "Leagă șiragul",
+    "listen": "Ascultă ritmul",
+    "model": "Modelul",
+    "repeats": "Se repetă"
+  },
+  "sil": {
+    "body": "Omida Ilinca",
+    "slot": "Bucata {{n}}: {{what}}",
+    "slotMarked": "Bucata {{n}}: {{what}}, nu se potrivește",
+    "empty": "goală",
+    "tray": "Frunzele cu silabe",
+    "tile": "Frunza cu {{what}}",
+    "read": "Citește!",
+    "readLabel": "Citește cuvântul cu Ilinca",
+    "clap": "Bate din palme cu Ilinca",
+    "choices": "Omizile",
+    "choice_one": "Omida cu o bucată",
+    "choice_few": "Omida cu {{count}} bucăți",
+    "choice_other": "Omida cu {{count}} de bucăți",
+    "options": "Imaginile",
+    "option": "Imaginea: {{what}}",
+    "picture": "Ascultă cuvântul: {{what}}",
+    "found": "{{what}}, făcut",
+    "word": "Cuvântul {{what}}",
+    "gap": "Taie între {{a}} și {{b}}",
+    "gapCut": "Tăiat între {{a}} și {{b}}",
+    "gapMarked": "Între {{a}} și {{b}}, nu e bine"
   }
 }

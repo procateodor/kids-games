@@ -59,6 +59,17 @@
       },
       "voice": "bal-03.hint-1",
       "highlight": "pan:left"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 9
+      },
+      "text": {
+        "ro": "Pune cinci mere pe talerul din dreapta, ca în stânga.",
+        "en": "Put five apples on the right pan, like on the left."
+      },
+      "voice": "bal-03.hint-2",
+      "highlight": "pan:right"
     }
   ],
   "success": {

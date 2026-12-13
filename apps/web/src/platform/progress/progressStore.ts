@@ -168,6 +168,8 @@ export const useProgress = create<ProgressStore>()(
       resetAll: () => {
         set({ ...emptyProgress(get().profile.name), profile: get().profile });
         removeCorruptCopies();
+        // The album's last-visit mark (screens/Album.tsx ALBUM_KEY) goes with the progress it was about.
+        try { localStorage.removeItem('poiana.album.v1'); } catch { /* storage blocked: nothing kept */ }
       },
       onAttemptRecorded: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
       applyRemote: (changes) => set(mergeRemote(get(), changes)),

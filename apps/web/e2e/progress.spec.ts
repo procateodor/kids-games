@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { level, openLevel, playNavScript, success } from './support/play';
 import { seriousViolations as axe } from './support/axe';
+import { LEVELS } from './support/catalog';
 
 /**
  * Phase 10 (doc 13): finishing a level leaves its sticker in the album and its row in the report; the CSV parses
@@ -33,11 +34,12 @@ test('empty album and report on a fresh device', async ({ page }) => {
   await page.goto('/album');
   await expect(page.getByRole('heading', { level: 1, name: 'Albumul cu abțibilduri' })).toBeVisible();
   await expect(page.getByText('Albumul e gol deocamdată.', { exact: false })).toBeVisible();
-  await expect(page.locator('[data-testid^="slot-"]')).toHaveCount(30);
+  await expect(page.locator('[data-testid^="slot-"]')).toHaveCount(LEVELS.length);   // one place per level of every game
   await expect(page.locator('[data-testid^="slot-"][data-earned="true"]')).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
   await page.goto('/progres');
-  await expect(page.getByText('Încă nu ați jucat niciun nivel.')).toBeVisible();
+  await expect(page.getByText('Încă nu s-a jucat niciun nivel pe acest dispozitiv.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hai la joacă' })).toBeVisible();
   await expect(page.getByTestId('tile-levels')).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
 });
@@ -58,13 +60,17 @@ test('complete nav-01 → sticker in the album, row in the report, CSV parses, r
   await slot.click();
   await expect(page.getByTestId('plate-nav-01')).toContainText('Nivelul 1');
   expect(await axe(page)).toEqual([]);
-  // the only numbers in the album are the level numbers of empty slots
-  const numbers = (await page.locator('main').innerText()).match(/\d+/g) ?? [];
+  // each game's band counts its own stickers („1/15”, for a screen reader „1 din 15 abțibilduri”; D-102)…
+  const navLevels = LEVELS.filter((l) => l.gameId === NAV).length;
+  await expect(page.getByRole('heading', { level: 2, name: `Drumul lui Țup , 1 din ${navLevels} abțibilduri` })).toBeVisible();
+  // …and besides those counts the only numbers in the album are the level numbers of empty slots
+  const text = (await page.locator('main').innerText()).replace(/\d+\/\d+/g, '').replace(/\d+ din \d+ abțibild\w*/g, '');
+  const numbers = text.match(/\d+/g) ?? [];
   expect(numbers.filter((n) => n !== '1').every((n) => Number(n) >= 2 && Number(n) <= 15)).toBe(true);
 
   await page.goto('/progres');
-  await expect(page.getByRole('heading', { level: 1, name: 'Progresul clasei' })).toBeVisible();
-  await expect(page.getByTestId('tile-levels')).toContainText('1 din 30');
+  await expect(page.getByRole('heading', { level: 1, name: 'Progresul copilului' })).toBeVisible();
+  await expect(page.getByTestId('tile-levels')).toContainText(`1 din ${LEVELS.length}`);
   await expect(page.getByTestId('tile-levels')).toContainText('1 abțibild');
   await expect(page.getByTestId('tile-games')).toContainText('1');
   await expect(page.getByTestId('report-row-nav-01')).toContainText('Terminat');
@@ -90,10 +96,10 @@ test('complete nav-01 → sticker in the album, row in the report, CSV parses, r
 
   await page.getByTestId('report-reset').click();
   const dialog = page.getByRole('alertdialog');
-  await expect(dialog).toContainText('Ștergi tot progresul de pe acest dispozitiv?');
+  await expect(dialog).toContainText('Ștergeți tot progresul de pe acest dispozitiv?');
   await dialog.getByRole('button', { name: 'Șterge progresul' }).click();
   await expect(page.getByText('Progresul a fost șters.')).toBeVisible();
-  await expect(page.getByText('Încă nu ați jucat niciun nivel.')).toBeVisible();
+  await expect(page.getByText('Încă nu s-a jucat niciun nivel pe acest dispozitiv.')).toBeVisible();
   await page.goto('/album');
   await expect(page.locator('[data-testid^="slot-"][data-earned="true"]')).toHaveCount(0);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('poiana.progress.v1') ?? '{}').state);
@@ -112,6 +118,21 @@ test('shell screens fit a 390 px phone and lazily loaded pages keep button varia
   // A lazy chunk that composes the pressable recipe must not turn quiet buttons into primary ones (D-049).
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/progres');
+  // Over the page's painted cap the header's quiet buttons are glass (D-102), elsewhere their quiet face; never the
+  // primary action's face. The header changes material as the cap scrolls under it, with a short background
+  // transition, so the colour is read once it has settled.
   const settings = page.getByRole('button', { name: 'Setări' });
-  expect(await settings.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe('rgb(255, 255, 255)');
+  const read = () => settings.evaluate((b) => {
+    const resolve = (token: string) => {
+      // resolved where the button is: the header sets its own glass tint when it is not over the cap
+      const probe = (b.parentElement ?? document.body).appendChild(document.createElement('div'));
+      probe.style.background = `var(${token})`;
+      const c = getComputedStyle(probe).backgroundColor; probe.remove(); return c;
+    };
+    const bg = getComputedStyle(b).backgroundColor;
+    return { ok: [resolve('--quiet-face'), resolve('--pill-bg')].includes(bg), bg, action: resolve('--action-face') };
+  });
+  await expect.poll(async () => (await read()).ok, { timeout: 5_000 }).toBe(true);
+  const { bg, action } = await read();
+  expect(bg).not.toBe(action);
 });

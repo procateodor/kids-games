@@ -42,7 +42,8 @@ for (const theme of ['dark', 'contrast']) {
   for (const [k, t] of Object.entries(themes[theme])) if (t.$value !== themes.light[k].$value) lines.push(`  --${k}: ${cssRef(t.$value)};`);
   lines.push(`  color-scheme: ${theme === 'dark' ? 'dark' : 'light'};`, '}');
 }
-lines.push(":root[data-classroom='true'] { --tap-min: 72px; }");
+// Classroom boards are read from the back of the room: 72 px targets and a 6 px focus ring (app plan §2, D-102).
+lines.push(":root[data-classroom='true'] { --tap-min: 72px; --focus-width: 6px; }");
 
 const out = new URL('./dist/', import.meta.url);
 mkdirSync(out, { recursive: true });

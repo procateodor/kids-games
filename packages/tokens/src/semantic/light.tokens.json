@@ -198,7 +198,7 @@
   },
   "dot-rest": {
    "$type": "color",
-   "$value": "{color.ink-300}"
+   "$value": "{color.ink-500}"
   },
   "focus-width": {
    "$type": "string",
@@ -294,7 +294,67 @@
   },
   "plate-glass": {
    "$type": "string",
-   "$value": "rgba(255, 255, 255, 0.84)"
+   "$value": "rgba(255, 255, 255, 0.68)"
+  },
+  "scene-sky-1": {
+   "$type": "color",
+   "$value": "{color.violet-600}"
+  },
+  "scene-sky-2": {
+   "$type": "color",
+   "$value": "{color.sky-400}"
+  },
+  "scene-sky-3": {
+   "$type": "color",
+   "$value": "{color.dusk-200}"
+  },
+  "scene-hill-far": {
+   "$type": "color",
+   "$value": "{color.grass-300}"
+  },
+  "scene-hill-near": {
+   "$type": "color",
+   "$value": "{color.grass-400}"
+  },
+  "scene-ground": {
+   "$type": "color",
+   "$value": "{color.grass-500}"
+  },
+  "surface-band-a": {
+   "$type": "color",
+   "$value": "{color.violet-700}"
+  },
+  "surface-band-b": {
+   "$type": "color",
+   "$value": "{color.violet-500}"
+  },
+  "shadow-tile": {
+   "$type": "string",
+   "$value": "0 18px 40px -12px rgba(36, 31, 71, 0.28)"
+  },
+  "shadow-lift": {
+   "$type": "string",
+   "$value": "0 28px 56px -14px rgba(36, 31, 71, 0.34)"
+  },
+  "scrim-soft": {
+   "$type": "string",
+   "$value": "rgba(27, 24, 56, 0.28)"
+  },
+  "focus-ring-scene": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "toast-bg": {
+   "$type": "color",
+   "$value": "{color.ink-900}"
+  },
+  "toast-text": {
+   "$type": "color",
+   "$value": "{color.cream-50}"
+  },
+  "focus-halo-scene": {
+   "$type": "color",
+   "$value": "{color.violet-700}"
   }
  }
 }

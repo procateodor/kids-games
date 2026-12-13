@@ -1,0 +1,43 @@
+/* The page scaffold (D-102). The rhythm and the overline come from the landing (Welcome.module.css). */
+.page { display: grid; grid-template-columns: minmax(0, 1fr);
+  --_sy: clamp(48px, 6vw, 112px); --_sgap: clamp(var(--space-5), 3vw, var(--space-7)); }
+:global(html[data-classroom='true']) .page { --_sy: clamp(48px, 4vw, 80px); }
+
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4) var(--space-6); }
+.words { display: grid; justify-items: start; gap: var(--space-2); min-width: 0; max-width: 46rem; }
+.aside { flex: 0 1 auto; min-width: 0; }
+.title { margin: 0; font: 800 clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem)/1.04 var(--font-display); letter-spacing: -0.015em;
+  color: var(--scene-text); text-shadow: 0 4px 28px var(--scene-shadow); overflow-wrap: break-word; text-wrap: balance; }
+:global(html[data-classroom='true']) .title { font-size: clamp(2.5rem, 1rem + 2.6vw, 3.5rem); }
+.lead { margin: 0; max-width: 52ch; font: 600 clamp(1.05rem, 0.98rem + 0.3vw, 1.25rem)/1.45 var(--font-text); color: var(--scene-text);
+  text-shadow: 0 2px 14px var(--scene-shadow); text-wrap: balance; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
+.overline { margin: 0; font: var(--type-label); letter-spacing: 0.16em; text-transform: uppercase; color: var(--scene-text);
+  text-shadow: 0 2px 12px var(--scene-shadow); }
+
+.body { width: min(1320px, 100%); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_sy);
+  padding: var(--_sgap) 0 var(--_sy); min-width: 0; }
+/* A screen of 1600 px or more (a 1920 board, a large monitor): the shell is up to 1680 px wide (the header, the cap's
+   words and picture and the body together, all min(1680px, 100vw − 80px), so they line up), so the library's four
+   tiles per row are not narrow cards in wide margins. The body is wider than the shell's <main> there (1440 px at most,
+   app/App.module.css), so it is centred on it with negative margins, as the full-bleed cap is. */
+@media (min-width: 1600px) {
+  .body { --_w: min(1680px, calc(100vw - 80px)); width: var(--_w); margin-inline: calc((100% - var(--_w)) / 2); }
+}
+
+/* sections */
+.section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_sgap); min-width: 0; scroll-margin-top: calc(var(--_header-h, 0px) + var(--space-4)); }
+.sectionHead { display: grid; justify-items: start; gap: var(--space-2); max-width: 46rem; min-width: 0; }
+.center { justify-self: center; justify-items: center; text-align: center; }
+.h2 { margin: 0; font: var(--type-h2); color: var(--text-primary); overflow-wrap: break-word; text-wrap: balance; }
+.sectionLead { margin: 0; max-width: 62ch; font: var(--type-body); color: var(--text-secondary); }
+
+/* the overline: the word in the section's ink between two short strokes that fade out from it */
+.eyebrow { display: inline-flex; align-items: center; gap: var(--space-3); margin: 0; max-width: 100%;
+  --_e: var(--text-link); color: var(--_e); font: var(--type-label); font-size: 0.95rem; letter-spacing: 0.16em; text-transform: uppercase; text-wrap: balance; }
+.eyebrow::before, .eyebrow::after { content: ''; flex: none; width: clamp(20px, 3vw, 40px); height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--_e)); }
+.eyebrow::after { scale: -1 1; }
+.eyebrowScene { --_e: var(--scene-text); text-shadow: 0 2px 12px var(--scene-shadow); }
+:global(html[data-theme='contrast']) .eyebrow { --_e: var(--text-primary); }
+@media (forced-colors: active) { .eyebrow::before, .eyebrow::after { background: CanvasText; } }

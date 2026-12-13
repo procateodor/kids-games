@@ -27,6 +27,19 @@
     "number-balance/weigh": 4597,
     "number-balance/balanced": 15046,
     "number-balance/found": 10031,
-    "number-balance/reveal": 13374
+    "number-balance/reveal": 13374,
+    "number-path/hop": 4179,
+    "number-path/splash": 2925,
+    "number-path/wobble": 8777,
+    "number-path/crunch": 6269,
+    "bead-pattern/snap": 3343,
+    "bead-pattern/wave": 1671,
+    "bead-pattern/knot": 4597,
+    "bead-pattern/clap": 2507,
+    "bead-pattern/stomp": 2507,
+    "syllable-words/clap": 2507,
+    "syllable-words/grow": 2089,
+    "syllable-words/snip": 2507,
+    "syllable-words/nibble": 6269
   }
 }

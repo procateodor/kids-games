@@ -5,7 +5,6 @@ import { Button, IconButton } from './Button';
 import { FilterChip } from './Chip';
 import { Switch } from './Switch';
 import { SegmentedControl } from './SegmentedControl';
-import { Tabs } from './Tabs';
 import { ProgressDots, ProgressBar } from './Progress';
 import { Modal } from './overlays/Modal';
 import { ToastHost } from './Toast';
@@ -81,19 +80,6 @@ it('SegmentedControl in a form shows its label and helper and names the group wi
   expect(screen.getByText('Indicii automate')).toBeVisible();
   const group = screen.getByRole('radiogroup', { name: 'Indicii automate' });
   expect(group).toHaveAccessibleDescription('Automat: pornite acasă.');
-});
-
-it('Tabs use roving focus with Home/End', async () => {
-  function C() {
-    const [v, set] = useState(0);
-    return <Tabs value={v} onChange={set} label="Grupe" idPrefix="t" tabs={[{ value: 0, label: 'A' }, { value: 1, label: 'B' }, { value: 2, label: 'C' }]} />;
-  }
-  render(<C />);
-  screen.getByRole('tab', { name: 'A' }).focus();
-  await userEvent.keyboard('{End}');
-  expect(screen.getByRole('tab', { name: 'C' })).toHaveAttribute('aria-selected', 'true');
-  await userEvent.keyboard('{ArrowRight}');
-  expect(screen.getByRole('tab', { name: 'A' })).toHaveFocus();
 });
 
 it('ProgressDots and ProgressBar expose their values', () => {

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-06",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 6,
+  "access": "plus",
+  "title": {
+    "ro": "Până la zece",
+    "en": "Up to ten"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea de la 5 la 10.",
+      "en": "Counting from 5 to 10."
+    },
+    "newConcept": {
+      "ro": "Zece este o grămadă plină: două rânduri de câte cinci.",
+      "en": "Ten is a full frame: two rows of five."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 5 (două pietre lipsă).",
+      "en": "Level 5 (two missing stones)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Numără până la zece și completează pietrele.",
+      "en": "Count up to ten and fill in the stones."
+    },
+    "voice": "sir-06.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Cinci, șase, șapte… ce urmează după șapte?",
+        "en": "Five, six, seven… what comes after seven?"
+      },
+      "voice": "sir-06.hint-1",
+      "highlight": "tile:0"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Ultima piatră este zece.",
+        "en": "The last stone is ten."
+      },
+      "voice": "sir-06.hint-2",
+      "highlight": "tile:1"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "stone/violet"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "hidden": [
+        3,
+        5
+      ],
+      "decoys": [],
+      "tray": [
+        8,
+        10,
+        9,
+        4
+      ],
+      "show": "dots+numerals",
+      "arcs": "none",
+      "checking": "live"
+    }
+  },
+  "verified": {
+    "step": 1,
+    "answers": [
+      8,
+      10
+    ]
+  }
+}

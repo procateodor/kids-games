@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-09",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 9,
+  "access": "free",
+  "title": {
+    "ro": "Din doi în doi",
+    "en": "Counting in twos"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.1.5",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea din 2 în 2 până la 12.",
+      "en": "Counting in twos up to 12."
+    },
+    "newConcept": {
+      "ro": "Pasul șirului este 2.",
+      "en": "The step of the sequence is 2."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 8 (numere până la 20).",
+      "en": "Level 8 (numbers up to 20)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Țup sare din doi în doi. Ce numere lipsesc?",
+      "en": "Țup jumps in twos. Which numbers are missing?"
+    },
+    "voice": "sir-09.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "De la 6 sari încă doi: 7, 8.",
+        "en": "From 6, jump two more: 7, 8."
+      },
+      "voice": "sir-09.hint-1",
+      "highlight": "stone:3"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Pune 8 după 6 și 12 după 10.",
+        "en": "Put 8 after 6 and 12 after 10."
+      },
+      "voice": "sir-09.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "frog/mint"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12
+      ],
+      "hidden": [
+        3,
+        5
+      ],
+      "decoys": [],
+      "tray": [
+        8,
+        12,
+        9,
+        13
+      ],
+      "show": "numerals",
+      "arcs": "after-fill",
+      "checking": "on-request"
+    }
+  },
+  "verified": {
+    "step": 2,
+    "answers": [
+      8,
+      12
+    ]
+  }
+}

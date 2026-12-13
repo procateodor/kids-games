@@ -58,10 +58,21 @@
         "idleMs": 9000
       },
       "text": {
-        "ro": "Tufișurile închid drumul. Caută un loc liber pe jos.",
-        "en": "The bushes block the way. Look for a free spot below."
+        "ro": "Tufișurile închid drumul. Încearcă prin partea de jos.",
+        "en": "The bushes block the way. Try going along the bottom."
       },
       "voice": "nav-08.hint-1",
+      "highlight": "command:down"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 11
+      },
+      "text": {
+        "ro": "Coboară de două ori, apoi mergi spre dreapta.",
+        "en": "Go down twice, then go right."
+      },
+      "voice": "nav-08.hint-2",
       "highlight": "command:down"
     }
   ],

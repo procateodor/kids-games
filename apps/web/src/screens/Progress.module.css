@@ -1,20 +1,71 @@
-.page { padding-top: var(--space-5); padding-bottom: var(--space-8); display: grid; gap: var(--space-8); }
-.titleRow { display: grid; grid-template-columns: 1fr minmax(240px, 360px); align-items: end; gap: var(--space-3) var(--space-5); }
-.title { font: var(--type-h1); margin: 0; }
-.className { grid-row: span 2; }
-.note { font: var(--type-small); color: var(--text-secondary); margin: 0; }
+/* The teacher's report (D-102): a calm sky cap, then paper. Semantic tokens only. */
+.classPlate { width: min(360px, 100%); padding: var(--space-4) var(--space-5); }
+.synced { margin: 0; font: var(--type-body); }
 .printOnly { display: none; }
-.game { display: grid; gap: var(--space-4); }
-.h2 { display: flex; align-items: center; gap: var(--space-3); font: var(--type-h2); margin: 0; }
-.mascot { display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; }
+.banners { display: grid; gap: var(--space-3); }
+
+/* summary tiles in the landing's icon-tile style */
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5); }
+.tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-5);
+  align-content: start; border-radius: var(--r-lg); background: var(--surface-card); box-shadow: var(--shadow-1); min-width: 0; }
+.tileIcon { grid-row: span 3; align-self: start; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-md);
+  background: var(--_tint); color: var(--_ink); }
+.tileLabel { font: var(--type-small); font-weight: 700; color: var(--text-secondary); }
+.tileValue { font: var(--type-h2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tileSub { font: var(--type-small); color: var(--text-secondary); }
+
+/* one paper card per game: a friend's head, the stone strip, the table */
+/* One column that never grows past the page (minmax(0, 1fr), min-width 0): the table's width stays inside its own
+   scroller instead of widening the card (it ran off the right edge at 768 and 844 px). */
+.games { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); min-width: 0; }
+.game { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+.gameHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.h2 { display: flex; align-items: center; gap: var(--space-3); font: var(--type-h2); margin: 0; min-width: 0; overflow-wrap: break-word; }
+.mascot { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: var(--_tint, var(--selected-bg)); }
+.meta { min-width: 0; font: var(--type-small); font-weight: 700; color: var(--text-secondary); }
 .strip { list-style: none; margin: 0; padding: var(--space-2) 0 var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .plate { margin: 0; padding: var(--space-2) var(--space-4); border-radius: var(--r-md); background: var(--plate-bg); color: var(--plate-text);
   font: var(--type-small); width: fit-content; }
-.table { max-width: 1100px; }
-.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: start; }
+/* the table runs to the card's edges: the card is its frame */
+.table { min-width: 0; margin-inline: calc(-1 * var(--space-5)); margin-bottom: calc(-1 * var(--space-5)); border-top: 1px solid var(--border-subtle); }
+.table > *, .table table { border-radius: 0; }
+.table table { max-width: none; }
+.table th:first-child, .table td:first-child { padding-left: var(--space-5); }
+.phoneOnly { display: none; }
+
+/* level cards (phones) */
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.levelCard { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--r-md); background: var(--surface-raised); }
+.cardHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.cardLink { min-height: 48px; text-align: left; font: var(--type-body); font-weight: 800; color: var(--text-link); }
+.counts { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font: var(--type-small); }
+.counts div { display: inline-flex; align-items: baseline; gap: var(--space-1); }
+.counts dt { color: var(--text-secondary); }
+.counts dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* competencies and „A dat bătăi de cap”, side by side on wide screens */
+.pair { display: grid; gap: var(--space-6); align-items: start; }
+.panel { min-width: 0; }
+@media (min-width: 1200px) { .pair { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+
+/* the quiet action row; „Șterge progresul” stays destructive, apart at the end */
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: start; padding-top: var(--space-5); border-top: 1px solid var(--border-subtle); }
+.actions > :last-child[data-testid='report-reset'] { margin-left: auto; }
 .exports { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .exportMenu { display: none; position: relative; }
 .menu { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 5; display: grid; gap: var(--space-2); padding: var(--space-3);
   background: var(--surface-card); border-radius: var(--r-md); box-shadow: var(--shadow-pop); min-width: 280px; }
-@media (max-width: 1023px) { .titleRow { grid-template-columns: 1fr; } .className { grid-row: auto; } }
-@media (max-width: 599px) { .table { display: none; } .exports { display: none; } .exportMenu { display: block; } }
+
+@media (max-width: 1023px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 599px) {
+  .tiles { gap: var(--space-3); }
+  .tile { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+  .tileIcon { grid-row: auto; width: 44px; height: 44px; }
+  .tileValue { font-size: 1.5rem; }
+  .table { display: none; }
+  .phoneOnly { display: block; }
+  .exports { display: none; }
+  .exportMenu { display: block; }
+  .actions > :last-child[data-testid='report-reset'] { margin-left: 0; }
+}
+:global(html[data-classroom='true']) .tileValue { font-size: clamp(1.75rem, 1rem + 1vw, 2.5rem); }

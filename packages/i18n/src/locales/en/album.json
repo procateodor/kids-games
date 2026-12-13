@@ -8,5 +8,9 @@
   "plateFree": "Solve level {{order}} to win it.",
   "again": "Play again",
   "play": "Play",
-  "close": "Close"
+  "close": "Close",
+  "overline": "My collection",
+  "lead": "Every level you solve hangs a new sticker on the line.",
+  "fresh": "new!",
+  "count": "{{done}} of {{total}} stickers"
 }

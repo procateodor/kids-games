@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-05",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 5,
+  "access": "plus",
+  "title": {
+    "ro": "Două pietre lipsă",
+    "en": "Two missing stones"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Completarea a două numere într-un șir de la 3 la 7.",
+      "en": "Filling in two numbers in a row from 3 to 7."
+    },
+    "newConcept": {
+      "ro": "Un șir poate începe și cu alt număr decât unu.",
+      "en": "A row can start with a number other than one."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 4 (cifre pe pietre).",
+      "en": "Level 4 (digits on the stones)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Lipsesc două pietre. Pune-le la locul lor!",
+      "en": "Two stones are missing. Put them in their places!"
+    },
+    "voice": "sir-05.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Trei, patru… ce vine după patru?",
+        "en": "Three, four… what comes after four?"
+      },
+      "voice": "sir-05.hint-1",
+      "highlight": "tile:0"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "La capăt pune piatra cu șapte.",
+        "en": "At the end, put the stone with seven."
+      },
+      "voice": "sir-05.hint-2",
+      "highlight": "tile:1"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "fish/mint"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hidden": [
+        2,
+        4
+      ],
+      "decoys": [],
+      "tray": [
+        5,
+        7,
+        6
+      ],
+      "show": "dots+numerals",
+      "arcs": "none",
+      "checking": "live"
+    }
+  },
+  "verified": {
+    "step": 1,
+    "answers": [
+      5,
+      7
+    ]
+  }
+}

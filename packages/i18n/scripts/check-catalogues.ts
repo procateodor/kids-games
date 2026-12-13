@@ -15,7 +15,8 @@ function flatten(tree: Tree, prefix = '', out = new Map<string, string>()): Map<
   }
   return out;
 }
-const placeholders = (s: string) => [...s.matchAll(/\{\{\s*(\w+)[^}]*\}\}/g)].map((m) => m[1]).sort().join(',');
+// A set: a placeholder may appear twice in one language („din {{n}} în {{n}}”) and once in the other ("by {{n}}").
+const placeholders = (s: string) => [...new Set([...s.matchAll(/\{\{\s*(\w+)[^}]*\}\}/g)].map((m) => m[1]))].sort().join(',');
 
 const problems: string[] = [];
 // The games' namespaces, and the platform's under platform/ (doc 15 §3: kept out of the games-only build).

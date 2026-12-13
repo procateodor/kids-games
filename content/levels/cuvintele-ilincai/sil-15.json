@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "id": "sil-15",
+  "gameId": "cuvintele-ilincai",
+  "engine": "syllable-words",
+  "order": 15,
+  "access": "plus",
+  "title": {
+    "ro": "Prietenii poienii",
+    "en": "Friends of the glade"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2"
+  ],
+  "subject": "limba-romana",
+  "competencies": [
+    {
+      "ref": "ro.clr.c1.3.1",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.clr.c2.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 5,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul formează și citește două cuvinte de trei silabe.",
+      "en": "The child makes and reads two three-syllable words."
+    },
+    "newConcept": {
+      "ro": "Două cuvinte lungi din aceleași frunze.",
+      "en": "Two long words from the same leaves."
+    },
+    "buildsOn": {
+      "ro": "Formarea și citirea cuvintelor din silabe.",
+      "en": "Making and reading words from syllables."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Fă numele prietenilor din poiană: iepuraș și ursuleț.",
+      "en": "Make the words for the glade friends: bunny and bear cub."
+    },
+    "voice": "sil-15.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 20000
+      },
+      "text": {
+        "ro": "Țup e un iepuraș, Martinel e un ursuleț.",
+        "en": "Țup is a bunny, Martinel is a bear cub."
+      },
+      "voice": "sil-15.hint-1",
+      "highlight": "picture:0"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Ascultă prima silabă: ie sau ur.",
+        "en": "Listen to the first syllable: ie or ur."
+      },
+      "voice": "sil-15.hint-2",
+      "highlight": "slot:0"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Iepuraș începe cu IE.",
+        "en": "The bunny word starts with IE."
+      },
+      "voice": "sil-15.hint-3",
+      "highlight": "tile:1"
+    }
+  ],
+  "success": {
+    "voice": "sil.butterfly",
+    "sticker": "fluture-wing/mint"
+  },
+  "config": {
+    "theme": "sunset",
+    "case": "upper",
+    "ending": "butterfly",
+    "task": {
+      "mode": "build",
+      "words": [
+        {
+          "id": "iepuras",
+          "syllables": [
+            "IE",
+            "PU",
+            "RAȘ"
+          ],
+          "picture": "iepuras"
+        },
+        {
+          "id": "ursulet",
+          "syllables": [
+            "UR",
+            "SU",
+            "LEȚ"
+          ],
+          "picture": "ursulet"
+        }
+      ],
+      "tray": [
+        "UR",
+        "IE",
+        "LEȚ",
+        "PU",
+        "RAS",
+        "SU",
+        "RAȘ"
+      ],
+      "checking": "on-request"
+    }
+  },
+  "verified": {
+    "words": [
+      "IEPURAȘ",
+      "URSULEȚ"
+    ],
+    "syllables": [
+      3,
+      3
+    ]
+  }
+}

@@ -14,8 +14,11 @@ export function ThemeSwitch({ helper, variant = 'segmented' }: { helper?: string
   const set = useSettings((s) => s.set);
   if (variant === 'pill') return <ThemePill value={theme} onChange={(v) => set('theme', v)} label={t('shell:settings.theme')} name={(o) => t(`theme.${o}`)} />;
   return <SegmentedControl showLabel helper={helper} label={t('shell:settings.theme')} value={theme} onChange={(v) => set('theme', v)}
-    options={OPTIONS.map((o) => ({ value: o, label: t(`theme.${o}`) }))} />;
+    options={OPTIONS.map((o) => ({ value: o, label: t(`theme.${o}`), icon: <Icon name={GLYPH[o]} size={20} /> }))} />;
 }
+
+/** The landing's glyphs on the Settings choice (D-102): auto, sun, moon and the contrast eye. */
+const GLYPH: Record<ThemeSetting, IconName> = { system: 'auto', light: 'sun', dark: 'moon', contrast: 'contrast' };
 
 const PILL: Array<[ThemeSetting, IconName]> = [['system', 'auto'], ['light', 'sun'], ['dark', 'moon']];
 

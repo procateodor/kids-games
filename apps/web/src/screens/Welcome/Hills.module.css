@@ -1,11 +1,27 @@
-/* The rounded meadow edge between landing bands (D-098). */
+/* The rounded meadow edge between landing bands (D-098). Loops run only while the edge is on screen (data-live). */
 .hills { position: relative; height: clamp(56px, 8vw, 120px); margin: -1px 0; background: var(--_above); overflow: hidden; }
-.hills svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hills[data-flip] svg:first-child { scale: -1 1; }
-.tuft { position: absolute; bottom: 28%; width: clamp(22px, 2.6vw, 40px); transform-origin: 50% 100%;
-  animation: sway calc(3s + var(--_i) * 0.4s) var(--ease-in-out) infinite alternate; }
-@keyframes sway { from { rotate: -4deg; } to { rotate: 4deg; } }
+.hills > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hills[data-flip] > svg { scale: -1 1; }
+.tuft, .star { position: absolute; }
+/* Off screen the loops are removed, not paused: a paused loop keeps its compositor layer (R3 perf). */
+.tuft svg, .star svg { display: block; width: 100%; height: auto; }
+.tuft { bottom: 28%; width: clamp(22px, 2.6vw, 40px); transform-origin: 50% 100%; animation: var(--_lm, lm-hi-sway0) 3.6s var(--ease-in-out) infinite; }
+/* The meadow's shared 3.6 s period (MeadowDecor.module.css): tufts and stars differ by phase, not by period (R3 perf). */
+.tuft:nth-of-type(3n + 2) { animation-name: sway1; }
+.tuft:nth-of-type(3n) { animation-name: sway2; }
+@keyframes sway1 { 0%, 100% { rotate: 2deg; animation-timing-function: var(--ease-out); } 16.67% { rotate: 4deg; animation-timing-function: var(--ease-in-out); }
+  66.67% { rotate: -4deg; animation-timing-function: var(--ease-in); } }
+@keyframes sway2 { 0%, 100% { rotate: 2deg; animation-timing-function: var(--ease-out); } 33.33% { rotate: -4deg; animation-timing-function: var(--ease-in-out); }
+  83.33% { rotate: 4deg; animation-timing-function: var(--ease-in); } }
 :global(html[data-theme='contrast']) .tuft { display: none; }
-.star { position: absolute; width: clamp(10px, 1.1vw, 16px); animation: twinkle calc(2.4s + var(--_i) * 0.35s) var(--ease-in-out) infinite alternate; }
-@keyframes twinkle { from { opacity: 0.2; scale: 0.6; rotate: 0deg; } to { opacity: 1; scale: 1; rotate: 45deg; } }
+.star { width: clamp(10px, 1.1vw, 16px); animation: var(--_lm, lm-hi-twinkle0) 3.6s var(--ease-in-out) infinite; }
+.star:nth-of-type(3n + 2) { animation-name: twinkle1; }
+.star:nth-of-type(3n) { animation-name: twinkle2; }
+@keyframes twinkle1 { 0%, 100% { opacity: 0.8; scale: 0.9; rotate: 34deg; animation-timing-function: var(--ease-out); }
+  16.67% { opacity: 1; scale: 1; rotate: 45deg; animation-timing-function: var(--ease-in-out); }
+  66.67% { opacity: 0.2; scale: 0.6; rotate: 0deg; animation-timing-function: var(--ease-in); } }
+@keyframes twinkle2 { 0%, 100% { opacity: 0.8; scale: 0.9; rotate: 34deg; animation-timing-function: var(--ease-out); }
+  33.33% { opacity: 0.2; scale: 0.6; rotate: 0deg; animation-timing-function: var(--ease-in-out); }
+  83.33% { opacity: 1; scale: 1; rotate: 45deg; animation-timing-function: var(--ease-in); } }
 :global(html[data-theme='contrast']) .star { display: none; }
+.hills:not([data-live]) .tuft, .hills:not([data-live]) .star { animation: none; }

@@ -1,14 +1,18 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties } from 'react';
-import { MartinelArt, MARTINEL_BOX, type MartinelMouth } from './Martinel';
-import { TupArt, TUP_BOX, type TupMouth } from './Tup';
+import { forwardRef, Suspense, useEffect, useImperativeHandle, useRef, type CSSProperties } from 'react';
+import type { MartinelMouth } from './Martinel';
+import type { TupMouth } from './Tup';
+import { getCharacter, type CharacterArt, type CharacterDef } from './registry';
 import css from './CharacterRenderer.module.css';
 
-export type CharacterId = 'tup' | 'martinel';
+/** A registered mascot's id (`<id>.character.ts` in this folder, registry.ts). Not a closed union: mascots are
+ *  discovered, not listed. An unknown id draws Țup. */
+export type CharacterId = string;
 
 /** Poses of doc 08 §4.2 (Țup) and §4.3 (Martinel). `idle` means only the always-on loops. */
 export type TupPose = 'idle' | 'ready' | 'look' | 'oops' | 'cheer' | 'talk';
 export type MartinelPose = 'idle' | 'watch' | 'lean' | 'think' | 'whoa' | 'no' | 'peek' | 'oops' | 'clap' | 'cheer' | 'talk';
-export type CharacterPose = TupPose | MartinelPose;
+/** A pose by name; a new mascot's own poses are plain strings matched by its CSS (`CharacterDef.className`). */
+export type CharacterPose = TupPose | MartinelPose | (string & {});
 
 export interface CharacterHandle {
   root: HTMLElement | null; flip: HTMLElement | null; rig: HTMLElement | null; shadow: HTMLElement | null;
@@ -19,7 +23,7 @@ export interface CharacterRendererProps {
   character: CharacterId;
   /** Height in px or stage units. */
   size: number;
-  mouth?: TupMouth | MartinelMouth;
+  mouth?: TupMouth | MartinelMouth | (string & {});
   facing?: 'left' | 'right';
   /** Blink and breathing loops (doc 08 §4.1). */
   idle?: boolean;
@@ -34,17 +38,18 @@ export interface CharacterRendererProps {
 }
 
 /** The mouth each pose shows (doc 08 §4.2–§4.3); `talk` alternates in CSS. */
-const POSE_MOUTH: Partial<Record<CharacterPose, TupMouth | MartinelMouth>> = {
+const POSE_MOUTH: Partial<Record<string, string>> = {
   oops: 'oh', think: 'oh', peek: 'oh', whoa: 'open', clap: 'open', cheer: 'open', no: 'smile',
 };
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 /**
- * Blinks at random intervals of 2.8–6 s, one in five double; Țup's ears twitch every 5–9 s and his nose wiggles
- * after every third blink; Martinel flicks an ear every 6–10 s (doc 08 §4.1). Stops while the tab is hidden.
+ * Blinks at random intervals of 2.8–6 s, one in five double; the mascot's own extras from its registration: Țup's ears
+ * twitch every 5–9 s and his nose wiggles after every third blink; Martinel flicks an ear every 6–10 s (doc 08 §4.1).
+ * Stops while the tab is hidden.
  */
-function useBlink(svg: React.RefObject<SVGSVGElement | null>, character: CharacterId, on: boolean) {
+function useBlink(svg: React.RefObject<SVGSVGElement | null>, def: CharacterDef, on: boolean) {
   useEffect(() => {
     if (!on) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -59,23 +64,29 @@ function useBlink(svg: React.RefObject<SVGSVGElement | null>, character: Charact
       if (!document.hidden) {
         blinkOnce();
         if (Math.random() < 0.2) later(blinkOnce, 260);
-        if (character === 'tup' && ++blinks % 3 === 0 && document.documentElement.dataset.reducedMotion !== 'true')
+        if (def.idle?.nose && ++blinks % 3 === 0 && document.documentElement.dataset.reducedMotion !== 'true')
           q('nose')?.animate([{ translate: '0 0' }, { translate: '0 -1.5px' }, { translate: '0 0' }], { duration: 100, iterations: 3 });
       }
       later(blink, rnd(2800, 6000));
     };
+    const flick = def.idle?.ear;
     const ear = () => {
+      if (!flick) return;
       if (!document.hidden && document.documentElement.dataset.reducedMotion !== 'true') {   // idle extras are off; blinking stays (doc 08 §9.2)
         const part = q(earSide++ % 2 ? 'ear-right' : 'ear-left');
-        const deg = character === 'tup' ? 14 : 8;
-        part?.animate([{ rotate: '0deg' }, { rotate: `${deg}deg` }, { rotate: '0deg' }], { duration: character === 'tup' ? 260 : 240, easing: 'ease-out' });
+        part?.animate([{ rotate: '0deg' }, { rotate: `${flick.deg}deg` }, { rotate: '0deg' }], { duration: flick.ms, easing: 'ease-out' });
       }
-      later(ear, character === 'tup' ? rnd(5000, 9000) : rnd(6000, 10000));
+      later(ear, rnd(flick.every[0], flick.every[1]));
     };
     later(blink, rnd(1200, 3000));
     later(ear, rnd(3000, 6000));
     return () => timers.forEach(clearTimeout);
-  }, [svg, character, on]);
+  }, [svg, def, on]);
+}
+
+/** The registered drawing, rendered as a component of its own (its hooks stay its own). */
+function Drawing({ art: A, mouth }: { art: CharacterArt; mouth: string }) {
+  return <A mouth={mouth} />;
 }
 
 /** The single boundary through which a mascot is drawn, in the shell and on the stage (doc 12 §C.13). */
@@ -91,8 +102,9 @@ export const CharacterRenderer = forwardRef<CharacterHandle, CharacterRendererPr
     root: root.current, flip: flip.current, rig: rig.current, shadow: shadow.current,
     part: (name) => svg.current?.querySelector<SVGGElement>(`[data-part="${name}"]`) ?? null,
   }));
-  useBlink(svg, character, idle);
-  const box = character === 'tup' ? TUP_BOX : MARTINEL_BOX;
+  const def = getCharacter(character);
+  useBlink(svg, def, idle);
+  const box = def.box;
   const width = (size * box.width) / box.height;
   const m = POSE_MOUTH[pose] ?? mouth ?? 'smile';
   const vars = {
@@ -100,13 +112,13 @@ export const CharacterRenderer = forwardRef<CharacterHandle, CharacterRendererPr
     '--lean': `${lean}deg`, '--k': speed, width, height: size,
   } as CSSProperties;
   return (
-    <div ref={root} className={className ? `${css.root} ${className}` : css.root} style={vars}
-      data-character={character} data-idle={idle || undefined} data-pose={pose} aria-hidden="true">
+    <div ref={root} className={[css.root, def.className, className].filter(Boolean).join(' ')} style={vars}
+      data-character={def.id} data-idle={idle || undefined} data-pose={pose} aria-hidden="true">
       <div ref={shadow} className={css.shadow} data-part="shadow" />
       <div ref={flip} className={css.flip} style={{ transform: facing === 'left' ? 'scaleX(-1)' : undefined }}>
         <div ref={rig} className={css.rig} data-part="rig">
           <svg ref={svg} viewBox={`0 0 ${box.width} ${box.height}`} width="100%" height="100%" overflow="visible" focusable="false">
-            {character === 'tup' ? <TupArt mouth={m as TupMouth} /> : <MartinelArt mouth={m as MartinelMouth} />}
+            <Suspense fallback={null}><Drawing art={def.Art} mouth={m} /></Suspense>
           </svg>
         </div>
       </div>

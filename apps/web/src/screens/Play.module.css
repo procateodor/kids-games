@@ -1,0 +1,8 @@
+/* Play's system moments (D-102) over the level's scenery: loading, errors and locks. Semantic tokens only. */
+.scene { position: fixed; inset: 0; display: grid; place-items: center; overflow: auto; padding: var(--space-4); }
+.loading { position: relative; display: grid; justify-items: center; gap: var(--space-4); }
+.hop { animation: hop 450ms var(--ease-out) infinite alternate; }
+.pill { padding: var(--space-2) var(--space-5); border-radius: var(--r-pill); font: var(--type-button); }
+.sheet { position: relative; width: min(600px, 100%); border-radius: var(--r-xl); background: var(--surface-card); color: var(--text-primary); box-shadow: var(--shadow-lift); }
+:global(html[data-theme='contrast']) .sheet { box-shadow: none; border: 3px solid var(--border-strong); }
+@keyframes hop { to { translate: 0 -24px; } }

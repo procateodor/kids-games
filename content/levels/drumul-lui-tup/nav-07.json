@@ -58,10 +58,21 @@
         "idleMs": 9000
       },
       "text": {
-        "ro": "Piatra închide drumul. Încearcă pe jos.",
-        "en": "The rock blocks the way. Try the way below."
+        "ro": "Piatra închide drumul. Încearcă prin partea de jos.",
+        "en": "The rock blocks the way. Try going underneath."
       },
       "voice": "nav-07.hint-1",
+      "highlight": "command:down"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 8
+      },
+      "text": {
+        "ro": "Coboară întâi, apoi mergi spre dreapta.",
+        "en": "Go down first, then go right."
+      },
+      "voice": "nav-07.hint-2",
       "highlight": "command:down"
     }
   ],

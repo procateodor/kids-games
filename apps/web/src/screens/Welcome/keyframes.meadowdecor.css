@@ -1,0 +1,3 @@
+/* Looping keyframes of MeadowDecor.module.css (D-101): installed by landingMotion.ts, referred to there as
+   var(--_lm, lm-md-<name>). The entrances stay in the module (the pre-rendered first paint needs them). */
+@keyframes lm-md-sway0 { 0%, 100% { rotate: -5deg; } 50% { rotate: 5deg; } }

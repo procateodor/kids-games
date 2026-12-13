@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "id": "sil-05",
+  "gameId": "cuvintele-ilincai",
+  "engine": "syllable-words",
+  "order": 5,
+  "access": "plus",
+  "title": {
+    "ro": "Cu ce începe?",
+    "en": "How does it start?"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "limba-romana",
+  "competencies": [
+    {
+      "ref": "ro.et2019.D.3.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul găsește cuvântul care începe cu o silabă dată.",
+      "en": "The child finds the word that starts with a given syllable."
+    },
+    "newConcept": {
+      "ro": "Prima silabă a unui cuvânt.",
+      "en": "The first syllable of a word."
+    },
+    "buildsOn": {
+      "ro": "Despărțirea cuvintelor în silabe.",
+      "en": "Splitting words into syllables."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Care cuvânt începe cu „me”? Atinge imaginea.",
+      "en": "Which word starts with “me”? Tap the picture."
+    },
+    "voice": "sil-05.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 10000
+      },
+      "text": {
+        "ro": "Spune încet fiecare cuvânt: nor, mere, sac.",
+        "en": "Say each word slowly: nor, mere, sac."
+      },
+      "voice": "sil-05.hint-1",
+      "highlight": "mascot"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Me… me-re! Atinge merele.",
+        "en": "Me… me-re! Tap the apples."
+      },
+      "voice": "sil-05.hint-2",
+      "highlight": "choice:1"
+    }
+  ],
+  "success": {
+    "voice": "sil.grown",
+    "sticker": "caterpillar/violet"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "case": "upper",
+    "task": {
+      "mode": "first",
+      "syllable": "ME",
+      "options": [
+        {
+          "id": "nor",
+          "syllables": [
+            "NOR"
+          ],
+          "picture": "nor"
+        },
+        {
+          "id": "mere",
+          "syllables": [
+            "ME",
+            "RE"
+          ],
+          "picture": "mere"
+        },
+        {
+          "id": "sac",
+          "syllables": [
+            "SAC"
+          ],
+          "picture": "sac"
+        }
+      ]
+    }
+  },
+  "verified": {
+    "words": [
+      "MERE"
+    ],
+    "syllables": [
+      2
+    ]
+  }
+}

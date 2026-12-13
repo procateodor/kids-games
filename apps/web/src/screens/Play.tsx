@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { GameHost } from '@/engine-kit/host/GameHost';
@@ -6,21 +6,24 @@ import { loadLevel, type LoadedLevel, type RemoteLevelSource } from '@/engine-ki
 import { LockedLevelSheet } from '@/engine-kit/LockedLevelSheet';
 import { isPlayable } from '@/platform/entitlements/access';
 import { EngineNotFoundError, LevelInvalidError, LevelLockedError, LevelNotFoundError } from '@/engine-kit/errors';
-import { Backdrop } from '@/engine-kit/stage/Backdrop';
+import { Backdrop, type ThemeId } from '@/engine-kit/stage/Backdrop';
 import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
-import { bandOf, getGame, levelsOf } from '@/platform/catalog/catalog';
+import { RotatePrompt } from '@/engine-kit/host/RotatePrompt';
+import { bandOf, getGame, getLevel, levelsOf } from '@/platform/catalog/catalog';
 import { useProgress } from '@/platform/progress/progressStore';
+import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { audio } from '@/platform/audio/AudioManager';
 import { ErrorPanel } from '@/ui/ErrorPanel';
-import { Loader } from '@/ui/Loader';
 import { Sticker } from '@/ui/Sticker';
-import { RotatePrompt } from '@/ui/RotatePrompt';
+import glass from '@/ui/scenery/glass.module.css';
 import { PlayErrorBoundary } from './Play/PlayErrorBoundary';
 import { useWakeLock } from './Play/useWakeLock';
 import { useFullscreen } from './Play/useFullscreen';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { DEV_TOOLS } from '@/platform/devTools';
+// Spelled out here (not imported from platform/devTools) so the bundler drops the tools' chunks from other builds.
+const DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === 'on';
+import css from './Play.module.css';
 
 /** The reach overlay of Phase 8 exists only in development and in builds made with VITE_DEV_TOOLS=on (the e2e build). */
 const ReachOverlay = DEV_TOOLS ? lazy(() => import('@/dev/ReachOverlay')) : null;
@@ -34,17 +37,46 @@ const remote: RemoteLevelSource | undefined = PLATFORM
   ? (gameId, levelId) => import('@/platform/entitlements/remoteLevels').then((m) => m.remoteLevelSource(gameId, levelId))
   : undefined;
 
+const themeOf = (l: LoadedLevel) => ((l.level.config as { theme?: string }).theme ?? 'meadow-morning') as ThemeId;
+
+/** The level's backdrop under a system moment (loading, error, locked), so Play never shows a bare page (D-102). */
+function Scenery({ theme, children }: { theme: ThemeId; children: ReactNode }) {
+  return (
+    <div className={css.scene}>
+      <Backdrop theme={theme} animated={false} />
+      {children}
+    </div>
+  );
+}
+
+/** Loading (D-102): the friend hopping and a glass „Se pregătește nivelul…” pill, shown after 300 ms so cached loads never flash. */
+function PlayLoading({ text, mascot }: { text: string; mascot: string }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => { const id = setTimeout(() => setShown(true), 300); return () => clearTimeout(id); }, []);
+  if (!shown) return null;
+  return (
+    <div className={css.loading} role="status">
+      <span className={css.hop} aria-hidden="true"><CharacterRenderer character={mascot} size={150} /></span>
+      <span className={`${css.pill} ${glass.glass}`}>{text}</span>
+    </div>
+  );
+}
+
 /** The only place that knows the catalog and the stores: it loads the level and wires the host (doc 12 §C.3). */
 export function Play() {
   const { gameId = '', levelId = '' } = useParams();
   const navigate = useNavigate();
-  const { t } = useTranslation(['game', 'common']);
+  const { t } = useTranslation(['game', 'common', 'shell']);
   const { p } = useLocale();
   const [retryKey, setRetryKey] = useState(0);
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const classroom = useSettings((s) => s.classroomMode);
   useWakeLock(classroom && state.status !== 'error');
   const fullscreen = useFullscreen();
+  /** The last level's scene: the loading moment keeps it, and „Mai departe” cross-fades from it (app plan §3). */
+  const lastTheme = useRef<ThemeId>('meadow-morning');
+  const arriving = useRef<{ levelId: string; theme: ThemeId } | null>(null);
+  const [underlay, setUnderlay] = useState<ThemeId | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,10 +105,23 @@ export function Play() {
     return () => { cancelled = true; };
   }, [gameId, levelId, retryKey]);
 
+  const loadedId = state.status === 'ready' ? state.loaded.level.id : null;
+  const entering = !!arriving.current && arriving.current.levelId === loadedId;
+  useEffect(() => {
+    if (state.status !== 'ready') return;
+    lastTheme.current = themeOf(state.loaded);
+    if (!entering) return;
+    setUnderlay(arriving.current!.theme);
+    const id = setTimeout(() => { arriving.current = null; setUnderlay(null); }, 400);
+    return () => clearTimeout(id);
+  }, [loadedId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const game = getGame(gameId);
+  const levelEntry = getLevel(levelId);
+  useDocumentTitle(game && levelEntry ? t('shell:seo.play', { level: p(levelEntry.title), game: p(game.title) }) : t('shell:seo.notFound'));
   const progress = useProgress.getState();
   const siblings = useMemo(() => levelsOf(gameId).map((l) => ({
-    id: l.id, order: l.order, title: p(l.title), completed: (progress.levels[l.id]?.completions ?? 0) > 0, locked: !isPlayable(l.id),
+    id: l.id, order: l.order, title: p(l.title), completed: (progress.levels[l.id]?.completions ?? 0) > 0, locked: !isPlayable(l.id), sticker: l.sticker,
   })),
     [gameId, levelId, retryKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const index = siblings.findIndex((s) => s.id === levelId);
@@ -91,30 +136,43 @@ export function Play() {
     const band = bandOf(game, current.order);
     return levelsOf(gameId).filter((l) => bandOf(game, l.order) === band).map((l) => l.sticker);
   }, [game, gameId, current, bandComplete]);
-  const exit = () => navigate(`/jocuri/${gameId}`);
+  const gameStickers = useMemo(() => levelsOf(gameId).map((l) => l.sticker), [gameId]);
+  const mascot = game?.mascot ?? 'tup';
+  const exit = () => navigate(`/jocuri/${gameId}/`);
   const art = <CharacterRenderer character="martinel" size={160} mouth="oh" />;
 
   return (
     <>
-      <RotatePrompt />
+      <RotatePrompt mascot={mascot} />
       {state.status === 'loading' && (
-        <div style={{ position: 'fixed', inset: 0 }}>
-          <Backdrop theme="meadow-morning" animated={false} />
-          <div style={{ position: 'relative' }}><Loader text={t('loading')} art={<CharacterRenderer character={game?.mascot === 'martinel' ? 'martinel' : 'tup'} size={160} />} /></div>
-        </div>
+        <Scenery theme={arriving.current?.theme ?? lastTheme.current}>
+          <PlayLoading text={t('loading')} mascot={mascot} />
+        </Scenery>
       )}
-      {state.status === 'locked' && <LockedLevelSheet reason={state.reason} art={art} onBack={exit}
-        onAdults={PLATFORM && !classroom ? () => navigate('/planuri') : undefined} />}
+      {state.status === 'locked' && (
+        <Scenery theme={lastTheme.current}>
+          <div className={css.sheet}>
+            <LockedLevelSheet reason={state.reason} art={art} onBack={exit} onAdults={PLATFORM && !classroom ? () => navigate('/planuri') : undefined} />
+          </div>
+        </Scenery>
+      )}
       {state.status === 'error' && (
-        <ErrorPanel art={art} message={t(state.code === 'not-found' ? 'error.notFound' : state.code === 'invalid' ? 'error.invalid' : 'error.engineLoad')}
-          actions={state.code === 'engine-load'
-            ? [{ label: t('error.retry'), onAction: () => setRetryKey((k) => k + 1), primary: true }, { label: t('common:back.games'), onAction: () => navigate('/jocuri') }]
-            : [{ label: t('common:back.levels'), onAction: exit, primary: true }]} />
+        <Scenery theme={lastTheme.current}>
+          <div className={css.sheet}>
+            <ErrorPanel art={art} tone={state.code === 'engine-load' ? 'broken' : 'lost'}
+              message={t(state.code === 'not-found' ? 'error.notFound' : state.code === 'invalid' ? 'error.invalid' : 'error.engineLoad')}
+              actions={state.code === 'engine-load'
+                ? [{ label: t('error.retry'), onAction: () => setRetryKey((k) => k + 1), primary: true }, { label: t('common:back.games'), onAction: () => navigate('/jocuri/') }]
+                : [{ label: t('common:back.levels'), onAction: exit, primary: true }]} />
+          </div>
+        </Scenery>
       )}
+      {state.status === 'ready' && underlay && <Backdrop theme={underlay} animated={false} />}
       {state.status === 'ready' && (
         <PlayErrorBoundary key={`${levelId}:${retryKey}`} onRestart={() => setRetryKey((k) => k + 1)} onBack={exit}>
           <GameHost key={`${levelId}:${retryKey}`} fullscreen={fullscreen} loaded={state.loaded} siblings={siblings} nextLevelId={next?.id ?? null}
-            bandComplete={bandComplete} bandLabels={bandLabels} bandStickers={bandStickers}
+            bandComplete={bandComplete} bandLabels={bandLabels} bandStickers={bandStickers} gameStickers={gameStickers} mascot={mascot}
+            entrance={entering ? 'next' : undefined}
             renderSticker={(id, size) => <Sticker id={id} size={size} />}
             onCompleted={(a) => {
               useProgress.getState().recordCompletion({ ...a, levelId, gameId });
@@ -123,8 +181,13 @@ export function Play() {
             onAbandoned={(a) => useProgress.getState().recordAbandon({ ...a, levelId, gameId })}
             onNavigate={(to) => {
               if (to === 'exit') exit();
-              else if (to === 'album') navigate('/album');
-              else navigate(`/joaca/${gameId}/${to.levelId}`, { replace: true });
+              else if (to === 'album') navigate('/album/');
+              else if (to === 'games') navigate('/jocuri/');
+              else {
+                // one stone forward: the new level cross-fades in from this one's scene and the friend hops
+                arriving.current = to.levelId === next?.id ? { levelId: to.levelId, theme: themeOf(state.loaded) } : null;
+                navigate(`/joaca/${gameId}/${to.levelId}`, { replace: true });
+              }
             }} />
         </PlayErrorBoundary>
       )}

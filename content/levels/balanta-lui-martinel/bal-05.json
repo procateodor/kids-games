@@ -59,6 +59,17 @@
       },
       "voice": "bal-05.hint-1",
       "highlight": "pan:left"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 7
+      },
+      "text": {
+        "ro": "Cubul cântărește cât trei mere. Pune trei mere.",
+        "en": "The block weighs as much as three apples. Put three apples."
+      },
+      "voice": "bal-05.hint-2",
+      "highlight": "pan:right"
     }
   ],
   "success": {

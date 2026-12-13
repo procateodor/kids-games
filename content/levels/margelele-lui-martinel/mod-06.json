@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-06",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 6,
+  "access": "plus",
+  "title": {
+    "ro": "Trei culori",
+    "en": "Three colours"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.4",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul continuă un model din trei mărgele diferite.",
+      "en": "The child continues a pattern of three different beads."
+    },
+    "newConcept": {
+      "ro": "Un model cu trei culori și trei forme.",
+      "en": "A pattern with three colours and three shapes."
+    },
+    "buildsOn": {
+      "ro": "Modelul din trei mărgele (nivelul 5).",
+      "en": "The three-bead pattern (level 5)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Trei mărgele se repetă. Continuă șiragul.",
+      "en": "Three beads repeat. Continue the string."
+    },
+    "voice": "mod-06.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Roșu, galben, albastru… și iar roșu.",
+        "en": "Red, yellow, blue… and red again."
+      },
+      "voice": "mod-06.hint-1",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Începe cu cercul roșu.",
+        "en": "Start with the red circle."
+      },
+      "voice": "mod-06.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "martisor/sun"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "circle-red",
+      "square-yellow",
+      "triangle-blue",
+      "circle-red",
+      "square-yellow",
+      "triangle-blue",
+      "circle-red",
+      "square-yellow",
+      "triangle-blue"
+    ],
+    "hidden": [
+      6,
+      7,
+      8
+    ],
+    "decoys": [],
+    "tray": [
+      "circle-red",
+      "square-yellow",
+      "triangle-blue",
+      "star-green"
+    ],
+    "rule": "repeat",
+    "unitHint": "none",
+    "checking": "live"
+  },
+  "verified": {
+    "period": 3,
+    "answers": [
+      {
+        "at": 6,
+        "token": "circle-red",
+        "tile": 0
+      },
+      {
+        "at": 7,
+        "token": "square-yellow",
+        "tile": 1
+      },
+      {
+        "at": 8,
+        "token": "triangle-blue",
+        "tile": 2
+      }
+    ]
+  }
+}

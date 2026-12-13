@@ -54,8 +54,8 @@
         "idleMs": 12000
       },
       "text": {
-        "ro": "Cubul care lipsește stă lângă cubul trei.",
-        "en": "The missing block goes next to the three block."
+        "ro": "Cubul care lipsește merge în stânga, lângă cubul trei.",
+        "en": "The missing block goes on the left pan, next to the three."
       },
       "voice": "bal-10.hint-1",
       "highlight": "pan:left"

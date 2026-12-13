@@ -3,14 +3,20 @@
 @media print {
   @page { size: A4 portrait; margin: 14mm; }
   body:has([data-print-report]) { background: #fff !important; color: #000 !important; }
-  body:has([data-print-report]) header,
-  body:has([data-print-report]) nav,
-  body:has([data-print-report]) [role='status'],
+  /* Two rules: a browser without :has() (Firefox 115) drops a whole selector list that contains it, which would let
+     the report's own no-print elements print too. */
   [data-print-report] [data-no-print],
   [data-print-report] [role='note'] { display: none !important; }
+  body:has([data-print-report]) header,
+  body:has([data-print-report]) nav,
+  body:has([data-print-report]) [role='status'] { display: none !important; }
   [data-print-report] button { font-weight: 700; }
   [data-print-report] [data-print-only] { display: block !important; font-size: 14pt; }
-  [data-print-report] * { color: #000 !important; box-shadow: none !important; }
+  [data-print-report] * { color: #000 !important; box-shadow: none !important; text-shadow: none !important; }
+  /* the sky cap prints as a plain title: no scenery, no sky */
+  [data-print-report] [data-on-scene] { background: none !important; min-height: 0 !important; margin: 0 !important; padding: 0 0 8mm !important; }
+  [data-print-report] [data-on-scene] > [aria-hidden='true'] { display: none !important; }
+  [data-print-report] section { background: none !important; }
   [data-print-report] section, [data-print-report] table { break-inside: avoid-page; }
   [data-print-report] details { display: block; }
   [data-print-report] details > :not(summary) { display: block !important; }

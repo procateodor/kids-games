@@ -15,3 +15,8 @@
   .lead { display: none; }
   .text { padding: 0 var(--space-2); }
 }
+/* Forced colours drop the violet chip that marks the chosen option: the chosen one is drawn in the system's
+   selection colours instead, so the choice still shows (R4 QA S7). */
+@media (forced-colors: active) {
+  .icon[aria-pressed='true'], .text[aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

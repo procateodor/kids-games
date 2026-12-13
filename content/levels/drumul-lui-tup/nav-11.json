@@ -63,8 +63,8 @@
         "idleMs": 9000
       },
       "text": {
-        "ro": "Pietrele închid drumul de sus. Încearcă pe jos.",
-        "en": "The rocks block the way at the top. Try the way below."
+        "ro": "Pietrele închid drumul de sus. Încearcă pe dedesubt.",
+        "en": "The rocks block the way at the top. Try going underneath."
       },
       "voice": "nav-11.hint-1",
       "highlight": "goal"

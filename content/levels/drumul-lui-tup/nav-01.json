@@ -38,15 +38,15 @@
   },
   "instruction": {
     "text": {
-      "ro": "Țup vrea morcovul! Apasă săgeata spre dreapta.",
-      "en": "Țup wants the carrot! Press the arrow pointing right."
+      "ro": "Apasă săgeata spre dreapta până ajunge Țup la morcov.",
+      "en": "Press the right arrow until Țup reaches the carrot."
     },
     "voice": "nav-01.intro"
   },
   "demo": {
     "kind": "ghost-tap",
     "target": "command:right",
-    "repeat": 1
+    "repeat": 2
   },
   "hints": [
     {
@@ -58,6 +58,17 @@
         "en": "Press the orange arrow. Țup hops to the right."
       },
       "voice": "nav-01.hint-1",
+      "highlight": "command:right"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 6
+      },
+      "text": {
+        "ro": "Încă un salt spre dreapta și Țup ajunge la morcov.",
+        "en": "One more hop to the right and Țup reaches the carrot."
+      },
+      "voice": "nav-01.hint-2",
       "highlight": "command:right"
     }
   ],

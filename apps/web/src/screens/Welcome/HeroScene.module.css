@@ -1,61 +1,101 @@
-/* The painted glade behind the hero (D-098). Transforms and opacity only; data-reduced-motion freezes every loop. */
+/* The painted glade behind the hero (D-098). Transforms and opacity only, on HTML boxes (composited, R2 perf);
+   data-reduced-motion freezes every loop on its base frame, which is the complete picture. */
 .scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.art { display: block; width: 100%; height: 100%; }
+/* Scrolled well away, the browser skips the whole picture: no paint, and none of its layers in the frame (R3 perf). */
+.scene { content-visibility: auto; }
 
-/* Day and night are the same picture: the colour theme chooses the sky and the light. */
+/* The 1600 × 900 picture, sized like `xMidYMax slice`: as wide as the hero or as tall, whichever covers it. */
+.frame { position: absolute; left: 50%; bottom: 0; translate: -50% 0; aspect-ratio: 16 / 9; min-width: 100%; min-height: 100%; }
+.frame[data-fit='middle'] { bottom: auto; top: 50%; translate: -50% -50%; }
+.plane, .art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.art { display: block; overflow: visible; }
+.box { position: absolute; }
+.box > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* Day and night are the same picture: the colour theme chooses the sky and the light. A hidden plane runs no loops. */
 .night { display: none; }
-:global(html[data-theme='dark']) .night { display: inline; }
+:global(html[data-theme='dark']) .night { display: block; }
+:global(html[data-theme='dark']) svg .night { display: inline; }
 :global(html[data-theme='dark']) .day { display: none; }
 :global(html[data-theme='dark']) .drift { opacity: 0.32; }
 /* The contrast theme keeps the hero plain: no scenery behind text. */
 :global(html[data-theme='contrast']) .scene { display: none; }
 
-/* Depth, all eased by script. Scrolling (--_p 0…1) walks into the glade: the sky layers sink (--_s > 0: the sun sets, far
-   hills lag), the near ground rises (--_s < 0) and zooms in a little from the bottom (--_z), clouds slide apart (--_sx).
-   The pointer (--_mx/--_my) moves each layer away from the cursor by its depth --_d. */
-.layer { transform-box: view-box; transform-origin: 50% 100%;
-  translate: calc(var(--_mx, 0) * var(--_d, 0) * -10px + var(--_p, 0) * var(--_sx, 0) * 1px) calc(var(--_p, 0) * var(--_s, 0) * 1px + var(--_my, 0) * var(--_d, 0) * -4px);
-  scale: calc(1 + var(--_p, 0) * var(--_z, 0)); }
-.dusk { opacity: calc(var(--_p, 0) * 1.1); }
-.dim { opacity: calc(var(--_p, 0) * 1.2); }
+/* Depth (motion.ts writes translate in % of the frame, scale and opacity on each `data-m` plane, D-101). The planes are
+   their own compositor layers, so a scroll or pointer move only moves textures. */
+.layer { transform-origin: 50% 100%; will-change: transform; }
+.fade { opacity: 0; will-change: opacity; }
 
-.drift { animation: drift 70s var(--ease-in-out) infinite alternate; }
+.drift { animation: var(--_lm, lm-hs-drift) 70s var(--ease-in-out) infinite alternate; }
 .slow { animation-duration: 95s; }
 .slower { animation-duration: 120s; animation-direction: alternate-reverse; }
-@keyframes drift { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
 
-.rays { transform-box: view-box; transform-origin: 1240px 250px; animation: spin 140s linear infinite; }
-@keyframes spin { to { rotate: 360deg; } }
-.pulse { transform-box: view-box; transform-origin: 1240px 250px; animation: pulse 6s var(--ease-in-out) infinite alternate; }
-@keyframes pulse { from { scale: 0.94; opacity: 0.85; } to { scale: 1.06; opacity: 1; } }
+.rays { animation: var(--_lm, lm-hs-spin) 140s linear infinite; }
+.pulse { animation: var(--_lm, lm-hs-pulse) 6s var(--ease-in-out) infinite alternate; }
 
-.star { animation: twinkle 3.4s var(--ease-in-out) infinite alternate; }
-@keyframes twinkle { from { opacity: 0.25; } to { opacity: 1; } }
-.firefly { animation: firefly 6s var(--ease-in-out) infinite alternate; }
-@keyframes firefly { 0% { translate: 0 0; opacity: 0.2; } 50% { opacity: 1; } 100% { translate: 18px -26px; opacity: 0.35; } }
+.stars { animation: var(--_lm, lm-hs-twinkle) 3.6s var(--ease-in-out) infinite alternate; }
+.firefly { position: absolute; width: 1.25%; aspect-ratio: 1; margin: -0.625% 0 0 -0.625%; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--_core) 0 30%, var(--_halo) 36%, transparent);
+  animation: var(--_lm, lm-hs-firefly) 6s var(--ease-in-out) infinite alternate; }
 
-.sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 3.2s var(--ease-in-out) infinite alternate; }
-@keyframes sway { from { rotate: -5deg; } to { rotate: 5deg; } }
+/* Flowers sway in three rows from their feet (HeroScene.tsx); the grass sways in three strips; both out of step. */
+.sway { transform-origin: 50% 100%; animation: var(--_lm, lm-hs-sway) 3.2s var(--ease-in-out) infinite alternate; }
+.grass { transform-origin: 50% 100%; animation: var(--_lm, lm-hs-grass) 3s var(--ease-in-out) infinite alternate; }
 
-/* Birds glide right to left and flap; butterflies flutter on a small loop; blades sway at the base. */
-.bird { animation: glide 26s linear infinite; translate: 1700px var(--_by); }
-@keyframes glide { from { translate: 1700px var(--_by); } to { translate: -120px calc(var(--_by) - 60px); } }
-.wings { transform-box: fill-box; transform-origin: center; animation: flap 0.6s var(--ease-in-out) infinite alternate; }
-@keyframes flap { from { scale: 1 1; } to { scale: 1 -0.6; } }
-.flutter { animation: loop 9s var(--ease-in-out) infinite; }
-@keyframes loop { 0%, 100% { translate: 0 0; } 25% { translate: 40px -30px; } 50% { translate: 80px 0; } 75% { translate: 30px 20px; } }
-.wingL, .wingR { transform-box: fill-box; animation: beat 0.22s ease-in-out infinite alternate; }
-.wingL { transform-origin: 100% 50%; } .wingR { transform-origin: 0% 50%; }
-@keyframes beat { to { scale: 0.25 1; } }
-.blade { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 2.8s var(--ease-in-out) infinite alternate; }
+/* Birds glide over the right half of the sky and drift off before they reach the headline; their wings flap. */
+.track { position: absolute; left: 0; width: 100%; opacity: 0; animation: var(--_lm, lm-hs-glide) 26s linear infinite; }
+.bird { position: absolute; left: 0; top: 0; height: 100%; animation: var(--_lm, lm-hs-flap) 5.4s var(--ease-in-out) infinite; }
+.bird svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* Three beats, then a glide on flattened wings: one iteration per 5.4 s instead of one per beat (R3 perf). */
+/* Phones: no birds; the narrow crop would put them across the headline (the rule is with the low cloud's, below). */
 
-/* Phones: no birds; they would cross the headline. */
-@media (max-width: 599px) { .bird { display: none; } }
+/* Butterflies fly a figure of eight, slanted; each side beats at the body, in two bursts with glides between, packed
+   into one 4.4 s loop (one iteration instead of one per beat; R3 perf). The wings never close past 0.55, so the insect
+   never turns edge-on into a stray stroke. Phones have no free meadow in their crop: no butterflies there (below). */
+.flutter { animation: var(--_lm, lm-hs-loop) 9s var(--ease-in-out) infinite; }
+.tilt { position: absolute; inset: 0; rotate: -16deg; }
+.tilt > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.wing { position: absolute; top: 0; height: 100%; width: 50%; animation: var(--_lm, lm-hs-beat) 4.4s var(--ease-in-out) infinite; }
+.wing svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wingL { left: 0; transform-origin: 100% 50%; } .wingR { left: 50%; transform-origin: 0% 50%; }
 
-/* Shadows (D-098): contact shadows are crisp, cast shadows soft and long, falling left away from the sun; the hills
-   occlude the layer behind them. Blur is a CSS filter on the SVG shapes. */
-.contact { filter: blur(1.5px); }
-.shade { filter: blur(5px); }
+/* A portrait crop shows only the middle of the picture: the moon comes into its sky, smaller, above the headline and
+   clear of the top bar's pills. The low cloud would pass behind the lead's words on a phone: it stays on wide screens. */
+@media (max-aspect-ratio: 1/1) { .moon { translate: -150% -27.6%; scale: 0.45; } }
+@media (max-aspect-ratio: 1/1) and (min-width: 600px) { .moon { translate: -39.5% -10.5%; scale: 0.55; } }
+/* (a real phone height, 664–740 px, brings the picture's top up under the centred pills: the moon, smaller, rises in
+   the strip of sky between them and the eyebrow, at its left end) */
+@media (max-aspect-ratio: 1/1) and (max-width: 599px) and (max-height: 740px) { .moon { translate: -168% -23.7%; scale: 0.34; } }
+@media (max-width: 599px) { .wide, .birds, .butterflies { display: none; } }
+/* The copy-side trees stand behind the button on wide screens and under the lead on a phone on its side. In the
+   one-column layout (phones, tablets) the middle tree stands behind the button or behind Martinel, and the flowers in
+   the friends' place would grow out from under them; a phone on its side has the two columns again (R4 art). */
+@media (min-width: 1024px), (max-width: 599px), (orientation: landscape) and (max-height: 520px) { .copySide { display: none; } }
+@media (max-width: 1023px) { .wideOnly, .underCast { display: none; } }
+/* (A phone on its side also shows only the picture's top strip: the sun (or moon) would sit behind the theme and
+   language pills; it comes down into the open sky below them.) */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) { .wideOnly, .underCast { display: inline; } .light { top: 15%; } }
+
+/* The stork dips its head into the nest now and then. */
+.stork { transform-origin: 70% 100%; animation: var(--_lm, lm-hs-bob) 7s var(--ease-in-out) infinite; }
+
+/* While the hero is mostly scrolled away (data-off on the hero, Hero.tsx) its loops are not just paused but removed:
+   a paused animation keeps its compositor layer, and every layer makes each remaining frame's layerize dearer (R3 perf).
+   They start again from their first frame when the hero comes back. */
+:global([data-off]) .drift,
+:global([data-off]) .rays,
+:global([data-off]) .pulse,
+:global([data-off]) .stars,
+:global([data-off]) .firefly,
+:global([data-off]) .sway,
+:global([data-off]) .grass,
+:global([data-off]) .track,
+:global([data-off]) .bird,
+:global([data-off]) .flutter,
+:global([data-off]) .wing,
+:global([data-off]) .stork { animation: none; }
+
+/* The hills occlude the layer behind them with a soft shadow (a CSS blur on the shape; painted once, the planes are layers). */
 .occlude { filter: blur(12px); }
 
 /* Arrival (D-098): instead of fading in, the glade assembles itself by depth. The sun rises, the far hills, the mid

@@ -5,7 +5,8 @@ import { act, idle, openLevel, success } from './support/play';
 /**
  * doc 11 §C.9 and doc 14 §3: axe on every shell screen (in each colour theme), on one level per engine in `playing`
  * and in `success`, and keyboard-only completion of nav-01 and bal-01. Desktop only: the touch projects run the
- * screens' own axe checks in launch, progress and classroom specs.
+ * screens' own axe checks in launch, progress and classroom specs. The later games' levels are checked by axe in all
+ * three themes, in play and in success, in their own specs (pietrele-lui-tup, margelele-lui-martinel, cuvintele-ilincai).
  */
 test.skip(() => test.info().project.name !== 'desktop', 'a11y runs on the desktop project');
 
@@ -18,6 +19,9 @@ const SCREENS: Array<[string, string, (p: Page) => Promise<void>]> = [
   ['library', '/jocuri', (p) => expect(p.getByRole('heading', { name: 'Jocuri' })).toBeVisible()],
   ['details: Țup', '/jocuri/drumul-lui-tup', (p) => expect(p.getByRole('heading', { level: 1 })).toBeVisible()],
   ['details: Martinel', '/jocuri/balanta-lui-martinel', (p) => expect(p.getByRole('heading', { level: 1 })).toBeVisible()],
+  ['details: Pietrele lui Țup', '/jocuri/pietrele-lui-tup', (p) => expect(p.getByRole('heading', { level: 1 })).toBeVisible()],
+  ['details: Mărgelele lui Martinel', '/jocuri/margelele-lui-martinel', (p) => expect(p.getByRole('heading', { level: 1 })).toBeVisible()],
+  ['details: Cuvintele Ilincăi', '/jocuri/cuvintele-ilincai', (p) => expect(p.getByRole('heading', { level: 1 })).toBeVisible()],
   ['album', '/album', (p) => expect(p.getByRole('heading', { level: 1 })).toBeVisible()],
   ['report', '/progres', (p) => expect(p.getByRole('heading', { level: 1 })).toBeVisible()],
   ['not found', '/nu-exista', (p) => expect(p.getByText('Pagina aceasta nu există.')).toBeVisible()],

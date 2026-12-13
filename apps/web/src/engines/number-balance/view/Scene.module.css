@@ -1,7 +1,10 @@
 /* Balance scene (doc 07 §5, §7). Stage units = px inside the 1600 × 900 stage. Z-order, back to front (doc 07 §7):
    Martinel < post and base < stumps < table < hangers < beam and hub < pans < items on pans < ribbon and shelf
    < tray basket and „Cântărește” < tray items < dragged item < effects. Scene art never takes pointer events. */
-.scene { position: absolute; inset: 0; }
+.scene { position: absolute; inset: 0;
+  --_basket: var(--cream-100); --_weave: var(--earth-500); --_rim: var(--earth-300); --_well: rgba(185, 127, 76, 0.16); }
+/* By night the orchard is moonlit: the basket and the wood darken a little; numbers and controls keep their colours. */
+:global(html[data-theme='dark']) .scene { --_basket: #e8d6b4; --_weave: #8a5a30; --_rim: #c99a66; --_well: rgba(110, 70, 36, 0.22); }
 .martinel { position: absolute; z-index: 2; pointer-events: none; transform-origin: 50% 100%; }
 .post { position: absolute; z-index: 3; pointer-events: none; }
 .stump { position: absolute; z-index: 4; pointer-events: none; transform-origin: 50% 100%; }
@@ -11,8 +14,8 @@
 .hub { position: absolute; z-index: 8; pointer-events: none; }
 .beamCover { display: none; }
 .scaleImg { position: absolute; pointer-events: none; z-index: 0; }
-.sparkle { position: absolute; z-index: 9; width: 16px; height: 16px; border-radius: 50%; background: var(--sun-400);
-  box-shadow: 0 0 0 4px var(--white); opacity: 0; pointer-events: none; }
+.sparkle { position: absolute; z-index: 9; width: 18px; height: 18px; rotate: 45deg; border-radius: 4px 50%; background: var(--sun-400);
+  box-shadow: 0 0 0 4px var(--white), 0 0 18px var(--sun-100); opacity: 0; pointer-events: none; }
 
 .panFrame { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .panLoad { position: absolute; left: 0; top: 0; }
@@ -22,7 +25,7 @@
 .miss { border: 6px solid var(--retry-500); }
 .nest { position: absolute; left: -202px; top: -9px; pointer-events: none; }
 .panItems { position: absolute; left: 0; top: 0; }
-.ghost { position: absolute; border: 4px dashed var(--ink-300); border-radius: 20px; pointer-events: none; }
+.ghost { position: absolute; border: 4px dashed var(--border-strong); border-radius: 20px; pointer-events: none; }
 
 .item { background: none; }
 .itemArt { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; pointer-events: none; }
@@ -38,25 +41,27 @@
 
 /* the ribbon (doc 07 §6, doc 08 §5.5) */
 .ribbon { position: absolute; z-index: 25; display: flex; align-items: center; justify-content: center; gap: 16px; border-radius: 34px;
-  background: var(--plate-bg); box-shadow: 0 6px 0 var(--plate-edge); color: var(--ink-900); font: 800 56px/1 var(--font-display); pointer-events: none; }
+  background: var(--plate-bg); box-shadow: 0 6px 0 var(--plate-edge), inset 0 3px 0 var(--highlight); color: var(--plate-text);
+  font: 800 56px/1 var(--font-display); pointer-events: none; }
+/* Semantic tokens throughout, so every part of the equation reads in light, dark and contrast (games design P1 #1). */
 .terms { display: inline-flex; align-items: center; gap: 10px; }
 .termWrap { display: inline-flex; align-items: center; gap: 10px; }
 .term { min-width: 0.6em; text-align: center; }
-.term[data-unknown] { color: var(--violet-600); }
-.plus { color: var(--ink-700); }
-.placeholder { display: inline-block; width: 44px; height: 48px; border: 4px dashed var(--ink-400); border-radius: 10px; }
+.term[data-unknown] { color: var(--text-link); }
+.plus { color: var(--text-secondary); }
+.placeholder { display: inline-block; width: 44px; height: 48px; border: 4px dashed var(--border-strong); border-radius: 10px; }
 .sign { display: inline-grid; place-items: center; min-width: 72px; height: 56px; }
-.glyph { display: grid; place-items: center; color: var(--ink-400); transition: color 160ms linear; }
-.ribbon[data-sign='tilt-left'] .glyph, .ribbon[data-sign='tilt-right'] .glyph { color: var(--ink-500); }
-.equals { display: grid; place-items: center; min-width: 72px; height: 56px; border-radius: 28px; background: var(--success-tint); color: var(--success-ink);
+.glyph { display: grid; place-items: center; color: var(--text-tertiary); transition: color 160ms linear; }
+.ribbon[data-sign='tilt-left'] .glyph, .ribbon[data-sign='tilt-right'] .glyph { color: var(--text-secondary); }
+.equals { display: grid; place-items: center; min-width: 72px; height: 56px; border-radius: 28px; background: var(--status-success-bg); color: var(--status-success-text);
   animation: signIn 260ms var(--ease-out); }
-.compare { color: var(--ink-900); animation: signIn 220ms var(--ease-out); }
+.compare { color: var(--plate-text); animation: signIn 220ms var(--ease-out); }
 
 /* found shelf (doc 07 §5.1, §7) */
-.shelf { position: absolute; z-index: 25; border-radius: 34px; background: var(--plate-bg); box-shadow: 0 6px 0 var(--plate-edge); pointer-events: none; }
-.chip { position: absolute; display: grid; place-items: center; width: 120px; height: 48px; border-radius: 24px; border: 4px dashed var(--ink-400);
-  box-sizing: border-box; color: var(--success-ink); font: 700 30px/1 var(--font-display); }
-.chip[data-filled] { border: none; background: var(--success-tint); }
+.shelf { position: absolute; z-index: 25; border-radius: 34px; background: var(--plate-bg); box-shadow: 0 6px 0 var(--plate-edge), inset 0 3px 0 var(--highlight); pointer-events: none; }
+.chip { position: absolute; display: grid; place-items: center; width: 120px; height: 48px; border-radius: 24px; border: 4px dashed var(--border-strong);
+  box-sizing: border-box; color: var(--status-success-text); font: 700 30px/1 var(--font-display); }
+.chip[data-filled] { border: none; background: var(--status-success-bg); }
 
 @keyframes rock { from { rotate: -10deg; } to { rotate: 10deg; } }
 @keyframes signIn { from { scale: 0.6; opacity: 0; } 70% { scale: 1.15; opacity: 1; } }

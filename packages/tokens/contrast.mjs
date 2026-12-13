@@ -18,11 +18,15 @@ const TEXT = [
   ['danger-label', 'danger-face'], ['selected-text', 'selected-bg'], ['plate-text', 'plate-bg'],
   ['status-success-text', 'status-success-bg'], ['status-retry-text', 'status-retry-bg'], ['status-error-text', 'status-error-bg'],
   ['status-warning-text', 'status-warning-bg'], ['status-info-text', 'status-info-bg'], ['text-primary', 'field-bg'],
+  // D-102 foundations: the inverted toast, titles painted on the sky cap and the album band, the chosen glass tab.
+  ['toast-text', 'toast-bg'], ['scene-text', 'scene-sky-1'], ['scene-text', 'surface-band-a'], ['pill-selected-text', 'pill-selected-bg'],
 ];
 const GRAPHIC = [
   ['focus-ring', 'surface-page'], ['focus-ring', 'surface-card'], ['focus-ring', 'surface-raised'],
   ['field-border', 'field-bg'], ['action-face', 'surface-page'], ['action-face', 'surface-card'],
   ['dot-current', 'surface-raised'], ['progress-fill', 'surface-card'], ['selected-border', 'surface-page'],
+  // the ring on scenery (D-102): it sits on the sky at the top of the cap, and its inner halo band keeps it apart from a pale glass or cloud
+  ['focus-ring-scene', 'scene-sky-1'], ['focus-ring-scene', 'focus-halo-scene'], ['focus-ring', 'surface-page'],
 ];
 const DIRS = ['dir-up', 'dir-down', 'dir-left', 'dir-right'];
 

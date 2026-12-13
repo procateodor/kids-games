@@ -1,0 +1,80 @@
+/* The sky cap (D-102): full-bleed under the transparent header, the title block on the sky, the hills and the landing's
+   hedge at its foot. Semantic tokens only; the painted pieces carry palette colours inline (SkyCap.tsx).
+   --_header-h is the header's measured height (AppHeader), 0 where no header is mounted. */
+.cap {
+  --_hb: clamp(76px, 9vw, 148px); --_hedge: clamp(40px, 5vw, 76px);
+  position: relative; isolation: isolate; z-index: 0; display: flex; flex-direction: column; justify-content: flex-end;
+  width: 100vw; margin-left: calc(50% - 50vw); margin-top: calc(-1 * var(--_header-h, 0px));
+  min-height: 176px; padding: calc(var(--_header-h, 0px) + var(--space-4)) 0 var(--_hb);
+  color: var(--scene-text);
+  background: linear-gradient(var(--_s1, var(--scene-sky-1)) 12%, var(--_s2, var(--scene-sky-2)) 86%, var(--_s3, var(--scene-sky-3)));
+}
+@media (min-width: 600px) { .cap { min-height: 216px; } }
+@media (min-width: 1280px) { .cap { min-height: 256px; } }
+/* at dusk: the album's violet band colours over a warm horizon */
+.cap[data-variant='album'] { --_s1: var(--surface-band-a); --_s2: var(--surface-band-b); }
+/* calm: sky only, a soft lip of page surface instead of hills (the teacher's report) */
+.cap[data-variant='progress'] { --_hb: clamp(40px, 4vw, 64px); }
+
+.content { position: relative; z-index: 1; width: min(1320px, 100%); margin: 0 auto; min-width: 0;
+  padding-inline: max(var(--space-5), env(safe-area-inset-left)) max(var(--space-5), env(safe-area-inset-right)); }
+@media (max-width: 599px) { .content { padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right)); } }
+
+.scenery { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: var(--surface-page); }
+.scenery > * { position: absolute; }
+.scenery svg { display: block; }
+.wash { inset: 0; background: radial-gradient(40% 90% at 86% 72%, var(--highlight), transparent 70%), radial-gradient(60% 120% at 16% 0%, var(--highlight), transparent 60%); }
+
+.sun { right: max(5%, var(--space-5)); top: calc(var(--_header-h, 0px) - 4px); width: clamp(84px, 11vw, 176px); aspect-ratio: 1; }
+.sun svg, .moon svg { width: 100%; height: 100%; }
+.moon { display: none; right: max(7%, var(--space-6)); top: calc(var(--_header-h, 0px) + 4px); width: clamp(52px, 6vw, 96px); aspect-ratio: 1; }
+/* Phones: the title takes the whole width under the header, so the sun and the moon rise into the header's band,
+   smaller, between the cloud and the settings button (under the header they sat on a long title). */
+@media (max-width: 599px) {
+  .sun { width: 64px; top: calc(var(--_header-h, 0px) * 0.5 - 32px); right: calc(var(--space-3) + 64px); }
+  .moon { width: 44px; top: calc(var(--_header-h, 0px) * 0.5 - 22px); right: calc(var(--space-3) + 74px); }
+}
+.stars { display: none; inset: 0 0 34% 0; }
+.stars svg { position: absolute; }
+:global(html[data-theme='dark']) .sun { display: none; }
+:global(html[data-theme='dark']) .moon, :global(html[data-theme='dark']) .stars,
+.cap[data-variant='night'] .moon, .cap[data-variant='night'] .stars, .cap[data-variant='album'] .stars { display: block; }
+
+.clouds { inset: 0; }
+.cloud { position: absolute; opacity: 0.92; }
+.cloud svg { width: 100%; height: auto; }
+@media (max-width: 899px) { .cloudLow { display: none; } }
+/* The high cloud sits in the header's band, never behind the navigation pill (it stuck out of the pill's end like a
+   speech-bubble tail): on phones (no pill there) in the middle; from 1200 px in the gap between the pill and the tools,
+   anchored to the tools' side of the shell (the tools are at most about 340 px wide, the pill ends before 700 px);
+   between 600 and 1199 px that gap is too narrow, so there is no high cloud. */
+.cloudHigh { left: 50%; top: calc(var(--_header-h, 0px) * 0.4); width: clamp(56px, 7vw, 112px); }
+@media (min-width: 600px) and (max-width: 1199px) { .cloudHigh { display: none; } }
+@media (min-width: 1200px) { .cloudHigh { left: auto; right: calc(50% - min(660px, 50%) + 380px); top: calc(var(--_header-h, 0px) * 0.3); } }
+@media (min-width: 1600px) { .cloudHigh { right: calc((100% - min(1680px, calc(100vw - 80px))) / 2 + 380px); } }
+:global(html[data-theme='dark']) .clouds, .cap[data-variant='night'] .clouds { opacity: 0.16; }
+
+.hills { left: 0; bottom: 0; width: 100%; height: var(--_hb); }
+.decor { left: 50%; bottom: calc(var(--_hedge) * 0.5); width: min(1320px, 100%); height: var(--_hb); translate: -50% 0; }
+/* the shell is 1680 px wide on screens of 1600 px or more (ui/page/Page.module.css) */
+@media (min-width: 1600px) { .content, .decor { width: min(1680px, calc(100vw - 80px)); } }
+.hedge { left: 0; right: 0; bottom: -1px; height: var(--_hedge); }
+.hedge > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+:global(html[data-theme='dark']) .bushes, .cap[data-variant='night'] .bushes { filter: brightness(0.5) saturate(0.85); }
+.lip { left: 0; bottom: -1px; width: 100%; height: clamp(24px, 3vw, 44px); }
+
+/* The header turns solid once the hills reach its lower edge: this marker sits one header height above them. */
+.sentinel { position: absolute; left: 0; width: 1px; height: 1px; bottom: calc(var(--_hb) * 0.7 + var(--_header-h, 0px)); pointer-events: none; }
+
+/* Motion: the clouds drift and the night's stars twinkle, each group on one composited box, only while the cap is on
+   screen (data-live); reduced motion keeps the still frame (global rule). */
+.cap[data-live] .clouds { animation: drift 28s var(--ease-in-out) infinite alternate; }
+.cap[data-live] .stars { animation: twinkle 5s var(--ease-in-out) infinite alternate; }
+@keyframes drift { to { translate: 3% 0; } }
+@keyframes twinkle { to { opacity: 0.55; } }
+
+/* High contrast and forced colours: no scenery, a plain strip with a firm lower edge. */
+:global(html[data-theme='contrast']) .cap { background: var(--surface-page); box-shadow: inset 0 -3px 0 var(--border-strong);
+  min-height: 0; padding-bottom: var(--space-6); }
+:global(html[data-theme='contrast']) .scenery { display: none; }
+@media (forced-colors: active) { .scenery { display: none; } }

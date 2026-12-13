@@ -13,6 +13,9 @@ export interface SuggestOptions { ageBand?: AgeBand; grade?: GradeId; isPlayable
 /**
  * The level „Continuă”, the quick-launch card and „Pornește” open (doc 10 §5.4). It continues from where the
  * class last was: a class that finished level 9 is offered level 10, not level 1.
+ * Step 2's band is the one the child has been playing: the band with the most plays of this game in the history, a tie
+ * going to the earlier band. A single jump ahead (level 1, then the finale) then leads back to level 2, not to the first
+ * level of the older band (review round 1); a child who really plays the older band is offered its next level.
  */
 export function suggestedNext(state: ProgressState, index: LevelIndexEntry[], gameId: string, opts: SuggestOptions = {}): string {
   const playable = opts.isPlayable ?? (() => true);
@@ -35,8 +38,16 @@ export function suggestedNext(state: ProgressState, index: LevelIndexEntry[], ga
     if (after && !done(after.id)) return after.id;
   }
   const lastPlayed = levels.find((l) => l.id === history[0]!.levelId)!;
+  const plays = new Map<AgeBand, number>();
+  for (const r of history) {
+    const band = levels.find((l) => l.id === r.levelId)!.ageBand;
+    plays.set(band, (plays.get(band) ?? 0) + 1);
+  }
+  // `levels` is in play order, so the first band to reach the highest count is the earlier one
+  const most = Math.max(...plays.values());
+  const playing = levels.find((l) => plays.get(l.ageBand) === most)!.ageBand;
   return (
-    levels.find((l) => l.ageBand === lastPlayed.ageBand && !done(l.id)) ??    // step 2
+    levels.find((l) => l.ageBand === playing && !done(l.id)) ??               // step 2
     levels.find((l) => !done(l.id)) ??                                          // step 3
     lastPlayed                                                                  // step 4
   ).id;

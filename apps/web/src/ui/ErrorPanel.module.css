@@ -1,5 +1,12 @@
-.panel { max-width: 560px; margin: var(--space-7) auto; padding: var(--space-6); border-radius: var(--r-xl); text-align: center;
-  background: var(--surface-card); box-shadow: var(--shadow-2); border-top: 6px solid var(--status-error-line); display: grid; gap: var(--space-5); justify-items: center; }
-.art { width: 160px; height: 160px; }
-.message { font: var(--type-h2); margin: 0; }
+/* Errors without alarm (D-102): a little scene on a hill disc, the message, the actions. No red, no stripe. */
+.panel { max-width: 560px; margin: var(--space-7) auto; padding: var(--space-6) var(--space-5); text-align: center;
+  display: grid; gap: var(--space-5); justify-items: center; }
+.message { font: var(--type-h2); margin: 0; text-wrap: balance; }
+/* the message takes focus on arrival (tabindex -1, never reached by Tab): no ring, it is not a control */
+.message:focus, .message:focus-visible { outline: none; box-shadow: none; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: center; }
+/* short landscape phones (844 × 390): a smaller disc so the message and the actions fit the screen */
+@media (max-height: 520px) and (orientation: landscape) {
+  .panel { margin: var(--space-4) auto; padding: var(--space-3); gap: var(--space-3); }
+  .disc { width: 150px; }
+}

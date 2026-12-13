@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Poiana",
-    "title": "Poiana — games for learning",
+    "title": "Educational games for children aged 3–10 | Poiana",
     "tagline": "Games in which children learn by moving, trying and discovering.",
     "letters": "Romanian letters: ă â î ș ț Ă Â Î Ș Ț"
   },
@@ -33,7 +33,7 @@
     "minute_other": "{{count}} minutes"
   },
   "toast": {
-    "dismiss": "Later"
+    "dismiss": "Close"
   },
   "dialog": {
     "close": "Close"

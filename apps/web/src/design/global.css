@@ -18,12 +18,21 @@
     -webkit-text-size-adjust: 100%; text-size-adjust: 100%; text-rendering: optimizeLegibility;
   }
   html[data-classroom='true'] { font-size: 125%; }
+  /* the header's height (AppHeader measures it): the sky cap slides under the header by this much (D-102) */
+  html { scroll-padding-top: var(--_header-h, 0px); }
   body { font-size: 1.125rem; line-height: 1.5; overscroll-behavior: none; }
+  /* Safari before 16 has no `overflow: clip`, so the shell's clip (App.module.css) does nothing there and a 100vw sky
+     cap scrolls sideways. `hidden` on body propagates to the viewport (html stays visible), so the sticky header keeps
+     working. */
+  @supports not (overflow: clip) { body { overflow-x: hidden; } }
   h1, h2, h3 { font-family: var(--font-display); margin: 0; }
   a { color: var(--text-link); }
   :focus-visible {
-    outline: var(--focus-width) solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus-halo);
+    outline: var(--focus-width) solid var(--_ring, var(--focus-ring)); outline-offset: 3px; box-shadow: 0 0 0 3px var(--_halo, var(--focus-halo));
   }
+  /* On scenery (the sky cap, the header over it; D-102) the violet ring would vanish into the violet sky: the ring turns
+     white (cream at night, black in contrast) around a dark halo band, so it reads on the sky and on a pale glass. */
+  [data-on-scene] { --_ring: var(--focus-ring-scene); --_halo: var(--focus-halo-scene); }
   ::selection { background: var(--selected-bg); }
   .visually-hidden {
     position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
@@ -34,8 +43,17 @@
   html[data-reduced-motion='true'] *, html[data-reduced-motion='true'] *::before, html[data-reduced-motion='true'] *::after {
     animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+    /* No delays either: a delayed entrance with a backwards fill would wait in its start state, then snap (layout shift). */
+    animation-delay: 0s !important; transition-delay: 0s !important;
   }
+  /* Forced colours: the ring is a full outline in the system's highlight colour (the halo is a box-shadow, which forced
+     colours drop; R4 QA S7). */
   @media (forced-colors: active) {
-    :focus-visible { outline-color: Highlight; }
+    :focus-visible { outline: var(--focus-width) solid Highlight; outline-offset: 3px; }
   }
 }
+
+/* The pre-rendered hero (GitHub Pages only, scripts/prerender-hero.mjs): its gate hides it for returning visitors,
+   English, reduced motion and any other path; React replaces it when it mounts. Unlayered on purpose: the landing's
+   own unlayered display rule would beat it inside a layer. */
+html[data-prerender='off'] #prerender { display: none; }

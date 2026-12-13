@@ -7,7 +7,7 @@ const input = { levelId: 'nav-01', gameId: 'drumul-lui-tup', durationMs: 5000, m
 describe('settings store', () => {
   beforeEach(() => useSettings.setState({ ...defaultSettings }));
   it('defaults to Romanian, light, classroom off; persists under its key', () => {
-    expect(useSettings.getState()).toMatchObject({ locale: 'ro', theme: 'light', classroomMode: false, activeClassId: 'local' });
+    expect(useSettings.getState()).toMatchObject({ locale: 'ro', theme: 'system', classroomMode: false, activeClassId: 'local' });
     useSettings.getState().set('classroomMode', true);
     expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!).state.classroomMode).toBe(true);
   });
@@ -25,7 +25,7 @@ describe('settings store', () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ state: { locale: 'en', theme: 42, bogus: true }, version: 1 }));
     await useSettings.persist.rehydrate();
     expect(useSettings.getState().locale).toBe('en');
-    expect(useSettings.getState().theme).toBe('light');
+    expect(useSettings.getState().theme).toBe('system');
     expect('bogus' in useSettings.getState()).toBe(false);
   });
   it('keeps a copy of unreadable data and starts from defaults', async () => {

@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Poiana",
-    "title": "Poiana — jocuri de învățat",
+    "title": "Jocuri educative pentru copii de 3–10 ani | Poiana",
     "tagline": "Jocuri în care copiii învață mișcând, încercând și descoperind.",
     "letters": "Litere românești: ă â î ș ț Ă Â Î Ș Ț"
   },
@@ -42,7 +42,7 @@
     "minute_other": "{{count}} de minute"
   },
   "toast": {
-    "dismiss": "Mai târziu"
+    "dismiss": "Închide"
   },
   "dialog": {
     "close": "Închide"

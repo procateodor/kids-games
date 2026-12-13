@@ -18,9 +18,14 @@ const seed = (page: Page, locale: 'ro' | 'en') => page.addInitScript((l) => {
  * under the node, at most 28 characters, with the full title in the info card and the level table). The pseudo-
  * locale's 40 % padding exceeds both limits on purpose, so they are checked in English only.
  */
-const DESIGNED_TRUNCATION = ['[class*="InstructionBanner-module_text"]', '[class*="LevelNode-module_title"]'];
+// Both carry `data-truncate` (InstructionBanner's text, LevelNode's title).
+const DESIGNED_TRUNCATION = ['[data-truncate]'];
 
-const SHELL = ['/jocuri', '/jocuri/drumul-lui-tup', '/jocuri/balanta-lui-martinel', '/album', '/progres', '/nu-exista'];
+const SHELL = ['/jocuri', '/jocuri/drumul-lui-tup', '/jocuri/balanta-lui-martinel', '/jocuri/pietrele-lui-tup', '/jocuri/margelele-lui-martinel',
+  '/jocuri/cuvintele-ilincai', '/album', '/progres', '/nu-exista'];
+/** One level per engine, in the older band where the instructions are longest. */
+const LEVELS = [['drumul-lui-tup', 'nav-10'], ['balanta-lui-martinel', 'bal-13'], ['pietrele-lui-tup', 'sir-12'],
+  ['margelele-lui-martinel', 'mod-12'], ['cuvintele-ilincai', 'sil-12']] as const;
 
 for (const [label, locale, q] of [['English', 'en', ''], ['pseudo', 'ro', '?pseudo=1']] as const) {
   for (const [w, h] of [[1024, 768], [1920, 1080]] as const) {
@@ -44,7 +49,7 @@ for (const [label, locale, q] of [['English', 'en', ''], ['pseudo', 'ro', '?pseu
         await page.waitForTimeout(600);
         expect(await textOverflows(page, exempt)).toEqual([]);
       });
-      for (const [game, id] of [['drumul-lui-tup', 'nav-10'], ['balanta-lui-martinel', 'bal-13']] as const) {
+      for (const [game, id] of LEVELS) {
         test(`level ${id}`, async ({ page }) => {
           await seed(page, locale);
           await openLevel(page, game, id, q);

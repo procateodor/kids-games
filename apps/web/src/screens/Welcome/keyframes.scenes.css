@@ -1,0 +1,1046 @@
+/* Looping keyframes of scenes.module.css (D-101): installed by landingMotion.ts, referred to there as
+   var(--_lm, lm-<prefix>-<name>). Kept out of the CSS modules so the stylesheet stays within its budget (doc 02 §6). */
+@keyframes lm-sc-pHand {
+  0% { translate: 70% 36%; opacity: 0; animation-timing-function: var(--ease-out); }
+  5.28% { translate: 0 0; opacity: 1; } /* 0.38 s */
+  19.17% { translate: 0 0; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 1.38 s */
+  22.5% { translate: -48% -44%; opacity: 1; } /* 1.62 s */
+  27.5% { translate: -48% -44%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 1.98 s */
+  30.56% { translate: 0 0; opacity: 1; } /* 2.20 s */
+  35.83% { translate: 0 0; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 2.58 s */
+  39.17% { translate: -24% -132%; opacity: 1; } /* 2.82 s */
+  42.36% { translate: -24% -132%; opacity: 1; animation-timing-function: var(--ease-in); } /* 3.05 s */
+  47.92% { translate: 44% -140%; opacity: 0; } /* 3.45 s */
+  95.83% { translate: 70% 36%; opacity: 0; } /* 6.90 s */
+  100% { translate: 70% 36%; opacity: 0; }
+}
+@keyframes lm-sc-pTap {
+  0% { translate: 0 0; scale: 1; }
+  6.94% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 0.50 s */
+  8.19% { translate: 0% 4%; scale: 0.93; animation-timing-function: var(--ease-out); } /* 0.59 s */
+  10.28% { translate: 0 0; scale: 1; } /* 0.74 s */
+  15.28% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 1.10 s */
+  16.53% { translate: 0% 4%; scale: 0.93; animation-timing-function: var(--ease-out); } /* 1.19 s */
+  18.61% { translate: 0 0; scale: 1; } /* 1.34 s */
+  23.61% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 1.70 s */
+  24.86% { translate: 0% 4%; scale: 0.93; animation-timing-function: var(--ease-out); } /* 1.79 s */
+  26.94% { translate: 0 0; scale: 1; } /* 1.94 s */
+  31.94% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 2.30 s */
+  33.19% { translate: 0% 4%; scale: 0.93; animation-timing-function: var(--ease-out); } /* 2.39 s */
+  35.28% { translate: 0 0; scale: 1; } /* 2.54 s */
+  40.28% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 2.90 s */
+  41.53% { translate: 0% 4%; scale: 0.93; animation-timing-function: var(--ease-out); } /* 2.99 s */
+  43.61% { translate: 0 0; scale: 1; } /* 3.14 s */
+  100% { translate: 0 0; scale: 1; }
+}
+@keyframes lm-sc-pRipple {
+  0% { translate: 0 0; scale: 0.36; opacity: 0; }
+  6.67% { translate: 0 0; scale: 0.36; opacity: 0; } /* 0.48 s */
+  7.36% { translate: 0 0; scale: 0.42; opacity: 0.9; animation-timing-function: var(--ease-out); } /* 0.53 s */
+  13.19% { translate: 0 0; scale: 1; opacity: 0; } /* 0.95 s */
+  15% { translate: 0 0; scale: 0.36; opacity: 0; } /* 1.08 s */
+  15.69% { translate: 0 0; scale: 0.42; opacity: 0.9; animation-timing-function: var(--ease-out); } /* 1.13 s */
+  21.53% { translate: 0 0; scale: 1; opacity: 0; } /* 1.55 s */
+  23.33% { translate: -48% -44%; scale: 0.36; opacity: 0; } /* 1.68 s */
+  24.03% { translate: -48% -44%; scale: 0.42; opacity: 0.9; animation-timing-function: var(--ease-out); } /* 1.73 s */
+  29.86% { translate: -48% -44%; scale: 1; opacity: 0; } /* 2.15 s */
+  31.67% { translate: 0 0; scale: 0.36; opacity: 0; } /* 2.28 s */
+  32.36% { translate: 0 0; scale: 0.42; opacity: 0.9; animation-timing-function: var(--ease-out); } /* 2.33 s */
+  38.19% { translate: 0 0; scale: 1; opacity: 0; } /* 2.75 s */
+  40% { translate: -24% -132%; scale: 0.36; opacity: 0; } /* 2.88 s */
+  40.69% { translate: -24% -132%; scale: 0.42; opacity: 0.9; animation-timing-function: var(--ease-out); } /* 2.93 s */
+  46.53% { translate: -24% -132%; scale: 1; opacity: 0; } /* 3.35 s */
+  100% { translate: 0 0; scale: 0.36; opacity: 0; }
+}
+@keyframes lm-sc-pKeyRight {
+  0% { translate: 0 0; }
+  6.94% { translate: 0 0; animation-timing-function: var(--ease-press); } /* 0.50 s */
+  8.19% { translate: 0% 4%; } /* 0.59 s */
+  10.28% { translate: 0 0; } /* 0.74 s */
+  15.28% { translate: 0 0; animation-timing-function: var(--ease-press); } /* 1.10 s */
+  16.53% { translate: 0% 4%; } /* 1.19 s */
+  18.61% { translate: 0 0; } /* 1.34 s */
+  31.94% { translate: 0 0; animation-timing-function: var(--ease-press); } /* 2.30 s */
+  33.19% { translate: 0% 4%; } /* 2.39 s */
+  35.28% { translate: 0 0; } /* 2.54 s */
+  100% { translate: 0 0; }
+}
+@keyframes lm-sc-pKeyUp {
+  0% { translate: 0 0; }
+  23.61% { translate: 0 0; animation-timing-function: var(--ease-press); } /* 1.70 s */
+  24.86% { translate: 0% 4%; } /* 1.79 s */
+  26.94% { translate: 0 0; } /* 1.94 s */
+  100% { translate: 0 0; }
+}
+@keyframes lm-sc-pRun {
+  0% { translate: 0 0; }
+  40.28% { translate: 0 0; animation-timing-function: var(--ease-press); } /* 2.90 s */
+  41.53% { translate: 0% 4%; } /* 2.99 s */
+  70.83% { translate: 0% 4%; animation-timing-function: var(--ease-out); } /* 5.10 s */
+  72.92% { translate: 0 0; } /* 5.25 s */
+  100% { translate: 0 0; }
+}
+@keyframes lm-sc-pChip0 {
+  0% { translate: 376% 130%; scale: 0.8; opacity: 0; }
+  7.36% { translate: 376% 130%; scale: 0.8; opacity: 0; animation-timing-function: steps(1, end); } /* 0.53 s */
+  7.64% { translate: 376% 130%; scale: 0.8; opacity: 1; animation-timing-function: var(--ease-out); } /* 0.55 s */
+  9.72% { translate: 169.2% 17%; scale: 1.02; opacity: 1; animation-timing-function: var(--ease-in); } /* 0.70 s */
+  11.94% { translate: 0 0; scale: 1.14; opacity: 1; animation-timing-function: var(--ease-out); } /* 0.86 s */
+  14.17% { translate: 0 0; scale: 1; opacity: 1; } /* 1.02 s */
+  45.83% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 3.30 s */
+  47.5% { translate: 0 0; scale: 1.1; opacity: 1; } /* 3.42 s */
+  51.39% { translate: 0 0; scale: 1.1; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 3.70 s */
+  53.06% { translate: 0 0; scale: 1; opacity: 1; } /* 3.82 s */
+  93.06% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 6.70 s */
+  95.83% { translate: 0 0; scale: 0.3; opacity: 0; } /* 6.90 s */
+  98.89% { translate: 376% 130%; scale: 0.8; opacity: 0; } /* 7.12 s */
+  100% { translate: 376% 130%; scale: 0.8; opacity: 0; }
+}
+@keyframes lm-sc-pChip1 {
+  0% { translate: 318% 130%; scale: 0.8; opacity: 0; }
+  15.69% { translate: 318% 130%; scale: 0.8; opacity: 0; animation-timing-function: steps(1, end); } /* 1.13 s */
+  15.97% { translate: 318% 130%; scale: 0.8; opacity: 1; animation-timing-function: var(--ease-out); } /* 1.15 s */
+  18.06% { translate: 143.1% 17%; scale: 1.02; opacity: 1; animation-timing-function: var(--ease-in); } /* 1.30 s */
+  20.28% { translate: 0 0; scale: 1.14; opacity: 1; animation-timing-function: var(--ease-out); } /* 1.46 s */
+  22.5% { translate: 0 0; scale: 1; opacity: 1; } /* 1.62 s */
+  52.22% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 3.76 s */
+  53.89% { translate: 0 0; scale: 1.1; opacity: 1; } /* 3.88 s */
+  57.78% { translate: 0 0; scale: 1.1; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 4.16 s */
+  59.44% { translate: 0 0; scale: 1; opacity: 1; } /* 4.28 s */
+  93.75% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 6.75 s */
+  96.53% { translate: 0 0; scale: 0.3; opacity: 0; } /* 6.95 s */
+  98.89% { translate: 318% 130%; scale: 0.8; opacity: 0; } /* 7.12 s */
+  100% { translate: 318% 130%; scale: 0.8; opacity: 0; }
+}
+@keyframes lm-sc-pChip2 {
+  0% { translate: 212% 86%; scale: 0.8; opacity: 0; }
+  24.03% { translate: 212% 86%; scale: 0.8; opacity: 0; animation-timing-function: steps(1, end); } /* 1.73 s */
+  24.31% { translate: 212% 86%; scale: 0.8; opacity: 1; animation-timing-function: var(--ease-out); } /* 1.75 s */
+  26.39% { translate: 95.4% -5.5%; scale: 1.02; opacity: 1; animation-timing-function: var(--ease-in); } /* 1.90 s */
+  28.61% { translate: 0 0; scale: 1.14; opacity: 1; animation-timing-function: var(--ease-out); } /* 2.06 s */
+  30.83% { translate: 0 0; scale: 1; opacity: 1; } /* 2.22 s */
+  58.61% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 4.22 s */
+  60.28% { translate: 0 0; scale: 1.1; opacity: 1; } /* 4.34 s */
+  64.17% { translate: 0 0; scale: 1.1; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 4.62 s */
+  65.83% { translate: 0 0; scale: 1; opacity: 1; } /* 4.74 s */
+  94.44% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 6.80 s */
+  97.22% { translate: 0 0; scale: 0.3; opacity: 0; } /* 7.00 s */
+  98.89% { translate: 212% 86%; scale: 0.8; opacity: 0; } /* 7.12 s */
+  100% { translate: 212% 86%; scale: 0.8; opacity: 0; }
+}
+@keyframes lm-sc-pChip3 {
+  0% { translate: 202% 130%; scale: 0.8; opacity: 0; }
+  32.36% { translate: 202% 130%; scale: 0.8; opacity: 0; animation-timing-function: steps(1, end); } /* 2.33 s */
+  32.64% { translate: 202% 130%; scale: 0.8; opacity: 1; animation-timing-function: var(--ease-out); } /* 2.35 s */
+  34.72% { translate: 90.9% 17%; scale: 1.02; opacity: 1; animation-timing-function: var(--ease-in); } /* 2.50 s */
+  36.94% { translate: 0 0; scale: 1.14; opacity: 1; animation-timing-function: var(--ease-out); } /* 2.66 s */
+  39.17% { translate: 0 0; scale: 1; opacity: 1; } /* 2.82 s */
+  65% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 4.68 s */
+  66.67% { translate: 0 0; scale: 1.1; opacity: 1; } /* 4.80 s */
+  70.56% { translate: 0 0; scale: 1.1; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 5.08 s */
+  72.22% { translate: 0 0; scale: 1; opacity: 1; } /* 5.20 s */
+  95.14% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 6.85 s */
+  97.92% { translate: 0 0; scale: 0.3; opacity: 0; } /* 7.05 s */
+  98.89% { translate: 202% 130%; scale: 0.8; opacity: 0; } /* 7.12 s */
+  100% { translate: 202% 130%; scale: 0.8; opacity: 0; }
+}
+/* the slot numbers: gone as the command closes on its slot, back as the plan clears */
+@keyframes lm-sc-pNum0 { 0%, 9.72% { opacity: 1; } 11.11%, 93.06% { opacity: 0; } 95.83%, 100% { opacity: 1; } }
+@keyframes lm-sc-pNum1 { 0%, 18.06% { opacity: 1; } 19.44%, 93.75% { opacity: 0; } 96.53%, 100% { opacity: 1; } }
+@keyframes lm-sc-pNum2 { 0%, 26.39% { opacity: 1; } 27.78%, 94.44% { opacity: 0; } 97.22%, 100% { opacity: 1; } }
+@keyframes lm-sc-pNum3 { 0%, 34.72% { opacity: 1; } 36.11%, 95.14% { opacity: 0; } 97.92%, 100% { opacity: 1; } }
+@keyframes lm-sc-pRing {
+  0% { translate: 0 0; opacity: 0; }
+  45.28% { translate: 0 0; opacity: 0; animation-timing-function: var(--ease-out); } /* 3.26 s */
+  46.67% { translate: 0 0; opacity: 1; } /* 3.36 s */
+  52.08% { translate: 0 0; opacity: 1; animation-timing-function: var(--ease-out); } /* 3.75 s */
+  53.33% { translate: 58% 0%; opacity: 1; } /* 3.84 s */
+  58.47% { translate: 58% 0%; opacity: 1; animation-timing-function: var(--ease-out); } /* 4.21 s */
+  59.72% { translate: 116% 0%; opacity: 1; } /* 4.30 s */
+  64.86% { translate: 116% 0%; opacity: 1; animation-timing-function: var(--ease-out); } /* 4.67 s */
+  66.11% { translate: 174% 0%; opacity: 1; } /* 4.76 s */
+  71.39% { translate: 174% 0%; opacity: 1; animation-timing-function: var(--ease-out); } /* 5.14 s */
+  74.17% { translate: 174% 0%; opacity: 0; } /* 5.34 s */
+  83.33% { translate: 0 0; opacity: 0; } /* 6.00 s */
+  100% { translate: 0 0; opacity: 0; }
+}
+@keyframes lm-sc-pTup {
+  0% { translate: -210% 70%; opacity: 1; }
+  45.83% { translate: -210% 70%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 3.30 s */
+  49.72% { translate: -140% 70%; opacity: 1; } /* 3.58 s */
+  52.22% { translate: -140% 70%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 3.76 s */
+  56.11% { translate: -70% 70%; opacity: 1; } /* 4.04 s */
+  58.61% { translate: -70% 70%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 4.22 s */
+  62.5% { translate: -70% 0%; opacity: 1; } /* 4.50 s */
+  65% { translate: -70% 0%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 4.68 s */
+  68.89% { translate: 0 0; opacity: 1; } /* 4.96 s */
+  93.33% { translate: 0 0; opacity: 1; animation-timing-function: var(--ease-out); } /* 6.72 s */
+  95.28% { translate: 0 0; opacity: 0; } /* 6.86 s */
+  95.56% { translate: -210% 70%; opacity: 0; } /* 6.88 s */
+  96.67% { translate: -210% 70%; opacity: 0; animation-timing-function: var(--ease-out); } /* 6.96 s */
+  99.44% { translate: -210% 70%; opacity: 1; } /* 7.16 s */
+  100% { translate: -210% 70%; opacity: 1; }
+}
+@keyframes lm-sc-pHop {
+  0% { translate: 0 0; scale: 1; }
+  45.83% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 3.30 s */
+  47.78% { translate: 0% -16%; scale: 0.95 1.06; animation-timing-function: var(--ease-in); } /* 3.44 s */
+  49.72% { translate: 0 0; scale: 1.1 0.88; animation-timing-function: var(--ease-out); } /* 3.58 s */
+  51.67% { translate: 0 0; scale: 1; } /* 3.72 s */
+  52.22% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 3.76 s */
+  54.17% { translate: 0% -16%; scale: 0.95 1.06; animation-timing-function: var(--ease-in); } /* 3.90 s */
+  56.11% { translate: 0 0; scale: 1.1 0.88; animation-timing-function: var(--ease-out); } /* 4.04 s */
+  58.06% { translate: 0 0; scale: 1; } /* 4.18 s */
+  58.61% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 4.22 s */
+  60.56% { translate: 0% -16%; scale: 0.95 1.06; animation-timing-function: var(--ease-in); } /* 4.36 s */
+  62.5% { translate: 0 0; scale: 1.1 0.88; animation-timing-function: var(--ease-out); } /* 4.50 s */
+  64.44% { translate: 0 0; scale: 1; } /* 4.64 s */
+  65% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 4.68 s */
+  66.94% { translate: 0% -16%; scale: 0.95 1.06; animation-timing-function: var(--ease-in); } /* 4.82 s */
+  68.89% { translate: 0 0; scale: 1.1 0.88; animation-timing-function: var(--ease-out); } /* 4.96 s */
+  70.83% { translate: 0 0; scale: 1; } /* 5.10 s */
+  71.11% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 5.12 s */
+  72.78% { translate: 0% -12%; scale: 0.96 1.05; animation-timing-function: var(--ease-in); } /* 5.24 s */
+  74.44% { translate: 0 0; scale: 1.08 0.92; animation-timing-function: var(--ease-out); } /* 5.36 s */
+  76.11% { translate: 0% -8%; scale: 0.97 1.04; animation-timing-function: var(--ease-in); } /* 5.48 s */
+  77.78% { translate: 0 0; scale: 1.06 0.94; animation-timing-function: var(--ease-out); } /* 5.60 s */
+  79.72% { translate: 0 0; scale: 1; } /* 5.74 s */
+  100% { translate: 0 0; scale: 1; }
+}
+@keyframes lm-sc-pCarrot {
+  0% { translate: 0 0; rotate: 0deg; scale: 1; opacity: 1; }
+  68.33% { translate: 0 0; rotate: 0deg; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 4.92 s */
+  71.39% { translate: 6% -30%; rotate: -10deg; scale: 1.26; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 5.14 s */
+  74.44% { translate: 17% -4%; rotate: 30deg; scale: 1.04; opacity: 1; animation-timing-function: var(--ease-out); } /* 5.36 s */
+  76.67% { translate: 15% -6%; rotate: 24deg; scale: 1; opacity: 1; } /* 5.52 s */
+  93.33% { translate: 15% -6%; rotate: 24deg; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 6.72 s */
+  95.28% { translate: 15% -6%; rotate: 24deg; scale: 1; opacity: 0; } /* 6.86 s */
+  95.56% { translate: 0 0; rotate: 0deg; scale: 0.4; opacity: 0; animation-timing-function: var(--ease-out); } /* 6.88 s */
+  98.61% { translate: 0 0; rotate: 0deg; scale: 1.08; opacity: 1; } /* 7.10 s */
+  100% { translate: 0 0; rotate: 0deg; scale: 1; opacity: 1; }
+}
+@keyframes lm-sc-pSparkles {
+  0% { scale: 0.3; rotate: -20deg; opacity: 0; }
+  69.44% { scale: 0.3; rotate: -20deg; opacity: 0; animation-timing-function: var(--ease-out); } /* 5.00 s */
+  72.78% { scale: 1.15; rotate: 0deg; opacity: 1; animation-timing-function: var(--ease-out); } /* 5.24 s */
+  76.39% { scale: 1; rotate: 0deg; opacity: 1; } /* 5.50 s */
+  84.72% { scale: 1; rotate: 0deg; opacity: 1; animation-timing-function: var(--ease-in); } /* 6.10 s */
+  90.28% { scale: 0.7; rotate: 12deg; opacity: 0; } /* 6.50 s */
+  100% { scale: 0.3; rotate: -20deg; opacity: 0; }
+}
+@keyframes lm-sc-pTrail0 {
+  0% { scale: 0.02 1; opacity: 0; }
+  46.11% { scale: 0.02 1; opacity: 0; animation-timing-function: var(--ease-in-out); } /* 3.32 s */
+  49.72% { scale: 1; opacity: 1; } /* 3.58 s */
+  93.33% { scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 6.72 s */
+  97.22% { scale: 1; opacity: 0; } /* 7.00 s */
+  97.5% { scale: 0.02 1; opacity: 0; } /* 7.02 s */
+  98.61% { scale: 0.02 1; opacity: 0; } /* 7.10 s */
+  100% { scale: 0.02 1; opacity: 0; }
+}
+@keyframes lm-sc-pTrail1 {
+  0% { scale: 0.02 1; opacity: 0; }
+  52.5% { scale: 0.02 1; opacity: 0; animation-timing-function: var(--ease-in-out); } /* 3.78 s */
+  56.11% { scale: 1; opacity: 1; } /* 4.04 s */
+  93.33% { scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 6.72 s */
+  97.22% { scale: 1; opacity: 0; } /* 7.00 s */
+  97.5% { scale: 0.02 1; opacity: 0; } /* 7.02 s */
+  98.61% { scale: 0.02 1; opacity: 0; } /* 7.10 s */
+  100% { scale: 0.02 1; opacity: 0; }
+}
+@keyframes lm-sc-pTrail2 {
+  0% { scale: 1 0.02; opacity: 0; }
+  58.89% { scale: 1 0.02; opacity: 0; animation-timing-function: var(--ease-in-out); } /* 4.24 s */
+  62.5% { scale: 1; opacity: 1; } /* 4.50 s */
+  93.33% { scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 6.72 s */
+  97.22% { scale: 1; opacity: 0; } /* 7.00 s */
+  97.5% { scale: 1 0.02; opacity: 0; } /* 7.02 s */
+  98.61% { scale: 1 0.02; opacity: 0; } /* 7.10 s */
+  100% { scale: 1 0.02; opacity: 0; }
+}
+@keyframes lm-sc-pTrail3 {
+  0% { scale: 0.02 1; opacity: 0; }
+  65.28% { scale: 0.02 1; opacity: 0; animation-timing-function: var(--ease-in-out); } /* 4.70 s */
+  68.89% { scale: 1; opacity: 1; } /* 4.96 s */
+  93.33% { scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 6.72 s */
+  97.22% { scale: 1; opacity: 0; } /* 7.00 s */
+  97.5% { scale: 0.02 1; opacity: 0; } /* 7.02 s */
+  98.61% { scale: 0.02 1; opacity: 0; } /* 7.10 s */
+  100% { scale: 0.02 1; opacity: 0; }
+}
+@keyframes lm-sc-bBeam {
+  0% { rotate: -9deg; }
+  17.94% { rotate: -9deg; animation-timing-function: var(--ease-out); } /* 1.22 s */
+  22.94% { rotate: -1.6deg; animation-timing-function: var(--ease-in-out); } /* 1.56 s */
+  26.76% { rotate: -3deg; } /* 1.82 s */
+  28.24% { rotate: -3deg; animation-timing-function: var(--ease-in-out); } /* 1.92 s */
+  35.59% { rotate: -9deg; } /* 2.42 s */
+  50.29% { rotate: -9deg; animation-timing-function: var(--ease-out); } /* 3.42 s */
+  55.29% { rotate: 4deg; animation-timing-function: var(--ease-in-out); } /* 3.76 s */
+  58.82% { rotate: -2deg; animation-timing-function: var(--ease-in-out); } /* 4.00 s */
+  61.76% { rotate: 1deg; animation-timing-function: var(--ease-in-out); } /* 4.20 s */
+  64.71% { rotate: 0deg; } /* 4.40 s */
+  88.24% { rotate: 0deg; animation-timing-function: var(--ease-in-out); } /* 6.00 s */
+  97.06% { rotate: -9deg; } /* 6.60 s */
+  100% { rotate: -9deg; }
+}
+@keyframes lm-sc-bPanL {
+  0% { translate: 0% 18.77%; }
+  17.94% { translate: 0% 18.77%; animation-timing-function: var(--ease-out); } /* 1.22 s */
+  22.94% { translate: 0% 3.35%; animation-timing-function: var(--ease-in-out); } /* 1.56 s */
+  26.76% { translate: 0% 6.28%; } /* 1.82 s */
+  28.24% { translate: 0% 6.28%; animation-timing-function: var(--ease-in-out); } /* 1.92 s */
+  35.59% { translate: 0% 18.77%; } /* 2.42 s */
+  50.29% { translate: 0% 18.77%; animation-timing-function: var(--ease-out); } /* 3.42 s */
+  55.29% { translate: 0% -8.37%; animation-timing-function: var(--ease-in-out); } /* 3.76 s */
+  58.82% { translate: 0% 4.19%; animation-timing-function: var(--ease-in-out); } /* 4.00 s */
+  61.76% { translate: 0% -2.09%; animation-timing-function: var(--ease-in-out); } /* 4.20 s */
+  64.71% { translate: 0 0; } /* 4.40 s */
+  88.24% { translate: 0 0; animation-timing-function: var(--ease-in-out); } /* 6.00 s */
+  97.06% { translate: 0% 18.77%; } /* 6.60 s */
+  100% { translate: 0% 18.77%; }
+}
+@keyframes lm-sc-bPanR {
+  0% { translate: 0% -18.77%; }
+  17.94% { translate: 0% -18.77%; animation-timing-function: var(--ease-out); } /* 1.22 s */
+  22.94% { translate: 0% -3.35%; animation-timing-function: var(--ease-in-out); } /* 1.56 s */
+  26.76% { translate: 0% -6.28%; } /* 1.82 s */
+  28.24% { translate: 0% -6.28%; animation-timing-function: var(--ease-in-out); } /* 1.92 s */
+  35.59% { translate: 0% -18.77%; } /* 2.42 s */
+  50.29% { translate: 0% -18.77%; animation-timing-function: var(--ease-out); } /* 3.42 s */
+  55.29% { translate: 0% 8.37%; animation-timing-function: var(--ease-in-out); } /* 3.76 s */
+  58.82% { translate: 0% -4.19%; animation-timing-function: var(--ease-in-out); } /* 4.00 s */
+  61.76% { translate: 0% 2.09%; animation-timing-function: var(--ease-in-out); } /* 4.20 s */
+  64.71% { translate: 0 0; } /* 4.40 s */
+  88.24% { translate: 0 0; animation-timing-function: var(--ease-in-out); } /* 6.00 s */
+  97.06% { translate: 0% -18.77%; } /* 6.60 s */
+  100% { translate: 0% -18.77%; }
+}
+@keyframes lm-sc-bGlyph {
+  0% { rotate: -12.6deg; }
+  17.94% { rotate: -12.6deg; animation-timing-function: var(--ease-out); } /* 1.22 s */
+  22.94% { rotate: -2.24deg; animation-timing-function: var(--ease-in-out); } /* 1.56 s */
+  26.76% { rotate: -4.2deg; } /* 1.82 s */
+  28.24% { rotate: -4.2deg; animation-timing-function: var(--ease-in-out); } /* 1.92 s */
+  35.59% { rotate: -12.6deg; } /* 2.42 s */
+  50.29% { rotate: -12.6deg; animation-timing-function: var(--ease-out); } /* 3.42 s */
+  55.29% { rotate: 5.6deg; animation-timing-function: var(--ease-in-out); } /* 3.76 s */
+  58.82% { rotate: -2.8deg; animation-timing-function: var(--ease-in-out); } /* 4.00 s */
+  61.76% { rotate: 1.4deg; animation-timing-function: var(--ease-in-out); } /* 4.20 s */
+  64.71% { rotate: 0deg; } /* 4.40 s */
+  88.24% { rotate: 0deg; animation-timing-function: var(--ease-in-out); } /* 6.00 s */
+  97.06% { rotate: -12.6deg; } /* 6.60 s */
+  100% { rotate: -12.6deg; }
+}
+@keyframes lm-sc-bHand {
+  0% { translate: 233% 32%; opacity: 0; animation-timing-function: var(--ease-out); }
+  5.29% { translate: 0 0; opacity: 1; } /* 0.36 s */
+  7.06% { translate: 0 0; opacity: 1; animation-timing-function: var(--ease-in); } /* 0.48 s */
+  12.06% { translate: 122.3% 32.2%; opacity: 1; animation-timing-function: var(--ease-out); } /* 0.82 s */
+  17.06% { translate: 176% 99.23%; opacity: 1; } /* 1.16 s */
+  18.24% { translate: 176% 99.23%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 1.24 s */
+  22.06% { translate: 194% 77.23%; opacity: 1; } /* 1.50 s */
+  23.53% { translate: 194% 77.23%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 1.60 s */
+  26.76% { translate: 176% 111.72%; opacity: 1; } /* 1.82 s */
+  28.82% { translate: 176% 111.72%; opacity: 1; animation-timing-function: var(--ease-in); } /* 1.96 s */
+  33.24% { translate: 122.3% 38%; opacity: 1; animation-timing-function: var(--ease-out); } /* 2.26 s */
+  37.65% { translate: 0 0; opacity: 1; } /* 2.56 s */
+  38.82% { translate: 0 0; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 2.64 s */
+  41.47% { translate: 44% 0%; opacity: 1; } /* 2.82 s */
+  42.94% { translate: 44% 0%; opacity: 1; animation-timing-function: var(--ease-in); } /* 2.92 s */
+  46.47% { translate: 145.6% 37.4%; opacity: 1; animation-timing-function: var(--ease-out); } /* 3.16 s */
+  50.29% { translate: 176% 99.23%; opacity: 1; } /* 3.42 s */
+  51.76% { translate: 176% 99.23%; opacity: 1; animation-timing-function: var(--ease-in); } /* 3.52 s */
+  57.65% { translate: 233% 32%; opacity: 0; } /* 3.92 s */
+  100% { translate: 233% 32%; opacity: 0; }
+}
+@keyframes lm-sc-bGrip {
+  0% { translate: 0 0; scale: 1; }
+  5.59% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 0.38 s */
+  6.91% { translate: 0% 3%; scale: 0.93; } /* 0.47 s */
+  17.06% { translate: 0% 3%; scale: 0.93; animation-timing-function: var(--ease-out); } /* 1.16 s */
+  19.12% { translate: 0 0; scale: 1; } /* 1.30 s */
+  27.06% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 1.84 s */
+  28.38% { translate: 0% 3%; scale: 0.93; } /* 1.93 s */
+  37.65% { translate: 0% 3%; scale: 0.93; animation-timing-function: var(--ease-out); } /* 2.56 s */
+  39.71% { translate: 0 0; scale: 1; } /* 2.70 s */
+  41.76% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 2.84 s */
+  43.09% { translate: 0% 3%; scale: 0.93; } /* 2.93 s */
+  50.29% { translate: 0% 3%; scale: 0.93; animation-timing-function: var(--ease-out); } /* 3.42 s */
+  52.35% { translate: 0 0; scale: 1; } /* 3.56 s */
+  100% { translate: 0 0; scale: 1; }
+}
+@keyframes lm-sc-bBlock5 {
+  0% { translate: 0 0; scale: 1; opacity: 1; }
+  5.88% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 0.40 s */
+  7.06% { translate: 0 0; scale: 1.1; opacity: 1; animation-timing-function: var(--ease-in); } /* 0.48 s */
+  12.06% { translate: 122.3% 32.2%; scale: 1.1; opacity: 1; animation-timing-function: var(--ease-out); } /* 0.82 s */
+  17.06% { translate: 176% 99.23%; scale: 1.1; opacity: 1; } /* 1.16 s */
+  17.65% { translate: 176% 99.23%; scale: 1; opacity: 1; animation-timing-function: steps(1, end); } /* 1.20 s */
+  17.94% { translate: 176% 99.23%; scale: 1; opacity: 0; } /* 1.22 s */
+  26.47% { translate: 176% 111.72%; scale: 1; opacity: 0; animation-timing-function: steps(1, end); } /* 1.80 s */
+  27.06% { translate: 176% 111.72%; scale: 1; opacity: 1; } /* 1.84 s */
+  27.65% { translate: 176% 111.72%; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 1.88 s */
+  28.82% { translate: 176% 111.72%; scale: 1.1; opacity: 1; animation-timing-function: var(--ease-in); } /* 1.96 s */
+  33.24% { translate: 122.3% 38%; scale: 1.1; opacity: 1; animation-timing-function: var(--ease-out); } /* 2.26 s */
+  37.65% { translate: 0 0; scale: 1.1; opacity: 1; } /* 2.56 s */
+  39.12% { translate: 0 0; scale: 1; opacity: 1; } /* 2.66 s */
+  100% { translate: 0 0; scale: 1; opacity: 1; }
+}
+@keyframes lm-sc-bBlock6 {
+  0% { translate: 0 0; scale: 1; opacity: 1; }
+  42.06% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 2.86 s */
+  43.24% { translate: 0 0; scale: 1.1; opacity: 1; animation-timing-function: var(--ease-in); } /* 2.94 s */
+  46.47% { translate: 101.6% 37.4%; scale: 1.1; opacity: 1; animation-timing-function: var(--ease-out); } /* 3.16 s */
+  50.29% { translate: 132% 99.23%; scale: 1.1; opacity: 1; } /* 3.42 s */
+  50.88% { translate: 132% 99.23%; scale: 1; opacity: 1; animation-timing-function: steps(1, end); } /* 3.46 s */
+  51.18% { translate: 132% 99.23%; scale: 1; opacity: 0; } /* 3.48 s */
+  87.65% { translate: 0 0; scale: 0.6; opacity: 0; animation-timing-function: var(--ease-out); } /* 5.96 s */
+  92.94% { translate: 0 0; scale: 1; opacity: 1; } /* 6.32 s */
+  100% { translate: 0 0; scale: 1; opacity: 1; }
+}
+@keyframes lm-sc-bPan5 {
+  0% { opacity: 0; animation-timing-function: steps(1, end); }
+  17.35% { opacity: 1; animation-timing-function: steps(1, end); } /* 1.18 s */
+  27.35% { opacity: 0; } /* 1.86 s */
+  100% { opacity: 0; }
+}
+@keyframes lm-sc-bPan6 {
+  0% { opacity: 0; animation-timing-function: steps(1, end); }
+  50.59% { opacity: 1; } /* 3.44 s */
+  88.24% { opacity: 1; animation-timing-function: var(--ease-out); } /* 6.00 s */
+  92.65% { opacity: 0; } /* 6.30 s */
+  100% { opacity: 0; }
+}
+@keyframes lm-sc-bEquals {
+  0% { scale: 0.5; opacity: 0; }
+  64.71% { scale: 0.5; opacity: 0; animation-timing-function: var(--ease-out); } /* 4.40 s */
+  67.65% { scale: 1.16; opacity: 1; animation-timing-function: var(--ease-out); } /* 4.60 s */
+  70% { scale: 1; opacity: 1; } /* 4.76 s */
+  88.24% { scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 6.00 s */
+  92.65% { scale: 0.7; opacity: 0; } /* 6.30 s */
+  100% { scale: 0.5; opacity: 0; }
+}
+@keyframes lm-sc-bAnswer {
+  0% { scale: 0.5; opacity: 0; }
+  65.59% { scale: 0.5; opacity: 0; animation-timing-function: var(--ease-out); } /* 4.46 s */
+  68.53% { scale: 1.2; opacity: 1; animation-timing-function: var(--ease-out); } /* 4.66 s */
+  70.88% { scale: 1; opacity: 1; } /* 4.82 s */
+  88.24% { scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 6.00 s */
+  92.65% { scale: 0.7; opacity: 0; } /* 6.30 s */
+  100% { scale: 0.5; opacity: 0; }
+}
+@keyframes lm-sc-bHalo {
+  0% { scale: 0.3; opacity: 0; animation-timing-function: steps(1, end); }
+  64.71% { scale: 0.3; opacity: 0.75; animation-timing-function: var(--ease-out); } /* 4.40 s */
+  75% { scale: 1; opacity: 0; } /* 5.10 s */
+  75.29% { scale: 0.3; opacity: 0; } /* 5.12 s */
+  100% { scale: 0.3; opacity: 0; }
+}
+@keyframes lm-sc-bLean {
+  0% { rotate: 0deg; }
+  17.94% { rotate: 0deg; animation-timing-function: var(--ease-out); } /* 1.22 s */
+  21.76% { rotate: 7deg; } /* 1.48 s */
+  32.35% { rotate: 7deg; animation-timing-function: var(--ease-in-out); } /* 2.20 s */
+  36.76% { rotate: 0deg; } /* 2.50 s */
+  100% { rotate: 0deg; }
+}
+@keyframes lm-sc-bThink {
+  0% { scale: 0.4; opacity: 0; }
+  19.12% { scale: 0.4; opacity: 0; animation-timing-function: var(--ease-out); } /* 1.30 s */
+  22.06% { scale: 1.12; opacity: 1; animation-timing-function: var(--ease-out); } /* 1.50 s */
+  24.41% { scale: 1; opacity: 1; } /* 1.66 s */
+  32.35% { scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 2.20 s */
+  35.29% { scale: 0.7; opacity: 0; } /* 2.40 s */
+  100% { scale: 0.4; opacity: 0; }
+}
+@keyframes lm-sc-bJoy {
+  0% { translate: 0 0; scale: 0.3; opacity: 0; }
+  66.18% { translate: 0 0; scale: 0.3; opacity: 0; animation-timing-function: var(--ease-out); } /* 4.50 s */
+  69.41% { translate: 0 0; scale: 1.2; opacity: 1; animation-timing-function: var(--ease-out); } /* 4.72 s */
+  72.06% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 4.90 s */
+  85.29% { translate: 0 -8%; scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 5.80 s */
+  89.71% { translate: 0 -12%; scale: 0.9; opacity: 0; } /* 6.10 s */
+  100% { translate: 0 0; scale: 0.3; opacity: 0; }
+}
+@keyframes lm-sc-bBear {
+  0% { translate: 0 0; scale: 1; }
+  65% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 4.42 s */
+  66.47% { translate: 0 0; scale: 1.05 0.95; animation-timing-function: var(--ease-out); } /* 4.52 s */
+  69.12% { translate: 0% -13%; scale: 0.97 1.04; animation-timing-function: var(--ease-in); } /* 4.70 s */
+  71.76% { translate: 0 0; scale: 1.05 0.95; animation-timing-function: var(--ease-out); } /* 4.88 s */
+  73.82% { translate: 0% -8%; scale: 1; animation-timing-function: var(--ease-in); } /* 5.02 s */
+  75.88% { translate: 0 0; scale: 1.03 0.97; animation-timing-function: var(--ease-out); } /* 5.16 s */
+  78.24% { translate: 0 0; scale: 1; } /* 5.32 s */
+  100% { translate: 0 0; scale: 1; }
+}
+@keyframes lm-sc-aSlot {
+  0% { scale: 1; animation-timing-function: var(--ease-in-out); }
+  2.68% { scale: 1.07; animation-timing-function: var(--ease-in-out); } /* 0.15 s */
+  5.36% { scale: 1; animation-timing-function: var(--ease-in-out); } /* 0.30 s */
+  8.04% { scale: 1.07; animation-timing-function: var(--ease-in-out); } /* 0.45 s */
+  10.71% { scale: 1; } /* 0.60 s */
+  100% { scale: 1; }
+}
+@keyframes lm-sc-aNew {
+  0% { translate: 151.65% -193.08%; scale: 1.4; rotate: -18deg; opacity: 0; animation-timing-function: steps(1, end); }
+  10.71% { translate: 151.65% -193.08%; scale: 1.4; rotate: -18deg; opacity: 1; animation-timing-function: var(--ease-out); } /* 0.60 s */
+  17.86% { translate: 83.41% -135.16%; scale: 1.26; rotate: -10deg; opacity: 1; animation-timing-function: var(--ease-in); } /* 1.00 s */
+  25% { translate: 0 0; scale: 1; rotate: 5deg; opacity: 1; animation-timing-function: var(--ease-out); } /* 1.40 s */
+  28.93% { translate: 0 0; scale: 1; rotate: 0deg; opacity: 1; } /* 1.62 s */
+  82.14% { translate: 0 0; scale: 1; rotate: 0deg; opacity: 1; animation-timing-function: var(--ease-in); } /* 4.60 s */
+  94.64% { translate: 0 0; scale: 0.92; rotate: 0deg; opacity: 0; } /* 5.30 s */
+  100% { translate: 151.65% -193.08%; scale: 1.4; rotate: -18deg; opacity: 0; }
+}
+@keyframes lm-sc-aSquash {
+  0% { scale: 1; }
+  25% { scale: 1; animation-timing-function: var(--ease-out); } /* 1.40 s */
+  26.43% { scale: 1.12 0.86; animation-timing-function: var(--ease-out); } /* 1.48 s */
+  28.57% { scale: 0.95 1.06; animation-timing-function: var(--ease-in-out); } /* 1.60 s */
+  30.71% { scale: 1; } /* 1.72 s */
+  100% { scale: 1; }
+}
+@keyframes lm-sc-aFlap {
+  0% { scale: 1; opacity: 1; }
+  25.36% { scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 1.42 s */
+  28.93% { scale: 0.3; opacity: 0; } /* 1.62 s */
+  95.54% { scale: 0.3; opacity: 0; animation-timing-function: steps(1, end); } /* 5.35 s */
+  96.43% { scale: 1; opacity: 1; } /* 5.40 s */
+  100% { scale: 1; opacity: 1; }
+}
+@keyframes lm-sc-aBurst {
+  0% { scale: 0.5; opacity: 0; animation-timing-function: steps(1, end); }
+  25.36% { scale: 0.5; opacity: 1; animation-timing-function: var(--ease-out); } /* 1.42 s */
+  33.93% { scale: 1.15; opacity: 1; animation-timing-function: var(--ease-in); } /* 1.90 s */
+  39.29% { scale: 1.25; opacity: 0; } /* 2.20 s */
+  100% { scale: 0.5; opacity: 0; }
+}
+@keyframes lm-sc-aGlint {
+  0% { translate: -110% 0%; opacity: 0; animation-timing-function: steps(1, end); }
+  30.71% { translate: -110% 0%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 1.72 s */
+  40% { translate: 110% 0%; opacity: 1; animation-timing-function: steps(1, end); } /* 2.24 s */
+  40.36% { translate: 110% 0%; opacity: 0; } /* 2.26 s */
+  100% { translate: -110% 0%; opacity: 0; }
+}
+@keyframes lm-sc-aBreathe0 {
+  0% { scale: 1; }
+  39.29% { scale: 1; animation-timing-function: var(--ease-in-out); } /* 2.20 s */
+  48.21% { scale: 1.04; animation-timing-function: var(--ease-in-out); } /* 2.70 s */
+  57.14% { scale: 1; } /* 3.20 s */
+  100% { scale: 1; }
+}
+@keyframes lm-sc-aBreathe1 {
+  0% { scale: 1; }
+  42.86% { scale: 1; animation-timing-function: var(--ease-in-out); } /* 2.40 s */
+  51.79% { scale: 1.04; animation-timing-function: var(--ease-in-out); } /* 2.90 s */
+  60.71% { scale: 1; } /* 3.40 s */
+  100% { scale: 1; }
+}
+@keyframes lm-sc-aBreathe2 {
+  0% { scale: 1; }
+  46.43% { scale: 1; animation-timing-function: var(--ease-in-out); } /* 2.60 s */
+  55.36% { scale: 1.04; animation-timing-function: var(--ease-in-out); } /* 3.10 s */
+  64.29% { scale: 1; } /* 3.60 s */
+  100% { scale: 1; }
+}
+@keyframes lm-sc-aBreathe3 {
+  0% { scale: 1; }
+  50% { scale: 1; animation-timing-function: var(--ease-in-out); } /* 2.80 s */
+  58.93% { scale: 1.04; animation-timing-function: var(--ease-in-out); } /* 3.30 s */
+  67.86% { scale: 1; } /* 3.80 s */
+  100% { scale: 1; }
+}
+@keyframes lm-sc-aBreathe4 {
+  0% { scale: 1; }
+  53.57% { scale: 1; animation-timing-function: var(--ease-in-out); } /* 3.00 s */
+  62.5% { scale: 1.04; animation-timing-function: var(--ease-in-out); } /* 3.50 s */
+  71.43% { scale: 1; } /* 4.00 s */
+  100% { scale: 1; }
+}
+@keyframes lm-sc-aBreathe5 {
+  0% { scale: 1; }
+  57.14% { scale: 1; animation-timing-function: var(--ease-in-out); } /* 3.20 s */
+  66.07% { scale: 1.04; animation-timing-function: var(--ease-in-out); } /* 3.70 s */
+  75% { scale: 1; } /* 4.20 s */
+  100% { scale: 1; }
+}
+@keyframes lm-sc-aCount6 {
+  0% { scale: 1; opacity: 1; }
+  25.36% { scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 1.42 s */
+  27.5% { scale: 0.6; opacity: 0; } /* 1.54 s */
+  91.07% { scale: 0.6; opacity: 0; animation-timing-function: var(--ease-out); } /* 5.10 s */
+  94.64% { scale: 1; opacity: 1; } /* 5.30 s */
+  100% { scale: 1; opacity: 1; }
+}
+@keyframes lm-sc-aCount7 {
+  0% { scale: 0.6; opacity: 0; }
+  26.79% { scale: 0.6; opacity: 0; animation-timing-function: var(--ease-out); } /* 1.50 s */
+  30% { scale: 1.25; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 1.68 s */
+  33.21% { scale: 1; opacity: 1; } /* 1.86 s */
+  86.61% { scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 4.85 s */
+  91.07% { scale: 0.6; opacity: 0; } /* 5.10 s */
+  100% { scale: 0.6; opacity: 0; }
+}
+@keyframes lm-sc-aStep {
+  0% { scale: 0.3; opacity: 0; }
+  26.79% { scale: 0.3; opacity: 0; animation-timing-function: var(--ease-out); } /* 1.50 s */
+  31.07% { scale: 1.3; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 1.74 s */
+  33.93% { scale: 1; opacity: 1; } /* 1.90 s */
+  86.61% { scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 4.85 s */
+  91.07% { scale: 0.3; opacity: 0; } /* 5.10 s */
+  100% { scale: 0.3; opacity: 0; }
+}
+/* The play button's ring (GameTile.module.css): two pulses per loop of the tile's own scene, no delay, so it runs in
+   step with the scene (--_period). */
+@keyframes lm-sc-ring {
+  0%, 50% { opacity: 0.7; scale: 0.85; animation-timing-function: var(--ease-out); }
+  18%, 49.9%, 68%, 100% { opacity: 0; scale: 1.35; }
+}
+/* ---- generated (R5): the newer dioramas of scenes2.tsx, Pietrele lui Țup (s*, 7.6 s), Mărgelele lui Martinel (m*, 7.2 s) and
+   Cuvintele Ilincăi (w*, 8 s); times in seconds in the comments ---- */
+@keyframes lm-sc-sHand {
+  0% { translate: 110% 150%; opacity: 0; animation-timing-function: var(--ease-out); }
+  5.26% { translate: 0 0; opacity: 1; } /* 0.40 s */
+  7.89% { translate: 0 0; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 0.60 s */
+  17.11% { translate: 134% 112%; opacity: 1; } /* 1.30 s */
+  19.74% { translate: 134% 112%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 1.50 s */
+  26.32% { translate: 279% 2%; opacity: 1; } /* 2.00 s */
+  31.58% { translate: 279% 2%; opacity: 1; animation-timing-function: var(--ease-in); } /* 2.40 s */
+  36.84% { translate: 330% 80%; opacity: 0; } /* 2.80 s */
+  100% { translate: 330% 80%; opacity: 0; }
+}
+@keyframes lm-sc-sGrip {
+  0% { translate: 0 0; scale: 1; }
+  5.53% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 0.42 s */
+  6.84% { translate: 0% 4%; scale: 0.92; } /* 0.52 s */
+  17.37% { translate: 0% 4%; scale: 0.92; animation-timing-function: var(--ease-out); } /* 1.32 s */
+  19.21% { translate: 0 0; scale: 1; } /* 1.46 s */
+  26.84% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 2.04 s */
+  28.16% { translate: 0% 4%; scale: 0.92; animation-timing-function: var(--ease-out); } /* 2.14 s */
+  30.26% { translate: 0 0; scale: 1; } /* 2.30 s */
+  100% { translate: 0 0; scale: 1; }
+}
+@keyframes lm-sc-sTile {
+  0% { translate: -134% -112%; scale: 1; opacity: 1; }
+  6.58% { translate: -134% -112%; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 0.50 s */
+  7.89% { translate: -134% -112%; scale: 1.12; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 0.60 s */
+  17.11% { translate: 0 0; scale: 1.12; opacity: 1; animation-timing-function: var(--ease-out); } /* 1.30 s */
+  18.42% { translate: 0 0; scale: 0.94; opacity: 1; animation-timing-function: var(--ease-out); } /* 1.40 s */
+  20% { translate: 0 0; scale: 1; opacity: 1; } /* 1.52 s */
+  91.45% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 6.95 s */
+  94.08% { translate: 0 0; scale: 0.8; opacity: 0; animation-timing-function: steps(1, end); } /* 7.15 s */
+  94.74% { translate: -134% -112%; scale: 0.6; opacity: 0; animation-timing-function: var(--ease-out); } /* 7.20 s */
+  98.68% { translate: -134% -112%; scale: 1; opacity: 1; } /* 7.50 s */
+  100% { translate: -134% -112%; scale: 1; opacity: 1; }
+}
+@keyframes lm-sc-sEmpty {
+  0% { opacity: 1; scale: 1; }
+  16.84% { opacity: 1; scale: 1; animation-timing-function: var(--ease-out); } /* 1.28 s */
+  18.68% { opacity: 0; scale: 0.7; } /* 1.42 s */
+  93.42% { opacity: 0; scale: 0.7; animation-timing-function: var(--ease-out); } /* 7.10 s */
+  98.03% { opacity: 1; scale: 1; } /* 7.45 s */
+  100% { opacity: 1; scale: 1; }
+}
+@keyframes lm-sc-sSplash {
+  0% { opacity: 0; scale: 0.5; }
+  17.37% { opacity: 0; scale: 0.5; animation-timing-function: var(--ease-out); } /* 1.32 s */
+  18.42% { opacity: 0.9; scale: 0.7; animation-timing-function: var(--ease-out); } /* 1.40 s */
+  25% { opacity: 0; scale: 1.4; } /* 1.90 s */
+  100% { opacity: 0; scale: 1.4; }
+}
+@keyframes lm-sc-sRun {
+  0% { translate: 0 0; }
+  26.84% { translate: 0 0; animation-timing-function: var(--ease-press); } /* 2.04 s */
+  28.16% { translate: 0% 4%; } /* 2.14 s */
+  64.47% { translate: 0% 4%; animation-timing-function: var(--ease-out); } /* 4.90 s */
+  66.45% { translate: 0 0; } /* 5.05 s */
+  100% { translate: 0 0; }
+}
+@keyframes lm-sc-sTup {
+  0% { translate: -384% 0%; opacity: 1; }
+  31.58% { translate: -384% 0%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 2.40 s */
+  36.84% { translate: -290% -18%; opacity: 1; } /* 2.80 s */
+  38.16% { translate: -290% -18%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 2.90 s */
+  43.42% { translate: -218% -18%; opacity: 1; } /* 3.30 s */
+  44.74% { translate: -218% -18%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 3.40 s */
+  50% { translate: -146% -18%; opacity: 1; } /* 3.80 s */
+  51.32% { translate: -146% -18%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 3.90 s */
+  56.58% { translate: -74% -18%; opacity: 1; } /* 4.30 s */
+  57.89% { translate: -74% -18%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 4.40 s */
+  63.82% { translate: 0 0; opacity: 1; } /* 4.85 s */
+  91.45% { translate: 0 0; opacity: 1; animation-timing-function: var(--ease-in); } /* 6.95 s */
+  93.42% { translate: 0 0; opacity: 0; animation-timing-function: steps(1, end); } /* 7.10 s */
+  93.68% { translate: -384% 0%; opacity: 0; animation-timing-function: var(--ease-out); } /* 7.12 s */
+  98.03% { translate: -384% 0%; opacity: 1; } /* 7.45 s */
+  100% { translate: -384% 0%; opacity: 1; }
+}
+@keyframes lm-sc-sHop {
+  0% { translate: 0 0; scale: 1; }
+  31.58% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 2.40 s */
+  34.21% { translate: 0% -12%; scale: 0.95 1.06; animation-timing-function: var(--ease-in); } /* 2.60 s */
+  36.84% { translate: 0 0; scale: 1.1 0.88; animation-timing-function: var(--ease-out); } /* 2.80 s */
+  38.03% { translate: 0 0; scale: 1; } /* 2.89 s */
+  38.16% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 2.90 s */
+  40.79% { translate: 0% -12%; scale: 0.95 1.06; animation-timing-function: var(--ease-in); } /* 3.10 s */
+  43.42% { translate: 0 0; scale: 1.1 0.88; animation-timing-function: var(--ease-out); } /* 3.30 s */
+  44.61% { translate: 0 0; scale: 1; } /* 3.39 s */
+  44.74% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 3.40 s */
+  47.37% { translate: 0% -12%; scale: 0.95 1.06; animation-timing-function: var(--ease-in); } /* 3.60 s */
+  50% { translate: 0 0; scale: 1.1 0.88; animation-timing-function: var(--ease-out); } /* 3.80 s */
+  51.18% { translate: 0 0; scale: 1; } /* 3.89 s */
+  51.32% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 3.90 s */
+  53.95% { translate: 0% -12%; scale: 0.95 1.06; animation-timing-function: var(--ease-in); } /* 4.10 s */
+  56.58% { translate: 0 0; scale: 1.1 0.88; animation-timing-function: var(--ease-out); } /* 4.30 s */
+  57.76% { translate: 0 0; scale: 1; } /* 4.39 s */
+  57.89% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 4.40 s */
+  60.86% { translate: 0% -12%; scale: 0.95 1.06; animation-timing-function: var(--ease-in); } /* 4.63 s */
+  63.82% { translate: 0 0; scale: 1.1 0.88; animation-timing-function: var(--ease-out); } /* 4.85 s */
+  65% { translate: 0 0; scale: 1; } /* 4.94 s */
+  66.45% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 5.05 s */
+  67.76% { translate: 0 0; scale: 1.04 0.94; animation-timing-function: var(--ease-out); } /* 5.15 s */
+  69.61% { translate: 0 0; scale: 1; } /* 5.29 s */
+  70.39% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 5.35 s */
+  71.71% { translate: 0 0; scale: 1.04 0.94; animation-timing-function: var(--ease-out); } /* 5.45 s */
+  73.55% { translate: 0 0; scale: 1; } /* 5.59 s */
+  74.34% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-out); } /* 5.65 s */
+  75.66% { translate: 0 0; scale: 1.04 0.94; animation-timing-function: var(--ease-out); } /* 5.75 s */
+  77.5% { translate: 0 0; scale: 1; } /* 5.89 s */
+  100% { translate: 0 0; scale: 1; }
+}
+@keyframes lm-sc-sRing0 {
+  0% { opacity: 0; scale: 0.6; }
+  36.71% { opacity: 0; scale: 0.6; animation-timing-function: var(--ease-out); } /* 2.79 s */
+  37.63% { opacity: 1; scale: 0.8; animation-timing-function: var(--ease-out); } /* 2.86 s */
+  44.08% { opacity: 0; scale: 1.35; } /* 3.35 s */
+  100% { opacity: 0; scale: 1.35; }
+}
+@keyframes lm-sc-sRing1 {
+  0% { opacity: 0; scale: 0.6; }
+  43.29% { opacity: 0; scale: 0.6; animation-timing-function: var(--ease-out); } /* 3.29 s */
+  44.21% { opacity: 1; scale: 0.8; animation-timing-function: var(--ease-out); } /* 3.36 s */
+  50.66% { opacity: 0; scale: 1.35; } /* 3.85 s */
+  100% { opacity: 0; scale: 1.35; }
+}
+@keyframes lm-sc-sRing2 {
+  0% { opacity: 0; scale: 0.6; }
+  49.87% { opacity: 0; scale: 0.6; animation-timing-function: var(--ease-out); } /* 3.79 s */
+  50.79% { opacity: 1; scale: 0.8; animation-timing-function: var(--ease-out); } /* 3.86 s */
+  57.24% { opacity: 0; scale: 1.35; } /* 4.35 s */
+  100% { opacity: 0; scale: 1.35; }
+}
+@keyframes lm-sc-sRing3 {
+  0% { opacity: 0; scale: 0.6; }
+  56.45% { opacity: 0; scale: 0.6; animation-timing-function: var(--ease-out); } /* 4.29 s */
+  57.37% { opacity: 1; scale: 0.8; animation-timing-function: var(--ease-out); } /* 4.36 s */
+  63.82% { opacity: 0; scale: 1.35; } /* 4.85 s */
+  100% { opacity: 0; scale: 1.35; }
+}
+@keyframes lm-sc-sCarrot {
+  0% { rotate: 0deg; scale: 1; }
+  66.45% { rotate: 0deg; scale: 1; animation-timing-function: var(--ease-out); } /* 5.05 s */
+  67.76% { rotate: -9deg; scale: 0.92; animation-timing-function: var(--ease-out); } /* 5.15 s */
+  69.61% { rotate: 0deg; scale: 1; } /* 5.29 s */
+  70.39% { rotate: 0deg; scale: 1; animation-timing-function: var(--ease-out); } /* 5.35 s */
+  71.71% { rotate: -9deg; scale: 0.92; animation-timing-function: var(--ease-out); } /* 5.45 s */
+  73.55% { rotate: 0deg; scale: 1; } /* 5.59 s */
+  74.34% { rotate: 0deg; scale: 1; animation-timing-function: var(--ease-out); } /* 5.65 s */
+  75.66% { rotate: -9deg; scale: 0.92; animation-timing-function: var(--ease-out); } /* 5.75 s */
+  77.5% { rotate: 0deg; scale: 1; } /* 5.89 s */
+  100% { rotate: 0deg; scale: 1; }
+}
+@keyframes lm-sc-sJoy {
+  0% { opacity: 0; scale: 0.4; translate: 0 0; }
+  65.79% { opacity: 0; scale: 0.4; translate: 0% 10%; animation-timing-function: var(--ease-out); } /* 5.00 s */
+  69.74% { opacity: 1; scale: 1.1; translate: 0 0; animation-timing-function: var(--ease-in-out); } /* 5.30 s */
+  71.71% { opacity: 1; scale: 1; translate: 0 0; } /* 5.45 s */
+  84.21% { opacity: 1; scale: 1; translate: 0 0; animation-timing-function: var(--ease-in); } /* 6.40 s */
+  89.47% { opacity: 0; scale: 1; translate: 0% -10%; } /* 6.80 s */
+  100% { opacity: 0; scale: 1; translate: 0% -10%; }
+}
+@keyframes lm-sc-mHand {
+  0% { translate: 160% 70%; opacity: 0; animation-timing-function: var(--ease-out); }
+  5.56% { translate: 0 0; opacity: 1; } /* 0.40 s */
+  8.33% { translate: 0 0; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 0.60 s */
+  20.14% { translate: 245% -119.52%; opacity: 1; } /* 1.45 s */
+  22.22% { translate: 245% -119.52%; opacity: 1; animation-timing-function: var(--ease-in); } /* 1.60 s */
+  27.78% { translate: 300% -29%; opacity: 0; } /* 2.00 s */
+  100% { translate: 300% -29%; opacity: 0; }
+}
+@keyframes lm-sc-mGrip {
+  0% { translate: 0 0; scale: 1; }
+  5.83% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 0.42 s */
+  7.22% { translate: 0% 4%; scale: 0.92; } /* 0.52 s */
+  20.42% { translate: 0% 4%; scale: 0.92; animation-timing-function: var(--ease-out); } /* 1.47 s */
+  22.22% { translate: 0 0; scale: 1; } /* 1.60 s */
+  100% { translate: 0 0; scale: 1; }
+}
+@keyframes lm-sc-mNew {
+  0% { translate: -245% 119.52%; scale: 0.8; opacity: 1; rotate: 0deg; }
+  6.94% { translate: -245% 119.52%; scale: 0.8; opacity: 1; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 0.50 s */
+  8.33% { translate: -245% 119.52%; scale: 0.9; opacity: 1; rotate: 0deg; animation-timing-function: var(--ease-in-out); } /* 0.60 s */
+  20.14% { translate: 0 0; scale: 1.05; opacity: 1; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 1.45 s */
+  21.53% { translate: 0 0; scale: 1.12 0.9; opacity: 1; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 1.55 s */
+  23.61% { translate: 0 0; scale: 1; opacity: 1; rotate: 0deg; } /* 1.70 s */
+  40.28% { translate: 0 0; scale: 1; opacity: 1; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 2.90 s */
+  42.78% { translate: 0% -16%; scale: 1; opacity: 1; rotate: -8deg; animation-timing-function: var(--ease-in); } /* 3.08 s */
+  45.28% { translate: 0 0; scale: 1; opacity: 1; rotate: 0deg; } /* 3.26 s */
+  90.97% { translate: 0 0; scale: 1; opacity: 1; rotate: 0deg; animation-timing-function: var(--ease-in); } /* 6.55 s */
+  94.44% { translate: 0 0; scale: 0.7; opacity: 0; rotate: 0deg; animation-timing-function: steps(1, end); } /* 6.80 s */
+  95.14% { translate: -245% 119.52%; scale: 0.5; opacity: 0; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 6.85 s */
+  98.61% { translate: -245% 119.52%; scale: 0.8; opacity: 1; rotate: 0deg; } /* 7.10 s */
+  100% { translate: -245% 119.52%; scale: 0.8; opacity: 1; rotate: 0deg; }
+}
+@keyframes lm-sc-mB0 {
+  0% { translate: 0 0; rotate: 0deg; }
+  30.56% { translate: 0 0; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 2.20 s */
+  33.06% { translate: 0% -16%; rotate: -8deg; animation-timing-function: var(--ease-in); } /* 2.38 s */
+  35.56% { translate: 0 0; rotate: 0deg; } /* 2.56 s */
+  100% { translate: 0 0; rotate: 0deg; }
+}
+@keyframes lm-sc-mB1 {
+  0% { translate: 0 0; rotate: 0deg; }
+  32.5% { translate: 0 0; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 2.34 s */
+  35% { translate: 0% -16%; rotate: -8deg; animation-timing-function: var(--ease-in); } /* 2.52 s */
+  37.5% { translate: 0 0; rotate: 0deg; } /* 2.70 s */
+  100% { translate: 0 0; rotate: 0deg; }
+}
+@keyframes lm-sc-mB2 {
+  0% { translate: 0 0; rotate: 0deg; }
+  34.44% { translate: 0 0; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 2.48 s */
+  36.94% { translate: 0% -16%; rotate: -8deg; animation-timing-function: var(--ease-in); } /* 2.66 s */
+  39.44% { translate: 0 0; rotate: 0deg; } /* 2.84 s */
+  100% { translate: 0 0; rotate: 0deg; }
+}
+@keyframes lm-sc-mB3 {
+  0% { translate: 0 0; rotate: 0deg; }
+  36.39% { translate: 0 0; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 2.62 s */
+  38.89% { translate: 0% -16%; rotate: -8deg; animation-timing-function: var(--ease-in); } /* 2.80 s */
+  41.39% { translate: 0 0; rotate: 0deg; } /* 2.98 s */
+  100% { translate: 0 0; rotate: 0deg; }
+}
+@keyframes lm-sc-mB4 {
+  0% { translate: 0 0; rotate: 0deg; }
+  38.33% { translate: 0 0; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 2.76 s */
+  40.83% { translate: 0% -16%; rotate: -8deg; animation-timing-function: var(--ease-in); } /* 2.94 s */
+  43.33% { translate: 0 0; rotate: 0deg; } /* 3.12 s */
+  100% { translate: 0 0; rotate: 0deg; }
+}
+@keyframes lm-sc-mSlot {
+  0% { opacity: 1; scale: 1; }
+  19.44% { opacity: 1; scale: 1; animation-timing-function: var(--ease-out); } /* 1.40 s */
+  21.53% { opacity: 0; scale: 0.7; } /* 1.55 s */
+  93.06% { opacity: 0; scale: 0.7; animation-timing-function: var(--ease-out); } /* 6.70 s */
+  97.22% { opacity: 1; scale: 1; } /* 7.00 s */
+  100% { opacity: 1; scale: 1; }
+}
+@keyframes lm-sc-mBurst {
+  0% { opacity: 0; scale: 0.5; rotate: 0deg; }
+  20.83% { opacity: 0; scale: 0.5; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 1.50 s */
+  22.22% { opacity: 1; scale: 0.8; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 1.60 s */
+  29.17% { opacity: 0; scale: 1.3; rotate: 30deg; } /* 2.10 s */
+  100% { opacity: 0; scale: 1.3; rotate: 30deg; }
+}
+@keyframes lm-sc-mBear {
+  0% { translate: 0 0; rotate: 0deg; }
+  8.33% { translate: 0 0; rotate: 0deg; animation-timing-function: var(--ease-in-out); } /* 0.60 s */
+  19.44% { translate: 0 0; rotate: 5deg; animation-timing-function: var(--ease-in-out); } /* 1.40 s */
+  30.56% { translate: 0 0; rotate: 0deg; } /* 2.20 s */
+  36.11% { translate: 0 0; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 2.60 s */
+  38.61% { translate: 0% -7%; rotate: 0deg; animation-timing-function: var(--ease-in); } /* 2.78 s */
+  41.11% { translate: 0 0; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 2.96 s */
+  43.61% { translate: 0% -7%; rotate: 0deg; animation-timing-function: var(--ease-in); } /* 3.14 s */
+  46.11% { translate: 0 0; rotate: 0deg; } /* 3.32 s */
+  100% { translate: 0 0; rotate: 0deg; }
+}
+@keyframes lm-sc-mJoy {
+  0% { opacity: 0; scale: 0.4; translate: 0 0; }
+  36.11% { opacity: 0; scale: 0.4; translate: 0% 10%; animation-timing-function: var(--ease-out); } /* 2.60 s */
+  40.28% { opacity: 1; scale: 1.1; translate: 0 0; animation-timing-function: var(--ease-in-out); } /* 2.90 s */
+  42.36% { opacity: 1; scale: 1; translate: 0 0; } /* 3.05 s */
+  58.33% { opacity: 1; scale: 1; translate: 0 0; animation-timing-function: var(--ease-in); } /* 4.20 s */
+  63.89% { opacity: 0; scale: 1; translate: 0% -12%; } /* 4.60 s */
+  100% { opacity: 0; scale: 1; translate: 0% -12%; }
+}
+@keyframes lm-sc-wHand {
+  0% { translate: 140% 80%; opacity: 0; animation-timing-function: var(--ease-out); }
+  5% { translate: 0 0; opacity: 1; } /* 0.40 s */
+  7.5% { translate: 0 0; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 0.60 s */
+  16.25% { translate: -178% -89%; opacity: 1; } /* 1.30 s */
+  18.13% { translate: -178% -89%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 1.45 s */
+  23.75% { translate: -200% 0%; opacity: 1; } /* 1.90 s */
+  25.62% { translate: -200% 0%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 2.05 s */
+  33.75% { translate: -114% -89%; opacity: 1; } /* 2.70 s */
+  35.63% { translate: -114% -89%; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 2.85 s */
+  41.25% { translate: 149% -5%; opacity: 1; } /* 3.30 s */
+  45% { translate: 149% -5%; opacity: 1; animation-timing-function: var(--ease-in); } /* 3.60 s */
+  49.38% { translate: 320% 70%; opacity: 0; } /* 3.95 s */
+  100% { translate: 320% 70%; opacity: 0; }
+}
+@keyframes lm-sc-wGrip {
+  0% { translate: 0 0; scale: 1; }
+  5.25% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 0.42 s */
+  6.5% { translate: 0% 4%; scale: 0.92; } /* 0.52 s */
+  16.5% { translate: 0% 4%; scale: 0.92; animation-timing-function: var(--ease-out); } /* 1.32 s */
+  18% { translate: 0 0; scale: 1; } /* 1.44 s */
+  24% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 1.92 s */
+  25.25% { translate: 0% 4%; scale: 0.92; } /* 2.02 s */
+  34% { translate: 0% 4%; scale: 0.92; animation-timing-function: var(--ease-out); } /* 2.72 s */
+  35.5% { translate: 0 0; scale: 1; } /* 2.84 s */
+  41.5% { translate: 0 0; scale: 1; animation-timing-function: var(--ease-press); } /* 3.32 s */
+  42.75% { translate: 0% 4%; scale: 0.92; animation-timing-function: var(--ease-out); } /* 3.42 s */
+  44.75% { translate: 0 0; scale: 1; } /* 3.58 s */
+  100% { translate: 0 0; scale: 1; }
+}
+@keyframes lm-sc-wLeaf0 {
+  0% { translate: 178% 89%; scale: 1; opacity: 1; }
+  6.25% { translate: 178% 89%; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 0.50 s */
+  7.5% { translate: 178% 89%; scale: 1.12; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 0.60 s */
+  16.25% { translate: 0 0; scale: 1.12; opacity: 1; animation-timing-function: var(--ease-out); } /* 1.30 s */
+  17.5% { translate: 0 0; scale: 0.94; opacity: 1; animation-timing-function: var(--ease-out); } /* 1.40 s */
+  19% { translate: 0 0; scale: 1; opacity: 1; } /* 1.52 s */
+  46.88% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 3.75 s */
+  48.63% { translate: 0 0; scale: 1.14; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 3.89 s */
+  52.13% { translate: 0 0; scale: 1; opacity: 1; } /* 4.17 s */
+  90.63% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 7.25 s */
+  93.13% { translate: 0 0; scale: 0.8; opacity: 0; animation-timing-function: steps(1, end); } /* 7.45 s */
+  93.75% { translate: 178% 89%; scale: 0.6; opacity: 0; animation-timing-function: var(--ease-out); } /* 7.50 s */
+  98.13% { translate: 178% 89%; scale: 1; opacity: 1; } /* 7.85 s */
+  100% { translate: 178% 89%; scale: 1; opacity: 1; }
+}
+@keyframes lm-sc-wLeaf1 {
+  0% { translate: -86% 89%; scale: 1; opacity: 1; }
+  25% { translate: -86% 89%; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 2.00 s */
+  26.25% { translate: -86% 89%; scale: 1.12; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 2.10 s */
+  33.75% { translate: 0 0; scale: 1.12; opacity: 1; animation-timing-function: var(--ease-out); } /* 2.70 s */
+  35% { translate: 0 0; scale: 0.94; opacity: 1; animation-timing-function: var(--ease-out); } /* 2.80 s */
+  36.5% { translate: 0 0; scale: 1; opacity: 1; } /* 2.92 s */
+  53.13% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-out); } /* 4.25 s */
+  54.87% { translate: 0 0; scale: 1.14; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 4.39 s */
+  58.38% { translate: 0 0; scale: 1; opacity: 1; } /* 4.67 s */
+  90.63% { translate: 0 0; scale: 1; opacity: 1; animation-timing-function: var(--ease-in); } /* 7.25 s */
+  93.13% { translate: 0 0; scale: 0.8; opacity: 0; animation-timing-function: steps(1, end); } /* 7.45 s */
+  93.75% { translate: -86% 89%; scale: 0.6; opacity: 0; animation-timing-function: var(--ease-out); } /* 7.50 s */
+  98.13% { translate: -86% 89%; scale: 1; opacity: 1; } /* 7.85 s */
+  100% { translate: -86% 89%; scale: 1; opacity: 1; }
+}
+@keyframes lm-sc-wPlace0 {
+  0% { opacity: 1; scale: 1; }
+  16% { opacity: 1; scale: 1; animation-timing-function: var(--ease-out); } /* 1.28 s */
+  17.75% { opacity: 0; scale: 0.7; } /* 1.42 s */
+  92.5% { opacity: 0; scale: 0.7; animation-timing-function: var(--ease-out); } /* 7.40 s */
+  97.5% { opacity: 1; scale: 1; } /* 7.80 s */
+  100% { opacity: 1; scale: 1; }
+}
+@keyframes lm-sc-wPlace1 {
+  0% { opacity: 1; scale: 1; }
+  33.5% { opacity: 1; scale: 1; animation-timing-function: var(--ease-out); } /* 2.68 s */
+  35.25% { opacity: 0; scale: 0.7; } /* 2.82 s */
+  92.5% { opacity: 0; scale: 0.7; animation-timing-function: var(--ease-out); } /* 7.40 s */
+  97.5% { opacity: 1; scale: 1; } /* 7.80 s */
+  100% { opacity: 1; scale: 1; }
+}
+@keyframes lm-sc-wSeg0 {
+  0% { scale: 1; translate: 0 0; }
+  16.25% { scale: 1; translate: 0 0; animation-timing-function: var(--ease-out); } /* 1.30 s */
+  17.5% { scale: 1.06 0.94; translate: 0 0; animation-timing-function: var(--ease-out); } /* 1.40 s */
+  19.5% { scale: 1; translate: 0 0; } /* 1.56 s */
+  46.88% { scale: 1; translate: 0 0; animation-timing-function: var(--ease-out); } /* 3.75 s */
+  48.63% { scale: 1.14; translate: 0 0; animation-timing-function: var(--ease-in-out); } /* 3.89 s */
+  52.13% { scale: 1; translate: 0 0; } /* 4.17 s */
+  62.5% { scale: 1; translate: 0 0; animation-timing-function: var(--ease-out); } /* 5.00 s */
+  64.5% { scale: 1; translate: 0% -8%; animation-timing-function: var(--ease-in); } /* 5.16 s */
+  66.5% { scale: 1; translate: 0 0; } /* 5.32 s */
+  67% { scale: 1; translate: 0 0; animation-timing-function: var(--ease-out); } /* 5.36 s */
+  69% { scale: 1; translate: 0% -8%; animation-timing-function: var(--ease-in); } /* 5.52 s */
+  71% { scale: 1; translate: 0 0; } /* 5.68 s */
+  100% { scale: 1; translate: 0 0; }
+}
+@keyframes lm-sc-wSpark0 {
+  0% { opacity: 0; scale: 0.3; rotate: 0deg; }
+  46.88% { opacity: 0; scale: 0.3; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 3.75 s */
+  48.63% { opacity: 1; scale: 1.2; rotate: 45deg; animation-timing-function: var(--ease-in); } /* 3.89 s */
+  53.13% { opacity: 0; scale: 0.6; rotate: 90deg; } /* 4.25 s */
+  100% { opacity: 0; scale: 0.6; rotate: 90deg; }
+}
+@keyframes lm-sc-wSeg1 {
+  0% { scale: 1; translate: 0 0; }
+  33.75% { scale: 1; translate: 0 0; animation-timing-function: var(--ease-out); } /* 2.70 s */
+  35% { scale: 1.06 0.94; translate: 0 0; animation-timing-function: var(--ease-out); } /* 2.80 s */
+  37% { scale: 1; translate: 0 0; } /* 2.96 s */
+  53.13% { scale: 1; translate: 0 0; animation-timing-function: var(--ease-out); } /* 4.25 s */
+  54.87% { scale: 1.14; translate: 0 0; animation-timing-function: var(--ease-in-out); } /* 4.39 s */
+  58.38% { scale: 1; translate: 0 0; } /* 4.67 s */
+  63.5% { scale: 1; translate: 0 0; animation-timing-function: var(--ease-out); } /* 5.08 s */
+  65.5% { scale: 1; translate: 0% -8%; animation-timing-function: var(--ease-in); } /* 5.24 s */
+  67.5% { scale: 1; translate: 0 0; } /* 5.40 s */
+  68% { scale: 1; translate: 0 0; animation-timing-function: var(--ease-out); } /* 5.44 s */
+  70% { scale: 1; translate: 0% -8%; animation-timing-function: var(--ease-in); } /* 5.60 s */
+  72% { scale: 1; translate: 0 0; } /* 5.76 s */
+  100% { scale: 1; translate: 0 0; }
+}
+@keyframes lm-sc-wSpark1 {
+  0% { opacity: 0; scale: 0.3; rotate: 0deg; }
+  53.13% { opacity: 0; scale: 0.3; rotate: 0deg; animation-timing-function: var(--ease-out); } /* 4.25 s */
+  54.87% { opacity: 1; scale: 1.2; rotate: 45deg; animation-timing-function: var(--ease-in); } /* 4.39 s */
+  59.38% { opacity: 0; scale: 0.6; rotate: 90deg; } /* 4.75 s */
+  100% { opacity: 0; scale: 0.6; rotate: 90deg; }
+}
+@keyframes lm-sc-wRead {
+  0% { translate: 0 0; }
+  41.75% { translate: 0 0; animation-timing-function: var(--ease-press); } /* 3.34 s */
+  43% { translate: 0% 4%; animation-timing-function: var(--ease-out); } /* 3.44 s */
+  45% { translate: 0 0; } /* 3.60 s */
+  100% { translate: 0 0; }
+}
+@keyframes lm-sc-wHead {
+  0% { translate: 0 0; rotate: 0deg; opacity: 1; }
+  7.5% { translate: 0 0; rotate: 0deg; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 0.60 s */
+  15% { translate: 0 0; rotate: -6deg; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 1.20 s */
+  36.25% { translate: 0 0; rotate: -3deg; opacity: 1; animation-timing-function: var(--ease-in-out); } /* 2.90 s */
+  45% { translate: 0 0; rotate: 0deg; opacity: 1; } /* 3.60 s */
+  57.5% { translate: 0 0; rotate: 0deg; opacity: 1; animation-timing-function: steps(1, end); } /* 4.60 s */
+  57.75% { translate: 0 0; rotate: 0deg; opacity: 0; } /* 4.62 s */
+  58.75% { translate: 0 0; rotate: 0deg; opacity: 0; animation-timing-function: var(--ease-out); } /* 4.70 s */
+  60.75% { translate: 0% -10%; rotate: 6deg; opacity: 0; animation-timing-function: var(--ease-in); } /* 4.86 s */
+  63% { translate: 0 0; rotate: 0deg; opacity: 0; } /* 5.04 s */
+  63.13% { translate: 0 0; rotate: 0deg; opacity: 0; animation-timing-function: var(--ease-out); } /* 5.05 s */
+  65.13% { translate: 0% -10%; rotate: 6deg; opacity: 0; animation-timing-function: var(--ease-in); } /* 5.21 s */
+  67.38% { translate: 0 0; rotate: 0deg; opacity: 0; } /* 5.39 s */
+  67.5% { translate: 0 0; rotate: 0deg; opacity: 0; animation-timing-function: var(--ease-out); } /* 5.40 s */
+  69.5% { translate: 0% -10%; rotate: 6deg; opacity: 0; animation-timing-function: var(--ease-in); } /* 5.56 s */
+  71.75% { translate: 0 0; rotate: 0deg; opacity: 0; } /* 5.74 s */
+  73.75% { translate: 0 0; rotate: 0deg; opacity: 0; animation-timing-function: steps(1, end); } /* 5.90 s */
+  74% { translate: 0 0; rotate: 0deg; opacity: 1; } /* 5.92 s */
+  100% { translate: 0 0; rotate: 0deg; opacity: 1; }
+}
+@keyframes lm-sc-wCheer {
+  0% { translate: 0 0; rotate: 0deg; opacity: 0; }
+  7.5% { translate: 0 0; rotate: 0deg; opacity: 0; animation-timing-function: var(--ease-in-out); } /* 0.60 s */
+  15% { translate: 0 0; rotate: -6deg; opacity: 0; animation-timing-function: var(--ease-in-out); } /* 1.20 s */
+  36.25% { translate: 0 0; rotate: -3deg; opacity: 0; animation-timing-function: var(--ease-in-out); } /* 2.90 s */
+  45% { translate: 0 0; rotate: 0deg; opacity: 0; } /* 3.60 s */
+  57.5% { translate: 0 0; rotate: 0deg; opacity: 0; animation-timing-function: steps(1, end); } /* 4.60 s */
+  57.75% { translate: 0 0; rotate: 0deg; opacity: 1; } /* 4.62 s */
+  58.75% { translate: 0 0; rotate: 0deg; opacity: 1; animation-timing-function: var(--ease-out); } /* 4.70 s */
+  60.75% { translate: 0% -10%; rotate: 6deg; opacity: 1; animation-timing-function: var(--ease-in); } /* 4.86 s */
+  63% { translate: 0 0; rotate: 0deg; opacity: 1; } /* 5.04 s */
+  63.13% { translate: 0 0; rotate: 0deg; opacity: 1; animation-timing-function: var(--ease-out); } /* 5.05 s */
+  65.13% { translate: 0% -10%; rotate: 6deg; opacity: 1; animation-timing-function: var(--ease-in); } /* 5.21 s */
+  67.38% { translate: 0 0; rotate: 0deg; opacity: 1; } /* 5.39 s */
+  67.5% { translate: 0 0; rotate: 0deg; opacity: 1; animation-timing-function: var(--ease-out); } /* 5.40 s */
+  69.5% { translate: 0% -10%; rotate: 6deg; opacity: 1; animation-timing-function: var(--ease-in); } /* 5.56 s */
+  71.75% { translate: 0 0; rotate: 0deg; opacity: 1; } /* 5.74 s */
+  73.75% { translate: 0 0; rotate: 0deg; opacity: 1; animation-timing-function: steps(1, end); } /* 5.90 s */
+  74% { translate: 0 0; rotate: 0deg; opacity: 0; } /* 5.92 s */
+  100% { translate: 0 0; rotate: 0deg; opacity: 0; }
+}
+@keyframes lm-sc-wJoy {
+  0% { opacity: 0; scale: 0.4; translate: 0 0; }
+  58.13% { opacity: 0; scale: 0.4; translate: 0% 10%; animation-timing-function: var(--ease-out); } /* 4.65 s */
+  61.88% { opacity: 1; scale: 1.1; translate: 0 0; animation-timing-function: var(--ease-in-out); } /* 4.95 s */
+  63.75% { opacity: 1; scale: 1; translate: 0 0; } /* 5.10 s */
+  78.75% { opacity: 1; scale: 1; translate: 0 0; animation-timing-function: var(--ease-in); } /* 6.30 s */
+  83.75% { opacity: 0; scale: 1; translate: 0% -12%; } /* 6.70 s */
+  100% { opacity: 0; scale: 1; translate: 0% -12%; }
+}
+/* ---- end of the generated R5 loops ---- */

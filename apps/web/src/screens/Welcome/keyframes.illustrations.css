@@ -1,0 +1,270 @@
+/* Looping keyframes of the landing's pictures (Illustrations.tsx, named inline as lm-il-<name>), of the sticker band's
+   sparkles (Welcome.module.css), the grown-ups' backdrop (Aurora.module.css) and the news plane (News.module.css),
+   referred to there as var(--_lm, lm-il-<name>). Installed by landingMotion.ts (D-101) and kept out of the CSS modules
+   so the stylesheet stays within its budget (doc 02 §6). A picture's sprites are boxes of 100 art units, so a
+   translate of 37% is 37 units. Each picture's loops share one period and start together; a piece that waits does so
+   inside its keyframes, not with a delay. */
+
+/* ---------- „Pornește dintr-o atingere” (6.4 s) ---------- */
+@keyframes lm-il-tapHand {
+  0% { translate: 120% 135%; opacity: 0; scale: 1; animation-timing-function: var(--ease-out); }
+  5.5% { translate: 39% 50%; opacity: 1; }
+  6.6%, 10.5%, 35%, 39% { scale: 1; }
+  8%, 36.5% { scale: 0.86; }
+  12% { translate: 39% 50%; animation-timing-function: var(--ease-in-out); }
+  22% { translate: 118% 110%; animation-timing-function: var(--ease-in-out); }
+  32% { translate: 164% 83%; }
+  41% { translate: 164% 83%; opacity: 1; animation-timing-function: var(--ease-in); }
+  50%, 100% { translate: 205% 132%; opacity: 0; scale: 1; }
+}
+@keyframes lm-il-tapRipple {
+  0%, 8% { translate: 0 0; opacity: 0; scale: 0.6; }
+  8.6% { translate: 0 0; opacity: 0.95; scale: 0.8; animation-timing-function: var(--ease-out); }
+  17% { translate: 0 0; opacity: 0; scale: 2.8; }
+  18%, 36.5% { translate: 125% 34%; opacity: 0; scale: 0.4; }
+  37.1% { translate: 125% 34%; opacity: 0.95; scale: 0.53; animation-timing-function: var(--ease-out); }
+  45%, 100% { translate: 125% 34%; opacity: 0; scale: 1.87; }
+}
+@keyframes lm-il-tapGameA {
+  0%, 8.4% { opacity: 0; scale: 0.246; animation-timing-function: var(--ease-out); }
+  10% { opacity: 1; }
+  17% { scale: 1; }
+  88% { opacity: 1; scale: 1; }
+  95% { opacity: 0; scale: 1; }
+  100% { opacity: 0; scale: 0.246; }
+}
+@keyframes lm-il-tapGameB {
+  0%, 36.9% { opacity: 0; scale: 0.316; animation-timing-function: var(--ease-out); }
+  38.5% { opacity: 1; }
+  45.5% { scale: 1; }
+  88% { opacity: 1; scale: 1; }
+  95% { opacity: 0; scale: 1; }
+  100% { opacity: 0; scale: 0.316; }
+}
+/* Țup hops onto the next tile, then twice on the spot */
+@keyframes lm-il-tapTup {
+  0%, 22% { translate: -38% 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  25% { translate: -19% -11%; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  28%, 54%, 59%, 61%, 66%, 95% { translate: 0 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  56.5%, 63.5% { translate: 0 -11%; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  100% { translate: -38% 0; }
+}
+@keyframes lm-il-tapNeedle { 0%, 8% { rotate: 0deg; } 17%, 90% { rotate: 90deg; } 97%, 100% { rotate: 0deg; } }
+@keyframes lm-il-tapWedge { 0%, 8% { opacity: 0; } 17%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes lm-il-tapCheck { 0%, 17% { opacity: 0; scale: 0.3; } 20% { opacity: 1; scale: 1.15; } 22.5%, 88% { opacity: 1; scale: 1; } 94%, 100% { opacity: 0; scale: 1; } }
+@keyframes lm-il-tapArm {
+  0%, 12% { rotate: 172deg; animation-timing-function: var(--ease-out); }
+  17% { rotate: 6deg; } 19.5% { rotate: 20deg; } 22% { rotate: 8deg; } 24.5%, 87% { rotate: 14deg; animation-timing-function: var(--ease-in); }
+  93%, 100% { rotate: 172deg; }
+}
+
+/* ---------- „Doar jocul pe ecran” (6 s) ---------- */
+@keyframes lm-il-calmSteam {
+  0%, 50% { translate: 0 3%; opacity: 0; }
+  12%, 62% { opacity: 0.8; }
+  46%, 96%, 100% { translate: 0 -7%; opacity: 0; }
+}
+/* an advert pops up over the screen, already crossed out, and drifts away */
+@keyframes lm-il-calmAd {
+  0% { translate: 104% 44%; rotate: 0deg; scale: 0.4; opacity: 0; animation-timing-function: var(--ease-out); }
+  5% { scale: 1.08; opacity: 1; }
+  8% { translate: 104% 44%; rotate: 0deg; scale: 1; animation-timing-function: var(--ease-in-out); }
+  30% { translate: 150% 10%; rotate: 14deg; opacity: 1; animation-timing-function: var(--ease-in); }
+  40%, 100% { translate: 176% -8%; rotate: 20deg; scale: 1; opacity: 0; }
+}
+@keyframes lm-il-calmSticker {
+  0%, 40% { translate: 0 -48%; scale: 1.5; opacity: 0; animation-timing-function: var(--ease-in); }
+  43% { opacity: 1; }
+  50% { translate: 0 0; scale: 1; }
+  52.5% { scale: 1.12; } 55% { scale: 1; }
+  92% { translate: 0 0; scale: 1; opacity: 1; }
+  97%, 100% { translate: 0 0; scale: 1; opacity: 0; }
+}
+@keyframes lm-il-calmHome { 0%, 56% { opacity: 0; scale: 0.2; } 61% { opacity: 1; scale: 1.18; } 64%, 92% { opacity: 1; scale: 1; } 97%, 100% { opacity: 0; scale: 1; } }
+
+/* ---------- „Merge și fără internet” (6.4 s) ---------- */
+@keyframes lm-il-offWave { 0%, 3% { opacity: 0; } 6%, 30% { opacity: 1; } 36%, 100% { opacity: 0; } }
+@keyframes lm-il-offDots {
+  0%, 6% { translate: 0 0; opacity: 0; animation-timing-function: var(--ease-in-out); }
+  8%, 16% { opacity: 1; }
+  19%, 100% { translate: -54% 10%; opacity: 0; }
+}
+@keyframes lm-il-offBar { 0%, 8% { scale: 0.01 1; } 28%, 100% { scale: 1 1; } }
+@keyframes lm-il-offLeaf { 0%, 27% { scale: 0.75; } 30% { scale: 1.15; } 33%, 100% { scale: 1; } }
+@keyframes lm-il-offGame { 0%, 40% { opacity: 0; } 45%, 94% { opacity: 1; } 99.5%, 100% { opacity: 0; } }
+@keyframes lm-il-offCheck { 0%, 48% { opacity: 0; scale: 0.3; } 52% { opacity: 1; scale: 1.15; } 55%, 90% { opacity: 1; scale: 1; } 96%, 100% { opacity: 0; scale: 1; } }
+@keyframes lm-il-offSlash {
+  0%, 32.9% { scale: 0.01 1; opacity: 0; }
+  33% { scale: 0.01 1; opacity: 1; animation-timing-function: var(--ease-out); }
+  40%, 90% { scale: 1 1; animation-timing-function: var(--ease-out); }
+  95.9% { opacity: 1; }
+  96%, 100% { scale: 0.01 1; opacity: 0; }
+}
+@keyframes lm-il-offTup {
+  0%, 47% { translate: -17% 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  49.5% { translate: -8.5% -9%; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  52%, 59% { translate: 0 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  61.5% { translate: 8.5% -9%; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  64%, 71% { translate: 17% 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  73.5% { translate: 8.5% -9%; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  76%, 100% { translate: 0 0; }
+}
+
+/* ---------- „Ce urmează” (7 s): a pencil inks the dashed outlines piece by piece, a rule plays, the picture holds ---------- */
+@keyframes lm-il-seqInk0 { 0%, 9.1% { opacity: 0; } 13.1%, 86% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes lm-il-seqInk1 { 0%, 14.1% { opacity: 0; } 18.1%, 86% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes lm-il-seqInk2 { 0%, 19.1% { opacity: 0; } 23.1%, 86% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes lm-il-seqOutline { 0%, 62% { opacity: 1; } 66%, 88% { opacity: 0; } 92%, 100% { opacity: 1; } }
+@keyframes lm-il-sylOutline { 0%, 50% { opacity: 1; } 54%, 88% { opacity: 0; } 92%, 100% { opacity: 1; } }
+@keyframes lm-il-patOutline { 0%, 40% { opacity: 1; } 44%, 88% { opacity: 0; } 92%, 100% { opacity: 1; } }
+@keyframes lm-il-seqPencil {
+  0%, 3% { translate: 236% 24%; opacity: 0; } 6% { opacity: 1; }
+  8.5% { translate: 64% 94%; } 10% { translate: 76% 88%; } 11.5% { translate: 64% 84%; } 13% { translate: 76% 96%; }
+  15% { translate: 108% 86%; } 16.5% { translate: 120% 78%; } 18% { translate: 108% 72%; }
+  20% { translate: 152% 76%; } 21.5% { translate: 164% 68%; } 23% { translate: 152% 60%; opacity: 1; }
+  27%, 100% { translate: 236% 14%; opacity: 0; }
+}
+@keyframes lm-il-sylPencil {
+  0%, 3% { translate: 236% 12%; opacity: 0; } 6% { opacity: 1; }
+  8.5% { translate: 114% 20%; } 10% { translate: 122% 14%; } 11.5% { translate: 116% 28%; } 13% { translate: 124% 22%; }
+  15% { translate: 24% 66%; } 16.5% { translate: 36% 58%; } 18% { translate: 28% 74%; }
+  20% { translate: 58% 64%; } 21.5% { translate: 70% 76%; } 23% { translate: 62% 68%; opacity: 1; }
+  27%, 100% { translate: -24% 8%; opacity: 0; }
+}
+@keyframes lm-il-patPencil {
+  0%, 2% { translate: -12% 22%; opacity: 0; } 4.5% { translate: 14% 46%; opacity: 1; }
+  7% { translate: 30% 40%; } 8.7% { translate: 66% 50%; } 10.4% { translate: 102% 40%; } 12.1% { translate: 138% 50%; }
+  13.8% { translate: 174% 40%; } 15.6% { translate: 206% 46%; }
+  18% { translate: 118% 98%; } 19.5% { translate: 150% 92%; opacity: 1; }
+  23%, 100% { translate: 250% 58%; opacity: 0; }
+}
+/* Șiruri numerice: Țup climbs 1-2-3, the „?” wiggles and rises as 4, Țup lands on it */
+@keyframes lm-il-seqTup {
+  0% { translate: -176% 68%; opacity: 0; }
+  10% { opacity: 0; } 14% { opacity: 1; }
+  22.9% { translate: -176% 68%; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  26.15% { translate: -154% 37%; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  29.4%, 31.4% { translate: -132% 42%; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  34.7% { translate: -110% 17%; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  38%, 40% { translate: -88% 28%; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  43.3% { translate: -66% 3%; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  46.6%, 62.9% { translate: -44% 14%; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  66.1% { translate: -22% -17%; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  69.4% { translate: 0 0; }
+  86% { opacity: 1; }
+  90%, 100% { translate: 0 0; opacity: 0; }
+}
+@keyframes lm-il-seqAsk {
+  0%, 48.6% { opacity: 1; rotate: 0deg; }
+  50.4% { rotate: -10deg; } 52.2% { rotate: 10deg; } 54% { rotate: -8deg; }
+  55.7% { opacity: 1; rotate: 0deg; }
+  57.1%, 95% { opacity: 0; rotate: 0deg; }
+  100% { opacity: 1; rotate: 0deg; }
+}
+@keyframes lm-il-seqRise {
+  0%, 55.6% { scale: 1 0.01; opacity: 0; }
+  55.7% { scale: 1 0.01; opacity: 1; animation-timing-function: var(--ease-out); }
+  60.5% { scale: 1 1.08; }
+  62.5%, 86% { scale: 1 1; opacity: 1; }
+  90%, 100% { scale: 1 1; opacity: 0; }
+}
+@keyframes lm-il-seqSpark { 0%, 69% { opacity: 0; scale: 0.2; } 72% { opacity: 1; scale: 1.2; } 75%, 86% { opacity: 1; scale: 1; } 90%, 100% { opacity: 0; scale: 1; } }
+/* Limba română: ME and RE drop in, each with a sound, then join into MERE; the line grows, the apples bounce */
+@keyframes lm-il-sylInk { 0%, 9.1% { opacity: 0; } 13.1%, 86% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes lm-il-sylApple0 {
+  0% { opacity: 0; translate: 0 0; scale: 1; }
+  14.1% { opacity: 0; } 18.1% { opacity: 1; }
+  54.3%, 61% { translate: 0 0; scale: 1; }
+  56.5% { translate: 0 -7%; scale: 0.96 1.05; }
+  59% { translate: 0 0; scale: 1.05 0.95; }
+  86% { opacity: 1; }
+  90%, 100% { opacity: 0; translate: 0 0; scale: 1; }
+}
+@keyframes lm-il-sylApple1 {
+  0% { opacity: 0; translate: 0 0; scale: 1; }
+  19.1% { opacity: 0; } 23.1% { opacity: 1; }
+  54.3%, 61% { translate: 0 0; scale: 1; }
+  56.5% { translate: 0 -7%; scale: 0.96 1.05; }
+  59% { translate: 0 0; scale: 1.05 0.95; }
+  86% { opacity: 1; }
+  90%, 100% { opacity: 0; translate: 0 0; scale: 1; }
+}
+@keyframes lm-il-sylWave {
+  0%, 4% { opacity: 0; }
+  8%, 22.9% { opacity: 0.25; } 24.5% { opacity: 1; }
+  28%, 34.3% { opacity: 0.25; } 35.9% { opacity: 1; }
+  39.4%, 54.3% { opacity: 0.25; } 55.9%, 86% { opacity: 1; }
+  90%, 100% { opacity: 0; }
+}
+@keyframes lm-il-sylMe {
+  0%, 16% { translate: -16% -116%; opacity: 0; animation-timing-function: var(--ease-in); }
+  17% { opacity: 1; }
+  22.9% { translate: -16% 0; }
+  42.9% { translate: -16% 0; animation-timing-function: var(--ease-in-out); }
+  50%, 86% { translate: 0 0; opacity: 1; }
+  90%, 100% { translate: 0 0; opacity: 0; }
+}
+@keyframes lm-il-sylRe {
+  0%, 27.6% { translate: 16% -116%; opacity: 0; animation-timing-function: var(--ease-in); }
+  28.6% { opacity: 1; }
+  34.3% { translate: 16% 0; }
+  42.9% { translate: 16% 0; animation-timing-function: var(--ease-in-out); }
+  50%, 86% { translate: 0 0; opacity: 1; }
+  90%, 100% { translate: 0 0; opacity: 0; }
+}
+@keyframes lm-il-sylLine {
+  0%, 51.3% { scale: 0.01 1; opacity: 0; }
+  51.4% { scale: 0.01 1; opacity: 1; animation-timing-function: var(--ease-out); }
+  57%, 86% { scale: 1 1; opacity: 1; }
+  90%, 100% { scale: 1 1; opacity: 0; }
+}
+/* Modele și secvențe: a finger lifts the triangle from the tray, it snaps into the gap, a wave runs along the string */
+@keyframes lm-il-patCord { 0%, 4% { opacity: 0; } 8%, 86% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes lm-il-patBeadsA {
+  0% { opacity: 0; translate: 0 0; } 7% { opacity: 0; } 11% { opacity: 1; }
+  40%, 45% { translate: 0 0; } 42% { translate: 0 -7%; }
+  86% { opacity: 1; } 90%, 100% { opacity: 0; translate: 0 0; }
+}
+@keyframes lm-il-patBeadsB {
+  0% { opacity: 0; translate: 0 0; } 11.5% { opacity: 0; } 15.5% { opacity: 1; }
+  41.5%, 46.5% { translate: 0 0; } 43.5% { translate: 0 -7%; }
+  86% { opacity: 1; } 90%, 100% { opacity: 0; translate: 0 0; }
+}
+@keyframes lm-il-patTray { 0%, 15.5% { opacity: 0; } 19.5%, 86% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes lm-il-patPick {
+  0%, 18% { translate: -90% 52%; scale: 1; opacity: 0; }
+  21% { opacity: 1; }
+  25% { translate: -90% 52%; scale: 1; animation-timing-function: var(--ease-out); }
+  27% { translate: -90% 46%; scale: 1.12; animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.6); }
+  32% { translate: -45% -16%; animation-timing-function: cubic-bezier(0.3, 0.4, 0.6, 1); }
+  37% { translate: 0 -4%; scale: 1.12; animation-timing-function: var(--ease-in); }
+  38.6% { translate: 0 0; scale: 0.94; }
+  40% { scale: 1; }
+  45%, 50% { translate: 0 0; } 47% { translate: 0 -7%; }
+  86% { opacity: 1; }
+  90%, 100% { translate: 0 0; scale: 1; opacity: 0; }
+}
+@keyframes lm-il-patHand {
+  0%, 17% { translate: 200% 140%; opacity: 0; scale: 1; animation-timing-function: var(--ease-out); }
+  23.5% { scale: 1; }
+  24% { translate: 123% 100%; opacity: 1; }
+  25% { translate: 123% 100%; scale: 0.86; }
+  27% { translate: 123% 94%; scale: 0.92; animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.6); }
+  32% { translate: 168% 32%; animation-timing-function: cubic-bezier(0.3, 0.4, 0.6, 1); }
+  37% { translate: 213% 44%; scale: 0.92; }
+  38.6% { translate: 213% 48%; }
+  39.5% { scale: 1; }
+  42% { translate: 213% 48%; opacity: 1; animation-timing-function: var(--ease-in); }
+  50%, 100% { translate: 240% 132%; opacity: 0; scale: 1; }
+}
+@keyframes lm-il-patSpark { 0%, 38.6% { opacity: 0; scale: 0.2; } 41.5% { opacity: 1; scale: 1.2; } 44%, 86% { opacity: 1; scale: 1; } 90%, 100% { opacity: 0; scale: 1; } }
+
+/* ---------- The sticker band's sparkles: one 6 s period, three phases ---------- */
+@keyframes lm-il-twinkle0 { 0%, 100% { opacity: 0.15; scale: 0.6; rotate: 0deg; } 50% { opacity: 0.9; scale: 1; rotate: 45deg; } }
+@keyframes lm-il-twinkle1 { 0%, 100% { opacity: 0.9; scale: 1; rotate: 45deg; } 50% { opacity: 0.15; scale: 0.6; rotate: 0deg; } }
+@keyframes lm-il-twinkle2 { 0%, 50%, 100% { opacity: 0.15; scale: 0.6; rotate: 0deg; } 25%, 75% { opacity: 0.8; scale: 0.9; rotate: 45deg; } }
+
+/* ---------- The grown-ups' backdrop: the clouds drift, the shapes float (one 8 s period, two phases) ---------- */
+@keyframes lm-il-drift { 0% { translate: 0 0; scale: 1; } 50% { translate: 4vw -3vw; scale: 1.12; } 100% { translate: -3vw 2vw; scale: 0.94; } }
+@keyframes lm-il-float0 { 0%, 100% { translate: 0 -8px; } 50% { translate: 0 10px; } }
+@keyframes lm-il-float1 { 0%, 100% { translate: 0 10px; } 50% { translate: 0 -8px; } }

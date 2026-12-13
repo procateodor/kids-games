@@ -1,0 +1,33 @@
+/* Looping keyframes of Cast.module.css (D-101): installed by landingMotion.ts, referred to there as
+   var(--_lm, lm-ca-<name>). Kept out of the CSS modules so the stylesheet stays within its budget (doc 02 §6). */
+@keyframes lm-ca-breathe { to { scale: 0.99 1.02; } }
+@keyframes lm-ca-tupSpeak { 0%, 1.714%, 3.429%, 33.333%, 35.048%, 36.762%, 66.667%, 68.381%, 70.095%, 100% { scale: 1 1; } 0.857%, 2.571%, 34.19%, 35.905%, 67.524%, 69.238% { scale: 1 1.6; } }
+@keyframes lm-ca-bearSpeak { 0%, 16.667%, 18.381%, 20.095%, 50%, 51.714%, 53.429%, 83.333%, 85.048%, 86.762%, 100% { opacity: 0; } 17.524%, 19.238%, 50.857%, 52.571%, 84.19%, 85.905% { opacity: 1; } }
+@keyframes lm-ca-tupLife { 0%, 24.024%, 28.902%, 74.024%, 78.902%, 100% { translate: 0 0; scale: 1 1; } 24.39%, 26.341%, 28.293%, 74.39%, 76.341%, 78.293% { translate: 0 0; scale: 1.08 0.9; } 25.366%, 27.317%, 75.366%, 77.317% { translate: 0 -34px; scale: 0.95 1.05; } }
+@keyframes lm-ca-tupEarL { 0%, 24.268%, 28.78%, 48.78%, 50.366%, 74.268%, 78.78%, 100% { rotate: 0deg; } 24.878%, 26.829%, 74.878%, 76.829% { rotate: -20deg; } 25.854%, 27.805%, 75.854%, 77.805% { rotate: 20deg; } 49.573% { rotate: -14deg; } }
+@keyframes lm-ca-tupEarR { 0%, 24.268%, 28.78%, 74.268%, 78.78%, 89.024%, 90.61%, 100% { rotate: 0deg; } 24.878%, 26.829%, 74.878%, 76.829% { rotate: 20deg; } 25.854%, 27.805%, 75.854%, 77.805% { rotate: -20deg; } 89.817% { rotate: 14deg; } }
+@keyframes lm-ca-tupOpen { 0%, 24.329%, 29.024%, 74.329%, 79.024%, 100% { opacity: 0; } 24.634%, 28.78%, 74.634%, 78.78% { opacity: 1; } }
+@keyframes lm-ca-bearArmL { 0%, 33.537%, 36.22%, 38.902%, 83.537%, 86.22%, 88.902%, 100% { rotate: 0deg; } 34.878%, 37.561%, 84.878%, 87.561% { rotate: -38deg; } }
+@keyframes lm-ca-bearArmR { 0%, 33.537%, 36.22%, 38.902%, 57.317%, 67.073%, 83.537%, 86.22%, 88.902%, 100% { rotate: 0deg; } 34.878%, 37.561%, 84.878%, 87.561% { rotate: 38deg; } 59.073% { rotate: -150deg; } 60.439%, 63.171% { rotate: -122deg; } 61.805% { rotate: -152deg; } 64.537% { rotate: -148deg; } }
+@keyframes lm-ca-bearOpen { 0%, 33.476%, 39.024%, 83.476%, 89.024%, 100% { opacity: 0; } 33.78%, 38.78%, 83.78%, 88.78% { opacity: 1; } }
+@keyframes lm-ca-bearEarL { 0%, 14.634%, 16.22%, 100% { rotate: 0deg; } 15.427% { rotate: -8deg; } }
+@keyframes lm-ca-bearEarR { 0%, 71.951%, 73.537%, 100% { rotate: 0deg; } 72.744% { rotate: 8deg; } }
+@keyframes lm-ca-tupBlink { 0%, 29.851%, 32.388%, 64.179%, 66.716%, 68.06%, 70.597%, 95.522%, 98.06%, 100% { scale: 1 1; } 30.97%, 31.269%, 65.299%, 65.597%, 69.179%, 69.478%, 96.642%, 96.94% { scale: 1 0.08; } }
+@keyframes lm-ca-bearBlink { 0%, 12.36%, 14.27%, 55.056%, 56.966%, 85.393%, 87.303%, 88.315%, 90.225%, 100% { scale: 1 1; } 13.202%, 13.427%, 55.899%, 56.124%, 86.236%, 86.461%, 89.157%, 89.382% { scale: 1 0.08; } }
+@keyframes lm-ca-tupHop { 0% { translate: 0 0; scale: 1.08 0.9; } 50% { translate: 0 -34px; scale: 0.95 1.05; } 100% { translate: 0 0; scale: 1.08 0.9; } }
+@keyframes lm-ca-earsCheer { from { rotate: -20deg; } to { rotate: 20deg; } }
+@keyframes lm-ca-headSway { from { rotate: -4deg; } to { rotate: 4deg; } }
+@keyframes lm-ca-clapLeft { to { rotate: -38deg; } }
+@keyframes lm-ca-clapRight { to { rotate: 38deg; } }
+@keyframes lm-ca-bearHop { 0% { translate: 0 0; scale: 1.06 0.92; } 100% { translate: 0 -28px; scale: 0.97 1.04; } }
+@keyframes lm-ca-heart {
+  0% { opacity: 0; transform: rotate(var(--_a)) translateY(0) scale(0.3); }
+  20% { opacity: 1; transform: rotate(var(--_a)) translateY(-30px) scale(1.1); }
+  100% { opacity: 0; transform: rotate(var(--_a)) translateY(-130px) scale(0.9); }
+}
+@keyframes lm-ca-say {
+  0% { opacity: 0; scale: 0.4; animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+  1.1% { opacity: 1; scale: 1; }
+  15.9% { opacity: 1; scale: 1; animation-timing-function: var(--ease-in); }
+  16.6%, 100% { opacity: 0; scale: 0.92; }
+}

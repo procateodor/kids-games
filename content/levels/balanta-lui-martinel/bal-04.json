@@ -58,10 +58,21 @@
         "idleMs": 12000
       },
       "text": {
-        "ro": "Ia un măr de pe taler și pune-l înapoi în coș.",
-        "en": "Take an apple off the pan and put it back in the basket."
+        "ro": "Pe fiecare taler trebuie să fie trei mere.",
+        "en": "Each pan needs three apples."
       },
       "voice": "bal-04.hint-1",
+      "highlight": "pan:right"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 6
+      },
+      "text": {
+        "ro": "Lasă doar trei mere pe talerul din dreapta.",
+        "en": "Leave only three apples on the right pan."
+      },
+      "voice": "bal-04.hint-2",
       "highlight": "pan:right"
     }
   ],

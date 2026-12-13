@@ -1,0 +1,21 @@
+/* The landing's frosted glass (D-098: ScenePill, the hero's chips, the game tiles' plates), for every screen (D-102).
+   Glass only over scenery: over page content use a solid `surface-card` (Card material="paper"). A dense frost, a bright
+   hairline and an inner light; no drop shadow, no text shadow. Import the module in TSX and add the class (`glass.glass`,
+   `glass.plate`): `composes … from` would copy this file into every composing module's CSS. */
+.glass {
+  background: var(--pill-bg); color: var(--pill-text); border: 1px solid var(--pill-border);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+  box-shadow: inset 0 1px 0 var(--pill-border);
+}
+/* a plate of words on a scene: the denser tint keeps body text at AA over pastel pictures */
+.plate { border-radius: var(--r-lg); background: var(--plate-glass); }
+/* the chosen option on glass */
+.selected { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
+/* touch screens: a lighter blur costs far less on a phone's GPU (as on the landing) */
+@media (pointer: coarse) {
+  .glass, .plate { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); }
+}
+:global(html[data-theme='contrast']) .glass, :global(html[data-theme='contrast']) .plate {
+  -webkit-backdrop-filter: none; backdrop-filter: none; border-width: 2px; box-shadow: none;
+}
+@media (forced-colors: active) { .glass, .plate { border: 2px solid CanvasText; } }

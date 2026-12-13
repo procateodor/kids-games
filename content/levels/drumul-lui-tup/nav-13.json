@@ -3,7 +3,7 @@
   "id": "nav-13",
   "gameId": "drumul-lui-tup",
   "engine": "grid-navigation",
-  "order": 13,
+  "order": 14,
   "access": "plus",
   "title": {
     "ro": "Cel mai scurt drum",
@@ -36,14 +36,14 @@
       "en": "A limited number of places in the plan: you look for the shortest way."
     },
     "buildsOn": {
-      "ro": "Nivelurile 11–12.",
-      "en": "Levels 11–12."
+      "ro": "Nivelurile 11–12 (obstacole, un loc de oprire) și nivelul 13 (locuri puține).",
+      "en": "Levels 11–12 (obstacles, a stop on the way) and level 13 (few places)."
     }
   },
   "instruction": {
     "text": {
       "ro": "Ai doar șase locuri. Găsește cel mai scurt drum!",
-      "en": "You have only six places. Find the shortest way!"
+      "en": "You’ve only got six places. Find the shortest way!"
     },
     "voice": "nav-13.intro"
   },

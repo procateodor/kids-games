@@ -59,6 +59,17 @@
       },
       "voice": "bal-07.hint-1",
       "highlight": "tray:first"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 11
+      },
+      "text": {
+        "ro": "Pune șapte mere pe talerul din dreapta.",
+        "en": "Put seven apples on the right pan."
+      },
+      "voice": "bal-07.hint-2",
+      "highlight": "pan:right"
     }
   ],
   "success": {

@@ -16,7 +16,9 @@ export interface NavState {
   collected: boolean[];
   program: Command[];
   status: 'playing' | 'won';
-  lastRun: null | { outcome: 'won' | 'bumped' | 'short'; failedIndex: number | null };
+  /** `unusedFrom`: a winning run reached the goal before the program's end; the commands from this index on never ran
+   *  (still a win: the view greys them out, Țup looks at them). */
+  lastRun: null | { outcome: 'won' | 'bumped' | 'short'; failedIndex: number | null; unusedFrom?: number };
 }
 
 export type NavAction =
@@ -36,7 +38,7 @@ export type NavEvent =
   | { type: 'nav/run-start'; length: number }
   | { type: 'nav/step-start'; index: number; command: Command }
   | { type: 'nav/step-end'; index: number }
-  | { type: 'nav/run-end'; outcome: 'won' | 'bumped' | 'short'; failedIndex: number | null }
+  | { type: 'nav/run-end'; outcome: 'won' | 'bumped' | 'short'; failedIndex: number | null; unusedFrom?: number }
   | { type: 'nav/return'; from: Cell; to: Cell }
   | { type: 'nav/reset-collectibles' };
 

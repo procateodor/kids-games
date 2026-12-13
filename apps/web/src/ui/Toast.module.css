@@ -1,11 +1,33 @@
-.region { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); translate: -50% 0; z-index: 50; }
-.toast { display: flex; align-items: center; gap: 12px; min-height: 64px; max-width: min(560px, 92vw); padding: 0 8px 0 24px;
-  border-radius: var(--r-pill); font: var(--type-small); color: var(--text-primary); background: var(--surface-card);
-  box-shadow: var(--shadow-2); animation: rise 220ms var(--ease-out); }
-.toast[data-tone='info'] { color: var(--status-info-text); background: var(--status-info-bg); }
-.toast[data-tone='success'] { color: var(--status-success-text); background: var(--status-success-bg); }
-.toast[data-tone='warning'] { color: var(--status-warning-text); background: var(--status-warning-bg); }
-.text { flex: 1; }
-.close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; flex: none; }
+/* A full-width live region that centres the toast: a shrink-to-fit box at left: 50% could only ever be half the screen
+   wide, which squeezed a short message into three lines on a phone (R2 mobile). The region itself lets taps through. */
+.region { position: fixed; left: 0; right: 0; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 50; display: flex; justify-content: center;
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); pointer-events: none; }
+/* In the shell (D-102): on phones above the bottom bar (68 px and its safe area), never over it; on larger screens at
+   the top centre, under the header. */
+@media (max-width: 599px) { :global(html[data-tabbar]) .region { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+@media (min-width: 600px) { :global(html[data-tabbar]) .region { bottom: auto; top: calc(var(--_header-h, 0px) + var(--space-3)); } }
+
+/* The inverted pill (D-102): dark on light pages, light at night, black in contrast; a friend's head or a tone icon leads. */
+.toast { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; max-width: min(600px, 100%); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-5);
+  border-radius: var(--r-pill); font: var(--type-small); font-weight: 700; color: var(--toast-text); background: var(--toast-bg);
+  box-shadow: var(--shadow-lift); animation: rise var(--dur-slow) var(--ease-out); pointer-events: auto; }
+.toast[data-lead] { padding-left: var(--space-2); }
+:global(html[data-tabbar]) .toast { animation-name: drop; }
+@media (max-width: 599px) { :global(html[data-tabbar]) .toast { animation-name: rise; } }
+.mascot { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--highlight); }
+.icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--text-primary); background: var(--surface-card); }
+.toast[data-tone='success'] .icon { color: var(--status-success-text); background: var(--status-success-bg); }
+.toast[data-tone='info'] .icon { color: var(--status-info-text); background: var(--status-info-bg); }
+.toast[data-tone='warning'] .icon { color: var(--status-warning-text); background: var(--status-warning-bg); }
+.text { flex: 1; min-width: 0; padding-block: var(--space-2); }
+.action { flex: none; margin-bottom: var(--edge-sm); }
+/* 48 px seen, 56 px to press (the ring around it extends the hit area) */
+.close { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: inherit;
+  transition: background-color var(--dur-fast) linear; }
+.close::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+@media (hover: hover) { .close:hover { background: var(--highlight); } }
 @keyframes rise { from { opacity: 0; translate: 0 24px; } }
-@media (max-width: 599px) { .toast { border-radius: var(--r-lg); padding: 8px 8px 8px 16px; } }
+@keyframes drop { from { opacity: 0; translate: 0 -24px; } }
+@media (max-width: 599px) { .toast { border-radius: var(--r-lg); } }
+:global(html[data-theme='contrast']) .toast { box-shadow: 0 0 0 2px var(--toast-text), 0 0 0 4px var(--toast-bg); }
+@media (forced-colors: active) { .toast { border: 2px solid CanvasText; } }

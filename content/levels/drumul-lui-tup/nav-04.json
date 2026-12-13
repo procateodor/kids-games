@@ -59,6 +59,17 @@
       },
       "voice": "nav-04.hint-1",
       "highlight": "command:up"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 6
+      },
+      "text": {
+        "ro": "Apasă de două ori săgeata albastră, în sus.",
+        "en": "Press the blue arrow twice, upwards."
+      },
+      "voice": "nav-04.hint-2",
+      "highlight": "command:up"
     }
   ],
   "success": {

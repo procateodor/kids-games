@@ -54,11 +54,22 @@
         "idleMs": 12000
       },
       "text": {
-        "ro": "Balanța coboară unde sunt mai multe mere. Mai pune un măr.",
-        "en": "The side with more apples goes down. Put one more apple."
+        "ro": "Balanța coboară unde sunt mai multe mere. Fă-le la fel!",
+        "en": "The pan with more apples goes down. Make them the same!"
       },
       "voice": "bal-02.hint-1",
-      "highlight": "tray:first"
+      "highlight": "pan:right"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 7
+      },
+      "text": {
+        "ro": "Pune trei mere pe talerul din dreapta, ca în stânga.",
+        "en": "Put three apples on the right pan, like on the left."
+      },
+      "voice": "bal-02.hint-2",
+      "highlight": "pan:right"
     }
   ],
   "success": {

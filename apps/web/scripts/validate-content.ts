@@ -1,11 +1,15 @@
 // Content validator (doc 05 §9). Runs in Node: it imports engine `logic/index.ts` files and nothing else.
 //   tsx scripts/validate-content.ts            check (CI)
 //   tsx scripts/validate-content.ts --release  also fail on missing, stale or unreviewed audio (doc 09 §4)
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, basename } from 'node:path';
+//   tsx scripts/validate-content.ts --write    store the solver's facts in each hand-written level's `verified` block
+//                                              (doc 05 §9, §11.1 step 4); levels made by tools/build-levels.mjs (their
+//                                              folder holds LEVELS.generated.md) are written by that tool instead
+// Generic over games: engines, games, sticker sets and mascots are all discovered from their folders.
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, basename, dirname } from 'node:path';
 import type { LevelEnvelope } from '../src/engine-kit/types';
-import { loadEngines, validateLevel, type LevelContext } from './validate-level';
-import { indexText } from './build-level-index';
+import { loadEngines, loadStickerSets, validateLevel, type LevelContext } from './validate-level';
+import { indexText, pedagogyText } from './build-level-index';
 import { normalizeRegistry, type RawRegistry } from '../src/platform/curriculum/normalize';
 
 
@@ -13,6 +17,7 @@ const ROOT = join(import.meta.dirname, '..');
 const CONTENT = join(ROOT, 'src/content');
 const LEVELS = join(ROOT, '../../content/levels');      // every level, free and plus
 const release = process.argv.includes('--release');
+const write = process.argv.includes('--write');
 const errors: string[] = [];
 const warnings: string[] = [];
 const err = (where: string, msg: string) => errors.push(`${where}: ${msg}`);
@@ -28,16 +33,37 @@ const lines = {
   en: JSON.parse(readFileSync(join(CONTENT, 'voice/lines.en.json'), 'utf8')).lines as Record<string, string>,
 };
 if (Object.keys(lines.ro).sort().join() !== Object.keys(lines.en).sort().join()) err('voice', 'ro and en id sets differ');
-const registry = normalizeRegistry(JSON.parse(readFileSync(join(CONTENT, 'curriculum/competencies.ro.json'), 'utf8')) as RawRegistry);
-const competence = new Map(registry.competencies.map((c) => [c.id, c]));
+const rawRegistry = JSON.parse(readFileSync(join(CONTENT, 'curriculum/competencies.ro.json'), 'utf8')) as RawRegistry;
+const registry = normalizeRegistry(rawRegistry);
+const proposedOnly = new Set(rawRegistry.competencies.filter((c) => (c as { alignment?: string }).alignment === 'proposed').map((c) => c.id));
+const competence = new Map(registry.competencies.map((c) => [c.id, { ...c, proposedOnly: proposedOnly.has(c.id) }]));
 // ------------------------------------------------------------ engines (logic only) and levels
 const engines = await loadEngines(ROOT);
-const ctx: LevelContext = { lines, competence, engines };
+const stickers = await loadStickerSets(ROOT);
+const ctx: LevelContext = { lines, competence, engines, stickers };
+// sticker sets: a motif belongs to one game only
+{
+  const owner = new Map<string, string>();
+  for (const [prefix, motifs] of stickers) for (const m of motifs) {
+    if (!/^[a-z][a-z-]*$/.test(m)) err(`stickers/sets/${prefix}.ts`, `motif name ${m} is not lower-case kebab`);
+    if (owner.has(m)) err(`stickers/sets/${prefix}.ts`, `motif ${m} is also in the ${owner.get(m)} set`);
+    owner.set(m, prefix);
+  }
+}
+const written: string[] = [];
 const levels: LevelEnvelope[] = [];
 const usedSfx = new Set<string>();
 const usedVoice = new Set<string>();
 for (const file of walk(LEVELS)) {
-  const r = validateLevel(JSON.parse(readFileSync(file, 'utf8')), basename(file), ctx);
+  const raw = JSON.parse(readFileSync(file, 'utf8'));
+  const r = validateLevel(raw, basename(file), ctx);
+  const generated = existsSync(join(dirname(file), 'LEVELS.generated.md'));
+  if (write && r.facts && !generated && JSON.stringify(raw.verified) !== JSON.stringify(r.facts)) {
+    raw.verified = r.facts;
+    writeFileSync(file, JSON.stringify(raw, null, 2) + '\n');
+    written.push(file);
+    r.errors = r.errors.filter((e) => !e.startsWith(`${raw.id}: verified block out of date`));
+  }
   errors.push(...r.errors);
   if (r.level) levels.push(r.level);
   r.usedSfx.forEach((x) => usedSfx.add(x));
@@ -52,20 +78,31 @@ for (const [game, ls] of byGame) {
   const st = ls.map((l) => l.success.sticker);
   if (new Set(st).size !== st.length) warnings.push(`${game}: two levels share a sticker`);
 }
-// games: engine exists; bands match level age bands
+// games: engine exists; mascot and sticker set registered; level ids carry the prefix; bands match level age bands
+const mascots = readdirSync(join(ROOT, 'src/engine-kit/characters')).map((f) => f.match(/^([a-z][a-z0-9-]*)\.character\.tsx?$/)?.[1]).filter(Boolean);
 for (const f of readdirSync(join(CONTENT, 'games'))) {
   const g = JSON.parse(readFileSync(join(CONTENT, 'games', f), 'utf8'));
+  if (`${g.id}.json` !== f) err(f, `id ${g.id} does not match the file name`);
   if (!engines.has(g.engine)) err(f, `engine ${g.engine} does not exist`);
+  if (!mascots.includes(g.mascot)) err(f, `mascot ${g.mascot} has no src/engine-kit/characters/${g.mascot}.character.ts`);
+  if (!stickers.has(g.levelPrefix)) err(f, `level prefix ${g.levelPrefix} has no sticker set src/ui/stickers/sets/${g.levelPrefix}.ts`);
   const ls = (byGame.get(g.id) ?? []).sort((a, b) => a.order - b.order);
   if (!ls.length) err(f, 'no levels');
+  for (const l of ls) {
+    if (!l.id.startsWith(`${g.levelPrefix}-`)) err(l.id, `id does not start with the game's prefix ${g.levelPrefix}-`);
+    if (l.engine !== g.engine) err(l.id, `engine ${l.engine} differs from the game's ${g.engine}`);
+  }
   for (const l of ls) {
     let band = 0;
     g.bands.forEach((b: { fromOrder: number }, i: number) => { if (l.order >= b.fromOrder) band = i; });
     if (g.bands[band].ageBand !== l.ageBand) err(l.id, `age band ${l.ageBand} differs from its band in ${f}`);
   }
 }
-try { if (readFileSync(join(CONTENT, 'levels/index.generated.json'), 'utf8') !== indexText()) err('index', 'out of date: run npm run build:index'); }
-catch { err('index', 'missing: run npm run build:index'); }
+for (const game of byGame.keys()) if (!existsSync(join(CONTENT, 'games', `${game}.json`))) err(game, `levels exist but src/content/games/${game}.json does not`);
+for (const [file, text] of [['index', indexText], ['pedagogy', pedagogyText]] as const) {
+  try { if (readFileSync(join(CONTENT, `levels/${file}.generated.json`), 'utf8') !== text()) err(file, 'out of date: run npm run build:index'); }
+  catch { err(file, 'missing: run npm run build:index'); }
+}
 // ------------------------------------------------------------ audio (doc 09 §6.1, §11)
 // Without --release a missing file is a warning: voice files exist only once a key was available (Phase 7 task 5).
 {
@@ -102,6 +139,8 @@ catch { err('index', 'missing: run npm run build:index'); }
   for (const id of usedVoice) if (!(id in lines.ro)) err('audio', `voice id ${id} used by a level is not in the script`);
 }
 
+for (const f of written) console.log(`wrote    verified block of ${f.slice(join(ROOT, '../..').length + 1)}`);
+if (written.length) console.log('         run `npm run content:build && npm run build:index` to copy the levels into the app');
 warnings.forEach((w) => console.warn(`warning  ${w}`));
 if (errors.length) { errors.forEach((e) => console.error(e)); console.error(`\n${errors.length} error(s)`); process.exit(1); }
 console.log(`validate:content: ${levels.length} level(s) valid, ${Object.keys(lines.ro).length} voice lines per language`);

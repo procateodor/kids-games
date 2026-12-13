@@ -32,9 +32,13 @@ Ordered by weight for the pilot.
 | K12 | A live scale (levels 1–7) locks input while it settles: about 1.1 s at „Lent” (measured); about 0.7 s at normal (derived: 1.1 s ÷ 1.6). The child sees the scale move, so the lock is not silent. It still delays the next apple. | Observe in the pilot whether children try to place during the swing. | Phase 12 motion pass |
 | K13 | The browser floor (Chrome 109, Firefox 115, Safari 15.6) is a claim. The old-browser page was tested only by forcing the check to fail. | Device matrix row 8. | D-009, D-061 |
 | K14 | The "framework is real" claim is not provable with two engines. | The pattern engine, built after the pilot (doc 13). | doc 01 §8 |
+| K15 | **Added 2026-12-12 (D-102).** The three new games' effects are placeholders; where no ffmpeg was available, `make-placeholder-sfx.ts` copied each new effect from a stand-in of the same character (a hop for a hop), so some sound like the first games' effects. Their voice lines are captions only, like K1. | Run `npm run sfx:placeholders` with ffmpeg, then source real effects (K3); generate the voice (K1). | D-102 |
+| K16 | **Added 2026-12-12 (D-102).** Nine of the competences added for the new games (ro.clr.*, ro.mem.*.3.1) were read on the ISJ Mureș mirror of the programmes, not on programe.ise.ro, and all ten new ones are `alignment: proposed`. | Check the nine against the official PDFs; a practising teacher reviews the ten links. | D-102 |
+| K17 | **Added 2026-12-12 (D-102).** „Pietrele lui Țup” paints its brook itself over the kit's meadow backdrop (the kit has no brook theme), and „Mărgelele lui Martinel” keeps its own night veil because the kit's backdrop has no night version; when the kit gains both, the engines drop their own. | A brook theme and a night backdrop in `engine-kit/stage`. | D-102 |
+| K18 | **Added 2026-12-12 (D-102).** Visual baselines for the three new games' levels (`e2e/visual.spec.ts`) do not exist yet (as K8). | Take them on the CI image. | D-056 |
 
 ## Not issues, but limits of the prototype
 
 - Progress lives on one device. There are no accounts and no sync.
-- Two games, 30 levels.
+- Two games, 30 levels (five games and 75 levels since D-102).
 - The legal questions of doc 11 §B.4 and doc 21 §8 are open. The prototype makes no compliance claim.

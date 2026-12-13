@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { act, idle, openLevel, success, tapMove } from './support/play';
 
 const G = 'balanta-lui-martinel';
@@ -101,3 +102,26 @@ test('bal-14: six apples balance the sack, which shows its number', async ({ pag
   await success(page);
   await expect(page.getByTestId('ribbon-left')).toHaveText('6');
 });
+
+// Games design P1 #1: in the dark theme the ribbon's numbers were dark ink on a dark plate. Every term, sign and chip
+// now uses semantic tokens: axe on the ribbon and a measured contrast of its numbers, in all three themes.
+const luminance = (rgb: string) => {
+  const [r, g, b] = rgb.match(/[\d.]+/g)!.slice(0, 3).map((n) => { const c = Number(n) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+for (const theme of ['light', 'dark', 'contrast'] as const) {
+  test(`bal-10: the equation ribbon reads in the ${theme} theme`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { welcomed: true, classroomPromptSeen: true, theme: t }, version: 1 })), theme);
+    await openLevel(page, G, 'bal-10');
+    await idle(page);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    const r = await new AxeBuilder({ page }).include('[data-testid="ribbon"]').withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+    const { ink, plate } = await page.getByTestId('ribbon-left').evaluate((el) => ({
+      ink: getComputedStyle(el.querySelector(':scope > span > span')!).color,
+      plate: getComputedStyle(el.closest('[data-testid="ribbon"]')!).backgroundColor,
+    }));
+    const [a, b] = [luminance(ink), luminance(plate)].sort((x, y) => y - x);
+    expect((a! + 0.05) / (b! + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+}

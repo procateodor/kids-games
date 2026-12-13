@@ -1,6 +1,36 @@
 {
   "schemaVersion": 1,
   "sfx": {
+    "bead-pattern/clap": {
+      "file": "sfx/bead-pattern/clap.mp3",
+      "bytes": 2507,
+      "durationMs": 157,
+      "placeholder": true
+    },
+    "bead-pattern/knot": {
+      "file": "sfx/bead-pattern/knot.mp3",
+      "bytes": 4597,
+      "durationMs": 287,
+      "placeholder": true
+    },
+    "bead-pattern/snap": {
+      "file": "sfx/bead-pattern/snap.mp3",
+      "bytes": 3343,
+      "durationMs": 209,
+      "placeholder": true
+    },
+    "bead-pattern/stomp": {
+      "file": "sfx/bead-pattern/stomp.mp3",
+      "bytes": 2507,
+      "durationMs": 157,
+      "placeholder": true
+    },
+    "bead-pattern/wave": {
+      "file": "sfx/bead-pattern/wave.mp3",
+      "bytes": 1671,
+      "durationMs": 104,
+      "placeholder": true
+    },
     "grid-navigation/arrive": {
       "file": "sfx/grid-navigation/arrive.mp3",
       "bytes": 10031,
@@ -97,6 +127,30 @@
       "durationMs": 287,
       "placeholder": true
     },
+    "number-path/crunch": {
+      "file": "sfx/number-path/crunch.mp3",
+      "bytes": 6269,
+      "durationMs": 392,
+      "placeholder": true
+    },
+    "number-path/hop": {
+      "file": "sfx/number-path/hop.mp3",
+      "bytes": 4179,
+      "durationMs": 261,
+      "placeholder": true
+    },
+    "number-path/splash": {
+      "file": "sfx/number-path/splash.mp3",
+      "bytes": 2925,
+      "durationMs": 183,
+      "placeholder": true
+    },
+    "number-path/wobble": {
+      "file": "sfx/number-path/wobble.mp3",
+      "bytes": 8777,
+      "durationMs": 549,
+      "placeholder": true
+    },
     "sfx.close": {
       "file": "sfx/shared/close.mp3",
       "bytes": 2925,
@@ -161,6 +215,30 @@
       "file": "sfx/shared/tap.mp3",
       "bytes": 2089,
       "durationMs": 131,
+      "placeholder": true
+    },
+    "syllable-words/clap": {
+      "file": "sfx/syllable-words/clap.mp3",
+      "bytes": 2507,
+      "durationMs": 157,
+      "placeholder": true
+    },
+    "syllable-words/grow": {
+      "file": "sfx/syllable-words/grow.mp3",
+      "bytes": 2089,
+      "durationMs": 131,
+      "placeholder": true
+    },
+    "syllable-words/nibble": {
+      "file": "sfx/syllable-words/nibble.mp3",
+      "bytes": 6269,
+      "durationMs": 392,
+      "placeholder": true
+    },
+    "syllable-words/snip": {
+      "file": "sfx/syllable-words/snip.mp3",
+      "bytes": 2507,
+      "durationMs": 157,
       "placeholder": true
     }
   },

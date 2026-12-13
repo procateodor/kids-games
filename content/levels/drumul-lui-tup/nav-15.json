@@ -46,8 +46,8 @@
   },
   "instruction": {
     "text": {
-      "ro": "Adună amândoi morcovii, apoi du-l pe Țup acasă. Succes!",
-      "en": "Collect both carrots, then take Țup home. Good luck!"
+      "ro": "Adună morcovii, apoi du-l pe Țup acasă. Ai doar cinci locuri!",
+      "en": "Collect both carrots, then take Țup home. Only five places!"
     },
     "voice": "nav-15.intro"
   },
@@ -120,7 +120,7 @@
           "times": 2
         }
       ],
-      "slots": 6,
+      "slots": 5,
       "speakDirections": false
     },
     "rules": {

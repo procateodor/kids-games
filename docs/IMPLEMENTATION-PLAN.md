@@ -3711,6 +3711,7 @@ The `classroomIdeas` texts are the three lines per game in doc 10 §3.7, in both
 | Drag positions, animation values | one gesture | Motion `MotionValue`s in the Scene | no |
 | Settings (sound, voice, reduced motion, classroom mode, auto hints, speed, class name; doc 10 §4) | device | Zustand `settingsStore` + `persist` | `localStorage` key `poiana.settings.v1` |
 | Progress (per level, per class profile) | device | Zustand `progressStore` + `persist` | `localStorage` key `poiana.progress.v1` |
+| When the album was last opened (one ISO timestamp, nothing about the child; drives the album's „nou!” badge) | device | `screens/Album.tsx` (`ALBUM_KEY`) | `localStorage` key `poiana.album.v1` |
 | Games, curriculum, level index | build | static imports (`import.meta.glob`, eager) | — |
 | Offline status, update available | session | `useOfflineStatus` hook over the service worker registration | no |
 

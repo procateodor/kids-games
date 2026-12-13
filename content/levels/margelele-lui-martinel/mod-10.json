@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-10",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 10,
+  "access": "free",
+  "title": {
+    "ro": "Mărgeaua greșită",
+    "en": "The wrong bead"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.3.1",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c1.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul găsește elementul care strică un model și îl corectează.",
+      "en": "The child finds the item that breaks a pattern and corrects it."
+    },
+    "newConcept": {
+      "ro": "Greșeala dintr-un model se vede când compari.",
+      "en": "A mistake in a pattern shows when you compare."
+    },
+    "buildsOn": {
+      "ro": "Continuarea modelelor (nivelurile 8–9).",
+      "en": "Continuing patterns (levels 8–9)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "O mărgea nu se potrivește. Găsește-o și schimb-o!",
+      "en": "One bead doesn’t fit. Find it and swap it!"
+    },
+    "voice": "mod-10.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 15000
+      },
+      "text": {
+        "ro": "Inimă, picătură, stea… Care mărgea strică șirul?",
+        "en": "Heart, drop, star… Which bead breaks the string?"
+      },
+      "voice": "mod-10.hint-1",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Atinge mărgeaua greșită ca să cadă.",
+        "en": "Tap the wrong bead so it falls off."
+      },
+      "voice": "mod-10.hint-2",
+      "highlight": "slot:5"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "În locul ei trebuie o stea galbenă.",
+        "en": "A yellow star belongs in its place."
+      },
+      "voice": "mod-10.hint-3",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "seed/violet"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "heart-red",
+      "drop-blue",
+      "star-yellow",
+      "heart-red",
+      "drop-blue",
+      "star-yellow",
+      "heart-red",
+      "drop-blue",
+      "star-yellow"
+    ],
+    "hidden": [],
+    "decoys": [
+      {
+        "at": 5,
+        "shows": "drop-blue"
+      }
+    ],
+    "tray": [
+      "star-yellow",
+      "heart-red"
+    ],
+    "rule": "repeat",
+    "unitHint": "none",
+    "checking": "on-request"
+  },
+  "verified": {
+    "period": 3,
+    "answers": [
+      {
+        "at": 5,
+        "token": "star-yellow",
+        "tile": 0
+      }
+    ]
+  }
+}

@@ -25,7 +25,7 @@ function fixture(): ProgressState {
 describe('report selectors on a fixed history (doc 10 §5.4, §6.1)', () => {
   it('summarises with counts and sums only', () => {
     expect(progressSummary(fixture(), levelIndex)).toEqual({
-      gamesPlayed: 2, levelsCompleted: 3, levelsTotal: 30, durationMs: 90_000 + 120_000 + 30_000 + 3_600_000, lastActivity: '2026-12-05T11:30:00.000Z',
+      gamesPlayed: 2, levelsCompleted: 3, levelsTotal: levelIndex.length, durationMs: 90_000 + 120_000 + 30_000 + 3_600_000, lastActivity: '2026-12-05T11:30:00.000Z',
     });
     expect(progressSummary(emptyProgress(), levelIndex)).toMatchObject({ gamesPlayed: 0, levelsCompleted: 0, lastActivity: null });
   });

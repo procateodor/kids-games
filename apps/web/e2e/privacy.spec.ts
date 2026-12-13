@@ -8,7 +8,7 @@ import { act, openLevel, success } from './support/play';
  */
 test.skip(() => test.info().project.name !== 'desktop', 'privacy runs on the desktop project');
 
-const ALLOWED = new Set(['poiana.settings.v1', 'poiana.progress.v1', 'poiana.offline.v1', 'poiana.settings.v1.corrupt', 'poiana.progress.v1.corrupt']);
+const ALLOWED = new Set(['poiana.settings.v1', 'poiana.progress.v1', 'poiana.offline.v1', 'poiana.album.v1', 'poiana.settings.v1.corrupt', 'poiana.progress.v1.corrupt']);
 
 test('every screen and a played level: own origin only, no cookies, documented storage keys only', async ({ page, context, baseURL }) => {
   test.setTimeout(90_000);

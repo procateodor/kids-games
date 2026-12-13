@@ -18,6 +18,8 @@ const manifest = manifestJson as unknown as Manifest;
 
 const BASE = `${import.meta.env.BASE_URL}audio/`;
 const DUCK = 0.5;
+/** A line and its variants, in turn order (games design: success variety). */
+export const variantsOf = (key: string): string[] => [key, `${key}.v2`, `${key}.v3`];
 const SHARED_SFX: SharedSfxId[] = ['sfx.tap', 'sfx.open', 'sfx.close', 'sfx.start', 'sfx.hint', 'sfx.retry', 'sfx.success', 'sfx.confetti', 'sfx.sticker', 'sfx.pick', 'sfx.return'];
 
 declare global { interface Window { __poianaAudioLog?: string[] } }
@@ -49,6 +51,7 @@ class AudioManagerImpl {
   async unlock(): Promise<boolean> {
     try {
       Howler.volume(Howler.volume());                         // creates the context if needed
+      Howler.mute(this.settings.muted);
       const session = (navigator as { audioSession?: { type: string } }).audioSession;
       if (session) session.type = 'playback';
       await Howler.ctx?.resume();
@@ -61,7 +64,9 @@ class AudioManagerImpl {
   configure(next: AudioSettings): void {
     const languageChanged = next.locale !== this.settings.locale;
     this.settings = next;
-    Howler.mute(next.muted);
+    // Howler creates its AudioContext on first use, which blocks the main thread for about 0.2 s; at start-up nothing
+    // has been heard yet, so the mute waits for the context that the first gesture or the first sound creates (D-101).
+    if (Howler.ctx) Howler.mute(next.muted);
     if (next.muted || !next.voiceEnabled || languageChanged) this.stopVoice();
     if (languageChanged) {
       for (const h of this.voice.values()) h.unload();
@@ -134,6 +139,27 @@ class AudioManagerImpl {
     return `${group}.${n}`;
   }
 
+  /**
+   * A line with variants (`K`, `K.v2`, `K.v3`, games design: success variety): the next one of those the voice script
+   * has, in turn, never the same twice in a row; just `K` when it has no variants.
+   */
+  nextVariant(key: string, exists: (id: string) => boolean = (id) => voiceText(id, this.settings.locale) !== undefined): string {
+    const all = variantsOf(key).filter(exists);
+    if (all.length <= 1) return all[0] ?? key;
+    const n = ((this.groups.get(`variant:${key}`) ?? 0) % all.length) + 1;
+    this.groups.set(`variant:${key}`, n);
+    return all[n - 1]!;
+  }
+
+  /**
+   * Whether anything can speak the lines in this language: a released set of files, or (where the fallback is on) a
+   * local system voice. False means captions only: the start gate tells the adult to read the instructions aloud.
+   */
+  async voiceAvailable(locale: Locale): Promise<boolean> {
+    if (this.hasVoice(locale)) return true;
+    return SPEECH_FALLBACK && !!(await findSystemVoice(locale));
+  }
+
   private start(lineId: string, priority: 'normal' | 'low', resolve: () => void) {
     const entry = manifest.voice[this.settings.locale]?.[lineId];
     const howl = this.voice.get(lineId);
@@ -200,11 +226,13 @@ class AudioManagerImpl {
   private load(map: Map<string, Howl>, id: string, file: string): Promise<void> {
     if (map.has(id)) return Promise.resolve();
     return new Promise<void>((resolve) => {
+      const fresh = !Howler.ctx;
       map.set(id, new Howl({
         src: [BASE + file], preload: true,                    // html5 stays false: see doc 11 §A.4
         onload: () => resolve(),
         onloaderror: () => { this.failed.add(id); console.warn(`[audio] cannot load ${id}`); resolve(); },
       }));
+      if (fresh) Howler.mute(this.settings.muted);            // the first Howl has just created the context
     });
   }
 
@@ -220,7 +248,7 @@ class AudioManagerImpl {
   /** Loads what one level can say and releases what the previous level no longer needs (doc 09 §6.2). */
   async preloadLevel(level: { instruction: { voice: string }; hints: { voice: string }[]; success: { voice: string } }, engineAudio: { voice: string[] }): Promise<void> {
     const shared = Object.keys(manifest.voice[this.settings.locale] ?? {}).filter((id) => id.startsWith('shared.'));
-    const ids = [...new Set([...shared, level.instruction.voice, ...level.hints.map((h) => h.voice), level.success.voice, ...engineAudio.voice])];
+    const ids = [...new Set([...shared, level.instruction.voice, ...level.hints.map((h) => h.voice), ...variantsOf(level.success.voice), ...engineAudio.voice])];
     this.lastLevelLines = ids;
     await this.loadVoiceLines(ids);
   }

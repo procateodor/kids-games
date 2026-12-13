@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-07",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 7,
+  "access": "plus",
+  "title": {
+    "ro": "Înapoi acasă",
+    "en": "Back home"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.et2019.E.2.4",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea înapoi de la 5 la 1.",
+      "en": "Counting back from 5 to 1."
+    },
+    "newConcept": {
+      "ro": "Înapoi, fiecare număr are cu unu mai puțin.",
+      "en": "Going back, each number is one less."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 1–6 (numărarea înainte).",
+      "en": "Levels 1–6 (counting forwards)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Țup se întoarce acasă. Numără înapoi!",
+      "en": "Țup is going back home. Count backwards!"
+    },
+    "voice": "sir-07.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Numărăm înapoi: cinci, patru… ce vine după patru?",
+        "en": "We count backwards: five, four… what comes after four?"
+      },
+      "voice": "sir-07.hint-1",
+      "highlight": "tile:0"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Înapoi până la unu: trei, doi, unu.",
+        "en": "Back down to one: three, two, one."
+      },
+      "voice": "sir-07.hint-2",
+      "highlight": "tile:1"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "frog/sun"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "hidden": [
+        2,
+        4
+      ],
+      "decoys": [],
+      "tray": [
+        3,
+        1,
+        6
+      ],
+      "show": "dots+numerals",
+      "arcs": "none",
+      "checking": "live"
+    }
+  },
+  "verified": {
+    "step": -1,
+    "answers": [
+      3,
+      1
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-15",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 15,
+  "access": "plus",
+  "title": {
+    "ro": "Marea traversare",
+    "en": "The big crossing"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-2"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.mem.c2.1.4",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 5,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea din 6 în 6 până la 48, pregătirea tablei înmulțirii cu 6.",
+      "en": "Counting in sixes up to 48, getting ready for the 6 times table."
+    },
+    "newConcept": {
+      "ro": "Un pas mai mare: din șase în șase, ca în tabla înmulțirii.",
+      "en": "A bigger step: in sixes, as in the times table."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 9–14 (șiruri cu pas).",
+      "en": "Levels 9–14 (rows with a step)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Din șase în șase! Completează drumul până la morcov.",
+      "en": "In sixes! Fill in the path to the carrot."
+    },
+    "voice": "sir-15.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Din șase în șase: 6, 12, 18…",
+        "en": "In sixes: 6, 12, 18…"
+      },
+      "voice": "sir-15.hint-1",
+      "highlight": "stone:2"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "După 42 vine 48, nu 46.",
+        "en": "After 42 comes 48, not 46."
+      },
+      "voice": "sir-15.hint-2",
+      "highlight": "tile:2"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "fish/violet"
+  },
+  "config": {
+    "theme": "sunset",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        6,
+        12,
+        18,
+        24,
+        30,
+        36,
+        42,
+        48
+      ],
+      "hidden": [
+        2,
+        5,
+        7
+      ],
+      "decoys": [],
+      "tray": [
+        18,
+        36,
+        48,
+        38,
+        46
+      ],
+      "show": "numerals",
+      "arcs": "after-fill",
+      "checking": "on-request"
+    }
+  },
+  "verified": {
+    "step": 6,
+    "answers": [
+      18,
+      36,
+      48
+    ]
+  }
+}

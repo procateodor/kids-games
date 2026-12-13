@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-11",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 11,
+  "access": "free",
+  "title": {
+    "ro": "Din cinci în cinci",
+    "en": "Counting in fives"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.1.5",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea din 5 în 5 până la 30.",
+      "en": "Counting in fives up to 30."
+    },
+    "newConcept": {
+      "ro": "Din cinci în cinci, numerele se termină în 5 sau în 0.",
+      "en": "Counting in fives, the numbers end in 5 or 0."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 9 (din doi în doi) și nivelul 10 (săriturile).",
+      "en": "Level 9 (twos) and level 10 (the jumps)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Numără din cinci în cinci și completează pietrele.",
+      "en": "Count in fives and fill in the stones."
+    },
+    "voice": "sir-11.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Din cinci în cinci: 5, 10, 15, 20…",
+        "en": "In fives: 5, 10, 15, 20…"
+      },
+      "voice": "sir-11.hint-1",
+      "highlight": "stone:1"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "După 5 vine 10, după 20 vine 25.",
+        "en": "After 5 comes 10, after 20 comes 25."
+      },
+      "voice": "sir-11.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "fish/sun"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        5,
+        10,
+        15,
+        20,
+        25,
+        30
+      ],
+      "hidden": [
+        1,
+        4
+      ],
+      "decoys": [],
+      "tray": [
+        10,
+        25,
+        35,
+        12
+      ],
+      "show": "numerals",
+      "arcs": "after-fill",
+      "checking": "on-request"
+    }
+  },
+  "verified": {
+    "step": 5,
+    "answers": [
+      10,
+      25
+    ]
+  }
+}

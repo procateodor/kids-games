@@ -58,8 +58,14 @@ One-time setup:
 
 What differs from other hosts:
 
-- Pages has no rewrites. The workflow copies `index.html` to `404.html`, so a deep link (`/kids-games/jocuri`) still
-  opens the app, but its first load answers with status 404; once the service worker is installed it answers itself.
+- Pages has no rewrites. `apps/web/scripts/write-static-pages.mjs` writes an `index.html` for each public route
+  (`jocuri/`, each game, `album/` and `progres/`, the last two `noindex`), each with its own title, description and
+  canonical, so they answer 200; any other path gets `404.html` (the app, `noindex`). It also writes `robots.txt`
+  and `sitemap.xml` with absolute URLs. On a project site (`<owner>.github.io/kids-games/`) search engines read only
+  the host's own `robots.txt`: submit the sitemap in Search Console; with a custom domain the file is used as is.
+- `apps/web/scripts/prerender-hero.mjs` copies the landing's rendered hero into `index.html` (headless Chromium), so
+  phones paint it before the JavaScript has run. A small inline gate hides it for returning visitors, English,
+  reduced motion and other paths; it suits hosts without a Content-Security-Policy, like Pages.
 - Pages cannot send custom headers: `dist/_headers` (CSP, `Referrer-Policy`, `Permissions-Policy`, cache rules) is
   not used there. A host that reads `_headers` is needed before the security headers of doc 21 §2 apply.
 - To roll back, re-run the deploy-web run of an earlier commit (Actions → deploy-web → the run → Re-run all jobs).

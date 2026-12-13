@@ -22,13 +22,14 @@ import { panAt, trayRect } from './geometry';
 import { layoutPan, trayBlockH } from './layoutPan';
 import { Hangers, PanFrame, ScaleFrame, useScaleMotion, type ScaleMotion } from './Scale';
 import { Stumps } from './Stumps';
-import { Tray, trayHomes } from './Tray';
+import { isTenFrame, Tray, tenFrameWells, trayHomes } from './Tray';
 import { WeighButton } from './WeighButton';
 import { EquationRibbon, ribbonText } from './EquationRibbon';
 import { FoundShelf } from './FoundShelf';
 import { GhostSlot } from './GhostSlot';
 import { ItemSprite } from './Item';
-import { DishArt, NestArt, TableArt } from './art';
+import { BalDefs, DishArt, NestArt, TableArt } from './art';
+import { GladeScene, gladeTime } from '@/art/glade';
 import css from './Scene.module.css';
 
 type Props = SceneProps<BalanceConfig, BalanceState, BalanceAction, BalanceEvent>;
@@ -53,6 +54,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const [weighing, setWeighing] = useState(false);
   const [revealed, setRevealed] = useState<string[]>([]);
   const [oneShot, setOneShot] = useState<MartinelPose | null>(null);
+  const [oneShotLean, setOneShotLean] = useState<number | undefined>(undefined);
   const [dragging, setDragging] = useState<string | null>(null);
   const oneShotTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => { if (!busy) setWeighing(false); }, [busy]);
@@ -87,9 +89,10 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   ctxRef.current = {
     ...env, config, el, all, flip: stage.flip, target: m.target, hold: m.hold, angle: m.angle, live: !onRequest, heavierSpokenAt,
     setWeighing, reveal: (id) => setRevealed((r) => (r.includes(id) ? r : [...r, id])),
-    pose: (p, ms = 800) => {
+    pose: (p, ms = 800, towards?: number) => {
       clearTimeout(oneShotTimer.current);
       setOneShot(p);
+      setOneShotLean(p ? towards : undefined);
       if (p) oneShotTimer.current = setTimeout(() => setOneShot(null), ms * env.speed);
     },
   };
@@ -100,8 +103,9 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   // ------------------------------------------------------------------ items and places
   const byId = useMemo(() => new Map(config.items.map((i) => [i.id, i])), [config]);
   const freeIds = useMemo(() => config.items.filter((i) => !i.locked).map((i) => i.id), [config]);
-  const homes = useMemo(() => trayHomes(freeIds, Object.fromEntries(freeIds.map((id) => [id, traySize(byId.get(id)!)])), onRequest),
-    [freeIds, byId, onRequest]);
+  const frame = useMemo(() => isTenFrame(config.items.filter((i) => !i.locked), onRequest), [config, onRequest]);
+  const homes = useMemo(() => trayHomes(freeIds, Object.fromEntries(freeIds.map((id) => [id, traySize(byId.get(id)!)])), onRequest, frame),
+    [freeIds, byId, onRequest, frame]);
   const exact = config.rules.freeItemsOnPans?.exact;
   const single = config.rules.dropTargets.length === 1 ? config.rules.dropTargets[0] : null;
   const ghostsOn = (side: Pan) => (exact !== undefined && single === side ? Math.max(0, exact - onPan(state, config, side).filter((i) => !i.locked).length) : 0);
@@ -170,7 +174,13 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   else if (showing !== 0) { restPose = Math.abs(showing) >= 3 ? 'lean' : 'think'; lean = Math.sign(showing) * Math.min(6, 2 + Math.abs(showing)); }
   else if (!constraintMet(state, config)) restPose = 'think';
   const pose: MartinelPose = oneShot ?? (audioApi.speaking && restPose !== 'cheer' ? 'talk' : restPose);
-  const gaze = pose === 'peek' ? { x: 4, y: -1 } : pose === 'watch' ? watchGaze : undefined;
+  // a one-shot lean (a rejected drop) points at the pan that takes the item
+  const leanTo = oneShot && oneShotLean !== undefined ? oneShotLean : null;
+  if (leanTo !== null) lean = leanTo;
+  // his eyes follow the heavier pan, as his head leans towards it (games design P2)
+  const gaze = pose === 'peek' ? { x: 4, y: -1 } : pose === 'watch' ? watchGaze
+    : leanTo !== null ? { x: Math.sign(leanTo) * 4, y: 2 }
+    : (pose === 'lean' || pose === 'think') && showing ? { x: Math.sign(showing) * 4, y: 2 } : undefined;
 
   const ready = onRequest && interactive && state.lastWeigh === null && freeOnPans(state, config).length > 0 && constraintMet(state, config);
   const firstInTray = freeIds.find((id) => state.placement[id] === 'tray');
@@ -189,22 +199,25 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
 
   return (
     <div ref={root} className={css.scene} data-weighing={weighing || undefined}>
+      <GladeScene time={gladeTime(config.theme)} scale={stage.scale} fringe={false} />
+      <BalDefs />
       <div ref={mascot} className={css.martinel} data-pose={pose} data-testid="martinel" style={{ left: 20, top: 416, width: 220, height: 260 }}>
         <CharacterRenderer character="martinel" size={260} idle={!busy || pose !== 'idle'} pose={pose} lean={lean} gaze={gaze} speed={env.speed} />
       </div>
       <ScaleFrame m={m} describe={describe(state, config, locale)} />
       {onRequest && <Stumps y={m.stumpY} />}
-      <div className={css.table} style={{ left: 0, top: 676, width: 1600, height: 24 }}><TableArt /></div>
+      <div className={css.table} style={{ left: -1100, top: 676, width: 3800, height: 26 }}><TableArt /></div>
       <Hangers at={m.left} />
       <Hangers at={m.right} />
       <span className={css.beamCover} aria-hidden="true" />
-      {Array.from({ length: 6 }, (_, i) => (
-        <span key={i} className={css.sparkle} data-sparkle={i} aria-hidden="true"
-          style={{ left: 800 - 8 + Math.cos((i / 6) * Math.PI * 2) * 40, top: 376 - 8 + Math.sin((i / 6) * Math.PI * 2) * 24 }} />
+      {/* a level line of sparkles along the beam when it balances (games design P2) */}
+      {Array.from({ length: 8 }, (_, i) => (
+        <span key={i} className={css.sparkle} data-sparkle={Math.floor(i / 2)} aria-hidden="true"
+          style={{ left: 800 - 9 + (i % 2 ? 1 : -1) * (70 + Math.floor(i / 2) * 76), top: 376 - 9 - 30 }} />
       ))}
 
       {/* Free items in the tray come first in the DOM so that Tab visits them first (doc 07 §9). */}
-      <Tray onRequest={onRequest} dim={weighing} />
+      <Tray onRequest={onRequest} dim={weighing} wells={frame ? tenFrameWells(homes, freeIds) : undefined} />
       <div className={css.trayItems} data-running={weighing || undefined}>
         {freeIds.filter((id) => state.placement[id] === 'tray').map((id) => sprite(byId.get(id)!, 'tray', homes[id]!, traySize(byId.get(id)!), 40))}
       </div>

@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-08",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 8,
+  "access": "free",
+  "title": {
+    "ro": "Leagă șiragul",
+    "en": "Tie the string"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul completează mai multe goluri și verifică singur șiragul.",
+      "en": "The child fills several gaps and checks the string on their own."
+    },
+    "newConcept": {
+      "ro": "Verificarea la cerere: întâi lucrezi, apoi verifici.",
+      "en": "Checking on request: work first, then check."
+    },
+    "buildsOn": {
+      "ro": "Modelele cu trei mărgele de la grădiniță.",
+      "en": "The three-bead patterns from kindergarten."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Completează golurile, apoi apasă „Leagă!”.",
+      "en": "Fill the gaps, then press “Tie!”."
+    },
+    "voice": "mod-08.intro"
+  },
+  "demo": {
+    "kind": "ghost-drag",
+    "from": "tile:0",
+    "to": "slot:4"
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 20000
+      },
+      "text": {
+        "ro": "Pune câte o mărgea în fiecare loc gol.",
+        "en": "Put one bead in each empty place."
+      },
+      "voice": "mod-08.hint-1",
+      "highlight": "slot:4"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "O stea, apoi două cercuri. Asta se repetă.",
+        "en": "One star, then two circles. That part repeats."
+      },
+      "voice": "mod-08.hint-2",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Ai nevoie de o stea galbenă.",
+        "en": "You need a yellow star."
+      },
+      "voice": "mod-08.hint-3",
+      "highlight": "tile:1"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "knot/mint"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "star-yellow",
+      "circle-blue",
+      "circle-blue",
+      "star-yellow",
+      "circle-blue",
+      "circle-blue",
+      "star-yellow",
+      "circle-blue",
+      "circle-blue"
+    ],
+    "hidden": [
+      4,
+      6,
+      8
+    ],
+    "decoys": [],
+    "tray": [
+      "circle-blue",
+      "star-yellow",
+      "circle-blue",
+      "star-blue"
+    ],
+    "rule": "repeat",
+    "unitHint": "after",
+    "checking": "on-request"
+  },
+  "verified": {
+    "period": 3,
+    "answers": [
+      {
+        "at": 4,
+        "token": "circle-blue",
+        "tile": 0
+      },
+      {
+        "at": 6,
+        "token": "star-yellow",
+        "tile": 1
+      },
+      {
+        "at": 8,
+        "token": "circle-blue",
+        "tile": 2
+      }
+    ]
+  }
+}

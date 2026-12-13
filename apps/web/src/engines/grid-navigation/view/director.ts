@@ -7,6 +7,7 @@ import { cmdKey, DIRS, type Cell, type NavEvent, type NavState } from '../logic/
 import type { NavConfig } from '../schema';
 import type { TupPose } from '@/engine-kit/characters/CharacterRenderer';
 import { feetAt, type NavLayout } from './layout';
+import type { FxKind } from './fx';
 
 export interface NavCtx {
   speed: number; reduced: boolean; lowPerf: boolean; speakDirections: boolean;
@@ -19,13 +20,21 @@ export interface NavCtx {
   setActive(i: number | null): void;
   setDone(n: number): void;
   setRunning(on: boolean): void;
-  addPaw(c: Cell): void;
+  /** Trodden earth under a cell Țup has left (games design P2). */
+  addTrail(c: Cell): void;
+  /** A one-shot effect at a stage point (fx.ts); resolves when it has finished. */
+  fx(kind: FxKind, x: number, y: number): Promise<void>;
+  /** The grass of a tile shivers where Țup lands. */
+  rustle(c: Cell): void;
   pulse(id: 'palette' | 'run' | 'slots' | 'blocks'): void;
   /** A one-shot or held pose of Țup (doc 08 §4.2); null returns to the loops. */
   pose(p: TupPose | null, ms?: number): void;
 }
 
 const HOP_RATE = { up: 1.12, down: 0.89, left: 1, right: 1 } as const;
+/** Bumps so far, per level: repeated bumps take turns between three gentle reactions, so they stay funny. */
+const bumpCount = new WeakMap<NavConfig, number>();
+const dist = (a: Cell, b: Cell) => Math.abs(a.col - b.col) + Math.abs(a.row - b.row);
 const SLIDE = 116;
 
 async function faceTowards(ctx: NavCtx, dir: string, signal: AbortSignal) {
@@ -55,6 +64,8 @@ async function hopTo(ctx: NavCtx, to: Cell, dir: string, signal: AbortSignal, ar
     animate(tup.sx, sq ? [1, 1, 1] : [1.08, 0.94, 1], flight as never),
     animate(tup.sy, sq ? [1, 1, 1] : [0.88, 1.1, 1], flight as never));
   ctx.audio.sfx('land');
+  ctx.rustle(to);
+  void ctx.fx('dust', p.x, p.y);
   if (!sq) await play(signal,
     animate(tup.sx, [1, 1.1, 0.97, 1], { duration: t(150, k), times: [0, 0.35, 0.7, 1] }),
     animate(tup.sy, [1, 0.86, 1.03, 1], { duration: t(150, k), times: [0, 0.35, 0.7, 1] }));
@@ -69,8 +80,14 @@ export async function navDirector(ctx: NavCtx, e: Emitted<NavState, NavEvent>, s
       ctx.pose(null);
       if (ctx.speakDirections && ctx.config.control.mode === 'direct') void ctx.audio.voice(`nav.dir.${e.dir}`, { priority: 'low' });
       await faceTowards(ctx, e.dir, signal);
-      ctx.addPaw(e.from);
+      ctx.addTrail(e.from);
       await hopTo(ctx, e.to, e.dir, signal);
+      // „warmer”: in direct mode the carrot wiggles when a hop brought Țup closer
+      if (ctx.config.control.mode === 'direct' && !ctx.reduced) {
+        const goal = parseMap(ctx.config.map).goal;
+        if (dist(e.to, goal) < dist(e.from, goal) && dist(e.to, goal) > 0)
+          ctx.el('goal')?.animate([{ rotate: '0deg' }, { rotate: '-7deg' }, { rotate: '6deg' }, { rotate: '-3deg' }, { rotate: '0deg' }], { duration: 250 * k, easing: 'ease-in-out' });
+      }
       return;
     }
     case 'nav/bump': {
@@ -88,25 +105,80 @@ export async function navDirector(ctx: NavCtx, e: Emitted<NavState, NavEvent>, s
       const lunge = (e.into === 'rock' || e.into === 'bush' ? 0.35 : 0.25) * c;
       await play(signal, animate(ctx.tup.x, x0 + dx * lunge, { duration: t(120, k), ease: EASE.out }), animate(ctx.tup.y, y0 + dy * lunge, { duration: t(120, k), ease: EASE.out }));
       ctx.audio.sfx('bump');
-      target?.animate([{ rotate: '0deg' }, { rotate: '-4deg' }, { rotate: '4deg' }, { rotate: '0deg' }], { duration: 240 * k });
-      await play(signal, animate(ctx.tup.x, x0, SPRING.home), animate(ctx.tup.y, y0, SPRING.home));
+      // the rock (or bush) wobbles on its foot; then one of three gentle reactions, in turn
+      target?.animate([{ rotate: '0deg', scale: '1 1' }, { rotate: '-6deg', scale: '1.04 0.94' }, { rotate: '5deg', scale: '1 1' }, { rotate: '-2deg' }, { rotate: '0deg' }], { duration: 420 * k, easing: 'ease-out' });
+      const n = bumpCount.get(ctx.config) ?? 0;
+      bumpCount.set(ctx.config, n + 1);
+      const home = [animate(ctx.tup.x, x0, SPRING.home), animate(ctx.tup.y, y0, SPRING.home)];
+      if (n % 3 === 1) {
+        // a little startled hop back, then a look at the rock
+        ctx.pose('look', 1100);
+        void ctx.fx('dust', x0, y0);
+        await play(signal, animate(ctx.tup.lift, [0, -0.22 * c, 0], { duration: t(300, k) }), ...home);
+      } else if (n % 3 === 2) {
+        // a wobbly „boing”: Țup stretches tall and thin, then settles
+        ctx.pose('oops', 1000);
+        await play(signal,
+          animate(ctx.tup.sx, [1, 0.86, 1.08, 0.97, 1], { duration: t(420, k), times: [0, 0.25, 0.5, 0.75, 1] }),
+          animate(ctx.tup.sy, [1, 1.16, 0.92, 1.03, 1], { duration: t(420, k), times: [0, 0.25, 0.5, 0.75, 1] }), ...home);
+      } else {
+        // Țup squashes and sees two stars, in the „oops” pose
+        ctx.pose('oops', 1100);
+        void ctx.fx('stars', x0, y0 - 1.05 * c);
+        await play(signal,
+          animate(ctx.tup.sx, [1, 1.14, 0.94, 1], { duration: t(260, k), times: [0, 0.3, 0.7, 1] }),
+          animate(ctx.tup.sy, [1, 0.84, 1.06, 1], { duration: t(260, k), times: [0, 0.3, 0.7, 1] }), ...home);
+      }
+      await wait(220 * k, signal);
       return;
     }
-    case 'nav/collect':
+    case 'nav/collect': {
       ctx.audio.sfx('collect', { rate: e.remaining === 0 && parseMap(ctx.config.map).collectibles.length > 1 ? 1.06 : 1 });
-      await wait(240 * k, signal);
+      // a short cheer for each carrot, with a sparkle where it was (fx and the hop skip under reduced motion)
+      ctx.pose('cheer', 500);
+      const p = feetAt(ctx.layout, e.at);
+      void ctx.fx('sparkle', p.x, p.y - 0.4 * c);
+      if (!ctx.reduced) await play(signal, animate(ctx.tup.lift, [0, -0.14 * c, 0], { duration: t(240, k) }));
+      else await wait(240 * k, signal);
       return;
+    }
     case 'nav/burrow-closed':
       void ctx.audio.voice('nav.burrow-closed', { cooldownMs: 6000 });
       ctx.el('goal')?.animate([{ rotate: '0deg' }, { rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '-2deg' }, { rotate: '0deg' }], { duration: 300 * k });
       await wait(400 * k, signal);
       return;
-    case 'nav/arrive':
+    case 'nav/arrive': {
       ctx.audio.sfx('arrive');
-      if (!ctx.reduced) await play(signal, animate(ctx.tup.lift, [0, -0.35 * c, 0], { duration: t(260, k) }));
-      ctx.el('goal')?.animate([{ translate: '0 0' }, { translate: `0 ${-0.5 * c}px`, scale: '1.15' }], { duration: 300 * k, fill: 'forwards' });
-      await wait(640 * k, signal);
+      const goal = ctx.el('goal');
+      if (ctx.reduced) {                                          // doc 08 §9.2: a short fade, nothing travels
+        goal?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+        await wait(640 * k, signal);
+        return;
+      }
+      const x0 = ctx.tup.x.get();
+      const y0 = ctx.tup.y.get();
+      await play(signal, animate(ctx.tup.lift, [0, -0.35 * c, 0], { duration: t(260, k) }));
+      if (e.goal === 'carrot') {
+        // he munches the carrot: three bites, crumbs, a crunch each (games design P2)
+        if (goal) goal.style.zIndex = '40';                       // held up in front of his mouth
+        goal?.animate([{ translate: '0 0', scale: '1' }, { translate: `0 ${-0.5 * c}px`, scale: '0.8' }], { duration: 220 * k, fill: 'forwards', easing: 'ease-out' });
+        await wait(200 * k, signal);
+        for (let i = 0; i < 3; i++) {
+          ctx.audio.sfx('collect', { rate: 0.7 + 0.08 * i });
+          goal?.animate([{ scale: `${0.8 - 0.22 * i}` }, { scale: `${0.8 - 0.22 * (i + 1)}` }], { duration: 160 * k, fill: 'forwards' });
+          void ctx.fx('crumbs', x0, y0 - 0.62 * c);
+          await play(signal, animate(ctx.tup.sy, [1, 0.93, 1], { duration: t(170, k) }), animate(ctx.tup.sx, [1, 1.05, 1], { duration: t(170, k) }));
+        }
+        goal?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * k, fill: 'forwards' });
+      } else {
+        goal?.animate([{ scale: '1' }, { scale: '1.12' }, { scale: '1' }], { duration: 300 * k });
+      }
+      // a happy jump with sparkles; the celebration carries on in the cheer pose while the host's success plays
+      ctx.pose('cheer', 1600);
+      void ctx.fx('sparkle', x0, y0 - 0.5 * c);
+      await play(signal, animate(ctx.tup.lift, [0, -0.5 * c, 0, -0.18 * c, 0], { duration: t(620, k), times: [0, 0.35, 0.65, 0.82, 1] }));
       return;
+    }
     case 'nav/program-changed': {
       if (e.change === 'add') {
         ctx.audio.sfx('block-add');
@@ -143,6 +215,13 @@ export async function navDirector(ctx: NavCtx, e: Emitted<NavState, NavEvent>, s
     case 'nav/run-end':
       ctx.setActive(null);
       ctx.setDone(0);
+      if (e.outcome === 'won' && e.unusedFrom !== undefined) {
+        // he got there early: a look at the extra blocks (greyed by the view), then the celebration goes on
+        ctx.pose('look', 900);
+        await wait(900 * k, signal);
+        ctx.pose('cheer', 1200);
+        return;
+      }
       if (e.outcome === 'won') { ctx.pulse('blocks'); await wait(300 * k, signal); }
       else if (e.outcome === 'bumped') {
         ctx.el(`block:${e.failedIndex}`)?.animate([{ rotate: '0deg' }, { rotate: '-6deg' }, { rotate: '6deg' }, { rotate: '-4deg' }, { rotate: '0deg' }], { duration: 360 * k });

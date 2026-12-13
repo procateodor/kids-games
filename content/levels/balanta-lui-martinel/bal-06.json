@@ -59,6 +59,17 @@
       },
       "voice": "bal-06.hint-1",
       "highlight": "pan:left"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 5
+      },
+      "text": {
+        "ro": "Sunt patru mere. Alege cubul cu numărul patru.",
+        "en": "There are four apples. Choose the block with the number four."
+      },
+      "voice": "bal-06.hint-2",
+      "highlight": "item:T4"
     }
   ],
   "success": {

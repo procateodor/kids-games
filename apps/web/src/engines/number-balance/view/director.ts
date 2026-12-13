@@ -21,7 +21,7 @@ export interface BalCtx {
   /** True on a live level. */
   live: boolean;
   /** A one-shot pose of Martinel on top of his resting pose (doc 08 §5.6). */
-  pose(p: MartinelPose | null, ms?: number): void;
+  pose(p: MartinelPose | null, ms?: number, lean?: number): void;
   setWeighing(on: boolean): void;
   reveal(itemId: string): void;
   /** Throttle for the „mai greu” lines on live levels without a ribbon (doc 08 §5.5). */
@@ -98,7 +98,15 @@ export async function balDirector(ctx: BalCtx, e: Emitted<BalanceState, BalanceE
       const flip = ctx.flip.play(signal, { only: (id) => id.startsWith('item:'), transition: e.to === 'tray' ? (ctx.reduced ? snap : SPRING.home) : snap });
       if (ctx.reduced) { /* doc 08 §9.2: the flip alone, linear, no pop and no dip */ }
       else if (e.to !== 'tray') {
-        once(ctx.el(`item:${e.itemId}`), [{ scale: 1 }, { scale: 1.08 }, { scale: 0.94 }, { scale: 1 }], 160 * k, 200 * k);
+        const item = ctx.config.items.find((i) => i.id === e.itemId);
+        const art = ctx.el(`item:${e.itemId}`);
+        // an apple lands with a settle-wobble on its foot; a block with pips lights them one by one, tying the numeral
+        // to the quantity (games design P2)
+        if (item?.kind === 'unit') once(art, [{ scale: '1 1', rotate: '0deg' }, { scale: '1.1 0.88', rotate: '0deg' }, { scale: '0.96 1.04', rotate: '-7deg' }, { scale: '1 1', rotate: '5deg' }, { rotate: '-2deg' }, { scale: '1 1', rotate: '0deg' }], 460 * k, 180 * k);
+        else once(art, [{ scale: 1 }, { scale: 1.08 }, { scale: 0.94 }, { scale: 1 }], 160 * k, 200 * k);
+        if (item?.kind === 'block' && ctx.config.display.pips)
+          art?.querySelectorAll('[data-pip]').forEach((pip, i) => pip.animate([{ opacity: 0.25, scale: 0.5 }, { opacity: 1, scale: 1.35 }, { opacity: 1, scale: 1 }],
+            { duration: 240 * k, delay: (340 + i * 110) * k, easing: 'ease-out', fill: 'backwards' }));
         if (ctx.live) once(ctx.el(`pan-load:${e.to}`), [{ translate: '0 0' }, { translate: '0 10px' }, { translate: '0 0' }], 280 * k);
         else once(ctx.el(`stump:${e.to}`), [{ scale: '1 1' }, { scale: '1 0.96' }, { scale: '1 1' }], 160 * k);
       } else if (ctx.live && e.from !== 'tray') once(ctx.el(`pan-load:${e.from}`), [{ translate: '0 0' }, { translate: '0 -6px' }, { translate: '0 0' }], 200 * k);
@@ -110,7 +118,12 @@ export async function balDirector(ctx: BalCtx, e: Emitted<BalanceState, BalanceE
       once(ctx.el(`item:${e.itemId}`), [{ rotate: '0deg' }, { rotate: '-4deg' }, { rotate: '4deg' }, { rotate: '0deg' }], 240 * k);
       return;
     case 'bal/rejected': {
-      ctx.pose('no', 700);
+      // never the head-shake: he leans (and looks) towards the pan that does take it, or wonders where it could go
+      {
+        const others = ctx.config.rules.dropTargets.filter((p) => p !== e.to);
+        const toward = e.to === 'tray' ? null : others.length === 1 ? others[0]! : null;
+        if (toward) ctx.pose('lean', 900, toward === 'left' ? -6 : 6); else ctx.pose('think', 900);
+      }
       setTimeout(() => { if (!signal.aborted) ctx.audio.sfx('reject'); }, 120);
       if (ctx.reduced && e.to !== 'tray') once(ctx.el(`miss:${e.to}`), [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], 400);
       else if (e.reason === 'not-a-target' && e.to !== 'tray') once(ctx.el(`pan-load:${e.to}`), [{ translate: '0 0' }, { translate: '-8px 0' }, { translate: '8px 0' }, { translate: '0 0' }], 280 * k);
@@ -131,8 +144,10 @@ export async function balDirector(ctx: BalCtx, e: Emitted<BalanceState, BalanceE
         once(ctx.el('hub'), [{ scale: 1 }, { scale: 1.25 }, { scale: 1 }], 300 * k);
         for (const el of ctx.all('[data-glow]')) once(el, [{ opacity: 0, scale: 1 }, { opacity: 0.8, scale: 1.05 }, { opacity: 0, scale: 1.1 }], 600 * k);
       }
-      if (!ctx.reduced && !ctx.lowPerf) for (const el of ctx.all('[data-sparkle]')) once(el, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -60px' }], 500 * k, Number(el.dataset.sparkle) * 40);
+      // a level line of sparkles runs out from the hub along the beam, then Martinel hugs himself with joy (the cheer)
+      if (!ctx.reduced && !ctx.lowPerf) for (const el of ctx.all('[data-sparkle]')) once(el, [{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1.2, offset: 0.35 }, { opacity: 0, scale: 0.6, translate: '0 -24px' }], 620 * k, 80 + Number(el.dataset.sparkle) * 70);
       await wait(600 * k, signal);
+      ctx.pose('cheer', 1400);
       return;
     }
     case 'bal/solution-found': {

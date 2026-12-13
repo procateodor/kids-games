@@ -1,14 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { IconName } from '@/ui/icons/Icon';
 import { LevelNode } from '@/ui/LevelNode';
 import { SegmentedControl } from '@/ui/SegmentedControl';
-import { StageButton } from './StageButton';
+import glass from '@/ui/scenery/glass.module.css';
+import { ChromeButton } from './Hud';
 import css from './TeacherBar.module.css';
 
 export type TeacherAction = 'previous' | 'next' | 'replay-instruction' | 'hint' | 'restart' | 'toggle-sound' | 'toggle-voice' | 'toggle-fullscreen' | 'exit';
 export interface TeacherBarProps {
   open: boolean; onClose(): void;
-  levels: Array<{ id: string; order: number; title: string; completed: boolean; locked?: boolean }>;
+  levels: Array<{ id: string; order: number; title: string; completed: boolean; locked?: boolean; sticker?: string }>;
   /** A locked level was tapped: the host speaks its one sentence. */
   onLocked?(): void;
   currentId: string;
@@ -18,20 +20,30 @@ export interface TeacherBarProps {
   canPrevious: boolean; canNext: boolean;
   muted: boolean; voiceEnabled: boolean; speed: 'normal' | 'slow';
   fullscreen: 'on' | 'off' | 'unavailable'; classroom: boolean;
+  /** Button size in px (chrome.ts). */
+  size?: number;
 }
 
-const COLS = [192, 499, 806, 1113];
 const IDLE_CLOSE_MS = 10_000;
 
-/** Everything a teacher needs during play, above the child reach line (every control ends at y ≤ 356). */
+/**
+ * The in-game menu for the adult, above the child reach line (D-102): a frosted-glass panel („Pentru profesor”) under the HUD,
+ * with the game's levels as a strip of stones (stickers on the done ones) and the actions as paper keys. Exit leaves
+ * at once, without a question; it closes by itself after 10 s untouched.
+ */
 export function TeacherBar(p: TeacherBarProps) {
   const { t } = useTranslation('game');
   const panel = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** What had focus when the bar opened (the HUD's button, or the page for Escape): focus goes back there on close. */
+  const opener = useRef<HTMLElement | null>(null);
+  const size = p.size ?? 72;
   const touch = () => { clearTimeout(timer.current); timer.current = setTimeout(p.onClose, IDLE_CLOSE_MS); };
   useEffect(() => {
     if (!p.open) return;
+    const active = document.activeElement;
+    opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
     const el = panel.current;
     const onKey = (e: KeyboardEvent) => { touch(); if (e.key === 'Escape') { e.stopPropagation(); p.onClose(); } };
     el?.addEventListener('pointerdown', touch);
@@ -39,7 +51,15 @@ export function TeacherBar(p: TeacherBarProps) {
     touch();
     const cur = strip.current?.querySelector<HTMLElement>('[aria-current="true"]');
     if (cur) { cur.scrollIntoView?.({ inline: 'center', block: 'nearest' }); cur.focus(); }
-    return () => { clearTimeout(timer.current); el?.removeEventListener('pointerdown', touch); el?.removeEventListener('keydown', onKey); };
+    return () => {
+      clearTimeout(timer.current); el?.removeEventListener('pointerdown', touch); el?.removeEventListener('keydown', onKey);
+      // Closed (Escape, the close key, 10 s untouched, a tap outside): focus returns to the opener if it is still there,
+      // unless the closing action moved it on (a level, the exit).
+      const back = opener.current;
+      opener.current = null;
+      const lost = !document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected;
+      if (back?.isConnected && lost) back.focus({ preventScroll: true });
+    };
   }, [p.open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p.open) return null;
   const moveInStrip = (e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -50,50 +70,49 @@ export function TeacherBar(p: TeacherBarProps) {
     n?.focus(); n?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
   };
 
-  const buttons: Array<{ key: string; icon: Parameters<typeof StageButton>[0]['icon']; label: string; action: TeacherAction; pressed?: boolean; variant?: 'sun' }> = [
+  type Key = { key: string; icon: IconName; label: string; action: TeacherAction; pressed?: boolean; tone?: 'sun' };
+  const keys: Key[] = [
     { key: 'replay', icon: 'voice', label: t('teacher.replay'), action: 'replay-instruction' },
-    { key: 'hint', icon: 'hint', label: t('teacher.hint'), action: 'hint', variant: 'sun' },
+    { key: 'hint', icon: 'hint', label: t('teacher.hint'), action: 'hint', tone: 'sun' },
     { key: 'restart', icon: 'restart', label: t('teacher.restart'), action: 'restart' },
     { key: 'sound', icon: p.muted ? 'sound-off' : 'sound-on', label: t('teacher.sound'), action: 'toggle-sound', pressed: !p.muted },
     { key: 'voice', icon: 'voice', label: t('teacher.voice'), action: 'toggle-voice', pressed: p.voiceEnabled },
   ];
-  const fs = p.fullscreen !== 'unavailable'
-    ? { key: 'fs', icon: (p.fullscreen === 'on' ? 'fullscreen-exit' : 'fullscreen') as 'fullscreen', label: t(p.fullscreen === 'on' ? 'teacher.fullscreenExit' : 'teacher.fullscreen'), action: 'toggle-fullscreen' as const }
-    : null;
-  if (fs) { if (p.classroom) buttons.unshift(fs); else buttons.push(fs); }
-  const exit = { key: 'exit', icon: 'home' as const, label: t('teacher.exit'), action: 'exit' as const };
-  // Row 2: four buttons; row 3: the rest, with speed as a segmented control in its slot.
-  const slots = [...buttons.slice(0, 4), ...buttons.slice(4)];
-  const row3 = slots.slice(4);
+  if (p.fullscreen !== 'unavailable') {
+    const fs: Key = { key: 'fs', icon: p.fullscreen === 'on' ? 'fullscreen-exit' : 'fullscreen', label: t(p.fullscreen === 'on' ? 'teacher.fullscreenExit' : 'teacher.fullscreen'), action: 'toggle-fullscreen' };
+    if (p.classroom) keys.unshift(fs); else keys.push(fs);
+  }
+  const key = (b: Key) => (
+    <ChromeButton key={b.key} icon={b.icon} label={b.label} text={b.label} size={size} tone={b.tone ?? 'slab'} pressed={b.pressed}
+      onTap={() => p.onAction(b.action)} data-testid={`teacher-${b.key}`} />
+  );
 
   return (
     <>
       <div className={css.catcher} onPointerDown={p.onClose} aria-hidden="true" />
-      <div ref={panel} className={css.panel} role="dialog" aria-label={t('teacher.title')} data-testid="teacher-bar">
-        <StageButton rect={{ x: 16, y: 12, w: 72, h: 72 }} icon="back" ariaLabel={t('teacher.previous')} disabled={!p.canPrevious} onTap={() => p.onAction('previous')} />
-        <div ref={strip} className={css.strip} role="group" aria-label={t('teacher.levels')}>
-          {/* In classroom mode a locked level is not shown at all (doc 18 §7, doc 22 §3). */}
-          {p.levels.filter((l) => !(p.classroom && l.locked)).map((l) => (
-            <LevelNode key={l.id} levelId={l.id} order={l.order} title={l.title} size={72} current={l.id === p.currentId}
-              state={l.completed ? 'completed' : 'new'} locked={l.locked} onLockedSelect={() => p.onLocked?.()} onKeyDown={moveInStrip} onSelect={(id) => { if (id !== p.currentId) p.onPickLevel(id); else p.onClose(); }} />
-          ))}
+      <div ref={panel} className={`${css.panel} ${glass.glass}`} role="dialog" aria-label={t('teacher.title')} data-testid="teacher-bar">
+        <p className={css.overline} aria-hidden="true">{t('teacher.overline')}</p>
+        <div className={css.row}>
+          <ChromeButton icon="back" label={t('teacher.previous')} size={size} tone="slab" disabled={!p.canPrevious} onTap={() => p.onAction('previous')} />
+          <div ref={strip} className={css.strip} role="group" aria-label={t('teacher.levels')}>
+            {/* In classroom mode a locked level is not shown at all (doc 18 §7, doc 22 §3). */}
+            {p.levels.filter((l) => !(p.classroom && l.locked)).map((l) => (
+              <LevelNode key={l.id} levelId={l.id} order={l.order} title={l.title} size={size} current={l.id === p.currentId} sticker={l.sticker}
+                state={l.completed ? 'completed' : 'new'} locked={l.locked} onLockedSelect={() => p.onLocked?.()} onKeyDown={moveInStrip}
+                onSelect={(id) => { if (id !== p.currentId) p.onPickLevel(id); else p.onClose(); }} />
+            ))}
+          </div>
+          <ChromeButton icon="next" label={t('teacher.next')} size={size} tone="slab" disabled={!p.canNext} onTap={() => p.onAction('next')} />
+          <ChromeButton icon="close" label={t('teacher.close')} size={size} tone="slab" onTap={p.onClose} />
         </div>
-        <StageButton rect={{ x: 1064, y: 12, w: 72, h: 72 }} icon="next" ariaLabel={t('teacher.next')} disabled={!p.canNext} onTap={() => p.onAction('next')} />
-        <StageButton rect={{ x: 1160, y: 12, w: 72, h: 72 }} icon="close" ariaLabel={t('teacher.close')} onTap={p.onClose} />
-        {slots.slice(0, 4).map((b, i) => (
-          <StageButton key={b.key} rect={{ x: COLS[i]! - 176, y: 96, w: 295, h: 72 }} icon={b.icon} iconSize={36} label={b.label}
-            variant={b.variant ?? 'quiet'} pressed={b.pressed} onTap={() => p.onAction(b.action)} className={css.cell} data-testid={`teacher-${b.key}`} />
-        ))}
-        {row3.map((b, i) => (
-          <StageButton key={b.key} rect={{ x: COLS[i]! - 176, y: 180, w: 295, h: 72 }} icon={b.icon} iconSize={36} label={b.label}
-            pressed={b.pressed} onTap={() => p.onAction(b.action)} className={css.cell} data-testid={`teacher-${b.key}`} />
-        ))}
-        <div className={css.speed} style={{ left: COLS[row3.length]! - 176, top: 180 }}>
-          <SegmentedControl unit="stage" label={t('teacher.speed')} value={p.speed} onChange={p.onSpeed}
-            options={[{ value: 'normal', label: t('teacher.normal') }, { value: 'slow', label: t('teacher.slow') }]} />
+        <div className={css.grid}>
+          {keys.map(key)}
+          <div className={css.speed}>
+            <SegmentedControl label={t('teacher.speed')} value={p.speed} onChange={p.onSpeed}
+              options={[{ value: 'normal', label: t('teacher.normal') }, { value: 'slow', label: t('teacher.slow') }]} />
+          </div>
+          {key({ key: 'exit', icon: 'home', label: t('teacher.exit'), action: 'exit' })}
         </div>
-        <StageButton rect={{ x: COLS[3]! - 176, y: 180, w: 295, h: 72 }} icon={exit.icon} iconSize={36} label={exit.label}
-          onTap={() => p.onAction('exit')} className={css.cell} data-testid="teacher-exit" />
       </div>
     </>
   );

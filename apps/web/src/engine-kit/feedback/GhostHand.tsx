@@ -4,13 +4,15 @@ import { useStage } from '../stage/StageContext';
 import { play, wait } from '../stage/play';
 import type { DemoSpec } from '../types';
 import { AnchorLookup } from '../anchors/AnchorLookup';
+import { ChildHand } from '@/ui/scenery/ChildHand';
 import css from './GhostHand.module.css';
 
-const HOT = { x: 38, y: 8 };
+/** The fingertip in the drawing's box (ChildHand's tip at 0,0, drawn 3.5× in a 120 × 176 box). */
+const HOT = { x: 42, y: 14 };
 
 /**
- * Shows the gesture instead of explaining it (doc 08 §7.3). It never changes engine state; any touch aborts it
- * (fade in 120 ms) and `onDone` fires.
+ * Shows the gesture instead of explaining it (doc 08 §7.3), with the landing's child hand (D-102). It never changes engine state; any touch or
+ * key aborts it (fade in 120 ms) and `onDone` fires.
  */
 export function GhostHand({ demo, loop = false, onDone }: { demo: DemoSpec | null; loop?: boolean; onDone?(): void }) {
   const stage = useStage();
@@ -28,7 +30,11 @@ export function GhostHand({ demo, loop = false, onDone }: { demo: DemoSpec | nul
     const ac = new AbortController();
     const { signal } = ac;
     const abort = () => { if (!signal.aborted) { ac.abort(); void animate(opacity, 0, { duration: 0.12 }); done.current?.(); } };
-    if (!loop) window.addEventListener('pointerdown', abort, { capture: true, once: true });
+    if (!loop) {
+      window.addEventListener('pointerdown', abort, { capture: true, once: true });
+      window.addEventListener('keydown', abort, { capture: true, once: true });
+    }
+    const unlisten = () => { window.removeEventListener('pointerdown', abort, { capture: true }); window.removeEventListener('keydown', abort, { capture: true }); };
     const centre = (id: string) => {
       const el = lookup?.(id);
       if (!el) return null;
@@ -82,22 +88,20 @@ export function GhostHand({ demo, loop = false, onDone }: { demo: DemoSpec | nul
         await play(signal, animate(opacity, 0, { duration: 0.2 }));
         if (loop) await wait(2000, signal);
       } while (loop && !signal.aborted);
-      window.removeEventListener('pointerdown', abort, { capture: true });
+      unlisten();
       if (!signal.aborted) done.current?.();
     };
     void run();
-    return () => { ac.abort(); window.removeEventListener('pointerdown', abort, { capture: true }); };
+    return () => { ac.abort(); unlisten(); };
   }, [demo, loop, stage, lookup, x, y, opacity, scale]);
 
   if (!demo) return null;
   return (
     <motion.div className={css.hand} style={{ x, y, opacity, scale }} aria-hidden="true" data-testid="ghost-hand">
       <div ref={ripple} className={css.ripple} />
-      <svg viewBox="0 0 120 140" width="120" height="140">
-        <ellipse cx="60" cy="136" rx="30" ry="4" fill="rgba(36,31,71,0.18)" />
-        <rect x="30" y="0" width="22" height="70" rx="11" fill="var(--white)" stroke="var(--ink-100)" strokeWidth="3" />
-        <rect x="22" y="48" width="78" height="66" rx="30" fill="var(--white)" stroke="var(--ink-100)" strokeWidth="3" />
-        <rect x="26" y="108" width="70" height="26" rx="10" fill="var(--violet-500)" />
+      <svg viewBox="-12 -4 34 50" width="120" height="176" overflow="visible">
+        <ellipse cx="5" cy="47" rx="10" ry="1.6" fill="rgba(36,31,71,0.16)" />
+        <ChildHand />
       </svg>
     </motion.div>
   );

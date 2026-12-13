@@ -1,8 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
 import { Sticker } from './Sticker';
-import { StickerSlot } from './StickerSlot';
-import { ProgressSummary } from './ProgressSummary';
 import { TroubleList } from './TroubleList';
 import { LevelNode } from './LevelNode';
 import { LockBadge } from './LockBadge';
@@ -29,24 +26,9 @@ export const Stickers: StoryObj = {
   ),
 };
 
-export const Slots: StoryObj = {
-  render: function Render() {
-    const [open, setOpen] = useState<string | null>('s2');
-    const common = { reduced: false, dropIndex: null, onPlay: () => {}, onToggle: (id: string) => setOpen((o) => (o === id ? null : id)) };
-    return (
-      <ol style={{ display: 'flex', gap: 24, listStyle: 'none', padding: '0 0 120px' }}>
-        <li><StickerSlot {...common} levelId="s1" order={1} title="Primul pas" sticker="carrot/sun" earned open={open === 's1'} /></li>
-        <li><StickerSlot {...common} levelId="s2" order={7} title="Ocolește piatra" sticker="rock/violet" earned open={open === 's2'} /></li>
-        <li><StickerSlot {...common} levelId="s3" order={9} title="Nivelul nouă" sticker="bush/mint" earned={false} open={open === 's3'} /></li>
-      </ol>
-    );
-  },
-};
-
 export const Report: StoryObj = {
   render: () => (
     <div style={{ display: 'grid', gap: 32 }}>
-      <ProgressSummary summary={{ gamesPlayed: 2, levelsCompleted: 12, levelsTotal: 30, durationMs: 80 * 60_000, lastActivity: '2026-12-12T09:00:00.000Z' }} />
       <div style={{ display: 'flex', gap: 8 }}>
         <LevelNode levelId="a" order={1} title="Unu" state="completed" sticker="carrot/sun" size={56} onSelect={() => {}} />
         <LevelNode levelId="b" order={2} title="Doi" state="started" size={56} onSelect={() => {}} />

@@ -89,6 +89,7 @@ function run(start: NavState, config: NavConfig): Step<NavState, NavEvent> {
   let outcome: 'won' | 'bumped' | 'short' | null = null;
   let failedIndex: number | null = null;
   let hops = 0;
+  let wonAt = -1;
   outer: for (const [i, command] of start.program.entries()) {
     events.push({ type: 'nav/step-start', index: i, command });
     for (let k = 0; k < command.times; k++) {
@@ -97,15 +98,17 @@ function run(start: NavState, config: NavConfig): Step<NavState, NavEvent> {
       hops++;
       s = r.state;
       if (r.bumped) { outcome = 'bumped'; failedIndex = i; break outer; }
-      if (r.won) { outcome = 'won'; break outer; }
+      if (r.won) { outcome = 'won'; wonAt = i; break outer; }
     }
     events.push({ type: 'nav/step-end', index: i });
   }
   if (!outcome) outcome = 'short';
   const counts = { runs: 1, moves: hops };
   if (outcome === 'won') {
-    const final: NavState = { ...s, status: 'won', lastRun: { outcome, failedIndex: null } };
-    events.push({ type: 'nav/run-end', outcome, failedIndex: null, show: final });
+    // commands after the one that reached the goal never ran: still a win, but the child sees which were extra
+    const extra = wonAt + 1 < start.program.length ? { unusedFrom: wonAt + 1 } : {};
+    const final: NavState = { ...s, status: 'won', lastRun: { outcome, failedIndex: null, ...extra } };
+    events.push({ type: 'nav/run-end', outcome, failedIndex: null, ...extra, show: final });
     return { state: final, events, counts };
   }
   const atEnd: NavState = { ...s, lastRun: { outcome, failedIndex } };

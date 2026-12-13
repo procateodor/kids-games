@@ -1,16 +1,33 @@
-.card {
-  position: relative; isolation: isolate; border-radius: var(--r-lg); padding: var(--space-5);
-  background: var(--surface-card); color: var(--text-primary); box-shadow: var(--shadow-1);
-}
-.warm { background: var(--surface-raised); }
-.interactive { box-shadow: 0 var(--edge-lg) 0 var(--border-subtle), var(--shadow-1); margin-bottom: var(--edge-lg);
-  transition: translate 160ms var(--ease-out); }
-.interactive::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; opacity: 0;
-  box-shadow: var(--shadow-2); transition: opacity 160ms var(--ease-out); pointer-events: none;
-}
-@media (hover: hover) {
-  .interactive:hover { translate: 0 -4px; }
-  .interactive:hover::after { opacity: 1; }
-}
+/* Cards in three materials (D-102). Lifts are 320 ms ease-out with no overshoot; a press sinks the slab onto its edge. */
+.card { position: relative; isolation: isolate; border-radius: var(--r-lg); padding: var(--space-5); color: var(--text-primary); }
 @media (max-width: 599px) { .card { padding: var(--space-4); } }
+
+/* Paper: teacher and adult content. */
+.paper { background: var(--surface-card); box-shadow: var(--shadow-1); }
+.warm { background: var(--surface-raised); }
+
+/* Slab: a child's main choice, the landing's game tile. A painted face with a soft light from the top left, an 8 px
+   edge in a darker paint, and the tile shadow. */
+.slab { --_f: var(--_face, var(--surface-card)); --_e: var(--_edge, var(--border-subtle));
+  background: radial-gradient(120% 85% at 28% 0%, var(--highlight), transparent 60%), var(--_f); color: var(--plate-text);
+  box-shadow: 0 var(--edge-lg) 0 var(--_e), var(--shadow-tile), var(--shadow-control); margin-bottom: var(--edge-lg); }
+
+/* Glass: frosted, only over a scene. */
+.glass { color: var(--pill-text); }
+
+.interactive { transition: translate var(--dur-slow) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out); }
+.paper.interactive { box-shadow: 0 var(--edge-lg) 0 var(--border-subtle), var(--shadow-1); margin-bottom: var(--edge-lg); }
+.interactive:focus-within { translate: 0 -6px; }
+.paper.interactive:focus-within { box-shadow: 0 var(--edge-lg) 0 var(--border-subtle), var(--shadow-lift); }
+.slab.interactive:focus-within { box-shadow: 0 var(--edge-lg) 0 var(--_e), var(--shadow-lift), var(--shadow-control); }
+@media (hover: hover) {
+  .interactive:hover { translate: 0 -6px; }
+  .paper.interactive:hover { box-shadow: 0 var(--edge-lg) 0 var(--border-subtle), var(--shadow-lift); }
+  .slab.interactive:hover { box-shadow: 0 var(--edge-lg) 0 var(--_e), var(--shadow-lift), var(--shadow-control); }
+}
+.slab.interactive:active, .paper.interactive:active { translate: 0 calc(var(--edge-lg) - 2px); transition-duration: var(--dur-press); }
+.slab.interactive:active { box-shadow: 0 2px 0 var(--_e), var(--shadow-1), var(--shadow-control); }
+.paper.interactive:active { box-shadow: 0 2px 0 var(--border-subtle), var(--shadow-1); }
+:global(html[data-reduced-motion='true']) .interactive:hover, :global(html[data-reduced-motion='true']) .interactive:focus-within { translate: none; }
+:global(html[data-theme='contrast']) .slab, :global(html[data-theme='contrast']) .paper { box-shadow: 0 0 0 var(--border-width) var(--border-strong); margin-bottom: 0; }
+@media (forced-colors: active) { .card { border: 2px solid CanvasText; } }

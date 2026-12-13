@@ -29,5 +29,8 @@
   },
   "notFound": "Nu găsim acest joc.",
   "previewPlay": "Pornește jocul",
-  "lockedPlate": "Nivelul acesta se deschide cu un adult."
+  "lockedPlate": "Nivelul acesta se deschide cu un adult.",
+  "startLevel": "Pornește nivelul {{order}}",
+  "teacher": "Pentru profesor",
+  "about": "Despre joc"
 }

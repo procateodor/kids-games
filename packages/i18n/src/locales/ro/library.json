@@ -1,9 +1,10 @@
 {
   "title": "Jocuri",
+  "overline": "Alege un joc",
   "count": "{{games}} · {{levels}}",
   "continue": {
-    "eyebrow": "Continuați de unde ați rămas",
-    "button": "Continuă"
+    "eyebrow": "Continuă de unde ai rămas",
+    "label": "Continuă {{title}}, nivelul {{order}}"
   },
   "filters": {
     "title": "Filtre",
@@ -18,13 +19,14 @@
     "search": "Caută după cod sau cuvânt"
   },
   "card": {
-    "start": "Pornește",
     "details": "{{title}} — detalii",
     "startLabel": "Pornește {{title}}, nivelul {{order}}",
     "progress": "{{done}} din {{total}} rezolvate",
     "matching_one": "{{count}} nivel potrivit",
     "matching_few": "{{count}} niveluri potrivite",
-    "matching_other": "{{count}} de niveluri potrivite"
+    "matching_other": "{{count}} de niveluri potrivite",
+    "fresh": "Nou",
+    "allDone": "Toate nivelurile rezolvate"
   },
   "empty": "Niciun joc nu se potrivește cu filtrele alese."
 }

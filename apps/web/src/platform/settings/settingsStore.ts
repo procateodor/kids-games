@@ -41,7 +41,7 @@ export const defaultSettings: Settings = {
   speakDirections: true,
   className: 'Clasa mea',
   locale: 'ro',
-  theme: 'light',
+  theme: 'system',                                // follows the device's light/dark setting (product owner, D-101)
   activeClassId: 'local',
 };
 

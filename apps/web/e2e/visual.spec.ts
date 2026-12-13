@@ -25,7 +25,8 @@ for (const theme of ['light', 'dark', 'contrast']) {
   });
 }
 
-for (const [game, id] of [['drumul-lui-tup', 'nav-10'], ['balanta-lui-martinel', 'bal-09']] as const) {
+for (const [game, id] of [['drumul-lui-tup', 'nav-10'], ['balanta-lui-martinel', 'bal-09'], ['pietrele-lui-tup', 'sir-03'],
+  ['margelele-lui-martinel', 'mod-03'], ['cuvintele-ilincai', 'sil-03']] as const) {
   test(`${id} at rest`, async ({ page }) => {
     await seed(page, 'light');
     await openLevel(page, game, id, '?perf=normal');

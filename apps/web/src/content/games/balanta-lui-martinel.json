@@ -5,6 +5,12 @@
                "en": "Add, take away and adjust until the scale stays level." },
   "description": { "ro": "Copiii echilibrează o balanță cu mere și cuburi cu numere. Așa descoperă ce înseamnă „la fel de mult” și semnul egal.",
                    "en": "Children balance a scale with apples and number blocks. This is how they discover what “just as much” and the equals sign mean." },
+  "seo": {
+    "title": { "ro": "Balanța lui Martinel: joc cu numere și egalitate | Poiana",
+               "en": "Martinel’s Scale: a game of numbers and equality | Poiana" },
+    "description": { "ro": "Joc cu numere (3–10 ani): copiii echilibrează balanța lui Martinel cu mere și cuburi și descoperă ce înseamnă „la fel de mult” și semnul egal.",
+                     "en": "A number game (ages 3–10): children balance Martinel’s scale with apples and blocks and discover what “just as much” and the equals sign mean." }
+  },
   "cover": { "background": "--sky-200", "accent": "--sun-400" },
   "subjects": ["numeratie", "adunare-egalitate"],
   "bands": [

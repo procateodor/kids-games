@@ -82,7 +82,8 @@ const seed = (page: Page) => page.addInitScript(() => {
 
 test('the catalogue net is not empty', () => { expect(RO.length).toBeGreaterThan(100); });
 
-for (const path of ['/', '/jocuri', '/jocuri/drumul-lui-tup', '/jocuri/balanta-lui-martinel', '/album', '/progres', '/nu-exista']) {
+for (const path of ['/', '/jocuri', '/jocuri/drumul-lui-tup', '/jocuri/balanta-lui-martinel', '/jocuri/pietrele-lui-tup',
+  '/jocuri/margelele-lui-martinel', '/jocuri/cuvintele-ilincai', '/album', '/progres', '/nu-exista']) {
   test(`English ${path}`, async ({ page }) => {
     await seed(page);
     await page.goto(path);
@@ -100,9 +101,10 @@ test('English settings sheet with diagnostics', async ({ page }) => {
 });
 
 test('English levels, success and the report after a completion', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   await seed(page);
-  for (const [g, id] of [['balanta-lui-martinel', 'bal-09'], ['drumul-lui-tup', 'nav-12']] as const) {
+  for (const [g, id] of [['balanta-lui-martinel', 'bal-09'], ['drumul-lui-tup', 'nav-12'], ['pietrele-lui-tup', 'sir-12'],
+    ['margelele-lui-martinel', 'mod-12'], ['cuvintele-ilincai', 'sil-12']] as const) {
     await openLevel(page, g, id);
     expect(await untranslated(page), id).toEqual([]);
   }

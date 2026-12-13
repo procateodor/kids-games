@@ -59,6 +59,17 @@
       },
       "voice": "nav-06.hint-1",
       "highlight": "command:up"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 8
+      },
+      "text": {
+        "ro": "Sari de două ori în sus, apoi de două ori spre dreapta.",
+        "en": "Hop up twice, then twice to the right."
+      },
+      "voice": "nav-06.hint-2",
+      "highlight": "command:up"
     }
   ],
   "success": {

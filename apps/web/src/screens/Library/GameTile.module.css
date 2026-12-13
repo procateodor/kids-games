@@ -1,0 +1,33 @@
+/* A game in the library (D-102): the landing's slab tile (Welcome/GameTile.module.css, already in the first
+   stylesheet), with a real play button and the progress. Only the differences live here. */
+.tile { min-width: 0; animation: rise 480ms var(--ease-out) backwards; animation-delay: calc(var(--_i) * 90ms); }
+@keyframes rise { from { opacity: 0; translate: 0 24px; } }
+/* Reduced motion: no entrance at all. The global rule only shortens animations and keeps their delays, so with the
+   backwards fill a tile waited 24 px low and invisible, then snapped up (a layout shift of 0.02–0.05). */
+:global(html[data-reduced-motion='true']) .tile { animation: none; }
+/* classroom mode: no tilt (app plan §2), and words to read from the back of the class */
+:global(html[data-classroom='true']) .tile { transform: none; }
+:global(html[data-classroom='true']) .title { font-size: 1.375rem; }
+:global(html[data-classroom='true']) .small, :global(html[data-classroom='true']) .small li { font-size: 1rem; }
+.plate > :not(.go) { grid-column: 1; grid-row: auto; }
+.title { overflow-wrap: break-word; }
+.small li { white-space: nowrap; }
+.friend { position: absolute; left: 50%; top: 8%; translate: -50% 0; }
+.progress { display: block; margin-top: var(--space-2); }
+/* the round sun play button beside the words: above the stretched link, grows when the tile is pointed at */
+.go { z-index: 3; grid-column: 2; grid-row: 1 / span 4; transition: scale 420ms var(--ease-out); }
+.tile:focus-within .go { scale: 1.08; }
+@media (hover: hover) { .tile:hover .go { scale: 1.08; } }
+:global(html[data-theme='contrast']) .tile { box-shadow: 0 0 0 var(--border-width) var(--border-strong); margin-bottom: 0; }
+@media (max-width: 299px) { .go { grid-column: 1; grid-row: auto; justify-self: end; margin-top: var(--space-2); } }
+/* The title link's own box is at least 44 px tall (WCAG 2.5.8, as measured on the <a>; its ::after already covers the
+   whole tile): 9 px more above and below its line (22 px × 1.2 = 26.4 px; 1.375rem in classroom mode), given back by
+   negative margins, so the plate does not move. */
+.title > a { display: inline-block; padding-block: 9px; margin-block: -9px; }
+/* „Nou”: a small ribbon on the corner of the tile's painted face (its top left, every theme, never over the words) for
+   a game not yet played here; a crown after the title of a game with every level solved. Neither moves. */
+.ribbon { position: absolute; top: var(--space-3); left: var(--space-3); z-index: 3; padding: 0 var(--space-3);
+  border-radius: var(--r-pill); background: var(--selected-bg); color: var(--selected-text); font: var(--type-small); font-weight: 800;
+  box-shadow: var(--shadow-1); pointer-events: none; }
+:global(html[data-theme='contrast']) .ribbon { box-shadow: 0 0 0 var(--border-width) var(--border-strong); }
+.crown { display: inline-block; width: 1.2em; height: auto; margin-left: var(--space-2); vertical-align: -0.1em; }

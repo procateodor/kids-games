@@ -1,25 +1,39 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { availableGrades, availableSubjects, filterGames, getGame, getLevel, hasActiveFilter, levelIndex, levelsOf, matchingLevels } from '@/platform/catalog/catalog';
+import clsx from 'clsx';
+import { availableGrades, availableSubjects, filterGames, getGame, getLevel, hasActiveFilter, levelIndex, levelsOf, matchingLevels, type GameDefinition } from '@/platform/catalog/catalog';
+import type { LevelIndexEntry } from '@/platform/catalog/types';
 import { competencyOptions } from '@/platform/catalog/competencies';
 import { quickLaunchTarget } from '@/platform/catalog/quickLaunch';
 import { useProgress } from '@/platform/progress/progressStore';
 import { completedCount, suggestedNext } from '@/platform/progress/report';
 import { useIsPlayable } from '@/platform/entitlements/access';
+import { useLocale } from '@/platform/i18n/useLocale';
+import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { prepareLaunch } from '@/platform/launch';
+import { Page } from '@/ui/page/Page';
 import { FilterBar } from '@/ui/FilterBar';
-import { ContinueCard, GameCard } from '@/ui/GameCard';
 import { EmptyState } from '@/ui/EmptyState';
 import { ClassroomPrompt } from '@/ui/ClassroomPrompt';
-import { Button } from '@/ui/Button';
+import { Button, IconButton } from '@/ui/Button';
+import { hasMascotHead, MascotHead } from '@/ui/scenery/MascotHead';
+import glass from '@/ui/scenery/glass.module.css';
 import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
 import { useLibraryFilters } from './Library/useLibraryFilters';
+import { GameTile } from './Library/GameTile';
+import { CapDecor } from './Library/CapDecor';
+import { loadSceneMotion } from './Library/gameArt';
 import css from './Library.module.css';
 
-/** Find and launch: everything needed to start a game is here, without scrolling on a board (doc 04 §2). */
+/**
+ * Find and launch (doc 04 §2; D-102, app plan §2 Library): the `library` sky cap with the friends over the hedge and,
+ * after a first game, the „Continuă” glass plate; then the filter strip and the games as slab tiles. On a board in
+ * classroom mode every play button is on the first screen.
+ */
 export function Library() {
-  const { t } = useTranslation(['library', 'common']);
+  const { t } = useTranslation(['library', 'common', 'shell']);
+  useDocumentTitle(t('shell:seo.games'));
   const navigate = useNavigate();
   const [filters, setFilters] = useLibraryFilters();
   const progress = useProgress();
@@ -28,6 +42,7 @@ export function Library() {
   const active = hasActiveFilter(filters);
   const available = useMemo(() => ({ grades: availableGrades(), subjects: availableSubjects(), competencies: competencyOptions(levelIndex) }), []);
   const launch = (gameId: string, levelId: string) => { prepareLaunch(); navigate(`/joaca/${gameId}/${levelId}`); };
+  useEffect(loadSceneMotion, []);
 
   const levelCount = active ? shown.reduce((n, g) => n + matchingLevels(g.id, filters).length, 0) : levelIndex.length;
   const last = progress.history[0];
@@ -36,32 +51,46 @@ export function Library() {
     ? getLevel(suggestedNext(progress, levelIndex, lastGame.id, { isPlayable: playable })) : undefined;
 
   return (
-    <div className={css.page}>
+    <Page scene="library" overline={t('overline')} title={t('title')} className={css.page}
+      lead={<span aria-live="polite">{t('count', { games: t('common:count.game', { count: shown.length }), levels: t('common:count.level', { count: levelCount }) })}</span>}
+      decor={<CapDecor />}
+      aside={lastGame && continueTarget ? <ContinuePlate game={lastGame} target={continueTarget} onLaunch={(id) => launch(lastGame.id, id)} /> : undefined}>
       <ClassroomPrompt />
-      <div className={css.titleRow}>
-        <h1 className={css.title}>{t('title')}</h1>
-        <p className={css.count} aria-live="polite">
-          {t('count', { games: t('common:count.game', { count: shown.length }), levels: t('common:count.level', { count: levelCount }) })}
-        </p>
-      </div>
-      {lastGame && continueTarget && <ContinueCard game={lastGame} target={continueTarget} onLaunch={(id) => launch(lastGame.id, id)} />}
-      <div className={css.layout}>
-        <aside className={css.filters}><FilterBar value={filters} onChange={setFilters} available={available} /></aside>
+      <div className={css.browse}>
+        <FilterBar value={filters} onChange={setFilters} available={available} />
         {shown.length === 0 ? (
-          <EmptyState art={<CharacterRenderer character="martinel" size={160} />} text={t('empty')}
+          <EmptyState art={<CharacterRenderer character="martinel" size={150} mouth="oh" />} text={t('empty')}
             action={<Button onClick={() => setFilters({ ages: [], grades: [], subjects: [], competency: null })}>{t('filters.clear')}</Button>} />
         ) : (
           <div className={css.grid}>
-            {shown.map((g) => {
-              const target = getLevel(quickLaunchTarget(progress, levelIndex, g.id, filters, playable))!;
-              return (
-                <GameCard key={g.id} game={g} target={target} onLaunch={(id) => launch(g.id, id)}
-                  progress={active ? { matching: matchingLevels(g.id, filters).length } : { completed: completedCount(progress, g.id), total: levelsOf(g.id).length }} />
-              );
-            })}
+            {shown.map((g, i) => (
+              <GameTile key={g.id} game={g} index={i} levels={levelsOf(g.id).length} onLaunch={(id) => launch(g.id, id)}
+                fresh={!levelsOf(g.id).some((l) => (progress.levels[l.id]?.totals.attempts ?? 0) > 0)}
+                complete={completedCount(progress, g.id) === levelsOf(g.id).length}
+                target={getLevel(quickLaunchTarget(progress, levelIndex, g.id, filters, playable))!}
+                progress={active ? { matching: matchingLevels(g.id, filters).length } : { completed: completedCount(progress, g.id), total: levelsOf(g.id).length }} />
+            ))}
           </div>
         )}
       </div>
-    </div>
+    </Page>
+  );
+}
+
+/** „Continuă”: the last game's next level, one tap from the cap (a glass plate on the sky, a 72 px sun button). */
+function ContinuePlate({ game, target, onLaunch }: { game: GameDefinition; target: LevelIndexEntry; onLaunch(levelId: string): void }) {
+  const { t } = useTranslation(['library', 'common']);
+  const { p } = useLocale();
+  const title = p(game.title);
+  const head = hasMascotHead(game.mascot) ? game.mascot : undefined;
+  return (
+    <section className={clsx(glass.glass, glass.plate, css.continue)} data-testid="continue-card" aria-labelledby="continue-h">
+      {head && <MascotHead who={head} size={52} className={css.head} />}
+      <div className={css.words}>
+        <p className={css.eyebrow}>{t('continue.eyebrow')}</p>
+        <h2 id="continue-h" className={css.continueTitle}>{title} · {t('common:level.short', { order: target.order })}</h2>
+      </div>
+      <IconButton variant="sun" size="lg" icon="play" aria-label={t('continue.label', { title, order: target.order })} onClick={() => onLaunch(target.id)} />
+    </section>
   );
 }

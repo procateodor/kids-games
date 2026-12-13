@@ -1,12 +1,32 @@
-.page { padding-top: var(--space-6); }
-.titleRow { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-4); margin-bottom: var(--space-5); }
-.title { font: var(--type-h1); }
-.count { font: var(--type-small); color: var(--text-secondary); margin: 0; }
-.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
-.filters { position: sticky; top: calc(4.5rem + var(--space-5)); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-6); }
-@media (min-width: 1600px) { .layout { grid-template-columns: 340px minmax(0, 1fr); } .grid { grid-template-columns: repeat(3, minmax(300px, 1fr)); } }
-/* Classroom: large cards, three columns at most (doc 10 §3.2). */
-:global(html[data-classroom='true']) .grid { grid-template-columns: repeat(auto-fill, minmax(max(360px, calc((100% - 2 * var(--space-6)) / 3)), 1fr)); }
-@media (max-width: 1023px) { .layout { grid-template-columns: minmax(0, 1fr); } .filters { position: static; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 599px) { .grid { grid-template-columns: 1fr; } }
+/* The library (D-102, app plan §2 Library). The cap, the title and the rhythm come from ui/page/Page. */
+.page { --_gap: clamp(var(--space-4), 2vw, var(--space-6)); }
+.browse { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_gap); min-width: 0; }
+/* Phone one column, tablet two, laptop three, a board of 1600 px or more four (D-102: with five games, the fourth would
+   otherwise fall below the fold of a 1920 × 1080 board, classroom mode included; the page is 1680 px wide there, so
+   four tiles keep their titles on one line). Tiles keep a modest size, so on a 1280 × 800 screen and on a board the
+   play buttons sit on the first screen. Rows wrap and centre, so an unfinished last row (3 + 2, 4 + 1, 2 + 1) sits in
+   the middle instead of hanging on the left; tiles in a row end level (align-items: stretch). */
+.grid { --_cols: 1; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: var(--_gap); }
+.grid > * { flex: 0 0 calc((100% - (var(--_cols) - 1) * var(--_gap)) / var(--_cols)); }
+@media (min-width: 600px) { .grid { --_cols: 2; } }
+@media (min-width: 1024px) { .grid { --_cols: 3; } }
+@media (min-width: 1600px) { .grid { --_cols: 4; } }
+@media (min-width: 600px) and (max-width: 1023px) and (orientation: landscape) and (max-height: 500px) { .grid { --_cols: 1; } }
+
+/* the cap's picture: the signpost and the friends peeking over the hedge, on the right of the hills */
+.decor { position: absolute; right: clamp(var(--space-4), 9%, 180px); bottom: 0; display: flex; align-items: flex-end; }
+.sign { width: clamp(52px, 5.4vw, 92px); height: auto; margin-right: -6px; translate: 0 18%; }
+.friends { display: flex; align-items: flex-end; translate: 0 34%; transform-origin: 50% 100%; }
+.friends > :last-child { margin-left: -18px; }
+:global([data-live]) .friends { animation: breathe 3.6s var(--ease-in-out) infinite alternate; }
+@keyframes breathe { to { scale: 1.025 0.985; } }
+@media (max-width: 599px) { .friends { scale: 0.72; transform-origin: 100% 100%; } .sign { display: none; } }
+
+/* „Continuă”: a glass plate on the sky; the sun button beside the words */
+.continue { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+  max-width: 30rem; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); margin-bottom: var(--space-2); }
+.head { flex: none; }
+.words { display: grid; gap: 2px; min-width: 0; }
+.eyebrow { margin: 0; font: var(--type-small); }
+.continueTitle { margin: 0; font: var(--type-h3); overflow-wrap: break-word; }
+@media (max-width: 599px) { .continue { max-width: none; } }

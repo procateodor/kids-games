@@ -1,20 +1,22 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { audio } from '@/platform/audio/AudioManager';
 import { AudioScope } from '@/platform/audio/useAudio';
 import { useFullscreenState } from '@/ui/useFullscreenState';
-import { voiceText } from '@/platform/audio/voice';
+import { subscribeVoiceScript, voiceScriptVersion, voiceText } from '@/platform/audio/voice';
 import { useSettings, selectAutoHints, selectSpeedFactor } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { Backdrop, type ThemeId } from '../stage/Backdrop';
 import { Stage } from '../stage/Stage';
 import { useStage } from '../stage/StageContext';
+import { AnchorLookup } from '../anchors/AnchorLookup';
 import { wait } from '../stage/play';
 import type { LoadedLevel } from '../loadLevel';
-import type { Emitted, EngineEventBase, SharedEvent } from '../types';
+import type { Emitted, EngineEventBase, HintSpec, SharedEvent } from '../types';
 import { Hud } from '../hud/Hud';
+import { useChromeMetrics } from '../hud/chrome';
 import { InstructionBanner, type BannerMode } from '../hud/InstructionBanner';
 import { TeacherBar, type TeacherAction } from '../hud/TeacherBar';
 import { GhostHand } from '../feedback/GhostHand';
@@ -27,6 +29,7 @@ import { useEventQueue, type Director } from './useEventQueue';
 import { useHints } from './useHints';
 import { useIdleTimer } from './useIdleTimer';
 import { StartGate } from './StartGate';
+import { hintTarget as retargetHint } from './hintTarget';
 import { samplePerfOnce } from '@/platform/perf/perf';
 import css from './GameHost.module.css';
 
@@ -36,7 +39,7 @@ export interface GameHostProps {
   loaded: LoadedLevel;
   /** Levels of the same game, in order, from the level index: HUD dots and the teacher bar's strip. */
   /** The game's levels; `locked` ones (a plan opens them) are skipped by previous and next. */
-  siblings: Array<{ id: string; order: number; title: string; completed: boolean; locked?: boolean }>;
+  siblings: Array<{ id: string; order: number; title: string; completed: boolean; locked?: boolean; sticker?: string }>;
   nextLevelId: string | null;
   bandComplete: boolean;
   /** Labels for the band-complete overlay; the kit does not read the catalog. */
@@ -45,34 +48,63 @@ export interface GameHostProps {
   bandStickers?: string[];
   onCompleted(attempt: AttemptSummary): void;
   onAbandoned(attempt: AttemptSummary): void;
-  onNavigate(to: { levelId: string } | 'exit' | 'album'): void;
+  /** `games`: the library (the end of a game's celebration). */
+  onNavigate(to: { levelId: string } | 'exit' | 'album' | 'games'): void;
   mode?: 'play' | 'preview';
   renderSticker?(id: string, size: number): ReactNode;
   /** The Play route's fullscreen state (`useFullscreen`, doc 10 §3.3); without it the host reads the document. */
   fullscreen?: { status: 'on' | 'off' | 'unavailable'; toggle(): void };
+  /** The game's mascot (the banner's speaker, the head on the HUD's stone, a friend on the celebration). Default Țup. */
+  mascot?: string;
+  /** Every sticker of the game, strung across the sky when the game is complete. */
+  gameStickers?: string[];
+  /** `next`: the level was reached with „Mai departe”: the scene cross-fades in, the friend hops a stone. */
+  entrance?: 'next';
 }
 
 type AnyState = unknown;
 type AnyEvent = EngineEventBase;
 const isShared = (e: EngineEventBase): e is SharedEvent => e.type === 'feedback/retry' || e.type === 'feedback/notice' || e.type === 'feedback/partial';
 
+/** Struggle that replays the level's demo once per attempt (games design: hints escalate to showing). */
+const DEMO_AGAIN = { movesSinceProgress: 8, failedRuns: 3 };
+
+/**
+ * Consecutive first-try solves since the app loaded (games design: a streak). Returns the new count; on reaching 3 it
+ * resets, so the streak line is spoken once per three. Held in memory, not in storage: doc 11 §A.7 lists every key and
+ * sessionStorage stays empty (e2e/privacy.spec.ts), so „in a row” means until the page is reloaded.
+ */
+let firstTryStreak = 0;
+export function countStreak(firstTry: boolean): number {
+  const n = firstTry ? firstTryStreak + 1 : 0;
+  firstTryStreak = n >= 3 ? 0 : n;
+  return n;
+}
+
 /** Runs one loaded level: session, event queue, hints, audio, success, teacher controls (doc 05 §6, doc 12 §C.3). */
 export function GameHost(props: GameHostProps) {
   const { level } = props.loaded;
   const { p } = useLocale();
+  // The chrome (HUD, banner, teacher bar) is drawn in screen pixels over the stage, through a portal (hud/chrome.ts).
+  const [chrome, setChrome] = useState<HTMLDivElement | null>(null);
+  // While the success overlay is up the stage (and the overlay in it) is drawn over the chrome: on a phone in landscape
+  // the overlay's page reaches the compact HUD's row of stones (the chrome is inert meanwhile).
+  const [overlayUp, setOverlayUp] = useState(false);
   return (
-    <div className={css.host} data-testid="game-host" data-mode={props.mode ?? 'play'} id="game-host">
+    <div className={css.host} data-testid="game-host" data-mode={props.mode ?? 'play'} data-enter={props.entrance} data-overlay={overlayUp || undefined} id="game-host">
       <Backdrop theme={((level.config as { theme?: string }).theme ?? 'meadow-morning') as ThemeId} animated={props.mode !== 'preview'} />
       <AudioScope engineId={level.engine}>
         <Stage label={p(level.title)}>
-          <HostInner {...props} />
+          <HostInner {...props} chrome={chrome} onOverlay={setOverlayUp} />
         </Stage>
       </AudioScope>
+      <div ref={setChrome} className={css.chrome} />
     </div>
   );
 }
 
-function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, bandStickers, onCompleted, onAbandoned, onNavigate, mode = 'play', renderSticker, fullscreen }: GameHostProps) {
+function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, bandStickers, onCompleted, onAbandoned, onNavigate, mode = 'play', renderSticker, fullscreen,
+  mascot = 'tup', gameStickers, chrome, onOverlay }: GameHostProps & { chrome: HTMLDivElement | null; onOverlay?(up: boolean): void }) {
   const { level, engine } = loaded;
   const preview = mode === 'preview';
   const { t } = useTranslation('game');
@@ -82,6 +114,7 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
   const autoOn = selectAutoHints(settings);
   const reduced = useReducedMotionSetting(settings.reducedMotion);
   const stage = useStage();
+  const lookup = useContext(AnchorLookup);
 
   const [session, sessionDispatch] = useReducer(sessionReducer<AnyState>, level.hints.length, initialSession);
   const sessionRef = useRef(session);
@@ -89,18 +122,29 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
   const queue = useEventQueue<AnyState, AnyEvent>(speed);
 
   const [banner, setBanner] = useState<{ mode: BannerMode; text: string }>({ mode: 'instruction', text: p(level.instruction.text) });
+  /**
+   * The hint on show, with its target (retargeted to the check control when every slot is filled). One rule for every
+   * game (review round 2): the hint's sentence is in its bubble only, beside what it is about; the banner keeps the
+   * instruction, so the same sentence is never shown twice.
+   */
+  const [bubble, setBubble] = useState<{ index: number; hint: HintSpec } | null>(null);
+  const hideBubble = useCallback(() => setBubble(null), []);
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Another line in the banner (a retry, a notice) takes the hint bubble away; the banner's return does too.
   const flashBanner = useCallback((mode: BannerMode, text: string) => {
     clearTimeout(bannerTimer.current);
     setBanner({ mode, text });
-    bannerTimer.current = setTimeout(() => setBanner({ mode: 'instruction', text: p(level.instruction.text) }), 4000);
+    setBubble(null);
+    bannerTimer.current = setTimeout(() => { setBanner({ mode: 'instruction', text: p(level.instruction.text) }); setBubble(null); }, 4000);
   }, [level, p]);
   useEffect(() => { setBanner({ mode: 'instruction', text: p(level.instruction.text) }); }, [locale]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [bubble, setBubble] = useState<number | null>(null);
   const [nudge, setNudge] = useState(false);
   const [teacher, setTeacher] = useState(false);
   const [overlay, setOverlay] = useState(false);
+  const overlayUp = overlay && session.phase === 'success';
+  useEffect(() => { onOverlay?.(overlayUp); }, [overlayUp, onOverlay]);
+  useEffect(() => () => onOverlay?.(false), [onOverlay]);
   const [gate, setGate] = useState(false);
   /** What the intro is waiting for, exposed to the end-to-end tests: the gate, or a skippable intro. */
   const [introStage, setIntroStage] = useState<'none' | 'gate' | 'skippable'>('none');
@@ -111,22 +155,41 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
   const introMode = useRef<'full' | 'quiet'>('full');
   const gatePassed = useRef(false);
   const completedOnce = useRef(false);
+  /** This level was solved in this visit: kept across „Din nou”, so a replay never claims a new sticker again. */
+  const solvedHere = useRef(false);
+  /** This success is a replay (solved before this visit, or already in it): read by the overlay's variant. */
+  const replay = useRef(false);
+  /** The success overlay is closing (an action was chosen): the host's own keys wait (R would race its action). */
+  const overlayClosing = useRef(false);
+  /** The demo was replayed for struggle in this attempt; and what the intro waits for while the demo plays. */
+  const demoReplayed = useRef(false);
+  const demoResolve = useRef<() => void>(() => {});
+  /** This success's lines, chosen once: the level's line (a variant) and the shared one after it. */
+  const celebration = useRef<{ line: string; shared: string } | null>(null);
+  // A voice script that arrives late (a change of language, a slow load) re-renders the captions drawn from it.
+  useSyncExternalStore(subscribeVoiceScript, voiceScriptVersion, voiceScriptVersion);
   const wasCompleted = useMemo(() => siblings.find((s) => s.id === level.id)?.completed ?? false, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { speaking } = useSyncSpeaking();
 
   // ---------------------------------------------------------------- hints
   const hintsRef = useRef<{ onIdle(ms: number): void } | null>(null);
   const idle = useIdleTimer(!preview && session.phase === 'playing' && !queue.busy && !teacher, (ms) => hintsRef.current?.onIdle(ms));
+  /** With every slot filled, any hint points at the engine's check control: nothing is left to place (hintTarget.ts). */
+  const hintTarget = useCallback((highlight: string): string => retargetHint(highlight, stage.element(), lookup), [stage, lookup]);
   const showHint = useCallback((index: number, automatic: boolean) => {
     const hint = level.hints[index];
     if (!hint) return;
-    setBubble(index);
-    flashBanner('hint', p(hint.text));
+    setBubble({ index, hint: { ...hint, highlight: hintTarget(hint.highlight) } });
+    // The banner goes back to the instruction (a retry's line may be on it); the bubble carries the hint's sentence,
+    // and the live region reads it (the bubble is decorative to assistive technology).
+    clearTimeout(bannerTimer.current);
+    setBanner({ mode: 'instruction', text: p(level.instruction.text) });
+    setLive(p(hint.text));
     audio.playSfx('sfx.hint');
     setTimeout(() => void audio.speak(hint.voice), 150);
     sessionDispatch({ type: 'HINT_SHOWN', index, automatic });
     idle.reset();
-  }, [level, flashBanner, p, idle]);
+  }, [level, p, idle, hintTarget]);
   const hints = useHints({
     hints: level.hints, autoOn,
     fired: () => sessionRef.current.hintsFired, cursor: () => sessionRef.current.hintCursor, attempt: () => sessionRef.current.attempt,
@@ -188,22 +251,32 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
       () => {
         sessionDispatch({ type: 'SHOW', state: step.state });
         setLive(engine.describe(step.state, level.config, locale));
-        if (engine.evaluate(step.state, level.config).solved) sessionDispatch({ type: 'SOLVED' });
-        else hints.checkStruggle();
+        if (engine.evaluate(step.state, level.config).solved) { sessionDispatch({ type: 'SOLVED' }); return; }
+        hints.checkStruggle();
+        // Still stuck after the hints: the level's demo plays again, once per attempt (silent; automatic hints only).
+        const a = sessionRef.current.attempt;
+        if (level.demo && autoOn && !demoReplayed.current && (a.movesSinceProgress >= DEMO_AGAIN.movesSinceProgress || a.failedRuns >= DEMO_AGAIN.failedRuns)) {
+          demoReplayed.current = true;
+          demoResolve.current = () => {};
+          setDemoActive(true);
+        }
       },
     );
-  }, [preview, engine, level, queue, stage, idle, hints, locale]);
+  }, [preview, engine, level, queue, stage, idle, hints, locale, autoOn]);
 
   const restart = useCallback(() => {
     if (sessionRef.current.phase !== 'playing' && sessionRef.current.phase !== 'success') return;
     queue.reset();
     audio.stopAll();
-    setOverlay(false); setBubble(null); setNudge(false); setTeacher(false);
+    setOverlay(false); setBubble(null); setNudge(false); setTeacher(false); setDemoActive(false);
     hints.resetAttempt();
     idle.reset();
     introMode.current = 'quiet';
     completedOnce.current = false;
     revealed.current = false;
+    demoReplayed.current = false;
+    overlayClosing.current = false;
+    celebration.current = null;
     setBanner({ mode: 'instruction', text: p(level.instruction.text) });
     sessionDispatch({ type: 'RESTART', state: engine.init(level.config) });
   }, [queue, hints, idle, engine, level, p]);
@@ -241,7 +314,6 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
     window.addEventListener('pointerdown', skip, { capture: true, once: true });
     return () => { window.removeEventListener('pointerdown', skip, { capture: true }); setIntroStage('none'); };
   }, [session.phase, session.sceneKey, gate]); // eslint-disable-line react-hooks/exhaustive-deps
-  const demoResolve = useRef<() => void>(() => {});
 
   const startFromGate = async () => {
     await audio.unlock();
@@ -252,25 +324,43 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
   // ---------------------------------------------------------------- success (doc 05 §6.7, doc 08 §6)
   useEffect(() => {
     if (session.phase !== 'success' || preview) return;
+    // A struggle demo still playing stops: the level is solved.
+    setDemoActive(false);
+    replay.current = wasCompleted || solvedHere.current;
+    solvedHere.current = true;
     if (!completedOnce.current) {
       completedOnce.current = true;
       const a = sessionRef.current.attempt;
       onCompleted({ moves: a.moves, runs: a.runs, retries: a.retries, hintsShown: a.hintsShown, restarts: a.restarts, durationMs: Math.round(performance.now() - a.startedAt) });
     }
+    if (!celebration.current) {
+      const a = sessionRef.current.attempt;
+      // Variety (games design): the level's line rotates through its variants; a solve with no retry and no hint gets
+      // a „perfect” line, and the third first-try solve in a row gets the streak line instead.
+      const flawless = a.retries === 0 && a.hintsShown === 0;
+      const streak = countStreak(flawless && a.restarts === 0);
+      const has = (id: string) => voiceText(id, locale) !== undefined;
+      const perfect = flawless ? audio.nextInGroup('shared.flawless', 3) : '';
+      const shared = streak >= 3 && has('shared.streak.1') ? 'shared.streak.1' : perfect && has(perfect) ? perfect : audio.nextInGroup('shared.success', 4);
+      celebration.current = { line: audio.nextVariant(level.success.voice), shared };
+    }
+    const { line, shared } = celebration.current;
     setBubble(null);
     hints.stopPulsing();
     audio.playSfx('sfx.success');
     // Doc 08 §6: V is the success line's length, capped at 3 s; with no file the caption stands for about 1.5 s.
-    const V = Math.min(3000, audio.lineDurationMs(level.success.voice) ?? 1500);
+    const V = Math.min(3000, audio.lineDurationMs(line) ?? 1500);
     const timers: ReturnType<typeof setTimeout>[] = [];
     timers.push(setTimeout(() => {
-      const caption = revealed.current ? voiceText(level.success.voice, locale) : undefined;
+      const caption = revealed.current ? voiceText(line, locale) : undefined;
       if (caption) { clearTimeout(bannerTimer.current); setBanner({ mode: 'notice', text: caption }); }
-      void audio.speak(level.success.voice, { enqueue: true });
+      void audio.speak(line, { enqueue: true });
     }, 400));
-    timers.push(setTimeout(() => void audio.speak(audio.nextInGroup('shared.success', 4), { enqueue: true }), 400 + V + 150));
+    timers.push(setTimeout(() => void audio.speak(shared, { enqueue: true }), 400 + V + 150));
     timers.push(setTimeout(() => {
-      if (confetti.current) fireConfetti(confetti.current, bandComplete || nextLevelId === null ? 'band' : 'level', { reduced, lowPerf: document.documentElement.dataset.perf === 'low' });
+      // the big burst for a band's end, the game's last level and the game's completion (the finale)
+      const finale = siblings.length > 0 && siblings.every((s) => s.id === level.id || s.completed);
+      if (confetti.current && document.documentElement.dataset.theme !== 'contrast') fireConfetti(confetti.current, bandComplete || nextLevelId === null || finale ? 'band' : 'level', { reduced, lowPerf: document.documentElement.dataset.perf === 'low' });
       audio.playSfx('sfx.confetti');
     }, 400 + V + 350));
     timers.push(setTimeout(() => setOverlay(true), Math.min(400 + V + 1250, 3500)));
@@ -291,22 +381,22 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------------------------------------------------------- shared keys (doc 05 §8.4)
-  const overlayPrimary = useRef<() => void>(() => {});
   useEffect(() => {
     if (preview) return;
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
-      if (e.key === 'Escape') { if (!document.fullscreenElement || teacher) setTeacher((v) => !v); }
-      else if (k === 'r') restart();
+      // The teacher bar is in the chrome, inert under the success overlay: Escape does nothing there.
+      if (e.key === 'Escape') { if (!overlayUp && (!document.fullscreenElement || teacher)) setTeacher((v) => !v); }
+      else if (k === 'r') { if (!overlayClosing.current) restart(); }
       else if (k === 'h' && sessionRef.current.phase === 'playing') hints.showNext();
       else if (k === 'm') settings.set('muted', !settings.muted);
-      else if (k === 'n' && overlay) overlayPrimary.current();
+      // N („Mai departe”) is the success overlay's own key: it goes through the overlay's closing.
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [preview, teacher, restart, hints, settings, overlay]);
+  }, [preview, teacher, restart, hints, settings, overlayUp]);
 
   // ---------------------------------------------------------------- render
   const Scene = engine.Scene;
@@ -314,6 +404,15 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
   const interactive = !preview && session.phase === 'playing' && !queue.busy && !teacher;
   // The first level after load measures the frame rate once (doc 11 §D.3.8).
   useEffect(() => { if (!preview && session.phase === 'playing') void samplePerfOnce(); }, [preview, session.phase]);
+  // A painted glade over the host's backdrop (art/glade) marks the host `data-glade`: the backdrop's ambient loops stop
+  // under it in every browser (the CSS used :has(), above the Firefox floor).
+  const hasScene = sceneState !== null;
+  useLayoutEffect(() => {
+    const host = stage.element()?.closest<HTMLElement>('[data-testid="game-host"]');
+    if (!host) return;
+    host.toggleAttribute('data-glade', !!stage.element()?.querySelector('[data-glade]'));
+    return () => host.removeAttribute('data-glade');
+  }, [stage, hasScene, session.sceneKey]);
   // Low-performance devices pause ambient loops while the event queue plays (doc 08 §8).
   useEffect(() => {
     const html = document.documentElement;
@@ -342,43 +441,78 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
     }
   };
 
-  const variant: 'level' | 'level-replay' | 'band' | 'game' = nextLevelId === null ? 'game' : bandComplete ? 'band' : wasCompleted ? 'level-replay' : 'level';
+  // The game's finale when every level of the game is done, this one included: the first time the game becomes complete,
+  // wherever that level is (a level skipped and solved last), and again on the last level. Past the last open level
+  // otherwise, „Mai departe” leads to the first level still to do, else to the game's page. A level solved before (or
+  // already in this visit, then „Din nou”) is a replay: no new sticker.
+  const allDone = siblings.length > 0 && siblings.every((s) => s.id === level.id || s.completed);
+  const solvedBefore = replay.current;
+  const variant: 'level' | 'level-replay' | 'band' | 'game' = allDone && (nextLevelId === null || !solvedBefore) ? 'game'
+    : bandComplete ? 'band' : solvedBefore ? 'level-replay' : 'level';
+  const onward = nextLevelId ?? siblings.find((s) => s.id !== level.id && !s.completed && !s.locked)?.id ?? null;
   const primary = variant === 'game'
     ? { label: t('success.album'), icon: 'sticker' as const, onSelect: () => onNavigate('album') }
-    : { label: t('success.next'), icon: 'next' as const, onSelect: () => { void audio.speak('shared.next'); onNavigate({ levelId: nextLevelId! }); } };
-  overlayPrimary.current = primary.onSelect;
+    : { label: t('success.next'), icon: 'next' as const, onSelect: () => { void audio.speak('shared.next'); onNavigate(onward ? { levelId: onward } : 'exit'); } };
+  const secondary = variant === 'game'
+    ? { label: t('success.games'), icon: 'home' as const, onSelect: () => onNavigate('games') }
+    : { label: t('success.again'), icon: 'restart' as const, onSelect: restart };
+  const friends = [mascot, mascot === 'martinel' ? 'tup' : 'martinel'];
+  /** The current level's stone in the HUD, in stage units: „Mai departe” shrinks the sticker into it. */
+  const stone = () => {
+    const el = chrome?.querySelector<HTMLElement>('[data-hud-stones] [data-state="current"]');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const c = stage.toStage(r.left + r.width / 2, r.top + r.height / 2);
+    return { x: c.x, y: c.y, size: Math.max(r.width, r.height) / stage.scale };
+  };
+  const m = useChromeMetrics(chrome, stage.scale, settings.classroomMode);
+  const marks = renderSticker ? Object.fromEntries(siblings.filter((s) => s.completed && s.sticker && s.id !== level.id).map((s) => [s.order, renderSticker(s.sticker!, 24)])) : undefined;
+  // At least 16 CSS px everywhere (children of 3–6 read along with an adult): the compact banner has two lines and
+  // a smaller head and padding (InstructionBanner.module.css) so the words keep their size.
+  const bannerPx = m.compact ? Math.min(22, Math.max(18, Math.round(m.B * 0.36))) : Math.max(16, Math.round(44 * stage.scale));
 
   return (
     <>
-      {sceneState !== null && (
-        <Scene key={session.sceneKey} level={level} state={sceneState} interactive={interactive} busy={queue.busy}
-          dispatch={dispatch} registerDirector={registerDirector} />
-      )}
+      {/* Under the success overlay (a modal dialog) the scene and the chrome are inert: no taps, no Tab stops. */}
+      <div className={css.scene} inert={overlayUp}>
+        {sceneState !== null && (
+          <Scene key={session.sceneKey} level={level} state={sceneState} interactive={interactive} busy={queue.busy}
+            dispatch={dispatch} registerDirector={registerDirector} />
+        )}
+      </div>
       {!preview && (
         <>
-          <Hud order={order} title={p(level.title)} total={siblings.length || 1} done={done} minimal={session.phase === 'loading'}
-            hintPulse={hints.pulse} hintPulsing={hints.pulsing} muted={settings.muted} soundAvailable={!audio.locked || !gatePassed.current}
-            onExit={() => onNavigate('exit')} onHint={() => { if (session.phase === 'playing') hints.showNext(); }}
-            onToggleSound={() => settings.set('muted', !settings.muted)} onRestart={restart} onOpenTeacherBar={() => setTeacher(true)} />
-          {session.phase !== 'loading' && session.phase !== 'error' && (
-            <InstructionBanner mode={banner.mode} text={banner.text} speaking={!!speaking} voiceOn={settings.voiceEnabled && !settings.muted}
-              onReplay={() => { setBanner({ mode: 'instruction', text: p(level.instruction.text) }); void audio.speak(level.instruction.voice); }} />
+          {chrome && createPortal(
+            <div className={css.chromeRoot} style={m.vars} data-compact={m.compact || undefined} data-phase={overlay ? 'success' : session.phase} inert={overlayUp}>
+              <Hud order={order} title={p(level.title)} total={siblings.length || 1} done={done} minimal={session.phase === 'loading'} size={m.B} mascot={mascot} marks={marks}
+                hintPulse={hints.pulse} hintPulsing={hints.pulsing} muted={settings.muted} soundAvailable={!audio.locked || !gatePassed.current}
+                onExit={() => onNavigate('exit')} onHint={() => { if (session.phase === 'playing') hints.showNext(); }}
+                onToggleSound={() => settings.set('muted', !settings.muted)} onRestart={restart} onOpenTeacherBar={() => setTeacher(true)} />
+              {session.phase !== 'loading' && session.phase !== 'error' && (
+                <InstructionBanner mode={banner.mode} text={banner.text} speaking={!!speaking} voiceOn={settings.voiceEnabled && !settings.muted}
+                  mascot={mascot} fontPx={bannerPx} compact={m.compact}
+                  onReplay={() => { setBanner({ mode: 'instruction', text: p(level.instruction.text) }); void audio.speak(level.instruction.voice); }} />
+              )}
+              <TeacherBar open={teacher} onClose={() => setTeacher(false)} levels={siblings} currentId={level.id} size={m.B}
+                onPickLevel={(id) => onNavigate({ levelId: id })} onAction={teacherAction} onSpeed={(v) => settings.set('speed', v)}
+                canPrevious={!!previousId} canNext={!!nextOpenId} onLocked={() => void audio.speak('shared.locked')}
+                muted={settings.muted} voiceEnabled={settings.voiceEnabled} speed={settings.speed}
+                fullscreen={fs.status} classroom={settings.classroomMode} />
+            </div>,
+            chrome,
           )}
-          <HintBubble hint={bubble === null ? null : level.hints[bubble] ?? null} text={bubble === null ? '' : p(level.hints[bubble]!.text)} onDone={() => setBubble(null)} />
+          <HintBubble hint={bubble?.hint ?? null} text={bubble ? p(bubble.hint.text) : ''} onDone={hideBubble} />
           <RetryNudge visible={nudge} />
-          {gate && <StartGate onStart={() => void startFromGate()} />}
-          <TeacherBar open={teacher} onClose={() => setTeacher(false)} levels={siblings} currentId={level.id}
-            onPickLevel={(id) => onNavigate({ levelId: id })} onAction={teacherAction} onSpeed={(v) => settings.set('speed', v)}
-            canPrevious={!!previousId} canNext={!!nextOpenId} onLocked={() => void audio.speak('shared.locked')}
-            muted={settings.muted} voiceEnabled={settings.voiceEnabled} speed={settings.speed}
-            fullscreen={fs.status} classroom={settings.classroomMode} />
-          {overlay && session.phase === 'success' && (
+          {gate && <StartGate mascot={mascot} onStart={() => void startFromGate()} />}
+          {overlayUp && (
             <SuccessOverlay variant={variant} renderSticker={renderSticker} sticker={level.success.sticker} reduced={reduced}
-              bandStickers={variant === 'band' ? bandStickers : undefined}
+              shiny={session.attempt.retries === 0 && session.attempt.hintsShown === 0} onLeave={() => { overlayClosing.current = true; }}
+              bandStickers={variant === 'band' ? bandStickers : variant === 'game' ? gameStickers : undefined} mascots={friends} stone={stone}
+              tertiary={variant === 'band' ? { label: t('success.album'), icon: 'sticker', onSelect: () => onNavigate('album') } : undefined}
               onStickerLanded={() => audio.playSfx('sfx.sticker')}
               title={variant === 'band' ? t('success.bandTitle', { band: bandLabels?.current ?? '' }) : variant === 'game' ? t('success.gameTitle') : t('success.title')}
               caption={variant === 'band' ? t('success.bandCaption', { next: bandLabels?.next ?? '' }) : variant === 'game' ? t('success.gameCaption') : variant === 'level-replay' ? t('success.replay') : t('success.newSticker')}
-              primary={primary} secondary={{ label: t('success.again'), icon: 'restart', onSelect: restart }} />
+              primary={primary} secondary={secondary} />
           )}
           <ConfettiCanvas ref={confetti} />
           <div className="visually-hidden" aria-live="polite" data-testid="live-region">{live}</div>

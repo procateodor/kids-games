@@ -4,7 +4,12 @@ import { Icon, type IconName } from './icons/Icon';
 import { usePressed } from './usePressed';
 import css from './Button.module.css';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'destructive' | 'success';
+/**
+ * `sun` is the landing's main action (D-098 „Intră în poiană”, D-102): the sun-yellow face, its icon in a white disc, a
+ * pill, a soft shadow on the sky; icon-only it is a round sun disc (a game tile's play button). `glass` is the frosted
+ * control over scenery (header, cap); a `quiet` button inside `[data-on-scene]` turns to the same glass.
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'destructive' | 'success' | 'sun' | 'glass';
 export type ButtonSize = 'lg' | 'md' | 'sm';
 
 /** Class names of a button, so that a trigger rendered by the primitives library looks the same (doc 12 §A.1). */
@@ -39,7 +44,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   icon: IconName;
   variant?: ButtonVariant;
-  size?: 'lg' | 'md';
+  /** lg 72 px, md 56 px (72 in classroom mode); `xl` 64 px is the round sun play disc of a tile. */
+  size?: 'xl' | 'lg' | 'md';
   'aria-label': string;
 }
 
@@ -51,10 +57,10 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   return (
     <button
       ref={ref} type={type}
-      className={clsx(css.button, css[variant], css.iconOnly, size === 'lg' ? css.iconLg : css.iconMd, className)}
+      className={clsx(css.button, css[variant], css.iconOnly, size === 'lg' ? css.iconLg : size === 'xl' ? css.iconXl : css.iconMd, className)}
       {...pressed} {...rest}
     >
-      <Icon name={icon} size={size === 'lg' ? 36 : 28} />
+      <Icon name={icon} size={size === 'md' ? 28 : 32} />
     </button>
   );
 });

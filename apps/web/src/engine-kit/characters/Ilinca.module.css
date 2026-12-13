@@ -1,0 +1,13 @@
+/* Ilinca's poses (doc 08 §4), loaded with her drawing; durations scale with --k; reduced motion stops loops (global.css). */
+.ilinca [data-part^='antenna'] { animation: sway calc(2600ms * var(--k, 1)) ease-in-out infinite alternate; }
+:global([data-pose='think']) .ilinca [data-part^='brow'] { opacity: 1; }
+:global([data-pose='think']) .ilinca [data-part='head-group'] { rotate: -10deg; }
+/* „Hopa”: her antennae droop outwards and stop swaying while she wonders (a still pose: it holds under reduced motion) */
+:global([data-pose='think']) .ilinca [data-part='antenna-left'] { animation: none; rotate: -24deg; }
+:global([data-pose='think']) .ilinca [data-part='antenna-right'] { animation: none; rotate: 24deg; }
+:global([data-pose='cheer']) .ilinca [data-part^='antenna'], :global([data-pose='clap']) .ilinca [data-part^='antenna'] { animation-duration: calc(240ms * var(--k, 1)); }
+:global([data-pose='cheer']) .ilinca [data-part^='segment'] { animation: bob calc(300ms * var(--k, 1)) ease-in-out infinite alternate; }
+:global([data-pose='talk']) .ilinca [data-shape='open'], :global([data-pose='nibble']) .ilinca [data-shape='open'] { display: inline; animation: chew calc(320ms * var(--k, 1)) steps(1) infinite; }
+@keyframes sway { from { rotate: -9deg; } to { rotate: 9deg; } }
+@keyframes bob { to { translate: 0 -5px; } }
+@keyframes chew { 50% { opacity: 0; } }

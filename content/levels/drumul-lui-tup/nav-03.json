@@ -55,6 +55,17 @@
       },
       "voice": "nav-03.hint-1",
       "highlight": "goal"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 7
+      },
+      "text": {
+        "ro": "Morcovul e în dreapta. Apasă săgeata spre dreapta.",
+        "en": "The carrot is on the right. Press the right arrow."
+      },
+      "voice": "nav-03.hint-2",
+      "highlight": "command:right"
     }
   ],
   "success": {

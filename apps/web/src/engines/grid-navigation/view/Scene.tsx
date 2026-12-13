@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import type { SceneProps } from '@/engine-kit/types';
+import type { LocalizedText, SceneProps } from '@/engine-kit/types';
 import { useStage } from '@/engine-kit/stage/StageContext';
 import { bindAudio } from '@/engine-kit/stage/play';
 import { useAnchor } from '@/engine-kit/anchors/AnchorRegistry';
@@ -18,12 +18,16 @@ import { parseMap } from '../logic/parseMap';
 import { describe } from '../logic/describe';
 import { cmdKey, type Cell, type Command, type NavAction, type NavEvent, type NavState } from '../logic/types';
 import { navDirector, type NavCtx } from './director';
-import { DPAD, feetAt, layoutFor, PALETTE, PALETTE_ORDER, RUN, slotRect } from './layout';
-import { BurrowArt, CarrotArt, ObstacleArt, TileArt } from './art';
+import { GladeScene, gladeTime } from '@/art/glade';
+import { DOCK, DPAD, feetAt, layoutFor, PAD_BTN, PALETTE, PALETTE_ORDER, RUN, slotRect, TRACK, type PadLayout } from './layout';
+import { BurrowArt, CarrotArt, cellSeed, NavDefs, ObstacleArt, TileArt, TrailArt } from './art';
+import { playFx } from './fx';
 import { CommandArt } from './CommandBlock';
 import css from './Scene.module.css';
 
 type Props = SceneProps<NavConfig, NavState, NavAction, NavEvent>;
+/** The leaf's words, kept with the engine (a lazy chunk) rather than in the shared catalogue, like a level's own texts. */
+const SHORTEST: LocalizedText = { ro: 'Drumul cel mai scurt', en: 'The shortest way' };
 
 /** „Drumul lui Țup”: board, Țup, goal and carrots; the D-pad (direct) or the plan, palette and Run (program). */
 export function Scene({ level, state, interactive, busy, dispatch, registerDirector }: Props) {
@@ -36,6 +40,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const audioApi = useAudio();
   const stage = useStage();
   const c = layout.cell;
+  const p = `nv${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   // Țup's position is director-owned (doc 06 §4.1): set from state on mount and whenever the queue is idle.
   const start = feetAt(layout, state.actor);
@@ -57,13 +62,14 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const [active, setActive] = useState<number | null>(null);
   const [done, setDone] = useState(0);
   const [running, setRunning] = useState(false);
-  const [paws, setPaws] = useState<Cell[]>([]);
+  const [trail, setTrail] = useState<Cell[]>([]);
   useEffect(() => { if (!busy) { setRunning(false); setActive(null); } }, [busy]);
   const [oneShot, setOneShot] = useState<TupPose | null>(null);
   const poseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(poseTimer.current), []);
   const tupPose: TupPose = oneShot ?? (state.status === 'won' ? 'cheer' : audioApi.speaking ? 'talk' : 'idle');
   const root = useRef<HTMLDivElement>(null);
+  const fxLayer = useRef<HTMLDivElement>(null);
   const el = useCallback((id: string) => root.current?.querySelector<HTMLElement>(`[data-el="${CSS.escape(id)}"]`) ?? null, []);
 
   const ctxRef = useRef<Omit<NavCtx, 'audio'>>(null as never);
@@ -74,7 +80,13 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
       setOneShot(p);
       if (p) poseTimer.current = setTimeout(() => setOneShot(null), ms * env.speed);
     },
-    addPaw: (cell) => setPaws((p) => [...p, cell].slice(-30)),
+    addTrail: (cell) => setTrail((t) => (t.some((x) => x.col === cell.col && x.row === cell.row) ? t : [...t, cell])),
+    fx: (kind, x, y) => (env.reduced ? Promise.resolve() : playFx(fxLayer.current, kind, x, y, c, env.speed, env.lowPerf)),
+    rustle: (cell) => {
+      if (env.reduced) return;
+      root.current?.querySelector(`[data-tile="${cell.col},${cell.row}"] [data-tuft]`)
+        ?.animate([{ rotate: '0deg' }, { rotate: '-9deg' }, { rotate: '7deg' }, { rotate: '0deg' }], { duration: 360 * env.speed, easing: 'ease-out' });
+    },
     pulse: (id) => {
       const target = id === 'slots' ? root.current?.querySelectorAll<HTMLElement>('[data-empty-slot]') : root.current?.querySelectorAll<HTMLElement>(`[data-pulse="${id}"]`);
       target?.forEach((n, i) => n.animate([{ scale: 1 }, { scale: 1.08 }, { scale: 1 }], { duration: 300, delay: i * 40 }));
@@ -114,29 +126,39 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const tupAnchor = useAnchor('actor');
   const mascotAnchor = useAnchor('mascot');
   const trackAnchor = useAnchor('track');
+  // Optional mastery, never a loss (games design, doc 01 §5.1): a won plan as short as the shortest one earns a leaf.
+  const minCommands = useMemo(() => {
+    const v = (level.verified as { minCommands?: unknown } | undefined)?.minCommands;
+    return typeof v === 'number' ? v : null;
+  }, [level]);
+  const shortest = config.control.mode === 'program' && state.status === 'won' && minCommands !== null && state.program.length === minCommands;
 
   return (
     <div ref={root} className={css.scene} data-mode={config.control.mode}>
+      <GladeScene time={gladeTime(config.theme)} scale={stage.scale} />
+      <NavDefs p={p} />
       {/* the board */}
       <div className={css.board} role="img" aria-label={describe(state, config, locale)}
-        style={{ left: layout.origin.x - 12, top: layout.origin.y - 4, width: layout.cols * c + 24, height: layout.rows * c + 24 }} />
+        style={{ left: layout.origin.x - 14, top: layout.origin.y - 6, width: layout.cols * c + 28, height: layout.rows * c + 28 }} />
       {config.map.flatMap((row, r) => [...row].map((ch, col) => {
         const kind = pm.blocked[`${col},${r}`];
         const x = layout.origin.x + col * c;
         const y = layout.origin.y + r * c;
         return (
-          <CellView key={`${col},${r}`} x={x} y={y} c={c} col={col} row={r} kind={ch === '_' ? 'void' : kind}
+          <CellView key={`${col},${r}`} x={x} y={y} c={c} col={col} row={r} kind={ch === '_' ? 'void' : kind} p={p}
             alt={(col + r) % 2 === 1} startMarker={ch === 'S' && actorAway} />
         );
       }))}
-      {paws.map((p, i) => {
-        const q = { x: layout.origin.x + (p.col + 0.5) * c, y: layout.origin.y + (p.row + 0.5) * c };
-        return <span key={i} className={css.paw} style={{ left: q.x - 0.09 * c, top: q.y - 0.05 * c, width: 0.18 * c, height: 0.18 * c }} />;
-      })}
+      {trail.map((q, i) => (
+        <span key={`${q.col},${q.row}`} aria-hidden="true"
+          style={{ position: 'absolute', pointerEvents: 'none', left: layout.origin.x + (q.col + 0.14) * c, top: layout.origin.y + (q.row + 0.5) * c, width: 0.72 * c, height: 0.36 * c, zIndex: q.row }}>
+          <TrailArt p={p} turn={((i * 37) % 30) - 15} />
+        </span>
+      ))}
       {/* goal and carrots */}
-      <GoalView kind={pm.goal.kind} cell={pm.goal} layout={layout} missing={missing} needAll={config.rules.collectAllBeforeGoal && pm.collectibles.length > 0} />
+      <GoalView kind={pm.goal.kind} cell={pm.goal} layout={layout} missing={missing} p={p} needAll={config.rules.collectAllBeforeGoal && pm.collectibles.length > 0} />
       {pm.collectibles.map((cell, i) => (
-        <Collectible key={i} index={i} cell={cell} c={c} origin={layout.origin} collected={state.collected[i] ?? false}
+        <Collectible key={i} index={i} cell={cell} c={c} origin={layout.origin} collected={state.collected[i] ?? false} p={p}
           signOffset={{ x: (pm.goal.col - cell.col) * c + 0.35 * c, y: (pm.goal.row - cell.row) * c - 0.35 * c }} speed={env.speed} />
       ))}
       {/* Țup */}
@@ -149,26 +171,30 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
           </motion.div>
         </motion.div>
       </motion.div>
+      <div ref={fxLayer} aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: 60, pointerEvents: 'none' }} />
 
-      {config.control.mode === 'direct' ? (
-        <div className={css.dpadPlate} data-testid="dpad">
+      {layout.pad ? (
+        <Pad pad={layout.pad} label={t('nav.dpad')}>
           {config.control.palette.map((cmd) => (
-            <PadButton key={cmd.dir} command={cmd} label={arrowLabel(cmd)} disabled={!interactive} onTap={() => dispatch({ type: 'move', command: cmd })} />
+            <PadButton key={cmd.dir} command={cmd} at={layout.pad!.buttons[cmd.dir]!} label={arrowLabel(cmd)} disabled={!interactive}
+              onTap={() => dispatch({ type: 'move', command: cmd })} />
           ))}
-        </div>
+        </Pad>
       ) : (
         <>
-          <div ref={trackAnchor} className={css.trackPlate} data-running={running || undefined} />
+          <div ref={trackAnchor} className={css.trackPlate} data-running={running || undefined}
+            style={{ left: TRACK.x, top: TRACK.y, width: TRACK.w, height: TRACK.h }} />
           <ol className={css.track} aria-label={t('nav.track')} data-running={running || undefined} data-el="track">
             {Array.from({ length: config.control.slots ?? 0 }, (_, i) => {
               const cmd = state.program[i];
               const r = slotRect(i);
               const failed = state.lastRun?.outcome === 'bumped' && state.lastRun.failedIndex === i;
+              const unused = state.lastRun?.unusedFrom !== undefined && i >= state.lastRun.unusedFrom;
               return (
                 <li key={i}>
                   {cmd ? (
-                    <TrackBlock index={i} command={cmd} rect={r} label={t('nav.slot', { n: i + 1, arrow: arrowLabel(cmd) })}
-                      mark={active === i ? 'active' : failed ? 'failed' : null} dim={running && i < done && active !== i}
+                    <TrackBlock index={i} command={cmd} rect={r} label={t(unused ? 'nav.slotUnused' : 'nav.slot', { n: i + 1, arrow: arrowLabel(cmd) })}
+                      mark={active === i ? 'active' : failed ? 'failed' : null} dim={running && i < done && active !== i} unused={unused}
                       disabled={!interactive} onTap={() => dispatch({ type: 'removeAt', index: i })} />
                   ) : (
                     <EmptySlot index={i} rect={r} label={t('nav.slotEmpty', { n: i + 1 })} />
@@ -181,10 +207,16 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
             const r = slotRect(i);
             return { id: `slot:${i}`, rect: { x: r.x, y: r.y, w: r.w, h: r.h }, magnet: 24, accepts: () => true, look: 'slot' as const, label: t('nav.dropOn', { n: i + 1 }) };
           })} />
+          {shortest && (
+            <span className={css.leaf} role="img" aria-label={SHORTEST[locale]} data-testid="shortest-leaf"
+              style={{ left: RUN.x - 330, top: TRACK.y + (TRACK.h - 64) / 2 }}>
+              <LeafArt /><span>{SHORTEST[locale]}</span>
+            </span>
+          )}
           <StageButton rect={RUN} target="primary" variant="success" icon="play" iconSize={56} ariaLabel={t('nav.run')} anchor="run" disabled={!interactive}
             onTap={() => dispatch({ type: 'run' })} data-testid="run-button" className={running ? css.runRunning : undefined} />
           <span data-pulse="run" className={css.runPulse} style={{ left: RUN.x, top: RUN.y, width: RUN.w, height: RUN.h }} />
-          <div className={css.dock} data-running={running || undefined} />
+          <div className={css.dock} data-running={running || undefined} style={{ left: DOCK.x, top: DOCK.y, width: DOCK.w, height: DOCK.h }} />
           <div className={css.palette} role="group" aria-label={t('nav.palette')} data-running={running || undefined}>
             {paletteOrder(config.control.palette).map((cmd, i) => {
               const full = state.program.length >= (config.control.slots ?? 0);
@@ -215,26 +247,26 @@ function paletteOrder(palette: Command[]): Command[] {
   return [...singles, ...palette.filter((p) => p.times > 1)];
 }
 
-function CellView({ x, y, c, col, row, kind, alt, startMarker }: { x: number; y: number; c: number; col: number; row: number; kind?: string; alt: boolean; startMarker: boolean }) {
+function CellView({ x, y, c, col, row, kind, alt, startMarker, p }: { x: number; y: number; c: number; col: number; row: number; kind?: string; alt: boolean; startMarker: boolean; p: string }) {
   const anchor = useAnchor(kind ? undefined : `cell:${col},${row}`);
   if (kind === 'void') return null;
   return (
     <>
-      <div ref={anchor} className={css.tile} style={{ left: x, top: y, width: c, height: c, zIndex: row }} aria-hidden="true">
-        {kind === 'pond' ? <ObstacleArt kind="pond" /> : <TileArt alt={alt} />}
+      <div ref={anchor} className={css.tile} data-tile={`${col},${row}`} style={{ left: x, top: y, width: c, height: c, zIndex: row }} aria-hidden="true">
+        {kind === 'pond' ? <ObstacleArt kind="pond" p={p} /> : <TileArt alt={alt} p={p} seed={kind ? 1 : cellSeed(col, row)} />}
         {startMarker && <span className={css.startMarker} />}
       </div>
       {kind && kind !== 'pond' && (
         <div data-el={`obstacle:${col},${row}`} className={css.obstacle} aria-hidden="true"
-          style={{ left: x + 0.1 * c, top: y + 0.05 * c, width: 0.8 * c, height: 0.8 * c, zIndex: 10 + row }}>
-          <ObstacleArt kind={kind as 'rock'} />
+          style={{ left: x + 0.08 * c, top: y + 0.02 * c, width: 0.84 * c, height: 0.84 * c, zIndex: 10 + row }}>
+          <ObstacleArt kind={kind as 'rock'} p={p} />
         </div>
       )}
     </>
   );
 }
 
-function GoalView({ kind, cell, layout, missing, needAll }: { kind: 'carrot' | 'burrow'; cell: Cell; layout: ReturnType<typeof layoutFor>; missing: number; needAll: boolean }) {
+function GoalView({ kind, cell, layout, missing, needAll, p }: { kind: 'carrot' | 'burrow'; cell: Cell; layout: ReturnType<typeof layoutFor>; missing: number; needAll: boolean; p: string }) {
   const anchor = useAnchor('goal');
   const c = layout.cell;
   const x = layout.origin.x + cell.col * c;
@@ -243,7 +275,7 @@ function GoalView({ kind, cell, layout, missing, needAll }: { kind: 'carrot' | '
   return (
     <div ref={anchor} data-el="goal" className={css.goal} aria-hidden="true" data-testid="goal"
       style={{ left: x + (c - size.w) / 2, top: y + c * 0.5 - size.h * 0.55, width: size.w, height: size.h, zIndex: 9 + cell.row }}>
-      {kind === 'carrot' ? <CarrotArt /> : <BurrowArt />}
+      {kind === 'carrot' ? <CarrotArt p={p} /> : <BurrowArt p={p} />}
       {kind === 'burrow' && needAll && (
         <span className={css.sign} style={{ width: 0.26 * c, height: 0.26 * c, fontSize: 0.18 * c }} data-testid="burrow-sign">{missing > 0 ? missing : '✓'}</span>
       )}
@@ -251,8 +283,8 @@ function GoalView({ kind, cell, layout, missing, needAll }: { kind: 'carrot' | '
   );
 }
 
-function Collectible({ index, cell, c, origin, collected, signOffset, speed }: {
-  index: number; cell: Cell; c: number; origin: { x: number; y: number }; collected: boolean; signOffset: { x: number; y: number }; speed: number;
+function Collectible({ index, cell, c, origin, collected, signOffset, speed, p }: {
+  index: number; cell: Cell; c: number; origin: { x: number; y: number }; collected: boolean; signOffset: { x: number; y: number }; speed: number; p: string;
 }) {
   const anchor = useAnchor(`collectible:${index}`);
   return (
@@ -262,26 +294,61 @@ function Collectible({ index, cell, c, origin, collected, signOffset, speed }: {
       animate={collected
         ? { scale: [1, 1.3, 0.4], opacity: [1, 1, 0], x: [0, 0, signOffset.x], y: [0, -0.2 * c, signOffset.y], transition: { duration: 0.52 * speed, times: [0, 0.2, 1] } }
         : { scale: 1, opacity: 1, x: 0, y: 0, transition: { duration: 0.26 * speed, delay: 0.08 * index } }}>
-      <CarrotArt />
+      <CarrotArt p={p} />
     </motion.div>
   );
 }
 
-function PadButton({ command, label, disabled, onTap }: { command: Command; label: string; disabled: boolean; onTap(): void }) {
+/** The arrows' plates (layout.ts): a plus-shaped D-pad, or a round stone under each arrow at the board's edge. */
+function Pad({ pad, label, children }: { pad: PadLayout; label: string; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={label} data-testid="dpad" data-kind={pad.kind} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+      {pad.plates.map((b, i) => (
+        <span key={i} className={css.padPlate} aria-hidden="true" style={{ left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: pad.kind === 'beside' ? '50%' : 40 }} />
+      ))}
+      {pad.kind === 'cross' && pad.plates.length > 1 && <PawMark />}
+      {children}
+    </div>
+  );
+}
+
+function PawMark() {
+  return (
+    <svg viewBox="-20 -20 40 40" width="56" height="56" aria-hidden="true"
+      style={{ position: 'absolute', left: DPAD.x - 28, top: DPAD.y - 28, color: 'var(--plate-edge)' }}>
+      <ellipse cx="0" cy="6" rx="9" ry="7.5" fill="currentColor" />
+      <circle cx="-9" cy="-5" r="4" fill="currentColor" /><circle cx="-3" cy="-11" r="4" fill="currentColor" />
+      <circle cx="4" cy="-11" r="4" fill="currentColor" /><circle cx="10" cy="-5" r="4" fill="currentColor" />
+    </svg>
+  );
+}
+
+function PadButton({ command, at, label, disabled, onTap }: { command: Command; at: { x: number; y: number }; label: string; disabled: boolean; onTap(): void }) {
   const tap = useTap(onTap, { disabled });
   const anchor = useAnchor(`command:${cmdKey(command)}`);
-  const p = DPAD[command.dir];
   return (
     <button ref={anchor} type="button" className={css.padButton} aria-label={label} aria-disabled={disabled || undefined}
-      data-testid={`command-block-${cmdKey(command)}`} data-target="primary" data-hit={12} style={{ left: p.x - 64, top: p.y - 64 }} {...tap}>
+      data-testid={`command-block-${cmdKey(command)}`} data-target="primary" data-hit={12}
+      style={{ left: at.x - PAD_BTN / 2, top: at.y - PAD_BTN / 2 }} {...tap}>
       <CommandArt command={command} size={128} />
     </button>
   );
 }
 
-function TrackBlock({ index, command, rect, label, mark, dim, disabled, onTap }: {
+/** A leaf of the meadow: the shortest way was found (no score, no stars; games design „Optional mastery”). */
+function LeafArt() {
+  return (
+    <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+      <path d="M8 40 C8 18 22 6 42 6 C42 28 30 42 8 40 Z" fill="var(--leaf-500)" />
+      <path d="M8 40 C8 18 22 6 42 6 C36 16 24 30 8 40 Z" fill="var(--grass-400)" />
+      <path d="M10 38 C20 28 28 20 38 10" stroke="var(--grass-700)" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function TrackBlock({ index, command, rect, label, mark, dim, unused, disabled, onTap }: {
   index: number; command: Command; rect: { x: number; y: number; w: number; h: number }; label: string;
-  mark: 'active' | 'failed' | null; dim: boolean; disabled: boolean; onTap(): void;
+  mark: 'active' | 'failed' | null; dim: boolean; unused: boolean; disabled: boolean; onTap(): void;
 }) {
   const tap = useTap(onTap, { disabled });
   const anchor = useAnchor(`slot:${index}`);
@@ -289,7 +356,8 @@ function TrackBlock({ index, command, rect, label, mark, dim, disabled, onTap }:
   return (
     <button type="button" ref={(e) => { anchor(e); flip.register(`block:${index}`, e); }} data-el={`block:${index}`} data-pulse="blocks"
       className={css.trackBlock} aria-label={label} aria-disabled={disabled || undefined} data-testid={`track-block-${index}`} data-target="object" data-hit={10}
-      style={{ left: rect.x + 4, top: rect.y + 4, opacity: dim ? 0.6 : 1 }} {...tap}>
+      data-unused={unused || undefined}
+      style={{ left: rect.x + 4, top: rect.y + 4, opacity: unused ? 0.45 : dim ? 0.6 : 1, filter: unused ? 'grayscale(1)' : undefined }} {...tap}>
       <CommandArt command={command} size={96} mark={mark} />
     </button>
   );

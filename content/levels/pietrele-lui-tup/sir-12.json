@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-12",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 12,
+  "access": "plus",
+  "title": {
+    "ro": "Înapoi din zece în zece",
+    "en": "Back in tens"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.1.4",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c1.1.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea înapoi din 10 în 10, de la 90 la 40.",
+      "en": "Counting back in tens, from 90 to 40."
+    },
+    "newConcept": {
+      "ro": "Un șir care scade: fiecare piatră are cu zece mai puțin.",
+      "en": "A falling row: each stone is ten less."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 7 (înapoi) și nivelul 11 (din cinci în cinci).",
+      "en": "Level 7 (backwards) and level 11 (fives)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Numerele scad din zece în zece. Ce lipsește?",
+      "en": "The numbers go down in tens. What’s missing?"
+    },
+    "voice": "sir-12.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Numerele scad cu zece: 90, 80, 70…",
+        "en": "The numbers go down by ten: 90, 80, 70…"
+      },
+      "voice": "sir-12.hint-1",
+      "highlight": "stone:2"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "După 50 vine 40.",
+        "en": "After 50 comes 40."
+      },
+      "voice": "sir-12.hint-2",
+      "highlight": "tile:1"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "stone/mint"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        90,
+        80,
+        70,
+        60,
+        50,
+        40
+      ],
+      "hidden": [
+        2,
+        5
+      ],
+      "decoys": [],
+      "tray": [
+        70,
+        40,
+        30,
+        75
+      ],
+      "show": "numerals",
+      "arcs": "none",
+      "checking": "on-request"
+    }
+  },
+  "verified": {
+    "step": -10,
+    "answers": [
+      70,
+      40
+    ]
+  }
+}

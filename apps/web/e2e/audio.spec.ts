@@ -95,15 +95,18 @@ test('reduced motion: no element animates for longer than 200 ms', async ({ page
 test.describe('audio log', () => {
   test.skip(({ browserName }) => browserName !== 'chromium');
 
-  test('success order: sfx.success → the level line → shared.success.*', async ({ page }) => {
+  test('success order: sfx.success → the level line → the shared line', async ({ page }) => {
     await openLevel(page, NAV, 'nav-01');
     await playNavScript(page, navScript('nav-01'));
     await success(page);
-    await expect.poll(async () => (await audioLog(page)).some((id) => id.startsWith('shared.success.'))).toBe(true);
+    // The shared line after the level's: a success line, or (a solve with no retry and no hint, as here) a „perfect”
+    // line, or on the third first-try solve in a row the streak line (GameHost, games design: variety).
+    const shared = (id: string) => /^shared\.(success|flawless|streak)\./.test(id);
+    await expect.poll(async () => (await audioLog(page)).some(shared)).toBe(true);
     const log = await audioLog(page);
     const a = log.indexOf('sfx.success');
-    const b = log.indexOf('nav.success.carrot');
-    const c = log.findIndex((id) => id.startsWith('shared.success.'));
+    const b = log.findIndex((id) => id.startsWith('nav.success.carrot'));
+    const c = log.findIndex(shared);
     expect(a, log.join(' ')).toBeGreaterThanOrEqual(0);
     expect(a).toBeLessThan(b);
     expect(b).toBeLessThan(c);

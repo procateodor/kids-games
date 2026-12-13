@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-14",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 14,
+  "access": "plus",
+  "title": {
+    "ro": "Piatra greșită",
+    "en": "The wrong stone"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-2"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.mem.c2.1.5",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Verificarea unui șir din 3 în 3 și corectarea unei greșeli.",
+      "en": "Checking a row in threes and correcting a mistake."
+    },
+    "newConcept": {
+      "ro": "Fiecare piatră trebuie să aibă pasul șirului: aici 3.",
+      "en": "Every stone must follow the step of the row: here 3."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 9–13 (șiruri cu pas).",
+      "en": "Levels 9–13 (rows with a step)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "O piatră are numărul greșit. Găsește-o și schimb-o!",
+      "en": "One stone has the wrong number. Find it and swap it!"
+    },
+    "voice": "sir-14.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Din trei în trei: 3, 6, 9, 12. Care piatră nu se potrivește?",
+        "en": "In threes: 3, 6, 9, 12. Which stone doesn’t fit?"
+      },
+      "voice": "sir-14.hint-1",
+      "highlight": "stone:3"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Pune 12 peste piatra cu 13.",
+        "en": "Put 12 on the stone with 13."
+      },
+      "voice": "sir-14.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "water-lily/sun"
+  },
+  "config": {
+    "theme": "sunset",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        18
+      ],
+      "hidden": [],
+      "decoys": [
+        {
+          "at": 3,
+          "shows": 13
+        }
+      ],
+      "tray": [
+        12,
+        16
+      ],
+      "show": "numerals",
+      "arcs": "none",
+      "checking": "on-request"
+    }
+  },
+  "verified": {
+    "step": 3,
+    "answers": [
+      12
+    ]
+  }
+}

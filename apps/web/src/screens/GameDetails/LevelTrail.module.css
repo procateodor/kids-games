@@ -1,0 +1,76 @@
+/* A band's levels as a winding trail of slab stones (D-102). --_n is the stone (72 px, 88 in classroom mode); the
+   columns have no gap, so each stone's centre sits at the middle of its column and the SVG trail (stretched across
+   the list) passes through every centre: the high stones' centres on the SVG's top edge, the low ones' on its bottom. */
+.trail { position: relative; min-width: 0; }
+.list { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--_cols), minmax(0, 1fr)); }
+.item { grid-column: var(--_wc); grid-row: 1; display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; }
+.item[data-low] { padding-top: calc(var(--_n) / 2); }
+
+.wide, .phone { position: absolute; left: 0; width: 100%; top: calc(var(--_n) / 2); overflow: visible; pointer-events: none; }
+.wide { height: calc(var(--_n) / 2); }
+.phone { display: none; }
+.track { fill: none; stroke: var(--surface-sunken); stroke-width: calc(var(--_n) * 0.36); stroke-linecap: round; stroke-linejoin: round; }
+.dots { fill: none; stroke: var(--border-strong); stroke-width: 4px; stroke-linecap: round; stroke-dasharray: 0.5px 14px; opacity: 0.45; }
+
+/* phones: rows of four that wind back and forth; every row has the same height, so the SVG's rows line up */
+@media (max-width: 599px) {
+  .list { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--_gap); }
+  .item { grid-column: var(--_pc); grid-row: var(--_pr); height: var(--_row); }
+  .wide { display: none; }
+  .phone { display: block; }
+}
+
+/* the stone: a slab disc with a soft light from the top left and a darker edge under it */
+.spot { position: relative; display: grid; }
+.stone {
+  --_f: var(--quiet-face); --_e: var(--quiet-edge); --_l: var(--quiet-label);
+  position: relative; display: grid; place-items: center; width: var(--_n); height: var(--_n); border-radius: 50%;
+  font: 800 calc(var(--_n) * 0.4) / 1 var(--font-display); color: var(--_l);
+  background: radial-gradient(90% 70% at 30% 18%, var(--highlight), transparent 62%), var(--_f);
+  box-shadow: 0 var(--edge-md) 0 var(--_e), inset 0 0 0 2px var(--quiet-border), var(--shadow-control);
+  margin-bottom: var(--edge-md); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: translate var(--dur-slow) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out);
+}
+.stone[data-state='suggested'] { --_f: var(--accent-face); --_e: var(--accent-edge); --_l: var(--accent-label); }
+.stone[data-state='completed'] { --_f: var(--status-success-bg); --_e: var(--status-success-text); --_l: var(--status-success-text); }
+.stone[data-state='locked'] { --_l: var(--text-tertiary); }
+.stone[data-state='suggested'], .stone[data-state='completed'] { box-shadow: 0 var(--edge-md) 0 var(--_e), var(--shadow-control); }
+@media (hover: hover) { .stone:hover { translate: 0 -3px; } }
+.stone:active { translate: 0 calc(var(--edge-md) - 2px); box-shadow: 0 2px 0 var(--_e), var(--shadow-control); transition-duration: var(--dur-press); }
+.numeral { line-height: 1; }
+.sticker { position: absolute; inset: 7%; display: grid; pointer-events: none; }
+.sticker > span { --_sticker-drop: 0; }
+.check { position: absolute; top: -4px; right: -4px; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--progress-fill); color: var(--action-label); box-shadow: 0 0 0 2px var(--surface-card); }
+.dot { position: absolute; bottom: 10%; right: 10%; width: 12px; height: 12px; border-radius: 50%; background: var(--status-retry-text); }
+/* the closed garden gate: the only sign that a level opens with an adult (doc 22 §7.2); it nudges when tapped */
+.gate { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--surface-card); color: var(--text-primary); box-shadow: 0 0 0 2px var(--border-strong); pointer-events: none; }
+.gate[data-nudge] { animation: nudge 320ms var(--ease-out); }
+@keyframes nudge { 20% { translate: -3px 0; } 45% { translate: 3px 0; } 70% { translate: -2px 0; } 100% { translate: 0 0; } }
+.plate { position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; z-index: 6; width: max-content; max-width: 220px;
+  padding: var(--space-2) var(--space-3); border-radius: var(--r-md); background: var(--surface-card); box-shadow: var(--shadow-pop);
+  font: var(--type-small); color: var(--text-primary); text-align: center; pointer-events: none; }
+
+/* the child's hand taps the suggested stone (its fingertip on the stone's lower right), only while on screen */
+.hand { position: absolute; right: calc(var(--_n) * -0.46); bottom: calc(var(--_n) * -0.4); width: calc(var(--_n) * 0.76); rotate: -36deg;
+  transform-origin: 40% 10%; pointer-events: none; z-index: 2; }
+.hand svg { display: block; width: 100%; height: auto; overflow: visible; }
+.trail[data-live] .hand { animation: tap 2.4s var(--ease-in-out) infinite; }
+@keyframes tap { 0%, 55%, 100% { translate: 0 0; } 70% { translate: -5px -7px; } 80% { translate: 0 0; } }
+
+.title { width: 100%; max-width: 9.5rem; height: var(--_title); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  font: 700 0.8125rem/1.2 var(--font-text); color: var(--text-secondary); text-align: center; overflow-wrap: break-word; padding-inline: 2px; }
+/* :has() is above the Firefox floor (115): there every title keeps the secondary colour (the hand and the stone
+   still mark the suggested level). */
+@supports selector(:has(*)) { .item:has([data-state='suggested']) .title { color: var(--text-primary); } }
+:global(html[data-classroom='true']) .title { font-size: 0.75rem; }
+
+/* High contrast: the trail is a firm thin line, not a 26 px black band (it ran over the titles and to the card's edge),
+   and each title sits on the card's white, so where the line passes behind a title it never crosses the words. */
+:global(html[data-theme='contrast']) .track { stroke: var(--border-strong); stroke-width: 3px; }
+:global(html[data-theme='contrast']) .dots { display: none; }
+:global(html[data-theme='contrast']) .title { position: relative; background: var(--surface-card); color: var(--text-primary); }
+:global(html[data-theme='contrast']) .hand { display: none; }
+:global(html[data-theme='contrast']) .stone { box-shadow: 0 0 0 var(--border-width) var(--border-strong); margin-bottom: 0; }
+@media (forced-colors: active) { .stone { border: 2px solid CanvasText; } .track, .dots { stroke: CanvasText; } }

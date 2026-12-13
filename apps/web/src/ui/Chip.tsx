@@ -9,12 +9,12 @@ export function Chip({ tone = 'neutral', icon, onRemove, removeLabel, children, 
   tone?: ChipTone; icon?: IconName; onRemove?: () => void; removeLabel?: string; children: ReactNode; className?: string;
 }) {
   return (
-    <span className={clsx(css.chip, className)} data-tone={tone}>
+    <span className={clsx(css.chip, className)} data-tone={tone} data-removable={onRemove ? '' : undefined}>
       {icon && <Icon name={icon} size={16} />}
       <span>{children}</span>
       {onRemove && (
         <button type="button" className={css.remove} onClick={onRemove} aria-label={removeLabel}>
-          <Icon name="close" size={16} />
+          <Icon name="close" size={18} />
         </button>
       )}
     </span>
@@ -24,7 +24,7 @@ export function Chip({ tone = 'neutral', icon, onRemove, removeLabel, children, 
 export function FilterChip({ selected, onToggle, children }: { selected: boolean; onToggle: (next: boolean) => void; children: ReactNode }) {
   return (
     <button type="button" className={css.filter} aria-pressed={selected} onClick={() => onToggle(!selected)}>
-      <span className={css.check} aria-hidden="true"><Icon name="check" size={18} /></span>
+      <span className={css.check} aria-hidden="true"><Icon name="check" size={16} /></span>
       <span>{children}</span>
     </button>
   );

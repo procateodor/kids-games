@@ -8,5 +8,9 @@
   "plateFree": "Rezolvă nivelul {{order}} ca să-l câștigi.",
   "again": "Joacă din nou",
   "play": "Joacă",
-  "close": "Închide"
+  "close": "Închide",
+  "overline": "Colecția mea",
+  "lead": "Fiecare nivel rezolvat îți aduce un abțibild pe sfoară.",
+  "fresh": "nou!",
+  "count": "{{done}} din {{total}} abțibilduri"
 }

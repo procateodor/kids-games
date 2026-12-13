@@ -2,7 +2,7 @@
 // dist/csp.json (doc 20 §3.5, doc 21 §2.1). The hash is never typed by hand.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
 export function themeInit(source: string): Plugin {
@@ -11,7 +11,7 @@ export function themeInit(source: string): Plugin {
   const hash = () => `sha256-${createHash('sha256').update(code()).digest('base64')}`;
   return {
     name: 'poiana-theme-init',
-    configResolved(c) { outDir = join(c.root, c.build.outDir); },
+    configResolved(c) { outDir = resolve(c.root, c.build.outDir); },
     transformIndexHtml: {
       order: 'pre',
       handler: () => [{ tag: 'script', children: code(), injectTo: 'head-prepend' }],

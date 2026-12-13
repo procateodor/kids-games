@@ -3,7 +3,7 @@
   "id": "nav-14",
   "gameId": "drumul-lui-tup",
   "engine": "grid-navigation",
-  "order": 14,
+  "order": 13,
   "access": "plus",
   "title": {
     "ro": "Săgeata care repetă",
@@ -37,14 +37,14 @@
       "en": "The repeating arrow (×2, ×3)."
     },
     "buildsOn": {
-      "ro": "Nivelul 13 (locuri limitate), pe un traseu drept, ca atenția să rămână pe repetare.",
-      "en": "Level 13 (limited places), on a straight route, so attention stays on repeating."
+      "ro": "Nivelurile 9–12 (planul, cu locuri numărate), pe un traseu drept, ca atenția să rămână pe repetare.",
+      "en": "Levels 9–12 (the plan, with counted places), on a straight route, so attention stays on repeating."
     }
   },
   "instruction": {
     "text": {
-      "ro": "Săgeata cu ori trei îl face pe Țup să sară de trei ori.",
-      "en": "The times-three arrow makes Țup hop three times."
+      "ro": "Săgeata cu „×3” îl face pe Țup să sară de trei ori.",
+      "en": "The “×3” arrow makes Țup hop three times."
     },
     "voice": "nav-14.intro"
   },
@@ -60,7 +60,7 @@
       },
       "text": {
         "ro": "Sunt șase pași până la morcov și doar două locuri.",
-        "en": "It is six steps to the carrot, and there are only two places."
+        "en": "It’s six steps to the carrot, and there are only two places."
       },
       "voice": "nav-14.hint-1",
       "highlight": "goal"

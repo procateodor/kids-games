@@ -172,7 +172,7 @@ test('a wide touch screen is offered classroom mode once; accepting turns it on'
   await page.goto('/jocuri');
   const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   test.skip(!coarse, 'this browser does not report a coarse pointer');
-  await expect(page.getByRole('dialog', { name: 'Ești la o tablă interactivă?' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Sunteți la o tablă interactivă?' })).toBeVisible();
   await page.waitForTimeout(500);                                   // past the modal's entrance fade
   expect(await axe(page)).toEqual([]);
   await page.getByTestId('classroom-accept').click();

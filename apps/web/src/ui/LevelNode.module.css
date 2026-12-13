@@ -1,5 +1,5 @@
 .wrap { position: relative; display: grid; justify-items: center; gap: var(--space-1); }
-.node { composes: pressable from './pressable.module.css';
+.node {
   --face: var(--quiet-face); --edge: var(--quiet-edge); --label: var(--quiet-label); --depth: var(--edge-md);
   border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800;
   box-shadow: 0 var(--depth) 0 var(--edge), inset 0 0 0 2px var(--quiet-border), var(--shadow-control); }
@@ -10,7 +10,7 @@
   animation: ring 1600ms var(--ease-out) infinite; pointer-events: none; }
 .numeral { line-height: 1; }
 .sticker { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.sticker > span { box-shadow: none !important; }
+.sticker > span { --_sticker-drop: 0; }
 .node:has(.sticker) .badge { z-index: 1; }
 .badge { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 30%; height: 30%; border-radius: 50%;
   background: var(--progress-fill); color: var(--action-label); box-shadow: 0 0 0 2px var(--surface-card); }

@@ -1,5 +1,6 @@
 {
   "title": "Class progress",
+  "titleHome": "Your child’s progress",
   "className": "Class name",
   "deviceNote": "Progress is saved on this device only.",
   "summary": {
@@ -56,8 +57,8 @@
     "reset": "Clear progress"
   },
   "printed": "Printed on {{date}}",
-  "empty": "You have not played any level yet.",
-  "emptyAction": "Choose a game",
+  "empty": "No level has been played on this device yet.",
+  "emptyAction": "Let’s play",
   "csv": {
     "clasa": "class",
     "joc": "game",

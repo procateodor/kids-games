@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-05",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 5,
+  "access": "plus",
+  "title": {
+    "ro": "Două și una",
+    "en": "Two and one"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.4",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul continuă un model în care o mărgea apare de două ori.",
+      "en": "The child continues a pattern in which one bead appears twice."
+    },
+    "newConcept": {
+      "ro": "Partea care se repetă poate avea trei mărgele.",
+      "en": "The part that repeats can have three beads."
+    },
+    "buildsOn": {
+      "ro": "Modelele cu două mărgele (nivelurile 1–4).",
+      "en": "The two-bead patterns (levels 1–4)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Două roșii, una albă… Continuă tu!",
+      "en": "Two red, one white… Now you continue!"
+    },
+    "voice": "mod-05.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Cerc roșu, cerc roșu, triunghi alb… și iar de la capăt.",
+        "en": "Red circle, red circle, white triangle… and again."
+      },
+      "voice": "mod-05.hint-1",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Mai pune un cerc roșu.",
+        "en": "Add one more red circle."
+      },
+      "voice": "mod-05.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "knot/violet"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "circle-red",
+      "circle-red",
+      "triangle-white",
+      "circle-red",
+      "circle-red",
+      "triangle-white",
+      "circle-red",
+      "circle-red",
+      "triangle-white"
+    ],
+    "hidden": [
+      7,
+      8
+    ],
+    "decoys": [],
+    "tray": [
+      "circle-red",
+      "triangle-white",
+      "triangle-red"
+    ],
+    "rule": "repeat",
+    "unitHint": "none",
+    "checking": "live"
+  },
+  "verified": {
+    "period": 3,
+    "answers": [
+      {
+        "at": 7,
+        "token": "circle-red",
+        "tile": 0
+      },
+      {
+        "at": 8,
+        "token": "triangle-white",
+        "tile": 1
+      }
+    ]
+  }
+}

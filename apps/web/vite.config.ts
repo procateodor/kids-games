@@ -15,15 +15,57 @@ const PLATFORM = process.env.VITE_PLATFORM === 'on' ? 'on' : 'off';
 const BASE = `/${(process.env.VITE_BASE ?? '').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
+/*
+ * The stylesheets of the lazy screens in two files instead of one per chunk (D-102 budgets). Gzip compresses each file on
+ * its own, so some thirty small sheets cost about a third more than the same rules together, and the service worker
+ * precaches every one of them anyway (doc 11 §A.2). The CSS modules (their class maps and their rules) of the screens,
+ * the shell and the shared UI go into `app-styles`; those of the play route, the engine kit, the engines and the shared
+ * art into `play-styles`. What the first bundle imports stays in it, so the landing's first paint is unchanged; the
+ * landing's own lazy pictures keep their chunk.
+ */
+const initialModules = new Set<string>();
+const STYLE_MODULE = /[\\/]src[\\/](?!screens[\\/]Welcome)[^?]*\.module\.css$/;
+const PLAY_STYLE = /[\\/]src[\\/](engine-kit|engines|art|dev)[\\/]|[\\/]screens[\\/]Play\.module\.css$/;
+const lazyStyle = (id: string) => STYLE_MODULE.test(id) && !initialModules.has(id);
+
 export default defineConfig({
   base: BASE,
   define: {
     __APP_BUILD__: JSON.stringify(new Date().toISOString()),
     __APP_RELEASE__: JSON.stringify(process.env.APP_RELEASE ?? 'dev'),
     'import.meta.env.VITE_PLATFORM': JSON.stringify(PLATFORM),
+    // A literal, so the development tools' lazy chunks (FPS meter, reach overlay) drop out of builds made without them.
+    'import.meta.env.VITE_DEV_TOOLS': JSON.stringify(process.env.VITE_DEV_TOOLS ?? ''),
   },
   plugins: [
     react(),
+    {
+      // The modules the entry imports statically, at the end of the build phase, for the style groups above.
+      name: 'poiana-initial-modules',
+      apply: 'build',
+      buildEnd() {
+        initialModules.clear();
+        const stack = [...this.getModuleIds()].filter((id) => this.getModuleInfo(id)?.isEntry);
+        while (stack.length) {
+          const id = stack.pop()!;
+          if (initialModules.has(id)) continue;
+          initialModules.add(id);
+          stack.push(...(this.getModuleInfo(id)?.importedIds ?? []));
+        }
+      },
+    },
+    // The two Latin font files are preloaded from the HTML itself, so they download with the bundle instead of after it
+    // has run (main.tsx keeps its runtime preload for the dev server, where this hook has no bundle; D-101).
+    {
+      name: 'poiana-font-preload',
+      transformIndexHtml: {
+        order: 'post',
+        handler: (_html, ctx) => Object.values(ctx.bundle ?? {})
+          .filter((a) => /(baloo-2|nunito)-latin-wght-normal-.*\.woff2$/.test(a.fileName))
+          .map((a) => ({ tag: 'link', injectTo: 'head' as const,
+            attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: BASE + a.fileName, crossorigin: '' } })),
+      },
+    },
     themeInit(fileURLToPath(new URL('./src/design/theme-init.js', import.meta.url))),
     // Doc 11 §A.2: everything is precached (audio included) except the English voice; a new version waits for the
     // app to apply it on a shell screen (A.3), so a class never sees a reload in the middle of a level.
@@ -35,7 +77,7 @@ export default defineConfig({
         id: BASE,
         name: 'Poiana',
         short_name: 'Poiana',
-        description: 'Jocuri educative interactive pentru grădiniță și clasele primare.',
+        description: 'Jocuri educative pentru copii de 3–10 ani, de la grădiniță la clasa a III-a. Acasă sau pe tabla interactivă, fără reclame.',
         lang: 'ro',
         dir: 'ltr',
         start_url: BASE,
@@ -56,7 +98,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,json,mp3}'],
         // The English voice is outside the precache and has its own runtime cache (doc 09 §3.8, §6.3).
         // The back office's chunk is never precached (Phase 19): it reaches only the devices of staff who open it.
-        globIgnores: ['audio/voice/en/**', 'audio/sfx/PLACEHOLDERS.json', 'csp.json', '.vite/**', 'assets/admin-*', 'assets/reporting-*'],
+        globIgnores: ['og/**', 'audio/voice/en/**', 'audio/sfx/PLACEHOLDERS.json', 'csp.json', '.vite/**', 'assets/admin-*', 'assets/reporting-*'],
         runtimeCaching: [{
           // A RegExp, not a function: the worker's routes are serialised into sw.js and cannot read BASE. Unanchored,
           // Workbox matches it on same-origin requests only (a cross-origin match would have to start at index 0).
@@ -79,7 +121,9 @@ export default defineConfig({
     transformer: 'lightningcss',
     lightningcss: {
       targets: browserslistToTargets(browserslist(BROWSERS)),
-      cssModules: { pattern: '[name]_[local]_[hash]' },
+      // `[local]_[hash]` (D-102 budgets): the file name in every class repeated across the CSS and the class maps in
+      // the JavaScript cost about 2.4 kB gzip of CSS alone; the hash is per file, so names stay unique.
+      cssModules: { pattern: '[local]_[hash]' },
     },
   },
   build: {
@@ -87,6 +131,18 @@ export default defineConfig({
     cssTarget: ESBUILD_STYLE_TARGETS,
     cssMinify: 'lightningcss',
     manifest: true,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'play-styles', test: (id: string) => lazyStyle(id) && PLAY_STYLE.test(id), includeDependenciesRecursively: false },
+            { name: 'app-styles', test: lazyStyle, includeDependenciesRecursively: false },
+            // With groups, the automatic chunking would cut the first bundle into a score of shared chunks; it stays one.
+            { name: 'index', tags: ['$initial'] },
+          ],
+        },
+      },
+    },
   },
   // Doc 16 §1: in development the API runs beside Vite and is reached at the same origin through this proxy, so
   // cookies and the origin guard behave as in production. `npm run dev` at the root starts both.

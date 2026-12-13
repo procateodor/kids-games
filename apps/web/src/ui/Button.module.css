@@ -20,7 +20,54 @@
 /* The painted Run button keeps its palette in every theme (doc 12 §A.1). */
 .success { --face: var(--success-500); --edge: var(--success-ink); --label: var(--white); }
 
+/* Sun (D-102): the landing's main action. A pill with the icon in a white disc and a soft shadow on the sky. */
+.sun { --face: var(--accent-face); --edge: var(--accent-edge); --label: var(--accent-label); border-radius: var(--r-pill);
+  box-shadow: 0 var(--depth) 0 var(--edge), 0 12px 28px var(--scene-shadow), var(--shadow-control); }
+.sun::before { border-radius: var(--r-pill) var(--r-pill) 0 0; inset: 3px 14px auto; }
+.sun:not(.iconOnly) { padding-left: var(--space-2); }
+.sun:not(.iconOnly) > svg:first-child { box-sizing: content-box; padding: 7px 6px 7px 8px; border-radius: 50%;
+  background: var(--surface-card); color: var(--text-primary); box-shadow: 0 2px 6px var(--scene-shadow); }
+.sun.iconOnly { border-radius: 50%; }
+.sun.iconOnly::before { border-radius: 50% 50% 0 0 / 100% 100% 0 0; inset: 3px 8px auto; }
+.sun.iconOnly [data-icon='play'] { translate: 2px 0; }
+:global(html[data-theme='contrast']) .sun { box-shadow: 0 var(--depth) 0 var(--edge), var(--shadow-control); }
+
+/* Glass (D-102): the frosted control over scenery, the ScenePill material. No edge: it presses by shrinking. */
+.glass, :global([data-on-scene]) .quiet {
+  --face: var(--pill-bg); --label: var(--pill-text); --depth: 0px; margin-bottom: 0; border-radius: var(--r-pill);
+  border: 1px solid var(--pill-border); box-shadow: inset 0 1px 0 var(--pill-border);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+  transition: scale var(--dur-press) var(--ease-press), background-color var(--dur-base) var(--ease-out), filter 120ms linear;
+}
+.glass::before, :global([data-on-scene]) .quiet::before { display: none; }
+.glass.glass:active:not(:disabled), .glass.glass[data-pressed='true'],
+:global([data-on-scene]) .quiet.quiet:active:not(:disabled), :global([data-on-scene]) .quiet.quiet[data-pressed='true'] {
+  translate: none; scale: 0.94; box-shadow: inset 0 1px 0 var(--pill-border); }
+.glass.iconOnly, :global([data-on-scene]) .quiet.iconOnly { border-radius: 50%; }
+@media (pointer: coarse) {
+  .glass, :global([data-on-scene]) .quiet { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); }
+}
+:global(html[data-theme='contrast']) .glass, :global(html[data-theme='contrast'] [data-on-scene]) .quiet {
+  -webkit-backdrop-filter: none; backdrop-filter: none; border-width: 2px; box-shadow: none; }
+
 .iconOnly { min-width: 0; padding: 0; }
 .iconLg { width: 72px; height: 72px; min-height: 72px; }
+.iconXl { width: 64px; height: 64px; min-height: 64px; --depth: var(--edge-md); }
 .iconMd { width: 56px; height: 56px; min-height: 56px; }
 :global(html[data-classroom='true']) .iconMd { width: 72px; height: 72px; min-height: 72px; }
+:global(html[data-classroom='true']) .iconXl { width: 88px; height: 88px; min-height: 88px; }
+
+/* Children's screens (the shell, [data-shell]): every target is at least 56 px, 72 in classroom mode (doc 03, D-102);
+   the adult pages keep the compact small button. */
+:global([data-shell]) .sm, :global(html[data-classroom='true'] [data-shell]) .sm { min-height: var(--tap-min); }
+
+/* The focus ring's halo band, drawn by a pseudo-element: the button's own shadows (its edge) would replace the global
+   rule's halo box-shadow, which left the ring alone against a face of the same colour. */
+.button:focus-visible::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 3px var(--_halo, var(--focus-halo)); }
+
+/* Forced colours (Windows contrast themes) drop backgrounds and box-shadows, which are this button's whole edge: a
+   system-coloured border keeps it a button and not bare text (R4 QA S7). */
+@media (forced-colors: active) {
+  .button { border: 2px solid ButtonText; }
+}

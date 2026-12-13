@@ -8,18 +8,25 @@ import type { AttemptRecord, ProgressState } from '@/platform/progress/types';
 const nav = getGame('drumul-lui-tup')!;
 const bal = getGame('balanta-lui-martinel')!;
 
-it('loads both game files and the 30-level index', () => {
-  expect(games.map((g) => g.id)).toEqual(['drumul-lui-tup', 'balanta-lui-martinel']);
-  expect(levelIndex).toHaveLength(30);
-  expect(levelsOf(nav.id).map((l) => l.order)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
+// Games are discovered from src/content/games/*.json: the test follows the files instead of counting them.
+const gameFiles = Object.keys(import.meta.glob('/src/content/games/*.json')).map((p) => p.replace(/.*\/|\.json$/g, ''));
+
+it('loads every game file, in order, and the level index of all of them', () => {
+  expect(games.map((g) => g.id).sort()).toEqual([...gameFiles].sort());
+  expect(games.slice(0, 2).map((g) => g.id)).toEqual(['drumul-lui-tup', 'balanta-lui-martinel']);
+  expect(games.map((g) => g.order)).toEqual([...games.map((g) => g.order)].sort((a, b) => a - b));
+  expect(levelIndex).toHaveLength(games.reduce((n, g) => n + levelsOf(g.id).length, 0));
+  for (const g of games) expect(levelsOf(g.id).map((l) => l.order)).toEqual(Array.from({ length: levelsOf(g.id).length }, (_, i) => i + 1));
+  expect(levelsOf(nav.id)).toHaveLength(15);
 });
 
 describe('filterGames', () => {
   it('each group alone', () => {
-    expect(filterGames({ ...NO_FILTERS, ages: ['3-6'] })).toHaveLength(2);
+    expect(filterGames({ ...NO_FILTERS, ages: ['3-6'] })).toHaveLength(games.length);
     expect(filterGames({ ...NO_FILTERS, subjects: ['orientare-spatiala'] }).map((g) => g.id)).toEqual(['drumul-lui-tup']);
     expect(filterGames({ ...NO_FILTERS, grades: ['clasa-3'] }).map((g) => g.id)).toEqual(['drumul-lui-tup']);
     expect(filterGames({ ...NO_FILTERS, competency: 'ro.mem.cp.1.4' }).map((g) => g.id)).toEqual(['balanta-lui-martinel']);
+    expect(filterGames({ ...NO_FILTERS, subjects: ['limba-romana'] }).map((g) => g.id)).toEqual(['cuvintele-ilincai']);
   });
   it('combines groups per level (AND across groups)', () => {
     // No level is both for ages 3–6 and clasa a II-a (doc 12 §B.5 acceptance 2).
@@ -77,8 +84,18 @@ describe('suggestedNext (doc 10 §5.4)', () => {
     const all = Array.from({ length: 8 }, (_, i) => [`nav-0${i + 1}`, 'completed'] as [string, 'completed']);
     expect(suggestedNext(stateOf(...all), levelIndex, G, { ageBand: '3-6' })).toBe('nav-08');
   });
-  it('step 2: first uncompleted level of the band of the last played', () => {
-    expect(suggestedNext(stateOf(['nav-11', 'completed'], ['nav-12', 'completed'], ['nav-12', 'abandoned']), levelIndex, G)).toBe('nav-13');
+  it('step 2: after a jump ahead, back to the band the child has been playing (tie: the earlier band)', () => {
+    // level 1, then the finale: the 3–6 levels 2–8 are still open, so level 2, not level 9 (review round 1)
+    expect(suggestedNext(stateOf(['nav-01', 'completed'], ['nav-15', 'completed']), levelIndex, G)).toBe('nav-02');
+    // most plays in the older band: its first open level
+    expect(suggestedNext(stateOf(['nav-01', 'completed'], ['nav-10', 'completed'], ['nav-11', 'abandoned'], ['nav-15', 'completed']), levelIndex, G)).toBe('nav-09');
+    // the band the child plays is complete: the first open level anywhere (step 3)
+    const young = Array.from({ length: 8 }, (_, i) => [`nav-0${i + 1}`, 'completed'] as [string, 'completed']);
+    expect(suggestedNext(stateOf(...young, ['nav-15', 'completed']), levelIndex, G)).toBe('nav-09');
+  });
+  it('step 2: first uncompleted level of the band being played', () => {
+    // nav-14 („Săgeata care repetă”) is played 13th since levels 13 and 14 swapped places (D-102)
+    expect(suggestedNext(stateOf(['nav-11', 'completed'], ['nav-12', 'completed'], ['nav-12', 'abandoned']), levelIndex, G)).toBe('nav-14');
     expect(suggestedNext(stateOf(['nav-15', 'completed']), levelIndex, G)).toBe('nav-09');
   });
   it('skips levels that are not playable', () => {

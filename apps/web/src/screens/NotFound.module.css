@@ -1,0 +1,11 @@
+/* The not-found screen (D-102): a full-height glade with the error panel on a frosted plate. */
+.full { min-height: calc(100svh - var(--space-8)); justify-content: center; }
+.plate { width: min(560px, 100%); margin: 0 auto; }
+.plate > * { margin-block: 0; }
+@media (max-width: 599px) { .full { min-height: calc(100svh - 68px - var(--space-7) - env(safe-area-inset-bottom)); } }
+/* short landscape phones: the plate may sit over the hills, so the sentence and the way back stay on the first screen */
+@media (max-height: 520px) and (orientation: landscape) { .full { padding-bottom: var(--space-5); min-height: 100svh; } }
+/* The cap's low cloud (left 66 %, drifting) passes behind the centred plate's right edge and pokes out of the frosted
+   glass; this screen has no free sky beside the plate for it, so it is left out here (SkyCap's `cloudLow`, matched by
+   its module class name `[local]_[hash]`, vite.config.ts). */
+.full [class*='cloudLow_'] { display: none; }

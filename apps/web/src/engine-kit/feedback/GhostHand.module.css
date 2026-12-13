@@ -1,2 +1,3 @@
-.hand { position: absolute; left: 0; top: 0; width: 120px; height: 140px; transform-origin: 38px 8px; pointer-events: none; z-index: 35; }
-.ripple { position: absolute; left: 8px; top: -22px; width: 60px; height: 60px; border-radius: 50%; border: 4px solid var(--white); opacity: 0; }
+.hand { position: absolute; left: 0; top: 0; width: 120px; height: 176px; transform-origin: 42px 14px; pointer-events: none; z-index: 55;
+  filter: drop-shadow(0 8px 8px rgba(36, 31, 71, 0.2)); }
+.ripple { position: absolute; left: 12px; top: -16px; width: 60px; height: 60px; border-radius: 50%; border: 4px solid var(--white); opacity: 0; }

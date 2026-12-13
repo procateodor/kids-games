@@ -58,6 +58,19 @@ describe('grid-navigation reducer (doc 06 §4.7)', () => {
       'nav/step-start', 'nav/hop', 'nav/arrive', 'nav/run-end']);
     expect(r.counts).toEqual({ runs: 1, moves: 3 });
     expect(evaluate(r.state).solved).toBe(true);
+    expect(r.state.lastRun).toEqual({ outcome: 'won', failedIndex: null });
+  });
+  it('6b. program: reaching the goal early is still a win; the commands that never ran are marked', () => {
+    const cfg = program(['S.G'], 4);
+    const s0 = play(cfg, [append(R), append(R), append(R), append({ dir: 'down', times: 1 })]).state;
+    const r = reduce(s0, { type: 'run' }, cfg);
+    expect(r.state.status).toBe('won');
+    expect(r.state.lastRun).toEqual({ outcome: 'won', failedIndex: null, unusedFrom: 2 });
+    expect(r.events.find((e) => e.type === 'nav/run-end')).toMatchObject({ outcome: 'won', unusedFrom: 2 });
+    expect(r.events.some((e) => e.type === 'feedback/retry')).toBe(false);
+    expect(r.counts).toEqual({ runs: 1, moves: 2 });
+    // the reducer stays pure: the starting state is untouched
+    expect(s0.lastRun).toBeNull();
   });
   it('7. program: a bump at command 2 stops the run, returns Țup and keeps the program', () => {
     const cfg = program(['S.#G'], 3);

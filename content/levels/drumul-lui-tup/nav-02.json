@@ -59,6 +59,17 @@
       },
       "voice": "nav-02.hint-1",
       "highlight": "command:left"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 6
+      },
+      "text": {
+        "ro": "Morcovul e în stânga. Apasă de două ori săgeata roz.",
+        "en": "The carrot is on the left. Press the pink arrow twice."
+      },
+      "voice": "nav-02.hint-2",
+      "highlight": "command:left"
     }
   ],
   "success": {

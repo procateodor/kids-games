@@ -12,7 +12,7 @@ export interface RawRegistry { schemaVersion: number; locale: string; notes: str
 
 export interface Competency {
   id: string; source: string;
-  /** Display code, as doc 04 prints it: „ET 2019 · A 2.2”, „MEM · CP · 2.1”, „MAT · III · 3.1”. */
+  /** Display code, as doc 04 prints it: „ET 2019 · A 2.2”, „MEM · CP · 2.1”, „MAT · III · 3.1”, „CLR · CP · 1.3”. */
   code: string;
   /** The app's grade ids this competence belongs to. */
   grades: string[];
@@ -25,7 +25,7 @@ export interface Competency {
 export interface CurriculumSource { id: string; title: string; act: string }
 
 /** Short source labels of the code chips (doc 04 §2–§3). */
-const SOURCE_LABEL: Record<string, string> = { 'ro.et2019': 'ET 2019', 'ro.mem': 'MEM', 'ro.mat': 'MAT' };
+const SOURCE_LABEL: Record<string, string> = { 'ro.et2019': 'ET 2019', 'ro.mem': 'MEM', 'ro.mat': 'MAT', 'ro.clr': 'CLR' };
 /** Grade labels inside a code chip; early education has none. */
 const GRADE_LABEL: Record<string, string> = {
   'clasa-pregatitoare': 'CP', 'clasa-1': 'I', 'clasa-2': 'II', 'clasa-3': 'III', 'clasa-4': 'IV',

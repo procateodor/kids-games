@@ -1,0 +1,70 @@
+import logic from '../logic';
+import { cfgOf, ids, raw } from './helpers';
+import { BED, TILE, trayHomes } from '../view/layout';
+
+const words = (s: string) => s.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
+describe('„Cuvintele Ilincăi” acceptance (games plan §3, „Tests each game needs”)', () => {
+  it.each(ids)('%s: band, grades, tray size, intro length and access', (id) => {
+    const l = raw(id);
+    const c = cfgOf(id);
+    const young = l.ageBand === '3-6';
+    expect(l.ageBand).toBe(l.order < 8 ? '3-6' : '7-10');
+    expect(l.grades.every((g: string) => g.startsWith('prescolar'))).toBe(young);
+    expect(['count', 'first'].includes(c.task.mode)).toBe(young);
+    if (c.task.mode === 'build') {
+      // At most one decoy past the six syllables two words need, and the leaves must fit the garden bed.
+      expect(c.task.tray.length).toBeLessThanOrEqual(7);
+      const homes = trayHomes(c.task.tray.length);
+      expect(homes[0]!.x).toBeGreaterThanOrEqual(BED.x);
+      expect(homes[homes.length - 1]!.x + TILE.w).toBeLessThanOrEqual(BED.x + BED.w);
+    }
+    for (const lang of ['ro', 'en']) expect(words(l.instruction.text[lang])).toBeLessThanOrEqual(young ? 12 : 16);
+    expect(l.access).toBe([1, 2, 3, 4, 8, 9, 10, 11].includes(l.order) ? 'free' : 'plus');
+    expect(l.competencies.every((x: { alignment: string }) => x.alignment === 'proposed')).toBe(true);
+    expect(c.case).toBe('upper');
+  });
+
+  it.each(ids.slice(0, 7))('%s (ages 3–6): solvable by one tap on a picture or a caterpillar; a wrong tap never ends the level', (id) => {
+    const c = cfgOf(id);
+    const n = c.task.mode === 'count' ? c.task.choices.length : c.task.mode === 'first' ? c.task.options.length : 0;
+    let wins = 0;
+    for (let i = 0; i < n; i++) {
+      const s = logic.reduce(logic.init(c), { type: 'choose', index: i }, c).state;
+      if (s.status === 'won') wins++;
+    }
+    expect(wins).toBe(1);
+  });
+
+  it('the last level turns Ilinca into a butterfly', () => {
+    expect(cfgOf('sil-15').ending).toBe('butterfly');
+    expect(ids.slice(0, 14).every((id) => cfgOf(id).ending === undefined)).toBe(true);
+  });
+
+  it.each(ids)('%s: a random walk never loses a leaf and never wins a wrong word', (id) => {
+    const c = cfgOf(id);
+    const t = c.task;
+    let x = 11;
+    const rnd = (n: number) => { x = (x * 1103515245 + 12345) % 2 ** 31; return Math.floor((x / 2 ** 31) * n); };
+    for (let seed = 0; seed < 20; seed++) {
+      let s = logic.init(c);
+      for (let k = 0; k < 40 && s.status === 'playing'; k++) {
+        const r = rnd(10);
+        const slots = Math.max(1, s.placed.length);
+        const action = r < 2 ? { type: 'choose' as const, index: rnd(4) }
+          : r < 5 ? { type: 'place' as const, tile: rnd(t.mode === 'build' ? t.tray.length : 2), at: rnd(slots) }
+          : r < 6 ? { type: 'clear' as const, at: rnd(slots) }
+          : r < 8 ? { type: 'cut' as const, gap: rnd(8) } : { type: 'read' as const };
+        const before = s;
+        s = logic.reduce(s, action, c).state;
+        const placed = s.placed.filter((p) => p !== null);
+        expect(new Set(placed).size).toBe(placed.length);
+        if (s.status === 'won' && t.mode === 'build' && before.status === 'playing') {
+          const w = t.words[s.found.at(-1)!]!;
+          expect(s.placed.map((p) => t.tray[p!])).toEqual(w.syllables);
+          expect(s.found.length).toBe(t.words.length);
+        }
+      }
+    }
+  });
+});

@@ -1,0 +1,28 @@
+import { Diorama, hasDiorama, loadDioramas } from '@/screens/Welcome/Diorama';
+
+/*
+ * A game's picture in the browse screens (D-102): the landing's diorama of the real game (scenes.tsx, scenes2.tsx: all
+ * five games, R5), from the same lazily loaded chunk, on the game's painted face with its darker edge. A game without a
+ * diorama (a future engine) shows its mascot on the face instead. Palette names, used inline only.
+ */
+const EDGE: Record<string, string> = {
+  '--grass-400': '--grass-700', '--sky-200': '--water-600', '--sky-100': '--sky-400', '--violet-100': '--violet-300', '--retry-tint': '--retry-500',
+  '--ear-pink': '--dir-left',
+};
+
+export const hasScene = (engine: string) => hasDiorama(engine);
+
+/** The game's diorama (nothing for an engine without one; check `hasScene`). */
+export function GameScene({ engine }: { engine: string }) {
+  return hasDiorama(engine) ? <Diorama kind={engine} /> : null;
+}
+export const edgeOf = (face: string) => EDGE[face] ?? '--ink-500';
+
+/**
+ * The dioramas' loops are the landing's keyframes, installed through the CSSOM by its lazily loaded chunk (D-101);
+ * until they arrive (or under reduced motion) every picture shows its solved, resting frame.
+ */
+export function loadSceneMotion() {
+  void import('@/screens/Welcome/landingMotion').then((m) => m.installLandingMotion()).catch(() => {});
+  void loadDioramas().catch(() => {});
+}

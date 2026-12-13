@@ -1,23 +1,90 @@
-.page { padding-top: var(--space-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
-.back { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; font: var(--type-button-sm); color: var(--text-link); text-decoration: none; width: fit-content; }
-.hero { display: grid; grid-template-columns: 560px 1fr; gap: var(--space-7); align-items: start; }
-.preview { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: var(--r-lg); box-shadow: var(--shadow-2);
-  display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
-.preview > :first-child { margin-bottom: 8%; }
-.playBadge { position: absolute; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; top: 50%; left: 50%;
-  translate: -50% -50%; background: var(--surface-card); color: var(--action-face); box-shadow: var(--shadow-2); }
-.heroText { display: grid; gap: var(--space-3); }
-.title { font: var(--type-h1); }
-.tagline { font: var(--type-body-lg); margin: 0; }
-.description { font: var(--type-body); color: var(--text-secondary); margin: 0; max-width: 62ch; }
+/* Game details (D-102, app plan §2 Game details). The cap, the title and the rhythm come from ui/page/Page. */
+.page { --_gap: clamp(var(--space-4), 2vw, var(--space-6)); }
+
+/* the tagline wraps, so the words leave room for the window beside them */
+.lead { display: inline-block; max-width: 24rem; }
+
+/* the way back, a glass pill above the title */
+.back { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); padding: 0 var(--space-5) 0 var(--space-4);
+  border-radius: var(--r-pill); text-transform: none; letter-spacing: 0; text-shadow: none; font: var(--type-button-sm); text-decoration: none; }
+.back:hover { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
+
+/* the age bands: a glass segmented control under the start button */
+.go { display: grid; justify-items: start; gap: var(--space-4); min-width: 0; max-width: 100%; }
+.bands { min-width: 0; max-width: 100%; }
+.tabs { display: inline-flex; max-width: 100%; gap: 4px; padding: 4px; border-radius: var(--r-lg); overflow-x: auto; }
+.tab { flex: 1 0 auto; display: inline-flex; align-items: center; gap: var(--space-2); min-height: calc(var(--tap-min) + 8px);
+  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-3); border-radius: calc(var(--r-lg) - 4px); color: var(--pill-text); text-align: left;
+  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out); }
+@media (hover: hover) { .tab[aria-selected='false']:hover { background: var(--highlight); } }
+.tab[aria-selected='true'] { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
+.tabGlyph { display: grid; flex: none; }
+.tabWords { display: grid; }
+.nowrap { white-space: nowrap; }
+.tabLabel { font: var(--type-button-sm); white-space: nowrap; }
+.tabDetail { font: var(--type-small); font-size: 0.875rem; opacity: 0.85; white-space: nowrap; }
+:global(html[data-classroom='true']) .tabLabel { font: var(--type-button); }
+@media (max-width: 599px) {
+  .go, .bands { width: 100%; }
+  .go > button { width: 100%; }
+  .tabs { display: flex; width: 100%; }
+  .tab { flex: 1 1 0; min-width: 0; padding-inline: var(--space-2); }
+  .tabLabel, .tabDetail { white-space: normal; }
+}
+/* a narrow phone (or 200 % zoom): the mascot glyph gives its room to the words */
+@media (max-width: 359px) { .tabGlyph { display: none; } }
+
+/* the hero: the window on the game, its friend standing beside it on the hill */
+.hero { position: relative; display: flex; align-items: flex-end; padding-left: clamp(84px, 8vw, 128px); margin-bottom: calc(var(--space-2) + var(--edge-lg)); }
+.friend { position: absolute; left: 0; bottom: -12px; z-index: 1; display: grid; pointer-events: none; transform-origin: 50% 100%; }
+:global([data-live]) .friend { animation: breathe 3.6s var(--ease-in-out) infinite alternate; }
+@keyframes breathe { to { scale: 1.02 0.985; } }
+.window { position: relative; isolation: isolate; display: block; width: clamp(300px, 34vw, 540px); aspect-ratio: 5 / 3; padding: 0; border-radius: var(--r-xl);
+  background: radial-gradient(120% 85% at 28% 0%, var(--highlight), transparent 60%), var(--_face);
+  box-shadow: 0 var(--edge-lg) 0 var(--_edge), var(--shadow-tile), var(--shadow-control); cursor: pointer;
+  transition: translate var(--dur-slow) var(--ease-out); -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .window:hover { translate: 0 -4px; } }
+.window:active { translate: 0 calc(var(--edge-lg) - 2px); box-shadow: 0 2px 0 var(--_edge), var(--shadow-1); transition-duration: var(--dur-press); }
+.scene { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; contain: paint; }
+/* the diorama's top 60 %: everything that moves (scenes.tsx keeps its moving art above y 300 of 500) */
+.square { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; }
+.alone { position: absolute; inset: 0; display: grid; place-items: end center; }
+/* the play disc in the window's lower right corner, half outside, clear of the friends */
+.disc { position: absolute; right: -10px; bottom: -12px; z-index: 2; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%;
+  background: var(--accent-face); color: var(--accent-label); box-shadow: 0 var(--edge-md) 0 var(--accent-edge), var(--shadow-control); }
+.disc svg { translate: 2px 0; }
+:global(html[data-classroom='true']) .disc { width: 92px; height: 92px; }
+:global(html[data-classroom='true']) .window { width: clamp(300px, 26vw, 480px); }
+:global(html[data-theme='contrast']) .window { box-shadow: 0 0 0 var(--border-width) var(--border-strong); }
+@media (max-width: 899px) { .window { width: clamp(280px, 44vw, 420px); } }
+/* phones: the title and the start button first; the window gives way to the friend peeking over the hedge */
+@media (max-width: 599px) { .hero { display: none; } }
+
+/* the cap's world on the hills, under the title */
+.world { position: absolute; inset: 0; }
+.land { position: absolute; left: var(--space-5); bottom: 4%; width: clamp(140px, 16vw, 260px); }
+.land svg { display: block; width: 100%; height: auto; }
+.peek { display: none; }
+@media (max-width: 599px) {
+  .land { width: 46%; }
+  .peek { display: block; position: absolute; right: var(--space-2); bottom: 0; translate: 0 30%; }
+}
+
+/* the trail under the cap: on a soft meadow */
+.panel { padding: var(--space-5) var(--_gap) calc(var(--space-5) + var(--edge-md)); border-radius: var(--r-xl); background: var(--surface-meadow); }
+@media (max-width: 599px) { .panel { padding-inline: var(--space-2); } }
+/* high contrast: a white card with a firm edge, like the other cards in that theme */
+:global(html[data-theme='contrast']) .panel { background: var(--surface-card); box-shadow: 0 0 0 var(--border-width) var(--border-strong); }
+
+/* the teacher's zone, below a hill divider, on paper */
+.teacher { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_gap); min-width: 0; }
+.divider { width: 100vw; margin: 0 0 calc(-1 * var(--_gap)) calc(50% - 50vw); }
+.divider > div { height: clamp(40px, 5vw, 80px); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--_gap); align-items: start; }
+.card { display: grid; gap: var(--space-3); min-width: 0; }
+.card > section { margin-top: 0; }
+.h2 { margin: 0; font: var(--type-h2); }
+.text { margin: 0; font: var(--type-body); }
+.meta { margin: 0; font: var(--type-small); color: var(--text-secondary); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.start { justify-self: start; margin-top: var(--space-3); }
-.meta { font: var(--type-small); color: var(--text-secondary); margin: 0; }
-.tabs { margin-top: var(--space-6); }
-.ideas { margin-top: var(--space-6); }
-.h2 { font: var(--type-h2); margin-bottom: var(--space-3); }
-.ideaList { font: var(--type-body); margin: 0; padding-left: 1.5em; display: grid; gap: var(--space-2); }
-.fixed { font: var(--type-body); margin: var(--space-3) 0 0; }
-@media (min-width: 1600px) { .hero { grid-template-columns: 720px 1fr; } }
-@media (max-width: 1023px) { .hero { grid-template-columns: minmax(0, 1fr); } .preview { max-width: 640px; } }
-@media (max-width: 599px) { .start { justify-self: stretch; } }
+.ideaList { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space-2); font: var(--type-body); }

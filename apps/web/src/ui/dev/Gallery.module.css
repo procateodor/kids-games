@@ -1,0 +1,8 @@
+/* Development gallery (/_ui) only. */
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-5); align-items: start; }
+.cards > * { display: grid; gap: var(--space-3); }
+.h3 { font: var(--type-h3); margin: 0; }
+.continue { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-4); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5); }
+.continue > :last-child { grid-column: 2; grid-row: 1 / span 2; }
+.peek { position: absolute; right: 18%; bottom: 0; }

@@ -1,7 +1,22 @@
 import { useSettings } from '@/platform/settings/settingsStore';
 import { audio } from '@/platform/audio/AudioManager';
 
-export const FULLSCREEN_FAILED = 'poiana.fullscreenFailed';
+/**
+ * A refused fullscreen request, remembered in memory for one toast back in the shell (not in sessionStorage: doc 11
+ * §A.7 lists every stored key and sessionStorage stays empty, e2e/privacy.spec.ts). `shown` once the toast was shown.
+ */
+let fullscreenFailed: 'no' | 'failed' | 'shown' = 'no';
+/** Takes the refused request's toast, once: true the first time after a refusal, false otherwise. */
+export function takeFullscreenFailed(): boolean {
+  if (fullscreenFailed !== 'failed') return false;
+  fullscreenFailed = 'shown';
+  return true;
+}
+/** The remembered state, for tests. */
+export const fullscreenFailedState = () => fullscreenFailed;
+/** Tests only: forget the refusal. */
+export const resetFullscreenFailed = () => { fullscreenFailed = 'no'; };
+const markFailed = () => { if (fullscreenFailed === 'no') fullscreenFailed = 'failed'; };
 
 /** An installed app opened with `display: fullscreen` or `standalone` is already as large as it gets (doc 04 §10.4). */
 const installed = () => typeof matchMedia === 'function' && (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches);
@@ -13,8 +28,8 @@ const installed = () => typeof matchMedia === 'function' && (matchMedia('(displa
 export function requestLaunchFullscreen(): void {
   if (typeof document === 'undefined' || !document.fullscreenEnabled || document.fullscreenElement || installed()) return;
   try {
-    void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => sessionStorage.setItem(FULLSCREEN_FAILED, '1'));
-  } catch { sessionStorage.setItem(FULLSCREEN_FAILED, '1'); }
+    void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(markFailed);
+  } catch { markFailed(); }
 }
 
 /**

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
+import { LEVELS, librarySummary } from './support/catalog';
 
 // The classroom-mode offer (Phase 8) opens on wide touch screens; it has its own test in classroom.spec.ts.
 test.beforeEach(({ page }) => page.addInitScript(() => {
@@ -10,21 +11,24 @@ test('first visit: Welcome → Library; the second visit goes straight to the li
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Bun venit în Poiana!' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
-  await expect(page.getByRole('button', { name: 'Intră în poiană' })).toBeFocused();
+  const enter = page.getByRole('button', { name: 'Intră în poiană' });
+  await expect(enter).not.toBeFocused();                       // the page does not move focus on load (D-101)
+  await enter.focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/jocuri$/);
-  await expect(page.getByRole('heading', { name: 'Jocuri' })).toBeVisible();
+  await expect(page).toHaveURL(/\/jocuri\/?$/);
+  await expect(page.getByRole('heading', { name: 'Jocuri', exact: true })).toBeVisible();
   await page.goto('/');
-  await expect(page).toHaveURL(/\/jocuri$/);
+  await expect(page).toHaveURL(/\/jocuri\/?$/);
 });
 
 test('filter by „3–6 ani”, then one tap launches the first level', async ({ page }) => {
   await page.goto('/jocuri');
-  await expect(page.getByText('2 jocuri · 30 de niveluri')).toBeVisible();
+  // The counts follow the catalogue (every game and level the content ships), so a new game changes no assertion.
+  await expect(page.getByText(librarySummary('ro'), { exact: true })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await page.getByRole('button', { name: /3–6 ani/ }).first().click();
   await expect(page).toHaveURL(/varsta=3-6/);
-  await expect(page.getByText('2 jocuri · 15 niveluri')).toBeVisible();
+  await expect(page.getByText(librarySummary('ro', LEVELS.filter((l) => l.ageBand === '3-6')), { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Pornește Drumul lui Țup, nivelul 1' }).click();
   await expect(page).toHaveURL(/\/joaca\/drumul-lui-tup\/nav-01$/);
 });
@@ -49,14 +53,18 @@ test('game details: band tabs, level path and competences; a node launches its l
 
 test('switching to English changes every string and <html lang>, and survives a reload', async ({ page }) => {
   await page.goto('/jocuri');
-  await page.getByRole('button', { name: /Limbă: Română/ }).click();
-  await page.getByRole('menuitem', { name: 'English' }).click();
+  // The language moved from the header into the settings sheet (D-102).
+  await page.getByTestId('header-settings').click();
+  const sheet = page.getByRole('dialog', { name: 'Setări' });
+  await sheet.getByRole('radio', { name: 'English' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading', { name: 'Games' })).toBeVisible();
-  await expect(page.getByText('2 games · 30 levels')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Games', exact: true })).toBeVisible();
+  await expect(page.getByText(librarySummary('en'), { exact: true })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Games' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Games', exact: true })).toBeVisible();
 });
 
 test('the settings sheet applies changes at once; dark theme passes axe', async ({ page }) => {

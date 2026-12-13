@@ -1,41 +1,104 @@
-/* The friends' extra life on the landing (D-098). Transforms and opacity only; reduced motion stops all of it. */
-.friend > :global([data-character]) { filter: drop-shadow(-8px 10px 12px var(--scene-shadow)); }
-:global(html[data-theme='contrast']) .friend > :global([data-character]) { filter: none; }
+/* The friends' extra life on the landing (D-098). Transforms and opacity only; reduced motion stops all of it. No filter
+   on the friends or above them: it would take every move inside off the compositor (R3 perf, measured). */
 .friend { cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-/* The head leans a little towards the pointer; a pose that turns the head wins (its rule is more specific). */
-.friend :global([data-part='head-group']) { rotate: var(--_tilt, 0deg); }
 @media (hover: hover) { .friend:hover :global([data-part='rig']) { scale: 1.03; transition: scale 300ms var(--ease-out); } }
 
-/* Martinel waves: his raised arm swings at the shoulder (beats the idle arm loop by specificity). */
-.friend[data-wave] :global([data-character][data-idle] svg [data-part='arm-right']) { animation: wave 1.6s var(--ease-in-out) both; }
-@keyframes wave {
-  0% { rotate: 0deg; } 18% { rotate: -150deg; } 32% { rotate: -122deg; } 46% { rotate: -152deg; }
-  60% { rotate: -122deg; } 74% { rotate: -148deg; } 100% { rotate: 0deg; }
-}
+/* Breathing (R2 perf): one scale on this HTML wrapper runs on the compositor. */
+.breathe { display: block; transform-origin: 50% 100%; animation: var(--_lm, lm-ca-breathe) 2400ms var(--ease-in-out) infinite alternate; }
+.breathe[data-slow] { animation-duration: 3200ms; }
+:global([data-off]) .breathe { animation: none; }
+
+/* ---------- The puppet (R3 perf): the art cut into its moving parts, each in its own HTML layer ----------
+   The layers stack in the art's own order: body, arms, then the head (ears behind it, the face, the eyes and the mouth
+   on top). A blink, a word or a clap is a transform of
+   its layer, run by the compositor. */
+.puppet { position: relative; flex: none; }
+.shadow { position: absolute; left: 18%; right: 18%; bottom: -2%; height: 9%; border-radius: 50%; background: var(--scene-shadow); }
+.flip, .rig, .head, .piece { position: absolute; inset: 0; }
+.flip[data-facing='left'] { scale: -1 1; }
+.rig { transform-origin: 50% 100%; }
+.piece > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* The friend's soft shadow on the glade behind it: the silhouette (without the arms, which wave and clap), dark,
+   blurred and offset away from the sun. It never moves on its own, so the blur is painted once. Without this rule it
+   was a second, full-colour copy of the friend under the puppet, whose head, eyes and arms stayed put while the real
+   ones moved: the doubled friends of R5. */
+.piece[data-show='shade'] { filter: brightness(0) blur(7px); opacity: 0.2; translate: -5% 1.5%; }
+:global(html[data-theme='contrast']) .piece[data-show='shade'] { display: none; }
+.piece, .head { transition: rotate 200ms var(--ease-out), translate 200ms var(--ease-out); }
+
+/* one mouth shape at a time */
+.piece :global([data-part='mouth'] [data-shape]) { display: none; }
+.piece :global(:is([data-mouth='smile'] [data-shape='smile'], [data-mouth='open'] [data-shape='open'], [data-mouth='oh'] [data-shape='oh'], [data-mouth='flat'] [data-shape='flat'])) { display: inline; }
+
+/* The eyes follow the pointer (--_gx/--_gy, set from the gaze); the head leans towards it (--_tilt on .friend). */
+.piece[data-show='eyes'] { translate: var(--_gx, 0) var(--_gy, 0); }
+.head { rotate: var(--_tilt, 0deg); }
+
+/* Idle life (doc 08 §4.1, R3 perf): while the friends are on screen (data-live) each moving layer runs one long loop
+   that holds its moves: blinks (Țup every 6.7 s with a double, Martinel 8.9 s), an ear's flick, Țup's double hop with
+   his ears wiggling and his mouth open, Martinel's claps 1.5 s after it and his wave between, all on one shared 16.4 s
+   period. Nothing starts or ends, so no main-thread frame; reduced motion ends every loop on its rest pose. A pose
+   from React (a tap) is written after these rules and wins. Keyframes made by a script (times in seconds). */
+.piece:is([data-show='open'], [data-show='talk']) { opacity: 0; }
+.puppet[data-live][data-character='tup'] .rig { animation: var(--_lm, lm-ca-tupLife) 16.4s var(--ease-in-out) infinite; }
+.puppet[data-live][data-character='tup'] .piece[data-show='ear-left'] { animation: var(--_lm, lm-ca-tupEarL) 16.4s var(--ease-in-out) infinite; }
+.puppet[data-live][data-character='tup'] .piece[data-show='ear-right'] { animation: var(--_lm, lm-ca-tupEarR) 16.4s var(--ease-in-out) infinite; }
+.puppet[data-live][data-character='tup'] .piece[data-show='open'] { animation: var(--_lm, lm-ca-tupOpen) 16.4s linear infinite; }
+.puppet[data-live][data-character='tup'] .piece[data-show='eyes'] { animation: var(--_lm, lm-ca-tupBlink) 6.7s var(--ease-in-out) infinite; }
+.puppet[data-live][data-character='martinel'] .piece[data-show='arm-left'] { animation: var(--_lm, lm-ca-bearArmL) 16.4s var(--ease-in-out) infinite; }
+.puppet[data-live][data-character='martinel'] .piece[data-show='arm-right'] { animation: var(--_lm, lm-ca-bearArmR) 16.4s var(--ease-in-out) infinite; }
+.puppet[data-live][data-character='martinel'] .piece[data-show='ear-left'] { animation: var(--_lm, lm-ca-bearEarL) 16.4s var(--ease-out) infinite; }
+.puppet[data-live][data-character='martinel'] .piece[data-show='ear-right'] { animation: var(--_lm, lm-ca-bearEarR) 16.4s var(--ease-out) infinite; }
+.puppet[data-live][data-character='martinel'] .piece[data-show='open'] { animation: var(--_lm, lm-ca-bearOpen) 16.4s linear infinite; }
+.puppet[data-live][data-character='martinel'] .piece[data-show='eyes'] { animation: var(--_lm, lm-ca-bearBlink) 8.9s var(--ease-in-out) infinite; }
+/* the words: Țup's mouth stretches, Martinel's opens and closes, in their turns of the lines' 42 s loop (below) */
+.puppet[data-live][data-character='tup'] .piece[data-show='mouth'] { animation: var(--_lm, lm-ca-tupSpeak) 42s var(--ease-in-out) infinite; }
+.puppet[data-live][data-character='martinel'] .piece[data-show='talk'] { animation: var(--_lm, lm-ca-bearSpeak) 42s steps(1, end) infinite; }
+
+/* ---- Țup (doc 08 §4.2) ---- */
+.puppet[data-character='tup'][data-pose='cheer'] .rig { animation: var(--_lm, lm-ca-tupHop) 320ms var(--ease-out) 2 alternate; }
+.puppet[data-character='tup'][data-pose='cheer'] .piece[data-show='ear-left'] { animation: var(--_lm, lm-ca-earsCheer) 320ms var(--ease-in-out) infinite alternate; }
+.puppet[data-character='tup'][data-pose='cheer'] .piece[data-show='ear-right'] { animation: var(--_lm, lm-ca-earsCheer) 320ms var(--ease-in-out) infinite alternate-reverse; }
+.puppet[data-character='tup'][data-pose='cheer'] .head { animation: var(--_lm, lm-ca-headSway) 1200ms var(--ease-in-out) 640ms infinite alternate; }
+
+/* ---- Martinel (doc 08 §4.3) ---- */
+.puppet[data-character='martinel'][data-pose='cheer'] .rig { animation: var(--_lm, lm-ca-bearHop) 300ms var(--ease-out) 6 alternate; }
+.puppet[data-character='martinel'][data-pose='cheer'] .piece[data-show='arm-left'] { rotate: 30deg; animation: var(--_lm, lm-ca-clapLeft) 220ms var(--ease-in-out) 1800ms infinite alternate; }
+.puppet[data-character='martinel'][data-pose='cheer'] .piece[data-show='arm-right'] { rotate: -30deg; animation: var(--_lm, lm-ca-clapRight) 220ms var(--ease-in-out) 1800ms infinite alternate; }
 
 /* A burst of hearts from a tap. */
 .hearts { position: absolute; left: 50%; top: 30%; width: 0; height: 0; pointer-events: none; z-index: 2; }
 .heart { position: absolute; width: 26px; height: 24px; left: -13px; top: -12px; opacity: 0;
-  animation: heart 1000ms var(--ease-out) both; animation-delay: var(--_d); }
+  animation: var(--_lm, lm-ca-heart) 1000ms var(--ease-out) both; animation-delay: var(--_d); }
 /* Each heart flies out along its own angle: rotate first, then move along the rotated axis. */
-@keyframes heart {
-  0% { opacity: 0; transform: rotate(var(--_a)) translateY(0) scale(0.3); }
-  20% { opacity: 1; transform: rotate(var(--_a)) translateY(-30px) scale(1.1); }
-  100% { opacity: 0; transform: rotate(var(--_a)) translateY(-130px) scale(0.9); }
-}
 
-/* Speech: a frosted-glass bubble above the speaker's head (the same glass as the hero's pills), its tail pointing down at them; it pops in each time. */
+/* Speech: a frosted-glass bubble above the speaker's head (the same glass as the hero's pills), its tail pointing down at
+   them; balanced lines, so a name never drops to a line of its own. The six lines take 7 s turns on one 42 s loop: each
+   bubble pops in for its turn (--_k) and fades out at its end. The delays are negative, so all six start in one frame
+   (an animation's start is a main-thread event; R3 perf). Hidden off screen; under reduced motion the first stays. */
 .say { position: absolute; left: 50%; bottom: calc(100% - 6px); z-index: 3; width: max-content; max-width: 14rem; translate: -50% 0;
   padding: var(--space-2) var(--space-4); border-radius: var(--r-lg); background: var(--pill-bg); color: var(--pill-text); border: 1px solid var(--pill-border);
   -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 1px 0 var(--pill-border);
-  font: var(--type-button-sm); text-align: center;
-  transform-origin: 50% 100%; animation: say 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both; pointer-events: none; }
-.say::after { content: ''; position: absolute; left: 50%; top: 100%; width: 14px; height: 14px; translate: -50% -8px; rotate: 45deg;
-  background: var(--pill-bg); border-right: 1px solid var(--pill-border); border-bottom: 1px solid var(--pill-border);
-  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); }
-.say[data-side='bear'] { bottom: calc(100% - 22px); }
-@keyframes say { from { opacity: 0; scale: 0.4; } }
-@media (max-width: 599px) { .say { max-width: 10.5rem; font-size: 0.95rem; } }
+  font: var(--type-button-sm); text-align: center; text-wrap: balance; --_tail: 50%;
+  transform-origin: 50% 100%; opacity: 0; pointer-events: none; }
+.friend[data-live] .say { animation: var(--_lm, lm-ca-say) 42s linear calc(var(--_k) * 7s - 42s) infinite; }
+:global(html[data-reduced-motion='true']) .say[data-first] { opacity: 1; }
+.say::after { content: ''; position: absolute; left: var(--_tail); top: 100%; width: 14px; height: 14px; translate: -50% -8px; rotate: 45deg;
+  background: var(--pill-bg); border-right: 1px solid var(--pill-border); border-bottom: 1px solid var(--pill-border); }
+/* Țup's bubble floats above his ear tips and to the left, its tail pointing back at him, so the ears never pierce it. */
+.say[data-side='tup'] { bottom: calc(121% + 4px); translate: -62% 0; transform-origin: 62% 100%; --_tail: 62%; }
+.say[data-side='bear'] { bottom: calc(100% + 4px); }
+/* pop in with a little overshoot (0.46 s), stay, fade out before the next turn */
+@media (max-width: 599px) { .say { max-width: 10.5rem; } .say[data-side='tup'] { translate: -54% 0; transform-origin: 54% 100%; --_tail: 54%; } }
+/* A real phone (Safari's 390 × 664 and most others up to 740 px tall) has no sky to spare above the friends: a bubble
+   there would cover the button. So they talk across the gap between them instead (Hero.module.css spreads them apart
+   there), at head height, each tail on the speaker's side (R4 art: before, the friends never spoke on most phones). */
+@media (max-width: 559px) and (max-height: 740px), (max-width: 599px) and (max-height: 740px) and (orientation: portrait) {
+  .say { max-width: 8.5rem; padding: var(--space-1) var(--space-3); font-size: 0.875rem; }
+  .say[data-side='tup'] { left: 92%; bottom: 60%; translate: 0 0; transform-origin: 0 100%; --_tail: 16%; }
+  .say[data-side='bear'] { left: auto; right: 88%; bottom: 64%; translate: 0 0; transform-origin: 100% 100%; --_tail: 84%; }
+}
+@media (pointer: coarse) { .say { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); } }
 
 /* A long, soft shadow on the grass, falling left away from the sun (D-098); the renderer's own contact shadow stays. */
 .castShadow { position: absolute; z-index: -1; left: -34%; bottom: -1%; width: 104%; height: 13%; border-radius: 50%; pointer-events: none;

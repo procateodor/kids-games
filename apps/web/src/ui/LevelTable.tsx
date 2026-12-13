@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import type { LevelIndexEntry } from '@/platform/catalog/types';
+import { pedagogyOf } from '@/platform/catalog/pedagogy';
 import type { LevelProgress } from '@/platform/progress/types';
 import { getCompetency } from '@/platform/curriculum/registry';
 import { useLocale } from '@/platform/i18n/useLocale';
@@ -40,8 +41,8 @@ function PedagogyTable({ rows, onRowSelect, isLocked }: Extract<LevelTableProps,
               <th scope="row"><button type="button" className={css.link} onClick={() => onRowSelect(l.id)}
                 aria-label={isLocked?.(l.id) ? t('node.locked', { order: l.order, title: p(l.title) }) : undefined}>
                 {p(l.title)}{isLocked?.(l.id) && <> <Icon name="lock" size={16} /></>}</button></th>
-              <td>{p(l.pedagogy.objective)}</td>
-              <td>{p(l.pedagogy.newConcept)}</td>
+              <td>{p(pedagogyOf(l.id).objective)}</td>
+              <td>{p(pedagogyOf(l.id).newConcept)}</td>
               <td aria-label={t('node.difficulty', { n: l.difficulty })}><span className={css.dots}>{'●'.repeat(l.difficulty)}</span><span className={css.rest}>{'●'.repeat(5 - l.difficulty)}</span></td>
               <td><span className={css.chips}>{l.competencies.map((c) => <Chip key={c.ref} tone="brand">{getCompetency(c.ref)?.code ?? c.ref}</Chip>)}</span></td>
             </tr>

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import css from './Backdrop.module.css';
 import { Clouds } from './ambient/Clouds';
 import { Sun } from './ambient/Sun';
@@ -9,9 +10,13 @@ import { Fireflies } from './ambient/Fireflies';
 
 export type ThemeId = 'meadow-morning' | 'meadow-noon' | 'forest-edge' | 'sunset' | 'orchard';
 
-interface ThemeArt { sky: [string, string]; hills: string; ground: string; sun?: { x: number; y: number; r: number }; trees?: boolean; dusk?: boolean; tuft: string }
+/** `phone`: where the sun moves on landscape phones, whose compact chrome takes the whole top row (Backdrop.module.css). */
+interface ThemeArt { sky: [string, string]; hills: string; ground: string; sun?: { x: number; y: number; r: number; phone?: { x: number; y: number } }; trees?: boolean; dusk?: boolean; tuft: string }
 const ART: Record<ThemeId, ThemeArt> = {
-  'meadow-morning': { sky: ['--sky-200', '--sky-100'], hills: '--grass-300', ground: '--grass-400', sun: { x: 220, y: 150, r: 90 }, tuft: '--grass-500' },
+  // The morning sun sits in the one patch of sky every engine and chrome layout leaves free: left of the instruction
+  // banner (stage x < 200), under the exit button and above the syllable game's clap button (y 270). On a landscape
+  // phone the chrome's top row covers that patch, so the sun moves to the scenery left of the stage, under the exit.
+  'meadow-morning': { sky: ['--sky-200', '--sky-100'], hills: '--grass-300', ground: '--grass-400', sun: { x: 96, y: 177, r: 46, phone: { x: -78, y: 254 } }, tuft: '--grass-500' },
   'meadow-noon': { sky: ['--sky-400', '--sky-200'], hills: '--grass-400', ground: '--grass-500', sun: { x: 800, y: 90, r: 80 }, tuft: '--grass-700' },
   'forest-edge': { sky: ['--sky-200', '--sky-100'], hills: '--grass-500', ground: '--grass-400', trees: true, tuft: '--grass-500' },
   sunset: { sky: ['--dusk-400', '--dusk-200'], hills: '--grass-700', ground: '--grass-500', sun: { x: 1300, y: 560, r: 110 }, dusk: true, tuft: '--grass-700' },
@@ -39,7 +44,9 @@ export function Backdrop({ theme, animated = true }: { theme: ThemeId; animated?
         <rect x="-2000" y="-600" width="6000" height="1160" fill={`url(#${id})`} />
         {a.sun && (theme === 'sunset'
           ? <circle className={css.extra} cx={a.sun.x} cy={a.sun.y} r={a.sun.r} fill={v('--sun-400')} />
-          : <g className={css.extra}><Sun {...a.sun} /></g>)}
+          : <g className={a.sun.phone ? `${css.extra} ${css.sunMoves}` : css.extra}
+              style={a.sun.phone ? { '--_sun-dx': `${a.sun.phone.x - a.sun.x}px`, '--_sun-dy': `${a.sun.phone.y - a.sun.y}px` } as CSSProperties : undefined}>
+              <Sun x={a.sun.x} y={a.sun.y} r={a.sun.r} /></g>)}
         {theme !== 'sunset' && <g className={css.extra}><Clouds dusk={a.dusk} /></g>}
         <path className={css.hillsFar} d="M-2000 620 C-1400 520 -800 560 -300 580 C200 600 600 500 1000 520 C1400 540 1700 480 2200 540 C2700 600 3300 520 4000 560 V1500 H-2000 Z"
           fill={v(a.hills)} opacity={a.dusk ? 0.45 : 0.55} />

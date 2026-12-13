@@ -10,6 +10,8 @@ export interface ToastSpec {
   /** The close button's label when it means more than „close” (the update toast: „Mai târziu”). */
   dismissLabel?: string;
   onDismiss?(): void;
+  /** A friend's head at the start of the pill (D-102); the offline-ready notice brings Țup by default. */
+  mascot?: 'tup' | 'martinel';
   /** Shown only on shell screens: toasts raised during Play wait (doc 04 §C.3). */
 }
 interface ToastState {

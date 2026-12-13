@@ -24,7 +24,9 @@ export async function openLevel(page: Page, game: string, id: string, query = ''
     await page.getByTestId('start-gate').click();
     await expect.poll(ready, { timeout: 10_000 }).toMatch(/^(skippable|playing)$/);
   }
-  if ((await ready()) === 'skippable') await page.mouse.click(5, 5);
+  // Any pointerdown skips the intro (the host listens on window); sent to the window itself, because a click at a
+  // fixed point can land on a control of the play chrome (the exit button sits in the corner on smaller screens).
+  if ((await ready()) === 'skippable') await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
   await expect(host(page)).toHaveAttribute('data-phase', 'playing', { timeout: 10_000 });
 }
 

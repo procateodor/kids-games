@@ -59,6 +59,17 @@
       },
       "voice": "nav-05.hint-1",
       "highlight": "goal"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 6
+      },
+      "text": {
+        "ro": "Morcovul e jos. Apasă săgeata în jos.",
+        "en": "The carrot is down below. Press the down arrow."
+      },
+      "voice": "nav-05.hint-2",
+      "highlight": "command:down"
     }
   ],
   "success": {

@@ -127,7 +127,7 @@ describe('offline status (doc 11 §A.6–A.7)', () => {
 
 describe('curriculum registry and competence options', () => {
   it('lists sources and finds competences by id', () => {
-    expect(sources.map((s) => s.id)).toEqual(['ro.et2019', 'ro.mem', 'ro.mat']);
+    expect(sources.map((s) => s.id)).toEqual(['ro.et2019', 'ro.mem', 'ro.mat', 'ro.clr']);
     const first = allCompetencies()[0]!;
     expect(getCompetency(first.id)).toBe(first);
     expect(getCompetency('nope')).toBeUndefined();
@@ -218,13 +218,15 @@ describe('safe storage (doc 11 §A.7)', () => {
 });
 
 describe('voice script and system voice (doc 09 §3.3, §4)', () => {
-  it('has the Romanian script at once and loads English on demand', async () => {
+  it('loads each language script on demand (the tests load Romanian up front)', async () => {
     const id = 'bal.balanced';
     expect(voiceText(id, 'ro')).toBeTruthy();
-    expect(voiceText(id, 'en')).toBeUndefined();
+    // until English arrives its captions fall back to the loaded Romanian script (never blank)
+    expect(voiceText(id, 'en')).toBe(voiceText(id, 'ro'));
     await loadVoiceScript('en');
     await loadVoiceScript('ro');
     expect(voiceText(id, 'en')).toBeTruthy();
+    expect(voiceText(id, 'en')).not.toBe(voiceText(id, 'ro'));
   });
   it('picks only a local voice of the language, waiting for the list if needed', async () => {
     expect(await findSystemVoice('ro')).toBeNull();
@@ -234,6 +236,7 @@ describe('voice script and system voice (doc 09 §3.3, §4)', () => {
     vi.stubGlobal('speechSynthesis', {
       getVoices: () => voices,
       addEventListener: (_: string, cb: () => void) => { changed = cb; },
+      removeEventListener: () => {},
       speak: (u: SpeechSynthesisUtterance) => spoken.push(u),
     });
     vi.stubGlobal('SpeechSynthesisUtterance', class { text: string; constructor(t: string) { this.text = t; } });
@@ -262,6 +265,21 @@ describe('useOfflineStatus', () => {
     await act(async () => {});
     expect(useOfflineStore.getState()).toMatchObject({ state: 'ready', updateAvailable: true });
     expect(localStorage.getItem(OFFLINE_KEY)).toBeTruthy();
+    expect(useToasts.getState().queue.some((t) => t.id === 'offline-ready')).toBe(true);
+    vi.doUnmock('virtual:pwa-register/react');
+  });
+  it('holds the first-visit notice while a screen asks for quiet (the landing hero), then shows it', async () => {
+    await initI18n('ro');
+    vi.doMock('virtual:pwa-register/react', () => ({ useRegisterSW: () => ({ needRefresh: [false], offlineReady: [true], updateServiceWorker: vi.fn() }) }));
+    const { useOfflineStatus } = await import('../offline/useOfflineStatus');
+    const { useQuietNotices } = await import('@/ui/Toast');
+    localStorage.removeItem(OFFLINE_KEY);
+    useToasts.setState({ queue: [] });
+    const quiet = renderHook(({ on }) => useQuietNotices(on), { initialProps: { on: true } });
+    renderHook(() => useOfflineStatus());
+    await act(async () => {});
+    expect(useToasts.getState().queue.some((t) => t.id === 'offline-ready')).toBe(false);
+    act(() => quiet.rerender({ on: false }));
     expect(useToasts.getState().queue.some((t) => t.id === 'offline-ready')).toBe(true);
     vi.doUnmock('virtual:pwa-register/react');
   });

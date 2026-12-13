@@ -1,10 +1,27 @@
-.catcher { position: absolute; inset: 0; z-index: 48; }
-.panel { position: absolute; left: 176px; top: 104px; width: 1248px; height: 268px; z-index: 49; border-radius: 28px;
-  background: var(--surface-card); box-shadow: var(--shadow-pop); animation: in 200ms var(--ease-out); transform-origin: top right; }
-.strip { position: absolute; left: 100px; top: 12px; width: 952px; height: 100px; display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden;
-  touch-action: pan-x; scrollbar-width: none; padding: 0 8px; mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+/* The teacher's panel (D-102), in screen pixels under the HUD (chrome.ts): the landing's frosted glass (ui/scenery/glass,
+   its dense --pill-bg tint keeps the words at AA over the scene; contrast: white with a black border). */
+.catcher { position: absolute; inset: 0; pointer-events: auto; }
+.panel { position: absolute; left: 50%; top: calc(max(var(--_p), env(safe-area-inset-top)) + var(--_B) + var(--_g)); translate: -50% 0;
+  width: min(calc(100% - 2 * var(--_p)), max(calc(1248px * var(--_s)), 820px)); max-height: calc(100% - var(--_B) - 3 * var(--_p));
+  overflow: hidden auto; overscroll-behavior: contain;
+  /* one column no wider than the panel: the level strip scrolls inside it and never widens the panel */
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_g); padding: calc(var(--_g) * 1.4); pointer-events: auto;
+  border-radius: calc(var(--_B) * 0.42); animation: in 200ms var(--ease-out); }
+.overline { margin: 0; font: 800 clamp(12px, calc(17px * var(--_s)), 20px)/1 var(--font-text); letter-spacing: 0.12em; text-transform: uppercase; color: var(--pill-text); }
+.row { display: flex; align-items: center; gap: var(--_g); }
+/* the padding keeps the first and last stones clear of the faded ends when the strip is scrolled to either end */
+.strip { flex: 1; min-width: 0; display: flex; align-items: center; gap: calc(var(--_g) * 0.8); overflow-x: auto; padding: 12px 30px; scroll-padding-inline: 30px;
+  touch-action: pan-x; scrollbar-width: none; mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
 .strip::-webkit-scrollbar { display: none; }
 .strip > * { flex: none; }
-.cell { justify-content: flex-start; font: 600 26px/1.1 var(--font-text); text-align: left; white-space: normal; }
-.speed { position: absolute; width: 295px; }
-@keyframes in { from { opacity: 0; scale: 0.9; } }
+/* the keys wrap: four across where they fit, fewer on narrow screens; a long label takes two lines, broken between
+   words („Repetă / instrucțiunea”), never inside one unless a single word cannot fit at all */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--_B) * 3.8)), 1fr)); gap: var(--_g); }
+.grid > button { width: 100%; min-width: 0; }
+.grid > button > span { min-width: 0; overflow-wrap: break-word; hyphens: manual; }
+/* the level being played: a ring round its stone (and aria-current on it) */
+.strip button[aria-current='true'] { position: relative; }
+.strip button[aria-current='true']::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 4px solid var(--accent-edge); pointer-events: none; }
+:global(html[data-theme='contrast']) .strip button[aria-current='true']::after { border-color: var(--border-strong); }
+:global(html[data-theme='contrast']) .panel { border: 3px solid var(--border-strong); }
+@keyframes in { from { opacity: 0; scale: 0.96; } }

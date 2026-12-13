@@ -21,8 +21,8 @@ export function RouteError() {
       art={<CharacterRenderer character="martinel" size={160} mouth="oh" />}
       message={notFound ? t('error.notFound') : t('error.crash')}
       actions={notFound
-        ? [{ label: t('common:back.games'), onAction: () => navigate('/jocuri'), primary: true }]
-        : [{ label: t('error.reload'), onAction: () => location.reload(), primary: true }, { label: t('common:back.games'), onAction: () => { location.href = `${import.meta.env.BASE_URL}jocuri`; } }]}
+        ? [{ label: t('common:back.games'), onAction: () => navigate('/jocuri/'), primary: true }]
+        : [{ label: t('error.reload'), onAction: () => location.reload(), primary: true }, { label: t('common:back.games'), onAction: () => { location.href = `${import.meta.env.BASE_URL}jocuri/`; } }]}
     />
   );
 }

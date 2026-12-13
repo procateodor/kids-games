@@ -295,6 +295,66 @@
   "plate-glass": {
    "$type": "color",
    "$value": "{color.white}"
+  },
+  "scene-sky-1": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "scene-sky-2": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "scene-sky-3": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "scene-hill-far": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "scene-hill-near": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "scene-ground": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "surface-band-a": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "surface-band-b": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "shadow-tile": {
+   "$type": "string",
+   "$value": "0 0 0 2px #000000"
+  },
+  "shadow-lift": {
+   "$type": "string",
+   "$value": "0 0 0 3px #000000"
+  },
+  "scrim-soft": {
+   "$type": "string",
+   "$value": "rgba(0, 0, 0, 0.7)"
+  },
+  "focus-ring-scene": {
+   "$type": "color",
+   "$value": "{color.black}"
+  },
+  "toast-bg": {
+   "$type": "color",
+   "$value": "{color.black}"
+  },
+  "toast-text": {
+   "$type": "color",
+   "$value": "{color.white}"
+  },
+  "focus-halo-scene": {
+   "$type": "color",
+   "$value": "{color.sun-400}"
   }
  }
 }

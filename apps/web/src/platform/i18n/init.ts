@@ -18,7 +18,9 @@ export async function initI18n(locale: Locale): Promise<I18n> {
     ? await createI18n(locale, [initReactI18next, pseudoProcessor], { postProcess: ['pseudo'] }, PLATFORM_NAMESPACES)
     : await createI18n(locale, [initReactI18next], {}, PLATFORM_NAMESPACES);
   document.documentElement.lang = locale;
-  document.title = instance.t('common:app.title');
+  // Each static page ships its own Romanian title (scripts/write-static-pages.mjs, D-101); search engines index the
+  // rendered title, so a Romanian start keeps it. Another language, or a page without a title, gets the app's title.
+  if (locale !== 'ro' || !document.title) document.title = instance.t('common:app.title');
   return instance;
 }
 
@@ -27,9 +29,11 @@ export function getI18n(): I18n {
   return instance;
 }
 
-/** Changes the interface language at once, without a reload, and keeps `<html lang>` in step (doc 19 §6.3). */
+/**
+ * Changes the interface language at once, without a reload, and keeps `<html lang>` in step (doc 19 §6.3). The tab's
+ * title is left to the screen on show (ui/useDocumentTitle.ts re-runs when its translated title changes).
+ */
 export async function changeLocale(locale: Locale): Promise<void> {
   await getI18n().changeLanguage(locale);
   document.documentElement.lang = locale;
-  document.title = getI18n().t('common:app.title');
 }

@@ -14,6 +14,8 @@ export const gameSchema = z.object({
   title: localized,
   tagline: localized,
   description: localized,
+  /** The game page's search title and description (≤ 160 characters), written whole; without it the description is clipped. */
+  seo: z.object({ title: localized, description: localized }).strict().optional(),
   mascot: z.string(),
   cover: z.object({ background: z.string().startsWith('--'), accent: z.string().startsWith('--') }).strict(),
   levelPrefix: z.string(),
@@ -25,6 +27,7 @@ export const gameSchema = z.object({
 export interface GameDefinition {
   id: string; engine: string; order: number;
   title: LocalizedText; tagline: LocalizedText; description: LocalizedText;
+  seo?: { title: LocalizedText; description: LocalizedText };
   mascot: string; cover: { background: string; accent: string }; levelPrefix: string;
   subjects: SubjectId[]; bands: Array<{ ageBand: AgeBand; label: LocalizedText; fromOrder: number }>;
   classroomIdeas: LocalizedText[];

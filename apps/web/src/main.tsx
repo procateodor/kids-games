@@ -6,14 +6,16 @@ import nunitoLatin from '@fontsource-variable/nunito/files/nunito-latin-wght-nor
 import '@/design/fonts.css';
 import '@/design/tokens.css';
 import '@/design/global.css';
-import { App } from '@/app/App';
+import { App, prepareRouter } from '@/app/App';
 import { initI18n } from '@/platform/i18n/init';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { swEscapeHatch } from '@/platform/offline/sw-register';
 import { diagnosticsRequested, initPerf } from '@/platform/perf/perf';
 import { DEV_TOOLS } from '@/platform/devTools';
+import { showBootError } from '@/app/bootError';
 
-for (const href of [balooLatin, nunitoLatin]) {
+// The production HTML already preloads them (vite.config.ts, poiana-font-preload); the dev server's HTML does not.
+if (import.meta.env.DEV) for (const href of [balooLatin, nunitoLatin]) {
   const link = document.createElement('link');
   Object.assign(link, { rel: 'preload', as: 'font', type: 'font/woff2', href, crossOrigin: 'anonymous' });
   document.head.append(link);
@@ -27,10 +29,20 @@ async function start() {
   initPerf(location.search, DEV_TOOLS); // ?perf= in a development build (doc 11 §D.3)
   diagnosticsRequested(location.search); // ?diag=1 on any URL shows the diagnostics panel in Settings (doc 11 §D.4)
   await initI18n(useSettings.getState().locale);
-  createRoot(document.getElementById('root')!).render(
+  // The first screen's lazy chunks load before React mounts, so a static page in #root stays until it can be replaced.
+  await prepareRouter();
+  const container = document.getElementById('root')!;
+  // React listens on its root for every event it supports, `animationiteration` included. Chrome then wakes the main
+  // thread at each repeat of every CSS loop, composited ones too, which costs a full frame each time on a page of
+  // looping pictures (D-101). Nothing in the app handles that event, so the root does not take that one listener.
+  const listen = container.addEventListener.bind(container);
+  container.addEventListener = ((type: string, ...rest: [EventListenerOrEventListenerObject, (boolean | AddEventListenerOptions)?]) =>
+    type === 'animationiteration' ? undefined : listen(type, ...rest)) as typeof container.addEventListener;
+  createRoot(container).render(
     <StrictMode>
       <App />
     </StrictMode>,
   );
 }
-void start();
+// A start that throws (the router, the translations) shows a plain message with a reload button, not a blank page.
+start().catch((error: unknown) => showBootError(error));

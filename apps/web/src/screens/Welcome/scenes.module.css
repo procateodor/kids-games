@@ -1,101 +1,102 @@
-/* Landing dioramas. Transforms and opacity only; every loop is paused until its tile is on screen ([data-live]).
-   Reduced motion freezes them on their first frame through global.css; the start frames are complete pictures. */
+/* Landing dioramas (scenes.tsx). A scene is a 500 × 500 unit square: one still SVG and a few sprites. A sprite is a
+   100 × 100 unit box centred on its pivot, so `translate: 37% -12%` is 37 units right and 12 up. Only transform and
+   opacity animate, each sprite on its own compositor layer, nothing repaints; all moving art stays above y 270, under
+   the frosted plate there is only still art. Each scene's loops share one duration and start together, with no
+   delays, so they stay in step; the base styles of every sprite are the solved picture, which is what the global
+   reduced-motion rule shows (it ends every animation at once). Off screen the tile sets --_lm to none, so the loops do
+   not exist at all (no paused layers for other sections' frames to layerize); they start together, from 0, when the
+   tile comes on screen ([data-live], set by GameTile through an IntersectionObserver). No keyframe scales to 0: a piece
+   that vanishes fades out at a small scale. */
 .scene { position: absolute; inset: 0; pointer-events: none; }
-.art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.scene * { animation-play-state: paused; }
-:global([data-live]) .scene * { animation-play-state: running; }
+.art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
+.sprite { position: absolute; width: 20%; height: 20%; }
+/* Loops exist only while the tile is live (GameTile sets data-live); switched here, on the few animated elements. */
+.sprite, .aGlint { --_lm: none; }
+:global([data-live]) .sprite, :global([data-live]) .aGlint { --_lm: initial; }
+.spriteInner { position: absolute; inset: 0; }
+.spriteArt { position: absolute; display: block; max-width: none; overflow: visible; }
+/* The newer dioramas (stones, beads, words) name each sprite's loop inline (--_k) and share the scene's period (--_p). */
+.loop { animation: var(--_lm, var(--_k)) var(--_p) infinite; }
 
-/* ---------- Țup's path: 5 s cycle. Hop i runs from i·10 % to (i+1)·10 %; the cheer runs 62–80 %. ---------- */
-/* The hopper is exactly one cell (80 of 500 units), so translate 100 % moves one cell. */
-.hopper { position: absolute; left: 10%; top: 11.2%; width: 16%; aspect-ratio: 1; display: grid; place-items: end center;
-  translate: 0 200%; animation: walk 5s var(--ease-in-out) infinite; }
-.hop { width: 100%; height: 100%; display: grid; place-items: end center; transform-origin: 50% 100%; animation: hop 5s linear infinite; }
-/* The rabbit stands a little taller than its cell, feet on the cell's lower third. */
-.hop > * { width: auto !important; height: 128% !important; aspect-ratio: 140 / 180; margin-bottom: 14%; }
-@keyframes walk {
-  0% { translate: 0 200%; opacity: 1; }
-  10% { translate: 100% 200%; } 20% { translate: 200% 200%; } 30% { translate: 200% 100%; }
-  40% { translate: 300% 100%; } 50% { translate: 300% 0; } 60% { translate: 400% 0; }
-  86% { translate: 400% 0; opacity: 1; } 92% { translate: 400% 0; opacity: 0; }
-  93% { translate: 0 200%; opacity: 0; } 100% { translate: 0 200%; opacity: 1; }
-}
-@keyframes hop {
-  0%, 10%, 20%, 30%, 40%, 50% { translate: 0 0; scale: 1.08 0.9; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
-  5%, 15%, 25%, 35%, 45%, 55% { translate: 0 -42%; scale: 0.95 1.06; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
-  60% { translate: 0 0; scale: 1.1 0.88; }
-  62% { translate: 0 0; scale: 1; }
-  66% { translate: 0 -28%; scale: 0.96 1.05; } 70% { translate: 0 0; scale: 1.06 0.92; }
-  74% { translate: 0 -28%; scale: 0.96 1.05; } 78% { translate: 0 0; scale: 1.06 0.92; }
-  80%, 100% { translate: 0 0; scale: 1; }
-}
-.trail { stroke-dasharray: 100 100; stroke-dashoffset: 100; opacity: 0.85; animation: trail 5s var(--ease-in-out) infinite; }
-@keyframes trail {
-  0% { stroke-dashoffset: 100; opacity: 0.85; }
-  60% { stroke-dashoffset: 0; } 86% { stroke-dashoffset: 0; opacity: 0.85; }
-  92%, 100% { stroke-dashoffset: 0; opacity: 0; }
-}
-.carrot { transform-box: fill-box; transform-origin: 50% 80%; animation: carrot 5s var(--ease-out) infinite; }
-@keyframes carrot {
-  0%, 56% { scale: 1; rotate: 0deg; }
-  62% { scale: 1.3; rotate: -10deg; } 68% { scale: 1.15; rotate: 8deg; } 74% { scale: 1.2; rotate: -4deg; }
-  82%, 100% { scale: 1; rotate: 0deg; }
-}
-.sparkles path { transform-box: fill-box; transform-origin: center; opacity: 0; animation: sparkle 5s var(--ease-out) infinite; }
-@keyframes sparkle {
-  0%, 59% { opacity: 0; scale: 0.2; rotate: 0deg; }
-  64% { opacity: 1; scale: 1.3; } 76% { opacity: 1; scale: 1; rotate: 90deg; }
-  84%, 100% { opacity: 0; scale: 0.4; rotate: 140deg; }
-}
+/* The mascots without their rig: one mouth shape, no question mark. */
+.mascot [data-shape] { display: none; }
+.mascot [data-mouth='smile'] > [data-shape='smile'], .mascot [data-mouth='open'] > [data-shape='open'] { display: inline; }
+.mascot [data-part='question'] { display: none; }
 
-/* ---------- Martinel's balance: 6 s cycle. 5 | 2 (left heavy) → a 3 drops (26–34 %) → swing → level (55 %) ---------- */
-/* Pans follow the beam's ends: offset = −112 · sin(angle) units, written out for each keyframe angle. */
-.beam { animation: beam 6s var(--ease-in-out) infinite; rotate: -7deg; }
-@keyframes beam {
-  0%, 32% { rotate: -7deg; } 40% { rotate: 5deg; } 46% { rotate: -3deg; } 51% { rotate: 1deg; } 55%, 84% { rotate: 0deg; }
-  94%, 100% { rotate: -7deg; }
-}
-.panLeft { animation: panLeft 6s var(--ease-in-out) infinite; translate: 0 13.6px; }
-@keyframes panLeft {
-  0%, 32% { translate: 0 13.6px; } 40% { translate: 0 -9.8px; } 46% { translate: 0 5.9px; } 51% { translate: 0 -2.0px; }
-  55%, 84% { translate: 0 0; } 94%, 100% { translate: 0 13.6px; }
-}
-.panRight { animation: panRight 6s var(--ease-in-out) infinite; translate: 0 -13.6px; }
-@keyframes panRight {
-  0%, 32% { translate: 0 -13.6px; } 40% { translate: 0 9.8px; } 46% { translate: 0 -5.9px; } 51% { translate: 0 2.0px; }
-  55%, 84% { translate: 0 0; } 94%, 100% { translate: 0 -13.6px; }
-}
-.drop { opacity: 0; animation: drop 6s infinite; }
-@keyframes drop {
-  0%, 22% { opacity: 0; translate: 0 -150px; }
-  24% { opacity: 1; translate: 0 -150px; animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
-  32% { opacity: 1; translate: 0 0; }
-  84% { opacity: 1; translate: 0 0; animation-timing-function: var(--ease-in); }
-  92%, 100% { opacity: 0; translate: 0 -60px; }
-}
-.equals { opacity: 0; scale: 0; animation: equals 6s infinite; }
-@keyframes equals {
-  0%, 54% { opacity: 0; scale: 0; }
-  60% { opacity: 1; scale: 1.2; animation-timing-function: var(--ease-out); } 64% { scale: 1; }
-  82% { opacity: 1; scale: 1; } 88%, 100% { opacity: 0; scale: 0.6; }
-}
-.bear { position: absolute; left: 2%; bottom: 25%; transform-origin: 50% 100%; animation: bearCheer 6s infinite; }
-@keyframes bearCheer {
-  0%, 55% { translate: 0 0; scale: 1; }
-  58% { translate: 0 0; scale: 1.06 0.94; } 62% { translate: 0 -14px; scale: 0.97 1.04; } 66% { translate: 0 0; scale: 1.04 0.96; }
-  70% { translate: 0 -8px; scale: 1; } 74%, 100% { translate: 0 0; scale: 1; }
-}
+/* The album's glint runs inside a still, round clip over slot 7. */
+.glintClip { position: absolute; width: 13.6%; height: 13.6%; border-radius: 50%; overflow: hidden; }
+.aGlint { position: absolute; inset: 0; }
+.glintArt { display: block; width: 100%; height: 100%; }
 
-/* ---------- The album: 4 s cycle. A fan of five stickers bobs; a sixth drops into the middle and settles ---------- */
-.fan { position: absolute; left: 0; right: 0; top: 44%; height: 0; }
-.fanItem, .newcomer { position: absolute; left: 50%; top: 0; aspect-ratio: 1; translate: -50% -50%; }
-.fanItem { width: 25%; rotate: calc(var(--_i) * 14deg); transform-origin: 50% 260%;
-  animation: bob 4s var(--ease-in-out) infinite alternate; animation-delay: calc(var(--_i) * 220ms); }
-@keyframes bob { from { scale: 1; } to { scale: 1.08; } }
-.newcomer { width: 29%; z-index: 1; opacity: 0; animation: newcomer 4s infinite; }
-@keyframes newcomer {
-  0%, 10% { opacity: 0; translate: -50% -260%; rotate: -24deg; scale: 1.4; }
-  14% { opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
-  30% { translate: -50% -50%; rotate: 6deg; scale: 0.92; animation-timing-function: var(--ease-out); }
-  38% { translate: -50% -60%; rotate: -4deg; scale: 1.04; } 46% { translate: -50% -50%; rotate: 0deg; scale: 1; }
-  84% { opacity: 1; translate: -50% -50%; scale: 1; } 94%, 100% { opacity: 0; translate: -50% -50%; scale: 0.5; }
-}
+/* A pan's copy of a block moves with its pan (the same loop) and fades on its own. */
+.bPan5 { opacity: 0; animation: var(--_lm, lm-sc-bPanR) 6.8s infinite, var(--_lm, lm-sc-bPan5) 6.8s infinite; }
+.bPan6 { animation: var(--_lm, lm-sc-bPanR) 6.8s infinite, var(--_lm, lm-sc-bPan6) 6.8s infinite; }
+
+/* The loops below are written from the storyboards (times in seconds in the comments): Drumul lui Țup 7.2 s,
+   Balanța lui Martinel 6.8 s, the album 5.6 s. Easing: moves ease-out, drags ease-in then ease-out, falls ease-in. */
+/* ---- generated: sprite loops ---- */
+/* The hand: → → ↑ → into the plan, then the green run button, then it leaves. */
+.pHand { opacity: 0; animation: var(--_lm, lm-sc-pHand) 7.2s infinite; }
+.pTap { animation: var(--_lm, lm-sc-pTap) 7.2s infinite; }
+.pRipple { opacity: 0; animation: var(--_lm, lm-sc-pRipple) 7.2s infinite; }
+.pKeyRight { animation: var(--_lm, lm-sc-pKeyRight) 7.2s infinite; }
+.pKeyUp { animation: var(--_lm, lm-sc-pKeyUp) 7.2s infinite; }
+.pRun { animation: var(--_lm, lm-sc-pRun) 7.2s infinite; }
+.pChip0 { animation: var(--_lm, lm-sc-pChip0) 7.2s infinite; }
+.pChip1 { animation: var(--_lm, lm-sc-pChip1) 7.2s infinite; }
+.pChip2 { animation: var(--_lm, lm-sc-pChip2) 7.2s infinite; }
+.pChip3 { animation: var(--_lm, lm-sc-pChip3) 7.2s infinite; }
+/* A slot's number fades as its command lands and comes back as the plan clears (the solved picture: all four hidden). */
+.pNum0, .pNum1, .pNum2, .pNum3 { opacity: 0; }
+.pNum0 { animation: var(--_lm, lm-sc-pNum0) 7.2s infinite; }
+.pNum1 { animation: var(--_lm, lm-sc-pNum1) 7.2s infinite; }
+.pNum2 { animation: var(--_lm, lm-sc-pNum2) 7.2s infinite; }
+.pNum3 { animation: var(--_lm, lm-sc-pNum3) 7.2s infinite; }
+.pRing { opacity: 0; animation: var(--_lm, lm-sc-pRing) 7.2s infinite; }
+/* Țup walks the plan. */
+.pTup { animation: var(--_lm, lm-sc-pTup) 7.2s infinite; }
+.pHop { animation: var(--_lm, lm-sc-pHop) 7.2s infinite; }
+.pCarrot { translate: 15% -6%; rotate: 24deg; scale: 1; animation: var(--_lm, lm-sc-pCarrot) 7.2s infinite; }
+.pSparkles { animation: var(--_lm, lm-sc-pSparkles) 7.2s infinite; }
+.pTrail0 { animation: var(--_lm, lm-sc-pTrail0) 7.2s infinite; }
+.pTrail1 { animation: var(--_lm, lm-sc-pTrail1) 7.2s infinite; }
+.pTrail2 { animation: var(--_lm, lm-sc-pTrail2) 7.2s infinite; }
+.pTrail3 { animation: var(--_lm, lm-sc-pTrail3) 7.2s infinite; }
+/* The beam and the two pans follow one angle: pan offset = ±120 · sin(angle). */
+.bBeam { animation: var(--_lm, lm-sc-bBeam) 6.8s infinite; }
+.bPanL { animation: var(--_lm, lm-sc-bPanL) 6.8s infinite; }
+.bPanR { animation: var(--_lm, lm-sc-bPanR) 6.8s infinite; }
+.bGlyph { animation: var(--_lm, lm-sc-bGlyph) 6.8s infinite; }
+/* The hand: 5 onto the scale (too light), back; 6 onto the scale (level). */
+.bHand { opacity: 0; animation: var(--_lm, lm-sc-bHand) 6.8s infinite; }
+.bGrip { animation: var(--_lm, lm-sc-bGrip) 6.8s infinite; }
+.bBlock5 { animation: var(--_lm, lm-sc-bBlock5) 6.8s infinite; }
+.bBlock6 { opacity: 0; animation: var(--_lm, lm-sc-bBlock6) 6.8s infinite; }
+/* Level: „4 + 2 = 6”, a halo at the hub, Martinel cheers. */
+.bEquals { animation: var(--_lm, lm-sc-bEquals) 6.8s infinite; }
+.bAnswer { animation: var(--_lm, lm-sc-bAnswer) 6.8s infinite; }
+.bHalo { opacity: 0; animation: var(--_lm, lm-sc-bHalo) 6.8s infinite; }
+.bBear { animation: var(--_lm, lm-sc-bBear) 6.8s infinite, var(--_lm, lm-sc-bLean) 6.8s infinite; }
+/* While 5 is too light Martinel tilts his head towards the scale („hmm”); a „?” puffs up beside him. */
+.bThink { opacity: 0; animation: var(--_lm, lm-sc-bThink) 6.8s infinite; }
+/* Level: a heart and two sparkles pop over him, float up a little and fade. */
+.bJoy { animation: var(--_lm, lm-sc-bJoy) 6.8s infinite; }
+/* Slot 7 calls, a new sticker falls into it and is glued down; the page breathes; it peels away again. */
+.aSlot { animation: var(--_lm, lm-sc-aSlot) 5.6s infinite; }
+.aNew { animation: var(--_lm, lm-sc-aNew) 5.6s infinite; }
+.aSquash { animation: var(--_lm, lm-sc-aSquash) 5.6s infinite; }
+.aFlap { scale: 0.3; opacity: 0; animation: var(--_lm, lm-sc-aFlap) 5.6s infinite; }
+.aBurst { opacity: 0; animation: var(--_lm, lm-sc-aBurst) 5.6s infinite; }
+.aGlint { opacity: 0; animation: var(--_lm, lm-sc-aGlint) 5.6s infinite; }
+.aBreathe0 { animation: var(--_lm, lm-sc-aBreathe0) 5.6s infinite; }
+.aBreathe1 { animation: var(--_lm, lm-sc-aBreathe1) 5.6s infinite; }
+.aBreathe2 { animation: var(--_lm, lm-sc-aBreathe2) 5.6s infinite; }
+.aBreathe3 { animation: var(--_lm, lm-sc-aBreathe3) 5.6s infinite; }
+.aBreathe4 { animation: var(--_lm, lm-sc-aBreathe4) 5.6s infinite; }
+.aBreathe5 { animation: var(--_lm, lm-sc-aBreathe5) 5.6s infinite; }
+/* The header counts the new sticker: 6/30 gives way to 7/30 and the bar grows one step as it lands (1.42 s), and goes
+   back while the sticker peels away (4.85–5.3 s). The base styles show 7/30, the solved picture. */
+.aCount6 { opacity: 0; animation: var(--_lm, lm-sc-aCount6) 5.6s infinite; }
+.aCount7 { animation: var(--_lm, lm-sc-aCount7) 5.6s infinite; }
+.aStep { animation: var(--_lm, lm-sc-aStep) 5.6s infinite; }
+/* ---- end of the generated loops ---- */

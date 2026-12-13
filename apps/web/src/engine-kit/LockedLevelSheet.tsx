@@ -14,7 +14,7 @@ export function LockedLevelSheet({ reason, art, onBack, onAdults }: { reason: 'n
   const { t } = useTranslation(['game', 'common', 'shell']);
   return (
     <div data-testid="locked-sheet" data-reason={reason}>
-      <ErrorPanel art={art} message={t(reason === 'offline' ? 'locked.offline' : 'locked.noPlan')}
+      <ErrorPanel art={art} tone={reason === 'offline' ? 'offline' : 'locked'} message={t(reason === 'offline' ? 'locked.offline' : 'locked.noPlan')}
         actions={[{ label: t('common:back.levels'), onAction: onBack, primary: true }]} />
       {onAdults && (
         <div style={{ display: 'flex', justifyContent: 'center' }}>

@@ -32,8 +32,8 @@
   "difficulty": 5,
   "pedagogy": {
     "objective": {
-      "ro": "Sinteză: sume pe ambele talere, trei termeni și mai multe soluții (9 + 8 = 5 + ? + ?).",
-      "en": "Synthesis: sums on both pans, three terms and several solutions (9 + 8 = 5 + ? + ?)."
+      "ro": "Sinteză: sume pe ambele talere, trei termeni și mai multe soluții (14 + 9 = 5 + ? + ?).",
+      "en": "Synthesis: sums on both pans, three terms and several solutions (14 + 9 = 5 + ? + ?)."
     },
     "newConcept": {
       "ro": "— (sinteză, fără concept nou).",
@@ -46,8 +46,8 @@
   },
   "instruction": {
     "text": {
-      "ro": "Nouă plus opt. Ce două cuburi lipsesc? Găsește două feluri!",
-      "en": "Nine plus eight. Which two blocks are missing? Find two ways!"
+      "ro": "Paisprezece plus nouă. Ce cuburi lipsesc? Găsește două feluri!",
+      "en": "Fourteen plus nine. Which two blocks fit? Find two ways!"
     },
     "voice": "bal-15.intro"
   },
@@ -58,8 +58,8 @@
         "idleMs": 12000
       },
       "text": {
-        "ro": "Află întâi cât cântăresc împreună nouă și opt.",
-        "en": "First find out how much nine and eight weigh together."
+        "ro": "Află întâi cât cântăresc împreună paisprezece și nouă.",
+        "en": "First find out how much fourteen and nine weigh together."
       },
       "voice": "bal-15.hint-1",
       "highlight": "pan:left"
@@ -69,8 +69,8 @@
         "failedRuns": 2
       },
       "text": {
-        "ro": "Mai lipsesc doisprezece. Ce două cuburi fac doisprezece?",
-        "en": "Twelve is still missing. Which two blocks make twelve?"
+        "ro": "Mai lipsesc optsprezece. Ce două cuburi fac optsprezece?",
+        "en": "Eighteen is still missing. Which two blocks make eighteen?"
       },
       "voice": "bal-15.hint-2",
       "highlight": "equation"
@@ -85,16 +85,16 @@
     "unit": "apple",
     "items": [
       {
-        "id": "L9",
+        "id": "L14",
         "kind": "block",
-        "value": 9,
+        "value": 14,
         "at": "left",
         "locked": true
       },
       {
-        "id": "L8",
+        "id": "L9",
         "kind": "block",
-        "value": 8,
+        "value": 9,
         "at": "left",
         "locked": true
       },
@@ -104,20 +104,6 @@
         "value": 5,
         "at": "right",
         "locked": true
-      },
-      {
-        "id": "T3",
-        "kind": "block",
-        "value": 3,
-        "at": "tray",
-        "locked": false
-      },
-      {
-        "id": "T4",
-        "kind": "block",
-        "value": 4,
-        "at": "tray",
-        "locked": false
       },
       {
         "id": "T6",
@@ -146,6 +132,20 @@
         "value": 9,
         "at": "tray",
         "locked": false
+      },
+      {
+        "id": "T10",
+        "kind": "block",
+        "value": 10,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T12",
+        "kind": "block",
+        "value": 12,
+        "at": "tray",
+        "locked": false
       }
     ],
     "rules": {
@@ -172,18 +172,18 @@
       {
         "left": [],
         "right": [
-          4,
-          8
+          8,
+          10
         ],
-        "total": 17
+        "total": 23
       },
       {
         "left": [],
         "right": [
-          3,
-          9
+          6,
+          12
         ],
-        "total": 17
+        "total": 23
       }
     ]
   }

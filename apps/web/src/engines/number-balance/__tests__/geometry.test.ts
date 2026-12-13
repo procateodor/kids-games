@@ -1,4 +1,5 @@
-import { capTopAtClamp, lowerPanBottomAtClamp, panAt, RIBBON, TABLE_Y } from '../view/geometry';
+import { capTopAtClamp, lowerPanBottomAtClamp, panAt, RIBBON, TABLE_Y, trayRect } from '../view/geometry';
+import { isTenFrame, trayHomes } from '../view/Tray';
 import { layoutPan } from '../view/layoutPan';
 import type { Item } from '../logic/types';
 
@@ -32,5 +33,33 @@ describe('layoutPan (doc 07 §5.3)', () => {
     const left = l[0]!.x;
     const right = l.at(-1)!.x + l.at(-1)!.w;
     expect(Math.round(left + right)).toBe(0);
+  });
+});
+
+describe('the ten-frame basket of bal-07 (games design „Onboarding, progression”)', () => {
+  const ids = Array.from({ length: 10 }, (_, i) => `T${i + 1}`);
+  const homes = trayHomes(ids, Object.fromEntries(ids.map((id) => [id, { w: 112, h: 112 }])), false, true);
+  const tray = trayRect(false);
+  it('only ten free apples make a ten-frame', () => {
+    expect(isTenFrame(ids.map(() => ({ kind: 'unit' })))).toBe(true);
+    expect(isTenFrame(ids.slice(0, 9).map(() => ({ kind: 'unit' })))).toBe(false);
+    expect(isTenFrame(ids.map((_, i) => ({ kind: i ? 'unit' : 'block' })))).toBe(false);
+  });
+  it('two fives in one row, inside the basket, primary apples 24 apart (hit areas never overlap)', () => {
+    const xs = ids.map((id) => homes[id]!.x);
+    for (let i = 1; i < 10; i++) expect(xs[i]! - (xs[i - 1]! + 112)).toBeGreaterThanOrEqual(i === 5 ? 48 : 24);
+    expect(xs[0]).toBeGreaterThanOrEqual(tray.x);
+    expect(xs[9]! + 112).toBeLessThanOrEqual(tray.x + tray.w);
+    for (const id of ids) { expect(homes[id]!.y).toBeGreaterThanOrEqual(tray.y); expect(homes[id]!.y + 112).toBeLessThanOrEqual(tray.y + tray.h); }
+    // the gap between the fives is wider than the gaps inside a five
+    expect(xs[5]! - (xs[4]! + 112)).toBeGreaterThan(xs[1]! - (xs[0]! + 112));
+  });
+  it('an on-request level (the narrower basket beside „Cântărește”) keeps the plain row: the fives would overlap', () => {
+    const units = ids.map(() => ({ kind: 'unit' }));
+    expect(isTenFrame(units, true)).toBe(false);
+    // even when asked for a frame, the narrow basket never lays out overlapping apples
+    const narrow = trayHomes(ids, Object.fromEntries(ids.map((id) => [id, { w: 112, h: 112 }])), true, true);
+    const xs = ids.map((id) => narrow[id]!.x);
+    for (let i = 1; i < 10; i++) expect(xs[i]! - (xs[i - 1]! + 112)).toBeGreaterThanOrEqual(24);
   });
 });

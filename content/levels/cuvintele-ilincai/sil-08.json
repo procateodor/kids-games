@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "id": "sil-08",
+  "gameId": "cuvintele-ilincai",
+  "engine": "syllable-words",
+  "order": 8,
+  "access": "free",
+  "title": {
+    "ro": "Silabele se unesc",
+    "en": "Syllables join up"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare"
+  ],
+  "subject": "limba-romana",
+  "competencies": [
+    {
+      "ref": "ro.clr.cp.1.3",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.clr.cp.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul formează un cuvânt din silabe scrise.",
+      "en": "The child makes a word from written syllables."
+    },
+    "newConcept": {
+      "ro": "Silabele scrise, puse în ordine, fac un cuvânt.",
+      "en": "Written syllables, put in order, make a word."
+    },
+    "buildsOn": {
+      "ro": "Despărțirea în silabe prin bătăi din palme.",
+      "en": "Clapping words into syllables."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Pune silabele în ordine și fă cuvântul „mere”.",
+      "en": "Put the syllables in order and make the word “mere”."
+    },
+    "voice": "sil-08.intro"
+  },
+  "demo": {
+    "kind": "ghost-drag",
+    "from": "tile:0",
+    "to": "slot:0"
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 15000
+      },
+      "text": {
+        "ro": "Mai întâi ME, apoi RE: ME-RE.",
+        "en": "First ME, then RE: ME-RE."
+      },
+      "voice": "sil-08.hint-1",
+      "highlight": "tile:0"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Prima silabă e ME. Pune-o pe prima bucată.",
+        "en": "The first syllable is ME. Put it on the first segment."
+      },
+      "voice": "sil-08.hint-2",
+      "highlight": "slot:0"
+    }
+  ],
+  "success": {
+    "voice": "sil.success",
+    "sticker": "pear/violet"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "case": "upper",
+    "task": {
+      "mode": "build",
+      "words": [
+        {
+          "id": "mere",
+          "syllables": [
+            "ME",
+            "RE"
+          ],
+          "picture": "mere"
+        }
+      ],
+      "tray": [
+        "ME",
+        "RE"
+      ],
+      "checking": "live"
+    }
+  },
+  "verified": {
+    "words": [
+      "MERE"
+    ],
+    "syllables": [
+      2
+    ]
+  }
+}

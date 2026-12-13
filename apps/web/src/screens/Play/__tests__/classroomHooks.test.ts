@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useWakeLock } from '../useWakeLock';
-import { FULLSCREEN_FAILED, prepareLaunch, requestLaunchFullscreen } from '@/platform/launch';
+import { fullscreenFailedState, prepareLaunch, requestLaunchFullscreen, resetFullscreenFailed, takeFullscreenFailed } from '@/platform/launch';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { useSettings } from '@/platform/settings/settingsStore';
 
@@ -12,6 +12,7 @@ const define = (obj: object, key: string, value: unknown) => Object.defineProper
 afterEach(() => {
   vi.restoreAllMocks();
   sessionStorage.clear();
+  resetFullscreenFailed();
   define(navigator, 'wakeLock', undefined); delete (navigator as { wakeLock?: unknown }).wakeLock;
   define(document, 'fullscreenEnabled', undefined);
   define(document, 'fullscreenElement', null);
@@ -60,7 +61,8 @@ describe('launch fullscreen', () => {
     requestLaunchFullscreen();
     await flush();
     expect(req).toHaveBeenCalledWith({ navigationUI: 'hide' });
-    expect(sessionStorage.getItem(FULLSCREEN_FAILED)).toBeNull();
+    expect(fullscreenFailedState()).toBe('no');
+    expect(sessionStorage.length).toBe(0);
   });
 
   it('denied: swallowed, and remembered for one toast', async () => {
@@ -68,7 +70,11 @@ describe('launch fullscreen', () => {
     define(document.documentElement, 'requestFullscreen', vi.fn(async () => { throw new TypeError('denied'); }));
     expect(() => requestLaunchFullscreen()).not.toThrow();
     await flush();
-    expect(sessionStorage.getItem(FULLSCREEN_FAILED)).toBe('1');
+    expect(fullscreenFailedState()).toBe('failed');
+    // In memory only: sessionStorage stays empty (e2e/privacy.spec.ts).
+    expect(sessionStorage.length).toBe(0);
+    expect(takeFullscreenFailed()).toBe(true);
+    expect(takeFullscreenFailed()).toBe(false);
   });
 
   it('unavailable (iPhone) or already fullscreen: not requested', () => {

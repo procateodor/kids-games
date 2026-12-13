@@ -14,12 +14,14 @@ export interface ModalProps {
   role?: 'dialog' | 'alertdialog';
   children: ReactNode;
   footer?: ReactNode;
+  /** A short label over the title, the landing's overline (D-102): „Setări”, „Pentru profesor”. */
+  overline?: string;
 }
 
 /** Blocking dialog on the primitives library: focus contained and returned, background inert (doc 12 §A.4). */
-export function Modal({ open, onClose, title, size = 'default', dismissible = true, role = 'dialog', children, footer }: ModalProps) {
+export function Modal({ open, onClose, title, size = 'default', dismissible = true, role = 'dialog', children, footer, overline }: ModalProps) {
   return (
-    <Surface kind="modal" open={open} onClose={onClose} title={title} dismissible={dismissible} role={role} footer={footer}
+    <Surface kind="modal" open={open} onClose={onClose} title={title} dismissible={dismissible} role={role} footer={footer} overline={overline}
       className={clsx(css.modal, size === 'wide' && css.wide)}>
       {children}
     </Surface>
@@ -28,7 +30,10 @@ export function Modal({ open, onClose, title, size = 'default', dismissible = tr
 
 export interface SheetProps extends Omit<ModalProps, 'size' | 'role'> { side?: 'auto' | 'right' | 'bottom' }
 
-/** Edge-attached panel: right on wide screens, bottom otherwise when `side` is auto (doc 12 §A.4). */
+/**
+ * Edge-attached panel: right on wide screens, bottom otherwise when `side` is auto (doc 12 §A.4). A bottom sheet shows a
+ * grab handle (decorative: it closes with the close button, Escape or a tap on the scrim).
+ */
 export function Sheet({ side = 'auto', ...props }: SheetProps) {
   return (
     <Surface kind="sheet" {...props} role="dialog" className={clsx(css.sheet, css[`side-${side}`])}>
@@ -37,7 +42,7 @@ export function Sheet({ side = 'auto', ...props }: SheetProps) {
   );
 }
 
-function Surface({ kind, open, onClose, title, dismissible = true, role, footer, className, children }: Omit<ModalProps, 'size'> & {
+function Surface({ kind, open, onClose, title, dismissible = true, role, footer, overline, className, children }: Omit<ModalProps, 'size'> & {
   kind: 'modal' | 'sheet'; className: string;
 }) {
   const { t } = useTranslation();
@@ -46,8 +51,12 @@ function Surface({ kind, open, onClose, title, dismissible = true, role, footer,
       isKeyboardDismissDisabled={!dismissible} className={clsx(css.overlay, kind === 'sheet' && css.sheetOverlay)}>
       <AriaModal className={className}>
         <Dialog role={role} className={css.dialog}>
+          {kind === 'sheet' && <span className={css.handle} aria-hidden="true" />}
           <header className={css.header}>
-            <Heading slot="title" className={css.title}>{title}</Heading>
+            <div className={css.heading}>
+              {overline && <p className={css.overline}>{overline}</p>}
+              <Heading slot="title" className={css.title}>{title}</Heading>
+            </div>
             {dismissible && <IconButton icon="close" aria-label={t('dialog.close')} onClick={onClose} />}
           </header>
           <div className={css.body}>{children}</div>

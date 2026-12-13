@@ -2,6 +2,12 @@
 // Reference validator + solver for the prototype levels (plain Node, no dependencies).
 // It proves every level is solvable, computes the facts quoted in the level design docs,
 // and emits the level JSON files exactly as the app must consume them.
+// It generates the levels of the two games written in levels-source.mjs (drumul-lui-tup, balanta-lui-martinel). Every
+// other game writes its level files by hand (content/levels/<gameId>/, checked by apps/web/scripts/validate-content.ts)
+// and its voice lines in fragments, content/voice/games/<gameId>.{ro,en}.json. This tool checks every fragment line
+// with the same rules as its own lines (and against id collisions); content/voice/lines.{ro,en}.json stay the shared
+// and generated lines only, and content/build.mjs adds the fragments when it copies the script into the app, so a
+// new game edits no shared file.
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +35,7 @@ const note = (m) => console.log('note: ' + m);
 // ---------- Two languages (doc 05 §3 `LocalizedText`, doc 19 §5) ----------
 // Romanian is the source; English must exist for every text, must not be empty, must not be a copy of
 // the Romanian text, and must not contain Romanian letters outside the proper names.
-const NAMES = /Țup|Martinel/g;
+const NAMES = /Țup|Martinel|Ilinca/g;
 const lettersOf = (t) => t.replace(NAMES, '').replace(/[^\p{L}]/gu, '');
 function loc(where, ro, en) {
   if (typeof ro !== 'string' || !ro.trim()) fail(`${where}: missing Romanian text`);
@@ -92,7 +98,12 @@ const MOTIFS = { nav: ['carrot', 'burrow', 'rock', 'bush', 'butterfly'], bal: ['
 const BACKGROUNDS = ['sun', 'violet', 'mint'];
 const sticker = (game, n) => `${MOTIFS[game][(n - 1) % 5]}/${BACKGROUNDS[Math.floor((n - 1) / 5) % 3]}`;
 const TRIGGERS = { nav: { idle: { idleMs: 9000 }, failedRuns: { failedRuns: 2 } }, bal: { idle: { idleMs: 12000 }, failedRuns: { failedRuns: 2 }, stuck: { movesWithoutSuccess: 8 } } };
-const trig = (game, id, t) => { const x = TRIGGERS[game][t]; if (!x) fail(`${id}: unknown hint trigger ${t}`); return x; };
+// A hint names a trigger of the table above, or gives its own `{ movesWithoutSuccess: n }`: a struggle hint whose
+// threshold follows the level's length (its shortest solution + 4), so a child who keeps missing gets a concrete hint.
+const trig = (game, id, t) => {
+  if (t && typeof t === 'object') { if (!Number.isInteger(t.movesWithoutSuccess) || Object.keys(t).length !== 1) fail(`${id}: bad hint trigger ${JSON.stringify(t)}`); return t; }
+  const x = TRIGGERS[game][t]; if (!x) fail(`${id}: unknown hint trigger ${t}`); return x;
+};
 
 // ---------- Grid navigation ----------
 function parseMap(map) {
@@ -150,7 +161,7 @@ const nav = navLevels.map((lv) => {
   const hints = lv.hints.map(([trigger, text, highlight], i) => ({
     trigger: trig('nav', id, trigger), text: loc(`${id} hint ${i + 1}`, text, en.hints[i]), voice: `${id}.hint-${i + 1}`, highlight }));
   const json = {
-    schemaVersion: 1, id, gameId: 'drumul-lui-tup', engine: 'grid-navigation', order: lv.n, access: accessOf('nav', lv.n),
+    schemaVersion: 1, id, gameId: 'drumul-lui-tup', engine: 'grid-navigation', order: lv.order ?? lv.n, access: accessOf('nav', lv.n),
     title: checkTitle(id, loc(`${id} title`, lv.title, en.title)), ageBand: lv.age, grades: lv.grades, subject: 'orientare-spatiala', competencies: lv.competencies, difficulty: lv.difficulty,
     pedagogy: { objective: loc(`${id} objective`, lv.objective, en.objective), newConcept: loc(`${id} newConcept`, lv.newConcept, en.newConcept), buildsOn: loc(`${id} buildsOn`, lv.buildsOn, en.buildsOn) },
     instruction: { text: loc(`${id} intro`, lv.intro, en.intro), voice: `${id}.intro` }, demo: lv.demo, hints,
@@ -250,6 +261,40 @@ for (const { id, lv, json } of [...nav, ...bal]) {
   json.hints.forEach((h) => { voice[h.voice] = h.text.ro; voiceEn[h.voice] = h.text.en; });
   if (lv.successLine) { voice[`${id}.success`] = lv.successLine; voiceEn[`${id}.success`] = lv.en.successLine; }
 }
+// The age band of every level, generated or hand-written: a 3–6 intro has at most 12 words.
+const ageOf = new Map([...nav, ...bal].map((x) => [x.id, x.lv.age]));
+const GENERATED_GAMES = ['drumul-lui-tup', 'balanta-lui-martinel'];
+const LEVEL_DIR = join(ROOT, 'content/levels');
+for (const game of existsSync(LEVEL_DIR) ? readdirSync(LEVEL_DIR).filter((g) => !GENERATED_GAMES.includes(g)) : []) {
+  for (const f of readdirSync(join(LEVEL_DIR, game)).filter((f) => /^[a-z]+-\d{2}\.json$/.test(f))) {
+    try { const l = JSON.parse(readFileSync(join(LEVEL_DIR, game, f), 'utf8')); ageOf.set(l.id, l.ageBand); } catch { fail(`content/levels/${game}/${f}: not valid JSON`); }
+  }
+}
+const baseVoice = { ...voice }, baseVoiceEn = { ...voiceEn };
+// Fragments of the hand-written games: content/voice/games/<gameId>.{ro,en}.json, `{ "lines": { id: text } }`. Every
+// id starts with the game's level prefix (`sir-01.intro`, `sir.not-yet`), exists in both languages and in no other file.
+const FRAGMENTS = join(ROOT, 'content/voice/games');
+const fragmentGames = existsSync(FRAGMENTS) ? [...new Set(readdirSync(FRAGMENTS).map((f) => f.match(/^([a-z0-9-]+)\.(ro|en)\.json$/)?.[1]).filter(Boolean))].sort() : [];
+for (const f of existsSync(FRAGMENTS) ? readdirSync(FRAGMENTS) : []) if (!/^[a-z0-9-]+\.(ro|en)\.json$/.test(f)) fail(`content/voice/games/${f}: not a <gameId>.ro.json or <gameId>.en.json fragment`);
+for (const game of fragmentGames) {
+  const read = (lang) => {
+    const f = join(FRAGMENTS, `${game}.${lang}.json`);
+    if (!existsSync(f)) { fail(`content/voice/games/${game}.${lang}.json is missing`); return {}; }
+    try { return JSON.parse(readFileSync(f, 'utf8')).lines ?? {}; } catch (e) { fail(`content/voice/games/${game}.${lang}.json: ${e.message}`); return {}; }
+  };
+  const ro = read('ro'), en = read('en');
+  const gameFile = join(ROOT, 'apps/web/src/content/games', `${game}.json`);
+  const prefix = existsSync(gameFile) ? JSON.parse(readFileSync(gameFile, 'utf8')).levelPrefix : null;
+  if (!prefix) fail(`content/voice/games/${game}.*.json: apps/web/src/content/games/${game}.json (with its levelPrefix) does not exist`);
+  for (const k of Object.keys(ro)) {
+    if (prefix && !k.startsWith(`${prefix}.`) && !k.startsWith(`${prefix}-`)) fail(`voice ${k} (${game}): the id does not start with the game's prefix ${prefix}`);
+    if (k in voice) { fail(`voice ${k} (${game}): the id is already used by another line`); continue; }
+    if (!(k in en)) { fail(`voice ${k} (${game}): missing in ${game}.en.json`); continue; }
+    loc(`voice ${k}`, ro[k], en[k]);
+    voice[k] = ro[k]; voiceEn[k] = en[k];
+  }
+  for (const k of Object.keys(en)) if (!(k in ro)) fail(`voice ${k} (${game}): exists in English only`);
+}
 const words = (t) => t.replace(/[!?.,„”“’]/g, '').split(/\s+/).filter(Boolean).length;
 // A caption is one line in the InstructionBanner (doc 12 §C.5): text area 1,096 stage units wide, and the
 // smallest size it may use is 36. Width is estimated from the font's advance widths (tools/caption-metrics.json,
@@ -259,15 +304,15 @@ const CAPTION = { area: 1096, size: 36, reserve: 0.03 };
 const captionWidth = (t) => [...t].reduce((a, c) => a + (METRICS.advances[c] ?? METRICS.fallback), 0) * CAPTION.size / 1000;
 for (const [lang, set] of [['ro', voice], ['en', voiceEn]]) for (const [k, t] of Object.entries(set)) {
   if (/[şţŞŢ]/.test(t)) fail(`${k} (${lang}): cedilla diacritics`);
-  const lim = /^(nav|bal)-\d\d\.intro$/.test(k) && [...nav, ...bal].find((x) => x.id === k.slice(0, 6)).lv.age === '3-6' ? 12 : 16;
+  const lim = /^[a-z]+-\d\d\.intro$/.test(k) && ageOf.get(k.slice(0, -'.intro'.length)) === '3-6' ? 12 : 16;
   if (words(t) > lim) fail(`${k} (${lang}): ${words(t)} words > ${lim}`);
   for (const c of t) if (!(c in METRICS.advances)) fail(`${k} (${lang}): character “${c}” is not in tools/caption-metrics.json`);
   const w = captionWidth(t), max = CAPTION.area * (1 - CAPTION.reserve);
   if (w > max) fail(`${k} (${lang}): caption is ${Math.round(w)} units wide at size ${CAPTION.size}, limit ${Math.round(max)} (${t.length} characters)`);
 }
 { const a = Object.keys(voice).sort().join('|'), b = Object.keys(voiceEn).sort().join('|'); if (a !== b) fail('voice: the Romanian and English id sets differ'); }
-out('content/voice/lines.ro.json', JSON.stringify({ locale: 'ro-RO', schemaVersion: 1, lines: voice }, null, 2) + '\n');
-out('content/voice/lines.en.json', JSON.stringify({ locale: 'en-GB', schemaVersion: 1, lines: voiceEn }, null, 2) + '\n');
+out('content/voice/lines.ro.json', JSON.stringify({ locale: 'ro-RO', schemaVersion: 1, lines: baseVoice }, null, 2) + '\n');
+out('content/voice/lines.en.json', JSON.stringify({ locale: 'en-GB', schemaVersion: 1, lines: baseVoiceEn }, null, 2) + '\n');
 
 // ---------- Markdown fragments for the docs ----------
 const compCell = (ids) => ids.map((c) => '`' + c.ref + '` (' + c.alignment + ')').join(', ');
@@ -277,8 +322,8 @@ const enRows = (json) => `| English: title, instruction, hints | “${json.title
   + `| English: teacher notes | Objective: ${json.pedagogy.objective.en} New concept: ${json.pedagogy.newConcept.en} Builds on: ${json.pedagogy.buildsOn.en} |\n`;
 const accessRow = (json) => `| Access | \`${json.access}\` |\n`;
 let md = '';
-for (const { lv, id, s, json } of nav) {
-  md += `\n### ${id} — „${lv.title}”\n\n`;
+for (const { lv, id, s, json } of [...nav].sort((a, b) => a.json.order - b.json.order)) {
+  md += `\n### ${id} — „${lv.title}”${json.order !== lv.n ? ` (played ${json.order}th)` : ''}\n\n`;
   md += '```\n' + lv.map.join('\n') + '\n```\n\n';
   md += `| Field | Value |\n|---|---|\n`;
   md += accessRow(json);
@@ -316,7 +361,7 @@ out('content/levels/balanta-lui-martinel/LEVELS.generated.md', md);
 
 console.log(`nav: ${nav.length} levels`); for (const { id, s, lv } of nav) console.log(` ${id} ${lv.mode.padEnd(7)} min=${s.min} hops=${s.hops} ways=${s.ways} slots=${lv.slots ?? '-'}  ${s.example.map(cmdGlyph).join(' ')}`);
 console.log(`bal: ${bal.length} levels`); for (const { id, s, lv } of bal) console.log(` ${id} solutions=${s.sols.length} ${s.sols.slice(0, 5).map((x) => `[L+${x.left} R+${x.right}]`).join(' ')}`);
-console.log(`voice lines: ro ${Object.keys(voice).length}, en ${Object.keys(voiceEn).length}`);
+console.log(`voice lines: ro ${Object.keys(voice).length}, en ${Object.keys(voiceEn).length}${fragmentGames.length ? ` (fragments: ${fragmentGames.join(', ')})` : ''}`);
 for (const [lang, set] of [['ro', voice], ['en', voiceEn]]) { const ws = Object.entries(set).map(([k, t]) => [captionWidth(t), k]).sort((x, y) => y[0] - x[0]);
   console.log(`captions ${lang}: ${Object.values(set).reduce((a, t) => a + words(t), 0)} words; widest ${ws[0][1]} = ${Math.round(ws[0][0])} of ${Math.round(CAPTION.area * (1 - CAPTION.reserve))} units at size ${CAPTION.size}`); }
 { const all = [...nav, ...bal].map((x) => x.json.access); console.log(`access: ${all.filter((a) => a === 'free').length} free, ${all.filter((a) => a === 'plus').length} plus`); }
@@ -325,7 +370,7 @@ for (const [lang, set] of [['ro', voice], ['en', voiceEn]]) { const ws = Object.
 for (const [file, set] of [['tools/doc-parts/06a.md', nav], ['tools/doc-parts/07a.md', bal]]) {
   const text = readFileSync(join(ROOT, file), 'utf8');
   for (const { lv, json, id } of set) {
-    const row = text.split('\n').find((l) => l.startsWith(`| ${lv.n} | ${json.title.ro} |`));
+    const row = text.split('\n').find((l) => l.startsWith(`| ${json.order} | ${json.title.ro} |`));
     if (!row) { fail(`${file}: no table row for ${id} „${json.title.ro}”`); continue; }
     const cells = row.split('|').map((c) => c.trim());
     if (cells[3] !== json.title.en) fail(`${file}: ${id} English title is “${cells[3]}”, level data says “${json.title.en}”`);
@@ -335,7 +380,7 @@ for (const [file, set] of [['tools/doc-parts/06a.md', nav], ['tools/doc-parts/07
 
 // ---------- --check: stale or unknown files fail the run (D-099) ----------
 if (CHECK) {
-  for (const game of ['drumul-lui-tup', 'balanta-lui-martinel']) {
+  for (const game of GENERATED_GAMES) {
     const dir = join(ROOT, 'content/levels', game);
     if (existsSync(dir)) for (const f of readdirSync(dir)) if (!written.has(join(dir, f))) stale.push(`content/levels/${game}/${f} (unknown)`);
   }

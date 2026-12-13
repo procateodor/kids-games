@@ -9,7 +9,8 @@ export type TargetClass = 'primary' | 'object' | 'exception' | 'teacher';
 
 export interface StageButtonProps {
   rect: { x: number; y: number; w: number; h: number };
-  variant?: 'quiet' | 'sun' | 'violet' | 'success';
+  /** `glass`: the frosted quiet button over scenery (D-102), e.g. „Din nou” on the celebration. */
+  variant?: 'quiet' | 'sun' | 'violet' | 'success' | 'glass';
   icon?: IconName;
   iconSize?: number;
   iconEnd?: boolean;

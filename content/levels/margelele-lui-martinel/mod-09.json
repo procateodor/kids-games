@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-09",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 9,
+  "access": "free",
+  "title": {
+    "ro": "Formă și culoare",
+    "en": "Shape and colour"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.3.1",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c1.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul urmărește două reguli deodată: forma și culoarea.",
+      "en": "The child follows two rules at once: shape and colour."
+    },
+    "newConcept": {
+      "ro": "Un model cu două reguli care se repetă împreună.",
+      "en": "A pattern with two rules that repeat together."
+    },
+    "buildsOn": {
+      "ro": "Modelele de formă și de culoare, pe rând.",
+      "en": "Shape patterns and colour patterns, one at a time."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Și forma, și culoarea se schimbă. Ce urmează?",
+      "en": "Both the shape and the colour change. What comes next?"
+    },
+    "voice": "mod-09.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 20000
+      },
+      "text": {
+        "ro": "Privește întâi formele, apoi culorile.",
+        "en": "Look at the shapes first, then at the colours."
+      },
+      "voice": "mod-09.hint-1",
+      "highlight": "slot:7"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Formele: cerc, pătrat. Culorile: roșu, alb, galben.",
+        "en": "Shapes: circle, square. Colours: red, white, yellow."
+      },
+      "voice": "mod-09.hint-2",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "După cercul roșu vine pătratul alb.",
+        "en": "The white square comes after the red circle."
+      },
+      "voice": "mod-09.hint-3",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "bead/mint"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "circle-red",
+      "square-white",
+      "circle-yellow",
+      "square-red",
+      "circle-white",
+      "square-yellow",
+      "circle-red",
+      "square-white",
+      "circle-yellow"
+    ],
+    "hidden": [
+      7,
+      8
+    ],
+    "decoys": [],
+    "tray": [
+      "square-white",
+      "circle-yellow",
+      "circle-white",
+      "square-yellow"
+    ],
+    "rule": "repeat",
+    "unitHint": "none",
+    "checking": "on-request"
+  },
+  "verified": {
+    "period": 6,
+    "answers": [
+      {
+        "at": 7,
+        "token": "square-white",
+        "tile": 0
+      },
+      {
+        "at": 8,
+        "token": "circle-yellow",
+        "tile": 1
+      }
+    ]
+  }
+}

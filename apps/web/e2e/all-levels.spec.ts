@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { level, openLevel, playBalanceExample, playNavScript, success, touchPress, clickPress } from './support/play';
 
 /**
@@ -23,6 +23,8 @@ for (const id of ids('nav')) {
     await openLevel(page, NAV, id);
     await playNavScript(page, script, hasTouch ? touchPress : clickPress);
     await success(page);
+    // the solver's script is a shortest plan: the scene shows the „drumul cel mai scurt” leaf (D-102), never a score
+    if (l.config.control.mode === 'program') await expect(page.getByTestId('shortest-leaf')).toBeAttached();
   });
 }
 

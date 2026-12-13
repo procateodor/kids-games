@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "id": "sil-12",
+  "gameId": "cuvintele-ilincai",
+  "engine": "syllable-words",
+  "order": 12,
+  "access": "plus",
+  "title": {
+    "ro": "Mere și pere",
+    "en": "Apples and pears"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1"
+  ],
+  "subject": "limba-romana",
+  "competencies": [
+    {
+      "ref": "ro.clr.cp.1.3",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.clr.c1.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul formează două cuvinte care diferă printr-o silabă.",
+      "en": "The child makes two words that differ by one syllable."
+    },
+    "newConcept": {
+      "ro": "O silabă schimbată face alt cuvânt.",
+      "en": "Changing one syllable makes another word."
+    },
+    "buildsOn": {
+      "ro": "Formarea și citirea cuvintelor din silabe.",
+      "en": "Making and reading words from syllables."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Din trei silabe poți face două cuvinte. Găsește-le!",
+      "en": "You can make two words from three syllables. Find them!"
+    },
+    "voice": "sil-12.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 20000
+      },
+      "text": {
+        "ro": "Uită-te la cele două imagini: mere și pere.",
+        "en": "Look at the two pictures: mere and pere."
+      },
+      "voice": "sil-12.hint-1",
+      "highlight": "picture:1"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Ascultă prima silabă: me sau pe.",
+        "en": "Listen to the first syllable: me or pe."
+      },
+      "voice": "sil-12.hint-2",
+      "highlight": "slot:0"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Ambele cuvinte se termină cu RE.",
+        "en": "Both words end with RE."
+      },
+      "voice": "sil-12.hint-3",
+      "highlight": "tile:1"
+    }
+  ],
+  "success": {
+    "voice": "sil.success",
+    "sticker": "pear/mint"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "case": "upper",
+    "task": {
+      "mode": "build",
+      "words": [
+        {
+          "id": "mere",
+          "syllables": [
+            "ME",
+            "RE"
+          ],
+          "picture": "mere"
+        },
+        {
+          "id": "pere",
+          "syllables": [
+            "PE",
+            "RE"
+          ],
+          "picture": "pere"
+        }
+      ],
+      "tray": [
+        "ME",
+        "RE",
+        "PE"
+      ],
+      "checking": "on-request"
+    }
+  },
+  "verified": {
+    "words": [
+      "MERE",
+      "PERE"
+    ],
+    "syllables": [
+      2,
+      2
+    ]
+  }
+}

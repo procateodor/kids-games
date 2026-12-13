@@ -5,6 +5,12 @@
                "en": "Up, down, left, right: take the bunny to the carrot." },
   "description": { "ro": "Copiii îl ghidează pe iepurașul Țup cu săgeți. Cei mici îl mișcă pas cu pas; cei mari fac un plan și îl pornesc.",
                    "en": "Children guide Țup the bunny with arrows. The younger ones move him step by step; the older ones make a plan and run it." },
+  "seo": {
+    "title": { "ro": "Drumul lui Țup: joc de orientare în spațiu | Poiana",
+               "en": "Țup’s Path: a spatial-orientation game | Poiana" },
+    "description": { "ro": "Joc de orientare în spațiu pentru copii de 3–10 ani: cei mici îl duc pe iepurașul Țup la morcov cu săgeți, pas cu pas; cei mari fac un plan de drum.",
+                     "en": "A spatial-orientation game for ages 3–10: younger children guide Țup the bunny to the carrot with arrows, step by step; older ones plan the route." }
+  },
   "cover": { "background": "--grass-400", "accent": "--dir-right" },
   "subjects": ["orientare-spatiala"],
   "bands": [

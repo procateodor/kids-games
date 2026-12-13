@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-03",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 3,
+  "access": "free",
+  "title": {
+    "ro": "Gaura din mijloc",
+    "en": "The gap in the middle"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5",
+    "prescolar-5-6"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.4",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul completează un loc gol din mijlocul unui model.",
+      "en": "The child fills an empty place in the middle of a pattern."
+    },
+    "newConcept": {
+      "ro": "Golul poate fi și în mijloc, nu doar la capăt.",
+      "en": "The gap can be in the middle, not only at the end."
+    },
+    "buildsOn": {
+      "ro": "Continuarea unui model (nivelurile 1–2).",
+      "en": "Continuing a pattern (levels 1–2)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "O mărgea lipsește din mijloc. Care e?",
+      "en": "A bead is missing in the middle. Which one?"
+    },
+    "voice": "mod-03.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Inimă, stea, inimă… Ce vine după inimă?",
+        "en": "Heart, star, heart… What comes after the heart?"
+      },
+      "voice": "mod-03.hint-1",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Caută steaua galbenă.",
+        "en": "Find the yellow star."
+      },
+      "voice": "mod-03.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "seed/sun"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "heart-red",
+      "star-yellow",
+      "heart-red",
+      "star-yellow",
+      "heart-red",
+      "star-yellow"
+    ],
+    "hidden": [
+      3
+    ],
+    "decoys": [],
+    "tray": [
+      "star-yellow",
+      "heart-red"
+    ],
+    "rule": "repeat",
+    "unitHint": "none",
+    "checking": "live"
+  },
+  "verified": {
+    "period": 2,
+    "answers": [
+      {
+        "at": 3,
+        "token": "star-yellow",
+        "tile": 0
+      }
+    ]
+  }
+}

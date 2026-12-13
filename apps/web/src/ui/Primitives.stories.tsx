@@ -6,7 +6,6 @@ import { ProgressBar, ProgressDots } from './Progress';
 import { Switch } from './Switch';
 import { SegmentedControl } from './SegmentedControl';
 import { Slider } from './Slider';
-import { Tabs } from './Tabs';
 import { Disclosure } from './Disclosure';
 import { EmptyState } from './EmptyState';
 import { Banner } from './Banner';
@@ -58,14 +57,12 @@ export const Controls: StoryObj = {
     const [on, setOn] = useState(false);
     const [speed, setSpeed] = useState<'normal' | 'slow'>('normal');
     const [vol, setVol] = useState(80);
-    const [tab, setTab] = useState(0);
     const [name, setName] = useState('Clasa mea');
     return (
       <div style={{ display: 'grid', gap: 16, maxWidth: 480 }}>
         <Switch checked={on} onChange={setOn} label="Mod clasă" helper="Butoane mai mari, ecran complet, indicii doar la cererea ta." />
         <SegmentedControl label="Viteza animațiilor" value={speed} onChange={setSpeed} options={[{ value: 'normal', label: 'Normal' }, { value: 'slow', label: 'Lent' }]} />
         <Slider label="Volum efecte" value={vol} onChange={setVol} />
-        <Tabs label="Grupe" idPrefix="s" value={tab} onChange={setTab} tabs={[{ value: 0, label: 'Pas cu pas · 3–6 ani' }, { value: 1, label: 'Fac un plan · 7–10 ani' }]} />
         <TextField label="Numele clasei" helper="Nu scrie nume de copii." value={name} onChange={setName} maxLength={30} />
         <Disclosure summary="Vezi toate nivelurile și obiectivele"><p>Conținut.</p></Disclosure>
       </div>

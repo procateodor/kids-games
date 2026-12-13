@@ -1,0 +1,26 @@
+/* Looping keyframes of Underground.module.css (D-101): installed by landingMotion.ts, referred to there as
+   var(--_lm, lm-<prefix>-<name>). Kept out of the CSS modules so the stylesheet stays within its budget (doc 02 §6).
+   Every loop of the band and of the footer runs on one 8 s period, with no delays and no `alternate`: they all turn
+   over in the same frame, and a phase is written into the keyframes instead. The glow pulses are shared with the footer. */
+@keyframes lm-ug-glowA { 0%, 100% { opacity: 0.25; scale: 0.7; translate: 0 0; } 50% { opacity: 1; scale: 1; translate: 8px -6px; } }
+@keyframes lm-ug-glowB { 0%, 100% { opacity: 1; scale: 1; translate: 8px -6px; } 50% { opacity: 0.25; scale: 0.7; translate: 0 0; } }
+@keyframes lm-ug-glowC { 0%, 50%, 100% { opacity: 0.3; scale: 0.75; translate: 0 0; } 25%, 75% { opacity: 1; scale: 1; translate: -6px -4px; } }
+@keyframes lm-ug-shimmer { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+@keyframes lm-ug-wiggle { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@keyframes lm-ug-lamp { 0%, 50%, 100% { opacity: 0.35; scale: 0.95; } 25%, 75% { opacity: 0.55; scale: 1.05; } }
+@keyframes lm-ug-swing { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+@keyframes lm-ug-breatheA { 0%, 50%, 100% { scale: 1; } 25%, 75% { scale: 0.985 1.025; } }
+@keyframes lm-ug-breatheB { 0%, 50%, 100% { scale: 0.985 1.025; } 25%, 75% { scale: 1; } }
+/* Țup taps the „Ț” twice, Martinel turns the page (3.6–4.6 s), Țup taps again on the next one. */
+@keyframes lm-ug-twig {
+  0%, 8%, 13%, 18%, 23%, 68%, 73%, 78%, 83%, 100% { rotate: 0deg; animation-timing-function: var(--ease-out); }
+  10.5%, 20.5%, 70.5%, 80.5% { rotate: 5deg; animation-timing-function: var(--ease-in-out); }
+}
+@keyframes lm-ug-page {
+  0%, 44% { scale: 1 1; translate: 0 0; opacity: 0; animation-timing-function: var(--ease-out); }
+  47% { scale: 0.92 1; translate: 0 -3%; opacity: 1; animation-timing-function: var(--ease-in-out); }
+  57% { scale: -0.92 1; translate: 0 -3%; opacity: 1; animation-timing-function: var(--ease-in); }
+  60%, 100% { scale: -1 1; translate: 0 0; opacity: 0; }
+}
+@keyframes lm-ug-up { from { opacity: 0; translate: 0 30px; } }
+@keyframes lm-ug-pop { from { opacity: 0; translate: 0 60px; scale: 0.8 1.15; } }

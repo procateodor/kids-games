@@ -1,6 +1,10 @@
 {
   "start": "Începe",
   "startGame": "Începe jocul",
+  "voiceNotice": {
+    "text": "Vocea nu e disponibilă pe acest dispozitiv. Citiți instrucțiunile cu voce tare copilului.",
+    "dismiss": "Am înțeles"
+  },
   "loading": "Se pregătește nivelul…",
   "banner": {
     "replay": "Repetă instrucțiunea: {{text}}"
@@ -17,6 +21,7 @@
   },
   "teacher": {
     "title": "Comenzi pentru profesor",
+    "overline": "Pentru profesor",
     "levels": "Niveluri",
     "previous": "Nivelul anterior",
     "next": "Nivelul următor",
@@ -37,13 +42,14 @@
     "title": "Bravo!",
     "newSticker": "Ai câștigat un abțibild nou!",
     "replay": "Ai rezolvat din nou nivelul.",
-    "bandTitle": "Ai terminat «{{band}}»!",
-    "bandCaption": "Urmează «{{next}}».",
+    "bandTitle": "Ai terminat „{{band}}”!",
+    "bandCaption": "Urmează „{{next}}”.",
     "gameTitle": "Ai terminat tot jocul!",
     "gameCaption": "Toate abțibildurile jocului sunt în album.",
     "next": "Mai departe",
     "again": "Din nou",
     "album": "Vezi albumul",
+    "games": "Jocuri",
     "announce": "Nivel terminat. Ai câștigat un abțibild."
   },
   "error": {

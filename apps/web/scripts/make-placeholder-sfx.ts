@@ -1,10 +1,13 @@
-// Synthesises the 27 placeholder effects of doc 09 §2 (Phase 7, task 4) until final sounds are sourced.
+// Synthesises the placeholder effects of doc 09 §2 (Phase 7, task 4; the later engines' own since D-102) until final
+// sounds are sourced.
 // Each clip is a few enveloped tones or noise bursts written as PCM and encoded by a local ffmpeg to the format of
 // doc 09 §9 (mp3, mono, 44.1 kHz, 128 kbps, high-pass 150 Hz, 2 ms fade in, 20 ms fade out, no metadata).
 // The ids are listed in public/audio/sfx/PLACEHOLDERS.json; build-audio-manifest.ts marks them `placeholder: true`.
 // Usage: npm run sfx:placeholders            (needs ffmpeg on the PATH; an authoring tool, not part of the build)
+// Without ffmpeg the clips already on disk are kept and a new clip is a copy of its `standIn` (an existing clip of
+// the same character), so a new engine still gets a file per effect; run it again with ffmpeg to synthesise them.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,7 +16,7 @@ const OUT = join(import.meta.dirname, '../public/audio/sfx');
 type Wave = 'sine' | 'tri' | 'noise';
 /** One partial: starts at t (ms), lasts d (ms), frequency f → f2 (Hz), with an attack a (ms) and exponential decay. */
 interface Tone { t: number; d: number; f: number; f2?: number; wave?: Wave; amp?: number; a?: number; trem?: number }
-interface Clip { ms: number; cls: 'quiet' | 'normal' | 'feature'; tones: Tone[] }
+interface Clip { ms: number; cls: 'quiet' | 'normal' | 'feature'; tones: Tone[]; standIn?: string }
 
 const note = (n: string): number => {
   const m = n.match(/^([A-G])(#?)(\d)$/)!;
@@ -57,6 +60,22 @@ const CLIPS: Record<string, Clip> = {
   'number-balance/balanced': { ms: 900, cls: 'feature', tones: [{ t: 0, d: 890, f: 784, a: 5 }, { t: 0, d: 700, f: 1568, amp: 0.4, a: 5 }, { t: 0, d: 500, f: 2352, amp: 0.2, a: 5 }] },
   'number-balance/found': { ms: 600, cls: 'normal', tones: [...marimba('C6', 0, 220), ...marimba('E6', 150, 300), { t: 250, d: 320, f: 3520, amp: 0.15, a: 2, trem: 16 }] },
   'number-balance/reveal': { ms: 800, cls: 'normal', tones: [{ t: 0, d: 400, f: 0, wave: 'noise', amp: 0.4, a: 80, trem: 12 }, ...marimba('G5', 420, 340), ...marimba('C6', 520, 280)] },
+  // number-path (Pietrele lui Țup): a hop from stone to stone, a decoy sinking, a stone that wobbles, the carrot's bites
+  'number-path/hop': { ms: 200, cls: 'normal', standIn: 'grid-navigation/hop', tones: [{ t: 0, d: 190, f: 420, f2: 900, a: 3, wave: 'tri' }] },
+  'number-path/splash': { ms: 260, cls: 'normal', standIn: 'shared/close', tones: [{ t: 0, d: 240, f: 0, wave: 'noise', amp: 0.7, a: 4, trem: 28 }, { t: 0, d: 120, f: 520, f2: 260, amp: 0.3, a: 2 }] },
+  'number-path/wobble': { ms: 420, cls: 'quiet', standIn: 'number-balance/creak', tones: [{ t: 0, d: 400, f: 260, f2: 220, a: 10, wave: 'tri', trem: 9 }] },
+  'number-path/crunch': { ms: 160, cls: 'normal', standIn: 'grid-navigation/collect', tones: [{ t: 0, d: 140, f: 0, wave: 'noise', amp: 0.8, a: 1, trem: 60 }] },
+  // bead-pattern (Mărgelele lui Martinel): a bead snaps on, the string's wave, the knot, a clap and a stomp
+  'bead-pattern/snap': { ms: 110, cls: 'quiet', standIn: 'number-balance/drop', tones: [{ t: 0, d: 60, f: 1400, f2: 1100, a: 1 }, { t: 0, d: 25, f: 0, wave: 'noise', amp: 0.5, a: 1 }] },
+  'bead-pattern/wave': { ms: 70, cls: 'quiet', standIn: 'grid-navigation/step', tones: [{ t: 0, d: 60, f: 1300, f2: 1500, a: 2 }] },
+  'bead-pattern/knot': { ms: 380, cls: 'normal', standIn: 'number-balance/weigh', tones: [{ t: 0, d: 160, f: 0, wave: 'noise', amp: 0.4, a: 40 }, ...marimba('E5', 170, 200)] },
+  'bead-pattern/clap': { ms: 120, cls: 'normal', standIn: 'grid-navigation/block-add', tones: [{ t: 0, d: 90, f: 0, wave: 'noise', a: 1 }, { t: 0, d: 30, f: 1800, amp: 0.2, a: 1 }] },
+  'bead-pattern/stomp': { ms: 160, cls: 'normal', standIn: 'grid-navigation/land', tones: [{ t: 0, d: 150, f: 110, f2: 70, a: 2 }, { t: 0, d: 50, f: 0, wave: 'noise', amp: 0.3, a: 1 }] },
+  // syllable-words (Cuvintele Ilincăi): a clap per syllable, a segment growing, a cut, a nibble
+  'syllable-words/clap': { ms: 120, cls: 'normal', standIn: 'grid-navigation/block-add', tones: [{ t: 0, d: 90, f: 0, wave: 'noise', a: 1 }, { t: 0, d: 30, f: 1800, amp: 0.2, a: 1 }] },
+  'syllable-words/grow': { ms: 160, cls: 'quiet', standIn: 'shared/pick', tones: [{ t: 0, d: 150, f: 500, f2: 1000, a: 4 }] },
+  'syllable-words/snip': { ms: 120, cls: 'quiet', standIn: 'grid-navigation/block-remove', tones: [{ t: 0, d: 40, f: 0, wave: 'noise', amp: 0.6, a: 1 }, { t: 50, d: 40, f: 0, wave: 'noise', amp: 0.5, a: 1 }] },
+  'syllable-words/nibble': { ms: 160, cls: 'normal', standIn: 'grid-navigation/collect', tones: [{ t: 0, d: 140, f: 0, wave: 'noise', amp: 0.8, a: 1, trem: 60 }] },
 };
 /** Peak per loudness class, in dBFS: a stand-in for the LUFS targets of doc 09 §2.2, which short clips do not measure well. */
 const PEAK = { quiet: -12, normal: -6, feature: -3 } as const;
@@ -95,6 +114,8 @@ function wav(pcm: Float32Array): Buffer {
   return b;
 }
 
+const hasFfmpeg = (() => { try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); return true; } catch { return false; } })();
+if (!hasFfmpeg) console.warn('make-placeholder-sfx: no ffmpeg; clips on disk are kept, new ones are copies of their stand-in');
 const tmp = mkdtempSync(join(tmpdir(), 'poiana-sfx-'));
 const placeholders: Record<string, number> = {};
 try {
@@ -103,12 +124,20 @@ try {
     const src = join(tmp, `${name}.wav`);
     const dst = join(OUT, folder, `${name}.mp3`);
     mkdirSync(join(OUT, folder), { recursive: true });
+    const id = folder === 'shared' ? `sfx.${name}` : `${folder}/${name}`;
+    if (!hasFfmpeg) {
+      if (!existsSync(dst)) {
+        if (!clip.standIn) throw new Error(`${path}: no ffmpeg and no stand-in`);
+        copyFileSync(join(OUT, `${clip.standIn}.mp3`), dst);
+      }
+      placeholders[id] = statSync(dst).size;
+      continue;
+    }
     writeFileSync(src, wav(render(clip)));
     const fadeOut = Math.max(0, clip.ms / 1000 - 0.02).toFixed(3);
     execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', src,
       '-af', `highpass=f=150,afade=t=in:d=0.002,afade=t=out:st=${fadeOut}:d=0.02`,
       '-ar', '44100', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '128k', '-map_metadata', '-1', '-write_xing', '0', '-id3v2_version', '0', dst]);
-    const id = folder === 'shared' ? `sfx.${name}` : `${folder}/${name}`;
     placeholders[id] = statSync(dst).size;
   }
 } finally { rmSync(tmp, { recursive: true, force: true }); }

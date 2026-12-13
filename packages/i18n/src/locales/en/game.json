@@ -1,6 +1,10 @@
 {
   "start": "Start",
   "startGame": "Start the game",
+  "voiceNotice": {
+    "text": "Voice isn't available on this device. Please read the instructions aloud to your child.",
+    "dismiss": "Got it"
+  },
   "loading": "Getting the level ready…",
   "banner": {
     "replay": "Repeat the instruction: {{text}}"
@@ -17,6 +21,7 @@
   },
   "teacher": {
     "title": "Teacher controls",
+    "overline": "For the teacher",
     "levels": "Levels",
     "previous": "Previous level",
     "next": "Next level",
@@ -44,6 +49,7 @@
     "next": "Next",
     "again": "Again",
     "album": "See the album",
+    "games": "Games",
     "announce": "Level finished. You won a sticker."
   },
   "error": {

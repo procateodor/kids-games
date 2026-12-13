@@ -53,7 +53,7 @@ export function Stage({ children, label }: { children: ReactNode; label: string 
   }, []);
 
   return (
-    <div ref={host} className={css.host}>
+    <div ref={host} className={css.host} data-stage-host="">
       <div ref={stage} className={css.stage} role="application" aria-label={label} data-testid="stage"
         style={{ '--stage-scale': scale } as React.CSSProperties}
         onContextMenu={(e) => e.preventDefault()} onDragStart={(e) => e.preventDefault()}>

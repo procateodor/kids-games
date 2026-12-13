@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-02",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 2,
+  "access": "free",
+  "title": {
+    "ro": "Cerc, triunghi",
+    "en": "Circle, triangle"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5",
+    "prescolar-5-6"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.4",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.et2019.E.2.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 1,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul continuă un model în care se schimbă forma, nu culoarea.",
+      "en": "The child continues a pattern in which the shape changes, not the colour."
+    },
+    "newConcept": {
+      "ro": "Și formele pot face un model.",
+      "en": "Shapes can make a pattern too."
+    },
+    "buildsOn": {
+      "ro": "Modelul cu două culori (nivelul 1).",
+      "en": "The two-colour pattern (level 1)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Cerc, triunghi, cerc… Pune mărgeaua care urmează.",
+      "en": "Circle, triangle, circle… Add the bead that comes next."
+    },
+    "voice": "mod-02.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "tile:0",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Cerc, triunghi, cerc, triunghi… Ce formă urmează?",
+        "en": "Circle, triangle, circle, triangle… Which shape is next?"
+      },
+      "voice": "mod-02.hint-1",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "După cerc vine triunghiul.",
+        "en": "The triangle comes after the circle."
+      },
+      "voice": "mod-02.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "knot/sun"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "circle-red",
+      "triangle-red",
+      "circle-red",
+      "triangle-red",
+      "circle-red",
+      "triangle-red"
+    ],
+    "hidden": [
+      5
+    ],
+    "decoys": [],
+    "tray": [
+      "triangle-red",
+      "circle-red",
+      "square-red"
+    ],
+    "rule": "repeat",
+    "unitHint": "none",
+    "checking": "live"
+  },
+  "verified": {
+    "period": 2,
+    "answers": [
+      {
+        "at": 5,
+        "token": "triangle-red",
+        "tile": 0
+      }
+    ]
+  }
+}

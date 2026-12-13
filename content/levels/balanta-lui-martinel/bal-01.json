@@ -63,6 +63,17 @@
       },
       "voice": "bal-01.hint-1",
       "highlight": "tray:first"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 5
+      },
+      "text": {
+        "ro": "Pune un singur măr pe talerul din dreapta.",
+        "en": "Put just one apple on the right pan."
+      },
+      "voice": "bal-01.hint-2",
+      "highlight": "pan:right"
     }
   ],
   "success": {

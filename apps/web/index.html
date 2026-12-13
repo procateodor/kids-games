@@ -4,14 +4,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#6B4DE6" />
-    <meta name="description" content="Jocuri educative interactive pentru grădiniță și clasele primare." />
+    <meta name="description" content="Jocuri educative de la grădiniță la clasa a III-a: orientare în spațiu, numere, modele și silabe. Acasă sau pe tabla interactivă, fără reclame." />
+    <!-- Sharing previews (scrapers do not run scripts). The absolute og:url, og:image (with its type, size and alt text,
+         twitter:image:alt too) and canonical are added per page by scripts/write-static-pages.mjs, which knows where the
+         site is served (D-101). The pages are in Romanian only, so there is no og:locale:alternate. Root-absolute paths
+         to public/ files below get the build's base from Vite (GitHub Pages: /kids-games/). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Poiana" />
+    <meta property="og:locale" content="ro_RO" />
+    <meta property="og:title" content="Jocuri educative pentru copii de 3–10 ani | Poiana" />
+    <meta property="og:description" content="Jocuri educative de la grădiniță la clasa a III-a: orientare în spațiu, numere, modele și silabe. Acasă sau pe tabla interactivă, fără reclame." />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <title>Poiana — jocuri de învățat</title>
+    <title>Jocuri educative pentru copii de 3–10 ani | Poiana</title>
     <!-- react-aria inserts an inline <style> unless this id exists; the same rule is in global.css, so the
          Content-Security-Policy needs no 'unsafe-inline' for styles (doc 21 §2.1). -->
     <meta id="react-aria-pressable-style" name="react-aria-pressable-style" content="src/design/global.css" />
-    <script src="/floor-check.js"></script>
+    <!-- defer: runs after parsing, still before the module bundle (document order), without blocking the first paint. -->
+    <script src="/floor-check.js" defer></script>
   </head>
   <body>
     <div id="root"></div>

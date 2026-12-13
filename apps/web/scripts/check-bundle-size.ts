@@ -1,4 +1,5 @@
-// Bundle budgets (doc 02 §6): initial JS ≤ 230 kB gzip, each engine chunk ≤ 70 kB, CSS total ≤ 40 kB.
+// Bundle budgets (doc 02 §6): initial JS ≤ 230 kB gzip, each engine chunk ≤ 70 kB, CSS total ≤ 52 kB (raised from 40 kB
+// by the product owner for the redesigned app and its new games, DECISIONS.md D-102).
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -33,8 +34,8 @@ for (const [key, chunk] of Object.entries(manifest)) {
 }
 const assets = join(DIST, 'assets');
 const css = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.css')).reduce((s, f) => s + gz(`assets/${f}`), 0) : 0;
-console.log(`CSS total   ${kb(css)} (budget 40 kB)`);
-if (css > 40 * 1024) fails.push('CSS over budget');
+console.log(`CSS total   ${kb(css)} (budget 52 kB)`);
+if (css > 52 * 1024) fails.push('CSS over budget');
 const fonts = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.woff2')) : [];
 console.log(`fonts       ${fonts.length} file(s)`);
 if (fails.length) { fails.forEach((f) => console.error(f)); process.exit(1); }

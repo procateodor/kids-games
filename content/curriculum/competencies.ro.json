@@ -5,7 +5,8 @@
     "Texts are verbatim from the cited PDFs; the only change is normalising cedilla ş/ţ to comma-below ș/ț. Typos in the originals are kept.",
     "Not checked: whether the 2013/2014 programmes have been amended since. Re-verify against programe.ise.ro / rocnee.eu before public launch.",
     "status=verified means the wording was read in the PDF. Whether a LEVEL matches a competence is recorded on the level as alignment=direct|proposed and needs review by a practising teacher.",
-    "unofficialEn is our own English gloss of `text`, for readers of the English interface. It is an unofficial translation with no legal or curricular standing; the Romanian `text` is the only authoritative wording, and the interface labels the gloss as „traducere neoficială” / “unofficial translation” wherever it is shown. Official example activities (`officialActivities`) are not translated."
+    "unofficialEn is our own English gloss of `text`, for readers of the English interface. It is an unofficial translation with no legal or curricular standing; the Romanian `text` is the only authoritative wording, and the interface labels the gloss as „traducere neoficială” / “unofficial translation” wherever it is shown. Official example activities (`officialActivities`) are not translated.",
+    "Added 2026-12-12 for the planned games „Cuvintele Ilincăi” and „Mărgelele lui Martinel”: ro.et2019.D.3.2, the ro.clr entries and ro.mem.*.3.1. Their wording was read in the PDFs (ET2019 on edu.ro; CLR and MEM on the ISJ Mureș mirror, as before) and checked against an image of each page. Each carries `alignment: proposed`: until a practising teacher has reviewed them, levels may link them with alignment=proposed only (apps/web/scripts/validate-level.ts)."
   ],
   "sources": [
     {
@@ -31,6 +32,14 @@
       "url": "https://www.edums.ro/invprimar/MATEMATICA%20III%20IV%202014.pdf",
       "host": "ISJ Mureș mirror; not compared byte-for-byte with the original",
       "readOn": "2026-12-10"
+    },
+    {
+      "id": "ro.clr",
+      "title": "Programa școlară pentru disciplina Comunicare în limba română — clasa pregătitoare, clasa I și clasa a II-a",
+      "act": "Anexa nr. 2 la OMEN nr. 3418/19.03.2013",
+      "url": "https://www.edums.ro/invprimar/Lb%20romana%20P%20I%20II.pdf",
+      "host": "ISJ Mureș mirror (programe.ise.ro did not resolve and curriculum.edu.ro timed out on 2026-12-12); not compared byte-for-byte with the original",
+      "readOn": "2026-12-12"
     }
   ],
   "competencies": [
@@ -316,6 +325,128 @@
       "officialActivities": [
         "aflarea unui termen necunoscut, folosind metoda balanței sau prin efectuarea probei adunării/ scăderii"
       ]
+    },
+    {
+      "id": "ro.et2019.D.3.2",
+      "source": "ro.et2019",
+      "grade": "prescolar",
+      "code": "D 3.2",
+      "text": "Discriminează/diferențiează fonetic cuvinte, silabe, sunete și asociază sunete cu litere",
+      "unofficialEn": "Tells words, syllables and sounds apart by ear and associates sounds with letters.",
+      "page": 22,
+      "status": "verified",
+      "domain": "D. Dezvoltarea limbajului, a comunicării și a premiselor citirii și scrierii",
+      "dimension": "3. Premise ale citirii și scrierii, în contexte de comunicare cunoscute",
+      "note": "Added 2026-12-12. `alignment: proposed` means a level may link it only with alignment=proposed until a practising teacher has reviewed it (the validator enforces this).",
+      "alignment": "proposed"
+    },
+    {
+      "id": "ro.clr.cp.1.3",
+      "source": "ro.clr",
+      "grade": "clasa-pregatitoare",
+      "code": "1.3",
+      "text": "Identificarea sunetului inițial și/ sau final dintr-un cuvânt, a silabelor și a cuvintelor din propoziții rostite clar și rar",
+      "unofficialEn": "Identifying the initial and/or final sound of a word, and the syllables and words of sentences spoken clearly and slowly.",
+      "page": 5,
+      "status": "verified",
+      "note": "Added 2026-12-12. `alignment: proposed` means a level may link it only with alignment=proposed until a practising teacher has reviewed it (the validator enforces this).",
+      "alignment": "proposed"
+    },
+    {
+      "id": "ro.clr.c1.1.3",
+      "source": "ro.clr",
+      "grade": "clasa-1",
+      "code": "1.3",
+      "text": "Identificarea unor sunete, silabe, cuvinte în enunțuri rostite cu claritate",
+      "unofficialEn": "Identifying sounds, syllables and words in clearly spoken utterances.",
+      "page": 5,
+      "status": "verified",
+      "note": "Added 2026-12-12. `alignment: proposed` means a level may link it only with alignment=proposed until a practising teacher has reviewed it (the validator enforces this).",
+      "alignment": "proposed"
+    },
+    {
+      "id": "ro.clr.c2.1.3",
+      "source": "ro.clr",
+      "grade": "clasa-2",
+      "code": "1.3",
+      "text": "Identificarea sunetelor și silabelor în cuvinte și a cuvintelor în enunțuri rostite cu claritate",
+      "unofficialEn": "Identifying the sounds and syllables of words, and the words of clearly spoken utterances.",
+      "page": 5,
+      "status": "verified",
+      "note": "Added 2026-12-12. `alignment: proposed` means a level may link it only with alignment=proposed until a practising teacher has reviewed it (the validator enforces this).",
+      "alignment": "proposed"
+    },
+    {
+      "id": "ro.clr.cp.3.1",
+      "source": "ro.clr",
+      "grade": "clasa-pregatitoare",
+      "code": "3.1",
+      "text": "Recunoașterea unor cuvinte uzuale, din universul apropiat, scrise cu litere mari și mici de tipar",
+      "unofficialEn": "Recognising everyday words from the child's familiar world, written in upper- and lower-case print letters.",
+      "page": 11,
+      "status": "verified",
+      "note": "Added 2026-12-12. `alignment: proposed` means a level may link it only with alignment=proposed until a practising teacher has reviewed it (the validator enforces this).",
+      "alignment": "proposed"
+    },
+    {
+      "id": "ro.clr.c1.3.1",
+      "source": "ro.clr",
+      "grade": "clasa-1",
+      "code": "3.1",
+      "text": "Citirea unor cuvinte și propoziții scurte, scrise cu litere de tipar sau de mână",
+      "unofficialEn": "Reading short words and sentences written in print or handwritten letters.",
+      "page": 11,
+      "status": "verified",
+      "note": "Added 2026-12-12. `alignment: proposed` means a level may link it only with alignment=proposed until a practising teacher has reviewed it (the validator enforces this).",
+      "alignment": "proposed"
+    },
+    {
+      "id": "ro.clr.c2.3.1",
+      "source": "ro.clr",
+      "grade": "clasa-2",
+      "code": "3.1",
+      "text": "Citirea unor mesaje scrise, întâlnite în mediul cunoscut",
+      "unofficialEn": "Reading written messages met in the familiar environment.",
+      "page": 11,
+      "status": "verified",
+      "note": "Added 2026-12-12. `alignment: proposed` means a level may link it only with alignment=proposed until a practising teacher has reviewed it (the validator enforces this).",
+      "alignment": "proposed"
+    },
+    {
+      "id": "ro.mem.cp.3.1",
+      "source": "ro.mem",
+      "grade": "clasa-pregatitoare",
+      "code": "3.1",
+      "text": "Descrierea unor fenomene/procese/ structuri repetitive simple din mediul apropiat, în scopul identificării unor regularități",
+      "unofficialEn": "Describing simple repetitive phenomena, processes or structures from the immediate environment, in order to identify regularities.",
+      "page": 11,
+      "status": "verified",
+      "note": "Added 2026-12-12. `alignment: proposed` means a level may link it only with alignment=proposed until a practising teacher has reviewed it (the validator enforces this).",
+      "alignment": "proposed"
+    },
+    {
+      "id": "ro.mem.c1.3.1",
+      "source": "ro.mem",
+      "grade": "clasa-1",
+      "code": "3.1",
+      "text": "Rezolvarea de probleme prin observarea unor regularități din mediul apropiat",
+      "unofficialEn": "Solving problems by observing regularities in the immediate environment.",
+      "page": 11,
+      "status": "verified",
+      "note": "Added 2026-12-12. `alignment: proposed` means a level may link it only with alignment=proposed until a practising teacher has reviewed it (the validator enforces this).",
+      "alignment": "proposed"
+    },
+    {
+      "id": "ro.mem.c2.3.1",
+      "source": "ro.mem",
+      "grade": "clasa-2",
+      "code": "3.1",
+      "text": "Rezolvarea de probleme în cadrul unor investigații, prin observarea și generalizarea unor modele sau regularități din mediul apropiat",
+      "unofficialEn": "Solving problems in investigations, by observing and generalising patterns or regularities in the immediate environment.",
+      "page": 11,
+      "status": "verified",
+      "note": "Added 2026-12-12. `alignment: proposed` means a level may link it only with alignment=proposed until a practising teacher has reviewed it (the validator enforces this).",
+      "alignment": "proposed"
     }
   ]
 }

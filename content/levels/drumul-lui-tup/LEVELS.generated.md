@@ -18,11 +18,11 @@ S.G
 | Control | `direct`; palette: → |
 | Expected solution | → → — 2 command(s), 2 hop(s); 1 optimal solution(s) |
 | Validation | Success when Țup enters the goal cell. Bumps never fail the level. |
-| Voice instruction | „Țup vrea morcovul! Apasă săgeata spre dreapta.” (`nav-01.intro`) |
-| Hints | 1. „Apasă săgeata portocalie. Țup sare spre dreapta.” — trigger `{"idleMs":9000}`, points at `command:right` |
-| English: title, instruction, hints | “The first hop” · “Țup wants the carrot! Press the arrow pointing right.” · 1. “Press the orange arrow. Țup hops to the right.” |
+| Voice instruction | „Apasă săgeata spre dreapta până ajunge Țup la morcov.” (`nav-01.intro`) |
+| Hints | 1. „Apasă săgeata portocalie. Țup sare spre dreapta.” — trigger `{"idleMs":9000}`, points at `command:right`<br>2. „Încă un salt spre dreapta și Țup ajunge la morcov.” — trigger `{"movesWithoutSuccess":6}`, points at `command:right` |
+| English: title, instruction, hints | “The first hop” · “Press the right arrow until Țup reaches the carrot.” · 1. “Press the orange arrow. Țup hops to the right.” 2. “One more hop to the right and Țup reaches the carrot.” |
 | English: teacher notes | Objective: The child discovers that one press on an arrow means one hop, and links the word “right” with the direction. New concept: One arrow = one hop to the right. Builds on: — |
-| Demo | `{"kind":"ghost-tap","target":"command:right","repeat":1}` |
+| Demo | `{"kind":"ghost-tap","target":"command:right","repeat":2}` |
 | Success feedback | voice `nav.success.carrot` + shared success line; sticker `carrot/sun` |
 
 ### nav-02 — „Spre stânga”
@@ -45,8 +45,8 @@ G.S
 | Expected solution | ← ← — 2 command(s), 2 hop(s); 1 optimal solution(s) |
 | Validation | Success when Țup enters the goal cell. Bumps never fail the level. |
 | Voice instruction | „Morcovul e în partea cealaltă. Apasă săgeata spre stânga.” (`nav-02.intro`) |
-| Hints | 1. „Apasă săgeata roz. Țup sare spre stânga.” — trigger `{"idleMs":9000}`, points at `command:left` |
-| English: title, instruction, hints | “To the left” · “The carrot is on the other side. Press the arrow pointing left.” · 1. “Press the pink arrow. Țup hops to the left.” |
+| Hints | 1. „Apasă săgeata roz. Țup sare spre stânga.” — trigger `{"idleMs":9000}`, points at `command:left`<br>2. „Morcovul e în stânga. Apasă de două ori săgeata roz.” — trigger `{"movesWithoutSuccess":6}`, points at `command:left` |
+| English: title, instruction, hints | “To the left” · “The carrot is on the other side. Press the arrow pointing left.” · 1. “Press the pink arrow. Țup hops to the left.” 2. “The carrot is on the left. Press the pink arrow twice.” |
 | English: teacher notes | Objective: Linking the word “left” with the direction, as a mirror image of level 1. New concept: The direction left. Builds on: Level 1 (one press = one hop). |
 | Demo | `{"kind":"ghost-tap","target":"command:left","repeat":1}` |
 | Success feedback | voice `nav.success.carrot` + shared success line; sticker `burrow/sun` |
@@ -71,8 +71,8 @@ G.S
 | Expected solution | → → → — 3 command(s), 3 hop(s); 1 optimal solution(s) |
 | Validation | Success when Țup enters the goal cell. Bumps never fail the level. |
 | Voice instruction | „Stânga sau dreapta? Tu alegi drumul!” (`nav-03.intro`) |
-| Hints | 1. „Uită-te unde e morcovul. Apoi alege săgeata.” — trigger `{"idleMs":9000}`, points at `goal` |
-| English: title, instruction, hints | “Left or right?” · “Left or right? You choose the way!” · 1. “Look where the carrot is. Then pick an arrow.” |
+| Hints | 1. „Uită-te unde e morcovul. Apoi alege săgeata.” — trigger `{"idleMs":9000}`, points at `goal`<br>2. „Morcovul e în dreapta. Apasă săgeata spre dreapta.” — trigger `{"movesWithoutSuccess":7}`, points at `command:right` |
+| English: title, instruction, hints | “Left or right?” · “Left or right? You choose the way!” · 1. “Look where the carrot is. Then pick an arrow.” 2. “The carrot is on the right. Press the right arrow.” |
 | English: teacher notes | Objective: Telling left from right: the child picks the correct direction out of two, unaided. New concept: Choosing between two directions. Builds on: Levels 1–2 (each direction on its own). |
 | Demo | none |
 | Success feedback | voice `nav.success.carrot` + shared success line; sticker `rock/sun` |
@@ -99,8 +99,8 @@ S
 | Expected solution | ↑ ↑ — 2 command(s), 2 hop(s); 1 optimal solution(s) |
 | Validation | Success when Țup enters the goal cell. Bumps never fail the level. |
 | Voice instruction | „Morcovul e sus. Apasă săgeata în sus!” (`nav-04.intro`) |
-| Hints | 1. „Apasă săgeata albastră. Țup sare în sus.” — trigger `{"idleMs":9000}`, points at `command:up` |
-| English: title, instruction, hints | “Up to the carrot” · “The carrot is up there. Press the up arrow!” · 1. “Press the blue arrow. Țup hops up.” |
+| Hints | 1. „Apasă săgeata albastră. Țup sare în sus.” — trigger `{"idleMs":9000}`, points at `command:up`<br>2. „Apasă de două ori săgeata albastră, în sus.” — trigger `{"movesWithoutSuccess":6}`, points at `command:up` |
+| English: title, instruction, hints | “Up to the carrot” · “The carrot is up there. Press the up arrow!” · 1. “Press the blue arrow. Țup hops up.” 2. “Press the blue arrow twice, upwards.” |
 | English: teacher notes | Objective: Linking the word “up” with the vertical direction. New concept: The direction up. Builds on: Levels 1–3 (how hopping works). |
 | Demo | `{"kind":"ghost-tap","target":"command:up","repeat":1}` |
 | Success feedback | voice `nav.success.carrot` + shared success line; sticker `bush/sun` |
@@ -128,8 +128,8 @@ G
 | Expected solution | ↓ ↓ — 2 command(s), 2 hop(s); 1 optimal solution(s) |
 | Validation | Success when Țup enters the goal cell. Bumps never fail the level. |
 | Voice instruction | „Acum morcovul e jos. Du-l pe Țup la morcov!” (`nav-05.intro`) |
-| Hints | 1. „Uită-te unde e morcovul: sus sau jos?” — trigger `{"idleMs":9000}`, points at `goal` |
-| English: title, instruction, hints | “Up or down?” · “Now the carrot is down below. Take Țup to the carrot!” · 1. “Look where the carrot is: up or down?” |
+| Hints | 1. „Uită-te unde e morcovul: sus sau jos?” — trigger `{"idleMs":9000}`, points at `goal`<br>2. „Morcovul e jos. Apasă săgeata în jos.” — trigger `{"movesWithoutSuccess":6}`, points at `command:down` |
+| English: title, instruction, hints | “Up or down?” · “Now the carrot is down below. Take Țup to the carrot!” · 1. “Look where the carrot is: up or down?” 2. “The carrot is down below. Press the down arrow.” |
 | English: teacher notes | Objective: Introducing the direction “down” and telling up from down. New concept: The direction down. Builds on: Level 4 (up) and level 3 (choosing between two directions). |
 | Demo | `{"kind":"ghost-tap","target":"command:down","repeat":1}` |
 | Success feedback | voice `nav.success.carrot` + shared success line; sticker `butterfly/sun` |
@@ -156,8 +156,8 @@ S..
 | Expected solution | ↑ ↑ → → — 4 command(s), 4 hop(s); 6 optimal solution(s) |
 | Validation | Success when Țup enters the goal cell. Bumps never fail the level. |
 | Voice instruction | „Morcovul e sus, în dreapta. Ai nevoie de două feluri de săgeți!” (`nav-06.intro`) |
-| Hints | 1. „Du-l pe Țup întâi în sus. Apoi vezi încotro e morcovul.” — trigger `{"idleMs":9000}`, points at `command:up` |
-| English: title, instruction, hints | “Around the corner” · “The carrot is up on the right. Use two kinds of arrows!” · 1. “Take Țup up first. Then see which way the carrot is.” |
+| Hints | 1. „Du-l pe Țup întâi în sus. Apoi vezi încotro e morcovul.” — trigger `{"idleMs":9000}`, points at `command:up`<br>2. „Sari de două ori în sus, apoi de două ori spre dreapta.” — trigger `{"movesWithoutSuccess":8}`, points at `command:up` |
+| English: title, instruction, hints | “Around the corner” · “The carrot is up on the right. Use two kinds of arrows!” · 1. “Take Țup up first. Then see which way the carrot is.” 2. “Hop up twice, then twice to the right.” |
 | English: teacher notes | Objective: Combining two directions to reach a target that lies diagonally; several correct paths. New concept: A path made of two directions. Builds on: Levels 1–5 (the four directions, one at a time). |
 | Demo | none |
 | Success feedback | voice `nav.success.carrot` + shared success line; sticker `carrot/violet` |
@@ -183,8 +183,8 @@ S#G
 | Expected solution | ↓ → → ↑ — 4 command(s), 4 hop(s); 1 optimal solution(s) |
 | Validation | Success when Țup enters the goal cell. Bumps never fail the level. |
 | Voice instruction | „O piatră îi stă în cale. Ocolește piatra!” (`nav-07.intro`) |
-| Hints | 1. „Piatra închide drumul. Încearcă pe jos.” — trigger `{"idleMs":9000}`, points at `command:down` |
-| English: title, instruction, hints | “Go around the rock” · “A rock is in the way. Go around the rock!” · 1. “The rock blocks the way. Try the way below.” |
+| Hints | 1. „Piatra închide drumul. Încearcă prin partea de jos.” — trigger `{"idleMs":9000}`, points at `command:down`<br>2. „Coboară întâi, apoi mergi spre dreapta.” — trigger `{"movesWithoutSuccess":8}`, points at `command:down` |
+| English: title, instruction, hints | “Go around the rock” · “A rock is in the way. Go around the rock!” · 1. “The rock blocks the way. Try going underneath.” 2. “Go down first, then go right.” |
 | English: teacher notes | Objective: The child understands that an obstacle blocks the direct way and looks for a way around. New concept: The obstacle: you cannot get through here. Builds on: Level 6 (a path of two directions). |
 | Demo | none |
 | Success feedback | voice `nav.success.carrot` + shared success line; sticker `burrow/violet` |
@@ -211,8 +211,8 @@ S.B..
 | Expected solution | ↓ ↓ → → → ↑ → — 7 command(s), 7 hop(s); 6 optimal solution(s) |
 | Validation | Success when Țup enters the goal cell. Bumps never fail the level. |
 | Voice instruction | „Găsește drumul printre tufișuri, până la morcov.” (`nav-08.intro`) |
-| Hints | 1. „Tufișurile închid drumul. Caută un loc liber pe jos.” — trigger `{"idleMs":9000}`, points at `command:down` |
-| English: title, instruction, hints | “Through the meadow” · “Find the way between the bushes, all the way to the carrot.” · 1. “The bushes block the way. Look for a free spot below.” |
+| Hints | 1. „Tufișurile închid drumul. Încearcă prin partea de jos.” — trigger `{"idleMs":9000}`, points at `command:down`<br>2. „Coboară de două ori, apoi mergi spre dreapta.” — trigger `{"movesWithoutSuccess":11}`, points at `command:down` |
+| English: title, instruction, hints | “Through the meadow” · “Find the way between the bushes, all the way to the carrot.” · 1. “The bushes block the way. Try going along the bottom.” 2. “Go down twice, then go right.” |
 | English: teacher notes | Objective: Practice: a longer path with obstacles, taken step by step. New concept: — (practice, no new concept). Builds on: Levels 6–7. |
 | Demo | none |
 | Success feedback | voice `nav.success.carrot` + shared success line; sticker `rock/violet` |
@@ -293,8 +293,8 @@ S.#.
 | Expected solution | ↓ ↓ → → → ↑ — 6 command(s), 6 hop(s); 3 optimal solution(s); spare slots: 1 |
 | Validation | Success when Țup enters the goal cell. A run that ends elsewhere or hits a blocked cell is a retry. |
 | Voice instruction | „Atenție la pietre! Gândește drumul înainte să pornești.” (`nav-11.intro`) |
-| Hints | 1. „Pietrele închid drumul de sus. Încearcă pe jos.” — trigger `{"idleMs":9000}`, points at `goal`<br>2. „Coboară de două ori, mergi de trei ori spre dreapta, apoi urcă.” — trigger `{"failedRuns":2}`, points at `command:down` |
-| English: title, instruction, hints | “Mind the rocks” · “Mind the rocks! Think about the way before you start.” · 1. “The rocks block the way at the top. Try the way below.” 2. “Go down twice, go right three times, then go up.” |
+| Hints | 1. „Pietrele închid drumul de sus. Încearcă pe dedesubt.” — trigger `{"idleMs":9000}`, points at `goal`<br>2. „Coboară de două ori, mergi de trei ori spre dreapta, apoi urcă.” — trigger `{"failedRuns":2}`, points at `command:down` |
+| English: title, instruction, hints | “Mind the rocks” · “Mind the rocks! Think about the way before you start.” · 1. “The rocks block the way at the top. Try going underneath.” 2. “Go down twice, go right three times, then go up.” |
 | English: teacher notes | Objective: Planning around obstacles and fixing the plan after a failed try (debugging). New concept: The plan must go around obstacles; if Țup bumps into something, you fix the plan. Builds on: Level 10 (a plan with two directions) and level 7 (obstacle). |
 | Demo | none |
 | Success feedback | voice `nav.success.carrot` + shared success line; sticker `carrot/mint` |
@@ -326,7 +326,33 @@ S.C.
 | Demo | none |
 | Success feedback | voice `nav.success.burrow` + shared success line; sticker `burrow/mint` |
 
-### nav-13 — „Cel mai scurt drum”
+### nav-14 — „Săgeata care repetă” (played 13th)
+
+```
+S.....G
+```
+
+| Field | Value |
+|---|---|
+| Access | `plus` |
+| Age band / grades | 7-10 · clasa-1, clasa-2, clasa-3 |
+| Difficulty | 4 / 5 |
+| Educational objective | Repetarea unei comenzi ca adunare repetată: „de două ori câte trei salturi” fac șase salturi. |
+| New concept | Săgeata care repetă (×2, ×3). |
+| Builds on | Nivelurile 9–12 (planul, cu locuri numărate), pe un traseu drept, ca atenția să rămână pe repetare. |
+| Competencies | `ro.mem.c1.2.1` (direct), `ro.mem.c1.1.5` (proposed) |
+| Grid / environment | 7 × 1, theme `sunset`; start (0,0); goal morcov at (6,0); 0 blocked cell(s) |
+| Control | `program`, 2 slots; palette: → →×2 →×3 |
+| Expected solution | →×3 →×3 — 2 command(s), 6 hop(s); 1 optimal solution(s); spare slots: 0 |
+| Validation | Success when Țup enters the goal cell. A run that ends elsewhere or hits a blocked cell is a retry. |
+| Voice instruction | „Săgeata cu „×3” îl face pe Țup să sară de trei ori.” (`nav-14.intro`) |
+| Hints | 1. „Sunt șase pași până la morcov și doar două locuri.” — trigger `{"idleMs":9000}`, points at `goal`<br>2. „Folosește de două ori săgeata cu ori trei.” — trigger `{"failedRuns":2}`, points at `command:right*3` |
+| English: title, instruction, hints | “The repeating arrow” · “The “×3” arrow makes Țup hop three times.” · 1. “It’s six steps to the carrot, and there are only two places.” 2. “Use the times-three arrow twice.” |
+| English: teacher notes | Objective: Repeating a command as repeated addition: “two times three hops” make six hops. New concept: The repeating arrow (×2, ×3). Builds on: Levels 9–12 (the plan, with counted places), on a straight route, so attention stays on repeating. |
+| Demo | `{"kind":"ghost-tap","target":"command:right*3","repeat":1}` |
+| Success feedback | voice `nav.success.carrot` + shared success line; sticker `bush/mint` |
+
+### nav-13 — „Cel mai scurt drum” (played 14th)
 
 ```
 .....
@@ -342,7 +368,7 @@ S###G
 | Difficulty | 4 / 5 |
 | Educational objective | Compararea a două trasee posibile (șase și opt pași) și alegerea celui mai scurt, cu un număr limitat de comenzi. |
 | New concept | Număr limitat de locuri în plan: cauți drumul cel mai scurt. |
-| Builds on | Nivelurile 11–12. |
+| Builds on | Nivelurile 11–12 (obstacole, un loc de oprire) și nivelul 13 (locuri puține). |
 | Competencies | `ro.mem.c1.2.1` (direct), `ro.mem.c2.2.1` (proposed) |
 | Grid / environment | 5 × 4, theme `sunset`; start (0,1); goal morcov at (4,1); 5 blocked cell(s) |
 | Control | `program`, 6 slots; palette: ↑ ↓ ← → |
@@ -350,36 +376,10 @@ S###G
 | Validation | Success when Țup enters the goal cell. A run that ends elsewhere or hits a blocked cell is a retry. |
 | Voice instruction | „Ai doar șase locuri. Găsește cel mai scurt drum!” (`nav-13.intro`) |
 | Hints | 1. „Sunt două drumuri. Numără pașii pe fiecare.” — trigger `{"idleMs":9000}`, points at `goal`<br>2. „Drumul pe sus are șase pași. Cel pe jos are opt.” — trigger `{"failedRuns":2}`, points at `command:up` |
-| English: title, instruction, hints | “The shortest way” · “You have only six places. Find the shortest way!” · 1. “There are two ways. Count the steps on each.” 2. “The way over the top has six steps. The one below has eight.” |
-| English: teacher notes | Objective: Comparing two possible routes (six and eight steps) and choosing the shorter one, with a limited number of commands. New concept: A limited number of places in the plan: you look for the shortest way. Builds on: Levels 11–12. |
+| English: title, instruction, hints | “The shortest way” · “You’ve only got six places. Find the shortest way!” · 1. “There are two ways. Count the steps on each.” 2. “The way over the top has six steps. The one below has eight.” |
+| English: teacher notes | Objective: Comparing two possible routes (six and eight steps) and choosing the shorter one, with a limited number of commands. New concept: A limited number of places in the plan: you look for the shortest way. Builds on: Levels 11–12 (obstacles, a stop on the way) and level 13 (few places). |
 | Demo | none |
 | Success feedback | voice `nav.success.carrot` + shared success line; sticker `rock/mint` |
-
-### nav-14 — „Săgeata care repetă”
-
-```
-S.....G
-```
-
-| Field | Value |
-|---|---|
-| Access | `plus` |
-| Age band / grades | 7-10 · clasa-1, clasa-2, clasa-3 |
-| Difficulty | 4 / 5 |
-| Educational objective | Repetarea unei comenzi ca adunare repetată: „de două ori câte trei salturi” fac șase salturi. |
-| New concept | Săgeata care repetă (×2, ×3). |
-| Builds on | Nivelul 13 (locuri limitate), pe un traseu drept, ca atenția să rămână pe repetare. |
-| Competencies | `ro.mem.c1.2.1` (direct), `ro.mem.c1.1.5` (proposed) |
-| Grid / environment | 7 × 1, theme `sunset`; start (0,0); goal morcov at (6,0); 0 blocked cell(s) |
-| Control | `program`, 2 slots; palette: → →×2 →×3 |
-| Expected solution | →×3 →×3 — 2 command(s), 6 hop(s); 1 optimal solution(s); spare slots: 0 |
-| Validation | Success when Țup enters the goal cell. A run that ends elsewhere or hits a blocked cell is a retry. |
-| Voice instruction | „Săgeata cu ori trei îl face pe Țup să sară de trei ori.” (`nav-14.intro`) |
-| Hints | 1. „Sunt șase pași până la morcov și doar două locuri.” — trigger `{"idleMs":9000}`, points at `goal`<br>2. „Folosește de două ori săgeata cu ori trei.” — trigger `{"failedRuns":2}`, points at `command:right*3` |
-| English: title, instruction, hints | “The repeating arrow” · “The times-three arrow makes Țup hop three times.” · 1. “It is six steps to the carrot, and there are only two places.” 2. “Use the times-three arrow twice.” |
-| English: teacher notes | Objective: Repeating a command as repeated addition: “two times three hops” make six hops. New concept: The repeating arrow (×2, ×3). Builds on: Level 13 (limited places), on a straight route, so attention stays on repeating. |
-| Demo | `{"kind":"ghost-tap","target":"command:right*3","repeat":1}` |
-| Success feedback | voice `nav.success.carrot` + shared success line; sticker `bush/mint` |
 
 ### nav-15 — „Marea aventură”
 
@@ -400,12 +400,12 @@ S..C.#
 | Builds on | Nivelurile 11–14. |
 | Competencies | `ro.mem.c2.2.1` (proposed), `ro.mem.c2.1.5` (proposed), `ro.mat.c3.3.1` (proposed) |
 | Grid / environment | 6 × 4, theme `sunset`; start (0,0); goal vizuină at (5,3); 2 morcov(i) de adunat; 6 blocked cell(s) |
-| Control | `program`, 6 slots; palette: ↑ ↓ ← → →×2 →×3 ↓×2 |
-| Expected solution | → →×3 ↓ ↓×2 → — 5 command(s), 8 hop(s); 27 optimal solution(s); spare slots: 1 |
+| Control | `program`, 5 slots; palette: ↑ ↓ ← → →×2 →×3 ↓×2 |
+| Expected solution | → →×3 ↓ ↓×2 → — 5 command(s), 8 hop(s); 27 optimal solution(s); spare slots: 0 |
 | Validation | Success when Țup enters the burrow cell after collecting every carrot. A run that ends elsewhere or hits a blocked cell is a retry. |
-| Voice instruction | „Adună amândoi morcovii, apoi du-l pe Țup acasă. Succes!” (`nav-15.intro`) |
+| Voice instruction | „Adună morcovii, apoi du-l pe Țup acasă. Ai doar cinci locuri!” (`nav-15.intro`) |
 | Hints | 1. „Începe cu morcovul de sus.” — trigger `{"idleMs":9000}`, points at `collectible:0`<br>2. „Săgeata cu ori trei te duce direct la primul morcov.” — trigger `{"failedRuns":2}`, points at `command:right*3` |
-| English: title, instruction, hints | “The big adventure” · “Collect both carrots, then take Țup home. Good luck!” · 1. “Start with the carrot at the top.” 2. “The times-three arrow takes you straight to the first carrot.” |
+| English: title, instruction, hints | “The big adventure” · “Collect both carrots, then take Țup home. Only five places!” · 1. “Start with the carrot at the top.” 2. “The times-three arrow takes you straight to the first carrot.” |
 | English: teacher notes | Objective: Synthesis: a route with two carrots, obstacles, repeating arrows and limited places. New concept: — (synthesis, no new concept). Builds on: Levels 11–14. |
 | Demo | none |
 | Success feedback | voice `nav.success.burrow` + shared success line; sticker `butterfly/mint` |
