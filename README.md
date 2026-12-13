@@ -32,3 +32,4 @@ only free levels with `on`).
 ## Alte jocuri
 
 - [Brăduțul cu surprize – CRED în Educație](games/bradutul-cu-surprize/) – joc de iarnă de sine stătător, un singur fișier HTML offline.
+- [Fabrica de jucării a Moșului 2.0 – CRED ÎN EDUCAȚIE](games/fabrica-de-jucarii/) – aventură educativă cu cinci ateliere, un singur fișier HTML offline.

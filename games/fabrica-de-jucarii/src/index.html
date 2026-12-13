@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173e3b">
+<meta name="description" content="Fabrica de jucării a Moșului – aventură educativă de iarnă pentru clasa pregătitoare – clasa a IV-a. CRED ÎN EDUCAȚIE.">
+<title>Fabrica de jucării a Moșului 2.0 | CRED ÎN EDUCAȚIE</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
+
+<div class="page">
+  <!-- ───────────── Antet: identitatea CRED ÎN EDUCAȚIE și comenzile permanente ───────────── -->
+  <header class="top">
+    <a class="brand" href="#" id="brandLink" aria-label="CRED ÎN EDUCAȚIE – începutul paginii">
+      <img src="assets/logo.webp" alt="Sigla CRED ÎN EDUCAȚIE" width="640" height="640">
+      <span class="brand-txt">CRED ÎN EDUCAȚIE<small>Învăț cu sens. Gândesc cu încredere.</small></span>
+    </a>
+    <nav class="tools" aria-label="Comenzi">
+      <button class="tool" id="btnSound" type="button" aria-pressed="true"><span aria-hidden="true">🔊</span><b>Sunet</b></button>
+      <button class="tool" id="btnMusic" type="button" aria-pressed="false"><span aria-hidden="true">🎵</span><b>Muzică</b></button>
+      <button class="tool" id="btnMotion" type="button" aria-pressed="false"><span aria-hidden="true">🎞️</span><b>Mai puține animații</b></button>
+      <button class="tool" id="btnShowcase" type="button"><span aria-hidden="true">🏆</span><b>Vitrina mea</b></button>
+      <button class="tool" id="btnHelp" type="button"><span aria-hidden="true">❓</span><b>Cum se joacă</b></button>
+      <button class="tool tool-red" id="btnNew" type="button"><span aria-hidden="true">↻</span><b>Joc nou</b></button>
+    </nav>
+  </header>
+
+  <!-- ───────────── Titlul și starea jocului ───────────── -->
+  <section class="hero">
+    <h1>Fabrica de jucării a Moșului</h1>
+    <p class="sub" id="heroSub">Ajută spiridușii să pregătească darurile! Fiecare atelier pornește o parte a fabricii.</p>
+    <div class="statusbar">
+      <label class="level-pick"><span>Nivel:</span>
+        <select id="level">
+          <option value="0">Clasa pregătitoare</option>
+          <option value="1">Clasele I–II</option>
+          <option value="2">Clasele III–IV</option>
+        </select>
+      </label>
+      <div class="pill" aria-live="polite"><span aria-hidden="true">⭐</span> Puncte: <b id="score">0</b></div>
+      <div class="pill"><span aria-hidden="true">🧸</span> Jucării: <b id="toyCount">0</b></div>
+      <div class="progress" role="progressbar" aria-label="Ateliere finalizate" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+        <span id="progressLabel">0 din 5 ateliere</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── Fabrica ───────────── -->
+  <main class="factory" id="factory">
+    <div class="scene-wrap" id="scene"></div>
+    <div class="santa-tip" id="santaTip" role="status" aria-live="polite">
+      <span class="santa-mini" id="santaMini" aria-hidden="true"></span>
+      <p id="santaTipText">Ho-ho-ho! Alege un atelier și ajută-i pe spiriduși!</p>
+    </div>
+    <h2 class="sr">Atelierele fabricii</h2>
+    <div class="stations" id="stations"></div>
+  </main>
+
+  <footer>© CRED ÎN EDUCAȚIE · <i>Învăț cu sens. Gândesc cu încredere. Cresc prin descoperire.</i></footer>
+</div>
+
+<!-- ───────────── Povestea de început ───────────── -->
+<dialog class="dlg" id="dlgIntro" aria-labelledby="introTitle">
+  <form method="dialog" class="card intro" id="introForm">
+    <div class="intro-art" id="introSanta" aria-hidden="true"></div>
+    <div class="intro-body">
+      <img class="intro-logo" src="assets/logo.webp" alt="Sigla CRED ÎN EDUCAȚIE" width="640" height="640">
+      <h2 id="introTitle">Moș Crăciun are nevoie de ajutor!</h2>
+      <p>Mai sunt doar câteva zile până la Crăciun, iar fabrica de jucării s-a oprit. Fiecare dintre cele <b>cinci ateliere</b> are nevoie de un ajutor isteț ca tine.</p>
+      <p>Rezolvă provocările spiridușilor, pornește mașinăriile și umple rafturile cu jucării!</p>
+      <label class="field">Cum te numești?
+        <input type="text" id="introName" maxlength="24" autocomplete="off" placeholder="Prenumele tău">
+      </label>
+      <fieldset class="field">
+        <legend>Alege nivelul</legend>
+        <div class="chips" id="introLevel">
+          <label><input type="radio" name="introLevel" value="0"><span>🌱 Clasa pregătitoare</span></label>
+          <label><input type="radio" name="introLevel" value="1"><span>🌿 Clasele I–II</span></label>
+          <label><input type="radio" name="introLevel" value="2" checked><span>🌳 Clasele III–IV</span></label>
+        </div>
+      </fieldset>
+      <button class="btn btn-red btn-big" type="submit" value="go">Intră în fabrică 🏭</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ───────────── Atelierul (sarcinile) ───────────── -->
+<dialog class="dlg dlg-ws" id="dlgWs" aria-labelledby="wsTitle">
+  <div class="ws" id="ws">
+    <div class="ws-top">
+      <button class="btn btn-ghost btn-sm" id="btnBack" type="button">← Înapoi în fabrică</button>
+      <h2 id="wsTitle">Atelier</h2>
+      <div class="ws-dots" id="wsDots" aria-label="Progresul în atelier"></div>
+      <div class="pill pill-sm"><span aria-hidden="true">⭐</span> <b id="wsScore">0</b></div>
+    </div>
+    <div class="ws-body">
+      <aside class="ws-elf">
+        <div class="elf-stage" id="wsElf"></div>
+        <div class="bubble" id="elfSay" role="status" aria-live="polite"></div>
+        <p class="elf-name" id="elfName"></p>
+      </aside>
+      <section class="task-card" id="taskCard">
+        <div class="task-meta">
+          <span class="chip" id="taskType"></span>
+          <span class="chip chip-diff" id="taskDiff"></span>
+          <span class="spacer"></span>
+          <button class="link" id="btnSpeak" type="button">🔊 Citește</button>
+        </div>
+        <h3 class="task-q" id="taskQ"></h3>
+        <div class="task-area" id="taskArea"></div>
+        <div class="hint-box" id="hintBox" hidden></div>
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+        <div class="task-actions" id="taskActions">
+          <button class="btn btn-ghost" id="btnHint" type="button">💡 Indiciu</button>
+          <button class="btn btn-green" id="btnCheck" type="button">✔ Verifică</button>
+          <button class="btn btn-red" id="btnNext" type="button" hidden>Continuă ➜</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<!-- ───────────── Atelier finalizat ───────────── -->
+<dialog class="dlg" id="dlgDone" aria-labelledby="doneTitle">
+  <div class="card done">
+    <div class="done-elf" id="doneElf" aria-hidden="true"></div>
+    <h2 id="doneTitle">Atelier finalizat!</h2>
+    <div class="stars-big" id="doneStars" aria-hidden="true"></div>
+    <p id="doneText"></p>
+    <div class="done-toys" id="doneToys"></div>
+    <div class="done-badges" id="doneBadges"></div>
+    <div class="card-actions"><button class="btn btn-red btn-big" id="btnDoneOk" type="button">Pornește mașinăria! ⚙️</button></div>
+  </div>
+</dialog>
+
+<!-- ───────────── Finalul poveștii ───────────── -->
+<dialog class="dlg" id="dlgFinale" aria-labelledby="finaleTitle">
+  <div class="card finale">
+    <div class="finale-santa" id="finaleSanta" aria-hidden="true"></div>
+    <div>
+      <h2 id="finaleTitle">Fabrica este pregătită!</h2>
+      <p id="finaleText"></p>
+      <div class="finale-stats" id="finaleStats"></div>
+      <div class="card-actions">
+        <button class="btn btn-gold" id="btnFinaleShowcase" type="button">🏆 Vitrina mea</button>
+        <button class="btn btn-red" id="btnFinaleAgain" type="button">🔄 Joacă din nou</button>
+        <button class="btn btn-ghost" id="btnFinaleClose" type="button">Admiră fabrica</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- ───────────── Vitrina realizărilor ───────────── -->
+<dialog class="dlg" id="dlgShowcase" aria-labelledby="showcaseTitle">
+  <div class="card showcase">
+    <h2 id="showcaseTitle">🏆 Vitrina mea</h2>
+    <p class="showcase-sub" id="showcaseSub"></p>
+    <h3>Steluțe în ateliere</h3>
+    <div class="sc-stars" id="scStars"></div>
+    <h3>Insigne</h3>
+    <div class="sc-badges" id="scBadges"></div>
+    <h3>Colecția de jucării</h3>
+    <div class="sc-toys" id="scToys"></div>
+    <div class="card-actions"><button class="btn btn-red" id="btnShowcaseClose" type="button">Închide</button></div>
+  </div>
+</dialog>
+
+<!-- ───────────── Instrucțiuni ───────────── -->
+<dialog class="dlg" id="dlgHelp" aria-labelledby="helpTitle">
+  <form method="dialog" class="card help">
+    <h2 id="helpTitle">❓ Cum se joacă?</h2>
+    <ol class="rules">
+      <li><span>🏭</span><div><b>Alege un atelier.</b> Fiecare are un spiriduș care te ajută și 5 provocări.</div></li>
+      <li><span>👆</span><div><b>Rezolvă:</b> apasă răspunsul, scrie-l sau <b>trage</b> piesele la locul lor. Dacă nu poți trage, atinge piesa și apoi locul ei.</div></li>
+      <li><span>💡</span><div><b>Greșelile sunt prietenii noștri!</b> După o greșeală primești un indiciu, iar după încă una, o variantă mai simplă. Nu pierzi niciodată puncte.</div></li>
+      <li><span>🏔️</span><div>Când răspunzi corect din prima, spiridușul îți dă o <b>provocare mai grea</b>, cu puncte în plus.</div></li>
+      <li><span>⭐</span><div>Fiecare răspuns corect aduce <b>puncte</b> și o <b>jucărie</b> pentru rafturile fabricii. Atelierele terminate aduc <b>steluțe</b> și <b>insigne</b>.</div></li>
+      <li><span>🎄</span><div>Când toate cele cinci ateliere sunt gata, fabrica pornește de tot, iar Moș Crăciun are un mesaj pentru tine!</div></li>
+    </ol>
+    <p class="teacher">Pentru profesori și părinți: progresul se salvează automat pe acest dispozitiv. Butonul „🔊 Citește” citește cerința cu voce tare (dacă dispozitivul are o voce în limba română).</p>
+    <div class="card-actions"><button class="btn btn-red" value="ok">Am înțeles!</button></div>
+  </form>
+</dialog>
+
+<!-- ───────────── Confirmare ───────────── -->
+<dialog class="dlg" id="dlgConfirm" aria-labelledby="confirmTitle">
+  <form method="dialog" class="card confirm">
+    <h2 id="confirmTitle">Ești sigur?</h2>
+    <p id="confirmText"></p>
+    <div class="card-actions">
+      <button class="btn btn-ghost" value="no">Nu, rămân aici</button>
+      <button class="btn btn-red" value="yes" id="confirmYes">Da</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="art.js"></script>
+<script src="tasks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
