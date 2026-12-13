@@ -1,0 +1,7 @@
+/* A swipe row's position: a dot per page, the current one long; each is a 32 × 44 px target. */
+.dots { display: flex; justify-content: center; }
+.dot { display: grid; place-items: center; width: 32px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.dot::before { content: ''; width: 10px; height: 10px; border-radius: 5px; background: var(--dot-rest); transition: width var(--dur-fast) var(--ease-out); }
+.dot[aria-current]::before { width: 24px; background: var(--dot-current); }
+:global(html[data-theme='contrast']) .dot::before { border: 2px solid var(--border-strong); }
+@media (forced-colors: active) { .dot::before { forced-color-adjust: none; background: CanvasText; } .dot[aria-current]::before { background: Highlight; } }

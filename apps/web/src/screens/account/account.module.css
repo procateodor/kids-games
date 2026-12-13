@@ -9,14 +9,12 @@
 .title { font: var(--type-h1); margin: 0; }
 .intro { font: var(--type-body); line-height: 1.5; margin: 0; color: var(--text-secondary); }
 .form { display: grid; gap: 1.25rem; }
-.section { display: grid; gap: 1rem; padding: 1.5rem; border-radius: var(--r-md); background: var(--surface-raised);
-  border: var(--border-width) solid var(--border-subtle); }
-.sectionTitle { font: var(--type-h3); margin: 0; }
+/* A form on a card of its own, named by the page's heading (the ui/Panel look without a heading of its own). */
+.formCard { padding: 1.5rem; border-radius: var(--r-md); background: var(--surface-raised); border: var(--border-width) solid var(--border-subtle); }
+/* A heading inside a ui/Panel (Security's backup codes). */
+.subTitle { font: var(--type-h3); margin: 0; }
 .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .links { display: grid; gap: 0.5rem; }
-.link { font: var(--type-body); color: var(--text-link); min-height: 48px; display: inline-flex; align-items: center;
-  text-decoration: underline; text-underline-offset: 0.2em; }
-.link:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
 .divider { display: flex; align-items: center; gap: 0.75rem; color: var(--text-secondary); font: var(--type-small); }
 .divider::before, .divider::after { content: ''; flex: 1; border-top: var(--border-width) solid var(--border-subtle); }
 .note { font: var(--type-small); color: var(--text-secondary); margin: 0; }
@@ -28,7 +26,7 @@
   border-bottom: var(--border-width) solid var(--border-subtle); }
 
 /* The adult gate (doc 22 §2; D-102): a short night cap with a closed garden gate, then the question on paper and a
-   3 × 4 keypad of 72 px slab keys. Calm: no prices, plans or account words. */
+   3 × 4 keypad of 72 px slab keys (ui/Keypad). Calm: no prices, plans or account words. */
 .mainGate { width: 100%; padding: 0 1.25rem 4rem; }
 .gate { display: grid; gap: 1rem; justify-items: center; text-align: center; }
 .gate .gateCap { justify-self: stretch; width: auto; margin: 0 -1.25rem; min-height: 0; padding-bottom: clamp(72px, 7vw, 100px); }
@@ -43,20 +41,8 @@
 .answer { min-width: 10rem; min-height: 4rem; padding-inline: 1rem; display: grid; place-items: center; font: var(--type-display); font-size: 2.25rem;
   font-variant-numeric: tabular-nums; border-radius: var(--r-md); background: var(--field-bg); border: var(--border-width) solid var(--field-border); }
 .answerEmpty { font: var(--type-small); color: var(--text-secondary); }
-.keypad { display: grid; grid-template-columns: repeat(3, 72px); gap: 0.875rem; padding-bottom: 6px; }
-.key { display: grid; place-items: center; width: 72px; height: 72px; font: var(--type-display); font-size: 2rem; line-height: 1; border-radius: var(--r-lg);
-  cursor: pointer; color: var(--quiet-label); background: var(--quiet-face);
-  box-shadow: 0 6px 0 var(--quiet-edge), var(--shadow-1), inset 0 0 0 1px var(--quiet-border);
-  transition: translate var(--dur-press) var(--ease-press), box-shadow var(--dur-press) var(--ease-press); }
-.key[data-kind='confirm'] { color: var(--action-label); background: var(--action-face); box-shadow: 0 6px 0 var(--action-edge), var(--shadow-1); }
-.key:active:not(:disabled) { translate: 0 4px; box-shadow: 0 2px 0 var(--quiet-edge), inset 0 0 0 1px var(--quiet-border); }
-.key[data-kind='confirm']:active:not(:disabled) { box-shadow: 0 2px 0 var(--action-edge); }
-.key:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 3px; }
-.key:disabled { color: var(--disabled-label); background: var(--disabled-face); box-shadow: 0 6px 0 var(--quiet-edge); cursor: not-allowed; }
 .message { min-height: 1.5rem; font: var(--type-body); margin: 0; }
 .message[data-tone='error'] { color: var(--status-error-text); }
-:global(html[data-theme='contrast']) .key, :global(html[data-theme='contrast']) .gateCard { box-shadow: inset 0 0 0 2px var(--border-strong); }
+:global(html[data-theme='contrast']) .gateCard { box-shadow: inset 0 0 0 2px var(--border-strong); }
 .steps { font: var(--type-body); line-height: 1.5; margin: 0; padding-inline-start: 1.5rem; display: grid; gap: 0.5rem; }
-.problem { font: var(--type-body); color: var(--text-primary); padding: 0.75rem 1rem; border-radius: var(--r-md);
-  border: var(--border-width) solid var(--status-error-line); }
 .links { display: grid; gap: 0.5rem; padding: 0; margin: 0; list-style: none; }

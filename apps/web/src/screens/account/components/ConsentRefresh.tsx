@@ -5,6 +5,7 @@ import { acceptConsentCall, fetchConsents } from '@/platform/api/client';
 import { useBootstrap } from '@/platform/api/useBootstrap';
 import { Button } from '@/ui/Button';
 import { ConsentCheckbox } from '@/ui/adult/ConsentCheckbox';
+import { Panel } from '@/ui/Panel';
 import css from './components.module.css';
 
 type Doc = 'terms' | 'privacy';
@@ -31,14 +32,13 @@ export function ConsentRefresh() {
     await consents.refetch();
   };
   return (
-    <section className={css.danger} aria-labelledby="consent-refresh" data-testid="consent-refresh">
-      <h2 id="consent-refresh">{t('consentRefresh.title')}</h2>
+    <Panel data-testid="consent-refresh" tone="danger" title={t('consentRefresh.title')} className={css.dangerText}>
       <p>{t('consentRefresh.body')}</p>
       {stale.map((d) => (
         <ConsentCheckbox key={d} name={`refresh-${d}`} checked={ticked[d]} onChange={(v) => setTicked((s) => ({ ...s, [d]: v }))}
           label={t(d === 'terms' ? 'create.acceptTerms' : 'create.acceptPrivacy')} error={error && !ticked[d] ? t('errors.accept') : undefined} />
       ))}
       <div><Button variant="primary" onClick={() => void accept()}>{t('consentRefresh.accept')}</Button></div>
-    </section>
+    </Panel>
   );
 }

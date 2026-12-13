@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { refreshEntitlements } from '@/platform/entitlements/renew';
 import { grants, useEntitlements } from '@/platform/entitlements/store';
 import { StatusBanner } from '@/ui/adult/ErrorBanner';
+import { TextLink } from '@/ui/TextLink';
 import { SUBSCRIPTION_KEY } from './Plans';
 import css from './account.module.css';
 
@@ -34,8 +34,8 @@ export function CheckoutReturn() {
             : <p>{t('checkoutReturn.waiting')}</p>}
       </div>
       <ul className={css.links}>
-        <li><Link className={css.link} to="/cont/abonament">{t('checkoutReturn.subscription')}</Link></li>
-        <li><Link className={css.link} to="/jocuri">{t('checkoutReturn.back')}</Link></li>
+        <li><TextLink to="/cont/abonament">{t('checkoutReturn.subscription')}</TextLink></li>
+        <li><TextLink to="/jocuri">{t('checkoutReturn.back')}</TextLink></li>
       </ul>
     </>
   );

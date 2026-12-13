@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { useTilt } from './motion';
+import { useTilt } from '@/ui/scenery/motion';
 
 /**
  * A list item that leans towards the pointer and carries a soft spotlight (--_rx/--_ry, --_px/--_py from useTilt).

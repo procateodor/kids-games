@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { LOOKUP_KEYS, PAID_PLANS, PLAN_IDS, PLANS, TRIAL, type BillingInterval, type Locale } from '@poiana/shared';
 import { ApiError, fetchBillingPlans, fetchSubscription, startCheckoutCall } from '@/platform/api/client';
 import { PRE_CONTRACT } from '@/platform/legal/preContract';
@@ -13,6 +13,8 @@ import { useSession } from '@/platform/session/sessionStore';
 import { useMe } from '@/platform/session/useMe';
 import { Button } from '@/ui/Button';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
+import { TextLink } from '@/ui/TextLink';
+import { Panel } from '@/ui/Panel';
 import { PlanCard } from './components/PlanCard';
 import { OfflinePackButton } from './components/OfflinePackButton';
 import { failureOf } from './failure';
@@ -79,37 +81,33 @@ export function Plans() {
       {started && <StatusBanner>{t('plans.trialStarted', { date: trialEnds ? fmt(trialEnds) : '' })}</StatusBanner>}
 
       {(signedIn || paired) && (
-        <section className={css.section} aria-labelledby="plans-now">
-          <h2 id="plans-now" className={css.sectionTitle}>{t('plans.now')}</h2>
+        <Panel title={t('plans.now')}>
           <p data-testid="plans-current">{paired && !signedIn ? t('plans.board') : trialEnds ? t('plans.onTrial', { date: fmt(trialEnds) }) : t(`plans.names.${plan}`)}</p>
           {data && <p className={css.note}>{t('plans.validUntil', { date: fmt(data.claims.exp) })}</p>}
-          {signedIn && sub.data?.subscription && <Link className={css.link} to="/cont/abonament" data-testid="subscription-link">{t('plans.manage')}</Link>}
-        </section>
+          {signedIn && sub.data?.subscription && <TextLink to="/cont/abonament" data-testid="subscription-link">{t('plans.manage')}</TextLink>}
+        </Panel>
       )}
 
       {signedIn && data?.trial.available && !trialEnds && (
-        <section className={css.section} aria-labelledby="plans-trial">
-          <h2 id="plans-trial" className={css.sectionTitle}>{t('plans.trialTitle')}</h2>
+        <Panel title={t('plans.trialTitle')}>
           <p>{t('plans.trialBody', { days: TRIAL.days })}</p>
           {me.data && !me.data.emailVerified ? <p className={css.note}>{t('plans.trialVerify')}</p> : (
             <div><Button variant="secondary" data-testid="start-trial" disabled={busy} onClick={() => void onTrial()}>{t('plans.trialStart', { days: TRIAL.days })}</Button></div>
           )}
-        </section>
+        </Panel>
       )}
       {!signedIn && !paired && (
-        <p><Link className={css.link} to="/cont/autentificare?inapoi=/planuri">{t('plans.signIn')}</Link></p>
+        <p><TextLink to="/cont/autentificare?inapoi=/planuri">{t('plans.signIn')}</TextLink></p>
       )}
 
       {plus && (
-        <section className={css.section} aria-labelledby="plans-pack">
-          <h2 id="plans-pack" className={css.sectionTitle}>{t('pack.title')}</h2>
+        <Panel title={t('pack.title')}>
           <p className={css.note}>{t('pack.intro')}</p>
           <OfflinePackButton format={fmt} />
-        </section>
+        </Panel>
       )}
 
-      <section className={css.section} aria-labelledby="plans-list">
-        <h2 id="plans-list" className={css.sectionTitle}>{t('plans.list')}</h2>
+      <Panel title={t('plans.list')}>
         <ChoiceList name="interval" columns legend={t('plans.interval')} value={interval} onChange={setInterval}
           choices={[{ value: 'month', label: t('plans.monthly') }, { value: 'year', label: t('plans.yearly') }]} />
         <div className={cards.cards}>
@@ -129,13 +127,12 @@ export function Plans() {
           })}
         </div>
         <p className={css.note}>{prices.data?.checkout && preContract ? t('plans.providerNote') : t('plans.noPurchase')}</p>
-      </section>
+      </Panel>
 
-      <section className={css.section} aria-labelledby="plans-school">
-        <h2 id="plans-school" className={css.sectionTitle}>{t('plans.schoolTitle')}</h2>
+      <Panel title={t('plans.schoolTitle')}>
         <p>{t('plans.schoolBody')}</p>
-        <Link className={css.link} to="/planuri/scoala" data-testid="school-request-link">{t('plans.schoolLink')}</Link>
-      </section>
+        <TextLink to="/planuri/scoala" data-testid="school-request-link">{t('plans.schoolLink')}</TextLink>
+      </Panel>
     </>
   );
 }

@@ -9,7 +9,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { CharacterRenderer, type CharacterId } from '@/engine-kit/characters/CharacterRenderer';
 import { Page } from '@/ui/page/Page';
-import { hasMascotHead, MascotHead } from '@/ui/scenery/MascotHead';
+import { MascotDisc } from '@/ui/MascotDisc';
 import { EmptyState } from '@/ui/EmptyState';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Banner';
@@ -39,9 +39,10 @@ function writeAlbumSeen(at: string) {
   try { localStorage.setItem(ALBUM_KEY, JSON.stringify({ seenAt: at })); } catch { /* storage full or off: the badges come back next time */ }
 }
 
-const head = (mascot: string) => hasMascotHead(mascot)
-  ? <MascotHead who={mascot} size={48} />
-  : <CharacterRenderer character={mascot as CharacterId} size={48} />;
+/** The friend's head at the band's heading: a 60 px frosted disc (the band is a scene). */
+const head = (mascot: string) => (
+  <MascotDisc who={mascot} size={60} headSize={48} tint="--pill-bg" fallback={<CharacterRenderer character={mascot as CharacterId} size={48} />} />
+);
 
 /**
  * The children's sticker album (doc 04 §8.1; D-102): a dusk cap with the friends peeking over the hedge, then one

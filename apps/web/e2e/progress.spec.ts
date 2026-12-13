@@ -118,9 +118,10 @@ test('shell screens fit a 390 px phone and lazily loaded pages keep button varia
   // A lazy chunk that composes the pressable recipe must not turn quiet buttons into primary ones (D-049).
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/progres');
-  // Over the page's painted cap the header's quiet buttons are glass (D-102), elsewhere their quiet face; never the
-  // primary action's face. The header changes material as the cap scrolls under it, with a short background
-  // transition, so the colour is read once it has settled.
+  // The header's tools are glass pills (D-104): Settings is an option inside its pill, transparent itself, the pill
+  // carrying the glass (`--pill-bg`; elsewhere a quiet button keeps its quiet face); never the primary action's face.
+  // The header changes material as the cap scrolls under it, with a short background transition, so the colour is
+  // read once it has settled.
   const settings = page.getByRole('button', { name: 'Setări' });
   const read = () => settings.evaluate((b) => {
     const resolve = (token: string) => {
@@ -129,7 +130,8 @@ test('shell screens fit a 390 px phone and lazily loaded pages keep button varia
       probe.style.background = `var(${token})`;
       const c = getComputedStyle(probe).backgroundColor; probe.remove(); return c;
     };
-    const bg = getComputedStyle(b).backgroundColor;
+    const own = getComputedStyle(b).backgroundColor;
+    const bg = own === 'rgba(0, 0, 0, 0)' && b.parentElement ? getComputedStyle(b.parentElement).backgroundColor : own;
     return { ok: [resolve('--quiet-face'), resolve('--pill-bg')].includes(bg), bg, action: resolve('--action-face') };
   });
   await expect.poll(async () => (await read()).ok, { timeout: 5_000 }).toBe(true);

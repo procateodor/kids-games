@@ -2,15 +2,8 @@
    strip has the width (a board: the class list lives in the sheet, so it never grows several screens tall); it wraps
    in a narrow column. */
 .strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-width: 0; }
-.age { display: inline-flex; min-width: 0; max-width: 100%; gap: 4px; padding: 4px; border-radius: var(--r-lg); background: var(--surface-sunken); }
-/* each age: the friend's head over the words (one line each, in a sidebar as on a board) */
-.ageOption { flex: 1 1 0; min-width: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-height: var(--tap-min); padding: var(--space-1) var(--space-4); border-radius: calc(var(--r-lg) - 4px);
-  font: var(--type-button-sm); line-height: 1.1; color: var(--text-secondary); white-space: nowrap;
-  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), scale var(--dur-press) var(--ease-press); }
-.ageOption:active { scale: 0.97; }
-@media (hover: hover) { .ageOption[aria-pressed='false']:hover { color: var(--text-primary); background: var(--highlight); } }
-.ageOption[aria-pressed='true'] { background: var(--surface-card); color: var(--text-primary); box-shadow: var(--shadow-1), inset 0 0 0 var(--border-width) var(--selected-border); }
+/* the age: a stacked SegmentedControl, each option the friend's head over its words (one line each, as on a board) */
+.age { min-width: 0; max-width: 100%; }
 .glyph { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; }
 .glyph svg { display: block; }
 .pair { display: inline-flex; }
@@ -21,8 +14,7 @@
 .active > li { display: flex; }
 .clear, .clearAll { min-width: 0; }
 @media (max-width: 599px) {
-  .age { display: flex; width: 100%; }
-  .ageOption { padding-inline: var(--space-1); }
+  .age { width: 100%; }
 }
 
 /* the sheet */
@@ -31,7 +23,4 @@
 .label { font: var(--type-label); color: var(--text-secondary); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .clearAll { justify-self: start; }
-:global(html[data-theme='contrast']) .age { box-shadow: inset 0 0 0 2px var(--border-strong); }
-@media (forced-colors: active) {
-  .ageOption[aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
-}
+:global(html[data-theme='contrast']) .ageGroup { box-shadow: inset 0 0 0 2px var(--border-strong); }

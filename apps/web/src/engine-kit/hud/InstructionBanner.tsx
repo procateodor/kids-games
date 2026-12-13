@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { Icon } from '@/ui/icons/Icon';
-import { MascotHead, mascotHeadOf } from '@/ui/scenery/MascotHead';
+import { mascotHeadOf } from '@/ui/scenery/MascotHead';
+import { MascotDisc } from '@/ui/MascotDisc';
 import glass from '@/ui/scenery/glass.module.css';
 import { useTap } from '../input/useTap';
 import css from './InstructionBanner.module.css';
@@ -38,14 +39,13 @@ export function InstructionBanner({ mode, text, speaking, voiceOn, onReplay, mas
   return (
     <button type="button" className={clsx(css.banner, glass.glass, glass.plate)} data-mode={mode} data-testid="instruction-banner" {...tap}
       aria-label={t('banner.replay', { text })}>
-      <span className={css.head} data-speaking={(speaking && voiceOn) || undefined} aria-hidden="true">
-        <MascotHead who={who} size={48} />
+      <MascotDisc who={who} size="fill" clip={false} className={css.head} data-speaking={(speaking && voiceOn) || undefined}>
         <svg viewBox="0 0 48 48" className={css.mouth}>
           <ellipse cx="24" cy={MOUTH[who] + 0.6} rx="3" ry="2.6" fill="var(--ink-900)" />
           <ellipse cx="24" cy={MOUTH[who] + 1.8} rx="1.8" ry="1" fill="var(--blush)" />
         </svg>
         {!voiceOn && <span className={css.muted}><Icon name="sound-off" size={16} /></span>}
-      </span>
+      </MascotDisc>
       <span ref={textRef} key={text} className={css.text} data-truncate="">{text}</span>
     </button>
   );

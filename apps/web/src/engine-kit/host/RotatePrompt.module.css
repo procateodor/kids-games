@@ -2,9 +2,10 @@
 .prompt { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center;
   padding: max(var(--space-7), env(safe-area-inset-top)) var(--space-5) 0; overflow: hidden; text-align: center; color: var(--text-primary);
   background: linear-gradient(var(--scene-sky-1) 6%, var(--scene-sky-2) 66%, var(--scene-sky-3)); }
-/* the HUD's exit, in its corner (56 px) */
+/* the HUD's exit, in its corner (a 56 px glass IconButton) */
 .exit { position: relative; z-index: 2; align-self: flex-start; margin: calc(-1 * var(--space-5)) 0 var(--space-3); line-height: 0; }
-.plate { position: relative; z-index: 1; padding: var(--space-5) var(--space-6); }
+/* the words on a glass Card; the doubled class keeps this padding over the card's */
+.plate.plate { z-index: 1; padding: var(--space-5) var(--space-6); }
 .title { margin: 0 0 var(--space-2); font: var(--type-h1); }
 .body { margin: 0; font: var(--type-body-lg); }
 .scene, .hills, .cloud, .friend, .phone, .arrow { position: absolute; }

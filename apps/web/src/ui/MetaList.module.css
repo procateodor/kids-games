@@ -1,0 +1,6 @@
+/* MetaList: facts with hairline dividers (the game tiles' facts, as in the hero's feature strip). */
+.list { list-style: none; margin: 0 0 0 calc(-1 * var(--space-3)); padding: 0; overflow: hidden;
+  display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--space-1); }
+.list li { margin-left: -1px; padding: 0 var(--space-3); border-left: 1px solid var(--border-subtle);
+  font: var(--type-small); font-weight: 700; line-height: 1.3; }
+@media (max-width: 299px) { .list li { overflow-wrap: anywhere; } }

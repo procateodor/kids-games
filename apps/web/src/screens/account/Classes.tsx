@@ -17,6 +17,7 @@ import { Button } from '@/ui/Button';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { FormTextField } from '@/ui/adult/formBindings';
 import { Modal } from '@/ui/overlays/Modal';
+import { Panel } from '@/ui/Panel';
 import { failureOf } from './failure';
 import { classForm } from './forms';
 import css from './account.module.css';
@@ -101,30 +102,27 @@ export function Classes() {
       <ErrorBanner failure={list.error instanceof NetworkError ? 'network' : failure} />
       {news && <StatusBanner>{news}</StatusBanner>}
 
-      <section className={css.section} aria-labelledby="cls-device">
-        <h2 id="cls-device" className={css.sectionTitle}>{t('classes.device')}</h2>
+      <Panel title={t('classes.device')}>
         <p data-testid="device-class">{t('classes.playsAs', { name: deviceName })}</p>
         <p className={css.note}>{t(activeClassId === 'local' ? 'classes.localNote' : 'classes.syncedNote')}</p>
         {activeClassId !== 'local' && (
           <div><Button variant="secondary" onClick={() => void choose(null)}>{t('classes.useLocal')}</Button></div>
         )}
-      </section>
+      </Panel>
 
       {offer && (
-        <section className={css.section} aria-labelledby="cls-offer" data-testid="add-offer">
-          <h2 id="cls-offer" className={css.sectionTitle}>{t('classes.offerTitle')}</h2>
+        <Panel data-testid="add-offer" title={t('classes.offerTitle')}>
           <p>{t('classes.offer', { name: offer.name })}</p>
           <p className={css.note}>{t('classes.offerNote')}</p>
           <div className={css.row}>
             <Button onClick={() => answerOffer(true)}>{t('classes.offerAdd')}</Button>
             <Button variant="quiet" onClick={() => answerOffer(false)}>{t('classes.offerLater')}</Button>
           </div>
-        </section>
+        </Panel>
       )}
 
       {unverified ? <StatusBanner tone="info">{t('classes.unverified')}</StatusBanner> : (
-        <section className={css.section} aria-labelledby="cls-list">
-          <h2 id="cls-list" className={css.sectionTitle}>{t('classes.list')}</h2>
+        <Panel title={t('classes.list')}>
           {list.isPending && <p className={css.note}>{t('classes.loading')}</p>}
           {list.isSuccess && active.length === 0 && <p className={css.note}>{t('classes.none')}</p>}
           <ul className={css.sessions}>
@@ -161,24 +159,22 @@ export function Classes() {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
 
       {!unverified && (
-        <section className={css.section} aria-labelledby="cls-new">
-          <h2 id="cls-new" className={css.sectionTitle}>{t('classes.new')}</h2>
+        <Panel title={t('classes.new')}>
           {limitNote || !mayCreate ? <p className={css.note} data-testid="class-limit">{t('classes.limit')}</p> : (
             <form className={css.form} onSubmit={(e) => void onCreate(e)} noValidate>
               <FormTextField control={create.control} name="name" label={t('classes.nameLabel')} helper={t('classes.nameHelper')} maxLength={30} />
               <div><Button type="submit" disabled={create.formState.isSubmitting || list.error instanceof NetworkError}>{t('classes.create')}</Button></div>
             </form>
           )}
-        </section>
+        </Panel>
       )}
 
       {archived.length > 0 && (
-        <section className={css.section} aria-labelledby="cls-archived">
-          <h2 id="cls-archived" className={css.sectionTitle}>{t('classes.archived')}</h2>
+        <Panel title={t('classes.archived')}>
           <ul className={css.sessions}>
             {archived.map((c) => (
               <li key={c.id} className={css.session}>
@@ -187,7 +183,7 @@ export function Classes() {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
 
       <Modal open={!!resetting} onClose={() => setResetting(null)} role="alertdialog" title={t('classes.resetTitle', { name: resetting?.name ?? '' })}

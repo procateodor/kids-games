@@ -43,7 +43,7 @@ test('filter by „3–6 ani”, then one tap launches the first level', async (
   // The counts follow the catalogue (every game and level the content ships), so a new game changes no assertion.
   await expect(page.getByText(librarySummary('ro'), { exact: true })).toBeVisible();
   expect(await axe(page)).toEqual([]);
-  await page.getByRole('button', { name: /3–6 ani/ }).first().click();
+  await page.getByRole('radio', { name: /3–6 ani/ }).click();
   await expect(page).toHaveURL(/varsta=3-6/);
   await expect(page.getByText(librarySummary('ro', LEVELS.filter((l) => l.ageBand === '3-6')), { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Pornește Drumul lui Țup, nivelul 1' }).click();

@@ -22,11 +22,12 @@
 @keyframes breathe { to { scale: 1.025 0.985; } }
 @media (max-width: 599px) { .friends { scale: 0.72; transform-origin: 100% 100%; } .sign { display: none; } }
 
-/* „Continuă”: a glass plate on the sky; the sun button beside the words */
-.continue { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+/* „Continuă”: a glass plate on the sky (Card material="glass"); the sun button beside the words. The doubled class keeps
+   its own padding over the card's. */
+.continue.continue { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
   max-width: 30rem; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); margin-bottom: var(--space-2); }
 .head { flex: none; }
 .words { display: grid; gap: 2px; min-width: 0; }
 .eyebrow { margin: 0; font: var(--type-small); }
 .continueTitle { margin: 0; font: var(--type-h3); overflow-wrap: break-word; }
-@media (max-width: 599px) { .continue { max-width: none; } }
+@media (max-width: 599px) { .continue.continue { max-width: none; } }

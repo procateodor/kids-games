@@ -1,5 +1,5 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
-import { ChildHand } from './ChildHand';
+import { ChildHand } from '@/ui/scenery/ChildHand';
 import { Backdrop, Mascot, Shadow, Sparkle, Sprite, v } from './sceneParts';
 import css from './scenes.module.css';
 

@@ -1,6 +1,6 @@
 import { createContext, useContext, useId, type CSSProperties, type ReactNode } from 'react';
 import { Apple } from '@/ui/stickers/Apple';
-import { ChildHand } from './ChildHand';
+import { ChildHand } from '@/ui/scenery/ChildHand';
 import css from './Illustrations.module.css';
 
 /*

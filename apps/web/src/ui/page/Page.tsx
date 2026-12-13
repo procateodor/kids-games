@@ -45,29 +45,5 @@ export function Page({ scene = 'library', overline, title, lead, actions, decor,
   );
 }
 
-/**
- * A section label: the word between two short strokes that fade out (the landing's overline). `tone` picks the ink:
- * `page` on the page surface, `scene` on a cap or band.
- */
-export function Overline({ children, tone = 'page', as: Tag = 'p', className }: { children: ReactNode; tone?: 'page' | 'scene'; as?: 'p' | 'span' | 'h2'; className?: string }) {
-  return <Tag className={clsx(css.eyebrow, tone === 'scene' && css.eyebrowScene, className)}>{children}</Tag>;
-}
-
-/** A body section in the page rhythm: an optional overline, a heading (h2) and a lead, then the content. */
-export function Section({ overline, title, lead, align = 'start', id, className, children }: {
-  overline?: ReactNode; title?: ReactNode; lead?: ReactNode; align?: 'start' | 'center'; id?: string; className?: string; children: ReactNode;
-}) {
-  const head = overline || title || lead;
-  return (
-    <section className={clsx(css.section, className)} aria-labelledby={title && id ? `${id}-t` : undefined} id={id}>
-      {head && (
-        <div className={clsx(css.sectionHead, align === 'center' && css.center)}>
-          {overline && <Overline>{overline}</Overline>}
-          {title && <h2 id={id ? `${id}-t` : undefined} className={css.h2}>{title}</h2>}
-          {lead && <p className={css.sectionLead}>{lead}</p>}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
+// The section parts live in their own module, so the landing (eagerly loaded) uses them without the sky cap.
+export { Overline, Section, type OverlineProps, type OverlineTone, type SectionProps } from './Section';

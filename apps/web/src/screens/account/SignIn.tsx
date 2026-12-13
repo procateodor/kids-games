@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { fetchMe } from '@/platform/api/client';
 import { useBootstrap } from '@/platform/api/useBootstrap';
 import { AuthError, googleStart, sendMagicLink, signInPassword, verifyTotp, type AuthFailure } from '@/platform/session/authApi';
@@ -11,6 +11,7 @@ import { establish } from '@/platform/session/useMe';
 import { Button } from '@/ui/Button';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { FormTextField } from '@/ui/adult/formBindings';
+import { TextLink } from '@/ui/TextLink';
 import { codeForm, emailField, signInForm } from './forms';
 import css from './account.module.css';
 
@@ -93,9 +94,9 @@ export function SignIn() {
         </>
       )}
       <div className={css.links}>
-        <Link className={css.link} to="/cont/resetare" state={{ email: form.getValues('email') }}>{t('signIn.forgot')}</Link>
-        <p className={css.note}>{t('signIn.noAccount')} <Link className={css.link} to="/cont/creare">{t('signIn.create')}</Link></p>
-        <p className={css.note}>{t('signIn.board')} <Link className={css.link} to="/conecteaza">{t('signIn.boardLink')}</Link></p>
+        <TextLink to="/cont/resetare" state={{ email: form.getValues('email') }}>{t('signIn.forgot')}</TextLink>
+        <p className={css.note}>{t('signIn.noAccount')} <TextLink to="/cont/creare">{t('signIn.create')}</TextLink></p>
+        <p className={css.note}>{t('signIn.board')} <TextLink to="/conecteaza">{t('signIn.boardLink')}</TextLink></p>
       </div>
     </>
   );

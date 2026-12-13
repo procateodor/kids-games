@@ -6,6 +6,8 @@ import { adminEndSessions, adminUser, adminUsers } from '@/platform/api/client';
 import type { AuthFailure } from '@/platform/session/authApi';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/forms/TextField';
+import { DataTable } from '@/ui/DataTable';
+import { Panel } from '@/ui/Panel';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { failureOf } from '../account/failure';
 import { RevealEmail } from './RevealEmail';
@@ -42,21 +44,18 @@ export function Users() {
         <Button type="submit" variant="secondary">{t('admin.licences.find')}</Button>
       </form>
       {list.data && (list.data.users.length ? (
-        <table className={css.table}>
-          <thead><tr><th scope="col">{t('admin.users.name')}</th><th scope="col">{t('admin.users.email')}</th><th scope="col">{t('admin.users.created')}</th><th scope="col"><span className="visually-hidden">{t('admin.users.open')}</span></th></tr></thead>
-          <tbody>
-            {list.data.users.map((u) => (
-              <tr key={u.id} data-testid="admin-user">
-                <td>{u.name}{u.staff ? ` · ${t('admin.users.staff')}` : ''}</td><td>{u.email}</td><td>{fmt(u.createdAt)}</td>
-                <td><Button variant="quiet" onClick={() => setParams({ q: query, id: u.id })}>{t('admin.users.open')}</Button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable label={t('admin.users.title')} verticalAlign="top" rows={list.data.users} rowKey={(u) => u.id} rowProps={() => ({ 'data-testid': 'admin-user' })}
+          columns={[
+            { id: 'name', header: t('admin.users.name'), cell: (u) => `${u.name}${u.staff ? ` · ${t('admin.users.staff')}` : ''}` },
+            { id: 'email', header: t('admin.users.email'), cell: (u) => u.email },
+            { id: 'created', header: t('admin.users.created'), cell: (u) => fmt(u.createdAt) },
+            { id: 'open', header: t('admin.users.open'), hiddenHeader: true, cell: (u) => (
+              <Button variant="quiet" onClick={() => setParams({ q: query, id: u.id })}>{t('admin.users.open')}</Button>
+            ) },
+          ]} />
       ) : <p>{t('admin.users.none')}</p>)}
       {d && (
-        <section className={css.detail} aria-labelledby="user-detail" data-testid="admin-user-detail">
-          <h2 id="user-detail">{d.name}</h2>
+        <Panel data-testid="admin-user-detail" title={d.name} className={css.detail}>
           <dl>
             <dt>{t('admin.users.email')}</dt><dd><RevealEmail masked={d.email} type="user" id={d.id} /></dd>
             <dt>{t('admin.users.created')}</dt><dd>{fmt(d.createdAt)}</dd>
@@ -70,7 +69,7 @@ export function Users() {
           <div className={css.row}>
             <Button variant="secondary" disabled={!d.sessions} onClick={() => void end()}>{t('admin.users.endSessions')}</Button>
           </div>
-        </section>
+        </Panel>
       )}
     </StaffOnly>
   );

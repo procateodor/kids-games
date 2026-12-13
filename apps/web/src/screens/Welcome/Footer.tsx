@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Carrot } from '@/ui/stickers/Carrot';
-import { useInView } from './motion';
+import { useInView } from '@/ui/scenery/motion';
 import { MascotSvg, StickerDisc } from './sceneParts';
 import { Crack } from './Underground';
 import css from './Footer.module.css';

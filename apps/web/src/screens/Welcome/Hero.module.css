@@ -42,13 +42,9 @@
 .copy { min-width: 0; align-self: center; display: grid; justify-items: start; gap: var(--space-5); padding-bottom: clamp(48px, 10vh, 120px);
   transform-origin: 0 0; z-index: 1; }
 
-.eyebrow { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-5); max-width: 100%; text-wrap: balance;
-  justify-self: start;
-  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); border-radius: var(--r-pill);
-  background: var(--pill-bg); color: var(--pill-text); border: 1px solid var(--pill-border);
-  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 1px 0 var(--pill-border);
-  font: var(--type-label); letter-spacing: 0.01em; animation: rise 900ms cubic-bezier(0.22, 1, 0.36, 1) 250ms backwards; --_rise: 40px; }
-.eyebrow svg { flex: none; box-sizing: content-box; padding: 5px; border-radius: 50%; background: var(--accent-face); color: var(--accent-label); }
+/* The eyebrow is the library's glass Overline (ui/page); here only its place and entrance. Its rules here are doubled
+   (.eyebrow.eyebrow) so they win over the library's whatever order the two stylesheets load in. */
+.eyebrow.eyebrow { margin: 0 0 var(--space-5); justify-self: start; animation: rise 900ms cubic-bezier(0.22, 1, 0.36, 1) 250ms backwards; --_rise: 40px; }
 
 .title { margin: 0; display: grid; font: 800 clamp(2.9rem, 1.4rem + 5.2vw, 6.25rem)/0.98 var(--font-display); letter-spacing: -0.02em; }
 .titleLead { display: block; animation: riseText 1000ms cubic-bezier(0.22, 1, 0.36, 1) 350ms backwards; --_rise: 70px; }
@@ -99,11 +95,10 @@
 .enter.enter:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 3px;
   box-shadow: 0 var(--depth) 0 var(--edge), 0 0 0 calc(var(--focus-width) + 6px) var(--focus-halo), 0 12px 28px var(--scene-shadow), var(--shadow-control); }
 
-:global(html[data-theme='contrast']) .eyebrow svg { background: transparent; color: var(--text-primary); }
-
-/* On touch screens the frost is lighter: a smaller blur over the moving sky costs far less on a phone's GPU. */
+/* On touch screens the frost is lighter: a smaller blur over the moving sky costs far less on a phone's GPU (the
+   eyebrow's own frost does the same, in the library). */
 @media (pointer: coarse) {
-  .eyebrow, .bar .pickers > * { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); }
+  .bar .pickers > * { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); }
 }
 
 /* ---------- The friends on the meadow ---------- */
@@ -186,7 +181,7 @@
 @media (max-width: 1023px) {
   .content { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding-top: var(--space-6); }
   .copy { justify-items: center; padding-bottom: 0; }
-  .eyebrow { justify-self: center; }
+  .eyebrow.eyebrow { justify-self: center; }
   .brand { justify-self: center; }
   .lead { max-width: 40ch; }
   .titleLead { justify-self: center; }
@@ -207,7 +202,7 @@
   .content { padding: var(--space-4) max(var(--space-4), env(safe-area-inset-right)) 0 max(var(--space-4), env(safe-area-inset-left)); }
   .copy { gap: var(--space-4); }
   /* the eyebrow stays one line on a phone (it is the h1's first line): smaller type, a tighter gap below it */
-  .eyebrow { font-size: 0.875rem; padding-right: var(--space-3); margin-bottom: var(--space-3); }
+  .eyebrow.eyebrow { font-size: 0.875rem; padding-right: var(--space-3); margin-bottom: var(--space-3); }
   .actions { width: 100%; }
   .actions > * { flex: 1 1 100%; }
   /* The friends grow with the screen's height, so a tall phone shows them big instead of empty sky. */
@@ -217,8 +212,8 @@
   .floaters { display: none; }
 }
 @media (max-width: 399px) {
-  .eyebrow { padding-inline: var(--space-3); }
-  .eyebrow svg { display: none; }
+  .eyebrow.eyebrow { padding-inline: var(--space-3); }
+  .eyebrow.eyebrow svg { display: none; }
 }
 /* Phones keep the brand's leaf at the bar's start, the theme and language pills at its end (≈ 300 px of a 343 px bar
    at 375). Only a very narrow screen (a phone at 200 % zoom) gives the leaf up, so the pills keep one line; the
@@ -243,7 +238,7 @@
   .content { padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
   .bar { padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
   .enter.enter { min-width: 0; white-space: normal; padding-right: var(--space-4); }
-  .eyebrow { padding-block: var(--space-1); }
+  .eyebrow.eyebrow { padding-block: var(--space-1); }
 }
 /* ---------- A phone on its side: copy and friends side by side, all of it on the first screen ----------
    (not on a narrower screen, such as a desktop at 400 % zoom (320 × 256): two columns there would put Țup over the
@@ -254,8 +249,8 @@
   .content { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); justify-items: stretch; align-items: center; text-align: start; padding-top: 0; }
   .copy { justify-items: start; gap: var(--space-3); padding-bottom: var(--space-4); }
   /* the eyebrow stays (it is the h1's first line, R4 QA M3), as one compact line */
-  .eyebrow { margin-bottom: var(--space-2); padding-block: 2px; font-size: 0.8125rem; }
-  .eyebrow svg { display: none; }
+  .eyebrow.eyebrow { margin-bottom: var(--space-2); padding-block: 2px; font-size: 0.8125rem; }
+  .eyebrow.eyebrow svg { display: none; }
   .title { font-size: clamp(2rem, 11svh, 3rem); }
   .brand, .titleLead { justify-self: start; }
   .lead { font-size: 1rem; max-width: 38ch; }

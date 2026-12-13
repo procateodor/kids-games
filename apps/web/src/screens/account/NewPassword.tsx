@@ -2,12 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { AuthError, resetPassword, type AuthFailure } from '@/platform/session/authApi';
 import { useSession } from '@/platform/session/sessionStore';
 import { Button } from '@/ui/Button';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { FormTextField } from '@/ui/adult/formBindings';
+import { TextLink } from '@/ui/TextLink';
 import { newPasswordForm } from './forms';
 import css from './account.module.css';
 
@@ -36,7 +37,7 @@ export function NewPassword() {
       {done ? (
         <>
           <StatusBanner>{t('reset.newDone')}</StatusBanner>
-          <Link className={css.link} to="/cont/autentificare">{t('signIn.title')}</Link>
+          <TextLink to="/cont/autentificare">{t('signIn.title')}</TextLink>
         </>
       ) : token && !linkError ? (
         <form className={css.form} onSubmit={(e) => void onSubmit(e)} noValidate>
@@ -46,7 +47,7 @@ export function NewPassword() {
       ) : (
         <>
           {!linkError && <p className={css.intro}>{t('reset.missingToken')}</p>}
-          <Link className={css.link} to="/cont/resetare">{t('reset.title')}</Link>
+          <TextLink to="/cont/resetare">{t('reset.title')}</TextLink>
         </>
       )}
     </>

@@ -7,6 +7,7 @@ import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/forms/TextField';
 import { ChoiceList } from '@/ui/adult/ChoiceList';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
+import { Panel } from '@/ui/Panel';
 import { failureOf } from '../account/failure';
 import { RevealEmail } from './RevealEmail';
 import { StaffOnly, validDay } from './StaffOnly';
@@ -51,7 +52,7 @@ export function Grants() {
       <p className={account.intro}>{t('admin.grants.intro')}</p>
       <ErrorBanner failure={failure ?? (list.error ? failureOf(list.error) : null)} />
       {news && <StatusBanner>{news}</StatusBanner>}
-      <form className={`${account.section} ${account.form}`} onSubmit={(e) => void create(e)} noValidate aria-label={t('admin.grants.title')}>
+      <form className={`${account.formCard} ${account.form}`} onSubmit={(e) => void create(e)} noValidate aria-label={t('admin.grants.title')}>
         <TextField type="email" label={t('admin.grants.email')} value={form.email} onChange={set('email')} maxLength={254} error={errors.email} />
         <ChoiceList name="plan" legend={t('admin.grants.plan')} value={plan} onChange={setPlan}
           choices={(['family', 'teacher'] as const).map((p) => ({ value: p, label: t(`plans.names.${p}`) }))} />
@@ -59,8 +60,7 @@ export function Grants() {
         <TextField label={t('admin.grants.reason')} value={form.reason} onChange={set('reason')} maxLength={200} error={errors.reason} />
         <div><Button type="submit" variant="primary">{t('admin.grants.create')}</Button></div>
       </form>
-      <section className={account.section} aria-labelledby="grants-list">
-        <h2 id="grants-list" className={account.sectionTitle}>{t('admin.grants.list')}</h2>
+      <Panel title={t('admin.grants.list')}>
         {list.data && !list.data.grants.length && <p>{t('admin.grants.empty')}</p>}
         <ul className={css.list}>
           {list.data?.grants.map((g) => (
@@ -72,7 +72,7 @@ export function Grants() {
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
     </StaffOnly>
   );
 }

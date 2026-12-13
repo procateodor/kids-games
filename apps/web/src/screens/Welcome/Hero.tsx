@@ -2,16 +2,17 @@ import { useId, useLayoutEffect, useState, type CSSProperties, type PointerEvent
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button } from '@/ui/Button';
-import { Icon, type IconName } from '@/ui/icons/Icon';
+import type { IconName } from '@/ui/icons/Icon';
 import { LanguageSwitch } from '@/ui/LanguageSwitch';
 import { MotionSwitch } from '@/ui/MotionSwitch';
 import { playPauseCorner } from '@/ui/PlayPause';
 import { MOTIFS } from '@/ui/stickers';
 import { ThemeSwitch } from '@/ui/ThemeSwitch';
 import { useQuietNotices } from '@/ui/Toast';
-import pill from '@/ui/ScenePill.module.css';
+import { PillGroup, PillLink } from '@/ui/Pill';
+import { Overline } from '@/ui/page/Section';
 import { HeroScene } from './HeroScene';
-import { useInView, useSceneMotion } from './motion';
+import { useInView, useSceneMotion } from '@/ui/scenery/motion';
 import { Cast } from './Cast';
 import { MeadowTex } from './MeadowDecor';
 import { HOME_STATE } from '@/app/home';
@@ -102,7 +103,7 @@ function MeadowStrip() {
 }
 
 // The eyebrow is the h1's first line: the search phrase („Jocuri educative pentru copii de 3–10 ani”) belongs to the
-// page's main heading; it still looks like the frosted chip above the greeting (D-101). A visually hidden „. ” ends it,
+// page's main heading; it still looks like the frosted chip above the greeting (D-101: the library's glass Overline). A visually hidden „. ” ends it,
 // so the heading's text (what search engines and copy-paste read) is two sentences, not „…3–10 ani Bun venit…”.
 function Title() {
   const { t } = useTranslation('shell');
@@ -113,7 +114,7 @@ function Title() {
   const name = m ? m[2]! : full;
   return (
     <h1 id="welcome-title" className={css.title} aria-label={`${kicker}. ${full}`}>
-      <span className={css.eyebrow}><Icon name="star" size={18} />{kicker}</span><span className="visually-hidden">.</span>{' '}
+      <Overline as="span" tone="glass" icon="star" className={css.eyebrow}>{kicker}</Overline><span className="visually-hidden">.</span>{' '}
       {lead && <span className={css.titleLead}>{lead}</span>}
       <span className={css.brand} style={px({ '--_c': 'var(--sun-400)', '--_e': 'var(--carrot-700)' })}>
         {[...name].map((ch, i) => <span key={i} className={css.letter} style={px({ '--_i': i })}><span className={css.ripple}>{ch}</span></span>)}
@@ -163,11 +164,9 @@ export function Hero({ onEnter, onNavigate }: { onEnter(): void; onNavigate(): v
             </svg>
             Poiana
           </Link>
-          <nav className={`${pill.pill} ${css.nav}`} aria-label={t('nav.label')} data-og-hide="keep">
-            {NAV.map(([to, key, icon]) => (
-              <Link key={to} to={to} className={`${pill.text} ${css.tab}`} onClick={onNavigate}><Icon name={icon} size={18} />{t(key)}</Link>
-            ))}
-          </nav>
+          <PillGroup as="nav" label={t('nav.label')} className={css.nav} data-og-hide="keep">
+            {NAV.map(([to, key, icon]) => <PillLink key={to} to={to} icon={icon} onClick={onNavigate}>{t(key)}</PillLink>)}
+          </PillGroup>
         </div>
         <div className={css.pickers} data-og-hide="keep">
           <ThemeSwitch variant="pill" />

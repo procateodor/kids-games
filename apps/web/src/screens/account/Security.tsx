@@ -12,6 +12,8 @@ import { ME_KEY, useMe } from '@/platform/session/useMe';
 import { Button } from '@/ui/Button';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { FormTextField } from '@/ui/adult/formBindings';
+import { TextLink } from '@/ui/TextLink';
+import { Panel } from '@/ui/Panel';
 import { codeForm, passwordConfirmForm } from './forms';
 import css from './account.module.css';
 
@@ -66,8 +68,7 @@ export function Security() {
       {news && <StatusBanner>{news}</StatusBanner>}
       {me.data?.staff && !enabled && <StatusBanner tone="info">{t('security.staffNeedsTwoFactor')}</StatusBanner>}
 
-      <section className={css.section} aria-labelledby="sec-2fa">
-        <h2 id="sec-2fa" className={css.sectionTitle}>{t('security.twoFactor')}</h2>
+      <Panel title={t('security.twoFactor')}>
         <p className={css.note} data-testid="two-factor-state">{t(enabled ? 'security.twoFactorOn' : 'security.twoFactorOff')}</p>
         {mode === 'idle' && (
           <div><Button variant="secondary" onClick={() => { setNews(null); setMode(enabled ? 'disable' : 'confirm'); }}>{t(enabled ? 'security.disable' : 'security.enable')}</Button></div>
@@ -84,7 +85,7 @@ export function Security() {
             <p className={css.note}>{t('security.setupKey')}</p>
             <p className={css.note}>{t('security.setupKeyLabel')}</p>
             <p className={css.mono} data-testid="totp-secret">{setup.secret}</p>
-            <a className={css.link} href={setup.uri}>{t('security.setupLink')}</a>
+            <TextLink href={setup.uri}>{t('security.setupLink')}</TextLink>
             <FormTextField control={code.control} name="code" label={t('fields.code')} helper={t('fields.codeHelper')} autoComplete="one-time-code" maxLength={6} />
             <Button type="submit" disabled={code.formState.isSubmitting}>{t('security.verify')}</Button>
           </form>
@@ -92,16 +93,15 @@ export function Security() {
         {mode === 'codes' && setup && (
           <>
             <StatusBanner>{t('security.enabled')}</StatusBanner>
-            <h3 className={css.sectionTitle}>{t('security.backupTitle')}</h3>
+            <h3 className={css.subTitle}>{t('security.backupTitle')}</h3>
             <p className={css.note}>{t('security.backupBody')}</p>
             <ul className={css.codes}>{setup.codes.map((c) => <li key={c} className={css.mono}>{c}</li>)}</ul>
             <div><Button onClick={() => { setSetup(null); setMode('idle'); }}>{t('security.backupDone')}</Button></div>
           </>
         )}
-      </section>
+      </Panel>
 
-      <section className={css.section} aria-labelledby="sec-sessions">
-        <h2 id="sec-sessions" className={css.sectionTitle}>{t('security.sessions')}</h2>
+      <Panel title={t('security.sessions')}>
         <p className={css.note}>{t('security.sessionsHelper')}</p>
         <ul className={css.sessions}>
           {(sessions.data?.list ?? []).map((s) => (
@@ -115,7 +115,7 @@ export function Security() {
           ))}
         </ul>
         {(sessions.data?.list.length ?? 0) > 1 && <div><Button variant="secondary" onClick={() => void revoke()}>{t('security.revokeOthers')}</Button></div>}
-      </section>
+      </Panel>
     </>
   );
 }

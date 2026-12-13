@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 import { PAGE_SIZE } from '@poiana/shared';
 import { adminAudit } from '@/platform/api/client';
 import { Button } from '@/ui/Button';
+import { DataTable } from '@/ui/DataTable';
 import { ErrorBanner } from '@/ui/adult/ErrorBanner';
 import { failureOf } from '../account/failure';
 import { StaffOnly } from './StaffOnly';
@@ -25,18 +26,15 @@ export function AuditLog() {
     <StaffOnly title={t('admin.audit.title')}>
       <ErrorBanner failure={q.error ? failureOf(q.error) : null} />
       {q.data && (entries.length ? (
-        <table className={css.table}>
-          <thead><tr><th scope="col">{t('admin.audit.at')}</th><th scope="col">{t('admin.audit.who')}</th><th scope="col">{t('admin.audit.action')}</th><th scope="col">{t('admin.audit.target')}</th></tr></thead>
-          <tbody>
-            {entries.map((e) => (
-              <tr key={e.id} data-testid="audit-entry">
-                <td>{fmt(e.at)}</td><td>{e.actorName ?? t('admin.audit.system')}</td>
-                <td><span className={css.code}>{e.action}</span></td>
-                <td><span className={css.code}>{e.targetType}:{e.targetId}</span>{Object.keys(e.detail).length > 0 && <div className={css.code}>{JSON.stringify(e.detail)}</div>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable label={t('admin.audit.title')} verticalAlign="top" rows={entries} rowKey={(e) => e.id} rowProps={() => ({ 'data-testid': 'audit-entry' })}
+          columns={[
+            { id: 'at', header: t('admin.audit.at'), cell: (e) => fmt(e.at) },
+            { id: 'who', header: t('admin.audit.who'), cell: (e) => e.actorName ?? t('admin.audit.system') },
+            { id: 'action', header: t('admin.audit.action'), cell: (e) => <span className={css.code}>{e.action}</span> },
+            { id: 'target', header: t('admin.audit.target'), cell: (e) => (
+              <><span className={css.code}>{e.targetType}:{e.targetId}</span>{Object.keys(e.detail).length > 0 && <div className={css.code}>{JSON.stringify(e.detail)}</div>}</>
+            ) },
+          ]} />
       ) : <p>{t('admin.audit.empty')}</p>)}
       {q.hasNextPage && <div><Button variant="secondary" onClick={() => void q.fetchNextPage()}>{t('admin.more')}</Button></div>}
     </StaffOnly>

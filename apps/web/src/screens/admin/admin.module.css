@@ -1,6 +1,6 @@
 /* The back office (doc 22 §10): adult-area tokens only. */
 .nav { display: flex; flex-wrap: wrap; gap: 1rem; }
-.nav a[aria-current='page'] { font-weight: 700; }
+.nav a[aria-current='page'] { font-weight: 700; text-decoration-thickness: 2px; }
 .list { display: grid; gap: 1rem; padding: 0; margin: 0; list-style: none; }
 .item { display: grid; gap: 0.5rem; padding: 1rem; border-radius: var(--r-md); background: var(--surface-card); border: var(--border-width) solid var(--border-subtle); }
 .item h3 { font: var(--type-label); margin: 0; }
@@ -8,10 +8,7 @@
 .meta { font: var(--type-small); color: var(--text-secondary); }
 .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
 .reveal { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.table { width: 100%; border-collapse: collapse; font: var(--type-body); }
-.table th, .table td { text-align: start; padding: 0.5rem; border-bottom: var(--border-width) solid var(--border-subtle); vertical-align: top; }
-.table th { font: var(--type-label); }
-.detail { display: grid; gap: 0.75rem; padding: 1rem; border-radius: var(--r-md); background: var(--surface-card); border: var(--border-width) solid var(--border-subtle); }
+/* A record's detail (Users, SchoolsAdmin) is a ui/Panel; its facts: */
 .detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; }
 .detail dt { font: var(--type-label); }
 .detail dd { margin: 0; }

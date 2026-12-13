@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { ErrorPanel } from '@/ui/ErrorPanel';
 import { SkyCap } from '@/ui/scenery/SkyCap';
-import glass from '@/ui/scenery/glass.module.css';
+import { Card } from '@/ui/Card';
 import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
 import css from './NotFound.module.css';
 
@@ -17,10 +17,10 @@ export function NotFound() {
   useDocumentTitle(t('seo.notFound'));
   return (
     <SkyCap variant="details" className={css.full}>
-      <div className={`${glass.glass} ${glass.plate} ${css.plate}`}>
+      <Card material="glass" className={css.plate}>
         <ErrorPanel heading tone="lost" art={<CharacterRenderer character="martinel" size={160} mouth="oh" />} message={t('error.notFound')}
           actions={[{ label: t('common:back.games'), onAction: () => navigate('/jocuri/'), primary: true }]} />
-      </div>
+      </Card>
     </SkyCap>
   );
 }

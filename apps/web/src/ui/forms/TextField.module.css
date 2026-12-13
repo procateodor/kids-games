@@ -7,3 +7,32 @@
 .input[data-invalid] { border-color: var(--status-error-line); }
 .helper { font: var(--type-small); color: var(--text-secondary); }
 .error { font: var(--type-small); color: var(--status-error-text); }
+
+/* ---------- Pill (the landing's sign-up, D-098): the field and its end slot share one pill, so they are the same
+   height. A gradient edge (inline palette --_g1/--_g2), the icon in a tinted disc, a soft shadow; focus shows on the
+   pill (a rounded ring and a soft glow), never as a box around the bare input. ---------- */
+.pillField { display: grid; gap: var(--space-2); }
+.pill { display: flex; align-items: center; gap: var(--space-3); padding: 6px 6px 6px 8px; border-radius: var(--r-pill);
+  border: 2px solid transparent; color: var(--text-secondary);
+  background: linear-gradient(var(--field-bg), var(--field-bg)) padding-box, linear-gradient(120deg, var(--_g1), var(--_g2)) border-box;
+  box-shadow: 0 14px 34px var(--scene-shadow), var(--shadow-control);
+  transition: box-shadow 220ms var(--ease-out), translate 220ms var(--ease-out); }
+@media (hover: hover) { .pill:hover { translate: 0 -2px; box-shadow: 0 18px 40px var(--scene-shadow), var(--shadow-control); } }
+.pill:focus-within { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 4px;
+  box-shadow: 0 0 0 6px var(--focus-halo), 0 18px 40px var(--scene-shadow); }
+.pill[data-invalid] { background: linear-gradient(var(--field-bg), var(--field-bg)) padding-box, linear-gradient(var(--status-error-line), var(--status-error-line)) border-box; }
+:global(html[data-theme='contrast']) .pill { background: var(--field-bg); border-color: var(--field-border); }
+.startIcon { flex: none; display: grid; place-items: center; padding: 10px; border-radius: 50%; background: var(--selected-bg); color: var(--selected-text); }
+.startIcon > svg { display: block; }
+.pillInput { flex: 1; min-width: 0; height: 48px; border: 0; padding: 0 var(--space-1); background: transparent; color: var(--text-primary);
+  font: var(--type-body); font-size: 1.05rem; }
+.pillInput:focus, .pillInput:focus-visible { outline: none; box-shadow: none; }
+.pillInput::placeholder { color: var(--text-secondary); opacity: 0.75; }
+/* the end element (a button) is laid out as the pill's own child */
+.end { display: contents; }
+.pillError { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--r-md);
+  font: var(--type-small); background: var(--status-error-bg); color: var(--status-error-text); }
+@media (max-width: 599px) {
+  .pill { flex-wrap: wrap; border-radius: var(--r-lg); padding: var(--space-2); }
+  .pillInput { flex-basis: 70%; }
+}

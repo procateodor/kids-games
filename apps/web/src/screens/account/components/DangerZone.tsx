@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/forms/TextField';
 import { Modal } from '@/ui/overlays/Modal';
+import { Panel } from '@/ui/Panel';
 import css from './components.module.css';
 
 /**
@@ -25,8 +26,7 @@ export function DangerZone({ email, disabled, onConfirm }: { email: string; disa
     if (ok) close();
   };
   return (
-    <section className={css.danger} aria-labelledby="danger-title" data-testid="danger-zone">
-      <h2 id="danger-title">{t('privacy.delete.title')}</h2>
+    <Panel data-testid="danger-zone" tone="danger" title={t('privacy.delete.title')} className={css.dangerText}>
       <p>{t('privacy.delete.explain')}</p>
       <ul>
         <li>{t('privacy.delete.what1')}</li>
@@ -42,6 +42,6 @@ export function DangerZone({ email, disabled, onConfirm }: { email: string; disa
           <TextField label={t('privacy.delete.typeEmail', { email })} value={typed} onChange={setTyped} autoComplete="off" error={error} maxLength={254} />
         </form>
       </Modal>
-    </section>
+    </Panel>
   );
 }

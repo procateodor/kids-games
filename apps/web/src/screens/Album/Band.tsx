@@ -4,7 +4,7 @@ import type { LevelIndexEntry } from '@/platform/catalog/types';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { useInView } from '@/ui/scenery/motion';
 import { Button } from '@/ui/Button';
-import glass from '@/ui/scenery/glass.module.css';
+import { Card } from '@/ui/Card';
 import { Peg } from './Peg';
 import css from '../Album.module.css';
 
@@ -20,7 +20,7 @@ const PER_PAGE = 3;
  * the line names the chosen place and plays it. The earned stickers sway together, only while the band is on screen.
  */
 export function Band({ gameId, title, head, slots, open, reduced, onToggle, onPlay }: {
-  gameId: string; title: string; head: ReactNode; slots: BandSlot[]; open: string | null; reduced: boolean;
+  gameId: string; title: string; /** The friend's head (a MascotDisc; decorative). */ head: ReactNode; slots: BandSlot[]; open: string | null; reduced: boolean;
   onToggle(levelId: string | null): void; onPlay(levelId: string): void;
 }) {
   const { t } = useTranslation('album');
@@ -57,7 +57,7 @@ export function Band({ gameId, title, head, slots, open, reduced, onToggle, onPl
     <section ref={ref} className={css.band} data-live={live || undefined} data-on-scene="" aria-labelledby={`album-${gameId}`}
       data-testid={`album-${gameId}`} style={{ '--_line': 'var(--wood-400)' } as CSSProperties}>
       <h2 id={`album-${gameId}`}>
-        <span className={css.head} aria-hidden="true">{head}</span>
+        {head}
         {title}
         <span className={css.count} aria-hidden="true">{earnedCount}/{slots.length}</span>
         <span className="visually-hidden">, {t('count', { done: earnedCount, total: slots.length })}</span>
@@ -80,11 +80,11 @@ export function Band({ gameId, title, head, slots, open, reduced, onToggle, onPl
       </span>
       <div id={plateId} className={css.plateHost} aria-live="polite">
         {chosen && (
-          <div key={chosen.level.id} className={`${glass.glass} ${glass.plate} ${css.plate}`} data-testid={`plate-${chosen.level.id}`}>
+          <Card key={chosen.level.id} material="glass" className={css.plate} data-testid={`plate-${chosen.level.id}`}>
             <p>{chosen.earned ? t('plate', { order: chosen.level.order, title: p(chosen.level.title) }) : t('plateFree', { order: chosen.level.order })}</p>
             <Button size="md" variant={chosen.earned ? 'quiet' : 'sun'} icon={chosen.earned ? 'restart' : 'play'}
               onClick={() => onPlay(chosen.level.id)}>{chosen.earned ? t('again') : t('play')}</Button>
-          </div>
+          </Card>
         )}
       </div>
     </section>

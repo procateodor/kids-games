@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { deletePack, downloadPack, packStatus, PackError, type PackStatus } from '@/platform/entitlements/offlinePack';
 import { Button } from '@/ui/Button';
+import { ProgressBar } from '@/ui/Progress';
+import { ErrorBanner } from '@/ui/adult/ErrorBanner';
 import css from './components.module.css';
 
 /**
@@ -24,13 +26,9 @@ export function OfflinePackButton({ format }: { format(at: number): string }) {
   return (
     <div className={css.pack} data-testid="offline-pack">
       {status && !progress && <p role="status" data-testid="pack-saved">{t('pack.saved', { n: status.levels, date: format(status.at) })}</p>}
-      {progress && (
-        <p role="status">
-          {progress.total ? t('pack.progress', { done: progress.done, total: progress.total }) : t('pack.starting')}
-          {progress.total > 0 && <progress className={css.bar} max={progress.total} value={progress.done} aria-hidden="true" />}
-        </p>
-      )}
-      {error && <p className={css.error} role="alert">{t(`pack.errors.${error}`)}</p>}
+      {progress && <p role="status">{progress.total ? t('pack.progress', { done: progress.done, total: progress.total }) : t('pack.starting')}</p>}
+      {progress && progress.total > 0 && <ProgressBar value={progress.done} max={progress.total} label={t('pack.download')} />}
+      {error && <ErrorBanner message={t(`pack.errors.${error}`)} />}
       <div className={css.row}>
         <Button variant="secondary" icon="offline-ready" disabled={!!progress} onClick={() => void download()}>
           {t(status ? 'pack.update' : 'pack.download')}

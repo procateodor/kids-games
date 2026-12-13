@@ -14,6 +14,7 @@ import { Sticker } from '@/ui/Sticker';
 import { ChildProfileEditor } from '@/ui/adult/ChildProfileEditor';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { Modal } from '@/ui/overlays/Modal';
+import { Panel } from '@/ui/Panel';
 import { failureOf } from './failure';
 import css from './account.module.css';
 
@@ -64,8 +65,7 @@ export function Children() {
       {news && <StatusBanner>{news}</StatusBanner>}
       {unverified ? <StatusBanner tone="info">{t('classes.unverified')}</StatusBanner> : (
         <>
-          <section className={css.section} aria-labelledby="ch-list">
-            <h2 id="ch-list" className={css.sectionTitle}>{t('children.list')}</h2>
+          <Panel title={t('children.list')}>
             {list.isPending && <p className={css.note}>{t('classes.loading')}</p>}
             {list.isSuccess && children.length === 0 && <p className={css.note}>{t('children.none')}</p>}
             <ul className={css.sessions}>
@@ -92,12 +92,11 @@ export function Children() {
                 </li>
               ))}
             </ul>
-          </section>
-          <section className={css.section} aria-labelledby="ch-new">
-            <h2 id="ch-new" className={css.sectionTitle}>{t('children.new')}</h2>
+          </Panel>
+          <Panel title={t('children.new')}>
             {limit || children.length >= CHILDREN_MAX ? <p className={css.note} data-testid="child-limit">{t('children.limit', { count: CHILDREN_MAX })}</p>
               : <ChildProfileEditor submitLabel={t('children.create')} onSubmit={(v: ChildCreate) => act(() => createChild(v), t('children.created', { name: v.nickname }))} />}
-          </section>
+          </Panel>
         </>
       )}
       <Modal open={!!deleting} onClose={() => setDeleting(null)} role="alertdialog" title={t('children.deleteTitle', { name: deleting?.nickname ?? '' })}

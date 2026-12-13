@@ -1,0 +1,33 @@
+/* The frosted pill (Pill.tsx; D-098, D-102): the landing's ScenePill material, shared by every header control. */
+.pill { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: var(--r-pill);
+  background: var(--pill-bg); color: var(--pill-text); border: 1px solid var(--pill-border);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8); box-shadow: inset 0 1px 0 var(--pill-border); }
+/* Touch screens: a lighter blur over the moving scene (the landing's rule for its pickers). */
+@media (pointer: coarse) { .pill { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); } }
+.lead { flex: none; margin: 0 var(--space-1) 0 var(--space-2); }
+
+.option { --_h: 44px; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--_h); min-width: var(--_h);
+  border-radius: var(--r-pill); color: inherit; text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out), scale 200ms var(--ease-out); }
+.lg .option { --_h: var(--tap-min); }
+.text { padding: 0 var(--space-4); font: var(--type-button-sm); letter-spacing: 0.04em; }
+.lg .text { padding: 0 var(--space-5); letter-spacing: 0.02em; }
+.icon { padding: 0; }
+.option svg { flex: none; }
+/* The chosen option: a pressed choice, the current page, or a switch that is on. */
+.option[aria-pressed='true'], .option[aria-current='page'], .option[aria-checked='true'] { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
+.option:active { scale: 0.92; }
+@media (hover: hover) {
+  .option:not([aria-pressed='true']):not([aria-current='page']):not([aria-checked='true']):hover { background: var(--selected-bg); color: var(--selected-text); }
+}
+:global(html[data-classroom='true']) .lg .text { font: var(--type-button); padding: 0 var(--space-6); }
+@media (max-width: 599px) {
+  .lead { display: none; }
+  .text { padding: 0 var(--space-2); }
+}
+/* Below 1024 px a navigation tab shows its words only. */
+@media (max-width: 1023px) { .linkIcon { display: none; } }
+/* Forced colours drop the violet chip: the chosen option is drawn in the system's selection colours (R4 QA S7). */
+@media (forced-colors: active) {
+  .option[aria-pressed='true'], .option[aria-current='page'], .option[aria-checked='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

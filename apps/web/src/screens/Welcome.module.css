@@ -16,13 +16,6 @@
    into a hairline between the bands (product owner). */
 .page > :not(:first-child) { margin-top: -1px; }
 
-/* The skip link: the first stop for the keyboard; hidden until focused, then a pill at the top left. */
-.skip { position: absolute; z-index: 10; left: max(var(--space-4), env(safe-area-inset-left)); top: max(var(--space-3), env(safe-area-inset-top));
-  padding: var(--space-3) var(--space-5); border-radius: var(--r-pill); background: var(--surface-card); color: var(--text-primary);
-  font: var(--type-label); text-decoration: none; box-shadow: var(--shadow-2); translate: 0 -200%; }
-.skip:focus { translate: none; }
-:global(html[data-theme='contrast']) .skip { border: 2px solid var(--border-strong); }
-
 /* Each band below the hero is skipped by the renderer (style, layout, paint) until it comes near the screen; the
    placeholder heights are the bands' measured heights, and `auto` keeps the real one once a band has been drawn. */
 .meadow, .parade, .lounge { content-visibility: auto; }
@@ -37,33 +30,16 @@
 .main { width: min(1320px, 100%); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--_sy) * 1.4);
   padding: var(--_sy) var(--_pr) var(--_sy) var(--_pl); }
 
-/* ---------- Sections ---------- */
-.section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_sgap); scroll-margin-top: var(--space-6); }
-.sectionHead { justify-self: center; display: grid; justify-items: center; gap: var(--space-2); max-width: 46rem; min-width: 0; text-align: center; }
-/* section titles use the top heading token (≤ 48px), one step under the hero's display line */
-.h2 { font: var(--type-h1); letter-spacing: -0.01em; margin: 0; color: var(--text-primary); overflow-wrap: break-word; text-wrap: balance; }
-/* a lead stays a comfortable line long (about 60 characters), also on a wide tablet */
-.sectionLead { margin: 0; max-width: 62ch; font: var(--type-body-lg); color: var(--text-secondary); text-wrap: balance; }
-[data-reveal]:not([data-shown]) .sectionHead { opacity: 0; }
-[data-reveal][data-shown] .sectionHead { animation: headIn 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* ---------- Sections: the library's Section (ui/page) with its large, centred head; the head comes in as its section
+   reaches the screen. (Doubled: the landing's scroll margin wins over the library's, whatever order they load in.) */
+.section.section { scroll-margin-top: var(--space-6); }
+[data-reveal]:not([data-shown]) .head { opacity: 0; }
+[data-reveal][data-shown] .head { animation: headIn 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes headIn { from { opacity: 0; translate: 0 24px; scale: 0.92; rotate: -2deg; } }
 
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(var(--space-5), 2.4vw, var(--space-7)); }
 /* „Vezi toate jocurile”, centred under the tiles */
 .allGames { justify-self: center; }
-
-/* Section label: a quiet overline, no pill: the word in the section's ink, between two short strokes that fade out
-   from a coloured dot (tint and ink are palette pairs set inline). A long label wraps into balanced, centred lines. */
-.eyebrow { justify-self: center; display: inline-flex; align-items: center; gap: var(--space-3); margin: 0; max-width: 100%;
-  --_e: var(--_ink, var(--text-link)); color: var(--_e); font: var(--type-label); font-size: 0.95rem; letter-spacing: 0.16em; text-transform: uppercase;
-  text-align: center; text-wrap: balance; }
-.eyebrow::before, .eyebrow::after { content: ''; flex: none; width: clamp(24px, 4vw, 44px); height: 3px; border-radius: 3px;
-  background: linear-gradient(90deg, transparent, var(--_e)); }
-.eyebrow::after { scale: -1 1; }
-/* at night the label and its strokes take the light tint of the pair */
-:global(html[data-theme='dark']) .eyebrow { --_e: var(--_tint, var(--text-link)); }
-:global(html[data-theme='contrast']) .eyebrow { color: var(--text-primary); }
-.eyebrowGlass { --_ink: var(--scene-text); --_tint: var(--scene-text); }
 
 /* ---------- Sticker parade: a classroom washing line across a violet band; the rows slide opposite ways (half a track =
    one copy of the row). The line colour (--_line) is a palette colour set inline. ---------- */
@@ -81,7 +57,6 @@
 .sparkle svg { display: block; width: 100%; height: auto; }
 .parade[data-live]:not([data-paused]) .sparkle { animation-play-state: running; }
 :global(html[data-theme='contrast']) .sparkles { display: none; }
-.onBand { color: var(--scene-text); }
 :global(html[data-theme='contrast']) .parade { background: var(--surface-page); box-shadow: inset 0 3px 0 var(--border-strong), inset 0 -3px 0 var(--border-strong); }
 .band { position: relative; min-width: 0; }
 .marquee { position: relative; min-width: 0; overflow: hidden; -webkit-tap-highlight-color: transparent;
@@ -204,13 +179,8 @@
 .cardLink::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
 .cardLink:focus-visible::after { outline: var(--focus-width) solid var(--focus-ring); outline-offset: -5px; }
 .coming .illus { justify-self: stretch; justify-content: center; padding-bottom: var(--space-3); }
-/* the swipe row's position (phones): a dot per card, the current one long; each is a 44 px target. A resting dot keeps
-   3:1 against the page (--dot-rest, WCAG 1.4.11); the current one is also longer, so the two never differ by colour alone. */
-.dots { display: flex; justify-content: center; margin-top: calc(-1 * var(--_sgap) - var(--space-3)); }
-.dots button { display: grid; place-items: center; width: 32px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
-.dots button::before { content: ''; width: 10px; height: 10px; border-radius: 5px; background: var(--dot-rest); transition: width var(--dur-fast) var(--ease-out); }
-.dots button[aria-current]::before { width: 24px; background: var(--dot-current); }
-:global(html[data-theme='contrast']) .dots button::before { border: 2px solid var(--border-strong); }
+/* the swipe row's position (phones): the library's PageDots, pulled up under the row */
+.dots { margin-top: calc(-1 * var(--_sgap) - var(--space-3)); }
 .comingHint { margin: 0; font: var(--type-body); color: var(--text-secondary); max-width: 28ch; }
 
 /* ---------- Responsive (doc 03 §5.1) ---------- */
@@ -249,8 +219,6 @@
   .meadow { contain-intrinsic-size: auto 2750px; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
   .tiles > :last-child:nth-child(odd) { width: 100%; }
-  .eyebrow { letter-spacing: 0.1em; }
-  .eyebrow::before, .eyebrow::after { display: none; }
   /* the line runs between two posts; a sticker slides behind a post and is gone (the mask ends under each post's
      middle, --_el/--_er), so every sticker between them reads whole. The play/pause disc keeps the band's bottom
      right, under the line, where a thumb rests (room for it below the stickers: its 16 px inset, 44 px, 16 px). */
@@ -294,7 +262,7 @@
 }
 /* small phones: the band's title one step smaller, so it keeps to two lines over the line of stickers */
 @media (max-width: 399px) {
-  .parade .h2 { font-size: 1.75rem; }
+  .parade .head h2 { font-size: 1.75rem; }
 }
 /* 200 % zoom on a phone (about 195 px): a picture column would leave the words no room, so the cards stack */
 @media (max-width: 359px) {

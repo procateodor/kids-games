@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate } from 'react-router';
+import { Navigate } from 'react-router';
 import type { PrivacyRequestView } from '@poiana/shared';
 import { cancelDeletionCall, exportDownloadUrl, fetchPrivacyRequests, requestDeletionCall, requestExportCall } from '@/platform/api/client';
 import type { AuthFailure } from '@/platform/session/authApi';
@@ -9,6 +9,8 @@ import { useSession } from '@/platform/session/sessionStore';
 import { useMe } from '@/platform/session/useMe';
 import { Button } from '@/ui/Button';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
+import { TextLink } from '@/ui/TextLink';
+import { Panel } from '@/ui/Panel';
 import { DangerZone } from './components/DangerZone';
 import { failureOf } from './failure';
 import css from './account.module.css';
@@ -39,7 +41,7 @@ export function MyData() {
   };
   const line = (r: PrivacyRequestView) => {
     if (r.status === 'ready' && r.expiresAt) {
-      return <>{t('privacy.export.ready', { date: fmt(r.expiresAt) })} <a className={css.link} href={exportDownloadUrl(r.id)} download data-testid="export-download">{t('privacy.export.download', { size: kb(r.size ?? 0) })}</a></>;
+      return <>{t('privacy.export.ready', { date: fmt(r.expiresAt) })} <TextLink href={exportDownloadUrl(r.id)} download data-testid="export-download">{t('privacy.export.download', { size: kb(r.size ?? 0) })}</TextLink></>;
     }
     return t(`privacy.export.status.${r.status === 'pending' ? 'pending' : 'gone'}`, { date: fmt(r.createdAt) });
   };
@@ -50,24 +52,22 @@ export function MyData() {
       <ErrorBanner failure={failure ?? (q.error ? failureOf(q.error) : null)} />
       {news && <StatusBanner>{news}</StatusBanner>}
       {scheduled && (
-        <section className={css.section} aria-labelledby="del-scheduled" data-testid="deletion-scheduled">
-          <h2 id="del-scheduled" className={css.sectionTitle}>{t('privacy.delete.scheduledTitle')}</h2>
+        <Panel data-testid="deletion-scheduled" title={t('privacy.delete.scheduledTitle')}>
           <p>{t('privacy.delete.scheduled', { date: fmt(scheduled.dueAt!) })}</p>
           <div><Button variant="primary" onClick={() => void run(cancelDeletionCall, t('privacy.delete.cancelled'))} data-testid="cancel-deletion">{t('privacy.delete.cancel')}</Button></div>
-        </section>
+        </Panel>
       )}
-      <section className={css.section} aria-labelledby="exp-title">
-        <h2 id="exp-title" className={css.sectionTitle}>{t('privacy.export.title')}</h2>
+      <Panel title={t('privacy.export.title')}>
         <p className={css.note}>{t('privacy.export.explain')}</p>
         <div><Button variant="secondary" disabled={exports.some((r) => r.status === 'pending')} onClick={() => void run(requestExportCall, t('privacy.export.asked'))} data-testid="request-export">
           {t('privacy.export.ask')}
         </Button></div>
         {exports.length > 0 && <ul className={css.links} data-testid="export-list">{exports.map((r) => <li key={r.id} data-status={r.status}>{line(r)}</li>)}</ul>}
-      </section>
+      </Panel>
       {!scheduled && me.data && (
         <DangerZone email={me.data.email} onConfirm={(email) => run(() => requestDeletionCall(email), t('privacy.delete.asked'))} />
       )}
-      <Link className={css.link} to="/cont">{t('privacy.back')}</Link>
+      <TextLink to="/cont">{t('privacy.back')}</TextLink>
     </>
   );
 }

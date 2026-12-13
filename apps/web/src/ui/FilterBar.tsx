@@ -7,6 +7,7 @@ import { hasActiveFilter } from '@/platform/catalog/catalog';
 import { FilterChip, Chip } from './Chip';
 import { Button } from './Button';
 import { LazySheet } from './lazy';
+import { SegmentedControl, type SegmentOption } from './SegmentedControl';
 import { MascotHead } from './scenery/MascotHead';
 import css from './FilterBar.module.css';
 
@@ -31,27 +32,20 @@ export function FilterBar({ value, onChange, available }: FilterBarProps) {
   const { t } = useTranslation(['library', 'common', 'shell']);
   const [sheet, setSheet] = useState(false);
   const [picker, setPicker] = useState(false);
-  const ageId = useId();
   const more = value.grades.length + value.subjects.length + (value.competency ? 1 : 0);
   const age: 'all' | AgeBand = value.ages.length === 1 ? value.ages[0]! : 'all';
   const chosen = available.competencies.find((c) => c.ref === value.competency);
-  const ages: Array<['all' | AgeBand, string, ReactNode]> = [
-    ['all', t('shell:filters.all'), <span key="h" className={css.pair}><MascotHead who="tup" size={26} /><MascotHead who="martinel" size={26} /></span>],
-    ['3-6', t('common:age.3-6'), <MascotHead key="h" who="tup" size={32} />],
-    ['7-10', t('common:age.7-10'), <MascotHead key="h" who="martinel" size={32} />],
+  const glyph = (art: ReactNode) => <span className={css.glyph}>{art}</span>;
+  const ages: SegmentOption<'all' | AgeBand>[] = [
+    { value: 'all', label: t('shell:filters.all'), icon: glyph(<span className={css.pair}><MascotHead who="tup" size={26} /><MascotHead who="martinel" size={26} /></span>) },
+    { value: '3-6', label: t('common:age.3-6'), icon: glyph(<MascotHead who="tup" size={32} />) },
+    { value: '7-10', label: t('common:age.7-10'), icon: glyph(<MascotHead who="martinel" size={32} />) },
   ];
 
   return (
     <div className={css.strip}>
-      <div role="group" aria-labelledby={ageId} className={css.age}>
-        <span id={ageId} className="visually-hidden">{t('filters.age')}</span>
-        {ages.map(([a, label, glyph]) => (
-          <button key={a} type="button" className={css.ageOption} aria-pressed={age === a}
-            onClick={() => onChange({ ...value, ages: a === 'all' ? [] : [a] })}>
-            <span className={css.glyph} aria-hidden="true">{glyph}</span>
-            <span>{label}</span>
-          </button>
-        ))}
+      <div className={css.age}>
+        <SegmentedControl layout="stacked" className={css.ageGroup} label={t('filters.age')} value={age} options={ages} onChange={(a) => onChange({ ...value, ages: a === 'all' ? [] : [a] })} />
       </div>
       <Button variant="quiet" icon="filter" className={css.more} aria-haspopup="dialog" onClick={() => setSheet(true)}>
         {more ? t('shell:filters.moreCount', { count: more }) : t('shell:filters.more')}

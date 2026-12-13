@@ -5,6 +5,7 @@ import { EASE, SPRING } from '@/design/motion-tokens';
 import { audio } from '@/platform/audio/AudioManager';
 import { Sticker } from '@/ui/Sticker';
 import { MOTIFS } from '@/ui/stickers';
+import { Ribbon } from '@/ui/Ribbon';
 import css from '../Album.module.css';
 
 const v = (n: string) => `var(${n})`;
@@ -90,7 +91,7 @@ export function Peg({ levelId, order, title, sticker, earned, fresh = false, dro
         </motion.span>
       </span>
       <span ref={pin} className={css.pin} aria-hidden="true"><Pin /></span>
-      {earned && fresh && <span className={css.fresh} data-testid={`fresh-${levelId}`}>{t('fresh')}</span>}
+      {earned && fresh && <Ribbon className={css.fresh}><span data-testid={`fresh-${levelId}`}>{t('fresh')}</span></Ribbon>}
     </button>
   );
 }

@@ -10,6 +10,7 @@ import { TextField } from '@/ui/forms/TextField';
 import { ChoiceList } from '@/ui/adult/ChoiceList';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { Modal } from '@/ui/overlays/Modal';
+import { Panel } from '@/ui/Panel';
 import { failureOf } from '../account/failure';
 import { StaffOnly, validDay } from './StaffOnly';
 import account from '../account/account.module.css';
@@ -62,8 +63,7 @@ export function Licences() {
     <StaffOnly title={t('admin.licences.title')}>
       <ErrorBanner failure={failure ?? (list.error ? failureOf(list.error) : null)} />
       {news && <StatusBanner>{news}</StatusBanner>}
-      <section className={account.section} aria-labelledby="lic-new">
-        <h2 id="lic-new" className={account.sectionTitle}>{t('admin.licences.new')}</h2>
+      <Panel title={t('admin.licences.new')}>
         <div className={css.row}>
           <TextField type="search" label={t('admin.licences.search')} value={q} onChange={setQ} maxLength={80} />
           <Button variant="secondary" onClick={() => void search()}>{t('admin.licences.find')}</Button>
@@ -71,16 +71,15 @@ export function Licences() {
         {orgs && (orgs.length ? (
           <ChoiceList name="org" legend={t('admin.licences.school')} value={orgId} onChange={setOrgId} choices={orgs.map((o) => ({ value: o.id, label: o.name }))} />
         ) : <p>{t('admin.licences.noResults')}</p>)}
-        {errors.org && <p className={css.meta} role="alert">{errors.org}</p>}
+        <ErrorBanner message={errors.org} />
         <form className={account.form} onSubmit={(e) => void create(e)} noValidate aria-label={t('admin.licences.new')}>
           <TextField label={t('admin.licences.startsOn')} helper={t('admin.dateHelper')} value={form.startsOn} onChange={(v) => setForm((f) => ({ ...f, startsOn: v }))} maxLength={10} error={errors.startsOn} />
           <TextField label={t('admin.licences.endsOn')} helper={t('admin.dateHelper')} value={form.endsOn} onChange={(v) => setForm((f) => ({ ...f, endsOn: v }))} maxLength={10} error={errors.endsOn} />
           <TextField label={t('admin.licences.reference')} value={form.reference} onChange={(v) => setForm((f) => ({ ...f, reference: v }))} maxLength={80} error={errors.reference} />
           <div><Button type="submit" variant="primary">{t('admin.licences.create')}</Button></div>
         </form>
-      </section>
-      <section className={account.section} aria-labelledby="lic-list">
-        <h2 id="lic-list" className={account.sectionTitle}>{t('admin.licences.list')}</h2>
+      </Panel>
+      <Panel title={t('admin.licences.list')}>
         {list.data && !list.data.licences.length && <p>{t('admin.licences.empty')}</p>}
         <ul className={css.list}>
           {list.data?.licences.map((l) => (
@@ -97,7 +96,7 @@ export function Licences() {
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
       <Modal open={!!revoking} onClose={() => setRevoking(null)} role="alertdialog" title={t('admin.licences.revokeTitle', { school: revoking?.orgName ?? '' })}
         footer={<><Button variant="quiet" autoFocus onClick={() => setRevoking(null)}>{t('classes.cancel')}</Button>
           <Button variant="destructive" onClick={() => revoking && void change(revoking, { revoke: true })}>{t('admin.licences.revoke')}</Button></>}>

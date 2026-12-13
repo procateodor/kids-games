@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { DeviceSummary } from '@poiana/shared';
 import { Button } from '../Button';
+import { DataTable } from '../DataTable';
 import css from './adult.module.css';
 
 /** „Dispozitive” (doc 22 §5): the boards paired to the adult's classes, each with its class and a way to disconnect it. */
@@ -8,18 +9,14 @@ export function DeviceList({ devices, onRevoke, format }: { devices: DeviceSumma
   const { t } = useTranslation('account');
   if (!devices.length) return <p className={css.note}>{t('devices.none')}</p>;
   return (
-    <table className={css.table} data-testid="device-list">
-      <thead><tr><th scope="col">{t('devices.name')}</th><th scope="col">{t('devices.class')}</th><th scope="col">{t('devices.lastSeen')}</th><th scope="col"><span className="visually-hidden">{t('devices.actions')}</span></th></tr></thead>
-      <tbody>
-        {devices.map((d) => (
-          <tr key={d.id} data-testid="device-row">
-            <td>{d.name}<br /><span className={css.note}>{t('devices.since', { date: format(d.createdAt) })}</span></td>
-            <td>{d.className}</td>
-            <td>{format(d.lastSeenAt)}</td>
-            <td><div className={css.actions}><Button size="sm" variant="quiet" aria-label={t('devices.revokeNamed', { name: d.name })} onClick={() => onRevoke(d)}>{t('devices.revoke')}</Button></div></td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <DataTable label={t('devices.list')} rows={devices} rowKey={(d) => d.id} rowProps={() => ({ 'data-testid': 'device-row' })} data-testid="device-list"
+      columns={[
+        { id: 'name', header: t('devices.name'), cell: (d) => <>{d.name}<br /><span className={css.note}>{t('devices.since', { date: format(d.createdAt) })}</span></> },
+        { id: 'class', header: t('devices.class'), cell: (d) => d.className },
+        { id: 'seen', header: t('devices.lastSeen'), cell: (d) => format(d.lastSeenAt) },
+        { id: 'actions', header: t('devices.actions'), hiddenHeader: true, cell: (d) => (
+          <div className={css.actions}><Button size="sm" variant="quiet" aria-label={t('devices.revokeNamed', { name: d.name })} onClick={() => onRevoke(d)}>{t('devices.revoke')}</Button></div>
+        ) },
+      ]} />
   );
 }

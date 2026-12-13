@@ -1,0 +1,23 @@
+/* The tinted icon tile (IconTile.tsx; D-098 „Pe scurt”): a status tint and its ink. Semantic tokens only. */
+.square { flex: none; display: grid; place-items: center; border-radius: var(--r-md); background: var(--_tint); color: var(--_ink);
+  --_tint: var(--surface-sunken); --_ink: var(--text-secondary); }
+.square[data-tone='info'] { --_tint: var(--status-info-bg); --_ink: var(--status-info-text); }
+.square[data-tone='success'] { --_tint: var(--status-success-bg); --_ink: var(--status-success-text); }
+.square[data-tone='brand'] { --_tint: var(--selected-bg); --_ink: var(--selected-text); }
+.square[data-tone='retry'] { --_tint: var(--status-retry-bg); --_ink: var(--status-retry-text); }
+.sm { width: 40px; height: 40px; }
+.md { width: 56px; height: 56px; }
+
+/* the stat tile: the icon tile spans the label, the value and the line under it */
+.stat { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: start; gap: var(--space-1) var(--space-4);
+  min-width: 0; padding: var(--space-5); border-radius: var(--r-lg); background: var(--surface-card); color: var(--text-primary); box-shadow: var(--shadow-1); }
+.stat > .square { grid-row: span 3; align-self: start; }
+.label { font: var(--type-small); font-weight: 700; color: var(--text-secondary); }
+.value { font: var(--type-h2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sub { font: var(--type-small); color: var(--text-secondary); }
+@media (max-width: 599px) {
+  .stat { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+  .stat > .square { grid-row: auto; width: 44px; height: 44px; }
+  .value { font-size: 1.5rem; }
+}
+:global(html[data-classroom='true']) .value { font-size: clamp(1.75rem, 1rem + 1vw, 2.5rem); }

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { useInView } from './motion';
+import { useInView } from '@/ui/scenery/motion';
 import { petals } from './HeroScene';
 import css from './MeadowDecor.module.css';
 

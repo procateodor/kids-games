@@ -16,7 +16,7 @@ import { useLocale } from '@/platform/i18n/useLocale';
 import { audio } from '@/platform/audio/AudioManager';
 import { ErrorPanel } from '@/ui/ErrorPanel';
 import { Sticker } from '@/ui/Sticker';
-import glass from '@/ui/scenery/glass.module.css';
+import { Loader } from '@/ui/Loader';
 import { PlayErrorBoundary } from './Play/PlayErrorBoundary';
 import { useWakeLock } from './Play/useWakeLock';
 import { useFullscreen } from './Play/useFullscreen';
@@ -49,17 +49,9 @@ function Scenery({ theme, children }: { theme: ThemeId; children: ReactNode }) {
   );
 }
 
-/** Loading (D-102): the friend hopping and a glass „Se pregătește nivelul…” pill, shown after 300 ms so cached loads never flash. */
+/** Loading (D-102): the friend hopping over a glass „Se pregătește nivelul…” pill (ui/Loader, after its 300 ms). */
 function PlayLoading({ text, mascot }: { text: string; mascot: string }) {
-  const [shown, setShown] = useState(false);
-  useEffect(() => { const id = setTimeout(() => setShown(true), 300); return () => clearTimeout(id); }, []);
-  if (!shown) return null;
-  return (
-    <div className={css.loading} role="status">
-      <span className={css.hop} aria-hidden="true"><CharacterRenderer character={mascot} size={150} /></span>
-      <span className={`${css.pill} ${glass.glass}`}>{text}</span>
-    </div>
-  );
+  return <Loader variant="glass" text={text} art={<CharacterRenderer character={mascot} size={150} />} />;
 }
 
 /** The only place that knows the catalog and the stores: it loads the level and wires the host (doc 12 §C.3). */

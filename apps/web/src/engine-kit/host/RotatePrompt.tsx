@@ -1,11 +1,9 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
-import clsx from 'clsx';
-import glass from '@/ui/scenery/glass.module.css';
 import { CharacterRenderer } from '../characters/CharacterRenderer';
-import { Icon } from '@/ui/icons/Icon';
-import hud from '../hud/Hud.module.css';
+import { IconButton } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import css from './RotatePrompt.module.css';
 
 const Q = '(orientation: portrait) and (max-width: 599px)';
@@ -35,16 +33,15 @@ export function RotatePrompt({ mascot = 'tup', onExit }: { mascot?: string; onEx
   if (!portrait) return null;
   return (
     <div className={css.prompt} role="alert" data-on-scene="">
-      <div className={css.exit} style={{ '--_B': '56px' } as React.CSSProperties}>
-        {/* a plain button: the prompt is outside the stage, where the kit's tap policy (useTap) has no stage to measure */}
-        <button type="button" className={clsx(hud.btn, glass.glass)} aria-label={t('game:hud.exit')} onClick={exit} data-testid="rotate-exit">
-          <Icon name="back" size={26} />
-        </button>
+      <div className={css.exit}>
+        {/* a library button, not a StageButton: the prompt is outside the stage, where the kit's tap policy (useTap) has
+            no stage to measure */}
+        <IconButton variant="glass" icon="back" aria-label={t('game:hud.exit')} onClick={exit} data-testid="rotate-exit" />
       </div>
-      <div className={clsx(css.plate, glass.glass, glass.plate)}>
+      <Card material="glass" className={css.plate}>
         <h1 className={css.title}>{t('rotate.title')}</h1>
         <p className={css.body}>{t('rotate.body')}</p>
-      </div>
+      </Card>
       <svg className={css.hills} viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 60 C 80 20 160 30 240 52 C 300 68 350 40 400 44 V160 H0 Z" fill="var(--scene-hill-far)" />
         <path d="M0 96 C 90 70 200 74 280 90 C 330 100 370 88 400 84 V160 H0 Z" fill="var(--scene-hill-near)" />

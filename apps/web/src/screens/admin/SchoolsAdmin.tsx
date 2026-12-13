@@ -5,6 +5,8 @@ import { useSearchParams } from 'react-router';
 import { adminSchool, adminSchools } from '@/platform/api/client';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/forms/TextField';
+import { DataTable } from '@/ui/DataTable';
+import { Panel } from '@/ui/Panel';
 import { ErrorBanner } from '@/ui/adult/ErrorBanner';
 import { failureOf } from '../account/failure';
 import { RevealEmail } from './RevealEmail';
@@ -31,21 +33,19 @@ export function SchoolsAdmin() {
         <Button type="submit" variant="secondary">{t('admin.licences.find')}</Button>
       </form>
       {list.data && (list.data.schools.length ? (
-        <table className={css.table}>
-          <thead><tr><th scope="col">{t('admin.licences.school')}</th><th scope="col">{t('admin.schools.members')}</th><th scope="col">{t('admin.schools.classes')}</th><th scope="col">{t('admin.schools.licence')}</th><th scope="col"><span className="visually-hidden">{t('admin.users.open')}</span></th></tr></thead>
-          <tbody>
-            {list.data.schools.map((s) => (
-              <tr key={s.id} data-testid="admin-school">
-                <td>{s.name}</td><td>{s.members}</td><td>{s.classes}</td><td>{s.licenceEndsAt ? t('admin.schools.until', { date: fmt(s.licenceEndsAt) }) : '—'}</td>
-                <td><Button variant="quiet" onClick={() => setParams({ ...(query ? { q: query } : {}), id: s.id })}>{t('admin.users.open')}</Button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable label={t('admin.schools.title')} verticalAlign="top" rows={list.data.schools} rowKey={(s) => s.id} rowProps={() => ({ 'data-testid': 'admin-school' })}
+          columns={[
+            { id: 'name', header: t('admin.licences.school'), cell: (s) => s.name },
+            { id: 'members', header: t('admin.schools.members'), cell: (s) => s.members },
+            { id: 'classes', header: t('admin.schools.classes'), cell: (s) => s.classes },
+            { id: 'licence', header: t('admin.schools.licence'), cell: (s) => (s.licenceEndsAt ? t('admin.schools.until', { date: fmt(s.licenceEndsAt) }) : '—') },
+            { id: 'open', header: t('admin.users.open'), hiddenHeader: true, cell: (s) => (
+              <Button variant="quiet" onClick={() => setParams({ ...(query ? { q: query } : {}), id: s.id })}>{t('admin.users.open')}</Button>
+            ) },
+          ]} />
       ) : <p>{t('admin.licences.noResults')}</p>)}
       {d && (
-        <section className={css.detail} aria-labelledby="school-detail" data-testid="admin-school-detail">
-          <h2 id="school-detail">{d.name}</h2>
+        <Panel data-testid="admin-school-detail" title={d.name} className={css.detail}>
           <h3>{t('admin.schools.people')}</h3>
           <ul className={css.list}>{d.people.map((p) => <li key={p.userId}>{p.name} ({p.role}) · <RevealEmail masked={p.email} type="user" id={p.userId} /></li>)}</ul>
           <h3>{t('admin.licences.list')}</h3>
@@ -54,7 +54,7 @@ export function SchoolsAdmin() {
               <li key={l.id}>{t('admin.licences.period', { from: fmt(l.startsAt), to: fmt(new Date(new Date(l.endsAt).getTime() - 1).toISOString()) })} · {l.reference}{l.revokedAt ? ` · ${t('admin.licences.revoked')}` : ''}</li>
             ))}</ul>
           ) : <p>{t('admin.licences.empty')}</p>}
-        </section>
+        </Panel>
       )}
     </StaffOnly>
   );

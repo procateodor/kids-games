@@ -19,13 +19,17 @@
 .header[data-over] .brand { color: var(--scene-text); text-shadow: 0 2px 12px var(--scene-shadow); }
 .nav { margin-left: var(--space-2); }
 .tools { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
-.mid { display: none; }
+.pickers { display: flex; align-items: center; gap: var(--space-2); }
+.classroomCompact { display: none; }
 .bottom { display: none; }
 
-@media (max-width: 899px) { .wide { display: none; } .mid { display: inline-flex; } }
+/* The tools step down as the bar narrows: „Mod clasă” keeps its words from 1440 px, then its board icon; the theme and
+   language pickers show from 1280 px (below, they are in Settings). */
+@media (max-width: 1439px) { .classroomWide { display: none; } .classroomCompact { display: inline-flex; } }
+@media (max-width: 1279px) { .pickers { display: none; } }
 @media (max-width: 599px) {
   .inner { min-height: 68px; padding-left: max(var(--space-4), env(safe-area-inset-left)); padding-right: max(var(--space-3), env(safe-area-inset-right)); }
-  .nav, .mid { display: none; }
+  .nav, .classroom { display: none; }
   /* Phones: the navigation is a solid bar at the foot of the screen, its current tab a violet pill (56 px targets). */
   .bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: var(--space-1);
     padding: 6px max(var(--space-2), env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(var(--space-2), env(safe-area-inset-left));

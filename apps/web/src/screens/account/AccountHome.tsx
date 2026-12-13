@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ApiError, NetworkError, patchMe } from '@/platform/api/client';
 import { resendVerification } from '@/platform/session/authApi';
 import { useDevice } from '@/platform/session/deviceStore';
@@ -17,6 +17,8 @@ import { ThemeSwitch } from '@/ui/ThemeSwitch';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { FormTextField } from '@/ui/adult/formBindings';
 import { showToast } from '@/ui/toastStore';
+import { TextLink } from '@/ui/TextLink';
+import { Panel } from '@/ui/Panel';
 import { nameForm } from './forms';
 import { ConsentRefresh } from './components/ConsentRefresh';
 import css from './account.module.css';
@@ -77,13 +79,12 @@ export function AccountHome() {
       {offline && <ErrorBanner failure="network" />}
       {offline && <p className={css.note}>{t('home.offline')}</p>}
 
-      <section className={css.section} aria-labelledby="acc-profile">
-        <h2 id="acc-profile" className={css.sectionTitle}>{t('home.profile')}</h2>
+      <Panel title={t('home.profile')}>
         <form className={css.form} onSubmit={(e) => void onSave(e)} noValidate>
           <FormTextField control={form.control} name="name" label={t('fields.name')} helper={t('fields.nameHelper')} maxLength={60} />
           <div className={css.row}>
             <Button type="submit" variant="secondary" disabled={offline || form.formState.isSubmitting}>{t('home.save')}</Button>
-            {saved && <span role="status">{t('home.saved')}</span>}
+            {saved && <StatusBanner>{t('home.saved')}</StatusBanner>}
           </div>
         </form>
         {me.data && (
@@ -99,50 +100,44 @@ export function AccountHome() {
             )}
           </div>
         )}
-      </section>
+      </Panel>
 
-      <section className={css.section} aria-labelledby="acc-classes">
-        <h2 id="acc-classes" className={css.sectionTitle}>{t('home.classes')}</h2>
+      <Panel title={t('home.classes')}>
         <p className={css.note}>{t('home.classesHelper')}</p>
         <ul className={css.links}>
-          <li><Link className={css.link} to="/cont/clase">{t('home.classesLink')}</Link></li>
-          <li><Link className={css.link} to="/cont/copii">{t('home.childrenLink')}</Link></li>
-          <li><Link className={css.link} to="/cont/dispozitive">{t('home.devicesLink')}</Link></li>
-          <li><Link className={css.link} to="/scoala">{t('home.schoolLink')}</Link></li>
+          <li><TextLink to="/cont/clase">{t('home.classesLink')}</TextLink></li>
+          <li><TextLink to="/cont/copii">{t('home.childrenLink')}</TextLink></li>
+          <li><TextLink to="/cont/dispozitive">{t('home.devicesLink')}</TextLink></li>
+          <li><TextLink to="/scoala">{t('home.schoolLink')}</TextLink></li>
         </ul>
-      </section>
+      </Panel>
 
-      <section className={css.section} aria-labelledby="acc-plans">
-        <h2 id="acc-plans" className={css.sectionTitle}>{t('home.plans')}</h2>
+      <Panel title={t('home.plans')}>
         <ul className={css.links}>
-          <li><Link className={css.link} to="/planuri" data-testid="plans-link">{t('home.plansLink')}</Link></li>
-          <li><Link className={css.link} to="/cont/abonament">{t('home.subscriptionLink')}</Link></li>
+          <li><TextLink to="/planuri" data-testid="plans-link">{t('home.plansLink')}</TextLink></li>
+          <li><TextLink to="/cont/abonament">{t('home.subscriptionLink')}</TextLink></li>
         </ul>
-      </section>
+      </Panel>
 
-      <section className={css.section} aria-labelledby="acc-prefs">
-        <h2 id="acc-prefs" className={css.sectionTitle}>{t('home.preferences')}</h2>
+      <Panel title={t('home.preferences')}>
         <p className={css.note}>{t('home.preferencesHelper')}</p>
         <LanguageSwitch variant="segmented" />
         <ThemeSwitch />
-      </section>
+      </Panel>
 
-      <section className={css.section} aria-labelledby="acc-security">
-        <h2 id="acc-security" className={css.sectionTitle}>{t('home.security')}</h2>
-        <Link className={css.link} to="/cont/securitate">{t('home.securityLink')}</Link>
-      </section>
+      <Panel title={t('home.security')}>
+        <TextLink to="/cont/securitate">{t('home.securityLink')}</TextLink>
+      </Panel>
 
-      <section className={css.section} aria-labelledby="acc-privacy">
-        <h2 id="acc-privacy" className={css.sectionTitle}>{t('home.privacy')}</h2>
+      <Panel title={t('home.privacy')}>
         <p className={css.note}>{t('home.privacyHelper')}</p>
-        <Link className={css.link} to="/cont/date" data-testid="my-data-link">{t('home.privacyLink')}</Link>
-      </section>
+        <TextLink to="/cont/date" data-testid="my-data-link">{t('home.privacyLink')}</TextLink>
+      </Panel>
 
-      <section className={css.section} aria-labelledby="acc-out">
-        <h2 id="acc-out" className={css.sectionTitle}>{t('home.signOut')}</h2>
+      <Panel title={t('home.signOut')}>
         <p className={css.note}>{t('home.signOutHelper')}</p>
         <div><Button variant="secondary" onClick={() => void onSignOut()}>{t('home.signOut')}</Button></div>
-      </section>
+      </Panel>
       <p className={css.note}>{t('area.draftNote')}</p>
     </>
   );

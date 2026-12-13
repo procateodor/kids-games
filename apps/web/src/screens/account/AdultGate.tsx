@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
-import { Icon } from '@/ui/icons/Icon';
+import { Keypad } from '@/ui/Keypad';
+import { TextLink } from '@/ui/TextLink';
 import { SkyCap } from '@/ui/scenery/SkyCap';
 import { GATE_TRIES, useGate } from '@/platform/session/gate';
 import css from './account.module.css';
-
-const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 /**
  * The adult gate (doc 22 §2): a multiplication an adult does at once and a young child cannot, answered on a keypad (no text field
@@ -72,16 +70,9 @@ export function AdultGate() {
         <div className={css.answer} role="group" aria-label={t('gate.answer')}>
           <output aria-label={t('gate.answer')} data-testid="gate-answer">{digits || <span className={css.answerEmpty}>{t('gate.empty')}</span>}</output>
         </div>
-        <div className={css.keypad} role="group" aria-label={t('gate.keypad')}>
-          {DIGITS.map((d) => (
-            <button key={d} type="button" className={css.key} disabled={locked} onClick={() => press(d)}>{d}</button>
-          ))}
-          <button type="button" className={css.key} data-kind="delete" onClick={() => setDigits((v) => v.slice(0, -1))} disabled={locked || !digits}
-            aria-label={t('gate.delete')} title={t('gate.delete')}><Icon name="back" size={30} /></button>
-          <button type="button" className={css.key} disabled={locked} onClick={() => press('0')}>0</button>
-          <button type="button" className={css.key} data-kind="confirm" onClick={submit} disabled={locked || !digits}
-            aria-label={t('gate.confirm')} title={t('gate.confirm')}><Icon name="check" size={32} /></button>
-        </div>
+        <Keypad label={t('gate.keypad')} disabled={locked} canDelete={!!digits} canEnter={!!digits}
+          onDigit={press} onDelete={() => setDigits((v) => v.slice(0, -1))} onEnter={submit}
+          deleteLabel={t('gate.delete')} enterLabel={t('gate.confirm')} />
         {/* Announced once: polite news, or an alert when the gate closes (doc 13 Phase 14 §12). The countdown below is
             visual only, so a screen reader is not interrupted every second. */}
         <p className="visually-hidden" role={message?.alert ? 'alert' : 'status'} data-testid="gate-announcement">{message?.text}</p>
@@ -90,7 +81,7 @@ export function AdultGate() {
         </p>
       </div>
       <p className={css.note}>{t('gate.honest')}</p>
-      <Link className={css.link} to="/jocuri">{t('area.back')}</Link>
+      <TextLink to="/jocuri">{t('area.back')}</TextLink>
     </section>
   );
 }

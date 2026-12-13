@@ -1,4 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Link, type LinkProps } from 'react-router';
 import clsx from 'clsx';
 import { Icon, type IconName } from './icons/Icon';
 import { usePressed } from './usePressed';
@@ -62,5 +63,29 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     >
       <Icon name={icon} size={size === 'md' ? 28 : 32} />
     </button>
+  );
+});
+
+export interface ButtonLinkProps extends Omit<LinkProps, 'children' | 'className'> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  icon?: IconName;
+  iconEnd?: IconName;
+  fullWidth?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
+/** A link that looks like a Button (same variants, sizes and icons): navigation is a link, never a button. */
+export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(function ButtonLink(
+  { variant = 'primary', size = 'md', icon, iconEnd, fullWidth, className, children, ...rest },
+  ref,
+) {
+  return (
+    <Link ref={ref} className={clsx(buttonClass(variant, size, fullWidth), className)} {...rest}>
+      {icon && <Icon name={icon} size={ICON_SIZE[size]} />}
+      <span>{children}</span>
+      {iconEnd && <Icon name={iconEnd} size={ICON_SIZE[size]} />}
+    </Link>
   );
 });

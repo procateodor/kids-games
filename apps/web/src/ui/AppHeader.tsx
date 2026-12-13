@@ -6,10 +6,12 @@ import { useSession } from '@/platform/session/sessionStore';
 import { useDevice } from '@/platform/session/deviceStore';
 import { getI18n } from '@/platform/i18n/init';
 import { HOME_STATE } from '@/app/home';
-import { ClassroomSwitch } from './ClassroomSwitch';
-import { IconButton } from './Button';
+import { setClassroomMode } from '@/platform/settings/classroom';
 import { Icon } from './icons/Icon';
-import { NavPill, SectionLink, type NavItem } from './NavPill';
+import { SectionLink, type NavItem } from './SectionLink';
+import { PillButton, PillGroup, PillLink, PillSwitch } from './Pill';
+import { ThemeSwitch } from './ThemeSwitch';
+import { LanguageSwitch } from './LanguageSwitch';
 import { useFullscreenState } from './useFullscreenState';
 import { OfflineBadge } from './OfflineBadge';
 import { useCap } from './scenery/capStore';
@@ -36,12 +38,14 @@ const NAV = [
 ] as const;
 
 /**
- * On every shell route (doc 04 §C.1), in the landing's language (D-102): transparent over a screen's sky cap (the logo
- * in `scene-text`, the navigation in one glass pill, glass tools), solid `surface-page` with a hairline once the cap
- * has scrolled under it, and on screens without a cap. Right: the offline badge, „Mod clasă” (a labelled glass switch
- * from 900 px, compact from 600 px; on phones it lives in Settings, out of a child's reach), fullscreen when relevant,
- * and Settings (the language moved there). Phones: the navigation is a bottom bar. The header's height is written to
- * `--_header-h` on the root, so the cap can slide under it and focus scrolls clear of it.
+ * On every shell route (doc 04 §C.1), the landing's top bar (D-098, D-102; product owner): the logo, the navigation
+ * in one glass pill, and every tool a glass pill of the same material (ui/Pill): the theme and language pickers, „Mod
+ * clasă” and Settings. Transparent over a screen's sky cap (the logo in `scene-text`), solid `surface-page` with a
+ * hairline once the cap has scrolled under it, and on screens without a cap (the pills then read as paper). Targets
+ * are the app's child size (`--tap-min`). The theme and language pills show from 1280 px (below, they are in
+ * Settings); „Mod clasă” keeps its words from 1440 px and is its board icon below; on phones it lives in Settings,
+ * out of a child's reach, and the navigation is a bottom bar. The header's height is written to `--_header-h` on
+ * the root, so the cap can slide under it and focus scrolls clear of it.
  */
 export function AppHeader() {
   const { t } = useTranslation('shell');
@@ -78,16 +82,23 @@ export function AppHeader() {
             </svg>
             <span>Poiana</span>
           </Link>
-          <NavPill items={items} label={t('nav.label')} className={css.nav} />
+          <PillGroup as="nav" size="lg" label={t('nav.label')} className={css.nav}>
+            {items.map((n) => <PillLink key={n.to} to={n.to} icon={n.icon}>{n.label}</PillLink>)}
+          </PillGroup>
           <div className={css.tools}>
             <OfflineBadge />
             {SyncStatusBadge && <SyncBadgeSlot />}
-            <span className={css.wide}><ClassroomSwitch variant="glass" /></span>
-            <span className={css.mid}><ClassroomSwitch variant="glass" compact /></span>
-            {fs.enabled && (fs.on || classroom) && (
-              <IconButton variant="glass" icon={fs.on ? 'fullscreen-exit' : 'fullscreen'} aria-label={t(fs.on ? 'header.fullscreenExit' : 'header.fullscreen')} onClick={fs.toggle} />
-            )}
-            <IconButton variant="glass" icon="settings" data-testid="header-settings" aria-label={t('header.settings')} onClick={() => setSettingsOpen(true)} />
+            <span className={css.pickers}><ThemeSwitch variant="pill" size="lg" /><LanguageSwitch variant="pill" size="lg" /></span>
+            <PillGroup size="lg" label={t('header.classroom')} className={css.classroom}>
+              <PillSwitch icon="teacher" label={t('header.classroom')} checked={classroom} onChange={setClassroomMode} className={css.classroomWide} />
+              <PillSwitch icon="teacher" label={t('header.classroom')} checked={classroom} onChange={setClassroomMode} compact className={css.classroomCompact} />
+            </PillGroup>
+            <PillGroup size="lg" label={t('header.settings')}>
+              {fs.enabled && (fs.on || classroom) && (
+                <PillButton icon={fs.on ? 'fullscreen-exit' : 'fullscreen'} aria-label={t(fs.on ? 'header.fullscreenExit' : 'header.fullscreen')} onClick={fs.toggle} />
+              )}
+              <PillButton icon="settings" data-testid="header-settings" aria-label={t('header.settings')} onClick={() => setSettingsOpen(true)} />
+            </PillGroup>
           </div>
         </div>
       </header>

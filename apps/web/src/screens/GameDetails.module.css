@@ -4,35 +4,18 @@
 /* the tagline wraps, so the words leave room for the window beside them */
 .lead { display: inline-block; max-width: 24rem; }
 
-/* the way back, a glass pill above the title */
-.back { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); padding: 0 var(--space-5) 0 var(--space-4);
-  border-radius: var(--r-pill); text-transform: none; letter-spacing: 0; text-shadow: none; font: var(--type-button-sm); text-decoration: none; }
-.back:hover { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
+/* the way back, a glass ButtonLink above the title: the overline's capitals and shadow are not its own */
+.back { padding: 0 var(--space-5) 0 var(--space-4); text-transform: none; letter-spacing: 0; text-shadow: none; }
+@media (hover: hover) { .back:hover { background: var(--pill-selected-bg); color: var(--pill-selected-text); } }
 
-/* the age bands: a glass segmented control under the start button */
+/* the age bands: glass tabs (ui/Tabs) under the start button */
 .go { display: grid; justify-items: start; gap: var(--space-4); min-width: 0; max-width: 100%; }
 .bands { min-width: 0; max-width: 100%; }
-.tabs { display: inline-flex; max-width: 100%; gap: 4px; padding: 4px; border-radius: var(--r-lg); overflow-x: auto; }
-.tab { flex: 1 0 auto; display: inline-flex; align-items: center; gap: var(--space-2); min-height: calc(var(--tap-min) + 8px);
-  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-3); border-radius: calc(var(--r-lg) - 4px); color: var(--pill-text); text-align: left;
-  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out); }
-@media (hover: hover) { .tab[aria-selected='false']:hover { background: var(--highlight); } }
-.tab[aria-selected='true'] { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
-.tabGlyph { display: grid; flex: none; }
-.tabWords { display: grid; }
-.nowrap { white-space: nowrap; }
-.tabLabel { font: var(--type-button-sm); white-space: nowrap; }
-.tabDetail { font: var(--type-small); font-size: 0.875rem; opacity: 0.85; white-space: nowrap; }
-:global(html[data-classroom='true']) .tabLabel { font: var(--type-button); }
+/* Phones: the tabs fill the width (ui/Tabs fill="phone"), the actions take the whole width. */
 @media (max-width: 599px) {
   .go, .bands { width: 100%; }
   .go > button { width: 100%; }
-  .tabs { display: flex; width: 100%; }
-  .tab { flex: 1 1 0; min-width: 0; padding-inline: var(--space-2); }
-  .tabLabel, .tabDetail { white-space: normal; }
 }
-/* a narrow phone (or 200 % zoom): the mascot glyph gives its room to the words */
-@media (max-width: 359px) { .tabGlyph { display: none; } }
 
 /* the hero: the window on the game, its friend standing beside it on the hill */
 .hero { position: relative; display: flex; align-items: flex-end; padding-left: clamp(84px, 8vw, 128px); margin-bottom: calc(var(--space-2) + var(--edge-lg)); }

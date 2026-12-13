@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { Link } from 'react-router';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import type { GameDefinition } from '@/platform/catalog/catalog';
@@ -8,8 +7,11 @@ import { useLocale } from '@/platform/i18n/useLocale';
 import { CharacterRenderer, type CharacterId } from '@/engine-kit/characters/CharacterRenderer';
 import { ProgressBar } from '@/ui/Progress';
 import { GameScene, edgeOf, hasScene } from './gameArt';
-import { SlabTile, slabCover } from '@/screens/Welcome/GameTile';
-import tile from '@/screens/Welcome/GameTile.module.css';
+import { SlabTile, slabCover } from '@/ui/SlabTile';
+import { MetaList } from '@/ui/MetaList';
+import { Ribbon } from '@/ui/Ribbon';
+import { ButtonLink } from '@/ui/Button';
+import tile from '@/ui/SlabTile.module.css';
 import css from './GameTile.module.css';
 
 export interface GameTileProps {
@@ -38,7 +40,7 @@ function Crown() {
 /**
  * A game in the library (D-102, app plan §2 Library): the landing's tile (SlabTile), the same picture, colours, edge,
  * glass plate, round play disc and tilt. The whole tile launches the suggested level at once (a child's one tap, R5:
- * product owner); the plate adds a meta line and the progress. Two focus stops: the tile's play action, and „Detalii”
+ * product owner); under the title row the plate adds a row of facts and the progress. Two focus stops: the tile's play action, and „Detalii”
  * for the grown-ups (the game's page), a separate glass chip on the picture's top right, above the tile's action, not
  * inside it. A game not yet played on this device wears a small „Nou” ribbon; one with every level solved, a crown by
  * its title.
@@ -60,21 +62,23 @@ export function GameTile({ game, target, levels, progress, index, fresh = false,
         aria-describedby={taglineId} onClick={() => onLaunch(target.id)} />}
       extras={<>
         {/* outside the plate: the plate's backdrop-filter would make it the containing block of anything placed in it */}
-        {fresh && <span className={css.ribbon}>{t('card.fresh')}</span>}
-        <Link to={`/jocuri/${game.id}/`} className={css.details} aria-label={t('card.details', { title })}>{t('card.detailsShort')}</Link>
+        {fresh && <Ribbon className={css.ribbon}>{t('card.fresh')}</Ribbon>}
+        <ButtonLink to={`/jocuri/${game.id}/`} variant="glass" size="sm" className={css.details} aria-label={t('card.details', { title })}>{t('card.detailsShort')}</ButtonLink>
+      </>}
+      rows={<>
+        <MetaList items={meta} className={css.small} />
+        {'completed' in progress && (
+          <span className={css.progress}>
+            <ProgressBar value={progress.completed} max={progress.total} showValue
+              label={t('card.progress', { done: progress.completed, total: progress.total })} />
+          </span>
+        )}
       </>}>
       <h2 className={clsx(tile.title, css.title)}>
         {title}
         {complete && <><Crown /><span className="visually-hidden">{t('card.allDone')}</span></>}
       </h2>
       <p id={taglineId} className={clsx(tile.tagline, css.small)}>{p(game.tagline)}</p>
-      <ul className={clsx(tile.chips, css.small)}>{meta.map((m) => <li key={m}>{m}</li>)}</ul>
-      {'completed' in progress && (
-        <span className={css.progress}>
-          <ProgressBar value={progress.completed} max={progress.total} showValue
-            label={t('card.progress', { done: progress.completed, total: progress.total })} />
-        </span>
-      )}
     </SlabTile>
   );
 }

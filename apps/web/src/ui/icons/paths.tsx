@@ -35,6 +35,7 @@ export const ICONS = {
   contrast: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" data-fill /></>,
   map: <><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z" /><path d="M9 4.5v13" /><path d="M15 6.5v13" /></>,
   gate: <><path d="M4.5 20V6" /><path d="M19.5 20V6" /><path d="M4.5 9h15" /><path d="M4.5 16h15" /><path d="M9.5 9v7" /><path d="M14.5 9v7" /></>,
+  mail: <><rect x="3.5" y="6" width="17" height="12" rx="2.5" /><path d="m4.5 7.5 7.5 5.5 7.5-5.5" /></>,
   globe: <><circle cx="12" cy="12" r="8" /><path d="M4 12h16" /><path d="M12 4c2.4 2.3 3.5 5 3.5 8s-1.1 5.7-3.5 8c-2.4-2.3-3.5-5-3.5-8s1.1-5.7 3.5-8z" /></>,
   'chevron-down': <path d="M6.5 9.5 12 15l5.5-5.5" />,
   info: <><circle cx="12" cy="12" r="8" /><path d="M12 11v5" /><path d="M12 7.8h0" /></>,

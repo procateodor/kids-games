@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { acceptInvitation, AuthError, getInvitation, rejectInvitation, type AuthFailure } from '@/platform/session/authApi';
 import { useSession } from '@/platform/session/sessionStore';
 import { Button } from '@/ui/Button';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
+import { TextLink } from '@/ui/TextLink';
+import { Panel } from '@/ui/Panel';
 import { failureOf } from './failure';
 import css from './account.module.css';
 
@@ -39,17 +41,16 @@ export function Invitation() {
       {gone && <StatusBanner tone="info">{t('invitation.gone')}</StatusBanner>}
       {declined && <StatusBanner tone="info">{t('invitation.declined')}</StatusBanner>}
       {inv.data && !declined && (
-        <section className={css.section} aria-labelledby="inv-q">
-          <h2 id="inv-q" className={css.sectionTitle}>{inv.data.organizationName}</h2>
+        <Panel title={inv.data.organizationName}>
           <p>{t('invitation.body', { school: inv.data.organizationName, role: t(`school.roles.${inv.data.role === 'admin' ? 'admin' : 'teacher'}`) })}</p>
           <p className={css.note}>{t('invitation.note')}</p>
           <div className={css.row}>
             <Button onClick={() => void answer(true)}>{t('invitation.accept')}</Button>
             <Button variant="quiet" onClick={() => void answer(false)}>{t('invitation.decline')}</Button>
           </div>
-        </section>
+        </Panel>
       )}
-      <p><Link className={css.link} to="/cont">{t('home.title')}</Link></p>
+      <p><TextLink to="/cont">{t('home.title')}</TextLink></p>
     </>
   );
 }

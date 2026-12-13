@@ -1,0 +1,4 @@
+/* A friend's head in a tinted circle (MascotDisc.tsx). The tint is a semantic variable set inline (--_tint). */
+.disc { position: relative; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--_tint); }
+.sized { width: var(--_size); height: var(--_size); }
+.clip { overflow: hidden; }

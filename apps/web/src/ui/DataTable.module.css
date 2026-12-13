@@ -1,0 +1,9 @@
+/* DataTable (doc 22): the adult pages' one table. The wrapper scrolls sideways on a narrow screen. */
+.scroller { max-width: 100%; overflow-x: auto; border-radius: var(--r-sm); }
+.scroller:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
+.table { width: 100%; border-collapse: collapse; font: var(--type-body); color: var(--text-primary); }
+.caption { caption-side: top; text-align: start; font: var(--type-label); padding-bottom: var(--space-2); }
+.table th, .table td { text-align: start; padding: var(--space-2); border-bottom: var(--border-width) solid var(--border-subtle); vertical-align: middle; }
+.table thead th { font: var(--type-label); color: var(--text-secondary); vertical-align: bottom; }
+.table tbody th { font: var(--type-label); color: var(--text-primary); }
+.table[data-valign='top'] tbody th, .table[data-valign='top'] tbody td { vertical-align: top; }

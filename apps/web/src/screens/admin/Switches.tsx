@@ -5,6 +5,7 @@ import { FLAG_KEYS, type FeatureFlags } from '@poiana/shared';
 import { adminSetSwitches, adminSwitches } from '@/platform/api/client';
 import type { AuthFailure } from '@/platform/session/authApi';
 import { Button } from '@/ui/Button';
+import { DataTable } from '@/ui/DataTable';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { Modal } from '@/ui/overlays/Modal';
 import { failureOf } from '../account/failure';
@@ -32,18 +33,15 @@ export function Switches() {
       <ErrorBanner failure={failure ?? (q.error ? failureOf(q.error) : null)} />
       {news && <StatusBanner>{news}</StatusBanner>}
       {q.data && (
-        <table className={css.table}>
-          <thead><tr><th scope="col">{t('admin.switches.name')}</th><th scope="col">{t('admin.switches.state')}</th><th scope="col"><span className="visually-hidden">{t('admin.switches.change')}</span></th></tr></thead>
-          <tbody>
-            {FLAG_KEYS.map((k) => (
-              <tr key={k} data-testid={`switch-${k}`} data-on={q.data.flags[k] ? 'true' : 'false'}>
-                <th scope="row"><span className={css.code}>{k}</span><div>{t(`admin.switches.about.${k}`)}</div></th>
-                <td>{q.data.flags[k] ? t('admin.switches.on') : t('admin.switches.off')}</td>
-                <td><Button variant="secondary" onClick={() => setPending({ key: k, to: !q.data.flags[k] })}>{q.data.flags[k] ? t('admin.switches.turnOff') : t('admin.switches.turnOn')}</Button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable label={t('admin.switches.title')} verticalAlign="top" rows={FLAG_KEYS} rowKey={(k) => k}
+          rowProps={(k) => ({ 'data-testid': `switch-${k}`, 'data-on': q.data.flags[k] ? 'true' : 'false' })}
+          columns={[
+            { id: 'name', header: t('admin.switches.name'), rowHeader: true, cell: (k) => <><span className={css.code}>{k}</span><div>{t(`admin.switches.about.${k}`)}</div></> },
+            { id: 'state', header: t('admin.switches.state'), cell: (k) => (q.data.flags[k] ? t('admin.switches.on') : t('admin.switches.off')) },
+            { id: 'change', header: t('admin.switches.change'), hiddenHeader: true, cell: (k) => (
+              <Button variant="secondary" onClick={() => setPending({ key: k, to: !q.data.flags[k] })}>{q.data.flags[k] ? t('admin.switches.turnOff') : t('admin.switches.turnOn')}</Button>
+            ) },
+          ]} />
       )}
       <Modal open={!!pending} onClose={() => setPending(null)} role="alertdialog" title={t('admin.switches.confirmTitle', { name: pending?.key ?? '' })}
         footer={<><Button variant="quiet" autoFocus onClick={() => setPending(null)}>{t('classes.cancel')}</Button>

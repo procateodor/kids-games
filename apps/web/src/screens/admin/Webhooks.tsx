@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { adminWebhooks } from '@/platform/api/client';
 import { ChoiceList } from '@/ui/adult/ChoiceList';
+import { DataTable } from '@/ui/DataTable';
 import { ErrorBanner } from '@/ui/adult/ErrorBanner';
 import { failureOf } from '../account/failure';
 import { StaffOnly } from './StaffOnly';
@@ -20,17 +21,13 @@ export function Webhooks() {
       <ChoiceList name="which" columns legend={t('admin.webhooks.filter')} value={which} onChange={setWhich}
         choices={[{ value: 'all', label: t('admin.webhooks.all') }, { value: 'unprocessed', label: t('admin.webhooks.unprocessed') }]} />
       {q.data && (q.data.events.length ? (
-        <table className={css.table}>
-          <thead><tr><th scope="col">{t('admin.webhooks.received')}</th><th scope="col">{t('admin.webhooks.type')}</th><th scope="col">{t('admin.webhooks.processed')}</th><th scope="col">Id</th></tr></thead>
-          <tbody>
-            {q.data.events.map((e) => (
-              <tr key={e.id} data-testid="webhook-event">
-                <td>{fmt(e.receivedAt)}</td><td><span className={css.code}>{e.type}</span></td>
-                <td>{e.processedAt ? fmt(e.processedAt) : t('admin.webhooks.notYet')}</td><td><span className={css.code}>{e.id}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable label={t('admin.webhooks.title')} verticalAlign="top" rows={q.data.events} rowKey={(e) => e.id} rowProps={() => ({ 'data-testid': 'webhook-event' })}
+          columns={[
+            { id: 'received', header: t('admin.webhooks.received'), cell: (e) => fmt(e.receivedAt) },
+            { id: 'type', header: t('admin.webhooks.type'), cell: (e) => <span className={css.code}>{e.type}</span> },
+            { id: 'processed', header: t('admin.webhooks.processed'), cell: (e) => (e.processedAt ? fmt(e.processedAt) : t('admin.webhooks.notYet')) },
+            { id: 'id', header: 'Id', cell: (e) => <span className={css.code}>{e.id}</span> },
+          ]} />
       ) : <p>{t('admin.webhooks.empty')}</p>)}
     </StaffOnly>
   );

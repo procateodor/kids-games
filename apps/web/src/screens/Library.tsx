@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import clsx from 'clsx';
 import { availableGrades, availableSubjects, filterGames, getGame, getLevel, hasActiveFilter, levelIndex, levelsOf, matchingLevels, type GameDefinition } from '@/platform/catalog/catalog';
 import type { LevelIndexEntry } from '@/platform/catalog/types';
 import { competencyOptions } from '@/platform/catalog/competencies';
@@ -18,7 +17,7 @@ import { EmptyState } from '@/ui/EmptyState';
 import { ClassroomPrompt } from '@/ui/ClassroomPrompt';
 import { Button, IconButton } from '@/ui/Button';
 import { hasMascotHead, MascotHead } from '@/ui/scenery/MascotHead';
-import glass from '@/ui/scenery/glass.module.css';
+import { Card } from '@/ui/Card';
 import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
 import { useLibraryFilters } from './Library/useLibraryFilters';
 import { GameTile } from './Library/GameTile';
@@ -84,13 +83,13 @@ function ContinuePlate({ game, target, onLaunch }: { game: GameDefinition; targe
   const title = p(game.title);
   const head = hasMascotHead(game.mascot) ? game.mascot : undefined;
   return (
-    <section className={clsx(glass.glass, glass.plate, css.continue)} data-testid="continue-card" aria-labelledby="continue-h">
+    <Card as="section" material="glass" className={css.continue} data-testid="continue-card" aria-labelledby="continue-h">
       {head && <MascotHead who={head} size={52} className={css.head} />}
       <div className={css.words}>
         <p className={css.eyebrow}>{t('continue.eyebrow')}</p>
         <h2 id="continue-h" className={css.continueTitle}>{title} · {t('common:level.short', { order: target.order })}</h2>
       </div>
       <IconButton variant="sun" size="lg" icon="play" aria-label={t('continue.label', { title, order: target.order })} onClick={() => onLaunch(target.id)} />
-    </section>
+    </Card>
   );
 }

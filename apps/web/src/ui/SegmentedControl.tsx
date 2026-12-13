@@ -14,7 +14,11 @@ export interface SegmentOption<T extends string> { value: T; label: string; lang
  * Segments are at least 56 px (72 in classroom mode); words never hyphenate (D-102: „Lumi-nos” on a phone); four
  * options on a screen under 420 px wide sit in a 2 × 2 grid.
  */
-export function SegmentedControl<T extends string>({ value, options, onChange, label, unit = 'px', showLabel = false, helper }: {
+export function SegmentedControl<T extends string>({ value, options, onChange, label, unit = 'px', showLabel = false, helper, layout = 'row', className }: {
+  /** `stacked`: each option's icon above its words (the library's age choice). */
+  layout?: 'row' | 'stacked';
+  /** On the option group (the capsule). */
+  className?: string;
   value: T; options: SegmentOption<T>[]; onChange: (v: T) => void; label: string; unit?: 'px' | 'stage';
   showLabel?: boolean; helper?: string;
 }) {
@@ -30,7 +34,7 @@ export function SegmentedControl<T extends string>({ value, options, onChange, l
   };
   const group = (
     <div role="radiogroup" aria-label={showLabel ? undefined : label} aria-labelledby={showLabel ? `${id}-l` : undefined}
-      aria-describedby={helper ? `${id}-h` : undefined} className={clsx(css.group, unit === 'stage' && css.stage)} data-count={options.length}>
+      aria-describedby={helper ? `${id}-h` : undefined} className={clsx(css.group, unit === 'stage' && css.stage, layout === 'stacked' && css.stacked, className)} data-count={options.length}>
       {options.map((o, i) => (
         <button key={o.value} ref={(el) => { refs.current[i] = el; }} type="button" role="radio"
           aria-checked={o.value === value} tabIndex={o.value === value ? 0 : -1}

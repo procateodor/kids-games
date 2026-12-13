@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { levelIndex } from '@/platform/catalog/catalog';
-import { ChildHand } from './ChildHand';
+import { ChildHand } from '@/ui/scenery/ChildHand';
 import { Backdrop, KeyFace, Mascot, NumberBlock, Paw, Shadow, Sparkle, Sprite, StickerDisc, v } from './sceneParts';
 import css from './scenes.module.css';
 

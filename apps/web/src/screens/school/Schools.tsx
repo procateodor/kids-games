@@ -3,13 +3,15 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import { ApiError, fetchOrgs, NetworkError } from '@/platform/api/client';
 import { createSchool, type AuthFailure } from '@/platform/session/authApi';
 import { useSession } from '@/platform/session/sessionStore';
 import { Button } from '@/ui/Button';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { FormTextField } from '@/ui/adult/formBindings';
+import { TextLink } from '@/ui/TextLink';
+import { Panel } from '@/ui/Panel';
 import { failureOf } from '../account/failure';
 import { schoolForm } from '../account/forms';
 import css from '../account/account.module.css';
@@ -42,28 +44,26 @@ export function Schools() {
       <ErrorBanner failure={list.error instanceof NetworkError ? 'network' : failure} />
       {unverified ? <StatusBanner tone="info">{t('classes.unverified')}</StatusBanner> : (
         <>
-          <section className={css.section} aria-labelledby="sch-list">
-            <h2 id="sch-list" className={css.sectionTitle}>{t('school.list')}</h2>
+          <Panel title={t('school.list')}>
             {list.isPending && <p className={css.note}>{t('classes.loading')}</p>}
             {list.isSuccess && orgs.length === 0 && <p className={css.note}>{t('school.none')}</p>}
             <ul className={css.sessions}>
               {orgs.map((o) => (
                 <li key={o.id} className={css.session} data-testid="school-row">
                   <span><strong>{o.name}</strong> · {t(`school.roles.${o.role}`)}</span>
-                  <Link className={css.link} to={`/scoala/${o.id}`} aria-label={t('school.openNamed', { name: o.name })}>{t('school.open')}</Link>
+                  <TextLink to={`/scoala/${o.id}`} aria-label={t('school.openNamed', { name: o.name })}>{t('school.open')}</TextLink>
                 </li>
               ))}
             </ul>
-          </section>
-          <section className={css.section} aria-labelledby="sch-new">
-            <h2 id="sch-new" className={css.sectionTitle}>{t('school.new')}</h2>
+          </Panel>
+          <Panel title={t('school.new')}>
             <p className={css.note}>{t('school.newNote')}</p>
             {limit && <p className={css.note} data-testid="school-limit">{t('school.limit')}</p>}
             <form className={css.form} onSubmit={(e) => void onCreate(e)} noValidate>
               <FormTextField control={form.control} name="name" label={t('school.name')} maxLength={80} autoComplete="organization" />
               <div><Button type="submit" disabled={form.formState.isSubmitting}>{t('school.create')}</Button></div>
             </form>
-          </section>
+          </Panel>
         </>
       )}
     </>

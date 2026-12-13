@@ -1,6 +1,7 @@
 /* The not-found screen (D-102): a full-height glade with the error panel on a frosted plate. */
 .full { min-height: calc(100svh - var(--space-8)); justify-content: center; }
-.plate { width: min(560px, 100%); margin: 0 auto; }
+/* a glass Card without its own padding: the error panel brings its own (the doubled class outweighs the card's) */
+.plate.plate { width: min(560px, 100%); margin: 0 auto; padding: 0; }
 .plate > * { margin-block: 0; }
 @media (max-width: 599px) { .full { min-height: calc(100svh - 68px - var(--space-7) - env(safe-area-inset-bottom)); } }
 /* short landscape phones: the plate may sit over the hills, so the sentence and the way back stay on the first screen */

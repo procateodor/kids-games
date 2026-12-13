@@ -4,16 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
-import { Icon } from '@/ui/icons/Icon';
-import { buttonClass } from '@/ui/Button';
+import { ButtonLink } from '@/ui/Button';
+import { Section } from '@/ui/page/Section';
+import { PageDots } from '@/ui/PageDots';
+import { SkipLink } from '@/ui/SkipLink';
 import { PlayPauseButton, playPauseCorner } from '@/ui/PlayPause';
 import { games, levelIndex, levelsOf } from '@/platform/catalog/catalog';
 import { GameTile } from './Welcome/GameTile';
 import { Diorama, DIORAMA_PERIOD, loadDioramas } from './Welcome/Diorama';
 import { edgeOf } from './Library/gameArt';
-import { useInView, useStagedMount } from './Welcome/motion';
+import { useInView, useStagedMount } from '@/ui/scenery/motion';
 import { Hero } from './Welcome/Hero';
-import { Hills } from './Welcome/Hills';
+import { Hills } from '@/ui/scenery/Hills';
 import { Footer } from './Welcome/Footer';
 import { News } from './Welcome/News';
 import { MeadowDecor, MeadowGround } from './Welcome/MeadowDecor';
@@ -157,14 +159,6 @@ export function Welcome() {
     else hit.setAttribute('data-lift', '');
     lifted.current = { el: hit, timer: window.setTimeout(() => { hit.removeAttribute('data-lift'); lifted.current = null; }, 900) };
   };
-  /** The skip link moves focus to the headline without touching the address (the router owns it). */
-  const skip = (e: MouseEvent<HTMLAnchorElement>) => {
-    const title = document.getElementById('welcome-title');
-    if (!title) return;
-    e.preventDefault();
-    title.tabIndex = -1;
-    title.focus();
-  };
   const [adultsRef, adultsShown] = useInView<HTMLElement>();
   // On phones „Ce exersează copiii” is a row to swipe; the row then takes keyboard focus, so it can be scrolled without a pointer,
   // and the dots under it follow the card in view (and take a tap to another card).
@@ -194,7 +188,7 @@ export function Welcome() {
 
   return (
     <div className={css.root}>
-      <a className={css.skip} href="#welcome-title" onClick={skip}>{t('welcome.skip')}</a>
+      <SkipLink target="welcome-title">{t('welcome.skip')}</SkipLink>
       <main className={css.page}>
         <Hero onEnter={enter} onNavigate={markSeen} />
         {stage > 0 && <div className={css.meadow}>
@@ -202,12 +196,9 @@ export function Welcome() {
         <MeadowDecor />
         <div className={css.main}>
         {/* ---------- Games ---------- */}
-        <section id="jocuri" ref={gamesRef} className={css.section} data-reveal data-shown={gamesShown || undefined} aria-labelledby="games-title">
-          <header className={css.sectionHead}>
-            <p className={css.eyebrow} style={{ '--_tint': 'var(--violet-100)', '--_ink': 'var(--violet-700)' } as CSSProperties}>{t('welcome.gamesEyebrow')}</p>
-            <h2 id="games-title" className={css.h2}>{t('welcome.gamesTitle')}</h2>
-            <p className={css.sectionLead}>{t('welcome.gamesLead')}</p>
-          </header>
+        <Section id="jocuri" ref={gamesRef} className={css.section} data-reveal data-shown={gamesShown || undefined} titleId="games-title"
+          size="lg" align="center" headClassName={css.head} ink="--violet-700" tint="--violet-100"
+          overline={t('welcome.gamesEyebrow')} title={t('welcome.gamesTitle')} lead={t('welcome.gamesLead')}>
           <div className={css.tiles}>
             {ordered.map((g, i) => {
               const ages = [...new Set(g.bands.map((b) => b.ageBand))].map((a) => t(`common:age.${a}`));
@@ -221,8 +212,8 @@ export function Welcome() {
               chips={[t('common:count.sticker', { count: PARADE.length })]} face="--ear-pink" edge="--dir-left" scene={<Diorama kind="album" />} period={DIORAMA_PERIOD.album} onOpen={markSeen} />
           </div>
           {/* the whole library, centred under the tiles (product owner) */}
-          <Link to="/jocuri/" className={`${buttonClass('secondary', 'md')} ${css.allGames}`} onClick={markSeen}>{t('welcome.gamesAll')}<Icon name="next" size={20} /></Link>
-        </section>
+          <ButtonLink to="/jocuri/" variant="secondary" iconEnd="next" className={css.allGames} onClick={markSeen}>{t('welcome.gamesAll')}</ButtonLink>
+        </Section>
         </div>
         {/* the band's own foot: its grass texture runs on behind the hills (R5) */}
         <Hills above="transparent" below="var(--violet-700)" layers={['var(--violet-300)', 'var(--violet-500)']} stars />
@@ -231,8 +222,10 @@ export function Welcome() {
 
         {/* ---------- Sticker parade: a classroom washing line across a violet band; two rows slide opposite ways (one on
              phones); a tap stops it, so does the pause button (WCAG 2.2.2) and, for a mouse, hovering ---------- */}
-        <section ref={paradeRefs} className={`${css.section} ${css.parade}`} data-reveal data-shown={paradeShown || undefined}
-          data-live={paradeInView || undefined} data-paused={paused || undefined} aria-labelledby="parade-title"
+        <Section ref={paradeRefs} className={`${css.section} ${css.parade}`} data-reveal data-shown={paradeShown || undefined}
+          data-live={paradeInView || undefined} data-paused={paused || undefined} titleId="parade-title"
+          size="lg" align="center" tone="scene" headClassName={css.head}
+          overline={t('welcome.paradeEyebrow')} title={t('welcome.paradeTitle', { levels: t('common:count.level', { count: levelIndex.length }) })}
           style={{ '--_band-a': 'var(--violet-700)', '--_band-b': 'var(--violet-500)', '--_line': 'var(--wood-400)' } as CSSProperties}>
           <span className={css.sparkles} aria-hidden="true">
             {SPARKLES.map(([x, y, sz], i) => (
@@ -243,10 +236,6 @@ export function Welcome() {
               </span>
             ))}
           </span>
-          <header className={css.sectionHead}>
-            <p className={`${css.eyebrow} ${css.eyebrowGlass}`}>{t('welcome.paradeEyebrow')}</p>
-            <h2 id="parade-title" className={`${css.h2} ${css.onBand}`}>{t('welcome.paradeTitle', { levels: t('common:count.level', { count: levelIndex.length }) })}</h2>
-          </header>
           {/* a tap on the band is for fingers (the band is hidden from assistive tech); the pause button is the keyboard's way.
                On phones the line runs between two posts. */}
           <div className={css.band}>
@@ -272,7 +261,7 @@ export function Welcome() {
           </div>
           {/* play/pause at the band's bottom right, inset from the window's edge: the hero's disc, in the same place (product owner) */}
           <PlayPauseButton stopped={paused} pressed={paused} label={t('welcome.paradePause')} className={`${playPauseCorner} ${css.pause}`} onClick={() => setPaused((p) => !p)} />
-        </section>
+        </Section>
         <Hills above="var(--violet-500)" below="var(--surface-page)" layers={['var(--violet-300)']} flip />
         </>}
 
@@ -280,11 +269,9 @@ export function Welcome() {
         <Aurora />
         <div className={css.main}>
         {/* ---------- For grown-ups ---------- */}
-        <section ref={adultsRef} className={css.section} data-reveal data-shown={adultsShown || undefined} aria-labelledby="adults-title">
-          <header className={css.sectionHead}>
-            <p className={css.eyebrow} style={{ '--_tint': 'var(--success-tint)', '--_ink': 'var(--success-ink)' } as CSSProperties}>{t('welcome.adultsEyebrow')}</p>
-            <h2 id="adults-title" className={css.h2}>{t('welcome.adultsTitle')}</h2>
-          </header>
+        <Section ref={adultsRef} className={css.section} data-reveal data-shown={adultsShown || undefined} titleId="adults-title"
+          size="lg" align="center" headClassName={css.head} ink="--success-ink" tint="--success-tint"
+          overline={t('welcome.adultsEyebrow')} title={t('welcome.adultsTitle')}>
           <ul className={css.benefits}>
             {BENEFITS.map(([Art, key, title, tint, g1, g2], i) => (
               <TiltCard key={key} className={css.card} style={{ '--_i': i, '--_tint': `var(${tint})`, '--_g1': `var(${g1})`, '--_g2': `var(${g2})` } as CSSProperties}>
@@ -295,7 +282,7 @@ export function Welcome() {
               </TiltCard>
             ))}
           </ul>
-        </section>
+        </Section>
 
 
         </div>
@@ -312,12 +299,9 @@ export function Welcome() {
         <div className={css.main}>
         {/* ---------- „Ce exersează copiii”: three of the games at a glance, each card a way into its game (no promises
              of future subjects, and no „new” label for games already in the Games section) ---------- */}
-        <section ref={comingRef} className={css.section} data-reveal data-shown={comingShown || undefined} aria-labelledby="coming-title">
-          <header className={css.sectionHead}>
-            <p className={css.eyebrow} style={{ '--_tint': 'var(--sun-100)', '--_ink': 'var(--warning-ink)' } as CSSProperties}>{t('welcome.comingEyebrow')}</p>
-            <h2 id="coming-title" className={css.h2}>{t('welcome.comingTitle')}</h2>
-            <p className={css.sectionLead}>{t('welcome.comingLead')}</p>
-          </header>
+        <Section ref={comingRef} className={css.section} data-reveal data-shown={comingShown || undefined} titleId="coming-title"
+          size="lg" align="center" headClassName={css.head} ink="--warning-ink" tint="--sun-100"
+          overline={t('welcome.comingEyebrow')} title={t('welcome.comingTitle')} lead={t('welcome.comingLead')}>
           {/* a row that scrolls sideways on phones must take keyboard focus to be scrolled without a pointer (WCAG 2.1.1) */}
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
           <ul ref={comingRow} className={css.coming} tabIndex={comingSwipe ? 0 : undefined} aria-labelledby={comingSwipe ? 'coming-title' : undefined}
@@ -337,19 +321,15 @@ export function Welcome() {
           {/* where the row is: one dot per card, the current one long; a dot is named after its card and shows it; the
                group's name says what the dots are for */}
           {comingSwipe && (
-            <div className={css.dots} role="group" aria-label={t('welcome.comingDots')}>
-              {COMING.map(([id], i) => (
-                <button key={id} type="button" aria-label={p(games.find((g) => g.id === id)?.title ?? { ro: id, en: id })} aria-current={i === comingAt || undefined}
-                  onClick={() => showComing(i)} />
-              ))}
-            </div>
+            <PageDots className={css.dots} count={COMING.length} value={comingAt} onChange={showComing} label={t('welcome.comingDots')}
+              labelFor={(i) => { const id = COMING[i]![0]; return p(games.find((g) => g.id === id)?.title ?? { ro: id, en: id }); }} />
           )}
-        </section>
+        </Section>
 
         {/* ---------- News: same heading style as the section above; the sign-up form, nothing sent or kept (D-098).
              Not in the account build, which has its own adult pages (D-100). ---------- */}
         {import.meta.env.VITE_PLATFORM !== 'on' && (
-          <News head={{ section: css.sectionHead, eyebrow: css.eyebrow, h2: css.h2, lead: css.sectionLead }} />
+          <News />
         )}
         </div>
         </div>}

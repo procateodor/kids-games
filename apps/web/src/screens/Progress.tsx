@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { games, levelIndex, levelsOf } from '@/platform/catalog/catalog';
@@ -20,7 +20,9 @@ import { LevelNode } from '@/ui/LevelNode';
 import { LevelTable, shortDate } from '@/ui/LevelTable';
 import { Card } from '@/ui/Card';
 import { Page, Section } from '@/ui/page/Page';
-import { hasMascotHead, MascotHead } from '@/ui/scenery/MascotHead';
+import { MascotDisc } from '@/ui/MascotDisc';
+import { Callout } from '@/ui/Callout';
+import { LazyMenu } from '@/ui/lazy';
 import { CompetencyCoverage } from '@/ui/CompetencyCoverage';
 import { TroubleList, type TroubleItem } from '@/ui/TroubleList';
 import { ResetDialog } from '@/ui/ResetDialog';
@@ -52,7 +54,6 @@ export function Progress() {
   const [confirm, setConfirm] = useState(false);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [plate, setPlate] = useState<{ levelId: string; text: string } | null>(null);
-  const [menu, setMenu] = useState(false);
   const [dropped] = useState(() => { const show = outboxNotice.dropped && !droppedShown; if (show) droppedShown = true; return show; });
   const [corrupt] = useState(() => { const show = !corruptShown && storageStatus.corrupt.has(PROGRESS_KEY); if (show) corruptShown = true; return show; });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -83,7 +84,6 @@ export function Progress() {
       header: (c) => t(`csv.${c}`), gameTitle: (id) => p(getGameTitle(id)), levelTitle: (l) => p(l.title),
     });
     downloadCsv(text);
-    setMenu(false);
   };
   const selectNode = (levelId: string, order: number) => {
     const lp = state.levels[levelId];
@@ -143,7 +143,8 @@ export function Progress() {
                   <Card as="section" key={game.id} className={css.game} aria-labelledby={`report-${game.id}`} data-testid={`report-${game.id}`}>
                     <div className={css.gameHead}>
                       <h2 id={`report-${game.id}`} className={css.h2}>
-                        <span className={css.mascot} aria-hidden="true" style={{ '--_tint': `var(--${game.mascot === 'tup' ? 'status-success-bg' : game.mascot === 'martinel' ? 'status-retry-bg' : 'selected-bg'})` } as CSSProperties}>{head(game.mascot)}</span>
+                        <MascotDisc who={game.mascot} size={56} headSize={44} tint={TINT[game.mascot] ?? '--selected-bg'}
+                          fallback={<CharacterRenderer character={game.mascot as CharacterId} size={44} />} />
                         {p(game.title)}
                       </h2>
                       <span className={css.meta}>{t('summary.levels')}: {t('summary.levelsValue', { done, total: levels.length })}</span>
@@ -160,7 +161,7 @@ export function Progress() {
                         );
                       })}
                     </ol>
-                    <div aria-live="polite">{plate && levels.some((l) => l.id === plate.levelId) && <p className={css.plate} data-testid="strip-plate">{plate.text}</p>}</div>
+                    <div aria-live="polite">{plate && levels.some((l) => l.id === plate.levelId) && <Callout tone="plate" live={false} data-testid="strip-plate">{plate.text}</Callout>}</div>
                     {rows.length > 0 && (
                       <>
                         <div className={css.table}>
@@ -183,13 +184,8 @@ export function Progress() {
                 <Button size="md" variant="quiet" onClick={() => window.print()}>{t('actions.print')}</Button>
               </div>
               <div className={css.exportMenu}>
-                <Button size="md" variant="quiet" iconEnd="chevron-down" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>{t('actions.export')}</Button>
-                {menu && (
-                  <div className={css.menu} role="group">
-                    <Button size="md" variant="quiet" onClick={exportReport}>{t('actions.csv')}</Button>
-                    <Button size="md" variant="quiet" onClick={() => { setMenu(false); window.print(); }}>{t('actions.print')}</Button>
-                  </div>
-                )}
+                <LazyMenu label={t('actions.export')} variant="quiet" onAction={(id) => (id === 'csv' ? exportReport() : window.print())}
+                  items={[{ id: 'csv', label: t('actions.csv') }, { id: 'print', label: t('actions.print') }]} />
               </div>
               {local && <Button size="md" variant="destructive" icon="trash" onClick={() => setConfirm(true)} data-testid="report-reset">{t('actions.reset')}</Button>}
             </div>
@@ -201,9 +197,8 @@ export function Progress() {
   );
 }
 
-const head = (mascot: string) => hasMascotHead(mascot)
-  ? <MascotHead who={mascot} size={44} />
-  : <CharacterRenderer character={mascot as CharacterId} size={44} />;
+/** Each friend's disc tint on its report card. */
+const TINT: Record<string, string> = { tup: '--status-success-bg', martinel: '--status-retry-bg' };
 
 function getGameTitle(gameId: string) {
   return games.find((g) => g.id === gameId)?.title ?? { ro: gameId, en: gameId };

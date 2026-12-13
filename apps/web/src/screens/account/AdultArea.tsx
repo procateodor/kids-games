@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 import { AccountMenu } from '@/ui/adult/AccountMenu';
 import { AdultProviders } from '@/ui/adult/AdultProviders';
 import { useGate } from '@/platform/session/gate';
 import { useSession } from '@/platform/session/sessionStore';
 import { signOut } from '@/platform/session/signOut';
 import { showToast } from '@/ui/toastStore';
+import { TextLink } from '@/ui/TextLink';
 import { AdultGate } from './AdultGate';
 import css from './account.module.css';
 
@@ -46,7 +47,7 @@ export function AdultArea() {
     <AdultProviders>
       <div className={css.area}>
         <header className={css.bar}>
-          <Link className={css.link} to="/jocuri">{t('area.back')}</Link>
+          <TextLink to="/jocuri">{t('area.back')}</TextLink>
           <p className={css.barTitle}>{t('area.title')}</p>
           {open && profile && <AccountMenu name={profile.name} onAction={(id) => void onMenu(id)} />}
         </header>

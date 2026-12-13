@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useSearchParams } from 'react-router';
+import { Navigate, useSearchParams } from 'react-router';
 import { ApiError, approvePairing, fetchClasses, fetchChildren } from '@/platform/api/client';
 import { useSession } from '@/platform/session/sessionStore';
 import type { AuthFailure } from '@/platform/session/authApi';
@@ -11,6 +11,7 @@ import { Button } from '@/ui/Button';
 import { ChoiceList } from '@/ui/adult/ChoiceList';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { FormTextField } from '@/ui/adult/formBindings';
+import { TextLink } from '@/ui/TextLink';
 import { CLASSES_KEY } from './Classes';
 import { DEVICES_KEY } from './Devices';
 import { failureOf } from './failure';
@@ -61,18 +62,18 @@ export function Pair() {
       <p className={css.intro}>{t('pair.intro')}</p>
       <ErrorBanner failure={failure} />
       {paired && <StatusBanner>{t('pair.done', { name: paired.name, className: paired.className })}</StatusBanner>}
-      {problem && <div role="alert" className={css.problem}>{t(problem === 'code' ? 'pair.badCode' : 'pair.noTarget')}</div>}
+      {problem && <ErrorBanner message={t(problem === 'code' ? 'pair.badCode' : 'pair.noTarget')} />}
       {unverified ? <StatusBanner tone="info">{t('classes.unverified')}</StatusBanner> : (
         <form className={css.form} onSubmit={(e) => void onSubmit(e)} noValidate>
           <FormTextField control={form.control} name="code" label={t('pair.code')} helper={t('pair.codeHelper')} maxLength={7} autoComplete="off" />
           {classes.isSuccess && targets.length === 0
-            ? <p className={css.note}>{t('pair.noClasses')} <Link className={css.link} to="/cont/clase">{t('home.classesLink')}</Link></p>
+            ? <p className={css.note}>{t('pair.noClasses')} <TextLink to="/cont/clase">{t('home.classesLink')}</TextLink></p>
             : <ChoiceList legend={t('pair.target')} value={target} onChange={setTarget} choices={targets} />}
           <FormTextField control={form.control} name="name" label={t('pair.deviceName')} helper={t('pair.deviceNameHelper')} maxLength={40} autoComplete="off" />
           <div><Button type="submit" disabled={form.formState.isSubmitting}>{t('pair.approve')}</Button></div>
         </form>
       )}
-      <p><Link className={css.link} to="/cont/dispozitive">{t('devices.title')}</Link></p>
+      <p><TextLink to="/cont/dispozitive">{t('devices.title')}</TextLink></p>
     </>
   );
 }

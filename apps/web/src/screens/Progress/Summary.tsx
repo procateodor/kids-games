@@ -1,7 +1,7 @@
-import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProgressSummary as Summary } from '@/platform/progress/report';
-import { Icon, type IconName } from '@/ui/icons/Icon';
+import type { IconName } from '@/ui/icons/Icon';
+import { IconTile, type IconTileTone } from '@/ui/IconTile';
 import { shortDate } from '@/ui/LevelTable';
 import css from '../Progress.module.css';
 
@@ -11,20 +11,9 @@ function duration(ms: number, t: (k: 'duration.hours' | 'duration.minutes', o: R
   return total >= 60 ? t('duration.hours', { h: Math.floor(total / 60), m: total % 60 }) : t('duration.minutes', { m: total });
 }
 
-/** Semantic tint and ink pairs of the icon tiles. */
-const TINT: Record<string, string> = { info: 'status-info-bg', success: 'status-success-bg', brand: 'selected-bg', retry: 'status-retry-bg' };
-const INK: Record<string, string> = { info: 'status-info-text', success: 'status-success-text', brand: 'selected-text', retry: 'status-retry-text' };
-
 /** A summary tile in the landing's icon-tile style (D-098 „Pe scurt”): a tinted icon tile, the label, the value. */
-function Tile({ icon, tone, label, value, sub, testId }: { icon: IconName; tone: string; label: string; value: string; sub?: string; testId: string }) {
-  return (
-    <li className={css.tile} data-testid={testId} style={{ '--_tint': `var(--${TINT[tone]})`, '--_ink': `var(--${INK[tone]})` } as CSSProperties}>
-      <span className={css.tileIcon} aria-hidden="true"><Icon name={icon} size={26} /></span>
-      <span className={css.tileLabel}>{label}</span>
-      <span className={css.tileValue}>{value}</span>
-      {sub && <span className={css.tileSub}>{sub}</span>}
-    </li>
-  );
+function Tile({ testId, ...props }: { icon: IconName; tone: IconTileTone; label: string; value: string; sub?: string; testId: string }) {
+  return <IconTile as="li" data-testid={testId} {...props} />;
 }
 
 /** The four tiles of the report (doc 04 §8.2): counts and sums, never a score. */

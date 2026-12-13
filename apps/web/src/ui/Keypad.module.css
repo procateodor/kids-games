@@ -1,0 +1,12 @@
+/* Keypad (D-102): a 3 × 4 grid of 72 px slab keys that press down onto their edge. */
+.keypad { display: grid; grid-template-columns: repeat(3, 72px); gap: 0.875rem; padding-bottom: 6px; }
+.key { display: grid; place-items: center; width: 72px; height: 72px; font: var(--type-display); font-size: 2rem; line-height: 1; border-radius: var(--r-lg);
+  cursor: pointer; color: var(--quiet-label); background: var(--quiet-face);
+  box-shadow: 0 6px 0 var(--quiet-edge), var(--shadow-1), inset 0 0 0 1px var(--quiet-border);
+  transition: translate var(--dur-press) var(--ease-press), box-shadow var(--dur-press) var(--ease-press); }
+.key[data-kind='confirm'] { color: var(--action-label); background: var(--action-face); box-shadow: 0 6px 0 var(--action-edge), var(--shadow-1); }
+.key:active:not(:disabled) { translate: 0 4px; box-shadow: 0 2px 0 var(--quiet-edge), inset 0 0 0 1px var(--quiet-border); }
+.key[data-kind='confirm']:active:not(:disabled) { box-shadow: 0 2px 0 var(--action-edge); }
+.key:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 3px; }
+.key:disabled { color: var(--disabled-label); background: var(--disabled-face); box-shadow: 0 6px 0 var(--quiet-edge); cursor: not-allowed; }
+:global(html[data-theme='contrast']) .key { box-shadow: inset 0 0 0 2px var(--border-strong); }

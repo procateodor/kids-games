@@ -13,6 +13,7 @@ import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { PairingCode } from '@/ui/adult/PairingCode';
 import { Modal } from '@/ui/overlays/Modal';
 import { showToast } from '@/ui/toastStore';
+import { Panel } from '@/ui/Panel';
 import type { AuthFailure } from '@/platform/session/authApi';
 import { failureOf } from './failure';
 import { OfflinePackButton } from './components/OfflinePackButton';
@@ -75,18 +76,16 @@ export function Connect() {
     return (
       <>
         <h1 className={css.title}>{t('connect.title')}</h1>
-        <section className={css.section} aria-labelledby="con-paired">
-          <h2 id="con-paired" className={css.sectionTitle}>{t('connect.pairedTitle')}</h2>
+        <Panel title={t('connect.pairedTitle')}>
           <p data-testid="paired-class">{t('connect.pairedFor', { name: device.className })}</p>
           <p className={css.note}>{t('connect.pairedNote')}</p>
           <div><Button variant="secondary" onClick={() => setConfirm(true)}>{t('connect.disconnect')}</Button></div>
-        </section>
+        </Panel>
         {plus && (
-          <section className={css.section} aria-labelledby="con-pack">
-            <h2 id="con-pack" className={css.sectionTitle}>{t('pack.title')}</h2>
+          <Panel title={t('pack.title')}>
             <p className={css.note}>{t('pack.intro')}</p>
             <OfflinePackButton format={fmt} />
-          </section>
+          </Panel>
         )}
         <Modal open={confirm} onClose={() => setConfirm(false)} role="alertdialog" title={t('connect.disconnectTitle')}
           footer={<><Button variant="quiet" autoFocus onClick={() => setConfirm(false)}>{t('classes.cancel')}</Button>
@@ -104,8 +103,7 @@ export function Connect() {
       <p className={css.intro}>{t('connect.intro')}</p>
       <ErrorBanner failure={failure} />
       {signedIn ? <StatusBanner tone="info">{t('connect.signedIn')}</StatusBanner> : pairing ? (
-        <section className={css.section} aria-labelledby="con-code">
-          <h2 id="con-code" className={css.sectionTitle}>{t('connect.codeTitle')}</h2>
+        <Panel title={t('connect.codeTitle')}>
           <PairingCode code={pairing.code} url={url} label={t('connect.codeLabel')} />
           <ol className={css.steps}>
             <li>{t('connect.step1')}</li>
@@ -115,14 +113,13 @@ export function Connect() {
           {/* Doc 13 Phase 16 §11: the waiting state is the shell loader; success is the standard toast. */}
           <Loader delayMs={0} text={t(waitingNet ? 'connect.offline' : 'connect.waiting')} />
           <div><Button variant="quiet" onClick={() => setPairing(null)}>{t('classes.cancel')}</Button></div>
-        </section>
+        </Panel>
       ) : (
-        <section className={css.section} aria-labelledby="con-start">
-          <h2 id="con-start" className={css.sectionTitle}>{t('connect.startTitle')}</h2>
+        <Panel title={t('connect.startTitle')}>
           {expired && <StatusBanner tone="info">{t('connect.expired')}</StatusBanner>}
           <p className={css.note}>{t('connect.startNote')}</p>
           <div><Button onClick={() => void start()}>{t(expired ? 'connect.newCode' : 'connect.start')}</Button></div>
-        </section>
+        </Panel>
       )}
     </>
   );

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import clsx from 'clsx';
 import { bandOf, getGame, levelsOf, levelsOfBand, type GameDefinition } from '@/platform/catalog/catalog';
 import { competencyOptions } from '@/platform/catalog/competencies';
 import { useProgress } from '@/platform/progress/progressStore';
@@ -14,7 +13,8 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { audio } from '@/platform/audio/AudioManager';
 import { CharacterRenderer, type CharacterId } from '@/engine-kit/characters/CharacterRenderer';
 import { Page, Overline } from '@/ui/page/Page';
-import { Button } from '@/ui/Button';
+import { Button, ButtonLink } from '@/ui/Button';
+import { Tabs } from '@/ui/Tabs';
 import { Card } from '@/ui/Card';
 import { Chip } from '@/ui/Chip';
 import { Icon } from '@/ui/icons/Icon';
@@ -24,13 +24,11 @@ import { LevelTable } from '@/ui/LevelTable';
 import { ErrorPanel } from '@/ui/ErrorPanel';
 import { Hills } from '@/ui/scenery/Hills';
 import { hasMascotHead, MascotHead } from '@/ui/scenery/MascotHead';
-import glass from '@/ui/scenery/glass.module.css';
 import type { AgeBand } from '@/engine-kit/types';
 import { GameScene, edgeOf, hasScene, loadSceneMotion } from './Library/gameArt';
-import { BandTabs } from './GameDetails/BandTabs';
 import { LevelTrail } from './GameDetails/LevelTrail';
 import { WorldDecor } from './GameDetails/WorldDecor';
-import tile from './Welcome/GameTile.module.css';
+import tile from '@/ui/SlabTile.module.css';
 import css from './GameDetails.module.css';
 
 /**
@@ -77,15 +75,15 @@ export function GameDetails() {
 
   return (
     <Page scene="details" className={css.page} title={p(game.title)} lead={<span className={css.lead}>{p(game.tagline)}</span>}
-      overline={<Link to="/jocuri/" className={clsx(glass.glass, css.back)}><Icon name="back" size={20} />{t('back')}</Link>}
+      overline={<ButtonLink to="/jocuri/" variant="glass" size="sm" icon="back" className={css.back}>{t('back')}</ButtonLink>}
       actions={(
         <div className={css.go}>
           <Button variant="sun" size="lg" icon="play" onClick={() => launch(target)} data-testid="details-start">
             {t('startLevel', { order: targetLevel.order })}
           </Button>
           <div className={css.bands}>
-            <BandTabs idPrefix="band" panelId="band-panel" label={t('bandsLabel')} value={band} onChange={setBand}
-              tabs={game.bands.map((b, i) => ({
+            <Tabs idPrefix="band" panelId="band-panel" label={t('bandsLabel')} value={band} onChange={setBand} fill="phone"
+              items={game.bands.map((b, i) => ({
                 label: p(b.label), glyph: head(b.ageBand === '3-6' ? 'tup' : 'martinel'),
                 detail: `${t(`common:age.${b.ageBand}`)} · ${t('common:count.level', { count: levelsOfBand(game, i).length })}`,
               }))} />

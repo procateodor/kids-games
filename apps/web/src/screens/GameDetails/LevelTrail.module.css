@@ -49,8 +49,7 @@
 .gate[data-nudge] { animation: nudge 320ms var(--ease-out); }
 @keyframes nudge { 20% { translate: -3px 0; } 45% { translate: 3px 0; } 70% { translate: -2px 0; } 100% { translate: 0 0; } }
 .plate { position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; z-index: 6; width: max-content; max-width: 220px;
-  padding: var(--space-2) var(--space-3); border-radius: var(--r-md); background: var(--surface-card); box-shadow: var(--shadow-pop);
-  font: var(--type-small); color: var(--text-primary); text-align: center; pointer-events: none; }
+  text-align: center; pointer-events: none; }
 
 /* the child's hand taps the suggested stone (its fingertip on the stone's lower right), only while on screen */
 .hand { position: absolute; right: calc(var(--_n) * -0.46); bottom: calc(var(--_n) * -0.4); width: calc(var(--_n) * 0.76); rotate: -36deg;

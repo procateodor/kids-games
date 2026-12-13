@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate } from 'react-router';
+import { Navigate } from 'react-router';
 import type { DeviceSummary } from '@poiana/shared';
 import { fetchDevices, NetworkError, revokeDevice } from '@/platform/api/client';
 import { useSession } from '@/platform/session/sessionStore';
@@ -10,6 +10,8 @@ import { Button } from '@/ui/Button';
 import { DeviceList } from '@/ui/adult/DeviceList';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { Modal } from '@/ui/overlays/Modal';
+import { TextLink } from '@/ui/TextLink';
+import { Panel } from '@/ui/Panel';
 import { failureOf } from './failure';
 import css from './account.module.css';
 
@@ -37,12 +39,11 @@ export function Devices() {
       <p className={css.intro}>{t('devices.intro')}</p>
       <ErrorBanner failure={list.error instanceof NetworkError ? 'network' : failure} />
       {news && <StatusBanner>{news}</StatusBanner>}
-      <section className={css.section} aria-labelledby="dev-list">
-        <h2 id="dev-list" className={css.sectionTitle}>{t('devices.list')}</h2>
+      <Panel title={t('devices.list')}>
         {list.isPending ? <p className={css.note}>{t('classes.loading')}</p> : <DeviceList devices={list.data?.devices ?? []} onRevoke={setRevoking} format={fmt} />}
-        <p><Link className={css.link} to="/cont/asociaza">{t('devices.add')}</Link></p>
+        <p><TextLink to="/cont/asociaza">{t('devices.add')}</TextLink></p>
         <p className={css.note}>{t('devices.howTo')}</p>
-      </section>
+      </Panel>
       <Modal open={!!revoking} onClose={() => setRevoking(null)} role="alertdialog" title={t('devices.revokeTitle', { name: revoking?.name ?? '' })}
         footer={<><Button variant="quiet" autoFocus onClick={() => setRevoking(null)}>{t('classes.cancel')}</Button><Button variant="destructive" onClick={() => void confirm()}>{t('devices.revoke')}</Button></>}>
         <p>{t('devices.revokeBody')}</p>

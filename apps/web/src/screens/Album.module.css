@@ -13,14 +13,12 @@
   display: grid; gap: var(--space-5); min-width: 0; padding: var(--_pad); border-radius: var(--r-xl); color: var(--scene-text); box-shadow: var(--shadow-tile);
   background: radial-gradient(80% 60% at 18% 0%, var(--highlight), transparent 70%), linear-gradient(165deg, var(--surface-band-a), var(--surface-band-b)); }
 .band h2 { display: flex; align-items: center; gap: var(--space-3); margin: 0; font: var(--type-h2); text-shadow: 0 2px 14px var(--scene-shadow); }
-.head { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; overflow: hidden; background: var(--pill-bg); }
 
 /* the band's count of earned stickers („6/15”) after the game's name */
 .count { margin-left: auto; padding: 2px var(--space-3); border-radius: var(--r-pill); background: var(--pill-bg); color: var(--pill-text);
   font: var(--type-button-sm); text-shadow: none; font-variant-numeric: tabular-nums; }
-/* „nou!” on a sticker earned since the album was last opened: a small chip at the place's top right, never animated */
-.fresh { position: absolute; top: 8%; right: -4%; z-index: 1; padding: 0 var(--space-2); border-radius: var(--r-pill);
-  background: var(--selected-bg); color: var(--selected-text); font: var(--type-small); font-weight: 800; box-shadow: var(--shadow-1); rotate: 8deg; }
+/* „nou!” on a sticker earned since the album was last opened: a Ribbon at the place's top right, tilted, never animated */
+.fresh { top: 8%; right: -4%; z-index: 1; padding: 0 var(--space-2); rotate: 8deg; }
 
 /* the line: five places per line, eight on wide screens; phones swipe three at a time */
 .line { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(var(--_n), minmax(0, 1fr));
@@ -52,7 +50,7 @@
 
 /* the plate under the line: what the chosen place is, and the way to play it */
 .plateHost:empty, .dots { display: none; }
-.plate { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); width: fit-content; margin: 0 auto;
+.plate.plate { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); width: fit-content; margin: 0 auto;
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5); font-weight: 700; animation: plateIn var(--dur-slow) var(--ease-out); }
 .plate p { margin: 0; }
 @keyframes plateIn { from { opacity: 0; translate: 0 -8px; } }

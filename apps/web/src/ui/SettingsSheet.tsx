@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useSettings, CLASS_NAME_MAX } from '@/platform/settings/settingsStore';
@@ -12,6 +12,7 @@ import { Button } from './Button';
 import { LanguageSwitch } from './LanguageSwitch';
 import { ThemeSwitch } from './ThemeSwitch';
 import { Icon, type IconName } from './icons/Icon';
+import { IconTile, type IconTileTone } from './IconTile';
 import { audio } from '@/platform/audio/AudioManager';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { useOfflineStore } from '@/platform/offline/sw-register';
@@ -19,21 +20,14 @@ import { Diagnostics } from './Diagnostics';
 import { diagnosticsRequested } from '@/platform/perf/perf';
 import css from './SettingsSheet.module.css';
 
-/** The icon tiles' semantic tint and ink (inline: one rule fewer per tone in the stylesheet). */
-const pair = (bg: string, ink: string) => ({ '--_tint': `var(--${bg})`, '--_ink': `var(--${ink})` }) as CSSProperties;
-const TONE: Record<string, CSSProperties | undefined> = {
-  success: pair('status-success-bg', 'status-success-text'), brand: pair('selected-bg', 'selected-text'),
-  info: pair('status-info-bg', 'status-info-text'), retry: pair('status-retry-bg', 'status-retry-text'),
-};
-
 /**
  * One group of the sheet (D-102): paper with a tinted icon tile and a sentence-case heading, then its 56 px rows.
  */
-function Group({ id, icon, tone, title, className, children }: { id: string; icon: IconName; tone: string; title: string; className?: string; children: ReactNode }) {
+function Group({ id, icon, tone, title, className, children }: { id: string; icon: IconName; tone: IconTileTone; title: string; className?: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className={className ? `${css.group} ${className}` : css.group}>
       <h3 id={id} className={css.heading}>
-        <span className={css.tile} aria-hidden="true" style={TONE[tone]}><Icon name={icon} size={22} /></span>
+        <IconTile icon={icon} tone={tone} size="sm" />
         {title}
       </h3>
       {children}
@@ -101,7 +95,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
           </Group>
           {adults && (
             <button type="button" className={css.adults} aria-describedby="set-adults-h" onClick={() => { onClose(); navigate('/cont'); }}>
-              <span className={css.tile} aria-hidden="true"><Icon name="lock" size={22} /></span>
+              <IconTile icon="lock" size="sm" />
               <span className={css.adultsText}>
                 <span className={css.adultsLabel}>{t('settings.adultsLabel')}</span>
                 <span id="set-adults-h" className={css.about} aria-hidden="true">{t('settings.adultsHelper')}</span>

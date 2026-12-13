@@ -1,9 +1,4 @@
 /* Adult screens are document layouts in rem, not the game stage (doc 22 §4, doc 13 Phase 14 §10). */
-.banner { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border-radius: var(--r-md);
-  font: var(--type-body); line-height: 1.45; }
-.banner[data-tone='error'] { color: var(--status-error-text); background: var(--status-error-bg, var(--status-warning-bg)); }
-.banner[data-tone='success'] { color: var(--status-info-text); background: var(--status-info-bg); }
-.banner[data-tone='info'] { color: var(--status-info-text); background: var(--status-info-bg); }
 .check { display: flex; align-items: flex-start; gap: var(--space-3); min-height: 48px; padding: var(--space-2) 0; cursor: pointer;
   font: var(--type-body); color: var(--text-primary); }
 .box { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-top: 0.1rem; border-radius: var(--r-sm);
@@ -31,7 +26,5 @@
 .code { font: var(--type-display); font-size: clamp(3rem, 10vw, 6.5rem); letter-spacing: 0.12em; margin: 0; line-height: 1;
   font-variant-numeric: tabular-nums; color: var(--text-primary); }
 .qr { width: min(16rem, 60vw); height: auto; border-radius: var(--r-md); }
-.table { width: 100%; border-collapse: collapse; font: var(--type-body); }
-.table th { text-align: start; font: var(--type-label); color: var(--text-secondary); padding: var(--space-2); border-bottom: var(--border-width) solid var(--border-subtle); }
-.table td { padding: var(--space-2); border-bottom: var(--border-width) solid var(--border-subtle); vertical-align: middle; }
+/* A table row's buttons (MemberTable, DeviceList; the table itself is ui/DataTable). */
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }

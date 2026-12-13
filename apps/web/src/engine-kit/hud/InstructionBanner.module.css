@@ -11,7 +11,8 @@
   right: calc(max(var(--_p), env(safe-area-inset-right)) + var(--_rw)); top: max(var(--_p), env(safe-area-inset-top)); --_bh: var(--_B); }
 :global([data-phase='success']) .banner { opacity: 0; visibility: hidden; transition: opacity 200ms linear, visibility 0s 200ms; }
 :global([data-enter]) .banner { animation-delay: 240ms; }
-.head { position: relative; flex: none; height: 84%; aspect-ratio: 1; border-radius: 50%; background: var(--selected-bg); }
+/* the speaker: a MascotDisc sized in stage units by the banner */
+.head { height: 84%; aspect-ratio: 1; }
 .head > svg { position: absolute; inset: 6% 4% 2%; width: 92%; height: 92%; }
 .mouth { opacity: 0; }
 .head[data-speaking] .mouth { animation: talk 360ms steps(2, jump-none) infinite; }

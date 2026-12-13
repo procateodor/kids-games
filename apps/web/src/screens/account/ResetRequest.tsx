@@ -2,11 +2,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 import { AuthError, requestReset, type AuthFailure } from '@/platform/session/authApi';
 import { Button } from '@/ui/Button';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
 import { FormTextField } from '@/ui/adult/formBindings';
+import { TextLink } from '@/ui/TextLink';
 import { emailForm } from './forms';
 import css from './account.module.css';
 
@@ -32,7 +33,7 @@ export function ResetRequest() {
         <FormTextField control={form.control} name="email" label={t('fields.email')} type="email" autoComplete="email" maxLength={254} />
         <Button type="submit" disabled={form.formState.isSubmitting}>{t('reset.submit')}</Button>
       </form>
-      <Link className={css.link} to="/cont/autentificare">{t('signIn.title')}</Link>
+      <TextLink to="/cont/autentificare">{t('signIn.title')}</TextLink>
     </>
   );
 }

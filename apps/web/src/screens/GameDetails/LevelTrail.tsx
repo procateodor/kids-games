@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'rea
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/ui/icons/Icon';
 import { Sticker } from '@/ui/Sticker';
+import { Callout } from '@/ui/Callout';
 import { ChildHand } from '@/ui/scenery/ChildHand';
 import { useInView } from '@/ui/scenery/motion';
 import css from './LevelTrail.module.css';
@@ -128,7 +129,7 @@ function Stone({ level: l, onSelect, onLockedSelect, onKeyDown }: {
             <svg viewBox="-24 -6 60 60" focusable="false"><ChildHand /></svg>
           </span>
         )}
-        {l.locked && plate > 0 && <span className={css.plate} role="status" data-testid="locked-plate">{t('lockedPlate')}</span>}
+        {l.locked && plate > 0 && <Callout as="span" className={css.plate} data-testid="locked-plate">{t('lockedPlate')}</Callout>}
       </span>
       <span className={css.title} aria-hidden="true">{l.title}</span>
     </>

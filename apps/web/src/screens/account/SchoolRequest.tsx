@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+
 import { SCHOOL_ROLES } from '@poiana/shared';
 import { ApiError, sendSchoolRequest } from '@/platform/api/client';
 import { useSession } from '@/platform/session/sessionStore';
@@ -10,6 +10,7 @@ import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/forms/TextField';
 import { ChoiceList } from '@/ui/adult/ChoiceList';
 import { ErrorBanner, StatusBanner } from '@/ui/adult/ErrorBanner';
+import { TextLink } from '@/ui/TextLink';
 import { failureOf } from './failure';
 import css from './account.module.css';
 
@@ -33,7 +34,7 @@ export function SchoolRequest() {
 
   if (!signedIn) {
     return (<><h1 className={css.title}>{t('schoolRequest.title')}</h1>
-      <Link className={css.link} to="/cont/autentificare?inapoi=/planuri/scoala">{t('schoolRequest.signIn')}</Link></>);
+      <TextLink to="/cont/autentificare?inapoi=/planuri/scoala">{t('schoolRequest.signIn')}</TextLink></>);
   }
   const set = (k: keyof typeof v) => (x: string) => setV((o) => ({ ...o, [k]: x }));
   const submit = async (e: React.FormEvent) => {
@@ -61,7 +62,7 @@ export function SchoolRequest() {
       {state === 'sent' ? <StatusBanner>{t('schoolRequest.sent')}</StatusBanner>
         : state === 'tooMany' ? <StatusBanner tone="info">{t('schoolRequest.tooMany')}</StatusBanner>
           : me.data && !me.data.emailVerified ? <p className={css.note}>{t('schoolRequest.verify')}</p> : (
-            <form className={`${css.section} ${css.form}`} onSubmit={(e) => void submit(e)} noValidate aria-label={t('schoolRequest.title')}>
+            <form className={`${css.formCard} ${css.form}`} onSubmit={(e) => void submit(e)} noValidate aria-label={t('schoolRequest.title')}>
               <TextField label={t('schoolRequest.school')} value={v.school} onChange={set('school')} maxLength={120} error={errors.school} />
               <TextField label={t('schoolRequest.city')} value={v.city} onChange={set('city')} maxLength={80} error={errors.city} />
               <TextField label={t('schoolRequest.contactName')} value={v.contactName} onChange={set('contactName')} maxLength={80} error={errors.contactName} autoComplete="name" />
@@ -72,7 +73,7 @@ export function SchoolRequest() {
               <div><Button type="submit" variant="primary" disabled={state === 'sending'}>{t('schoolRequest.send')}</Button></div>
             </form>
           )}
-      <Link className={css.link} to="/planuri">{t('subscription.plansLink')}</Link>
+      <TextLink to="/planuri">{t('subscription.plansLink')}</TextLink>
     </>
   );
 }

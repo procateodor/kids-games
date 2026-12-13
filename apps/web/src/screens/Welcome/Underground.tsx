@@ -2,7 +2,7 @@ import { useId, type CSSProperties, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/ui/Button';
 import { StickerCut } from '@/ui/Sticker';
-import { useInView } from './motion';
+import { useInView } from '@/ui/scenery/motion';
 import { MascotSvg, NumberBlock } from './sceneParts';
 import css from './Underground.module.css';
 

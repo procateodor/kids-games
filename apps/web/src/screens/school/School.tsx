@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { ApiError, createOrgClass, fetchOrg, NetworkError } from '@/platform/api/client';
 import { cancelInvitation, inviteMember, leaveSchool, removeMember, updateMemberRole, type AuthFailure } from '@/platform/session/authApi';
 import { useSession } from '@/platform/session/sessionStore';
@@ -13,6 +13,8 @@ import { FormTextField } from '@/ui/adult/formBindings';
 import { InviteDialog } from '@/ui/adult/InviteDialog';
 import { MemberTable } from '@/ui/adult/MemberTable';
 import { Modal } from '@/ui/overlays/Modal';
+import { TextLink } from '@/ui/TextLink';
+import { Panel } from '@/ui/Panel';
 import { failureOf } from '../account/failure';
 import { classForm } from '../account/forms';
 import css from '../account/account.module.css';
@@ -49,7 +51,7 @@ export function School() {
 
   return (
     <>
-      <p><Link className={css.link} to="/scoala">{t('school.back')}</Link></p>
+      <p><TextLink to="/scoala">{t('school.back')}</TextLink></p>
       <h1 className={css.title}>{o?.name ?? t('school.title')}</h1>
       {o && <p className={css.intro} data-testid="school-role">{t('school.yourRole', { role: t(`school.roles.${o.role}`) })}</p>}
       <ErrorBanner failure={org.error instanceof NetworkError ? 'network' : failure} />
@@ -57,8 +59,7 @@ export function School() {
       {org.isPending && <p className={css.note}>{t('classes.loading')}</p>}
       {o && (
         <>
-          <section className={css.section} aria-labelledby="sch-classes">
-            <h2 id="sch-classes" className={css.sectionTitle}>{t('school.classes')}</h2>
+          <Panel title={t('school.classes')}>
             {o.classes.length === 0 ? <p className={css.note}>{t('school.noClasses')}</p> : (
               <ul className={css.sessions}>
                 {o.classes.filter((c) => !c.archived).map((c) => (
@@ -68,26 +69,24 @@ export function School() {
                 ))}
               </ul>
             )}
-            <p className={css.note}>{t('school.classesNote')} <Link className={css.link} to="/cont/clase">{t('home.classesLink')}</Link></p>
+            <p className={css.note}>{t('school.classesNote')} <TextLink to="/cont/clase">{t('home.classesLink')}</TextLink></p>
             {manage && (
               <form className={css.form} onSubmit={(e) => void onCreate(e)} noValidate>
                 <FormTextField control={create.control} name="name" label={t('school.newClass')} helper={t('classes.nameHelper')} maxLength={30} />
                 <div><Button type="submit" variant="secondary" disabled={create.formState.isSubmitting}>{t('classes.create')}</Button></div>
               </form>
             )}
-          </section>
+          </Panel>
 
-          <section className={css.section} aria-labelledby="sch-members">
-            <h2 id="sch-members" className={css.sectionTitle}>{t('school.members')}</h2>
+          <Panel title={t('school.members')}>
             <MemberTable members={o.members} manage={manage} selfId={profile.id}
               onRole={(m, role) => void act(() => updateMemberRole(orgId, m.id, role), t('school.roleChanged', { name: m.name }))}
               onRemove={setRemoving} />
             {manage && <div><Button variant="secondary" onClick={() => setInviting(true)}>{t('school.invite')}</Button></div>}
-          </section>
+          </Panel>
 
           {manage && (
-            <section className={css.section} aria-labelledby="sch-invites">
-              <h2 id="sch-invites" className={css.sectionTitle}>{t('school.invitations')}</h2>
+            <Panel title={t('school.invitations')}>
               {o.invitations.length === 0 ? <p className={css.note}>{t('school.noInvitations')}</p> : (
                 <ul className={css.sessions}>
                   {o.invitations.map((i) => (
@@ -99,20 +98,18 @@ export function School() {
                   ))}
                 </ul>
               )}
-            </section>
+            </Panel>
           )}
 
-          <section className={css.section} aria-labelledby="sch-licence">
-            <h2 id="sch-licence" className={css.sectionTitle}>{t('school.licence')}</h2>
+          <Panel title={t('school.licence')}>
             <p className={css.note} data-testid="school-licence">{t('school.licenceNone')}</p>
-          </section>
+          </Panel>
 
           {o.role !== 'owner' && (
-            <section className={css.section} aria-labelledby="sch-leave">
-              <h2 id="sch-leave" className={css.sectionTitle}>{t('school.leave')}</h2>
+            <Panel title={t('school.leave')}>
               <p className={css.note}>{t('school.leaveNote')}</p>
               <div><Button variant="secondary" onClick={() => setLeaving(true)}>{t('school.leave')}</Button></div>
-            </section>
+            </Panel>
           )}
         </>
       )}

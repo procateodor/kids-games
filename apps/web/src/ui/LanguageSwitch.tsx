@@ -4,12 +4,11 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { changeLocale } from '@/platform/i18n/init';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { SegmentedControl } from './SegmentedControl';
-import { Icon } from './icons/Icon';
 import { LazyMenu } from './lazy';
-import pill from './ScenePill.module.css';
+import { PillButton, PillGroup, type PillSize } from './Pill';
 
 /** Each language name is written in its own language, with `lang` (doc 22 §7.6). Changing never reloads. */
-export function LanguageSwitch({ variant }: { variant: 'menu' | 'segmented' | 'pill' }) {
+export function LanguageSwitch({ variant, size }: { variant: 'menu' | 'segmented' | 'pill'; size?: PillSize }) {
   const { t } = useTranslation();
   const { locale } = useLocale();
   const set = useSettings((s) => s.set);
@@ -21,12 +20,11 @@ export function LanguageSwitch({ variant }: { variant: 'menu' | 'segmented' | 'p
   // The landing's compact pill (D-098): the same choice, named „Limbă / Language” for screen readers.
   if (variant === 'pill')
     return (
-      <div className={pill.pill} role="group" aria-label={t('language.label')}>
-        <Icon name="globe" size={22} className={pill.lead} />
+      <PillGroup label={t('language.label')} lead="globe" size={size}>
         {LOCALES.map((l) => (
-          <button key={l} type="button" lang={l} className={pill.text} aria-pressed={l === locale} aria-label={`${l.toUpperCase()} · ${name(l)}`} title={name(l)} onClick={() => choose(l)}>{l.toUpperCase()}</button>
+          <PillButton key={l} lang={l} pressed={l === locale} aria-label={`${l.toUpperCase()} · ${name(l)}`} title={name(l)} onClick={() => choose(l)}>{l.toUpperCase()}</PillButton>
         ))}
-      </div>
+      </PillGroup>
     );
   return (
     <LazyMenu label={name(locale)} ariaLabel={t('language.menuName', { language: name(locale) })} icon="globe" onAction={(id) => choose(id as Locale)}

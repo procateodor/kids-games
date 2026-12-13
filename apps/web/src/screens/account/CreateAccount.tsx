@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { AuthError, signUp, type AuthFailure } from '@/platform/session/authApi';
 import { useSession } from '@/platform/session/sessionStore';
@@ -10,6 +10,7 @@ import { Button } from '@/ui/Button';
 import { ConsentCheckbox } from '@/ui/adult/ConsentCheckbox';
 import { ErrorBanner } from '@/ui/adult/ErrorBanner';
 import { FormTextField } from '@/ui/adult/formBindings';
+import { TextLink } from '@/ui/TextLink';
 import { createForm } from './forms';
 import css from './account.module.css';
 
@@ -52,7 +53,7 @@ export function CreateAccount() {
         ))}
         <Button type="submit" disabled={form.formState.isSubmitting}>{t('create.submit')}</Button>
       </form>
-      <p className={css.note}>{t('create.haveAccount')} <Link className={css.link} to="/cont/autentificare">{t('create.signIn')}</Link></p>
+      <p className={css.note}>{t('create.haveAccount')} <TextLink to="/cont/autentificare">{t('create.signIn')}</TextLink></p>
     </>
   );
 }
