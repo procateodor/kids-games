@@ -136,6 +136,7 @@
     "signOutHelper": "Pe acest dispozitiv rămân jocurile și clasa locală. Clasele din cont și datele contului se șterg de aici; în cont rămân.",
     "signedOut": "Ai ieșit din cont.",
     "signedOutOffline": "Ai ieșit din cont pe acest dispozitiv. Sesiunea de pe server se închide când revine internetul.",
+    "signOutFailed": "Nu am putut ieși complet din cont. Încearcă din nou.",
     "classes": "Clase",
     "classesHelper": "Creează clase și alege pentru care joacă acest dispozitiv.",
     "classesLink": "Clasele mele",

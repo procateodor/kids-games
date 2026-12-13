@@ -208,5 +208,18 @@ export async function loadClass(id: string, name: string): Promise<void> {
   await useProgress.persist.rehydrate();
 }
 
+/**
+ * Sign-out's fallback when the local class could not be loaded (storage unavailable): the class held before leaves
+ * memory at once, so nothing of the signed-out account stays on screen. Its empty state is written under that class's
+ * key, which sign-out deletes next; then the store points at the local class again and reloads it if it can (the
+ * local class's own storage is never overwritten here).
+ */
+export async function dropToLocalClass(name: string): Promise<void> {
+  useProgress.setState({ ...emptyProgress(name), resetAt: null });
+  current = { id: 'local', name };
+  useProgress.persist.setOptions({ name: PROGRESS_KEY });
+  await useProgress.persist.rehydrate().catch(() => {});
+}
+
 /** Set once the outbox dropped its oldest entries (doc 10 §7.2); the progress page says so once. */
 export const outboxNotice = { dropped: false };

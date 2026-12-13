@@ -57,12 +57,15 @@ export function AccountHome() {
   });
   const onSignOut = async () => {
     setLeaving(true);
-    try {
-      const reached = await signOut();
-      showToast({ tone: 'success', text: t(reached ? 'home.signedOut' : 'home.signedOutOffline') });
-    } finally {
-      navigate('/jocuri', { replace: true });   // never left on the loader, whatever happened
+    let reached: boolean;
+    try { reached = await signOut(); } catch {
+      // Not signed out for sure: stay here, say so, and let the adult try again (never leave the page as if done).
+      setLeaving(false);
+      showToast({ tone: 'warning', text: t('home.signOutFailed') });
+      return;
     }
+    showToast({ tone: 'success', text: t(reached ? 'home.signedOut' : 'home.signedOutOffline') });
+    navigate('/jocuri', { replace: true });
   };
 
   return (

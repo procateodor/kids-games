@@ -134,6 +134,7 @@
     "signOutHelper": "The games and the local class stay on this device. Your account's classes and data are removed from here; they stay in your account.",
     "signedOut": "You have signed out.",
     "signedOutOffline": "You have signed out on this device. The session on the server closes when the connection is back.",
+    "signOutFailed": "We couldn't finish signing you out. Please try again.",
     "classes": "Classes",
     "classesHelper": "Create classes and choose which one this device plays for.",
     "classesLink": "My classes",

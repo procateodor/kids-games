@@ -7,6 +7,8 @@ import { retryPendingSignOut, signOut } from './signOut';
 import type { AuthError} from './authApi';
 import { signInPassword } from './authApi';
 import { queryClient } from '@/platform/api/queryClient';
+import { useProgress } from '@/platform/progress/progressStore';
+import { useSettings } from '@/platform/settings/settingsStore';
 
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
@@ -129,8 +131,18 @@ describe('sign-out (doc 11 A.11)', () => {
     const renew = await import('@/platform/entitlements/renew');
     const s1 = vi.spyOn(classes, 'switchClass').mockRejectedValue(new Error('storage unavailable'));
     const s2 = vi.spyOn(renew, 'clearEntitlements').mockRejectedValue(new Error('storage unavailable'));
+    // The device plays for a synced class, whose progress is in memory.
+    const synced = '0190a3b4-0000-7000-8000-000000000001';
+    useSettings.getState().set('activeClassId', synced);
+    const syncedAttempt = { ...kept.history[0]!, outcome: 'completed' as const, id: '0190a3b4-0000-7000-8000-0000000000bb' };
+    useProgress.setState({ profile: { id: synced, name: 'Grupa mare' }, history: [syncedAttempt] });
     try {
       expect(await signOut()).toBe(true);
+      // The synced class left memory and the device is back on the local class, even though loading it failed.
+      expect(useSettings.getState().activeClassId).toBe('local');
+      expect(useProgress.getState().profile.id).toBe('local');
+      expect(useProgress.getState().history.map((h) => h.id)).not.toContain(syncedAttempt.id);
+      expect(localStorage.getItem(`poiana.progress.v1:${synced}`)).toBeNull();
       expect(ACCOUNT_KEYS.map((k) => localStorage.getItem(k))).toEqual(ACCOUNT_KEYS.map(() => null));
       expect(useSession.getState().profile).toBeNull();
       expect(queryClient.getQueryData(['me'])).toBeUndefined();
