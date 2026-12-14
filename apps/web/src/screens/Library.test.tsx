@@ -25,7 +25,8 @@ describe('Library (D-102: cap, slab tiles)', () => {
   it('has one h1 on the cap, the count as a live line, and one tile per game with two focus stops', async () => {
     await renderAt('/jocuri');
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Jocuri']);
-    expect(screen.getByText(/^\d+ (de )?jocuri · \d+ (de )?niveluri$/).closest('[aria-live]')).not.toBeNull();
+    // the numbers are drawn by AnimatedNumber (D-117), so the line is read whole, as a screen reader does
+    expect([...document.querySelectorAll('[aria-live]')].map((e) => e.textContent).some((x) => /^\d+ (de )?jocuri · \d+ (de )?niveluri$/.test(x ?? ''))).toBe(true);
     const tile = screen.getByTestId('game-card-drumul-lui-tup');
     expect(within(tile).getByRole('link', { name: 'Drumul lui Țup — detalii' }).getAttribute('href')).toBe('/jocuri/drumul-lui-tup/');
     expect(within(tile).getByRole('button', { name: 'Pornește Drumul lui Țup, nivelul 1' })).toBeTruthy();

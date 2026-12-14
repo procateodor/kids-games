@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { Button, IconButton } from './Button';
@@ -119,16 +119,31 @@ describe('Modal', () => {
 
 describe('Toast', () => {
   beforeEach(() => useToasts.setState({ queue: [] }));
-  it('shows one at a time and dismisses after the timeout; waits while paused', async () => {
-    vi.useFakeTimers();
+  it('shows one at a time (sonner draws only the front) and the next when the first times out; waits while paused', async () => {
     const { rerender } = await renderWithI18n(<ToastHost paused />);
-    act(() => { showToast({ text: 'Primul' }); showToast({ text: 'Al doilea' }); });
+    act(() => { showToast({ text: 'Primul', durationMs: 300 }); showToast({ text: 'Al doilea' }); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect(screen.queryByText('Primul')).not.toBeInTheDocument();
     rerender(<ToastHost />);
-    expect(screen.getByText('Primul')).toBeInTheDocument();
+    expect(await screen.findByText('Primul')).toBeInTheDocument();
     expect(screen.queryByText('Al doilea')).not.toBeInTheDocument();
-    act(() => { vi.advanceTimersByTime(5000); });
-    expect(screen.getByText('Al doilea')).toBeInTheDocument();
-    vi.useRealTimers();
+    expect(await screen.findByText('Al doilea', {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(useToasts.getState().queue.map((q) => q.text)).toEqual(['Al doilea']);
+  });
+
+  it('the close button dismisses it and tells the sender; an action runs and dismisses', async () => {
+    const onDismiss = vi.fn();
+    const onAction = vi.fn();
+    await renderWithI18n(<ToastHost />);
+    act(() => { showToast({ text: 'Versiune nouă', action: { label: 'Actualizează', onAction }, onDismiss }); });
+    fireEvent.click(await screen.findByRole('button', { name: 'Actualizează' }));
+    expect(onAction).toHaveBeenCalledOnce();
+    expect(useToasts.getState().queue).toEqual([]);
+    act(() => { showToast({ text: 'Altă veste', onDismiss }); });
+    // the previous pill may still be leaving (sonner's exit motion): find this one by its text
+    const pill = (await screen.findByText('Altă veste')).closest<HTMLElement>('[data-testid="toast"]')!;
+    fireEvent.click(within(pill).getByRole('button'));
+    expect(onDismiss).toHaveBeenCalledOnce();
+    await waitFor(() => expect(useToasts.getState().queue).toEqual([]));
   });
 });

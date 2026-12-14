@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { Modal, Sheet } from './Modal';
+import { Modal } from './Modal';
+import { Sheet } from './Drawer';
 import { Menu } from './Menu';
 import { Button } from '../Button';
 

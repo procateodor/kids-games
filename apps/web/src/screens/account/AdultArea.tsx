@@ -11,6 +11,8 @@ import { showToast } from '@/ui/toastStore';
 import { TextLink } from '@/ui/TextLink';
 import { AdultGate } from './AdultGate';
 import css from './account.module.css';
+import { openCommands } from '@/ui/commands/CommandHost';
+import { Button } from '@/ui/Button';
 
 /**
  * Pages reached from an e-mail open without the gate (doc 22 §2.6), and only when the link carries what was sent to
@@ -29,6 +31,7 @@ export function fromEmail(pathname: string, search: string): boolean {
  */
 export function AdultArea() {
   const { t } = useTranslation('account');
+  const { t: tShell } = useTranslation('shell');
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const passed = useGate((g) => g.passed);
@@ -53,6 +56,8 @@ export function AdultArea() {
         <header className={css.bar}>
           <TextLink to="/jocuri">{t('area.back')}</TextLink>
           <p className={css.barTitle}>{t('area.title')}</p>
+          <Button size="sm" variant="secondary" icon="search" onClick={openCommands}
+            aria-keyshortcuts="Control+K Meta+K">{tShell('commands.button')}</Button>
           {open && profile && <AccountMenu name={profile.name} onAction={(id) => void onMenu(id)} />}
         </header>
         <main id="main" className={open ? css.main : css.mainGate}>

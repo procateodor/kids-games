@@ -1,0 +1,2 @@
+/* NumberFlow's element sits in the line like the text it replaces (D-117); its rolling digits are clipped by its mask. */
+.flow { font-variant-numeric: tabular-nums; --number-flow-char-height: 1em; }

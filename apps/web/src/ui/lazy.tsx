@@ -3,7 +3,8 @@ import type { ModalProps, SheetProps } from './overlays/Modal';
 
 // The only way the shell opens an overlay (doc 20 §4.2): the primitives library stays out of the initial chunk.
 const ModalImpl = lazy(() => import('./overlays/Modal').then((m) => ({ default: m.Modal })));
-const SheetImpl = lazy(() => import('./overlays/Modal').then((m) => ({ default: m.Sheet })));
+// sheets are vaul drawers (D-117), in a chunk of their own with vaul and Radix Dialog
+const SheetImpl = lazy(() => import('./overlays/Drawer').then((m) => ({ default: m.Sheet })));
 const MenuImpl = lazy(() => import('./overlays/Menu').then((m) => ({ default: m.Menu })));
 
 export function LazyModal(props: ModalProps) {

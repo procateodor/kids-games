@@ -24,6 +24,19 @@ import { GameTile } from './Library/GameTile';
 import { CapDecor } from './Library/CapDecor';
 import { loadSceneMotion } from './Library/gameArt';
 import css from './Library.module.css';
+import { AnimatedNumber } from '@/ui/AnimatedNumber';
+
+const GAMES = '⟦games⟧';
+const LEVELS = '⟦levels⟧';
+/** „6 jocuri · 86 de niveluri” with each number rolling to its new value as the filters change (D-117). The phrases stay
+ *  the translations' own (Romanian plurals add „de” from 20); only the number inside each is drawn by AnimatedNumber. */
+function countLine(line: string, games: [string, number], levels: [string, number]) {
+  const withNumber = ([text, n]: [string, number]) => {
+    const at = text.indexOf(String(n));
+    return at < 0 ? text : <>{text.slice(0, at)}<AnimatedNumber value={n} />{text.slice(at + String(n).length)}</>;
+  };
+  return line.split(/(⟦games⟧|⟦levels⟧)/).map((part, i) => (part === GAMES ? <span key={i}>{withNumber(games)}</span> : part === LEVELS ? <span key={i}>{withNumber(levels)}</span> : part));
+}
 
 /**
  * Find and launch (doc 04 §2; D-102, app plan §2 Library): the `library` sky cap with the friends over the hedge and,
@@ -51,7 +64,7 @@ export function Library() {
 
   return (
     <Page scene="library" overline={t('overline')} title={t('title')} className={css.page}
-      lead={<span aria-live="polite">{t('count', { games: t('common:count.game', { count: shown.length }), levels: t('common:count.level', { count: levelCount }) })}</span>}
+      lead={<span aria-live="polite">{countLine(t('count', { games: GAMES, levels: LEVELS }), [t('common:count.game', { count: shown.length }), shown.length], [t('common:count.level', { count: levelCount }), levelCount])}</span>}
       decor={<CapDecor />}
       aside={lastGame && continueTarget ? <ContinuePlate game={lastGame} target={continueTarget} onLaunch={(id) => launch(lastGame.id, id)} /> : undefined}>
       <ClassroomPrompt />

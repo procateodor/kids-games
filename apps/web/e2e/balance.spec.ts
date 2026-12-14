@@ -74,6 +74,7 @@ test('bal-10 by keyboard: select a block, ← puts it on the left pan, Enter on 
 });
 
 test('bal-11: three pairs make ten; a repeat is noticed and not counted', async ({ page }) => {
+  test.setTimeout(60_000);   // four weighings with their motion take about 27 s alone; parallel runs passed the 30 s default
   await openLevel(page, G, 'bal-11');
   const pair = async (a: string, b: string) => {
     await tapMove(page, a, 'pan:right');

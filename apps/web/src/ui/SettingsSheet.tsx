@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { Sheet } from './overlays/Modal';
+import { Sheet } from './overlays/Drawer';
 import { ResetDialog } from './ResetDialog';
 import { Switch } from './Switch';
 import { Slider } from './Slider';

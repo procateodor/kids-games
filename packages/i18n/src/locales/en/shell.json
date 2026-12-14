@@ -194,5 +194,37 @@
     "play": "{{level}} · {{game}} | Poiana",
     "notFound": "Page not found | Poiana",
     "otherGames": "More games in Poiana"
+  },
+  "commands": {
+    "title": "Search and go",
+    "placeholder": "A game, a level, a page or a setting…",
+    "empty": "Nothing found. Try another word.",
+    "button": "Search",
+    "shortcut": "Ctrl K",
+    "groups": {
+      "pages": "Pages",
+      "games": "Games",
+      "settings": "Settings",
+      "levels": "Levels"
+    },
+    "pages": {
+      "games": "All games",
+      "album": "Sticker album",
+      "progress": "Class progress",
+      "account": "My account",
+      "classes": "Classes",
+      "children": "Children",
+      "devices": "Devices",
+      "plan": "Plan",
+      "security": "Security",
+      "data": "My data"
+    },
+    "settings": {
+      "light": "Light look",
+      "dark": "Dark look",
+      "system": "Look like the system",
+      "classroomOn": "Turn classroom mode on",
+      "classroomOff": "Turn classroom mode off"
+    }
   }
 }

@@ -18,6 +18,7 @@ import { useDevice } from '@/platform/session/deviceStore';
 import { reloadAfterPreloadError } from './preloadReload';
 import { useRouteFocus } from './useRouteFocus';
 import { isHomeState } from './home';
+import { CommandHost } from '@/ui/commands/CommandHost';
 
 /** Platform build only (doc 15 §3): the adult area and, in account mode, the session's background effects. */
 const PLATFORM = import.meta.env.VITE_PLATFORM === 'on';
@@ -82,6 +83,7 @@ function Root() {
       <StorageNotice />
       <Outlet />
       <ToastHost paused={pathname.startsWith('/joaca/')} />
+      <CommandHost disabled={pathname.startsWith('/joaca/')} />
       {showFps && FpsMeter && <Suspense fallback={null}><FpsMeter /></Suspense>}
     </SettingsEffects>
   );

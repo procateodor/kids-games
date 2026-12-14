@@ -194,5 +194,37 @@
     "play": "{{level}} · {{game}} | Poiana",
     "notFound": "Pagina nu există | Poiana",
     "otherGames": "Alte jocuri din Poiana"
+  },
+  "commands": {
+    "title": "Caută și mergi",
+    "placeholder": "Un joc, un nivel, o pagină sau o setare…",
+    "empty": "Nimic găsit. Încearcă alt cuvânt.",
+    "button": "Caută",
+    "shortcut": "Ctrl K",
+    "groups": {
+      "pages": "Pagini",
+      "games": "Jocuri",
+      "settings": "Setări",
+      "levels": "Niveluri"
+    },
+    "pages": {
+      "games": "Toate jocurile",
+      "album": "Albumul cu abțibilduri",
+      "progress": "Progresul clasei",
+      "account": "Contul meu",
+      "classes": "Clase",
+      "children": "Copii",
+      "devices": "Dispozitive",
+      "plan": "Abonament",
+      "security": "Securitate",
+      "data": "Datele mele"
+    },
+    "settings": {
+      "light": "Aspect luminos",
+      "dark": "Aspect întunecat",
+      "system": "Aspect ca sistemul",
+      "classroomOn": "Pornește modul clasă",
+      "classroomOff": "Oprește modul clasă"
+    }
   }
 }

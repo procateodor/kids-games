@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
-import { LEVELS, librarySummary } from './support/catalog';
+import { LEVELS, expectLibrarySummary, librarySummary } from './support/catalog';
 
 // The classroom-mode offer (Phase 8) opens on wide touch screens; it has its own test in classroom.spec.ts.
 test.beforeEach(({ page }) => page.addInitScript(() => {
@@ -41,11 +41,11 @@ test('the landing: whole game tiles open their game, „Vezi toate jocurile” s
 test('filter by „3–6 ani”, then one tap launches the first level', async ({ page }) => {
   await page.goto('/jocuri');
   // The counts follow the catalogue (every game and level the content ships), so a new game changes no assertion.
-  await expect(page.getByText(librarySummary('ro'), { exact: true })).toBeVisible();
+  await expectLibrarySummary(page, librarySummary('ro'));
   expect(await axe(page)).toEqual([]);
   await page.getByRole('radio', { name: /3–6 ani/ }).click();
   await expect(page).toHaveURL(/varsta=3-6/);
-  await expect(page.getByText(librarySummary('ro', LEVELS.filter((l) => l.ageBand === '3-6')), { exact: true })).toBeVisible();
+  await expectLibrarySummary(page, librarySummary('ro', LEVELS.filter((l) => l.ageBand === '3-6')));
   await page.getByRole('button', { name: 'Pornește Drumul lui Țup, nivelul 1' }).click();
   await expect(page).toHaveURL(/\/joaca\/drumul-lui-tup\/nav-01$/);
 });
@@ -74,7 +74,7 @@ test('switching to English changes every string and <html lang>, and survives a 
   await page.getByRole('button', { name: 'EN · English' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { name: 'Games', exact: true })).toBeVisible();
-  await expect(page.getByText(librarySummary('en'), { exact: true })).toBeVisible();
+  await expectLibrarySummary(page, librarySummary('en'));
   expect(await axe(page)).toEqual([]);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Games', exact: true })).toBeVisible();

@@ -1,3 +1,4 @@
+import { expect, type Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -30,3 +31,14 @@ export function librarySummary(locale: Locale, levels: E2eLevel[] = LEVELS): str
   const games = new Set(levels.map((l) => l.gameId)).size;
   return `${count(locale, 'game', games)} · ${count(locale, 'level', levels.length)}`;
 }
+
+/**
+ * The library's summary line as screen readers and the live region read it: its DOM text. NumberFlow (D-117) draws
+ * the numbers' rolling digits in a shadow root, hidden from assistive technology, beside the plain number, and a text
+ * locator would read those digit strips too.
+ */
+export async function expectLibrarySummary(page: Page, text: string) {
+  await expect.poll(() => page.locator('[aria-live="polite"]').evaluateAll((els) => els.map((e) => e.textContent?.trim())), { timeout: 5_000 })
+    .toContain(text);
+}
+

@@ -32,32 +32,20 @@ export function Modal({ open, onClose, title, size = 'default', dismissible = tr
   );
 }
 
+/** A sheet's props; the sheet itself is a vaul drawer (overlays/Drawer, D-117). */
 export interface SheetProps extends Omit<ModalProps, 'size' | 'role'> { side?: 'auto' | 'right' | 'bottom' }
 
-/**
- * Edge-attached panel: right on wide screens, bottom otherwise when `side` is auto (doc 12 §A.4). A bottom sheet shows a
- * grab handle (decorative: it closes with the close button, Escape or a tap on the scrim).
- */
-export function Sheet({ side = 'auto', ...props }: SheetProps) {
-  return (
-    <Surface kind="sheet" {...props} role="dialog" className={clsx(css.sheet, css[`side-${side}`])}>
-      {props.children}
-    </Surface>
-  );
-}
-
-function Surface({ kind, open, onClose, title, dismissible = true, role, footer, overline, className, children }: Omit<ModalProps, 'size'> & {
-  kind: 'modal' | 'sheet'; className: string;
+function Surface({ open, onClose, title, dismissible = true, role, footer, overline, className, children }: Omit<ModalProps, 'size'> & {
+  kind: 'modal'; className: string;
 }) {
   const { t } = useTranslation();
   // A dialog renders outside the page's tree: one opened in the adult area carries its mark (paper buttons, D-105).
   const adult = useAdultScope();
   return (
     <ModalOverlay isOpen={open} onOpenChange={(o) => { if (!o) onClose(); }} isDismissable={dismissible}
-      isKeyboardDismissDisabled={!dismissible} className={clsx(css.overlay, kind === 'sheet' && css.sheetOverlay)}>
+      isKeyboardDismissDisabled={!dismissible} className={css.overlay}>
       <AriaModal className={className} data-adult={adult ? '' : undefined}>
         <Dialog role={role} className={css.dialog}>
-          {kind === 'sheet' && <span className={css.handle} aria-hidden="true" />}
           <header className={css.header}>
             <div className={css.heading}>
               {overline && <p className={css.overline}>{overline}</p>}

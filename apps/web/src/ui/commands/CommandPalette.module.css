@@ -1,0 +1,18 @@
+/* The command palette (D-117): a field and a list in the dialog's paper; the chosen row is the violet chip (D-105). */
+.command { display: grid; gap: var(--space-3); min-height: 0; }
+.search { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); min-height: 56px;
+  border: 2px solid var(--quiet-border); border-radius: var(--r-pill); background: var(--surface-card); color: var(--text-secondary); }
+.search:focus-within { border-color: var(--focus-ring); }
+.input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: var(--type-body); color: var(--text-primary); }
+.list { max-height: min(56vh, 480px); overflow: auto; overscroll-behavior: contain; scroll-padding-block: var(--space-2); }
+.empty { padding: var(--space-5) var(--space-3); text-align: center; color: var(--text-secondary); }
+.group [cmdk-group-heading] { padding: var(--space-3) var(--space-3) var(--space-1); font: var(--type-label); letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--text-link); }
+.item { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-lg); cursor: pointer; color: var(--text-primary); }
+.item[data-selected='true'] { background: var(--selected-bg); color: var(--selected-text); }
+.item[data-disabled='true'] { cursor: default; opacity: 0.5; }
+.icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--quiet-face-hover); }
+.label { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.hint { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--type-small); opacity: 0.8; }
+@media (max-width: 599px) { .hint { display: none; } }

@@ -5,6 +5,7 @@ import browserslist from 'browserslist';
 import { browserslistToTargets } from 'lightningcss';
 import { fileURLToPath } from 'node:url';
 import { themeInit } from './build/themeInit.ts';
+import { noInjectedStyles } from './build/noInjectedStyles.ts';
 
 // Keep in sync with .browserslistrc and doc 03 §2.
 const BROWSERS = ['chrome >= 109', 'edge >= 109', 'firefox >= 115', 'safari >= 15.6', 'ios_saf >= 15.6'];
@@ -38,6 +39,7 @@ export default defineConfig({
     'import.meta.env.VITE_DEV_TOOLS': JSON.stringify(process.env.VITE_DEV_TOOLS ?? ''),
   },
   plugins: [
+    noInjectedStyles(),
     react(),
     {
       // The modules the entry imports statically, at the end of the build phase, for the style groups above.
@@ -120,6 +122,8 @@ export default defineConfig({
     }),
   ],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  // not pre-bundled, so build/noInjectedStyles patches them in dev too and the preview matches the build (D-117)
+  optimizeDeps: { exclude: ['sonner', 'vaul'] },
   css: {
     transformer: 'lightningcss',
     lightningcss: {

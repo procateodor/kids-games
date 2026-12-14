@@ -21,30 +21,12 @@
 .footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); }
 .handle { position: absolute; top: var(--space-2); left: 50%; width: 48px; height: 5px; margin-left: -24px; border-radius: var(--r-pill);
   background: var(--border-subtle); display: none; }
-.sheetOverlay { padding: 0; place-items: stretch; }
-.sheet { position: fixed; display: flex; background: var(--surface-card); color: var(--text-primary); box-shadow: var(--shadow-lift), var(--shadow-pop); }
-.side-right, .side-auto { top: 0; right: 0; bottom: 0; width: min(480px, 100vw); border-radius: var(--r-xl) 0 0 var(--r-xl); }
-.side-right[data-entering], .side-auto[data-entering] { animation: from-right var(--dur-slow) var(--ease-out); }
-.side-right[data-exiting], .side-auto[data-exiting] { animation: from-right 200ms var(--ease-in) reverse forwards; }
-.side-bottom { left: 0; right: 0; bottom: 0; max-height: 88vh; max-height: 88dvh; border-radius: var(--r-xl) var(--r-xl) 0 0; padding-bottom: env(safe-area-inset-bottom); }
-.side-bottom[data-entering] { animation: from-bottom var(--dur-slow) var(--ease-out); }
-.side-bottom .handle { display: block; }
-.side-bottom .dialog { padding-top: var(--space-7); }
-@media (max-width: 1023px) {
-  .side-auto { top: auto; left: 0; width: auto; max-height: 88vh; max-height: 88dvh; border-radius: var(--r-xl) var(--r-xl) 0 0; padding-bottom: env(safe-area-inset-bottom); }
-  .side-auto[data-entering] { animation: from-bottom var(--dur-slow) var(--ease-out); }
-  .side-auto .handle { display: block; }
-  .side-auto .dialog { padding-top: var(--space-7); }
-}
 @media (max-width: 599px) {
   .dialog { padding: var(--space-5); }
-  .side-bottom .dialog, .side-auto .dialog { padding-top: var(--space-6); }
   .footer > * { flex: 1 1 100%; }
 }
-:global(html[data-theme='contrast']) .modal, :global(html[data-theme='contrast']) .sheet { box-shadow: 0 0 0 3px var(--border-strong); }
-@media (forced-colors: active) { .modal, .sheet { border: 2px solid CanvasText; } }
+:global(html[data-theme='contrast']) .modal { box-shadow: 0 0 0 3px var(--border-strong); }
+@media (forced-colors: active) { .modal { border: 2px solid CanvasText; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; scale: 0.94; translate: 0 16px; } }
 @keyframes out { to { opacity: 0; scale: 0.97; } }
-@keyframes from-right { from { translate: 100% 0; } }
-@keyframes from-bottom { from { translate: 0 100%; } }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import clsx from 'clsx';
 import css from './Progress.module.css';
+import { AnimatedNumber } from './AnimatedNumber';
 
 /**
  * "n of m" as dots, one per level of the game, from the level index (doc 12 §A.6). `variant="stones"` (D-102) draws
@@ -35,5 +36,5 @@ export function ProgressBar({ value, max, label, segments, showValue }: { value:
     </span>
   );
   if (!showValue) return bar;
-  return <span className={css.row}>{bar}<span className={css.value} aria-hidden="true">{value}/{max}</span></span>;
+  return <span className={css.row}>{bar}<span className={css.value} aria-hidden="true"><AnimatedNumber value={value} />/{max}</span></span>;
 }
