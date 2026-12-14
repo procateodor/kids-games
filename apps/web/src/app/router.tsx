@@ -1,5 +1,5 @@
-import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
-import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router';
+import { Component, lazy, Suspense, type ReactNode } from 'react';
+import { createBrowserRouter, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { loadVoiceScript } from '@/platform/audio/voice';
@@ -17,7 +17,6 @@ import { useSession } from '@/platform/session/sessionStore';
 import { useDevice } from '@/platform/session/deviceStore';
 import { reloadAfterPreloadError } from './preloadReload';
 import { useRouteFocus } from './useRouteFocus';
-import { isHomeState } from './home';
 import { CommandHost } from '@/ui/commands/CommandHost';
 
 /** Platform build only (doc 15 §3): the adult area and, in account mode, the session's background effects. */
@@ -92,15 +91,11 @@ function Root() {
 /** Routes of doc 04 §A. Level-to-level navigation uses `replace`; the play route is lazy. */
 /**
  * `/` without a loader (D-101): a route with a loader renders nothing on the first pass, which cleared the pre-rendered
- * hero for a few blank frames. The landing decides on mount, as the loader did, whether a returning visitor goes to the
- * library; reading the flag once keeps a click that marks the welcome as seen on its way. The logo (the header's and
- * the hero's) links here with the `home` state: that always shows the landing, also to a returning visitor, while
- * opening `/` by its address still takes them to the games (product owner).
+ * hero for a few blank frames. `/` is always the landing (D-118, product owner): a returning visitor who opens or
+ * reloads it stays there; „Intră în poiană” and the game tiles lead on to the library.
  */
 export function Landing() {
-  const home = isHomeState(useLocation().state);
-  const [welcomed] = useState(() => useSettings.getState().welcomed);
-  return welcomed && !home ? <Navigate to="/jocuri/" replace /> : <Welcome />;
+  return <Welcome />;
 }
 
 export const routes = [

@@ -35,6 +35,7 @@
     "@poiana/i18n": "*",
     "@poiana/shared": "*",
     "@poiana/tokens": "*",
+    "@radix-ui/react-dialog": "1.3.4",
     "@sentry/react": "^11.26.0",
     "@tanstack/react-query": "^5.108.7",
     "canvas-confetti": "^1.9.4",

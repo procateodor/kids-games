@@ -15,7 +15,8 @@
 .icon { padding: 0; }
 .option svg { flex: none; }
 /* The chosen option: a pressed choice, the current page, or a switch that is on. */
-.option[aria-pressed='true'], .option[aria-current='page'], .option[aria-checked='true'], .option[data-on] { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
+.option[aria-pressed='true'], .option[aria-current='page'], .option[aria-checked='true'], .option[data-on] { background: var(--pill-selected-bg); color: var(--pill-selected-text);
+  transition: scale 200ms var(--ease-out); }   /* chosen: violet at once; only hover fades */
 .option:active { scale: 0.94; }
 @media (hover: hover) {
   .option:not([aria-pressed='true']):not([aria-current='page']):not([aria-checked='true']):not([data-on]):hover { background: var(--selected-bg); color: var(--selected-text); }

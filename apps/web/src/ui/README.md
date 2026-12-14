@@ -84,7 +84,7 @@ sizes and the same press.
 | Forms | `adult/AdultScope` (marks an adults-only part and the dialogs it opens), `forms/TextField` (boxed, adults), `forms/PillField` (the landing's sign-up pill), `adult/ChoiceList`, `adult/ConsentCheckbox`, `adult/formBindings` |
 | Content | `Flag` (a language's round flag badge), `Masonry` (tiles of different heights packed, DOM order kept; not used by the game grids, whose rows are equally tall, D-113), `Card` (slab, paper, glass), `SlabTile` (the game tile), `Panel` (titled section of an adult page, `tone="danger"`), `page/Page`, `page/Section`, `Overline`, `Tag` / `TagList` (flat labels: tones neutral, new, brand, info, success, warning, retry, sun, glass; soft or solid; `TagList variant="plain"` is one quiet line with middots), `IconTile`, `MascotDisc`, `Callout`, `DataTable`, `LevelTable`, `Disclosure` |
 | Feedback | `Banner` (info, warning, success, error), `adult/ErrorBanner`, `Toast` / `toastStore` (our pill on sonner's stage: `toast/SonnerHost`, loaded with the first toast, D-117), `AnimatedNumber` (a number that rolls to its new value, NumberFlow, D-117), `Loader` (paper, glass), `EmptyState`, `ErrorPanel`, `OfflineBadge`, `SyncStatusBadge`, `ProgressBar` / `ProgressDots` |
-| Overlays | `overlays/Modal` (react-aria), `overlays/Drawer` `Sheet` (a vaul drawer: bottom with a drag handle, right from 1024 px, D-117), `overlays/Menu`, lazy versions in `lazy.tsx`; `commands/CommandHost` and `commands/CommandPalette` (the adults' Ctrl/⌘+K palette, cmdk, D-117) |
+| Overlays | `overlays/Modal` (Radix Dialog, one stack with the sheets, D-118), `overlays/Drawer` `Sheet` (a vaul drawer: bottom with a drag handle, right from 1024 px, D-117), `overlays/Menu`, lazy versions in `lazy.tsx`; `commands/CommandHost` and `commands/CommandPalette` (the adults' Ctrl/⌘+K palette, cmdk, D-117) |
 | Game progress | `LevelNode` (`size` sm, md, lg; `material` slab to play, paper to point within a page, glass over the stage; `cue` ring or hand), `LockBadge`, `Sticker`, `TroubleList`, `stickers/*` |
 | Scenery | `scenery/SkyCap`, `scenery/Hills`, `scenery/HillDisc`, `scenery/MascotHead`, `scenery/ChildHand`, `scenery/motion` (`useInView`, `useTilt`, `useStagedMount`), `scenery/glass.module.css` |
 | Icons | `icons/Icon` with the names in `icons/paths.tsx` (one stroke style; add a name there instead of drawing an svg in a screen) |
@@ -100,7 +100,7 @@ sizes and the same press.
 
 ## Third-party UI libraries (D-117)
 
-sonner (toasts), vaul (sheets), cmdk (the command palette) and NumberFlow (`AnimatedNumber`) are used behind our own
+sonner (toasts), vaul (sheets), Radix Dialog (`Modal`, D-118), cmdk (the command palette) and NumberFlow (`AnimatedNumber`) are used behind our own
 components, never directly in screens, and each loads only when first used. They would write `<style>` tags, which the
 Content-Security-Policy refuses: `build/noInjectedStyles` turns their injectors off, and the rules we use are our own
 files, `ui/toast/sonner.css` and `ui/overlays/vaul.css`, written by `node scripts/vendor-ui-css.mjs` (run it after

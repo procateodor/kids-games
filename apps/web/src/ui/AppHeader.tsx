@@ -38,9 +38,8 @@ const NAV = [
 
 /**
  * On every shell route (doc 04 §C.1): the landing's top bar (ui/TopBar, D-104) in a header that scrolls away with the
- * page (D-109: not sticky). Transparent over a
- * screen's sky cap (the logo in `scene-text`), solid `surface-page` with a hairline once the cap has scrolled under it,
- * and on screens without a cap (the pills then read as paper). The tools: the offline and sync badges, the theme and
+ * page (D-109: not sticky). Always transparent (D-118): over a screen's sky cap the logo is in `scene-text` and the
+ * pills are glass; once the cap has scrolled away, and on screens without a cap, the pills read as paper. The tools: the offline and sync badges, the theme and
  * language pickers (from 1100 px; below, in Settings), „Mod clasă” (its words from 1280 px, its board icon below; on
  * phones it lives in Settings, out of a child's reach), fullscreen when relevant, and Settings. Phones: the navigation
  * is a bottom bar. The header's height is written to `--_header-h` on the root, so the cap can slide under it.

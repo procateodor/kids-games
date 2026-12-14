@@ -7,7 +7,7 @@ test.beforeEach(({ page }) => page.addInitScript(() => {
   if (!localStorage.getItem('poiana.settings.v1')) localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { classroomPromptSeen: true }, version: 1 }));
 }));
 
-test('first visit: Welcome → Library; the second visit goes straight to the library', async ({ page }) => {
+test('first visit: Welcome → Library; `/` stays the landing on a later visit and a reload', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Bun venit în Poiana!' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
@@ -17,9 +17,14 @@ test('first visit: Welcome → Library; the second visit goes straight to the li
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/jocuri\/?$/);
   await expect(page.getByRole('heading', { name: 'Jocuri', exact: true })).toBeVisible();
+  // a returning visitor who opens `/` (or reloads it) stays on the landing (D-118, product owner)
   await page.goto('/');
-  await expect(page).toHaveURL(/\/jocuri\/?$/);
-  // the header's logo still brings a returning visitor back to the landing (product owner)
+  await expect(page.getByRole('heading', { name: 'Bun venit în Poiana!' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Bun venit în Poiana!' })).toBeVisible();
+  await expect(page).not.toHaveURL(/\/jocuri\/?$/);
+  // and the header's logo brings them there from anywhere
+  await page.goto('/jocuri/');
   await page.getByRole('link', { name: 'Poiana — jocuri' }).click();
   await expect(page.getByRole('heading', { name: 'Bun venit în Poiana!' })).toBeVisible();
   await expect(page).not.toHaveURL(/\/jocuri\/?$/);

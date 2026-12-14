@@ -30,12 +30,13 @@ export function Slider({ value, onChange, onCommit, label, min = 0, max = 100, s
     <div className={css.row}>
       <label htmlFor={id} className={css.label}>{label}</label>
       <output htmlFor={id} className={css.value}>{format ? format(value) : value}</output>
-      <div className={css.track}>
-        {iconStart && <Icon name={iconStart} size={20} className={css.end} />}
+      {/* dragging the knob never drags a sheet it sits in (vaul's opt-out) */}
+      <div className={css.track} data-vaul-no-drag="">
+        {iconStart && <Icon name={iconStart} size={26} className={css.end} />}
         <input id={id} className={css.input} type="range" min={min} max={max} step={step} value={value}
           style={{ '--_p': `${pct}%` } as CSSProperties}
           onChange={(e) => onChange(Number(e.target.value))} onPointerUp={onCommit} onKeyUp={onCommit} />
-        {iconEnd && <Icon name={iconEnd} size={20} className={css.end} />}
+        {iconEnd && <Icon name={iconEnd} size={26} className={css.end} />}
       </div>
     </div>
   );

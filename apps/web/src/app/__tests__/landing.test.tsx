@@ -24,11 +24,11 @@ const renderAt = async (entry: string | { pathname: string; state: unknown }) =>
 describe('the landing for a returning visitor', () => {
   afterEach(() => useSettings.getState().set('welcomed', false));
 
-  it('opening `/` by its address takes them to the games', async () => {
+  it('opening or reloading `/` shows the landing to a returning visitor too (D-118)', async () => {
     useSettings.getState().set('welcomed', true);
     const router = await renderAt('/');
-    expect(router.state.location.pathname).toBe('/jocuri/');
-    expect(screen.getByText('library')).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.queryByText('library')).toBeNull();
   });
 
   it('the header logo links to `/` and shows the landing, with the games still marked as the current section elsewhere', async () => {

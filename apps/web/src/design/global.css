@@ -31,6 +31,9 @@
   /* On scenery (the sky cap, the header over it; D-102) the violet ring would vanish into the violet sky: the ring turns
      white (cream at night, black in contrast) around a dark halo band, so it reads on the sky and on a pale glass. */
   [data-on-scene] { --_ring: var(--focus-ring-scene); --_halo: var(--focus-halo-scene); }
+  /* The page heading that takes focus after a navigation (app/useRouteFocus, for screen readers) is not a control:
+     no ring. Safari drew one on the landing's hero title when coming back to it (D-118). */
+  :is(h1, h2, main)[tabindex='-1']:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
   ::selection { background: var(--selected-bg); }
   .visually-hidden {
     position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);

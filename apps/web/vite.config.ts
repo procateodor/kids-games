@@ -123,7 +123,7 @@ export default defineConfig({
   ],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // not pre-bundled, so build/noInjectedStyles patches them in dev too and the preview matches the build (D-117)
-  optimizeDeps: { exclude: ['sonner', 'vaul'] },
+  optimizeDeps: { exclude: ['sonner', 'vaul', 'number-flow', '@number-flow/react'] },
   css: {
     transformer: 'lightningcss',
     lightningcss: {

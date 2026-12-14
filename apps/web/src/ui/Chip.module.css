@@ -39,7 +39,7 @@
 :global([data-shell]) .filter { --_h: var(--tap-min); }
 .filter:active { scale: 0.97; }
 @media (hover: hover) { .filter:not([aria-pressed='true']):hover { background: var(--quiet-face-hover); } }
-.filter[aria-pressed='true'] { background: var(--action-face); border-color: var(--action-face); color: var(--action-label); }
+.filter[aria-pressed='true'] { background: var(--action-face); border-color: var(--action-face); color: var(--action-label); transition: scale var(--dur-press) var(--ease-press); }   /* chosen: at once */
 :global(html[data-theme='contrast']) .filter { border-color: var(--border-strong); }
 /* a chip button: the filter chip's paper, its icon in place of the check (never pressed) */
 .action { padding: 0 var(--space-5) 0 var(--space-4); }

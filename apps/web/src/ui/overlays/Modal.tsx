@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Dialog, Heading, Modal as AriaModal, ModalOverlay } from 'react-aria-components';
+import * as Dialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { IconButton } from '../Button';
 import { useAdultScope } from '../adult/AdultScope';
+import { useOpener } from './useOpener';
 import css from './Modal.module.css';
 
 export interface ModalProps {
@@ -20,44 +21,43 @@ export interface ModalProps {
 }
 
 /**
- * Blocking dialog on the primitives library: focus contained and returned, background inert (doc 12 §A.4). Paper: its
- * close button is the flat quiet icon button at the tap size (D-105).
+ * Blocking dialog (doc 12 §A.4) on Radix Dialog (D-118), the primitive under the sheets (vaul), so dialogs and sheets
+ * share one stack: a confirmation opened from a sheet sits above it, takes focus and closes without closing the sheet.
+ * Focus is contained and goes back to what opened it; the background is hidden from assistive technology and does not
+ * scroll. An element with `autoFocus` (an alert's „Renunță”) keeps the first focus. Paper: its close button is the flat
+ * quiet icon button at the tap size (D-105).
  */
 export function Modal({ open, onClose, title, size = 'default', dismissible = true, role = 'dialog', children, footer, overline }: ModalProps) {
+  const { t } = useTranslation();
+  // A dialog renders outside the page's tree: one opened in the adult area carries its mark (paper buttons, D-105).
+  const adult = useAdultScope();
+  const restore = useOpener(open);
+  const keep = (e: Event) => { if (!dismissible) e.preventDefault(); };
   return (
-    <Surface kind="modal" open={open} onClose={onClose} title={title} dismissible={dismissible} role={role} footer={footer} overline={overline}
-      className={clsx(css.modal, size === 'wide' && css.wide)}>
-      {children}
-    </Surface>
+    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={css.overlay}>
+          <Dialog.Content className={clsx(css.modal, size === 'wide' && css.wide)} role={role} data-adult={adult ? '' : undefined}
+            aria-describedby={undefined} onEscapeKeyDown={keep} onPointerDownOutside={keep} onInteractOutside={keep} onCloseAutoFocus={restore}>
+            <div className={css.dialog}>
+              <header className={css.header}>
+                <div className={css.heading}>
+                  {overline && <p className={css.overline}>{overline}</p>}
+                  <Dialog.Title className={css.title}>{title}</Dialog.Title>
+                </div>
+                {dismissible && <IconButton icon="close" aria-label={t('dialog.close')} onClick={onClose} />}
+              </header>
+              <div className={css.body}>{children}</div>
+              {footer && <footer className={css.footer}>{footer}</footer>}
+            </div>
+          </Dialog.Content>
+        </Dialog.Overlay>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
 /** A sheet's props; the sheet itself is a vaul drawer (overlays/Drawer, D-117). */
 export interface SheetProps extends Omit<ModalProps, 'size' | 'role'> { side?: 'auto' | 'right' | 'bottom' }
 
-function Surface({ open, onClose, title, dismissible = true, role, footer, overline, className, children }: Omit<ModalProps, 'size'> & {
-  kind: 'modal'; className: string;
-}) {
-  const { t } = useTranslation();
-  // A dialog renders outside the page's tree: one opened in the adult area carries its mark (paper buttons, D-105).
-  const adult = useAdultScope();
-  return (
-    <ModalOverlay isOpen={open} onOpenChange={(o) => { if (!o) onClose(); }} isDismissable={dismissible}
-      isKeyboardDismissDisabled={!dismissible} className={css.overlay}>
-      <AriaModal className={className} data-adult={adult ? '' : undefined}>
-        <Dialog role={role} className={css.dialog}>
-          <header className={css.header}>
-            <div className={css.heading}>
-              {overline && <p className={css.overline}>{overline}</p>}
-              <Heading slot="title" className={css.title}>{title}</Heading>
-            </div>
-            {dismissible && <IconButton icon="close" aria-label={t('dialog.close')} onClick={onClose} />}
-          </header>
-          <div className={css.body}>{children}</div>
-          {footer && <footer className={css.footer}>{footer}</footer>}
-        </Dialog>
-      </AriaModal>
-    </ModalOverlay>
-  );
-}
 export default Modal;

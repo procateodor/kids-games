@@ -1,15 +1,17 @@
 /* Dialogs and sheets (doc 12 §A.4) in the landing's language (D-102): a soft scrim, round paper, an overline over the
    title. The focus ring of the dialog itself (focused when it opens) follows the panel's radius: the global ring's
    square halo around the inner dialog box was the classroom prompt's square outline. */
-.overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--scrim-soft);
+.overlay { position: fixed; inset: 0; z-index: 45;   /* above the sheets (40, 41), under the toasts (50) */
+  display: grid; place-items: center; background: var(--scrim-soft);
   padding: var(--space-4); }
-.overlay[data-entering] { animation: fade 200ms linear; }
-.overlay[data-exiting] { animation: fade 160ms linear reverse; }
+.overlay[data-state='open'] { animation: fade 200ms linear; }
+.overlay[data-state='closed'] { animation: fade 160ms linear reverse; }
 .modal { width: min(560px, 92vw); max-height: 88vh; max-height: 88dvh; display: flex; border-radius: var(--r-xl);
   background: var(--surface-card); color: var(--text-primary); box-shadow: var(--shadow-lift), var(--shadow-pop); }
 .wide { width: min(720px, 92vw); }
-.modal[data-entering] { animation: pop var(--dur-slow) var(--ease-out); }
-.modal[data-exiting] { animation: out 140ms var(--ease-in) forwards; }
+.modal { outline: none; }
+.modal[data-state='open'] { animation: pop var(--dur-slow) var(--ease-out); }
+.modal[data-state='closed'] { animation: out 140ms var(--ease-in) forwards; }
 .dialog { position: relative; display: flex; flex-direction: column; width: 100%; min-height: 0; padding: var(--space-6); gap: var(--space-5);
   border-radius: inherit; outline: none; }
 .dialog:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus-halo); }

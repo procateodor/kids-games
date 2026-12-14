@@ -1,8 +1,7 @@
 /* The shell frame. `overflow-x: clip` keeps a full-bleed sky cap (100vw wide) from adding a sideways scroll where the
-   scrollbar takes room; unlike `hidden` it makes no scroll container, so the sticky header still sticks. No `hidden`
-   fallback here for Safari 15.4–15.6 (no `clip`): it would turn the frame into a scroll container and unstick the header,
-   its direct child. There the declaration is dropped and the frame stays `visible`: at worst a scrollbar's width of
-   sideways scroll, and only with always-visible scrollbars (macOS setting; iPad and iPhone scrollbars overlay). */
+   scrollbar takes room; unlike `hidden` it makes no scroll container. No `hidden` fallback for Safari 15.4–15.6 (no
+   `clip`): there the declaration is dropped and the frame stays `visible`: at worst a scrollbar's width of sideways
+   scroll, and only with always-visible scrollbars (macOS setting; iPad and iPhone scrollbars overlay). */
 .shell { min-height: 100%; display: flex; flex-direction: column; overflow-x: clip; }
 .main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 var(--space-5) var(--space-8); }
 /* phones: room for the bottom bar (56 px tabs and its padding) */
