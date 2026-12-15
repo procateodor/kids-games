@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10264c">
+<meta name="description" content="Poșta Magică – aplicație educațională pentru clasa pregătitoare – clasa a IV-a. CRED ÎN EDUCAȚIE.">
+<title>Poșta Magică | CRED ÎN EDUCAȚIE – V2.0</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app" id="app">
+  <!-- ═════════ Antet: identitate, copil, nivel, comenzi ═════════ -->
+  <header class="topbar">
+    <div class="brand">
+      <img class="logo" src="assets/logo.webp" alt="Sigla CRED ÎN EDUCAȚIE" width="512" height="512">
+      <div class="brand-txt">
+        <span class="brandline">CRED ÎN EDUCAȚIE prezintă</span>
+        <h1>Poșta Magică</h1>
+        <span class="tagline">O scrisoare deschisă. Un gând bun. Bucurie livrată!</span>
+      </div>
+    </div>
+    <div class="who">
+      <label class="field-inline"><span>Numele copilului</span><input id="studentName" type="text" maxlength="40" autocomplete="off" placeholder="Scrie numele…"></label>
+      <label class="field-inline"><span>Nivelul</span><select id="levelSelect"></select></label>
+    </div>
+    <nav class="tools" aria-label="Comenzi">
+      <button class="tool" id="btnSound" type="button" aria-pressed="true"><span class="ic-slot" data-icon="sound"></span><b>Sunet</b></button>
+      <button class="tool" id="btnMotion" type="button" aria-pressed="false"><span class="ic-slot" data-icon="motion"></span><b>Animații reduse</b></button>
+      <button class="tool" id="btnShuffle" type="button"><span class="ic-slot" data-icon="shuffle"></span><b>Regenerează</b></button>
+      <button class="tool" id="btnAlbum" type="button"><span class="ic-slot" data-icon="album"></span><b>Albumul meu</b></button>
+      <button class="tool" id="btnReport" type="button"><span class="ic-slot" data-icon="report"></span><b>Raportul poștei</b></button>
+      <button class="tool" id="btnHelp" type="button"><span class="ic-slot" data-icon="help"></span><b>Cum lucrăm</b></button>
+      <button class="tool tool-red" id="btnReset" type="button"><span class="ic-slot" data-icon="reset"></span><b>Reia activitatea</b></button>
+    </nav>
+  </header>
+
+  <!-- ═════════ Oficiul poștal ═════════ -->
+  <main class="office" id="office">
+    <div class="scene" id="scene">
+      <div class="scene-art" id="sceneArt"></div>
+      <div class="hud hud-who" id="hudWho">
+        <span class="plaque-k">Ghișeul poștașului</span>
+        <b id="hudName">Ajutorul spiridușului</b>
+        <span class="lvl-chip" id="hudLevel"></span>
+      </div>
+      <div class="hud hud-progress" id="hudProgress" role="group" aria-label="Scrisori livrate">
+        <span class="plaque-k">Scrisori livrate</span>
+        <b id="progressText">0 / 5</b>
+        <div class="stamp-slots" id="stampSlots"></div>
+      </div>
+      <button class="elf-spot" id="elfSpot" type="button" aria-label="Spiridușul poștaș – apasă pentru un sfat"></button>
+      <div class="bubble bubble-main" id="elfSayMain" role="status" aria-live="polite"></div>
+      <div class="rack" id="rack" role="list" aria-label="Raftul cu scrisori"></div>
+    </div>
+    <p class="level-sub" id="levelSubtitle"></p>
+  </main>
+
+  <footer class="footer">
+    <img src="assets/logo.webp" alt="" width="512" height="512">
+    <div>
+      <strong>CRED ÎN EDUCAȚIE</strong>
+      <span class="motto">„Învăț cu sens. Gândesc cu încredere. Cresc prin descoperire.”</span>
+      <small>Aplicație autonomă: funcționează fără internet, direct din fișier. Progresul se salvează doar pe acest dispozitiv.</small>
+    </div>
+  </footer>
+</div>
+
+<button class="fs-btn" id="btnFull" type="button" aria-pressed="false"><span class="ic-slot" data-icon="full"></span><b>Ecran complet</b></button>
+<div class="fly-layer" id="flyLayer" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ═════════ Ghișeul: scrisoarea deschisă ═════════ -->
+<dialog class="dlg dlg-letter" id="dlgLetter" aria-labelledby="letterTitle">
+  <div class="desk">
+    <article class="sheet" id="sheet">
+      <div class="sheet-head">
+        <span class="kicker" id="letterKicker"></span>
+        <span class="type-chip" id="letterType"></span>
+        <button class="btn-link" id="btnSpeak" type="button"><span class="ic-slot" data-icon="speak"></span> Citește cu voce tare</button>
+      </div>
+      <h2 id="letterTitle" class="letter-title"></h2>
+      <p class="focus" id="letterFocus"></p>
+      <p class="question" id="letterQuestion"></p>
+      <div class="work" id="work"></div>
+      <div class="hint-box" id="hintBox" hidden></div>
+      <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+      <div class="reflect" id="reflect" hidden></div>
+      <details class="strategy" id="strategy"><summary>Strategia de învățare (pentru adult)</summary><p id="strategyText"></p></details>
+      <div class="postmark" id="postmark" aria-hidden="true"></div>
+    </article>
+    <aside class="desk-side">
+      <div class="desk-elf" id="deskElf"></div>
+      <div class="bubble bubble-desk" id="elfSay" role="status" aria-live="polite"></div>
+      <div class="reward" id="reward" hidden></div>
+    </aside>
+  </div>
+  <div class="letter-actions" id="letterActions">
+    <button class="btn btn-ghost" id="btnBack" type="button" aria-label="Înapoi la raft"><span class="ic-slot" data-icon="back"></span> <span class="lbl">Înapoi la raft</span></button>
+    <span class="spacer"></span>
+    <button class="btn btn-gold" id="btnHint" type="button"><span class="ic-slot" data-icon="hint"></span> Indiciu</button>
+    <button class="btn btn-ghost" id="btnClear" type="button" aria-label="Reia așezarea"><span class="ic-slot" data-icon="undo"></span> <span class="lbl">Reia așezarea</span></button>
+    <button class="btn btn-red" id="btnCheck" type="button"><span class="ic-slot" data-icon="check"></span> Verifică</button>
+    <button class="btn btn-navy" id="btnNext" type="button" hidden><span class="ic-slot" data-icon="mail"></span> Următoarea scrisoare</button>
+  </div>
+</dialog>
+
+<!-- ═════════ Bun venit ═════════ -->
+<dialog class="dlg" id="dlgIntro" aria-labelledby="introTitle">
+  <form method="dialog" class="card intro" id="introForm">
+    <div class="intro-elf" id="introElf"></div>
+    <div>
+      <p class="kicker-line">CRED ÎN EDUCAȚIE · Poșta Magică</p>
+      <h2 id="introTitle">Bine ai venit la Poșta Magică!</h2>
+      <p>Este ajunul Crăciunului, iar spiridușul poștaș are cinci scrisori care trebuie livrate. Deschide plicurile, rezolvă ce îți cer și fiecare scrisoare va primi ștampila <b>LIVRAT CU BUCURIE!</b></p>
+      <label class="field">Cum te numești?<input type="text" id="introName" maxlength="40" autocomplete="off" placeholder="Prenumele tău"></label>
+      <label class="field">Nivelul de școlaritate<select id="introLevel"></select></label>
+      <div class="card-actions"><button class="btn btn-red btn-big" type="submit" value="go"><span class="ic-slot" data-icon="mail"></span> Intră în oficiul poștal</button></div>
+    </div>
+  </form>
+</dialog>
+
+<!-- ═════════ Albumul cu timbre și insigne ═════════ -->
+<dialog class="dlg" id="dlgAlbum" aria-labelledby="albumTitle">
+  <div class="card album">
+    <div class="card-head"><h2 id="albumTitle">Albumul meu de timbre</h2><button class="icon-btn" data-close type="button" aria-label="Închide"><span class="ic-slot" data-icon="close"></span></button></div>
+    <p class="muted" id="albumSub"></p>
+    <div id="albumLevels"></div>
+    <h3>Insigne</h3>
+    <div class="badges" id="albumBadges"></div>
+  </div>
+</dialog>
+
+<!-- ═════════ Raportul poștei ═════════ -->
+<dialog class="dlg dlg-wide" id="dlgReport" aria-labelledby="reportTitle">
+  <div class="card report-card">
+    <div class="card-head"><h2 id="reportTitle">Raportul poștei</h2><button class="icon-btn" data-close type="button" aria-label="Închide"><span class="ic-slot" data-icon="close"></span></button></div>
+    <div class="report-tools">
+      <div class="seg" role="radiogroup" aria-label="Conținutul raportului">
+        <label><input type="radio" name="scope" value="level" checked><span>Nivelul curent</span></label>
+        <label><input type="radio" name="scope" value="all"><span>Toate nivelurile</span></label>
+      </div>
+      <span class="spacer"></span>
+      <button class="btn btn-navy btn-sm" id="btnPrint" type="button"><span class="ic-slot" data-icon="print"></span> Tipărește / PDF</button>
+      <button class="btn btn-gold btn-sm" id="btnDownload" type="button"><span class="ic-slot" data-icon="download"></span> Descarcă raportul</button>
+    </div>
+    <div class="report" id="reportView"></div>
+  </div>
+</dialog>
+
+<!-- ═════════ Cum lucrăm ═════════ -->
+<dialog class="dlg" id="dlgHelp" aria-labelledby="helpTitle">
+  <div class="card help">
+    <div class="card-head"><h2 id="helpTitle">Cum lucrăm la Poșta Magică</h2><button class="icon-btn" data-close type="button" aria-label="Închide"><span class="ic-slot" data-icon="close"></span></button></div>
+    <ol class="steps">
+      <li><b>Alege un plic</b> de pe tejghea. Plicul se deschide și scrisoarea îți spune ce ai de făcut.</li>
+      <li><b>Lucrează cu mâinile:</b> trage cartonașele la locul lor sau atinge un cartonaș și apoi locul în care vrei să-l pui. Poți schimba oricând, înainte de verificare.</li>
+      <li><b>Verifică singur(ă).</b> Dacă ceva nu se potrivește, spiridușul îți arată unde să te mai uiți și îți dă un indiciu. Poți încerca din nou de câte ori ai nevoie.</li>
+      <li><b>Scrisorile cu răspuns deschis</b> se citesc împreună cu învățătorul. Folosește lista „Verific singur(ă)” înainte de livrare.</li>
+      <li>Fiecare scrisoare livrată primește ștampila <b>LIVRAT CU BUCURIE!</b> și un <b>timbru</b> pentru albumul tău.</li>
+    </ol>
+    <div class="teacher-note">
+      <b>Pentru cadrul didactic:</b> sarcinile sunt cele din Poșta Magică V1.0, pentru cinci niveluri. Indiciile apar treptat; rezolvarea explicată se poate vedea abia după două verificări. Raportul poștei arată răspunsurile, încercările, reflecțiile copilului și criteriile de evaluare pentru răspunsurile deschise (fără calificative automate). Tastatura: <kbd>Tab</kbd> pentru a te deplasa, <kbd>Enter</kbd> pentru a alege și a așeza.
+    </div>
+  </div>
+</dialog>
+
+<!-- ═════════ Confirmare ═════════ -->
+<dialog class="dlg" id="dlgConfirm" aria-labelledby="confirmTitle">
+  <form method="dialog" class="card confirm">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText"></p>
+    <div class="card-actions" id="confirmActions"></div>
+  </form>
+</dialog>
+
+<section class="print-area" id="printArea" aria-hidden="true"></section>
+
+<script src="bank.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
