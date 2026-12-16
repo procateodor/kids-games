@@ -34,3 +34,4 @@ only free levels with `on`).
 - [Brăduțul cu surprize – CRED în Educație](games/bradutul-cu-surprize/) – joc de iarnă de sine stătător, un singur fișier HTML offline.
 - [Fabrica de jucării a Moșului 2.0 – CRED ÎN EDUCAȚIE](games/fabrica-de-jucarii/) – aventură educativă cu cinci ateliere, un singur fișier HTML offline.
 - [Poșta Magică V2.0 – CRED ÎN EDUCAȚIE](games/posta-magica/) – scrisori de livrat pe cinci niveluri, cu manipulare directă și raport pentru cadrul didactic.
+- [Salvăm Crăciunul – Misterul Stelei Furate V2.4 – CRED ÎN EDUCAȚIE](games/salvam-craciunul/) – aventură în cinci probe (puzzle, potrivire, harta satului, ordinea corectă, scrisoarea), diferențiată pentru clasa pregătitoare – a IV-a.

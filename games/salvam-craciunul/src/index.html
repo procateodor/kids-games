@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1f40">
+<meta name="description" content="Salvăm Crăciunul – Misterul Stelei Furate. Aventură educațională în cinci probe pentru clasa pregătitoare – clasa a IV-a. CRED ÎN EDUCAȚIE.">
+<title>Salvăm Crăciunul – Misterul Stelei Furate | CRED ÎN EDUCAȚIE – V2.4</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- Ilustrația principală: încorporată o singură dată, folosită de copertă, puzzle și previzualizare -->
+<img id="keyart" src="assets/keyart.jpg" alt="" hidden>
+
+<div class="app" id="app">
+  <!-- ═════════ Antet: identitate + comenzi ═════════ -->
+  <header class="topbar">
+    <button class="brand" id="btnHome" type="button" aria-label="Pagina de start">
+      <img class="logo" src="assets/logo.webp" alt="Sigla CRED ÎN EDUCAȚIE" width="512" height="512">
+      <span class="brand-txt">
+        <span class="brandline">CRED ÎN EDUCAȚIE prezintă</span>
+        <span class="brand-title">Salvăm Crăciunul</span>
+      </span>
+    </button>
+    <div class="status" id="statusBar" hidden>
+      <span class="chip chip-class" id="chipClass"></span>
+      <span class="chip chip-team" id="chipTeam"></span>
+      <span class="mini-star" id="miniStar" aria-label="Bucăți din Steaua de Aur"></span>
+    </div>
+    <nav class="tools" aria-label="Comenzi">
+      <button class="tool" id="btnSound" type="button" aria-pressed="true" title="Sunet"><span class="ic-slot" data-icon="sound"></span><b>Sunet</b></button>
+      <button class="tool" id="btnFull" type="button" title="Ecran complet"><span class="ic-slot" data-icon="full"></span><b>Ecran complet</b></button>
+      <button class="tool" id="btnOffline" type="button" title="Folosire offline"><span class="ic-slot" data-icon="offline"></span><b>Offline</b></button>
+      <button class="tool tool-red" id="btnReset" type="button" title="Joc nou"><span class="ic-slot" data-icon="retry"></span><b>Joc nou</b></button>
+    </nav>
+  </header>
+
+  <main class="stage" id="stage">
+    <!-- ═════════ 1. Coperta și povestea ═════════ -->
+    <section class="screen screen-intro" id="scrIntro" data-screen="intro">
+      <div class="hero" id="hero" aria-hidden="true"><div class="hero-img" id="heroImg"></div><div class="hero-shade"></div><div class="snow" id="snowIntro"></div></div>
+      <div class="intro-card">
+        <p class="kicker">O aventură în cinci probe</p>
+        <h1 class="title"><span>Salvăm Crăciunul</span><small>Misterul Stelei Furate</small></h1>
+        <p class="story">În noaptea cea mai luminoasă a anului, <b>Steaua de Aur</b> din vârful Bradului Fermecat a dispărut! Fără ea, Moș Crăciun nu mai poate găsi drumul spre casele copiilor. Cineva a lăsat în urmă cinci indicii, ascunse în cinci locuri fermecate.</p>
+        <div class="callout">
+          <div class="callout-char" id="introElf"></div>
+          <p><b>Mesaj de la Spiridușul Păstrător:</b> „Am nevoie de voi! Priviți cu grijă, gândiți împreună, ajutați-vă și nu lăsați pe nimeni în urmă. Fiecare probă rezolvată aduce înapoi o bucată din Stea!”</p>
+        </div>
+        <div class="row center">
+          <button class="btn btn-gold btn-xl" id="btnStart" type="button"><span class="ic-slot" data-icon="play"></span>Începem aventura</button>
+          <button class="btn btn-ghost" id="btnResume" type="button" hidden><span class="ic-slot" data-icon="star"></span>Continuăm jocul salvat</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ 2. Alegerea clasei și a echipelor ═════════ -->
+    <section class="screen screen-setup" id="scrSetup" data-screen="setup" hidden>
+      <div class="panel">
+        <h2 class="h2">Cine pornește în căutarea Stelei?</h2>
+        <p class="sub">Alegeți clasa. Probele, imaginile și indiciile se potrivesc vârstei voastre.</p>
+        <div class="classes" id="classCards" role="radiogroup" aria-label="Clasa"></div>
+        <div class="setup-grid">
+          <fieldset class="box">
+            <legend><span class="ic-slot" data-icon="people"></span>Echipele</legend>
+            <div class="seg" id="teamCount" role="radiogroup" aria-label="Numărul de echipe"></div>
+            <div class="team-names" id="teamNames"></div>
+            <p class="note">Cu mai multe echipe, probele se joacă pe rând: fiecare echipă primește o probă și strânge stele.</p>
+          </fieldset>
+          <fieldset class="box">
+            <legend><span class="ic-slot" data-icon="timer"></span>Opțiuni</legend>
+            <label class="switch"><input type="checkbox" id="optTimer"><span class="sw"></span><span>Cronometru la proba „Baloanele salvatoare”</span></label>
+            <label class="switch"><input type="checkbox" id="optMotion"><span class="sw"></span><span>Animații reduse</span></label>
+            <p class="note">Cronometrul este opțional și nu scade punctele: dacă timpul expiră, baloanele se schimbă și echipa încearcă din nou.</p>
+          </fieldset>
+        </div>
+        <div class="row center">
+          <button class="btn btn-ghost" id="btnSetupBack" type="button"><span class="ic-slot" data-icon="back"></span>Înapoi</button>
+          <button class="btn btn-gold btn-xl" id="btnGo" type="button"><span class="ic-slot" data-icon="map"></span>Spre harta probelor</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ 3. Harta progresului ═════════ -->
+    <section class="screen screen-hub" id="scrHub" data-screen="hub" hidden>
+      <div class="hub-head">
+        <div>
+          <h2 class="h2">Drumul spre Steaua de Aur</h2>
+          <p class="sub" id="hubSub">Fiecare probă vă apropie de Stea. Probele se deschid pe rând.</p>
+        </div>
+        <div class="hub-star" id="hubStar"></div>
+      </div>
+      <div class="trail" id="trail"></div>
+      <div class="scoreboard" id="scoreboard"></div>
+    </section>
+
+    <!-- ═════════ 4. Proba ═════════ -->
+    <section class="screen screen-probe" id="scrProbe" data-screen="probe" hidden>
+      <div class="probe-head">
+        <button class="btn btn-ghost btn-sm" id="btnToMap" type="button"><span class="ic-slot" data-icon="map"></span>Harta</button>
+        <div class="probe-title">
+          <span class="probe-k" id="probeK"></span>
+          <h2 id="probeTitle"></h2>
+        </div>
+        <ol class="steps" id="probeSteps" aria-label="Progresul probelor"></ol>
+      </div>
+      <div class="narr">
+        <div class="narr-char" id="narrChar"></div>
+        <div class="narr-txt"><p id="probeStory"></p><p class="instr" id="probeInstr"></p></div>
+        <button class="btn btn-round" id="btnSpeak" type="button" aria-label="Citește cu voce tare" title="Citește cu voce tare" hidden><span class="ic-slot" data-icon="speak"></span></button>
+      </div>
+      <div class="play" id="play"></div>
+      <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+      <div class="probe-actions" id="probeActions"></div>
+    </section>
+
+    <!-- ═════════ 5. Finalul ═════════ -->
+    <section class="screen screen-final" id="scrFinal" data-screen="final" hidden>
+      <div class="night" id="night">
+        <div class="moon"></div><div class="stars-bg" id="starsBg"></div><div class="snow" id="snowFinal"></div>
+        <div class="fly-sleigh" id="flySleigh"></div>
+        <div class="village-silhouette"></div>
+        <div class="final-tree" id="finalTree"></div>
+        <div class="final-frags" id="finalFrags"></div>
+        <div class="final-chars"><div class="fc fc-elf" id="finalElf"></div><div class="fc fc-moro" id="finalMoro"></div></div>
+      </div>
+      <div class="final-card">
+        <h2 class="final-title">Crăciunul a fost salvat!</h2>
+        <p class="final-text" id="finalText"></p>
+        <div class="final-scores" id="finalScores"></div>
+        <div class="row center">
+          <button class="btn btn-gold" id="btnDiploma" type="button"><span class="ic-slot" data-icon="print"></span>Diploma echipei</button>
+          <button class="btn btn-ghost" id="btnAgain" type="button"><span class="ic-slot" data-icon="retry"></span>Trăim aventura din nou</button>
+          <button class="btn btn-ghost" id="btnOtherClass" type="button"><span class="ic-slot" data-icon="people"></span>Altă clasă</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <img class="logo-sm" src="assets/logo.webp" alt="" width="512" height="512">
+    <p class="motto">„Învăț cu sens. Gândesc cu încredere. Cresc prin descoperire.”</p>
+    <span class="edition">CRED ÎN EDUCAȚIE · Salvăm Crăciunul · V2.4</span>
+  </footer>
+</div>
+
+<!-- ═════════ Ferestre ═════════ -->
+<dialog class="modal modal-reward" id="dlgReward" aria-labelledby="rwTitle">
+  <div class="rw-burst" aria-hidden="true"></div>
+  <div class="rw-star" id="rwStar"></div>
+  <h2 id="rwTitle"></h2>
+  <div class="rw-stars" id="rwStars"></div>
+  <p class="rw-text" id="rwText"></p>
+  <div class="rw-clue" id="rwClue"></div>
+  <div class="row center"><button class="btn btn-gold" id="rwNext" type="button"></button></div>
+</dialog>
+
+<dialog class="modal" id="dlgPreview" aria-labelledby="pvTitle">
+  <h2 id="pvTitle">Imaginea întreagă</h2>
+  <div class="pv-img" id="pvImg"></div>
+  <div class="row center"><button class="btn btn-gold" type="button" data-close>Înapoi la puzzle</button></div>
+</dialog>
+
+<dialog class="modal" id="dlgConfirm" aria-labelledby="cfTitle">
+  <h2 id="cfTitle">Începem un joc nou?</h2>
+  <p id="cfText">Progresul de acum se va șterge, iar aventura va porni de la început.</p>
+  <div class="row center"><button class="btn btn-ghost" type="button" data-close>Nu, continuăm</button><button class="btn btn-red" id="cfYes" type="button">Da, joc nou</button></div>
+</dialog>
+
+<dialog class="modal" id="dlgOffline" aria-labelledby="ofTitle">
+  <h2 id="ofTitle">Funcționează fără internet</h2>
+  <p>Aplicația este un singur fișier HTML. Toate imaginile, fonturile, sunetele și probele se află în interiorul lui.</p>
+  <ul class="list">
+    <li>Copiați fișierul pe calculator sau pe un stick și deschideți-l cu dublu clic (Chrome sau Edge).</li>
+    <li>Pe Smartboard sau tabletă, folosiți butonul <b>Ecran complet</b>.</li>
+    <li>Piesele se pot <b>trage</b> cu mouse-ul sau cu degetul, ori se pot <b>atinge</b>: întâi piesa, apoi locul.</li>
+    <li>Progresul se salvează automat în acest browser, pe acest calculator.</li>
+  </ul>
+  <div class="row center"><button class="btn btn-gold" type="button" data-close>Am înțeles</button></div>
+</dialog>
+
+<!-- Diploma (doar pentru tipărire) -->
+<div class="diploma" id="diploma" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="content.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
