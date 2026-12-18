@@ -10,5 +10,15 @@ export async function seriousViolations(page: Page): Promise<string[]> {
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   return r.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => ({ ...v, nodes: v.nodes.filter((n) => !(v.id === 'color-contrast' && isLibraryKey(n.html))) }))
+    .filter((v) => v.nodes.length > 0)
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+}
+
+/**
+ * The library's keys keep white labels on their bright faces at the product owner's choice (D-127), below WCAG AA:
+ * their contrast alone is not reported. Every other rule still checks them, and contrast still checks everything else.
+ */
+function isLibraryKey(html: string): boolean {
+  return /^<(button|a)\b[^>]*\bdata-slot="button"/.test(html);
 }
