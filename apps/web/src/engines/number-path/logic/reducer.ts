@@ -79,13 +79,21 @@ function check(state: FillState, task: FillTask): Out {
   return { state: next, events, counts: { runs: 1 } };
 }
 
-/** One jump size: Țup hops while the next landing is not past the carrot; exactly on it wins (or counts once). */
+/** One jump size: Țup hops while the next landing is not past the carrot (nor the frog); exactly on it wins (or counts once). */
 function jump(state: JumpState, task: JumpTask, size: number): Out {
   if (!task.jumps.includes(size)) return none(state);
-  const { landed, reached, next: beyond } = landings(task, size);
+  const { landed, reached, next: beyond, frog } = landings(task, size);
   const events: Ev[] = [{ type: 'sir/start', size }];
   landed.forEach((value, i) => events.push({ type: 'sir/hop', at: i + 1, value }));
   const counts = { runs: 1 };
+  if (frog) {
+    // the sleepy frog (D-120): Țup stops on the stone before it, the frog wakes and croaks, Țup hops home
+    const next: JumpState = { ...state, last: { size, landed, outcome: 'frog' } };
+    events.push({ type: 'sir/frog', at: beyond, from: landed.at(-1) ?? task.from });
+    events.push({ type: 'feedback/retry', reason: 'frog', voice: 'sir.frog' });
+    events.push({ type: 'sir/return', show: next });
+    return { state: next, events, counts };
+  }
   if (!reached) {
     const next: JumpState = { ...state, last: { size, landed, outcome: 'overshoot' } };
     events.push({ type: 'sir/overshoot', at: landed.at(-1) ?? task.from, next: beyond });

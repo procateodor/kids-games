@@ -15,11 +15,12 @@ import { useAudio } from '@/platform/audio/useAudio';
 import { voiceText } from '@/platform/audio/voice';
 import { useLocale } from '@/platform/i18n/useLocale';
 import type { ModConfig } from '../schema';
-import { editableAt, parseToken, shownAt, tokenName, unitLength, type ModAction, type ModEvent, type ModState } from '../logic';
+import { editableAt, helpOf, parseToken, shownAt, tokenName, type ModAction, type ModEvent, type ModState } from '../logic';
+import { messages } from '../logic/messages';
 import { modDirector, type ModCtx } from './director';
-import { CORD, cordY, LISTEN, MARTINEL, slotRects, TIE, trayLayout, type CordKind, type Rect } from './layout';
+import { CORD, cordY, frameOf, LISTEN, MARTINEL, mirrorAxis, slotRects, TIE, trayLayout, type CordKind, type Rect } from './layout';
 import { TokenArt } from './beads';
-import { Backdrop, Bow, Cord, Peg, Pin, Stall } from './scenery';
+import { Backdrop, Bow, Cord, DecoyCounter, Nests, Peg, Pin, Stall } from './scenery';
 import css from './Scene.module.css';
 
 type Props = SceneProps<ModConfig, ModState, ModAction, ModEvent>;
@@ -41,7 +42,8 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
 
   const rects = useMemo(() => slotRects(n, kind), [n, kind]);
   const tray = useMemo(() => trayLayout(config.tray.length, kind), [config.tray.length, kind]);
-  const period = useMemo(() => unitLength(config), [config]);
+  const help = useMemo(() => helpOf(config), [config]);
+  const words = messages[locale];
   const findTheBead = config.decoys.length > 0;
 
   // ------------------------------------------------------------------ the director
@@ -154,13 +156,19 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const pose: MartinelPose = oneShot ?? (audioApi.speaking && restPose !== 'cheer' ? 'talk' : restPose);
   const mascot = useAnchor('mascot');
 
-  // ------------------------------------------------------------------ the unit frame (also the `unit` anchor)
-  const unitAnchor = useAnchor(period !== null ? 'unit' : undefined);
-  const unitRect: Rect | null = period !== null ? (() => {
-    const a = rects[0]!; const b = rects[period - 1]!;
-    const top = Math.min(...rects.slice(0, period).map((r) => r.y)) - 14;
-    const bottom = Math.max(...rects.slice(0, period).map((r) => r.y + r.h)) + 14;
-    return { x: a.x - 12, y: top, w: b.x + b.w - a.x + 24, h: bottom - top };
+  // ------------------------------------------------------------------ the help (also the `unit` anchor): the unit frame,
+  // the mirror line (D-120) or the two frames of a `layers` cord (D-120), shapes above and colours below
+  const unitAnchor = useAnchor(help !== null ? 'unit' : undefined);
+  const unitRect: Rect | null = help?.kind === 'repeat' ? frameOf(rects, help.length, 14) : null;
+  const axis = help?.kind === 'mirror' ? mirrorAxis(rects) : null;
+  const layers = help?.kind === 'layers' ? (() => {
+    const shape = frameOf(rects, help.shape, 14);
+    const color = frameOf(rects, help.color, 28);
+    const box: Rect = { x: Math.min(shape.x, color.x), y: Math.min(shape.y, color.y), w: 0, h: 0 };
+    box.w = Math.max(shape.x + shape.w, color.x + color.w) - box.x;
+    box.h = Math.max(shape.y + shape.h, color.y + color.h) - box.y;
+    const rel = (r: Rect): Rect => ({ x: r.x - box.x, y: r.y - box.y, w: r.w, h: r.h });
+    return { box, shape: rel(shape), color: rel(color) };
   })() : null;
 
   const empty = config.sequence.some((_, i) => shownAt(state, config, i) === null);
@@ -183,8 +191,28 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
           <span className={css.unitTab}>{t(config.unitHint === 'before' ? 'mod.model' : 'mod.repeats')}</span>
         </div>
       )}
+      {axis && (
+        <div ref={unitAnchor} className={css.mirror} data-el="unit" data-shown={state.unit || undefined} data-testid="unit"
+          style={px({ left: axis.x - 30, top: axis.top, width: 60, height: axis.bottom - axis.top })} aria-hidden="true">
+          <span className={css.mirrorLine} />
+          <span className={css.unitTab}><MirrorIcon />{words.mirror}</span>
+        </div>
+      )}
+      {layers && (
+        <div ref={unitAnchor} className={css.layers} data-el="unit" data-shown={state.unit || undefined} data-testid="unit"
+          style={px({ left: layers.box.x, top: layers.box.y, width: layers.box.w, height: layers.box.h })} aria-hidden="true">
+          <span className={css.layerColor} style={px({ left: layers.color.x, top: layers.color.y, width: layers.color.w, height: layers.color.h })}>
+            <span className={css.colorTab}>{words.colors}</span>
+          </span>
+          <span className={css.unit} data-shown="" style={px({ left: layers.shape.x, top: layers.shape.y, width: layers.shape.w, height: layers.shape.h })}>
+            <span className={css.unitTab}>{words.shapes}</span>
+          </span>
+        </div>
+      )}
       <Cord />
       <Stall pot={!rhythm} />
+      <Nests homes={tray.homes} size={tray.size} kind={kind} away={config.tray.map((_, i) => state.placed.includes(i))} />
+      {config.decoys.length > 1 && <DecoyCounter of={config.decoys.length} found={config.decoys.length - state.decoys.length} />}
       <div ref={mascot} className={css.martinel} data-pose={pose} data-testid="martinel"
         style={px({ left: MARTINEL.x, top: MARTINEL.y, width: MARTINEL.w, height: MARTINEL.h })}>
         <CharacterRenderer character="martinel" size={MARTINEL.h} idle={!busy || pose !== 'idle'} pose={pose} speed={env.speed}
@@ -210,11 +238,11 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
         )} />
 
       {rhythm && (
-        <StageButton rect={LISTEN} target="primary" variant="sun" anchor="listen" ariaLabel={t('mod.listen')} pressed={beat !== null}
+        <StageButton rect={LISTEN} target="primary" variant="sun" anchor="listen" ariaLabel={t('mod.listen')} pressed={beat !== null} className={css.slabKey}
           disabled={!interactive} onTap={() => void listen()} data-testid="listen-button" label={<EarIcon />} style={{ zIndex: 40 }} />
       )}
       {onRequest && (
-        <StageButton ref={tieRef} rect={TIE} target="primary" variant="success" anchor="tie" ariaLabel={t('mod.tieLabel')}
+        <StageButton ref={tieRef} rect={TIE} target="primary" variant="success" anchor="tie" ariaLabel={t('mod.tieLabel')} className={css.slabKey}
           disabled={!interactive || state.status === 'won'} onTap={() => dispatch({ type: 'tie' })} data-testid="tie-button" style={{ zIndex: 40 }}
           label={<span className={css.tieLabel}><KnotIcon />{t('mod.tie')}</span>} />
       )}
@@ -232,6 +260,17 @@ function KnotIcon() {
       <path d="M0 0C16 -18 28 -10 25 0C28 10 16 18 0 0Z" fill="var(--white)" stroke="var(--white)" strokeWidth="3" strokeLinejoin="round" />
       <path d="M-2 2C-6 12 -9 20 -9 26M2 2C6 12 9 20 11 25" stroke="var(--white)" strokeWidth="4" strokeLinecap="round" fill="none" />
       <circle r="6" fill="var(--apple-500)" stroke="var(--white)" strokeWidth="3" />
+    </svg>
+  );
+}
+
+/** A small hand mirror for the mirror line's tab (D-120). */
+function MirrorIcon() {
+  return (
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" focusable="false" className={css.tabIcon}>
+      <ellipse cx="16" cy="12" rx="9" ry="10" fill="none" stroke="currentColor" strokeWidth="3.5" />
+      <path d="M16 22V30" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+      <path d="M12 8C13 6 15 5 17 5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" fill="none" />
     </svg>
   );
 }

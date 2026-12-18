@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "id": "grd-19",
+  "gameId": "gradina-ilincai",
+  "engine": "garden-crawl",
+  "order": 17,
+  "access": "plus",
+  "title": {
+    "ro": "Două vizuini",
+    "en": "Two burrows"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.1.5",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c1.2.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea din cinci în cinci până la 40, cu un drum de plănuit.",
+      "en": "Counting in fives up to 40, with a way to plan."
+    },
+    "newConcept": {
+      "ro": "Două vizuini și o buburuză: drumul cel mai scurt nu e mereu cel drept.",
+      "en": "Two burrows and a ladybug: the shortest way is not always the straight one."
+    },
+    "buildsOn": {
+      "ro": "Vizuina și numărarea din cinci în cinci.",
+      "en": "The burrow and counting in fives."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Cinci, zece, cincisprezece… Alege vizuina potrivită!",
+      "en": "Five, ten, fifteen… Choose the right burrow!"
+    },
+    "voice": "grd-19.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "pad:right",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Vizuinile de aceeași culoare sunt legate între ele.",
+        "en": "Burrows of the same colour are joined together."
+      },
+      "voice": "grd-19.hint-1",
+      "highlight": "burrow:0"
+    },
+    {
+      "trigger": {
+        "idleMs": 24000
+      },
+      "text": {
+        "ro": "Adaugă cinci: după douăzeci vine douăzeci și cinci.",
+        "en": "Add five: after twenty comes twenty-five."
+      },
+      "voice": "grd-19.hint-2",
+      "highlight": "hud"
+    }
+  ],
+  "success": {
+    "voice": "grd.success",
+    "sticker": "molehill/violet"
+  },
+  "config": {
+    "theme": "forest-edge",
+    "cols": 12,
+    "rows": 8,
+    "rocks": [
+      {
+        "col": 6,
+        "row": 0
+      },
+      {
+        "col": 6,
+        "row": 1
+      },
+      {
+        "col": 6,
+        "row": 2
+      },
+      {
+        "col": 6,
+        "row": 3
+      },
+      {
+        "col": 6,
+        "row": 4
+      },
+      {
+        "col": 6,
+        "row": 5
+      },
+      {
+        "col": 6,
+        "row": 6
+      },
+      {
+        "col": 6,
+        "row": 7
+      }
+    ],
+    "start": {
+      "col": 1,
+      "row": 1,
+      "dir": "right",
+      "length": 2
+    },
+    "targets": [
+      {
+        "col": 4,
+        "row": 1,
+        "label": "5"
+      },
+      {
+        "col": 4,
+        "row": 4,
+        "label": "10"
+      },
+      {
+        "col": 9,
+        "row": 3,
+        "label": "15"
+      },
+      {
+        "col": 9,
+        "row": 5,
+        "label": "20"
+      },
+      {
+        "col": 7,
+        "row": 5,
+        "label": "25"
+      },
+      {
+        "col": 2,
+        "row": 3,
+        "label": "30"
+      },
+      {
+        "col": 0,
+        "row": 3,
+        "label": "35"
+      },
+      {
+        "col": 0,
+        "row": 6,
+        "label": "40"
+      }
+    ],
+    "decoys": [
+      {
+        "col": 3,
+        "row": 4,
+        "label": "12"
+      },
+      {
+        "col": 10,
+        "row": 4,
+        "label": "22"
+      },
+      {
+        "col": 1,
+        "row": 4,
+        "label": "33"
+      }
+    ],
+    "items": [],
+    "speed": "normal",
+    "hearts": 1,
+    "grow": true,
+    "bugs": [
+      {
+        "route": [
+          {
+            "col": 8,
+            "row": 4
+          },
+          {
+            "col": 8,
+            "row": 5
+          },
+          {
+            "col": 8,
+            "row": 6
+          }
+        ]
+      }
+    ],
+    "burrows": [
+      {
+        "a": {
+          "col": 4,
+          "row": 6
+        },
+        "b": {
+          "col": 9,
+          "row": 1
+        }
+      },
+      {
+        "a": {
+          "col": 2,
+          "row": 5
+        },
+        "b": {
+          "col": 7,
+          "row": 3
+        }
+      }
+    ]
+  },
+  "verified": {
+    "steps": 23,
+    "turns": 5,
+    "route": "R3 D9 L2 U4 L2 D3"
+  }
+}

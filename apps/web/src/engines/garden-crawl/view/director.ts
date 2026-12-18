@@ -7,8 +7,10 @@ export interface CrawlCtx {
   speed: number; reduced: boolean;
   /** One-shot moods and effects drawn by the Scene. */
   mood(m: 'oops' | 'cheer' | null, ms?: number): void;
-  burst(kind: 'munch' | 'power' | 'gift', col: number, row: number): void;
+  burst(kind: 'munch' | 'power' | 'gift' | 'burrow', col: number, row: number): void;
   toast(power: Power, fromGift: boolean): void;
+  /** A bud opened (D-120). */
+  bloom(): void;
   cheer(label: string): void;
   shake(): void;
 }
@@ -42,6 +44,19 @@ export async function crawlDirector(ctx: CrawlCtx, e: Emitted<CrawlState, CrawlE
       ctx.mood('cheer', 1200);
       ctx.cheer(e.label);
       void ctx.audio.voice('grd.milestone', { cooldownMs: 20000, priority: 'low' });
+      return;
+    case 'crawl/burrow':
+      // down one hole and up the other: a puff of earth at both, nothing holds the next step
+      ctx.audio.sfx('curl', { rate: 1.3 });
+      ctx.burst('burrow', e.from.col, e.from.row);
+      ctx.burst('burrow', e.to.col, e.to.row);
+      void ctx.audio.voice('grd.burrow', { cooldownMs: 20000, priority: 'low' });
+      return;
+    case 'crawl/bloom':
+      ctx.audio.sfx('power', { rate: 1.15 });
+      ctx.burst('power', e.at.col, e.at.row);
+      ctx.bloom();
+      void ctx.audio.voice('grd.bloom', { cooldownMs: 8000, priority: 'low' });
       return;
     case 'crawl/bump':
       ctx.audio.sfx('bump');

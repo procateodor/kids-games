@@ -1,6 +1,6 @@
 import type { LevelEnvelope } from '@/engine-kit/types';
 import type { PathConfig } from '../schema';
-import { editableStones, landings, solutionsOf } from './path';
+import { blockedBy, dirOf, editableStones, landings, ruleBreak, ruleOf, solutionsOf } from './path';
 
 /** The largest number a level may show for its most advanced grade (games plan §2.A, „Lint”). */
 const RANGE: Record<string, number> = {
@@ -22,25 +22,31 @@ export function lint(config: PathConfig, level?: LevelEnvelope): string[] {
   const grades = (level?.grades ?? []) as string[];
   const limit = level ? rangeFor(grades) : Infinity;
   if (task.mode === 'jump') {
-    if (!(task.from < task.target && task.target <= task.to)) p.push('jump: from < target ≤ to does not hold');
-    if (task.to - task.from > MAX_SPAN) p.push(`jump: the line is longer than ${MAX_SPAN}`);
+    const d = dirOf(task);
+    const span = Math.abs(task.to - task.from);
+    if (!(d * (task.target - task.from) > 0 && d * (task.to - task.target) >= 0)) p.push('jump: from < target ≤ to (or from > target ≥ to, counting down) does not hold');
+    if (span > MAX_SPAN) p.push(`jump: the line is longer than ${MAX_SPAN}`);
     if (new Set(task.jumps).size !== task.jumps.length) p.push('jump: duplicate jump sizes');
     for (const j of task.jumps) {
-      if (j > task.to - task.from) p.push(`jump ${j}: longer than the whole line`);
+      if (j > span) p.push(`jump ${j}: longer than the whole line`);
       if (landings(task, j).landed.length > MAX_HOPS) p.push(`jump ${j}: more than ${MAX_HOPS} hops`);
     }
-    if (task.to > limit) p.push(`range: ${task.to} is above ${limit} for the level's grades`);
+    if (Math.max(task.from, task.to) > limit) p.push(`range: ${Math.max(task.from, task.to)} is above ${limit} for the level's grades`);
     if (level && level.ageBand === '3-6') p.push('jump mode is for ages 7–10');
+    if (task.frog !== undefined) {
+      if (!(d * (task.frog - task.from) > 0 && d * (task.target - task.frog) > 0)) p.push('frog: not between Țup and the carrot');
+      else if (blockedBy(task).length === 0) p.push('frog: it blocks no jump that would reach the carrot');
+    }
     const solutions = solutionsOf(task).length;
     if (solutions < task.distinctSolutions) p.push(`fewer solutions (${solutions}) than distinctSolutions`);
     return p;
   }
   const { stones, hidden, decoys, tray } = task;
-  const step = stones[1]! - stones[0]!;
-  if (step === 0) p.push('stones: the step is 0');
-  if (stones.some((v, i) => i > 0 && v - stones[i - 1]! !== step)) p.push('stones: not an arithmetic row');
+  const broken = ruleBreak(stones, ruleOf(task));
+  if (broken) p.push(broken);
   for (const i of [...hidden, ...decoys.map((d) => d.at)]) if (i >= stones.length) p.push(`stone ${i} does not exist`);
   if (new Set(hidden).size !== hidden.length) p.push('hidden: duplicate stones');
+  if (new Set(decoys.map((d) => d.at)).size !== decoys.length) p.push('decoys: two on one stone');
   if (decoys.some((d) => hidden.includes(d.at))) p.push('a decoy on a hidden stone');
   const editable = editableStones(task);
   if (editable.length === 0) p.push('nothing to fill: no hidden stone and no decoy');
@@ -55,6 +61,7 @@ export function lint(config: PathConfig, level?: LevelEnvelope): string[] {
     const young = level.ageBand === '3-6';
     if (young !== (task.checking === 'live')) p.push('checking is live for ages 3–6 and on request for ages 7–10');
     if (young && editable.length && editable[0]! < 2) p.push('ages 3–6: at least two neighbouring visible stones before the first gap');
+    if (young && ruleOf(task) !== 'step') p.push('growing and doubling rows are for ages 7–10');
   }
   return p;
 }

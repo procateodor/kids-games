@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-23",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 15,
+  "access": "plus",
+  "title": {
+    "ro": "Muntele de mărgele",
+    "en": "The bead mountain"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.4",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul termină un șirag care urcă și coboară ca un munte.",
+      "en": "The child finishes a string that climbs and comes down like a mountain."
+    },
+    "newConcept": {
+      "ro": "Ce urcă pe o parte coboară la fel pe cealaltă.",
+      "en": "What climbs on one side comes down the same way on the other."
+    },
+    "buildsOn": {
+      "ro": "Scara de mărgele (nivelul 11) și oglinda (nivelurile 6–10).",
+      "en": "The bead staircase (level 11) and the mirror (levels 6–10)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Șiragul urcă: două cercuri, trei cercuri… Acum coboară!",
+      "en": "The string climbs: two circles, three circles… Now go down!"
+    },
+    "voice": "mod-23.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Muntele e la fel pe ambele părți, ca în oglindă.",
+        "en": "The mountain is the same on both sides, as in a mirror."
+      },
+      "voice": "mod-23.hint-1",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Coboară cu două cercuri roșii, apoi o stea.",
+        "en": "Go down with two red circles, then a star."
+      },
+      "voice": "mod-23.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "spool/violet"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "star-yellow",
+      "circle-red",
+      "circle-red",
+      "star-yellow",
+      "circle-red",
+      "circle-red",
+      "circle-red",
+      "star-yellow",
+      "circle-red",
+      "circle-red",
+      "star-yellow"
+    ],
+    "hidden": [
+      8,
+      9,
+      10
+    ],
+    "decoys": [],
+    "tray": [
+      "circle-red",
+      "star-yellow",
+      "circle-red",
+      "circle-white"
+    ],
+    "rule": "mirror",
+    "unitHint": "after",
+    "checking": "live"
+  },
+  "verified": {
+    "period": null,
+    "answers": [
+      {
+        "at": 8,
+        "token": "circle-red",
+        "tile": 0
+      },
+      {
+        "at": 9,
+        "token": "circle-red",
+        "tile": 2
+      },
+      {
+        "at": 10,
+        "token": "star-yellow",
+        "tile": 1
+      }
+    ]
+  }
+}

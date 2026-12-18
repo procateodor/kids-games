@@ -3,6 +3,7 @@ import { seriousViolations as axe } from './support/axe';
 import { act, clickPress, idle, level, openLevel, success, touchPress, type Press } from './support/play';
 import { solve } from '../src/engines/syllable-words/logic/solver';
 import { configSchema } from '../src/engines/syllable-words/schema';
+import { LEVELS } from './support/catalog';
 
 /**
  * „Cuvintele Ilincăi” (syllable-words, games plan §2.B and §3 „Tests each game needs”): level 1 by real touch taps, a
@@ -31,7 +32,9 @@ async function playSolution(page: Page, id: string, press: Press) {
     if (a.type === 'choose') await act(page, () => press(choice(page, a.index)));
     else if (a.type === 'place') {
       await act(page, () => press(tile(page, a.tile)));
-      await expect(slot(page, a.at)).toHaveAttribute('data-state', 'filled');
+      // in a word chain (D-120) the leaf that finishes a word moves on to start the next one, so its slot empties again
+      if (config.task.mode === 'chain') await idle(page);
+      else await expect(slot(page, a.at)).toHaveAttribute('data-state', 'filled');
     } else if (a.type === 'cut') await act(page, () => press(gap(page, a.gap)));
     else if (a.type === 'read') await act(page, () => press(read(page)));
   }
@@ -68,7 +71,8 @@ test.describe('playing', () => {
     await expect(choice(page, 1)).toContainText('ME');
     await act(page, () => choice(page, 1).click());
     await success(page);
-    await expect(page.getByTestId('picture-0')).toBeVisible();
+    // the chosen card keeps its index by Ilinca's mouth (D-120: the nibble finds the picture it bites)
+    await expect(page.getByTestId('picture-1')).toBeVisible();
     await expect(choice(page, 1)).toHaveCount(0);
   });
 
@@ -216,7 +220,7 @@ test('classroom mode on the board: no hint comes by itself, a failed „Citește
 
 test.describe('all levels', () => {
   test.skip(() => project() !== 'tablet', 'the replay runs on the tablet project');
-  for (let n = 1; n <= 15; n++) {
+  for (let n = 1; n <= LEVELS.filter((l) => l.gameId === 'cuvintele-ilincai').length; n++) {   // every level, the new ones of D-120 too
     const id = `sil-${String(n).padStart(2, '0')}`;
     test(`${id}: the verified solution, tapped`, async ({ page, hasTouch }) => {
       test.setTimeout(60_000);

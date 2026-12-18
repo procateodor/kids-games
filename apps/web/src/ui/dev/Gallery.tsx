@@ -52,7 +52,7 @@ export function Gallery() {
         </div>
         <div className={css.cards}>
           <Card material="slab" face="--grass-400" edge="--grass-700" interactive><h3 className={css.h3}>Slab</h3><p>Alegerile principale ale copiilor.</p><ProgressBar value={4} max={15} label="4 din 15" showValue /></Card>
-          <Card material="slab" face="--sky-200" edge="--water-600" interactive><h3 className={css.h3}>Slab cer</h3><p>Fața pictată, muchia de 8 px.</p><ProgressDots variant="stones" total={8} done={[1, 2, 3]} current={4} label="Nivelul 4 din 8" /></Card>
+          <Card material="slab" face="--sky-200" edge="--water-600" interactive><h3 className={css.h3}>Slab cer</h3><p>Fața pictată, muchia de 8 px.</p><ProgressDots total={8} done={[1, 2, 3]} current={4} label="Nivelul 4 din 8" /></Card>
           <Card interactive><h3 className={css.h3}>Hârtie</h3><p>Pentru profesor și adulți.</p><div className={css.row}><Chip>3–6 ani</Chip><Chip tone="brand">Numerație</Chip><Chip tone="success">Rezolvat</Chip></div></Card>
         </div>
       </Section>

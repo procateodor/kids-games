@@ -24,8 +24,11 @@ export const S = {
   /* a glass plate (Scene adds ui/scenery/glass `glass plate`): it holds the found chips and is not pressed (D-105) */
   shelf: { position: 'absolute', zIndex: 25, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, borderRadius: 34,
     pointerEvents: 'none' } as CSSProperties,
+  /* a found chip is a little slab (D-120: engine-kit/art/slab.module.css), an empty one its dashed place */
   chip: (filled: boolean): CSSProperties => ({ display: 'grid', placeItems: 'center', width: 120, height: 52, borderRadius: 26, boxSizing: 'border-box',
-    color: 'var(--success-ink)', font: '800 34px/1 var(--font-display)', ...(filled ? { background: 'var(--success-tint)' } : { border: '4px dashed var(--ink-400)' }) }),
+    color: 'var(--success-ink)', font: '800 34px/1 var(--font-display)',
+    ...(filled ? { '--slab-face': 'var(--success-tint)', '--slab-edge': 'var(--success-ink)', '--slab-depth': '6px', marginTop: -6 } as CSSProperties : { border: '4px dashed var(--ink-400)' }) }),
+  frog: { position: 'absolute', zIndex: 21, pointerEvents: 'none', transformOrigin: '50% 100%' } as CSSProperties,
   tup: { ...abs, left: 0, top: 0, zIndex: 25, willChange: 'transform' } as CSSProperties,
   tupShadow: { position: 'absolute', left: '20%', right: '20%', bottom: '-3%', height: '8%', borderRadius: '50%', background: 'rgba(20, 18, 48, 0.22)' } as CSSProperties,
   arc: { fill: 'none', stroke: 'var(--white)', strokeWidth: 6, strokeLinecap: 'round', strokeDasharray: '2 14' } as CSSProperties,

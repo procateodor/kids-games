@@ -3,7 +3,7 @@
   "id": "bal-04",
   "gameId": "balanta-lui-martinel",
   "engine": "number-balance",
-  "order": 4,
+  "order": 5,
   "access": "free",
   "title": {
     "ro": "Prea multe mere",

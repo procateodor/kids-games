@@ -169,7 +169,7 @@ describe('number-balance reducer (doc 07 §4.6)', () => {
     const move = logic.reduce(logic.init(cfg), place('T1', 'right'), cfg);
     expect((move.events[0] as { show?: BalanceState }).show).toBe(move.state);
   });
-  it.each(Array.from({ length: 15 }, (_, i) => `bal-${String(i + 1).padStart(2, '0')}`))('17. %s: solver facts equal verified; the script wins; lint is clean', (id) => {
+  it.each(Array.from({ length: 30 }, (_, i) => `bal-${String(i + 1).padStart(2, '0')}`))('17. %s: solver facts equal verified; the script wins; lint is clean', (id) => {
     const level = JSON.parse(readFileSync(join(dir, `${id}.json`), 'utf8'));
     const cfg = configSchema.parse(level.config);
     expect(logic.lint(cfg, level)).toEqual([]);

@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-18",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 10,
+  "access": "plus",
+  "title": {
+    "ro": "Înapoi de la zece",
+    "en": "Back from ten"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.et2019.E.2.4",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea înapoi de la 10 la 5.",
+      "en": "Counting back from 10 to 5."
+    },
+    "newConcept": {
+      "ro": "Numeri înapoi pornind de la zece, nu de la cinci.",
+      "en": "You count back starting from ten, not from five."
+    },
+    "buildsOn": {
+      "ro": "Nivelul „Înapoi acasă” (numărarea înapoi).",
+      "en": "The level “Back home” (counting backwards)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Țup pleacă de la zece. Numără înapoi!",
+      "en": "Țup starts at ten. Count backwards!"
+    },
+    "voice": "sir-18.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Zece, nouă… ce vine după nouă?",
+        "en": "Ten, nine… what comes after nine?"
+      },
+      "voice": "sir-18.hint-1",
+      "highlight": "stone:2"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Înapoi: șapte, șase, cinci.",
+        "en": "Backwards: seven, six, five."
+      },
+      "voice": "sir-18.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "tadpole/violet"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        10,
+        9,
+        8,
+        7,
+        6,
+        5
+      ],
+      "hidden": [
+        2,
+        4,
+        5
+      ],
+      "decoys": [],
+      "tray": [
+        6,
+        8,
+        4,
+        5
+      ],
+      "show": "dots+numerals",
+      "arcs": "none",
+      "checking": "live"
+    }
+  },
+  "verified": {
+    "step": -1,
+    "answers": [
+      8,
+      6,
+      5
+    ]
+  }
+}

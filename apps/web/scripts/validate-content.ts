@@ -2,14 +2,14 @@
 //   tsx scripts/validate-content.ts            check (CI)
 //   tsx scripts/validate-content.ts --release  also fail on missing, stale or unreviewed audio (doc 09 §4)
 //   tsx scripts/validate-content.ts --write    store the solver's facts in each hand-written level's `verified` block
-//                                              (doc 05 §9, §11.1 step 4); levels made by tools/build-levels.mjs (their
-//                                              folder holds LEVELS.generated.md) are written by that tool instead
+//   tsx scripts/validate-content.ts --write --only <gameId>    the same, for one game's levels only
+//                                              (doc 05 §9, §11.1 step 4); every game's levels are hand-written (D-120)
 // Generic over games: engines, games, sticker sets and mascots are all discovered from their folders.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 import type { LevelEnvelope } from '../src/engine-kit/types';
 import { loadEngines, loadStickerSets, validateLevel, type LevelContext } from './validate-level';
-import { indexText, pedagogyText } from './build-level-index';
+import { indexText, pedagogyText, titlesText } from './build-level-index';
 import { normalizeRegistry, type RawRegistry } from '../src/platform/curriculum/normalize';
 
 
@@ -18,6 +18,9 @@ const CONTENT = join(ROOT, 'src/content');
 const LEVELS = join(ROOT, '../../content/levels');      // every level, free and plus
 const release = process.argv.includes('--release');
 const write = process.argv.includes('--write');
+// --only <gameId>: with --write, store `verified` blocks for that game only (several people or agents editing
+// different games at once never rewrite each other's files); every game is still validated
+const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : undefined;
 const errors: string[] = [];
 const warnings: string[] = [];
 const err = (where: string, msg: string) => errors.push(`${where}: ${msg}`);
@@ -58,7 +61,7 @@ for (const file of walk(LEVELS)) {
   const raw = JSON.parse(readFileSync(file, 'utf8'));
   const r = validateLevel(raw, basename(file), ctx);
   const generated = existsSync(join(dirname(file), 'LEVELS.generated.md'));
-  if (write && r.facts && !generated && JSON.stringify(raw.verified) !== JSON.stringify(r.facts)) {
+  if (write && (!only || raw.gameId === only) && r.facts && !generated && JSON.stringify(raw.verified) !== JSON.stringify(r.facts)) {
     raw.verified = r.facts;
     writeFileSync(file, JSON.stringify(raw, null, 2) + '\n');
     written.push(file);
@@ -99,7 +102,7 @@ for (const f of readdirSync(join(CONTENT, 'games'))) {
   }
 }
 for (const game of byGame.keys()) if (!existsSync(join(CONTENT, 'games', `${game}.json`))) err(game, `levels exist but src/content/games/${game}.json does not`);
-for (const [file, text] of [['index', indexText], ['pedagogy', pedagogyText]] as const) {
+for (const [file, text] of [['index', indexText], ['pedagogy', pedagogyText], ['titles', titlesText]] as const) {
   try { if (readFileSync(join(CONTENT, `levels/${file}.generated.json`), 'utf8') !== text()) err(file, 'out of date: run npm run build:index'); }
   catch { err(file, 'missing: run npm run build:index'); }
 }

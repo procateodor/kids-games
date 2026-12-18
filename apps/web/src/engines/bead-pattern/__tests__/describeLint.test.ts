@@ -17,7 +17,7 @@ const env = (ageBand: '3-6' | '7-10', hints: unknown[] = []) => ({ ageBand, hint
 
 describe('bead-pattern lint (games plan §2.C)', () => {
   it('every shipped level is clean', () => {
-    for (let n = 1; n <= 15; n++) {
+    for (let n = 1; n <= 30; n++) {
       const id = `mod-${String(n).padStart(2, '0')}`;
       expect([id, lint(cfgOf(id), raw(id) as LevelEnvelope)]).toEqual([id, []]);
     }
@@ -39,6 +39,7 @@ describe('bead-pattern lint (games plan §2.C)', () => {
     has(base({ tray: ['circle-red', 'circle-yellow'] }), 'the tray lacks circle-white');
     has(base({ tray: ['circle-white', 'act-clap'] }), 'not the same kind of token as the cord');
     has(base({ rule: 'given', unitHint: 'after' }), 'a unit hint needs');
+    has(base({ hidden: [], decoys: [{ at: 3, shows: 'circle-red' }, { at: 3, shows: 'circle-red' }] }), 'duplicate decoy positions');
     has(base({ sequence: ['circle-red', 'circle-blue', 'circle-white', 'circle-yellow'], hidden: [1, 3], tray: ['circle-blue', 'circle-yellow'] }), 'position 1 cannot be inferred');
     has(base({ sequence: ['circle-red', 'circle-white', 'circle-red', 'circle-red'], hidden: [3], tray: ['circle-red', 'circle-white'] }), 'gives circle-white, not circle-red');
     has(base({ sequence: ['circle-red', 'circle-white', 'circle-red', 'circle-white'], hidden: [3] }), 'ages 3-6 need at least 4', env('3-6'));

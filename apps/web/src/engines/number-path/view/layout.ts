@@ -41,11 +41,21 @@ export const jumpRects = (n: number): Rect[] => rowRects(n, { x: 80, y: TRAY.y, 
 /** Where Țup's feet go on a stone: its back edge, so the number he says stays in sight. */
 export const onStone = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + 30 });
 
-/** Jump mode: the number line runs from Țup's bank (`from`) to the carrot's bank (`to`, just before the carrot). */
+/** Jump mode: the number line runs from Țup's bank (`from`) to the carrot's bank (`to`, just before the carrot); on a
+ *  line that counts down (D-120) the numbers fall from left to right. */
 const LINE_END = 1400;
 export function lineX(task: JumpTask, v: number): number {
-  return BANK.x + ((v - task.from) / Math.max(1, task.to - task.from)) * (LINE_END - BANK.x);
+  return BANK.x + ((v - task.from) / (task.to - task.from || 1)) * (LINE_END - BANK.x);
 }
 /** A landing stone's size on the number line: smaller when the line is long. */
-export const lineStone = (task: JumpTask) => Math.min(104, Math.max(56, ((LINE_END - BANK.x) / Math.max(1, task.to - task.from)) * 0.86));
+export const lineStone = (task: JumpTask) => Math.min(104, Math.max(56, ((LINE_END - BANK.x) / Math.max(1, Math.abs(task.to - task.from))) * 0.86));
+/** Every number of the line, from Țup's bank to the far one. */
+export const lineValues = (task: JumpTask): number[] => {
+  const d = task.to < task.from ? -1 : 1;
+  return Array.from({ length: Math.abs(task.to - task.from) + 1 }, (_, i) => task.from + d * i);
+};
+/** The sleepy frog's box (D-120), sitting on its stone of the line. */
+export const FROG = { w: 108, h: 108 };
+/** Fill mode: the plank under the tray's stones (D-120), its top a little below the stones' tops. */
+export const PLANK = { y: 800, pad: 28 };
 export const LINE_Y = 592;

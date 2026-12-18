@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-25",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 20,
+  "access": "plus",
+  "title": {
+    "ro": "Colierul rupt",
+    "en": "The broken necklace"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.3.1",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c2.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul repară un colier: scoate trei mărgele greșite și pune cele care lipsesc.",
+      "en": "The child mends a necklace: takes off three wrong beads and adds the missing ones."
+    },
+    "newConcept": {
+      "ro": "Întâi găsim ce strică modelul, apoi completăm.",
+      "en": "First we find what breaks the pattern, then we complete it."
+    },
+    "buildsOn": {
+      "ro": "Fă tu modelul (nivelul 18) și cele două mărgele greșite (nivelul 19).",
+      "en": "Make the pattern (level 18) and the two wrong beads (level 19)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Colierul s-a rupt! Trei mărgele greșite, două lipsă.",
+      "en": "The necklace broke! Three wrong beads, two missing."
+    },
+    "voice": "mod-25.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 20000
+      },
+      "text": {
+        "ro": "Inimă, cerc, picătură, cerc… Asta se repetă.",
+        "en": "Heart, circle, drop, circle… That repeats."
+      },
+      "voice": "mod-25.hint-1",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Caută întâi mărgelele greșite. Atinge-le ca să cadă.",
+        "en": "First look for the wrong beads. Tap them so they fall off."
+      },
+      "voice": "mod-25.hint-2",
+      "highlight": "slot:5"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Și a noua mărgea e greșită: acolo vine inima roșie.",
+        "en": "The ninth bead is wrong too: the red heart goes there."
+      },
+      "voice": "mod-25.hint-3",
+      "highlight": "slot:8"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "necklace/mint"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "heart-red",
+      "circle-white",
+      "drop-blue",
+      "circle-white",
+      "heart-red",
+      "circle-white",
+      "drop-blue",
+      "circle-white",
+      "heart-red",
+      "circle-white",
+      "drop-blue",
+      "circle-white"
+    ],
+    "hidden": [
+      10,
+      11
+    ],
+    "decoys": [
+      {
+        "at": 5,
+        "shows": "circle-yellow"
+      },
+      {
+        "at": 6,
+        "shows": "drop-violet"
+      },
+      {
+        "at": 8,
+        "shows": "star-red"
+      }
+    ],
+    "tray": [
+      "drop-blue",
+      "circle-white",
+      "heart-red",
+      "circle-white",
+      "heart-blue",
+      "drop-blue"
+    ],
+    "rule": "repeat",
+    "unitHint": "none",
+    "checking": "on-request"
+  },
+  "verified": {
+    "period": 4,
+    "answers": [
+      {
+        "at": 5,
+        "token": "circle-white",
+        "tile": 1
+      },
+      {
+        "at": 6,
+        "token": "drop-blue",
+        "tile": 0
+      },
+      {
+        "at": 8,
+        "token": "heart-red",
+        "tile": 2
+      },
+      {
+        "at": 10,
+        "token": "drop-blue",
+        "tile": 5
+      },
+      {
+        "at": 11,
+        "token": "circle-white",
+        "tile": 3
+      }
+    ]
+  }
+}

@@ -22,6 +22,7 @@ import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
 import { useLibraryFilters } from './Library/useLibraryFilters';
 import { GameTile } from './Library/GameTile';
 import { CapDecor } from './Library/CapDecor';
+import { Collected, QuestBoard } from './Library/QuestBoard';
 import { loadSceneMotion } from './Library/gameArt';
 import css from './Library.module.css';
 import { AnimatedNumber } from '@/ui/AnimatedNumber';
@@ -39,8 +40,8 @@ function countLine(line: string, games: [string, number], levels: [string, numbe
 }
 
 /**
- * Find and launch (doc 04 §2; D-102, app plan §2 Library): the `library` sky cap with the friends over the hedge and,
- * after a first game, the „Continuă” glass plate; then the filter strip and the games as slab tiles. On a board in
+ * Find and launch (doc 04 §2; D-102, app plan §2 Library): the `library` sky cap with the friends over the hedge, what
+ * the child has collected and today's quests (D-119) and, after a first game, the „Continuă” glass plate; then the filter strip and the games as slab tiles. On a board in
  * classroom mode every play button is on the first screen.
  */
 export function Library() {
@@ -63,10 +64,17 @@ export function Library() {
     ? getLevel(suggestedNext(progress, levelIndex, lastGame.id, { isPlayable: playable })) : undefined;
 
   return (
-    <Page scene="library" overline={t('overline')} title={t('title')} className={css.page}
+    <Page scene="library" align="center" overline={t('overline')} title={t('title')} className={css.page}
       lead={<span aria-live="polite">{countLine(t('count', { games: GAMES, levels: LEVELS }), [t('common:count.game', { count: shown.length }), shown.length], [t('common:count.level', { count: levelCount }), levelCount])}</span>}
+      actions={(
+        // under the title (D-122): what the child has collected, then „Continuă”, so the cap's left is not empty
+        <div className={css.capLeft}>
+          <Collected />
+          {lastGame && continueTarget && <ContinuePlate game={lastGame} target={continueTarget} onLaunch={(id) => launch(lastGame.id, id)} />}
+        </div>
+      )}
       decor={<CapDecor />}
-      aside={lastGame && continueTarget ? <ContinuePlate game={lastGame} target={continueTarget} onLaunch={(id) => launch(lastGame.id, id)} /> : undefined}>
+      aside={<div className={css.capAside}><QuestBoard /></div>}>
       <ClassroomPrompt />
       <div className={css.browse}>
         <FilterBar value={filters} onChange={setFilters} available={available} />

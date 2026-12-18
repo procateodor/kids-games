@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-30",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 30,
+  "access": "plus",
+  "title": {
+    "ro": "Marele mărțișor",
+    "en": "The grand spring charm"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-2"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.mem.c2.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 5,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul corectează și termină un șirag cu două ritmuri, unul al formelor și unul al culorilor.",
+      "en": "The child corrects and finishes a string with two rhythms, one for shapes and one for colours."
+    },
+    "newConcept": {
+      "ro": "O mărgea poate greși doar la formă sau doar la culoare.",
+      "en": "A bead can be wrong in its shape only, or in its colour only."
+    },
+    "buildsOn": {
+      "ro": "Două ritmuri (nivelul 22) și colierul rupt (nivelul 20).",
+      "en": "Two rhythms (level 22) and the broken necklace (level 20)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Ritmuri diferite! Găsește cele două mărgele greșite.",
+      "en": "Different rhythms! Find the two wrong beads."
+    },
+    "voice": "mod-30.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 20000
+      },
+      "text": {
+        "ro": "Formele: inimă, cerc, stea. Culorile: roșu, alb.",
+        "en": "The shapes: heart, circle, star. The colours: red, white."
+      },
+      "voice": "mod-30.hint-1",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "A cincea mărgea are forma bună, dar culoarea greșită.",
+        "en": "The fifth bead has the right shape but the wrong colour."
+      },
+      "voice": "mod-30.hint-2",
+      "highlight": "slot:4"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "A noua mărgea are culoarea bună, dar forma greșită.",
+        "en": "The ninth bead has the right colour but the wrong shape."
+      },
+      "voice": "mod-30.hint-3",
+      "highlight": "slot:8"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "tassel/mint"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "heart-red",
+      "circle-white",
+      "star-red",
+      "heart-white",
+      "circle-red",
+      "star-white",
+      "heart-red",
+      "circle-white",
+      "star-red",
+      "heart-white",
+      "circle-red",
+      "star-white"
+    ],
+    "hidden": [
+      10,
+      11
+    ],
+    "decoys": [
+      {
+        "at": 4,
+        "shows": "circle-white"
+      },
+      {
+        "at": 8,
+        "shows": "heart-red"
+      }
+    ],
+    "tray": [
+      "star-white",
+      "circle-red",
+      "heart-white",
+      "star-red",
+      "circle-white",
+      "circle-red"
+    ],
+    "rule": "layers",
+    "unitHint": "after",
+    "checking": "on-request"
+  },
+  "verified": {
+    "period": null,
+    "answers": [
+      {
+        "at": 4,
+        "token": "circle-red",
+        "tile": 1
+      },
+      {
+        "at": 8,
+        "token": "star-red",
+        "tile": 3
+      },
+      {
+        "at": 10,
+        "token": "circle-red",
+        "tile": 5
+      },
+      {
+        "at": 11,
+        "token": "star-white",
+        "tile": 0
+      }
+    ],
+    "layers": {
+      "shape": 3,
+      "color": 2
+    }
+  }
+}

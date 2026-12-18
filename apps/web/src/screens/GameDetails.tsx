@@ -25,7 +25,9 @@ import { Hills } from '@/ui/scenery/Hills';
 import { hasMascotHead, MascotHead } from '@/ui/scenery/MascotHead';
 import type { AgeBand } from '@/engine-kit/types';
 import { GameScene, edgeOf, hasScene, loadSceneMotion } from './Library/gameArt';
-import { LevelTrail } from './GameDetails/LevelTrail';
+import { AdventureMap } from './GameDetails/AdventureMap';
+import { useProfileProgression } from '@/platform/progression/progressionStore';
+import { levelStars } from '@/platform/progression/rules';
 import { WorldDecor } from './GameDetails/WorldDecor';
 import tile from '@/ui/SlabTile.module.css';
 import { PlayDisc } from '@/ui/PlayDisc';
@@ -35,7 +37,7 @@ import css from './GameDetails.module.css';
  * What the game does, what it trains, and any level one tap away (doc 04 §3; D-102, app plan §2 Game details). The
  * `details` cap in the game's world holds the title, the sun button „Pornește nivelul N”, the age bands as a glass
  * control and a slab window on the game with its friend standing beside it (the play disc sits in the window's corner,
- * clear of every mascot). Under the cap the band's levels wind along a trail; below a hill divider the teacher's zone
+ * clear of every mascot). Under the cap the age group's adventure map (D-120): its areas, each a trail of levels; below a hill divider the teacher's zone
  * („Pentru profesor”) holds the description, the competences, the classroom ideas and the level table, on paper.
  */
 export function GameDetails() {
@@ -51,13 +53,20 @@ export function GameDetails() {
   useDocumentTitle(!game ? t('shell:seo.notFound') : game.seo ? p(game.seo.title) : t('shell:seo.game', { title: p(game.title) }));
   const all = game ? levelsOf(game.id) : [];
   const ageFilter = params.get('varsta')?.split(',') as AgeBand[] | undefined;
-  const initialBand = useMemo(() => {
+  const stored = useProfileProgression(progress.profile.id).stars;
+  // the age groups (tabs) and, in each, its areas: the game's bands (D-120)
+  const groups = useMemo(() => {
+    const out: Array<{ ageBand: AgeBand; bands: number[] }> = [];
+    game?.bands.forEach((b, i) => { const g = out.find((x) => x.ageBand === b.ageBand); if (g) g.bands.push(i); else out.push({ ageBand: b.ageBand, bands: [i] }); });
+    return out;
+  }, [game]);
+  // the tab it opens on: the age filter's group, else the group of the suggested level (once, as the page opens)
+  const [group, setGroup] = useState(() => {
     if (!game) return 0;
-    if (ageFilter?.length === 1) { const i = game.bands.findIndex((b) => b.ageBand === ageFilter[0]); if (i >= 0) return i; }
+    if (ageFilter?.length === 1) { const i = groups.findIndex((g) => g.ageBand === ageFilter[0]); if (i >= 0) return i; }
     const next = all.find((l) => l.id === suggestedNext(progress, all, game.id, { isPlayable: playable }));
-    return next ? bandOf(game, next.order) : 0;
-  }, [game]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [band, setBand] = useState(initialBand);
+    return next ? Math.max(0, groups.findIndex((g) => g.bands.includes(bandOf(game, next.order)))) : 0;
+  });
   useEffect(loadSceneMotion, []);
 
   if (!game) {
@@ -65,8 +74,10 @@ export function GameDetails() {
       actions={[{ label: t('common:back.games'), onAction: () => navigate('/jocuri/'), primary: true }]} />;
   }
   // In classroom mode a locked level is not shown at all; elsewhere it shows its gate (doc 18 §7, doc 22 §3).
-  const bandLevels = levelsOfBand(game, band).filter((l) => !classroom || playable(l.id));
-  const target = suggestedNext(progress, all, game.id, { ageBand: game.bands[band]!.ageBand, isPlayable: playable });
+  const groupBands = groups[group]!.bands;
+  const shownOf = (band: number) => levelsOfBand(game, band).filter((l) => !classroom || playable(l.id));
+  const bandLevels = groupBands.flatMap(shownOf);
+  const target = suggestedNext(progress, all, game.id, { ageBand: groups[group]!.ageBand, isPlayable: playable });
   const speakLocked = () => void audio.speak('shared.locked');
   const targetLevel = all.find((l) => l.id === target)!;
   const done = completedCount(progress, game.id);
@@ -82,10 +93,13 @@ export function GameDetails() {
             {t('startLevel', { order: targetLevel.order })}
           </Button>
           <div className={css.bands}>
-            <Tabs idPrefix="band" panelId="band-panel" label={t('bandsLabel')} value={band} onChange={setBand} fill="phone"
-              items={game.bands.map((b, i) => ({
-                label: p(b.label), glyph: head(b.ageBand === '3-6' ? 'tup' : 'martinel'),
-                detail: `${t(`common:age.${b.ageBand}`)} · ${t('common:count.level', { count: levelsOfBand(game, i).length })}`,
+            <Tabs idPrefix="band" panelId="band-panel" label={t('bandsLabel')} value={group} onChange={setGroup} fill="phone"
+              items={groups.map((g) => ({
+                label: t(`common:age.${g.ageBand}`), glyph: head(g.ageBand === '3-6' ? 'tup' : 'martinel'),
+                detail: t('map.groupDetail', {
+                  levels: t('common:count.level', { count: g.bands.reduce((n, b) => n + levelsOfBand(game, b).length, 0) }),
+                  areas: t('map.areas', { count: g.bands.length }),
+                }),
               }))} />
           </div>
         </div>
@@ -93,16 +107,20 @@ export function GameDetails() {
       decor={<WorldDecor engine={game.engine} mascot={game.mascot} />}
       aside={<Hero game={game} classroom={classroom} onLaunch={() => launch(target)} />}>
 
-      <div id="band-panel" role="tabpanel" aria-labelledby={`band-tab-${band}`} className={css.panel}>
-        <LevelTrail label={p(game.bands[band]!.label)} classroom={classroom} onSelect={launch} onLockedSelect={speakLocked}
-          levels={bandLevels.map((l) => {
-            const lp = progress.levels[l.id];
-            return {
-              levelId: l.id, order: l.order, title: p(l.title), sticker: l.sticker,
-              state: lp?.completions ? 'completed' : lp?.totals.attempts ? 'started' : 'new',
-              suggested: l.id === target, locked: !playable(l.id),
-            };
-          })} />
+      <div id="band-panel" role="tabpanel" aria-labelledby={`band-tab-${group}`} className={css.panel}>
+        <AdventureMap classroom={classroom} onSelect={launch} onLockedSelect={speakLocked}
+          areas={groupBands.map((band) => ({
+            index: band, label: p(game.bands[band]!.label),
+            levels: shownOf(band).map((l) => {
+              const lp = progress.levels[l.id];
+              return {
+                levelId: l.id, order: l.order, title: p(l.title), sticker: l.sticker,
+                state: lp?.completions ? 'completed' as const : lp?.totals.attempts ? 'started' as const : 'new' as const,
+                suggested: l.id === target, locked: !playable(l.id),
+                stars: levelStars(l.id, stored, progress.levels, progress.history),
+              };
+            }),
+          })).filter((a) => a.levels.length > 0)} />
       </div>
 
       <div className={css.teacher}>

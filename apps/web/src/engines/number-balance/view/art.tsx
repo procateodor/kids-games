@@ -1,3 +1,5 @@
+import { SlabShape } from '@/engine-kit/art/Slab';
+
 /**
  * Art of the balance game (doc 07 §7), painted in SVG in the landing's hand (D-102): turned wood with grain, brass pans
  * and bolts, shaded apples. Every sprite fills its box; colours are the primitive palette, except the basket's, which
@@ -119,19 +121,21 @@ export function TableArt() {
 }
 
 /**
- * A long, low wicker basket seen from the front (the tray). With `wells` (the ten-frame of bal-07, games design) it has
- * two frames of five places, one per apple, so a quantity reads at a glance and an empty place shows what is gone.
+ * A long, low wicker basket seen from the front (the tray), as a slab (D-120): a cream face over a darker wicker edge,
+ * a light from the top left and a ground shadow. With `wells` (the ten-frame of bal-07, games design) it has two frames
+ * of five places, one per apple, so a quantity reads at a glance and an empty place shows what is gone.
  */
 export function BasketArt({ width, wells }: { width: number; wells?: Array<{ x: number; y: number; w: number; h: number }> }) {
   const h = 184;
   const frames = wells && wells.length === 10 ? [wells.slice(0, 5), wells.slice(5)] : [];
   return (
-    <svg viewBox={`0 0 ${width} ${h}`} width="100%" height="100%" aria-hidden="true">
-      <rect x="0" y="10" width={width} height={h - 10} rx="28" fill="var(--_basket)" />
-      {Array.from({ length: Math.floor(width / 48) }, (_, i) => (
-        <path key={i} d={`M${24 + i * 48} ${h - 40} q6 16 12 32`} stroke="var(--_weave)" strokeWidth="3" opacity="0.5" fill="none" />
-      ))}
-      <rect x="0" y={h - 46} width={width} height="10" rx="5" fill="var(--_rim)" opacity="0.7" />
+    <svg viewBox={`0 0 ${width} ${h}`} width="100%" height="100%" overflow="visible" aria-hidden="true">
+      <SlabShape x={0} y={10} width={width} height={h - 12} r={28} face="var(--_basket)" edge="var(--_weave)" depth={8}>
+        {Array.from({ length: Math.floor(width / 48) }, (_, i) => (
+          <path key={i} d={`M${24 + i * 48} ${h - 48} q6 16 12 32`} stroke="var(--_weave)" strokeWidth="3" opacity="0.5" fill="none" />
+        ))}
+        <rect x="0" y={h - 54} width={width} height="10" rx="5" fill="var(--_rim)" opacity="0.7" />
+      </SlabShape>
       {frames.map((f, i) => {
         const x0 = f[0]!.x - 12;
         const x1 = f[4]!.x + f[4]!.w + 12;
@@ -174,38 +178,88 @@ function pips(n: number): Array<[number, number]> {
   return [...top, ...bottom];
 }
 
-export function BlockArt({ value, locked, pipsOn, w, h }: { value: number; locked: boolean; pipsOn: boolean; w: number; h: number }) {
-  const face = locked ? v('violet-500') : v('sun-400');
-  const edge = locked ? v('violet-600') : v('sun-600');
+/**
+ * A number block as a slab (D-120): a sun face (free) or a violet one with a band (locked) over its darker edge, lit
+ * from the top left, on a ground shadow; `placed` on a pan it sinks onto its edge.
+ */
+export function BlockArt({ value, locked, pipsOn, w, h, placed = false }: { value: number; locked: boolean; pipsOn: boolean; w: number; h: number; placed?: boolean }) {
   const ink = locked ? v('white') : v('ink-900');
   const showPips = pipsOn && value <= 10;
   const fs = Math.min(w * 0.56, 64);
+  const depth = 8;
+  const fh = h - depth;                                                  // the face's height
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width="100%" height="100%" overflow="visible" aria-hidden="true">
-      <rect x="0" y="0" width={w} height={h} rx="20" fill={edge} />
-      <rect x="0" y="0" width={w} height={h - 8} rx="20" fill={face} />
-      <rect x="12" y="6" width={w - 24} height="6" rx="3" fill="#fff" opacity="0.3" />
-      {locked && <rect x="0" y={h - 18} width={w} height="10" fill={v('violet-700')} />}
-      <text x={w / 2} y={showPips ? h * 0.36 : (h - 8) / 2} dominantBaseline="central" textAnchor="middle" fill={ink}
-        style={{ font: `800 ${fs}px/1 var(--font-display)` }}>{value}</text>
-      {showPips && (
-        <g transform={`translate(${w * 0.2} ${h * 0.56}) scale(${(w * 0.6) / 100} ${(h * 0.3) / 100})`}>
-          {pips(value).map(([x, y], i) => <circle key={i} data-pip={i} cx={x} cy={y} r={value > 6 ? 7 : 9} fill={ink} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />)}
-        </g>
-      )}
+      <SlabShape width={w} height={h} r={20} depth={depth} pressed={placed}
+        face={locked ? '--violet-500' : '--sun-400'} edge={locked ? '--violet-700' : '--sun-600'}>
+        {locked && <rect x="6" y={fh - 14} width={w - 12} height="8" rx="4" fill={v('violet-700')} />}
+        <text x={w / 2} y={showPips ? fh * 0.38 : fh / 2} dominantBaseline="central" textAnchor="middle" fill={ink}
+          style={{ font: `800 ${fs}px/1 var(--font-display)` }}>{value}</text>
+        {showPips && (
+          <g transform={`translate(${w * 0.2} ${fh * 0.6}) scale(${(w * 0.6) / 100} ${(fh * 0.3) / 100})`}>
+            {pips(value).map(([x, y], i) => <circle key={i} data-pip={i} cx={x} cy={y} r={value > 6 ? 7 : 9} fill={ink} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />)}
+          </g>
+        )}
+      </SlabShape>
     </svg>
   );
 }
 
-export function SackArt({ revealed, value }: { revealed: boolean; value: number }) {
+/**
+ * The sack with an unknown number. Two sacks on one scale (D-120) wear two colours: the violet one (as before) and a
+ * green one with a leaf-green rope and a green „?”; each shows its own number once revealed.
+ */
+export function SackArt({ revealed, value, tag = 'violet' }: { revealed: boolean; value: number; tag?: 'violet' | 'green' }) {
+  const green = tag === 'green';
   return (
-    <svg viewBox="0 0 124 140" width="100%" height="100%" overflow="visible" aria-hidden="true">
+    <svg viewBox="0 0 124 140" width="100%" height="100%" overflow="visible" aria-hidden="true" data-tag={tag}>
       <path d="M46 28 C18 46 6 82 10 110 C14 134 40 140 62 140 C84 140 110 134 114 110 C118 82 106 46 78 28 Z" fill={v('earth-300')} />
       <path d="M14 112 C20 132 44 138 62 138 C44 132 24 124 14 112 Z" fill={v('earth-500')} />
       <path d="M46 28 L38 6 Q62 14 86 6 L78 28 Z" fill={v('earth-300')} />
-      <g data-part="rope"><path d="M40 28 Q62 36 84 28" stroke={v('wood-800')} strokeWidth="6" fill="none" strokeLinecap="round" /></g>
-      <text x="62" y="88" dominantBaseline="central" textAnchor="middle" fill={revealed ? v('ink-900') : v('violet-600')}
+      {green && <path d="M22 70 C40 64 84 64 102 70 L104 82 C84 76 40 76 20 82 Z" fill={v('grass-500')} opacity="0.85" />}
+      <g data-part="rope"><path d="M40 28 Q62 36 84 28" stroke={green ? v('grass-700') : v('wood-800')} strokeWidth="6" fill="none" strokeLinecap="round" /></g>
+      {green && <path d="M84 28 Q98 18 104 26 Q94 34 84 28 Z" fill={v('leaf-500')} />}
+      <text x="62" y="88" dominantBaseline="central" textAnchor="middle" fill={revealed ? v('ink-900') : green ? v('grass-700') : v('violet-600')}
         style={{ font: '800 64px/1 var(--font-display)' }}>{revealed ? value : '?'}</text>
+    </svg>
+  );
+}
+
+/**
+ * The giant pumpkin (D-120): a boss item worth 10–20 apples, 196 × 150 on a pan. Ribbed orange with a curly stem and
+ * a slab tag that carries its number, so the child knows what it weighs and builds it out of blocks.
+ */
+export function PumpkinArt({ value }: { value: number }) {
+  return (
+    <svg viewBox="0 0 196 150" width="100%" height="100%" overflow="visible" aria-hidden="true">
+      <ellipse cx="98" cy="148" rx="90" ry="6" fill="rgba(36,31,71,0.18)" />
+      <path d="M98 30 C40 22 4 56 6 94 C8 132 46 148 98 146 C150 148 188 132 190 94 C192 56 156 22 98 30 Z" fill={v('carrot-700')} />
+      <path d="M98 30 C62 28 40 60 42 96 C44 128 66 146 98 146 C130 146 152 128 154 96 C156 60 134 28 98 30 Z" fill={v('carrot-500')} />
+      <path d="M98 30 C84 32 76 64 78 98 C80 128 88 146 98 146 C108 146 116 128 118 98 C120 64 112 32 98 30 Z" fill={v('carrot-500')} stroke={v('carrot-700')} strokeWidth="3" />
+      <path d="M42 96 C44 128 66 146 98 146 M154 96 C152 128 130 146 98 146" stroke={v('carrot-700')} strokeWidth="3" fill="none" />
+      <ellipse cx="62" cy="58" rx="14" ry="22" fill="#fff" opacity="0.28" transform="rotate(-28 62 58)" />
+      <path d="M96 32 C94 18 98 8 108 2" stroke={v('wood-800')} strokeWidth="9" fill="none" strokeLinecap="round" />
+      <path d="M108 6 C122 -2 132 10 124 18" stroke={v('leaf-500')} strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M70 30 Q60 6 84 14 Q86 26 70 30 Z" fill={v('leaf-500')} />
+      <SlabShape x={58} y={70} width={80} height={56} r={14} depth={6} face="--cream-50" edge="--earth-500" flat>
+        <text x="98" y="95" dominantBaseline="central" textAnchor="middle" fill={v('ink-900')}
+          style={{ font: '800 40px/1 var(--font-display)' }}>{value}</text>
+      </SlabShape>
+    </svg>
+  );
+}
+
+/**
+ * The goal flag of a heavier / lighter level (D-120), on the beam end above its pan: a small slab with an arrow, down
+ * for „mai greu” (sun), up for „mai ușor” (sky).
+ */
+export function GoalBadgeArt({ type }: { type: 'heavier' | 'lighter' }) {
+  const down = type === 'heavier';
+  return (
+    <svg viewBox="0 0 80 72" width="100%" height="100%" overflow="visible" aria-hidden="true">
+      <SlabShape width={80} height={72} r={18} depth={8} face={down ? '--sun-400' : '--sky-200'} edge={down ? '--sun-600' : '--sky-400'}>
+        <path d={down ? 'M40 52 L22 32 H33 V12 H47 V32 H58 Z' : 'M40 10 L22 30 H33 V50 H47 V30 H58 Z'} fill={v('ink-900')} strokeLinejoin="round" stroke={v('ink-900')} strokeWidth="2" />
+      </SlabShape>
     </svg>
   );
 }

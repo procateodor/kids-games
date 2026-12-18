@@ -17,7 +17,7 @@
     "soundUnavailable": "Sound is not available",
     "restart": "Restart the level",
     "teacher": "Teacher controls",
-    "dots": "Level {{order}} of {{total}}, {{done}} solved"
+    "trail": "Level {{order}} of {{total}}, {{done}} solved, {{stars}} stars"
   },
   "teacher": {
     "title": "Teacher controls",

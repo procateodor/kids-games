@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { level, openLevel, playBalanceExample, playNavScript, success, touchPress, clickPress } from './support/play';
+import { LEVELS } from './support/catalog';
 
 /**
- * doc 14 §3: every one of the 30 levels is played through the interface with the solver's first solution, found by
+ * doc 14 §3: every level of Țup's Path and Martinel's Scale is played through the interface with the solver's first solution, found by
  * the test ids derived from anchors. Run on the touch projects only (the tablet): taps are real touch pointer events.
  * The desktop project covers mouse and keyboard in the per-game specs; the whiteboard repeats the tablet's input.
  */
@@ -10,7 +11,8 @@ test.skip(() => test.info().project.name !== 'tablet', 'all-levels runs on the t
 
 const NAV = 'drumul-lui-tup';
 const BAL = 'balanta-lui-martinel';
-const ids = (p: string) => Array.from({ length: 15 }, (_, k) => `${p}-${String(k + 1).padStart(2, '0')}`);
+// every level of the two games, the new ones of D-120 too
+const ids = (p: string) => LEVELS.filter((l) => l.id.startsWith(`${p}-`)).map((l) => l.id).sort();
 
 for (const id of ids('nav')) {
   test(`${id}: the solver's script, tapped`, async ({ page, hasTouch }) => {

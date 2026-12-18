@@ -52,3 +52,22 @@ export function trayLayout(n: number, kind: CordKind): { size: number; homes: Ar
   const y = MAT.y + (MAT.h - size) / 2 - 4;
   return { size, homes: Array.from({ length: n }, (_, i) => ({ x: x0 + i * (size + gap), y })) };
 }
+
+/** The broken necklace's counter (D-120): one chip per wrong bead, on the counter above „Leagă!”. */
+export const COUNTER = { x: 1380, y: 642, chip: 50, gap: 12 } as const;
+
+/** A frame around the first `k` places, `pad` units outside them (the unit, the `layers` frames). */
+export function frameOf(rects: Rect[], k: number, pad: number): Rect {
+  const a = rects[0]!; const b = rects[k - 1]!;
+  const top = Math.min(...rects.slice(0, k).map((r) => r.y)) - pad;
+  const bottom = Math.max(...rects.slice(0, k).map((r) => r.y + r.h)) + pad;
+  return { x: a.x - pad + 2, y: top, w: b.x + b.w - a.x + 2 * pad - 4, h: bottom - top };
+}
+
+/** The mirror line of a `mirror` cord (D-120): through the middle bead, or between the two middle ones. */
+export function mirrorAxis(rects: Rect[]): { x: number; top: number; bottom: number } {
+  const n = rects.length;
+  const l = rects[Math.floor((n - 1) / 2)]!; const r = rects[Math.ceil((n - 1) / 2)]!;
+  const x = n % 2 ? l.x + l.w / 2 : (l.x + l.w + r.x) / 2;
+  return { x, top: Math.min(l.y, r.y) - 64, bottom: Math.max(l.y + l.h, r.y + r.h) + 30 };
+}

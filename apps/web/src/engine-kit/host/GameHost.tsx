@@ -33,13 +33,15 @@ import { hintTarget as retargetHint } from './hintTarget';
 import { samplePerfOnce } from '@/platform/perf/perf';
 import css from './GameHost.module.css';
 
-export type AttemptSummary = Pick<Attempt, 'moves' | 'runs' | 'retries' | 'hintsShown' | 'restarts'> & { durationMs: number };
+export type AttemptSummary = Pick<Attempt, 'moves' | 'runs' | 'retries' | 'hintsShown' | 'restarts'> & { durationMs: number; record?: number };
 
 export interface GameHostProps {
   loaded: LoadedLevel;
+  /** The child's best on this level (D-119), for engines that keep a record. */
+  personalBest?: number;
   /** Levels of the same game, in order, from the level index: HUD dots and the teacher bar's strip. */
   /** The game's levels; `locked` ones (a plan opens them) are skipped by previous and next. */
-  siblings: Array<{ id: string; order: number; title: string; completed: boolean; locked?: boolean; sticker?: string }>;
+  siblings: Array<{ id: string; order: number; title: string; completed: boolean; locked?: boolean; sticker?: string; stars?: 0 | 1 | 2 | 3; band?: number; bandEnd?: boolean }>;
   nextLevelId: string | null;
   bandComplete: boolean;
   /** Labels for the band-complete overlay; the kit does not read the catalog. */
@@ -103,9 +105,11 @@ export function GameHost(props: GameHostProps) {
   );
 }
 
-function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, bandStickers, onCompleted, onAbandoned, onNavigate, mode = 'play', renderSticker, fullscreen,
+function HostInner({ loaded, personalBest, siblings, nextLevelId, bandComplete, bandLabels, bandStickers, onCompleted, onAbandoned, onNavigate, mode = 'play', renderSticker, fullscreen,
   mascot = 'tup', gameStickers, chrome, onOverlay }: GameHostProps & { chrome: HTMLDivElement | null; onOverlay?(up: boolean): void }) {
   const { level, engine } = loaded;
+  // the engine's personal record for this attempt, if it keeps one (D-119)
+  const recordOf = (state: unknown) => (state != null && engine.record ? engine.record(state as never, level.config as never) : undefined);
   const preview = mode === 'preview';
   const { t } = useTranslation('game');
   const { locale, p } = useLocale();
@@ -331,7 +335,7 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
     if (!completedOnce.current) {
       completedOnce.current = true;
       const a = sessionRef.current.attempt;
-      onCompleted({ moves: a.moves, runs: a.runs, retries: a.retries, hintsShown: a.hintsShown, restarts: a.restarts, durationMs: Math.round(performance.now() - a.startedAt) });
+      onCompleted({ moves: a.moves, runs: a.runs, retries: a.retries, hintsShown: a.hintsShown, restarts: a.restarts, durationMs: Math.round(performance.now() - a.startedAt), record: recordOf(sessionRef.current.logical) });
     }
     if (!celebration.current) {
       const a = sessionRef.current.attempt;
@@ -377,7 +381,7 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
     audio.stopAll();
     if (preview || (s.phase !== 'intro' && s.phase !== 'playing') || s.attempt.moves === 0) return;
     const a = s.attempt;
-    onAbandoned({ moves: a.moves, runs: a.runs, retries: a.retries, hintsShown: a.hintsShown, restarts: a.restarts, durationMs: Math.max(0, Math.round(performance.now() - a.startedAt)) });
+    onAbandoned({ moves: a.moves, runs: a.runs, retries: a.retries, hintsShown: a.hintsShown, restarts: a.restarts, durationMs: Math.max(0, Math.round(performance.now() - a.startedAt)), record: recordOf(s.logical) });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------------------------------------------------------- shared keys (doc 05 §8.4)
@@ -466,7 +470,6 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
     return { x: c.x, y: c.y, size: Math.max(r.width, r.height) / stage.scale };
   };
   const m = useChromeMetrics(chrome, stage.scale, settings.classroomMode);
-  const marks = renderSticker ? Object.fromEntries(siblings.filter((s) => s.completed && s.sticker && s.id !== level.id).map((s) => [s.order, renderSticker(s.sticker!, 24)])) : undefined;
   // At least 16 CSS px everywhere (children of 3–6 read along with an adult): the compact banner has two lines and
   // a smaller head and padding (InstructionBanner.module.css) so the words keep their size.
   const bannerPx = m.compact ? Math.min(22, Math.max(18, Math.round(m.B * 0.36))) : Math.max(16, Math.round(44 * stage.scale));
@@ -477,14 +480,14 @@ function HostInner({ loaded, siblings, nextLevelId, bandComplete, bandLabels, ba
       <div className={css.scene} inert={overlayUp}>
         {sceneState !== null && (
           <Scene key={session.sceneKey} level={level} state={sceneState} interactive={interactive} busy={queue.busy}
-            dispatch={dispatch} registerDirector={registerDirector} />
+            dispatch={dispatch} registerDirector={registerDirector} personalBest={personalBest} />
         )}
       </div>
       {!preview && (
         <>
           {chrome && createPortal(
             <div className={css.chromeRoot} style={m.vars} data-compact={m.compact || undefined} data-phase={overlay ? 'success' : session.phase} inert={overlayUp}>
-              <Hud order={order} title={p(level.title)} total={siblings.length || 1} done={done} minimal={session.phase === 'loading'} size={m.B} mascot={mascot} marks={marks}
+              <Hud order={order} title={p(level.title)} total={siblings.length || 1} done={done} path={siblings} minimal={session.phase === 'loading'} size={m.B} mascot={mascot}
                 hintPulse={hints.pulse} hintPulsing={hints.pulsing} muted={settings.muted} soundAvailable={!audio.locked || !gatePassed.current}
                 onExit={() => onNavigate('exit')} onHint={() => { if (session.phase === 'playing') hints.showNext(); }}
                 onToggleSound={() => settings.set('muted', !settings.muted)} onRestart={restart} onOpenTeacherBar={() => setTeacher(true)} />

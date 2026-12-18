@@ -3,7 +3,7 @@
   "id": "bal-07",
   "gameId": "balanta-lui-martinel",
   "engine": "number-balance",
-  "order": 7,
+  "order": 11,
   "access": "plus",
   "title": {
     "ro": "Până la zece",

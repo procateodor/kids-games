@@ -1,11 +1,15 @@
 import type { Emitted, Step } from '@/engine-kit/types';
 import type { ModConfig } from '../schema';
-import { answerPositions, unitLength } from './tokens';
+import { answerPositions, helpOf, mirrorOf, type Help } from './tokens';
 import type { ModAction, ModEvent, ModState } from './types';
 
 type Ev = Emitted<ModState, ModEvent>;
-/** „Not yet” in the cord's own words: picture stories (mod-07, mod-14) speak of pictures, not beads. */
-export const notYetVoice = (config: ModConfig) => (config.sequence[0]?.startsWith('pic-') ? 'mod.not-yet.picture' : 'mod.not-yet');
+/** „Not yet” in the cord's own words: picture stories (mod-07, mod-14) speak of pictures, not beads; mirror cords
+ *  (D-120) send the child to the other side. */
+export const notYetVoice = (config: ModConfig) => {
+  if (config.sequence[0]?.startsWith('pic-')) return 'mod.not-yet.picture';
+  return config.rule === 'mirror' ? 'mod.not-yet.mirror' : 'mod.not-yet';
+};
 const none = (state: ModState): Step<ModState, ModEvent> => ({ state, events: [] });
 
 export function init(config: ModConfig): ModState {
@@ -13,7 +17,7 @@ export function init(config: ModConfig): ModState {
     placed: config.sequence.map(() => null),
     decoys: config.decoys.map((d) => d.at),
     mark: null,
-    unit: config.unitHint === 'before' && unitLength(config) !== null,
+    unit: config.unitHint === 'before' && helpOf(config) !== null,
     status: 'playing',
   };
 }
@@ -41,13 +45,19 @@ export function firstWrong(state: ModState, config: ModConfig): number | null {
   return null;
 }
 
-/** The ending: the full wave, the unit for `after` levels, the knot. */
+/** The help drawn: how many places it spans, for the event. */
+const helpEvent = (h: Help, config: ModConfig, say: boolean, show: ModState): Ev => ({
+  type: 'mod/unit', from: 0, say, help: h.kind, show,
+  length: h.kind === 'repeat' ? h.length : h.kind === 'layers' ? Math.max(h.shape, h.color) : config.sequence.length,
+});
+
+/** The ending: the full wave, the help for `after` levels, the knot. */
 function win(next: ModState, config: ModConfig, events: Ev[]): ModState {
   const won: ModState = { ...next, mark: null, status: 'won' };
   events.push({ type: 'mod/wave', to: config.sequence.length - 1, ok: true });
-  const p = unitLength(config);
-  if (config.unitHint === 'after' && p !== null && !next.unit) {
-    events.push({ type: 'mod/unit', from: 0, length: p, say: true, show: { ...next, unit: true } });
+  const h = helpOf(config);
+  if (config.unitHint === 'after' && h !== null && !next.unit) {
+    events.push(helpEvent(h, config, true, { ...next, unit: true }));
     won.unit = true;
   }
   events.push({ type: 'mod/tied', show: won });
@@ -77,7 +87,14 @@ function place(state: ModState, tile: number, at: number, config: ModConfig): St
   events.push({ type: 'mod/place', tile, at, ok, show: next });
   if (!ok) {
     events.push({ type: 'mod/slide-back', tile, at, wrong: true, show: base });
-    if (config.rule === 'repeat') events.push({ type: 'mod/rhythm', to: at });
+    if (config.rule === 'mirror') {
+      // a mirror cord (D-120): the partner bounces, and the mirror line the „not yet” speaks of is drawn if it is not
+      events.push({ type: 'mod/partner', at, partner: mirrorOf(config, at) });
+      if (!base.unit) {
+        base = { ...base, unit: true };
+        events.push(helpEvent({ kind: 'mirror' }, config, false, base));
+      }
+    } else if (config.rule !== 'given') events.push({ type: 'mod/rhythm', to: at });
     events.push({ type: 'feedback/notice', reason: 'not-yet', voice: notYetVoice(config) });
     return { state: base, events, counts: { moves: 1 } };
   }
@@ -97,11 +114,12 @@ function clear(state: ModState, at: number, config: ModConfig): Step<ModState, M
   if (state.decoys.includes(at)) {
     const next: ModState = { ...state, mark: null, decoys: state.decoys.filter((d) => d !== at) };
     const c = correctCount(next, config);
+    // the broken necklace (D-120): while wrong beads are left, „Ai găsit una! Mai caută.”
     return {
       state: next,
       events: [
         { type: 'mod/pop', at },
-        { type: 'feedback/notice', reason: 'wrong-found', voice: 'mod.wrong-found' },
+        { type: 'feedback/notice', reason: 'wrong-found', voice: next.decoys.length ? 'mod.wrong-found.more' : 'mod.wrong-found' },
         { type: 'feedback/partial', found: c.found, of: c.of },
       ],
       counts: { moves: 1 },
@@ -126,10 +144,12 @@ function tie(state: ModState, config: ModConfig): Step<ModState, ModEvent> {
   events.push({ type: 'mod/wave', to: wrong, ok: false });
   let next: ModState = { ...state, mark: wrong };
   events.push({ type: 'mod/miss', at: wrong, show: next });
-  const p = unitLength(config);
-  if (p !== null && !next.unit) {
+  const partner = mirrorOf(config, wrong);
+  if (config.rule === 'mirror' && partner !== wrong) events.push({ type: 'mod/partner', at: wrong, partner });
+  const h = helpOf(config);
+  if (h !== null && !next.unit) {
     next = { ...next, unit: true };
-    events.push({ type: 'mod/unit', from: 0, length: p, say: false, show: next });
+    events.push(helpEvent(h, config, false, next));
   }
   events.push({ type: 'feedback/retry', reason: 'not-yet', voice: notYetVoice(config) });
   return { state: next, events, counts: { runs: 1 } };

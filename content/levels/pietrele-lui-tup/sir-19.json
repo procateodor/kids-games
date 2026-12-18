@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-19",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 11,
+  "access": "free",
+  "title": {
+    "ro": "Pârâul cel lung",
+    "en": "The long, long brook"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5",
+    "prescolar-5-6"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 1,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea până la opt, cu buline, pe un pârâu lung.",
+      "en": "Counting up to eight, with dots, along a long brook."
+    },
+    "newConcept": {
+      "ro": "Nivel bonus: cel mai lung pârâu, și fiecare piatră din tavă se potrivește.",
+      "en": "Bonus level: the longest brook, and every stone in the tray fits."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile cu buline de la început.",
+      "en": "The first levels, with dots."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Ce pârâu lung! Numără cu Țup până la opt.",
+      "en": "What a long brook! Count with Țup up to eight."
+    },
+    "voice": "sir-19.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Unu, doi, trei… și după trei vine patru.",
+        "en": "One, two, three… and after three comes four."
+      },
+      "voice": "sir-19.hint-1",
+      "highlight": "stone:3"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Numără bulinele: șase, apoi opt la capăt.",
+        "en": "Count the dots: six, then eight at the end."
+      },
+      "voice": "sir-19.hint-2",
+      "highlight": "tile:1"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "paper-boat/sun"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "hidden": [
+        3,
+        5,
+        7
+      ],
+      "decoys": [],
+      "tray": [
+        4,
+        6,
+        8
+      ],
+      "show": "dots",
+      "arcs": "none",
+      "checking": "live"
+    }
+  },
+  "verified": {
+    "step": 1,
+    "answers": [
+      4,
+      6,
+      8
+    ]
+  }
+}

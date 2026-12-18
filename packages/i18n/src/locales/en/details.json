@@ -12,7 +12,8 @@
     "new": "Level {{order}}, {{title}}",
     "suggested": "Level {{order}}, {{title}}, suggested next",
     "locked": "Level {{order}}, {{title}}, opens with a grown-up",
-    "difficulty": "Difficulty {{n}} of 5"
+    "difficulty": "Difficulty {{n}} of 5",
+    "closed": "Level {{order}}, {{title}}, opens when you get there"
   },
   "competencies": "What children practise",
   "levelsRange": "Levels {{range}}",
@@ -31,7 +32,19 @@
   "notFound": "We cannot find this game.",
   "previewPlay": "Start the game",
   "lockedPlate": "This level opens with a grown-up.",
+  "closedPlate": "This level opens after you finish the area before.",
   "startLevel": "Start level {{order}}",
   "teacher": "For the teacher",
-  "about": "About the game"
+  "about": "About the game",
+  "map": {
+    "mapLabel": "Adventure map",
+    "area": "Area {{n}}: {{label}}",
+    "areaStars": "{{stars}} of {{total}} stars",
+    "here": "You are here",
+    "chestOpen": "Chest open: the whole area is solved",
+    "chestShut": "The chest opens when the whole area is solved",
+    "groupDetail": "{{levels}} · {{areas}}",
+    "areas_one": "{{count}} area",
+    "areas_other": "{{count}} areas"
+  }
 }

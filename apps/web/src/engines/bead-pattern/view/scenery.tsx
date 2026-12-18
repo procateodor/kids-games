@@ -1,10 +1,13 @@
-import { CORD, cordPath, MAT, STALL } from './layout';
+import { SlabShape } from '@/engine-kit/art/Slab';
+import { CORD, cordPath, COUNTER, MAT, STALL, type CordKind } from './layout';
 import css from './Scene.module.css';
 
 /*
  * The painted scene of „Mărgelele lui Martinel” (games plan §2.C, D-102): two blossoming apple branches in early
  * spring, the red-and-white mărțișor cord between them with its tassels, and Martinel's stall with a felt mat and a
  * pot of snowdrops. At night (dark theme) a veil dims the orchard, stars come out and a lantern lights the cord.
+ * The felt tray, the nests the tiles rest on and the broken necklace's counter are slabs (D-120): a painted face on a
+ * darker edge, lit from the top left; a nest whose tile is on the cord, and a found chip, sink onto their edge.
  * Decorative only: no pointer events, hidden from assistive technology.
  */
 const v = (n: string) => `var(${n})`;
@@ -104,15 +107,16 @@ export function Cord() {
   );
 }
 
-/** Martinel's stall: a counter, a felt mat with stitches, a red-and-white valance, a pot of snowdrops. */
+/** Martinel's stall: a counter, a raised felt tray with stitches (a slab), a red-and-white valance, a pot of snowdrops. */
 export function Stall({ pot }: { pot: boolean }) {
   const scallops = Array.from({ length: 23 }, (_, i) => STALL.x + 12 + i * 60);
   return (
     <svg className={css.stall} viewBox="0 0 1600 900" width="1600" height="900" aria-hidden="true" focusable="false">
       <path className={css.counterTop} d={`M${STALL.x + 20} ${STALL.top}H1620V880H${STALL.x}Z`} />
       <path className={css.counterGrain} d={`M${STALL.x + 40} 700H1620M${STALL.x + 30} 770H1620M${STALL.x + 20} 840H1620`} />
-      <rect className={css.mat} x={MAT.x} y={MAT.y} width={MAT.w} height={MAT.h} rx="34" />
-      <rect className={css.matStitch} x={MAT.x + 12} y={MAT.y + 12} width={MAT.w - 24} height={MAT.h - 24} rx="24" />
+      <SlabShape x={MAT.x} y={MAT.y - 6} width={MAT.w} height={MAT.h + 6} r={34} face="--mod-mat-face" edge="--mod-mat-edge" depth={14}>
+        <rect className={css.matStitch} x={MAT.x + 12} y={MAT.y + 6} width={MAT.w - 24} height={MAT.h - 32} rx="24" />
+      </SlabShape>
       <path className={css.counterFront} d={`M${STALL.x} 868H1620V920H${STALL.x}Z`} />
       <g>
         {scallops.map((x, i) => (
@@ -162,6 +166,50 @@ export function Bow() {
       <path d="M0 0C30 -34 58 -20 50 0C58 20 30 34 0 0Z" fill={v('--white')} stroke={v('--stone-500')} strokeWidth="3" strokeLinejoin="round" />
       <path d="M-2 2C-12 26 -20 46 -18 62M2 2C10 26 22 44 26 58" stroke={v('--apple-500')} strokeWidth="7" strokeLinecap="round" fill="none" />
       <circle r="10" fill={v('--apple-500')} stroke={v('--apple-700')} strokeWidth="3" />
+    </svg>
+  );
+}
+
+/**
+ * The nests on the felt tray, one under each tile's home (D-120): small slabs the beads or picture cards rest on.
+ * While its tile is on the cord a nest stands empty, sunk onto its edge.
+ */
+export function Nests({ homes, size, kind, away }: { homes: ReadonlyArray<{ x: number; y: number }>; size: number; kind: CordKind; away: readonly boolean[] }) {
+  const pad = 7;
+  return (
+    <svg className={css.nests} viewBox="0 0 1600 900" width="1600" height="900" aria-hidden="true" focusable="false">
+      {homes.map((h, i) => (
+        <g key={i} data-nest={i} data-away={away[i] || undefined}>
+          <SlabShape x={h.x - pad} y={h.y - pad + 4} width={size + 2 * pad} height={size + 2 * pad + 4} r={kind === 'pic' ? 20 : 30}
+            face="--mod-nest-face" edge="--mod-nest-edge" depth={10} pressed={away[i]} flat />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * The broken necklace's counter (D-120): a chip per wrong bead on the counter above „Leagă!”, a question mark until
+ * it is found, then a tick on a chip that sinks. Decorative: `describe` says how many wrong beads are left.
+ */
+export function DecoyCounter({ of, found }: { of: number; found: number }) {
+  const { x, y, chip, gap } = COUNTER;
+  return (
+    <svg className={css.counter} viewBox="0 0 1600 900" width="1600" height="900" aria-hidden="true" focusable="false" data-testid="decoy-counter"
+      data-found={found}>
+      {Array.from({ length: of }, (_, i) => {
+        const done = i < found;
+        return (
+          <g key={i} data-chip={done ? 'found' : 'left'}>
+            <SlabShape x={x + i * (chip + gap)} y={y} width={chip} height={chip + 6} r={16} depth={7} pressed={done}
+              face={done ? '--success-500' : '--cream-50'} edge={done ? '--success-ink' : '--mod-mat-edge'}>
+              {done
+                ? <path className={css.chipTick} d={`M${x + i * (chip + gap) + 14} ${y + 26}l8 8l15 -16`} />
+                : <text className={css.chipText} x={x + i * (chip + gap) + chip / 2} y={y + 36}>?</text>}
+            </SlabShape>
+          </g>
+        );
+      })}
     </svg>
   );
 }

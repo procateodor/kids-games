@@ -29,6 +29,8 @@ export interface SirCtx {
   setRevealed(values: number[] | ((v: number[]) => number[])): void;
   setOvershoot(next: number | null): void;
   setBitten(on: boolean): void;
+  /** Jump mode: the sleepy frog opens its eyes (D-120); it dozes off again when Țup is home. */
+  setFrogAwake(on: boolean): void;
   /** A transient effect in stage units: rings on the water, a splash, crumbs, or sparkles. */
   fx(kind: 'ripple' | 'splash' | 'crumbs' | 'sparkle', x: number, y: number): void;
   /** Right stones in a row on a live level (kept by the Scene across events); a „not yet” resets it. */
@@ -171,12 +173,32 @@ export async function sirDirector(ctx: SirCtx, e: Emitted<PathState, PathEvent>,
       await wait(900 * k, signal);
       ctx.pose('oops', 900);
       return;
+    case 'sir/frog': {
+      // Țup stops on the stone before the frog: it wakes, hops up and croaks; Țup steps back (no splash, no fall)
+      ctx.pose('look', 1600);
+      ctx.setFrogAwake(true);
+      ctx.audio.sfx('wobble', { rate: 1.4 });
+      const frog = ctx.el('frog');
+      if (ctx.reduced) once(frog, [{ filter: 'brightness(1.2)' }, { filter: 'brightness(1.2)' }], 160);
+      else {
+        once(frog, [{ translate: '0 0', scale: '1 1' }, { translate: '0 -26px', scale: '0.94 1.08' }, { translate: '0 0', scale: '1.08 0.92' }, { translate: '0 0', scale: '1 1' }], 420 * k);
+        const p = ctx.feet({ at: 0, value: e.at });
+        ctx.fx('ripple', p.x, p.y + 30);
+        const x0 = ctx.tup.x.get();
+        await play(signal, animate(ctx.tup.x, x0 - 18 * Math.sign(p.x - x0 || 1), { duration: t(140, k), ease: EASE.out }));
+        await play(signal, animate(ctx.tup.x, x0, SPRING.home));
+      }
+      await wait(700 * k, signal);
+      ctx.pose('oops', 900);
+      return;
+    }
     case 'sir/return':
       ctx.pose(null);
       await wait(200 * k, signal);
       await hopTo(ctx, BANK, signal, { arc: 180, ms: Math.min(700, 360 + Math.abs(ctx.tup.x.get() - BANK.x) / 4) });
       ctx.tup.face.set(1);
       ctx.setOvershoot(null);
+      ctx.setFrogAwake(false);
       return;
     case 'sir/cross': {
       const p = BY_CARROT;

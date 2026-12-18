@@ -1,7 +1,7 @@
 import type { Emitted, Step } from '@/engine-kit/types';
 import type { BalanceConfig } from '../schema';
 import { fits } from './capacity';
-import { balanced, constraintMet, itemsById, onPan, solutionKey, sums } from './sums';
+import { constraintMet, goalMet, itemsById, onPan, solutionKey, sums } from './sums';
 import type { BalanceAction, BalanceEvent, BalanceState, Place } from './types';
 
 type Ev = Emitted<BalanceState, BalanceEvent>;
@@ -29,9 +29,11 @@ const label = (state: BalanceState, config: BalanceConfig) => {
   return free.join(' + ');
 };
 
-/** Runs only on a balanced state (doc 07 §4.3, `judge`). */
+/** Runs only on a state that meets the goal (doc 07 §4.3, `judge`): balanced, or heavier / lighter (D-120). */
 function judge(next: BalanceState, config: BalanceConfig, events: Ev[]): BalanceState {
-  events.push({ type: 'bal/balanced', total: sums(next, config).left });
+  const t = sums(next, config);
+  if (config.goal.type === 'balance') events.push({ type: 'bal/balanced', total: t.left });
+  else events.push({ type: 'bal/compared', heavier: t.d > 0 ? 'right' : 'left', left: t.left, right: t.right });
   if (!constraintMet(next, config)) {
     events.push({ type: 'feedback/retry', reason: 'wrong-count', voice: 'bal.count.exact' });
     return next;
@@ -87,7 +89,10 @@ export function reduce(state: BalanceState, action: BalanceAction, config: Balan
       if (config.rules.weighing === 'live') {
         const s = sums(next, config);
         if (s.d !== before) events.push({ type: 'bal/tilt', from: before, to: s.d, left: s.left, right: s.right, flipped: Math.sign(before) * Math.sign(s.d) < 0 });
-        if (balanced(next, config)) next = judge(next, config, events);
+        if (goalMet(next, config)) next = judge(next, config, events);
+        // a heavier / lighter goal passing through level: a gentle word, the child is half-way (D-120)
+        else if (config.goal.type !== 'balance' && s.d === 0 && s.left > 0 && before !== 0)
+          events.push({ type: 'feedback/notice', reason: 'level-not-goal', voice: 'bal.goal.equal' });
       }
       return { state: next, events, counts: { moves: 1 } };
     }
@@ -98,11 +103,13 @@ export function reduce(state: BalanceState, action: BalanceAction, config: Balan
       const s = sums(state, config);
       let next: BalanceState = { ...state, lastWeigh: { d: s.d } };
       const events: Ev[] = [{ type: 'bal/release' }, { type: 'bal/tilt', from: 0, to: s.d, left: s.left, right: s.right, flipped: false, show: next }];
-      if (balanced(next, config)) {
+      if (goalMet(next, config)) {
         next = judge(next, config, events);
         if (next.status !== 'won') events.push({ type: 'bal/hold' });
       } else {
-        events.push({ type: 'feedback/retry', reason: 'not-balanced', voice: s.d > 0 ? 'bal.heavier.right' : 'bal.heavier.left' });
+        // only a heavier / lighter goal can miss on a level scale: the same weight on both sides is not yet the goal
+        if (s.d === 0) events.push({ type: 'feedback/retry', reason: 'level-not-goal', voice: 'bal.goal.equal' });
+        else events.push({ type: 'feedback/retry', reason: 'not-balanced', voice: s.d > 0 ? 'bal.heavier.right' : 'bal.heavier.left' });
         events.push({ type: 'bal/hold' });
       }
       return { state: next, events, counts: { runs: 1 } };

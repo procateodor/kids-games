@@ -49,10 +49,9 @@
 }
 
 /* the trail under the cap: on a soft meadow */
-.panel { padding: var(--space-5) var(--_gap) calc(var(--space-5) + var(--edge-md)); border-radius: var(--r-xl); background: var(--surface-meadow); }
-@media (max-width: 599px) { .panel { padding-inline: var(--space-2); } }
+/* the panel holds the adventure map; each area is its own meadow (GameDetails/AdventureMap) */
+.panel { padding: 0; }
 /* high contrast: a white card with a firm edge, like the other cards in that theme */
-:global(html[data-theme='contrast']) .panel { background: var(--surface-card); box-shadow: 0 0 0 var(--border-width) var(--border-strong); }
 
 /* the teacher's zone, below a hill divider, on paper */
 .teacher { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_gap); min-width: 0; }

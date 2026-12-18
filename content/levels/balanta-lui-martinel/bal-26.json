@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-26",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 26,
+  "access": "free",
+  "title": {
+    "ro": "Doi saci",
+    "en": "Two sacks"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2"
+  ],
+  "subject": "adunare-egalitate",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.1.6",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c1.1.4",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul echilibrează doi saci necunoscuți cu mere și află suma lor; la final vede cât e în fiecare (5 + 3 = 8).",
+      "en": "The child balances two unknown sacks with apples and finds their sum; at the end each sack shows its number (5 + 3 = 8)."
+    },
+    "newConcept": {
+      "ro": "Doi necunoscuți diferiți: sacul mov și sacul verde.",
+      "en": "Two different unknowns: the purple sack and the green sack."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 25: sacul misterios.",
+      "en": "Level 25: the mystery sack."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Doi saci, doi necunoscuți. Pune mere până stă balanța dreaptă.",
+      "en": "Two sacks, two unknowns. Add apples until the scale is level."
+    },
+    "voice": "bal-26.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Pune mere, câte unul, și uită-te cum se mișcă balanța.",
+        "en": "Add apples one at a time and watch the scale move."
+      },
+      "voice": "bal-26.hint-1",
+      "highlight": "tray:first"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 10
+      },
+      "text": {
+        "ro": "Împreună, sacii cântăresc mai mult de șapte mere.",
+        "en": "Together, the sacks weigh more than seven apples."
+      },
+      "voice": "bal-26.hint-2",
+      "highlight": "pan:left"
+    }
+  ],
+  "success": {
+    "voice": "bal-26.success",
+    "sticker": "apple-basket/mint"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "M1",
+        "kind": "mystery",
+        "value": 5,
+        "at": "left",
+        "locked": true,
+        "tag": "violet"
+      },
+      {
+        "id": "M2",
+        "kind": "mystery",
+        "value": 3,
+        "at": "left",
+        "locked": true,
+        "tag": "green"
+      },
+      {
+        "id": "T1",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T2",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T3",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T4",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T5",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T6",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T7",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T8",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T9",
+        "kind": "unit",
+        "value": 1,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "live",
+      "dropTargets": [
+        "right"
+      ],
+      "freeItemsOnPans": null
+    },
+    "display": {
+      "equation": "compare",
+      "pips": false
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 1
+    }
+  },
+  "verified": {
+    "solutions": 1,
+    "examples": [
+      {
+        "left": [],
+        "right": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total": 8
+      }
+    ]
+  }
+}

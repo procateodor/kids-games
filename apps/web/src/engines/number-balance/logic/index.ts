@@ -22,7 +22,8 @@ const logic: EngineLogic<BalanceConfig, BalanceState, BalanceAction, BalanceEven
   describe,
   audio: (config) => ({
     sfx: ['drop', 'reject', 'creak', 'balanced', 'found', 'reveal', ...(config.rules.weighing === 'on-request' ? ['weigh'] : [])],
-    voice: ['bal.balanced', 'bal.heavier.left', 'bal.heavier.right', 'bal.count.exact', 'bal.found.again', 'bal.found.more', 'bal.weigh.empty'],
+    voice: ['bal.balanced', 'bal.heavier.left', 'bal.heavier.right', 'bal.count.exact', 'bal.found.again', 'bal.found.more', 'bal.weigh.empty',
+      ...(config.goal.type === 'balance' ? [] : ['bal.goal.equal'])],
   }),
   anchorPattern: /^(pan:(left|right)|tray|tray:first|equation|found|weigh|mascot|item:[A-Z][A-Z0-9]*)$/,
 };

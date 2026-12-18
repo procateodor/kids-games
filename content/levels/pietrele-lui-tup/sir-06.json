@@ -3,7 +3,7 @@
   "id": "sir-06",
   "gameId": "pietrele-lui-tup",
   "engine": "number-path",
-  "order": 6,
+  "order": 8,
   "access": "plus",
   "title": {
     "ro": "Până la zece",

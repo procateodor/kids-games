@@ -31,7 +31,7 @@ export const defaultSettings: Settings = {
   welcomed: false,
   classroomMode: false,
   classroomPromptSeen: false,
-  muted: false,
+  muted: true,                                    // sound off until someone turns it on (product owner, D-119)
   sfxVolume: 0.8,
   voiceVolume: 1,
   voiceEnabled: true,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { LocalizedText, SceneProps } from '@/engine-kit/types';
 import { useStage } from '@/engine-kit/stage/StageContext';
 import { bindAudio } from '@/engine-kit/stage/play';
@@ -9,13 +9,14 @@ import { useAudio } from '@/platform/audio/useAudio';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { GladeScene, gladeTime } from '@/art/glade';
 import glass from '@/ui/scenery/glass.module.css';
+import slab from '@/engine-kit/art/slab.module.css';
 import type { CrawlConfig } from '../schema';
 import { describe } from '../logic/describe';
-import { currentLeaf } from '../logic/reducer';
-import { MAX_HEARTS, RAINBOW_STEPS, SLOW_STEPS, stepMs, type CrawlAction, type CrawlEvent, type CrawlState, type Direction, type Item as GardenItem, type Power } from '../logic/types';
+import { bugCell, bugFacing, currentLeaf, leafLabel } from '../logic/reducer';
+import { MAX_HEARTS, RAINBOW_STEPS, SLOW_STEPS, key, stepMs, type Cell, type CrawlAction, type CrawlEvent, type CrawlState, type Direction, type Item as GardenItem, type Power } from '../logic/types';
 import { crawlDirector, type CrawlCtx } from './director';
 import { cellXY, layoutFor, padAt, type CrawlLayout } from './layout';
-import { ArrowArt, HeadArt, LeafArt, PowerArt, RockArt, SegmentArt, TileArt } from './art';
+import { ArrowArt, BudArt, BugArt, BurrowArt, cellSeed, HeadArt, LeafArt, PowerArt, RockArt, SegmentArt, TileArt } from './art';
 import css from './Scene.module.css';
 
 type Props = SceneProps<CrawlConfig, CrawlState, CrawlAction, CrawlEvent>;
@@ -31,7 +32,8 @@ const T = {
   next: { ro: 'Următoarea', en: 'Next' },
   done: { ro: 'Gata!', en: 'Done!' },
   hearts: { ro: 'Inimi', en: 'Hearts' },
-  press: { ro: 'Apasă o săgeată!', en: 'Press an arrow!' },
+  leaves: { ro: 'Frunzele', en: 'The leaves' },
+  press: { ro: 'Glisează sau apasă o săgeată!', en: 'Swipe or press an arrow!' },
   power: {
     heart: { ro: 'O inimă: te apără la o lovitură', en: 'A heart: it shields you from one bump' },
     snail: { ro: 'Melcul: totul merge încet', en: 'The snail: everything goes slowly' },
@@ -43,10 +45,13 @@ const T = {
   toGoal: { ro: 'Până la abțibild', en: 'Until the sticker' },
   keepGoing: { ro: 'Sau numără mai departe!', en: 'Or keep counting!' },
   milestone: { ro: 'Ai numărat până la', en: 'You counted up to' },
+  bloom: { ro: 'Floarea s-a deschis!', en: 'The flower opened!' },
+  record: { ro: 'Recordul tău', en: 'Your best' },
+  newRecord: { ro: 'Record nou! Mai departe!', en: 'A new best! Keep going!' },
 } satisfies Record<string, unknown>;
 
 /** „Grădina Ilincăi”: the garden board, Ilinca, the leaves and power-ups, the status plate and the D-pad. */
-export function Scene({ level, state, interactive, busy, dispatch, registerDirector }: Props) {
+export function Scene({ level, state, interactive, busy, dispatch, registerDirector, personalBest = 0 }: Props) {
   const config = level.config;
   const layout = useMemo(() => layoutFor(config), [config]);
   const { locale } = useLocale();
@@ -55,7 +60,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const stage = useStage();
   const c = layout.cell;
   const [mood, setMood] = useState<'oops' | 'cheer' | null>(null);
-  const [toast, setToast] = useState<{ power?: Power; gift?: boolean; milestone?: string; n: number } | null>(null);
+  const [toast, setToast] = useState<{ power?: Power; gift?: boolean; milestone?: string; bloom?: boolean; record?: boolean; n: number } | null>(null);
   const [bursts, setBursts] = useState<Array<{ id: number; kind: string; col: number; row: number }>>([]);
   const [shaking, setShaking] = useState(0);
   const [pressed, setPressed] = useState<Direction | null>(null);
@@ -78,6 +83,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
     },
     toast: (power, gift) => { setToast((t) => ({ power, gift, n: (t?.n ?? 0) + 1 })); later(() => setToast(null), 2200); },
     cheer: (label) => { setToast((t) => ({ milestone: label, n: (t?.n ?? 0) + 1 })); later(() => setToast(null), 2600); },
+    bloom: () => { setToast((t) => ({ bloom: true, n: (t?.n ?? 0) + 1 })); later(() => setToast(null), 2200); },
     shake: () => setShaking((n) => n + 1),
   };
   useEffect(() => {
@@ -132,6 +138,38 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
     return () => window.removeEventListener('keydown', onKey);
   }, [interactive, busy, steer]);
 
+  // Swipe or tap on the garden (D-121): a swipe steers its way; a tap steers towards the tapped side of her head. The
+  // pad stays for those who like buttons, the keyboard for laptops.
+  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
+  const onBoardDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!interactive && !busy) return;
+    swipeFrom.current = { x: e.clientX, y: e.clientY };
+  };
+  const onBoardUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const from = swipeFrom.current;
+    swipeFrom.current = null;
+    if (!from || (!interactive && !busy)) return;
+    let dx = e.clientX - from.x, dy = e.clientY - from.y;
+    if (Math.hypot(dx, dy) < 18) {
+      // a tap: from her head to the tapped point
+      const r = e.currentTarget.getBoundingClientRect();
+      const k = r.width / (layout.cols * c + 2 * BED);
+      const head = cellXY(layout, state.body[0]!);
+      dx = e.clientX - (r.left + (head.x - layout.origin.x + BED + c / 2) * k);
+      dy = e.clientY - (r.top + (head.y - layout.origin.y + BED + c / 2) * k);
+      if (Math.hypot(dx, dy) < c * k * 0.5) return;
+    }
+    steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  };
+  // a new personal best during an endless run: cheered once
+  const cheered = useRef(false);
+  useEffect(() => {
+    if (!config.endless || cheered.current || personalBest <= 0 || state.next <= personalBest) return;
+    cheered.current = true;
+    setToast({ record: true, n: Date.now() });
+    later(() => setToast((t) => (t?.record ? null : t)), 2600);
+  }, [config.endless, personalBest, state.next, later]);
+
   const boardAnchor = useAnchor('board');
   const actorAnchor = useAnchor('actor');
   const hudAnchor = useAnchor('hud');
@@ -140,28 +178,56 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const canFinish = !!config.endless && state.next >= config.endless.goal && state.status !== 'won';
   const rainbow = state.rainbow > 0;
   const waiting = state.status === 'ready' || state.status === 'stopped';
-  const glide = env.reduced ? 0 : Math.round(ms * 0.92);
+  // the glide lasts the whole step, so she moves on without a pause between cells (D-122)
+  const glide = env.reduced ? 0 : ms;
+  // through a burrow a segment pops out of the far hole instead of gliding across the garden (D-120)
+  const holes = useMemo(() => new Set((config.burrows ?? []).flatMap((b) => [key(b.a), key(b.b)])), [config.burrows]);
+  const lastBody = useRef<Cell[]>(state.body);
+  useEffect(() => { lastBody.current = state.body; }, [state.body]);
+  const popped = (i: number) => {
+    const was = lastBody.current[i], now = state.body[i]!;
+    return !!was && holes.has(key(now)) && Math.abs(was.col - now.col) + Math.abs(was.row - now.row) > 1;
+  };
   const segStyle = (i: number): CSSProperties => {
     const p = cellXY(layout, state.body[i]!);
     const shrink = i === 0 ? 0 : Math.min(0.24, 0.06 + i * 0.012);
-    return { left: p.x + c * shrink / 2, top: p.y + c * shrink / 2, width: c * (1 - shrink), height: c * (1 - shrink), zIndex: 40 - Math.min(i, 30), transitionDuration: `${glide}ms` };
+    // moved by a transform, not left/top: the browser glides it without laying the page out again each frame (D-122)
+    return { transform: `translate(${p.x + c * shrink / 2}px, ${p.y + c * shrink / 2}px)`, width: c * (1 - shrink), height: c * (1 - shrink), zIndex: 40 - Math.min(i, 30), transitionDuration: `${popped(i) ? 0 : glide}ms` };
   };
+  const budLabel = (after: number) => (config.endless ? leafLabel(config, after - 1) : config.targets[after - 1]?.label ?? String(after));
 
   return (
     <div className={css.scene} data-shaking={shaking % 2 ? 'a' : shaking ? 'b' : undefined}>
       <GladeScene time={gladeTime(config.theme)} scale={stage.scale} />
       {/* the board */}
       <div ref={boardAnchor} className={css.board} role="img" aria-label={describe(state, config, locale)} data-testid="garden"
-        style={{ left: layout.origin.x - 16, top: layout.origin.y - 16, width: layout.cols * c + 32, height: layout.rows * c + 32 }} />
+        style={{ left: layout.origin.x - BED, top: layout.origin.y - BED, width: layout.cols * c + 2 * BED, height: layout.rows * c + 2 * BED }}
+        onPointerDown={onBoardDown} onPointerUp={onBoardUp} onPointerCancel={() => { swipeFrom.current = null; }} />
+      {config.endless && <Blooms count={Math.floor(state.next / 5)} layout={layout} />}
       {Array.from({ length: config.rows }, (_, row) => Array.from({ length: config.cols }, (_, col) => (
         <span key={`${col},${row}`} className={css.tile} aria-hidden="true" style={{ left: layout.origin.x + col * c, top: layout.origin.y + row * c, width: c, height: c }}>
-          <TileArt alt={(col + row) % 2 === 1} />
+          <TileArt alt={(col + row) % 2 === 1} seed={cellSeed(col, row)} />
         </span>
       )))}
       {config.rocks.map((r) => {
         const p = cellXY(layout, r);
         return <span key={`r${r.col},${r.row}`} className={css.thing} aria-hidden="true" style={{ left: p.x, top: p.y, width: c, height: c }}><RockArt /></span>;
       })}
+      {/* the twists (D-120): burrows dug into the turf, the ladybugs' paths, buds closed or open, the ladybugs */}
+      {(config.burrows ?? []).map((b, i) => [b.a, b.b].map((h, k) => {
+        const p = cellXY(layout, h);
+        return <Burrow key={`o${i}${k}`} index={i} first={k === 0} at={p} c={c} />;
+      }))}
+      {(config.bugs ?? []).map((b, i) => b.route.map((r) => {
+        const p = cellXY(layout, r);
+        return <span key={`t${i}${r.col},${r.row}`} className={css.trail} aria-hidden="true" style={{ left: p.x, top: p.y, width: c, height: c }} />;
+      }))}
+      {(config.buds ?? []).map((b, i) => (
+        <Bud key={`f${i}`} index={i} at={cellXY(layout, b)} c={c} open={state.next >= b.after} label={budLabel(b.after)} />
+      ))}
+      {(config.bugs ?? []).map((b, i) => (
+        <Bug key={`b${i}`} index={i} at={cellXY(layout, bugCell(b, state.bugs[i] ?? 0))} c={c} dir={bugFacing(b, state.bugs[i] ?? 0)} glide={glide} />
+      ))}
       {config.decoys.map((d) => {
         const p = cellXY(layout, d);
         return <span key={`d${d.col},${d.row}`} className={css.thing} aria-hidden="true" style={{ left: p.x + c * 0.08, top: p.y + c * 0.04, width: c * 0.84, height: c * 0.84 }}><LeafArt label={d.label} state="decoy" /></span>;
@@ -185,40 +251,59 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
       })}
       {waiting && state.status !== 'won' && (
         <span className={`${css.bubble} ${glass.glass}`} aria-hidden="true"
-          style={{ left: cellXY(layout, state.body[0]!).x + c / 2, top: cellXY(layout, state.body[0]!).y - 12 }}>{T.press[locale]}</span>
+          data-below={state.body[0]!.row === 0 || undefined}
+          style={{ left: cellXY(layout, state.body[0]!).x + c / 2, top: state.body[0]!.row === 0 ? cellXY(layout, state.body[0]!).y + c + 12 : cellXY(layout, state.body[0]!).y - 12 }}>{T.press[locale]}</span>
       )}
 
       {/* the status plate */}
-      <div ref={hudAnchor} className={`${css.hud} ${glass.glass} ${glass.plate}`} style={{ left: layout.hud.x, top: layout.hud.y, width: layout.hud.w, height: layout.hud.h }} data-testid="crawl-hud">
-        <div className={css.hudNext}>
-          <span className={css.hudLabel}>{next ? T.next[locale] : T.done[locale]}</span>
-          <span className={css.hudLeaf}>{next ? <LeafArt label={next.label} state="next" /> : <PowerArt kind="heart" />}</span>
-        </div>
-        <div className={css.hudRight}>
+      <div ref={hudAnchor} className={`${css.hud} ${slab.slab}`} style={{ left: layout.hud.x, top: layout.hud.y, width: layout.hud.w, height: layout.hud.h - 8 }} data-testid="crawl-hud">
+        {/* D-123: the leaves (all of a fixed level's, in order: eaten ones faded, the next one lit; in the endless garden the
+            next one and the child's record), then the hearts and the power-ups, one section under the other */}
+        <section className={css.hudSection}>
+          <span className={css.hudLabel}>{config.endless ? (next ? T.next[locale] : T.done[locale]) : T.leaves[locale]}</span>
+          {config.endless ? (
+            <div className={css.hudNext}>
+              <span className={css.hudLeaf}>{next ? <LeafArt label={next.label} state="next" /> : <PowerArt kind="heart" />}</span>
+              {Math.max(personalBest, state.next) > 0 && (
+                <span className={css.best} data-beaten={state.next > personalBest && personalBest > 0 || undefined}>
+                  {T.record[locale]}: <b>{Math.max(personalBest, state.next)}</b>
+                </span>
+              )}
+            </div>
+          ) : (
+            <ol className={css.leafRow}>
+              {config.targets.map((tg, i) => (
+                <li key={i} className={css.leafChip} data-state={i < state.next ? 'eaten' : i === state.next ? 'next' : 'later'}>
+                  <LeafArt label={tg.label} state={i < state.next ? 'later' : i === state.next ? 'next' : 'later'} />
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+        <span className={css.hudDivider} aria-hidden="true" />
+        <section className={css.hudSection}>
           <span className={css.hudLabel}>{T.hearts[locale]}</span>
-          <span className={css.hearts} role="img" aria-label={`${T.hearts[locale]}: ${state.hearts}`}>
-            {Array.from({ length: MAX_HEARTS }, (_, i) => <span key={i} className={css.heart} data-on={i < state.hearts || undefined}><PowerArt kind="heart" /></span>)}
-          </span>
-          <span className={css.powers} aria-hidden="true">
-            {state.slow > 0 && <Meter kind="snail" left={state.slow / SLOW_STEPS} />}
-            {rainbow && <Meter kind="rainbow" left={state.rainbow / RAINBOW_STEPS} />}
-          </span>
-        </div>
+          <div className={css.hudRow}>
+            <span className={css.hearts} role="img" aria-label={`${T.hearts[locale]}: ${state.hearts}`}>
+              {Array.from({ length: MAX_HEARTS }, (_, i) => <span key={i} className={css.heart} data-on={i < state.hearts || undefined}><PowerArt kind="heart" /></span>)}
+            </span>
+            <span className={css.powers} aria-hidden="true">
+              {state.slow > 0 && <Meter kind="snail" left={state.slow / SLOW_STEPS} />}
+              {rainbow && <Meter kind="rainbow" left={state.rainbow / RAINBOW_STEPS} />}
+            </span>
+          </div>
+        </section>
       </div>
       {toast && (
         <div key={toast.n} className={`${css.toast} ${glass.glass}`} role="status" data-milestone={toast.milestone ? true : undefined}
           style={{ left: layout.toast.x, top: layout.toast.y, width: layout.toast.w }}>
-          <span className={css.toastIcon}>{toast.milestone ? <LeafArt label={toast.milestone} state="next" /> : <PowerArt kind={toast.power!} />}</span>
-          <span>{toast.milestone ? `${T.milestone[locale]} ${toast.milestone}! ${T.keepGoing[locale]}` : `${toast.gift ? `${T.gift[locale]} ` : ''}${T.power[toast.power!][locale]}`}</span>
+          <span className={css.toastIcon}>{toast.record ? <PowerArt kind="rainbow" /> : toast.milestone ? <LeafArt label={toast.milestone} state="next" /> : toast.bloom ? <BudArt open label="" /> : <PowerArt kind={toast.power!} />}</span>
+          <span>{toast.record ? T.newRecord[locale] : toast.milestone ? `${T.milestone[locale]} ${toast.milestone}! ${T.keepGoing[locale]}` : toast.bloom ? T.bloom[locale] : `${toast.gift ? `${T.gift[locale]} ` : ''}${T.power[toast.power!][locale]}`}</span>
         </div>
       )}
 
       {/* the D-pad */}
       <div role="group" aria-label={T.pad[locale]} data-testid="crawl-pad" className={css.padGroup}>
-        <span className={`${css.padPlate} ${glass.glass} ${glass.plate}`} aria-hidden="true"
-          style={{ left: layout.pad.x - layout.pad.step - layout.pad.btn / 2 - 20, top: layout.pad.y - layout.pad.btn / 2 - 20, width: 2 * layout.pad.step + layout.pad.btn + 40, height: layout.pad.btn + 40 }} />
-        <span className={`${css.padPlate} ${glass.glass} ${glass.plate}`} aria-hidden="true"
-          style={{ left: layout.pad.x - layout.pad.btn / 2 - 20, top: layout.pad.y - layout.pad.step - layout.pad.btn / 2 - 20, width: layout.pad.btn + 40, height: 2 * layout.pad.step + layout.pad.btn + 40 }} />
         {ORDER.map((dir) => (
           <PadButton key={dir} dir={dir} layout={layout} label={T.arrow[dir][locale]} disabled={!interactive && !busy} pressed={pressed === dir || state.dir === dir && state.status === 'moving'} onTap={() => steer(dir)} />
         ))}
@@ -240,6 +325,31 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   );
 }
 
+const PETALS = ['var(--white)', 'var(--ear-pink)', 'var(--violet-300)'];
+/** The garden bed's frame, in stage units around the board. */
+const BED = 22;
+
+/**
+ * The endless garden grows as she counts (D-121): every five leaves a flower opens on the bed's frame, round the board
+ * from its top left, so a long count leaves a garden in bloom. Decorative.
+ */
+function Blooms({ count, layout }: { count: number; layout: CrawlLayout }) {
+  const w = layout.cols * layout.cell + 2 * BED, h = layout.rows * layout.cell + 2 * BED;
+  const x0 = layout.origin.x - BED, y0 = layout.origin.y - BED;
+  const per = Math.max(4, Math.floor((2 * (w + h)) / 120));
+  const spots = Array.from({ length: Math.min(count, per) }, (_, i) => {
+    const d = ((i * 7) % per) / per * 2 * (w + h);
+    const p = d < w ? { x: d, y: 0 } : d < w + h ? { x: w, y: d - w } : d < 2 * w + h ? { x: 2 * w + h - d, y: h } : { x: 0, y: 2 * (w + h) - d };
+    return { x: x0 + p.x, y: y0 + p.y, kind: i % 3 };
+  });
+  return <>{spots.map((s, i) => (
+    <svg key={i} className={css.bloom} viewBox="-10 -10 20 20" aria-hidden="true" style={{ left: s.x - 22, top: s.y - 22 }}>
+      {[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cy="-4.6" rx="3" ry="4.6" fill={PETALS[s.kind]} transform={`rotate(${a})`} />)}
+      <circle r="3" fill="var(--sun-400)" />
+    </svg>
+  ))}</>;
+}
+
 function FinishButton({ box, label, anchor, disabled, onTap }: { box: { x: number; y: number; w: number; h: number }; label: string; anchor: (el: HTMLElement | null) => void; disabled: boolean; onTap(): void }) {
   const tap = useTap(onTap, { disabled });
   return (
@@ -257,6 +367,36 @@ function Leaf({ index, label, at, c, eaten, isNext, fresh }: { index: number; la
     <span ref={anchor} className={css.leaf} aria-hidden="true" data-testid={`leaf-${index}`} data-eaten={eaten || undefined} data-next={isNext || undefined} data-fresh={fresh || undefined} data-cell={fresh ? `${Math.round(at.x)},${Math.round(at.y)}` : undefined}
       style={{ left: at.x + c * 0.06, top: at.y + c * 0.02, width: c * 0.88, height: c * 0.88 }}>
       <LeafArt label={label} state={isNext ? 'next' : 'later'} />
+    </span>
+  );
+}
+
+function Burrow({ index, first, at, c }: { index: number; first: boolean; at: { x: number; y: number }; c: number }) {
+  const anchor = useAnchor(`burrow:${index}`);
+  return (
+    <span ref={first ? anchor : undefined} className={css.burrow} aria-hidden="true" data-testid={`burrow-${index}`} data-pair={index % 2}
+      style={{ left: at.x + c * 0.08, top: at.y + c * 0.06, width: c * 0.84, height: c * 0.76 }}>
+      <BurrowArt pair={index} />
+    </span>
+  );
+}
+
+function Bud({ index, at, c, open, label }: { index: number; at: { x: number; y: number }; c: number; open: boolean; label: string }) {
+  const anchor = useAnchor(`bud:${index}`);
+  return (
+    <span ref={anchor} className={css.bud} aria-hidden="true" data-testid={`bud-${index}`} data-open={open || undefined}
+      style={{ left: at.x + c * 0.04, top: at.y, width: c * 0.92, height: c * 0.92 }}>
+      <BudArt open={open} label={label} />
+    </span>
+  );
+}
+
+function Bug({ index, at, c, dir, glide }: { index: number; at: { x: number; y: number }; c: number; dir: Direction; glide: number }) {
+  const anchor = useAnchor(`bug:${index}`);
+  return (
+    <span ref={anchor} className={css.bug} aria-hidden="true" data-testid={`bug-${index}`}
+      style={{ left: at.x + c * 0.08, top: at.y + c * 0.04, width: c * 0.84, height: c * 0.84, transitionDuration: `${glide}ms` }}>
+      <BugArt dir={dir} />
     </span>
   );
 }
@@ -286,8 +426,8 @@ function PadButton({ dir, layout, label, disabled, pressed, onTap }: { dir: Dire
   const at = padAt(layout, dir);
   const b = layout.pad.btn;
   return (
-    <button ref={anchor} type="button" className={css.padButton} aria-label={label} aria-disabled={disabled || undefined} data-on={pressed || undefined}
-      data-testid={`crawl-pad-${dir}`} data-target="primary" data-hit={12} style={{ left: at.x - b / 2, top: at.y - b / 2, width: b, height: b }} {...tap}>
+    <button ref={anchor} type="button" className={`${slab.slab} ${css.padButton}`} aria-label={label} aria-disabled={disabled || undefined} data-on={pressed || undefined}
+      data-dir={dir} data-testid={`crawl-pad-${dir}`} data-target="primary" data-hit={12} onMouseDown={(e) => e.preventDefault()} style={{ left: at.x - b / 2, top: at.y - b / 2 - 4, width: b, height: b - 8 }} {...tap}>
       <ArrowArt dir={dir} />
     </button>
   );

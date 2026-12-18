@@ -6,7 +6,7 @@ import { configSchema, type BalanceConfig } from '../schema';
 import type { BalanceState, Place } from '../logic/types';
 
 const dir = join(import.meta.dirname, '../../../../../../content/levels/balanta-lui-martinel');
-const ids = Array.from({ length: 15 }, (_, i) => `bal-${String(i + 1).padStart(2, '0')}`);
+const ids = Array.from({ length: 30 }, (_, i) => `bal-${String(i + 1).padStart(2, '0')}`);
 const cfgOf = (id: string): BalanceConfig => configSchema.parse(JSON.parse(readFileSync(join(dir, `${id}.json`), 'utf8')).config);
 
 /** A deterministic pseudo-random walk of placements (no library: the seed makes failures reproducible). */

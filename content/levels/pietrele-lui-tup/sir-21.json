@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-21",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 16,
+  "access": "plus",
+  "title": {
+    "ro": "Toate săriturile ajung",
+    "en": "Every jump gets there"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.1.5",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c1.1.5",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Doisprezece ca adunare repetată din 2, 3, 4 sau 6.",
+      "en": "Twelve as repeated addition of 2, 3, 4 or 6."
+    },
+    "newConcept": {
+      "ro": "Nivel bonus: aici orice săritură ajunge la morcov. Găsește trei!",
+      "en": "Bonus level: here every jump reaches the carrot. Find three!"
+    },
+    "buildsOn": {
+      "ro": "Nivelul „Alege săritura”.",
+      "en": "The level “Choose the jump”."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Azi orice săritură ajunge la morcov! Încearcă trei diferite.",
+      "en": "Today every jump reaches the carrot! Try three different ones."
+    },
+    "voice": "sir-21.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Din doi în doi: 2, 4, 6, 8, 10, 12.",
+        "en": "In twos: 2, 4, 6, 8, 10, 12."
+      },
+      "voice": "sir-21.hint-1",
+      "highlight": "jump:2"
+    },
+    {
+      "trigger": {
+        "idleMs": 24000
+      },
+      "text": {
+        "ro": "Încearcă și din șase în șase: 6, 12.",
+        "en": "Try sixes too: 6, 12."
+      },
+      "voice": "sir-21.hint-2",
+      "highlight": "jump:6"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "paper-boat/violet"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "task": {
+      "mode": "jump",
+      "from": 0,
+      "to": 12,
+      "target": 12,
+      "jumps": [
+        2,
+        3,
+        4,
+        6
+      ],
+      "distinctSolutions": 3
+    }
+  },
+  "verified": {
+    "solutions": [
+      2,
+      3,
+      4,
+      6
+    ],
+    "hops": {
+      "2": 6,
+      "3": 4,
+      "4": 3,
+      "6": 2
+    }
+  }
+}

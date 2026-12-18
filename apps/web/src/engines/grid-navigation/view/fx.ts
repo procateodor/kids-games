@@ -1,10 +1,10 @@
 /**
  * Small one-shot effects of „Drumul lui Țup” (games design P2): dust where Țup lands, stars over his head after a bump,
- * carrot crumbs while he munches, a burst of sparkles when he arrives. Created on demand inside the scene's effect
+ * carrot crumbs while he munches, a burst of sparkles when he arrives, drops of water where he slides (D-120). Created on demand inside the scene's effect
  * layer (stage units), animated with the Web Animations API (transform and opacity only) and removed when done; the
  * director skips them under reduced motion. No React state, so an effect never re-renders the scene.
  */
-export type FxKind = 'dust' | 'stars' | 'crumbs' | 'sparkle';
+export type FxKind = 'dust' | 'stars' | 'crumbs' | 'sparkle' | 'splash';
 
 const NS = 'http://www.w3.org/2000/svg';
 /** A four-pointed star, built with DOM methods (no markup strings). */
@@ -59,6 +59,14 @@ export function playFx(layer: HTMLElement | null, kind: FxKind, x: number, y: nu
         return { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r * 0.35}px) rotate(${j * 60}deg) scale(${j === 0 ? 0.3 : 1})`, opacity: j === 6 ? 0 : 1 };
       });
       add(el, frames, 760, 0, 'linear');
+    }
+  } else if (kind === 'splash') {
+    const n = few ? 3 : 6;
+    for (let i = 0; i < n; i++) {
+      const dx = ((i / (n - 1)) - 0.5) * 0.7 * c;
+      const el = piece(layer, x, y, 0.08 * c, 'border-radius:50% 50% 50% 0;background:var(--water-400);');
+      add(el, [{ transform: 'translate(0,0) scale(0.6)', opacity: 0.95 }, { transform: `translate(${dx * 0.6}px,${-0.26 * c}px) scale(1)`, opacity: 0.9, offset: 0.45 },
+        { transform: `translate(${dx}px,${0.04 * c}px) scale(0.5)`, opacity: 0 }], 460, i * 18, 'ease-out');
     }
   } else if (kind === 'crumbs') {
     const n = few ? 3 : 6;

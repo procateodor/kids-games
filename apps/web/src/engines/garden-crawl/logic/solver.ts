@@ -1,11 +1,11 @@
 import type { SolveResult } from '@/engine-kit/types';
 import type { CrawlConfig } from '../schema';
 import { currentLeaf, init, reduce } from './reducer';
-import { OPPOSITE, type CrawlAction, type CrawlState, type Direction } from './types';
+import { OPPOSITE, type Cell, type CrawlAction, type CrawlState, type Direction } from './types';
 
 const DIRS: Direction[] = ['up', 'down', 'left', 'right'];
 const MAX_NODES = 60000;
-const keyOf = (s: CrawlState) => `${s.dir}|${s.grow}|${s.taken.map(Number).join('')}|${s.extra.map((c) => `${c.col},${c.row}`).join(';')}|${s.body.map((c) => `${c.col},${c.row}`).join(';')}`;
+const keyOf = (s: CrawlState) => `${s.dir}|${s.grow}|${s.bugs.join(',')}|${s.taken.map(Number).join('')}|${s.extra.map((c) => `${c.col},${c.row}`).join(';')}|${s.body.map((c) => `${c.col},${c.row}`).join(';')}`;
 
 /**
  * Proves the level can be finished without a single bump (doc 05 §4: every level is solvable) and returns a script the
@@ -47,14 +47,18 @@ export function route(script: CrawlAction[]): string {
 
 /**
  * The way to the next leaf: an A* search over her whole state (body, direction, growth, power-ups) through the reducer,
- * guided by the steps between her head and the leaf, which never overestimates, so the way found is a shortest one;
- * the guide keeps a long caterpillar in a big garden to a few thousand states. A step that bumps is a dead end.
+ * guided by the steps between her head and the leaf (or through a burrow, if that is shorter), which never overestimates,
+ * so the way found is a shortest one; the guide keeps a long caterpillar in a big garden to a few thousand states. A step
+ * that bumps is a dead end. The ladybugs' places are part of her state, so waiting for one to pass is a way like any other.
  */
 function searchNext(from: CrawlState, config: CrawlConfig, leaf: number) {
   type Node = { state: CrawlState; path: CrawlAction[]; turns: number; f: number };
   const target = currentLeaf(from, config);
   if (!target) return null;
-  const h = (st: CrawlState) => Math.abs(st.body[0]!.col - target.col) + Math.abs(st.body[0]!.row - target.row);
+  const d = (a: Cell, b: Cell) => Math.abs(a.col - b.col) + Math.abs(a.row - b.row);
+  // through a burrow: up to the hole, one step into it lands on the other hole, then on to the leaf
+  const holes = (config.burrows ?? []).flatMap((b) => [[b.a, b.b], [b.b, b.a]] as const);
+  const h = (st: CrawlState) => holes.reduce((m, [i, o]) => Math.min(m, d(st.body[0]!, i) + d(o, target)), d(st.body[0]!, target));
   const heap = new Heap<Node>((a, b) => a.f - b.f || b.path.length - a.path.length);
   heap.push({ state: from, path: [], turns: 0, f: h(from) });
   const seen = new Set([keyOf(from)]);

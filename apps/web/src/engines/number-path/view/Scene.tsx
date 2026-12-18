@@ -16,11 +16,12 @@ import { useAudio } from '@/platform/audio/useAudio';
 import { useLocale } from '@/platform/i18n/useLocale';
 import type { FillTask, JumpTask, PathConfig } from '../schema';
 import { describe } from '../logic/describe';
-import { editableStones, stepOf, type FillState, type JumpState, type PathAction, type PathEvent, type PathState } from '../logic';
+import { editableStones, gapLabels, jumpLabel, type FillState, type JumpState, type PathAction, type PathEvent, type PathState } from '../logic';
 import { sirDirector, type SirCtx } from './director';
-import { BANK, BY_CARROT, CHECK, GOAL, jumpRects, LINE_Y, lineStone, lineX, onStone, SHELF, stoneRects, TILE, trayRects, TUP_H, TUP_W, type Rect } from './layout';
-import { BrookArt, CarrotArt, EmptyStoneArt, JumpArt, NightSky, StoneArt } from './art';
+import { BANK, BY_CARROT, CHECK, FROG, GOAL, jumpRects, LINE_Y, lineStone, lineValues, lineX, onStone, PLANK, SHELF, stoneRects, TILE, trayRects, TUP_H, TUP_W, type Rect } from './layout';
+import { BrookArt, CarrotArt, EmptyStoneArt, FrogArt, JumpArt, NightSky, StoneArt, TrayPlank } from './art';
 import glass from '@/ui/scenery/glass.module.css';
+import slab from '@/engine-kit/art/slab.module.css';
 import css from './Scene.module.css';
 import { FX, S } from './styles';
 
@@ -61,8 +62,9 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const [revealed, setRevealed] = useState<number[]>([]);
   const [overshoot, setOvershoot] = useState<number | null>(null);
   const [bitten, setBitten] = useState(false);
+  const [frogAwake, setFrogAwake] = useState(false);
   useEffect(() => { if (state.status === 'playing') { setBitten(false); setArcs(0); } }, [state.status]);
-  useEffect(() => { if (!busy) setRevealed([]); }, [busy]);
+  useEffect(() => { if (!busy) { setRevealed([]); setFrogAwake(false); } }, [busy]);
 
   const root = useRef<HTMLDivElement>(null);
   const fxLayer = useRef<HTMLDivElement>(null);
@@ -79,7 +81,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const combo = useRef({ n: 0 });
   const ctxRef = useRef<Omit<SirCtx, 'audio'>>(null as never);
   ctxRef.current = {
-    ...env, config, tup, flip: stage.flip, el, all, feet, fx, setArcs, setRevealed, setOvershoot, setBitten, combo: combo.current,
+    ...env, config, tup, flip: stage.flip, el, all, feet, fx, setArcs, setRevealed, setOvershoot, setBitten, setFrogAwake, combo: combo.current,
     pose: (p, ms = 900) => {
       clearTimeout(poseTimer.current);
       setOneShot(p);
@@ -115,7 +117,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
         <FillBoard task={task} state={state} rects={rects} arcs={won && task.arcs === 'after-fill' ? task.stones.length - 1 : arcs} interactive={interactive} dispatch={dispatch} t={t} />
       )}
       {task.mode === 'jump' && state.mode === 'jump' && (
-        <JumpBoard task={task} state={state} busy={busy} revealed={revealed} overshoot={overshoot} interactive={interactive} dispatch={dispatch} t={t} />
+        <JumpBoard task={task} state={state} busy={busy} revealed={revealed} overshoot={overshoot} frogAwake={frogAwake} interactive={interactive} dispatch={dispatch} t={t} />
       )}
 
       <motion.div style={{ ...S.tup, x: left, y: top, width: TUP_W, height: TUP_H, opacity: tup.opacity }} data-testid="tup" data-pose={tupPose}>
@@ -173,9 +175,11 @@ function FillBoard({ task, state, rects, arcs, interactive, dispatch, t }: {
     if (id === 'G') return t('sir.stone.given', { n: i + 1, value: v });
     return t(state.mark === i ? 'sir.stone.wrong' : 'sir.stone.placed', { n: i + 1, value: v });
   };
+  const plankX = homes[0]!.x - PLANK.pad;
   return (
     <>
-      <Arcs rects={rects} step={stepOf(task.stones)} shown={arcs} />
+      <TrayPlank x={plankX} w={homes.at(-1)!.x + TILE.w + PLANK.pad - plankX} y={PLANK.y} />
+      <Arcs rects={rects} labels={gapLabels(task)} shown={arcs} />
       <SlotRow picker={picker} rects={rects} label={t('sir.row')} slotLabel={slotLabel} marks={marks} anchorPrefix="stone"
         renderTile={(id, slot) => (
           <span key={`${slot}-${id}`} className={css.stoneWrap} data-el={`stone-art:${slot}`} data-testid={`stone-${slot}`} data-value={value(id, slot)}>
@@ -200,10 +204,9 @@ function FillBoard({ task, state, rects, arcs, interactive, dispatch, t }: {
   );
 }
 
-/** The step's arcs over the row, „+2” on each (after a completed row, when the level shows them). */
-function Arcs({ rects, step, shown }: { rects: Rect[]; step: number; shown: number }) {
+/** The step's arcs over the row, „+2” on each, or the growing steps and „×2” (after a completed row, when the level shows them). */
+function Arcs({ rects, labels, shown }: { rects: Rect[]; labels: string[]; shown: number }) {
   if (shown <= 0) return null;
-  const label = step > 0 ? `+${step}` : `−${-step}`;
   return (
     <svg style={S.svgLayer(18)} viewBox="0 0 1600 900" width="1600" height="900" aria-hidden="true" focusable="false">
       {rects.slice(0, -1).map((r, i) => {
@@ -212,7 +215,7 @@ function Arcs({ rects, step, shown }: { rects: Rect[]; step: number; shown: numb
         return (
           <g key={i} className={css.fade}>
             <path d={`M${a + 12} ${y} Q ${(a + b) / 2} ${y - 74} ${b - 12} ${y}`} style={S.arc} />
-            <text x={(a + b) / 2} y={y - 50} textAnchor="middle" style={S.arcLabel}>{label}</text>
+            <text x={(a + b) / 2} y={y - 50} textAnchor="middle" style={S.arcLabel}>{labels[i]}</text>
           </g>
         );
       })}
@@ -221,13 +224,14 @@ function Arcs({ rects, step, shown }: { rects: Rect[]; step: number; shown: numb
 }
 
 // ------------------------------------------------------------------ jump mode: the number line and the jump buttons
-function JumpBoard({ task, state, busy, revealed, overshoot, interactive, dispatch, t }: {
-  task: JumpTask; state: JumpState; busy: boolean; revealed: number[]; overshoot: number | null; interactive: boolean; dispatch(a: PathAction): void; t: T;
+function JumpBoard({ task, state, busy, revealed, overshoot, frogAwake, interactive, dispatch, t }: {
+  task: JumpTask; state: JumpState; busy: boolean; revealed: number[]; overshoot: number | null; frogAwake: boolean; interactive: boolean; dispatch(a: PathAction): void; t: T;
 }) {
+  const frogAnchor = useAnchor('frog');
   const s = lineStone(task);
   const h = (s * 112) / 120;
   const landed = busy ? revealed : (state.last?.landed ?? []);
-  const values = Array.from({ length: task.to - task.from + 1 }, (_, i) => task.from + i);
+  const values = lineValues(task);
   const buttons = jumpRects(task.jumps.length);
   const last = landed.at(-1) ?? task.from;
   return (
@@ -244,21 +248,32 @@ function JumpBoard({ task, state, busy, revealed, overshoot, interactive, dispat
           <StoneArt value={v} show="numerals" look="landing" />
         </span>
       ))}
+      {task.frog !== undefined && (
+        <>
+          <span className={css.landing} style={{ left: lineX(task, task.frog) - s / 2, top: LINE_Y - h * 0.6, width: s, height: h }}>
+            <StoneArt value={null} show="numerals" look="given" />
+          </span>
+          <div ref={frogAnchor} className={css.frog} data-el="frog" data-testid="frog" data-awake={frogAwake || undefined}
+            style={{ ...S.frog, left: lineX(task, task.frog) - FROG.w / 2, top: LINE_Y - h * 0.6 - FROG.h * 0.62, width: FROG.w, height: FROG.h }}>
+            <FrogArt awake={frogAwake} />
+          </div>
+        </>
+      )}
       {overshoot !== null && <Overshoot from={lineX(task, last)} to={Math.min(1580, lineX(task, overshoot))} />}
       {buttons.map((r, i) => {
         const size = task.jumps[i]!;
         return (
           <StageButton key={size} rect={r} target="primary" variant="sun" ariaLabel={t('sir.jump', { n: size })} anchor={`jump:${size}`}
             disabled={!interactive} onTap={() => dispatch({ type: 'jump', size })} data-testid={`jump-${size}`} className={css.jumpButton}
-            label={<span data-el={`jump-btn:${size}`}><JumpArt size={size} /></span>} />
+            label={<span data-el={`jump-btn:${size}`}><JumpArt label={jumpLabel(task, size)} /></span>} />
         );
       })}
       {task.distinctSolutions > 1 && (
         <div className={`${glass.glass} ${glass.plate}`} style={{ ...S.shelf, left: SHELF.x, top: SHELF.y, width: SHELF.w, height: SHELF.h }} role="group"
           aria-label={t('sir.found', { n: state.found.length, of: task.distinctSolutions })} data-testid="found-shelf">
           {Array.from({ length: task.distinctSolutions }, (_, i) => (
-            <span key={i} style={S.chip(state.found[i] !== undefined)} data-el={`chip:${i + 1}`} data-filled={state.found[i] !== undefined || undefined} data-testid={`chip-${i + 1}`}>
-              {state.found[i] !== undefined ? `+${state.found[i]}` : ''}
+            <span key={i} className={state.found[i] !== undefined ? slab.slab : undefined} style={S.chip(state.found[i] !== undefined)} data-el={`chip:${i + 1}`} data-filled={state.found[i] !== undefined || undefined} data-testid={`chip-${i + 1}`}>
+              {state.found[i] !== undefined ? jumpLabel(task, state.found[i]!) : ''}
             </span>
           ))}
         </div>

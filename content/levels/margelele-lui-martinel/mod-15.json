@@ -3,7 +3,7 @@
   "id": "mod-15",
   "gameId": "margelele-lui-martinel",
   "engine": "bead-pattern",
-  "order": 15,
+  "order": 29,
   "access": "plus",
   "title": {
     "ro": "Mărțișorul cel mare",
@@ -31,8 +31,8 @@
       "en": "A long pattern is checked part by part."
     },
     "buildsOn": {
-      "ro": "Mărgeaua greșită (nivelul 10) și forma cu culoarea (nivelul 9).",
-      "en": "The wrong bead (level 10) and shape with colour (level 9)."
+      "ro": "Mărgeaua greșită (nivelul 17) și forma cu culoarea (nivelul 21).",
+      "en": "The wrong bead (level 17) and shape with colour (level 21)."
     }
   },
   "instruction": {

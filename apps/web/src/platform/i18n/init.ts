@@ -1,5 +1,5 @@
 import { initReactI18next } from 'react-i18next';
-import { createI18n, type I18n, type LazyNamespaces } from '@poiana/i18n';
+import { createI18n, EAGER_NAMESPACES, LAZY_NAMESPACES, NAMESPACES, type I18n, type LazyNamespaces } from '@poiana/i18n';
 import type { Locale } from '@poiana/shared';
 import { DEV_TOOLS } from '@/platform/devTools';
 import { initPseudo, pseudoProcessor } from './pseudo';
@@ -12,16 +12,23 @@ const PLATFORM_NAMESPACES: LazyNamespaces = import.meta.env.VITE_PLATFORM === 'o
   : {};
 
 /** The app's one translation instance. Romanian is bundled; the language is never read from the browser (doc 19 §6). */
-export async function initI18n(locale: Locale): Promise<I18n> {
+/** `all`: load every games namespace up front (tests); the app loads the landing's and the rest with each screen (D-121). */
+export async function initI18n(locale: Locale, { all = false }: { all?: boolean } = {}): Promise<I18n> {
+  const preload = all ? [...NAMESPACES] : [...EAGER_NAMESPACES];
   const pseudo = typeof location !== 'undefined' && initPseudo(location.search, DEV_TOOLS);
   instance = pseudo
-    ? await createI18n(locale, [initReactI18next, pseudoProcessor], { postProcess: ['pseudo'] }, PLATFORM_NAMESPACES)
-    : await createI18n(locale, [initReactI18next], {}, PLATFORM_NAMESPACES);
+    ? await createI18n(locale, [initReactI18next, pseudoProcessor], { postProcess: ['pseudo'] }, PLATFORM_NAMESPACES, preload)
+    : await createI18n(locale, [initReactI18next], {}, PLATFORM_NAMESPACES, preload);
   document.documentElement.lang = locale;
   // Each static page ships its own Romanian title (scripts/write-static-pages.mjs, D-101); search engines index the
   // rendered title, so a Romanian start keeps it. Another language, or a page without a title, gets the app's title.
   if (locale !== 'ro' || !document.title) document.title = instance.t('common:app.title');
   return instance;
+}
+
+/** The screens behind the landing load their catalogues with their code (router.tsx); resolves at once once loaded. */
+export function loadScreenStrings(): Promise<void> {
+  return instance ? instance.loadNamespaces([...LAZY_NAMESPACES]) : Promise.resolve();
 }
 
 export function getI18n(): I18n {

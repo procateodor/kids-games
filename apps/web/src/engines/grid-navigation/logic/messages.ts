@@ -8,6 +8,10 @@ export const messages: Record<Locale, {
   planEmpty(slots: number): string;
   stopped(n: number): string;
   carrots(missing: number): string;
+  puddles: string;
+  key(row: number, col: number): string;
+  keyTaken: string;
+  hedgehog(row: number, col: number): string;
   dir: Record<'up' | 'down' | 'left' | 'right', string>;
   times(n: number): string;
 }> = {
@@ -18,6 +22,10 @@ export const messages: Record<Locale, {
     planEmpty: (s) => `Planul este gol. Are ${s} locuri.`,
     stopped: (n) => `Țup s-a oprit la săgeata ${n}.`,
     carrots: (m) => `Morcovi de adunat: ${m}.`,
+    puddles: 'Băltoacele sunt alunecoase: Țup alunecă peste ele.',
+    key: (r, c) => `Poarta este încuiată. Cheia este pe rândul ${r}, coloana ${c}.`,
+    keyTaken: 'Țup are cheia. Poarta este deschisă.',
+    hedgehog: (r, c) => `Un arici este pe rândul ${r}, coloana ${c}.`,
     dir: { up: 'sus', down: 'jos', left: 'stânga', right: 'dreapta' },
     times: (n) => `ori ${n}`,
   },
@@ -28,6 +36,10 @@ export const messages: Record<Locale, {
     planEmpty: (s) => `The plan is empty. It has ${s} places.`,
     stopped: (n) => `Țup stopped at arrow ${n}.`,
     carrots: (m) => `Carrots to collect: ${m}.`,
+    puddles: 'The puddles are slippery: Țup slides across them.',
+    key: (r, c) => `The gate is locked. The key is in row ${r}, column ${c}.`,
+    keyTaken: 'Țup has the key. The gate is open.',
+    hedgehog: (r, c) => `A hedgehog is in row ${r}, column ${c}.`,
     dir: { up: 'up', down: 'down', left: 'left', right: 'right' },
     times: (n) => `times ${n}`,
   },

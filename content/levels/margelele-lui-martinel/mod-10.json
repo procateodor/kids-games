@@ -3,7 +3,7 @@
   "id": "mod-10",
   "gameId": "margelele-lui-martinel",
   "engine": "bead-pattern",
-  "order": 10,
+  "order": 17,
   "access": "free",
   "title": {
     "ro": "Mărgeaua greșită",
@@ -36,8 +36,8 @@
       "en": "A mistake in a pattern shows when you compare."
     },
     "buildsOn": {
-      "ro": "Continuarea modelelor (nivelurile 8–9).",
-      "en": "Continuing patterns (levels 8–9)."
+      "ro": "Continuarea modelelor (nivelul 16).",
+      "en": "Continuing patterns (level 16)."
     }
   },
   "instruction": {

@@ -1,7 +1,8 @@
 import type { LevelEnvelope } from '@/engine-kit/types';
 import type { ModConfig } from '../schema';
-import { answerPositions, inferPeriod, parseToken, PICTURES, visiblePositions } from './tokens';
+import { answerPositions, inferPeriod, mirrorOf, parseToken, PICTURES, visiblePositions, type Attr } from './tokens';
 
+const attrOf = (t: string, attr: Attr) => { const k = parseToken(t); return k.kind === 'bead' ? k[attr] : t; };
 const count = (xs: string[]) => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
 
 /** The checks the schema cannot express (games plan §2.C, „Lint”), including those that read the envelope. */
@@ -12,6 +13,7 @@ export function lint(config: ModConfig, level?: LevelEnvelope): string[] {
   const answers = answerPositions(config);
 
   if (new Set(config.hidden).size !== config.hidden.length) p.push('duplicate hidden positions');
+  if (new Set(config.decoys.map((d) => d.at)).size !== config.decoys.length) p.push('duplicate decoy positions');
   for (const h of config.hidden) if (h >= n) p.push(`hidden position ${h} is beyond the cord (${n})`);
   for (const d of config.decoys) {
     if (d.at >= n) p.push(`decoy position ${d.at} is beyond the cord (${n})`);
@@ -43,7 +45,9 @@ export function lint(config: ModConfig, level?: LevelEnvelope): string[] {
   const have = count(config.tray);
   for (const [t, k] of need) if ((have.get(t) ?? 0) < k) p.push(`the tray lacks ${t} (needs ${k}, has ${have.get(t) ?? 0})`);
 
-  if (config.unitHint !== 'none' && config.rule !== 'repeat') p.push('a unit hint needs the rule „repeat”');
+  if (config.unitHint !== 'none' && config.rule === 'given') p.push('a unit hint needs the rule „repeat”, „mirror” or „layers”');
+  if (config.rule === 'mirror') lintMirror(config, answers, p);
+  if (config.rule === 'layers') lintLayers(config, answers, kinds, p, level);
   if (config.rule === 'repeat') {
     const per = inferPeriod(config);
     const vis = visiblePositions(config);
@@ -70,4 +74,47 @@ export function lint(config: ModConfig, level?: LevelEnvelope): string[] {
     }
   }
   return p;
+}
+
+/** `mirror` (D-120): the cord reads the same from both ends, and every answer's mirror place is shown. */
+function lintMirror(config: ModConfig, answers: number[], p: string[]) {
+  if (config.sequence.some((t, i) => t !== config.sequence[mirrorOf(config, i)])) p.push('a mirror cord reads the same from both ends');
+  for (const a of answers) {
+    const m = mirrorOf(config, a);
+    if (m === a) p.push(`position ${a} is the mirror's centre: nothing shows it`);
+    else if (answers.includes(m)) p.push(`position ${a}: its mirror place ${m} is not shown`);
+  }
+}
+
+/**
+ * `layers` (D-120): beads whose shape and colour each repeat in a rhythm of their own (two different periods, both
+ * above 1, else the level is a plain `repeat`); every answer's shape and colour follow from visible beads, and the
+ * cord shows enough of both rhythms. For ages 7–10.
+ */
+function lintLayers(config: ModConfig, answers: number[], kinds: Set<string>, p: string[], level?: LevelEnvelope) {
+  if (level?.ageBand === '3-6') p.push('the rule „layers” is for ages 7–10');
+  if (!kinds.has('bead') || kinds.size > 1) { p.push('the rule „layers” needs beads'); return; }
+  const shape = inferPeriod(config, 'shape');
+  const color = inferPeriod(config, 'color');
+  if (shape === null || color === null) { p.push('the visible beads show no shape rhythm or no colour rhythm'); return; }
+  const per: Record<Attr, number> = { shape, color };
+  if (per.shape === 1 || per.color === 1 || per.shape === per.color) {
+    p.push(`shapes (every ${per.shape}) and colours (every ${per.color}) need rhythms of their own; else use „repeat”`);
+  }
+  const vis = visiblePositions(config);
+  for (const a of answers) {
+    for (const attr of ['shape', 'color'] as const) {
+      const k = per[attr];
+      const rep = vis.find((v) => v % k === a % k);
+      if (rep === undefined) p.push(`position ${a}: no visible bead shows its ${attr} (every ${k})`);
+      else if (attrOf(config.sequence[rep]!, attr) !== attrOf(config.sequence[a]!, attr)) {
+        p.push(`position ${a}: the ${attr} rhythm (every ${k}) gives ${attrOf(config.sequence[rep]!, attr)}, not ${attrOf(config.sequence[a]!, attr)}`);
+      }
+    }
+  }
+  if (vis.length < per.shape + per.color) p.push(`${vis.length} visible beads; rhythms of ${per.shape} and ${per.color} need at least ${per.shape + per.color}`);
+  const first = Math.max(per.shape, per.color);
+  if (config.unitHint === 'before' && !Array.from({ length: first }, (_, i) => i).every((i) => vis.includes(i))) {
+    p.push('„before”: the first unit of each rhythm must be visible');
+  }
 }

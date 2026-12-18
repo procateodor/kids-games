@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { seriousViolations as axe } from './support/axe';
 import { act, clickPress, idle, level, openLevel, success, touchPress, type Press } from './support/play';
+import { LEVELS } from './support/catalog';
 
 /**
  * „Pietrele lui Țup” (games plan §2.A, „Tests each game needs”): level 1 by real touch, a level by keyboard only, a
@@ -17,7 +18,7 @@ test.use({ launchOptions: { ...(existsSync(LOCAL_CHROMIUM) ? { executablePath: L
 type Log = { __poianaAudioLog?: string[] };
 const seed = (page: Page, state: Record<string, unknown> = {}) => page.addInitScript((s) => {
   if (sessionStorage.getItem('seeded')) return;
-  localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { welcomed: true, classroomPromptSeen: true, ...s }, version: 1 }));
+  localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { welcomed: true, classroomPromptSeen: true, muted: false, ...s }, version: 1 }));
   sessionStorage.setItem('seeded', '1');
 }, state);
 const audioLog = (page: Page) => page.evaluate(() => (window as Log).__poianaAudioLog ?? []);
@@ -193,7 +194,7 @@ test.describe('desktop', () => {
   test('classroom mode: no automatic hint; after two failed runs the Hint button pulses and H shows the hint', async ({ page }) => {
     test.setTimeout(60_000);
     await page.addInitScript(() => {
-      localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { welcomed: true, classroomMode: true, classroomPromptSeen: true }, version: 1 }));
+      localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { welcomed: true, classroomMode: true, classroomPromptSeen: true, muted: false }, version: 1 }));   // sound on: the hint is spoken (D-119)
     });
     await openLevel(page, G, 'sir-08');
     await expect(page.locator('html')).toHaveAttribute('data-classroom', 'true');
@@ -244,7 +245,7 @@ test.describe('tablet', () => {
     expect(nums.slice(-4)).toEqual(['sir.num.1', 'sir.num.2', 'sir.num.3', 'sir.num.4']);
   });
 
-  for (let n = 1; n <= 15; n++) {
+  for (let n = 1; n <= LEVELS.filter((l) => l.gameId === 'pietrele-lui-tup').length; n++) {   // every level, the new ones of D-120 too
     const id = `sir-${String(n).padStart(2, '0')}`;
     test(`${id}: the verified solution, tapped`, async ({ page }) => {
       test.setTimeout(90_000);

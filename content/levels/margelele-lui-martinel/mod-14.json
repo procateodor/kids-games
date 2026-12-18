@@ -3,7 +3,7 @@
   "id": "mod-14",
   "gameId": "margelele-lui-martinel",
   "engine": "bead-pattern",
-  "order": 14,
+  "order": 28,
   "access": "plus",
   "title": {
     "ro": "Sămânța și mărul",
@@ -35,8 +35,8 @@
       "en": "A process has stages that come one after another."
     },
     "buildsOn": {
-      "ro": "Povestea oului (nivelul 7).",
-      "en": "The egg story (level 7)."
+      "ro": "Povestea oului (nivelul 12).",
+      "en": "The egg story (level 12)."
     }
   },
   "instruction": {

@@ -9,16 +9,17 @@ export const trayBlockH = (v: number) => Math.max(112, Math.min(160, 96 + 4 * v)
 
 /**
  * Lays out one pan in its local coordinates: x relative to the pan centre, y up from the surface (negative).
- * Sacks first, then blocks in arrival order, one centred row with 8-unit gaps, bottom-aligned; apples alone form
+ * Pumpkins first (D-120), then sacks, then blocks in arrival order, one centred row with 8-unit gaps, bottom-aligned; apples alone form
  * rows of up to five, stacked; sharing the pan they are 74 and continue the row. Ghost slots come last.
  * It positions only: what may stand on a pan is decided by `fits` in the logic.
  */
 export function layoutPan(items: Item[], ghosts = 0): Placed[] {
+  const pumpkins = items.filter((i) => i.kind === 'pumpkin');
   const sacks = items.filter((i) => i.kind === 'mystery');
   const blocks = items.filter((i) => i.kind === 'block');
   const apples = items.filter((i) => i.kind === 'unit');
   const out: Placed[] = [];
-  if (sacks.length + blocks.length === 0 && apples.length > 0 && ghosts === 0) {
+  if (pumpkins.length + sacks.length + blocks.length === 0 && apples.length > 0 && ghosts === 0) {
     const n = apples.length;
     const cols = Math.min(n, 5);
     const s = n <= 3 ? 104 : n === 4 ? 95 : 74;
@@ -33,6 +34,7 @@ export function layoutPan(items: Item[], ghosts = 0): Placed[] {
     return out;
   }
   const row: Array<{ id: string; kind: Placed['kind']; w: number; h: number }> = [
+    ...pumpkins.map((i) => ({ id: i.id, kind: 'pumpkin' as const, w: 196, h: 150 })),
     ...sacks.map((i) => ({ id: i.id, kind: 'mystery' as const, w: 124, h: 140 })),
     ...blocks.map((i) => ({ id: i.id, kind: 'block' as const, w: 96, h: panBlockH(i.value) })),
     ...apples.map((i) => ({ id: i.id, kind: 'unit' as const, w: 74, h: 74 })),

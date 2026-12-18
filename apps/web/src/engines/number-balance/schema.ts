@@ -4,10 +4,13 @@ const place = z.enum(['left', 'right', 'tray']);
 
 export const item = z.object({
   id: z.string().regex(/^[A-Z][A-Z0-9]*$/),
-  kind: z.enum(['unit', 'block', 'mystery']),
+  /** `pumpkin` (D-120): a giant locked item worth 10–20 apples, its number on a tag. */
+  kind: z.enum(['unit', 'block', 'mystery', 'pumpkin']),
   value: z.number().int().min(1).max(20),
   at: place,
   locked: z.boolean(),
+  /** A sack's colour (D-120): two sacks on one scale are told apart by it. Absent: the one violet sack, as before. */
+  tag: z.enum(['violet', 'green']).optional(),
 }).strict();
 
 export const configSchema = z.object({
@@ -23,11 +26,17 @@ export const configSchema = z.object({
     equation: z.enum(['none', 'equals', 'compare']),
     pips: z.boolean(),
   }).strict(),
+  /**
+   * `balance`: both pans the same (as before). `heavier` / `lighter` (D-120): `side` must end heavier / lighter than
+   * the other pan, the comparison of numbers as a picture.
+   */
   goal: z.object({
-    type: z.literal('balance'),
+    type: z.enum(['balance', 'heavier', 'lighter']),
+    side: z.enum(['left', 'right']).optional(),
     distinctSolutions: z.number().int().min(1).max(3),
   }).strict(),
 }).strict();
 
 export type BalanceConfig = z.infer<typeof configSchema>;
 export type Item = z.infer<typeof item>;
+export type Goal = BalanceConfig['goal'];

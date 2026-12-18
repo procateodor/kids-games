@@ -1,11 +1,14 @@
 /* „Mărgelele lui Martinel” (games plan §2.C). Stage units = px inside the 1600 × 900 stage. Back to front: night veil
    < branches < unit frame < cord < stall < Martinel < slots (20) < mark < tray (30) < buttons < sparkle. Scene art
    never takes pointer events. Motion is transform and opacity only. */
-.scene { position: absolute; inset: 0; }
-.back, .cord, .stall { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.scene { position: absolute; inset: 0;
+  /* the slabs' paints (D-120): the felt tray, the nests its tiles rest on; overridden at night and in contrast */
+  --mod-mat-face: var(--violet-100); --mod-mat-edge: var(--violet-300);
+  --mod-nest-face: var(--violet-50); --mod-nest-edge: var(--violet-200); }
+.back, .cord, .stall, .nests, .counter { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .back { z-index: 1; }
 .cord { z-index: 4; }
-.stall { z-index: 5; }
+.stall, .nests, .counter { z-index: 5; }
 
 /* night (dark theme): a veil over the orchard, stars, the moon and a lantern; reaching past the stage so wide
    screens stay dark to the edges */
@@ -17,8 +20,10 @@
 .star { animation: twinkle 3.6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
 :global(html[data-theme='dark']) .veil { display: block; }
 :global(html[data-theme='dark']) .night, :global(html[data-theme='dark']) .lantern { display: inline; }
-:global(html[data-theme='dark']) .back > g:not(.night):not(.lantern), :global(html[data-theme='dark']) .stall { filter: brightness(0.72) saturate(0.9); }
-:global(html[data-theme='dark']) .mat { fill: var(--night-600); }
+:global(html[data-theme='dark']) .back > g:not(.night):not(.lantern), :global(html[data-theme='dark']) .stall,
+:global(html[data-theme='dark']) .counter { filter: brightness(0.72) saturate(0.9); }
+:global(html[data-theme='dark']) .scene { --mod-mat-face: var(--night-600); --mod-mat-edge: var(--night-800);
+  --mod-nest-face: var(--night-500); --mod-nest-edge: var(--night-700); }
 :global(html[data-theme='dark']) .matStitch { stroke: var(--violet-300); }
 @keyframes twinkle { from { opacity: 0.35; scale: 0.8; } to { opacity: 1; scale: 1.1; } }
 
@@ -30,31 +35,44 @@
 .counterTop { fill: var(--wood-400); }
 .counterGrain { stroke: var(--wood-600); stroke-width: 3; opacity: 0.35; fill: none; }
 .counterFront { fill: var(--wood-800); }
-.mat { fill: var(--violet-100); }
 .matStitch { fill: none; stroke: var(--violet-300); stroke-width: 4; stroke-dasharray: 14 10; }
+/* a nest sinks while its tile is on the cord (SlabShape `pressed`); the move is the slab's own, no transition needed */
+.chipText { fill: var(--ink-900); font: 900 34px/1 var(--font-display); text-anchor: middle; }
+.chipTick { fill: none; stroke: var(--white); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Martinel and the small mărțișor he wears at the end */
 .martinel { position: absolute; z-index: 6; pointer-events: none; }
 .pin { position: absolute; z-index: 7; pointer-events: none; opacity: 0; }
 .pin[data-shown] { opacity: 1; }
 
-/* the unit frame: a dashed capsule behind the beads that repeat, with a tab (never colour alone) */
-.unit { position: absolute; z-index: 3; pointer-events: none; border-radius: 44px; border: 5px dashed var(--violet-500);
-  background: rgba(167, 148, 255, 0.22); opacity: 0; transition: opacity 200ms linear; }
-.unit[data-shown] { opacity: 1; }
+/* the help: the unit frame, a dashed capsule behind the beads that repeat, with a tab (never colour alone); D-120: the
+   mirror line through the cord's middle; for `layers` the shapes' frame (dashed, tab above) over the colours' frame
+   (dotted, tab below) */
+.unit, .mirror, .layers { position: absolute; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 200ms linear; }
+.unit[data-shown], .mirror[data-shown], .layers[data-shown] { opacity: 1; }
+.unit { border-radius: 44px; border: 5px dashed var(--violet-500); background: rgba(167, 148, 255, 0.22); }
 .unitTab { position: absolute; left: 50%; top: -42px; translate: -50% 0; padding: 4px 16px; border-radius: 999px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
   background: var(--violet-500); color: var(--white); font: 800 26px/1.2 var(--font-display); }
+.tabIcon { display: block; flex: none; }
+.mirrorLine { position: absolute; left: 50%; top: 0; bottom: 0; translate: -50% 0; width: 0; border-left: 6px dashed var(--violet-500); }
+.mirror .unitTab { top: -46px; }
+.layerColor { position: absolute; border-radius: 56px; border: 5px dotted var(--sun-600); background: rgba(255, 201, 60, 0.18); }
+.colorTab { position: absolute; left: 50%; bottom: -44px; translate: -50% 0; padding: 4px 16px; border-radius: 999px; white-space: nowrap;
+  background: var(--sun-400); color: var(--ink-900); font: 800 26px/1.2 var(--font-display); }
 
 /* a token on the cord: beads centred on it, picture cards hanging from pegs */
 .at { position: absolute; inset: 0; display: block; }
 .token, .trayToken { position: absolute; inset: 0; display: block; }
 .at[data-kind='pic'] .token { inset: 0; filter: drop-shadow(0 8px 6px rgba(36, 31, 71, 0.22)); }
 .peg { position: absolute; left: 50%; top: -34px; translate: -50% 0; width: 30px; height: 64px; }
+/* an empty place is a hollow pressed into the cord's row (D-120): its upper rim casts a shadow into it */
 .ghost { position: absolute; inset: 10px; display: block; border-radius: 50%; border: 5px dashed var(--ink-400);
-  background: rgba(255, 255, 255, 0.55); }
+  background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 7px 0 rgba(36, 31, 71, 0.16), inset 0 -3px 0 rgba(255, 255, 255, 0.5); }
 .ghost[data-kind='pic'] { inset: 0; border-radius: 16px; }
 /* at night the empty places are drawn in moonlight (≥ 3:1 against the dark place and the night sky) */
-:global(html[data-theme='dark']) .ghost { background: rgba(20, 18, 48, 0.55); border-color: var(--sun-100); }
+:global(html[data-theme='dark']) .ghost { background: rgba(20, 18, 48, 0.55); border-color: var(--sun-100);
+  box-shadow: inset 0 7px 0 rgba(0, 0, 0, 0.35); }
 .badge { position: absolute; z-index: 25; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
   background: var(--retry-tint); color: var(--retry-ink); border: 4px solid var(--retry-500); font: 900 34px/1 var(--font-display);
   pointer-events: none; animation: badgeIn 260ms var(--ease-out); }
@@ -67,16 +85,28 @@
 .beadShadow { fill: var(--ink-900); opacity: 0.14; }
 .at .beadShadow { display: none; }
 .card { display: block; overflow: visible; }
-.cardFace { fill: var(--cream-50); stroke: var(--wood-400); stroke-width: 3; }
+.cardFace { fill: none; stroke: var(--wood-400); stroke-width: 3; }
 .cardInner { fill: var(--sky-100); }
 :global(html[data-theme='contrast']) .scene [data-fx] { display: none; }
 :global(html[data-theme='contrast']) .beadRim { fill: var(--ink-900); stroke: var(--ink-900); }
 :global(html[data-theme='contrast']) .cardFace { stroke: var(--ink-900); stroke-width: 4; }
 :global(html[data-theme='contrast']) .unit { border-color: var(--ink-900); background: none; }
 :global(html[data-theme='contrast']) .unitTab { background: var(--ink-900); }
-:global(html[data-theme='contrast']) .ghost { border-color: var(--ink-900); }
+:global(html[data-theme='contrast']) .mirrorLine { border-color: var(--ink-900); }
+:global(html[data-theme='contrast']) .layerColor { border-color: var(--ink-900); background: none; }
+:global(html[data-theme='contrast']) .colorTab { background: var(--white); color: var(--ink-900); box-shadow: inset 0 0 0 3px var(--ink-900); }
+:global(html[data-theme='contrast']) .ghost { border-color: var(--ink-900); box-shadow: none; }
+:global(html[data-theme='contrast']) .scene { --mod-nest-edge: var(--ink-900); --mod-mat-edge: var(--ink-900); }
 
-/* buttons and effects */
+/* buttons and effects. „Leagă!” and „Ascultă” as slabs (D-120): StageButton's face and edge, deeper, lit from the top
+   left, with a soft ground shadow; pressed they sink onto the edge (StageButton's own press) */
+.scene .slabKey { --depth: 10px;
+  background: radial-gradient(120% 85% at 28% 0%, var(--highlight), transparent 60%), var(--face);
+  box-shadow: 0 var(--depth) 0 var(--edge), 0 calc(var(--depth) + 6px) 18px var(--scene-shadow); }
+.scene .slabKey[data-pressed='true'], .scene .slabKey[aria-pressed='true'] { box-shadow: 0 0 0 var(--edge), 0 4px 10px var(--scene-shadow); }
+.scene .slabKey:focus-visible { box-shadow: 0 var(--depth) 0 var(--edge), 0 0 0 3px var(--focus-halo); }
+:global(html[data-theme='contrast']) .scene .slabKey { box-shadow: 0 var(--depth) 0 var(--edge), 0 0 0 3px var(--border-strong); }
+@media (forced-colors: active) { .scene .slabKey { box-shadow: none; } }
 .tieLabel { display: inline-flex; align-items: center; gap: 10px; font: 800 36px/1 var(--font-display); }
 .sparkle { position: absolute; z-index: 45; width: 180px; height: 180px; pointer-events: none; opacity: 0; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 201, 60, 0.9) 0 10%, transparent 11% 24%, rgba(255, 255, 255, 0.9) 25% 28%, transparent 29%); }

@@ -19,6 +19,8 @@ export const ICONS = {
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2 18 18M6 18l1.8-1.8M16.2 7.8 18 6" /></>,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   star: <path d="M12 3.8l2.5 5.2 5.6.7-4.1 3.9 1 5.6L12 16.5l-5 2.7 1-5.6-4.1-3.9 5.6-.7z" />,
+  'star-solid': <path d="M12 3.8l2.5 5.2 5.6.7-4.1 3.9 1 5.6L12 16.5l-5 2.7 1-5.6-4.1-3.9 5.6-.7z" data-fill />,
+  chest: <><path d="M4 11h16v8H4z" /><path d="M4 11a8 5 0 0 1 16 0" /><path d="M12 11v3" /></>,
   sticker: <><path d="M5 5h14v8.5L13.5 19H5z" /><path d="M13.5 19v-5.5H19" /></>,
   filter: <><path d="M4.5 6.5h15" /><path d="M7.5 12h9" /><path d="M10.5 17.5h3" /></>,
   search: <><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l4.5 4.5" /></>,

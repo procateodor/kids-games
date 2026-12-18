@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-30",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 30,
+  "access": "plus",
+  "title": {
+    "ro": "Ospăț la apus",
+    "en": "A sunset feast"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2",
+    "clasa-3"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.2.1",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c1.1.5",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c2.2.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Joc liber: un câmp mare cu băltoace-tobogan și patru morcovi; copilul face un plan lung, cu repetări.",
+      "en": "Free play: a big field with puddle slides and four carrots; the child makes a long plan with repeats."
+    },
+    "newConcept": {
+      "ro": "— (nivel bonus, joacă).",
+      "en": "— (bonus level, play)."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 22–28.",
+      "en": "Levels 22–28."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Ospăț la apus! Adună toți morcovii și alunecă spre vizuină.",
+      "en": "A sunset feast! Collect every carrot and slide to the burrow."
+    },
+    "voice": "nav-30.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Sus, apoi o săgeată spre dreapta: alunecă tot rândul!",
+        "en": "Up, then one right arrow: slide the whole row!"
+      },
+      "voice": "nav-30.hint-1",
+      "highlight": "collectible:0"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Ultima băltoacă te duce drept în vizuină.",
+        "en": "The last puddle takes you straight into the burrow."
+      },
+      "voice": "nav-30.hint-2",
+      "highlight": "goal"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.burrow",
+    "sticker": "four-leaf-clover/mint"
+  },
+  "config": {
+    "theme": "sunset",
+    "map": [
+      "CPPPPPC",
+      "S.C.C..",
+      "...#...",
+      ".PPPPPH"
+    ],
+    "control": {
+      "mode": "program",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        },
+        {
+          "dir": "up",
+          "times": 2
+        },
+        {
+          "dir": "down",
+          "times": 2
+        },
+        {
+          "dir": "left",
+          "times": 2
+        },
+        {
+          "dir": "right",
+          "times": 2
+        }
+      ],
+      "slots": 8,
+      "speakDirections": false
+    },
+    "rules": {
+      "collectAllBeforeGoal": true
+    }
+  },
+  "verified": {
+    "minCommands": 7,
+    "hops": 10,
+    "optimalSolutions": 5,
+    "example": [
+      "up",
+      "right",
+      "down",
+      "left*2",
+      "left*2",
+      "down*2",
+      "right"
+    ]
+  }
+}

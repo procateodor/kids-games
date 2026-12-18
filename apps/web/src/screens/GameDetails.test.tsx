@@ -16,20 +16,24 @@ const renderAt = async (path: string) => {
   return router;
 };
 
-describe('Game details (D-102: cap, band tabs, trail, teacher zone)', () => {
+describe('Game details (D-102, D-120: cap, age tabs, adventure map, teacher zone)', () => {
   beforeEach(() => useSettings.getState().set('classroomMode', false));
 
-  it('shows the title, the sun start button, the band tabs on the cap and the trail of the band', async () => {
+  it('shows the title, the sun start button, the age tabs on the cap and the age group\'s adventure map', async () => {
     const router = await renderAt('/jocuri/balanta-lui-martinel');
     expect(screen.getByRole('heading', { level: 1, name: 'Balanța lui Martinel' })).toBeTruthy();
     const tabs = screen.getAllByRole('tab');
     expect(tabs).toHaveLength(2);
     expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(tabs[0]!, { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { name: /Adun și egalez/ }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: /7–10 ani/ }).getAttribute('aria-selected')).toBe('true');
     const panel = screen.getByRole('tabpanel');
     expect(panel.getAttribute('aria-labelledby')).toBe('band-tab-1');
-    expect(within(panel).getByRole('button', { name: 'Nivelul 8, Două cuburi fac cinci, următorul recomandat' })).toBeTruthy();
+    // the 7–10 group's areas, each named on its signpost; the first level of the group is suggested
+    const map = within(panel).getByRole('list', { name: 'Harta aventurii' });
+    expect(within(map).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Zona 3: Livada după-amiaza', 'Zona 4: Livada la apus', 'Zona 5: Târgul de toamnă']);
+    expect(within(panel).getByText('Ești aici')).toBeTruthy();
+    expect(within(panel).getByRole('button', { name: 'Nivelul 13, Două cuburi fac cinci, următorul recomandat' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Ce exersează copiii' })).toBeTruthy();
     expect(screen.getByText('Pentru profesor')).toBeTruthy();
     fireEvent.click(screen.getByTestId('details-start'));

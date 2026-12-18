@@ -32,6 +32,8 @@
 .pin svg, .peg svg { display: block; width: 100%; height: auto; overflow: visible; }
 .hang { position: absolute; inset: 16% 0 auto; aspect-ratio: 1; rotate: var(--_tilt); transform-origin: 50% -10%; transition: translate var(--dur-slow) var(--ease-out); }
 .face { display: block; height: 100%; }
+/* a golden sticker (a daily quest's surprise, D-119): a gold rim and a slow glint */
+.face[data-golden] { border-radius: 50%; box-shadow: 0 0 0 4px var(--accent-face), 0 0 0 6px var(--accent-edge), 0 6px 18px var(--scene-shadow); }
 /* the chosen place lifts onto the chosen option's violet disc (the solid violet chip, D-105), ringed so it shows on the
    violet band; behind the sticker (z-index −1 inside the hang's own stacking context: it is rotated) */
 .hang::before { content: ''; position: absolute; inset: -6%; z-index: -1; border-radius: 50%; opacity: 0; transition: opacity var(--dur-slow) var(--ease-out);

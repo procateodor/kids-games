@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "id": "sil-25",
+  "gameId": "cuvintele-ilincai",
+  "engine": "syllable-words",
+  "order": 23,
+  "access": "plus",
+  "title": {
+    "ro": "Pisica în pijama",
+    "en": "A cat in pyjamas"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1"
+  ],
+  "subject": "limba-romana",
+  "competencies": [
+    {
+      "ref": "ro.clr.c1.1.3",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.clr.c1.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul formează două cuvinte de trei silabe care încep la fel.",
+      "en": "The child makes two three-syllable words that start the same way."
+    },
+    "newConcept": {
+      "ro": "Același început, cuvinte diferite.",
+      "en": "The same start, different words."
+    },
+    "buildsOn": {
+      "ro": "Două cuvinte din aceleași silabe.",
+      "en": "Two words from the same syllables."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Două cuvinte încep cu PI. Fă-le pe amândouă!",
+      "en": "Two words start with PI. Make them both!"
+    },
+    "voice": "sil-25.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 20000
+      },
+      "text": {
+        "ro": "Uită-te la imagini: pisică și pijama.",
+        "en": "Look at the pictures: pisica and pijama."
+      },
+      "voice": "sil-25.hint-1",
+      "highlight": "picture:1"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Amândouă încep cu PI. Ascultă a doua silabă.",
+        "en": "Both start with PI. Listen to the second syllable."
+      },
+      "voice": "sil-25.hint-2",
+      "highlight": "slot:1"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Pisică se termină cu Ă, cel cu căciuliță.",
+        "en": "Pisica ends with the A that wears a little hat."
+      },
+      "voice": "sil-25.hint-3",
+      "highlight": "slot:2"
+    }
+  ],
+  "success": {
+    "voice": "sil.success",
+    "sticker": "clap-hands/sun"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "case": "upper",
+    "task": {
+      "mode": "build",
+      "words": [
+        {
+          "id": "pisica",
+          "syllables": [
+            "PI",
+            "SI",
+            "CĂ"
+          ],
+          "picture": "pisica"
+        },
+        {
+          "id": "pijama",
+          "syllables": [
+            "PI",
+            "JA",
+            "MA"
+          ],
+          "picture": "pijama"
+        }
+      ],
+      "tray": [
+        "PI",
+        "SI",
+        "CĂ",
+        "JA",
+        "MA",
+        "CA"
+      ],
+      "checking": "on-request"
+    }
+  },
+  "verified": {
+    "words": [
+      "PISICĂ",
+      "PIJAMA"
+    ],
+    "syllables": [
+      3,
+      3
+    ]
+  }
+}

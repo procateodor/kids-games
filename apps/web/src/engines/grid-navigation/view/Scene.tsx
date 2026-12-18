@@ -17,20 +17,23 @@ import type { NavConfig } from '../schema';
 import { parseMap } from '../logic/parseMap';
 import { describe } from '../logic/describe';
 import { cmdKey, type Cell, type Command, type NavAction, type NavEvent, type NavState } from '../logic/types';
-import { navDirector, type NavCtx } from './director';
+import { HOG_MS, navDirector, type NavCtx } from './director';
 import { GladeScene, gladeTime } from '@/art/glade';
 import { DOCK, DPAD, feetAt, layoutFor, PAD_BTN, PALETTE, PALETTE_ORDER, RUN, slotRect, TRACK, type PadLayout } from './layout';
-import { BurrowArt, CarrotArt, cellSeed, NavDefs, ObstacleArt, TileArt, TrailArt } from './art';
+import { BurrowArt, CarrotArt, cellSeed, GateArt, HedgehogArt, KeyArt, NavDefs, ObstacleArt, PuddleArt, TileArt, TrailArt } from './art';
+import { hogCell } from '../logic/reducer';
 import { playFx } from './fx';
 import { CommandArt } from './CommandBlock';
-import glass from '@/ui/scenery/glass.module.css';
 import css from './Scene.module.css';
 
 type Props = SceneProps<NavConfig, NavState, NavAction, NavEvent>;
 /** The leaf's words, kept with the engine (a lazy chunk) rather than in the shared catalogue, like a level's own texts. */
 const SHORTEST: LocalizedText = { ro: 'Drumul cel mai scurt', en: 'The shortest way' };
 
-/** „Drumul lui Țup”: board, Țup, goal and carrots; the D-pad (direct) or the plan, palette and Run (program). */
+/**
+ * „Drumul lui Țup”: board, Țup, goal and carrots; the D-pad (direct) or the plan, palette and Run (program). D-120 adds
+ * puddles, a key with its gates and the hedgehogs, and draws the controls' plates and the plan's slots as slabs.
+ */
 export function Scene({ level, state, interactive, busy, dispatch, registerDirector }: Props) {
   const config = level.config;
   const pm = parseMap(config.map);
@@ -147,7 +150,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
         const y = layout.origin.y + r * c;
         return (
           <CellView key={`${col},${r}`} x={x} y={y} c={c} col={col} row={r} kind={ch === '_' ? 'void' : kind} p={p}
-            alt={(col + r) % 2 === 1} startMarker={ch === 'S' && actorAway} />
+            alt={(col + r) % 2 === 1} startMarker={ch === 'S' && actorAway} puddle={ch === 'P'} />
         );
       }))}
       {trail.map((q, i) => (
@@ -156,6 +159,10 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
           <TrailArt p={p} turn={((i * 37) % 30) - 15} />
         </span>
       ))}
+      {/* the gates, the key and the hedgehogs (D-120) */}
+      {pm.gates.map((g, i) => <GateView key={`${g.col},${g.row}`} index={i} cell={g} layout={layout} open={state.hasKey === true} p={p} />)}
+      {pm.key && <KeyView cell={pm.key} c={c} origin={layout.origin} taken={state.hasKey === true} p={p} speed={env.speed} />}
+      {state.hogs?.map((_, i) => <Hedgehog key={i} index={i} cell={hogCell(config, state, i)} layout={layout} p={p} ms={env.reduced ? 0 : HOG_MS * env.speed} />)}
       {/* goal and carrots */}
       <GoalView kind={pm.goal.kind} cell={pm.goal} layout={layout} missing={missing} p={p} needAll={config.rules.collectAllBeforeGoal && pm.collectibles.length > 0} />
       {pm.collectibles.map((cell, i) => (
@@ -183,7 +190,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
         </Pad>
       ) : (
         <>
-          <div ref={trackAnchor} className={`${css.trackPlate} ${glass.glass} ${glass.plate}`} data-running={running || undefined}
+          <div ref={trackAnchor} className={`${css.trackPlate} ${css.plate}`} data-running={running || undefined}
             style={{ left: TRACK.x, top: TRACK.y, width: TRACK.w, height: TRACK.h }} />
           <ol className={css.track} aria-label={t('nav.track')} data-running={running || undefined} data-el="track">
             {Array.from({ length: config.control.slots ?? 0 }, (_, i) => {
@@ -217,7 +224,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
           <StageButton rect={RUN} target="primary" variant="success" icon="play" iconSize={56} ariaLabel={t('nav.run')} anchor="run" disabled={!interactive}
             onTap={() => dispatch({ type: 'run' })} data-testid="run-button" className={running ? css.runRunning : undefined} />
           <span data-pulse="run" className={css.runPulse} style={{ left: RUN.x, top: RUN.y, width: RUN.w, height: RUN.h }} />
-          <div className={`${css.dock} ${glass.glass} ${glass.plate}`} data-running={running || undefined} style={{ left: DOCK.x, top: DOCK.y, width: DOCK.w, height: DOCK.h }} />
+          <div className={`${css.dock} ${css.plate}`} data-running={running || undefined} style={{ left: DOCK.x, top: DOCK.y, width: DOCK.w, height: DOCK.h }} />
           <div className={css.palette} role="group" aria-label={t('nav.palette')} data-running={running || undefined}>
             {paletteOrder(config.control.palette).map((cmd, i) => {
               const full = state.program.length >= (config.control.slots ?? 0);
@@ -248,13 +255,16 @@ function paletteOrder(palette: Command[]): Command[] {
   return [...singles, ...palette.filter((p) => p.times > 1)];
 }
 
-function CellView({ x, y, c, col, row, kind, alt, startMarker, p }: { x: number; y: number; c: number; col: number; row: number; kind?: string; alt: boolean; startMarker: boolean; p: string }) {
+function CellView({ x, y, c, col, row, kind, alt, startMarker, puddle, p }: {
+  x: number; y: number; c: number; col: number; row: number; kind?: string; alt: boolean; startMarker: boolean; puddle: boolean; p: string;
+}) {
   const anchor = useAnchor(kind ? undefined : `cell:${col},${row}`);
   if (kind === 'void') return null;
   return (
     <>
       <div ref={anchor} className={css.tile} data-tile={`${col},${row}`} style={{ left: x, top: y, width: c, height: c, zIndex: row }} aria-hidden="true">
-        {kind === 'pond' ? <ObstacleArt kind="pond" p={p} /> : <TileArt alt={alt} p={p} seed={kind ? 1 : cellSeed(col, row)} />}
+        {kind === 'pond' ? <ObstacleArt kind="pond" p={p} /> : <TileArt alt={alt} p={p} seed={kind || puddle ? 1 : cellSeed(col, row)} />}
+        {puddle && <span className={css.puddle}><PuddleArt p={p} /></span>}
         {startMarker && <span className={css.startMarker} />}
       </div>
       {kind && kind !== 'pond' && (
@@ -305,7 +315,7 @@ function Pad({ pad, label, children }: { pad: PadLayout; label: string; children
   return (
     <div role="group" aria-label={label} data-testid="dpad" data-kind={pad.kind} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
       {pad.plates.map((b, i) => (
-        <span key={i} className={`${css.padPlate} ${glass.glass} ${glass.plate}`} aria-hidden="true" style={{ left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: pad.kind === 'beside' ? '50%' : 40 }} />
+        <span key={i} className={`${css.padPlate} ${css.plate}`} aria-hidden="true" style={{ left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: pad.kind === 'beside' ? '50%' : 40 }} />
       ))}
       {pad.kind === 'cross' && pad.plates.length > 1 && <PawMark />}
       {children}
@@ -368,4 +378,53 @@ function EmptySlot({ index, rect, label }: { index: number; rect: { x: number; y
   const anchor = useAnchor(`slot:${index}`);
   return <span ref={anchor} className={css.emptySlot} data-empty-slot aria-label={label} role="img"
     style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>{index + 1}</span>;
+}
+
+/** A garden gate (D-120): its element answers to the bump wobble like an obstacle; open, the door swings aside. */
+function GateView({ index, cell, layout, open, p }: { index: number; cell: Cell; layout: ReturnType<typeof layoutFor>; open: boolean; p: string }) {
+  const anchor = useAnchor(`gate:${index}`);
+  const c = layout.cell;
+  return (
+    <div ref={anchor} data-el={`obstacle:${cell.col},${cell.row}`} className={css.obstacle} aria-hidden="true" data-testid={`gate-${index}`} data-open={open || undefined}
+      style={{ left: layout.origin.x + (cell.col + 0.04) * c, top: layout.origin.y + (cell.row - 0.04) * c, width: 0.92 * c, height: 0.92 * c, zIndex: 10 + cell.row }}>
+      <GateArt p={p} open={open} />
+    </div>
+  );
+}
+
+/** The key on its tile (D-120); taken, it springs up and is gone (the gates open in the same beat). */
+function KeyView({ cell, c, origin, taken, speed, p }: { cell: Cell; c: number; origin: { x: number; y: number }; taken: boolean; speed: number; p: string }) {
+  const anchor = useAnchor('key');
+  return (
+    <motion.div ref={anchor} data-el="key" className={css.collectible} aria-hidden="true" data-testid="key" data-collected={taken || undefined}
+      style={{ left: origin.x + (cell.col + 0.5) * c - 0.24 * c, top: origin.y + (cell.row + 0.5) * c - 0.36 * c, width: 0.48 * c, height: 0.48 * c, zIndex: 8 + cell.row }}
+      initial={false}
+      animate={taken
+        ? { scale: [1, 1.35, 0.3], opacity: [1, 1, 0], y: [0, -0.35 * c, -0.6 * c], transition: { duration: 0.5 * speed, times: [0, 0.3, 1] } }
+        : { scale: 1, opacity: 1, y: 0, transition: { duration: 0.26 * speed } }}>
+      <KeyArt p={p} />
+    </motion.div>
+  );
+}
+
+/**
+ * A hedgehog (D-120), drawn where the shown state puts it; it walks to each new cell in `ms` (the director waits as long)
+ * and turns to face the way it walks.
+ */
+function Hedgehog({ index, cell, layout, ms, p }: { index: number; cell: Cell; layout: ReturnType<typeof layoutFor>; ms: number; p: string }) {
+  const anchor = useAnchor(`hedgehog:${index}`);
+  const [seen, setSeen] = useState({ col: cell.col, row: cell.row, face: 1 });
+  if (seen.col !== cell.col || seen.row !== cell.row)
+    setSeen({ col: cell.col, row: cell.row, face: cell.col < seen.col ? -1 : cell.col > seen.col ? 1 : seen.face });
+  const c = layout.cell;
+  const w = 0.8 * c;
+  const h = 0.64 * c;
+  return (
+    <motion.div ref={anchor} data-el={`hedgehog:${index}`} className={css.hedgehog} aria-hidden="true" data-testid={`hedgehog-${index}`} data-cell={`${cell.col},${cell.row}`}
+      style={{ width: w, height: h, zIndex: 10 + cell.row }} initial={false}
+      animate={{ x: layout.origin.x + (cell.col + 0.5) * c - w / 2, y: layout.origin.y + (cell.row + 0.62) * c - h * 0.7 }}
+      transition={{ duration: ms / 1000, ease: 'easeInOut' }}>
+      <span className={css.hedgehogFace} data-face={seen.face < 0 ? 'left' : 'right'}><HedgehogArt p={p} /></span>
+    </motion.div>
+  );
 }

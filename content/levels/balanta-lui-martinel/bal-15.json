@@ -3,7 +3,7 @@
   "id": "bal-15",
   "gameId": "balanta-lui-martinel",
   "engine": "number-balance",
-  "order": 15,
+  "order": 24,
   "access": "plus",
   "title": {
     "ro": "Marea cântărire",

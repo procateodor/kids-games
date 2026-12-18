@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-23",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 18,
+  "access": "plus",
+  "title": {
+    "ro": "Vadul numerelor impare",
+    "en": "The ford of odd numbers"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.1.5",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.cp.1.1",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numerele impare de la 11 la 25, din doi în doi.",
+      "en": "The odd numbers from 11 to 25, in twos."
+    },
+    "newConcept": {
+      "ro": "Din doi în doi pornind de la un număr impar: 11, 13, 15…",
+      "en": "In twos starting from an odd number: 11, 13, 15…"
+    },
+    "buildsOn": {
+      "ro": "Nivelurile „Numere până la 20” și „Din doi în doi”.",
+      "en": "The levels “Numbers up to 20” and “Counting in twos”."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Din doi în doi! Completează pietrele și apasă „Sari!”.",
+      "en": "In twos! Fill in the stones and press “Jump!”."
+    },
+    "voice": "sir-23.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Din doi în doi: 11, 13, 15, 17…",
+        "en": "In twos: 11, 13, 15, 17…"
+      },
+      "voice": "sir-23.hint-1",
+      "highlight": "stone:2"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "După 19 vine 21, iar la capăt 25.",
+        "en": "After 19 comes 21, and 25 at the end."
+      },
+      "voice": "sir-23.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "duckling/mint"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        11,
+        13,
+        15,
+        17,
+        19,
+        21,
+        23,
+        25
+      ],
+      "hidden": [
+        2,
+        5,
+        7
+      ],
+      "decoys": [],
+      "tray": [
+        21,
+        15,
+        25,
+        24,
+        16
+      ],
+      "show": "numerals",
+      "arcs": "after-fill",
+      "checking": "on-request"
+    }
+  },
+  "verified": {
+    "step": 2,
+    "answers": [
+      15,
+      21,
+      25
+    ]
+  }
+}

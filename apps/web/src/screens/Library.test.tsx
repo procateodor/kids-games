@@ -30,7 +30,7 @@ describe('Library (D-102: cap, slab tiles)', () => {
     const tile = screen.getByTestId('game-card-drumul-lui-tup');
     expect(within(tile).getByRole('link', { name: 'Drumul lui Țup — detalii' }).getAttribute('href')).toBe('/jocuri/drumul-lui-tup/');
     expect(within(tile).getByRole('button', { name: 'Pornește Drumul lui Țup, nivelul 1' })).toBeTruthy();
-    expect(within(tile).getByRole('progressbar').getAttribute('aria-valuemax')).toBe('15');
+    expect(within(tile).getByRole('progressbar').getAttribute('aria-valuemax')).toBe('31');
   });
 
   it('is the landing’s tile: the whole tile is its play action, with „Detalii” beside it, never inside it', async () => {

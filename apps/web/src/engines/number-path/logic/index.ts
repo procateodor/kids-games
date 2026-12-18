@@ -34,10 +34,10 @@ const logic: EngineLogic<PathConfig, PathState, PathAction, PathEvent> = {
     voice: [
       ...spokenNumbers(config).map((v) => `sir.num.${v}`),
       ...(config.task.mode === 'jump'
-        ? ['sir.overshoot', ...(config.task.distinctSolutions > 1 ? ['sir.found.again'] : [])]
+        ? ['sir.overshoot', ...(config.task.distinctSolutions > 1 ? ['sir.found.again'] : []), ...(config.task.frog !== undefined ? ['sir.frog'] : [])]
         : ['sir.not-yet', ...(config.task.checking === 'on-request' ? ['sir.empty'] : []), ...(config.task.decoys.length ? ['sir.wrong-stone'] : [])]),
     ],
   }),
-  anchorPattern: /^(mascot|goal|check|stone:\d+|tile:\d+|jump:\d+)$/,
+  anchorPattern: /^(mascot|goal|check|frog|stone:\d+|tile:\d+|jump:\d+)$/,
 };
 export default logic;

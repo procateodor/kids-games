@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 
 // cmdk and the palette's lists come in a chunk of their own, on first open (D-117).
-const CommandPalette = lazy(() => import('./CommandPalette'));
+// the palette searches levels by title: their titles load with it (D-121)
+const CommandPalette = lazy(() => Promise.all([import('./CommandPalette'), import('@/platform/catalog/catalog').then((m) => m.loadLevelTitles())]).then(([m]) => m));
 const OPEN = 'poiana:commands';
 
 /** Opens the command palette (the adult area's search button). */

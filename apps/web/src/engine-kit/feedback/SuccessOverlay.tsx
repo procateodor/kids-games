@@ -101,8 +101,9 @@ export function SuccessOverlay(p: SuccessOverlayProps) {
   const rest = { x: panel.x + panel.w / 2 - S / 2, y: panel.y + 92 };
 
   useEffect(() => {
-    // „Mai departe” takes focus when it appears, unless the child or the adult already moved focus inside the dialog.
-    const focusPrimary = () => { if (!layer.current?.contains(document.activeElement)) primary.current?.focus(); };
+    // The dialog takes focus when it appears (a screen reader reads it; Tab reaches „Mai departe” first), never a button
+    // on its own: no ring shows unasked (D-122). Unless focus is already inside the dialog.
+    const focusPrimary = () => { if (!layer.current?.contains(document.activeElement)) layer.current?.focus({ preventScroll: true }); };
     const timers = [setTimeout(() => setFlying(true), 250), setTimeout(focusPrimary, 800)];
     if (fly) timers.push(setTimeout(() => { setLanded(true); p.onStickerLanded?.(); }, 250 + 520));
     return () => timers.forEach(clearTimeout);
@@ -138,12 +139,14 @@ export function SuccessOverlay(p: SuccessOverlayProps) {
         const stops = [...el.querySelectorAll<HTMLElement>('button:not([disabled])')];
         if (!stops.length) return;
         const at = stops.indexOf(document.activeElement as HTMLElement);
-        const next = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at < 0 || at === stops.length - 1 ? 0 : at + 1);
         e.preventDefault();
+        // from the dialog itself (as it opens, D-122) the first Tab goes to „Mai departe”, the action it suggests
+        if (at < 0 && primary.current && !e.shiftKey) { primary.current.focus(); return; }
+        const next = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at === stops.length - 1 ? 0 : at + 1);
         stops[next]!.focus();
       }
     };
-    const onFocus = (e: FocusEvent) => { if (e.target instanceof Node && !el.contains(e.target)) primary.current?.focus(); };
+    const onFocus = (e: FocusEvent) => { if (e.target instanceof Node && !el.contains(e.target)) el.focus({ preventScroll: true }); };
     window.addEventListener('keydown', onKey);
     document.addEventListener('focusin', onFocus);
     return () => { window.removeEventListener('keydown', onKey); document.removeEventListener('focusin', onFocus); };
@@ -199,7 +202,7 @@ export function SuccessOverlay(p: SuccessOverlayProps) {
   const row = p.tertiary ? [bx - 492, bx - 180, bx + 84] : [bx - 312, bx - 48];
 
   return (
-    <div ref={layer} className={css.scrim} role="dialog" aria-modal="true" aria-labelledby="success-title" data-testid="success-overlay" data-variant={p.variant} data-shiny={p.shiny || undefined}
+    <div ref={layer} className={css.scrim} role="dialog" aria-modal="true" aria-labelledby="success-title" tabIndex={-1} data-testid="success-overlay" data-variant={p.variant} data-shiny={p.shiny || undefined}
       data-closing={closing || undefined} data-reduced={reduced || undefined}
       style={{ '--_fx': `${Math.round(geo.focus.x)}px`, '--_fy': `${Math.round(geo.focus.y)}px` } as React.CSSProperties}>
       {p.variant === 'game' && (
@@ -237,10 +240,10 @@ export function SuccessOverlay(p: SuccessOverlayProps) {
         </StickerOnLine>
       )}
       {p.tertiary && (
-        <StageButton target="primary" rect={{ x: row[0]!, y: buttonsY + 4, w: 288, h: 112 }} variant="glass" icon={p.tertiary.icon} iconSize={40}
+        <StageButton target="primary" rect={{ x: row[0]!, y: buttonsY + 4, w: 288, h: 112 }} variant="quiet" icon={p.tertiary.icon} iconSize={40}
           label={p.tertiary.label} onTap={leave(p.tertiary)} data-testid="success-tertiary" className={`${css.button} ${css.third}`} />
       )}
-      <StageButton target="primary" rect={{ x: row[p.tertiary ? 1 : 0]!, y: buttonsY + 4, w: 240, h: 112 }} variant="glass" icon={p.secondary.icon} iconSize={40}
+      <StageButton target="primary" rect={{ x: row[p.tertiary ? 1 : 0]!, y: buttonsY + 4, w: 240, h: 112 }} variant="quiet" icon={p.secondary.icon} iconSize={40}
         label={p.secondary.label} onTap={leave(p.secondary)} data-testid="success-secondary" className={css.button} />
       <StageButton ref={primary} target="primary" rect={{ x: row[p.tertiary ? 2 : 1]!, y: buttonsY, w: 360, h: 120 }} variant="violet" icon={p.primary.icon} iconSize={48} iconEnd
         label={p.primary.label} onTap={leave(p.primary, true)} data-testid="success-primary" className={css.primaryButton} />

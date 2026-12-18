@@ -17,7 +17,7 @@
     "soundUnavailable": "Sunetul nu este disponibil",
     "restart": "Reia nivelul",
     "teacher": "Comenzi pentru profesor",
-    "dots": "Nivelul {{order}} din {{total}}, {{done}} rezolvate"
+    "trail": "Nivelul {{order}} din {{total}}, {{done}} rezolvate, {{stars}} stele"
   },
   "teacher": {
     "title": "Comenzi pentru profesor",

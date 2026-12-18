@@ -31,6 +31,14 @@ const firstBalExample = (id: string) => {
 
 declare global { interface Window { __poianaAudioLog?: string[]; __maxAnim?: { ms: number; what: string } } }
 
+test('sound is off until someone turns it on (D-119)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem('poiana.settings.v1'));
+  await openLevel(page, NAV, 'nav-01');
+  await expect(page.getByTestId('hud-sound')).toHaveAccessibleName(/pornește sunetul|turn the sound on/i);
+  await page.getByTestId('hud-sound').click();
+  await expect(page.getByTestId('hud-sound')).toHaveAccessibleName(/oprește sunetul|turn the sound off/i);
+});
+
 test.describe('muted from the start', () => {
   test.beforeEach(({ page }) => settings(page, { muted: true }));
 
@@ -94,6 +102,8 @@ test('reduced motion: no element animates for longer than 200 ms', async ({ page
 
 test.describe('audio log', () => {
   test.skip(({ browserName }) => browserName !== 'chromium');
+  // sound starts off (D-119): an adult turns it on
+  test.beforeEach(({ page }) => settings(page, { muted: false }));
 
   test('success order: sfx.success → the level line → the shared line', async ({ page }) => {
     await openLevel(page, NAV, 'nav-01');

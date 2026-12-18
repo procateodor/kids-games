@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "id": "grd-16",
+  "gameId": "gradina-ilincai",
+  "engine": "garden-crawl",
+  "order": 11,
+  "access": "plus",
+  "title": {
+    "ro": "Buburuze și boboci",
+    "en": "Ladybugs and buds"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.et2019.A.2.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea de la 1 la 6, cu obstacole care se mișcă și se deschid.",
+      "en": "Counting from 1 to 6, with obstacles that move and open."
+    },
+    "newConcept": {
+      "ro": "Două buburuze și o floare închisă în aceeași grădină.",
+      "en": "Two ladybugs and a closed flower in the same garden."
+    },
+    "buildsOn": {
+      "ro": "Buburuza și floarea din nivelurile de dinainte.",
+      "en": "The ladybug and the flower of the levels before."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Ocolește buburuzele. Floarea se deschide după frunza trei!",
+      "en": "Go around the ladybugs. The flower opens after leaf three!"
+    },
+    "voice": "grd-16.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "pad:right",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 10000
+      },
+      "text": {
+        "ro": "Buburuzele fac câte un pas când faci și tu unul.",
+        "en": "The ladybugs take a step each time you take one."
+      },
+      "voice": "grd-16.hint-1",
+      "highlight": "bug:0"
+    },
+    {
+      "trigger": {
+        "idleMs": 20000
+      },
+      "text": {
+        "ro": "Floarea se deschide după frunza trei.",
+        "en": "The flower opens after leaf three."
+      },
+      "voice": "grd-16.hint-2",
+      "highlight": "bud:0"
+    }
+  ],
+  "success": {
+    "voice": "grd.success",
+    "sticker": "red-tulip/violet"
+  },
+  "config": {
+    "theme": "forest-edge",
+    "cols": 10,
+    "rows": 6,
+    "rocks": [
+      {
+        "col": 6,
+        "row": 2
+      },
+      {
+        "col": 6,
+        "row": 3
+      },
+      {
+        "col": 6,
+        "row": 5
+      },
+      {
+        "col": 0,
+        "row": 5
+      }
+    ],
+    "start": {
+      "col": 1,
+      "row": 1,
+      "dir": "right",
+      "length": 2
+    },
+    "targets": [
+      {
+        "col": 3,
+        "row": 1,
+        "label": "1"
+      },
+      {
+        "col": 3,
+        "row": 4,
+        "label": "2"
+      },
+      {
+        "col": 5,
+        "row": 4,
+        "label": "3"
+      },
+      {
+        "col": 8,
+        "row": 4,
+        "label": "4"
+      },
+      {
+        "col": 8,
+        "row": 1,
+        "label": "5"
+      },
+      {
+        "col": 6,
+        "row": 0,
+        "label": "6"
+      }
+    ],
+    "decoys": [
+      {
+        "col": 1,
+        "row": 4,
+        "label": "7"
+      }
+    ],
+    "items": [],
+    "speed": "slow",
+    "hearts": 2,
+    "grow": true,
+    "bugs": [
+      {
+        "route": [
+          {
+            "col": 4,
+            "row": 0
+          },
+          {
+            "col": 4,
+            "row": 1
+          },
+          {
+            "col": 4,
+            "row": 2
+          },
+          {
+            "col": 4,
+            "row": 3
+          }
+        ]
+      },
+      {
+        "route": [
+          {
+            "col": 7,
+            "row": 3
+          },
+          {
+            "col": 7,
+            "row": 4
+          },
+          {
+            "col": 7,
+            "row": 5
+          }
+        ]
+      }
+    ],
+    "buds": [
+      {
+        "col": 6,
+        "row": 4,
+        "after": 3
+      }
+    ]
+  },
+  "verified": {
+    "steps": 16,
+    "turns": 4,
+    "route": "R2 D3 R5 U4 L2"
+  }
+}

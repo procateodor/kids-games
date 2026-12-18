@@ -3,7 +3,7 @@
   "id": "sir-12",
   "gameId": "pietrele-lui-tup",
   "engine": "number-path",
-  "order": 12,
+  "order": 21,
   "access": "plus",
   "title": {
     "ro": "Înapoi din zece în zece",

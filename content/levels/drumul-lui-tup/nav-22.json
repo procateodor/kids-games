@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-22",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 15,
+  "access": "plus",
+  "title": {
+    "ro": "Ariciul de lângă poartă",
+    "en": "The hedgehog by the gate"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6",
+    "clasa-pregatitoare"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.2.1",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.et2019.A.2.2",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.et2019.E.1.4",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul combină cheia și poarta cu ariciul care se plimbă dincolo de gard.",
+      "en": "The child combines the key and the gate with the hedgehog walking beyond the fence."
+    },
+    "newConcept": {
+      "ro": "Cheia, poarta și ariciul împreună.",
+      "en": "The key, the gate and the hedgehog together."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 10 și 12–13.",
+      "en": "Levels 10 and 12–13."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Ia cheia, deschide poarta și ai grijă de arici!",
+      "en": "Get the key, open the gate and mind the hedgehog!"
+    },
+    "voice": "nav-22.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Cheia e jos, în stânga. Coboară de două ori.",
+        "en": "The key is down on the left. Go down twice."
+      },
+      "voice": "nav-22.hint-1",
+      "highlight": "key"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 9
+      },
+      "text": {
+        "ro": "Cu cheia, treci prin poartă. Lasă ariciul să treacă.",
+        "en": "With the key, go through the gate. Let the hedgehog pass."
+      },
+      "voice": "nav-22.hint-2",
+      "highlight": "gate:0"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "gate-key/violet"
+  },
+  "config": {
+    "theme": "forest-edge",
+    "map": [
+      "S.B..",
+      "..D.G",
+      "K.B.."
+    ],
+    "control": {
+      "mode": "direct",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        }
+      ],
+      "slots": null,
+      "speakDirections": true
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    },
+    "hedgehogs": [
+      {
+        "route": [
+          [
+            4,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  "verified": {
+    "minCommands": 7,
+    "hops": 7,
+    "optimalSolutions": 2,
+    "example": [
+      "down",
+      "down",
+      "up",
+      "right",
+      "right",
+      "right",
+      "right"
+    ]
+  }
+}

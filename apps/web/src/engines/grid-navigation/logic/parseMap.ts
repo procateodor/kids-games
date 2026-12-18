@@ -10,11 +10,15 @@ export function parseMap(map: readonly string[]): ParsedMap {
   const pm: ParsedMap = {
     rows: map.length, cols: map[0]?.length ?? 0,
     start: { col: 0, row: 0 }, goal: { col: 0, row: 0, kind: 'carrot' }, collectibles: [], blocked: {},
+    puddles: {}, key: null, gates: [],
   };
   map.forEach((row, r) => [...row].forEach((ch, c) => {
     if (ch === 'S') pm.start = { col: c, row: r };
     else if (ch === 'G' || ch === 'H') pm.goal = { col: c, row: r, kind: ch === 'G' ? 'carrot' : 'burrow' };
     else if (ch === 'C') pm.collectibles.push({ col: c, row: r });
+    else if (ch === 'P') pm.puddles[`${c},${r}`] = true;
+    else if (ch === 'K') pm.key = { col: c, row: r };
+    else if (ch === 'D') pm.gates.push({ col: c, row: r });
     else if (BLOCK[ch]) pm.blocked[`${c},${r}`] = BLOCK[ch];
   }));
   cache.set(map, pm);

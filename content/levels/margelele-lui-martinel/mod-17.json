@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-17",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 6,
+  "access": "free",
+  "title": {
+    "ro": "Ca în oglindă",
+    "en": "Like a mirror"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5",
+    "prescolar-5-6"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.4",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.et2019.E.2.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul completează un șirag care e la fel de la ambele capete.",
+      "en": "The child completes a string that is the same from both ends."
+    },
+    "newConcept": {
+      "ro": "Oglinda: fiecare mărgea are o pereche de partea cealaltă.",
+      "en": "A mirror: every bead has a partner on the other side."
+    },
+    "buildsOn": {
+      "ro": "Modelele care se repetă (nivelurile 1–5).",
+      "en": "Repeating patterns (levels 1–5)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Șiragul e ca în oglindă. Ce mărgea lipsește?",
+      "en": "The string is like a mirror. Which bead is missing?"
+    },
+    "voice": "mod-17.intro"
+  },
+  "demo": {
+    "kind": "ghost-drag",
+    "from": "tile:0",
+    "to": "slot:5"
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Privește oglinda: fiecare mărgea are o pereche.",
+        "en": "Look at the mirror: every bead has a partner."
+      },
+      "voice": "mod-17.hint-1",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Prima mărgea e roșie. Și ultima e roșie.",
+        "en": "The first bead is red. The last one is red too."
+      },
+      "voice": "mod-17.hint-2",
+      "highlight": "slot:0"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "hand-mirror/sun"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "circle-red",
+      "circle-white",
+      "circle-blue",
+      "circle-blue",
+      "circle-white",
+      "circle-red"
+    ],
+    "hidden": [
+      5
+    ],
+    "decoys": [],
+    "tray": [
+      "circle-red",
+      "circle-white"
+    ],
+    "rule": "mirror",
+    "unitHint": "before",
+    "checking": "live"
+  },
+  "verified": {
+    "period": null,
+    "answers": [
+      {
+        "at": 5,
+        "token": "circle-red",
+        "tile": 0
+      }
+    ]
+  }
+}

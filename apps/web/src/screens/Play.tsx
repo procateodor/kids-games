@@ -25,6 +25,9 @@ import { useSettings } from '@/platform/settings/settingsStore';
 // Spelled out here (not imported from platform/devTools) so the bundler drops the tools' chunks from other builds.
 const DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === 'on';
 import css from './Play.module.css';
+import { useProgression } from '@/platform/progression/progressionStore';
+import { levelStars } from '@/platform/progression/rules';
+import { showToast } from '@/ui/toastStore';
 
 /** The reach overlay of Phase 8 exists only in development and in builds made with VITE_DEV_TOOLS=on (the e2e build). */
 const ReachOverlay = DEV_TOOLS ? lazy(() => import('@/dev/ReachOverlay')) : null;
@@ -113,10 +116,20 @@ export function Play() {
   const levelEntry = getLevel(levelId);
   useDocumentTitle(game && levelEntry ? t('shell:seo.play', { level: p(levelEntry.title), game: p(game.title) }) : t('shell:seo.notFound'));
   const progress = useProgress.getState();
-  const siblings = useMemo(() => levelsOf(gameId).map((l) => ({
+  const stored = useProgression.getState().byProfile[progress.profile.id]?.stars ?? {};
+  const siblings = useMemo(() => levelsOf(gameId).map((l, i, all) => ({
     id: l.id, order: l.order, title: p(l.title), completed: (progress.levels[l.id]?.completions ?? 0) > 0, locked: !isPlayable(l.id), sticker: l.sticker,
+    stars: levelStars(l.id, stored, progress.levels, progress.history),
+    ...(game ? { band: bandOf(game, l.order), bandEnd: !all[i + 1] || bandOf(game, all[i + 1]!.order) !== bandOf(game, l.order) } : {}),
   })),
     [gameId, levelId, retryKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a personal record (the endless garden's count): kept on the device; a new one is cheered once the child is back in
+  // the shell (toasts wait during play)
+  const noteRecord = (value: number | undefined) => {
+    if (value === undefined || value <= 0) return;
+    const beaten = useProgression.getState().noteRecord(useProgress.getState().profile.id, levelId, value);
+    if (beaten) showToast({ text: t('shell:records.new', { count: value }), tone: 'success' });
+  };
   const index = siblings.findIndex((s) => s.id === levelId);
   // „Mai departe” never leads a child into a lock: past the last open level of the run there is no next.
   const following = index >= 0 ? siblings[index + 1] ?? null : null;
@@ -163,15 +176,17 @@ export function Play() {
       {state.status === 'ready' && underlay && <Backdrop theme={underlay} animated={false} />}
       {state.status === 'ready' && (
         <PlayErrorBoundary key={`${levelId}:${retryKey}`} onRestart={() => setRetryKey((k) => k + 1)} onBack={exit}>
-          <GameHost key={`${levelId}:${retryKey}`} fullscreen={fullscreen} loaded={state.loaded} siblings={siblings} nextLevelId={next?.id ?? null}
+          <GameHost key={`${levelId}:${retryKey}`} fullscreen={fullscreen} loaded={state.loaded} siblings={siblings}
+            personalBest={useProgression.getState().byProfile[progress.profile.id]?.bests[levelId]} nextLevelId={next?.id ?? null}
             bandComplete={bandComplete} bandLabels={bandLabels} bandStickers={bandStickers} gameStickers={gameStickers} mascot={mascot}
             entrance={entering ? 'next' : undefined}
             renderSticker={(id, size) => <Sticker id={id} size={size} />}
             onCompleted={(a) => {
               useProgress.getState().recordCompletion({ ...a, levelId, gameId });
+              noteRecord(a.record);
               if (next) void loadLevel(gameId, next.id, remote).then((l) => audio.preloadLevel(l.level, l.engine.audio(l.level.config))).catch(() => {});
             }}
-            onAbandoned={(a) => useProgress.getState().recordAbandon({ ...a, levelId, gameId })}
+            onAbandoned={(a) => { useProgress.getState().recordAbandon({ ...a, levelId, gameId }); noteRecord(a.record); }}
             onNavigate={(to) => {
               if (to === 'exit') exit();
               else if (to === 'album') navigate('/album/');

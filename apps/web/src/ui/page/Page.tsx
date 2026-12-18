@@ -21,16 +21,18 @@ export interface PageProps {
   decor?: ReactNode;
   /** Extra content on the cap under the title (a glass plate such as „Continuă”). */
   aside?: ReactNode;
+  /** How the words and the aside line up on the cap: on their foot (default) or centred (D-122). */
+  align?: 'end' | 'center';
   titleId?: string;
   className?: string;
   children?: ReactNode;
 }
 
-export function Page({ scene = 'library', overline, title, lead, actions, decor, aside, titleId, className, children }: PageProps) {
+export function Page({ scene = 'library', overline, title, lead, actions, decor, aside, align = 'end', titleId, className, children }: PageProps) {
   return (
     <div className={clsx(css.page, className)}>
       <SkyCap variant={scene} decor={decor}>
-        <div className={css.head}>
+        <div className={css.head} data-align={align}>
           <div className={css.words}>
             {overline && <p className={css.overline}>{overline}</p>}
             <h1 id={titleId} className={css.title}>{title}</h1>

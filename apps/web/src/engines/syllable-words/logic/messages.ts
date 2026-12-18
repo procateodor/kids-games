@@ -8,6 +8,11 @@ interface Table {
   grown(n: number, word: string): string;
   first(syl: string, pictures: string): string;
   startsWith(word: string, syl: string): string;
+  last(syl: string, pictures: string): string;
+  endsWith(word: string, syl: string): string;
+  odd(pictures: string): string;
+  oddWon(word: string, n: number): string;
+  next(syl: string): string;
   body(list: string): string;
   empty: string;
   made(list: string): string;
@@ -30,6 +35,11 @@ export const messages: Record<Locale, Table> = {
     grown: (n, w) => `Ilinca are acum ${n === 1 ? 'o bucată' : `${n} bucăți`}: ${w}.`,
     first: (s, ps) => `Pe Ilinca scrie ${s}. Imaginile: ${ps}.`,
     startsWith: (w, s) => `${w} începe cu ${s}.`,
+    last: (s, ps) => `La coada Ilincăi scrie ${s}. Care cuvânt se termină așa? Imaginile: ${ps}.`,
+    endsWith: (w, s) => `${w} se termină cu ${s}.`,
+    odd: (ps) => `Imaginile: ${ps}. Una are alt număr de silabe.`,
+    oddWon: (w, n) => `${w} are ${n === 1 ? 'o silabă' : `${n} silabe`}, altfel decât celelalte.`,
+    next: (s) => `Cuvântul următor începe cu ${s}.`,
     body: (l) => `Pe omidă: ${l}.`,
     empty: 'loc gol',
     made: (l) => `Cuvinte făcute: ${l}.`,
@@ -47,6 +57,11 @@ export const messages: Record<Locale, Table> = {
     grown: (n, w) => `Ilinca now has ${n === 1 ? 'one segment' : `${n} segments`}: ${w}.`,
     first: (s, ps) => `Ilinca's back says ${s}. The pictures: ${ps}.`,
     startsWith: (w, s) => `${w} starts with ${s}.`,
+    last: (s, ps) => `Ilinca's tail says ${s}. Which word ends like that? The pictures: ${ps}.`,
+    endsWith: (w, s) => `${w} ends with ${s}.`,
+    odd: (ps) => `The pictures: ${ps}. One has a different number of syllables.`,
+    oddWon: (w, n) => `${w} has ${n === 1 ? 'one syllable' : `${n} syllables`}, unlike the others.`,
+    next: (s) => `The next word starts with ${s}.`,
     body: (l) => `On the caterpillar: ${l}.`,
     empty: 'empty place',
     made: (l) => `Words made: ${l}.`,

@@ -67,3 +67,45 @@ export const Strawberry = painted(() => (
     <path d="M28 46 C 29 40, 33 36, 38 35" stroke={HI} strokeWidth="3.2" strokeLinecap="round" fill="none" opacity="0.55" />
   </g>
 ));
+
+/* Three more for the longer garden (D-120): the bud that opens, the burrow's hill and the gardener's can. */
+
+/** `red-tulip`: a red tulip just opened, on its stem with two leaves. */
+export const RedTulip = painted(() => (
+  <g>
+    <Ground cy={88} rx={24} ry={4} />
+    <path d="M50 52 V86" stroke="var(--grass-500)" strokeWidth="6" strokeLinecap="round" />
+    <Part d="M50 84 C 38 76, 26 66, 24 52 C 36 56, 46 66, 50 84 Z" fill="var(--leaf-500)" />
+    <Part d="M50 80 C 60 72, 72 64, 76 50 C 64 54, 54 64, 50 80 Z" fill="var(--grass-500)" />
+    <Part d="M30 22 C 30 44, 38 56, 50 56 C 62 56, 70 44, 70 22 L 60 32 L 50 16 L 40 32 Z" fill="var(--apple-500)" />
+    <Part d="M40 32 L 50 16 L 60 32 C 58 44, 54 52, 50 54 C 46 52, 42 44, 40 32 Z" fill="var(--apple-700)" />
+    <path d="M34 30 C 35 38, 38 44, 42 48" stroke={HI} strokeWidth="3.2" strokeLinecap="round" fill="none" opacity="0.55" />
+  </g>
+));
+
+/** `molehill`: a burrow's hill of earth with its round dark hole and a sprig of grass. */
+export const Molehill = painted(() => (
+  <g>
+    <Ground cy={86} rx={40} ry={4.5} />
+    <Part d="M8 82 C 14 56, 30 40, 50 40 C 70 40, 86 56, 92 82 Z" fill="var(--earth-500)" />
+    <Part d={ellipse(50, 66, 17, 12)} fill="var(--earth-700)" />
+    <path d={ellipse(50, 69, 12, 8)} fill="var(--ink-900)" opacity="0.75" />
+    <path d={`${circle(26, 72, 2.4)}${circle(76, 74, 2)}${circle(66, 52, 2.2)}${circle(34, 54, 1.8)}`} fill="var(--earth-300)" />
+    <path d="M62 42 C 62 32, 66 26, 72 22 M66 42 C 68 34, 74 30, 80 30 M58 42 C 56 34, 52 30, 48 28" stroke="var(--grass-500)" strokeWidth="3.6" strokeLinecap="round" fill="none" />
+    <path d="M20 66 C 24 56, 32 48, 42 45" stroke={HI} strokeWidth="3.2" strokeLinecap="round" fill="none" opacity="0.5" />
+  </g>
+));
+
+/** `watering-can`: a round green watering can with its long spout and a few drops. */
+export const WateringCan = painted(() => (
+  <g>
+    <Ground cy={88} rx={36} ry={4} />
+    <Part d="M64 52 L 88 30 L 92 36 L 70 62 Z" fill="var(--grass-500)" />
+    <Part d={rrect(84, 24, 12, 12, 4)} fill="var(--grass-700)" />
+    <Part d="M20 46 C 20 40, 24 38, 30 38 H 62 C 68 38, 72 40, 72 46 V 78 C 72 84, 68 86, 62 86 H 30 C 24 86, 20 84, 20 78 Z" fill="var(--leaf-500)" />
+    <path d="M26 30 C 30 18, 62 18, 66 30" stroke="var(--grass-700)" strokeWidth="6" strokeLinecap="round" fill="none" />
+    <path d={`${ellipse(94, 46, 2.2, 3.4)}${ellipse(88, 54, 2, 3)}${ellipse(96, 58, 1.8, 2.8)}`} fill="var(--water-400)" />
+    <path d="M28 58 H 64" stroke="var(--grass-700)" strokeWidth="3" opacity="0.4" />
+    <path d="M26 48 C 27 44, 30 42, 34 42" stroke={HI} strokeWidth="3.2" strokeLinecap="round" fill="none" opacity="0.55" />
+  </g>
+));

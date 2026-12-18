@@ -3,7 +3,7 @@
   "id": "mod-13",
   "gameId": "margelele-lui-martinel",
   "engine": "bead-pattern",
-  "order": 13,
+  "order": 18,
   "access": "plus",
   "title": {
     "ro": "Fă tu modelul",
@@ -36,8 +36,8 @@
       "en": "The given pattern: the unit that repeats."
     },
     "buildsOn": {
-      "ro": "Găsirea părții care se repetă (nivelurile 8–12).",
-      "en": "Finding the part that repeats (levels 8–12)."
+      "ro": "Găsirea părții care se repetă (nivelurile 16–17).",
+      "en": "Finding the part that repeats (levels 16–17)."
     }
   },
   "instruction": {

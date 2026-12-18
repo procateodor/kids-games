@@ -3,7 +3,7 @@
   "id": "nav-12",
   "gameId": "drumul-lui-tup",
   "engine": "grid-navigation",
-  "order": 12,
+  "order": 20,
   "access": "free",
   "title": {
     "ro": "Morcovul din drum",

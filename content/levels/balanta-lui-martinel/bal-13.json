@@ -3,7 +3,7 @@
   "id": "bal-13",
   "gameId": "balanta-lui-martinel",
   "engine": "number-balance",
-  "order": 13,
+  "order": 21,
   "access": "plus",
   "title": {
     "ro": "Trei cuburi",

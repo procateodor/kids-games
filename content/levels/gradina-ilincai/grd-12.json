@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "id": "grd-12",
+  "gameId": "gradina-ilincai",
+  "engine": "garden-crawl",
+  "order": 6,
+  "access": "plus",
+  "title": {
+    "ro": "Ospățul de dimineață",
+    "en": "The morning feast"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.et2019.A.2.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea de la 1 la 6 pe un drum cu ocolișuri.",
+      "en": "Counting from 1 to 6 along a winding way."
+    },
+    "newConcept": {
+      "ro": "Tot ce s-a învățat până acum, într-o singură grădină: pietre, numere străine, inimă și cadou.",
+      "en": "Everything so far in one garden: rocks, other numbers, a heart and a gift."
+    },
+    "buildsOn": {
+      "ro": "Frunzele până la 6, pietrele și cadoul din nivelurile de dinainte.",
+      "en": "Leaves up to 6, the rocks and the gift of the levels before."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Mănâncă frunzele de la unu la șase. Ocolește-l pe opt!",
+      "en": "Eat the leaves from one to six. Go around eight!"
+    },
+    "voice": "grd-12.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "pad:right",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 10000
+      },
+      "text": {
+        "ro": "Opt nu e în șir. Ocolește-l pe sus.",
+        "en": "Eight is not in the row. Go around it above."
+      },
+      "voice": "grd-12.hint-1",
+      "highlight": "leaf:3"
+    },
+    {
+      "trigger": {
+        "idleMs": 20000
+      },
+      "text": {
+        "ro": "Inima de jos te apără la o lovitură.",
+        "en": "The heart below shields you from one bump."
+      },
+      "voice": "grd-12.hint-2",
+      "highlight": "item:1"
+    }
+  ],
+  "success": {
+    "voice": "grd.success",
+    "sticker": "sunflower/mint"
+  },
+  "config": {
+    "theme": "forest-edge",
+    "cols": 9,
+    "rows": 6,
+    "rocks": [
+      {
+        "col": 4,
+        "row": 2
+      },
+      {
+        "col": 4,
+        "row": 3
+      },
+      {
+        "col": 0,
+        "row": 5
+      },
+      {
+        "col": 8,
+        "row": 0
+      }
+    ],
+    "start": {
+      "col": 1,
+      "row": 1,
+      "dir": "right",
+      "length": 2
+    },
+    "targets": [
+      {
+        "col": 4,
+        "row": 1,
+        "label": "1"
+      },
+      {
+        "col": 7,
+        "row": 1,
+        "label": "2"
+      },
+      {
+        "col": 7,
+        "row": 5,
+        "label": "3"
+      },
+      {
+        "col": 4,
+        "row": 5,
+        "label": "4"
+      },
+      {
+        "col": 1,
+        "row": 4,
+        "label": "5"
+      },
+      {
+        "col": 1,
+        "row": 2,
+        "label": "6"
+      }
+    ],
+    "decoys": [
+      {
+        "col": 3,
+        "row": 5,
+        "label": "8"
+      }
+    ],
+    "items": [
+      {
+        "col": 6,
+        "row": 1,
+        "kind": "gift",
+        "gift": "snail"
+      },
+      {
+        "col": 5,
+        "row": 5,
+        "kind": "heart"
+      }
+    ],
+    "speed": "slow",
+    "hearts": 1,
+    "grow": true
+  },
+  "verified": {
+    "steps": 19,
+    "turns": 5,
+    "route": "R6 D4 L3 U1 L3 U2"
+  }
+}

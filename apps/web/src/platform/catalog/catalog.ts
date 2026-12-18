@@ -38,7 +38,20 @@ export const games: GameDefinition[] = Object.values(files)
   .map((m) => gameSchema.parse(m.default) as GameDefinition)
   .sort((a, b) => a.order - b.order);
 
-export const levelIndex: LevelIndexEntry[] = indexJson as LevelIndexEntry[];
+/**
+ * The level index. Its titles are apart (titles.generated.json, D-121): the landing needs none, so they load with the
+ * screens behind it (router.tsx, the command palette) through `loadLevelTitles()`, which fills `title` on every entry.
+ * A screen that shows titles is only reached after that has resolved.
+ */
+export const levelIndex: LevelIndexEntry[] = (indexJson as Array<Omit<LevelIndexEntry, 'title'>>).map((l) => ({ ...l, title: { ro: '', en: '' } }));
+let titles: Promise<void> | null = null;
+export function loadLevelTitles(): Promise<void> {
+  titles ??= import('@/content/levels/titles.generated.json').then((m) => {
+    const all = (m.default ?? m) as Record<string, { ro: string; en: string }>;
+    for (const l of levelIndex) if (all[l.id]) l.title = all[l.id]!;
+  });
+  return titles;
+}
 
 export const getGame = (id: string): GameDefinition | undefined => games.find((g) => g.id === id);
 export const getLevel = (id: string): LevelIndexEntry | undefined => levelIndex.find((l) => l.id === id);

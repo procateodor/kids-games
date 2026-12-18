@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "sil-28",
+  "gameId": "cuvintele-ilincai",
+  "engine": "syllable-words",
+  "order": 27,
+  "access": "plus",
+  "title": {
+    "ro": "Foarfecele și mașinuța",
+    "en": "Scissors and the toy car"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2"
+  ],
+  "subject": "limba-romana",
+  "competencies": [
+    {
+      "ref": "ro.clr.c1.1.3",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.clr.c2.1.3",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul desparte în silabe un cuvânt de patru silabe.",
+      "en": "The child splits a four-syllable word into syllables."
+    },
+    "newConcept": {
+      "ro": "Despărțirea unui cuvânt lung.",
+      "en": "Splitting a long word."
+    },
+    "buildsOn": {
+      "ro": "Despărțirea în silabe a cuvintelor de trei silabe.",
+      "en": "Splitting three-syllable words into syllables."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Taie cuvântul în silabe, apoi apasă „Citește!”.",
+      "en": "Cut the word into syllables, then press “Read!”."
+    },
+    "voice": "sil-28.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 20000
+      },
+      "text": {
+        "ro": "Spune rar: ma-și-nu-ță. Unde te oprești?",
+        "en": "Say it slowly: ma-shi-nu-tsa. Where do you pause?"
+      },
+      "voice": "sil-28.hint-1",
+      "highlight": "gap:1"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Fiecare bucată are două litere.",
+        "en": "Each piece has two letters."
+      },
+      "voice": "sil-28.hint-2",
+      "highlight": "gap:1"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Prima tăietură e după MA.",
+        "en": "The first cut comes after MA."
+      },
+      "voice": "sil-28.hint-3",
+      "highlight": "gap:1"
+    }
+  ],
+  "success": {
+    "voice": "sil.success",
+    "sticker": "slate/sun"
+  },
+  "config": {
+    "theme": "sunset",
+    "case": "upper",
+    "task": {
+      "mode": "split",
+      "word": {
+        "id": "masinuta",
+        "syllables": [
+          "MA",
+          "ȘI",
+          "NU",
+          "ȚĂ"
+        ],
+        "picture": "masinuta"
+      }
+    }
+  },
+  "verified": {
+    "words": [
+      "MAȘINUȚĂ"
+    ],
+    "syllables": [
+      4
+    ]
+  }
+}

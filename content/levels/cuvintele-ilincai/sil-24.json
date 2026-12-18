@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "id": "sil-24",
+  "gameId": "cuvintele-ilincai",
+  "engine": "syllable-words",
+  "order": 20,
+  "access": "free",
+  "title": {
+    "ro": "Laleaua și leagănul",
+    "en": "The tulip and the swing"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1"
+  ],
+  "subject": "limba-romana",
+  "competencies": [
+    {
+      "ref": "ro.clr.c1.1.3",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.clr.c1.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul formează și citește singur două cuvinte legate.",
+      "en": "The child makes and reads two linked words on their own."
+    },
+    "newConcept": {
+      "ro": "Lanțul de cuvinte, citit la cerere.",
+      "en": "The word chain, read on request."
+    },
+    "buildsOn": {
+      "ro": "Lanțul de cuvinte.",
+      "en": "The word chain."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Fă „lalea”, apoi „leagăn”. Apasă „Citește!” după fiecare.",
+      "en": "Make “lalea”, then “leagan”. Press “Read!” after each one."
+    },
+    "voice": "sil-24.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 20000
+      },
+      "text": {
+        "ro": "La-lea… lea-găn! Silaba LEA le leagă.",
+        "en": "La-lea… lea-gan! The syllable LEA links them."
+      },
+      "voice": "sil-24.hint-1",
+      "highlight": "mascot"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Ascultă prima silabă și caut-o printre frunze.",
+        "en": "Listen to the first syllable and find it among the leaves."
+      },
+      "voice": "sil-24.hint-2",
+      "highlight": "slot:0"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "LEA are trei litere: L, E, A.",
+        "en": "LEA has three letters: L, E, A."
+      },
+      "voice": "sil-24.hint-3",
+      "highlight": "read"
+    }
+  ],
+  "success": {
+    "voice": "sil.success",
+    "sticker": "storybook/mint"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "case": "upper",
+    "task": {
+      "mode": "chain",
+      "words": [
+        {
+          "id": "lalea",
+          "syllables": [
+            "LA",
+            "LEA"
+          ],
+          "picture": "lalea"
+        },
+        {
+          "id": "leagan",
+          "syllables": [
+            "LEA",
+            "GĂN"
+          ],
+          "picture": "leagan"
+        }
+      ],
+      "tray": [
+        "LEA",
+        "LA",
+        "GĂN",
+        "LE",
+        "GAN"
+      ],
+      "checking": "on-request"
+    }
+  },
+  "verified": {
+    "words": [
+      "LALEA",
+      "LEAGĂN"
+    ],
+    "syllables": [
+      2,
+      2
+    ]
+  }
+}

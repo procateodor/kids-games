@@ -17,7 +17,7 @@ it('loads every game file, in order, and the level index of all of them', () => 
   expect(games.map((g) => g.order)).toEqual([...games.map((g) => g.order)].sort((a, b) => a - b));
   expect(levelIndex).toHaveLength(games.reduce((n, g) => n + levelsOf(g.id).length, 0));
   for (const g of games) expect(levelsOf(g.id).map((l) => l.order)).toEqual(Array.from({ length: levelsOf(g.id).length }, (_, i) => i + 1));
-  expect(levelsOf(nav.id)).toHaveLength(15);
+  expect(levelsOf(nav.id)).toHaveLength(31);
 });
 
 describe('filterGames', () => {
@@ -41,14 +41,18 @@ it('availableGrades lists only grades with levels (no clasa a IV-a)', () => {
   expect(availableGrades(extra)).toContain('clasa-4');
 });
 
-it('bandOf follows fromOrder, so a sixteenth level joins the last band', () => {
-  expect(bandOf(nav, 1)).toBe(0);
-  expect(bandOf(nav, 8)).toBe(0);
-  expect(bandOf(nav, 9)).toBe(1);
-  expect(bandOf(nav, 16)).toBe(1);
-  expect(bandOf(bal, 8)).toBe(1);
-  expect(levelsOfBand(nav, 0)).toHaveLength(8);
-  expect(levelsOfBand(bal, 1)).toHaveLength(8);
+it('bandOf follows fromOrder, so a level past the last one joins the last band', () => {
+  for (const g of [nav, bal]) {
+    g.bands.forEach((b, i) => {
+      expect(bandOf(g, b.fromOrder)).toBe(i);
+      if (i > 0) expect(bandOf(g, b.fromOrder - 1)).toBe(i - 1);
+      const next = g.bands[i + 1]?.fromOrder ?? levelsOf(g.id).length + 1;
+      expect(levelsOfBand(g, i)).toHaveLength(next - b.fromOrder);
+    });
+    expect(bandOf(g, 99)).toBe(g.bands.length - 1);
+  }
+  // the stretches of D-120: five to six levels each
+  for (const g of [nav, bal]) g.bands.forEach((_, i) => expect(levelsOfBand(g, i).length).toBeGreaterThanOrEqual(5));
 });
 
 const rec = (levelId: string, outcome: AttemptRecord['outcome'], i: number): AttemptRecord => ({
@@ -81,22 +85,22 @@ describe('suggestedNext (doc 10 §5.4)', () => {
     expect(suggestedNext(stateOf(['nav-09', 'completed'], ['nav-10', 'completed'], ['nav-03', 'abandoned']), levelIndex, G)).toBe('nav-11');
   });
   it('step 4 inside a band when everything is completed', () => {
-    const all = Array.from({ length: 8 }, (_, i) => [`nav-0${i + 1}`, 'completed'] as [string, 'completed']);
-    expect(suggestedNext(stateOf(...all), levelIndex, G, { ageBand: '3-6' })).toBe('nav-08');
+    const all = levelsOf(G).filter((l) => l.ageBand === '3-6').map((l) => [l.id, 'completed'] as [string, 'completed']);
+    expect(suggestedNext(stateOf(...all), levelIndex, G, { ageBand: '3-6' })).toBe('nav-23');   // the last 3–6 level, played 16th
   });
   it('step 2: after a jump ahead, back to the band the child has been playing (tie: the earlier band)', () => {
     // level 1, then the finale: the 3–6 levels 2–8 are still open, so level 2, not level 9 (review round 1)
-    expect(suggestedNext(stateOf(['nav-01', 'completed'], ['nav-15', 'completed']), levelIndex, G)).toBe('nav-02');
+    expect(suggestedNext(stateOf(['nav-01', 'completed'], ['nav-31', 'completed']), levelIndex, G)).toBe('nav-02');
     // most plays in the older band: its first open level
-    expect(suggestedNext(stateOf(['nav-01', 'completed'], ['nav-10', 'completed'], ['nav-11', 'abandoned'], ['nav-15', 'completed']), levelIndex, G)).toBe('nav-09');
+    expect(suggestedNext(stateOf(['nav-01', 'completed'], ['nav-10', 'completed'], ['nav-11', 'abandoned'], ['nav-31', 'completed']), levelIndex, G)).toBe('nav-09');
     // the band the child plays is complete: the first open level anywhere (step 3)
-    const young = Array.from({ length: 8 }, (_, i) => [`nav-0${i + 1}`, 'completed'] as [string, 'completed']);
-    expect(suggestedNext(stateOf(...young, ['nav-15', 'completed']), levelIndex, G)).toBe('nav-09');
+    const young = levelsOf(G).filter((l) => l.ageBand === '3-6').map((l) => [l.id, 'completed'] as [string, 'completed']);
+    expect(suggestedNext(stateOf(...young, ['nav-31', 'completed']), levelIndex, G)).toBe('nav-09');
   });
   it('step 2: first uncompleted level of the band being played', () => {
-    // nav-14 („Săgeata care repetă”) is played 13th since levels 13 and 14 swapped places (D-102)
-    expect(suggestedNext(stateOf(['nav-11', 'completed'], ['nav-12', 'completed'], ['nav-12', 'abandoned']), levelIndex, G)).toBe('nav-14');
-    expect(suggestedNext(stateOf(['nav-15', 'completed']), levelIndex, G)).toBe('nav-09');
+    // nav-12 is played 20th and ends its stretch's run up to the boss, nav-24 (D-120)
+    expect(suggestedNext(stateOf(['nav-11', 'completed'], ['nav-12', 'completed'], ['nav-12', 'abandoned']), levelIndex, G)).toBe('nav-24');
+    expect(suggestedNext(stateOf(['nav-31', 'completed']), levelIndex, G)).toBe('nav-09');   // only the finale: the first open level of its age group
   });
   it('skips levels that are not playable', () => {
     expect(suggestedNext(stateOf(['nav-04', 'completed']), levelIndex, G, { isPlayable: (id) => id !== 'nav-05' })).toBe('nav-06');
@@ -115,7 +119,7 @@ describe('quickLaunchTarget (doc 04 §B)', () => {
   it('other combinations: the first matching uncompleted level, or the last matching one', () => {
     expect(quickLaunchTarget(emptyProgress(), levelIndex, G, { ...NO_FILTERS, competency: 'ro.mem.c1.1.6' })).toBe('bal-10');
     const s = stateOf(['bal-10', 'completed'], ['bal-12', 'completed'], ['bal-14', 'completed'], ['bal-15', 'completed']);
-    expect(quickLaunchTarget(s, levelIndex, G, { ...NO_FILTERS, competency: 'ro.mem.c1.1.6' })).toBe('bal-15');
+    expect(quickLaunchTarget(s, levelIndex, G, { ...NO_FILTERS, competency: 'ro.mem.c1.1.6' })).toBe('bal-21');   // bal-21 trains it too (D-120)
   });
 });
 

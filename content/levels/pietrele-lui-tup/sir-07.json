@@ -3,7 +3,7 @@
   "id": "sir-07",
   "gameId": "pietrele-lui-tup",
   "engine": "number-path",
-  "order": 7,
+  "order": 9,
   "access": "plus",
   "title": {
     "ro": "Înapoi acasă",

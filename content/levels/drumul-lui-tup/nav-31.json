@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-31",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 31,
+  "access": "plus",
+  "title": {
+    "ro": "Grădina de la apus",
+    "en": "The sunset garden"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-2",
+    "clasa-3"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.c2.2.1",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c2.1.5",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mat.c3.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 5,
+  "pedagogy": {
+    "objective": {
+      "ro": "Sinteză: alunecare, cheie și poartă, ariciul și săgeți cu repetare, într-un plan de opt locuri.",
+      "en": "Synthesis: sliding, the key and the gate, the hedgehog and repeating arrows, in an eight-place plan."
+    },
+    "newConcept": {
+      "ro": "— (sinteză, fără concept nou).",
+      "en": "— (synthesis, no new concept)."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 26–30.",
+      "en": "Levels 26–30."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Alunecă la cheie, ferește-te de arici și deschide poarta!",
+      "en": "Slide to the key, dodge the hedgehog and open the gate!"
+    },
+    "voice": "nav-31.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Băltoaca din dreapta te duce la cheie.",
+        "en": "The puddle on the right takes you to the key."
+      },
+      "voice": "nav-31.hint-1",
+      "highlight": "key"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Dacă ariciul îți iese în cale, adaugă un pas înainte și unul înapoi.",
+        "en": "If the hedgehog gets in the way, add a step there and back."
+      },
+      "voice": "nav-31.hint-2",
+      "highlight": "hedgehog:0"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.carrot",
+    "sticker": "garden-gate/mint"
+  },
+  "config": {
+    "theme": "sunset",
+    "map": [
+      "B.#SPPK",
+      ".......",
+      "#D#####",
+      "BGB...."
+    ],
+    "control": {
+      "mode": "program",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 2
+        },
+        {
+          "dir": "left",
+          "times": 2
+        },
+        {
+          "dir": "left",
+          "times": 3
+        }
+      ],
+      "slots": 8,
+      "speakDirections": false
+    },
+    "rules": {
+      "collectAllBeforeGoal": false
+    },
+    "hedgehogs": [
+      {
+        "route": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "verified": {
+    "minCommands": 7,
+    "hops": 9,
+    "optimalSolutions": 3,
+    "example": [
+      "down",
+      "up",
+      "right",
+      "left",
+      "down",
+      "left*2",
+      "down*2"
+    ]
+  }
+}

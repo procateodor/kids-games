@@ -87,7 +87,10 @@ test('keyboard only: nav-01 from the game page to the success overlay', async ({
   await act(page, () => page.keyboard.press('Enter'));
   await act(page, () => page.keyboard.press('Enter'));
   await success(page);
-  await expect(page.getByTestId('success-overlay').locator(':focus')).toHaveCount(1);
+  // the dialog takes focus, never a button on its own (D-122); Tab reaches „Mai departe” first
+  await expect(page.getByTestId('success-overlay')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('success-primary')).toBeFocused();
 });
 
 test('keyboard only: bal-01 from the game page to the success overlay', async ({ page }) => {
@@ -98,5 +101,8 @@ test('keyboard only: bal-01 from the game page to the success overlay', async ({
   await expect(page.getByTestId('item-T1')).toHaveAttribute('data-state', 'selected');
   await act(page, () => page.keyboard.press('ArrowRight'));
   await success(page);
-  await expect(page.getByTestId('success-overlay').locator(':focus')).toHaveCount(1);
+  // the dialog takes focus, never a button on its own (D-122); Tab reaches „Mai departe” first
+  await expect(page.getByTestId('success-overlay')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('success-primary')).toBeFocused();
 });

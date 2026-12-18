@@ -3,7 +3,7 @@
   "id": "bal-05",
   "gameId": "balanta-lui-martinel",
   "engine": "number-balance",
-  "order": 5,
+  "order": 8,
   "access": "plus",
   "title": {
     "ro": "Cubul cu numărul 3",

@@ -3,8 +3,8 @@
   "title": { "ro": "Cuvintele Ilincăi", "en": "Ilinca’s Words" },
   "tagline": { "ro": "Bate din palme, pune silabele în ordine și ajut-o pe Ilinca să crească.",
                "en": "Clap the Romanian syllables, put them in order and help Ilinca grow." },
-  "description": { "ro": "Copiii bat din palme silabele unui cuvânt, găsesc cuvântul care începe cu o silabă, fac cuvinte din frunze cu silabe și despart cuvintele în silabe. Fiecare silabă e o bucată din omida Ilinca.",
-                   "en": "Children clap the syllables of a word, find the word that starts with a syllable, build words from syllable leaves and split words into syllables. Every syllable is one segment of Ilinca the caterpillar. The words and syllables are Romanian: this game teaches reading in Romanian." },
+  "description": { "ro": "Copiii bat din palme silabele unui cuvânt, găsesc cuvântul care începe sau se termină cu o silabă și pe cel cu alt număr de silabe, fac cuvinte și lanțuri de cuvinte din frunze cu silabe și despart cuvintele în silabe. Fiecare silabă e o bucată din omida Ilinca.",
+                   "en": "Children clap the syllables of a word, find the word that starts or ends with a syllable and the one with a different number of syllables, build words and word chains from syllable leaves and split words into syllables. Every syllable is one segment of Ilinca the caterpillar. The words and syllables are Romanian: this game teaches reading in Romanian." },
   "seo": {
     "title": { "ro": "Cuvintele Ilincăi: joc cu silabe pentru copii | Poiana",
                "en": "Ilinca’s Words: a syllables game for children | Poiana" },
@@ -14,8 +14,11 @@
   "cover": { "background": "--retry-tint", "accent": "--apple-500" },
   "subjects": ["limba-romana"],
   "bands": [
-    { "ageBand": "3-6",  "label": { "ro": "Bat din palme silabele", "en": "I clap the syllables" }, "fromOrder": 1 },
-    { "ageBand": "7-10", "label": { "ro": "Fac și citesc cuvinte", "en": "I build and read words" }, "fromOrder": 8 }
+    { "ageBand": "3-6",  "label": { "ro": "Lângă gard", "en": "By the fence" }, "fromOrder": 1 },
+    { "ageBand": "3-6",  "label": { "ro": "Straturile cu flori", "en": "The flower beds" }, "fromOrder": 7 },
+    { "ageBand": "7-10", "label": { "ro": "Sub măr", "en": "Under the apple tree" }, "fromOrder": 13 },
+    { "ageBand": "7-10", "label": { "ro": "Lângă fântână", "en": "By the well" }, "fromOrder": 19 },
+    { "ageBand": "7-10", "label": { "ro": "Grădina la apus", "en": "The garden at sunset" }, "fromOrder": 25 }
   ],
   "classroomIdeas": [
     { "ro": "Până apare vocea Ilincăi, citiți cu voce tare cuvântul și silabele, rar, odată cu clasa.", "en": "Until Ilinca’s voice is recorded, read the word and its syllables aloud, slowly, with the class." },

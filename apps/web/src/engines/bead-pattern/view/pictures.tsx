@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { SlabShape } from '@/engine-kit/art/Slab';
 import css from './Scene.module.css';
 
 /*
@@ -96,13 +97,15 @@ const ART: Record<string, () => ReactNode> = {
   apples: () => <Tree apples />,
 };
 
-/** A story picture on its card. */
+/** A story picture on its card: a thin slab (D-120), cream on a wooden edge, lit from the top left. */
 export function Picture({ name }: { name: string }) {
   const Art = ART[name] ?? ART.egg!;
   return (
     <svg className={css.card} viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true" focusable="false" data-picture={name}>
-      <rect className={css.cardFace} x="3" y="3" width="94" height="94" rx="12" />
-      <rect className={css.cardInner} x="9" y="9" width="82" height="82" rx="8" />
+      <SlabShape x={3} y={2} width={94} height={97} r={12} face="--cream-50" edge="--wood-400" depth={6} flat>
+        <rect className={css.cardFace} x="3" y="2" width="94" height="91" rx="12" />
+      </SlabShape>
+      <rect className={css.cardInner} x="9" y="8" width="82" height="80" rx="8" />
       <Art />
     </svg>
   );

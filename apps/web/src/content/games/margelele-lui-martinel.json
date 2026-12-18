@@ -14,8 +14,12 @@
   "cover": { "background": "--violet-100", "accent": "--violet-500" },
   "subjects": ["modele-secvente"],
   "bands": [
-    { "ageBand": "3-6",  "label": { "ro": "Văd ce se repetă", "en": "I see what repeats" }, "fromOrder": 1 },
-    { "ageBand": "7-10", "label": { "ro": "Continui și corectez", "en": "I continue and correct" }, "fromOrder": 8 }
+    { "ageBand": "3-6",  "label": { "ro": "Taraba dimineața", "en": "The morning stall" }, "fromOrder": 1 },
+    { "ageBand": "3-6",  "label": { "ro": "Lacul oglinzii", "en": "The mirror pond" }, "fromOrder": 6 },
+    { "ageBand": "3-6",  "label": { "ro": "Livada înflorită", "en": "The orchard in bloom" }, "fromOrder": 11 },
+    { "ageBand": "7-10", "label": { "ro": "Târgul de primăvară", "en": "The spring fair" }, "fromOrder": 16 },
+    { "ageBand": "7-10", "label": { "ro": "Atelierul cu oglinzi", "en": "The mirror workshop" }, "fromOrder": 21 },
+    { "ageBand": "7-10", "label": { "ro": "Dealul mărțișoarelor", "en": "The spring-charm hill" }, "fromOrder": 26 }
   ],
   "classroomIdeas": [
     { "ro": "Ce parte a șiragului se repetă? Arătați-o cu mâna.", "en": "Which part of the string repeats? Point to it." },

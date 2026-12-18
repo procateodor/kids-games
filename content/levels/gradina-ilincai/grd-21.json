@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "id": "grd-21",
+  "gameId": "gradina-ilincai",
+  "engine": "garden-crawl",
+  "order": 21,
+  "access": "plus",
+  "title": {
+    "ro": "Zece, douăzeci… o sută!",
+    "en": "Ten, twenty… a hundred!"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.1.5",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.c2.1.5",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Numărarea din zece în zece până la o sută și mai departe.",
+      "en": "Counting in tens up to a hundred and beyond."
+    },
+    "newConcept": {
+      "ro": "Un nivel bonus: o grădină fără sfârșit plină de cadouri.",
+      "en": "A bonus level: an endless garden full of gifts."
+    },
+    "buildsOn": {
+      "ro": "Numărarea din zece în zece până la 60.",
+      "en": "Counting in tens up to 60."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Zece, douăzeci, treizeci… Ajungi până la o sută?",
+      "en": "Ten, twenty, thirty… Can you reach a hundred?"
+    },
+    "voice": "grd-21.intro"
+  },
+  "demo": {
+    "kind": "ghost-tap",
+    "target": "pad:right",
+    "repeat": 1
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Adaugă zece: după cincizeci vine șaizeci.",
+        "en": "Add ten: after fifty comes sixty."
+      },
+      "voice": "grd-21.hint-1",
+      "highlight": "leaf:0"
+    }
+  ],
+  "success": {
+    "voice": "grd.success",
+    "sticker": "watering-can/sun"
+  },
+  "config": {
+    "theme": "sunset",
+    "cols": 18,
+    "rows": 11,
+    "rocks": [
+      {
+        "col": 6,
+        "row": 2
+      },
+      {
+        "col": 6,
+        "row": 8
+      },
+      {
+        "col": 11,
+        "row": 2
+      },
+      {
+        "col": 11,
+        "row": 8
+      },
+      {
+        "col": 15,
+        "row": 5
+      }
+    ],
+    "start": {
+      "col": 2,
+      "row": 5,
+      "dir": "right",
+      "length": 3
+    },
+    "targets": [],
+    "decoys": [],
+    "items": [],
+    "speed": "normal",
+    "hearts": 2,
+    "grow": true,
+    "endless": {
+      "from": 10,
+      "step": 10,
+      "goal": 10,
+      "seed": 1010,
+      "itemEvery": 2
+    }
+  },
+  "verified": {
+    "steps": 100,
+    "turns": 17,
+    "route": "U1 R9 D3 L11 D2 R13 U9 L6 D10 R6 U10 R1 D3 R2 D1 L11 U2"
+  }
+}

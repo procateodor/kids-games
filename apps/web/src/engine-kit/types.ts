@@ -94,6 +94,8 @@ export interface SceneProps<C, S, A, E extends EngineEventBase> {
   busy: boolean;
   dispatch(action: A): void;
   registerDirector(play: (event: Emitted<S, E>, signal: AbortSignal) => Promise<void>): void;
+  /** The child's own best on this level so far (D-119 `record`), if the engine keeps one; never anyone else's. */
+  personalBest?: number;
 }
 
 /** Everything that runs without a browser. Exported from `logic/index.ts`. */
@@ -108,6 +110,9 @@ export interface EngineLogic<C, S, A, E extends EngineEventBase> {
   describe(state: S, config: C, locale: Locale): string;
   audio(config: C): { sfx: string[]; voice: string[] };
   anchorPattern: RegExp;
+  /** Optional (D-119): a personal record this attempt reached, such as the endless garden's furthest count; the
+   *  child's own best per level is kept on the device (platform/progression). Never a score shown against others. */
+  record?(state: S, config: C): number | undefined;
 }
 
 /** `src/engines/<id>/index.ts` default-exports this: `{ ...logic, Scene }`. */

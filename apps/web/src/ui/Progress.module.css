@@ -4,18 +4,6 @@
 .dot[data-state='current'] { background: var(--dot-current); width: 16px; height: 16px; }
 .stage { gap: 8px; }
 
-/* Stepping stones (D-102): a little irregular, lit from the top; the current one bigger, with a light ring. */
-.stones { gap: 6px; }
-.stones .dot { position: relative; display: grid; place-items: center; width: 20px; height: 16px;
-  border-radius: 52% 48% 46% 54% / 58% 56% 44% 42%; background: var(--progress-track);
-  box-shadow: inset 0 -3px 0 var(--plate-edge), inset 0 2px 0 var(--highlight); }
-.stones .dot:nth-child(even) { border-radius: 46% 54% 52% 48% / 54% 58% 42% 46%; }
-.stones .dot[data-state='done'] { background: var(--dot-done); }
-.stones .dot[data-state='current'] { width: 28px; height: 22px; background: var(--dot-current); box-shadow: inset 0 -3px 0 var(--plate-edge), inset 0 2px 0 var(--highlight), 0 0 0 3px var(--surface-card); }
-.mark { display: grid; place-items: center; width: 140%; aspect-ratio: 1; pointer-events: none; }
-.mark > * { width: 100%; height: 100%; }
-:global(html[data-theme='contrast']) .stones .dot { box-shadow: inset 0 0 0 2px var(--border-strong); }
-
 /* The bar (D-109): a 12 px sunken track (a soft inner shadow on top) and a rounded fill with a light top band. */
 .row { display: inline-flex; align-items: center; gap: var(--space-3); width: 100%; }
 .row .bar { flex: 1; }

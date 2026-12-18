@@ -226,5 +226,8 @@
       "classroomOn": "Turn classroom mode on",
       "classroomOff": "Turn classroom mode off"
     }
+  },
+  "records": {
+    "new": "New personal best: {{count}}!"
   }
 }

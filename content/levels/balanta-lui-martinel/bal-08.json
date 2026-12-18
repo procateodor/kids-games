@@ -3,7 +3,7 @@
   "id": "bal-08",
   "gameId": "balanta-lui-martinel",
   "engine": "number-balance",
-  "order": 8,
+  "order": 13,
   "access": "free",
   "title": {
     "ro": "Două cuburi fac cinci",

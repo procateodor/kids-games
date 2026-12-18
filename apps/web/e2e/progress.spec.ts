@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { level, openLevel, playNavScript, success } from './support/play';
 import { seriousViolations as axe } from './support/axe';
-import { LEVELS } from './support/catalog';
+import { GAME_IDS, LEVELS } from './support/catalog';
 
 /**
  * Phase 10 (doc 13): finishing a level leaves its sticker in the album and its row in the report; the CSV parses
@@ -44,6 +44,27 @@ test('empty album and report on a fresh device', async ({ page }) => {
   expect(await axe(page)).toEqual([]);
 });
 
+test('a first-try solve: 3 stars on the trail, counted on the games page, today\'s quests there too (D-119)', async ({ page }) => {
+  test.setTimeout(90_000);
+  await welcomed(page);
+  await page.goto('/jocuri/');
+  await expect(page.getByTestId('quest-board')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Ce ai adunat' })).toHaveCount(0);   // nothing collected yet: no counters
+  await openLevel(page, NAV, 'nav-01');
+  await playNavScript(page, navScript('nav-01'));
+  await success(page);
+
+  await page.goto('/jocuri/');
+  const collected = page.getByRole('list', { name: 'Ce ai adunat' });
+  await expect(collected).toContainText('3 stele');
+  await expect(collected).toContainText('1 nivel rezolvat');
+  await expect(page.getByTestId('quest-board').getByRole('listitem')).toHaveCount(3);
+  expect(await axe(page)).toEqual([]);
+
+  await openLevel(page, NAV, 'nav-02');
+  await expect(page.getByRole('img', { name: /^Nivelul 2 din \d+, 1 rezolvate, 3 stele$/ })).toBeVisible();
+});
+
 test('complete nav-01 → sticker in the album, row in the report, CSV parses, reset empties everything', async ({ page }) => {
   test.setTimeout(90_000);
   await welcomed(page);
@@ -66,7 +87,8 @@ test('complete nav-01 → sticker in the album, row in the report, CSV parses, r
   // …and besides those counts the only numbers in the album are the level numbers of empty slots
   const text = (await page.locator('main').innerText()).replace(/\d+\/\d+/g, '').replace(/\d+ din \d+ abțibild\w*/g, '');
   const numbers = text.match(/\d+/g) ?? [];
-  expect(numbers.filter((n) => n !== '1').every((n) => Number(n) >= 2 && Number(n) <= 15)).toBe(true);
+  const most = Math.max(...GAME_IDS.map((g) => LEVELS.filter((l) => l.gameId === g).length));
+  expect(numbers.filter((n) => n !== '1').every((n) => Number(n) >= 2 && Number(n) <= most)).toBe(true);
 
   await page.goto('/progres');
   await expect(page.getByRole('heading', { level: 1, name: 'Progresul copilului' })).toBeVisible();
@@ -76,7 +98,7 @@ test('complete nav-01 → sticker in the album, row in the report, CSV parses, r
   await expect(page.getByTestId('report-row-nav-01')).toContainText('Terminat');
   await expect(page.getByTestId('trouble-list')).toContainText('Niciun nivel nu a ridicat probleme până acum.');
   await expect(page.getByText('Corespondența cu programa este o propunere', { exact: false }).first()).toBeVisible();
-  await expect(page.locator('main')).not.toContainText(/1 niveluri|\b20 niveluri|scor|clasament/i);
+  await expect(page.locator('main')).not.toContainText(/\b1 niveluri|\b20 niveluri|scor|clasament/i);
   await page.getByTestId('level-node-nav-02').click();
   await expect(page.getByTestId('strip-plate')).toHaveText('Nivelul 2 nu a fost jucat încă.');
   expect(await axe(page)).toEqual([]);

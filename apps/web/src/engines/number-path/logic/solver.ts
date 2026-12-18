@@ -1,15 +1,16 @@
 import type { SolveResult } from '@/engine-kit/types';
 import type { PathConfig } from '../schema';
-import { editableStones, landings, solutionsOf, stepOf } from './path';
+import { editableStones, landings, ruleOf, solutionsOf, stepOf, type FillRule } from './path';
 import type { PathAction } from './types';
 
-export type FillFacts = { step: number; answers: number[] };
+export type FillFacts = { step: number; answers: number[] } | { rule: Exclude<FillRule, 'step'>; answers: number[] };
 export type JumpFacts = { solutions: number[]; hops: Record<string, number> };
 
 /**
  * Fill: places the right tile on every hidden stone and decoy, in stone order (then „Sari!” when checking is on
- * request); facts `{ step, answers }`. Jump: tries every jump size; facts `{ solutions, hops }`, where `hops` counts
- * the landings of each size before it reaches or passes the carrot.
+ * request); facts `{ step, answers }`, or `{ rule, answers }` on a growing or doubling row. Jump: tries every jump
+ * size; facts `{ solutions, hops }`, where `hops` counts the landings of each size before it reaches or passes the
+ * carrot (or stops before the sleepy frog).
  */
 export function solve(config: PathConfig): SolveResult<PathAction> {
   const task = config.task;
@@ -33,6 +34,8 @@ export function solve(config: PathConfig): SolveResult<PathAction> {
     script.push({ type: 'place', tile, at });
   }
   if (task.checking === 'on-request') script.push({ type: 'check' });
-  const facts: FillFacts = { step: stepOf(task.stones), answers: editableStones(task).map((i) => task.stones[i]!) };
+  const answers = editableStones(task).map((i) => task.stones[i]!);
+  const rule = ruleOf(task);
+  const facts: FillFacts = rule === 'step' ? { step: stepOf(task.stones), answers } : { rule, answers };
   return { solvable, facts, script };
 }

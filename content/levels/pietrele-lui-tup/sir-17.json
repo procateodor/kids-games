@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-17",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 7,
+  "access": "free",
+  "title": {
+    "ro": "Două pietre vecine",
+    "en": "Two stones side by side"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Completarea a două numere vecine într-un șir de la 2 la 7.",
+      "en": "Filling in two neighbouring numbers in a row from 2 to 7."
+    },
+    "newConcept": {
+      "ro": "Două pietre lipsesc una lângă alta: numeri mai departe peste gol.",
+      "en": "Two stones are missing side by side: you count on across the gap."
+    },
+    "buildsOn": {
+      "ro": "Nivelul „Podul de dimineață”.",
+      "en": "The level “The morning bridge”."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Două pietre lipsesc una lângă alta. Care sunt?",
+      "en": "Two stones are missing side by side. Which are they?"
+    },
+    "voice": "sir-17.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Doi, trei, patru… ce vine după patru?",
+        "en": "Two, three, four… what comes after four?"
+      },
+      "voice": "sir-17.hint-1",
+      "highlight": "stone:3"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "După cinci vine șase, apoi șapte.",
+        "en": "After five comes six, then seven."
+      },
+      "voice": "sir-17.hint-2",
+      "highlight": "tile:1"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "tadpole/sun"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "hidden": [
+        3,
+        4
+      ],
+      "decoys": [],
+      "tray": [
+        6,
+        5,
+        8
+      ],
+      "show": "dots+numerals",
+      "arcs": "none",
+      "checking": "live"
+    }
+  },
+  "verified": {
+    "step": 1,
+    "answers": [
+      5,
+      6
+    ]
+  }
+}

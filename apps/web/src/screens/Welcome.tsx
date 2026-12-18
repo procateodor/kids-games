@@ -120,7 +120,7 @@ const POST = { background: 'linear-gradient(90deg, var(--wood-400) 0 40%, var(--
  * meaning: it marks the welcome as seen and opens the library; a tile opens its game's page.
  */
 export function Welcome() {
-  const { t } = useTranslation(['shell', 'common', 'library']);
+  const { t } = useTranslation(['shell', 'common']);
   const { p } = useLocale();
   const navigate = useNavigate();
   useDocumentTitle(t('common:app.title'));

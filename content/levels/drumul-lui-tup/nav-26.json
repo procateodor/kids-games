@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-26",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 25,
+  "access": "plus",
+  "title": {
+    "ro": "Morcovi pe sărite",
+    "en": "Carrots by leaps"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2",
+    "clasa-3"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.2.1",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c1.1.5",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c2.2.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul combină săgeți simple și cu repetare ca să adune doi morcovi în șase locuri.",
+      "en": "The child combines single and repeating arrows to collect two carrots in six places."
+    },
+    "newConcept": {
+      "ro": "— (exersare: repetare și morcovi de adunat).",
+      "en": "— (practice: repeats and carrots to collect)."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 20, 22 și 24.",
+      "en": "Levels 20, 22 and 24."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Adună ambii morcovi, apoi mergi acasă. Ai șase locuri!",
+      "en": "Collect both carrots, then go home. You have six places!"
+    },
+    "voice": "nav-26.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Începe cu morcovul de jos: jos ori doi.",
+        "en": "Start with the carrot below: down times two."
+      },
+      "voice": "nav-26.hint-1",
+      "highlight": "collectible:1"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Apoi, dreapta ori trei te duce sub celălalt morcov.",
+        "en": "Then right times three takes you below the other carrot."
+      },
+      "voice": "nav-26.hint-2",
+      "highlight": "command:right*3"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.burrow",
+    "sticker": "rain-boots/violet"
+  },
+  "config": {
+    "theme": "sunset",
+    "map": [
+      "S.#C..",
+      "..#.#.",
+      "C....H"
+    ],
+    "control": {
+      "mode": "program",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 2
+        },
+        {
+          "dir": "right",
+          "times": 3
+        },
+        {
+          "dir": "down",
+          "times": 2
+        }
+      ],
+      "slots": 6,
+      "speakDirections": false
+    },
+    "rules": {
+      "collectAllBeforeGoal": true
+    }
+  },
+  "verified": {
+    "minCommands": 6,
+    "hops": 11,
+    "optimalSolutions": 3,
+    "example": [
+      "down*2",
+      "right*3",
+      "up",
+      "up",
+      "right*2",
+      "down*2"
+    ]
+  }
+}

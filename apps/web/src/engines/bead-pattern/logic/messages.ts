@@ -15,6 +15,12 @@ interface Table {
   story_done: string;
   mark(at: number): string;
   left(n: number): string;
+  /** Wrong beads still on a decoy cord (D-120). */
+  wrongLeft(n: number): string;
+  /** The help's tabs (D-120): the mirror line; the shape frame and the colour frame of `layers`. */
+  mirror: string;
+  shapes: string;
+  colors: string;
 }
 
 /** The words of `describe` and of the scene's labels, one table per language (doc 19 §5.4). */
@@ -35,6 +41,10 @@ export const messages: Record<Locale, Table> = {
     story_done: 'Povestea e în ordine.',
     mark: (at) => `Locul ${at + 1} nu se potrivește.`,
     left: (n) => (n === 1 ? 'Mai e un loc gol.' : `Mai sunt ${n} locuri goale.`),
+    wrongLeft: (n) => (n === 1 ? 'O mărgea e greșită.' : `${n} mărgele sunt greșite.`),
+    mirror: 'Oglinda',
+    shapes: 'Formele',
+    colors: 'Culorile',
   },
   en: {
     shape: { circle: 'circle', square: 'square', triangle: 'triangle', star: 'star', heart: 'heart', drop: 'drop' },
@@ -52,6 +62,10 @@ export const messages: Record<Locale, Table> = {
     story_done: 'The story is in order.',
     mark: (at) => `Place ${at + 1} does not fit.`,
     left: (n) => (n === 1 ? 'One place is still empty.' : `${n} places are still empty.`),
+    wrongLeft: (n) => (n === 1 ? 'One bead is wrong.' : `${n} beads are wrong.`),
+    mirror: 'Mirror',
+    shapes: 'Shapes',
+    colors: 'Colours',
   },
 };
 

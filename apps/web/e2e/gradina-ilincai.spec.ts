@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
 import { idle, level, openLevel, success } from './support/play';
+import { LEVELS } from './support/catalog';
 
 /**
  * „Grădina Ilincăi” (D-115, D-116): level 1 by one arrow key, the shield and the curl (a bump never ends the game,
@@ -126,7 +127,7 @@ test.describe('tablet', () => {
   // „Slower animations” slows the garden's clock as well (1.6×), so a tap under a loaded machine lands before the next step.
   test.beforeEach(({ page }) => seed(page, { speed: 'slow' }));
 
-  for (let n = 1; n <= 11; n++) {
+  for (let n = 1; n <= LEVELS.filter((l) => l.gameId === 'gradina-ilincai').length; n++) {   // every level, the new ones of D-120 too
     const id = `grd-${String(n).padStart(2, '0')}`;
     test(`${id}: the verified route, tapped on the arrows`, async ({ page }) => {
       test.setTimeout(180_000);

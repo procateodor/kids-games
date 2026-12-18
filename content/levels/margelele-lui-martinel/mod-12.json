@@ -3,7 +3,7 @@
   "id": "mod-12",
   "gameId": "margelele-lui-martinel",
   "engine": "bead-pattern",
-  "order": 12,
+  "order": 23,
   "access": "plus",
   "title": {
     "ro": "Bate și tropăie",
@@ -36,8 +36,8 @@
       "en": "A rhythm is a pattern too."
     },
     "buildsOn": {
-      "ro": "Modelele cu mărgele (nivelurile 8–11).",
-      "en": "The bead patterns (levels 8–11)."
+      "ro": "Modelele cu mărgele (nivelurile 16–22).",
+      "en": "The bead patterns (levels 16–22)."
     }
   },
   "instruction": {

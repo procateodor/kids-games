@@ -28,7 +28,7 @@ const env = (grades: string[]) => ({ grades }) as unknown as LevelEnvelope;
 
 describe('number-balance lint (doc 07 §3)', () => {
   it('every shipped level is clean', () => {
-    for (let n = 1; n <= 15; n++) {
+    for (let n = 1; n <= 30; n++) {
       const id = `bal-${String(n).padStart(2, '0')}`;
       expect([id, lint(cfgOf(id), raw(id) as LevelEnvelope)]).toEqual([id, []]);
     }

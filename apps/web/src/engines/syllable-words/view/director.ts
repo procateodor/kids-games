@@ -94,16 +94,22 @@ export async function silDirector(ctx: SilCtx, e: Emitted<SilState, SilEvent>, s
       const slow = e.slow ? 1.5 : 1;
       ctx.pose('clap', 900 * e.syllables.length * slow);
       const shown: HTMLElement[] = [];
+      // odd: the card of the word being clapped lifts (or, under reduced motion, glows once) while she claps it
+      const card = e.card === undefined ? null : ctx.el(`choice:${e.card}`);
+      const lifted = card && !r ? run(card, [{ translate: '0 0' }, { translate: '0 -22px' }], 220 * k, 0, 'ease-out', 'forwards') : null;
+      if (card && r) run(card, FADE, 140);
       for (let i = 0; i < e.syllables.length && !signal.aborted; i++) {
         const b = ctx.el(`bubble:${i}`);
         if (b) { b.textContent = e.syllables[i]!; b.style.opacity = '1'; shown.push(b); }
         if (!r) run(b, [{ scale: 0.3 }, { scale: 1.15, offset: 0.5 }, { scale: 1 }], 300 * k, 0, 'ease-out');
         ctx.audio.sfx('clap');
-        if (ctx.el('seg:0') && e.syllables.length === 1) light(ctx, 0, false);
+        // first: the segment that holds the syllable (the last one, when the word must end with it) lifts
+        if (ctx.el('seg:0') && e.syllables.length === 1) { let n = 0; while (ctx.el(`seg:${n + 1}`)) n++; light(ctx, n, false); }
         await Promise.all([say(ctx, syllableVoice(e.syllables[i]!), 700 * slow, signal), wait(560 * k * slow, signal)]);
       }
-      await wait(900 * k, signal);
+      await wait((card ? 500 : 900) * k, signal);
       for (const b of shown) b.style.opacity = '0';
+      lifted?.cancel();
       return;
     }
     case 'sil/grow': {
@@ -196,6 +202,16 @@ export async function silDirector(ctx: SilCtx, e: Emitted<SilState, SilEvent>, s
       ctx.pose('cheer', 1000);
       const badge = ctx.el(`badge:${e.word}`);
       await done(r ? run(badge, [{ opacity: 0 }, { opacity: 1 }], 140) : run(badge, [{ scale: 0, rotate: '-30deg' }, { scale: 1.25, rotate: '8deg', offset: 0.6 }, { scale: 1, rotate: '0deg' }], 460 * k), signal);
+      return;
+    }
+    case 'sil/chain': {
+      // the last leaf of the word just made slides to Ilinca's first segment: the next word starts with it
+      ctx.audio.sfx('grow');
+      ctx.pose('cheer', 900);
+      await ctx.flip.play(signal, { only: (id) => id === `leaf:t${e.tile}`, transition: r ? { duration: t(140, k), ease: 'linear' } : SPRING.home });
+      if (!r) run(ctx.el('seg:0'), [{ scale: 1 }, { scale: 1.1, offset: 0.4 }, { scale: 1 }], 320 * k);
+      sparkle(ctx, ctx.centre(0));
+      await wait(220 * k, signal);
       return;
     }
     case 'sil/cut': {

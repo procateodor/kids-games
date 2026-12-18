@@ -3,7 +3,7 @@ import type { BlockedKind } from '../logic/types';
 
 /**
  * Tiles, obstacles and goals (doc 06 §7), painted in the landing's hand (D-102): units relative to a cell of size
- * c = 100 in the viewBox; light from the top right. Gradients live once in <NavDefs> (prefix `p`); the board's colours
+ * c = 100 in the viewBox; light from the top left, like every slab of the app (D-120). Gradients live once in <NavDefs> (prefix `p`); the board's colours
  * are the scene's custom properties (Scene.module.css), so the board turns to night with the colour theme.
  */
 const v = (n: string) => `var(${n})`;
@@ -14,7 +14,7 @@ export function NavDefs({ p }: { p: string }) {
       <defs>
         <linearGradient id={`${p}turf`} x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stopColor={v('--_t1')} /><stop offset="1" stopColor={v('--_t2')} /></linearGradient>
         <linearGradient id={`${p}turfAlt`} x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stopColor={v('--_a1')} /><stop offset="1" stopColor={v('--_a2')} /></linearGradient>
-        <radialGradient id={`${p}sheen`} cx="0.7" cy="0.08" r="0.7"><stop offset="0" stopColor="var(--_hi)" stopOpacity="0.5" /><stop offset="1" stopColor="var(--_hi)" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${p}sheen`} cx="0.3" cy="0.08" r="0.7"><stop offset="0" stopColor="var(--_hi)" stopOpacity="0.5" /><stop offset="1" stopColor="var(--_hi)" stopOpacity="0" /></radialGradient>
         <linearGradient id={`${p}soil`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={v('--_s1')} /><stop offset="1" stopColor={v('--_s2')} /></linearGradient>
         <radialGradient id={`${p}rock`} cx="0.62" cy="0.28" r="0.8"><stop offset="0" stopColor={v('--stone-300')} /><stop offset="0.6" stopColor={v('--stone-500')} /><stop offset="1" stopColor={v('--stone-700')} /></radialGradient>
         <radialGradient id={`${p}moss`} cx="0.6" cy="0.2"><stop offset="0" stopColor={v('--grass-400')} /><stop offset="1" stopColor={v('--grass-700')} /></radialGradient>
@@ -22,6 +22,10 @@ export function NavDefs({ p }: { p: string }) {
         <radialGradient id={`${p}water`} cx="0.4" cy="0.35" r="0.75"><stop offset="0" stopColor={v('--water-400')} /><stop offset="1" stopColor={v('--water-600')} /></radialGradient>
         <linearGradient id={`${p}carrot`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={v('--carrot-700')} /><stop offset="0.45" stopColor={v('--carrot-500')} /><stop offset="1" stopColor={v('--carrot-700')} /></linearGradient>
         <radialGradient id={`${p}mound`} cx="0.6" cy="0.25" r="0.85"><stop offset="0" stopColor={v('--earth-300')} /><stop offset="1" stopColor={v('--earth-500')} /></radialGradient>
+        <radialGradient id={`${p}puddle`} cx="0.35" cy="0.3" r="0.8"><stop offset="0" stopColor={v('--water-400')} stopOpacity="0.95" /><stop offset="1" stopColor={v('--water-600')} stopOpacity="0.9" /></radialGradient>
+        <linearGradient id={`${p}wood`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={v('--earth-300')} /><stop offset="1" stopColor={v('--earth-500')} /></linearGradient>
+        <linearGradient id={`${p}gold`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={v('--sun-300')} /><stop offset="1" stopColor={v('--sun-600')} /></linearGradient>
+        <radialGradient id={`${p}spines`} cx="0.35" cy="0.25" r="0.85"><stop offset="0" stopColor={v('--earth-500')} /><stop offset="1" stopColor={v('--earth-700')} /></radialGradient>
         <radialGradient id={`${p}trail`}><stop offset="0" stopColor={v('--earth-300')} stopOpacity="0.85" /><stop offset="0.7" stopColor={v('--earth-300')} stopOpacity="0.6" /><stop offset="1" stopColor={v('--earth-300')} stopOpacity="0" /></radialGradient>
       </defs>
     </svg>
@@ -143,6 +147,79 @@ export function TrailArt({ p, turn }: { p: string; turn: number }) {
     <svg viewBox="0 0 100 60" width="100%" height="100%" aria-hidden="true">
       <ellipse cx="50" cy="30" rx="46" ry="26" fill={`url(#${p}trail)`} transform={`rotate(${turn} 50 30)`} />
       <path d="M30 30a3 3 0 1 0 0.1 0M58 22a2.4 2.4 0 1 0 0.1 0M66 38a2 2 0 1 0 0.1 0" fill={v('--earth-500')} opacity="0.55" />
+    </svg>
+  );
+}
+
+/**
+ * A slippery puddle on a turf tile (D-120): shallow water with a bright rim and two ripples. Țup slides across it to the
+ * next dry tile. Drawn over the tile's face (the 0…88 band of TileArt's viewBox).
+ */
+export function PuddleArt({ p }: { p: string }) {
+  return (
+    <svg viewBox="0 0 100 100" width="100%" height="100%" overflow="visible" aria-hidden="true" data-puddle="">
+      <path d="M14 46c0-16 14-26 34-26 22 0 38 8 38 24s-14 30-38 30C26 74 14 62 14 46z" fill="var(--_s1)" opacity="0.55" />
+      <path d="M16 44c0-14 13-22 32-22 20 0 36 7 36 21s-13 27-36 27C28 70 16 58 16 44z" fill={`url(#${p}puddle)`} />
+      <path d="M28 36 Q40 28 56 30" stroke={v('--white')} strokeWidth="4" fill="none" strokeLinecap="round" opacity="0.65" />
+      <ellipse cx="60" cy="50" rx="12" ry="5" fill="none" stroke={v('--white')} strokeWidth="2.4" opacity="0.5" />
+      <ellipse cx="60" cy="50" rx="5" ry="2" fill="none" stroke={v('--white')} strokeWidth="2" opacity="0.5" />
+    </svg>
+  );
+}
+
+/**
+ * A wooden garden gate between two posts (D-120). Closed it stops Țup like a bush; `open` (Țup has the key) swings the
+ * door aside on its hinge (Scene.module.css `gateDoor`).
+ */
+export function GateArt({ p, open }: { p: string; open: boolean }) {
+  return (
+    <svg viewBox="0 0 100 100" width="100%" height="100%" overflow="visible" aria-hidden="true">
+      <ellipse cx="50" cy="90" rx="42" ry="6" fill="rgba(36,31,71,0.2)" />
+      <rect x="6" y="18" width="14" height="72" rx="5" fill={v('--earth-700')} />
+      <rect x="80" y="18" width="14" height="72" rx="5" fill={v('--earth-700')} />
+      <circle cx="13" cy="16" r="8" fill={v('--earth-500')} /><circle cx="87" cy="16" r="8" fill={v('--earth-500')} />
+      <g data-gate-door="" data-open={open || undefined}>
+        <rect x="20" y="30" width="60" height="52" rx="6" fill={`url(#${p}wood)`} />
+        <path d="M34 32v48M50 32v48M66 32v48" stroke={v('--earth-700')} strokeWidth="2.5" opacity="0.45" />
+        <path d="M22 40h56M22 72h56" stroke={v('--earth-700')} strokeWidth="5" strokeLinecap="round" />
+        <path d="M24 72 L76 40" stroke={v('--earth-700')} strokeWidth="5" strokeLinecap="round" />
+        {/* the lock: a keyhole that waits for the key */}
+        <circle cx="70" cy="56" r="7" fill={`url(#${p}gold)`} />
+        <path d="M70 53v6" stroke={v('--ink-900')} strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M26 34 Q40 31 54 32" stroke={v('--white')} strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.4" />
+      </g>
+    </svg>
+  );
+}
+
+/** The gate key (D-120): a gold key with a round bow and two teeth, on its own tile. */
+export function KeyArt({ p }: { p: string }) {
+  return (
+    <svg viewBox="0 0 60 60" width="100%" height="100%" overflow="visible" aria-hidden="true">
+      <ellipse cx="30" cy="56" rx="16" ry="3.5" fill="rgba(36,31,71,0.2)" />
+      <g transform="rotate(-24 30 30)">
+        <circle cx="17" cy="30" r="12" fill={`url(#${p}gold)`} />
+        <circle cx="17" cy="30" r="4.5" fill="var(--_t2)" />
+        <rect x="26" y="26" width="30" height="8" rx="4" fill={`url(#${p}gold)`} />
+        <path d="M46 34v8M53 34v6" stroke={v('--sun-600')} strokeWidth="5" strokeLinecap="round" />
+        <path d="M10 25 Q13 20 19 20" stroke={v('--white')} strokeWidth="2.6" fill="none" strokeLinecap="round" opacity="0.7" />
+      </g>
+    </svg>
+  );
+}
+
+/** The garden hedgehog (D-120): a round brown back of spines, a pale face looking right, small feet. */
+export function HedgehogArt({ p }: { p: string }) {
+  return (
+    <svg viewBox="0 0 100 80" width="100%" height="100%" overflow="visible" aria-hidden="true">
+      <ellipse cx="50" cy="74" rx="38" ry="6" fill="rgba(36,31,71,0.22)" />
+      <path d="M12 66C8 42 26 18 50 18c22 0 36 14 38 34 1 10-3 16-10 18H20c-5 0-8-1-8-4z" fill={`url(#${p}spines)`} />
+      <path d="M22 36l-6-8M32 26l-2-10M45 20l0-10M58 21l4-10M70 28l7-8M16 50l-9-3M82 42l8-5" stroke={v('--earth-700')} strokeWidth="4" strokeLinecap="round" />
+      <path d="M58 70c0-16 12-26 24-24 10 2 14 10 10 16-4 6-16 9-34 8z" fill={v('--fur-300')} />
+      <circle cx="93" cy="61" r="4.5" fill={v('--ink-900')} />
+      <circle cx="78" cy="55" r="3.2" fill={v('--ink-900')} /><circle cx="79" cy="54" r="1.1" fill={v('--white')} />
+      <path d="M28 72v5M44 72v5M66 72v5" stroke={v('--earth-700')} strokeWidth="6" strokeLinecap="round" />
+      <path d="M22 46c3-12 12-20 24-22" stroke={v('--white')} strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.3" />
     </svg>
   );
 }

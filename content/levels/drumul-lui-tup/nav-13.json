@@ -3,7 +3,7 @@
   "id": "nav-13",
   "gameId": "drumul-lui-tup",
   "engine": "grid-navigation",
-  "order": 14,
+  "order": 23,
   "access": "plus",
   "title": {
     "ro": "Cel mai scurt drum",

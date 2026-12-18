@@ -12,7 +12,8 @@
     "new": "Nivelul {{order}}, {{title}}",
     "suggested": "Nivelul {{order}}, {{title}}, următorul recomandat",
     "locked": "Nivelul {{order}}, {{title}}, se deschide cu un adult",
-    "difficulty": "Dificultate {{n}} din 5"
+    "difficulty": "Dificultate {{n}} din 5",
+    "closed": "Nivelul {{order}}, {{title}}, se deschide când ajungi la el"
   },
   "competencies": "Ce exersează copiii",
   "levelsRange": "Nivelurile {{range}}",
@@ -31,7 +32,20 @@
   "notFound": "Nu găsim acest joc.",
   "previewPlay": "Pornește jocul",
   "lockedPlate": "Nivelul acesta se deschide cu un adult.",
+  "closedPlate": "Nivelul acesta se deschide după ce termini zona de dinainte.",
   "startLevel": "Pornește nivelul {{order}}",
   "teacher": "Pentru profesor",
-  "about": "Despre joc"
+  "about": "Despre joc",
+  "map": {
+    "mapLabel": "Harta aventurii",
+    "area": "Zona {{n}}: {{label}}",
+    "areaStars": "{{stars}} din {{total}} stele",
+    "here": "Ești aici",
+    "chestOpen": "Cufăr deschis: toată zona e rezolvată",
+    "chestShut": "Cufărul se deschide când rezolvi toată zona",
+    "groupDetail": "{{levels}} · {{areas}}",
+    "areas_one": "{{count}} zonă",
+    "areas_few": "{{count}} zone",
+    "areas_other": "{{count}} de zone"
+  }
 }

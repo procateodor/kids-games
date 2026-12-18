@@ -10,7 +10,7 @@ import { PageDots } from '@/ui/PageDots';
 import { Peg } from './Peg';
 import css from '../Album.module.css';
 
-export interface BandSlot { level: LevelIndexEntry; earned: boolean; fresh?: boolean; dropIndex: number | null }
+export interface BandSlot { level: LevelIndexEntry; earned: boolean; fresh?: boolean; golden?: boolean; dropIndex: number | null }
 
 /** The line between two pins: pulled down at each pin by the sticker's weight, slack in between (as on the landing). */
 const SLACK = 'M0 1 Q0.36 1 0.5 4.2 Q0.64 1 1 1';
@@ -73,12 +73,12 @@ export function Band({ gameId, title, head, slots, open, reduced, onToggle, onPl
       </h2>
       <div ref={scroller} className={css.scroller} onScroll={onScroll}>
         <ol className={css.line}>
-          {slots.map(({ level: l, earned, fresh, dropIndex }) => (
+          {slots.map(({ level: l, earned, fresh, golden, dropIndex }) => (
             <li key={l.id}>
               <svg className={css.string} viewBox="0 0 1 5" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                 <path d={SLACK} fill="none" stroke="var(--_line)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
               </svg>
-              <Peg levelId={l.id} order={l.order} title={p(l.title)} sticker={l.sticker} earned={earned} fresh={!!fresh} dropIndex={dropIndex}
+              <Peg levelId={l.id} order={l.order} title={p(l.title)} sticker={l.sticker} earned={earned} fresh={!!fresh} golden={!!golden} dropIndex={dropIndex}
                 open={open === l.id} reduced={reduced} plateId={plateId} onToggle={(id) => onToggle(open === id ? null : id)} />
             </li>
           ))}

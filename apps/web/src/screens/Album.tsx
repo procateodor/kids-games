@@ -17,6 +17,7 @@ import { storageStatus } from '@/platform/storage/safeStorage';
 import { Band } from './Album/Band';
 import { Pin } from './Album/Peg';
 import css from './Album.module.css';
+import { useProfileProgression } from '@/platform/progression/progressionStore';
 
 /**
  * When the album was last left, in memory only (doc 12 §B.9): stickers completed after it drop in on the next visit.
@@ -56,6 +57,7 @@ export function Album() {
   useDocumentTitle(t('shell:seo.album'));
   const navigate = useNavigate();
   const levels = useProgress((s) => s.levels);
+  const golden = useProfileProgression(useProgress((s) => s.profile.id)).golden;
   const reduced = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
   const [open, setOpen] = useState<string | null>(null);
   const [seenAt] = useState(albumSeenAt);
@@ -71,10 +73,10 @@ export function Album() {
         const earned = (lp?.completions ?? 0) > 0;
         const isNew = earned && !!lp?.firstCompletedAt && lp.firstCompletedAt > seenAt;
         const fresh = earned && !!lp?.firstCompletedAt && lp.firstCompletedAt > badgeSince;
-        return { level: l, earned, fresh, dropIndex: isNew ? drop++ : null };
+        return { level: l, earned, fresh, golden: golden.includes(l.id), dropIndex: isNew ? drop++ : null };
       }),
     }));
-  }, [levels, seenAt, badgeSince]);
+  }, [levels, seenAt, badgeSince, golden]);
   const none = pages.every((pg) => pg.slots.every((s) => !s.earned));
 
   return (

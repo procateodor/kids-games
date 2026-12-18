@@ -62,12 +62,14 @@ test('„3–6 ani” with „Clasa a II-a” gives the empty state; clearing re
   await expect(page.getByTestId('game-card-drumul-lui-tup')).toBeVisible();
 });
 
-test('game details: band tabs, level path and competences; a node launches its level', async ({ page }) => {
+test('game details: age tabs, the adventure map and competences; a node launches its level', async ({ page }) => {
   await page.goto('/jocuri/balanta-lui-martinel');
   await expect(page.getByRole('heading', { name: 'Balanța lui Martinel', level: 1 })).toBeVisible();
   expect(await axe(page)).toEqual([]);
-  await page.getByRole('tab', { name: /Adun și egalez/ }).click();
-  await expect(page.getByRole('button', { name: 'Nivelul 8, Două cuburi fac cinci, următorul recomandat' })).toBeVisible();
+  await page.getByRole('tab', { name: /7–10 ani/ }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Zona 3: Livada după-amiaza' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nivelul 13, Două cuburi fac cinci, următorul recomandat' })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
   await expect(page.getByRole('heading', { name: 'Ce exersează copiii' })).toBeVisible();
   await page.getByTestId('level-node-bal-10').click();
   await expect(page).toHaveURL(/\/joaca\/balanta-lui-martinel\/bal-10$/);

@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-20",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 12,
+  "access": "plus",
+  "title": {
+    "ro": "Dovleacul uriaș",
+    "en": "The giant pumpkin"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6",
+    "clasa-pregatitoare"
+  ],
+  "subject": "numeratie",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.cp.1.4",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Sinteză: un dovleac care cântărește zece se echilibrează cu șase și cubul care lipsește (6 și 4 fac 10).",
+      "en": "Synthesis: a pumpkin that weighs ten balances six and the missing block (6 and 4 make 10)."
+    },
+    "newConcept": {
+      "ro": "Dovleacul uriaș: un singur lucru care cântărește cât zece mere.",
+      "en": "The giant pumpkin: one thing that weighs as much as ten apples."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 7–11.",
+      "en": "Levels 7–11."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Dovleacul cântărește zece. Ce cub se potrivește lângă șase?",
+      "en": "The pumpkin weighs ten. Which block fits next to six?"
+    },
+    "voice": "bal-20.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Pune un cub lângă șase și uită-te la balanță.",
+        "en": "Put a block next to six and watch the scale."
+      },
+      "voice": "bal-20.hint-1",
+      "highlight": "tray:first"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 5
+      },
+      "text": {
+        "ro": "Șase și încă patru fac zece. Caută cubul patru.",
+        "en": "Six and four more make ten. Find block four."
+      },
+      "voice": "bal-20.hint-2",
+      "highlight": "item:T4"
+    }
+  ],
+  "success": {
+    "voice": "bal-20.success",
+    "sticker": "giant-pumpkin/sun"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "P10",
+        "kind": "pumpkin",
+        "value": 10,
+        "at": "left",
+        "locked": true
+      },
+      {
+        "id": "R6",
+        "kind": "block",
+        "value": 6,
+        "at": "right",
+        "locked": true
+      },
+      {
+        "id": "T2",
+        "kind": "block",
+        "value": 2,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T3",
+        "kind": "block",
+        "value": 3,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T4",
+        "kind": "block",
+        "value": 4,
+        "at": "tray",
+        "locked": false
+      },
+      {
+        "id": "T5",
+        "kind": "block",
+        "value": 5,
+        "at": "tray",
+        "locked": false
+      }
+    ],
+    "rules": {
+      "weighing": "live",
+      "dropTargets": [
+        "right"
+      ],
+      "freeItemsOnPans": {
+        "exact": 1
+      }
+    },
+    "display": {
+      "equation": "none",
+      "pips": true
+    },
+    "goal": {
+      "type": "balance",
+      "distinctSolutions": 1
+    }
+  },
+  "verified": {
+    "solutions": 1,
+    "examples": [
+      {
+        "left": [],
+        "right": [
+          4
+        ],
+        "total": 10
+      }
+    ]
+  }
+}

@@ -3,7 +3,7 @@
   "id": "sir-10",
   "gameId": "pietrele-lui-tup",
   "engine": "number-path",
-  "order": 10,
+  "order": 15,
   "access": "free",
   "title": {
     "ro": "Alege săritura",

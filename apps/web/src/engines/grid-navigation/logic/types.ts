@@ -3,13 +3,23 @@ import type { Command, Direction } from '../schema';
 export type { Command, Direction };
 export interface Cell { col: number; row: number }
 export type BlockedKind = 'rock' | 'bush' | 'pond' | 'void';
+/** What stopped a hop: a fixed obstacle, the board's edge, a gate still locked, or a hedgehog in that cell. */
+export type BumpKind = BlockedKind | 'edge' | 'gate' | 'hedgehog';
 export interface ParsedMap {
   cols: number; rows: number;
   start: Cell;
   goal: Cell & { kind: 'carrot' | 'burrow' };
   collectibles: Cell[];
   blocked: Record<string, BlockedKind>;
+  /** D-120: slippery puddles (`P`), by `col,row`. */
+  puddles: Record<string, true>;
+  /** D-120: the key (`K`), at most one, and the gates it opens (`D`), in reading order. */
+  key: Cell | null;
+  gates: Cell[];
 }
+
+/** A hedgehog on its route: the index of the cell it stands on, and which way along the route it walks. */
+export interface HogState { i: number; d: 1 | -1 }
 
 export interface NavState {
   actor: Cell & { facing: 'left' | 'right' };
@@ -19,6 +29,10 @@ export interface NavState {
   /** `unusedFrom`: a winning run reached the goal before the program's end; the commands from this index on never ran
    *  (still a win: the view greys them out, Țup looks at them). */
   lastRun: null | { outcome: 'won' | 'bumped' | 'short'; failedIndex: number | null; unusedFrom?: number };
+  /** D-120, present only on a map with a key: whether Țup carries it (every gate is open then). */
+  hasKey?: boolean;
+  /** D-120, present only when the level has hedgehogs: one entry per hedgehog of `config.hedgehogs`. */
+  hogs?: HogState[];
 }
 
 export type NavAction =
@@ -28,10 +42,16 @@ export type NavAction =
   | { type: 'removeAt'; index: number }
   | { type: 'run' };
 
+/** One hedgehog's step after Țup's: `from` and `to` are equal when it had to stay. */
+export interface HogMove { index: number; from: Cell; to: Cell }
+
 export type NavEvent =
   | { type: 'nav/hop'; from: Cell; to: Cell; dir: Direction }
-  | { type: 'nav/bump'; at: Cell; dir: Direction; into: BlockedKind | 'edge' }
+  | { type: 'nav/bump'; at: Cell; dir: Direction; into: BumpKind; hog?: number }
+  | { type: 'nav/slide'; from: Cell; to: Cell; dir: Direction }
   | { type: 'nav/collect'; index: number; at: Cell; remaining: number }
+  | { type: 'nav/key'; at: Cell; gates: Cell[] }
+  | { type: 'nav/hogs'; moves: HogMove[] }
   | { type: 'nav/burrow-closed'; missing: number }
   | { type: 'nav/arrive'; goal: 'carrot' | 'burrow' }
   | { type: 'nav/program-changed'; change: 'add' | 'remove'; index: number; command: Command }

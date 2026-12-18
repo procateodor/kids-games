@@ -38,6 +38,8 @@ async function start() {
   const listen = container.addEventListener.bind(container);
   container.addEventListener = ((type: string, ...rest: [EventListenerOrEventListenerObject, (boolean | AddEventListenerOptions)?]) =>
     type === 'animationiteration' ? undefined : listen(type, ...rest)) as typeof container.addEventListener;
+  // stars from finished attempts (D-119): loaded beside the app, before any game (the play screen loads later still)
+  void import('@/platform/progression/wire').then((m) => m.startProgression());
   createRoot(container).render(
     <StrictMode>
       <App />

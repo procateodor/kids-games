@@ -6,7 +6,8 @@ import type { PictureId } from '../logic/words';
  * The word pictures of „Cuvintele Ilincăi” (games plan §2.B, „Picture library”), each in a 0…100 box, in the stickers'
  * soft-3D paint (one light from the top left per part; ink outlines instead in the contrast theme). Everyday things a
  * child names at once: apples, pears, a carrot, a butterfly, a bunny, a bear and a bear cub, a sack, a cloud, a tree,
- * a house, a toy cube, the scales and the village well.
+ * a house, a toy cube, the scales and the village well; for the word chains and the long words (D-120) a table, a bar
+ * of soap, a cat, a puppy, a tulip, a swing, a fish, a phone, pyjamas, a ladybird and a toy car.
  */
 const v = (n: string) => `var(${n})`;
 const line = (d: string, stroke: string, w = 3) => <path d={d} stroke={stroke} strokeWidth={w} fill="none" strokeLinecap="round" strokeLinejoin="round" />;
@@ -163,6 +164,132 @@ const ART: Record<PictureId, () => ReactNode> = {
       <P d="M20 54H80V86C80 92 20 92 20 86Z" fill={v('--stone-300')} />
       <P d={ellipse(50, 54, 30, 7)} fill={v('--stone-500')} />
       <path d="M22 66H78M22 78H78M36 54V66M58 54V66M30 66V78M48 66V78M66 66V78M40 78V90M58 78V90" stroke={v('--stone-500')} strokeWidth="1.6" />
+    </g>
+  ),
+  masa: () => (
+    <g>
+      <P d={rrect(22, 52, 7, 36, 2)} fill={v('--wood-600')} /><P d={rrect(71, 52, 7, 36, 2)} fill={v('--wood-600')} />
+      <P d={rrect(12, 42, 76, 13, 4)} fill={v('--wood-400')} />
+      <P d="M14 46H86L80 60C70 56 62 62 50 58C38 62 30 56 20 60Z" fill={v('--cream-100')} />
+      {line('M24 52L28 56M40 50L44 56M58 52L62 56M74 50L78 54', v('--apple-500'), 2.4)}
+      {apple(50, 30, 0.42)}
+      {gloss(26, 44, 7, 2, 0)}
+    </g>
+  ),
+  sapun: () => (
+    <g>
+      <P d={rrect(16, 46, 68, 34, 16)} fill={v('--violet-300')} />
+      <P d={rrect(22, 46, 56, 18, 9)} fill={v('--violet-200')} />
+      <path d={`${circle(70, 30, 9)}${circle(52, 20, 6)}${circle(80, 14, 4.5)}${circle(34, 34, 5)}`} fill={v('--sky-100')} opacity="0.75" stroke={v('--sky-400')} strokeWidth="1.6" />
+      {gloss(66, 26, 3, 2)}{gloss(30, 52, 8, 3, 0)}
+    </g>
+  ),
+  pisica: () => (
+    <g>
+      <path d="M70 80C88 78 92 62 84 52" stroke={v('--carrot-500')} strokeWidth="7" fill="none" strokeLinecap="round" />
+      <P d={ellipse(50, 72, 22, 18)} fill={v('--carrot-500')} />
+      <P d="M30 34L28 12L44 26ZM70 34L72 12L56 26Z" fill={v('--carrot-500')} />
+      <path d="M32 28L31 18L39 25ZM68 28L69 18L61 25Z" fill={v('--ear-pink')} />
+      <P d={ellipse(50, 42, 22, 19)} fill={v('--carrot-500')} />
+      {line('M44 26L46 32M56 26L54 32M50 24V31', v('--carrot-700'), 2.4)}
+      {eyes(42, 58, 40, 3.2)}
+      <path d="M47 47H53L50 50Z" fill={v('--ear-pink')} />
+      {line('M50 50C49 53 46 53 45 52M50 50C51 53 54 53 55 52', v('--ink-700'), 1.6)}
+      {line('M24 44L38 46M24 50L38 49M76 44L62 46M76 50L62 49', v('--ink-700'), 1.2)}
+      <P d={ellipse(42, 88, 7, 4)} fill={v('--cream-100')} /><P d={ellipse(58, 88, 7, 4)} fill={v('--cream-100')} />
+    </g>
+  ),
+  catel: () => (
+    <g>
+      <P d={ellipse(50, 80, 20, 13)} fill={v('--fur-100')} />
+      <P d={ellipse(50, 46, 24, 22)} fill={v('--fur-100')} />
+      <P d="M28 30C14 32 12 52 20 62C26 60 30 48 32 36Z" fill={v('--bear-500')} />
+      <P d="M72 30C86 32 88 52 80 62C74 60 70 48 68 36Z" fill={v('--bear-500')} />
+      <P d={ellipse(60, 38, 8, 7)} fill={v('--bear-500')} />
+      {eyes(42, 58, 42, 3.2)}
+      <P d={ellipse(50, 56, 10, 7)} fill={v('--muzzle-200')} />
+      <ellipse cx="50" cy="52" rx="4.4" ry="3.2" fill={v('--ink-900')} />
+      <path d="M46 59C46 66 54 66 54 59Z" fill={v('--ear-pink')} />
+      <path d="M32 68L50 74L68 68" stroke={v('--apple-500')} strokeWidth="4" fill="none" strokeLinecap="round" />
+      <P d={circle(50, 76, 3.6)} fill={v('--sun-400')} />
+    </g>
+  ),
+  lalea: () => (
+    <g>
+      {line('M50 92V44', v('--grass-500'), 5)}
+      <P d="M50 84C36 80 26 66 28 50C40 56 48 70 50 84Z" fill={v('--grass-400')} />
+      <P d="M50 76C62 70 72 58 72 44C60 50 52 62 50 76Z" fill={v('--grass-400')} />
+      <P d="M30 18C30 36 38 48 50 48C62 48 70 36 70 18L60 28L50 12L40 28Z" fill={v('--apple-500')} />
+      <path d="M40 28L50 12L60 28C58 38 42 38 40 28Z" fill={v('--apple-700')} opacity="0.5" />
+      {gloss(38, 30, 3, 7, 10)}
+    </g>
+  ),
+  leagan: () => (
+    <g>
+      {line('M20 92L34 10M80 92L66 10', v('--wood-600'), 6)}
+      <P d={rrect(26, 6, 48, 8, 3)} fill={v('--wood-800')} />
+      {line('M38 14V66M62 14V66', v('--stone-700'), 2)}
+      <P d={rrect(30, 64, 40, 9, 3)} fill={v('--apple-500')} />
+      <P d={ellipse(50, 94, 34, 3)} fill={v('--grass-500')} />
+      {gloss(36, 66, 4, 1.6, 0)}
+    </g>
+  ),
+  peste: () => (
+    <g>
+      <P d="M70 50L92 32L88 50L92 68Z" fill={v('--carrot-700')} />
+      <P d="M44 30C40 22 48 18 58 30Z" fill={v('--carrot-700')} />
+      <P d="M10 50C18 30 40 26 56 30C68 34 74 44 74 50C74 56 68 66 56 70C40 74 18 70 10 50Z" fill={v('--carrot-500')} />
+      {line('M40 40C44 46 44 54 40 60M50 38C54 46 54 54 50 62', v('--carrot-700'), 2)}
+      <circle cx="24" cy="46" r="4.2" fill={v('--white')} /><circle cx="24" cy="46" r="2.6" fill={v('--ink-900')} />
+      {line('M12 54C16 56 20 56 22 54', v('--ink-700'), 1.8)}
+      <path d={`${circle(82, 22, 3)}${circle(90, 12, 2)}`} fill={v('--sky-200')} />
+      {gloss(30, 38, 8, 3, -14)}
+    </g>
+  ),
+  telefon: () => (
+    <g>
+      <P d={rrect(30, 8, 40, 84, 9)} fill={v('--night-700')} />
+      <P d={rrect(34, 16, 32, 62, 4)} fill={v('--sky-200')} />
+      {[[38, 22, '--apple-500'], [52, 22, '--sun-400'], [38, 36, '--grass-400'], [52, 36, '--violet-300'], [38, 50, '--carrot-500'], [52, 50, '--water-400']].map(([x, y, c]) => (
+        <path key={`${x}${y}`} d={rrect(x as number, y as number, 10, 10, 3)} fill={v(c as string)} />
+      ))}
+      <P d={circle(50, 85, 3.6)} fill={v('--stone-500')} />
+      {gloss(40, 20, 3, 8, 20)}
+    </g>
+  ),
+  pijama: () => (
+    <g>
+      <P d="M34 54H66L68 92H54L50 70L46 92H32Z" fill={v('--sky-200')} />
+      <P d="M36 12L22 18L10 38L22 44L28 36V58H72V36L78 44L90 38L78 18L64 12C60 20 40 20 36 12Z" fill={v('--sky-200')} />
+      {line('M50 20V58', v('--sky-400'), 1.8)}
+      <path d={`${circle(50, 30, 2)}${circle(50, 42, 2)}`} fill={v('--violet-500')} />
+      {[[36, 28], [64, 34], [40, 48], [62, 50], [40, 72], [60, 82]].map(([x, y]) => (
+        <path key={`${x}${y}`} d={`M${x} ${y! - 4}L${x! + 1.2} ${y! - 1.2}L${x! + 4} ${y}L${x! + 1.2} ${y! + 1.2}L${x} ${y! + 4}L${x! - 1.2} ${y! + 1.2}L${x! - 4} ${y}L${x! - 1.2} ${y! - 1.2}Z`} fill={v('--sun-400')} />
+      ))}
+      <path d="M70 24A6 6 0 1 0 76 32A5 5 0 1 1 70 24Z" fill={v('--sun-400')} />
+    </g>
+  ),
+  buburuza: () => (
+    <g>
+      {line('M42 26C38 16 32 12 28 12M58 26C62 16 68 12 72 12', v('--ink-900'), 2.4)}
+      <P d={ellipse(50, 30, 15, 11)} fill={v('--night-700')} />
+      <circle cx="44" cy="28" r="3" fill={v('--white')} /><circle cx="56" cy="28" r="3" fill={v('--white')} />
+      <P d={ellipse(50, 60, 32, 30)} fill={v('--apple-500')} />
+      {line('M50 32V90', v('--night-700'), 2.6)}
+      <path d={`${circle(36, 50, 6)}${circle(64, 50, 6)}${circle(32, 70, 5)}${circle(68, 70, 5)}${circle(42, 82, 4)}${circle(58, 82, 4)}`} fill={v('--night-700')} />
+      {gloss(34, 42, 8, 4)}
+    </g>
+  ),
+  masinuta: () => (
+    <g>
+      <P d="M30 46L38 28H64L74 46Z" fill={v('--apple-500')} />
+      <path d="M36 44L41 32H50V44ZM54 44V32H62L68 44Z" fill={v('--sky-200')} />
+      <P d={rrect(10, 44, 80, 24, 9)} fill={v('--apple-500')} />
+      <P d={rrect(82, 50, 8, 6, 2)} fill={v('--sun-400')} />
+      <P d={circle(30, 70, 11)} fill={v('--night-700')} /><P d={circle(70, 70, 11)} fill={v('--night-700')} />
+      <circle cx="30" cy="70" r="4.4" fill={v('--stone-300')} /><circle cx="70" cy="70" r="4.4" fill={v('--stone-300')} />
+      {line('M48 50V64', v('--apple-700'), 2)}
+      {gloss(24, 50, 8, 2.6, 0)}
     </g>
   ),
 };

@@ -40,10 +40,12 @@ describe('games plan §2.A acceptance', () => {
     expect(ro['sir.num.25']).toBe('Douăzeci și cinci!');
     expect(en['sir.num.350']).toBe('Three hundred and fifty!');
   });
-  it('the bands, the free levels and the stickers', () => {
-    expect(game.bands.map((b: { fromOrder: number }) => b.fromOrder)).toEqual([1, 8]);
-    expect(levels.filter((l) => l.access === 'free').map((l) => l.order)).toEqual([1, 2, 3, 4, 8, 9, 10, 11]);
+  it('the stretches (D-120): five bands of six levels, the free levels in each, one sticker per level', () => {
+    expect(game.bands.map((b: { fromOrder: number }) => b.fromOrder)).toEqual([1, 7, 13, 19, 25]);
+    expect(levels.map((l) => l.order).sort((a, b) => a - b)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+    expect(levels.find((l) => l.order === 1).id).toBe('sir-01');
+    expect(levels.filter((l) => l.access === 'free').map((l) => l.order).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 7, 11, 13, 14, 15, 19, 20, 25]);
     const stickers = levels.map((l) => l.success.sticker);
-    expect(new Set(stickers).size).toBe(15);
+    expect(new Set(stickers).size).toBe(30);
   });
 });

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
 import { act, clickPress, idle, level, openLevel, success, touchPress, type Press } from './support/play';
+import { LEVELS } from './support/catalog';
 
 /**
  * „Mărgelele lui Martinel” (bead-pattern, games plan §2.C and §3 „Tests each game needs”): level 1 by real touch
@@ -172,7 +173,7 @@ test('classroom mode on the board: the cord plays its rhythm, no hint comes by i
 
 test.describe('all levels', () => {
   test.skip(() => project() !== 'tablet', 'the replay runs on the tablet project');
-  for (let n = 1; n <= 15; n++) {
+  for (let n = 1; n <= LEVELS.filter((l) => l.gameId === 'margelele-lui-martinel').length; n++) {   // every level, the new ones of D-120 too
     const id = `mod-${String(n).padStart(2, '0')}`;
     test(`${id}: the verified answers, tapped`, async ({ page, hasTouch }) => {
       test.setTimeout(60_000);

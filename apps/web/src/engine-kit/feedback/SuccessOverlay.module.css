@@ -1,5 +1,7 @@
 /* The celebration (D-102): a soft vignette that keeps the scene bright around the friend (--_fx/--_fy), a sticker page,
    a washing line with pegs. Transform and opacity only; contrast: no vignette, a 3 px border on the page. */
+/* the dialog takes focus as it opens (D-122): no ring on the whole card */
+.scrim:focus { outline: none; }
 .scrim { position: absolute; inset: 0; z-index: 40; animation: fade 240ms linear backwards; }
 /* the vignette reaches past the stage's edges (wide phones show scenery beside the stage) */
 .scrim::before { content: ''; position: absolute; inset: -1000px -1200px; pointer-events: none;

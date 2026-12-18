@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { SlabShape } from '@/engine-kit/art/Slab';
 import { WATER } from './layout';
 import css from './Scene.module.css';
 import { S } from './styles';
@@ -98,38 +99,91 @@ function TenFrame({ value, cy, r, gap }: { value: number; cy: number; r: number;
 const BODY = 'M6 64 C 4 38, 30 20, 60 20 C 90 20, 116 38, 114 64 C 113 86, 92 98, 60 98 C 28 98, 7 88, 6 64 Z';
 const FACE = 'M14 54 C 18 36, 38 27, 60 27 C 82 27, 102 36, 106 52 C 86 44, 34 44, 14 54 Z';
 const MOSS = 'M18 46 C 22 34, 36 27, 50 27 C 46 32, 40 31, 34 36 C 30 34, 24 40, 18 46 Z';
+/** The slab recipe (D-120, engine-kit/art/Slab.tsx) on a stone: its edge stands this far under the face. */
+const DEPTH = 8;
+/** A placed stone has sunk onto its edge (a quarter of the depth still shows). */
+const SUNK = 6;
 
-/** One stepping stone with its number: dots, dots and a numeral, or a numeral (120 × 112 box). */
+/**
+ * One stepping stone with its number: dots, dots and a numeral, or a numeral (120 × 112 box). Built like the app's
+ * slab (D-120): a painted face, its edge in a darker paint 8 units under it, the light from the top left, a soft
+ * ground shadow (rings on the water in the brook); a stone the child placed sits sunk onto its edge, and a tray stone
+ * sinks while it is held or chosen (Scene.module.css, `.face`).
+ */
 export function StoneArt({ value, show, look }: { value: number | null; show: 'dots' | 'dots+numerals' | 'numerals'; look: StoneLook }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const digits = value === null ? 1 : String(value).length;
   const size = digits >= 3 ? 44 : digits === 2 ? 54 : 60;
+  const tile = look === 'placed' || look === 'tray';
   return (
     <svg data-look={look} viewBox="0 0 120 112" width="100%" height="100%" overflow="visible" aria-hidden="true" focusable="false">
       <defs>
-        <radialGradient id={id} cx="0.32" cy="0.22" r="0.95">
+        <radialGradient id={id} cx="0.28" cy="0.1" r="1.05" fx="0.28" fy="0.1">
           <stop offset="0" stopColor="var(--white)" stopOpacity="0.55" />
-          <stop offset="0.32" stopColor="var(--white)" stopOpacity="0" />
-          <stop offset="0.6" stopColor="var(--ink-900)" stopOpacity="0" />
-          <stop offset="1" stopColor="var(--ink-900)" stopOpacity="0.32" />
+          <stop offset="0.5" stopColor="var(--white)" stopOpacity="0" />
+          <stop offset="0.72" stopColor="var(--ink-900)" stopOpacity="0" />
+          <stop offset="1" stopColor="var(--ink-900)" stopOpacity="0.24" />
         </radialGradient>
       </defs>
       {look === 'tray'
-        ? <ellipse cx="60" cy="100" rx="50" ry="8" fill="var(--ink-900)" opacity="0.18" />
-        : <g className={css.ring}><ellipse cx="60" cy="94" rx="60" ry="15" fill="var(--_water-light)" opacity="0.45" /><ellipse cx="60" cy="94" rx="60" ry="15" fill="none" stroke="var(--white)" strokeWidth="3" opacity="0.6" /></g>}
-      <path d={BODY} transform="translate(0 7)" fill={look === 'placed' || look === 'tray' ? 'var(--_tile-side)' : 'var(--_stone-side)'} />
-      <path className={css.stoneBody} d={BODY} fill={look === 'placed' || look === 'tray' ? 'var(--_tile)' : 'var(--_stone)'} />
-      <path d={FACE} fill="var(--_stone-face)" opacity="0.8" />
-      {look === 'given' && <path className={css.extra} d={MOSS} fill="var(--_moss)" />}
-      <path d={BODY} fill={`url(#${id})`} />
-      {value !== null && show === 'numerals' && <text className={css.numeral} x="60" y={64 + size * 0.34} fontSize={size} textAnchor="middle">{value}</text>}
-      {value !== null && show === 'dots+numerals' && (
-        <>
-          <text className={css.numeral} x="60" y="62" fontSize="44" textAnchor="middle">{value}</text>
-          <TenFrame value={value} cy={value > 5 ? 80 : 82} r={4.4} gap={12} />
-        </>
+        ? <ellipse cx="60" cy={100 + DEPTH} rx="52" ry="6" fill="rgba(36, 31, 71, 0.2)" />
+        : <g className={css.ring}><ellipse cx="60" cy="96" rx="60" ry="15" fill="var(--_water-light)" opacity="0.45" /><ellipse cx="60" cy="96" rx="60" ry="15" fill="none" stroke="var(--white)" strokeWidth="3" opacity="0.6" /><ellipse cx="60" cy={98 + DEPTH / 2} rx="50" ry="6" fill="rgba(36, 31, 71, 0.2)" /></g>}
+      <path d={BODY} transform={`translate(0 ${DEPTH})`} fill={tile ? 'var(--_tile-side)' : 'var(--_stone-side)'} />
+      <g className={look === 'tray' ? css.face : undefined} transform={look === 'placed' ? `translate(0 ${SUNK})` : undefined}>
+        <path className={css.stoneBody} d={BODY} fill={tile ? 'var(--_tile)' : 'var(--_stone)'} />
+        <path d={FACE} fill="var(--_stone-face)" opacity="0.8" />
+        {look === 'given' && <path className={css.extra} d={MOSS} fill="var(--_moss)" />}
+        <path d={BODY} fill={`url(#${id})`} />
+        {value !== null && show === 'numerals' && <text className={css.numeral} x="60" y={64 + size * 0.34} fontSize={size} textAnchor="middle">{value}</text>}
+        {value !== null && show === 'dots+numerals' && (
+          <>
+            <text className={css.numeral} x="60" y="62" fontSize="44" textAnchor="middle">{value}</text>
+            <TenFrame value={value} cy={value > 5 ? 80 : 82} r={4.4} gap={12} />
+          </>
+        )}
+        {value !== null && show === 'dots' && <TenFrame value={value} cy={63} r={value >= 5 ? 8 : 9.5} gap={value >= 5 ? 19 : 22} />}
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * The tray (D-120): a wooden plank on the near bank that the stones to place lie on, a slab like the app's panels.
+ * `x`…`x + w` spans the tray's places; drawn under the tiles, never pressed.
+ */
+export function TrayPlank({ x, w, y }: { x: number; w: number; y: number }) {
+  return (
+    <svg style={S.svgLayer(5)} viewBox="0 0 1600 900" width="1600" height="900" aria-hidden="true" focusable="false" data-testid="tray-plank">
+      <g className={css.plank}>
+        <SlabShape x={x} y={y} width={w} height={84} r={26} face="--wood-400" edge="--wood-600" depth={10} />
+      </g>
+    </svg>
+  );
+}
+
+/** The sleepy frog on its stone (jump mode, D-120): eyes shut and a slow „z” while it sleeps, wide awake when Țup comes. */
+export function FrogArt({ awake }: { awake: boolean }) {
+  return (
+    <svg viewBox="0 0 120 120" width="100%" height="100%" overflow="visible" aria-hidden="true" focusable="false">
+      <ellipse cx="60" cy="108" rx="44" ry="7" fill="rgba(36, 31, 71, 0.22)" />
+      <path d="M22 98 C 20 76, 36 58, 60 58 C 84 58, 100 76, 98 98 C 90 106, 30 106, 22 98 Z" fill="var(--grass-500)" transform="translate(0 6)" />
+      <path className={css.frogBody} d="M22 98 C 20 76, 36 58, 60 58 C 84 58, 100 76, 98 98 C 90 106, 30 106, 22 98 Z" fill="var(--grass-400)" />
+      <path d="M34 94 C 40 84, 80 84, 86 94 C 76 100, 44 100, 34 94 Z" fill="var(--sun-100)" opacity="0.8" />
+      <circle cx="42" cy="58" r="13" fill="var(--grass-400)" /><circle cx="78" cy="58" r="13" fill="var(--grass-400)" />
+      {awake ? (
+        <g>
+          <circle cx="42" cy="57" r="8.5" fill="var(--white)" /><circle cx="78" cy="57" r="8.5" fill="var(--white)" />
+          <circle cx="43" cy="58" r="4.6" fill="var(--ink-900)" /><circle cx="77" cy="58" r="4.6" fill="var(--ink-900)" />
+          <ellipse cx="60" cy="80" rx="9" ry="6" fill="var(--carrot-700)" />
+        </g>
+      ) : (
+        <g stroke="var(--ink-700)" strokeWidth="3.4" strokeLinecap="round" fill="none">
+          <path d="M35 58 q7 5 14 0 M71 58 q7 5 14 0" />
+          <path d="M50 78 q10 6 20 0" />
+        </g>
       )}
-      {value !== null && show === 'dots' && <TenFrame value={value} cy={63} r={value >= 5 ? 8 : 9.5} gap={value >= 5 ? 19 : 22} />}
+      <path d="M30 70 C 34 62, 42 58, 50 58" stroke="var(--white)" strokeWidth="4" strokeLinecap="round" fill="none" opacity="0.45" />
+      {!awake && <text className={`${css.zzz} ambient`} x="96" y="40" fontSize="30">z</text>}
     </svg>
   );
 }
@@ -169,15 +223,15 @@ export function CarrotArt({ bitten }: { bitten: boolean }) {
   );
 }
 
-/** A jump button's face: an arc and the size, „+2”. */
-export function JumpArt({ size }: { size: number }) {
+/** A jump button's face: an arc and the size, „+2” (or „−2” on a line that counts down). */
+export function JumpArt({ label }: { label: string }) {
   return (
     <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }} aria-hidden="true">
       <svg viewBox="0 0 120 40" width="96" height="32" focusable="false">
         <path d="M10 34 C 30 0, 90 0, 110 34" stroke="currentColor" strokeWidth="6" strokeLinecap="round" fill="none" strokeDasharray="2 12" />
         <path d="M100 22 L 110 34 L 96 36" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
       </svg>
-      <span className={css.jumpLabel}>+{size}</span>
+      <span className={css.jumpLabel}>{label}</span>
     </span>
   );
 }

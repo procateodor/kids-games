@@ -29,5 +29,36 @@
     "fresh": "Nou",
     "allDone": "Toate nivelurile rezolvate"
   },
-  "empty": "Niciun joc nu se potrivește cu filtrele alese."
+  "empty": "Niciun joc nu se potrivește cu filtrele alese.",
+  "stats": {
+    "label": "Ce ai adunat",
+    "stars_one": "{{count}} stea",
+    "stars_few": "{{count}} stele",
+    "stars_other": "{{count}} de stele",
+    "solved_one": "{{count}} nivel rezolvat",
+    "solved_few": "{{count}} niveluri rezolvate",
+    "solved_other": "{{count}} de niveluri rezolvate",
+    "golden_one": "{{count}} abțibild de aur",
+    "golden_few": "{{count}} abțibilduri de aur",
+    "golden_other": "{{count}} de abțibilduri de aur"
+  },
+  "quests": {
+    "title": "Provocările zilei",
+    "calm": "Fără grabă: în fiecare zi vin altele.",
+    "progress": "{{done}} din {{total}}",
+    "claim": "Deschide surpriza",
+    "claimLabel": "Deschide surpriza pentru: {{quest}}",
+    "done": "Gata",
+    "allDone": "Bravo! Mâine vin provocări noi.",
+    "reward": "Un abțibild de aur pentru album!",
+    "opened": "Surpriză deschisă!",
+    "kind": {
+      "finish": "Rezolvă {{count}} niveluri",
+      "games": "Joacă {{count}} jocuri diferite",
+      "perfect": "Rezolvă un nivel fără indiciu și fără greșeli",
+      "new": "Rezolvă un nivel nou",
+      "nohint": "Rezolvă {{count}} niveluri fără indicii",
+      "endless": "Mănâncă {{count}} frunze în grădina fără sfârșit"
+    }
+  }
 }

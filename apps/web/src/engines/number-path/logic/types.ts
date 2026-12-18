@@ -16,7 +16,7 @@ export interface FillState {
 export interface JumpState {
   mode: 'jump';
   found: number[];
-  last: null | { size: number; landed: number[]; outcome: 'won' | 'found' | 'again' | 'overshoot' };
+  last: null | { size: number; landed: number[]; outcome: 'won' | 'found' | 'again' | 'overshoot' | 'frog' };
   status: 'playing' | 'won';
 }
 
@@ -42,6 +42,8 @@ export type PathEvent =
   | { type: 'sir/empty'; at: number[] }
   | { type: 'sir/arcs'; step: number }
   | { type: 'sir/overshoot'; at: number; next: number }
+  /** Jump mode: the next landing is the sleepy frog's stone (`at`, its number); Țup stopped on `from`. */
+  | { type: 'sir/frog'; at: number; from: number }
   | { type: 'sir/return' }
   | { type: 'sir/cross' }
   | { type: 'sir/solution-found'; size: number; index: number; of: number };

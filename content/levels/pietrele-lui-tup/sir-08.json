@@ -3,7 +3,7 @@
   "id": "sir-08",
   "gameId": "pietrele-lui-tup",
   "engine": "number-path",
-  "order": 8,
+  "order": 13,
   "access": "free",
   "title": {
     "ro": "Numere până la 20",

@@ -19,6 +19,16 @@ export function lint(config: CrawlConfig, level: LevelEnvelope): string[] {
   config.targets.forEach((c, i) => place(c, `leaf ${i + 1} („${c.label}”)`));
   config.decoys.forEach((c) => place(c, `the decoy „${c.label}”`));
   config.items.forEach((c) => place(c, `a ${c.kind}`));
+  // the twists (D-120): a ladybug's whole path, both holes of a burrow and every bud keep their cells to themselves
+  (config.bugs ?? []).forEach((bug, i) => {
+    bug.route.forEach((c) => place(c, `ladybug ${i + 1}'s path`));
+    const steps = bug.route.map((c, k) => [c, bug.route[k + 1] ?? (bug.loop ? bug.route[0]! : null)] as const);
+    for (const [a, b] of steps) if (b && Math.abs(a.col - b.col) + Math.abs(a.row - b.row) !== 1) out.push(`ladybug ${i + 1} walks from ${key(a)} to ${key(b)}, which are not neighbours`);
+  });
+  (config.burrows ?? []).forEach((b, i) => { place(b.a, `burrow ${i + 1}`); place(b.b, `burrow ${i + 1}`); });
+  (config.buds ?? []).forEach((c, i) => place(c, `bud ${i + 1}`));
+  const leaves = config.endless ? config.endless.goal : config.targets.length;
+  for (const b of config.buds ?? []) if (b.after >= leaves) out.push(`the bud at ${key(b)} opens after leaf ${b.after}, too late to matter (${leaves} leaves)`);
   const labels = config.targets.map((t) => t.label);
   if (new Set(labels).size !== labels.length) out.push('two leaves have the same number');
   for (const d of config.decoys) if (labels.includes(d.label)) out.push(`the decoy „${d.label}” has the number of a leaf in the row`);

@@ -9,7 +9,30 @@
 :global([data-compact]) .pill { display: none; }
 .pill { max-width: 100%; padding: 0.3em 1em; border-radius: var(--r-pill); font: 700 clamp(15px, calc(26px * var(--_s)), 32px)/1.1 var(--font-display);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stones { scale: var(--_k); transform-origin: 50% 0; line-height: 0; }
+.stones { scale: var(--_k); transform-origin: 50% 0; line-height: 0; display: flex; align-items: center; gap: 10px; }
+/* The level trail (D-119): the stretch the child is on, stones on a dotted path that ends in its chest; a stone solved
+   with no help is gold with a star; the friend's head stands on the current one. */
+.trail { position: relative; display: inline-flex; align-items: center; gap: 10px; padding: 4px 6px; }
+.trail::before { content: ''; position: absolute; left: 12px; right: 12px; top: 50%; translate: 0 -50%; border-top: 4px dotted var(--surface-card); }
+.stop { position: relative; display: grid; place-items: center; width: 26px; height: 21px; border-radius: 48% 52% 46% 54% / 56% 50% 50% 44%;
+  background: var(--dot-rest); box-shadow: inset 0 -3px 0 var(--plate-edge), inset 0 2px 0 var(--highlight); color: var(--surface-card); }
+.stop:nth-child(even) { border-radius: 46% 54% 52% 48% / 54% 58% 42% 46%; }
+.stop[data-state='done'] { background: var(--dot-done); }
+.stop[data-stars='3'] { background: var(--accent-face); color: var(--accent-label); }
+.stop[data-state='current'] { width: 34px; height: 27px; background: var(--dot-current); box-shadow: inset 0 -3px 0 var(--plate-edge), inset 0 2px 0 var(--highlight), 0 0 0 3px var(--surface-card); }
+/* the chest: a bigger stop at the stretch's end, shut until the stretch is solved, then gold and open */
+.stop[data-chest] { width: 36px; height: 30px; border-radius: 8px; background: var(--wood-600); color: var(--surface-card); }
+.stop[data-chest='open'] { background: var(--accent-face); color: var(--accent-label); box-shadow: inset 0 -3px 0 var(--accent-edge), inset 0 2px 0 var(--highlight), 0 0 0 3px var(--surface-card); }
+.stop > svg { width: 66%; height: auto; }
+.stop[data-chest] > svg { width: 74%; }
+.starCount { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 6px; border-radius: var(--r-pill);
+  font: 800 16px/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.starCount > svg { color: var(--accent-face); filter: drop-shadow(0 1px 0 var(--accent-edge)); }
+:global(html[data-theme='contrast']) .stop { box-shadow: inset 0 0 0 2px var(--border-strong); }
+@media (forced-colors: active) {
+  .stop { border: 1px solid CanvasText; }
+  .stop[data-state='done'], .stop[data-state='current'], .stop[data-chest='open'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
 .token { display: block; translate: 0 -34%; }
 :global([data-enter]) .token { animation: hop 560ms var(--ease-out) 240ms backwards; }
 @keyframes hop { from { translate: -30px -34%; } 50% { translate: -15px -110%; } }

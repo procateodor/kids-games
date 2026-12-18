@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-28",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 25,
+  "access": "plus",
+  "title": {
+    "ro": "Dansul în oglindă",
+    "en": "The mirror dance"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-1",
+    "clasa-2"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.mem.c1.3.1",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c2.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul repară și termină un ritm care merge la fel înainte și înapoi.",
+      "en": "The child mends and finishes a rhythm that goes the same forwards and backwards."
+    },
+    "newConcept": {
+      "ro": "Un ritm poate fi și el în oglindă.",
+      "en": "A rhythm can be a mirror too."
+    },
+    "buildsOn": {
+      "ro": "Bate și tropăie (nivelul 23) și oglinda lui Martinel (nivelul 24).",
+      "en": "Clap and stomp (level 23) and Martinel’s mirror (level 24)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Dansul merge și invers! Găsește bătaia greșită.",
+      "en": "The dance goes both ways! Find the wrong beat."
+    },
+    "voice": "mod-28.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 15000
+      },
+      "text": {
+        "ro": "Ascultă dansul până la mijloc, apoi înapoi.",
+        "en": "Listen to the dance up to the middle, then back."
+      },
+      "voice": "mod-28.hint-1",
+      "highlight": "listen"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "A doua jumătate e prima, întoarsă.",
+        "en": "The second half is the first, turned around."
+      },
+      "voice": "mod-28.hint-2",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "A șaptea bătaie e greșită: acolo trebuie o tropăitură.",
+        "en": "The seventh beat is wrong: a stomp goes there."
+      },
+      "voice": "mod-28.hint-3",
+      "highlight": "slot:6"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "tassel/violet"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "act-clap",
+      "act-clap",
+      "act-stomp",
+      "act-clap",
+      "act-stomp",
+      "act-stomp",
+      "act-stomp",
+      "act-stomp",
+      "act-clap",
+      "act-stomp",
+      "act-clap",
+      "act-clap"
+    ],
+    "hidden": [
+      8,
+      10,
+      11
+    ],
+    "decoys": [
+      {
+        "at": 6,
+        "shows": "act-clap"
+      }
+    ],
+    "tray": [
+      "act-clap",
+      "act-stomp",
+      "act-clap",
+      "act-clap",
+      "act-stomp"
+    ],
+    "rule": "mirror",
+    "unitHint": "none",
+    "checking": "on-request"
+  },
+  "verified": {
+    "period": null,
+    "answers": [
+      {
+        "at": 6,
+        "token": "act-stomp",
+        "tile": 1
+      },
+      {
+        "at": 8,
+        "token": "act-clap",
+        "tile": 0
+      },
+      {
+        "at": 10,
+        "token": "act-clap",
+        "tile": 2
+      },
+      {
+        "at": 11,
+        "token": "act-clap",
+        "tile": 3
+      }
+    ]
+  }
+}

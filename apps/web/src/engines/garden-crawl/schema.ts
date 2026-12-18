@@ -33,6 +33,16 @@ export const configSchema = z.object({
    * a power-up every `itemEvery` leaves. She counts as far as she likes; after `goal` leaves a „Gata!” button lets the
    * child stop and take the sticker. The draws come from a seeded generator kept in the state, so the reducer stays pure.
    */
+  /**
+   * Ladybugs (D-120): each walks its `route` (neighbouring cells), one cell for every step Ilinca takes, there and back
+   * (`loop`: round and round, the last cell next to the first). A ladybug is a soft obstacle like a rock: a bump is a
+   * gentle retry. She steps aside for nobody, but waits a step when Ilinca is on the cell she would walk onto.
+   */
+  bugs: z.array(z.object({ route: z.array(z.object(cell).strict()).min(2).max(12), loop: z.boolean().optional() }).strict()).max(3).optional(),
+  /** Burrows (D-120): two holes joined under the ground; crawling into one, Ilinca comes out of the other, going on the same way. */
+  burrows: z.array(z.object({ a: z.object(cell).strict(), b: z.object(cell).strict() }).strict()).max(2).optional(),
+  /** Flower buds (D-120): a closed bud blocks its cell until Ilinca has eaten `after` leaves; then it opens and she crawls over it. */
+  buds: z.array(z.object({ ...cell, after: z.number().int().min(1).max(30) }).strict()).max(4).optional(),
   endless: z.object({
     from: z.number().int().min(0).max(100),
     step: z.number().int().min(1).max(10),
@@ -45,3 +55,6 @@ export const configSchema = z.object({
 export type CrawlConfig = z.infer<typeof configSchema>;
 export type Direction = z.infer<typeof direction>;
 export type Surprise = z.infer<typeof surprise>;
+export type Bug = NonNullable<CrawlConfig['bugs']>[number];
+export type Burrow = NonNullable<CrawlConfig['burrows']>[number];
+export type Bud = NonNullable<CrawlConfig['buds']>[number];

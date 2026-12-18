@@ -17,10 +17,10 @@ export const HEAD_K = 2.5;
 export const HEAD_AT = { x: 130, y: 113 } as const;
 const NECK = 64;
 
-export type Kind = 'count' | 'first' | 'build' | 'build2' | 'split';
+export type Kind = 'count' | 'first' | 'odd' | 'build' | 'build2' | 'chain' | 'split';
 
 /** The centre x of the segment next to the head. */
-export const lastX = (kind: Kind) => (kind === 'build2' ? 980 : kind === 'build' ? 1024 : 1004);
+export const lastX = (kind: Kind) => (kind === 'build2' ? 980 : kind === 'build' || kind === 'chain' ? 1024 : 1004);
 
 /** Segment centres for `n` segments ending at the head. */
 export const segmentXs = (n: number, kind: Kind) => Array.from({ length: n }, (_, i) => lastX(kind) - (n - 1 - i) * STEP);
@@ -41,6 +41,9 @@ export function pictureRects(kind: Kind): Rect[] {
   if (kind === 'count') return [{ x: 1250, y: 300, w: 280, h: 280 }];
   return [{ x: 1268, y: 316, w: 256, h: 256 }];
 }
+
+/** `chain`: the words already made, small cards in a row above the picture (decorative; at most two, below the banner). */
+export const chainRects = (n: number): Rect[] => Array.from({ length: n }, (_, i) => ({ x: 1268 + i * 132, y: 196, w: 112, h: 104 }));
 
 // ------------------------------------------------------------------ split: letters on one long body
 export const LETTER = 92;

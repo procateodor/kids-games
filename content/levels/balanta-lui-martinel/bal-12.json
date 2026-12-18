@@ -3,7 +3,7 @@
   "id": "bal-12",
   "gameId": "balanta-lui-martinel",
   "engine": "number-balance",
-  "order": 12,
+  "order": 19,
   "access": "plus",
   "title": {
     "ro": "Pe ambele talere",

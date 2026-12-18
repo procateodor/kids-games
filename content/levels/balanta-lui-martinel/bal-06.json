@@ -3,7 +3,7 @@
   "id": "bal-06",
   "gameId": "balanta-lui-martinel",
   "engine": "number-balance",
-  "order": 6,
+  "order": 9,
   "access": "plus",
   "title": {
     "ro": "Care cub se potrivește?",

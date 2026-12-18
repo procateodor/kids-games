@@ -43,7 +43,7 @@ describe('Album (doc 04 §8.1, D-102)', () => {
     expect(earned.getAttribute('data-earned')).toBe('true');
     const band = within(screen.getByTestId('album-balanta-lui-martinel'));
     expect(band.getByRole('button', { name: /^Abțibild câștigat, nivelul 2,/ })).toBe(earned);
-    expect(band.getByRole('button', { name: 'Loc liber, nivelul 7' })).toBe(screen.getByTestId('slot-bal-07'));
+    expect(band.getByRole('button', { name: 'Loc liber, nivelul 11' })).toBe(screen.getByTestId('slot-bal-07'));   // bal-07 is played 11th (D-120)
     expect(screen.queryByText(/Albumul e gol/)).toBeNull();
   });
 
@@ -62,12 +62,12 @@ describe('Album (doc 04 §8.1, D-102)', () => {
     expect(router.state.location.pathname).toBe('/joaca/drumul-lui-tup/nav-03');
   });
 
-  it('counts each game’s stickers in its heading („1/15”) and names the count in words', async () => {
+  it('counts each game’s stickers in its heading („1/31”) and names the count in words', async () => {
     useProgress.setState({ levels: done('nav-01') });
     await renderAlbum();
     const heading = screen.getByRole('heading', { level: 2, name: /Drumul lui Țup/ });
-    expect(heading.textContent).toContain('1/15');
-    expect(heading.textContent).toContain('1 din 15 abțibilduri');
+    expect(heading.textContent).toContain('1/31');
+    expect(heading.textContent).toContain('1 din 31 abțibilduri');
   });
 
   it('marks stickers earned since the album was last opened „nou!”, and remembers the visit (poiana.album.v1)', async () => {

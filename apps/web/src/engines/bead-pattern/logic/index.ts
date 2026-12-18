@@ -4,7 +4,7 @@ import { describe } from './describe';
 import { lint } from './lint';
 import { evaluate, init, notYetVoice, reduce } from './reducer';
 import { solve } from './solver';
-import { parseToken } from './tokens';
+import { HELP_VOICE, helpOf, parseToken } from './tokens';
 import type { ModAction, ModEvent, ModState } from './types';
 
 export * from './types';
@@ -12,6 +12,12 @@ export * from './tokens';
 export { shownAt, editableAt, firstWrong, correctCount, notYetVoice } from './reducer';
 export { tokenName } from './messages';
 export type { ModAnswer, ModFacts } from './solver';
+
+/** The help's line, for levels that draw it after the cord is tied. */
+const helpVoices = (config: ModConfig): string[] => {
+  const h = config.unitHint === 'after' ? helpOf(config) : null;
+  return h ? [HELP_VOICE[h.kind]] : [];
+};
 
 const logic: EngineLogic<ModConfig, ModState, ModAction, ModEvent> = {
   id: 'bead-pattern',
@@ -29,7 +35,8 @@ const logic: EngineLogic<ModConfig, ModState, ModAction, ModEvent> = {
       notYetVoice(config),
       ...(config.checking === 'on-request' ? ['mod.empty'] : []),
       ...(config.decoys.length ? ['mod.wrong-found', 'mod.fits'] : []),
-      ...(config.unitHint === 'after' ? ['mod.unit'] : []),
+      ...(config.decoys.length > 1 ? ['mod.wrong-found.more'] : []),
+      ...helpVoices(config),
       ...(config.sequence.some((t) => parseToken(t).kind === 'act') ? ['mod.say.clap', 'mod.say.stomp'] : []),
     ],
   }),

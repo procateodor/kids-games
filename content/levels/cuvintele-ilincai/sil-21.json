@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "id": "sil-21",
+  "gameId": "cuvintele-ilincai",
+  "engine": "syllable-words",
+  "order": 16,
+  "access": "plus",
+  "title": {
+    "ro": "Lanțul de cuvinte",
+    "en": "The word chain"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare"
+  ],
+  "subject": "limba-romana",
+  "competencies": [
+    {
+      "ref": "ro.clr.cp.1.3",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.clr.cp.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul formează două cuvinte legate: ultima silabă a primului începe cuvântul al doilea.",
+      "en": "The child makes two linked words: the last syllable of the first starts the second."
+    },
+    "newConcept": {
+      "ro": "Lanțul de cuvinte.",
+      "en": "The word chain."
+    },
+    "buildsOn": {
+      "ro": "Formarea cuvintelor din silabe.",
+      "en": "Making words from syllables."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Fă cuvântul „masă”. Ultima silabă începe cuvântul următor!",
+      "en": "Make the word “masa”. Its last syllable starts the next word!"
+    },
+    "voice": "sil-21.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 15000
+      },
+      "text": {
+        "ro": "Atinge imaginea și ascultă: ma-să.",
+        "en": "Tap the picture and listen: ma-sa."
+      },
+      "voice": "sil-21.hint-1",
+      "highlight": "picture:0"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Prima silabă vine prima. Ascultă cuvântul încă o dată.",
+        "en": "The first syllable comes first. Listen to the word again."
+      },
+      "voice": "sil-21.hint-2",
+      "highlight": "mascot"
+    }
+  ],
+  "success": {
+    "voice": "sil.success",
+    "sticker": "pencil/mint"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "case": "upper",
+    "task": {
+      "mode": "chain",
+      "words": [
+        {
+          "id": "masa",
+          "syllables": [
+            "MA",
+            "SĂ"
+          ],
+          "picture": "masa"
+        },
+        {
+          "id": "sapun",
+          "syllables": [
+            "SĂ",
+            "PUN"
+          ],
+          "picture": "sapun"
+        }
+      ],
+      "tray": [
+        "PUN",
+        "MA",
+        "SĂ",
+        "PE"
+      ],
+      "checking": "live"
+    }
+  },
+  "verified": {
+    "words": [
+      "MASĂ",
+      "SĂPUN"
+    ],
+    "syllables": [
+      2,
+      2
+    ]
+  }
+}

@@ -7,8 +7,8 @@ const dir = join(import.meta.dirname, '../../../../../../content/levels/pietrele
 const files = readdirSync(dir).filter((f) => /^sir-\d+\.json$/.test(f)).sort();
 const read = (f: string) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
 
-describe('number-path solver and the fifteen levels', () => {
-  it('finds the fifteen levels', () => expect(files).toHaveLength(15));
+describe('number-path solver and the thirty levels', () => {
+  it('finds the thirty levels', () => expect(files).toHaveLength(30));
   it.each(files)('%s: lint-clean, solvable, verified equals the solver facts, the script wins', (f) => {
     const level = read(f);
     const cfg = configSchema.parse(level.config);
@@ -29,6 +29,13 @@ describe('number-path solver and the fifteen levels', () => {
   it('jump facts: the exact jumps and the landings of every size', () => {
     expect(read('sir-10.json').verified).toEqual({ solutions: [2], hops: { 2: 5, 3: 3 } });
     expect(read('sir-13.json').verified).toEqual({ solutions: [2, 3, 4], hops: { 2: 6, 3: 4, 4: 3, 5: 2 } });
+  });
+  it('the D-120 twists in the facts: the frog, the line counting down, the growing and doubling rows', () => {
+    expect(read('sir-24.json').verified).toEqual({ solutions: [5], hops: { 3: 2, 5: 3 } });
+    expect(read('sir-22.json').verified).toEqual({ solutions: [3], hops: { 3: 4, 5: 2 } });
+    expect(read('sir-26.json').verified).toEqual({ solutions: [5, 10], hops: { 2: 5, 4: 2, 5: 4, 10: 2 } });
+    expect(read('sir-27.json').verified).toEqual({ rule: 'growing', answers: [7, 16] });
+    expect(read('sir-29.json').verified).toEqual({ rule: 'double', answers: [16, 64] });
   });
   it('property: on random arithmetic rows the solver places the right tiles and wins', () => {
     let seed = 11;

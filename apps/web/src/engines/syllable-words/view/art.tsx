@@ -85,13 +85,22 @@ export function Platform({ x0, x1 }: { x0: number; x1: number }) {
   );
 }
 
-/** The garden bed: dark soil with a grass rim, where the leaves, the caterpillars or the pictures wait. */
+/** The garden bed, a raised planter in the slab look (D-120): dark soil on a face lit from the top left, its grass rim
+ *  standing on a darker green edge, a soft shadow on the ground; the leaves, the caterpillars or the pictures wait on it. */
 export function Bed() {
+  const u = useUid();
   return (
     <svg style={st.layer} viewBox="0 0 1600 900" width="1600" height="900" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id={`b${u}`} cx="0.22" cy="0" r="1.1" fx="0.22" fy="0">
+          <stop offset="0" stopColor={v('--white')} stopOpacity="0.22" /><stop offset="0.55" stopColor={v('--white')} stopOpacity="0" />
+        </radialGradient>
+      </defs>
       <g className={css.dim}>
-        <rect x={BED.x} y={BED.y + 8} width={BED.w} height={BED.h} rx="46" fill={v('--ink-900')} opacity="0.12" />
+        <rect className={css.deco} x={BED.x + 12} y={BED.y + 20} width={BED.w - 24} height={BED.h} rx="46" fill={v('--ink-900')} opacity="0.16" />
+        <rect x={BED.x - 6} y={BED.y + 2} width={BED.w + 12} height={BED.h + 6} rx="50" fill={v('--grass-700')} />
         <rect fill={v('--earth-700')} x={BED.x} y={BED.y} width={BED.w} height={BED.h} rx="46" />
+        <rect className={css.deco} x={BED.x} y={BED.y} width={BED.w} height={BED.h} rx="46" fill={`url(#b${u})`} />
         <path d={`M${BED.x + 30} ${BED.y + 40}h${BED.w - 60}M${BED.x + 30} ${BED.y + BED.h - 40}h${BED.w - 60}`} stroke={v('--earth-700')} strokeWidth="4" strokeDasharray="2 22" strokeLinecap="round" opacity="0.6" />
         <rect x={BED.x} y={BED.y} width={BED.w} height={BED.h} rx="46" fill="none" stroke={v('--grass-500')} strokeWidth="12" />
       </g>
@@ -104,16 +113,19 @@ const LEAF = 'M18 118C6 70 36 16 140 14C144 78 104 126 30 124Z';
 const LINE = 'var(--_line, var(--grass-700))';
 const BALL = 'var(--_line, none)';
 
-/** A syllable leaf (150 × 130 art): light green, its rim darker, the syllable in large display capitals. */
-export function Leaf({ text }: { text: string }) {
+/** A syllable leaf (150 × 130 art) in the slab look (D-120): a light-green face lit from the top left on a darker green
+ *  edge, a soft shadow under it, the syllable in large display capitals. On Ilinca (`sunk`) it sits down onto its edge. */
+export function Leaf({ text, sunk = false }: { text: string; sunk?: boolean }) {
   const u = useUid();
   const size = [...text].length > 3 ? 44 : 56;
+  const d = sunk ? 2 : 7;
   return (
     <svg style={st.svg} viewBox="0 0 150 130" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={`l${u}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={v('--sun-100')} /><stop offset="0.55" stopColor={v('--grass-300')} /><stop offset="1" stopColor={v('--grass-400')} /></linearGradient>
       </defs>
-      <path className={css.deco} d={LEAF} transform="translate(0 6)" fill={v('--ink-900')} opacity="0.16" />
+      <path className={css.deco} d={LEAF} transform={`translate(3 ${d + 5})`} fill={v('--ink-900')} opacity="0.16" />
+      <path d={LEAF} transform={`translate(0 ${d})`} fill={v('--grass-500')} stroke={LINE} strokeWidth="4" />
       <path d={LEAF} fill={`url(#l${u})`} stroke={LINE} strokeWidth="4" />
       <path d="M22 116L36 100M120 28L134 18" stroke={v('--grass-700')} strokeWidth="4" strokeLinecap="round" opacity="0.55" />
       <path className={css.deco} d="M46 42C62 32 88 28 116 28" stroke={v('--white')} strokeWidth="5" strokeLinecap="round" fill="none" opacity="0.55" />
@@ -160,6 +172,25 @@ export function Tail() {
       <g fill={v('--grass-700')}><ellipse cx="40" cy="116" rx="15" ry="11" /><ellipse cx="82" cy="116" rx="15" ry="11" /></g>
       <circle stroke={BALL} strokeWidth="4" cx="62" cy="64" r="54" fill={`url(#t${u})`} />
       <circle className={css.deco} cx="48" cy="36" r="7" fill={v('--sun-400')} />
+    </svg>
+  );
+}
+
+/** The bonus levels' garden party (D-120): three little butterflies over the fence. Decorative only. */
+export function Flutters() {
+  const at: Array<[number, number, number, string]> = [[250, 470, 1, '--violet-300'], [1170, 236, 0.85, '--sun-400'], [1565, 300, 1, '--ear-pink']];
+  return (
+    <svg style={st.layer} viewBox="0 0 1600 900" width="1600" height="900" aria-hidden="true" focusable="false">
+      <g className={`${css.dim} ${css.deco}`}>
+        {at.map(([x, y, k, c], i) => (
+          <g key={i} transform={`translate(${x} ${y}) scale(${k}) rotate(${i % 2 ? 12 : -10})`}>
+            <path d="M0 0C-10 -26 -38 -30 -36 -10C-34 4 -14 6 0 2ZM0 0C10 -26 38 -30 36 -10C34 4 14 6 0 2Z" fill={v(c)} />
+            <path d="M0 2C-10 6 -24 16 -18 26C-10 32 -4 18 0 6ZM0 2C10 6 24 16 18 26C10 32 4 18 0 6Z" fill={v(c)} opacity="0.8" />
+            <ellipse cx="0" cy="6" rx="3.4" ry="14" fill={v('--night-700')} />
+            <path d="M-1 -6C-4 -14 -8 -18 -11 -19M1 -6C4 -14 8 -18 11 -19" stroke={v('--night-700')} strokeWidth="2" fill="none" strokeLinecap="round" />
+          </g>
+        ))}
+      </g>
     </svg>
   );
 }

@@ -5,7 +5,8 @@ export interface ModState {
   decoys: number[];
   /** On-request checking: the position the last „Leagă!” stopped at; cleared by the next change. */
   mark: number | null;
-  /** The repeating unit is drawn (unitHint `before`, after a failed check, or after tying with `after`). */
+  /** The pattern's help is drawn (`helpOf`: the unit, the mirror line or the two frames): unitHint `before`, after a
+   *  failed check, or after tying with `after`. */
   unit: boolean;
   status: 'playing' | 'won';
 }
@@ -27,12 +28,15 @@ export type ModEvent =
   | { type: 'mod/stays'; at: number }
   /** Live checking after a wrong bead: the visible beads before `to` pulse in their rhythm. */
   | { type: 'mod/rhythm'; to: number }
+  /** A mirror cord (D-120) after a wrong bead or a failed check: the bead at `partner` mirrors the place `at`. */
+  | { type: 'mod/partner'; at: number; partner: number }
   /** „Leagă!” with empty places. */
   | { type: 'mod/empty'; slots: number[] }
   /** The wave runs along the cord up to `to` (inclusive); `ok` when the whole cord is right. */
   | { type: 'mod/wave'; to: number; ok: boolean }
   /** The check stopped at `at`. */
   | { type: 'mod/miss'; at: number }
-  /** The repeating unit is drawn; `say` speaks „Asta e partea care se repetă.” */
-  | { type: 'mod/unit'; from: number; length: number; say: boolean }
+  /** The help is drawn (`help`: which kind, `length`: how many places it spans); `say` speaks its line
+   *  („Asta e partea care se repetă.”, `HELP_VOICE`). */
+  | { type: 'mod/unit'; from: number; length: number; say: boolean; help: 'repeat' | 'mirror' | 'layers' }
   | { type: 'mod/tied' };

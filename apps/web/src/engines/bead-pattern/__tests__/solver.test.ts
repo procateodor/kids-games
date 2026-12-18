@@ -5,7 +5,7 @@ import { solve } from '../logic/solver';
 import { configSchema, type ModConfig } from '../schema';
 
 const dir = join(import.meta.dirname, '../../../../../../content/levels/margelele-lui-martinel');
-const ids = Array.from({ length: 15 }, (_, i) => `mod-${String(i + 1).padStart(2, '0')}`);
+const ids = Array.from({ length: 30 }, (_, i) => `mod-${String(i + 1).padStart(2, '0')}`);
 const raw = (id: string) => JSON.parse(readFileSync(join(dir, `${id}.json`), 'utf8'));
 const cfgOf = (id: string): ModConfig => configSchema.parse(raw(id).config);
 

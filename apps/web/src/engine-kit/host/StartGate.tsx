@@ -60,7 +60,6 @@ export function StartGate({ onStart, mascot }: { onStart(): void; mascot?: strin
   const layer = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<Box>(CANDIDATES[0]!);
   useLayoutEffect(() => {
-    ref.current?.focus();
     setAt(bestSpot(CANDIDATES, sceneObstacles(stage, lookup, layer.current), { x: 24, y: 310, w: 1552, h: 590 }));
   }, [stage, lookup]);
   const cx = at.x + 120;

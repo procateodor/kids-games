@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "id": "bal-18",
+  "gameId": "balanta-lui-martinel",
+  "engine": "number-balance",
+  "order": 7,
+  "access": "free",
+  "title": {
+    "ro": "Mai ușor!",
+    "en": "Make it lighter!"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6",
+    "clasa-pregatitoare"
+  ],
+  "subject": "numeratie",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.2",
+      "alignment": "direct"
+    },
+    {
+      "ref": "ro.mem.cp.1.2",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul descoperă că, luând mere de pe un taler, acesta devine mai ușor și urcă.",
+      "en": "The child discovers that taking apples off a pan makes it lighter, and it goes up."
+    },
+    "newConcept": {
+      "ro": "Mai ușor: mai puțin pe un taler decât pe celălalt.",
+      "en": "Lighter: less on one pan than on the other."
+    },
+    "buildsOn": {
+      "ro": "Nivelul 4 (mai greu) și nivelul 5 (prea multe mere).",
+      "en": "Level 4 (heavier) and level 5 (too many apples)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Fă talerul din stânga mai ușor. Pune mere înapoi în coș!",
+      "en": "Make the left pan lighter. Put apples back in the basket!"
+    },
+    "voice": "bal-18.intro"
+  },
+  "demo": {
+    "kind": "ghost-drag",
+    "from": "pan:left",
+    "to": "tray"
+  },
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Ia un măr de pe talerul din stânga și pune-l în coș.",
+        "en": "Take an apple off the left pan and put it in the basket."
+      },
+      "voice": "bal-18.hint-1",
+      "highlight": "pan:left"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 6
+      },
+      "text": {
+        "ro": "Când sunt la fel de multe, mai ia un măr.",
+        "en": "When they are the same, take one more apple off."
+      },
+      "voice": "bal-18.hint-2",
+      "highlight": "pan:left"
+    }
+  ],
+  "success": {
+    "voice": "bal-18.success",
+    "sticker": "plum-branch/sun"
+  },
+  "config": {
+    "theme": "orchard",
+    "unit": "apple",
+    "items": [
+      {
+        "id": "T1",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": false
+      },
+      {
+        "id": "T2",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": false
+      },
+      {
+        "id": "T3",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": false
+      },
+      {
+        "id": "T4",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": false
+      },
+      {
+        "id": "T5",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": false
+      },
+      {
+        "id": "T6",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": false
+      },
+      {
+        "id": "T7",
+        "kind": "unit",
+        "value": 1,
+        "at": "left",
+        "locked": false
+      },
+      {
+        "id": "R1",
+        "kind": "unit",
+        "value": 1,
+        "at": "right",
+        "locked": true
+      },
+      {
+        "id": "R2",
+        "kind": "unit",
+        "value": 1,
+        "at": "right",
+        "locked": true
+      },
+      {
+        "id": "R3",
+        "kind": "unit",
+        "value": 1,
+        "at": "right",
+        "locked": true
+      },
+      {
+        "id": "R4",
+        "kind": "unit",
+        "value": 1,
+        "at": "right",
+        "locked": true
+      }
+    ],
+    "rules": {
+      "weighing": "live",
+      "dropTargets": [
+        "left"
+      ],
+      "freeItemsOnPans": null
+    },
+    "display": {
+      "equation": "none",
+      "pips": false
+    },
+    "goal": {
+      "type": "lighter",
+      "side": "left",
+      "distinctSolutions": 1
+    }
+  },
+  "verified": {
+    "solutions": 4,
+    "examples": [
+      {
+        "left": [
+          1,
+          1,
+          1
+        ],
+        "right": [],
+        "total": 3
+      },
+      {
+        "left": [
+          1,
+          1
+        ],
+        "right": [],
+        "total": 2
+      },
+      {
+        "left": [
+          1
+        ],
+        "right": [],
+        "total": 1
+      },
+      {
+        "left": [],
+        "right": [],
+        "total": 0
+      }
+    ]
+  }
+}

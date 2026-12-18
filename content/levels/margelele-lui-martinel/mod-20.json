@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-20",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 11,
+  "access": "free",
+  "title": {
+    "ro": "Scara de mărgele",
+    "en": "The bead staircase"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.4",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.et2019.E.2.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul continuă un șirag care crește cu câte o mărgea.",
+      "en": "The child continues a string that grows by one bead each time."
+    },
+    "newConcept": {
+      "ro": "Un model poate și să crească: unu, doi, trei.",
+      "en": "A pattern can also grow: one, two, three."
+    },
+    "buildsOn": {
+      "ro": "Numărarea până la trei și modelele care se repetă.",
+      "en": "Counting to three and repeating patterns."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Întâi un cerc roșu, apoi două, apoi trei. Continuă!",
+      "en": "First one red circle, then two, then three. Go on!"
+    },
+    "voice": "mod-20.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Numără cercurile roșii dinaintea fiecărei stele.",
+        "en": "Count the red circles before each star."
+      },
+      "voice": "mod-20.hint-1",
+      "highlight": "slot:5"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Acum vin trei cercuri. Mai pune unul, apoi steaua.",
+        "en": "Now three circles come. Add one more, then the star."
+      },
+      "voice": "mod-20.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "spool/sun"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "circle-red",
+      "star-yellow",
+      "circle-red",
+      "circle-red",
+      "star-yellow",
+      "circle-red",
+      "circle-red",
+      "circle-red",
+      "star-yellow"
+    ],
+    "hidden": [
+      7,
+      8
+    ],
+    "decoys": [],
+    "tray": [
+      "circle-red",
+      "star-yellow",
+      "circle-white"
+    ],
+    "rule": "given",
+    "unitHint": "none",
+    "checking": "live"
+  },
+  "verified": {
+    "period": null,
+    "answers": [
+      {
+        "at": 7,
+        "token": "circle-red",
+        "tile": 0
+      },
+      {
+        "at": 8,
+        "token": "star-yellow",
+        "tile": 1
+      }
+    ]
+  }
+}

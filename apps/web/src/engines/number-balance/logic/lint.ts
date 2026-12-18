@@ -4,6 +4,7 @@ import { fits } from './capacity';
 import { expression } from './expression';
 import { init } from './reducer';
 import { solve } from './solver';
+import { constraintMet, goalMet } from './sums';
 
 const EARLY = ['prescolar-3-5', 'prescolar-5-6', 'clasa-pregatitoare'];
 
@@ -17,7 +18,18 @@ export function lint(config: BalanceConfig, level?: LevelEnvelope): string[] {
     if (i.locked && i.at === 'tray') p.push(`${i.id}: a locked item in the tray`);
     if (!i.locked && i.at !== 'tray' && !config.rules.dropTargets.includes(i.at)) p.push(`${i.id}: a free item on a pan that is not a drop target`);
     if (i.kind === 'mystery' && (!i.locked || i.value > 10 || config.rules.weighing === 'on-request')) p.push(`${i.id}: mystery rules`);
+    if (i.kind === 'pumpkin' && (!i.locked || i.value < 10)) p.push(`${i.id}: pumpkin rules (locked, 10 to 20)`);
+    if (i.tag && i.kind !== 'mystery') p.push(`${i.id}: a colour tag on an item that is not a sack`);
   }
+  // D-120: at most two sacks; two on one scale wear two different colours (untagged is violet), so the ribbon and the
+  // voice tell them apart
+  const sacks = config.items.filter((i) => i.kind === 'mystery');
+  if (sacks.length > 2) p.push(`${sacks.length} sacks (at most 2)`);
+  else if (new Set(sacks.map((i) => i.tag ?? 'violet')).size < sacks.length) p.push('two sacks need two different colour tags');
+  const g = config.goal;
+  if (g.type === 'balance' && g.side) p.push('a side on a balance goal');
+  if (g.type !== 'balance' && !g.side) p.push(`a ${g.type} goal without a side`);
+  if (g.type !== 'balance' && config.display.equation === 'equals') p.push(`a ${g.type} goal under an „equals” ribbon (use compare or none)`);
   for (const pan of ['left', 'right'] as const) {
     const on = config.items.filter((i) => i.at === pan);
     if (!config.rules.dropTargets.includes(pan) && on.length === 0) p.push(`${pan}: not a drop target and empty`);
@@ -37,6 +49,8 @@ export function lint(config: BalanceConfig, level?: LevelEnvelope): string[] {
     if (config.display.equation !== 'none' && grades.every((g) => g.startsWith('prescolar'))) p.push('a ribbon on an all-preschool level');
   }
   if (p.length === 0) {
+    const s0 = init(config);
+    if (goalMet(s0, config) && constraintMet(s0, config)) p.push('the starting state already meets the goal');
     const r = solve(config);
     if (r.facts.solutions < config.goal.distinctSolutions) p.push(`fewer solutions (${r.facts.solutions}) than distinctSolutions`);
   }

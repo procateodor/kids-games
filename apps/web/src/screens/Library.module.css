@@ -23,8 +23,11 @@
 
 /* „Continuă”: a glass plate on the sky (Card material="glass"); the sun button beside the words. The doubled class keeps
    its own padding over the card's. */
+/* the cap (D-119, D-122): the title, what was collected and „Continuă” on the left; today's quests on the right */
+.capLeft { display: grid; justify-items: start; gap: var(--space-4); width: 100%; }
+.capAside { display: grid; gap: var(--space-3); justify-items: stretch; width: min(420px, 100%); }
 .continue.continue { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
-  max-width: 30rem; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); margin-bottom: var(--space-2); }
+  width: min(30rem, 100%); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); margin-bottom: var(--space-2); }
 .head { flex: none; }
 .words { display: grid; gap: 2px; min-width: 0; }
 .eyebrow { margin: 0; font: var(--type-small); }

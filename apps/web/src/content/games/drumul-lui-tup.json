@@ -14,12 +14,17 @@
   "cover": { "background": "--grass-400", "accent": "--dir-right" },
   "subjects": ["orientare-spatiala"],
   "bands": [
-    { "ageBand": "3-6",  "label": { "ro": "Pas cu pas", "en": "Step by step" },  "fromOrder": 1 },
-    { "ageBand": "7-10", "label": { "ro": "Fac un plan", "en": "I make a plan" }, "fromOrder": 9 }
+    { "ageBand": "3-6",  "label": { "ro": "Poiana dimineața", "en": "The morning meadow" },      "fromOrder": 1 },
+    { "ageBand": "3-6",  "label": { "ro": "Lângă pârâu", "en": "By the brook" },                 "fromOrder": 7 },
+    { "ageBand": "3-6",  "label": { "ro": "Grădina ariciului", "en": "The hedgehog’s garden" },  "fromOrder": 12 },
+    { "ageBand": "7-10", "label": { "ro": "Marginea pădurii", "en": "The forest edge" },         "fromOrder": 17 },
+    { "ageBand": "7-10", "label": { "ro": "Dealul cu morcovi", "en": "Carrot hill" },            "fromOrder": 22 },
+    { "ageBand": "7-10", "label": { "ro": "Livada la apus", "en": "The orchard at sunset" },     "fromOrder": 27 }
   ],
   "classroomIdeas": [
     { "ro": "Unde este morcovul față de Țup: la stânga sau la dreapta?", "en": "Where is the carrot from Țup: to the left or to the right?" },
     { "ro": "Câți pași credeți că face Țup până la morcov? Numărăm împreună!", "en": "How many steps do you think Țup needs to reach the carrot? Let’s count together!" },
-    { "ro": "Ce s-ar întâmpla dacă am apăsa mai întâi săgeata în jos?", "en": "What would happen if we pressed the down arrow first?" }
+    { "ro": "Ce s-ar întâmpla dacă am apăsa mai întâi săgeata în jos?", "en": "What would happen if we pressed the down arrow first?" },
+    { "ro": "Unde va fi ariciul după următorul salt al lui Țup? Arătați cu degetul!", "en": "Where will the hedgehog be after Țup’s next hop? Point to it!" }
   ]
 }

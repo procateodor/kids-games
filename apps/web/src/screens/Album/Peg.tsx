@@ -46,6 +46,8 @@ export interface PegProps {
   levelId: string; order: number; title: string; sticker: string; earned: boolean;
   /** Earned since the album was last opened on this device: a „nou!” badge (part of the button's name). */
   fresh?: boolean;
+  /** Turned golden by a daily quest's surprise (D-119). */
+  golden?: boolean;
   /** Earned since the album was last open; the first five of these drop onto their pin (doc 08 §3.3). */
   dropIndex: number | null;
   open: boolean; reduced: boolean; plateId: string;
@@ -58,7 +60,7 @@ export interface PegProps {
  * of fails „label-content-name-mismatch” (WCAG 2.5.3). The sticker hangs from its pin at a fixed tilt; a tap wiggles it
  * and opens the band's plate; a new sticker falls onto its pin and the pin snaps.
  */
-export function Peg({ levelId, order, title, sticker, earned, fresh = false, dropIndex, open, reduced, plateId, onToggle }: PegProps) {
+export function Peg({ levelId, order, title, sticker, earned, fresh = false, golden = false, dropIndex, open, reduced, plateId, onToggle }: PegProps) {
   const { t } = useTranslation('album');
   const [face, animate] = useAnimate<HTMLSpanElement>();
   const [pin, animatePin] = useAnimate<HTMLSpanElement>();
@@ -84,9 +86,9 @@ export function Peg({ levelId, order, title, sticker, earned, fresh = false, dro
   return (
     <button type="button" className={css.peg} data-testid={`slot-${levelId}`} data-earned={earned} aria-expanded={open}
       aria-controls={plateId} onClick={tap} style={{ '--_tilt': `${tiltOf(order)}deg` } as CSSProperties}>
-      <span className="visually-hidden">{earned ? t('earned', { order, title }) : t('free', { order })}</span>
+      <span className="visually-hidden">{earned ? t(golden ? 'golden' : 'earned', { order, title }) : t('free', { order })}</span>
       <span className={css.hang} aria-hidden="true">
-        <motion.span ref={face} className={css.face} {...drop}>
+        <motion.span ref={face} className={css.face} data-golden={earned && golden ? '' : undefined} {...drop}>
           {earned ? <Sticker id={sticker} size="fill" interactive /> : <Waiting sticker={sticker} order={order} />}
         </motion.span>
       </span>

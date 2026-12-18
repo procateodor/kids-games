@@ -3,7 +3,7 @@
   "id": "bal-10",
   "gameId": "balanta-lui-martinel",
   "engine": "number-balance",
-  "order": 10,
+  "order": 15,
   "access": "free",
   "title": {
     "ro": "Numărul care lipsește",

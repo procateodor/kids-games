@@ -67,8 +67,10 @@
 :global(html[data-classroom='true']) .iconXl { --_icon: 36px; width: 88px; height: 88px; }
 
 /* Children's screens (the shell, [data-shell]): every target is at least 56 px, 72 in classroom mode (doc 03, D-102);
-   the adult pages keep the compact small button. */
-:global([data-shell]) .sm, :global(html[data-classroom='true'] [data-shell]) .sm { min-height: var(--tap-min); }
+   there a small button takes the next size's whole geometry (face, slot, padding, glyph), so its icon slot stays
+   concentric with its round end (D-122); the adult pages keep the compact small button. */
+:global([data-shell]) .sm { --_button-h: 56px; --_slot: 40px; --_pad: 24px; --_icon: 22px; --depth: var(--edge-md); min-width: min(140px, 100%); font: var(--type-button); }
+:global(html[data-classroom='true'] [data-shell]) .sm { --_button-h: 72px; --_slot: 48px; --_pad: 32px; --_icon: 26px; --depth: var(--edge-lg); min-width: min(200px, 100%); font: var(--type-button-lg); }
 
 /* The focus ring's halo band, drawn by a pseudo-element, so it shows whatever the face colour. */
 .button:focus-visible::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;

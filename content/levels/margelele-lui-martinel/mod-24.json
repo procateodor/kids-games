@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-24",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 19,
+  "access": "plus",
+  "title": {
+    "ro": "Două mărgele greșite",
+    "en": "Two wrong beads"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.3.1",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.mem.c1.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul găsește și înlocuiește două mărgele care strică modelul.",
+      "en": "The child finds and replaces two beads that break the pattern."
+    },
+    "newConcept": {
+      "ro": "Pot fi mai multe greșeli: le verificăm pe toate.",
+      "en": "There can be several mistakes: we check them all."
+    },
+    "buildsOn": {
+      "ro": "Mărgeaua greșită (nivelul 17).",
+      "en": "The wrong bead (level 17)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Două mărgele nu se potrivesc. Găsește-le și schimbă-le!",
+      "en": "Two beads do not fit. Find them and swap them!"
+    },
+    "voice": "mod-24.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 15000
+      },
+      "text": {
+        "ro": "Stea, cerc, pătrat… Care mărgele strică șirul?",
+        "en": "Star, circle, square… Which beads break the string?"
+      },
+      "voice": "mod-24.hint-1",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Privește a cincea mărgea. Ce culoare ar trebui să aibă?",
+        "en": "Look at the fifth bead. Which colour should it be?"
+      },
+      "voice": "mod-24.hint-2",
+      "highlight": "slot:4"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Și ultima mărgea e greșită: acolo vine un pătrat galben.",
+        "en": "The last bead is wrong too: a yellow square goes there."
+      },
+      "voice": "mod-24.hint-3",
+      "highlight": "slot:8"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "necklace/violet"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "star-violet",
+      "circle-green",
+      "square-yellow",
+      "star-violet",
+      "circle-green",
+      "square-yellow",
+      "star-violet",
+      "circle-green",
+      "square-yellow"
+    ],
+    "hidden": [],
+    "decoys": [
+      {
+        "at": 4,
+        "shows": "circle-yellow"
+      },
+      {
+        "at": 8,
+        "shows": "square-green"
+      }
+    ],
+    "tray": [
+      "square-yellow",
+      "star-violet",
+      "circle-green"
+    ],
+    "rule": "repeat",
+    "unitHint": "none",
+    "checking": "on-request"
+  },
+  "verified": {
+    "period": 3,
+    "answers": [
+      {
+        "at": 4,
+        "token": "circle-green",
+        "tile": 2
+      },
+      {
+        "at": 8,
+        "token": "square-yellow",
+        "tile": 0
+      }
+    ]
+  }
+}

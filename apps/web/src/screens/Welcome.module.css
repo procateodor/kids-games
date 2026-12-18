@@ -37,7 +37,10 @@
 [data-reveal][data-shown] .head { animation: headIn 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes headIn { from { opacity: 0; translate: 0 24px; scale: 0.92; rotate: -2deg; } }
 
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: clamp(var(--space-5), 2.4vw, var(--space-7)); }
+/* Three, two or one per row; a short last row is centred (D-119), each tile keeping a column's width. */
+.tiles { --_cols: 3; --_gap: clamp(var(--space-5), 2.4vw, var(--space-7));
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: var(--_gap); }
+.tiles > * { flex: 0 0 calc((100% - (var(--_cols) - 1) * var(--_gap)) / var(--_cols)); min-width: 0; }
 /* „Vezi toate jocurile”, centred under the tiles */
 .allGames { justify-self: center; }
 
@@ -188,7 +191,7 @@
   .page { --_pl: max(var(--space-5), env(safe-area-inset-left)); --_pr: max(var(--space-5), env(safe-area-inset-right)); }
   .meadow { contain-intrinsic-size: auto 1650px; }
   .parade { contain-intrinsic-size: auto 540px; }
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles { --_cols: 2; }
 }
 /* Tablets and small laptops: „Pe scurt” fills the bento as one wide card (picture beside words) over two side by side
    (picture on top), so no column gets too narrow for its words; „Ce urmează” keeps its three columns. */
@@ -215,7 +218,7 @@
 @media (max-width: 599px) {
   .page { --_sy: 56px; --_sgap: var(--space-6); --_pl: max(var(--space-4), env(safe-area-inset-left)); --_pr: max(var(--space-4), env(safe-area-inset-right)); }
   .meadow { contain-intrinsic-size: auto 2750px; }
-  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tiles { --_cols: 1; }
   /* the line runs between two posts; a sticker slides behind a post and is gone (the mask ends under each post's
      middle, --_el/--_er), so every sticker between them reads whole. The play/pause disc keeps the band's bottom
      right, under the line, where a thumb rests (room for it below the stickers: its 16 px inset, 44 px, 16 px). */

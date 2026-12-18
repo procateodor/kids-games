@@ -39,15 +39,18 @@
 .scene[data-weighing] [data-el='weigh'] { opacity: 0.6; transition: opacity 150ms linear; }
 .scene[data-weighing] [data-el='weigh'] svg { animation: rock 600ms var(--ease-in-out) infinite alternate; }
 
-/* the ribbon (doc 07 §6, doc 08 §5.5): a glass plate of words on the scene (ui/scenery/glass `glass plate`, set in the
-   TSX), no slab edge: nothing here is pressed (D-105) */
+/* the ribbon (doc 07 §6, doc 08 §5.5): a slab of words on the scene (D-120: engine-kit/art/slab `slab`, set in the
+   TSX): the plate's face over its darker edge; nothing here is pressed */
 .ribbon { position: absolute; z-index: 25; display: flex; align-items: center; justify-content: center; gap: 16px; border-radius: 34px;
-  font: 800 56px/1 var(--font-display); pointer-events: none; }
+  font: 800 56px/1 var(--font-display); pointer-events: none; color: var(--plate-text);
+  --slab-face: var(--plate-bg); --slab-edge: var(--plate-edge); --slab-depth: 8px; }
 /* Semantic tokens throughout, so every part of the equation reads in light, dark and contrast (games design P1 #1). */
 .terms { display: inline-flex; align-items: center; gap: 10px; }
 .termWrap { display: inline-flex; align-items: center; gap: 10px; }
 .term { min-width: 0.6em; text-align: center; }
 .term[data-unknown] { color: var(--text-link); }
+/* the green sack's „?” (D-120): its own colour, and the accessible name says which sack */
+.term[data-tag='green'] { color: var(--status-success-text); }
 .plus { color: var(--text-secondary); }
 .placeholder { display: inline-block; width: 44px; height: 48px; border: 4px dashed var(--border-strong); border-radius: 10px; }
 .sign { display: inline-grid; place-items: center; min-width: 72px; height: 56px; }
@@ -56,12 +59,19 @@
 .equals { display: grid; place-items: center; min-width: 72px; height: 56px; border-radius: 28px; background: var(--status-success-bg); color: var(--status-success-text);
   animation: signIn 260ms var(--ease-out); }
 .compare { color: var(--plate-text); animation: signIn 220ms var(--ease-out); }
+/* the sign a heavier / lighter goal asks for (D-120), waiting faint in a dashed hollow until a weighing settles it */
+.goalSign { display: grid; place-items: center; min-width: 64px; height: 52px; box-sizing: border-box; border: 3px dashed var(--border-strong);
+  border-radius: 14px; color: var(--text-tertiary); font-size: 44px; }
 
-/* found shelf (doc 07 §5.1, §7): a glass plate, as the ribbon */
-.shelf { position: absolute; z-index: 25; border-radius: 34px; pointer-events: none; }
+/* found shelf (doc 07 §5.1, §7): a slab plate, as the ribbon; a found chip is a small green slab on it (D-120) */
+.shelf { position: absolute; z-index: 25; border-radius: 34px; pointer-events: none;
+  --slab-face: var(--plate-bg); --slab-edge: var(--plate-edge); --slab-depth: 8px; }
 .chip { position: absolute; display: grid; place-items: center; width: 120px; height: 48px; border-radius: 24px; border: 4px dashed var(--border-strong);
   box-sizing: border-box; color: var(--status-success-text); font: 700 30px/1 var(--font-display); }
-.chip[data-filled] { border: none; background: var(--status-success-bg); }
+.chip[data-filled] { border: none; --slab-face: var(--status-success-bg); --slab-edge: var(--success-500); --slab-depth: 4px; }
+
+/* the goal flag of a heavier / lighter level without a ribbon (D-120), on the beam end above its pan, moving with it */
+.goalBadge { position: absolute; left: -40px; top: -268px; width: 80px; height: 72px; pointer-events: none; }
 
 @keyframes rock { from { rotate: -10deg; } to { rotate: 10deg; } }
 @keyframes signIn { from { scale: 0.6; opacity: 0; } 70% { scale: 1.15; opacity: 1; } }

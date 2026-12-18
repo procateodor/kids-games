@@ -13,8 +13,8 @@
     "en": "Steer Ilinca through the garden and eat the leaves in order."
   },
   "description": {
-    "ro": "Omida Ilinca merge singură prin grădină; copiii o îndreaptă cu săgețile spre frunzele cu numere, în ordine: unu, doi, trei… Cei mari numără din doi în doi, din cinci în cinci, din zece în zece și înapoi. Inimile o apără la o lovitură, melcul încetinește grădina, iar cadourile ascund surprize.",
-    "en": "Ilinca the caterpillar crawls through the garden on her own; children steer her with the arrows to the numbered leaves, in order: one, two, three… The older ones count in twos, fives and tens, and backwards. Hearts shield her from a bump, the snail slows the garden down and the gifts hide surprises."
+    "ro": "Omida Ilinca merge singură prin grădină; copiii o îndreaptă cu săgețile spre frunzele cu numere, în ordine: unu, doi, trei… Cei mari numără din doi în doi, din cinci în cinci, din zece în zece și înapoi. Inimile o apără la o lovitură, melcul încetinește grădina, cadourile ascund surprize, buburuzele își au drumul lor, vizuinile scurtează calea, iar florile închise se deschid după frunza dinaintea lor.",
+    "en": "Ilinca the caterpillar crawls through the garden on her own; children steer her with the arrows to the numbered leaves, in order: one, two, three… The older ones count in twos, fives and tens, and backwards. Hearts shield her from a bump, the snail slows the garden down, the gifts hide surprises, ladybugs walk their own paths, burrows make the way shorter and closed flowers open after the leaf before them."
   },
   "seo": {
     "title": {
@@ -38,18 +38,34 @@
     {
       "ageBand": "3-6",
       "label": {
-        "ro": "Număr frunzele",
-        "en": "I count the leaves"
+        "ro": "Iarba dimineții",
+        "en": "The morning grass"
       },
       "fromOrder": 1
     },
     {
-      "ageBand": "7-10",
+      "ageBand": "3-6",
       "label": {
-        "ro": "Sar din pas în pas",
-        "en": "I count in steps"
+        "ro": "Poiana cu buburuze",
+        "en": "The ladybug meadow"
       },
       "fromOrder": 7
+    },
+    {
+      "ageBand": "7-10",
+      "label": {
+        "ro": "Vizuinile de la amiază",
+        "en": "The noon burrows"
+      },
+      "fromOrder": 12
+    },
+    {
+      "ageBand": "7-10",
+      "label": {
+        "ro": "Grădina la apus",
+        "en": "The sunset garden"
+      },
+      "fromOrder": 18
     }
   ],
   "classroomIdeas": [

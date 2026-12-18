@@ -36,6 +36,28 @@ const HOP_RATE = { up: 1.12, down: 0.89, left: 1, right: 1 } as const;
 const bumpCount = new WeakMap<NavConfig, number>();
 const dist = (a: Cell, b: Cell) => Math.abs(a.col - b.col) + Math.abs(a.row - b.row);
 const SLIDE = 116;
+/** How long a hedgehog takes for one cell (the Scene's transition uses the same). */
+export const HOG_MS = 260;
+
+/** One cell of a slide across a puddle (D-120): a smooth glide with a lean, splashes, no lift. */
+async function slideTo(ctx: NavCtx, from: Cell, to: Cell, signal: AbortSignal) {
+  const { tup, layout, speed: k } = ctx;
+  const p = feetAt(layout, to);
+  if (ctx.reduced) {
+    tup.x.set(p.x); tup.y.set(p.y);
+    await wait(160 * k, signal);
+    return;
+  }
+  ctx.audio.sfx('hop', { rate: 0.72 });
+  const q = feetAt(layout, from);
+  void ctx.fx('splash', q.x, q.y);
+  await play(signal,
+    animate(tup.x, p.x, { duration: t(230, k), ease: 'linear' }),
+    animate(tup.y, p.y, { duration: t(230, k), ease: 'linear' }),
+    animate(tup.sx, ctx.lowPerf ? [1, 1] : [1, 1.08, 1], { duration: t(230, k) }),
+    animate(tup.sy, ctx.lowPerf ? [1, 1] : [1, 0.93, 1], { duration: t(230, k) }));
+  ctx.addTrail(from);
+}
 
 async function faceTowards(ctx: NavCtx, dir: string, signal: AbortSignal) {
   const want = dir === 'left' ? -1 : dir === 'right' ? 1 : ctx.tup.face.get();
@@ -91,10 +113,14 @@ export async function navDirector(ctx: NavCtx, e: Emitted<NavState, NavEvent>, s
       return;
     }
     case 'nav/bump': {
-      if (ctx.speakDirections && ctx.config.control.mode === 'direct') void ctx.audio.voice(`nav.dir.${e.dir}`, { priority: 'low' });
+      const direct = ctx.config.control.mode === 'direct';
+      if (ctx.speakDirections && direct) void ctx.audio.voice(`nav.dir.${e.dir}`, { priority: 'low' });
+      // a locked gate and a hedgehog say why (D-120); in a plan the retry line says it instead
+      if (direct && e.into === 'gate') void ctx.audio.voice('nav.gate-closed', { cooldownMs: 6000 });
+      if (direct && e.into === 'hedgehog') void ctx.audio.voice('nav.hedgehog', { cooldownMs: 6000 });
       await faceTowards(ctx, e.dir, signal);
       const [dx, dy] = DIRS[e.dir];
-      const target = ctx.el(`obstacle:${e.at.col + dx},${e.at.row + dy}`);
+      const target = e.into === 'hedgehog' ? ctx.el(`hedgehog:${e.hog}`) : ctx.el(`obstacle:${e.at.col + dx},${e.at.row + dy}`);
       if (ctx.reduced) {
         target?.animate([{ outline: '6px solid var(--retry-500)' }, { outline: '6px solid transparent' }], { duration: 400 });
         await wait(400 * k, signal);
@@ -102,7 +128,7 @@ export async function navDirector(ctx: NavCtx, e: Emitted<NavState, NavEvent>, s
       }
       const x0 = ctx.tup.x.get();
       const y0 = ctx.tup.y.get();
-      const lunge = (e.into === 'rock' || e.into === 'bush' ? 0.35 : 0.25) * c;
+      const lunge = (e.into === 'edge' || e.into === 'pond' || e.into === 'void' ? 0.25 : 0.35) * c;
       await play(signal, animate(ctx.tup.x, x0 + dx * lunge, { duration: t(120, k), ease: EASE.out }), animate(ctx.tup.y, y0 + dy * lunge, { duration: t(120, k), ease: EASE.out }));
       ctx.audio.sfx('bump');
       // the rock (or bush) wobbles on its foot; then one of three gentle reactions, in turn
@@ -132,6 +158,28 @@ export async function navDirector(ctx: NavCtx, e: Emitted<NavState, NavEvent>, s
       await wait(220 * k, signal);
       return;
     }
+    case 'nav/slide': {
+      // D-120: the puddle carries him on, feet together, no hop; a splash where he skims (none under reduced motion)
+      void ctx.audio.voice('nav.puddle', { cooldownMs: 12000, priority: 'low' });
+      await slideTo(ctx, e.from, e.to, signal);
+      return;
+    }
+    case 'nav/key': {
+      ctx.audio.sfx('collect', { rate: 1.12 });
+      void ctx.audio.voice('nav.key', { cooldownMs: 4000 });
+      ctx.pose('cheer', 700);
+      const p = feetAt(ctx.layout, e.at);
+      void ctx.fx('sparkle', p.x, p.y - 0.4 * c);
+      for (const g of e.gates) void ctx.fx('sparkle', feetAt(ctx.layout, g).x, feetAt(ctx.layout, g).y - 0.5 * c);
+      if (!ctx.reduced) await play(signal, animate(ctx.tup.lift, [0, -0.2 * c, 0], { duration: t(280, k) }));
+      await wait(320 * k, signal);
+      return;
+    }
+    case 'nav/hogs':
+      // the scene walks each hedgehog to its new cell from the shown state (Scene `Hedgehog`); wait while it walks
+      if (e.moves.some((m) => m.from.col !== m.to.col || m.from.row !== m.to.row)) ctx.audio.sfx('step', { rate: 0.8 });
+      await wait((ctx.reduced ? 120 : HOG_MS) * k, signal);
+      return;
     case 'nav/collect': {
       ctx.audio.sfx('collect', { rate: e.remaining === 0 && parseMap(ctx.config.map).collectibles.length > 1 ? 1.06 : 1 });
       // a short cheer for each carrot, with a sparkle where it was (fx and the hop skip under reduced motion)

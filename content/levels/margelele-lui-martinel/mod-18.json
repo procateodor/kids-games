@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-18",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 9,
+  "access": "plus",
+  "title": {
+    "ro": "Steaua din mijloc",
+    "en": "The star in the middle"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.4",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.et2019.E.2.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul completează o jumătate de șirag după cealaltă, în oglindă.",
+      "en": "The child completes one half of a string from the other, as in a mirror."
+    },
+    "newConcept": {
+      "ro": "Mijlocul e oglinda: de la el, cele două părți merg la fel.",
+      "en": "The middle is the mirror: from there, both sides go the same way."
+    },
+    "buildsOn": {
+      "ro": "Șiragul ca în oglindă (nivelul 6).",
+      "en": "The mirror string (level 6)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Steaua e oglinda. Pune mărgelele și în dreapta.",
+      "en": "The star is the mirror. Add the beads on the right too."
+    },
+    "voice": "mod-18.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Ce e lângă stea în stânga? Pune la fel în dreapta.",
+        "en": "What is next to the star on the left? Put the same on the right."
+      },
+      "voice": "mod-18.hint-1",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Lângă stea vine triunghiul verde.",
+        "en": "The green triangle comes next to the star."
+      },
+      "voice": "mod-18.hint-2",
+      "highlight": "tile:2"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "hand-mirror/violet"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "heart-red",
+      "circle-white",
+      "triangle-green",
+      "star-yellow",
+      "triangle-green",
+      "circle-white",
+      "heart-red"
+    ],
+    "hidden": [
+      4,
+      5,
+      6
+    ],
+    "decoys": [],
+    "tray": [
+      "circle-white",
+      "heart-red",
+      "triangle-green",
+      "square-green"
+    ],
+    "rule": "mirror",
+    "unitHint": "after",
+    "checking": "live"
+  },
+  "verified": {
+    "period": null,
+    "answers": [
+      {
+        "at": 4,
+        "token": "triangle-green",
+        "tile": 2
+      },
+      {
+        "at": 5,
+        "token": "circle-white",
+        "tile": 0
+      },
+      {
+        "at": 6,
+        "token": "heart-red",
+        "tile": 1
+      }
+    ]
+  }
+}

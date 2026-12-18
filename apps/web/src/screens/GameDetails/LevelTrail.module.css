@@ -34,3 +34,6 @@
 :global(html[data-theme='contrast']) .dots { display: none; }
 :global(html[data-theme='contrast']) .title { position: relative; background: var(--surface-card); color: var(--text-primary); }
 @media (forced-colors: active) { .track, .dots { stroke: CanvasText; } }
+
+/* a solved stone's stars (D-119): gold for each one earned, an outline for the rest */
+.stars { display: inline-flex; gap: 1px; color: var(--accent-face); filter: drop-shadow(0 1px 0 var(--accent-edge)); }

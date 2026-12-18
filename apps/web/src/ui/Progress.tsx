@@ -4,16 +4,15 @@ import css from './Progress.module.css';
 import { AnimatedNumber } from './AnimatedNumber';
 
 /**
- * "n of m" as dots, one per level of the game, from the level index (doc 12 §A.6). `variant="stones"` (D-102) draws
- * stepping stones: 20 units, the current one 28, done stones green; a `done` stone can carry a small sticker
+ * "n of m" as dots, one per level of the game, from the level index (doc 12 §A.6). (The play screen's stepping stones are its own level trail, engine-kit/hud, D-119.) A `done` dot can carry a small sticker
  * (`marks`, keyed by level order; decorative). `unit="stage"` sizes in stage units for the HUD.
  */
-export function ProgressDots({ total, done, current, label, unit = 'px', variant = 'dots', marks }: {
-  total: number; done: number[]; current?: number; label: string; unit?: 'px' | 'stage'; variant?: 'dots' | 'stones';
+export function ProgressDots({ total, done, current, label, unit = 'px', marks }: {
+  total: number; done: number[]; current?: number; label: string; unit?: 'px' | 'stage';
   marks?: Partial<Record<number, ReactNode>>;
 }) {
   return (
-    <span className={clsx(css.dots, unit === 'stage' && css.stage, variant === 'stones' && css.stones)} role="img" aria-label={label}>
+    <span className={clsx(css.dots, unit === 'stage' && css.stage)} role="img" aria-label={label}>
       {Array.from({ length: total }, (_, i) => {
         const order = i + 1;
         const state = order === current ? 'current' : done.includes(order) ? 'done' : 'rest';

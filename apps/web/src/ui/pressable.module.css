@@ -19,7 +19,7 @@
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-.pressable:active:not(:disabled), .pressable[data-pressed='true'] {
+.pressable:active:not(:disabled):not([aria-disabled='true']), .pressable[data-pressed='true']:not([aria-disabled='true']) {
   /* pressed all the way down (D-113): the face drops by the full depth and the edge is gone */
   translate: 0 var(--depth);
   box-shadow: 0 0 0 var(--edge), inset 0 0 0 var(--border-width) var(--_line, transparent);
@@ -30,6 +30,8 @@
   --_line: transparent; --_slot-bg: var(--surface-card); --_slot-fg: var(--disabled-label);
   /* centred in its own footprint (face plus the edge's room), so inside a field or a row it stays centred */
   translate: 0 calc(var(--depth) / 2); box-shadow: none; cursor: not-allowed;
+  /* still (D-124): a disabled control never sinks, springs or animates into place */
+  transition: background-color var(--dur-base) var(--ease-out);
 }
 /* The states (D-109), from tokens: hover takes the face's own hover colour (--face-hover: a lighter violet, a lighter
    sun, a deeper red; a violet whisper with a violet outline on white); pressed sinks onto the edge; disabled is flat

@@ -3,8 +3,8 @@
   "title": { "ro": "Balanța lui Martinel", "en": "Martinel’s Scale" },
   "tagline": { "ro": "Pune, ia și potrivește până când balanța stă dreaptă.",
                "en": "Add, take away and adjust until the scale stays level." },
-  "description": { "ro": "Copiii echilibrează o balanță cu mere și cuburi cu numere. Așa descoperă ce înseamnă „la fel de mult” și semnul egal.",
-                   "en": "Children balance a scale with apples and number blocks. This is how they discover what “just as much” and the equals sign mean." },
+  "description": { "ro": "Copiii echilibrează o balanță cu mere și cuburi cu numere. Așa descoperă ce înseamnă „la fel de mult”, „mai greu” și „mai ușor”, semnul egal și semnele < și >. Mai târziu apar doi saci cu numere ascunse și dovleci uriași.",
+                   "en": "Children balance a scale with apples and number blocks. This is how they discover what “just as much”, “heavier” and “lighter” mean, the equals sign and the signs < and >. Later come two sacks with hidden numbers and giant pumpkins." },
   "seo": {
     "title": { "ro": "Balanța lui Martinel: joc cu numere și egalitate | Poiana",
                "en": "Martinel’s Scale: a game of numbers and equality | Poiana" },
@@ -14,8 +14,11 @@
   "cover": { "background": "--sky-200", "accent": "--sun-400" },
   "subjects": ["numeratie", "adunare-egalitate"],
   "bands": [
-    { "ageBand": "3-6",  "label": { "ro": "Număr și potrivesc", "en": "I count and match" }, "fromOrder": 1 },
-    { "ageBand": "7-10", "label": { "ro": "Adun și egalez", "en": "I add and balance" }, "fromOrder": 8 }
+    { "ageBand": "3-6",  "label": { "ro": "Livada dimineața", "en": "The orchard at dawn" }, "fromOrder": 1 },
+    { "ageBand": "3-6",  "label": { "ro": "Livada la amiază", "en": "The orchard at noon" }, "fromOrder": 7 },
+    { "ageBand": "7-10", "label": { "ro": "Livada după-amiaza", "en": "The afternoon orchard" }, "fromOrder": 13 },
+    { "ageBand": "7-10", "label": { "ro": "Livada la apus", "en": "The orchard at sunset" }, "fromOrder": 19 },
+    { "ageBand": "7-10", "label": { "ro": "Târgul de toamnă", "en": "The autumn fair" }, "fromOrder": 25 }
   ],
   "classroomIdeas": [
     { "ro": "Care taler este mai greu? De unde știți?", "en": "Which pan is heavier? How can you tell?" },

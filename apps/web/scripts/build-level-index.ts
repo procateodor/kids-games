@@ -25,12 +25,17 @@ function levelFiles(): Array<Record<string, any>> {  // eslint-disable-line @typ
   return out;
 }
 
-export function buildIndex(): LevelIndexEntry[] {
+export function buildIndex(): Array<Omit<LevelIndexEntry, 'title'>> {
   return levelFiles().map((l) => ({
-    id: l.id, gameId: l.gameId, engine: l.engine, order: l.order, access: l.access, title: l.title,
+    id: l.id, gameId: l.gameId, engine: l.engine, order: l.order, access: l.access,
     ageBand: l.ageBand, grades: l.grades, subject: l.subject, competencies: l.competencies,
     difficulty: l.difficulty, sticker: l.success.sticker,
   }));
+}
+
+/** The levels' titles (D-121): apart from the index, loaded with the screens behind the landing (catalog.ts). */
+export function buildTitles(): Record<string, { ro: string; en: string }> {
+  return Object.fromEntries(levelFiles().map((l) => [l.id, l.title]));
 }
 
 export function buildPedagogy(): Record<string, LevelPedagogy> {
@@ -39,6 +44,9 @@ export function buildPedagogy(): Record<string, LevelPedagogy> {
 
 export function indexText(): string {
   return JSON.stringify(buildIndex(), null, 1) + '\n';
+}
+export function titlesText(): string {
+  return JSON.stringify(buildTitles(), null, 1) + '\n';
 }
 export function pedagogyText(): string {
   return JSON.stringify(buildPedagogy(), null, 1) + '\n';
@@ -49,5 +57,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const text = indexText();
   writeFileSync(join(LEVELS, 'index.generated.json'), text);
   writeFileSync(join(LEVELS, 'pedagogy.generated.json'), pedagogyText());
+  writeFileSync(join(LEVELS, 'titles.generated.json'), titlesText());
   console.log(`build:index: ${JSON.parse(text).length} level(s) indexed`);
 }

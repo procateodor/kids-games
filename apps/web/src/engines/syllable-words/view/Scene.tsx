@@ -16,13 +16,14 @@ import { Icon } from '@/ui/icons/Icon';
 import { useAudio } from '@/platform/audio/useAudio';
 import { useLocale } from '@/platform/i18n/useLocale';
 import type { SilConfig, SilWord } from '../schema';
-import { hyphenate, letters, pieces, WORDS, wordVoice, type PictureId, type SilAction, type SilEvent, type SilState } from '../logic';
+import slab from '@/engine-kit/art/slab.module.css';
+import { chainAt, hyphenate, letters, pieces, usesTray, WORDS, wordVoice, type PictureId, type SilAction, type SilEvent, type SilState } from '../logic';
 import { silDirector, type SilCtx } from './director';
 import {
-  BODY_Y, choiceRects, CLAP, clapRects, gapRects, headBox, lastX, letterRects, optionRects, pictureRects, READ, segmentRects, tailX,
+  BODY_Y, chainRects, choiceRects, CLAP, clapRects, gapRects, headBox, lastX, letterRects, optionRects, pictureRects, READ, segmentRects, tailX,
   TILE, trayHomes, type Kind, type Rect,
 } from './layout';
-import { Bed, BookIcon, ClapIcon, Garden, Leaf, LeafPlace, Mini, Platform, Segment, Tail, Wings } from './art';
+import { Bed, BookIcon, ClapIcon, Flutters, Garden, Leaf, LeafPlace, Mini, Platform, Segment, Tail, Wings } from './art';
 import { Picture } from './pictures';
 import css from './Scene.module.css';
 import { st } from './styles';
@@ -42,14 +43,22 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const stage = useStage();
   const won = state.status === 'won';
   const kind: Kind = task.mode === 'build' ? (task.words.length > 1 ? 'build2' : 'build') : task.mode;
-  const onRequest = (task.mode === 'build' && task.checking === 'on-request') || task.mode === 'split';
+  const onRequest = (usesTray(task) && task.checking === 'on-request') || task.mode === 'split';
+  const young = task.mode === 'count' || task.mode === 'first' || task.mode === 'odd';
+  /** `chain`: the word being made (its picture is the card by Ilinca's mouth). */
+  const current = task.mode === 'chain' ? chainAt(state, task) : 0;
   const active = interactive && !won;
 
   // ------------------------------------------------------------------ what Ilinca's segments show
   const segText: Array<string | null> = useMemo(() => {
     if (task.mode === 'count') return state.chosen !== null ? [...task.word.syllables] : [];
-    if (task.mode === 'first') return state.chosen !== null ? [...task.options[state.chosen]!.syllables] : [task.syllable];
-    if (task.mode === 'build') return state.placed.map((p) => (p === null ? null : task.tray[p]!));
+    if (task.mode === 'first') {
+      if (state.chosen !== null) return [...task.options[state.chosen]!.syllables];
+      // „how does it end?”: an empty dashed place, then the syllable on the last segment
+      return task.at === 'end' ? [null, task.syllable] : [task.syllable];
+    }
+    if (task.mode === 'odd') return state.chosen !== null ? [...task.options[state.chosen]!.syllables] : [];
+    if (usesTray(task)) return state.placed.map((p) => (p === null ? null : task.tray[p]!));
     return pieces(task.word, state.cuts);
   }, [task, state.chosen, state.placed, state.cuts]);
   const ls = task.mode === 'split' ? letters(task.word) : [];
@@ -67,8 +76,13 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const firstLeft = segRects.length ? segRects[0]!.x : null;
   const tail = tailX(firstLeft, kind);
   const head = headBox(kind);
-  const pics: SilWord[] = task.mode === 'build' ? task.words : task.mode === 'first' ? (state.chosen !== null ? [task.options[state.chosen]!] : []) : [task.word];
+  // the picture cards, each with its index (the `picture:<i>` anchor and the word Ilinca nibbles)
+  const pics: Array<{ w: SilWord; i: number }> = task.mode === 'build' ? task.words.map((w, i) => ({ w, i }))
+    : task.mode === 'chain' ? [{ w: task.words[current]!, i: current }]
+    : task.mode === 'first' || task.mode === 'odd' ? (state.chosen !== null ? [{ w: task.options[state.chosen]!, i: state.chosen }] : [])
+    : [{ w: task.word, i: 0 }];
   const picRects = pictureRects(kind);
+  const made = task.mode === 'chain' ? state.found.filter((i) => i !== current) : [];
 
   // ------------------------------------------------------------------ the director
   const root = useRef<HTMLDivElement>(null);
@@ -81,7 +95,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   ctxRef.current = {
     speed: env.speed, reduced: env.reduced, el, flip: stage.flip, onRequest, combo: combo.current,
     centre: (i) => { const r = segRects[i] ?? segRects.at(-1); return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : { x: lastX(kind), y: BODY_Y }; },
-    body: () => (task.mode === 'count' || task.mode === 'first' ? { x: 640, y: 300 } : { x: ((firstLeft ?? tail) + lastX(kind) + 75) / 2, y: 300 }),
+    body: () => (young ? { x: 640, y: 300 } : { x: ((firstLeft ?? tail) + lastX(kind) + 75) / 2, y: 300 }),
     wordText: (id) => hyphenate(WORDS[id as PictureId]?.syllables ?? [id]),
     pose: (p, ms = 800) => {
       clearTimeout(oneShotTimer.current);
@@ -93,10 +107,17 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
     registerDirector((e, signal) => silDirector({ ...ctxRef.current, audio: bindAudio(audioApi, signal) }, e, signal));
   }, [registerDirector, audioApi]);
 
-  // ------------------------------------------------------------------ the clap (count, first): view only, any time
+  // ------------------------------------------------------------------ the clap (count, first, odd): view only, any time
   const [clapping, setClapping] = useState(false);
   const clapAc = useRef<AbortController | null>(null);
-  const clapSyllables = useMemo(() => (task.mode === 'count' ? [...task.word.syllables] : task.mode === 'first' ? [task.syllable] : []), [task]);
+  // what the clap button claps: the word, the syllable, or (odd) every picture's word in turn, its card lifted
+  const clapPlan = useMemo((): Array<{ syllables: string[]; card?: number }> => {
+    if (task.mode === 'count') return [{ syllables: [...task.word.syllables] }];
+    if (task.mode === 'first') return [{ syllables: [task.syllable] }];
+    if (task.mode === 'odd') return task.options.map((o, card) => ({ syllables: [...o.syllables], card }));
+    return [];
+  }, [task]);
+  const bubbles = Math.max(0, ...clapPlan.map((c) => c.syllables.length));
   // Stopping the clap also silences its syllable: the director's `say` lets the voice outlive the abort otherwise.
   const stopClap = useCallback(() => {
     const ac = clapAc.current;
@@ -109,9 +130,12 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
     const ac = new AbortController();
     clapAc.current = ac;
     setClapping(true);
-    await silDirector({ ...ctxRef.current, audio: bindAudio(audioApi, ac.signal) }, { type: 'sil/clap', syllables: clapSyllables, slow: false }, ac.signal);
+    for (const c of clapPlan) {
+      if (ac.signal.aborted) break;
+      await silDirector({ ...ctxRef.current, audio: bindAudio(audioApi, ac.signal) }, { type: 'sil/clap', syllables: c.syllables, slow: false, card: c.card }, ac.signal);
+    }
     if (clapAc.current === ac) setClapping(false);
-  }, [audioApi, clapSyllables, stopClap]);
+  }, [audioApi, clapPlan, stopClap]);
   // The child's next press or key (the automatic clap at the start included) ends it before it reaches the scene, so
   // it never overlaps the director; the clap button restarts it instead.
   useInterrupt(clapping, stopClap, '[data-testid="clap-button"]');
@@ -121,12 +145,12 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   // Ilinca claps the word once by herself when the level starts, so a child who cannot read hears and sees it first.
   const clapped = useRef(false);
   useEffect(() => {
-    if (!clapSyllables.length || !interactive || busy || clapped.current) return;
+    if (!clapPlan.length || !interactive || busy || clapped.current) return;
     clapped.current = true;
     void clap();
-  }, [clapSyllables.length, interactive, busy, clap]);
+  }, [clapPlan.length, interactive, busy, clap]);
 
-  // ------------------------------------------------------------------ build: segments and tray (engine-kit/input)
+  // ------------------------------------------------------------------ build, chain: segments and tray (engine-kit/input)
   const filled = useMemo(() => state.placed.map((p) => (p === null ? null : `t${p}`)), [state.placed]);
   const picker = useSlotPicker({
     filled, disabled: !active,
@@ -134,7 +158,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
     onClear: (slot) => dispatch({ type: 'clear', at: slot }),
   });
   const flipRef = (id: string) => (node: HTMLElement | null) => stage.flip.register(id, node);
-  const tray = task.mode === 'build' ? task.tray : [];
+  const tray = usesTray(task) ? task.tray : [];
   const homes = useMemo(() => trayHomes(tray.length), [tray.length]);
   const tiles: TrayTile[] = tray.map((s, i) => ({ id: `t${i}`, index: i, home: homes[i]!, label: t('sil.tile', { what: s }) }))
     .filter((x) => !state.placed.includes(x.index));
@@ -147,7 +171,7 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const pose = oneShot ?? (audioApi.speaking && restPose !== 'cheer' ? 'talk' : restPose);
   const mascot = useAnchor('mascot');
 
-  const full = task.mode === 'build' && state.placed.every((p) => p !== null);
+  const full = usesTray(task) && state.placed.every((p) => p !== null);
   const readRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!onRequest || !(full || (task.mode === 'split' && state.cuts.length)) || won || env.reduced) return;
@@ -160,9 +184,10 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const bodyMid = ((firstLeft ?? tail) + lastX(kind) + 75) / 2;
 
   return (
-    <div ref={root} className={css.scene} style={st.scene} data-kind={kind} data-won={won || undefined}>
+    <div ref={root} className={css.scene} style={st.scene} data-kind={kind} data-role={config.role} data-won={won || undefined}>
       <span className={css.veil} aria-hidden="true" />
       <Garden />
+      {config.role === 'bonus' && <Flutters />}
       <Platform x0={tail - 150} x1={lastX(kind) + 230} />
       {task.mode !== 'split' && <Bed />}
       {config.ending === 'butterfly' && (
@@ -175,9 +200,10 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
         <span key={task.mode === 'split' ? `p${i}` : i} data-el={`seg:${i}`} aria-hidden="true"
           style={task.mode === 'split' ? box(r, st.piece) : box({ ...r, h: r.h + 20 }, st.moves)}>
           {task.mode !== 'split' && <Segment />}
-          {(task.mode === 'count' || task.mode === 'first') && segText[i] && (
-            <span style={st.onBack} data-el={`at:${i}`}><Leaf text={segText[i]!} /></span>
+          {young && segText[i] && (
+            <span style={st.onBack} data-el={`at:${i}`}><Leaf text={segText[i]!} sunk /></span>
           )}
+          {young && segText[i] === null && <span style={st.onBack}><LeafPlace /></span>}
           {task.mode === 'split' && ls.map((ch, j) => {
             const lb = letterBoxes[j]!;
             if (lb.x < r.x || lb.x >= r.x + r.w) return null;
@@ -190,23 +216,33 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
       </div>
 
       {/* pictures: tap to hear the word */}
-      {pics.map((w, i) => (
-        <PictureCard key={w.id} index={i} rect={picRects[i] ?? picRects[0]!} word={w} bitten={won && i === (task.mode === 'build' ? state.found.at(-1) : 0)} found={task.mode === 'build' && task.words.length > 1 && state.found.includes(i)}
+      {pics.map(({ w, i }) => (
+        <PictureCard key={w.id} index={i} rect={picRects[i] ?? picRects[0]!} word={w} bitten={won && i === (task.mode === 'build' ? state.found.at(-1) : pics.at(-1)!.i)} found={task.mode === 'build' && task.words.length > 1 && state.found.includes(i)}
           label={t('sil.picture', { what: nameOf(w, locale) })} foundLabel={t('sil.found', { what: hyphenate(w.syllables) })}
-          disabled={!interactive} onTap={() => say(w.id)} flip={task.mode === 'first' ? flipRef(`card:${w.id}`) : undefined} />
+          disabled={!interactive} onTap={() => say(w.id)} flip={task.mode === 'first' || task.mode === 'odd' ? flipRef(`card:${w.id}`) : undefined} />
       ))}
+      {/* chain: the words made so far, in a row above the picture (the describe text names them) */}
+      {chainRects(made.length).map((r, k) => {
+        const w = (task as Extract<SilConfig['task'], { mode: 'chain' }>).words[made[k]!]!;
+        return (
+          <span key={w.id} data-el={`badge:${made[k]}`} aria-hidden="true" className={`${slab.slab} ${css.card} ${css.thumb}`} style={box(r, st.thumb)}>
+            <svg viewBox="0 0 100 100" style={st.svg} aria-hidden="true" focusable="false"><Picture id={(w.picture ?? w.id) as PictureId} /></svg>
+            <span style={st.badgeSmall}><Icon name="check" size={24} /></span>
+          </span>
+        );
+      })}
 
-      {/* build: the segments are the slots */}
-      {task.mode === 'build' && (
+      {/* build, chain: the segments are the slots */}
+      {usesTray(task) && (
         <SlotRow picker={picker} rects={segRects} label={t('sil.body')}
           slotLabel={(i, id) => t(state.mark === i ? 'sil.slotMarked' : 'sil.slot', { n: i + 1, what: id === null ? t('sil.empty') : leafOf(id) })}
           renderTile={(id, at) => (
-            <span key={id} style={st.onBack} data-el={`at:${at}`}><span ref={flipRef(`leaf:${id}`)} style={st.fill}><Leaf text={leafOf(id)} /></span></span>
+            <span key={id} style={st.onBack} data-el={`at:${at}`}><span ref={flipRef(`leaf:${id}`)} style={st.fill}><Leaf text={leafOf(id)} sunk /></span></span>
           )}
           renderEmpty={(at) => <span key={`e${at}`} style={st.onBack} data-el={`ghost:${at}`}><LeafPlace /></span>}
           marks={state.placed.map((_, i) => (state.mark === i ? 'wrong' : null))} />
       )}
-      {task.mode === 'build' && (
+      {usesTray(task) && (
         <Tray picker={picker} tiles={tiles} size={TILE} label={t('sil.tray')}
           renderTile={(id) => <span ref={flipRef(`leaf:${id}`)} style={st.fill} data-syllable={leafOf(id)}><Leaf text={leafOf(id)} /></span>} />
       )}
@@ -229,31 +265,37 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
       {task.mode === 'count' && (
         <div role="group" aria-label={t('sil.choices')} style={st.group}>
           {choiceRects(task.choices).map((r, i) => (
-            <Choice key={i} index={i} rect={r} label={t('sil.choice', { count: task.choices[i] })} disabled={!active} onTap={() => dispatch({ type: 'choose', index: i })}>
+            <Choice key={i} index={i} rect={r} label={t('sil.choice', { count: task.choices[i] })} disabled={!active} onTap={() => dispatch({ type: 'choose', index: i })} look={st.choice}>
               <Mini k={task.choices[i]!} w={r.w} h={r.h} />
             </Choice>
           ))}
         </div>
       )}
-      {task.mode === 'first' && (
+      {(task.mode === 'first' || task.mode === 'odd') && (
         <div role="group" aria-label={t('sil.options')} style={st.group}>
-          {optionRects(task.options.length).map((r, i) => (state.chosen === i ? null : (
-            <Choice key={i} index={i} rect={r} label={t('sil.option', { what: nameOf(task.options[i]!, locale) })} disabled={!active}
-              look={st.option} flip={flipRef(`card:${task.options[i]!.id}`)} onTap={() => dispatch({ type: 'choose', index: i })}>
-              <svg viewBox="0 0 100 100" style={st.svg} aria-hidden="true" focusable="false"><Picture id={task.options[i]!.id as PictureId} /></svg>
-              <span style={st.word} aria-hidden="true">
-                {task.options[i]!.syllables.map((s, k) => <span key={k} style={k === 0 ? st.first : undefined}>{s}</span>)}
-              </span>
-            </Choice>
-          )))}
+          {optionRects(task.options.length).map((r, i) => {
+            if (state.chosen === i) return null;
+            const o = task.options[i]!;
+            // first: the syllable chosen by is marked (the first, or the last); odd: every syllable alike, to clap
+            const mark = task.mode === 'first' ? (task.at === 'end' ? o.syllables.length - 1 : 0) : -1;
+            return (
+              <Choice key={i} index={i} rect={r} label={t('sil.option', { what: nameOf(o, locale) })} disabled={!active}
+                look={st.option} flip={flipRef(`card:${o.id}`)} onTap={() => dispatch({ type: 'choose', index: i })}>
+                <svg viewBox="0 0 100 100" style={st.svg} aria-hidden="true" focusable="false"><Picture id={o.id as PictureId} /></svg>
+                <span style={st.word} aria-hidden="true">
+                  {o.syllables.map((s, k) => <span key={k} style={k === mark ? st.first : undefined}>{s}</span>)}
+                </span>
+              </Choice>
+            );
+          })}
         </div>
       )}
 
-      {clapSyllables.length > 0 && clapRects(clapSyllables.length).map((r, i) => (
-        <span key={i} data-el={`bubble:${i}`} aria-hidden="true" style={box(r, st.bubble)} />
+      {bubbles > 0 && clapRects(bubbles).map((r, i) => (
+        <span key={i} data-el={`bubble:${i}`} aria-hidden="true" className={`${slab.slab} ${css.bubble}`} style={box(r, st.bubble)} />
       ))}
-      {clapSyllables.length > 0 && (
-        <StageButton rect={CLAP} target="primary" variant="sun" anchor="clap" ariaLabel={t('sil.clap')} pressed={clapping}
+      {clapPlan.length > 0 && (
+        <StageButton rect={CLAP} target="primary" variant="sun" anchor="clap" ariaLabel={t('sil.clap')} pressed={clapping} className={css.clapBtn}
           disabled={!interactive || busy} onTap={() => void clap()} data-testid="clap-button" label={<ClapIcon />} style={{ zIndex: 40 }} />
       )}
       {onRequest && (
@@ -274,7 +316,7 @@ function PictureCard({ index, rect, word, bitten, found, label, foundLabel, disa
   const tap = useTap(onTap, { disabled });
   const anchor = useAnchor(`picture:${index}`);
   return (
-    <button type="button" ref={(n) => { anchor(n); flip?.(n); }} className={css.tap} data-el={`picture:${index}`} data-testid={`picture-${index}`}
+    <button type="button" ref={(n) => { anchor(n); flip?.(n); }} className={`${css.tap} ${slab.slab} ${css.card}`} data-el={`picture:${index}`} data-testid={`picture-${index}`}
       data-found={found || undefined} aria-label={found ? `${label}. ${foundLabel}` : label} aria-disabled={disabled || undefined} style={box(rect, st.pic)} {...tap}>
       <svg viewBox="0 0 100 100" style={st.svg} aria-hidden="true" focusable="false"><Picture id={(word.picture ?? word.id) as PictureId} /></svg>
       <svg style={{ ...st.bite, opacity: bitten ? 1 : 0 }} data-el={`bite:${index}`} viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -286,13 +328,13 @@ function PictureCard({ index, rect, word, bitten, found, label, foundLabel, disa
 }
 
 function Choice({ index, rect, label, disabled, onTap, look, flip, children }: {
-  index: number; rect: Rect; label: string; disabled: boolean; onTap(): void; look?: CSSProperties; flip?: (n: HTMLElement | null) => void; children: ReactNode;
+  index: number; rect: Rect; label: string; disabled: boolean; onTap(): void; look: CSSProperties; flip?: (n: HTMLElement | null) => void; children: ReactNode;
 }) {
   const tap = useTap(onTap, { disabled });
   const anchor = useAnchor(`choice:${index}`);
   return (
-    <button type="button" ref={(n) => { anchor(n); flip?.(n); }} className={css.tap} data-el={`choice:${index}`} data-testid={`choice-${index}`}
-      data-target="primary" aria-label={label} aria-disabled={disabled || undefined} style={box(rect, { ...(look ?? st.choice), ...st.button })} {...tap}>
+    <button type="button" ref={(n) => { anchor(n); flip?.(n); }} className={`${css.tap} ${slab.slab} ${css.card}`} data-el={`choice:${index}`} data-testid={`choice-${index}`}
+      data-target="primary" aria-label={label} aria-disabled={disabled || undefined} style={box(rect, { ...look, ...st.button })} {...tap}>
       {children}
     </button>
   );

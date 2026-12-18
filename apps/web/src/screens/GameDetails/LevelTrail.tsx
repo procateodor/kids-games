@@ -1,11 +1,16 @@
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { LevelNode } from '@/ui/LevelNode';
+import { Icon } from '@/ui/icons/Icon';
 import { useInView } from '@/ui/scenery/motion';
 import css from './LevelTrail.module.css';
 
 export interface TrailLevel {
   levelId: string; order: number; title: string; state: 'new' | 'started' | 'completed';
   sticker?: string; suggested: boolean; locked: boolean;
+  /** Its best stars (D-119), drawn under its title. */
+  stars?: 0 | 1 | 2 | 3;
+  /** In an area not reached yet (D-124): disabled. */
+  closed?: boolean;
 }
 
 const TITLE = 40;   // px: the two-line title under a stone (LevelTrail.module.css .title)
@@ -84,8 +89,13 @@ export function LevelTrail({ levels, label, classroom, onSelect, onLockedSelect 
           return (
             <li key={l.levelId} className={css.item} data-low={i % 2 ? '' : undefined} style={style}>
               <LevelNode levelId={l.levelId} order={l.order} title={l.title} state={l.state} sticker={l.sticker} suggested={l.suggested}
-                locked={l.locked} size="md" cue="hand" onSelect={onSelect} onLockedSelect={onLockedSelect} onKeyDown={move} />
+                locked={l.locked} closed={l.closed} size="md" cue="hand" onSelect={onSelect} onLockedSelect={onLockedSelect} onKeyDown={move} />
               <span className={css.title} aria-hidden="true">{l.title}</span>
+              {l.state === 'completed' && (
+                <span className={css.stars} aria-hidden="true" data-stars={l.stars ?? 1}>
+                  {[1, 2, 3].map((k) => <Icon key={k} name={k <= (l.stars ?? 1) ? 'star-solid' : 'star'} size={14} />)}
+                </span>
+              )}
             </li>
           );
         })}

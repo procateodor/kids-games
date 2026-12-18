@@ -6,7 +6,7 @@ import { configSchema, type ModConfig } from '../schema';
 import type { ModState } from '../logic/types';
 
 const dir = join(import.meta.dirname, '../../../../../../content/levels/margelele-lui-martinel');
-const ids = Array.from({ length: 15 }, (_, i) => `mod-${String(i + 1).padStart(2, '0')}`);
+const ids = Array.from({ length: 30 }, (_, i) => `mod-${String(i + 1).padStart(2, '0')}`);
 const raw = (id: string) => JSON.parse(readFileSync(join(dir, `${id}.json`), 'utf8'));
 const cfgOf = (id: string): ModConfig => configSchema.parse(raw(id).config);
 const words = (s: string) => s.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
@@ -17,14 +17,15 @@ describe('„Mărgelele lui Martinel” acceptance (games plan §3, „Tests eac
     const l = raw(id);
     const c = cfgOf(id);
     const young = l.ageBand === '3-6';
-    expect(l.ageBand).toBe(l.order < 8 ? '3-6' : '7-10');
+    expect(l.ageBand).toBe(l.order <= 15 ? '3-6' : '7-10');
     expect(l.grades.every((g: string) => g.startsWith('prescolar'))).toBe(young);
     expect(c.tray.length).toBeLessThanOrEqual(young ? 5 : 7);
     for (const lang of ['ro', 'en']) expect(words(l.instruction.text[lang])).toBeLessThanOrEqual(young ? 12 : 16);
-    expect(l.access).toBe([1, 2, 3, 4, 8, 9, 10, 11].includes(l.order) ? 'free' : 'plus');
+    // D-120: a few free levels open each stretch of five (games/margelele-lui-martinel.json `bands`)
+    expect(l.access).toBe([1, 2, 3, 4, 6, 11, 16, 17, 21, 22, 26].includes(l.order) ? 'free' : 'plus');
   });
 
-  it.each(ids.slice(0, 7))('%s (ages 3–6): solvable by taps alone, each tap going to the active (first empty) place', (id) => {
+  it.each(ids.filter((id) => raw(id).ageBand === '3-6'))('%s (ages 3–6): solvable by taps alone, each tap going to the active (first empty) place', (id) => {
     const c = cfgOf(id);
     let s = logic.init(c);
     for (const a of solve(c).facts.answers) {
@@ -32,6 +33,14 @@ describe('„Mărgelele lui Martinel” acceptance (games plan §3, „Tests eac
       s = logic.reduce(s, { type: 'place', tile: a.tile, at: firstEmpty(s, c) }, c).state;
     }
     expect(s.status).toBe('won');
+  });
+
+  it('the orders run 1…30 with no gap, the first level first, and every stretch starts where a band does', () => {
+    const orders = ids.map((id) => raw(id).order).sort((a, b) => a - b);
+    expect(orders).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+    expect(raw('mod-01').order).toBe(1);
+    const game = JSON.parse(readFileSync(join(dir, '../../../apps/web/src/content/games/margelele-lui-martinel.json'), 'utf8'));
+    expect(game.bands.map((b: { fromOrder: number }) => b.fromOrder)).toEqual([1, 6, 11, 16, 21, 26]);
   });
 
   it.each(ids)('%s: a random walk never loses a tile and never wins a wrong cord', (id) => {

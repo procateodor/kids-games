@@ -1,11 +1,11 @@
-import type { CrawlConfig, Direction, Surprise } from '../schema';
+import type { Bud, Bug, Burrow, CrawlConfig, Direction, Surprise } from '../schema';
 
-export type { CrawlConfig, Direction, Surprise };
+export type { Bud, Bug, Burrow, CrawlConfig, Direction, Surprise };
 export interface Cell { col: number; row: number }
 export type Leaf = Cell & { label: string };
 export type Item = Cell & { kind: 'heart' | 'snail' | 'scissors' | 'gift'; gift?: Surprise };
 export type Power = Surprise;
-export type BumpInto = 'wall' | 'rock' | 'self' | 'decoy';
+export type BumpInto = 'wall' | 'rock' | 'self' | 'decoy' | 'bug' | 'bud';
 
 export interface CrawlState {
   /** Head first. */
@@ -29,6 +29,8 @@ export interface CrawlState {
   leaf: Leaf | null;
   extra: Item[];
   rng: number;
+  /** Where each ladybug is on its walk: a step count along her route, there and back (or round, for a loop). */
+  bugs: number[];
 }
 
 /** One step of the garden's clock. `dir` is the last arrow pressed since the previous step; an arrow also starts her. */
@@ -43,6 +45,8 @@ export type CrawlEvent =
   | { type: 'crawl/bump'; at: Cell; into: BumpInto; shielded: boolean }
   | { type: 'crawl/curl' }
   | { type: 'crawl/milestone'; count: number; label: string; at: Cell }
+  | { type: 'crawl/burrow'; index: number; from: Cell; to: Cell }
+  | { type: 'crawl/bloom'; index: number; at: Cell }
   | { type: 'crawl/finish' };
 
 export const DIRS: Record<Direction, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };

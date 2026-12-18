@@ -1,0 +1,12 @@
+/* The slab (D-120) on HTML pieces over the stage: set --slab-face and --slab-edge (and --slab-depth, default 8 px).
+   The face carries a light from the top left; the edge is a hard shadow under it; pressed (data-pressed, aria-pressed,
+   :active) it sinks onto the edge inside the room the margin keeps, so nothing around it moves. */
+.slab { --_d: var(--slab-depth, var(--edge-lg));
+  background: radial-gradient(120% 85% at 28% 0%, var(--highlight), transparent 60%), var(--slab-face, var(--surface-card));
+  box-shadow: 0 var(--_d) 0 var(--slab-edge, var(--border-subtle)), 0 calc(var(--_d) + 6px) 18px var(--scene-shadow);
+  margin-bottom: var(--_d); transition: translate var(--dur-press) var(--ease-press), box-shadow var(--dur-press) var(--ease-press); }
+.slab:active, .slab[data-pressed='true'], .slab[aria-pressed='true'] {
+  translate: 0 calc(var(--_d) * 0.75); box-shadow: 0 calc(var(--_d) * 0.25) 0 var(--slab-edge, var(--border-subtle)), 0 4px 10px var(--scene-shadow); }
+:global(html[data-theme='contrast']) .slab { box-shadow: 0 0 0 3px var(--border-strong); }
+@media (forced-colors: active) { .slab { border: 2px solid CanvasText; box-shadow: none; } }
+:global(html[data-reduced-motion='true']) .slab { transition: none; }

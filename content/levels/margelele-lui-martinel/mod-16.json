@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "id": "mod-16",
+  "gameId": "margelele-lui-martinel",
+  "engine": "bead-pattern",
+  "order": 5,
+  "access": "plus",
+  "title": {
+    "ro": "Șiragul dimineții",
+    "en": "The morning string"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-3-5",
+    "prescolar-5-6"
+  ],
+  "subject": "modele-secvente",
+  "competencies": [
+    {
+      "ref": "ro.et2019.E.2.4",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 2,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul umple mai multe goluri dintr-un model, în mijloc și la capăt.",
+      "en": "The child fills several gaps in a pattern, in the middle and at the end."
+    },
+    "newConcept": {
+      "ro": "Același model ne spune ce lipsește oriunde pe șirag.",
+      "en": "The same pattern tells us what is missing anywhere on the string."
+    },
+    "buildsOn": {
+      "ro": "Golul din mijloc (nivelul 3) și cele două mărgele noi (nivelul 4).",
+      "en": "The gap in the middle (level 3) and the two new beads (level 4)."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Inimă, picătură… Umple toate golurile șiragului.",
+      "en": "Heart, drop… Fill every gap in the string."
+    },
+    "voice": "mod-16.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 12000
+      },
+      "text": {
+        "ro": "Inimă roșie, picătură albastră, și iar de la capăt.",
+        "en": "Red heart, blue drop, and again from the start."
+      },
+      "voice": "mod-16.hint-1",
+      "highlight": "unit"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "În primul gol vine o picătură albastră.",
+        "en": "A blue drop goes in the first gap."
+      },
+      "voice": "mod-16.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "mod.tied",
+    "sticker": "necklace/sun"
+  },
+  "config": {
+    "theme": "orchard",
+    "sequence": [
+      "heart-red",
+      "drop-blue",
+      "heart-red",
+      "drop-blue",
+      "heart-red",
+      "drop-blue",
+      "heart-red",
+      "drop-blue"
+    ],
+    "hidden": [
+      3,
+      6,
+      7
+    ],
+    "decoys": [],
+    "tray": [
+      "drop-blue",
+      "heart-red",
+      "drop-blue",
+      "heart-blue"
+    ],
+    "rule": "repeat",
+    "unitHint": "none",
+    "checking": "live"
+  },
+  "verified": {
+    "period": 2,
+    "answers": [
+      {
+        "at": 3,
+        "token": "drop-blue",
+        "tile": 0
+      },
+      {
+        "at": 6,
+        "token": "heart-red",
+        "tile": 1
+      },
+      {
+        "at": 7,
+        "token": "drop-blue",
+        "tile": 2
+      }
+    ]
+  }
+}

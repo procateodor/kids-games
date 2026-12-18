@@ -2,6 +2,7 @@ import { SPRING, t } from '@/design/motion-tokens';
 import type { MartinelPose } from '@/engine-kit/characters/CharacterRenderer';
 import { wait, type DirectorAudio, type FlipRegistry } from '@/engine-kit/stage/play';
 import type { Emitted } from '@/engine-kit/types';
+import { HELP_VOICE } from '../logic/tokens';
 import type { ModEvent, ModState } from '../logic/types';
 
 export interface ModCtx {
@@ -103,6 +104,15 @@ export async function modDirector(ctx: ModCtx, e: Emitted<ModState, ModEvent>, s
       await done(last, signal);
       return;
     }
+    case 'mod/partner': {
+      // a mirror cord (D-120): the bead across the mirror and the place it answers bounce together, twice
+      const pulse: Frames = r ? [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }]
+        : [{ scale: 1 }, { scale: 1.16, translate: '0 -8px' }, { scale: 1 }, { scale: 1.16, translate: '0 -8px' }, { scale: 1 }];
+      const ms = r ? 520 : 760 * k;
+      run(ctx.el(`at:${e.at}`) ?? ctx.el(`ghost:${e.at}`), pulse, ms);
+      await done(run(ctx.el(`at:${e.partner}`), pulse, ms, r ? 0 : 90 * k), signal);
+      return;
+    }
     case 'mod/empty': {
       let last: Animation | null = null;
       for (const i of e.slots) last = run(ctx.el(`ghost:${i}`), r ? [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }] : [{ scale: 1 }, { scale: 1.16 }, { scale: 1 }, { scale: 1.1 }, { scale: 1 }], r ? 300 : 620 * k);
@@ -128,7 +138,7 @@ export async function modDirector(ctx: ModCtx, e: Emitted<ModState, ModEvent>, s
     case 'mod/unit': {
       const u = ctx.el('unit');
       const a = run(u, r ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, scale: '0.92 0.8' }, { opacity: 1, scale: '1 1' }], r ? 140 : 380 * k);
-      if (e.say) { ctx.pose('talk', 1800); await Promise.all([done(a, signal), Promise.race([ctx.audio.voice('mod.unit'), wait(2600 * k, signal)])]); }
+      if (e.say) { ctx.pose('talk', 1800); await Promise.all([done(a, signal), Promise.race([ctx.audio.voice(HELP_VOICE[e.help]), wait(2600 * k, signal)])]); }
       else await done(a, signal);
       return;
     }

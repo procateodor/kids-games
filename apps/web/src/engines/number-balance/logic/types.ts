@@ -24,6 +24,8 @@ export type BalanceEvent =
   | { type: 'bal/release' }
   | { type: 'bal/tilt'; from: number; to: number; left: number; right: number; flipped: boolean }
   | { type: 'bal/balanced'; total: number }
+  /** A `heavier` / `lighter` goal met (D-120): `heavier` is the pan that went down. */
+  | { type: 'bal/compared'; heavier: Pan; left: number; right: number }
   | { type: 'bal/solution-found'; index: number; of: number; label: string }
   | { type: 'bal/return-free'; itemIds: string[] }
   | { type: 'bal/hold' }

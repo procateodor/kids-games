@@ -15,3 +15,13 @@
 .tap { cursor: pointer; touch-action: manipulation; }
 .tap[data-pressed] { scale: 0.96; }
 .tap:focus-visible { outline: 4px solid var(--violet-600); outline-offset: 6px; }
+/* the slab look (D-120, engine-kit/art/slab.module.css): picture cards, option cards and caterpillars to choose on a
+   cream face over a wood edge; the chain's small cards a little thinner; golden on a boss level; the clap bubbles on
+   the plate's colour; the clap button on the deep edge of the commit buttons */
+.card { --slab-face: var(--cream-50); --slab-edge: var(--wood-400); --slab-depth: 10px; }
+.thumb { --slab-depth: 6px; }
+:global(html[data-theme='dark']) .card { --slab-face: var(--sky-100); }
+.scene[data-role='boss'] .card { --slab-face: var(--sun-100); --slab-edge: var(--sun-600); }
+.scene[data-role='boss'][data-kind] { --_card: var(--sun-100); }
+.bubble { --slab-face: var(--plate-bg); --slab-depth: 6px; }
+.scene .clapBtn { --depth: var(--edge-lg); }

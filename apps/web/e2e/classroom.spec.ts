@@ -3,6 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { act, idle, openLevel } from './support/play';
 import { auditTargets } from '../src/dev/auditTargets';
+import { LEVELS } from './support/catalog';
 
 /**
  * Phase 8 (doc 13): classroom mode on an interactive board, at 1920 × 1080 and 3840 × 2160 with touch. These run in
@@ -120,7 +121,7 @@ for (const viewport of [{ width: 1920, height: 1080 }, { width: 3840, height: 21
 
 test('classroom mode: nothing is spoken unprompted; a due struggle hint makes the Hint button pulse', async ({ page }) => {
   test.setTimeout(90_000);
-  await classroom(page);
+  await classroom(page, { muted: false });                            // sound starts off (D-119): the teacher turned it on
   await openLevel(page, NAV, 'nav-11');
   await page.evaluate(() => { (window as { __poianaAudioLog?: string[] }).__poianaAudioLog = []; });
   for (let run = 0; run < 2; run++) {
@@ -138,8 +139,8 @@ test('classroom mode: nothing is spoken unprompted; a due struggle hint makes th
 });
 
 test.describe('reach rule and target sizes on every level', () => {
-  const levels = [...Array.from({ length: 15 }, (_, i) => [NAV, `nav-${String(i + 1).padStart(2, '0')}`]),
-    ...Array.from({ length: 15 }, (_, i) => [BAL, `bal-${String(i + 1).padStart(2, '0')}`])] as Array<[string, string]>;
+  // every level of the two games (D-120)
+  const levels = LEVELS.filter((l) => l.gameId === NAV || l.gameId === BAL).map((l) => [l.gameId, l.id] as [string, string]);
   for (const [game, id] of levels) {
     test(`${id}: no child control above y 380, sizes per doc 05 §7`, async ({ page }) => {
       await openLevel(page, game, id);

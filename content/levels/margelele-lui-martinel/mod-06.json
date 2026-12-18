@@ -3,7 +3,7 @@
   "id": "mod-06",
   "gameId": "margelele-lui-martinel",
   "engine": "bead-pattern",
-  "order": 6,
+  "order": 8,
   "access": "plus",
   "title": {
     "ro": "Trei culori",
@@ -31,8 +31,8 @@
       "en": "A pattern with three colours and three shapes."
     },
     "buildsOn": {
-      "ro": "Modelul din trei mărgele (nivelul 5).",
-      "en": "The three-bead pattern (level 5)."
+      "ro": "Modelul din trei mărgele (nivelul 7).",
+      "en": "The three-bead pattern (level 7)."
     }
   },
   "instruction": {

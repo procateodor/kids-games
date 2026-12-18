@@ -48,12 +48,12 @@ const FIXTURES: Fixture[] = [
 
 describe('content validator (doc 05 §9, doc 14 §2)', () => {
   it('reads every game\'s sticker set from src/ui/stickers/sets', () => {
-    expect(ctx.stickers.get('nav')).toEqual(['carrot', 'burrow', 'rock', 'bush', 'butterfly']);
-    expect(ctx.stickers.get('bal')).toEqual(['apple', 'number-block', 'scale', 'sack', 'bear-paw']);
+    expect(ctx.stickers.get('nav')).toEqual(['carrot', 'burrow', 'rock', 'bush', 'butterfly', 'garden-hedgehog', 'gate-key', 'garden-gate', 'rain-boots', 'oak-acorn', 'four-leaf-clover']);
+    expect(ctx.stickers.get('bal')).toEqual(['apple', 'number-block', 'scale', 'sack', 'bear-paw', 'giant-pumpkin', 'apple-basket', 'honey-pot', 'brass-weight', 'plum-branch']);
   });
   it('passes every real level', () => {
-    for (const [g, n] of [['drumul-lui-tup', 'nav'], ['balanta-lui-martinel', 'bal']] as const) {
-      for (let i = 1; i <= 15; i++) {
+    for (const [g, n, count] of [['drumul-lui-tup', 'nav', 31], ['balanta-lui-martinel', 'bal', 30]] as const) {
+      for (let i = 1; i <= count; i++) {
         const id = `${n}-${String(i).padStart(2, '0')}`;
         expect([id, validateLevel(level(g, id), `${id}.json`, ctx).errors]).toEqual([id, []]);
       }

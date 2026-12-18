@@ -3,7 +3,7 @@
   "id": "bal-09",
   "gameId": "balanta-lui-martinel",
   "engine": "number-balance",
-  "order": 9,
+  "order": 14,
   "access": "free",
   "title": {
     "ro": "Semnul egal",

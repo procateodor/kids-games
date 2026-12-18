@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "sir-28",
+  "gameId": "pietrele-lui-tup",
+  "engine": "number-path",
+  "order": 27,
+  "access": "plus",
+  "title": {
+    "ro": "Două pietre greșite",
+    "en": "Two wrong stones"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-2"
+  ],
+  "subject": "siruri-numerice",
+  "competencies": [
+    {
+      "ref": "ro.mem.c2.1.5",
+      "alignment": "direct"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Verificarea unui șir din 4 în 4 și corectarea a două greșeli.",
+      "en": "Checking a row in fours and correcting two mistakes."
+    },
+    "newConcept": {
+      "ro": "Pot fi mai multe pietre greșite: „Sari!” o arată pe prima.",
+      "en": "There can be several wrong stones: “Jump!” shows the first one."
+    },
+    "buildsOn": {
+      "ro": "Nivelul „Piatra greșită”.",
+      "en": "The level “The wrong stone”."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Două pietre greșite, una lipsă. Repară drumul!",
+      "en": "Two wrong stones, one missing. Mend the path!"
+    },
+    "voice": "sir-28.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "failedRuns": 1
+      },
+      "text": {
+        "ro": "Din patru în patru: 4, 8, 12, 16…",
+        "en": "In fours: 4, 8, 12, 16…"
+      },
+      "voice": "sir-28.hint-1",
+      "highlight": "stone:2"
+    },
+    {
+      "trigger": {
+        "failedRuns": 2
+      },
+      "text": {
+        "ro": "Pune 12 peste 14 și 16 peste 18.",
+        "en": "Put 12 on the 14 and 16 on the 18."
+      },
+      "voice": "sir-28.hint-2",
+      "highlight": "tile:0"
+    }
+  ],
+  "success": {
+    "voice": "sir.success.cross",
+    "sticker": "cattail/mint"
+  },
+  "config": {
+    "theme": "sunset",
+    "task": {
+      "mode": "fill",
+      "stones": [
+        4,
+        8,
+        12,
+        16,
+        20,
+        24
+      ],
+      "hidden": [
+        5
+      ],
+      "decoys": [
+        {
+          "at": 2,
+          "shows": 14
+        },
+        {
+          "at": 3,
+          "shows": 18
+        }
+      ],
+      "tray": [
+        12,
+        16,
+        24,
+        22
+      ],
+      "show": "numerals",
+      "arcs": "none",
+      "checking": "on-request"
+    }
+  },
+  "verified": {
+    "step": 4,
+    "answers": [
+      12,
+      16,
+      24
+    ]
+  }
+}

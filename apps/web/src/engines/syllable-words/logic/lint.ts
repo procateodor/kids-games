@@ -1,6 +1,6 @@
 import type { LevelEnvelope } from '@/engine-kit/types';
 import type { SilConfig, SilWord } from '../schema';
-import { letters } from './task';
+import { edgeSyllable, letters, oddOne } from './task';
 import { spell, WORDS, type PictureId } from './words';
 
 const count = (xs: readonly string[]) => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
@@ -27,10 +27,27 @@ export function lint(config: SilConfig, level?: LevelEnvelope): string[] {
   } else if (t.mode === 'first') {
     t.options.forEach((o) => checkWord(o, p, true));
     if (new Set(t.options.map((o) => o.id)).size !== t.options.length) p.push('the same picture twice');
-    const starts = t.options.filter((o) => o.syllables[0] === t.syllable).length;
-    if (starts !== 1) p.push(`${starts} options start with ${t.syllable}; exactly one must`);
-    const looks = t.options.filter((o) => o.syllables[0] !== t.syllable && spell(o.syllables).startsWith(t.syllable));
-    for (const o of looks) p.push(`${o.id} is spelt starting with ${t.syllable} but its first syllable is ${o.syllables[0]}`);
+    const end = t.at === 'end';
+    const [verb, which] = end ? ['end', 'last'] : ['start', 'first'];
+    const starts = t.options.filter((o) => edgeSyllable(o, t.at) === t.syllable).length;
+    if (starts !== 1) p.push(`${starts} options ${verb} with ${t.syllable}; exactly one must`);
+    const looks = t.options.filter((o) => edgeSyllable(o, t.at) !== t.syllable && (end ? spell(o.syllables).endsWith(t.syllable) : spell(o.syllables).startsWith(t.syllable)));
+    for (const o of looks) p.push(`${o.id} is spelt ${end ? 'ending' : 'starting'} with ${t.syllable} but its ${which} syllable is ${edgeSyllable(o, t.at)}`);
+  } else if (t.mode === 'odd') {
+    t.options.forEach((o) => checkWord(o, p, true));
+    if (new Set(t.options.map((o) => o.id)).size !== t.options.length) p.push('the same picture twice');
+    if (oddOne(t.options) < 0) p.push(`syllable counts ${t.options.map((o) => o.syllables.length).join(', ')}: exactly one picture must differ from all the others`);
+  } else if (t.mode === 'chain') {
+    t.words.forEach((w) => checkWord(w, p, true));
+    if (new Set(t.words.map((w) => w.id)).size !== t.words.length) p.push('the same word twice');
+    t.words.slice(1).forEach((w, i) => {
+      const before = t.words[i]!;
+      if (before.syllables.at(-1) !== w.syllables[0]) p.push(`${w.id} does not start with ${before.syllables.at(-1)}, the last syllable of ${before.id}`);
+    });
+    const have = count(t.tray);
+    for (const w of t.words) {
+      for (const [s, k] of count(w.syllables)) if ((have.get(s) ?? 0) < k) p.push(`the tray lacks ${s} for ${w.id} (needs ${k}, has ${have.get(s) ?? 0})`);
+    }
   } else if (t.mode === 'build') {
     t.words.forEach((w) => checkWord(w, p, true));
     if (new Set(t.words.map((w) => w.id)).size !== t.words.length) p.push('the same word twice');
@@ -47,10 +64,11 @@ export function lint(config: SilConfig, level?: LevelEnvelope): string[] {
   }
   if (level) {
     const young = level.ageBand === '3-6';
-    if (young && t.mode !== 'count' && t.mode !== 'first') p.push(`ages 3–6 play „count” and „first”, not „${t.mode}”`);
-    if (!young && (t.mode === 'count' || t.mode === 'first')) p.push(`„${t.mode}” is for ages 3–6`);
+    const forYoung = t.mode === 'count' || t.mode === 'first' || t.mode === 'odd';
+    if (young && !forYoung) p.push(`ages 3–6 play „count”, „first” and „odd”, not „${t.mode}”`);
+    if (!young && forYoung) p.push(`„${t.mode}” is for ages 3–6`);
     if (t.mode === 'split' && !level.grades.every((g) => SPLIT_GRADES.includes(g))) p.push('„split” is for grades 1–2 only');
-    const onRequest = (t.mode === 'build' && t.checking === 'on-request') || t.mode === 'split';
+    const onRequest = ((t.mode === 'build' || t.mode === 'chain') && t.checking === 'on-request') || t.mode === 'split';
     for (const h of level.hints) {
       if ('failedRuns' in h.trigger && !onRequest) p.push('a failedRuns hint needs on-request checking');
       if ('movesWithoutSuccess' in h.trigger && onRequest) p.push('a movesWithoutSuccess hint needs live checking');

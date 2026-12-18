@@ -3,7 +3,7 @@
   "id": "sir-15",
   "gameId": "pietrele-lui-tup",
   "engine": "number-path",
-  "order": 15,
+  "order": 29,
   "access": "plus",
   "title": {
     "ro": "Marea traversare",

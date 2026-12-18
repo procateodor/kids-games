@@ -8,7 +8,7 @@ const dir = join(import.meta.dirname, '../../../../../../content/levels/drumul-l
 const files = readdirSync(dir).filter((f) => /^nav-\d+\.json$/.test(f));
 
 describe('grid-navigation solver and levels', () => {
-  it('finds the fifteen levels', () => expect(files).toHaveLength(15));
+  it('finds the thirty-one levels (fifteen, then sixteen more with D-120)', () => expect(files).toHaveLength(31));
   it.each(files)('13. %s is solvable and its verified block equals the solver facts; the script wins', (f) => {
     const level = JSON.parse(readFileSync(join(dir, f), 'utf8'));
     const cfg = configSchema.parse(level.config) as NavConfig;

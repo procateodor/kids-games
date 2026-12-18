@@ -3,6 +3,7 @@
   "empty": "The album is empty for now. Solve a level and you get your first sticker!",
   "emptyAction": "Let's play",
   "earned": "Sticker earned, level {{order}}, {{title}}",
+  "golden": "Golden sticker, level {{order}}, {{title}}",
   "free": "Empty spot, level {{order}}",
   "plate": "Level {{order}} · {{title}}",
   "plateFree": "Solve level {{order}} to win it.",

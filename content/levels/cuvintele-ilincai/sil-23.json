@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "sil-23",
+  "gameId": "cuvintele-ilincai",
+  "engine": "syllable-words",
+  "order": 18,
+  "access": "plus",
+  "title": {
+    "ro": "Mașinuța",
+    "en": "The toy car"
+  },
+  "ageBand": "7-10",
+  "grades": [
+    "clasa-pregatitoare",
+    "clasa-1"
+  ],
+  "subject": "limba-romana",
+  "competencies": [
+    {
+      "ref": "ro.clr.cp.1.3",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.clr.c1.3.1",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 4,
+  "pedagogy": {
+    "objective": {
+      "ro": "Copilul formează un cuvânt de patru silabe.",
+      "en": "The child makes a four-syllable word."
+    },
+    "newConcept": {
+      "ro": "Cuvinte lungi, de patru silabe.",
+      "en": "Long words, with four syllables."
+    },
+    "buildsOn": {
+      "ro": "Formarea cuvintelor de două și trei silabe.",
+      "en": "Making two- and three-syllable words."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Un cuvânt lung, cu patru silabe: ma-și-nu-ță. Fă-l!",
+      "en": "A long word with four syllables: ma-shi-nu-tsa. Make it!"
+    },
+    "voice": "sil-23.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 15000
+      },
+      "text": {
+        "ro": "Atinge imaginea și ascultă: ma-și-nu-ță.",
+        "en": "Tap the picture and listen: ma-shi-nu-tsa."
+      },
+      "voice": "sil-23.hint-1",
+      "highlight": "picture:0"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 2
+      },
+      "text": {
+        "ro": "Prima silabă e MA. Pune-o pe prima bucată.",
+        "en": "The first syllable is MA. Put it on the first segment."
+      },
+      "voice": "sil-23.hint-2",
+      "highlight": "slot:0"
+    }
+  ],
+  "success": {
+    "voice": "sil.success",
+    "sticker": "storybook/violet"
+  },
+  "config": {
+    "theme": "meadow-morning",
+    "case": "upper",
+    "role": "boss",
+    "task": {
+      "mode": "build",
+      "words": [
+        {
+          "id": "masinuta",
+          "syllables": [
+            "MA",
+            "ȘI",
+            "NU",
+            "ȚĂ"
+          ],
+          "picture": "masinuta"
+        }
+      ],
+      "tray": [
+        "NU",
+        "MA",
+        "ȚĂ",
+        "ȘI",
+        "TA"
+      ],
+      "checking": "live"
+    }
+  },
+  "verified": {
+    "words": [
+      "MAȘINUȚĂ"
+    ],
+    "syllables": [
+      4
+    ]
+  }
+}

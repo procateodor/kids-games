@@ -226,5 +226,8 @@
       "classroomOn": "Pornește modul clasă",
       "classroomOff": "Oprește modul clasă"
     }
+  },
+  "records": {
+    "new": "Record nou: {{count}}!"
   }
 }

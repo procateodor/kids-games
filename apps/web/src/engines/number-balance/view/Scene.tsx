@@ -12,9 +12,10 @@ import { useAudio } from '@/platform/audio/useAudio';
 import { useLocale } from '@/platform/i18n/useLocale';
 import type { BalanceConfig } from '../schema';
 import { describe } from '../logic/describe';
+import { messages } from '../logic/messages';
 import { reduce } from '../logic/reducer';
 import {
-  constraintMet, expression, freeOnPans, onPan, restAngle, sign as ribbonSign, solutionKey, sums,
+  constraintMet, expression, freeOnPans, goalSign, onPan, restAngle, sign as ribbonSign, solutionKey, sums,
   type BalanceAction, type BalanceEvent, type BalanceState, type Item, type Pan, type Place, type RibbonSign,
 } from '../logic';
 import { balDirector, settled, type BalCtx, type MartinelPose } from './director';
@@ -28,7 +29,7 @@ import { EquationRibbon, ribbonText } from './EquationRibbon';
 import { FoundShelf } from './FoundShelf';
 import { GhostSlot } from './GhostSlot';
 import { ItemSprite } from './Item';
-import { BalDefs, DishArt, NestArt, TableArt } from './art';
+import { BalDefs, DishArt, GoalBadgeArt, NestArt, TableArt } from './art';
 import { GladeScene, gladeTime } from '@/art/glade';
 import css from './Scene.module.css';
 
@@ -121,8 +122,10 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
     if (!zone) return false;
     return place(id, zone === 'tray' ? 'tray' : (zone.slice(4) as Pan));
   };
+  const words = messages[locale];
   const label = (i: Item, at: Place) => {
-    if (i.kind === 'mystery') return t('bal.sack');
+    if (i.kind === 'mystery') return i.tag ? `${t('bal.sack')} (${words.tagWord(i.tag)})` : t('bal.sack');
+    if (i.kind === 'pumpkin') return words.pumpkin(i.value);
     const where = i.locked ? 'locked' : at;
     return i.kind === 'block' ? t(`bal.block.${where}`, { n: i.value }) : t(`bal.apple.${where}`);
   };
@@ -187,6 +190,9 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   const trayFirst = useAnchor('tray:first');
   const mascot = useAnchor('mascot');
   const showRibbon = config.display.equation !== 'none';
+  // a heavier / lighter goal without a ribbon shows its flag on the goal pan's beam end (D-120)
+  const { type: goalType, side: goalSide } = config.goal;
+  const badgeOn = (side: Pan) => (!showRibbon && goalType !== 'balance' && goalSide === side ? goalType : null);
   const tr = trayRect(onRequest);
 
   const zones = (['left', 'right'] as const).map((side) => {
@@ -224,15 +230,15 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
       {firstInTray && <span ref={trayFirst} className={css.anchorBox} style={{ left: homes[firstInTray]!.x, top: homes[firstInTray]!.y, width: 112, height: 112 }} />}
 
       {(['left', 'right'] as const).map((side) => (
-        <PanView key={side} side={side} m={m} items={onPan(state, config, side)} ghosts={ghostsOn(side)}
+        <PanView key={side} side={side} m={m} items={onPan(state, config, side)} ghosts={ghostsOn(side)} badge={badgeOn(side)}
           z={dragging && state.placement[dragging] === side ? 60 : 20} sprite={sprite} />
       ))}
 
       <DropZones zones={[...zones, { id: 'tray', rect: tr, magnet: 0, look: 'plate', accepts: () => true, label: t('bal.dropOn.tray') }]} />
 
       {showRibbon && (
-        <EquationRibbon left={leftTerms} right={rightTerms} sign={shownSign}
-          text={ribbonText(leftTerms, rightTerms, shownSign, { unknown: t('bal.unknown'), blank: t('bal.blank'), pending: t('bal.pending') })} />
+        <EquationRibbon left={leftTerms} right={rightTerms} sign={shownSign} goal={goalSign(config)}
+          text={ribbonText(leftTerms, rightTerms, shownSign, { unknown: t('bal.unknown'), blank: t('bal.blank'), pending: t('bal.pending'), tagWord: words.tagWord })} />
       )}
       {config.goal.distinctSolutions > 1 && (
         <FoundShelf of={config.goal.distinctSolutions} found={state.found} label={t('bal.found', { n: state.found.length, of: config.goal.distinctSolutions })} />
@@ -242,8 +248,8 @@ export function Scene({ level, state, interactive, busy, dispatch, registerDirec
   );
 }
 
-function PanView({ side, m, items, ghosts, z, sprite }: {
-  side: Pan; m: ScaleMotion; items: Item[]; ghosts: number; z: number;
+function PanView({ side, m, items, ghosts, badge, z, sprite }: {
+  side: Pan; m: ScaleMotion; items: Item[]; ghosts: number; badge: 'heavier' | 'lighter' | null; z: number;
   sprite(i: Item, at: Place, home: { x: number; y: number }, size: { w: number; h: number }, z: number): React.ReactNode;
 }) {
   const anchor = useAnchor(`pan:${side}`);
@@ -253,6 +259,7 @@ function PanView({ side, m, items, ghosts, z, sprite }: {
   return (
     <PanFrame at={side === 'left' ? m.left : m.right} z={z} side={side}>
       <div className={css.panLoad} data-el={`pan-load:${side}`}>
+        {badge && <span className={css.goalBadge} data-el={`goal:${side}`} data-goal={badge} aria-hidden="true"><GoalBadgeArt type={badge} /></span>}
         <span className={css.glow} data-glow data-el={`glow:${side}`} aria-hidden="true" />
         <span className={css.miss} data-el={`miss:${side}`} aria-hidden="true" />
         <div ref={anchor} className={css.dish} data-testid={`pan-${side}`}><DishArt /></div>

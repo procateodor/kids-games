@@ -290,12 +290,13 @@ describe('GameHost, review round 2', () => {
     expect(document.activeElement).toBe(again);
   }, 10_000);
 
-  it('nothing focused: „Mai departe” takes focus when it appears', async () => {
+  it('nothing focused: the dialog takes focus when it appears, never a button on its own (D-122); Tab reaches „Mai departe”', async () => {
     await mount(fix01);
     await startPlaying();
     await solveFix01();
     await sleep(900);
-    expect(document.activeElement).toBe(screen.getByTestId('success-primary'));
+    expect(document.activeElement).toBe(screen.getByTestId('success-overlay'));
+    expect(screen.getByTestId('success-primary')).not.toBe(document.activeElement);
   }, 10_000);
 
   it('a key stops the intro\'s ghost hand', async () => {

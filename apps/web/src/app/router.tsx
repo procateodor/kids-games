@@ -18,6 +18,8 @@ import { useDevice } from '@/platform/session/deviceStore';
 import { reloadAfterPreloadError } from './preloadReload';
 import { useRouteFocus } from './useRouteFocus';
 import { CommandHost } from '@/ui/commands/CommandHost';
+import { loadScreenStrings } from '@/platform/i18n/init';
+import { loadLevelTitles } from '@/platform/catalog/catalog';
 
 /** Platform build only (doc 15 §3): the adult area and, in account mode, the session's background effects. */
 const PLATFORM = import.meta.env.VITE_PLATFORM === 'on';
@@ -108,7 +110,7 @@ export const routes = [
       {
         // The shell (header, bottom bar, main) is a lazy layout route (D-102): the landing never needs it, so it and
         // the header's controls stay out of the first bundle; it loads in parallel with the screen's own chunk.
-        lazy: async () => ({ Component: (await import('./Shell')).Shell }),
+        lazy: async () => ({ Component: (await Promise.all([import('./Shell'), loadScreenStrings(), loadLevelTitles()]))[0].Shell }),
         errorElement: <RouteError />,
         children: [
           { path: '/jocuri', lazy: async () => ({ Component: (await import('@/screens/Library')).Library }) },
@@ -122,7 +124,7 @@ export const routes = [
       },
       { path: '/joaca/:gameId/:levelId', errorElement: <RouteError />, lazy: async () => {
         // The captions of the shared lines (retry, notice, success) come from the voice script, which loads with the route.
-        const [m] = await Promise.all([import('@/screens/Play'), loadVoiceScript(useSettings.getState().locale)]);
+        const [m] = await Promise.all([import('@/screens/Play'), loadVoiceScript(useSettings.getState().locale), loadScreenStrings(), loadLevelTitles()]);
         return { Component: m.Play };
       } },
       ...(PLATFORM ? [{ ...accountRoutes, errorElement: <RouteError /> }] : []),

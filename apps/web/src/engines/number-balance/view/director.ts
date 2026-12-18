@@ -150,6 +150,24 @@ export async function balDirector(ctx: BalCtx, e: Emitted<BalanceState, BalanceE
       ctx.pose('cheer', 1400);
       return;
     }
+    case 'bal/compared': {
+      // a heavier / lighter goal met (D-120): the beam rests tilted the way the goal asked, the goal pan glows and its
+      // flag hops; then the same joy as a balance, without the level line of sparkles (the beam is not level)
+      const goalSide = ctx.config.goal.side ?? e.heavier;
+      await settled(ctx.angle, angleFor(e.right - e.left), signal, 1100 * k);
+      ctx.audio.sfx('balanced');
+      ctx.pose('clap', 900);
+      const glow = ctx.el(`glow:${goalSide}`);
+      if (ctx.reduced) {
+        if (glow) { glow.style.opacity = '0.8'; setTimeout(() => { glow.style.opacity = ''; }, 600 * k); }
+      } else {
+        once(glow, [{ opacity: 0, scale: 1 }, { opacity: 0.8, scale: 1.05 }, { opacity: 0, scale: 1.1 }], 600 * k);
+        once(ctx.el(`goal:${goalSide}`), [{ translate: '0 0' }, { translate: '0 -14px' }, { translate: '0 0' }], 420 * k);
+      }
+      await wait(600 * k, signal);
+      ctx.pose('cheer', 1400);
+      return;
+    }
     case 'bal/solution-found': {
       ctx.pose('clap', 900);
       const label = ctx.el(`chip-label:${e.index}`);
@@ -204,12 +222,19 @@ export async function balDirector(ctx: BalCtx, e: Emitted<BalanceState, BalanceE
       if (e.reason === 'not-balanced') {
         const lower = ctx.angle.get() > 0 ? 'right' : 'left';
         once(ctx.el(`miss:${lower}`), [{ opacity: 0 }, { opacity: 0.8 }, { opacity: 0 }], 700 * k);
+      } else if (e.reason === 'level-not-goal') {
+        // level, but a heavier / lighter goal (D-120): the goal pan is the one to change
+        once(ctx.el(`miss:${ctx.config.goal.side ?? 'right'}`), [{ opacity: 0 }, { opacity: 0.8 }, { opacity: 0 }], 700 * k);
       } else for (const el of ctx.all('[data-ghost]')) once(el, [{ borderColor: 'var(--ink-300)' }, { borderColor: 'var(--retry-500)' }, { borderColor: 'var(--ink-300)' }], 700 * k);
       return;
     case 'feedback/notice':
       if (e.reason === 'nothing-to-weigh') {
         once(ctx.el('weigh'), [{ translate: '0 0' }, { translate: '-6px 0' }, { translate: '6px 0' }, { translate: '0 0' }], 240 * k);
         for (const [i, el] of ctx.all('[data-place="tray"]').entries()) once(el, [{ scale: 1 }, { scale: 1.08 }, { scale: 1 }], 200 * k, i * 40);
+      } else if (e.reason === 'level-not-goal' && !ctx.reduced) {
+        // level on the way to heavier / lighter (D-120): Martinel wonders, the goal flag nods „more this way”
+        ctx.pose('think', 900);
+        once(ctx.el(`goal:${ctx.config.goal.side ?? 'right'}`), [{ rotate: '0deg' }, { rotate: '-8deg' }, { rotate: '8deg' }, { rotate: '0deg' }], 360 * k);
       }
       return;
     default:

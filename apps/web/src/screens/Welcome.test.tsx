@@ -174,7 +174,7 @@ describe('Welcome landing (doc 04 §1, D-098)', () => {
   it('puts „Gata de joacă?” right after the grown-ups\' section, torn open at its top and its foot, and the footer opens with its own tear and burrow', async () => {
     await renderAt();
     const heads = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(heads).toEqual(['La ce te joci azi?', '86 de niveluri și tot atâtea abțibilduri de strâns', 'Pe scurt, despre Poiana', 'Gata de joacă?',
+    expect(heads).toEqual(['La ce te joci azi?', '173 de niveluri și tot atâtea abțibilduri de strâns', 'Pe scurt, despre Poiana', 'Gata de joacă?',
       'Numere, modele și silabe', 'Vești despre jocurile noi']);
     const ready = screen.getByRole('region', { name: 'Gata de joacă?' });
     // two tears (the band's top and foot); nothing joins it to the footer any more

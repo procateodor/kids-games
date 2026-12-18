@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "id": "nav-21",
+  "gameId": "drumul-lui-tup",
+  "engine": "grid-navigation",
+  "order": 14,
+  "access": "plus",
+  "title": {
+    "ro": "Ospățul de morcovi",
+    "en": "The carrot feast"
+  },
+  "ageBand": "3-6",
+  "grades": [
+    "prescolar-5-6",
+    "clasa-pregatitoare"
+  ],
+  "subject": "orientare-spatiala",
+  "competencies": [
+    {
+      "ref": "ro.mem.cp.2.1",
+      "alignment": "proposed"
+    },
+    {
+      "ref": "ro.et2019.A.2.2",
+      "alignment": "proposed"
+    }
+  ],
+  "difficulty": 3,
+  "pedagogy": {
+    "objective": {
+      "ro": "Joc liber: copilul adună șase morcovi, folosind băltoacele ca tobogane, apoi îl duce pe Țup acasă.",
+      "en": "Free play: the child gathers six carrots, using the puddles as slides, then takes Țup home."
+    },
+    "newConcept": {
+      "ro": "— (nivel bonus, joacă).",
+      "en": "— (bonus level, play)."
+    },
+    "buildsOn": {
+      "ro": "Nivelurile 9–13.",
+      "en": "Levels 9–13."
+    }
+  },
+  "instruction": {
+    "text": {
+      "ro": "Ospăț! Adună toți morcovii, apoi intră în vizuină.",
+      "en": "A feast! Gather all the carrots, then go into the burrow."
+    },
+    "voice": "nav-21.intro"
+  },
+  "demo": null,
+  "hints": [
+    {
+      "trigger": {
+        "idleMs": 9000
+      },
+      "text": {
+        "ro": "Sari în băltoacă și alunecă până la morcovul din margine.",
+        "en": "Hop into the puddle and slide to the carrot at the edge."
+      },
+      "voice": "nav-21.hint-1",
+      "highlight": "collectible:2"
+    },
+    {
+      "trigger": {
+        "movesWithoutSuccess": 14
+      },
+      "text": {
+        "ro": "Numărul de pe vizuină îți spune câți morcovi mai sunt.",
+        "en": "The number on the burrow tells you how many carrots are left."
+      },
+      "voice": "nav-21.hint-2",
+      "highlight": "goal"
+    }
+  ],
+  "success": {
+    "voice": "nav.success.burrow",
+    "sticker": "four-leaf-clover/sun"
+  },
+  "config": {
+    "theme": "meadow-noon",
+    "map": [
+      "..C.C..",
+      "CPPSPPC",
+      ".C.H.C."
+    ],
+    "control": {
+      "mode": "direct",
+      "palette": [
+        {
+          "dir": "up",
+          "times": 1
+        },
+        {
+          "dir": "down",
+          "times": 1
+        },
+        {
+          "dir": "left",
+          "times": 1
+        },
+        {
+          "dir": "right",
+          "times": 1
+        }
+      ],
+      "slots": null,
+      "speakDirections": true
+    },
+    "rules": {
+      "collectAllBeforeGoal": true
+    }
+  },
+  "verified": {
+    "minCommands": 13,
+    "hops": 13,
+    "optimalSolutions": 16,
+    "example": [
+      "left",
+      "down",
+      "right",
+      "up",
+      "right",
+      "right",
+      "right",
+      "down",
+      "right",
+      "right",
+      "up",
+      "left",
+      "down"
+    ]
+  }
+}

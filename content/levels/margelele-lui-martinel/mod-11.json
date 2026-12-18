@@ -3,7 +3,7 @@
   "id": "mod-11",
   "gameId": "margelele-lui-martinel",
   "engine": "bead-pattern",
-  "order": 11,
+  "order": 26,
   "access": "free",
   "title": {
     "ro": "Șiragul crește",
@@ -36,8 +36,8 @@
       "en": "A growing pattern: one more each time."
     },
     "buildsOn": {
-      "ro": "Modelele care se repetă (nivelurile 8–10).",
-      "en": "Repeating patterns (levels 8–10)."
+      "ro": "Modelele care se repetă (nivelurile 16–25).",
+      "en": "Repeating patterns (levels 16–25)."
     }
   },
   "instruction": {

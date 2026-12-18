@@ -3,7 +3,7 @@
   "id": "bal-14",
   "gameId": "balanta-lui-martinel",
   "engine": "number-balance",
-  "order": 14,
+  "order": 25,
   "access": "plus",
   "title": {
     "ro": "Sacul misterios",
