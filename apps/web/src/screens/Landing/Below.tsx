@@ -100,7 +100,7 @@ function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
   const { p } = useLocale();
   return (
-    <section aria-labelledby="games-title" className="bg-muted py-16 sm:py-20">
+    <section aria-labelledby="games-title" className="bg-veil py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-5">
         <SectionHead id="games-title" eyebrow={t('welcome.gamesEyebrow')} title={t('welcome.gamesTitle')} lead={t('welcome.gamesLead')} />
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -204,7 +204,7 @@ function PathPicture({ still }: { still: boolean }) {
   }, []);
   const stretches = centres.slice(1).map((z, i) => arch(centres[i]!, z));
   return (
-    <div ref={box} aria-hidden inert className="relative mx-auto flex w-full max-w-sm flex-col items-center gap-7 rounded-3xl bg-muted px-6 pt-14 pb-10">
+    <div ref={box} aria-hidden inert className="relative mx-auto flex w-full max-w-sm flex-col items-center gap-7 rounded-3xl bg-veil px-6 pt-14 pb-10">
       <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" focusable="false">
         {stretches.map((d, i) => <path key={i} d={d} fill="none" strokeWidth="14" strokeLinecap="round" className="stroke-track" />)}
       </svg>
@@ -263,7 +263,7 @@ function ByAge({ onOpen }: { onOpen(): void }) {
   const { t } = useTranslation(['shell', 'common']);
   const { p } = useLocale();
   return (
-    <section aria-labelledby="ages-title" className="bg-muted py-16 sm:py-20">
+    <section aria-labelledby="ages-title" className="bg-veil py-16 sm:py-20">
       <div className="mx-auto max-w-4xl px-5">
         <SectionHead id="ages-title" eyebrow={t('welcome.agesEyebrow')} title={t('welcome.comingEyebrow')} lead={t('welcome.agesLead')} />
         <Tabs defaultValue="3-6" className="justify-items-center">

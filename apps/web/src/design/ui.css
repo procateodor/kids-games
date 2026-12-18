@@ -48,3 +48,13 @@ html[data-ui-page], html[data-ui-page] body { background-color: var(--background
   @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2.5%; } }
   @keyframes turn { to { rotate: 1turn; } }
 }
+
+/* A band of the landing (D-127): a light veil of the text colour over the page, so a brand theme's tint and backdrop
+   (dots, ruled paper, sprinkles) carry on under it, where an opaque grey would cut them off; in Poiana it is the same
+   light grey as before. Old browsers without color-mix get a plain faint shade. */
+@utility bg-veil {
+  background-color: rgb(0 0 0 / 0.03);
+  @supports (color: color-mix(in oklab, red, red)) {
+    background-color: color-mix(in oklab, var(--foreground) 5%, transparent);
+  }
+}

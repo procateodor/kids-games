@@ -89,7 +89,17 @@ function Bar({ onNavigate, still }: { onNavigate(): void; still: boolean }) {
   const theme = useSettings((s) => s.theme);
   const locale = useSettings((s) => s.locale);
   const dark = resolveTheme(theme) === 'dark';
-  const chooseLocale = (l: string) => { set('locale', l as Locale); void changeLocale(l as Locale); };
+  // The switch shows the choice at once and the language follows once its slab has slid over (~0.2 s): changing the
+  // language re-renders the whole page, and done at the same moment it held up the slab's slide (Chrome).
+  const [picked, setPicked] = useState<string>(locale);
+  useEffect(() => setPicked(locale), [locale]);
+  const swap = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(swap.current), []);
+  const chooseLocale = (l: string) => {
+    setPicked(l);
+    window.clearTimeout(swap.current);
+    swap.current = window.setTimeout(() => { set('locale', l as Locale); void changeLocale(l as Locale); }, still ? 0 : 220);
+  };
   // the same three-way logic as the old motion switch: stopping overrides the system, starting again returns to it
   const system = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const toggleMotion = () => set('reducedMotion', still ? (system ? 'off' : 'system') : 'on');
@@ -107,7 +117,7 @@ function Bar({ onNavigate, still }: { onNavigate(): void; still: boolean }) {
         </div>
         <div className="ml-auto flex items-center gap-2" data-og-hide="keep">
           <Suspense fallback={<PickerSpot />}><ThemePicker /></Suspense>
-          <SegmentedControl size="sm" value={locale} onValueChange={chooseLocale} aria-label={t('common:language.label')}>
+          <SegmentedControl size="sm" value={picked} onValueChange={chooseLocale} aria-label={t('common:language.label')}>
             <SegmentedControlItem value="ro" lang="ro" aria-label={t('common:language.ro')}>RO</SegmentedControlItem>
             <SegmentedControlItem value="en" lang="en" aria-label={t('common:language.en')}>EN</SegmentedControlItem>
           </SegmentedControl>
