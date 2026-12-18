@@ -1,4 +1,4 @@
-import { Diorama, hasDiorama, loadDioramas } from '@/screens/Welcome/Diorama';
+import { Diorama, hasDiorama, loadDioramas } from '@/ui/scenery/Diorama';
 
 /*
  * A game's picture in the browse screens (D-102): the landing's diorama of the real game (scenes.tsx, scenes2.tsx: all
@@ -30,6 +30,6 @@ export const fillOf = (face: string) => FILL[face] ?? edgeOf(face);
  * until they arrive (or under reduced motion) every picture shows its solved, resting frame.
  */
 export function loadSceneMotion() {
-  void import('@/screens/Welcome/landingMotion').then((m) => m.installLandingMotion()).catch(() => {});
+  void import('@/ui/scenery/sceneryMotion').then((m) => m.installSceneryMotion()).catch(() => {});
   void loadDioramas().catch(() => {});
 }

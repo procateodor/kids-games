@@ -1,5 +1,0 @@
-/* Looping keyframes of Hero.module.css (D-101): installed by landingMotion.ts, referred to there as
-   var(--_lm, lm-he-<name>). The entrances stay in the module (the pre-rendered first paint needs them). */
-@keyframes lm-he-wave { 0%, 86%, 100% { translate: 0 0; } 90% { translate: 0 -0.12em; } 94% { translate: 0 0; } }
-@keyframes lm-he-sweep { 0%, 70% { translate: -120% 0; } 100% { translate: 120% 0; } }
-@keyframes lm-he-float { from { translate: 0 -12px; rotate: -10deg; } to { translate: 0 12px; rotate: 10deg; } }

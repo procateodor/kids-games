@@ -1,0 +1,9 @@
+/* Looping keyframes of Hills.module.css (D-101): installed by sceneryMotion.ts, referred to there as
+   var(--_lm, lm-hi-<name>). The entrances stay in the module (the pre-rendered first paint needs them). */
+@keyframes lm-hi-sway0 { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+@keyframes lm-hi-twinkle0 { 0%, 100% { opacity: 0.2; scale: 0.6; rotate: 0deg; } 50% { opacity: 1; scale: 1; rotate: 45deg; } }
+
+/* the hills' stars twinkle (moved from the old landing's illustrations, D-127) */
+@keyframes lm-il-twinkle0 { 0%, 100% { opacity: 0.15; scale: 0.6; rotate: 0deg; } 50% { opacity: 0.9; scale: 1; rotate: 45deg; } }
+@keyframes lm-il-twinkle1 { 0%, 100% { opacity: 0.9; scale: 1; rotate: 45deg; } 50% { opacity: 0.15; scale: 0.6; rotate: 0deg; } }
+@keyframes lm-il-twinkle2 { 0%, 50%, 100% { opacity: 0.15; scale: 0.6; rotate: 0deg; } 25%, 75% { opacity: 0.8; scale: 0.9; rotate: 45deg; } }

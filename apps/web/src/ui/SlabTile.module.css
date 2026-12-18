@@ -129,7 +129,7 @@
    right over the scene's still edge. Three short tiles, each fully on screen. Only where the plate keeps room for its
    words (560 px and up): a desktop zoomed to 400 % (320 × 256, 360 × 225) keeps the stacked phone tile instead, whose
    title would otherwise run over its facts (WCAG 1.4.10). The doubled :nth-child outranks the grid's rule for an odd
-   last tile (Welcome.module.css). */
+   last tile. */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 1023px) {
   .tile:nth-child(n):nth-child(n):nth-child(n) { grid-column: 1 / -1; justify-self: stretch; width: auto; }
   .tile { aspect-ratio: 100 / 33; }

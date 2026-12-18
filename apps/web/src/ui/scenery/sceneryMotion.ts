@@ -1,18 +1,12 @@
-// Installs the landing's looping keyframes (keyframes.*.css, one file per module; D-101). They live in this lazily loaded chunk, not in
-// the stylesheet, which keeps the CSS within its budget (doc 02 §6) and out of the first paint; until they arrive each
-// element shows its resting picture. The rules go in through the CSSOM (a constructed sheet, or insertRule on browsers
-// without one), which a Content-Security-Policy without 'unsafe-inline' allows, unlike an injected <style>.
+// Installs the scenery's looping keyframes (keyframes.*.css; D-101): the games' scenes on the library tiles, the hills,
+// their stars and the tiles' rings. They live in this lazily loaded chunk, not in the stylesheet, which keeps the CSS
+// within its budget (doc 02 §6) and out of the first paint; until they arrive each element shows its resting picture.
+// The rules go in through the CSSOM (a constructed sheet, or insertRule on browsers without one), which a
+// Content-Security-Policy without 'unsafe-inline' allows, unlike an injected <style>. (Moved from the old landing, D-127.)
 import scenes from './keyframes.scenes.css?inline';
-import illustrations from './keyframes.illustrations.css?inline';
-import underground from './keyframes.underground.css?inline';
-import footer from './keyframes.footer.css?inline';
-import cast from './keyframes.cast.css?inline';
-import heroscene from './keyframes.heroscene.css?inline';
-import hero from './keyframes.hero.css?inline';
 import hills from './keyframes.hills.css?inline';
-import meadow from './keyframes.meadowdecor.css?inline';
 
-const css = [scenes, illustrations, underground, footer, cast, heroscene, hero, hills, meadow].join('\n');
+const css = [scenes, hills].join('\n');
 
 let installed = false;
 
@@ -29,7 +23,7 @@ function rules(text: string): string[] {
   return out;
 }
 
-export function installLandingMotion(doc: Document = document): void {
+export function installSceneryMotion(doc: Document = document): void {
   if (installed) return;
   installed = true;
   try {

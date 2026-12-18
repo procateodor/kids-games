@@ -7,7 +7,7 @@ import { AppHeader } from '@/ui/AppHeader';
 import { Landing } from '../router';
 import { HOME_STATE } from '../home';
 
-// The landing itself is tested in Welcome.test.tsx; here only which page `/` shows matters (and its lazy chunks would
+// The landing itself is covered by the e2e tests (launch, a11y); here only which page `/` shows matters (and its lazy chunks would
 // still be loading when the test ends).
 vi.mock('@/screens/Landing/Landing', () => ({ Landing: () => <h1>Bun venit în Poiana!</h1> }));
 

@@ -26,7 +26,7 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
  * landing's own lazy pictures keep their chunk.
  */
 const initialModules = new Set<string>();
-const STYLE_MODULE = /[\\/]src[\\/](?!screens[\\/]Welcome)[^?]*\.module\.css$/;
+const STYLE_MODULE = /[\\/]src[\\/][^?]*\.module\.css$/;
 const PLAY_STYLE = /[\\/]src[\\/](engine-kit|engines|art|dev)[\\/]|[\\/]screens[\\/]Play\.module\.css$/;
 const lazyStyle = (id: string) => STYLE_MODULE.test(id) && !initialModules.has(id);
 

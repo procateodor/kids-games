@@ -1,4 +1,4 @@
-/* Looping keyframes of scenes.module.css (D-101): installed by landingMotion.ts, referred to there as
+/* Looping keyframes of scenes.module.css (D-101): installed by sceneryMotion.ts, referred to there as
    var(--_lm, lm-<prefix>-<name>). Kept out of the CSS modules so the stylesheet stays within its budget (doc 02 §6). */
 @keyframes lm-sc-pHand {
   0% { translate: 70% 36%; opacity: 0; animation-timing-function: var(--ease-out); }
