@@ -1,18 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Poiana app icon: a meadow at sunrise with Țup's ears rising over the hill. Full-bleed, so the same art
-       serves the maskable icon: everything that matters sits inside the central 80 % circle. -->
-  <rect width="512" height="512" fill="#6B4DE6"/>
-  <circle cx="352" cy="176" r="64" fill="#FFC93C"/>
-  <path d="M0 360 C 96 300, 200 296, 280 324 S 440 360, 512 316 V 512 H 0 Z" fill="#7BD389"/>
-  <g transform="translate(196 214)">
-    <ellipse cx="-26" cy="-34" rx="20" ry="58" transform="rotate(-12 -26 -34)" fill="#FFF9EE"/>
-    <ellipse cx="26" cy="-34" rx="20" ry="58" transform="rotate(12 26 -34)" fill="#FFF9EE"/>
-    <ellipse cx="-26" cy="-30" rx="9" ry="40" transform="rotate(-12 -26 -30)" fill="#FFB3C1"/>
-    <ellipse cx="26" cy="-30" rx="9" ry="40" transform="rotate(12 26 -30)" fill="#FFB3C1"/>
-    <circle cx="0" cy="48" r="58" fill="#FFF9EE"/>
-    <circle cx="-20" cy="40" r="8" fill="#241F47"/>
-    <circle cx="20" cy="40" r="8" fill="#241F47"/>
-    <ellipse cx="0" cy="62" rx="9" ry="6" fill="#FF8FA3"/>
+  <!-- Poiana app icon (D-127): the logo's filled leaf (the "leaf" shape of Lucide, ISC licence) on white, in the brand's
+       greens. Full-bleed, so the same art serves the maskable icon: the leaf sits inside the central 80 % circle. -->
+  <rect width="512" height="512" fill="#FFFFFF"/>
+  <g transform="translate(94 92) scale(14)" fill="#58CC02" stroke="#58A700" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20"/><path fill="none" d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13"/>
   </g>
-  <path d="M0 404 C 120 366, 240 380, 330 400 S 460 420, 512 396 V 512 H 0 Z" fill="#46B36A"/>
 </svg>

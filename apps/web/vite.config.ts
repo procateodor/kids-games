@@ -90,7 +90,7 @@ export default defineConfig({
         display: 'fullscreen',
         display_override: ['fullscreen', 'standalone'],
         orientation: 'landscape',
-        theme_color: '#6B4DE6',
+        theme_color: '#58CC02',                     // the brand green of the leaf logo (D-127)
         background_color: '#FFF9EE',
         categories: ['education', 'kids'],
         icons: [

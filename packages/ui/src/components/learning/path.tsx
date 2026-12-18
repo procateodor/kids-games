@@ -5,7 +5,7 @@ import { BookOpen, Check, Crown, Dumbbell, Lock, Star, Trophy } from 'lucide-rea
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { ChestArt } from './art';
-import { INSTANT, SPRING_SOFT, TONE_FACE, TONE_ON_WHITE_KEY, TONE_STROKE, TONE_SURFACE, TONE_TEXT, type Tone } from './tones';
+import { INSTANT, SPRING_SOFT, TONE_FACE, TONE_ON_WHITE_KEY, TONE_STROKE, TONE_SURFACE, TONE_TEXT, type Tone, TONE_TRACK } from './tones';
 
 /* ---------- PathNode ---------- */
 
@@ -107,7 +107,7 @@ export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(funct
     >
       {kind !== 'chest' && (
         <svg viewBox={`0 0 ${ring} ${ring}`} className="absolute inset-0 -rotate-90" aria-hidden>
-          <circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" className="stroke-track" />
+          <circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" className={TONE_TRACK[tone]} />
           <motion.circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" strokeLinecap="round" className={TONE_STROKE[tone]}
             initial={false} animate={{ pathLength: Math.max(0.001, Math.min(1, progress)), opacity: progress > 0 ? 1 : 0 }} transition={reduce ? INSTANT : SPRING_SOFT} />
         </svg>

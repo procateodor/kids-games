@@ -12,9 +12,14 @@ export function themeInit(source: string): Plugin {
   return {
     name: 'poiana-theme-init',
     configResolved(c) { outDir = resolve(c.root, c.build.outDir); },
+    // Right after <meta charset>, which must stay within the first 1024 bytes of the page (HTML spec; Lighthouse).
     transformIndexHtml: {
       order: 'pre',
-      handler: () => [{ tag: 'script', children: code(), injectTo: 'head-prepend' }],
+      handler: (html) => {
+        const charset = /<meta charset="UTF-8"\s*\/?>/i;
+        if (!charset.test(html)) throw new Error('poiana-theme-init: index.html has no <meta charset="UTF-8">');
+        return html.replace(charset, (tag) => `${tag}\n    <script>${code()}</script>`);
+      },
     },
     closeBundle() {
       mkdirSync(outDir, { recursive: true });

@@ -32,5 +32,7 @@ for (const t of targets) {
   console.log(`icons  ${t.file} ${t.size}×${t.size}`);
 }
 await browser.close();
-copyFileSync(SRC, join(OUT, 'favicon.svg'));
+// the favicon has its own drawing when there is one (the leaf alone, no background; D-127), else the icon itself
+const FAVICON = join(ROOT, 'src/design/brand/favicon.svg');
+copyFileSync(existsSync(FAVICON) ? FAVICON : SRC, join(OUT, 'favicon.svg'));
 console.log('icons  favicon.svg');

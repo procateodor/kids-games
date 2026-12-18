@@ -26,6 +26,15 @@ export const TONE_STROKE: Record<Tone, string> = {
   purple: 'stroke-purple-500',
   streak: 'stroke-orange-500',
 };
+/** The current level's ring track: a light shade of the level's colour (its arc of progress in the full colour on top). */
+export const TONE_TRACK: Record<Tone, string> = {
+  brand: 'stroke-brand-300 dark:stroke-brand-700',
+  green: 'stroke-green-300 dark:stroke-green-700',
+  blue: 'stroke-blue-300 dark:stroke-blue-700',
+  gold: 'stroke-gold-200 dark:stroke-gold-700',
+  purple: 'stroke-purple-300 dark:stroke-purple-700',
+  streak: 'stroke-orange-300 dark:stroke-orange-700',
+};
 /** Text in the tone on a card (AA for large bold text in both themes: the 600 step on light, the 500 step on dark). */
 export const TONE_TEXT: Record<Tone, string> = {
   brand: 'text-brand-600 dark:text-brand-500',
