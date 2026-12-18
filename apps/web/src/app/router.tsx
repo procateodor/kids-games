@@ -1,8 +1,6 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { useSettings } from '@/platform/settings/settingsStore';
-import { loadVoiceScript } from '@/platform/audio/voice';
 import { ToastHost } from '@/ui/Toast';
 import { Loader } from '@/ui/Loader';
 import { SettingsEffects } from './providers';
@@ -19,7 +17,6 @@ import { reloadAfterPreloadError } from './preloadReload';
 import { useRouteFocus } from './useRouteFocus';
 import { CommandHost } from '@/ui/commands/CommandHost';
 import { loadScreenStrings } from '@/platform/i18n/init';
-import { loadLevelTitles } from '@/platform/catalog/catalog';
 
 /** Platform build only (doc 15 §3): the adult area and, in account mode, the session's background effects. */
 const PLATFORM = import.meta.env.VITE_PLATFORM === 'on';
@@ -83,18 +80,18 @@ function Root() {
       <UpdateToast />
       <StorageNotice />
       <Outlet />
-      <ToastHost paused={pathname.startsWith('/joaca/')} />
-      <CommandHost disabled={pathname.startsWith('/joaca/')} />
+      <ToastHost />
+      <CommandHost />
       {showFps && FpsMeter && <Suspense fallback={null}><FpsMeter /></Suspense>}
     </SettingsEffects>
   );
 }
 
-/** Routes of doc 04 §A. Level-to-level navigation uses `replace`; the play route is lazy. */
+/** Routes of doc 04 §A. The games are being rebuilt: `/jocuri` is a placeholder until the new games page lands. */
 /**
  * `/` without a loader (D-101): a route with a loader renders nothing on the first pass, which cleared the pre-rendered
  * hero for a few blank frames. `/` is always the landing (D-118, product owner): a returning visitor who opens or
- * reloads it stays there; „Intră în poiană” and the game tiles lead on to the library.
+ * reloads it stays there; „Intră în poiană” and the game tiles lead on to the games page.
  */
 export function Landing() {
   return <LandingPage />;
@@ -107,26 +104,21 @@ export const routes = [
     HydrateFallback: BootFallback,
     children: [
       { path: '/', element: <Landing /> },
+      // The games page and Snake are wholly the library's, like the landing (D-128): no shell around them.
+      { path: '/jocuri', lazy: async () => ({ Component: (await import('@/screens/Games/Games')).Games }) },
+      { path: '/joaca/sarpele/nivel/:levelId', lazy: async () => ({ Component: (await import('@/screens/PlaySnake/PlaySnake')).PlaySnake }) },
+      { path: '/joaca/sarpele/fara-sfarsit/:difficulty', lazy: async () => ({ Component: (await import('@/screens/PlaySnake/PlaySnake')).PlaySnake }) },
       {
         // The shell (header, bottom bar, main) is a lazy layout route (D-102): the landing never needs it, so it and
         // the header's controls stay out of the first bundle; it loads in parallel with the screen's own chunk.
-        lazy: async () => ({ Component: (await Promise.all([import('./Shell'), loadScreenStrings(), loadLevelTitles()]))[0].Shell }),
+        lazy: async () => ({ Component: (await Promise.all([import('./Shell'), loadScreenStrings()]))[0].Shell }),
         errorElement: <RouteError />,
         children: [
-          { path: '/jocuri', lazy: async () => ({ Component: (await import('@/screens/Library')).Library }) },
-          { path: '/jocuri/:gameId', lazy: async () => ({ Component: (await import('@/screens/GameDetails')).GameDetails }) },
-          { path: '/album', lazy: async () => ({ Component: (await import('@/screens/Album')).Album }) },
-          { path: '/progres', lazy: async () => ({ Component: (await import('@/screens/Progress')).Progress }) },
           // The dev server only: the D-102 foundations gallery (statically dropped from every build).
           ...(import.meta.env.DEV ? [{ path: '/_ui', lazy: async () => ({ Component: (await import('@/ui/dev/Gallery')).Gallery }) }] : []),
           { path: '*', lazy: async () => ({ Component: (await import('@/screens/NotFound')).NotFound }) },
         ],
       },
-      { path: '/joaca/:gameId/:levelId', errorElement: <RouteError />, lazy: async () => {
-        // The captions of the shared lines (retry, notice, success) come from the voice script, which loads with the route.
-        const [m] = await Promise.all([import('@/screens/Play'), loadVoiceScript(useSettings.getState().locale), loadScreenStrings(), loadLevelTitles()]);
-        return { Component: m.Play };
-      } },
       ...(PLATFORM ? [{ ...accountRoutes, errorElement: <RouteError /> }] : []),
     ],
   },

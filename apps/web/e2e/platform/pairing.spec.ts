@@ -1,5 +1,4 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { level, openLevel, playNavScript, success } from '../support/play';
 import { API, fromNetwork, identity, linkIn, mailTo, passGate, platformOnly, signIn, verifiedAdult } from './support';
 
 /**
@@ -8,10 +7,6 @@ import { API, fromNetwork, identity, linkIn, mailTo, passGate, platformOnly, sig
  */
 platformOnly();
 
-const NAV = 'drumul-lui-tup';
-const navScript = (id: string) => (level(NAV, id).verified.example as string[]).map((k) => {
-  const [dir, t] = k.split('*'); return { type: 'move', command: { dir: dir!, times: Number(t ?? 1) } };
-});
 const welcomed = (page: Page) => page.addInitScript(() => {
   if (!localStorage.getItem('poiana.settings.v1')) {
     localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { welcomed: true, classroomPromptSeen: true }, version: 1 }));
@@ -84,17 +79,8 @@ test('a board paired from a phone plays for the class, shows nothing of the teac
   expect(mail.Text).toContain('Tabla din clasă');
   expect(linkIn(mail)).toContain('/cont/dispozitive');
 
-  // A level played on the board reaches the class in the account.
-  await openLevel(board.page, NAV, 'nav-01');
-  await playNavScript(board.page, navScript('nav-01'));
-  await success(board.page);
-  await expect.poll(async () => {
-    const r = await phone.page.request.get(`/api/v1/classes/${settings.state.activeClassId}/progress`);
-    return ((await r.json()) as { levels: { levelId: string }[] }).levels.map((l) => l.levelId);
-  }, { timeout: 20_000 }).toContain('nav-01');
-
   // Nothing a child can reach on the board names the teacher or their address; the board's adult area is its own page.
-  for (const path of ['/jocuri', '/progres', '/album']) {
+  for (const path of ['/jocuri']) {
     await board.page.goto(path);
     await expect(board.page.locator('main')).toBeVisible();
     const text = await board.page.locator('body').innerText();

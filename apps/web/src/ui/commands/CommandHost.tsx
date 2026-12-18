@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 
 // cmdk and the palette's lists come in a chunk of their own, on first open (D-117).
-// the palette searches levels by title: their titles load with it (D-121)
-const CommandPalette = lazy(() => Promise.all([import('./CommandPalette'), import('@/platform/catalog/catalog').then((m) => m.loadLevelTitles())]).then(([m]) => m));
+const CommandPalette = lazy(() => import('./CommandPalette'));
 const OPEN = 'poiana:commands';
 
 /** Opens the command palette (the adult area's search button). */
@@ -10,8 +9,8 @@ export const openCommands = () => window.dispatchEvent(new Event(OPEN));
 
 /**
  * The adults' command palette (D-117): Ctrl+K (⌘K on a Mac) anywhere in the shell, or the search button of the adult
- * area, jumps to a game, a level, a page or a setting. Never while a child plays (`disabled` on the Play route): the
- * shortcut is not taken there, so it does nothing. Children never meet a text-search box.
+ * area, jumps to a page or a setting. Never while a child plays (`disabled`): the shortcut is not taken there, so it
+ * does nothing. Children never meet a text-search box.
  */
 export function CommandHost({ disabled = false }: { disabled?: boolean }) {
   const [open, setOpen] = useState(false);

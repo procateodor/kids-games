@@ -1,10 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
-import { competencyOptions, rangeText } from '../catalog/competencies';
-import type { LevelIndexEntry } from '../catalog/types';
-import { allCompetencies, getCompetency, listBySource, sources } from '../curriculum/registry';
 import { OFFLINE_KEY, initialOfflineState, swEscapeHatch, useOfflineStore } from '../offline/sw-register';
-import { csvFileName, downloadCsv } from '../progress/csv';
 import { setClassroomMode, shouldOfferClassroom } from '../settings/classroom';
 import { useSettings } from '../settings/settingsStore';
 import { applyTheme, resolveTheme, watchSystemTheme } from '../settings/theme';
@@ -125,62 +121,6 @@ describe('offline status (doc 11 §A.6–A.7)', () => {
   });
 });
 
-describe('curriculum registry and competence options', () => {
-  it('lists sources and finds competences by id', () => {
-    expect(sources.map((s) => s.id)).toEqual(['ro.et2019', 'ro.mem', 'ro.mat', 'ro.clr']);
-    const first = allCompetencies()[0]!;
-    expect(getCompetency(first.id)).toBe(first);
-    expect(getCompetency('nope')).toBeUndefined();
-    expect(listBySource().reduce((n, g) => n + g.items.length, 0)).toBe(allCompetencies().length);
-  });
-  it('merges levels per competence; direct wins over proposed; unknown refs fall back', () => {
-    const ref = allCompetencies()[0]!.id;
-    const lvl = (order: number, competencies: LevelIndexEntry['competencies']) => ({ order, competencies }) as LevelIndexEntry;
-    const o = competencyOptions([
-      lvl(1, [{ ref, alignment: 'proposed' }] as LevelIndexEntry['competencies']),
-      lvl(2, [{ ref, alignment: 'direct' }, { ref: 'zz.unknown', alignment: 'proposed' }] as LevelIndexEntry['competencies']),
-    ]);
-    expect(o).toHaveLength(2);
-    expect(o[0]).toMatchObject({ ref, levels: [1, 2], levelCount: 2, alignment: 'direct', sourceId: 'ro.et2019' });
-    expect(o[1]).toMatchObject({ ref: 'zz.unknown', code: 'zz.unknown', text: null, sourceTitle: '', alignment: 'proposed' });
-  });
-  it('carries the verbatim Romanian text and the English gloss of Appendix A (doc 19 §5.5)', () => {
-    const c = getCompetency('ro.mem.cp.2.1')!;
-    expect(c.code).toBe('MEM · CP · 2.1');
-    expect(c.text).toMatch(/\S/);
-    expect(c.glossEn).toMatch(/\S/);
-    expect(c.glossEn).not.toBe(c.text);
-    expect(getCompetency('ro.et2019.A.2.2')).toMatchObject({ code: 'ET 2019 · A 2.2', grades: ['prescolar-3-5', 'prescolar-5-6'], page: 19 });
-    expect(getCompetency('ro.mat.c3.3.1')!.code).toBe('MAT · III · 3.1');
-    for (const x of allCompetencies()) expect(x.text, x.id).toBeTruthy();
-  });
-  it('writes level ranges', () => {
-    expect(rangeText([3, 1, 2, 2, 5, 7, 8])).toBe('1–3, 5, 7–8');
-    expect(rangeText([])).toBe('');
-  });
-});
-
-describe('CSV download', () => {
-  it('clicks a temporary link with the file name and revokes the URL later', () => {
-    vi.useFakeTimers();
-    const create = vi.fn(() => 'blob:x');
-    const revoke = vi.fn();
-    Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      expect(this.download).toBe('r.csv');
-      expect(this.isConnected).toBe(true);
-    });
-    downloadCsv('a;b', 'r.csv');
-    expect(click).toHaveBeenCalled();
-    expect(document.querySelector('a[download]')).toBeNull();
-    vi.advanceTimersByTime(1000);
-    expect(revoke).toHaveBeenCalledWith('blob:x');
-    expect(csvFileName()).toMatch(/\.csv$/);
-    click.mockRestore();
-    vi.useRealTimers();
-  });
-});
-
 describe('safe storage (doc 11 §A.7)', () => {
   it('moves an unreadable value aside and starts from defaults', () => {
     const st = safeStorage();
@@ -219,7 +159,7 @@ describe('safe storage (doc 11 §A.7)', () => {
 
 describe('voice script and system voice (doc 09 §3.3, §4)', () => {
   it('loads each language script on demand (the tests load Romanian up front)', async () => {
-    const id = 'bal.balanced';
+    const id = 'shared.retry.1';
     expect(voiceText(id, 'ro')).toBeTruthy();
     // until English arrives its captions fall back to the loaded Romanian script (never blank)
     expect(voiceText(id, 'en')).toBe(voiceText(id, 'ro'));

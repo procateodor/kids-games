@@ -1,6 +1,6 @@
 // Voice settings shared by generate-voice.ts and build-audio-manifest.ts (doc 09 §3.6–§3.8).
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export type Locale = 'ro' | 'en';
@@ -14,24 +14,11 @@ export const VOICES: Record<Locale, { name: string | null; lang: string }> = {
 };
 
 const ROOT = join(import.meta.dirname, '..');
-export const LEVELS = join(ROOT, '../../content/levels');
 export const VOICE_SCRIPT = (l: Locale) => join(ROOT, `src/content/voice/lines.${l}.json`);
 
-/** Level id → age band, for the speaking rate. */
-function ageBands(): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const game of readdirSync(LEVELS)) for (const f of readdirSync(join(LEVELS, game)))
-    if (f.endsWith('.json')) { const l = JSON.parse(readFileSync(join(LEVELS, game, f), 'utf8')); out.set(l.id, l.ageBand); }
-  return out;
-}
-let bands: Map<string, string> | null = null;
-
-/** `-10%` for 3–6 levels and every `shared.*` and `nav.dir.*` line; `-4%` for the others (doc 09 §3.6 step 4). */
+/** `-10%` for every `shared.*` line (the games' own lines came with the removed games); `-4%` for the others (doc 09 §3.6 step 4). */
 export function rateFor(lineId: string): string {
-  if (lineId.startsWith('shared.') || lineId.startsWith('nav.dir.')) return '-10%';
-  bands ??= ageBands();
-  const level = lineId.match(/^([a-z]+-\d\d)\./)?.[1];
-  return level && bands.get(level) === '3-6' ? '-10%' : '-4%';
+  return lineId.startsWith('shared.') ? '-10%' : '-4%';
 }
 
 /** sha256(voiceName + '|' + prosody + '|' + NFC text), first 16 hex characters (doc 09 §3.6 step 2). */

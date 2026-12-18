@@ -7,10 +7,9 @@
 // motion (the only case where the app shows this hero first); React replaces it on mount and Hero.tsx carries its
 // entrance on from the same moment. The route pages and 404.html are written before this and do not get the copy.
 // The gate is an inline script, so this suits hosts without a Content-Security-Policy (GitHub Pages) only.
-// After the copy, a plain list of links to the game pages (inside the copy, below the hero's fold): the landing's HTML
-// then links to every game without JavaScript. And, with the same browser, it photographs the sharing card
+// With the same browser it also photographs the sharing card
 // (dist/og/poiana.jpg, 1200 × 630): the hero as the app draws it, without its controls (`data-og-hide` in Hero.tsx).
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { preview } from 'vite';
 import { chromium } from '@playwright/test';
@@ -20,13 +19,6 @@ const DIST = process.argv[2] ?? join(ROOT, 'dist');
 const server = await preview({ root: ROOT, logLevel: 'warn', build: { outDir: DIST }, preview: { port: 4199, strictPort: false, host: '127.0.0.1' } });
 const base = server.config.base;
 const url = server.resolvedUrls.local[0];
-const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const games = readdirSync(join(ROOT, 'src/content/games')).filter((f) => f.endsWith('.json'))
-  .map((f) => JSON.parse(readFileSync(join(ROOT, 'src/content/games', f), 'utf8'))).sort((a, b) => a.order - b.order);
-const shellRo = JSON.parse(readFileSync(join(ROOT, '../../packages/i18n/src/locales/ro/shell.json'), 'utf8'));
-// Visible text, the same titles and taglines the landing's game tiles show; React replaces it with the page on mount.
-const gameLinks = `<nav aria-label="${esc(shellRo.welcome.gamesEyebrow)}" style="max-width:48rem;margin:0 auto;padding:2rem 1.25rem"><ul>${
-  games.map((g) => `<li><a href="${esc(`${base}jocuri/${g.id}/`)}">${esc(g.title.ro)}</a>: ${esc(g.tagline.ro)}</li>`).join('')}</ul></nav>`;
 const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 let snapshot;
 try {
@@ -34,7 +26,7 @@ try {
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.locator('#welcome-title').waitFor();
   await page.evaluate(() => document.fonts.ready);
-  snapshot = await page.evaluate((links) => {
+  snapshot = await page.evaluate(() => {
     const hero = document.getElementById('welcome-title').closest('section');
     // The landing built on @poiana/ui (D-127) has its bar outside the hero, under the [data-landing] root: the copy
     // takes the root (for its attributes), the bar and the hero, so nothing moves when React replaces it.
@@ -48,9 +40,8 @@ try {
     // The copy's buttons and links do nothing until React replaces it: inert keeps focus and clicks out of it (D-101).
     shell.setAttribute('inert', '');
     shell.append(copy);
-    shell.insertAdjacentHTML('beforeend', links);
     return shell.outerHTML;
-  }, gameLinks);
+  });
   await photographCard();
 } finally {
   await browser.close();

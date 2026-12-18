@@ -1,0 +1,136 @@
+import type { DailyGoal, XpBonusKind } from './constants';
+
+export type Stars = 0 | 1 | 2 | 3;
+export type GameMode = 'adventure' | 'endless';
+
+/** What a game reports when a run or level ends. */
+export interface Outcome {
+  gameId: string;
+  mode: GameMode;
+  /** Adventure only. */
+  levelId?: string;
+  /** Endless only; bests are kept per difficulty ('normal' when absent). */
+  difficulty?: string;
+  won: boolean;
+  stars: Stars;
+  score: number;
+  foodEaten: number;
+  maxLength: number;
+  durationMs: number;
+  powerUpsUsed: number;
+  /** XP the game awards for this run, before the layer's bonuses. */
+  xp: number;
+  maxCombo?: number;
+}
+
+export interface LevelRecord {
+  stars: Stars;
+  bestScore: number;
+  completed: boolean;
+  plays: number;
+}
+
+export interface GameRecord {
+  levels: Record<string, LevelRecord>;
+  /** Best endless score per difficulty. */
+  endlessBest: Record<string, number>;
+}
+
+/** A unit of a game's adventure: its levels in order; the last one is the unit's boss. */
+export interface UnitLayout {
+  id: string;
+  levels: readonly string[];
+}
+
+export type LevelStatus = 'locked' | 'unlocked' | 'completed';
+
+export interface LeagueResult {
+  weekStart: string;
+  rank: number;
+  xp: number;
+  fromTier: number;
+  toTier: number;
+  outcome: 'promoted' | 'demoted' | 'stayed';
+  gems: number;
+}
+
+/** Everything the layer stores (one device, never sent). */
+export interface GamificationData {
+  xp: { total: number; byDay: Record<string, number> };
+  dailyGoal: DailyGoal;
+  streak: {
+    current: number;
+    longest: number;
+    /** The last day the streak covers (played, or bridged by a freeze); null when there is no streak. */
+    coveredThrough: string | null;
+    freezes: number;
+    /** Recent days with a finished activity that awarded XP. */
+    activeDays: string[];
+    /** Recent days a freeze covered. */
+    frozenDays: string[];
+    /** Streak milestones already rewarded. */
+    milestones: number[];
+  };
+  hearts: {
+    count: number;
+    /** When the current 30-minute refill period started; null when full. */
+    regenFrom: number | null;
+  };
+  gems: number;
+  quests: { day: string; progress: Record<string, number>; claimed: string[] };
+  /** Tier reached per achievement id. */
+  achievements: Record<string, number>;
+  stats: {
+    bestLength: number;
+    bestCombo: number;
+    foodTotal: number;
+    powerUpsTotal: number;
+    playMs: number;
+    runs: number;
+    wins: number;
+  };
+  league: { weekStart: string | null; tier: number; pending: LeagueResult | null };
+  games: Record<string, GameRecord>;
+}
+
+export interface GemGain {
+  source: 'level' | 'streakMilestone' | 'achievement' | 'quest' | 'league';
+  amount: number;
+}
+
+/** What one `recordOutcome` changed, for the result screen to celebrate. */
+export interface OutcomeSummary {
+  xp: {
+    base: number;
+    bonuses: { kind: XpBonusKind; amount: number }[];
+    total: number;
+    today: number;
+    dailyGoal: number;
+    /** True when this outcome crossed the daily goal. */
+    dailyGoalReached: boolean;
+  };
+  streak: {
+    extended: boolean;
+    current: number;
+    longest: number;
+    /** Freezes spent bridging days missed before this outcome. */
+    freezesUsed: number;
+    /** The milestone this outcome reached, if any. */
+    milestone: number | null;
+  };
+  hearts: { lost: number; gained: number; count: number; nextHeartAt: number | null };
+  gems: { gained: GemGain[]; total: number; balance: number };
+  level: { levelId: string; previousStars: Stars; stars: Stars; firstClear: boolean; newBestScore: boolean } | null;
+  endless: { difficulty: string; previousBest: number; best: number; newBest: boolean } | null;
+  quests: { id: string; from: number; to: number; target: number; completed: boolean }[];
+  achievements: { id: string; tier: number }[];
+  league: { tier: number; rankBefore: number; rankAfter: number };
+}
+
+/** What the layer did on its own when time passed (on load, or before an action). */
+export interface RolloverEvents {
+  freezesUsed: number;
+  /** The streak length lost when days were missed without enough freezes (0 when none). */
+  streakLost: number;
+  leagueResult: LeagueResult | null;
+}

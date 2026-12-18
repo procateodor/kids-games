@@ -1,0 +1,157 @@
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowLeft, Flame, Heart, Target, Trophy, Zap } from 'lucide-react';
+import { Button, GemIcon, HeartIcon, cn } from '@poiana/ui';
+import type { Locale } from '@poiana/shared';
+import { SNAKE_GAME_ID, SNAKE_LEVELS, SnakeGame, type SnakeOutcome } from '@/games/snake';
+import {
+  gamificationActions, gamificationStrings, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLevelStatus,
+  useGamification, useGamificationSync, useNow, type AchievementId, type OutcomeSummary, type Stars,
+} from '@/platform/gamification';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { useLibraryPage } from '@/design/useLibraryPage';
+import { useDocumentTitle } from '@/ui/useDocumentTitle';
+import { GAMES_STRINGS } from '@/screens/Games/strings';
+import { GAMES_PATH, SNAKE_LAYOUT, isDifficulty, playEndlessPath, playLevelPath } from '@/screens/Games/snake';
+import '@/design/ui.css';
+
+/*
+ * `/joaca/sarpele/nivel/:levelId` and `/joaca/sarpele/fara-sfarsit/:difficulty` (D-128): Snake on the whole screen.
+ * Every finished run goes to the gamification store (XP, streak, hearts, quests, league), and what it earned floats in
+ * at the top while the game shows its own result. An adventure level needs a heart; with none left the screen offers
+ * an endless run (a good one wins a heart back), a refill for gems, or the wait for the next heart.
+ */
+export function PlaySnake() {
+  const { levelId, difficulty } = useParams();
+  // a fresh screen per level or difficulty, so the heart check below is made once, on the way in
+  return <PlayScreen key={`${levelId ?? ''}/${difficulty ?? ''}`} levelId={levelId} difficulty={difficulty} />;
+}
+
+function PlayScreen({ levelId, difficulty }: { levelId?: string; difficulty?: string }) {
+  const { t } = useTranslation('shell');
+  useLibraryPage();
+  useGamificationSync();
+  const navigate = useNavigate();
+  const locale = useSettings((s) => s.locale) as Locale;
+  const data = useGamification((d) => d);
+  const now = useNow(15_000);
+  const [summary, setSummary] = useState<OutcomeSummary | null>(null);
+  const level = levelId ? SNAKE_LEVELS.find((l) => l.id === levelId) : undefined;
+  const [entered, setEntered] = useState(false);
+  useDocumentTitle(level ? `${level.title[locale]} · ${t('seo.games')}` : t('seo.games'));
+  const hearts = selectHearts(data, now);
+  const canPlay = !level || selectCanPlayLevel(data, SNAKE_GAME_ID, SNAKE_LAYOUT, level.id, now);
+  // once the game is shown it stays: losing the last heart ends the run, not the screen
+  useEffect(() => { if (canPlay) setEntered(true); }, [canPlay]);
+
+  if (levelId !== undefined && (!level || selectLevelStatus(data, SNAKE_GAME_ID, SNAKE_LAYOUT, levelId) === 'locked')) {
+    return <Navigate to={GAMES_PATH} replace />;
+  }
+  if (levelId === undefined && !isDifficulty(difficulty)) return <Navigate to={GAMES_PATH} replace />;
+
+  const mode = level ? 'adventure' : 'endless';
+
+  const finish = (o: SnakeOutcome) => {
+    const { recordOutcome } = gamificationActions();
+    setSummary(recordOutcome({ ...o, stars: Math.max(0, Math.min(3, Math.round(o.stars))) as Stars, gameId: SNAKE_GAME_ID, levelId: level ? o.levelId : undefined }));
+  };
+  const next = () => {
+    const after = SNAKE_LEVELS[SNAKE_LEVELS.findIndex((l) => l.id === levelId) + 1];
+    navigate(after ? playLevelPath(after.id) : GAMES_PATH, { replace: true });
+  };
+
+  return (
+    <div data-ui className="fixed inset-0 bg-background text-foreground">
+      {!entered && !canPlay ? (
+        <NoHearts locale={locale} nextHeartAt={hearts.nextHeartAt} now={now} canRefill={hearts.canBuyRefill} refillCost={hearts.refillCost}
+          onPractice={() => navigate(playEndlessPath('classic'), { replace: true })}
+          onBack={() => navigate(GAMES_PATH)} />
+      ) : (
+        <SnakeGame
+          mode={mode}
+          levelId={level?.id}
+          difficulty={isDifficulty(difficulty) ? difficulty : undefined}
+          bestScore={isDifficulty(difficulty) ? selectEndlessBest(data, SNAKE_GAME_ID, difficulty) : undefined}
+          hearts={level ? hearts.hearts : undefined}
+          onOutOfHearts={() => setEntered(false)}
+          locale={locale}
+          className="size-full"
+          onExit={() => navigate(GAMES_PATH)}
+          onFinish={finish}
+          onNext={level ? next : undefined}
+        />
+      )}
+      <Rewards summary={summary} locale={locale} onGone={() => setSummary(null)} />
+    </div>
+  );
+}
+
+/* ---------- what a run earned ---------- */
+
+function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; locale: Locale; onGone(): void }) {
+  const s = GAMES_STRINGS[locale].rewards;
+  const g = gamificationStrings[locale];
+  useEffect(() => {
+    if (!summary) return;
+    const id = window.setTimeout(onGone, 7000);
+    return () => window.clearTimeout(id);
+  }, [summary, onGone]);
+  const chips: Array<{ key: string; icon: React.ReactNode; text: string; tone: string }> = [];
+  if (summary) {
+    if (summary.xp.total > 0) chips.push({ key: 'xp', icon: <Zap />, text: s.xp(summary.xp.total), tone: 'bg-gold-500 text-gold-800' });
+    if (summary.streak.extended) chips.push({ key: 'streak', icon: <Flame />, text: s.streak(summary.streak.current), tone: 'bg-orange-500 text-white' });
+    if (summary.xp.dailyGoalReached) chips.push({ key: 'goal', icon: <Target />, text: s.goal, tone: 'bg-green-500 text-white' });
+    if (summary.hearts.gained > 0) chips.push({ key: 'heart', icon: <Heart />, text: s.heart, tone: 'bg-red-500 text-white' });
+    for (const q of summary.quests.filter((q) => q.completed)) chips.push({ key: `q-${q.id}`, icon: <Target />, text: s.quest, tone: 'bg-blue-500 text-white' });
+    for (const a of summary.achievements) chips.push({ key: `a-${a.id}`, icon: <Trophy />, text: `${s.achievement}: ${g.achievement[a.id as AchievementId].name}`, tone: 'bg-purple-500 text-white' });
+  }
+  return (
+    <div aria-live="polite" className="pointer-events-none absolute inset-x-0 top-3 z-40 flex flex-wrap justify-center gap-2 px-3">
+      <AnimatePresence>
+        {chips.map((c, i) => (
+          <motion.span
+            key={c.key}
+            initial={{ opacity: 0, y: -16, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1, transition: { delay: 0.25 + i * 0.12, type: 'spring', stiffness: 420, damping: 22 } }}
+            exit={{ opacity: 0, y: -12, transition: { duration: 0.2 } }}
+            className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-small font-extrabold shadow-md [&_svg]:size-4 [&_svg]:stroke-[3]', c.tone)}
+          >
+            {c.icon}{c.text}
+          </motion.span>
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ---------- no hearts left ---------- */
+
+interface NoHeartsProps {
+  locale: Locale; nextHeartAt: number | null; now: number; canRefill: boolean; refillCost: number;
+  onPractice(): void; onBack(): void;
+}
+
+function NoHearts({ locale, nextHeartAt, now, canRefill, refillCost, onPractice, onBack }: NoHeartsProps) {
+  const s = GAMES_STRINGS[locale].noHearts;
+  const minutes = nextHeartAt === null ? 0 : Math.max(1, Math.ceil((nextHeartAt - now) / 60_000));
+  const { buyHeartRefill } = gamificationActions();
+  return (
+    <main className="grid size-full place-items-center overflow-auto p-6">
+      <section aria-labelledby="no-hearts-title" className="slab-border grid w-full max-w-md justify-items-center gap-5 rounded-3xl bg-card p-8 text-center">
+        <span className="grid size-24 place-items-center rounded-full bg-red-500/10 [&_svg]:size-14"><HeartIcon /></span>
+        <h1 id="no-hearts-title" className="text-h1 font-black text-heading">{s.title}</h1>
+        <p className="text-body text-muted-foreground">{s.lead}</p>
+        {minutes > 0 && <p className="text-small font-extrabold text-red-600 dark:text-red-500">{s.wait(minutes)}</p>}
+        <div className="grid w-full gap-3">
+          <Button size="lg" block onClick={onPractice}>{s.practice}</Button>
+          <Button size="lg" block variant="secondary" disabled={!canRefill} leading={<GemIcon aria-hidden />} onClick={() => buyHeartRefill()}>
+            {s.refill(refillCost)}
+          </Button>
+          <Button size="lg" block variant="ghost" leading={<ArrowLeft aria-hidden />} onClick={onBack}>{s.back}</Button>
+        </div>
+      </section>
+    </main>
+  );
+}

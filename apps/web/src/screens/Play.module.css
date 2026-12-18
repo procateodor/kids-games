@@ -1,5 +1,0 @@
-/* Play's system moments (D-102) over the level's scenery: loading, errors and locks. Semantic tokens only. */
-.scene { position: fixed; inset: 0; display: grid; place-items: center; overflow: auto; padding: var(--space-4); }
-/* the words over the level's scenery: a glass Card (as on the not-found screen) without its own padding, the error panel
-   brings its own (the doubled class outweighs the card's) */
-.sheet.sheet { width: min(600px, 100%); padding: 0; border-radius: var(--r-xl); }

@@ -8,8 +8,7 @@ import {
 } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useLocale } from '@/platform/i18n/useLocale';
-import { games, levelIndex } from '@/platform/catalog/catalog';
-import type { AgeBand } from '@/engine-kit/types';
+import { LANDING_GAMES, LEVEL_COUNT, levelsOf, type AgeBand } from './games';
 import { hostOf } from './hosts';
 import { Logo } from './Logo';
 import { GameScene } from './art';
@@ -19,7 +18,7 @@ import { GameScene } from './art';
  * for grown-ups with the news sign-up, the last call and the footer (no links in it).
  */
 
-const ordered = [...games].sort((a, b) => a.order - b.order);
+const ordered = LANDING_GAMES;
 const AGES: AgeBand[] = ['3-6', '7-10'];
 
 /** The path in „Cum se joacă”: a few levels done, the current one, the rest still ahead, a chest at the end. */
@@ -54,7 +53,7 @@ export function Footer({ still }: { still: boolean }) {
   const facts: Array<[ReactNode, string]> = [
     [<ShieldCheck key="a" />, t('welcome.factAds')],
     [<WifiOff key="o" />, t('welcome.benefit3Title')],
-    [<Sticker key="s" />, t('welcome.factCount', { games: t('common:count.game', { count: games.length }), levels: t('common:count.level', { count: levelIndex.length }) })],
+    [<Sticker key="s" />, t('welcome.factCount', { games: t('common:count.game', { count: LANDING_GAMES.length }), levels: t('common:count.level', { count: LEVEL_COUNT }) })],
   ];
   return (
     <footer className="bg-background">
@@ -105,8 +104,8 @@ function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
         <SectionHead id="games-title" eyebrow={t('welcome.gamesEyebrow')} title={t('welcome.gamesTitle')} lead={t('welcome.gamesLead')} />
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {ordered.map((g) => {
-            const ages = [...new Set(g.bands.map((b) => b.ageBand))];
-            const count = levelIndex.filter((l) => l.gameId === g.id).length;
+            const ages = Object.keys(g.byAge) as AgeBand[];
+            const count = levelsOf(g);
             return (
               <li key={g.id} className="flex">
                 <GameCard id={g.id} title={p(g.title)} tagline={p(g.tagline)} still={still} onOpen={onOpen}
@@ -119,9 +118,9 @@ function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
           <StickerFan />
           <div className="flex-1 text-center sm:text-left">
             <h3 className="text-2xl">{t('welcome.albumTitle')}</h3>
-            <p className="mt-1 text-muted-foreground">{t('welcome.albumTagline')} {t('welcome.paradeTitle', { levels: t('common:count.level', { count: levelIndex.length }) })}.</p>
+            <p className="mt-1 text-muted-foreground">{t('welcome.albumTagline')} {t('welcome.paradeTitle', { levels: t('common:count.level', { count: LEVEL_COUNT }) })}.</p>
           </div>
-          <Button asChild variant="gold" leading={<Sticker />}><Link to="/album/" onClick={onOpen}>{t('welcome.albumOpen')}</Link></Button>
+          <Button asChild variant="gold" leading={<Sticker />}><Link to="/jocuri/" onClick={onOpen}>{t('welcome.albumOpen')}</Link></Button>
         </Card>
         <div className="mt-10 flex justify-center">
           <Button asChild variant="secondary" size="lg" trailing={<ArrowRight />}><Link to="/jocuri/" onClick={onOpen}>{t('welcome.gamesAll')}</Link></Button>
@@ -145,7 +144,7 @@ function GameCard({ id, title, tagline, chips, still, onOpen }: { id: string; ti
           <Character who={host.who} pose={near ? 'cheer' : host.pose} size={150} motion={!still} className="relative -mb-2" />
         </div>
         <div className="flex flex-1 flex-col gap-2 p-5">
-          <h3 className="text-xl"><Link to={`/jocuri/${id}/`} className={STRETCHED} onClick={onOpen}>{title}</Link></h3>
+          <h3 className="text-xl"><Link to="/jocuri/" className={STRETCHED} onClick={onOpen}>{title}</Link></h3>
           <p className="text-small text-muted-foreground">{tagline}</p>
           <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
             {chips.map((c, i) => <Badge key={c} size="md" variant={i === chips.length - 1 ? 'outline' : 'info'}>{c}</Badge>)}
@@ -274,9 +273,9 @@ function ByAge({ onOpen }: { onOpen(): void }) {
             <TabsContent key={age} value={age} className="w-full">
               <ul className="grid gap-3 sm:grid-cols-2">
                 {ordered.map((g) => {
-                  const levels = levelIndex.filter((l) => l.gameId === g.id && l.ageBand === age);
-                  if (!levels.length) return null;
-                  const subjects = [...new Set(levels.map((l) => l.subject))].map((s) => t(`common:subject.${s}` as 'common:subject.numeratie'));
+                  const band = g.byAge[age];
+                  if (!band?.levels) return null;
+                  const subjects = band.subjects.map((s) => t(`common:subject.${s}` as 'common:subject.numeratie'));
                   const host = hostOf(g.id);
                   return (
                     <li key={g.id} className="flex">
@@ -285,9 +284,9 @@ function ByAge({ onOpen }: { onOpen(): void }) {
                           <Character who={host.who} size={60} motion={false} shadow={false} className="-mb-1" />
                         </span>
                         <div className="min-w-0">
-                          <h3 className="text-lg"><Link to={`/jocuri/${g.id}/`} className={STRETCHED} onClick={onOpen}>{p(g.title)}</Link></h3>
+                          <h3 className="text-lg"><Link to="/jocuri/" className={STRETCHED} onClick={onOpen}>{p(g.title)}</Link></h3>
                           <p className="text-small text-muted-foreground">{subjects.join(' · ')}</p>
-                          <p className="text-caption font-bold text-subtle">{t('welcome.agesLevels', { levels: t('common:count.level', { count: levels.length }) })}</p>
+                          <p className="text-caption font-bold text-subtle">{t('welcome.agesLevels', { levels: t('common:count.level', { count: band.levels }) })}</p>
                         </div>
                       </Card>
                     </li>

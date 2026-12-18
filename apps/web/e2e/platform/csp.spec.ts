@@ -8,8 +8,7 @@ import { API, fromNetwork, identity, passGate, platformOnly, signIn, verifiedAdu
  */
 platformOnly();
 
-const PUBLIC = ['/', '/jocuri', '/jocuri/drumul-lui-tup', '/jocuri/balanta-lui-martinel', '/album', '/progres',
-  '/joaca/drumul-lui-tup/nav-01', '/joaca/balanta-lui-martinel/bal-01', '/nu-exista', '/cont/autentificare', '/cont/creare', '/cont/resetare', '/conecteaza'];
+const PUBLIC = ['/', '/jocuri', '/nu-exista', '/cont/autentificare', '/cont/creare', '/cont/resetare', '/conecteaza'];
 const ADULT = ['/cont', '/cont/clase', '/cont/copii', '/cont/dispozitive', '/cont/abonament', '/cont/date', '/cont/securitate',
   '/planuri', '/planuri/scoala', '/scoala', '/admin/utilizatori'];
 

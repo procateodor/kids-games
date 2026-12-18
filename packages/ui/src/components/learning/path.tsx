@@ -18,7 +18,22 @@ const NODE_SIZE: Record<Exclude<PathNodeKind, 'chest'>, string> = {
   boss: 'h-[74px] w-[86px] [&_svg]:size-10',
 };
 const LOCKED_FACE = '[--face:var(--disabled)] [--face-hover:var(--disabled)] [--edge:var(--line-strong)] [--label:var(--disabled-foreground)]';
-const STATE_SR: Record<PathNodeState, string> = { locked: 'blocat', available: 'deschis', current: 'urmează acum', completed: 'terminat', perfect: 'terminat perfect' };
+/** The words the path shows and says; Romanian by default, every one replaceable (another language). */
+export interface PathLabels {
+  start: string;
+  open: string;
+  replay: string;
+  locked: string;
+  lockedHint: string;
+  chestDetail: string;
+  /** What a screen reader hears after a node's title. */
+  states: Record<PathNodeState, string>;
+}
+export const RO_PATH_LABELS: PathLabels = {
+  start: 'Start', open: 'Deschide', replay: 'Joacă din nou', locked: 'Blocat',
+  lockedHint: 'Termină nivelurile de dinainte și se deschide și acesta.', chestDetail: 'O surpriză te așteaptă',
+  states: { locked: 'blocat', available: 'deschis', current: 'urmează acum', completed: 'terminat', perfect: 'terminat perfect' },
+};
 
 export interface PathNodeProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   kind?: PathNodeKind;
@@ -33,6 +48,8 @@ export interface PathNodeProps extends Omit<React.ButtonHTMLAttributes<HTMLButto
   crown?: boolean;
   /** The speech-tooltip over the current node. */
   startLabel?: string;
+  /** What a screen reader hears for each state (Romanian by default). */
+  stateLabels?: Record<PathNodeState, string>;
 }
 
 function NodeGlyph({ kind, state, crown }: { kind: PathNodeKind; state: PathNodeState; crown?: boolean }) {
@@ -50,13 +67,13 @@ function NodeGlyph({ kind, state, crown }: { kind: PathNodeKind; state: PathNode
  * shine. Chest, boss (bigger, a trophy) and bonus (purple, a dumbbell) nodes share the same states.
  */
 export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(function PathNode(
-  { kind = 'lesson', state, tone = 'brand', label, progress = 0, crown, startLabel = 'Start', className, ...props },
+  { kind = 'lesson', state, tone = 'brand', label, progress = 0, crown, startLabel = 'Start', stateLabels = RO_PATH_LABELS.states, className, ...props },
   ref,
 ) {
   const reduce = useReducedMotion();
   const current = state === 'current';
   const done = state === 'completed' || state === 'perfect';
-  const aria = `${label}, ${STATE_SR[state]}`;
+  const aria = `${label}, ${stateLabels[state]}`;
 
   let node: React.ReactNode;
   if (kind === 'chest') {
@@ -170,26 +187,27 @@ export interface LessonPopoverProps {
   kind?: PathNodeKind;
   onStart?: () => void;
   startLabel?: string;
+  labels?: PathLabels;
 }
 
 /** What the popover under a node says: title, "Nivelul 3 din 5", and START (or REVIEW for gold levels; a kind word for locked ones). */
-export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'lesson', onStart, startLabel }: LessonPopoverProps) {
+export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'lesson', onStart, startLabel, labels = RO_PATH_LABELS }: LessonPopoverProps) {
   const locked = state === 'locked';
   const done = state === 'completed' || state === 'perfect';
   const surface: Tone = done ? 'gold' : tone;
-  const action = startLabel ?? (kind === 'chest' ? 'Deschide' : done ? 'Joacă din nou' : 'Start');
+  const action = startLabel ?? (kind === 'chest' ? labels.open : done ? labels.replay : labels.start);
   return (
     <div className={cn('grid w-72 gap-3 rounded-2xl p-4', locked ? 'slab-border bg-card text-foreground' : TONE_SURFACE[surface])}>
       <div className="grid justify-items-start gap-1.5">
         <p className={cn('text-h3 font-black', locked ? 'text-heading' : 'text-current')}>{title}</p>
         {locked ? (
-          <p className="text-small text-muted-foreground">Termină nivelurile de dinainte și se deschide și acesta.</p>
+          <p className="text-small text-muted-foreground">{labels.lockedHint}</p>
         ) : (
           detail && <p className={cn('rounded-full px-2.5 py-0.5 text-small font-extrabold', surface === 'gold' ? 'bg-white/45' : 'bg-black/25')}>{detail}</p>
         )}
       </div>
       {locked ? (
-        <Button disabled block leading={<Lock aria-hidden />}>Blocat</Button>
+        <Button disabled block leading={<Lock aria-hidden />}>{labels.locked}</Button>
       ) : (
         <button type="button" onClick={onStart} className={cn('pressable inline-flex h-12 w-full items-center justify-center rounded-xl text-button font-extrabold uppercase tracking-[0.06em]', TONE_ON_WHITE_KEY[surface])}>
           {action}
@@ -217,6 +235,8 @@ export interface LearningPathProps extends React.HTMLAttributes<HTMLDivElement> 
   onGuidebook?: () => void;
   /** Writes the popover's detail line. */
   levelText?: (index: number, total: number) => React.ReactNode;
+  /** The path's words in another language (Romanian by default). */
+  labels?: PathLabels;
 }
 
 const ARROW: Record<Tone, string> = { brand: 'fill-brand-600', green: 'fill-green-600', blue: 'fill-blue-600', gold: 'fill-gold-500', purple: 'fill-purple-600', streak: 'fill-orange-600' };
@@ -226,7 +246,7 @@ const ZIGZAG = [0, 44, 70, 44, 0, -44, -70, -44];
  * The learning path: the unit banner, then a zig-zag column of nodes. Tapping a node opens its popover (title,
  * "Nivelul 3 din 5", START); the current node bounces under its START bubble.
  */
-export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i, n) => `Nivelul ${i} din ${n}`, className, ...props }: LearningPathProps) {
+export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i, n) => `Nivelul ${i} din ${n}`, labels = RO_PATH_LABELS, className, ...props }: LearningPathProps) {
   const tone = unit.tone ?? 'brand';
   const [open, setOpen] = React.useState<string | null>(null);
   const lessons = items.filter((it) => (it.kind ?? 'lesson') !== 'chest');
@@ -242,7 +262,7 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
               <PopoverPrimitive.Root open={open === it.id} onOpenChange={(o) => setOpen(o ? it.id : null)}>
                 <PopoverPrimitive.Trigger asChild>
                   <PathNode kind={kind} state={it.state} tone={tone} label={it.title} crown={it.crown} progress={it.progress}
-                    startLabel={kind === 'chest' ? 'Deschide' : 'Start'} />
+                    startLabel={kind === 'chest' ? labels.open : labels.start} stateLabels={labels.states} />
                 </PopoverPrimitive.Trigger>
                 <PopoverPrimitive.Portal>
                   <PopoverPrimitive.Content
@@ -260,10 +280,11 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
                   >
                     <LessonPopover
                       title={it.title}
-                      detail={kind === 'chest' ? 'O surpriză te așteaptă' : levelText(index, lessons.length)}
+                      detail={kind === 'chest' ? labels.chestDetail : levelText(index, lessons.length)}
                       tone={tone}
                       state={it.state}
                       kind={kind}
+                      labels={labels}
                       onStart={() => { setOpen(null); onStart?.(it.id); }}
                     />
                     <PopoverPrimitive.Arrow width={22} height={11} className={it.state === 'locked' ? 'fill-card-edge' : ARROW[it.state === 'completed' || it.state === 'perfect' ? 'gold' : tone]} />

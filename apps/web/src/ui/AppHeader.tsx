@@ -32,8 +32,6 @@ function SyncBadgeSlot() {
 const NAV = [
   // With the trailing slash: GitHub Pages serves `/jocuri/` as is and redirects `/jocuri` (D-101).
   { to: '/jocuri/', key: 'games', icon: 'play' },
-  { to: '/album/', key: 'album', icon: 'sticker' },
-  { to: '/progres/', key: 'progress', icon: 'star' },
 ] as const;
 
 /**

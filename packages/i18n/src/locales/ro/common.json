@@ -19,24 +19,6 @@
     "game_one": "{{count}} joc",
     "game_few": "{{count}} jocuri",
     "game_other": "{{count}} de jocuri",
-    "sticker_one": "{{count}} abțibild",
-    "sticker_few": "{{count}} abțibilduri",
-    "sticker_other": "{{count}} de abțibilduri",
-    "hint_one": "{{count}} indiciu",
-    "hint_few": "{{count}} indicii",
-    "hint_other": "{{count}} de indicii",
-    "retry_one": "{{count}} reîncercare",
-    "retry_few": "{{count}} reîncercări",
-    "retry_other": "{{count}} de reîncercări",
-    "completion_one": "{{count}} rezolvare",
-    "completion_few": "{{count}} rezolvări",
-    "completion_other": "{{count}} de rezolvări",
-    "attempt_one": "{{count}} încercare",
-    "attempt_few": "{{count}} încercări",
-    "attempt_other": "{{count}} de încercări",
-    "times_one": "o dată",
-    "times_few": "de {{count}} ori",
-    "times_other": "de {{count}} de ori",
     "minute_one": "{{count}} minut",
     "minute_few": "{{count}} minute",
     "minute_other": "{{count}} de minute"
@@ -50,15 +32,6 @@
   "age": {
     "3-6": "3–6 ani",
     "7-10": "7–10 ani"
-  },
-  "grade": {
-    "prescolar-3-5": "Grădiniță 3–5 ani",
-    "prescolar-5-6": "Grădiniță 5–6 ani",
-    "clasa-pregatitoare": "Clasa pregătitoare",
-    "clasa-1": "Clasa I",
-    "clasa-2": "Clasa a II-a",
-    "clasa-3": "Clasa a III-a",
-    "clasa-4": "Clasa a IV-a"
   },
   "subject": {
     "orientare-spatiala": "Orientare în spațiu",
@@ -74,22 +47,7 @@
     "dark": "Întunecat",
     "contrast": "Contrast mare"
   },
-  "level": {
-    "short": "Nivelul {{order}}",
-    "named": "Nivelul {{order}} · {{title}}"
-  },
-  "alignment": {
-    "direct": "potrivire directă",
-    "proposed": "propunere"
-  },
-  "curriculum": {
-    "disclaimer": "Corespondența cu programa este o propunere a echipei și trebuie validată de cadrul didactic.",
-    "quoted": "Formulările sunt citate din documentele oficiale.",
-    "unofficialGloss": "traducere neoficială",
-    "officialText": "Textul oficial (în română)"
-  },
   "back": {
-    "games": "Înapoi la jocuri",
-    "levels": "Înapoi la niveluri"
+    "games": "Înapoi la jocuri"
   }
 }

@@ -48,7 +48,7 @@ test('no child-facing screen renders an e-mail address, even with an adult signe
   const me = identity();
   await verifiedAdult(request, me);
   const a = await adult(browser, me);
-  for (const path of ['/jocuri', '/jocuri/drumul-lui-tup', '/progres', '/album', '/joaca/drumul-lui-tup/nav-01']) {
+  for (const path of ['/jocuri']) {
     await a.page.goto(path);
     await a.page.waitForLoadState('networkidle');
     const text = await a.page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label],[title],[alt]')]

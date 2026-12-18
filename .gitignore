@@ -10,9 +10,6 @@ storybook-static
 !.env.example
 *.log
 .DS_Store
-apps/web/src/content/levels/
-apps/web/src/content/curriculum/
-apps/web/src/content/voice/
-apps/web/src/content/levels-index.generated.json
+# plus levels for the API (doc 18 §6); none are built while the games are rebuilt
 apps/api/content-plus/
 apps/site/.astro/

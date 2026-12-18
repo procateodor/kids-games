@@ -40,9 +40,9 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
     <>
       <Sheet open={open} onClose={onClose} title={t('settings.title')} overline={t('settings.overline')}>
         <div className={css.groups}>
-          {/* Only where the header has no room for them (D-111): „Mod clasă” on phones, the language and the look
-              under 1100 px; wider, the header holds them and Settings does not repeat them. */}
-          <SettingsSection id="set-class" icon="teacher" title={t('settings.groupClass')} className={css.phoneOnly}>
+          {/* „Mod clasă” is here at every width: the library pages' bar has no room for it (D-128). The language and
+              the look only under 1100 px, where the old header has no room for them (D-111). */}
+          <SettingsSection id="set-class" icon="teacher" title={t('settings.groupClass')}>
             <Switch label={t('header.classroom')} helper={t('settings.classroomHelper')} checked={s.classroomMode} onChange={setClassroomMode} />
           </SettingsSection>
           <SettingsSection id="set-language" icon="globe" title={t('settings.language')} className={css.narrowOnly}>

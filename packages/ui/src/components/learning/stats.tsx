@@ -122,6 +122,8 @@ const isPlayed = (d?: StreakDay) => d?.state === 'played' || d?.state === 'today
 
 export interface StreakWeekProps extends React.HTMLAttributes<HTMLDivElement> {
   days: StreakDay[];
+  /** What a screen reader hears for each day's state (Romanian by default). */
+  stateLabels?: Record<StreakDayState, string>;
   /** The friendly headline ("3 zile la rând!"). */
   message?: React.ReactNode;
   /** A line under it ("Joacă azi și flacăra crește."). */
@@ -134,7 +136,7 @@ export interface StreakWeekProps extends React.HTMLAttributes<HTMLDivElement> {
  * The week of play: seven day bubbles. Played days are orange and joined by a band; today invites with a dashed ring;
  * a day without play is a calm grey dot (no cross, no loss); the future is an outline.
  */
-export function StreakWeek({ days, message, hint, card = true, className, ...props }: StreakWeekProps) {
+export function StreakWeek({ days, message, hint, card = true, stateLabels = DAY_SR, className, ...props }: StreakWeekProps) {
   const reduce = useReducedMotion();
   const anyToday = days.some((d) => d.state === 'today' || d.state === 'today-played');
   return (
@@ -178,7 +180,7 @@ export function StreakWeek({ days, message, hint, card = true, className, ...pro
                   {day.state === 'not-played' && <span className="size-2 rounded-full bg-border-strong" />}
                 </motion.span>
               </span>
-              <span className="sr-only">{day.name ?? day.label}: {DAY_SR[day.state]}</span>
+              <span className="sr-only">{day.name ?? day.label}: {stateLabels[day.state]}</span>
             </li>
           );
         })}

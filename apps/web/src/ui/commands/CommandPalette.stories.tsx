@@ -5,7 +5,7 @@ import CommandPalette from './CommandPalette';
 const meta: Meta = { title: 'Library/CommandPalette' };
 export default meta;
 
-/** The adults' command palette (D-117, cmdk in our dialog), as Ctrl+K opens it: pages, games, settings and levels. */
+/** The adults' command palette (D-117, cmdk in our dialog), as Ctrl+K opens it: pages and settings. */
 export const Open: StoryObj = {
   render: () => {
     const router = createMemoryRouter([{ path: '*', element: <CommandPalette onClose={() => {}} /> }]);

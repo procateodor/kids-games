@@ -1,14 +1,11 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { level, openLevel, playBalanceExample, playNavScript, success } from './support/play';
 
 /**
  * Phase 9 (doc 13; doc 11 part A) against `vite preview`: after one online visit everything works with the network
- * off; no request ever leaves the origin; a new version is offered only on the library and never activates in play.
+ * off; no request ever leaves the origin; a new version is offered in the shell and activates when accepted.
  */
-const NAV = 'drumul-lui-tup';
-const BAL = 'balanta-lui-martinel';
 const LOCAL_CHROMIUM = process.env.PW_CHROMIUM ?? '/opt/pw-browsers/chromium';
 test.use({ serviceWorkers: 'allow', launchOptions: { ...(existsSync(LOCAL_CHROMIUM) ? { executablePath: LOCAL_CHROMIUM } : {}), args: ['--autoplay-policy=no-user-gesture-required'] } });
 test.beforeEach(({ browserName }, info) => { test.skip(browserName !== 'chromium' || info.project.name !== 'desktop', 'service-worker tests run once, on desktop Chromium'); });
@@ -34,26 +31,16 @@ async function installed(page: Page) {
   await page.evaluate(() => navigator.serviceWorker.ready);
 }
 
-const navScript = (id: string) => (level(NAV, id).verified.example as string[]).map((k) => {
-  const [dir, t] = k.split('*'); return { type: 'move', command: { dir: dir!, times: Number(t ?? 1) } };
-});
-
-test('after one online visit, both games play offline with no failed and no foreign request; a reload works offline', async ({ page, context, baseURL }) => {
+test('after one online visit, the app opens offline with no failed and no foreign request; a reload works offline', async ({ page, context, baseURL }) => {
   test.setTimeout(120_000);
   const log = watch(context, new URL(baseURL!).origin);
   await welcomed(page);
   await installed(page);
   await context.setOffline(true);
-  await openLevel(page, NAV, 'nav-01');
-  await playNavScript(page, navScript('nav-01'));
-  await success(page);
-  await openLevel(page, BAL, 'bal-01');
-  const bal = level(BAL, 'bal-01');
-  await playBalanceExample(page, bal.config, bal.verified.examples[0]);
-  await success(page);
-  await page.reload();
-  await expect(page.getByTestId('success-overlay').or(page.getByTestId('host-state'))).toBeAttached({ timeout: 15_000 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Bun venit în Poiana!' })).toBeVisible();
   await page.goto('/jocuri');
+  await page.reload();
   await expect(page.getByRole('heading', { name: 'Jocuri' })).toBeVisible();
   // Every shared effect is served from the precache with the network off.
   const sfx = ['tap', 'open', 'close', 'start', 'hint', 'retry', 'success', 'confetti', 'sticker', 'pick', 'return'];
@@ -64,16 +51,15 @@ test('after one online visit, both games play offline with no failed and no fore
   await context.setOffline(false);
 });
 
-test('a new version is offered only on the library, never in play; accepting reloads with progress intact', async ({ page }) => {
+test('a new version is offered in the shell; accepting reloads with the settings intact', async ({ page }) => {
   test.setTimeout(120_000);
   await welcomed(page);
   await installed(page);
-  // finish one level so that there is progress to keep
-  await openLevel(page, NAV, 'nav-01');
-  await playNavScript(page, navScript('nav-01'));
-  await success(page);
-  const progress = await page.evaluate(() => localStorage.getItem('poiana.progress.v1'));
-  expect(progress).toContain('nav-01');
+  // A page the worker controls (the first visit's is not: no clientsClaim); otherwise a new worker activates at once.
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  const settings = await page.evaluate(() => localStorage.getItem('poiana.settings.v1'));
+  expect(settings).toBeTruthy();
 
   // A new build: the same worker script, one byte different. `vite preview` reads files from disk on every request,
   // and the browser fetches the worker script itself (request routing does not see it), so the file is changed on disk.
@@ -81,28 +67,22 @@ test('a new version is offered only on the library, never in play; accepting rel
   const original = readFileSync(swFile, 'utf8');
   writeFileSync(swFile, `${original}\n// next build\n`);
   try {
-    await openLevel(page, NAV, 'nav-02');
     await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r?.update(); });
     await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting), { timeout: 30_000 }).toBe(true);
-    await page.waitForTimeout(1000);
-    await expect(page.getByText('Este disponibilă o versiune nouă.')).toHaveCount(0);       // never during play
-    await expect(page.getByTestId('host-state')).toHaveAttribute('data-phase', 'playing');
-
-    await page.getByTestId('hud-exit').click();
     await page.goto('/jocuri');
     await expect(page.getByText('Este disponibilă o versiune nouă.')).toBeVisible({ timeout: 15_000 });
     const reloaded = page.waitForEvent('load');
     await page.getByRole('button', { name: 'Actualizează' }).click();
     await reloaded;
     await expect(page.getByRole('heading', { name: 'Jocuri' })).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('poiana.progress.v1'))).toBe(progress);
+    expect(await page.evaluate(() => localStorage.getItem('poiana.settings.v1'))).toBe(settings);
     await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(false);
   } finally {
     writeFileSync(swFile, original);
   }
 });
 
-test('?sw=off unregisters the worker, empties the caches and keeps settings and progress', async ({ page }) => {
+test('?sw=off unregisters the worker, empties the caches and keeps the settings', async ({ page }) => {
   await welcomed(page);
   await installed(page);
   const settings = await page.evaluate(async () => { await caches.open('marker'); return localStorage.getItem('poiana.settings.v1'); });

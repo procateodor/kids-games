@@ -29,9 +29,7 @@
     "loading": "Se încarcă poiana…"
   },
   "storage": {
-    "full": "Nu mai e loc pe dispozitiv. Progresul nu a putut fi salvat.",
-    "unavailable": "Acest browser nu păstrează progresul. Jocurile merg normal.",
-    "corrupt": "Nu am putut citi progresul salvat. Am pornit de la zero."
+    "full": "Nu mai e loc pe dispozitiv. Progresul nu a putut fi salvat."
   },
   "error": {
     "notFound": "Pagina aceasta nu există.",
@@ -102,8 +100,8 @@
     "step2": "Nivelurile urcă pas cu pas, de la ușor la mai greu.",
     "step3Title": "Strânge abțibilduri",
     "step3": "Fiecare nivel terminat îți aduce un abțibild nou în album.",
-    "calmTitle": "Fără grabă și fără punctaje",
-    "calm": "Nu există cronometru, vieți de pierdut sau clasamente. O greșeală înseamnă doar încă o încercare.",
+    "calmTitle": "Joc cu miză, fără reclame",
+    "calm": "Inimi, zile la rând și o ligă a săptămânii îi țin în joc. Fără reclame și fără nimic de cumpărat.",
     "agesEyebrow": "Pe vârste",
     "agesLead": "Alege vârsta ca să vezi jocurile potrivite și ce exersează fiecare.",
     "agesLabel": "Vârsta copilului",
@@ -179,11 +177,6 @@
     "accept": "Pornește Modul clasă",
     "later": "Nu acum"
   },
-  "fullscreenFailed": "Ecranul complet nu a pornit. Pe calculator puteți apăsa F11.",
-  "rotate": {
-    "title": "Întoarce telefonul",
-    "body": "Jocurile se joacă pe lat."
-  },
   "diag": {
     "title": "Diagnostic",
     "intro": "Pentru asistență. Nimic de aici nu este trimis nicăieri.",
@@ -202,21 +195,13 @@
     "apiDown": "nu răspunde"
   },
   "filters": {
-    "all": "Toate",
-    "more": "Mai multe filtre",
-    "moreCount": "Mai multe filtre ({{count}})",
-    "show": "Arată jocurile",
     "active": "Filtre alese"
   },
   "seo": {
     "games": "Toate jocurile educative pentru copii de 3–10 ani | Poiana",
     "gamesDescription": "Toate jocurile Poiana pentru copii de 3–10 ani: orientare în spațiu, numere, egalitate, șiruri numerice, modele și silabe. Alege după vârstă și clasă.",
     "game": "{{title}}, joc educativ pentru copii | Poiana",
-    "album": "Albumul cu abțibilduri | Poiana",
-    "progress": "Progres | Poiana",
-    "play": "{{level}} · {{game}} | Poiana",
-    "notFound": "Pagina nu există | Poiana",
-    "otherGames": "Alte jocuri din Poiana"
+    "notFound": "Pagina nu există | Poiana"
   },
   "commands": {
     "title": "Caută și mergi",
@@ -226,14 +211,10 @@
     "shortcut": "Ctrl K",
     "groups": {
       "pages": "Pagini",
-      "games": "Jocuri",
-      "settings": "Setări",
-      "levels": "Niveluri"
+      "settings": "Setări"
     },
     "pages": {
       "games": "Toate jocurile",
-      "album": "Albumul cu abțibilduri",
-      "progress": "Progresul clasei",
       "account": "Contul meu",
       "classes": "Clase",
       "children": "Copii",
@@ -249,8 +230,5 @@
       "classroomOn": "Pornește modul clasă",
       "classroomOff": "Oprește modul clasă"
     }
-  },
-  "records": {
-    "new": "Record nou: {{count}}!"
   }
 }

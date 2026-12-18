@@ -1,0 +1,83 @@
+import { z } from 'zod';
+import { DAILY_GOALS, DEFAULT_DAILY_GOAL, MAX_HEARTS, MAX_STREAK_FREEZES } from './constants';
+import { TOP_TIER } from './league';
+import { emptyData } from './state';
+import { isDayKey } from './time';
+import type { GamificationData } from './types';
+
+/**
+ * Stored data is read through this schema: every field falls back to its default on its own, so one bad value never
+ * throws away the rest (doc 11 §A.7: the app never crashes on stored data).
+ */
+const count = (fallback = 0) => z.number().int().nonnegative().catch(fallback);
+const day = z.string().refine(isDayKey);
+const days = z.array(z.unknown()).transform((a) => a.filter(isDayKey)).catch(() => []);
+const nums = z.record(z.string(), count()).catch(() => ({}));
+
+const levelRecord = z.object({
+  stars: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]).catch(0),
+  bestScore: count(),
+  completed: z.boolean().catch(false),
+  plays: count(),
+});
+
+const gameRecord = z.object({
+  levels: z.record(z.string(), levelRecord).catch(() => ({})),
+  endlessBest: nums,
+});
+
+const leagueResult = z.object({
+  weekStart: day,
+  rank: z.number().int().min(1),
+  xp: z.number().int().nonnegative(),
+  fromTier: z.number().int().min(0).max(TOP_TIER),
+  toTier: z.number().int().min(0).max(TOP_TIER),
+  outcome: z.enum(['promoted', 'demoted', 'stayed']),
+  gems: z.number().int().nonnegative(),
+});
+
+export const dataSchema = z.object({
+  xp: z.object({ total: count(), byDay: z.record(day, count()).catch(() => ({})) }).catch(() => emptyData().xp),
+  dailyGoal: z.number().refine((n) => (DAILY_GOALS as readonly number[]).includes(n)).catch(DEFAULT_DAILY_GOAL),
+  streak: z.object({
+    current: count(),
+    longest: count(),
+    coveredThrough: day.nullable().catch(null),
+    freezes: z.number().int().min(0).max(MAX_STREAK_FREEZES).catch(0),
+    activeDays: days,
+    frozenDays: days,
+    milestones: z.array(z.number().int()).catch(() => []),
+  }).catch(() => emptyData().streak),
+  hearts: z.object({
+    count: z.number().int().min(0).max(MAX_HEARTS).catch(MAX_HEARTS),
+    regenFrom: z.number().finite().nullable().catch(null),
+  }).catch(() => emptyData().hearts),
+  gems: count(),
+  quests: z.object({
+    day: z.string().catch(''),
+    progress: nums,
+    claimed: z.array(z.string()).catch(() => []),
+  }).catch(() => emptyData().quests),
+  achievements: nums,
+  stats: z.object({
+    bestLength: count(), bestCombo: count(), foodTotal: count(), powerUpsTotal: count(), playMs: count(), runs: count(), wins: count(),
+  }).catch(() => emptyData().stats),
+  league: z.object({
+    weekStart: day.nullable().catch(null),
+    tier: z.number().int().min(0).max(TOP_TIER).catch(0),
+    pending: leagueResult.nullable().catch(null),
+  }).catch(() => emptyData().league),
+  games: z.record(z.string(), gameRecord).catch(() => ({})),
+});
+
+/** Anything read from storage → valid data (defaults where it is missing or wrong). */
+export function parseData(raw: unknown): GamificationData {
+  const r = dataSchema.safeParse(raw && typeof raw === 'object' ? raw : {});
+  if (!r.success) return emptyData();
+  const d = r.data as GamificationData;
+  // a streak without a covered day cannot be extended; keep the pair consistent
+  if (d.streak.coveredThrough === null && d.streak.current > 0) d.streak = { ...d.streak, current: 0 };
+  if (d.streak.longest < d.streak.current) d.streak = { ...d.streak, longest: d.streak.current };
+  if (d.hearts.count >= MAX_HEARTS) d.hearts = { count: MAX_HEARTS, regenFrom: null };
+  return d;
+}

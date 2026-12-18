@@ -29,9 +29,7 @@
     "loading": "Loading Poiana…"
   },
   "storage": {
-    "full": "There is no space left on this device. Progress could not be saved.",
-    "unavailable": "This browser does not keep progress. The games work as usual.",
-    "corrupt": "We could not read the saved progress. We started again from zero."
+    "full": "There is no space left on this device. Progress could not be saved."
   },
   "error": {
     "notFound": "This page does not exist.",
@@ -102,8 +100,8 @@
     "step2": "Levels climb step by step, from easy to harder.",
     "step3Title": "Collect stickers",
     "step3": "Every level you finish adds a new sticker to your album.",
-    "calmTitle": "No rush, no scores",
-    "calm": "There are no timers, no lives to lose and no rankings. A mistake just means another try.",
+    "calmTitle": "A real challenge, no ads",
+    "calm": "Hearts, day streaks and a weekly league keep them playing. No ads and nothing to buy.",
     "agesEyebrow": "By age",
     "agesLead": "Choose an age to see the games that fit and what each one practises.",
     "agesLabel": "Child's age",
@@ -179,11 +177,6 @@
     "accept": "Turn on Classroom mode",
     "later": "Not now"
   },
-  "fullscreenFailed": "Full screen did not start. On a computer you can press F11.",
-  "rotate": {
-    "title": "Turn the phone",
-    "body": "The games are played sideways."
-  },
   "diag": {
     "title": "Diagnostics",
     "intro": "For support. Nothing here is sent anywhere.",
@@ -202,21 +195,13 @@
     "apiDown": "not answering"
   },
   "filters": {
-    "all": "All",
-    "more": "More filters",
-    "moreCount": "More filters ({{count}})",
-    "show": "Show the games",
     "active": "Chosen filters"
   },
   "seo": {
     "games": "All educational games for children aged 3–10 | Poiana",
     "gamesDescription": "Every Poiana game for children aged 3–10: spatial orientation, numbers, equality, number sequences, patterns and syllables. Choose by age and class.",
     "game": "{{title}}, an educational game for children | Poiana",
-    "album": "Sticker album | Poiana",
-    "progress": "Progress | Poiana",
-    "play": "{{level}} · {{game}} | Poiana",
-    "notFound": "Page not found | Poiana",
-    "otherGames": "More games in Poiana"
+    "notFound": "Page not found | Poiana"
   },
   "commands": {
     "title": "Search and go",
@@ -226,14 +211,10 @@
     "shortcut": "Ctrl K",
     "groups": {
       "pages": "Pages",
-      "games": "Games",
-      "settings": "Settings",
-      "levels": "Levels"
+      "settings": "Settings"
     },
     "pages": {
       "games": "All games",
-      "album": "Sticker album",
-      "progress": "Class progress",
       "account": "My account",
       "classes": "Classes",
       "children": "Children",
@@ -249,8 +230,5 @@
       "classroomOn": "Turn classroom mode on",
       "classroomOff": "Turn classroom mode off"
     }
-  },
-  "records": {
-    "new": "New personal best: {{count}}!"
   }
 }

@@ -14,12 +14,10 @@
     "dev:web": "npm run dev --workspace apps/web",
     "dev:lan": "npm run dev:lan --workspace apps/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run content:check && npm run test --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
-    "format": "prettier --write .",
-    "content:check": "node tools/build-levels.mjs --check",
-    "content:build": "node content/build.mjs"
+    "format": "prettier --write ."
   },
   "devDependencies": {
     "typescript": "~6.0.3",

@@ -1,5 +1,4 @@
 import { useId, type ReactNode } from 'react';
-import { levelIndex } from '@/platform/catalog/catalog';
 import { ChildHand } from '@/ui/scenery/ChildHand';
 import { Backdrop, KeyFace, Mascot, NumberBlock, Paw, Shadow, Sparkle, Sprite, StickerDisc, v } from './sceneParts';
 import css from './scenes.module.css';
@@ -285,7 +284,8 @@ export function BalanceScene() {
 /* A cream album page (the real album: numbered dashed circles under a header with Țup and the count „6/75”, one sticker
    per level of every game), tilted −3°. Six stickers are already there; slot 7 calls, a new sticker falls into it and
    is glued down with a sparkle and a glint. */
-const ALL = levelIndex.length;
+// The album's total: the levels of the games this scene was drawn for (they are being rebuilt; the scene keeps its count).
+const ALL = 173;
 const BAR = (n: number) => (190 * n) / ALL;
 const TILT = -3;
 const ROT = (x: number, y: number): [number, number] => {

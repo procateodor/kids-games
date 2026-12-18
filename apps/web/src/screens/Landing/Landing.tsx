@@ -2,25 +2,28 @@ import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type Reac
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useInView } from 'motion/react';
-import { ArrowDown, Moon, Pause, Play, ShieldCheck, Sparkles, Sticker, Sun, WifiOff } from 'lucide-react';
+import { ArrowDown, Moon, Pause, Play, Settings, ShieldCheck, Sparkles, Sticker, Sun, WifiOff } from 'lucide-react';
 import {
-  Button, Character, SegmentedControl, SegmentedControlItem, SpeechBubble, THEMES, cn, isThemeId, switchWithoutTransitions, type Pose,
+  Button, Character, SegmentedControl, SegmentedControlItem, SpeechBubble, THEMES, cn, type Pose,
 } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { resolveTheme } from '@/platform/settings/theme';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { changeLocale } from '@/platform/i18n/init';
-import { games, levelIndex } from '@/platform/catalog/catalog';
+import { LANDING_GAMES, LEVEL_COUNT } from './games';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { SkipLink } from '@/ui/SkipLink';
+import { OfflineBadge } from '@/ui/OfflineBadge';
 import { Logo } from './Logo';
 import { Swatches } from './Swatches';
 import { Apple, Beads, Carrot, Island, NumberBlock, Sky, StarToy, Stone, Syllable } from './art';
+import { useLibraryPage } from '@/design/useLibraryPage';
 import '@/design/ui.css';
 
 const Below = lazy(() => import('./Below'));
 const ThemePicker = lazy(() => import('./ThemePicker'));
+const SettingsSheet = lazy(() => import('@/ui/SettingsSheet'));
 const Footer = lazy(() => import('./Below').then((m) => ({ default: m.Footer })));
 
 /*
@@ -46,21 +49,8 @@ export function Landing() {
   const still = useReducedMotionSetting(pref);
   const markSeen = () => set('welcomed', true);
   const enter = () => { markSeen(); navigate('/jocuri/', { replace: true }); };
-  // While the landing is shown the whole page is the library's (D-127): its background under the overscroll and below a
-  // short page (ui.css), the brand theme on <html> and `data-ui` on <body>, so what Radix puts in a portal (the theme
-  // picker's list) gets the theme and the library's ground too. All taken off again when the landing goes.
-  const brand = useSettings((s) => s.brand);
-  useEffect(() => {
-    const html = document.documentElement;
-    html.setAttribute('data-ui-page', '');
-    document.body.setAttribute('data-ui', '');
-    return () => { html.removeAttribute('data-ui-page'); html.removeAttribute('data-brand'); document.body.removeAttribute('data-ui'); };
-  }, []);
-  useEffect(() => {
-    const html = document.documentElement;
-    const id = isThemeId(brand) ? brand : 'poiana';
-    if (html.dataset.brand !== id) switchWithoutTransitions(() => { html.dataset.brand = id; });
-  }, [brand]);
+  // While the landing is shown the whole page is the library's (D-127).
+  useLibraryPage();
 
   return (
     <div data-ui data-landing className="min-h-dvh overflow-x-clip bg-background text-foreground">
@@ -81,9 +71,11 @@ export function Landing() {
 
 /* ---------- the bar: logo, the main places, language, light or dark, motion ---------- */
 
-const NAV = [['/jocuri/', 'nav.games'], ['/album/', 'nav.album'], ['/progres/', 'nav.progress']] as const;
+// The album and progress pages are being rebuilt with the games: until they return, their links lead to the games page.
+const NAV = [['/jocuri/', 'nav.games'], ['/jocuri/', 'nav.album'], ['/jocuri/', 'nav.progress']] as const;
 
-function Bar({ onNavigate, still }: { onNavigate(): void; still: boolean }) {
+/** The site's bar (the landing and the games page share it). */
+export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
   const set = useSettings((s) => s.set);
   const theme = useSettings((s) => s.theme);
@@ -103,19 +95,22 @@ function Bar({ onNavigate, still }: { onNavigate(): void; still: boolean }) {
   // the same three-way logic as the old motion switch: stopping overrides the system, starting again returns to it
   const system = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const toggleMotion = () => set('reducedMotion', still ? (system ? 'off' : 'system') : 'on');
+  // `?diag=1` opens Settings with the diagnostics panel (doc 11 §D.4), as the shell's header did.
+  const [settingsOpen, setSettingsOpen] = useState(() => typeof location !== 'undefined' && new URLSearchParams(location.search).get('diag') === '1');
   return (
     <header data-landing-header className="bg-background">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:px-5">
         {/* the logo's word and the links share one baseline */}
         <div className="flex items-baseline">
-          <Logo compact />
+          <Link to="/" aria-label={t('nav.home')} className="rounded-lg outline-offset-4"><Logo compact /></Link>
           <nav aria-label={t('nav.label')} className="ml-6 hidden items-center gap-1 md:flex">
             {NAV.map(([to, key]) => (
-              <Button key={to} asChild variant="ghost" size="sm"><Link to={to} onClick={onNavigate}>{t(key)}</Link></Button>
+              <Button key={key} asChild variant="ghost" size="sm"><Link to={to} onClick={onNavigate}>{t(key)}</Link></Button>
             ))}
           </nav>
         </div>
         <div className="ml-auto flex items-center gap-2" data-og-hide="keep">
+          <OfflineBadge />
           <Suspense fallback={<PickerSpot />}><ThemePicker /></Suspense>
           <SegmentedControl size="sm" value={picked} onValueChange={chooseLocale} aria-label={t('common:language.label')}>
             <SegmentedControlItem value="ro" lang="ro" aria-label={t('common:language.ro')}>RO</SegmentedControlItem>
@@ -128,8 +123,12 @@ function Bar({ onNavigate, still }: { onNavigate(): void; still: boolean }) {
           <Button variant="quiet" size="icon-sm" aria-label={t(still ? 'welcome.motionStart' : 'welcome.motionStop')} onClick={toggleMotion}>
             {still ? <Play /> : <Pause />}
           </Button>
+          <Button variant="quiet" size="icon-sm" data-testid="header-settings" aria-label={t('header.settings')} onClick={() => setSettingsOpen(true)}>
+            <Settings />
+          </Button>
         </div>
       </div>
+      {settingsOpen && <Suspense fallback={null}><SettingsSheet open onClose={() => setSettingsOpen(false)} /></Suspense>}
     </header>
   );
 }
@@ -160,11 +159,11 @@ function Title() {
 
 function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
-  const levels = t('common:count.level', { count: levelIndex.length });
+  const levels = t('common:count.level', { count: LEVEL_COUNT });
   const facts: Array<[ReactNode, string]> = [
     [<ShieldCheck key="a" />, t('welcome.factAds')],
     [<WifiOff key="o" />, t('welcome.benefit3Title')],
-    [<Sticker key="c" />, t('welcome.factCount', { games: t('common:count.game', { count: games.length }), levels })],
+    [<Sticker key="c" />, t('welcome.factCount', { games: t('common:count.game', { count: LANDING_GAMES.length }), levels })],
   ];
   return (
     <section aria-labelledby="welcome-title" className="relative">

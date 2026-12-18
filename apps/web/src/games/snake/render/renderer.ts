@@ -1,0 +1,880 @@
+import { DX, DY, type GameConfig, type GameState, type Item, type PowerKind, type SnakeEvent } from '../engine/types';
+import { mixRGB, rgb, type Palette } from './palette';
+
+/**
+ * The Canvas 2D board. It draws a state between two ticks (`alpha` 0..1 from the previous body to the current one), so
+ * the snake glides at the display's rate while the simulation steps on its fixed clock. The grid, walls and patrol
+ * paths are painted once into a layer of their own; each frame draws the moving parts and the effects over it.
+ * Effects live in fixed pools (no allocation per frame); under reduced motion there is no shake, no particles, no bob.
+ */
+
+const TAU = Math.PI * 2;
+const MAX_PARTICLES = 220;
+const MAX_POPUPS = 16;
+const MAX_RINGS = 16;
+const GRADIENT_STEPS = 24;
+
+interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
+interface Popup { on: boolean; x: number; y: number; text: string; color: string; born: number; big: boolean }
+interface Ring { on: boolean; x: number; y: number; r0: number; r1: number; born: number; dur: number; color: string; width: number }
+
+const easeOutBack = (t: number) => { const c = 1.7; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
+const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
+
+export class SnakeRenderer {
+  private readonly ctx: CanvasRenderingContext2D;
+  private pal: Palette;
+  private font = 'system-ui, sans-serif';
+  private cfg: GameConfig | null = null;
+  private dpr = 1;
+  private cssW = 0;
+  private cssH = 0;
+  /** Cell size and the board's top-left corner, in CSS px. */
+  cell = 0;
+  ox = 0;
+  oy = 0;
+  private layer: HTMLCanvasElement | null = null;
+  private layerDirty = true;
+  reducedMotion = false;
+
+  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '' }));
+  private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, x: 0, y: 0, text: '', color: '', born: 0, big: false }));
+  private readonly rings: Ring[] = Array.from({ length: MAX_RINGS }, () => ({ on: false, x: 0, y: 0, r0: 0, r1: 0, born: 0, dur: 1, color: '', width: 2 }));
+  private shake = 0;
+  private lastNow = 0;
+  private headAngle = 0;
+  private headAngleSet = false;
+  private nextBlink = 0;
+  private blinkUntil = 0;
+  private bumpAt = -1e9;
+  private hurtAt = -1e9;
+  private tongueAt = 0;
+  private readonly bornAt = new Map<number, number>();
+  private gradient: string[] = [];
+  private px = new Float32Array(64);
+  private py = new Float32Array(64);
+  private seed = 1;
+
+  constructor(private readonly canvas: HTMLCanvasElement, palette: Palette) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D is not available');
+    this.ctx = ctx;
+    this.pal = palette;
+    this.buildGradient();
+  }
+
+  setPalette(p: Palette, font?: string) {
+    this.pal = p;
+    if (font) this.font = font;
+    this.buildGradient();
+    this.layerDirty = true;
+  }
+
+  setConfig(cfg: GameConfig) {
+    this.cfg = cfg;
+    this.layerDirty = true;
+    this.bornAt.clear();
+    for (const p of this.particles) p.on = false;
+    for (const p of this.popups) p.on = false;
+    for (const r of this.rings) r.on = false;
+    this.shake = 0;
+    this.headAngleSet = false;
+    this.layout();
+  }
+
+  resize(cssW: number, cssH: number, dpr: number) {
+    this.cssW = Math.max(1, cssW);
+    this.cssH = Math.max(1, cssH);
+    this.dpr = Math.min(3, Math.max(1, dpr));
+    this.canvas.width = Math.round(this.cssW * this.dpr);
+    this.canvas.height = Math.round(this.cssH * this.dpr);
+    this.layout();
+    this.layerDirty = true;
+  }
+
+  private layout() {
+    if (!this.cfg || !this.cssW) return;
+    const pad = 6;
+    this.cell = Math.max(4, Math.min((this.cssW - pad * 2) / this.cfg.w, (this.cssH - pad * 2) / this.cfg.h));
+    this.ox = (this.cssW - this.cell * this.cfg.w) / 2;
+    this.oy = (this.cssH - this.cell * this.cfg.h) / 2;
+  }
+
+  private buildGradient() {
+    this.gradient = Array.from({ length: GRADIENT_STEPS }, (_, i) => rgb(mixRGB(this.pal.snakeHead, this.pal.snakeTail, i / (GRADIENT_STEPS - 1))));
+  }
+
+  private rand() {
+    this.seed = (this.seed * 1103515245 + 12345) & 0x7fffffff;
+    return this.seed / 0x7fffffff;
+  }
+
+  cx(c: number) { return this.ox + ((c % this.cfg!.w) + 0.5) * this.cell; }
+  cy(c: number) { return this.oy + (Math.floor(c / this.cfg!.w) + 0.5) * this.cell; }
+
+  /* ---------------- effects ---------------- */
+
+  private burst(x: number, y: number, color: string, count: number, speed: number, size = 0.09) {
+    if (this.reducedMotion) return;
+    let made = 0;
+    for (const p of this.particles) {
+      if (p.on) continue;
+      const a = this.rand() * TAU;
+      const v = (0.4 + this.rand() * 0.6) * speed * this.cell;
+      p.on = true; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v - speed * this.cell * 0.3;
+      p.max = 0.45 + this.rand() * 0.35; p.life = p.max; p.size = (0.6 + this.rand() * 0.6) * size * this.cell; p.color = color;
+      if (++made >= count) break;
+    }
+  }
+
+  private popup(x: number, y: number, text: string, color: string, now: number, big = false) {
+    const slot = this.popups.find((p) => !p.on) ?? this.popups.reduce((a, b) => (a.born < b.born ? a : b));
+    slot.on = true; slot.x = x; slot.y = y; slot.text = text; slot.color = color; slot.born = now; slot.big = big;
+  }
+
+  private ring(x: number, y: number, color: string, now: number, r1 = 1.2, dur = 450, width = 3) {
+    const slot = this.rings.find((r) => !r.on);
+    if (!slot) return;
+    slot.on = true; slot.x = x; slot.y = y; slot.r0 = this.cell * 0.3; slot.r1 = this.cell * r1; slot.born = now; slot.dur = dur; slot.color = color; slot.width = width;
+  }
+
+  /** Turns a tick's events into effects. */
+  onEvents(events: readonly SnakeEvent[], s: GameState, now: number) {
+    const pal = this.pal;
+    for (const e of events) {
+      switch (e.type) {
+        case 'eat': {
+          const x = this.cx(e.cell); const y = this.cy(e.cell);
+          const color = e.item === 'golden' ? pal.gold : e.item === 'gem' ? pal.gem : pal.apple;
+          this.burst(x, y, color, e.item === 'apple' ? 10 : 18, e.item === 'apple' ? 3 : 4.5);
+          this.ring(x, y, color, now, e.item === 'apple' ? 0.9 : 1.4);
+          this.popup(x, y, `+${e.points}`, e.multiplier > 1 ? pal.goldDark : pal.text, now, e.multiplier > 2 || e.item !== 'apple');
+          break;
+        }
+        case 'poison': {
+          const x = this.cx(e.cell); const y = this.cy(e.cell);
+          this.burst(x, y, pal.poison, 16, 3.5);
+          this.popup(x, y, e.points ? `${e.points}` : '-', pal.danger, now, true);
+          this.hurtAt = now;
+          this.shake = Math.max(this.shake, 4);
+          break;
+        }
+        case 'power': {
+          const x = this.cx(e.cell); const y = this.cy(e.cell);
+          this.ring(x, y, pal.power[e.power], now, 2.2, 600, 4);
+          this.burst(x, y, pal.power[e.power], 14, 3.5);
+          break;
+        }
+        case 'shrink': {
+          const tail = s.snake[s.snake.length - 1]!;
+          this.burst(this.cx(tail), this.cy(tail), pal.power.shrink, 14, 3);
+          this.popup(this.cx(tail), this.cy(tail), `-${e.cut}`, pal.power.shrink, now);
+          break;
+        }
+        case 'shieldBreak': {
+          const h = s.snake[0]!;
+          const x = this.cx(h); const y = this.cy(h);
+          this.ring(x, y, pal.shield, now, 2.6, 550, 5);
+          this.burst(x, y, pal.shield, 26, 5, 0.12);
+          this.shake = Math.max(this.shake, 6);
+          this.bumpAt = now;
+          break;
+        }
+        case 'grace':
+          this.bumpAt = now;
+          break;
+        case 'portal': {
+          const pair = this.cfg!.portalPair[e.from]!;
+          const color = pal.portals[pair % pal.portals.length]!;
+          this.ring(this.cx(e.from), this.cy(e.from), color, now, 1.4, 400);
+          this.ring(this.cx(e.to), this.cy(e.to), color, now, 1.6, 500);
+          break;
+        }
+        case 'spawn':
+          this.bornAt.set(e.item.id, now);
+          break;
+        case 'expire': {
+          const x = this.cx(e.item.cell); const y = this.cy(e.item.cell);
+          if (e.item.kind !== 'poison') this.burst(x, y, pal.frame, 6, 1.5);
+          this.bornAt.delete(e.item.id);
+          break;
+        }
+        case 'crash': {
+          const h = s.snake[0]!;
+          this.shake = 12;
+          this.burst(this.cx(h) + DX[s.dir]! * this.cell * 0.5, this.cy(h) + DY[s.dir]! * this.cell * 0.5, pal.danger, 24, 5, 0.12);
+          break;
+        }
+        case 'win': {
+          for (let i = 0; i < s.snake.length; i += 2) {
+            const c = s.snake[i]!;
+            this.burst(this.cx(c), this.cy(c), i % 4 ? pal.gold : pal.gem, 3, 3);
+          }
+          break;
+        }
+        default:
+          break;
+      }
+    }
+  }
+
+  /* ---------------- the static layer ---------------- */
+
+  private paintLayer() {
+    const cfg = this.cfg!;
+    const layer = this.layer ?? (this.layer = document.createElement('canvas'));
+    layer.width = this.canvas.width;
+    layer.height = this.canvas.height;
+    const g = layer.getContext('2d')!;
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    g.clearRect(0, 0, this.cssW, this.cssH);
+    const { cell, ox, oy } = this;
+    const W = cfg.w * cell;
+    const H = cfg.h * cell;
+    const r = Math.min(18, cell * 0.6);
+    const pal = this.pal;
+
+    // the board, with a soft drop under it
+    g.save();
+    roundRect(g, ox, oy + 4, W, H, r);
+    g.fillStyle = pal.frame;
+    g.fill();
+    roundRect(g, ox, oy, W, H, r);
+    g.fillStyle = pal.board;
+    g.fill();
+    g.clip();
+    g.fillStyle = pal.boardAlt;
+    for (let y = 0; y < cfg.h; y++) for (let x = (y & 1); x < cfg.w; x += 2) g.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+
+    // patrol paths: a dotted trail, so the danger is told before it comes
+    g.fillStyle = pal.hazard;
+    g.globalAlpha = 0.22;
+    for (const p of cfg.patrollers) for (const c of p.cells) {
+      g.beginPath();
+      g.arc(this.cx(c), this.cy(c), cell * 0.09, 0, TAU);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+
+    // walls: soft blocks with a darker foot where nothing is below, joined to their neighbours
+    const wall = (x: number, y: number) => x >= 0 && y >= 0 && x < cfg.w && y < cfg.h && cfg.walls[y * cfg.w + x] === 1;
+    const lift = cell * 0.16;
+    const inset = cell * 0.05;
+    const rad = cell * 0.22;
+    for (let pass = 0; pass < 2; pass++) {
+      g.fillStyle = pass ? pal.wallTop : pal.wallEdge;
+      for (let y = 0; y < cfg.h; y++) for (let x = 0; x < cfg.w; x++) {
+        if (!wall(x, y)) continue;
+        const above = wall(x, y - 1);
+        const below = wall(x, y + 1);
+        const left = wall(x - 1, y);
+        const right = wall(x + 1, y);
+        const x0 = ox + x * cell + (left ? 0 : inset);
+        const x1 = ox + (x + 1) * cell - (right ? 0 : inset);
+        // the foot fills the cell; the top face sits `lift` higher, so the foot shows only under a column's last block
+        const y0 = oy + y * cell + (above ? 0 : inset) - (pass ? lift : 0);
+        const y1 = oy + (y + 1) * cell - (pass && !below ? lift : 0);
+        blockRect(g, x0, y0, x1 - x0, y1 - y0, rad, !left && !below, !right && !below, !left && !above, !right && !above);
+      }
+    }
+    // a light rim along the top of each column
+    g.strokeStyle = pal.wallLight;
+    g.lineWidth = Math.max(1, cell * 0.06);
+    g.lineCap = 'round';
+    for (let y = 0; y < cfg.h; y++) for (let x = 0; x < cfg.w; x++) {
+      if (!wall(x, y) || wall(x, y - 1)) continue;
+      const l = wall(x - 1, y) ? 0 : inset + rad;
+      const rr = wall(x + 1, y) ? 0 : inset + rad;
+      const ry = oy + y * cell + inset - lift + cell * 0.09;
+      g.beginPath();
+      g.moveTo(ox + x * cell + l, ry);
+      g.lineTo(ox + (x + 1) * cell - rr, ry);
+      g.stroke();
+    }
+    g.restore();
+
+    // the frame: solid when the edge is a wall, dashed in the brand colour when it wraps round
+    roundRect(g, ox, oy, W, H, r);
+    g.lineWidth = 3;
+    if (cfg.wrap) {
+      g.setLineDash([cell * 0.35, cell * 0.25]);
+      g.strokeStyle = rgb(this.pal.snakeHead, 0.55);
+    } else g.strokeStyle = pal.frame;
+    g.stroke();
+    g.setLineDash([]);
+    this.layerDirty = false;
+  }
+
+  /* ---------------- the frame ---------------- */
+
+  /** Draws the state between `prev` (the body before the last tick) and now. `now` is wall-clock ms. */
+  draw(s: GameState, prev: readonly number[], alpha: number, now: number) {
+    if (!this.cfg || this.cfg !== s.cfg) this.setConfig(s.cfg);
+    if (this.layerDirty) this.paintLayer();
+    const ctx = this.ctx;
+    const dt = Math.min(0.05, Math.max(0, (now - (this.lastNow || now)) / 1000));
+    this.lastNow = now;
+    const a = clamp01(alpha);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    let sx = 0;
+    let sy = 0;
+    if (this.shake > 0.2 && !this.reducedMotion) {
+      sx = (this.rand() - 0.5) * this.shake * 2;
+      sy = (this.rand() - 0.5) * this.shake * 2;
+    }
+    this.shake *= Math.pow(0.0015, dt);
+    ctx.setTransform(1, 0, 0, 1, sx * this.dpr, sy * this.dpr);
+    ctx.drawImage(this.layer!, 0, 0);
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, sx * this.dpr, sy * this.dpr);
+
+    this.drawPortals(now);
+    for (const it of s.items) this.drawItem(it, s, now);
+    this.drawPatrollers(s, a, now);
+    this.drawSnake(s, prev, a, now, dt);
+    if (s.status === 'lost' && s.cause !== 'time') this.drawCrash(s, now);
+    this.drawEffects(now, dt);
+  }
+
+  private drawPortals(now: number) {
+    const cfg = this.cfg!;
+    const ctx = this.ctx;
+    const t = this.reducedMotion ? 0 : now / 1000;
+    for (let c = 0; c < cfg.portal.length; c++) {
+      if (cfg.portal[c]! < 0) continue;
+      const color = this.pal.portals[cfg.portalPair[c]! % this.pal.portals.length]!;
+      const x = this.cx(c);
+      const y = this.cy(c);
+      const r = this.cell * 0.44;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.18;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = color;
+      for (let k = 0; k < 3; k++) {
+        const rr = r * (0.35 + k * 0.28);
+        const start = t * (2.4 - k * 0.5) * (k % 2 ? -1 : 1) + k * 2;
+        ctx.lineWidth = Math.max(1.5, this.cell * (0.09 - k * 0.015));
+        ctx.beginPath(); ctx.arc(x, y, rr, start, start + Math.PI * 1.2); ctx.stroke();
+      }
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(x, y, r * 0.16, 0, TAU); ctx.fill();
+    }
+  }
+
+  private popIn(it: Item, now: number): number {
+    const born = this.bornAt.get(it.id);
+    if (born === undefined || this.reducedMotion) return 1;
+    const t = clamp01((now - born) / 320);
+    if (t >= 1) this.bornAt.delete(it.id);
+    return Math.max(0.01, easeOutBack(t));
+  }
+
+  private drawItem(it: Item, s: GameState, now: number) {
+    const ctx = this.ctx;
+    const pal = this.pal;
+    const cell = this.cell;
+    const x = this.cx(it.cell);
+    const bob = this.reducedMotion ? 0 : Math.sin(now / 380 + it.id * 1.7) * cell * 0.04;
+    const y = this.cy(it.cell) + bob;
+    let scale = this.popIn(it, now);
+    // items about to go blink in their last two seconds
+    if (it.expiresMs && it.kind !== 'poison') {
+      const left = it.expiresMs - s.timeMs;
+      if (left < 2000 && Math.floor(now / (left < 900 ? 90 : 180)) % 2 === 0) ctx.globalAlpha = 0.35;
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    if (it.kind === 'power' && !this.reducedMotion) scale *= 1 + Math.sin(now / 220) * 0.05;
+    ctx.scale(scale, scale);
+    switch (it.kind) {
+      case 'apple': drawApple(ctx, cell, pal.apple, pal.appleDark, pal.leaf, pal.stem); break;
+      case 'golden': {
+        if (!this.reducedMotion) {
+          ctx.save();
+          ctx.rotate(now / 900);
+          ctx.fillStyle = pal.gold;
+          ctx.globalAlpha *= 0.35;
+          for (let k = 0; k < 8; k++) {
+            ctx.rotate(TAU / 8);
+            ctx.beginPath(); ctx.moveTo(-cell * 0.06, 0); ctx.lineTo(0, -cell * 0.62); ctx.lineTo(cell * 0.06, 0); ctx.fill();
+          }
+          ctx.restore();
+        }
+        drawApple(ctx, cell, pal.gold, pal.goldDark, pal.leaf, pal.stem);
+        break;
+      }
+      case 'poison': {
+        const wob = this.reducedMotion ? 0 : Math.sin(now / 160 + it.id) * 0.06;
+        ctx.rotate(wob);
+        drawApple(ctx, cell, pal.poison, pal.poisonDark, pal.poisonDark, pal.stem);
+        ctx.fillStyle = pal.poisonDark;
+        for (const [dx, dy, rr] of [[-0.12, 0.08, 0.06], [0.1, 0.12, 0.045], [0.02, -0.06, 0.04]] as const) {
+          ctx.beginPath(); ctx.arc(dx * cell, dy * cell, rr * cell, 0, TAU); ctx.fill();
+        }
+        break;
+      }
+      case 'gem': drawGem(ctx, cell, pal, it.seq, this.font, now, this.reducedMotion); break;
+      case 'power': drawPower(ctx, cell, it.power!, pal, this.font); break;
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  private drawPatrollers(s: GameState, a: number, now: number) {
+    const ctx = this.ctx;
+    const cell = this.cell;
+    for (const p of s.patrollers) {
+      const adj = this.adjacent(p.prevCell, p.cell);
+      const t = adj ? easeInOut(a) : 1;
+      const x = this.cx(p.prevCell) + (this.cx(p.cell) - this.cx(p.prevCell)) * t;
+      const y = this.cy(p.prevCell) + (this.cy(p.cell) - this.cy(p.prevCell)) * t;
+      ctx.save();
+      ctx.translate(x, y);
+      const spin = this.reducedMotion ? 0 : now / 260;
+      ctx.save();
+      ctx.rotate(spin);
+      ctx.fillStyle = this.pal.hazardDark;
+      ctx.beginPath();
+      const spikes = 9;
+      for (let k = 0; k < spikes * 2; k++) {
+        const rr = (k % 2 ? 0.3 : 0.47) * cell;
+        const ang = (k / (spikes * 2)) * TAU;
+        if (k) ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); else ctx.moveTo(rr, 0);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = this.pal.hazard;
+      ctx.beginPath(); ctx.arc(0, 0, cell * 0.32, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgb(255 255 255 / 0.35)';
+      ctx.beginPath(); ctx.ellipse(-cell * 0.1, -cell * 0.14, cell * 0.12, cell * 0.07, -0.5, 0, TAU); ctx.fill();
+      // grumpy eyes
+      ctx.fillStyle = '#fff';
+      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * cell * 0.11, cell * 0.02, cell * 0.075, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = this.pal.pupil;
+      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * cell * 0.1, cell * 0.04, cell * 0.04, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = this.pal.pupil;
+      ctx.lineWidth = Math.max(1.5, cell * 0.05);
+      ctx.lineCap = 'round';
+      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * cell * 0.2, -cell * 0.1); ctx.lineTo(sx * cell * 0.04, -cell * 0.05); ctx.stroke(); }
+      ctx.restore();
+    }
+  }
+
+  private adjacent(a: number, b: number): boolean {
+    const w = this.cfg!.w;
+    return Math.abs((a % w) - (b % w)) + Math.abs(Math.floor(a / w) - Math.floor(b / w)) <= 1;
+  }
+
+  private drawSnake(s: GameState, prev: readonly number[], a: number, now: number, dt: number) {
+    const ctx = this.ctx;
+    const cfg = this.cfg!;
+    const cell = this.cell;
+    const n = s.snake.length;
+    if (!n) return;
+    if (this.px.length < n + 4) { this.px = new Float32Array(n * 2 + 8); this.py = new Float32Array(n * 2 + 8); }
+    const px = this.px;
+    const py = this.py;
+    const held = s.held && s.status === 'playing';
+    const m = prev.length;
+    for (let i = 0; i < n; i++) {
+      const cur = s.snake[i]!;
+      const from = held || !m ? cur : prev[Math.min(i, m - 1)]!;
+      let fx = this.cx(from);
+      let fy = this.cy(from);
+      const tx = this.cx(cur);
+      const ty = this.cy(cur);
+      if (!this.adjacent(from, cur)) {
+        // through a portal or round the edge: slide out of the cell behind, along the way it moves
+        const d = this.moveDir(s, i);
+        fx = tx - DX[d]! * cell;
+        fy = ty - DY[d]! * cell;
+      }
+      px[i] = fx + (tx - fx) * a;
+      py[i] = fy + (ty - fy) * a;
+    }
+
+    const W = cell * 0.74;
+    const width = (i: number) => {
+      const fromEnd = n - 1 - i;
+      return fromEnd >= 4 ? W : W * (0.55 + 0.45 * (fromEnd / 4));
+    };
+    const ghost = s.power.ghost > 0;
+    ctx.save();
+    roundRect(ctx, this.ox, this.oy, cfg.w * cell, cfg.h * cell, Math.min(18, cell * 0.6));
+    ctx.clip();
+    if (ghost) ctx.globalAlpha = 0.5 + (this.reducedMotion ? 0 : Math.sin(now / 120) * 0.1);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // pieces that went through a portal or round the edge: the part still on the far side slides into it
+    const broken = (i: number) => !this.adjacent(s.snake[i]!, s.snake[i + 1]!);
+    const entry = (i: number): [number, number] => {
+      const d = this.moveDir(s, i);
+      const c = s.snake[i + 1]!;
+      return [this.cx(c) + DX[d]! * cell * a, this.cy(c) + DY[d]! * cell * a];
+    };
+
+    // outline, then the body in its gradient, then a glossy stripe
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = n - 2; i >= 0; i--) {
+        let x0 = px[i]!; let y0 = py[i]!;
+        if (broken(i)) {
+          if (held) continue;
+          [x0, y0] = entry(i);
+        }
+        const x1 = px[i + 1]!; const y1 = py[i + 1]!;
+        const w = width(i + 1);
+        if (pass === 0) { ctx.strokeStyle = this.pal.snakeEdge; ctx.lineWidth = w + cell * 0.13; }
+        else if (pass === 1) { ctx.strokeStyle = this.gradient[Math.min(GRADIENT_STEPS - 1, Math.floor((i / Math.max(1, n - 1)) * GRADIENT_STEPS))]!; ctx.lineWidth = w; }
+        else { ctx.strokeStyle = 'rgb(255 255 255 / 0.28)'; ctx.lineWidth = w * 0.22; }
+        const off = pass === 2 ? -w * 0.2 : 0;
+        ctx.beginPath(); ctx.moveTo(x0, y0 + off); ctx.lineTo(x1, y1 + off); ctx.stroke();
+      }
+      if (n === 1 && pass < 2) {
+        ctx.fillStyle = pass ? this.gradient[0]! : this.pal.snakeEdge;
+        ctx.beginPath(); ctx.arc(px[0]!, py[0]!, (W + (pass ? 0 : cell * 0.13)) / 2, 0, TAU); ctx.fill();
+      }
+    }
+    // scales: a soft dot on every other piece
+    ctx.fillStyle = this.pal.snakeBelly;
+    ctx.globalAlpha *= 0.55;
+    for (let i = 2; i < n - 1; i += 2) {
+      ctx.beginPath(); ctx.arc(px[i]!, py[i]!, width(i) * 0.16, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = ghost ? 0.6 : 1;
+
+    // the head
+    const hx = px[0]!;
+    const hy = py[0]!;
+    let target = Math.atan2(DY[s.dir]!, DX[s.dir]!);
+    if (n > 1 && this.adjacent(s.snake[0]!, s.snake[1]!) && !held) {
+      const dx = px[0]! - px[1]!;
+      const dy = py[0]! - py[1]!;
+      if (dx * dx + dy * dy > 1) target = Math.atan2(dy, dx);
+    }
+    if (!this.headAngleSet) { this.headAngle = target; this.headAngleSet = true; }
+    let diff = target - this.headAngle;
+    while (diff > Math.PI) diff -= TAU;
+    while (diff < -Math.PI) diff += TAU;
+    this.headAngle += diff * Math.min(1, dt * 22);
+    const bump = this.reducedMotion ? 0 : clamp01(1 - (now - this.bumpAt) / 220);
+    const hurt = clamp01(1 - (now - this.hurtAt) / 500);
+    const crashed = s.status === 'lost' && s.cause !== 'time';
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(this.headAngle);
+    ctx.scale(1 - bump * 0.18, 1 + bump * 0.12);
+    const hr = W * 0.6;
+    // tongue, now and then
+    if (!this.tongueAt || now > this.tongueAt + 4000) this.tongueAt = now + 1500 + this.rand() * 3000;
+    const tongue = now > this.tongueAt && now < this.tongueAt + 280 && !crashed && !this.reducedMotion;
+    if (tongue) {
+      ctx.strokeStyle = this.pal.apple;
+      ctx.lineWidth = Math.max(1.5, cell * 0.05);
+      ctx.beginPath();
+      ctx.moveTo(hr * 0.8, 0); ctx.lineTo(hr * 1.45, 0);
+      ctx.moveTo(hr * 1.45, 0); ctx.lineTo(hr * 1.65, -hr * 0.15);
+      ctx.moveTo(hr * 1.45, 0); ctx.lineTo(hr * 1.65, hr * 0.15);
+      ctx.stroke();
+    }
+    ctx.fillStyle = this.pal.snakeEdge;
+    ctx.beginPath(); ctx.ellipse(0, 0, hr * 1.08 + cell * 0.065, hr + cell * 0.065, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = crashed || hurt > 0 ? rgb(mixRGB(this.pal.snakeHead, [255, 75, 75], crashed ? 0.55 : hurt * 0.6)) : this.gradient[0]!;
+    ctx.beginPath(); ctx.ellipse(0, 0, hr * 1.08, hr, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgb(255 255 255 / 0.25)';
+    ctx.beginPath(); ctx.ellipse(-hr * 0.2, -hr * 0.45, hr * 0.5, hr * 0.2, 0, 0, TAU); ctx.fill();
+    // a mouth that opens when something tasty is right ahead
+    if (!crashed && this.foodAhead(s)) {
+      ctx.fillStyle = this.pal.snakeEdge;
+      ctx.beginPath(); ctx.ellipse(hr * 0.72, 0, hr * 0.28, hr * 0.34, 0, 0, TAU); ctx.fill();
+    }
+    // cheeks
+    ctx.fillStyle = 'rgb(255 111 181 / 0.35)';
+    for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(hr * 0.1, side * hr * 0.72, hr * 0.2, hr * 0.13, 0, 0, TAU); ctx.fill(); }
+    // eyes, looking the way it goes; a blink now and then; crosses after a crash
+    if (!this.nextBlink || now > this.nextBlink + 200) this.nextBlink = now + 2200 + this.rand() * 3500;
+    const blinking = now > this.nextBlink && now < this.nextBlink + 130 && !this.reducedMotion;
+    for (const side of [-1, 1]) {
+      const ex = hr * 0.32;
+      const ey = side * hr * 0.42;
+      const er = hr * 0.3;
+      if (crashed) {
+        ctx.strokeStyle = this.pal.pupil;
+        ctx.lineWidth = Math.max(1.5, cell * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(ex - er * 0.6, ey - er * 0.6); ctx.lineTo(ex + er * 0.6, ey + er * 0.6);
+        ctx.moveTo(ex + er * 0.6, ey - er * 0.6); ctx.lineTo(ex - er * 0.6, ey + er * 0.6);
+        ctx.stroke();
+        continue;
+      }
+      ctx.fillStyle = this.pal.eyeWhite;
+      ctx.beginPath(); ctx.ellipse(ex, ey, er, blinking ? er * 0.12 : er, 0, 0, TAU); ctx.fill();
+      if (!blinking) {
+        ctx.fillStyle = this.pal.pupil;
+        ctx.beginPath(); ctx.arc(ex + er * 0.35, ey, er * 0.55, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(ex + er * 0.5, ey - er * 0.22, er * 0.2, 0, TAU); ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // power-up auras round the head
+    if (s.power.shield) {
+      const pulse = this.reducedMotion ? 0 : Math.sin(now / 180) * 0.06;
+      ctx.strokeStyle = this.pal.shield;
+      ctx.lineWidth = Math.max(2, cell * 0.08);
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.arc(hx, hy, cell * (0.7 + pulse), 0, TAU); ctx.stroke();
+      ctx.fillStyle = this.pal.shield;
+      ctx.globalAlpha = 0.15;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    if (s.power.magnet) {
+      ctx.strokeStyle = this.pal.power.magnet;
+      ctx.globalAlpha = 0.18;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([cell * 0.2, cell * 0.2]);
+      ctx.lineDashOffset = this.reducedMotion ? 0 : -now / 40;
+      ctx.beginPath(); ctx.arc(hx, hy, cell * 3, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+    if (s.power.double && !this.reducedMotion && this.rand() < dt * 10) this.burst(hx, hy, this.pal.gold, 1, 1.5, 0.07);
+    if (s.power.slow && !this.reducedMotion && this.rand() < dt * 6) this.burst(hx, hy, this.pal.power.slow, 1, 0.8, 0.06);
+    ctx.restore();
+  }
+
+  /** The direction piece `i` travelled on its last step (towards the piece in front of it). */
+  private moveDir(s: GameState, i: number): number {
+    if (i > 0 && this.adjacent(s.snake[i]!, s.snake[i - 1]!)) {
+      const w = this.cfg!.w;
+      const a = s.snake[i]!;
+      const b = s.snake[i - 1]!;
+      const dx = (b % w) - (a % w);
+      const dy = Math.floor(b / w) - Math.floor(a / w);
+      return dx > 0 ? 1 : dx < 0 ? 3 : dy > 0 ? 2 : 0;
+    }
+    return s.dir;
+  }
+
+  private foodAhead(s: GameState): boolean {
+    const w = this.cfg!.w;
+    const h = s.snake[0]!;
+    const x = h % w;
+    const y = Math.floor(h / w);
+    for (let k = 1; k <= 2; k++) {
+      const c = (y + DY[s.dir]! * k) * w + (x + DX[s.dir]! * k);
+      if (s.items.some((it) => it.cell === c && it.kind !== 'poison')) return true;
+    }
+    return false;
+  }
+
+  private drawCrash(s: GameState, now: number) {
+    const ctx = this.ctx;
+    const cell = this.cell;
+    const h = s.snake[0]!;
+    const x = this.cx(h) + (s.crashX - (h % this.cfg!.w)) * cell * 0.62;
+    const y = this.cy(h) + (s.crashY - Math.floor(h / this.cfg!.w)) * cell * 0.62;
+    const pulse = this.reducedMotion ? 0.5 : (Math.sin(now / 150) + 1) / 2;
+    ctx.strokeStyle = this.pal.danger;
+    ctx.lineWidth = Math.max(2, cell * 0.09);
+    ctx.globalAlpha = 0.5 + pulse * 0.5;
+    ctx.beginPath(); ctx.arc(x, y, cell * (0.42 + pulse * 0.12), 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = this.pal.danger;
+    ctx.beginPath();
+    for (let k = 0; k < 16; k++) {
+      const rr = (k % 2 ? 0.12 : 0.3) * cell;
+      const ang = (k / 16) * TAU;
+      if (k) ctx.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr); else ctx.moveTo(x + rr, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  private drawEffects(now: number, dt: number) {
+    const ctx = this.ctx;
+    for (const r of this.rings) {
+      if (!r.on) continue;
+      const t = (now - r.born) / r.dur;
+      if (t >= 1 || this.reducedMotion) { r.on = false; continue; }
+      ctx.strokeStyle = r.color;
+      ctx.globalAlpha = 1 - t;
+      ctx.lineWidth = r.width * (1 - t * 0.5);
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * (1 - (1 - t) * (1 - t)), 0, TAU); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    for (const p of this.particles) {
+      if (!p.on) continue;
+      p.life -= dt;
+      if (p.life <= 0) { p.on = false; continue; }
+      p.vy += this.cell * 9 * dt;
+      p.vx *= 1 - dt * 2;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      ctx.globalAlpha = Math.min(1, (p.life / p.max) * 1.5);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const p of this.popups) {
+      if (!p.on) continue;
+      const t = (now - p.born) / 900;
+      if (t >= 1) { p.on = false; continue; }
+      const rise = this.reducedMotion ? 0 : easeOut(t) * this.cell * 1.1;
+      const size = Math.max(12, this.cell * (p.big ? 0.62 : 0.48)) * (this.reducedMotion ? 1 : 0.8 + 0.4 * easeOutBack(clamp01(t * 4)) * (1 - t * 0.2));
+      ctx.font = `900 ${size}px ${this.font}`;
+      ctx.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+      ctx.lineWidth = Math.max(3, size * 0.22);
+      ctx.strokeStyle = this.pal.board;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(p.text, p.x, p.y - rise - this.cell * 0.3);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, p.y - rise - this.cell * 0.3);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
+const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+}
+
+/** A rectangle whose four corners round only where asked (bl, br, tl, tr). */
+function blockRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, bl: boolean, br: boolean, tl: boolean, tr: boolean) {
+  g.beginPath();
+  g.roundRect(x, y, w, h, [tl ? r : 0, tr ? r : 0, br ? r : 0, bl ? r : 0]);
+  g.fill();
+}
+
+function drawApple(ctx: CanvasRenderingContext2D, cell: number, body: string, shade: string, leaf: string, stem: string) {
+  const r = cell * 0.34;
+  ctx.fillStyle = shade;
+  ctx.beginPath(); ctx.ellipse(0, r * 0.12, r * 1.02, r * 0.98, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.36, 0, r * 0.66, r * 0.86, 0, 0, TAU);
+  ctx.ellipse(r * 0.36, 0, r * 0.66, r * 0.86, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgb(255 255 255 / 0.45)';
+  ctx.beginPath(); ctx.ellipse(-r * 0.42, -r * 0.32, r * 0.18, r * 0.28, 0.5, 0, TAU); ctx.fill();
+  ctx.strokeStyle = stem;
+  ctx.lineWidth = Math.max(1.5, cell * 0.06);
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -r * 0.7); ctx.quadraticCurveTo(r * 0.05, -r * 1.05, r * 0.2, -r * 1.2); ctx.stroke();
+  ctx.fillStyle = leaf;
+  ctx.beginPath(); ctx.ellipse(r * 0.42, -r * 1.02, r * 0.34, r * 0.16, -0.5, 0, TAU); ctx.fill();
+}
+
+function drawGem(ctx: CanvasRenderingContext2D, cell: number, pal: Palette, seq: number | undefined, font: string, now: number, still: boolean) {
+  const r = cell * 0.38;
+  ctx.fillStyle = pal.gemDark;
+  ctx.beginPath();
+  ctx.moveTo(-r, -r * 0.25); ctx.lineTo(-r * 0.5, -r * 0.8); ctx.lineTo(r * 0.5, -r * 0.8); ctx.lineTo(r, -r * 0.25); ctx.lineTo(0, r * 0.95);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = pal.gem;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.82, -r * 0.25); ctx.lineTo(-r * 0.42, -r * 0.66); ctx.lineTo(r * 0.42, -r * 0.66); ctx.lineTo(r * 0.82, -r * 0.25); ctx.lineTo(0, r * 0.75);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = pal.gemLight;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.82, -r * 0.25); ctx.lineTo(-r * 0.42, -r * 0.66); ctx.lineTo(r * 0.42, -r * 0.66); ctx.lineTo(r * 0.82, -r * 0.25);
+  ctx.closePath(); ctx.fill();
+  if (seq) {
+    ctx.fillStyle = '#fff';
+    ctx.font = `900 ${Math.max(9, cell * 0.36)}px ${font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(seq), 0, r * 0.05);
+  }
+  if (!still) {
+    const tw = (Math.sin(now / 300) + 1) / 2;
+    ctx.fillStyle = `rgb(255 255 255 / ${0.4 + tw * 0.6})`;
+    sparkle(ctx, r * 0.55, -r * 0.7, cell * 0.1 * (0.6 + tw * 0.6));
+  }
+}
+
+function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s); ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s);
+  ctx.fill();
+}
+
+function drawPower(ctx: CanvasRenderingContext2D, cell: number, kind: PowerKind, pal: Palette, font: string) {
+  const r = cell * 0.42;
+  ctx.fillStyle = 'rgb(0 0 0 / 0.18)';
+  ctx.beginPath(); ctx.roundRect(-r, -r + cell * 0.06, r * 2, r * 2, r * 0.45); ctx.fill();
+  ctx.fillStyle = pal.power[kind];
+  ctx.beginPath(); ctx.roundRect(-r, -r, r * 2, r * 2, r * 0.45); ctx.fill();
+  ctx.fillStyle = 'rgb(255 255 255 / 0.25)';
+  ctx.beginPath(); ctx.roundRect(-r * 0.8, -r * 0.85, r * 1.6, r * 0.5, r * 0.25); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = '#fff';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const u = cell * 0.1;
+  ctx.lineWidth = Math.max(1.5, u * 0.7);
+  switch (kind) {
+    case 'slow': { // a snail
+      ctx.beginPath(); ctx.arc(u * 0.4, -u * 0.3, u * 1.5, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.arc(u * 0.4, -u * 0.3, u * 0.6, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-u * 2.2, u * 1.5); ctx.lineTo(u * 2.2, u * 1.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-u * 1.8, u * 1.5); ctx.lineTo(-u * 2.3, -u * 0.6); ctx.stroke();
+      break;
+    }
+    case 'ghost': {
+      ctx.beginPath();
+      ctx.moveTo(-u * 1.7, u * 2);
+      ctx.lineTo(-u * 1.7, -u * 0.2);
+      ctx.arc(0, -u * 0.2, u * 1.7, Math.PI, 0);
+      ctx.lineTo(u * 1.7, u * 2);
+      ctx.lineTo(u * 0.85, u * 1.3); ctx.lineTo(0, u * 2); ctx.lineTo(-u * 0.85, u * 1.3);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = pal.power.ghost;
+      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * u * 0.65, -u * 0.3, u * 0.38, 0, TAU); ctx.fill(); }
+      break;
+    }
+    case 'magnet': {
+      ctx.lineWidth = u * 1.1;
+      ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.moveTo(-u * 1.3, -u * 1.8); ctx.lineTo(-u * 1.3, u * 0.1); ctx.arc(0, u * 0.1, u * 1.3, Math.PI, 0, true); ctx.lineTo(u * 1.3, -u * 1.8); ctx.stroke();
+      ctx.strokeStyle = pal.power.magnet;
+      ctx.lineWidth = u * 0.35;
+      ctx.beginPath(); ctx.moveTo(-u * 1.9, -u * 1.1); ctx.lineTo(-u * 0.7, -u * 1.1); ctx.moveTo(u * 0.7, -u * 1.1); ctx.lineTo(u * 1.9, -u * 1.1); ctx.stroke();
+      break;
+    }
+    case 'shield': {
+      ctx.beginPath();
+      ctx.moveTo(0, -u * 2.1);
+      ctx.quadraticCurveTo(u * 1.2, -u * 1.3, u * 1.9, -u * 1.5);
+      ctx.quadraticCurveTo(u * 2, u * 1, 0, u * 2.2);
+      ctx.quadraticCurveTo(-u * 2, u * 1, -u * 1.9, -u * 1.5);
+      ctx.quadraticCurveTo(-u * 1.2, -u * 1.3, 0, -u * 2.1);
+      ctx.fill();
+      break;
+    }
+    case 'shrink': { // scissors
+      for (const sy of [-1, 1]) { ctx.beginPath(); ctx.arc(-u * 1.3, sy * u * 1, u * 0.7, 0, TAU); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(-u * 0.7, -u * 0.6); ctx.lineTo(u * 2, u * 1); ctx.moveTo(-u * 0.7, u * 0.6); ctx.lineTo(u * 2, -u * 1); ctx.stroke();
+      break;
+    }
+    case 'double': {
+      ctx.font = `900 ${cell * 0.42}px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('x2', 0, cell * 0.02);
+      break;
+    }
+  }
+}

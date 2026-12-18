@@ -36,7 +36,7 @@ jobs:
       - id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - run: npm ci
-      # Tokens and content are prepared by the web package's prebuild.
+      # The tokens are built by the web package's prebuild.
       - name: Build the web app
         run: npm run build -w @poiana/web
         env:

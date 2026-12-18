@@ -303,20 +303,4 @@ describe('useAudio and bindAudio', () => {
     result.current.playSfx('sfx.pick');
     expect(spy.mock.calls.map((c) => c[0])).toEqual(['grid-navigation/hop', 'sfx.tap', 'sfx.pick']);
   });
-
-  it('14. bindAudio does nothing after abort and passes options through before', async () => {
-    const { bindAudio } = await import('@/engine-kit/stage/play');
-    const a = { playSfx: vi.fn(), speak: vi.fn(() => Promise.resolve()) };
-    const live = new AbortController();
-    const bound = bindAudio(a, live.signal);
-    bound.sfx('hop', { rate: 1.2 });
-    await bound.voice('nav.dir.up', { priority: 'low', cooldownMs: 300 });
-    expect(a.playSfx).toHaveBeenCalledWith('hop', { rate: 1.2 });
-    expect(a.speak).toHaveBeenCalledWith('nav.dir.up', { priority: 'low', cooldownMs: 300 });
-    live.abort();
-    bound.sfx('hop');
-    await bound.voice('nav.dir.up');
-    expect(a.playSfx).toHaveBeenCalledTimes(1);
-    expect(a.speak).toHaveBeenCalledTimes(1);
-  });
 });

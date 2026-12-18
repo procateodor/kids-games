@@ -13,6 +13,10 @@
 @import '@poiana/ui/themes.css';
 @import './theme-fonts.css';
 @source '../screens/Landing';
+@source '../screens/Games';
+@source '../screens/PlaySnake';
+/* the Snake game (games/snake): its screens and the library pieces it uses below */
+@source '../games/snake';
 
 @source '../../../../packages/ui/src/lib';
 @source '../../../../packages/ui/src/characters';
@@ -30,8 +34,15 @@
 @source '../../../../packages/ui/src/components/overlays/status.ts';
 @source '../../../../packages/ui/src/components/overlays/internal.ts';
 @source '../../../../packages/ui/src/components/learning/path.tsx';
+@source '../../../../packages/ui/src/components/learning/league.tsx';
+@source '../../../../packages/ui/src/components/learning/rewards.tsx';
 @source '../../../../packages/ui/src/components/learning/art.tsx';
 @source '../../../../packages/ui/src/components/learning/tones.ts';
+@source '../../../../packages/ui/src/components/learning/progress-bar.tsx';
+@source '../../../../packages/ui/src/components/learning/stats.tsx';
+@source '../../../../packages/ui/src/components/learning/lesson.tsx';
+@source '../../../../packages/ui/src/components/learning/celebrate.tsx';
+@source '../../../../packages/ui/src/components/overlays/kbd.tsx';
 
 /* A page built with the library paints the whole canvas: Landing.tsx sets the attribute while it is on screen, so the
    overscroll and the strip under a short page are its background, not the older screens' cream (unlayered on purpose:

@@ -1,18 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { act, openLevel, success } from './support/play';
 
 /**
  * doc 14 §8.3: in English, no Romanian text shows (or is read to a screen reader) outside an element marked
  * `lang="ro"` (curriculum quotes, a language's own name), apart from the proper names Țup, Martinel and Poiana.
- * Two nets: any Romanian-only letter (ă â î ș ț), and any Romanian catalogue or content string that differs from
- * its English counterpart. Desktop only.
+ * Two nets: any Romanian-only letter (ă â î ș ț), and any Romanian catalogue string that differs from its English
+ * counterpart. Desktop only.
  */
 test.skip(() => test.info().project.name !== 'desktop', 'untranslated runs on the desktop project');
 
 const ROOT = join(import.meta.dirname, '../../..');
-/** Romanian strings whose English differs: catalogues key by key, content texts by their {ro, en} pairs. */
+/** Romanian strings whose English differs: catalogues key by key. */
 function romanianOnly(): string[] {
   const set = new Set<string>();
   const loc = join(ROOT, 'packages/i18n/src/locales');
@@ -26,13 +25,6 @@ function romanianOnly(): string[] {
     };
     walk(ro, en);
   }
-  const pairs = (o: unknown) => {
-    if (!o || typeof o !== 'object') return;
-    const r = o as Record<string, unknown>;
-    if (typeof r.ro === 'string' && typeof r.en === 'string' && r.ro !== r.en) set.add(r.ro.trim());
-    for (const v of Object.values(r)) pairs(v);
-  };
-  for (const g of readdirSync(join(ROOT, 'content/levels'))) for (const f of readdirSync(join(ROOT, 'content/levels', g)).filter((f) => f.endsWith('.json'))) pairs(JSON.parse(readFileSync(join(ROOT, 'content/levels', g, f), 'utf8')));
   // strings short enough to be English words too, or names, are not evidence
   return [...set].filter((s) => s.length >= 6 && !/^(Poiana|Martinel|Țup)\b/.test(s) && !/^[\d\s·–.,:;!?()%/+=-]+$/.test(s));
 }
@@ -82,8 +74,7 @@ const seed = (page: Page) => page.addInitScript(() => {
 
 test('the catalogue net is not empty', () => { expect(RO.length).toBeGreaterThan(100); });
 
-for (const path of ['/', '/jocuri', '/jocuri/drumul-lui-tup', '/jocuri/balanta-lui-martinel', '/jocuri/pietrele-lui-tup',
-  '/jocuri/margelele-lui-martinel', '/jocuri/cuvintele-ilincai', '/album', '/progres', '/nu-exista']) {
+for (const path of ['/', '/jocuri', '/nu-exista']) {
   test(`English ${path}`, async ({ page }) => {
     await seed(page);
     await page.goto(path);
@@ -98,25 +89,4 @@ test('English settings sheet with diagnostics', async ({ page }) => {
   await page.goto('/jocuri?diag=1');
   await expect(page.getByTestId('diagnostics')).toBeVisible();
   expect(await untranslated(page)).toEqual([]);
-});
-
-test('English levels, success and the report after a completion', async ({ page }) => {
-  test.setTimeout(150_000);
-  await seed(page);
-  for (const [g, id] of [['balanta-lui-martinel', 'bal-09'], ['drumul-lui-tup', 'nav-12'], ['pietrele-lui-tup', 'sir-12'],
-    ['margelele-lui-martinel', 'mod-12'], ['cuvintele-ilincai', 'sil-12']] as const) {
-    await openLevel(page, g, id);
-    expect(await untranslated(page), id).toEqual([]);
-  }
-  await openLevel(page, 'drumul-lui-tup', 'nav-01');
-  for (let i = 0; i < 2; i++) await act(page, () => page.keyboard.press('ArrowRight'));
-  await success(page);
-  await page.waitForTimeout(800);
-  expect(await untranslated(page), 'success').toEqual([]);
-  for (const path of ['/album', '/progres', '/jocuri/drumul-lui-tup']) {
-    await page.goto(path);
-    await expect(page.locator('h1').first()).toBeVisible();
-    await page.waitForTimeout(500);
-    expect(await untranslated(page), path).toEqual([]);
-  }
 });

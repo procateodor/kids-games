@@ -37,8 +37,6 @@ export async function signOut(): Promise<boolean> {
       } catch { /* storage unavailable: the rest of the sign-out still runs */ }
     });
     removeSyncedClasses();
-    // the synced classes' stars, quests and golden stickers go with their progress (D-119)
-    await import('@/platform/progression/progressionStore').then((m) => m.useProgression.getState().keepLocalOnly()).catch(() => {});
   } finally {
     for (const k of ACCOUNT_KEYS) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
     try { (await import('@/platform/sync/outbox').catch(() => null))?.forgetMemory(); } catch { /* ignore */ }

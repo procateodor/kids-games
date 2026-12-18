@@ -1,0 +1,193 @@
+/**
+ * The pure reducers of the gamification layer: (data, input, now) → new data (+ what changed). No clock reads, no
+ * storage; the store (store.ts) wraps them.
+ */
+import { evaluateAchievements, tierGems } from './achievements';
+import {
+  DAILY_GOALS, DEFAULT_PRACTICE_MIN_SCORE, HEART_REFILL_COST, KEEP_DAYS, LEVEL_GEMS_BY_STARS, MAX_HEARTS,
+  STREAK_FREEZE_COST, STREAK_MILESTONE_GEMS, XP_BONUS, type DailyGoal, type XpBonusKind,
+} from './constants';
+import { fullHearts, gainHeart, loseHeart, nextHeartAt, normalizeHearts } from './hearts';
+import { playerRank, rolloverLeague, standings, weekXp } from './league';
+import { chestGems, dailyQuests, progressQuests, questsFor } from './quests';
+import { DEFAULT_DIFFICULTY, emptyGameRecord, emptyLevelRecord } from './records';
+import { canHoldFreeze, extendStreak, normalizeStreak } from './streak';
+import { dayKey, daysBetween, weekStartKey, type Clock } from './time';
+import type { GamificationData, GemGain, Outcome, OutcomeSummary, RolloverEvents, Stars } from './types';
+
+const int = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0);
+
+/** Clamps whatever a game sends into the shape the rules expect. */
+export function sanitizeOutcome(o: Outcome): Outcome {
+  return {
+    ...o,
+    stars: Math.min(3, int(o.stars)) as Stars,
+    score: int(o.score), foodEaten: int(o.foodEaten), maxLength: int(o.maxLength), durationMs: int(o.durationMs),
+    powerUpsUsed: int(o.powerUpsUsed), xp: int(o.xp), maxCombo: int(o.maxCombo),
+    won: o.won === true,
+  };
+}
+
+function prune(d: GamificationData, today: string): GamificationData {
+  const byDay = Object.fromEntries(Object.entries(d.xp.byDay).filter(([k]) => daysBetween(k, today) < KEEP_DAYS));
+  return Object.keys(byDay).length === Object.keys(d.xp.byDay).length ? d : { ...d, xp: { ...d.xp, byDay } };
+}
+
+/**
+ * Brings the data up to `now`: missed days (freezes or a broken streak), hearts back over time, the day's quests,
+ * the league week. Idempotent; selectors call it on a copy, the store persists it through `sync`.
+ */
+export function normalize(data: GamificationData, now: Clock): { data: GamificationData; events: RolloverEvents } {
+  const today = dayKey(now);
+  const s = normalizeStreak(data.streak, now);
+  const { league, result } = rolloverLeague(data, now);
+  let d: GamificationData = {
+    ...data,
+    streak: s.streak,
+    hearts: normalizeHearts(data.hearts, now),
+    quests: questsFor(data.quests, today),
+    league,
+    gems: data.gems + (result?.gems ?? 0),
+  };
+  d = prune(d, today);
+  return { data: d, events: { freezesUsed: s.freezesUsed, streakLost: s.lost, leagueResult: result } };
+}
+
+const rankNow = (d: GamificationData, now: Clock) =>
+  playerRank(standings(d.league.weekStart ?? weekStartKey(now), d.league.tier, weekXp(d, d.league.weekStart ?? weekStartKey(now)), now));
+
+export interface RecordOptions {
+  /** A practice (endless) run scoring at least this gives a heart back. */
+  practiceMinScore?: number;
+}
+
+/** One finished level or run: updates everything at once and says what changed. */
+export function applyOutcome(data: GamificationData, outcome: Outcome, now: Clock, opts: RecordOptions = {}): { data: GamificationData; summary: OutcomeSummary } {
+  const o = sanitizeOutcome(outcome);
+  const { data: start, events } = normalize(data, now);
+  const today = dayKey(now);
+  const rankBefore = rankNow(start, now);
+  const gems: GemGain[] = [];
+  let d = start;
+
+  // game records
+  const game = d.games[o.gameId] ?? emptyGameRecord();
+  let level: OutcomeSummary['level'] = null;
+  let endless: OutcomeSummary['endless'] = null;
+  let firstClear = false;
+  if (o.mode === 'adventure' && o.levelId) {
+    const prev = game.levels[o.levelId] ?? emptyLevelRecord();
+    firstClear = o.won && !prev.completed;
+    const stars = (o.won ? Math.max(prev.stars, o.stars) : prev.stars) as Stars;
+    if (o.won && o.stars > prev.stars) gems.push({ source: 'level', amount: LEVEL_GEMS_BY_STARS[o.stars] });
+    level = { levelId: o.levelId, previousStars: prev.stars, stars, firstClear, newBestScore: o.score > prev.bestScore };
+    d = { ...d, games: { ...d.games, [o.gameId]: { ...game, levels: { ...game.levels, [o.levelId]: {
+      stars, bestScore: Math.max(prev.bestScore, o.score), completed: prev.completed || o.won, plays: prev.plays + 1,
+    } } } } };
+  } else if (o.mode === 'endless') {
+    const difficulty = o.difficulty || DEFAULT_DIFFICULTY;
+    const previousBest = game.endlessBest[difficulty] ?? 0;
+    endless = { difficulty, previousBest, best: Math.max(previousBest, o.score), newBest: o.score > previousBest };
+    d = { ...d, games: { ...d.games, [o.gameId]: { ...game, endlessBest: { ...game.endlessBest, [difficulty]: endless.best } } } };
+  }
+
+  // XP
+  const bonuses: { kind: XpBonusKind; amount: number }[] = [];
+  if (o.mode === 'adventure' && o.won && o.stars === 3) bonuses.push({ kind: 'perfect', amount: XP_BONUS.perfect });
+  if (firstClear) bonuses.push({ kind: 'firstClear', amount: XP_BONUS.firstClear });
+  const xpTotal = o.xp + bonuses.reduce((n, b) => n + b.amount, 0);
+  const before = d.xp.byDay[today] ?? 0;
+  d = { ...d, xp: { total: d.xp.total + xpTotal, byDay: { ...d.xp.byDay, [today]: before + xpTotal } } };
+
+  // streak
+  let extended = false;
+  let milestone: number | null = null;
+  if (xpTotal > 0) {
+    const e = extendStreak(d.streak, now);
+    extended = e.extended;
+    milestone = e.milestone;
+    d = { ...d, streak: e.streak };
+    if (milestone !== null) gems.push({ source: 'streakMilestone', amount: STREAK_MILESTONE_GEMS[milestone as keyof typeof STREAK_MILESTONE_GEMS] });
+  }
+
+  // hearts
+  let hearts = d.hearts;
+  let lost = 0;
+  let gained = 0;
+  if (o.mode === 'adventure' && !o.won && hearts.count > 0) { hearts = loseHeart(hearts, now); lost = 1; }
+  if (o.mode === 'endless' && o.score >= (opts.practiceMinScore ?? DEFAULT_PRACTICE_MIN_SCORE) && hearts.count < MAX_HEARTS) {
+    hearts = gainHeart(hearts);
+    gained = 1;
+  }
+  d = { ...d, hearts };
+
+  // stats
+  const st = d.stats;
+  d = { ...d, stats: {
+    bestLength: Math.max(st.bestLength, o.maxLength), bestCombo: Math.max(st.bestCombo, o.maxCombo ?? 0),
+    foodTotal: st.foodTotal + o.foodEaten, powerUpsTotal: st.powerUpsTotal + o.powerUpsUsed, playMs: st.playMs + o.durationMs,
+    runs: st.runs + 1, wins: st.wins + (o.won ? 1 : 0),
+  } };
+
+  // quests
+  const q = progressQuests(d.quests, o, xpTotal);
+  d = { ...d, quests: q.quests };
+
+  // achievements
+  const a = evaluateAchievements(d);
+  d = { ...d, achievements: a.achievements };
+  for (const u of a.unlocked) gems.push({ source: 'achievement', amount: tierGems(u.tier) });
+
+  const gemTotal = gems.reduce((n, g) => n + g.amount, 0);
+  d = { ...d, gems: d.gems + gemTotal };
+
+  return {
+    data: d,
+    summary: {
+      xp: { base: o.xp, bonuses, total: xpTotal, today: before + xpTotal, dailyGoal: d.dailyGoal, dailyGoalReached: before < d.dailyGoal && before + xpTotal >= d.dailyGoal },
+      streak: { extended, current: d.streak.current, longest: d.streak.longest, freezesUsed: events.freezesUsed, milestone },
+      hearts: { lost, gained, count: hearts.count, nextHeartAt: nextHeartAt(hearts) },
+      gems: { gained: gems, total: gemTotal, balance: d.gems },
+      level,
+      endless,
+      quests: q.changes,
+      achievements: a.unlocked,
+      league: { tier: d.league.tier, rankBefore, rankAfter: rankNow(d, now) },
+    },
+  };
+}
+
+export type SpendResult =
+  | { ok: true; data: GamificationData }
+  | { ok: false; reason: 'not-enough-gems' | 'hearts-full' | 'max-freezes' | 'unknown-quest' | 'quest-not-done' | 'already-claimed' };
+
+export function buyHeartRefill(data: GamificationData, now: Clock): SpendResult {
+  const d = normalize(data, now).data;
+  if (d.hearts.count >= MAX_HEARTS) return { ok: false, reason: 'hearts-full' };
+  if (d.gems < HEART_REFILL_COST) return { ok: false, reason: 'not-enough-gems' };
+  return { ok: true, data: { ...d, gems: d.gems - HEART_REFILL_COST, hearts: fullHearts() } };
+}
+
+export function buyStreakFreeze(data: GamificationData, now: Clock): SpendResult {
+  const d = normalize(data, now).data;
+  if (!canHoldFreeze(d.streak)) return { ok: false, reason: 'max-freezes' };
+  if (d.gems < STREAK_FREEZE_COST) return { ok: false, reason: 'not-enough-gems' };
+  return { ok: true, data: { ...d, gems: d.gems - STREAK_FREEZE_COST, streak: { ...d.streak, freezes: d.streak.freezes + 1 } } };
+}
+
+/** Opens a finished quest's chest (once). */
+export function claimQuest(data: GamificationData, questId: string, now: Clock): SpendResult & { gems?: number } {
+  const d = normalize(data, now).data;
+  const def = dailyQuests(d.quests.day).find((q) => q.id === questId);
+  if (!def) return { ok: false, reason: 'unknown-quest' };
+  if (d.quests.claimed.includes(questId)) return { ok: false, reason: 'already-claimed' };
+  if ((d.quests.progress[questId] ?? 0) < def.target) return { ok: false, reason: 'quest-not-done' };
+  const gems = chestGems(d.quests.day, def);
+  return { ok: true, gems, data: { ...d, gems: d.gems + gems, quests: { ...d.quests, claimed: [...d.quests.claimed, questId] } } };
+}
+
+export const acknowledgeLeagueResult = (data: GamificationData): GamificationData =>
+  data.league.pending ? { ...data, league: { ...data.league, pending: null } } : data;
+
+export const setDailyGoal = (data: GamificationData, goal: number): GamificationData =>
+  (DAILY_GOALS as readonly number[]).includes(goal) ? { ...data, dailyGoal: goal as DailyGoal } : data;

@@ -165,12 +165,10 @@ export default defineConfig({
     // Doc 14 §2: thresholds per area; view code is covered by e2e and stories instead.
     coverage: {
       provider: 'v8',
-      include: ['src/engines/*/logic/**', 'src/engine-kit/**', 'src/platform/**'],
+      include: ['src/platform/**'],
       exclude: ['**/__tests__/**', '**/*.test.*', '**/__fixtures__/**', '**/*.stories.*', '**/*.d.ts'],
       reporter: ['text-summary', 'json-summary'],
       thresholds: {
-        'src/engines/*/logic/**': { lines: 95, branches: 95 },
-        'src/engine-kit/**': { lines: 85 },
         'src/platform/**': { lines: 85 },
       },
     },

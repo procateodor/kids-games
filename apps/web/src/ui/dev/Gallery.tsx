@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import type { LibraryFilters } from '@/platform/catalog/types';
 import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
 import { Page, Section } from '../page/Page';
 import type { CapVariant } from '../scenery/SkyCap';
 import { Button, IconButton } from '../Button';
 import { Card } from '../Card';
 import { Chip, FilterChip } from '../Chip';
-import { FilterBar } from '../FilterBar';
 import { SegmentedControl } from '../SegmentedControl';
 import { ProgressBar, ProgressDots } from '../Progress';
 import { EmptyState } from '../EmptyState';
@@ -28,7 +26,6 @@ const TONES: ErrorTone[] = ['lost', 'broken', 'locked', 'offline'];
 export function Gallery() {
   const [params, setParams] = useSearchParams();
   const scene = (params.get('scene') as CapVariant | null) ?? 'library';
-  const [filters, setFilters] = useState<LibraryFilters>({ ages: [], grades: ['clasa-1'], subjects: [], competency: null });
   const [seg, setSeg] = useState('normal');
   const [on, setOn] = useState(true);
   const [modal, setModal] = useState(false);
@@ -40,9 +37,6 @@ export function Gallery() {
       decor={<span className={css.peek}><CharacterRenderer character="tup" size={120} /></span>}>
       <Section overline="Scene" title="Capetele de pagină">
         <div className={css.row}>{SCENES.map((s) => <Button key={s} variant={s === scene ? 'primary' : 'quiet'} size="sm" onClick={() => setParams({ scene: s })}>{s}</Button>)}</div>
-      </Section>
-      <Section overline="Filtre" title="Banda de filtre">
-        <FilterBar value={filters} onChange={setFilters} available={{ grades: ['prescolar-3-5', 'prescolar-5-6', 'clasa-pregatitoare', 'clasa-1', 'clasa-2'], subjects: ['orientare-spatiala', 'numeratie', 'adunare-egalitate'], competencies: [] }} />
       </Section>
       <Section overline="Butoane" title="Butoane și materiale">
         <div className={css.row}>

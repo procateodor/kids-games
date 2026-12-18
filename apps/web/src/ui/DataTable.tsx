@@ -37,7 +37,7 @@ export interface DataTableProps<T> extends DataAttributes {
 }
 
 /**
- * One table for the adult pages (account, school, back office, doc 22) and the level tables (LevelTable): paper, a
+ * One table for the adult pages (account, school, back office, doc 22): paper, a
  * header row in the label type, a hairline under every row, start-aligned cells (`numeric` columns end-aligned). On a
  * narrow screen the table scrolls sideways inside its wrapper, which then becomes a named region that takes keyboard
  * focus, so the hidden columns can be reached without a pointer.

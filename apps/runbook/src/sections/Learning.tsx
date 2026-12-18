@@ -3,9 +3,9 @@ import { Award, BookOpen, Footprints, Minus, Plus, RotateCcw, Sparkles, Target, 
 import { Button } from '@poiana/ui';
 import {
   AchievementTile, AnswerLine, BadgeArt, BoltIcon, ChestArt, CheckBar, Confetti, DailyQuestCard, FeedbackSheet, FlameIcon, GemIcon, HeartIcon,
-  LearningPath, LessonHeader, LessonPopover, LevelCompleteCard, LevelTrailMini, PathNode, PictureChoice, PictureChoiceGrid, ProgressBar, ProgressRing,
+  LeagueEmblem, LeagueTable, LearningPath, LessonHeader, LessonPopover, LevelCompleteCard, LevelTrailMini, PathNode, PictureChoice, PictureChoiceGrid, ProgressBar, ProgressRing,
   RewardChest, RO_DAYS, StarIcon, StatPill, StepTracker, StickerTile, StreakWeek, UnitBanner, WordBank, WordBuilder, WordTile, XpBurst,
-  type BankWord, type ChestState, type PathItem, type PathNodeKind, type PathNodeState, type PictureChoiceOption, type StatKind, type StreakDayState,
+  type BankWord, type LeagueRow, type LeagueTier, type ChestState, type PathItem, type PathNodeKind, type PathNodeState, type PictureChoiceOption, type StatKind, type StreakDayState,
   type Tone, type TrackerStep,
 } from '@ui/components/learning';
 import { Cell, Demo, Section } from '../kit';
@@ -592,11 +592,37 @@ function LevelComplete() {
   );
 }
 
+const LEAGUE_TIERS: LeagueTier[] = ['bronze', 'silver', 'gold', 'sapphire', 'ruby', 'emerald', 'amethyst', 'pearl', 'obsidian', 'diamond'];
+const LEAGUE_NAMES = ['Vulpița Fulger', 'Melcul Turbo', 'Bufnița Isteață', 'Tu', 'Ariciul Rapid', 'Broscuța Săltăreață', 'Ursul Somnoros', 'Pisica Ninja', 'Iepurașul Zvăpăiat', 'Cârtița Curajoasă'];
+
+function League() {
+  const [youXp, setYouXp] = useState(212);
+  const rows: LeagueRow[] = LEAGUE_NAMES.map((name, i) => ({ id: name, name, xp: name === 'Tu' ? youXp : 420 - i * 41, you: name === 'Tu' }))
+    .sort((a, b) => b.xp - a.xp);
+  return (
+    <Section id="learning-league" title="League"
+      description="The weekly league: a shield per tier (grey when not reached), then the table, best first. A labelled line closes the promotion zone at the top and opens the demotion zone at the bottom; the player's row is tinted and moves with a spring when its rank changes.">
+      <Demo label="LeagueEmblem: the ten tiers, one locked" className="flex flex-wrap items-end gap-3">
+        {LEAGUE_TIERS.map((t) => <LeagueEmblem key={t} tier={t} size={48} />)}
+        <LeagueEmblem tier="diamond" size={48} locked />
+      </Demo>
+      <Demo label="LeagueTable: try it" stage="muted" className="grid max-w-md gap-3">
+        <LeagueTable rows={rows} promote={3} demote={3} />
+        <div className="flex gap-3">
+          <Button variant="gold" size="sm" onClick={() => setYouXp((x) => x + 60)}>+60 XP</Button>
+          <Button variant="neutral" size="sm" leading={<RotateCcw aria-hidden />} onClick={() => setYouXp(212)}>Din nou</Button>
+        </div>
+      </Demo>
+    </Section>
+  );
+}
+
 export const LEARNING_SECTIONS: RunbookSection[] = [
   { id: 'learning-progress-bars', title: 'Progress bars', group: 'Progress', Component: ProgressBars },
   { id: 'learning-rings-steps', title: 'Rings, steps, trails', group: 'Progress', Component: RingsSteps },
   { id: 'learning-stats', title: 'Stats and streaks', group: 'Rewards', Component: Stats },
   { id: 'learning-quests-chests', title: 'Quests and chests', group: 'Rewards', Component: QuestsChests },
+  { id: 'learning-league', title: 'League', group: 'Rewards', Component: League },
   { id: 'learning-achievements', title: 'Achievements, stickers', group: 'Rewards', Component: Achievements },
   { id: 'learning-celebrations', title: 'Celebrations', group: 'Rewards', Component: Celebrations },
   { id: 'learning-word-bank', title: 'Word bank', group: 'Lessons', Component: WordBankSection },

@@ -3,11 +3,9 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import { ENTITLEMENT_AUDIENCE, ENTITLEMENT_ISSUER, type Capability, type EntitlementsResponse, type KeySet } from '@poiana/shared';
-import { LevelLockedError, LevelNotFoundError } from '@/engine-kit/errors';
-import { levelIndex } from '@/platform/catalog/catalog';
 import { ENTITLEMENTS_KEY, grants, useEntitlements, type StoredEntitlements } from './store';
 import { verifyToken } from './token';
-import { levelUrl, PLUS_CACHE, remoteLevelSource } from './remoteLevels';
+import { PLUS_CACHE } from './remoteLevels';
 import { deletePack, downloadPack, PACK_KEY, packStatus, PackError } from './offlinePack';
 import { clearEntitlements, refreshEntitlements, startEntitlements, startTrial } from './renew';
 
@@ -90,31 +88,6 @@ describe('the store', () => {
   });
 });
 
-describe('isPlayable (doc 18 §7)', () => {
-  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
-  const plus = levelIndex.filter((l) => l.access === 'plus');
-  const free = levelIndex.filter((l) => l.access !== 'plus');
-
-  it('opens everything in the games-only build', async () => {
-    vi.stubEnv('VITE_PLATFORM', 'off'); vi.resetModules();
-    const { isPlayable } = await import('./access');
-    expect(levelIndex.every((l) => isPlayable(l.id))).toBe(true);
-  });
-
-  it('in the platform build, locks the plus levels until content.plus is granted', async () => {
-    vi.stubEnv('VITE_PLATFORM', 'on'); vi.resetModules();
-    const { isPlayable, isPlus } = await import('./access');
-    const { useEntitlements: store } = await import('./store');
-    expect(plus.length).toBeGreaterThan(0);
-    expect(plus.every((l) => isPlus(l.id) && !isPlayable(l.id))).toBe(true);
-    expect(free.every((l) => isPlayable(l.id))).toBe(true);
-    store.getState().set(await stored(['content.plus']));
-    expect(levelIndex.every((l) => isPlayable(l.id))).toBe(true);
-    store.getState().set(await stored(['content.plus'], now() - 1));
-    expect(plus.some((l) => isPlayable(l.id))).toBe(false);
-  });
-});
-
 describe('renewal', () => {
   const routes = (r: () => Promise<EntitlementsResponse> | EntitlementsResponse) => [
     http.get('/api/v1/me/entitlements', async () => HttpResponse.json(await r())),
@@ -174,35 +147,6 @@ describe('renewal', () => {
     await vi.waitFor(() => expect(asked).toBe(1));
     await vi.waitFor(() => expect(useEntitlements.getState().data?.claims.cap).toEqual([]));
     stop();
-  });
-});
-
-describe('plus levels (doc 18 §6)', () => {
-  const body = { id: 'nav-13' };
-  const url = levelUrl('drumul-lui-tup', 'nav-13');
-
-  it('are fetched with the client version and kept in their own cache', async () => {
-    let version: string | null = null;
-    server.use(http.get(url, ({ request }) => { version = request.headers.get('X-Client-Version'); return HttpResponse.json(body); }));
-    expect(await remoteLevelSource('drumul-lui-tup', 'nav-13')).toEqual(body);
-    expect(version).toBeTruthy();
-    expect(memory.stores.get(PLUS_CACHE)?.has(url)).toBe(true);
-  });
-
-  it('come from the cache offline, and are locked when never kept', async () => {
-    server.use(http.get(url, () => HttpResponse.error()));
-    await expect(remoteLevelSource('drumul-lui-tup', 'nav-13')).rejects.toMatchObject({ reason: 'offline' });
-    await (await memory.open(PLUS_CACHE)).put(url, Response.json(body));
-    expect(await remoteLevelSource('drumul-lui-tup', 'nav-13')).toEqual(body);
-  });
-
-  it('are locked without the capability and not found when unknown', async () => {
-    server.use(http.get(url, () => HttpResponse.json({}, { status: 403 })));
-    const e = await remoteLevelSource('drumul-lui-tup', 'nav-13').catch((x: unknown) => x);
-    expect(e).toBeInstanceOf(LevelLockedError);
-    expect((e as LevelLockedError).reason).toBe('no-plan');
-    server.use(http.get(url, () => HttpResponse.json({}, { status: 404 })));
-    await expect(remoteLevelSource('drumul-lui-tup', 'nav-13')).rejects.toBeInstanceOf(LevelNotFoundError);
   });
 });
 

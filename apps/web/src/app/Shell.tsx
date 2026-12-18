@@ -1,6 +1,5 @@
 import { Outlet } from 'react-router';
 import { AppHeader } from '@/ui/AppHeader';
-import { useFullscreenFailedToast } from '@/screens/Play/useFullscreen';
 import css from './App.module.css';
 
 /**
@@ -9,7 +8,6 @@ import css from './App.module.css';
  * 56 px target rule (Button.module.css, Chip.module.css).
  */
 export function Shell() {
-  useFullscreenFailedToast();
   return (
     <div className={css.shell} data-shell="">
       <AppHeader />

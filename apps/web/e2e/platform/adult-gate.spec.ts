@@ -55,7 +55,7 @@ test('leaving the adult area closes the gate behind the adult', async ({ page })
   await passGate(page);
   await expect(page.getByRole('heading', { name: 'Intră în cont' })).toBeVisible();
   await page.getByRole('link', { name: 'Înapoi la jocuri' }).first().click();
-  await expect(page.getByRole('heading', { name: 'Jocuri' })).toBeVisible();   // the library is on screen: the area has closed
+  await expect(page.getByRole('heading', { name: 'Jocuri' })).toBeVisible();   // the games page is on screen: the area has closed
   await page.goBack();
   await expect(page.getByTestId('adult-gate')).toBeVisible();
 });

@@ -16,14 +16,6 @@ for (const locale of ['ro', 'en'] as const) {
     test(`axe: gate and signed-out screens (${locale}, ${theme})`, async ({ page }) => {
       await fromNetwork(page, identity().forwarded);
       await seed(page, theme, locale);
-      // Without a plan: the locked levels on the game's page and the sheet of a locked level (doc 18 §7).
-      await page.goto('/jocuri/drumul-lui-tup');
-      await page.getByRole('tab').last().click();
-      await expect(page.getByTestId('lock-badge').first()).toBeVisible();
-      expect(await axe(page), 'locked levels').toEqual([]);
-      await page.goto('/joaca/drumul-lui-tup/nav-13');
-      await expect(page.getByTestId('locked-sheet')).toBeVisible();
-      expect(await axe(page), 'locked sheet').toEqual([]);
       await page.goto('/cont');
       await expect(page.getByTestId('adult-gate')).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
@@ -87,7 +79,7 @@ for (const locale of ['ro', 'en'] as const) {
       await page.getByRole('button', { name: /^(Anulează|Cancel)$/ }).click();
       await page.getByRole('link', { name: /^(Înapoi la jocuri|Back to the games)$/ }).click();   // `seed` runs again on a reload
       await expect(page.getByTestId('sync-status')).toBeVisible();
-      expect(await axe(page), 'library with the sync badge').toEqual([]);
+      expect(await axe(page), 'games page with the sync badge').toEqual([]);
     });
 
     test(`axe: schools, children, devices and pairing (${locale}, ${theme})`, async ({ page, browser, request }) => {

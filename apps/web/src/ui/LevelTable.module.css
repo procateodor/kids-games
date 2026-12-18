@@ -1,9 +1,0 @@
-/* The level tables' cells (LevelTable.tsx); the table itself is ui/DataTable, the one table look (D-105). */
-.levels table { font: var(--type-small); }
-.link { font: var(--type-small); font-weight: 800; color: var(--text-link); text-align: start; min-height: 44px; }
-.dots { color: var(--text-link); letter-spacing: 2px; }
-.rest { color: var(--border-subtle); letter-spacing: 2px; }
-.chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.report table { max-width: 1100px; }
-.report tbody tr { height: 56px; }
-.report tbody tr[data-highlight='true'] { background: var(--status-warning-bg); transition: background 300ms linear; }

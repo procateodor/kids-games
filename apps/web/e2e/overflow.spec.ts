@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
 import { textOverflows } from './support/overflow';
-import { act, openLevel, success } from './support/play';
 
 /**
  * doc 14 §8.3: no text overflows in English or in the pseudo-locale (accented, bracketed, about 40 % longer, over
@@ -13,19 +12,12 @@ const seed = (page: Page, locale: 'ro' | 'en') => page.addInitScript((l) => {
 }, locale);
 
 /**
- * Two places truncate by design, with limits the content validator enforces on real text (doc 12 §C.5: the
- * instruction is one line, 44 or 36 units, its width checked on font metrics; doc 12 LevelNode: a title is two lines
- * under the node, at most 28 characters, with the full title in the info card and the level table). The pseudo-
- * locale's 40 % padding exceeds both limits on purpose, so they are checked in English only.
+ * What truncates by design carries `data-truncate`; the pseudo-locale's 40 % padding exceeds such limits on purpose, so
+ * those places are checked in English only.
  */
-// Both carry `data-truncate` (InstructionBanner's text, LevelNode's title).
 const DESIGNED_TRUNCATION = ['[data-truncate]'];
 
-const SHELL = ['/jocuri', '/jocuri/drumul-lui-tup', '/jocuri/balanta-lui-martinel', '/jocuri/pietrele-lui-tup', '/jocuri/margelele-lui-martinel',
-  '/jocuri/cuvintele-ilincai', '/album', '/progres', '/nu-exista'];
-/** One level per engine, in the older band where the instructions are longest. */
-const LEVELS = [['drumul-lui-tup', 'nav-10'], ['balanta-lui-martinel', 'bal-13'], ['pietrele-lui-tup', 'sir-12'],
-  ['margelele-lui-martinel', 'mod-12'], ['cuvintele-ilincai', 'sil-12']] as const;
+const SHELL = ['/jocuri', '/nu-exista'];
 
 for (const [label, locale, q] of [['English', 'en', ''], ['pseudo', 'ro', '?pseudo=1']] as const) {
   for (const [w, h] of [[1024, 768], [1920, 1080]] as const) {
@@ -47,21 +39,6 @@ for (const [label, locale, q] of [['English', 'en', ''], ['pseudo', 'ro', '?pseu
         await page.getByTestId('header-settings').click();
         await expect(page.getByRole('dialog')).toBeVisible();
         await page.waitForTimeout(600);
-        expect(await textOverflows(page, exempt)).toEqual([]);
-      });
-      for (const [game, id] of LEVELS) {
-        test(`level ${id}`, async ({ page }) => {
-          await seed(page, locale);
-          await openLevel(page, game, id, q);
-          expect(await textOverflows(page, exempt)).toEqual([]);
-        });
-      }
-      test('success overlay', async ({ page }) => {
-        await seed(page, locale);
-        await openLevel(page, 'drumul-lui-tup', 'nav-01', q);
-        for (let i = 0; i < 2; i++) await act(page, () => page.keyboard.press('ArrowRight'));
-        await success(page);
-        await page.waitForTimeout(800);
         expect(await textOverflows(page, exempt)).toEqual([]);
       });
     });

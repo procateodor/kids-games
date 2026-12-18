@@ -9,3 +9,4 @@ export * from './rewards';
 export * from './word-bank';
 export * from './lesson';
 export * from './path';
+export * from './league';
