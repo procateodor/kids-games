@@ -1,0 +1,50 @@
+/*
+ * @poiana/ui in the app (D-127). The library without Tailwind's global reset (embed.css), so the screens not yet built
+ * with it keep their own styles; a part built with it sits under an element with `data-ui`. Nunito Variable, the
+ * default theme's font, comes from fonts.css.
+ *
+ * Tailwind generates classes only from the files listed here: the app's screens built with the library, and the
+ * library files they use (with what those import). Scanning the whole library would ship every component's classes
+ * (about 17 kB gzip of utilities, D-102 budgets). A screen that starts using another component adds its file here;
+ * without it the component renders unstyled.
+ */
+@import '@poiana/ui/embed.css';
+/* the brand themes the landing's bar offers (D-127), and their display fonts */
+@import '@poiana/ui/themes.css';
+@import './theme-fonts.css';
+@source '../screens/Landing';
+
+@source '../../../../packages/ui/src/lib';
+@source '../../../../packages/ui/src/characters';
+@source '../../../../packages/ui/src/components/button.tsx';
+@source '../../../../packages/ui/src/components/card.tsx';
+@source '../../../../packages/ui/src/components/badge.tsx';
+@source '../../../../packages/ui/src/components/forms/field.tsx';
+@source '../../../../packages/ui/src/components/forms/input.tsx';
+@source '../../../../packages/ui/src/components/forms/select.tsx';
+@source '../../../../packages/ui/src/components/forms/action-input.tsx';
+@source '../../../../packages/ui/src/components/forms/toggle-group.tsx';
+@source '../../../../packages/ui/src/components/forms/utils.ts';
+@source '../../../../packages/ui/src/components/overlays/alert.tsx';
+@source '../../../../packages/ui/src/components/overlays/tabs.tsx';
+@source '../../../../packages/ui/src/components/overlays/status.ts';
+@source '../../../../packages/ui/src/components/overlays/internal.ts';
+@source '../../../../packages/ui/src/components/learning/path.tsx';
+@source '../../../../packages/ui/src/components/learning/art.tsx';
+@source '../../../../packages/ui/src/components/learning/tones.ts';
+
+/* A page built with the library paints the whole canvas: Landing.tsx sets the attribute while it is on screen, so the
+   overscroll and the strip under a short page are its background, not the older screens' cream (unlayered on purpose:
+   global.css paints html in its base layer). */
+html[data-ui-page], html[data-ui-page] body { background-color: var(--background); }
+
+/* The landing's gentle loops (D-127). The app's reduced-motion setting stops them (global.css); the page also drops
+   the classes when motion is off. */
+@theme {
+  --animate-bob: bob 5s ease-in-out infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-turn: turn 60s linear infinite;
+  @keyframes bob { 0%, 100% { translate: 0 0; rotate: var(--tilt, 0deg); } 50% { translate: 0 -12%; rotate: calc(var(--tilt, 0deg) * -1); } }
+  @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2.5%; } }
+  @keyframes turn { to { rotate: 1turn; } }
+}

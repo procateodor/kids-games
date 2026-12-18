@@ -1,0 +1,285 @@
+import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { useInView } from 'motion/react';
+import { ArrowDown, Moon, Pause, Play, ShieldCheck, Sparkles, Sticker, Sun, WifiOff } from 'lucide-react';
+import {
+  Button, Character, SegmentedControl, SegmentedControlItem, SpeechBubble, THEMES, cn, isThemeId, switchWithoutTransitions, type Pose,
+} from '@poiana/ui';
+import type { Locale } from '@poiana/shared';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { resolveTheme } from '@/platform/settings/theme';
+import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
+import { changeLocale } from '@/platform/i18n/init';
+import { games, levelIndex } from '@/platform/catalog/catalog';
+import { useDocumentTitle } from '@/ui/useDocumentTitle';
+import { SkipLink } from '@/ui/SkipLink';
+import { Logo } from './Logo';
+import { Swatches } from './Swatches';
+import { Apple, Beads, Carrot, Island, NumberBlock, Sky, StarToy, Stone, Syllable } from './art';
+import '@/design/ui.css';
+
+const Below = lazy(() => import('./Below'));
+const ThemePicker = lazy(() => import('./ThemePicker'));
+const Footer = lazy(() => import('./Below').then((m) => ({ default: m.Footer })));
+
+/*
+ * The landing, rebuilt on @poiana/ui (D-127). For children: the cast in a glade, one big „Intră în poiană”, the games as
+ * cards their hosts stand on. For grown-ups: how a game plays (a path of levels, stickers, no timers, lives or
+ * rankings), the games by age, the short facts and the news sign-up. `/` stays the landing (D-118): „Intră în poiană”
+ * marks the welcome as seen and opens the library; a card opens its game's page.
+ *
+ * Contracts kept from the previous landing: the headline is #welcome-title inside the hero <section>, which
+ * scripts/prerender-hero.mjs copies (with the [data-landing-header] bar) for the first paint on GitHub Pages, and
+ * `data-og-hide` marks what the sharing card leaves out; the games region is named by its heading; the footer has no
+ * links. The cast moves for longer than five seconds, so the bar has a switch that stops every animation (WCAG 2.2.2).
+ */
+
+
+
+export function Landing() {
+  const { t } = useTranslation(['shell', 'common']);
+  const navigate = useNavigate();
+  useDocumentTitle(t('common:app.title'));
+  const set = useSettings((s) => s.set);
+  const pref = useSettings((s) => s.reducedMotion);
+  const still = useReducedMotionSetting(pref);
+  const markSeen = () => set('welcomed', true);
+  const enter = () => { markSeen(); navigate('/jocuri/', { replace: true }); };
+  // While the landing is shown the whole page is the library's (D-127): its background under the overscroll and below a
+  // short page (ui.css), the brand theme on <html> and `data-ui` on <body>, so what Radix puts in a portal (the theme
+  // picker's list) gets the theme and the library's ground too. All taken off again when the landing goes.
+  const brand = useSettings((s) => s.brand);
+  useEffect(() => {
+    const html = document.documentElement;
+    html.setAttribute('data-ui-page', '');
+    document.body.setAttribute('data-ui', '');
+    return () => { html.removeAttribute('data-ui-page'); html.removeAttribute('data-brand'); document.body.removeAttribute('data-ui'); };
+  }, []);
+  useEffect(() => {
+    const html = document.documentElement;
+    const id = isThemeId(brand) ? brand : 'poiana';
+    if (html.dataset.brand !== id) switchWithoutTransitions(() => { html.dataset.brand = id; });
+  }, [brand]);
+
+  return (
+    <div data-ui data-landing className="min-h-dvh overflow-x-clip bg-background text-foreground">
+      <SkipLink target="welcome-title">{t('welcome.skip')}</SkipLink>
+      <Bar onNavigate={markSeen} still={still} />
+      <main>
+        <Hero onEnter={enter} still={still} />
+        {/* below the fold, in its own chunk (D-102 budgets): requested as the landing mounts, so it is usually there
+            before anyone scrolls; its space is held meanwhile, so the page does not jump */}
+        <Suspense fallback={<div className="min-h-dvh" />}>
+          <Below onOpen={markSeen} onEnter={enter} still={still} />
+        </Suspense>
+      </main>
+      <Suspense><Footer still={still} /></Suspense>
+    </div>
+  );
+}
+
+/* ---------- the bar: logo, the main places, language, light or dark, motion ---------- */
+
+const NAV = [['/jocuri/', 'nav.games'], ['/album/', 'nav.album'], ['/progres/', 'nav.progress']] as const;
+
+function Bar({ onNavigate, still }: { onNavigate(): void; still: boolean }) {
+  const { t } = useTranslation(['shell', 'common']);
+  const set = useSettings((s) => s.set);
+  const theme = useSettings((s) => s.theme);
+  const locale = useSettings((s) => s.locale);
+  const dark = resolveTheme(theme) === 'dark';
+  const chooseLocale = (l: string) => { set('locale', l as Locale); void changeLocale(l as Locale); };
+  // the same three-way logic as the old motion switch: stopping overrides the system, starting again returns to it
+  const system = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const toggleMotion = () => set('reducedMotion', still ? (system ? 'off' : 'system') : 'on');
+  return (
+    <header data-landing-header className="bg-background">
+      <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:px-5">
+        {/* the logo's word and the links share one baseline */}
+        <div className="flex items-baseline">
+          <Logo compact />
+          <nav aria-label={t('nav.label')} className="ml-6 hidden items-center gap-1 md:flex">
+            {NAV.map(([to, key]) => (
+              <Button key={to} asChild variant="ghost" size="sm"><Link to={to} onClick={onNavigate}>{t(key)}</Link></Button>
+            ))}
+          </nav>
+        </div>
+        <div className="ml-auto flex items-center gap-2" data-og-hide="keep">
+          <Suspense fallback={<PickerSpot />}><ThemePicker /></Suspense>
+          <SegmentedControl size="sm" value={locale} onValueChange={chooseLocale} aria-label={t('common:language.label')}>
+            <SegmentedControlItem value="ro" lang="ro" aria-label={t('common:language.ro')}>RO</SegmentedControlItem>
+            <SegmentedControlItem value="en" lang="en" aria-label={t('common:language.en')}>EN</SegmentedControlItem>
+          </SegmentedControl>
+          <Button variant="quiet" size="icon-sm" aria-label={t('welcome.themeDark')} aria-pressed={dark}
+            onClick={() => set('theme', dark ? 'light' : 'dark')}>
+            {dark ? <Sun /> : <Moon />}
+          </Button>
+          <Button variant="quiet" size="icon-sm" aria-label={t(still ? 'welcome.motionStart' : 'welcome.motionStop')} onClick={toggleMotion}>
+            {still ? <Play /> : <Pause />}
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** The theme picker's place while its chunk loads: the button's look, still. */
+function PickerSpot() {
+  const brand = useSettings((s) => s.brand);
+  const theme = THEMES.find((th) => th.id === brand) ?? THEMES[0];
+  return (
+    <span aria-hidden className="inline-flex h-(--control-sm) items-center gap-2 rounded-lg border-2 border-b-4 border-border-strong bg-input px-3 text-small font-bold">
+      <Swatches colors={theme.swatches} /><span className="max-sm:hidden">{theme.name}</span>
+    </span>
+  );
+}
+
+/* ---------- the hero: the glade with the cast, the headline and the way in ---------- */
+
+function Title() {
+  const { t } = useTranslation('shell');
+  const full = t('welcome.title');
+  const m = /^(.*?)(Poiana\W*)$/u.exec(full);
+  return (
+    <h1 id="welcome-title" tabIndex={-1} className="text-[2.5rem] leading-[1.05] font-black tracking-tight text-balance sm:text-5xl lg:text-6xl">
+      {m ? <>{m[1]}<span className="text-brand-700 dark:text-brand-300">{m[2]}</span></> : full}
+    </h1>
+  );
+}
+
+function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
+  const { t } = useTranslation(['shell', 'common']);
+  const levels = t('common:count.level', { count: levelIndex.length });
+  const facts: Array<[ReactNode, string]> = [
+    [<ShieldCheck key="a" />, t('welcome.factAds')],
+    [<WifiOff key="o" />, t('welcome.benefit3Title')],
+    [<Sticker key="c" />, t('welcome.factCount', { games: t('common:count.game', { count: games.length }), levels })],
+  ];
+  return (
+    <section aria-labelledby="welcome-title" className="relative">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pt-6 pb-14 md:pt-10 lg:grid-cols-[1.25fr_1fr] lg:gap-12 lg:pt-20 lg:pb-28 xl:pt-24 xl:pb-32">
+        <Glade still={still} />
+        <div className="flex min-w-0 flex-col items-start gap-5 lg:-order-1">
+          <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-caption font-extrabold tracking-[0.08em] text-brand-800 uppercase dark:bg-night-700 dark:text-brand-300">
+            <Sparkles className="size-4 shrink-0" aria-hidden />{keepAges(t('welcome.eyebrow'))}
+          </p>
+          <Title />
+          <p className="max-w-[36ch] text-lg text-muted-foreground sm:text-xl">{t('welcome.lead')}</p>
+          {/* the main key and the grown-ups' quiet key on one line (a short label, so both fit beside the picture); stacked,
+              full width, on a phone, and wrapping rather than overlapping wherever the column is narrower */}
+          <div className="flex w-full flex-col gap-3 pt-1 sm:w-auto sm:flex-row sm:flex-wrap" data-og-hide="drop">
+            <Button size="lg" leading={<Play />} className="w-full sm:w-auto" onClick={onEnter}>{t('welcome.enter')}</Button>
+            <Button asChild size="lg" variant="quiet" trailing={<ArrowDown />} className="w-full sm:w-auto"><a href="#adulti" onClick={glideTo}>{t('welcome.adultsShort')}</a></Button>
+          </div>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-small font-bold text-muted-foreground">
+            {facts.map(([icon, text]) => (
+              <li key={text} className="inline-flex items-center gap-1.5 [&_svg]:size-4 [&_svg]:text-brand-600 dark:[&_svg]:text-brand-300">{icon}{text}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * An in-page link that glides to its section (an instant jump under reduced motion: the system's or the motion switch's)
+ * and hands focus to it, so the keyboard carries on from there.
+ */
+function glideTo(e: MouseEvent<HTMLAnchorElement>) {
+  const target = document.getElementById(e.currentTarget.hash.slice(1));
+  if (!target) return;
+  e.preventDefault();
+  const reduced = document.documentElement.dataset.reducedMotion === 'true' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  target.focus({ preventScroll: true });
+}
+
+/** An age range and its unit stay on one line („3–10 ani”, "ages 3–10"): word joiners round the dash, no-break spaces. */
+const keepAges = (s: string) => s.replace(/(\d+)\s*–\s*(\d+)/g, '$1\u2060–\u2060$2').replace(/(\d) (ani|years)/g, '$1\u00a0$2').replace(/(ages) (\d)/gi, '$1\u00a0$2');
+
+/** Who stands where on the island (centre and width, % of the scene) and the lines each says. */
+const CAST: Record<'martinel' | 'tup' | 'ilinca', { x: number; w: number; rest: Pose }> = {
+  martinel: { x: 27, w: 30, rest: 'idle' }, tup: { x: 51, w: 28, rest: 'wave' }, ilinca: { x: 74, w: 22, rest: 'idle' },
+};
+const LINES: Record<keyof typeof CAST, string[]> = {
+  tup: ['welcome.sayTup1', 'welcome.sayTup2', 'welcome.sayTup3'],
+  martinel: ['welcome.sayBear1', 'welcome.sayBear2', 'welcome.sayBear3'],
+  ilinca: ['welcome.sayIlinca1', 'welcome.sayIlinca2'],
+};
+/** The toys of the games, bobbing round the island: where (% of the scene), how wide (%), their tilt and phase. */
+const TOYS: Array<{ el: ReactNode; x: number; y: number; w: number; tilt: number; delay: number }> = [
+  { el: <NumberBlock n={3} className="size-full" />, x: 2, y: 20, w: 12, tilt: -8, delay: 0 },
+  { el: <Beads className="size-full" />, x: 20, y: 4, w: 17, tilt: 6, delay: -1.2 },
+  { el: <Apple className="size-full" />, x: 62, y: 0, w: 9, tilt: 10, delay: -2.4 },
+  { el: <Carrot className="size-full" />, x: 90, y: 34, w: 8, tilt: 18, delay: -0.8 },
+  { el: <Syllable text="MA" className="size-full" />, x: 0, y: 58, w: 12, tilt: 8, delay: -3.1 },
+  { el: <Stone n={5} className="size-full" />, x: 88, y: 64, w: 12, tilt: -6, delay: -1.9 },
+  { el: <StarToy className="size-full" />, x: 44, y: 8, w: 7, tilt: 0, delay: -4 },
+];
+
+/**
+ * The hero's picture: the cast on a floating island under a rainbow, the games' toys bobbing round it. They take turns
+ * in a speech bubble; a tap on one of them makes them cheer and say one of their lines. All decoration (aria-hidden),
+ * so the taps are a pointer's extra, never the only way to anything.
+ */
+function Glade({ still }: { still: boolean }) {
+  const { t } = useTranslation('shell');
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useInView(ref, { amount: 0.4 });
+  const [turn, setTurn] = useState(0);
+  const [said, setSaid] = useState<{ who: keyof typeof CAST; line: string } | null>(null);
+  const [cheer, setCheer] = useState<keyof typeof CAST | null>(null);
+  const talking = !still && seen;
+  useEffect(() => {
+    if (!talking) return;
+    const id = window.setInterval(() => { setSaid(null); setTurn((n) => n + 1); }, 3600);
+    return () => window.clearInterval(id);
+  }, [talking, said]);
+  useEffect(() => {
+    if (!cheer) return;
+    const id = window.setTimeout(() => setCheer(null), 1400);
+    return () => window.clearTimeout(id);
+  }, [cheer]);
+  const order = ['tup', 'martinel', 'ilinca'] as const;
+  const auto = order[turn % 3]!;
+  const speaker = said?.who ?? auto;
+  const line = said?.line ?? LINES[auto][Math.floor(turn / 3) % LINES[auto].length]!;
+  const tap = (who: keyof typeof CAST) => {
+    const lines = LINES[who];
+    const now = said?.who === who ? lines.indexOf(said.line) : -1;
+    setSaid({ who, line: lines[(now + 1) % lines.length]! });
+    setCheer(who);
+  };
+  const pose = (who: keyof typeof CAST): Pose => (cheer === who ? 'cheer' : who === speaker && !still ? 'talk' : CAST[who].rest);
+  return (
+    <div ref={ref} aria-hidden className="relative mx-auto aspect-[5/4] w-full max-w-xl select-none">
+      <Sky still={still} />
+      <div className={cn('absolute inset-0', !still && 'animate-float')}>
+        <Island />
+        {order.map((who) => (
+          // a pointer's extra inside a picture hidden from assistive tech: nothing here is reachable only this way
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+          <div key={who} onClick={() => tap(who)} className="absolute bottom-[25%] -translate-x-1/2 cursor-pointer"
+            style={{ left: `${CAST[who].x}%`, width: `${CAST[who].w}%` }}>
+            <Character who={who} size={220} motion={!still} className="h-auto w-full transition-transform duration-200 hover:-translate-y-1" pose={pose(who)} />
+          </div>
+        ))}
+      </div>
+      {TOYS.map(({ el, x, y, w, tilt, delay }, i) => (
+        <span key={i} className={cn('absolute block aspect-square drop-shadow-[0_3px_0_rgb(0_0_0/0.08)]', !still && 'animate-bob')}
+          style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, rotate: `${tilt}deg`, animationDelay: `${delay}s`, ['--tilt' as string]: `${tilt}deg` }}>
+          {el}
+        </span>
+      ))}
+      {/* the speech bubble on its own layer above the toys (so none covers it), floating in step with the island */}
+      <div className={cn('pointer-events-none absolute inset-0 z-20', !still && 'animate-float')}>
+        <div className="absolute top-[22%] -translate-x-1/2 transition-[left] duration-500 ease-out" style={{ left: `${CAST[speaker].x}%` }}>
+          <SpeechBubble key={`${speaker}${line}`} size="sm" tail="bottom" className="whitespace-nowrap shadow-[0_4px_0_var(--card-edge)]">{t(line as 'welcome.sayTup1')}</SpeechBubble>
+        </div>
+      </div>
+    </div>
+  );
+}
+

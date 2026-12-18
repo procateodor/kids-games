@@ -1,0 +1,237 @@
+import * as React from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { Check, Lock } from 'lucide-react';
+import { cn } from '../../lib/cn';
+import { Button } from '../button';
+import { BadgeArt, ChestArt, type BadgeTier, type ChestState } from './art';
+import { ProgressBar } from './progress-bar';
+import { INSTANT, SPRING_POP } from './tones';
+
+/* ---------- RewardChest ---------- */
+
+const CHEST_SIZE = { sm: 64, md: 96, lg: 140 } as const;
+const CHEST_SR: Record<ChestState, string> = { closed: 'Cufăr închis', ready: 'Cufăr gata de deschis', opening: 'Se deschide cufărul', open: 'Cufăr deschis' };
+
+export interface RewardChestProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onClick'> {
+  state: ChestState;
+  /** What was inside, shown above the open chest ("+20" with a gem). */
+  reward?: React.ReactNode;
+  size?: keyof typeof CHEST_SIZE;
+  /** Makes a ready chest a button. */
+  onOpen?: () => void;
+  /** Called when the opening animation has played (move the state to `open` here). */
+  onOpenComplete?: () => void;
+  /** Accessible name of the open button. */
+  openLabel?: string;
+}
+
+/**
+ * A reward chest: closed; ready (wiggles in a slow halo, tappable); opening (the lid bounces, sparkles burst); open,
+ * with the reward popping out above it.
+ */
+export function RewardChest({ state, reward, size = 'md', onOpen, onOpenComplete, openLabel = 'Deschide cufărul', className, ...props }: RewardChestProps) {
+  const reduce = useReducedMotion();
+  const px = CHEST_SIZE[size];
+  React.useEffect(() => {
+    if (state !== 'opening' || !onOpenComplete) return;
+    const t = window.setTimeout(onOpenComplete, reduce ? 0 : 850);
+    return () => window.clearTimeout(t);
+  }, [state, onOpenComplete, reduce]);
+
+  const art = <ChestArt state={state} size={px} />;
+  return (
+    <div data-slot="reward-chest" data-state={state} className={cn('relative inline-grid justify-items-center', className)} {...props}>
+      <div className="relative grid h-10 place-items-end">
+        <AnimatePresence>
+          {state === 'open' && reward != null && (
+            <motion.div
+              className="inline-flex items-center gap-1 text-h2 font-black text-heading [&_svg]:size-7"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.4 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={reduce ? INSTANT : SPRING_POP}
+            >
+              {reward}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      {state === 'ready' && onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={openLabel}
+          className="rounded-2xl transition-transform duration-150 ease-(--ease-spring) hover:-translate-y-0.5 active:translate-y-0.5"
+        >
+          {art}
+        </button>
+      ) : (
+        <span role="img" aria-label={CHEST_SR[state]}>{art}</span>
+      )}
+      <span className="sr-only" aria-live="polite">{state === 'open' ? CHEST_SR.open : ''}</span>
+    </div>
+  );
+}
+
+/* ---------- DailyQuestCard ---------- */
+
+export type QuestStatus = 'in-progress' | 'ready' | 'claimed';
+
+export interface DailyQuestCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
+  /** The quest's art (a stat icon). */
+  icon: React.ReactNode;
+  title: React.ReactNode;
+  value: number;
+  max: number;
+  /** Defaults from value/max: `ready` when full; pass `claimed` after the claim. */
+  status?: QuestStatus;
+  onClaim?: () => void;
+  claimLabel?: string;
+  claimedLabel?: string;
+}
+
+/** A daily quest: its icon, a title, a gold progress bar with the count, and the reward chest; ready wiggles with a claim key, claimed shows a check. */
+export function DailyQuestCard({ icon, title, value, max, status: statusProp, onClaim, claimLabel = 'Ia recompensa', claimedLabel = 'Primită', className, ...props }: DailyQuestCardProps) {
+  const status: QuestStatus = statusProp ?? (value >= max ? 'ready' : 'in-progress');
+  return (
+    <div data-slot="daily-quest" data-status={status} className={cn('slab-border grid gap-3 rounded-2xl bg-card p-4', className)} {...props}>
+      <div className="flex items-center gap-3">
+        <span className={cn('grid size-12 shrink-0 place-items-center rounded-xl bg-muted [&_svg]:size-8', status === 'claimed' && 'opacity-70')}>{icon}</span>
+        <div className="grid min-w-0 flex-1 gap-2">
+          <p className={cn('text-body font-extrabold leading-snug', status === 'claimed' ? 'text-muted-foreground' : 'text-heading')}>{title}</p>
+          <ProgressBar value={Math.min(value, max)} max={max} tone="gold" size="lg" valueLabel={`${Math.min(value, max)} / ${max}`} valueInside aria-label={typeof title === 'string' ? title : 'Progresul misiunii'} celebrate={false} />
+        </div>
+        <span className="relative shrink-0">
+          <ChestArt size={52} state={status === 'claimed' ? 'open' : status === 'ready' ? 'ready' : 'closed'} muted={status === 'in-progress'} />
+          {status === 'claimed' && (
+            <span className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-green-500 text-white ring-2 ring-card [&_svg]:size-4 [&_svg]:stroke-[3.5]">
+              <Check aria-hidden />
+            </span>
+          )}
+        </span>
+      </div>
+      {status === 'ready' && onClaim && (
+        <Button variant="gold" block onClick={onClaim}>{claimLabel}</Button>
+      )}
+      {status === 'claimed' && (
+        <p className="inline-flex items-center gap-1.5 text-small font-extrabold text-success-text [&_svg]:size-4 [&_svg]:stroke-[3]">
+          <Check aria-hidden /> {claimedLabel}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ---------- AchievementTile ---------- */
+
+const TIER_NAME: Record<BadgeTier, string> = { bronze: 'Bronz', silver: 'Argint', gold: 'Aur', legendary: 'Legendar' };
+
+export interface AchievementTileProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  tier?: BadgeTier;
+  /** The emblem (a lucide icon). */
+  icon: React.ReactNode;
+  locked?: boolean;
+  /** The badge's level, on its ribbon. */
+  level?: number;
+  /** Progress to the next tier. */
+  progress?: { value: number; max: number };
+  /** Play the unlock: the badge pops and shines, a "NOU!" tag appears. */
+  justUnlocked?: boolean;
+}
+
+/** An achievement: an SVG badge in its tier (bronze, silver, gold, legendary purple; grey with a lock when locked), its title and the way to the next tier. */
+export function AchievementTile({ title, description, tier = 'gold', icon, locked = false, level, progress, justUnlocked = false, className, ...props }: AchievementTileProps) {
+  const reduce = useReducedMotion();
+  const pop = justUnlocked && !locked && !reduce;
+  return (
+    <div data-slot="achievement" className={cn('slab-border flex items-center gap-4 rounded-2xl bg-card p-4', className)} {...props}>
+      <motion.div
+        className="relative overflow-visible"
+        initial={pop ? { scale: 0.3, rotate: -14, opacity: 0 } : false}
+        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+        transition={pop ? SPRING_POP : INSTANT}
+      >
+        <BadgeArt tier={tier} locked={locked} size={68} icon={locked ? <Lock aria-hidden /> : icon} ribbon={level != null && !locked ? `Niv ${level}` : undefined} />
+        {pop && (
+          <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]">
+            <span className="absolute inset-y-0 w-1/3 -skew-x-12 bg-white/60 animate-shine dark:bg-white/20" />
+          </span>
+        )}
+      </motion.div>
+      <div className="grid min-w-0 flex-1 gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className={cn('text-h3 font-extrabold', locked ? 'text-muted-foreground' : 'text-heading')}>{title}</p>
+          {justUnlocked && !locked && <span className="rounded-full bg-super-soft px-2 py-0.5 text-caption font-black uppercase tracking-[0.06em] text-super-text">Nou!</span>}
+        </div>
+        {description && <p className="text-small text-muted-foreground">{description}</p>}
+        {progress && (
+          <ProgressBar className="mt-1" size="sm" tone="gold" value={progress.value} max={progress.max} celebrate={false}
+            label={<span className="text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground">{locked ? 'Blocat' : TIER_NAME[tier]}</span>}
+            valueLabel={`${progress.value} / ${progress.max}`} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- StickerTile ---------- */
+
+export type StickerState = 'earned' | 'new' | 'golden' | 'missing';
+const DIE_CUT = '[filter:drop-shadow(2px_0_0_white)_drop-shadow(-2px_0_0_white)_drop-shadow(0_2px_0_white)_drop-shadow(0_-2px_0_white)_drop-shadow(0_3px_0_rgb(0_0_0/0.14))]';
+const DIE_CUT_GOLD = '[filter:drop-shadow(2px_0_0_var(--color-gold-500))_drop-shadow(-2px_0_0_var(--color-gold-500))_drop-shadow(0_2px_0_var(--color-gold-500))_drop-shadow(0_-2px_0_var(--color-gold-500))_drop-shadow(0_3px_0_var(--color-gold-600))]';
+const SILHOUETTE = '[filter:brightness(0)_opacity(0.14)] dark:[filter:brightness(0)_invert(1)_opacity(0.16)]';
+
+export interface StickerTileProps extends React.HTMLAttributes<HTMLElement> {
+  state: StickerState;
+  /** The sticker's drawing (an SVG). */
+  art: React.ReactNode;
+  name: React.ReactNode;
+  size?: 'sm' | 'md';
+  /** Text for the "new" tag. */
+  newLabel?: string;
+}
+
+/** A collectible sticker: earned (die-cut, slightly tilted), new (shine and tag), golden (gold edge, shimmer), missing (a silhouette and a dashed slot). */
+export function StickerTile({ state, art, name, size = 'md', newLabel = 'Nou', className, ...props }: StickerTileProps) {
+  const reduce = useReducedMotion();
+  const missing = state === 'missing';
+  const box = size === 'sm' ? 'w-28 p-3 [&_[data-art]]:size-16' : 'w-36 p-4 [&_[data-art]]:size-20';
+  return (
+    <figure
+      data-slot="sticker"
+      data-state={state}
+      className={cn(
+        'relative m-0 grid justify-items-center gap-2 overflow-hidden rounded-2xl',
+        box,
+        missing && 'border-2 border-dashed border-border-strong bg-muted',
+        state === 'earned' && 'border-2 border-b-4 border-card-edge bg-card',
+        state === 'new' && 'border-2 border-b-4 border-blue-300 bg-card',
+        state === 'golden' && 'border-2 border-b-4 border-gold-500 bg-warning-soft',
+        className,
+      )}
+      {...props}
+    >
+      <motion.span
+        data-art
+        className={cn('grid place-items-center [&>svg]:size-full', missing ? SILHOUETTE : state === 'golden' ? DIE_CUT_GOLD : DIE_CUT)}
+        initial={false}
+        animate={{ rotate: missing ? 0 : state === 'golden' ? 3 : -4 }}
+        whileHover={missing || reduce ? undefined : { rotate: 0, scale: 1.08 }}
+        transition={SPRING_POP}
+      >
+        {art}
+      </motion.span>
+      {(state === 'new' || state === 'golden') && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+          <span className={cn('absolute inset-y-0 w-1/4 -skew-x-12 animate-shine', state === 'golden' ? 'bg-white/70 dark:bg-white/30' : 'bg-white/50 dark:bg-white/15')} />
+        </span>
+      )}
+      {state === 'new' && <span className="absolute right-2 top-2 rounded-full bg-blue-500 px-2 py-0.5 text-[0.6875rem] font-black uppercase tracking-[0.06em] text-white">{newLabel}</span>}
+      <figcaption className={cn('text-center text-small font-extrabold', missing ? 'text-muted-foreground' : 'text-heading', state === 'golden' && 'text-warning-text')}>
+        {missing ? <><span aria-hidden>? ? ?</span><span className="sr-only">Abțibild încă negăsit</span></> : name}
+      </figcaption>
+    </figure>
+  );
+}

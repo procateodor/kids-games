@@ -1,0 +1,189 @@
+import * as React from 'react';
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'motion/react';
+import { cn } from '../../lib/cn';
+import { INSTANT, SPRING_SOFT, TONE_FILL, TONE_STROKE, type Tone } from './tones';
+
+const TRACK = { sm: 'h-2.5', md: 'h-4', lg: 'h-6' } as const;
+const MIN_FILL = { sm: 'min-w-2.5', md: 'min-w-4', lg: 'min-w-6' } as const;
+const GLOSS = { sm: 'inset-x-1.5 top-[2px] h-[2px]', md: 'inset-x-2 top-[3px] h-[4px]', lg: 'inset-x-3 top-[5px] h-[5px]' } as const;
+const GAP = { sm: 'gap-1', md: 'gap-1.5', lg: 'gap-2' } as const;
+
+export interface ProgressBarProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
+  /** How far along: 0..max (with `segments`, the number of segments filled; fractions fill part of one). */
+  value: number;
+  /** The end; defaults to 100, or to `segments`. */
+  max?: number;
+  tone?: Tone;
+  size?: keyof typeof TRACK;
+  /** Split the bar into N segments (steps of a quest, questions of a lesson). */
+  segments?: number;
+  /** A label above, left. */
+  label?: React.ReactNode;
+  /** The value above, right; `true` writes "value / max". */
+  valueLabel?: React.ReactNode | true;
+  /** Write the value inside the track instead (size lg). */
+  valueInside?: boolean;
+  /** When the bar fills, it turns gold with a flash and a shine (default on). */
+  celebrate?: boolean;
+}
+
+function Fill({ fraction, tone, size, reduce }: { fraction: number; tone: Tone; size: keyof typeof TRACK; reduce: boolean }) {
+  return (
+    <motion.div
+      data-slot="progress-fill"
+      className={cn('relative h-full rounded-full transition-colors duration-300', TONE_FILL[tone], fraction > 0 && MIN_FILL[size])}
+      initial={false}
+      animate={{ width: `${fraction * 100}%` }}
+      transition={reduce ? INSTANT : SPRING_SOFT}
+    >
+      {fraction > 0 && <span className={cn('absolute rounded-full bg-white/35', GLOSS[size])} />}
+    </motion.div>
+  );
+}
+
+/**
+ * The progress bar: a rounded track with a glossy fill that springs to its value; solid or in segments, five tones,
+ * three sizes, an optional label and value. When it fills it flashes gold (once, on the change; still under reduced motion).
+ */
+export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(function ProgressBar(
+  { value, max: maxProp, tone = 'brand', size = 'md', segments, label, valueLabel, valueInside = false, celebrate = true, className, 'aria-label': ariaLabel, ...props },
+  ref,
+) {
+  const reduce = !!useReducedMotion();
+  const max = maxProp ?? segments ?? 100;
+  const clamped = Math.min(max, Math.max(0, value));
+  const complete = max > 0 && clamped >= max;
+  const shownTone: Tone = complete && celebrate ? 'gold' : tone;
+  const labelId = React.useId();
+
+  const wasComplete = React.useRef(complete);
+  const [flash, setFlash] = React.useState(0);
+  React.useEffect(() => {
+    if (complete && !wasComplete.current && celebrate && !reduce) setFlash((f) => f + 1);
+    wasComplete.current = complete;
+  }, [complete, celebrate, reduce]);
+  const [track, animateTrack] = useAnimate<HTMLDivElement>();
+  React.useEffect(() => {
+    if (flash) void animateTrack(track.current, { scale: [1, 1.04, 1] }, { duration: 0.45, delay: 0.25, ease: 'easeOut' });
+  }, [flash, animateTrack, track]);
+
+  const text = valueLabel === true ? `${Math.round(clamped * 10) / 10} / ${max}` : valueLabel;
+  const inside = valueInside && size === 'lg' && text != null;
+
+  return (
+    <div ref={ref} data-slot="progress-bar" className={cn('grid w-full gap-1.5', className)} {...props}>
+      {(label != null || (text != null && !inside)) && (
+        <div className="flex items-baseline justify-between gap-3 text-small font-extrabold">
+          {label != null && <span id={labelId} className="text-heading">{label}</span>}
+          {text != null && !inside && <span className="ml-auto tabular-nums text-muted-foreground">{text}</span>}
+        </div>
+      )}
+      <div
+        ref={track}
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={max}
+        aria-valuenow={clamped}
+        aria-valuetext={typeof text === 'string' ? text : undefined}
+        aria-labelledby={label != null && !ariaLabel ? labelId : undefined}
+        aria-label={ariaLabel}
+        className={cn('relative flex w-full', segments ? GAP[size] : 'overflow-hidden rounded-full bg-track', TRACK[size])}
+      >
+        {segments ? (
+          Array.from({ length: segments }, (_, i) => (
+            <div key={i} className="relative h-full flex-1 overflow-hidden rounded-full bg-track">
+              <Fill fraction={Math.min(1, Math.max(0, clamped - i))} tone={shownTone} size={size} reduce={reduce} />
+            </div>
+          ))
+        ) : (
+          <Fill fraction={max > 0 ? clamped / max : 0} tone={shownTone} size={size} reduce={reduce} />
+        )}
+        <AnimatePresence>
+          {flash > 0 && (
+            <motion.span
+              key={flash}
+              aria-hidden
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+              initial={{ opacity: 1 }}
+              animate={{ opacity: 0 }}
+              transition={{ duration: 0.5, delay: 0.9 }}
+            >
+              <motion.span className="absolute inset-0 rounded-full bg-white" initial={{ opacity: 0.75 }} animate={{ opacity: 0 }} transition={{ duration: 0.45 }} />
+              <motion.span
+                className="absolute inset-y-0 w-1/3 bg-linear-to-r from-transparent via-white/80 to-transparent"
+                initial={{ x: '-120%' }}
+                animate={{ x: '330%' }}
+                transition={{ duration: 0.85, delay: 0.1, ease: 'easeInOut' }}
+              />
+            </motion.span>
+          )}
+        </AnimatePresence>
+        {inside && (
+          // the value sits on a small dark chip so it reads on any fill (gold included) and on the empty track
+          <span className="absolute inset-0 grid place-items-center">
+            <span className="rounded-full bg-night-950/55 px-2 text-caption font-black leading-[1.35] tabular-nums text-white">{text}</span>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+});
+
+const RING = {
+  sm: { box: 44, stroke: 5, text: 'text-caption [&_svg]:size-4' },
+  md: { box: 64, stroke: 7, text: 'text-small [&_svg]:size-6' },
+  lg: { box: 88, stroke: 9, text: 'text-h2 [&_svg]:size-8' },
+  xl: { box: 120, stroke: 11, text: 'text-h1 [&_svg]:size-11' },
+} as const;
+
+export interface ProgressRingProps extends React.HTMLAttributes<HTMLDivElement> {
+  value: number;
+  max?: number;
+  tone?: Tone;
+  size?: keyof typeof RING;
+  /** A full ring turns gold (default on). */
+  celebrate?: boolean;
+}
+
+/** A circular progress ring with an icon or a number in the middle (`children`); the arc springs to its value. */
+export const ProgressRing = React.forwardRef<HTMLDivElement, ProgressRingProps>(function ProgressRing(
+  { value, max = 100, tone = 'brand', size = 'md', celebrate = true, className, children, ...props },
+  ref,
+) {
+  const reduce = useReducedMotion();
+  const { box, stroke, text } = RING[size];
+  const r = (box - stroke) / 2;
+  const fraction = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  const shown: Tone = fraction >= 1 && celebrate ? 'gold' : tone;
+  return (
+    <div
+      ref={ref}
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={Math.min(max, Math.max(0, value))}
+      data-slot="progress-ring"
+      className={cn('relative inline-grid shrink-0 place-items-center font-black text-heading', text, className)}
+      style={{ width: box, height: box }}
+      {...props}
+    >
+      {/* size-full! beats the ring's `[&_svg]:size-*` (meant for the icon inside) */}
+      <svg viewBox={`0 0 ${box} ${box}`} className="absolute inset-0 size-full! -rotate-90" aria-hidden>
+        <circle cx={box / 2} cy={box / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-track" />
+        <motion.circle
+          cx={box / 2}
+          cy={box / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          className={cn('transition-[stroke] duration-300', TONE_STROKE[shown])}
+          initial={false}
+          animate={{ pathLength: fraction, opacity: fraction > 0 ? 1 : 0 }}
+          transition={reduce ? INSTANT : SPRING_SOFT}
+        />
+      </svg>
+      <span className="relative grid place-items-center tabular-nums leading-none">{children}</span>
+    </div>
+  );
+});

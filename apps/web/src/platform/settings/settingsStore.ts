@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Locale } from '@poiana/shared';
 import { safeStorage } from '@/platform/storage/safeStorage';
+import type { ThemeId } from '@poiana/ui';
 import type { ThemeSetting } from './theme';
 
 export interface Settings {
@@ -24,6 +25,8 @@ export interface Settings {
   /** Always starts as Romanian; never read from the browser (doc 19 §6). */
   locale: Locale;
   theme: ThemeSetting;
+  /** The brand theme of the parts built with @poiana/ui (D-127): Poiana unless chosen in the landing's bar. */
+  brand: ThemeId;
   activeClassId: string;
 }
 
@@ -42,6 +45,7 @@ export const defaultSettings: Settings = {
   className: 'Clasa mea',
   locale: 'ro',
   theme: 'system',                                // follows the device's light/dark setting (product owner, D-101)
+  brand: 'poiana',
   activeClassId: 'local',
 };
 

@@ -1,0 +1,42 @@
+{
+  "name": "@poiana/ui",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "description": "Poiana's component library (D-125): Tailwind v4 + shadcn-style components on Radix, Motion micro-interactions, the cast in SVG.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles/index.css",
+    "./embed.css": "./src/styles/embed.css",
+    "./themes.css": "./src/styles/themes.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "eslint ."
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "dependencies": {
+    "@fontsource-variable/baloo-2": "^5.3.1",
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource-variable/quicksand": "^5.3.1",
+    "@fontsource/kalam": "^5.3.1",
+    "class-variance-authority": "0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "1.1.1",
+    "lucide-react": "1.94.0",
+    "motion": "15.0.2",
+    "radix-ui": "1.9.1",
+    "sonner": "2.0.8",
+    "tailwind-merge": "3.7.3",
+    "tw-animate-css": "1.5.0",
+    "vaul": "1.1.2"
+  }
+}

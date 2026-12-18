@@ -9,7 +9,7 @@ import { HOME_STATE } from '../home';
 
 // The landing itself is tested in Welcome.test.tsx; here only which page `/` shows matters (and its lazy chunks would
 // still be loading when the test ends).
-vi.mock('@/screens/Welcome', () => ({ Welcome: () => <h1>Bun venit în Poiana!</h1> }));
+vi.mock('@/screens/Landing/Landing', () => ({ Landing: () => <h1>Bun venit în Poiana!</h1> }));
 
 /** The logo goes back to the landing, even for a returning visitor (product owner); `/` by its address still redirects them (D-101). */
 const renderAt = async (entry: string | { pathname: string; state: unknown }) => {

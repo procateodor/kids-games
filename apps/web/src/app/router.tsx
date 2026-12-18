@@ -6,7 +6,7 @@ import { loadVoiceScript } from '@/platform/audio/voice';
 import { ToastHost } from '@/ui/Toast';
 import { Loader } from '@/ui/Loader';
 import { SettingsEffects } from './providers';
-import { Welcome } from '@/screens/Welcome';
+import { Landing as LandingPage } from '@/screens/Landing/Landing';
 import { OfflineStatus } from '@/platform/offline/OfflineStatus';
 import { UpdateToast } from '@/ui/UpdateToast';
 import { StorageNotice } from '@/ui/StorageNotice';
@@ -97,7 +97,7 @@ function Root() {
  * reloads it stays there; „Intră în poiană” and the game tiles lead on to the library.
  */
 export function Landing() {
-  return <Welcome />;
+  return <LandingPage />;
 }
 
 export const routes = [

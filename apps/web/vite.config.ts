@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import browserslist from 'browserslist';
 import { browserslistToTargets } from 'lightningcss';
@@ -41,6 +42,8 @@ export default defineConfig({
   plugins: [
     noInjectedStyles(),
     react(),
+    // @poiana/ui (D-127): compiles src/design/ui.css, the library without Tailwind's global reset; other sheets pass through
+    tailwindcss(),
     {
       // The modules the entry imports statically, at the end of the build phase, for the style groups above.
       name: 'poiana-initial-modules',

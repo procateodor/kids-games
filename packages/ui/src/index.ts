@@ -1,0 +1,10 @@
+// @poiana/ui (D-125). Each component group has its own barrel; this file gathers them.
+export { cn } from './lib/cn';
+export * from './lib/themes';
+export * from './components/button';
+export * from './components/card';
+export * from './components/badge';
+export * from './components/forms';
+export * from './components/overlays';
+export * from './components/learning';
+export * from './characters';

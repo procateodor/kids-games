@@ -1,0 +1,279 @@
+import * as React from 'react';
+import { Popover as PopoverPrimitive } from 'radix-ui';
+import { motion, useReducedMotion } from 'motion/react';
+import { BookOpen, Check, Crown, Dumbbell, Lock, Star, Trophy } from 'lucide-react';
+import { cn } from '../../lib/cn';
+import { Button } from '../button';
+import { ChestArt } from './art';
+import { INSTANT, SPRING_SOFT, TONE_FACE, TONE_ON_WHITE_KEY, TONE_STROKE, TONE_SURFACE, TONE_TEXT, type Tone } from './tones';
+
+/* ---------- PathNode ---------- */
+
+export type PathNodeKind = 'lesson' | 'chest' | 'boss' | 'bonus';
+export type PathNodeState = 'locked' | 'available' | 'current' | 'completed' | 'perfect';
+
+const NODE_SIZE: Record<Exclude<PathNodeKind, 'chest'>, string> = {
+  lesson: 'h-[60px] w-[70px] [&_svg]:size-8',
+  bonus: 'h-[60px] w-[70px] [&_svg]:size-8',
+  boss: 'h-[74px] w-[86px] [&_svg]:size-10',
+};
+const LOCKED_FACE = '[--face:var(--disabled)] [--face-hover:var(--disabled)] [--edge:var(--line-strong)] [--label:var(--disabled-foreground)]';
+const STATE_SR: Record<PathNodeState, string> = { locked: 'blocat', available: 'deschis', current: 'urmează acum', completed: 'terminat', perfect: 'terminat perfect' };
+
+export interface PathNodeProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
+  kind?: PathNodeKind;
+  state: PathNodeState;
+  /** The unit's colour (available and current nodes). */
+  tone?: Tone;
+  /** The node's name ("Culori"); the state is added for screen readers. */
+  label: string;
+  /** 0..1, the ring around the current node. */
+  progress?: number;
+  /** A completed lesson wears a crown instead of a star. */
+  crown?: boolean;
+  /** The speech-tooltip over the current node. */
+  startLabel?: string;
+}
+
+function NodeGlyph({ kind, state, crown }: { kind: PathNodeKind; state: PathNodeState; crown?: boolean }) {
+  if (state === 'locked') return <Lock aria-hidden className="stroke-[3]" />;
+  if (kind === 'boss') return <Trophy aria-hidden className="fill-current stroke-[2.25]" />;
+  if (kind === 'bonus') return <Dumbbell aria-hidden className="stroke-[3]" />;
+  if (state === 'perfect' || crown) return <Crown aria-hidden className="fill-current stroke-[2.25]" />;
+  if (state === 'completed') return <Check aria-hidden className="stroke-[4]" />;
+  return <Star aria-hidden className="fill-current stroke-[2.25]" />;
+}
+
+/**
+ * A level on the learning path: a round 3D key. Locked is grey with a lock; available wears the unit colour; current
+ * bounces gently in a progress ring under a START bubble; completed is gold (star or crown); perfect is gold with a
+ * shine. Chest, boss (bigger, a trophy) and bonus (purple, a dumbbell) nodes share the same states.
+ */
+export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(function PathNode(
+  { kind = 'lesson', state, tone = 'brand', label, progress = 0, crown, startLabel = 'Start', className, ...props },
+  ref,
+) {
+  const reduce = useReducedMotion();
+  const current = state === 'current';
+  const done = state === 'completed' || state === 'perfect';
+  const aria = `${label}, ${STATE_SR[state]}`;
+
+  let node: React.ReactNode;
+  if (kind === 'chest') {
+    node = (
+      <button
+        ref={ref}
+        type="button"
+        aria-label={aria}
+        data-slot="path-node"
+        data-node-state={state}
+        className={cn('relative grid place-items-center rounded-2xl transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0.5', className)}
+        {...props}
+      >
+        <ChestArt size={84} state={done ? 'open' : state === 'locked' ? 'closed' : 'ready'} muted={state === 'locked'} />
+      </button>
+    );
+  } else {
+    const face = state === 'locked' ? LOCKED_FACE : done ? 'face-gold' : kind === 'bonus' ? 'face-super' : TONE_FACE[tone];
+    node = (
+      <button
+        ref={ref}
+        type="button"
+        aria-label={aria}
+        data-slot="path-node"
+        data-node-state={state}
+        className={cn('pressable relative grid place-items-center rounded-[50%] [--depth:8px]', face, NODE_SIZE[kind], className)}
+        {...props}
+      >
+        <NodeGlyph kind={kind} state={state} crown={crown} />
+        {state === 'perfect' && (
+          <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+            <span className="absolute inset-y-0 w-1/3 -skew-x-12 bg-white/50 animate-shine" />
+          </span>
+        )}
+      </button>
+    );
+  }
+
+  if (!current) return node;
+  const ring = kind === 'boss' ? 118 : kind === 'chest' ? 112 : 102;
+  const r = (ring - 10) / 2;
+  return (
+    <motion.div
+      className="relative grid place-items-center"
+      style={{ width: ring, height: ring }}
+      animate={reduce ? { y: 0 } : { y: [0, -5, 0] }}
+      transition={reduce ? INSTANT : { duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+    >
+      {kind !== 'chest' && (
+        <svg viewBox={`0 0 ${ring} ${ring}`} className="absolute inset-0 -rotate-90" aria-hidden>
+          <circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" className="stroke-track" />
+          <motion.circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" strokeLinecap="round" className={TONE_STROKE[tone]}
+            initial={false} animate={{ pathLength: Math.max(0.001, Math.min(1, progress)), opacity: progress > 0 ? 1 : 0 }} transition={reduce ? INSTANT : SPRING_SOFT} />
+        </svg>
+      )}
+      <span
+        aria-hidden
+        className={cn('absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 whitespace-nowrap rounded-xl border-2 border-border bg-card px-3 py-1.5 text-h3 font-black uppercase tracking-[0.04em]', TONE_TEXT[tone])}
+      >
+        {startLabel}
+        <span className="absolute left-1/2 top-full size-3 -translate-x-1/2 -translate-y-[5px] rotate-45 border-b-2 border-r-2 border-border bg-card" />
+      </span>
+      {node}
+    </motion.div>
+  );
+});
+
+/* ---------- UnitBanner ---------- */
+
+export interface UnitBannerProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
+  eyebrow: React.ReactNode;
+  title: React.ReactNode;
+  tone?: Tone;
+  onGuidebook?: () => void;
+  guidebookLabel?: string;
+}
+
+/** The unit's header on the path: a coloured slab with the section and unit (on a darker chip), the title and a guidebook key. */
+export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guidebookLabel = 'Ghid', className, ...props }: UnitBannerProps) {
+  return (
+    <header data-slot="unit-banner" className={cn('mb-1 flex items-center justify-between gap-4 rounded-2xl px-5 py-4', TONE_SURFACE[tone], className)} {...props}>
+      <div className="grid min-w-0 justify-items-start gap-1.5">
+        <p className={cn('rounded-full px-2.5 py-0.5 text-caption font-extrabold uppercase tracking-[0.08em]', tone === 'gold' ? 'bg-white/45' : 'bg-black/25')}>{eyebrow}</p>
+        <h2 className="text-h2 font-black text-current">{title}</h2>
+      </div>
+      {onGuidebook && (
+        <button
+          type="button"
+          onClick={onGuidebook}
+          className={cn(
+            'inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border-2 px-3 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate] duration-150 active:translate-y-0.5 [&_svg]:size-5',
+            tone === 'gold' ? 'border-gold-800/30 bg-white/30 hover:bg-white/45' : 'border-white/40 bg-black/25 hover:bg-black/35',
+          )}
+        >
+          <BookOpen aria-hidden />
+          <span className="max-sm:sr-only">{guidebookLabel}</span>
+        </button>
+      )}
+    </header>
+  );
+}
+
+/* ---------- LessonPopover ---------- */
+
+export interface LessonPopoverProps {
+  title: React.ReactNode;
+  /** "Nivelul 3 din 5". */
+  detail?: React.ReactNode;
+  tone?: Tone;
+  state: PathNodeState;
+  kind?: PathNodeKind;
+  onStart?: () => void;
+  startLabel?: string;
+}
+
+/** What the popover under a node says: title, "Nivelul 3 din 5", and START (or REVIEW for gold levels; a kind word for locked ones). */
+export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'lesson', onStart, startLabel }: LessonPopoverProps) {
+  const locked = state === 'locked';
+  const done = state === 'completed' || state === 'perfect';
+  const surface: Tone = done ? 'gold' : tone;
+  const action = startLabel ?? (kind === 'chest' ? 'Deschide' : done ? 'Joacă din nou' : 'Start');
+  return (
+    <div className={cn('grid w-72 gap-3 rounded-2xl p-4', locked ? 'slab-border bg-card text-foreground' : TONE_SURFACE[surface])}>
+      <div className="grid justify-items-start gap-1.5">
+        <p className={cn('text-h3 font-black', locked ? 'text-heading' : 'text-current')}>{title}</p>
+        {locked ? (
+          <p className="text-small text-muted-foreground">Termină nivelurile de dinainte și se deschide și acesta.</p>
+        ) : (
+          detail && <p className={cn('rounded-full px-2.5 py-0.5 text-small font-extrabold', surface === 'gold' ? 'bg-white/45' : 'bg-black/25')}>{detail}</p>
+        )}
+      </div>
+      {locked ? (
+        <Button disabled block leading={<Lock aria-hidden />}>Blocat</Button>
+      ) : (
+        <button type="button" onClick={onStart} className={cn('pressable inline-flex h-12 w-full items-center justify-center rounded-xl text-button font-extrabold uppercase tracking-[0.06em]', TONE_ON_WHITE_KEY[surface])}>
+          {action}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* ---------- LearningPath ---------- */
+
+export interface PathItem {
+  id: string;
+  kind?: PathNodeKind;
+  state: PathNodeState;
+  title: string;
+  crown?: boolean;
+  /** 0..1 for the current node's ring. */
+  progress?: number;
+}
+export interface LearningPathProps extends React.HTMLAttributes<HTMLDivElement> {
+  unit: { eyebrow: React.ReactNode; title: React.ReactNode; tone?: Tone };
+  items: PathItem[];
+  onStart?: (id: string) => void;
+  onGuidebook?: () => void;
+  /** Writes the popover's detail line. */
+  levelText?: (index: number, total: number) => React.ReactNode;
+}
+
+const ARROW: Record<Tone, string> = { brand: 'fill-brand-600', green: 'fill-green-600', blue: 'fill-blue-600', gold: 'fill-gold-500', purple: 'fill-purple-600', streak: 'fill-orange-600' };
+const ZIGZAG = [0, 44, 70, 44, 0, -44, -70, -44];
+
+/**
+ * The learning path: the unit banner, then a zig-zag column of nodes. Tapping a node opens its popover (title,
+ * "Nivelul 3 din 5", START); the current node bounces under its START bubble.
+ */
+export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i, n) => `Nivelul ${i} din ${n}`, className, ...props }: LearningPathProps) {
+  const tone = unit.tone ?? 'brand';
+  const [open, setOpen] = React.useState<string | null>(null);
+  const lessons = items.filter((it) => (it.kind ?? 'lesson') !== 'chest');
+  return (
+    <div data-slot="learning-path" className={cn('grid gap-6', className)} {...props}>
+      <UnitBanner eyebrow={unit.eyebrow} title={unit.title} tone={tone} onGuidebook={onGuidebook} />
+      <ol className="grid justify-items-center gap-5 pb-6">
+        {items.map((it, i) => {
+          const kind = it.kind ?? 'lesson';
+          const index = lessons.indexOf(it) + 1;
+          return (
+            <li key={it.id} className={cn('grid place-items-center', it.state === 'current' && 'mt-12')} style={{ translate: `${ZIGZAG[i % ZIGZAG.length] ?? 0}px 0` }}>
+              <PopoverPrimitive.Root open={open === it.id} onOpenChange={(o) => setOpen(o ? it.id : null)}>
+                <PopoverPrimitive.Trigger asChild>
+                  <PathNode kind={kind} state={it.state} tone={tone} label={it.title} crown={it.crown} progress={it.progress}
+                    startLabel={kind === 'chest' ? 'Deschide' : 'Start'} />
+                </PopoverPrimitive.Trigger>
+                <PopoverPrimitive.Portal>
+                  <PopoverPrimitive.Content
+                    side="bottom"
+                    sideOffset={10}
+                    collisionPadding={12}
+                    className="z-50 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-90 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
+                    onOpenAutoFocus={(e) => {
+                      // focus the card itself, not its START key (no focus ring on a key nobody pressed yet)
+                      e.preventDefault();
+                      if (e.target instanceof HTMLElement) e.target.focus();
+                    }}
+                    tabIndex={-1}
+                    aria-label={it.title}
+                  >
+                    <LessonPopover
+                      title={it.title}
+                      detail={kind === 'chest' ? 'O surpriză te așteaptă' : levelText(index, lessons.length)}
+                      tone={tone}
+                      state={it.state}
+                      kind={kind}
+                      onStart={() => { setOpen(null); onStart?.(it.id); }}
+                    />
+                    <PopoverPrimitive.Arrow width={22} height={11} className={it.state === 'locked' ? 'fill-card-edge' : ARROW[it.state === 'completed' || it.state === 'perfect' ? 'gold' : tone]} />
+                  </PopoverPrimitive.Content>
+                </PopoverPrimitive.Portal>
+              </PopoverPrimitive.Root>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

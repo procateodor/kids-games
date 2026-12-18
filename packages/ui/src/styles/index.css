@@ -1,0 +1,23 @@
+/*
+ * @poiana/ui (D-125): the design system's tokens and recipes, for Tailwind v4.
+ *
+ * - Palette: the ramps of the reference design system (Figma „Color/*” variables), under our own names. Tailwind's
+ *   default palette is reset, so only these colours exist.
+ * - Semantic tokens: light on :root, dark under `.dark` (the html element), mapped into Tailwind with @theme inline,
+ *   so `bg-card`, `text-muted-foreground`, `border-border` follow the theme.
+ * - The press: every solid control is a `pressable` with a `face-*` paint: a face, a darker edge under it (the 3D lip),
+ *   sinking onto the edge when pressed; disabled is flat and grey and never moves.
+ * - Type: Nunito (variable), the closest free match to a rounded DIN; heavy weights for headings and buttons.
+ */
+@import 'tailwindcss';
+@import '@fontsource-variable/nunito';
+/* the themes' display fonts (self-hosted; a browser downloads one only when a theme uses it) */
+@import '@fontsource-variable/quicksand';
+@import '@fontsource-variable/fredoka';
+@import '@fontsource/kalam/400.css';
+@import '@fontsource/kalam/700.css';
+@import '@fontsource-variable/baloo-2';
+@import './poiana.css';
+@import './themes.css';
+/* every class the library uses, so the runbook shows all of it (embed.css leaves the choice to the app, D-127) */
+@source '../';

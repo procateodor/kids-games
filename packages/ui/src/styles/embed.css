@@ -1,0 +1,12 @@
+/*
+ * @poiana/ui for an app with screens of its own (D-127): Tailwind's theme and utilities without its global reset, the
+ * reset scoped to [data-ui], then the library. The app adds its own `@source` lines, for its sources and for the library
+ * files it uses (no automatic detection and no scan of the whole library here, so the stylesheet carries only what the
+ * app shows, and class-like words in content files stay out) and its own fonts (the default theme needs
+ * Nunito Variable). Put `data-ui` on the element that holds a part built with the library.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import './scoped-reset.css';
+@import './poiana.css';

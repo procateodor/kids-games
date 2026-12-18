@@ -36,7 +36,12 @@ try {
   await page.evaluate(() => document.fonts.ready);
   snapshot = await page.evaluate((links) => {
     const hero = document.getElementById('welcome-title').closest('section');
-    const shell = hero.parentElement.cloneNode(false);           // the landing's root, for its custom properties
+    // The landing built on @poiana/ui (D-127) has its bar outside the hero, under the [data-landing] root: the copy
+    // takes the root (for its attributes), the bar and the hero, so nothing moves when React replaces it.
+    const root = hero.closest('[data-landing]');
+    const shell = (root ?? hero.parentElement).cloneNode(false); // the landing's root, for its custom properties
+    const bar = root?.querySelector('[data-landing-header]');
+    if (bar) shell.append(bar.cloneNode(true));
     const copy = hero.cloneNode(true);
     for (const el of copy.querySelectorAll('[data-m]')) for (const p of ['translate', 'scale', 'opacity']) el.style.removeProperty(p);
     shell.id = 'prerender';

@@ -14,6 +14,8 @@ export function resolveTheme(setting: ThemeSetting): Theme {
 export function applyTheme(setting: ThemeSetting): Theme {
   const theme = resolveTheme(setting);
   document.documentElement.setAttribute('data-theme', theme);
+  // @poiana/ui keys its dark mode on the class (D-127); high contrast has no library twin yet and stays light there
+  document.documentElement.classList.toggle('dark', theme === 'dark');
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor[theme]);
   return theme;
 }

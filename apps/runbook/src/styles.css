@@ -1,0 +1,4 @@
+@import '@poiana/ui/styles.css';
+/* the runbook's own sources */
+@source './';
+html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
