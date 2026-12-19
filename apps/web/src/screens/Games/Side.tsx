@@ -3,8 +3,8 @@ import { Link } from 'react-router';
 import { Apple, Crown, Flame, Footprints, Ruler, Trophy, Zap } from 'lucide-react';
 import { QUEST_ICON } from './QuestIcons';
 import {
-  AchievementTile, Button, ChestArt, DailyQuestCard, FlameIcon, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
-  PopoverContent, PopoverTrigger, ProgressBar, RewardDialog, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
+  AchievementTile, BoltIcon, Button, ChestArt, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
+  PopoverContent, PopoverTrigger, RewardDialog, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
 } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import {
@@ -43,7 +43,7 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
   const gems = selectGems(data, now).gems;
   return (
     <div className={cn('flex items-center justify-between gap-1', className)}>
-      <StatMenu label={`${streak.current} ${s.stats.streak}`} arrow={false}
+      <StatMenu label={`${streak.current} ${s.stats.streak}`} arrow="fill-orange-500"
         pill={<StatPill kind="streak" value={streak.current} inactive={!streak.todayDone} announce={false} />}>
         <StreakPanel {...p} />
       </StatMenu>
@@ -53,15 +53,15 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
       <StatMenu label={`${hearts.hearts} ${s.stats.hearts}`} pill={<StatPill kind="hearts" value={hearts.hearts} announce={false} />}>
         <HeartsPanel {...p} />
       </StatMenu>
-      <StatMenu label={`${goal.xpToday} ${s.stats.xp}`} pill={<StatPill kind="xp" value={goal.xpToday} inactive={goal.xpToday === 0} announce={false} />}>
-        <GoalBody {...p} />
+      <StatMenu label={`${goal.xpToday} ${s.stats.xp}`} arrow="fill-gold-500" pill={<StatPill kind="xp" value={goal.xpToday} inactive={goal.xpToday === 0} announce={false} />}>
+        <XpPanel {...p} />
       </StatMenu>
     </div>
   );
 }
 
 /** A counter as a key with its card: open on a mouse's hover (a short wait each way, so passing over does nothing), on a tap or on Enter. */
-function StatMenu({ label, pill, arrow = true, children }: { label: string; pill: ReactNode; arrow?: boolean; children: ReactNode }) {
+function StatMenu({ label, pill, arrow, children }: { label: string; pill: ReactNode; /** The arrow's fill, when the card's top is a coloured band. */ arrow?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   // opened by a mouse's hover: closing does not hand the focus back to the key (no stray focus ring)
@@ -80,14 +80,38 @@ function StatMenu({ label, pill, arrow = true, children }: { label: string; pill
         className="grid min-h-11 place-items-center rounded-xl px-2 outline-offset-2 transition-colors hover:bg-muted data-[state=open]:bg-muted">
         {pill}
       </PopoverTrigger>
-      <PopoverContent arrow={arrow} align="end" collisionPadding={12} className="w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-hidden p-0"
+      <PopoverContent arrowClassName={arrow} align="end" collisionPadding={12} className="w-[22rem] max-w-[calc(100vw-1.5rem)] p-0"
         onPointerEnter={(e) => { if (mouse(e)) window.clearTimeout(timer.current); }}
         onPointerLeave={(e) => { if (mouse(e)) later(false, 220); }}
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => { if (hovered.current) e.preventDefault(); }}>
-        {children}
+        {/* the card's corners clip its band (the arrow stays outside, pointing at the counter in the band's colour) */}
+        <div className="overflow-hidden rounded-[14px]">{children}</div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/**
+ * The streak's flame on its orange band (original art): drawn in a white outline so it stands out on the orange, with a
+ * yellow drop inside once today counts.
+ */
+function FlameOutline({ lit }: { lit: boolean }) {
+  return (
+    <svg viewBox="0 0 48 52" aria-hidden className="h-[72px] w-[66px] shrink-0">
+      <path d="M24.4 4.5c1.6 8.4 13.6 12.4 15.4 23.3C41.4 38 34 47.5 24 47.5S6.6 39.6 8.3 29.6c.9-5.3 3.8-8.4 6-10.3.5 3.8 2.3 6.4 4.6 7.4-1-9.4 1.6-16.4 5.5-22.2Z"
+        fill="none" stroke="#fff" strokeWidth="3.5" strokeLinejoin="round" />
+      <path d="M24 26.5c2.6 3.6 7 6.2 7 11a7 7 0 0 1-14 0c0-4.8 4.4-7.4 7-11Z" className={lit ? 'fill-yellow-300' : 'fill-white/45'} />
+    </svg>
+  );
+}
+
+/** The same outline for today's XP, a bolt, on the gold band. */
+function BoltOutline() {
+  return (
+    <svg viewBox="0 0 48 52" aria-hidden className="h-[72px] w-[66px] shrink-0">
+      <path d="M28.5 4 9.5 28.5h12L19 48l19.5-25.5H26.2Z" fill="#fff" fillOpacity="0.35" stroke="#fff" strokeWidth="3.5" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -104,7 +128,7 @@ function StreakPanel({ data, now, s }: Part) {
             <p className="text-h2 font-black leading-tight">{streak.current > 0 ? s.streak.title(streak.current) : s.streak.zero}</p>
             {streak.current > 0 && <p className="text-small font-bold">{streak.todayDone ? s.streak.safe : s.streak.atRisk}</p>}
           </div>
-          <FlameIcon className="size-16 shrink-0" />
+          <FlameOutline lit={streak.todayDone} />
         </div>
         <StreakWeek card={false} stateLabels={s.dayStates} days={weekDays(streak.week, s)} className="rounded-2xl bg-card p-4 text-foreground" />
       </div>
@@ -161,17 +185,49 @@ function HeartsPanel({ data, now, s }: Part) {
   );
 }
 
-/** Today's goal: the XP so far against the goal. */
-function GoalBody({ data, now, s }: Part) {
+/** Today's goal as a quest row (Duolingo's): the bolt, „Câștigă 20 XP”, and the bar that ends before its chest. */
+function GoalRow({ data, now, s, note = true }: Part & { note?: boolean }) {
   const goal = selectDailyGoal(data, now);
   return (
-    <div className="grid gap-3 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-h3 font-black text-heading">{s.goal.title}</p>
-        <span className="text-small font-extrabold text-muted-foreground tabular-nums">{goal.xpToday} / {goal.goal} XP</span>
+    <div className="grid gap-2">
+      <div className="flex items-center gap-4">
+        <BoltIcon className="size-10 shrink-0" />
+        <div className="grid min-w-0 flex-1 gap-2">
+          <p className="text-body font-extrabold leading-snug text-heading">{s.goal.earn(goal.goal)}</p>
+          <GoalBar value={goal.xpToday} max={goal.goal} label={s.goal.title} end={<ChestArt fit size={34} state={goal.met ? 'open' : 'closed'} />} />
+        </div>
       </div>
-      <ProgressBar value={Math.min(goal.xpToday, goal.goal)} max={goal.goal} tone="gold" size="lg" aria-label={s.goal.title} />
-      <p className="text-small font-bold text-muted-foreground">{goal.met ? s.goal.done : s.goal.left(goal.goal - goal.xpToday)}</p>
+      {note && <p className="text-small font-bold text-muted-foreground">{goal.met ? s.goal.done : s.goal.left(goal.goal - goal.xpToday)}</p>}
+    </div>
+  );
+}
+
+/** The daily goal's card in the panel: its title, then the goal row. */
+function GoalBody(p: Part) {
+  return (
+    <div className="grid gap-3 p-5">
+      <p className="text-h3 font-black text-heading">{p.s.goal.title}</p>
+      <GoalRow {...p} />
+    </div>
+  );
+}
+
+/** Today's XP card: a gold band with the XP so far and an outlined bolt, then today's goal. */
+function XpPanel(p: Part) {
+  const goal = selectDailyGoal(p.data, p.now);
+  return (
+    <div className="grid">
+      <div data-bright-surface="" className="flex items-start justify-between gap-4 bg-gold-500 p-5 text-night-950">
+        <div className="grid gap-1">
+          <p className="text-h2 font-black leading-tight">{p.s.pop.xpToday(goal.xpToday)}</p>
+          <p className="text-small font-bold">{goal.met ? p.s.goal.done : p.s.goal.left(goal.goal - goal.xpToday)}</p>
+        </div>
+        <BoltOutline />
+      </div>
+      <div className="grid gap-3 p-5">
+        <p className="text-h3 font-black text-heading">{p.s.goal.title}</p>
+        <GoalRow {...p} note={false} />
+      </div>
     </div>
   );
 }

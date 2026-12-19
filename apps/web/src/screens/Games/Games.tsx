@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, SearchX, Sparkles, Trophy } from 'lucide-react';
-import { Button, ProgressBar, StarIcon } from '@poiana/ui';
+import { ArrowRight, SearchX, Sparkles } from 'lucide-react';
+import { TrophyIcon } from './QuestIcons';
+import { Button, GoalBar, StarIcon } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { SNAKE_TITLE } from '@/games/snake';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
@@ -74,7 +75,7 @@ function SnakeCard({ locale, progress: p }: { locale: Locale; progress: SnakePro
       progress={{ value: p.done, max: p.total, label: s.hub.levels(p.done, p.total) }}
       facts={[
         { icon: <StarIcon />, text: s.hub.stars(p.stars, p.maxStars) },
-        { icon: <Trophy className="text-gold-600" aria-hidden />, text: s.hub.best(p.best) },
+        { icon: <TrophyIcon />, text: s.hub.best(p.best) },
       ]}
       cta={started ? s.hub.continue : s.hub.start}
     />
@@ -105,10 +106,7 @@ function GameCard({ href, title, art, tag, progress, facts, cta }: GameCardProps
       <div className="grid min-w-0 flex-1 basis-48 gap-1.5">
         <p className="text-caption font-extrabold uppercase tracking-[0.08em] text-success-text">{tag}</p>
         <h2 className="text-h3 font-black text-heading">{title}</h2>
-        <div className="flex items-center gap-2">
-          <ProgressBar value={progress.value} max={progress.max} tone="green" size="sm" aria-label={progress.label} celebrate={false} className="flex-1" />
-          <Trophy aria-hidden className="size-5 shrink-0 fill-gold-500 text-gold-600" />
-        </div>
+        <GoalBar value={progress.value} max={progress.max} tone="green" size="sm" label={progress.label} end={<TrophyIcon className="size-7" />} />
         <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-small font-extrabold text-muted-foreground">
           <li>{progress.label}</li>
           {facts.map((f) => (

@@ -91,8 +91,8 @@ export interface DailyQuestCardProps extends Omit<React.HTMLAttributes<HTMLDivEl
 }
 
 /**
- * A daily quest as a row (Duolingo's): a big icon, the title, and a gold bar with the count that runs into the reward
- * chest at its end (the bar's goal is the chest). Ready: the chest wiggles and a claim key comes under the row; claimed:
+ * A daily quest as a row (Duolingo's): a big icon, the title, and a gold bar with the count that ends square before
+ * the reward chest (the bar's goal is the chest). Ready: the chest wiggles and a claim key comes under the row; claimed:
  * the chest is open with a check. Rows sit in a card, one under another, with a line between.
  */
 export function DailyQuestCard({ icon, title, value, max, status: statusProp, onClaim, claimLabel = 'Ia recompensa', claimedLabel = 'Primită', className, ...props }: DailyQuestCardProps) {
@@ -103,18 +103,17 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
         <span className={cn('grid size-12 shrink-0 place-items-center [&_svg]:size-10', status === 'claimed' && 'opacity-70')}>{icon}</span>
         <div className="grid min-w-0 flex-1 gap-2">
           <p className={cn('text-body font-extrabold leading-snug', status === 'claimed' ? 'text-muted-foreground' : 'text-heading')}>{title}</p>
-          {/* the bar runs into the chest: the chest overlaps its end */}
-          <div className="flex items-center">
-            <QuestBar value={Math.min(value, max)} max={max} label={typeof title === 'string' ? title : 'Progresul misiunii'} />
-            <span className="relative z-10 -my-2 -ml-5 shrink-0">
-              <ChestArt size={48} state={status === 'claimed' ? 'open' : status === 'ready' ? 'ready' : 'closed'} />
+          {/* the bar ends square, a gap, then its goal: the chest */}
+          <GoalBar value={value} max={max} label={typeof title === 'string' ? title : 'Progresul misiunii'} end={
+            <span className="relative">
+              <ChestArt fit size={34} state={status === 'claimed' ? 'open' : status === 'ready' ? 'ready' : 'closed'} />
               {status === 'claimed' && (
                 <span className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-green-500 text-white ring-2 ring-card [&_svg]:size-3.5 [&_svg]:stroke-[3.5]">
                   <Check aria-hidden />
                 </span>
               )}
             </span>
-          </div>
+          } />
         </div>
       </div>
       {status === 'ready' && onClaim && (
@@ -129,22 +128,46 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
   );
 }
 
+export interface GoalBarProps {
+  value: number;
+  max: number;
+  /** The bar's accessible name (what it measures). */
+  label: string;
+  /** The fill's colour. */
+  tone?: 'gold' | 'green';
+  /** What the bar leads to, after a small gap: a chest, a trophy, a bolt. */
+  end?: React.ReactNode;
+  /** Thicker, with the count inside (default), or a slim bar without it. */
+  size?: 'md' | 'sm';
+  className?: string;
+}
+
+const GOAL_FILL = { gold: 'bg-gold-500', green: 'bg-green-500' } as const;
+
 /**
- * A quest's bar (Duolingo's): a slim grey track, a gold fill with a soft gloss, and the count in the middle, in the
- * heading colour on the track and dark ink once the gold reaches it (both readable in every theme). The count is the bar's value for screen readers.
+ * A bar towards a goal (D-128, Duolingo's): a grey track that ends square, a gap of a few pixels, then the goal's icon
+ * (a little taller than the bar, centred on it). The fill
+ * is flat with one light stripe along its top; the md bar shows the count inside, in the heading colour on the track
+ * and dark ink once the fill reaches it (readable in every theme). The count is the bar's value for screen readers.
  */
-function QuestBar({ value, max, label }: { value: number; max: number; label: string }) {
-  const pct = max > 0 ? Math.round((value / max) * 100) : 0;
+export function GoalBar({ value, max, label, tone = 'gold', end, size = 'md', className }: GoalBarProps) {
+  const v = Math.max(0, Math.min(value, max));
+  const pct = max > 0 ? (v / max) * 100 : 0;
+  const md = size === 'md';
   return (
-    <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-valuetext={`${value} / ${max}`} aria-label={label}
-      data-slot="quest-bar" className="relative h-5 min-w-0 flex-1 overflow-hidden rounded-full bg-track">
-      <div className="relative h-full rounded-full bg-gold-500 transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }}>
-        {pct > 6 && <span aria-hidden className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" />}
+    <div data-slot="goal-bar" className={cn('flex min-w-0 items-center gap-1.5', className)}>
+      <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={v} aria-valuetext={`${v} / ${max}`} aria-label={label}
+        className={cn('relative min-w-0 flex-1 overflow-hidden rounded-l-full bg-track', md ? 'h-5' : 'h-3')}>
+        <div className={cn('relative h-full rounded-l-full transition-[width] duration-500 ease-out', GOAL_FILL[tone])} style={{ width: `${pct}%` }}>
+          {pct > 8 && <span aria-hidden className={cn('absolute left-2 right-1 rounded-full bg-white/35', md ? 'top-1 h-1.5' : 'top-0.5 h-1')} />}
+        </div>
+        {md && (
+          <span aria-hidden className={cn('absolute inset-0 grid place-items-center text-caption font-black tabular-nums', pct >= 50 ? 'text-night-950' : 'text-heading')}>
+            {v} / {max}
+          </span>
+        )}
       </div>
-      <span aria-hidden className={cn('absolute inset-0 grid place-items-center pr-4 text-caption font-black tabular-nums',
-        pct >= 50 ? 'text-night-950' : 'text-heading')}>
-        {value} / {max}
-      </span>
+      {end && <span aria-hidden className="grid shrink-0 place-items-center">{end}</span>}
     </div>
   );
 }

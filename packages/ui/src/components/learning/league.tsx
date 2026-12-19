@@ -187,22 +187,27 @@ export interface LeagueTableProps extends Omit<React.HTMLAttributes<HTMLDivEleme
 
 const AVATAR_TONES = ['bg-green-500', 'bg-blue-500', 'bg-orange-500', 'bg-purple-500', 'bg-red-500', 'bg-gold-500'];
 /** The first three places' medals: face, rim and number. */
+/** Each medal's flat colours: its ribbon, a lighter ring, the face, the lip below, and the number. */
 const MEDAL = [
-  { face: '#FFC800', rim: '#E0A800', ink: '#8A5A00' },
-  { face: '#D5DDE6', rim: '#AEB9C6', ink: '#4F5B69' },
-  { face: '#EBA36A', rim: '#C97F45', ink: '#6B3613' },
+  { ribbon: '#FF9600', ring: '#FFDC45', face: '#FFC800', edge: '#E0A600', ink: '#8A5A00' },
+  { ribbon: '#8FA3B8', ring: '#E6ECF2', face: '#CBD5DF', edge: '#A7B6C4', ink: '#4F5B69' },
+  { ribbon: '#B5632B', ring: '#F2B886', face: '#E09A5E', edge: '#B87640', ink: '#6B3613' },
 ];
 
-/** A medal on a ribbon for the first three places (its number for screen readers is the row's own). */
+/**
+ * A medal for the first three places (original art, D-128): flat and round, two soft ribbon tails, a lighter ring
+ * round the face, a darker lip below it and the place in the medal's deep shade (its number for screen readers is the
+ * row's own).
+ */
 function Medal({ place }: { place: number }) {
   const m = MEDAL[place - 1]!;
   return (
-    <svg viewBox="0 0 32 36" aria-hidden className="h-11 w-10 shrink-0">
-      <path d="M9 20 6 34l5-3 4 4 2-13Zm14 0 3 14-5-3-4 4-2-13Z" fill={m.rim} />
-      <circle cx="16" cy="14" r="12" fill={m.rim} />
-      <circle cx="16" cy="13" r="10" fill={m.face} />
-      <path d="M8 9a10 10 0 0 1 8-6" stroke="#fff" strokeOpacity={0.6} strokeWidth={2.5} strokeLinecap="round" fill="none" />
-      <text x="16" y="17.5" textAnchor="middle" fontSize="12" fontWeight="900" fill={m.ink}>{place}</text>
+    <svg viewBox="0 0 32 38" aria-hidden className="h-11 w-10 shrink-0">
+      <path d="M12 22 9.5 33.5M20 22l2.5 11.5" stroke={m.ribbon} strokeWidth={6} strokeLinecap="round" />
+      <circle cx="16" cy="16.5" r="12" fill={m.edge} />
+      <circle cx="16" cy="14.5" r="12" fill={m.ring} />
+      <circle cx="16" cy="14.5" r="9" fill={m.face} />
+      <text x="16" y="19" textAnchor="middle" fontSize="12.5" fontWeight="900" fill={m.ink}>{place}</text>
     </svg>
   );
 }

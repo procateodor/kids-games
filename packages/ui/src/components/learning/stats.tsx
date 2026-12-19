@@ -194,33 +194,20 @@ export function StreakWeek({ days, message, hint, card = true, stateLabels = DAY
       <ol className="grid grid-cols-7">
         {days.map((day, i) => {
           const played = isPlayed(day);
-          const joinLeft = played && isPlayed(days[i - 1]);
-          const joinRight = played && isPlayed(days[i + 1]);
           const today = day.state === 'today' || day.state === 'today-played';
+          // Duolingo's week: a letter over a plain circle; a day played is orange with a check, every other day grey
           return (
             <li key={i} className="grid justify-items-center gap-1.5" aria-current={today ? 'date' : undefined}>
-              <span aria-hidden className={cn('text-caption font-extrabold', today ? 'text-orange-600 dark:text-orange-500' : 'text-muted-foreground')}>{day.label}</span>
-              <span className="relative grid h-9 w-full place-items-center">
-                {joinLeft && <span aria-hidden className="absolute left-0 right-1/2 top-1/2 h-7 -translate-y-1/2 bg-orange-50 dark:bg-orange-500/20" />}
-                {joinRight && <span aria-hidden className="absolute left-1/2 right-0 top-1/2 h-7 -translate-y-1/2 bg-orange-50 dark:bg-orange-500/20" />}
-                <motion.span
-                  aria-hidden
-                  className={cn(
-                    'relative grid size-8 place-items-center rounded-full sm:size-9',
-                    played && 'bg-orange-500 text-white [&_svg]:size-4 sm:[&_svg]:size-5 [&_svg]:stroke-[3.5]',
-                    day.state === 'today-played' && 'outline-[3px] outline-offset-2 outline-orange-300',
-                    day.state === 'today' && 'border-[3px] border-dashed border-orange-500 bg-card',
-                    day.state === 'not-played' && 'bg-track',
-                    day.state === 'future' && 'border-2 border-border bg-card',
-                  )}
-                  initial={played && !reduce ? { scale: 0.4, opacity: 0 } : false}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={reduce ? INSTANT : { ...SPRING_POP, delay: i * 0.05 }}
-                >
-                  {played && <Check aria-hidden />}
-                  {day.state === 'not-played' && <span className="size-2 rounded-full bg-border-strong" />}
-                </motion.span>
-              </span>
+              <span aria-hidden className={cn('text-caption font-black', today ? 'text-orange-600 dark:text-orange-500' : 'text-muted-foreground')}>{day.label}</span>
+              <motion.span
+                aria-hidden
+                className={cn('grid size-8 place-items-center rounded-full sm:size-9', played ? 'bg-orange-500 text-white [&_svg]:size-4 sm:[&_svg]:size-5 [&_svg]:stroke-[3.5]' : 'bg-track')}
+                initial={played && !reduce ? { scale: 0.4, opacity: 0 } : false}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={reduce ? INSTANT : { ...SPRING_POP, delay: i * 0.05 }}
+              >
+                {played && <Check aria-hidden />}
+              </motion.span>
               <span className="sr-only">{day.name ?? day.label}: {stateLabels[day.state]}</span>
             </li>
           );

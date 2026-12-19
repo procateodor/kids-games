@@ -15,7 +15,7 @@ const SIZES = [32, 48, 64, 96, 160, 240] as const;
 function Cast() {
   return (
     <Section id="characters-cast" title="Cast"
-      description="Original characters drawn in code as crisp vector toys: soft rounded bodies with a darker crescent along the bottom and a gentle highlight, one-piece paws and flippers (never human arms), big eyes (a white ringed in the body's shade, a dark pupil with two catchlights that glances about when idle) and a soft contact shadow. The three friends of the games, then four buddies for rewards, quests and empty states. They keep their colours in every theme and in dark mode.">
+      description="Original characters drawn in code, flat and simple: rounded bodies in flat colour with one darker crescent along the bottom, no outlines, no gloss and no texture, one-piece paws and flippers (never human arms), big eyes (a plain white and a dark pupil with one catchlight that glances about when idle) and a flat ground shadow. The three friends of the games, then four buddies for rewards, quests and empty states. They keep their colours in every theme and in dark mode.">
       <Demo label="The friends" note="idle: breathing and blinking" className="grid gap-4 sm:grid-cols-3">
         {FRIENDS.map((who) => <Lineup key={who} who={who} />)}
       </Demo>

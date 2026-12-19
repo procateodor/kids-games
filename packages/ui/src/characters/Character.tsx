@@ -1,7 +1,6 @@
 import * as React from 'react';
 import { motion, useAnimationControls, useInView, useReducedMotion, type MotionStyle, type Transition } from 'motion/react';
 import { cn } from '../lib/cn';
-import feltUrl from './felt.webp';
 import { CAST } from './cast';
 import { Cheeks, Eyes, MouthShape, eyesOpen } from './face';
 import { Effects } from './fx';
@@ -166,15 +165,6 @@ function Feet({ feet, color, accent }: { feet: CharacterSpec['feet']; color: str
   return <>{one(l, 'l')}{one(r, 'r')}</>;
 }
 
-/** A soft contact shadow under the feet (darker in the middle, fading out). */
-function GroundFilter({ id }: { id: string }) {
-  return (
-    <filter id={id} x="-30%" y="-200%" width="160%" height="500%">
-      <feGaussianBlur stdDeviation="2.2" />
-    </filter>
-  );
-}
-
 const BLINK_OFFSET: Record<CharacterId, number> = { tup: 0, martinel: 1.3, ilinca: 0.6, oac: 2.1, mimi: 0.9, nori: 1.7, sori: 2.6 };
 
 /**
@@ -214,10 +204,7 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
   const posed: Expression = def.forceExpression ? def.expression : (expression ?? def.expression);
   const face: Expression = beaming && !def.forceExpression ? 'excited' : posed;
   const rawId = React.useId();
-  const filterId = `clay-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const rigId = `${filterId}-rig`;
-  // below 64 px the felt would only read as noise
-  const finish = size >= 64;
+  const rigId = `rig-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   // limbs share the body's colour, so the fused silhouette reads as one moulded shape
   const armColor = spec.colors.body;
   const blink = animated && eyesOpen(face);
@@ -250,35 +237,17 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
       style={style}
       {...props}
     >
-      <defs>
-        <GroundFilter id={`${filterId}-ground`} />
-        <radialGradient id={`${filterId}-vol`} gradientUnits="userSpaceOnUse" cx="46" cy="50" r="66">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.7" />
-          <stop offset="0.42" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="0.5" stopColor="#000000" stopOpacity="0" />
-          <stop offset="1" stopColor="#000000" stopOpacity="0.55" />
-        </radialGradient>
-        <mask id={`${filterId}-mask`} maskUnits="userSpaceOnUse" x="-20" y="-20" width="160" height="160" style={{ maskType: 'alpha' }}>
-          <use href={`#${rigId}`} />
-        </mask>
-        <pattern id={`${filterId}-felt`} patternUnits="userSpaceOnUse" width="44" height="44">
-          <image href={feltUrl} width="44" height="44" />
-        </pattern>
-      </defs>
       {shadow && (
         <motion.g style={pivot([60, 109])} initial={false} animate={hopShadow}>
           {R('shadow', [60, 110], (
-            <g filter={`url(#${filterId}-ground)`}>
-              <ellipse cx={60} cy={109} rx={31} ry={5} className="fill-black/10 dark:fill-black/40" />
-              <ellipse cx={60} cy={108.5} rx={20} ry={3} className="fill-black/15 dark:fill-black/45" />
-            </g>
+            <ellipse cx={60} cy={109} rx={27} ry={4.5} className="fill-black/10 dark:fill-black/35" />
           ))}
         </motion.g>
       )}
       <motion.g style={pivot([60, 108])} initial={false} animate={hop}>
       {R('root', [60, 72], (
         <g>
-          {/* the character, pure vector; the finish below is masked to a live copy of it */}
+          {/* the character: flat colour, one flat shade along the bottom of each part, no outlines (D-128) */}
           <g id={rigId} transform={flip ? 'translate(120 0) scale(-1 1)' : undefined}>
             <Feet feet={spec.feet} color={spec.colors.body} accent={accent} />
             {R('torso', [60, 106], (
@@ -312,19 +281,6 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
               </>
             ))}
           </g>
-          {/* the finish: one soft light and one felt texture over the whole silhouette, so body, limbs and ears read as
-              one plush toy (no per-part shading seams). Vector paints and blend modes only, no filters: as sharp moving as still */}
-          {finish && (
-            <>
-              {/* a mask isolates its group, so each blend sits on its own masked group and blends with the character */}
-              <g mask={`url(#${filterId}-mask)`} pointerEvents="none" style={{ mixBlendMode: 'soft-light' }}>
-                <rect x={-10} y={-10} width={140} height={140} fill={`url(#${filterId}-vol)`} />
-              </g>
-              <g mask={`url(#${filterId}-mask)`} pointerEvents="none" opacity={0.75} style={{ mixBlendMode: 'overlay' }}>
-                <rect x={-10} y={-10} width={140} height={140} fill={`url(#${filterId}-felt)`} />
-              </g>
-            </>
-          )}
         </g>
       ))}
       </motion.g>

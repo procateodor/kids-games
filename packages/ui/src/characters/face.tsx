@@ -5,8 +5,7 @@ import type { Mouth } from './poses';
 import { INK, WHITE, c } from './paint';
 
 /*
- * The face: big eyes (a white eye ringed in the body's shade, a dark pupil looking a little inward, a large and a small
- * catchlight; or goggle eyes: a white ball with a dot), brows only when they say something (sad, surprised), and a mouth
+ * The face: big eyes (a plain white eye, a dark pupil looking a little inward with one catchlight; or goggle eyes: a white ball with a dot), brows only when they say something (sad, surprised), and a mouth
  * drawn from a handful of shapes. Sizes scale from the spec's eye size and mouth width.
  */
 
@@ -24,8 +23,8 @@ const EYES: Record<Expression, readonly [EyeState, EyeState]> = {
 /** Whether the face's eyes are open (and so can blink). */
 export const eyesOpen = (e: Expression) => EYES[e].every((s) => s !== 'arc' && s !== 'shut');
 
-function Eye({ x, y, r, state, side, goggle, lid, ring, look, glance }: {
-  x: number; y: number; r: number; state: EyeState; side: 'l' | 'r'; goggle: boolean; lid: string; ring: string;
+function Eye({ x, y, r, state, side, goggle, lid, look, glance }: {
+  x: number; y: number; r: number; state: EyeState; side: 'l' | 'r'; goggle: boolean; lid: string;
   /** Where the pupils look (rig units), and whether they glance about when the pose looks nowhere in particular. */
   look: readonly [number, number]; glance: boolean;
 }) {
@@ -60,11 +59,10 @@ function Eye({ x, y, r, state, side, goggle, lid, ring, look, glance }: {
     const py = y + (state === 'sad' ? r * 0.45 : r * 0.12);
     shape = (
       <>
-        <ellipse cx={x} cy={y} rx={wx} ry={wy} fill={WHITE} stroke={ring} strokeWidth={Math.max(1, r * 0.22)} />
+        <ellipse cx={x} cy={y} rx={wx} ry={wy} fill={WHITE} />
         <Pupils look={look} glance={glance}>
           <ellipse cx={px} cy={py} rx={pr} ry={pr * 1.08} fill={INK} />
-          <circle cx={px + pr * 0.36} cy={py - pr * 0.42} r={pr * (state === 'big' ? 0.44 : 0.38)} fill={WHITE} />
-          <circle cx={px - pr * 0.34} cy={py + pr * 0.4} r={pr * 0.17} fill={WHITE} />
+          <circle cx={px + pr * 0.34} cy={py - pr * 0.4} r={pr * (state === 'big' ? 0.36 : 0.3)} fill={WHITE} />
         </Pupils>
       </>
     );
@@ -110,8 +108,8 @@ export function Eyes({ spec, expression, look = [0, 0], glance = false }: { spec
   const goggle = style === 'goggle';
   return (
     <>
-      <Eye x={l[0]} y={l[1]} r={size} state={sl} side="l" goggle={goggle} lid={spec.colors.body} ring={spec.colors.shade} look={look} glance={glance} />
-      <Eye x={r[0]} y={r[1]} r={size} state={sr} side="r" goggle={goggle} lid={spec.colors.body} ring={spec.colors.shade} look={look} glance={glance} />
+      <Eye x={l[0]} y={l[1]} r={size} state={sl} side="l" goggle={goggle} lid={spec.colors.body} look={look} glance={glance} />
+      <Eye x={r[0]} y={r[1]} r={size} state={sr} side="r" goggle={goggle} lid={spec.colors.body} look={look} glance={glance} />
     </>
   );
 }

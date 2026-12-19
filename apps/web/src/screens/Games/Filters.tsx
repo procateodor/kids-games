@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router';
-import { Brain, Calculator, Leaf, LayoutGrid, BookOpen } from 'lucide-react';
-import { Character, ToggleGroup, ToggleGroupItem } from '@poiana/ui';
+import { useState } from 'react';
+import { Brain, Calculator, Leaf, BookOpen, SlidersHorizontal } from 'lucide-react';
+import { Button, Character, Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle, ToggleGroup, ToggleGroupItem } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GAMES_STRINGS } from './strings';
 
@@ -45,25 +46,46 @@ export function matches(meta: GameMeta, f: GameFilters): boolean {
 }
 
 /**
- * Narrow the games (D-128, after the old library's strip): the age as a choice of three (all, 3–6 with Țup, 7–10 with
- * Martinel) and the domain as a row of keys. Each is one choice or none; changes apply at once.
+ * Narrow the games (D-128, after the old library's strip): the age in view, as a choice of three (all, 3–6 with Țup,
+ * 7–10 with Martinel), and „Mai multe filtre” (with how many are on) opening a drawer with the domains. Each is one
+ * choice or none; changes apply at once, and the drawer's own key shows the games.
  */
 export function GameFilterBar({ locale, value, onChange }: { locale: Locale; value: GameFilters; onChange(f: GameFilters): void }) {
   const s = GAMES_STRINGS[locale].filters;
+  const [open, setOpen] = useState(false);
+  const more = value.domain ? 1 : 0;
   return (
-    <div className="grid gap-3">
+    <div className="flex flex-wrap items-center gap-2">
       <ToggleGroup type="single" size="md" aria-label={s.age} value={value.age ?? 'all'}
         onValueChange={(v) => v && onChange({ ...value, age: v === 'all' ? null : (v as AgeBand) })}>
-        <ToggleGroupItem value="all" icon={<LayoutGrid aria-hidden />}>{s.allAges}</ToggleGroupItem>
+        <ToggleGroupItem value="all">{s.allAges}</ToggleGroupItem>
         <ToggleGroupItem value="3-6" icon={<Character who="tup" size={36} motion={false} shadow={false} className="-my-2 -ml-1 size-9!" />}>{s.ages['3-6']}</ToggleGroupItem>
         <ToggleGroupItem value="7-10" icon={<Character who="martinel" size={36} motion={false} shadow={false} className="-my-2 -ml-1 size-9!" />}>{s.ages['7-10']}</ToggleGroupItem>
       </ToggleGroup>
-      <ToggleGroup type="single" size="sm" aria-label={s.domain} value={value.domain ?? ''}
-        onValueChange={(v) => onChange({ ...value, domain: (v || null) as Domain | null })}>
-        {DOMAINS.map((d) => (
-          <ToggleGroupItem key={d} value={d} icon={DOMAIN_ICON[d]}>{s.domains[d]}</ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <Button variant="quiet" aria-haspopup="dialog" leading={<SlidersHorizontal aria-hidden />} onClick={() => setOpen(true)}>
+        {s.more}
+        {/* the count is part of the name („Mai multe filtre 1”), as it reads */}
+        {more > 0 && ' '}
+        {more > 0 && <span className="grid size-6 place-items-center rounded-full bg-info-text text-caption font-black text-white dark:text-night-950">{more}</span>}
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent closeLabel={s.close}>
+          <SheetHeader><SheetTitle>{s.title}</SheetTitle></SheetHeader>
+          <SheetBody className="grid content-start gap-3">
+            <h3 className="text-h3 font-black text-heading">{s.domain}</h3>
+            <ToggleGroup type="single" size="md" aria-label={s.domain} value={value.domain ?? ''} className="grid grid-cols-2"
+              onValueChange={(v) => onChange({ ...value, domain: (v || null) as Domain | null })}>
+              {DOMAINS.map((d) => (
+                <ToggleGroupItem key={d} value={d} icon={DOMAIN_ICON[d]} className="justify-start">{s.domains[d]}</ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </SheetBody>
+          <SheetFooter className="grid gap-2">
+            <Button block onClick={() => setOpen(false)}>{s.show}</Button>
+            {more > 0 && <Button block variant="ghost" onClick={() => onChange({ ...value, domain: null })}>{s.clear}</Button>}
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

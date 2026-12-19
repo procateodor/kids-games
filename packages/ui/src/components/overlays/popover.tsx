@@ -16,11 +16,11 @@ export const PopoverClose = PopoverPrimitive.Close;
 export const floatingCardClass = 'z-50 w-72 rounded-2xl border-2 border-border bg-card p-4 text-small text-foreground outline-none';
 
 /** An arrow that continues the card's hairline (it overlaps the border by 2 px so the two read as one shape). */
-export function FloatingArrow({ as: Arrow }: { as: React.ElementType }) {
+export function FloatingArrow({ as: Arrow, className }: { as: React.ElementType; className?: string }) {
   return (
     <Arrow asChild width={22} height={11}>
       <svg viewBox="0 0 22 11" className="-mt-[2px] block overflow-visible" aria-hidden>
-        <path d="M0 0 L11 11 L22 0" className="fill-card stroke-border" strokeWidth={2} strokeLinejoin="round" />
+        <path d="M0 0 L11 11 L22 0" className={cn('fill-card stroke-border', className)} strokeWidth={2} strokeLinejoin="round" />
       </svg>
     </Arrow>
   );
@@ -52,19 +52,21 @@ export function PopoverStatic({ side = 'bottom', arrow = true, className, childr
 export interface PopoverContentProps extends React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content> {
   /** Draw the arrow (default true). */
   arrow?: boolean;
+  /** The arrow's fill when the card's edge by the trigger is coloured (a band at its top), e.g. `fill-orange-500`. */
+  arrowClassName?: string;
   /** Portal to the body (default true); false renders in place. */
   portal?: boolean;
 }
 
 export const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(function PopoverContent(
-  { className, sideOffset = 8, arrow = true, portal = true, children, ...props },
+  { className, sideOffset = 8, arrow = true, arrowClassName, portal = true, children, ...props },
   ref,
 ) {
   const content = (
     <PopoverPrimitive.Content ref={ref} data-slot="popover-content" sideOffset={sideOffset}
       className={cn(floatingCardClass, floatingMotion, className)} {...props}>
       {children}
-      {arrow && <FloatingArrow as={PopoverPrimitive.Arrow} />}
+      {arrow && <FloatingArrow as={PopoverPrimitive.Arrow} className={arrowClassName} />}
     </PopoverPrimitive.Content>
   );
   return portal ? <PopoverPrimitive.Portal>{content}</PopoverPrimitive.Portal> : content;

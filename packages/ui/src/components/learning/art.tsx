@@ -37,7 +37,7 @@ export function Sheen({ clip, width, height, delay = 0 }: { clip: string; width:
 type IconProps = React.SVGProps<SVGSVGElement> & { title?: string };
 function Svg({ title, className, children, ...props }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden={title ? undefined : true} role={title ? 'img' : undefined} className={cn('size-6 shrink-0', className)} {...props}>
+    <svg viewBox="0 0 24 24" aria-hidden={title ? undefined : true} role={title ? 'img' : undefined} className={cn('size-6 shrink-0 overflow-visible', className)} {...props}>
       {title && <title>{title}</title>}
       {children}
     </svg>
@@ -45,10 +45,21 @@ function Svg({ title, className, children, ...props }: IconProps) {
 }
 
 /*
- * The stat icons are small stickers in one recipe: a darker edge under the shape (it stands off the page), the face, a
+ * The stat icons are small stickers in one recipe: a white border round the whole sticker (so it reads on any
+ * background, a dark page or a coloured band), a darker edge under the shape (it stands off the page), the face, a
  * lighter facet, and a white gloss streak.
  */
 const EDGE = 'translate(0 1.3)';
+
+/** The sticker's white border: the shape and its edge, drawn wider in white behind them. */
+function Border({ d }: { d: string }) {
+  return (
+    <g fill="#fff" stroke="#fff" strokeWidth={3.4} strokeLinejoin="round" strokeLinecap="round">
+      <path d={d} />
+      <path d={d} transform={EDGE} />
+    </g>
+  );
+}
 const FLAME = 'M12.2 1.8c.4 3.6 4.9 5.6 5.9 9.8 1 4.3-1.8 9.9-6.1 9.9-4.1 0-6.9-3.6-6.1-8 .4-2.1 1.6-3.2 2.4-4 .2 1.7 1 2.8 2 3.2-.6-4.2.7-8.1 1.9-10.9z';
 const GEM = 'M6.6 3.2h10.8l4.1 5.8L12 20.6 2.5 9z';
 const HEART = 'M12 20.6s-9-5.4-9-11.6C3 5.8 5.5 3.6 8.3 3.6c1.6 0 2.9.8 3.7 2 .8-1.2 2.1-2 3.7-2 2.8 0 5.3 2.2 5.3 5.4 0 6.2-9 11.6-9 11.6z';
@@ -58,6 +69,7 @@ const BOLT = 'M13.8 1.8 4.6 13h6.1l-1.3 8.2 9.4-11.4h-6.2z';
 export function FlameIcon(props: IconProps) {
   return (
     <Svg {...props}>
+      <Border d={FLAME} />
       <path className="fill-orange-700" d={FLAME} transform={EDGE} />
       <path className="fill-orange-500" d={FLAME} />
       <path className="fill-yellow-300" d="M12 21.2c-2.1 0-3.5-1.5-3.3-3.7.2-1.9 1.7-2.8 2.4-4.2 1 1.6 3.8 2.7 4 4.8.2 1.8-1 3.1-3.1 3.1z" />
@@ -69,6 +81,7 @@ export function FlameIcon(props: IconProps) {
 export function GemIcon(props: IconProps) {
   return (
     <Svg {...props}>
+      <Border d={GEM} />
       <path className="fill-blue-800" d={GEM} transform={EDGE} />
       <path className="fill-blue-500" d={GEM} />
       <path className="fill-blue-300" d="M6.6 3.2h10.8l4.1 5.8H2.5z" />
@@ -81,6 +94,7 @@ export function GemIcon(props: IconProps) {
 export function HeartIcon(props: IconProps) {
   return (
     <Svg {...props}>
+      <Border d={HEART} />
       <path className="fill-red-700" d={HEART} transform={EDGE} />
       <path className="fill-red-500" d={HEART} />
       <path className="fill-pink-500" d="M12 20.6s-9-5.4-9-11.6c0-.6.1-1.1.2-1.6 1.6 5.6 8.8 10 8.8 10s7.2-4.4 8.8-10c.1.5.2 1 .2 1.6 0 6.2-9 11.6-9 11.6z" />
@@ -92,6 +106,7 @@ export function HeartIcon(props: IconProps) {
 export function BoltIcon(props: IconProps) {
   return (
     <Svg {...props}>
+      <Border d={BOLT} />
       <path className="fill-gold-700" d={BOLT} transform={EDGE} />
       <path className="fill-gold-500" d={BOLT} />
       <path className="fill-yellow-300" d="M12.6 4.2 7.4 10.8h3.2z" />
@@ -102,6 +117,7 @@ export function BoltIcon(props: IconProps) {
 export function StarIcon({ empty = false, ...props }: IconProps & { empty?: boolean }) {
   return (
     <Svg {...props}>
+      {!empty && <path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4 6.3-.9z" fill="#fff" stroke="#fff" strokeWidth={5.4} strokeLinejoin="round" />}
       <path
         className={empty ? 'fill-track stroke-track' : 'fill-gold-500 stroke-gold-500'}
         strokeWidth="2.2"
@@ -136,10 +152,18 @@ export interface ChestArtProps extends Omit<React.SVGProps<SVGSVGElement>, 'ref'
   size?: number;
   /** Greyed out: a chest further along the path. */
   muted?: boolean;
+  /**
+   * Draw the box tight round the chest (no room kept for its rays), for an icon beside other things, as at the end of
+   * a bar: `size` is then its width. Rays and an open lid still show, outside the box.
+   */
+  fit?: boolean;
 }
 
-/** The treasure chest: wood and gold bands; `ready` wiggles in a slow halo, `opening` bounces the lid in a burst of sparkles. */
-export function ChestArt({ state = 'closed', size = 64, muted = false, className, ...props }: ChestArtProps) {
+/** The chest's flat colours. */
+const CHEST = { wood: '#C9803F', edge: '#A1602A', strap: '#F2C886', lock: '#FFC800', inside: '#5E3414' };
+
+/** The treasure chest: flat wood with tan straps and a gold lock; `ready` wiggles in a slow halo, `opening` bounces the lid in a burst of sparkles. */
+export function ChestArt({ state = 'closed', size = 64, muted = false, fit = false, className, ...props }: ChestArtProps) {
   const reduce = useReducedMotion();
   const lifted = state === 'open' || state === 'opening';
   const lid = lifted ? { y: -9, rotate: -14 } : { y: 0, rotate: 0 };
@@ -149,9 +173,9 @@ export function ChestArt({ state = 'closed', size = 64, muted = false, className
   const lidAnimate = state === 'opening' && !reduce ? { y: [0, -17, -6, -9], rotate: [0, -24, -9, -14] } : lid;
   return (
     <svg
-      viewBox="-4 -6 72 72"
+      viewBox={fit ? '7 11 50 47' : '-4 -6 72 72'}
       width={size}
-      height={size}
+      height={fit ? Math.round((size * 47) / 50) : size}
       aria-hidden
       className={cn('shrink-0 overflow-visible', muted && 'opacity-60 grayscale', className)}
       {...props}
@@ -172,32 +196,25 @@ export function ChestArt({ state = 'closed', size = 64, muted = false, className
         transition={state === 'ready' && !reduce ? { duration: 0.9, repeat: Infinity, repeatDelay: 1.3, ease: 'easeInOut' } : { duration: 0.2 }}
         style={{ originX: '50%', originY: '100%' }}
       >
-        {lifted && (
-          <>
-            <ellipse cx="32" cy="27" rx="20" ry="7" className="fill-gold-200" opacity="0.9" />
-            <rect x="10" y="27" width="44" height="7" rx="2" className="fill-gold-800" />
-          </>
-        )}
-        {/* the body */}
-        <rect x="8" y="31" width="48" height="25" rx="4" className="fill-gold-700 stroke-gold-800" strokeWidth="1.5" />
-        <rect x="8.75" y="41" width="46.5" height="2" className="fill-gold-800" opacity="0.45" />
-        <path d="M8.75 49h46.5v3.5a2.75 2.75 0 0 1-2.75 2.75h-41a2.75 2.75 0 0 1-2.75-2.75z" className="fill-gold-800" opacity="0.6" />
-        <rect x="13" y="31" width="5" height="24.5" className="fill-gold-500" />
-        <rect x="46" y="31" width="5" height="24.5" className="fill-gold-500" />
-        {!lifted && (
-          <>
-            <rect x="27" y="32" width="10" height="11" rx="2.5" className="fill-gold-500 stroke-gold-600" strokeWidth="1" />
-            <circle cx="32" cy="36.5" r="1.6" className="fill-gold-800" />
-            <rect x="31.2" y="37" width="1.6" height="3.5" rx="0.8" className="fill-gold-800" />
-          </>
-        )}
+        {/* flat and clean (D-128): wood with a darker lip below, two tan straps, a gold lock, one band of light */}
+        {lifted && <rect x="10" y="26" width="44" height="8" rx="3" fill={CHEST.inside} />}
+        <rect x="8" y="35" width="48" height="22" rx="5" fill={CHEST.edge} />
+        <rect x="8" y="32" width="48" height="22" rx="5" fill={CHEST.wood} />
+        <rect x="15" y="32" width="5" height="22" fill={CHEST.strap} />
+        <rect x="44" y="32" width="5" height="22" fill={CHEST.strap} />
+        <rect x="8" y="32" width="48" height="3" fill={CHEST.edge} opacity={0.5} />
         {/* the lid, hinged at its back-left corner */}
         <motion.g initial={false} animate={lidAnimate} transition={lidTransition} style={{ originX: '0%', originY: '100%' }}>
-          <path d="M8 31V22c0-7 5-11 12-11h24c7 0 12 4 12 11v9z" className="fill-gold-700 stroke-gold-800" strokeWidth="1.5" strokeLinejoin="round" />
-          <path d="M12.5 20.5c0-3.6 2.8-5.7 7-5.7h25c4.2 0 7 2.1 7 5.7" className="fill-none stroke-bronze-500" strokeWidth="2.4" strokeLinecap="round" />
-          <rect x="13" y="11.6" width="5" height="19.4" className="fill-gold-500" />
-          <rect x="46" y="11.6" width="5" height="19.4" className="fill-gold-500" />
-          <rect x="28" y="26" width="8" height="7" rx="2" className="fill-gold-500 stroke-gold-600" strokeWidth="1" />
+          <path d="M8 32V23a11 11 0 0 1 11-11h26a11 11 0 0 1 11 11v9Z" fill={CHEST.wood} />
+          <path d="M15 12.9V32h5V12h-1.2c-1.4 0-2.7.3-3.8.9ZM44 12v20h5V12.9a9 9 0 0 0-3.8-.9Z" fill={CHEST.strap} />
+          <path d="M13 22a7 7 0 0 1 7-6h24a7 7 0 0 1 4 1.3" fill="none" stroke="#fff" strokeOpacity={0.3} strokeWidth={3} strokeLinecap="round" />
+          {!lifted && (
+            <>
+              <rect x="27" y="26" width="10" height="12" rx="3" fill={CHEST.lock} />
+              <circle cx="32" cy="30.6" r="1.7" fill={CHEST.edge} />
+              <rect x="31.2" y="31" width="1.6" height="4" rx="0.8" fill={CHEST.edge} />
+            </>
+          )}
         </motion.g>
       </motion.g>
       {state === 'opening' && !reduce && (

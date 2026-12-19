@@ -40,8 +40,15 @@ test('the filters narrow the games, live in the address, and an empty choice off
   await page.getByRole('radiogroup', { name: 'Vârstă' }).getByRole('radio', { name: '3–6 ani' }).click();
   await expect(page).toHaveURL(/varsta=3-6/);
   await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeVisible();
-  await page.getByRole('radiogroup', { name: 'Domeniu' }).getByRole('radio', { name: 'Matematică' }).click();
+  // the domains wait in a drawer behind „Mai multe filtre”
+  await page.getByRole('button', { name: 'Mai multe filtre' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Filtre' });
+  await drawer.getByRole('radiogroup', { name: 'Domeniu' }).getByRole('radio', { name: 'Matematică' }).click();
   await expect(page).toHaveURL(/domeniu=matematica/);
+  expect(await axe(page)).toEqual([]);
+  await drawer.getByRole('button', { name: 'Arată jocurile' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Mai multe filtre 1' })).toBeVisible();
   await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeHidden();
   await expect(list.getByRole('heading', { name: 'Încă nu avem un joc aici' })).toBeVisible();
   expect(await axe(page)).toEqual([]);

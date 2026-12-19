@@ -16,6 +16,7 @@ export interface GamesStrings {
   filters: {
     age: string; allAges: string; ages: Record<'3-6' | '7-10', string>; domain: string;
     domains: Record<'logic' | 'math' | 'reading' | 'nature', string>; none: string; noneLead: string; clear: string;
+    more: string; title: string; show: string; close: string;
   };
   /** A game's own page: the way back and its progress. */
   game: { back: string; lead: string; progress: string; levels: string; stars: string; best: string; guide: string; guideLevels: string; top: string };
@@ -27,13 +28,13 @@ export interface GamesStrings {
   boss: string;
   path: PathLabels;
   endless: { title: string; lead: string; best: (n: number) => string; play: string; practice: string };
-  goal: { title: string; done: string; left: (n: number) => string; change: string };
+  goal: { title: string; done: string; left: (n: number) => string; change: string; earn: (n: number) => string };
   streak: { title: (n: number) => string; zero: string; atRisk: string; safe: string; freezes: (n: number, max: number) => string };
   hearts: { title: string; full: string; next: (min: number) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
   league: { title: (tier: string) => string; endsIn: (days: number, hours: number) => string; promote: string; demote: string; you: string; unranked: string; ack: string };
   quests: { title: string; claim: string; claimed: string; resets: (h: number) => string };
   /** The counters' popovers (hover, tap or Enter on a counter). */
-  pop: { gemsTitle: string; gemsHave: (n: number) => string; gemsEarn: string; heartsTitle: string; heartsAbout: string; xpTitle: string };
+  pop: { gemsTitle: string; gemsHave: (n: number) => string; gemsEarn: string; heartsTitle: string; heartsAbout: string; xpTitle: string; xpToday: (n: number) => string };
   /** The games' sections, one page each (a side list on a laptop, a bar at the bottom on a phone). */
   nav: { label: string; games: string; league: string; quests: string };
   /** The league's own page and its short card on the other pages. */
@@ -73,6 +74,7 @@ const ro: GamesStrings = {
     age: 'Vârstă', allAges: 'Toate vârstele', ages: { '3-6': '3–6 ani', '7-10': '7–10 ani' }, domain: 'Domeniu',
     domains: { logic: 'Logică', math: 'Matematică', reading: 'Citit și scris', nature: 'Natură' },
     none: 'Încă nu avem un joc aici', noneLead: 'Pregătim jocuri și pentru asta. Până atunci, încearcă alte filtre.', clear: 'Șterge filtrele',
+    more: 'Mai multe filtre', title: 'Filtre', show: 'Arată jocurile', close: 'Închide',
   },
   game: { back: 'Toate jocurile', lead: 'Urcă pe potecă nivel cu nivel sau joacă fără sfârșit și bate-ți recordul.', progress: 'Progresul tău', levels: 'Niveluri', stars: 'Stele', best: 'Record', guide: 'Ghid', guideLevels: 'Nivelurile unității', top: 'Înapoi sus' },
   chest: { title: 'Cufărul s-a deschis!', got: (n) => `Ai primit ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`, gems: 'pietre prețioase', continue: 'Continuă', close: 'Închide' },
@@ -82,7 +84,7 @@ const ro: GamesStrings = {
   boss: 'Provocarea unității',
   path: {
     start: 'Start', open: 'Deschide', replay: 'Joacă din nou', locked: 'Blocat',
-    lockedHint: 'Termină nivelurile de dinainte și se deschide și acesta.', chestDetail: 'O surpriză te așteaptă',
+    lockedHint: 'Termină nivelurile de dinainte și se deschide și acesta.', chestDetail: 'O surpriză te așteaptă', aim: 'Țintește 3 stele',
     states: { locked: 'blocat', available: 'deschis', current: 'urmează acum', completed: 'terminat', perfect: 'terminat cu trei stele' },
   },
   endless: {
@@ -92,7 +94,7 @@ const ro: GamesStrings = {
     play: 'Joacă',
     practice: 'Un joc bun îți aduce o inimă înapoi.',
   },
-  goal: { title: 'Ținta zilei', done: 'Ținta de azi e atinsă!', left: (n) => `Încă ${n} XP până la țintă`, change: 'Schimbă ținta' },
+  goal: { title: 'Ținta zilei', done: 'Ținta de azi e atinsă!', left: (n) => `Încă ${n} XP până la țintă`, change: 'Schimbă ținta', earn: (n) => `Câștigă ${n} XP` },
   streak: {
     title: (n) => (n === 1 ? 'O zi la rând' : `${n} zile la rând`),
     zero: 'Joacă azi și aprinzi flacăra.',
@@ -125,7 +127,8 @@ const ro: GamesStrings = {
     gemsEarn: 'Le câștigi din cuferele misiunilor și din clasament.',
     heartsTitle: 'Inimi',
     heartsAbout: 'O inimă te apără când te lovești. Un joc bun îți aduce una înapoi.',
-    xpTitle: 'Ținta zilei',
+    xpTitle: 'Puncte XP',
+    xpToday: (n) => `${n} XP azi`,
   },
   nav: { label: 'Jocuri, clasament și misiuni', games: 'Jocuri', league: 'Clasament', quests: 'Misiuni' },
   leaguePage: {
@@ -133,7 +136,7 @@ const ro: GamesStrings = {
     tiers: 'Ligile',
     whatTitle: 'Ce este clasamentul?',
     what: (p, d, later) => `Joci, câștigi XP și urci în clasament. La sfârșitul săptămânii, primii ${p} trec în liga următoare${d ? `, iar ultimii ${d} coboară în liga dinainte.` : `. Din liga aceasta nu coboară nimeni, e prima; din liga următoare în sus, ultimii ${later} coboară.`}`,
-    see: 'Vezi clasamentul',
+    see: 'Vezi liga',
     promoteZone: 'Ești în zona în care urci de ligă!',
     demoteZone: 'Mai joacă un nivel ca să ieși din zona de coborâre.',
     middle: 'Mai câștigă XP ca să urci în clasament.',
@@ -184,6 +187,7 @@ const en: GamesStrings = {
     age: 'Age', allAges: 'All ages', ages: { '3-6': 'Ages 3–6', '7-10': 'Ages 7–10' }, domain: 'Subject',
     domains: { logic: 'Logic', math: 'Maths', reading: 'Reading & writing', nature: 'Nature' },
     none: 'No game here yet', noneLead: 'Games for this are on the way. Meanwhile, try other filters.', clear: 'Clear filters',
+    more: 'More filters', title: 'Filters', show: 'Show the games', close: 'Close',
   },
   game: { back: 'All games', lead: 'Climb the path level by level, or play Endless and beat your best.', progress: 'Your progress', levels: 'Levels', stars: 'Stars', best: 'Best', guide: 'Guide', guideLevels: "The unit's levels", top: 'Back to top' },
   chest: { title: 'The chest is open!', got: (n) => `You got ${n} ${n === 1 ? 'gem' : 'gems'}.`, gems: 'gems', continue: 'Continue', close: 'Close' },
@@ -193,7 +197,7 @@ const en: GamesStrings = {
   boss: 'The unit’s challenge',
   path: {
     start: 'Start', open: 'Open', replay: 'Play again', locked: 'Locked',
-    lockedHint: 'Finish the levels before it and this one opens too.', chestDetail: 'A surprise is waiting',
+    lockedHint: 'Finish the levels before it and this one opens too.', chestDetail: 'A surprise is waiting', aim: 'Go for 3 stars',
     states: { locked: 'locked', available: 'open', current: 'up next', completed: 'done', perfect: 'done with three stars' },
   },
   endless: {
@@ -203,7 +207,7 @@ const en: GamesStrings = {
     play: 'Play',
     practice: 'A good run wins a heart back.',
   },
-  goal: { title: 'Daily goal', done: 'Today’s goal reached!', left: (n) => `${n} XP to go`, change: 'Change goal' },
+  goal: { title: 'Daily goal', done: 'Today’s goal reached!', left: (n) => `${n} XP to go`, change: 'Change goal', earn: (n) => `Earn ${n} XP` },
   streak: {
     title: (n) => (n === 1 ? '1 day streak' : `${n} day streak`),
     zero: 'Play today to light the flame.',
@@ -236,7 +240,8 @@ const en: GamesStrings = {
     gemsEarn: 'You earn them from quest chests and the leaderboard.',
     heartsTitle: 'Hearts',
     heartsAbout: 'A heart protects you when you bump. A good game brings one back.',
-    xpTitle: "Today's goal",
+    xpTitle: 'XP',
+    xpToday: (n) => `${n} XP today`,
   },
   nav: { label: 'Games, leaderboard and quests', games: 'Games', league: 'Leaderboard', quests: 'Quests' },
   leaguePage: {
@@ -244,7 +249,7 @@ const en: GamesStrings = {
     tiers: 'The leagues',
     whatTitle: 'What is the leaderboard?',
     what: (p, d, later) => `Play, earn XP and climb the table. At the end of the week, the top ${p} move up a league${d ? ` and the bottom ${d} move down one.` : `. Nobody moves down from this first league; from the next one up, the bottom ${later} move down.`}`,
-    see: 'See the leaderboard',
+    see: 'See league',
     promoteZone: "You're in the zone that moves up a league!",
     demoteZone: 'Play one more level to leave the zone that moves down.',
     middle: 'Earn more XP to climb the table.',

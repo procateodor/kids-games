@@ -26,12 +26,14 @@ export interface PathLabels {
   locked: string;
   lockedHint: string;
   chestDetail: string;
+  /** A finished level without every star: the second key, to go for them all. */
+  aim: string;
   /** What a screen reader hears after a node's title. */
   states: Record<PathNodeState, string>;
 }
 export const RO_PATH_LABELS: PathLabels = {
   start: 'Start', open: 'Deschide', replay: 'Joacă din nou', locked: 'Blocat',
-  lockedHint: 'Termină nivelurile de dinainte și se deschide și acesta.', chestDetail: 'O surpriză te așteaptă',
+  lockedHint: 'Termină nivelurile de dinainte și se deschide și acesta.', chestDetail: 'O surpriză te așteaptă', aim: 'Țintește 3 stele',
   states: { locked: 'blocat', available: 'deschis', current: 'urmează acum', completed: 'terminat', perfect: 'terminat perfect' },
 };
 
@@ -64,8 +66,8 @@ function NodeGlyph({ kind, state, crown }: { kind: PathNodeKind; state: PathNode
 
 /**
  * A level on the learning path: a round 3D key. Locked is grey with a lock; available wears the unit colour; current
- * bounces gently in a progress ring under a START bubble; completed is gold (star or crown); perfect is gold with a
- * shine. Chest, boss (bigger, a trophy) and bonus (purple, a dumbbell) nodes share the same states.
+ * bounces gently in a grey ring whose arc of progress is in its colour, under a START bubble; completed keeps the
+ * unit colour with a check, perfect is gold with a crown, both with two still bands of light across the face. Chest, boss (bigger, a trophy) and bonus (purple, a dumbbell) nodes share the same states.
  */
 export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(function PathNode(
   { kind = 'lesson', state, tone = 'brand', label, progress = 0, crown, startLabel = 'Start', stateLabels = RO_PATH_LABELS.states, className, ...props },
@@ -92,7 +94,7 @@ export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(funct
       </button>
     );
   } else {
-    const face = state === 'locked' ? LOCKED_FACE : done ? 'face-gold' : kind === 'bonus' ? 'face-super' : TONE_FACE[tone];
+    const face = state === 'locked' ? LOCKED_FACE : state === 'perfect' ? 'face-gold' : kind === 'bonus' ? 'face-super' : TONE_FACE[tone];
     node = (
       <button
         ref={ref}
@@ -103,11 +105,12 @@ export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(funct
         className={cn('pressable relative grid place-items-center rounded-[50%] [--depth:8px]', face, NODE_SIZE[kind], className)}
         {...props}
       >
-        {/* the gloss on the face's upper left, then (current and perfect nodes) a light sweeping across now and then */}
-        {state !== 'locked' && <span aria-hidden className="pointer-events-none absolute left-[18%] top-[14%] h-[22%] w-[34%] -rotate-12 rounded-[50%] bg-white/35" />}
-        {(current || state === 'perfect') && (
+        {/* a level still to play: a small gloss on the face's upper left; a level done: two still bands of light across it */}
+        {state !== 'locked' && !done && <span aria-hidden className="pointer-events-none absolute left-[18%] top-[14%] h-[22%] w-[34%] -rotate-12 rounded-[50%] bg-white/35" />}
+        {done && (
           <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-            <span className={cn('absolute inset-y-0 w-1/3 -skew-x-12 bg-white/45', reduce ? 'hidden' : 'animate-shine')} />
+            <span className="absolute -inset-y-2 left-[16%] w-[22%] -skew-x-[28deg] bg-white/25" />
+            <span className="absolute -inset-y-2 left-[46%] w-[9%] -skew-x-[28deg] bg-white/25" />
           </span>
         )}
         <NodeGlyph kind={kind} state={state} crown={crown} />
@@ -127,8 +130,8 @@ export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(funct
     >
       {kind !== 'chest' && (
         <svg viewBox={`0 0 ${ring} ${ring}`} className="absolute inset-0 -rotate-90" aria-hidden>
-          <circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" className={TONE_STROKE[tone]} />
-          <motion.circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" strokeLinecap="round" className={RING_FILL[tone]}
+          <circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" className="stroke-track" />
+          <motion.circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" strokeLinecap="round" className={TONE_STROKE[tone]}
             initial={false} animate={{ pathLength: Math.max(0.001, Math.min(1, progress)), opacity: progress > 0 ? 1 : 0 }} transition={reduce ? INSTANT : SPRING_SOFT} />
         </svg>
       )}
@@ -208,28 +211,31 @@ export interface LessonPopoverProps {
   labels?: PathLabels;
 }
 
-/** What the popover under a node says: title, "Nivelul 3 din 5", and START (or REVIEW for gold levels; a kind word for locked ones). */
+/**
+ * What the card under a level says (Duolingo's): in the unit's bright colour, the title, a line under it („Nivelul 3 din
+ * 5”), and a white key (Start, or Joacă din nou on a level done); a level done without every star adds a gold key to go
+ * for them. A locked level: a plain card with a word on how it opens. A perfect level's card is gold.
+ */
 export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'lesson', onStart, startLabel, labels = RO_PATH_LABELS }: LessonPopoverProps) {
   const locked = state === 'locked';
   const done = state === 'completed' || state === 'perfect';
-  const surface: Tone = done ? 'gold' : tone;
+  const surface: Tone = state === 'perfect' ? 'gold' : tone;
   const action = startLabel ?? (kind === 'chest' ? labels.open : done ? labels.replay : labels.start);
   return (
-    <div className={cn('grid w-72 gap-3 rounded-2xl p-4', locked ? 'slab-border bg-card text-foreground' : TONE_SURFACE[surface])}>
-      <div className="grid justify-items-start gap-1.5">
+    <div data-bright-surface={locked ? undefined : ''} className={cn('grid w-80 gap-4 rounded-2xl p-5', locked ? 'slab-border bg-card text-foreground' : POP_SURFACE[surface])}>
+      <div className="grid gap-1">
         <p className={cn('text-h3 font-black', locked ? 'text-heading' : 'text-current')}>{title}</p>
-        {locked ? (
-          <p className="text-small text-muted-foreground">{labels.lockedHint}</p>
-        ) : (
-          detail && <p className={cn('rounded-full px-2.5 py-0.5 text-small font-extrabold', surface === 'gold' ? 'bg-white/45' : 'bg-black/25')}>{detail}</p>
-        )}
+        <p className={cn('text-body', locked ? 'text-small text-muted-foreground' : 'opacity-90')}>{locked ? labels.lockedHint : detail}</p>
       </div>
       {locked ? (
         <Button disabled block leading={<Lock aria-hidden />}>{labels.locked}</Button>
       ) : (
-        <button type="button" onClick={onStart} className={cn('pressable inline-flex h-12 w-full items-center justify-center rounded-xl text-button font-extrabold uppercase tracking-[0.06em]', TONE_ON_WHITE_KEY[surface])}>
-          {action}
-        </button>
+        <div className="grid gap-3">
+          <button type="button" onClick={onStart} className={cn('pressable inline-flex h-12 w-full items-center justify-center rounded-xl text-button font-extrabold uppercase tracking-[0.06em]', TONE_ON_WHITE_KEY[surface])}>
+            {action}
+          </button>
+          {state === 'completed' && kind !== 'chest' && <Button variant="gold" block onClick={onStart}>{labels.aim}</Button>}
+        </div>
       )}
     </div>
   );
@@ -267,11 +273,12 @@ export interface LearningPathProps extends React.HTMLAttributes<HTMLDivElement> 
   header?: 'banner' | 'divider';
 }
 
-/** The ring round the current key is the key's own colour; any progress shows in its darker edge colour over it. */
-const RING_FILL: Record<Tone, string> = {
-  brand: 'stroke-brand-600', green: 'stroke-green-600', blue: 'stroke-blue-600', gold: 'stroke-gold-600', purple: 'stroke-purple-600', streak: 'stroke-orange-600',
+/** The level card's colour (D-128): the unit's bright colour, as its keys and header (the owner's choice over AA, `data-bright-surface`). */
+const POP_SURFACE: Record<Tone, string> = {
+  brand: 'bg-brand-500 text-white', green: 'bg-green-500 text-white', blue: 'bg-blue-500 text-white',
+  gold: 'bg-gold-500 text-gold-800', purple: 'bg-purple-500 text-white', streak: 'bg-orange-500 text-white',
 };
-const ARROW: Record<Tone, string> = { brand: 'fill-brand-600', green: 'fill-green-600', blue: 'fill-blue-600', gold: 'fill-gold-500', purple: 'fill-purple-600', streak: 'fill-orange-600' };
+const ARROW: Record<Tone, string> = { brand: 'fill-brand-500', green: 'fill-green-500', blue: 'fill-blue-500', gold: 'fill-gold-500', purple: 'fill-purple-500', streak: 'fill-orange-500' };
 const ZIGZAG = [0, 44, 70, 44, 0, -44, -70, -44];
 
 /**
@@ -327,7 +334,7 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
                       labels={labels}
                       onStart={() => { setOpen(null); onStart?.(it.id); }}
                     />
-                    <PopoverPrimitive.Arrow width={22} height={11} className={it.state === 'locked' ? 'fill-card-edge' : ARROW[it.state === 'completed' || it.state === 'perfect' ? 'gold' : tone]} />
+                    <PopoverPrimitive.Arrow width={22} height={11} className={it.state === 'locked' ? 'fill-card-edge' : ARROW[it.state === 'perfect' ? 'gold' : tone]} />
                   </PopoverPrimitive.Content>
                 </PopoverPrimitive.Portal>
               </PopoverPrimitive.Root>

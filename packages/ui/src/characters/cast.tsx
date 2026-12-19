@@ -1,9 +1,10 @@
 import type { CharacterId, CharacterSpec } from './types';
-import { FUR, FUR_SHADE, INK, WHITE, c, lipped, sheen } from './paint';
+import { FUR, FUR_SHADE, INK, WHITE, c, lipped } from './paint';
 
 /*
- * The cast (D-125), original characters on one rig: bold geometric silhouettes in flat colour with one darker shade
- * (the `lipped` crescent), big eyes (a white ringed in the body's shade, a pupil with two catchlights, glancing about when idle), tiny limbs, and a soft felt finish added by the clay filter.
+ * The cast (D-125, flat since D-128), original characters on one rig: bold rounded silhouettes in flat colour with one
+ * darker shade (the `lipped` crescent), big eyes (a plain white, a dark pupil with one catchlight, glancing about when
+ * idle), tiny limbs, no outlines, no gloss, no texture.
  * Each spec only places shapes on the shared 120 × 120 box; the rig in Character.tsx animates the parts.
  */
 
@@ -38,7 +39,6 @@ const tup: CharacterSpec = {
       <>
         {lipped((f) => <path d="M60 38 C80 38 91 54 91 74 C91 94 79 103 60 103 C41 103 29 94 29 74 C29 54 40 38 60 38 Z" fill={f} />, FUR, FUR_SHADE)}
         <ellipse cx={60} cy={90} rx={17} ry={10} fill={WHITE} />
-        {sheen(44, 52, 10, 6)}
       </>
     ),
   },
@@ -96,7 +96,6 @@ const martinel: CharacterSpec = {
     node: (
       <>
         {lipped((f) => <path d="M60 34 C76 34 90 40 92 54 C94 66 86 78 72 81 C66 82.5 54 82.5 48 81 C34 78 26 66 28 54 C30 40 44 34 60 34 Z" fill={f} />, c('bronze-600'), c('gold-700'), 2.5)}
-        {sheen(44, 44, 9, 5, -20, 0.18)}
       </>
     ),
   },
@@ -171,7 +170,6 @@ const ilinca: CharacterSpec = {
     node: (
       <>
         {lipped((f) => <circle cx={64} cy={60} r={25} fill={f} />, c('green-500'), c('green-700'))}
-        {sheen(54, 46, 8, 5)}
       </>
     ),
   },
@@ -206,7 +204,6 @@ const oac: CharacterSpec = {
           </g>
         ), c('green-300'), c('green-600'))}
         <ellipse cx={60} cy={92} rx={19} ry={9} fill={c('green-100')} />
-        {sheen(37, 62, 6, 3.6)}
       </>
     ),
   },
@@ -230,7 +227,6 @@ const mimi: CharacterSpec = {
         {lipped((f) => (
           <path d="M60 101 C47 92 27 79 27 59 C27 46 36 38 46 38 C53 38 58 42 60 47 C62 42 67 38 74 38 C84 38 93 46 93 59 C93 79 73 92 60 101 Z" fill={f} />
         ), c('pink-500'), c('pink-600'))}
-        {sheen(38, 58, 6, 4)}
       </>
     ),
   },
@@ -264,7 +260,6 @@ const nori: CharacterSpec = {
     node: (
       <>
         {lipped((f) => <path d="M60 42 C82 42 93 58 93 77 C93 95 81 103 60 103 C39 103 27 95 27 77 C27 58 38 42 60 42 Z" fill={f} />, c('blue-300'), c('blue-500'))}
-        {sheen(42, 58, 8, 5)}
       </>
     ),
   },
@@ -311,7 +306,6 @@ const sori: CharacterSpec = {
     node: (
       <>
         {lipped((f) => <rect x={30} y={44} width={60} height={59} rx={27} fill={f} />, c('yellow-500'), c('yellow-700'))}
-        {sheen(42, 57, 7, 4.5, -24, 0.3)}
       </>
     ),
   },
