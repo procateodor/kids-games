@@ -87,7 +87,7 @@ function Root() {
   );
 }
 
-/** Routes of doc 04 §A. The games are being rebuilt: `/jocuri` is a placeholder until the new games page lands. */
+/** Routes of doc 04 §A: the landing, the games hub (`/jocuri`), the league and the quests, each game's page and its play screens (D-128). */
 /**
  * `/` without a loader (D-101): a route with a loader renders nothing on the first pass, which cleared the pre-rendered
  * hero for a few blank frames. `/` is always the landing (D-118, product owner): a returning visitor who opens or
@@ -106,6 +106,9 @@ export const routes = [
       { path: '/', element: <Landing /> },
       // The games page and Snake are wholly the library's, like the landing (D-128): no shell around them.
       { path: '/jocuri', lazy: async () => ({ Component: (await import('@/screens/Games/Games')).Games }) },
+      { path: '/jocuri/sarpele', lazy: async () => ({ Component: (await import('@/screens/Games/GameSnake')).GameSnake }) },
+      { path: '/jocuri/clasament', lazy: async () => ({ Component: (await import('@/screens/Games/LeaguePage')).LeaguePage }) },
+      { path: '/jocuri/misiuni', lazy: async () => ({ Component: (await import('@/screens/Games/QuestsPage')).QuestsPage }) },
       { path: '/joaca/sarpele/nivel/:levelId', lazy: async () => ({ Component: (await import('@/screens/PlaySnake/PlaySnake')).PlaySnake }) },
       { path: '/joaca/sarpele/fara-sfarsit/:difficulty', lazy: async () => ({ Component: (await import('@/screens/PlaySnake/PlaySnake')).PlaySnake }) },
       {

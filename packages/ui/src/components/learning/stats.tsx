@@ -16,6 +16,16 @@ const KIND: Record<StatKind, { Icon: React.ComponentType<{ className?: string }>
   xp: { Icon: BoltIcon, text: 'text-gold-600 dark:text-gold-500', label: 'puncte XP' },
   stars: { Icon: StarIcon, text: 'text-gold-600 dark:text-gold-500', label: 'stele' },
 };
+/** How each icon answers a rise: the flame flickers, the gem spins and sparkles, the heart beats, the bolt jolts. */
+const REACT: Record<StatKind, { keyframes: Record<string, number[]>; duration: number; sparks?: string }> = {
+  streak: { keyframes: { scaleY: [1, 1.3, 0.9, 1.15, 1], scaleX: [1, 0.9, 1.08, 0.96, 1], rotate: [0, -6, 6, -3, 0] }, duration: 0.7 },
+  gems: { keyframes: { scale: [1, 1.35, 1], rotate: [0, -18, 14, 0] }, duration: 0.6, sparks: 'bg-blue-300' },
+  hearts: { keyframes: { scale: [1, 1.35, 0.95, 1.22, 1] }, duration: 0.7 },
+  xp: { keyframes: { scale: [1, 1.4, 1], rotate: [0, 16, -10, 0], y: [0, -3, 0] }, duration: 0.5, sparks: 'bg-gold-500' },
+  stars: { keyframes: { scale: [1, 1.35, 1], rotate: [0, -10, 0] }, duration: 0.45, sparks: 'bg-gold-500' },
+};
+const SPARK_DIRS = [[-1, -1], [1, -1], [0, -1.3], [-1.2, 0.3], [1.2, 0.3]] as const;
+
 const SIZE = {
   sm: { icon: 'size-5', num: 'text-h3', pill: 'h-9 px-2.5 gap-1' },
   md: { icon: 'size-7', num: 'text-h2', pill: 'h-11 px-3 gap-1.5' },
@@ -34,10 +44,16 @@ export interface StatPillProps extends Omit<React.HTMLAttributes<HTMLSpanElement
   label?: string;
   /** Pop a "+N" when the value rises (default on). */
   showDelta?: boolean;
+  /** Say the number and what it counts to screen readers (default); off when a key around the pill is named instead. */
+  announce?: boolean;
 }
 
-/** A stat: a two-tone icon and a number that counts up when it changes, with a "+N" that pops and floats away when it rises. */
-export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive = false, label, showDelta = true, className, ...props }: StatPillProps) {
+/**
+ * A stat: its icon and a number that counts up when it changes, with a "+N" that pops and floats away when it rises.
+ * The icon answers a rise in its own way (the flame flickers, the gem spins and sparkles, the heart beats, the bolt
+ * jolts), and a live streak's flame breathes. Nothing moves when motion is reduced.
+ */
+export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive = false, label, showDelta = true, announce = true, className, ...props }: StatPillProps) {
   const reduce = useReducedMotion();
   const { Icon, text, label: defaultLabel } = KIND[kind];
   const s = SIZE[size];
@@ -47,6 +63,9 @@ export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive
   const prev = React.useRef(value);
   const seq = React.useRef(0);
   const [delta, setDelta] = React.useState<{ id: number; n: number } | null>(null);
+  const [sparks, setSparks] = React.useState(0);
+  // a live streak's flame breathes; nothing moves when motion is reduced
+  const alive = kind === 'streak' && !inactive && value > 0 && !reduce;
 
   React.useEffect(() => {
     const from = prev.current;
@@ -54,7 +73,11 @@ export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive
     if (from === value) return;
     if (value > from) {
       if (showDelta) setDelta({ id: ++seq.current, n: value - from });
-      if (!reduce && icon.current) void animateIcon(icon.current, { scale: [1, 1.35, 1], rotate: [0, -10, 0] }, { duration: 0.45, ease: 'easeOut' });
+      if (!reduce && icon.current) {
+        const r = REACT[kind];
+        void animateIcon(icon.current, r.keyframes, { duration: r.duration, ease: 'easeOut' });
+        if (r.sparks) setSparks(++seq.current);
+      }
     }
     if (reduce) {
       mv.set(value);
@@ -62,7 +85,7 @@ export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive
     }
     const controls = animate(mv, value, { duration: Math.min(1.1, 0.35 + Math.abs(value - from) * 0.03), ease: 'easeOut' });
     return () => controls.stop();
-  }, [value, reduce, showDelta, mv, animateIcon, icon]);
+  }, [value, reduce, showDelta, mv, animateIcon, icon, kind]);
 
   return (
     <span
@@ -76,11 +99,29 @@ export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive
       )}
       {...props}
     >
-      <span ref={icon} className={cn('inline-grid', inactive && 'opacity-60 grayscale')}>
-        <Icon className={s.icon} />
+      <span ref={icon} className={cn('relative inline-grid origin-bottom', inactive && 'opacity-60 grayscale')}>
+        {alive ? (
+          <motion.span className="inline-grid origin-bottom" animate={{ scaleY: [1, 1.07, 0.98, 1], scaleX: [1, 0.97, 1.02, 1] }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}>
+            <Icon className={s.icon} />
+          </motion.span>
+        ) : <Icon className={s.icon} />}
+        <AnimatePresence>
+          {sparks > 0 && REACT[kind].sparks && SPARK_DIRS.map(([dx, dy], k) => (
+            <motion.span
+              key={`${sparks}-${k}`}
+              aria-hidden
+              className={cn('pointer-events-none absolute left-1/2 top-1/2 size-1.5 rounded-full', REACT[kind].sparks)}
+              initial={{ x: '-50%', y: '-50%', scale: 0, opacity: 1 }}
+              animate={{ x: `calc(-50% + ${dx * 16}px)`, y: `calc(-50% + ${dy * 16}px)`, scale: [0, 1.2, 0], opacity: [1, 1, 0] }}
+              transition={{ duration: 0.6, ease: 'easeOut' }}
+              onAnimationComplete={() => { if (k === 0) setSparks((n) => (n === sparks ? 0 : n)); }}
+            />
+          ))}
+        </AnimatePresence>
       </span>
       <motion.span aria-hidden>{shown}</motion.span>
-      <span className="sr-only">{value} {label ?? defaultLabel}</span>
+      {announce && <span className="sr-only">{value} {label ?? defaultLabel}</span>}
       <AnimatePresence>
         {delta && (
           <motion.span

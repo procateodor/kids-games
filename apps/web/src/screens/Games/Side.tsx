@@ -1,57 +1,205 @@
-import type { ReactNode } from 'react';
-import { Apple, Crown, Flame, Footprints, Ruler, Sparkles, Star, Target, Timer, Trophy, Zap } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Apple, Crown, Flame, Footprints, Ruler, Trophy, Zap } from 'lucide-react';
+import { QUEST_ICON } from './QuestIcons';
 import {
-  AchievementTile, BoltIcon, Button, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueTable, ProgressBar, StatPill,
-  StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
+  AchievementTile, Button, ChestArt, DailyQuestCard, FlameIcon, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
+  PopoverContent, PopoverTrigger, ProgressBar, RewardDialog, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
 } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import {
-  gamificationActions, gamificationStrings, selectAchievements, selectDailyGoal, selectGems, selectHearts, selectLeague,
-  selectQuests, selectStreak, type AchievementId, type GamificationData, type QuestKind, type StreakDay,
+  LEAGUE_DEMOTE, LEAGUE_TIERS, gamificationActions, gamificationStrings, selectAchievements, selectDailyGoal, selectGems, selectHearts, selectLeague,
+  selectQuests, selectStreak, type AchievementId, type GamificationData, type StreakDay,
 } from '@/platform/gamification';
 import { GAMES_STRINGS, type GamesStrings } from './strings';
+import { LEAGUE_PATH, QUESTS_PATH } from './snake';
 
 /*
- * The games page's side (D-128): the four stats, then the day (goal, streak, shop), the week (league), today's quests
- * and the achievements. Everything reads the device-only gamification store; nothing here knows about a game.
+ * The games' gamification (D-128), laid out as Duolingo lays out its own: each big part has a page (the games, the
+ * week's league, today's quests with the achievements), and every page keeps a narrow right-hand panel with the four
+ * counters and short cards that lead to the others. Everything reads the device-only gamification store; nothing here
+ * knows about a game.
  */
 
 interface SideProps { data: GamificationData; now: number; locale: Locale }
+type Part = SideProps & { s: GamesStrings };
+/** The games' pages: the games (and each game's own page), the league, and the quests. */
+export type GamesPage = 'games' | 'league' | 'quests';
 
 const MIN = 60_000;
 const minutesUntil = (at: number | null, now: number) => (at === null ? 0 : Math.max(1, Math.ceil((at - now) / MIN)));
 
-/** The four counters: streak, gems, hearts and today's XP. */
+/**
+ * The four counters: streak, gems, hearts and today's XP. Each is a key: hovering it (a mouse), tapping it or pressing
+ * Enter opens its card, as Duolingo's do: the streak and its week (and the freezes), the gems (and what they buy), the
+ * hearts (and the refill), and today's goal.
+ */
 export function StatsRow({ data, now, locale, className }: SideProps & { className?: string }) {
   const s = GAMES_STRINGS[locale];
+  const p = { data, now, locale, s };
   const streak = selectStreak(data, now);
   const hearts = selectHearts(data, now);
   const goal = selectDailyGoal(data, now);
+  const gems = selectGems(data, now).gems;
   return (
-    <div className={cn('flex items-center justify-between gap-2', className)}>
-      <StatPill kind="streak" value={streak.current} inactive={!streak.todayDone} label={s.stats.streak} />
-      <StatPill kind="gems" value={selectGems(data, now).gems} label={s.stats.gems} />
-      <StatPill kind="hearts" value={hearts.hearts} label={s.stats.hearts} />
-      <StatPill kind="xp" value={goal.xpToday} inactive={goal.xpToday === 0} label={s.stats.xp} />
+    <div className={cn('flex items-center justify-between gap-1', className)}>
+      <StatMenu label={`${streak.current} ${s.stats.streak}`} arrow={false}
+        pill={<StatPill kind="streak" value={streak.current} inactive={!streak.todayDone} announce={false} />}>
+        <StreakPanel {...p} />
+      </StatMenu>
+      <StatMenu label={`${gems} ${s.stats.gems}`} pill={<StatPill kind="gems" value={gems} announce={false} />}>
+        <GemsPanel {...p} />
+      </StatMenu>
+      <StatMenu label={`${hearts.hearts} ${s.stats.hearts}`} pill={<StatPill kind="hearts" value={hearts.hearts} announce={false} />}>
+        <HeartsPanel {...p} />
+      </StatMenu>
+      <StatMenu label={`${goal.xpToday} ${s.stats.xp}`} pill={<StatPill kind="xp" value={goal.xpToday} inactive={goal.xpToday === 0} announce={false} />}>
+        <GoalBody {...p} />
+      </StatMenu>
     </div>
   );
 }
 
-export function Side({ data, now, locale }: SideProps) {
+/** A counter as a key with its card: open on a mouse's hover (a short wait each way, so passing over does nothing), on a tap or on Enter. */
+function StatMenu({ label, pill, arrow = true, children }: { label: string; pill: ReactNode; arrow?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  // opened by a mouse's hover: closing does not hand the focus back to the key (no stray focus ring)
+  const hovered = useRef(false);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const later = (next: boolean, ms: number) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => { if (next) hovered.current = true; setOpen(next); }, ms);
+  };
+  const mouse = (e: React.PointerEvent) => e.pointerType === 'mouse';
+  return (
+    <Popover open={open} onOpenChange={(o) => { if (o) hovered.current = false; setOpen(o); }}>
+      <PopoverTrigger aria-label={label}
+        onPointerEnter={(e) => { if (mouse(e)) later(true, 120); }}
+        onPointerLeave={(e) => { if (mouse(e)) later(false, 220); }}
+        className="grid min-h-11 place-items-center rounded-xl px-2 outline-offset-2 transition-colors hover:bg-muted data-[state=open]:bg-muted">
+        {pill}
+      </PopoverTrigger>
+      <PopoverContent arrow={arrow} align="end" collisionPadding={12} className="w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-hidden p-0"
+        onPointerEnter={(e) => { if (mouse(e)) window.clearTimeout(timer.current); }}
+        onPointerLeave={(e) => { if (mouse(e)) later(false, 220); }}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        onCloseAutoFocus={(e) => { if (hovered.current) e.preventDefault(); }}>
+        {children}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** The streak's card: an orange band with the streak, a word about it and a big flame, the week on white, then the freezes. */
+function StreakPanel({ data, now, s }: Part) {
+  const streak = selectStreak(data, now);
+  const gems = selectGems(data, now);
+  const { buyStreakFreeze } = gamificationActions();
+  return (
+    <div className="grid">
+      <div data-bright-surface="" className="grid gap-4 bg-orange-500 p-5 text-white">
+        <div className="flex items-start justify-between gap-4">
+          <div className="grid gap-1">
+            <p className="text-h2 font-black leading-tight">{streak.current > 0 ? s.streak.title(streak.current) : s.streak.zero}</p>
+            {streak.current > 0 && <p className="text-small font-bold">{streak.todayDone ? s.streak.safe : s.streak.atRisk}</p>}
+          </div>
+          <FlameIcon className="size-16 shrink-0" />
+        </div>
+        <StreakWeek card={false} stateLabels={s.dayStates} days={weekDays(streak.week, s)} className="rounded-2xl bg-card p-4 text-foreground" />
+      </div>
+      <div className="p-5">
+        <ShopLine icon={<Snowflake />} text={s.streak.freezes(streak.freezes, streak.maxFreezes)}
+          buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} disabled={!gems.canBuyFreeze} onBuy={() => buyStreakFreeze()} />
+      </div>
+    </div>
+  );
+}
+
+/** The gems' card: a chest, how many, where they come from, and what they buy. */
+function GemsPanel({ data, now, s }: Part) {
+  const gems = selectGems(data, now);
+  const hearts = selectHearts(data, now);
+  const streak = selectStreak(data, now);
+  const { buyHeartRefill, buyStreakFreeze } = gamificationActions();
+  return (
+    <div className="grid gap-4 p-5">
+      <div className="flex items-center gap-4">
+        <ChestArt size={64} state="ready" aria-hidden />
+        <div className="grid gap-0.5">
+          <p className="text-h3 font-black text-heading">{s.pop.gemsTitle}</p>
+          <p className="text-small font-bold text-muted-foreground">{s.pop.gemsHave(gems.gems)}</p>
+        </div>
+      </div>
+      <p className="text-small text-muted-foreground">{s.pop.gemsEarn}</p>
+      <div className="grid gap-2">
+        <ShopLine icon={<HeartIcon />} text={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(minutesUntil(hearts.nextHeartAt, now))}
+          buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} disabled={!hearts.canBuyRefill} onBuy={() => buyHeartRefill()} />
+        <ShopLine icon={<Snowflake />} text={s.streak.freezes(streak.freezes, streak.maxFreezes)}
+          buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} disabled={!gems.canBuyFreeze} onBuy={() => buyStreakFreeze()} />
+      </div>
+    </div>
+  );
+}
+
+/** The hearts' card: the hearts in a row, what they are for, when the next comes, and the refill. */
+function HeartsPanel({ data, now, s }: Part) {
+  const hearts = selectHearts(data, now);
+  const { buyHeartRefill } = gamificationActions();
+  return (
+    <div className="grid gap-4 p-5">
+      <p className="text-h2 font-black text-heading">{s.pop.heartsTitle}</p>
+      <div aria-hidden className="flex gap-2">
+        {Array.from({ length: hearts.max }, (_, i) => (
+          <HeartIcon key={i} className={cn('size-10', i >= hearts.hearts && 'opacity-30 grayscale')} />
+        ))}
+      </div>
+      <p className="text-small text-muted-foreground">{s.pop.heartsAbout}</p>
+      <ShopLine icon={<HeartIcon />} text={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(minutesUntil(hearts.nextHeartAt, now))}
+        buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} disabled={!hearts.canBuyRefill} onBuy={() => buyHeartRefill()} />
+    </div>
+  );
+}
+
+/** Today's goal: the XP so far against the goal. */
+function GoalBody({ data, now, s }: Part) {
+  const goal = selectDailyGoal(data, now);
+  return (
+    <div className="grid gap-3 p-5">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-h3 font-black text-heading">{s.goal.title}</p>
+        <span className="text-small font-extrabold text-muted-foreground tabular-nums">{goal.xpToday} / {goal.goal} XP</span>
+      </div>
+      <ProgressBar value={Math.min(goal.xpToday, goal.goal)} max={goal.goal} tone="gold" size="lg" aria-label={s.goal.title} />
+      <p className="text-small font-bold text-muted-foreground">{goal.met ? s.goal.done : s.goal.left(goal.goal - goal.xpToday)}</p>
+    </div>
+  );
+}
+
+/**
+ * The right-hand panel under the counters (and a game's own card): the league in short (on the leaderboard's own
+ * page, what it is), today's goal, then today's quests, each leading to its page. The streak, the gems and the hearts
+ * live in their counters' cards. The league's page explains the league instead; the quests' page leaves the quests out (they are its content).
+ */
+export function SidePanel({ data, now, locale, page }: SideProps & { page: GamesPage }) {
   const s = GAMES_STRINGS[locale];
+  const p = { data, now, locale, s };
   return (
     <>
-      <DayCard data={data} now={now} locale={locale} s={s} />
-      <LeagueCard data={data} now={now} locale={locale} s={s} />
-      <QuestsCard data={data} now={now} locale={locale} s={s} />
-      <AchievementsCard data={data} locale={locale} s={s} />
+      {page === 'league' ? <WhatCard {...p} /> : <LeagueCard {...p} />}
+      <section className="slab-border overflow-hidden rounded-2xl bg-card"><GoalBody {...p} /></section>
+      {page !== 'quests' && (
+        <Card title={s.quests.title} aside={<SeeLink to={QUESTS_PATH}>{s.questsPage.seeAll}</SeeLink>}>
+          <QuestList {...p} />
+        </Card>
+      )}
     </>
   );
 }
 
-function Card({ title, aside, children, className }: { title: ReactNode; aside?: ReactNode; children: ReactNode; className?: string }) {
+function Card({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className={cn('slab-border grid gap-4 rounded-2xl bg-card p-5', className)}>
+    <section className="slab-border grid gap-4 rounded-2xl bg-card p-5">
       <header className="flex items-center justify-between gap-3">
         <h2 className="text-h3 font-black text-heading">{title}</h2>
         {aside}
@@ -61,7 +209,68 @@ function Card({ title, aside, children, className }: { title: ReactNode; aside?:
   );
 }
 
-/* ---------- the day: goal, streak, hearts and the shop ---------- */
+/** A card's way to its page („Vezi toate”): small blue words, never underlined (it darkens under a pointer). */
+function SeeLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className="-m-2 shrink-0 rounded-md p-2 text-small font-extrabold uppercase tracking-[0.06em] text-link no-underline transition-opacity hover:opacity-75">
+      {children}
+    </Link>
+  );
+}
+
+/* ---------- the league, in short ---------- */
+
+function LeagueCard({ data, now, locale, s }: Part) {
+  const g = gamificationStrings[locale];
+  const league = selectLeague(data, now);
+  const me = league.rows.find((r) => r.isPlayer);
+  const ranked = league.playerXp > 0;
+  const zone = ranked ? me?.zone : undefined;
+  const hint = !ranked ? s.league.unranked
+    : zone === 'promote' ? s.leaguePage.promoteZone
+    : zone === 'demote' ? s.leaguePage.demoteZone : s.leaguePage.middle;
+  return (
+    <Card title={s.league.title(g.league[league.tierId])} aside={<SeeLink to={LEAGUE_PATH}>{s.leaguePage.see}</SeeLink>}>
+      <div className="flex items-center gap-4">
+        <span className="relative shrink-0">
+          <LeagueEmblem tier={league.tierId} size={52} />
+          {zone === 'demote' && (
+            <span aria-hidden className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-card bg-red-500 text-caption font-black text-white">!</span>
+          )}
+        </span>
+        <div className="grid gap-0.5">
+          <p className="text-body font-extrabold text-heading">
+            {ranked ? (
+              <>{s.leaguePage.placeIs}{' '}
+                <span className={zone === 'promote' ? 'text-success-text' : zone === 'demote' ? 'text-danger-text' : undefined}>{league.playerRank}</span>
+              </>
+            ) : leagueEnds(league.endsAt, now, s)}
+          </p>
+          <p className="text-small text-muted-foreground">{hint}</p>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/** What the league is (on its own page). */
+function WhatCard({ data, now, s }: Part) {
+  const league = selectLeague(data, now);
+  return (
+    <Card title={s.leaguePage.whatTitle}>
+      <p className="text-body text-muted-foreground">
+        {s.leaguePage.what(league.rows.filter((r) => r.zone === 'promote').length, league.rows.filter((r) => r.zone === 'demote').length, LEAGUE_DEMOTE)}
+      </p>
+    </Card>
+  );
+}
+
+function leagueEnds(endsAt: number, now: number, s: GamesStrings) {
+  const left = Math.max(0, endsAt - now);
+  return s.league.endsIn(Math.floor(left / 86_400_000), Math.floor((left % 86_400_000) / 3_600_000));
+}
+
+/* ---------- the day: goal, streak, and the shop ---------- */
 
 const weekdayIndex = (key: string) => {
   const [y, m, d] = key.split('-').map(Number);
@@ -76,44 +285,20 @@ function weekDays(week: StreakDay[], s: GamesStrings): WeekDay[] {
   });
 }
 
-function DayCard({ data, now, s }: SideProps & { s: GamesStrings }) {
-  const goal = selectDailyGoal(data, now);
-  const streak = selectStreak(data, now);
-  const hearts = selectHearts(data, now);
-  const gems = selectGems(data, now);
-  const { buyHeartRefill, buyStreakFreeze } = gamificationActions();
+/** One line of the shop: what you have, and a small key with the price that buys more (named in full for screen readers). */
+function ShopLine({ icon, text, buy, cost, disabled, onBuy }: { icon: ReactNode; text: string; buy: string; cost: number; disabled: boolean; onBuy(): void }) {
   return (
-    <Card title={s.goal.title} aside={<span className="text-small font-extrabold text-muted-foreground tabular-nums">{goal.xpToday} / {goal.goal} XP</span>}>
-      <ProgressBar value={Math.min(goal.xpToday, goal.goal)} max={goal.goal} tone="gold" size="lg" aria-label={s.goal.title} />
-      <p className="text-small font-bold text-muted-foreground">{goal.met ? s.goal.done : s.goal.left(goal.goal - goal.xpToday)}</p>
-      <StreakWeek
-        card={false}
-        stateLabels={s.dayStates}
-        days={weekDays(streak.week, s)}
-        message={streak.current > 0 ? s.streak.title(streak.current) : s.streak.zero}
-        hint={streak.current === 0 ? undefined : streak.todayDone ? s.streak.safe : s.streak.atRisk}
-      />
-      <div className="grid gap-2 border-t border-border pt-4">
-        <p className="flex items-center gap-2 text-small font-bold text-muted-foreground [&_svg]:size-5">
-          <HeartIcon /> {hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(minutesUntil(hearts.nextHeartAt, now))}
-        </p>
-        <p className="flex items-center gap-2 text-small font-bold text-muted-foreground [&_svg]:size-5">
-          <Snowflake /> {s.streak.freezes(streak.freezes, streak.maxFreezes)}
-        </p>
-        <div className="grid gap-2">
-          <Button size="sm" variant="secondary" disabled={!hearts.canBuyRefill} leading={<GemIcon aria-hidden />} onClick={() => buyHeartRefill()}>
-            {s.hearts.refill(hearts.refillCost)}
-          </Button>
-          <Button size="sm" variant="secondary" disabled={!gems.canBuyFreeze} leading={<GemIcon aria-hidden />} onClick={() => buyStreakFreeze()}>
-            {s.hearts.freeze(gems.freezeCost)}
-          </Button>
-        </div>
-      </div>
-    </Card>
+    <div className="flex items-center gap-3 rounded-xl border-2 border-border p-3">
+      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted [&_svg]:size-6">{icon}</span>
+      <p className="min-w-0 flex-1 text-small font-bold text-heading">{text}</p>
+      <Button size="sm" variant="secondary" disabled={disabled} aria-label={buy} title={buy} leading={<GemIcon aria-hidden />} onClick={onBuy}>
+        {cost}
+      </Button>
+    </div>
   );
 }
 
-/** The streak freeze's mark: the flame under ice. */
+/** The streak freeze's mark. */
 function Snowflake() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className="text-blue-500">
@@ -125,32 +310,38 @@ function Snowflake() {
 
 /* ---------- the week: the league ---------- */
 
-function LeagueCard({ data, now, locale, s }: SideProps & { s: GamesStrings }) {
+/**
+ * The league's page: the tiers around this week's (the ones passed in colour, the ones ahead locked), its name as the
+ * page's title, the time left, the outcome of last week if it waits to be seen, and the whole table.
+ */
+export function LeagueBoard({ data, now, locale, titleId }: SideProps & { titleId: string }) {
+  const s = GAMES_STRINGS[locale];
   const g = gamificationStrings[locale];
   const league = selectLeague(data, now);
-  const left = Math.max(0, league.endsAt - now);
-  const days = Math.floor(left / 86_400_000);
-  const hours = Math.floor((left % 86_400_000) / 3_600_000);
   const rows = league.rows.map((r) => ({ id: r.id, name: r.isPlayer ? s.league.you : g.rival[r.id as keyof typeof g.rival], xp: r.xp, you: r.isPlayer }));
   const promote = league.rows.filter((r) => r.zone === 'promote').length;
   const demote = league.rows.filter((r) => r.zone === 'demote').length;
   const { acknowledgeLeagueResult } = gamificationActions();
   const pending = league.pending;
+  const title = s.league.title(g.league[league.tierId]);
+  const at = league.tier;
+  // seven leagues round this week's, as many as fit: the ones passed, this one, the ones ahead
+  const from = Math.max(0, Math.min(at - 3, LEAGUE_TIERS.length - 7));
   return (
-    <Card
-      title={s.league.title(g.league[league.tierId])}
-      aside={<LeagueEmblem tier={league.tierId} size={40} />}
-    >
-      <p className="-mt-2 text-small font-bold text-muted-foreground">{s.league.endsIn(days, hours)}</p>
+    <div className="grid gap-4">
+      <header className="sticky top-16 z-10 grid justify-items-center gap-1 border-b-2 border-border bg-background pb-4 pt-2 text-center lg:top-0">
+        <LeagueLadder aria-hidden className="mb-2" tiers={LEAGUE_TIERS.slice(from, from + 7)} current={league.tierId} />
+        <h1 id={titleId} tabIndex={-1} className="text-h1 font-black text-heading outline-none">{title}</h1>
+        <p className="text-body text-muted-foreground">{promote ? s.leaguePage.moveUp(promote) : s.leaguePage.lead}</p>
+        <p className="text-small font-extrabold text-warning-text">{leagueEnds(league.endsAt, now, s)}</p>
+      </header>
       {pending && (
         <div className="grid gap-3 rounded-xl bg-muted p-4">
-          <p className="text-body font-extrabold text-heading">
-            {g.leagueOutcome[pending.outcome](g.leagueName(league.tierId))}
-          </p>
+          <p className="text-body font-extrabold text-heading">{g.leagueOutcome[pending.outcome](g.leagueName(league.tierId))}</p>
           <Button size="sm" onClick={acknowledgeLeagueResult}>{s.league.ack}</Button>
         </div>
       )}
-      {league.playerXp === 0 && <p className="text-small text-muted-foreground">{s.league.unranked}</p>}
+      {league.playerXp === 0 && <p className="text-center text-small font-bold text-muted-foreground">{s.league.unranked}</p>}
       <LeagueTable
         rows={rows}
         promote={promote}
@@ -158,54 +349,61 @@ function LeagueCard({ data, now, locale, s }: SideProps & { s: GamesStrings }) {
         promoteLabel={s.league.promote}
         demoteLabel={s.league.demote}
         xpText={(xp) => `${xp.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} XP`}
-        label={s.league.title(g.league[league.tierId])}
-        className="-mx-1 border-0 shadow-none"
+        label={title}
       />
-    </Card>
+    </div>
   );
 }
 
 /* ---------- today's quests ---------- */
 
-const QUEST_ICON: Record<QuestKind, ReactNode> = {
-  xp: <BoltIcon />,
-  perfectLevels: <Star className="fill-gold-500 text-gold-600" aria-hidden />,
-  wins: <Target className="text-green-600" aria-hidden />,
-  food: <Apple className="text-red-500" aria-hidden />,
-  powerUps: <Sparkles className="text-purple-500" aria-hidden />,
-  playMs: <Timer className="text-blue-500" aria-hidden />,
-  combo: <Zap className="text-orange-500" aria-hidden />,
-  length: <Ruler className="text-green-600" aria-hidden />,
-};
 
-function QuestsCard({ data, now, locale, s }: SideProps & { s: GamesStrings }) {
+/** Today's three quests, when new ones come, and the dialog a claimed chest opens. */
+export function QuestList({ data, now, locale, s }: Part) {
   const g = gamificationStrings[locale];
   const quests = selectQuests(data, now);
   const { claimQuest } = gamificationActions();
+  // the chest a claim opens: its gems stay while the dialog closes
+  const [chest, setChest] = useState({ open: false, gems: 0 });
+  const claim = (id: string) => {
+    const r = claimQuest(id);
+    if (r.ok) setChest({ open: true, gems: r.gems ?? 0 });
+  };
   const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
   const hours = Math.max(1, Math.ceil((midnight.getTime() - now) / 3_600_000));
   return (
-    <Card title={s.quests.title} aside={<span className="text-small font-bold text-muted-foreground">{s.quests.resets(hours)}</span>}>
-      <div className="grid gap-3">
-        {quests.map((q) => {
-          // time is counted in minutes on the bar, as the title says
-          const scale = q.kind === 'playMs' ? MIN : 1;
-          return (
-            <DailyQuestCard
-              key={q.id}
-              icon={QUEST_ICON[q.kind]}
-              title={g.quest[q.kind](q.target)}
-              value={Math.floor(Math.min(q.progress, q.target) / scale)}
-              max={Math.round(q.target / scale)}
-              status={q.claimed ? 'claimed' : q.done ? 'ready' : 'in-progress'}
-              onClaim={() => claimQuest(q.id)}
-              claimLabel={s.quests.claim}
-              claimedLabel={s.quests.claimed}
-            />
-          );
-        })}
+    <div className="grid gap-3">
+      <p className="text-small font-bold text-muted-foreground">{s.quests.resets(hours)}</p>
+      {/* the quests as rows, a line between them (Duolingo's) */}
+      <div className="grid divide-y-2 divide-border">
+      {quests.map((q) => {
+        // time is counted in minutes on the bar, as the title says
+        const scale = q.kind === 'playMs' ? MIN : 1;
+        return (
+          <DailyQuestCard
+            key={q.id}
+            icon={QUEST_ICON[q.kind]}
+            title={g.quest[q.kind](q.target)}
+            value={Math.floor(Math.min(q.progress, q.target) / scale)}
+            max={Math.round(q.target / scale)}
+            status={q.claimed ? 'claimed' : q.done ? 'ready' : 'in-progress'}
+            onClaim={() => claim(q.id)}
+            claimLabel={s.quests.claim}
+            claimedLabel={s.quests.claimed}
+          />
+        );
+      })}
       </div>
-    </Card>
+      <RewardDialog
+        open={chest.open}
+        onOpenChange={(open) => setChest((c) => ({ ...c, open }))}
+        title={s.chest.title}
+        description={s.chest.got(chest.gems)}
+        rewards={[{ icon: <GemIcon aria-hidden />, amount: `+${chest.gems}`, label: s.chest.gems }]}
+        continueLabel={s.chest.continue}
+        closeLabel={s.chest.close}
+      />
+    </div>
   );
 }
 
@@ -222,25 +420,23 @@ const ACHIEVEMENT_ICON: Record<AchievementId, ReactNode> = {
 };
 const BADGE: BadgeTier[] = ['bronze', 'silver', 'gold', 'legendary'];
 
-function AchievementsCard({ data, locale, s }: Omit<SideProps, 'now'> & { s: GamesStrings }) {
+/** Every achievement as a tile: its badge, what it asks for next, how far along. */
+export function AchievementGrid({ data, locale, s, className }: Omit<Part, 'now'> & { className?: string }) {
   const g = gamificationStrings[locale];
-  const list = selectAchievements(data);
   return (
-    <Card title={s.achievements.title}>
-      <div className="grid gap-3">
-        {list.map((a) => (
-          <AchievementTile
-            key={a.id}
-            icon={ACHIEVEMENT_ICON[a.id]}
-            title={g.achievement[a.id].name}
-            description={a.next === null ? s.achievements.tier(a.tier, a.tiers) : g.achievement[a.id].goal(a.next)}
-            tier={BADGE[Math.min(BADGE.length - 1, Math.max(0, a.tier - 1))]}
-            locked={a.tier === 0}
-            level={a.tier || undefined}
-            progress={a.next === null ? undefined : { value: a.value, max: a.next }}
-          />
-        ))}
-      </div>
-    </Card>
+    <div className={cn('grid gap-3', className)}>
+      {selectAchievements(data).map((a) => (
+        <AchievementTile
+          key={a.id}
+          icon={ACHIEVEMENT_ICON[a.id]}
+          title={g.achievement[a.id].name}
+          description={a.next === null ? s.achievements.tier(a.tier, a.tiers) : g.achievement[a.id].goal(a.next)}
+          tier={BADGE[Math.min(BADGE.length - 1, Math.max(0, a.tier - 1))]}
+          locked={a.tier === 0}
+          level={a.tier || undefined}
+          progress={a.next === null ? undefined : { value: a.value, max: a.next }}
+        />
+      ))}
+    </div>
   );
 }

@@ -31,6 +31,12 @@
 @source '../../../../packages/ui/src/components/forms/utils.ts';
 @source '../../../../packages/ui/src/components/overlays/alert.tsx';
 @source '../../../../packages/ui/src/components/overlays/tabs.tsx';
+@source '../../../../packages/ui/src/components/overlays/popover.tsx';
+@source '../../../../packages/ui/src/components/overlays/alert-dialog.tsx';
+@source '../../../../packages/ui/src/components/forms/control-row.tsx';
+@source '../../../../packages/ui/src/components/forms/slider.tsx';
+@source '../../../../packages/ui/src/components/forms/switch.tsx';
+@source '../../../../packages/ui/src/components/overlays/sheet.tsx';
 @source '../../../../packages/ui/src/components/overlays/status.ts';
 @source '../../../../packages/ui/src/components/overlays/internal.ts';
 @source '../../../../packages/ui/src/components/learning/path.tsx';
@@ -42,6 +48,8 @@
 @source '../../../../packages/ui/src/components/learning/stats.tsx';
 @source '../../../../packages/ui/src/components/learning/lesson.tsx';
 @source '../../../../packages/ui/src/components/learning/celebrate.tsx';
+@source '../../../../packages/ui/src/components/learning/reward-dialog.tsx';
+@source '../../../../packages/ui/src/components/overlays/dialog.tsx';
 @source '../../../../packages/ui/src/components/overlays/kbd.tsx';
 
 /* A page built with the library paints the whole canvas: Landing.tsx sets the attribute while it is on screen, so the

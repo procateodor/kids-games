@@ -74,7 +74,7 @@ const seed = (page: Page) => page.addInitScript(() => {
 
 test('the catalogue net is not empty', () => { expect(RO.length).toBeGreaterThan(100); });
 
-for (const path of ['/', '/jocuri', '/nu-exista']) {
+for (const path of ['/', '/jocuri', '/jocuri/sarpele/', '/jocuri/clasament/', '/jocuri/misiuni/', '/nu-exista']) {
   test(`English ${path}`, async ({ page }) => {
     await seed(page);
     await page.goto(path);

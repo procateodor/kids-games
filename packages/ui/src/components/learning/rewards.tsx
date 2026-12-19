@@ -90,25 +90,32 @@ export interface DailyQuestCardProps extends Omit<React.HTMLAttributes<HTMLDivEl
   claimedLabel?: string;
 }
 
-/** A daily quest: its icon, a title, a gold progress bar with the count, and the reward chest; ready wiggles with a claim key, claimed shows a check. */
+/**
+ * A daily quest as a row (Duolingo's): a big icon, the title, and a gold bar with the count that runs into the reward
+ * chest at its end (the bar's goal is the chest). Ready: the chest wiggles and a claim key comes under the row; claimed:
+ * the chest is open with a check. Rows sit in a card, one under another, with a line between.
+ */
 export function DailyQuestCard({ icon, title, value, max, status: statusProp, onClaim, claimLabel = 'Ia recompensa', claimedLabel = 'Primită', className, ...props }: DailyQuestCardProps) {
   const status: QuestStatus = statusProp ?? (value >= max ? 'ready' : 'in-progress');
   return (
-    <div data-slot="daily-quest" data-status={status} className={cn('slab-border grid gap-3 rounded-2xl bg-card p-4', className)} {...props}>
-      <div className="flex items-center gap-3">
-        <span className={cn('grid size-12 shrink-0 place-items-center rounded-xl bg-muted [&_svg]:size-8', status === 'claimed' && 'opacity-70')}>{icon}</span>
+    <div data-slot="daily-quest" data-status={status} className={cn('grid gap-3 py-3', className)} {...props}>
+      <div className="flex items-center gap-4">
+        <span className={cn('grid size-12 shrink-0 place-items-center [&_svg]:size-10', status === 'claimed' && 'opacity-70')}>{icon}</span>
         <div className="grid min-w-0 flex-1 gap-2">
           <p className={cn('text-body font-extrabold leading-snug', status === 'claimed' ? 'text-muted-foreground' : 'text-heading')}>{title}</p>
-          <ProgressBar value={Math.min(value, max)} max={max} tone="gold" size="lg" valueLabel={`${Math.min(value, max)} / ${max}`} valueInside aria-label={typeof title === 'string' ? title : 'Progresul misiunii'} celebrate={false} />
-        </div>
-        <span className="relative shrink-0">
-          <ChestArt size={52} state={status === 'claimed' ? 'open' : status === 'ready' ? 'ready' : 'closed'} muted={status === 'in-progress'} />
-          {status === 'claimed' && (
-            <span className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-green-500 text-white ring-2 ring-card [&_svg]:size-4 [&_svg]:stroke-[3.5]">
-              <Check aria-hidden />
+          {/* the bar runs into the chest: the chest overlaps its end */}
+          <div className="flex items-center">
+            <QuestBar value={Math.min(value, max)} max={max} label={typeof title === 'string' ? title : 'Progresul misiunii'} />
+            <span className="relative z-10 -my-2 -ml-5 shrink-0">
+              <ChestArt size={48} state={status === 'claimed' ? 'open' : status === 'ready' ? 'ready' : 'closed'} />
+              {status === 'claimed' && (
+                <span className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-green-500 text-white ring-2 ring-card [&_svg]:size-3.5 [&_svg]:stroke-[3.5]">
+                  <Check aria-hidden />
+                </span>
+              )}
             </span>
-          )}
-        </span>
+          </div>
+        </div>
       </div>
       {status === 'ready' && onClaim && (
         <Button variant="gold" block onClick={onClaim}>{claimLabel}</Button>
@@ -118,6 +125,26 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
           <Check aria-hidden /> {claimedLabel}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * A quest's bar (Duolingo's): a slim grey track, a gold fill with a soft gloss, and the count in the middle, in the
+ * heading colour on the track and dark ink once the gold reaches it (both readable in every theme). The count is the bar's value for screen readers.
+ */
+function QuestBar({ value, max, label }: { value: number; max: number; label: string }) {
+  const pct = max > 0 ? Math.round((value / max) * 100) : 0;
+  return (
+    <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-valuetext={`${value} / ${max}`} aria-label={label}
+      data-slot="quest-bar" className="relative h-5 min-w-0 flex-1 overflow-hidden rounded-full bg-track">
+      <div className="relative h-full rounded-full bg-gold-500 transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }}>
+        {pct > 6 && <span aria-hidden className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" />}
+      </div>
+      <span aria-hidden className={cn('absolute inset-0 grid place-items-center pr-4 text-caption font-black tabular-nums',
+        pct >= 50 ? 'text-night-950' : 'text-heading')}>
+        {value} / {max}
+      </span>
     </div>
   );
 }

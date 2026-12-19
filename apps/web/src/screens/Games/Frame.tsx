@@ -1,0 +1,86 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { Gamepad2 } from 'lucide-react';
+import { ChestArt, LeagueEmblem, cn } from '@poiana/ui';
+import type { Locale } from '@poiana/shared';
+import { selectLeague, type GamificationData } from '@/platform/gamification';
+import { SkipLink } from '@/ui/SkipLink';
+import { Bar } from '@/screens/Landing/Landing';
+import { SidePanel, StatsRow, type GamesPage } from './Side';
+import { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH } from './snake';
+import { GAMES_STRINGS } from './strings';
+import '@/design/ui.css';
+
+interface FrameProps {
+  /** The id of the page's h1, where the skip link lands. */
+  titleId: string;
+  /** Which of the games' pages this is (a game's own page counts as the games). */
+  page: GamesPage;
+  data: GamificationData;
+  now: number;
+  locale: Locale;
+  still: boolean;
+  /** A page's own card at the top of the right-hand panel (Snake's endless mode). */
+  asideTop?: ReactNode;
+  children: ReactNode;
+}
+
+/**
+ * The frame of every games page (D-128), as Duolingo frames its own: the landing's bar (its tabs: the games, the league,
+ * the quests; on a phone and a tablet the same tabs sit at the bottom), the page, and the right-hand panel: the four
+ * counters (pinned under the bar on a phone), the page's own card if it has one, and short cards for the other tabs.
+ */
+export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, children }: FrameProps) {
+  const { t } = useTranslation('shell');
+  return (
+    <div data-ui className="min-h-dvh bg-background text-foreground">
+      <SkipLink target={titleId}>{t('welcome.skip')}</SkipLink>
+      <Bar still={still} />
+      <StatsRow data={data} now={now} locale={locale}
+        className="sticky top-0 z-20 border-b border-border bg-background/95 px-4 py-2 backdrop-blur lg:hidden" />
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-28 pt-6 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
+        <main className="grid min-w-0 content-start gap-8">{children}</main>
+        <aside className="grid content-start gap-6">
+          <StatsRow data={data} now={now} locale={locale} className="hidden lg:flex" />
+          {asideTop}
+          <SidePanel data={data} now={now} locale={locale} page={page} />
+        </aside>
+      </div>
+      <TabBar page={page} data={data} now={now} locale={locale} />
+    </div>
+  );
+}
+
+/** The bar's tabs at the bottom of a phone or a tablet (the bar shows them from a laptop up): the games, the league
+ *  (its emblem the child's own tier) and the quests (a chest). */
+function TabBar({ page, data, now, locale }: { page: GamesPage; data: GamificationData; now: number; locale: Locale }) {
+  const s = GAMES_STRINGS[locale];
+  const items: Array<{ id: GamesPage; to: string; label: string; icon: ReactNode }> = [
+    { id: 'games', to: GAMES_PATH, label: s.nav.games, icon: <Gamepad2 aria-hidden className="size-7 text-green-600" /> },
+    { id: 'league', to: LEAGUE_PATH, label: s.nav.league, icon: <LeagueEmblem tier={selectLeague(data, now).tierId} size={26} shine={false} /> },
+    { id: 'quests', to: QUESTS_PATH, label: s.nav.quests, icon: <ChestArt size={30} aria-hidden /> },
+  ];
+  return (
+    <nav aria-label={s.nav.label}
+      className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden">
+      <ul className="mx-auto flex max-w-md gap-1">
+        {items.map((it) => {
+          const here = it.id === page;
+          return (
+            <li key={it.id} className="flex-1">
+              <Link to={it.to} aria-current={here ? 'page' : undefined}
+                className={cn(
+                  'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-transparent px-2 py-1 text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:bg-muted',
+                  here && 'border-blue-300 bg-info-soft text-info-text hover:bg-info-soft',
+                )}>
+                <span className="grid size-8 place-items-center">{it.icon}</span>
+                {it.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

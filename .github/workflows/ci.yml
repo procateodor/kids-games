@@ -1,9 +1,22 @@
 # Every action is pinned to a commit, with its release in a comment (doc 13 Phase 20 §5.2). Update them together.
+#
+# On a push to main this workflow also publishes the static web app (`VITE_PLATFORM=off`: no accounts, nothing sent
+# anywhere) to GitHub Pages (D-100, D-128): the Pages build runs alongside the checks, and the deploy waits only for
+# the checks of what it publishes (`web` and the web end-to-end shards), not for the API, the image or the site.
+# Started by hand on main (Actions → ci → Run workflow) it checks and deploys that commit; re-running an earlier
+# commit's run rolls the site back to it.
+#
+# One-time setup (docs/runbook.md, "Static web app on GitHub Pages"): Settings → Pages → Source: GitHub Actions.
+# Optional repository variable SECURITY_CONTACT (mailto:… or https://…) writes /.well-known/security.txt.
 name: ci
 on:
   push: { branches: [main] }
   pull_request:
+  workflow_dispatch:
 permissions: { contents: read }
+# A newer push to the same branch or pull request cancels the run still going for the older one (its deploy
+# included: the newer run publishes the newer commit).
+concurrency: { group: 'ci-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -19,9 +32,20 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run size -w @poiana/web
+  # The web end-to-end suite, in three shards side by side (each builds the app for its preview server).
+  web-e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2, 3] }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
-      - run: npm run e2e -w @poiana/web
+      - run: npm run e2e -w @poiana/web -- --shard=${{ matrix.shard }}/3
         env: { PW_CHROMIUM: none }
   site:
     runs-on: ubuntu-latest
@@ -91,3 +115,57 @@ jobs:
         working-directory: apps/web
       - run: tools/image-smoke.sh poiana:ci
         env: { PW_CHROMIUM: none }
+  # The Pages build, alongside the checks. It installs and runs dependencies, so it holds no deploy rights: it can only
+  # read the repository and the Pages settings. Publishing is the next job's.
+  pages-build:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pages: read }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      # Reads where Pages serves the site: base_path is "/kids-games" for <owner>.github.io/kids-games/, empty with
+      # a custom domain.
+      - id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - run: npm ci
+      # The tokens are built by the web package's prebuild.
+      - name: Build the web app
+        run: npm run build -w @poiana/web
+        env:
+          VITE_PLATFORM: 'off'
+          VITE_BASE: '${{ steps.pages.outputs.base_path }}/'
+          # No recorded voice files ship yet: an on-device system voice reads the lines (nothing leaves the device).
+          VITE_SPEECH_FALLBACK: 'on'
+          SECURITY_CONTACT: ${{ vars.SECURITY_CONTACT }}
+      # Pages has no rewrites, so every public route gets its own index.html (status 200, its own title, description
+      # and canonical), anything else 404.html (the app too, noindex), plus robots.txt and sitemap.xml with absolute
+      # URLs (D-101). _headers and csp.json are for other hosts and the build only.
+      - name: Prepare for GitHub Pages
+        env:
+          SITE_URL: '${{ steps.pages.outputs.base_url }}/'
+        run: |
+          node apps/web/scripts/write-static-pages.mjs apps/web/dist
+          rm -f apps/web/dist/_headers apps/web/dist/csp.json
+      # The landing's hero is pre-rendered into index.html, so phones paint it before the bundle has run (D-101).
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: Pre-render the landing's hero
+        working-directory: apps/web
+        env:
+          VITE_BASE: '${{ steps.pages.outputs.base_path }}/'
+        run: node scripts/prerender-hero.mjs
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with: { path: apps/web/dist }
+  # Publishes once the web checks have passed. Runs no project code: it only hands the uploaded build to Pages.
+  pages-deploy:
+    needs: [web, web-e2e, pages-build]
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

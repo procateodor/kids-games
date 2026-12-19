@@ -1,11 +1,11 @@
 import * as React from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { motion, useReducedMotion } from 'motion/react';
-import { BookOpen, Check, Crown, Dumbbell, Lock, Star, Trophy } from 'lucide-react';
+import { Check, Crown, Dumbbell, Lock, NotebookText, Star, Trophy } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { ChestArt } from './art';
-import { INSTANT, SPRING_SOFT, TONE_FACE, TONE_ON_WHITE_KEY, TONE_STROKE, TONE_SURFACE, TONE_TEXT, type Tone, TONE_TRACK } from './tones';
+import { INSTANT, SPRING_SOFT, TONE_FACE, TONE_KEY_SURFACE, TONE_ON_WHITE_KEY, TONE_STROKE, TONE_SURFACE, TONE_TEXT, type Tone } from './tones';
 
 /* ---------- PathNode ---------- */
 
@@ -53,9 +53,10 @@ export interface PathNodeProps extends Omit<React.ButtonHTMLAttributes<HTMLButto
 }
 
 function NodeGlyph({ kind, state, crown }: { kind: PathNodeKind; state: PathNodeState; crown?: boolean }) {
-  if (state === 'locked') return <Lock aria-hidden className="stroke-[3]" />;
+  // a locked level keeps its own sign, in grey (the face says it is locked; the label says it in words)
   if (kind === 'boss') return <Trophy aria-hidden className="fill-current stroke-[2.25]" />;
   if (kind === 'bonus') return <Dumbbell aria-hidden className="stroke-[3]" />;
+  if (state === 'locked') return <Star aria-hidden className="fill-current stroke-[2.25]" />;
   if (state === 'perfect' || crown) return <Crown aria-hidden className="fill-current stroke-[2.25]" />;
   if (state === 'completed') return <Check aria-hidden className="stroke-[4]" />;
   return <Star aria-hidden className="fill-current stroke-[2.25]" />;
@@ -102,12 +103,14 @@ export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(funct
         className={cn('pressable relative grid place-items-center rounded-[50%] [--depth:8px]', face, NODE_SIZE[kind], className)}
         {...props}
       >
-        <NodeGlyph kind={kind} state={state} crown={crown} />
-        {state === 'perfect' && (
+        {/* the gloss on the face's upper left, then (current and perfect nodes) a light sweeping across now and then */}
+        {state !== 'locked' && <span aria-hidden className="pointer-events-none absolute left-[18%] top-[14%] h-[22%] w-[34%] -rotate-12 rounded-[50%] bg-white/35" />}
+        {(current || state === 'perfect') && (
           <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-            <span className="absolute inset-y-0 w-1/3 -skew-x-12 bg-white/50 animate-shine" />
+            <span className={cn('absolute inset-y-0 w-1/3 -skew-x-12 bg-white/45', reduce ? 'hidden' : 'animate-shine')} />
           </span>
         )}
+        <NodeGlyph kind={kind} state={state} crown={crown} />
       </button>
     );
   }
@@ -124,8 +127,8 @@ export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(funct
     >
       {kind !== 'chest' && (
         <svg viewBox={`0 0 ${ring} ${ring}`} className="absolute inset-0 -rotate-90" aria-hidden>
-          <circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" className={TONE_TRACK[tone]} />
-          <motion.circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" strokeLinecap="round" className={TONE_STROKE[tone]}
+          <circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" className={TONE_STROKE[tone]} />
+          <motion.circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" strokeLinecap="round" className={RING_FILL[tone]}
             initial={false} animate={{ pathLength: Math.max(0.001, Math.min(1, progress)), opacity: progress > 0 ? 1 : 0 }} transition={reduce ? INSTANT : SPRING_SOFT} />
         </svg>
       )}
@@ -149,26 +152,41 @@ export interface UnitBannerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   tone?: Tone;
   onGuidebook?: () => void;
   guidebookLabel?: string;
+  /**
+   * The pinned header of a page with several units (Duolingo's): smaller, its title not a heading (each unit names
+   * itself on the path, `header="divider"`), and `leading` before the words (a way back).
+   */
+  compact?: boolean;
+  leading?: React.ReactNode;
+  /** In the level keys' own bright colour (white text below AA there, as on the keys), so the header matches them. */
+  bright?: boolean;
 }
 
 /** The unit's header on the path: a coloured slab with the section and unit (on a darker chip), the title and a guidebook key. */
-export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guidebookLabel = 'Ghid', className, ...props }: UnitBannerProps) {
+export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guidebookLabel = 'Ghid', compact = false, leading, bright = false, className, ...props }: UnitBannerProps) {
+  const Title = compact ? 'p' : 'h2';
   return (
-    <header data-slot="unit-banner" className={cn('mb-1 flex items-center justify-between gap-4 rounded-2xl px-5 py-4', TONE_SURFACE[tone], className)} {...props}>
-      <div className="grid min-w-0 justify-items-start gap-1.5">
-        <p className={cn('rounded-full px-2.5 py-0.5 text-caption font-extrabold uppercase tracking-[0.08em]', tone === 'gold' ? 'bg-white/45' : 'bg-black/25')}>{eyebrow}</p>
-        <h2 className="text-h2 font-black text-current">{title}</h2>
+    <header data-slot="unit-banner" data-bright-surface={bright ? '' : undefined}
+      className={cn('mb-1 flex items-center justify-between gap-4', compact ? 'rounded-3xl p-4' : 'rounded-2xl px-5 py-4', bright ? TONE_KEY_SURFACE[tone] : TONE_SURFACE[tone], className)} {...props}>
+      <div className="grid min-w-0 justify-items-start gap-1">
+        <div className="flex min-w-0 items-center gap-1.5">
+          {leading}
+          {/* on the keys' bright colour the eyebrow is plain light words (as Duolingo's); elsewhere it sits on a darker chip */}
+          <p className={cn('text-caption font-extrabold uppercase tracking-[0.08em]',
+            bright ? 'opacity-80' : cn('rounded-full px-2.5 py-0.5', tone === 'gold' ? 'bg-white/45' : 'bg-black/25'))}>{eyebrow}</p>
+        </div>
+        <Title className={cn('font-black text-current', compact ? 'text-h3' : 'text-h2')}>{title}</Title>
       </div>
       {onGuidebook && (
         <button
           type="button"
           onClick={onGuidebook}
           className={cn(
-            'inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border-2 px-3 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate] duration-150 active:translate-y-0.5 [&_svg]:size-5',
-            tone === 'gold' ? 'border-gold-800/30 bg-white/30 hover:bg-white/45' : 'border-white/40 bg-black/25 hover:bg-black/35',
+            'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 px-4 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate,border-bottom-width] duration-150 active:translate-y-0.5 active:border-b-2 [&_svg]:size-6',
+            tone === 'gold' ? 'border-gold-800/30 hover:bg-white/25' : 'border-black/20 hover:bg-black/10',
           )}
         >
-          <BookOpen aria-hidden />
+          <NotebookText aria-hidden />
           <span className="max-sm:sr-only">{guidebookLabel}</span>
         </button>
       )}
@@ -237,8 +255,22 @@ export interface LearningPathProps extends React.HTMLAttributes<HTMLDivElement> 
   levelText?: (index: number, total: number) => React.ReactNode;
   /** The path's words in another language (Romanian by default). */
   labels?: PathLabels;
+  /**
+   * Classes for the unit banner: a page that scrolls through several units makes it sticky (`sticky top-4 z-10`), so
+   * the unit in view stays named over its levels, as Duolingo's does; the next unit's banner pushes it away.
+   */
+  bannerClassName?: string;
+  /**
+   * `banner` (the default): the unit's coloured banner over its levels. `divider`: its name between two lines, for a page
+   * that pins one header showing the unit in view (Duolingo's).
+   */
+  header?: 'banner' | 'divider';
 }
 
+/** The ring round the current key is the key's own colour; any progress shows in its darker edge colour over it. */
+const RING_FILL: Record<Tone, string> = {
+  brand: 'stroke-brand-600', green: 'stroke-green-600', blue: 'stroke-blue-600', gold: 'stroke-gold-600', purple: 'stroke-purple-600', streak: 'stroke-orange-600',
+};
 const ARROW: Record<Tone, string> = { brand: 'fill-brand-600', green: 'fill-green-600', blue: 'fill-blue-600', gold: 'fill-gold-500', purple: 'fill-purple-600', streak: 'fill-orange-600' };
 const ZIGZAG = [0, 44, 70, 44, 0, -44, -70, -44];
 
@@ -246,13 +278,21 @@ const ZIGZAG = [0, 44, 70, 44, 0, -44, -70, -44];
  * The learning path: the unit banner, then a zig-zag column of nodes. Tapping a node opens its popover (title,
  * "Nivelul 3 din 5", START); the current node bounces under its START bubble.
  */
-export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i, n) => `Nivelul ${i} din ${n}`, labels = RO_PATH_LABELS, className, ...props }: LearningPathProps) {
+export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i, n) => `Nivelul ${i} din ${n}`, labels = RO_PATH_LABELS, bannerClassName, header = 'banner', className, ...props }: LearningPathProps) {
   const tone = unit.tone ?? 'brand';
   const [open, setOpen] = React.useState<string | null>(null);
   const lessons = items.filter((it) => (it.kind ?? 'lesson') !== 'chest');
   return (
     <div data-slot="learning-path" className={cn('grid gap-6', className)} {...props}>
-      <UnitBanner eyebrow={unit.eyebrow} title={unit.title} tone={tone} onGuidebook={onGuidebook} />
+      {header === 'divider' ? (
+        <h2 data-slot="unit-divider" className="flex items-center gap-4 text-body font-extrabold text-muted-foreground">
+          <span aria-hidden className="h-0.5 flex-1 rounded-full bg-border" />
+          <span className="text-center">{unit.title}</span>
+          <span aria-hidden className="h-0.5 flex-1 rounded-full bg-border" />
+        </h2>
+      ) : (
+        <UnitBanner eyebrow={unit.eyebrow} title={unit.title} tone={tone} onGuidebook={onGuidebook} className={bannerClassName} />
+      )}
       <ol className="grid justify-items-center gap-5 pb-6">
         {items.map((it, i) => {
           const kind = it.kind ?? 'lesson';

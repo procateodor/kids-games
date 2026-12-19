@@ -15,7 +15,7 @@ const SIZES = [32, 48, 64, 96, 160, 240] as const;
 function Cast() {
   return (
     <Section id="characters-cast" title="Cast"
-      description="Original characters drawn in code as crisp vector toys: soft rounded bodies with a darker crescent along the bottom and a gentle highlight, one-piece paws and flippers (never human arms), glossy bead eyes and a soft contact shadow. The three friends of the games, then four buddies for rewards, quests and empty states. They keep their colours in every theme and in dark mode.">
+      description="Original characters drawn in code as crisp vector toys: soft rounded bodies with a darker crescent along the bottom and a gentle highlight, one-piece paws and flippers (never human arms), big eyes (a white ringed in the body's shade, a dark pupil with two catchlights that glances about when idle) and a soft contact shadow. The three friends of the games, then four buddies for rewards, quests and empty states. They keep their colours in every theme and in dark mode.">
       <Demo label="The friends" note="idle: breathing and blinking" className="grid gap-4 sm:grid-cols-3">
         {FRIENDS.map((who) => <Lineup key={who} who={who} />)}
       </Demo>
@@ -54,14 +54,34 @@ function CharacterTabs({ children }: { children: (who: CharacterId) => ReactNode
   );
 }
 
+/** Each friend hops when its key is pressed (the `react` counter). */
+function Reactions() {
+  const [hops, setHops] = useState<Partial<Record<CharacterId, number>>>({});
+  return (
+    <>
+      {[...FRIENDS, ...BUDDIES].map((who) => (
+        <Cell key={who} label={characterInfo(who).name}>
+          <div className="grid justify-items-center gap-2">
+            <Character who={who} size={110} react={hops[who] ?? 0} />
+            <Button size="sm" variant="neutral" onClick={() => setHops((h) => ({ ...h, [who]: (h[who] ?? 0) + 1 }))}>Hop</Button>
+          </div>
+        </Cell>
+      ))}
+    </>
+  );
+}
+
 function Poses() {
   return (
     <Section id="characters-poses" title="Poses"
-      description="Each pose moves the rig's parts (body, head, arms, ears) with Motion springs, then plays a gentle loop on top. Off screen, with motion={false} or under reduced motion the character holds the pose still. Every size is crisp vector, so poses stay as sharp in motion as standing still.">
+      description="Each pose moves the rig's parts (body, head, arms, ears) with Motion springs, then plays a gentle loop on top; jumps squash before take-off, stretch in the air and squash on landing, with ears and arms a beat behind. Off screen, with motion={false} or under reduced motion the character holds the pose still. Every size is crisp vector, so poses stay as sharp in motion as standing still.">
       <Demo label="Every pose, one character at a time" note="tabs keep a single character animating, so the page stays smooth" className="block">
         <CharacterTabs>
           {(who) => POSES.map((p) => <Cell key={p} label={p}><Character who={who} pose={p} size={120} /></Cell>)}
         </CharacterTabs>
+      </Demo>
+      <Demo label="Reaction" note="react={n}: raise it (a tap, a right answer) and the character crouches, hops with a stretch, lands with a squash and beams">
+        <Reactions />
       </Demo>
       <Demo label="Static" note="motion={false}: the same poses as still frames (effects included), as reduced motion shows them">
         {POSES.map((p) => <Cell key={p} label={p}><Character who="tup" pose={p} size={88} motion={false} /></Cell>)}

@@ -9,6 +9,31 @@ import { INSTANT } from './tones';
  * a darker rim so it holds up on the night surfaces too.
  */
 
+/**
+ * A band of light that crosses a shape now and then, clipped to it (`clip`, a path in the parent SVG's units): the shine
+ * on badges and emblems. Nothing when motion is reduced. `delay` staggers badges shown side by side.
+ */
+export function Sheen({ clip, width, height, delay = 0 }: { clip: string; width: number; height: number; delay?: number }) {
+  const reduce = useReducedMotion();
+  const id = `sheen-${React.useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  if (reduce) return null;
+  return (
+    <>
+      <defs><clipPath id={id}><path d={clip} /></clipPath></defs>
+      <g clipPath={`url(#${id})`}>
+        <g transform="skewX(-20)">
+          <motion.rect
+            y={-height * 0.2} width={width * 0.24} height={height * 1.4} fill="#fff" opacity={0.5}
+            initial={{ x: -width * 0.6 }}
+            animate={{ x: width * 1.4 }}
+            transition={{ duration: 0.9, ease: 'easeInOut', repeat: Infinity, repeatDelay: 2.8, delay: 0.6 + delay }}
+          />
+        </g>
+      </g>
+    </>
+  );
+}
+
 type IconProps = React.SVGProps<SVGSVGElement> & { title?: string };
 function Svg({ title, className, children, ...props }: IconProps) {
   return (
@@ -19,33 +44,47 @@ function Svg({ title, className, children, ...props }: IconProps) {
   );
 }
 
-/** A two-tone flame: the streak (days played). */
+/*
+ * The stat icons are small stickers in one recipe: a darker edge under the shape (it stands off the page), the face, a
+ * lighter facet, and a white gloss streak.
+ */
+const EDGE = 'translate(0 1.3)';
+const FLAME = 'M12.2 1.8c.4 3.6 4.9 5.6 5.9 9.8 1 4.3-1.8 9.9-6.1 9.9-4.1 0-6.9-3.6-6.1-8 .4-2.1 1.6-3.2 2.4-4 .2 1.7 1 2.8 2 3.2-.6-4.2.7-8.1 1.9-10.9z';
+const GEM = 'M6.6 3.2h10.8l4.1 5.8L12 20.6 2.5 9z';
+const HEART = 'M12 20.6s-9-5.4-9-11.6C3 5.8 5.5 3.6 8.3 3.6c1.6 0 2.9.8 3.7 2 .8-1.2 2.1-2 3.7-2 2.8 0 5.3 2.2 5.3 5.4 0 6.2-9 11.6-9 11.6z';
+const BOLT = 'M13.8 1.8 4.6 13h6.1l-1.3 8.2 9.4-11.4h-6.2z';
+
+/** A flame: the streak (days played). */
 export function FlameIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <path className="fill-orange-500" d="M12.2 1.8c.4 3.6 4.9 5.6 5.9 9.8 1 4.3-1.8 9.9-6.1 9.9-4.1 0-6.9-3.6-6.1-8 .4-2.1 1.6-3.2 2.4-4 .2 1.7 1 2.8 2 3.2-.6-4.2.7-8.1 1.9-10.9z" />
+      <path className="fill-orange-700" d={FLAME} transform={EDGE} />
+      <path className="fill-orange-500" d={FLAME} />
       <path className="fill-yellow-300" d="M12 21.2c-2.1 0-3.5-1.5-3.3-3.7.2-1.9 1.7-2.8 2.4-4.2 1 1.6 3.8 2.7 4 4.8.2 1.8-1 3.1-3.1 3.1z" />
+      <path className="fill-white/70" d="M8.2 12.4c.3-1.2 1-2 1.6-2.6.1.8.1 1.6-.3 2.4-.4.6-1.2.8-1.3.2z" />
     </Svg>
   );
 }
-/** A faceted blue gem: the currency. */
+/** A faceted gem: the currency. */
 export function GemIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <path className="fill-blue-500" d="M6.6 3.5h10.8l4.1 5.8L12 21.2 2.5 9.3z" />
-      <path className="fill-blue-300" d="M6.6 3.5h10.8l4.1 5.8H2.5z" />
-      <path className="fill-blue-600" d="M8.4 9.3h7.2L12 21.2z" />
-      <path className="fill-white/60" d="M7.3 4.8h3.2L8.7 8.1H5z" />
+      <path className="fill-blue-800" d={GEM} transform={EDGE} />
+      <path className="fill-blue-500" d={GEM} />
+      <path className="fill-blue-300" d="M6.6 3.2h10.8l4.1 5.8H2.5z" />
+      <path className="fill-blue-600" d="M8.4 9h7.2L12 20.6z" />
+      <path className="fill-white/70" d="M7.3 4.5h3.2L8.7 7.8H5z" />
     </Svg>
   );
 }
-/** A heart with a highlight: a shield (a bonus that protects, never a life that ends play). */
+/** A heart: a shield (a bonus that protects, never a life that ends play). */
 export function HeartIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <path className="fill-red-500" d="M12 21.2s-9-5.4-9-11.6C3 6.4 5.5 4.2 8.3 4.2c1.6 0 2.9.8 3.7 2 .8-1.2 2.1-2 3.7-2 2.8 0 5.3 2.2 5.3 5.4 0 6.2-9 11.6-9 11.6z" />
-      <path className="fill-pink-500" d="M12 21.2s-9-5.4-9-11.6c0-.6.1-1.1.2-1.6 1.6 5.6 8.8 10 8.8 10s7.2-4.4 8.8-10c.1.5.2 1 .2 1.6 0 6.2-9 11.6-9 11.6z" />
-      <ellipse className="fill-white/60" cx="7.6" cy="8.6" rx="1.4" ry="2.1" transform="rotate(38 7.6 8.6)" />
+      <path className="fill-red-700" d={HEART} transform={EDGE} />
+      <path className="fill-red-500" d={HEART} />
+      <path className="fill-pink-500" d="M12 20.6s-9-5.4-9-11.6c0-.6.1-1.1.2-1.6 1.6 5.6 8.8 10 8.8 10s7.2-4.4 8.8-10c.1.5.2 1 .2 1.6 0 6.2-9 11.6-9 11.6z" />
+      <ellipse className="fill-white/70" cx="7.6" cy="8" rx="1.4" ry="2.1" transform="rotate(38 7.6 8)" />
     </Svg>
   );
 }
@@ -53,8 +92,9 @@ export function HeartIcon(props: IconProps) {
 export function BoltIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <path className="fill-gold-500 stroke-gold-600" strokeWidth="1.4" strokeLinejoin="round" d="M13.8 2.2 4.6 13.4h6.1l-1.3 8.4 9.4-11.6h-6.2z" />
-      <path className="fill-yellow-300" d="M12.6 4.6 7.4 11.2h3.2z" />
+      <path className="fill-gold-700" d={BOLT} transform={EDGE} />
+      <path className="fill-gold-500" d={BOLT} />
+      <path className="fill-yellow-300" d="M12.6 4.2 7.4 10.8h3.2z" />
     </Svg>
   );
 }
@@ -220,6 +260,7 @@ export function BadgeArt({ tier = 'gold', locked = false, icon, ribbon, size = 6
         <path d={HEX_RIM} className={paint.rim} strokeWidth="7" strokeLinejoin="round" />
         <path d={HEX_FACE} className={paint.face} strokeWidth="5" strokeLinejoin="round" />
         {!locked && <path d={HEX_SHINE} className="fill-white/25" />}
+        {!locked && <Sheen clip={HEX_FACE} width={64} height={64} />}
         {!locked && tier === 'legendary' && (
           <g className="fill-gold-200">
             <path d={SPARK} transform="translate(56 8) scale(.9)" />

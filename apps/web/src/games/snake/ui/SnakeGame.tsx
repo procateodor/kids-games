@@ -80,6 +80,9 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const [said, setSaid] = useState('');
   const [boardLabel, setBoardLabel] = useState('');
   const [attempt, setAttempt] = useState(0);
+  // Țup in the bar: a hop for each good moment, a celebration for a win
+  const [cheers, setCheers] = useState(0);
+  const [won, setWon] = useState(false);
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -131,6 +134,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     setHud(readHud(s));
     setBoardLabel(describe(s));
     setOutcome(null);
+    setWon(false);
     setCallout(null);
   };
 
@@ -149,17 +153,19 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       switch (e.type) {
         case 'eat':
           if (e.item === 'golden') sound.golden(); else if (e.item === 'gem') sound.gem(); else sound.eat(e.multiplier);
+          // every bite is a right answer: Țup hops
+          setCheers((n) => n + 1);
           // a callout each time the combo climbs to a new step (x3, x4, x5), not on every bite
           if (e.multiplier >= 3 && e.multiplier > comboShown.current) { comboShown.current = e.multiplier; shout(t.combo(e.multiplier), 'gold'); }
           break;
         case 'poison': comboShown.current = 0; sound.poison(); shout(t.poisoned, 'super'); say(t.poisoned, true); break;
-        case 'power': sound.power(e.power); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); break;
+        case 'power': sound.power(e.power); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
         case 'shieldBreak': sound.shield(); shout(t.shieldBroke, 'info'); say(t.shieldBroke, true); break;
         case 'comboEnd': comboShown.current = 0; break;
         case 'grace': sound.bump(); break;
         case 'portal': sound.portal(); break;
         case 'crash': sound.crash(); break;
-        case 'win': sound.win(); break;
+        case 'win': sound.win(); setWon(true); break;
         case 'lose': if (e.cause === 'time') sound.lose(); break;
         default: break;
       }
@@ -368,7 +374,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   return (
     <div data-ui data-game="sarpele" className={cn('relative flex h-full min-h-[22rem] w-full flex-col overflow-hidden bg-background text-foreground select-none', className)}>
       <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
-        onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} />
+        onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }} />
       <div className="flex min-h-0 flex-1 flex-col landscape:flex-row">
         <div ref={wrap} className="relative min-h-0 min-w-0 flex-1 touch-none"
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}>

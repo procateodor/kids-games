@@ -14,7 +14,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
-import { GAMES_PATH, SNAKE_LAYOUT, isDifficulty, playEndlessPath, playLevelPath } from '@/screens/Games/snake';
+import { SNAKE_PATH, SNAKE_LAYOUT, isDifficulty, playEndlessPath, playLevelPath } from '@/screens/Games/snake';
 import '@/design/ui.css';
 
 /*
@@ -47,9 +47,9 @@ function PlayScreen({ levelId, difficulty }: { levelId?: string; difficulty?: st
   useEffect(() => { if (canPlay) setEntered(true); }, [canPlay]);
 
   if (levelId !== undefined && (!level || selectLevelStatus(data, SNAKE_GAME_ID, SNAKE_LAYOUT, levelId) === 'locked')) {
-    return <Navigate to={GAMES_PATH} replace />;
+    return <Navigate to={SNAKE_PATH} replace />;
   }
-  if (levelId === undefined && !isDifficulty(difficulty)) return <Navigate to={GAMES_PATH} replace />;
+  if (levelId === undefined && !isDifficulty(difficulty)) return <Navigate to={SNAKE_PATH} replace />;
 
   const mode = level ? 'adventure' : 'endless';
 
@@ -59,7 +59,7 @@ function PlayScreen({ levelId, difficulty }: { levelId?: string; difficulty?: st
   };
   const next = () => {
     const after = SNAKE_LEVELS[SNAKE_LEVELS.findIndex((l) => l.id === levelId) + 1];
-    navigate(after ? playLevelPath(after.id) : GAMES_PATH, { replace: true });
+    navigate(after ? playLevelPath(after.id) : SNAKE_PATH, { replace: true });
   };
 
   return (
@@ -67,7 +67,7 @@ function PlayScreen({ levelId, difficulty }: { levelId?: string; difficulty?: st
       {!entered && !canPlay ? (
         <NoHearts locale={locale} nextHeartAt={hearts.nextHeartAt} now={now} canRefill={hearts.canBuyRefill} refillCost={hearts.refillCost}
           onPractice={() => navigate(playEndlessPath('classic'), { replace: true })}
-          onBack={() => navigate(GAMES_PATH)} />
+          onBack={() => navigate(SNAKE_PATH)} />
       ) : (
         <SnakeGame
           mode={mode}
@@ -78,7 +78,7 @@ function PlayScreen({ levelId, difficulty }: { levelId?: string; difficulty?: st
           onOutOfHearts={() => setEntered(false)}
           locale={locale}
           className="size-full"
-          onExit={() => navigate(GAMES_PATH)}
+          onExit={() => navigate(SNAKE_PATH)}
           onFinish={finish}
           onNext={level ? next : undefined}
         />

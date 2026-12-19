@@ -45,8 +45,9 @@ newest migration (`apps/api/src/lib/readiness.ts`). Not yet tested against stagi
 
 ### 3a. Static web app on GitHub Pages
 
-The `off` build (no accounts, nothing sent anywhere) is published by `.github/workflows/deploy-web.yml` after `ci`
-passes on a push to main. It can also be started by hand on main: Actions → deploy-web → Run workflow.
+The `off` build (no accounts, nothing sent anywhere) is published by the `pages-build` and `pages-deploy` jobs of
+`.github/workflows/ci.yml` on a push to main, once the web checks (`web`, `web-e2e`) have passed. It can also be
+started by hand on main: Actions → ci → Run workflow.
 
 One-time setup:
 
@@ -68,7 +69,7 @@ What differs from other hosts:
   reduced motion and other paths; it suits hosts without a Content-Security-Policy, like Pages.
 - Pages cannot send custom headers: `dist/_headers` (CSP, `Referrer-Policy`, `Permissions-Policy`, cache rules) is
   not used there. A host that reads `_headers` is needed before the security headers of doc 21 §2 apply.
-- To roll back, re-run the deploy-web run of an earlier commit (Actions → deploy-web → the run → Re-run all jobs).
+- To roll back, re-run the ci run of an earlier commit on main (Actions → ci → the run → Re-run all jobs).
 
 ## 4. Roll back
 

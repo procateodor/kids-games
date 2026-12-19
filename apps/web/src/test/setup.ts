@@ -13,6 +13,11 @@ await (await import('@/ui/stickers')).motifsReady;   // English stays unloaded: 
 
 // jsdom lacks these; components only need them to exist.
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+// (Motion's useInView, used by the characters to rest off screen, needs one to exist; nothing here ever scrolls)
+globalThis.IntersectionObserver ??= class {
+  readonly root = null; readonly rootMargin = ''; readonly thresholds = [];
+  observe() {} unobserve() {} disconnect() {} takeRecords() { return []; }
+} as unknown as typeof IntersectionObserver;
 window.matchMedia ??= ((query: string) => ({
   matches: false, media: query, onchange: null,
   addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,

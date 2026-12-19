@@ -3,8 +3,8 @@
     "label": "Principal",
     "home": "Poiana — jocuri",
     "games": "Jocuri",
-    "album": "Album",
-    "progress": "Progres"
+    "league": "Clasament",
+    "quests": "Misiuni"
   },
   "header": {
     "classroom": "Mod clasă",
@@ -199,7 +199,12 @@
   },
   "seo": {
     "games": "Toate jocurile educative pentru copii de 3–10 ani | Poiana",
-    "gamesDescription": "Toate jocurile Poiana pentru copii de 3–10 ani: orientare în spațiu, numere, egalitate, șiruri numerice, modele și silabe. Alege după vârstă și clasă.",
+    "gamesDescription": "Jocurile Poiana pentru copii de 3–10 ani: niveluri cu stele, o serie de zile, misiuni zilnice și o ligă a săptămânii. Primul joc: Șarpele.",
+    "snakeDescription": "Șarpele: 24 de niveluri cu ziduri, portaluri și puteri speciale, plus un mod fără sfârșit. Pentru copii de 3–10 ani, fără reclame.",
+    "league": "Clasamentul săptămânii | Poiana",
+    "leagueDescription": "Clasamentul săptămânii din Poiana: fiecare nivel îți aduce XP, iar XP-ul te urcă în clasament și în liga următoare.",
+    "quests": "Misiuni și realizări | Poiana",
+    "questsDescription": "Misiunile zilei din Poiana, cu cufere de deschis, și realizările tale, treaptă cu treaptă.",
     "game": "{{title}}, joc educativ pentru copii | Poiana",
     "notFound": "Pagina nu există | Poiana"
   },

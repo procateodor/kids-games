@@ -13,7 +13,7 @@ const BROWSERS = ['chrome >= 109', 'edge >= 109', 'firefox >= 115', 'safari >= 1
 const ESBUILD_STYLE_TARGETS = ['chrome109', 'edge109', 'firefox115', 'safari15.6'];
 const PLATFORM = process.env.VITE_PLATFORM === 'on' ? 'on' : 'off';
 // The path the app is served under: `/` everywhere except a host that serves it from a sub-path, such as GitHub
-// Pages for a project repository (`/kids-games/`, set by .github/workflows/deploy-web.yml). Always with both slashes.
+// Pages for a project repository (`/kids-games/`, set by the Pages build in .github/workflows/ci.yml). Always with both slashes.
 const BASE = `/${(process.env.VITE_BASE ?? '').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 

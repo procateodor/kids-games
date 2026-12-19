@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { motion, useInView, useReducedMotion, type MotionStyle, type Transition } from 'motion/react';
+import { motion, useAnimationControls, useInView, useReducedMotion, type MotionStyle, type Transition } from 'motion/react';
 import { cn } from '../lib/cn';
 import feltUrl from './felt.webp';
 import { CAST } from './cast';
@@ -25,6 +25,11 @@ export interface CharacterProps extends Omit<React.SVGProps<SVGSVGElement>, 'ref
   shadow?: boolean;
   /** An accessible name; without one the character is decorative (aria-hidden). */
   label?: string;
+  /**
+   * Raise this number to make the character react once (a tap, a right answer): it crouches, hops with a stretch, lands
+   * with a squash and beams for a moment. Under reduced motion only the face beams.
+   */
+  react?: number;
 }
 
 /**
@@ -175,10 +180,11 @@ const BLINK_OFFSET: Record<CharacterId, number> = { tup: 0, martinel: 1.3, ilinc
 /**
  * A member of the cast (D-125), drawn in code on a shared rig and animated with Motion: `<Character who="tup"
  * pose="wave" />`. Poses move parts (body, head, arms, ears) with springs and gentle loops; the eyes blink; effects
- * (sparkles, thought dots, Zs) sit around the pose. Static when `motion={false}`, under reduced motion, or off screen.
+ * (sparkles, thought dots, Zs) sit around the pose; `react` plays a one-off hop with squash and stretch. Static when
+ * `motion={false}`, under reduced motion, or off screen.
  */
 export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(function Character(
-  { who, pose = 'idle', expression, size = 160, motion: motionOn = true, flip = false, shadow = true, label, className, style, ...props },
+  { who, pose = 'idle', expression, size = 160, motion: motionOn = true, flip = false, shadow = true, label, react = 0, className, style, ...props },
   forwarded,
 ) {
   const spec = CAST[who];
@@ -188,7 +194,25 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
   React.useImperativeHandle(forwarded, () => local.current as SVGSVGElement);
   const inView = useInView(local, { margin: '120px' });
   const animated = motionOn && !reduced && inView;
-  const face: Expression = def.forceExpression ? def.expression : (expression ?? def.expression);
+  // a reaction: the body hops (squash and stretch) and the face beams for a moment
+  const hop = useAnimationControls();
+  const hopShadow = useAnimationControls();
+  const [beaming, setBeaming] = React.useState(false);
+  const reacted = React.useRef(react);
+  React.useEffect(() => {
+    if (react === reacted.current) return;
+    reacted.current = react;
+    setBeaming(true);
+    const done = window.setTimeout(() => setBeaming(false), 1000);
+    if (motionOn && !reduced) {
+      const times = [0, 0.16, 0.46, 0.76, 0.9, 1];
+      void hop.start({ y: [0, 1.5, -15, 0, -1.5, 0], scaleY: [1, 0.84, 1.12, 0.86, 1.03, 1], scaleX: [1, 1.12, 0.93, 1.12, 0.98, 1] }, { duration: 0.75, times, ease: 'easeOut' });
+      void hopShadow.start({ scale: [1, 1.06, 0.65, 1.08, 1, 1] }, { duration: 0.75, times, ease: 'easeOut' });
+    }
+    return () => window.clearTimeout(done);
+  }, [react, motionOn, reduced, hop, hopShadow]);
+  const posed: Expression = def.forceExpression ? def.expression : (expression ?? def.expression);
+  const face: Expression = beaming && !def.forceExpression ? 'excited' : posed;
   const rawId = React.useId();
   const filterId = `clay-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const rigId = `${filterId}-rig`;
@@ -241,12 +265,17 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
           <image href={feltUrl} width="44" height="44" />
         </pattern>
       </defs>
-      {shadow && R('shadow', [60, 110], (
-        <g filter={`url(#${filterId}-ground)`}>
-          <ellipse cx={60} cy={109} rx={31} ry={5} className="fill-black/10 dark:fill-black/40" />
-          <ellipse cx={60} cy={108.5} rx={20} ry={3} className="fill-black/15 dark:fill-black/45" />
-        </g>
-      ))}
+      {shadow && (
+        <motion.g style={pivot([60, 109])} initial={false} animate={hopShadow}>
+          {R('shadow', [60, 110], (
+            <g filter={`url(#${filterId}-ground)`}>
+              <ellipse cx={60} cy={109} rx={31} ry={5} className="fill-black/10 dark:fill-black/40" />
+              <ellipse cx={60} cy={108.5} rx={20} ry={3} className="fill-black/15 dark:fill-black/45" />
+            </g>
+          ))}
+        </motion.g>
+      )}
+      <motion.g style={pivot([60, 108])} initial={false} animate={hop}>
       {R('root', [60, 72], (
         <g>
           {/* the character, pure vector; the finish below is masked to a live copy of it */}
@@ -266,14 +295,13 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
                     {spec.bodyFront}
                     {spec.faceExtras}
                     <Cheeks spec={spec} />
-                    <motion.g initial={false} animate={{ x: gaze[0], y: gaze[1] }} transition={animated ? SPRING : INSTANT}>
-                      <motion.g
-                        initial={false}
-                        animate={blink ? { scaleY: [1, 1, 0.08, 1, 1] } : { scaleY: 1 }}
-                        transition={blink ? { duration: 4.4, times: [0, 0.9, 0.93, 0.96, 1], repeat: Infinity, delay: BLINK_OFFSET[who] } : INSTANT}
-                      >
-                        <Eyes spec={spec} expression={face} />
-                      </motion.g>
+                    {/* the eyes blink; their pupils turn to the pose's gaze (or glance about when idle) */}
+                    <motion.g
+                      initial={false}
+                      animate={blink ? { scaleY: [1, 1, 0.08, 1, 1] } : { scaleY: 1 }}
+                      transition={blink ? { duration: 4.4, times: [0, 0.9, 0.93, 0.96, 1], repeat: Infinity, delay: BLINK_OFFSET[who] } : INSTANT}
+                    >
+                      <Eyes spec={spec} expression={face} look={gaze} glance={animated} />
                     </motion.g>
                     <MouthShape spec={spec} expression={face} mouth={def.mouth} talking={animated && def.mouth === 'talk'} />
                     {spec.accessory}
@@ -299,6 +327,7 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
           )}
         </g>
       ))}
+      </motion.g>
       <Effects fx={def.fx} anchor={spec.fxAnchor} flip={flip} animated={animated} />
     </svg>
   );

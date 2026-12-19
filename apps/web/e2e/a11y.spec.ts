@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
+import { returningVisit } from './support/visit';
 
 /**
  * doc 11 §C.9 and doc 14 §3: axe on every shell screen, in each colour theme. Desktop only: the touch projects run the
@@ -14,6 +15,9 @@ const seed = (page: Page, state: Record<string, unknown>) => page.addInitScript(
 const SCREENS: Array<[string, string, (p: Page) => Promise<void>]> = [
   ['welcome', '/', (p) => expect(p.getByRole('heading', { level: 1 })).toBeVisible()],
   ['games', '/jocuri', (p) => expect(p.getByRole('heading', { name: 'Jocuri' })).toBeVisible()],
+  ['snake', '/jocuri/sarpele/', (p) => expect(p.getByRole('heading', { name: 'Șarpele', level: 1 })).toBeVisible()],
+  ['league', '/jocuri/clasament/', (p) => expect(p.getByRole('heading', { name: /^Liga /, level: 1 })).toBeVisible()],
+  ['quests', '/jocuri/misiuni/', (p) => expect(p.getByRole('heading', { name: 'Misiuni', level: 1 })).toBeVisible()],
   ['not found', '/nu-exista', (p) => expect(p.getByText('Pagina aceasta nu există.')).toBeVisible()],
   ['settings with diagnostics', '/jocuri?diag=1', (p) => expect(p.getByTestId('diagnostics')).toBeVisible()],
 ];
@@ -21,6 +25,7 @@ const SCREENS: Array<[string, string, (p: Page) => Promise<void>]> = [
 for (const theme of ['light', 'dark', 'contrast'] as const) {
   for (const [name, url, ready] of SCREENS) {
     test(`axe: ${name} (${theme})`, async ({ page }) => {
+      await returningVisit(page);
       await seed(page, { theme, welcomed: url !== '/' });
       await page.goto(url);
       await ready(page);
@@ -28,4 +33,20 @@ for (const theme of ['light', 'dark', 'contrast'] as const) {
       expect(await axe(page)).toEqual([]);
     });
   }
+}
+
+// The first visit's „ready offline” notice, scanned once it has slid in (a returning visit never shows it, above). The
+// pointer rests on it, so its five seconds wait (sonner pauses while hovered) and it cannot start to leave mid-scan.
+for (const theme of ['light', 'dark', 'contrast'] as const) {
+  test(`axe: offline notice (${theme})`, async ({ page }) => {
+    await seed(page, { theme, welcomed: true });
+    await page.goto('/jocuri');
+    await expect(page.getByTestId('offline-badge')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+    const notice = page.getByTestId('toast');
+    await expect(notice).toContainText('fără internet');
+    await notice.hover({ position: { x: 24, y: 24 } });
+    await expect(page.locator('[data-sonner-toast]')).toHaveAttribute('data-mounted', 'true');
+    expect(await axe(page)).toEqual([]);
+    await expect(notice).toBeVisible();
+  });
 }

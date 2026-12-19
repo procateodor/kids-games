@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useInView } from 'motion/react';
-import { ArrowDown, Moon, Pause, Play, Settings, ShieldCheck, Sparkles, Sticker, Sun, WifiOff } from 'lucide-react';
+import { ArrowDown, Moon, Play, Settings, ShieldCheck, Sparkles, Sticker, Sun, WifiOff } from 'lucide-react';
 import {
   Button, Character, SegmentedControl, SegmentedControlItem, SpeechBubble, THEMES, cn, type Pose,
 } from '@poiana/ui';
@@ -15,6 +15,7 @@ import { LANDING_GAMES, LEVEL_COUNT } from './games';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { SkipLink } from '@/ui/SkipLink';
 import { OfflineBadge } from '@/ui/OfflineBadge';
+import { SyncBadgeSlot } from '@/ui/SyncBadgeSlot';
 import { Logo } from './Logo';
 import { Swatches } from './Swatches';
 import { Apple, Beads, Carrot, Island, NumberBlock, Sky, StarToy, Stone, Syllable } from './art';
@@ -23,7 +24,7 @@ import '@/design/ui.css';
 
 const Below = lazy(() => import('./Below'));
 const ThemePicker = lazy(() => import('./ThemePicker'));
-const SettingsSheet = lazy(() => import('@/ui/SettingsSheet'));
+const SettingsSheet = lazy(() => import('./Settings'));
 const Footer = lazy(() => import('./Below').then((m) => ({ default: m.Footer })));
 
 /*
@@ -72,11 +73,15 @@ export function Landing() {
 /* ---------- the bar: logo, the main places, language, light or dark, motion ---------- */
 
 // The album and progress pages are being rebuilt with the games: until they return, their links lead to the games page.
-const NAV = [['/jocuri/', 'nav.games'], ['/jocuri/', 'nav.album'], ['/jocuri/', 'nav.progress']] as const;
+/** The bar's tabs (D-128): the games (and each game's page), the week's league and today's quests, each a page. */
+const NAV = [['/jocuri/', 'nav.games'], ['/jocuri/clasament/', 'nav.league'], ['/jocuri/misiuni/', 'nav.quests']] as const;
+/** The tab a path belongs to: the league and the quests by their own path, every other games page to the games. */
+const tabOf = (path: string) => (/^\/jocuri\/clasament\/?$/.test(path) ? 'nav.league' : /^\/jocuri\/misiuni\/?$/.test(path) ? 'nav.quests' : /^\/jocuri(\/|$)/.test(path) ? 'nav.games' : null);
 
 /** The site's bar (the landing and the games page share it). */
 export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
+  const tab = tabOf(useLocation().pathname);
   const set = useSettings((s) => s.set);
   const theme = useSettings((s) => s.theme);
   const locale = useSettings((s) => s.locale);
@@ -92,36 +97,34 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
     window.clearTimeout(swap.current);
     swap.current = window.setTimeout(() => { set('locale', l as Locale); void changeLocale(l as Locale); }, still ? 0 : 220);
   };
-  // the same three-way logic as the old motion switch: stopping overrides the system, starting again returns to it
-  const system = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const toggleMotion = () => set('reducedMotion', still ? (system ? 'off' : 'system') : 'on');
   // `?diag=1` opens Settings with the diagnostics panel (doc 11 §D.4), as the shell's header did.
   const [settingsOpen, setSettingsOpen] = useState(() => typeof location !== 'undefined' && new URLSearchParams(location.search).get('diag') === '1');
   return (
     <header data-landing-header className="bg-background">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:px-5">
         {/* the logo's word and the links share one baseline */}
-        <div className="flex items-baseline">
-          <Link to="/" aria-label={t('nav.home')} className="rounded-lg outline-offset-4"><Logo compact /></Link>
-          <nav aria-label={t('nav.label')} className="ml-6 hidden items-center gap-1 md:flex">
+        <div className="flex shrink-0 items-baseline">
+          <Link to="/" aria-label={t('nav.home')} className="shrink-0 rounded-lg outline-offset-4"><Logo compact /></Link>
+          <nav aria-label={t('nav.label')} className="ml-6 hidden items-center gap-1 lg:flex">
             {NAV.map(([to, key]) => (
-              <Button key={key} asChild variant="ghost" size="sm"><Link to={to} onClick={onNavigate}>{t(key)}</Link></Button>
+              <Button key={key} asChild variant="ghost" size="sm" className="aria-[current=page]:bg-info-soft aria-[current=page]:text-info-text">
+                <Link to={to} onClick={onNavigate} aria-current={tab === key ? 'page' : undefined}>{t(key)}</Link>
+              </Button>
             ))}
           </nav>
         </div>
         <div className="ml-auto flex items-center gap-2" data-og-hide="keep">
           <OfflineBadge />
+          <SyncBadgeSlot />
           <Suspense fallback={<PickerSpot />}><ThemePicker /></Suspense>
           <SegmentedControl size="sm" value={picked} onValueChange={chooseLocale} aria-label={t('common:language.label')}>
             <SegmentedControlItem value="ro" lang="ro" aria-label={t('common:language.ro')}>RO</SegmentedControlItem>
             <SegmentedControlItem value="en" lang="en" aria-label={t('common:language.en')}>EN</SegmentedControlItem>
           </SegmentedControl>
-          <Button variant="quiet" size="icon-sm" aria-label={t('welcome.themeDark')} aria-pressed={dark}
+          {/* below 1280 px the dark key lives in Settings (its look), so the bar and its tabs fit; motion is only in Settings */}
+          <Button variant="quiet" size="icon-sm" className="max-xl:hidden" aria-label={t('welcome.themeDark')} aria-pressed={dark}
             onClick={() => set('theme', dark ? 'light' : 'dark')}>
             {dark ? <Sun /> : <Moon />}
-          </Button>
-          <Button variant="quiet" size="icon-sm" aria-label={t(still ? 'welcome.motionStart' : 'welcome.motionStop')} onClick={toggleMotion}>
-            {still ? <Play /> : <Pause />}
           </Button>
           <Button variant="quiet" size="icon-sm" data-testid="header-settings" aria-label={t('header.settings')} onClick={() => setSettingsOpen(true)}>
             <Settings />
@@ -240,6 +243,8 @@ function Glade({ still }: { still: boolean }) {
   const [turn, setTurn] = useState(0);
   const [said, setSaid] = useState<{ who: keyof typeof CAST; line: string } | null>(null);
   const [cheer, setCheer] = useState<keyof typeof CAST | null>(null);
+  // each tap makes the friend hop once (squash and stretch) as well as cheer
+  const [hops, setHops] = useState<Partial<Record<keyof typeof CAST, number>>>({});
   const talking = !still && seen;
   useEffect(() => {
     if (!talking) return;
@@ -260,6 +265,7 @@ function Glade({ still }: { still: boolean }) {
     const now = said?.who === who ? lines.indexOf(said.line) : -1;
     setSaid({ who, line: lines[(now + 1) % lines.length]! });
     setCheer(who);
+    setHops((h) => ({ ...h, [who]: (h[who] ?? 0) + 1 }));
   };
   const pose = (who: keyof typeof CAST): Pose => (cheer === who ? 'cheer' : who === speaker && !still ? 'talk' : CAST[who].rest);
   return (
@@ -272,7 +278,7 @@ function Glade({ still }: { still: boolean }) {
           // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
           <div key={who} onClick={() => tap(who)} className="absolute bottom-[25%] -translate-x-1/2 cursor-pointer"
             style={{ left: `${CAST[who].x}%`, width: `${CAST[who].w}%` }}>
-            <Character who={who} size={220} motion={!still} className="h-auto w-full transition-transform duration-200 hover:-translate-y-1" pose={pose(who)} />
+            <Character who={who} size={220} motion={!still} react={hops[who] ?? 0} className="h-auto w-full transition-transform duration-200 hover:-translate-y-1" pose={pose(who)} />
           </div>
         ))}
       </div>

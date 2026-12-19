@@ -3,8 +3,8 @@ import { Award, BookOpen, Footprints, Minus, Plus, RotateCcw, Sparkles, Target, 
 import { Button } from '@poiana/ui';
 import {
   AchievementTile, AnswerLine, BadgeArt, BoltIcon, ChestArt, CheckBar, Confetti, DailyQuestCard, FeedbackSheet, FlameIcon, GemIcon, HeartIcon,
-  LeagueEmblem, LeagueTable, LearningPath, LessonHeader, LessonPopover, LevelCompleteCard, LevelTrailMini, PathNode, PictureChoice, PictureChoiceGrid, ProgressBar, ProgressRing,
-  RewardChest, RO_DAYS, StarIcon, StatPill, StepTracker, StickerTile, StreakWeek, UnitBanner, WordBank, WordBuilder, WordTile, XpBurst,
+  LeagueEmblem, LeagueLadder, LeagueTable, LearningPath, LessonHeader, LessonPopover, LevelCompleteCard, LevelTrailMini, PathNode, PictureChoice, PictureChoiceGrid, ProgressBar, ProgressRing,
+  RewardChest, RewardDialog, RO_DAYS, StarIcon, StatPill, StepTracker, StickerTile, StreakWeek, UnitBanner, WordBank, WordBuilder, WordTile, XpBurst,
   type BankWord, type LeagueRow, type LeagueTier, type ChestState, type PathItem, type PathNodeKind, type PathNodeState, type PictureChoiceOption, type StatKind, type StreakDayState,
   type Tone, type TrackerStep,
 } from '@ui/components/learning';
@@ -199,9 +199,10 @@ function QuestsChests() {
   const [xp, setXp] = useState(20);
   const [claimed, setClaimed] = useState(false);
   const [chest, setChest] = useState<ChestState>('ready');
+  const [won, setWon] = useState(false);
   return (
     <Section id="learning-quests-chests" title="Quests and chests"
-      description="A daily quest fills a gold bar toward a chest; full, the chest wiggles and a gold key claims it; claimed shows a check. The chest itself: closed, ready (a slow halo, tappable), opening (the lid bounces in a burst of sparkles), open with the reward.">
+      description="A daily quest fills a gold bar toward a chest; full, the chest wiggles and a gold key claims it; claimed shows a check. The chest itself: closed, ready (a slow halo, tappable), opening (the lid bounces in a burst of sparkles), open with the reward. A claimed chest opens in a RewardDialog: the lid flies, a little confetti, the rewards pop out, one CONTINUE key.">
       <Demo label="DailyQuestCard: states" className="grid gap-4 lg:grid-cols-3">
         <DailyQuestCard icon={<BoltIcon />} title="Câștigă 30 XP" value={20} max={30} />
         <DailyQuestCard icon={<Target className="text-blue-500" aria-hidden />} title="Termină 2 lecții" value={2} max={2} onClaim={() => undefined} />
@@ -225,6 +226,11 @@ function QuestsChests() {
         <RewardChest size="lg" state={chest} reward={<><GemIcon /> +20</>} onOpen={() => setChest('opening')} onOpenComplete={() => setChest('open')} />
         <Button variant="neutral" size="sm" leading={<RotateCcw aria-hidden />} onClick={() => setChest('ready')}>Din nou</Button>
       </Demo>
+      <Demo label="RewardDialog: what a claimed chest held" stage="muted">
+        <Button variant="gold" onClick={() => setWon(true)}>Ia cufărul</Button>
+        <RewardDialog open={won} onOpenChange={setWon} title="Cufărul s-a deschis!" description="Ai primit 20 de pietre prețioase și 10 XP."
+          rewards={[{ icon: <GemIcon />, amount: '+20', label: 'pietre prețioase' }, { icon: <BoltIcon />, amount: '+10', label: 'XP' }]} />
+      </Demo>
     </Section>
   );
 }
@@ -237,7 +243,7 @@ function Achievements() {
   const [unlock, setUnlock] = useState(0);
   return (
     <Section id="learning-achievements" title="Achievements and stickers"
-      description="Badges are drawn in code in four tiers (bronze, silver, gold, legendary purple) and grey with a lock until earned, with the way to the next tier. Stickers are collected: earned (die-cut, tilted), new (shine and tag), golden, and missing (a silhouette).">
+      description="Badges are drawn in code in four tiers (bronze, silver, gold, legendary purple), a light crossing them now and then, and grey with a lock until earned, with the way to the next tier. Stickers are collected: earned (die-cut, tilted), new (shine and tag), golden, and missing (a silhouette).">
       <Demo label="BadgeArt: tiers">
         <Cell label="bronze"><BadgeArt tier="bronze" icon={<Footprints aria-hidden />} ribbon="Niv 1" /></Cell>
         <Cell label="silver"><BadgeArt tier="silver" icon={<BookOpen aria-hidden />} ribbon="Niv 2" /></Cell>
@@ -482,7 +488,7 @@ const NODE_KINDS: PathNodeKind[] = ['lesson', 'bonus', 'boss', 'chest'];
 function PathNodes() {
   return (
     <Section id="learning-path-nodes" title="Path nodes"
-      description="Levels on the path are round 3D keys. Locked is grey with a lock (tapping it explains, kindly); available wears the unit colour; current bounces in its progress ring under a START bubble; completed is gold with a star or a crown; perfect shines. Chest, boss and bonus nodes share the states.">
+      description="Levels on the path are round 3D keys with a gloss. Locked is grey with its own sign in grey (tapping it explains, kindly); available wears the unit colour; current bounces in a grey progress ring under a START bubble, a light crossing its face now and then; completed is gold with a star or a crown; perfect shines. Chest, boss and bonus nodes share the states.">
       <Demo label="Kinds × states" stage="grid" className="block overflow-x-auto">
         <div className="grid min-w-[720px] grid-cols-[90px_repeat(5,minmax(0,1fr))] items-center gap-y-6">
           <span />
@@ -549,7 +555,7 @@ function LearningPathSection() {
   };
   return (
     <Section id="learning-path" title="Learning path"
-      description="The unit banner and a zig-zag column of nodes. Tap a node for its popover; START on the current one fills its ring (three times completes it and opens the next). Reach the chest and open it.">
+      description="The unit banner (a page with several units makes it sticky with bannerClassName) and a zig-zag column of nodes. Tap a node for its popover; START on the current one fills its ring (three times completes it and opens the next). Reach the chest and open it.">
       <Demo label="Interactive" stage="muted" className="block">
         <div className="relative mx-auto max-w-md">
           <Confetti fire={opened} />
@@ -597,14 +603,20 @@ const LEAGUE_NAMES = ['Vulpița Fulger', 'Melcul Turbo', 'Bufnița Isteață', '
 
 function League() {
   const [youXp, setYouXp] = useState(212);
+  const [ladder, setLadder] = useState(0);
   const rows: LeagueRow[] = LEAGUE_NAMES.map((name, i) => ({ id: name, name, xp: name === 'Tu' ? youXp : 420 - i * 41, you: name === 'Tu' }))
     .sort((a, b) => b.xp - a.xp);
   return (
     <Section id="learning-league" title="League"
-      description="The weekly league: a shield per tier (grey when not reached), then the table, best first. A labelled line closes the promotion zone at the top and opens the demotion zone at the bottom; the player's row is tinted and moves with a spring when its rank changes.">
-      <Demo label="LeagueEmblem: the ten tiers, one locked" className="flex flex-wrap items-end gap-3">
-        {LEAGUE_TIERS.map((t) => <LeagueEmblem key={t} tier={t} size={48} />)}
-        <LeagueEmblem tier="diamond" size={48} locked />
+      description="The weekly league: an emblem per tier (the current one in its own outline with its sign, those passed plain, those ahead locked), the ladder that pops them in, then the table, best first: medals for the first three, places numbered in their zone's colour, each zone marked by its words between arrows, the player's row tinted in its zone's colour and moving with a spring when its rank changes.">
+      <Demo label="LeagueEmblem: the ten tiers as the current league (own shape and sign, a light across), then passed (plain) and ahead (locked)" className="flex flex-wrap items-end gap-3">
+        {LEAGUE_TIERS.map((t, i) => <LeagueEmblem key={t} tier={t} size={56} shineDelay={i * 0.25} />)}
+        <LeagueEmblem tier="gold" size={40} look="plain" />
+        <LeagueEmblem tier="diamond" size={40} look="locked" />
+      </Demo>
+      <Demo label="LeagueLadder: the row of leagues popping in, the child's own last, floating" className="grid gap-3">
+        <LeagueLadder key={ladder} tiers={LEAGUE_TIERS.slice(0, 7)} current="gold" />
+        <Button variant="neutral" size="sm" className="justify-self-center" leading={<RotateCcw aria-hidden />} onClick={() => setLadder((n) => n + 1)}>Din nou</Button>
       </Demo>
       <Demo label="LeagueTable: try it" stage="muted" className="grid max-w-md gap-3">
         <LeagueTable rows={rows} promote={3} demote={3} />

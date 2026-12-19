@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
+import { returningVisit } from './support/visit';
 
 // Kept seen, so the classroom-mode offer (Phase 8) never covers the page.
 test.beforeEach(({ page }) => page.addInitScript(() => {
@@ -58,6 +59,7 @@ test('switching to English changes every string and <html lang>, and survives a 
 });
 
 test('the header and the settings sheet apply changes at once; dark theme passes axe', async ({ page }) => {
+  await returningVisit(page); // the offline notice would slide in at no fixed moment, maybe mid-scan
   await page.goto('/jocuri');
   // the look is in the bar (D-127); the sheet holds „Mod clasă” (D-128), sound, hints and motion
   await page.getByRole('button', { name: 'Întunecat' }).click();

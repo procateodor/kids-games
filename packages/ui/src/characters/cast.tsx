@@ -3,7 +3,7 @@ import { FUR, FUR_SHADE, INK, WHITE, c, lipped, sheen } from './paint';
 
 /*
  * The cast (D-125), original characters on one rig: bold geometric silhouettes in flat colour with one darker shade
- * (the `lipped` crescent), dot eyes with a catchlight, tiny limbs, and a soft felt finish added by the clay filter.
+ * (the `lipped` crescent), big eyes (a white ringed in the body's shade, a pupil with two catchlights, glancing about when idle), tiny limbs, and a soft felt finish added by the clay filter.
  * Each spec only places shapes on the shared 120 × 120 box; the rig in Character.tsx animates the parts.
  */
 

@@ -1,0 +1,46 @@
+import { useTranslation } from 'react-i18next';
+import { ChestArt } from '@poiana/ui';
+import type { Locale } from '@poiana/shared';
+import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
+import { useLibraryPage } from '@/design/useLibraryPage';
+import { useDocumentTitle } from '@/ui/useDocumentTitle';
+import { GamesFrame } from './Frame';
+import { AchievementGrid, QuestList } from './Side';
+import { GAMES_STRINGS } from './strings';
+
+/**
+ * `/jocuri/misiuni/`, the quests on a page of their own (D-128), as Duolingo's: a banner with a chest, today's quests
+ * (and when new ones come), then the achievements, two to a row.
+ */
+export function QuestsPage() {
+  const { t } = useTranslation('shell');
+  useDocumentTitle(t('seo.quests'));
+  useLibraryPage();
+  useGamificationSync();
+  const locale = useSettings((s) => s.locale) as Locale;
+  const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
+  const data = useGamification((d) => d);
+  const now = useNow(30_000);
+  const s = GAMES_STRINGS[locale];
+  return (
+    <GamesFrame titleId="quests-title" page="quests" data={data} now={now} locale={locale} still={still}>
+      <header className="flex items-center gap-4 overflow-hidden rounded-3xl bg-purple-700 p-5 text-white sm:p-6">
+        <div className="grid flex-1 gap-2">
+          <h1 id="quests-title" tabIndex={-1} className="text-display font-black text-white outline-none">{s.questsPage.title}</h1>
+          <p className="text-body font-bold text-white">{s.questsPage.lead}</p>
+        </div>
+        <ChestArt size={104} state="ready" aria-hidden className="max-sm:hidden" />
+      </header>
+      <section aria-labelledby="daily-title" className="grid gap-3">
+        <h2 id="daily-title" className="text-h2 font-black text-heading">{s.quests.title}</h2>
+        <div className="slab-border rounded-2xl bg-card px-5 py-4"><QuestList data={data} now={now} locale={locale} s={s} /></div>
+      </section>
+      <section aria-labelledby="badges-title" className="grid gap-3">
+        <h2 id="badges-title" className="text-h2 font-black text-heading">{s.achievements.title}</h2>
+        <AchievementGrid data={data} locale={locale} s={s} className="sm:grid-cols-2" />
+      </section>
+    </GamesFrame>
+  );
+}

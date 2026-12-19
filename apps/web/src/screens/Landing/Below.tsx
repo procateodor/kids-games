@@ -50,6 +50,7 @@ const CROWD: Array<[CharacterId, 'idle' | 'wave' | 'cheer' | 'think']> = [
  */
 export function Footer({ still }: { still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
+  const [hops, setHops] = useState<Record<string, number>>({});
   const facts: Array<[ReactNode, string]> = [
     [<ShieldCheck key="a" />, t('welcome.factAds')],
     [<WifiOff key="o" />, t('welcome.benefit3Title')],
@@ -60,8 +61,13 @@ export function Footer({ still }: { still: boolean }) {
       <div className="mx-auto max-w-6xl px-5 pt-4 pb-12">
         <div aria-hidden className="flex items-end justify-center gap-1 sm:gap-4">
           {CROWD.map(([who, pose], i) => (
-            <Character key={who} who={who} pose={pose} size={72} motion={!still}
-              className={cn('h-auto w-[13%] max-w-18 transition-transform duration-200 hover:-translate-y-2', i % 2 && 'mb-2')} />
+            // a pointer's extra inside a picture hidden from assistive tech: a tap makes the friend hop
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+            <div key={who} onClick={() => setHops((h) => ({ ...h, [who]: (h[who] ?? 0) + 1 }))}
+              className={cn('w-[13%] max-w-18 cursor-pointer', i % 2 && 'mb-2')}>
+              <Character who={who} pose={pose} size={72} motion={!still} react={hops[who] ?? 0}
+                className="h-auto w-full transition-transform duration-200 hover:-translate-y-2" />
+            </div>
           ))}
         </div>
         <div className="mt-8 flex flex-col items-center gap-4 text-center sm:flex-row sm:justify-between sm:text-left">

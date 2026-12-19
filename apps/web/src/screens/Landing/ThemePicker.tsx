@@ -14,7 +14,7 @@ export default function ThemePicker() {
   const brand = useSettings((s) => s.brand);
   return (
     <Select value={isThemeId(brand) ? brand : 'poiana'} onValueChange={(v) => { if (isThemeId(v)) set('brand', v); }}>
-      <SelectTrigger size="sm" aria-label={t('welcome.themePicker')} className="w-auto min-w-0 max-sm:[&_[data-name]]:sr-only">
+      <SelectTrigger size="sm" aria-label={t('welcome.themePicker')} className="w-auto min-w-0 max-xl:[&_[data-name]]:sr-only">
         <SelectValue />
       </SelectTrigger>
       <SelectContent align="end">

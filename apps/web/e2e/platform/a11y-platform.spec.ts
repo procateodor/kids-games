@@ -1,9 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seriousViolations as axe } from '../support/axe';
+import { returningVisit } from '../support/visit';
 import { fromNetwork, identity, passGate, platformOnly, signIn, verifiedAdult } from './support';
 
 /** Doc 11 §C.9 for the adult area: axe on each screen, in both languages and the three themes. */
 platformOnly();
+// A returning visit: the first visit's „ready offline” notice never fades in during a scan (support/visit.ts).
+test.beforeEach(async ({ page }) => { await returningVisit(page); });
 
 const seed = (page: Page, theme: string, locale: string) => page.addInitScript(([t, l]) => {
   localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { theme: t, locale: l, welcomed: true, classroomPromptSeen: true }, version: 1 }));

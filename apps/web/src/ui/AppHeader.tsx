@@ -1,9 +1,6 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { useSession } from '@/platform/session/sessionStore';
-import { useDevice } from '@/platform/session/deviceStore';
-import { getI18n } from '@/platform/i18n/init';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { Icon } from './icons/Icon';
 import { SectionLink, type NavItem } from './SectionLink';
@@ -13,22 +10,11 @@ import { ThemeSwitch } from './ThemeSwitch';
 import { LanguageSwitch } from './LanguageSwitch';
 import { useFullscreenState } from './useFullscreenState';
 import { OfflineBadge } from './OfflineBadge';
+import { SyncBadgeSlot } from './SyncBadgeSlot';
 import { useCap } from './scenery/capStore';
 import css from './AppHeader.module.css';
 
 const SettingsSheet = lazy(() => import('./SettingsSheet'));
-/** Platform build only (doc 15 §3): the sync badge and its words come with the `account` catalogue. */
-const SyncStatusBadge = import.meta.env.VITE_PLATFORM === 'on'
-  ? lazy(async () => { await getI18n().loadNamespaces('account'); return import('./SyncStatusBadge'); })
-  : null;
-function SyncBadgeSlot() {
-  const adult = useSession((s) => !!s.profile);
-  const paired = useDevice((s) => !!s.device);
-  const signedIn = adult || paired;
-  const synced = useSettings((s) => s.activeClassId !== 'local' && !s.classroomMode);
-  return signedIn && synced && SyncStatusBadge ? <Suspense fallback={null}><SyncStatusBadge /></Suspense> : null;
-}
-
 const NAV = [
   // With the trailing slash: GitHub Pages serves `/jocuri/` as is and redirects `/jocuri` (D-101).
   { to: '/jocuri/', key: 'games', icon: 'play' },
@@ -70,7 +56,7 @@ export function AppHeader() {
       <header ref={ref} className={css.header} data-over={over || undefined} data-on-scene={over ? '' : undefined}>
         <TopBar className={css.bar} homeLabel={t('nav.home')} navLabel={t('nav.label')} nav={items} tools={<>
           <OfflineBadge />
-          {SyncStatusBadge && <SyncBadgeSlot />}
+          <SyncBadgeSlot />
           <span className={css.pickers}><ThemeSwitch variant="pill" /><LanguageSwitch variant="pill" /></span>
           <PillGroup label={t('header.classroom')} className={css.classroom}>
             <PillSwitch icon="teacher" label={t('header.classroom')} checked={classroom} onChange={setClassroomMode} className={css.classroomWide} />

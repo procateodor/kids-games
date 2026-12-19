@@ -44,6 +44,19 @@ export const TONE_TEXT: Record<Tone, string> = {
   purple: 'text-purple-600 dark:text-purple-500',
   streak: 'text-orange-600 dark:text-orange-500',
 };
+/**
+ * A coloured surface in the keys' own face (the 500 step, its 600 edge) with white text: the unit's pinned header, so it
+ * matches the level keys under it (product owner, D-128). Its white text is below WCAG AA there, as on the keys (D-127);
+ * `data-bright-surface` marks it for the e2e contrast check.
+ */
+export const TONE_KEY_SURFACE: Record<Tone, string> = {
+  brand: 'bg-brand-500 text-white shadow-[0_4px_0_var(--color-brand-600)]',
+  green: 'bg-green-500 text-white shadow-[0_4px_0_var(--color-green-600)]',
+  blue: 'bg-blue-500 text-white shadow-[0_4px_0_var(--color-blue-600)]',
+  gold: 'bg-gold-500 text-gold-800 shadow-[0_4px_0_var(--color-gold-600)]',
+  purple: 'bg-purple-500 text-white shadow-[0_4px_0_var(--color-purple-600)]',
+  streak: 'bg-orange-500 text-white shadow-[0_4px_0_var(--color-orange-600)]',
+};
 /** The press paints (`pressable` faces) per tone. */
 export const TONE_FACE: Record<Tone, string> = {
   brand: 'face-primary',

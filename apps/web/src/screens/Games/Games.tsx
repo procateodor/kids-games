@@ -1,27 +1,25 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Infinity as InfinityIcon, Play } from 'lucide-react';
-import { Button, LearningPath, SegmentedControl, SegmentedControlItem } from '@poiana/ui';
+import { ArrowRight, SearchX, Sparkles, Trophy } from 'lucide-react';
+import { Button, ProgressBar, StarIcon } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { SNAKE_DIFFICULTIES, SNAKE_GAME_ID, SNAKE_LEVELS, SNAKE_TITLE, SNAKE_UNITS, type Difficulty } from '@/games/snake';
-import { selectEndlessBest, useGamification, useGamificationSync, useNow } from '@/platform/gamification';
+import { SNAKE_TITLE } from '@/games/snake';
+import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
-import { SkipLink } from '@/ui/SkipLink';
-import { Bar } from '@/screens/Landing/Landing';
-import { Side, StatsRow } from './Side';
+import { GamesFrame } from './Frame';
+import { GameFilterBar, matches, useGameFilters, type GameMeta } from './Filters';
+import { SnakeIcon } from './SnakeIcon';
 import { GAMES_STRINGS } from './strings';
-import { UNIT_TONES, playEndlessPath, playLevelPath, unitItems } from './snake';
-import '@/design/ui.css';
+import { SNAKE_PATH, snakeProgress, type SnakeProgress } from './snake';
 
 /*
- * `/jocuri`, the games page (D-128), built wholly on @poiana/ui like the landing. Duolingo's shape: the game's level
- * path in the middle (Snake's three parts, a boss at the end of each), the endless mode above it, and a side with the
- * streak, gems, hearts, today's goal, the week's league, today's quests and the achievements. On a phone the four
- * counters stay pinned under the bar and the side follows the path.
+ * `/jocuri`, the games (D-128): every game as a card in the middle column, as Duolingo shows its sections (what is
+ * inside, how far the child is, the way in, and the game's picture in the corner), then a place for the next games.
+ * The league and the quests have pages of their own; the right-hand panel leads to them.
  */
 export function Games() {
   const { t } = useTranslation('shell');
@@ -32,94 +30,109 @@ export function Games() {
   const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
   const data = useGamification((d) => d);
   const now = useNow(30_000);
-  const navigate = useNavigate();
   const s = GAMES_STRINGS[locale];
+  const [filters, setFilters] = useGameFilters();
+  const games = GAMES.filter((g) => matches(g.meta, filters));
 
   return (
-    <div data-ui className="min-h-dvh bg-background text-foreground">
-      <SkipLink target="games-title">{t('welcome.skip')}</SkipLink>
-      <Bar still={still} />
-      <StatsRow data={data} now={now} locale={locale}
-        className="sticky top-0 z-20 border-b border-border bg-background/95 px-4 py-2 backdrop-blur lg:hidden" />
-      <main className="mx-auto grid max-w-6xl gap-8 px-4 pb-20 pt-6 sm:px-5 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-10">
-        <div className="grid min-w-0 content-start gap-8">
-          <header className="grid gap-2">
-            <h1 id="games-title" tabIndex={-1} className="text-small font-extrabold uppercase tracking-[0.08em] text-muted-foreground outline-none">{s.title}</h1>
-            <h2 className="text-display font-black text-heading">{SNAKE_TITLE[locale]}</h2>
-            <p className="max-w-prose text-body-lg text-muted-foreground">{s.lead}</p>
-          </header>
-          <EndlessCard locale={locale} onPlay={(d) => navigate(playEndlessPath(d))} />
-          <div className="mx-auto grid w-full max-w-md gap-12">
-            {SNAKE_UNITS.map((u) => {
-              const levels = SNAKE_LEVELS.filter((l) => l.unit === u.unit);
-              return (
-                <LearningPath
-                  key={u.unit}
-                  unit={{ eyebrow: s.unit(u.unit), title: u.title[locale], tone: UNIT_TONES[u.unit] }}
-                  items={unitItems(data, u.unit, locale)}
-                  labels={s.path}
-                  levelText={(i, n) => `${levels[i - 1]?.boss ? s.boss : s.level(i, n)} · ${levels[i - 1]?.goal[locale] ?? ''}`}
-                  onStart={(id) => navigate(playLevelPath(id))}
-                />
-              );
-            })}
-          </div>
-        </div>
-        <aside className="grid content-start gap-6">
-          <StatsRow data={data} now={now} locale={locale} className="hidden lg:flex" />
-          <Side data={data} now={now} locale={locale} />
-        </aside>
-      </main>
-    </div>
+    <GamesFrame titleId="games-title" page="games" data={data} now={now} locale={locale} still={still}>
+      <header className="grid gap-2">
+        <h1 id="games-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{s.title}</h1>
+        <p className="max-w-prose text-body-lg text-muted-foreground">{s.hub.lead}</p>
+      </header>
+      <GameFilterBar locale={locale} value={filters} onChange={setFilters} />
+      <ul aria-label={s.hub.gamesLabel} className="grid gap-4">
+        {games.map((g) => <li key={g.id}>{g.id === 'snake' && <SnakeCard locale={locale} progress={snakeProgress(data)} />}</li>)}
+        {games.length === 0 && (
+          <li className="grid justify-items-center gap-3 rounded-2xl border-2 border-border bg-card p-8 text-center">
+            <SearchX aria-hidden className="size-10 text-muted-foreground" />
+            <h2 className="text-h3 font-black text-heading">{s.filters.none}</h2>
+            <p className="max-w-sm text-small text-muted-foreground">{s.filters.noneLead}</p>
+            <Button variant="secondary" size="sm" onClick={() => setFilters({ age: null, domain: null })}>{s.filters.clear}</Button>
+          </li>
+        )}
+        <li><SoonCard locale={locale} /></li>
+      </ul>
+    </GamesFrame>
   );
 }
 
-/** Endless: the classic game, a difficulty to pick, the best score on each, and PLAY. */
-function EndlessCard({ locale, onPlay }: { locale: Locale; onPlay(d: Difficulty): void }) {
+/** Every game the hub lists, with what its filters need to know. */
+const GAMES: Array<{ id: 'snake'; meta: GameMeta }> = [
+  { id: 'snake', meta: { ages: ['3-6', '7-10'], domains: ['logic'] } },
+];
+
+function SnakeCard({ locale, progress: p }: { locale: Locale; progress: SnakeProgress }) {
   const s = GAMES_STRINGS[locale];
-  const [difficulty, setDifficulty] = useState<Difficulty>('classic');
-  const best = useGamification((d) => selectEndlessBest(d, SNAKE_GAME_ID, difficulty));
-  const about = SNAKE_DIFFICULTIES.find((d) => d.id === difficulty)?.about[locale];
+  const started = p.done > 0 || p.best > 0;
   return (
-    <section aria-labelledby="endless-title" className="relative overflow-hidden rounded-3xl bg-green-800 p-5 text-white sm:p-6">
-      <SnakeDoodle />
-      <div className="relative grid gap-4 sm:max-w-[60%]">
-        <div className="grid gap-1">
-          <h2 id="endless-title" className="flex items-center gap-2 text-h2 font-black text-white [&_svg]:size-7 [&_svg]:stroke-[3]">
-            <InfinityIcon aria-hidden /> {s.endless.title}
-          </h2>
-          <p className="text-body font-bold text-white">{s.endless.lead}</p>
+    <GameCard
+      href={SNAKE_PATH}
+      title={SNAKE_TITLE[locale]}
+      art={<SnakeIcon className="size-14" />}
+      tag={s.hub.snakeTag}
+      progress={{ value: p.done, max: p.total, label: s.hub.levels(p.done, p.total) }}
+      facts={[
+        { icon: <StarIcon />, text: s.hub.stars(p.stars, p.maxStars) },
+        { icon: <Trophy className="text-gold-600" aria-hidden />, text: s.hub.best(p.best) },
+      ]}
+      cta={started ? s.hub.continue : s.hub.start}
+    />
+  );
+}
+
+interface GameCardProps {
+  href: string;
+  title: string;
+  /** The game's icon, on a soft tile of the game's colour. */
+  art: ReactNode;
+  /** A short line over the name: what is inside. */
+  tag: string;
+  progress: { value: number; max: number; label: string };
+  facts: Array<{ icon: ReactNode; text: string }>;
+  cta: string;
+}
+
+/**
+ * One game as a compact tile (many fit on the page): its icon on a soft tile of its colour, what is inside, the name,
+ * the levels bar ending in a trophy, its stars and record, and the way in (a key named with the game, „Începe
+ * Șarpele”), beside them from a small tablet up, under them on a phone.
+ */
+function GameCard({ href, title, art, tag, progress, facts, cta }: GameCardProps) {
+  return (
+    <article className="slab-border flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-card p-4">
+      <span aria-hidden className="grid size-20 shrink-0 place-items-center rounded-2xl bg-success-soft">{art}</span>
+      <div className="grid min-w-0 flex-1 basis-48 gap-1.5">
+        <p className="text-caption font-extrabold uppercase tracking-[0.08em] text-success-text">{tag}</p>
+        <h2 className="text-h3 font-black text-heading">{title}</h2>
+        <div className="flex items-center gap-2">
+          <ProgressBar value={progress.value} max={progress.max} tone="green" size="sm" aria-label={progress.label} celebrate={false} className="flex-1" />
+          <Trophy aria-hidden className="size-5 shrink-0 fill-gold-500 text-gold-600" />
         </div>
-        <SegmentedControl size="sm" value={difficulty} onValueChange={(v) => setDifficulty(v as Difficulty)} aria-label={s.endless.title}>
-          {SNAKE_DIFFICULTIES.map((d) => (
-            <SegmentedControlItem key={d.id} value={d.id}>{d.name[locale]}</SegmentedControlItem>
+        <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-small font-extrabold text-muted-foreground">
+          <li>{progress.label}</li>
+          {facts.map((f) => (
+            <li key={f.text} className="inline-flex items-center gap-1 [&_svg]:size-4">{f.icon}{f.text}</li>
           ))}
-        </SegmentedControl>
-        <p className="text-small font-bold text-white">{about}</p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button variant="neutral" size="lg" leading={<Play aria-hidden className="fill-current" />} onClick={() => onPlay(difficulty)}>
-            {s.endless.play}
-          </Button>
-          <span className="text-body font-extrabold tabular-nums">{s.endless.best(best)}</span>
-        </div>
-        <p className="text-small font-bold text-white">{s.endless.practice}</p>
+        </ul>
       </div>
-    </section>
+      <Button asChild className="max-sm:w-full">
+        <Link to={href} aria-label={`${cta} ${title}`}>{cta}<ArrowRight aria-hidden /></Link>
+      </Button>
+    </article>
   );
 }
 
-/** A friendly snake curled in the card's corner (decoration). */
-function SnakeDoodle() {
+/** Where the next games will appear: a slim dashed row. */
+function SoonCard({ locale }: { locale: Locale }) {
+  const s = GAMES_STRINGS[locale];
   return (
-    <svg viewBox="0 0 220 180" aria-hidden className="pointer-events-none absolute -bottom-4 -right-6 hidden w-64 sm:block">
-      <path d="M20 150c40 0 40-50 80-50s40 50 80 50 30-40 10-70-60-20-60-50 30-40 60-30"
-        fill="none" stroke="#1F7A00" strokeWidth="34" strokeLinecap="round" strokeLinejoin="round" opacity=".35" />
-      <path d="M20 146c40 0 40-50 80-50s40 50 80 50 30-40 10-70-60-20-60-50 30-40 60-30"
-        fill="none" stroke="#A5ED6E" strokeWidth="28" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="190" cy="16" r="20" fill="#A5ED6E" />
-      <circle cx="184" cy="10" r="5" fill="#fff" /><circle cx="198" cy="10" r="5" fill="#fff" />
-      <circle cx="185" cy="11" r="2.5" fill="#173300" /><circle cx="199" cy="11" r="2.5" fill="#173300" />
-      <circle cx="62" cy="40" r="13" fill="#FF4B4B" /><path d="M62 28c2-6 6-8 10-8" stroke="#1F7A00" strokeWidth="4" strokeLinecap="round" fill="none" />
-    </svg>
+    <article className="flex items-center gap-4 rounded-3xl border-2 border-dashed border-border-strong p-4 sm:p-5">
+      <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-muted text-purple-500 [&_svg]:size-6"><Sparkles /></span>
+      <div className="grid gap-0.5">
+        <h2 className="text-h3 font-black text-heading">{s.hub.soonTitle}</h2>
+        <p className="text-small text-muted-foreground">{s.hub.soonLead}</p>
+      </div>
+    </article>
   );
 }

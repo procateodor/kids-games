@@ -35,9 +35,13 @@ export const REST: Partial<Record<Part, Move>> = { armL: { rotate: 26 }, armR: {
 const breathe = (duration = 3.2, amount = 0.03): PartPose => ({ loop: { scaleY: [1, 1 + amount, 1], scaleX: [1, 1 - amount / 3, 1] }, duration });
 const sway = (key: MoveKey, values: number[], duration: number, extra: Omit<PartPose, 'loop' | 'duration'> = {}): PartPose => ({ loop: { [key]: values } as Loop, duration, ...extra });
 
-const HOP = [0, 0.4, 0.75, 1];
-const SPIN = [0, 0.2, 0.6, 0.8, 1];
-const STARTLE = [0, 0.12, 0.3, 1];
+/*
+ * Jumps follow the classic squash and stretch: a crouch (squashed) before take-off, a stretch in the air, a squash on
+ * landing and a small rebound, with the ears and arms lagging a beat behind the body.
+ */
+const HOP = [0, 0.16, 0.46, 0.74, 0.88, 1];
+const SPIN = [0, 0.12, 0.36, 0.66, 0.8, 0.9, 1];
+const STARTLE = [0, 0.1, 0.24, 0.4, 1];
 
 /** Every pose, as targets for the rig's parts (rotate in degrees; arms: 0 hangs straight down, +° swings the left arm up and out). */
 export const POSE_DEFS: Record<Pose, PoseDef> = {
@@ -63,22 +67,22 @@ export const POSE_DEFS: Record<Pose, PoseDef> = {
   cheer: {
     expression: 'excited',
     parts: {
-      root: sway('y', [0, -14, 0, 0], 0.9, { times: HOP }),
-      shadow: sway('scale', [1, 0.7, 1, 1], 0.9, { times: HOP }),
-      torso: { loop: { scaleY: [1, 1.05, 0.9, 1], scaleX: [1, 0.97, 1.06, 1] }, duration: 0.9, times: HOP },
-      armL: { base: { rotate: 150 }, ...sway('rotate', [0, 14, 0, 0], 0.9, { times: HOP }) },
-      armR: { base: { rotate: -150 }, ...sway('rotate', [0, -14, 0, 0], 0.9, { times: HOP }) },
-      earL: sway('rotate', [0, -10, 6, 0], 0.9, { times: HOP }),
-      earR: sway('rotate', [0, 10, -6, 0], 0.9, { times: HOP }),
+      root: sway('y', [0, 1.5, -15, 0, -1, 0], 1, { times: HOP, repeatDelay: 0.15 }),
+      shadow: sway('scale', [1, 1.06, 0.66, 1.08, 1, 1], 1, { times: HOP, repeatDelay: 0.15 }),
+      torso: { loop: { scaleY: [1, 0.85, 1.1, 0.86, 1.03, 1], scaleX: [1, 1.1, 0.94, 1.1, 0.98, 1] }, duration: 1, times: HOP, repeatDelay: 0.15 },
+      armL: { base: { rotate: 150 }, ...sway('rotate', [0, -10, 16, -6, 2, 0], 1, { times: HOP, repeatDelay: 0.15 }) },
+      armR: { base: { rotate: -150 }, ...sway('rotate', [0, 10, -16, 6, -2, 0], 1, { times: HOP, repeatDelay: 0.15 }) },
+      earL: sway('rotate', [0, 6, -12, 10, -3, 0], 1, { times: HOP, repeatDelay: 0.15 }),
+      earR: sway('rotate', [0, -6, 12, -10, 3, 0], 1, { times: HOP, repeatDelay: 0.15 }),
     },
   },
   celebrate: {
     expression: 'excited',
     fx: 'sparkles',
     parts: {
-      root: { loop: { y: [0, -18, -18, 0, 0], rotate: [0, 0, 360, 360, 360] }, duration: 1.8, times: SPIN, repeatDelay: 0.25 },
-      shadow: sway('scale', [1, 0.6, 0.6, 1, 1], 1.8, { times: SPIN, repeatDelay: 0.25 }),
-      torso: sway('scaleY', [1, 0.92, 1.04, 0.92, 1], 1.8, { times: SPIN, repeatDelay: 0.25 }),
+      root: { loop: { y: [0, 1.5, -20, -20, 0, -1, 0], rotate: [0, 0, 0, 360, 360, 360, 360] }, duration: 1.8, times: SPIN, repeatDelay: 0.3 },
+      shadow: sway('scale', [1, 1.06, 0.6, 0.6, 1.08, 1, 1], 1.8, { times: SPIN, repeatDelay: 0.3 }),
+      torso: { loop: { scaleY: [1, 0.85, 1.1, 1.04, 0.86, 1.03, 1], scaleX: [1, 1.1, 0.94, 0.98, 1.1, 0.98, 1] }, duration: 1.8, times: SPIN, repeatDelay: 0.3 },
       armL: { base: { rotate: 140 }, ...sway('rotate', [0, 16, 0], 0.6) },
       armR: { base: { rotate: -140 }, ...sway('rotate', [0, -16, 0], 0.6) },
     },
@@ -147,11 +151,11 @@ export const POSE_DEFS: Record<Pose, PoseDef> = {
     expression: 'surprised',
     fx: 'surprise',
     parts: {
-      root: sway('y', [0, -8, 0, 0], 2.2, { times: STARTLE }),
-      shadow: sway('scale', [1, 0.85, 1, 1], 2.2, { times: STARTLE }),
-      torso: { base: { scaleY: 1.04, scaleX: 0.98 } },
-      armL: { base: { rotate: 115 }, ...sway('rotate', [0, 10, 0, 0], 2.2, { times: STARTLE }) },
-      armR: { base: { rotate: -115 }, ...sway('rotate', [0, -10, 0, 0], 2.2, { times: STARTLE }) },
+      root: sway('y', [0, 1, -9, 0, 0], 2.2, { times: STARTLE }),
+      shadow: sway('scale', [1, 1.04, 0.82, 1, 1], 2.2, { times: STARTLE }),
+      torso: { base: { scaleY: 1.04, scaleX: 0.98 }, loop: { scaleY: [1, 0.9, 1.1, 0.96, 1], scaleX: [1, 1.07, 0.95, 1.03, 1] }, duration: 2.2, times: STARTLE },
+      armL: { base: { rotate: 115 }, ...sway('rotate', [0, -6, 12, 0, 0], 2.2, { times: STARTLE }) },
+      armR: { base: { rotate: -115 }, ...sway('rotate', [0, 6, -12, 0, 0], 2.2, { times: STARTLE }) },
       earL: { base: { rotate: 8 } },
       earR: { base: { rotate: -8 } },
     },

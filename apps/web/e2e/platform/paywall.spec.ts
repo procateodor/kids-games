@@ -25,9 +25,10 @@ const pageText = (page: Page) => page.evaluate(() => [
 ].join('\n'));
 
 // Currency, plan names (doc 18 §1 proposals) and the words for buying, in both languages. „Profesor”/„Școală” and
+// „Pietre prețioase” (the games' gems: precious stones) is not „preț” (a price), hence `pre[țţt](?!io)`.
 // „Teacher”/„School” are also ordinary words of a school product, and „plan” is a word of the games themselves
 // („cei mari fac un plan”), so what is checked is the distinctive names and the words of the plans page.
-const FORBIDDEN = /[€$£]|\b(lei|RON|EUR|USD)\b|\bpre[țţt]\w*|\bprice\w*|\bplanuri(le)?\b|\bplanul (tău|clasei)\b|\byour plan\b|\bplans\b|\babonament\w*|\bsubscri\w*|\bpremium\b|\bcump[ăa]r\w*|\bbuy\w*|\bpurchas\w*|\bpl[ăa]t[ăeiu]\w*|\bpay\w*|\bFamilie\b|\bFamily\b|\bGratuit\b|\bperioad[ăa] de încercare\b|\btrial\b/i;
+const FORBIDDEN = /[€$£]|\b(lei|RON|EUR|USD)\b|\bpre[țţt](?!io)\w*|\bprice\w*|\bplanuri(le)?\b|\bplanul (tău|clasei)\b|\byour plan\b|\bplans\b|\babonament\w*|\bsubscri\w*|\bpremium\b|\bcump[ăa]r\w*|\bbuy\w*|\bpurchas\w*|\bpl[ăa]t[ăeiu]\w*|\bpay\w*|\bFamilie\b|\bFamily\b|\bGratuit\b|\bperioad[ăa] de încercare\b|\btrial\b/i;
 
 test('children see no price or plan; the trial starts from /planuri; signing out removes the statement and the pack', async ({ browser, request }) => {
   test.setTimeout(240_000);

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Pause, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
-import { Button, ProgressBar, StatPill, cn } from '@poiana/ui';
+import { Button, Character, ProgressBar, StatPill, cn } from '@poiana/ui';
 import type { PowerKind, TimedPower } from '../engine/types';
 import type { SnakeStrings } from '../strings';
 import { POWER_UI } from './meta';
@@ -38,10 +38,12 @@ interface HudProps {
   onExit(): void;
   onToggleSound(): void;
   pauseRef?: React.Ref<HTMLButtonElement>;
+  /** Țup beside the goal: he hops each time `cheers` rises (every bite, every power-up) and celebrates once the level is won. */
+  buddy?: { cheers: number; won: boolean };
 }
 
-/** The bar over the board: leave, the level and its goal, score, combo, hearts, sound and pause. */
-export function Hud({ t, hud, title, hearts, best, muted, still, canPause, onPause, onExit, onToggleSound, pauseRef }: HudProps) {
+/** The bar over the board: leave, the level and its goal, Țup cheering the child on, score, combo, hearts, sound and pause. */
+export function Hud({ t, hud, title, hearts, best, muted, still, canPause, onPause, onExit, onToggleSound, pauseRef, buddy }: HudProps) {
   return (
     <div className="grid gap-2 px-3 pt-3 pb-2 sm:px-4">
       <div className="flex items-center gap-2 sm:gap-3">
@@ -61,6 +63,10 @@ export function Hud({ t, hud, title, hearts, best, muted, still, canPause, onPau
             </p>
           )}
         </div>
+        {buddy && (
+          <Character who="tup" size={48} pose={buddy.won ? 'celebrate' : 'idle'} react={buddy.cheers} motion={!still} shadow={false}
+            className="-my-2 shrink-0 max-sm:hidden" />
+        )}
         {hud.timeLeft !== null && (
           <span className={cn('inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-h3 font-black tabular-nums [&_svg]:size-5',
             hud.timeLeft <= 10 ? 'bg-danger-soft text-danger-text' : 'bg-muted text-heading')}
