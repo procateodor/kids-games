@@ -36,11 +36,12 @@ for (const [k, t] of Object.entries(type.type)) {
   lines.push(`  --type-${k}: ${v.fontWeight} ${v.fontSize}/${v.lineHeight} ${FONT[v.fontFamily]};`);
 }
 for (const [k, t] of Object.entries(themes.light)) lines.push(`  --${k}: ${cssRef(t.$value)};`);
-lines.push('  color-scheme: light;', '}');
+// `only`: a browser's own forced dark mode leaves the page as the app themed it (D-150)
+lines.push('  color-scheme: only light;', '}');
 for (const theme of ['dark', 'contrast']) {
   lines.push(`:root[data-theme='${theme}'] {`);
   for (const [k, t] of Object.entries(themes[theme])) if (t.$value !== themes.light[k].$value) lines.push(`  --${k}: ${cssRef(t.$value)};`);
-  lines.push(`  color-scheme: ${theme === 'dark' ? 'dark' : 'light'};`, '}');
+  lines.push(`  color-scheme: only ${theme === 'dark' ? 'dark' : 'light'};`, '}');
 }
 // Classroom boards are read from the back of the room: 72 px targets and a 6 px focus ring (app plan §2, D-102).
 lines.push(":root[data-classroom='true'] { --tap-min: 72px; --focus-width: 6px; }");

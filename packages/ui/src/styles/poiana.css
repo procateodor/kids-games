@@ -156,7 +156,9 @@
 /* ---------- semantic tokens, light then dark ---------- */
 :root,
 [data-brand] {
-  color-scheme: light;
+  /* `only`: the page is drawn in the theme the app chose, and a browser that darkens pages by itself when the phone is
+     in dark mode (an "auto dark" or "force dark" setting) is told to leave it alone (D-150) */
+  color-scheme: only light;
   --background: var(--t-background, var(--color-white));
   --foreground: var(--color-grey-700);
   --heading: var(--color-grey-900);
@@ -199,7 +201,7 @@
 }
 .dark,
 .dark [data-brand] {
-  color-scheme: dark;
+  color-scheme: only dark;
   --background: var(--color-night-900);
   --foreground: var(--color-night-50);
   --heading: var(--color-night-50);
@@ -257,6 +259,11 @@
 }
 
 @theme inline {
+  /* White and black are the same in every theme, so a see-through one (`bg-white/35`, a shine) is written out as a plain
+     colour with its alpha at build time. As a variable it became `color-mix(in oklab, var(--color-white) 35%, transparent)`,
+     which some iPhone Safari versions mix without the alpha, so a white shine came out dark grey (D-150). */
+  --color-white: #ffffff;
+  --color-black: #000000;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-heading: var(--heading);

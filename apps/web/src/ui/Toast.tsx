@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
+import { Button, cn } from '@poiana/ui';
 import { showToast, useToasts, type ToastSpec } from './toastStore';
-import { Button } from './Button';
-import { Icon, type IconName } from './icons/Icon';
 import type { SonnerToast } from './toast/SonnerHost';
-import css from './Toast.module.css';
+import './Toast.module.css';
+import '@/design/ui.css';
 
 const SonnerHost = lazy(() => import('./toast/SonnerHost'));
 
@@ -12,7 +13,13 @@ const SonnerHost = lazy(() => import('./toast/SonnerHost'));
 const MascotHead = lazy(() => import('./scenery/MascotHead').then((m) => ({ default: m.MascotHead })));
 /** Notices that bring a friend along when the sender names none (D-102). */
 const MASCOT: Record<string, ToastSpec['mascot']> = { 'offline-ready': 'tup' };
-const TONE_ICON: Record<string, IconName> = { success: 'check', info: 'info', warning: 'warning' };
+/** Each tone's sign and the colours of the tile it stands on (full class names, so Tailwind sees them). */
+const TONE: Record<NonNullable<ToastSpec['tone']>, { Icon: typeof Info; tile: string }> = {
+  neutral: { Icon: Info, tile: 'bg-muted text-muted-foreground' },
+  info: { Icon: Info, tile: 'bg-info-soft text-info-text' },
+  success: { Icon: CircleCheck, tile: 'bg-success-soft text-success-text' },
+  warning: { Icon: TriangleAlert, tile: 'bg-warning-soft text-warning-text' },
+};
 
 /*
  * Quiet moments (R3 mobile): a screen can ask for background notices to wait, the ones nobody asked for (the first
@@ -69,33 +76,31 @@ function useClearOfFocus(box: HTMLElement | null) {
   }, [box]);
 }
 
-/** Where the toasts sit (D-102): above the phones' bottom bar, at the top centre under the header on larger shells. */
+/**
+ * Where a notice sits (D-151): at the bottom right corner on a laptop, clear of the bar and of what the page is about;
+ * at the top of a phone or a tablet, where the tabs fill the bottom, as a notification comes in there.
+ */
 function usePlacement() {
-  const read = () => ({
-    tabbar: typeof document !== 'undefined' && 'tabbar' in document.documentElement.dataset,
-    wide: typeof matchMedia !== 'undefined' && matchMedia('(min-width: 600px)').matches,
-  });
-  const [p, setP] = useState(read);
+  const read = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches;
+  const [wide, setWide] = useState(read);
   useEffect(() => {
-    const update = () => setP((o) => { const n = read(); return n.tabbar === o.tabbar && n.wide === o.wide ? o : n; });
-    const mo = new MutationObserver(update);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tabbar'] });
-    const mq = matchMedia('(min-width: 600px)');
+    const mq = matchMedia('(min-width: 1024px)');
+    const update = () => setWide(mq.matches);
     mq.addEventListener('change', update);
-    return () => { mo.disconnect(); mq.removeEventListener('change', update); };
+    return () => mq.removeEventListener('change', update);
   }, []);
-  const bottom = `calc(${p.tabbar ? 76 : 24}px + env(safe-area-inset-bottom))`;
-  return p.tabbar && p.wide
-    ? { position: 'top-center' as const, offset: { top: 'var(--space-3)' }, mobileOffset: { top: 'var(--space-3)' } }
-    : { position: 'bottom-center' as const, offset: { bottom }, mobileOffset: { bottom } };
+  const top = 'calc(12px + env(safe-area-inset-top))';
+  return wide
+    ? { position: 'bottom-right' as const, offset: { bottom: 24, right: 24 }, mobileOffset: { bottom: 24, right: 24 } }
+    : { position: 'top-center' as const, offset: { top }, mobileOffset: { top } };
 }
 
 /**
- * One visible toast at a time, the rest queued (doc 12 §A.5). Not shown while `paused` (the Play route). sonner is the
- * stage (D-117: stacking, swipe, motion; ui/toast/SonnerHost, loaded with the first toast); the pill is ours: inverted
- * (D-102) with a friend's head or a tone icon. In the shell it sits clear of the phones' bottom bar and, on larger
- * screens, at the top centre under the header. Toasts show on children's screens: the action (a paper button, D-105)
- * and the close button are at least the tap size.
+ * One visible notice at a time, the rest queued (doc 12 §A.5). Not shown while `paused` (the Play route). sonner is the
+ * stage (D-117: stacking, swipe, motion; ui/toast/SonnerHost, loaded with the first notice); the card is the library's
+ * (D-151; a dark pill before): a slab with a friend's head or the tone's sign on a tile, the words (a second, quieter
+ * line if there is one), and under them the action as a library key with, beside it, a quiet key that closes when the
+ * notice names what closing means („Mai târziu”); otherwise a close key in the corner. The keys are 48 px.
  */
 export function ToastHost({ paused = false }: { paused?: boolean }) {
   const { t } = useTranslation();
@@ -110,21 +115,37 @@ export function ToastHost({ paused = false }: { paused?: boolean }) {
   const front: SonnerToast | null = useMemo(() => {
     if (!toast || paused) return null;
     const mascot = toast.mascot ?? (toast.id ? MASCOT[toast.id] : undefined);
-    const toneIcon = toast.tone ? TONE_ICON[toast.tone] : undefined;
+    const tone = TONE[toast.tone ?? 'neutral'];
+    const close = () => { toast.onDismiss?.(); dismiss(toast.key); };
+    // with an action, closing is a key of its own beside it when the notice says what it means; otherwise the corner's ×
+    const later = toast.action && toast.dismissLabel;
     return {
       key: toast.key,
       durationMs: toast.action ? null : toast.durationMs === undefined ? 5000 : toast.durationMs,
       render: () => (
-        <div ref={setBox} className={css.toast} data-tone={toast.tone ?? 'neutral'} data-lead={mascot || toneIcon ? '' : undefined} data-testid="toast">
-          {mascot ? <span className={css.mascot}><Suspense fallback={null}><MascotHead who={mascot} size={40} /></Suspense></span>
-            : toneIcon && <span className={css.icon} aria-hidden="true"><Icon name={toneIcon} size={18} /></span>}
-          <span className={css.text}>{toast.text}</span>
-          {toast.action && (
-            <Button size="md" variant="secondary" className={css.action} onClick={() => { toast.action!.onAction(); dismiss(toast.key); }}>{toast.action.label}</Button>
+        // `data-ui`: sonner draws it under <body>, outside any part built with the library (bg-none: no theme pattern on the
+        // card). The one soft shadow in the app (the tokens' lift): the card lies over whatever the page shows there.
+        <div ref={setBox} data-ui data-tone={toast.tone ?? 'neutral'} data-testid="toast"
+          className="pointer-events-auto grid w-full max-w-[26rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-2xl slab-border bg-card bg-none p-3 text-start text-foreground shadow-[var(--shadow-lift)] sm:p-4">
+          {mascot
+            ? <span className="grid size-12 place-items-center rounded-2xl bg-muted"><Suspense fallback={null}><MascotHead who={mascot} size={40} /></Suspense></span>
+            : <span aria-hidden className={cn('grid size-12 place-items-center self-start rounded-2xl [&_svg]:size-6', tone.tile)}>{toast.icon ?? <tone.Icon />}</span>}
+          <div className={cn('grid min-w-0 gap-0.5', later && 'col-span-2')}>
+            <p className="text-body font-extrabold text-heading">{toast.text}</p>
+            {toast.detail && <p className="text-small text-muted-foreground">{toast.detail}</p>}
+          </div>
+          {!later && (
+            <Button variant="ghost" size="icon-sm" aria-label={toast.dismissLabel ?? t('toast.dismiss')} className="-mr-1 self-start text-muted-foreground" onClick={close}>
+              <X aria-hidden />
+            </Button>
           )}
-          <button type="button" className={css.close} aria-label={toast.dismissLabel ?? t('toast.dismiss')} onClick={() => { toast.onDismiss?.(); dismiss(toast.key); }}>
-            <Icon name="close" size={20} />
-          </button>
+          {/* the keys: across the card on a phone, where two fit side by side only at its full width; under the words from sm */}
+          {toast.action && (
+            <div className="col-span-3 mt-3 flex gap-2 max-sm:[&>*]:flex-1 sm:col-span-2 sm:col-start-2">
+              <Button onClick={() => { toast.action!.onAction(); dismiss(toast.key); }}>{toast.action.label}</Button>
+              {later && <Button variant="ghost" onClick={close}>{toast.dismissLabel}</Button>}
+            </div>
+          )}
         </div>
       ),
     };

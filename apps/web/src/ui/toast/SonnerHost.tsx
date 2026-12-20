@@ -2,7 +2,9 @@ import { useEffect, useRef, type CSSProperties, type ReactElement } from 'react'
 import { Toaster, toast, type ToasterProps } from 'sonner';
 import './sonner.css';
 
-const LANE = { '--width': 'min(600px, calc(100vw - 32px))' } as CSSProperties;
+const LANE = { '--width': 'min(26rem, calc(100vw - 24px))' } as CSSProperties;
+
+let showing = 0;
 
 export interface SonnerToast { key: number; durationMs: number | null; render(): ReactElement }
 
@@ -17,31 +19,36 @@ export default function SonnerHost({ front, onClosed, placement }: {
   onClosed(key: number, how: 'auto' | 'swipe'): void;
   placement: Pick<ToasterProps, 'position' | 'offset' | 'mobileOffset'>;
 }) {
-  const shown = useRef<number | null>(null);
-  // toasts this host took away itself (a newer front, a pause, a dismissal from the store): their onDismiss is not the user's
-  const ours = useRef(new Set<number>());
+  // what sonner is showing: our queue key, and the id sonner knows this showing by. A notice shown again (React's strict
+  // mode in development runs every effect twice) gets a new id, so sonner never mixes it up with the one it is taking away.
+  const shown = useRef<{ key: number; id: string } | null>(null);
+  // showings this host took away itself (a newer front, a pause, a dismissal from the store): their onDismiss is not the user's
+  const ours = useRef(new Set<string>());
   const closed = useRef(onClosed);
   closed.current = onClosed;
+  const take = () => {
+    const s = shown.current;
+    if (!s) return;
+    ours.current.add(s.id);
+    toast.dismiss(s.id);
+    shown.current = null;
+  };
 
   useEffect(() => {
-    const prev = shown.current;
-    if (prev !== null && prev !== front?.key) {
-      ours.current.add(prev);
-      toast.dismiss(prev);
-      shown.current = null;
-    }
-    if (!front || shown.current === front.key) return;
-    shown.current = front.key;
+    if (shown.current && shown.current.key !== front?.key) take();
+    if (!front || shown.current) return;
     const key = front.key;
+    const id = `${key}.${++showing}`;
+    shown.current = { key, id };
     toast.custom(() => front.render(), {
-      id: key,
+      id,
       duration: front.durationMs ?? Number.POSITIVE_INFINITY,
       onAutoClose: () => closed.current(key, 'auto'),
-      onDismiss: () => { if (!ours.current.delete(key)) closed.current(key, 'swipe'); },
+      onDismiss: () => { if (!ours.current.delete(id)) closed.current(key, 'swipe'); },
     });
   }, [front]);
 
-  useEffect(() => () => { if (shown.current !== null) toast.dismiss(shown.current); }, []);
+  useEffect(() => take, []);
 
   // the lane is as wide as a pill may be (sonner's own width is set inline, so it is replaced here, not in a stylesheet)
   return <Toaster {...placement} visibleToasts={1} gap={12} toastOptions={{ unstyled: true }} style={LANE} />;

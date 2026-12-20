@@ -1,4 +1,5 @@
 import { themeColor, type Theme } from '@poiana/tokens';
+import { switchWithoutTransitions } from '@poiana/ui';
 
 export type ThemeSetting = 'system' | Theme;
 
@@ -11,11 +12,23 @@ export function resolveTheme(setting: ThemeSetting): Theme {
   return mq('(prefers-color-scheme: dark)') ? 'dark' : 'light';
 }
 
+/**
+ * Sets the page's theme. A change lands whole in one frame (D-152): colour transitions are off while it is applied, or
+ * every part with one (a field's border, a key's face) fades for 150 ms after the rest has already changed, and a
+ * quick change back catches those fades half way.
+ */
 export function applyTheme(setting: ThemeSetting): Theme {
   const theme = resolveTheme(setting);
-  document.documentElement.setAttribute('data-theme', theme);
-  // @poiana/ui keys its dark mode on the class (D-127); high contrast has no library twin yet and stays light there
-  document.documentElement.classList.toggle('dark', theme === 'dark');
+  const root = document.documentElement;
+  const dark = theme === 'dark';
+  const set = () => {
+    root.setAttribute('data-theme', theme);
+    // @poiana/ui keys its dark mode on the class (D-127); high contrast has no library twin yet and stays light there
+    root.classList.toggle('dark', dark);
+  };
+  // (the first call finds the theme already set, by theme-init.js before first paint)
+  if (root.getAttribute('data-theme') === theme && root.classList.contains('dark') === dark) set();
+  else switchWithoutTransitions(set, root);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor[theme]);
   return theme;
 }

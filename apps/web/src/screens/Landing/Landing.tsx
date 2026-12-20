@@ -76,6 +76,8 @@ export function Landing() {
 
 // The album and progress pages are being rebuilt with the games: until they return, their links lead to the games page.
 /** The bar's tabs (D-128): the games (and each game's page), the week's league and today's quests, each a page. */
+/** The bar's two icon keys (theme, settings): the key keeps its size, as tall as the search field beside it; the sign is 24 px, not the size's 20 (D-152). */
+const BAR_KEY = '[&_svg]:size-6';
 const NAV = [['/jocuri/', 'nav.games'], ['/jocuri/clasament/', 'nav.league'], ['/jocuri/misiuni/', 'nav.quests']] as const;
 /** The tab a path belongs to: the league and the quests by their own path, every other games page to the games. */
 const tabOf = (path: string) => (/^\/jocuri\/clasament\/?$/.test(path) ? 'nav.league' : /^\/jocuri\/misiuni\/?$/.test(path) ? 'nav.quests' : /^\/jocuri(\/|$)/.test(path) ? 'nav.games' : null);
@@ -103,7 +105,7 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
   // the menu's code (Radix's menus, D-102 budgets) comes in on the gear's first press; from then on the gear is its trigger
   const [settings, setSettings] = useState(() => typeof location !== 'undefined' && new URLSearchParams(location.search).get('diag') === '1');
   const gear = (
-    <Button variant="quiet" size="icon-sm" data-testid="header-settings" aria-label={t('header.settings')}
+    <Button variant="quiet" size="icon-sm" className={BAR_KEY} data-testid="header-settings" aria-label={t('header.settings')}
       onPointerEnter={preloadSettings} onFocus={preloadSettings} onClick={settings ? undefined : () => setSettings(true)}>
       <Settings />
     </Button>
@@ -111,9 +113,11 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
   return (
     <header data-landing-header className="bg-background">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:px-5">
-        {/* the logo's word and the links share one baseline */}
-        <div className="flex shrink-0 items-baseline">
-          <Link to="/" aria-label={t('nav.home')} className="shrink-0 rounded-lg outline-offset-4"><Logo compact /></Link>
+        {/* the logo and the links are centred on one line, the middle of the keys' faces at the right (D-152). The logo's
+            box is taller above its word than below (the leaf stands on the baseline), so the box's middle is not the
+            drawing's: it is raised by the 0.12 em measured between the two, at every width. */}
+        <div className="flex shrink-0 items-center">
+          <Link to="/" aria-label={t('nav.home')} className="shrink-0 rounded-lg outline-offset-4"><Logo compact className="-translate-y-[0.12em]" /></Link>
           <nav aria-label={t('nav.label')} className="ml-6 hidden items-center gap-1 lg:flex">
             {NAV.map(([to, key]) => (
               <Button key={key} asChild variant="ghost" size="sm" className="aria-[current=page]:bg-info-soft aria-[current=page]:text-info-text">
@@ -131,7 +135,7 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
             <SegmentedControlItem value="en" lang="en" aria-label={t('common:language.en')}>EN</SegmentedControlItem>
           </SegmentedControl>
           {/* below 1280 px the dark key lives in Settings (its look), so the bar and its tabs fit; motion is only in Settings */}
-          <Button variant="quiet" size="icon-sm" className="max-xl:hidden" aria-label={t('welcome.themeDark')} aria-pressed={dark}
+          <Button variant="quiet" size="icon-sm" className={cn('max-xl:hidden', BAR_KEY)} aria-label={t('welcome.themeDark')} aria-pressed={dark}
             onClick={() => set('theme', dark ? 'light' : 'dark')}>
             {dark ? <Sun /> : <Moon />}
           </Button>

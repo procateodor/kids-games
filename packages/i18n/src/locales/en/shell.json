@@ -26,6 +26,7 @@
     "available": "A new version is available.",
     "apply": "Update",
     "later": "Later",
+    "detail": "Updating takes a moment and keeps your progress.",
     "required": "This version of the app is too old for the account. Update to keep saving progress.",
     "check": "Check for updates",
     "checking": "Checking…",

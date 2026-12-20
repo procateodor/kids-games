@@ -1,25 +1,6 @@
 /* The stage is sonner (D-117, ui/toast/sonner.css): it places, stacks, swipes and animates; these rules size it for our
-   pill. A full-width lane that centres the pill: a short message never squeezes into three lines on a phone (R2 mobile),
-   and the lane lets taps through beside the pill. */
+   card (ui/Toast.tsx, drawn with the library's classes, D-151). A lane as wide as a card may be: the card is centred in
+   it at the top of a phone and stands at its right end in a laptop's corner; the lane lets taps through beside it. */
 :global([data-sonner-toaster]) { z-index: 50; }
 :global([data-sonner-toaster] [data-sonner-toast]) { left: 0; right: 0; width: 100%; display: flex; justify-content: center; pointer-events: none; }
-
-/* The inverted pill (D-102): dark on light pages, light at night, black in contrast; a friend's head or a tone icon leads. */
-.toast { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; max-width: min(600px, 100%); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-5);
-  border-radius: var(--r-pill); font: var(--type-small); font-weight: 700; color: var(--toast-text); background: var(--toast-bg);
-  box-shadow: var(--shadow-lift); pointer-events: auto; }
-.toast[data-lead] { padding-left: var(--space-2); }
-.mascot { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--highlight); }
-.icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--text-primary); background: var(--surface-card); }
-.toast[data-tone='success'] .icon { color: var(--status-success-text); background: var(--status-success-bg); }
-.toast[data-tone='info'] .icon { color: var(--status-info-text); background: var(--status-info-bg); }
-.toast[data-tone='warning'] .icon { color: var(--status-warning-text); background: var(--status-warning-bg); }
-.text { flex: 1; min-width: 0; padding-block: var(--space-2); }
-.action { flex: none; }
-/* The tap size (56 px, 72 in classroom mode): toasts show on children's screens. */
-.close { flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); border-radius: 50%; color: inherit;
-  transition: background-color var(--dur-fast) linear; }
-@media (hover: hover) { .close:hover { background: var(--highlight); } }
-@media (max-width: 599px) { .toast { border-radius: var(--r-lg); } }
-:global(html[data-theme='contrast']) .toast { box-shadow: 0 0 0 2px var(--toast-text), 0 0 0 4px var(--toast-bg); }
-@media (forced-colors: active) { .toast { border: 2px solid CanvasText; } }
+:global([data-sonner-toaster][data-x-position='right'] [data-sonner-toast]) { justify-content: flex-end; }

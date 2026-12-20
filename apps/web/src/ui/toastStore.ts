@@ -1,13 +1,18 @@
+import type { ReactNode } from 'react';
 import { create } from 'zustand';
 
 export interface ToastSpec {
   id?: string;
   tone?: 'neutral' | 'info' | 'success' | 'warning';
   text: string;
+  /** A quieter second line under the text. */
+  detail?: string;
+  /** A sign of the notice's own in the leading tile, in place of the tone's (the update's arrows). */
+  icon?: ReactNode;
   action?: { label: string; onAction: () => void };
   /** Default 5000; null (always with an action) = until dismissed. */
   durationMs?: number | null;
-  /** The close button's label when it means more than „close” (the update toast: „Mai târziu”). */
+  /** With an action: a second, quiet key that closes the notice, named with what closing means („Mai târziu”). Without one: the close key's name. */
   dismissLabel?: string;
   onDismiss?(): void;
   /** A friend's head at the start of the pill (D-102); the offline-ready notice brings Țup by default. */
