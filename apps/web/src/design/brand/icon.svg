@@ -1,13 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Poiana app icon (D-134, D-138): the logo's leaf in white, with a darker lip and a green midrib, on the brand's
-       green. Full-bleed, so the same art serves the maskable icon: the leaf sits inside the central 80 % circle.
-       scripts/make-icons.ts renders the PNGs of public/icons from this file. -->
-  <rect width="512" height="512" fill="#58CC02"/>
-  <g transform="translate(76 42) scale(6.2)">
-    <path d="M8.5 58.5 17 50" fill="none" stroke="#46A302" stroke-width="5" stroke-linecap="round"/>
-    <path d="M14 48C12 27 27 12 50 12 50 35 35 50 14 48Z" transform="translate(0 3.4)" fill="#46A302" stroke="#46A302" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M8.5 55.5 17 47" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-    <path d="M14 48C12 27 27 12 50 12 50 35 35 50 14 48Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M19 43.5 41.5 21" fill="none" stroke="#58CC02" stroke-width="3.8" stroke-linecap="round"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#58CC02"/><g><path fill="none" stroke="#46A302" stroke-linecap="round" stroke-width="5" d="M8.5 58.5 17 50" transform="translate(76 42) scale(6.2)"/><path fill="#46A302" stroke="#46A302" stroke-linejoin="round" stroke-width="4" d="M14 48C12 27 27 12 50 12 50 35 35 50 14 48Z" transform="translate(76 42) scale(6.2) translate(0 3.4)"/><path fill="none" stroke="#fff" stroke-linecap="round" stroke-width="5" d="M8.5 55.5 17 47" transform="translate(76 42) scale(6.2)"/><path fill="#fff" stroke="#fff" stroke-linejoin="round" stroke-width="4" d="M14 48C12 27 27 12 50 12 50 35 35 50 14 48Z" transform="translate(76 42) scale(6.2)"/><path fill="none" stroke="#58CC02" stroke-linecap="round" stroke-width="3.8" d="M19 43.5 41.5 21" transform="translate(76 42) scale(6.2)"/></g></svg>
