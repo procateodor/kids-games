@@ -18,6 +18,7 @@ const SCREENS: Array<[string, string, (p: Page) => Promise<void>]> = [
   ['snake', '/jocuri/sarpele/', (p) => expect(p.getByRole('heading', { name: 'Șarpele', level: 1 })).toBeVisible()],
   ['highway', '/jocuri/autostrada/', (p) => expect(p.getByRole('heading', { name: 'Autostrada', level: 1 })).toBeVisible()],
   ['rocket', '/jocuri/racheta/', (p) => expect(p.getByRole('heading', { name: 'Racheta', level: 1 })).toBeVisible()],
+  ['hills', '/jocuri/dealuri/', (p) => expect(p.getByRole('heading', { name: 'Dealuri', level: 1 })).toBeVisible()],
   ['league', '/jocuri/clasament/', (p) => expect(p.getByRole('heading', { name: /^Liga /, level: 1 })).toBeVisible()],
   ['quests', '/jocuri/misiuni/', (p) => expect(p.getByRole('heading', { name: 'Misiuni', level: 1 })).toBeVisible()],
   ['not found', '/nu-exista', (p) => expect(p.getByText('Pagina aceasta nu există.')).toBeVisible()],

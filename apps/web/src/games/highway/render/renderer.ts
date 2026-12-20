@@ -1,6 +1,7 @@
 import { mixRGB, rgb } from '../../kit/palette';
+import { drawPowerToken } from '../../kit/token';
 import { BLINK_AT, LANE_SPEED, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
-import type { GameConfig, GameState, HighwayEvent, Item, PowerKind, Vehicle } from '../engine/types';
+import type { GameConfig, GameState, HighwayEvent, Item, Vehicle } from '../engine/types';
 import type { Palette } from './palette';
 
 /**
@@ -333,7 +334,7 @@ export class HighwayRenderer {
     ctx.translate(x, this.sy(it.y) + bob * cell * 0.03);
     if (it.kind === 'power') {
       if (!this.reducedMotion) ctx.rotate(bob * 0.12);
-      drawPower(ctx, cell, it.power!, pal.power[it.power!], pal.mark, this.font);
+      drawPowerToken(ctx, cell * 0.33, it.power!, pal.power[it.power!], pal.mark, this.font);
     } else {
       if (!this.reducedMotion) ctx.rotate(bob * 0.1);
       const golden = it.kind === 'golden';
@@ -546,48 +547,4 @@ function spark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
   }
   ctx.closePath();
   ctx.fill();
-}
-
-/** A power-up: a round token in its colour with a plain white sign. */
-function drawPower(ctx: CanvasRenderingContext2D, cell: number, power: PowerKind, color: string, white: string, font: string) {
-  const r = cell * 0.33;
-  ctx.fillStyle = color;
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
-  ctx.fillStyle = white;
-  ctx.strokeStyle = white;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(2, r * 0.2);
-  switch (power) {
-    case 'shield':
-      ctx.beginPath();
-      ctx.moveTo(0, -r * 0.56);
-      ctx.quadraticCurveTo(r * 0.3, -r * 0.4, r * 0.48, -r * 0.4);
-      ctx.quadraticCurveTo(r * 0.5, r * 0.3, 0, r * 0.6);
-      ctx.quadraticCurveTo(-r * 0.5, r * 0.3, -r * 0.48, -r * 0.4);
-      ctx.quadraticCurveTo(-r * 0.3, -r * 0.4, 0, -r * 0.56);
-      ctx.fill();
-      break;
-    case 'magnet':
-      // a horseshoe, its two ends up
-      ctx.lineCap = 'butt';
-      ctx.lineWidth = r * 0.3;
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.34, -r * 0.42); ctx.lineTo(-r * 0.34, r * 0.06);
-      ctx.arc(0, r * 0.06, r * 0.34, Math.PI, 0, true);
-      ctx.lineTo(r * 0.34, -r * 0.42);
-      ctx.stroke();
-      break;
-    case 'slow':
-      // a clock
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, TAU); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, -r * 0.26); ctx.lineTo(0, 0); ctx.lineTo(r * 0.2, r * 0.1); ctx.stroke();
-      break;
-    case 'double':
-      ctx.font = `900 ${r * 1.02}px ${font}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('×2', 0, r * 0.06);
-      break;
-  }
 }

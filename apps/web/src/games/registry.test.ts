@@ -6,7 +6,7 @@ import { GAMES, gameById, gameBySlug, gamePath, playEndlessPath, playLevelPath }
 
 describe('the games registry', () => {
   it('lists each game once, by an id and a slug of its own', () => {
-    expect(GAMES.map((g) => g.id)).toEqual(['sarpele', 'autostrada', 'racheta']);
+    expect(GAMES.map((g) => g.id)).toEqual(['sarpele', 'autostrada', 'racheta', 'dealuri']);
     expect(new Set(GAMES.map((g) => g.slug)).size).toBe(GAMES.length);
     for (const g of GAMES) {
       expect(gameById(g.id)).toBe(g);

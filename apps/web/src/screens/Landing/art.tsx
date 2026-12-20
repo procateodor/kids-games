@@ -229,6 +229,31 @@ const SCENES: Record<string, ReactNode> = {
       ))}
     </>
   ),
+  // the Hills: the lime car climbing a green hillside on the right with an acorn ahead of it, and another acorn on the left
+  dealuri: (
+    <>
+      <Dots className="fill-orange-300/40 dark:fill-night-600" />
+      <path d="M176 176c40-10 84-36 124-72v72z" className="fill-green-500 dark:fill-green-700" />
+      <g transform="translate(244 124) rotate(-33) scale(2.1)">
+        <ellipse cx="-3.400" cy="-9.300" rx="1.300" ry="3.900" transform="rotate(-34 -3.400 -9.300)" fill="#F0D9B8" />
+        <ellipse cx="-.800" cy="-9.900" rx="1.300" ry="3.900" transform="rotate(-12 -.800 -9.900)" fill="#F0D9B8" />
+        <path d="M-9.300 2V-.600l3.100-.600 1.600-4.500h6.500l3.500 4.500 3.900 1V2z" strokeWidth="2.600" strokeLinejoin="round" className="fill-green-300 stroke-green-300" />
+        <path d="M-4.300-2.300l.9-2.600h4.400l2 2.600z" fill="#14303F" stroke="#14303F" strokeWidth=".900" strokeLinejoin="round" />
+        <circle cx="-.500" cy="-3.300" r="1.550" fill="#F0D9B8" />
+        <circle cx="-6.800" cy="4.800" r="4.100" fill="#0C171C" />
+        <circle cx="6.800" cy="4.800" r="4.100" fill="#0C171C" />
+        <circle cx="-6.800" cy="4.800" r="1.900" fill="#E9E9E9" />
+        <circle cx="6.800" cy="4.800" r="1.900" fill="#E9E9E9" />
+      </g>
+      {[[268, 46, 2.3, 16], [40, 128, 3, -14]].map(([x, y, k, deg]) => (
+        <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${deg}) scale(${k})`}>
+          <path d="M-3.200-.800C-3.200 2.900-1 4.900 0 5.300 1 4.900 3.200 2.900 3.200-.800z" className="fill-orange-500" />
+          <path d="M-4.100-.400C-4.100-3.900-1.800-4.900 0-4.900s4.100 1 4.100 4.500c0 .5-.3.700-.8.700h-6.600c-.5 0-.8-.2-.8-.7z" className="fill-orange-700" />
+          <rect x="-.500" y="-6.300" width="1" height="2" rx=".400" className="fill-orange-700" />
+        </g>
+      ))}
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

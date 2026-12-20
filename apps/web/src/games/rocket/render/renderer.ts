@@ -1,6 +1,7 @@
 import { rgb } from '../../kit/palette';
+import { drawPowerToken } from '../../kit/token';
 import { BURR_R, RING_R, ROUND, START_X, STEP_MS, WORLD_H, burrY, guideY, powerLeft, powerOn } from '../engine/game';
-import type { Burr, GameConfig, GameState, Item, Pad, PowerKind, Ring, RocketEvent } from '../engine/types';
+import type { Burr, GameConfig, GameState, Item, Pad, Ring, RocketEvent } from '../engine/types';
 import type { Palette } from './palette';
 
 /**
@@ -519,7 +520,7 @@ export class RocketRenderer {
     ctx.translate(x, this.sy(it.y) + beat * cell * 0.04);
     if (it.kind === 'power') {
       if (!this.reducedMotion) ctx.rotate(beat * 0.12);
-      drawPower(ctx, cell, it.power!, pal.power[it.power!], pal.white, this.font);
+      drawPowerToken(ctx, cell * 0.36, it.power!, pal.power[it.power!], pal.white, this.font);
     } else {
       // a firefly: its glow, its wings (beating), its body
       ctx.fillStyle = rgb(pal.glow, 0.24 + beat * 0.06);
@@ -711,43 +712,4 @@ export function drawRocket(ctx: CanvasRenderingContext2D, u: number, pal: Palett
   ctx.arc(-0.04 * u, -0.09 * u, 0.018 * u, 0, Math.PI * 2);
   ctx.moveTo(0.058 * u, -0.09 * u); ctx.arc(0.04 * u, -0.09 * u, 0.018 * u, 0, Math.PI * 2);
   ctx.fill();
-}
-
-/** A power-up: a round token in its colour with a plain white sign (as the Highway's). */
-function drawPower(ctx: CanvasRenderingContext2D, cell: number, power: PowerKind, color: string, white: string, font: string) {
-  const r = cell * 0.36;
-  ctx.fillStyle = color;
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
-  ctx.fillStyle = white;
-  ctx.strokeStyle = white;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(2, r * 0.2);
-  switch (power) {
-    case 'shield':
-      ctx.beginPath();
-      ctx.moveTo(0, -r * 0.56);
-      ctx.quadraticCurveTo(r * 0.3, -r * 0.4, r * 0.48, -r * 0.4);
-      ctx.quadraticCurveTo(r * 0.5, r * 0.3, 0, r * 0.6);
-      ctx.quadraticCurveTo(-r * 0.5, r * 0.3, -r * 0.48, -r * 0.4);
-      ctx.quadraticCurveTo(-r * 0.3, -r * 0.4, 0, -r * 0.56);
-      ctx.fill();
-      break;
-    case 'magnet':
-      // a horseshoe, its two ends up
-      ctx.lineCap = 'butt';
-      ctx.lineWidth = r * 0.3;
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.34, -r * 0.42); ctx.lineTo(-r * 0.34, r * 0.06);
-      ctx.arc(0, r * 0.06, r * 0.34, Math.PI, 0, true);
-      ctx.lineTo(r * 0.34, -r * 0.42);
-      ctx.stroke();
-      break;
-    case 'double':
-      ctx.font = `900 ${r * 1.02}px ${font}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('×2', 0, r * 0.06);
-      break;
-  }
 }

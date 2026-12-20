@@ -1,0 +1,650 @@
+import { rand, randInt } from '../../kit/rng';
+import type { Body, GameConfig, GameState, HillsEvent, Land, PowerKind, Shape } from './types';
+
+/** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
+export const STEP_MS = 1000 / 60;
+const DT = STEP_MS / 1000;
+/** The car's own motion takes two smaller steps inside each: springs this stiff need them to stay calm. */
+const SUB = 2;
+const H = DT / SUB;
+
+/** The land's surface is a height every `DX` cells, joined by straight lines. */
+export const DX = 0.2;
+/** Where the car stands at the start, and how long the flat is that it starts on. */
+export const START_X = 4;
+const START_FLAT = 9;
+
+/**
+ * The car, in cells about the middle of its body (x forward, y down): the body's box, where the two wheels hang, how
+ * far a spring lets a wheel drop and how far it can be pushed in.
+ */
+export const CAR = { half: 0.95, top: -0.3, bottom: 0.28, roof: -0.62, wheelX: 0.62, mountY: 0.1, droop: 0.44, travel: 0.3, wheelR: 0.36 } as const;
+
+/*
+ * The driving model, in cells and seconds; the car weighs 1. Each wheel hangs on a spring under the body and pushes
+ * along the land where it touches: the gas drives both wheels (less the faster they turn, so the car has a top
+ * speed), the brake holds them, then backs the car up. The grip is what the wheel's weight allows. In the air the
+ * pedals turn the body instead (gas lifts the nose, brake drops it) and the car is drawn gently towards the lie of
+ * the land under it, so a jump with no pedal lands on its wheels.
+ */
+export const GRAVITY = 12;
+const INERTIA = 0.42;
+const SPRING = 55;
+const DAMP = 6;
+/** Past its travel a spring turns hard, and no push is ever more than `PUSH_MAX`. */
+const STOP = 500;
+const PUSH_MAX = 220;
+const GRIP = 1.3;
+export const ENGINE = 8;
+export const TOP_SPEED = 9;
+const BRAKE = 3.5;
+const BACK_SPEED = 3;
+const ROLL = 0.25;
+/** Mud holds a wheel back; a strip of arrows pushes it on. */
+const MUD = 2;
+const BOOST = 7;
+/** The pedals' turn in the air, the pull towards the land's lie, and what calms a spin. */
+const AIR_TURN = 3.4;
+const AIR_LEVEL = 0.9;
+const AIR_CALM = 1.2;
+/** On the ground the gas lifts the nose a little. */
+const KICK = 0.9;
+const AIR_DRAG = 0.12;
+/** The body against the land: a hard, dull contact with some rub. */
+const HULL_SPRING = 320;
+const HULL_DAMP = 14;
+const HULL_RUB = 6;
+const HULL_GRIP = 0.5;
+const SPIN_MAX = 9;
+const SPEED_MAX = 14;
+
+/** The points of the body that can touch the land: its four corners and belly, and (last two) its roof. */
+const HULL: ReadonlyArray<readonly [number, number, boolean]> = [
+  [-0.9, 0.26, false], [0.9, 0.26, false], [0, 0.3, false],
+  [-0.95, -0.2, false], [0.95, -0.16, false],
+  [-0.42, -0.6, true], [0.32, -0.62, true],
+];
+
+/** How far above the land the middle of the car rides when it stands still. */
+export const RIDE = CAR.mountY + CAR.droop - GRAVITY / (2 * SPRING) + CAR.wheelR;
+
+/** How far ahead of the car the land is laid, and how much is kept behind it. */
+export const SPAWN_AHEAD = 30;
+const KEEP_BEHIND = 34;
+/** How far back from its furthest point the car may drive. */
+export const BACK = 24;
+/** The finish: the flat before the line is at least this long, and the land runs on this far past it. */
+const FINISH_FLAT = 6;
+const FINISH_REACH = 24;
+const RUN_OFF = 14;
+
+/** A knock is told when something meets the land faster than this, at most once per `THUD_GAP_MS`. */
+export const THUD_SPEED = 3.4;
+const THUD_GAP_MS = 260;
+/** A jump counts when the whole car was in the air this long and came down on a wheel. */
+export const JUMP_MS = 450;
+/** The drive is lost after this long on the roof, or this long standing still on its nose, its tail or its belly. */
+export const ROOF_MS = 600;
+export const STUCK_MS = 1500;
+
+export const POINTS = { acorn: 10, metre: 1, jump: 20, finish: 50 } as const;
+/** A combo lasts this long after a catch; the multiplier stops at this. */
+export const COMBO_MS = 2500;
+export const MAX_MULTIPLIER = 5;
+export const POWER_MS: Record<PowerKind, number> = { shield: 20000, magnet: 9000, double: 9000 };
+export const MAGNET_RADIUS = 3.2;
+/** An acorn is caught within this of the car's middle: more than the drawings touch, on purpose. */
+export const CATCH = 0.9;
+/** How high over the land an acorn hangs: where the middle of the car passes. */
+const ACORN_UP = 0.8;
+/** After a shield rights the car it cannot be lost for this long. */
+export const SAFE_MS = 1500;
+
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+/* ---------- the land ---------- */
+
+/** Where the land ends, for now. */
+export const landEnd = (land: Land) => land.x0 + (land.ys.length - 1) * DX;
+
+/** The land's height at `x`. */
+export function groundAt(land: Land, x: number): number {
+  const ys = land.ys;
+  const f = (x - land.x0) / DX;
+  if (f <= 0) return ys[0]!;
+  const last = ys.length - 1;
+  if (f >= last) return ys[last]!;
+  const i = Math.floor(f);
+  return ys[i]! + (ys[i + 1]! - ys[i]!) * (f - i);
+}
+
+/** How the land lies about `x`, as an angle (negative uphill), taken over the car's wheels. */
+export function lieAt(land: Land, x: number): number {
+  return Math.atan2(groundAt(land, x + CAR.wheelX) - groundAt(land, x - CAR.wheelX), CAR.wheelX * 2);
+}
+
+/** What the surface is at `x`. */
+export function surfaceAt(land: Land, x: number): 'mud' | 'boost' | null {
+  for (const p of land.patches) if (x >= p.x0 && x <= p.x1) return p.kind;
+  return null;
+}
+
+// what `touch` found: how deep, and the way out of the land (a unit vector)
+let DEEP = 0;
+let NX = 0;
+let NY = -1;
+
+/** Whether a circle at (x, y) of radius `r` is in the land; sets `DEEP`, `NX`, `NY`. */
+function touch(land: Land, x: number, y: number, r: number): boolean {
+  const ys = land.ys;
+  const gy = groundAt(land, x);
+  if (y >= gy) {
+    // its middle is under the surface: out is the surface's own normal there
+    const dy = groundAt(land, x + DX * 0.5) - groundAt(land, x - DX * 0.5);
+    const len = Math.hypot(DX, dy);
+    NX = dy / len;
+    NY = -DX / len;
+    DEEP = r + (y - gy) * -NY;
+    return true;
+  }
+  const i0 = Math.max(0, Math.floor((x - r - land.x0) / DX));
+  const i1 = Math.min(ys.length - 2, Math.floor((x + r - land.x0) / DX));
+  let best = r * r;
+  let ex = 0;
+  let ey = 0;
+  let found = false;
+  for (let i = i0; i <= i1; i++) {
+    const ax = land.x0 + i * DX;
+    const ay = ys[i]!;
+    const dy = ys[i + 1]! - ay;
+    const t = clamp(((x - ax) * DX + (y - ay) * dy) / (DX * DX + dy * dy), 0, 1);
+    const qx = x - (ax + DX * t);
+    const qy = y - (ay + dy * t);
+    const d2 = qx * qx + qy * qy;
+    if (d2 < best) { best = d2; ex = qx; ey = qy; found = true; }
+  }
+  if (!found) { DEEP = 0; return false; }
+  const d = Math.sqrt(best);
+  if (d < 1e-6) { NX = 0; NY = -1; } else { NX = ex / d; NY = ey / d; }
+  DEEP = r - d;
+  return true;
+}
+
+/** Where wheel `i` (0 rear, 1 front) is now, for the picture. */
+export function wheelAt(b: Body, i: 0 | 1, out: { x: number; y: number }): void {
+  const cos = Math.cos(b.a);
+  const sin = Math.sin(b.a);
+  const lx = i ? CAR.wheelX : -CAR.wheelX;
+  const ly = CAR.mountY + CAR.droop - Math.min(CAR.travel, i ? b.c1 : b.c0);
+  out.x = b.x + cos * lx - sin * ly;
+  out.y = b.y + sin * lx + cos * ly;
+}
+
+/* ---------- the car ---------- */
+
+/**
+ * One step of the driving model on a bare body: springs, wheels, the body against the land, gravity, the pedals. No
+ * acorns, no goals: the simulation adds those, and the autopilot uses this to look a moment ahead. `pedal` is 1 for
+ * the gas, -1 for the brake, 0 for neither.
+ */
+export function drive(b: Body, land: Land, pedal: number): void {
+  let hit = 0;
+  for (let k = 0; k < SUB; k++) hit = Math.max(hit, substep(b, land, pedal));
+  b.hit = hit;
+}
+
+function substep(b: Body, land: Land, pedal: number): number {
+  const cos = Math.cos(b.a);
+  const sin = Math.sin(b.a);
+  let fx = -AIR_DRAG * b.vx;
+  let fy = GRAVITY - AIR_DRAG * b.vy;
+  let turn = 0;
+  let hit = 0;
+  let wheels = 0;
+
+  for (let i = 0; i < 2; i++) {
+    const lx = i ? CAR.wheelX : -CAR.wheelX;
+    // where the spring hangs from, then the wheel at the spring's full length, both from the car's middle
+    const mx = cos * lx - sin * CAR.mountY;
+    const my = sin * lx + cos * CAR.mountY;
+    const prev = i ? b.c1 : b.c0;
+    let comp = 0;
+    if (touch(land, b.x + mx - sin * CAR.droop, b.y + my + cos * CAR.droop, CAR.wheelR) && DEEP > 0) {
+      const nx = NX;
+      const ny = NY;
+      // how far in the spring is pushed: the depth, measured along the spring
+      const along = Math.max(0.4, nx * sin - ny * cos);
+      comp = Math.min(DEEP / along, CAR.travel + 0.3);
+      let push = SPRING * comp + DAMP * ((comp - prev) / H) + (comp > CAR.travel ? STOP * (comp - CAR.travel) : 0);
+      push = clamp(push, 0, PUSH_MAX);
+      // where the wheel meets the land, from the car's middle
+      const len = CAR.droop - Math.min(comp, CAR.travel);
+      const rx = mx - sin * len - nx * CAR.wheelR;
+      const ry = my + cos * len - ny * CAR.wheelR;
+      // along the land, forward
+      const tx = -ny;
+      const ty = nx;
+      const pvx = b.vx - b.w * ry;
+      const pvy = b.vy + b.w * rx;
+      const along2 = pvx * tx + pvy * ty;
+      let pull = -ROLL * along2;
+      if (pedal > 0) pull += ENGINE * clamp(1 - along2 / TOP_SPEED, 0, 1.2);
+      else if (pedal < 0) pull -= along2 > 0.6 ? BRAKE : ENGINE * 0.7 * clamp(1 + along2 / BACK_SPEED, 0, 1.2);
+      const surface = land.patches.length ? surfaceAt(land, b.x + rx) : null;
+      if (surface === 'mud') pull -= MUD * along2;
+      else if (surface === 'boost') pull += BOOST;
+      const grip = GRIP * push;
+      pull = clamp(pull, -grip, grip);
+      const px = nx * push + tx * pull;
+      const py = ny * push + ty * pull;
+      fx += px;
+      fy += py;
+      turn += rx * py - ry * px;
+      wheels++;
+      if (prev === 0) hit = Math.max(hit, -(pvx * nx + pvy * ny));
+    }
+    if (i) { b.c1 = comp; b.g1 = comp > 0; } else { b.c0 = comp; b.g0 = comp > 0; }
+  }
+
+  // the body itself against the land
+  let hull = false;
+  let roof = false;
+  for (const [lx, ly, top] of HULL) {
+    const rx = cos * lx - sin * ly;
+    const ry = sin * lx + cos * ly;
+    const px = b.x + rx;
+    const py = b.y + ry;
+    const gy = groundAt(land, px);
+    if (py <= gy) continue;
+    const dy = groundAt(land, px + DX * 0.5) - groundAt(land, px - DX * 0.5);
+    const len = Math.hypot(DX, dy);
+    const nx = dy / len;
+    const ny = -DX / len;
+    const pvx = b.vx - b.w * ry;
+    const pvy = b.vy + b.w * rx;
+    const out = pvx * nx + pvy * ny;
+    const push = clamp(HULL_SPRING * (py - gy) * -ny - HULL_DAMP * out, 0, PUSH_MAX);
+    const slide = pvx * -ny + pvy * nx;
+    const rub = clamp(-HULL_RUB * slide, -HULL_GRIP * push, HULL_GRIP * push);
+    const qx = nx * push - ny * rub;
+    const qy = ny * push + nx * rub;
+    fx += qx;
+    fy += qy;
+    turn += rx * qy - ry * qx;
+    hull = true;
+    if (top) roof = true;
+    hit = Math.max(hit, -out);
+  }
+  b.hull = hull;
+  b.roof = roof;
+
+  if (wheels === 0) {
+    // in the air the pedals turn the car, and it is drawn towards the lie of the land it will come down on; a car
+    // that lies on the land with no wheel down can do neither
+    if (!hull) {
+      let off = lieAt(land, b.x + b.vx * 0.35) - b.a;
+      off -= Math.round(off / (Math.PI * 2)) * Math.PI * 2;
+      turn += AIR_TURN * (pedal > 0 ? -1 : pedal < 0 ? 1 : 0) + AIR_LEVEL * off;
+    }
+    turn -= AIR_CALM * INERTIA * b.w;
+  } else if (wheels === 2 && pedal > 0) {
+    turn -= KICK;
+  }
+
+  b.vx = clamp(b.vx + fx * H, -SPEED_MAX, SPEED_MAX);
+  b.vy = clamp(b.vy + fy * H, -SPEED_MAX, SPEED_MAX);
+  b.w = clamp(b.w + (turn / INERTIA) * H, -SPIN_MAX, SPIN_MAX);
+  b.x += b.vx * H;
+  b.y += b.vy * H;
+  b.a += b.w * H;
+  return hit;
+}
+
+/** A body standing still on the land at `x`. */
+export function parked(land: Land, x: number): Body {
+  const rest = GRAVITY / (2 * SPRING);
+  return { x, y: groundAt(land, x) - RIDE, vx: 0, vy: 0, a: lieAt(land, x), w: 0, c0: rest, c1: rest, g0: true, g1: true, hull: false, roof: false, hit: 0 };
+}
+
+/** Whether the car is wheels up. */
+export const upsideDown = (b: Body) => Math.cos(b.a) < -0.2;
+
+/* ---------- laying the land ---------- */
+
+/** Adds `len` cells of land shaped by `f` (0 at its start), and moves the base to where it ends unless `keep`. */
+function emit(s: GameState, len: number, f: (u: number, along: number) => number, keep = false): void {
+  const n = Math.max(1, Math.round(len / DX));
+  const from = s.base;
+  for (let i = 1; i <= n; i++) s.land.ys.push(from + f(i / n, i * DX));
+  if (!keep) s.base = from + f(1, n * DX);
+}
+const flat = () => 0;
+
+function acorn(s: GameState, x: number, y: number) {
+  s.items.push({ id: s.nextId++, kind: 'acorn', x, y, bornMs: s.timeMs });
+}
+/** `n` acorns over the land between `a` and `b`, evenly. */
+function acornsOver(s: GameState, a: number, b: number, n: number) {
+  for (let i = 0; i < n; i++) {
+    const x = a + ((i + 0.5) / n) * (b - a);
+    acorn(s, x, groundAt(s.land, x) - ACORN_UP);
+  }
+}
+
+/** How big the shapes are now (endless grows them with the distance). */
+function sizeNow(s: GameState): number {
+  const { cfg } = s;
+  return Math.min(cfg.sizeMax, cfg.course.size + cfg.grow * (Math.max(0, landEnd(s.land) - START_FLAT) / 100));
+}
+
+/** The steepest a hill of this size gets, as a slope (rise over run): about 22° when small, 34° at the largest. */
+const steep = (z: number) => 0.2 + 0.26 * z;
+
+/** One stretch: a flat run (plain, mud, or ending in arrows; perhaps a power-up over it), then a shape with its acorns. */
+function layStretch(s: GameState) {
+  const { cfg } = s;
+  const { course } = cfg;
+  const z = sizeNow(s);
+  const from = landEnd(s.land);
+  const early = from < START_FLAT + 4;
+  const mud = !early && rand(s) < course.mud;
+  const boost = !early && !mud && rand(s) < course.boost;
+  const lead = (mud ? 3.4 : 2.2) + rand(s) * 1.6;
+  emit(s, lead, flat);
+  const at = landEnd(s.land);
+  if (mud) s.land.patches.push({ id: s.nextId++, kind: 'mud', x0: from + 0.5, x1: from + 2.9 });
+  if (boost) s.land.patches.push({ id: s.nextId++, kind: 'boost', x0: at - 1.8, x1: at - 0.2 });
+  if (cfg.powerUps.length && from >= s.nextPowerAt) {
+    const power = cfg.powerUps[randInt(s, cfg.powerUps.length)]!;
+    s.items.push({ id: s.nextId++, kind: 'power', power, x: from + lead / 2, y: s.base - ACORN_UP - 0.1, bornMs: s.timeMs });
+    s.nextPowerAt = from + cfg.powerEvery * (0.8 + rand(s) * 0.4);
+  }
+
+  const shape: Shape = course.shapes[randInt(s, course.shapes.length)]!;
+  let count = Math.floor(course.acorns) + (rand(s) < course.acorns % 1 ? 1 : 0);
+  switch (shape) {
+    case 'hill': {
+      const len = 7 + rand(s) * 4;
+      const tall = Math.min(z * (0.9 + rand(s) * 0.9), (len * steep(z)) / Math.PI);
+      emit(s, len, (u) => (-tall * (1 - Math.cos(u * Math.PI * 2))) / 2, true);
+      break;
+    }
+    case 'dip': {
+      const len = 7 + rand(s) * 3;
+      const deep = Math.min(z * (0.7 + rand(s) * 0.7), (len * steep(z) * 0.9) / Math.PI);
+      emit(s, len, (u) => (deep * (1 - Math.cos(u * Math.PI * 2))) / 2, true);
+      break;
+    }
+    case 'rise':
+    case 'fall': {
+      const len = 6 + rand(s) * 3;
+      const tall = Math.min(z * (1.2 + rand(s) * 1.2), (len * steep(z) * 2) / Math.PI) * (shape === 'rise' ? -1 : 1);
+      emit(s, len, (u) => (tall * (1 - Math.cos(u * Math.PI))) / 2);
+      break;
+    }
+    case 'bumps': {
+      const len = 5 + rand(s) * 2;
+      const waves = Math.round(len / 1.5);
+      const tall = 0.14 + 0.08 * z;
+      emit(s, len, (u) => (-tall * (1 - Math.cos(u * waves * Math.PI * 2))) / 2, true);
+      break;
+    }
+    case 'logs': {
+      const n = 2 + randInt(s, 2);
+      const len = 1.5 + n * 2.2;
+      const half = 0.42;
+      const tall = Math.min(0.3, 0.2 + 0.05 * z);
+      const mids = Array.from({ length: n }, (_, i) => 1.4 + i * 2.2);
+      for (const m of mids) s.logs.push({ id: s.nextId++, x: at + m, half, tall });
+      emit(s, len, (_u, along) => {
+        for (const m of mids) {
+          const d = (along - m) / half;
+          if (Math.abs(d) < 1) return -tall * Math.sqrt(1 - d * d);
+        }
+        return 0;
+      }, true);
+      break;
+    }
+    case 'ramp': {
+      const run = (3.6 + rand(s) * 1.4) * (0.8 + 0.25 * z);
+      const tall = Math.min(z * (0.6 + rand(s) * 0.4), run * 0.24);
+      emit(s, run, (u) => -tall * u * u, true);
+      const lip = landEnd(s.land);
+      // a big ramp's landing may lie lower than its run-up, so the jump is a longer one
+      if (z > 1.15 && rand(s) < 0.5) s.base += (z - 0.6) * (0.6 + rand(s) * 0.5);
+      emit(s, 5 + z * 2, flat);
+      // the acorns hang along the jump, not on the land
+      const arc = Math.min(count, 3);
+      for (let i = 0; i < arc; i++) {
+        const d = 0.7 + i;
+        acorn(s, lip + d, groundAt(s.land, lip) - ACORN_UP - 0.5 * d + 0.3 * d * d);
+      }
+      if (count > arc) acornsOver(s, at + 0.4, lip - 0.6, count - arc);
+      count = 0;
+      break;
+    }
+  }
+  if (count) acornsOver(s, at + 0.5, landEnd(s.land) - 0.5, count);
+}
+
+/** The finish: flat land to the line, a row of acorns along it, and a run past it. */
+function layFinish(s: GameState, cells: number) {
+  const from = landEnd(s.land);
+  emit(s, cells + RUN_OFF - from, flat);
+  s.finish = { x: cells, y: s.base };
+  for (let x = from + 2; x < cells - 1.5; x += 2.5) acorn(s, x, s.base - ACORN_UP);
+  s.spawnDone = true;
+}
+
+/** Lays the land ahead of the car. */
+function lay(s: GameState) {
+  const g = s.cfg.goal;
+  while (!s.spawnDone && landEnd(s.land) < s.far + SPAWN_AHEAD) {
+    if (g?.kind === 'flag' && landEnd(s.land) > g.cells - FINISH_REACH) {
+      // when the line is still far, a last low hill, so the flat before it is never a long one
+      const from = landEnd(s.land);
+      const spare = g.cells - FINISH_FLAT - from;
+      if (spare > 4) {
+        const tall = Math.min(0.6, spare * 0.08);
+        emit(s, spare, (u) => (-tall * (1 - Math.cos(u * Math.PI * 2))) / 2, true);
+        acornsOver(s, from + 0.5, landEnd(s.land) - 0.5, Math.round(spare / 3));
+      }
+      layFinish(s, g.cells);
+    } else {
+      layStretch(s);
+    }
+  }
+}
+
+/* ---------- a drive ---------- */
+
+export function createGame(cfg: GameConfig): GameState {
+  const land: Land = { x0: 0, ys: [0], patches: [] };
+  const s: GameState = {
+    cfg, status: 'playing', cause: null,
+    rng: cfg.seed | 0, tick: 0, timeMs: 0,
+    ...parked(land, START_X),
+    pedal: 0,
+    far: START_X,
+    land, logs: [], items: [], finish: null,
+    nextId: 1, base: 0, spawnDone: false,
+    nextPowerAt: cfg.powerEvery * 0.5,
+    score: 0, acorns: 0, jumps: 0, metres: 0,
+    thudAtMs: -1e9, airMs: 0, roofMs: 0, stuckMs: 0, hurt: 0, powerUpsUsed: 0,
+    combo: 0, maxCombo: 0, comboUntilMs: 0,
+    power: { shield: 0, magnet: 0, double: 0 },
+    powerFrom: { shield: 0, magnet: 0, double: 0 },
+    safeUntilMs: 0,
+  };
+  emit(s, START_FLAT, flat);
+  // the first hills stand before the first step, so the land shows behind the start panel
+  lay(s);
+  return s;
+}
+
+/** Which pedal is held from now on. True when that changed. */
+export function setPedal(s: GameState, pedal: -1 | 0 | 1): boolean {
+  if (s.pedal === pedal) return false;
+  s.pedal = pedal;
+  return true;
+}
+
+export const powerOn = (s: GameState, p: PowerKind) => s.power[p] > s.timeMs;
+/** The share of a power-up still left (1 just taken, 0 gone). */
+export function powerLeft(s: GameState, p: PowerKind): number {
+  if (!powerOn(s, p)) return 0;
+  return (s.power[p] - s.timeMs) / Math.max(1, s.power[p] - s.powerFrom[p]);
+}
+
+/** A catch in a row: the multiplier it is worth. */
+function chain(s: GameState): number {
+  s.combo = s.combo && s.timeMs <= s.comboUntilMs ? Math.min(MAX_MULTIPLIER, s.combo + 1) : 1;
+  s.comboUntilMs = s.timeMs + COMBO_MS;
+  if (s.combo > s.maxCombo) s.maxCombo = s.combo;
+  return s.combo;
+}
+
+/** Puts the car back on its wheels where it is, still. */
+function right(s: GameState) {
+  const b = parked(s.land, s.x);
+  b.y -= 0.25;
+  Object.assign(s, b);
+  s.airMs = 0;
+  s.roofMs = 0;
+  s.stuckMs = 0;
+}
+
+/** One step of the simulation. Returns what happened, for the picture and the sound. */
+export function tick(s: GameState): HillsEvent[] {
+  const ev: HillsEvent[] = [];
+  if (s.status !== 'playing') return ev;
+  const { cfg } = s;
+  s.tick++;
+  s.timeMs += STEP_MS;
+
+  // power-ups that ran out, and a combo that did
+  for (const p of ['shield', 'magnet', 'double'] as const) {
+    if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
+  }
+  if (s.combo && s.timeMs > s.comboUntilMs) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
+
+  // the car
+  const flying = !s.g0 && !s.g1 && !s.hull;
+  drive(s, s.land, s.pedal);
+
+  // the way back: a soft edge that only stops the car
+  const back = Math.max(s.land.x0 + CAR.half + 0.4, s.far - BACK);
+  if (s.x < back) { s.x = back; if (s.vx < 0) s.vx = 0; }
+  const end = landEnd(s.land) - CAR.half - 0.4;
+  if (s.x > end) { s.x = end; if (s.vx > 0) s.vx = 0; }
+
+  // a knock, and a jump that came down on a wheel
+  if (s.hit > THUD_SPEED && s.timeMs - s.thudAtMs > THUD_GAP_MS) {
+    s.thudAtMs = s.timeMs;
+    ev.push({ type: 'thud', x: s.x, y: s.y + RIDE, speed: s.hit });
+  }
+  if (!s.g0 && !s.g1 && !s.hull) {
+    s.airMs += STEP_MS;
+  } else {
+    if (flying && s.airMs >= JUMP_MS && (s.g0 || s.g1) && !s.roof && !upsideDown(s)) {
+      s.jumps++;
+      s.score += POINTS.jump;
+      ev.push({ type: 'jump', x: s.x, y: s.y, points: POINTS.jump, airMs: s.airMs });
+    }
+    s.airMs = 0;
+  }
+
+  // how far, a point a cell, and the land ahead
+  if (s.x > s.far) s.far = s.x;
+  const metres = Math.floor(s.far - START_X);
+  if (metres > s.metres) { s.score += (metres - s.metres) * POINTS.metre; s.metres = metres; }
+  lay(s);
+  const behind = s.far - KEEP_BEHIND;
+  if (behind - s.land.x0 > 12) {
+    const drop = Math.floor((behind - s.land.x0) / DX);
+    s.land.ys.splice(0, drop);
+    s.land.x0 += drop * DX;
+    s.land.patches = s.land.patches.filter((p) => p.x1 >= behind);
+    s.logs = s.logs.filter((l) => l.x >= behind);
+  }
+
+  // gather
+  const double = powerOn(s, 'double') ? 2 : 1;
+  const magnet = powerOn(s, 'magnet');
+  for (let i = s.items.length - 1; i >= 0; i--) {
+    const it = s.items[i]!;
+    if (it.x < behind) { s.items.splice(i, 1); continue; }
+    const mx = s.x - it.x;
+    const my = s.y - it.y;
+    let d = Math.hypot(mx, my);
+    if (magnet && it.kind === 'acorn' && d < MAGNET_RADIUS && d > 0.01) {
+      const pull = Math.min(d, 11 * DT);
+      it.x += (mx / d) * pull;
+      it.y += (my / d) * pull;
+      d -= pull;
+    }
+    if (d > CATCH) continue;
+    s.items.splice(i, 1);
+    if (it.kind === 'power') {
+      const p = it.power!;
+      s.power[p] = s.timeMs + POWER_MS[p];
+      s.powerFrom[p] = s.timeMs;
+      s.powerUpsUsed++;
+      ev.push({ type: 'power', power: p, x: it.x, y: it.y });
+      continue;
+    }
+    const multiplier = chain(s);
+    const points = POINTS.acorn * multiplier * double;
+    s.score += points;
+    s.acorns++;
+    ev.push({ type: 'acorn', x: it.x, y: it.y, points, multiplier });
+  }
+
+  // on its roof, or stuck with no wheel down
+  const over = upsideDown(s);
+  s.roofMs = s.roof && over ? s.roofMs + STEP_MS : 0;
+  const still = Math.hypot(s.vx, s.vy) < 0.7;
+  s.stuckMs = still && (Math.cos(s.a) < 0.2 || (!s.g0 && !s.g1 && s.hull)) ? s.stuckMs + STEP_MS : 0;
+  if (s.timeMs >= s.safeUntilMs && (s.roofMs >= ROOF_MS || s.stuckMs >= STUCK_MS)) {
+    if (powerOn(s, 'shield')) {
+      s.power.shield = 0;
+      s.hurt++;
+      s.safeUntilMs = s.timeMs + SAFE_MS;
+      if (s.combo) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
+      ev.push({ type: 'shieldBreak', x: s.x, y: s.y }, { type: 'powerEnd', power: 'shield' });
+      right(s);
+    } else {
+      s.status = 'lost';
+      s.cause = 'flip';
+      ev.push({ type: 'crash', cause: 'flip', x: s.x, y: s.y }, { type: 'lose', cause: 'flip' });
+      return ev;
+    }
+  }
+
+  // the line, or the count
+  if (s.finish && s.x >= s.finish.x && !over) {
+    s.score += POINTS.finish;
+    s.status = 'won';
+    ev.push({ type: 'win', x: s.finish.x, y: s.finish.y, points: POINTS.finish });
+    return ev;
+  }
+  if (goalMet(s)) { s.status = 'won'; ev.push({ type: 'win', x: s.x, y: s.y, points: 0 }); return ev; }
+  if (cfg.timeLimitMs && s.timeMs >= cfg.timeLimitMs) {
+    s.status = 'lost';
+    s.cause = 'time';
+    ev.push({ type: 'lose', cause: 'time' });
+  }
+  return ev;
+}
+
+/** The goals that are a count. A course with a finish line is won by crossing it (see `tick`). */
+export function goalMet(s: GameState): boolean {
+  const g = s.cfg.goal;
+  if (!g) return false;
+  switch (g.kind) {
+    case 'flag': return false;
+    case 'acorns': return s.acorns >= g.count;
+    case 'jumps': return s.jumps >= g.count;
+    case 'score': return s.score >= g.score;
+  }
+}

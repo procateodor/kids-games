@@ -24,6 +24,7 @@
 @source '../games/highway';
 /* the Rocket (games/rocket, D-145) */
 @source '../games/rocket';
+@source '../games/hills';
 /* the search palette (ui/commands): its rows' signs */
 @source '../ui/commands';
 

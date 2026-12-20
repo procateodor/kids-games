@@ -1,0 +1,211 @@
+/**
+ * The Hills („Dealuri”, game id `dealuri`): the engine's vocabulary. Pure data, no DOM.
+ *
+ * The land is measured in cells and runs left to right; y grows downwards, so a hill's top has a smaller y than its
+ * foot. Țup's car is one body on two sprung wheels. It has two pedals: the gas drives it forward and, in the air,
+ * lifts its nose; the brake stops it, then backs it up, and in the air drops its nose.
+ */
+
+import type { Difficulty, Mode, Text } from '../../kit/types';
+
+export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
+
+export type PowerKind = 'shield' | 'magnet' | 'double';
+export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'double'];
+
+export type Goal =
+  /** Drive to the finish line, `cells` along the course. */
+  | { kind: 'flag'; cells: number }
+  | { kind: 'acorns'; count: number }
+  /** Land `count` jumps on the wheels. */
+  | { kind: 'jumps'; count: number }
+  | { kind: 'score'; score: number };
+
+/** What ends a lost drive: the car on its roof, or the clock. */
+export type CrashCause = 'flip' | 'time';
+
+/**
+ * What a stretch of land is shaped like. `hill` and `dip` come back to the height they left; `rise` and `fall` end
+ * higher or lower; `bumps` is a washboard; `logs` are a few logs across the way; `ramp` is a kicker with a drop behind
+ * it, so the car jumps.
+ */
+export type Shape = 'hill' | 'dip' | 'rise' | 'fall' | 'bumps' | 'logs' | 'ramp';
+
+/** How the land is laid out: one shape after another, with a flat run before each. */
+export interface Course {
+  /** The shapes a stretch is drawn from (repeat one to make it likelier). */
+  shapes: readonly Shape[];
+  /** How tall the shapes are: 1 is gentle, 1.6 is a mountain. */
+  size: number;
+  /** Acorns in a stretch: the whole part always, the rest as a chance of one more. */
+  acorns: number;
+  /** Chance the flat run before a shape is mud, which slows the car (0..1). */
+  mud?: number;
+  /** Chance the flat run before a shape ends in a strip of arrows that push the car on (0..1). */
+  boost?: number;
+}
+
+/** A level: the course and the goal. The land itself comes from the level's seed. */
+export interface LevelDef {
+  id: string;
+  unit: 1 | 2 | 3;
+  /** 1..8 within the unit; 8 is the boss. */
+  index: number;
+  boss?: boolean;
+  title: Text;
+  /** A line about what is new here, shown before the start. */
+  tip?: Text;
+  goal: Goal;
+  timeLimitSec?: number;
+  course: Course;
+  powerUps?: readonly PowerKind[];
+  /** About how many cells of driving between two power-ups. */
+  powerEvery?: number;
+  /** Stars: ★ finish, ★ gather `acorns`, ★ finish within `seconds`. */
+  par: { acorns: number; seconds: number };
+}
+
+/** Everything a drive needs, built from a level or from an endless difficulty. */
+export interface GameConfig {
+  mode: Mode;
+  levelId: string;
+  difficulty?: Difficulty;
+  seed: number;
+  /** Null in endless: the drive lasts until the car turns over. */
+  goal: Goal | null;
+  timeLimitMs: number;
+  course: Required<Course>;
+  /** Endless: the shapes grow by this much for every 100 cells driven, up to `sizeMax`. */
+  grow: number;
+  sizeMax: number;
+  powerUps: readonly PowerKind[];
+  powerEvery: number;
+  par: { acorns: number; seconds: number };
+  /** Endless: the scores for 1, 2 and 3 stars. */
+  starsAt?: readonly [number, number, number];
+}
+
+/** A strip of the surface that is not plain grass. */
+export interface Patch {
+  id: number;
+  kind: 'mud' | 'boost';
+  x0: number;
+  x1: number;
+}
+
+/** A log across the way: the land has a hump there, and the picture a log. */
+export interface Log {
+  id: number;
+  x: number;
+  /** Half its width, and how far it stands out of the ground. */
+  half: number;
+  tall: number;
+}
+
+/**
+ * The land: its surface as heights every `DX` cells, from `x0` on (the part far behind is dropped in endless), and
+ * what lies on it.
+ */
+export interface Land {
+  x0: number;
+  ys: number[];
+  patches: Patch[];
+}
+
+export interface Item {
+  id: number;
+  kind: 'acorn' | 'power';
+  power?: PowerKind;
+  x: number;
+  y: number;
+  /** Sim time it appeared (for the pop-in). */
+  bornMs: number;
+}
+
+/** The car as the driving model moves it. */
+export interface Body {
+  /** The middle of its body. */
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  /** Radians from level, clockwise on the screen: a negative angle is nose up. */
+  a: number;
+  /** Radians a second. */
+  w: number;
+  /** How far each spring is pushed in: the rear wheel's, the front wheel's. */
+  c0: number;
+  c1: number;
+  /** Which wheels stand on the land, whether the body itself touches it, and whether its roof does. */
+  g0: boolean;
+  g1: boolean;
+  hull: boolean;
+  roof: boolean;
+  /** The hardest knock of the last step: the speed something met the land at. */
+  hit: number;
+}
+
+export type Status = 'playing' | 'won' | 'lost';
+
+export interface GameState extends Body {
+  cfg: GameConfig;
+  status: Status;
+  cause: CrashCause | null;
+  rng: number;
+  tick: number;
+  timeMs: number;
+  /** The pedal held now: 1 the gas, -1 the brake, 0 neither. */
+  pedal: -1 | 0 | 1;
+  /** The furthest the car has been along the course. */
+  far: number;
+  land: Land;
+  logs: Log[];
+  items: Item[];
+  /** The finish line, once it is laid. */
+  finish: { x: number; y: number } | null;
+  nextId: number;
+  /** The land's height where the next stretch starts. */
+  base: number;
+  /** No more shapes: the finish is near. */
+  spawnDone: boolean;
+  /** Driving distance at which the next power-up is due. */
+  nextPowerAt: number;
+  score: number;
+  acorns: number;
+  jumps: number;
+  /** Whole cells driven and scored so far. */
+  metres: number;
+  /** When the last knock was told (sim ms). */
+  thudAtMs: number;
+  /** How long the car has been in the air, all wheels and body (ms); 0 on the ground. */
+  airMs: number;
+  /** How long it has lain on its roof, and how long it has been stuck with no wheel down (ms). */
+  roofMs: number;
+  stuckMs: number;
+  /** Times a shield put the car back on its wheels. */
+  hurt: number;
+  powerUpsUsed: number;
+  /** 0 when no combo is running; otherwise the multiplier of the last catch. */
+  combo: number;
+  maxCombo: number;
+  comboUntilMs: number;
+  /** When each power-up ends (sim ms); 0 = off. */
+  power: Record<PowerKind, number>;
+  /** When each power-up started (for the HUD rings). */
+  powerFrom: Record<PowerKind, number>;
+  /** The car cannot be lost on its roof until then (after a shield rights it). */
+  safeUntilMs: number;
+}
+
+export type HillsEvent =
+  | { type: 'acorn'; x: number; y: number; points: number; multiplier: number }
+  | { type: 'power'; power: PowerKind; x: number; y: number }
+  | { type: 'powerEnd'; power: PowerKind }
+  /** Something met the land hard: a wheel after a jump, or the body. */
+  | { type: 'thud'; x: number; y: number; speed: number }
+  | { type: 'jump'; x: number; y: number; points: number; airMs: number }
+  | { type: 'shieldBreak'; x: number; y: number }
+  | { type: 'comboEnd' }
+  | { type: 'crash'; cause: CrashCause; x: number; y: number }
+  | { type: 'win'; x: number; y: number; points: number }
+  | { type: 'lose'; cause: CrashCause };

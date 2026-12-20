@@ -1,0 +1,110 @@
+import { SHELL_STRINGS, enCount, roCount, type ShellStrings } from '../kit/strings';
+import { START_X } from './engine/game';
+import type { CrashCause, Difficulty, Goal, Locale, PowerKind } from './engine/types';
+
+/**
+ * The Hills' own words, Romanian first, English second, on top of the words every game shares (kit/strings.ts,
+ * D-143): `STRINGS[locale]` holds both. Plain data and small functions. A cell of land is called a metre.
+ */
+export interface HillsStrings extends ShellStrings {
+  game: string;
+  difficulty: Record<Difficulty, { name: string; about: string }>;
+  goal: (g: Goal) => string;
+  goalShort: (g: Goal) => string;
+  starAcorns: (n: number) => string;
+  controlsKeys: string;
+  controlsTouch: string;
+  hud: ShellStrings['hud'] & { acorns: string; powers: string };
+  lost: Record<CrashCause, { title: string; hint: string }>;
+  stats: ShellStrings['stats'] & { acorns: string };
+  power: Record<PowerKind, { name: string; about: string }>;
+  shieldBroke: string;
+  jump: string;
+  combo: (m: number) => string;
+  pedals: { label: string; gas: string; brake: string };
+  boardLabel: (p: { metres: number; score: number; goal: string | null; paused: boolean }) => string;
+  announce: ShellStrings['announce'] & { power: (name: string) => string };
+}
+
+const shell = SHELL_STRINGS;
+
+export const STRINGS: Record<Locale, HillsStrings> = {
+  ro: {
+    ...shell.ro,
+    game: 'Dealuri',
+    difficulty: {
+      calm: { name: 'Liniștit', about: 'Dealuri line, fără trambuline.' },
+      classic: { name: 'Clasic', about: 'Dealuri, bușteni, trambuline și noroi.' },
+      turbo: { name: 'Turbo', about: 'Pante abrupte, sărituri lungi și săgeți de viteză.' },
+    },
+    goal: (g) => {
+      switch (g.kind) {
+        case 'flag': return `Condu ${roCount(g.cells - START_X, 'metru', 'metri')} până la sosire.`;
+        case 'acorns': return `Adună ${roCount(g.count, 'ghindă', 'ghinde')}.`;
+        case 'jumps': return `Fă ${roCount(g.count, 'săritură', 'sărituri')} și aterizează pe roți.`;
+        case 'score': return `Fă ${roCount(g.score, 'punct', 'puncte')}.`;
+      }
+    },
+    goalShort: (g) => ({ flag: 'Drum', acorns: 'Ghinde', jumps: 'Sărituri', score: 'Puncte' })[g.kind],
+    starAcorns: (n) => `Adună ${roCount(n, 'ghindă', 'ghinde')}`,
+    controlsKeys: 'Săgeata dreapta (sau D) este gazul, săgeata stânga (sau A) este frâna. În aer, gazul ridică botul și frâna îl coboară. Spațiu pentru pauză.',
+    controlsTouch: 'Ține apăsat în dreapta pentru gaz și în stânga pentru frână. În aer, gazul ridică botul și frâna îl coboară.',
+    hud: { ...shell.ro.hud, acorns: 'Ghinde', powers: 'Puteri active' },
+    lost: {
+      flip: { title: 'Hopa! Te-ai răsturnat.', hint: 'Ia piciorul de pe gaz pe pantele abrupte și înaintea văilor. În aer, potrivește mașina cu gazul și frâna, ca să aterizezi pe roți.' },
+      time: { title: 'A expirat timpul!', hint: 'Ține gazul apăsat pe drum drept și la urcuș, și nu te opri la ghindele care îți scapă.' },
+    },
+    stats: { ...shell.ro.stats, acorns: 'Ghinde' },
+    power: {
+      shield: { name: 'Scut', about: 'Te întoarce o dată pe roți.' },
+      magnet: { name: 'Magnet', about: 'Ghindele vin spre tine.' },
+      double: { name: 'Puncte duble', about: 'Fiecare ghindă valorează dublu.' },
+    },
+    shieldBroke: 'Scutul te-a pus pe roți!',
+    jump: 'Săritură!',
+    combo: (m) => `Combo x${m}`,
+    pedals: { label: 'Pedalele mașinii', gas: 'Gaz', brake: 'Frână' },
+    boardLabel: ({ metres, score, goal, paused }) =>
+      `Dealurile${paused ? ', în pauză' : ''}. Mașina a mers ${roCount(metres, 'metru', 'metri')}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
+    announce: { ...shell.ro.announce, power: (name) => `Putere: ${name}.` },
+  },
+  en: {
+    ...shell.en,
+    game: 'Hills',
+    difficulty: {
+      calm: { name: 'Calm', about: 'Rolling hills, no ramps.' },
+      classic: { name: 'Classic', about: 'Hills, logs, ramps and mud.' },
+      turbo: { name: 'Turbo', about: 'Steep slopes, long jumps and speed arrows.' },
+    },
+    goal: (g) => {
+      switch (g.kind) {
+        case 'flag': return `Drive ${enCount(g.cells - START_X, 'metre', 'metres')} to the finish.`;
+        case 'acorns': return `Gather ${enCount(g.count, 'acorn', 'acorns')}.`;
+        case 'jumps': return `Make ${enCount(g.count, 'jump', 'jumps')} and land on the wheels.`;
+        case 'score': return `Score ${enCount(g.score, 'point', 'points')}.`;
+      }
+    },
+    goalShort: (g) => ({ flag: 'Way', acorns: 'Acorns', jumps: 'Jumps', score: 'Points' })[g.kind],
+    starAcorns: (n) => `Gather ${enCount(n, 'acorn', 'acorns')}`,
+    controlsKeys: 'The right arrow (or D) is the gas, the left arrow (or A) is the brake. In the air the gas lifts the nose and the brake drops it. Space to pause.',
+    controlsTouch: 'Hold the right side for the gas and the left side for the brake. In the air the gas lifts the nose and the brake drops it.',
+    hud: { ...shell.en.hud, acorns: 'Acorns', powers: 'Active power-ups' },
+    lost: {
+      flip: { title: 'Oops! You turned over.', hint: 'Ease off the gas on steep slopes and before valleys. In the air, set the car with the gas and the brake so it lands on its wheels.' },
+      time: { title: 'Time’s up!', hint: 'Hold the gas on the flat and uphill, and do not stop for an acorn you missed.' },
+    },
+    stats: { ...shell.en.stats, acorns: 'Acorns' },
+    power: {
+      shield: { name: 'Shield', about: 'Puts you back on your wheels once.' },
+      magnet: { name: 'Magnet', about: 'Acorns come to you.' },
+      double: { name: 'Double points', about: 'Every acorn is worth twice as much.' },
+    },
+    shieldBroke: 'The shield put you back on your wheels!',
+    jump: 'Jump!',
+    combo: (m) => `Combo x${m}`,
+    pedals: { label: 'The car’s pedals', gas: 'Gas', brake: 'Brake' },
+    boardLabel: ({ metres, score, goal, paused }) =>
+      `The hills${paused ? ', paused' : ''}. The car has gone ${enCount(metres, 'metre', 'metres')}. Score ${score}.${goal ? ` ${goal}` : ''}`,
+    announce: { ...shell.en.announce, power: (name) => `Power-up: ${name}.` },
+  },
+};

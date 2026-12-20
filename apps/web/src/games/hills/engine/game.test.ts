@@ -1,0 +1,374 @@
+import { describe, expect, it } from 'vitest';
+import { botDrive } from './bot';
+import { configForEndless, configFromLevel } from './config';
+import {
+  BACK, CAR, COMBO_MS, DX, POINTS, RIDE, ROOF_MS, SAFE_MS, START_X, STEP_MS, STUCK_MS, TOP_SPEED,
+  createGame, drive, groundAt, landEnd, lieAt, parked, powerLeft, powerOn, setPedal, surfaceAt, tick, upsideDown, wheelAt,
+} from './game';
+import { levelById } from './levels';
+import { adventureStars, endlessStars, goalProgress, outcomeOf, xpFor } from './scoring';
+import type { Course, GameConfig, GameState, Goal, HillsEvent, Land } from './types';
+
+const cfg = (over: Partial<GameConfig> = {}, course: Partial<Course> = {}): GameConfig => ({
+  mode: 'adventure', levelId: 'test', seed: 7, goal: { kind: 'flag', cells: 80 }, timeLimitMs: 0,
+  course: { shapes: ['hill'], size: 0.8, acorns: 2, mud: 0, boost: 0, ...course },
+  grow: 0, sizeMax: 2, powerUps: [], powerEvery: 70, par: { acorns: 5, seconds: 60 }, ...over,
+});
+/** Flat land, as long as a test needs. */
+const flatLand = (cells = 200): Land => ({ x0: 0, ys: Array.from({ length: Math.round(cells / DX) + 1 }, () => 0), patches: [] });
+/** A game on flat land with nothing on it and no finish in reach. */
+function onFlat(goal: Goal | null = { kind: 'acorns', count: 999 }, over: Partial<GameConfig> = {}): GameState {
+  const s = createGame(cfg({ goal, ...over }));
+  s.land = flatLand(400);
+  s.items = [];
+  s.logs = [];
+  s.spawnDone = true;
+  Object.assign(s, parked(s.land, START_X));
+  return s;
+}
+function run(s: GameState, ms: number, pedal: -1 | 0 | 1 | ((s: GameState) => -1 | 0 | 1) = 0): HillsEvent[] {
+  const all: HillsEvent[] = [];
+  for (let t = 0; t < ms && s.status === 'playing'; t += STEP_MS) {
+    setPedal(s, typeof pedal === 'function' ? pedal(s) : pedal);
+    all.push(...tick(s));
+  }
+  return all;
+}
+const acornAt = (s: GameState, x: number, y = s.y) => s.items.push({ id: s.nextId++, kind: 'acorn', x, y, bornMs: 0 });
+
+describe('a new drive', () => {
+  it('parks the car on its wheels at the start, with the land laid ahead of it', () => {
+    const s = createGame(cfg());
+    expect(s.x).toBe(START_X);
+    expect(groundAt(s.land, s.x) - s.y).toBeCloseTo(RIDE, 5);
+    expect(s.g0 && s.g1).toBe(true);
+    expect(s.status).toBe('playing');
+    expect(landEnd(s.land)).toBeGreaterThan(START_X + 25);
+    expect(s.items.some((i) => i.kind === 'acorn')).toBe(true);
+  });
+
+  it('is the same land for the same seed, and another for another', () => {
+    const a = createGame(cfg());
+    const b = createGame(cfg());
+    const c = createGame(cfg({ seed: 8 }));
+    expect(a.land.ys).toEqual(b.land.ys);
+    expect(a.items).toEqual(b.items);
+    expect(a.land.ys).not.toEqual(c.land.ys);
+  });
+
+  it('is the same drive for the same pedals', () => {
+    const a = createGame(cfg());
+    const b = createGame(cfg());
+    run(a, 8000, botDrive);
+    run(b, 8000, botDrive);
+    expect([a.x, a.y, a.a, a.score]).toEqual([b.x, b.y, b.a, b.score]);
+  });
+
+  it('stands still with no pedal', () => {
+    const s = createGame(cfg());
+    run(s, 2000);
+    expect(s.x).toBeCloseTo(START_X, 2);
+    expect(Math.abs(s.a)).toBeLessThan(0.01);
+    expect(s.score).toBe(0);
+  });
+});
+
+describe('the pedals', () => {
+  it('the gas drives the car forward, up to a top speed', () => {
+    const s = onFlat();
+    run(s, 4000, 1);
+    expect(s.x).toBeGreaterThan(START_X + 15);
+    expect(s.vx).toBeGreaterThan(5.5);
+    expect(s.vx).toBeLessThan(TOP_SPEED);
+  });
+
+  it('the brake stops it without tipping it over, then backs it up', () => {
+    const s = onFlat();
+    run(s, 3000, 1);
+    const at = s.x;
+    let most = 0;
+    for (let t = 0; t < 1500; t += STEP_MS) { setPedal(s, -1); tick(s); most = Math.max(most, Math.abs(s.a)); }
+    expect(most).toBeLessThan(0.4);
+    expect(s.vx).toBeLessThan(0);
+    run(s, 2000, -1);
+    expect(s.x).toBeLessThan(at + 6);
+  });
+
+  it('the car cannot be backed off the start of the land, nor far behind its furthest point', () => {
+    const s = onFlat();
+    run(s, 6000, -1);
+    expect(s.x).toBeGreaterThanOrEqual(CAR.half);
+    const far = onFlat();
+    run(far, 8000, 1);
+    run(far, 20_000, -1);
+    // it stopped at the soft edge, that far behind the furthest it got
+    expect(far.x).toBeGreaterThanOrEqual(far.far - BACK - 0.01);
+    expect(far.x).toBeLessThan(far.far - BACK + 0.5);
+    expect(far.vx).toBeCloseTo(0, 5);
+  });
+
+  it('in the air the gas lifts the nose and the brake drops it; with neither the car keeps to the lie of the land', () => {
+    const land = flatLand();
+    const fall = (pedal: number) => {
+      const b = parked(land, 20);
+      b.y -= 6;
+      b.c0 = 0; b.c1 = 0; b.g0 = false; b.g1 = false;
+      for (let i = 0; i < 30; i++) drive(b, land, pedal);
+      return b.a;
+    };
+    expect(fall(1)).toBeLessThan(-0.3);
+    expect(fall(-1)).toBeGreaterThan(0.3);
+    expect(Math.abs(fall(0))).toBeLessThan(0.02);
+  });
+
+  it('climbs a hill and comes down its far side', () => {
+    const s = createGame(cfg({}, { shapes: ['hill'], size: 0.9 }));
+    let lowest = 0;
+    run(s, 9000, (g) => { lowest = Math.min(lowest, g.y); return 1; });
+    expect(lowest).toBeLessThan(-RIDE - 0.5);
+    expect(s.x).toBeGreaterThan(30);
+    expect(upsideDown(s)).toBe(false);
+  });
+});
+
+describe('the land', () => {
+  it('reads its height between two samples, and how it lies', () => {
+    const land: Land = { x0: 10, ys: [0, -DX, -2 * DX], patches: [] };
+    expect(groundAt(land, 10 + DX / 2)).toBeCloseTo(-DX / 2, 6);
+    expect(groundAt(land, 0)).toBe(0);
+    expect(groundAt(land, 99)).toBe(-2 * DX);
+    expect(lieAt(flatLand(), 20)).toBe(0);
+  });
+
+  it('mud slows the car and a strip of arrows pushes it on', () => {
+    const plain = onFlat();
+    run(plain, 3000, 1);
+    const muddy = onFlat();
+    muddy.land.patches.push({ id: 1, kind: 'mud', x0: 0, x1: 300 });
+    run(muddy, 3000, 1);
+    expect(surfaceAt(muddy.land, 50)).toBe('mud');
+    expect(muddy.vx).toBeLessThan(plain.vx * 0.5);
+    expect(muddy.vx).toBeGreaterThan(1);
+    const pushed = onFlat();
+    pushed.land.patches.push({ id: 1, kind: 'boost', x0: 0, x1: 300 });
+    run(pushed, 1500, 0);
+    expect(pushed.vx).toBeGreaterThan(3);
+  });
+
+  it('a ramp throws the car into the air, and a jump that lands on a wheel counts', () => {
+    const s = createGame(cfg({ goal: { kind: 'jumps', count: 2 } }, { shapes: ['ramp'], size: 1.3 }));
+    const ev = run(s, 40_000, botDrive);
+    expect(s.status).toBe('won');
+    expect(s.jumps).toBe(2);
+    const jumps = ev.filter((e) => e.type === 'jump');
+    expect(jumps).toHaveLength(2);
+    expect(s.score).toBeGreaterThanOrEqual(2 * POINTS.jump);
+  });
+
+  it('logs are humps in the land, each with its log', () => {
+    const s = createGame(cfg({}, { shapes: ['logs'], size: 1 }));
+    expect(s.logs.length).toBeGreaterThan(0);
+    const log = s.logs[0]!;
+    expect(groundAt(s.land, log.x)).toBeLessThan(groundAt(s.land, log.x - log.half - 0.3) - log.tall * 0.6);
+  });
+
+  it('the wheels hang under the body, a wheelbase apart', () => {
+    const b = parked(flatLand(), 20);
+    const rear = { x: 0, y: 0 };
+    const front = { x: 0, y: 0 };
+    wheelAt(b, 0, rear);
+    wheelAt(b, 1, front);
+    expect(front.x - rear.x).toBeCloseTo(CAR.wheelX * 2, 5);
+    expect(rear.y + CAR.wheelR).toBeCloseTo(0, 2);
+  });
+
+  it('endless drops the land far behind the car and keeps laying it ahead', () => {
+    const s = createGame(configForEndless('calm', 3));
+    run(s, 30_000, botDrive);
+    expect(s.status).toBe('playing');
+    expect(s.land.x0).toBeGreaterThan(20);
+    expect(landEnd(s.land)).toBeGreaterThan(s.x + 20);
+    expect(s.finish).toBeNull();
+  });
+});
+
+describe('acorns and power-ups', () => {
+  it('an acorn within reach is gathered: 10 points, and more for each one in a row', () => {
+    const s = onFlat();
+    acornAt(s, s.x + 0.3);
+    const first = run(s, STEP_MS);
+    expect(first).toContainEqual(expect.objectContaining({ type: 'acorn', points: POINTS.acorn, multiplier: 1 }));
+    acornAt(s, s.x);
+    const second = run(s, STEP_MS);
+    expect(second).toContainEqual(expect.objectContaining({ type: 'acorn', points: POINTS.acorn * 2, multiplier: 2 }));
+    expect(s.acorns).toBe(2);
+    expect(s.maxCombo).toBe(2);
+    const later = run(s, COMBO_MS + 100);
+    expect(later).toContainEqual({ type: 'comboEnd' });
+    acornAt(s, s.x);
+    expect(run(s, STEP_MS)).toContainEqual(expect.objectContaining({ type: 'acorn', multiplier: 1 }));
+  });
+
+  it('an acorn out of reach stays where it is', () => {
+    const s = onFlat();
+    acornAt(s, s.x + 3);
+    run(s, 500);
+    expect(s.acorns).toBe(0);
+    expect(s.items).toHaveLength(1);
+  });
+
+  it('double points doubles an acorn, the magnet brings one in, and both run out', () => {
+    const s = onFlat();
+    s.items.push({ id: 90, kind: 'power', power: 'double', x: s.x, y: s.y, bornMs: 0 }, { id: 91, kind: 'power', power: 'magnet', x: s.x, y: s.y, bornMs: 0 });
+    const got = run(s, STEP_MS);
+    expect(got.filter((e) => e.type === 'power')).toHaveLength(2);
+    expect(s.powerUpsUsed).toBe(2);
+    expect(powerOn(s, 'double')).toBe(true);
+    expect(powerLeft(s, 'magnet')).toBeGreaterThan(0.95);
+    acornAt(s, s.x + 2.5, s.y - 0.5);
+    const ev = run(s, 1500);
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'acorn', points: POINTS.acorn * 2 }));
+    const end = run(s, 10_000);
+    expect(end.filter((e) => e.type === 'powerEnd')).toHaveLength(2);
+    expect(powerOn(s, 'double')).toBe(false);
+  });
+});
+
+describe('how a drive ends', () => {
+  /** Lays the car on its roof, still. */
+  const flipped = (s: GameState) => { s.a = Math.PI; s.y = groundAt(s.land, s.x) - 0.7; s.vx = 0; s.vy = 0; s.w = 0; s.c0 = 0; s.c1 = 0; };
+
+  it('a car on its roof ends the drive, a moment after it lands there', () => {
+    const s = onFlat();
+    flipped(s);
+    const soon = run(s, 300);
+    expect(s.status).toBe('playing');
+    expect(soon.some((e) => e.type === 'crash')).toBe(false);
+    const ev = run(s, ROOF_MS + 600);
+    expect(s.status).toBe('lost');
+    expect(s.cause).toBe('flip');
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'crash', cause: 'flip' }));
+    expect(ev).toContainEqual({ type: 'lose', cause: 'flip' });
+    expect(tick(s)).toEqual([]);
+  });
+
+  it('the pedals cannot turn a car that lies on its roof', () => {
+    const s = onFlat();
+    flipped(s);
+    run(s, ROOF_MS + 900, 1);
+    expect(s.status).toBe('lost');
+  });
+
+  it('a car standing still on its tail ends the drive too', () => {
+    const s = onFlat();
+    s.a = -Math.PI / 2;
+    s.vx = 0; s.vy = 0; s.w = 0;
+    // held there: each step it is put back on its tail, as a car wedged against a bank would be
+    for (let t = 0; t < STUCK_MS + 200 && s.status === 'playing'; t += STEP_MS) { tick(s); s.a = -Math.PI / 2; s.vx = 0; s.vy = 0; s.w = 0; }
+    expect(s.status).toBe('lost');
+    expect(s.cause).toBe('flip');
+  });
+
+  it('the shield puts the car back on its wheels once, and it cannot be lost for a moment after', () => {
+    const s = onFlat();
+    s.power.shield = 60_000;
+    flipped(s);
+    const ev = run(s, ROOF_MS + 800);
+    expect(s.status).toBe('playing');
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'shieldBreak' }));
+    expect(ev).toContainEqual({ type: 'powerEnd', power: 'shield' });
+    expect(s.hurt).toBe(1);
+    expect(powerOn(s, 'shield')).toBe(false);
+    expect(upsideDown(s)).toBe(false);
+    expect(s.safeUntilMs).toBeGreaterThan(s.timeMs - 1 + SAFE_MS - ROOF_MS - 800);
+    run(s, 2000);
+    expect(s.g0 && s.g1).toBe(true);
+    flipped(s);
+    run(s, SAFE_MS + ROOF_MS + 800);
+    expect(s.status).toBe('lost');
+  });
+
+  it('crossing the finish line wins, with the finish’s points; a point for every metre on the way', () => {
+    const s = createGame(cfg({ goal: { kind: 'flag', cells: 70 } }));
+    const ev = run(s, 60_000, botDrive);
+    expect(s.status).toBe('won');
+    expect(s.finish).toEqual({ x: 70, y: groundAt(s.land, 70) });
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'win', points: POINTS.finish }));
+    expect(s.metres).toBe(70 - START_X);
+    expect(s.score).toBe(s.metres * POINTS.metre + POINTS.finish + ev.reduce((n, e) => n + (e.type === 'acorn' || e.type === 'jump' ? e.points : 0), 0));
+    expect(goalProgress(s)).toEqual({ value: 66, max: 66 });
+  });
+
+  it('the land before the finish is flat, and runs on past it', () => {
+    const s = createGame(cfg({ goal: { kind: 'flag', cells: 70 } }));
+    run(s, 60_000, botDrive);
+    expect(groundAt(s.land, 66)).toBeCloseTo(groundAt(s.land, 70), 6);
+    expect(landEnd(s.land)).toBeGreaterThan(80);
+  });
+
+  it('a count is won the step it is reached: acorns, points', () => {
+    const acorns = onFlat({ kind: 'acorns', count: 2 });
+    acornAt(acorns, acorns.x);
+    acornAt(acorns, acorns.x);
+    expect(run(acorns, STEP_MS)).toContainEqual(expect.objectContaining({ type: 'win' }));
+    expect(acorns.status).toBe('won');
+    const points = onFlat({ kind: 'score', score: 5 });
+    run(points, 5000, 1);
+    expect(points.status).toBe('won');
+    expect(points.score).toBeGreaterThanOrEqual(5);
+  });
+
+  it('the clock ends a timed drive', () => {
+    const s = onFlat({ kind: 'acorns', count: 9 }, { timeLimitMs: 1000 });
+    const ev = run(s, 1500);
+    expect(s.status).toBe('lost');
+    expect(s.cause).toBe('time');
+    expect(ev).toContainEqual({ type: 'lose', cause: 'time' });
+  });
+
+  it('a hard landing is told as a knock', () => {
+    const s = onFlat();
+    s.y -= 4;
+    s.c0 = 0; s.c1 = 0; s.g0 = false; s.g1 = false;
+    const ev = run(s, 1500);
+    expect(ev.some((e) => e.type === 'thud' && e.speed > 3)).toBe(true);
+    expect(s.status).toBe('playing');
+  });
+});
+
+describe('stars, XP and the report', () => {
+  const won = (over: Partial<GameState>): GameState => ({ ...onFlat(), status: 'won', timeMs: 30_000, acorns: 5, ...over });
+
+  it('gives a star for finishing, one for the acorns and one for the time', () => {
+    expect(adventureStars(won({}))).toBe(3);
+    expect(adventureStars(won({ acorns: 4 }))).toBe(2);
+    expect(adventureStars(won({ timeMs: 60_001 }))).toBe(2);
+    expect(adventureStars(won({ acorns: 0, timeMs: 99_000 }))).toBe(1);
+    expect(adventureStars({ ...won({}), status: 'lost' })).toBe(0);
+  });
+
+  it('reports a won level, and a lost one with its cause', () => {
+    const s = won({ score: 420, maxCombo: 4, powerUpsUsed: 1 });
+    expect(outcomeOf(s)).toMatchObject({ mode: 'adventure', levelId: 'test', won: true, stars: 3, score: 420, foodEaten: 5, maxCombo: 4, powerUpsUsed: 1, durationMs: 30_000, xp: 25 });
+    expect(xpFor(s, 1)).toBe(15);
+    const lost = { ...s, status: 'lost' as const, cause: 'flip' as const };
+    expect(outcomeOf(lost)).toMatchObject({ won: false, stars: 0, xp: 0, cause: 'flip' });
+  });
+
+  it('endless: a star per score threshold, XP from the score, and a win is a new best', () => {
+    const s = createGame(configForEndless('classic', 1));
+    s.status = 'lost'; s.cause = 'flip'; s.score = 7200;
+    expect(endlessStars(s)).toBe(2);
+    expect(goalProgress(s)).toBeNull();
+    expect(outcomeOf(s, 7000)).toMatchObject({ mode: 'endless', difficulty: 'classic', won: true, newBest: true, stars: 2, xp: 50, cause: 'flip' });
+    expect(outcomeOf(s, 9000)).toMatchObject({ won: false, newBest: false });
+  });
+
+  it('the goal’s progress follows what the goal counts', () => {
+    const def = levelById('u2-3')!;
+    const s = createGame(configFromLevel(def));
+    expect(goalProgress(s)).toEqual({ value: 0, max: 6 });
+    s.jumps = 9;
+    expect(goalProgress(s)).toEqual({ value: 6, max: 6 });
+  });
+});

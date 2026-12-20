@@ -8,6 +8,8 @@ import type { ComponentType } from 'react';
 import type { CharacterId, Pose, Tone } from '@poiana/ui';
 import type { UnitLayout } from '@/platform/gamification';
 import type { Difficulty, GameProps, Text } from './kit/types';
+import { HillsIcon } from './hills/Icon';
+import { HILLS_LEVEL_COUNT } from './hills/count';
 import { HighwayIcon } from './highway/Icon';
 import { HIGHWAY_LEVEL_COUNT } from './highway/count';
 import { RocketIcon } from './rocket/Icon';
@@ -141,6 +143,24 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'racheta', host: { who: 'tup', pose: 'think' }, tint: 'bg-purple-100 dark:bg-night-800' },
     seoDescription: 'seo.rocketDescription',
     load: () => import('./rocket').then((m) => m.rocketModule),
+  },
+  {
+    // the Hills (D-146): a car on sprung wheels, two pedals, hills and jumps to a finish line
+    id: 'dealuri',
+    slug: 'dealuri',
+    title: { ro: 'Dealuri', en: 'Hills' },
+    tagline: {
+      ro: 'Apasă gazul și frâna, urcă dealurile, sari peste trambuline și nu te răsturna.',
+      en: 'Work the gas and the brake, climb the hills, jump the ramps and stay on your wheels.',
+    },
+    tag: { ro: '24 de niveluri · Fără sfârșit', en: '24 levels · Endless' },
+    keywords: ['deal', 'dealuri', 'hill', 'hills', 'masina', 'car', 'condus', 'drive', 'driving', 'gaz', 'frana', 'saritura', 'sarituri', 'jump', 'trambulina', 'ramp', 'ghinda', 'ghinde', 'acorn', 'munte', 'mountain'],
+    Icon: HillsIcon,
+    levelCount: HILLS_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'dealuri', host: { who: 'tup', pose: 'talk' }, tint: 'bg-orange-50 dark:bg-night-800' },
+    seoDescription: 'seo.hillsDescription',
+    load: () => import('./hills').then((m) => m.hillsModule),
   },
 ];
 

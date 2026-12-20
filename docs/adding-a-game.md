@@ -2,7 +2,8 @@
 
 How a new game joins the app since the games' kit and registry (D-143). The Highway (`apps/web/src/games/highway`, D-144)
 is the shortest complete example; Snake (`games/snake`) is the fullest; the Rocket (`games/rocket`, D-145) shows keys that are held
-rather than pressed, and fingers on the board. Paths below are inside `apps/web`.
+rather than pressed, and fingers on the board; the Hills (`games/hills`, D-146) show a rigid body with springs, stepped
+twice inside each step, and a camera that follows it. Paths below are inside `apps/web`.
 
 ## What a game is
 
