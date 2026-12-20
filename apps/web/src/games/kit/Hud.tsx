@@ -1,8 +1,14 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
 import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn } from '@poiana/ui';
 import type { ShellStrings } from './strings';
+
+/**
+ * What the play screen adds to a game's band (D-148): the pills a finished run earned (XP, the streak, a quest). The
+ * screen provides them and the bar shows them after the game's own chips, so nothing floats over the board or the bar.
+ */
+export const HudRewards = createContext<ReactNode>(null);
 
 /** One reading of the bar (the time, the score, the hearts): a flat chip of one height, its sign or its word, then the number. */
 export function Chip({ children, tone = 'plain', className, ...props }: React.HTMLAttributes<HTMLSpanElement> & { tone?: 'plain' | 'alert' }) {
@@ -71,9 +77,11 @@ export interface HudProps {
  * The bar over the board (redrawn in D-132; shared since D-143), in three parts on one line: leave; the level's name
  * with its goal's count on the same line and the bar under them; then Țup cheering, the readings as chips of one height
  * (time, score, hearts; each keeps room for its digits, so the bar never changes width mid-game) and the two keys
- * (sound, pause). Under it, a band of fixed height for the game's own extras and, at its end, the callout of the moment.
+ * (sound, pause). Under it, a band of fixed height: the game's own extras, then what a finished run earned (`HudRewards`,
+ * from the play screen), and at its end the callout of the moment.
  */
 export function Hud({ t, title, progress, detail, chips, hearts, best, muted, still, canPause, onPause, onExit, onToggleSound, pauseRef, buddy, extras, extrasLabel, callout }: HudProps) {
+  const rewards = useContext(HudRewards);
   return (
     <div className="grid gap-2 px-3 pt-3 pb-2 sm:px-4">
       <div className="flex items-center gap-2 sm:gap-3">
@@ -123,10 +131,12 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         </div>
       </div>
       {extras !== undefined && (
-        // the band keeps its height whether or not anything is in it, so the board under it never moves
-        <div className="flex h-11 items-center gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden" aria-label={extrasLabel} role="group">{extras}</div>
-          <div className="flex min-w-0 shrink items-center justify-end">{callout}</div>
+        // The band keeps its height whether or not anything is in it, so the board under it never moves. It is taller
+        // than its pills by their foot and the spring they pop in with, so none is cut; on a narrow screen it scrolls sideways.
+        <div className="-my-1 flex h-13 items-center gap-2 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex shrink-0 items-center gap-2 empty:hidden" aria-label={extrasLabel} role="group">{extras}</div>
+          {rewards}
+          <div className="ml-auto flex shrink-0 items-center justify-end">{callout}</div>
         </div>
       )}
     </div>
@@ -142,11 +152,11 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
 export function ComboChip({ combo, label, still, ref }: { combo: number; label: string; still: boolean; ref?: React.Ref<HTMLSpanElement> }) {
   return (
     <motion.span ref={ref} layout={!still}
-      initial={still ? { opacity: 0 } : { scale: 0.4, opacity: 0, rotate: -12 }}
-      animate={{ scale: 1, opacity: 1, rotate: 0 }}
+      initial={still ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
       exit={{ opacity: 0, scale: still ? 1 : 0.6 }}
-      transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 520, damping: 15 }}
-      className={cn('inline-flex h-9 items-center rounded-full px-3 text-body font-black tracking-wide text-white shadow-[0_3px_0_var(--color-orange-700)]',
+      transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 520, damping: 20 }}
+      className={cn('inline-flex h-9 shrink-0 items-center rounded-full px-3 text-body font-black tracking-wide text-white shadow-[0_3px_0_var(--color-orange-700)]',
         combo >= 4 ? 'bg-red-500' : combo >= 3 ? 'bg-orange-500' : 'bg-gold-600')}>
       {label}
     </motion.span>
@@ -164,7 +174,7 @@ export function PowerChip({ icon, name, left, still, look }: { icon: ReactNode; 
   return (
     <motion.span layout={!still} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5 }}
       transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 500, damping: 18 }}
-      className={cn('inline-flex h-11 items-center gap-1.5 rounded-full py-1 pr-3 pl-1', look.soft, ending && !still && 'animate-pulse')}>
+      className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5', look.soft, ending && !still && 'animate-pulse')}>
       <span className="relative grid size-9 place-items-center">
         <svg viewBox="0 0 44 44" className={cn('absolute inset-0 size-full -rotate-90', look.ring)} aria-hidden>
           <circle cx="22" cy="22" r={r} fill="none" strokeWidth="5" className="stroke-track" />

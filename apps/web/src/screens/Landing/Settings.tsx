@@ -1,7 +1,7 @@
 import { useId, useState, type ReactElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Activity, CircleCheck, CloudDownload, CloudOff, LoaderCircle, Lock, Palette, RefreshCw, School, Trash2, Volume2 } from 'lucide-react';
+import { Activity, CircleCheck, CloudDownload, LoaderCircle, Lock, Palette, RefreshCw, School, Trash2, Volume2 } from 'lucide-react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader,
   AlertDialogTitle, Button, Dialog, DialogContent, DialogIllustration, DialogTitle, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem,
@@ -94,15 +94,17 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
               <Switch rowClassName={ROW} label={t('settings.speakDirections')} checked={s.speakDirections} onCheckedChange={(v) => s.set('speakDirections', v)} />
             </Group>
             {/* offline and updates (D-147; the bar's chip before): whether the games are saved on the device, and a key that
-                looks for a newer version now (the app also looks by itself every hour) */}
+                looks for a newer version now (the app also looks by itself every hour). A browser that cannot save
+                the games for offline has neither, so the group is not shown there (D-148). */}
+            {(offline === 'ready' || offline === 'preparing') && (
             <Group icon={<CloudDownload />} tone="bg-gold-500" label={t('offline.group')}>
               <p data-testid="offline-status" data-state={offline} className="flex items-center gap-3 px-4 py-2.5 text-body font-bold text-foreground [&_svg]:size-5 [&_svg]:shrink-0">
-                {offline === 'ready' ? <CircleCheck aria-hidden className="text-success-text" /> : offline === 'preparing' ? <LoaderCircle aria-hidden className="animate-spin text-muted-foreground" /> : <CloudOff aria-hidden className="text-muted-foreground" />}
-                {offline === 'ready' ? t('offline.statusReady') : offline === 'preparing' ? t('offline.statusPreparing') : t('offline.unavailable')}
+                {offline === 'ready' ? <CircleCheck aria-hidden className="text-success-text" /> : <LoaderCircle aria-hidden className="animate-spin text-muted-foreground" />}
+                {offline === 'ready' ? t('offline.statusReady') : t('offline.statusPreparing')}
               </p>
-              {/* with no service worker there is nothing to look for */}
-              {offline !== 'unavailable' && <UpdateRow />}
+              <UpdateRow />
             </Group>
+            )}
             {(diagnosticsRequested() || adults || reset) && (
               <div className="grid gap-2">
                 {diagnosticsRequested() && <Button variant="quiet" block leading={<Activity />} onClick={() => { setOpen(false); setDiag(true); }}>{t('diag.title')}</Button>}

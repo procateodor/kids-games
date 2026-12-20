@@ -132,7 +132,8 @@ function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
     id: g.id, scene: g.landing.scene, href: gamePath(g.slug), title: g.title[locale], tagline: g.tagline[locale],
     icon: <g.Icon className="size-11" />, host: g.landing.host, tint: g.landing.tint,
     ages: g.facets.ages.map((a) => t(`common:age.${a}`)),
-    facts: [t('common:count.level', { count: g.levelCount }), ...(g.facets.modes.includes('endless') ? [t('welcome.endlessTitle')] : [])],
+    // the ages and how many levels: one row of pills at any width (the endless mode is told on the game's own page)
+    facts: [t('common:count.level', { count: g.levelCount })],
   }));
   return (
     <section aria-labelledby="games-title" className="bg-veil py-16 sm:py-20">
@@ -286,22 +287,30 @@ function HowItPlays({ still }: { still: boolean }) {
 function Grownups() {
   const { t } = useTranslation('shell');
   const classroom = useSettings((s) => s.classroomMode);
-  const cards: Array<[ReactNode, string, string, string]> = [
-    [<Hand key="t" />, t('welcome.benefit1Title'), t('welcome.benefit1'), 'bg-blue-100 text-blue-700 dark:bg-night-700 dark:text-blue-300'],
-    [<ShieldCheck key="s" />, t('welcome.benefit2Title'), t('welcome.benefit2'), 'bg-purple-100 text-purple-700 dark:bg-night-700 dark:text-purple-300'],
-    [<WifiOff key="o" />, t('welcome.benefit3Title'), t('welcome.benefit3'), 'bg-green-100 text-green-700 dark:bg-night-700 dark:text-green-300'],
+  // each fact as a card of the games' own make: a band of its colour with its sign on a white tile, then a name and
+  // one sentence of about the same length as its neighbours', so the three stand level (D-149)
+  const cards: Array<{ icon: ReactNode; title: string; text: string; band: string; sign: string }> = [
+    { icon: <Hand />, title: t('welcome.benefit1Title'), text: t('welcome.benefit1'), band: 'bg-blue-100 dark:bg-night-800', sign: 'text-blue-700 dark:text-blue-300' },
+    { icon: <ShieldCheck />, title: t('welcome.benefit2Title'), text: t('welcome.benefit2'), band: 'bg-purple-100 dark:bg-night-800', sign: 'text-purple-700 dark:text-purple-300' },
+    { icon: <WifiOff />, title: t('welcome.benefit3Title'), text: t('welcome.benefit3'), band: 'bg-green-100 dark:bg-night-800', sign: 'text-green-700 dark:text-green-300' },
   ];
   return (
     <section id="adulti" tabIndex={-1} aria-labelledby="adults-title" className="scroll-mt-4 py-16 outline-none sm:py-24">
       <div className="mx-auto max-w-6xl px-5">
         <SectionHead id="adults-title" eyebrow={t('welcome.adultsEyebrow')} title={t('welcome.adultsTitle')} />
-        <ul className="grid gap-5 md:grid-cols-3">
-          {cards.map(([icon, title, text, paint]) => (
-            <li key={title} className="flex">
-              <Card padding="lg" className="w-full">
-                <span aria-hidden className={cn('mb-4 grid size-12 place-items-center rounded-2xl [&_svg]:size-6', paint)}>{icon}</span>
-                <h3 className="text-xl">{title}</h3>
-                <p className="mt-2 text-muted-foreground">{text}</p>
+        {/* three across on a laptop (band on top, words centred); below that one card a row, its band at the left, so a
+            narrow column never breaks the three sentences onto different numbers of lines */}
+        <ul className="grid gap-4 lg:grid-cols-3 lg:gap-5">
+          {cards.map((c) => (
+            <li key={c.title} className="flex">
+              <Card padding="none" className="flex w-full overflow-hidden max-lg:items-stretch lg:flex-col lg:text-center">
+                <div aria-hidden className={cn('grid shrink-0 place-items-center max-lg:w-20 sm:max-lg:w-24 lg:h-24', c.band)}>
+                  <span className={cn('grid size-12 place-items-center rounded-2xl bg-card sm:size-14 [&_svg]:size-6 sm:[&_svg]:size-7', c.sign)}>{c.icon}</span>
+                </div>
+                <div className="grid content-center gap-1 p-4 sm:px-5 lg:content-start lg:gap-1.5 lg:p-5">
+                  <h3 className="text-xl max-sm:text-lg">{c.title}</h3>
+                  <p className="text-small text-muted-foreground lg:text-balance">{c.text}</p>
+                </div>
               </Card>
             </li>
           ))}

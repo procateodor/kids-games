@@ -26,9 +26,11 @@ export const buttonVariants = cva(
         link: 'h-auto bg-transparent p-0 normal-case tracking-normal text-link underline-offset-4 hover:underline disabled:text-disabled-foreground',
       },
       size: {
-        sm: 'h-10 rounded-lg px-4 text-caption [&_svg]:size-4',
-        md: 'h-12 rounded-lg px-5 text-button [&_svg]:size-5',
-        lg: 'h-14 rounded-xl px-7 text-body [&_svg]:size-6',
+        // a label in capitals sits a little above the middle of its line (the room kept for descenders is empty), so
+        // beside it an icon looked low: in the sizes that carry a label the icon is raised by the same amount (D-148)
+        sm: 'h-10 rounded-lg px-4 text-caption [&_svg]:size-4 [&_svg]:-translate-y-[0.055em]',
+        md: 'h-12 rounded-lg px-5 text-button [&_svg]:size-5 [&_svg]:-translate-y-[0.055em]',
+        lg: 'h-14 rounded-xl px-7 text-body [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
         'icon-sm': 'size-10 rounded-lg p-0 [&_svg]:size-5',
         icon: 'size-12 rounded-lg p-0 [&_svg]:size-6',
         'icon-lg': 'size-14 rounded-xl p-0 [&_svg]:size-7',

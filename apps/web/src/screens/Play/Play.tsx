@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
 import { BoltIcon, Button, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { HudRewards } from '@/games/kit/Hud';
 import { DEFAULT_DIFFICULTY, type GameOutcome } from '@/games/kit/types';
 import { gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
@@ -21,7 +22,7 @@ import '@/design/ui.css';
 /*
  * `/joaca/<slug>/nivel/:levelId` and `/joaca/<slug>/fara-sfarsit/:difficulty` (D-128; any game of the registry since
  * D-143): a game on the whole screen. Every finished run goes to the gamification store (XP, streak, hearts, quests,
- * league), and what it earned floats in at the top while the game shows its own result. An adventure level needs a
+ * league), and what it earned shows as pills in the band under the game's bar while the game shows its own result. An adventure level needs a
  * heart; with none left the screen offers an endless run (a good one wins a heart back), a refill for gems, or the
  * wait for the next heart.
  */
@@ -80,6 +81,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           onPractice={() => navigate(playEndlessPath(game.slug, DEFAULT_DIFFICULTY), { replace: true })}
           onBack={() => navigate(page)} />
       ) : (
+        // what the run earned shows in the game's own band under its bar, after its chips (kit/Hud.tsx)
+        <HudRewards.Provider value={<Rewards summary={summary} locale={locale} onGone={() => setSummary(null)} />}>
         <module.Game
           // `?bot=1` lets the built-in bot steer, in a dev-tools build only (as `?fps=1`): to see a whole run end to end
           autopilot={DEV_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('bot') === '1'}
@@ -95,8 +98,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           onFinish={finish}
           onNext={level ? next : undefined}
         />
+        </HudRewards.Provider>
       )}
-      <Rewards summary={summary} locale={locale} onGone={() => setSummary(null)} />
     </div>
   );
 }
@@ -120,17 +123,17 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
     for (const q of summary.quests.filter((q) => q.completed)) chips.push({ key: `q-${q.id}`, icon: <ChestArt fit size={22} />, text: s.quest, tone: 'bg-blue-500 text-white' });
     for (const a of summary.achievements) chips.push({ key: `a-${a.id}`, icon: <TrophyIcon />, text: `${s.achievement}: ${g.achievement[a.id as AchievementId].name}`, tone: 'bg-purple-500 text-white' });
   }
-  // under the game's top bar, never over its name, score or keys
+  // pills of the band's own height, one after another
   return (
-    <div aria-live="polite" className="pointer-events-none absolute inset-x-0 top-24 z-40 flex flex-wrap justify-center gap-2 px-3">
+    <div aria-live="polite" className="flex shrink-0 items-center gap-2 empty:hidden">
       <AnimatePresence>
         {chips.map((c, i) => (
           <motion.span
             key={c.key}
-            initial={{ opacity: 0, y: -16, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1, transition: { delay: 0.25 + i * 0.12, type: 'spring', stiffness: 420, damping: 22 } }}
-            exit={{ opacity: 0, y: -12, transition: { duration: 0.2 } }}
-            className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-small font-extrabold shadow-md [&_svg]:size-5', STICKER_BORDER, c.tone)}
+            initial={{ opacity: 0, x: -12, scale: 0.9 }}
+            animate={{ opacity: 1, x: 0, scale: 1, transition: { delay: 0.25 + i * 0.12, type: 'spring', stiffness: 420, damping: 24 } }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
+            className={cn('inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-small font-extrabold whitespace-nowrap [&_svg]:size-5', STICKER_BORDER, c.tone)}
           >
             {c.icon}{c.text}
           </motion.span>
