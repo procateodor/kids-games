@@ -1,0 +1,38 @@
+import type { KeyboardEvent, PointerEvent } from 'react';
+import { Flame } from 'lucide-react';
+import { Button, cn } from '@poiana/ui';
+import type { RocketStrings } from '../strings';
+
+export type Side = 'left' | 'right';
+
+/**
+ * The on-screen thrusters for touch screens: a big library key (56 px) in each lower corner of the sky, one under
+ * each thumb. A key fires for as long as it is held, and each has its own finger, so both can be held at once. With a
+ * keyboard, Space or Enter on a focused key holds it the same way.
+ */
+export function Thrusters({ t, firing, onHold, className }: { t: RocketStrings; firing: { left: boolean; right: boolean }; onHold(side: Side, on: boolean): void; className?: string }) {
+  const key = (side: Side) => {
+    const down = (e: PointerEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
+      onHold(side, true);
+    };
+    const up = () => onHold(side, false);
+    const keyDown = (e: KeyboardEvent<HTMLButtonElement>) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onHold(side, true); } };
+    const keyUp = (e: KeyboardEvent<HTMLButtonElement>) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onHold(side, false); } };
+    return (
+      <Button type="button" variant="neutral" size="icon-lg" aria-label={t.thrusters[side]} aria-pressed={firing[side]} data-thruster={side}
+        className={cn('pointer-events-auto touch-none opacity-90 [&_svg]:stroke-[2.5]', firing[side] && 'text-orange-500')}
+        onPointerDown={down} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={keyDown} onKeyUp={keyUp} onBlur={up}
+        onContextMenu={(e) => e.preventDefault()}>
+        <Flame aria-hidden />
+      </Button>
+    );
+  };
+  return (
+    <div role="group" aria-label={t.thrusters.label} className={cn('pointer-events-none absolute inset-x-3 bottom-4 flex items-end justify-between', className)}>
+      {key('left')}
+      {key('right')}
+    </div>
+  );
+}

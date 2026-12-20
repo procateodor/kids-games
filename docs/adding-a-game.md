@@ -1,7 +1,8 @@
 # Adding a game
 
 How a new game joins the app since the games' kit and registry (D-143). The Highway (`apps/web/src/games/highway`, D-144)
-is the shortest complete example; Snake (`games/snake`) is the fullest. Paths below are inside `apps/web`.
+is the shortest complete example; Snake (`games/snake`) is the fullest; the Rocket (`games/rocket`, D-145) shows keys that are held
+rather than pressed, and fingers on the board. Paths below are inside `apps/web`.
 
 ## What a game is
 

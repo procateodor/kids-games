@@ -1,0 +1,369 @@
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
+import { GameStage } from '../../kit/GameStage';
+import { headingFont } from '../../kit/palette';
+import { hashString } from '../../kit/rng';
+import {
+  RESULT_DELAY_MS, isPauseKey, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  usePauseOnLeave, type LoopClock,
+} from '../../kit/run';
+import type { GameOutcome, GameProps, Phase } from '../../kit/types';
+import { useCoarsePointer } from '../../kit/useCoarsePointer';
+import { botFly } from '../engine/bot';
+import { configForEndless, configFromLevel } from '../engine/config';
+import { START_X, STEP_MS, createGame, powerLeft, setThrust, tick } from '../engine/game';
+import { levelById } from '../engine/levels';
+import { goalProgress, outcomeOf } from '../engine/scoring';
+import { ALL_POWERS, type GameState, type RocketEvent } from '../engine/types';
+import { readPalette } from '../render/palette';
+import { RocketRenderer } from '../render/renderer';
+import { STRINGS } from '../strings';
+import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
+import { Callout, Countdown, Intro, PauseMenu, Result } from './Overlays';
+import { RocketSound } from './sound';
+import { Thrusters, type Side } from './Thrusters';
+import '@/design/ui.css';
+
+/** What the play screen hands the Rocket: the shared props (kit/types.ts; `levelId` is one of ROCKET_LEVELS). */
+export type RocketGameProps = GameProps;
+
+/** A run: the game's state and the loop's clock. */
+interface Run extends LoopClock { s: GameState; done: boolean }
+
+/** What a key fires: the left thruster, the right one, or both. */
+type Fire = 'left' | 'right' | 'both';
+const KEY_FIRE: Record<string, Fire> = {
+  ArrowLeft: 'left', a: 'left', A: 'left',
+  ArrowRight: 'right', d: 'right', D: 'right',
+  ArrowUp: 'both', w: 'both', W: 'both',
+};
+/** A finger on the sky fires the thruster of the side it is on; the middle fifth of the sky fires both. */
+const zone = (share: number): Fire => (share < 0.4 ? 'left' : share > 0.6 ? 'right' : 'both');
+/** How often the thrusters' hum beats while they fire. */
+const HUM_MS = 105;
+
+/**
+ * The Rocket („Racheta”): one game, two modes on one engine. The adventure flies a course to its pad or its count;
+ * endless flies until a burr and reports the score. The simulation steps 60 times a second (engine/game.ts); the sky
+ * draws at the display's rate between steps (render/renderer.ts). Each thruster fires while its key is held: the left
+ * and right arrows (or A and D), a finger on that side of the sky, or the on-screen keys; the up arrow, W or the
+ * middle of the sky fire both. Space or Escape pause; leaving the window pauses; every start and resume counts down
+ * 3-2-1.
+ */
+export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 0, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: RocketGameProps) {
+  const t = STRINGS[locale];
+  const level = mode === 'adventure' ? levelById(levelId ?? '') : undefined;
+  if (mode === 'adventure' && !level) throw new Error(`Rocket: unknown level "${levelId}"`);
+  const title = level ? level.title[locale] : `${t.modes.endless} · ${t.difficulty[difficulty].name}`;
+
+  const pref = useSettings((s) => s.reducedMotion);
+  const still = useReducedMotionSetting(pref);
+  const coarse = useCoarsePointer();
+
+  const [phase, setPhase] = useState<Phase>('intro');
+  const [count, setCount] = useState(3);
+  const [hud, setHud] = useState<HudState>(EMPTY_HUD);
+  const [outcome, setOutcome] = useState<GameOutcome | null>(null);
+  const { callout, shout, clear: clearCallout } = useCallout();
+  const { said, say } = useAnnouncer();
+  const [boardLabel, setBoardLabel] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  // Țup in the bar: a hop for each good moment, a celebration for a win
+  const [cheers, setCheers] = useState(0);
+  const [won, setWon] = useState(false);
+  // which thrusters fire, for the on-screen keys' look
+  const [firing, setFiring] = useState({ left: false, right: false });
+
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const pauseKey = useRef<HTMLButtonElement>(null);
+  const renderer = useRef<RocketRenderer | null>(null);
+  const run = useRef<Run | null>(null);
+  const phaseRef = useRef<Phase>('intro');
+  phaseRef.current = phase;
+  const auto = useRef(autopilot);
+  auto.current = autopilot;
+  const { sound, muted, toggleSound } = useGameSound((volume) => new RocketSound(volume));
+  const comboShown = useRef(0);
+  // when the bar and the sky's description were last refreshed (the loop refreshes them now and then, not every frame)
+  const lastHud = useRef(0);
+  const lastLabel = useRef(0);
+  const lastHum = useRef(0);
+  // everything that is held down now: keys by name, fingers on the sky by pointer, the on-screen keys by side
+  const held = useRef({ keys: new Map<string, Fire>(), fingers: new Map<number, Fire>(), left: false, right: false });
+
+  const goalLabel = level ? t.goalShort(level.goal) : '';
+
+  /* ---------- a run: build it, read it back for the bar ---------- */
+
+  const readHud = (s: GameState): HudState => {
+    const g = goalProgress(s);
+    return {
+      score: s.score,
+      fireflies: s.fireflies,
+      goal: g ? { ...g, label: goalLabel } : null,
+      combo: s.combo > 1 ? Math.min(5, s.combo) : 0,
+      powers: ALL_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
+      timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs - s.timeMs) / 1000)) : null,
+    };
+  };
+
+  const goalLine = (s: GameState) => {
+    const g = goalProgress(s);
+    return g ? `${goalLabel} ${g.value} / ${g.max}.` : null;
+  };
+  const describe = (s: GameState, paused = false) => t.boardLabel({ metres: Math.max(0, Math.floor(s.far - START_X)), score: s.score, goal: goalLine(s), paused });
+
+  const newRun = (n: number) => {
+    // a level is the same course on every try (its gates come from its id); an endless flight differs each time
+    const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
+    const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
+    const s = createGame(cfg);
+    run.current = { s, ...newClock(), done: false };
+    renderer.current?.setConfig(cfg);
+    comboShown.current = 0;
+    setHud(readHud(s));
+    setBoardLabel(describe(s));
+    setOutcome(null);
+    setWon(false);
+    clearCallout();
+  };
+
+  /* ---------- the thrusters: what is held, and what that fires ---------- */
+
+  /** Which thrusters everything that is held adds up to. */
+  const wanted = () => {
+    const h = held.current;
+    let left = h.left;
+    let right = h.right;
+    for (const f of [...h.keys.values(), ...h.fingers.values()]) {
+      if (f !== 'right') left = true;
+      if (f !== 'left') right = true;
+    }
+    return { left, right };
+  };
+  /** After anything is pressed or let go: the on-screen keys show it (the loop hands it to the rocket each step). */
+  const pressed = () => {
+    const w = wanted();
+    setFiring((f) => (f.left === w.left && f.right === w.right ? f : w));
+  };
+  const letGo = () => {
+    const h = held.current;
+    h.keys.clear(); h.fingers.clear(); h.left = false; h.right = false;
+    pressed();
+  };
+
+  /* ---------- events: sound, callouts, announcements ---------- */
+
+  const handle = (events: RocketEvent[], s: GameState) => {
+    for (const e of events) {
+      switch (e.type) {
+        case 'firefly':
+          sound.firefly(e.multiplier);
+          // every firefly is a right answer: Țup hops
+          setCheers((n) => n + 1);
+          // a callout each time the combo climbs to a new step (x3, x4, x5), not on every catch
+          if (e.multiplier >= 3 && e.multiplier > comboShown.current) { comboShown.current = e.multiplier; shout(t.combo(e.multiplier), 'gold'); }
+          break;
+        case 'ring': sound.ring(); setCheers((n) => n + 1); break;
+        case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'shieldBreak': sound.shield(); shout(t.shieldBroke, 'info'); say(t.shieldBroke, true); break;
+        case 'bump': sound.bump(e.speed); break;
+        case 'comboEnd': comboShown.current = 0; break;
+        case 'land': sound.land(e.soft); if (e.soft) { shout(t.softLanding, 'gold'); say(t.softLanding, true); } break;
+        case 'crash': sound.crash(); break;
+        case 'win': sound.win(); setWon(true); break;
+        case 'lose': if (e.cause === 'time') sound.lose(); break;
+        default: break;
+      }
+    }
+    if (events.some((e) => e.type === 'firefly' || e.type === 'ring')) say(t.announce.progress(s.score, goalLine(s)));
+  };
+
+  const finish = (r: Run) => {
+    if (r.done) return;
+    r.done = true;
+    const o = outcomeOf(r.s, bestScore);
+    setHud({ ...readHud(r.s), combo: 0, powers: [] });
+    onFinish(o);
+    window.setTimeout(() => {
+      if (run.current !== r) return;
+      setOutcome(o);
+      setPhase('over');
+    }, r.s.status === 'won' ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost);
+  };
+
+  /* ---------- phases and input ---------- */
+
+  const begin = () => {
+    sound.unlock();
+    setCount(3);
+    setPhase('countdown');
+  };
+  const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
+  const pause = () => {
+    if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
+    // a key let go while the game is paused or the window is away would never be heard: nothing stays held
+    letGo();
+    setPhase('paused');
+    if (run.current) setBoardLabel(describe(run.current.s, true));
+  };
+  const resume = () => {
+    if (phaseRef.current !== 'paused') return;
+    begin();
+    focusPause();
+  };
+  const restart = () => {
+    if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
+    setAttempt((a) => a + 1);
+    begin();
+    focusPause();
+  };
+  const live = () => phaseRef.current === 'playing' || phaseRef.current === 'countdown';
+  /** An on-screen key held or let go. */
+  const hold = (side: Side, on: boolean) => {
+    if (on && !live()) return;
+    if (on) sound.unlock();
+    held.current[side] = on;
+    pressed();
+  };
+
+  // the key listener and the effect below live longer than a render and call the latest of these
+  const api = useRef({ newRun, pause, resume, pressed });
+  api.current = { newRun, pause, resume, pressed };
+
+  // a new run per attempt (and per level or difficulty); the first shows behind the start panel
+  useEffect(() => { api.current.newRun(attempt); }, [attempt, mode, levelId, difficulty, seed]);
+
+  /* ---------- the board: canvas, palette, size ---------- */
+
+  useBoard(wrap, canvas, (cv, el) => {
+    let r: RocketRenderer;
+    try { r = new RocketRenderer(cv, readPalette(el)); } catch { return null; }
+    const retheme = () => r.setPalette(readPalette(el), headingFont(el));
+    retheme();
+    renderer.current = r;
+    if (run.current) r.setConfig(run.current.s.cfg);
+    return { resize: (w, h, dpr) => r.resize(w, h, dpr), retheme, dispose: () => { renderer.current = null; } };
+  });
+
+  useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
+
+  /* ---------- the loop: fixed steps, drawn at the display's rate ---------- */
+
+  useGameLoop({
+    clock: () => run.current,
+    running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing',
+    stepMs: () => STEP_MS,
+    step: (now) => {
+      const r = run.current!;
+      const fire = auto.current ? botFly(r.s) : wanted();
+      setThrust(r.s, fire.left, fire.right);
+      const ev = tick(r.s);
+      if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
+    },
+    ended: () => finish(run.current!),
+    after: (now, steps) => {
+      const r = run.current!;
+      if ((r.s.left || r.s.right) && now - lastHum.current > HUM_MS) { lastHum.current = now; sound.thrust(r.s.left && r.s.right); }
+      if (steps && now - lastHud.current > 60) {
+        lastHud.current = now;
+        const next = readHud(r.s);
+        setHud((h) => (sameHud(h, next) ? h : next));
+      }
+      if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
+    },
+    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now); },
+  });
+
+  // 3, 2, 1, go
+  useCountdown({
+    active: phase === 'countdown', count, setCount, sound, go: t.go,
+    onGo: (word) => say(word, true),
+    onDone: () => { if (run.current) run.current.last = 0; setPhase('playing'); },
+  });
+
+  // keys: left and right (arrows, A and D) hold a thruster each, up (or W) both; Space/Escape/P pause and resume
+  useEffect(() => {
+    const onDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTyping(e)) return;
+      const ph = phaseRef.current;
+      const fire = KEY_FIRE[e.key];
+      if (fire !== undefined && (ph === 'playing' || ph === 'countdown')) {
+        e.preventDefault();
+        if (e.repeat) return;
+        sound.unlock();
+        held.current.keys.set(e.key, fire);
+        api.current.pressed();
+        return;
+      }
+      if (!isPauseKey(e)) return;
+      if (ph === 'playing' || ph === 'countdown') { e.preventDefault(); api.current.pause(); }
+      else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
+    };
+    const onUp = (e: KeyboardEvent) => {
+      if (held.current.keys.delete(e.key)) api.current.pressed();
+    };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    return () => { window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp); };
+  }, [sound]);
+
+  // leaving the window or the tab pauses
+  usePauseOnLeave(() => pause());
+
+  // The sky under a finger: each finger fires the thruster of the side it is on (both in the middle) for as long as
+  // it stays down, and may slide from one side to the other. Two thumbs, one on each side, climb.
+  const fingerFire = (e: PointerEvent<HTMLDivElement>): Fire => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return zone((e.clientX - box.left) / Math.max(1, box.width));
+  };
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target !== canvas.current) return; // a press on a panel's key is that key's
+    if (!live()) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
+    sound.unlock();
+    held.current.fingers.set(e.pointerId, fingerFire(e));
+    pressed();
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const was = held.current.fingers.get(e.pointerId);
+    if (was === undefined) return;
+    const now = fingerFire(e);
+    if (now === was) return;
+    held.current.fingers.set(e.pointerId, now);
+    pressed();
+  };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    if (held.current.fingers.delete(e.pointerId)) pressed();
+  };
+
+  const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
+  const next = () => (onNext ? onNext() : onExit());
+  const canPause = phase === 'playing' || phase === 'countdown';
+
+  return (
+    <GameStage gameId="racheta" className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
+      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
+      hud={(
+        <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
+          onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }} />
+      )}>
+      {coarse && canPause && <Thrusters t={t} firing={firing} onHold={hold} />}
+      {callout && phase === 'playing' && <Callout {...callout} />}
+      {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
+      {phase === 'intro' && (
+        <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
+          title={title} onStart={begin} onExit={onExit} />
+      )}
+      {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}
+      {phase === 'over' && outcome && (
+        <Result t={t} outcome={outcome} level={level} title={title} best={bestScore} still={still} goal={hud.goal}
+          hasNext={!!onNext} onNext={next} onRetry={restart} onExit={onExit} />
+      )}
+    </GameStage>
+  );
+}

@@ -16,6 +16,7 @@ test('the hub shows Snake as a card that opens its page, with the progress and t
   const list = page.getByRole('list', { name: 'Toate jocurile' });
   await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeVisible();
   await expect(list.getByRole('heading', { name: 'Autostrada' })).toBeVisible();
+  await expect(list.getByRole('heading', { name: 'Racheta' })).toBeVisible();
   await expect(list.getByText('Mai multe, în curând')).toBeVisible();
   await list.getByRole('link', { name: 'Începe Șarpele' }).click();
   await expect(page).toHaveURL(/\/jocuri\/sarpele\/?$/);
@@ -46,15 +47,15 @@ test('the filters narrow the games, live in the address, and an empty choice off
   const drawer = page.getByRole('dialog', { name: 'Filtre' });
   await drawer.getByRole('group', { name: 'Progres' }).getByRole('checkbox', { name: 'Neîncepute' }).click();
   await expect(page).toHaveURL(/stare=neinceput/);
-  await expect(drawer.getByRole('button', { name: 'Arată 2 jocuri' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Arată 3 jocuri' })).toBeVisible();
   const domain = drawer.getByRole('group', { name: 'Domeniu' });
   await domain.getByRole('checkbox', { name: 'Matematică' }).click();
   await expect(page).toHaveURL(/domeniu=matematica/);
   await expect(drawer.getByRole('button', { name: 'Arată 0 jocuri' })).toBeVisible();
-  // several of one group at once: maths or logic brings the games (both logic games) back
+  // several of one group at once: maths or logic brings the games (all three are logic games) back
   await domain.getByRole('checkbox', { name: 'Logică' }).click();
   await expect(page).toHaveURL(/domeniu=logica(,|%2C)matematica/);
-  await expect(drawer.getByRole('button', { name: 'Arată 2 jocuri' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Arată 3 jocuri' })).toBeVisible();
   await domain.getByRole('checkbox', { name: 'Logică' }).click();
   await expect(drawer.getByRole('button', { name: 'Arată 0 jocuri' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
@@ -179,6 +180,38 @@ test('the Highway opens from the hub, shows its roads and endless, and the bot d
   await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
   // Snake's own path is untouched: each game keeps its own progress
   await goInApp(page, '/jocuri/sarpele/');
+  await expect(page.getByText('0/24')).toBeVisible();
+});
+
+test('the Rocket opens from the hub, shows its flights and endless, and the autopilot flies its first one to the pad', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the autopilot flies a whole level (~20 s): once is enough');
+  test.setTimeout(150_000);
+  await page.goto('/jocuri/');
+  await page.getByRole('list', { name: 'Toate jocurile' }).getByRole('link', { name: 'Începe Racheta' }).click();
+  await expect(page).toHaveURL(/\/jocuri\/racheta\/?$/);
+  await expect(page.getByRole('heading', { name: 'Racheta', level: 1 })).toBeVisible();
+  await expect(page.getByText('0/24')).toBeVisible();
+  await expect(page.locator('[data-slot="unit-divider"]')).toHaveCount(3);
+  expect(await axe(page)).toEqual([]);
+  // the search finds it without its game's own name
+  await page.getByRole('button', { name: 'Caută' }).click();
+  const palette = page.getByRole('dialog', { name: 'Caută și mergi' });
+  await palette.getByRole('combobox').fill('licurici');
+  await expect(palette.getByRole('option').first()).toHaveAccessibleName(/Racheta/);
+  await page.keyboard.press('Escape');
+  // the play screen: the start panel with the flight's goal, then the autopilot at the thrusters
+  await goInApp(page, '/joaca/racheta/nivel/u1-1?bot=1');
+  const intro = page.getByRole('dialog', { name: 'Decolarea' });
+  await expect(intro.getByText('Zboară 39 de metri și aterizează pe platformă.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await intro.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('img', { name: /^Cerul\. Racheta a zburat \d+ (de )?metr[iu]\./ })).toBeVisible();
+  await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
+  // the result is not scanned, for the reason the Highway's is not (docs/known-issues.md, K19)
+  await goInApp(page, '/jocuri/racheta/');
+  await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
+  // the other games' paths are untouched: each game keeps its own progress
+  await goInApp(page, '/jocuri/autostrada/');
   await expect(page.getByText('0/24')).toBeVisible();
 });
 

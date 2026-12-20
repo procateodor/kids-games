@@ -205,6 +205,30 @@ const SCENES: Record<string, ReactNode> = {
       <Tilt x={22} y={112} size={34} deg={-18}><Carrot x={22} y={112} size={34} /></Tilt>
     </>
   ),
+  // the Rocket: the lime rocket climbing on the right with both thrusters lit, fireflies ahead of it and one on the left
+  racheta: (
+    <>
+      <Dots className="fill-purple-200/70 dark:fill-night-600" />
+      <g transform="translate(246 112) rotate(28) scale(1.9)">
+        <path d="M-12.900 12c-.9 5 .9 10.500 3 14 2.100-3.500 3.900-9 3-14zM6.900 12c-.9 5 .9 10.500 3 14 2.100-3.500 3.900-9 3-14z" className="fill-orange-500" />
+        <path d="M-11.500 12c-.5 3 .5 6 1.600 8 1.100-2 2.100-5 1.600-8zM8.300 12c-.5 3 .5 6 1.600 8 1.100-2 2.100-5 1.600-8z" className="fill-gold-200" />
+        <ellipse cx="-3.400" cy="-18.500" rx="2.500" ry="7.500" transform="rotate(-14 -3.400 -18.500)" fill="#F0D9B8" />
+        <ellipse cx="3.400" cy="-18.500" rx="2.500" ry="7.500" transform="rotate(14 3.400 -18.500)" fill="#F0D9B8" />
+        <path d="M-12.600 9h5.400v4h-5.400zM7.200 9h5.400v4H7.200z" fill="#0C171C" />
+        <rect x="-13.800" y=".600" width="7.800" height="10.200" rx="3" className="fill-green-700 dark:fill-green-500" />
+        <rect x="6" y=".600" width="7.800" height="10.200" rx="3" className="fill-green-700 dark:fill-green-500" />
+        <path d="M-8.100 9V-4.200C-8.100-12-3.600-16.200 0-16.200S8.100-12 8.100-4.200V9c0 2.400-1.200 3.600-3.600 3.600h-9c-2.400 0-3.600-1.200-3.600-3.600z" className="fill-green-300" />
+        <circle cx="0" cy="-3" r="4.900" fill="#14303F" />
+        <circle cx="0" cy="-2.100" r="3.100" fill="#F0D9B8" />
+      </g>
+      {[[262, 44, 8], [38, 126, 12], [96, 38, 6]].map(([x, y, r]) => (
+        <g key={`${x}-${y}`}>
+          <circle cx={x} cy={y} r={r! * 2} className="fill-gold-200 dark:fill-gold-500/25" />
+          <circle cx={x} cy={y} r={r} className="fill-gold-500" />
+        </g>
+      ))}
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

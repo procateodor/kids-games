@@ -10,6 +10,8 @@ import type { UnitLayout } from '@/platform/gamification';
 import type { Difficulty, GameProps, Text } from './kit/types';
 import { HighwayIcon } from './highway/Icon';
 import { HIGHWAY_LEVEL_COUNT } from './highway/count';
+import { RocketIcon } from './rocket/Icon';
+import { ROCKET_LEVEL_COUNT } from './rocket/count';
 import { SnakeIcon } from './snake/Icon';
 import { SNAKE_LEVEL_COUNT } from './snake/count';
 
@@ -121,6 +123,24 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'autostrada', host: { who: 'tup', pose: 'wave' }, tint: 'bg-blue-100 dark:bg-night-800' },
     seoDescription: 'seo.highwayDescription',
     load: () => import('./highway').then((m) => m.highwayModule),
+  },
+  {
+    // the Rocket (D-145): two thrusters, each fired on its own, through rocks and burrs to a landing
+    id: 'racheta',
+    slug: 'racheta',
+    title: { ro: 'Racheta', en: 'Rocket' },
+    tagline: {
+      ro: 'Pornește cele două motoare, pe rând sau împreună, zboară printre stânci și aterizează lin.',
+      en: 'Fire the two thrusters, one at a time or together, fly between the rocks and land gently.',
+    },
+    tag: { ro: '24 de niveluri · Fără sfârșit', en: '24 levels · Endless' },
+    keywords: ['racheta', 'rocket', 'zbor', 'zboara', 'fly', 'flight', 'motor', 'motoare', 'thruster', 'licurici', 'firefly', 'aterizare', 'landing', 'spatiu', 'space'],
+    Icon: RocketIcon,
+    levelCount: ROCKET_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'racheta', host: { who: 'tup', pose: 'think' }, tint: 'bg-purple-100 dark:bg-night-800' },
+    seoDescription: 'seo.rocketDescription',
+    load: () => import('./rocket').then((m) => m.rocketModule),
   },
 ];
 

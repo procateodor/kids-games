@@ -22,6 +22,8 @@
 @source '../games/snake';
 /* the Highway (games/highway, D-144) */
 @source '../games/highway';
+/* the Rocket (games/rocket, D-145) */
+@source '../games/rocket';
 /* the search palette (ui/commands): its rows' signs */
 @source '../ui/commands';
 
