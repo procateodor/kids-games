@@ -62,7 +62,7 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
       <SkipLink target={titleId}>{t('welcome.skip')}</SkipLink>
       <Bar still={still} />
       <StatsRow data={data} now={now} locale={locale}
-        className="h-16 border-b border-border bg-background px-4 sm:px-5 lg:hidden" />
+        className="h-16 bg-background px-4 sm:px-5 lg:hidden" />
       <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
         <main className="grid min-w-0 content-start gap-8">{children}</main>
         {/* from a laptop up the right column stays in view while the page scrolls (D-133, D-135): pinned by its top when

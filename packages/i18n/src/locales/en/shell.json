@@ -115,7 +115,7 @@
     "endlessTitle": "Endless",
     "soonTitle": "More on the way",
     "soonLead": "More games are on their way to the glade.",
-    "factLevels": "{{title}}: {{levels}}"
+    "factGames": "{{games}}, {{levels}}"
   },
   "settings": {
     "title": "Settings",

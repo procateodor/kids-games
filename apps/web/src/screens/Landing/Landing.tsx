@@ -11,7 +11,6 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { resolveTheme } from '@/platform/settings/theme';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { changeLocale } from '@/platform/i18n/init';
-import { useLocale } from '@/platform/i18n/useLocale';
 import { GAMES } from '@/games/registry';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { SkipLink } from '@/ui/SkipLink';
@@ -190,14 +189,14 @@ function Title() {
 
 function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
-  const { locale } = useLocale();
-  // the third fact names the first game of the registry (light: no game's code comes with it) and how many levels it has
-  const first = GAMES[0]!;
-  const levels = t('common:count.level', { count: first.levelCount });
+  // the third fact counts the registry's games and all their levels (light: no game's code comes with it). It named
+  // the first game alone, which was the whole list when there was one (D-161)
+  const games = t('common:count.game', { count: GAMES.length });
+  const levels = t('common:count.level', { count: GAMES.reduce((n, g) => n + g.levelCount, 0) });
   const facts: Array<[ReactNode, string]> = [
     [<ShieldCheck key="a" />, t('welcome.factAds')],
     [<WifiOff key="o" />, t('welcome.benefit3Title')],
-    [<Star key="c" />, t('welcome.factLevels', { title: first.title[locale], levels })],
+    [<Star key="c" />, t('welcome.factGames', { games, levels })],
   ];
   return (
     <section aria-labelledby="welcome-title" className="relative">

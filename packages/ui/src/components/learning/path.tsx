@@ -398,7 +398,9 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
                     side="bottom"
                     sideOffset={10}
                     collisionPadding={12}
-                    className="z-50 outline-none data-[state=open]:animate-float-in data-[state=closed]:animate-float-out"
+                    // over the path, under whatever a page pins over it (a pinned header, a tab bar: z-20 and up): the
+                    // card belongs to its level and scrolls away under them with it (D-161; it lay over everything)
+                    className="z-10 outline-none data-[state=open]:animate-float-in data-[state=closed]:animate-float-out"
                     onOpenAutoFocus={(e) => {
                       // focus the card itself, not its START key (no focus ring on a key nobody pressed yet)
                       e.preventDefault();

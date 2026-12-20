@@ -115,7 +115,7 @@
     "endlessTitle": "Fără sfârșit",
     "soonTitle": "Mai multe, în curând",
     "soonLead": "Pregătim și alte jocuri pentru poiană.",
-    "factLevels": "{{title}}: {{levels}}"
+    "factGames": "{{games}}, {{levels}}"
   },
   "settings": {
     "title": "Setări",

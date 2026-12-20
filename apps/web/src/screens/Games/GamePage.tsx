@@ -62,6 +62,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
   const units = useRef<Array<HTMLDivElement | null>>([]);
   const banner = useRef<HTMLDivElement>(null);
   const unit = useUnitInView(units, banner);
+  const pinned = useStuckAtTop(banner);
   const shown = module.units[unit] ?? module.units[0]!;
   const unitsItems = module.units.map((u) => unitItems(data, game, module, u.unit, locale));
   const states = new Map(unitsItems.flat().map((i) => [i.id, i.state] as const));
@@ -105,10 +106,11 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
       </section>
       <div className="grid gap-12">
         {/* pinned over the levels while they scroll, across the whole column; it shows the unit under it */}
-        {/* on a phone and a tablet it is a band of the page's own colour from edge to edge, pinned at the very top (the
-            counters scroll away, D-153), so
-            no level shows beside it or over it; on a laptop it floats, with a strip over it hiding what scrolls past */}
-        <div ref={banner} className="sticky top-0 z-20 max-lg:-mx-4 max-lg:bg-background max-lg:px-4 max-lg:pt-2 max-lg:pb-3 sm:max-lg:-mx-5 sm:max-lg:px-5 lg:top-4 lg:before:absolute lg:before:inset-x-0 lg:before:-top-6 lg:before:h-6 lg:before:bg-background">
+        {/* on a phone and a tablet it pins at the very top (the counters scroll away, D-153) and, once pinned, grows
+            into a bar from edge to edge with square corners, as the page's own bar is (D-161): its sides and the gap
+            over it close and its top pads by the same gap, so its words stay where they were and the page under it does
+            not move. On a laptop it floats, with a strip over it hiding what scrolls past */}
+        <div ref={banner} className="sticky top-0 z-20 max-lg:-mx-4 max-lg:pb-3 sm:max-lg:-mx-5 lg:top-4 lg:before:absolute lg:before:inset-x-0 lg:before:-top-6 lg:before:h-6 lg:before:bg-background">
         <UnitBanner
           compact
           bright
@@ -122,7 +124,8 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
           )}
           onGuidebook={() => setGuide(true)}
           guidebookLabel={s.game.guide}
-          className="mb-0"
+          className={cn('mb-0 max-lg:transition-[margin,border-radius,padding] max-lg:duration-200 max-lg:ease-out', still && 'max-lg:transition-none',
+            pinned ? 'max-lg:mx-0 max-lg:mt-0 max-lg:rounded-none max-lg:pt-6' : 'max-lg:mx-4 max-lg:mt-2 sm:max-lg:mx-5')}
         />
         </div>
         <div className="mx-auto grid w-full max-w-md gap-12">
@@ -268,6 +271,25 @@ function useUnitInView(units: { current: Array<HTMLElement | null> }, banner: { 
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
   }, [units, banner]);
   return at;
+}
+
+/** Whether the banner is pinned: it has come up to the top of the screen and the page has scrolled on under it. */
+function useStuckAtTop(el: { current: HTMLElement | null }): boolean {
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const box = el.current?.getBoundingClientRect();
+      setStuck(!!box && box.top <= 0 && window.scrollY > 0);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };
+    read();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
+  }, [el]);
+  return stuck;
 }
 
 /** The same Map while its entries stay the same, so an effect keyed on it runs only when a level's state changes. */

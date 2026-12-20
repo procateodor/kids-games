@@ -47,14 +47,14 @@ const CROWD: Array<[CharacterId, 'idle' | 'wave' | 'cheer' | 'think']> = [
  */
 export function Footer({ still }: { still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
-  const { locale } = useLocale();
   const [hops, setHops] = useState<Record<string, number>>({});
-  // the third fact names the first game of the registry and how many levels it has
-  const first = GAMES[0]!;
+  // the third fact counts the registry's games and all their levels, as the hero's does
+  const games = t('common:count.game', { count: GAMES.length });
+  const levels = t('common:count.level', { count: GAMES.reduce((n, g) => n + g.levelCount, 0) });
   const facts: Array<[ReactNode, string]> = [
     [<ShieldCheck key="a" />, t('welcome.factAds')],
     [<WifiOff key="o" />, t('welcome.benefit3Title')],
-    [<Star key="s" />, t('welcome.factLevels', { title: first.title[locale], levels: t('common:count.level', { count: first.levelCount }) })],
+    [<Star key="s" />, t('welcome.factGames', { games, levels })],
   ];
   return (
     <footer className="bg-background">

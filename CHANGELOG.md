@@ -14,6 +14,7 @@
 - **Wider lanes in Autostrada (D-154).** A car no longer fills its lane.
 - **Pages open at their top (D-154).** A game's page then glides to your next level. The combo badge is no longer cut as it pops in.
 - **A lighter news sign-up (D-155).** On the landing it stands on the page itself rather than in a card, so on a phone the field is as wide as the page.
+- **Landing, level cards and the pinned banner (D-161).** The landing counts all the games and levels; a level's card scrolls under the pinned bar and the tabs; on a phone the unit banner becomes a full-width bar once pinned, and the line under the counters is gone.
 - **Supported browsers (D-160).** Poiana now needs Chrome or Edge 111, Safari 16.4 or Firefox 128 and newer. An older browser is told so plainly instead of getting a page with styles missing.
 - **Crisp numbers on the progress bars (D-159).** The count lies over the bar's light stripe, not under it.
 - **Smooth scrolling in Safari (D-158).** The games no longer shimmer as they scroll in Safari and Firefox, whose frame clock runs in whole milliseconds.
