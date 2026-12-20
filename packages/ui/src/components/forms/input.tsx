@@ -2,6 +2,7 @@ import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { CircleAlert, CircleCheck, Eye, EyeOff, Search, X } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { Kbd, KbdGroup } from '../overlays/kbd';
 import { useFieldControl } from './field';
 import { setNativeValue, useComposedRefs } from './utils';
 
@@ -193,20 +194,64 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
   );
 });
 
-/** A search field (D-125): a magnifier in front, a clear button once there is text, no native cancel cross. */
-export const SearchInput = React.forwardRef<HTMLInputElement, Omit<InputProps, 'type'>>(function SearchInput(
-  { leading, clearable = true, inputClassName, ...props },
+export interface SearchInputProps extends Omit<InputProps, 'type'> {
+  /**
+   * A key that jumps to the field from anywhere on the page: `/` on its own (as on most sites' search; not while typing
+   * in another field), or a letter with ⌘ (Mac) or Ctrl (`k`: ⌘K; mind a page-wide ⌘K such as a command palette). The
+   * field shows the key while it is empty and not focused, on a device with a keyboard and a mouse (not on touch).
+   */
+  shortcut?: string;
+}
+
+/** Whether a key press lands in something the user types into (a field, an editor), so a bare-key shortcut leaves it alone. */
+const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+
+/** A search field (D-125): a magnifier in front, a clear button once there is text, no native cancel cross, and an optional shortcut. */
+export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
+  { leading, clearable = true, inputClassName, shortcut, trailing, value, defaultValue, className, ...props },
   ref,
 ) {
+  const inner = React.useRef<HTMLInputElement>(null);
+  const refs = useComposedRefs(ref, inner);
+  const [mac] = React.useState(() => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
+  const key = shortcut?.toLowerCase();
+  const bare = key === '/';
+  React.useEffect(() => {
+    if (!key) return;
+    const onKey = (e: KeyboardEvent) => {
+      const hit = bare
+        ? e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing(e.target)
+        : (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === key;
+      if (!hit) return;
+      e.preventDefault();
+      inner.current?.focus();
+      inner.current?.select();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [key, bare]);
+  const empty = String(value ?? defaultValue ?? '').length === 0;
+  const hint = key && empty ? (
+    <KbdGroup aria-hidden className="pointer-events-none transition-opacity group-focus-within/search:opacity-0 [@media(pointer:coarse)]:hidden">
+      {!bare && <Kbd>{mac ? '⌘' : 'Ctrl'}</Kbd>}
+      <Kbd>{bare ? '/' : key.toUpperCase()}</Kbd>
+    </KbdGroup>
+  ) : null;
+  const named = key ? (bare ? '/' : `Meta+${key.toUpperCase()} Control+${key.toUpperCase()}`) : undefined;
   return (
     <Input
-      ref={ref}
+      ref={refs}
       type="search"
       enterKeyHint="search"
       autoComplete="off"
       leading={leading ?? <Search aria-hidden strokeWidth={2.75} />}
       clearable={clearable}
+      value={value}
+      defaultValue={defaultValue}
+      trailing={trailing ?? hint}
+      aria-keyshortcuts={named}
       inputClassName={cn('[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none', inputClassName)}
+      className={cn('group/search', className)}
       {...props}
     />
   );

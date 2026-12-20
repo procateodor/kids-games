@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Ghost, Hourglass, Lightbulb, Play, RotateCcw, Skull, Timer, Trophy, Zap, Target } from 'lucide-react';
-import { Badge, BoltIcon, Button, Card, Confetti, Kbd, LevelCompleteCard, StarIcon, cn } from '@poiana/ui';
+import { Ghost, Hourglass, Lightbulb, Play, RotateCcw, Skull, Timer, Zap, Target } from 'lucide-react';
+import { Badge, BoltIcon, Button, Card, Confetti, Kbd, LevelCompleteCard, StarIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { CrashCause, Difficulty, LevelDef, Locale, SnakeOutcome } from '../engine/types';
 import type { SnakeStrings } from '../strings';
 
@@ -62,7 +62,7 @@ export function Intro({ t, locale, level, gems, difficulty, best, coarse, onStar
         ) : (
           <div className="grid gap-1">
             <p className="text-body font-bold text-heading">{difficulty ? t.difficulty[difficulty].about : null}</p>
-            <p className="flex items-center gap-1.5 text-small font-extrabold text-muted-foreground [&_svg]:size-4 [&_svg]:text-gold-600"><Trophy aria-hidden />{t.best(best ?? 0)}</p>
+            <p className="flex items-center gap-1.5 text-small font-extrabold text-muted-foreground [&_svg]:size-4"><TrophyIcon />{t.best(best ?? 0)}</p>
           </div>
         )}
         {level?.tip && (

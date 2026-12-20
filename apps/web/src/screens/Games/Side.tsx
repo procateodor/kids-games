@@ -3,8 +3,8 @@ import { Link } from 'react-router';
 import { Apple, Crown, Flame, Footprints, Ruler, Trophy, Zap } from 'lucide-react';
 import { QUEST_ICON } from './QuestIcons';
 import {
-  AchievementTile, BoltIcon, Button, ChestArt, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
-  PopoverContent, PopoverTrigger, RewardDialog, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
+  AchievementTile, BoltIcon, Button, ChestArt, FlameIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
+  PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
 } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import {
@@ -47,10 +47,10 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
         pill={<StatPill kind="streak" value={streak.current} inactive={!streak.todayDone} announce={false} />}>
         <StreakPanel {...p} />
       </StatMenu>
-      <StatMenu label={`${gems} ${s.stats.gems}`} pill={<StatPill kind="gems" value={gems} announce={false} />}>
+      <StatMenu label={`${gems} ${s.stats.gems}`} arrow="fill-blue-500" pill={<StatPill kind="gems" value={gems} announce={false} />}>
         <GemsPanel {...p} />
       </StatMenu>
-      <StatMenu label={`${hearts.hearts} ${s.stats.hearts}`} pill={<StatPill kind="hearts" value={hearts.hearts} announce={false} />}>
+      <StatMenu label={`${hearts.hearts} ${s.stats.hearts}`} arrow="fill-red-500" pill={<StatPill kind="hearts" value={hearts.hearts} announce={false} />}>
         <HeartsPanel {...p} />
       </StatMenu>
       <StatMenu label={`${goal.xpToday} ${s.stats.xp}`} arrow="fill-gold-500" pill={<StatPill kind="xp" value={goal.xpToday} inactive={goal.xpToday === 0} announce={false} />}>
@@ -92,27 +92,9 @@ function StatMenu({ label, pill, arrow, children }: { label: string; pill: React
   );
 }
 
-/**
- * The streak's flame on its orange band (original art): drawn in a white outline so it stands out on the orange, with a
- * yellow drop inside once today counts.
- */
-function FlameOutline({ lit }: { lit: boolean }) {
-  return (
-    <svg viewBox="0 0 48 52" aria-hidden className="h-[72px] w-[66px] shrink-0">
-      <path d="M24.4 4.5c1.6 8.4 13.6 12.4 15.4 23.3C41.4 38 34 47.5 24 47.5S6.6 39.6 8.3 29.6c.9-5.3 3.8-8.4 6-10.3.5 3.8 2.3 6.4 4.6 7.4-1-9.4 1.6-16.4 5.5-22.2Z"
-        fill="none" stroke="#fff" strokeWidth="3.5" strokeLinejoin="round" />
-      <path d="M24 26.5c2.6 3.6 7 6.2 7 11a7 7 0 0 1-14 0c0-4.8 4.4-7.4 7-11Z" className={lit ? 'fill-yellow-300' : 'fill-white/45'} />
-    </svg>
-  );
-}
-
-/** The same outline for today's XP, a bolt, on the gold band. */
-function BoltOutline() {
-  return (
-    <svg viewBox="0 0 48 52" aria-hidden className="h-[72px] w-[66px] shrink-0">
-      <path d="M28.5 4 9.5 28.5h12L19 48l19.5-25.5H26.2Z" fill="#fff" fillOpacity="0.35" stroke="#fff" strokeWidth="3.5" strokeLinejoin="round" />
-    </svg>
-  );
+/** A counter's own icon, big, on its card's coloured band (the same sticker as the counter, with its white border). */
+function BandIcon({ children, dim = false }: { children: ReactNode; dim?: boolean }) {
+  return <span aria-hidden className={cn('grid shrink-0 place-items-center [&_svg]:size-16', STICKER_BORDER, dim && 'opacity-70 grayscale')}>{children}</span>;
 }
 
 /** The streak's card: an orange band with the streak, a word about it and a big flame, the week on white, then the freezes. */
@@ -128,12 +110,12 @@ function StreakPanel({ data, now, s }: Part) {
             <p className="text-h2 font-black leading-tight">{streak.current > 0 ? s.streak.title(streak.current) : s.streak.zero}</p>
             {streak.current > 0 && <p className="text-small font-bold">{streak.todayDone ? s.streak.safe : s.streak.atRisk}</p>}
           </div>
-          <FlameOutline lit={streak.todayDone} />
+          <BandIcon dim={!streak.todayDone}><FlameIcon /></BandIcon>
         </div>
         <StreakWeek card={false} stateLabels={s.dayStates} days={weekDays(streak.week, s)} className="rounded-2xl bg-card p-4 text-foreground" />
       </div>
       <div className="p-5">
-        <ShopLine icon={<Snowflake />} text={s.streak.freezes(streak.freezes, streak.maxFreezes)}
+        <ShopLine icon={<Snowflake />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
           buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} disabled={!gems.canBuyFreeze} onBuy={() => buyStreakFreeze()} />
       </div>
     </div>
@@ -147,20 +129,23 @@ function GemsPanel({ data, now, s }: Part) {
   const streak = selectStreak(data, now);
   const { buyHeartRefill, buyStreakFreeze } = gamificationActions();
   return (
-    <div className="grid gap-4 p-5">
-      <div className="flex items-center gap-4">
-        <ChestArt size={64} state="ready" aria-hidden />
-        <div className="grid gap-0.5">
-          <p className="text-h3 font-black text-heading">{s.pop.gemsTitle}</p>
-          <p className="text-small font-bold text-muted-foreground">{s.pop.gemsHave(gems.gems)}</p>
+    <div className="grid">
+      {/* as the streak's and the XP's cards: a band in the counter's colour with its own icon, big */}
+      <div data-bright-surface="" className="flex items-start justify-between gap-4 bg-blue-500 p-5 text-white">
+        <div className="grid gap-1">
+          <p className="text-h2 font-black leading-tight">{s.pop.gemsHave(gems.gems)}</p>
+          <p className="text-small font-bold">{s.pop.gemsTitle}</p>
         </div>
+        <BandIcon><GemIcon /></BandIcon>
       </div>
+      <div className="grid gap-4 p-5">
       <p className="text-small text-muted-foreground">{s.pop.gemsEarn}</p>
       <div className="grid gap-2">
         <ShopLine icon={<HeartIcon />} text={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(minutesUntil(hearts.nextHeartAt, now))}
           buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} disabled={!hearts.canBuyRefill} onBuy={() => buyHeartRefill()} />
-        <ShopLine icon={<Snowflake />} text={s.streak.freezes(streak.freezes, streak.maxFreezes)}
+        <ShopLine icon={<Snowflake />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
           buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} disabled={!gems.canBuyFreeze} onBuy={() => buyStreakFreeze()} />
+      </div>
       </div>
     </div>
   );
@@ -171,16 +156,25 @@ function HeartsPanel({ data, now, s }: Part) {
   const hearts = selectHearts(data, now);
   const { buyHeartRefill } = gamificationActions();
   return (
-    <div className="grid gap-4 p-5">
-      <p className="text-h2 font-black text-heading">{s.pop.heartsTitle}</p>
-      <div aria-hidden className="flex gap-2">
-        {Array.from({ length: hearts.max }, (_, i) => (
-          <HeartIcon key={i} className={cn('size-10', i >= hearts.hearts && 'opacity-30 grayscale')} />
-        ))}
+    <div className="grid">
+      {/* as the other counters' cards: a band in the counter's colour with its own icon, big; the hearts in a row on white */}
+      <div data-bright-surface="" className="flex items-start justify-between gap-4 bg-red-500 p-5 text-white">
+        <div className="grid gap-1">
+          <p className="text-h2 font-black leading-tight">{s.pop.heartsHave(hearts.hearts, hearts.max)}</p>
+          <p className="text-small font-bold">{s.pop.heartsTitle}</p>
+        </div>
+        <BandIcon><HeartIcon /></BandIcon>
       </div>
-      <p className="text-small text-muted-foreground">{s.pop.heartsAbout}</p>
-      <ShopLine icon={<HeartIcon />} text={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(minutesUntil(hearts.nextHeartAt, now))}
-        buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} disabled={!hearts.canBuyRefill} onBuy={() => buyHeartRefill()} />
+      <div className="grid gap-4 p-5">
+        <div aria-hidden className="flex justify-between rounded-2xl bg-muted p-3">
+          {Array.from({ length: hearts.max }, (_, i) => (
+            <HeartIcon key={i} className={cn('size-9', i >= hearts.hearts && 'opacity-30 grayscale')} />
+          ))}
+        </div>
+        <p className="text-small text-muted-foreground">{s.pop.heartsAbout}</p>
+        <ShopLine icon={<HeartIcon />} text={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(minutesUntil(hearts.nextHeartAt, now))}
+          buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} disabled={!hearts.canBuyRefill} onBuy={() => buyHeartRefill()} />
+      </div>
     </div>
   );
 }
@@ -190,7 +184,8 @@ function GoalRow({ data, now, s, note = true }: Part & { note?: boolean }) {
   const goal = selectDailyGoal(data, now);
   return (
     <div className="grid gap-2">
-      <div className="flex items-center gap-4">
+      {/* the icon sits at the top of the row, by the title (as the quests') */}
+      <div className="flex items-start gap-4">
         <BoltIcon className="size-10 shrink-0" />
         <div className="grid min-w-0 flex-1 gap-2">
           <p className="text-body font-extrabold leading-snug text-heading">{s.goal.earn(goal.goal)}</p>
@@ -222,7 +217,7 @@ function XpPanel(p: Part) {
           <p className="text-h2 font-black leading-tight">{p.s.pop.xpToday(goal.xpToday)}</p>
           <p className="text-small font-bold">{goal.met ? p.s.goal.done : p.s.goal.left(goal.goal - goal.xpToday)}</p>
         </div>
-        <BoltOutline />
+        <BandIcon><BoltIcon /></BandIcon>
       </div>
       <div className="grid gap-3 p-5">
         <p className="text-h3 font-black text-heading">{p.s.goal.title}</p>
@@ -342,11 +337,14 @@ function weekDays(week: StreakDay[], s: GamesStrings): WeekDay[] {
 }
 
 /** One line of the shop: what you have, and a small key with the price that buys more (named in full for screen readers). */
-function ShopLine({ icon, text, buy, cost, disabled, onBuy }: { icon: ReactNode; text: string; buy: string; cost: number; disabled: boolean; onBuy(): void }) {
+function ShopLine({ icon, text, detail, buy, cost, disabled, onBuy }: { icon: ReactNode; text: string; /** A second line under it (how many). */ detail?: string; buy: string; cost: number; disabled: boolean; onBuy(): void }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border-2 border-border p-3">
       <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted [&_svg]:size-6">{icon}</span>
-      <p className="min-w-0 flex-1 text-small font-bold text-heading">{text}</p>
+      <p className="grid min-w-0 flex-1 leading-snug">
+        <span className="text-small font-extrabold text-heading">{text}</span>
+        {detail && <span className="text-small font-bold text-muted-foreground">{detail}</span>}
+      </p>
       <Button size="sm" variant="secondary" disabled={disabled} aria-label={buy} title={buy} leading={<GemIcon aria-hidden />} onClick={onBuy}>
         {cost}
       </Button>

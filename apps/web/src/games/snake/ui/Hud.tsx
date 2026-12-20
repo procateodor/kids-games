@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Pause, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
-import { Button, Character, ProgressBar, StatPill, cn } from '@poiana/ui';
+import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
+import { Button, Character, ProgressBar, StatPill, TrophyIcon, cn } from '@poiana/ui';
 import type { PowerKind, TimedPower } from '../engine/types';
 import type { SnakeStrings } from '../strings';
 import { POWER_UI } from './meta';
@@ -57,8 +57,8 @@ export function Hud({ t, hud, title, hearts, best, muted, still, canPause, onPau
             <ProgressBar value={hud.goal.value} max={hud.goal.max} size="md" aria-label={t.hud.progress}
               valueLabel={<span className="sr-only sm:not-sr-only">{hud.goal.label} {hud.goal.value} / {hud.goal.max}</span>} />
           ) : (
-            <p className="flex items-center gap-1.5 text-small font-extrabold text-muted-foreground [&_svg]:size-4 [&_svg]:text-gold-600">
-              <Trophy aria-hidden />{t.best(best ?? 0)}
+            <p className="flex items-center gap-1.5 text-small font-extrabold text-muted-foreground [&_svg]:size-4">
+              <TrophyIcon />{t.best(best ?? 0)}
               <span aria-hidden className="mx-1">·</span>{t.hud.length} {hud.length}
             </p>
           )}

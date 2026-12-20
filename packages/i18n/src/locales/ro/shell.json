@@ -162,7 +162,12 @@
     "groupMotion": "Mișcare",
     "slowMotion": "Animații mai lente",
     "slowMotionHelper": "Mișcările din joc se fac mai încet.",
-    "language": "Limbă"
+    "language": "Limbă",
+    "volume": {
+      "low": "Încet",
+      "mid": "Mediu",
+      "high": "Tare"
+    }
   },
   "reset": {
     "title": "Ștergeți tot progresul de pe acest dispozitiv?",
@@ -215,6 +220,7 @@
     "button": "Caută",
     "shortcut": "Ctrl K",
     "groups": {
+      "games": "Jocuri",
       "pages": "Pagini",
       "settings": "Setări"
     },
@@ -226,7 +232,9 @@
       "devices": "Dispozitive",
       "plan": "Abonament",
       "security": "Securitate",
-      "data": "Datele mele"
+      "data": "Datele mele",
+      "league": "Clasament",
+      "quests": "Misiuni"
     },
     "settings": {
       "light": "Aspect luminos",
@@ -234,6 +242,11 @@
       "system": "Aspect ca sistemul",
       "classroomOn": "Pornește modul clasă",
       "classroomOff": "Oprește modul clasă"
+    },
+    "footer": {
+      "move": "navighează",
+      "choose": "alege",
+      "close": "închide"
     }
   }
 }

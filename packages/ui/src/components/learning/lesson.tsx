@@ -271,11 +271,12 @@ export function LessonHeader({ progress, onClose, stat, closeLabel = 'Închide l
 /* ---------- LevelCompleteCard ---------- */
 
 const STAT_TILE: Record<'gold' | 'blue' | 'green' | 'purple', { edge: string; band: string; value: string }> = {
-  // the band's small white label sits on a step that passes AA with white (≥ 4.5:1); the edge keeps the bright colour
-  gold: { edge: 'border-gold-500', band: 'bg-gold-700', value: 'text-gold-600 dark:text-gold-500' },
-  blue: { edge: 'border-blue-500', band: 'bg-blue-800', value: 'text-blue-600 dark:text-blue-500' },
-  green: { edge: 'border-green-500', band: 'bg-green-800', value: 'text-green-600 dark:text-green-500' },
-  purple: { edge: 'border-purple-500', band: 'bg-purple-700', value: 'text-purple-600 dark:text-purple-500' },
+  // the band is the border's own colour (product owner); dark ink on gold, white on the others (a bright surface, as
+  // the keys' labels: below AA there by the owner's choice, D-127)
+  gold: { edge: 'border-gold-500', band: 'bg-gold-500 text-night-950', value: 'text-gold-600 dark:text-gold-500' },
+  blue: { edge: 'border-blue-500', band: 'bg-blue-500 text-white', value: 'text-blue-600 dark:text-blue-500' },
+  green: { edge: 'border-green-500', band: 'bg-green-500 text-white', value: 'text-green-600 dark:text-green-500' },
+  purple: { edge: 'border-purple-500', band: 'bg-purple-500 text-white', value: 'text-purple-600 dark:text-purple-500' },
 };
 export interface LevelStat {
   label: React.ReactNode;
@@ -337,7 +338,7 @@ export function LevelCompleteCard({ title = 'Nivel terminat!', subtitle, stars, 
               animate={{ y: 0, opacity: 1 }}
               transition={reduce ? INSTANT : { ...SPRING_POP, delay: 0.7 + i * 0.1 }}
             >
-              <p className={cn('px-1 py-1 text-caption font-black uppercase tracking-[0.06em] text-white', t.band)}>{s.label}</p>
+              <p data-bright-surface="" className={cn('px-1 py-1 text-caption font-black uppercase tracking-[0.06em]', t.band)}>{s.label}</p>
               <p className={cn('flex items-center justify-center gap-1.5 px-2 py-3 text-h2 font-black tabular-nums [&_svg]:size-6', t.value)}>
                 {s.icon}
                 {s.value}

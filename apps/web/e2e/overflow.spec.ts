@@ -37,7 +37,7 @@ for (const [label, locale, q] of [['English', 'en', ''], ['pseudo', 'ro', '?pseu
         await seed(page, locale);
         await page.goto('/jocuri' + q);
         await page.getByTestId('header-settings').click();
-        await expect(page.getByRole('dialog')).toBeVisible();
+        await expect(page.getByRole('menu')).toBeVisible();
         await page.waitForTimeout(600);
         expect(await textOverflows(page, exempt)).toEqual([]);
       });
@@ -64,7 +64,7 @@ test.describe('Romanian at 200 % zoom (960×540)', () => {
     await seed(page, 'ro');
     await page.goto('/jocuri');
     await page.getByTestId('header-settings').click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('menu')).toBeVisible();
     await page.waitForTimeout(600);
     expect(await textOverflows(page)).toEqual([]);
   });

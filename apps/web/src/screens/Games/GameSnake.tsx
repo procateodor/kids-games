@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowUp, Footprints, Trophy } from 'lucide-react';
-import {
-  Button, Character, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, LearningPath, StarIcon, UnitBanner, cn,
-  type CharacterId, type Pose,
-} from '@poiana/ui';
+import { ArrowLeft, ArrowUp, Trophy } from 'lucide-react';
+import { Button, Character, cn, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type CharacterId, type PathNodeState, type Pose, UnitBanner } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { SNAKE_LEVELS, SNAKE_TITLE, SNAKE_UNITS, type Difficulty } from '@/games/snake';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
@@ -25,6 +22,25 @@ import { GAMES_PATH, UNIT_TONES, playEndlessPath, playLevelPath, snakeProgress, 
  * three units, each named between two lines, a boss at the end of each. The endless mode leads the right-hand panel (over the path on a phone and a tablet), then the games' own
  * cards: the league in short, today's quests and the day.
  */
+/**
+ * How each level looked the last time this page showed the path, in memory for this visit to the site only (nothing is
+ * stored): a level finished on the play screen is done by the time the path comes back, so the path is told which ones
+ * changed and pops their sign as it appears. The first showing pops nothing.
+ */
+let lastShown: Map<string, PathNodeState> | null = null;
+const isDone = (st: PathNodeState) => st === 'completed' || st === 'perfect';
+
+/** The levels that became done (or perfect) since the path was last shown. */
+function useJustDone(states: Map<string, PathNodeState>): Set<string> {
+  const [just] = useState(() => {
+    const before = lastShown;
+    if (!before) return new Set<string>();
+    return new Set([...states].filter(([id, st]) => isDone(st) && before.get(id) !== st).map(([id]) => id));
+  });
+  useEffect(() => { lastShown = states; }, [states]);
+  return just;
+}
+
 export function GameSnake() {
   const { t } = useTranslation('shell');
   const locale = useSettings((s) => s.locale) as Locale;
@@ -42,6 +58,17 @@ export function GameSnake() {
   const banner = useRef<HTMLDivElement>(null);
   const unit = useUnitInView(units, banner);
   const shown = SNAKE_UNITS[unit] ?? SNAKE_UNITS[0]!;
+  const unitsItems = SNAKE_UNITS.map((u) => unitItems(data, u.unit, locale));
+  const states = new Map(unitsItems.flat().map((i) => [i.id, i.state] as const));
+  const justDone = useJustDone(useStableMap(states));
+  // a level just finished pops as the path comes back: bring it to the middle of the screen first, so the child sees it
+  useEffect(() => {
+    const first = [...justDone][0];
+    if (!first) return;
+    document.querySelector(`[data-path-id="${first}"]`)?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    // once, as the page arrives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [guide, setGuide] = useState(false);
 
   return (
@@ -54,9 +81,9 @@ export function GameSnake() {
       <section aria-labelledby="progress-title" className="grid gap-3">
         <h2 id="progress-title" className="sr-only">{s.game.progress}</h2>
         <dl className="grid grid-cols-3 gap-3">
-          <Fact icon={<Footprints className="text-green-600" aria-hidden />} label={s.game.levels} value={`${p.done}/${p.total}`} />
+          <Fact icon={<FinishIcon />} label={s.game.levels} value={`${p.done}/${p.total}`} />
           <Fact icon={<StarIcon />} label={s.game.stars} value={`${p.stars}/${p.maxStars}`} />
-          <Fact icon={<Trophy className="text-gold-600" aria-hidden />} label={s.game.best} value={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />
+          <Fact icon={<TrophyIcon />} label={s.game.best} value={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />
         </dl>
       </section>
       <div className="grid gap-12">
@@ -81,7 +108,7 @@ export function GameSnake() {
         <div className="mx-auto grid w-full max-w-md gap-12">
         {SNAKE_UNITS.map((u, k) => {
           const levels = SNAKE_LEVELS.filter((l) => l.unit === u.unit);
-          const items = unitItems(data, u.unit, locale);
+          const items = (unitsItems[k] ?? []).map((i) => (justDone.has(i.id) ? { ...i, justDone: true } : i));
           const friends = UNIT_FRIENDS[k % UNIT_FRIENDS.length]!;
           const open = items.some((i) => i.state !== 'locked');
           return (
@@ -220,4 +247,12 @@ function useUnitInView(units: { current: Array<HTMLElement | null> }, banner: { 
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
   }, [units, banner]);
   return at;
+}
+
+/** The same Map while its entries stay the same, so an effect keyed on it runs only when a level's state changes. */
+function useStableMap<K, V>(next: Map<K, V>): Map<K, V> {
+  const [held, setHeld] = useState(next);
+  const same = held.size === next.size && [...next].every(([k, v]) => held.get(k) === v);
+  if (!same) setHeld(next);
+  return same ? held : next;
 }

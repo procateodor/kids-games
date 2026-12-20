@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
-import { Infinity as InfinityIcon, Play, Trophy } from 'lucide-react';
-import { Button, SegmentedControl, SegmentedControlItem, cn } from '@poiana/ui';
+import { Infinity as InfinityIcon, Play } from 'lucide-react';
+import { Button, SegmentedControl, SegmentedControlItem, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { SNAKE_DIFFICULTIES, SNAKE_GAME_ID, type Difficulty } from '@/games/snake';
 import { selectEndlessBest, useGamification } from '@/platform/gamification';
@@ -24,11 +24,11 @@ export function EndlessCard({ locale, onPlay, className }: { locale: Locale; onP
           <h2 id={titleId} className="flex items-center gap-2 text-h3 font-black text-success-text [&_svg]:size-6 [&_svg]:stroke-[3]">
             <InfinityIcon aria-hidden /> {s.endless.title}
           </h2>
-          <span className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-card px-2.5 py-0.5 text-small font-extrabold tabular-nums text-heading [&_svg]:size-4 [&_svg]:text-gold-600">
-            <Trophy aria-hidden /> {s.endless.best(best)}
+          <span className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-card px-2.5 py-0.5 text-small font-extrabold tabular-nums text-heading [&_svg]:size-4">
+            <TrophyIcon /> {s.endless.best(best)}
           </span>
         </div>
-        <span aria-hidden className="slab-border grid size-16 shrink-0 place-items-center rounded-2xl bg-card"><SnakeIcon className="size-13" /></span>
+        <SnakeIcon className="size-16 shrink-0" />
       </div>
       <div className="grid gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">{s.endless.lead}</p>

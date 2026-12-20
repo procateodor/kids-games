@@ -363,3 +363,18 @@
     [data-ui] *, [data-ui] *::before, [data-ui] *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
   }
 }
+
+/*
+ * A floating card's arrow shows with the card, always (product owner). Radix hides it (an inline visibility) whenever it
+ * cannot sit exactly on the trigger's centre, e.g. when the card is nudged to stay on screen, and shows it only once the
+ * position settles, so it appeared after the card or not at all; it now rests at the nearest point clear of the corner.
+ */
+[data-radix-popper-content-wrapper] span:has(> [data-slot='floating-arrow']) {
+  visibility: visible !important;
+}
+
+/* The floating cards' entrance and exit: a plain fade, opacity only (no transform, so nothing re-snaps when it ends). */
+@keyframes float-in { from { opacity: 0; } }
+@keyframes float-out { to { opacity: 0; } }
+@utility animate-float-in { animation: float-in 150ms ease-out; }
+@utility animate-float-out { animation: float-out 100ms ease-out forwards; }

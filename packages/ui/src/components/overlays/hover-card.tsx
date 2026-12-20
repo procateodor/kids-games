@@ -2,7 +2,7 @@ import * as React from 'react';
 import { HoverCard as HoverCardPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
 import { floatingMotion } from './internal';
-import { FloatingArrow, floatingCardClass, PopoverStatic } from './popover';
+import { ARROW_CLEAR, FloatingArrow, floatingCardClass, PopoverStatic } from './popover';
 
 /**
  * HoverCard (D-125): a preview card on hover or focus of a link (a friend's profile, a badge's story), for mouse and
@@ -22,11 +22,11 @@ export interface HoverCardContentProps extends React.ComponentPropsWithoutRef<ty
 }
 
 export const HoverCardContent = React.forwardRef<HTMLDivElement, HoverCardContentProps>(function HoverCardContent(
-  { className, sideOffset = 8, arrow = true, portal = true, children, ...props },
+  { className, sideOffset = 8, arrowPadding = ARROW_CLEAR, arrow = true, portal = true, children, ...props },
   ref,
 ) {
   const content = (
-    <HoverCardPrimitive.Content ref={ref} data-slot="hover-card-content" sideOffset={sideOffset}
+    <HoverCardPrimitive.Content ref={ref} data-slot="hover-card-content" sideOffset={sideOffset} arrowPadding={arrowPadding}
       className={cn(floatingCardClass, floatingMotion, 'w-80', className)} {...props}>
       {children}
       {arrow && <FloatingArrow as={HoverCardPrimitive.Arrow} />}

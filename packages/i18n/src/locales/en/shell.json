@@ -162,7 +162,12 @@
     "groupMotion": "Motion",
     "slowMotion": "Slower animations",
     "slowMotionHelper": "Movements in the games play more slowly.",
-    "language": "Language"
+    "language": "Language",
+    "volume": {
+      "low": "Quiet",
+      "mid": "Medium",
+      "high": "Loud"
+    }
   },
   "reset": {
     "title": "Delete all progress on this device?",
@@ -215,6 +220,7 @@
     "button": "Search",
     "shortcut": "Ctrl K",
     "groups": {
+      "games": "Games",
       "pages": "Pages",
       "settings": "Settings"
     },
@@ -226,7 +232,9 @@
       "devices": "Devices",
       "plan": "Plan",
       "security": "Security",
-      "data": "My data"
+      "data": "My data",
+      "league": "Leaderboard",
+      "quests": "Quests"
     },
     "settings": {
       "light": "Light look",
@@ -234,6 +242,11 @@
       "system": "Look like the system",
       "classroomOn": "Turn classroom mode on",
       "classroomOff": "Turn classroom mode off"
+    },
+    "footer": {
+      "move": "move",
+      "choose": "choose",
+      "close": "close"
     }
   }
 }

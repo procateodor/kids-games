@@ -1,14 +1,18 @@
 import { useMemo, type ReactNode } from 'react';
-import { Command } from 'cmdk';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { GraduationCap, House, Laptop, Lock, Monitor, Moon, Shield, Star, Sun, Target, Trophy, Users, Globe, FileText, LayoutGrid } from 'lucide-react';
+import {
+  CommandDialog, CommandEmpty, CommandFooter, CommandGroup, CommandInput, CommandItem, CommandList, cn,
+} from '@poiana/ui';
+import { SNAKE_TITLE } from '@/games/snake';
+import { SnakeIcon } from '@/screens/Games/SnakeIcon';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { Modal } from '../overlays/Modal';
-import { Icon, type IconName } from '../icons/Icon';
-import css from './CommandPalette.module.css';
+import type { Locale } from '@poiana/shared';
+import '@/design/ui.css';
 
 const PLATFORM = import.meta.env.VITE_PLATFORM === 'on';
-/** Diacritics do not count when searching: „gradina” finds „Grădina”, „tup” finds „Țup”. */
+/** Diacritics do not count when searching: „gradina” finds „Grădina”, „sarpe” finds „Șarpele”. */
 const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const filter = (value: string, search: string, keywords: string[] = []) => {
   const words = fold(search).split(/\s+/).filter(Boolean);
@@ -16,72 +20,72 @@ const filter = (value: string, search: string, keywords: string[] = []) => {
   return words.every((w) => hay.includes(w)) ? (hay.startsWith(words[0] ?? '') ? 1 : 0.5) : 0;
 };
 
-interface Entry { id: string; label: string; hint?: string; icon: IconName; keywords?: string[]; run(): void }
+interface Entry { id: string; label: string; icon: ReactNode; tone: string; keywords?: string[]; run(): void }
 
 /**
- * The command palette (D-117, cmdk inside our own dialog): the pages and the settings an adult changes
- * often, filtered as they type (diacritics ignored), with the arrow keys and Enter. Opened by CommandHost.
+ * The global search and command palette (D-117, D-128): the bar's search field, or Ctrl+K (⌘K on a Mac), opens it on
+ * every page. The games, the pages and the settings changed often, filtered as one types (diacritics ignored), with the
+ * arrow keys and Enter. In the library's look (`CommandDialog`); opened by CommandHost.
  */
 export default function CommandPalette({ onClose }: { onClose(): void }) {
   const { t } = useTranslation('shell');
   const navigate = useNavigate();
   const set = useSettings((s) => s.set);
   const classroom = useSettings((s) => s.classroomMode);
+  const locale = useSettings((s) => s.locale) as Locale;
 
   const groups = useMemo(() => {
     const go = (to: string) => () => { navigate(to); onClose(); };
+    const games: Entry[] = [
+      { id: 'g-snake', label: SNAKE_TITLE[locale], icon: <SnakeIcon className="size-8!" />, tone: '', keywords: ['sarpe', 'snake', SNAKE_TITLE.ro, SNAKE_TITLE.en], run: go('/jocuri/sarpele/') },
+    ];
     const pages: Entry[] = [
-      { id: 'p-games', label: t('commands.pages.games'), icon: 'levels', run: go('/jocuri/') },
+      { id: 'p-games', label: t('commands.pages.games'), icon: <LayoutGrid />, tone: 'bg-green-500', run: go('/jocuri/') },
+      { id: 'p-league', label: t('commands.pages.league'), icon: <Trophy />, tone: 'bg-gold-500', keywords: ['liga', 'league'], run: go('/jocuri/clasament/') },
+      { id: 'p-quests', label: t('commands.pages.quests'), icon: <Target />, tone: 'bg-purple-500', keywords: ['misiuni', 'realizari', 'quests'], run: go('/jocuri/misiuni/') },
       ...(PLATFORM ? ([
-        { id: 'p-account', label: t('commands.pages.account'), icon: 'home', run: go('/cont') },
-        { id: 'p-classes', label: t('commands.pages.classes'), icon: 'teacher', run: go('/cont/clase') },
-        { id: 'p-children', label: t('commands.pages.children'), icon: 'teacher', run: go('/cont/copii') },
-        { id: 'p-devices', label: t('commands.pages.devices'), icon: 'globe', run: go('/cont/dispozitive') },
-        { id: 'p-plan', label: t('commands.pages.plan'), icon: 'star', run: go('/cont/abonament') },
-        { id: 'p-security', label: t('commands.pages.security'), icon: 'lock', run: go('/cont/securitate') },
-        { id: 'p-data', label: t('commands.pages.data'), icon: 'info', run: go('/cont/date') },
+        { id: 'p-account', label: t('commands.pages.account'), icon: <House />, tone: 'bg-blue-500', run: go('/cont') },
+        { id: 'p-classes', label: t('commands.pages.classes'), icon: <GraduationCap />, tone: 'bg-blue-500', run: go('/cont/clase') },
+        { id: 'p-children', label: t('commands.pages.children'), icon: <Users />, tone: 'bg-blue-500', run: go('/cont/copii') },
+        { id: 'p-devices', label: t('commands.pages.devices'), icon: <Laptop />, tone: 'bg-blue-500', run: go('/cont/dispozitive') },
+        { id: 'p-plan', label: t('commands.pages.plan'), icon: <Star />, tone: 'bg-blue-500', run: go('/cont/abonament') },
+        { id: 'p-security', label: t('commands.pages.security'), icon: <Lock />, tone: 'bg-blue-500', run: go('/cont/securitate') },
+        { id: 'p-data', label: t('commands.pages.data'), icon: <FileText />, tone: 'bg-blue-500', run: go('/cont/date') },
       ] as Entry[]) : []),
     ];
     const settings: Entry[] = [
-      { id: 's-light', label: t('commands.settings.light'), icon: 'sun', run: () => { set('theme', 'light'); onClose(); } },
-      { id: 's-dark', label: t('commands.settings.dark'), icon: 'moon', run: () => { set('theme', 'dark'); onClose(); } },
-      { id: 's-system', label: t('commands.settings.system'), icon: 'auto', run: () => { set('theme', 'system'); onClose(); } },
-      { id: 's-ro', label: 'Română', icon: 'globe', keywords: ['limba', 'language'], run: () => { set('locale', 'ro'); onClose(); } },
-      { id: 's-en', label: 'English', icon: 'globe', keywords: ['limba', 'language'], run: () => { set('locale', 'en'); onClose(); } },
-      { id: 's-class', label: t(classroom ? 'commands.settings.classroomOff' : 'commands.settings.classroomOn'), icon: 'teacher', run: () => { set('classroomMode', !classroom); onClose(); } },
+      { id: 's-light', label: t('commands.settings.light'), icon: <Sun />, tone: 'bg-orange-500', run: () => { set('theme', 'light'); onClose(); } },
+      { id: 's-dark', label: t('commands.settings.dark'), icon: <Moon />, tone: 'bg-purple-500', run: () => { set('theme', 'dark'); onClose(); } },
+      { id: 's-system', label: t('commands.settings.system'), icon: <Monitor />, tone: 'bg-blue-500', run: () => { set('theme', 'system'); onClose(); } },
+      { id: 's-ro', label: 'Română', icon: <Globe />, tone: 'bg-green-500', keywords: ['limba', 'language'], run: () => { set('locale', 'ro'); onClose(); } },
+      { id: 's-en', label: 'English', icon: <Globe />, tone: 'bg-green-500', keywords: ['limba', 'language'], run: () => { set('locale', 'en'); onClose(); } },
+      { id: 's-class', label: t(classroom ? 'commands.settings.classroomOff' : 'commands.settings.classroomOn'), icon: <Shield />, tone: 'bg-blue-500', run: () => { set('classroomMode', !classroom); onClose(); } },
     ];
     return [
+      { heading: t('commands.groups.games'), entries: games },
       { heading: t('commands.groups.pages'), entries: pages },
       { heading: t('commands.groups.settings'), entries: settings },
     ];
-  }, [t, navigate, onClose, set, classroom]);
+  }, [t, navigate, onClose, set, classroom, locale]);
 
   return (
-    <Modal open onClose={onClose} title={t('commands.title')}>
-      <Command label={t('commands.title')} filter={filter} loop className={css.command}>
-        <div className={css.search}>
-          <Icon name="search" size={22} />
-          <Command.Input autoFocus placeholder={t('commands.placeholder')} className={css.input} />
-        </div>
-        <Command.List className={css.list}>
-          <Command.Empty className={css.empty}>{t('commands.empty')}</Command.Empty>
-          {groups.map((g) => (
-            <Command.Group key={g.heading} heading={g.heading} className={css.group}>
-              {g.entries.map((e) => <Item key={e.id} entry={e} />)}
-            </Command.Group>
-          ))}
-        </Command.List>
-      </Command>
-    </Modal>
-  );
-}
-
-function Item({ entry }: { entry: Entry }): ReactNode {
-  return (
-    <Command.Item value={`${entry.label} ${entry.id}`} keywords={entry.keywords} onSelect={entry.run} className={css.item}>
-      <span className={css.icon} aria-hidden="true"><Icon name={entry.icon} size={20} /></span>
-      <span className={css.label}>{entry.label}</span>
-      {entry.hint && <span className={css.hint}>{entry.hint}</span>}
-    </Command.Item>
+    <CommandDialog open onOpenChange={(o) => { if (!o) onClose(); }} title={t('commands.title')} description={t('commands.placeholder')}
+      commandProps={{ label: t('commands.title'), filter }}>
+      <CommandInput autoFocus placeholder={t('commands.placeholder')} />
+      <CommandList className="max-h-[min(60dvh,26rem)]">
+        <CommandEmpty>{t('commands.empty')}</CommandEmpty>
+        {groups.map((g) => (
+          <CommandGroup key={g.heading} heading={g.heading}>
+            {g.entries.map((e) => (
+              <CommandItem key={e.id} value={`${e.label} ${e.id}`} keywords={e.keywords} onSelect={e.run}>
+                <span aria-hidden className={cn('grid size-8 shrink-0 place-items-center rounded-lg text-white [&_svg]:size-4', e.tone)}>{e.icon}</span>
+                <span className="min-w-0 truncate">{e.label}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        ))}
+      </CommandList>
+      <CommandFooter className="max-sm:hidden" move={t('commands.footer.move')} choose={t('commands.footer.choose')} close={t('commands.footer.close')} />
+    </CommandDialog>
   );
 }

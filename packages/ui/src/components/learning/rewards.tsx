@@ -99,7 +99,7 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
   const status: QuestStatus = statusProp ?? (value >= max ? 'ready' : 'in-progress');
   return (
     <div data-slot="daily-quest" data-status={status} className={cn('grid gap-3 py-3', className)} {...props}>
-      <div className="flex items-center gap-4">
+      <div className="flex items-start gap-4">
         <span className={cn('grid size-12 shrink-0 place-items-center [&_svg]:size-10', status === 'claimed' && 'opacity-70')}>{icon}</span>
         <div className="grid min-w-0 flex-1 gap-2">
           <p className={cn('text-body font-extrabold leading-snug', status === 'claimed' ? 'text-muted-foreground' : 'text-heading')}>{title}</p>
@@ -155,7 +155,7 @@ export function GoalBar({ value, max, label, tone = 'gold', end, size = 'md', cl
   const pct = max > 0 ? (v / max) * 100 : 0;
   const md = size === 'md';
   return (
-    <div data-slot="goal-bar" className={cn('flex min-w-0 items-center gap-1.5', className)}>
+    <div data-slot="goal-bar" className={cn('flex min-w-0 items-center gap-0.5', className)}>
       <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={v} aria-valuetext={`${v} / ${max}`} aria-label={label}
         className={cn('relative min-w-0 flex-1 overflow-hidden rounded-l-full bg-track', md ? 'h-5' : 'h-3')}>
         <div className={cn('relative h-full rounded-l-full transition-[width] duration-500 ease-out', GOAL_FILL[tone])} style={{ width: `${pct}%` }}>
@@ -183,7 +183,7 @@ export interface AchievementTileProps extends Omit<React.HTMLAttributes<HTMLDivE
   /** The emblem (a lucide icon). */
   icon: React.ReactNode;
   locked?: boolean;
-  /** The badge's level, on its ribbon. */
+  /** @deprecated the tier's name says the level (product owner: „Niv 1” on bronze was redundant); no longer shown. */
   level?: number;
   /** Progress to the next tier. */
   progress?: { value: number; max: number };
@@ -192,7 +192,7 @@ export interface AchievementTileProps extends Omit<React.HTMLAttributes<HTMLDivE
 }
 
 /** An achievement: an SVG badge in its tier (bronze, silver, gold, legendary purple; grey with a lock when locked), its title and the way to the next tier. */
-export function AchievementTile({ title, description, tier = 'gold', icon, locked = false, level, progress, justUnlocked = false, className, ...props }: AchievementTileProps) {
+export function AchievementTile({ title, description, tier = 'gold', icon, locked = false, level: _level, progress, justUnlocked = false, className, ...props }: AchievementTileProps) {
   const reduce = useReducedMotion();
   const pop = justUnlocked && !locked && !reduce;
   return (
@@ -203,7 +203,7 @@ export function AchievementTile({ title, description, tier = 'gold', icon, locke
         animate={{ scale: 1, rotate: 0, opacity: 1 }}
         transition={pop ? SPRING_POP : INSTANT}
       >
-        <BadgeArt tier={tier} locked={locked} size={68} icon={locked ? <Lock aria-hidden /> : icon} ribbon={level != null && !locked ? `Niv ${level}` : undefined} />
+        <BadgeArt tier={tier} locked={locked} size={68} icon={locked ? <Lock aria-hidden /> : icon} />
         {pop && (
           <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]">
             <span className="absolute inset-y-0 w-1/3 -skew-x-12 bg-white/60 animate-shine dark:bg-white/20" />

@@ -1,11 +1,11 @@
-import { useState, type MouseEvent } from 'react';
-import { Award, BookOpen, Footprints, Minus, Plus, RotateCcw, Sparkles, Target, Volume2, Zap } from 'lucide-react';
-import { Button } from '@poiana/ui';
+import { useState, type CSSProperties, type MouseEvent } from 'react';
+import { Award, BookOpen, Footprints, Minus, Plus, RotateCcw, Sparkles, Volume2, Zap } from 'lucide-react';
+import { Button, Slider } from '@poiana/ui';
 import {
-  AchievementTile, AnswerLine, BadgeArt, BoltIcon, ChestArt, CheckBar, Confetti, DailyQuestCard, FeedbackSheet, FlameIcon, GemIcon, HeartIcon,
+  AchievementTile, AnswerLine, AppleIcon, BadgeArt, BoltIcon, ClockIcon, ComboIcon, FinishIcon, RulerIcon, SparkleIcon, TargetIcon, TrophyIcon, ChestArt, CheckBar, Confetti, DailyQuestCard, FeedbackSheet, FlameIcon, GemIcon, HeartIcon,
   LeagueEmblem, LeagueLadder, LeagueTable, LearningPath, LessonHeader, LessonPopover, LevelCompleteCard, LevelTrailMini, PathNode, PictureChoice, PictureChoiceGrid, ProgressBar, ProgressRing,
   RewardChest, RewardDialog, RO_DAYS, StarIcon, StatPill, StepTracker, StickerTile, StreakWeek, UnitBanner, WordBank, WordBuilder, WordTile, XpBurst,
-  type BankWord, type LeagueRow, type LeagueTier, type ChestState, type PathItem, type PathNodeKind, type PathNodeState, type PictureChoiceOption, type StatKind, type StreakDayState,
+  type BankWord, type LevelPop, type LeagueRow, type LeagueTier, type ChestState, type PathItem, type PathNodeKind, type PathNodeState, type PictureChoiceOption, type StatKind, type StreakDayState,
   type Tone, type TrackerStep,
 } from '@ui/components/learning';
 import { Cell, Demo, Section } from '../kit';
@@ -152,6 +152,84 @@ function RingsSteps() {
   );
 }
 
+/* ---------- Icons ---------- */
+
+const ICON_SET = [
+  ['flame', FlameIcon], ['gem', GemIcon], ['heart', HeartIcon], ['bolt', BoltIcon], ['star', StarIcon], ['trophy', TrophyIcon],
+  ['apple', AppleIcon], ['sparkle', SparkleIcon], ['target', TargetIcon], ['clock', ClockIcon], ['combo', ComboIcon], ['ruler', RulerIcon], ['finish', FinishIcon],
+] as const;
+/** The defaults (the Refined look; the border as the counters and coloured bands wear it) and a few presets to compare. */
+const KNOBS = { border: 4.2, lip: 1, gloss: 0.6 };
+const PRESETS: Array<{ name: string; border: number; lip: number; gloss: number }> = [
+  { name: 'Refined (default)', ...KNOBS },
+  { name: 'No border (most places)', border: 0, lip: 1, gloss: 0.6 },
+  { name: 'Earlier', border: 4.6, lip: 1.4, gloss: 1 },
+  { name: 'Sticker', border: 6, lip: 1.4, gloss: 1 },
+  { name: 'Toy', border: 4.6, lip: 2.2, gloss: 1 },
+  { name: 'Pure flat', border: 4.6, lip: 0, gloss: 0 },
+];
+const POPS: LevelPop[] = ['bounce', 'spin', 'soft'];
+
+function IconRow({ size }: { size: number }) {
+  return (
+    <div className="flex flex-wrap items-end gap-5">
+      {ICON_SET.map(([name, Icon]) => (
+        <span key={name} title={name} style={{ width: size, height: size }} className="grid place-items-center [&>svg]:size-full">
+          <Icon />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Icons() {
+  const [knobs, setKnobs] = useState(KNOBS);
+  const [done, setDone] = useState(false);
+  const vars = { '--sticker-border': knobs.border, '--sticker-lip': knobs.lip, '--sticker-gloss': knobs.gloss } as CSSProperties;
+  const set = (k: keyof typeof KNOBS) => (v: number[]) => setKnobs((o) => ({ ...o, [k]: v[0] ?? o[k] }));
+  return (
+    <Section id="learning-icons" title="Icon set"
+      description="Every small icon is one sticker on a 24 × 24 grid: a darker lip below, a face with soft corners, one facet and one highlight, and a white border only where it sits on a key or a coloured band (`STICKER_BORDER`). Tune the three knobs live (they are CSS variables with the defaults shown first), compare on white, on the night page and on a coloured band, then keep the values you like.">
+      <Demo label="Tune" stage="muted" className="grid gap-5 lg:grid-cols-3">
+        <label className="grid gap-2 text-small font-bold">White border (counters, coloured bands) · {knobs.border.toFixed(1)}
+          <Slider value={[knobs.border]} onValueChange={set('border')} min={0} max={7} step={0.1} thumbLabels={['White border']} formatValue={(v) => v.toFixed(1)} />
+        </label>
+        <label className="grid gap-2 text-small font-bold">Lip depth · {knobs.lip.toFixed(1)}
+          <Slider value={[knobs.lip]} onValueChange={set('lip')} min={0} max={3} step={0.1} thumbLabels={['Lip depth']} formatValue={(v) => v.toFixed(1)} />
+        </label>
+        <label className="grid gap-2 text-small font-bold">Highlight · {Math.round(knobs.gloss * 100)}%
+          <Slider value={[knobs.gloss]} onValueChange={set('gloss')} min={0} max={1} step={0.05} thumbLabels={['Highlight']} formatValue={(v) => `${Math.round(v * 100)}%`} />
+        </label>
+        <div className="flex flex-wrap gap-2 lg:col-span-3">
+          {PRESETS.map((p) => (
+            <Button key={p.name} size="sm" variant={p.border === knobs.border && p.lip === knobs.lip && p.gloss === knobs.gloss ? 'primary' : 'neutral'}
+              onClick={() => setKnobs({ border: p.border, lip: p.lip, gloss: p.gloss })}>{p.name}</Button>
+          ))}
+        </div>
+      </Demo>
+      <div style={vars} className="grid gap-4">
+        <Demo label="On white" note="96 · 48 · 24 px" className="grid gap-6 bg-white">
+          <IconRow size={96} /><IconRow size={48} /><IconRow size={24} />
+        </Demo>
+        <Demo label="On the night page" className="grid gap-6 bg-night-950">
+          <IconRow size={96} /><IconRow size={48} /><IconRow size={24} />
+        </Demo>
+        <Demo label="On a coloured band" className="grid gap-6 bg-orange-500">
+          <IconRow size={48} />
+        </Demo>
+      </div>
+      <Demo label="Level done: how the sign pops" note="bounce (default) · spin · soft" className="items-end gap-10">
+        {POPS.map((p) => (
+          <Cell key={p} label={p}><PathNode state={done ? 'completed' : 'available'} pop={p} label={`pop ${p}`} /></Cell>
+        ))}
+        <Button size="sm" variant={done ? 'neutral' : 'primary'} leading={done ? <RotateCcw aria-hidden /> : undefined} onClick={() => setDone((d) => !d)}>
+          {done ? 'Reset' : 'Finish the levels'}
+        </Button>
+      </Demo>
+    </Section>
+  );
+}
+
 /* ---------- Rewards ---------- */
 
 const KINDS: StatKind[] = ['streak', 'gems', 'hearts', 'xp', 'stars'];
@@ -205,7 +283,7 @@ function QuestsChests() {
       description="A daily quest fills a gold bar toward a chest; full, the chest wiggles and a gold key claims it; claimed shows a check. The chest itself: closed, ready (a slow halo, tappable), opening (the lid bounces in a burst of sparkles), open with the reward. A claimed chest opens in a RewardDialog: the lid flies, a little confetti, the rewards pop out, one CONTINUE key.">
       <Demo label="DailyQuestCard: states" className="grid gap-4 lg:grid-cols-3">
         <DailyQuestCard icon={<BoltIcon />} title="Câștigă 30 XP" value={20} max={30} />
-        <DailyQuestCard icon={<Target className="text-blue-500" aria-hidden />} title="Termină 2 lecții" value={2} max={2} onClaim={() => undefined} />
+        <DailyQuestCard icon={<TargetIcon />} title="Termină 2 lecții" value={2} max={2} onClaim={() => undefined} />
         <DailyQuestCard icon={<FlameIcon />} title="Joacă o zi" value={1} max={1} status="claimed" />
       </Demo>
       <Demo label="Try it" stage="muted" className="grid max-w-md gap-3">
@@ -608,9 +686,9 @@ function League() {
     .sort((a, b) => b.xp - a.xp);
   return (
     <Section id="learning-league" title="League"
-      description="The weekly league: an emblem per tier (the current one in its own outline with its sign, those passed plain, those ahead locked), the ladder that pops them in, then the table, best first: medals for the first three, places numbered in their zone's colour, each zone marked by its words between arrows, the player's row tinted in its zone's colour and moving with a spring when its rank changes.">
-      <Demo label="LeagueEmblem: the ten tiers as the current league (own shape and sign, a light across), then passed (plain) and ahead (locked)" className="flex flex-wrap items-end gap-3">
-        {LEAGUE_TIERS.map((t, i) => <LeagueEmblem key={t} tier={t} size={56} shineDelay={i * 0.25} />)}
+      description="The weekly league: an emblem per tier (the current one in its own outline with its sign, those passed plain, those ahead locked), the ladder (still, all there from the start), then the table, best first: medals for the first three, places numbered in their zone's colour, each zone marked by its words between arrows, the player's row tinted in its zone's colour and moving with a spring when its rank changes.">
+      <Demo label="LeagueEmblem: the ten tiers as the current league (own shape and sign, two still bands of light), then passed (plain) and ahead (locked)" className="flex flex-wrap items-end gap-3">
+        {LEAGUE_TIERS.map((t) => <LeagueEmblem key={t} tier={t} size={56} />)}
         <LeagueEmblem tier="gold" size={40} look="plain" />
         <LeagueEmblem tier="diamond" size={40} look="locked" />
       </Demo>
@@ -632,6 +710,7 @@ function League() {
 export const LEARNING_SECTIONS: RunbookSection[] = [
   { id: 'learning-progress-bars', title: 'Progress bars', group: 'Progress', Component: ProgressBars },
   { id: 'learning-rings-steps', title: 'Rings, steps, trails', group: 'Progress', Component: RingsSteps },
+  { id: 'learning-icons', title: 'Icon set', group: 'Rewards', Component: Icons },
   { id: 'learning-stats', title: 'Stats and streaks', group: 'Rewards', Component: Stats },
   { id: 'learning-quests-chests', title: 'Quests and chests', group: 'Rewards', Component: QuestsChests },
   { id: 'learning-league', title: 'League', group: 'Rewards', Component: League },

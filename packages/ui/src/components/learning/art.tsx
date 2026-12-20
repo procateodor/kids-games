@@ -9,31 +9,6 @@ import { INSTANT } from './tones';
  * a darker rim so it holds up on the night surfaces too.
  */
 
-/**
- * A band of light that crosses a shape now and then, clipped to it (`clip`, a path in the parent SVG's units): the shine
- * on badges and emblems. Nothing when motion is reduced. `delay` staggers badges shown side by side.
- */
-export function Sheen({ clip, width, height, delay = 0 }: { clip: string; width: number; height: number; delay?: number }) {
-  const reduce = useReducedMotion();
-  const id = `sheen-${React.useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  if (reduce) return null;
-  return (
-    <>
-      <defs><clipPath id={id}><path d={clip} /></clipPath></defs>
-      <g clipPath={`url(#${id})`}>
-        <g transform="skewX(-20)">
-          <motion.rect
-            y={-height * 0.2} width={width * 0.24} height={height * 1.4} fill="#fff" opacity={0.5}
-            initial={{ x: -width * 0.6 }}
-            animate={{ x: width * 1.4 }}
-            transition={{ duration: 0.9, ease: 'easeInOut', repeat: Infinity, repeatDelay: 2.8, delay: 0.6 + delay }}
-          />
-        </g>
-      </g>
-    </>
-  );
-}
-
 type IconProps = React.SVGProps<SVGSVGElement> & { title?: string };
 function Svg({ title, className, children, ...props }: IconProps) {
   return (
@@ -45,48 +20,94 @@ function Svg({ title, className, children, ...props }: IconProps) {
 }
 
 /*
- * The stat icons are small stickers in one recipe: a white border round the whole sticker (so it reads on any
- * background, a dark page or a coloured band), a darker edge under the shape (it stands off the page), the face, a
- * lighter facet, and a white gloss streak.
+ * Every small icon is one sticker (D-128, icons v2), drawn on the same 24 × 24 grid in the same recipe so they read as
+ * one family: a white border round the whole sticker (it reads on any background, a dark page or a coloured band), the
+ * shape again in a darker shade nudged down (its lip, so it stands off the page), the face in its colour with its
+ * corners softened by a stroke of the same colour, then at most one lighter facet and one white highlight. No
+ * gradients, no outlines, no shine.
  */
-const EDGE = 'translate(0 1.3)';
+/** The softening stroke on the face and the lip. */
+const SOFT = 1.4;
+/*
+ * Three knobs, as CSS variables, so a parent decides and the runbook's tuning panel can try values live:
+ * --sticker-border (the white border's stroke; 0, no border, unless a parent turns it on with `STICKER_BORDER`),
+ * --sticker-lip (how far the darker lip sits below, 1) and --sticker-gloss (the white highlights' opacity, 0.6).
+ * The owner chose: no border in most places; a border where the icon sits on a key or a coloured band (the stat
+ * counters, the counters' cards, the chips after a game), 4.2 wide.
+ */
+const BORDER_STYLE: React.CSSProperties = { strokeWidth: 'calc(var(--sticker-border, 0) * 1px)', opacity: 'min(var(--sticker-border, 0), 1)' };
+/** Turns the white border on for the stickers inside (a class for their parent). */
+export const STICKER_BORDER = '[--sticker-border:4.2]';
+const LIP_STYLE: React.CSSProperties = { transform: 'translateY(calc(var(--sticker-lip, 1) * 1px))' };
+/** The class for a sticker's white highlight, so `--sticker-gloss` can soften or hide it. */
+export const GLOSS = '[opacity:var(--sticker-gloss,0.6)]';
 
-/** The sticker's white border: the shape and its edge, drawn wider in white behind them. */
-function Border({ d }: { d: string }) {
+export interface StickerProps {
+  /** The silhouette, a path on the 24 × 24 grid. */
+  d: string;
+  /** The lip's fill and stroke classes, e.g. `fill-orange-700 stroke-orange-700`. */
+  edge: string;
+  /** The face's fill and stroke classes. */
+  face: string;
+  /** Moves the whole sticker (border, lip and face), e.g. `translate(0 4)`. */
+  transform?: string;
+  /** Draw its own white border (default). Off for pieces that join others under one `StickerBorder`. */
+  border?: boolean;
+  /** The facet and the highlight, drawn over the face. */
+  children?: React.ReactNode;
+}
+
+/** One sticker: border, lip, face and its details. Compose several in one `<svg viewBox="0 0 24 24">`. */
+export function Sticker({ d, edge, face, transform, border = true, children }: StickerProps) {
   return (
-    <g fill="#fff" stroke="#fff" strokeWidth={3.4} strokeLinejoin="round" strokeLinecap="round">
-      <path d={d} />
-      <path d={d} transform={EDGE} />
+    <g transform={transform}>
+      {border && <StickerBorder d={[d]} />}
+      <path d={d} style={LIP_STYLE} className={edge} strokeWidth={SOFT} strokeLinejoin="round" />
+      <path d={d} className={face} strokeWidth={SOFT} strokeLinejoin="round" />
+      {children}
     </g>
   );
 }
-const FLAME = 'M12.2 1.8c.4 3.6 4.9 5.6 5.9 9.8 1 4.3-1.8 9.9-6.1 9.9-4.1 0-6.9-3.6-6.1-8 .4-2.1 1.6-3.2 2.4-4 .2 1.7 1 2.8 2 3.2-.6-4.2.7-8.1 1.9-10.9z';
-const GEM = 'M6.6 3.2h10.8l4.1 5.8L12 20.6 2.5 9z';
-const HEART = 'M12 20.6s-9-5.4-9-11.6C3 5.8 5.5 3.6 8.3 3.6c1.6 0 2.9.8 3.7 2 .8-1.2 2.1-2 3.7-2 2.8 0 5.3 2.2 5.3 5.4 0 6.2-9 11.6-9 11.6z';
-const BOLT = 'M13.8 1.8 4.6 13h6.1l-1.3 8.2 9.4-11.4h-6.2z';
 
-/** A flame: the streak (days played). */
+/** One white border round several pieces that join (a trophy's cup, stem and base): draw it first, then the pieces with `border={false}`. */
+export function StickerBorder({ d }: { d: string[] }) {
+  return (
+    <g fill="#fff" stroke="#fff" style={BORDER_STYLE} strokeLinejoin="round" strokeLinecap="round">
+      {d.map((p) => <path key={p} d={p} />)}
+      {d.map((p) => <path key={`${p}-lip`} d={p} style={LIP_STYLE} />)}
+    </g>
+  );
+}
+
+/** A circle as a path, for stickers that are round. */
+export const circlePath = (cx: number, cy: number, r: number) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
+
+const FLAME = 'M12.6 2.2c3.6 2.6 7.2 6.4 7.2 11 0 4.4-3.4 7.4-7.8 7.4S4.2 17.6 4.2 13.6c0-2.6 1.3-4.6 2.9-5.9.4 1.6 1.2 2.6 2.3 3-.2-3.4.9-6.3 3.2-8.5Z';
+const GEM = 'M7 3.6h10l4.4 5.5L12 20.4 2.6 9.1Z';
+const HEART = 'M12 20.4c-.4 0-9-5-9-11.2C3 6 5.3 3.6 8.2 3.6c1.7 0 3 .9 3.8 2.2.8-1.3 2.1-2.2 3.8-2.2 2.9 0 5.2 2.4 5.2 5.6 0 6.2-8.6 11.2-9 11.2Z';
+const BOLT = 'M14.2 2.2 5 13.2h5.8l-1.6 8.4L19 10.4h-6Z';
+const STAR = 'M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4 6.3-.9Z';
+
+/** A flame: the streak (days played). An orange drop with a yellow heart. */
 export function FlameIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <Border d={FLAME} />
-      <path className="fill-orange-700" d={FLAME} transform={EDGE} />
-      <path className="fill-orange-500" d={FLAME} />
-      <path className="fill-yellow-300" d="M12 21.2c-2.1 0-3.5-1.5-3.3-3.7.2-1.9 1.7-2.8 2.4-4.2 1 1.6 3.8 2.7 4 4.8.2 1.8-1 3.1-3.1 3.1z" />
-      <path className="fill-white/70" d="M8.2 12.4c.3-1.2 1-2 1.6-2.6.1.8.1 1.6-.3 2.4-.4.6-1.2.8-1.3.2z" />
+      <Sticker d={FLAME} edge="fill-orange-700 stroke-orange-700" face="fill-orange-500 stroke-orange-500">
+        <path className="fill-yellow-300" d="M12.2 20.4c-2.3 0-4-1.5-4-3.6 0-2.2 1.9-3.4 3.2-5.2 1.6 1.8 4.6 3 4.6 5.4 0 2-1.7 3.4-3.8 3.4Z" />
+        <ellipse className={cn("fill-white/70", GLOSS)} cx="7.2" cy="13.6" rx="0.95" ry="1.7" transform="rotate(18 7.2 13.6)" />
+      </Sticker>
     </Svg>
   );
 }
-/** A faceted gem: the currency. */
+/** A cut gem: the currency. A light crown over a blue body with one deeper facet. */
 export function GemIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <Border d={GEM} />
-      <path className="fill-blue-800" d={GEM} transform={EDGE} />
-      <path className="fill-blue-500" d={GEM} />
-      <path className="fill-blue-300" d="M6.6 3.2h10.8l4.1 5.8H2.5z" />
-      <path className="fill-blue-600" d="M8.4 9h7.2L12 20.6z" />
-      <path className="fill-white/70" d="M7.3 4.5h3.2L8.7 7.8H5z" />
+      <Sticker d={GEM} edge="fill-blue-800 stroke-blue-800" face="fill-blue-500 stroke-blue-500">
+        <path className="fill-blue-300" d="M7 3.6h10l4.4 5.5H2.6Z" />
+        <path className="fill-blue-600" d="M8.2 9.1h7.6L12 20.4Z" />
+        <path className={cn("fill-white/75", GLOSS)} d="M8.1 4.8h2.7L9.4 7.7H6.3Z" />
+      </Sticker>
     </Svg>
   );
 }
@@ -94,11 +115,10 @@ export function GemIcon(props: IconProps) {
 export function HeartIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <Border d={HEART} />
-      <path className="fill-red-700" d={HEART} transform={EDGE} />
-      <path className="fill-red-500" d={HEART} />
-      <path className="fill-pink-500" d="M12 20.6s-9-5.4-9-11.6c0-.6.1-1.1.2-1.6 1.6 5.6 8.8 10 8.8 10s7.2-4.4 8.8-10c.1.5.2 1 .2 1.6 0 6.2-9 11.6-9 11.6z" />
-      <ellipse className="fill-white/70" cx="7.6" cy="8" rx="1.4" ry="2.1" transform="rotate(38 7.6 8)" />
+      <Sticker d={HEART} edge="fill-red-700 stroke-red-700" face="fill-red-500 stroke-red-500">
+        <ellipse className={cn("fill-white/70", GLOSS)} cx="7.6" cy="8.2" rx="1.35" ry="2.2" transform="rotate(36 7.6 8.2)" />
+        <circle className={cn("fill-white/70", GLOSS)} cx="9.6" cy="5.9" r="0.75" />
+      </Sticker>
     </Svg>
   );
 }
@@ -106,25 +126,29 @@ export function HeartIcon(props: IconProps) {
 export function BoltIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <Border d={BOLT} />
-      <path className="fill-gold-700" d={BOLT} transform={EDGE} />
-      <path className="fill-gold-500" d={BOLT} />
-      <path className="fill-yellow-300" d="M12.6 4.2 7.4 10.8h3.2z" />
+      <Sticker d={BOLT} edge="fill-gold-700 stroke-gold-700" face="fill-gold-500 stroke-gold-500">
+        <path className="fill-yellow-300" d="M12.9 4.8 7.6 11.4h3.4Z" />
+      </Sticker>
     </Svg>
   );
 }
-/** A rounded star: stars earned. `empty` draws the slot of a star not earned yet. */
+/** A rounded star: stars earned. `empty` draws the slot of a star not earned yet (flat grey, no border). */
 export function StarIcon({ empty = false, ...props }: IconProps & { empty?: boolean }) {
   return (
     <Svg {...props}>
-      {!empty && <path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4 6.3-.9z" fill="#fff" stroke="#fff" strokeWidth={5.4} strokeLinejoin="round" />}
-      <path
-        className={empty ? 'fill-track stroke-track' : 'fill-gold-500 stroke-gold-500'}
-        strokeWidth="2.2"
-        strokeLinejoin="round"
-        d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4 6.3-.9z"
-      />
-      {!empty && <path className="fill-yellow-300" d="M12 5.4l1.6 3.4-3.1.5z" />}
+      {empty ? (
+        <path className="fill-track stroke-track" strokeWidth="2.2" strokeLinejoin="round" d={STAR} />
+      ) : (
+        <g>
+          <g fill="#fff" stroke="#fff" style={{ strokeWidth: 'calc(var(--sticker-border, 0) * 1.19px)', opacity: 'min(var(--sticker-border, 0), 1)' }} strokeLinejoin="round">
+            <path d={STAR} />
+            <path d={STAR} style={LIP_STYLE} />
+          </g>
+          <path d={STAR} style={LIP_STYLE} className="fill-gold-700 stroke-gold-700" strokeWidth="2.2" strokeLinejoin="round" />
+          <path d={STAR} className="fill-gold-500 stroke-gold-500" strokeWidth="2.2" strokeLinejoin="round" />
+          <path className="fill-yellow-300" d="M12 5.4l1.6 3.4-3.1.5Z" />
+        </g>
+      )}
     </Svg>
   );
 }
@@ -133,12 +157,6 @@ export function StarIcon({ empty = false, ...props }: IconProps & { empty?: bool
 
 export type ChestState = 'closed' | 'ready' | 'opening' | 'open';
 
-const RAYS = Array.from({ length: 10 }, (_, i) => {
-  const a = (i / 10) * Math.PI * 2;
-  const r = 34;
-  const p = (d: number) => `${(32 + Math.cos(a + d) * r).toFixed(1)} ${(34 + Math.sin(a + d) * r).toFixed(1)}`;
-  return `M32 34 L${p(-0.15)} L${p(0.15)}Z`;
-});
 const SPARKS = Array.from({ length: 10 }, (_, i) => {
   const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
   const d = i % 2 ? 24 : 32;
@@ -159,18 +177,29 @@ export interface ChestArtProps extends Omit<React.SVGProps<SVGSVGElement>, 'ref'
   fit?: boolean;
 }
 
-/** The chest's flat colours. */
-const CHEST = { wood: '#C9803F', edge: '#A1602A', strap: '#F2C886', lock: '#FFC800', inside: '#5E3414' };
+/** The chest's flat colours (product owner: more colourful): warm orange wood, a lighter lid, the lip below, gold bands, a blue lock with its own lip. */
+const CHEST = { wood: '#E5873C', lid: '#F4A45A', edge: '#B5602A', strap: '#FFC800', lock: '#1CB0F6', lockEdge: '#1590CC', key: '#0B3B5C', inside: '#5E3414', under: '#C46E2E', gold: '#FFC800', goldEdge: '#E0A600' };
+const CHEST_LID = 'M8 32V23a11 11 0 0 1 11-11h26a11 11 0 0 1 11 11v9Z';
+/** The chest's white border, in its 64-unit box: the stat icons' border knob scaled to the chest's grid. */
+const CHEST_BORDER: React.CSSProperties = { strokeWidth: 'calc(var(--sticker-border, 0) * 1.3px)', opacity: 'min(var(--sticker-border, 0), 1)' };
 
-/** The treasure chest: flat wood with tan straps and a gold lock; `ready` wiggles in a slow halo, `opening` bounces the lid in a burst of sparkles. */
+/**
+ * The treasure chest, in the icons' sticker recipe (D-128 icons v2): a white border round it, the body with a darker
+ * lip, a lighter lid, gold bands, a blue lock with its lip and keyhole, one highlight. It stands still (product owner: no
+ * halo, no wiggle). Open, the lid tips straight back (its darker underside showing) over a heap of gold; `opening` lifts
+ * it there with a bounce in a burst of sparkles.
+ */
 export function ChestArt({ state = 'closed', size = 64, muted = false, fit = false, className, ...props }: ChestArtProps) {
   const reduce = useReducedMotion();
   const lifted = state === 'open' || state === 'opening';
-  const lid = lifted ? { y: -9, rotate: -14 } : { y: 0, rotate: 0 };
+  // open, the lid tips straight back (seen from the front it is shorter, its darker underside towards us): no crooked lid
+  const lid = lifted ? { y: -11, scaleY: 0.7 } : { y: 0, scaleY: 1 };
   const lidTransition = reduce ? INSTANT : state === 'opening'
     ? { duration: 0.7, times: [0, 0.35, 0.7, 1], ease: 'easeOut' as const }
     : { type: 'spring' as const, stiffness: 300, damping: 18 };
-  const lidAnimate = state === 'opening' && !reduce ? { y: [0, -17, -6, -9], rotate: [0, -24, -9, -14] } : lid;
+  const lidAnimate = state === 'opening' && !reduce ? { y: [0, -17, -9, -11], scaleY: [1, 0.86, 0.68, 0.7] } : lid;
+  // the lid and its border move together; the border is drawn first so it never cuts across the body
+  const lidMotion = { initial: false as const, animate: lidAnimate, transition: lidTransition, style: { originX: '50%', originY: '100%' } };
   return (
     <svg
       viewBox={fit ? '7 11 50 47' : '-4 -6 72 72'}
@@ -180,43 +209,52 @@ export function ChestArt({ state = 'closed', size = 64, muted = false, fit = fal
       className={cn('shrink-0 overflow-visible', muted && 'opacity-60 grayscale', className)}
       {...props}
     >
-      {(state === 'ready' || state === 'open') && !muted && (
-        <motion.g
-          initial={{ opacity: 0, scale: 0.6 }}
-          animate={reduce ? { opacity: 0.55, scale: 1 } : { opacity: 0.55, scale: 1, rotate: 360 }}
-          transition={reduce ? INSTANT : { opacity: { duration: 0.3 }, scale: { duration: 0.3 }, rotate: { duration: 14, ease: 'linear', repeat: Infinity } }}
-          style={{ originX: '50%', originY: '50%' }}
-        >
-          {/* in dark mode pale rays at half opacity turn olive on the night surface: brighter gold, lit with screen */}
-          {RAYS.map((d) => <path key={d} d={d} className="fill-gold-200 dark:fill-gold-500 dark:mix-blend-screen" />)}
-        </motion.g>
-      )}
-      <motion.g
-        animate={state === 'ready' && !reduce ? { rotate: [0, -7, 7, -5, 5, 0] } : { rotate: 0 }}
-        transition={state === 'ready' && !reduce ? { duration: 0.9, repeat: Infinity, repeatDelay: 1.3, ease: 'easeInOut' } : { duration: 0.2 }}
-        style={{ originX: '50%', originY: '100%' }}
-      >
-        {/* flat and clean (D-128): wood with a darker lip below, two tan straps, a gold lock, one band of light */}
-        {lifted && <rect x="10" y="26" width="44" height="8" rx="3" fill={CHEST.inside} />}
+      <g>
+        {/* the white border round body and lid, behind everything */}
+        <g fill="#fff" stroke="#fff" strokeLinejoin="round" style={CHEST_BORDER}>
+          <rect x="8" y="32" width="48" height="25" rx="5" />
+          <motion.g {...lidMotion}><path d={CHEST_LID} /></motion.g>
+        </g>
+        {lifted && (
+          <>
+            {/* the open box: its dark inside, heaped with gold and a sparkle */}
+            <rect x="10" y="25" width="44" height="9" rx="3" fill={CHEST.inside} />
+            <ellipse cx="32" cy="31" rx="19" ry="5.4" fill={CHEST.goldEdge} />
+            <ellipse cx="32" cy="29.6" rx="17.4" ry="4.6" fill={CHEST.gold} />
+            <circle cx="25" cy="28.4" r="1.4" fill="#fff" opacity={0.8} />
+            <circle cx="37.5" cy="27.8" r="1" fill="#fff" opacity={0.8} />
+          </>
+        )}
         <rect x="8" y="35" width="48" height="22" rx="5" fill={CHEST.edge} />
         <rect x="8" y="32" width="48" height="22" rx="5" fill={CHEST.wood} />
         <rect x="15" y="32" width="5" height="22" fill={CHEST.strap} />
         <rect x="44" y="32" width="5" height="22" fill={CHEST.strap} />
         <rect x="8" y="32" width="48" height="3" fill={CHEST.edge} opacity={0.5} />
         {/* the lid, hinged at its back-left corner */}
-        <motion.g initial={false} animate={lidAnimate} transition={lidTransition} style={{ originX: '0%', originY: '100%' }}>
-          <path d="M8 32V23a11 11 0 0 1 11-11h26a11 11 0 0 1 11 11v9Z" fill={CHEST.wood} />
-          <path d="M15 12.9V32h5V12h-1.2c-1.4 0-2.7.3-3.8.9ZM44 12v20h5V12.9a9 9 0 0 0-3.8-.9Z" fill={CHEST.strap} />
-          <path d="M13 22a7 7 0 0 1 7-6h24a7 7 0 0 1 4 1.3" fill="none" stroke="#fff" strokeOpacity={0.3} strokeWidth={3} strokeLinecap="round" />
+        <motion.g {...lidMotion}>
+          {lifted ? (
+            // tipped back: the lid's darker underside, a lighter rim round it
+            <>
+              <path d={CHEST_LID} fill={CHEST.lid} />
+              <path d="M12 32v-8.6a8 8 0 0 1 8-8h24a8 8 0 0 1 8 8V32Z" fill={CHEST.under} />
+            </>
+          ) : (
+            <>
+              <path d={CHEST_LID} fill={CHEST.lid} />
+              <path d="M15 12.9V32h5V12h-1.2c-1.4 0-2.7.3-3.8.9ZM44 12v20h5V12.9a9 9 0 0 0-3.8-.9Z" fill={CHEST.strap} />
+              <rect x="23" y="15.5" width="15" height="3.4" rx="1.7" fill="#fff" fillOpacity={0.7} className={GLOSS} />
+            </>
+          )}
           {!lifted && (
             <>
+              <rect x="27" y="27.5" width="10" height="12" rx="3" fill={CHEST.lockEdge} />
               <rect x="27" y="26" width="10" height="12" rx="3" fill={CHEST.lock} />
-              <circle cx="32" cy="30.6" r="1.7" fill={CHEST.edge} />
-              <rect x="31.2" y="31" width="1.6" height="4" rx="0.8" fill={CHEST.edge} />
+              <circle cx="32" cy="30.6" r="1.7" fill={CHEST.key} />
+              <rect x="31.2" y="31" width="1.6" height="4" rx="0.8" fill={CHEST.key} />
             </>
           )}
         </motion.g>
-      </motion.g>
+      </g>
       {state === 'opening' && !reduce && (
         <g transform="translate(32 30)">
           {SPARKS.map((s, i) => (
@@ -277,7 +315,6 @@ export function BadgeArt({ tier = 'gold', locked = false, icon, ribbon, size = 6
         <path d={HEX_RIM} className={paint.rim} strokeWidth="7" strokeLinejoin="round" />
         <path d={HEX_FACE} className={paint.face} strokeWidth="5" strokeLinejoin="round" />
         {!locked && <path d={HEX_SHINE} className="fill-white/25" />}
-        {!locked && <Sheen clip={HEX_FACE} width={64} height={64} />}
         {!locked && tier === 'legendary' && (
           <g className="fill-gold-200">
             <path d={SPARK} transform="translate(56 8) scale(.9)" />

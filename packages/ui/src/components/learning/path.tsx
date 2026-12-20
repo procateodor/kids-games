@@ -1,11 +1,11 @@
 import * as React from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion, type Transition } from 'motion/react';
 import { Check, Crown, Dumbbell, Lock, NotebookText, Star, Trophy } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { ChestArt } from './art';
-import { INSTANT, SPRING_SOFT, TONE_FACE, TONE_KEY_SURFACE, TONE_ON_WHITE_KEY, TONE_STROKE, TONE_SURFACE, TONE_TEXT, type Tone } from './tones';
+import { INSTANT, SPRING_POP, SPRING_SOFT, TONE_FACE, TONE_KEY_SURFACE, TONE_ON_WHITE_KEY, TONE_STROKE, TONE_SURFACE, TONE_TEXT, type Tone } from './tones';
 
 /* ---------- PathNode ---------- */
 
@@ -48,6 +48,10 @@ export interface PathNodeProps extends Omit<React.ButtonHTMLAttributes<HTMLButto
   progress?: number;
   /** A completed lesson wears a crown instead of a star. */
   crown?: boolean;
+  /** How the sign arrives when the level becomes done (default `bounce`). */
+  pop?: LevelPop;
+  /** Pop the sign once as the node appears: the level was finished elsewhere (on the play screen) since the path was last shown. */
+  justDone?: boolean;
   /** The speech-tooltip over the current node. */
   startLabel?: string;
   /** What a screen reader hears for each state (Romanian by default). */
@@ -64,13 +68,51 @@ function NodeGlyph({ kind, state, crown }: { kind: PathNodeKind; state: PathNode
   return <Star aria-hidden className="fill-current stroke-[2.25]" />;
 }
 
+/** How a level's sign arrives when the level is done: `spin` (a spring from nothing with a quarter turn), `bounce` (a springy scale only) or `soft` (a short fade and grow). */
+export type LevelPop = 'spin' | 'bounce' | 'soft';
+const LEVEL_POP: Record<LevelPop, { from: { scale: number; rotate?: number; opacity?: number }; transition: Transition }> = {
+  spin: { from: { scale: 0, rotate: -40 }, transition: { ...SPRING_POP, delay: 0.1 } },
+  bounce: { from: { scale: 0.3 }, transition: { type: 'spring', stiffness: 600, damping: 15, delay: 0.1 } },
+  soft: { from: { scale: 0.7, opacity: 0 }, transition: { duration: 0.28, ease: 'easeOut', delay: 0.05 } },
+};
+
+/**
+ * The node's sign, which pops in when the level becomes done (completed or perfect) while the path is on screen: the
+ * moment a child finishes it. Still on first paint and under reduced motion.
+ */
+function GlyphPop({ state, pop: style, onMount = false, children }: { state: PathNodeState; pop: LevelPop; /** Pop once as it appears (a level finished elsewhere). */ onMount?: boolean; children: React.ReactNode }) {
+  const reduce = useReducedMotion();
+  // count the times the level turns done while shown (the "previous props" pattern: no effect, no ref read in render);
+  // a level finished on the play screen starts at one, so it pops as the path appears
+  const [prev, setPrev] = React.useState(state);
+  const [pops, setPops] = React.useState(onMount ? 1 : 0);
+  if (prev !== state) {
+    setPrev(state);
+    if (state === 'completed' || state === 'perfect') setPops((n) => n + 1);
+  }
+  const pop = pops > 0 && !reduce;
+  const look = LEVEL_POP[style];
+  return (
+    <motion.span
+      key={pops}
+      className="relative grid place-items-center"
+      initial={pop ? look.from : false}
+      animate={{ scale: 1, rotate: 0, opacity: 1 }}
+      // on the path's arrival, a beat later than a pop in place, so the child sees it once the page is there
+      transition={pop ? { ...look.transition, delay: pops === 1 && onMount ? 0.45 : (look.transition.delay ?? 0) } : INSTANT}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
 /**
  * A level on the learning path: a round 3D key. Locked is grey with a lock; available wears the unit colour; current
  * bounces gently in a grey ring whose arc of progress is in its colour, under a START bubble; completed keeps the
  * unit colour with a check, perfect is gold with a crown, both with two still bands of light across the face. Chest, boss (bigger, a trophy) and bonus (purple, a dumbbell) nodes share the same states.
  */
 export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(function PathNode(
-  { kind = 'lesson', state, tone = 'brand', label, progress = 0, crown, startLabel = 'Start', stateLabels = RO_PATH_LABELS.states, className, ...props },
+  { kind = 'lesson', state, tone = 'brand', label, progress = 0, crown, pop = 'bounce', justDone = false, startLabel = 'Start', stateLabels = RO_PATH_LABELS.states, className, ...props },
   ref,
 ) {
   const reduce = useReducedMotion();
@@ -113,7 +155,9 @@ export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(funct
             <span className="absolute -inset-y-2 left-[46%] w-[9%] -skew-x-[28deg] bg-white/25" />
           </span>
         )}
-        <NodeGlyph kind={kind} state={state} crown={crown} />
+        <GlyphPop state={state} pop={pop} onMount={justDone && (state === 'completed' || state === 'perfect')}>
+          <NodeGlyph kind={kind} state={state} crown={crown} />
+        </GlyphPop>
       </button>
     );
   }
@@ -251,6 +295,8 @@ export interface PathItem {
   crown?: boolean;
   /** 0..1 for the current node's ring. */
   progress?: number;
+  /** The level became done since the path was last shown: its sign pops in once, as the path appears. */
+  justDone?: boolean;
 }
 export interface LearningPathProps extends React.HTMLAttributes<HTMLDivElement> {
   unit: { eyebrow: React.ReactNode; title: React.ReactNode; tone?: Tone };
@@ -305,10 +351,10 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
           const kind = it.kind ?? 'lesson';
           const index = lessons.indexOf(it) + 1;
           return (
-            <li key={it.id} className={cn('grid place-items-center', it.state === 'current' && 'mt-12')} style={{ translate: `${ZIGZAG[i % ZIGZAG.length] ?? 0}px 0` }}>
+            <li key={it.id} data-path-id={it.id} className={cn('grid place-items-center', it.state === 'current' && 'mt-12')} style={{ translate: `${ZIGZAG[i % ZIGZAG.length] ?? 0}px 0` }}>
               <PopoverPrimitive.Root open={open === it.id} onOpenChange={(o) => setOpen(o ? it.id : null)}>
                 <PopoverPrimitive.Trigger asChild>
-                  <PathNode kind={kind} state={it.state} tone={tone} label={it.title} crown={it.crown} progress={it.progress}
+                  <PathNode kind={kind} state={it.state} tone={tone} label={it.title} crown={it.crown} progress={it.progress} justDone={it.justDone}
                     startLabel={kind === 'chest' ? labels.open : labels.start} stateLabels={labels.states} />
                 </PopoverPrimitive.Trigger>
                 <PopoverPrimitive.Portal>
@@ -316,7 +362,7 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
                     side="bottom"
                     sideOffset={10}
                     collisionPadding={12}
-                    className="z-50 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-90 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
+                    className="z-50 outline-none data-[state=open]:animate-float-in data-[state=closed]:animate-float-out"
                     onOpenAutoFocus={(e) => {
                       // focus the card itself, not its START key (no focus ring on a key nobody pressed yet)
                       e.preventDefault();

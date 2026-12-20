@@ -25,6 +25,7 @@
 @source '../../../../packages/ui/src/components/badge.tsx';
 @source '../../../../packages/ui/src/components/forms/field.tsx';
 @source '../../../../packages/ui/src/components/forms/input.tsx';
+@source '../../../../packages/ui/src/components/forms/radio-group.tsx';
 @source '../../../../packages/ui/src/components/forms/select.tsx';
 @source '../../../../packages/ui/src/components/forms/action-input.tsx';
 @source '../../../../packages/ui/src/components/forms/toggle-group.tsx';
@@ -43,6 +44,7 @@
 @source '../../../../packages/ui/src/components/learning/league.tsx';
 @source '../../../../packages/ui/src/components/learning/rewards.tsx';
 @source '../../../../packages/ui/src/components/learning/art.tsx';
+@source '../../../../packages/ui/src/components/learning/quest-icons.tsx';
 @source '../../../../packages/ui/src/components/learning/tones.ts';
 @source '../../../../packages/ui/src/components/learning/progress-bar.tsx';
 @source '../../../../packages/ui/src/components/learning/stats.tsx';
@@ -51,6 +53,8 @@
 @source '../../../../packages/ui/src/components/learning/reward-dialog.tsx';
 @source '../../../../packages/ui/src/components/overlays/dialog.tsx';
 @source '../../../../packages/ui/src/components/overlays/kbd.tsx';
+@source '../../../../packages/ui/src/components/overlays/command.tsx';
+@source '../../../../packages/ui/src/components/overlays/dropdown-menu.tsx';
 
 /* A page built with the library paints the whole canvas: Landing.tsx sets the attribute while it is on screen, so the
    overscroll and the strip under a short page are its background, not the older screens' cream (unlayered on purpose:

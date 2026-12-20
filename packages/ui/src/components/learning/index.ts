@@ -1,6 +1,7 @@
 // @poiana/ui learning group (D-125): progress, rewards and lesson pieces of the Duolingo-style learning loop.
 export type { Tone } from './tones';
 export * from './art';
+export * from './quest-icons';
 export * from './progress-bar';
 export * from './steps';
 export * from './stats';

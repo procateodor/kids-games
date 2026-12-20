@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
 import { returningVisit } from './support/visit';
 
@@ -40,21 +40,47 @@ test('the filters narrow the games, live in the address, and an empty choice off
   await page.getByRole('radiogroup', { name: 'Vârstă' }).getByRole('radio', { name: '3–6 ani' }).click();
   await expect(page).toHaveURL(/varsta=3-6/);
   await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeVisible();
-  // the domains wait in a drawer behind „Mai multe filtre”
-  await page.getByRole('button', { name: 'Mai multe filtre' }).click();
+  // „Filtre” opens a drawer: the domain, the progress and the way to play; its key says how many games are left
+  await page.getByRole('button', { name: 'Filtre 1' }).click();
   const drawer = page.getByRole('dialog', { name: 'Filtre' });
+  await drawer.getByRole('radiogroup', { name: 'Progres' }).getByRole('radio', { name: 'Neîncepute' }).click();
+  await expect(page).toHaveURL(/stare=neinceput/);
+  await expect(drawer.getByRole('button', { name: 'Arată 1 joc' })).toBeVisible();
   await drawer.getByRole('radiogroup', { name: 'Domeniu' }).getByRole('radio', { name: 'Matematică' }).click();
   await expect(page).toHaveURL(/domeniu=matematica/);
+  await expect(drawer.getByRole('button', { name: 'Arată 0 jocuri' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
-  await drawer.getByRole('button', { name: 'Arată jocurile' }).click();
+  await drawer.getByRole('button', { name: 'Arată 0 jocuri' }).click();
   await expect(drawer).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Mai multe filtre 1' })).toBeVisible();
-  await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeHidden();
+  // the badge counts every filter on (the age, the progress, the domain)
+  await expect(page.getByRole('button', { name: 'Filtre 3' })).toBeVisible();
   await expect(list.getByRole('heading', { name: 'Încă nu avem un joc aici' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await list.getByRole('button', { name: 'Șterge filtrele' }).click();
   await expect(page).toHaveURL(/\/jocuri\/$/);
   await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeVisible();
+  // „Șterge tot” at the drawer's top clears every filter too
+  await page.getByRole('radiogroup', { name: 'Vârstă' }).getByRole('radio', { name: '7–10 ani' }).click();
+  await page.getByRole('button', { name: 'Filtre 1' }).click();
+  await drawer.getByRole('button', { name: 'Șterge tot' }).click();
+  await expect(page).toHaveURL(/\/jocuri\/$/);
+});
+
+test('the bar’s search opens the palette on every page, finds a game without its diacritics and goes to it', async ({ page }) => {
+  await page.goto('/jocuri/');
+  await page.getByRole('button', { name: 'Caută' }).click();
+  const palette = page.getByRole('dialog', { name: 'Caută și mergi' });
+  await expect(palette).toBeVisible();
+  await palette.getByRole('combobox').fill('sarpe');
+  await expect(palette.getByRole('option').first()).toHaveAccessibleName(/Șarpele/);
+  expect(await axe(page)).toEqual([]);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/jocuri\/sarpele\/$/);
+  // ⌘K / Ctrl K opens it too, and again closes it
+  await page.keyboard.press('ControlOrMeta+k');
+  await expect(palette).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+k');
+  await expect(palette).toBeHidden();
 });
 
 test('the tabs in the bar lead to the league and to the quests, each a page of its own', async ({ page }) => {
@@ -111,4 +137,30 @@ test('a claimed quest chest opens a dialog that says what it held', async ({ pag
   await dialog.getByRole('button', { name: 'Continuă' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText('Primit').first()).toBeVisible();
+});
+
+/** Moves inside the app without a reload (as a child's taps do), so the page keeps what it last showed. */
+const goInApp = (page: Page, to: string) =>
+  page.evaluate((url) => { history.pushState({}, '', url); dispatchEvent(new PopStateEvent('popstate')); }, to);
+
+test('a level won on the play screen pops its sign in the middle of the screen when the path comes back', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the bot plays a whole level (~30 s): once is enough');
+  test.setTimeout(150_000);
+  await page.goto('/jocuri/sarpele/');
+  await expect(page.locator('[data-slot=path-node]').first()).toBeVisible();
+  // the play screen, the bot steering (`?bot=1`, a dev-tools build: the end-to-end build is one)
+  await goInApp(page, '/joaca/sarpele/nivel/u1-1?bot=1');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
+  await goInApp(page, '/jocuri/sarpele/');
+  const done = page.locator('[data-path-id=u1-1] [data-slot=path-node]');
+  await expect(done).toHaveAttribute('data-node-state', /completed|perfect/);
+  // its sign starts small, then springs to size
+  const scale = () => done.locator(':scope > span.grid').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+  expect(await scale()).toBeLessThan(0.5);
+  await expect.poll(scale, { timeout: 3000 }).toBeGreaterThan(0.98);
+  // and it was brought to the middle of the screen to be seen
+  const box = await done.boundingBox();
+  expect(box!.y).toBeGreaterThan(100);
+  expect(box!.y + box!.height).toBeLessThan(700);
 });

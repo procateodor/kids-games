@@ -2,7 +2,7 @@
 export { Label, Field, Fieldset, FieldDescription, FieldMessage, useFieldContext, useFieldControl } from './field';
 export type { LabelProps, FieldProps, FieldsetProps, FieldContextValue } from './field';
 export { Input, PasswordInput, SearchInput, InputButton, StatusIcon, fieldShellVariants, fieldStatus } from './input';
-export type { InputProps, PasswordInputProps, FieldStatus } from './input';
+export type { InputProps, PasswordInputProps, SearchInputProps, FieldStatus } from './input';
 export { InputWithAction } from './input-action';
 export type { InputWithActionProps } from './input-action';
 export { ActionInput } from './action-input';

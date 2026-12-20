@@ -13,13 +13,16 @@ export const PopoverAnchor = PopoverPrimitive.Anchor;
 export const PopoverClose = PopoverPrimitive.Close;
 
 /** The floating card's look, shared with HoverCard. */
+/** How far the arrow keeps from the card's edges: the card's corner radius (24 px), so it never sits on the curve. */
+export const ARROW_CLEAR = 24;
+
 export const floatingCardClass = 'z-50 w-72 rounded-2xl border-2 border-border bg-card p-4 text-small text-foreground outline-none';
 
 /** An arrow that continues the card's hairline (it overlaps the border by 2 px so the two read as one shape). */
 export function FloatingArrow({ as: Arrow, className }: { as: React.ElementType; className?: string }) {
   return (
     <Arrow asChild width={22} height={11}>
-      <svg viewBox="0 0 22 11" className="-mt-[2px] block overflow-visible" aria-hidden>
+      <svg viewBox="0 0 22 11" data-slot="floating-arrow" className="-mt-[2px] block overflow-visible" aria-hidden>
         <path d="M0 0 L11 11 L22 0" className={cn('fill-card stroke-border', className)} strokeWidth={2} strokeLinejoin="round" />
       </svg>
     </Arrow>
@@ -59,11 +62,11 @@ export interface PopoverContentProps extends React.ComponentPropsWithoutRef<type
 }
 
 export const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(function PopoverContent(
-  { className, sideOffset = 8, arrow = true, arrowClassName, portal = true, children, ...props },
+  { className, sideOffset = 8, arrowPadding = ARROW_CLEAR, arrow = true, arrowClassName, portal = true, children, ...props },
   ref,
 ) {
   const content = (
-    <PopoverPrimitive.Content ref={ref} data-slot="popover-content" sideOffset={sideOffset}
+    <PopoverPrimitive.Content ref={ref} data-slot="popover-content" sideOffset={sideOffset} arrowPadding={arrowPadding}
       className={cn(floatingCardClass, floatingMotion, className)} {...props}>
       {children}
       {arrow && <FloatingArrow as={PopoverPrimitive.Arrow} className={arrowClassName} />}

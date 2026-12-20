@@ -10,9 +10,9 @@ test('the settings sheet leads to the gate, which has no text field and says wha
   await page.getByRole('button', { name: /Setări/ }).click();
   // Doc 13 Phase 14 §13: nothing reachable before the gate mentions an account.
   const ACCOUNT_WORDS = /\b(cont|contul|conturi|conturile|autentificare|e-mail|parol[aă])\b/i;
-  await expect(page.getByRole('dialog')).toBeVisible();
-  expect(await page.getByRole('dialog').innerText()).not.toMatch(ACCOUNT_WORDS);
-  await page.getByRole('button', { name: 'Pentru adulți' }).click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  expect(await page.getByRole('menu').innerText()).not.toMatch(ACCOUNT_WORDS);
+  await page.getByRole('menuitem', { name: 'Pentru adulți' }).click();
   await expect(page).toHaveURL(/\/cont$/);
   await expect(page.getByTestId('adult-gate')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);

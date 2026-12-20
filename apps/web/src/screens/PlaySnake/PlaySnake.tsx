@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Flame, Heart, Target, Trophy, Zap } from 'lucide-react';
-import { Button, GemIcon, HeartIcon, cn } from '@poiana/ui';
+import { ArrowLeft } from 'lucide-react';
+import { BoltIcon, Button, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { SNAKE_GAME_ID, SNAKE_LEVELS, SnakeGame, type SnakeOutcome } from '@/games/snake';
 import {
@@ -15,6 +15,7 @@ import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
 import { SNAKE_PATH, SNAKE_LAYOUT, isDifficulty, playEndlessPath, playLevelPath } from '@/screens/Games/snake';
+import { DEV_TOOLS } from '@/platform/devTools';
 import '@/design/ui.css';
 
 /*
@@ -70,6 +71,8 @@ function PlayScreen({ levelId, difficulty }: { levelId?: string; difficulty?: st
           onBack={() => navigate(SNAKE_PATH)} />
       ) : (
         <SnakeGame
+          // `?bot=1` lets the built-in bot steer, in a dev-tools build only (as `?fps=1`): to see a whole run end to end
+          autopilot={DEV_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('bot') === '1'}
           mode={mode}
           levelId={level?.id}
           difficulty={isDifficulty(difficulty) ? difficulty : undefined}
@@ -100,15 +103,16 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
   }, [summary, onGone]);
   const chips: Array<{ key: string; icon: React.ReactNode; text: string; tone: string }> = [];
   if (summary) {
-    if (summary.xp.total > 0) chips.push({ key: 'xp', icon: <Zap />, text: s.xp(summary.xp.total), tone: 'bg-gold-500 text-gold-800' });
-    if (summary.streak.extended) chips.push({ key: 'streak', icon: <Flame />, text: s.streak(summary.streak.current), tone: 'bg-orange-500 text-white' });
-    if (summary.xp.dailyGoalReached) chips.push({ key: 'goal', icon: <Target />, text: s.goal, tone: 'bg-green-500 text-white' });
-    if (summary.hearts.gained > 0) chips.push({ key: 'heart', icon: <Heart />, text: s.heart, tone: 'bg-red-500 text-white' });
-    for (const q of summary.quests.filter((q) => q.completed)) chips.push({ key: `q-${q.id}`, icon: <Target />, text: s.quest, tone: 'bg-blue-500 text-white' });
-    for (const a of summary.achievements) chips.push({ key: `a-${a.id}`, icon: <Trophy />, text: `${s.achievement}: ${g.achievement[a.id as AchievementId].name}`, tone: 'bg-purple-500 text-white' });
+    if (summary.xp.total > 0) chips.push({ key: 'xp', icon: <BoltIcon />, text: s.xp(summary.xp.total), tone: 'bg-gold-500 text-gold-800' });
+    if (summary.streak.extended) chips.push({ key: 'streak', icon: <FlameIcon />, text: s.streak(summary.streak.current), tone: 'bg-orange-500 text-white' });
+    if (summary.xp.dailyGoalReached) chips.push({ key: 'goal', icon: <TargetIcon />, text: s.goal, tone: 'bg-green-500 text-white' });
+    if (summary.hearts.gained > 0) chips.push({ key: 'heart', icon: <HeartIcon />, text: s.heart, tone: 'bg-red-500 text-white' });
+    for (const q of summary.quests.filter((q) => q.completed)) chips.push({ key: `q-${q.id}`, icon: <ChestArt fit size={22} />, text: s.quest, tone: 'bg-blue-500 text-white' });
+    for (const a of summary.achievements) chips.push({ key: `a-${a.id}`, icon: <TrophyIcon />, text: `${s.achievement}: ${g.achievement[a.id as AchievementId].name}`, tone: 'bg-purple-500 text-white' });
   }
+  // under the game's top bar, never over its name, score or keys
   return (
-    <div aria-live="polite" className="pointer-events-none absolute inset-x-0 top-3 z-40 flex flex-wrap justify-center gap-2 px-3">
+    <div aria-live="polite" className="pointer-events-none absolute inset-x-0 top-24 z-40 flex flex-wrap justify-center gap-2 px-3">
       <AnimatePresence>
         {chips.map((c, i) => (
           <motion.span
@@ -116,7 +120,7 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
             initial={{ opacity: 0, y: -16, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1, transition: { delay: 0.25 + i * 0.12, type: 'spring', stiffness: 420, damping: 22 } }}
             exit={{ opacity: 0, y: -12, transition: { duration: 0.2 } }}
-            className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-small font-extrabold shadow-md [&_svg]:size-4 [&_svg]:stroke-[3]', c.tone)}
+            className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-small font-extrabold shadow-md [&_svg]:size-5', STICKER_BORDER, c.tone)}
           >
             {c.icon}{c.text}
           </motion.span>

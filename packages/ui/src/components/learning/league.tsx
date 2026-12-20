@@ -3,7 +3,6 @@ import { motion, useReducedMotion } from 'motion/react';
 import { ArrowBigDown, ArrowBigUp } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { SPRING_POP } from './tones';
-import { Sheen } from './art';
 
 /*
  * The weekly league (D-128): a tier emblem and the table of the week, with a promotion zone at the top and a demotion
@@ -74,24 +73,20 @@ export interface LeagueEmblemProps extends React.SVGAttributes<SVGSVGElement> {
   tier: LeagueTier;
   size?: number;
   /**
-   * `current`: the league the child is in, in its own outline with its sign (and now and then a light across it);
+   * `current`: the league the child is in, in its own outline with its sign;
    * `plain`: a league passed, a plain shield in its colours; `locked`: a league ahead, a grey shield with a keyhole.
    */
   look?: 'current' | 'plain' | 'locked';
   /** @deprecated use `look="locked"`. */
   locked?: boolean;
-  /** A band of light crosses the current emblem now and then (not when motion is reduced). */
-  shine?: boolean;
-  /** Staggers the shine of emblems shown side by side (seconds). */
-  shineDelay?: number;
 }
 
 /**
  * A league's emblem (original art, D-128): soft and flat. Every corner is rounded (thick round joins), a ring a shade
- * lighter than the face, a darker lip below (it stands up off the page), one wide soft band of light, and in the
- * current league its sign in a deeper shade of the face.
+ * lighter than the face, a darker lip below (it stands up off the page), two still bands of light across the face
+ * (as a level done has; nothing moves), and in the current league its sign in a deeper shade of the face.
  */
-export function LeagueEmblem({ tier, size = 56, look: lookProp, locked = false, shine = true, shineDelay = 0, className, ...props }: LeagueEmblemProps) {
+export function LeagueEmblem({ tier, size = 56, look: lookProp, locked = false, className, ...props }: LeagueEmblemProps) {
   const look = lookProp ?? (locked ? 'locked' : 'current');
   const art = look === 'locked' ? LOCKED_ART : TIER_ART[tier];
   const shape = look === 'current' ? TIER_SHAPE[tier] : SHIELD;
@@ -106,13 +101,13 @@ export function LeagueEmblem({ tier, size = 56, look: lookProp, locked = false, 
         <path d={shape} fill={art.ring} stroke={art.ring} strokeWidth={6} />
         <path d={shape} transform={INSET} fill={art.face} stroke={art.face} strokeWidth={4} />
       </g>
-      {/* one wide, soft band of light across */}
-      <g clipPath={`url(#${face})`} fill="#fff">
-        <path d="M-10 60 58-8h16L-10 76Z" opacity={0.18} />
+      {/* two still bands of light across the face (a wide one and a thin one), as on a level done */}
+      <g clipPath={`url(#${face})`} fill="#fff" opacity={look === 'locked' ? 0.1 : 0.25}>
+        <path d="M-6 56 52-2h14L8 70Z" />
+        <path d="M14 66 70 10h6L20 72Z" />
       </g>
       {look === 'locked' && <path d={KEYHOLE} fill={art.sign} opacity={0.45} />}
       {look === 'current' && <g fill={art.sign} color={art.sign}>{TIER_SIGN[tier]}</g>}
-      {look === 'current' && shine && <Sheen clip={shape} width={64} height={72} delay={shineDelay} />}
     </svg>
   );
 }
@@ -127,36 +122,18 @@ export interface LeagueLadderProps extends React.HTMLAttributes<HTMLDivElement> 
 }
 
 /**
- * The leagues in a row, as the league page opens: they pop in one after another, the child's own last, bigger, with a
- * bounce, and it keeps floating gently (a light crossing it now and then). Still when motion is reduced.
+ * The leagues in a row: those passed plain, the child's own bigger in its outline with its sign, those ahead locked.
+ * Still, and all there from the start (product owner: no pop-in, no floating).
  */
 export function LeagueLadder({ tiers, current, size = 40, className, ...props }: LeagueLadderProps) {
-  const reduce = useReducedMotion();
   const at = tiers.indexOf(current);
   return (
     <div data-slot="league-ladder" className={cn('flex items-center justify-center gap-1.5 sm:gap-3', className)} {...props}>
-      {tiers.map((tier, i) => {
-        const here = i === at;
-        const emblem = (
-          <LeagueEmblem tier={tier} size={here ? Math.round(size * 1.5) : size} look={here ? 'current' : i < at ? 'plain' : 'locked'} shineDelay={1} />
-        );
-        if (reduce) return <span key={tier} className="inline-grid">{emblem}</span>;
-        // the child's league arrives after the rest
-        const delay = here ? 0.08 * tiers.length : 0.06 * (i < at ? i : i - 1);
-        return (
-          <motion.span key={tier} className="inline-grid"
-            initial={{ scale: 0.3, opacity: 0, y: 10 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            transition={{ ...SPRING_POP, delay }}>
-            {here ? (
-              <motion.span className="inline-grid" animate={{ y: [0, -4, 0] }}
-                transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut', delay: delay + 0.6 }}>
-                {emblem}
-              </motion.span>
-            ) : emblem}
-          </motion.span>
-        );
-      })}
+      {tiers.map((tier, i) => (
+        <span key={tier} className="inline-grid">
+          <LeagueEmblem tier={tier} size={i === at ? Math.round(size * 1.5) : size} look={i === at ? 'current' : i < at ? 'plain' : 'locked'} />
+        </span>
+      ))}
     </div>
   );
 }
@@ -186,28 +163,36 @@ export interface LeagueTableProps extends Omit<React.HTMLAttributes<HTMLDivEleme
 }
 
 const AVATAR_TONES = ['bg-green-500', 'bg-blue-500', 'bg-orange-500', 'bg-purple-500', 'bg-red-500', 'bg-gold-500'];
-/** The first three places' medals: face, rim and number. */
-/** Each medal's flat colours: its ribbon, a lighter ring, the face, the lip below, and the number. */
+/** Each medal's flat colours: its ribbon (and the ribbon's far, darker side), a lighter ring, the face, the lip below, the number. */
 const MEDAL = [
-  { ribbon: '#FF9600', ring: '#FFDC45', face: '#FFC800', edge: '#E0A600', ink: '#8A5A00' },
-  { ribbon: '#8FA3B8', ring: '#E6ECF2', face: '#CBD5DF', edge: '#A7B6C4', ink: '#4F5B69' },
-  { ribbon: '#B5632B', ring: '#F2B886', face: '#E09A5E', edge: '#B87640', ink: '#6B3613' },
+  { ribbon: '#FF4B4B', ribbonDark: '#D93636', ring: '#FFDC45', face: '#FFC800', edge: '#E0A600', ink: '#8A5A00' },
+  { ribbon: '#1CB0F6', ribbonDark: '#1590CC', ring: '#EEF2F6', face: '#CBD5DF', edge: '#A7B6C4', ink: '#4F5B69' },
+  { ribbon: '#58CC02', ribbonDark: '#46A302', ring: '#F2B886', face: '#E09A5E', edge: '#B87640', ink: '#6B3613' },
 ];
 
 /**
- * A medal for the first three places (original art, D-128): flat and round, two soft ribbon tails, a lighter ring
- * round the face, a darker lip below it and the place in the medal's deep shade (its number for screen readers is the
- * row's own).
+ * A medal for the first three places (original art, D-128): a coin on a ribbon. Two wide ribbon tails with notched
+ * ends (the far one a shade darker), a lighter ring round the face, a darker lip below, two still bands of light
+ * across the face, and the place in the medal's deep shade (its number for screen readers is the row's own).
  */
 function Medal({ place }: { place: number }) {
   const m = MEDAL[place - 1]!;
+  const clip = `medal-${React.useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
-    <svg viewBox="0 0 32 38" aria-hidden className="h-11 w-10 shrink-0">
-      <path d="M12 22 9.5 33.5M20 22l2.5 11.5" stroke={m.ribbon} strokeWidth={6} strokeLinecap="round" />
-      <circle cx="16" cy="16.5" r="12" fill={m.edge} />
-      <circle cx="16" cy="14.5" r="12" fill={m.ring} />
-      <circle cx="16" cy="14.5" r="9" fill={m.face} />
-      <text x="16" y="19" textAnchor="middle" fontSize="12.5" fontWeight="900" fill={m.ink}>{place}</text>
+    <svg viewBox="0 0 36 42" aria-hidden className="h-11 w-[38px] shrink-0">
+      <defs><clipPath id={clip}><circle cx="18" cy="15.5" r="9.6" /></clipPath></defs>
+      <g strokeLinejoin="round" strokeWidth={1.4}>
+        <path d="M21.5 23 25.6 39.6l-3.4-2.2-3 2.9-3.7-15.4Z" fill={m.ribbonDark} stroke={m.ribbonDark} />
+        <path d="M14.5 23 10.4 39.6l3.4-2.2 3 2.9 3.7-15.4Z" fill={m.ribbon} stroke={m.ribbon} />
+      </g>
+      <circle cx="18" cy="17" r="13" fill={m.edge} />
+      <circle cx="18" cy="15.5" r="13" fill={m.ring} />
+      <circle cx="18" cy="15.5" r="9.6" fill={m.face} />
+      <g clipPath={`url(#${clip})`} fill="#fff" opacity={0.3}>
+        <path d="M4 22 20 2h6L10 26Z" />
+        <path d="M14 28 30 8h2.5L16.5 30Z" />
+      </g>
+      <text x="18" y="20" textAnchor="middle" fontSize="13" fontWeight="900" fill={m.ink}>{place}</text>
     </svg>
   );
 }

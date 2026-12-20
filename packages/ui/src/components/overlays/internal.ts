@@ -22,13 +22,14 @@ export function useMediaQuery(query: string): boolean {
   return React.useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false);
 }
 
-/** The entrance shared by floating surfaces (popover, menu, hover card, tooltip): a springy zoom from the trigger side. */
+/**
+ * The entrance shared by floating surfaces (popover, menu, hover card, tooltip): a short fade in place, the arrow with
+ * it from the first frame (product owner: a zoom or a slide carried the arrow sideways while the card grew).
+ */
 export const floatingMotion =
-  'origin-(--radix-popper-transform-origin) data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-90 data-[state=open]:duration-200 data-[state=open]:ease-spring ' +
-  'data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-90 data-[state=delayed-open]:duration-200 data-[state=delayed-open]:ease-spring ' +
-  'data-[state=instant-open]:animate-in data-[state=instant-open]:fade-in-0 data-[state=instant-open]:zoom-in-90 data-[state=instant-open]:duration-200 data-[state=instant-open]:ease-spring ' +
-  'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-100 data-[state=closed]:ease-out ' +
-  'data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2';
+  // opacity only (`float-in` / `float-out` in poiana.css): the shared `animate-in` also runs a transform, which put the
+  // card on its own layer while it played and snapped the arrow by a pixel or two when it ended
+  'data-[state=open]:animate-float-in data-[state=delayed-open]:animate-float-in data-[state=instant-open]:animate-float-in data-[state=closed]:animate-float-out';
 
 /** The round close key shared by dialogs, sheets, alerts and toasts: quiet, 44 px, grey X. */
 export const closeKeyClass =

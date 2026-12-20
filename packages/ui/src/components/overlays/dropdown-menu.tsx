@@ -3,7 +3,8 @@ import { DropdownMenu as MenuPrimitive } from 'radix-ui';
 import { Check, ChevronRight } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { checkboxBoxVariants } from '../forms/checkbox';
-import { floatingMotion } from './internal';
+import { composeRefs, floatingMotion, useMediaQuery } from './internal';
+import { ARROW_CLEAR, FloatingArrow } from './popover';
 
 /**
  * DropdownMenu (D-125): a list of actions under a trigger (a profile's menu, a game card's "more"). Roomy 44 px rows
@@ -48,18 +49,23 @@ export interface DropdownMenuContentProps extends React.ComponentPropsWithoutRef
   portal?: boolean;
   /** Move focus into the menu when it opens (default true); false for a menu shown open in a preview. */
   focusOnOpen?: boolean;
+  /** Point at the trigger with the floating cards' arrow (default false), for a menu that stands for a card (Settings). */
+  arrow?: boolean;
 }
 
 /** Radix keeps `onOpenAutoFocus` off the menu's public props but honours it; this is how a preview opts out. */
 const noOpenFocus = { onOpenAutoFocus: (e: Event) => e.preventDefault() } as Record<string, unknown>;
 
 export const DropdownMenuContent = React.forwardRef<HTMLDivElement, DropdownMenuContentProps>(function DropdownMenuContent(
-  { className, sideOffset = 8, portal = true, focusOnOpen = true, ...props },
+  { className, sideOffset = 8, portal = true, focusOnOpen = true, arrow = false, children, ...props },
   ref,
 ) {
   const content = (
-    <MenuPrimitive.Content ref={ref} data-slot="dropdown-menu-content" sideOffset={sideOffset} className={cn(surface, floatingMotion, className)}
-      {...(focusOnOpen ? undefined : noOpenFocus)} {...props} />
+    <MenuPrimitive.Content ref={ref} data-slot="dropdown-menu-content" sideOffset={sideOffset} arrowPadding={arrow ? ARROW_CLEAR : undefined}
+      className={cn(surface, floatingMotion, arrow && 'overflow-visible', className)} {...(focusOnOpen ? undefined : noOpenFocus)} {...props}>
+      {children}
+      {arrow && <FloatingArrow as={MenuPrimitive.Arrow} />}
+    </MenuPrimitive.Content>
   );
   return portal ? <MenuPrimitive.Portal>{content}</MenuPrimitive.Portal> : content;
 });
@@ -173,11 +179,28 @@ export const DropdownMenuSubTrigger = React.forwardRef<HTMLDivElement, React.Com
   },
 );
 
+/** How much of the parent menu stays in sight beside a sub-menu stacked over it on a phone. */
+const STACK_PEEK = 12;
+
+/**
+ * A sub-menu opens beside its row; on a phone, where there is no room beside, it stacks over its parent menu (inset by
+ * a sliver, from the row down), so it never runs off the screen. Radix keeps `side` off sub-menus, so this moves it
+ * back over the parent with a negative offset measured from the parent menu, found through the row that opened it.
+ */
 export const DropdownMenuSubContent = React.forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<typeof MenuPrimitive.SubContent>>(
-  function DropdownMenuSubContent({ className, ...props }, ref) {
+  function DropdownMenuSubContent({ className, sideOffset, ...props }, ref) {
+    const narrow = useMediaQuery('(max-width: 639px)');
+    const [stack, setStack] = React.useState<number>();
+    const measure = React.useCallback((node: HTMLDivElement | null) => {
+      if (!node || !narrow) return;
+      const row = document.getElementById(node.getAttribute('aria-labelledby') ?? '');
+      const parent = row?.closest<HTMLElement>('[role=menu]');
+      if (parent) setStack(-(parent.offsetWidth - STACK_PEEK));
+    }, [narrow]);
     return (
       <MenuPrimitive.Portal>
-        <MenuPrimitive.SubContent ref={ref} data-slot="dropdown-menu-sub-content" className={cn(surface, floatingMotion, 'min-w-44', className)} {...props} />
+        <MenuPrimitive.SubContent ref={composeRefs(ref, measure)} data-slot="dropdown-menu-sub-content" sideOffset={narrow ? (stack ?? sideOffset) : sideOffset}
+          className={cn(surface, floatingMotion, 'min-w-44 max-w-[calc(100vw-1rem)]', className)} {...props} />
       </MenuPrimitive.Portal>
     );
   },

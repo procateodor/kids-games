@@ -2,9 +2,9 @@ import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type Reac
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useInView } from 'motion/react';
-import { ArrowDown, Moon, Play, Settings, ShieldCheck, Sparkles, Sticker, Sun, WifiOff } from 'lucide-react';
+import { ArrowDown, Moon, Play, Search, Settings, ShieldCheck, Sparkles, Sticker, Sun, WifiOff } from 'lucide-react';
 import {
-  Button, Character, SegmentedControl, SegmentedControlItem, SpeechBubble, THEMES, cn, type Pose,
+  Button, Character, Kbd, KbdGroup, SegmentedControl, SegmentedControlItem, SpeechBubble, cn, type Pose,
 } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -16,15 +16,16 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { SkipLink } from '@/ui/SkipLink';
 import { OfflineBadge } from '@/ui/OfflineBadge';
 import { SyncBadgeSlot } from '@/ui/SyncBadgeSlot';
+import { openCommands } from '@/ui/commands/CommandHost';
 import { Logo } from './Logo';
-import { Swatches } from './Swatches';
 import { Apple, Beads, Carrot, Island, NumberBlock, Sky, StarToy, Stone, Syllable } from './art';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import '@/design/ui.css';
 
 const Below = lazy(() => import('./Below'));
-const ThemePicker = lazy(() => import('./ThemePicker'));
-const SettingsSheet = lazy(() => import('./Settings'));
+const loadSettings = () => import('./Settings');
+const SettingsMenu = lazy(loadSettings);
+const preloadSettings = () => { void loadSettings(); };
 const Footer = lazy(() => import('./Below').then((m) => ({ default: m.Footer })));
 
 /*
@@ -70,7 +71,7 @@ export function Landing() {
   );
 }
 
-/* ---------- the bar: logo, the main places, language, light or dark, motion ---------- */
+/* ---------- the bar: logo, the main places, the search, language, light or dark, settings ---------- */
 
 // The album and progress pages are being rebuilt with the games: until they return, their links lead to the games page.
 /** The bar's tabs (D-128): the games (and each game's page), the week's league and today's quests, each a page. */
@@ -98,7 +99,14 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
     swap.current = window.setTimeout(() => { set('locale', l as Locale); void changeLocale(l as Locale); }, still ? 0 : 220);
   };
   // `?diag=1` opens Settings with the diagnostics panel (doc 11 §D.4), as the shell's header did.
-  const [settingsOpen, setSettingsOpen] = useState(() => typeof location !== 'undefined' && new URLSearchParams(location.search).get('diag') === '1');
+  // the menu's code (Radix's menus, D-102 budgets) comes in on the gear's first press; from then on the gear is its trigger
+  const [settings, setSettings] = useState(() => typeof location !== 'undefined' && new URLSearchParams(location.search).get('diag') === '1');
+  const gear = (
+    <Button variant="quiet" size="icon-sm" data-testid="header-settings" aria-label={t('header.settings')}
+      onPointerEnter={preloadSettings} onFocus={preloadSettings} onClick={settings ? undefined : () => setSettings(true)}>
+      <Settings />
+    </Button>
+  );
   return (
     <header data-landing-header className="bg-background">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:px-5">
@@ -116,7 +124,7 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
         <div className="ml-auto flex items-center gap-2" data-og-hide="keep">
           <OfflineBadge />
           <SyncBadgeSlot />
-          <Suspense fallback={<PickerSpot />}><ThemePicker /></Suspense>
+          <SearchField />
           <SegmentedControl size="sm" value={picked} onValueChange={chooseLocale} aria-label={t('common:language.label')}>
             <SegmentedControlItem value="ro" lang="ro" aria-label={t('common:language.ro')}>RO</SegmentedControlItem>
             <SegmentedControlItem value="en" lang="en" aria-label={t('common:language.en')}>EN</SegmentedControlItem>
@@ -126,24 +134,28 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
             onClick={() => set('theme', dark ? 'light' : 'dark')}>
             {dark ? <Sun /> : <Moon />}
           </Button>
-          <Button variant="quiet" size="icon-sm" data-testid="header-settings" aria-label={t('header.settings')} onClick={() => setSettingsOpen(true)}>
-            <Settings />
-          </Button>
+          {/* the settings are a menu under the gear with nested menus (product owner) */}
+          {settings ? <Suspense fallback={gear}><SettingsMenu gear={gear} startOpen /></Suspense> : gear}
         </div>
       </div>
-      {settingsOpen && <Suspense fallback={null}><SettingsSheet open onClose={() => setSettingsOpen(false)} /></Suspense>}
     </header>
   );
 }
 
-/** The theme picker's place while its chunk loads: the button's look, still. */
-function PickerSpot() {
-  const brand = useSettings((s) => s.brand);
-  const theme = THEMES.find((th) => th.id === brand) ?? THEMES[0];
+/**
+ * The global search (D-128, product owner): a field-like key in the bar that opens the command palette (Ctrl K, ⌘K on
+ * a Mac, does the same anywhere). From 1280 px it reads „Caută” with the keys; below, only the magnifier (the tabs need the room).
+ */
+function SearchField() {
+  const { t } = useTranslation('shell');
+  const [mac] = useState(() => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
   return (
-    <span aria-hidden className="inline-flex h-(--control-sm) items-center gap-2 rounded-lg border-2 border-b-4 border-border-strong bg-input px-3 text-small font-bold">
-      <Swatches colors={theme.swatches} /><span className="max-sm:hidden">{theme.name}</span>
-    </span>
+    <button type="button" onClick={openCommands} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"
+      className="flex h-(--control-sm) shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 border-border-strong bg-input px-3 text-small font-bold text-muted-foreground outline-offset-2 transition-colors hover:border-subtle max-xl:w-11 max-xl:justify-center max-xl:px-0 xl:w-52 [&_svg]:size-4">
+      <Search aria-hidden className="shrink-0 stroke-[2.75]" />
+      <span className="max-xl:sr-only">{t('commands.button')}</span>
+      <KbdGroup aria-hidden className="ml-auto max-xl:hidden [@media(pointer:coarse)]:hidden"><Kbd>{mac ? '⌘' : 'Ctrl'}</Kbd><Kbd>K</Kbd></KbdGroup>
+    </button>
   );
 }
 

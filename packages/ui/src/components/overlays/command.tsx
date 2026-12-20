@@ -94,7 +94,7 @@ export const CommandItem = React.forwardRef<React.ElementRef<typeof CommandPrimi
       <CommandPrimitive.Item ref={itemRef} data-slot="command-item"
         className={cn(
           'relative flex min-h-12 cursor-pointer select-none items-center gap-3 rounded-xl border-2 border-transparent px-3 text-small font-bold outline-none transition-colors duration-100',
-          'data-[selected=true]:border-blue-300 data-[selected=true]:bg-info-soft data-[selected=true]:text-heading data-[selected=true]:[&_svg]:text-link dark:data-[selected=true]:border-blue-600',
+          'data-[selected=true]:border-blue-300 data-[selected=true]:bg-info-soft data-[selected=true]:text-heading data-[selected=true]:[&>svg]:text-link dark:data-[selected=true]:border-blue-600',
           'data-[disabled=true]:pointer-events-none data-[disabled=true]:text-disabled-foreground',
           '[&_svg]:pointer-events-none [&_svg]:size-5 [&_svg]:shrink-0',
           className,

@@ -2,8 +2,8 @@ import * as React from 'react';
 import { AnimatePresence, animate, motion, useAnimate, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { Check } from 'lucide-react';
 import { cn } from '../../lib/cn';
-import { BoltIcon, FlameIcon, GemIcon, HeartIcon, StarIcon } from './art';
-import { INSTANT, SPRING_POP } from './tones';
+import { BoltIcon, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, StarIcon } from './art';
+import { SPRING_POP } from './tones';
 
 /* ---------- StatPill ---------- */
 
@@ -91,7 +91,8 @@ export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive
     <span
       data-slot="stat-pill"
       className={cn(
-        'relative inline-flex shrink-0 items-center font-black tabular-nums leading-none',
+        // a counter is a key (it opens its card): its icon wears the white border
+        'relative inline-flex shrink-0 items-center font-black tabular-nums leading-none', STICKER_BORDER,
         s.num,
         variant === 'pill' ? cn('slab-border rounded-full bg-card', s.pill) : 'gap-1.5',
         inactive ? 'text-subtle' : text,
@@ -178,7 +179,6 @@ export interface StreakWeekProps extends React.HTMLAttributes<HTMLDivElement> {
  * a day without play is a calm grey dot (no cross, no loss); the future is an outline.
  */
 export function StreakWeek({ days, message, hint, card = true, stateLabels = DAY_SR, className, ...props }: StreakWeekProps) {
-  const reduce = useReducedMotion();
   const anyToday = days.some((d) => d.state === 'today' || d.state === 'today-played');
   return (
     <div data-slot="streak-week" className={cn('grid gap-4', card && 'slab-border rounded-2xl bg-card p-4 sm:p-5', className)} {...props}>
@@ -199,15 +199,13 @@ export function StreakWeek({ days, message, hint, card = true, stateLabels = DAY
           return (
             <li key={i} className="grid justify-items-center gap-1.5" aria-current={today ? 'date' : undefined}>
               <span aria-hidden className={cn('text-caption font-black', today ? 'text-orange-600 dark:text-orange-500' : 'text-muted-foreground')}>{day.label}</span>
-              <motion.span
+              {/* a day played is simply there: no pop-in (product owner) */}
+              <span
                 aria-hidden
                 className={cn('grid size-8 place-items-center rounded-full sm:size-9', played ? 'bg-orange-500 text-white [&_svg]:size-4 sm:[&_svg]:size-5 [&_svg]:stroke-[3.5]' : 'bg-track')}
-                initial={played && !reduce ? { scale: 0.4, opacity: 0 } : false}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={reduce ? INSTANT : { ...SPRING_POP, delay: i * 0.05 }}
               >
                 {played && <Check aria-hidden />}
-              </motion.span>
+              </span>
               <span className="sr-only">{day.name ?? day.label}: {stateLabels[day.state]}</span>
             </li>
           );

@@ -59,7 +59,7 @@ export const TooltipContent = React.forwardRef<HTMLDivElement, TooltipContentPro
     <TooltipPrimitive.Content ref={ref} data-slot="tooltip-content" sideOffset={sideOffset}
       className={cn(tooltipBubble, floatingMotion, className)} {...props}>
       {children}
-      <TooltipPrimitive.Arrow width={14} height={7} className="fill-grey-900 dark:fill-night-600" />
+      <TooltipPrimitive.Arrow data-slot="floating-arrow" width={14} height={7} className="fill-grey-900 dark:fill-night-600" />
     </TooltipPrimitive.Content>
   );
   return portal ? <TooltipPrimitive.Portal>{content}</TooltipPrimitive.Portal> : content;

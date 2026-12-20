@@ -58,7 +58,7 @@ function TabBar({ page, data, now, locale }: { page: GamesPage; data: Gamificati
   const s = GAMES_STRINGS[locale];
   const items: Array<{ id: GamesPage; to: string; label: string; icon: ReactNode }> = [
     { id: 'games', to: GAMES_PATH, label: s.nav.games, icon: <Gamepad2 aria-hidden className="size-7 text-green-600" /> },
-    { id: 'league', to: LEAGUE_PATH, label: s.nav.league, icon: <LeagueEmblem tier={selectLeague(data, now).tierId} size={26} shine={false} /> },
+    { id: 'league', to: LEAGUE_PATH, label: s.nav.league, icon: <LeagueEmblem tier={selectLeague(data, now).tierId} size={26} /> },
     { id: 'quests', to: QUESTS_PATH, label: s.nav.quests, icon: <ChestArt size={30} aria-hidden /> },
   ];
   return (
