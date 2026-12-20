@@ -19,10 +19,6 @@
   }
   html[data-classroom='true'] { font-size: 125%; }
   body { font-size: 1.125rem; line-height: 1.5; overscroll-behavior: none; }
-  /* Safari before 16 has no `overflow: clip`, so the shell's clip (App.module.css) does nothing there and a 100vw sky
-     cap scrolls sideways. `hidden` on body propagates to the viewport (html stays visible), so the sticky header keeps
-     working. */
-  @supports not (overflow: clip) { body { overflow-x: hidden; } }
   h1, h2, h3 { font-family: var(--font-display); margin: 0; }
   a { color: var(--text-link); }
   /* only while someone moves about with Tab (D-133: @poiana/ui's watchKeyboardFocus marks the root); never on its own */

@@ -107,7 +107,7 @@ export function GardenScene() {
         </Sprite>
       ))}
       {/* Ilinca, tail first so her head is on top */}
-      {[...BODY].reverse().map(([c, r], k) => {
+      {BODY.toReversed().map(([c, r], k) => {
         const i = BODY.length - 1 - k;
         return (
           <Sprite key={i} at={[cx(c), cy(r)]} box={[cx(c) - 30, cy(r) - 34, 60, 64]} loop={`gSeg${i}`} innerLoop={i === 0 ? 'gCheer' : undefined}>

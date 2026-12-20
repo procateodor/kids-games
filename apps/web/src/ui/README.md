@@ -12,9 +12,9 @@ in the three themes and both languages.
   bundle.
 - **`ui` never imports from `screens`.** A piece two screens share moves here.
 - **Styles:** semantic tokens only (`node scripts/check-token-usage.mjs`); palette colours only inline in TSX/SVG;
-  local custom properties are named `--_name`. Not allowed (browser floor Chrome 109, Firefox 115, Safari 15.6):
-  `color-mix`, `@property`, container queries, `@starting-style`, view transitions, `light-dark()`, `:has()` without a
-  fallback.
+  local custom properties are named `--_name`. The browser floor is Chrome and Edge 111, Safari 16.4, Firefox 128
+  (D-160), so `color-mix`, `@property`, container queries and `:has()` need no fallback. Newer than the floor, and
+  so only as an addition that may be missing: `@starting-style`, view transitions, `light-dark()`.
 - **Themes and modes:** every component works in `light`, `dark` and `contrast` (`html[data-theme]`), under reduced
   motion (`html[data-reduced-motion='true']`) and in classroom mode (`html[data-classroom='true']`, child targets 72 px).
 - **Targets:** anything a child can reach is at least `--tap-min` (56 px); adult-only controls may use the small size

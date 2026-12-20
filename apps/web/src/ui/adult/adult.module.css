@@ -17,17 +17,14 @@
 .choice { display: flex; align-items: center; gap: var(--space-3); min-width: 0; min-height: 48px; padding: var(--space-2) var(--space-3);
   border-radius: var(--r-md); border: var(--border-width) solid var(--border-subtle); background: var(--surface-card); cursor: pointer;
   font: var(--type-body); color: var(--text-primary); }
-/* The chosen one: the solid violet chip (D-105), marked by the component (no :has(), Firefox 115). */
+/* The chosen one: the solid violet chip (D-105), marked by the component. */
 .choice[data-selected] { border-color: var(--pill-selected-bg); background: var(--pill-selected-bg); color: var(--pill-selected-text); }
 .choice[data-selected] .note { color: inherit; }
 .choice input { width: 1.25rem; height: 1.25rem; accent-color: var(--action-face); flex: none; margin: 0; }
 .choice[data-selected] input { accent-color: var(--pill-selected-text); }
-/* The focus ring on the radio; where :has() works, around the whole row instead. */
-.choice input:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
-@supports selector(:has(*)) {
-  .choice input:focus-visible { outline: none; }
-  .choice:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
-}
+/* The focus ring goes around the whole row, not the radio in it (`:has()` is in every browser of the floor, D-160). */
+.choice input:focus-visible { outline: none; }
+.choice:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
 @media (forced-colors: active) {
   .choice[data-selected] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .choice[data-selected] input { forced-color-adjust: auto; }

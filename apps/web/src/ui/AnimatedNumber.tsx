@@ -9,8 +9,8 @@ const NumberFlow = lazy(() => import('@number-flow/react'));
 
 /**
  * Where NumberFlow can draw: its digits roll with CSS `mod()`, and its styles go into the shadow root as a constructed
- * stylesheet (build/noInjectedStyles: NumberFlow's own <style> would be refused by the Content-Security-Policy). Safari before 16.4 and
- * Chrome before 125 (our floor is Chrome 109, Safari 15.6) show the plain number.
+ * stylesheet (build/noInjectedStyles: NumberFlow's own <style> would be refused by the Content-Security-Policy). Chrome before
+ * 125 (our floor is Chrome 111, D-160) shows the plain number.
  */
 const canFlow = () => typeof IntersectionObserver !== 'undefined' && typeof CSS !== 'undefined' && CSS.supports('line-height', 'mod(1,1)')
   && typeof Document !== 'undefined' && 'adoptedStyleSheets' in Document.prototype && typeof CSSStyleSheet !== 'undefined' && 'replaceSync' in CSSStyleSheet.prototype;

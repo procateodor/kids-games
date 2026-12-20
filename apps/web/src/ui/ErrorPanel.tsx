@@ -71,7 +71,7 @@ export function ErrorPanel({ message, actions, art, heading, tone }: { message: 
   const Message = heading ? 'h1' : 'h2';
   const ref = useRef<HTMLHeadingElement>(null);
   const scene = tone ?? (heading ? 'lost' : 'broken');
-  const sorted = [...actions].sort((a, b) => Number(!!b.primary) - Number(!!a.primary));
+  const sorted = actions.toSorted((a, b) => Number(!!b.primary) - Number(!!a.primary));
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
   return (
     <div className={css.panel} data-tone={scene}>

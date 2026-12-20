@@ -31,7 +31,7 @@ export function localHistory(): AttemptRecord[] {
 export function addLocalProgress(classId: string): number {
   if (useProgress.getState().profile.id !== classId) return 0;
   const records = localHistory();
-  appendOutbox([...records].reverse().map((r) => ({ classId, event: toSyncEvent(r) })));
+  appendOutbox(records.toReversed().map((r) => ({ classId, event: toSyncEvent(r) })));
   useProgress.getState().applyRemote({ history: records, resetAt: null });
   return records.length;
 }

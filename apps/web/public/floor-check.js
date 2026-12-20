@@ -1,9 +1,12 @@
 /* Below the browser floor (doc 11 §D.5): classic ES5 script, loaded before the module bundle.
-   It is a separate file because the Content-Security-Policy forbids inline scripts. */
+   It is a separate file because the Content-Security-Policy forbids inline scripts.
+   The floor is Chrome and Edge 111, Safari 16.4, Firefox 128 (D-160). Two things the styles cannot do without mark it:
+   `color-mix()` (Chrome 111) and registered custom properties (Safari 16.4, Firefox 128). */
 (function () {
   function isSupportedBrowser() {
     try {
       return !!(window.CSS && CSS.supports && CSS.supports('height', '1dvh') && CSS.supports('translate', '0') &&
+        CSS.supports('color', 'color-mix(in srgb, red, blue)') && typeof CSS.registerProperty === 'function' &&
         typeof HTMLScriptElement !== 'undefined' && 'noModule' in HTMLScriptElement.prototype &&
         window.ResizeObserver && window.Promise && Promise.allSettled);
     } catch (_e) {

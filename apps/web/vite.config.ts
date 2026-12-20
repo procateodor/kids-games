@@ -9,8 +9,9 @@ import { themeInit } from './build/themeInit.ts';
 import { noInjectedStyles } from './build/noInjectedStyles.ts';
 
 // Keep in sync with .browserslistrc and doc 03 §2.
-const BROWSERS = ['chrome >= 109', 'edge >= 109', 'firefox >= 115', 'safari >= 15.6', 'ios_saf >= 15.6'];
-const ESBUILD_STYLE_TARGETS = ['chrome109', 'edge109', 'firefox115', 'safari15.6'];
+// The floor is the component library's (Tailwind v4's own), which the app has stood on since it adopted the library (D-160).
+const BROWSERS = ['chrome >= 111', 'edge >= 111', 'firefox >= 128', 'safari >= 16.4', 'ios_saf >= 16.4'];
+const ESBUILD_STYLE_TARGETS = ['chrome111', 'edge111', 'firefox128', 'safari16.4'];
 const PLATFORM = process.env.VITE_PLATFORM === 'on' ? 'on' : 'off';
 // The path the app is served under: `/` everywhere except a host that serves it from a sub-path, such as GitHub
 // Pages for a project repository (`/kids-games/`, set by the Pages build in .github/workflows/ci.yml). Always with both slashes.

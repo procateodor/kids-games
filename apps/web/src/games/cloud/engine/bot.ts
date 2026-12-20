@@ -57,7 +57,7 @@ export function botPuff(s: GameState): boolean {
     const eta = away / Math.max(1, s.speed);
     const o = next.amp ? openingAt(next, s.timeMs + eta * 1000) : next;
     const mid = (o.lo + o.hi) / 2;
-    const prev = [...s.gates].reverse().find((g) => g.passed);
+    const prev = s.gates.findLast((g) => g.passed);
     const fromX = prev ? prev.x + GATE_LEN : s.dist - 6;
     const fromY = prev ? (prev.lo + prev.hi) / 2 : s.y;
     const share = Math.max(0, Math.min(1, (s.dist + 0.6 - fromX) / Math.max(0.1, next.x - GATE_LEN - fromX)));

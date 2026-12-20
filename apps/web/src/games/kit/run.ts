@@ -84,7 +84,7 @@ export function createGovernor(): { frame(gapMs: number): number | null } {
       if (!base) {
         warm.push(gap);
         if (warm.length < 40) return null;
-        base = [...warm].sort((a, b) => a - b)[8]!;
+        base = warm.toSorted((a, b) => a - b)[8]!;
         warm = [];
         if (trial) {
           const helped = base < trial.pace * 0.9;
@@ -156,7 +156,7 @@ export function createFrameClock(): { tick(now: number): number } {
         warm.push(gap);
         steady = Math.max(steady, now);
         if (warm.length >= 12) {
-          const quick = [...warm].sort((a, b) => a - b)[2]!;
+          const quick = warm.toSorted((a, b) => a - b)[2]!;
           const ones = warm.filter((g) => Math.abs(g - quick) <= fit(quick));
           sum = ones.reduce((a, b) => a + b, 0);
           count = ones.length;
