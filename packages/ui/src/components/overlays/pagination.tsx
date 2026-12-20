@@ -35,7 +35,7 @@ export function paginationRange(page: number, pageCount: number, siblings = 1): 
   return [1, 'gap', ...range(left, right), 'gap', pageCount];
 }
 
-const key = 'pressable inline-flex shrink-0 items-center justify-center font-extrabold outline-none [&_svg]:stroke-[3]';
+const key = 'pressable inline-flex shrink-0 items-center justify-center font-extrabold [&_svg]:stroke-[3]';
 
 export function Pagination({ page, pageCount, onPageChange, siblings = 1, label = 'Pagini', previousLabel = 'Pagina anterioară', nextLabel = 'Pagina următoare', size = 'md', className, ...props }: PaginationProps) {
   const dims = size === 'md' ? 'size-11 rounded-xl text-body [&_svg]:size-5' : 'size-9 rounded-lg text-small [&_svg]:size-4';
@@ -97,7 +97,7 @@ export function PaginationDots({ count, index, onSelect, label = 'Pagini', itemL
     <div role="group" aria-label={label} data-slot="pagination-dots" className={cn('flex items-center', className)} {...props}>
       {Array.from({ length: count }, (_, i) => (
         <button key={i} type="button" aria-label={itemLabel(i)} aria-current={i === index ? 'true' : undefined} onClick={() => onSelect(i)}
-          className="grid h-11 min-w-6 place-items-center rounded-full px-1 outline-none">
+          className="relative grid h-11 min-w-6 place-items-center rounded-full px-1 after:absolute after:inset-y-0 after:-inset-x-2.5">
           <span className={dot(i)} />
         </button>
       ))}

@@ -250,7 +250,7 @@ function SheetsSection() {
     <Section id="overlays-sheet" title="Sheet"
       description="A panel that slides in from an edge (vaul). With side auto (the default) it slides up from the bottom on phones, with a handle to drag it down, and in from the right on tablets and laptops.">
       <Demo label="Open (static preview)" note="Bottom (phone) and right (tablet, laptop)." stage="muted" className="items-end justify-center gap-6">
-        <div className="flex h-[380px] w-[340px] items-end overflow-hidden rounded-3xl bg-overlay">
+        <div className="flex h-[480px] w-[340px] items-end overflow-hidden rounded-3xl bg-overlay">
           <SheetStatic side="bottom">
             <SheetHeader>
               <SheetTitle>Setări</SheetTitle>
@@ -523,7 +523,7 @@ function TabsSection() {
       <Demo label="Underline" className="grid gap-6">
         <Tabs look="underline" defaultValue="learn" className="max-w-xl">
           <TabsList>
-            <TabsTrigger value="learn" icon={<BookOpen aria-hidden />}>Învăță</TabsTrigger>
+            <TabsTrigger value="learn" icon={<BookOpen aria-hidden />}>Învață</TabsTrigger>
             <TabsTrigger value="play" icon={<Gamepad2 aria-hidden />} count={2}>Joacă</TabsTrigger>
             <TabsTrigger value="rewards" icon={<Star aria-hidden />}>Premii</TabsTrigger>
           </TabsList>
@@ -809,7 +809,7 @@ function LoadingSection() {
       <Demo label="Spinner · dots">
         <Cell label="md"><Spinner kind="dots" /></Cell>
         <Cell label="lg"><Spinner kind="dots" size="lg" tone="muted" /></Cell>
-        <Cell label="xl · thinking"><span className="grid h-14 w-24 place-items-center rounded-2xl rounded-bl-sm bg-muted"><Spinner kind="dots" size="lg" tone="super" label="Se gândește" /></span></Cell>
+        <Cell label="lg · thinking"><span className="grid h-14 w-24 place-items-center rounded-2xl rounded-bl-sm bg-muted"><Spinner kind="dots" size="lg" tone="super" label="Se gândește" /></span></Cell>
         <Cell label="inline"><span className="flex items-center gap-2 text-small font-bold text-muted-foreground"><Spinner size="sm" tone="current" />Se salvează…</span></Cell>
       </Demo>
     </Section>

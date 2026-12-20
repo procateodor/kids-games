@@ -112,7 +112,7 @@ export const ChoiceGroup = React.forwardRef<HTMLDivElement, ChoiceGroupProps>(fu
 });
 
 const cardVariants = cva(
-  'group/card relative flex w-full cursor-pointer select-none rounded-2xl border-2 border-b-4 text-left font-bold outline-none transition-[background-color,border-color,color,translate] duration-150 ease-out active:translate-y-0.5 active:border-b-2 active:mb-0.5 disabled:cursor-not-allowed disabled:active:translate-y-0 disabled:active:border-b-4 disabled:active:mb-0',
+  'group/card relative flex w-full cursor-pointer select-none rounded-2xl border-2 border-b-4 text-left font-bold transition-[background-color,border-color,color,translate] duration-150 ease-out active:translate-y-0.5 active:border-b-2 active:mb-0.5 disabled:cursor-not-allowed disabled:active:translate-y-0 disabled:active:border-b-4 disabled:active:mb-0',
   {
     variants: {
       state: {

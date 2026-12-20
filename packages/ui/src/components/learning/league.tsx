@@ -83,28 +83,21 @@ export interface LeagueEmblemProps extends React.SVGAttributes<SVGSVGElement> {
 
 /**
  * A league's emblem (original art, D-128): soft and flat. Every corner is rounded (thick round joins), a ring a shade
- * lighter than the face, a darker lip below (it stands up off the page), two still bands of light across the face
- * (as a level done has; nothing moves), and in the current league its sign in a deeper shade of the face.
+ * lighter than the face, a darker lip below (it stands up off the page), and in the current league its sign in a
+ * deeper shade of the face. Three flat tones and nothing over them (the bands of light went in D-131).
  */
 export function LeagueEmblem({ tier, size = 56, look: lookProp, locked = false, className, ...props }: LeagueEmblemProps) {
   const look = lookProp ?? (locked ? 'locked' : 'current');
   const art = look === 'locked' ? LOCKED_ART : TIER_ART[tier];
   const shape = look === 'current' ? TIER_SHAPE[tier] : SHIELD;
-  const face = `face-${React.useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <svg viewBox="0 0 64 72" width={size} height={size * 72 / 64} aria-hidden data-slot="league-emblem" data-tier={tier} data-look={look}
       className={cn('shrink-0 overflow-visible', className)} {...props}>
-      <defs><clipPath id={face}><path d={shape} transform={INSET} /></clipPath></defs>
       {/* the lip below, the lighter ring, the face */}
       <g strokeLinejoin="round" strokeLinecap="round">
         <path d={shape} transform="translate(0 3.5)" fill={art.edge} stroke={art.edge} strokeWidth={6} />
         <path d={shape} fill={art.ring} stroke={art.ring} strokeWidth={6} />
         <path d={shape} transform={INSET} fill={art.face} stroke={art.face} strokeWidth={4} />
-      </g>
-      {/* two still bands of light across the face (a wide one and a thin one), as on a level done */}
-      <g clipPath={`url(#${face})`} fill="#fff" opacity={look === 'locked' ? 0.1 : 0.25}>
-        <path d="M-6 56 52-2h14L8 70Z" />
-        <path d="M14 66 70 10h6L20 72Z" />
       </g>
       {look === 'locked' && <path d={KEYHOLE} fill={art.sign} opacity={0.45} />}
       {look === 'current' && <g fill={art.sign} color={art.sign}>{TIER_SIGN[tier]}</g>}
@@ -172,15 +165,13 @@ const MEDAL = [
 
 /**
  * A medal for the first three places (original art, D-128): a coin on a ribbon. Two wide ribbon tails with notched
- * ends (the far one a shade darker), a lighter ring round the face, a darker lip below, two still bands of light
- * across the face, and the place in the medal's deep shade (its number for screen readers is the row's own).
+ * ends (the far one a shade darker), a lighter ring round the face, a darker lip below, and the place in the
+ * medal's deep shade (its number for screen readers is the row's own).
  */
 function Medal({ place }: { place: number }) {
   const m = MEDAL[place - 1]!;
-  const clip = `medal-${React.useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <svg viewBox="0 0 36 42" aria-hidden className="h-11 w-[38px] shrink-0">
-      <defs><clipPath id={clip}><circle cx="18" cy="15.5" r="9.6" /></clipPath></defs>
       <g strokeLinejoin="round" strokeWidth={1.4}>
         <path d="M21.5 23 25.6 39.6l-3.4-2.2-3 2.9-3.7-15.4Z" fill={m.ribbonDark} stroke={m.ribbonDark} />
         <path d="M14.5 23 10.4 39.6l3.4-2.2 3 2.9 3.7-15.4Z" fill={m.ribbon} stroke={m.ribbon} />
@@ -188,10 +179,6 @@ function Medal({ place }: { place: number }) {
       <circle cx="18" cy="17" r="13" fill={m.edge} />
       <circle cx="18" cy="15.5" r="13" fill={m.ring} />
       <circle cx="18" cy="15.5" r="9.6" fill={m.face} />
-      <g clipPath={`url(#${clip})`} fill="#fff" opacity={0.3}>
-        <path d="M4 22 20 2h6L10 26Z" />
-        <path d="M14 28 30 8h2.5L16.5 30Z" />
-      </g>
       <text x="18" y="20" textAnchor="middle" fontSize="13" fontWeight="900" fill={m.ink}>{place}</text>
     </svg>
   );

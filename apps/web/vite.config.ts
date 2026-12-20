@@ -100,6 +100,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // the favicon's link carries ?v=N (index.html): the precached file still answers it
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,json,mp3}'],
         // The English voice is outside the precache and has its own runtime cache (doc 09 §3.8, §6.3).
         // The back office's chunk is never precached (Phase 19): it reaches only the devices of staff who open it.

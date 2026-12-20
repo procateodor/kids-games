@@ -3,8 +3,8 @@ import { cn } from '@poiana/ui';
 
 /*
  * The landing's drawings (D-127): the toys of the games (a number block, a mărțișor of beads, a carrot, an apple, a
- * stepping stone, a syllable tile, a leaf, a star), the floating island the cast stands on, a little scene per game
- * card and the footer's meadow. Plain vector shapes painted with the palette's classes, so light and dark follow the
+ * stepping stone, a syllable tile, a star), the floating island the cast stands on and a little scene per game card.
+ * Plain vector shapes painted with the palette's classes, so light and dark follow the
  * theme; all of it is decoration (aria-hidden where it is placed).
  */
 
@@ -53,7 +53,7 @@ export function Apple({ className, ...at }: Svg) {
   return (
     <svg viewBox="0 0 44 46" className={className} focusable="false" {...box(at)}>
       <path d="M22 12 C 12 4, 2 12, 4 25 C 6 38, 15 46, 22 42 C 29 46, 38 38, 40 25 C 42 12, 32 4, 22 12Z" className="fill-red-500" />
-      <path d="M11 17 C 9 20, 9 24, 10 27" fill="none" strokeWidth="3" strokeLinecap="round" className="stroke-white/45" />
+      <path d="M11 17 C 9 20, 9 24, 10 27" fill="none" strokeWidth="3" strokeLinecap="round" className="stroke-red-200" />
       <path d="M22 12 C 22 7, 24 4, 26 2" fill="none" strokeWidth="2.4" strokeLinecap="round" className="stroke-bronze-600" />
       <path d="M24 8 C 28 2, 36 2, 38 5 C 34 9, 28 10, 24 8Z" className="fill-green-500" />
     </svg>
@@ -79,15 +79,6 @@ export function Syllable({ text = 'MA', className, ...at }: Svg & { text?: strin
       <rect x="3" y="7" width="50" height="35" rx="9" className="fill-purple-600" />
       <rect x="3" y="3" width="50" height="35" rx="9" className="fill-purple-500" />
       <text x="28" y="28" textAnchor="middle" className="fill-white font-heading text-[17px] font-black tracking-wide">{text}</text>
-    </svg>
-  );
-}
-
-export function LeafToy({ className, ...at }: Svg) {
-  return (
-    <svg viewBox="0 0 44 44" className={className} focusable="false" {...box(at)}>
-      <path d="M6 38 C 4 18, 18 4, 40 4 C 40 26, 26 40, 6 38Z" className="fill-green-400" />
-      <path d="M8 36 C 16 26, 24 18, 34 10" fill="none" strokeWidth="2.6" strokeLinecap="round" className="stroke-green-600" />
     </svg>
   );
 }
@@ -182,78 +173,16 @@ const Tilt = ({ x, y, size, deg, children }: { x: number; y: number; size: numbe
 );
 
 const SCENES: Record<string, ReactNode> = {
-  // Țup's path: grid tiles leading to the carrot, arrows on them
-  'drumul-lui-tup': (
+  // Snake: the snake turning in rounded right angles on the right, heading for an apple; another apple waits on the left
+  sarpele: (
     <>
       <Dots className="fill-green-300/60 dark:fill-night-600" />
-      {[[16, 126], [52, 126], [52, 90], [214, 126], [250, 126], [250, 90]].map(([x, y]) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width="32" height="32" rx="8" strokeWidth="2" className="fill-white/70 stroke-green-300 dark:fill-night-700 dark:stroke-night-600" />
-      ))}
-      <path d="M24 142 h16 l-5 -5 m5 5 l-5 5 M68 134 v-16 l-5 5 m5 -5 l5 5 M222 142 h16 l-5 -5 m5 5 l-5 5" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="stroke-green-600" />
-      <Tilt x={252} y={84} size={30} deg={16}><Carrot x={252} y={84} size={30} /></Tilt>
-    </>
-  ),
-  // Martinel's scale: a beam with an apple and a number block, more blocks waiting
-  'balanta-lui-martinel': (
-    <>
-      <Dots className="fill-blue-300/50 dark:fill-night-600" />
-      <g className="fill-bronze-500"><rect x="245" y="96" width="6" height="56" rx="3" /><rect x="228" y="148" width="40" height="9" rx="4.5" /></g>
-      <g transform="rotate(-9 248 96)">
-        <rect x="212" y="93" width="72" height="6" rx="3" className="fill-bronze-600" />
-        <path d="M216 99 l-7 16 h24 l-7 -16 M280 99 l-7 16 h24 l-7 -16" fill="none" strokeWidth="1.6" className="stroke-grey-400 dark:stroke-night-400" />
-        <path d="M207 115 h28 a 14 6 0 0 1 -28 0Z M271 115 h28 a 14 6 0 0 1 -28 0Z" className="fill-gold-500" />
-        <Apple x={210} y={92} size={22} />
-        <NumberBlock n={2} x={274} y={93} size={22} />
-      </g>
-      <Tilt x={18} y={110} size={34} deg={-8}><NumberBlock n={3} x={18} y={110} size={34} /></Tilt>
-      <NumberBlock n={5} x={52} y={130} size={26} />
-    </>
-  ),
-  // Țup's stepping stones over the stream, one missing
-  'pietrele-lui-tup': (
-    <>
-      <path d="M-10 136 C 60 120, 120 150, 180 134 C 230 122, 270 144, 310 132 V180 H-10Z" className="fill-blue-300/70 dark:fill-blue-800/60" />
-      <path d="M22 158 q 10 -6 20 0 M226 162 q 10 -6 20 0 M262 152 q 8 -5 16 0" fill="none" strokeWidth="2.4" strokeLinecap="round" className="stroke-white/80 dark:stroke-blue-300/50" />
-      <Stone n={1} x={10} y={122} size={38} />
-      <Stone n={2} x={52} y={134} size={38} />
-      <Stone n={4} x={212} y={132} size={38} />
-      <Stone n={5} x={254} y={120} size={38} />
-      <circle cx="268" cy="34" r="15" className="fill-gold-200 dark:fill-night-600" />
-    </>
-  ),
-  // Martinel's beads: a mărțișor thread across the top, a few loose beads
-  'margelele-lui-martinel': (
-    <>
-      <Dots className="fill-purple-200/70 dark:fill-night-600" />
-      <Beads x={44} y={4} size={80} />
-      <Beads x={206} y={10} size={84} />
-      {[[36, 146, 'fill-red-500 stroke-red-600'], [58, 154, 'fill-white stroke-grey-200'], [244, 150, 'fill-red-500 stroke-red-600'], [266, 140, 'fill-white stroke-grey-200']].map(([x, y, c]) => (
-        <circle key={`${x}`} cx={x} cy={y} r="7.5" strokeWidth="1.5" className={c as string} />
-      ))}
-    </>
-  ),
-  // Ilinca's words: syllable tiles and claps
-  'cuvintele-ilincai': (
-    <>
-      <Dots className="fill-red-200/70 dark:fill-night-600" />
-      <Tilt x={58} y={34} size={44} deg={-8}><Syllable text="MĂ" x={58} y={34} size={44} /></Tilt>
-      <Tilt x={20} y={106} size={40} deg={6}><Syllable text="RU" x={20} y={106} size={40} /></Tilt>
-      <Tilt x={236} y={52} size={44} deg={7}><Syllable text="PO" x={236} y={52} size={44} /></Tilt>
-      <Tilt x={226} y={112} size={40} deg={-5}><Syllable text="IA" x={226} y={112} size={40} /></Tilt>
-      <path d="M112 46 l 7 -7 M116 58 l 10 -2 M106 34 l 2 -9 M222 42 l -7 -7 M216 52 l -10 -2" fill="none" strokeWidth="3" strokeLinecap="round" className="stroke-red-500" />
-    </>
-  ),
-  // Ilinca's garden: leaves to eat in order, flowers
-  'gradina-ilincai': (
-    <>
-      <Dots className="fill-gold-500/30 dark:fill-night-600" />
-      <Tilt x={14} y={104} size={38} deg={-14}><LeafToy x={14} y={104} size={38} /></Tilt>
-      <Tilt x={58} y={128} size={30} deg={10}><LeafToy x={58} y={128} size={30} /></Tilt>
-      <Tilt x={240} y={100} size={38} deg={12}><LeafToy x={240} y={100} size={38} /></Tilt>
-      <Tilt x={210} y={132} size={28} deg={-10}><LeafToy x={210} y={132} size={28} /></Tilt>
-      <Flower x={40} y={44} r={6} petal="fill-pink-500" />
-      <Flower x={262} y={40} r={6} petal="fill-white" />
-      <Flower x={92} y={70} r={4} petal="fill-white" />
+      <path d="M274 152 H226 a12 12 0 0 1 -12 -12 V124 a12 12 0 0 1 12 -12 H246" fill="none" strokeWidth="15" strokeLinecap="round" className="stroke-green-300" />
+      <g className="fill-green-500"><circle cx="262" cy="152" r="3" /><circle cx="240" cy="152" r="3" /><circle cx="217" cy="143" r="3" /><circle cx="222" cy="116" r="3" /></g>
+      <circle cx="247" cy="112" r="10.5" className="fill-green-300" />
+      <circle cx="250.4" cy="108" r="2.2" fill="#1C2A36" /><circle cx="250.4" cy="116" r="2.2" fill="#1C2A36" />
+      <Tilt x={266} y={52} size={26} deg={12}><Apple x={266} y={52} size={26} /></Tilt>
+      <Tilt x={26} y={116} size={34} deg={-10}><Apple x={26} y={116} size={34} /></Tilt>
     </>
   ),
 };

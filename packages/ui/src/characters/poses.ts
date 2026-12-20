@@ -1,7 +1,7 @@
 import type { Expression, Pose } from './types';
 
 /** The rig's moving parts. */
-export type Part = 'shadow' | 'root' | 'torso' | 'head' | 'armL' | 'armR' | 'earL' | 'earR';
+export type Part = 'shadow' | 'root' | 'torso' | 'back' | 'head' | 'armL' | 'armR' | 'earL' | 'earR';
 export type MoveKey = 'x' | 'y' | 'rotate' | 'scale' | 'scaleX' | 'scaleY';
 export type Move = Partial<Record<MoveKey, number>>;
 export type Loop = Partial<Record<MoveKey, number[]>>;
@@ -10,7 +10,7 @@ export type Loop = Partial<Record<MoveKey, number[]>>;
  * How a part holds a pose: `base` is where it springs to (and stays when motion is off); `loop` is a repeating
  * movement on top of it (keyframes start at rest, so a loop can begin anywhere without a jump).
  */
-export interface PartPose { base?: Move; loop?: Loop; duration?: number; times?: number[]; repeatDelay?: number; delay?: number }
+export interface PartPose { base?: Move; loop?: Loop; duration?: number; times?: number[]; repeatDelay?: number; delay?: number; ease?: 'easeInOut' | 'linear' }
 
 export type Mouth = 'talk' | 'hmm';
 export type Fx = 'sparkles' | 'thought' | 'zzz' | 'surprise';

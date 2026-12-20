@@ -42,7 +42,8 @@ export const TabsList = React.forwardRef<HTMLDivElement, React.ComponentPropsWit
       className={cn(
         // a row wider than the screen scrolls sideways instead of stretching the page
         'min-w-0 max-w-full overflow-x-auto [scrollbar-width:none]',
-        look === 'pill' ? 'inline-flex gap-1 rounded-2xl bg-muted p-1' : 'flex gap-2 border-b-2 border-border',
+        // the rule is an inset shadow (a border would need the triggers to overhang it, and the scrolling row clips that)
+        look === 'pill' ? 'inline-flex gap-1 rounded-2xl bg-muted p-1' : 'flex gap-2 shadow-[inset_0_-2px_0_var(--border)]',
         block ? 'flex w-full [&>*]:flex-1' : 'w-fit',
         className,
       )}
@@ -67,10 +68,10 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
   return (
     <TabsPrimitive.Trigger ref={ref} value={value} data-slot="tabs-trigger"
       className={cn(
-        'group relative inline-flex min-h-11 select-none items-center justify-center gap-2 whitespace-nowrap px-4 text-button font-extrabold uppercase tracking-[0.06em] outline-none transition-colors duration-150',
+        'group relative inline-flex min-h-11 select-none items-center justify-center gap-2 whitespace-nowrap px-4 text-button font-extrabold uppercase tracking-[0.06em] transition-colors duration-150',
         'text-muted-foreground hover:text-foreground data-[state=active]:text-heading data-[state=active]:[&_svg]:text-link disabled:pointer-events-none disabled:text-disabled-foreground',
         '[&_svg]:size-5 [&_svg]:shrink-0',
-        look === 'pill' ? 'rounded-xl' : 'mb-[-2px] h-12 rounded-t-xl',
+        look === 'pill' ? 'rounded-xl' : 'h-12 rounded-t-xl',
         className,
       )}
       {...props}>
@@ -99,7 +100,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
 export const TabsContent = React.forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>>(function TabsContent({ className, ...props }, ref) {
   return (
     <TabsPrimitive.Content ref={ref} data-slot="tabs-content"
-      className={cn('outline-none data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 data-[state=active]:duration-200', className)}
+      className={cn('data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 data-[state=active]:duration-200', className)}
       {...props} />
   );
 });

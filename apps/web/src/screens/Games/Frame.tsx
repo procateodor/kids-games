@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Gamepad2 } from 'lucide-react';
@@ -26,6 +26,28 @@ interface FrameProps {
   children: ReactNode;
 }
 
+/** The gap the pinned column keeps from the screen's edges. */
+const EDGE = 16;
+
+/**
+ * Where a sticky column pins: at the top's gap when it fits the screen; when it is taller, far enough above the top
+ * that its bottom rests at the bottom's gap. Measured again whenever the column or the window changes size.
+ */
+function useStickyTop(ref: RefObject<HTMLElement | null>): number {
+  const [top, setTop] = useState(EDGE);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setTop(Math.min(EDGE, window.innerHeight - el.offsetHeight - EDGE));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
+  }, [ref]);
+  return top;
+}
+
 /**
  * The frame of every games page (D-128), as Duolingo frames its own: the landing's bar (its tabs: the games, the league,
  * the quests; on a phone and a tablet the same tabs sit at the bottom), the page, and the right-hand panel: the four
@@ -33,6 +55,8 @@ interface FrameProps {
  */
 export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, children }: FrameProps) {
   const { t } = useTranslation('shell');
+  const aside = useRef<HTMLElement>(null);
+  const stickyTop = useStickyTop(aside);
   return (
     <div data-ui className="min-h-dvh bg-background text-foreground">
       <SkipLink target={titleId}>{t('welcome.skip')}</SkipLink>
@@ -41,10 +65,12 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
         className="sticky top-0 z-20 border-b border-border bg-background/95 px-4 py-2 backdrop-blur lg:hidden" />
       <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-28 pt-6 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
         <main className="grid min-w-0 content-start gap-8">{children}</main>
-        <aside className="grid content-start gap-6">
+        {/* from a laptop up the right column stays in view while the page scrolls (D-133, D-135): pinned by its top when
+            it fits the screen, by its bottom when it is taller (it scrolls with the page until its last card is in view) */}
+        <aside ref={aside} style={{ top: stickyTop }} className="grid content-start gap-6 lg:sticky lg:self-start">
           <StatsRow data={data} now={now} locale={locale} className="hidden lg:flex" />
           {asideTop}
-          <SidePanel data={data} now={now} locale={locale} page={page} />
+          <SidePanel data={data} now={now} locale={locale} page={page} brief={!!asideTop} />
         </aside>
       </div>
       <TabBar page={page} data={data} now={now} locale={locale} />

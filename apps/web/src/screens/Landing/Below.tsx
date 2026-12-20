@@ -1,25 +1,25 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Hand, Mail, MapPin, Play, ShieldCheck, Smile, Sticker, WifiOff } from 'lucide-react';
+import { ArrowRight, Hand, Mail, MapPin, Play, ShieldCheck, Smile, Sparkles, Star, Trophy, WifiOff } from 'lucide-react';
 import {
-  ActionInput, Alert, Badge, Button, Card, Character, Field, PathNode, Tabs, TabsContent, TabsList, TabsTrigger, cn,
+  ActionInput, Alert, Badge, Button, Card, Character, Field, PathNode, cn,
   type CharacterId, type PathNodeState,
 } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useLocale } from '@/platform/i18n/useLocale';
-import { LANDING_GAMES, LEVEL_COUNT, levelsOf, type AgeBand } from './games';
-import { hostOf } from './hosts';
+// Snake's data only (its levels, units and words), not the game itself: the landing must not load the engine
+import { LEVELS as SNAKE_LEVELS } from '@/games/snake/engine/levels';
+import { STRINGS as SNAKE_STRINGS } from '@/games/snake/strings';
+import { SnakeIcon } from '@/screens/Games/SnakeIcon';
 import { Logo } from './Logo';
 import { GameScene } from './art';
 
 /*
- * The landing below the hero (D-127), loaded in its own chunk: the games, how a game plays, the games by age, the facts
- * for grown-ups with the news sign-up, the last call and the footer (no links in it).
+ * The landing below the hero (D-127), loaded in its own chunk: the games as a grid of cards, one per game that exists
+ * and places kept for those to come (D-130, D-132), how a game plays, the facts for grown-ups with the news sign-up, the last call and
+ * the footer (no links in it).
  */
-
-const ordered = LANDING_GAMES;
-const AGES: AgeBand[] = ['3-6', '7-10'];
 
 /** The path in „Cum se joacă”: a few levels done, the current one, the rest still ahead, a chest at the end. */
 const PATH: Array<{ state: PathNodeState; kind?: 'lesson' | 'chest'; crown?: boolean; dx: number }> = [
@@ -32,7 +32,6 @@ export default function Below({ onOpen, onEnter, still }: { onOpen(): void; onEn
     <>
       <Games onOpen={onOpen} still={still} />
       <HowItPlays still={still} />
-      <ByAge onOpen={onOpen} />
       <Grownups />
       <Ready onEnter={onEnter} still={still} />
     </>
@@ -54,7 +53,7 @@ export function Footer({ still }: { still: boolean }) {
   const facts: Array<[ReactNode, string]> = [
     [<ShieldCheck key="a" />, t('welcome.factAds')],
     [<WifiOff key="o" />, t('welcome.benefit3Title')],
-    [<Sticker key="s" />, t('welcome.factCount', { games: t('common:count.game', { count: LANDING_GAMES.length }), levels: t('common:count.level', { count: LEVEL_COUNT }) })],
+    [<Star key="s" />, t('welcome.factLevels', { levels: t('common:count.level', { count: SNAKE_LEVELS.length }) })],
   ];
   return (
     <footer className="bg-background">
@@ -101,33 +100,55 @@ function SectionHead({ id, eyebrow, title, lead, align = 'center' }: { id: strin
 /** A link whose ::after covers its card, so a tap anywhere on the card follows it; the ring is drawn around the card. */
 const STRETCHED = 'outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[\'\'] focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring';
 
+/** Snake's own page (as `SNAKE_PATH` in screens/Games/snake.ts, which would bring the game's code along). */
+const SNAKE_PATH = '/jocuri/sarpele/';
+
+/**
+ * A game on the landing (D-132): a card in the grid, its host standing on its picture. One entry per game that exists;
+ * a new game is one more entry here (and its scene in art.tsx), and the grid grows by a card.
+ */
+interface LandingGame {
+  id: string;
+  href: string;
+  title: string;
+  tagline: string;
+  /** Its own small icon, on the picture's corner. */
+  icon: ReactNode;
+  host: { who: CharacterId; pose: 'idle' | 'wave' | 'point' | 'think' | 'talk' };
+  /** The picture's tint, light and dark (full class names, so Tailwind sees them). */
+  tint: string;
+  /** Ages first (blue), then what it holds (outlined). */
+  ages: string[];
+  facts: string[];
+}
+
+/** The games still to come, as two quiet cards with a friend waiting on each: the grid shows there is room for more. */
+const SOON: Array<{ who: CharacterId; pose: 'idle' | 'think' }> = [{ who: 'martinel', pose: 'think' }, { who: 'ilinca', pose: 'idle' }];
+
 function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
-  const { p } = useLocale();
+  const { locale } = useLocale();
+  const snake = SNAKE_STRINGS[locale];
+  const games: LandingGame[] = [
+    {
+      id: 'sarpele', href: SNAKE_PATH, title: snake.game, tagline: t('welcome.snakeTagline'),
+      icon: <SnakeIcon className="size-11" />, host: { who: 'tup', pose: 'point' }, tint: 'bg-green-100 dark:bg-night-800',
+      ages: [t('common:age.3-6'), t('common:age.7-10')],
+      facts: [t('common:count.level', { count: SNAKE_LEVELS.length }), t('welcome.endlessTitle')],
+    },
+  ];
   return (
     <section aria-labelledby="games-title" className="bg-veil py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-5">
         <SectionHead id="games-title" eyebrow={t('welcome.gamesEyebrow')} title={t('welcome.gamesTitle')} lead={t('welcome.gamesLead')} />
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {ordered.map((g) => {
-            const ages = Object.keys(g.byAge) as AgeBand[];
-            const count = levelsOf(g);
-            return (
-              <li key={g.id} className="flex">
-                <GameCard id={g.id} title={p(g.title)} tagline={p(g.tagline)} still={still} onOpen={onOpen}
-                  chips={[...ages.map((a) => t(`common:age.${a}`)), t('common:count.level', { count })]} />
-              </li>
-            );
-          })}
+          {games.map((g) => <li key={g.id} className="flex"><GameCard game={g} still={still} onOpen={onOpen} /></li>)}
+          {SOON.map((h, i) => (
+            <li key={h.who} className={cn('flex', i > 0 && 'max-sm:hidden')}>
+              <SoonCard who={h.who} pose={h.pose} title={t('welcome.soonTitle')} lead={t('welcome.soonLead')} />
+            </li>
+          ))}
         </ul>
-        <Card className="mt-8 flex flex-col items-center gap-6 p-6 sm:flex-row sm:p-8">
-          <StickerFan />
-          <div className="flex-1 text-center sm:text-left">
-            <h3 className="text-2xl">{t('welcome.albumTitle')}</h3>
-            <p className="mt-1 text-muted-foreground">{t('welcome.albumTagline')} {t('welcome.paradeTitle', { levels: t('common:count.level', { count: LEVEL_COUNT }) })}.</p>
-          </div>
-          <Button asChild variant="gold" leading={<Sticker />}><Link to="/jocuri/" onClick={onOpen}>{t('welcome.albumOpen')}</Link></Button>
-        </Card>
         <div className="mt-10 flex justify-center">
           <Button asChild variant="secondary" size="lg" trailing={<ArrowRight />}><Link to="/jocuri/" onClick={onOpen}>{t('welcome.gamesAll')}</Link></Button>
         </div>
@@ -136,24 +157,23 @@ function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
   );
 }
 
-function GameCard({ id, title, tagline, chips, still, onOpen }: { id: string; title: string; tagline: string; chips: string[]; still: boolean; onOpen(): void }) {
-  const host = hostOf(id);
+function GameCard({ game: g, still, onOpen }: { game: LandingGame; still: boolean; onOpen(): void }) {
   const [near, setNear] = useState(false);
-  const Icon = host.icon;
   return (
     <article className="flex w-full" onPointerEnter={() => setNear(true)} onPointerLeave={() => setNear(false)} onFocus={() => setNear(true)} onBlur={() => setNear(false)}>
       <Card interactive padding="none" className="relative flex w-full flex-col overflow-hidden">
-        <div className={cn('relative flex h-44 items-end justify-center overflow-hidden', host.tint)}>
-          <span aria-hidden className={cn('absolute top-3 left-3 z-10 grid size-9 place-items-center rounded-full [&_svg]:size-5', host.chip)}><Icon /></span>
-          <GameScene id={id} />
+        <div className={cn('relative flex h-44 items-end justify-center overflow-hidden', g.tint)}>
+          <span aria-hidden className="absolute top-3 left-3 z-10">{g.icon}</span>
+          <GameScene id={g.id} />
           <span aria-hidden className="absolute -bottom-10 h-20 w-[60%] rounded-[50%] bg-white/50 dark:bg-night-700" />
-          <Character who={host.who} pose={near ? 'cheer' : host.pose} size={150} motion={!still} className="relative -mb-2" />
+          <Character who={g.host.who} pose={near ? 'cheer' : g.host.pose} size={150} motion={!still} className="relative -mb-2" />
         </div>
         <div className="flex flex-1 flex-col gap-2 p-5">
-          <h3 className="text-xl"><Link to="/jocuri/" className={STRETCHED} onClick={onOpen}>{title}</Link></h3>
-          <p className="text-small text-muted-foreground">{tagline}</p>
+          <h3 className="text-xl"><Link to={g.href} className={STRETCHED} onClick={onOpen}>{g.title}</Link></h3>
+          <p className="text-small text-muted-foreground">{g.tagline}</p>
           <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
-            {chips.map((c, i) => <Badge key={c} size="md" variant={i === chips.length - 1 ? 'outline' : 'info'}>{c}</Badge>)}
+            {g.ages.map((c) => <Badge key={c} size="md" variant="info">{c}</Badge>)}
+            {g.facts.map((c) => <Badge key={c} size="md" variant="outline">{c}</Badge>)}
           </div>
         </div>
       </Card>
@@ -161,21 +181,23 @@ function GameCard({ id, title, tagline, chips, still, onOpen }: { id: string; ti
   );
 }
 
-/** Four friends from the glade as die-cut stickers, fanned out. */
-function StickerFan() {
-  const fan: Array<[CharacterId, string]> = [['oac', '-rotate-12'], ['mimi', '-rotate-3 -ml-5'], ['nori', 'rotate-6 -ml-5'], ['sori', 'rotate-12 -ml-5']];
+/** A place kept for a game still being made: the same card, quiet and dashed, a friend waiting on it in grey. Not a link. */
+function SoonCard({ who, pose, title, lead }: { who: CharacterId; pose: 'idle' | 'think'; title: string; lead: string }) {
   return (
-    <div aria-hidden className="flex shrink-0">
-      {fan.map(([who, turn]) => (
-        <span key={who} className={cn('grid size-20 place-items-center rounded-full border-4 border-white bg-gold-200 shadow-[0_4px_0_var(--card-edge)] dark:border-night-600 dark:bg-night-700', turn)}>
-          <Character who={who} size={64} motion={false} shadow={false} />
-        </span>
-      ))}
+    <div className="flex w-full flex-col overflow-hidden rounded-2xl border-2 border-dashed border-border-strong">
+      <div aria-hidden className="relative flex h-44 items-end justify-center overflow-hidden bg-muted">
+        <span className="absolute -bottom-10 h-20 w-[60%] rounded-[50%] bg-card/60" />
+        <Character who={who} pose={pose} size={150} motion={false} className="relative -mb-2 opacity-45 grayscale" />
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-5">
+        <h3 className="flex items-center gap-2 text-xl [&_svg]:size-5 [&_svg]:text-purple-600 dark:[&_svg]:text-purple-300"><Sparkles aria-hidden />{title}</h3>
+        <p className="text-small text-muted-foreground">{lead}</p>
+      </div>
     </div>
   );
 }
 
-/* ---------- how it plays: the path of levels, stickers, no rush ---------- */
+/* ---------- how it plays: the path of levels, stars and chests ---------- */
 
 /** One arched stretch from a level's centre to the next: it leaves and arrives upright, so the track swings like a path. */
 const arch = (a: { x: number; y: number }, z: { x: number; y: number }) => {
@@ -230,7 +252,7 @@ function HowItPlays({ still }: { still: boolean }) {
   const steps: Array<[ReactNode, string, string]> = [
     [<Hand key="1" />, t('welcome.step1Title'), t('welcome.step1')],
     [<MapPin key="2" />, t('welcome.step2Title'), t('welcome.step2')],
-    [<Sticker key="3" />, t('welcome.step3Title'), t('welcome.step3')],
+    [<Trophy key="3" />, t('welcome.step3Title'), t('welcome.step3')],
   ];
   return (
     <section aria-labelledby="path-title" className="py-16 sm:py-24">
@@ -257,51 +279,6 @@ function HowItPlays({ still }: { still: boolean }) {
           </Card>
         </div>
         <PathPicture still={still} />
-      </div>
-    </section>
-  );
-}
-
-/* ---------- by age: the games for 3–6 and for 7–10, what each practises ---------- */
-
-function ByAge({ onOpen }: { onOpen(): void }) {
-  const { t } = useTranslation(['shell', 'common']);
-  const { p } = useLocale();
-  return (
-    <section aria-labelledby="ages-title" className="bg-veil py-16 sm:py-20">
-      <div className="mx-auto max-w-4xl px-5">
-        <SectionHead id="ages-title" eyebrow={t('welcome.agesEyebrow')} title={t('welcome.comingEyebrow')} lead={t('welcome.agesLead')} />
-        <Tabs defaultValue="3-6" className="justify-items-center">
-          <TabsList aria-label={t('welcome.agesLabel')}>
-            {AGES.map((a) => <TabsTrigger key={a} value={a}>{t(`common:age.${a}`)}</TabsTrigger>)}
-          </TabsList>
-          {AGES.map((age) => (
-            <TabsContent key={age} value={age} className="w-full">
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {ordered.map((g) => {
-                  const band = g.byAge[age];
-                  if (!band?.levels) return null;
-                  const subjects = band.subjects.map((s) => t(`common:subject.${s}` as 'common:subject.numeratie'));
-                  const host = hostOf(g.id);
-                  return (
-                    <li key={g.id} className="flex">
-                      <Card interactive padding="sm" className="relative flex w-full items-center gap-4">
-                        <span aria-hidden className={cn('grid size-16 shrink-0 place-items-end justify-center overflow-hidden rounded-2xl', host.tint)}>
-                          <Character who={host.who} size={60} motion={false} shadow={false} className="-mb-1" />
-                        </span>
-                        <div className="min-w-0">
-                          <h3 className="text-lg"><Link to="/jocuri/" className={STRETCHED} onClick={onOpen}>{p(g.title)}</Link></h3>
-                          <p className="text-small text-muted-foreground">{subjects.join(' · ')}</p>
-                          <p className="text-caption font-bold text-subtle">{t('welcome.agesLevels', { levels: t('common:count.level', { count: band.levels }) })}</p>
-                        </div>
-                      </Card>
-                    </li>
-                  );
-                })}
-              </ul>
-            </TabsContent>
-          ))}
-        </Tabs>
       </div>
     </section>
   );

@@ -217,9 +217,9 @@ function UnitGuide({ open, onOpenChange, unit, locale }: {
 /** One number of the progress: its icon and name over the value. */
 function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="slab-border grid gap-1 rounded-2xl bg-card p-3 sm:p-4">
-      <dt className="flex items-center gap-1.5 text-small font-extrabold max-sm:flex-col max-sm:items-start max-sm:gap-1 text-muted-foreground [&_svg]:size-5 [&_svg]:shrink-0">{icon}{label}</dt>
-      <dd className="text-h2 font-black tabular-nums text-heading">{value}</dd>
+    <div className="slab-border grid gap-1 rounded-2xl bg-card p-3 sm:flex sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3">
+      <dt className="flex items-center gap-2 text-small font-extrabold max-sm:flex-col max-sm:items-start max-sm:gap-1 text-muted-foreground [&_svg]:size-6 [&_svg]:shrink-0">{icon}{label}</dt>
+      <dd className="text-h3 font-black tabular-nums text-heading">{value}</dd>
     </div>
   );
 }

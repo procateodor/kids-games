@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Drawer as DrawerPrimitive } from 'vaul';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
-import { closeKeyClass, useMediaQuery } from './internal';
+import { OpenerMark, closeKeyClass, useMediaQuery, useOpener } from './internal';
 
 /**
  * Sheet (D-125): a panel that slides in from an edge, on vaul. `side="auto"` (the default) slides up from the bottom on
@@ -38,6 +38,21 @@ const panelBySide: Record<SheetDirection, string> = {
   left: 'inset-y-0 left-0 w-[min(26rem,calc(100%-2.5rem))] rounded-r-3xl border-y-2 border-r-2',
 };
 
+/**
+ * How the panel arrives and leaves: it slides from its own edge (vaul's stylesheet, which would do this, is not loaded:
+ * the library ships no third-party CSS), a little slower in than out. The open animation does not hold its last frame,
+ * so dragging a bottom sheet down still moves it.
+ */
+const IN = 'data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:ease-out';
+const OUT = 'data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:ease-in';
+const motionBySide: Record<SheetDirection, string> = {
+  bottom: `${IN} ${OUT} data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom`,
+  top: `${IN} ${OUT} data-[state=open]:slide-in-from-top data-[state=closed]:slide-out-to-top`,
+  right: `${IN} ${OUT} data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right`,
+  left: `${IN} ${OUT} data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left`,
+};
+const overlayMotion = 'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-200';
+
 /** The sheet's look, shared by the live sheet and the static preview. */
 const sheetPanelClass = 'flex flex-col gap-4 border-card-edge bg-card p-5 pt-3 text-foreground outline-none';
 
@@ -53,15 +68,18 @@ export interface SheetContentProps extends React.ComponentPropsWithoutRef<typeof
 
 /** The sliding panel over a backdrop. */
 export const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(function SheetContent(
-  { className, children, showClose = true, closeLabel = 'Închide', ...props },
+  { className, children, showClose = true, closeLabel = 'Închide', onCloseAutoFocus, ...props },
   ref,
 ) {
+  const { opener, restore } = useOpener(onCloseAutoFocus);
   const direction = React.useContext(SheetContext);
   return (
     <DrawerPrimitive.Portal>
-      <DrawerPrimitive.Overlay data-slot="sheet-overlay" className="fixed inset-0 z-50 bg-overlay" />
+      <DrawerPrimitive.Overlay data-slot="sheet-overlay" className={cn('fixed inset-0 z-50 bg-overlay', overlayMotion)} />
       <DrawerPrimitive.Content ref={ref} data-slot="sheet-content" data-side={direction}
-        className={cn('fixed z-50', sheetPanelClass, panelBySide[direction], direction !== 'bottom' && 'pt-5', className)} {...props}>
+        onCloseAutoFocus={restore}
+        className={cn('fixed z-50', sheetPanelClass, panelBySide[direction], motionBySide[direction], direction !== 'bottom' && 'pt-5', className)} {...props}>
+        <OpenerMark openerRef={opener} />
         {direction === 'bottom' && <SheetHandle />}
         {children}
         {showClose && (
@@ -98,9 +116,12 @@ export const SheetTitle = React.forwardRef<HTMLHeadingElement, React.ComponentPr
 export const SheetDescription = React.forwardRef<HTMLParagraphElement, React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Description>>(function SheetDescription({ className, ...props }, ref) {
   return <DrawerPrimitive.Description ref={ref} data-slot="sheet-description" className={cn('text-small text-muted-foreground', className)} {...props} />;
 });
-/** The scrolling middle. */
+/**
+ * The scrolling middle. It reaches into the panel's right padding (and pads itself back), so its scrollbar runs in that
+ * margin, clear of the cards' edges, and the content keeps its width whether the bar shows or not.
+ */
 export function SheetBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="sheet-body" className={cn('-mx-1 min-h-0 flex-1 overflow-y-auto px-1', className)} {...props} />;
+  return <div data-slot="sheet-body" className={cn('-ml-1 -mr-4 min-h-0 flex-1 overflow-y-auto pl-1 pr-4 [scrollbar-width:thin]', className)} {...props} />;
 }
 /** Stacked full-width keys at the bottom. */
 export function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

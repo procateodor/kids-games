@@ -79,7 +79,9 @@ export const SegmentedControlItem = React.forwardRef<HTMLButtonElement, Segmente
       data-slot="segmented-control-item"
       className={cn(
         // pb-1 keeps the label centred on the chosen slab's face (above its 4 px foot)
-        'relative isolate inline-flex flex-1 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-md pb-1 pt-0.5 font-extrabold text-muted-foreground outline-none transition-[color,background-color] duration-150',
+        'relative isolate inline-flex flex-1 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-md pb-1 pt-0.5 font-extrabold text-muted-foreground transition-[color,background-color] duration-150',
+        // the tap target reaches the track's edges (6 px above and below the item), so the small size is still 44 px tall
+        'after:absolute after:inset-x-0 after:-inset-y-1.5',
         'hover:text-foreground hover:not-data-[state=on]:bg-card/50 data-[state=on]:text-info-text',
         'disabled:cursor-not-allowed disabled:text-disabled-foreground disabled:data-[state=on]:text-disabled-foreground disabled:hover:bg-transparent',
         // the track (2 px border, 4 px padding) comes to the control height of its size (D-127)
@@ -109,7 +111,7 @@ export const SegmentedControlItem = React.forwardRef<HTMLButtonElement, Segmente
 
 /** A toggle key: a quiet slab that turns blue-tinted when on and sinks when pressed. */
 export const toggleItemVariants = cva(
-  'pressable face-quiet inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap border-2 border-(--neutral-edge) font-extrabold outline-none data-[state=on]:border-blue-300 data-[state=on]:[--edge:var(--color-blue-300)] data-[state=on]:[--face:var(--info-soft)] data-[state=on]:[--face-hover:var(--info-soft)] data-[state=on]:[--label:var(--info-text)] disabled:border-disabled disabled:data-[state=on]:border-disabled disabled:data-[state=on]:[--face:var(--disabled)] disabled:data-[state=on]:[--edge:var(--disabled)] disabled:data-[state=on]:[--label:var(--disabled-foreground)] [&_svg]:shrink-0',
+  'pressable face-quiet inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap border-2 border-(--neutral-edge) font-extrabold data-[state=on]:border-blue-300 data-[state=on]:[--edge:var(--color-blue-300)] data-[state=on]:[--face:var(--info-soft)] data-[state=on]:[--face-hover:var(--info-soft)] data-[state=on]:[--label:var(--info-text)] disabled:border-disabled disabled:data-[state=on]:border-border-strong disabled:data-[state=on]:[--face:var(--disabled)] disabled:data-[state=on]:[--edge:var(--border-strong)] disabled:data-[state=on]:[--label:var(--muted-foreground)] [&_svg]:shrink-0',
   {
     variants: {
       size: {

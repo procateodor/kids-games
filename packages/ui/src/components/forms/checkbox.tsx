@@ -9,7 +9,7 @@ import { useFieldControl } from './field';
 /** The tick box: a small slab key (2 px hairline, 4 px foot) that turns blue when ticked and sinks a little when pressed. */
 export const checkboxBoxVariants = cva(
   // `after` widens the hit area to 44 px when the box stands alone
-  'group/box relative inline-flex shrink-0 cursor-pointer items-center justify-center border-2 border-b-4 outline-none transition-[background-color,border-color,translate] duration-150 ease-out after:absolute after:-inset-2 active:translate-y-0.5 active:border-b-2 active:mb-0.5 disabled:cursor-not-allowed disabled:active:translate-y-0 disabled:active:border-b-4 disabled:active:mb-0',
+  'group/box relative inline-flex shrink-0 cursor-pointer items-center justify-center border-2 border-b-4 transition-[background-color,border-color,translate] duration-150 ease-out after:absolute after:-inset-2 active:translate-y-0.5 active:border-b-2 active:mb-0.5 disabled:cursor-not-allowed disabled:active:translate-y-0 disabled:active:border-b-4 disabled:active:mb-0',
   {
     variants: {
       size: { md: 'size-7 rounded-sm', lg: 'size-9 rounded-[calc(var(--radius-sm)*1.25)]' },

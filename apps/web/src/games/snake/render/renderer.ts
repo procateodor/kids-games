@@ -56,7 +56,9 @@ export class SnakeRenderer {
   private seed = 1;
 
   constructor(private readonly canvas: HTMLCanvasElement, palette: Palette) {
-    const ctx = canvas.getContext('2d');
+    // `desynchronized` lets the browser show the canvas without waiting for the page's own compositing, where it can
+    // (a frame less between a key press and the picture); elsewhere the hint is ignored
+    const ctx = canvas.getContext('2d', { desynchronized: true });
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
     this.pal = palette;
@@ -85,7 +87,12 @@ export class SnakeRenderer {
   resize(cssW: number, cssH: number, dpr: number) {
     this.cssW = Math.max(1, cssW);
     this.cssH = Math.max(1, cssH);
-    this.dpr = Math.min(3, Math.max(1, dpr));
+    // Flat shapes gain nothing past two device pixels per CSS pixel, and a phone at three would paint 2.25 times as many
+    // pixels every frame. A large tablet at two is capped too (about four million pixels), so the board holds 60 or
+    // 120 frames a second on the screens that offer them (D-133).
+    const MAX_PIXELS = 4_200_000;
+    const wanted = Math.min(2, Math.max(1, dpr));
+    this.dpr = Math.max(1, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
     this.canvas.width = Math.round(this.cssW * this.dpr);
     this.canvas.height = Math.round(this.cssH * this.dpr);
     this.layout();
@@ -256,35 +263,55 @@ export class SnakeRenderer {
     }
     g.globalAlpha = 1;
 
-    // walls: soft blocks with a darker foot where nothing is below, joined to their neighbours
+    // walls: soft blocks with a darker foot under their lower edges, joined to their neighbours
     const wall = (x: number, y: number) => x >= 0 && y >= 0 && x < cfg.w && y < cfg.h && cfg.walls[y * cfg.w + x] === 1;
     const lift = cell * 0.16;
     const inset = cell * 0.05;
     const rad = cell * 0.22;
-    for (let pass = 0; pass < 2; pass++) {
-      g.fillStyle = pass ? pal.wallTop : pal.wallEdge;
+    // Each pass is one path, filled once (D-142): blocks filled one by one met on a fraction of a pixel (the cell's
+    // size is rarely whole), each with a softened edge, and the darker foot showed between them as a hairline.
+    // A block is a bar across and, with a neighbour above or below, a bar down; both are held in by `inset` on their
+    // free sides and reach into a neighbour as far as that one's own bar (and `lap` further), so joined blocks keep
+    // one even outline: before, a block with neighbours filled its whole cell and stood out from its arms as small
+    // notches where two walls crossed.
+    const lap = 0.75;
+    const side = cell - inset * 2;
+    const trace = (dy: number) => {
+      g.beginPath();
       for (let y = 0; y < cfg.h; y++) for (let x = 0; x < cfg.w; x++) {
         if (!wall(x, y)) continue;
         const above = wall(x, y - 1);
         const below = wall(x, y + 1);
         const left = wall(x - 1, y);
         const right = wall(x + 1, y);
-        const x0 = ox + x * cell + (left ? 0 : inset);
-        const x1 = ox + (x + 1) * cell - (right ? 0 : inset);
-        // the foot fills the cell; the top face sits `lift` higher, so the foot shows only under a column's last block
-        const y0 = oy + y * cell + (above ? 0 : inset) - (pass ? lift : 0);
-        const y1 = oy + (y + 1) * cell - (pass && !below ? lift : 0);
-        blockRect(g, x0, y0, x1 - x0, y1 - y0, rad, !left && !below, !right && !below, !left && !above, !right && !above);
+        const cx = ox + x * cell;
+        const cy = oy + y * cell + dy;
+        // a corner is round only where both of its sides are free
+        const tl = !left && !above, tr = !right && !above, bl = !left && !below, br = !right && !below;
+        const hx0 = cx + (left ? -inset - lap : inset);
+        const hx1 = cx + cell + (right ? inset + lap : -inset);
+        blockRect(g, hx0, cy + inset, hx1 - hx0, side, rad, bl, br, tl, tr);
+        if (above || below) {
+          const vy0 = cy + (above ? -inset - lap : inset);
+          const vy1 = cy + cell + (below ? inset + lap : -inset);
+          blockRect(g, cx + inset, vy0, side, vy1 - vy0, rad, bl, br, tl, tr);
+        }
+        // four blocks in a square: the small square their bars leave open in the middle
+        if (right && below && wall(x + 1, y + 1)) g.rect(cx + cell - inset - lap, cy + cell - inset - lap, (inset + lap) * 2, (inset + lap) * 2);
       }
-    }
+    };
+    // the foot, then the top face: the same shape `lift` higher, so the foot shows under every lower edge
+    g.fillStyle = pal.wallEdge; trace(0); g.fill();
+    g.fillStyle = pal.wallTop; trace(-lift); g.fill();
     // a light rim along the top of each column
     g.strokeStyle = pal.wallLight;
     g.lineWidth = Math.max(1, cell * 0.06);
     g.lineCap = 'round';
     for (let y = 0; y < cfg.h; y++) for (let x = 0; x < cfg.w; x++) {
       if (!wall(x, y) || wall(x, y - 1)) continue;
-      const l = wall(x - 1, y) ? 0 : inset + rad;
-      const rr = wall(x + 1, y) ? 0 : inset + rad;
+      // to the neighbour's own rim; or, where the neighbour rises above this row, as far as its side
+      const l = wall(x - 1, y) ? (wall(x - 1, y - 1) ? -inset : 0) : inset + rad;
+      const rr = wall(x + 1, y) ? (wall(x + 1, y - 1) ? -inset : 0) : inset + rad;
       const ry = oy + y * cell + inset - lift + cell * 0.09;
       g.beginPath();
       g.moveTo(ox + x * cell + l, ry);
@@ -387,7 +414,12 @@ export class SnakeRenderer {
     }
     ctx.save();
     ctx.translate(x, y);
-    if (it.kind === 'power' && !this.reducedMotion) scale *= 1 + Math.sin(now / 220) * 0.05;
+    if (it.kind === 'power' && !this.reducedMotion) {
+      scale *= 1 + Math.sin(now / 220) * 0.05;
+      // it turns into place as it pops in, then rocks gently while it waits
+      ctx.rotate((1 - Math.min(1, scale)) * -1.4 + Math.sin(now / 520 + it.id) * 0.07);
+    }
+    if (it.kind === 'apple' && !this.reducedMotion) ctx.rotate(Math.sin(now / 460 + it.id * 2.3) * 0.06);
     ctx.scale(scale, scale);
     switch (it.kind) {
       case 'apple': drawApple(ctx, cell, pal.apple, pal.appleDark, pal.leaf, pal.stem); break;
@@ -449,8 +481,6 @@ export class SnakeRenderer {
       ctx.restore();
       ctx.fillStyle = this.pal.hazard;
       ctx.beginPath(); ctx.arc(0, 0, cell * 0.32, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgb(255 255 255 / 0.35)';
-      ctx.beginPath(); ctx.ellipse(-cell * 0.1, -cell * 0.14, cell * 0.12, cell * 0.07, -0.5, 0, TAU); ctx.fill();
       // grumpy eyes
       ctx.fillStyle = '#fff';
       for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * cell * 0.11, cell * 0.02, cell * 0.075, 0, TAU); ctx.fill(); }
@@ -498,10 +528,8 @@ export class SnakeRenderer {
     }
 
     const W = cell * 0.74;
-    const width = (i: number) => {
-      const fromEnd = n - 1 - i;
-      return fromEnd >= 4 ? W : W * (0.55 + 0.45 * (fromEnd / 4));
-    };
+    // flat, as the cast is: one soft colour with darker spots along the back, and nothing under it (no lip, no outline: D-137)
+    const bodyColor = this.gradient[0]!;
     const ghost = s.power.ghost > 0;
     ctx.save();
     roundRect(ctx, this.ox, this.oy, cfg.w * cell, cfg.h * cell, Math.min(18, cell * 0.6));
@@ -512,50 +540,64 @@ export class SnakeRenderer {
 
     // pieces that went through a portal or round the edge: the part still on the far side slides into it
     const broken = (i: number) => !this.adjacent(s.snake[i]!, s.snake[i + 1]!);
-    const entry = (i: number): [number, number] => {
-      const d = this.moveDir(s, i);
-      const c = s.snake[i + 1]!;
-      return [this.cx(c) + DX[d]! * cell * a, this.cy(c) + DY[d]! * cell * a];
-    };
 
-    // outline, then the body in its gradient, then a glossy stripe
-    for (let pass = 0; pass < 3; pass++) {
-      for (let i = n - 2; i >= 0; i--) {
-        let x0 = px[i]!; let y0 = py[i]!;
-        if (broken(i)) {
-          if (held) continue;
-          [x0, y0] = entry(i);
-        }
-        const x1 = px[i + 1]!; const y1 = py[i + 1]!;
-        const w = width(i + 1);
-        if (pass === 0) { ctx.strokeStyle = this.pal.snakeEdge; ctx.lineWidth = w + cell * 0.13; }
-        else if (pass === 1) { ctx.strokeStyle = this.gradient[Math.min(GRADIENT_STEPS - 1, Math.floor((i / Math.max(1, n - 1)) * GRADIENT_STEPS))]!; ctx.lineWidth = w; }
-        else { ctx.strokeStyle = 'rgb(255 255 255 / 0.28)'; ctx.lineWidth = w * 0.22; }
-        const off = pass === 2 ? -w * 0.2 : 0;
-        ctx.beginPath(); ctx.moveTo(x0, y0 + off); ctx.lineTo(x1, y1 + off); ctx.stroke();
+    /*
+     * The body is ONE line from head to tail (D-135), not a stroke per piece: pieces drawn one by one met at seams
+     * (gaps at some frames, a different roundness where two caps overlapped). The line runs from where the head is
+     * now, through the centre of every cell the body lies in, to where the tail's end is now; each bend is a quarter
+     * circle half a cell in radius, so a turn is a smooth curve like the one on the game's icon. A portal or the
+     * board's edge splits it into two lines, one on each side.
+     */
+    const lines: number[][] = [];
+    let line: number[] = [px[0]!, py[0]!];
+    for (let i = 0; i < n - 1; i++) {
+      const c = s.snake[i + 1]!;
+      if (broken(i)) {
+        // this side ends where its last piece is (still sliding out of the cell behind it); the far side starts at
+        // the point that is sliding into the portal, ahead of the next piece's cell
+        if (i > 0 && !held) line.push(px[i]!, py[i]!);
+        lines.push(line);
+        line = [];
+        if (!held) { const d = this.moveDir(s, i); line.push(this.cx(c) + DX[d]! * cell * a, this.cy(c) + DY[d]! * cell * a); }
       }
-      if (n === 1 && pass < 2) {
-        ctx.fillStyle = pass ? this.gradient[0]! : this.pal.snakeEdge;
-        ctx.beginPath(); ctx.arc(px[0]!, py[0]!, (W + (pass ? 0 : cell * 0.13)) / 2, 0, TAU); ctx.fill();
-      }
+      line.push(this.cx(c), this.cy(c));
     }
-    // scales: a soft dot on every other piece
-    ctx.fillStyle = this.pal.snakeBelly;
-    ctx.globalAlpha *= 0.55;
-    for (let i = 2; i < n - 1; i += 2) {
-      ctx.beginPath(); ctx.arc(px[i]!, py[i]!, width(i) * 0.16, 0, TAU); ctx.fill();
+    line.push(px[n - 1]!, py[n - 1]!);
+    lines.push(line);
+    const R = cell * 0.5;
+    const trace = (pts: number[], dy: number) => {
+      const m2 = pts.length / 2;
+      ctx.beginPath();
+      ctx.moveTo(pts[0]!, pts[1]! + dy);
+      for (let k = 1; k < m2 - 1; k++) {
+        const x = pts[k * 2]!; const y = pts[k * 2 + 1]!;
+        // a bend can be no rounder than the straight runs on either side of it allow: next to the head and the tail
+        // those runs are part of a cell, so the bend opens as the head leaves it and closes as the tail arrives
+        const before = Math.hypot(x - pts[k * 2 - 2]!, y - pts[k * 2 - 1]!);
+        const after = Math.hypot(pts[k * 2 + 2]! - x, pts[k * 2 + 3]! - y);
+        const r = Math.min(R, before, after);
+        if (r > 0.5) ctx.arcTo(x, y + dy, pts[k * 2 + 2]!, pts[k * 2 + 3]! + dy, r); else ctx.lineTo(x, y + dy);
+      }
+      ctx.lineTo(pts[m2 * 2 - 2]!, pts[m2 * 2 - 1]! + dy);
+      ctx.stroke();
+    };
+    ctx.lineWidth = W;
+    ctx.strokeStyle = bodyColor;
+    for (const pts of lines) if (pts.length >= 2) trace(pts, 0);
+    // its spots: one on each piece behind the head, travelling with the body (the tail's end has none)
+    ctx.fillStyle = this.pal.snakeSpot;
+    for (let i = 1; i < n - 1; i++) {
+      if (!held && (broken(i - 1) || broken(i))) continue; // a piece passing a portal is half on each side
+      ctx.beginPath(); ctx.arc(px[i]!, py[i]!, cell * 0.105, 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = ghost ? 0.6 : 1;
 
     // the head
     const hx = px[0]!;
     const hy = py[0]!;
-    let target = Math.atan2(DY[s.dir]!, DX[s.dir]!);
-    if (n > 1 && this.adjacent(s.snake[0]!, s.snake[1]!) && !held) {
-      const dx = px[0]! - px[1]!;
-      const dy = py[0]! - py[1]!;
-      if (dx * dx + dy * dy > 1) target = Math.atan2(dy, dx);
-    }
+    // the head faces the way it is travelling (the step it is on), not towards the piece behind it: mid-turn that piece
+    // is still short of the corner, and aiming along the line between them tilted the head 45° through every turn
+    const target = Math.atan2(DY[s.dir]!, DX[s.dir]!);
     if (!this.headAngleSet) { this.headAngle = target; this.headAngleSet = true; }
     let diff = target - this.headAngle;
     while (diff > Math.PI) diff -= TAU;
@@ -564,11 +606,11 @@ export class SnakeRenderer {
     const bump = this.reducedMotion ? 0 : clamp01(1 - (now - this.bumpAt) / 220);
     const hurt = clamp01(1 - (now - this.hurtAt) / 500);
     const crashed = s.status === 'lost' && s.cause !== 'time';
+    const hr = W * 0.6;
     ctx.save();
     ctx.translate(hx, hy);
     ctx.rotate(this.headAngle);
     ctx.scale(1 - bump * 0.18, 1 + bump * 0.12);
-    const hr = W * 0.6;
     // tongue, now and then
     if (!this.tongueAt || now > this.tongueAt + 4000) this.tongueAt = now + 1500 + this.rand() * 3000;
     const tongue = now > this.tongueAt && now < this.tongueAt + 280 && !crashed && !this.reducedMotion;
@@ -581,20 +623,17 @@ export class SnakeRenderer {
       ctx.moveTo(hr * 1.45, 0); ctx.lineTo(hr * 1.65, hr * 0.15);
       ctx.stroke();
     }
-    ctx.fillStyle = this.pal.snakeEdge;
-    ctx.beginPath(); ctx.ellipse(0, 0, hr * 1.08 + cell * 0.065, hr + cell * 0.065, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = crashed || hurt > 0 ? rgb(mixRGB(this.pal.snakeHead, [255, 75, 75], crashed ? 0.55 : hurt * 0.6)) : this.gradient[0]!;
     ctx.beginPath(); ctx.ellipse(0, 0, hr * 1.08, hr, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgb(255 255 255 / 0.25)';
-    ctx.beginPath(); ctx.ellipse(-hr * 0.2, -hr * 0.45, hr * 0.5, hr * 0.2, 0, 0, TAU); ctx.fill();
     // a mouth that opens when something tasty is right ahead
     if (!crashed && this.foodAhead(s)) {
       ctx.fillStyle = this.pal.snakeEdge;
       ctx.beginPath(); ctx.ellipse(hr * 0.72, 0, hr * 0.28, hr * 0.34, 0, 0, TAU); ctx.fill();
     }
     // cheeks
-    ctx.fillStyle = 'rgb(255 111 181 / 0.35)';
-    for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(hr * 0.1, side * hr * 0.72, hr * 0.2, hr * 0.13, 0, 0, TAU); ctx.fill(); }
+    // flat pink cheeks, solid (a see-through pink over green goes brown)
+    ctx.fillStyle = 'rgb(255 143 196)';
+    for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(hr * 0.02, side * hr * 0.74, hr * 0.2, hr * 0.13, 0, 0, TAU); ctx.fill(); }
     // eyes, looking the way it goes; a blink now and then; crosses after a crash
     if (!this.nextBlink || now > this.nextBlink + 200) this.nextBlink = now + 2200 + this.rand() * 3500;
     const blinking = now > this.nextBlink && now < this.nextBlink + 130 && !this.reducedMotion;
@@ -611,14 +650,9 @@ export class SnakeRenderer {
         ctx.stroke();
         continue;
       }
-      ctx.fillStyle = this.pal.eyeWhite;
-      ctx.beginPath(); ctx.ellipse(ex, ey, er, blinking ? er * 0.12 : er, 0, 0, TAU); ctx.fill();
-      if (!blinking) {
-        ctx.fillStyle = this.pal.pupil;
-        ctx.beginPath(); ctx.arc(ex + er * 0.35, ey, er * 0.55, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.arc(ex + er * 0.5, ey - er * 0.22, er * 0.2, 0, TAU); ctx.fill();
-      }
+      // solid dot eyes, as the cast's: no whites, no glint; a blink flattens them
+      ctx.fillStyle = this.pal.pupil;
+      ctx.beginPath(); ctx.ellipse(ex + er * 0.2, ey, blinking ? er * 0.14 : er * 0.8, er * 0.66, 0, 0, TAU); ctx.fill();
     }
     ctx.restore();
 
@@ -752,10 +786,9 @@ function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number,
 }
 
 /** A rectangle whose four corners round only where asked (bl, br, tl, tr). */
+/** Adds one wall block to the current path (its free corners rounded); the caller fills the whole path at once. */
 function blockRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, bl: boolean, br: boolean, tl: boolean, tr: boolean) {
-  g.beginPath();
   g.roundRect(x, y, w, h, [tl ? r : 0, tr ? r : 0, br ? r : 0, bl ? r : 0]);
-  g.fill();
 }
 
 function drawApple(ctx: CanvasRenderingContext2D, cell: number, body: string, shade: string, leaf: string, stem: string) {
@@ -767,8 +800,6 @@ function drawApple(ctx: CanvasRenderingContext2D, cell: number, body: string, sh
   ctx.ellipse(-r * 0.36, 0, r * 0.66, r * 0.86, 0, 0, TAU);
   ctx.ellipse(r * 0.36, 0, r * 0.66, r * 0.86, 0, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = 'rgb(255 255 255 / 0.45)';
-  ctx.beginPath(); ctx.ellipse(-r * 0.42, -r * 0.32, r * 0.18, r * 0.28, 0.5, 0, TAU); ctx.fill();
   ctx.strokeStyle = stem;
   ctx.lineWidth = Math.max(1.5, cell * 0.06);
   ctx.lineCap = 'round';
@@ -817,8 +848,6 @@ function drawPower(ctx: CanvasRenderingContext2D, cell: number, kind: PowerKind,
   ctx.beginPath(); ctx.roundRect(-r, -r + cell * 0.06, r * 2, r * 2, r * 0.45); ctx.fill();
   ctx.fillStyle = pal.power[kind];
   ctx.beginPath(); ctx.roundRect(-r, -r, r * 2, r * 2, r * 0.45); ctx.fill();
-  ctx.fillStyle = 'rgb(255 255 255 / 0.25)';
-  ctx.beginPath(); ctx.roundRect(-r * 0.8, -r * 0.85, r * 1.6, r * 0.5, r * 0.25); ctx.fill();
   ctx.fillStyle = '#fff';
   ctx.strokeStyle = '#fff';
   ctx.lineCap = 'round';

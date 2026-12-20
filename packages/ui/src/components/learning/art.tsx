@@ -20,18 +20,18 @@ function Svg({ title, className, children, ...props }: IconProps) {
 }
 
 /*
- * Every small icon is one sticker (D-128, icons v2), drawn on the same 24 × 24 grid in the same recipe so they read as
- * one family: a white border round the whole sticker (it reads on any background, a dark page or a coloured band), the
- * shape again in a darker shade nudged down (its lip, so it stands off the page), the face in its colour with its
- * corners softened by a stroke of the same colour, then at most one lighter facet and one white highlight. No
- * gradients, no outlines, no shine.
+ * Every small icon is one sticker (D-128, icons v2; flatter and rounder in D-131), drawn on the same 24 × 24 grid in
+ * the same recipe so they read as one family, and as the cast's family: three flat tones. The shape in a darker shade
+ * nudged down (its lip, so it stands off the page), the face in its colour with its corners rounded by a stroke of the
+ * same colour, then one or two lighter accents in the icon's own hue. No white gloss, no gradients, no outlines. A
+ * white border goes round the whole sticker only where a parent asks for it (a key, a coloured band).
  */
-/** The softening stroke on the face and the lip. */
-const SOFT = 1.4;
+/** The rounding stroke on the face and the lip: every corner comes out as a 1 px radius on the 24 px grid. */
+const SOFT = 2;
 /*
  * Three knobs, as CSS variables, so a parent decides and the runbook's tuning panel can try values live:
  * --sticker-border (the white border's stroke; 0, no border, unless a parent turns it on with `STICKER_BORDER`),
- * --sticker-lip (how far the darker lip sits below, 1) and --sticker-gloss (the white highlights' opacity, 0.6).
+ * --sticker-lip (how far the darker lip sits below, 1) and --sticker-gloss (the light accents' opacity: 1, solid).
  * The owner chose: no border in most places; a border where the icon sits on a key or a coloured band (the stat
  * counters, the counters' cards, the chips after a game), 4.2 wide.
  */
@@ -39,8 +39,8 @@ const BORDER_STYLE: React.CSSProperties = { strokeWidth: 'calc(var(--sticker-bor
 /** Turns the white border on for the stickers inside (a class for their parent). */
 export const STICKER_BORDER = '[--sticker-border:4.2]';
 const LIP_STYLE: React.CSSProperties = { transform: 'translateY(calc(var(--sticker-lip, 1) * 1px))' };
-/** The class for a sticker's white highlight, so `--sticker-gloss` can soften or hide it. */
-export const GLOSS = '[opacity:var(--sticker-gloss,0.6)]';
+/** The class for a sticker's small light accent, so `--sticker-gloss` can soften or hide it. */
+export const GLOSS = '[opacity:var(--sticker-gloss,1)]';
 
 export interface StickerProps {
   /** The silhouette, a path on the 24 × 24 grid. */
@@ -88,13 +88,13 @@ const HEART = 'M12 20.4c-.4 0-9-5-9-11.2C3 6 5.3 3.6 8.2 3.6c1.7 0 3 .9 3.8 2.2.
 const BOLT = 'M14.2 2.2 5 13.2h5.8l-1.6 8.4L19 10.4h-6Z';
 const STAR = 'M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4 6.3-.9Z';
 
-/** A flame: the streak (days played). An orange drop with a yellow heart. */
+/** A flame: the streak (days played). An orange drop with a yellow heart and one lighter lick. */
 export function FlameIcon(props: IconProps) {
   return (
     <Svg {...props}>
       <Sticker d={FLAME} edge="fill-orange-700 stroke-orange-700" face="fill-orange-500 stroke-orange-500">
         <path className="fill-yellow-300" d="M12.2 20.4c-2.3 0-4-1.5-4-3.6 0-2.2 1.9-3.4 3.2-5.2 1.6 1.8 4.6 3 4.6 5.4 0 2-1.7 3.4-3.8 3.4Z" />
-        <ellipse className={cn("fill-white/70", GLOSS)} cx="7.2" cy="13.6" rx="0.95" ry="1.7" transform="rotate(18 7.2 13.6)" />
+        <ellipse className={cn("fill-orange-300", GLOSS)} cx="7.3" cy="13.4" rx="1.05" ry="1.9" transform="rotate(18 7.3 13.4)" />
       </Sticker>
     </Svg>
   );
@@ -106,7 +106,7 @@ export function GemIcon(props: IconProps) {
       <Sticker d={GEM} edge="fill-blue-800 stroke-blue-800" face="fill-blue-500 stroke-blue-500">
         <path className="fill-blue-300" d="M7 3.6h10l4.4 5.5H2.6Z" />
         <path className="fill-blue-600" d="M8.2 9.1h7.6L12 20.4Z" />
-        <path className={cn("fill-white/75", GLOSS)} d="M8.1 4.8h2.7L9.4 7.7H6.3Z" />
+        <path className={cn("fill-blue-100 stroke-blue-100", GLOSS)} strokeWidth="0.8" strokeLinejoin="round" d="M8.3 5h2.3L9.4 7.4H6.8Z" />
       </Sticker>
     </Svg>
   );
@@ -116,8 +116,7 @@ export function HeartIcon(props: IconProps) {
   return (
     <Svg {...props}>
       <Sticker d={HEART} edge="fill-red-700 stroke-red-700" face="fill-red-500 stroke-red-500">
-        <ellipse className={cn("fill-white/70", GLOSS)} cx="7.6" cy="8.2" rx="1.35" ry="2.2" transform="rotate(36 7.6 8.2)" />
-        <circle className={cn("fill-white/70", GLOSS)} cx="9.6" cy="5.9" r="0.75" />
+        <ellipse className={cn("fill-red-200", GLOSS)} cx="7.7" cy="8" rx="1.5" ry="2.3" transform="rotate(38 7.7 8)" />
       </Sticker>
     </Svg>
   );

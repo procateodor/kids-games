@@ -36,13 +36,13 @@ export function ToastCard({ tone = 'info', title, description, icon, action, onD
         {description && <p className="text-small text-muted-foreground">{description}</p>}
         {action && (
           <button type="button" onClick={action.onClick}
-            className="pressable face-secondary mt-2 inline-flex h-9 w-fit items-center rounded-lg px-3 text-caption font-extrabold uppercase tracking-[0.06em] [--depth:3px]">
+            className="pressable face-secondary mt-2 inline-flex h-11 w-fit items-center rounded-lg px-4 text-caption font-extrabold uppercase tracking-[0.06em] [--depth:3px]">
             {action.label}
           </button>
         )}
       </div>
       {onDismiss && (
-        <button type="button" onClick={onDismiss} aria-label={dismissLabel} className={cn(closeKeyClass, 'size-9 [&_svg]:size-5')}>
+        <button type="button" onClick={onDismiss} aria-label={dismissLabel} className={cn(closeKeyClass, '-my-0.5 -mr-1 [&_svg]:size-5')}>
           <X aria-hidden />
         </button>
       )}
@@ -58,6 +58,9 @@ export interface ToastOptions extends Pick<ExternalToast, 'id' | 'duration' | 'o
   closeButton?: boolean;
 }
 
+/** How long a toast with an action, or a danger toast, stays (others keep the Toaster's 4 s). */
+const LONG_TOAST_MS = 9000;
+
 function show(tone: FeedbackTone, title: React.ReactNode, { description, icon, action, closeButton = true, ...opts }: ToastOptions = {}) {
   return sonnerToast.custom(
     (id) => (
@@ -65,7 +68,8 @@ function show(tone: FeedbackTone, title: React.ReactNode, { description, icon, a
         action={action && { label: action.label, onClick: () => { action.onClick(); sonnerToast.dismiss(id); } }}
         onDismiss={closeButton ? () => sonnerToast.dismiss(id) : undefined} />
     ),
-    opts,
+    // something to act on or a problem needs longer to read than a passing note
+    { ...opts, duration: opts.duration ?? (action || tone === 'danger' ? LONG_TOAST_MS : undefined) },
   );
 }
 
@@ -78,7 +82,7 @@ export const toast = Object.assign((title: React.ReactNode, opts?: ToastOptions)
   dismiss: (id?: string | number) => sonnerToast.dismiss(id),
 });
 
-/** Where toasts appear: top centre, three at a time, 4 s each. Mount once. */
+/** Where toasts appear: top centre, three at a time, 4 s each (9 s with an action or for a problem). Mount once. */
 /** One width for every toast (sonner sizes only the toasts it styles itself; ours are custom). */
 const TOAST_WIDTH = 'min(24rem, calc(100vw - 2rem))';
 

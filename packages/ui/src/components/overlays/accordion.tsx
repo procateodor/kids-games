@@ -46,7 +46,7 @@ export const AccordionTrigger = React.forwardRef<HTMLButtonElement, AccordionTri
     <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger ref={ref} data-slot="accordion-trigger"
         className={cn(
-          'group flex min-h-14 flex-1 items-center gap-3 text-left text-body font-extrabold text-heading outline-none transition-colors',
+          'group flex min-h-14 flex-1 items-center gap-3 text-left text-body font-extrabold text-heading transition-colors',
           'focus-visible:outline-offset-[-3px] disabled:cursor-not-allowed disabled:text-disabled-foreground',
           look === 'slab' ? 'px-4 py-3 hover:bg-muted' : 'py-3 hover:text-link',
           '[&>svg]:size-6 [&>svg]:shrink-0',

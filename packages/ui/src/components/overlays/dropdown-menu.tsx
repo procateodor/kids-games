@@ -103,14 +103,14 @@ export const DropdownMenuCheckboxItem = React.forwardRef<HTMLDivElement, React.C
     const box = cn(checkboxBoxVariants({ size: 'md' }), 'pointer-events-none absolute left-2.5 size-6 rounded-[calc(var(--radius-sm)-1px)] after:hidden in-data-disabled:border-disabled in-data-disabled:bg-disabled');
     if (React.useContext(StaticMenu)) {
       return (
-        <div ref={ref} role="menuitemcheckbox" aria-checked={checked === 'indeterminate' ? 'mixed' : !!checked} data-slot="dropdown-menu-checkbox-item" data-state={state} className={cn(row, staticRow, 'pl-12', className)}>
+        <div ref={ref} role="menuitemcheckbox" aria-checked={checked === 'indeterminate' ? 'mixed' : !!checked} data-slot="dropdown-menu-checkbox-item" data-state={state} className={cn(row, staticRow, 'pl-11', className)}>
           <span data-state={state} aria-hidden className={box}>{checked === true && <Check className="size-4! stroke-[4] text-white!" aria-hidden />}</span>
           {children}
         </div>
       );
     }
     return (
-      <MenuPrimitive.CheckboxItem ref={ref} data-slot="dropdown-menu-checkbox-item" checked={checked} className={cn(row, 'pl-12', className)} {...props}>
+      <MenuPrimitive.CheckboxItem ref={ref} data-slot="dropdown-menu-checkbox-item" checked={checked} className={cn(row, 'pl-11', className)} {...props}>
         <span data-state={state} aria-hidden
           className={cn(checkboxBoxVariants({ size: 'md' }), 'pointer-events-none absolute left-2.5 size-6 rounded-[calc(var(--radius-sm)-1px)] after:hidden in-data-disabled:border-disabled in-data-disabled:bg-disabled')}>
           <MenuPrimitive.ItemIndicator>

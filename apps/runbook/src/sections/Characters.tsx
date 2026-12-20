@@ -15,11 +15,11 @@ const SIZES = [32, 48, 64, 96, 160, 240] as const;
 function Cast() {
   return (
     <Section id="characters-cast" title="Cast"
-      description="Original characters drawn in code, flat and simple: rounded bodies in flat colour with one darker crescent along the bottom, no outlines, no gloss and no texture, one-piece paws and flippers (never human arms), big eyes (a plain white and a dark pupil with one catchlight that glances about when idle) and a flat ground shadow. The three friends of the games, then four buddies for rewards, quests and empty states. They keep their colours in every theme and in dark mode.">
-      <Demo label="The friends" note="idle: breathing and blinking" className="grid gap-4 sm:grid-cols-3">
+      description="Original characters drawn in code from a few geometric shapes, in three flat tones each: the body, a darker shade for whatever sits behind it (arms, feet, the backs of ears) and one light patch (a belly, a muzzle). Solid dot eyes, a short mouth, no outlines, no gradients, no gloss. A flat tinted shadow under each. Each has a small idle movement of its own that keeps going smoothly: Țup's ears bend as they sway (and one flicks now and then), Martinel flicks an ear, Ilinca's antennae bend and a ripple runs down her body, Oac croaks, Mimi's heart beats, Nori floats and Sori's rays shine (two of the rays are its arms). They keep their colours in every theme and in dark mode.">
+      <Demo label="The friends" note="idle: breathing, blinking, bending ears and antennae, a ripple, an ear flick" className="grid gap-4 sm:grid-cols-3">
         {FRIENDS.map((who) => <Lineup key={who} who={who} />)}
       </Demo>
-      <Demo label="Dot buddies" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Demo label="Dot buddies" note="idle: a croak, a heartbeat, a float, a shine" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {BUDDIES.map((who) => <Lineup key={who} who={who} />)}
       </Demo>
     </Section>

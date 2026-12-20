@@ -4,6 +4,7 @@ import { type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 import { buttonVariants } from '../button';
 import { dialogMotionClass, dialogPanelVariants } from './dialog';
+import { OpenerMark, useOpener } from './internal';
 
 /**
  * AlertDialog (D-125): a confirm that must be answered (no outside click to dismiss), for leaving a lesson or deleting
@@ -20,14 +21,19 @@ export type AlertDialogContentProps = React.ComponentPropsWithoutRef<typeof Aler
 
 /** The confirm's panel, portalled over a backdrop. */
 export const AlertDialogContent = React.forwardRef<HTMLDivElement, AlertDialogContentProps>(function AlertDialogContent(
-  { className, size = 'sm', ...props },
+  { className, size = 'sm', onCloseAutoFocus, children, ...props },
   ref,
 ) {
+  const { opener, restore } = useOpener(onCloseAutoFocus);
   return (
     <AlertDialogPrimitive.Portal>
       <AlertDialogPrimitive.Overlay data-slot="alert-dialog-overlay" className={overlayClass} />
       <AlertDialogPrimitive.Content ref={ref} data-slot="alert-dialog-content"
-        className={cn(dialogPanelVariants({ size }), dialogMotionClass, 'focus-visible:outline-none', className)} {...props} />
+        onCloseAutoFocus={restore}
+        className={cn(dialogPanelVariants({ size }), dialogMotionClass, 'focus-visible:outline-none', className)} {...props}>
+        <OpenerMark openerRef={opener} />
+        {children}
+      </AlertDialogPrimitive.Content>
     </AlertDialogPrimitive.Portal>
   );
 });

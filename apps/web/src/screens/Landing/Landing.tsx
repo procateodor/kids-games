@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type Reac
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useInView } from 'motion/react';
-import { ArrowDown, Moon, Play, Search, Settings, ShieldCheck, Sparkles, Sticker, Sun, WifiOff } from 'lucide-react';
+import { ArrowDown, Moon, Play, Search, Settings, ShieldCheck, Sparkles, Star, Sun, WifiOff } from 'lucide-react';
 import {
   Button, Character, Kbd, KbdGroup, SegmentedControl, SegmentedControlItem, SpeechBubble, cn, type Pose,
 } from '@poiana/ui';
@@ -11,7 +11,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { resolveTheme } from '@/platform/settings/theme';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { changeLocale } from '@/platform/i18n/init';
-import { LANDING_GAMES, LEVEL_COUNT } from './games';
+import { SNAKE_LEVEL_COUNT } from '@/games/snake/count';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { SkipLink } from '@/ui/SkipLink';
 import { OfflineBadge } from '@/ui/OfflineBadge';
@@ -29,10 +29,10 @@ const preloadSettings = () => { void loadSettings(); };
 const Footer = lazy(() => import('./Below').then((m) => ({ default: m.Footer })));
 
 /*
- * The landing, rebuilt on @poiana/ui (D-127). For children: the cast in a glade, one big „Intră în poiană”, the games as
- * cards their hosts stand on. For grown-ups: how a game plays (a path of levels, stickers, no timers, lives or
- * rankings), the games by age, the short facts and the news sign-up. `/` stays the landing (D-118): „Intră în poiană”
- * marks the welcome as seen and opens the library; a card opens its game's page.
+ * The landing, rebuilt on @poiana/ui (D-127). For children: the cast in a glade, one big „Intră în poiană”, then the
+ * game that exists (Snake: its card, its units and its endless mode, D-130). For grown-ups: how a game plays (a path of
+ * levels, stars and chests; hearts, streaks and a league since D-128), the short facts and the news sign-up. `/` stays
+ * the landing (D-118): „Intră în poiană” marks the welcome as seen and opens the games page; the card opens Snake's page.
  *
  * Contracts kept from the previous landing: the headline is #welcome-title inside the hero <section>, which
  * scripts/prerender-hero.mjs copies (with the [data-landing-header] bar) for the first paint on GitHub Pages, and
@@ -174,11 +174,11 @@ function Title() {
 
 function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
-  const levels = t('common:count.level', { count: LEVEL_COUNT });
+  const levels = t('common:count.level', { count: SNAKE_LEVEL_COUNT });
   const facts: Array<[ReactNode, string]> = [
     [<ShieldCheck key="a" />, t('welcome.factAds')],
     [<WifiOff key="o" />, t('welcome.benefit3Title')],
-    [<Sticker key="c" />, t('welcome.factCount', { games: t('common:count.game', { count: LANDING_GAMES.length }), levels })],
+    [<Star key="c" />, t('welcome.factLevels', { levels })],
   ];
   return (
     <section aria-labelledby="welcome-title" className="relative">

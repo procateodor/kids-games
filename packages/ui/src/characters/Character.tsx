@@ -5,7 +5,7 @@ import { CAST } from './cast';
 import { Cheeks, Eyes, MouthShape, eyesOpen } from './face';
 import { Effects } from './fx';
 import { POSE_DEFS, REST, type Loop, type Move, type MoveKey, type Part, type PartPose } from './poses';
-import type { ArmKind, CharacterId, CharacterSpec, Expression, Pose, Pt } from './types';
+import type { ArmKind, CharacterId, CharacterSpec, Drawing, Expression, Pose, Pt } from './types';
 
 export interface CharacterProps extends Omit<React.SVGProps<SVGSVGElement>, 'ref' | 'children'> {
   /** Who: `tup`, `martinel`, `ilinca`, or a Dot buddy (`oac`, `mimi`, `nori`, `sori`). */
@@ -37,7 +37,8 @@ export interface CharacterProps extends Omit<React.SVGProps<SVGSVGElement>, 'ref
  */
 const pivot = ([x, y]: Pt): MotionStyle => ({ transformBox: 'view-box', originX: x / 120, originY: y / 120 });
 const NEUTRAL: Required<Move> = { x: 0, y: 0, rotate: 0, scale: 1, scaleX: 1, scaleY: 1 };
-const SPRING: Transition = { type: 'spring', stiffness: 260, damping: 18, mass: 0.9 };
+// a pose arrives smoothly and settles with barely an overshoot (calmer since D-131)
+const SPRING: Transition = { type: 'spring', stiffness: 220, damping: 24, mass: 0.9 };
 const SETTLE: Transition = { type: 'spring', stiffness: 200, damping: 22 };
 const INSTANT: Transition = { duration: 0 };
 
@@ -48,7 +49,7 @@ function loopTransition(p: PartPose, loop: Loop): Transition {
     delay: p.delay ?? 0,
     repeatDelay: p.repeatDelay ?? 0,
     repeat: Infinity,
-    ease: 'easeInOut',
+    ease: p.ease ?? 'easeInOut',
   };
   const perKey: Record<string, Transition> = {};
   for (const k of Object.keys(loop) as MoveKey[]) perKey[k] = t;
@@ -59,9 +60,8 @@ function loopTransition(p: PartPose, loop: Loop): Transition {
  * One moving part: an outer group springs to the pose's resting place, an inner group plays its loop on top. Both
  * turn about the same pivot (in rig units).
  */
-function Rigged({ part, at, pose, animated, children }: { part: Part; at: Pt; pose: Pose; animated: boolean; children: React.ReactNode }) {
-  const p = POSE_DEFS[pose].parts[part];
-  const base = { ...NEUTRAL, ...REST[part], ...p?.base };
+function Rigged({ part, at, p, rest, animated, children }: { part: Part; at: Pt; p?: PartPose; rest?: Move; animated: boolean; children: React.ReactNode }) {
+  const base = { ...NEUTRAL, ...REST[part], ...rest, ...p?.base };
   const loop = animated ? p?.loop : undefined;
   return (
     <motion.g data-part={part} style={pivot(at)} initial={false} animate={base} transition={animated ? SPRING : INSTANT}>
@@ -81,86 +81,25 @@ function limb(x: number, y: number, len: number, top: number, tip: number): stri
   return `M${x - top} ${y} L${x - tip} ${end} A${tip} ${tip} 0 0 0 ${x + tip} ${end} L${x + top} ${y} A${top} ${top} 0 0 0 ${x - top} ${y} Z`;
 }
 
-/** One arm; each kind is its own silhouette, all in the body colour (drawn behind the body, so only the tip shows). */
-function Arm({ at, len, w, color, accent, kind = 'stick' }: { at: Pt; len: number; w: number; color: string; accent: string; kind?: ArmKind }) {
-  const [x, y] = at;
-  const end = y + len;
-  switch (kind) {
-    case 'mitten': { // a soft bunny paw
-      const d = limb(x, y, len, w * 0.34, w * 0.62);
-      return <g><path d={d} fill={color} /></g>;
-    }
-    case 'paw': // a fat bear paw with a pad
-      return (
-        <g>
-          <path d={limb(x, y, len, w * 0.5, w * 0.74)} fill={color} />
-          
-          <ellipse cx={x} cy={end + w * 0.3} rx={w * 0.42} ry={w * 0.3} fill={accent} />
-        </g>
-      );
-    case 'thin': { // a slim little limb
-      const d = limb(x, y, len, w * 0.2, w * 0.4);
-      return <g><path d={d} fill={color} /></g>;
-    }
-    case 'webbed': { // a frog's flipper: three soft bumps along the tip
-      const tip = w * 0.6;
-      return (
-        <g fill={color}>
-          <path d={limb(x, y, len, w * 0.32, tip)} />
-          
-          {[35, 90, 145].map((deg) => {
-            const r = (deg * Math.PI) / 180;
-            return <circle key={deg} cx={x + Math.cos(r) * tip * 0.85} cy={end + Math.sin(r) * tip * 0.85} r={w * 0.27} />;
-          })}
-        </g>
-      );
-    }
-    case 'nub': { // a short soft nub, for round toys
-      const d = limb(x, y, len * 0.6, w * 0.5, w * 0.6);
-      return <g><path d={d} fill={color} /></g>;
-    }
-    default: {
-      const d = limb(x, y, len, w * 0.42, w * 0.55);
-      return <g><path d={d} fill={color} /></g>;
-    }
-  }
+/** How each kind of limb is cut: [width at the shoulder, width at the tip, share of the length], the widths as multiples of `w`. */
+const LIMBS: Record<ArmKind, readonly [number, number, number]> = { stick: [0.4, 0.58, 1], thin: [0.22, 0.42, 1], nub: [0.5, 0.6, 0.62] };
+
+/** One arm: a single flat piece in the shade tone, drawn behind the body so only its tip shows at rest. */
+function Arm({ at, len, w, color, kind = 'stick' }: { at: Pt; len: number; w: number; color: string; kind?: ArmKind }) {
+  const [top, tip, share] = LIMBS[kind];
+  return <path d={limb(at[0], at[1], len * share, w * top, w * tip)} fill={color} />;
 }
 
-/** The two feet; they tuck 2 units up into the body so they stay fused when the torso leans. */
-function Feet({ feet, color, accent }: { feet: CharacterSpec['feet']; color: string; accent: string }) {
+/** The two feet, flat ovals in the shade tone; they tuck 2 units up into the body so they stay fused when the torso leans. */
+function Feet({ feet, color }: { feet: CharacterSpec['feet']; color: string }) {
   const { l, r, rx, ry, kind = 'oval' } = feet;
   if (kind === 'none') return null;
   const one = ([cx, cy]: Pt, side: 'l' | 'r') => {
     const y = cy - 2;
     const out = side === 'l' ? -1 : 1;
-    switch (kind) {
-      case 'long':
-      { // long bunny feet, toes turned out
-        const foot = (fill: string) => <ellipse cx={cx + out * 2} cy={y} rx={rx * 1.2} ry={ry + 1.2} transform={`rotate(${out * 10} ${cx + out * 2} ${y})`} fill={fill} />;
-        return <g key={side}>{foot(color)}</g>;
-      }
-      case 'paw': // a paw with toe beans
-        return (
-          <g key={side}>
-            <ellipse cx={cx} cy={y} rx={rx} ry={ry + 1.4} fill={color} />
-            
-            <g fill={accent}>
-              <circle cx={cx - rx * 0.45} cy={y + ry * 0.55} r={1.3} /><circle cx={cx} cy={y + ry * 0.75} r={1.4} /><circle cx={cx + rx * 0.45} cy={y + ry * 0.55} r={1.3} />
-            </g>
-          </g>
-        );
-      case 'webbed': // three round toes along the front
-        return (
-          <g key={side} fill={color}>
-            <ellipse cx={cx} cy={y} rx={rx * 0.85} ry={ry + 0.6} />
-            <circle cx={cx - rx * 0.7} cy={y + ry * 0.7} r={ry * 0.75} /><circle cx={cx} cy={y + ry * 1.05} r={ry * 0.75} /><circle cx={cx + rx * 0.7} cy={y + ry * 0.7} r={ry * 0.75} />
-          </g>
-        );
-      case 'tiny':
-        return <circle key={side} cx={cx} cy={y} r={ry + 1} fill={color} />;
-      default:
-        return <g key={side}><ellipse cx={cx} cy={y} rx={rx} ry={ry + 1} fill={color} /></g>;
-    }
+    if (kind === 'long') return <ellipse key={side} cx={cx + out * 2} cy={y} rx={rx * 1.2} ry={ry + 1.2} transform={`rotate(${out * 8} ${cx + out * 2} ${y})`} fill={color} />;
+    if (kind === 'tiny') return <circle key={side} cx={cx} cy={y} r={ry + 1} fill={color} />;
+    return <ellipse key={side} cx={cx} cy={y} rx={rx} ry={ry + 1} fill={color} />;
   };
   return <>{one(l, 'l')}{one(r, 'r')}</>;
 }
@@ -205,20 +144,25 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
   const face: Expression = beaming && !def.forceExpression ? 'excited' : posed;
   const rawId = React.useId();
   const rigId = `rig-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  // limbs share the body's colour, so the fused silhouette reads as one moulded shape
-  const armColor = spec.colors.body;
+  // what sits behind the body is one tone darker (D-129)
+  const armColor = spec.colors.shade;
+  // a character may hang its arms further out than the rig's own rest (Sori's are two of its rays)
+  const rest: Partial<Record<Part, Move>> = spec.arms.rest === undefined ? {} : { armL: { rotate: spec.arms.rest }, armR: { rotate: -spec.arms.rest } };
+  // the character's own idle movement lies over the shared idle
+  const parts = pose === 'idle' && spec.idle ? { ...def.parts, ...spec.idle } : def.parts;
   const blink = animated && eyesOpen(face);
   const gaze = def.gaze ?? [0, 0];
   // behind the body the shoulders sit 2 px further out, so a resting hand peeks past the silhouette
   const front = { armL: def.armsInFront?.includes('armL') ?? false, armR: def.armsInFront?.includes('armR') ?? false };
   const shoulderL: Pt = front.armL ? spec.arms.l : [spec.arms.l[0] - 2, spec.arms.l[1]];
   const shoulderR: Pt = front.armR ? spec.arms.r : [spec.arms.r[0] + 2, spec.arms.r[1]];
+  // a drawing that moves on its own gets told whether the character is animating
+  const draw = (d: Drawing | undefined): React.ReactNode => (typeof d === 'function' ? d(animated) : d);
   const R = (part: Part, at: Pt, children: React.ReactNode) => (
-    <Rigged part={part} at={at} pose={pose} animated={animated}>{children}</Rigged>
+    <Rigged part={part} at={at} p={parts[part]} rest={rest[part]} animated={animated}>{children}</Rigged>
   );
-  const accent = spec.colors.accent ?? spec.colors.shade;
-  const armL = R('armL', shoulderL, <Arm at={shoulderL} len={spec.arms.len} w={spec.arms.w} color={armColor} accent={accent} kind={spec.arms.kind} />);
-  const armR = R('armR', shoulderR, <Arm at={shoulderR} len={spec.arms.len} w={spec.arms.w} color={armColor} accent={accent} kind={spec.arms.kind} />);
+  const armL = R('armL', shoulderL, <Arm at={shoulderL} len={spec.arms.len} w={spec.arms.w} color={armColor} kind={spec.arms.kind} />);
+  const armR = R('armR', shoulderR, <Arm at={shoulderR} len={spec.arms.len} w={spec.arms.w} color={armColor} kind={spec.arms.kind} />);
 
   return (
     <svg
@@ -240,31 +184,32 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
       {shadow && (
         <motion.g style={pivot([60, 109])} initial={false} animate={hopShadow}>
           {R('shadow', [60, 110], (
-            <ellipse cx={60} cy={109} rx={27} ry={4.5} className="fill-black/10 dark:fill-black/35" />
+            <ellipse cx={60} cy={108.5} rx={26} ry={3.6} className="fill-[#8f8fbd]/40 dark:fill-black/45" />
           ))}
         </motion.g>
       )}
       <motion.g style={pivot([60, 108])} initial={false} animate={hop}>
       {R('root', [60, 72], (
         <g>
-          {/* the character: flat colour, one flat shade along the bottom of each part, no outlines (D-128) */}
+          {/* the character: flat shapes in three tones, what is behind one tone darker, no outlines (D-129) */}
           <g id={rigId} transform={flip ? 'translate(120 0) scale(-1 1)' : undefined}>
-            <Feet feet={spec.feet} color={spec.colors.body} accent={accent} />
+            <Feet feet={spec.feet} color={spec.colors.shade} />
             {R('torso', [60, 106], (
               <>
+                {spec.back && R('back', spec.back.pivot, draw(spec.back.node))}
                 {/* arms grow from behind the body (and behind a separate head), like a toy's paws */}
                 {!front.armL && armL}
                 {!front.armR && armR}
-                {spec.body}
+                {draw(spec.body)}
                 {R('head', spec.head.pivot, (
                   <>
-                    {spec.ears?.l && R('earL', spec.ears.l.pivot, spec.ears.l.node)}
-                    {spec.ears?.r && R('earR', spec.ears.r.pivot, spec.ears.r.node)}
+                    {spec.ears?.l && R('earL', spec.ears.l.pivot, draw(spec.ears.l.node))}
+                    {spec.ears?.r && R('earR', spec.ears.r.pivot, draw(spec.ears.r.node))}
                     {spec.head.node}
                     {spec.bodyFront}
                     {spec.faceExtras}
                     <Cheeks spec={spec} />
-                    {/* the eyes blink; their pupils turn to the pose's gaze (or glance about when idle) */}
+                    {/* the eyes blink, and turn to the pose's gaze (or glance about when idle) */}
                     <motion.g
                       initial={false}
                       animate={blink ? { scaleY: [1, 1, 0.08, 1, 1] } : { scaleY: 1 }}

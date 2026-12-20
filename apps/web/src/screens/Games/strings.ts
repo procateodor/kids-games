@@ -18,7 +18,6 @@ export interface GamesStrings {
     domains: Record<'logic' | 'math' | 'reading' | 'nature', string>; none: string; noneLead: string; clear: string;
     title: string; close: string; clearAll: string; show: (n: number) => string;
     status: string; statuses: Record<'new' | 'progress' | 'done', string>; mode: string; modes: Record<'levels' | 'endless', string>;
-    anyDomain: string; anyStatus: string; anyMode: string;
   };
   /** A game's own page: the way back and its progress. */
   game: { back: string; lead: string; progress: string; levels: string; stars: string; best: string; guide: string; guideLevels: string; top: string };
@@ -32,7 +31,7 @@ export interface GamesStrings {
   endless: { title: string; lead: string; best: (n: number) => string; play: string; practice: string };
   goal: { title: string; done: string; left: (n: number) => string; change: string; earn: (n: number) => string };
   streak: { title: (n: number) => string; zero: string; atRisk: string; safe: string; freezes: string; freezesCount: (n: number, max: number) => string };
-  hearts: { title: string; full: string; next: (min: number) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
+  hearts: { title: string; /** The refill's name on its line (the wait or „full” goes under it). */ refillTitle: string; full: string; next: (min: number) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
   league: { title: (tier: string) => string; endsIn: (days: number, hours: number) => string; promote: string; demote: string; you: string; unranked: string; ack: string };
   quests: { title: string; claim: string; claimed: string; resets: (h: number) => string };
   /** The counters' popovers (hover, tap or Enter on a counter). */
@@ -41,7 +40,7 @@ export interface GamesStrings {
   nav: { label: string; games: string; league: string; quests: string };
   /** The league's own page and its short card on the other pages. */
   leaguePage: {
-    lead: string; tiers: string; whatTitle: string; what: (promote: number, demote: number, later: number) => string; see: string;
+    lead: string; tiers: string; see: string;
     promoteZone: string; demoteZone: string; middle: string;
     /** „Ești pe locul” before the place, which is drawn in its zone's colour. */
     placeIs: string;
@@ -78,7 +77,6 @@ const ro: GamesStrings = {
     none: 'Încă nu avem un joc aici', noneLead: 'Pregătim jocuri și pentru asta. Până atunci, încearcă alte filtre.', clear: 'Șterge filtrele',
     title: 'Filtre', close: 'Închide', clearAll: 'Șterge tot', show: (n) => `Arată ${roCount(n, 'joc', 'jocuri')}`,
     status: 'Progres', statuses: { new: 'Neîncepute', progress: 'În curs', done: 'Terminate' }, mode: 'Mod de joc', modes: { levels: 'Cu niveluri', endless: 'Fără sfârșit' },
-    anyDomain: 'Toate domeniile', anyStatus: 'Oricare', anyMode: 'Oricare',
   },
   game: { back: 'Toate jocurile', lead: 'Urcă pe potecă nivel cu nivel sau joacă fără sfârșit și bate-ți recordul.', progress: 'Progresul tău', levels: 'Niveluri', stars: 'Stele', best: 'Record', guide: 'Ghid', guideLevels: 'Nivelurile unității', top: 'Înapoi sus' },
   chest: { title: 'Cufărul s-a deschis!', got: (n) => `Ai primit ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`, gems: 'pietre prețioase', continue: 'Continuă', close: 'Închide' },
@@ -108,8 +106,9 @@ const ro: GamesStrings = {
   },
   hearts: {
     title: 'Inimi',
-    full: 'Ai toate inimile.',
-    next: (m) => `Următoarea inimă în ${m} min`,
+    refillTitle: 'Umple inimile',
+    full: 'Toate sunt pline',
+    next: (m) => `Următoarea: ${m} min`,
     refill: (c) => `Umple inimile · ${c}`,
     freeze: (c) => `Înghețare de serie · ${c}`,
     shop: 'Magazin',
@@ -139,8 +138,6 @@ const ro: GamesStrings = {
   leaguePage: {
     lead: 'Fiecare nivel îți aduce XP. Cu XP urci în clasament.',
     tiers: 'Ligile',
-    whatTitle: 'Ce este clasamentul?',
-    what: (p, d, later) => `Joci, câștigi XP și urci în clasament. La sfârșitul săptămânii, primii ${p} trec în liga următoare${d ? `, iar ultimii ${d} coboară în liga dinainte.` : `. Din liga aceasta nu coboară nimeni, e prima; din liga următoare în sus, ultimii ${later} coboară.`}`,
     see: 'Vezi liga',
     promoteZone: 'Ești în zona în care urci de ligă!',
     demoteZone: 'Mai joacă un nivel ca să ieși din zona de coborâre.',
@@ -194,7 +191,6 @@ const en: GamesStrings = {
     none: 'No game here yet', noneLead: 'Games for this are on the way. Meanwhile, try other filters.', clear: 'Clear filters',
     title: 'Filters', close: 'Close', clearAll: 'Clear all', show: (n) => `Show ${n} ${n === 1 ? 'game' : 'games'}`,
     status: 'Progress', statuses: { new: 'Not started', progress: 'In progress', done: 'Finished' }, mode: 'Way to play', modes: { levels: 'With levels', endless: 'Endless' },
-    anyDomain: 'All subjects', anyStatus: 'Any', anyMode: 'Any',
   },
   game: { back: 'All games', lead: 'Climb the path level by level, or play Endless and beat your best.', progress: 'Your progress', levels: 'Levels', stars: 'Stars', best: 'Best', guide: 'Guide', guideLevels: "The unit's levels", top: 'Back to top' },
   chest: { title: 'The chest is open!', got: (n) => `You got ${n} ${n === 1 ? 'gem' : 'gems'}.`, gems: 'gems', continue: 'Continue', close: 'Close' },
@@ -224,8 +220,9 @@ const en: GamesStrings = {
   },
   hearts: {
     title: 'Hearts',
-    full: 'Your hearts are full.',
-    next: (m) => `Next heart in ${m} min`,
+    refillTitle: 'Refill hearts',
+    full: 'All full',
+    next: (m) => `Next in ${m} min`,
     refill: (c) => `Refill hearts · ${c}`,
     freeze: (c) => `Streak freeze · ${c}`,
     shop: 'Shop',
@@ -255,8 +252,6 @@ const en: GamesStrings = {
   leaguePage: {
     lead: 'Every level brings XP. XP lifts you up the table.',
     tiers: 'The leagues',
-    whatTitle: 'What is the leaderboard?',
-    what: (p, d, later) => `Play, earn XP and climb the table. At the end of the week, the top ${p} move up a league${d ? ` and the bottom ${d} move down one.` : `. Nobody moves down from this first league; from the next one up, the bottom ${later} move down.`}`,
     see: 'See league',
     promoteZone: "You're in the zone that moves up a league!",
     demoteZone: 'Play one more level to leave the zone that moves down.',

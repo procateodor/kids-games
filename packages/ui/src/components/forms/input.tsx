@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { CircleAlert, CircleCheck, Eye, EyeOff, Search, X } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Kbd, KbdGroup } from '../overlays/kbd';
-import { useFieldControl } from './field';
+import { useFieldContext, useFieldControl } from './field';
 import { setNativeValue, useComposedRefs } from './utils';
 
 export type FieldStatus = 'idle' | 'invalid' | 'valid' | 'disabled' | 'readonly';
@@ -25,11 +25,11 @@ export const fieldShellVariants = cva(
         lg: 'min-h-(--control-lg) gap-3 rounded-xl px-4 text-h3 [&_svg]:size-6',
       },
       status: {
-        idle: 'border-border-strong bg-input [&:not(:focus-within)]:hover:border-subtle focus-within:border-ring focus-within:bg-card',
-        invalid: 'border-red-500 bg-input focus-within:border-red-600 focus-within:bg-card',
-        valid: 'border-green-500 bg-input focus-within:border-green-600 focus-within:bg-card',
+        idle: 'border-border-strong bg-input [&:not(:focus-within)]:hover:border-subtle focus-within:border-ring focus-within:bg-card focus-within:ring-4 focus-within:ring-ring/25',
+        invalid: 'border-red-500 bg-input focus-within:border-red-600 focus-within:bg-card focus-within:ring-4 focus-within:ring-red-500/20',
+        valid: 'border-green-500 bg-input focus-within:border-green-600 focus-within:bg-card focus-within:ring-4 focus-within:ring-green-500/20',
         disabled: 'cursor-not-allowed border-disabled bg-disabled text-disabled-foreground',
-        readonly: 'border-border bg-muted focus-within:border-ring',
+        readonly: 'border-border bg-muted focus-within:border-ring focus-within:ring-4 focus-within:ring-ring/25',
       },
     },
     defaultVariants: { size: 'md', status: 'idle' },
@@ -177,6 +177,9 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
   ref,
 ) {
   const [visible, setVisible] = React.useState(false);
+  // off with the field: its own `disabled`, or the Field around it
+  const field = useFieldContext();
+  const off = props.disabled ?? field?.disabled ?? false;
   return (
     <Input
       ref={ref}
@@ -186,7 +189,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
       spellCheck={false}
       {...props}
       trailing={
-        <InputButton aria-label={visible ? hideLabel : showLabel} aria-pressed={visible} disabled={props.disabled} onClick={() => setVisible((v) => !v)}>
+        <InputButton aria-label={visible ? hideLabel : showLabel} aria-pressed={visible} disabled={off} onClick={() => setVisible((v) => !v)}>
           {visible ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
         </InputButton>
       }

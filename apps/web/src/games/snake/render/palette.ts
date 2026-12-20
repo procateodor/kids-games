@@ -18,6 +18,8 @@ export interface Palette {
   snakeTail: RGB;
   snakeEdge: string;
   snakeBelly: string;
+  /** The darker spots along the snake's back. */
+  snakeSpot: string;
   eyeWhite: string;
   pupil: string;
   apple: string;
@@ -102,10 +104,13 @@ export function readPalette(el: Element): Palette {
     wallTop: rgb(wallTop),
     wallEdge: rgb(mixRGB(wallTop, BLACK, dark ? 0.5 : 0.32)),
     wallLight: rgb(mixRGB(wallTop, WHITE, dark ? 0.15 : 0.4)),
-    snakeHead: brand5,
+    // a soft lime with darker spots (D-137): the lighter step of the brand's ramp, so the snake is not the colour of the
+    // keys and bars round the board; it still follows the brand theme
+    snakeHead: brand3,
     snakeTail: mixRGB(brand3, WHITE, 0.15),
     snakeEdge: rgb(brand7),
     snakeBelly: rgb(mixRGB(brand3, WHITE, 0.45)),
+    snakeSpot: rgb(brand5),
     eyeWhite: '#ffffff',
     pupil: '#1b1b1f',
     apple: rgb(get('--color-red-500')),

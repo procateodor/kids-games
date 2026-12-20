@@ -102,8 +102,8 @@ export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive
     >
       <span ref={icon} className={cn('relative inline-grid origin-bottom', inactive && 'opacity-60 grayscale')}>
         {alive ? (
-          <motion.span className="inline-grid origin-bottom" animate={{ scaleY: [1, 1.07, 0.98, 1], scaleX: [1, 0.97, 1.02, 1] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}>
+          <motion.span className="inline-grid origin-bottom" animate={{ scaleY: [1, 1.07, 0.98, 1], scaleX: [1, 0.97, 1.02, 1], rotate: [0, -3, 2.5, 0] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}>
             <Icon className={s.icon} />
           </motion.span>
         ) : <Icon className={s.icon} />}

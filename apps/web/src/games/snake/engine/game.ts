@@ -79,10 +79,19 @@ export function createGame(cfg: GameConfig): GameState {
  */
 export function queueTurn(s: GameState, d: Dir): boolean {
   if (s.status !== 'playing') return false;
-  const last = s.queue.length ? s.queue[s.queue.length - 1]! : s.dir;
-  if (d === last || d === opposite(last) || s.queue.length >= 2) return false;
-  s.queue.push(d);
-  return true;
+  const q = s.queue;
+  // the heading a queued turn starts from: the turn before it, or the way the snake is going
+  const before = (i: number): Dir => (i > 0 ? q[i - 1]! : s.dir);
+  const last = q.length ? q[q.length - 1]! : s.dir;
+  if (d === last) return false;
+  if (q.length < 2 && d !== opposite(last)) { q.push(d); return true; }
+  // the newest wish is never just lost (D-132): a change of mind before the turn has happened (up, then down), or a
+  // third turn while two wait, takes the last place in the queue when it is a real turn from the heading before it
+  if (q.length) {
+    const from = before(q.length - 1);
+    if (d !== from && d !== opposite(from)) { q[q.length - 1] = d; return true; }
+  }
+  return false;
 }
 
 /** Ms per cell now: faster as the snake grows, slower under slow-mo. */

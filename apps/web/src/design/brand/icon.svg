@@ -1,8 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Poiana app icon (D-127): the logo's filled leaf (the "leaf" shape of Lucide, ISC licence) on white, in the brand's
-       greens. Full-bleed, so the same art serves the maskable icon: the leaf sits inside the central 80 % circle. -->
-  <rect width="512" height="512" fill="#FFFFFF"/>
-  <g transform="translate(94 92) scale(14)" fill="#58CC02" stroke="#58A700" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20"/><path fill="none" d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13"/>
+  <!-- Poiana app icon (D-134, D-138): the logo's leaf in white, with a darker lip and a green midrib, on the brand's
+       green. Full-bleed, so the same art serves the maskable icon: the leaf sits inside the central 80 % circle.
+       scripts/make-icons.ts renders the PNGs of public/icons from this file. -->
+  <rect width="512" height="512" fill="#58CC02"/>
+  <g transform="translate(76 42) scale(6.2)">
+    <path d="M8.5 58.5 17 50" fill="none" stroke="#46A302" stroke-width="5" stroke-linecap="round"/>
+    <path d="M14 48C12 27 27 12 50 12 50 35 35 50 14 48Z" transform="translate(0 3.4)" fill="#46A302" stroke="#46A302" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M8.5 55.5 17 47" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <path d="M14 48C12 27 27 12 50 12 50 35 35 50 14 48Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M19 43.5 41.5 21" fill="none" stroke="#58CC02" stroke-width="3.8" stroke-linecap="round"/>
   </g>
 </svg>

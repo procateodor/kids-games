@@ -39,7 +39,7 @@ export const ErrorSummary = React.forwardRef<HTMLDivElement, ErrorSummaryProps>(
       tabIndex={-1}
       aria-labelledby={titleId}
       data-slot="error-summary"
-      className={cn('grid gap-2 rounded-2xl border-2 border-b-4 border-red-500 bg-danger-soft p-4 text-danger-text outline-none motion-safe:animate-pop focus-visible:outline-3 focus-visible:outline-ring', className)}
+      className={cn('grid gap-2 rounded-2xl border-2 border-b-4 border-red-500 bg-danger-soft p-4 text-danger-text motion-safe:animate-pop', className)}
       {...props}
     >
       <p id={titleId} className="flex items-center gap-2 text-h3 font-extrabold">

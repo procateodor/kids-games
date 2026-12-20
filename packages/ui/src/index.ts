@@ -1,6 +1,7 @@
 // @poiana/ui (D-125). Each component group has its own barrel; this file gathers them.
 export { cn } from './lib/cn';
 export * from './lib/themes';
+export { watchKeyboardFocus } from './lib/focus-ring';
 export * from './components/button';
 export * from './components/card';
 export * from './components/badge';

@@ -10,7 +10,7 @@ import { cn } from '../lib/cn';
  * the label, or alone (`size="icon*"`, with an `aria-label`). `loading` keeps the width and shows a spinner.
  */
 export const buttonVariants = cva(
-  'inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap font-extrabold uppercase tracking-[0.06em] outline-none [&_svg]:pointer-events-none [&_svg]:shrink-0 font-heading',
+  'inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap font-extrabold uppercase tracking-[0.06em] [&_svg]:pointer-events-none [&_svg]:shrink-0 font-heading',
   {
     variants: {
       variant: {
@@ -48,7 +48,10 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   leading?: React.ReactNode;
   /** An icon after the label. */
   trailing?: React.ReactNode;
-  /** Busy: a spinner replaces the leading icon; the button is disabled and announces itself busy. */
+  /**
+   * Busy: the button is disabled and announces itself busy. A spinner takes the leading icon's place; without one it
+   * sits over the label (hidden, still holding its width), so the key never changes size.
+   */
   loading?: boolean;
 }
 
@@ -56,24 +59,35 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
   { className, variant, size, block, asChild = false, leading, trailing, loading = false, disabled, children, ...props },
   ref,
 ) {
-  const Comp = asChild ? Slot.Root : 'button';
+  const shared = {
+    'data-slot': 'button',
+    className: cn(buttonVariants({ variant, size, block }), loading && 'relative', className),
+    'aria-busy': loading || undefined,
+  };
+  if (asChild) {
+    // the child (a link, say) takes the key's look; the icons stay on either side of its own content
+    return (
+      <Slot.Root ref={ref} {...shared} aria-disabled={disabled || loading ? true : undefined} {...props}>
+        {leading}
+        <Slot.Slottable>{children}</Slot.Slottable>
+        {trailing}
+      </Slot.Root>
+    );
+  }
   return (
-    <Comp
-      ref={ref}
-      data-slot="button"
-      className={cn(buttonVariants({ variant, size, block }), className)}
-      disabled={asChild ? undefined : disabled || loading}
-      aria-disabled={asChild && (disabled || loading) ? true : undefined}
-      aria-busy={loading || undefined}
-      {...props}
-    >
-      {asChild ? children : (
+    <button ref={ref} {...shared} disabled={disabled || loading} {...props}>
+      {loading && !leading ? (
+        <>
+          <Loader2 className="absolute animate-spin" aria-hidden />
+          <span className="invisible contents">{children}{trailing}</span>
+        </>
+      ) : (
         <>
           {loading ? <Loader2 className="animate-spin" aria-hidden /> : leading}
           {children}
           {trailing}
         </>
       )}
-    </Comp>
+    </button>
   );
 });

@@ -68,6 +68,7 @@ export const Slider = React.forwardRef<HTMLSpanElement, SliderProps>(function Sl
         {current.map((v, i) => (
           <SliderPrimitive.Thumb
             key={i}
+            id={i === 0 ? field.id : undefined}
             aria-label={thumbLabels?.[i]}
             aria-labelledby={thumbLabels?.[i] ? undefined : field['aria-labelledby']}
             aria-describedby={field['aria-describedby']}

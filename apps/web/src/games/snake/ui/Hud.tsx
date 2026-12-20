@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
-import { Button, Character, ProgressBar, StatPill, TrophyIcon, cn } from '@poiana/ui';
+import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn } from '@poiana/ui';
 import type { PowerKind, TimedPower } from '../engine/types';
 import type { SnakeStrings } from '../strings';
 import { POWER_UI } from './meta';
@@ -42,7 +42,21 @@ interface HudProps {
   buddy?: { cheers: number; won: boolean };
 }
 
-/** The bar over the board: leave, the level and its goal, Țup cheering the child on, score, combo, hearts, sound and pause. */
+/** One reading of the bar (the time, the score, the hearts): a flat chip of one height, its sign or its word, then the number. */
+function Chip({ children, tone = 'plain', className, ...props }: React.HTMLAttributes<HTMLSpanElement> & { tone?: 'plain' | 'alert' }) {
+  return (
+    <span className={cn('inline-flex h-11 shrink-0 items-center gap-1.5 rounded-2xl px-3 text-h3 font-black tabular-nums [&_svg]:size-6',
+      tone === 'alert' ? 'bg-danger-soft text-danger-text' : 'bg-muted text-heading', className)} {...props}>
+      {children}
+    </span>
+  );
+}
+
+/**
+ * The bar over the board (redrawn in D-132), in three parts on one line: leave; the level's name with its goal's count
+ * on the same line and the bar under them; then Țup cheering, the readings as chips of one height (time, score,
+ * hearts) and the two keys (sound, pause). Under it, the row kept for the combo and the powers in use.
+ */
 export function Hud({ t, hud, title, hearts, best, muted, still, canPause, onPause, onExit, onToggleSound, pauseRef, buddy }: HudProps) {
   return (
     <div className="grid gap-2 px-3 pt-3 pb-2 sm:px-4">
@@ -51,37 +65,47 @@ export function Hud({ t, hud, title, hearts, best, muted, still, canPause, onPau
           className="shrink-0 text-muted-foreground hover:text-heading [&_svg]:stroke-[3]">
           <X aria-hidden />
         </Button>
-        <div className="grid min-w-0 flex-1 gap-1">
-          <p className="truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
+        <div className="min-w-0 flex-1">
           {hud.goal ? (
             <ProgressBar value={hud.goal.value} max={hud.goal.max} size="md" aria-label={t.hud.progress}
-              valueLabel={<span className="sr-only sm:not-sr-only">{hud.goal.label} {hud.goal.value} / {hud.goal.max}</span>} />
+              label={<span className="block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</span>}
+              valueLabel={<span className="whitespace-nowrap text-heading max-sm:sr-only">{hud.goal.label} {hud.goal.value} / {hud.goal.max}</span>} />
           ) : (
-            <p className="flex items-center gap-1.5 text-small font-extrabold text-muted-foreground [&_svg]:size-4">
-              <TrophyIcon />{t.best(best ?? 0)}
-              <span aria-hidden className="mx-1">·</span>{t.hud.length} {hud.length}
-            </p>
+            <div className="grid gap-0.5">
+              <p className="truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
+              <p className="flex items-center gap-1.5 text-small font-extrabold text-heading [&_svg]:size-5">
+                <TrophyIcon />{t.best(best ?? 0)}
+                <span aria-hidden className="mx-1 text-muted-foreground">·</span>{t.hud.length} {hud.length}
+              </p>
+            </div>
           )}
         </div>
         {buddy && (
           <Character who="tup" size={48} pose={buddy.won ? 'celebrate' : 'idle'} react={buddy.cheers} motion={!still} shadow={false}
-            className="-my-2 shrink-0 max-sm:hidden" />
+            className="-my-2 shrink-0 max-md:hidden" />
         )}
-        {hud.timeLeft !== null && (
-          <span className={cn('inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-h3 font-black tabular-nums [&_svg]:size-5',
-            hud.timeLeft <= 10 ? 'bg-danger-soft text-danger-text' : 'bg-muted text-heading')}
-            role="timer" aria-label={`${t.hud.timeLeft}: ${hud.timeLeft}`}>
-            <Timer aria-hidden />{hud.timeLeft}
-          </span>
-        )}
-        <Score label={t.hud.score} value={hud.score} />
-        {hearts !== undefined && <StatPill kind="hearts" value={hearts} size="sm" label={t.hud.hearts} showDelta={false} className="max-sm:hidden" />}
-        <Button variant="quiet" size="icon-sm" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} aria-pressed={!muted} onClick={onToggleSound} className="shrink-0">
-          {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-        </Button>
-        <Button ref={pauseRef} variant="quiet" size="icon-sm" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className="shrink-0">
-          <Pause aria-hidden />
-        </Button>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {hud.timeLeft !== null && (
+            <Chip tone={hud.timeLeft <= 10 ? 'alert' : 'plain'} role="timer" aria-label={`${t.hud.timeLeft}: ${hud.timeLeft}`}>
+              <Timer aria-hidden className="size-5!" />{hud.timeLeft}
+            </Chip>
+          )}
+          <Chip>
+            <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only">{t.hud.score}</span>
+            {hud.score}
+          </Chip>
+          {hearts !== undefined && (
+            <Chip className="max-sm:hidden" aria-label={`${hearts} ${t.hud.hearts}`}>
+              <HeartIcon />{hearts}
+            </Chip>
+          )}
+          <Button variant="quiet" size="icon-sm" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} aria-pressed={!muted} onClick={onToggleSound} className="shrink-0">
+            {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+          </Button>
+          <Button ref={pauseRef} variant="quiet" size="icon-sm" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className="shrink-0">
+            <Pause aria-hidden />
+          </Button>
+        </div>
       </div>
       <div className="flex min-h-11 flex-wrap items-center gap-2" aria-label={t.hud.powers} role="group">
         <AnimatePresence initial={false} mode="popLayout">
@@ -100,15 +124,6 @@ export function Hud({ t, hud, title, hearts, best, muted, still, canPause, onPau
         </AnimatePresence>
       </div>
     </div>
-  );
-}
-
-function Score({ label, value }: { label: string; value: number }) {
-  return (
-    <span className="slab-border inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-card px-3 tabular-nums">
-      <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only">{label}</span>
-      <span className="text-h2 font-black text-heading">{value}</span>
-    </span>
   );
 }
 

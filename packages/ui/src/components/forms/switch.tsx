@@ -39,7 +39,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(function 
       aria-labelledby={label ? `${base}-label` : props['aria-labelledby']}
       className={cn(
         // the track: an inset groove (a darker top lip), 44 px hit area
-        'group/switch relative inline-flex shrink-0 cursor-pointer items-center rounded-full p-1 outline-none transition-colors duration-200 after:absolute after:-inset-y-1.5 after:-inset-x-1',
+        'group/switch relative inline-flex shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-200 after:absolute after:-inset-y-1.5 after:-inset-x-1',
         'bg-track shadow-[inset_0_2px_0_rgb(0_0_0/0.08)] data-[state=checked]:bg-blue-500 data-[state=checked]:shadow-[inset_0_2px_0_var(--color-blue-600)]',
         'disabled:cursor-not-allowed disabled:bg-disabled disabled:shadow-none disabled:data-[state=checked]:bg-disabled disabled:data-[state=checked]:shadow-none',
         lg ? 'h-10 w-[4.25rem]' : 'h-8 w-14',

@@ -57,7 +57,7 @@ export function SideNavItem({ icon, label, active = false, dot = false, count, n
   const reduce = useReducedMotion();
   const marker = count !== undefined || dot;
   const cls = cn(
-    'relative flex min-h-12 w-full items-center gap-4 rounded-xl text-button font-extrabold uppercase tracking-[0.06em] outline-none transition-colors duration-150',
+    'relative flex min-h-12 w-full items-center gap-4 rounded-xl text-button font-extrabold uppercase tracking-[0.06em] transition-colors duration-150',
     collapsed ? 'size-14 justify-center' : 'px-3',
     active ? 'text-heading [&_[data-slot=nav-icon]]:text-link' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
     'disabled:pointer-events-none disabled:text-disabled-foreground',

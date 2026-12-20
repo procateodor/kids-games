@@ -25,7 +25,8 @@
   @supports not (overflow: clip) { body { overflow-x: hidden; } }
   h1, h2, h3 { font-family: var(--font-display); margin: 0; }
   a { color: var(--text-link); }
-  :focus-visible {
+  /* only while someone moves about with Tab (D-133: @poiana/ui's watchKeyboardFocus marks the root); never on its own */
+  :root[data-focus-ring] :focus-visible {
     outline: var(--focus-width) solid var(--_ring, var(--focus-ring)); outline-offset: 3px; box-shadow: 0 0 0 3px var(--_halo, var(--focus-halo));
   }
   /* On scenery (the sky cap, the header over it; D-102) the violet ring would vanish into the violet sky: the ring turns

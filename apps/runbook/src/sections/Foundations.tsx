@@ -23,7 +23,7 @@ const SEMANTIC: Array<[string, string]> = [
 ];
 const TYPE: Array<[string, string, string]> = [
   ['text-display font-black', 'Display', '36 / 900'], ['text-h1 font-black', 'Heading 1', '28 / 900'], ['text-h2 font-extrabold', 'Heading 2', '22 / 800'],
-  ['text-h3 font-extrabold', 'Heading 3', '19 / 800'], ['text-body', 'Body text for reading', '17 / 500'], ['text-small font-semibold', 'Small text and labels', '15 / 600'],
+  ['text-h3 font-extrabold', 'Heading 3', '19 / 800'], ['text-body', 'Body text for reading', '17 / 400'], ['text-small font-semibold', 'Small text and labels', '15 / 600'],
   ['text-caption font-bold', 'Caption', '13 / 700'], ['text-button font-extrabold uppercase tracking-[0.06em]', 'Button label', '15 / 800, caps'],
 ];
 const MOTION: Array<[string, string, string]> = [

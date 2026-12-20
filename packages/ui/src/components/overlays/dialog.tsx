@@ -3,7 +3,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
-import { closeKeyClass, composeRefs } from './internal';
+import { OpenerMark, closeKeyClass, composeRefs, useOpener } from './internal';
 
 /**
  * Dialog (D-125): a slab panel over a dimmed page, with a big friendly title, an optional illustration on top, a body
@@ -52,10 +52,11 @@ export interface DialogContentProps extends React.ComponentPropsWithoutRef<typeo
 
 /** The dialog's panel, portalled over a backdrop. */
 export const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(function DialogContent(
-  { className, size, showClose = true, closeLabel = 'Închide', focusPanel = true, onOpenAutoFocus, children, ...props },
+  { className, size, showClose = true, closeLabel = 'Închide', focusPanel = true, onOpenAutoFocus, onCloseAutoFocus, children, ...props },
   ref,
 ) {
   const local = React.useRef<HTMLDivElement>(null);
+  const { opener, restore } = useOpener(onCloseAutoFocus);
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -67,8 +68,10 @@ export const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps
           e.preventDefault();
           local.current?.focus({ preventScroll: true });
         }}
+        onCloseAutoFocus={restore}
         className={cn(dialogPanelVariants({ size }), dialogMotionClass, 'focus-visible:outline-none', className)}
         {...props}>
+        <OpenerMark openerRef={opener} />
         {children}
         {showClose && (
           <DialogPrimitive.Close data-slot="dialog-close" aria-label={closeLabel} className={cn(closeKeyClass, 'absolute right-3 top-3')}>

@@ -17,6 +17,8 @@
 @source '../screens/PlaySnake';
 /* the Snake game (games/snake): its screens and the library pieces it uses below */
 @source '../games/snake';
+/* the search palette (ui/commands): its rows' signs */
+@source '../ui/commands';
 
 @source '../../../../packages/ui/src/lib';
 @source '../../../../packages/ui/src/characters';
@@ -37,6 +39,7 @@
 @source '../../../../packages/ui/src/components/forms/control-row.tsx';
 @source '../../../../packages/ui/src/components/forms/slider.tsx';
 @source '../../../../packages/ui/src/components/forms/switch.tsx';
+@source '../../../../packages/ui/src/components/forms/checkbox.tsx';
 @source '../../../../packages/ui/src/components/overlays/sheet.tsx';
 @source '../../../../packages/ui/src/components/overlays/status.ts';
 @source '../../../../packages/ui/src/components/overlays/internal.ts';
@@ -54,7 +57,6 @@
 @source '../../../../packages/ui/src/components/overlays/dialog.tsx';
 @source '../../../../packages/ui/src/components/overlays/kbd.tsx';
 @source '../../../../packages/ui/src/components/overlays/command.tsx';
-@source '../../../../packages/ui/src/components/overlays/dropdown-menu.tsx';
 
 /* A page built with the library paints the whole canvas: Landing.tsx sets the attribute while it is on screen, so the
    overscroll and the strip under a short page are its background, not the older screens' cream (unlayered on purpose:

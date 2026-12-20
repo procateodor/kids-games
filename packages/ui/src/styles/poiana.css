@@ -83,9 +83,10 @@
   --color-bronze-600: #c07f41;
   --color-silver-500: #c2d1dd;
   --color-silver-600: #92a8ba;
-  /* fur: the cast's cream (Țup) */
+  /* fur: the cast's sand (Țup): belly, body, the parts behind */
   --color-fur-100: #fff6e8;
-  --color-fur-300: #ecd4b4;
+  --color-fur-300: #f0d9b8;
+  --color-fur-500: #d9b88e;
   /* grey: text and lines (light theme) */
   --color-grey-50: #f7f7f7;
   --color-grey-100: #e5e5e5;
@@ -141,7 +142,7 @@
   --animate-pop: pop 320ms var(--ease-spring) both;
   --animate-shake: shake 420ms var(--ease-out) both;
   --animate-float: float 3.2s ease-in-out infinite;
-  --animate-shine: shine 2.4s ease-in-out infinite;
+  --animate-shine: shine 2.4s ease-in-out infinite both;
   --animate-wiggle: wiggle 900ms var(--ease-out) both;
 
   @keyframes pop { 0% { scale: 0.6; opacity: 0; } 60% { scale: 1.08; opacity: 1; } 100% { scale: 1; } }
@@ -358,6 +359,12 @@
   }
   /* no halo from an older stylesheet's focus rule: the library's ring is the outline */
   [data-ui] :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; box-shadow: none; }
+  /* ...and it shows only while someone moves about with Tab (D-133; lib/focus-ring.ts marks the root). Focus moved by
+     the code, or left on a key after a click or an arrow key, draws no ring anywhere, a component's own ring included.
+     Important, and in the base layer, so it wins over the utilities' rings too. */
+  :root:not([data-focus-ring]) :focus-visible,
+  :root:not([data-focus-ring]) :focus-visible::after,
+  :root:not([data-focus-ring]) :focus-visible::before { outline-style: none !important; }
   [data-ui] ::selection { background: var(--color-blue-100); color: var(--color-grey-900); }
   @media (prefers-reduced-motion: reduce) {
     [data-ui] *, [data-ui] *::before, [data-ui] *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }

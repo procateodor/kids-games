@@ -1,4 +1,5 @@
 import { LEVELS, UNITS } from './levels';
+import { SNAKE_LEVEL_COUNT } from '../count';
 import { configFromLevel, spawnBody } from './config';
 import { createGame, nextCell, queueTurn, tick } from './game';
 import { botDirection } from './bot';
@@ -22,6 +23,9 @@ function reachable(cfg: GameConfig): Uint8Array {
 }
 
 describe('the adventure', () => {
+  it('is as long as the landing says (count.ts)', () => {
+    expect(LEVELS.length).toBe(SNAKE_LEVEL_COUNT);
+  });
   test('3 units of 8 levels with unique ids; level 8 is the boss', () => {
     expect(LEVELS).toHaveLength(24);
     expect(new Set(LEVELS.map((l) => l.id)).size).toBe(24);

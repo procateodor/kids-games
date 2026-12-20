@@ -24,7 +24,7 @@ export function TopBar({ onClose, closeLabel = 'Ieși din lecție', closeIcon, p
     <header data-slot="top-bar" className={cn('flex min-h-16 w-full items-center gap-3 px-3 py-2 sm:gap-5 sm:px-5', className)} {...props}>
       {onClose && (
         <button type="button" onClick={onClose} aria-label={closeLabel}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-subtle outline-none transition-[background-color,color,scale] duration-150 hover:bg-muted hover:text-foreground active:scale-90 [&_svg]:size-7 [&_svg]:stroke-[3]">
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-subtle transition-[background-color,color,scale] duration-150 hover:bg-muted hover:text-foreground active:scale-90 [&_svg]:size-7 [&_svg]:stroke-[3]">
           {closeIcon ?? <X aria-hidden />}
         </button>
       )}

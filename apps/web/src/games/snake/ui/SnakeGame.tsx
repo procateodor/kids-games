@@ -346,13 +346,19 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    // The finger keeps steering when it slides off the board's edge. Only for a press on the board itself: capturing
+    // a press on a key of a panel over the board would send its click to the board instead, and the key would do nothing.
+    if (e.target === canvas.current) {
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
+    }
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const sw = swipe.current;
     if (!sw || sw.id !== e.pointerId) return;
     const dx = e.clientX - sw.x;
     const dy = e.clientY - sw.y;
-    const min = Math.max(18, (renderer.current?.cell ?? 30) * 0.6);
+    // a short flick is enough (about a third of a cell, between 10 and 22 px): a turn should not wait for a long drag
+    const min = Math.min(22, Math.max(10, (renderer.current?.cell ?? 30) * 0.34));
     if (Math.max(Math.abs(dx), Math.abs(dy)) < min) return;
     sound.unlock();
     turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0);

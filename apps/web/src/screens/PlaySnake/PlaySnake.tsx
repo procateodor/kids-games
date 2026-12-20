@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
 import { BoltIcon, Button, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { SNAKE_GAME_ID, SNAKE_LEVELS, SnakeGame, type SnakeOutcome } from '@/games/snake';
+import { SNAKE_GAME_ID, SNAKE_LEVELS, SNAKE_TITLE, SnakeGame, type SnakeOutcome } from '@/games/snake';
 import {
   gamificationActions, gamificationStrings, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLevelStatus,
   useGamification, useGamificationSync, useNow, type AchievementId, type OutcomeSummary, type Stars,
@@ -41,7 +41,9 @@ function PlayScreen({ levelId, difficulty }: { levelId?: string; difficulty?: st
   const [summary, setSummary] = useState<OutcomeSummary | null>(null);
   const level = levelId ? SNAKE_LEVELS.find((l) => l.id === levelId) : undefined;
   const [entered, setEntered] = useState(false);
-  useDocumentTitle(level ? `${level.title[locale]} · ${t('seo.games')}` : t('seo.games'));
+  // the tab is named after the game being played (and the level, in adventure), not after the games page
+  const gameTitle = t('seo.game', { title: SNAKE_TITLE[locale] });
+  useDocumentTitle(level ? `${level.title[locale]} · ${gameTitle}` : gameTitle);
   const hearts = selectHearts(data, now);
   const canPlay = !level || selectCanPlayLevel(data, SNAKE_GAME_ID, SNAKE_LAYOUT, level.id, now);
   // once the game is shown it stays: losing the last heart ends the run, not the screen
@@ -150,7 +152,7 @@ function NoHearts({ locale, nextHeartAt, now, canRefill, refillCost, onPractice,
         {minutes > 0 && <p className="text-small font-extrabold text-red-600 dark:text-red-500">{s.wait(minutes)}</p>}
         <div className="grid w-full gap-3">
           <Button size="lg" block onClick={onPractice}>{s.practice}</Button>
-          <Button size="lg" block variant="secondary" disabled={!canRefill} leading={<GemIcon aria-hidden />} onClick={() => buyHeartRefill()}>
+          <Button size="lg" block variant="secondary" disabled={!canRefill} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>
             {s.refill(refillCost)}
           </Button>
           <Button size="lg" block variant="ghost" leading={<ArrowLeft aria-hidden />} onClick={onBack}>{s.back}</Button>

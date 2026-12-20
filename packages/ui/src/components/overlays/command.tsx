@@ -137,7 +137,7 @@ export function CommandDialog({ title = 'Caută', description = 'Caută un joc, 
         className={cn('top-[12dvh] translate-y-0 gap-0 overflow-hidden p-0 sm:p-0', className)}>
         <DialogTitle className="sr-only">{title}</DialogTitle>
         <DialogDescription className="sr-only">{description}</DialogDescription>
-        <Command loop {...commandProps}>{children}</Command>
+        <Command loop label={title} {...commandProps}>{children}</Command>
       </DialogContent>
     </Dialog>
   );

@@ -47,7 +47,7 @@ export function BottomNavItem({ icon, label, active = false, dot = false, count,
   const { id, labels } = React.useContext(NavContext);
   const reduce = useReducedMotion();
   const cls = cn(
-    'relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[0.6875rem] font-extrabold uppercase tracking-[0.06em] outline-none transition-colors duration-150',
+    'relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[0.6875rem] font-extrabold uppercase tracking-[0.06em] transition-colors duration-150',
     active ? 'text-heading [&_[data-slot=nav-icon]]:text-link' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
     'disabled:pointer-events-none disabled:text-disabled-foreground',
     className,

@@ -8,7 +8,7 @@ import {
 } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import {
-  LEAGUE_DEMOTE, LEAGUE_TIERS, gamificationActions, gamificationStrings, selectAchievements, selectDailyGoal, selectGems, selectHearts, selectLeague,
+  LEAGUE_TIERS, gamificationActions, gamificationStrings, selectAchievements, selectDailyGoal, selectGems, selectHearts, selectLeague,
   selectQuests, selectStreak, type AchievementId, type GamificationData, type StreakDay,
 } from '@/platform/gamification';
 import { GAMES_STRINGS, type GamesStrings } from './strings';
@@ -43,25 +43,36 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
   const gems = selectGems(data, now).gems;
   return (
     <div className={cn('flex items-center justify-between gap-1', className)}>
-      <StatMenu label={`${streak.current} ${s.stats.streak}`} arrow="fill-orange-500"
+      <StatMenu label={`${streak.current} ${s.stats.streak}`} tone="orange"
         pill={<StatPill kind="streak" value={streak.current} inactive={!streak.todayDone} announce={false} />}>
         <StreakPanel {...p} />
       </StatMenu>
-      <StatMenu label={`${gems} ${s.stats.gems}`} arrow="fill-blue-500" pill={<StatPill kind="gems" value={gems} announce={false} />}>
+      <StatMenu label={`${gems} ${s.stats.gems}`} tone="blue" pill={<StatPill kind="gems" value={gems} announce={false} />}>
         <GemsPanel {...p} />
       </StatMenu>
-      <StatMenu label={`${hearts.hearts} ${s.stats.hearts}`} arrow="fill-red-500" pill={<StatPill kind="hearts" value={hearts.hearts} announce={false} />}>
+      <StatMenu label={`${hearts.hearts} ${s.stats.hearts}`} tone="red" pill={<StatPill kind="hearts" value={hearts.hearts} announce={false} />}>
         <HeartsPanel {...p} />
       </StatMenu>
-      <StatMenu label={`${goal.xpToday} ${s.stats.xp}`} arrow="fill-gold-500" pill={<StatPill kind="xp" value={goal.xpToday} inactive={goal.xpToday === 0} announce={false} />}>
+      <StatMenu label={`${goal.xpToday} ${s.stats.xp}`} tone="gold" pill={<StatPill kind="xp" value={goal.xpToday} inactive={goal.xpToday === 0} announce={false} />}>
         <XpPanel {...p} />
       </StatMenu>
     </div>
   );
 }
 
+/**
+ * A card's colour, from its band: the arrow (fill and line) and the line round the whole card take it, so the card reads
+ * as one shape in its counter's colour (D-136). Full class names, so Tailwind sees them.
+ */
+const CARD_TONE = {
+  orange: { arrow: 'fill-orange-500 stroke-orange-500', edge: 'shadow-[inset_0_0_0_2px_var(--color-orange-500)]' },
+  blue: { arrow: 'fill-blue-500 stroke-blue-500', edge: 'shadow-[inset_0_0_0_2px_var(--color-blue-500)]' },
+  red: { arrow: 'fill-red-500 stroke-red-500', edge: 'shadow-[inset_0_0_0_2px_var(--color-red-500)]' },
+  gold: { arrow: 'fill-gold-500 stroke-gold-500', edge: 'shadow-[inset_0_0_0_2px_var(--color-gold-500)]' },
+} as const;
+
 /** A counter as a key with its card: open on a mouse's hover (a short wait each way, so passing over does nothing), on a tap or on Enter. */
-function StatMenu({ label, pill, arrow, children }: { label: string; pill: ReactNode; /** The arrow's fill, when the card's top is a coloured band. */ arrow?: string; children: ReactNode }) {
+function StatMenu({ label, pill, tone, children }: { label: string; pill: ReactNode; /** The colour of the card's band. */ tone: keyof typeof CARD_TONE; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   // opened by a mouse's hover: closing does not hand the focus back to the key (no stray focus ring)
@@ -80,13 +91,15 @@ function StatMenu({ label, pill, arrow, children }: { label: string; pill: React
         className="grid min-h-11 place-items-center rounded-xl px-2 outline-offset-2 transition-colors hover:bg-muted data-[state=open]:bg-muted">
         {pill}
       </PopoverTrigger>
-      <PopoverContent arrowClassName={arrow} align="end" collisionPadding={12} className="w-[22rem] max-w-[calc(100vw-1.5rem)] p-0"
+      <PopoverContent arrowClassName={CARD_TONE[tone].arrow} align="end" collisionPadding={12} className="w-[22rem] max-w-[calc(100vw-1.5rem)] border-0 p-0"
         onPointerEnter={(e) => { if (mouse(e)) window.clearTimeout(timer.current); }}
         onPointerLeave={(e) => { if (mouse(e)) later(false, 220); }}
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => { if (hovered.current) e.preventDefault(); }}>
-        {/* the card's corners clip its band (the arrow stays outside, pointing at the counter in the band's colour) */}
-        <div className="overflow-hidden rounded-[14px]">{children}</div>
+        {/* the card's corners clip its band (the arrow stays outside, pointing at the counter in the band's colour). The
+            card's line is an inset shadow in the band's own colour: over the band it disappears into it, and round the
+            plain part below it carries the colour on */}
+        <div className={cn('overflow-hidden rounded-[inherit]', CARD_TONE[tone].edge)}>{children}</div>
       </PopoverContent>
     </Popover>
   );
@@ -141,7 +154,7 @@ function GemsPanel({ data, now, s }: Part) {
       <div className="grid gap-4 p-5">
       <p className="text-small text-muted-foreground">{s.pop.gemsEarn}</p>
       <div className="grid gap-2">
-        <ShopLine icon={<HeartIcon />} text={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(minutesUntil(hearts.nextHeartAt, now))}
+        <ShopLine icon={<HeartIcon />} text={s.hearts.refillTitle} detail={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(minutesUntil(hearts.nextHeartAt, now))}
           buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} disabled={!hearts.canBuyRefill} onBuy={() => buyHeartRefill()} />
         <ShopLine icon={<Snowflake />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
           buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} disabled={!gems.canBuyFreeze} onBuy={() => buyStreakFreeze()} />
@@ -151,7 +164,7 @@ function GemsPanel({ data, now, s }: Part) {
   );
 }
 
-/** The hearts' card: the hearts in a row, what they are for, when the next comes, and the refill. */
+/** The hearts' card: the hearts in a row, what they are for, and the refill with the wait for the next heart under its name (two lines, as the freeze's). */
 function HeartsPanel({ data, now, s }: Part) {
   const hearts = selectHearts(data, now);
   const { buyHeartRefill } = gamificationActions();
@@ -172,7 +185,7 @@ function HeartsPanel({ data, now, s }: Part) {
           ))}
         </div>
         <p className="text-small text-muted-foreground">{s.pop.heartsAbout}</p>
-        <ShopLine icon={<HeartIcon />} text={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(minutesUntil(hearts.nextHeartAt, now))}
+        <ShopLine icon={<HeartIcon />} text={s.hearts.refillTitle} detail={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(minutesUntil(hearts.nextHeartAt, now))}
           buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} disabled={!hearts.canBuyRefill} onBuy={() => buyHeartRefill()} />
       </div>
     </div>
@@ -228,18 +241,22 @@ function XpPanel(p: Part) {
 }
 
 /**
- * The right-hand panel under the counters (and a game's own card): the league in short (on the leaderboard's own
- * page, what it is), today's goal, then today's quests, each leading to its page. The streak, the gems and the hearts
+ * The right-hand panel under the counters (and a game's own card): the league in short (not on the leaderboard's own
+ * page), today's goal, then today's quests, each leading to its page. The streak, the gems and the hearts
  * live in their counters' cards. The league's page explains the league instead; the quests' page leaves the quests out (they are its content).
  */
-export function SidePanel({ data, now, locale, page }: SideProps & { page: GamesPage }) {
+export function SidePanel({ data, now, locale, page, brief = false }: SideProps & {
+  page: GamesPage;
+  /** Only today's goal: for a page whose own card already leads the column (a game's page, D-135). The league and the quests are a tab away. */
+  brief?: boolean;
+}) {
   const s = GAMES_STRINGS[locale];
   const p = { data, now, locale, s };
   return (
     <>
-      {page === 'league' ? <WhatCard {...p} /> : <LeagueCard {...p} />}
+      {page !== 'league' && !brief && <LeagueCard {...p} />}
       <section className="slab-border overflow-hidden rounded-2xl bg-card"><GoalBody {...p} /></section>
-      {page !== 'quests' && (
+      {page !== 'quests' && !brief && (
         <Card title={s.quests.title} aside={<SeeLink to={QUESTS_PATH}>{s.questsPage.seeAll}</SeeLink>}>
           <QuestList {...p} />
         </Card>
@@ -304,18 +321,6 @@ function LeagueCard({ data, now, locale, s }: Part) {
   );
 }
 
-/** What the league is (on its own page). */
-function WhatCard({ data, now, s }: Part) {
-  const league = selectLeague(data, now);
-  return (
-    <Card title={s.leaguePage.whatTitle}>
-      <p className="text-body text-muted-foreground">
-        {s.leaguePage.what(league.rows.filter((r) => r.zone === 'promote').length, league.rows.filter((r) => r.zone === 'demote').length, LEAGUE_DEMOTE)}
-      </p>
-    </Card>
-  );
-}
-
 function leagueEnds(endsAt: number, now: number, s: GamesStrings) {
   const left = Math.max(0, endsAt - now);
   return s.league.endsIn(Math.floor(left / 86_400_000), Math.floor((left % 86_400_000) / 3_600_000));
@@ -345,7 +350,7 @@ function ShopLine({ icon, text, detail, buy, cost, disabled, onBuy }: { icon: Re
         <span className="text-small font-extrabold text-heading">{text}</span>
         {detail && <span className="text-small font-bold text-muted-foreground">{detail}</span>}
       </p>
-      <Button size="sm" variant="secondary" disabled={disabled} aria-label={buy} title={buy} leading={<GemIcon aria-hidden />} onClick={onBuy}>
+      <Button size="sm" variant="secondary" disabled={disabled} aria-label={buy} title={buy} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={onBuy}>
         {cost}
       </Button>
     </div>

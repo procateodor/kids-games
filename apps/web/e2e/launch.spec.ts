@@ -30,17 +30,19 @@ test('first visit: Welcome → the games page; `/` stays the landing on a later 
   await expect(page).not.toHaveURL(/\/jocuri\/?$/);
 });
 
-test('the landing: a whole game tile opens the games page, „Vezi toate jocurile” sits under them, the footer has no links', async ({ page }) => {
+test('the landing: Snake’s whole card opens its page, „Vezi toate jocurile” sits under it, the footer has no links', async ({ page }) => {
   await page.goto('/');
   const games = page.getByRole('region', { name: 'La ce te joci azi?' });
   await expect(games.getByRole('link', { name: 'Vezi toate jocurile' })).toBeVisible();
   await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(0);
-  // a tap on a tile's picture (not on its words) follows its link (the games page, while the games are rebuilt)
-  const tile = games.locator('article').filter({ has: page.getByRole('heading', { name: 'Balanța lui Martinel' }) });
+  // a grid of cards: the game that exists, then the places kept for those to come (D-130, D-132)
+  await expect(games.getByRole('heading', { level: 3 })).toHaveText(['Șarpele', 'Mai multe, în curând', 'Mai multe, în curând']);
+  // a tap on the card's picture (not on its words) follows its link to the game's page
+  const tile = games.locator('article').filter({ has: page.getByRole('heading', { name: 'Șarpele' }) });
   await tile.scrollIntoViewIfNeeded();
   const box = (await tile.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.25);
-  await expect(page).toHaveURL(/\/jocuri\/?$/);
+  await expect(page).toHaveURL(/\/jocuri\/sarpele\/?$/);
 });
 
 test('switching to English changes every string and <html lang>, and survives a reload', async ({ page }) => {
@@ -64,32 +66,27 @@ test('the header and the settings sheet apply changes at once; dark theme passes
   // the look is in the bar (D-127); the sheet holds „Mod clasă” (D-128), sound, hints and motion
   await page.getByRole('button', { name: 'Întunecat' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  // the settings are a menu with nested menus (D-128): each row opens its own small menu
+  // the settings are one panel (D-132): every setting is in it at once, in groups, nothing nested
   await page.getByRole('button', { name: 'Setări' }).click();
-  const sheet = page.getByRole('menu', { name: 'Setări' });
-  await sheet.getByRole('menuitem', { name: 'Clasă' }).click();
-  await page.getByRole('menuitemcheckbox', { name: /Mod clasă/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Setări' });
+  await sheet.getByRole('switch', { name: /Mod clasă/ }).click();
   await expect(page.locator('html')).toHaveAttribute('data-classroom', 'true');
-  await sheet.getByRole('menuitem', { name: 'Ajutor și mișcare' }).click();
-  const slow = page.getByRole('menuitemcheckbox', { name: 'Animații mai lente' });
+  const slow = sheet.getByRole('switch', { name: 'Animații mai lente' });
   await slow.click();
   await expect(slow).toHaveAttribute('aria-checked', 'true');
-  // a volume is three steps in a menu one level deeper
-  await sheet.getByRole('menuitem', { name: 'Sunet' }).click();
-  // the test starts silent, so the volume waits greyed out until the sound is on
-  const sound = page.getByRole('menuitemcheckbox', { name: 'Sunet' });
-  await expect(page.getByRole('menuitem', { name: 'Volum efecte' })).toBeDisabled();
+  // a volume is three steps side by side; the test starts silent, so they wait greyed out until the sound is on
+  const sound = sheet.getByRole('switch', { name: 'Sunet', exact: true });
+  const quiet = sheet.getByRole('radiogroup', { name: 'Volum efecte' }).getByRole('radio', { name: 'Încet' });
+  await expect(quiet).toBeDisabled();
   await sound.click();
   await expect(sound).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('menuitem', { name: 'Volum efecte' }).click();
-  const quiet = page.getByRole('menuitemradio', { name: 'Încet' });
   await quiet.click();
   await expect(quiet).toHaveAttribute('aria-checked', 'true');
   expect(await axe(page)).toEqual([]);
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
+  // closing hands the focus back to the gear
+  await expect(page.getByRole('button', { name: 'Setări' })).toBeFocused();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('heading', { name: 'Jocuri', exact: true })).toBeVisible();

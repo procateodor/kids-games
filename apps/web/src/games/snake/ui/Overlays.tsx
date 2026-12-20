@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Ghost, Hourglass, Lightbulb, Play, RotateCcw, Skull, Timer, Zap, Target } from 'lucide-react';
-import { Badge, BoltIcon, Button, Card, Confetti, Kbd, LevelCompleteCard, StarIcon, TrophyIcon, cn } from '@poiana/ui';
+import { Ghost, Lightbulb, Play, RotateCcw, Skull, Timer, Zap } from 'lucide-react';
+import { Badge, BoltIcon, Button, Card, Character, ClockIcon, Confetti, Kbd, LevelCompleteCard, StarIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { CrashCause, Difficulty, LevelDef, Locale, SnakeOutcome } from '../engine/types';
 import type { SnakeStrings } from '../strings';
 
@@ -39,58 +39,68 @@ interface IntroProps {
   title: string;
 }
 
+/**
+ * Before the start (redrawn in D-132): Țup beside the level's name, then the goal as one clear line with its own sign,
+ * the three stars one line each (a star, then what it asks), a hint if the level has one, how to steer in
+ * one quiet line, and START.
+ */
 export function Intro({ t, locale, level, gems, difficulty, best, coarse, onStart, onExit, title }: IntroProps) {
   const id = useId();
   const start = useFocusOnMount<HTMLButtonElement>();
+  const stars = level ? [t.starFinish, t.starTime(level.par.timeSec), t.starScore(level.par.score)] : [];
   return (
     <Panel labelledBy={id} wide>
-      <Card padding="lg" className="grid gap-4 shadow-[0_8px_0_var(--card-edge)]">
-        <div className="grid gap-1">
-          <p className="flex flex-wrap items-center gap-2 text-caption font-extrabold tracking-[0.08em] text-brand-700 uppercase dark:text-brand-300">
-            {level ? <>{t.unit(level.unit)} · {t.level(level.index)}</> : t.modes.endless}
-            {level?.boss && <Badge variant="streak" size="sm"><Zap aria-hidden />{t.boss}</Badge>}
-          </p>
-          <h2 id={id} className="text-h1 font-black text-heading">{title}</h2>
-        </div>
-        {level ? (
-          <ul className="grid gap-2 text-body font-bold text-heading">
-            <li className="flex items-start gap-2 [&>svg]:mt-0.5 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-brand-600 dark:[&>svg]:text-brand-300"><Target aria-hidden />{t.goal(level.goal, gems)}</li>
-            {level.timeLimitSec && (
-              <li className="flex items-start gap-2 [&>svg]:mt-0.5 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-orange-600"><Hourglass aria-hidden />{t.timeLimit(level.timeLimitSec)}</li>
-            )}
-          </ul>
-        ) : (
-          <div className="grid gap-1">
-            <p className="text-body font-bold text-heading">{difficulty ? t.difficulty[difficulty].about : null}</p>
-            <p className="flex items-center gap-1.5 text-small font-extrabold text-muted-foreground [&_svg]:size-4"><TrophyIcon />{t.best(best ?? 0)}</p>
+      <Card padding="lg" className="grid gap-5 shadow-[0_8px_0_var(--card-edge)]">
+        <div className="flex items-center gap-4">
+          <Character who="tup" pose="wave" size={84} shadow={false} className="-my-2 -ml-2 shrink-0" />
+          <div className="grid min-w-0 gap-1">
+            <p className="flex flex-wrap items-center gap-2 text-caption font-extrabold tracking-[0.08em] text-brand-700 uppercase dark:text-brand-300">
+              {level ? <>{t.unit(level.unit)} · {t.level(level.index)}</> : t.modes.endless}
+              {level?.boss && <Badge variant="streak" size="sm"><Zap aria-hidden />{t.boss}</Badge>}
+            </p>
+            <h2 id={id} className="text-h1 font-black leading-tight text-heading">{title}</h2>
           </div>
-        )}
+        </div>
+        {/* what to do: the goal (and the time, when the level has a limit), each with its own sign */}
+        <ul className="grid gap-2 rounded-2xl bg-muted p-4 text-body font-extrabold text-heading [&_svg]:size-7 [&_svg]:shrink-0">
+          {level ? (
+            <>
+              <li className="flex items-center gap-3"><TargetIcon />{t.goal(level.goal, gems)}</li>
+              {level.timeLimitSec && <li className="flex items-center gap-3"><ClockIcon />{t.timeLimit(level.timeLimitSec)}</li>}
+            </>
+          ) : (
+            <>
+              <li className="flex items-center gap-3"><TargetIcon />{difficulty ? t.difficulty[difficulty].about : null}</li>
+              <li className="flex items-center gap-3"><TrophyIcon />{t.best(best ?? 0)}</li>
+            </>
+          )}
+        </ul>
         {level?.tip && (
-          <p className="flex items-start gap-2 rounded-xl bg-info-soft p-3 text-small font-bold text-info-text [&>svg]:mt-0.5 [&>svg]:size-5 [&>svg]:shrink-0">
+          <p className="flex items-start gap-2 rounded-2xl bg-info-soft p-3 text-small font-bold text-info-text [&>svg]:mt-0.5 [&>svg]:size-5 [&>svg]:shrink-0">
             <Lightbulb aria-hidden />{level.tip[locale]}
           </p>
         )}
         {level && (
-          <div className="grid gap-1.5 rounded-xl bg-muted p-3">
+          <div className="grid gap-2">
             <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{t.starsTitle}</p>
-            <ul className="grid gap-1 text-small font-bold text-heading">
-              {[t.starFinish, t.starTime(level.par.timeSec), t.starScore(level.par.score)].map((line) => (
-                <li key={line} className="flex items-center gap-2"><StarIcon className="size-5 shrink-0" />{line}</li>
-              ))}
+            <ul className="grid gap-2.5 rounded-2xl bg-muted p-4 text-body font-bold text-heading">
+              {stars.map((line) => <li key={line} className="flex items-center gap-3"><StarIcon className="size-7 shrink-0" />{line}</li>)}
             </ul>
           </div>
         )}
-        <p className="text-small text-muted-foreground">
-          {coarse ? t.controlsTouch : (
-            <span className="inline-flex flex-wrap items-center gap-1">
-              <Kbd>←</Kbd><Kbd>↑</Kbd><Kbd>→</Kbd><Kbd>↓</Kbd> <span className="mx-1">/</span><Kbd>W</Kbd><Kbd>A</Kbd><Kbd>S</Kbd><Kbd>D</Kbd>
-              <span className="ml-1">{t.controlsKeys}</span>
-            </span>
-          )}
-        </p>
-        <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-          <Button ref={start} size="lg" leading={<Play aria-hidden />} onClick={onStart}>{t.start}</Button>
-          <Button size="lg" variant="quiet" onClick={onExit}>{t.exit}</Button>
+        <div className="grid gap-3">
+          <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+            <Button ref={start} size="lg" leading={<Play aria-hidden />} onClick={onStart}>{t.start}</Button>
+            <Button size="lg" variant="quiet" onClick={onExit}>{t.exit}</Button>
+          </div>
+          <p className="text-center text-caption font-semibold text-muted-foreground">
+            {coarse ? t.controlsTouch : (
+              <span className="inline-flex flex-wrap items-center justify-center gap-1">
+                <Kbd>←</Kbd><Kbd>↑</Kbd><Kbd>→</Kbd><Kbd>↓</Kbd><span className="mx-0.5">/</span><Kbd>W</Kbd><Kbd>A</Kbd><Kbd>S</Kbd><Kbd>D</Kbd>
+                <span className="ml-1">{t.controlsKeys}</span>
+              </span>
+            )}
+          </p>
         </div>
       </Card>
     </Panel>
@@ -212,7 +222,7 @@ function Won({ t, outcome, level, title, still, hasNext, onNext, onRetry }: Resu
   );
 }
 
-function Lost({ t, outcome, title, goal, onRetry, onExit }: ResultProps) {
+function Lost({ t, outcome, title, goal, still, onRetry, onExit }: ResultProps) {
   const id = useId();
   const retry = useFocusOnMount<HTMLButtonElement>();
   const cause = outcome.cause ?? 'wall';
@@ -220,9 +230,10 @@ function Lost({ t, outcome, title, goal, onRetry, onExit }: ResultProps) {
   return (
     <Panel labelledBy={id}>
       <Card padding="lg" className="grid justify-items-center gap-4 text-center shadow-[0_8px_0_var(--card-edge)]">
-        <span className="grid size-16 place-items-center rounded-full bg-danger-soft text-danger-text [&_svg]:size-8">{CAUSE_ICON[cause]}</span>
+        {/* Țup takes it to heart for a moment; the cause keeps its small sign beside the words */}
+        <Character who="tup" pose={cause === 'time' ? 'surprised' : 'sad'} size={104} motion={!still} className="-my-2" />
         <div className="grid gap-1">
-          <h2 id={id} className="text-h1 font-black text-heading">{words.title}</h2>
+          <h2 id={id} className="flex items-center justify-center gap-2 text-h1 font-black text-heading [&_svg]:size-6 [&_svg]:shrink-0 [&_svg]:text-danger-text">{CAUSE_ICON[cause]}{words.title}</h2>
           <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
           <p className="text-body text-muted-foreground">{words.hint}</p>
         </div>
@@ -247,6 +258,7 @@ function EndlessOver({ t, outcome, best, still, onRetry, onExit }: ResultProps) 
     <Panel labelledBy={id}>
       <Card padding="lg" className="relative grid justify-items-center gap-4 text-center shadow-[0_8px_0_var(--card-edge)]">
         {outcome.newBest && !still && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
+        <Character who="tup" pose={outcome.newBest ? 'celebrate' : outcome.stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3" />
         <div className="flex items-end gap-2" role="img" aria-label={`${outcome.stars} / 3`}>
           {[0, 1, 2].map((i) => (
             <motion.span key={i} initial={still ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }}

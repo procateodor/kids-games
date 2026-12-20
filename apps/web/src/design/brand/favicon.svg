@@ -1,6 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <!-- Poiana favicon (D-127): the logo's filled leaf alone, on no background, so it sits in light and dark tabs alike. -->
-  <g fill="#58CC02" stroke="#58A700" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20"/><path fill="none" d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 9.5 50 50">
+  <!-- Poiana favicon (D-138, D-140): the logo's leaf alone (a stem, a darker lip, two flat halves, a pale midrib), on
+       no background, so it sits in light and dark tabs alike. The same drawing as screens/Landing/Logo.tsx, the view
+       box cut to it so the leaf fills the tab's icon. The master: scripts/make-icons.ts copies it to public/icons. -->
+  <path d="M8.5 55.5 17 47" fill="none" stroke="#478700" stroke-width="5" stroke-linecap="round"/>
+  <g stroke-width="4" stroke-linejoin="round">
+    <path d="M14 48C12 27 27 12 50 12 50 35 35 50 14 48Z" transform="translate(0 3.4)" fill="#478700" stroke="#478700"/>
+    <path d="M14 48C12 27 27 12 50 12 50 35 35 50 14 48Z" fill="#58CC02" stroke="#58CC02"/>
+    <path d="M14 48C12 27 27 12 50 12Z" fill="#79D634" stroke="#79D634"/>
   </g>
+  <path d="M19 43.5 41.5 21" fill="none" stroke="#D7FFB8" stroke-width="3.4" stroke-linecap="round"/>
 </svg>

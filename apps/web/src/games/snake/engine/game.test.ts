@@ -80,8 +80,29 @@ describe('movement and turning', () => {
   test('a quick up-then-left is not a reversal (checked against the buffered turn)', () => {
     const s = game();
     queueTurn(s, 0);
-    expect(queueTurn(s, 2)).toBe(false);
     expect(queueTurn(s, 3)).toBe(true);
+    tick(s);
+    tick(s);
+    expect(head(s)).toEqual([2, 2]);
+  });
+
+  test('a change of mind before the turn happens replaces it: up, then down, goes down', () => {
+    const s = game();
+    expect(queueTurn(s, 0)).toBe(true);
+    expect(queueTurn(s, 2)).toBe(true);
+    expect(s.queue).toEqual([2]);
+    tick(s);
+    expect(head(s)).toEqual([3, 4]);
+  });
+
+  test('a third turn while two wait takes the second one\'s place when it is a real turn from the first', () => {
+    const s = game();
+    queueTurn(s, 0);
+    queueTurn(s, 3);
+    // right after up: a real turn, so it replaces left; down after up would be a reversal and stays refused
+    expect(queueTurn(s, 1)).toBe(true);
+    expect(s.queue).toEqual([0, 1]);
+    expect(queueTurn(s, 2)).toBe(false);
   });
 
   test('speed rises with length and slows under slow-mo', () => {

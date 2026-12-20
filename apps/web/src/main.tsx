@@ -13,6 +13,7 @@ import { swEscapeHatch } from '@/platform/offline/sw-register';
 import { diagnosticsRequested, initPerf } from '@/platform/perf/perf';
 import { DEV_TOOLS } from '@/platform/devTools';
 import { showBootError } from '@/app/bootError';
+import { watchKeyboardFocus } from '@poiana/ui';
 
 // The production HTML already preloads them (vite.config.ts, poiana-font-preload); the dev server's HTML does not.
 if (import.meta.env.DEV) for (const href of [balooLatin, nunitoLatin]) {
@@ -26,6 +27,7 @@ declare global { interface Window { __poianaUnsupported?: boolean } }
 async function start() {
   if (window.__poianaUnsupported) return; // floor-check.js already showed its message
   if (swEscapeHatch()) return; // ?sw=off: clean up and reload without the parameter (doc 11 §A.7)
+  watchKeyboardFocus(); // the focus ring shows only to Tab navigation (D-133)
   initPerf(location.search, DEV_TOOLS); // ?perf= in a development build (doc 11 §D.3)
   diagnosticsRequested(location.search); // ?diag=1 on any URL shows the diagnostics panel in Settings (doc 11 §D.4)
   await initI18n(useSettings.getState().locale);

@@ -159,11 +159,11 @@ const ICON_SET = [
   ['apple', AppleIcon], ['sparkle', SparkleIcon], ['target', TargetIcon], ['clock', ClockIcon], ['combo', ComboIcon], ['ruler', RulerIcon], ['finish', FinishIcon],
 ] as const;
 /** The defaults (the Refined look; the border as the counters and coloured bands wear it) and a few presets to compare. */
-const KNOBS = { border: 4.2, lip: 1, gloss: 0.6 };
+const KNOBS = { border: 4.2, lip: 1, gloss: 1 };
 const PRESETS: Array<{ name: string; border: number; lip: number; gloss: number }> = [
   { name: 'Refined (default)', ...KNOBS },
-  { name: 'No border (most places)', border: 0, lip: 1, gloss: 0.6 },
-  { name: 'Earlier', border: 4.6, lip: 1.4, gloss: 1 },
+  { name: 'No border (most places)', border: 0, lip: 1, gloss: 1 },
+  { name: 'Soft accents', border: 4.2, lip: 1, gloss: 0.5 },
   { name: 'Sticker', border: 6, lip: 1.4, gloss: 1 },
   { name: 'Toy', border: 4.6, lip: 2.2, gloss: 1 },
   { name: 'Pure flat', border: 4.6, lip: 0, gloss: 0 },
@@ -189,7 +189,7 @@ function Icons() {
   const set = (k: keyof typeof KNOBS) => (v: number[]) => setKnobs((o) => ({ ...o, [k]: v[0] ?? o[k] }));
   return (
     <Section id="learning-icons" title="Icon set"
-      description="Every small icon is one sticker on a 24 × 24 grid: a darker lip below, a face with soft corners, one facet and one highlight, and a white border only where it sits on a key or a coloured band (`STICKER_BORDER`). Tune the three knobs live (they are CSS variables with the defaults shown first), compare on white, on the night page and on a coloured band, then keep the values you like.">
+      description="Every small icon is one sticker on a 24 × 24 grid, in the cast's three flat tones: a darker lip below, a face with rounded corners, and one or two lighter accents in the icon's own colour. No white gloss, no gradients, no outlines; a white border only where it sits on a key or a coloured band (`STICKER_BORDER`). Tune the three knobs live (they are CSS variables with the defaults shown first), compare on white, on the night page and on a coloured band, then keep the values you like.">
       <Demo label="Tune" stage="muted" className="grid gap-5 lg:grid-cols-3">
         <label className="grid gap-2 text-small font-bold">White border (counters, coloured bands) · {knobs.border.toFixed(1)}
           <Slider value={[knobs.border]} onValueChange={set('border')} min={0} max={7} step={0.1} thumbLabels={['White border']} formatValue={(v) => v.toFixed(1)} />
@@ -197,8 +197,8 @@ function Icons() {
         <label className="grid gap-2 text-small font-bold">Lip depth · {knobs.lip.toFixed(1)}
           <Slider value={[knobs.lip]} onValueChange={set('lip')} min={0} max={3} step={0.1} thumbLabels={['Lip depth']} formatValue={(v) => v.toFixed(1)} />
         </label>
-        <label className="grid gap-2 text-small font-bold">Highlight · {Math.round(knobs.gloss * 100)}%
-          <Slider value={[knobs.gloss]} onValueChange={set('gloss')} min={0} max={1} step={0.05} thumbLabels={['Highlight']} formatValue={(v) => `${Math.round(v * 100)}%`} />
+        <label className="grid gap-2 text-small font-bold">Light accents · {Math.round(knobs.gloss * 100)}%
+          <Slider value={[knobs.gloss]} onValueChange={set('gloss')} min={0} max={1} step={0.05} thumbLabels={['Light accents']} formatValue={(v) => `${Math.round(v * 100)}%`} />
         </label>
         <div className="flex flex-wrap gap-2 lg:col-span-3">
           {PRESETS.map((p) => (

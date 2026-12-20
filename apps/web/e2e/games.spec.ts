@@ -40,14 +40,21 @@ test('the filters narrow the games, live in the address, and an empty choice off
   await page.getByRole('radiogroup', { name: 'Vârstă' }).getByRole('radio', { name: '3–6 ani' }).click();
   await expect(page).toHaveURL(/varsta=3-6/);
   await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeVisible();
-  // „Filtre” opens a drawer: the domain, the progress and the way to play; its key says how many games are left
+  // „Filtre” opens a drawer: the domain, the progress and the way to play, each a group of tick boxes; its key says how many games are left
   await page.getByRole('button', { name: 'Filtre 1' }).click();
   const drawer = page.getByRole('dialog', { name: 'Filtre' });
-  await drawer.getByRole('radiogroup', { name: 'Progres' }).getByRole('radio', { name: 'Neîncepute' }).click();
+  await drawer.getByRole('group', { name: 'Progres' }).getByRole('checkbox', { name: 'Neîncepute' }).click();
   await expect(page).toHaveURL(/stare=neinceput/);
   await expect(drawer.getByRole('button', { name: 'Arată 1 joc' })).toBeVisible();
-  await drawer.getByRole('radiogroup', { name: 'Domeniu' }).getByRole('radio', { name: 'Matematică' }).click();
+  const domain = drawer.getByRole('group', { name: 'Domeniu' });
+  await domain.getByRole('checkbox', { name: 'Matematică' }).click();
   await expect(page).toHaveURL(/domeniu=matematica/);
+  await expect(drawer.getByRole('button', { name: 'Arată 0 jocuri' })).toBeVisible();
+  // several of one group at once: maths or logic brings Snake (a logic game) back
+  await domain.getByRole('checkbox', { name: 'Logică' }).click();
+  await expect(page).toHaveURL(/domeniu=logica(,|%2C)matematica/);
+  await expect(drawer.getByRole('button', { name: 'Arată 1 joc' })).toBeVisible();
+  await domain.getByRole('checkbox', { name: 'Logică' }).click();
   await expect(drawer.getByRole('button', { name: 'Arată 0 jocuri' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await drawer.getByRole('button', { name: 'Arată 0 jocuri' }).click();
@@ -91,7 +98,6 @@ test('the tabs in the bar lead to the league and to the quests, each a page of i
   await expect(page).toHaveURL(/\/jocuri\/clasament\/?$/);
   await expect(page.getByRole('heading', { name: /^Liga /, level: 1 })).toBeVisible();
   await expect(page.locator('[data-slot="league-table"]')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Ce este clasamentul?' })).toBeVisible();
   await expect(sections.getByRole('link', { name: 'Clasament' })).toHaveAttribute('aria-current', 'page');
   await sections.getByRole('link', { name: 'Misiuni' }).click();
   await expect(page).toHaveURL(/\/jocuri\/misiuni\/?$/);
@@ -103,7 +109,6 @@ test('Bronze has no way down; from Silver the bottom of the table is marked as t
   await page.goto('/jocuri/clasament/');
   await expect(page.getByRole('heading', { name: 'Liga Bronz', level: 1 })).toBeVisible();
   await expect(page.getByText('Coboară în liga dinainte', { exact: true })).toHaveCount(0);
-  await expect(page.getByText(/Din liga aceasta nu coboară nimeni/)).toBeVisible();
   await page.evaluate(() => {
     const key = 'poiana.gamification.v1';
     const saved = JSON.parse(localStorage.getItem(key)!);
@@ -113,7 +118,6 @@ test('Bronze has no way down; from Silver the bottom of the table is marked as t
   await page.reload();
   await expect(page.getByRole('heading', { name: /^Liga (de )?Argint/, level: 1 })).toBeVisible();
   await expect(page.getByText('Coboară în liga dinainte', { exact: true })).toBeVisible();
-  await expect(page.getByText(/ultimii 5 coboară în liga dinainte/)).toBeVisible();
 });
 
 test('a claimed quest chest opens a dialog that says what it held', async ({ page }) => {

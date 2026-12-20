@@ -26,7 +26,7 @@ export function AppleIcon() {
       <StickerBorder d={[LEAF, APPLE]} />
       <Sticker border={false} d={LEAF} edge="fill-green-700 stroke-green-700" face="fill-green-500 stroke-green-500" />
       <Sticker border={false} d={APPLE} edge="fill-red-700 stroke-red-700" face="fill-red-500 stroke-red-500">
-        <ellipse className={'fill-white/60 ' + GLOSS} cx="7.4" cy="10.4" rx="1" ry="1.9" transform="rotate(28 7.4 10.4)" />
+        <ellipse className={'fill-red-200 ' + GLOSS} cx="7.5" cy="10.6" rx="1.1" ry="2" transform="rotate(28 7.5 10.6)" />
       </Sticker>
     </Flat>
   );
@@ -71,7 +71,7 @@ export function ComboIcon() {
     <Flat>
       <Sticker d={CHEVRON} transform="translate(0 4.6)" edge="fill-orange-700 stroke-orange-700" face="fill-orange-500 stroke-orange-500" />
       <Sticker d={CHEVRON} transform="translate(0 -2.8)" edge="fill-orange-700 stroke-orange-700" face="fill-orange-500 stroke-orange-500">
-        <path className={'fill-white/55 ' + GLOSS} d="M6.1 12.4 10.5 8.2l.6.6-4.3 4.2Z" />
+        <path className={'fill-orange-300 stroke-orange-300 ' + GLOSS} strokeWidth="0.6" strokeLinejoin="round" d="M6.3 12.5 10.5 8.5l.5.5-4.1 4Z" />
       </Sticker>
     </Flat>
   );
@@ -122,7 +122,7 @@ export function TrophyIcon({ className = 'size-6', fit = false }: { className?: 
       <Sticker border={false} d={STEM} edge="fill-gold-600 stroke-gold-600" face="fill-gold-600 stroke-gold-600" />
       <Sticker border={false} d={BASE} edge="fill-gold-600 stroke-gold-600" face="fill-gold-500 stroke-gold-500" />
       <Sticker border={false} d={CUP} edge="fill-gold-600 stroke-gold-600" face="fill-gold-500 stroke-gold-500">
-        <path className={'fill-white/55 ' + GLOSS} d="M8.4 4.6h1.8v4.8c0 .9.3 1.7.8 2.4-1.6-.4-2.6-1.6-2.6-3.3Z" />
+        <path className={'fill-gold-200 ' + GLOSS} d="M8.4 4.6h1.8v4.8c0 .9.3 1.7.8 2.4-1.6-.4-2.6-1.6-2.6-3.3Z" />
       </Sticker>
     </Flat>
   );
