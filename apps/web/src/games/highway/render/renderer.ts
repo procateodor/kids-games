@@ -1,26 +1,28 @@
 import { mixRGB, rgb } from '../../kit/palette';
+import { mix, type Pose } from '../../kit/run';
 import { drawPowerToken } from '../../kit/token';
-import { BLINK_AT, LANE_SPEED, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
+import { BLINK_AT, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
 import type { GameConfig, GameState, HighwayEvent, Item, Vehicle } from '../engine/types';
 import type { Palette } from './palette';
 
 /**
  * The Highway's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
- * outlines, no shading. The road runs left to right and fills the canvas: the lanes in the middle, grass above and
- * below taking whatever height is left, so the same road suits a wide board and a tall phone. The simulation steps 60
- * times a second; each frame is drawn a part of a step back along every speed (`alpha`), so the road glides at the
- * display's own rate.
+ * outlines, no shading. The road runs from the bottom of the board to its top at every size (D-156; D-153 turned it
+ * upright on tall boards only, and a road lying on its side stayed on wide ones): the car's left is the screen's left,
+ * and the lanes are as wide as the board's height allows. Everything is drawn once, for a road lying on its side, in
+ * a frame `lw` long and `lh` across; that frame is turned a quarter, and what must stay the right way up (numbers,
+ * carrots, the verge's plants) is turned back where it stands. The simulation steps 60 times a second; each frame is
+ * drawn a part of a step back along every speed (`alpha`), so the road glides at the display's own rate.
  */
 
 const TAU = Math.PI * 2;
 const DT = STEP_MS / 1000;
 const MAX_PARTICLES = 90;
 const MAX_POPUPS = 10;
-/**
- * The least the board shows along the road, in cells (a wider canvas shows more), and how far from its left edge the
- * car sits. A canvas taller than wide (a phone held upright) shows less of the road, so its cars are not specks.
- */
-const VIEW = { wide: { cells: 12, at: 2.3 }, tall: { cells: 9.5, at: 1.6 } } as const;
+/** The least the board shows along the road, in cells (a taller board shows more), and how far from its bottom the car sits. */
+const VIEW = { cells: 9, at: 1.5 } as const;
+/** How wide a lane is drawn, in cells: wider than the cars by a good margin (D-154; one cell before, which a car all but filled). The engine's lanes are whole numbers either way. */
+const LANE = 1.22;
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
@@ -44,15 +46,22 @@ export class HighwayRenderer {
   private cfg: GameConfig | null = null;
   private cssW = 0;
   private cssH = 0;
+  /** The road's own frame: how long it is on the screen and how far across, whichever way it lies. */
+  private lw = 0;
+  private lh = 0;
+  /** The road runs bottom to top: always (D-156). */
+  readonly upright = true;
   private dpr = 1;
   private roadTop = 0;
   /** Where the car sits from the left edge, in cells. */
-  private at: number = VIEW.wide.at;
+  private at: number = VIEW.at;
   private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '' }));
   private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, x: 0, y: 0, text: '', color: '', born: 0, big: false }));
   private shake = 0;
   private lastNow = 0;
   private tilt = 0;
+  /** Where the car is across the road at this frame. */
+  private across = 0;
   private bumpAt = -1e9;
   private hurtAt = -1e9;
   private puffAt = 0;
@@ -89,20 +98,25 @@ export class HighwayRenderer {
     // flat shapes gain nothing past two device pixels per CSS pixel, and a large tablet is capped at about four million
     // pixels, so the road holds 60 or 120 frames a second on the screens that offer them (as Snake's board, D-133)
     const MAX_PIXELS = 4_200_000;
-    const wanted = Math.min(2, Math.max(1, dpr));
-    this.dpr = Math.max(1, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
-    this.canvas.width = Math.round(this.cssW * this.dpr);
-    this.canvas.height = Math.round(this.cssH * this.dpr);
+    // (under 1 only where the kit's governor has asked for fewer pixels, kit/run.ts)
+    const wanted = Math.min(2, Math.max(0.5, dpr));
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
+    // (setting a canvas's size clears it and makes its store anew, even to the size it has: only when it changes)
+    const pw = Math.round(this.cssW * this.dpr);
+    const ph = Math.round(this.cssH * this.dpr);
+    if (this.canvas.width !== pw) this.canvas.width = pw;
+    if (this.canvas.height !== ph) this.canvas.height = ph;
     this.layout();
   }
 
   private layout() {
     if (!this.cfg || !this.cssW) return;
     // a lane is as wide as the canvas allows: at least the view's cells along the road, and a little grass on each side
-    const view = this.cssW >= this.cssH ? VIEW.wide : VIEW.tall;
-    this.at = view.at;
-    this.cell = Math.max(8, Math.min(this.cssW / view.cells, this.cssH / (this.cfg.lanes + 1.3)));
-    this.roadTop = (this.cssH - this.cell * this.cfg.lanes) / 2;
+    this.lw = this.cssH;
+    this.lh = this.cssW;
+    this.at = VIEW.at;
+    this.cell = Math.max(8, Math.min(this.lw / VIEW.cells, this.lh / (this.cfg.lanes * LANE + 1.1)));
+    this.roadTop = (this.lh - this.cell * LANE * this.cfg.lanes) / 2;
   }
 
   private rand() {
@@ -111,9 +125,11 @@ export class HighwayRenderer {
   }
   /** A place along the road, on the screen (sparks and numbers keep theirs from the camera: see `burst`). */
   private sx(x: number) { return this.cell * this.at + (x - this.cam) * this.cell; }
-  private sy(lane: number) { return this.roadTop + (lane + 0.5) * this.cell; }
-  /** A lane's middle from the canvas's top, in CSS pixels (for a tap: above or below the car?). */
-  laneY(lane: number) { return this.sy(lane); }
+  private sy(lane: number) { return this.roadTop + (lane + 0.5) * this.cell * LANE; }
+  /** A lane's middle across the road, in CSS pixels from the canvas's left: for a tap, which side of the car? */
+  laneAt(lane: number) { return this.sy(lane); }
+  /** Turns what is drawn next back the right way up on an upright road (call between a `save` and a `restore`, at the thing's own place). */
+  private level() { this.ctx.rotate(Math.PI / 2); }
 
   private burst(x: number, y: number, color: string, count: number, speed: number, size: number) {
     if (this.reducedMotion) count = Math.ceil(count / 3);
@@ -165,7 +181,7 @@ export class HighwayRenderer {
   }
 
   /** Draws the state as it was `1 − alpha` of a step ago. `now` is wall-clock ms. */
-  draw(s: GameState, alpha: number, now: number) {
+  draw(s: GameState, alpha: number, now: number, prev?: Pose) {
     const { ctx, pal, cell } = this;
     const cfg = this.cfg;
     if (!cfg) return;
@@ -173,7 +189,10 @@ export class HighwayRenderer {
     this.lastNow = now;
     const live = s.status === 'playing';
     const back = live ? (1 - clamp01(alpha)) * DT : 0;
-    this.cam = s.dist - s.speed * back;
+    // the car between where it was a step ago and where it is (kit/run.ts `Pose`): along the road and across it
+    const share = live && prev ? clamp01(alpha) : 1;
+    this.cam = prev ? mix(prev.x, s.dist, share) : s.dist;
+    this.across = prev ? mix(prev.y, s.y, share) : s.y;
     const drift = s.speed * cfg.ratio * back;
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -191,26 +210,28 @@ export class HighwayRenderer {
       ctx.translate((this.rand() - 0.5) * this.shake, (this.rand() - 0.5) * this.shake);
       this.shake *= Math.pow(0.0015, dt);
     } else this.shake = 0;
+    // an upright road: the same picture a quarter turn round, its start at the bottom and lane 1 at the left
+    ctx.translate(0, this.cssH); ctx.rotate(-Math.PI / 2);
 
-    const roadH = cell * cfg.lanes;
+    const roadH = cell * LANE * cfg.lanes;
     const top = this.roadTop;
     this.drawVerge(top, roadH);
 
     // the road, its edge lines and its lane marks (one path each, so nothing seams)
     ctx.fillStyle = pal.road;
-    ctx.fillRect(0, top, this.cssW, roadH);
+    ctx.fillRect(0, top, this.lw, roadH);
     ctx.fillStyle = pal.mark;
     const edge = Math.max(2, cell * 0.06);
-    ctx.fillRect(0, top + edge * 1.2, this.cssW, edge);
-    ctx.fillRect(0, top + roadH - edge * 2.2, this.cssW, edge);
+    ctx.fillRect(0, top + edge * 1.2, this.lw, edge);
+    ctx.fillRect(0, top + roadH - edge * 2.2, this.lw, edge);
     const dash = 1.1; const period = 2.6;
     const first = Math.floor((this.cam - this.at) / period) - 1;
     ctx.beginPath();
     for (let l = 1; l < cfg.lanes; l++) {
-      const y = top + l * cell - edge / 2;
+      const y = top + l * cell * LANE - edge / 2;
       for (let k = first; ; k++) {
         const x = this.sx(k * period);
-        if (x > this.cssW) break;
+        if (x > this.lw) break;
         ctx.roundRect(x, y, dash * cell, edge, edge / 2);
       }
     }
@@ -219,7 +240,7 @@ export class HighwayRenderer {
     // the finish line, where the road has one
     if (cfg.goal?.kind === 'distance') {
       const fx = this.sx(cfg.goal.cells + PLAYER.len / 2);
-      if (fx < this.cssW + cell && fx > -cell * 2) {
+      if (fx < this.lw + cell && fx > -cell * 2) {
         const sq = roadH / (cfg.lanes * 2);
         for (let col = 0; col < 2; col++) for (let row = 0; row < cfg.lanes * 2; row++) {
           ctx.fillStyle = pal.check[(col + row) % 2]!;
@@ -231,7 +252,7 @@ export class HighwayRenderer {
     // what lies on the road, then what drives on it
     for (const it of s.items) this.drawItem(it, drift, now);
     for (const v of s.vehicles) this.drawVehicle(v, s, drift, now);
-    this.drawPlayer(s, back, now, dt);
+    this.drawPlayer(s, now, dt);
 
     // sparks
     for (const p of this.particles) {
@@ -258,13 +279,17 @@ export class HighwayRenderer {
       const size = Math.max(13, cell * (p.big ? 0.44 : 0.34)) * (this.reducedMotion ? 1 : 0.7 + 0.3 * easeOutBack(clamp01(age * 4)));
       ctx.font = `900 ${size}px ${this.font}`;
       ctx.globalAlpha = clamp01((1 - age) * 2.2);
-      const x = this.sx(this.cam + p.x);
-      const y = this.sy(p.y) - age * cell * 0.7;
+      // it rises up the screen, which is along the road
+      const rise = age * cell * 0.7;
+      ctx.save();
+      ctx.translate(this.sx(this.cam + p.x) + rise, this.sy(p.y));
+      this.level();
       ctx.lineWidth = Math.max(3, size * 0.26);
       ctx.strokeStyle = pal.board;
-      ctx.strokeText(p.text, x, y);
+      ctx.strokeText(p.text, 0, 0);
       ctx.fillStyle = p.color;
-      ctx.fillText(p.text, x, y);
+      ctx.fillText(p.text, 0, 0);
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -282,17 +307,22 @@ export class HighwayRenderer {
     const step = 1.9;
     const first = Math.floor((this.cam - this.at) / step) - 2;
     for (let side = 0; side < 2; side++) {
-      const room = side ? this.cssH - (top + roadH) : top;
+      const room = side ? this.lh - (top + roadH) : top;
       if (room < cell * 0.3) continue;
       const rows = Math.max(1, Math.round(room / (cell * 1.5)));
       for (let row = 0; row < rows; row++) for (let k = first; ; k++) {
         const key = k * 7 + side * 3 + row * 101;
-        const x = this.sx(k * step + noise(key) * step * 0.8);
-        if (x > this.cssW + cell) break;
+        const px = this.sx(k * step + noise(key) * step * 0.8);
+        if (px > this.lw + cell) break;
         const kind = noise(key + 1);
         const depth = (row + 0.25 + noise(key + 2) * 0.55) / rows;
-        const y = side ? top + roadH + room * depth + cell * 0.1 : top - room * depth - cell * 0.1;
+        const py = side ? top + roadH + room * depth + cell * 0.1 : top - room * depth - cell * 0.1;
         const size = cell * (0.22 + noise(key + 3) * 0.2);
+        // each plant is drawn at its own origin, the right way up whichever way the road lies
+        const x = 0; const y = 0;
+        ctx.save();
+        ctx.translate(px, py);
+        this.level();
         if (kind < 0.34) {
           // a bush: two overlapping rounds, the smaller lighter
           ctx.fillStyle = pal.bush;
@@ -321,6 +351,7 @@ export class HighwayRenderer {
           for (const a of [-0.5, 0, 0.5]) { ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(a) * size * 0.7, y - Math.cos(a) * size * 0.7); }
           ctx.stroke();
         }
+        ctx.restore();
       }
     }
   }
@@ -328,10 +359,11 @@ export class HighwayRenderer {
   private drawItem(it: Item, drift: number, now: number) {
     const { ctx, pal, cell } = this;
     const x = this.sx(it.x - drift);
-    if (x < -cell || x > this.cssW + cell) return;
+    if (x < -cell || x > this.lw + cell) return;
     const bob = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
     ctx.save();
     ctx.translate(x, this.sy(it.y) + bob * cell * 0.03);
+    this.level();
     if (it.kind === 'power') {
       if (!this.reducedMotion) ctx.rotate(bob * 0.12);
       drawPowerToken(ctx, cell * 0.33, it.power!, pal.power[it.power!], pal.mark, this.font);
@@ -353,7 +385,7 @@ export class HighwayRenderer {
     const { ctx, pal, cell } = this;
     const x = this.sx(v.x - drift);
     const L = v.len * cell;
-    if (x < -L || x > this.cssW + L) return;
+    if (x < -L || x > this.lw + L) return;
     const paint = pal.paints[v.paint % pal.paints.length]!;
     const wid = cell * PLAYER.wid;
     ctx.save();
@@ -383,9 +415,9 @@ export class HighwayRenderer {
     ctx.restore();
   }
 
-  private drawPlayer(s: GameState, back: number, now: number, dt: number) {
+  private drawPlayer(s: GameState, now: number, dt: number) {
     const { ctx, pal, cell } = this;
-    const y = s.y - s.vy * LANE_SPEED * back;
+    const y = this.across;
     const x = this.sx(this.cam);
     const L = PLAYER.len * cell;
     const wid = PLAYER.wid * cell;

@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { botDrive } from './bot';
 import { configForEndless, configFromLevel } from './config';
 import {
-  BACK, CAR, COMBO_MS, DX, POINTS, RIDE, ROOF_MS, SAFE_MS, START_X, STEP_MS, STUCK_MS, TOP_SPEED,
-  createGame, drive, groundAt, landEnd, lieAt, parked, powerLeft, powerOn, setPedal, surfaceAt, tick, upsideDown, wheelAt,
+  BACK, CAR, COMBO_MS, DX, POINTS, RIDE, ROOF_MS, SAFE_MS, START_X, STEP_MS, STUCK_MS, TOP_SPEED, createGame, drive, groundAt, landEnd, lieAt, parked, powerLeft, powerOn, setPedal, surfaceAt, tick, upsideDown, wheelAt,
 } from './game';
 import { levelById } from './levels';
 import { adventureStars, endlessStars, goalProgress, outcomeOf, xpFor } from './scoring';
@@ -35,6 +34,9 @@ function run(s: GameState, ms: number, pedal: -1 | 0 | 1 | ((s: GameState) => -1
   return all;
 }
 const acornAt = (s: GameState, x: number, y = s.y) => s.items.push({ id: s.nextId++, kind: 'acorn', x, y, bornMs: 0 });
+
+/** A driver who holds the gas but eases off whenever the nose is up over the land's lie (D-154: the gas held down tips the car over). */
+const eased = (g: GameState): -1 | 0 | 1 => (!(g.g0 || g.g1) ? 0 : g.a - lieAt(g.land, g.x) < -0.2 ? 0 : 1);
 
 describe('a new drive', () => {
   it('parks the car on its wheels at the start, with the land laid ahead of it', () => {
@@ -76,15 +78,29 @@ describe('a new drive', () => {
 describe('the pedals', () => {
   it('the gas drives the car forward, up to a top speed', () => {
     const s = onFlat();
-    run(s, 4000, 1);
+    run(s, 4000, eased);
     expect(s.x).toBeGreaterThan(START_X + 15);
     expect(s.vx).toBeGreaterThan(5.5);
     expect(s.vx).toBeLessThan(TOP_SPEED);
   });
 
+  it('the gas held down lifts the nose until the car goes over on its back; easing off keeps it on its wheels (D-154)', () => {
+    const held = onFlat();
+    let over = false;
+    for (let t = 0; t < 8000 && !over; t += STEP_MS) { setPedal(held, 1); tick(held); over = upsideDown(held) || held.status === 'lost'; }
+    expect(over).toBe(true);
+    // not at once: a child has a good two seconds to see the nose rise
+    expect(held.timeMs).toBeGreaterThan(2000);
+    const careful = onFlat();
+    let most = 0;
+    for (let t = 0; t < 8000; t += STEP_MS) { setPedal(careful, eased(careful)); tick(careful); most = Math.max(most, Math.abs(careful.a)); }
+    expect(careful.status).toBe('playing');
+    expect(most).toBeLessThan(0.6);
+  });
+
   it('the brake stops it without tipping it over, then backs it up', () => {
     const s = onFlat();
-    run(s, 3000, 1);
+    run(s, 3000, eased);
     const at = s.x;
     let most = 0;
     for (let t = 0; t < 1500; t += STEP_MS) { setPedal(s, -1); tick(s); most = Math.max(most, Math.abs(s.a)); }
@@ -99,7 +115,7 @@ describe('the pedals', () => {
     run(s, 6000, -1);
     expect(s.x).toBeGreaterThanOrEqual(CAR.half);
     const far = onFlat();
-    run(far, 8000, 1);
+    run(far, 8000, eased);
     run(far, 20_000, -1);
     // it stopped at the soft edge, that far behind the furthest it got
     expect(far.x).toBeGreaterThanOrEqual(far.far - BACK - 0.01);
@@ -124,7 +140,7 @@ describe('the pedals', () => {
   it('climbs a hill and comes down its far side', () => {
     const s = createGame(cfg({}, { shapes: ['hill'], size: 0.9 }));
     let lowest = 0;
-    run(s, 9000, (g) => { lowest = Math.min(lowest, g.y); return 1; });
+    run(s, 9000, (g) => { lowest = Math.min(lowest, g.y); return eased(g); });
     expect(lowest).toBeLessThan(-RIDE - 0.5);
     expect(s.x).toBeGreaterThan(30);
     expect(upsideDown(s)).toBe(false);
@@ -142,10 +158,10 @@ describe('the land', () => {
 
   it('mud slows the car and a strip of arrows pushes it on', () => {
     const plain = onFlat();
-    run(plain, 3000, 1);
+    run(plain, 3000, eased);
     const muddy = onFlat();
     muddy.land.patches.push({ id: 1, kind: 'mud', x0: 0, x1: 300 });
-    run(muddy, 3000, 1);
+    run(muddy, 3000, eased);
     expect(surfaceAt(muddy.land, 50)).toBe('mud');
     expect(muddy.vx).toBeLessThan(plain.vx * 0.5);
     expect(muddy.vx).toBeGreaterThan(1);

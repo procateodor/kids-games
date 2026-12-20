@@ -10,7 +10,7 @@ import {
 } from '../../kit/run';
 import type { GameProps, Phase } from '../../kit/types';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
-import { configForEndless, configFromLevel } from '../engine/config';
+import { configForEndless, configFromLevel, fitsBetterTransposed, transposeConfig } from '../engine/config';
 import { botDirection } from '../engine/bot';
 import { createGame, powerLeft, queueTurn, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
@@ -35,6 +35,9 @@ const KEY_DIR: Record<string, Dir> = {
   ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3,
 };
 
+/** What the four on-screen keys take from the stage, in CSS pixels: under the board, or beside it (kit/TouchPad, with its padding). */
+const PAD_ROOM = { under: 168, beside: 232 } as const;
+
 /**
  * Snake („Șarpele”): one game, two modes on one engine. The adventure plays a handcrafted level towards its goal; endless
  * runs until a crash and reports the score. The simulation steps on a fixed clock (engine/game.ts); the board draws at
@@ -50,6 +53,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
+  const coarseRef = useRef(coarse);
+  coarseRef.current = coarse;
 
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
@@ -100,9 +105,23 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   };
   const describe = (s: GameState, paused = false) => t.boardLabel({ length: s.snake.length, score: s.score, goal: goalLine(s), paused });
 
+  /**
+   * The room the board will have while the snake moves: the stage under the bar, less the on-screen keys where they
+   * show (under the board on an upright screen, beside it on one held sideways; they are not up yet when a run is made).
+   */
+  const boardRoom = (): [number, number] => {
+    const stage = wrap.current?.parentElement;
+    if (!stage) return [0, 0];
+    const sideways = window.matchMedia?.('(orientation: landscape)').matches ?? true;
+    const pad = coarseRef.current ? (sideways ? PAD_ROOM.beside : PAD_ROOM.under) : 0;
+    return sideways ? [stage.clientWidth - pad, stage.clientHeight] : [stage.clientWidth, stage.clientHeight - pad];
+  };
+
   const newRun = (n: number) => {
     const runSeed = seed ?? (level ? hashString(level.id) + n * 7919 : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
-    const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
+    const drawn = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
+    // on a screen held upright the board is turned on its side, so its cells are as large as the screen allows (D-153)
+    const cfg = fitsBetterTransposed(drawn.w, drawn.h, ...boardRoom()) ? transposeConfig(drawn) : drawn;
     const s = createGame(cfg);
     run.current = { s, prev: s.snake.slice(), ...newClock(), done: false };
     renderer.current?.setConfig(cfg);
@@ -206,6 +225,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   useGameLoop({
     clock: () => run.current,
     running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing',
+    covered: () => phaseRef.current === 'intro' || phaseRef.current === 'paused',
     stepMs: () => run.current!.s.stepMs,
     step: (now) => {
       const r = run.current!;

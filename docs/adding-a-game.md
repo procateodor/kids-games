@@ -3,7 +3,9 @@
 How a new game joins the app since the games' kit and registry (D-143). The Highway (`apps/web/src/games/highway`, D-144)
 is the shortest complete example; Snake (`games/snake`) is the fullest; the Rocket (`games/rocket`, D-145) shows keys that are held
 rather than pressed, and fingers on the board; the Hills (`games/hills`, D-146) show a rigid body with springs, stepped
-twice inside each step, and a camera that follows it. Paths below are inside `apps/web`.
+twice inside each step, and a camera that follows it. The Jet Car (`games/jet`, D-153) is the Highway's shape with the
+Rocket's held keys, a friend other than Țup at the wheel, and a road drawn upright on touch screens and on its side on a
+desktop. The Little Cloud (`games/cloud`, D-154) is the one-button game: a single action from a key, a tap or a click. Paths below are inside `apps/web`.
 
 ## What a game is
 

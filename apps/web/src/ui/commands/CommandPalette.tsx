@@ -72,7 +72,8 @@ export default function CommandPalette({ onClose }: { onClose(): void }) {
     <CommandDialog open onOpenChange={(o) => { if (!o) onClose(); }} title={t('commands.title')} description={t('commands.placeholder')}
       commandProps={{ label: t('commands.title'), filter }}>
       <CommandInput autoFocus placeholder={t('commands.placeholder')} />
-      <CommandList className="max-h-[min(60dvh,26rem)]">
+      {/* never taller than the screen leaves it: on a phone held sideways the list is short and scrolls (D-154) */}
+      <CommandList className="max-h-[min(60dvh,calc(100dvh-13rem),26rem)]">
         <CommandEmpty>{t('commands.empty')}</CommandEmpty>
         {groups.map((g) => (
           <CommandGroup key={g.heading} heading={g.heading}>

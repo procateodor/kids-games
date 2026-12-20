@@ -66,11 +66,23 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
   const unitsItems = module.units.map((u) => unitItems(data, game, module, u.unit, locale));
   const states = new Map(unitsItems.flat().map((i) => [i.id, i.state] as const));
   const justDone = useJustDone(game.id, useStableMap(states));
-  // a level just finished pops as the path comes back: bring it to the middle of the screen first, so the child sees it
+  // As the page arrives it glides to where the child is on the path (D-154): the level just finished, which pops as the
+  // path comes back, or else the level to play next. A level already in view (the first one, on a new game) moves nothing.
   useEffect(() => {
     const first = [...justDone][0];
-    if (!first) return;
-    document.querySelector(`[data-path-id="${first}"]`)?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    const next = unitsItems.flat().find((i) => i.state === 'current')?.id;
+    const id = first ?? next;
+    if (!id) return;
+    // after the page has taken its place at the top (the router's own scroll, and the layout of the path)
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => {
+      const el = document.querySelector(`[data-path-id="${id}"]`);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      // (the bottom tenth and a bit is the phone's tab bar)
+      if (!first && r.top >= 80 && r.bottom <= window.innerHeight - 110) return;
+      el.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    }));
+    return () => cancelAnimationFrame(frame);
     // once, as the page arrives
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -93,9 +105,10 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
       </section>
       <div className="grid gap-12">
         {/* pinned over the levels while they scroll, across the whole column; it shows the unit under it */}
-        {/* on a phone and a tablet it is a band of the page's own colour from edge to edge, right under the counters, so
+        {/* on a phone and a tablet it is a band of the page's own colour from edge to edge, pinned at the very top (the
+            counters scroll away, D-153), so
             no level shows beside it or over it; on a laptop it floats, with a strip over it hiding what scrolls past */}
-        <div ref={banner} className="sticky top-16 z-20 max-lg:-mx-4 max-lg:bg-background max-lg:px-4 max-lg:pt-2 max-lg:pb-3 sm:max-lg:-mx-5 sm:max-lg:px-5 lg:top-4 lg:before:absolute lg:before:inset-x-0 lg:before:-top-6 lg:before:h-6 lg:before:bg-background">
+        <div ref={banner} className="sticky top-0 z-20 max-lg:-mx-4 max-lg:bg-background max-lg:px-4 max-lg:pt-2 max-lg:pb-3 sm:max-lg:-mx-5 sm:max-lg:px-5 lg:top-4 lg:before:absolute lg:before:inset-x-0 lg:before:-top-6 lg:before:h-6 lg:before:bg-background">
         <UnitBanner
           compact
           bright

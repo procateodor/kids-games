@@ -81,7 +81,8 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
               </RadioGroup>
               <Switch rowClassName={ROW} label={t('welcome.themeDark')} checked={dark} onCheckedChange={(v) => s.set('theme', v ? 'dark' : 'light')} />
             </Group>
-            <Group icon={<School />} tone="bg-blue-500" label={t('settings.groupClass')}>
+            {/* class mode is for a classroom's big screen: offered from a laptop up (D-153); a smaller screen that already has it on keeps the switch, to turn it off */}
+            <Group icon={<School />} tone="bg-blue-500" label={t('settings.groupClass')} className={s.classroomMode ? undefined : 'max-lg:hidden'}>
               <Switch rowClassName={ROW} label={t('header.classroom')} description={t('settings.classroomHelper')} checked={s.classroomMode} onCheckedChange={(v) => setClassroomMode(v)} />
             </Group>
             <Group icon={<Volume2 />} tone="bg-green-500" label={t('settings.groupSound')}>
@@ -98,11 +99,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
                 the games for offline has neither, so the group is not shown there (D-148). */}
             {(offline === 'ready' || offline === 'preparing') && (
             <Group icon={<CloudDownload />} tone="bg-gold-500" label={t('offline.group')}>
-              <p data-testid="offline-status" data-state={offline} className="flex items-center gap-3 px-4 py-2.5 text-body font-bold text-foreground [&_svg]:size-5 [&_svg]:shrink-0">
-                {offline === 'ready' ? <CircleCheck aria-hidden className="text-success-text" /> : <LoaderCircle aria-hidden className="animate-spin text-muted-foreground" />}
-                {offline === 'ready' ? t('offline.statusReady') : t('offline.statusPreparing')}
-              </p>
-              <UpdateRow />
+              <OfflineRow state={offline} />
             </Group>
             )}
             {(diagnosticsRequested() || adults || reset) && (
@@ -146,10 +143,12 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
 }
 
 /**
- * „Caută actualizări”: asks the service worker to look for a newer build now. A new one downloads in the background and
- * the key turns into „Actualizează” (which applies it and reloads); otherwise a line says this is the newest.
+ * Offline and updates as one row (D-153; two stacked rows with an empty line kept under them before): a tile that says
+ * where things stand (saved, saving, a new version), a title, and under it one line that is always filled: what the
+ * title means, or the answer to „Caută actualizări”. The key under it asks the service worker to look for
+ * a newer build now; a new one downloads in the background and the key turns into „Actualizează”, which applies it.
  */
-function UpdateRow() {
+function OfflineRow({ state: saved }: { state: 'ready' | 'preparing' }) {
   const { t } = useTranslation('shell');
   const available = useOfflineStore((o) => o.updateAvailable);
   const apply = useOfflineStore((o) => o.apply);
@@ -165,22 +164,35 @@ function UpdateRow() {
       setState('failed');
     }
   };
-  const note = available ? t('update.available') : state === 'latest' ? t('update.latest') : state === 'downloading' ? t('update.downloading') : state === 'failed' ? t('update.failed') : null;
+  const update = available && !!apply;
+  const title = update ? t('update.available') : saved === 'ready' ? t('offline.statusReady') : t('offline.statusPreparing');
+  const note = update ? t('update.detail')
+    : state === 'checking' ? t('update.checking') : state === 'latest' ? t('update.latest') : state === 'downloading' ? t('update.downloading')
+      : state === 'failed' ? t('update.failed') : t('offline.statusHint');
   return (
-    <div className="grid gap-2 px-4 pt-1 pb-3">
-      {available && apply
+    <div className="grid gap-3 px-3 pt-3 pb-2">
+      <div className="flex items-center gap-3">
+        <span aria-hidden className={cn('grid size-11 shrink-0 place-items-center rounded-xl [&_svg]:size-6',
+          update ? 'bg-info-soft text-info-text' : saved === 'ready' ? 'bg-success-soft text-success-text' : 'bg-muted text-muted-foreground')}>
+          {update ? <RefreshCw /> : saved === 'ready' ? <CircleCheck /> : <LoaderCircle className="animate-spin" />}
+        </span>
+        <div className="grid min-w-0 flex-1 gap-0.5">
+          <p data-testid="offline-status" data-state={saved} className="text-body font-bold text-foreground">{title}</p>
+          <p role="status" className="text-caption font-bold text-muted-foreground">{note}</p>
+        </div>
+      </div>
+      {update
         ? <Button size="sm" block leading={<RefreshCw />} onClick={apply}>{t('update.apply')}</Button>
-        : <Button variant="quiet" size="sm" block leading={<RefreshCw />} loading={state === 'checking'} onClick={() => void check()}>{state === 'checking' ? t('update.checking') : t('update.check')}</Button>}
-      <p role="status" className="min-h-5 text-caption font-bold text-muted-foreground">{note}</p>
+        : <Button variant="quiet" size="sm" block leading={<RefreshCw />} loading={state === 'checking'} onClick={() => void check()}>{t('update.check')}</Button>}
     </div>
   );
 }
 
 /** One group of the panel: a small coloured sign and its name, then a card of rows. */
-function Group({ icon, tone, label, children }: { icon: ReactNode; tone: string; label: string; children: ReactNode }) {
+function Group({ icon, tone, label, className, children }: { icon: ReactNode; tone: string; label: string; className?: string; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="grid gap-2">
+    <section aria-labelledby={id} className={cn('grid gap-2', className)}>
       <h3 id={id} className="flex items-center gap-2 px-1 text-small font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
         <span aria-hidden className={cn('grid size-6 shrink-0 place-items-center rounded-md [&_svg]:size-3.5 [&_svg]:text-white', tone)}>{icon}</span>
         {label}

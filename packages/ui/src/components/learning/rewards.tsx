@@ -147,8 +147,10 @@ const GOAL_FILL = { gold: 'bg-gold-500', green: 'bg-green-500' } as const;
 /**
  * A bar towards a goal (D-128, Duolingo's): a grey track that ends square, a gap of a few pixels, then the goal's icon
  * (a little taller than the bar, centred on it). The fill
- * is flat with one light stripe along its top; the md bar shows the count inside, in the heading colour on the track
- * and dark ink once the fill reaches it (readable in every theme). The count is the bar's value for screen readers.
+ * is flat with one light stripe along its top; the md bar shows the count inside, in the heading colour over the track
+ * and in dark ink over the fill, digit by digit as the fill passes under it (D-156: the whole count turned dark once
+ * the bar was half full, so half of it was dark ink on the night theme's dark track). The count is the bar's value
+ * for screen readers.
  */
 export function GoalBar({ value, max, label, tone = 'gold', end, size = 'md', className }: GoalBarProps) {
   const v = Math.max(0, Math.min(value, max));
@@ -156,16 +158,16 @@ export function GoalBar({ value, max, label, tone = 'gold', end, size = 'md', cl
   const md = size === 'md';
   return (
     <div data-slot="goal-bar" className={cn('flex min-w-0 items-center gap-0.5', className)}>
+      {/* the track is a container, so the count inside the fill can be as wide as the track whatever the fill's own width */}
       <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={v} aria-valuetext={`${v} / ${max}`} aria-label={label}
-        className={cn('relative min-w-0 flex-1 overflow-hidden rounded-l-full bg-track', md ? 'h-5' : 'h-3')}>
-        <div className={cn('relative h-full rounded-l-full transition-[width] duration-500 ease-out', GOAL_FILL[tone])} style={{ width: `${pct}%` }}>
+        className={cn('relative min-w-0 flex-1 overflow-hidden rounded-l-full bg-track [container-type:inline-size]', md ? 'h-5' : 'h-3')}>
+        {md && <span aria-hidden className="absolute inset-0 grid place-items-center text-caption font-black tabular-nums text-heading">{v} / {max}</span>}
+        <div className={cn('relative h-full overflow-hidden rounded-l-full transition-[width] duration-500 ease-out', GOAL_FILL[tone])} style={{ width: `${pct}%` }}>
           {pct > 8 && <span aria-hidden className={cn('absolute left-2 right-1 rounded-full bg-white/35', md ? 'top-1 h-1.5' : 'top-0.5 h-1')} />}
+          {/* the same count in dark ink, lying on the fill and cut by it: each part of a digit takes the colour of what is
+              under it. It comes after the stripe, so the stripe passes behind the digits, not over them (D-159) */}
+          {md && <span aria-hidden className="absolute inset-y-0 left-0 grid w-[100cqw] place-items-center text-caption font-black tabular-nums text-night-950">{v} / {max}</span>}
         </div>
-        {md && (
-          <span aria-hidden className={cn('absolute inset-0 grid place-items-center text-caption font-black tabular-nums', pct >= 50 ? 'text-night-950' : 'text-heading')}>
-            {v} / {max}
-          </span>
-        )}
       </div>
       {end && <span aria-hidden className="grid shrink-0 place-items-center">{end}</span>}
     </div>

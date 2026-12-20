@@ -1,0 +1,199 @@
+/**
+ * The Jet Car („Bolidul”, game id `bolidul`; D-153): the engine's vocabulary. Pure data, no DOM.
+ *
+ * A car with two thrusters, one on each side at the back, drives along a road by itself; the thrusters steer it. The
+ * catch is the rocket's (D-145): each thruster pushes its own side of the car forward, so the left one turns the car's
+ * nose to the right and the right one to the left, and the car goes where its nose points. A thruster held keeps
+ * turning it (D-154), so driving is the balance of the two: a touch of one to turn in, a touch of the other to
+ * straighten. Both together push the car on, faster, without turning it; with none it straightens, slowly.
+ *
+ * The road is measured in cells: the car is about three quarters of a cell wide. `x` is a place along the road, `y` a
+ * place across it, from 0 at one kerb to the road's `width` at the other.
+ */
+
+import type { Difficulty, Mode, Text } from '../../kit/types';
+
+export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
+
+export type PowerKind = 'shield' | 'magnet' | 'slow' | 'double';
+export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'slow', 'double'];
+
+export type ItemKind = 'berry' | 'golden' | 'power';
+
+export type Goal =
+  | { kind: 'distance'; cells: number }
+  | { kind: 'berries'; count: number }
+  | { kind: 'gates'; count: number }
+  | { kind: 'score'; score: number };
+
+export type CrashCause = 'obstacle' | 'time';
+
+/** How the obstacles are laid out: gates across the road, each with one opening, and rocks between them. */
+export interface Course {
+  /** Cells between two gates. */
+  gap: number;
+  /** How wide a gate's opening is, in cells: from, to. */
+  open: readonly [number, number];
+  /** How far an opening may stand from the last one, as a share of the road's width (0..1). */
+  swing: number;
+  /** Chance a rock lies between two gates, off the straight way (0..1). */
+  rocks?: number;
+  /** Chance a gate's opening slides from side to side (0..1). */
+  sliders?: number;
+}
+
+/** A level: the road, its obstacles and the goal. The gates themselves come from the level's seed. */
+export interface LevelDef {
+  id: string;
+  unit: 1 | 2 | 3;
+  /** 1..8 within the unit; 8 is the boss. */
+  index: number;
+  boss?: boolean;
+  title: Text;
+  /** A line about what is new here, shown before the start. */
+  tip?: Text;
+  /** The road's width in cells. */
+  width: number;
+  goal: Goal;
+  timeLimitSec?: number;
+  /** Cells a second: from `start`, growing by `accel` each second, never past `max`. */
+  speed: { start: number; max: number; accel: number };
+  course: Course;
+  /** Chance each place along the way through holds a strawberry (0..1). */
+  berries: number;
+  /** Chance a strawberry is a golden one (0..1). */
+  goldenChance?: number;
+  powerUps?: readonly PowerKind[];
+  /** About how many cells of driving between two power-ups. */
+  powerEvery?: number;
+  /** Stars: ★ finish, ★ gather `berries`, ★ reach `score` without a bump. */
+  par: { score: number; berries: number };
+}
+
+/** Everything a run needs, built from a level or from an endless difficulty. */
+export interface GameConfig {
+  mode: Mode;
+  levelId: string;
+  difficulty?: Difficulty;
+  seed: number;
+  width: number;
+  /** Null in endless: the run lasts until a crash. */
+  goal: Goal | null;
+  timeLimitMs: number;
+  speed: { start: number; max: number; accel: number };
+  course: Required<Course>;
+  /** Endless: the gap and the openings shrink by this share for every 100 cells driven, down to `gapMin` and `openMin`. */
+  tighten: number;
+  gapMin: number;
+  openMin: number;
+  berries: number;
+  goldenChance: number;
+  powerUps: readonly PowerKind[];
+  powerEvery: number;
+  par: { score: number; berries: number };
+  /** Endless: the scores for 1, 2 and 3 stars. */
+  starsAt?: readonly [number, number, number];
+}
+
+/** A gate: a barrier across the road at `x`, open between `lo` and `hi`. */
+export interface Gate {
+  id: number;
+  x: number;
+  /** Where the opening's middle rests, and how wide the opening is. */
+  mid: number;
+  open: number;
+  /** A sliding gate: how far its opening swings each way, how fast (radians a second) and where in the swing it started. */
+  amp: number;
+  rate: number;
+  phase: number;
+  /** The opening now. */
+  lo: number;
+  hi: number;
+  passed: boolean;
+}
+
+/** A rock lying on the road. */
+export interface Rock {
+  id: number;
+  x: number;
+  y: number;
+  /** Its radius, in cells. */
+  r: number;
+  passed: boolean;
+}
+
+export interface Item {
+  id: number;
+  kind: ItemKind;
+  power?: PowerKind;
+  x: number;
+  y: number;
+  /** Sim time it appeared (for the pop-in). */
+  bornMs: number;
+}
+
+export type Status = 'playing' | 'won' | 'lost';
+
+export interface GameState {
+  cfg: GameConfig;
+  status: Status;
+  cause: CrashCause | null;
+  rng: number;
+  tick: number;
+  timeMs: number;
+  /** The car's place along the road, in cells. */
+  dist: number;
+  /** Cells a second now (slow-motion and the push of both thrusters included). */
+  speed: number;
+  /** The car's place across the road, and how fast it is moving across (cells a second). */
+  y: number;
+  vy: number;
+  /** Where its nose points, in radians from straight along the road (positive: towards the far kerb, its right), and how fast that is turning. */
+  a: number;
+  w: number;
+  /** Which thrusters are firing. */
+  left: boolean;
+  right: boolean;
+  gates: Gate[];
+  rocks: Rock[];
+  items: Item[];
+  nextId: number;
+  /** Where the next gate will stand, and the last one with its opening's middle. */
+  nextGateX: number;
+  prevGateX: number;
+  prevMid: number;
+  /** No more gates: the finish is near. */
+  spawnDone: boolean;
+  /** Driving distance at which the next power-up is due. */
+  nextPowerAt: number;
+  score: number;
+  berries: number;
+  passed: number;
+  /** Shields broken: a clean run keeps it at 0. */
+  hurt: number;
+  /** Times the car met a kerb. */
+  kerbs: number;
+  powerUpsUsed: number;
+  /** 0 when no combo is running; otherwise the multiplier of the last strawberry. */
+  combo: number;
+  maxCombo: number;
+  comboUntilMs: number;
+  /** When each power-up ends (sim ms); 0 = off. */
+  power: Record<PowerKind, number>;
+  /** When each power-up started (for the HUD rings). */
+  powerFrom: Record<PowerKind, number>;
+  /** Nothing can hit the car until then (after a shield breaks). */
+  safeUntilMs: number;
+}
+
+export type JetEvent =
+  | { type: 'berry'; golden: boolean; x: number; y: number; points: number; multiplier: number }
+  | { type: 'power'; power: PowerKind; x: number; y: number }
+  | { type: 'powerEnd'; power: PowerKind }
+  | { type: 'gate'; x: number; y: number; points: number }
+  | { type: 'kerb'; x: number; y: number }
+  | { type: 'shieldBreak'; x: number; y: number }
+  | { type: 'comboEnd' }
+  | { type: 'crash'; cause: CrashCause; x: number; y: number }
+  | { type: 'win' }
+  | { type: 'lose'; cause: CrashCause };

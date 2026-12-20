@@ -43,12 +43,14 @@ test('the filters narrow the games, live in the address, and an empty choice off
   await page.getByRole('radiogroup', { name: 'Vârstă' }).getByRole('radio', { name: '3–6 ani' }).click();
   await expect(page).toHaveURL(/varsta=3-6/);
   await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeVisible();
+  // the bear's game is for the older children: not among these
+  await expect(list.getByRole('heading', { name: 'Bolidul' })).toHaveCount(0);
   // „Filtre” opens a drawer: the domain, the progress and the way to play, each a group of tick boxes; its key says how many games are left
   await page.getByRole('button', { name: 'Filtre 1' }).click();
   const drawer = page.getByRole('dialog', { name: 'Filtre' });
   await drawer.getByRole('group', { name: 'Progres' }).getByRole('checkbox', { name: 'Neîncepute' }).click();
   await expect(page).toHaveURL(/stare=neinceput/);
-  await expect(drawer.getByRole('button', { name: 'Arată 4 jocuri' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Arată 5 jocuri' })).toBeVisible();
   const domain = drawer.getByRole('group', { name: 'Domeniu' });
   await domain.getByRole('checkbox', { name: 'Matematică' }).click();
   await expect(page).toHaveURL(/domeniu=matematica/);
@@ -56,7 +58,7 @@ test('the filters narrow the games, live in the address, and an empty choice off
   // several of one group at once: maths or logic brings the games (all three are logic games) back
   await domain.getByRole('checkbox', { name: 'Logică' }).click();
   await expect(page).toHaveURL(/domeniu=logica(,|%2C)matematica/);
-  await expect(drawer.getByRole('button', { name: 'Arată 4 jocuri' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Arată 5 jocuri' })).toBeVisible();
   await domain.getByRole('checkbox', { name: 'Logică' }).click();
   await expect(drawer.getByRole('button', { name: 'Arată 0 jocuri' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
@@ -268,4 +270,67 @@ test('a level won on the play screen pops its sign in the middle of the screen w
   const box = await done.boundingBox();
   expect(box!.y).toBeGreaterThan(100);
   expect(box!.y + box!.height).toBeLessThan(700);
+});
+
+test('the Jet Car opens from the hub, shows its roads and endless, and the autopilot drives the first one to the finish', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the autopilot drives a whole level (~25 s): once is enough');
+  test.setTimeout(150_000);
+  await page.goto('/jocuri/');
+  await page.getByRole('list', { name: 'Toate jocurile' }).getByRole('link', { name: 'Începe Bolidul' }).click();
+  await expect(page).toHaveURL(/\/jocuri\/bolidul\/?$/);
+  await expect(page.getByRole('heading', { name: 'Bolidul', level: 1 })).toBeVisible();
+  await expect(page.getByText('0/24')).toBeVisible();
+  await expect(page.locator('[data-slot="unit-divider"]')).toHaveCount(3);
+  expect(await axe(page)).toEqual([]);
+  // the search finds it without its game's own name
+  await page.getByRole('button', { name: 'Caută' }).click();
+  const palette = page.getByRole('dialog', { name: 'Caută și mergi' });
+  await palette.getByRole('combobox').fill('capsuni');
+  await expect(palette.getByRole('option').first()).toHaveAccessibleName(/Bolidul/);
+  await page.keyboard.press('Escape');
+  // the play screen: the start panel with the road's goal, then the autopilot at the thrusters
+  await goInApp(page, '/joaca/bolidul/nivel/u1-1?bot=1');
+  const intro = page.getByRole('dialog', { name: 'Pornește motoarele' });
+  await expect(intro.getByText('Condu 100 de metri, până la linia de sosire.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await intro.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('img', { name: /^Drumul\. Mașina este (în stânga|la mijlocul|în dreapta)/ })).toBeVisible();
+  await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
+  // the result is not scanned, for the reason the Highway's is not (docs/known-issues.md, K19)
+  await goInApp(page, '/jocuri/bolidul/');
+  await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
+  // the other games' paths are untouched: each game keeps its own progress
+  await goInApp(page, '/jocuri/dealuri/');
+  await expect(page.getByText('0/24')).toBeVisible();
+});
+
+test('the Little Cloud opens from the hub, shows its skies and endless, and the autopilot flies the first one to the finish', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the autopilot flies a whole level (~22 s): once is enough');
+  test.setTimeout(150_000);
+  await page.goto('/jocuri/');
+  await page.getByRole('list', { name: 'Toate jocurile' }).getByRole('link', { name: 'Începe Norișor' }).click();
+  await expect(page).toHaveURL(/\/jocuri\/norisor\/?$/);
+  await expect(page.getByRole('heading', { name: 'Norișor', level: 1 })).toBeVisible();
+  await expect(page.getByText('0/24')).toBeVisible();
+  await expect(page.locator('[data-slot="unit-divider"]')).toHaveCount(3);
+  expect(await axe(page)).toEqual([]);
+  // the search finds it without its game's own name
+  await page.getByRole('button', { name: 'Caută' }).click();
+  const palette = page.getByRole('dialog', { name: 'Caută și mergi' });
+  await palette.getByRole('combobox').fill('ploaie');
+  await expect(palette.getByRole('option').first()).toHaveAccessibleName(/Norișor/);
+  await page.keyboard.press('Escape');
+  // the play screen: the start panel with the sky's goal, then the autopilot puffing
+  await goInApp(page, '/joaca/norisor/nivel/u1-1?bot=1');
+  const intro = page.getByRole('dialog', { name: 'Primul zbor' });
+  await expect(intro.getByText('Zboară 60 de metri, până la linia de sosire.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await intro.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('img', { name: /^Cerul\. Nori este (sus|la mijlocul cerului|jos)/ })).toBeVisible();
+  await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
+  // the result is not scanned, for the reason the Highway's is not (docs/known-issues.md, K19)
+  await goInApp(page, '/jocuri/norisor/');
+  await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
+  await goInApp(page, '/jocuri/bolidul/');
+  await expect(page.getByText('0/24')).toBeVisible();
 });

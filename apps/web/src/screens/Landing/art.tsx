@@ -254,6 +254,62 @@ const SCENES: Record<string, ReactNode> = {
       ))}
     </>
   ),
+  // the Jet Car: the lime car from above on the right, Martinel at the wheel, leaning with both thrusters lit, a strawberry ahead of it and one on the left
+  bolidul: (
+    <>
+      <Dots className="fill-red-500/20 dark:fill-night-600" />
+      <g transform="translate(246 116) rotate(26) scale(2.1)">
+        <path d="M-8.600 9.500c-.9 4 .4 8 2.100 10.500 1.700-2.500 3-6.500 2.100-10.500zM4.400 9.500c-.9 4 .4 8 2.100 10.500 1.700-2.500 3-6.500 2.100-10.500z" className="fill-orange-500" />
+        <path d="M-7.500 9.500c-.5 2.400.2 4.600 1 6.100.8-1.500 1.500-3.700 1-6.100zM5.500 9.500c-.5 2.400.2 4.600 1 6.100.8-1.500 1.500-3.700 1-6.100z" className="fill-gold-200" />
+        <path d="M-8.400 8.200h3.800v2.600h-3.800zM4.600 8.200h3.800v2.600H4.600z" fill="#0C171C" />
+        <rect x="-9.600" y=".600" width="6" height="9" rx="2.400" className="fill-green-700 dark:fill-green-500" />
+        <rect x="3.600" y=".600" width="6" height="9" rx="2.400" className="fill-green-700 dark:fill-green-500" />
+        <rect x="-6.200" y="-12.500" width="12.400" height="22.500" rx="4.800" className="fill-green-300" />
+        <rect x="-4.600" y="-6.800" width="9.200" height="11.600" rx="2.600" fill="#14303F" />
+        <circle cx="-2.500" cy="-.800" r="1.500" fill="#AA572A" />
+        <circle cx="2.500" cy="-.800" r="1.500" fill="#AA572A" />
+        <circle cx="0" cy="-2.200" r="2.900" fill="#C07F41" />
+        <ellipse cx="0" cy="-3.900" rx="1.400" ry="1.150" fill="#E5AE7C" />
+      </g>
+        <g key="266-44" transform="translate(266 44) rotate(14) scale(2.4)">
+          <path d="M0 6.2C-3 4.400-5.800 1-5.100-2.200-4.500-4.800-1.300-5 0-3.400 1.300-5 4.500-4.800 5.100-2.200 5.800 1 3 4.400 0 6.200Z" className="fill-red-500" />
+          <ellipse cx="-2.200" cy="-.400" rx=".500" ry=".750" className="fill-gold-200" />
+          <ellipse cx="2.200" cy="-.400" rx=".500" ry=".750" className="fill-gold-200" />
+          <ellipse cx="0" cy="2.200" rx=".500" ry=".750" className="fill-gold-200" />
+          <path d="M-4.200-3.700c1.500-1.500 3-1.500 4.200-.300 1.200-1.200 2.700-1.200 4.200.300-1.500.900-2.900.900-4.200.200-1.300.700-2.700.700-4.200-.200Z" className="fill-green-500" />
+        </g>
+        <g key="40-128" transform="translate(40 128) rotate(-12) scale(3)">
+          <path d="M0 6.2C-3 4.400-5.800 1-5.100-2.200-4.500-4.800-1.300-5 0-3.400 1.300-5 4.500-4.800 5.100-2.200 5.800 1 3 4.400 0 6.200Z" className="fill-red-500" />
+          <ellipse cx="-2.200" cy="-.400" rx=".500" ry=".750" className="fill-gold-200" />
+          <ellipse cx="2.200" cy="-.400" rx=".500" ry=".750" className="fill-gold-200" />
+          <ellipse cx="0" cy="2.200" rx=".500" ry=".750" className="fill-gold-200" />
+          <path d="M-4.200-3.700c1.500-1.500 3-1.500 4.200-.300 1.200-1.200 2.700-1.200 4.200.300-1.500.900-2.900.900-4.200.200-1.300.700-2.700.700-4.200-.200Z" className="fill-green-500" />
+        </g>
+    </>
+  ),
+  // the Little Cloud: a tree on the right with its bough above it and the way between them, and raindrops in the sky
+  norisor: (
+    <>
+      <Dots className="fill-blue-300/40 dark:fill-night-600" />
+      <rect x="252" y="0" width="9" height="34" rx="3" className="fill-orange-700" />
+      <circle cx="256" cy="40" r="17" className="fill-green-500 dark:fill-green-700" />
+      <rect x="251" y="128" width="10" height="52" rx="3" className="fill-orange-700" />
+      <circle cx="256" cy="124" r="21" className="fill-green-500 dark:fill-green-700" />
+      <circle cx="249" cy="116" r="8" className="fill-green-300 dark:fill-green-500" />
+      <g transform="translate(214 84) rotate(10) scale(2.2)">
+        <path d="M0-6.300C1.600-2.800 4.700-.600 4.700 1.900a4.700 4.700 0 0 1-9.400 0C-4.700-.600-1.600-2.800 0-6.300Z" className="fill-blue-500" />
+        <ellipse cx="-1.700" cy="1.700" rx=".850" ry="1.500" transform="rotate(22 -1.700 1.700)" className="fill-blue-100 dark:fill-blue-300" />
+      </g>
+      <g transform="translate(42 120) rotate(-12) scale(2.8)">
+        <path d="M0-6.300C1.600-2.800 4.700-.600 4.700 1.900a4.700 4.700 0 0 1-9.400 0C-4.700-.600-1.600-2.800 0-6.300Z" className="fill-blue-500" />
+        <ellipse cx="-1.700" cy="1.700" rx=".850" ry="1.500" transform="rotate(22 -1.700 1.700)" className="fill-blue-100 dark:fill-blue-300" />
+      </g>
+      <g transform="translate(92 40) rotate(8) scale(1.8)">
+        <path d="M0-6.300C1.600-2.800 4.700-.600 4.700 1.900a4.700 4.700 0 0 1-9.400 0C-4.700-.600-1.600-2.800 0-6.300Z" className="fill-blue-500" />
+        <ellipse cx="-1.700" cy="1.700" rx=".850" ry="1.500" transform="rotate(22 -1.700 1.700)" className="fill-blue-100 dark:fill-blue-300" />
+      </g>
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

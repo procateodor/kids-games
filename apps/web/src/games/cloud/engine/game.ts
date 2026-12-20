@@ -1,0 +1,306 @@
+import { rand, randInt } from '../../kit/rng';
+import type { CloudEvent, GameConfig, GameState, Gate, PowerKind } from './types';
+
+/** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
+export const STEP_MS = 1000 / 60;
+const DT = STEP_MS / 1000;
+
+/** The sky's height in cells, from its top to the grass. */
+export const SKY = 9;
+/** Nori's radius, how thick a gate's tree is along the sky, and how big a storm cloud may be. */
+export const NORI_R = 0.42;
+export const GATE_LEN = 0.9;
+export const STORM_R = { min: 0.42, max: 0.55 } as const;
+/**
+ * How he sinks and what a puff does: the pull down (cells a second, each second), the speed up a puff gives, and the
+ * fastest he ever sinks. A puff lifts him about a cell; puffs can follow one another as fast as a finger taps.
+ */
+export const SINK = 13;
+export const PUFF = 5.1;
+export const SINK_MAX = 6.5;
+/** The grass sends him up again at this speed (a soft bounce, not an end), and the top of the sky just stops him. */
+export const GRASS_BOUNCE = 3.6;
+/** Gates are made this far ahead of him (past the edge of any screen), the first one this far from the start. */
+export const SPAWN_AHEAD = 24;
+export const FIRST_GATE = 11;
+export const POINTS = { drop: 10, golden: 50, gate: 5 } as const;
+export const COMBO_MS = 2500;
+export const MAX_MULTIPLIER = 5;
+export const POWER_MS: Record<PowerKind, number> = { shield: 12000, magnet: 8000, slow: 5000, double: 8000 };
+export const SLOW_FACTOR = 0.6;
+export const MAGNET_RADIUS = 2.6;
+/** After a shield breaks nothing can hit him for this long. */
+export const SAFE_MS = 1300;
+/** How much smaller than the drawings things are when they meet: a near miss is a miss. */
+const FORGIVE = 0.12;
+
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+export function createGame(cfg: GameConfig): GameState {
+  const mid = SKY / 2;
+  return {
+    cfg, status: 'playing', cause: null,
+    rng: cfg.seed | 0, tick: 0, timeMs: 0,
+    dist: 0, speed: cfg.speed.start, y: mid, vy: 0, puff: false, puffedMs: -1e9, puffs: 0,
+    gates: [], storms: [], items: [], nextId: 1,
+    nextGateX: FIRST_GATE, prevGateX: 0, prevMid: mid, spawnDone: false,
+    nextPowerAt: cfg.powerEvery * 0.6,
+    score: 0, drops: 0, passed: 0, hurt: 0, bumps: 0, powerUpsUsed: 0,
+    combo: 0, maxCombo: 0, comboUntilMs: 0,
+    power: { shield: 0, magnet: 0, slow: 0, double: 0 },
+    powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
+    safeUntilMs: 0,
+  };
+}
+
+/** Asks for a puff: the next step gives it. True while the sky is live. */
+export function puff(s: GameState): boolean {
+  if (s.status !== 'playing') return false;
+  s.puff = true;
+  return true;
+}
+
+export const powerOn = (s: GameState, p: PowerKind) => s.power[p] > s.timeMs;
+/** The share of a power-up still left (1 just taken, 0 gone). */
+export function powerLeft(s: GameState, p: PowerKind): number {
+  if (!powerOn(s, p)) return 0;
+  return (s.power[p] - s.timeMs) / Math.max(1, s.power[p] - s.powerFrom[p]);
+}
+
+/** The speed the level asks for now, before slow-motion. */
+function skySpeed(s: GameState): number {
+  const { start, max, accel } = s.cfg.speed;
+  return Math.min(max, start + accel * (s.timeMs / 1000));
+}
+
+/** How much the sky has tightened (endless): 1 at the start, less with the distance. */
+const tight = (s: GameState) => Math.max(0, 1 - s.cfg.tighten * (s.dist / 100));
+const gapNow = (s: GameState) => Math.max(s.cfg.gapMin, s.cfg.course.gap * tight(s));
+
+/** Where a gate's opening is at `timeMs`. */
+export function openingAt(g: Gate, timeMs: number): { lo: number; hi: number } {
+  const half = g.open / 2;
+  const mid = g.amp ? clamp(g.mid + g.amp * Math.sin(g.phase + (g.rate * timeMs) / 1000), half + 0.3, SKY - half - 0.3) : g.mid;
+  return { lo: mid - half, hi: mid + half };
+}
+
+/**
+ * How far up or down he can get between two gates, at the fastest the sky gets: climbing is the slower of the two
+ * (a puff's worth again and again), so the room is reckoned for the climb, less a margin for a child's hands.
+ */
+export function reachBetween(cfg: GameConfig, gap: number): number {
+  const time = (gap - GATE_LEN - NORI_R * 2) / cfg.speed.max - 0.3;
+  return Math.max(0, time) * (PUFF * 0.5) * 0.62;
+}
+
+/** The next gate, its opening no further above or below the last one's than he can get in the room between the two. */
+function spawnGate(s: GameState) {
+  const { cfg } = s;
+  const { course } = cfg;
+  const x = s.nextGateX;
+  const gap = gapNow(s);
+  const [from, to] = course.open;
+  const open = Math.max(cfg.openMin, (from + rand(s) * (to - from)) * (0.6 + 0.4 * tight(s)));
+  const half = open / 2;
+  const slides = rand(s) < course.sliders;
+  // a sliding opening keeps clear of the top and of the grass through its whole swing
+  const amp = slides ? Math.max(0, Math.min(0.5, open * 0.2, (SKY - open) / 2 - 0.4)) : 0;
+  const reach = Math.max(0, Math.min(course.swing * SKY, reachBetween(cfg, x - s.prevGateX)) - amp * 1.2);
+  const room = half + 0.4 + amp;
+  // The opening never lies level with the last one: it stands at least so far above or below that a cloud flying
+  // level meets the tree or the bough (as far as the sky and the room between the gates allow).
+  const least = Math.min(reach, half - NORI_R + 0.3);
+  const far = least + rand(s) * Math.max(0, reach - least);
+  const side = rand(s) < 0.5 ? -1 : 1;
+  const one = clamp(s.prevMid + side * far, room, SKY - room);
+  const other = clamp(s.prevMid - side * far, room, SKY - room);
+  const mid = Math.abs(one - s.prevMid) >= Math.abs(other - s.prevMid) - 0.01 ? one : other;
+  const gate: Gate = { id: s.nextId++, x, mid, open, amp, rate: 0.7 + rand(s) * 0.3, phase: rand(s) * Math.PI * 2, lo: mid - half, hi: mid + half, passed: false };
+  s.gates.push(gate);
+
+  const along = x - s.prevGateX;
+  // a storm cloud between the two gates, on the side the straight way does not take
+  if (along > 6 && rand(s) < course.storms) {
+    const at = s.prevGateX + along * (0.42 + rand(s) * 0.16);
+    const way = s.prevMid + (mid - s.prevMid) * ((at - s.prevGateX) / along);
+    const r = STORM_R.min + rand(s) * (STORM_R.max - STORM_R.min);
+    // well clear of the way: a puff's arc swings a cell above the straight line
+    const clear = NORI_R + r + 1.6;
+    const sideOf = way > SKY / 2 ? -1 : 1;
+    const y = clamp(way + sideOf * (clear + rand(s) * 0.5), r + 0.2, SKY - r - 0.6);
+    if (Math.abs(y - way) >= clear) s.storms.push({ id: s.nextId++, x: at, y, r, passed: false });
+  }
+
+  // raindrops along the way through: two between the gates, one in the opening itself
+  const place = (at: number, y: number, chance: number) => {
+    if (s.dist >= s.nextPowerAt && cfg.powerUps.length) {
+      const power = cfg.powerUps[randInt(s, cfg.powerUps.length)]!;
+      s.items.push({ id: s.nextId++, kind: 'power', power, x: at, y, bornMs: s.timeMs });
+      s.nextPowerAt = s.dist + cfg.powerEvery * (0.8 + rand(s) * 0.4);
+      return;
+    }
+    if (rand(s) >= chance) return;
+    s.items.push({ id: s.nextId++, kind: rand(s) < cfg.goldenChance ? 'golden' : 'drop', x: at, y, bornMs: s.timeMs });
+  };
+  if (along > 5) {
+    place(s.prevGateX + along * 0.36, s.prevMid + (mid - s.prevMid) * 0.36, cfg.drops);
+    place(s.prevGateX + along * 0.68, s.prevMid + (mid - s.prevMid) * 0.68, cfg.drops);
+  }
+  if (!gate.amp) place(x, mid, cfg.drops * 0.75);
+
+  s.prevGateX = x;
+  s.prevMid = mid;
+  s.nextGateX = x + gap;
+}
+
+/** One step of the simulation. Returns what happened, for the picture and the sound. */
+export function tick(s: GameState): CloudEvent[] {
+  const ev: CloudEvent[] = [];
+  if (s.status !== 'playing') return ev;
+  const { cfg } = s;
+  s.tick++;
+  s.timeMs += STEP_MS;
+
+  for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
+    if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
+  }
+  if (s.combo && s.timeMs > s.comboUntilMs) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
+
+  // along the sky: the speed eases towards what the level asks for
+  const slow = powerOn(s, 'slow') ? SLOW_FACTOR : 1;
+  const want = skySpeed(s) * slow;
+  s.speed += (want - s.speed) * Math.min(1, DT * 4);
+  s.dist += s.speed * DT;
+
+  // up and down: he sinks; a puff lifts him (slow-motion slows the sinking as well, so the timing stays the same to the eye)
+  if (s.puff) {
+    s.puff = false;
+    s.vy = -PUFF;
+    s.puffedMs = s.timeMs;
+    s.puffs++;
+    ev.push({ type: 'puff', x: s.dist, y: s.y });
+  }
+  s.vy = Math.min(SINK_MAX, s.vy + SINK * slow * DT);
+  s.y += s.vy * slow * DT;
+  if (s.y < NORI_R) { s.y = NORI_R; if (s.vy < 0) s.vy = 0; }
+  if (s.y > SKY - NORI_R) {
+    // the grass: a soft bounce, counted
+    s.y = SKY - NORI_R;
+    s.vy = -GRASS_BOUNCE;
+    s.bumps++;
+    ev.push({ type: 'grass', x: s.dist, y: SKY });
+  }
+
+  for (const g of s.gates) {
+    if (!g.amp) continue;
+    const o = openingAt(g, s.timeMs);
+    g.lo = o.lo; g.hi = o.hi;
+  }
+  if (powerOn(s, 'magnet')) {
+    for (const it of s.items) {
+      if (it.kind === 'power') continue;
+      const mx = s.dist - it.x;
+      const my = s.y - it.y;
+      const d = Math.hypot(mx, my);
+      if (d < MAGNET_RADIUS && d > 0.01) { const pull = Math.min(d, 12 * DT); it.x += (mx / d) * pull; it.y += (my / d) * pull; }
+    }
+  }
+
+  if (!s.spawnDone) {
+    while (s.nextGateX - s.dist < SPAWN_AHEAD) {
+      if (cfg.goal?.kind === 'distance' && s.nextGateX > cfg.goal.cells - 4) { s.spawnDone = true; break; }
+      spawnGate(s);
+    }
+  }
+
+  // gather
+  const double = powerOn(s, 'double') ? 2 : 1;
+  for (let i = s.items.length - 1; i >= 0; i--) {
+    const it = s.items[i]!;
+    if (it.x < s.dist - 6) { s.items.splice(i, 1); continue; }
+    if (Math.abs(it.x - s.dist) > 0.8 || Math.abs(it.y - s.y) > 0.8) continue;
+    s.items.splice(i, 1);
+    if (it.kind === 'power') {
+      const p = it.power!;
+      s.power[p] = s.timeMs + POWER_MS[p];
+      s.powerFrom[p] = s.timeMs;
+      s.powerUpsUsed++;
+      ev.push({ type: 'power', power: p, x: it.x, y: it.y });
+      continue;
+    }
+    const multiplier = s.combo && s.timeMs <= s.comboUntilMs ? Math.min(MAX_MULTIPLIER, s.combo + 1) : 1;
+    s.combo = multiplier;
+    s.maxCombo = Math.max(s.maxCombo, multiplier);
+    s.comboUntilMs = s.timeMs + COMBO_MS;
+    const golden = it.kind === 'golden';
+    const points = (golden ? POINTS.golden : POINTS.drop) * multiplier * double;
+    s.score += points;
+    s.drops++;
+    ev.push({ type: 'drop', golden, x: it.x, y: it.y, points, multiplier });
+  }
+
+  // pass, or meet: a gate's tree or bough, a storm cloud
+  const safe = s.timeMs < s.safeUntilMs;
+  const meet = (x: number, y: number): boolean => {
+    if (powerOn(s, 'shield')) {
+      s.power.shield = 0;
+      s.hurt++;
+      s.safeUntilMs = s.timeMs + SAFE_MS;
+      ev.push({ type: 'shieldBreak', x, y }, { type: 'powerEnd', power: 'shield' });
+      return false;
+    }
+    s.status = 'lost';
+    s.cause = 'obstacle';
+    ev.push({ type: 'crash', cause: 'obstacle', x, y }, { type: 'lose', cause: 'obstacle' });
+    return true;
+  };
+  for (let i = s.gates.length - 1; i >= 0; i--) {
+    const g = s.gates[i]!;
+    if (g.x < s.dist - 7) { s.gates.splice(i, 1); continue; }
+    if (g.passed) continue;
+    if (g.x + GATE_LEN / 2 < s.dist - NORI_R) {
+      g.passed = true;
+      s.passed++;
+      const points = POINTS.gate * double;
+      s.score += points;
+      ev.push({ type: 'gate', x: g.x, y: (g.lo + g.hi) / 2, points });
+      continue;
+    }
+    if (safe || Math.abs(g.x - s.dist) >= GATE_LEN / 2 + NORI_R - FORGIVE) continue;
+    if (s.y - NORI_R >= g.lo - FORGIVE && s.y + NORI_R <= g.hi + FORGIVE) continue;
+    g.passed = true;
+    if (meet(s.dist + NORI_R, s.y)) return ev;
+    s.passed++;
+    break;
+  }
+  for (let i = s.storms.length - 1; i >= 0; i--) {
+    const r = s.storms[i]!;
+    if (r.x < s.dist - 7) { s.storms.splice(i, 1); continue; }
+    if (r.passed) continue;
+    if (r.x + r.r < s.dist - NORI_R) { r.passed = true; continue; }
+    if (s.timeMs < s.safeUntilMs) continue;
+    if (Math.hypot(r.x - s.dist, r.y - s.y) >= NORI_R + r.r - FORGIVE) continue;
+    r.passed = true;
+    if (meet((r.x + s.dist) / 2, (r.y + s.y) / 2)) return ev;
+    break;
+  }
+
+  if (goalMet(s)) { s.status = 'won'; ev.push({ type: 'win' }); return ev; }
+  if (cfg.timeLimitMs && s.timeMs >= cfg.timeLimitMs) {
+    s.status = 'lost';
+    s.cause = 'time';
+    ev.push({ type: 'lose', cause: 'time' });
+  }
+  return ev;
+}
+
+export function goalMet(s: GameState): boolean {
+  const g = s.cfg.goal;
+  if (!g) return false;
+  switch (g.kind) {
+    case 'distance': return s.dist >= g.cells;
+    case 'drops': return s.drops >= g.count;
+    case 'gates': return s.passed >= g.count;
+    case 'score': return s.score >= g.score;
+  }
+}

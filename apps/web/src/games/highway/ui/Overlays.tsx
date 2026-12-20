@@ -14,7 +14,7 @@ import type { HighwayStrings } from '../strings';
 export { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 
 /** The keys that change lane, as the start panel shows them. */
-const KEY_CAPS = [['↑', '↓'], ['W', 'S']] as const;
+const KEY_CAPS = [['←', '→'], ['A', 'D']] as const;
 
 interface IntroProps {
   t: HighwayStrings;

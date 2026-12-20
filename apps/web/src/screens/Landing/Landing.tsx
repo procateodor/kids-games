@@ -117,7 +117,7 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
             box is taller above its word than below (the leaf stands on the baseline), so the box's middle is not the
             drawing's: it is raised by the 0.12 em measured between the two, at every width. */}
         <div className="flex shrink-0 items-center">
-          <Link to="/" aria-label={t('nav.home')} className="shrink-0 rounded-lg outline-offset-4"><Logo compact className="-translate-y-[0.12em]" /></Link>
+          <Link to="/" aria-label={t('nav.home')} className="flex min-h-11 shrink-0 items-center rounded-lg outline-offset-4 max-sm:min-w-11"><Logo compact className="-translate-y-[0.12em]" /></Link>
           <nav aria-label={t('nav.label')} className="ml-6 hidden items-center gap-1 lg:flex">
             {NAV.map(([to, key]) => (
               <Button key={key} asChild variant="ghost" size="sm" className="aria-[current=page]:bg-info-soft aria-[current=page]:text-info-text">

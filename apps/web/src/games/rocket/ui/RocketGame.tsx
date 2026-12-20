@@ -6,7 +6,7 @@ import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
   RESULT_DELAY_MS, isPauseKey, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
-  usePauseOnLeave, type LoopClock,
+  keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
 import type { GameOutcome, GameProps, Phase } from '../../kit/types';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
@@ -29,7 +29,7 @@ import '@/design/ui.css';
 export type RocketGameProps = GameProps;
 
 /** A run: the game's state and the loop's clock. */
-interface Run extends LoopClock { s: GameState; done: boolean }
+interface Run extends LoopClock { s: GameState; done: boolean; /** Where the rocket was a step ago, for the picture between two steps. */ prev: Pose }
 
 /** What a key fires: the left thruster, the right one, or both. */
 type Fire = 'left' | 'right' | 'both';
@@ -119,7 +119,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
-    run.current = { s, ...newClock(), done: false };
+    run.current = { s, ...newClock(), done: false, prev: { x: s.x, y: s.y, a: s.tilt } };
     renderer.current?.setConfig(cfg);
     setHud(readHud(s));
     setBoardLabel(describe(s));
@@ -251,9 +251,11 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
   useGameLoop({
     clock: () => run.current,
     running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing',
+    covered: () => phaseRef.current === 'intro' || phaseRef.current === 'paused',
     stepMs: () => STEP_MS,
     step: (now) => {
       const r = run.current!;
+      keepPose(r.prev, r.s.x, r.s.y, r.s.tilt);
       const fire = auto.current ? botFly(r.s) : wanted();
       setThrust(r.s, fire.left, fire.right);
       const ev = tick(r.s);
@@ -270,7 +272,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now); },
+    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); },
   });
 
   // 3, 2, 1, go

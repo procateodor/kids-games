@@ -1,0 +1,331 @@
+import { rand, randInt } from '../../kit/rng';
+import type { GameConfig, GameState, Gate, JetEvent, PowerKind } from './types';
+
+/** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
+export const STEP_MS = 1000 / 60;
+const DT = STEP_MS / 1000;
+
+/** The car, in cells: its length along the road and its width across. */
+export const PLAYER = { len: 1.35, wid: 0.74 } as const;
+/** How thick a gate's barrier is along the road, and how big a rock may be. */
+export const GATE_LEN = 0.5;
+export const ROCK_R = { min: 0.34, max: 0.46 } as const;
+/**
+ * A thruster alone turns the car (radians a second, each second), what calms a turn, the pull back to straight with
+ * both thrusters or none, and the furthest its nose may point from the road's line (past that it would be driving
+ * across the road, not along it).
+ */
+export const TURN = 4.4;
+export const TURN_CALM = 2.8;
+export const STRAIGHTEN = 2.2;
+export const NOSE_MAX = 1.05;
+/** How much of its speed the car takes across the road for the way its nose points, and how fast it comes to that (it slides a little). */
+export const ACROSS = 1.25;
+export const SLIDE = 7;
+/** The lean a careful driver crosses the road at (the autopilot's, and what the room between two gates is reckoned for). */
+export const LEAN = 0.5;
+/** Both thrusters together push the car on: this much faster than the road asks. */
+export const BOOST = 1.3;
+/** A kerb sends the car back at this share of the speed it met it with. */
+export const KERB_BOUNCE = 0.45;
+/** Gates are made this far ahead of the car (past the edge of any screen), the first one this far from the start. */
+export const SPAWN_AHEAD = 24;
+export const FIRST_GATE = 13;
+export const POINTS = { berry: 10, golden: 50, gate: 5 } as const;
+export const COMBO_MS = 2500;
+export const MAX_MULTIPLIER = 5;
+export const POWER_MS: Record<PowerKind, number> = { shield: 12000, magnet: 8000, slow: 5000, double: 8000 };
+export const SLOW_FACTOR = 0.6;
+export const MAGNET_RADIUS = 2.6;
+/** After a shield breaks nothing can hit the car for this long. */
+export const SAFE_MS = 1300;
+/** How much smaller than the drawings things are when they meet: a near miss is a miss. */
+const FORGIVE = 0.1;
+
+const HALF = PLAYER.wid / 2;
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+export function createGame(cfg: GameConfig): GameState {
+  const mid = cfg.width / 2;
+  return {
+    cfg, status: 'playing', cause: null,
+    rng: cfg.seed | 0, tick: 0, timeMs: 0,
+    dist: 0, speed: cfg.speed.start, y: mid, vy: 0, a: 0, w: 0, left: false, right: false,
+    gates: [], rocks: [], items: [], nextId: 1,
+    nextGateX: FIRST_GATE, prevGateX: 0, prevMid: mid, spawnDone: false,
+    nextPowerAt: cfg.powerEvery * 0.6,
+    score: 0, berries: 0, passed: 0, hurt: 0, kerbs: 0, powerUpsUsed: 0,
+    combo: 0, maxCombo: 0, comboUntilMs: 0,
+    power: { shield: 0, magnet: 0, slow: 0, double: 0 },
+    powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
+    safeUntilMs: 0,
+  };
+}
+
+/** Which thrusters fire from now on. True when that changed. */
+export function setThrust(s: GameState, left: boolean, right: boolean): boolean {
+  if (s.status !== 'playing' || (s.left === left && s.right === right)) return false;
+  s.left = left;
+  s.right = right;
+  return true;
+}
+
+export const powerOn = (s: GameState, p: PowerKind) => s.power[p] > s.timeMs;
+/** The share of a power-up still left (1 just taken, 0 gone). */
+export function powerLeft(s: GameState, p: PowerKind): number {
+  if (!powerOn(s, p)) return 0;
+  return (s.power[p] - s.timeMs) / Math.max(1, s.power[p] - s.powerFrom[p]);
+}
+
+/** The speed the level asks for now, before slow-motion and the thrusters' push. */
+function roadSpeed(s: GameState): number {
+  const { start, max, accel } = s.cfg.speed;
+  return Math.min(max, start + accel * (s.timeMs / 1000));
+}
+
+/** How much the road has tightened (endless): 1 at the start, less with the distance. */
+const tight = (s: GameState) => Math.max(0, 1 - s.cfg.tighten * (s.dist / 100));
+/** Cells between gates now. */
+const gapNow = (s: GameState) => Math.max(s.cfg.gapMin, s.cfg.course.gap * tight(s));
+
+/** Where a gate's opening is at `timeMs`. */
+export function openingAt(g: Gate, timeMs: number, width: number): { lo: number; hi: number } {
+  const half = g.open / 2;
+  const mid = g.amp ? clamp(g.mid + g.amp * Math.sin(g.phase + (g.rate * timeMs) / 1000), half + 0.1, width - half - 0.1) : g.mid;
+  return { lo: mid - half, hi: mid + half };
+}
+
+/**
+ * How far the car can get across between two gates and be straight again: it turns in, crosses at a careful lean and
+ * turns back, at the fastest the road itself gets, less a margin for a child's hands. (Both thrusters together make
+ * the car faster than that: a push on is for a straight stretch, and costs the room to cross.)
+ */
+export function reachAcross(cfg: GameConfig, gap: number): number {
+  const time = (gap - GATE_LEN - PLAYER.len) / cfg.speed.max - 0.55;
+  return Math.max(0, time) * cfg.speed.max * Math.sin(LEAN) * ACROSS * 0.5;
+}
+
+/**
+ * The next gate: a barrier with one opening. The opening stands no further from the last one than the car can get
+ * across in the room between the two, so every road can be driven; strawberries mark the way from one to the next.
+ */
+function spawnGate(s: GameState) {
+  const { cfg } = s;
+  const { course, width } = cfg;
+  const x = s.nextGateX;
+  const gap = gapNow(s);
+  const [from, to] = course.open;
+  const open = Math.max(cfg.openMin, (from + rand(s) * (to - from)) * (0.55 + 0.45 * tight(s)));
+  const half = open / 2;
+  const slides = rand(s) < course.sliders;
+  // a sliding opening keeps clear of the kerbs through its whole swing, and swings no wider than a third of its own width
+  const amp = slides ? Math.max(0, Math.min(0.7, open * 0.33, (width - open) / 2 - 0.15)) : 0;
+  // (what a sliding opening may be further away by comes off the reach)
+  const reach = Math.max(0, Math.min(course.swing * width, reachAcross(cfg, x - s.prevGateX)) - amp * 1.2);
+  const room = half + 0.15 + amp;
+  // The opening never lies straight ahead of the last one: it stands at least so far to a side that a car that does
+  // nothing meets the barrier (as far as the road and the room between the gates allow), on the side with more road.
+  const least = Math.min(reach, half - HALF + 0.35);
+  const far = least + rand(s) * Math.max(0, reach - least);
+  const side = rand(s) < 0.5 ? -1 : 1;
+  const one = clamp(s.prevMid + side * far, room, width - room);
+  const other = clamp(s.prevMid - side * far, room, width - room);
+  const mid = Math.abs(one - s.prevMid) >= Math.abs(other - s.prevMid) - 0.01 ? one : other;
+  const gate: Gate = { id: s.nextId++, x, mid, open, amp, rate: 0.9 + rand(s) * 0.4, phase: rand(s) * Math.PI * 2, lo: mid - half, hi: mid + half, passed: false };
+  s.gates.push(gate);
+
+  const along = x - s.prevGateX;
+  // a rock between the two gates, on the side the straight way does not take
+  if (along > 6 && rand(s) < course.rocks) {
+    const at = s.prevGateX + along * (0.42 + rand(s) * 0.16);
+    const way = s.prevMid + (mid - s.prevMid) * ((at - s.prevGateX) / along);
+    const r = ROCK_R.min + rand(s) * (ROCK_R.max - ROCK_R.min);
+    // well clear of the way: a car that turns runs a little wide of the straight line
+    const clear = HALF + r + 0.9;
+    const side = way > width / 2 ? -1 : 1;
+    const y = clamp(way + side * (clear + rand(s) * 0.5), r + 0.1, width - r - 0.1);
+    if (Math.abs(y - way) >= clear) s.rocks.push({ id: s.nextId++, x: at, y, r, passed: false });
+  }
+
+  // strawberries along the way through: two between the gates, one in the opening itself
+  const place = (at: number, y: number, chance: number) => {
+    if (s.dist >= s.nextPowerAt && cfg.powerUps.length) {
+      const power = cfg.powerUps[randInt(s, cfg.powerUps.length)]!;
+      s.items.push({ id: s.nextId++, kind: 'power', power, x: at, y, bornMs: s.timeMs });
+      s.nextPowerAt = s.dist + cfg.powerEvery * (0.8 + rand(s) * 0.4);
+      return;
+    }
+    if (rand(s) >= chance) return;
+    s.items.push({ id: s.nextId++, kind: rand(s) < cfg.goldenChance ? 'golden' : 'berry', x: at, y, bornMs: s.timeMs });
+  };
+  if (along > 5) {
+    place(s.prevGateX + along * 0.36, s.prevMid + (mid - s.prevMid) * 0.36, cfg.berries);
+    place(s.prevGateX + along * 0.68, s.prevMid + (mid - s.prevMid) * 0.68, cfg.berries);
+  }
+  // (a sliding opening has none in it: it would be inside the barrier half the time)
+  if (!gate.amp) place(x, mid, cfg.berries * 0.75);
+
+  s.prevGateX = x;
+  s.prevMid = mid;
+  s.nextGateX = x + gap;
+}
+
+/** One step of the simulation. Returns what happened, for the picture and the sound. */
+export function tick(s: GameState): JetEvent[] {
+  const ev: JetEvent[] = [];
+  if (s.status !== 'playing') return ev;
+  const { cfg } = s;
+  s.tick++;
+  s.timeMs += STEP_MS;
+
+  // power-ups that ran out, and a combo that did
+  for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
+    if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
+  }
+  if (s.combo && s.timeMs > s.comboUntilMs) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
+
+  // the nose: a thruster alone turns it (the left one to the right) and keeps turning it; both, or none, let it come
+  // back to the road's line
+  const both = s.left && s.right;
+  const turn = s.left !== s.right ? TURN * (s.left ? 1 : -1) : -STRAIGHTEN * (both ? 2 : 1) * s.a;
+  s.w = (s.w + turn * DT) * (1 - TURN_CALM * DT);
+  s.a += s.w * DT;
+  if (Math.abs(s.a) > NOSE_MAX) { s.a = Math.sign(s.a) * NOSE_MAX; s.w = 0; }
+
+  // along the road: the speed eases towards what the level asks for, and both thrusters push the car on; a car that
+  // points across the road gets on less
+  const want = roadSpeed(s) * (powerOn(s, 'slow') ? SLOW_FACTOR : 1) * (both ? BOOST : 1);
+  s.speed += (want - s.speed) * Math.min(1, DT * 4);
+  s.dist += s.speed * Math.cos(s.a) * DT;
+
+  // across it: where the nose points, with a little slide
+  s.vy += (s.speed * Math.sin(s.a) * ACROSS - s.vy) * Math.min(1, SLIDE * DT);
+  s.y += s.vy * DT;
+  const lowest = HALF + 0.06;
+  const highest = cfg.width - HALF - 0.06;
+  if (s.y < lowest || s.y > highest) {
+    const hard = Math.abs(s.vy) > 1.2;
+    s.y = clamp(s.y, lowest, highest);
+    // the kerb sends the car back and turns its nose away from it
+    s.vy = -s.vy * KERB_BOUNCE;
+    s.a = -s.a * 0.5;
+    s.w = 0;
+    if (hard) { s.kerbs++; ev.push({ type: 'kerb', x: s.dist, y: s.y < cfg.width / 2 ? 0 : cfg.width }); }
+  }
+
+  // the gates' openings, where they slide
+  for (const g of s.gates) {
+    if (!g.amp) continue;
+    const o = openingAt(g, s.timeMs, cfg.width);
+    g.lo = o.lo; g.hi = o.hi;
+  }
+  if (powerOn(s, 'magnet')) {
+    for (const it of s.items) {
+      if (it.kind === 'power') continue;
+      const mx = s.dist - it.x;
+      const my = s.y - it.y;
+      const d = Math.hypot(mx, my);
+      if (d < MAGNET_RADIUS && d > 0.01) { const pull = Math.min(d, 12 * DT); it.x += (mx / d) * pull; it.y += (my / d) * pull; }
+    }
+  }
+
+  // new gates, until the finish is near
+  if (!s.spawnDone) {
+    while (s.nextGateX - s.dist < SPAWN_AHEAD) {
+      if (cfg.goal?.kind === 'distance' && s.nextGateX > cfg.goal.cells - 4) { s.spawnDone = true; break; }
+      spawnGate(s);
+    }
+  }
+
+  // gather
+  const double = powerOn(s, 'double') ? 2 : 1;
+  for (let i = s.items.length - 1; i >= 0; i--) {
+    const it = s.items[i]!;
+    if (it.x < s.dist - 6) { s.items.splice(i, 1); continue; }
+    if (Math.abs(it.x - s.dist) > 0.9 || Math.abs(it.y - s.y) > 0.62) continue;
+    s.items.splice(i, 1);
+    if (it.kind === 'power') {
+      const p = it.power!;
+      s.power[p] = s.timeMs + POWER_MS[p];
+      s.powerFrom[p] = s.timeMs;
+      s.powerUpsUsed++;
+      ev.push({ type: 'power', power: p, x: it.x, y: it.y });
+      continue;
+    }
+    const multiplier = s.combo && s.timeMs <= s.comboUntilMs ? Math.min(MAX_MULTIPLIER, s.combo + 1) : 1;
+    s.combo = multiplier;
+    s.maxCombo = Math.max(s.maxCombo, multiplier);
+    s.comboUntilMs = s.timeMs + COMBO_MS;
+    const golden = it.kind === 'golden';
+    const points = (golden ? POINTS.golden : POINTS.berry) * multiplier * double;
+    s.score += points;
+    s.berries++;
+    ev.push({ type: 'berry', golden, x: it.x, y: it.y, points, multiplier });
+  }
+
+  // pass, or meet: a gate's barrier on either side of its opening, a rock
+  const safe = s.timeMs < s.safeUntilMs;
+  const meet = (x: number, y: number): boolean => {
+    if (powerOn(s, 'shield')) {
+      s.power.shield = 0;
+      s.hurt++;
+      s.safeUntilMs = s.timeMs + SAFE_MS;
+      ev.push({ type: 'shieldBreak', x, y }, { type: 'powerEnd', power: 'shield' });
+      return false;
+    }
+    s.status = 'lost';
+    s.cause = 'obstacle';
+    ev.push({ type: 'crash', cause: 'obstacle', x, y }, { type: 'lose', cause: 'obstacle' });
+    return true;
+  };
+  for (let i = s.gates.length - 1; i >= 0; i--) {
+    const g = s.gates[i]!;
+    if (g.x < s.dist - 7) { s.gates.splice(i, 1); continue; }
+    if (g.passed) continue;
+    if (g.x + GATE_LEN / 2 < s.dist - PLAYER.len / 2) {
+      g.passed = true;
+      s.passed++;
+      const points = POINTS.gate * double;
+      s.score += points;
+      ev.push({ type: 'gate', x: g.x, y: (g.lo + g.hi) / 2, points });
+      continue;
+    }
+    if (safe || Math.abs(g.x - s.dist) >= (GATE_LEN + PLAYER.len) / 2 - FORGIVE) continue;
+    if (s.y - HALF >= g.lo - FORGIVE && s.y + HALF <= g.hi + FORGIVE) continue;
+    // through the barrier with a shield: the gate counts as passed, and nothing else can hit for a moment
+    g.passed = true;
+    if (meet(s.dist + PLAYER.len / 2, s.y)) return ev;
+    s.passed++;
+    break;
+  }
+  for (let i = s.rocks.length - 1; i >= 0; i--) {
+    const r = s.rocks[i]!;
+    if (r.x < s.dist - 7) { s.rocks.splice(i, 1); continue; }
+    if (r.passed) continue;
+    if (r.x + r.r < s.dist - PLAYER.len / 2) { r.passed = true; continue; }
+    if (s.timeMs < s.safeUntilMs) continue;
+    if (Math.abs(r.x - s.dist) >= PLAYER.len / 2 + r.r - FORGIVE || Math.abs(r.y - s.y) >= HALF + r.r - FORGIVE) continue;
+    r.passed = true;
+    if (meet((r.x + s.dist) / 2, (r.y + s.y) / 2)) return ev;
+    break;
+  }
+
+  if (goalMet(s)) { s.status = 'won'; ev.push({ type: 'win' }); return ev; }
+  if (cfg.timeLimitMs && s.timeMs >= cfg.timeLimitMs) {
+    s.status = 'lost';
+    s.cause = 'time';
+    ev.push({ type: 'lose', cause: 'time' });
+  }
+  return ev;
+}
+
+export function goalMet(s: GameState): boolean {
+  const g = s.cfg.goal;
+  if (!g) return false;
+  switch (g.kind) {
+    case 'distance': return s.dist >= g.cells;
+    case 'berries': return s.berries >= g.count;
+    case 'gates': return s.passed >= g.count;
+    case 'score': return s.score >= g.score;
+  }
+}

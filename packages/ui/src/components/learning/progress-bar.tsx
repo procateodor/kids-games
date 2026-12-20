@@ -71,10 +71,11 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(fu
   const inside = valueInside && size === 'lg' && text != null;
 
   return (
-    <div ref={ref} data-slot="progress-bar" className={cn('grid w-full gap-1.5', className)} {...props}>
+    // one column that may be narrower than its label: a long label then truncates or wraps instead of widening the bar (D-153)
+    <div ref={ref} data-slot="progress-bar" className={cn('grid w-full grid-cols-[minmax(0,1fr)] gap-1.5', className)} {...props}>
       {(label != null || (text != null && !inside)) && (
         <div className="flex items-baseline justify-between gap-3 text-small font-extrabold">
-          {label != null && <span id={labelId} className="text-heading">{label}</span>}
+          {label != null && <span id={labelId} className="min-w-0 text-heading">{label}</span>}
           {text != null && !inside && <span className="ml-auto tabular-nums text-muted-foreground">{text}</span>}
         </div>
       )}

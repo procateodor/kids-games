@@ -43,7 +43,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
 
 export const LEVELS: readonly LevelDef[] = [
   ...unit(1, [
-    { title: { ro: 'Decolarea', en: 'Lift-off' }, tip: { ro: 'Ține ambele motoare ca să urci. Un singur motor te împinge în partea cealaltă.', en: 'Hold both thrusters to climb. One thruster alone pushes you to the other side.' },
+    { title: { ro: 'Decolarea', en: 'Lift-off' }, tip: { ro: 'Ține ambele motoare ca să urci. Un singur motor întoarce racheta: apasă-l scurt, apoi din nou pe amândouă.', en: 'Hold both thrusters to climb. One thruster alone turns the rocket: tap it, then hold both again.' },
       goal: { kind: 'pad', cells: 42 }, course: { gap: 10, open: 5.5, shapes: ['floor'], fireflies: 2 }, par: 6 },
     { title: { ro: 'Licurici', en: 'Fireflies' }, tip: { ro: 'Licuricii îți arată drumul liber. Prinde-i unul după altul pentru puncte mai multe.', en: 'The fireflies show the clear way. Catch them one after another for more points.' },
       goal: { kind: 'fireflies', count: 14 }, course: { gap: 9.5, open: 5.2, shapes: ['floor'], fireflies: 3 }, par: 14 },

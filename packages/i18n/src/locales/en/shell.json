@@ -20,7 +20,8 @@
     "readyWords": "Available offline",
     "group": "Offline and updates",
     "statusReady": "Poiana works without the internet too.",
-    "statusPreparing": "Getting ready for offline…"
+    "statusPreparing": "Getting ready for offline…",
+    "statusHint": "The games are saved on this device."
   },
   "update": {
     "available": "A new version is available.",
@@ -53,7 +54,7 @@
     "benefit3": "After the first visit with the internet, the games work without it, on the same device and browser.",
     "enter": "Step into Poiana",
     "gamesTitle": "What will you play today?",
-    "gamesLead": "Pick a game in the glade: Snake, Highway, Rocket or Hills, with Țup at your side. Tap it and off you go!",
+    "gamesLead": "Pick a game in the glade: Snake, Highway, Rocket, Hills, Jet Car or Little Cloud, with Țup and his friends. Tap it and off you go!",
     "tileOpen": "Step in",
     "gamesAll": "See all the games",
     "adultsTitle": "Poiana at a glance",
@@ -207,11 +208,13 @@
   },
   "seo": {
     "games": "All educational games for children aged 3–10 | Poiana",
-    "gamesDescription": "Poiana's games for children aged 3–10: Snake, Highway, Rocket and Hills, with star levels, daily quests and a weekly league.",
+    "gamesDescription": "Poiana's games for children aged 3–10: Snake, Highway, Rocket, Hills, Jet Car and Little Cloud, with star levels, quests and a league.",
     "snakeDescription": "Snake: 24 levels with walls, portals and power-ups, plus an endless mode. For children aged 3–10, with no ads.",
     "highwayDescription": "Highway: 24 roads with traffic, carrots and power-ups, plus an endless mode. For children aged 3–10, with no ads.",
     "rocketDescription": "Rocket: 24 flights with two thrusters, fireflies, rocks and gentle landings, plus an endless mode. For children aged 3–10, with no ads.",
     "hillsDescription": "Hills: 24 drives in a car on springs, with hills, ramps and acorns, plus an endless mode. For children aged 3–10, with no ads.",
+    "jetDescription": "Jet Car: 24 roads in a car with two thrusters, with gates, rocks and strawberries, plus an endless mode. For children aged 3–10, with no ads.",
+    "cloudDescription": "Little Cloud: 24 one-button flights between trees and storm clouds, with raindrops to gather, plus an endless mode. For children aged 3–10.",
     "league": "The week's leaderboard | Poiana",
     "leagueDescription": "Poiana's weekly leaderboard: every level brings XP, and XP lifts you up the table and into the next league.",
     "quests": "Quests and achievements | Poiana",

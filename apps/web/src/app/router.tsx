@@ -1,5 +1,5 @@
-import { Component, lazy, Suspense, type ReactNode } from 'react';
-import { createBrowserRouter, Outlet, useLocation } from 'react-router';
+import { Component, lazy, Suspense, useLayoutEffect, type ReactNode } from 'react';
+import { createBrowserRouter, Outlet, useLocation, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ToastHost } from '@/ui/Toast';
 import { Loader } from '@/ui/Loader';
@@ -74,6 +74,10 @@ const showFps = DEV_TOOLS && typeof location !== 'undefined' && new URLSearchPar
 function Root() {
   const { pathname } = useLocation();
   useRouteFocus(pathname);
+  // A page opened by a link starts at its top (D-154: it kept the scroll of the page it was opened from, so a game's
+  // page came up somewhere down its path). Back and forward keep the place the browser remembers.
+  const how = useNavigationType();
+  useLayoutEffect(() => { if (how !== 'POP') window.scrollTo(0, 0); }, [pathname, how]);
   return (
     <SettingsEffects>
       <OfflineStatus />

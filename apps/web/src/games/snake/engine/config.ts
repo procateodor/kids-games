@@ -102,6 +102,48 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
   };
 }
 
+/**
+ * The same board with its columns and rows changed over (D-153): a wide board becomes a tall one for a screen held
+ * upright, where a wide board's cells are small. Every cell (x, y) goes to (y, x), so walls, portals, gems and the
+ * patrollers' paths keep their places against each other, and a heading turns with them (up and left change over, as
+ * do right and down). Doing it twice gives the board back. The run itself (speeds, goal, stars) is untouched.
+ */
+export function transposeConfig(cfg: GameConfig): GameConfig {
+  const { w, h } = cfg;
+  const n = w * h;
+  const to = (c: number) => (c % w) * h + Math.floor(c / w);
+  const walls = new Uint8Array(n);
+  const noSpawn = new Uint8Array(n);
+  const portal = new Int16Array(n).fill(-1);
+  const portalPair = new Int8Array(n).fill(-1);
+  for (let c = 0; c < n; c++) {
+    const d = to(c);
+    walls[d] = cfg.walls[c]!;
+    noSpawn[d] = cfg.noSpawn[c]!;
+    portalPair[d] = cfg.portalPair[c]!;
+    portal[d] = cfg.portal[c]! < 0 ? -1 : to(cfg.portal[c]!);
+  }
+  return {
+    ...cfg,
+    w: h, h: w,
+    walls, noSpawn, portal, portalPair,
+    spawn: to(cfg.spawn),
+    dir: ([3, 2, 1, 0] as const)[cfg.dir],
+    gems: cfg.gems.map(to),
+    gemTrail: cfg.gemTrail.map(to),
+    patrollers: cfg.patrollers.map((p) => ({ ...p, cells: p.cells.map(to) })),
+  };
+}
+
+/**
+ * Whether a board `w` × `h` cells shows larger in a box of this size with its columns and rows changed over: only when
+ * its cells gain a tenth or more, so a box that suits both ways keeps the board as it was drawn.
+ */
+export function fitsBetterTransposed(w: number, h: number, boxW: number, boxH: number): boolean {
+  if (boxW <= 0 || boxH <= 0) return false;
+  return Math.min(boxW / h, boxH / w) > Math.min(boxW / w, boxH / h) * 1.1;
+}
+
 /** Every cell along axis-aligned waypoints, in walking order; a loop leaves out the closing duplicate. */
 export function expandPath(path: ReadonlyArray<readonly [number, number]>, w: number, loop: boolean): number[] {
   const cells: number[] = [];

@@ -51,7 +51,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     controlsTouch: 'Ține apăsat în dreapta pentru gaz și în stânga pentru frână. În aer, gazul ridică botul și frâna îl coboară.',
     hud: { ...shell.ro.hud, acorns: 'Ghinde', powers: 'Puteri active' },
     lost: {
-      flip: { title: 'Hopa! Te-ai răsturnat.', hint: 'Ia piciorul de pe gaz pe pantele abrupte și înaintea văilor. În aer, potrivește mașina cu gazul și frâna, ca să aterizezi pe roți.' },
+      flip: { title: 'Hopa! Te-ai răsturnat.', hint: 'Gazul ridică botul mașinii: nu-l ține apăsat mereu, iar în aer ia degetul de pe el. Frâna coboară botul la loc.' },
       time: { title: 'A expirat timpul!', hint: 'Ține gazul apăsat pe drum drept și la urcuș, și nu te opri la ghindele care îți scapă.' },
     },
     stats: { ...shell.ro.stats, acorns: 'Ghinde' },
@@ -90,7 +90,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     controlsTouch: 'Hold the right side for the gas and the left side for the brake. In the air the gas lifts the nose and the brake drops it.',
     hud: { ...shell.en.hud, acorns: 'Acorns', powers: 'Active power-ups' },
     lost: {
-      flip: { title: 'Oops! You turned over.', hint: 'Ease off the gas on steep slopes and before valleys. In the air, set the car with the gas and the brake so it lands on its wheels.' },
+      flip: { title: 'Oops! You turned over.', hint: 'The gas lifts the car’s nose: do not hold it down all the time, and let go of it in the air. The brake puts the nose back down.' },
       time: { title: 'Time’s up!', hint: 'Hold the gas on the flat and uphill, and do not stop for an acorn you missed.' },
     },
     stats: { ...shell.en.stats, acorns: 'Acorns' },

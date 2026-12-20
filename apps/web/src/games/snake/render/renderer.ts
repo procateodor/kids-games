@@ -91,10 +91,14 @@ export class SnakeRenderer {
     // pixels every frame. A large tablet at two is capped too (about four million pixels), so the board holds 60 or
     // 120 frames a second on the screens that offer them (D-133).
     const MAX_PIXELS = 4_200_000;
-    const wanted = Math.min(2, Math.max(1, dpr));
-    this.dpr = Math.max(1, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
-    this.canvas.width = Math.round(this.cssW * this.dpr);
-    this.canvas.height = Math.round(this.cssH * this.dpr);
+    // (under 1 only where the kit's governor has asked for fewer pixels, kit/run.ts)
+    const wanted = Math.min(2, Math.max(0.5, dpr));
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
+    // (setting a canvas's size clears it and makes its store anew, even to the size it has: only when it changes)
+    const pw = Math.round(this.cssW * this.dpr);
+    const ph = Math.round(this.cssH * this.dpr);
+    if (this.canvas.width !== pw) this.canvas.width = pw;
+    if (this.canvas.height !== ph) this.canvas.height = ph;
     this.layout();
     this.layerDirty = true;
   }

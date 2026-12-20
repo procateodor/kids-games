@@ -57,6 +57,8 @@ const GAME_PAGES = [
   { slug: 'autostrada', title: 'Autostrada', seo: 'highwayDescription' },
   { slug: 'racheta', title: 'Racheta', seo: 'rocketDescription' },
   { slug: 'dealuri', title: 'Dealuri', seo: 'hillsDescription' },
+  { slug: 'bolidul', title: 'Bolidul', seo: 'jetDescription' },
+  { slug: 'norisor', title: 'Norișor', seo: 'cloudDescription' },
 ];
 
 /** @type {{ path: string, title: string, description: string, index: boolean, ld?: object[], body?: string }[]} */

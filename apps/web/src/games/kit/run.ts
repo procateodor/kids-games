@@ -39,7 +39,165 @@ export interface GameLoop {
   after?(now: number, steps: number): void;
   /** Every frame, running or not: `alpha` is how far the frame is between the last step and the next (1 when stopped). */
   draw(alpha: number, now: number): void;
+  /**
+   * A panel lies over the board (the start panel, the pause menu). The board behind it then stands still (D-156, D-157):
+   * it is drawn a few times a second, for a change of size or of theme, and always as it was at the moment the panel
+   * came up. The panel blurs what is under it, and a picture that changes every frame makes the browser blur the whole
+   * board again every frame; one that changes a few times a second would be seen to stutter through the blur.
+   */
+  covered?(): boolean;
 }
+
+/** A pace slower than this (ms a frame: under 45 a second) from the first frames on is put to the governor's trial. */
+const SLOW_PACE_MS = 22;
+
+/** Of the frames drawn while a panel covers the board, one in this many. */
+const COVERED_EVERY = 6;
+
+/**
+ * Watches how evenly frames come while a game runs and says when the board should be drawn with fewer pixels (D-156).
+ * It first learns the screen's own interval (60, 90 or 120 frames a second) from the quickest of its first frames;
+ * then, two seconds at a time, it counts the frames that came late (more than one and a half intervals after the one
+ * before). Two such stretches in a row with more than a seventh of their frames late, and the board's pixel ratio
+ * comes down by a quarter (never under half of the screen's own). It never goes back up within a visit: a device
+ * that could not keep up will not keep up a minute later. `frame` returns the new share, or null for no change.
+ *
+ * A device that is slow from the first frame has no quick frames to be measured against: its own slow pace would be
+ * taken for the screen's (D-158). So a pace under 45 frames a second at the start is put to a trial: fewer pixels for
+ * forty frames. If the frames then come a tenth quicker, drawing was the cost and the fewer pixels stay (and the trial
+ * is made once more if the pace is still slow); if not, something else sets the pace (a phone saving its battery shows
+ * 30 frames a second whatever is drawn) and the pixels are given back for good.
+ */
+export function createGovernor(): { frame(gapMs: number): number | null } {
+  let warm: number[] = [];
+  let trial: { pace: number; share: number } | null = null;
+  let tried = false;
+  let base = 0;
+  let frames = 0;
+  let late = 0;
+  let strikes = 0;
+  let share = 1;
+  return {
+    frame(gap) {
+      // a pause, a tab left and come back to, a frame's time that makes no sense
+      if (!(gap > 0) || gap > 120) return null;
+      if (!base) {
+        warm.push(gap);
+        if (warm.length < 40) return null;
+        base = [...warm].sort((a, b) => a - b)[8]!;
+        warm = [];
+        if (trial) {
+          const helped = base < trial.pace * 0.9;
+          const before = trial.share;
+          trial = null;
+          if (!helped) { tried = true; share = before; return share; }
+        }
+        if (!tried && base > SLOW_PACE_MS && share > 0.5) {
+          trial = { pace: base, share };
+          share = Math.max(0.5, share * 0.7);
+          base = 0;
+          return share;
+        }
+        return null;
+      }
+      frames++;
+      if (gap > base * 1.6) late++;
+      if (frames < Math.round(2000 / base)) return null;
+      const bad = late / frames > 1 / 7;
+      frames = 0;
+      late = 0;
+      strikes = bad ? strikes + 1 : 0;
+      if (strikes < 2 || share <= 0.5) return null;
+      strikes = 0;
+      share = Math.max(0.5, share * 0.75);
+      return share;
+    },
+  };
+}
+
+/**
+ * A frame's time may sit this far from a whole number of the screen's intervals and still count as one: 3 ms, or three
+ * tenths of the interval where that is less (a 120 Hz screen). Safari's times on a 60 Hz pace were measured from 15 to
+ * 19 ms.
+ */
+const fit = (period: number): number => Math.min(3, period * 0.3);
+/** After this many frames in a row that fit no whole number of intervals, the screen's interval is learned again. */
+const RELEARN_AFTER = 30;
+
+/**
+ * A steady clock for the frames (D-158). The browser tells each frame its time, and Safari and Firefox tell it in whole
+ * milliseconds: a screen that shows a frame every 16.67 ms is reported as 16, 17, 17, 16… The games move by the time
+ * passed, so in those browsers everything on the board went 4 % too far on one frame and 2 % short on the next, a
+ * shimmer of about a pixel on anything that scrolls (measured in WebKit: the road's step from one frame to the next
+ * changed by 0.9 px on average and 3.5 px at worst, against 0.07 px in Chrome, whose clock is finer).
+ *
+ * The screen itself is regular, so the clock learns its interval (the quickest of the first frames, then a running
+ * average, which is exact over many frames because the rounding does not add up) and counts each frame as a whole
+ * number of intervals: one, or two or three when frames were dropped. It is pulled gently towards the browser's own
+ * time so the two never part, and falls back to the browser's time for a frame that fits no whole number (and learns
+ * again when that goes on: the screen changed its rate). `tick` takes the browser's time and returns the steady one.
+ */
+export function createFrameClock(): { tick(now: number): number } {
+  let warm: number[] = [];
+  let last = 0;
+  let steady = 0;
+  let period = 0;
+  let sum = 0;
+  let count = 0;
+  let odd = 0;
+  return {
+    tick(now) {
+      const gap = now - last;
+      const first = !last;
+      last = now;
+      // the first frame, a pause, a tab left and come back to
+      if (first || !(gap > 0) || gap > 120) { steady = Math.max(steady, now); return steady; }
+      if (!period) {
+        warm.push(gap);
+        steady = Math.max(steady, now);
+        if (warm.length >= 12) {
+          const quick = [...warm].sort((a, b) => a - b)[2]!;
+          const ones = warm.filter((g) => Math.abs(g - quick) <= fit(quick));
+          sum = ones.reduce((a, b) => a + b, 0);
+          count = ones.length;
+          period = sum / count;
+          warm = [];
+          odd = 0;
+        }
+        return steady;
+      }
+      const n = Math.max(1, Math.round(gap / period));
+      if (n > 4 || Math.abs(gap - n * period) > fit(period)) {
+        steady += gap;
+        if (++odd >= RELEARN_AFTER) period = 0;
+      } else {
+        odd = 0;
+        sum = sum * 0.99 + gap;
+        count = count * 0.99 + n;
+        period = sum / count;
+        steady += n * period;
+      }
+      const off = now - steady;
+      steady = Math.abs(off) > 6 ? now : steady + off * 0.04;
+      return steady;
+    },
+  };
+}
+
+/** The mounted board's way to hear of each running frame's time (one game is on the screen at a time). */
+let onFrameGap: ((gapMs: number) => void) | null = null;
+
+/**
+ * Where a game's vehicle was at the step before: its place and its turn. A game's loop keeps it (`keepPose`, just
+ * before each step), and the picture draws the vehicle between it and where it is now (`mix`, by the loop's `alpha`).
+ * Before D-156 the pictures drew a part of a step back along the speed the vehicle has *now*, which is the same thing
+ * only while the speed does not change: a bump, a bounce, a puff or a thruster changes it within one step, and the
+ * vehicle then jumped by a few pixels from one frame to the next, most of all on a 120 Hz screen, where every other
+ * frame falls between two steps.
+ */
+export interface Pose { x: number; y: number; a: number }
+export const keepPose = (p: Pose, x: number, y: number, a = 0): void => { p.x = x; p.y = y; p.a = a; };
+export const mix = (from: number, to: number, share: number): number => from + (to - from) * share;
 
 /**
  * The loop: every animation frame adds the time passed (capped) to the clock, takes the fixed steps that are due (a few
@@ -51,12 +209,19 @@ export function useGameLoop(loop: GameLoop) {
   latest.current = loop;
   useEffect(() => {
     let raf = 0;
-    const frame = (now: number) => {
+    let count = 0;
+    // the moment a panel came up over the board: the board is drawn as of then while the panel is there
+    let held = 0;
+    const steady = createFrameClock();
+    const frame = (stamp: number) => {
       raf = requestAnimationFrame(frame);
+      // every time below is the steady clock's, never the browser's own (whole milliseconds in Safari, D-158)
+      const now = steady.tick(stamp);
       const l = latest.current;
       const c = l.clock();
       if (!c) return;
       if (l.running()) {
+        if (c.last) onFrameGap?.(now - c.last);
         const dt = c.last ? Math.min(MAX_FRAME_MS, now - c.last) : 0;
         c.last = now;
         c.acc += dt;
@@ -73,7 +238,15 @@ export function useGameLoop(loop: GameLoop) {
         l.after?.(now, steps);
       } else {
         c.last = 0;
+        if (l.covered?.()) {
+          // behind a panel the board stands still, and is drawn a few times a second, not every frame
+          held ||= now;
+          if (++count % COVERED_EVERY) return;
+          l.draw(c.alpha, held);
+          return;
+        }
       }
+      held = 0;
       l.draw(c.alpha, now);
     };
     raf = requestAnimationFrame(frame);
@@ -147,7 +320,12 @@ export function useBoard(wrap: RefObject<HTMLElement | null>, canvas: RefObject<
     if (!el || !cv) return;
     const board = make.current(cv, el);
     if (!board) return;
-    const size = () => board.resize(el.clientWidth, el.clientHeight, window.devicePixelRatio || 1);
+    // the share of the screen's pixel ratio the board is drawn at: 1, less where frames have been coming late (D-156)
+    let share = 1;
+    const size = () => board.resize(el.clientWidth, el.clientHeight, (window.devicePixelRatio || 1) * share);
+    const governor = createGovernor();
+    const heard = (gap: number) => { const next = governor.frame(gap); if (next !== null) { share = next; size(); } };
+    onFrameGap = heard;
     size();
     const ro = new ResizeObserver(size);
     ro.observe(el);
@@ -155,7 +333,7 @@ export function useBoard(wrap: RefObject<HTMLElement | null>, canvas: RefObject<
     const mo = new MutationObserver(() => board.retheme());
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-brand', 'data-theme'] });
     mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-brand'] });
-    return () => { ro.disconnect(); mo.disconnect(); board.dispose?.(); };
+    return () => { ro.disconnect(); mo.disconnect(); if (onFrameGap === heard) onFrameGap = null; board.dispose?.(); };
     // once: the refs are stable and `mount` is read through a ref
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

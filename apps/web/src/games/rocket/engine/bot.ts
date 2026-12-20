@@ -20,9 +20,9 @@ export function botFly(s: GameState): { left: boolean; right: boolean } {
   const pad = s.pad;
   let best: (typeof CHOICES)[number] = CHOICES[0];
   let least = Infinity;
-  const b: Body = { x: 0, y: 0, vx: 0, vy: 0, tilt: 0 };
+  const b: Body = { x: 0, y: 0, vx: 0, vy: 0, tilt: 0, w: 0 };
   for (const c of CHOICES) {
-    b.x = s.x; b.y = s.y; b.vx = s.vx; b.vy = s.vy; b.tilt = s.tilt;
+    b.x = s.x; b.y = s.y; b.vx = s.vx; b.vy = s.vy; b.tilt = s.tilt; b.w = s.w;
     for (let i = 0; i < AHEAD; i++) {
       fly(b, c[0], c[1], windAt(s, b.x));
       if (b.y > WORLD_H - ROCKET_R) { b.y = WORLD_H - ROCKET_R; if (b.vy > 0) b.vy = 0; }
@@ -39,6 +39,8 @@ export function botFly(s: GameState): { left: boolean; right: boolean } {
       const climb = slope * Math.max(0.5, pace) + Math.max(-2.5, Math.min(2.5, (height - b.y) * 1.6));
       cost = 2 * (b.y - height) ** 2 + (b.vy - climb) ** 2 + (b.vx - pace) ** 2;
     }
+    // a thruster alone turns the rocket (D-154): it never leans far, and never lets a turn build
+    cost += 7 * Math.max(0, Math.abs(b.tilt) - 0.45) ** 2 * 10 + 0.5 * b.w * b.w + 1.5 * b.tilt * b.tilt;
     if (cost < least) { least = cost; best = c; }
   }
   return { left: best[0], right: best[1] };

@@ -1,0 +1,48 @@
+import { hashString } from '../../kit/rng';
+import type { Course, Difficulty, GameConfig, LevelDef } from './types';
+
+const whole = (c: Course): Required<Course> => ({ storms: 0, sliders: 0, ...c });
+
+/** A level's run. The seed comes from the level's id, so a level is the same sky every time. */
+export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameConfig {
+  return {
+    mode: 'adventure',
+    levelId: def.id,
+    seed,
+    goal: def.goal,
+    timeLimitMs: (def.timeLimitSec ?? 0) * 1000,
+    speed: def.speed,
+    course: whole(def.course),
+    tighten: 0,
+    gapMin: def.course.gap,
+    openMin: def.course.open[0],
+    drops: def.drops,
+    goldenChance: def.goldenChance ?? 0,
+    powerUps: def.powerUps ?? [],
+    powerEvery: def.powerEvery ?? 90,
+    par: def.par,
+  };
+}
+
+/** Endless: the sky never ends; it gets faster, and the gates closer and narrower, the further he flies. */
+export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | 'difficulty' | 'seed' | 'goal' | 'timeLimitMs' | 'par'>> = {
+  calm: {
+    speed: { start: 2.6, max: 3.6, accel: 0.015 },
+    course: whole({ gap: 8.5, open: [3.6, 4], swing: 0.25 }), tighten: 0.015, gapMin: 7.5, openMin: 3,
+    drops: 0.7, goldenChance: 0.05, powerUps: ['shield', 'magnet'], powerEvery: 80, starsAt: [800, 2500, 6000],
+  },
+  classic: {
+    speed: { start: 3, max: 4.4, accel: 0.025 },
+    course: whole({ gap: 8, open: [3.1, 3.5], swing: 0.3, storms: 0.3 }), tighten: 0.02, gapMin: 7.2, openMin: 2.6,
+    drops: 0.6, goldenChance: 0.07, powerUps: ['shield', 'magnet', 'double'], powerEvery: 90, starsAt: [1000, 3500, 8000],
+  },
+  turbo: {
+    speed: { start: 3.6, max: 5.4, accel: 0.04 },
+    course: whole({ gap: 8, open: [2.8, 3.2], swing: 0.35, storms: 0.4, sliders: 0.25 }), tighten: 0.025, gapMin: 7.4, openMin: 2.4,
+    drops: 0.55, goldenChance: 0.1, powerUps: ['shield', 'magnet', 'slow', 'double'], powerEvery: 100, starsAt: [1200, 4000, 10000],
+  },
+};
+
+export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
+  return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, goal: null, timeLimitMs: 0, par: { score: 0, drops: 0 }, ...ENDLESS[difficulty] };
+}

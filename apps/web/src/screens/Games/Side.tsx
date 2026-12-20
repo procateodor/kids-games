@@ -99,7 +99,8 @@ function StatMenu({ label, pill, tone, children }: { label: string; pill: ReactN
         {/* the card's corners clip its band (the arrow stays outside, pointing at the counter in the band's colour). The
             card's line is an inset shadow in the band's own colour: over the band it disappears into it, and round the
             plain part below it carries the colour on */}
-        <div className={cn('overflow-hidden rounded-[inherit]', CARD_TONE[tone].edge)}>{children}</div>
+        {/* never taller than the room the screen leaves under the counter: on a phone held sideways the card scrolls (D-153) */}
+        <div className={cn('max-h-[calc(var(--radix-popover-content-available-height,100dvh)-0.75rem)] overflow-x-hidden overflow-y-auto rounded-[inherit] [scrollbar-width:thin]', CARD_TONE[tone].edge)}>{children}</div>
       </PopoverContent>
     </Popover>
   );
@@ -388,7 +389,7 @@ export function LeagueBoard({ data, now, locale, titleId }: SideProps & { titleI
   const from = Math.max(0, Math.min(at - 3, LEAGUE_TIERS.length - 7));
   return (
     <div className="grid gap-4">
-      <header className="sticky top-16 z-10 grid justify-items-center gap-1 border-b-2 border-border bg-background pb-4 pt-2 text-center lg:top-0">
+      <header className="sticky top-0 z-10 grid justify-items-center gap-1 border-b-2 border-border bg-background pb-4 pt-2 text-center">
         <LeagueLadder aria-hidden className="mb-2" tiers={LEAGUE_TIERS.slice(from, from + 7)} current={league.tierId} />
         <h1 id={titleId} tabIndex={-1} className="text-h1 font-black text-heading outline-none">{title}</h1>
         <p className="text-body text-muted-foreground">{promote ? s.leaguePage.moveUp(promote) : s.leaguePage.lead}</p>

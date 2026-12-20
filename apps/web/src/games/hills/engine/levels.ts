@@ -1,9 +1,13 @@
 import type { Course, Goal, LevelDef, PowerKind, Text } from './types';
 
 /**
- * The adventure: 3 units of 8 drives. Unit 1 is the rolling hills (the two pedals, acorns, bumps and logs: every
- * drive there can be finished with the gas held down all the way), unit 2 the forest (ramps and jumps, mud, strips of
- * arrows, the shield and the magnet), unit 3 the mountain (steep climbs, deep valleys, long jumps, double points).
+ * The adventure: 3 units of 8 drives. Unit 1 is the rolling hills (the two pedals, acorns, the first ramps, bumps and
+ * logs), unit 2 the forest (bigger jumps, mud, strips of arrows, the shield and the magnet), unit 3 the mountain (steep
+ * climbs, deep valleys, long jumps, double points). What each asks of the hands (D-153 and D-154, after the product
+ * owner got through every drive on the gas alone and asked for a balance of the two pedals): no drive can be finished
+ * with the gas held down, because the gas lifts the nose until the car goes over; easing off when the nose comes up,
+ * and letting go in the air from the fourth drive on (the ramps), finishes units 1 and 2; the mountain also asks for
+ * the brake.
  * The last drive of each unit is its boss: longer, with everything the unit taught. A drive's land comes from its seed
  * (its id), so it is the same land every time; `levels.test.ts` drives every one.
  */
@@ -43,30 +47,30 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
 
 export const LEVELS: readonly LevelDef[] = [
   ...unit(1, [
-    { title: { ro: 'Primul drum', en: 'First Drive' }, tip: { ro: 'Ține apăsat pe gaz ca să mergi înainte. Frâna te oprește, apoi te duce înapoi.', en: 'Hold the gas to drive on. The brake stops you, then backs you up.' },
+    { title: { ro: 'Primul drum', en: 'First Drive' }, tip: { ro: 'Gazul te duce înainte, dar ridică botul mașinii: nu-l ține apăsat mereu. Ia degetul o clipă sau frânează și mașina se așază la loc.', en: 'The gas drives you on, but it lifts the car’s nose: do not hold it down all the time. Let go for a moment, or brake, and the car settles.' },
       goal: { kind: 'flag', cells: 104 }, course: { shapes: ['hill'], size: 0.6, acorns: 2 }, par: [11, 25] },
     { title: { ro: 'Ghinde', en: 'Acorns' }, tip: { ro: 'Adună ghindele una după alta pentru puncte mai multe.', en: 'Gather the acorns one after another for more points.' },
       goal: { kind: 'acorns', count: 24 }, course: { shapes: ['hill', 'dip'], size: 0.7, acorns: 3 }, par: [24, 25] },
     { title: { ro: 'Sus și jos', en: 'Up and Down' }, tip: { ro: 'La vale mașina prinde viteză. Frânează dacă merge prea repede.', en: 'Downhill the car picks up speed. Brake if it goes too fast.' },
       goal: { kind: 'flag', cells: 134 }, course: { shapes: ['rise', 'fall', 'hill'], size: 0.8, acorns: 2.5 }, par: [17, 35] },
-    { title: { ro: 'Hurducături', en: 'Bumps' },
-      goal: { kind: 'flag', cells: 144 }, course: { shapes: ['hill', 'bumps', 'dip', 'bumps'], size: 0.8, acorns: 2.5 }, par: [21, 40] },
+    { title: { ro: 'Prima săritură', en: 'First Jump' }, tip: { ro: 'De pe trambulină mașina zboară. În aer ia degetul de pe gaz, altfel botul se ridică și aterizezi pe spate.', en: 'Off a ramp the car flies. Let go of the gas in the air, or the nose comes up and you land on your back.' },
+      goal: { kind: 'flag', cells: 144 }, course: { shapes: ['ramp', 'hill', 'ramp', 'dip'], size: 0.9, acorns: 2.5 }, par: [17, 40] },
     { title: { ro: 'Contra timp', en: 'Against the Clock' }, tip: { ro: 'Ajunge la sosire înainte să se termine timpul.', en: 'Reach the finish before the time runs out.' },
-      goal: { kind: 'flag', cells: 154 }, time: 60, course: { shapes: ['hill', 'dip', 'fall', 'rise'], size: 0.8, acorns: 2.5 }, par: [21, 40] },
+      goal: { kind: 'flag', cells: 154 }, time: 60, course: { shapes: ['hill', 'ramp', 'bumps', 'fall', 'rise'], size: 0.9, acorns: 2.5 }, par: [21, 40] },
     { title: { ro: 'Bușteni', en: 'Logs' }, tip: { ro: 'Peste bușteni mașina saltă. Treci mai încet și nu pățești nimic.', en: 'The car hops over logs. Take them slower and nothing happens.' },
-      goal: { kind: 'flag', cells: 164 }, course: { shapes: ['logs', 'hill', 'bumps', 'logs'], size: 0.9, acorns: 2.5 }, par: [23, 50] },
+      goal: { kind: 'flag', cells: 164 }, course: { shapes: ['logs', 'hill', 'ramp', 'bumps', 'logs'], size: 1, acorns: 2.5 }, par: [23, 50] },
     { title: { ro: 'Culesul', en: 'The Harvest' },
-      goal: { kind: 'acorns', count: 45 }, course: { shapes: ['hill', 'dip', 'bumps', 'rise', 'fall'], size: 0.9, acorns: 3.2 }, par: [45, 45] },
+      goal: { kind: 'acorns', count: 45 }, course: { shapes: ['hill', 'dip', 'ramp', 'bumps', 'rise', 'fall'], size: 1, acorns: 3.2 }, par: [45, 45] },
     { title: { ro: 'Drumul cel lung', en: 'The Long Road' },
-      goal: { kind: 'flag', cells: 264 }, course: { shapes: ['hill', 'dip', 'rise', 'fall', 'bumps', 'logs'], size: 0.9, acorns: 2.8 }, powers: ['magnet'], every: 80, par: [45, 70] },
+      goal: { kind: 'flag', cells: 264 }, course: { shapes: ['hill', 'dip', 'ramp', 'rise', 'fall', 'bumps', 'logs', 'ramp'], size: 1.1, acorns: 2.8 }, powers: ['magnet'], every: 80, par: [45, 70] },
   ]),
   ...unit(2, [
     { title: { ro: 'Trambulina', en: 'The Ramp' }, tip: { ro: 'În aer, gazul ridică botul mașinii, iar frâna îl coboară. Aterizează pe roți!', en: 'In the air the gas lifts the car’s nose and the brake drops it. Land on the wheels!' },
       goal: { kind: 'flag', cells: 154 }, course: { shapes: ['ramp', 'hill', 'ramp', 'dip'], size: 1.1, acorns: 2.5 }, par: [19, 40] },
     { title: { ro: 'Noroi', en: 'Mud' }, tip: { ro: 'Noroiul te încetinește. Ia-ți avânt înainte de el.', en: 'Mud slows you down. Get up speed before it.' },
-      goal: { kind: 'flag', cells: 164 }, course: { shapes: ['hill', 'rise', 'dip', 'fall'], size: 1.1, acorns: 2.5, mud: 0.6 }, par: [22, 50] },
+      goal: { kind: 'flag', cells: 164 }, course: { shapes: ['hill', 'rise', 'ramp', 'dip', 'fall'], size: 1.2, acorns: 2.5, mud: 0.6 }, par: [22, 50] },
     { title: { ro: 'Sărituri', en: 'Jumps' }, tip: { ro: 'O săritură se numără când aterizezi pe roți.', en: 'A jump counts when you land on the wheels.' },
-      goal: { kind: 'jumps', count: 6 }, course: { shapes: ['ramp', 'ramp', 'hill'], size: 1.3, acorns: 2.5 }, par: [18, 45] },
+      goal: { kind: 'jumps', count: 6 }, course: { shapes: ['ramp', 'ramp', 'hill'], size: 1.3, acorns: 2.5 }, par: [10, 50] },
     { title: { ro: 'Scutul', en: 'The Shield' }, tip: { ro: 'Cu scutul, mașina răsturnată se întoarce o dată pe roți.', en: 'With the shield, a car on its roof is put back on its wheels once.' },
       goal: { kind: 'flag', cells: 184 }, course: { shapes: ['ramp', 'logs', 'hill', 'dip'], size: 1.4, acorns: 2.5, mud: 0.15 }, powers: ['shield'], every: 45, par: [24, 55] },
     { title: { ro: 'Săgeți', en: 'Arrows' }, tip: { ro: 'Săgețile te împing înainte: săritura de după ele e mai lungă.', en: 'The arrows push you on: the jump after them is a longer one.' },
@@ -80,11 +84,11 @@ export const LEVELS: readonly LevelDef[] = [
   ]),
   ...unit(3, [
     { title: { ro: 'Urcușul', en: 'The Climb' }, tip: { ro: 'Pe pantele abrupte botul se ridică. Ia piciorul de pe gaz o clipă și mașina se așază la loc.', en: 'On steep slopes the nose comes up. Let go of the gas for a moment and the car settles.' },
-      goal: { kind: 'flag', cells: 184 }, course: { shapes: ['rise', 'rise', 'hill', 'dip'], size: 1.5, acorns: 2.5 }, par: [27, 55] },
+      goal: { kind: 'flag', cells: 184 }, course: { shapes: ['rise', 'rise', 'hill', 'ramp', 'dip'], size: 1.6, acorns: 2.5 }, par: [27, 55] },
     { title: { ro: 'Puncte duble', en: 'Double Points' }, tip: { ro: 'Cu ×2 fiecare ghindă valorează dublu.', en: 'With ×2 every acorn counts twice.' },
       goal: { kind: 'score', score: 4000 }, course: { shapes: ['hill', 'dip', 'ramp', 'rise', 'fall'], size: 1.6, acorns: 3.4, boost: 0.2 }, powers: ['double'], every: 45, par: [28, 50] },
     { title: { ro: 'Coborârea', en: 'The Descent' },
-      goal: { kind: 'flag', cells: 204 }, course: { shapes: ['fall', 'fall', 'dip', 'ramp', 'hill'], size: 1.6, acorns: 2.5 }, powers: ['shield'], every: 70, par: [27, 55] },
+      goal: { kind: 'flag', cells: 204 }, course: { shapes: ['fall', 'fall', 'dip', 'ramp', 'hill', 'ramp'], size: 1.7, acorns: 2.5 }, powers: ['shield'], every: 70, par: [27, 55] },
     { title: { ro: 'Zboruri lungi', en: 'Long Flights' },
       goal: { kind: 'jumps', count: 10 }, course: { shapes: ['ramp', 'ramp', 'fall', 'hill'], size: 1.7, acorns: 2.5, boost: 0.5 }, par: [25, 60] },
     { title: { ro: 'Văi adânci', en: 'Deep Valleys' },

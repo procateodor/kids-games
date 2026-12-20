@@ -30,14 +30,14 @@ describe('HighwayGame', () => {
     vi.useRealTimers();
   });
 
-  test('the up and down keys change lane, and the road says where the car is', () => {
+  test('the left and right keys change lane, and the road says where the car is', () => {
     vi.useFakeTimers();
     render(<HighwayGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('img', { name: /^Drumul\. Mașina este pe banda 2 din 3\. Scor 0\. Drum 0 \/ 120\./ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     // the car may line up during the countdown; pausing reads the road out again
-    fireEvent.keyDown(window, { key: 'ArrowUp' });
-    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByRole('img', { name: /^Drumul, în pauză\. Mașina este pe banda 1 din 3\./ })).toBeInTheDocument();
     vi.useRealTimers();

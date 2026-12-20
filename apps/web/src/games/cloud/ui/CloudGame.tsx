@@ -1,0 +1,300 @@
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
+import { GameStage } from '../../kit/GameStage';
+import { headingFont } from '../../kit/palette';
+import { hashString } from '../../kit/rng';
+import {
+  RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  keepPose, usePauseOnLeave, type LoopClock, type Pose,
+} from '../../kit/run';
+import type { GameOutcome, GameProps, Phase } from '../../kit/types';
+import { useCoarsePointer } from '../../kit/useCoarsePointer';
+import { botPuff } from '../engine/bot';
+import { configForEndless, configFromLevel } from '../engine/config';
+import { SKY, STEP_MS, createGame, powerLeft, puff, tick } from '../engine/game';
+import { levelById } from '../engine/levels';
+import { goalProgress, outcomeOf } from '../engine/scoring';
+import { ALL_POWERS, type GameState, type CloudEvent } from '../engine/types';
+import { readPalette } from '../render/palette';
+import { CloudRenderer } from '../render/renderer';
+import { STRINGS } from '../strings';
+import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
+import { PuffKey } from './PuffKey';
+import { Callout, Countdown, Intro, PauseMenu, Result } from './Overlays';
+import { CloudSound } from './sound';
+import '@/design/ui.css';
+
+/** What the play screen hands the Little Cloud: the shared props (kit/types.ts; `levelId` is one of CLOUD_LEVELS). */
+export type CloudGameProps = GameProps;
+
+/** A run: the game's state and the loop's clock. */
+interface Run extends LoopClock { s: GameState; done: boolean; /** Where Nori was a step ago, for the picture between two steps. */ prev: Pose }
+
+/** The keys that puff. (Space also pauses in the other games; here it is the game's one key, and Escape or P pause.) */
+const PUFF_KEYS = new Set([' ', 'Spacebar', 'ArrowUp', 'w', 'W', 'Enter']);
+
+/**
+ * The Little Cloud („Norișor”, D-154): one game, two modes on one engine. The adventure flies a sky towards its goal;
+ * endless flies until a bump and reports the score. The simulation steps 60 times a second (engine/game.ts); the sky
+ * draws at the display's rate between steps (render/renderer.ts). One action: a puff, from Space, the up arrow, a
+ * click or a tap anywhere on the sky, or the on-screen key. Escape or P pause; leaving the window pauses; every start
+ * and resume counts down 3-2-1.
+ */
+export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: CloudGameProps) {
+  const t = STRINGS[locale];
+  const level = mode === 'adventure' ? levelById(levelId ?? '') : undefined;
+  if (mode === 'adventure' && !level) throw new Error(`Little Cloud: unknown level "${levelId}"`);
+  const title = level ? level.title[locale] : `${t.modes.endless} · ${t.difficulty[difficulty].name}`;
+
+  const pref = useSettings((s) => s.reducedMotion);
+  const still = useReducedMotionSetting(pref);
+  const coarse = useCoarsePointer();
+  const [phase, setPhase] = useState<Phase>('intro');
+  const [count, setCount] = useState(3);
+  const [hud, setHud] = useState<HudState>(EMPTY_HUD);
+  const [outcome, setOutcome] = useState<GameOutcome | null>(null);
+  const { callout, shout, clear: clearCallout } = useCallout();
+  const { said, say } = useAnnouncer();
+  const [boardLabel, setBoardLabel] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  // Nori in the bar: a hop for each good moment, a celebration for a win
+  const [cheers, setCheers] = useState(0);
+  const [won, setWon] = useState(false);
+
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const pauseKey = useRef<HTMLButtonElement>(null);
+  const renderer = useRef<CloudRenderer | null>(null);
+  const run = useRef<Run | null>(null);
+  const phaseRef = useRef<Phase>('intro');
+  phaseRef.current = phase;
+  const auto = useRef(autopilot);
+  auto.current = autopilot;
+  const { sound, muted, toggleSound } = useGameSound((volume) => new CloudSound(volume));
+  // when the bar and the road's description were last refreshed (the loop refreshes them now and then, not every frame)
+  const lastHud = useRef(0);
+  const lastLabel = useRef(0);
+
+  const goalLabel = level ? t.goalShort(level.goal) : '';
+
+  /* ---------- a run: build it, read it back for the bar ---------- */
+
+  const readHud = (s: GameState): HudState => {
+    const g = goalProgress(s);
+    return {
+      score: s.score,
+      drops: s.drops,
+      goal: g ? { ...g, label: goalLabel } : null,
+      combo: s.combo > 1 ? Math.min(5, s.combo) : 0,
+      powers: ALL_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
+      timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs - s.timeMs) / 1000)) : null,
+    };
+  };
+
+  const goalLine = (s: GameState) => {
+    const g = goalProgress(s);
+    return g ? `${goalLabel} ${g.value} / ${g.max}.` : null;
+  };
+  const describe = (s: GameState, paused = false) => {
+    const share = s.y / SKY;
+    return t.boardLabel({ height: share < 0.36 ? 'high' : share > 0.64 ? 'low' : 'middle', score: s.score, goal: goalLine(s), paused });
+  };
+
+  const newRun = (n: number) => {
+    // a level is the same road on every try (its gates come from its id); an endless run differs each time
+    const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
+    const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
+    const s = createGame(cfg);
+    run.current = { s, ...newClock(), done: false, prev: { x: s.dist, y: s.y, a: 0 } };
+    renderer.current?.setConfig(cfg);
+    setHud(readHud(s));
+    setBoardLabel(describe(s));
+    setOutcome(null);
+    setWon(false);
+    clearCallout();
+  };
+
+  /* ---------- events: sound, callouts, announcements ---------- */
+
+  const handle = (events: CloudEvent[], s: GameState) => {
+    for (const e of events) {
+      switch (e.type) {
+        case 'drop':
+          if (e.golden) sound.golden(); else sound.drop(e.multiplier);
+          // every drop is a right answer: Țup hops
+          setCheers((n) => n + 1);
+          // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
+          break;
+        case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'shieldBreak': sound.shield(); shout(t.shieldBroke, 'info'); say(t.shieldBroke, true); break;
+        case 'gate': sound.gate(); break;
+        case 'puff': sound.puff(); break;
+        case 'grass': sound.grass(); break;
+        case 'crash': sound.crash(); break;
+        case 'win': sound.win(); setWon(true); break;
+        case 'lose': if (e.cause === 'time') sound.lose(); break;
+        default: break;
+      }
+    }
+    if (events.some((e) => e.type === 'drop')) say(t.announce.progress(s.score, goalLine(s)));
+  };
+
+  const finish = (r: Run) => {
+    if (r.done) return;
+    r.done = true;
+    const o = outcomeOf(r.s, bestScore);
+    setHud({ ...readHud(r.s), combo: 0, powers: [] });
+    onFinish(o);
+    window.setTimeout(() => {
+      if (run.current !== r) return;
+      setOutcome(o);
+      setPhase('over');
+    }, r.s.status === 'won' ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost);
+  };
+
+  /* ---------- phases and input ---------- */
+
+  const begin = () => {
+    sound.unlock();
+    setCount(3);
+    setPhase('countdown');
+  };
+  const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
+  const pause = () => {
+    if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
+    setPhase('paused');
+    if (run.current) setBoardLabel(describe(run.current.s, true));
+  };
+  const resume = () => {
+    if (phaseRef.current !== 'paused') return;
+    begin();
+    focusPause();
+  };
+  const restart = () => {
+    if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
+    setAttempt((a) => a + 1);
+    begin();
+    focusPause();
+  };
+  /** A puff, from any of the ways to ask for one: only while the sky is live (not during the countdown). */
+  const lift = () => {
+    if (phaseRef.current !== 'playing' || !run.current) return;
+    sound.unlock();
+    puff(run.current.s);
+  };
+
+  // the key listener and the effect below live longer than a render and call the latest of these
+  const api = useRef({ newRun, pause, resume, lift });
+  api.current = { newRun, pause, resume, lift };
+
+  // a new run per attempt (and per level or difficulty); the first shows behind the start panel
+  useEffect(() => { api.current.newRun(attempt); }, [attempt, mode, levelId, difficulty, seed]);
+
+  /* ---------- the board: canvas, palette, size ---------- */
+
+  useBoard(wrap, canvas, (cv, el) => {
+    let r: CloudRenderer;
+    try { r = new CloudRenderer(cv, readPalette(el)); } catch { return null; }
+    const retheme = () => r.setPalette(readPalette(el), headingFont(el));
+    retheme();
+    renderer.current = r;
+    if (run.current) r.setConfig(run.current.s.cfg);
+    return { resize: (w, h, dpr) => r.resize(w, h, dpr), retheme, dispose: () => { renderer.current = null; } };
+  });
+
+  useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
+
+  /* ---------- the loop: fixed steps, drawn at the display's rate ---------- */
+
+  useGameLoop({
+    clock: () => run.current,
+    running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing',
+    covered: () => phaseRef.current === 'intro' || phaseRef.current === 'paused',
+    stepMs: () => STEP_MS,
+    step: (now) => {
+      const r = run.current!;
+      keepPose(r.prev, r.s.dist, r.s.y);
+      if (auto.current && botPuff(r.s)) puff(r.s);
+      const ev = tick(r.s);
+      if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
+    },
+    ended: () => finish(run.current!),
+    after: (now, steps) => {
+      const r = run.current!;
+      if (steps && now - lastHud.current > 60) {
+        lastHud.current = now;
+        const next = readHud(r.s);
+        setHud((h) => (sameHud(h, next) ? h : next));
+      }
+      if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
+    },
+    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); },
+  });
+
+  // 3, 2, 1, go
+  useCountdown({
+    active: phase === 'countdown', count, setCount, sound, go: t.go,
+    onGo: (word) => say(word, true),
+    onDone: () => { if (run.current) run.current.last = 0; setPhase('playing'); },
+  });
+
+  // keys: Space, the up arrow, W or Enter puff; Escape or P pause and resume (Space resumes too, from the pause menu's own key)
+  useEffect(() => {
+    const onDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTyping(e)) return;
+      const ph = phaseRef.current;
+      if (PUFF_KEYS.has(e.key) && (ph === 'playing' || ph === 'countdown')) {
+        // (a key on a focused button keeps its own meaning: Enter or Space there presses that button)
+        if (e.target instanceof HTMLElement && e.target.closest('button') && e.key !== 'ArrowUp' && e.key.toLowerCase() !== 'w') return;
+        e.preventDefault();
+        if (e.repeat) return; // a held key is one puff
+        api.current.lift();
+        return;
+      }
+      if (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P') return;
+      if (ph === 'playing' || ph === 'countdown') { e.preventDefault(); api.current.pause(); }
+      else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
+    };
+    window.addEventListener('keydown', onDown);
+    return () => window.removeEventListener('keydown', onDown);
+  }, []);
+
+  // leaving the window or the tab pauses
+  usePauseOnLeave(() => pause());
+
+  // The sky under a finger or the mouse: a press anywhere on it is a puff.
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target !== canvas.current) return; // a press on a panel's key is that key's
+    lift();
+  };
+
+  const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
+  const next = () => (onNext ? onNext() : onExit());
+  const canPause = phase === 'playing' || phase === 'countdown';
+
+  return (
+    <GameStage gameId="norisor" className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
+      boardProps={{ onPointerDown }}
+      hud={(
+        <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
+          onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won, who: 'nori' }}
+          callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
+      )}
+      >
+      {coarse && canPause && <PuffKey label={t.puff} onPuff={lift} />}
+      {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
+      {phase === 'intro' && (
+        <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
+          title={title} onStart={begin} onExit={onExit} />
+      )}
+      {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}
+      {phase === 'over' && outcome && (
+        <Result t={t} outcome={outcome} level={level} title={title} best={bestScore} still={still} goal={hud.goal}
+          hasNext={!!onNext} onNext={next} onRetry={restart} onExit={onExit} />
+      )}
+    </GameStage>
+  );
+}

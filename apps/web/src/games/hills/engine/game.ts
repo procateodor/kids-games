@@ -44,11 +44,14 @@ const ROLL = 0.25;
 const MUD = 2;
 const BOOST = 7;
 /** The pedals' turn in the air, the pull towards the land's lie, and what calms a spin. */
-const AIR_TURN = 3.4;
+const AIR_TURN = 7.5;
 const AIR_LEVEL = 0.9;
 const AIR_CALM = 1.2;
-/** On the ground the gas lifts the nose a little. */
-const KICK = 0.9;
+/**
+ * On the land the gas lifts the nose for as long as the engine pulls (D-154): strong
+ * enough that the gas held down on flat land has the car over on its back in about four seconds.
+ */
+const KICK = 2.8;
 const AIR_DRAG = 0.12;
 /** The body against the land: a hard, dull contact with some rub. */
 const HULL_SPRING = 320;
@@ -201,6 +204,8 @@ function substep(b: Body, land: Land, pedal: number): number {
   let turn = 0;
   let hit = 0;
   let wheels = 0;
+  // how hard the engine is pulling, summed over the wheels on the land
+  let drive = 0;
 
   for (let i = 0; i < 2; i++) {
     const lx = i ? CAR.wheelX : -CAR.wheelX;
@@ -228,7 +233,7 @@ function substep(b: Body, land: Land, pedal: number): number {
       const pvy = b.vy + b.w * rx;
       const along2 = pvx * tx + pvy * ty;
       let pull = -ROLL * along2;
-      if (pedal > 0) pull += ENGINE * clamp(1 - along2 / TOP_SPEED, 0, 1.2);
+      if (pedal > 0) { const share = clamp(1 - along2 / TOP_SPEED, 0, 1.2); pull += ENGINE * share; drive += share; }
       else if (pedal < 0) pull -= along2 > 0.6 ? BRAKE : ENGINE * 0.7 * clamp(1 + along2 / BACK_SPEED, 0, 1.2);
       const surface = land.patches.length ? surfaceAt(land, b.x + rx) : null;
       if (surface === 'mud') pull -= MUD * along2;
@@ -287,8 +292,11 @@ function substep(b: Body, land: Land, pedal: number): number {
       turn += AIR_TURN * (pedal > 0 ? -1 : pedal < 0 ? 1 : 0) + AIR_LEVEL * off;
     }
     turn -= AIR_CALM * INERTIA * b.w;
-  } else if (wheels === 2 && pedal > 0) {
-    turn -= KICK;
+  } else {
+    // On the land the gas lifts the car's nose for as long as the engine pulls (D-154): held down, it tips the car over
+    // backwards. Letting go lets the nose fall back, and the brake's own pull at the wheels puts it down sooner, so
+    // driving is the balance of the two pedals.
+    turn -= KICK * (drive / wheels);
   }
 
   b.vx = clamp(b.vx + fx * H, -SPEED_MAX, SPEED_MAX);

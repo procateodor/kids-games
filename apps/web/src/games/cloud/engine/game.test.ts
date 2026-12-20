@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest';
+import { configFromLevel } from './config';
+import { GRASS_BOUNCE, NORI_R, POWER_MS, PUFF, SINK_MAX, SKY, STEP_MS, createGame, openingAt, puff, tick } from './game';
+import { LEVELS } from './levels';
+import { adventureStars, goalProgress, outcomeOf } from './scoring';
+import type { CloudEvent, GameConfig, GameState } from './types';
+
+const cfg = (over: Partial<GameConfig> = {}): GameConfig => ({ ...configFromLevel(LEVELS[0]!, 7), ...over });
+/** `n` steps, with a puff at each step `puffAt` names; every event that came out. */
+function steps(s: GameState, n: number, puffAt: (i: number) => boolean = () => false): CloudEvent[] {
+  const all: CloudEvent[] = [];
+  for (let i = 0; i < n; i++) { if (puffAt(i)) puff(s); all.push(...tick(s)); }
+  return all;
+}
+/** A game with nothing in the sky, for the flying alone. */
+function empty(over: Partial<GameConfig> = {}): GameState {
+  const s = createGame(cfg({ goal: null, ...over }));
+  s.spawnDone = true;
+  return s;
+}
+
+describe('sinking and puffing', () => {
+  it('he sinks by himself, faster and faster, up to a top speed', () => {
+    const s = empty();
+    const y0 = s.y;
+    steps(s, 10);
+    expect(s.y).toBeGreaterThan(y0);
+    steps(s, 40);
+    expect(s.vy).toBeLessThanOrEqual(SINK_MAX);
+  });
+
+  it('a puff lifts him about a cell, and is counted', () => {
+    const s = empty();
+    const y0 = s.y;
+    let top = y0;
+    const ev = steps(s, 30, (i) => i === 0);
+    for (const _ of ev) void _;
+    const t = empty();
+    puff(t);
+    for (let i = 0; i < 30; i++) { tick(t); top = Math.min(top, t.y); }
+    expect(y0 - top).toBeGreaterThan(0.7);
+    expect(y0 - top).toBeLessThan(1.4);
+    expect(t.puffs).toBe(1);
+    expect(ev.some((e) => e.type === 'puff')).toBe(true);
+    expect(PUFF).toBeGreaterThan(0);
+  });
+
+  it('puffs one after another climb to the top of the sky, which only stops him', () => {
+    const s = empty();
+    steps(s, 200, (i) => i % 6 === 0);
+    expect(s.y).toBeCloseTo(NORI_R, 1);
+    expect(s.status).toBe('playing');
+  });
+
+  it('the grass is a soft bounce, counted, not an end', () => {
+    const s = empty();
+    const ev = steps(s, 120);
+    expect(ev.some((e) => e.type === 'grass')).toBe(true);
+    expect(s.bumps).toBeGreaterThan(0);
+    expect(s.y).toBeLessThanOrEqual(SKY - NORI_R);
+    expect(s.status).toBe('playing');
+    expect(GRASS_BOUNCE).toBeGreaterThan(0);
+  });
+});
+
+describe('gates and storm clouds', () => {
+  /** A game with one gate ahead, open between `lo` and `hi`; Nori is held level at `y` by the test. */
+  const gated = (lo: number, hi: number): GameState => {
+    const s = empty();
+    s.gates.push({ id: 1, x: 5, mid: (lo + hi) / 2, open: hi - lo, amp: 0, rate: 0, phase: 0, lo, hi, passed: false });
+    return s;
+  };
+  /** Flies level at `y` (the test holds him there) until the gate is behind or the run ends. */
+  const level = (s: GameState, y: number): CloudEvent[] => {
+    const all: CloudEvent[] = [];
+    for (let i = 0; i < 260 && s.status === 'playing'; i++) { s.y = y; s.vy = 0; all.push(...tick(s)); }
+    return all;
+  };
+
+  it('through the opening: the gate is passed and scored', () => {
+    const s = gated(3, 6);
+    const ev = level(s, 4.5);
+    expect(s.status).toBe('playing');
+    expect(s.passed).toBe(1);
+    expect(ev.some((e) => e.type === 'gate')).toBe(true);
+  });
+
+  it('into the bough above or the tree below: the run is lost, with its cause', () => {
+    for (const y of [2, 7]) {
+      const s = gated(3, 6);
+      const ev = level(s, y);
+      expect(s.status, `at ${y}`).toBe('lost');
+      expect(s.cause).toBe('obstacle');
+      expect(ev.map((e) => e.type)).toEqual(expect.arrayContaining(['crash', 'lose']));
+    }
+  });
+
+  it('a shield takes one bump', () => {
+    const s = gated(3, 6);
+    s.power.shield = POWER_MS.shield;
+    const ev = level(s, 7);
+    expect(s.status).toBe('playing');
+    expect(s.hurt).toBe(1);
+    expect(ev.some((e) => e.type === 'shieldBreak')).toBe(true);
+    expect(s.power.shield).toBe(0);
+  });
+
+  it('a storm cloud in the way ends the run; one well above does not', () => {
+    const hit = empty();
+    hit.storms.push({ id: 1, x: 4, y: 4.5, r: 0.5, passed: false });
+    level(hit, 4.5);
+    expect(hit.status).toBe('lost');
+    const miss = empty();
+    miss.storms.push({ id: 1, x: 4, y: 2.5, r: 0.5, passed: false });
+    level(miss, 4.5);
+    expect(miss.status).toBe('playing');
+  });
+
+  it('a sliding opening moves, stays its own height and keeps clear of the top and the grass', () => {
+    const g = { id: 1, x: 10, mid: 4.5, open: 3, amp: 0.5, rate: 1, phase: 0, lo: 3, hi: 6, passed: false };
+    const seen = new Set<string>();
+    for (let t = 0; t < 8000; t += 250) {
+      const o = openingAt(g, t);
+      expect(o.hi - o.lo).toBeCloseTo(3, 5);
+      expect(o.lo).toBeGreaterThanOrEqual(0.3 - 1e-9);
+      expect(o.hi).toBeLessThanOrEqual(SKY - 0.3 + 1e-9);
+      seen.add(o.lo.toFixed(1));
+    }
+    expect(seen.size).toBeGreaterThan(4);
+  });
+});
+
+describe('raindrops, the goal and the report', () => {
+  it('raindrops on the way are gathered; one after another raise the combo', () => {
+    const s = empty();
+    for (const x of [2, 3.5, 5]) s.items.push({ id: x * 10, kind: 'drop', x, y: 4.5, bornMs: 0 });
+    const all: CloudEvent[] = [];
+    for (let i = 0; i < 200; i++) { s.y = 4.5; s.vy = 0; all.push(...tick(s)); }
+    expect(s.drops).toBe(3);
+    expect(all.filter((e) => e.type === 'drop').map((e) => (e.type === 'drop' ? e.multiplier : 0))).toEqual([1, 2, 3]);
+    expect(s.score).toBe(60);
+  });
+
+  it('a distance goal is won at the line, with progress along the way', () => {
+    const s = createGame(cfg({ goal: { kind: 'distance', cells: 12 } }));
+    s.spawnDone = true;
+    for (let i = 0; i < 60; i++) { s.y = 4.5; s.vy = 0; tick(s); }
+    expect(goalProgress(s)!.value).toBeGreaterThan(0);
+    for (let i = 0; i < 600 && s.status === 'playing'; i++) { s.y = 4.5; s.vy = 0; tick(s); }
+    expect(s.status).toBe('won');
+    expect(adventureStars(s)).toBeGreaterThanOrEqual(1);
+    expect(outcomeOf(s)).toMatchObject({ mode: 'adventure', won: true, levelId: 'u1-1' });
+  });
+
+  it('a time limit ends the run', () => {
+    const s = createGame(cfg({ goal: { kind: 'distance', cells: 9999 }, timeLimitMs: 1000 }));
+    s.spawnDone = true;
+    steps(s, 90, (i) => i % 20 === 0);
+    expect(s.status).toBe('lost');
+    expect(s.cause).toBe('time');
+  });
+
+  it('is the same flight for the same seed and the same taps', () => {
+    const run = () => {
+      const s = createGame(configFromLevel(LEVELS[9]!, 42));
+      for (let i = 0; i < 900 && s.status === 'playing'; i++) { if (i % 23 === 0) puff(s); tick(s); }
+      return [s.dist, s.y, s.score, s.status, s.gates.length, s.timeMs / STEP_MS];
+    };
+    expect(run()).toEqual(run());
+  });
+});

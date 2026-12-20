@@ -6,7 +6,7 @@ import { GAMES, gameById, gameBySlug, gamePath, playEndlessPath, playLevelPath }
 
 describe('the games registry', () => {
   it('lists each game once, by an id and a slug of its own', () => {
-    expect(GAMES.map((g) => g.id)).toEqual(['sarpele', 'autostrada', 'racheta', 'dealuri']);
+    expect(GAMES.map((g) => g.id)).toEqual(['sarpele', 'autostrada', 'racheta', 'dealuri', 'bolidul', 'norisor']);
     expect(new Set(GAMES.map((g) => g.slug)).size).toBe(GAMES.length);
     for (const g of GAMES) {
       expect(gameById(g.id)).toBe(g);
@@ -23,7 +23,7 @@ describe('the games registry', () => {
   });
 
   it.each(GAMES.map((g) => [g.id, g] as const))('%s: has its words in both languages, a scene on the landing and a description for its page', (_id, g) => {
-    for (const text of [g.title, g.tagline, g.tag]) { expect(text.ro.length).toBeGreaterThan(0); expect(text.en.length).toBeGreaterThan(0); }
+    for (const text of [g.title, g.tagline]) { expect(text.ro.length).toBeGreaterThan(0); expect(text.en.length).toBeGreaterThan(0); }
     expect(SCENE_IDS).toContain(g.landing.scene);
     const key = g.seoDescription.replace(/^seo\./, '') as keyof typeof roShell.seo;
     expect(typeof roShell.seo[key]).toBe('string');

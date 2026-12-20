@@ -1,18 +1,18 @@
 import { rgb } from '../../kit/palette';
+import { mix, type Pose } from '../../kit/run';
 import { drawPowerToken } from '../../kit/token';
-import { CAR, DX, RIDE, STEP_MS, groundAt, powerLeft, powerOn, surfaceAt, wheelAt } from '../engine/game';
+import { CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt } from '../engine/game';
 import type { Body, GameConfig, GameState, HillsEvent, Item, Land } from '../engine/types';
 import type { Palette } from './palette';
 
 /**
  * The Hills' picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
  * outlines, no shading. The land is seen from the side and the picture follows the car along it and up and down it,
- * looking a little ahead. The simulation steps 60 times a second; each frame is drawn a part of a step back along
- * every speed (`alpha`), so the drive glides at the display's own rate.
+ * looking a little ahead. The simulation steps 60 times a second; each frame draws the car between where it was a
+ * step ago and where it is (`alpha`, kit/run.ts `Pose`), so the drive glides at the display's own rate.
  */
 
 const TAU = Math.PI * 2;
-const DT = STEP_MS / 1000;
 const MAX_PARTICLES = 140;
 const MAX_POPUPS = 10;
 /**
@@ -134,10 +134,14 @@ export class HillsRenderer {
     // flat shapes gain nothing past two device pixels per CSS pixel, and a large tablet is capped at about four million
     // pixels, so the land holds 60 or 120 frames a second on the screens that offer them (as Snake's board, D-133)
     const MAX_PIXELS = 4_200_000;
-    const wanted = Math.min(2, Math.max(1, dpr));
-    this.dpr = Math.max(1, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
-    this.canvas.width = Math.round(this.cssW * this.dpr);
-    this.canvas.height = Math.round(this.cssH * this.dpr);
+    // (under 1 only where the kit's governor has asked for fewer pixels, kit/run.ts)
+    const wanted = Math.min(2, Math.max(0.5, dpr));
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
+    // (setting a canvas's size clears it and makes its store anew, even to the size it has: only when it changes)
+    const pw = Math.round(this.cssW * this.dpr);
+    const ph = Math.round(this.cssH * this.dpr);
+    if (this.canvas.width !== pw) this.canvas.width = pw;
+    if (this.canvas.height !== ph) this.canvas.height = ph;
     this.layout();
   }
 
@@ -223,16 +227,16 @@ export class HillsRenderer {
     }
   }
 
-  /** Draws the state as it was `1 − alpha` of a step ago. `now` is wall-clock ms. */
-  draw(s: GameState, alpha: number, now: number) {
+  /** Draws the car between where it was a step ago (`prev`) and where it is, `alpha` of the way. `now` is wall-clock ms. */
+  draw(s: GameState, alpha: number, now: number, prev?: Pose) {
     const { ctx, pal, cell } = this;
     if (!this.cfg) return;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000));
     this.lastNow = now;
     const live = s.status === 'playing';
-    const back = live ? (1 - clamp01(alpha)) * DT : 0;
+    const share = live && prev ? clamp01(alpha) : 1;
     const b = this.drawn;
-    b.x = s.x - s.vx * back; b.y = s.y - s.vy * back; b.a = s.a - s.w * back;
+    b.x = prev ? mix(prev.x, s.x, share) : s.x; b.y = prev ? mix(prev.y, s.y, share) : s.y; b.a = prev ? mix(prev.a, s.a, share) : s.a;
     b.vx = s.vx; b.vy = s.vy; b.w = s.w; b.c0 = s.c0; b.c1 = s.c1; b.g0 = s.g0; b.g1 = s.g1;
     const land = s.land;
     const cols = this.cssW / cell;

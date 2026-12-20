@@ -49,8 +49,8 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     goalShort: (g) => ({ pad: 'Drum', fireflies: 'Licurici', rings: 'Cercuri', score: 'Puncte' })[g.kind],
     starFireflies: (n) => `Prinde ${roCount(n, 'licurici', 'licurici')}`,
     starClean: 'Nu te lovi tare de nimic',
-    controlsKeys: 'Săgeata stânga și săgeata dreapta (sau A și D) pornesc câte un motor. Ține-le pe amândouă ca să urci. Spațiu pentru pauză.',
-    controlsTouch: 'Ține apăsat în stânga sau în dreapta pentru câte un motor, și în mijloc pentru amândouă.',
+    controlsKeys: 'Săgeata stânga și săgeata dreapta (sau A și D) pornesc câte un motor: unul singur întoarce racheta. Ține-le pe amândouă ca să urci. Spațiu pentru pauză.',
+    controlsTouch: 'Ține apăsat în stânga sau în dreapta pentru câte un motor (unul singur întoarce racheta), și în mijloc pentru amândouă.',
     hud: { ...shell.ro.hud, fireflies: 'Licurici', powers: 'Puteri active' },
     lost: {
       burr: { title: 'Au! Un scaiete.', hint: 'Rămâi pe linia licuricilor: ea ocolește scaieții. Dă drumul motoarelor ca să cobori.' },
@@ -89,8 +89,8 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     goalShort: (g) => ({ pad: 'Way', fireflies: 'Fireflies', rings: 'Rings', score: 'Points' })[g.kind],
     starFireflies: (n) => `Catch ${enCount(n, 'firefly', 'fireflies')}`,
     starClean: 'No hard knock against anything',
-    controlsKeys: 'The left and right arrows (or A and D) each fire one thruster. Hold both to climb. Space to pause.',
-    controlsTouch: 'Hold the left or the right side for one thruster, and the middle for both.',
+    controlsKeys: 'The left and right arrows (or A and D) each fire one thruster: one alone turns the rocket. Hold both to climb. Space to pause.',
+    controlsTouch: 'Hold the left or the right side for one thruster (one alone turns the rocket), and the middle for both.',
     hud: { ...shell.en.hud, fireflies: 'Fireflies', powers: 'Active power-ups' },
     lost: {
       burr: { title: 'Ouch! A burr.', hint: 'Stay on the line of fireflies: it goes round the burrs. Let go of the thrusters to come down.' },

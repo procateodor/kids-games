@@ -21,13 +21,18 @@ const KEY = 'max-sm:h-12 max-sm:rounded-lg max-sm:px-5 max-sm:text-button max-sm
 /** A panel's card: its padding and the gap between its rows. */
 const CARD = 'shadow-[0_8px_0_var(--card-edge)] max-sm:p-4 short:p-3';
 
-/** A panel over the board: dims what is behind and moves focus to its main key when it opens. */
+/**
+ * A panel over the board: dims what is behind and moves focus to its main key when it opens. It is never taller than
+ * the board (D-153): on a small phone a panel that does not fit scrolls inside itself, so nothing of it lies under
+ * the screen's edge (the start panel keeps its keys in view and scrolls only what is over them: `IntroFrame`).
+ */
 export function Panel({ labelledBy, children, wide = false }: { labelledBy: string; children: ReactNode; wide?: boolean }) {
   return (
-    <div className="absolute inset-0 z-20 grid place-items-center overflow-y-auto bg-background/75 p-3 backdrop-blur-[3px] short:p-2">
+    <div className="absolute inset-0 z-20 flex items-center justify-center overflow-hidden bg-background/75 p-3 backdrop-blur-[3px] short:p-2">
       <motion.div role="dialog" aria-labelledby={labelledBy}
         initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-        className={cn('w-full', wide ? 'max-w-lg short:max-w-3xl' : 'max-w-md short:max-w-lg')}>
+        // (the padding under it is the room for the card's lip, which a scrolling box would cut)
+        className={cn('flex max-h-full w-full flex-col overflow-y-auto pb-2 [scrollbar-width:thin]', wide ? 'max-w-lg short:max-w-3xl' : 'max-w-md short:max-w-lg')}>
         {children}
       </motion.div>
     </div>
@@ -45,11 +50,17 @@ export function useFocusOnMount<T extends HTMLElement>() {
 /** A line of a tile: its sign, then what it says. */
 export interface IntroLine { icon: ReactNode; text: ReactNode }
 
-/** The start panel's frame: wide, its parts one under another (two columns of them on a short, wide screen). */
-export function IntroFrame({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
+/**
+ * The start panel's frame: wide, its parts one under another (two columns of them on a short, wide screen), and under
+ * them `foot`, the keys, which stay in view: when the board is too small for all of it, only the parts scroll (D-153).
+ */
+export function IntroFrame({ labelledBy, children, foot }: { labelledBy: string; children: ReactNode; foot?: ReactNode }) {
   return (
     <Panel labelledBy={labelledBy} wide>
-      <Card padding="lg" className={cn('grid gap-5 max-sm:gap-3 short:grid-cols-2 short:items-start short:gap-3', CARD)}>{children}</Card>
+      <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 short:gap-2', CARD)}>
+        <div className="-mr-2 grid min-h-0 gap-5 overflow-y-auto pr-2 [scrollbar-width:thin] max-sm:gap-3 short:grid-cols-2 short:items-start short:gap-3">{children}</div>
+        {foot}
+      </Card>
     </Panel>
   );
 }
@@ -138,16 +149,13 @@ export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch
   );
 }
 
-/** START (it takes the focus) beside the way out, and the steering hint under them. */
-export function IntroButtons({ t, onStart, onExit, hint }: { t: ShellStrings; onStart(): void; onExit(): void; hint: ReactNode }) {
+/** START (it takes the focus) beside the way out: the start panel's foot, always in view. */
+export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(): void; onExit(): void }) {
   const start = useFocusOnMount<HTMLButtonElement>();
   return (
-    <div className="grid gap-3">
-      <div className="grid grid-cols-[1fr_auto] gap-2">
-        <Button ref={start} size="lg" className={KEY} leading={<Play aria-hidden />} onClick={onStart}>{t.start}</Button>
-        <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.exit}</Button>
-      </div>
-      {hint}
+    <div className="grid shrink-0 grid-cols-[1fr_auto] gap-2">
+      <Button ref={start} size="lg" className={KEY} leading={<Play aria-hidden />} onClick={onStart}>{t.start}</Button>
+      <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.exit}</Button>
     </div>
   );
 }
@@ -168,6 +176,8 @@ export interface GameIntroProps {
   coarse: boolean;
   /** How to steer: by touch, by keys, and the keys' caps in groups. */
   controls: { touch: string; keys: string; caps: readonly KeyCaps[] };
+  /** The friend who greets: Țup, unless the game is another friend's. */
+  who?: CharacterId;
   onStart(): void;
   onExit(): void;
 }
@@ -177,19 +187,19 @@ export interface GameIntroProps {
  * the three stars one line each (a star, then what it asks), a hint if the level has one, how to steer in
  * one quiet line, and START.
  */
-export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse, controls, onStart, onExit }: GameIntroProps) {
+export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse, controls, who, onStart, onExit }: GameIntroProps) {
   const id = useId();
   return (
-    <IntroFrame labelledBy={id}>
-      {/* what the level is, then what it asks and the way in: one under the other, side by side on a short, wide screen */}
+    <IntroFrame labelledBy={id} foot={<IntroButtons t={t} onStart={onStart} onExit={onExit} />}>
+      {/* what the level is, then what it asks and how it is steered: one under the other, side by side on a short, wide screen */}
       <div className="grid gap-5 max-sm:gap-3 short:gap-2">
-        <IntroHeader id={id} eyebrow={eyebrow} badge={badge} title={title} />
+        <IntroHeader id={id} eyebrow={eyebrow} badge={badge} title={title} who={who} />
         <GoalTile lines={goals} />
         {tip && <IntroTip>{tip}</IntroTip>}
       </div>
       <div className="grid gap-5 max-sm:gap-3 short:gap-2">
         {stars && <StarRows title={t.starsTitle} lines={stars} />}
-        <IntroButtons t={t} onStart={onStart} onExit={onExit} hint={<KeysHint coarse={coarse} {...controls} />} />
+        <KeysHint coarse={coarse} {...controls} />
       </div>
     </IntroFrame>
   );

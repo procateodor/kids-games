@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { configForEndless, configFromLevel } from './config';
-import {
-  BACK, BUMP_SPEED, CLEAR, COMBO_MS, PAD, POINTS, POWER_MS, RING_R, ROCKET_R, SAFE_MS, START_X, STEP_MS, TILT, WORLD_H,
-  burrY, createGame, fly, goalMet, guideY, powerOn, setThrust, tick, windAt,
-} from './game';
+import { BACK, BUMP_SPEED, CLEAR, COMBO_MS, PAD, POINTS, POWER_MS, RING_R, ROCKET_R, SAFE_MS, START_X, STEP_MS, WORLD_H, burrY, createGame, fly, goalMet, guideY, powerOn, setThrust, tick, windAt, SPIN } from './game';
 import { levelById } from './levels';
 import { adventureStars, cleanFlight, endlessStars, goalProgress, outcomeOf, xpFor } from './scoring';
 import type { Course, GameConfig, GameState, Goal, Point, RocketEvent } from './types';
@@ -71,39 +68,49 @@ describe('the flight', () => {
     expect(s.status).toBe('playing');
   });
 
-  it('the left thruster alone leans the rocket to the right and pushes it right; the right one the other way', () => {
+  it('the left thruster alone turns the rocket to the right and pushes it right; the right one the other way', () => {
     const a = emptySky();
-    run(a, 60, true, false);
-    expect(a.tilt).toBeCloseTo(TILT, 2);
-    expect(a.x).toBeGreaterThan(11);
-    expect(a.vx).toBeGreaterThan(1.5);
+    run(a, 18, true, false);
+    expect(a.tilt).toBeGreaterThan(0.15);
+    expect(a.w).toBeGreaterThan(0);
+    expect(a.vx).toBeGreaterThan(0);
     const b = emptySky();
-    run(b, 30, false, true);
-    expect(b.tilt).toBeLessThan(-0.3);
+    run(b, 18, false, true);
+    expect(b.tilt).toBeLessThan(-0.15);
     expect(b.vx).toBeLessThan(0);
   });
 
-  it('one thruster alone holds its height, more or less: a level glide, not a fall', () => {
+  it('one thruster held turns the rocket right over: it cannot be flown on one (D-154)', () => {
     const s = emptySky();
-    run(s, 120, true, false);
-    expect(Math.abs(s.y - 5)).toBeLessThan(1);
+    let most = 0;
+    for (let i = 0; i < 120; i++) { run(s, 1, true, false); most = Math.max(most, Math.abs(s.tilt)); }
+    expect(most).toBeGreaterThan(Math.PI / 2);
+    // both together never turn it: it climbs straight
+    const up = emptySky();
+    run(up, 60, true, true);
+    expect(up.tilt).toBe(0);
+    expect(up.y).toBeLessThan(5);
+    expect(SPIN).toBeGreaterThan(0);
   });
 
-  it('rights itself when the thrusters are let go, and never outruns the air', () => {
+  it('rights itself when the thrusters are let go, and a rocket kept upright never outruns the air', () => {
     const s = emptySky();
-    run(s, 40, true, false);
-    run(s, 40, false, false);
-    expect(Math.abs(s.tilt)).toBeLessThan(0.01);
+    run(s, 14, true, false);
+    expect(Math.abs(s.tilt)).toBeGreaterThan(0.1);
+    run(s, 200, false, false);
+    expect(Math.abs(s.tilt)).toBeLessThan(0.03);
+    expect(Math.abs(s.w)).toBeLessThan(0.05);
     const t = emptySky();
     t.y = 9;
     let fastest = 0;
-    for (let i = 0; i < 600; i++) { run(t, 1, true, i % 90 < 60); fastest = Math.max(fastest, Math.hypot(t.vx, t.vy)); }
+    for (let i = 0; i < 600; i++) { run(t, 1, true, true); fastest = Math.max(fastest, Math.hypot(t.vx, t.vy)); }
     expect(fastest).toBeLessThan(7);
   });
 
   it('cannot fly far back from where it has been, nor out of the top of the sky', () => {
     const s = emptySky();
-    run(s, 400, false, true);
+    // a careful flight to the left: a touch of the right thruster to lean, both to push along the lean
+    for (let i = 0; i < 900; i++) run(s, 1, s.tilt <= -0.35, true);
     expect(s.x).toBeCloseTo(10 - BACK);
     run(s, 200, true, true);
     expect(s.y).toBeCloseTo(ROCKET_R);
@@ -130,7 +137,7 @@ describe('the flight', () => {
 
   it('the bare flight model is what the simulation steps (the autopilot looks ahead with it)', () => {
     const s = emptySky();
-    const b = { x: s.x, y: s.y, vx: 0, vy: 0, tilt: 0 };
+    const b = { x: s.x, y: s.y, vx: 0, vy: 0, tilt: 0, w: 0 };
     for (let i = 0; i < 20; i++) fly(b, true, false, 0);
     run(s, 20, true, false);
     expect(s.x).toBeCloseTo(b.x, 10);

@@ -1,4 +1,5 @@
 import { rgb } from '../../kit/palette';
+import { mix, type Pose } from '../../kit/run';
 import { drawPowerToken } from '../../kit/token';
 import { BURR_R, RING_R, ROUND, START_X, STEP_MS, WORLD_H, burrY, guideY, powerLeft, powerOn } from '../engine/game';
 import type { Burr, GameConfig, GameState, Item, Pad, Ring, RocketEvent } from '../engine/types';
@@ -103,10 +104,14 @@ export class RocketRenderer {
     // flat shapes gain nothing past two device pixels per CSS pixel, and a large tablet is capped at about four million
     // pixels, so the sky holds 60 or 120 frames a second on the screens that offer them (as Snake's board, D-133)
     const MAX_PIXELS = 4_200_000;
-    const wanted = Math.min(2, Math.max(1, dpr));
-    this.dpr = Math.max(1, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
-    this.canvas.width = Math.round(this.cssW * this.dpr);
-    this.canvas.height = Math.round(this.cssH * this.dpr);
+    // (under 1 only where the kit's governor has asked for fewer pixels, kit/run.ts)
+    const wanted = Math.min(2, Math.max(0.5, dpr));
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
+    // (setting a canvas's size clears it and makes its store anew, even to the size it has: only when it changes)
+    const pw = Math.round(this.cssW * this.dpr);
+    const ph = Math.round(this.cssH * this.dpr);
+    if (this.canvas.width !== pw) this.canvas.width = pw;
+    if (this.canvas.height !== ph) this.canvas.height = ph;
     this.layout();
   }
 
@@ -190,15 +195,18 @@ export class RocketRenderer {
   }
 
   /** Draws the state as it was `1 − alpha` of a step ago. `now` is wall-clock ms. */
-  draw(s: GameState, alpha: number, now: number) {
+  draw(s: GameState, alpha: number, now: number, prev?: Pose) {
     const { ctx, pal, cell } = this;
     if (!this.cfg) return;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000));
     this.lastNow = now;
     const live = s.status === 'playing';
     const back = live ? (1 - clamp01(alpha)) * DT : 0;
-    const rx = s.x - s.vx * back;
-    const ry = s.grounded ? s.y : s.y - s.vy * back;
+    // the rocket between where it was a step ago and where it is (kit/run.ts `Pose`)
+    const share = live && prev ? clamp01(alpha) : 1;
+    const rx = prev ? mix(prev.x, s.x, share) : s.x;
+    const ry = prev ? mix(prev.y, s.y, share) : s.y;
+    const tilt = prev ? mix(prev.a, s.tilt, share) : s.tilt;
     const cells = this.cssW / cell;
 
     // the camera never goes back, and stops with the pad a little right of the middle
@@ -291,7 +299,7 @@ export class RocketRenderer {
     for (const ring of s.rings) this.drawRing(ring, false);
     for (const it of s.items) this.drawItem(it, now);
     for (const b of s.burrs) this.drawBurr(b, burrY(b, s.timeMs - back * 1000), rx, ry, now);
-    this.drawRocket(s, rx, ry, now, dt);
+    this.drawRocket(s, rx, ry, tilt, now, dt);
     for (const ring of s.rings) this.drawRing(ring, true);
 
     // sparks and puffs
@@ -417,15 +425,18 @@ export class RocketRenderer {
     const { ctx, pal, cell } = this;
     ctx.fillStyle = pal.grass;
     ctx.fillRect(0, ground, this.cssW, this.cssH - ground);
+    // rows of plants at set depths under the grass's edge: as the picture follows the rocket up and down, more or
+    // fewer rows show, and none of them moves (they were spread over the room left, so all of them shifted, D-158)
     const room = this.cssH - ground;
-    const rows = Math.max(1, Math.round(room / (cell * 1.4)));
+    const deep = cell * 1.4;
+    const rows = Math.max(1, Math.ceil(room / deep));
     const step = 1.7;
     const first = Math.floor(this.cam / step) - 1;
     for (let row = 0; row < rows; row++) for (let k = first; ; k++) {
       const key = k * 7 + row * 101;
       const x = this.sx(k * step + noise(key) * step * 0.8);
       if (x > this.cssW + cell) break;
-      const y = ground + room * ((row + 0.3 + noise(key + 2) * 0.5) / rows);
+      const y = ground + deep * (row + 0.3 + noise(key + 2) * 0.5);
       const size = cell * (0.2 + noise(key + 3) * 0.16);
       if (noise(key + 1) < 0.4) {
         // flowers: three dots
@@ -584,12 +595,12 @@ export class RocketRenderer {
     ctx.restore();
   }
 
-  private drawRocket(s: GameState, rx: number, ry: number, now: number, dt: number) {
+  private drawRocket(s: GameState, rx: number, ry: number, tilt: number, now: number, dt: number) {
     const { ctx, pal, cell } = this;
     const live = s.status === 'playing';
     const firing = live || s.status === 'won' ? { left: s.left && live, right: s.right && live } : { left: false, right: false };
-    const sin = Math.sin(s.tilt);
-    const cos = Math.cos(s.tilt);
+    const sin = Math.sin(tilt);
+    const cos = Math.cos(tilt);
 
     // puffs behind each thruster that fires
     if (live && !this.reducedMotion && (firing.left || firing.right) && now - this.puffAt > 34) {
@@ -608,7 +619,7 @@ export class RocketRenderer {
     ctx.translate(this.sx(rx), this.sy(ry));
     if (safe && !this.reducedMotion && Math.floor(now / 90) % 2) ctx.globalAlpha = 0.45;
     if (s.status === 'lost' && s.cause === 'burr') ctx.rotate(0.5);
-    ctx.rotate(s.tilt);
+    ctx.rotate(tilt);
     const flick = this.reducedMotion ? 1 : 0.82 + 0.18 * Math.sin(now / 38) + 0.08 * Math.sin(now / 13);
     // the ears stream back from the way it flies
     const lean = clamp(-s.vx * 0.17, -0.7, 0.7) + (this.reducedMotion ? 0 : Math.sin(now / 210) * 0.05);

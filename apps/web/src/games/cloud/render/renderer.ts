@@ -1,0 +1,501 @@
+import { mixRGB, rgb } from '../../kit/palette';
+import { mix, type Pose } from '../../kit/run';
+import { drawPowerToken } from '../../kit/token';
+import { GATE_LEN, NORI_R, SKY, STEP_MS, powerLeft, powerOn, openingAt } from '../engine/game';
+import type { CloudEvent, GameConfig, GameState, Gate, Item, Storm } from '../engine/types';
+import type { Palette } from './palette';
+
+/**
+ * The Little Cloud's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
+ * outlines, no shading. The sky runs left to right; its whole height is always on the board, from the top down, and
+ * whatever the board has left under it is grass (on a tall phone, where the thumb is). A narrow board shows less of
+ * the sky ahead but never fewer than `AHEAD` cells of it, so there is always time to see a gate coming. The simulation
+ * steps 60 times a second; each frame is drawn a part of a step back along every speed (`alpha`).
+ */
+
+const TAU = Math.PI * 2;
+const MAX_PARTICLES = 90;
+const MAX_POPUPS = 10;
+/**
+ * The least the board shows along the sky, in cells (a board taller than wide, a phone held upright, shows less, so
+ * its sky is not a small band over a field of grass), and where along that Nori sits (a share of it).
+ */
+const AHEAD = { wide: 8.5, tall: 6.4 } as const;
+const AT = 0.24;
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
+
+interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
+interface Popup { on: boolean; x: number; y: number; text: string; color: string; born: number; big: boolean }
+
+/** A whole number scrambled into [0, 1): the far clouds and the grass's flowers come from their place along the sky. */
+function noise(n: number): number {
+  let h = Math.imul(n | 0, 0x9e3779b1);
+  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+
+export class CloudRenderer {
+  reducedMotion = false;
+  /** One cell of sky in CSS pixels. */
+  cell = 40;
+  private readonly ctx: CanvasRenderingContext2D;
+  private pal: Palette;
+  private font = 'system-ui, sans-serif';
+  private cfg: GameConfig | null = null;
+  private cssW = 0;
+  private cssH = 0;
+  private dpr = 1;
+  /** Where Nori sits from the left edge, in cells. */
+  private at = 2;
+  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '' }));
+  private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, x: 0, y: 0, text: '', color: '', born: 0, big: false }));
+  private shake = 0;
+  private lastNow = 0;
+  private bumpAt = -1e9;
+  private hurtAt = -1e9;
+  private seed = 1;
+  /** The camera's place along the sky at this frame. */
+  private cam = 0;
+
+  constructor(private readonly canvas: HTMLCanvasElement, palette: Palette) {
+    // `desynchronized`: the browser may show the canvas without waiting for the page's own compositing (a frame less
+    // between a tap and the picture); elsewhere the hint is ignored
+    const ctx = canvas.getContext('2d', { desynchronized: true });
+    if (!ctx) throw new Error('Canvas 2D is not available');
+    this.ctx = ctx;
+    this.pal = palette;
+  }
+
+  setPalette(p: Palette, font?: string) {
+    this.pal = p;
+    if (font) this.font = font;
+  }
+
+  setConfig(cfg: GameConfig) {
+    this.cfg = cfg;
+    for (const p of this.particles) p.on = false;
+    for (const p of this.popups) p.on = false;
+    this.shake = 0;
+    this.layout();
+  }
+
+  resize(cssW: number, cssH: number, dpr: number) {
+    this.cssW = Math.max(1, cssW);
+    this.cssH = Math.max(1, cssH);
+    // flat shapes gain nothing past two device pixels per CSS pixel, and a large tablet is capped at about four million
+    // pixels, so the sky holds 60 or 120 frames a second on the screens that offer them (as Snake's board, D-133)
+    const MAX_PIXELS = 4_200_000;
+    // (under 1 only where the kit's governor has asked for fewer pixels, kit/run.ts)
+    const wanted = Math.min(2, Math.max(0.5, dpr));
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
+    // (setting a canvas's size clears it and makes its store anew, even to the size it has: only when it changes)
+    const pw = Math.round(this.cssW * this.dpr);
+    const ph = Math.round(this.cssH * this.dpr);
+    if (this.canvas.width !== pw) this.canvas.width = pw;
+    if (this.canvas.height !== ph) this.canvas.height = ph;
+    this.layout();
+  }
+
+  private layout() {
+    if (!this.cssW) return;
+    // the whole sky and a strip of grass fit the board's height; a narrow board makes the cells smaller rather than
+    // show less than its share of cells of sky
+    this.cell = Math.max(8, Math.min(this.cssH / (SKY + 0.9), this.cssW / (this.cssH > this.cssW ? AHEAD.tall : AHEAD.wide)));
+    this.at = (this.cssW / this.cell) * AT;
+  }
+
+  private rand() {
+    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) | 0;
+    return (this.seed >>> 0) / 4294967296;
+  }
+  private sx(x: number) { return this.cell * this.at + (x - this.cam) * this.cell; }
+  private sy(y: number) { return y * this.cell; }
+
+  private burst(x: number, y: number, color: string, count: number, speed: number, size: number) {
+    if (this.reducedMotion) count = Math.ceil(count / 3);
+    for (const p of this.particles) {
+      if (count <= 0) break;
+      if (p.on) continue;
+      const a = this.rand() * TAU;
+      const v = speed * (0.4 + this.rand() * 0.6);
+      p.on = true; p.x = x - this.cam; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v;
+      p.max = p.life = 350 + this.rand() * 300; p.size = size * (0.6 + this.rand() * 0.7); p.color = color;
+      count--;
+    }
+  }
+  private popup(x: number, y: number, text: string, color: string, now: number, big = false) {
+    const slot = this.popups.find((p) => !p.on) ?? this.popups.reduce((a, b) => (a.born < b.born ? a : b));
+    slot.on = true; slot.x = x - this.cam; slot.y = y; slot.text = text; slot.color = color; slot.born = now; slot.big = big;
+  }
+
+  /** What the simulation reported since the last frame: the sparks, the numbers that rise, the shake. */
+  onEvents(events: readonly CloudEvent[], s: GameState, now: number) {
+    const { pal, cell } = this;
+    for (const e of events) {
+      switch (e.type) {
+        case 'drop':
+          this.bumpAt = now;
+          this.burst(e.x, e.y, e.golden ? pal.gold : pal.drop, e.golden ? 14 : 7, 3.2, 0.1);
+          this.popup(e.x, e.y - 0.5, `+${e.points}`, e.multiplier > 1 || e.golden ? pal.goldShade : pal.text, now, e.multiplier > 2 || e.golden);
+          break;
+        case 'power':
+          this.bumpAt = now;
+          this.burst(e.x, e.y, pal.power[e.power], 14, 3.6, 0.11);
+          break;
+        case 'puff':
+          // two small puffs of himself under him, falling away
+          if (!this.reducedMotion) for (let i = 0; i < 2; i++) for (const p of this.particles) {
+            if (p.on) continue;
+            p.on = true; p.x = e.x - this.cam - 0.15 + i * 0.3; p.y = e.y + NORI_R * 0.9;
+            p.vx = -0.6 + (this.rand() - 0.5) * 0.8; p.vy = 1.6 + this.rand() * 0.8;
+            p.max = p.life = 420; p.size = 0.13; p.color = pal.noriLight;
+            break;
+          }
+          break;
+        case 'grass':
+          this.burst(e.x, e.y - 0.1, pal.grassEdge, 6, 2.4, 0.08);
+          break;
+        case 'shieldBreak':
+          this.hurtAt = now;
+          if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.2);
+          this.burst(e.x, e.y, pal.power.shield, 20, 5, 0.12);
+          break;
+        case 'crash':
+          if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.34);
+          this.burst(e.x, e.y, rgb(pal.danger), 22, 5.5, 0.13);
+          this.burst(e.x, e.y, pal.noriLight, 12, 4, 0.12);
+          break;
+        case 'win':
+          for (let i = 0; i < 4; i++) this.burst(s.dist + 0.5 + i, s.y, pal.flowers[i % pal.flowers.length]!, 10, 4.5, 0.11);
+          break;
+        default:
+      }
+    }
+  }
+
+  /** Draws the state as it was `1 − alpha` of a step ago. `now` is wall-clock ms. */
+  draw(s: GameState, alpha: number, now: number, prev?: Pose) {
+    const { ctx, pal, cell } = this;
+    const cfg = this.cfg;
+    if (!cfg) return;
+    const dt = Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000));
+    this.lastNow = now;
+    const live = s.status === 'playing';
+    // Nori between where he was a step ago and where he is (kit/run.ts `Pose`)
+    const share = live && prev ? clamp01(alpha) : 1;
+    this.cam = prev ? mix(prev.x, s.dist, share) : s.dist;
+    const height = prev ? mix(prev.y, s.y, share) : s.y;
+
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.cssW, this.cssH);
+    const pad = 3;
+    const W = this.cssW - pad * 2;
+    const H = this.cssH - pad * 2;
+    const r = Math.min(18, cell * 0.45);
+    // the board: sky, with a soft drop under it
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(pad, pad + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
+    ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.sky; ctx.fill();
+    ctx.clip();
+    if (this.shake > 0.2) {
+      ctx.translate((this.rand() - 0.5) * this.shake, (this.rand() - 0.5) * this.shake);
+      this.shake *= Math.pow(0.0015, dt);
+    } else this.shake = 0;
+
+    const ground = this.sy(SKY);
+    this.drawFar(ground);
+
+    // the grass: everything under the sky, with a darker line along its top
+    ctx.fillStyle = pal.grass;
+    ctx.fillRect(0, ground, this.cssW, this.cssH - ground);
+    ctx.fillStyle = pal.grassEdge;
+    ctx.fillRect(0, ground, this.cssW, Math.max(3, cell * 0.12));
+    this.drawFlowers(ground);
+
+    // the finish line, where the sky has one: a chequered post from the top to the grass
+    if (cfg.goal?.kind === 'distance') {
+      const fx = this.sx(cfg.goal.cells + NORI_R);
+      if (fx < this.cssW + cell && fx > -cell * 2) {
+        const rows = SKY * 2;
+        const sq = ground / rows;
+        for (let col = 0; col < 2; col++) for (let row = 0; row < rows; row++) {
+          ctx.fillStyle = pal.check[(col + row) % 2]!;
+          ctx.fillRect(fx + col * sq, row * sq, sq + 0.5, sq + 0.5);
+        }
+      }
+    }
+
+    // a sliding opening is drawn where it is at this frame's own moment, between two steps
+    const at = s.timeMs - (1 - share) * STEP_MS;
+    for (const g of s.gates) this.drawGate(g, ground, at);
+    for (const st of s.storms) this.drawStorm(st, now);
+    for (const it of s.items) this.drawItem(it, now);
+    this.drawNori(s, height, now);
+
+    // sparks
+    for (const p of this.particles) {
+      if (!p.on) continue;
+      p.life -= dt * 1000;
+      if (p.life <= 0) { p.on = false; continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= Math.pow(0.02, dt); p.vy *= Math.pow(0.02, dt);
+      const k = p.life / p.max;
+      ctx.globalAlpha = Math.min(1, k * 1.6);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(this.sx(this.cam + p.x), this.sy(p.y), Math.max(1, p.size * cell * (0.5 + k * 0.5)), 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // the numbers that rise
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    for (const p of this.popups) {
+      if (!p.on) continue;
+      const age = (now - p.born) / 900;
+      if (age >= 1) { p.on = false; continue; }
+      const size = Math.max(13, cell * (p.big ? 0.5 : 0.4)) * (this.reducedMotion ? 1 : 0.7 + 0.3 * easeOutBack(clamp01(age * 4)));
+      ctx.font = `900 ${size}px ${this.font}`;
+      ctx.globalAlpha = clamp01((1 - age) * 2.2);
+      const x = this.sx(this.cam + p.x);
+      const y = this.sy(p.y) - age * cell * 0.7;
+      ctx.lineWidth = Math.max(3, size * 0.26);
+      ctx.strokeStyle = pal.board;
+      ctx.strokeText(p.text, x, y);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, x, y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // the frame
+    ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = pal.frame;
+    ctx.stroke();
+  }
+
+  /** What is far away: the sun (the moon at night), hills on the horizon and slow clouds. None of it can be touched. */
+  private drawFar(ground: number) {
+    const { ctx, pal, cell } = this;
+    ctx.fillStyle = pal.sun;
+    ctx.beginPath(); ctx.arc(this.cssW * 0.78, cell * 1.5, cell * 0.75, 0, TAU); ctx.fill();
+    // the hills move at a fifth of the sky's pace, the clouds at a third
+    ctx.fillStyle = pal.hill;
+    const hw = cell * 7;
+    // (each hill and cloud is known by its own number along the sky, so it keeps its shape all the way across: the
+    // number was rounded from a moving sum, and every one of them changed shape halfway through its width, D-158)
+    const hillsBy = this.cam * cell * 0.2;
+    const hill0 = Math.floor(hillsBy / hw);
+    const off = hillsBy - hill0 * hw;
+    ctx.beginPath();
+    for (let i = -1; -off + i * hw < this.cssW + hw; i++) {
+      const x = -off + i * hw;
+      const k = hill0 + i;
+      const tall = cell * (1.1 + noise(k * 13) * 1.3);
+      ctx.moveTo(x, ground + 1); ctx.quadraticCurveTo(x + hw * 0.5, ground - tall * 2, x + hw, ground + 1);
+    }
+    ctx.fill();
+    ctx.fillStyle = pal.far;
+    const cw = cell * 6;
+    const cloudsBy = this.cam * cell * 0.33;
+    const cloud0 = Math.floor(cloudsBy / cw);
+    const coff = cloudsBy - cloud0 * cw;
+    ctx.beginPath();
+    for (let i = -1; -coff + i * cw < this.cssW + cw; i++) {
+      const x = -coff + i * cw;
+      const k = cloud0 + i;
+      const cy = cell * (0.9 + noise(k * 7 + 1) * 3.2);
+      const cx = x + cw * (0.2 + noise(k * 7 + 2) * 0.5);
+      const R = cell * (0.4 + noise(k * 7 + 3) * 0.25);
+      ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 0, TAU);
+      ctx.moveTo(cx + R * 2.05, cy + R * 0.25); ctx.arc(cx + R * 1.15, cy + R * 0.25, R * 0.8, 0, TAU);
+      ctx.moveTo(cx - R * 0.2, cy + R * 0.3); ctx.arc(cx - R * 0.95, cy + R * 0.3, R * 0.7, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  /** Flowers and tufts on the grass, where their place along the sky says (no state). */
+  private drawFlowers(ground: number) {
+    const { ctx, pal, cell } = this;
+    const room = this.cssH - ground;
+    if (room < cell * 0.5) return;
+    const step = 1.3;
+    const first = Math.floor((this.cam - this.at) / step) - 1;
+    const rows = Math.max(1, Math.round(room / (cell * 1.4)));
+    for (let row = 0; row < rows; row++) for (let k = first; ; k++) {
+      const key = k * 11 + row * 211;
+      const x = this.sx(k * step + noise(key) * step * 0.8);
+      if (x > this.cssW + cell) break;
+      const y = ground + cell * 0.35 + ((row + noise(key + 2) * 0.7) / rows) * (room - cell * 0.5);
+      if (noise(key + 1) < 0.45) {
+        ctx.fillStyle = pal.flowers[Math.floor(noise(key + 4) * pal.flowers.length)]!;
+        const d = Math.max(1.5, cell * 0.05);
+        ctx.beginPath();
+        for (const [fx, fy] of [[0, 0], [3, 1.4], [1.2, -2.6]] as const) { ctx.moveTo(x + d * (fx + 1), y + d * fy); ctx.arc(x + d * fx, y + d * fy, d, 0, TAU); }
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = pal.grassEdge;
+        ctx.lineWidth = Math.max(1.5, cell * 0.045);
+        ctx.lineCap = 'round';
+        const size = cell * 0.2;
+        ctx.beginPath();
+        for (const a of [-0.5, 0, 0.5]) { ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(a) * size, y - Math.cos(a) * size); }
+        ctx.stroke();
+      }
+    }
+  }
+
+  /** A gate: a tree from the grass up to the opening, and a leafy bough from the top of the sky down to it. */
+  private drawGate(g: Gate, ground: number, timeMs: number) {
+    const { ctx, pal, cell } = this;
+    const open = g.amp ? openingAt(g, timeMs) : g;
+    const x = this.sx(g.x);
+    if (x < -cell * 2 || x > this.cssW + cell * 2) return;
+    const w = GATE_LEN * cell;
+    const lo = this.sy(open.lo);
+    const hi = this.sy(open.hi);
+    const R = w * 0.62;
+    // the tree: its trunk to the grass, its crown ending at the opening's lower edge
+    ctx.fillStyle = pal.trunk;
+    ctx.beginPath(); ctx.roundRect(x - w * 0.2, hi + R, w * 0.4, ground - hi - R + 2, w * 0.1); ctx.fill();
+    ctx.fillStyle = pal.leaf;
+    ctx.beginPath();
+    ctx.arc(x, hi + R, R, 0, TAU);
+    ctx.moveTo(x - R * 0.45 + R * 0.72, hi + R * 2.05); ctx.arc(x - R * 0.45, hi + R * 2.05, R * 0.72, 0, TAU);
+    ctx.moveTo(x + R * 0.5 + R * 0.66, hi + R * 2.1); ctx.arc(x + R * 0.5, hi + R * 2.1, R * 0.66, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = pal.leafLight;
+    ctx.beginPath(); ctx.arc(x - R * 0.28, hi + R * 0.72, R * 0.4, 0, TAU); ctx.fill();
+    // the bough: a branch from the top of the sky, leaves hanging to the opening's upper edge
+    if (lo > 2) {
+      ctx.fillStyle = pal.trunk;
+      ctx.beginPath(); ctx.roundRect(x - w * 0.16, -4, w * 0.32, Math.max(0, lo - R) + 4, w * 0.1); ctx.fill();
+      ctx.fillStyle = pal.leaf;
+      ctx.beginPath();
+      ctx.arc(x, lo - R, R, 0, TAU);
+      ctx.moveTo(x - R * 0.5 + R * 0.7, lo - R * 2.05); ctx.arc(x - R * 0.5, lo - R * 2.05, R * 0.7, 0, TAU);
+      ctx.moveTo(x + R * 0.45 + R * 0.66, lo - R * 2.1); ctx.arc(x + R * 0.45, lo - R * 2.1, R * 0.66, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = pal.leafLight;
+      ctx.beginPath(); ctx.arc(x - R * 0.25, lo - R * 1.25, R * 0.38, 0, TAU); ctx.fill();
+    }
+  }
+
+  /** A storm cloud: three dark rounds and a bolt under it, flickering. */
+  private drawStorm(st: Storm, now: number) {
+    const { ctx, pal, cell } = this;
+    const x = this.sx(st.x);
+    if (x < -cell * 2 || x > this.cssW + cell * 2) return;
+    const y = this.sy(st.y);
+    const R = st.r * cell;
+    ctx.fillStyle = pal.storm;
+    ctx.beginPath();
+    ctx.arc(x, y - R * 0.1, R * 0.72, 0, TAU);
+    ctx.moveTo(x - R * 0.5 + R * 0.5, y + R * 0.2); ctx.arc(x - R * 0.5, y + R * 0.2, R * 0.5, 0, TAU);
+    ctx.moveTo(x + R * 0.5 + R * 0.52, y + R * 0.18); ctx.arc(x + R * 0.5, y + R * 0.18, R * 0.52, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = pal.stormLight;
+    ctx.beginPath(); ctx.arc(x - R * 0.15, y - R * 0.3, R * 0.3, 0, TAU); ctx.fill();
+    if (this.reducedMotion || Math.floor(now / 260 + st.id) % 3 !== 0) {
+      ctx.fillStyle = pal.bolt;
+      ctx.beginPath();
+      ctx.moveTo(x + R * 0.12, y + R * 0.3); ctx.lineTo(x - R * 0.2, y + R * 0.78); ctx.lineTo(x + R * 0.02, y + R * 0.78);
+      ctx.lineTo(x - R * 0.12, y + R * 1.15); ctx.lineTo(x + R * 0.3, y + R * 0.62); ctx.lineTo(x + R * 0.08, y + R * 0.62);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  private drawItem(it: Item, now: number) {
+    const { ctx, pal, cell } = this;
+    const x = this.sx(it.x);
+    if (x < -cell || x > this.cssW + cell) return;
+    const bob = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
+    ctx.save();
+    ctx.translate(x, this.sy(it.y) + bob * cell * 0.05);
+    if (it.kind === 'power') {
+      if (!this.reducedMotion) ctx.rotate(bob * 0.12);
+      drawPowerToken(ctx, cell * 0.36, it.power!, pal.power[it.power!], pal.mark, this.font);
+    } else {
+      const golden = it.kind === 'golden';
+      drawDrop(ctx, cell * (golden ? 0.34 : 0.28), golden ? pal.gold : pal.drop, golden ? pal.mark : pal.dropLight);
+    }
+    ctx.restore();
+  }
+
+  /** Nori: the cast's little cloud with his beanie, leaning with his rise and his fall, puffing up as he puffs. */
+  private drawNori(s: GameState, y: number, now: number) {
+    const { ctx, pal, cell } = this;
+    const R = NORI_R * cell * 1.25;
+    const crashed = s.status === 'lost' && s.cause === 'obstacle';
+    const hurt = clamp01(1 - (now - this.hurtAt) / 500);
+    const bump = this.reducedMotion ? 0 : clamp01(1 - (now - this.bumpAt) / 200);
+    const puffed = this.reducedMotion ? 0 : clamp01(1 - (s.timeMs - s.puffedMs) / 220);
+    const safe = s.timeMs < s.safeUntilMs;
+    ctx.save();
+    ctx.translate(this.sx(this.cam), this.sy(y));
+    ctx.rotate(this.reducedMotion ? 0 : Math.max(-0.35, Math.min(0.45, s.vy * 0.05)));
+    ctx.scale(1 + bump * 0.06 + puffed * 0.08, 1 + bump * 0.08 - puffed * 0.06);
+    if (safe && Math.floor(now / 90) % 2 === 0) ctx.globalAlpha = 0.45;
+    const body = crashed || hurt > 0 ? rgb(mixRGB(pal.nori, pal.danger, crashed ? 0.5 : hurt * 0.55)) : rgb(pal.nori);
+    // his body: a flat-bottomed puff of three rounds
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.roundRect(-R * 1.02, -R * 0.05, R * 2.04, R * 0.95, R * 0.47);
+    ctx.moveTo(-R * 0.5 + R * 0.46, -R * 0.05); ctx.arc(-R * 0.5, -R * 0.05, R * 0.46, 0, TAU);
+    ctx.moveTo(R * 0.08 + R * 0.6, -R * 0.32); ctx.arc(R * 0.08, -R * 0.32, R * 0.6, 0, TAU);
+    ctx.moveTo(R * 0.62 + R * 0.4, R * 0.02); ctx.arc(R * 0.62, R * 0.02, R * 0.4, 0, TAU);
+    ctx.fill();
+    // his beanie: a dome, a band and a pompom, tipped a little
+    ctx.save();
+    ctx.translate(R * 0.08, -R * 0.62);
+    ctx.rotate(-0.12);
+    ctx.fillStyle = pal.pompom;
+    ctx.beginPath(); ctx.arc(0, -R * 0.52, R * 0.16, 0, TAU); ctx.fill();
+    ctx.fillStyle = pal.hat;
+    ctx.beginPath(); ctx.moveTo(-R * 0.5, 0); ctx.bezierCurveTo(-R * 0.5, -R * 0.58, R * 0.5, -R * 0.58, R * 0.5, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pal.hatBand;
+    ctx.beginPath(); ctx.roundRect(-R * 0.58, -R * 0.14, R * 1.16, R * 0.26, R * 0.13); ctx.fill();
+    ctx.restore();
+    // his face: two dots, cheeks and a smile (a round mouth while he puffs)
+    ctx.fillStyle = pal.cheek;
+    ctx.globalAlpha *= 0.55;
+    ctx.beginPath(); ctx.arc(-R * 0.42, R * 0.42, R * 0.13, 0, TAU); ctx.moveTo(R * 0.75, R * 0.42); ctx.arc(R * 0.62, R * 0.42, R * 0.13, 0, TAU); ctx.fill();
+    ctx.globalAlpha = safe && Math.floor(now / 90) % 2 === 0 ? 0.45 : 1;
+    ctx.fillStyle = pal.eye;
+    ctx.beginPath(); ctx.arc(-R * 0.16, R * 0.22, R * 0.085, 0, TAU); ctx.moveTo(R * 0.47, R * 0.22); ctx.arc(R * 0.385, R * 0.22, R * 0.085, 0, TAU); ctx.fill();
+    if (puffed > 0.2) { ctx.beginPath(); ctx.arc(R * 0.11, R * 0.5, R * 0.09, 0, TAU); ctx.fill(); }
+    else { ctx.strokeStyle = pal.eye; ctx.lineWidth = Math.max(1.4, R * 0.07); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(R * 0.11, R * 0.4, R * 0.13, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+
+    // the power-ups he carries: a ring each, emptying as the time goes
+    let ring = R * 1.45;
+    for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
+      if (!powerOn(s, p)) continue;
+      const left = powerLeft(s, p);
+      ctx.lineWidth = Math.max(2.5, cell * 0.07);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = pal.power[p];
+      ctx.globalAlpha = p === 'shield' ? 0.95 : 0.8;
+      ctx.beginPath(); ctx.arc(0, R * 0.1, ring, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke();
+      if (p === 'shield') { ctx.globalAlpha = 0.14; ctx.fillStyle = pal.power.shield; ctx.beginPath(); ctx.arc(0, R * 0.1, ring, 0, TAU); ctx.fill(); }
+      ring += cell * 0.11;
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+}
+
+/** A raindrop: a point up, a round belly, and a glint. `r` is about its half-height. */
+function drawDrop(ctx: CanvasRenderingContext2D, r: number, body: string, glint: string) {
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 1.15);
+  ctx.bezierCurveTo(r * 0.3, -r * 0.5, r * 0.85, -r * 0.1, r * 0.85, r * 0.35);
+  ctx.arc(0, r * 0.35, r * 0.85, 0, Math.PI);
+  ctx.bezierCurveTo(-r * 0.85, -r * 0.1, -r * 0.3, -r * 0.5, 0, -r * 1.15);
+  ctx.fill();
+  ctx.fillStyle = glint;
+  ctx.beginPath(); ctx.ellipse(-r * 0.32, r * 0.3, r * 0.16, r * 0.28, 0.4, 0, TAU); ctx.fill();
+}

@@ -28,7 +28,7 @@ export interface GameStageProps {
  */
 export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLabel, boardProps, children, controls, said }: GameStageProps) {
   return (
-    <div data-ui data-game={gameId} className={cn('relative flex h-full min-h-[22rem] w-full flex-col overflow-hidden bg-background text-foreground select-none', className)}>
+    <div data-ui data-game={gameId} className={cn('relative flex h-full min-h-[22rem] w-full flex-col short:min-h-0 overflow-hidden bg-background text-foreground select-none', className)}>
       {hud}
       <div className="flex min-h-0 flex-1 flex-col landscape:flex-row">
         <div ref={wrapRef} className="relative min-h-0 min-w-0 flex-1 touch-none" {...boardProps}>

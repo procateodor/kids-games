@@ -20,7 +20,8 @@
     "readyWords": "Disponibil offline",
     "group": "Offline și actualizări",
     "statusReady": "Poiana merge și fără internet.",
-    "statusPreparing": "Se pregătește pentru offline…"
+    "statusPreparing": "Se pregătește pentru offline…",
+    "statusHint": "Jocurile sunt salvate pe acest dispozitiv."
   },
   "update": {
     "available": "Este disponibilă o versiune nouă.",
@@ -53,7 +54,7 @@
     "benefit3": "După prima deschidere cu internet, jocurile merg și fără, pe același dispozitiv și browser.",
     "enter": "Intră în poiană",
     "gamesTitle": "La ce te joci azi?",
-    "gamesLead": "Alege un joc din poiană: Șarpele, Autostrada, Racheta sau Dealuri, cu Țup alături. Atinge-l și pornește!",
+    "gamesLead": "Alege un joc din poiană: Șarpele, Autostrada, Racheta, Dealuri, Bolidul sau Norișor, cu Țup și prietenii lui. Atinge-l și pornește!",
     "tileOpen": "Intră",
     "gamesAll": "Vezi toate jocurile",
     "adultsTitle": "Pe scurt, despre Poiana",
@@ -207,11 +208,13 @@
   },
   "seo": {
     "games": "Toate jocurile educative pentru copii de 3–10 ani | Poiana",
-    "gamesDescription": "Jocurile Poiana pentru copii de 3–10 ani: Șarpele, Autostrada, Racheta și Dealuri, cu niveluri cu stele, misiuni zilnice și o ligă a săptămânii.",
+    "gamesDescription": "Jocurile Poiana pentru copii de 3–10 ani: Șarpele, Autostrada, Racheta, Dealuri, Bolidul și Norișor, cu niveluri cu stele, misiuni și o ligă.",
     "snakeDescription": "Șarpele: 24 de niveluri cu ziduri, portaluri și puteri speciale, plus un mod fără sfârșit. Pentru copii de 3–10 ani, fără reclame.",
     "highwayDescription": "Autostrada: 24 de drumuri cu trafic, morcovi și puteri speciale, plus un mod fără sfârșit. Pentru copii de 3–10 ani, fără reclame.",
     "rocketDescription": "Racheta: 24 de zboruri cu două motoare, licurici, stânci și aterizări line, plus un mod fără sfârșit. Pentru copii de 3–10 ani, fără reclame.",
     "hillsDescription": "Dealuri: 24 de drumuri cu o mașină pe arcuri, dealuri, trambuline și ghinde, plus un mod fără sfârșit. Pentru copii de 3–10 ani, fără reclame.",
+    "jetDescription": "Bolidul: 24 de drumuri cu o mașină cu două motoare, porți, pietre și căpșuni, plus un mod fără sfârșit. Pentru copii de 3–10 ani, fără reclame.",
+    "cloudDescription": "Norișor: 24 de zboruri cu un singur buton, printre copaci și nori de furtună, cu picături de adunat, plus un mod fără sfârșit. Pentru copii de 3–10 ani.",
     "league": "Clasamentul săptămânii | Poiana",
     "leagueDescription": "Clasamentul săptămânii din Poiana: fiecare nivel îți aduce XP, iar XP-ul te urcă în clasament și în liga următoare.",
     "quests": "Misiuni și realizări | Poiana",

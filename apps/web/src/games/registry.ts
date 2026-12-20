@@ -10,8 +10,12 @@ import type { UnitLayout } from '@/platform/gamification';
 import type { Difficulty, GameProps, Text } from './kit/types';
 import { HillsIcon } from './hills/Icon';
 import { HILLS_LEVEL_COUNT } from './hills/count';
+import { CloudIcon } from './cloud/Icon';
+import { CLOUD_LEVEL_COUNT } from './cloud/count';
 import { HighwayIcon } from './highway/Icon';
 import { HIGHWAY_LEVEL_COUNT } from './highway/count';
+import { JetIcon } from './jet/Icon';
+import { JET_LEVEL_COUNT } from './jet/count';
 import { RocketIcon } from './rocket/Icon';
 import { ROCKET_LEVEL_COUNT } from './rocket/count';
 import { SnakeIcon } from './snake/Icon';
@@ -35,8 +39,6 @@ export interface GameMeta {
   title: Text;
   /** A sentence about it, on the landing's card. */
   tagline: Text;
-  /** The short line over its name on the hub's card: what is inside. */
-  tag: Text;
   /** More words the search finds it by, without diacritics (its names are added). */
   keywords: readonly string[];
   /** Its icon, drawn on a 64 × 64 view box (an app-style tile in itself). */
@@ -99,7 +101,6 @@ export const GAMES: readonly GameMeta[] = [
       ro: 'Mănâncă mere, crește și ocolește zidurile, nivel cu nivel sau fără sfârșit.',
       en: 'Eat apples, grow and steer round the walls, level by level or endlessly.',
     },
-    tag: { ro: '24 de niveluri · Fără sfârșit', en: '24 levels · Endless' },
     keywords: ['sarpe', 'snake'],
     Icon: SnakeIcon,
     levelCount: SNAKE_LEVEL_COUNT,
@@ -117,7 +118,6 @@ export const GAMES: readonly GameMeta[] = [
       ro: 'Schimbă banda, ocolește mașinile și adună morcovi, drum cu drum sau fără sfârșit.',
       en: 'Change lane, steer round the traffic and gather carrots, road by road or endlessly.',
     },
-    tag: { ro: '24 de niveluri · Fără sfârșit', en: '24 levels · Endless' },
     keywords: ['masina', 'masini', 'drum', 'sosea', 'car', 'cars', 'road', 'highway', 'morcov', 'carrot'],
     Icon: HighwayIcon,
     levelCount: HIGHWAY_LEVEL_COUNT,
@@ -135,7 +135,6 @@ export const GAMES: readonly GameMeta[] = [
       ro: 'Pornește cele două motoare, pe rând sau împreună, zboară printre stânci și aterizează lin.',
       en: 'Fire the two thrusters, one at a time or together, fly between the rocks and land gently.',
     },
-    tag: { ro: '24 de niveluri · Fără sfârșit', en: '24 levels · Endless' },
     keywords: ['racheta', 'rocket', 'zbor', 'zboara', 'fly', 'flight', 'motor', 'motoare', 'thruster', 'licurici', 'firefly', 'aterizare', 'landing', 'spatiu', 'space'],
     Icon: RocketIcon,
     levelCount: ROCKET_LEVEL_COUNT,
@@ -153,7 +152,6 @@ export const GAMES: readonly GameMeta[] = [
       ro: 'Apasă gazul și frâna, urcă dealurile, sari peste trambuline și nu te răsturna.',
       en: 'Work the gas and the brake, climb the hills, jump the ramps and stay on your wheels.',
     },
-    tag: { ro: '24 de niveluri · Fără sfârșit', en: '24 levels · Endless' },
     keywords: ['deal', 'dealuri', 'hill', 'hills', 'masina', 'car', 'condus', 'drive', 'driving', 'gaz', 'frana', 'saritura', 'sarituri', 'jump', 'trambulina', 'ramp', 'ghinda', 'ghinde', 'acorn', 'munte', 'mountain'],
     Icon: HillsIcon,
     levelCount: HILLS_LEVEL_COUNT,
@@ -161,6 +159,41 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'dealuri', host: { who: 'tup', pose: 'talk' }, tint: 'bg-orange-50 dark:bg-night-800' },
     seoDescription: 'seo.hillsDescription',
     load: () => import('./hills').then((m) => m.hillsModule),
+  },
+  {
+    // the Jet Car (D-153): a car with two thrusters that glides across a road, through gates and round rocks. It is
+    // Martinel's game, for the older children (7–10): each thruster pushes away from its own side
+    id: 'bolidul',
+    slug: 'bolidul',
+    title: { ro: 'Bolidul', en: 'Jet Car' },
+    tagline: {
+      ro: 'Mașina lui Martinel are două motoare: cel din stânga o împinge spre dreapta. Treci prin porți și adună căpșuni.',
+      en: 'Martinel’s car has two thrusters: the left one pushes it to the right. Drive through the gates and gather strawberries.',
+    },
+    keywords: ['bolid', 'bolidul', 'jet', 'masina', 'car', 'motor', 'motoare', 'propulsor', 'propulsoare', 'thruster', 'poarta', 'porti', 'gate', 'gates', 'slalom', 'capsuna', 'capsuni', 'strawberry', 'drum', 'road', 'cursa', 'race'],
+    Icon: JetIcon,
+    levelCount: JET_LEVEL_COUNT,
+    facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'bolidul', host: { who: 'martinel', pose: 'point' }, tint: 'bg-red-50 dark:bg-night-800' },
+    seoDescription: 'seo.jetDescription',
+    load: () => import('./jet').then((m) => m.jetModule),
+  },
+  {
+    // the Little Cloud (D-154): one button; Nori sinks, a puff lifts him, the way leads between trees and boughs
+    id: 'norisor',
+    slug: 'norisor',
+    title: { ro: 'Norișor', en: 'Little Cloud' },
+    tagline: {
+      ro: 'Atinge și Nori urcă, altfel coboară. Zboară printre copaci și adună picături de ploaie.',
+      en: 'Tap and Nori climbs, or else he sinks. Fly between the trees and gather raindrops.',
+    },
+    keywords: ['nor', 'nori', 'norisor', 'cloud', 'zbor', 'zboara', 'fly', 'flight', 'cer', 'sky', 'copac', 'copaci', 'tree', 'trees', 'picatura', 'picaturi', 'raindrop', 'ploaie', 'rain', 'furtuna', 'storm'],
+    Icon: CloudIcon,
+    levelCount: CLOUD_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'norisor', host: { who: 'nori', pose: 'wave' }, tint: 'bg-blue-50 dark:bg-night-800' },
+    seoDescription: 'seo.cloudDescription',
+    load: () => import('./cloud').then((m) => m.cloudModule),
   },
 ];
 

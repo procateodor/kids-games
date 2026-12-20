@@ -165,7 +165,8 @@ export function GameFilterBar({ locale, value, onChange, results }: {
             <Group label={s.mode} value={value.mode} options={MODES} names={s.modes} onChange={(mode) => onChange({ ...value, mode })} />
           </SheetBody>
           {/* the way out: how many games the choice leaves, and clearing it all beside it */}
-          <SheetFooter className="grid grid-cols-[1fr_auto] gap-2">
+          {/* side by side where both fit; one under the other on the narrowest phones (D-153) */}
+          <SheetFooter className="grid gap-2 min-[360px]:grid-cols-[1fr_auto]">
             <Button block onClick={() => setOpen(false)}>{s.show(results)}</Button>
             <Button variant="quiet" disabled={on === 0} onClick={() => onChange(NO_FILTERS)}>{s.clearAll}</Button>
           </SheetFooter>

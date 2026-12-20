@@ -16,15 +16,20 @@ export const START_X = 3;
 export const FIRST_GATE = 11;
 
 /*
- * The flight model, in cells and seconds. Each thruster sets a lean rather than a spin: one alone leans the rocket
- * TILT to the other side and pushes along its axis, both push straight up, and with none it rights itself. One
- * thruster's push is set so that its upward share (cos TILT) just outdoes gravity: holding one side is a level glide
- * sideways, not a fall. The air's drag caps every speed, so nothing ever gets too fast to follow.
+ * The flight model, in cells and seconds. A thruster alone turns the rocket (D-154; it set a fixed lean before, and
+ * holding one side was a level glide): the left one turns it to the right and keeps turning it for as long as it is
+ * held, so a rocket flown on one thruster goes over on its side and falls. Both push along its axis without turning
+ * it, and with both or with none it rights itself, slowly. Flying is the balance of the two: a touch of one to lean,
+ * both to climb along the lean, a touch of the other to come back. The air's drag caps every speed.
  */
 export const GRAVITY = 7;
 export const THRUST = { both: 16, one: 8.4 } as const;
+/** What one thruster alone turns the rocket by (radians a second, each second), what calms a turn, and the pull back to upright. */
+export const SPIN = 5.2;
+export const SPIN_CALM = 2.4;
+export const RIGHTING = 4.5;
+/** The lean a careful pilot flies at (the autopilot's, and the picture's idea of „leaning”). */
 export const TILT = 0.5;
-export const TILT_RATE = 9;
 export const DRAG = 1.5;
 
 /** How far back from its furthest point the rocket may fly, and how far ahead of it the course is laid. */
@@ -72,7 +77,7 @@ export function createGame(cfg: GameConfig): GameState {
   const s: GameState = {
     cfg, status: 'playing', cause: null, crashId: -1,
     rng: cfg.seed | 0, tick: 0, timeMs: 0,
-    x: START_X, y, vx: 0, vy: 0, tilt: 0, left: false, right: false,
+    x: START_X, y, vx: 0, vy: 0, tilt: 0, w: 0, left: false, right: false,
     far: START_X, grounded: true,
     rocks: [], burrs: [], winds: [], items: [], rings: [], pad: null,
     guide: [{ x: 0, y }, { x: START_X, y }],
@@ -133,8 +138,11 @@ export function guideY(s: GameState, x: number): number {
  * walls, no grass: the simulation adds those, and the autopilot uses this to look a moment ahead.
  */
 export function fly(b: Body, left: boolean, right: boolean, wind: number) {
-  const want = TILT * ((left ? 1 : 0) - (right ? 1 : 0));
-  b.tilt += (want - b.tilt) * Math.min(1, TILT_RATE * DT);
+  const turn = left !== right ? SPIN * (left ? 1 : -1) : -RIGHTING * b.tilt;
+  b.w = (b.w + turn * DT) * (1 - SPIN_CALM * DT);
+  b.tilt += b.w * DT;
+  // (kept within half a turn each way, so „upright” is always the near way round)
+  if (b.tilt > Math.PI) b.tilt -= Math.PI * 2; else if (b.tilt < -Math.PI) b.tilt += Math.PI * 2;
   const push = left && right ? THRUST.both : left || right ? THRUST.one : 0;
   b.vx += Math.sin(b.tilt) * push * DT;
   b.vy += (GRAVITY + wind - Math.cos(b.tilt) * push) * DT;

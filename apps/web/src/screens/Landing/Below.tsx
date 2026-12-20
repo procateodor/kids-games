@@ -122,8 +122,20 @@ interface LandingGame {
   facts: string[];
 }
 
-/** The games still to come, as two quiet cards with a friend waiting on each: the grid shows there is room for more. */
-const SOON: Array<{ who: CharacterId; pose: 'idle' | 'think' }> = [{ who: 'martinel', pose: 'think' }, { who: 'ilinca', pose: 'idle' }];
+/**
+ * The games still to come: one quiet card with a friend waiting on it, so the grid shows there is room for more. It
+ * takes whatever is left of the grid's last row (two columns on a tablet, three from a laptop up; the whole of a new
+ * row when the games fill theirs), so the grid ends on a full row however many games there are (D-153, D-154). Where
+ * it is wider than one column its picture stands beside its words. Full class names, so Tailwind sees them.
+ */
+const SOON_SPAN = {
+  sm: { 1: '', 2: 'sm:max-lg:col-span-2 sm:max-lg:[&>div]:flex-row sm:max-lg:[&>div>div:first-child]:h-auto sm:max-lg:[&>div>div:first-child]:min-h-36 sm:max-lg:[&>div>div:first-child]:w-2/5 sm:max-lg:[&>div>div:last-child]:justify-center' },
+  lg: {
+    1: '',
+    2: 'lg:col-span-2 lg:[&>div]:flex-row lg:[&>div>div:first-child]:h-auto lg:[&>div>div:first-child]:w-2/5 lg:[&>div>div:last-child]:justify-center',
+    3: 'lg:col-span-3 lg:[&>div]:flex-row lg:[&>div>div:first-child]:h-auto lg:[&>div>div:first-child]:min-h-36 lg:[&>div>div:first-child]:w-1/3 lg:[&>div>div:last-child]:justify-center',
+  },
+} as const;
 
 function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
@@ -141,11 +153,9 @@ function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
         <SectionHead id="games-title" eyebrow={t('welcome.gamesEyebrow')} title={t('welcome.gamesTitle')} lead={t('welcome.gamesLead')} />
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {games.map((g) => <li key={g.id} className="flex"><GameCard game={g} still={still} onOpen={onOpen} /></li>)}
-          {SOON.map((h, i) => (
-            <li key={h.who} className={cn('flex', i > 0 && 'max-sm:hidden')}>
-              <SoonCard who={h.who} pose={h.pose} title={t('welcome.soonTitle')} lead={t('welcome.soonLead')} />
-            </li>
-          ))}
+          <li className={cn('flex', SOON_SPAN.sm[(2 - (games.length % 2)) as 1 | 2], SOON_SPAN.lg[(3 - (games.length % 3)) as 1 | 2 | 3])}>
+            <SoonCard who="ilinca" pose="idle" title={t('welcome.soonTitle')} lead={t('welcome.soonLead')} />
+          </li>
         </ul>
         <div className="mt-10 flex justify-center">
           <Button asChild variant="secondary" size="lg" trailing={<ArrowRight />}><Link to={GAMES_PATH} onClick={onOpen}>{t('welcome.gamesAll')}</Link></Button>
@@ -341,7 +351,9 @@ function News() {
     setDone(true);
   };
   return (
-    <Card padding="lg" className="mt-10 grid items-center gap-6 md:grid-cols-[1fr_1.1fr] md:p-8" aria-labelledby="news-title" role="region">
+    // on the page itself, not in a card (product owner, D-155): on a phone a card was a second layer of padding round
+    // a field that already has its own edge
+    <div className="mt-12 grid items-center gap-6 md:grid-cols-[1fr_1.1fr] md:gap-10" aria-labelledby="news-title" role="region">
       <div>
         <p className="text-caption font-extrabold tracking-[0.12em] text-blue-800 uppercase dark:text-blue-300">{t('welcome.newsEyebrow')}</p>
         <h3 id="news-title" className="mt-1 text-2xl">{t('welcome.newsTitle')}</h3>
@@ -361,7 +373,7 @@ function News() {
           </Field>
         </form>
       )}
-    </Card>
+    </div>
   );
 }
 

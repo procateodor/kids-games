@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
-import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn } from '@poiana/ui';
+import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn , type CharacterId } from '@poiana/ui';
 import type { ShellStrings } from './strings';
 
 /**
@@ -65,7 +65,7 @@ export interface HudProps {
   onToggleSound(): void;
   pauseRef?: React.Ref<HTMLButtonElement>;
   /** Țup beside the goal: he hops each time `cheers` rises and celebrates once the level is won. */
-  buddy?: { cheers: number; won: boolean };
+  buddy?: { cheers: number; won: boolean; /** Who it is: Țup, unless the game is another friend's. */ who?: CharacterId };
   /** The row under the bar, kept for what only this game shows (Snake's combo and the powers in use), and its name. */
   extras?: ReactNode;
   extrasLabel?: string;
@@ -83,8 +83,9 @@ export interface HudProps {
 export function Hud({ t, title, progress, detail, chips, hearts, best, muted, still, canPause, onPause, onExit, onToggleSound, pauseRef, buddy, extras, extrasLabel, callout }: HudProps) {
   const rewards = useContext(HudRewards);
   return (
-    <div className="grid gap-2 px-3 pt-3 pb-2 sm:px-4">
-      <div className="flex items-center gap-2 sm:gap-3">
+    // a phone on its side has no height to spare: the band stands at the end of the bar's own line there (D-153)
+    <div className="grid gap-2 px-3 pt-3 pb-2 sm:px-4 short:flex short:items-center short:gap-3 short:pt-2 short:pb-1">
+      <div className="flex items-center gap-2 sm:gap-3 short:min-w-0 short:flex-1">
         <Button variant="ghost" size="icon" aria-label={canPause ? t.hud.pause : t.hud.exit} onClick={canPause ? onPause : onExit}
           className="shrink-0 text-muted-foreground hover:text-heading [&_svg]:stroke-[3]">
           <X aria-hidden />
@@ -105,7 +106,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           )}
         </div>
         {buddy && (
-          <Character who="tup" size={48} pose={buddy.won ? 'celebrate' : 'idle'} react={buddy.cheers} motion={!still} shadow={false}
+          <Character who={buddy.who ?? 'tup'} size={48} pose={buddy.won ? 'celebrate' : 'idle'} react={buddy.cheers} motion={!still} shadow={false}
             className="-my-2 shrink-0 max-md:hidden" />
         )}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -132,8 +133,9 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
       </div>
       {extras !== undefined && (
         // The band keeps its height whether or not anything is in it, so the board under it never moves. It is taller
-        // than its pills by their foot and the spring they pop in with, so none is cut; on a narrow screen it scrolls sideways.
-        <div className="-my-1 flex h-13 items-center gap-2 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        // than its pills by their foot and the spring they pop in with, and reaches past its own ends by as much (the
+        // first pill pops from the band's very edge, where a scrolling box would cut it, D-154); on a narrow screen it scrolls sideways.
+        <div className="-mx-2 -my-1.5 flex h-14 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] short:w-44 short:shrink-0 [&::-webkit-scrollbar]:hidden">
           <div className="flex shrink-0 items-center gap-2 empty:hidden" aria-label={extrasLabel} role="group">{extras}</div>
           {rewards}
           <div className="ml-auto flex shrink-0 items-center justify-end">{callout}</div>

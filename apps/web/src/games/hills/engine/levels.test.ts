@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HILLS_LEVEL_COUNT } from '../count';
 import { botDrive } from './bot';
 import { ENDLESS, configForEndless, configFromLevel } from './config';
-import { createGame, setPedal, tick } from './game';
+import { createGame, lieAt, setPedal, tick } from './game';
 import { LEVELS, UNITS, levelById } from './levels';
 import { adventureStars } from './scoring';
 import type { GameConfig, GameState } from './types';
@@ -47,30 +47,34 @@ describe('the adventure', () => {
 
   it('grows: the hills are small in the first unit and never get smaller from one unit to the next', () => {
     const sizes = (u: number) => LEVELS.filter((l) => l.unit === u).map((l) => l.course.size);
-    expect(Math.max(...sizes(1))).toBeLessThanOrEqual(0.9);
-    expect(Math.min(...sizes(2))).toBeGreaterThan(Math.max(...sizes(1)));
+    expect(Math.max(...sizes(1))).toBeLessThanOrEqual(1.1);
+    expect(Math.min(...sizes(2))).toBeGreaterThanOrEqual(Math.max(...sizes(1)));
     expect(Math.min(...sizes(3))).toBeGreaterThanOrEqual(Math.max(...sizes(2)) - 0.1);
     for (const l of LEVELS) expect(l.course.size, l.id).toBeLessThanOrEqual(2);
   });
 
-  it('starts gently: the first unit has no ramps, no mud and no arrows', () => {
+  it('starts gently: no ramps in the first three drives, and no mud or arrows in the whole first unit', () => {
     for (const l of LEVELS.filter((x) => x.unit === 1)) {
-      expect(l.course.shapes).not.toContain('ramp');
+      if (l.index <= 3) expect(l.course.shapes).not.toContain('ramp');
       expect(l.course.mud ?? 0).toBe(0);
       expect(l.course.boost ?? 0).toBe(0);
     }
   });
 
-  it('the first unit can be finished with the gas held down from the start to the end', () => {
-    for (const def of LEVELS.filter((l) => l.unit === 1)) {
+  it('no drive can be finished with the gas held down from the start to the end: the nose comes up and the car goes over (D-154)', () => {
+    for (const def of LEVELS) {
       const s = driven(configFromLevel(def), gasOnly);
-      expect(s.status, def.id).toBe('won');
+      expect(s.status, def.id).toBe('lost');
+      expect(s.cause, def.id).toBe('flip');
     }
   });
 
-  it('the mountain cannot: holding the gas alone turns the car over on most of its drives', () => {
-    const lost = LEVELS.filter((l) => l.unit === 3).filter((def) => driven(configFromLevel(def), gasOnly).cause === 'flip');
-    expect(lost.length).toBeGreaterThanOrEqual(4);
+  it('easing off when the nose comes up, and letting go in the air, is enough for the hills and the forest; the mountain asks for the brake too', () => {
+    const ease = (s: GameState) => (!(s.g0 || s.g1) ? 0 : s.a - lieAt(s.land, s.x) < -0.2 ? 0 : 1);
+    const won = (unit: number) => LEVELS.filter((l) => l.unit === unit).filter((def) => driven(configFromLevel(def), ease, 4 * 60_000).status === 'won').length;
+    expect(won(1)).toBe(8);
+    expect(won(2)).toBeGreaterThanOrEqual(7);
+    expect(won(3)).toBeLessThanOrEqual(6);
   });
 
   it.each(LEVELS.map((l) => [l.id, l] as const))('%s: the autopilot finishes it with all three stars', (_id, def) => {

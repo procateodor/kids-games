@@ -71,9 +71,10 @@ function HubCard({ game, locale, progress: p }: { game: GameMeta; locale: Locale
       href={gamePath(game.slug)}
       title={game.title[locale]}
       art={<game.Icon />}
-      tag={game.tag[locale]}
       progress={{ value: p.done, max: p.total, label: s.hub.levels(p.done, p.total) }}
       stats={[
+        // how many levels it has: a tile like the stars and the record (it was a line over the name, with „Fără sfârșit”, D-157)
+        { icon: <FinishIcon />, value: String(p.total), label: s.hub.levelCount(p.total) },
         { icon: <StarIcon />, value: `${p.stars}/${p.maxStars}`, label: s.hub.stars(p.stars, p.maxStars) },
         { icon: <TrophyIcon />, value: p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB'), label: s.hub.best(p.best) },
       ]}
@@ -87,8 +88,6 @@ interface GameCardProps {
   title: string;
   /** The game's icon (an app-style tile in itself). */
   art: ReactNode;
-  /** A short line over the name: what is inside. */
-  tag: string;
   progress: { value: number; max: number; label: string };
   /** Its numbers as tiles: a sign and the bare value shown, the whole sentence („17 din 72 stele”) read out. */
   stats: Array<{ icon: ReactNode; value: string; label: string }>;
@@ -96,16 +95,15 @@ interface GameCardProps {
 }
 
 /**
- * One game as a tile in three rows (many fit on the page): what is inside; its icon beside its name and the levels bar
- * ending in the finish; then its stars and record as two flat tiles (a large sign and the bare number, as the counters
+ * One game as a tile in two rows (many fit on the page): its icon beside its name and the levels bar ending in the
+ * finish; then how many levels it has, its stars and its record as flat tiles (a large sign and the bare number, as the counters
  * at the top of the page) with the way in at the end (a key named with the game, „Începe Șarpele”). The key keeps one
  * width whatever it says, so the rows above never move between „Începe” and „Continuă”; on a phone it takes the whole
  * row under the numbers.
  */
-function GameCard({ href, title, art, tag, progress, stats, cta }: GameCardProps) {
+function GameCard({ href, title, art, progress, stats, cta }: GameCardProps) {
   return (
     <article className="slab-border grid gap-3 rounded-2xl bg-card p-4 sm:px-5">
-      <p className="text-caption font-extrabold uppercase tracking-[0.08em] text-success-text">{tag}</p>
       <div className="flex items-center gap-3 sm:gap-4">
         <span aria-hidden className="grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>
         <div className="grid min-w-0 flex-1 gap-1.5">
@@ -115,7 +113,7 @@ function GameCard({ href, title, art, tag, progress, stats, cta }: GameCardProps
       </div>
       {/* the tiles and the key are one height and stand on one line (aligned by their tops: the key's foot is a margin) */}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <ul className="flex gap-2">
+        <ul className="flex flex-wrap gap-2">
           {stats.map((st) => (
             <li key={st.label} className="inline-flex h-12 items-center gap-2 rounded-xl bg-muted px-3 text-h3 font-black tabular-nums text-heading [&_svg]:size-7 [&_svg]:shrink-0">
               {st.icon}

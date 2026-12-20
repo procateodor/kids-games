@@ -156,6 +156,8 @@ export interface Body {
   vy: number;
   /** Radians from upright; positive leans to the right. */
   tilt: number;
+  /** How fast it is turning, radians a second. */
+  w: number;
 }
 
 export type Status = 'playing' | 'won' | 'lost';

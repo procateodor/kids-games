@@ -20,7 +20,7 @@ export interface HighwayStrings extends ShellStrings {
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
   combo: (m: number) => string;
-  lanes: { label: string; up: string; down: string };
+  lanes: { label: string; left: string; right: string };
   boardLabel: (p: { lane: number; lanes: number; score: number; goal: string | null; paused: boolean }) => string;
   announce: ShellStrings['announce'] & { power: (name: string) => string };
 }
@@ -47,8 +47,8 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     goalShort: (g) => ({ distance: 'Drum', carrots: 'Morcovi', pass: 'Depășiri', score: 'Puncte' })[g.kind],
     starCarrots: (n) => `Adună ${roCount(n, 'morcov', 'morcovi')}`,
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără nicio lovitură`,
-    controlsKeys: 'Săgeți sus și jos (sau W și S) ca să schimbi banda, Spațiu pentru pauză.',
-    controlsTouch: 'Atinge deasupra sau dedesubtul mașinii, glisează ori folosește butoanele.',
+    controlsKeys: 'Săgeți stânga și dreapta (sau A și D) ca să schimbi banda, Spațiu pentru pauză.',
+    controlsTouch: 'Atinge la stânga sau la dreapta mașinii, glisează ori folosește butoanele.',
     hud: { ...shell.ro.hud, carrots: 'Morcovi', powers: 'Puteri active' },
     lost: {
       traffic: { title: 'Bum! O mașină.', hint: 'Uită-te mai departe pe drum și schimbă banda din timp. Morcovii arată banda liberă.' },
@@ -63,7 +63,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     },
     shieldBroke: 'Scutul te-a salvat!',
     combo: (m) => `Combo x${m}`,
-    lanes: { label: 'Schimbă banda', up: 'O bandă mai sus', down: 'O bandă mai jos' },
+    lanes: { label: 'Schimbă banda', left: 'O bandă la stânga', right: 'O bandă la dreapta' },
     boardLabel: ({ lane, lanes, score, goal, paused }) =>
       `Drumul${paused ? ', în pauză' : ''}. Mașina este pe banda ${lane} din ${lanes}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
     announce: { ...shell.ro.announce, power: (name) => `Putere: ${name}.` },
@@ -87,8 +87,8 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     goalShort: (g) => ({ distance: 'Road', carrots: 'Carrots', pass: 'Overtakes', score: 'Points' })[g.kind],
     starCarrots: (n) => `Gather ${enCount(n, 'carrot', 'carrots')}`,
     starScore: (score) => `${enCount(score, 'point', 'points')} without a bump`,
-    controlsKeys: 'Up and down arrows (or W and S) to change lane, Space to pause.',
-    controlsTouch: 'Tap above or below the car, swipe, or use the buttons.',
+    controlsKeys: 'Left and right arrows (or A and D) to change lane, Space to pause.',
+    controlsTouch: 'Tap left or right of the car, swipe, or use the buttons.',
     hud: { ...shell.en.hud, carrots: 'Carrots', powers: 'Active power-ups' },
     lost: {
       traffic: { title: 'Bonk! A car.', hint: 'Look further down the road and change lane early. The carrots show the clear lane.' },
@@ -103,7 +103,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     },
     shieldBroke: 'The shield saved you!',
     combo: (m) => `Combo x${m}`,
-    lanes: { label: 'Change lane', up: 'One lane up', down: 'One lane down' },
+    lanes: { label: 'Change lane', left: 'One lane left', right: 'One lane right' },
     boardLabel: ({ lane, lanes, score, goal, paused }) =>
       `The road${paused ? ', paused' : ''}. The car is in lane ${lane} of ${lanes}. Score ${score}.${goal ? ` ${goal}` : ''}`,
     announce: { ...shell.en.announce, power: (name) => `Power-up: ${name}.` },

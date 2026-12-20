@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import { configFromLevel } from './config';
+import { BOOST, GATE_LEN, NOSE_MAX, PLAYER, POWER_MS, SAFE_MS, STEP_MS, createGame, openingAt, setThrust, tick } from './game';
+import { LEVELS } from './levels';
+import { adventureStars, goalProgress, outcomeOf } from './scoring';
+import type { GameConfig, GameState, JetEvent } from './types';
+
+const cfg = (over: Partial<GameConfig> = {}): GameConfig => ({ ...configFromLevel(LEVELS[0]!, 7), ...over });
+/** `n` steps with the thrusters as given; every event that came out. */
+function steps(s: GameState, n: number, left = false, right = false): JetEvent[] {
+  const all: JetEvent[] = [];
+  for (let i = 0; i < n; i++) { setThrust(s, left, right); all.push(...tick(s)); }
+  return all;
+}
+/** A game with nothing on the road, for the driving alone. */
+function empty(over: Partial<GameConfig> = {}): GameState {
+  const s = createGame(cfg({ goal: null, ...over }));
+  s.spawnDone = true;
+  return s;
+}
+
+describe('the two thrusters', () => {
+  it('the left one turns the nose to the right and the car goes that way; the right one the other way', () => {
+    const a = empty();
+    const y0 = a.y;
+    steps(a, 20, true, false);
+    expect(a.a).toBeGreaterThan(0.15);
+    expect(a.y).toBeGreaterThan(y0);
+    const b = empty();
+    steps(b, 20, false, true);
+    expect(b.a).toBeLessThan(-0.15);
+    expect(b.y).toBeLessThan(y0);
+  });
+
+  it('a thruster held keeps turning the car, as far as across the road; let go, it comes back to the road\'s line (D-154)', () => {
+    const s = empty({ width: 60 });
+    s.y = 5;
+    steps(s, 90, true, false);
+    expect(s.a).toBeCloseTo(NOSE_MAX, 5);
+    // pointing across the road it gets on along it far slower
+    const before = s.dist;
+    steps(s, 30, true, false);
+    expect(s.dist - before).toBeLessThan(s.speed * 0.5 * 0.62);
+    steps(s, 240);
+    expect(Math.abs(s.a)).toBeLessThan(0.05);
+  });
+
+  it('the other thruster straightens it sooner than letting go does', () => {
+    const a = empty({ width: 60 });
+    const b = empty({ width: 60 });
+    a.y = 5; b.y = 5;
+    steps(a, 16, true, false);
+    steps(b, 16, true, false);
+    steps(a, 10, false, true);
+    steps(b, 10);
+    expect(a.a).toBeLessThan(b.a);
+  });
+
+  it('both together push the car on, faster, without turning it', () => {
+    const plain = empty();
+    const both = empty();
+    steps(plain, 120);
+    steps(both, 120, true, true);
+    expect(both.a).toBe(0);
+    expect(both.y).toBeCloseTo(plain.y, 5);
+    expect(both.dist).toBeGreaterThan(plain.dist * 1.15);
+    expect(both.speed).toBeLessThanOrEqual(plain.cfg.speed.max * BOOST + 0.01);
+  });
+
+  it('a kerb sends the car back, turns its nose away and is counted; the car never leaves the road', () => {
+    const s = empty();
+    const ev = steps(s, 150, true, false);
+    expect(ev.some((e) => e.type === 'kerb')).toBe(true);
+    expect(s.kerbs).toBeGreaterThan(0);
+    expect(s.y).toBeLessThanOrEqual(s.cfg.width - PLAYER.wid / 2);
+    expect(s.status).toBe('playing');
+  });
+});
+
+describe('gates and rocks', () => {
+  /** A game with one gate ahead, open between `lo` and `hi`. */
+  const gated = (lo: number, hi: number): GameState => {
+    const s = empty();
+    s.gates.push({ id: 1, x: 6, mid: (lo + hi) / 2, open: hi - lo, amp: 0, rate: 0, phase: 0, lo, hi, passed: false });
+    return s;
+  };
+
+  it('through the opening: the gate is passed and scored', () => {
+    const s = gated(1.6, 3.4);
+    const ev = steps(s, 200);
+    expect(s.status).toBe('playing');
+    expect(s.passed).toBe(1);
+    expect(ev.some((e) => e.type === 'gate')).toBe(true);
+  });
+
+  it('into the barrier: the run is lost, with its cause', () => {
+    const s = gated(3.6, 4.9);
+    const ev = steps(s, 200);
+    expect(s.status).toBe('lost');
+    expect(s.cause).toBe('obstacle');
+    expect(ev.map((e) => e.type)).toEqual(expect.arrayContaining(['crash', 'lose']));
+  });
+
+  it('a shield takes one bump, then nothing can hit for a moment', () => {
+    const s = gated(3.6, 4.9);
+    s.power.shield = POWER_MS.shield;
+    const ev = steps(s, 200);
+    expect(s.status).toBe('playing');
+    expect(s.hurt).toBe(1);
+    expect(ev.some((e) => e.type === 'shieldBreak')).toBe(true);
+    expect(s.power.shield).toBe(0);
+    expect(SAFE_MS).toBeGreaterThan(500);
+  });
+
+  it('a rock in the way ends the run; a rock beside the car does not', () => {
+    const hit = empty();
+    hit.rocks.push({ id: 1, x: 5, y: hit.y, r: 0.4, passed: false });
+    steps(hit, 200);
+    expect(hit.status).toBe('lost');
+    const miss = empty();
+    miss.rocks.push({ id: 1, x: 5, y: miss.y + 1.4, r: 0.4, passed: false });
+    steps(miss, 200);
+    expect(miss.status).toBe('playing');
+  });
+
+  it('a sliding opening moves, stays its own width and keeps clear of the kerbs', () => {
+    const g = { id: 1, x: 10, mid: 3, open: 2, amp: 0.8, rate: 1.4, phase: 0, lo: 2, hi: 4, passed: false };
+    const seen = new Set<string>();
+    for (let t = 0; t < 6000; t += 250) {
+      const o = openingAt(g, t, 6);
+      expect(o.hi - o.lo).toBeCloseTo(2, 5);
+      expect(o.lo).toBeGreaterThanOrEqual(0.1 - 1e-9);
+      expect(o.hi).toBeLessThanOrEqual(5.9 + 1e-9);
+      seen.add(o.lo.toFixed(1));
+    }
+    expect(seen.size).toBeGreaterThan(4);
+    expect(GATE_LEN).toBeGreaterThan(0);
+  });
+});
+
+describe('strawberries, the goal and the report', () => {
+  it('a strawberry on the way is gathered; one after another raise the combo', () => {
+    const s = empty();
+    for (const x of [3, 5, 7]) s.items.push({ id: x, kind: 'berry', x, y: s.y, bornMs: 0 });
+    const ev = steps(s, 150).filter((e) => e.type === 'berry');
+    expect(s.berries).toBe(3);
+    expect(ev.map((e) => (e.type === 'berry' ? e.multiplier : 0))).toEqual([1, 2, 3]);
+    expect(s.score).toBe(10 + 20 + 30);
+  });
+
+  it('a distance goal is won at the line, with progress along the way', () => {
+    const s = createGame(cfg({ goal: { kind: 'distance', cells: 20 } }));
+    s.spawnDone = true;
+    steps(s, 60);
+    expect(goalProgress(s)!.value).toBeGreaterThan(0);
+    steps(s, 600);
+    expect(s.status).toBe('won');
+    expect(adventureStars(s)).toBeGreaterThanOrEqual(1);
+    const o = outcomeOf(s);
+    expect(o).toMatchObject({ mode: 'adventure', won: true, levelId: 'u1-1' });
+    expect(o.xp).toBeGreaterThan(0);
+  });
+
+  it('a time limit ends the run', () => {
+    const s = createGame(cfg({ goal: { kind: 'distance', cells: 9999 }, timeLimitMs: 1000 }));
+    s.spawnDone = true;
+    steps(s, 90);
+    expect(s.status).toBe('lost');
+    expect(s.cause).toBe('time');
+  });
+
+  it('is the same run for the same seed and the same hands', () => {
+    const run = () => {
+      const s = createGame(configFromLevel(LEVELS[9]!, 42));
+      for (let i = 0; i < 900 && s.status === 'playing'; i++) { setThrust(s, i % 50 < 14, i % 70 > 55); tick(s); }
+      return [s.dist, s.y, s.score, s.status, s.gates.length, s.timeMs / STEP_MS];
+    };
+    expect(run()).toEqual(run());
+  });
+});

@@ -1,6 +1,6 @@
 import { LEVELS, UNITS } from './levels';
 import { SNAKE_LEVEL_COUNT } from '../count';
-import { configFromLevel, spawnBody } from './config';
+import { configFromLevel, fitsBetterTransposed, spawnBody, transposeConfig } from './config';
 import { createGame, nextCell, queueTurn, tick } from './game';
 import { botDirection } from './bot';
 import { adventureStars } from './scoring';
@@ -149,5 +149,40 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, def) => {
     expect(def.speed.minMs).toBeGreaterThanOrEqual(70);
     expect(def.title.ro.length).toBeGreaterThan(2);
     expect(def.title.en.length).toBeGreaterThan(2);
+  });
+});
+
+describe('a board turned on its side (D-153)', () => {
+  test.each(LEVELS.map((l) => [l.id, l] as const))('%s: turning it twice gives it back, and the turned board is the same level', (_id, def) => {
+    const cfg = configFromLevel(def, 7);
+    const turned = transposeConfig(cfg);
+    expect(turned.w).toBe(cfg.h);
+    expect(turned.h).toBe(cfg.w);
+    expect(transposeConfig(turned)).toEqual(cfg);
+    // as many walls, portals in pairs that still point at each other, and every floor cell still within reach
+    expect(turned.walls.reduce((a, b) => a + b, 0)).toBe(cfg.walls.reduce((a, b) => a + b, 0));
+    turned.portal.forEach((to, c) => { if (to >= 0) expect(turned.portal[to]).toBe(c); });
+    expect(reachable(turned).reduce((a, b) => a + b, 0)).toBe(reachable(cfg).reduce((a, b) => a + b, 0));
+    // the snake starts with room ahead, as on the drawn board
+    expect(() => spawnBody(turned)).not.toThrow();
+  });
+
+  test('the bot finishes turned levels too', () => {
+    let wins = 0;
+    const some = LEVELS.filter((l) => l.index % 3 === 1);
+    for (const def of some) {
+      const s = createGame(transposeConfig(configFromLevel(def, 15838)));
+      for (let i = 0; i < 20000 && s.status === 'playing'; i++) { s.queue.length = 0; queueTurn(s, botDirection(s)); tick(s); }
+      if (s.status === 'won') wins++;
+    }
+    expect(wins).toBeGreaterThanOrEqual(some.length - 2);
+  });
+
+  test('a board is turned only where its cells gain a tenth or more', () => {
+    // 14 × 10 cells: a tall phone under its keys gains, a wide screen and a near-square box do not
+    expect(fitsBetterTransposed(14, 10, 375, 472)).toBe(true);
+    expect(fitsBetterTransposed(14, 10, 1200, 700)).toBe(false);
+    expect(fitsBetterTransposed(14, 10, 320, 280)).toBe(false);
+    expect(fitsBetterTransposed(14, 10, 0, 0)).toBe(false);
   });
 });

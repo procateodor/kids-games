@@ -50,7 +50,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
 
 export const LEVELS: readonly LevelDef[] = [
   ...unit(1, [
-    { title: { ro: 'Pornim!', en: 'Off We Go!' }, tip: { ro: 'Schimbă banda cu săgețile sus și jos, ca să ocolești mașinile.', en: 'Change lane with the up and down arrows to steer round the cars.' },
+    { title: { ro: 'Pornim!', en: 'Off We Go!' }, tip: { ro: 'Schimbă banda la stânga sau la dreapta, ca să ocolești mașinile.', en: 'Change lane to the left or to the right to steer round the cars.' },
       goal: { kind: 'distance', cells: 120 }, speed: [4.5, 5], traffic: { gap: 10, block: [1, 1] }, carrots: 0.8, par: [100, 6] },
     { title: { ro: 'Morcovi', en: 'Carrots' }, tip: { ro: 'Morcovii îți arată drumul liber. Adună-i unul după altul pentru puncte mai multe.', en: 'The carrots show the clear way. Gather them one after another for more points.' },
       goal: { kind: 'carrots', count: 12 }, speed: [5, 5.5], traffic: { gap: 9.5, block: [1, 1] }, carrots: 0.85, par: [140, 12] },

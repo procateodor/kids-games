@@ -9,7 +9,7 @@ export interface GamesStrings {
   /** The hub (`/jocuri`): every game as a card. */
   hub: {
     lead: string; gamesLabel: string; start: string; continue: string;
-    levels: (done: number, total: number) => string; stars: (n: number, max: number) => string; best: (n: number) => string;
+    levels: (done: number, total: number) => string; levelCount: (n: number) => string; stars: (n: number, max: number) => string; best: (n: number) => string;
     soonTitle: string; soonLead: string;
   };
   /** The hub's filters: the age and the domain. */
@@ -67,6 +67,7 @@ const ro: GamesStrings = {
     start: 'Începe',
     continue: 'Continuă',
     levels: (d, t) => `${d} din ${roCount(t, 'nivel', 'niveluri')}`,
+    levelCount: (n) => roCount(n, 'nivel', 'niveluri'),
     stars: (n, m) => `${n} din ${m} stele`,
     best: (n) => `Record: ${n.toLocaleString('ro-RO')}`,
     soonTitle: 'Mai multe, în curând',
@@ -180,6 +181,7 @@ const en: GamesStrings = {
     start: 'Start',
     continue: 'Continue',
     levels: (d, t) => `${d} of ${t} levels`,
+    levelCount: (n) => `${n} ${n === 1 ? 'level' : 'levels'}`,
     stars: (n, m) => `${n} of ${m} stars`,
     best: (n) => `Best: ${n.toLocaleString('en-GB')}`,
     soonTitle: 'More on the way',
