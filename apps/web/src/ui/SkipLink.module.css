@@ -1,6 +1,7 @@
-/* The skip link (the landing's): hidden above the top edge until focused, then a pill at the top left, clear of a notch. */
+/* The skip link (the landing's): clipped to nothing until focused, then a pill at the top left, clear of a notch. It
+   is not parked above the top edge: a fast scroll to the top stretches the page there and it showed (D-147). */
 .skip { position: absolute; z-index: 10; left: max(var(--space-4), env(safe-area-inset-left)); top: max(var(--space-3), env(safe-area-inset-top));
   padding: var(--space-3) var(--space-5); border-radius: var(--r-pill); background: var(--surface-card); color: var(--text-primary);
-  font: var(--type-label); text-decoration: none; box-shadow: var(--shadow-2); translate: 0 -200%; }
-.skip:focus { translate: none; }
+  font: var(--type-label); text-decoration: none; box-shadow: var(--shadow-2); }
+.skip:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; box-shadow: none; }
 :global(html[data-theme='contrast']) .skip { border: 2px solid var(--border-strong); }

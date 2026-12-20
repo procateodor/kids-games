@@ -93,7 +93,9 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
       </section>
       <div className="grid gap-12">
         {/* pinned over the levels while they scroll, across the whole column; it shows the unit under it */}
-        <div ref={banner} className="sticky top-16 z-20 before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-background lg:top-4">
+        {/* on a phone and a tablet it is a band of the page's own colour from edge to edge, right under the counters, so
+            no level shows beside it or over it; on a laptop it floats, with a strip over it hiding what scrolls past */}
+        <div ref={banner} className="sticky top-16 z-20 max-lg:-mx-4 max-lg:bg-background max-lg:px-4 max-lg:pt-2 max-lg:pb-3 sm:max-lg:-mx-5 sm:max-lg:px-5 lg:top-4 lg:before:absolute lg:before:inset-x-0 lg:before:-top-6 lg:before:h-6 lg:before:bg-background">
         <UnitBanner
           compact
           bright
@@ -101,7 +103,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
           title={shown.title[locale]}
           tone={shown.tone}
           leading={(
-            <Link to={GAMES_PATH} aria-label={s.game.back} className="relative grid shrink-0 place-items-center rounded-md opacity-80 transition-opacity before:absolute before:-inset-2.5 hover:opacity-100 [&_svg]:size-5 [&_svg]:stroke-[3]">
+            <Link to={GAMES_PATH} aria-label={s.game.back} className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-black/10 transition-colors hover:bg-black/20 [&_svg]:size-6 [&_svg]:stroke-[3]">
               <ArrowLeft aria-hidden />
             </Link>
           )}
@@ -120,6 +122,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
             {u.friends.map((f, i) => <PathFriend key={f.who} {...f} {...FRIEND_SPOTS[i]!} open={open} still={still} />)}
             <LearningPath
               header="divider"
+              trail
               unit={{ eyebrow: s.unit(u.unit), title: u.title[locale], tone: u.tone }}
               items={items}
               labels={s.path}
@@ -139,7 +142,8 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
   );
 }
 
-/** A round key pinned at the bottom right of the column, once the page has scrolled well down: back to the top. */
+/** A round key pinned at the bottom right of the column, once the page has scrolled well down: back to the top. On a
+ *  phone and a tablet it stands clear of the tabs at the bottom (and of the home bar under them). */
 function BackToTop({ label, still }: { label: string; still: boolean }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -149,7 +153,7 @@ function BackToTop({ label, still }: { label: string; still: boolean }) {
     return () => window.removeEventListener('scroll', read);
   }, []);
   return (
-    <div className={cn('sticky bottom-24 z-20 justify-self-end transition-opacity duration-200 lg:bottom-6', shown ? 'opacity-100' : 'pointer-events-none opacity-0')}>
+    <div className={cn('sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 justify-self-end transition-opacity duration-200 lg:bottom-6', shown ? 'opacity-100' : 'pointer-events-none opacity-0')}>
       <Button variant="quiet" size="icon" aria-label={label} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true}
         onClick={() => window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })}>
         <ArrowUp aria-hidden />
@@ -211,12 +215,19 @@ function UnitGuide({ open, onOpenChange, title, unit, levels, locale }: {
   );
 }
 
-/** One number of the progress: its icon and name over the value. */
+/**
+ * One number of the progress as a flat tile: its sign at the left, the value over its name (on a phone the three stand
+ * one under another). The name and the value stay direct children of the tile, as a definition list asks; the name's
+ * box is taken out of the layout (`contents`) so its sign and its words can sit in the tile's own grid.
+ */
 function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="slab-border grid gap-1 rounded-2xl bg-card p-3 sm:flex sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3">
-      <dt className="flex items-center gap-2 text-small font-extrabold max-sm:flex-col max-sm:items-start max-sm:gap-1 text-muted-foreground [&_svg]:size-6 [&_svg]:shrink-0">{icon}{label}</dt>
-      <dd className="text-h3 font-black tabular-nums text-heading">{value}</dd>
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-2xl bg-muted px-4 py-3 max-sm:grid-cols-1 max-sm:gap-y-1 max-sm:px-3">
+      <dt className="contents">
+        <span aria-hidden className="col-start-1 row-span-2 row-start-1 max-sm:row-span-1 [&_svg]:size-8 [&_svg]:shrink-0 max-sm:[&_svg]:size-7">{icon}</span>
+        <span className="col-start-2 row-start-2 truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:col-start-1 max-sm:row-start-3">{label}</span>
+      </dt>
+      <dd className="col-start-2 row-start-1 self-end text-h3 leading-none font-black tabular-nums text-heading max-sm:col-start-1 max-sm:row-start-2">{value}</dd>
     </div>
   );
 }

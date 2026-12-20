@@ -70,7 +70,7 @@ function HubCard({ game, locale, progress: p }: { game: GameMeta; locale: Locale
     <GameCard
       href={gamePath(game.slug)}
       title={game.title[locale]}
-      art={<game.Icon className="size-20" />}
+      art={<game.Icon />}
       tag={game.tag[locale]}
       progress={{ value: p.done, max: p.total, label: s.hub.levels(p.done, p.total) }}
       facts={[
@@ -95,27 +95,32 @@ interface GameCardProps {
 }
 
 /**
- * One game as a compact tile (many fit on the page): its icon on a soft tile of its colour, what is inside, the name,
- * the levels bar ending in the finish, its stars and record, and the way in (a key named with the game, „Începe
- * Șarpele”), beside them from a small tablet up, under them on a phone.
+ * One game as a tile in three rows (many fit on the page): what is inside; its icon beside its name and the levels bar
+ * ending in the finish; then its stars and record with the way in at the end (a key named with the game, „Începe
+ * Șarpele”). The key keeps one width whatever it says, so the rows above never move between „Începe” and „Continuă”;
+ * on a phone it takes the whole row under the numbers.
  */
 function GameCard({ href, title, art, tag, progress, facts, cta }: GameCardProps) {
   return (
-    <article className="slab-border flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-card p-4">
-      <span aria-hidden className="grid size-20 shrink-0 place-items-center">{art}</span>
-      <div className="grid min-w-0 flex-1 basis-48 gap-1.5">
-        <p className="text-caption font-extrabold uppercase tracking-[0.08em] text-success-text">{tag}</p>
-        <h2 className="text-h3 font-black text-heading">{title}</h2>
-        <GoalBar value={progress.value} max={progress.max} tone="green" label={progress.label} end={<FinishIcon fit className="h-9 w-8" />} />
-        <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-small font-extrabold text-muted-foreground">
+    <article className="slab-border grid gap-3 rounded-2xl bg-card p-4 sm:px-5">
+      <p className="text-caption font-extrabold uppercase tracking-[0.08em] text-success-text">{tag}</p>
+      <div className="flex items-center gap-3 sm:gap-4">
+        <span aria-hidden className="grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>
+        <div className="grid min-w-0 flex-1 gap-1.5">
+          <h2 className="truncate text-h3 font-black text-heading">{title}</h2>
+          <GoalBar value={progress.value} max={progress.max} tone="green" label={progress.label} end={<FinishIcon fit className="h-9 w-8" />} />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <ul className="flex flex-wrap gap-x-4 gap-y-0.5 text-small font-extrabold text-muted-foreground">
           {facts.map((f) => (
             <li key={f.text} className="inline-flex items-center gap-1 [&_svg]:size-4">{f.icon}{f.text}</li>
           ))}
         </ul>
+        <Button asChild className="min-w-40 max-sm:w-full">
+          <Link to={href} aria-label={`${cta} ${title}`}>{cta}<ArrowRight aria-hidden /></Link>
+        </Button>
       </div>
-      <Button asChild className="max-sm:w-full">
-        <Link to={href} aria-label={`${cta} ${title}`}>{cta}<ArrowRight aria-hidden /></Link>
-      </Button>
     </article>
   );
 }

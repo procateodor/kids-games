@@ -81,7 +81,6 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const auto = useRef(autopilot);
   auto.current = autopilot;
   const { sound, muted, toggleSound } = useGameSound((volume) => new HillsSound(volume));
-  const comboShown = useRef(0);
   // when the bar and the land's description were last refreshed (the loop refreshes them now and then, not every frame)
   const lastHud = useRef(0);
   const lastLabel = useRef(0);
@@ -119,7 +118,6 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const s = createGame(cfg);
     run.current = { s, ...newClock(), done: false };
     renderer.current?.setConfig(cfg);
-    comboShown.current = 0;
     setHud(readHud(s));
     setBoardLabel(describe(s));
     setOutcome(null);
@@ -158,8 +156,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           sound.acorn(e.multiplier);
           // every acorn is a right answer: Țup hops
           setCheers((n) => n + 1);
-          // a callout each time the combo climbs to a new step (x3, x4, x5), not on every catch
-          if (e.multiplier >= 3 && e.multiplier > comboShown.current) { comboShown.current = e.multiplier; shout(t.combo(e.multiplier), 'gold'); }
+          // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
           break;
         case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
         case 'shieldBreak': sound.shield(); shout(t.shieldBroke, 'info'); say(t.shieldBroke, true); break;
@@ -170,7 +167,6 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           // where jumps are the goal each one is called out; elsewhere the number that rises says it
           if (countsJumps) { shout(t.jump, 'gold'); say(t.announce.progress(s.score, goalLine(s))); }
           break;
-        case 'comboEnd': comboShown.current = 0; break;
         case 'crash': sound.crash(); break;
         case 'win': sound.win(); setWon(true); break;
         case 'lose': if (e.cause === 'time') sound.lose(); break;
@@ -348,10 +344,10 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
       hud={(
         <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
-          onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }} />
+          onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }}
+          callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}>
       {coarse && canPause && <Pedals t={t} held={down} onHold={hold} />}
-      {callout && phase === 'playing' && <Callout {...callout} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}

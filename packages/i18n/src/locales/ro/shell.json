@@ -17,13 +17,21 @@
     "ready": "Disponibil offline ✓",
     "readyToast": "Gata! Poiana merge acum și fără internet.",
     "unavailable": "Acest browser nu poate salva jocurile pentru offline.",
-    "readyWords": "Disponibil offline"
+    "readyWords": "Disponibil offline",
+    "group": "Offline și actualizări",
+    "statusReady": "Poiana merge și fără internet.",
+    "statusPreparing": "Se pregătește pentru offline…"
   },
   "update": {
     "available": "Este disponibilă o versiune nouă.",
     "apply": "Actualizează",
     "later": "Mai târziu",
-    "required": "Această versiune a aplicației este prea veche pentru cont. Actualizează pentru a păstra progresul."
+    "required": "Această versiune a aplicației este prea veche pentru cont. Actualizează pentru a păstra progresul.",
+    "check": "Caută actualizări",
+    "checking": "Se caută…",
+    "latest": "Ai cea mai nouă versiune.",
+    "downloading": "Se descarcă versiunea nouă…",
+    "failed": "Nu am putut căuta acum. Verificați internetul."
   },
   "boot": {
     "loading": "Se încarcă poiana…"

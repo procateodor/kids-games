@@ -63,7 +63,7 @@ test('switching to English changes every string and <html lang>, and survives a 
 test('the header and the settings sheet apply changes at once; dark theme passes axe', async ({ page }) => {
   await returningVisit(page); // the offline notice would slide in at no fixed moment, maybe mid-scan
   await page.goto('/jocuri');
-  // the look is in the bar (D-127); the sheet holds „Mod clasă” (D-128), sound, hints and motion
+  // the look is in the bar (D-127); the sheet holds „Mod clasă” (D-128), sound, offline and updates
   await page.getByRole('button', { name: 'Întunecat' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   // the settings are one panel (D-132): every setting is in it at once, in groups, nothing nested
@@ -71,9 +71,11 @@ test('the header and the settings sheet apply changes at once; dark theme passes
   const sheet = page.getByRole('dialog', { name: 'Setări' });
   await sheet.getByRole('switch', { name: /Mod clasă/ }).click();
   await expect(page.locator('html')).toHaveAttribute('data-classroom', 'true');
-  const slow = sheet.getByRole('switch', { name: 'Animații mai lente' });
-  await slow.click();
-  await expect(slow).toHaveAttribute('aria-checked', 'true');
+  // offline and updates live here (D-147; the bar's chip before): the state in words, and a key that looks for a newer version
+  await expect(sheet.getByTestId('offline-status')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Caută actualizări' })).toBeVisible();
+  // the help-and-motion group is gone (D-147): motion follows the system
+  await expect(sheet.getByRole('switch', { name: 'Animații mai lente' })).toHaveCount(0);
   // a volume is three steps side by side; the test starts silent, so they wait greyed out until the sound is on
   const sound = sheet.getByRole('switch', { name: 'Sunet', exact: true });
   const quiet = sheet.getByRole('radiogroup', { name: 'Volum efecte' }).getByRole('radio', { name: 'Încet' });

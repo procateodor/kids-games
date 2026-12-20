@@ -344,7 +344,7 @@ function News() {
         <form noValidate onSubmit={submit}>
           {/* the key stays off until the address is whole (as before D-127); the error shows once the field is left */}
           <Field label={t('welcome.newsEmail')} error={invalid ? t('welcome.newsInvalid') : undefined} reserveMessage>
-            <ActionInput size="lg" type="email" name="email" autoComplete="email" maxLength={254} required placeholder={t('welcome.newsPlaceholder')}
+            <ActionInput size="lg" stackBelow="lg" type="email" name="email" autoComplete="email" maxLength={254} required placeholder={t('welcome.newsPlaceholder')}
               leading={<Mail />} value={address}
               onChange={(e) => { setAddress(e.target.value); if (invalid && EMAIL.test(e.target.value.trim())) setInvalid(false); }}
               onBlur={() => setInvalid(address.trim() !== '' && !valid)}

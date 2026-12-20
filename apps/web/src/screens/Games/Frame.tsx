@@ -51,7 +51,7 @@ function useStickyTop(ref: RefObject<HTMLElement | null>): number {
 /**
  * The frame of every games page (D-128), as Duolingo frames its own: the landing's bar (its tabs: the games, the league,
  * the quests; on a phone and a tablet the same tabs sit at the bottom), the page, and the right-hand panel: the four
- * counters (pinned under the bar on a phone), the page's own card if it has one, and short cards for the other tabs.
+ * counters (pinned under the bar on a phone: a flat band 64 px tall, so what pins under it starts right at its edge), the page's own card if it has one, and short cards for the other tabs.
  */
 export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, children }: FrameProps) {
   const { t } = useTranslation('shell');
@@ -62,8 +62,8 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
       <SkipLink target={titleId}>{t('welcome.skip')}</SkipLink>
       <Bar still={still} />
       <StatsRow data={data} now={now} locale={locale}
-        className="sticky top-0 z-20 border-b border-border bg-background/95 px-4 py-2 backdrop-blur lg:hidden" />
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-28 pt-6 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
+        className="sticky top-0 z-20 h-16 border-b border-border bg-background px-4 sm:px-5 lg:hidden" />
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
         <main className="grid min-w-0 content-start gap-8">{children}</main>
         {/* from a laptop up the right column stays in view while the page scrolls (D-133, D-135): pinned by its top when
             it fits the screen, by its bottom when it is taller (it scrolls with the page until its last card is in view) */}

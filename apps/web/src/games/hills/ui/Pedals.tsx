@@ -1,12 +1,13 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
+import { PAD_KEY } from '../../kit/TouchPad';
 import type { HillsStrings } from '../strings';
 
 export type Pedal = 'gas' | 'brake';
 
 /**
- * The on-screen pedals for touch screens: a big library key (56 px) in each lower corner of the board, one under each
+ * The on-screen pedals for touch screens: a big key (64 px, 72 on a tablet) in each lower corner of the board, one under each
  * thumb: the brake on the left, the gas on the right. A pedal works for as long as it is held. With a keyboard, Space
  * or Enter on a focused key holds it the same way.
  */
@@ -24,7 +25,7 @@ export function Pedals({ t, held, onHold, className }: { t: HillsStrings; held: 
     const Icon = pedal === 'gas' ? ChevronsRight : ChevronsLeft;
     return (
       <Button type="button" variant="neutral" size="icon-lg" aria-label={t.pedals[pedal]} aria-pressed={on} data-pedal={pedal}
-        className={cn('pointer-events-auto touch-none opacity-90 [&_svg]:stroke-[2.5]', on && (pedal === 'gas' ? 'text-green-600' : 'text-red-500'))}
+        className={cn(PAD_KEY, 'pointer-events-auto touch-none opacity-90', on && (pedal === 'gas' ? 'text-green-600' : 'text-red-500'))}
         onPointerDown={down} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={keyDown} onKeyUp={keyUp} onBlur={up}
         onContextMenu={(e) => e.preventDefault()}>
         <Icon aria-hidden />

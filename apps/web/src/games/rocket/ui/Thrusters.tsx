@@ -1,12 +1,13 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { Flame } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
+import { PAD_KEY } from '../../kit/TouchPad';
 import type { RocketStrings } from '../strings';
 
 export type Side = 'left' | 'right';
 
 /**
- * The on-screen thrusters for touch screens: a big library key (56 px) in each lower corner of the sky, one under
+ * The on-screen thrusters for touch screens: a big key (64 px, 72 on a tablet) in each lower corner of the sky, one under
  * each thumb. A key fires for as long as it is held, and each has its own finger, so both can be held at once. With a
  * keyboard, Space or Enter on a focused key holds it the same way.
  */
@@ -22,7 +23,7 @@ export function Thrusters({ t, firing, onHold, className }: { t: RocketStrings; 
     const keyUp = (e: KeyboardEvent<HTMLButtonElement>) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onHold(side, false); } };
     return (
       <Button type="button" variant="neutral" size="icon-lg" aria-label={t.thrusters[side]} aria-pressed={firing[side]} data-thruster={side}
-        className={cn('pointer-events-auto touch-none opacity-90 [&_svg]:stroke-[2.5]', firing[side] && 'text-orange-500')}
+        className={cn(PAD_KEY, 'pointer-events-auto touch-none opacity-90', firing[side] && 'text-orange-500')}
         onPointerDown={down} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={keyDown} onKeyUp={keyUp} onBlur={up}
         onContextMenu={(e) => e.preventDefault()}>
         <Flame aria-hidden />

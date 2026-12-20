@@ -12,4 +12,5 @@ export * from './useCoarsePointer';
 export * from './Hud';
 export * from './Overlays';
 export * from './GameStage';
+export * from './TouchPad';
 export * from './run';

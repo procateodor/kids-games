@@ -15,7 +15,7 @@ import { useLocale } from '@/platform/i18n/useLocale';
 import { GAMES } from '@/games/registry';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { SkipLink } from '@/ui/SkipLink';
-import { OfflineBadge } from '@/ui/OfflineBadge';
+import { useOfflineStore } from '@/platform/offline/sw-register';
 import { SyncBadgeSlot } from '@/ui/SyncBadgeSlot';
 import { openCommands } from '@/ui/commands/CommandHost';
 import { Logo } from './Logo';
@@ -123,7 +123,7 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
           </nav>
         </div>
         <div className="ml-auto flex items-center gap-2" data-og-hide="keep">
-          <OfflineBadge />
+          <OfflineStatus />
           <SyncBadgeSlot />
           <SearchField />
           <SegmentedControl size="sm" value={picked} onValueChange={chooseLocale} aria-label={t('common:language.label')}>
@@ -141,6 +141,17 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
       </div>
     </header>
   );
+}
+
+/**
+ * Whether the games are saved for offline, said to a screen reader only: what it shows lives in Settings now (D-147),
+ * so the bar keeps room on a phone.
+ */
+function OfflineStatus() {
+  const { t } = useTranslation('shell');
+  const state = useOfflineStore((s) => s.state);
+  if (state !== 'preparing' && state !== 'ready') return null;
+  return <span className="sr-only" data-state={state} data-testid="offline-badge" role="status">{state === 'ready' ? t('offline.readyWords') : t('offline.preparing')}</span>;
 }
 
 /**
@@ -188,7 +199,8 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
     <section aria-labelledby="welcome-title" className="relative">
       <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pt-6 pb-14 md:pt-10 lg:grid-cols-[1.25fr_1fr] lg:gap-12 lg:pt-20 lg:pb-28 xl:pt-24 xl:pb-32">
         <Glade still={still} />
-        <div className="flex min-w-0 flex-col items-start gap-5 lg:-order-1">
+        {/* beside the picture on a laptop, the words start at the left; under it on a phone and a tablet, they are centred */}
+        <div className="flex min-w-0 flex-col items-start gap-5 max-lg:items-center max-lg:text-center lg:-order-1">
           <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-caption font-extrabold tracking-[0.08em] text-brand-800 uppercase dark:bg-night-700 dark:text-brand-300">
             <Sparkles className="size-4 shrink-0" aria-hidden />{keepAges(t('welcome.eyebrow'))}
           </p>
@@ -196,11 +208,11 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
           <p className="max-w-[36ch] text-lg text-muted-foreground sm:text-xl">{t('welcome.lead')}</p>
           {/* the main key and the grown-ups' quiet key on one line (a short label, so both fit beside the picture); stacked,
               full width, on a phone, and wrapping rather than overlapping wherever the column is narrower */}
-          <div className="flex w-full flex-col gap-3 pt-1 sm:w-auto sm:flex-row sm:flex-wrap" data-og-hide="drop">
+          <div className="flex w-full flex-col gap-3 pt-1 max-lg:justify-center sm:w-auto sm:flex-row sm:flex-wrap" data-og-hide="drop">
             <Button size="lg" leading={<Play />} className="w-full sm:w-auto" onClick={onEnter}>{t('welcome.enter')}</Button>
             <Button asChild size="lg" variant="quiet" trailing={<ArrowDown />} className="w-full sm:w-auto"><a href="#adulti" onClick={glideTo}>{t('welcome.adultsShort')}</a></Button>
           </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-small font-bold text-muted-foreground">
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-small font-bold text-muted-foreground max-lg:justify-center">
             {facts.map(([icon, text]) => (
               <li key={text} className="inline-flex items-center gap-1.5 [&_svg]:size-4 [&_svg]:text-brand-600 dark:[&_svg]:text-brand-300">{icon}{text}</li>
             ))}

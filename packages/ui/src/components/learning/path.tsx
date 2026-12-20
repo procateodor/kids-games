@@ -201,7 +201,7 @@ export interface UnitBannerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   guidebookLabel?: string;
   /**
    * The pinned header of a page with several units (Duolingo's): smaller, its title not a heading (each unit names
-   * itself on the path, `header="divider"`), and `leading` before the words (a way back).
+   * itself on the path, `header="divider"`), and `leading` at its left end, before both lines of words (a way back).
    */
   compact?: boolean;
   leading?: React.ReactNode;
@@ -215,14 +215,15 @@ export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guideb
   return (
     <header data-slot="unit-banner" data-bright-surface={bright ? '' : undefined}
       className={cn('mb-1 flex items-center justify-between gap-4', compact ? 'rounded-3xl p-4' : 'rounded-2xl px-5 py-4', bright ? TONE_KEY_SURFACE[tone] : TONE_SURFACE[tone], className)} {...props}>
-      <div className="grid min-w-0 justify-items-start gap-1">
-        <div className="flex min-w-0 items-center gap-1.5">
-          {leading}
+      {/* the way back (or any `leading`) stands before the words, beside both lines */}
+      <div className="flex min-w-0 items-center gap-3">
+        {leading}
+        <div className="grid min-w-0 justify-items-start gap-0.5">
           {/* on the keys' bright colour the eyebrow is plain light words (as Duolingo's); elsewhere it sits on a darker chip */}
-          <p className={cn('text-caption font-extrabold uppercase tracking-[0.08em]',
+          <p className={cn('max-w-full truncate text-caption font-extrabold uppercase tracking-[0.08em]',
             bright ? 'opacity-80' : cn('rounded-full px-2.5 py-0.5', tone === 'gold' ? 'bg-white/45' : 'bg-black/25'))}>{eyebrow}</p>
+          <Title className={cn('max-w-full truncate font-black text-current', compact ? 'text-h3' : 'text-h2')}>{title}</Title>
         </div>
-        <Title className={cn('font-black text-current', compact ? 'text-h3' : 'text-h2')}>{title}</Title>
       </div>
       {onGuidebook && (
         <button
@@ -317,6 +318,39 @@ export interface LearningPathProps extends React.HTMLAttributes<HTMLDivElement> 
    * that pins one header showing the unit in view (Duolingo's).
    */
   header?: 'banner' | 'divider';
+  /** Joins the levels with a soft track behind them (the landing's picture of a path), measured from where they really are. */
+  trail?: boolean;
+}
+
+/** An S-shaped stretch of track from one level's middle to the next. */
+const stretch = (a: { x: number; y: number }, z: { x: number; y: number }) => {
+  const h = (z.y - a.y) * 0.55;
+  return `M${a.x} ${a.y} C${a.x} ${a.y + h} ${z.x} ${z.y - h} ${z.x} ${z.y}`;
+};
+
+/** The track behind a path's levels: one stretch between each two, redrawn whenever the list changes size. */
+function PathTrail({ list, count }: { list: React.RefObject<HTMLOListElement | null>; count: number }) {
+  const [centres, setCentres] = React.useState<Array<{ x: number; y: number }>>([]);
+  React.useLayoutEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const measure = () => {
+      const o = el.getBoundingClientRect();
+      setCentres([...el.querySelectorAll('[data-path-id] [data-slot=path-node]')].map((n) => {
+        const r = n.getBoundingClientRect();
+        return { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top };
+      }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [list, count]);
+  return (
+    <svg aria-hidden focusable="false" className="pointer-events-none absolute inset-0 -z-10 size-full overflow-visible">
+      {centres.slice(1).map((z, i) => <path key={i} d={stretch(centres[i]!, z)} fill="none" strokeWidth="14" strokeLinecap="round" className="stroke-track" />)}
+    </svg>
+  );
 }
 
 /** The level card's colour (D-128): the unit's bright colour, as its keys and header (the owner's choice over AA, `data-bright-surface`). */
@@ -331,8 +365,9 @@ const ZIGZAG = [0, 44, 70, 44, 0, -44, -70, -44];
  * The learning path: the unit banner, then a zig-zag column of nodes. Tapping a node opens its popover (title,
  * "Nivelul 3 din 5", START); the current node bounces under its START bubble.
  */
-export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i, n) => `Nivelul ${i} din ${n}`, labels = RO_PATH_LABELS, bannerClassName, header = 'banner', className, ...props }: LearningPathProps) {
+export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i, n) => `Nivelul ${i} din ${n}`, labels = RO_PATH_LABELS, bannerClassName, header = 'banner', trail = false, className, ...props }: LearningPathProps) {
   const tone = unit.tone ?? 'brand';
+  const list = React.useRef<HTMLOListElement>(null);
   const [open, setOpen] = React.useState<string | null>(null);
   const lessons = items.filter((it) => (it.kind ?? 'lesson') !== 'chest');
   return (
@@ -346,7 +381,8 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
       ) : (
         <UnitBanner eyebrow={unit.eyebrow} title={unit.title} tone={tone} onGuidebook={onGuidebook} className={bannerClassName} />
       )}
-      <ol className="grid justify-items-center gap-5 pb-6">
+      <div className="relative isolate">
+      <ol ref={list} className="grid justify-items-center gap-5 pb-6">
         {items.map((it, i) => {
           const kind = it.kind ?? 'lesson';
           const index = lessons.indexOf(it) + 1;
@@ -388,6 +424,9 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
           );
         })}
       </ol>
+      {/* after the list in the tree (its ref is set by the time the track measures it), behind it on the screen */}
+      {trail && <PathTrail list={list} count={items.length} />}
+      </div>
     </div>
   );
 }

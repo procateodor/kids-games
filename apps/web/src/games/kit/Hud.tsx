@@ -25,15 +25,17 @@ export interface HudChip {
   role?: 'timer';
   /** What a screen reader says in place of the sign and the number. */
   ariaLabel?: string;
+  /** How many digits the value keeps room for, so the chip (and the goal's bar beside it) does not move as it grows. */
+  digits?: number;
 }
 
 /** The seconds left on a timed level: a clock, red in the last ten seconds. */
 export const timeChip = (t: ShellStrings, timeLeft: number): HudChip => ({
-  id: 'time', icon: <Timer aria-hidden className="size-5!" />, value: timeLeft, tone: timeLeft <= 10 ? 'alert' : 'plain', role: 'timer',
+  id: 'time', icon: <Timer aria-hidden className="size-5!" />, value: timeLeft, digits: 3, tone: timeLeft <= 10 ? 'alert' : 'plain', role: 'timer',
   ariaLabel: `${t.hud.timeLeft}: ${timeLeft}`,
 });
 /** The score, under its word. */
-export const scoreChip = (t: ShellStrings, score: number): HudChip => ({ id: 'score', label: t.hud.score, value: score });
+export const scoreChip = (t: ShellStrings, score: number): HudChip => ({ id: 'score', label: t.hud.score, value: score, digits: score > 9999 ? 5 : 4 });
 
 export interface HudProps {
   t: ShellStrings;
@@ -61,14 +63,17 @@ export interface HudProps {
   /** The row under the bar, kept for what only this game shows (Snake's combo and the powers in use), and its name. */
   extras?: ReactNode;
   extrasLabel?: string;
+  /** A short message of the moment (`Callout`), at the end of the same row: in the bar's band, not over the board. */
+  callout?: ReactNode;
 }
 
 /**
  * The bar over the board (redrawn in D-132; shared since D-143), in three parts on one line: leave; the level's name
  * with its goal's count on the same line and the bar under them; then Țup cheering, the readings as chips of one height
- * (time, score, hearts) and the two keys (sound, pause). Under it, the row kept for the game's own extras.
+ * (time, score, hearts; each keeps room for its digits, so the bar never changes width mid-game) and the two keys
+ * (sound, pause). Under it, a band of fixed height for the game's own extras and, at its end, the callout of the moment.
  */
-export function Hud({ t, title, progress, detail, chips, hearts, best, muted, still, canPause, onPause, onExit, onToggleSound, pauseRef, buddy, extras, extrasLabel }: HudProps) {
+export function Hud({ t, title, progress, detail, chips, hearts, best, muted, still, canPause, onPause, onExit, onToggleSound, pauseRef, buddy, extras, extrasLabel, callout }: HudProps) {
   return (
     <div className="grid gap-2 px-3 pt-3 pb-2 sm:px-4">
       <div className="flex items-center gap-2 sm:gap-3">
@@ -100,12 +105,13 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
             <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel}>
               {c.icon}
               {c.label && <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only">{c.label}</span>}
-              {c.value}
+              {/* room for its digits from the start (tabular figures): a score going from 90 to 100 moves nothing */}
+              <span className="text-right" style={c.digits ? { minWidth: `${c.digits}ch` } : undefined}>{c.value}</span>
             </Chip>
           ))}
           {hearts !== undefined && (
             <Chip className="max-sm:hidden" aria-label={`${hearts} ${t.hud.hearts}`}>
-              <HeartIcon />{hearts}
+              <HeartIcon /><span className="min-w-[1ch] text-right">{hearts}</span>
             </Chip>
           )}
           <Button variant="quiet" size="icon-sm" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} aria-pressed={!muted} onClick={onToggleSound} className="shrink-0">
@@ -116,7 +122,13 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           </Button>
         </div>
       </div>
-      {extras !== undefined && <div className="flex min-h-11 flex-wrap items-center gap-2" aria-label={extrasLabel} role="group">{extras}</div>}
+      {extras !== undefined && (
+        // the band keeps its height whether or not anything is in it, so the board under it never moves
+        <div className="flex h-11 items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden" aria-label={extrasLabel} role="group">{extras}</div>
+          <div className="flex min-w-0 shrink items-center justify-end">{callout}</div>
+        </div>
+      )}
     </div>
   );
 }

@@ -39,6 +39,8 @@ interface HudProps {
   pauseRef?: React.Ref<HTMLButtonElement>;
   /** Țup beside the goal: he hops each time `cheers` rises (every carrot, every power-up) and celebrates once the road is won. */
   buddy?: { cheers: number; won: boolean };
+  /** The message of the moment, shown at the end of the band under the bar. */
+  callout?: React.ReactNode;
 }
 
 /**

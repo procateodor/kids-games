@@ -28,7 +28,7 @@ export const DialogOverlay = React.forwardRef<HTMLDivElement, React.ComponentPro
 
 /** The panel's look, shared by the live dialog, the alert dialog and the static preview. */
 export const dialogPanelVariants = cva(
-  'relative flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col gap-5 rounded-3xl slab-border bg-card p-6 text-foreground outline-none sm:p-7',
+  'relative flex max-h-[min(calc(100dvh-2rem),42rem)] w-[calc(100%-2rem)] flex-col gap-4 rounded-3xl slab-border bg-card p-5 text-foreground outline-none sm:gap-5 sm:p-7',
   {
     variants: {
       size: { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-2xl' },
@@ -122,13 +122,13 @@ export function DialogIllustration({ className, tone = 'info', ...props }: React
 
 /** Title and description, centred. */
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="dialog-header" className={cn('grid gap-2 px-6 text-center', className)} {...props} />;
+  return <div data-slot="dialog-header" className={cn('grid gap-1.5 px-6 text-center sm:gap-2', className)} {...props} />;
 }
 
 /** The big friendly title. */
 export const DialogTitle = React.forwardRef<HTMLHeadingElement, React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>>(
   function DialogTitle({ className, ...props }, ref) {
-    return <DialogPrimitive.Title ref={ref} data-slot="dialog-title" className={cn('text-h1 font-black tracking-tight text-heading', className)} {...props} />;
+    return <DialogPrimitive.Title ref={ref} data-slot="dialog-title" className={cn('text-h2 font-black tracking-tight text-heading sm:text-h1', className)} {...props} />;
   },
 );
 
@@ -139,9 +139,10 @@ export const DialogDescription = React.forwardRef<HTMLParagraphElement, React.Co
   },
 );
 
-/** The middle of the dialog; scrolls on its own when the content is long, keeping title and actions in view. */
+/** The middle of the dialog; scrolls on its own when the content is long, keeping title and actions in view. Its scroll
+ * bar stands out in the panel's own padding, clear of the content (as the sheet's body does). */
 export function DialogBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="dialog-body" className={cn('-mx-2 min-h-0 flex-1 overflow-y-auto px-2 text-body', className)} {...props} />;
+  return <div data-slot="dialog-body" className={cn('-ml-1 -mr-4 min-h-0 flex-1 overflow-y-auto pl-1 pr-4 text-body [scrollbar-width:thin] sm:-mr-5 sm:pr-5', className)} {...props} />;
 }
 
 /** The actions: stacked full-width keys (primary on top), or a row on wider screens with `layout="row"`. */

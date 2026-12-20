@@ -10,13 +10,24 @@ import type { ShellStrings } from './strings';
  * and signs; the layout, the focus and the motion are the same everywhere.
  */
 
+/*
+ * Sizes (one rule for every panel): a card of 448 px at most (512 for the start panel), 24 px of padding and 56 px keys
+ * from a tablet up; on a phone 16 px of padding, tighter rows and 48 px keys, so a panel fits the board without a
+ * scroll; on a short, wide screen (`short:`: a phone on its side, under 520 px tall) the friend's picture goes and the
+ * rows sit side by side.
+ */
+/** A key of a panel: the large size from a tablet up, the medium one (48 px) on a phone. */
+const KEY = 'max-sm:h-12 max-sm:rounded-lg max-sm:px-5 max-sm:text-button max-sm:[&_svg]:size-5 short:h-12 short:rounded-lg short:text-button short:[&_svg]:size-5';
+/** A panel's card: its padding and the gap between its rows. */
+const CARD = 'shadow-[0_8px_0_var(--card-edge)] max-sm:p-4 short:p-3';
+
 /** A panel over the board: dims what is behind and moves focus to its main key when it opens. */
 export function Panel({ labelledBy, children, wide = false }: { labelledBy: string; children: ReactNode; wide?: boolean }) {
   return (
-    <div className="absolute inset-0 z-20 grid place-items-center overflow-y-auto bg-background/75 p-3 backdrop-blur-[3px]">
+    <div className="absolute inset-0 z-20 grid place-items-center overflow-y-auto bg-background/75 p-3 backdrop-blur-[3px] short:p-2">
       <motion.div role="dialog" aria-labelledby={labelledBy}
         initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-        className={cn('w-full', wide ? 'max-w-lg' : 'max-w-md')}>
+        className={cn('w-full', wide ? 'max-w-lg short:max-w-3xl' : 'max-w-md short:max-w-lg')}>
         {children}
       </motion.div>
     </div>
@@ -34,11 +45,11 @@ export function useFocusOnMount<T extends HTMLElement>() {
 /** A line of a tile: its sign, then what it says. */
 export interface IntroLine { icon: ReactNode; text: ReactNode }
 
-/** The start panel's frame: wide, its parts one under another. */
+/** The start panel's frame: wide, its parts one under another (two columns of them on a short, wide screen). */
 export function IntroFrame({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
   return (
     <Panel labelledBy={labelledBy} wide>
-      <Card padding="lg" className="grid gap-5 shadow-[0_8px_0_var(--card-edge)]">{children}</Card>
+      <Card padding="lg" className={cn('grid gap-5 max-sm:gap-3 short:grid-cols-2 short:items-start short:gap-3', CARD)}>{children}</Card>
     </Panel>
   );
 }
@@ -48,14 +59,14 @@ export function IntroHeader({ id, eyebrow, badge, title, who = 'tup', pose = 'wa
   id: string; eyebrow: ReactNode; badge?: string; title: string; who?: CharacterId; pose?: Pose;
 }) {
   return (
-    <div className="flex items-center gap-4">
-      <Character who={who} pose={pose} size={84} shadow={false} className="-my-2 -ml-2 shrink-0" />
+    <div className="flex items-center gap-4 max-sm:gap-3">
+      <Character who={who} pose={pose} size={84} shadow={false} className="-my-2 -ml-2 shrink-0 max-sm:size-16 short:size-14" />
       <div className="grid min-w-0 gap-1">
         <p className="flex flex-wrap items-center gap-2 text-caption font-extrabold tracking-[0.08em] text-brand-800 uppercase dark:text-brand-300">
           {eyebrow}
           {badge && <Badge variant="streak" size="sm"><Zap aria-hidden />{badge}</Badge>}
         </p>
-        <h2 id={id} className="text-h1 font-black leading-tight text-heading">{title}</h2>
+        <h2 id={id} className="text-h1 font-black leading-tight text-heading max-sm:text-h2 short:text-h2">{title}</h2>
       </div>
     </div>
   );
@@ -64,7 +75,7 @@ export function IntroHeader({ id, eyebrow, badge, title, who = 'tup', pose = 'wa
 /** What to do: the goal (and the time, when there is a limit), each with its own sign. */
 export function GoalTile({ lines }: { lines: IntroLine[] }) {
   return (
-    <ul className="grid gap-2 rounded-2xl bg-muted p-4 text-body font-extrabold text-heading [&_svg]:size-7 [&_svg]:shrink-0">
+    <ul className="grid gap-2 rounded-2xl bg-muted p-4 text-body font-extrabold text-heading max-sm:p-3 short:px-3 short:py-2 [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6">
       {lines.map((l, i) => <li key={i} className="flex items-center gap-3">{l.icon}{l.text}</li>)}
     </ul>
   );
@@ -73,8 +84,10 @@ export function GoalTile({ lines }: { lines: IntroLine[] }) {
 /** A line about what is new in the level. */
 export function IntroTip({ children }: { children: ReactNode }) {
   return (
-    <p className="flex items-start gap-2 rounded-2xl bg-info-soft p-3 text-small font-bold text-info-text [&>svg]:mt-0.5 [&>svg]:size-5 [&>svg]:shrink-0">
-      <Lightbulb aria-hidden />{children}
+    <p className="flex items-start gap-2 rounded-2xl bg-info-soft p-3 text-small font-bold text-info-text short:py-2">
+      {/* the sign is as tall as a line of the words, so it sits level with the first line whether there is one or three */}
+      <span aria-hidden className="flex h-[1lh] shrink-0 items-center [&>svg]:size-5"><Lightbulb /></span>
+      <span>{children}</span>
     </p>
   );
 }
@@ -84,27 +97,44 @@ export function StarRows({ title, lines }: { title: string; lines: string[] }) {
   return (
     <div className="grid gap-2">
       <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
-      <ul className="grid gap-2.5 rounded-2xl bg-muted p-4 text-body font-bold text-heading">
-        {lines.map((line) => <li key={line} className="flex items-center gap-3"><StarIcon className="size-7 shrink-0" />{line}</li>)}
+      <ul className="grid gap-2.5 rounded-2xl bg-muted p-4 text-body font-bold text-heading max-sm:gap-2 max-sm:p-3 max-sm:text-small short:gap-1.5 short:px-3 short:py-2 short:text-small">
+        {lines.map((line) => <li key={line} className="flex items-center gap-3"><StarIcon className="size-7 shrink-0 max-sm:size-6 short:size-6" />{line}</li>)}
       </ul>
     </div>
   );
 }
 
-/** How to steer, in one quiet line: the touch hint on a finger's screen, otherwise the keys (groups parted by a slash) and their hint. */
-export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch: string; keys: string; caps: readonly (readonly string[])[] }) {
+/** The four keys that steer in every direction, as they lie on a keyboard: one over the row of three. */
+export interface CrossKeys { up: string; left: string; down: string; right: string }
+/** A group of key caps: a plain row, or the four directions as a cross. */
+export type KeyCaps = readonly string[] | CrossKeys;
+const isCross = (g: KeyCaps): g is CrossKeys => !Array.isArray(g);
+
+/**
+ * How to steer, quietly under the keys: on a finger's screen the touch hint; otherwise the keys' caps (groups parted
+ * by a slash; four directions drawn as the cross they make on a keyboard) with their hint under them.
+ */
+export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch: string; keys: string; caps: readonly KeyCaps[] }) {
+  if (coarse) return <p className="text-center text-caption font-semibold text-muted-foreground">{touch}</p>;
   return (
-    <p className="text-center text-caption font-semibold text-muted-foreground">
-      {coarse ? touch : (
-        <span className="inline-flex flex-wrap items-center justify-center gap-1">
-          {caps.flatMap((group, g) => [
-            ...(g > 0 ? [<span key={`sep-${g}`} className="mx-0.5">/</span>] : []),
-            ...group.map((c) => <Kbd key={`${g}-${c}`}>{c}</Kbd>),
-          ])}
-          <span className="ml-1">{keys}</span>
-        </span>
-      )}
-    </p>
+    <div className="grid justify-items-center gap-1.5 text-center text-caption font-semibold text-muted-foreground">
+      <div aria-hidden className="flex items-center justify-center gap-2">
+        {caps.flatMap((group, g) => [
+          ...(g > 0 ? [<span key={`sep-${g}`}>/</span>] : []),
+          isCross(group) ? (
+            <span key={g} className="grid grid-cols-3 gap-1">
+              <Kbd className="col-start-2">{group.up}</Kbd>
+              <Kbd className="col-start-1 row-start-2">{group.left}</Kbd>
+              <Kbd className="col-start-2 row-start-2">{group.down}</Kbd>
+              <Kbd className="col-start-3 row-start-2">{group.right}</Kbd>
+            </span>
+          ) : (
+            <span key={g} className="inline-flex gap-1">{group.map((c) => <Kbd key={c}>{c}</Kbd>)}</span>
+          ),
+        ])}
+      </div>
+      <p>{keys}</p>
+    </div>
   );
 }
 
@@ -113,9 +143,9 @@ export function IntroButtons({ t, onStart, onExit, hint }: { t: ShellStrings; on
   const start = useFocusOnMount<HTMLButtonElement>();
   return (
     <div className="grid gap-3">
-      <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-        <Button ref={start} size="lg" leading={<Play aria-hidden />} onClick={onStart}>{t.start}</Button>
-        <Button size="lg" variant="quiet" onClick={onExit}>{t.exit}</Button>
+      <div className="grid grid-cols-[1fr_auto] gap-2">
+        <Button ref={start} size="lg" className={KEY} leading={<Play aria-hidden />} onClick={onStart}>{t.start}</Button>
+        <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.exit}</Button>
       </div>
       {hint}
     </div>
@@ -137,7 +167,7 @@ export interface GameIntroProps {
   stars?: string[];
   coarse: boolean;
   /** How to steer: by touch, by keys, and the keys' caps in groups. */
-  controls: { touch: string; keys: string; caps: readonly (readonly string[])[] };
+  controls: { touch: string; keys: string; caps: readonly KeyCaps[] };
   onStart(): void;
   onExit(): void;
 }
@@ -151,11 +181,16 @@ export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse,
   const id = useId();
   return (
     <IntroFrame labelledBy={id}>
-      <IntroHeader id={id} eyebrow={eyebrow} badge={badge} title={title} />
-      <GoalTile lines={goals} />
-      {tip && <IntroTip>{tip}</IntroTip>}
-      {stars && <StarRows title={t.starsTitle} lines={stars} />}
-      <IntroButtons t={t} onStart={onStart} onExit={onExit} hint={<KeysHint coarse={coarse} {...controls} />} />
+      {/* what the level is, then what it asks and the way in: one under the other, side by side on a short, wide screen */}
+      <div className="grid gap-5 max-sm:gap-3 short:gap-2">
+        <IntroHeader id={id} eyebrow={eyebrow} badge={badge} title={title} />
+        <GoalTile lines={goals} />
+        {tip && <IntroTip>{tip}</IntroTip>}
+      </div>
+      <div className="grid gap-5 max-sm:gap-3 short:gap-2">
+        {stars && <StarRows title={t.starsTitle} lines={stars} />}
+        <IntroButtons t={t} onStart={onStart} onExit={onExit} hint={<KeysHint coarse={coarse} {...controls} />} />
+      </div>
     </IntroFrame>
   );
 }
@@ -167,15 +202,15 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
   const resume = useFocusOnMount<HTMLButtonElement>();
   return (
     <Panel labelledBy={id}>
-      <Card padding="lg" className="grid gap-4 text-center shadow-[0_8px_0_var(--card-edge)]">
+      <Card padding="lg" className={cn('grid gap-4 text-center max-sm:gap-3 short:gap-3', CARD)}>
         <div className="grid gap-1">
-          <h2 id={id} className="text-h1 font-black text-heading">{t.paused}</h2>
-          <p className="text-body text-muted-foreground">{t.pausedHint}</p>
+          <h2 id={id} className="text-h1 font-black text-heading max-sm:text-h2 short:text-h2">{t.paused}</h2>
+          <p className="text-body text-muted-foreground max-sm:text-small short:hidden">{t.pausedHint}</p>
         </div>
-        <div className="grid gap-2">
-          <Button ref={resume} size="lg" leading={<Play aria-hidden />} onClick={onResume}>{t.resume}</Button>
-          <Button size="lg" variant="quiet" leading={<RotateCcw aria-hidden />} onClick={onRestart}>{t.restart}</Button>
-          <Button size="lg" variant="ghost" onClick={onExit}>{t.exit}</Button>
+        <div className="grid gap-2 short:grid-cols-3">
+          <Button ref={resume} size="lg" className={KEY} leading={<Play aria-hidden />} onClick={onResume}>{t.resume}</Button>
+          <Button size="lg" variant="quiet" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRestart}>{t.restart}</Button>
+          <Button size="lg" variant="ghost" className={KEY} onClick={onExit}>{t.exit}</Button>
         </div>
       </Card>
     </Panel>
@@ -201,22 +236,22 @@ export function Countdown({ n, t, still }: { n: number; t: ShellStrings; still: 
   );
 }
 
-/* ---------------- a short message over the board ---------------- */
+/* ---------------- a short message, in the bar's band ---------------- */
 
 export type CalloutTone = 'gold' | 'danger' | 'info' | 'super';
 
+/**
+ * A short message of the game („Combo x3”, a power-up's name). It stands in the band under the bar (`Hud`'s `callout`),
+ * at its end, never over the board: nothing covers what the child is steering.
+ */
 export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; id: number }) {
-  const paint = { gold: 'bg-gold-500 text-gold-800 shadow-[0_4px_0_var(--color-gold-600)]', danger: 'bg-red-500 text-white shadow-[0_4px_0_var(--color-red-700)]', info: 'bg-blue-600 text-white shadow-[0_4px_0_var(--color-blue-800)]', super: 'bg-purple-600 text-white shadow-[0_4px_0_var(--color-purple-700)]' }[tone];
+  const paint = { gold: 'bg-gold-500 text-gold-800 shadow-[0_3px_0_var(--color-gold-600)]', danger: 'bg-red-500 text-white shadow-[0_3px_0_var(--color-red-700)]', info: 'bg-blue-600 text-white shadow-[0_3px_0_var(--color-blue-800)]', super: 'bg-purple-600 text-white shadow-[0_3px_0_var(--color-purple-700)]' }[tone];
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-3 z-10 grid justify-items-center" aria-hidden>
-      <AnimatePresence>
-        <motion.span key={id} initial={{ y: -16, opacity: 0, scale: 0.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -10, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-          className={cn('col-start-1 row-start-1 rounded-full px-4 py-1.5 text-body font-black tracking-wide uppercase', paint)}>
-          {text}
-        </motion.span>
-      </AnimatePresence>
-    </div>
+    <motion.span key={id} aria-hidden initial={{ x: 16, opacity: 0, scale: 0.8 }} animate={{ x: 0, opacity: 1, scale: 1 }}
+      transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+      className={cn('inline-flex h-9 max-w-full items-center truncate rounded-full px-3.5 text-small font-black tracking-wide uppercase', paint)}>
+      {text}
+    </motion.span>
   );
 }
 
@@ -225,9 +260,9 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
 /** One number of a result: its name over the value. */
 export function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="grid gap-0.5 rounded-2xl bg-muted px-2 py-3">
+    <div className="grid gap-0.5 rounded-2xl bg-muted px-2 py-3 max-sm:py-2 short:py-2">
       <dt className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{label}</dt>
-      <dd className="text-h2 font-black text-heading tabular-nums">{value}</dd>
+      <dd className="text-h2 font-black text-heading tabular-nums max-sm:text-h3 short:text-h3">{value}</dd>
     </div>
   );
 }
@@ -257,7 +292,7 @@ export function ResultWon({ t, title, boss = false, stars, score, xp, extra, sti
   useEffect(() => { box.current?.querySelector('button')?.focus({ preventScroll: true }); }, []);
   return (
     <Panel labelledBy={id}>
-      <Card ref={box} padding="lg" className="shadow-[0_8px_0_var(--card-edge)]">
+      <Card ref={box} padding="lg" className={CARD}>
         <span id={id} className="sr-only">{boss ? t.wonBoss : t.won} {title}</span>
         <LevelCompleteCard
           title={boss ? t.wonBoss : t.won}
@@ -303,20 +338,20 @@ export function ResultLost({ t, title, heading, icon, hint, pose = 'sad', score,
   const retry = useFocusOnMount<HTMLButtonElement>();
   return (
     <Panel labelledBy={id}>
-      <Card padding="lg" className="grid justify-items-center gap-4 text-center shadow-[0_8px_0_var(--card-edge)]">
-        <Character who="tup" pose={pose} size={104} motion={!still} className="-my-2" />
+      <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3', CARD)}>
+        <Character who="tup" pose={pose} size={104} motion={!still} className="-my-2 max-sm:size-20 short:hidden" />
         <div className="grid gap-1">
-          <h2 id={id} className="flex items-center justify-center gap-2 text-h1 font-black text-heading [&_svg]:size-6 [&_svg]:shrink-0 [&_svg]:text-danger-text">{icon}{heading}</h2>
+          <h2 id={id} className="flex items-center justify-center gap-2 text-h1 font-black text-heading max-sm:text-h2 short:text-h2 [&_svg]:size-8 [&_svg]:shrink-0 [&_svg]:text-danger-text max-sm:[&_svg]:size-7">{icon}{heading}</h2>
           <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
-          <p className="text-body text-muted-foreground">{hint}</p>
+          <p className="text-body text-muted-foreground max-sm:text-small short:text-small">{hint}</p>
         </div>
         <dl className="grid w-full grid-cols-2 gap-3">
           <Stat label={t.stats.score} value={score} />
           {goal && <Stat label={goal.label} value={`${goal.value} / ${goal.max}`} />}
         </dl>
-        <div className="grid w-full gap-2">
-          <Button ref={retry} size="lg" leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.retry}</Button>
-          <Button size="lg" variant="quiet" onClick={onExit}>{t.backToMap}</Button>
+        <div className="grid w-full gap-2 short:grid-cols-2">
+          <Button ref={retry} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.retry}</Button>
+          <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.backToMap}</Button>
         </div>
       </Card>
     </Panel>
@@ -346,20 +381,20 @@ export function ResultEndless({ t, subtitle, stars, score, xp, newBest, best, st
   const record = Math.max(best, score);
   return (
     <Panel labelledBy={id}>
-      <Card padding="lg" className="relative grid justify-items-center gap-4 text-center shadow-[0_8px_0_var(--card-edge)]">
+      <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
         {newBest && !still && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
-        <Character who="tup" pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3" />
+        <Character who="tup" pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden" />
         <div className="flex items-end gap-2" role="img" aria-label={`${stars} / 3`}>
           {[0, 1, 2].map((i) => (
             <motion.span key={i} initial={still ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }}
               transition={still ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 17, delay: 0.15 + i * 0.15 }}
               className={cn(i === 1 && '-translate-y-2')}>
-              <StarIcon empty={i >= stars} className={i === 1 ? 'size-16' : 'size-12'} />
+              <StarIcon empty={i >= stars} className={i === 1 ? 'size-16 max-sm:size-14 short:size-12' : 'size-12 max-sm:size-10 short:size-9'} />
             </motion.span>
           ))}
         </div>
         <div className="grid gap-1">
-          <h2 id={id} className={cn('text-display font-black', newBest ? 'text-gold-600 dark:text-gold-500' : 'text-heading')}>
+          <h2 id={id} className={cn('text-display font-black max-sm:text-h1 short:text-h2', newBest ? 'text-gold-600 dark:text-gold-500' : 'text-heading')}>
             {newBest ? t.newBest : t.endlessOver}
           </h2>
           {subtitle && <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{subtitle}</p>}
@@ -369,9 +404,9 @@ export function ResultEndless({ t, subtitle, stars, score, xp, newBest, best, st
           <Stat label={t.stats.best} value={record} />
           <Stat label={t.stats.xp} value={`+${xp}`} />
         </dl>
-        <div className="grid w-full gap-2">
-          <Button ref={again} size="lg" leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>
-          <Button size="lg" variant="quiet" onClick={onExit}>{t.exit}</Button>
+        <div className="grid w-full gap-2 short:grid-cols-2">
+          <Button ref={again} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>
+          <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.exit}</Button>
         </div>
       </Card>
     </Panel>

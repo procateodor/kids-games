@@ -13,7 +13,7 @@ import type { SnakeStrings } from '../strings';
 export { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 
 /** The keys that steer, as the start panel shows them. */
-const KEY_CAPS = [['←', '↑', '→', '↓'], ['W', 'A', 'S', 'D']] as const;
+const KEY_CAPS = [{ up: '↑', left: '←', down: '↓', right: '→' }, { up: 'W', left: 'A', down: 'S', right: 'D' }] as const;
 
 /* ---------------- before the start ---------------- */
 

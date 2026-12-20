@@ -116,8 +116,8 @@ function Group<K extends Domain | Status | Mode>({ label, value, options, names,
 }
 
 /**
- * Narrow the games (D-128): the age in one row of chips (all, 3–6 with Țup, 7–10 with Martinel; it scrolls sideways on
- * a narrow screen), and „Filtre” with a badge of how many are on, opening a drawer made to grow: the domain, the
+ * Narrow the games (D-128): the age in one row of chips (all, 3–6 with Țup, 7–10 with Martinel; on a phone the three
+ * share the row with short words and no faces, so none is cut off), and „Filtre” with a badge of how many are on, opening a drawer made to grow: the domain, the
  * progress (not started, in progress, finished: each game's own) and the way it is played (levels, endless), each a
  * card of rows with a tick box: several of a group may be on at once (logic and maths), none means all (D-132). Its
  * footer clears them all and says how many games the choice leaves. Changes apply at once.
@@ -132,16 +132,21 @@ export function GameFilterBar({ locale, value, onChange, results }: {
   const on = filtersOn(value);
   const setAge = (v: string) => v && onChange({ ...value, age: v === 'all' ? null : (v as AgeBand) });
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <div className="-mx-1 min-w-0 flex-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <ToggleGroup type="single" size="md" aria-label={s.age} value={value.age ?? 'all'} className="flex-nowrap" onValueChange={setAge}>
-          <ToggleGroupItem value="all">{s.allAges}</ToggleGroupItem>
-          {AGES.map((a) => (
-            <ToggleGroupItem key={a} value={a} icon={<span className="-my-2 -ml-1"><AgeFace age={a} size={36} /></span>}>{s.ages[a]}</ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </div>
-      <Button variant="quiet" aria-haspopup="dialog" className="relative mb-1 shrink-0 max-sm:px-3" leading={<SlidersHorizontal aria-hidden />} onClick={() => setOpen(true)}>
+    // the chips and the key are the same control height and stand on one line (the row aligns their tops: a slab's foot is a margin under it)
+    <div className="flex min-w-0 items-start gap-2">
+      <ToggleGroup type="single" size="md" aria-label={s.age} value={value.age ?? 'all'} className="min-w-0 flex-1 flex-nowrap" onValueChange={setAge}>
+        {/* on a phone the three share the row with short words and no faces, so none is cut off; the full words are still read out */}
+        <ToggleGroupItem value="all" aria-label={s.allAges} className="max-sm:min-w-0 max-sm:flex-1 max-sm:px-2">
+          <span className="sm:hidden">{s.allShort}</span><span className="max-sm:hidden">{s.allAges}</span>
+        </ToggleGroupItem>
+        {AGES.map((a) => (
+          <ToggleGroupItem key={a} value={a} aria-label={s.ages[a]} className="max-sm:min-w-0 max-sm:flex-1 max-sm:px-2"
+            icon={<span className="-my-2 -ml-1.5 -mr-1 grid place-items-center max-sm:hidden"><AgeFace age={a} size={36} /></span>}>
+            <span className="sm:hidden">{s.agesShort[a]}</span><span className="max-sm:hidden">{s.ages[a]}</span>
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <Button variant="quiet" aria-haspopup="dialog" className="relative shrink-0 max-sm:w-12 max-sm:px-0" leading={<SlidersHorizontal aria-hidden />} onClick={() => setOpen(true)}>
         {/* the word stays in the name on a phone (read, not shown); the count is part of it („Filtre 2”) */}
         <span className="max-sm:sr-only">{s.title}</span>
         {on > 0 && ' '}

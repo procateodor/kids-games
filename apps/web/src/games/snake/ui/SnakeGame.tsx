@@ -73,7 +73,6 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const auto = useRef(autopilot);
   auto.current = autopilot;
   const { sound, muted, toggleSound } = useGameSound((level) => new SnakeSound(level));
-  const comboShown = useRef(0);
   // when the bar and the board's description were last refreshed (the loop refreshes them now and then, not every frame)
   const lastHud = useRef(0);
   const lastLabel = useRef(0);
@@ -107,7 +106,6 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const s = createGame(cfg);
     run.current = { s, prev: s.snake.slice(), ...newClock(), done: false };
     renderer.current?.setConfig(cfg);
-    comboShown.current = 0;
     setHud(readHud(s));
     setBoardLabel(describe(s));
     setOutcome(null);
@@ -124,13 +122,11 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           if (e.item === 'golden') sound.golden(); else if (e.item === 'gem') sound.gem(); else sound.eat(e.multiplier);
           // every bite is a right answer: Țup hops
           setCheers((n) => n + 1);
-          // a callout each time the combo climbs to a new step (x3, x4, x5), not on every bite
-          if (e.multiplier >= 3 && e.multiplier > comboShown.current) { comboShown.current = e.multiplier; shout(t.combo(e.multiplier), 'gold'); }
+          // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
           break;
-        case 'poison': comboShown.current = 0; sound.poison(); shout(t.poisoned, 'super'); say(t.poisoned, true); break;
+        case 'poison': sound.poison(); shout(t.poisoned, 'super'); say(t.poisoned, true); break;
         case 'power': sound.power(e.power); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
         case 'shieldBreak': sound.shield(); shout(t.shieldBroke, 'info'); say(t.shieldBroke, true); break;
-        case 'comboEnd': comboShown.current = 0; break;
         case 'grace': sound.bump(); break;
         case 'portal': sound.portal(); break;
         case 'crash': sound.crash(); break;
@@ -298,10 +294,10 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       boardProps={{ onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd }}
       hud={(
         <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
-          onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }} />
+          onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }}
+          callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
-      controls={coarse && phase !== 'intro' && phase !== 'over' && <DPad t={t} onTurn={turn} className="shrink-0 self-center p-3" />}>
-      {callout && phase === 'playing' && <Callout {...callout} />}
+      controls={coarse && phase !== 'intro' && phase !== 'over' && <DPad t={t} onTurn={turn} className="shrink-0 self-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" />}>
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} gems={gems} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}

@@ -1,10 +1,10 @@
 import { useId, useState, type ReactElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Activity, Lightbulb, Lock, Palette, School, Trash2, Volume2 } from 'lucide-react';
+import { Activity, CircleCheck, CloudDownload, CloudOff, LoaderCircle, Lock, Palette, RefreshCw, School, Trash2, Volume2 } from 'lucide-react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader,
-  AlertDialogTitle, Button, Dialog, DialogContent, DialogTitle, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem,
+  AlertDialogTitle, Button, Dialog, DialogContent, DialogIllustration, DialogTitle, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem,
   Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, Switch, THEMES, cn, isThemeId,
 } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -30,7 +30,8 @@ const ROW = 'min-h-13 items-center justify-between gap-4 px-4 py-2';
 /**
  * The device's settings for the library pages, as one panel under the bar's gear (D-132; a menu with nested menus
  * before, D-128): it slides in from the right on a laptop and up from the bottom on a phone, and everything is in it at
- * once, in four groups (the look, the class, the sound, help and motion), each a card of rows. Nothing opens to the
+ * once, in four groups (the look, the class, the sound, offline and updates), each a card of rows. Motion follows the
+ * system's own setting (the group that chose it was taken out, D-147). Nothing opens to the
  * side and nothing is two levels deep. Then the way to the adult area and the reset. Every change applies and stays at
  * once (no Save key, doc 04 §C.2). The gear itself becomes the trigger once this chunk has come in (on first press),
  * and stays mounted from then on.
@@ -92,13 +93,15 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
               {volume('voiceVolume', 'voice', t('settings.voiceVolume'), !s.voiceEnabled || noVoice)}
               <Switch rowClassName={ROW} label={t('settings.speakDirections')} checked={s.speakDirections} onCheckedChange={(v) => s.set('speakDirections', v)} />
             </Group>
-            <Group icon={<Lightbulb />} tone="bg-gold-500" label={t('settings.groupHelp')}>
-              {/* on keeps the automatic behaviour (on at home, on request in classroom mode); off turns them off */}
-              <Switch rowClassName={ROW} label={t('settings.autoHints')} checked={s.autoHints !== 'off'} onCheckedChange={(v) => s.set('autoHints', v ? 'auto' : 'off')} />
-              <Switch rowClassName={ROW} label={t('settings.slowMotion')} checked={s.speed === 'slow'} onCheckedChange={(v) => s.set('speed', v ? 'slow' : 'normal')} />
-              <Steps label={t('settings.reducedMotion')} value={s.reducedMotion}
-                options={[['system', t('settings.system')], ['on', t('settings.yes')], ['off', t('settings.no')]]}
-                onChange={(v) => s.set('reducedMotion', v as typeof s.reducedMotion)} />
+            {/* offline and updates (D-147; the bar's chip before): whether the games are saved on the device, and a key that
+                looks for a newer version now (the app also looks by itself every hour) */}
+            <Group icon={<CloudDownload />} tone="bg-gold-500" label={t('offline.group')}>
+              <p data-testid="offline-status" data-state={offline} className="flex items-center gap-3 px-4 py-2.5 text-body font-bold text-foreground [&_svg]:size-5 [&_svg]:shrink-0">
+                {offline === 'ready' ? <CircleCheck aria-hidden className="text-success-text" /> : offline === 'preparing' ? <LoaderCircle aria-hidden className="animate-spin text-muted-foreground" /> : <CloudOff aria-hidden className="text-muted-foreground" />}
+                {offline === 'ready' ? t('offline.statusReady') : offline === 'preparing' ? t('offline.statusPreparing') : t('offline.unavailable')}
+              </p>
+              {/* with no service worker there is nothing to look for */}
+              {offline !== 'unavailable' && <UpdateRow />}
             </Group>
             {(diagnosticsRequested() || adults || reset) && (
               <div className="grid gap-2">
@@ -108,12 +111,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
               </div>
             )}
             {/* no version line (product owner); only the notes that matter, when they apply */}
-            {(offline === 'unavailable' || iPhone) && (
-              <div className="grid gap-1 px-1 text-caption font-bold text-muted-foreground">
-                {offline === 'unavailable' && <p data-testid="offline-unavailable">{t('offline.unavailable')}</p>}
-                {iPhone && <p>{t('settings.iphone')}</p>}
-              </div>
-            )}
+            {iPhone && <p className="px-1 text-caption font-bold text-muted-foreground">{t('settings.iphone')}</p>}
           </SheetBody>
         </SheetContent>
       </Sheet>
@@ -126,6 +124,8 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
       {/* the reset's confirmation opens as the panel closes */}
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent>
+          {/* a sign over the words from a tablet up; a phone keeps the panel short */}
+          <DialogIllustration tone="danger" className="size-20 max-sm:hidden [&_svg]:size-10"><Trash2 /></DialogIllustration>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('reset.title')}</AlertDialogTitle>
             <AlertDialogDescription>{t('reset.body')}</AlertDialogDescription>
@@ -140,6 +140,37 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
         </AlertDialogContent>
       </AlertDialog>
     </>
+  );
+}
+
+/**
+ * „Caută actualizări”: asks the service worker to look for a newer build now. A new one downloads in the background and
+ * the key turns into „Actualizează” (which applies it and reloads); otherwise a line says this is the newest.
+ */
+function UpdateRow() {
+  const { t } = useTranslation('shell');
+  const available = useOfflineStore((o) => o.updateAvailable);
+  const apply = useOfflineStore((o) => o.apply);
+  const [state, setState] = useState<'idle' | 'checking' | 'latest' | 'downloading' | 'failed'>('idle');
+  const check = async () => {
+    setState('checking');
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (!reg) { setState('failed'); return; }
+      await reg.update();
+      setState(reg.installing || reg.waiting ? 'downloading' : 'latest');
+    } catch {
+      setState('failed');
+    }
+  };
+  const note = available ? t('update.available') : state === 'latest' ? t('update.latest') : state === 'downloading' ? t('update.downloading') : state === 'failed' ? t('update.failed') : null;
+  return (
+    <div className="grid gap-2 px-4 pt-1 pb-3">
+      {available && apply
+        ? <Button size="sm" block leading={<RefreshCw />} onClick={apply}>{t('update.apply')}</Button>
+        : <Button variant="quiet" size="sm" block leading={<RefreshCw />} loading={state === 'checking'} onClick={() => void check()}>{state === 'checking' ? t('update.checking') : t('update.check')}</Button>}
+      <p role="status" className="min-h-5 text-caption font-bold text-muted-foreground">{note}</p>
+    </div>
   );
 }
 

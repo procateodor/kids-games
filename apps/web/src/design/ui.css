@@ -66,6 +66,17 @@
 @source '../../../../packages/ui/src/components/overlays/kbd.tsx';
 @source '../../../../packages/ui/src/components/overlays/command.tsx';
 
+/* On a phone or a tablet nothing draws a scroll bar (D-147): the finger scrolls and a bar only crowds the edge. A
+   mouse's screen keeps them (thin inside panels). Unlayered, so it holds over a component's own choice. */
+@media (pointer: coarse), (max-width: 1023.98px) {
+  html, body, body * { scrollbar-width: none; }
+  html::-webkit-scrollbar, body::-webkit-scrollbar, body *::-webkit-scrollbar { display: none; }
+}
+
+/* `short:` (D-147): a screen under 520 px tall and wider than tall, which is a phone held on its side. A game's
+   panels drop their pictures and lay their rows side by side there, so they fit the board without a scroll. */
+@custom-variant short (@media (max-height: 520px) and (orientation: landscape));
+
 /* A page built with the library paints the whole canvas: Landing.tsx sets the attribute while it is on screen, so the
    overscroll and the strip under a short page are its background, not the older screens' cream (unlayered on purpose:
    global.css paints html in its base layer). */

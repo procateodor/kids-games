@@ -14,7 +14,9 @@ export interface GamesStrings {
   };
   /** The hub's filters: the age and the domain. */
   filters: {
-    age: string; allAges: string; ages: Record<'3-6' | '7-10', string>; domain: string;
+    age: string; allAges: string; ages: Record<'3-6' | '7-10', string>;
+    /** The same choices as a phone shows them: short enough for all three to fit on one row. */
+    allShort: string; agesShort: Record<'3-6' | '7-10', string>; domain: string;
     domains: Record<'logic' | 'math' | 'reading' | 'nature', string>; none: string; noneLead: string; clear: string;
     title: string; close: string; clearAll: string; show: (n: number) => string;
     status: string; statuses: Record<'new' | 'progress' | 'done', string>; mode: string; modes: Record<'levels' | 'endless', string>;
@@ -71,7 +73,8 @@ const ro: GamesStrings = {
     soonLead: 'Pregătim și alte jocuri. Le vei găsi aici, cu potecile și recordurile lor.',
   },
   filters: {
-    age: 'Vârstă', allAges: 'Toate vârstele', ages: { '3-6': '3–6 ani', '7-10': '7–10 ani' }, domain: 'Domeniu',
+    age: 'Vârstă', allAges: 'Toate vârstele', ages: { '3-6': '3–6 ani', '7-10': '7–10 ani' },
+    allShort: 'Toate', agesShort: { '3-6': '3–6 ani', '7-10': '7–10 ani' }, domain: 'Domeniu',
     domains: { logic: 'Logică', math: 'Matematică', reading: 'Citit și scris', nature: 'Natură' },
     none: 'Încă nu avem un joc aici', noneLead: 'Pregătim jocuri și pentru asta. Până atunci, încearcă alte filtre.', clear: 'Șterge filtrele',
     title: 'Filtre', close: 'Închide', clearAll: 'Șterge tot', show: (n) => `Arată ${roCount(n, 'joc', 'jocuri')}`,
@@ -183,7 +186,8 @@ const en: GamesStrings = {
     soonLead: 'More games are on the way. You’ll find them here, with their paths and records.',
   },
   filters: {
-    age: 'Age', allAges: 'All ages', ages: { '3-6': 'Ages 3–6', '7-10': 'Ages 7–10' }, domain: 'Subject',
+    age: 'Age', allAges: 'All ages', ages: { '3-6': 'Ages 3–6', '7-10': 'Ages 7–10' },
+    allShort: 'All', agesShort: { '3-6': '3–6', '7-10': '7–10' }, domain: 'Subject',
     domains: { logic: 'Logic', math: 'Maths', reading: 'Reading & writing', nature: 'Nature' },
     none: 'No game here yet', noneLead: 'Games for this are on the way. Meanwhile, try other filters.', clear: 'Clear filters',
     title: 'Filters', close: 'Close', clearAll: 'Clear all', show: (n) => `Show ${n} ${n === 1 ? 'game' : 'games'}`,

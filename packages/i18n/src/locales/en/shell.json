@@ -17,13 +17,21 @@
     "ready": "Available offline ✓",
     "readyToast": "Done! Poiana now works without the internet.",
     "unavailable": "This browser cannot save the games for offline use.",
-    "readyWords": "Available offline"
+    "readyWords": "Available offline",
+    "group": "Offline and updates",
+    "statusReady": "Poiana works without the internet too.",
+    "statusPreparing": "Getting ready for offline…"
   },
   "update": {
     "available": "A new version is available.",
     "apply": "Update",
     "later": "Later",
-    "required": "This version of the app is too old for the account. Update to keep saving progress."
+    "required": "This version of the app is too old for the account. Update to keep saving progress.",
+    "check": "Check for updates",
+    "checking": "Checking…",
+    "latest": "You have the newest version.",
+    "downloading": "Downloading the new version…",
+    "failed": "Could not check now. Check the internet connection."
   },
   "boot": {
     "loading": "Loading Poiana…"
