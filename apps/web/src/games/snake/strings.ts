@@ -1,91 +1,43 @@
+import { SHELL_STRINGS, enCount, roCount, type ShellStrings } from '../kit/strings';
 import type { CrashCause, Difficulty, Goal, Locale, PowerKind } from './engine/types';
 
 /**
- * The game's words, Romanian first, English second (kept here until they move into the app's catalogues). Plain data
- * and small functions; Romanian counts follow the „20 de mere” rule.
+ * Snake's own words, Romanian first, English second (kept here until they move into the app's catalogues), on top of
+ * the words every game shares (kit/strings.ts, D-143): `STRINGS[locale]` holds both. Plain data and small functions.
  */
 
-/** „1 măr”, „2 mere”, „20 de mere”. */
-export function roCount(n: number, one: string, many: string): string {
-  if (n === 1) return `1 ${one}`;
-  const r = n % 100;
-  return n === 0 || (r >= 1 && r <= 19) ? `${n} ${many}` : `${n} de ${many}`;
-}
-const enCount = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export { roCount } from '../kit/strings';
 
-export interface SnakeStrings {
+export interface SnakeStrings extends ShellStrings {
   game: string;
-  modes: Record<'adventure' | 'endless', string>;
   difficulty: Record<Difficulty, { name: string; about: string }>;
-  unit: (n: number) => string;
-  level: (n: number) => string;
-  boss: string;
   goal: (g: Goal, gems: number) => string;
   goalShort: (g: Goal) => string;
-  timeLimit: (sec: number) => string;
-  starsTitle: string;
-  starFinish: string;
-  starTime: (sec: number) => string;
   starScore: (score: number) => string;
   controlsKeys: string;
   controlsTouch: string;
-  start: string;
-  go: string;
-  best: (n: number) => string;
-  hud: {
-    score: string;
-    length: string;
-    combo: string;
-    timeLeft: string;
-    pause: string;
-    exit: string;
-    soundOn: string;
-    soundOff: string;
-    hearts: string;
-    progress: string;
-    powers: string;
-  };
-  dpad: { label: string; up: string; down: string; left: string; right: string };
-  paused: string;
-  pausedHint: string;
-  resume: string;
-  restart: string;
-  exit: string;
-  retry: string;
-  next: string;
-  playAgain: string;
-  backToMap: string;
-  won: string;
-  wonBoss: string;
+  hud: ShellStrings['hud'] & { length: string; combo: string; powers: string };
   lost: Record<CrashCause, { title: string; hint: string }>;
-  endlessOver: string;
-  newBest: string;
-  stats: { score: string; xp: string; length: string; apples: string; time: string; best: string };
+  stats: ShellStrings['stats'] & { length: string; apples: string };
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
   poisoned: string;
   combo: (m: number) => string;
   boardLabel: (p: { length: number; score: number; goal: string | null; paused: boolean }) => string;
-  announce: {
-    progress: (score: number, goal: string | null) => string;
-    power: (name: string) => string;
-    countdown: (n: number) => string;
-  };
-  seconds: (n: number) => string;
+  announce: ShellStrings['announce'] & { power: (name: string) => string };
 }
+
+const shell = SHELL_STRINGS;
 
 export const STRINGS: Record<Locale, SnakeStrings> = {
   ro: {
+    ...shell.ro,
     game: 'Șarpele',
-    modes: { adventure: 'Aventură', endless: 'Fără sfârșit' },
     difficulty: {
       calm: { name: 'Liniștit', about: 'Încet, iar marginile te trec în partea cealaltă.' },
       classic: { name: 'Clasic', about: 'Ziduri pe margini și viteză tot mai mare.' },
       turbo: { name: 'Turbo', about: 'Foarte repede, cu pietre și mere otrăvite.' },
     },
-    unit: (n) => `Unitatea ${n}`,
-    level: (n) => `Nivelul ${n}`,
-    boss: 'Provocare',
     goal: (g, gems) => {
       switch (g.kind) {
         case 'eat': return `Mănâncă ${roCount(g.count, 'măr', 'mere')}.`;
@@ -95,55 +47,17 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
       }
     },
     goalShort: (g) => ({ eat: 'Mere', length: 'Lungime', gems: 'Cristale', score: 'Puncte' })[g.kind],
-    timeLimit: (sec) => {
-      const min = Math.floor(sec / 60);
-      const rest = sec % 60;
-      const m = min === 1 ? 'un minut' : `${min} minute`;
-      return `Ai ${min === 0 ? roCount(rest, 'secundă', 'secunde') : rest === 0 ? m : rest === 30 ? `${min === 1 ? 'un minut' : `${min} minute`} și jumătate` : `${m} și ${roCount(rest, 'secundă', 'secunde')}`}.`;
-    },
-    starsTitle: 'Stele',
-    starFinish: 'Termină nivelul',
-    starTime: (sec) => `Termină în cel mult ${roCount(sec, 'secundă', 'secunde')}`,
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără să fii lovit`,
     controlsKeys: 'Săgeți sau WASD ca să întorci, Spațiu pentru pauză.',
     controlsTouch: 'Glisează pe tablă sau folosește butoanele de jos.',
-    start: 'Start',
-    go: 'Hai!',
-    best: (n) => `Cel mai bun: ${n}`,
-    hud: {
-      score: 'Scor',
-      length: 'Lungime',
-      combo: 'Combo',
-      timeLeft: 'Timp rămas',
-      pause: 'Pauză',
-      exit: 'Ieși din joc',
-      soundOn: 'Pornește sunetul',
-      soundOff: 'Oprește sunetul',
-      hearts: 'inimi',
-      progress: 'Progresul nivelului',
-      powers: 'Puteri active',
-    },
-    dpad: { label: 'Direcții', up: 'Sus', down: 'Jos', left: 'Stânga', right: 'Dreapta' },
-    paused: 'Pauză',
-    pausedHint: 'Ia-ți un moment. Jocul te așteaptă.',
-    resume: 'Continuă',
-    restart: 'De la capăt',
-    exit: 'Ieși',
-    retry: 'Mai încearcă',
-    next: 'Nivelul următor',
-    playAgain: 'Joacă din nou',
-    backToMap: 'Înapoi la hartă',
-    won: 'Nivel terminat!',
-    wonBoss: 'Provocare câștigată!',
+    hud: { ...shell.ro.hud, length: 'Lungime', combo: 'Combo', powers: 'Puteri active' },
     lost: {
       wall: { title: 'Bum! Un zid.', hint: 'Întoarce puțin mai devreme. Ai o clipă de răgaz înainte de zid.' },
       self: { title: 'Ți-ai mușcat coada!', hint: 'Lasă-ți loc să întorci: nu te închide singur.' },
       hazard: { title: 'Te-a prins paznicul!', hint: 'Paznicii merg mereu pe același drum. Așteaptă să treacă.' },
       time: { title: 'A expirat timpul!', hint: 'Mănâncă repede unul după altul: combo-ul aduce mai multe puncte.' },
     },
-    endlessOver: 'Joc terminat',
-    newBest: 'Record nou!',
-    stats: { score: 'Scor', xp: 'XP', length: 'Lungime', apples: 'Mere', time: 'Timp', best: 'Record' },
+    stats: { ...shell.ro.stats, length: 'Lungime', apples: 'Mere' },
     power: {
       slow: { name: 'Încetinire', about: 'Totul merge mai încet.' },
       ghost: { name: 'Fantomă', about: 'Treci prin ziduri și prin coadă.' },
@@ -157,24 +71,16 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
     combo: (m) => `Combo x${m}`,
     boardLabel: ({ length, score, goal, paused }) =>
       `Tabla de joc${paused ? ', în pauză' : ''}. Șarpele are lungimea ${length}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
-    announce: {
-      progress: (score, goal) => `Scor ${score}.${goal ? ` ${goal}` : ''}`,
-      power: (name) => `Putere: ${name}.`,
-      countdown: (n) => (n > 0 ? String(n) : 'Hai!'),
-    },
-    seconds: (n) => `${n} s`,
+    announce: { ...shell.ro.announce, power: (name) => `Putere: ${name}.` },
   },
   en: {
+    ...shell.en,
     game: 'Snake',
-    modes: { adventure: 'Adventure', endless: 'Endless' },
     difficulty: {
       calm: { name: 'Calm', about: 'Slow, and the edges carry you round to the other side.' },
       classic: { name: 'Classic', about: 'Walled edges and ever-rising speed.' },
       turbo: { name: 'Turbo', about: 'Very fast, with rocks and poison apples.' },
     },
-    unit: (n) => `Unit ${n}`,
-    level: (n) => `Level ${n}`,
-    boss: 'Challenge',
     goal: (g, gems) => {
       switch (g.kind) {
         case 'eat': return `Eat ${enCount(g.count, 'apple', 'apples')}.`;
@@ -184,55 +90,17 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
       }
     },
     goalShort: (g) => ({ eat: 'Apples', length: 'Length', gems: 'Gems', score: 'Points' })[g.kind],
-    timeLimit: (sec) => {
-      const min = Math.floor(sec / 60);
-      const rest = sec % 60;
-      const m = min === 1 ? 'one minute' : `${min} minutes`;
-      return `You have ${min === 0 ? enCount(rest, 'second', 'seconds') : rest === 0 ? m : rest === 30 ? `${min === 1 ? 'one' : min} and a half minutes` : `${m} and ${enCount(rest, 'second', 'seconds')}`}.`;
-    },
-    starsTitle: 'Stars',
-    starFinish: 'Finish the level',
-    starTime: (sec) => `Finish within ${enCount(sec, 'second', 'seconds')}`,
     starScore: (score) => `${enCount(score, 'point', 'points')} without getting hurt`,
     controlsKeys: 'Arrow keys or WASD to turn, Space to pause.',
     controlsTouch: 'Swipe on the board or use the buttons below.',
-    start: 'Start',
-    go: 'Go!',
-    best: (n) => `Best: ${n}`,
-    hud: {
-      score: 'Score',
-      length: 'Length',
-      combo: 'Combo',
-      timeLeft: 'Time left',
-      pause: 'Pause',
-      exit: 'Leave the game',
-      soundOn: 'Turn sound on',
-      soundOff: 'Turn sound off',
-      hearts: 'hearts',
-      progress: 'Level progress',
-      powers: 'Active power-ups',
-    },
-    dpad: { label: 'Directions', up: 'Up', down: 'Down', left: 'Left', right: 'Right' },
-    paused: 'Paused',
-    pausedHint: 'Take a moment. The game will wait for you.',
-    resume: 'Resume',
-    restart: 'Restart',
-    exit: 'Leave',
-    retry: 'Try again',
-    next: 'Next level',
-    playAgain: 'Play again',
-    backToMap: 'Back to the map',
-    won: 'Level complete!',
-    wonBoss: 'Challenge won!',
+    hud: { ...shell.en.hud, length: 'Length', combo: 'Combo', powers: 'Active power-ups' },
     lost: {
       wall: { title: 'Bonk! A wall.', hint: 'Turn a little earlier. You get a split second of grace before a wall.' },
       self: { title: 'You bit your tail!', hint: 'Leave yourself room to turn: don’t box yourself in.' },
       hazard: { title: 'The guard got you!', hint: 'Guards always walk the same path. Wait for them to pass.' },
       time: { title: 'Time’s up!', hint: 'Eat quickly one after another: combos bring more points.' },
     },
-    endlessOver: 'Game over',
-    newBest: 'New best!',
-    stats: { score: 'Score', xp: 'XP', length: 'Length', apples: 'Apples', time: 'Time', best: 'Best' },
+    stats: { ...shell.en.stats, length: 'Length', apples: 'Apples' },
     power: {
       slow: { name: 'Slow-mo', about: 'Everything moves slower.' },
       ghost: { name: 'Ghost', about: 'Pass through walls and your tail.' },
@@ -246,11 +114,6 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
     combo: (m) => `Combo x${m}`,
     boardLabel: ({ length, score, goal, paused }) =>
       `Game board${paused ? ', paused' : ''}. The snake is ${length} long. Score ${score}.${goal ? ` ${goal}` : ''}`,
-    announce: {
-      progress: (score, goal) => `Score ${score}.${goal ? ` ${goal}` : ''}`,
-      power: (name) => `Power-up: ${name}.`,
-      countdown: (n) => (n > 0 ? String(n) : 'Go!'),
-    },
-    seconds: (n) => `${n} s`,
+    announce: { ...shell.en.announce, power: (name) => `Power-up: ${name}.` },
   },
 };

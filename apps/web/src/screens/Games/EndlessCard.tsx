@@ -2,21 +2,23 @@ import { useId, useState } from 'react';
 import { Infinity as InfinityIcon, Play } from 'lucide-react';
 import { Button, SegmentedControl, SegmentedControlItem, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { SNAKE_DIFFICULTIES, SNAKE_GAME_ID, type Difficulty } from '@/games/snake';
+import { DEFAULT_DIFFICULTY, type Difficulty } from '@/games/kit/types';
+import type { GameMeta, GameModule } from '@/games/registry';
 import { selectEndlessBest, useGamification } from '@/platform/gamification';
-import { SnakeIcon } from './SnakeIcon';
 import { GAMES_STRINGS } from './strings';
 
 /**
- * Endless, as a card of the right-hand panel (on a phone, over the path): a light green band with its name, the record and
- * Snake's picture beside them, then what it is, the difficulty (and what it changes) and PLAY across it.
+ * A game's endless mode, as a card of the right-hand panel (on a phone, over the path): a light green band with its name,
+ * the record and the game's picture beside them, then what it is, the difficulty (and what it changes) and PLAY across it.
  */
-export function EndlessCard({ locale, onPlay, className }: { locale: Locale; onPlay(d: Difficulty): void; className?: string }) {
+export function EndlessCard({ game, module, locale, onPlay, className }: {
+  game: GameMeta; module: GameModule; locale: Locale; onPlay(d: Difficulty): void; className?: string;
+}) {
   const s = GAMES_STRINGS[locale];
   const titleId = useId();
-  const [difficulty, setDifficulty] = useState<Difficulty>('classic');
-  const best = useGamification((d) => selectEndlessBest(d, SNAKE_GAME_ID, difficulty));
-  const about = SNAKE_DIFFICULTIES.find((d) => d.id === difficulty)?.about[locale];
+  const [difficulty, setDifficulty] = useState<Difficulty>(DEFAULT_DIFFICULTY);
+  const best = useGamification((d) => selectEndlessBest(d, game.id, difficulty));
+  const about = module.endless.difficulties.find((d) => d.id === difficulty)?.about[locale];
   return (
     <section aria-labelledby={titleId} className={cn('slab-border overflow-hidden rounded-2xl bg-card', className)}>
       <div className="flex items-center justify-between gap-3 bg-success-soft py-3 pl-5 pr-3">
@@ -28,12 +30,12 @@ export function EndlessCard({ locale, onPlay, className }: { locale: Locale; onP
             <TrophyIcon /> {s.endless.best(best)}
           </span>
         </div>
-        <SnakeIcon className="size-16 shrink-0" />
+        <game.Icon className="size-16 shrink-0" />
       </div>
       <div className="grid gap-3 p-5">
-        <p className="text-small font-bold text-muted-foreground">{s.endless.lead}</p>
+        <p className="text-small font-bold text-muted-foreground">{module.endless.about[locale]}</p>
         <SegmentedControl size="sm" block value={difficulty} onValueChange={(v) => setDifficulty(v as Difficulty)} aria-label={s.endless.title}>
-          {SNAKE_DIFFICULTIES.map((d) => (
+          {module.endless.difficulties.map((d) => (
             <SegmentedControlItem key={d.id} value={d.id}>{d.name[locale]}</SegmentedControlItem>
           ))}
         </SegmentedControl>

@@ -14,9 +14,14 @@
 @import './theme-fonts.css';
 @source '../screens/Landing';
 @source '../screens/Games';
-@source '../screens/PlaySnake';
-/* the Snake game (games/snake): its screens and the library pieces it uses below */
+@source '../screens/Play';
+/* the games (D-143): the registry (each game's tint on the landing), the kit every game shares (the bar, the panels,
+   the screen's layout), then one line per game, for its own screens; the library pieces they use are below */
+@source '../games/registry.ts';
+@source '../games/kit';
 @source '../games/snake';
+/* the Highway (games/highway, D-144) */
+@source '../games/highway';
 /* the search palette (ui/commands): its rows' signs */
 @source '../ui/commands';
 

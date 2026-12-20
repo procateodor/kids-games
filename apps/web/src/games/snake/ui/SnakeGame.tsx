@@ -1,57 +1,39 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { cn } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
+import { GameStage } from '../../kit/GameStage';
+import { headingFont } from '../../kit/palette';
+import { hashString } from '../../kit/rng';
+import {
+  RESULT_DELAY_MS, isPauseKey, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  usePauseOnLeave, type LoopClock,
+} from '../../kit/run';
+import type { GameProps, Phase } from '../../kit/types';
+import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { botDirection } from '../engine/bot';
 import { createGame, powerLeft, queueTurn, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
-import { hashString } from '../engine/rng';
 import { goalProgress, outcomeOf } from '../engine/scoring';
-import { TIMED_POWERS, type Difficulty, type Dir, type GameState, type Locale, type SnakeEvent, type SnakeOutcome } from '../engine/types';
+import { TIMED_POWERS, type Dir, type GameState, type SnakeEvent, type SnakeOutcome } from '../engine/types';
 import { readPalette } from '../render/palette';
 import { SnakeRenderer } from '../render/renderer';
 import { STRINGS } from '../strings';
 import { DPad } from './DPad';
 import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
 import { Callout, Countdown, Intro, PauseMenu, Result } from './Overlays';
-import { useCoarsePointer } from './meta';
 import { SnakeSound } from './sound';
 import '@/design/ui.css';
 
-export interface SnakeGameProps {
-  mode: 'adventure' | 'endless';
-  /** Adventure: which level (see SNAKE_LEVELS). */
-  levelId?: string;
-  /** Endless: calm, classic (default) or turbo. */
-  difficulty?: Difficulty;
-  /** Endless: the best score so far, to beat; the game never stores it. */
-  bestScore?: number;
-  /** Shown in the bar when given. */
-  hearts?: number;
-  /** Adventure with no hearts left: RETRY and RESTART call this instead of playing again (D-128). */
-  onOutOfHearts?(): void;
-  locale: Locale;
-  onExit(): void;
-  /** Called once per finished run, as the result shows. */
-  onFinish(outcome: SnakeOutcome): void;
-  /** Adventure: the result's CONTINUE opens the next level (otherwise it calls `onExit`). */
-  onNext?(): void;
-  /** A fixed seed (tests, replays); otherwise each attempt differs. */
-  seed?: number;
-  /** The built-in bot steers (dev page, demos). */
-  autopilot?: boolean;
-  className?: string;
-}
+/** What the play screen hands Snake: the shared props (kit/types.ts; `levelId` is one of SNAKE_LEVELS), with Snake's own outcome. */
+export type SnakeGameProps = GameProps<SnakeOutcome>;
 
-type Phase = 'intro' | 'countdown' | 'playing' | 'paused' | 'over';
-
-interface Run { s: GameState; prev: number[]; acc: number; last: number; alpha: number; done: boolean }
+/** A run: the game's state, the snake as it was before the last step (to draw between steps), and the loop's clock. */
+interface Run extends LoopClock { s: GameState; prev: number[]; done: boolean }
 
 const KEY_DIR: Record<string, Dir> = {
   ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3,
 };
-const COUNT_MS = 600;
 
 /**
  * Snake („Șarpele”): one game, two modes on one engine. The adventure plays a handcrafted level towards its goal; endless
@@ -67,17 +49,14 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
 
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
-  const muted = useSettings((s) => s.muted);
-  const sfxVolume = useSettings((s) => s.sfxVolume);
-  const setSetting = useSettings((s) => s.set);
   const coarse = useCoarsePointer();
 
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
   const [hud, setHud] = useState<HudState>(EMPTY_HUD);
   const [outcome, setOutcome] = useState<SnakeOutcome | null>(null);
-  const [callout, setCallout] = useState<{ text: string; tone: 'gold' | 'danger' | 'info' | 'super'; id: number } | null>(null);
-  const [said, setSaid] = useState('');
+  const { callout, shout, clear: clearCallout } = useCallout();
+  const { said, say } = useAnnouncer();
   const [boardLabel, setBoardLabel] = useState('');
   const [attempt, setAttempt] = useState(0);
   // Țup in the bar: a hop for each good moment, a celebration for a win
@@ -93,13 +72,11 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   phaseRef.current = phase;
   const auto = useRef(autopilot);
   auto.current = autopilot;
-  const volume = useRef(0);
-  volume.current = muted ? 0 : sfxVolume;
-  const [sound] = useState(() => new SnakeSound(() => volume.current));
-  useEffect(() => () => sound.dispose(), [sound]);
-  const lastSaid = useRef(0);
-  const calloutId = useRef(0);
+  const { sound, muted, toggleSound } = useGameSound((level) => new SnakeSound(level));
   const comboShown = useRef(0);
+  // when the bar and the board's description were last refreshed (the loop refreshes them now and then, not every frame)
+  const lastHud = useRef(0);
+  const lastLabel = useRef(0);
 
   const gems = level ? (level.map.join('').match(/[K1-9]/g)?.length ?? 0) : 0;
   const goalLabel = level ? t.goalShort(level.goal) : '';
@@ -128,25 +105,17 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const runSeed = seed ?? (level ? hashString(level.id) + n * 7919 : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
-    run.current = { s, prev: s.snake.slice(), acc: 0, last: 0, alpha: 1, done: false };
+    run.current = { s, prev: s.snake.slice(), ...newClock(), done: false };
     renderer.current?.setConfig(cfg);
     comboShown.current = 0;
     setHud(readHud(s));
     setBoardLabel(describe(s));
     setOutcome(null);
     setWon(false);
-    setCallout(null);
+    clearCallout();
   };
 
   /* ---------- events: sound, callouts, announcements ---------- */
-
-  const say = (text: string, force = false) => {
-    const now = performance.now();
-    if (!force && now - lastSaid.current < 3500) return;
-    lastSaid.current = now;
-    setSaid(text);
-  };
-  const shout = (text: string, tone: 'gold' | 'danger' | 'info' | 'super') => setCallout({ text, tone, id: ++calloutId.current });
 
   const handle = (events: SnakeEvent[], s: GameState) => {
     for (const e of events) {
@@ -183,7 +152,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       if (run.current !== r) return;
       setOutcome(o);
       setPhase('over');
-    }, r.s.status === 'won' ? 700 : 1100);
+    }, r.s.status === 'won' ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost);
   };
 
   /* ---------- phases and input ---------- */
@@ -215,105 +184,66 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     if ((ph === 'playing' || ph === 'countdown') && run.current) queueTurn(run.current.s, d);
   };
 
-  // the loop and the listeners live for the component's lifetime and call the latest of these
-  const api = useRef({ newRun, handle, finish, readHud, describe, pause, resume, turn, say });
-  api.current = { newRun, handle, finish, readHud, describe, pause, resume, turn, say };
+  // the key listener and the effect below live longer than a render and call the latest of these
+  const api = useRef({ newRun, pause, resume, turn });
+  api.current = { newRun, pause, resume, turn };
 
   // a new run per attempt (and per level or difficulty); the first shows behind the start panel
   useEffect(() => { api.current.newRun(attempt); }, [attempt, mode, levelId, difficulty, seed]);
 
   /* ---------- the board: canvas, palette, size ---------- */
 
-  useEffect(() => {
-    const el = wrap.current;
-    const cv = canvas.current;
-    if (!el || !cv) return;
-    const fontOf = () => getComputedStyle(el).getPropertyValue('--font-heading').trim() || 'system-ui, sans-serif';
+  useBoard(wrap, canvas, (cv, el) => {
     let r: SnakeRenderer;
-    try { r = new SnakeRenderer(cv, readPalette(el)); } catch { return; }
-    r.setPalette(readPalette(el), fontOf());
+    try { r = new SnakeRenderer(cv, readPalette(el)); } catch { return null; }
+    const retheme = () => r.setPalette(readPalette(el), headingFont(el));
+    retheme();
     renderer.current = r;
     if (run.current) r.setConfig(run.current.s.cfg);
-    const size = () => r.resize(el.clientWidth, el.clientHeight, window.devicePixelRatio || 1);
-    size();
-    const ro = new ResizeObserver(size);
-    ro.observe(el);
-    // the theme (brand, light or dark) can change while playing: read the colours again
-    const mo = new MutationObserver(() => r.setPalette(readPalette(el), fontOf()));
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-brand', 'data-theme'] });
-    mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-brand'] });
-    return () => { ro.disconnect(); mo.disconnect(); renderer.current = null; };
-  }, []);
+    return { resize: (w, h, dpr) => r.resize(w, h, dpr), retheme, dispose: () => { renderer.current = null; } };
+  });
 
   useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
 
-  useEffect(() => {
-    if (!callout) return;
-    const id = window.setTimeout(() => setCallout(null), 1300);
-    return () => window.clearTimeout(id);
-  }, [callout]);
-
   /* ---------- the loop: fixed steps, drawn at the display's rate ---------- */
 
-  useEffect(() => {
-    let raf = 0;
-    let lastHud = 0;
-    let lastLabel = 0;
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      const r = run.current;
-      const rd = renderer.current;
-      if (!r) return;
-      const a = api.current;
-      if (phaseRef.current === 'playing' && r.s.status === 'playing') {
-        const dt = r.last ? Math.min(250, now - r.last) : 0;
-        r.last = now;
-        r.acc += dt;
-        let steps = 0;
-        while (r.acc >= r.s.stepMs && r.s.status === 'playing' && steps < 4) {
-          r.acc -= r.s.stepMs;
-          r.prev.length = 0;
-          for (const c of r.s.snake) r.prev.push(c);
-          if (auto.current) { r.s.queue.length = 0; queueTurn(r.s, botDirection(r.s)); }
-          const ev = tick(r.s);
-          if (ev.length) { rd?.onEvents(ev, r.s, now); a.handle(ev, r.s); }
-          steps++;
-        }
-        if (r.s.status !== 'playing') { r.acc = 0; a.finish(r); }
-        r.alpha = r.s.status === 'playing' ? r.acc / r.s.stepMs : 1;
-        if (steps && now - lastHud > 60) {
-          lastHud = now;
-          const next = a.readHud(r.s);
-          setHud((h) => (sameHud(h, next) ? h : next));
-        }
-        if (now - lastLabel > 1500) { lastLabel = now; setBoardLabel(a.describe(r.s)); }
-      } else {
-        r.last = 0;
+  useGameLoop({
+    clock: () => run.current,
+    running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing',
+    stepMs: () => run.current!.s.stepMs,
+    step: (now) => {
+      const r = run.current!;
+      r.prev.length = 0;
+      for (const c of r.s.snake) r.prev.push(c);
+      if (auto.current) { r.s.queue.length = 0; queueTurn(r.s, botDirection(r.s)); }
+      const ev = tick(r.s);
+      if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
+    },
+    ended: () => finish(run.current!),
+    after: (now, steps) => {
+      const r = run.current!;
+      if (steps && now - lastHud.current > 60) {
+        lastHud.current = now;
+        const next = readHud(r.s);
+        setHud((h) => (sameHud(h, next) ? h : next));
       }
-      rd?.draw(r.s, r.prev, r.alpha, now);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+      if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
+    },
+    draw: (alpha, now) => { const r = run.current!; renderer.current?.draw(r.s, r.prev, alpha, now); },
+  });
 
   // 3, 2, 1, go
-  useEffect(() => {
-    if (phase !== 'countdown') return;
-    if (count === 3) sound.count(false);
-    const id = window.setTimeout(() => {
-      if (count > 1) { setCount(count - 1); sound.count(false); }
-      else if (count === 1) { setCount(0); sound.count(true); api.current.say(STRINGS[locale].go, true); }
-      else { if (run.current) run.current.last = 0; setPhase('playing'); }
-    }, count === 0 ? 350 : COUNT_MS);
-    return () => window.clearTimeout(id);
-  }, [phase, count, sound, locale]);
+  useCountdown({
+    active: phase === 'countdown', count, setCount, sound, go: t.go,
+    onGo: (word) => say(word, true),
+    onDone: () => { if (run.current) run.current.last = 0; setPhase('playing'); },
+  });
 
   // keys: arrows/WASD steer, Space/Escape/P pause and resume
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (isTyping(e)) return;
       const ph = phaseRef.current;
       const d = KEY_DIR[e.key];
       if (d !== undefined && (ph === 'playing' || ph === 'countdown')) {
@@ -322,9 +252,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         api.current.turn(d);
         return;
       }
-      const onButton = target?.tagName === 'BUTTON';
-      const toggle = e.key === 'Escape' || ((e.key === ' ' || e.key === 'p' || e.key === 'P') && !onButton);
-      if (!toggle) return;
+      if (!isPauseKey(e)) return;
       if (ph === 'playing' || ph === 'countdown') { e.preventDefault(); api.current.pause(); }
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };
@@ -333,13 +261,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   }, [sound]);
 
   // leaving the window or the tab pauses
-  useEffect(() => {
-    const away = () => api.current.pause();
-    const vis = () => { if (document.visibilityState === 'hidden') api.current.pause(); };
-    window.addEventListener('blur', away);
-    document.addEventListener('visibilitychange', vis);
-    return () => { window.removeEventListener('blur', away); document.removeEventListener('visibilitychange', vis); };
-  }, []);
+  usePauseOnLeave(() => pause());
 
   // swipes on the board: a turn each time the finger has travelled far enough, without lifting it
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -367,39 +289,29 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   };
   const onPointerEnd = () => { swipe.current = null; };
 
-  const toggleSound = () => {
-    setSetting('muted', !muted);
-    sound.unlock();
-    if (muted) window.setTimeout(() => sound.click(), 30);
-  };
-
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
   const next = () => (onNext ? onNext() : onExit());
   const canPause = phase === 'playing' || phase === 'countdown';
 
   return (
-    <div data-ui data-game="sarpele" className={cn('relative flex h-full min-h-[22rem] w-full flex-col overflow-hidden bg-background text-foreground select-none', className)}>
-      <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
-        onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }} />
-      <div className="flex min-h-0 flex-1 flex-col landscape:flex-row">
-        <div ref={wrap} className="relative min-h-0 min-w-0 flex-1 touch-none"
-          onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}>
-          <canvas ref={canvas} role="img" aria-label={boardLabel} className="absolute inset-0 size-full" />
-          {callout && phase === 'playing' && <Callout {...callout} />}
-          {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
-          {phase === 'intro' && (
-            <Intro t={t} locale={locale} level={level} gems={gems} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
-              title={title} onStart={begin} onExit={onExit} />
-          )}
-          {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}
-          {phase === 'over' && outcome && (
-            <Result t={t} outcome={outcome} level={level} title={title} best={bestScore} still={still} goal={hud.goal}
-              hasNext={!!onNext} onNext={next} onRetry={restart} onExit={onExit} />
-          )}
-        </div>
-        {coarse && phase !== 'intro' && phase !== 'over' && <DPad t={t} onTurn={turn} className="shrink-0 self-center p-3" />}
-      </div>
-      <p className="sr-only" aria-live="polite" aria-atomic="true">{said}</p>
-    </div>
+    <GameStage gameId="sarpele" className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
+      boardProps={{ onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd }}
+      hud={(
+        <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
+          onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }} />
+      )}
+      controls={coarse && phase !== 'intro' && phase !== 'over' && <DPad t={t} onTurn={turn} className="shrink-0 self-center p-3" />}>
+      {callout && phase === 'playing' && <Callout {...callout} />}
+      {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
+      {phase === 'intro' && (
+        <Intro t={t} locale={locale} level={level} gems={gems} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
+          title={title} onStart={begin} onExit={onExit} />
+      )}
+      {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}
+      {phase === 'over' && outcome && (
+        <Result t={t} outcome={outcome} level={level} title={title} best={bestScore} still={still} goal={hud.goal}
+          hasNext={!!onNext} onNext={next} onRetry={restart} onExit={onExit} />
+      )}
+    </GameStage>
   );
 }

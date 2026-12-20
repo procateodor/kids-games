@@ -1,5 +1,5 @@
 import { spawnBody } from './config';
-import { rand, randInt } from './rng';
+import { rand, randInt } from '../../kit/rng';
 import {
   DX, DY, TIMED_POWERS, opposite,
   type CrashCause, type Dir, type GameConfig, type GameState, type Item, type ItemKind, type Patroller, type PowerKind,

@@ -8,10 +8,8 @@ import {
 } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useLocale } from '@/platform/i18n/useLocale';
-// Snake's data only (its levels, units and words), not the game itself: the landing must not load the engine
-import { LEVELS as SNAKE_LEVELS } from '@/games/snake/engine/levels';
-import { STRINGS as SNAKE_STRINGS } from '@/games/snake/strings';
-import { SnakeIcon } from '@/screens/Games/SnakeIcon';
+// the registry only (each game's name, icon and facts), never a game itself: the landing must not load an engine
+import { GAMES, GAMES_PATH, gamePath } from '@/games/registry';
 import { Logo } from './Logo';
 import { GameScene } from './art';
 
@@ -49,11 +47,14 @@ const CROWD: Array<[CharacterId, 'idle' | 'wave' | 'cheer' | 'think']> = [
  */
 export function Footer({ still }: { still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
+  const { locale } = useLocale();
   const [hops, setHops] = useState<Record<string, number>>({});
+  // the third fact names the first game of the registry and how many levels it has
+  const first = GAMES[0]!;
   const facts: Array<[ReactNode, string]> = [
     [<ShieldCheck key="a" />, t('welcome.factAds')],
     [<WifiOff key="o" />, t('welcome.benefit3Title')],
-    [<Star key="s" />, t('welcome.factLevels', { levels: t('common:count.level', { count: SNAKE_LEVELS.length }) })],
+    [<Star key="s" />, t('welcome.factLevels', { title: first.title[locale], levels: t('common:count.level', { count: first.levelCount }) })],
   ];
   return (
     <footer className="bg-background">
@@ -100,15 +101,14 @@ function SectionHead({ id, eyebrow, title, lead, align = 'center' }: { id: strin
 /** A link whose ::after covers its card, so a tap anywhere on the card follows it; the ring is drawn around the card. */
 const STRETCHED = 'outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[\'\'] focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring';
 
-/** Snake's own page (as `SNAKE_PATH` in screens/Games/snake.ts, which would bring the game's code along). */
-const SNAKE_PATH = '/jocuri/sarpele/';
-
 /**
- * A game on the landing (D-132): a card in the grid, its host standing on its picture. One entry per game that exists;
- * a new game is one more entry here (and its scene in art.tsx), and the grid grows by a card.
+ * A game on the landing (D-132): a card in the grid, its host standing on its picture. One card per game of the
+ * registry (games/registry.ts, D-143); a new game is an entry there (and its scene in art.tsx), and the grid grows by a card.
  */
 interface LandingGame {
   id: string;
+  /** Which scene of art.tsx is drawn behind its host. */
+  scene: string;
   href: string;
   title: string;
   tagline: string;
@@ -128,15 +128,12 @@ const SOON: Array<{ who: CharacterId; pose: 'idle' | 'think' }> = [{ who: 'marti
 function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
   const { locale } = useLocale();
-  const snake = SNAKE_STRINGS[locale];
-  const games: LandingGame[] = [
-    {
-      id: 'sarpele', href: SNAKE_PATH, title: snake.game, tagline: t('welcome.snakeTagline'),
-      icon: <SnakeIcon className="size-11" />, host: { who: 'tup', pose: 'point' }, tint: 'bg-green-100 dark:bg-night-800',
-      ages: [t('common:age.3-6'), t('common:age.7-10')],
-      facts: [t('common:count.level', { count: SNAKE_LEVELS.length }), t('welcome.endlessTitle')],
-    },
-  ];
+  const games: LandingGame[] = GAMES.map((g) => ({
+    id: g.id, scene: g.landing.scene, href: gamePath(g.slug), title: g.title[locale], tagline: g.tagline[locale],
+    icon: <g.Icon className="size-11" />, host: g.landing.host, tint: g.landing.tint,
+    ages: g.facets.ages.map((a) => t(`common:age.${a}`)),
+    facts: [t('common:count.level', { count: g.levelCount }), ...(g.facets.modes.includes('endless') ? [t('welcome.endlessTitle')] : [])],
+  }));
   return (
     <section aria-labelledby="games-title" className="bg-veil py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-5">
@@ -150,7 +147,7 @@ function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
           ))}
         </ul>
         <div className="mt-10 flex justify-center">
-          <Button asChild variant="secondary" size="lg" trailing={<ArrowRight />}><Link to="/jocuri/" onClick={onOpen}>{t('welcome.gamesAll')}</Link></Button>
+          <Button asChild variant="secondary" size="lg" trailing={<ArrowRight />}><Link to={GAMES_PATH} onClick={onOpen}>{t('welcome.gamesAll')}</Link></Button>
         </div>
       </div>
     </section>
@@ -164,7 +161,7 @@ function GameCard({ game: g, still, onOpen }: { game: LandingGame; still: boolea
       <Card interactive padding="none" className="relative flex w-full flex-col overflow-hidden">
         <div className={cn('relative flex h-44 items-end justify-center overflow-hidden', g.tint)}>
           <span aria-hidden className="absolute top-3 left-3 z-10">{g.icon}</span>
-          <GameScene id={g.id} />
+          <GameScene id={g.scene} />
           <span aria-hidden className="absolute -bottom-10 h-20 w-[60%] rounded-[50%] bg-white/50 dark:bg-night-700" />
           <Character who={g.host.who} pose={near ? 'cheer' : g.host.pose} size={150} motion={!still} className="relative -mb-2" />
         </div>

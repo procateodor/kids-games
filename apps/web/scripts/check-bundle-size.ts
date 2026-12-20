@@ -24,15 +24,15 @@ const fails: string[] = [];
 console.log(`initial JS  ${kb(initial)} (budget 265 kB)`);
 if (initial > 265 * 1024) fails.push('initial JS over budget');
 
-// An engine's own cost: what its chunk adds once the host (the Play route and the engine kit) is loaded.
-const playKey = Object.keys(manifest).find((k) => /src\/screens\/Play\.tsx$/.test(k));
+// A game's own cost (D-143): what its chunk adds once the host (the play screen and the games' kit) is loaded.
+const playKey = Object.keys(manifest).find((k) => /src\/screens\/Play\/Play\.tsx$/.test(k));
 const loaded = new Set([...closure(entry), ...(playKey ? closure(playKey) : [])]);
 for (const [key, chunk] of Object.entries(manifest)) {
-  const m = key.match(/src\/engines\/([^/]+)\/index\.ts$/);
+  const m = key.match(/src\/games\/([^/]+)\/index\.ts$/);
   if (!m) continue;
   const own = [...closure(key)].filter((k) => !loaded.has(k)).reduce((s, k) => s + gz(manifest[k]!.file), 0);
-  console.log(`engine ${m[1]}  ${kb(own)} (budget 70 kB)  ${chunk.file}`);
-  if (own > 70 * 1024) fails.push(`engine ${m[1]} over budget`);
+  console.log(`game ${m[1]}  ${kb(own)} (budget 70 kB)  ${chunk.file}`);
+  if (own > 70 * 1024) fails.push(`game ${m[1]} over budget`);
 }
 const assets = join(DIST, 'assets');
 const css = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.css')).reduce((s, f) => s + gz(`assets/${f}`), 0) : 0;

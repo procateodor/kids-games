@@ -2,49 +2,54 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Trophy } from 'lucide-react';
-import { Button, Character, cn, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type CharacterId, type PathNodeState, type Pose, UnitBanner } from '@poiana/ui';
+import { Button, Character, cn, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { SNAKE_LEVELS, SNAKE_TITLE, SNAKE_UNITS, type Difficulty } from '@/games/snake';
+import type { Difficulty } from '@/games/kit/types';
+import { GAMES_PATH, playEndlessPath, playLevelPath, type GameMeta, type GameModule, type PathFriend as Friend, type UnitSummary } from '@/games/registry';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GamesFrame } from './Frame';
-import { EndlessCard } from './SnakeParts';
+import { EndlessCard } from './EndlessCard';
 import { GAMES_STRINGS } from './strings';
-import { GAMES_PATH, UNIT_TONES, playEndlessPath, playLevelPath, snakeProgress, unitItems } from './snake';
+import { gameProgress, unitItems } from './progress';
 
 /*
- * `/jocuri/sarpele/`, Snake's page (D-128): its name, how far the child is (levels, stars, record), then the level path
+ * `/jocuri/<slug>/`, a game's own page (D-128; any game of the registry since D-143): its name, how far the child is (levels, stars, record), then the level path
  * laid out as Duolingo's learn page: a header right over the levels, pinned at the top while they scroll (the way back,
  * the game and the unit in view, in that unit's colour; it changes as the next unit's name comes up under it), and the
  * three units, each named between two lines, a boss at the end of each. The endless mode leads the right-hand panel (over the path on a phone and a tablet), then the games' own
  * cards: the league in short, today's quests and the day.
  */
 /**
- * How each level looked the last time this page showed the path, in memory for this visit to the site only (nothing is
- * stored): a level finished on the play screen is done by the time the path comes back, so the path is told which ones
- * changed and pops their sign as it appears. The first showing pops nothing.
+ * How each level looked the last time its game's page showed the path, in memory for this visit to the site only
+ * (nothing is stored): a level finished on the play screen is done by the time the path comes back, so the path is told
+ * which ones changed and pops their sign as it appears. The first showing pops nothing. Kept per game.
  */
-let lastShown: Map<string, PathNodeState> | null = null;
+const lastShown = new Map<string, Map<string, PathNodeState>>();
 const isDone = (st: PathNodeState) => st === 'completed' || st === 'perfect';
 
-/** The levels that became done (or perfect) since the path was last shown. */
-function useJustDone(states: Map<string, PathNodeState>): Set<string> {
+/** The levels that became done (or perfect) since the game's path was last shown. */
+function useJustDone(gameId: string, states: Map<string, PathNodeState>): Set<string> {
   const [just] = useState(() => {
-    const before = lastShown;
+    const before = lastShown.get(gameId);
     if (!before) return new Set<string>();
     return new Set([...states].filter(([id, st]) => isDone(st) && before.get(id) !== st).map(([id]) => id));
   });
-  useEffect(() => { lastShown = states; }, [states]);
+  useEffect(() => { lastShown.set(gameId, states); }, [gameId, states]);
   return just;
 }
 
-export function GameSnake() {
+/** Where the two friends of a unit stand: on the left of the path's first turn, on the right of its second. */
+const FRIEND_SPOTS = [{ side: 'left', top: '16%' }, { side: 'right', top: '64%' }] as const;
+
+export function GamePage({ game, module }: { game: GameMeta; module: GameModule }) {
   const { t } = useTranslation('shell');
   const locale = useSettings((s) => s.locale) as Locale;
-  useDocumentTitle(t('seo.game', { title: SNAKE_TITLE[locale] }));
+  const title = game.title[locale];
+  useDocumentTitle(t('seo.game', { title }));
   useLibraryPage();
   useGamificationSync();
   const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
@@ -52,15 +57,15 @@ export function GameSnake() {
   const now = useNow(30_000);
   const navigate = useNavigate();
   const s = GAMES_STRINGS[locale];
-  const p = snakeProgress(data);
-  const play = (d: Difficulty) => navigate(playEndlessPath(d));
+  const p = gameProgress(data, game, module);
+  const play = (d: Difficulty) => navigate(playEndlessPath(game.slug, d));
   const units = useRef<Array<HTMLDivElement | null>>([]);
   const banner = useRef<HTMLDivElement>(null);
   const unit = useUnitInView(units, banner);
-  const shown = SNAKE_UNITS[unit] ?? SNAKE_UNITS[0]!;
-  const unitsItems = SNAKE_UNITS.map((u) => unitItems(data, u.unit, locale));
+  const shown = module.units[unit] ?? module.units[0]!;
+  const unitsItems = module.units.map((u) => unitItems(data, game, module, u.unit, locale));
   const states = new Map(unitsItems.flat().map((i) => [i.id, i.state] as const));
-  const justDone = useJustDone(useStableMap(states));
+  const justDone = useJustDone(game.id, useStableMap(states));
   // a level just finished pops as the path comes back: bring it to the middle of the screen first, so the child sees it
   useEffect(() => {
     const first = [...justDone][0];
@@ -73,9 +78,9 @@ export function GameSnake() {
 
   return (
     <GamesFrame titleId="game-title" page="games" data={data} now={now} locale={locale} still={still}
-      asideTop={<EndlessCard locale={locale} onPlay={play} className="max-lg:hidden" />}>
+      asideTop={<EndlessCard game={game} module={module} locale={locale} onPlay={play} className="max-lg:hidden" />}>
       <header className="grid gap-2">
-        <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{SNAKE_TITLE[locale]}</h1>
+        <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{title}</h1>
         <p className="max-w-prose text-body-lg text-muted-foreground">{s.game.lead}</p>
       </header>
       <section aria-labelledby="progress-title" className="grid gap-3">
@@ -92,9 +97,9 @@ export function GameSnake() {
         <UnitBanner
           compact
           bright
-          eyebrow={`${SNAKE_TITLE[locale]} · ${s.unit(shown.unit)}`}
+          eyebrow={`${title} · ${s.unit(shown.unit)}`}
           title={shown.title[locale]}
-          tone={UNIT_TONES[shown.unit]}
+          tone={shown.tone}
           leading={(
             <Link to={GAMES_PATH} aria-label={s.game.back} className="relative grid shrink-0 place-items-center rounded-md opacity-80 transition-opacity before:absolute before:-inset-2.5 hover:opacity-100 [&_svg]:size-5 [&_svg]:stroke-[3]">
               <ArrowLeft aria-hidden />
@@ -106,21 +111,20 @@ export function GameSnake() {
         />
         </div>
         <div className="mx-auto grid w-full max-w-md gap-12">
-        {SNAKE_UNITS.map((u, k) => {
-          const levels = SNAKE_LEVELS.filter((l) => l.unit === u.unit);
+        {module.units.map((u, k) => {
+          const levels = module.levels.filter((l) => l.unit === u.unit);
           const items = (unitsItems[k] ?? []).map((i) => (justDone.has(i.id) ? { ...i, justDone: true } : i));
-          const friends = UNIT_FRIENDS[k % UNIT_FRIENDS.length]!;
           const open = items.some((i) => i.state !== 'locked');
           return (
             <div key={u.unit} ref={(el) => { units.current[k] = el; }} className="relative">
-            {friends.map((f) => <PathFriend key={f.who} {...f} open={open} still={still} />)}
+            {u.friends.map((f, i) => <PathFriend key={f.who} {...f} {...FRIEND_SPOTS[i]!} open={open} still={still} />)}
             <LearningPath
               header="divider"
-              unit={{ eyebrow: s.unit(u.unit), title: u.title[locale], tone: UNIT_TONES[u.unit] }}
+              unit={{ eyebrow: s.unit(u.unit), title: u.title[locale], tone: u.tone }}
               items={items}
               labels={s.path}
               levelText={(i, n) => `${levels[i - 1]?.boss ? s.boss : s.level(i, n)} · ${levels[i - 1]?.goal[locale] ?? ''}`}
-              onStart={(id) => navigate(playLevelPath(id))}
+              onStart={(id) => navigate(playLevelPath(game.slug, id))}
             />
             </div>
           );
@@ -128,9 +132,9 @@ export function GameSnake() {
         </div>
       </div>
       {/* after the levels: the endless mode, then a way back up (it shows once the page has scrolled) */}
-      <EndlessCard locale={locale} onPlay={play} />
+      <EndlessCard game={game} module={module} locale={locale} onPlay={play} />
       <BackToTop label={s.game.top} still={still} />
-      <UnitGuide open={guide} onOpenChange={setGuide} unit={shown} locale={locale} />
+      <UnitGuide open={guide} onOpenChange={setGuide} title={title} unit={shown} levels={module.levels.filter((l) => l.unit === shown.unit)} locale={locale} />
     </GamesFrame>
   );
 }
@@ -157,16 +161,10 @@ function BackToTop({ label, still }: { label: string; still: boolean }) {
 /**
  * Friends at every turn of each unit's path, as Duolingo sets its characters beside the trail: the path swings right
  * (round the third level) then left (round the seventh), so one friend stands on the left of the first turn and one on
- * the right of the second. A unit not open yet shows its friends greyed and still; a tap makes an open one hop.
+ * the right of the second (FRIEND_SPOTS; who they are is the game's own, in its module). A unit not open yet shows its
+ * friends greyed and still; a tap makes an open one hop.
  */
-type Friend = { who: CharacterId; pose: Pose; side: 'left' | 'right'; top: string };
-const UNIT_FRIENDS: ReadonlyArray<readonly [Friend, Friend]> = [
-  [{ who: 'tup', pose: 'wave', side: 'left', top: '16%' }, { who: 'oac', pose: 'cheer', side: 'right', top: '64%' }],
-  [{ who: 'martinel', pose: 'point', side: 'left', top: '16%' }, { who: 'mimi', pose: 'talk', side: 'right', top: '64%' }],
-  [{ who: 'ilinca', pose: 'think', side: 'left', top: '16%' }, { who: 'sori', pose: 'celebrate', side: 'right', top: '64%' }],
-];
-
-function PathFriend({ who, pose, side, top, open, still }: { who: CharacterId; pose: Pose; side: 'left' | 'right'; top: string; open: boolean; still: boolean }) {
+function PathFriend({ who, pose, side, top, open, still }: Friend & { side: 'left' | 'right'; top: string; open: boolean; still: boolean }) {
   const [hops, setHops] = useState(0);
   return (
     // a pointer's extra on a picture hidden from assistive tech: nothing is reachable only this way
@@ -180,16 +178,15 @@ function PathFriend({ who, pose, side, top, open, still }: { who: CharacterId; p
 }
 
 /** The unit's guide (the header's „Ghid”): what the unit is about and each of its levels with its goal. */
-function UnitGuide({ open, onOpenChange, unit, locale }: {
-  open: boolean; onOpenChange(open: boolean): void; unit: (typeof SNAKE_UNITS)[number]; locale: Locale;
+function UnitGuide({ open, onOpenChange, title, unit, levels, locale }: {
+  open: boolean; onOpenChange(open: boolean): void; title: string; unit: UnitSummary; levels: GameModule['levels']; locale: Locale;
 }) {
   const s = GAMES_STRINGS[locale];
-  const levels = SNAKE_LEVELS.filter((l) => l.unit === unit.unit);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent closeLabel={s.chest.close}>
         <DialogHeader>
-          <p className="text-caption font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{SNAKE_TITLE[locale]} · {s.unit(unit.unit)}</p>
+          <p className="text-caption font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{title} · {s.unit(unit.unit)}</p>
           <DialogTitle>{unit.title[locale]}</DialogTitle>
           <DialogDescription>{unit.about[locale]}</DialogDescription>
         </DialogHeader>

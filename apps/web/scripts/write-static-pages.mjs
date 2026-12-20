@@ -47,6 +47,16 @@ const crumbs = (...items) => ({
   itemListElement: [['Poiana', SITE], ...items].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })),
 });
 
+/**
+ * The games' own pages (D-143): one line per game, as games/registry.ts lists them (this script is plain Node and
+ * cannot import it). `slug` is the game's segment of the address, `title` its Romanian name, `seo` the key of its
+ * description in the shell catalogue.
+ */
+const GAME_PAGES = [
+  { slug: 'sarpele', title: 'Șarpele', seo: 'snakeDescription' },
+  { slug: 'autostrada', title: 'Autostrada', seo: 'highwayDescription' },
+];
+
 /** @type {{ path: string, title: string, description: string, index: boolean, ld?: object[], body?: string }[]} */
 const pages = [
   { path: '', title: common.app.title, description: HOME_DESC, index: true, ld: [website, app] },
@@ -54,11 +64,11 @@ const pages = [
     path: 'jocuri/', title: shell.seo.games, description: shell.seo.gamesDescription, index: true,
     ld: [crumbs([shell.nav.games, `${SITE}jocuri/`])],
   },
-  {
-    // Snake's page (D-128); its title is the one GameSnake sets („Șarpele” is the game's own name, games/snake/strings.ts)
-    path: 'jocuri/sarpele/', title: shell.seo.game.replace('{{title}}', 'Șarpele'), description: shell.seo.snakeDescription, index: true,
-    ld: [crumbs([shell.nav.games, `${SITE}jocuri/`], ['Șarpele', `${SITE}jocuri/sarpele/`])],
-  },
+  // a game's page; its title is the one the game's page sets (the game's own name)
+  ...GAME_PAGES.map((g) => ({
+    path: `jocuri/${g.slug}/`, title: shell.seo.game.replace('{{title}}', g.title), description: shell.seo[g.seo], index: true,
+    ld: [crumbs([shell.nav.games, `${SITE}jocuri/`], [g.title, `${SITE}jocuri/${g.slug}/`])],
+  })),
   // The league and the quests (D-128) show what this device keeps, so they answer 200 but stay out of the index.
   { path: 'jocuri/clasament/', title: shell.seo.league, description: shell.seo.leagueDescription, index: false },
   { path: 'jocuri/misiuni/', title: shell.seo.quests, description: shell.seo.questsDescription, index: false },

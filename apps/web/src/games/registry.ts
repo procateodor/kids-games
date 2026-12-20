@@ -1,0 +1,128 @@
+/**
+ * The games (D-143): one entry per game, and everything that lists games reads it (the hub, the search, the landing's
+ * grid, the routes). An entry is light on purpose: the landing imports this file for its first paint, so it holds a
+ * game's name, icon and a few facts, and reaches the game itself (engine, levels, renderer) only through `load()`,
+ * which is a chunk of its own. Adding a game is one entry here plus its folder (docs/adding-a-game.md).
+ */
+import type { ComponentType } from 'react';
+import type { CharacterId, Pose, Tone } from '@poiana/ui';
+import type { UnitLayout } from '@/platform/gamification';
+import type { Difficulty, GameProps, Text } from './kit/types';
+import { HighwayIcon } from './highway/Icon';
+import { HIGHWAY_LEVEL_COUNT } from './highway/count';
+import { SnakeIcon } from './snake/Icon';
+import { SNAKE_LEVEL_COUNT } from './snake/count';
+
+export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
+
+/** What the hub's filters know of a game. */
+export type AgeBand = '3-6' | '7-10';
+export type Domain = 'logic' | 'math' | 'reading' | 'nature';
+/** How a game is played: a path of levels, an endless run. */
+export type PlayStyle = 'levels' | 'endless';
+export interface GameFacets { ages: readonly AgeBand[]; domains: readonly Domain[]; modes: readonly PlayStyle[] }
+
+/** A game as the lists see it. Nothing here may import an engine, a level list or a renderer. */
+export interface GameMeta {
+  /** The id its progress is stored under; it never changes once children have records. */
+  id: string;
+  /** Its segment of the address: `/jocuri/<slug>/`, `/joaca/<slug>/…`. */
+  slug: string;
+  title: Text;
+  /** A sentence about it, on the landing's card. */
+  tagline: Text;
+  /** The short line over its name on the hub's card: what is inside. */
+  tag: Text;
+  /** More words the search finds it by, without diacritics (its names are added). */
+  keywords: readonly string[];
+  /** Its icon, drawn on a 64 × 64 view box (an app-style tile in itself). */
+  Icon: ComponentType<{ className?: string }>;
+  /** How many adventure levels it has (pinned to the real list by the game's tests). */
+  levelCount: number;
+  facets: GameFacets;
+  /** Its card on the landing: the scene behind its host (a key of `SCENES` in screens/Landing/art.tsx), who stands on it and the picture's tint (full class names, light and dark). */
+  landing: { scene: string; host: { who: CharacterId; pose: 'idle' | 'wave' | 'point' | 'think' | 'talk' }; tint: string };
+  /** The key of its page's description in the shell catalogue (`seo.*`), read by scripts/write-static-pages.mjs. */
+  seoDescription: string;
+  /** The game itself, in its own chunk. */
+  load(): Promise<GameModule>;
+}
+
+/** A level as the path and the guide show it. */
+export interface LevelSummary {
+  id: string;
+  unit: number;
+  /** 1-based within the unit. */
+  index: number;
+  boss: boolean;
+  title: Text;
+  /** The goal in a line. */
+  goal: Text;
+}
+
+/** A friend standing at a turn of a unit's path. */
+export interface PathFriend { who: CharacterId; pose: Pose }
+
+/** A unit of the adventure: its number, name, a line about it, its colour and the two friends beside its path. */
+export interface UnitSummary {
+  unit: number;
+  title: Text;
+  about: Text;
+  tone: Tone;
+  friends: readonly [PathFriend, PathFriend];
+}
+
+/** The heavy part of a game: what its page and its play screen need. */
+export interface GameModule {
+  /** The game on the whole screen. */
+  Game: ComponentType<GameProps>;
+  /** The adventure's levels in play order, and its units. */
+  levels: readonly LevelSummary[];
+  units: readonly UnitSummary[];
+  /** The same adventure as the gamification layer sees it: which level opens which. */
+  layout: readonly UnitLayout[];
+  /** The endless mode: a line about it and its difficulties with their names and what each changes. */
+  endless: { about: Text; difficulties: ReadonlyArray<{ id: Difficulty; name: Text; about: Text }> };
+}
+
+/** Every game, in the order the lists show them. The first is the one the landing's facts name. */
+export const GAMES: readonly GameMeta[] = [
+  {
+    id: 'sarpele',
+    slug: 'sarpele',
+    title: { ro: 'Șarpele', en: 'Snake' },
+    tagline: {
+      ro: 'Mănâncă mere, crește și ocolește zidurile, nivel cu nivel sau fără sfârșit.',
+      en: 'Eat apples, grow and steer round the walls, level by level or endlessly.',
+    },
+    tag: { ro: '24 de niveluri · Fără sfârșit', en: '24 levels · Endless' },
+    keywords: ['sarpe', 'snake'],
+    Icon: SnakeIcon,
+    levelCount: SNAKE_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'sarpele', host: { who: 'tup', pose: 'point' }, tint: 'bg-green-100 dark:bg-night-800' },
+    seoDescription: 'seo.snakeDescription',
+    load: () => import('./snake').then((m) => m.snakeModule),
+  },
+  {
+    // the Highway (D-144): lanes of traffic to steer through, carrots to gather
+    id: 'autostrada',
+    slug: 'autostrada',
+    title: { ro: 'Autostrada', en: 'Highway' },
+    tagline: {
+      ro: 'Schimbă banda, ocolește mașinile și adună morcovi, drum cu drum sau fără sfârșit.',
+      en: 'Change lane, steer round the traffic and gather carrots, road by road or endlessly.',
+    },
+    tag: { ro: '24 de niveluri · Fără sfârșit', en: '24 levels · Endless' },
+    keywords: ['masina', 'masini', 'drum', 'sosea', 'car', 'cars', 'road', 'highway', 'morcov', 'carrot'],
+    Icon: HighwayIcon,
+    levelCount: HIGHWAY_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'autostrada', host: { who: 'tup', pose: 'wave' }, tint: 'bg-blue-100 dark:bg-night-800' },
+    seoDescription: 'seo.highwayDescription',
+    load: () => import('./highway').then((m) => m.highwayModule),
+  },
+];
+
+export const gameBySlug = (slug: string | undefined): GameMeta | undefined => GAMES.find((g) => g.slug === slug);
+export const gameById = (id: string): GameMeta | undefined => GAMES.find((g) => g.id === id);

@@ -5,17 +5,16 @@ import { ArrowRight, SearchX } from 'lucide-react';
 import { TrophyIcon } from './QuestIcons';
 import { Button, FinishIcon, GoalBar, SparkleIcon, StarIcon } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { SNAKE_TITLE } from '@/games/snake';
+import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GamesFrame } from './Frame';
-import { GameFilterBar, NO_FILTERS, matches, useGameFilters, type GameMeta, type Status } from './Filters';
-import { SnakeIcon } from './SnakeIcon';
+import { GameFilterBar, NO_FILTERS, matches, useGameFilters, type Status } from './Filters';
 import { GAMES_STRINGS } from './strings';
-import { SNAKE_PATH, snakeProgress, type SnakeProgress } from './snake';
+import { hubProgress, type GameProgress } from './progress';
 
 /*
  * `/jocuri`, the games (D-128): every game as a card in the middle column, as Duolingo shows its sections (what is
@@ -33,8 +32,9 @@ export function Games() {
   const now = useNow(30_000);
   const s = GAMES_STRINGS[locale];
   const [filters, setFilters] = useGameFilters();
-  const snake = snakeProgress(data);
-  const games = GAMES.filter((g) => matches({ ...g.meta, status: statusOf(snake) }, filters));
+  // every game of the registry (games/registry.ts) with the child's progress in it, then those the filters keep
+  const games = GAMES.map((game) => ({ game, progress: hubProgress(data, game) }))
+    .filter(({ game, progress }) => matches({ ...game.facets, status: statusOf(progress) }, filters));
 
   return (
     <GamesFrame titleId="games-title" page="games" data={data} now={now} locale={locale} still={still}>
@@ -44,7 +44,7 @@ export function Games() {
       </header>
       <GameFilterBar locale={locale} value={filters} onChange={setFilters} results={games.length} />
       <ul aria-label={s.hub.gamesLabel} className="grid gap-4">
-        {games.map((g) => <li key={g.id}>{g.id === 'snake' && <SnakeCard locale={locale} progress={snake} />}</li>)}
+        {games.map(({ game, progress }) => <li key={game.id}><HubCard game={game} locale={locale} progress={progress} /></li>)}
         {games.length === 0 && (
           <li className="grid justify-items-center gap-3 rounded-2xl border-2 border-border bg-card p-8 text-center">
             <SearchX aria-hidden className="size-10 text-muted-foreground" />
@@ -59,23 +59,19 @@ export function Games() {
   );
 }
 
-/** Every game the hub lists, with what its filters need to know (its progress comes from the child's own record). */
-const GAMES: Array<{ id: 'snake'; meta: Omit<GameMeta, 'status'> }> = [
-  { id: 'snake', meta: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] } },
-];
-
 /** A game's progress for the filters: not started, started (a level or an endless run), every level done. */
-const statusOf = (p: SnakeProgress): Status => (p.done >= p.total ? 'done' : p.done > 0 || p.best > 0 ? 'progress' : 'new');
+const statusOf = (p: GameProgress): Status => (p.done >= p.total ? 'done' : p.done > 0 || p.best > 0 ? 'progress' : 'new');
 
-function SnakeCard({ locale, progress: p }: { locale: Locale; progress: SnakeProgress }) {
+/** A game of the registry as the hub's card: its icon, what is inside, how far the child is and the way in. */
+function HubCard({ game, locale, progress: p }: { game: GameMeta; locale: Locale; progress: GameProgress }) {
   const s = GAMES_STRINGS[locale];
   const started = p.done > 0 || p.best > 0;
   return (
     <GameCard
-      href={SNAKE_PATH}
-      title={SNAKE_TITLE[locale]}
-      art={<SnakeIcon className="size-20" />}
-      tag={s.hub.snakeTag}
+      href={gamePath(game.slug)}
+      title={game.title[locale]}
+      art={<game.Icon className="size-20" />}
+      tag={game.tag[locale]}
       progress={{ value: p.done, max: p.total, label: s.hub.levels(p.done, p.total) }}
       facts={[
         { icon: <StarIcon />, text: s.hub.stars(p.stars, p.maxStars) },

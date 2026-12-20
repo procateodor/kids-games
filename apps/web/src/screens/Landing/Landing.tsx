@@ -11,7 +11,8 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { resolveTheme } from '@/platform/settings/theme';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { changeLocale } from '@/platform/i18n/init';
-import { SNAKE_LEVEL_COUNT } from '@/games/snake/count';
+import { useLocale } from '@/platform/i18n/useLocale';
+import { GAMES } from '@/games/registry';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { SkipLink } from '@/ui/SkipLink';
 import { OfflineBadge } from '@/ui/OfflineBadge';
@@ -174,11 +175,14 @@ function Title() {
 
 function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
-  const levels = t('common:count.level', { count: SNAKE_LEVEL_COUNT });
+  const { locale } = useLocale();
+  // the third fact names the first game of the registry (light: no game's code comes with it) and how many levels it has
+  const first = GAMES[0]!;
+  const levels = t('common:count.level', { count: first.levelCount });
   const facts: Array<[ReactNode, string]> = [
     [<ShieldCheck key="a" />, t('welcome.factAds')],
     [<WifiOff key="o" />, t('welcome.benefit3Title')],
-    [<Star key="c" />, t('welcome.factLevels', { levels })],
+    [<Star key="c" />, t('welcome.factLevels', { title: first.title[locale], levels })],
   ];
   return (
     <section aria-labelledby="welcome-title" className="relative">

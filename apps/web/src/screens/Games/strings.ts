@@ -1,8 +1,8 @@
 import type { Locale } from '@poiana/shared';
 import type { PathLabels } from '@poiana/ui';
-import { roCount } from '@/games/snake/strings';
+import { roCount } from '@/games/kit/strings';
 
-/** The games page's words (D-128), beside the game's own (games/snake/strings.ts) and the gamification's. */
+/** The games pages' words (D-128), beside each game's own (the registry and its strings) and the gamification's. */
 export interface GamesStrings {
   title: string;
   lead: string;
@@ -10,7 +10,7 @@ export interface GamesStrings {
   hub: {
     lead: string; gamesLabel: string; start: string; continue: string;
     levels: (done: number, total: number) => string; stars: (n: number, max: number) => string; best: (n: number) => string;
-    soonTitle: string; soonLead: string; snakeTag: string;
+    soonTitle: string; soonLead: string;
   };
   /** The hub's filters: the age and the domain. */
   filters: {
@@ -28,7 +28,7 @@ export interface GamesStrings {
   level: (i: number, n: number) => string;
   boss: string;
   path: PathLabels;
-  endless: { title: string; lead: string; best: (n: number) => string; play: string; practice: string };
+  endless: { title: string; best: (n: number) => string; play: string; practice: string };
   goal: { title: string; done: string; left: (n: number) => string; change: string; earn: (n: number) => string };
   streak: { title: (n: number) => string; zero: string; atRisk: string; safe: string; freezes: string; freezesCount: (n: number, max: number) => string };
   hearts: { title: string; /** The refill's name on its line (the wait or „full” goes under it). */ refillTitle: string; full: string; next: (min: number) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
@@ -68,7 +68,6 @@ const ro: GamesStrings = {
     stars: (n, m) => `${n} din ${m} stele`,
     best: (n) => `Record: ${n.toLocaleString('ro-RO')}`,
     soonTitle: 'Mai multe, în curând',
-    snakeTag: '24 de niveluri · Fără sfârșit',
     soonLead: 'Pregătim și alte jocuri. Le vei găsi aici, cu potecile și recordurile lor.',
   },
   filters: {
@@ -91,7 +90,6 @@ const ro: GamesStrings = {
   },
   endless: {
     title: 'Fără sfârșit',
-    lead: 'Șarpele clasic: crește cât poți, prinde puterile speciale și bate-ți recordul.',
     best: (n) => `Record: ${n.toLocaleString('ro-RO')}`,
     play: 'Joacă',
     practice: 'Un joc bun îți aduce o inimă înapoi.',
@@ -182,7 +180,6 @@ const en: GamesStrings = {
     stars: (n, m) => `${n} of ${m} stars`,
     best: (n) => `Best: ${n.toLocaleString('en-GB')}`,
     soonTitle: 'More on the way',
-    snakeTag: '24 levels · Endless',
     soonLead: 'More games are on the way. You’ll find them here, with their paths and records.',
   },
   filters: {
@@ -205,7 +202,6 @@ const en: GamesStrings = {
   },
   endless: {
     title: 'Endless',
-    lead: 'Classic snake: grow as long as you can, grab the power-ups and beat your best.',
     best: (n) => `Best: ${n.toLocaleString('en-GB')}`,
     play: 'Play',
     practice: 'A good run wins a heart back.',

@@ -5,21 +5,22 @@ import {
   Button, Character, Checkbox, Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle, ToggleGroup, ToggleGroupItem, cn,
 } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import type { AgeBand, Domain, GameFacets, PlayStyle } from '@/games/registry';
 import { GAMES_STRINGS } from './strings';
 
-export type AgeBand = '3-6' | '7-10';
-export type Domain = 'logic' | 'math' | 'reading' | 'nature';
+// what a game says of itself (its ages, domains and ways to play) is the registry's (D-143)
+export type { AgeBand, Domain } from '@/games/registry';
 /** How far the child is in a game: not started, started, every level done. */
 export type Status = 'new' | 'progress' | 'done';
 /** How a game is played: a path of levels, an endless run. */
-export type Mode = 'levels' | 'endless';
+export type Mode = PlayStyle;
 /**
  * The filters on: one age or none, and any number of domains, of progress states and of ways to play (D-132). An empty
  * list means that group does not narrow anything.
  */
 export interface GameFilters { age: AgeBand | null; domain: Domain[]; status: Status[]; mode: Mode[] }
-/** What the hub knows of a game, to filter it (the bar's search finds games by name). */
-export interface GameMeta { ages: AgeBand[]; domains: Domain[]; modes: Mode[]; status: Status }
+/** What the hub knows of a game, to filter it (the bar's search finds games by name): the registry's facets and the child's progress. */
+export interface FilterableGame extends GameFacets { status: Status }
 
 /** No filters at all. */
 export const NO_FILTERS: GameFilters = { age: null, domain: [], status: [], mode: [] };
@@ -82,7 +83,7 @@ export function useGameFilters(): [GameFilters, (f: GameFilters) => void] {
  * Whether a game passes the filters. Inside a group any ticked choice is enough (logic OR maths); across groups every
  * group that has a choice must hold (that domain AND that progress).
  */
-export function matches(meta: GameMeta, f: GameFilters): boolean {
+export function matches(meta: FilterableGame, f: GameFilters): boolean {
   const any = <K,>(picked: K[], has: (k: K) => boolean) => picked.length === 0 || picked.some(has);
   return (!f.age || meta.ages.includes(f.age)) && any(f.domain, (d) => meta.domains.includes(d))
     && any(f.status, (st) => meta.status === st) && any(f.mode, (m) => meta.modes.includes(m));

@@ -5,7 +5,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
 import { BoltIcon, Button, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { SNAKE_GAME_ID, SNAKE_LEVELS, SNAKE_TITLE, SnakeGame, type SnakeOutcome } from '@/games/snake';
+import { DEFAULT_DIFFICULTY, type GameOutcome } from '@/games/kit/types';
+import { gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
   gamificationActions, gamificationStrings, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLevelStatus,
   useGamification, useGamificationSync, useNow, type AchievementId, type OutcomeSummary, type Stars,
@@ -14,23 +15,23 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
-import { SNAKE_PATH, SNAKE_LAYOUT, isDifficulty, playEndlessPath, playLevelPath } from '@/screens/Games/snake';
 import { DEV_TOOLS } from '@/platform/devTools';
 import '@/design/ui.css';
 
 /*
- * `/joaca/sarpele/nivel/:levelId` and `/joaca/sarpele/fara-sfarsit/:difficulty` (D-128): Snake on the whole screen.
- * Every finished run goes to the gamification store (XP, streak, hearts, quests, league), and what it earned floats in
- * at the top while the game shows its own result. An adventure level needs a heart; with none left the screen offers
- * an endless run (a good one wins a heart back), a refill for gems, or the wait for the next heart.
+ * `/joaca/<slug>/nivel/:levelId` and `/joaca/<slug>/fara-sfarsit/:difficulty` (D-128; any game of the registry since
+ * D-143): a game on the whole screen. Every finished run goes to the gamification store (XP, streak, hearts, quests,
+ * league), and what it earned floats in at the top while the game shows its own result. An adventure level needs a
+ * heart; with none left the screen offers an endless run (a good one wins a heart back), a refill for gems, or the
+ * wait for the next heart.
  */
-export function PlaySnake() {
+export function Play({ game, module }: { game: GameMeta; module: GameModule }) {
   const { levelId, difficulty } = useParams();
   // a fresh screen per level or difficulty, so the heart check below is made once, on the way in
-  return <PlayScreen key={`${levelId ?? ''}/${difficulty ?? ''}`} levelId={levelId} difficulty={difficulty} />;
+  return <PlayScreen key={`${levelId ?? ''}/${difficulty ?? ''}`} game={game} module={module} levelId={levelId} difficulty={difficulty} />;
 }
 
-function PlayScreen({ levelId, difficulty }: { levelId?: string; difficulty?: string }) {
+function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMeta; module: GameModule; levelId?: string; difficulty?: string }) {
   const { t } = useTranslation('shell');
   useLibraryPage();
   useGamificationSync();
@@ -39,51 +40,58 @@ function PlayScreen({ levelId, difficulty }: { levelId?: string; difficulty?: st
   const data = useGamification((d) => d);
   const now = useNow(15_000);
   const [summary, setSummary] = useState<OutcomeSummary | null>(null);
-  const level = levelId ? SNAKE_LEVELS.find((l) => l.id === levelId) : undefined;
+  const level = levelId ? module.levels.find((l) => l.id === levelId) : undefined;
+  // the difficulty asked for in the address, when the game has it
+  const difficulty = module.endless.difficulties.find((d) => d.id === asked)?.id;
+  const page = gamePath(game.slug);
   const [entered, setEntered] = useState(false);
   // the tab is named after the game being played (and the level, in adventure), not after the games page
-  const gameTitle = t('seo.game', { title: SNAKE_TITLE[locale] });
+  const gameTitle = t('seo.game', { title: game.title[locale] });
   useDocumentTitle(level ? `${level.title[locale]} · ${gameTitle}` : gameTitle);
   const hearts = selectHearts(data, now);
-  const canPlay = !level || selectCanPlayLevel(data, SNAKE_GAME_ID, SNAKE_LAYOUT, level.id, now);
+  const canPlay = !level || selectCanPlayLevel(data, game.id, module.layout, level.id, now);
   // once the game is shown it stays: losing the last heart ends the run, not the screen
   useEffect(() => { if (canPlay) setEntered(true); }, [canPlay]);
 
-  if (levelId !== undefined && (!level || selectLevelStatus(data, SNAKE_GAME_ID, SNAKE_LAYOUT, levelId) === 'locked')) {
-    return <Navigate to={SNAKE_PATH} replace />;
+  if (levelId !== undefined && (!level || selectLevelStatus(data, game.id, module.layout, levelId) === 'locked')) {
+    return <Navigate to={page} replace />;
   }
-  if (levelId === undefined && !isDifficulty(difficulty)) return <Navigate to={SNAKE_PATH} replace />;
+  if (levelId === undefined && !difficulty) return <Navigate to={page} replace />;
 
   const mode = level ? 'adventure' : 'endless';
 
-  const finish = (o: SnakeOutcome) => {
+  const finish = (o: GameOutcome) => {
     const { recordOutcome } = gamificationActions();
-    setSummary(recordOutcome({ ...o, stars: Math.max(0, Math.min(3, Math.round(o.stars))) as Stars, gameId: SNAKE_GAME_ID, levelId: level ? o.levelId : undefined }));
+    setSummary(recordOutcome({
+      // the counters the quests and achievements read: a game that has no such thing reports none, and they count as 0
+      foodEaten: 0, maxLength: 0, powerUpsUsed: 0,
+      ...o, stars: Math.max(0, Math.min(3, Math.round(o.stars))) as Stars, gameId: game.id, levelId: level ? o.levelId : undefined,
+    }));
   };
   const next = () => {
-    const after = SNAKE_LEVELS[SNAKE_LEVELS.findIndex((l) => l.id === levelId) + 1];
-    navigate(after ? playLevelPath(after.id) : SNAKE_PATH, { replace: true });
+    const after = module.levels[module.levels.findIndex((l) => l.id === levelId) + 1];
+    navigate(after ? playLevelPath(game.slug, after.id) : page, { replace: true });
   };
 
   return (
     <div data-ui className="fixed inset-0 bg-background text-foreground">
       {!entered && !canPlay ? (
         <NoHearts locale={locale} nextHeartAt={hearts.nextHeartAt} now={now} canRefill={hearts.canBuyRefill} refillCost={hearts.refillCost}
-          onPractice={() => navigate(playEndlessPath('classic'), { replace: true })}
-          onBack={() => navigate(SNAKE_PATH)} />
+          onPractice={() => navigate(playEndlessPath(game.slug, DEFAULT_DIFFICULTY), { replace: true })}
+          onBack={() => navigate(page)} />
       ) : (
-        <SnakeGame
+        <module.Game
           // `?bot=1` lets the built-in bot steer, in a dev-tools build only (as `?fps=1`): to see a whole run end to end
           autopilot={DEV_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('bot') === '1'}
           mode={mode}
           levelId={level?.id}
-          difficulty={isDifficulty(difficulty) ? difficulty : undefined}
-          bestScore={isDifficulty(difficulty) ? selectEndlessBest(data, SNAKE_GAME_ID, difficulty) : undefined}
+          difficulty={difficulty}
+          bestScore={difficulty ? selectEndlessBest(data, game.id, difficulty) : undefined}
           hearts={level ? hearts.hearts : undefined}
           onOutOfHearts={() => setEntered(false)}
           locale={locale}
           className="size-full"
-          onExit={() => navigate(SNAKE_PATH)}
+          onExit={() => navigate(page)}
           onFinish={finish}
           onNext={level ? next : undefined}
         />

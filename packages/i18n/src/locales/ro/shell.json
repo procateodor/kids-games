@@ -44,7 +44,7 @@
     "benefit3": "E nevoie de internet la prima deschidere, cât se pregătesc jocurile. După aceea, merg și fără, pe același dispozitiv și în același browser.",
     "enter": "Intră în poiană",
     "gamesTitle": "La ce te joci azi?",
-    "gamesLead": "Primul joc din poiană e Șarpele, cu Țup alături. Atinge-l și pornește!",
+    "gamesLead": "Alege un joc din poiană: Șarpele sau Autostrada, cu Țup alături. Atinge-l și pornește!",
     "tileOpen": "Intră",
     "gamesAll": "Vezi toate jocurile",
     "adultsTitle": "Pe scurt, despre Poiana",
@@ -102,11 +102,10 @@
     "sayIlinca2": "Vii în grădina mea?",
     "adultsShort": "Pentru adulți",
     "themePicker": "Tema de culori",
-    "snakeTagline": "Mănâncă mere, crește și ocolește zidurile, nivel cu nivel sau fără sfârșit.",
     "endlessTitle": "Fără sfârșit",
     "soonTitle": "Mai multe, în curând",
     "soonLead": "Pregătim și alte jocuri pentru poiană.",
-    "factLevels": "Șarpele: {{levels}}"
+    "factLevels": "{{title}}: {{levels}}"
   },
   "settings": {
     "title": "Setări",
@@ -199,8 +198,9 @@
   },
   "seo": {
     "games": "Toate jocurile educative pentru copii de 3–10 ani | Poiana",
-    "gamesDescription": "Jocurile Poiana pentru copii de 3–10 ani: niveluri cu stele, o serie de zile, misiuni zilnice și o ligă a săptămânii. Primul joc: Șarpele.",
+    "gamesDescription": "Jocurile Poiana pentru copii de 3–10 ani: Șarpele și Autostrada, cu niveluri cu stele, o serie de zile, misiuni zilnice și o ligă a săptămânii.",
     "snakeDescription": "Șarpele: 24 de niveluri cu ziduri, portaluri și puteri speciale, plus un mod fără sfârșit. Pentru copii de 3–10 ani, fără reclame.",
+    "highwayDescription": "Autostrada: 24 de drumuri cu trafic, morcovi și puteri speciale, plus un mod fără sfârșit. Pentru copii de 3–10 ani, fără reclame.",
     "league": "Clasamentul săptămânii | Poiana",
     "leagueDescription": "Clasamentul săptămânii din Poiana: fiecare nivel îți aduce XP, iar XP-ul te urcă în clasament și în liga următoare.",
     "quests": "Misiuni și realizări | Poiana",

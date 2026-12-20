@@ -17,6 +17,7 @@ import { reloadAfterPreloadError } from './preloadReload';
 import { useRouteFocus } from './useRouteFocus';
 import { CommandHost } from '@/ui/commands/CommandHost';
 import { loadScreenStrings } from '@/platform/i18n/init';
+import { GAMES, type GameMeta } from '@/games/registry';
 
 /** Platform build only (doc 15 §3): the adult area and, in account mode, the session's background effects. */
 const PLATFORM = import.meta.env.VITE_PLATFORM === 'on';
@@ -87,6 +88,28 @@ function Root() {
   );
 }
 
+/**
+ * A game's three routes (D-143), the same for every game of the registry: its page (`/jocuri/<slug>`), a level
+ * (`/joaca/<slug>/nivel/:levelId`) and an endless run (`/joaca/<slug>/fara-sfarsit/:difficulty`). Each route loads the
+ * shared screen and the game's own chunk together, so the screen paints once, with the game already there. One route
+ * per registered slug, not a `:slug` parameter: an address that names no game stays an unknown route (the `*` below).
+ */
+function gameRoutes(game: GameMeta) {
+  const page = async () => {
+    const [{ GamePage }, module] = await Promise.all([import('@/screens/Games/GamePage'), game.load()]);
+    return { Component: () => <GamePage game={game} module={module} /> };
+  };
+  // one component for both play routes, so going from a level to an endless run changes the screen's key, not its type
+  let playing: Promise<{ Component: () => ReactNode }> | undefined;
+  const play = () => (playing ??= Promise.all([import('@/screens/Play/Play'), game.load()])
+    .then(([{ Play }, module]) => ({ Component: () => <Play game={game} module={module} /> })));
+  return [
+    { path: `/jocuri/${game.slug}`, lazy: page },
+    { path: `/joaca/${game.slug}/nivel/:levelId`, lazy: play },
+    { path: `/joaca/${game.slug}/fara-sfarsit/:difficulty`, lazy: play },
+  ];
+}
+
 /** Routes of doc 04 §A: the landing, the games hub (`/jocuri`), the league and the quests, each game's page and its play screens (D-128). */
 /**
  * `/` without a loader (D-101): a route with a loader renders nothing on the first pass, which cleared the pre-rendered
@@ -104,13 +127,11 @@ export const routes = [
     HydrateFallback: BootFallback,
     children: [
       { path: '/', element: <Landing /> },
-      // The games page and Snake are wholly the library's, like the landing (D-128): no shell around them.
+      // The games pages and the games are wholly the library's, like the landing (D-128): no shell around them.
       { path: '/jocuri', lazy: async () => ({ Component: (await import('@/screens/Games/Games')).Games }) },
-      { path: '/jocuri/sarpele', lazy: async () => ({ Component: (await import('@/screens/Games/GameSnake')).GameSnake }) },
       { path: '/jocuri/clasament', lazy: async () => ({ Component: (await import('@/screens/Games/LeaguePage')).LeaguePage }) },
       { path: '/jocuri/misiuni', lazy: async () => ({ Component: (await import('@/screens/Games/QuestsPage')).QuestsPage }) },
-      { path: '/joaca/sarpele/nivel/:levelId', lazy: async () => ({ Component: (await import('@/screens/PlaySnake/PlaySnake')).PlaySnake }) },
-      { path: '/joaca/sarpele/fara-sfarsit/:difficulty', lazy: async () => ({ Component: (await import('@/screens/PlaySnake/PlaySnake')).PlaySnake }) },
+      ...GAMES.flatMap(gameRoutes),
       {
         // The shell (header, bottom bar, main) is a lazy layout route (D-102): the landing never needs it, so it and
         // the header's controls stay out of the first bundle; it loads in parallel with the screen's own chunk.

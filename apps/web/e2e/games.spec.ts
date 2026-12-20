@@ -15,6 +15,7 @@ test('the hub shows Snake as a card that opens its page, with the progress and t
   await page.goto('/jocuri/');
   const list = page.getByRole('list', { name: 'Toate jocurile' });
   await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeVisible();
+  await expect(list.getByRole('heading', { name: 'Autostrada' })).toBeVisible();
   await expect(list.getByText('Mai multe, în curând')).toBeVisible();
   await list.getByRole('link', { name: 'Începe Șarpele' }).click();
   await expect(page).toHaveURL(/\/jocuri\/sarpele\/?$/);
@@ -45,15 +46,15 @@ test('the filters narrow the games, live in the address, and an empty choice off
   const drawer = page.getByRole('dialog', { name: 'Filtre' });
   await drawer.getByRole('group', { name: 'Progres' }).getByRole('checkbox', { name: 'Neîncepute' }).click();
   await expect(page).toHaveURL(/stare=neinceput/);
-  await expect(drawer.getByRole('button', { name: 'Arată 1 joc' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Arată 2 jocuri' })).toBeVisible();
   const domain = drawer.getByRole('group', { name: 'Domeniu' });
   await domain.getByRole('checkbox', { name: 'Matematică' }).click();
   await expect(page).toHaveURL(/domeniu=matematica/);
   await expect(drawer.getByRole('button', { name: 'Arată 0 jocuri' })).toBeVisible();
-  // several of one group at once: maths or logic brings Snake (a logic game) back
+  // several of one group at once: maths or logic brings the games (both logic games) back
   await domain.getByRole('checkbox', { name: 'Logică' }).click();
   await expect(page).toHaveURL(/domeniu=logica(,|%2C)matematica/);
-  await expect(drawer.getByRole('button', { name: 'Arată 1 joc' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Arată 2 jocuri' })).toBeVisible();
   await domain.getByRole('checkbox', { name: 'Logică' }).click();
   await expect(drawer.getByRole('button', { name: 'Arată 0 jocuri' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
@@ -146,6 +147,40 @@ test('a claimed quest chest opens a dialog that says what it held', async ({ pag
 /** Moves inside the app without a reload (as a child's taps do), so the page keeps what it last showed. */
 const goInApp = (page: Page, to: string) =>
   page.evaluate((url) => { history.pushState({}, '', url); dispatchEvent(new PopStateEvent('popstate')); }, to);
+
+test('the Highway opens from the hub, shows its roads and endless, and the bot drives its first road to the end', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the bot drives a whole road (~25 s): once is enough');
+  test.setTimeout(150_000);
+  await page.goto('/jocuri/');
+  await page.getByRole('list', { name: 'Toate jocurile' }).getByRole('link', { name: 'Începe Autostrada' }).click();
+  await expect(page).toHaveURL(/\/jocuri\/autostrada\/?$/);
+  await expect(page.getByRole('heading', { name: 'Autostrada', level: 1 })).toBeVisible();
+  await expect(page.getByText('0/24')).toBeVisible();
+  await expect(page.locator('[data-slot="unit-divider"]')).toHaveCount(3);
+  expect(await axe(page)).toEqual([]);
+  // the search finds it without its game's own name
+  await page.getByRole('button', { name: 'Caută' }).click();
+  const palette = page.getByRole('dialog', { name: 'Caută și mergi' });
+  await palette.getByRole('combobox').fill('masina');
+  await expect(palette.getByRole('option').first()).toHaveAccessibleName(/Autostrada/);
+  await page.keyboard.press('Escape');
+  // the play screen: the start panel with the road's goal, then the bot at the wheel
+  await goInApp(page, '/joaca/autostrada/nivel/u1-1?bot=1');
+  const intro = page.getByRole('dialog', { name: 'Pornim!' });
+  await expect(intro.getByText('Condu 120 de metri, până la linia de sosire.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await intro.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('img', { name: /^Drumul\. Mașina este pe banda \d din 3\./ })).toBeVisible();
+  await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
+  // The result is not scanned here: its reward chips (the play screen's, shared by every game) are bright pills whose
+  // labels are below AA, as the keys' white labels are (D-127). Whether they join that exemption or change is the
+  // product owner's call (docs/known-issues.md).
+  await goInApp(page, '/jocuri/autostrada/');
+  await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
+  // Snake's own path is untouched: each game keeps its own progress
+  await goInApp(page, '/jocuri/sarpele/');
+  await expect(page.getByText('0/24')).toBeVisible();
+});
 
 test('a level won on the play screen pops its sign in the middle of the screen when the path comes back', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the bot plays a whole level (~30 s): once is enough');

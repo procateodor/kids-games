@@ -106,6 +106,14 @@ export const selectLevelRecord = (data: GamificationData, gameId: string, levelI
 export const selectEndlessBest = (data: GamificationData, gameId: string, difficulty = 'normal'): number =>
   gameRecord(data, gameId).endlessBest[difficulty] ?? 0;
 
+/** A game's adventure in two numbers, from its record alone (no level list): levels completed and the stars won on them. */
+export function selectGameTotals(data: GamificationData, gameId: string): { done: number; stars: number } {
+  let done = 0;
+  let stars = 0;
+  for (const l of Object.values(gameRecord(data, gameId).levels)) if (l.completed) { done += 1; stars += l.stars; }
+  return { done, stars };
+}
+
 /** Whether an adventure level can be started now: open, and at least one heart. */
 export const selectCanPlayLevel = (data: GamificationData, gameId: string, units: readonly UnitLayout[], levelId: string, now: Clock): boolean =>
   selectLevelStatus(data, gameId, units, levelId) !== 'locked' && !selectHearts(data, now).adventureLocked;

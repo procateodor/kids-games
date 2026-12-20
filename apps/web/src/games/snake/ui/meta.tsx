@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Ghost, Magnet, Scissors, Shield, Snail, type LucideIcon } from 'lucide-react';
 import type { PowerKind } from '../engine/types';
 
@@ -11,17 +10,3 @@ export const POWER_UI: Record<PowerKind, { Icon: LucideIcon | null; text: string
   shrink: { Icon: Scissors, text: 'text-orange-600 dark:text-orange-500', ring: 'text-orange-500', soft: 'bg-orange-50 dark:bg-orange-500/15' },
   double: { Icon: null, text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' },
 };
-
-/** Whether the main pointer is a finger (shows the on-screen arrows). */
-export function useCoarsePointer(): boolean {
-  const query = '(pointer: coarse)';
-  const [coarse, setCoarse] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches);
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia(query);
-    const on = () => setCoarse(mq.matches);
-    mq.addEventListener?.('change', on);
-    return () => mq.removeEventListener?.('change', on);
-  }, []);
-  return coarse;
-}

@@ -12,7 +12,7 @@ import {
   selectQuests, selectStreak, type AchievementId, type GamificationData, type StreakDay,
 } from '@/platform/gamification';
 import { GAMES_STRINGS, type GamesStrings } from './strings';
-import { LEAGUE_PATH, QUESTS_PATH } from './snake';
+import { LEAGUE_PATH, QUESTS_PATH } from '@/games/paths';
 
 /*
  * The games' gamification (D-128), laid out as Duolingo lays out its own: each big part has a page (the games, the

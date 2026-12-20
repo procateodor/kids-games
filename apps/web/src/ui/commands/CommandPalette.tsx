@@ -5,8 +5,7 @@ import { GraduationCap, House, Laptop, Lock, Monitor, Moon, Shield, Star, Sun, T
 import {
   CommandDialog, CommandEmpty, CommandFooter, CommandGroup, CommandInput, CommandItem, CommandList, cn,
 } from '@poiana/ui';
-import { SNAKE_TITLE } from '@/games/snake';
-import { SnakeIcon } from '@/screens/Games/SnakeIcon';
+import { GAMES, GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath } from '@/games/registry';
 import { useSettings } from '@/platform/settings/settingsStore';
 import type { Locale } from '@poiana/shared';
 import '@/design/ui.css';
@@ -36,13 +35,14 @@ export default function CommandPalette({ onClose }: { onClose(): void }) {
 
   const groups = useMemo(() => {
     const go = (to: string) => () => { navigate(to); onClose(); };
-    const games: Entry[] = [
-      { id: 'g-snake', label: SNAKE_TITLE[locale], icon: <SnakeIcon className="size-8!" />, tone: '', keywords: ['sarpe', 'snake', SNAKE_TITLE.ro, SNAKE_TITLE.en], run: go('/jocuri/sarpele/') },
-    ];
+    // every game of the registry (D-143), found by its name in either language and by its own keywords
+    const games: Entry[] = GAMES.map((g) => ({
+      id: `g-${g.id}`, label: g.title[locale], icon: <g.Icon className="size-8!" />, tone: '', keywords: [...g.keywords, g.title.ro, g.title.en], run: go(gamePath(g.slug)),
+    }));
     const pages: Entry[] = [
-      { id: 'p-games', label: t('commands.pages.games'), icon: <LayoutGrid />, tone: 'bg-green-500', run: go('/jocuri/') },
-      { id: 'p-league', label: t('commands.pages.league'), icon: <Trophy />, tone: 'bg-gold-500', keywords: ['liga', 'league'], run: go('/jocuri/clasament/') },
-      { id: 'p-quests', label: t('commands.pages.quests'), icon: <Target />, tone: 'bg-purple-500', keywords: ['misiuni', 'realizari', 'quests'], run: go('/jocuri/misiuni/') },
+      { id: 'p-games', label: t('commands.pages.games'), icon: <LayoutGrid />, tone: 'bg-green-500', run: go(GAMES_PATH) },
+      { id: 'p-league', label: t('commands.pages.league'), icon: <Trophy />, tone: 'bg-gold-500', keywords: ['liga', 'league'], run: go(LEAGUE_PATH) },
+      { id: 'p-quests', label: t('commands.pages.quests'), icon: <Target />, tone: 'bg-purple-500', keywords: ['misiuni', 'realizari', 'quests'], run: go(QUESTS_PATH) },
       ...(PLATFORM ? ([
         { id: 'p-account', label: t('commands.pages.account'), icon: <House />, tone: 'bg-blue-500', run: go('/cont') },
         { id: 'p-classes', label: t('commands.pages.classes'), icon: <GraduationCap />, tone: 'bg-blue-500', run: go('/cont/clase') },

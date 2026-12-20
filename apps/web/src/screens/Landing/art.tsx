@@ -172,6 +172,7 @@ const Tilt = ({ x, y, size, deg, children }: { x: number; y: number; size: numbe
   <g transform={`rotate(${deg} ${x + size / 2} ${y + size / 2})`}>{children}</g>
 );
 
+/** One scene per game, by the key its registry entry names (`landing.scene`, games/registry.ts). */
 const SCENES: Record<string, ReactNode> = {
   // Snake: the snake turning in rounded right angles on the right, heading for an apple; another apple waits on the left
   sarpele: (
@@ -185,7 +186,29 @@ const SCENES: Record<string, ReactNode> = {
       <Tilt x={26} y={116} size={34} deg={-10}><Apple x={26} y={116} size={34} /></Tilt>
     </>
   ),
+  // the Highway: a stretch of road on the right with the lime car on it, a carrot ahead of it and another on the left
+  autostrada: (
+    <>
+      <Dots className="fill-blue-300/50 dark:fill-night-600" />
+      <path d="M204 114h96v52h-96a8 8 0 0 1-8-8v-36a8 8 0 0 1 8-8z" className="fill-[#dbdbdb] dark:fill-night-600" />
+      <path d="M262 140h14M288 140h12" fill="none" strokeWidth="3" strokeLinecap="round" className="stroke-white dark:stroke-night-400" />
+      <g transform="translate(-62 -48) scale(1.25) rotate(-8 236 150)">
+        <path d="M222 141.600h7v2.600h-7zM241 141.600h7v2.600h-7zM222 157.800h7v2.600h-7zM241 157.800h7v2.600h-7z" fill="#0C171C" />
+        <rect x="216" y="143" width="38" height="16" rx="5.600" className="fill-green-300" />
+        <rect x="225" y="145.400" width="18" height="11.200" rx="3.200" fill="#14303F" />
+        <rect x="228.600" y="147" width="9" height="8" rx="2.200" className="fill-green-100" />
+        <ellipse cx="225" cy="147.600" rx="8" ry="2.200" transform="rotate(15 225 147.600)" fill="#F0D9B8" />
+        <ellipse cx="225" cy="154.400" rx="8" ry="2.200" transform="rotate(-15 225 154.400)" fill="#F0D9B8" />
+        <circle cx="233.400" cy="151" r="3.600" fill="#F0D9B8" />
+      </g>
+      <Tilt x={268} y={62} size={26} deg={-30}><Carrot x={268} y={62} size={26} /></Tilt>
+      <Tilt x={22} y={112} size={34} deg={-18}><Carrot x={22} y={112} size={34} /></Tilt>
+    </>
+  ),
 };
+
+/** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */
+export const SCENE_IDS: readonly string[] = Object.keys(SCENES);
 
 /** A game card's backdrop: its toys around the middle, where the host stands. */
 export function GameScene({ id }: { id: string }) {

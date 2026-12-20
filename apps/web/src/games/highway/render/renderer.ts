@@ -1,0 +1,593 @@
+import { mixRGB, rgb } from '../../kit/palette';
+import { BLINK_AT, LANE_SPEED, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
+import type { GameConfig, GameState, HighwayEvent, Item, PowerKind, Vehicle } from '../engine/types';
+import type { Palette } from './palette';
+
+/**
+ * The Highway's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
+ * outlines, no shading. The road runs left to right and fills the canvas: the lanes in the middle, grass above and
+ * below taking whatever height is left, so the same road suits a wide board and a tall phone. The simulation steps 60
+ * times a second; each frame is drawn a part of a step back along every speed (`alpha`), so the road glides at the
+ * display's own rate.
+ */
+
+const TAU = Math.PI * 2;
+const DT = STEP_MS / 1000;
+const MAX_PARTICLES = 90;
+const MAX_POPUPS = 10;
+/**
+ * The least the board shows along the road, in cells (a wider canvas shows more), and how far from its left edge the
+ * car sits. A canvas taller than wide (a phone held upright) shows less of the road, so its cars are not specks.
+ */
+const VIEW = { wide: { cells: 12, at: 2.3 }, tall: { cells: 9.5, at: 1.6 } } as const;
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
+
+interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
+interface Popup { on: boolean; x: number; y: number; text: string; color: string; born: number; big: boolean }
+
+/** A whole number scrambled into [0, 1): the verge's bushes and flowers come from their place along the road. */
+function noise(n: number): number {
+  let h = Math.imul(n | 0, 0x9e3779b1);
+  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+
+export class HighwayRenderer {
+  reducedMotion = false;
+  /** One lane's width in CSS pixels. */
+  cell = 40;
+  private readonly ctx: CanvasRenderingContext2D;
+  private pal: Palette;
+  private font = 'system-ui, sans-serif';
+  private cfg: GameConfig | null = null;
+  private cssW = 0;
+  private cssH = 0;
+  private dpr = 1;
+  private roadTop = 0;
+  /** Where the car sits from the left edge, in cells. */
+  private at: number = VIEW.wide.at;
+  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '' }));
+  private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, x: 0, y: 0, text: '', color: '', born: 0, big: false }));
+  private shake = 0;
+  private lastNow = 0;
+  private tilt = 0;
+  private bumpAt = -1e9;
+  private hurtAt = -1e9;
+  private puffAt = 0;
+  private seed = 1;
+  /** The camera's place along the road at this frame. */
+  private cam = 0;
+
+  constructor(private readonly canvas: HTMLCanvasElement, palette: Palette) {
+    // `desynchronized`: the browser may show the canvas without waiting for the page's own compositing (a frame less
+    // between a key press and the picture); elsewhere the hint is ignored
+    const ctx = canvas.getContext('2d', { desynchronized: true });
+    if (!ctx) throw new Error('Canvas 2D is not available');
+    this.ctx = ctx;
+    this.pal = palette;
+  }
+
+  setPalette(p: Palette, font?: string) {
+    this.pal = p;
+    if (font) this.font = font;
+  }
+
+  setConfig(cfg: GameConfig) {
+    this.cfg = cfg;
+    for (const p of this.particles) p.on = false;
+    for (const p of this.popups) p.on = false;
+    this.shake = 0;
+    this.tilt = 0;
+    this.layout();
+  }
+
+  resize(cssW: number, cssH: number, dpr: number) {
+    this.cssW = Math.max(1, cssW);
+    this.cssH = Math.max(1, cssH);
+    // flat shapes gain nothing past two device pixels per CSS pixel, and a large tablet is capped at about four million
+    // pixels, so the road holds 60 or 120 frames a second on the screens that offer them (as Snake's board, D-133)
+    const MAX_PIXELS = 4_200_000;
+    const wanted = Math.min(2, Math.max(1, dpr));
+    this.dpr = Math.max(1, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
+    this.canvas.width = Math.round(this.cssW * this.dpr);
+    this.canvas.height = Math.round(this.cssH * this.dpr);
+    this.layout();
+  }
+
+  private layout() {
+    if (!this.cfg || !this.cssW) return;
+    // a lane is as wide as the canvas allows: at least the view's cells along the road, and a little grass on each side
+    const view = this.cssW >= this.cssH ? VIEW.wide : VIEW.tall;
+    this.at = view.at;
+    this.cell = Math.max(8, Math.min(this.cssW / view.cells, this.cssH / (this.cfg.lanes + 1.3)));
+    this.roadTop = (this.cssH - this.cell * this.cfg.lanes) / 2;
+  }
+
+  private rand() {
+    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) | 0;
+    return (this.seed >>> 0) / 4294967296;
+  }
+  /** A place along the road, on the screen (sparks and numbers keep theirs from the camera: see `burst`). */
+  private sx(x: number) { return this.cell * this.at + (x - this.cam) * this.cell; }
+  private sy(lane: number) { return this.roadTop + (lane + 0.5) * this.cell; }
+  /** A lane's middle from the canvas's top, in CSS pixels (for a tap: above or below the car?). */
+  laneY(lane: number) { return this.sy(lane); }
+
+  private burst(x: number, y: number, color: string, count: number, speed: number, size: number) {
+    if (this.reducedMotion) count = Math.ceil(count / 3);
+    for (const p of this.particles) {
+      if (count <= 0) break;
+      if (p.on) continue;
+      const a = this.rand() * TAU;
+      const v = speed * (0.4 + this.rand() * 0.6);
+      p.on = true; p.x = x - this.cam; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v;
+      p.max = p.life = 350 + this.rand() * 300; p.size = size * (0.6 + this.rand() * 0.7); p.color = color;
+      count--;
+    }
+  }
+  private popup(x: number, y: number, text: string, color: string, now: number, big = false) {
+    const slot = this.popups.find((p) => !p.on) ?? this.popups.reduce((a, b) => (a.born < b.born ? a : b));
+    slot.on = true; slot.x = x - this.cam; slot.y = y; slot.text = text; slot.color = color; slot.born = now; slot.big = big;
+  }
+
+  /** What the simulation reported since the last frame: the sparks, the numbers that rise, the shake. */
+  onEvents(events: readonly HighwayEvent[], s: GameState, now: number) {
+    const { pal, cell } = this;
+    for (const e of events) {
+      switch (e.type) {
+        case 'carrot':
+          this.bumpAt = now;
+          this.burst(e.x, e.y, e.golden ? pal.gold : pal.carrot, e.golden ? 14 : 7, 3.2, 0.1);
+          this.popup(e.x, e.y - 0.45, `+${e.points}`, e.multiplier > 1 || e.golden ? pal.goldShade : pal.text, now, e.multiplier > 2 || e.golden);
+          break;
+        case 'power':
+          this.bumpAt = now;
+          this.burst(e.x, e.y, pal.power[e.power], 14, 3.6, 0.11);
+          break;
+        case 'shieldBreak':
+          this.hurtAt = now;
+          if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.2);
+          this.burst(e.x, e.y, pal.power.shield, 20, 5, 0.12);
+          break;
+        case 'crash':
+          if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.34);
+          this.burst(e.x, e.y, rgb(pal.danger), 22, 5.5, 0.13);
+          this.burst(e.x, e.y, pal.gold, 10, 4, 0.1);
+          break;
+        case 'win':
+          for (let i = 0; i < 4; i++) this.burst(s.dist + 0.5 + i, s.y, pal.flowers[i % pal.flowers.length]!, 10, 4.5, 0.11);
+          break;
+        default:
+      }
+    }
+  }
+
+  /** Draws the state as it was `1 − alpha` of a step ago. `now` is wall-clock ms. */
+  draw(s: GameState, alpha: number, now: number) {
+    const { ctx, pal, cell } = this;
+    const cfg = this.cfg;
+    if (!cfg) return;
+    const dt = Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000));
+    this.lastNow = now;
+    const live = s.status === 'playing';
+    const back = live ? (1 - clamp01(alpha)) * DT : 0;
+    this.cam = s.dist - s.speed * back;
+    const drift = s.speed * cfg.ratio * back;
+
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.cssW, this.cssH);
+    const pad = 3;
+    const W = this.cssW - pad * 2;
+    const H = this.cssH - pad * 2;
+    const r = Math.min(18, cell * 0.45);
+    // the board: grass, with a soft drop under it
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(pad, pad + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
+    ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.grass; ctx.fill();
+    ctx.clip();
+    if (this.shake > 0.2) {
+      ctx.translate((this.rand() - 0.5) * this.shake, (this.rand() - 0.5) * this.shake);
+      this.shake *= Math.pow(0.0015, dt);
+    } else this.shake = 0;
+
+    const roadH = cell * cfg.lanes;
+    const top = this.roadTop;
+    this.drawVerge(top, roadH);
+
+    // the road, its edge lines and its lane marks (one path each, so nothing seams)
+    ctx.fillStyle = pal.road;
+    ctx.fillRect(0, top, this.cssW, roadH);
+    ctx.fillStyle = pal.mark;
+    const edge = Math.max(2, cell * 0.06);
+    ctx.fillRect(0, top + edge * 1.2, this.cssW, edge);
+    ctx.fillRect(0, top + roadH - edge * 2.2, this.cssW, edge);
+    const dash = 1.1; const period = 2.6;
+    const first = Math.floor((this.cam - this.at) / period) - 1;
+    ctx.beginPath();
+    for (let l = 1; l < cfg.lanes; l++) {
+      const y = top + l * cell - edge / 2;
+      for (let k = first; ; k++) {
+        const x = this.sx(k * period);
+        if (x > this.cssW) break;
+        ctx.roundRect(x, y, dash * cell, edge, edge / 2);
+      }
+    }
+    ctx.fill();
+
+    // the finish line, where the road has one
+    if (cfg.goal?.kind === 'distance') {
+      const fx = this.sx(cfg.goal.cells + PLAYER.len / 2);
+      if (fx < this.cssW + cell && fx > -cell * 2) {
+        const sq = roadH / (cfg.lanes * 2);
+        for (let col = 0; col < 2; col++) for (let row = 0; row < cfg.lanes * 2; row++) {
+          ctx.fillStyle = pal.check[(col + row) % 2]!;
+          ctx.fillRect(fx + col * sq, top + row * sq, sq + 0.5, sq + 0.5);
+        }
+      }
+    }
+
+    // what lies on the road, then what drives on it
+    for (const it of s.items) this.drawItem(it, drift, now);
+    for (const v of s.vehicles) this.drawVehicle(v, s, drift, now);
+    this.drawPlayer(s, back, now, dt);
+
+    // sparks
+    for (const p of this.particles) {
+      if (!p.on) continue;
+      p.life -= dt * 1000;
+      if (p.life <= 0) { p.on = false; continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= Math.pow(0.02, dt); p.vy *= Math.pow(0.02, dt);
+      const k = p.life / p.max;
+      ctx.globalAlpha = Math.min(1, k * 1.6);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(this.sx(this.cam + p.x), this.sy(p.y), Math.max(1, p.size * cell * (0.5 + k * 0.5)), 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // the numbers that rise
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    for (const p of this.popups) {
+      if (!p.on) continue;
+      const age = (now - p.born) / 900;
+      if (age >= 1) { p.on = false; continue; }
+      const size = Math.max(13, cell * (p.big ? 0.44 : 0.34)) * (this.reducedMotion ? 1 : 0.7 + 0.3 * easeOutBack(clamp01(age * 4)));
+      ctx.font = `900 ${size}px ${this.font}`;
+      ctx.globalAlpha = clamp01((1 - age) * 2.2);
+      const x = this.sx(this.cam + p.x);
+      const y = this.sy(p.y) - age * cell * 0.7;
+      ctx.lineWidth = Math.max(3, size * 0.26);
+      ctx.strokeStyle = pal.board;
+      ctx.strokeText(p.text, x, y);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, x, y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // the frame
+    ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = pal.frame;
+    ctx.stroke();
+  }
+
+  /** Grass on both sides: bushes, trees and flowers that stand where their place along the road says (no state). */
+  private drawVerge(top: number, roadH: number) {
+    const { ctx, pal, cell } = this;
+    const step = 1.9;
+    const first = Math.floor((this.cam - this.at) / step) - 2;
+    for (let side = 0; side < 2; side++) {
+      const room = side ? this.cssH - (top + roadH) : top;
+      if (room < cell * 0.3) continue;
+      const rows = Math.max(1, Math.round(room / (cell * 1.5)));
+      for (let row = 0; row < rows; row++) for (let k = first; ; k++) {
+        const key = k * 7 + side * 3 + row * 101;
+        const x = this.sx(k * step + noise(key) * step * 0.8);
+        if (x > this.cssW + cell) break;
+        const kind = noise(key + 1);
+        const depth = (row + 0.25 + noise(key + 2) * 0.55) / rows;
+        const y = side ? top + roadH + room * depth + cell * 0.1 : top - room * depth - cell * 0.1;
+        const size = cell * (0.22 + noise(key + 3) * 0.2);
+        if (kind < 0.34) {
+          // a bush: two overlapping rounds, the smaller lighter
+          ctx.fillStyle = pal.bush;
+          ctx.beginPath(); ctx.arc(x, y, size, 0, TAU); ctx.moveTo(x + size * 1.62, y + size * 0.15); ctx.arc(x + size * 0.9, y + size * 0.15, size * 0.72, 0, TAU); ctx.fill();
+          ctx.fillStyle = pal.bushLight;
+          ctx.beginPath(); ctx.arc(x - size * 0.25, y - size * 0.3, size * 0.36, 0, TAU); ctx.fill();
+        } else if (kind < 0.5) {
+          // a tree from above: a big round with a lighter one inside
+          ctx.fillStyle = pal.bush;
+          ctx.beginPath(); ctx.arc(x, y, size * 1.5, 0, TAU); ctx.fill();
+          ctx.fillStyle = pal.bushLight;
+          ctx.beginPath(); ctx.arc(x - size * 0.35, y - size * 0.4, size * 0.75, 0, TAU); ctx.fill();
+        } else if (kind < 0.82) {
+          // flowers: three dots
+          ctx.fillStyle = pal.flowers[Math.floor(noise(key + 4) * pal.flowers.length)]!;
+          const d = Math.max(1.5, cell * 0.055);
+          ctx.beginPath();
+          for (const [fx, fy] of [[0, 0], [3, 1.4], [1.2, -2.6]] as const) { ctx.moveTo(x + d * (fx + 1), y + d * fy); ctx.arc(x + d * fx, y + d * fy, d, 0, TAU); }
+          ctx.fill();
+        } else {
+          // a tuft of grass: three short blades
+          ctx.strokeStyle = pal.bush;
+          ctx.lineWidth = Math.max(1.5, cell * 0.05);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          for (const a of [-0.5, 0, 0.5]) { ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(a) * size * 0.7, y - Math.cos(a) * size * 0.7); }
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  private drawItem(it: Item, drift: number, now: number) {
+    const { ctx, pal, cell } = this;
+    const x = this.sx(it.x - drift);
+    if (x < -cell || x > this.cssW + cell) return;
+    const bob = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
+    ctx.save();
+    ctx.translate(x, this.sy(it.y) + bob * cell * 0.03);
+    if (it.kind === 'power') {
+      if (!this.reducedMotion) ctx.rotate(bob * 0.12);
+      drawPower(ctx, cell, it.power!, pal.power[it.power!], pal.mark, this.font);
+    } else {
+      if (!this.reducedMotion) ctx.rotate(bob * 0.1);
+      const golden = it.kind === 'golden';
+      drawCarrot(ctx, cell * (golden ? 0.36 : 0.31), golden ? pal.gold : pal.carrot, golden ? pal.goldShade : pal.carrotShade, pal.leaf);
+      if (golden) {
+        // a glint that turns
+        ctx.fillStyle = pal.mark;
+        ctx.rotate(this.reducedMotion ? 0 : now / 500);
+        spark(ctx, cell * 0.3, -cell * 0.1, cell * 0.09);
+      }
+    }
+    ctx.restore();
+  }
+
+  private drawVehicle(v: Vehicle, s: GameState, drift: number, now: number) {
+    const { ctx, pal, cell } = this;
+    const x = this.sx(v.x - drift);
+    const L = v.len * cell;
+    if (x < -L || x > this.cssW + L) return;
+    const paint = pal.paints[v.paint % pal.paints.length]!;
+    const wid = cell * PLAYER.wid;
+    ctx.save();
+    ctx.translate(x, this.sy(v.y));
+    if (v.vy !== 0 && !this.reducedMotion) ctx.rotate(v.vy * 0.1);
+    if (v.kind === 'truck') drawTruck(ctx, L, wid * 1.06, paint, pal);
+    else drawCar(ctx, L, wid, paint.body, paint.roof, pal);
+    // a mover's indicator: on from a way off, on the side it is going to
+    if (v.to >= 0 && v.x - s.dist < BLINK_AT && (this.reducedMotion || Math.floor(now / 210) % 2 === 0)) {
+      const side = v.to > v.y ? 1 : -1;
+      ctx.fillStyle = pal.blink;
+      const d = wid * 0.13;
+      ctx.beginPath();
+      ctx.arc(L * 0.4, side * wid * 0.47, d, 0, TAU);
+      ctx.moveTo(-L * 0.4 + d, side * wid * 0.47);
+      ctx.arc(-L * 0.4, side * wid * 0.47, d, 0, TAU);
+      ctx.fill();
+      // and an arrow beside it, for the youngest
+      ctx.beginPath();
+      const ay = side * wid * 0.92;
+      ctx.moveTo(-wid * 0.22, ay - side * wid * 0.12); ctx.lineTo(0, ay + side * wid * 0.14); ctx.lineTo(wid * 0.22, ay - side * wid * 0.12);
+      ctx.lineWidth = Math.max(2, wid * 0.11);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = pal.blink;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  private drawPlayer(s: GameState, back: number, now: number, dt: number) {
+    const { ctx, pal, cell } = this;
+    const y = s.y - s.vy * LANE_SPEED * back;
+    const x = this.sx(this.cam);
+    const L = PLAYER.len * cell;
+    const wid = PLAYER.wid * cell;
+    // the car leans into a lane change and settles
+    this.tilt += (s.vy * 0.16 - this.tilt) * Math.min(1, dt * 18);
+    const crashed = s.status === 'lost' && s.cause === 'traffic';
+    const hurt = clamp01(1 - (now - this.hurtAt) / 500);
+    const bump = this.reducedMotion ? 0 : clamp01(1 - (now - this.bumpAt) / 200);
+    const safe = s.timeMs < s.safeUntilMs;
+
+    // a puff behind the car now and then
+    if (s.status === 'playing' && !this.reducedMotion && now > this.puffAt) {
+      this.puffAt = now + 110;
+      for (const p of this.particles) {
+        if (p.on) continue;
+        p.on = true; p.x = -PLAYER.len * 0.55; p.y = y + (this.rand() - 0.5) * 0.2;
+        p.vx = -2.6 - this.rand() * 1.6; p.vy = (this.rand() - 0.5) * 0.5;
+        p.max = p.life = 380; p.size = 0.07; p.color = pal.mark;
+        break;
+      }
+    }
+
+    ctx.save();
+    ctx.translate(x, this.sy(y));
+    ctx.rotate(this.reducedMotion ? 0 : this.tilt);
+    ctx.scale(1 + bump * 0.06, 1 + bump * 0.1);
+    if (safe && Math.floor(now / 90) % 2 === 0) ctx.globalAlpha = 0.45;
+    const body = crashed || hurt > 0 ? rgb(mixRGB(pal.player, pal.danger, crashed ? 0.55 : hurt * 0.6)) : rgb(pal.player);
+    drawCar(ctx, L, wid, body, pal.playerLight, pal);
+    // Țup at the wheel: his head through the roof, his ears streaming back
+    const flap = this.reducedMotion || s.status !== 'playing' ? 0 : Math.sin(now / 95) * 0.09;
+    const hx = L * 0.02;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(hx - wid * 0.06, side * wid * 0.13);
+      ctx.rotate(Math.PI - side * (0.3 + flap));
+      ctx.fillStyle = pal.ear;
+      ctx.beginPath(); ctx.ellipse(L * 0.2, 0, L * 0.2, wid * 0.085, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.earInner;
+      ctx.beginPath(); ctx.ellipse(L * 0.22, 0, L * 0.12, wid * 0.036, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = pal.ear;
+    ctx.beginPath(); ctx.arc(hx, 0, wid * 0.19, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // the power-ups it carries: a ring each, emptying as the time goes
+    let ring = Math.max(L, wid) * 0.62;
+    for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
+      if (!powerOn(s, p)) continue;
+      const left = powerLeft(s, p);
+      ctx.lineWidth = Math.max(2.5, cell * 0.07);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = pal.power[p];
+      ctx.globalAlpha = p === 'shield' ? 0.95 : 0.8;
+      ctx.beginPath(); ctx.arc(0, 0, ring, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke();
+      if (p === 'shield') { ctx.globalAlpha = 0.14; ctx.fillStyle = pal.power.shield; ctx.beginPath(); ctx.arc(0, 0, ring, 0, TAU); ctx.fill(); }
+      ring += cell * 0.11;
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+}
+
+/* ---------- the drawings (flat: a body, its glass, its lamps) ---------- */
+
+/** A car from above, its nose to the right, centred on the origin. */
+function drawCar(ctx: CanvasRenderingContext2D, L: number, wid: number, body: string, roof: string, pal: Palette) {
+  // four wheels, showing a little at the sides
+  ctx.fillStyle = pal.wheel;
+  ctx.beginPath();
+  for (const fx of [-0.27, 0.27]) for (const side of [-1, 1]) ctx.roundRect(fx * L - L * 0.1, side * wid * 0.5 - wid * 0.09, L * 0.2, wid * 0.18, wid * 0.06);
+  ctx.fill();
+  ctx.fillStyle = body;
+  ctx.beginPath(); ctx.roundRect(-L / 2, -wid / 2, L, wid, wid * 0.34); ctx.fill();
+  // the glass all round the cabin, and the roof on it
+  ctx.fillStyle = pal.glass;
+  ctx.beginPath(); ctx.roundRect(-L * 0.27, -wid * 0.37, L * 0.5, wid * 0.74, wid * 0.2); ctx.fill();
+  ctx.fillStyle = roof;
+  ctx.beginPath(); ctx.roundRect(-L * 0.17, -wid * 0.3, L * 0.26, wid * 0.6, wid * 0.14); ctx.fill();
+  // lamps at the nose, lights at the tail
+  ctx.fillStyle = pal.lamp;
+  ctx.beginPath();
+  for (const side of [-1, 1]) ctx.roundRect(L * 0.5 - L * 0.07, side * wid * 0.3 - wid * 0.09, L * 0.05, wid * 0.18, wid * 0.04);
+  ctx.fill();
+  ctx.fillStyle = pal.tail;
+  ctx.beginPath();
+  for (const side of [-1, 1]) ctx.roundRect(-L * 0.5 + L * 0.02, side * wid * 0.3 - wid * 0.08, L * 0.04, wid * 0.16, wid * 0.04);
+  ctx.fill();
+}
+
+/** A truck from above: a cab in its paint and a long pale box behind it. */
+function drawTruck(ctx: CanvasRenderingContext2D, L: number, wid: number, paint: { body: string; roof: string; pale: string }, pal: Palette) {
+  const cab = wid * 0.95;
+  ctx.fillStyle = pal.wheel;
+  ctx.beginPath();
+  for (const fx of [-0.36, -0.14, 0.33]) for (const side of [-1, 1]) ctx.roundRect(fx * L - wid * 0.14, side * wid * 0.5 - wid * 0.08, wid * 0.28, wid * 0.16, wid * 0.05);
+  ctx.fill();
+  // the box, with two bands in the cab's paint
+  ctx.fillStyle = paint.pale;
+  ctx.beginPath(); ctx.roundRect(-L / 2, -wid / 2, L - cab - wid * 0.08, wid, wid * 0.16); ctx.fill();
+  ctx.fillStyle = paint.body;
+  ctx.beginPath();
+  ctx.roundRect(-L / 2 + wid * 0.2, -wid * 0.3, L - cab - wid * 0.48, wid * 0.1, wid * 0.05);
+  ctx.roundRect(-L / 2 + wid * 0.2, wid * 0.2, L - cab - wid * 0.48, wid * 0.1, wid * 0.05);
+  ctx.fill();
+  // the cab
+  const cx = L / 2 - cab;
+  ctx.beginPath(); ctx.roundRect(cx, -wid * 0.47, cab, wid * 0.94, wid * 0.24); ctx.fill();
+  ctx.fillStyle = pal.glass;
+  ctx.beginPath(); ctx.roundRect(cx + cab * 0.42, -wid * 0.37, cab * 0.34, wid * 0.74, wid * 0.1); ctx.fill();
+  ctx.fillStyle = paint.roof;
+  ctx.beginPath(); ctx.roundRect(cx + cab * 0.1, -wid * 0.3, cab * 0.3, wid * 0.6, wid * 0.1); ctx.fill();
+  ctx.fillStyle = pal.lamp;
+  ctx.beginPath();
+  for (const side of [-1, 1]) ctx.roundRect(L / 2 - cab * 0.1, side * wid * 0.3 - wid * 0.08, cab * 0.07, wid * 0.16, wid * 0.03);
+  ctx.fill();
+  ctx.fillStyle = pal.tail;
+  ctx.beginPath();
+  for (const side of [-1, 1]) ctx.roundRect(-L / 2 + wid * 0.03, side * wid * 0.32 - wid * 0.07, wid * 0.07, wid * 0.14, wid * 0.03);
+  ctx.fill();
+}
+
+/** A carrot, leaning: `r` is about its half-length. */
+function drawCarrot(ctx: CanvasRenderingContext2D, r: number, body: string, shade: string, leaf: string) {
+  ctx.save();
+  ctx.rotate(-0.6);
+  ctx.fillStyle = leaf;
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.3, -r * 0.82, r * 0.16, r * 0.36, -0.5, 0, TAU);
+  ctx.ellipse(0, -r * 0.95, r * 0.16, r * 0.4, 0, 0, TAU);
+  ctx.ellipse(r * 0.3, -r * 0.82, r * 0.16, r * 0.36, 0.5, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.46, -r * 0.42);
+  ctx.quadraticCurveTo(0, -r * 0.78, r * 0.46, -r * 0.42);
+  ctx.quadraticCurveTo(r * 0.36, r * 0.45, r * 0.1, r * 0.98);
+  ctx.quadraticCurveTo(0, r * 1.1, -r * 0.1, r * 0.98);
+  ctx.quadraticCurveTo(-r * 0.36, r * 0.45, -r * 0.46, -r * 0.42);
+  ctx.fill();
+  ctx.strokeStyle = shade;
+  ctx.lineWidth = Math.max(1.2, r * 0.11);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.3, -r * 0.1); ctx.lineTo(-r * 0.04, -r * 0.1);
+  ctx.moveTo(r * 0.02, r * 0.32); ctx.lineTo(r * 0.24, r * 0.32);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A four-point glint. */
+function spark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    const d = i % 2 ? r * 0.38 : r;
+    ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** A power-up: a round token in its colour with a plain white sign. */
+function drawPower(ctx: CanvasRenderingContext2D, cell: number, power: PowerKind, color: string, white: string, font: string) {
+  const r = cell * 0.33;
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+  ctx.fillStyle = white;
+  ctx.strokeStyle = white;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(2, r * 0.2);
+  switch (power) {
+    case 'shield':
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.56);
+      ctx.quadraticCurveTo(r * 0.3, -r * 0.4, r * 0.48, -r * 0.4);
+      ctx.quadraticCurveTo(r * 0.5, r * 0.3, 0, r * 0.6);
+      ctx.quadraticCurveTo(-r * 0.5, r * 0.3, -r * 0.48, -r * 0.4);
+      ctx.quadraticCurveTo(-r * 0.3, -r * 0.4, 0, -r * 0.56);
+      ctx.fill();
+      break;
+    case 'magnet':
+      // a horseshoe, its two ends up
+      ctx.lineCap = 'butt';
+      ctx.lineWidth = r * 0.3;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.34, -r * 0.42); ctx.lineTo(-r * 0.34, r * 0.06);
+      ctx.arc(0, r * 0.06, r * 0.34, Math.PI, 0, true);
+      ctx.lineTo(r * 0.34, -r * 0.42);
+      ctx.stroke();
+      break;
+    case 'slow':
+      // a clock
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -r * 0.26); ctx.lineTo(0, 0); ctx.lineTo(r * 0.2, r * 0.1); ctx.stroke();
+      break;
+    case 'double':
+      ctx.font = `900 ${r * 1.02}px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('×2', 0, r * 0.06);
+      break;
+  }
+}

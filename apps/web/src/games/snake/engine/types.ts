@@ -3,16 +3,16 @@
  * addressed by index (`y * w + x`); the snake is a list of cell indices, head first.
  */
 
+import type { Difficulty, GameOutcome, Mode, Text } from '../../kit/types';
+
 /** 0 up, 1 right, 2 down, 3 left (clockwise, so `(d + 2) % 4` is the reverse). */
 export type Dir = 0 | 1 | 2 | 3;
 export const DX: readonly number[] = [0, 1, 0, -1];
 export const DY: readonly number[] = [-1, 0, 1, 0];
 export const opposite = (d: Dir): Dir => ((d + 2) % 4) as Dir;
 
-export type Mode = 'adventure' | 'endless';
-export type Difficulty = 'calm' | 'classic' | 'turbo';
-export type Locale = 'ro' | 'en';
-export type Text = Record<Locale, string>;
+// the words every game shares live in the kit (D-143); from here so the engine's imports stay as they were
+export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
 export type PowerKind = 'slow' | 'ghost' | 'magnet' | 'shield' | 'shrink' | 'double';
 /** Power-ups that last a while (shrink acts at once). */
@@ -204,21 +204,11 @@ export type SnakeEvent =
   | { type: 'win' }
   | { type: 'lose'; cause: CrashCause };
 
-/** What a finished run reports to the caller. */
-export interface SnakeOutcome {
-  mode: Mode;
-  levelId: string;
-  won: boolean;
-  stars: number;
-  score: number;
+/** What a finished run reports to the caller: the shared outcome (kit/types.ts), with Snake's counters always filled. */
+export interface SnakeOutcome extends GameOutcome {
   foodEaten: number;
   maxLength: number;
-  durationMs: number;
   powerUpsUsed: number;
-  xp: number;
-  difficulty?: Difficulty;
-  /** Endless: the score beat the `bestScore` passed in. */
-  newBest?: boolean;
   /** What ended a lost run. */
   cause?: CrashCause;
 }

@@ -1,4 +1,4 @@
-import { randInt, hashString, type HasRng } from './rng';
+import { randInt, hashString, type HasRng } from '../../kit/rng';
 import { DX, DY, type Difficulty, type GameConfig, type LevelDef, type PowerKind } from './types';
 
 /** Endless arena size. */

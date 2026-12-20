@@ -8,7 +8,7 @@ import { selectLeague, type GamificationData } from '@/platform/gamification';
 import { SkipLink } from '@/ui/SkipLink';
 import { Bar } from '@/screens/Landing/Landing';
 import { SidePanel, StatsRow, type GamesPage } from './Side';
-import { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH } from './snake';
+import { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH } from '@/games/paths';
 import { GAMES_STRINGS } from './strings';
 import '@/design/ui.css';
 
@@ -21,7 +21,7 @@ interface FrameProps {
   now: number;
   locale: Locale;
   still: boolean;
-  /** A page's own card at the top of the right-hand panel (Snake's endless mode). */
+  /** A page's own card at the top of the right-hand panel (a game's endless mode). */
   asideTop?: ReactNode;
   children: ReactNode;
 }
