@@ -3,6 +3,7 @@ import { Timer, TriangleAlert } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
 import { GameIntro, ResultEndless, ResultLost, ResultWon } from '../../kit/Overlays';
 import type { GameOutcome } from '../../kit/types';
+import type { BoostOffer } from '../../kit/BoostShop';
 import type { CrashCause, Difficulty, LevelDef, Locale } from '../engine/types';
 import type { JetStrings } from '../strings';
 
@@ -23,13 +24,15 @@ interface IntroProps {
   difficulty?: Difficulty;
   best?: number;
   coarse: boolean;
+  /** Endless: the boosts on sale for the run (D-174). */
+  boosts?: readonly BoostOffer[];
   onStart(): void;
   onExit(): void;
   title: string;
 }
 
 /** Before the start: the road with its goal, its time limit, its tip and its star rules; in endless the difficulty and the best score. */
-export function Intro({ t, locale, level, difficulty, best, coarse, onStart, onExit, title }: IntroProps) {
+export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
   return (
     <GameIntro
       t={t}
@@ -48,6 +51,7 @@ export function Intro({ t, locale, level, difficulty, best, coarse, onStart, onE
       coarse={coarse}
       who="martinel"
       controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
+      boosts={boosts}
       onStart={onStart}
       onExit={onExit}
     />
@@ -85,12 +89,12 @@ export function Result({ t, outcome, level, title, best, still, goal, hasNext, o
     const cause: CrashCause = outcome.cause === 'time' ? 'time' : 'obstacle';
     const words = t.lost[cause];
     return (
-      <ResultLost t={t} title={title} heading={words.title} icon={CAUSE_ICON[cause]} hint={words.hint} pose={cause === 'time' ? 'surprised' : 'sad'}
+      <ResultLost who="martinel" t={t} title={title} heading={words.title} icon={CAUSE_ICON[cause]} hint={words.hint} pose={cause === 'time' ? 'surprised' : 'sad'}
         score={outcome.score} goal={goal} still={still} onRetry={onRetry} onExit={onExit} />
     );
   }
   return (
-    <ResultEndless t={t} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
+    <ResultEndless who="martinel" t={t} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
       stars={outcome.stars} score={outcome.score} xp={outcome.xp} newBest={!!outcome.newBest} best={best} still={still}
       onRetry={onRetry} onExit={onExit} />
   );

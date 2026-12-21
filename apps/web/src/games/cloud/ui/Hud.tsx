@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'motion/react';
 import type { CharacterId } from '@poiana/ui';
 import { ComboChip, Hud as GameHud, PowerChip, scoreChip, timeChip } from '../../kit/Hud';
+import { SpareChip } from '../../kit/BoostShop';
 import type { PowerKind } from '../engine/types';
 import type { CloudStrings } from '../strings';
 import { POWER_UI } from './meta';
@@ -14,12 +15,14 @@ export interface HudState {
   powers: Array<{ kind: PowerKind; left: number }>;
   /** Seconds left on a timed road, or null. */
   timeLeft: number | null;
+  /** One more chance still held (D-174). */
+  spare: number;
 }
 
-export const EMPTY_HUD: HudState = { score: 0, drops: 0, goal: null, combo: 0, powers: [], timeLeft: null };
+export const EMPTY_HUD: HudState = { score: 0, drops: 0, goal: null, combo: 0, powers: [], timeLeft: null, spare: 0 };
 
 export function sameHud(a: HudState, b: HudState): boolean {
-  if (a.score !== b.score || a.drops !== b.drops || a.combo !== b.combo || a.timeLeft !== b.timeLeft) return false;
+  if (a.score !== b.score || a.drops !== b.drops || a.combo !== b.combo || a.timeLeft !== b.timeLeft || a.spare !== b.spare) return false;
   if ((a.goal?.value ?? -1) !== (b.goal?.value ?? -1) || (a.goal?.max ?? -1) !== (b.goal?.max ?? -1)) return false;
   if (a.powers.length !== b.powers.length) return false;
   return a.powers.every((p, i) => p.kind === b.powers[i]!.kind && Math.abs(p.left - b.powers[i]!.left) < 0.01);
@@ -62,6 +65,7 @@ export function Hud({ t, hud, still, ...bar }: HudProps) {
             const { Icon, ...look } = POWER_UI[p.kind];
             return <PowerChip key={p.kind} icon={Icon ? <Icon aria-hidden /> : 'x2'} name={t.power[p.kind].name} left={p.left} still={still} look={look} />;
           })}
+          {hud.spare > 0 && <SpareChip key="spare" name={t.boost.chance.name} still={still} />}
         </AnimatePresence>
       )} />
   );

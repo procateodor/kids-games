@@ -1,4 +1,5 @@
 import { rand, randInt } from '../../kit/rng';
+import type { BoostKind } from '../../kit/types';
 import type { Body, Burr, GameConfig, GameState, Point, PowerKind, Rock, RocketEvent } from './types';
 
 /** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
@@ -89,11 +90,29 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, double: 0 },
-    safeUntilMs: 0,
+    safeUntilMs: 0, spare: 0,
   };
   // the first gates stand before the first step, so the course shows behind the start panel
   lay(s);
   return s;
+}
+
+/** The boosts the Rocket sells for an endless run (D-174): power-ups of its own from the start, and one more chance. */
+export const BOOSTS: readonly BoostKind[] = ['shield', 'magnet', 'double', 'chance'];
+
+/**
+ * A run's boosts, put in before its first step (D-174): a power-up runs from the start for its usual time, as if it had
+ * been picked up on the starting line (it is not counted as picked up); one more chance forgives the first crash, as a shield would. Nothing
+ * else of the run changes: the same course for the same seed.
+ */
+export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
+  for (const b of boosts) {
+    if (b === 'chance') s.spare = 1;
+    else if (b === 'shield' || b === 'magnet' || b === 'double') {
+      s.power[b] = s.timeMs + POWER_MS[b];
+      s.powerFrom[b] = s.timeMs;
+    }
+  }
 }
 
 /** Which thrusters fire from now on. True when that changed. */
@@ -477,8 +496,10 @@ export function tick(s: GameState): RocketEvent[] {
     const dy = s.y - by;
     const d = Math.hypot(dx, dy);
     if (d >= ROCKET_R + BURR_R - FORGIVE) continue;
-    if (powerOn(s, 'shield')) {
-      s.power.shield = 0;
+    if (powerOn(s, 'shield') || s.spare > 0) {
+      // the shield takes the bump first; one more chance (D-174) is kept for a bump with no shield on
+      const spare = !powerOn(s, 'shield');
+      if (spare) s.spare--; else s.power.shield = 0;
       s.hurt++;
       s.safeUntilMs = s.timeMs + SAFE_MS;
       s.burrs.splice(i, 1);
@@ -487,7 +508,8 @@ export function tick(s: GameState): RocketEvent[] {
       s.vx = dx * n * 3;
       s.vy = dy * n * 3 - 1;
       if (s.combo) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
-      ev.push({ type: 'shieldBreak', x: b.x, y: by }, { type: 'powerEnd', power: 'shield' });
+      if (spare) ev.push({ type: 'shieldBreak', x: b.x, y: by, spare });
+      else ev.push({ type: 'shieldBreak', x: b.x, y: by }, { type: 'powerEnd', power: 'shield' });
       break;
     }
     s.status = 'lost';

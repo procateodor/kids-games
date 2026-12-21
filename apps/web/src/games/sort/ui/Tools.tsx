@@ -1,0 +1,63 @@
+import type { MouseEvent, PointerEvent, ReactNode } from 'react';
+import { Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
+import { Button, cn } from '@poiana/ui';
+import type { SortStrings } from '../strings';
+
+interface ToolsProps {
+  t: SortStrings;
+  /** Undos and hints left on this puzzle, and whether each can be used now. */
+  undos: number;
+  hints: number;
+  canUndo: boolean;
+  canHint: boolean;
+  canRestart: boolean;
+  /** Endless: the third key puts the puzzle back, it does not start the run again. */
+  endless: boolean;
+  /**
+   * The board can no longer be sorted (D-171): the undo key becomes the way back (free, whatever the undos' count), is
+   * lit, and calls `onRescue`.
+   */
+  rescue: boolean;
+  still: boolean;
+  onUndo(): void;
+  onRescue(): void;
+  onHint(): void;
+  onRestart(): void;
+  className?: string;
+}
+
+/** A helper's key: 56 px (64 on a tablet), with the count of what is left on its corner. */
+function Tool({ label, count, disabled, nudge, lit, onPress, children }: { label: string; count?: number; disabled: boolean; nudge?: boolean; lit?: boolean; onPress(): void; children: ReactNode }) {
+  // (a press acts at once, on pointer down; Enter or Space on the focused key work through the click)
+  const down = (e: PointerEvent<HTMLButtonElement>) => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); if (!disabled) onPress(); };
+  const click = (e: MouseEvent<HTMLButtonElement>) => { if (e.detail === 0 && !disabled) onPress(); };
+  return (
+    <Button type="button" variant={lit ? 'primary' : 'neutral'} size="icon-lg" aria-label={label} aria-disabled={disabled || undefined}
+      className={cn('relative touch-none after:absolute after:-inset-1 md:size-16 md:rounded-2xl [&_svg]:size-7 [&_svg]:stroke-[2.6]', disabled && 'opacity-45',
+        // a ring that ripples out round the key, which stays solid (the key itself pulsing faded to look disabled, D-171)
+        nudge && 'before:pointer-events-none before:absolute before:-inset-1 before:animate-ping before:rounded-[inherit] before:border-4 before:border-green-400 before:content-[""]')}
+      onPointerDown={down} onClick={click} onContextMenu={(e) => e.preventDefault()}>
+      {children}
+      {count !== undefined && (
+        <span aria-hidden className="absolute -top-2 -right-2 grid h-6 min-w-6 place-items-center rounded-full border-2 border-(--neutral-edge) bg-card px-1 text-caption font-black text-heading tabular-nums">{count}</span>
+      )}
+    </Button>
+  );
+}
+
+/**
+ * The helpers (D-166), under the board (beside it on a wide screen): take a move back, show a good move, start again.
+ * Each says how many are left; a key that cannot be used now is pale but still answers a screen reader with its name.
+ */
+export function Tools({ t, undos, hints, canUndo, canHint, canRestart, endless, rescue, still, onUndo, onRescue, onHint, onRestart, className }: ToolsProps) {
+  return (
+    <div role="group" aria-label={t.tools.label} data-tools className={cn('flex shrink-0 items-center justify-center gap-4 landscape:flex-col', className)}>
+      {/* (a lit key is seen without the pulse too, so under reduced motion the way back still stands out) */}
+      {rescue
+        ? <Tool label={t.tools.rescue} disabled={false} lit nudge={!still} onPress={onRescue}><Undo2 aria-hidden /></Tool>
+        : <Tool label={t.tools.undo(undos)} count={undos} disabled={!canUndo} onPress={onUndo}><Undo2 aria-hidden /></Tool>}
+      <Tool label={t.tools.hint(hints)} count={hints} disabled={!canHint} onPress={onHint}><Lightbulb aria-hidden /></Tool>
+      <Tool label={endless ? t.tools.reset : t.tools.restart} disabled={!canRestart} onPress={onRestart}><RotateCcw aria-hidden /></Tool>
+    </div>
+  );
+}

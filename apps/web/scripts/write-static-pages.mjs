@@ -59,6 +59,10 @@ const GAME_PAGES = [
   { slug: 'dealuri', title: 'Dealuri', seo: 'hillsDescription' },
   { slug: 'bolidul', title: 'Bolidul', seo: 'jetDescription' },
   { slug: 'norisor', title: 'Norișor', seo: 'cloudDescription' },
+  { slug: 'perechile', title: 'Perechile', seo: 'pairsDescription' },
+  { slug: 'goana', title: 'Goana', seo: 'runnerDescription' },
+  { slug: 'peticele', title: 'Peticele', seo: 'blocksDescription' },
+  { slug: 'cosurile', title: 'Coșurile', seo: 'sortDescription' },
 ];
 
 /** @type {{ path: string, title: string, description: string, index: boolean, ld?: object[], body?: string }[]} */

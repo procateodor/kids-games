@@ -1,4 +1,4 @@
-import type { Locale } from './types';
+import type { BoostKind, Locale } from './types';
 
 /**
  * The words every game says the same way (D-143): the bar over the board, the pause menu, the countdown, the start and
@@ -56,6 +56,28 @@ export interface ShellStrings {
     countdown: (n: number) => string;
   };
   seconds: (n: number) => string;
+  /** The shop of boosts on an endless start panel (D-174). */
+  shop: {
+    title: string;
+    /** The balance, read out. */
+    gems: (n: number) => string;
+    /** A price, read out. */
+    price: (n: number) => string;
+    /** The second tap that buys. */
+    confirm: string;
+    ready: string;
+    readyLong: string;
+    /** The gems still missing for a boost. */
+    short: (n: number) => string;
+    /** Read out once bought. */
+    bought: (name: string, left: number) => string;
+    /** The callout as a boosted run starts. */
+    boostsOn: (names: readonly string[]) => string;
+    /** The callout when one more chance saves the run. */
+    chanceUsed: string;
+  };
+  /** Each boost's name and what it does, as most games put it; a game says its own where it differs. */
+  boost: Record<BoostKind, { name: string; about: string }>;
 }
 
 export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
@@ -106,6 +128,32 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       countdown: (n) => (n > 0 ? String(n) : 'Hai!'),
     },
     seconds: (n) => `${n} s`,
+    shop: {
+      title: 'Ajutoare pentru tura asta',
+      gems: (n) => `Ai ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`,
+      price: (n) => roCount(n, 'piatră prețioasă', 'pietre prețioase'),
+      confirm: 'Atinge iar ca să cumperi',
+      ready: 'Gata',
+      readyLong: 'Gata pentru tura asta',
+      short: (n) => `Îți mai trebuie ${n}`,
+      bought: (name, left) => `Ai cumpărat: ${name}. Îți rămân ${roCount(left, 'piatră prețioasă', 'pietre prețioase')}.`,
+      boostsOn: (names) => (names.length === 1 ? `Ajutor: ${names[0]}` : `Ajutoare: ${names.join(', ')}`),
+      chanceUsed: 'Încă o șansă!',
+    },
+    boost: {
+      shield: { name: 'Scut', about: 'Pornești cu scutul pus.' },
+      magnet: { name: 'Magnet', about: 'Pornești cu magnetul.' },
+      slow: { name: 'Încetinire', about: 'Începutul merge mai încet.' },
+      double: { name: 'Puncte duble', about: 'Puncte duble de la start.' },
+      chance: { name: 'Încă o șansă', about: 'Prima lovitură e iertată.' },
+      peek: { name: 'Privire', about: 'Vezi toate cărțile o clipă.' },
+      time: { name: 'Timp în plus', about: 'Mai mult timp pe ceas.' },
+      mistakes: { name: 'Greșeli în plus', about: 'Încă două greșeli voie.' },
+      moves: { name: 'Mutări în plus', about: 'Mai multe mutări la primele trei.' },
+      hints: { name: 'Indicii în plus', about: 'Două indicii în plus la primele trei.' },
+      seedling: { name: 'Răsad', about: 'Un răsad mic când nimic nu încape.' },
+      clearing: { name: 'Curățenie', about: 'Un rând se golește când nimic nu încape.' },
+    },
   },
   en: {
     modes: { adventure: 'Adventure', endless: 'Endless' },
@@ -154,5 +202,31 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       countdown: (n) => (n > 0 ? String(n) : 'Go!'),
     },
     seconds: (n) => `${n} s`,
+    shop: {
+      title: 'Help for this run',
+      gems: (n) => `You have ${enCount(n, 'gem', 'gems')}.`,
+      price: (n) => enCount(n, 'gem', 'gems'),
+      confirm: 'Tap again to buy',
+      ready: 'Ready',
+      readyLong: 'Ready for this run',
+      short: (n) => `${n} more needed`,
+      bought: (name, left) => `Bought: ${name}. You have ${enCount(left, 'gem', 'gems')} left.`,
+      boostsOn: (names) => (names.length === 1 ? `Help: ${names[0]}` : `Help: ${names.join(', ')}`),
+      chanceUsed: 'One more chance!',
+    },
+    boost: {
+      shield: { name: 'Shield', about: 'Start with the shield on.' },
+      magnet: { name: 'Magnet', about: 'Start with the magnet.' },
+      slow: { name: 'Slow-mo', about: 'The start goes slower.' },
+      double: { name: 'Double points', about: 'Double points from the start.' },
+      chance: { name: 'One more chance', about: 'Your first bump is forgiven.' },
+      peek: { name: 'Peek', about: 'See every card for a moment.' },
+      time: { name: 'Extra time', about: 'More time on the clock.' },
+      mistakes: { name: 'Extra mistakes', about: 'Two more mistakes allowed.' },
+      moves: { name: 'Extra moves', about: 'More moves on the first three.' },
+      hints: { name: 'Extra hints', about: 'Two more hints on the first three.' },
+      seedling: { name: 'Seedling', about: 'A tiny patch when nothing fits.' },
+      clearing: { name: 'Clearing', about: 'A row cleared when nothing fits.' },
+    },
   },
 };

@@ -1,4 +1,5 @@
 import { rand, randInt } from '../../kit/rng';
+import type { BoostKind } from '../../kit/types';
 import type { GameConfig, GameState, HighwayEvent, PowerKind, Vehicle } from './types';
 
 /** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
@@ -44,8 +45,26 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, slow: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
-    safeUntilMs: 0,
+    safeUntilMs: 0, spare: 0,
   };
+}
+
+/** The boosts the Highway sells for an endless run (D-174): three of its power-ups from the start, and one more chance. */
+export const BOOSTS: readonly BoostKind[] = ['shield', 'slow', 'double', 'chance'];
+
+/**
+ * A run's boosts, put in before its first step (D-174): a power-up runs from the start for its usual time, as if it had
+ * been picked up on the starting line (it is not counted as picked up); one more chance forgives the first crash, as a
+ * shield would. Nothing else of the run changes: the same road for the same seed.
+ */
+export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
+  for (const b of boosts) {
+    if (b === 'chance') s.spare = 1;
+    else if (b === 'shield' || b === 'magnet' || b === 'slow' || b === 'double') {
+      s.power[b] = s.timeMs + POWER_MS[b];
+      s.powerFrom[b] = s.timeMs;
+    }
+  }
 }
 
 /** A lane up (-1) or down (1). True when the car has somewhere to go. A second press before it arrives adds a lane. */
@@ -240,12 +259,15 @@ export function tick(s: GameState): HighwayEvent[] {
     }
     if (v.passed || safe) continue;
     if (Math.abs(v.x - s.dist) >= (v.len + PLAYER.len) / 2 - FORGIVE_X || Math.abs(v.y - s.y) >= HIT_Y) continue;
-    if (powerOn(s, 'shield')) {
-      s.power.shield = 0;
+    if (powerOn(s, 'shield') || s.spare > 0) {
+      // the shield takes the bump first; one more chance (D-174) is kept for a bump with no shield on
+      const spare = !powerOn(s, 'shield');
+      if (spare) s.spare--; else s.power.shield = 0;
       s.hurt++;
       s.safeUntilMs = s.timeMs + SAFE_MS;
       s.vehicles.splice(i, 1);
-      ev.push({ type: 'shieldBreak', x: v.x, y: v.y }, { type: 'powerEnd', power: 'shield' });
+      if (spare) ev.push({ type: 'shieldBreak', x: v.x, y: v.y, spare });
+      else ev.push({ type: 'shieldBreak', x: v.x, y: v.y }, { type: 'powerEnd', power: 'shield' });
       break;
     }
     s.status = 'lost';

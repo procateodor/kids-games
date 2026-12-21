@@ -2,12 +2,12 @@ import type { PathItem, PathNodeState } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { DIFFICULTIES } from '@/games/kit/types';
 import type { GameMeta, GameModule, LevelSummary } from '@/games/registry';
+import type { HubSort } from '@/platform/hub/hubStore';
 import {
   selectEndlessBest, selectGameTotals, selectLevelRecord, selectLevelStatus, selectNextLevel, type GamificationData,
 } from '@/platform/gamification';
 
-/** How far a player is in a game: levels finished, stars won (of three per level), the best endless score. */
-export interface GameProgress { done: number; total: number; stars: number; maxStars: number; best: number }
+/** How far a player is in a game: levels finished, stars won (of three per level), the best endless score. */export interface GameProgress { done: number; total: number; stars: number; maxStars: number; best: number }
 
 /**
  * A game's progress as the hub shows it, from the child's record and the registry alone (D-143): the hub lists every
@@ -18,6 +18,61 @@ export function hubProgress(data: GamificationData, game: GameMeta): GameProgres
   const { done, stars } = selectGameTotals(data, game.id);
   const best = Math.max(...DIFFICULTIES.map((d) => selectEndlessBest(data, game.id, d)));
   return { done, total: game.levelCount, stars, maxStars: game.levelCount * 3, best };
+}
+
+/** How far the child is in a game: not started, started (a level or an endless run), every level done. */
+export type Status = 'new' | 'progress' | 'done';
+export const statusOf = (p: GameProgress): Status => (p.total > 0 && p.done >= p.total ? 'done' : p.done > 0 || p.best > 0 ? 'progress' : 'new');
+
+/**
+ * How much a game has been played, as one number that only grows: its level plays and its endless bests added up. The
+ * hub compares it with the number it saw last time to tell which games were played since (the record keeps no dates).
+ */
+export function activityOf(data: GamificationData, gameId: string): number {
+  const record = data.games[gameId];
+  if (!record) return 0;
+  let n = 0;
+  for (const l of Object.values(record.levels)) n += l.plays;
+  for (const b of Object.values(record.endlessBest)) n += b;
+  return n;
+}
+
+/** The hub's orders (D-168), remembered by the hub's store; `progress` is the default. */
+export type GameSort = HubSort;
+
+/** A game as the hub orders it: its place in the registry, its name, the child's progress, when it was last played. */
+export interface HubEntry { index: number; title: string; progress: GameProgress; lastPlayed: number }
+
+const STATUS_RANK: Record<Status, number> = { progress: 0, new: 1, done: 2 };
+const share = (p: GameProgress) => (p.total > 0 ? p.done / p.total : 0);
+
+/**
+ * "By progress" (D-168), made for a child looking for "my game": the games they have started and not finished come
+ * first, the one played most recently at the top (then the one they are furthest in); then the games not yet tried, in
+ * the registry's order; the finished ones last, the latest first. The registry's order breaks every tie, so the list
+ * never shuffles between visits.
+ */
+export function byProgress(a: HubEntry, b: HubEntry): number {
+  const sa = statusOf(a.progress);
+  const sb = statusOf(b.progress);
+  if (sa !== sb) return STATUS_RANK[sa] - STATUS_RANK[sb];
+  if (sa !== 'new' && a.lastPlayed !== b.lastPlayed) return b.lastPlayed - a.lastPlayed;
+  if (sa === 'progress' && share(a.progress) !== share(b.progress)) return share(b.progress) - share(a.progress);
+  return a.index - b.index;
+}
+
+/**
+ * The hub's list in the order asked for (a new array). A–Z reads the names in the page's language; the newest are the
+ * latest entries of the registry, which only ever appends.
+ */
+export function orderGames<T extends HubEntry>(list: readonly T[], sort: GameSort, locale: Locale): T[] {
+  const out = [...list];
+  if (sort === 'az') {
+    const collator = new Intl.Collator(locale === 'ro' ? 'ro-RO' : 'en-GB', { sensitivity: 'base' });
+    return out.sort((a, b) => collator.compare(a.title, b.title) || a.index - b.index);
+  }
+  if (sort === 'newest') return out.sort((a, b) => b.index - a.index);
+  return out.sort(byProgress);
 }
 
 /** A game's progress on its own page, counted level by level, and the next level to play. */

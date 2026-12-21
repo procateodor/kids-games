@@ -12,6 +12,7 @@ import {
   selectQuests, selectStreak, type AchievementId, type GamificationData, type StreakDay,
 } from '@/platform/gamification';
 import { GAMES_STRINGS, type GamesStrings } from './strings';
+import { timeLeft } from '@/platform/i18n/duration';
 import { LEAGUE_PATH, QUESTS_PATH } from '@/games/paths';
 
 /*
@@ -27,7 +28,8 @@ type Part = SideProps & { s: GamesStrings };
 export type GamesPage = 'games' | 'league' | 'quests';
 
 const MIN = 60_000;
-const minutesUntil = (at: number | null, now: number) => (at === null ? 0 : Math.max(1, Math.ceil((at - now) / MIN)));
+/** The time until a moment, as a countdown says it (D-173: the two largest units, never „0 h”). */
+const until = (at: number | null, now: number, locale: Locale) => timeLeft(at === null ? 0 : at - now, locale);
 
 /**
  * The four counters: streak, gems, hearts and today's XP. Each is a key: hovering it (a mouse), tapping it or pressing
@@ -137,7 +139,7 @@ function StreakPanel({ data, now, s }: Part) {
 }
 
 /** The gems' card: a chest, how many, where they come from, and what they buy. */
-function GemsPanel({ data, now, s }: Part) {
+function GemsPanel({ data, now, locale, s }: Part) {
   const gems = selectGems(data, now);
   const hearts = selectHearts(data, now);
   const streak = selectStreak(data, now);
@@ -155,7 +157,7 @@ function GemsPanel({ data, now, s }: Part) {
       <div className="grid gap-4 p-5">
       <p className="text-small text-muted-foreground">{s.pop.gemsEarn}</p>
       <div className="grid gap-2">
-        <ShopLine icon={<HeartIcon />} text={s.hearts.refillTitle} detail={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(minutesUntil(hearts.nextHeartAt, now))}
+        <ShopLine icon={<HeartIcon />} text={s.hearts.refillTitle} detail={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(until(hearts.nextHeartAt, now, locale))}
           buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} disabled={!hearts.canBuyRefill} onBuy={() => buyHeartRefill()} />
         <ShopLine icon={<Snowflake />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
           buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} disabled={!gems.canBuyFreeze} onBuy={() => buyStreakFreeze()} />
@@ -166,7 +168,7 @@ function GemsPanel({ data, now, s }: Part) {
 }
 
 /** The hearts' card: the hearts in a row, what they are for, and the refill with the wait for the next heart under its name (two lines, as the freeze's). */
-function HeartsPanel({ data, now, s }: Part) {
+function HeartsPanel({ data, now, locale, s }: Part) {
   const hearts = selectHearts(data, now);
   const { buyHeartRefill } = gamificationActions();
   return (
@@ -186,7 +188,7 @@ function HeartsPanel({ data, now, s }: Part) {
           ))}
         </div>
         <p className="text-small text-muted-foreground">{s.pop.heartsAbout}</p>
-        <ShopLine icon={<HeartIcon />} text={s.hearts.refillTitle} detail={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(minutesUntil(hearts.nextHeartAt, now))}
+        <ShopLine icon={<HeartIcon />} text={s.hearts.refillTitle} detail={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(until(hearts.nextHeartAt, now, locale))}
           buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} disabled={!hearts.canBuyRefill} onBuy={() => buyHeartRefill()} />
       </div>
     </div>
@@ -313,7 +315,7 @@ function LeagueCard({ data, now, locale, s }: Part) {
               <>{s.leaguePage.placeIs}{' '}
                 <span className={zone === 'promote' ? 'text-success-text' : zone === 'demote' ? 'text-danger-text' : undefined}>{league.playerRank}</span>
               </>
-            ) : leagueEnds(league.endsAt, now, s)}
+            ) : leagueEnds(league.endsAt, now, s, locale)}
           </p>
           <p className="text-small text-muted-foreground">{hint}</p>
         </div>
@@ -322,9 +324,8 @@ function LeagueCard({ data, now, locale, s }: Part) {
   );
 }
 
-function leagueEnds(endsAt: number, now: number, s: GamesStrings) {
-  const left = Math.max(0, endsAt - now);
-  return s.league.endsIn(Math.floor(left / 86_400_000), Math.floor((left % 86_400_000) / 3_600_000));
+function leagueEnds(endsAt: number, now: number, s: GamesStrings, locale: Locale) {
+  return s.league.endsIn(until(endsAt, now, locale));
 }
 
 /* ---------- the day: goal, streak, and the shop ---------- */
@@ -393,7 +394,7 @@ export function LeagueBoard({ data, now, locale, titleId }: SideProps & { titleI
         <LeagueLadder aria-hidden className="mb-2" tiers={LEAGUE_TIERS.slice(from, from + 7)} current={league.tierId} />
         <h1 id={titleId} tabIndex={-1} className="text-h1 font-black text-heading outline-none">{title}</h1>
         <p className="text-body text-muted-foreground">{promote ? s.leaguePage.moveUp(promote) : s.leaguePage.lead}</p>
-        <p className="text-small font-extrabold text-warning-text">{leagueEnds(league.endsAt, now, s)}</p>
+        <p className="text-small font-extrabold text-warning-text">{leagueEnds(league.endsAt, now, s, locale)}</p>
       </header>
       {pending && (
         <div className="grid gap-3 rounded-xl bg-muted p-4">
@@ -430,10 +431,9 @@ export function QuestList({ data, now, locale, s }: Part) {
     if (r.ok) setChest({ open: true, gems: r.gems ?? 0 });
   };
   const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
-  const hours = Math.max(1, Math.ceil((midnight.getTime() - now) / 3_600_000));
   return (
     <div className="grid gap-3">
-      <p className="text-small font-bold text-muted-foreground">{s.quests.resets(hours)}</p>
+      <p className="text-small font-bold text-muted-foreground">{s.quests.resets(until(midnight.getTime(), now, locale))}</p>
       {/* the quests as rows, a line between them (Duolingo's) */}
       <div className="grid divide-y-2 divide-border">
       {quests.map((q) => {

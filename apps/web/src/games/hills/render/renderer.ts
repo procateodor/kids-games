@@ -4,6 +4,7 @@ import { drawPowerToken } from '../../kit/token';
 import { CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt } from '../engine/game';
 import type { Body, GameConfig, GameState, HillsEvent, Item, Land } from '../engine/types';
 import type { Palette } from './palette';
+import { Trail } from '../../kit/trail';
 
 /**
  * The Hills' picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -14,7 +15,16 @@ import type { Palette } from './palette';
 
 const TAU = Math.PI * 2;
 const MAX_PARTICLES = 140;
-const MAX_POPUPS = 10;
+const MAX_POPUPS = 4;
+/**
+ * The points for what is gathered (D-170): behind the car and a little above it, drifting back and up, away from
+ * what comes, so they never cover the car or the way ahead. A run gathered close together is one number that grows
+ * (+10, +20 …) rather than a stack, and each is gone soon.
+ */
+const POP_MS = 650;
+const POP_MERGE_MS = 450;
+/** Cells: from the car's middle to the number's near side, how far above its middle it is made, how far it drifts back and up. */
+const POP = { gap: 1.05, lift: 0.35, drift: 0.6, up: 0.3 } as const;
 /**
  * The least the board shows along the land, in cells (a wider canvas shows more), and how far from its left edge the
  * car drives. A canvas taller than wide (a phone held upright) shows less of the land, so nothing is a speck.
@@ -31,7 +41,8 @@ const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 
 
 /** A spark or a puff, in cells (it stays where it was made while the camera moves on). */
 interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; drag: number; fall: number }
-interface Popup { on: boolean; x: number; y: number; text: string; color: string; born: number; big: boolean }
+/** A number behind the car: its height is where it was made; along the course it keeps its place from the car. */
+interface Popup { on: boolean; y: number; value: number; text: string; color: string; born: number; big: boolean }
 
 /** What grows and stands along the road: a meadow, a forest, a mountain. */
 type Scene = 'meadow' | 'forest' | 'mountain';
@@ -71,6 +82,9 @@ const BODY: ReadonlyArray<readonly [number, number, number]> = [
 const GLASS: ReadonlyArray<readonly [number, number, number]> = [[-0.5, -0.24, 0.05], [-0.39, -0.53, 0.08], [0.17, -0.53, 0.1], [0.42, -0.24, 0.05]];
 
 export class HillsRenderer {
+  /** Where the things were at the step before (kit/trail.ts, D-175), and how far between the two steps this frame is. */
+  private readonly trail = new Trail();
+  private share = 1;
   reducedMotion = false;
   /** One cell in CSS pixels. */
   cell = 40;
@@ -85,7 +99,10 @@ export class HillsRenderer {
   /** How far from the left edge the car drives (cells). */
   private at: number = VIEW.wide.at;
   private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', drag: 0.02, fall: 0 }));
-  private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, x: 0, y: 0, text: '', color: '', born: 0, big: false }));
+  private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, y: 0, value: 0, text: '', color: '', born: 0, big: false }));
+  /** The numbers' font at their base size (made only when the size or the font changes, not every frame). */
+  private popFont = '';
+  private popSize = 0;
   private shake = 0;
   private lastNow = 0;
   private hurtAt = -1e9;
@@ -113,7 +130,7 @@ export class HillsRenderer {
 
   setPalette(p: Palette, font?: string) {
     this.pal = p;
-    if (font) this.font = font;
+    if (font && font !== this.font) { this.font = font; this.popSize = 0; }
   }
 
   setConfig(cfg: GameConfig) {
@@ -167,12 +184,14 @@ export class HillsRenderer {
       return;
     }
   }
-  private burst(x: number, y: number, color: string, count: number, speed: number, size: number) {
+  /** Sparks from a place; unless `all` (a crash, the finish) none fly on ahead, so they never hide what comes (D-170). */
+  private burst(x: number, y: number, color: string, count: number, speed: number, size: number, all = false) {
     if (this.reducedMotion) count = Math.ceil(count / 3);
     for (let i = 0; i < count; i++) {
       const a = this.rand() * TAU;
       const v = speed * (0.4 + this.rand() * 0.6);
-      this.spawn(x, y, Math.cos(a) * v, Math.sin(a) * v, 350 + this.rand() * 300, size * (0.6 + this.rand() * 0.7), color);
+      const ahead = Math.cos(a) * v;
+      this.spawn(x, y, all || ahead < 0 ? ahead : -ahead * 0.6, Math.sin(a) * v, 350 + this.rand() * 300, size * (0.6 + this.rand() * 0.7), color);
     }
   }
   /** Dust thrown up from the land at (x, y), mostly upwards. */
@@ -184,9 +203,58 @@ export class HillsRenderer {
       this.spawn(x, y, Math.cos(a) * v, Math.sin(a) * v, 320 + this.rand() * 280, 0.08 + this.rand() * 0.07, color, 0.05);
     }
   }
-  private popup(x: number, y: number, text: string, color: string, now: number, big = false) {
-    const slot = this.popups.find((p) => !p.on) ?? this.popups.reduce((a, b) => (a.born < b.born ? a : b));
-    slot.on = true; slot.x = x; slot.y = y; slot.text = text; slot.color = color; slot.born = now; slot.big = big;
+  /** Points beside the car whose middle is `y` (cells down the course). */
+  private popup(y: number, points: number, color: string, now: number, big = false) {
+    let slot: Popup | null = null;
+    let newest: Popup | null = null;
+    for (const p of this.popups) {
+      if (!p.on) slot ??= p;
+      else if (!newest || p.born > newest.born) newest = p;
+    }
+    // one gathered soon after another adds to the number already showing, which pops again
+    if (newest && now - newest.born < POP_MERGE_MS) {
+      newest.value += points; newest.text = `+${newest.value}`; newest.born = now;
+      if (big) newest.big = true;
+      if (color !== this.pal.text) newest.color = color;
+      return;
+    }
+    slot ??= newest!;
+    slot.on = true; slot.y = y - POP.lift; slot.value = points; slot.text = `+${points}`; slot.color = color; slot.born = now; slot.big = big;
+  }
+
+  /** The points, behind the car drawn at `px` (CSS px across the board), drifting back and up (D-170). */
+  private drawPopups(now: number, px: number) {
+    const { ctx, pal, cell } = this;
+    const base = Math.max(13, cell * 0.38);
+    if (base !== this.popSize) { this.popSize = base; this.popFont = `900 ${Math.round(base)}px ${this.font}`; }
+    ctx.font = this.popFont;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, base * 0.26);
+    ctx.strokeStyle = pal.board;
+    for (const p of this.popups) {
+      if (!p.on) continue;
+      const age = (now - p.born) / POP_MS;
+      if (age >= 1 || age < 0) { p.on = false; continue; }
+      const still = this.reducedMotion;
+      const go = still ? 0 : 1 - (1 - age) * (1 - age);
+      const k = (p.big ? 1.3 : 1) * (still ? 1 : 0.75 + 0.25 * easeOutBack(clamp01(age * 5)));
+      // the number is about this wide and tall: kept inside the board
+      const half = base * k * 0.31 * p.text.length;
+      const tall = base * k * 0.6;
+      const x = clamp(px - (POP.gap + POP.drift * go) * cell - half, half + 4, this.cssW - half - 4);
+      const y = clamp(this.sy(p.y) - POP.up * go * cell, tall + 4, this.cssH - tall - 8);
+      ctx.globalAlpha = clamp01((1 - age) * 2.4);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(k, k);
+      ctx.strokeText(p.text, 0, 0);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, 0, 0);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** What the simulation reported since the last frame: the sparks, the numbers that rise, the shake. */
@@ -196,7 +264,7 @@ export class HillsRenderer {
       switch (e.type) {
         case 'acorn':
           this.burst(e.x, e.y, pal.acorn, 7, 3, 0.09);
-          this.popup(e.x, e.y - 0.45, `+${e.points}`, e.multiplier > 1 ? pal.goldShade : pal.text, now, e.multiplier > 2);
+          this.popup(s.y, e.points, e.multiplier > 1 ? pal.goldShade : pal.text, now, e.multiplier > 2);
           break;
         case 'power':
           this.burst(e.x, e.y, pal.power[e.power], 14, 3.6, 0.11);
@@ -206,7 +274,7 @@ export class HillsRenderer {
           this.dust(e.x, e.y, pal.dust, Math.min(10, Math.round(e.speed * 1.4)), 2.6);
           break;
         case 'jump':
-          this.popup(e.x, e.y - 1, `+${e.points}`, pal.goldShade, now, true);
+          this.popup(s.y, e.points, pal.goldShade, now, true);
           break;
         case 'shieldBreak':
           this.hurtAt = now;
@@ -216,11 +284,11 @@ export class HillsRenderer {
         case 'crash':
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.3);
           this.dust(e.x, e.y + RIDE * 0.5, pal.dust, 16, 4.5);
-          this.burst(e.x, e.y, rgb(pal.danger), 10, 4.5, 0.11);
+          this.burst(e.x, e.y, rgb(pal.danger), 10, 4.5, 0.11, true);
           break;
         case 'win':
-          if (e.points) this.popup(e.x, e.y - 2.6, `+${e.points}`, pal.goldShade, now, true);
-          for (let i = 0; i < 5; i++) this.burst(s.x - 2 + i, s.y - 1.2 - (i % 2), pal.flowers[i % pal.flowers.length]!, 9, 4.5, 0.11);
+          if (e.points) this.popup(s.y, e.points, pal.goldShade, now, true);
+          for (let i = 0; i < 5; i++) this.burst(s.x - 2 + i, s.y - 1.2 - (i % 2), pal.flowers[i % pal.flowers.length]!, 9, 4.5, 0.11, true);
           break;
         default:
       }
@@ -235,6 +303,7 @@ export class HillsRenderer {
     this.lastNow = now;
     const live = s.status === 'playing';
     const share = live && prev ? clamp01(alpha) : 1;
+    this.share = share;
     const b = this.drawn;
     b.x = prev ? mix(prev.x, s.x, share) : s.x; b.y = prev ? mix(prev.y, s.y, share) : s.y; b.a = prev ? mix(prev.a, s.a, share) : s.a;
     b.vx = s.vx; b.vy = s.vy; b.w = s.w; b.c0 = s.c0; b.c1 = s.c1; b.g0 = s.g0; b.g1 = s.g1;
@@ -273,6 +342,7 @@ export class HillsRenderer {
     this.drawLand(land, cols, now);
     for (const log of s.logs) this.drawLog(log.x, groundAt(land, log.x - log.half - 0.05), log.half, log.tall);
     if (s.finish) this.drawFinish(s.finish.x, s.finish.y, now);
+    this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, now);
     this.drawCar(s, b, now, dt);
 
@@ -292,26 +362,7 @@ export class HillsRenderer {
     }
     ctx.globalAlpha = 1;
 
-    // the numbers that rise
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    for (const p of this.popups) {
-      if (!p.on) continue;
-      const age = (now - p.born) / 900;
-      if (age >= 1) { p.on = false; continue; }
-      const size = Math.max(13, cell * (p.big ? 0.5 : 0.38)) * (this.reducedMotion ? 1 : 0.7 + 0.3 * easeOutBack(clamp01(age * 4)));
-      ctx.font = `900 ${size}px ${this.font}`;
-      ctx.globalAlpha = clamp01((1 - age) * 2.2);
-      const x = this.sx(p.x);
-      const y = this.sy(p.y) - age * cell * 0.7;
-      ctx.lineWidth = Math.max(3, size * 0.26);
-      ctx.strokeStyle = pal.board;
-      ctx.strokeText(p.text, x, y);
-      ctx.fillStyle = p.color;
-      ctx.fillText(p.text, x, y);
-    }
-    ctx.globalAlpha = 1;
+    this.drawPopups(now, this.sx(b.x));
     ctx.restore();
 
     // the frame
@@ -568,11 +619,11 @@ export class HillsRenderer {
 
   private drawItem(it: Item, now: number) {
     const { ctx, pal, cell } = this;
-    const x = this.sx(it.x);
+    const x = this.sx(this.trail.x(it, this.share));
     if (x < -cell || x > this.cssW + cell) return;
     const beat = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
     ctx.save();
-    ctx.translate(x, this.sy(it.y) + beat * cell * 0.05);
+    ctx.translate(x, this.sy(this.trail.y(it, this.share)) + beat * cell * 0.05);
     if (it.kind === 'power') {
       if (!this.reducedMotion) ctx.rotate(beat * 0.12);
       drawPowerToken(ctx, cell * 0.36, it.power!, pal.power[it.power!], pal.white, this.font);

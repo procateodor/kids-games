@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { safeStorage } from '@/platform/storage/safeStorage';
-import { STORAGE_KEY, STORAGE_VERSION } from './constants';
+import { STORAGE_KEY, STORAGE_VERSION, type BoostKind } from './constants';
 import * as engine from './engine';
 import { parseData } from './schema';
 import { emptyData } from './state';
@@ -20,6 +20,10 @@ export interface GamificationStore {
   buyHeartRefill(now?: Clock): ActionResult;
   buyStreakFreeze(now?: Clock): ActionResult;
   claimQuest(questId: string, now?: Clock): ActionResult & { gems?: number };
+  /** A boost for the next endless run of a game (D-174). */
+  buyBoost(gameId: string, kind: string, now?: Clock): ActionResult;
+  /** A run of the game starts: the boosts bought for it (of the kinds it offers) are taken and returned. */
+  takeBoosts(gameId: string, offered?: readonly string[]): BoostKind[];
   acknowledgeLeagueResult(): void;
   setDailyGoal(goal: number): void;
   reset(): void;
@@ -60,6 +64,17 @@ export const useGamificationStore = create<GamificationStore>()(
         set({ data: r.data });
         return { ok: true, gems: r.gems };
       },
+      buyBoost: (gameId, kind, now) => {
+        const r = engine.buyBoost(get().data, gameId, kind, clock(now));
+        if (!r.ok) return r;
+        set({ data: r.data });
+        return { ok: true };
+      },
+      takeBoosts: (gameId, offered) => {
+        const r = engine.takeBoosts(get().data, gameId, offered);
+        if (r.boosts.length) set({ data: r.data });
+        return r.boosts;
+      },
       acknowledgeLeagueResult: () => set((s) => ({ data: engine.acknowledgeLeagueResult(s.data) })),
       setDailyGoal: (goal) => set((s) => ({ data: engine.setDailyGoal(s.data, goal) })),
       reset: () => set({ data: emptyData() }),
@@ -69,7 +84,7 @@ export const useGamificationStore = create<GamificationStore>()(
       version: STORAGE_VERSION,
       storage: createJSONStorage(safeStorage),
       partialize: (s) => ({ data: s.data }),
-      // every load goes through the schema, whatever the version said
+      // every load goes through the schema, whatever the version said: version 1 (before D-174) gains an empty `boosts`
       migrate: (persisted) => ({ data: parseData((persisted as { data?: unknown } | null)?.data) }) as GamificationStore,
       merge: (persisted, current) => ({ ...current, data: parseData((persisted as { data?: unknown } | null)?.data) }),
     },

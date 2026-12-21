@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vitest';
+import { rand, type HasRng } from '../../kit/rng';
+import { BLOCKS_LEVEL_COUNT } from '../count';
+import { botMove, botPlan, type Move } from './bot';
+import { ENDLESS, configForEndless, configFromLevel, readPlot } from './config';
+import { advance, createGame, place } from './game';
+import { LEVELS, UNITS, levelById, weedsOf } from './levels';
+import { N, fits } from './plot';
+import { adventureStars, endlessStars } from './scoring';
+import { SHAPES } from './shapes';
+import type { GameConfig, GameState } from './types';
+
+/** A run played by `choose` one patch at a time, for at most `cap` patches. */
+function play(cfg: GameConfig, choose: (s: GameState) => Move | null, cap = 400): GameState {
+  const s = createGame(cfg);
+  while (s.status === 'playing' && s.placed < cap) {
+    const m = choose(s);
+    if (!m) break;
+    place(s, m.slot, m.x, m.y);
+  }
+  return s;
+}
+
+/** The bot, planting the tray by its plan for the whole tray (as `?bot=1` does one patch at a time). */
+const bot = (cfg: GameConfig, cap = 400): GameState => {
+  const s = createGame(cfg);
+  while (s.status === 'playing' && s.placed < cap) {
+    const plan = botPlan(s);
+    if (!plan.length) break;
+    for (const m of plan) { if (s.status !== 'playing') break; place(s, m.slot, m.x, m.y); }
+  }
+  return s;
+};
+
+/** A gardener who does not think: the first patch of the tray, at the first place it fits, reading the plot from the top left. */
+function firstFit(s: GameState): Move | null {
+  for (let slot = 0; slot < s.tray.length; slot++) {
+    const p = s.tray[slot];
+    if (!p) continue;
+    const shape = SHAPES[p.shape]!;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(s.rows, shape, x, y)) return { slot, x, y };
+  }
+  return null;
+}
+
+/** A gardener who presses at random: any patch, anywhere it fits. */
+const atRandom = (r: HasRng) => (s: GameState): Move | null => {
+  const all: Move[] = [];
+  for (let slot = 0; slot < s.tray.length; slot++) {
+    const p = s.tray[slot];
+    if (!p) continue;
+    const shape = SHAPES[p.shape]!;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(s.rows, shape, x, y)) all.push({ slot, x, y });
+  }
+  return all.length ? all[Math.floor(rand(r) * all.length)]! : null;
+};
+
+/** The seeds the bot is tried on besides each level's own (the one a child always plays). */
+const SEEDS = [1, 2, 4, 5] as const;
+
+describe('the adventure', () => {
+  it('has the number of plots the landing page counts', () => {
+    expect(LEVELS).toHaveLength(BLOCKS_LEVEL_COUNT);
+  });
+
+  it('is three units of eight, the last of each its boss', () => {
+    expect(UNITS.map((u) => u.unit)).toEqual([1, 2, 3]);
+    for (const u of UNITS) {
+      const own = LEVELS.filter((l) => l.unit === u.unit);
+      expect(own.map((l) => l.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(own.filter((l) => l.boss).map((l) => l.index)).toEqual([8]);
+    }
+  });
+
+  it('has unique ids, found by id, with a title in both languages, and a tip where a unit starts', () => {
+    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
+    for (const l of LEVELS) {
+      expect(levelById(l.id)).toBe(l);
+      expect(l.title.ro.length).toBeGreaterThan(0);
+      expect(l.title.en.length).toBeGreaterThan(0);
+      if (l.tip) { expect(l.tip.ro.length).toBeGreaterThan(0); expect(l.tip.en.length).toBeGreaterThan(0); }
+      if (l.index === 1) expect(l.tip, l.id).toBeDefined();
+    }
+  });
+
+  it('each unit brings its idea: beds with small patches, then weeds and counted patches, then large patches and scores', () => {
+    const of = (u: number) => LEVELS.filter((l) => l.unit === u);
+    for (const l of of(1)) { expect(l.goal.kind).toBe('beds'); expect(l.mix.big ?? 0).toBe(0); expect(weedsOf(l)).toBe(0); }
+    for (const l of of(2)) { expect(l.goal.kind).toBe('weeds'); expect(l.mix.big ?? 0).toBe(0); }
+    expect(of(2).filter((l) => l.budget).length).toBeGreaterThanOrEqual(6);
+    for (const l of of(3)) expect(l.mix.big ?? 0, l.id).toBeGreaterThan(0);
+    expect(of(3).some((l) => l.goal.kind === 'score')).toBe(true);
+  });
+
+  it('every plot is eight by eight, and weeds stand only where the goal is to pull them out', () => {
+    for (const l of LEVELS) {
+      if (!l.plot) continue;
+      expect(l.plot, l.id).toHaveLength(N);
+      for (const line of l.plot) expect(line, l.id).toMatch(/^[.#1-7]{8}$/);
+      if (weedsOf(l)) expect(l.goal.kind, l.id).toBe('weeds');
+      // and no bed starts full
+      const cells = readPlot(l.plot);
+      for (let y = 0; y < N; y++) expect(cells.slice(y * N, y * N + N).every((c) => c !== 0), `${l.id} row ${y}`).toBe(false);
+    }
+  });
+
+  it('no plot is won by doing nothing', () => {
+    for (const def of LEVELS) {
+      const s = createGame(configFromLevel(def));
+      for (let i = 0; i < 60 * 60 * 5; i++) advance(s);
+      expect(s.status, def.id).toBe('playing');
+      expect(adventureStars(s)).toBe(0);
+    }
+  });
+
+  it.each(LEVELS.map((l) => [l.id, l] as const))('%s: the bot finishes it with all three stars, on its own seed and on others', (_id, def) => {
+    for (const seed of [undefined, ...SEEDS]) {
+      const s = bot(configFromLevel(def, seed));
+      expect(s.status, `seed ${seed}`).toBe('won');
+      expect(adventureStars(s), `seed ${seed}: ${s.placed} patches, ${s.score} points, chain ${s.maxChain}`).toBe(3);
+    }
+    // the second star leaves a child room: playing only to finish, the bot needs at most about seven tenths of the
+    // par's patches on the level's own seed (the pars were set from its median over many seeds, D-164)
+    const quick = bot({ ...configFromLevel(def), par: def.par.chain !== undefined ? { ...def.par, chain: 0 } : { ...def.par, score: 0 } });
+    expect(quick.status).toBe('won');
+    expect(quick.placed, 'patches').toBeLessThanOrEqual(Math.ceil(def.par.patches * 0.75));
+  });
+
+  it('planting every patch at the first place it fits three-stars few plots, and wins no boss', () => {
+    const threeStars: string[] = [];
+    for (const def of LEVELS) {
+      const s = play(configFromLevel(def), firstFit);
+      if (adventureStars(s) === 3) threeStars.push(def.id);
+      if (def.boss) expect(s.status, def.id).toBe('lost');
+    }
+    expect(threeStars.length, threeStars.join(' ')).toBeLessThanOrEqual(5);
+  });
+
+  it('planting at random three-stars almost nothing, and wins no boss', () => {
+    let threeStars = 0;
+    for (const def of LEVELS) {
+      for (const k of [1, 2, 3]) {
+        const s = play(configFromLevel(def), atRandom({ rng: k * 7919 + def.index }));
+        if (adventureStars(s) === 3) threeStars++;
+        if (def.boss) expect(s.status, `${def.id} #${k}`).toBe('lost');
+      }
+    }
+    expect(threeStars).toBeLessThanOrEqual(3);
+  });
+
+  it('the bot thinks quickly enough for a step of the loop', () => {
+    // the quickest of three rounds of ten moves. The bot drives only the autopilot (`?bot=1`) and these tests, never a
+    // child's game; this guards that a level's run in the tests stays quick. Alone it takes under 40 ms a move, beside
+    // the other suites about 47 (D-164)
+    let best = Infinity;
+    for (let round = 0; round < 3; round++) {
+      const s = createGame(configFromLevel(levelById('u3-8')!));
+      const t0 = performance.now();
+      for (let i = 0; i < 10; i++) botMove(s);
+      best = Math.min(best, (performance.now() - t0) / 10);
+    }
+    expect(best).toBeLessThan(100);
+  });
+});
+
+describe('endless', () => {
+  it('calm deals small patches only, turbo large ones and weeds; the stars ask for more as it gets harder', () => {
+    expect(ENDLESS.calm.mix.big ?? 0).toBe(0);
+    expect(ENDLESS.calm.weeds).toBe(0);
+    expect(ENDLESS.turbo.mix.big ?? 0).toBeGreaterThan(ENDLESS.classic.mix.big ?? 0);
+    expect(ENDLESS.turbo.weeds).toBeGreaterThan(0);
+    for (const d of ['calm', 'classic', 'turbo'] as const) {
+      const at = ENDLESS[d].starsAt!;
+      expect(at[0]).toBeLessThan(at[1]);
+      expect(at[1]).toBeLessThan(at[2]);
+    }
+    expect(ENDLESS.turbo.starsAt![2]).toBeGreaterThanOrEqual(ENDLESS.calm.starsAt![2]);
+  });
+
+  it.each(['calm', 'classic', 'turbo'] as const)('%s: the bot plants on and on and earns all three stars; a gardener who does not think, or presses at random, does not', (d) => {
+    for (const seed of [1, 2]) {
+      const s = bot(configForEndless(d, seed), 150);
+      expect(s.status, `${d} #${seed}`).toBe('playing');
+      expect(endlessStars(s)).toBe(3);
+    }
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      expect(endlessStars(play(configForEndless(d, seed), firstFit, 2000)), `first fit ${d} #${seed}`).toBeLessThan(3);
+      expect(endlessStars(play(configForEndless(d, seed), atRandom({ rng: seed }), 2000)), `random ${d} #${seed}`).toBeLessThan(2);
+    }
+  }, 30_000);
+});

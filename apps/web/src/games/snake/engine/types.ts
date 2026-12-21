@@ -185,6 +185,8 @@ export interface GameState {
   /** The last tick held still (grace or a shield break) instead of moving. */
   held: boolean;
   nextPowerMs: number;
+  /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
+  spare: number;
 }
 
 export type SnakeEvent =
@@ -193,7 +195,8 @@ export type SnakeEvent =
   | { type: 'power'; power: PowerKind; cell: number }
   | { type: 'shrink'; cut: number }
   | { type: 'powerEnd'; power: TimedPower }
-  | { type: 'shieldBreak'; cell: number }
+  /** A shield broke, or (`spare`) one more chance forgave the crash (D-174). */
+  | { type: 'shieldBreak'; cell: number; spare?: boolean }
   | { type: 'grace' }
   | { type: 'portal'; from: number; to: number }
   | { type: 'wrap' }

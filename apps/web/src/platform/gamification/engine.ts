@@ -4,8 +4,8 @@
  */
 import { evaluateAchievements, tierGems } from './achievements';
 import {
-  DAILY_GOALS, DEFAULT_PRACTICE_MIN_SCORE, HEART_REFILL_COST, KEEP_DAYS, LEVEL_GEMS_BY_STARS, MAX_HEARTS,
-  STREAK_FREEZE_COST, STREAK_MILESTONE_GEMS, XP_BONUS, type DailyGoal, type XpBonusKind,
+  BOOST_PRICES, DAILY_GOALS, DEFAULT_PRACTICE_MIN_SCORE, HEART_REFILL_COST, KEEP_DAYS, LEVEL_GEMS_BY_STARS, MAX_HEARTS,
+  STREAK_FREEZE_COST, STREAK_MILESTONE_GEMS, XP_BONUS, isBoostKind, type BoostKind, type DailyGoal, type XpBonusKind,
 } from './constants';
 import { fullHearts, gainHeart, loseHeart, nextHeartAt, normalizeHearts } from './hearts';
 import { playerRank, rolloverLeague, standings, weekXp } from './league';
@@ -159,7 +159,36 @@ export function applyOutcome(data: GamificationData, outcome: Outcome, now: Cloc
 
 export type SpendResult =
   | { ok: true; data: GamificationData }
-  | { ok: false; reason: 'not-enough-gems' | 'hearts-full' | 'max-freezes' | 'unknown-quest' | 'quest-not-done' | 'already-claimed' };
+  | { ok: false; reason: 'not-enough-gems' | 'hearts-full' | 'max-freezes' | 'unknown-quest' | 'quest-not-done' | 'already-claimed' | 'unknown-boost' | 'boost-ready' };
+
+/**
+ * Buys a boost for the next endless run of `gameId` (D-174): one of each kind at most, paid at once. It waits, saved,
+ * until a run of that game starts (`takeBoosts`), however long that is.
+ */
+export function buyBoost(data: GamificationData, gameId: string, kind: string, now: Clock): SpendResult {
+  if (!isBoostKind(kind) || !gameId) return { ok: false, reason: 'unknown-boost' };
+  const d = normalize(data, now).data;
+  const ready = d.boosts[gameId] ?? [];
+  if (ready.includes(kind)) return { ok: false, reason: 'boost-ready' };
+  const price = BOOST_PRICES[kind];
+  if (d.gems < price) return { ok: false, reason: 'not-enough-gems' };
+  return { ok: true, data: { ...d, gems: d.gems - price, boosts: { ...d.boosts, [gameId]: [...ready, kind] } } };
+}
+
+/**
+ * A run of `gameId` starts: it takes the boosts bought for it, of the kinds it offers (`offered`; all of them when left
+ * out). Those are spent whatever happens next; a kind the run does not offer (one bought on another difficulty) stays
+ * for a run that does.
+ */
+export function takeBoosts(data: GamificationData, gameId: string, offered?: readonly string[]): { data: GamificationData; boosts: BoostKind[] } {
+  const ready = data.boosts[gameId] ?? [];
+  const boosts = offered ? ready.filter((k) => offered.includes(k)) : ready;
+  if (!boosts.length) return { data, boosts };
+  const left = ready.filter((k) => !boosts.includes(k));
+  const all = { ...data.boosts, [gameId]: left };
+  if (!left.length) delete all[gameId];
+  return { data: { ...data, boosts: all }, boosts };
+}
 
 export function buyHeartRefill(data: GamificationData, now: Clock): SpendResult {
   const d = normalize(data, now).data;

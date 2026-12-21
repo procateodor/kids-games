@@ -1,0 +1,593 @@
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
+import { GameStage } from '../../kit/GameStage';
+import { headingFont } from '../../kit/palette';
+import {
+  RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  usePauseOnLeave, type LoopClock,
+} from '../../kit/run';
+import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
+import { boostOffers } from '../../kit/BoostShop';
+import { useCoarsePointer } from '../../kit/useCoarsePointer';
+import { botMove, type Move } from '../engine/bot';
+import { configForEndless, configFromLevel } from '../engine/config';
+import { BOOSTS, STEP_MS, advance, applyBoosts, canPlace, createGame, place } from '../engine/game';
+import { levelById } from '../engine/levels';
+import { N, fits, taken, wouldPick } from '../engine/plot';
+import { goalProgress, outcomeOf } from '../engine/scoring';
+import { SHAPES } from '../engine/shapes';
+import { WEED, type BlocksEvent, type GameState, type Shape } from '../engine/types';
+import { heldOrigin, onPlot, slotAt, snap } from '../render/layout';
+import { readPalette } from '../render/palette';
+import { BlocksRenderer, newView, type View } from '../render/renderer';
+import { STRINGS } from '../strings';
+import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
+import { Callout, Countdown, Intro, PauseMenu, Result } from './Overlays';
+import { BlocksSound } from './sound';
+import '@/design/ui.css';
+
+/** What the play screen hands Patches: the shared props (kit/types.ts; `levelId` is one of BLOCKS_LEVELS). */
+export type BlocksGameProps = GameProps;
+
+/**
+ * A run: the game's state, the loop's clock, and what the screen holds beside the state: the patch in hand and where
+ * it would go (`view`, which the picture draws every frame), a planting asked for and not yet made (the next step makes
+ * it), and the bot's pace.
+ */
+interface Run extends LoopClock {
+  s: GameState;
+  done: boolean;
+  view: View;
+  pending: Move | null;
+  botWait: number;
+  /** Where the keys last left a patch, so the next one taken by the keys starts there. */
+  keyAt: { x: number; y: number } | null;
+  /** The bar needs reading again (a patch was planted). */
+  hudDirty: boolean;
+}
+
+/** A drag under way: its pointer, the place of the tray it took its patch from, and whether it has moved beyond a tap. */
+interface Drag { id: number; slot: number; x0: number; y0: number; moved: boolean; /** The patch was already in hand from a tap. */ wasHeld: boolean }
+
+/** A pointer that moves less than this (CSS pixels) between down and up has tapped. */
+const TAP_SLOP = 10;
+/** The bot's pace, in steps: before it takes a patch, and while its patch shows where it will go. */
+const BOT_THINK = 20;
+const BOT_SHOW = 24;
+
+const ARROWS: Record<string, readonly [number, number]> = {
+  ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+  w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0],
+};
+
+/**
+ * Patches („Peticele”, D-164): one game, two modes on one engine. The adventure plants a plot towards its goal; endless
+ * plants until nothing fits and reports the score. The engine has one move (`place`); the loop steps 60 times a second
+ * only to keep the run's clock, to make the planting the screen asked for and to pace the bot, and the garden is drawn
+ * at the display's rate (render/renderer.ts), from `view`, never through React state.
+ *
+ * The drag is the whole input: a press on a patch of the tray lifts it at once (pointer capture; under a finger it is
+ * drawn above the finger), the plot shows where it would land and the beds it would complete, and letting go plants it
+ * there or glides it back. A tap on a patch takes it in hand and a tap on the plot plants it. The keys: 1, 2, 3 (Tab
+ * from one to the next) take a patch, the arrows move it, Enter or Space plant it, Escape puts it back; Escape or P with
+ * nothing in hand pause. Leaving the window pauses; every start and resume counts down 3-2-1.
+ */
+export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: BlocksGameProps) {
+  const t = STRINGS[locale];
+  const level = mode === 'adventure' ? levelById(levelId ?? '') : undefined;
+  if (mode === 'adventure' && !level) throw new Error(`Patches: unknown level "${levelId}"`);
+  const title = level ? level.title[locale] : `${t.modes.endless} · ${t.difficulty[difficulty].name}`;
+
+  const pref = useSettings((s) => s.reducedMotion);
+  const still = useReducedMotionSetting(pref);
+  const coarse = useCoarsePointer();
+  const [phase, setPhase] = useState<Phase>('intro');
+  const [count, setCount] = useState(3);
+  const [hud, setHud] = useState<HudState>(EMPTY_HUD);
+  const [outcome, setOutcome] = useState<GameOutcome | null>(null);
+  const { callout, shout, clear: clearCallout } = useCallout();
+  const { said, say } = useAnnouncer();
+  const [boardLabel, setBoardLabel] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  // Ilinca in the bar: a hop for every pick, a celebration for a win
+  const [cheers, setCheers] = useState(0);
+  const [won, setWon] = useState(false);
+
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const pauseKey = useRef<HTMLButtonElement>(null);
+  const renderer = useRef<BlocksRenderer | null>(null);
+  const run = useRef<Run | null>(null);
+  const drag = useRef<Drag | null>(null);
+  // the board's corner on the page, read once per press (never in a frame)
+  const corner = useRef({ left: 0, top: 0 });
+  const phaseRef = useRef<Phase>('intro');
+  phaseRef.current = phase;
+  const auto = useRef(autopilot);
+  auto.current = autopilot;
+  const coarseRef = useRef(coarse);
+  coarseRef.current = coarse;
+  const { sound, muted, toggleSound } = useGameSound((volume) => new BlocksSound(volume));
+  const lastHud = useRef(0);
+
+  const goalLabel = level ? t.goalShort(level.goal) : '';
+
+  /* ---------- a run: build it, read it back for the bar and in words ---------- */
+
+  const readHud = (s: GameState): HudState => {
+    const g = goalProgress(s);
+    return {
+      score: s.score,
+      beds: s.beds,
+      goal: g ? { ...g, label: goalLabel } : null,
+      chain: s.chain,
+      left: s.cfg.budget ? s.cfg.budget - s.placed : null,
+      rescues: (['seedling', 'clearing'] as const).filter((k) => s.rescues[k] > 0),
+    };
+  };
+  const goalLine = (s: GameState) => {
+    const g = goalProgress(s);
+    return g ? `${goalLabel} ${g.value} / ${g.max}.` : null;
+  };
+  const trayNames = (s: GameState) => s.tray.flatMap((p) => (p ? [t.patch(SHAPES[p.shape]!)] : []));
+  const describe = (s: GameState, paused = false) => {
+    let weeds = 0;
+    for (const c of s.cells) if (c === WEED) weeds++;
+    return t.boardLabel({ planted: taken(s.rows), weeds, tray: trayNames(s), score: s.score, goal: goalLine(s), paused });
+  };
+
+  const newRun = (n: number) => {
+    // a level deals the same patches on every try (its own seed); an endless run differs each time
+    const cfg = level ? configFromLevel(level, seed) : configForEndless(difficulty, seed ?? (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
+    const s = createGame(cfg);
+    const view = newView();
+    view.keys = !coarseRef.current;
+    run.current = { s, ...newClock(), done: false, view, pending: null, botWait: 0, keyAt: null, hudDirty: false };
+    drag.current = null;
+    renderer.current?.reset();
+    setHud(readHud(s));
+    setBoardLabel(describe(s));
+    setOutcome(null);
+    setWon(false);
+    clearCallout();
+    boostCall.current = '';
+  };
+
+  /* ---------- the patch in hand ---------- */
+
+  const shapeIn = (r: Run, slot: number): Shape | null => {
+    const p = r.s.tray[slot];
+    return p ? SHAPES[p.shape]! : null;
+  };
+  const at = (gx: number, gy: number) => ({ row: gy + 1, col: gx + 1 });
+
+  /** Puts the patch in hand back in its place of the tray. */
+  const putBack = (r: Run) => {
+    const v = r.view;
+    v.slot = -1; v.carried = false; v.planting = false; v.gx = -1; v.fits = false; v.lit = 0; v.rev++;
+  };
+
+  /** Where the patch in hand would go, by the keys: (`x`, `y`), kept on the plot. */
+  const keyGhost = (r: Run, x: number, y: number) => {
+    const v = r.view;
+    const shape = shapeIn(r, v.slot);
+    if (!shape) return;
+    v.gx = Math.max(0, Math.min(N - shape.w, x));
+    v.gy = Math.max(0, Math.min(N - shape.h, y));
+    v.fits = fits(r.s.rows, shape, v.gx, v.gy);
+    v.lit = v.fits ? wouldPick(r.s.rows, shape, v.gx, v.gy) : 0;
+    r.keyAt = { x: v.gx, y: v.gy };
+    v.rev++;
+  };
+
+  /** Where the patch carried by a pointer would go: the place under it, snapped, or nowhere. */
+  const aim = (r: Run) => {
+    const v = r.view;
+    const shape = shapeIn(r, v.slot);
+    const l = renderer.current?.layout;
+    if (!shape || !l) return;
+    const o = heldOrigin(l, shape, v.px, v.py, v.lifted, { x: 0, y: 0 });
+    const g = snap(r.s.rows, shape, o.x, o.y);
+    v.gx = g ? g.x : -1;
+    v.gy = g ? g.y : 0;
+    v.fits = !!g;
+    v.lit = g ? wouldPick(r.s.rows, shape, g.x, g.y) : 0;
+    v.rev++;
+  };
+
+  /** The patch in `slot` taken in hand by the keys (or by the bot): it shows on the plot where the keys left the last one, or the nearest place it fits. */
+  const holdByKeys = (r: Run, slot: number) => {
+    const shape = shapeIn(r, slot);
+    if (!shape) return;
+    const v = r.view;
+    v.slot = slot; v.holdId++; v.carried = false; v.planting = false;
+    const start = r.keyAt ?? { x: Math.floor((N - shape.w) / 2), y: Math.floor((N - shape.h) / 2) };
+    let best = start;
+    if (!fits(r.s.rows, shape, Math.min(N - shape.w, start.x), Math.min(N - shape.h, start.y))) {
+      let bestD = Infinity;
+      for (let y = 0; y + shape.h <= N; y++) for (let x = 0; x + shape.w <= N; x++) {
+        if (!fits(r.s.rows, shape, x, y)) continue;
+        const d = (x - start.x) ** 2 + (y - start.y) ** 2;
+        if (d < bestD) { bestD = d; best = { x, y }; }
+      }
+    }
+    keyGhost(r, best.x, best.y);
+    sound.take();
+    const p = at(v.gx, v.gy);
+    if (!auto.current) say(t.announce.held(t.patch(shape), p.row, p.col, v.fits), true);
+  };
+
+  /** Plants the patch in hand where it shows, at the next step; or says it cannot go there. */
+  const plant = (r: Run) => {
+    const v = r.view;
+    if (v.slot < 0 || v.gx < 0) return;
+    if (!v.fits || !canPlace(r.s, v.slot, v.gx, v.gy)) { sound.nope(); say(t.announce.noFit, true); return; }
+    r.pending = { slot: v.slot, x: v.gx, y: v.gy };
+    v.planting = true;
+    v.carried = false;
+    v.rev++;
+  };
+
+  /* ---------- events: sound, callouts, announcements ---------- */
+
+  const handle = (events: BlocksEvent[], s: GameState) => {
+    const words: string[] = [];
+    for (const e of events) {
+      switch (e.type) {
+        case 'plant': {
+          sound.plant();
+          const p = at(e.x, e.y);
+          words.push(t.announce.planted(t.patch(SHAPES[e.shape]!), p.row, p.col));
+          break;
+        }
+        case 'pick':
+          sound.pick(e.beds, e.chain);
+          setCheers((n) => n + 1);
+          if (e.beds > 1) shout(t.many(e.beds), 'gold');
+          words.push(t.announce.picked(e.beds, e.points));
+          break;
+        case 'sweep': sound.sweep(); shout(t.sweep, 'super'); words.push(t.sweep); break;
+        case 'deal': sound.deal(); words.push(t.announce.dealt(trayNames(s))); break;
+        case 'rescue': {
+          // a boost came to help as nothing fitted (D-174)
+          const said = e.kind === 'seedling' ? t.rescued.seedling : t.rescued.clearing;
+          sound.deal(); shout(said, 'super'); words.push(said);
+          break;
+        }
+        case 'win': sound.win(); setWon(true); break;
+        case 'lose': sound.lose(); break;
+        default: break;
+      }
+    }
+    const g = goalLine(s);
+    if (g) words.push(g);
+    if (!auto.current || events.some((e) => e.type === 'pick')) say(words.join(' '), true);
+    setBoardLabel(describe(s));
+  };
+
+  const finish = (r: Run) => {
+    if (r.done) return;
+    r.done = true;
+    const o = outcomeOf(r.s, bestScore);
+    setHud({ ...readHud(r.s), chain: 0 });
+    onFinish(o);
+    window.setTimeout(() => {
+      if (run.current !== r) return;
+      setOutcome(o);
+      setPhase('over');
+    }, r.s.status === 'won' ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost);
+  };
+
+  /* ---------- phases ---------- */
+
+  const begin = () => {
+    sound.unlock();
+    setCount(3);
+    setPhase('countdown');
+  };
+  // endless: the run from the start panel takes the boosts bought for it (D-174), called out as it goes
+  const offers = mode === 'endless' ? boostOffers(t, BOOSTS) : undefined;
+  const boostCall = useRef('');
+  const startFromIntro = () => {
+    const kinds = mode === 'endless' ? pickBoosts(boosts, BOOSTS) : [];
+    if (kinds.length && run.current) {
+      applyBoosts(run.current.s, kinds);
+      setHud(readHud(run.current.s));
+      boostCall.current = t.shop.boostsOn(kinds.map((k) => t.boost[k].name));
+    }
+    begin();
+  };
+  const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
+  const pause = () => {
+    if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
+    const r = run.current;
+    // a patch in hand goes back to its place: the pause menu covers the plot
+    if (r && !r.pending) { drag.current = null; putBack(r); }
+    setPhase('paused');
+    if (r) setBoardLabel(describe(r.s, true));
+  };
+  const resume = () => {
+    if (phaseRef.current !== 'paused') return;
+    if (run.current) setBoardLabel(describe(run.current.s));
+    begin();
+    focusPause();
+  };
+  const restart = () => {
+    if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
+    setAttempt((a) => a + 1);
+    begin();
+    focusPause();
+  };
+
+  /* ---------- the keys ---------- */
+
+  const onKey = (e: KeyboardEvent) => {
+    const ph = phaseRef.current;
+    const r = run.current;
+    const v = r?.view;
+    const holding = !!v && v.slot >= 0 && !v.planting;
+    const onButton = e.target instanceof HTMLElement && !!e.target.closest('button');
+    // (while a pointer carries a patch the keys leave it be, but for Escape, which puts it back)
+    if (ph === 'playing' && r && v && !r.pending && !auto.current && (!drag.current || e.key === 'Escape')) {
+      const first = r.s.tray.findIndex((p) => p !== null);
+      if (e.key === '1' || e.key === '2' || e.key === '3') {
+        e.preventDefault();
+        const slot = Number(e.key) - 1;
+        if (!r.s.tray[slot]) return;
+        drag.current = null;
+        if (holding && v.slot === slot && !v.carried) { putBack(r); sound.back(); say(t.announce.back, true); }
+        else holdByKeys(r, slot);
+        return;
+      }
+      if (e.key === 'Tab' && holding) {
+        // Tab goes from one patch to the next while one is in hand; with none in hand it moves the focus as ever
+        e.preventDefault();
+        for (let k = 1; k <= 3; k++) {
+          const slot = (v.slot + (e.shiftKey ? 3 - k : k)) % 3;
+          if (r.s.tray[slot]) { holdByKeys(r, slot); break; }
+        }
+        return;
+      }
+      const step = ARROWS[e.key];
+      if (step) {
+        e.preventDefault();
+        if (!holding || v.carried) { if (first >= 0) holdByKeys(r, first); return; }
+        keyGhost(r, v.gx + step[0], v.gy + step[1]);
+        const p = at(v.gx, v.gy);
+        say(t.announce.at(p.row, p.col, v.fits), true);
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === ' ') && !onButton) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (holding && !v.carried) plant(r);
+        else if (!holding && first >= 0) holdByKeys(r, first);
+        return;
+      }
+      if (e.key === 'Escape' && holding) {
+        e.preventDefault();
+        drag.current = null;
+        putBack(r);
+        sound.back();
+        say(t.announce.back, true);
+        return;
+      }
+    }
+    if (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P') return;
+    if (ph === 'playing' || ph === 'countdown') { e.preventDefault(); pause(); }
+    else if (ph === 'paused') { e.preventDefault(); resume(); }
+  };
+
+  /* ---------- the pointer: a drag, or a tap and a tap ---------- */
+
+  const local = (e: PointerEvent<HTMLDivElement>) => ({ x: e.clientX - corner.current.left, y: e.clientY - corner.current.top });
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target !== canvas.current) return; // a press on a panel's key is that key's
+    const r = run.current;
+    const l = renderer.current?.layout;
+    if (phaseRef.current !== 'playing' || !r || !l || r.pending || auto.current || drag.current) return;
+    sound.unlock();
+    const box = e.currentTarget.getBoundingClientRect();
+    corner.current = { left: box.left, top: box.top };
+    const { x, y } = local(e);
+    const v = r.view;
+    const slot = slotAt(l, x, y);
+    if (slot >= 0 && r.s.tray[slot]) {
+      // the patch lifts at once and follows the pointer from here on
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
+      const wasHeld = v.slot === slot && !v.carried;
+      drag.current = { id: e.pointerId, slot, x0: x, y0: y, moved: false, wasHeld };
+      v.slot = slot; v.holdId++; v.carried = true; v.planting = false;
+      v.px = x; v.py = y; v.lifted = e.pointerType === 'touch';
+      aim(r);
+      sound.take();
+      return;
+    }
+    const shape = v.slot >= 0 && !v.carried ? shapeIn(r, v.slot) : null;
+    if (shape && onPlot(l, x, y)) {
+      // a patch taken by a tap: a tap on the plot plants it there, its middle on the cell tapped
+      const o = heldOrigin(l, shape, x, y, false, { x: 0, y: 0 });
+      const g = snap(r.s.rows, shape, o.x, o.y);
+      if (!g) { sound.nope(); say(t.announce.noFit, true); return; }
+      v.gx = g.x; v.gy = g.y; v.fits = true; v.lit = 0;
+      plant(r);
+      return;
+    }
+    // a tap anywhere else puts a patch in hand back
+    if (v.slot >= 0) { putBack(r); sound.back(); }
+  };
+
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const r = run.current;
+    if (!d || e.pointerId !== d.id || !r) return;
+    const { x, y } = local(e);
+    if (!d.moved && Math.hypot(x - d.x0, y - d.y0) > TAP_SLOP) d.moved = true;
+    r.view.px = x;
+    r.view.py = y;
+    aim(r);
+  };
+
+  /** A patch carried and let go where it cannot go glides back to its place. */
+  const glideBack = (r: Run) => {
+    const v = r.view;
+    const shape = shapeIn(r, v.slot);
+    const rd = renderer.current;
+    if (shape && rd && v.carried) {
+      const from = { x: 0, y: 0, scale: 1 };
+      const now = performance.now();
+      rd.carriedAt(v, shape, now, from);
+      rd.glideBack(v.slot, shape.index, from.x, from.y, from.scale, now);
+    }
+    putBack(r);
+    sound.back();
+  };
+
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const r = run.current;
+    if (!d || e.pointerId !== d.id || !r) return;
+    drag.current = null;
+    const v = r.view;
+    if (phaseRef.current !== 'playing' || v.slot !== d.slot) return;
+    if (!d.moved) {
+      // a tap on a patch takes it in hand (marked in its place) for a tap on the plot; a second tap puts it back
+      if (d.wasHeld) { putBack(r); sound.back(); say(t.announce.back, true); return; }
+      v.carried = false; v.gx = -1; v.fits = false; v.lit = 0; v.rev++;
+      say(t.announce.inHand(t.patch(shapeIn(r, d.slot)!)), true);
+      return;
+    }
+    const { x, y } = local(e);
+    v.px = x; v.py = y;
+    aim(r);
+    if (v.gx >= 0 && v.fits) plant(r);
+    else { glideBack(r); say(t.announce.back, true); }
+  };
+
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const r = run.current;
+    if (!d || e.pointerId !== d.id || !r) return;
+    drag.current = null;
+    glideBack(r);
+  };
+
+  // the key listener and the effects below live longer than a render and call the latest of these
+  const api = useRef({ newRun, onKey });
+  api.current = { newRun, onKey };
+
+  // a new run per attempt (and per level or difficulty); the first shows behind the start panel
+  useEffect(() => { api.current.newRun(attempt); }, [attempt, mode, levelId, difficulty, seed]);
+
+  // the keys' numbers in the tray's corners only where there are keys
+  useEffect(() => { if (run.current) { run.current.view.keys = !coarse; run.current.view.rev++; } }, [coarse]);
+
+  /* ---------- the board: canvas, palette, size ---------- */
+
+  useBoard(wrap, canvas, (cv, el) => {
+    let r: BlocksRenderer;
+    try { r = new BlocksRenderer(cv, readPalette(el)); } catch { return null; }
+    const retheme = () => r.setPalette(readPalette(el), headingFont(el));
+    retheme();
+    renderer.current = r;
+    return { resize: (w, h, dpr) => r.resize(w, h, dpr), retheme, dispose: () => { renderer.current = null; } };
+  });
+
+  useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
+
+  /* ---------- the loop: fixed steps, drawn at the display's rate ---------- */
+
+  useGameLoop({
+    clock: () => run.current,
+    running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing',
+    covered: () => phaseRef.current === 'intro' || phaseRef.current === 'paused',
+    stepMs: () => STEP_MS,
+    step: (now) => {
+      const r = run.current!;
+      advance(r.s);
+      if (auto.current && !r.pending) {
+        // the bot takes a patch, shows where it goes for a moment, then plants it, as a child with the keys would
+        r.botWait++;
+        if (r.view.slot < 0 && r.botWait >= BOT_THINK) {
+          const m = botMove(r.s);
+          if (m) { holdByKeys(r, m.slot); keyGhost(r, m.x, m.y); }
+          r.botWait = 0;
+        } else if (r.view.slot >= 0 && r.botWait >= BOT_SHOW) {
+          plant(r);
+          r.botWait = 0;
+        }
+      }
+      const m = r.pending;
+      if (!m) return;
+      r.pending = null;
+      const ev = place(r.s, m.slot, m.x, m.y);
+      putBack(r);
+      r.hudDirty = true;
+      if (ev.length) { renderer.current?.onEvents(ev, now); handle(ev, r.s); }
+    },
+    ended: () => finish(run.current!),
+    after: (now) => {
+      const r = run.current!;
+      if (r.hudDirty && now - lastHud.current > 60) {
+        lastHud.current = now;
+        r.hudDirty = false;
+        const next = readHud(r.s);
+        setHud((h) => (sameHud(h, next) ? h : next));
+      }
+    },
+    draw: (_alpha, now) => { const r = run.current!; renderer.current?.draw(r.s, r.view, now); },
+  });
+
+  // 3, 2, 1, go
+  useCountdown({
+    active: phase === 'countdown', count, setCount, sound, go: t.go,
+    onGo: (word) => say(word, true),
+    onDone: () => {
+      if (run.current) run.current.last = 0;
+      setPhase('playing');
+      if (boostCall.current) { shout(boostCall.current, 'super'); say(boostCall.current, true); boostCall.current = ''; }
+    },
+  });
+
+  useEffect(() => {
+    const onDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTyping(e)) return;
+      api.current.onKey(e);
+    };
+    window.addEventListener('keydown', onDown);
+    return () => window.removeEventListener('keydown', onDown);
+  }, []);
+
+  // leaving the window or the tab pauses
+  usePauseOnLeave(() => pause());
+
+  const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
+  const next = () => (onNext ? onNext() : onExit());
+  const canPause = phase === 'playing' || phase === 'countdown';
+
+  return (
+    <GameStage gameId="peticele" className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
+      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
+      hud={(
+        <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
+          onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won, who: 'ilinca' }}
+          callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
+      )}
+      >
+      {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
+      {phase === 'intro' && (
+        <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
+          title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
+      )}
+      {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}
+      {phase === 'over' && outcome && (
+        <Result t={t} outcome={outcome} level={level} title={title} best={bestScore} beds={hud.beds} still={still} goal={hud.goal}
+          hasNext={!!onNext} onNext={next} onRetry={restart} onExit={onExit} />
+      )}
+    </GameStage>
+  );
+}

@@ -10,12 +10,20 @@ import { mixRGB, rgb, type Palette } from './palette';
 
 const TAU = Math.PI * 2;
 const MAX_PARTICLES = 220;
-const MAX_POPUPS = 16;
+const MAX_POPUPS = 8;
+/**
+ * The points for what is eaten (D-170): beside the snake's neck, behind its head and to the side with more board,
+ * drifting further back, so they never cover the head or the cell it goes into next; gone soon, and a quick run of
+ * them is one number that grows rather than a stack.
+ */
+const POP_MS = 700;
+const POP_MERGE_MS = 450;
 const MAX_RINGS = 16;
 const GRADIENT_STEPS = 24;
 
 interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
-interface Popup { on: boolean; x: number; y: number; text: string; color: string; born: number; big: boolean }
+/** A number at (x, y) in CSS px, drifting along (dx, dy) (a unit, or none); `value` adds up a run of points (0 for other numbers). */
+interface Popup { on: boolean; x: number; y: number; dx: number; dy: number; value: number; text: string; color: string; born: number; big: boolean }
 interface Ring { on: boolean; x: number; y: number; r0: number; r1: number; born: number; dur: number; color: string; width: number }
 
 const easeOutBack = (t: number) => { const c = 1.7; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
@@ -38,7 +46,7 @@ export class SnakeRenderer {
   reducedMotion = false;
 
   private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '' }));
-  private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, x: 0, y: 0, text: '', color: '', born: 0, big: false }));
+  private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, x: 0, y: 0, dx: 0, dy: 0, value: 0, text: '', color: '', born: 0, big: false }));
   private readonly rings: Ring[] = Array.from({ length: MAX_RINGS }, () => ({ on: false, x: 0, y: 0, r0: 0, r1: 0, born: 0, dur: 1, color: '', width: 2 }));
   private shake = 0;
   private lastNow = 0;
@@ -125,22 +133,66 @@ export class SnakeRenderer {
 
   /* ---------------- effects ---------------- */
 
-  private burst(x: number, y: number, color: string, count: number, speed: number, size = 0.09) {
+  /** Sparks from a place; with a way the head goes (`fx`, `fy`, a unit), none fly on into it (D-170). */
+  private burst(x: number, y: number, color: string, count: number, speed: number, size = 0.09, fx = 0, fy = 0) {
     if (this.reducedMotion) return;
     let made = 0;
     for (const p of this.particles) {
       if (p.on) continue;
       const a = this.rand() * TAU;
       const v = (0.4 + this.rand() * 0.6) * speed * this.cell;
-      p.on = true; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v - speed * this.cell * 0.3;
+      let vx = Math.cos(a) * v;
+      let vy = Math.sin(a) * v - speed * this.cell * (fx || fy ? 0 : 0.3);
+      // what would go ahead is turned back, a little slower
+      const on = vx * fx + vy * fy;
+      if (on > 0) { vx -= 1.6 * on * fx; vy -= 1.6 * on * fy; }
+      p.on = true; p.x = x; p.y = y; p.vx = vx; p.vy = vy;
       p.max = 0.45 + this.rand() * 0.35; p.life = p.max; p.size = (0.6 + this.rand() * 0.6) * size * this.cell; p.color = color;
       if (++made >= count) break;
     }
   }
 
+  /** A number at (x, y), rising a little: for what is not by the head (the tail cut off by a shrink). */
   private popup(x: number, y: number, text: string, color: string, now: number, big = false) {
     const slot = this.popups.find((p) => !p.on) ?? this.popups.reduce((a, b) => (a.born < b.born ? a : b));
-    slot.on = true; slot.x = x; slot.y = y; slot.text = text; slot.color = color; slot.born = now; slot.big = big;
+    slot.on = true; slot.x = x; slot.y = y - this.cell * 0.3; slot.dx = 0; slot.dy = -1; slot.value = 0;
+    slot.text = text; slot.color = color; slot.born = now; slot.big = big;
+  }
+
+  /**
+   * Points for what the head has just eaten at `cell`, going `dir`: behind the head and to the side with more board
+   * (never on the head or on any cell it can go into next), drifting further back; `points` 0 shows `text` as it is.
+   */
+  private popupByHead(cell: number, dir: number, points: number, text: string, color: string, now: number, big: boolean) {
+    let slot: Popup | null = null;
+    let newest: Popup | null = null;
+    for (const p of this.popups) {
+      if (!p.on) slot ??= p;
+      else if (!newest || p.born > newest.born) newest = p;
+    }
+    // one eaten soon after another adds to the number already showing, which pops again
+    if (points > 0 && newest && newest.value > 0 && now - newest.born < POP_MERGE_MS) {
+      newest.value += points; newest.text = `+${newest.value}`; newest.born = now;
+      if (big) newest.big = true;
+      if (color !== this.pal.text) newest.color = color;
+      return;
+    }
+    slot ??= newest!;
+    const c = this.cell;
+    const hx = this.cx(cell); const hy = this.cy(cell);
+    const bx = -DX[dir]!; const by = -DY[dir]!;
+    // the side across the way it goes that has more of the board
+    let sx = -by; let sy = bx;
+    const mx = this.ox + (this.cfg!.w * c) / 2; const my = this.oy + (this.cfg!.h * c) / 2;
+    if ((mx - hx) * sx + (my - hy) * sy < 0) { sx = -sx; sy = -sy; }
+    // the number's half size along the way back, so its near edge stays a little behind the head's cell
+    const size = Math.max(12, c * (big ? 0.62 : 0.48));
+    const half = bx ? size * 0.31 * Math.max(3, text.length) : size * 0.5;
+    const x = hx + bx * (c * 0.55 + half) + sx * c * 0.75;
+    const y = hy + by * (c * 0.55 + half) + sy * c * 0.75;
+    const left = this.ox + size; const right = this.ox + this.cfg!.w * c - size;
+    slot.on = true; slot.x = Math.max(left, Math.min(right, x)); slot.y = Math.max(this.oy + size * 0.6, Math.min(this.oy + this.cfg!.h * c - size * 0.6, y));
+    slot.dx = bx; slot.dy = by; slot.value = points; slot.text = text; slot.color = color; slot.born = now; slot.big = big;
   }
 
   private ring(x: number, y: number, color: string, now: number, r1 = 1.2, dur = 450, width = 3) {
@@ -157,15 +209,15 @@ export class SnakeRenderer {
         case 'eat': {
           const x = this.cx(e.cell); const y = this.cy(e.cell);
           const color = e.item === 'golden' ? pal.gold : e.item === 'gem' ? pal.gem : pal.apple;
-          this.burst(x, y, color, e.item === 'apple' ? 10 : 18, e.item === 'apple' ? 3 : 4.5);
+          this.burst(x, y, color, e.item === 'apple' ? 10 : 18, e.item === 'apple' ? 3 : 4.5, 0.09, DX[s.dir]!, DY[s.dir]!);
           this.ring(x, y, color, now, e.item === 'apple' ? 0.9 : 1.4);
-          this.popup(x, y, `+${e.points}`, e.multiplier > 1 ? pal.goldDark : pal.text, now, e.multiplier > 2 || e.item !== 'apple');
+          this.popupByHead(e.cell, s.dir, e.points, `+${e.points}`, e.multiplier > 1 ? pal.goldDark : pal.text, now, e.multiplier > 2 || e.item !== 'apple');
           break;
         }
         case 'poison': {
           const x = this.cx(e.cell); const y = this.cy(e.cell);
-          this.burst(x, y, pal.poison, 16, 3.5);
-          this.popup(x, y, e.points ? `${e.points}` : '-', pal.danger, now, true);
+          this.burst(x, y, pal.poison, 16, 3.5, 0.09, DX[s.dir]!, DY[s.dir]!);
+          this.popupByHead(e.cell, s.dir, 0, e.points ? `${e.points}` : '-', pal.danger, now, true);
           this.hurtAt = now;
           this.shake = Math.max(this.shake, 4);
           break;
@@ -764,18 +816,18 @@ export class SnakeRenderer {
     ctx.textBaseline = 'middle';
     for (const p of this.popups) {
       if (!p.on) continue;
-      const t = (now - p.born) / 900;
-      if (t >= 1) { p.on = false; continue; }
-      const rise = this.reducedMotion ? 0 : easeOut(t) * this.cell * 1.1;
-      const size = Math.max(12, this.cell * (p.big ? 0.62 : 0.48)) * (this.reducedMotion ? 1 : 0.8 + 0.4 * easeOutBack(clamp01(t * 4)) * (1 - t * 0.2));
+      const t = (now - p.born) / POP_MS;
+      if (t >= 1 || t < 0) { p.on = false; continue; }
+      const go = this.reducedMotion ? 0 : easeOut(t) * this.cell * 0.5;
+      const size = Math.max(12, this.cell * (p.big ? 0.62 : 0.48)) * (this.reducedMotion ? 1 : 0.8 + 0.4 * easeOutBack(clamp01(t * 5)) * (1 - t * 0.2));
       ctx.font = `900 ${size}px ${this.font}`;
-      ctx.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+      ctx.globalAlpha = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
       ctx.lineWidth = Math.max(3, size * 0.22);
       ctx.strokeStyle = this.pal.board;
       ctx.lineJoin = 'round';
-      ctx.strokeText(p.text, p.x, p.y - rise - this.cell * 0.3);
+      ctx.strokeText(p.text, p.x + p.dx * go, p.y + p.dy * go);
       ctx.fillStyle = p.color;
-      ctx.fillText(p.text, p.x, p.y - rise - this.cell * 0.3);
+      ctx.fillText(p.text, p.x + p.dx * go, p.y + p.dy * go);
     }
     ctx.globalAlpha = 1;
   }

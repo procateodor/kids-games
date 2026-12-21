@@ -6,10 +6,11 @@ import { ArrowLeft } from 'lucide-react';
 import { BoltIcon, Button, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
+import { ShopGame } from '@/games/kit/BoostShop';
 import { DEFAULT_DIFFICULTY, type GameOutcome } from '@/games/kit/types';
 import { gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
-  gamificationActions, gamificationStrings, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLevelStatus,
+  gamificationActions, gamificationStrings, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLevelStatus,
   useGamification, useGamificationSync, useNow, type AchievementId, type OutcomeSummary, type Stars,
 } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -18,6 +19,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
 import { DEV_TOOLS } from '@/platform/devTools';
 import '@/design/ui.css';
+import { timeLeft } from '@/platform/i18n/duration';
 
 /*
  * `/joaca/<slug>/nivel/:levelId` and `/joaca/<slug>/fara-sfarsit/:difficulty` (D-128; any game of the registry since
@@ -81,8 +83,10 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           onPractice={() => navigate(playEndlessPath(game.slug, DEFAULT_DIFFICULTY), { replace: true })}
           onBack={() => navigate(page)} />
       ) : (
-        // what the run earned shows in the game's own band under its bar, after its chips (kit/Hud.tsx)
+        // what the run earned shows in the game's own band under its bar, after its chips (kit/Hud.tsx); an endless run's
+        // start panel has the shop of boosts (D-174), which spends the gems and hands the run what was bought
         <HudRewards.Provider value={<Rewards summary={summary} locale={locale} onGone={() => setSummary(null)} />}>
+        <ShopGame.Provider value={mode === 'endless' ? game.id : null}>
         <module.Game
           // `?bot=1` lets the built-in bot steer, in a dev-tools build only (as `?fps=1`): to see a whole run end to end
           autopilot={DEV_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('bot') === '1'}
@@ -90,6 +94,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           levelId={level?.id}
           difficulty={difficulty}
           bestScore={difficulty ? selectEndlessBest(data, game.id, difficulty) : undefined}
+          boosts={mode === 'endless' ? selectBoosts(data, game.id) : undefined}
           hearts={level ? hearts.hearts : undefined}
           onOutOfHearts={() => setEntered(false)}
           locale={locale}
@@ -98,6 +103,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           onFinish={finish}
           onNext={level ? next : undefined}
         />
+        </ShopGame.Provider>
         </HudRewards.Provider>
       )}
     </div>
@@ -121,7 +127,10 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
     if (summary.xp.dailyGoalReached) chips.push({ key: 'goal', icon: <TargetIcon />, text: s.goal, tone: 'bg-green-500 text-white' });
     if (summary.hearts.gained > 0) chips.push({ key: 'heart', icon: <HeartIcon />, text: s.heart, tone: 'bg-red-500 text-white' });
     for (const q of summary.quests.filter((q) => q.completed)) chips.push({ key: `q-${q.id}`, icon: <ChestArt fit size={22} />, text: s.quest, tone: 'bg-blue-500 text-white' });
-    for (const a of summary.achievements) chips.push({ key: `a-${a.id}`, icon: <TrophyIcon />, text: `${s.achievement}: ${g.achievement[a.id as AchievementId].name}`, tone: 'bg-purple-500 text-white' });
+    // one pill per achievement: a run that passes two of its tiers at once showed its name twice, under one key (D-163)
+    const top = new Map<string, number>();
+    for (const a of summary.achievements) top.set(a.id, Math.max(top.get(a.id) ?? 0, a.tier));
+    for (const [id, tier] of top) chips.push({ key: `a-${id}-${tier}`, icon: <TrophyIcon />, text: `${s.achievement}: ${g.achievement[id as AchievementId].name}`, tone: 'bg-purple-500 text-white' });
   }
   // pills of the band's own height, one after another
   return (
@@ -152,7 +161,6 @@ interface NoHeartsProps {
 
 function NoHearts({ locale, nextHeartAt, now, canRefill, refillCost, onPractice, onBack }: NoHeartsProps) {
   const s = GAMES_STRINGS[locale].noHearts;
-  const minutes = nextHeartAt === null ? 0 : Math.max(1, Math.ceil((nextHeartAt - now) / 60_000));
   const { buyHeartRefill } = gamificationActions();
   return (
     <main className="grid size-full place-items-center overflow-auto p-6">
@@ -160,7 +168,7 @@ function NoHearts({ locale, nextHeartAt, now, canRefill, refillCost, onPractice,
         <span className="grid size-24 place-items-center rounded-full bg-red-500/10 [&_svg]:size-14"><HeartIcon /></span>
         <h1 id="no-hearts-title" className="text-h1 font-black text-heading">{s.title}</h1>
         <p className="text-body text-muted-foreground">{s.lead}</p>
-        {minutes > 0 && <p className="text-small font-extrabold text-red-600 dark:text-red-500">{s.wait(minutes)}</p>}
+        {nextHeartAt !== null && <p className="text-small font-extrabold text-red-600 dark:text-red-500">{s.wait(timeLeft(nextHeartAt - now, locale))}</p>}
         <div className="grid w-full gap-3">
           <Button size="lg" block onClick={onPractice}>{s.practice}</Button>
           <Button size="lg" block variant="secondary" disabled={!canRefill} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>

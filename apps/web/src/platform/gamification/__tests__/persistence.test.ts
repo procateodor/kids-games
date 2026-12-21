@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { STORAGE_KEY } from '../constants';
+import { STORAGE_KEY, STORAGE_VERSION } from '../constants';
 import { parseData } from '../schema';
 import { emptyData } from '../state';
 import { useGamificationStore } from '../store';
@@ -61,7 +61,7 @@ describe('the persisted store', () => {
     store().recordOutcome(run({ xp: 12 }), { now: at('2026-12-18T10:00') });
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
     expect(STORAGE_KEY).toBe('poiana.gamification.v1');
-    expect(saved).toMatchObject({ version: 1, state: { data: { xp: { total: 12 } } } });
+    expect(saved).toMatchObject({ version: STORAGE_VERSION, state: { data: { xp: { total: 12 } } } });
     expect(Object.keys(saved.state)).toEqual(['data']);
   });
 

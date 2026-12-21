@@ -1,0 +1,103 @@
+import type { ReactNode } from 'react';
+import { Grid3x3, Sprout } from 'lucide-react';
+import { TargetIcon, TrophyIcon } from '@poiana/ui';
+import { GameIntro, ResultEndless, ResultLost, ResultWon } from '../../kit/Overlays';
+import type { BoostOffer } from '../../kit/BoostShop';
+import type { GameOutcome } from '../../kit/types';
+import { weedsOf } from '../engine/levels';
+import type { Difficulty, LevelDef, Locale, LostCause } from '../engine/types';
+import type { BlocksStrings } from '../strings';
+
+/*
+ * Patches' start and result panels: the shared panels (kit/Overlays.tsx, D-143) with the garden's own content (the
+ * goal in beds, weeds or points, the patches a level allows, the three star rules, the two ways a run ends). The pause
+ * menu, the countdown and the callout are the kit's as they are.
+ */
+export { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+
+/** The keys, as the start panel shows them: a patch's number, the arrows that move it, the key that plants it. */
+const KEY_CAPS = [['1', '2', '3'], { up: '↑', left: '←', down: '↓', right: '→' }, ['↵']] as const;
+
+interface IntroProps {
+  t: BlocksStrings;
+  locale: Locale;
+  level?: LevelDef;
+  difficulty?: Difficulty;
+  best?: number;
+  coarse: boolean;
+  /** Endless: the boosts on sale for the run (D-174). */
+  boosts?: readonly BoostOffer[];
+  onStart(): void;
+  onExit(): void;
+  title: string;
+}
+
+/** Before the start: the plot with its goal, the patches it allows, its tip and its star rules; in endless the difficulty and the best score. */
+export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
+  return (
+    <GameIntro
+      t={t}
+      eyebrow={level ? <>{t.unit(level.unit)} · {t.level(level.index)}</> : t.modes.endless}
+      badge={level?.boss ? t.boss : undefined}
+      title={title}
+      goals={level ? [
+        { icon: <TargetIcon />, text: t.goal(level.goal, weedsOf(level)) },
+        ...(level.budget ? [{ icon: <Sprout aria-hidden className="text-green-600 dark:text-green-400" />, text: t.budget(level.budget) }] : []),
+      ] : [
+        { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
+        { icon: <TrophyIcon />, text: t.best(best ?? 0) },
+      ]}
+      tip={level?.tip?.[locale]}
+      stars={level ? [t.starFinish, t.starPatches(level.par.patches), level.par.chain !== undefined ? t.starChain(level.par.chain) : t.starScore(level.par.score ?? 0)] : undefined}
+      coarse={coarse}
+      who="ilinca"
+      controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
+      boosts={boosts}
+      onStart={onStart}
+      onExit={onExit}
+    />
+  );
+}
+
+const CAUSE_ICON: Record<LostCause, ReactNode> = {
+  stuck: <Grid3x3 aria-hidden />,
+  budget: <Sprout aria-hidden />,
+};
+
+interface ResultProps {
+  t: BlocksStrings;
+  outcome: GameOutcome;
+  level?: LevelDef;
+  title: string;
+  best: number;
+  beds: number;
+  still: boolean;
+  goal: { value: number; max: number; label: string } | null;
+  hasNext: boolean;
+  onNext(): void;
+  onRetry(): void;
+  onExit(): void;
+}
+
+export function Result({ t, outcome, level, title, best, beds, still, goal, hasNext, onNext, onRetry, onExit }: ResultProps) {
+  if (outcome.mode === 'adventure' && outcome.won) {
+    return (
+      <ResultWon t={t} title={title} boss={!!level?.boss} stars={outcome.stars} score={outcome.score} xp={outcome.xp}
+        extra={{ label: t.stats.beds, value: beds, tone: 'green' }}
+        still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />
+    );
+  }
+  if (outcome.mode === 'adventure') {
+    const cause: LostCause = outcome.cause === 'budget' ? 'budget' : 'stuck';
+    const words = t.lost[cause];
+    return (
+      <ResultLost who="ilinca" t={t} title={title} heading={words.title} icon={CAUSE_ICON[cause]} hint={words.hint} pose={cause === 'budget' ? 'surprised' : 'sad'}
+        score={outcome.score} goal={goal} still={still} onRetry={onRetry} onExit={onExit} />
+    );
+  }
+  return (
+    <ResultEndless who="ilinca" t={t} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
+      stars={outcome.stars} score={outcome.score} xp={outcome.xp} newBest={!!outcome.newBest} best={best} still={still}
+      onRetry={onRetry} onExit={onExit} />
+  );
+}

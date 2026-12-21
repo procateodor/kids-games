@@ -3,6 +3,7 @@ import { Timer } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
 import { GameIntro, ResultEndless, ResultLost, ResultWon } from '../../kit/Overlays';
 import type { GameOutcome } from '../../kit/types';
+import type { BoostOffer } from '../../kit/BoostShop';
 import type { CrashCause, Difficulty, LevelDef, Locale } from '../engine/types';
 import type { RocketStrings } from '../strings';
 
@@ -23,13 +24,15 @@ interface IntroProps {
   difficulty?: Difficulty;
   best?: number;
   coarse: boolean;
+  /** Endless: the boosts on sale for the run (D-174). */
+  boosts?: readonly BoostOffer[];
   onStart(): void;
   onExit(): void;
   title: string;
 }
 
 /** Before the start: the flight with its goal, its time limit, its tip and its star rules; in endless the difficulty and the best score. */
-export function Intro({ t, locale, level, difficulty, best, coarse, onStart, onExit, title }: IntroProps) {
+export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
   return (
     <GameIntro
       t={t}
@@ -47,6 +50,7 @@ export function Intro({ t, locale, level, difficulty, best, coarse, onStart, onE
       stars={level ? [t.starFinish, t.starFireflies(level.par.fireflies), t.starClean] : undefined}
       coarse={coarse}
       controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
+      boosts={boosts}
       onStart={onStart}
       onExit={onExit}
     />

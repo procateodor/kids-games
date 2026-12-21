@@ -25,14 +25,17 @@ console.log(`initial JS  ${kb(initial)} (budget 265 kB)`);
 if (initial > 265 * 1024) fails.push('initial JS over budget');
 
 // A game's own cost (D-143): what its chunk adds once the host (the play screen and the games' kit) is loaded.
+// (D-165 gave a game drawn in 3D a budget of its own; the app has had none since D-167, so every game has the same.)
+const GAME_BUDGET_KB = 70;
 const playKey = Object.keys(manifest).find((k) => /src\/screens\/Play\/Play\.tsx$/.test(k));
 const loaded = new Set([...closure(entry), ...(playKey ? closure(playKey) : [])]);
 for (const [key, chunk] of Object.entries(manifest)) {
   const m = key.match(/src\/games\/([^/]+)\/index\.ts$/);
   if (!m) continue;
   const own = [...closure(key)].filter((k) => !loaded.has(k)).reduce((s, k) => s + gz(manifest[k]!.file), 0);
-  console.log(`game ${m[1]}  ${kb(own)} (budget 70 kB)  ${chunk.file}`);
-  if (own > 70 * 1024) fails.push(`game ${m[1]} over budget`);
+  const budget = GAME_BUDGET_KB;
+  console.log(`game ${m[1]}  ${kb(own)} (budget ${budget} kB)  ${chunk.file}`);
+  if (own > budget * 1024) fails.push(`game ${m[1]} over budget`);
 }
 const assets = join(DIST, 'assets');
 const css = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.css')).reduce((s, f) => s + gz(`assets/${f}`), 0) : 0;

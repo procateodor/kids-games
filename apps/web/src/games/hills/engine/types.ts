@@ -195,6 +195,8 @@ export interface GameState extends Body {
   powerFrom: Record<PowerKind, number>;
   /** The car cannot be lost on its roof until then (after a shield rights it). */
   safeUntilMs: number;
+  /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
+  spare: number;
 }
 
 export type HillsEvent =
@@ -204,7 +206,8 @@ export type HillsEvent =
   /** Something met the land hard: a wheel after a jump, or the body. */
   | { type: 'thud'; x: number; y: number; speed: number }
   | { type: 'jump'; x: number; y: number; points: number; airMs: number }
-  | { type: 'shieldBreak'; x: number; y: number }
+  /** A shield broke, or (`spare`) one more chance forgave the crash (D-174). */
+  | { type: 'shieldBreak'; x: number; y: number; spare?: boolean }
   | { type: 'comboEnd' }
   | { type: 'crash'; cause: CrashCause; x: number; y: number }
   | { type: 'win'; x: number; y: number; points: number }

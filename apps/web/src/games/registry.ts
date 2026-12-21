@@ -8,6 +8,8 @@ import type { ComponentType } from 'react';
 import type { CharacterId, Pose, Tone } from '@poiana/ui';
 import type { UnitLayout } from '@/platform/gamification';
 import type { Difficulty, GameProps, Text } from './kit/types';
+import { BlocksIcon } from './blocks/Icon';
+import { BLOCKS_LEVEL_COUNT } from './blocks/count';
 import { HillsIcon } from './hills/Icon';
 import { HILLS_LEVEL_COUNT } from './hills/count';
 import { CloudIcon } from './cloud/Icon';
@@ -16,10 +18,16 @@ import { HighwayIcon } from './highway/Icon';
 import { HIGHWAY_LEVEL_COUNT } from './highway/count';
 import { JetIcon } from './jet/Icon';
 import { JET_LEVEL_COUNT } from './jet/count';
+import { PairsIcon } from './pairs/Icon';
+import { PAIRS_LEVEL_COUNT } from './pairs/count';
 import { RocketIcon } from './rocket/Icon';
 import { ROCKET_LEVEL_COUNT } from './rocket/count';
+import { RunnerIcon } from './runner/Icon';
+import { RUNNER_LEVEL_COUNT } from './runner/count';
 import { SnakeIcon } from './snake/Icon';
 import { SNAKE_LEVEL_COUNT } from './snake/count';
+import { SortIcon } from './sort/Icon';
+import { SORT_LEVEL_COUNT } from './sort/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -194,6 +202,74 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'norisor', host: { who: 'nori', pose: 'wave' }, tint: 'bg-blue-50 dark:bg-night-800' },
     seoDescription: 'seo.cloudDescription',
     load: () => import('./cloud').then((m) => m.cloudModule),
+  },
+  {
+    // Pairs (D-163): cards face down on a meadow, turned two at a time; the whole cast on their faces, then each friend with their thing
+    id: 'perechile',
+    slug: 'perechile',
+    title: { ro: 'Perechile', en: 'Pairs' },
+    tagline: {
+      ro: 'Întoarce câte două cărți, ține minte unde stă fiecare prieten și găsește toate perechile.',
+      en: 'Turn two cards at a time, remember where each friend is and find every pair.',
+    },
+    keywords: ['pereche', 'perechi', 'perechile', 'pair', 'pairs', 'memorie', 'memory', 'carte', 'carti', 'card', 'cards', 'potrivire', 'potriveste', 'match', 'matching', 'prieteni', 'friends', 'mimi'],
+    Icon: PairsIcon,
+    levelCount: PAIRS_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'perechile', host: { who: 'mimi', pose: 'wave' }, tint: 'bg-pink-50 dark:bg-night-800' },
+    seoDescription: 'seo.pairsDescription',
+    load: () => import('./pairs').then((m) => m.pairsModule),
+  },
+  {
+    // the Dash (D-165, drawn flat since D-167): a friend runs a meadow path on three lanes, changing lane, jumping and sliding
+    id: 'goana',
+    slug: 'goana',
+    title: { ro: 'Goana', en: 'The Dash' },
+    tagline: {
+      ro: 'Alege cine aleargă, schimbă banda, sari peste bușteni și alunecă pe sub crengi, pe poteca din poiană.',
+      en: 'Pick who runs, change lane, jump the logs and slide under the boughs, along the meadow path.',
+    },
+    keywords: ['goana', 'alergare', 'alearga', 'fuga', 'run', 'runner', 'dash', 'poteca', 'path', 'banda', 'benzi', 'lane', 'lanes', 'saritura', 'sari', 'jump', 'aluneca', 'slide', 'bustean', 'log', 'morcov', 'carrot', 'ghinda', 'acorn'],
+    Icon: RunnerIcon,
+    levelCount: RUNNER_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'goana', host: { who: 'tup', pose: 'wave' }, tint: 'bg-green-50 dark:bg-night-800' },
+    seoDescription: 'seo.runnerDescription',
+    load: () => import('./runner').then((m) => m.runnerModule),
+  },
+  {
+    // Patches (D-164): a block puzzle on Ilinca's garden plot; three patches at a time, a full row or column blooms and is picked
+    id: 'peticele',
+    slug: 'peticele',
+    title: { ro: 'Peticele', en: 'Patches' },
+    tagline: {
+      ro: 'Trage peticele de răsaduri pe grădina Ilincăi. Un rând sau o coloană plină înflorește și se culege.',
+      en: 'Drag the patches of seedlings onto Ilinca’s garden. A full row or column blooms and is picked.',
+    },
+    keywords: ['petic', 'petice', 'peticele', 'patch', 'patches', 'gradina', 'garden', 'rasad', 'rasaduri', 'seedling', 'strat', 'straturi', 'bed', 'beds', 'buruiana', 'buruieni', 'weed', 'weeds', 'puzzle', 'blocuri', 'block', 'blocks'],
+    Icon: BlocksIcon,
+    levelCount: BLOCKS_LEVEL_COUNT,
+    facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'peticele', host: { who: 'ilinca', pose: 'point' }, tint: 'bg-orange-50 dark:bg-night-800' },
+    seoDescription: 'seo.blocksDescription',
+    load: () => import('./blocks').then((m) => m.blocksModule),
+  },
+  {
+    // the Baskets (D-166): a sorting puzzle; the glade's treats lie mixed in baskets, and each full basket is a friend's
+    id: 'cosurile',
+    slug: 'cosurile',
+    title: { ro: 'Coșurile', en: 'The Baskets' },
+    tagline: {
+      ro: 'Mută bunătățile din coș în coș până când fiecare prieten are un coș plin cu ce-i place lui.',
+      en: 'Move the treats from basket to basket until every friend has a basket full of their favourite.',
+    },
+    keywords: ['cos', 'cosuri', 'cosurile', 'basket', 'baskets', 'sortare', 'sorteaza', 'sort', 'sorting', 'puzzle', 'logica', 'logic', 'morcov', 'carrot', 'miere', 'honey', 'frunza', 'leaf', 'nufar', 'lily', 'capsuna', 'strawberry', 'oac'],
+    Icon: SortIcon,
+    levelCount: SORT_LEVEL_COUNT,
+    facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'cosurile', host: { who: 'oac', pose: 'point' }, tint: 'bg-purple-50 dark:bg-night-800' },
+    seoDescription: 'seo.sortDescription',
+    load: () => import('./sort').then((m) => m.sortModule),
   },
 ];
 

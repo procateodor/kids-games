@@ -217,6 +217,8 @@ export interface GameState extends Body {
   powerFrom: Record<PowerKind, number>;
   /** No burr can hurt the rocket until then (after a shield breaks). */
   safeUntilMs: number;
+  /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
+  spare: number;
 }
 
 export type RocketEvent =
@@ -226,7 +228,8 @@ export type RocketEvent =
   | { type: 'power'; power: PowerKind; x: number; y: number }
   | { type: 'powerEnd'; power: PowerKind }
   | { type: 'bump'; x: number; y: number; speed: number }
-  | { type: 'shieldBreak'; x: number; y: number }
+  /** A shield broke, or (`spare`) one more chance forgave the crash (D-174). */
+  | { type: 'shieldBreak'; x: number; y: number; spare?: boolean }
   | { type: 'comboEnd' }
   | { type: 'land'; soft: boolean; x: number; y: number; points: number }
   | { type: 'crash'; cause: CrashCause; x: number; y: number }

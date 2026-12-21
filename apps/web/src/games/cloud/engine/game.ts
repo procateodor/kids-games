@@ -1,4 +1,5 @@
 import { rand, randInt } from '../../kit/rng';
+import type { BoostKind } from '../../kit/types';
 import type { CloudEvent, GameConfig, GameState, Gate, PowerKind } from './types';
 
 /** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
@@ -49,8 +50,26 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, slow: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
-    safeUntilMs: 0,
+    safeUntilMs: 0, spare: 0,
   };
+}
+
+/** The boosts Norișor sells for an endless run (D-174): power-ups of its own from the start, and one more chance. */
+export const BOOSTS: readonly BoostKind[] = ['shield', 'slow', 'magnet', 'chance'];
+
+/**
+ * A run's boosts, put in before its first step (D-174): a power-up runs from the start for its usual time, as if it had
+ * been picked up on the starting line (it is not counted as picked up); one more chance forgives the first crash, as a shield would. Nothing
+ * else of the run changes: the same course for the same seed.
+ */
+export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
+  for (const b of boosts) {
+    if (b === 'chance') s.spare = 1;
+    else if (b === 'shield' || b === 'magnet' || b === 'slow' || b === 'double') {
+      s.power[b] = s.timeMs + POWER_MS[b];
+      s.powerFrom[b] = s.timeMs;
+    }
+  }
 }
 
 /** Asks for a puff: the next step gives it. True while the sky is live. */
@@ -242,11 +261,14 @@ export function tick(s: GameState): CloudEvent[] {
   // pass, or meet: a gate's tree or bough, a storm cloud
   const safe = s.timeMs < s.safeUntilMs;
   const meet = (x: number, y: number): boolean => {
-    if (powerOn(s, 'shield')) {
-      s.power.shield = 0;
+    if (powerOn(s, 'shield') || s.spare > 0) {
+      // the shield takes the bump first; one more chance (D-174) is kept for a bump with no shield on
+      const spare = !powerOn(s, 'shield');
+      if (spare) s.spare--; else s.power.shield = 0;
       s.hurt++;
       s.safeUntilMs = s.timeMs + SAFE_MS;
-      ev.push({ type: 'shieldBreak', x, y }, { type: 'powerEnd', power: 'shield' });
+      if (spare) ev.push({ type: 'shieldBreak', x, y, spare });
+      else ev.push({ type: 'shieldBreak', x, y }, { type: 'powerEnd', power: 'shield' });
       return false;
     }
     s.status = 'lost';

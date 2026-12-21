@@ -5,7 +5,7 @@ is the shortest complete example; Snake (`games/snake`) is the fullest; the Rock
 rather than pressed, and fingers on the board; the Hills (`games/hills`, D-146) show a rigid body with springs, stepped
 twice inside each step, and a camera that follows it. The Jet Car (`games/jet`, D-153) is the Highway's shape with the
 Rocket's held keys, a friend other than Țup at the wheel, and a road drawn upright on touch screens and on its side on a
-desktop. The Little Cloud (`games/cloud`, D-154) is the one-button game: a single action from a key, a tap or a click. Paths below are inside `apps/web`.
+desktop. The Little Cloud (`games/cloud`, D-154) is the one-button game: a single action from a key, a tap or a click. Pairs (`games/pairs`, D-163) and The Baskets (`games/sort`, D-166) draw their board as DOM, with real buttons, instead of a canvas; Patches (`games/blocks`, D-164) is the drag-and-drop game; The Dash (`games/runner`, D-165, D-167) is the upright road of the Highway with four actions (two lanes' worth of moves, a jump and a slide) and a pick of who runs. The games are drawn flat in Canvas 2D or DOM: a 3D picture was tried and taken out (D-167). Paths below are inside `apps/web`.
 
 ## What a game is
 
@@ -39,6 +39,12 @@ three difficulties `calm`, `classic`, `turbo`.
 3. **`src/screens/Landing/art.tsx`**: the card's scene in `SCENES`, under the key the entry names.
 4. **`packages/i18n/src/locales/{ro,en}/shell.json`**: the page's description under `seo`, at most 160 characters.
 5. **`scripts/write-static-pages.mjs`**: one line in `GAME_PAGES` (the script is plain Node and cannot read the registry).
+
+## The endless shop (D-174)
+
+A game offers two to four boosts for its endless runs: `BOOSTS` and `applyBoosts` in its engine (applied before the
+first step, changing no seeded content), `boosts` passed to its endless `GameIntro`, and the run started through
+`startFromIntro` so the bought boosts are spent. Prices live in `platform/gamification/constants.ts`.
 
 ## Tests to write
 

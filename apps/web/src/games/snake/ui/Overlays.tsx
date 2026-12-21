@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Ghost, Skull, Timer, Zap } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
 import { GameIntro, ResultEndless, ResultLost, ResultWon } from '../../kit/Overlays';
+import type { BoostOffer } from '../../kit/BoostShop';
 import type { CrashCause, Difficulty, LevelDef, Locale, SnakeOutcome } from '../engine/types';
 import type { SnakeStrings } from '../strings';
 
@@ -25,13 +26,15 @@ interface IntroProps {
   difficulty?: Difficulty;
   best?: number;
   coarse: boolean;
+  /** Endless: the boosts on sale for the run (D-174). */
+  boosts?: readonly BoostOffer[];
   onStart(): void;
   onExit(): void;
   title: string;
 }
 
 /** Before the start: the level with its goal, its time limit, its tip and its star rules; in endless the difficulty and the best score. */
-export function Intro({ t, locale, level, gems, difficulty, best, coarse, onStart, onExit, title }: IntroProps) {
+export function Intro({ t, locale, level, gems, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
   return (
     <GameIntro
       t={t}
@@ -49,6 +52,7 @@ export function Intro({ t, locale, level, gems, difficulty, best, coarse, onStar
       stars={level ? [t.starFinish, t.starTime(level.par.timeSec), t.starScore(level.par.score)] : undefined}
       coarse={coarse}
       controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
+      boosts={boosts}
       onStart={onStart}
       onExit={onExit}
     />

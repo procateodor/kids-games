@@ -1,25 +1,28 @@
-import type { ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, SearchX } from 'lucide-react';
 import { TrophyIcon } from './QuestIcons';
-import { Button, FinishIcon, GoalBar, SparkleIcon, StarIcon } from '@poiana/ui';
+import { BookmarkIcon, Button, FinishIcon, GoalBar, SparkleIcon, StarIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
+import { useHub } from '@/platform/hub/hubStore';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GamesFrame } from './Frame';
-import { GameFilterBar, NO_FILTERS, matches, useGameFilters, type Status } from './Filters';
+import { GameToolbar, NO_FILTERS, filtersOn, matches, useGameFilters, useGameSort, type GameFilters } from './Filters';
 import { GAMES_STRINGS } from './strings';
-import { hubProgress, type GameProgress } from './progress';
+import { activityOf, hubProgress, orderGames, statusOf, type GameProgress } from './progress';
 
 /*
  * `/jocuri`, the games (D-128): every game as a card in the middle column, as Duolingo shows its sections (what is
  * inside, how far the child is, the way in, and the game's picture in the corner), then a place for the next games.
- * The league and the quests have pages of their own; the right-hand panel leads to them.
+ * The league and the quests have pages of their own; the right-hand panel leads to them. Since D-168 the list has an
+ * order (by progress unless another is picked), favourites (a bookmark on each card, kept on the device) and one row of
+ * keys for the order, the favourites and the filters.
  */
 export function Games() {
   const { t } = useTranslation('shell');
@@ -32,9 +35,40 @@ export function Games() {
   const now = useNow(30_000);
   const s = GAMES_STRINGS[locale];
   const [filters, setFilters] = useGameFilters();
-  // every game of the registry (games/registry.ts) with the child's progress in it, then those the filters keep
-  const games = GAMES.map((game) => ({ game, progress: hubProgress(data, game) }))
-    .filter(({ game, progress }) => matches({ ...game.facets, status: statusOf(progress) }, filters));
+  const [sort, setSort] = useGameSort();
+  const favourites = useHub((h) => h.favourites);
+  const played = useHub((h) => h.played);
+  const seen = useHub((h) => h.seen);
+  const listRef = useRef<HTMLUListElement>(null);
+  const favouritesKey = useRef<HTMLButtonElement>(null);
+
+  // how much each game has been played; a game whose number grew since the hub last looked was played since then
+  const activity = useMemo(() => Object.fromEntries(GAMES.map((g) => [g.id, activityOf(data, g.id)])), [data]);
+  useEffect(() => { useHub.getState().noteActivity(activity, Date.now()); }, [activity]);
+  const lastPlayed = (id: string) => (seen[id] !== undefined && activity[id]! > seen[id] ? now : (played[id] ?? 0));
+
+  // every game of the registry (games/registry.ts) with the child's progress in it, those the filters keep, in the order asked for
+  const games = orderGames(
+    GAMES.map((game, index) => {
+      const progress = hubProgress(data, game);
+      return { game, index, progress, title: game.title[locale], lastPlayed: lastPlayed(game.id) };
+    }).filter(({ game, progress }) => matches({ ...game.facets, status: statusOf(progress), favourite: favourites.includes(game.id) }, filters)),
+    sort,
+    locale,
+  );
+
+  const toggleFavourite = (id: string, at: number) => {
+    // with only the favourites shown, taking a card off the favourites takes it off the list: the focus goes to the next card's bookmark
+    // (or the one before, or the favourites key), never lost to the page
+    const leaving = filters.favourites && favourites.includes(id);
+    useHub.getState().toggleFavourite(id);
+    if (leaving) {
+      requestAnimationFrame(() => {
+        const keys = listRef.current?.querySelectorAll<HTMLButtonElement>('[data-favourite]');
+        (keys?.[at] ?? keys?.[at - 1] ?? favouritesKey.current)?.focus();
+      });
+    }
+  };
 
   return (
     <GamesFrame titleId="games-title" page="games" data={data} now={now} locale={locale} still={still}>
@@ -42,35 +76,50 @@ export function Games() {
         <h1 id="games-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{s.title}</h1>
         <p className="max-w-prose text-body-lg text-muted-foreground">{s.hub.lead}</p>
       </header>
-      <GameFilterBar locale={locale} value={filters} onChange={setFilters} results={games.length} />
-      <ul aria-label={s.hub.gamesLabel} className="grid gap-4">
-        {games.map(({ game, progress }) => <li key={game.id}><HubCard game={game} locale={locale} progress={progress} /></li>)}
-        {games.length === 0 && (
-          <li className="grid justify-items-center gap-3 rounded-2xl border-2 border-border bg-card p-8 text-center">
-            <SearchX aria-hidden className="size-10 text-muted-foreground" />
-            <h2 className="text-h3 font-black text-heading">{s.filters.none}</h2>
-            <p className="max-w-sm text-small text-muted-foreground">{s.filters.noneLead}</p>
-            <Button variant="secondary" size="sm" onClick={() => setFilters(NO_FILTERS)}>{s.filters.clear}</Button>
+      <GameToolbar locale={locale} filters={filters} onFilters={setFilters} sort={sort} onSort={setSort}
+        shown={games.length} total={GAMES.length} favouritesRef={favouritesKey} />
+      <ul ref={listRef} aria-label={s.hub.gamesLabel} className="grid gap-4">
+        {games.map(({ game, progress }, at) => (
+          <li key={game.id}>
+            <HubCard game={game} locale={locale} progress={progress} still={still}
+              favourite={favourites.includes(game.id)} onFavourite={() => toggleFavourite(game.id, at)}
+              onOpen={() => useHub.getState().notePlayed(game.id, Date.now())} />
           </li>
-        )}
+        ))}
+        {games.length === 0 && <NoGames locale={locale} filters={filters} onClear={() => setFilters(NO_FILTERS)} />}
         <li><SoonCard locale={locale} /></li>
       </ul>
     </GamesFrame>
   );
 }
 
-/** A game's progress for the filters: not started, started (a level or an endless run), every level done. */
-const statusOf = (p: GameProgress): Status => (p.done >= p.total ? 'done' : p.done > 0 || p.best > 0 ? 'progress' : 'new');
+/** Nothing left: no favourite yet (with only the favourites shown and nothing else on), or no game for this choice. Either way, one key clears it. */
+function NoGames({ locale, filters, onClear }: { locale: Locale; filters: GameFilters; onClear(): void }) {
+  const s = GAMES_STRINGS[locale].filters;
+  const noFavourites = filters.favourites && filtersOn(filters) === 0;
+  return (
+    <li className="grid justify-items-center gap-3 rounded-2xl border-2 border-border bg-card p-8 text-center">
+      {noFavourites ? <BookmarkIcon className="size-10" /> : <SearchX aria-hidden className="size-10 text-muted-foreground" />}
+      <h2 className="text-h3 font-black text-heading">{noFavourites ? s.noFavourites : s.none}</h2>
+      <p className="max-w-sm text-small text-muted-foreground">{noFavourites ? s.noFavouritesLead : s.noneLead}</p>
+      <Button variant="secondary" size="sm" onClick={onClear}>{noFavourites ? s.showAll : s.clear}</Button>
+    </li>
+  );
+}
 
-/** A game of the registry as the hub's card: its icon, what is inside, how far the child is and the way in. */
-function HubCard({ game, locale, progress: p }: { game: GameMeta; locale: Locale; progress: GameProgress }) {
+/** A game of the registry as the hub's card: its icon, what is inside, how far the child is, its bookmark and the way in. */
+function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onOpen }: {
+  game: GameMeta; locale: Locale; progress: GameProgress; still: boolean; favourite: boolean; onFavourite(): void; onOpen(): void;
+}) {
   const s = GAMES_STRINGS[locale];
   const started = p.done > 0 || p.best > 0;
+  const title = game.title[locale];
   return (
     <GameCard
       href={gamePath(game.slug)}
-      title={game.title[locale]}
+      title={title}
       art={<game.Icon />}
+      favourite={<FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />}
       progress={{ value: p.done, max: p.total, label: s.hub.levels(p.done, p.total) }}
       stats={[
         // how many levels it has: a tile like the stars and the record (it was a line over the name, with „Fără sfârșit”, D-157)
@@ -79,7 +128,57 @@ function HubCard({ game, locale, progress: p }: { game: GameMeta; locale: Locale
         { icon: <TrophyIcon />, value: p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB'), label: s.hub.best(p.best) },
       ]}
       cta={started ? s.hub.continue : s.hub.start}
+      onOpen={onOpen}
     />
+  );
+}
+
+/**
+ * A card's favourite key (D-168): a bookmark on a tab in the card's top right corner, grey when off and purple when on
+ * (hearts are the shields in the app, so the owner asked for a sign of its own). It pops when it is set; under reduced
+ * motion it only changes colour.
+ */
+function FavouriteKey({ on, label, still, onToggle }: { on: boolean; label: string; still: boolean; onToggle(): void }) {
+  const id = useId();
+  return (
+    // a tab glued into the card's top right corner (D-168, the owner's choice of three drawn options): one drawn shape
+    // laid over the card's border there, its inner corner rounded and a small concave curve where it meets the top and
+    // the right edge. Off, it is the card's own border colour, so the border simply widens into it, the bookmark grey; on,
+    // a soft purple (a third of the bookmark's colour over the card's), the border's grey easing into it over a few pixels
+    <button type="button" aria-pressed={on} aria-label={label} data-favourite="" onClick={onToggle}
+      className={cn('group/heart absolute -top-0.5 -right-0.5 z-10 h-[52px] w-[60px] cursor-pointer',
+        // (the tab's colour does not change on hover: a gradient's stops keep the colour they were drawn with)
+        on ? '[--tab:color-mix(in_oklab,var(--color-purple-500)_32%,var(--card))]' : '[--tab:var(--card-edge)]')}>
+      {/* where the border runs into the tab (it stays put while the tab peels); drawn afresh when the tab turns on or
+          off: a gradient's stops kept the colour they had, and the purple stayed */}
+      <svg key={on ? 'on' : 'off'} aria-hidden viewBox="0 0 60 52" className="absolute inset-0 size-full overflow-visible">
+        <defs>
+          {/* eased: most of the change happens near the tab, so the border seems to widen into it rather than fade out */}
+          <linearGradient id={`${id}-l`} x1="0" x2="1">
+            <stop offset="0" style={{ stopColor: 'var(--card-edge)' }} />
+            <stop offset="0.55" style={{ stopColor: 'color-mix(in oklab, var(--card-edge) 80%, var(--tab))' }} />
+            <stop offset="0.85" style={{ stopColor: 'color-mix(in oklab, var(--card-edge) 35%, var(--tab))' }} />
+            <stop offset="1" style={{ stopColor: 'var(--tab)' }} />
+          </linearGradient>
+          <linearGradient id={`${id}-r`} x1="0" x2="0" y1="1" y2="0">
+            <stop offset="0" style={{ stopColor: 'var(--card-edge)' }} />
+            <stop offset="0.55" style={{ stopColor: 'color-mix(in oklab, var(--card-edge) 80%, var(--tab))' }} />
+            <stop offset="0.85" style={{ stopColor: 'color-mix(in oklab, var(--card-edge) 35%, var(--tab))' }} />
+            <stop offset="1" style={{ stopColor: 'var(--tab)' }} />
+          </linearGradient>
+        </defs>
+        <rect x="-24" y="0" width="24" height="2" fill={`url(#${id}-l)`} />
+        <rect x="58" y="52" width="2" height="24" fill={`url(#${id}-r)`} />
+      </svg>
+      <span className={cn('absolute inset-0', !still && '[&_[data-mark]]:transition-[opacity,scale] [&_[data-mark]]:duration-150 active:[&_[data-mark]]:scale-85')}>
+        <svg aria-hidden viewBox="0 0 60 52" className="absolute inset-0 size-full overflow-visible">
+          <path d="M0 2A12 12 0 0 1 12 14V24A16 16 0 0 0 28 40H46A12 12 0 0 1 58 52H60V24A24 24 0 0 0 36 0H0Z" style={{ fill: 'var(--tab)' }} />
+        </svg>
+        <span data-mark="" className={cn('absolute top-[38.5%] left-[60%] grid -translate-1/2 place-items-center [&_svg]:size-6', !on && 'opacity-50 grayscale group-hover/heart:opacity-80')}>
+          <BookmarkIcon />
+        </span>
+      </span>
+    </button>
   );
 }
 
@@ -88,26 +187,31 @@ interface GameCardProps {
   title: string;
   /** The game's icon (an app-style tile in itself). */
   art: ReactNode;
+  /** The favourite key, a tab in the card's top right corner. */
+  favourite: ReactNode;
   progress: { value: number; max: number; label: string };
   /** Its numbers as tiles: a sign and the bare value shown, the whole sentence („17 din 72 stele”) read out. */
   stats: Array<{ icon: ReactNode; value: string; label: string }>;
   cta: string;
+  onOpen(): void;
 }
 
 /**
- * One game as a tile in two rows (many fit on the page): its icon beside its name and the levels bar ending in the
- * finish; then how many levels it has, its stars and its record as flat tiles (a large sign and the bare number, as the counters
- * at the top of the page) with the way in at the end (a key named with the game, „Începe Șarpele”). The key keeps one
- * width whatever it says, so the rows above never move between „Începe” and „Continuă”; on a phone it takes the whole
- * row under the numbers.
+ * One game as a tile in two rows (many fit on the page), its heart a tab in the top right corner: its icon beside its name
+ * and the levels bar ending in the finish; then how many levels it has, its stars and its record as flat tiles (a large
+ * sign and the bare number, as the counters at the top of the page) with the way in at the end (a key named with the
+ * game, „Începe Șarpele”). The key keeps one width whatever it says, so the rows above never move between „Începe” and
+ * „Continuă”; on a phone it takes the whole row under the numbers.
  */
-function GameCard({ href, title, art, progress, stats, cta }: GameCardProps) {
+function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen }: GameCardProps) {
   return (
-    <article className="slab-border grid gap-3 rounded-2xl bg-card p-4 sm:px-5">
+    <article className="slab-border relative grid gap-3 rounded-2xl bg-card p-4 sm:px-5">
+      {favourite}
       <div className="flex items-center gap-3 sm:gap-4">
         <span aria-hidden className="grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>
         <div className="grid min-w-0 flex-1 gap-1.5">
-          <h2 className="truncate text-h3 font-black text-heading">{title}</h2>
+          {/* (the name stops short of the heart's tab in the corner) */}
+          <h2 className="min-w-0 truncate pr-10 text-h3 font-black text-heading">{title}</h2>
           <GoalBar value={progress.value} max={progress.max} tone="green" label={progress.label} end={<FinishIcon fit className="h-9 w-8" />} />
         </div>
       </div>
@@ -123,7 +227,7 @@ function GameCard({ href, title, art, progress, stats, cta }: GameCardProps) {
           ))}
         </ul>
         <Button asChild className="min-w-40 max-sm:w-full">
-          <Link to={href} aria-label={`${cta} ${title}`}>{cta}<ArrowRight aria-hidden /></Link>
+          <Link to={href} aria-label={`${cta} ${title}`} onClick={onOpen}>{cta}<ArrowRight aria-hidden /></Link>
         </Button>
       </div>
     </article>

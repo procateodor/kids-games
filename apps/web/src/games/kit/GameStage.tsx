@@ -14,28 +14,59 @@ export interface GameStageProps {
   boardLabel: string;
   /** Pointer handlers of the board's box (swipes, drags). */
   boardProps?: Pick<HTMLAttributes<HTMLDivElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'>;
-  /** What lies over the board: the callout, the countdown, the start, pause and result panels. */
+  /**
+   * What lies over the board: the callout, the countdown, the start, pause and result panels (the panels and the
+   * countdown are drawn over the whole screen, bar and all: `Panel`, `Countdown`).
+   */
   children: ReactNode;
-  /** On-screen keys beside the board (under it in portrait), when the game shows them. */
+  /** On-screen keys outside the board, when the game shows them (keys that may lie over the board go in `children`). */
   controls?: ReactNode;
+  /**
+   * How those keys stand (D-169): `split` (the kit's `TouchPad`: one group under each thumb, in a thin row under the board
+   * that keeps its two ends, and in a narrow column on each side of it on a screen held sideways) or `row` (one group, in
+   * a thin row under the board, or a column beside it on a screen held sideways).
+   */
+  controlsAt?: 'split' | 'row';
   /** The line read out politely as the game goes. */
   said: string;
 }
 
+/*
+ * The keys' room beside the board on a screen held sideways, when they are split (D-169): a key (64 px, 72 from a
+ * tablet's width up, `PAD_KEY`), 8 px between it and the board, and 8 px or the notch's inset from the screen's edge.
+ */
+const SPLIT_COLS = 'landscape:grid-cols-[calc(4.5rem_+_max(0.5rem,env(safe-area-inset-left)))_minmax(0,1fr)_calc(4.5rem_+_max(0.5rem,env(safe-area-inset-right)))] md:landscape:grid-cols-[calc(5rem_+_max(0.5rem,env(safe-area-inset-left)))_minmax(0,1fr)_calc(5rem_+_max(0.5rem,env(safe-area-inset-right)))]';
+
 /**
  * A game's screen (D-143; Snake's layout as it was): the bar, then the board filling what is left with its panels over
- * it and the on-screen keys beside it, and a live region for screen readers. Nothing here knows which game it is.
+ * it and the on-screen keys round it, and a live region for screen readers. Nothing here knows which game it is.
+ *
+ * The keys take as little of the board's room as they can (D-169): one thin row under the board in portrait (a cross
+ * of four keys took two rows), split to the two lower edges so each thumb has its own, and on a screen held sideways a
+ * narrow column at each side. The root contains its layout, so a panel fixed to it (`Panel`) is centred on the whole
+ * screen, bar and all, not on the board under the bar.
  */
-export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLabel, boardProps, children, controls, said }: GameStageProps) {
+export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLabel, boardProps, children, controls, controlsAt = 'row', said }: GameStageProps) {
+  const split = controlsAt === 'split' && !!controls;
   return (
-    <div data-ui data-game={gameId} className={cn('relative flex h-full min-h-[22rem] w-full flex-col short:min-h-0 overflow-hidden bg-background text-foreground select-none', className)}>
+    <div data-ui data-game={gameId} className={cn('relative flex h-full min-h-[22rem] w-full flex-col short:min-h-0 overflow-hidden bg-background text-foreground select-none [contain:layout]', className)}>
       {hud}
-      <div className="flex min-h-0 flex-1 flex-col landscape:flex-row">
-        <div ref={wrapRef} className="relative min-h-0 min-w-0 flex-1 touch-none" {...boardProps}>
+      <div className={cn('grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] landscape:grid-rows-[minmax(0,1fr)]',
+        controls ? (split ? SPLIT_COLS : 'landscape:grid-cols-[minmax(0,1fr)_auto]') : undefined)}>
+        <div ref={wrapRef} className={cn('relative min-h-0 min-w-0 touch-none landscape:row-start-1', split && 'landscape:col-start-2')} {...boardProps}>
           <canvas ref={canvasRef} role="img" aria-label={boardLabel} className="absolute inset-0 size-full" />
           {children}
         </div>
-        {controls}
+        {controls && (
+          // the keys' box: under the board; on a screen held sideways the split keys' box spans the whole row (its middle
+          // lets every touch through to the board) and the row's keys stand in a column after the board
+          <div data-controls={split ? 'split' : 'row'} className={cn('flex min-w-0 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]',
+            split
+              ? 'items-end landscape:pointer-events-none landscape:col-span-3 landscape:col-start-1 landscape:row-start-1 landscape:pt-2 landscape:pr-[max(0.5rem,env(safe-area-inset-right))] landscape:pl-[max(0.5rem,env(safe-area-inset-left))]'
+              : 'justify-center landscape:col-start-2 landscape:row-start-1 landscape:items-center landscape:py-2 landscape:pr-[max(0.75rem,env(safe-area-inset-right))] landscape:pl-2')}>
+            {controls}
+          </div>
+        )}
       </div>
       <p className="sr-only" aria-live="polite" aria-atomic="true">{said}</p>
     </div>

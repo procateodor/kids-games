@@ -4,6 +4,7 @@ import { drawPowerToken } from '../../kit/token';
 import { BLINK_AT, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
 import type { GameConfig, GameState, HighwayEvent, Item, Vehicle } from '../engine/types';
 import type { Palette } from './palette';
+import { Trail } from '../../kit/trail';
 
 /**
  * The Highway's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -18,16 +19,27 @@ import type { Palette } from './palette';
 const TAU = Math.PI * 2;
 const DT = STEP_MS / 1000;
 const MAX_PARTICLES = 90;
-const MAX_POPUPS = 10;
+const MAX_POPUPS = 4;
+/**
+ * The points for what is gathered (D-170): beside the car and a little behind it, on the side it is not steering to
+ * (else the nearer verge), drifting back down the road and outwards, so they never cover the car or the road ahead of
+ * it. A run gathered close together is one number that grows (+10, +20 …) rather than a stack, and each is gone soon.
+ */
+const POP_MS = 650;
+const POP_MERGE_MS = 450;
+/** Where a number sits from the car's middle, in cells: behind it along the road, clear of its side across, and how far it drifts back and out. */
+const POP = { back: 0.15, gap: PLAYER.wid / 2 + 0.12, drift: 0.7, out: 0.22 } as const;
 /** The least the board shows along the road, in cells (a taller board shows more), and how far from its bottom the car sits. */
 const VIEW = { cells: 9, at: 1.5 } as const;
 /** How wide a lane is drawn, in cells: wider than the cars by a good margin (D-154; one cell before, which a car all but filled). The engine's lanes are whole numbers either way. */
 const LANE = 1.22;
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
 interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
-interface Popup { on: boolean; x: number; y: number; text: string; color: string; born: number; big: boolean }
+/** A number beside the car: `side` −1 left, 1 right; it moves with the car (its place is kept from the car, not the road). */
+interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
 
 /** A whole number scrambled into [0, 1): the verge's bushes and flowers come from their place along the road. */
 function noise(n: number): number {
@@ -37,6 +49,9 @@ function noise(n: number): number {
 }
 
 export class HighwayRenderer {
+  /** Where the things were at the step before (kit/trail.ts, D-175), and how far between the two steps this frame is. */
+  private readonly trail = new Trail();
+  private share = 1;
   reducedMotion = false;
   /** One lane's width in CSS pixels. */
   cell = 40;
@@ -56,7 +71,10 @@ export class HighwayRenderer {
   /** Where the car sits from the left edge, in cells. */
   private at: number = VIEW.at;
   private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '' }));
-  private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, x: 0, y: 0, text: '', color: '', born: 0, big: false }));
+  private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, side: 1, value: 0, text: '', color: '', born: 0, big: false }));
+  /** The numbers' font at their base size (made only when the size or the font changes, not every frame). */
+  private popFont = '';
+  private popSize = 0;
   private shake = 0;
   private lastNow = 0;
   private tilt = 0;
@@ -80,7 +98,7 @@ export class HighwayRenderer {
 
   setPalette(p: Palette, font?: string) {
     this.pal = p;
-    if (font) this.font = font;
+    if (font && font !== this.font) { this.font = font; this.popSize = 0; }
   }
 
   setConfig(cfg: GameConfig) {
@@ -131,21 +149,43 @@ export class HighwayRenderer {
   /** Turns what is drawn next back the right way up on an upright road (call between a `save` and a `restore`, at the thing's own place). */
   private level() { this.ctx.rotate(Math.PI / 2); }
 
-  private burst(x: number, y: number, color: string, count: number, speed: number, size: number) {
+  /** Sparks from a place; unless `all` (a crash, the finish) none fly up the road, so they never hide what comes (D-170). */
+  private burst(x: number, y: number, color: string, count: number, speed: number, size: number, all = false) {
     if (this.reducedMotion) count = Math.ceil(count / 3);
     for (const p of this.particles) {
       if (count <= 0) break;
       if (p.on) continue;
       const a = this.rand() * TAU;
       const v = speed * (0.4 + this.rand() * 0.6);
-      p.on = true; p.x = x - this.cam; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v;
+      const along = Math.cos(a) * v;
+      p.on = true; p.x = x - this.cam; p.y = y; p.vx = all || along < 0 ? along : -along * 0.6; p.vy = Math.sin(a) * v;
       p.max = p.life = 350 + this.rand() * 300; p.size = size * (0.6 + this.rand() * 0.7); p.color = color;
       count--;
     }
   }
-  private popup(x: number, y: number, text: string, color: string, now: number, big = false) {
-    const slot = this.popups.find((p) => !p.on) ?? this.popups.reduce((a, b) => (a.born < b.born ? a : b));
-    slot.on = true; slot.x = x - this.cam; slot.y = y; slot.text = text; slot.color = color; slot.born = now; slot.big = big;
+  private popup(points: number, color: string, now: number, big: boolean, s: GameState) {
+    let slot: Popup | null = null;
+    let newest: Popup | null = null;
+    for (const p of this.popups) {
+      if (!p.on) slot ??= p;
+      else if (!newest || p.born > newest.born) newest = p;
+    }
+    // a carrot soon after another adds to the number already showing, which pops again
+    if (newest && now - newest.born < POP_MERGE_MS) {
+      newest.value += points; newest.text = `+${newest.value}`; newest.born = now;
+      if (big) newest.big = true;
+      if (color !== this.pal.text) newest.color = color;
+      return;
+    }
+    slot ??= newest!;
+    const mid = (this.cfg!.lanes - 1) / 2;
+    // away from where the car is steering; else towards the nearer verge (the left from the middle lane); and the
+    // other side where this one has no room for the number between the car and the board's edge
+    let side = s.vy > 0.05 ? -1 : s.vy < -0.05 ? 1 : s.y > mid ? 1 : -1;
+    const room = side > 0 ? this.lh - this.sy(s.y) : this.sy(s.y);
+    if (room < (POP.gap + POP.out + 0.9) * this.cell) side = -side;
+    slot.side = side;
+    slot.on = true; slot.value = points; slot.text = `+${points}`; slot.color = color; slot.born = now; slot.big = big;
   }
 
   /** What the simulation reported since the last frame: the sparks, the numbers that rise, the shake. */
@@ -156,7 +196,7 @@ export class HighwayRenderer {
         case 'carrot':
           this.bumpAt = now;
           this.burst(e.x, e.y, e.golden ? pal.gold : pal.carrot, e.golden ? 14 : 7, 3.2, 0.1);
-          this.popup(e.x, e.y - 0.45, `+${e.points}`, e.multiplier > 1 || e.golden ? pal.goldShade : pal.text, now, e.multiplier > 2 || e.golden);
+          this.popup(e.points, e.multiplier > 1 || e.golden ? pal.goldShade : pal.text, now, e.multiplier > 2 || e.golden, s);
           break;
         case 'power':
           this.bumpAt = now;
@@ -169,11 +209,11 @@ export class HighwayRenderer {
           break;
         case 'crash':
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.34);
-          this.burst(e.x, e.y, rgb(pal.danger), 22, 5.5, 0.13);
-          this.burst(e.x, e.y, pal.gold, 10, 4, 0.1);
+          this.burst(e.x, e.y, rgb(pal.danger), 22, 5.5, 0.13, true);
+          this.burst(e.x, e.y, pal.gold, 10, 4, 0.1, true);
           break;
         case 'win':
-          for (let i = 0; i < 4; i++) this.burst(s.dist + 0.5 + i, s.y, pal.flowers[i % pal.flowers.length]!, 10, 4.5, 0.11);
+          for (let i = 0; i < 4; i++) this.burst(s.dist + 0.5 + i, s.y, pal.flowers[i % pal.flowers.length]!, 10, 4.5, 0.11, true);
           break;
         default:
       }
@@ -191,6 +231,7 @@ export class HighwayRenderer {
     const back = live ? (1 - clamp01(alpha)) * DT : 0;
     // the car between where it was a step ago and where it is (kit/run.ts `Pose`): along the road and across it
     const share = live && prev ? clamp01(alpha) : 1;
+    this.share = share;
     this.cam = prev ? mix(prev.x, s.dist, share) : s.dist;
     this.across = prev ? mix(prev.y, s.y, share) : s.y;
     const drift = s.speed * cfg.ratio * back;
@@ -250,6 +291,7 @@ export class HighwayRenderer {
     }
 
     // what lies on the road, then what drives on it
+    this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, drift, now);
     for (const v of s.vehicles) this.drawVehicle(v, s, drift, now);
     this.drawPlayer(s, now, dt);
@@ -268,30 +310,7 @@ export class HighwayRenderer {
     }
     ctx.globalAlpha = 1;
 
-    // the numbers that rise
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    for (const p of this.popups) {
-      if (!p.on) continue;
-      const age = (now - p.born) / 900;
-      if (age >= 1) { p.on = false; continue; }
-      const size = Math.max(13, cell * (p.big ? 0.44 : 0.34)) * (this.reducedMotion ? 1 : 0.7 + 0.3 * easeOutBack(clamp01(age * 4)));
-      ctx.font = `900 ${size}px ${this.font}`;
-      ctx.globalAlpha = clamp01((1 - age) * 2.2);
-      // it rises up the screen, which is along the road
-      const rise = age * cell * 0.7;
-      ctx.save();
-      ctx.translate(this.sx(this.cam + p.x) + rise, this.sy(p.y));
-      this.level();
-      ctx.lineWidth = Math.max(3, size * 0.26);
-      ctx.strokeStyle = pal.board;
-      ctx.strokeText(p.text, 0, 0);
-      ctx.fillStyle = p.color;
-      ctx.fillText(p.text, 0, 0);
-      ctx.restore();
-    }
-    ctx.globalAlpha = 1;
+    this.drawPopups(now);
     ctx.restore();
 
     // the frame
@@ -299,6 +318,40 @@ export class HighwayRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** The points: beside the car and drifting back down the road and outwards, the right way up (D-170). */
+  private drawPopups(now: number) {
+    const { ctx, pal, cell } = this;
+    const base = Math.max(13, cell * 0.34);
+    if (base !== this.popSize) { this.popSize = base; this.popFont = `900 ${Math.round(base)}px ${this.font}`; }
+    ctx.font = this.popFont;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, base * 0.26);
+    ctx.strokeStyle = pal.board;
+    for (const p of this.popups) {
+      if (!p.on) continue;
+      const age = (now - p.born) / POP_MS;
+      if (age >= 1 || age < 0) { p.on = false; continue; }
+      const still = this.reducedMotion;
+      const go = still ? 0 : 1 - (1 - age) * (1 - age);
+      const k = (p.big ? 1.25 : 1) * (still ? 1 : 0.75 + 0.25 * easeOutBack(clamp01(age * 5)));
+      // across the screen the number is about this wide: kept inside the board
+      const half = base * k * 0.31 * p.text.length;
+      const across = clamp(this.sy(this.across) + p.side * ((POP.gap + POP.out * go) * cell + half), half + 4, this.lh - half - 4);
+      ctx.globalAlpha = clamp01((1 - age) * 2.4);
+      ctx.save();
+      ctx.translate(this.sx(this.cam - POP.back - POP.drift * go), across);
+      this.level();
+      ctx.scale(k, k);
+      ctx.strokeText(p.text, 0, 0);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, 0, 0);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** Grass on both sides: bushes, trees and flowers that stand where their place along the road says (no state). */
@@ -358,11 +411,11 @@ export class HighwayRenderer {
 
   private drawItem(it: Item, drift: number, now: number) {
     const { ctx, pal, cell } = this;
-    const x = this.sx(it.x - drift);
+    const x = this.sx(this.trail.x(it, this.share) - drift);
     if (x < -cell || x > this.lw + cell) return;
     const bob = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
     ctx.save();
-    ctx.translate(x, this.sy(it.y) + bob * cell * 0.03);
+    ctx.translate(x, this.sy(this.trail.y(it, this.share)) + bob * cell * 0.03);
     this.level();
     if (it.kind === 'power') {
       if (!this.reducedMotion) ctx.rotate(bob * 0.12);

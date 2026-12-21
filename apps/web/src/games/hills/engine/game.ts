@@ -1,4 +1,5 @@
 import { rand, randInt } from '../../kit/rng';
+import type { BoostKind } from '../../kit/types';
 import type { Body, GameConfig, GameState, HillsEvent, Land, PowerKind, Shape } from './types';
 
 /** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
@@ -482,12 +483,30 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, double: 0 },
-    safeUntilMs: 0,
+    safeUntilMs: 0, spare: 0,
   };
   emit(s, START_FLAT, flat);
   // the first hills stand before the first step, so the land shows behind the start panel
   lay(s);
   return s;
+}
+
+/** The boosts the Hills sells for an endless run (D-174): power-ups of its own from the start, and one more chance. */
+export const BOOSTS: readonly BoostKind[] = ['shield', 'magnet', 'double', 'chance'];
+
+/**
+ * A run's boosts, put in before its first step (D-174): a power-up runs from the start for its usual time, as if it had
+ * been picked up on the starting line (it is not counted as picked up); one more chance forgives the first crash, as a shield would. Nothing
+ * else of the run changes: the same course for the same seed.
+ */
+export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
+  for (const b of boosts) {
+    if (b === 'chance') s.spare = 1;
+    else if (b === 'shield' || b === 'magnet' || b === 'double') {
+      s.power[b] = s.timeMs + POWER_MS[b];
+      s.powerFrom[b] = s.timeMs;
+    }
+  }
 }
 
 /** Which pedal is held from now on. True when that changed. */
@@ -614,12 +633,15 @@ export function tick(s: GameState): HillsEvent[] {
   const still = Math.hypot(s.vx, s.vy) < 0.7;
   s.stuckMs = still && (Math.cos(s.a) < 0.2 || (!s.g0 && !s.g1 && s.hull)) ? s.stuckMs + STEP_MS : 0;
   if (s.timeMs >= s.safeUntilMs && (s.roofMs >= ROOF_MS || s.stuckMs >= STUCK_MS)) {
-    if (powerOn(s, 'shield')) {
-      s.power.shield = 0;
+    if (powerOn(s, 'shield') || s.spare > 0) {
+      // the shield rights the car first; one more chance (D-174) is kept for a time with no shield on
+      const spare = !powerOn(s, 'shield');
+      if (spare) s.spare--; else s.power.shield = 0;
       s.hurt++;
       s.safeUntilMs = s.timeMs + SAFE_MS;
       if (s.combo) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
-      ev.push({ type: 'shieldBreak', x: s.x, y: s.y }, { type: 'powerEnd', power: 'shield' });
+      if (spare) ev.push({ type: 'shieldBreak', x: s.x, y: s.y, spare });
+      else ev.push({ type: 'shieldBreak', x: s.x, y: s.y }, { type: 'powerEnd', power: 'shield' });
       right(s);
     } else {
       s.status = 'lost';

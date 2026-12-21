@@ -85,6 +85,8 @@ export const circlePath = (cx: number, cy: number, r: number) => `M${cx - r} ${c
 const FLAME = 'M12.6 2.2c3.6 2.6 7.2 6.4 7.2 11 0 4.4-3.4 7.4-7.8 7.4S4.2 17.6 4.2 13.6c0-2.6 1.3-4.6 2.9-5.9.4 1.6 1.2 2.6 2.3 3-.2-3.4.9-6.3 3.2-8.5Z';
 const GEM = 'M7 3.6h10l4.4 5.5L12 20.4 2.6 9.1Z';
 const HEART = 'M12 20.4c-.4 0-9-5-9-11.2C3 6 5.3 3.6 8.2 3.6c1.7 0 3 .9 3.8 2.2.8-1.3 2.1-2.2 3.8-2.2 2.9 0 5.2 2.4 5.2 5.6 0 6.2-8.6 11.2-9 11.2Z';
+/** A ribbon bookmark with a notched tail (its corners rounded by the sticker's stroke). */
+const BOOKMARK = 'M6.6 2.6h10.8c.9 0 1.6.7 1.6 1.6v16.2c0 .8-.9 1.2-1.5.7L12 16.9l-5.5 4.2c-.6.5-1.5.1-1.5-.7V4.2c0-.9.7-1.6 1.6-1.6Z';
 const BOLT = 'M14.2 2.2 5 13.2h5.8l-1.6 8.4L19 10.4h-6Z';
 const STAR = 'M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4 6.3-.9Z';
 
@@ -107,6 +109,20 @@ export function GemIcon(props: IconProps) {
         <path className="fill-blue-300" d="M7 3.6h10l4.4 5.5H2.6Z" />
         <path className="fill-blue-600" d="M8.2 9.1h7.6L12 20.4Z" />
         <path className={cn("fill-blue-100 stroke-blue-100", GLOSS)} strokeWidth="0.8" strokeLinejoin="round" d="M8.3 5h2.3L9.4 7.4H6.8Z" />
+      </Sticker>
+    </Svg>
+  );
+}
+/**
+ * A bookmark: a game kept among the child's favourites (D-168). Purple, the one colour the counters leave free (red is
+ * the hearts, gold the stars and XP, blue the gems, orange the streak), with a small star on it; a parent shows it grey
+ * (`grayscale`) when the game is not one of them. Not a heart: hearts are the shields that keep a level going.
+ */
+export function BookmarkIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <Sticker d={BOOKMARK} edge="fill-purple-700 stroke-purple-700" face="fill-purple-500 stroke-purple-500">
+        <path className="fill-purple-100 stroke-purple-100" strokeWidth="0.8" strokeLinejoin="round" d="M12 5.6l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" />
       </Sticker>
     </Svg>
   );

@@ -1,4 +1,5 @@
 import { rand, randInt } from '../../kit/rng';
+import type { BoostKind } from '../../kit/types';
 import type { GameConfig, GameState, Gate, JetEvent, PowerKind } from './types';
 
 /** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
@@ -21,7 +22,14 @@ export const STRAIGHTEN = 2.2;
 export const NOSE_MAX = 1.05;
 /** How much of its speed the car takes across the road for the way its nose points, and how fast it comes to that (it slides a little). */
 export const ACROSS = 1.25;
-export const SLIDE = 7;
+export const SLIDE = 10;
+/**
+ * A thruster alone also shoves the car straight across (cells a second, to the side the nose is turning to), at once
+ * (D-162). Without it the car answered a press through three delays in a row, the turn, then the nose, then the slide,
+ * and had not moved a fiftieth of a cell a quarter of a second after the press. The shove ends with the press; what
+ * the nose has turned by then stays and has to be steered back, so the two thrusters are still to be balanced.
+ */
+export const PUSH = 1.1;
 /** The lean a careful driver crosses the road at (the autopilot's, and what the room between two gates is reckoned for). */
 export const LEAN = 0.5;
 /** Both thrusters together push the car on: this much faster than the road asks. */
@@ -58,8 +66,26 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, slow: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
-    safeUntilMs: 0,
+    safeUntilMs: 0, spare: 0,
   };
+}
+
+/** The boosts the Jet sells for an endless run (D-174): power-ups of its own from the start, and one more chance. */
+export const BOOSTS: readonly BoostKind[] = ['shield', 'magnet', 'double', 'chance'];
+
+/**
+ * A run's boosts, put in before its first step (D-174): a power-up runs from the start for its usual time, as if it had
+ * been picked up on the starting line (it is not counted as picked up); one more chance forgives the first crash, as a shield would. Nothing
+ * else of the run changes: the same course for the same seed.
+ */
+export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
+  for (const b of boosts) {
+    if (b === 'chance') s.spare = 1;
+    else if (b === 'shield' || b === 'magnet' || b === 'slow' || b === 'double') {
+      s.power[b] = s.timeMs + POWER_MS[b];
+      s.powerFrom[b] = s.timeMs;
+    }
+  }
 }
 
 /** Which thrusters fire from now on. True when that changed. */
@@ -198,8 +224,9 @@ export function tick(s: GameState): JetEvent[] {
   s.speed += (want - s.speed) * Math.min(1, DT * 4);
   s.dist += s.speed * Math.cos(s.a) * DT;
 
-  // across it: where the nose points, with a little slide
-  s.vy += (s.speed * Math.sin(s.a) * ACROSS - s.vy) * Math.min(1, SLIDE * DT);
+  // across it: where the nose points, with a little slide, and a thruster's own shove
+  const push = s.left !== s.right ? PUSH * (s.left ? 1 : -1) : 0;
+  s.vy += (s.speed * Math.sin(s.a) * ACROSS + push - s.vy) * Math.min(1, SLIDE * DT);
   s.y += s.vy * DT;
   const lowest = HALF + 0.06;
   const highest = cfg.width - HALF - 0.06;
@@ -266,11 +293,14 @@ export function tick(s: GameState): JetEvent[] {
   // pass, or meet: a gate's barrier on either side of its opening, a rock
   const safe = s.timeMs < s.safeUntilMs;
   const meet = (x: number, y: number): boolean => {
-    if (powerOn(s, 'shield')) {
-      s.power.shield = 0;
+    if (powerOn(s, 'shield') || s.spare > 0) {
+      // the shield takes the bump first; one more chance (D-174) is kept for a bump with no shield on
+      const spare = !powerOn(s, 'shield');
+      if (spare) s.spare--; else s.power.shield = 0;
       s.hurt++;
       s.safeUntilMs = s.timeMs + SAFE_MS;
-      ev.push({ type: 'shieldBreak', x, y }, { type: 'powerEnd', power: 'shield' });
+      if (spare) ev.push({ type: 'shieldBreak', x, y, spare });
+      else ev.push({ type: 'shieldBreak', x, y }, { type: 'powerEnd', power: 'shield' });
       return false;
     }
     s.status = 'lost';

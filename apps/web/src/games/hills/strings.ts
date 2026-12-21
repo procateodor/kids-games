@@ -31,6 +31,8 @@ const shell = SHELL_STRINGS;
 export const STRINGS: Record<Locale, HillsStrings> = {
   ro: {
     ...shell.ro,
+    // the boosts' words (D-174): the kit's, but for what one more chance means here
+    boost: { ...shell.ro.boost, chance: { name: 'Încă o șansă', about: 'Prima răsturnare e iertată.' } },
     game: 'Dealuri',
     difficulty: {
       calm: { name: 'Liniștit', about: 'Dealuri line, fără trambuline.' },
@@ -70,6 +72,8 @@ export const STRINGS: Record<Locale, HillsStrings> = {
   },
   en: {
     ...shell.en,
+    // the boosts' words (D-174): the kit's, but for what one more chance means here
+    boost: { ...shell.en.boost, chance: { name: 'One more chance', about: 'Your first flip is forgiven.' } },
     game: 'Hills',
     difficulty: {
       calm: { name: 'Calm', about: 'Rolling hills, no ramps.' },

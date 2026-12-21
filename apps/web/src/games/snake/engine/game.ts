@@ -1,5 +1,6 @@
 import { spawnBody } from './config';
 import { rand, randInt } from '../../kit/rng';
+import type { BoostKind } from '../../kit/types';
 import {
   DX, DY, TIMED_POWERS, opposite,
   type CrashCause, type Dir, type GameConfig, type GameState, type Item, type ItemKind, type Patroller, type PowerKind,
@@ -61,6 +62,7 @@ export function createGame(cfg: GameConfig): GameState {
     power: { slow: 0, ghost: 0, magnet: 0, shield: 0, double: 0 },
     powerFrom: { slow: 0, ghost: 0, magnet: 0, shield: 0, double: 0 },
     graceUsed: false,
+    spare: 0,
     held: false,
     nextPowerMs: cfg.powerUps.length ? Math.round(cfg.powerEveryMs * 0.6) : NEVER,
   };
@@ -71,6 +73,24 @@ export function createGame(cfg: GameConfig): GameState {
   for (let i = 0; i < cfg.poison; i++) spawnItem(s, 'poison', sink);
   s.stepMs = computeStepMs(s);
   return s;
+}
+
+/** The boosts the Snake sells for an endless run (D-174): power-ups of its own from the start, and one more chance. */
+export const BOOSTS: readonly BoostKind[] = ['shield', 'magnet', 'double', 'chance'];
+
+/**
+ * A run's boosts, put in before its first step (D-174): a power-up runs from the start for its usual time, as if it had
+ * been picked up on the starting line (it is not counted as picked up); one more chance forgives the first crash, as a shield would. Nothing
+ * else of the run changes: the same course for the same seed.
+ */
+export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
+  for (const b of boosts) {
+    if (b === 'chance') s.spare = 1;
+    else if (b === 'slow' || b === 'magnet' || b === 'shield' || b === 'double') {
+      s.power[b] = s.timeMs + POWER_MS[b];
+      s.powerFrom[b] = s.timeMs;
+    }
+  }
 }
 
 /**
@@ -187,12 +207,14 @@ export function tick(s: GameState): SnakeEvent[] {
       s.graceUsed = true;
       s.held = true;
       ev.push({ type: 'grace' });
-    } else if (s.power.shield) {
-      s.power.shield = 0;
+    } else if (s.power.shield || s.spare > 0) {
+      // the shield takes the hit first; one more chance (D-174) is kept for a hit with no shield on
+      const spare = !s.power.shield;
+      if (spare) s.spare--; else s.power.shield = 0;
       s.hurt++;
       s.graceUsed = false;
       s.held = true;
-      ev.push({ type: 'shieldBreak', cell: target.edge ? head : target.cell });
+      ev.push({ type: 'shieldBreak', cell: target.edge ? head : target.cell, ...(spare ? { spare } : {}) });
     } else {
       s.status = 'lost';
       s.cause = cause;

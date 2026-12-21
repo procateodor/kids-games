@@ -14,6 +14,17 @@
 - **Wider lanes in Autostrada (D-154).** A car no longer fills its lane.
 - **Pages open at their top (D-154).** A game's page then glides to your next level. The combo badge is no longer cut as it pops in.
 - **A lighter news sign-up (D-155).** On the landing it stands on the page itself rather than in a card, so on a phone the field is as wide as the page.
+- **Four new games (D-163 to D-167).** Perechile, a memory game with all seven friends; Peticele, a block puzzle on Ilinca's garden; Goana, a three-lane runner where you pick who runs, drawn flat like the other road games; and Coșurile, a sorting puzzle where every friend gets a basket of their favourite. Each has 24 levels and an endless mode.
+- **The game bar on narrow phones (D-165).** The record stays on one line.
+- **Rewards and result panels (D-163).** An achievement shows once after a run, and the result panels greet you with the game's own friend.
+- **The games page (D-168).** Sort by progress, A–Z or newest; mark favourites with a bookmark in each card's corner and show only them; the filters sit in one drawer, with several ages at once.
+- **Panels and controls (D-169).** A game's panels sit in the middle of the screen, and the on-screen keys take one row, so the board is larger.
+- **Points out of the way (D-170).** The „+10” never covers your friend or the road ahead; Goana's slide looks like ducking.
+- **Coșurile can always be finished (D-171).** At a dead end one key takes you back to where it can still be sorted.
+- **Status bar and countdowns (D-172, D-173).** On a phone the status bar takes the pinned banner's colour only while it is pinned; countdowns say „30 min”, not „0 h”.
+- **A shop for endless runs (D-174).** Spend gems on a boost before a run: a shield, a magnet, one more chance, more time and more.
+- **Smooth magnets (D-175).** Things a magnet pulls glide in instead of jumping.
+- **Quicker controls (D-162).** A press is shown on the very next frame in every game, and Bolidul's car moves aside as soon as a thruster is pressed instead of a quarter of a second later.
 - **Landing, level cards and the pinned banner (D-161).** The landing counts all the games and levels; a level's card scrolls under the pinned bar and the tabs; on a phone the unit banner becomes a full-width bar once pinned, and the line under the counters is gone.
 - **Supported browsers (D-160).** Poiana now needs Chrome or Edge 111, Safari 16.4 or Firefox 128 and newer. An older browser is told so plainly instead of getting a page with styles missing.
 - **Crisp numbers on the progress bars (D-159).** The count lies over the bar's light stripe, not under it.

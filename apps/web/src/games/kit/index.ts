@@ -11,6 +11,7 @@ export * from './sound';
 export * from './useCoarsePointer';
 export * from './Hud';
 export * from './Overlays';
+export * from './BoostShop';
 export * from './GameStage';
 export * from './TouchPad';
 export * from './run';

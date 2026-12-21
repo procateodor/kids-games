@@ -12,8 +12,8 @@ export function useGamification<T>(selector: (data: GamificationData) => T): T {
 
 /** The actions (stable references). */
 export const gamificationActions = () => {
-  const { recordOutcome, sync, buyHeartRefill, buyStreakFreeze, claimQuest, acknowledgeLeagueResult, setDailyGoal, reset } = useGamificationStore.getState();
-  return { recordOutcome, sync, buyHeartRefill, buyStreakFreeze, claimQuest, acknowledgeLeagueResult, setDailyGoal, reset };
+  const { recordOutcome, sync, buyHeartRefill, buyStreakFreeze, claimQuest, buyBoost, takeBoosts, acknowledgeLeagueResult, setDailyGoal, reset } = useGamificationStore.getState();
+  return { recordOutcome, sync, buyHeartRefill, buyStreakFreeze, claimQuest, buyBoost, takeBoosts, acknowledgeLeagueResult, setDailyGoal, reset };
 };
 
 /** The current time for selectors, refreshed every `periodMs` (UI only: countdowns, midnight, a new week). */

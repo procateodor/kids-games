@@ -1,0 +1,165 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { randInt } from '../../kit/rng';
+import { configFromLevel } from '../engine/config';
+import { board, createGame, judgeNow, press } from '../engine/game';
+import { levelById } from '../engine/levels';
+import { carried } from '../engine/solver';
+import type { Move } from '../engine/types';
+import { SORT_LAYOUT, SORT_LEVELS, sortModule } from '../index';
+import { SortGame } from './SortGame';
+
+// jsdom has no 2D canvas and no box sizes: the stage's canvas stays blank, and the board is given a size by hand below
+beforeAll(() => {
+  HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+  // the board's box: 800 × 600, so the baskets are laid out
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return 800; } });
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get() { return 600; } });
+  // jsdom has no ResizeObserver
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+});
+
+/** Through the start panel and the 3-2-1. */
+function start() {
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  // a step of the 3-2-1 at a time: each is set up by the one before once React has drawn it
+  for (let i = 0; i < 6; i++) act(() => { vi.advanceTimersByTime(600); });
+}
+
+const baskets = () => screen.getAllByRole('button', { name: /^(Ridicat\. |Lifted\. )?(Coșul|Basket) \d/ });
+
+describe('SortGame', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  test('shows the puzzle, its goal and its star rules before the start; counts down; pauses and resumes', () => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    const onExit = vi.fn();
+    render(<SortGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
+    expect(screen.getByRole('dialog', { name: 'Primul coș' })).toBeInTheDocument();
+    expect(screen.getByText('Umple 3 coșuri: câte patru la fel în fiecare.')).toBeInTheDocument();
+    expect(screen.getByText('Umple toate coșurile')).toBeInTheDocument();
+    const startKey = screen.getByRole('button', { name: 'Start' });
+    expect(startKey).toHaveFocus();
+    start();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('dialog', { name: 'Pauză' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuă' })).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Pauză' })).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'p' });
+    fireEvent.click(screen.getByRole('button', { name: 'Ieși' }));
+    expect(onExit).toHaveBeenCalled();
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  test('every basket says what it holds from the top down; a press lifts at once, a second puts back, and the board says so', () => {
+    vi.useFakeTimers();
+    render(<SortGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByRole('img', { name: /^Coșurile\. 5 coșuri, 0 gata\. Mutări făcute: 0\./ })).toBeInTheDocument();
+    expect(baskets()).toHaveLength(5);
+    expect(baskets()[0]!.getAttribute('aria-label')).toMatch(/^Coșul 1, de sus în jos: \S/);
+    expect(baskets()[4]).toHaveAccessibleName('Coșul 5: gol.');
+    start();
+    fireEvent.pointerDown(baskets()[0]!, { pointerId: 1, button: 0, pointerType: 'mouse' });
+    expect(baskets()[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(baskets()[0]!.getAttribute('aria-label')).toMatch(/^Ridicat\. /);
+    // a second press on the same basket puts it back
+    fireEvent.pointerDown(baskets()[0]!, { pointerId: 1, button: 0, pointerType: 'mouse' });
+    expect(baskets()[0]).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Pus la loc.')).toBeInTheDocument();
+  });
+
+  test('plays from the keyboard: arrows pick, Enter lifts and puts down, U takes back', () => {
+    vi.useFakeTimers();
+    render(<SortGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    start();
+    // basket 1 onto the empty basket 4
+    fireEvent.keyDown(window, { key: 'Enter' });
+    expect(baskets()[0]).toHaveAttribute('aria-pressed', 'true');
+    for (let i = 0; i < 3; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(baskets()[3]).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'Enter' });
+    expect(baskets()[3]!.getAttribute('aria-label')).toMatch(/^Basket 4, from the top down: \S/);
+    expect(screen.getByRole('img', { name: /Moves made: 1\./ })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'u' });
+    expect(baskets()[3]).toHaveAccessibleName('Basket 4: empty.');
+    expect(screen.getByText(/^Move taken back\. 4 undos left\./)).toBeInTheDocument();
+  });
+
+  test('the bot sorts a puzzle through the same presses, and the result shows', () => {
+    vi.useFakeTimers();
+    let now = 0;
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => window.setTimeout(() => cb((now += 16.7)), 16) as unknown as number);
+    const onFinish = vi.fn();
+    render(<SortGame mode="adventure" levelId="u1-1" locale="en" autopilot onExit={() => {}} onFinish={onFinish} onNext={() => {}} />);
+    start();
+    act(() => { vi.advanceTimersByTime(20_000); });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ mode: 'adventure', levelId: 'u1-1', won: true, stars: 3 });
+    expect(screen.getByRole('dialog', { name: /Level complete!/ })).toBeInTheDocument();
+    raf.mockRestore();
+  });
+
+  test('a board played into a dead end is said kindly, the undo key becomes the way back past the undos’ count, and it brings the board back (D-171)', () => {
+    vi.useFakeTimers();
+    let now = 0;
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => window.setTimeout(() => cb((now += 16.7)), 16) as unknown as number);
+    // the moves of a random game on the level's own deal that end where it can no longer be sorted
+    const way: Move[] = [];
+    for (let seed = 1; !way.length; seed++) {
+      const g = createGame(configFromLevel(levelById('u2-1')!));
+      const r = { rng: seed };
+      const made: Move[] = [];
+      for (let i = 0; i < 30 && g.status === 'playing'; i++) {
+        const b = board(g);
+        const options: Move[] = [];
+        for (let from = 0; from < b.length; from++) for (let to = 0; to < b.length; to++) if (carried(b, from, to)) options.push({ from, to });
+        if (!options.length) break;
+        const m = options[randInt(r, options.length)]!;
+        press(g, m.from); press(g, m.to);
+        made.push(m);
+        judgeNow(g);
+        if (g.verdict === 'dead') { way.push(...made); break; }
+      }
+    }
+    render(<SortGame mode="adventure" levelId="u2-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    start();
+    const down = (el: HTMLElement) => fireEvent.pointerDown(el, { pointerId: 1, button: 0, pointerType: 'mouse' });
+    for (const m of way) {
+      down(baskets()[m.from]!);
+      down(baskets()[m.to]!);
+      // the things land, and the board is judged on a quiet frame
+      act(() => { vi.advanceTimersByTime(1500); });
+    }
+    const back = screen.getByRole('button', { name: 'Back on the right track' });
+    expect(back).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByText(/The turned arrow takes you back to the right track\./)).toBeInTheDocument();
+    down(back);
+    expect(screen.getByText(/taken back\. You can do it from here!/)).toBeInTheDocument();
+    // the undos were not spent: the key is the undo again, with all five
+    expect(screen.getByRole('button', { name: 'Take a move back, 5 left' })).toBeInTheDocument();
+    raf.mockRestore();
+  });
+
+  test('endless shows the difficulty, how a run ends and the best score; English works', () => {
+    render(<SortGame mode="endless" difficulty="turbo" bestScore={420} locale="en" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByRole('dialog', { name: 'Endless · Turbo' })).toBeInTheDocument();
+    expect(screen.getAllByText('Best: 420').length).toBeGreaterThan(0);
+    expect(screen.getByText(/The game ends when the time or the moves run out\./)).toBeInTheDocument();
+    // turbo: four kinds and one spare basket
+    expect(baskets()).toHaveLength(5);
+  });
+});
+
+describe('what the registry is handed', () => {
+  test('24 puzzles in 3 units with titles and goals in both languages, and the order they open in', () => {
+    expect(SORT_LEVELS).toHaveLength(24);
+    expect(SORT_LEVELS[0]).toMatchObject({ id: 'u1-1', unit: 1, index: 1, boss: false, goal: { ro: 'Umple 3 coșuri: câte patru la fel în fiecare.', en: 'Fill 3 baskets: four of a kind in each.' } });
+    expect(SORT_LEVELS.filter((l) => l.boss).map((l) => l.id)).toEqual(['u1-8', 'u2-8', 'u3-8']);
+    expect(SORT_LAYOUT.map((u) => u.levels.length)).toEqual([8, 8, 8]);
+    expect(SORT_LAYOUT.flatMap((u) => u.levels)).toEqual(SORT_LEVELS.map((l) => l.id));
+    expect(sortModule.units.map((u) => u.unit)).toEqual([1, 2, 3]);
+    expect(sortModule.endless.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
+  });
+});

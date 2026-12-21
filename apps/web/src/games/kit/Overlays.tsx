@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, BoltIcon, Button, Card, Character, Confetti, Kbd, LevelCompleteCard, StarIcon, cn, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
+import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
 import type { ShellStrings } from './strings';
 
 /*
@@ -12,7 +13,7 @@ import type { ShellStrings } from './strings';
 
 /*
  * Sizes (one rule for every panel): a card of 448 px at most (512 for the start panel), 24 px of padding and 56 px keys
- * from a tablet up; on a phone 16 px of padding, tighter rows and 48 px keys, so a panel fits the board without a
+ * from a tablet up; on a phone 16 px of padding, tighter rows and 48 px keys, so a panel fits the screen without a
  * scroll; on a short, wide screen (`short:`: a phone on its side, under 520 px tall) the friend's picture goes and the
  * rows sit side by side.
  */
@@ -22,13 +23,16 @@ const KEY = 'max-sm:h-12 max-sm:rounded-lg max-sm:px-5 max-sm:text-button max-sm
 const CARD = 'shadow-[0_8px_0_var(--card-edge)] max-sm:p-4 short:p-3';
 
 /**
- * A panel over the board: dims what is behind and moves focus to its main key when it opens. It is never taller than
- * the board (D-153): on a small phone a panel that does not fit scrolls inside itself, so nothing of it lies under
- * the screen's edge (the start panel keeps its keys in view and scrolls only what is over them: `IntroFrame`).
+ * A panel over the game: dims and blurs what is behind and moves focus to its main key when it opens. It is centred on
+ * the whole screen, the bar included (D-169: centred on the board under the bar, it sat low and was cramped on a
+ * phone): it is fixed to the game's screen (`GameStage` contains its layout, so that is the screen the game fills),
+ * clear of the notch and the home bar. It is never taller than the screen (D-153): on a small phone a panel that does
+ * not fit scrolls inside itself, so nothing of it lies under the screen's edge (the start panel keeps its keys in view
+ * and scrolls only what is over them: `IntroFrame`).
  */
 export function Panel({ labelledBy, children, wide = false }: { labelledBy: string; children: ReactNode; wide?: boolean }) {
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center overflow-hidden bg-background/75 p-3 backdrop-blur-[3px] short:p-2">
+    <div className="fixed inset-0 z-30 flex items-center justify-center overflow-hidden bg-background/75 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur-[3px] short:p-2 short:pt-[max(0.5rem,env(safe-area-inset-top))] short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.5rem,env(safe-area-inset-left))]">
       <motion.div role="dialog" aria-labelledby={labelledBy}
         initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
         // (the padding under it is the room for the card's lip, which a scrolling box would cut)
@@ -178,19 +182,23 @@ export interface GameIntroProps {
   controls: { touch: string; keys: string; caps: readonly KeyCaps[] };
   /** The friend who greets: Țup, unless the game is another friend's. */
   who?: CharacterId;
+  /** Endless: the boosts the run offers, shown as the shop over the keys (D-174) when the play screen opens one. */
+  boosts?: readonly BoostOffer[];
   onStart(): void;
   onExit(): void;
 }
 
 /**
  * Before the start (redrawn in D-132): Țup beside the level's name, then the goal as one clear line with its own sign,
- * the three stars one line each (a star, then what it asks), a hint if the level has one, how to steer in
- * one quiet line, and START.
+ * the three stars one line each (a star, then what it asks), a hint if the level has one, in endless the shop of
+ * boosts (D-174), how to steer in one quiet line, and START.
  */
-export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse, controls, who, onStart, onExit }: GameIntroProps) {
+export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse, controls, who, boosts, onStart, onExit }: GameIntroProps) {
   const id = useId();
+  const start = useShopStart(boosts, onStart);
+  const shop = useContext(ShopGame) !== null && !!boosts?.length;
   return (
-    <IntroFrame labelledBy={id} foot={<IntroButtons t={t} onStart={onStart} onExit={onExit} />}>
+    <IntroFrame labelledBy={id} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
       {/* what the level is, then what it asks and how it is steered: one under the other, side by side on a short, wide screen */}
       <div className="grid gap-5 max-sm:gap-3 short:gap-2">
         <IntroHeader id={id} eyebrow={eyebrow} badge={badge} title={title} who={who} />
@@ -199,6 +207,7 @@ export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse,
       </div>
       <div className="grid gap-5 max-sm:gap-3 short:gap-2">
         {stars && <StarRows title={t.starsTitle} lines={stars} />}
+        {shop && <BoostShop t={t} offers={boosts!} />}
         <KeysHint coarse={coarse} {...controls} />
       </div>
     </IntroFrame>
@@ -229,9 +238,10 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
 
 /* ---------------- 3, 2, 1 ---------------- */
 
+/** 3, 2, 1, go: big in the middle of the screen, as the panels are (D-169), and lets every touch through. */
 export function Countdown({ n, t, still }: { n: number; t: ShellStrings; still: boolean }) {
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center" aria-hidden>
+    <div className="pointer-events-none fixed inset-0 z-30 grid place-items-center" aria-hidden>
       <AnimatePresence mode="popLayout">
         <motion.span key={n}
           initial={still ? { opacity: 0 } : { scale: 2.2, opacity: 0 }}
@@ -332,7 +342,8 @@ export interface ResultLostProps {
   heading: string;
   icon: ReactNode;
   hint: string;
-  /** How the friend takes it. */
+  /** Who takes it, the game's own host (Țup where none is given), and how. */
+  who?: CharacterId;
   pose?: Pose;
   score: number;
   /** How far the goal got. */
@@ -343,13 +354,13 @@ export interface ResultLostProps {
 }
 
 /** A level lost: the friend takes it to heart for a moment; the cause keeps its small sign beside the words. */
-export function ResultLost({ t, title, heading, icon, hint, pose = 'sad', score, goal, still, onRetry, onExit }: ResultLostProps) {
+export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 'sad', score, goal, still, onRetry, onExit }: ResultLostProps) {
   const id = useId();
   const retry = useFocusOnMount<HTMLButtonElement>();
   return (
     <Panel labelledBy={id}>
       <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3', CARD)}>
-        <Character who="tup" pose={pose} size={104} motion={!still} className="-my-2 max-sm:size-20 short:hidden" />
+        <Character who={who} pose={pose} size={104} motion={!still} className="-my-2 max-sm:size-20 short:hidden" />
         <div className="grid gap-1">
           <h2 id={id} className="flex items-center justify-center gap-2 text-h1 font-black text-heading max-sm:text-h2 short:text-h2 [&_svg]:size-8 [&_svg]:shrink-0 [&_svg]:text-danger-text max-sm:[&_svg]:size-7">{icon}{heading}</h2>
           <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
@@ -379,13 +390,15 @@ export interface ResultEndlessProps {
   newBest: boolean;
   /** The best before this run. */
   best: number;
+  /** The game's own host (Țup where none is given): the friend who greets the result (D-163: it was always Țup). */
+  who?: CharacterId;
   still: boolean;
   onRetry(): void;
   onExit(): void;
 }
 
 /** An endless run over: the friend, the three stars landing one by one, the score beside the record and the XP. */
-export function ResultEndless({ t, subtitle, stars, score, xp, newBest, best, still, onRetry, onExit }: ResultEndlessProps) {
+export function ResultEndless({ t, subtitle, stars, score, xp, newBest, best, who = 'tup', still, onRetry, onExit }: ResultEndlessProps) {
   const id = useId();
   const again = useFocusOnMount<HTMLButtonElement>();
   const record = Math.max(best, score);
@@ -393,7 +406,7 @@ export function ResultEndless({ t, subtitle, stars, score, xp, newBest, best, st
     <Panel labelledBy={id}>
       <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
         {newBest && !still && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
-        <Character who="tup" pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden" />
+        <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden" />
         <div className="flex items-end gap-2" role="img" aria-label={`${stars} / 3`}>
           {[0, 1, 2].map((i) => (
             <motion.span key={i} initial={still ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }}

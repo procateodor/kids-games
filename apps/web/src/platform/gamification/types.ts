@@ -1,4 +1,4 @@
-import type { DailyGoal, XpBonusKind } from './constants';
+import type { BoostKind, DailyGoal, XpBonusKind } from './constants';
 
 export type Stars = 0 | 1 | 2 | 3;
 export type GameMode = 'adventure' | 'endless';
@@ -91,6 +91,8 @@ export interface GamificationData {
   };
   league: { weekStart: string | null; tier: number; pending: LeagueResult | null };
   games: Record<string, GameRecord>;
+  /** Boosts bought for a game's next endless run, by game id (D-174); a run that starts takes them. */
+  boosts: Record<string, BoostKind[]>;
 }
 
 export interface GemGain {

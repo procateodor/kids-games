@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Trophy } from 'lucide-react';
@@ -64,6 +64,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
   const unit = useUnitInView(units, banner);
   const pinned = useStuckAtTop(banner);
   const shown = module.units[unit] ?? module.units[0]!;
+  const tint = useStatusTint(pinned, banner, shown.tone);
   const unitsItems = module.units.map((u) => unitItems(data, game, module, u.unit, locale));
   const states = new Map(unitsItems.flat().map((i) => [i.id, i.state] as const));
   const justDone = useJustDone(game.id, useStableMap(states));
@@ -128,6 +129,8 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
             pinned ? 'max-lg:mx-0 max-lg:mt-0 max-lg:rounded-none max-lg:pt-6' : 'max-lg:mx-4 max-lg:mt-2 sm:max-lg:mx-5')}
         />
         </div>
+        {/* the phone's status bar: the banner's colour while it is pinned, the page's otherwise (see useStatusTint) */}
+        <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-30 h-px lg:hidden" style={{ background: tint ?? 'var(--background)' }} />
         <div className="mx-auto grid w-full max-w-md gap-12">
         {module.units.map((u, k) => {
           const levels = module.levels.filter((l) => l.unit === u.unit);
@@ -271,6 +274,31 @@ function useUnitInView(units: { current: Array<HTMLElement | null> }, banner: { 
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
   }, [units, banner]);
   return at;
+}
+
+/**
+ * The colour the phone's status bar takes (D-172): the pinned banner's own while it is pinned on a phone or a tablet, and
+ * the page's otherwise; null for the page's. A phone's browser tints its status bar from the top of the page: it took
+ * the banner's colour late, as the banner went by, and kept it when the page went back up. The tint is now set in the
+ * same render that starts the banner's morph: the browser's theme colour (which Chrome reads) and a strip of one pixel
+ * fixed at the very top (which Safari, reading the top of the page, samples), both put back when it unpins or the page
+ * is left.
+ */
+function useStatusTint(pinned: boolean, banner: { current: HTMLElement | null }, tone: string): string | null {
+  const [tint, setTint] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    const phone = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 1023.98px)').matches;
+    const header = banner.current?.querySelector<HTMLElement>('[data-slot="unit-banner"]');
+    setTint(pinned && phone && header ? getComputedStyle(header).backgroundColor : null);
+  }, [pinned, banner, tone]);
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta || !tint) return;
+    const before = meta.content;
+    meta.content = tint;
+    return () => { meta.content = before; };
+  }, [tint]);
+  return tint;
 }
 
 /** Whether the banner is pinned: it has come up to the top of the screen and the page has scrolled on under it. */

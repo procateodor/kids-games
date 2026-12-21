@@ -5,14 +5,25 @@ import { Button, cn } from '@poiana/ui';
 export type PadDir = 'up' | 'down' | 'left' | 'right';
 
 const ICON = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight } as const;
-/** Where each key stands when all four are shown: as on a keyboard, one over a row of three, every key touching the next. */
-const CROSS: Record<PadDir, string> = { up: 'col-start-2 row-start-1', left: 'col-start-1 row-start-2', down: 'col-start-2 row-start-2', right: 'col-start-3 row-start-2' };
 
 /**
  * A key of a touch pad (also the size of a game's own hold-keys): 64 px on a phone and 72 px on a tablet, with a hit
  * area that reaches a little past its face, so a thumb that lands on the gap between two keys still presses one.
  */
 export const PAD_KEY = 'size-16 rounded-2xl after:absolute after:-inset-1 md:size-[4.5rem] [&_svg]:size-8 [&_svg]:stroke-[3]';
+
+/**
+ * A key that lies over the board (a thruster, a pedal, the puff key): its face lets the board show through, while its
+ * sign and its lip stay solid, so it reads as a key and hides as little as it can (D-169).
+ */
+export const OVER_KEY = 'bg-[color-mix(in_oklab,var(--neutral-face)_62%,transparent)]! backdrop-blur-[2px]';
+
+/** Which keys stand under which thumb: the left one steers across, the right one up and down. */
+const HALVES: Record<NonNullable<TouchPadProps['axes']>, readonly [PadDir[], PadDir[]]> = {
+  both: [['left', 'right'], ['up', 'down']],
+  horizontal: [['left'], ['right']],
+  vertical: [['up'], ['down']],
+};
 
 export interface TouchPadProps {
   /** Which keys there are: all four, left and right only, or up and down only (a game shows only what it uses). */
@@ -24,27 +35,31 @@ export interface TouchPadProps {
 }
 
 /**
- * The on-screen arrows for touch screens (D-147), the same in every game: big keys close together under a thumb. All
- * four stand as a keyboard's arrows do (up over left, down, right), so no key is more than one key away from another;
- * a game that only goes two ways shows only those two. A press acts at once (on pointer down, no waiting for the
- * click); a keyboard press on a focused key works through the click.
+ * The on-screen arrows for touch screens (D-147), the same in every game: big keys, split between the two thumbs
+ * (D-169; a cross of four took two rows of the board's height): left and right under the left thumb, up and down under
+ * the right one, in one thin row under the board, or in a narrow column at each side of it on a screen held sideways
+ * (`GameStage` with `controlsAt="split"`). A game that only goes two ways shows one key under each thumb. A press acts at
+ * once (on pointer down, no waiting for the click); a keyboard press on a focused key works through the click.
  */
 export function TouchPad({ axes = 'both', labels, onPress, className }: TouchPadProps) {
-  const dirs: PadDir[] = axes === 'both' ? ['up', 'left', 'down', 'right'] : axes === 'horizontal' ? ['left', 'right'] : ['up', 'down'];
   const down = (d: PadDir) => (e: PointerEvent<HTMLButtonElement>) => { e.preventDefault(); onPress(d); };
   const click = (d: PadDir) => (e: MouseEvent<HTMLButtonElement>) => { if (e.detail === 0) onPress(d); };
   return (
     <div role="group" aria-label={labels.label} data-touch-pad={axes}
-      className={cn('touch-none gap-2', axes === 'both' ? 'grid grid-cols-3' : axes === 'vertical' ? 'flex landscape:flex-col' : 'flex', className)}>
-      {dirs.map((d) => {
-        const Icon = ICON[d];
-        return (
-          <Button key={d} type="button" variant="neutral" size="icon-lg" aria-label={labels[d]} className={cn(PAD_KEY, axes === 'both' && CROSS[d])}
-            onPointerDown={down(d)} onClick={click(d)} onContextMenu={(e) => e.preventDefault()}>
-            <Icon aria-hidden />
-          </Button>
-        );
-      })}
+      className={cn('flex flex-1 items-end justify-between gap-3 self-stretch touch-none', className)}>
+      {HALVES[axes].map((half, i) => (
+        <div key={i} className="flex gap-2 landscape:pointer-events-auto landscape:flex-col">
+          {half.map((d) => {
+            const Icon = ICON[d];
+            return (
+              <Button key={d} type="button" variant="neutral" size="icon-lg" aria-label={labels[d]} className={PAD_KEY}
+                onPointerDown={down(d)} onClick={click(d)} onContextMenu={(e) => e.preventDefault()}>
+                <Icon aria-hidden />
+              </Button>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }

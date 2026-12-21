@@ -96,11 +96,16 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
               label={<span className="block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</span>}
               valueLabel={<span className="whitespace-nowrap text-heading max-sm:sr-only">{progress.label} {progress.value} / {progress.max}</span>} />
           ) : (
-            <div className="grid gap-0.5">
+            <div className="grid min-w-0 gap-0.5">
               <p className="truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
-              <p className="flex items-center gap-1.5 text-small font-extrabold text-heading [&_svg]:size-5">
-                <TrophyIcon />{t.best(best ?? 0)}
-                {detail !== undefined && <><span aria-hidden className="mx-1 text-muted-foreground">·</span>{detail}</>}
+              {/* one line, whatever the width: on a narrow phone the detail gives way first, then the record is cut short
+                  (the line wrapped into four lines and pushed the bar's keys down, D-165) */}
+              <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-small font-extrabold text-heading [&_svg]:size-5 [&_svg]:shrink-0">
+                {/* on a phone the trophy says „record” and the bare number follows; the words are read out all the same */}
+                <TrophyIcon /><span className="min-w-0 truncate max-sm:hidden">{t.best(best ?? 0)}</span>
+                <span className="shrink-0 tabular-nums sm:hidden"><span aria-hidden>{best ?? 0}</span><span className="sr-only">{t.best(best ?? 0)}</span></span>
+                {/* on the narrowest phones there is no room for it at all (a lone letter of it was worse than none) */}
+                {detail !== undefined && <><span aria-hidden className="mx-1 shrink-0 text-muted-foreground max-[359px]:hidden">·</span><span className="min-w-0 shrink-[100] truncate max-[359px]:hidden">{detail}</span></>}
               </p>
             </div>
           )}
@@ -137,7 +142,9 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         // first pill pops from the band's very edge, where a scrolling box would cut it, D-154); on a narrow screen it scrolls sideways.
         <div className="-mx-2 -my-1.5 flex h-14 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] short:w-44 short:shrink-0 [&::-webkit-scrollbar]:hidden">
           <div className="flex shrink-0 items-center gap-2 empty:hidden" aria-label={extrasLabel} role="group">{extras}</div>
-          {rewards}
+          {/* what a finished run earned stays over the dimmed screen of the result panel, which is drawn over the bar too
+              (D-169); its box shows only once there is something in it */}
+          {rewards !== null && <div className="relative z-40 hidden shrink-0 has-[>:not(:empty)]:flex">{rewards}</div>}
           <div className="ml-auto flex shrink-0 items-center justify-end">{callout}</div>
         </div>
       )}

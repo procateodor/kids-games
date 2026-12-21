@@ -1,6 +1,7 @@
 import type { Locale } from '@poiana/shared';
 import type { PathLabels } from '@poiana/ui';
 import { roCount } from '@/games/kit/strings';
+import type { GameSort } from './progress';
 
 /** The games pages' words (D-128), beside each game's own (the registry and its strings) and the gamification's. */
 export interface GamesStrings {
@@ -11,16 +12,25 @@ export interface GamesStrings {
     lead: string; gamesLabel: string; start: string; continue: string;
     levels: (done: number, total: number) => string; levelCount: (n: number) => string; stars: (n: number, max: number) => string; best: (n: number) => string;
     soonTitle: string; soonLead: string;
+    /** A card's heart key, read with its pressed state (D-168). */
+    favourite: (title: string) => string;
   };
-  /** The hub's filters: the age and the domain. */
+  /** The hub's filters (D-168): the ages, the progress, the domain and the way to play in the drawer, the favourites beside it. */
   filters: {
-    age: string; allAges: string; ages: Record<'3-6' | '7-10', string>;
-    /** The same choices as a phone shows them: short enough for all three to fit on one row. */
-    allShort: string; agesShort: Record<'3-6' | '7-10', string>; domain: string;
+    age: string; ages: Record<'3-6' | '7-10', string>;
+    domain: string;
     domains: Record<'logic' | 'math' | 'reading' | 'nature', string>; none: string; noneLead: string; clear: string;
     title: string; close: string; clearAll: string; show: (n: number) => string;
     status: string; statuses: Record<'new' | 'progress' | 'done', string>; mode: string; modes: Record<'levels' | 'endless', string>;
+    /** The favourites key beside „Filtre”: its word, and its whole name (read out, with its pressed state). */
+    favourites: string; favouritesOnly: string;
+    /** No favourite yet, with the favourites key on. */
+    noFavourites: string; noFavouritesLead: string; showAll: string;
+    /** How many games are shown: all of them, or some of all. */
+    count: (shown: number, total: number) => string;
   };
+  /** The hub's orders (D-168): the menu's key, its heading, and each order's name, short name and a line about it. */
+  sort: { label: string; menu: string; names: Record<GameSort, string>; short: Record<GameSort, string>; about: Record<GameSort, string> };
   /** A game's own page: the way back and its progress. */
   game: { back: string; lead: string; progress: string; levels: string; stars: string; best: string; guide: string; guideLevels: string; top: string };
   /** The dialog a claimed chest opens. */
@@ -33,9 +43,9 @@ export interface GamesStrings {
   endless: { title: string; best: (n: number) => string; play: string; practice: string };
   goal: { title: string; done: string; left: (n: number) => string; change: string; earn: (n: number) => string };
   streak: { title: (n: number) => string; zero: string; atRisk: string; safe: string; freezes: string; freezesCount: (n: number, max: number) => string };
-  hearts: { title: string; /** The refill's name on its line (the wait or „full” goes under it). */ refillTitle: string; full: string; next: (min: number) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
-  league: { title: (tier: string) => string; endsIn: (days: number, hours: number) => string; promote: string; demote: string; you: string; unranked: string; ack: string };
-  quests: { title: string; claim: string; claimed: string; resets: (h: number) => string };
+  hearts: { title: string; /** The refill's name on its line (the wait or „full” goes under it). */ refillTitle: string; full: string; next: (left: string) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
+  league: { title: (tier: string) => string; endsIn: (left: string) => string; promote: string; demote: string; you: string; unranked: string; ack: string };
+  quests: { title: string; claim: string; claimed: string; resets: (left: string) => string };
   /** The counters' popovers (hover, tap or Enter on a counter). */
   pop: { gemsTitle: string; gemsHave: (n: number) => string; gemsEarn: string; heartsTitle: string; heartsHave: (n: number, max: number) => string; heartsAbout: string; xpTitle: string; xpToday: (n: number) => string };
   /** The games' sections, one page each (a side list on a laptop, a bar at the bottom on a phone). */
@@ -52,7 +62,7 @@ export interface GamesStrings {
   /** The quests' own page: today's quests and the achievements. */
   questsPage: { title: string; lead: string; seeAll: string };
   achievements: { title: string; tier: (t: number, n: number) => string };
-  noHearts: { title: string; lead: string; practice: string; refill: (cost: number) => string; wait: (min: number) => string; back: string };
+  noHearts: { title: string; lead: string; practice: string; refill: (cost: number) => string; wait: (left: string) => string; back: string };
   rewards: { xp: (n: number) => string; streak: (n: number) => string; goal: string; heart: string; quest: string; achievement: string; promoted: (tier: string) => string };
   days: Array<{ label: string; name: string }>;
   dayStates: Record<'played' | 'today' | 'today-played' | 'not-played' | 'future', string>;
@@ -72,14 +82,28 @@ const ro: GamesStrings = {
     best: (n) => `Record: ${n.toLocaleString('ro-RO')}`,
     soonTitle: 'Mai multe, în curând',
     soonLead: 'Pregătim și alte jocuri. Le vei găsi aici, cu potecile și recordurile lor.',
+    favourite: (t) => `Favorit: ${t}`,
   },
   filters: {
-    age: 'Vârstă', allAges: 'Toate vârstele', ages: { '3-6': '3–6 ani', '7-10': '7–10 ani' },
-    allShort: 'Toate', agesShort: { '3-6': '3–6 ani', '7-10': '7–10 ani' }, domain: 'Domeniu',
+    age: 'Vârstă', ages: { '3-6': '3–6 ani', '7-10': '7–10 ani' },
+    domain: 'Domeniu',
     domains: { logic: 'Logică', math: 'Matematică', reading: 'Citit și scris', nature: 'Natură' },
     none: 'Încă nu avem un joc aici', noneLead: 'Pregătim jocuri și pentru asta. Până atunci, încearcă alte filtre.', clear: 'Șterge filtrele',
     title: 'Filtre', close: 'Închide', clearAll: 'Șterge tot', show: (n) => `Arată ${roCount(n, 'joc', 'jocuri')}`,
     status: 'Progres', statuses: { new: 'Neîncepute', progress: 'În curs', done: 'Terminate' }, mode: 'Mod de joc', modes: { levels: 'Cu niveluri', endless: 'Fără sfârșit' },
+    favourites: 'Favorite', favouritesOnly: 'Doar jocurile favorite',
+    noFavourites: 'Încă nu ai jocuri favorite', noFavouritesLead: 'Apasă inima de pe un joc și îl găsești aici.', showAll: 'Arată toate jocurile',
+    count: (n, total) => (n === total ? roCount(n, 'joc', 'jocuri') : `${n} din ${roCount(total, 'joc', 'jocuri')}`),
+  },
+  sort: {
+    label: 'Ordine', menu: 'Ordinea jocurilor',
+    names: { progress: 'După progres', az: 'Alfabetic', newest: 'Cele mai noi' },
+    short: { progress: 'Progres', az: 'A–Z', newest: 'Cele noi' },
+    about: {
+      progress: 'Jocurile începute sus, apoi cele noi',
+      az: 'După nume, de la A la Z',
+      newest: 'Jocurile venite de curând',
+    },
   },
   game: { back: 'Toate jocurile', lead: 'Urcă pe potecă nivel cu nivel sau joacă fără sfârșit și bate-ți recordul.', progress: 'Progresul tău', levels: 'Niveluri', stars: 'Stele', best: 'Record', guide: 'Ghid', guideLevels: 'Nivelurile unității', top: 'Înapoi sus' },
   chest: { title: 'Cufărul s-a deschis!', got: (n) => `Ai primit ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`, gems: 'pietre prețioase', continue: 'Continuă', close: 'Închide' },
@@ -110,21 +134,21 @@ const ro: GamesStrings = {
     title: 'Inimi',
     refillTitle: 'Umple inimile',
     full: 'Toate sunt pline',
-    next: (m) => `Următoarea: ${m} min`,
+    next: (left) => `Următoarea: ${left}`,
     refill: (c) => `Umple inimile · ${c}`,
     freeze: (c) => `Înghețare de serie · ${c}`,
     shop: 'Magazin',
   },
   league: {
     title: (tier) => `Liga ${tier}`,
-    endsIn: (d, h) => (d > 0 ? `Se termină în ${d} z ${h} h` : `Se termină în ${h} h`),
+    endsIn: (left) => `Se termină în ${left}`,
     promote: 'Urcă în liga următoare',
     demote: 'Coboară în liga dinainte',
     you: 'Tu',
     unranked: 'Câștigă XP săptămâna asta ca să intri în clasament.',
     ack: 'Am înțeles',
   },
-  quests: { title: 'Misiunile zilei', claim: 'Ia cufărul', claimed: 'Primit', resets: (h) => `Misiuni noi în ${h} h` },
+  quests: { title: 'Misiunile zilei', claim: 'Ia cufărul', claimed: 'Primit', resets: (left) => `Misiuni noi în ${left}` },
   achievements: { title: 'Realizări', tier: (t, n) => `Treapta ${t} din ${n}` },
   pop: {
     gemsTitle: 'Pietre prețioase',
@@ -153,7 +177,7 @@ const ro: GamesStrings = {
     lead: 'Fiecare nivel pierdut costă o inimă. Câștigă una jucând fără sfârșit, umple-le cu pietre sau așteaptă puțin.',
     practice: 'Joacă fără sfârșit',
     refill: (c) => `Umple inimile · ${c}`,
-    wait: (m) => `O inimă nouă în ${m} min`,
+    wait: (left) => `O inimă nouă în ${left}`,
     back: 'Înapoi la potecă',
   },
   rewards: {
@@ -186,14 +210,28 @@ const en: GamesStrings = {
     best: (n) => `Best: ${n.toLocaleString('en-GB')}`,
     soonTitle: 'More on the way',
     soonLead: 'More games are on the way. You’ll find them here, with their paths and records.',
+    favourite: (t) => `Favourite: ${t}`,
   },
   filters: {
-    age: 'Age', allAges: 'All ages', ages: { '3-6': 'Ages 3–6', '7-10': 'Ages 7–10' },
-    allShort: 'All', agesShort: { '3-6': '3–6', '7-10': '7–10' }, domain: 'Subject',
+    age: 'Age', ages: { '3-6': 'Ages 3–6', '7-10': 'Ages 7–10' },
+    domain: 'Subject',
     domains: { logic: 'Logic', math: 'Maths', reading: 'Reading & writing', nature: 'Nature' },
     none: 'No game here yet', noneLead: 'Games for this are on the way. Meanwhile, try other filters.', clear: 'Clear filters',
     title: 'Filters', close: 'Close', clearAll: 'Clear all', show: (n) => `Show ${n} ${n === 1 ? 'game' : 'games'}`,
     status: 'Progress', statuses: { new: 'Not started', progress: 'In progress', done: 'Finished' }, mode: 'Way to play', modes: { levels: 'With levels', endless: 'Endless' },
+    favourites: 'Favourites', favouritesOnly: 'Only favourites',
+    noFavourites: 'No favourite games yet', noFavouritesLead: 'Tap the heart on a game and you’ll find it here.', showAll: 'Show all games',
+    count: (n, total) => (n === total ? `${n} ${n === 1 ? 'game' : 'games'}` : `${n} of ${total} games`),
+  },
+  sort: {
+    label: 'Order', menu: 'Order the games',
+    names: { progress: 'By progress', az: 'A to Z', newest: 'Newest' },
+    short: { progress: 'Progress', az: 'A–Z', newest: 'Newest' },
+    about: {
+      progress: 'Games you’ve started on top, then new ones',
+      az: 'By name, from A to Z',
+      newest: 'The games added most recently',
+    },
   },
   game: { back: 'All games', lead: 'Climb the path level by level, or play Endless and beat your best.', progress: 'Your progress', levels: 'Levels', stars: 'Stars', best: 'Best', guide: 'Guide', guideLevels: "The unit's levels", top: 'Back to top' },
   chest: { title: 'The chest is open!', got: (n) => `You got ${n} ${n === 1 ? 'gem' : 'gems'}.`, gems: 'gems', continue: 'Continue', close: 'Close' },
@@ -224,21 +262,21 @@ const en: GamesStrings = {
     title: 'Hearts',
     refillTitle: 'Refill hearts',
     full: 'All full',
-    next: (m) => `Next in ${m} min`,
+    next: (left) => `Next in ${left}`,
     refill: (c) => `Refill hearts · ${c}`,
     freeze: (c) => `Streak freeze · ${c}`,
     shop: 'Shop',
   },
   league: {
     title: (tier) => `${tier} League`,
-    endsIn: (d, h) => (d > 0 ? `Ends in ${d}d ${h}h` : `Ends in ${h}h`),
+    endsIn: (left) => `Ends in ${left}`,
     promote: 'Promotion zone',
     demote: 'Demotion zone',
     you: 'You',
     unranked: 'Earn XP this week to join the table.',
     ack: 'Got it',
   },
-  quests: { title: 'Daily quests', claim: 'Open the chest', claimed: 'Claimed', resets: (h) => `New quests in ${h}h` },
+  quests: { title: 'Daily quests', claim: 'Open the chest', claimed: 'Claimed', resets: (left) => `New quests in ${left}` },
   achievements: { title: 'Achievements', tier: (t, n) => `Level ${t} of ${n}` },
   pop: {
     gemsTitle: 'Gems',
@@ -267,7 +305,7 @@ const en: GamesStrings = {
     lead: 'Each lost level costs a heart. Win one back in Endless, refill them with gems or wait a little.',
     practice: 'Play Endless',
     refill: (c) => `Refill hearts · ${c}`,
-    wait: (m) => `A new heart in ${m} min`,
+    wait: (left) => `A new heart in ${left}`,
     back: 'Back to the path',
   },
   rewards: {

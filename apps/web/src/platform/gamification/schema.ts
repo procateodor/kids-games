@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DAILY_GOALS, DEFAULT_DAILY_GOAL, MAX_HEARTS, MAX_STREAK_FREEZES } from './constants';
+import { DAILY_GOALS, DEFAULT_DAILY_GOAL, MAX_HEARTS, MAX_STREAK_FREEZES, isBoostKind, type BoostKind } from './constants';
 import { TOP_TIER } from './league';
 import { emptyData } from './state';
 import { isDayKey } from './time';
@@ -68,6 +68,17 @@ export const dataSchema = z.object({
     pending: leagueResult.nullable().catch(null),
   }).catch(() => emptyData().league),
   games: z.record(z.string(), gameRecord).catch(() => ({})),
+  // D-174: a record saved before boosts existed has none bought; a kind no longer sold, or one listed twice, is dropped
+  boosts: z.record(z.string(), z.array(z.unknown()).catch(() => []))
+    .transform((r) => {
+      const out: Record<string, BoostKind[]> = {};
+      for (const [game, list] of Object.entries(r)) {
+        const kinds = [...new Set(list.filter(isBoostKind))];
+        if (kinds.length) out[game] = kinds;
+      }
+      return out;
+    })
+    .catch(() => ({})),
 });
 
 /** Anything read from storage → valid data (defaults where it is missing or wrong). */

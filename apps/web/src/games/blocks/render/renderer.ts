@@ -1,0 +1,572 @@
+import { FULL, N } from '../engine/plot';
+import { SHAPES } from '../engine/shapes';
+import { FREE, WEED, type BlocksEvent, type GameState, type Shape } from '../engine/types';
+import { heldOrigin, layoutFor, trayCellFor, type Layout } from './layout';
+import type { Palette } from './palette';
+
+/**
+ * The garden's picture (Canvas 2D; D-164), flat as the cast and the icons are: the plot is a slab of soil with a
+ * hollow for every free cell; a planted cell is a small slab in its seedling's colour with a darker lip and a sprout
+ * on it; a weed is a dark slab with a tuft. The slabs are drawn once into small pictures of their own (when the board
+ * changes size or the theme changes) and stamped from there, so a frame is a few dozen stamps and nothing is built
+ * while it is drawn.
+ *
+ * Nothing moves by itself here, so a frame is drawn only when something has changed (`View.rev`) or while something
+ * is still moving (a patch settling, a bed in bloom, a patch gliding back): a garden that is being looked at costs
+ * nothing.
+ */
+
+/** What the screen holds beside the engine's state: the patch in hand and where it would go. The play component owns it and raises `rev` whenever it changes it. */
+export interface View {
+  rev: number;
+  /** The tray's place whose patch is in hand, or -1. */
+  slot: number;
+  /** A number of its own for every taking in hand, so the picture knows a new one from the last. */
+  holdId: number;
+  /** In hand and carried: drawn at (`px`, `py`), over everything. Otherwise it waits in its place of the tray, marked. */
+  carried: boolean;
+  px: number;
+  py: number;
+  /** Carried by a finger: drawn above it. */
+  lifted: boolean;
+  /** Where it would be planted (its top left cell), or `gx` -1 for nowhere; `fits` is false for a place the keys moved it to where it cannot go. */
+  gx: number;
+  gy: number;
+  fits: boolean;
+  /** The beds it would complete there (as the engine's `fullBeds`). */
+  lit: number;
+  /** Let go over its place: drawn planted until the next step plants it. */
+  planting: boolean;
+  /** Show each place's key (1, 2, 3) in its corner. */
+  keys: boolean;
+}
+
+export const newView = (): View => ({ rev: 1, slot: -1, holdId: 0, carried: false, px: 0, py: 0, lifted: false, gx: -1, gy: 0, fits: false, lit: 0, planting: false, keys: false });
+
+const TAU = Math.PI * 2;
+const SETTLE_MS = 150;
+const BLOOM_MS = 440;
+const BLOOM_STAGGER_MS = 24;
+const DEAL_MS = 230;
+const DEAL_STAGGER_MS = 55;
+const GLIDE_MS = 170;
+const LIFT_MS = 90;
+const POPUP_MS = 950;
+const MAX_PETALS = 48;
+
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+const easeOut = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
+const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
+
+interface Bloom { on: boolean; x: number; y: number; cell: number; from: number }
+interface Petal { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number }
+interface Popup { on: boolean; x: number; y: number; text: string; born: number; big: boolean }
+interface Glide { on: boolean; shape: number; x: number; y: number; scale: number; slot: number; from: number }
+
+export class BlocksRenderer {
+  reducedMotion = false;
+  layout: Layout = layoutFor(1, 1);
+  private readonly ctx: CanvasRenderingContext2D;
+  private pal: Palette;
+  private font = 'system-ui, sans-serif';
+  private dpr = 1;
+  /** The slabs, one small picture each: [kind] for a cell, and the flower of a bed in bloom. */
+  private tiles: Array<HTMLCanvasElement | null> = [];
+  private flower: HTMLCanvasElement | null = null;
+  /** The plot with nothing on it. */
+  private ground: HTMLCanvasElement | null = null;
+  /** The fonts of the keys' numbers and of the points, made when the board is (a frame builds no text). */
+  private hintFont = '';
+  private pointsFont = '';
+  private pointsSize = 16;
+  private stale = true;
+  private dirty = true;
+  private lastRev = -1;
+  private lastNow = 0;
+  private busyUntil = 0;
+  private seed = 7;
+  /** When each cell of the plot was planted (ms), for its settling; and the last patch planted, where the bloom starts from. */
+  private readonly settled = new Float64Array(N * N).fill(-1e9);
+  private lastX = 3.5;
+  private lastY = 3.5;
+  private readonly blooms: Bloom[] = Array.from({ length: N * N }, () => ({ on: false, x: 0, y: 0, cell: 0, from: 0 }));
+  private readonly petals: Petal[] = Array.from({ length: MAX_PETALS }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1 }));
+  private readonly popups: Popup[] = Array.from({ length: 6 }, () => ({ on: false, x: 0, y: 0, text: '', born: 0, big: false }));
+  private readonly glides: Glide[] = Array.from({ length: 3 }, () => ({ on: false, shape: 0, x: 0, y: 0, scale: 1, slot: 0, from: 0 }));
+  /** When the tray's patches were dealt, by their ids: a patch not seen before grows in. */
+  private readonly seen: number[] = [0, 0, 0];
+  private readonly dealtAt: number[] = [-1e9, -1e9, -1e9];
+  private holdId = -1;
+  private heldAt = 0;
+
+  constructor(private readonly canvas: HTMLCanvasElement, palette: Palette) {
+    const ctx = canvas.getContext('2d', { desynchronized: true });
+    if (!ctx) throw new Error('Canvas 2D is not available');
+    this.ctx = ctx;
+    this.pal = palette;
+  }
+
+  setPalette(p: Palette, font?: string) {
+    this.pal = p;
+    if (font) this.font = font;
+    this.stale = true;
+    this.dirty = true;
+  }
+
+  resize(cssW: number, cssH: number, dpr: number) {
+    const w = Math.max(1, cssW);
+    const h = Math.max(1, cssH);
+    // flat shapes gain nothing past two device pixels per CSS pixel, and a large screen is capped at about four
+    // million pixels (as the other boards, D-133)
+    const wanted = Math.min(2, Math.max(0.5, dpr));
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(4_200_000 / (w * h))));
+    const pw = Math.round(w * this.dpr);
+    const ph = Math.round(h * this.dpr);
+    if (this.canvas.width !== pw) this.canvas.width = pw;
+    if (this.canvas.height !== ph) this.canvas.height = ph;
+    this.layout = layoutFor(w, h);
+    this.stale = true;
+    this.dirty = true;
+  }
+
+  /** A new run: nothing left over from the last one. */
+  reset() {
+    this.settled.fill(-1e9);
+    for (const b of this.blooms) b.on = false;
+    for (const p of this.petals) p.on = false;
+    for (const p of this.popups) p.on = false;
+    for (const g of this.glides) g.on = false;
+    this.seen.fill(0);
+    this.dealtAt.fill(-1e9);
+    this.busyUntil = 0;
+    this.dirty = true;
+  }
+
+  private rand() {
+    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) | 0;
+    return (this.seed >>> 0) / 4294967296;
+  }
+  private busy(until: number) { if (until > this.busyUntil) this.busyUntil = until; }
+
+  /* ---------- the slabs, drawn once ---------- */
+
+  private sheet(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] | null {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w * this.dpr));
+    c.height = Math.max(1, Math.ceil(h * this.dpr));
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    return [c, ctx];
+  }
+
+  private build() {
+    this.stale = false;
+    const { pal } = this;
+    const { cell, slab, lip, plotX, plotY, slots } = this.layout;
+    this.hintFont = `800 ${Math.max(11, Math.min(slots[0].w, slots[0].h) * 0.13)}px ${this.font}`;
+    this.pointsSize = Math.max(15, cell * 0.5);
+    this.pointsFont = `900 ${this.pointsSize}px ${this.font}`;
+    const gap = Math.max(1, cell * 0.045);
+    const foot = Math.max(2, cell * 0.11);
+    const round = cell * 0.22;
+    this.tiles = [null];
+    for (let kind = 1; kind <= WEED; kind++) {
+      const made = this.sheet(cell, cell);
+      if (!made) { this.tiles.push(null); continue; }
+      const [c, ctx] = made;
+      const size = cell - gap * 2;
+      ctx.fillStyle = pal.lip[kind]!;
+      ctx.beginPath(); ctx.roundRect(gap, gap, size, size, round); ctx.fill();
+      ctx.fillStyle = pal.face[kind]!;
+      ctx.beginPath(); ctx.roundRect(gap, gap, size, size - foot, round); ctx.fill();
+      const cx = cell / 2;
+      const cy = gap + (size - foot) / 2;
+      const s = cell * 0.2;
+      ctx.fillStyle = pal.sprout[kind]!;
+      if (kind === WEED) {
+        // a tuft of three blades
+        ctx.beginPath();
+        ctx.moveTo(cx - s * 0.95, cy + s * 0.7);
+        ctx.lineTo(cx - s * 1.1, cy - s * 0.55);
+        ctx.lineTo(cx - s * 0.38, cy + s * 0.05);
+        ctx.lineTo(cx, cy - s * 1.1);
+        ctx.lineTo(cx + s * 0.38, cy + s * 0.05);
+        ctx.lineTo(cx + s * 1.1, cy - s * 0.55);
+        ctx.lineTo(cx + s * 0.95, cy + s * 0.7);
+        ctx.closePath();
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = s * 0.3;
+        ctx.strokeStyle = pal.sprout[kind]!;
+        ctx.stroke();
+        ctx.fill();
+      } else {
+        // a sprout: a short stem and two leaves
+        ctx.beginPath(); ctx.roundRect(cx - s * 0.14, cy - s * 0.1, s * 0.28, s * 0.95, s * 0.14); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx - s * 0.62, cy - s * 0.38, s * 0.68, s * 0.36, 0.55, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx + s * 0.62, cy - s * 0.38, s * 0.68, s * 0.36, -0.55, 0, TAU); ctx.fill();
+      }
+      this.tiles.push(c);
+    }
+    // the flower a picked cell opens into: five petals round a heart
+    const fl = this.sheet(cell, cell);
+    if (fl) {
+      const [c, ctx] = fl;
+      const cx = cell / 2;
+      const cy = cell / 2 - foot / 2;
+      ctx.fillStyle = pal.petal;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * TAU) / 5;
+        const px = cx + Math.cos(a) * cell * 0.2;
+        const py = cy + Math.sin(a) * cell * 0.2;
+        ctx.moveTo(px + cell * 0.15, py);
+        ctx.arc(px, py, cell * 0.15, 0, TAU);
+      }
+      ctx.fill();
+      ctx.fillStyle = pal.heart;
+      ctx.beginPath(); ctx.arc(cx, cy, cell * 0.12, 0, TAU); ctx.fill();
+      this.flower = c;
+    }
+    // the plot with nothing on it: the slab on its lip, a hollow for every cell
+    const g = this.sheet(slab.w, slab.h + lip);
+    if (g) {
+      const [c, ctx] = g;
+      const r = cell * 0.36;
+      ctx.fillStyle = pal.soilLip;
+      ctx.beginPath(); ctx.roundRect(0, lip, slab.w, slab.h, r); ctx.fill();
+      ctx.fillStyle = pal.soil;
+      ctx.beginPath(); ctx.roundRect(0, 0, slab.w, slab.h, r); ctx.fill();
+      ctx.fillStyle = pal.hollow;
+      ctx.beginPath();
+      const ox = plotX - slab.x;
+      const oy = plotY - slab.y;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) ctx.roundRect(ox + x * cell + gap, oy + y * cell + gap, cell - gap * 2, cell - gap * 2, round);
+      ctx.fill();
+      this.ground = c;
+    }
+  }
+
+  /* ---------- what the simulation reports ---------- */
+
+  onEvents(events: readonly BlocksEvent[], now: number) {
+    this.dirty = true;
+    for (const e of events) {
+      switch (e.type) {
+        case 'plant': {
+          const shape = SHAPES[e.shape]!;
+          this.lastX = e.x + shape.w / 2 - 0.5;
+          this.lastY = e.y + shape.h / 2 - 0.5;
+          for (const [cx, cy] of shape.cells) {
+            const i = (e.y + cy) * N + e.x + cx;
+            // (a cell planted again while its last bloom is still closing: the bloom gives way)
+            this.blooms[i]!.on = false;
+            if (!this.reducedMotion) this.settled[i] = now;
+          }
+          this.busy(now + SETTLE_MS);
+          break;
+        }
+        case 'pick': {
+          let sx = 0;
+          let sy = 0;
+          for (let i = 0; i < e.cells.length; i++) {
+            const c = e.cells[i]!;
+            sx += c.x; sy += c.y;
+            this.settled[c.y * N + c.x] = -1e9;
+            if (this.reducedMotion) continue;
+            const b = this.blooms[c.y * N + c.x]!;
+            const far = Math.max(Math.abs(c.x - this.lastX), Math.abs(c.y - this.lastY));
+            b.on = true; b.x = c.x; b.y = c.y; b.cell = c.cell; b.from = now + far * BLOOM_STAGGER_MS;
+            this.busy(b.from + BLOOM_MS);
+            if (i % 3 === 0) this.puff(c.x + 0.5, c.y + 0.5, b.from + BLOOM_MS * 0.3 - now);
+          }
+          this.popup(sx / e.cells.length + 0.5, sy / e.cells.length + 0.5, `+${e.points}`, now, e.beds > 1 || e.chain > 1);
+          break;
+        }
+        case 'sweep':
+          this.popup(N / 2, N / 2 - 1.2, `+${e.points}`, now + 1, true);
+          break;
+        case 'rescue': {
+          // a row cleared by the boost (D-174): its cells bloom away as a pick's do, with no points to show
+          if (e.kind !== 'clearing') break;
+          for (let i = 0; i < e.cells.length; i++) {
+            const c = e.cells[i]!;
+            this.settled[c.y * N + c.x] = -1e9;
+            if (this.reducedMotion) continue;
+            const b = this.blooms[c.y * N + c.x]!;
+            b.on = true; b.x = c.x; b.y = c.y; b.cell = c.cell; b.from = now + c.x * BLOOM_STAGGER_MS;
+            this.busy(b.from + BLOOM_MS);
+            if (i % 3 === 0) this.puff(c.x + 0.5, c.y + 0.5, b.from + BLOOM_MS * 0.3 - now);
+          }
+          break;
+        }
+        default:
+      }
+    }
+  }
+
+  /** A petal flying off a picked cell, `wait` ms from now (its life counts down from before it shows). */
+  private puff(x: number, y: number, wait: number) {
+    for (const p of this.petals) {
+      if (p.on) continue;
+      const a = this.rand() * TAU;
+      const v = 1.4 + this.rand() * 1.8;
+      p.on = true; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v - 1.2;
+      p.max = 520 + this.rand() * 260; p.life = p.max + Math.max(0, wait); p.size = 0.09 + this.rand() * 0.06;
+      this.busy(this.lastNow + p.life + 400);
+      return;
+    }
+  }
+
+  private popup(x: number, y: number, text: string, now: number, big: boolean) {
+    const slot = this.popups.find((p) => !p.on) ?? this.popups.reduce((a, b) => (a.born < b.born ? a : b));
+    slot.on = true; slot.x = x; slot.y = y; slot.text = text; slot.born = now; slot.big = big;
+    this.busy(now + POPUP_MS);
+  }
+
+  /** A patch let go where it does not fit: it glides from where it was (its top left corner in pixels, a cell `scale` pixels) back to its place of the tray. */
+  glideBack(slot: number, shape: number, x: number, y: number, scale: number, now: number) {
+    this.dirty = true;
+    if (this.reducedMotion) return;
+    const g = this.glides[slot]!;
+    g.on = true; g.shape = shape; g.x = x; g.y = y; g.scale = scale; g.slot = slot; g.from = now;
+    this.busy(now + GLIDE_MS);
+  }
+
+  /** Where a carried patch is drawn: its top left corner in pixels and the size of its cells (it grows from the tray's size as it is lifted). */
+  carriedAt(view: View, shape: Shape, now: number, out: { x: number; y: number; scale: number }) {
+    const l = this.layout;
+    const o = heldOrigin(l, shape, view.px, view.py, view.lifted, this.origin);
+    const t = this.reducedMotion ? 1 : easeOut(clamp01((now - this.heldAt) / LIFT_MS));
+    const small = trayCellFor(l, shape);
+    const scale = small + (l.cell - small) * t;
+    // it grows about its own middle
+    out.x = l.plotX + (o.x + shape.w / 2) * l.cell - (shape.w * scale) / 2;
+    out.y = l.plotY + (o.y + shape.h / 2) * l.cell - (shape.h * scale) / 2;
+    out.scale = scale;
+  }
+  private readonly at = { x: 0, y: 0, scale: 1 };
+  private readonly origin = { x: 0, y: 0 };
+
+  /* ---------- a frame ---------- */
+
+  private stamp(kind: number, x: number, y: number, size: number) {
+    const t = this.tiles[kind];
+    if (t) this.ctx.drawImage(t, x, y, size, size);
+  }
+
+  private patch(shape: Shape, x: number, y: number, size: number) {
+    for (let i = 0; i < shape.cells.length; i++) {
+      const c = shape.cells[i]!;
+      this.stamp(shape.kind, x + c[0] * size, y + c[1] * size, size);
+    }
+  }
+
+  draw(s: GameState, view: View, now: number) {
+    if (view.holdId !== this.holdId) { this.holdId = view.holdId; this.heldAt = now; this.busy(now + LIFT_MS); }
+    // a patch not seen before in its place of the tray grows in
+    for (let i = 0; i < s.tray.length; i++) {
+      const id = s.tray[i]?.id ?? 0;
+      if (id === this.seen[i]) continue;
+      this.seen[i] = id;
+      if (id && !this.reducedMotion && s.placed > 0) { this.dealtAt[i] = now + i * DEAL_STAGGER_MS; this.busy(this.dealtAt[i]! + DEAL_MS); }
+      this.dirty = true;
+    }
+    if (!this.dirty && view.rev === this.lastRev && now > this.busyUntil) { this.lastNow = now; return; }
+    const dt = Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000));
+    this.lastNow = now;
+    this.lastRev = view.rev;
+    this.dirty = false;
+    if (this.stale) this.build();
+
+    const { ctx, pal } = this;
+    const l = this.layout;
+    const { cell, plotX, plotY, slab } = l;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, l.w, l.h);
+    ctx.globalAlpha = 1;
+    if (this.ground) ctx.drawImage(this.ground, slab.x, slab.y, slab.w, slab.h + l.lip);
+
+    // what is planted (a cell just planted settles from a little larger)
+    for (let i = 0; i < N * N; i++) {
+      const kind = s.cells[i]!;
+      if (kind === FREE) continue;
+      const x = plotX + (i % N) * cell;
+      const y = plotY + ((i / N) | 0) * cell;
+      const age = now - this.settled[i]!;
+      if (age < SETTLE_MS && age >= 0) {
+        const grow = 1 + 0.14 * (1 - easeOut(age / SETTLE_MS));
+        this.stamp(kind, x - (cell * (grow - 1)) / 2, y - (cell * (grow - 1)) / 2, cell * grow);
+      } else this.stamp(kind, x, y, cell);
+    }
+
+    const held = view.slot >= 0 ? s.tray[view.slot] : null;
+    const heldShape = held ? SHAPES[held.shape]! : null;
+
+    // where the patch in hand would go: its cells, lighter, and the beds it would complete, lit
+    if (heldShape && view.gx >= 0) {
+      if (view.planting) this.patch(heldShape, plotX + view.gx * cell, plotY + view.gy * cell, cell);
+      else {
+        ctx.globalAlpha = view.fits ? 0.5 : 0.28;
+        this.patch(heldShape, plotX + view.gx * cell, plotY + view.gy * cell, cell);
+        ctx.globalAlpha = 1;
+        if (view.fits && !view.carried) {
+          // where it lands, ringed in the brand's colour: the patch carried by a pointer lies over its own place and
+          // says it, but one taken by the keys or a tap shows only this
+          ctx.strokeStyle = pal.ring;
+          ctx.lineWidth = Math.max(2, cell * 0.07);
+          ctx.beginPath();
+          const inset = cell * 0.06;
+          for (let i = 0; i < heldShape.cells.length; i++) { const c = heldShape.cells[i]!; ctx.roundRect(plotX + (view.gx + c[0]) * cell + inset, plotY + (view.gy + c[1]) * cell + inset, cell - inset * 2, cell - inset * 2, cell * 0.2); }
+          ctx.stroke();
+        } else if (!view.fits) {
+          // the keys can move a patch over ground it cannot take: its outline says so
+          ctx.strokeStyle = pal.blocked;
+          ctx.lineWidth = Math.max(2, cell * 0.07);
+          ctx.beginPath();
+          const inset = cell * 0.1;
+          for (let i = 0; i < heldShape.cells.length; i++) { const c = heldShape.cells[i]!; ctx.roundRect(plotX + (view.gx + c[0]) * cell + inset, plotY + (view.gy + c[1]) * cell + inset, cell - inset * 2, cell - inset * 2, cell * 0.18); }
+          ctx.stroke();
+        }
+      }
+      if (view.lit && view.fits) {
+        ctx.fillStyle = pal.lit;
+        const rows = view.lit & FULL;
+        const cols = view.lit >> N;
+        ctx.beginPath();
+        for (let i = 0; i < N; i++) {
+          if (rows & (1 << i)) ctx.roundRect(plotX, plotY + i * cell, cell * N, cell, cell * 0.24);
+          if (cols & (1 << i)) ctx.roundRect(plotX + i * cell, plotY, cell, cell * N, cell * 0.24);
+        }
+        ctx.fill();
+      }
+    }
+
+    // beds in bloom: the cell's slab with a flower opening on it, then both shrinking away
+    if (this.flower) for (const b of this.blooms) {
+      if (!b.on) continue;
+      const t = (now - b.from) / BLOOM_MS;
+      if (t >= 1) { b.on = false; continue; }
+      const x = plotX + b.x * cell;
+      const y = plotY + b.y * cell;
+      if (t < 0) { this.stamp(b.cell, x, y, cell); continue; }
+      const open = easeOutBack(clamp01(t / 0.4));
+      const gone = t < 0.45 ? 0 : (t - 0.45) / 0.55;
+      const k = 1 - gone * gone;
+      ctx.globalAlpha = k;
+      const size = cell * (0.4 + 0.6 * k);
+      this.stamp(b.cell, x + (cell - size) / 2, y + (cell - size) / 2, size);
+      const fs = cell * open * (0.5 + 0.5 * k);
+      ctx.drawImage(this.flower, x + (cell - fs) / 2, y + (cell - fs) / 2 - gone * cell * 0.2, fs, fs);
+      ctx.globalAlpha = 1;
+    }
+
+    // the tray: its three places, each with its patch (dim when it fits nowhere), the one in hand marked
+    const stuck = s.status === 'lost';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    for (let i = 0; i < l.slots.length; i++) {
+      const box = l.slots[i]!;
+      const r = Math.min(box.w, box.h) * 0.14;
+      ctx.fillStyle = pal.slot;
+      ctx.beginPath(); ctx.roundRect(box.x, box.y, box.w, box.h, r); ctx.fill();
+      const patch = s.tray[i];
+      if (view.keys && patch) {
+        ctx.fillStyle = pal.hint;
+        ctx.font = this.hintFont;
+        ctx.fillText(i === 0 ? '1' : i === 1 ? '2' : '3', box.x + r * 0.7, box.y + r * 0.55);
+      }
+      if (!patch) continue;
+      const inHand = view.slot === i;
+      if (inHand && (view.carried || view.planting)) continue;
+      const glide = this.glides[i]!;
+      if (glide.on) continue;
+      const shape = SHAPES[patch.shape]!;
+      let size = trayCellFor(l, shape) * (inHand ? 1.14 : 1);
+      const age = now - this.dealtAt[i]!;
+      if (age < 0) continue;
+      if (age < DEAL_MS) { const t = age / DEAL_MS; size *= 0.5 + 0.5 * easeOutBack(t); ctx.globalAlpha = clamp01(t * 3); }
+      if (inHand) {
+        ctx.strokeStyle = pal.ring;
+        ctx.lineWidth = Math.max(3, Math.min(6, l.trayCell * 0.12));
+        const m = ctx.lineWidth / 2;
+        ctx.beginPath(); ctx.roundRect(box.x + m, box.y + m, box.w - m * 2, box.h - m * 2, r); ctx.stroke();
+      } else if (stuck || !this.fitsAnywhere(s, shape)) ctx.globalAlpha *= 0.38;
+      this.patch(shape, box.x + (box.w - shape.w * size) / 2, box.y + (box.h - shape.h * size) / 2, size);
+      ctx.globalAlpha = 1;
+    }
+
+    // patches gliding back to the tray
+    for (const g of this.glides) {
+      if (!g.on) continue;
+      const t = (now - g.from) / GLIDE_MS;
+      const patch = s.tray[g.slot];
+      if (t >= 1 || !patch || patch.shape !== g.shape) { g.on = false; this.dirty = true; continue; }
+      const shape = SHAPES[g.shape]!;
+      const box = l.slots[g.slot]!;
+      const k = easeOut(clamp01(t));
+      const small = trayCellFor(l, shape);
+      const size = g.scale + (small - g.scale) * k;
+      const tx = box.x + (box.w - shape.w * small) / 2;
+      const ty = box.y + (box.h - shape.h * small) / 2;
+      this.patch(shape, g.x + (tx - g.x) * k, g.y + (ty - g.y) * k, size);
+    }
+
+    // the patch in hand, over everything
+    if (heldShape && view.carried && !view.planting) {
+      this.carriedAt(view, heldShape, now, this.at);
+      this.patch(heldShape, this.at.x, this.at.y, this.at.scale);
+    }
+
+    // petals
+    ctx.fillStyle = pal.petal;
+    for (const p of this.petals) {
+      if (!p.on) continue;
+      p.life -= dt * 1000;
+      if (p.life <= 0) { p.on = false; continue; }
+      if (p.life > p.max) continue;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 4.5 * dt;
+      const k = p.life / p.max;
+      ctx.globalAlpha = Math.min(1, k * 2);
+      ctx.beginPath(); ctx.arc(plotX + p.x * cell, plotY + p.y * cell, Math.max(1.5, p.size * cell * (0.6 + 0.4 * k)), 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // the points that rise from a pick
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.font = this.pointsFont;
+    for (const p of this.popups) {
+      if (!p.on) continue;
+      const age = (now - p.born) / POPUP_MS;
+      if (age >= 1) { p.on = false; continue; }
+      if (age < 0) continue;
+      // one font for all of them: a larger or a growing number is the same text drawn through a scale
+      const k = (p.big ? 1.25 : 1) * (this.reducedMotion ? 1 : 0.7 + 0.3 * easeOutBack(clamp01(age * 4)));
+      const size = this.pointsSize * k;
+      ctx.globalAlpha = clamp01((1 - age) * 2.4);
+      const x = Math.max(slab.x + size, Math.min(slab.x + slab.w - size, plotX + p.x * cell));
+      const y = plotY + p.y * cell - (this.reducedMotion ? 0 : age * cell * 0.8);
+      ctx.setTransform(this.dpr * k, 0, 0, this.dpr * k, x * this.dpr, y * this.dpr);
+      ctx.lineWidth = Math.max(4, this.pointsSize * 0.28);
+      ctx.strokeStyle = pal.pointsEdge;
+      ctx.strokeText(p.text, 0, 0);
+      ctx.fillStyle = pal.points;
+      ctx.fillText(p.text, 0, 0);
+    }
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+
+  /** Whether `shape` fits anywhere on the plot (read from the bits: a few ANDs, nothing built). */
+  private fitsAnywhere(s: GameState, shape: Shape): boolean {
+    const rows = s.rows;
+    for (let y = 0; y + shape.h <= N; y++) for (let x = 0; x + shape.w <= N; x++) {
+      let ok = true;
+      for (let j = 0; j < shape.h; j++) if (rows[y + j]! & (shape.rows[j]! << x)) { ok = false; break; }
+      if (ok) return true;
+    }
+    return false;
+  }
+}

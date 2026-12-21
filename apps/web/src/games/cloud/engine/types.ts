@@ -179,6 +179,8 @@ export interface GameState {
   powerFrom: Record<PowerKind, number>;
   /** Nothing can hit him until then (after a shield breaks). */
   safeUntilMs: number;
+  /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
+  spare: number;
 }
 
 export type CloudEvent =
@@ -188,7 +190,8 @@ export type CloudEvent =
   | { type: 'gate'; x: number; y: number; points: number }
   | { type: 'puff'; x: number; y: number }
   | { type: 'grass'; x: number; y: number }
-  | { type: 'shieldBreak'; x: number; y: number }
+  /** A shield broke, or (`spare`) one more chance forgave the crash (D-174). */
+  | { type: 'shieldBreak'; x: number; y: number; spare?: boolean }
   | { type: 'comboEnd' }
   | { type: 'crash'; cause: CrashCause; x: number; y: number }
   | { type: 'win' }

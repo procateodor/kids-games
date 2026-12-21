@@ -1,7 +1,8 @@
 /** The numbers of the gamification layer, in one place so balancing is one edit. */
 
 export const STORAGE_KEY = 'poiana.gamification.v1';
-export const STORAGE_VERSION = 1;
+/** 2 since D-174 (the boosts bought for a game's next endless run); a record of version 1 loads as it was, with none bought. */
+export const STORAGE_VERSION = 2;
 
 /** Daily goal choices (XP per day). */
 export const DAILY_GOALS = [10, 20, 30, 50] as const;
@@ -30,6 +31,39 @@ export const STREAK_FREEZE_COST = 200;
 export const LEAGUE_PROMOTION_GEMS = 50;
 /** Gems for reaching tier 1, 2, 3, 4… of an achievement (the last value repeats). */
 export const ACHIEVEMENT_TIER_GEMS = [10, 20, 40, 80] as const;
+
+/**
+ * Boosts (D-174): a help bought with gems for one endless run of one game, used up when that run starts. Every kind a
+ * game may offer, with its price. A day's three quest chests hold 30 to 90 gems, so a child who opens one or two a day
+ * buys a small boost (40) every day or two, and the larger ones (60, 80) after two or three days: something to save
+ * for, never something to buy every run. Gems are never sold for money, and none of this may change that.
+ */
+export const BOOST_PRICES = {
+  /** A power-up of the game's own, running from the first step for its usual time. */
+  shield: 60,
+  magnet: 40,
+  slow: 40,
+  double: 60,
+  /** The first crash of the run is forgiven, as a shield would forgive it (a life more where the game counts lives). */
+  chance: 80,
+  /** Pairs: every card shown for a moment at the start of each of the first boards. */
+  peek: 40,
+  /** More time on the clock (Pairs) or on the first puzzles' clocks (Baskets). */
+  time: 60,
+  /** Pairs, calm: two more mistakes before the run ends. */
+  mistakes: 60,
+  /** Baskets: more moves on each of the first puzzles. */
+  moves: 60,
+  /** Baskets: more hints on each of the first puzzles. */
+  hints: 40,
+  /** Patches: a single seedling offered the first time nothing fits. */
+  seedling: 60,
+  /** Patches: the fullest row cleared the first time nothing fits. */
+  clearing: 80,
+} as const;
+export type BoostKind = keyof typeof BOOST_PRICES;
+export const BOOST_KINDS = Object.keys(BOOST_PRICES) as BoostKind[];
+export const isBoostKind = (k: unknown): k is BoostKind => (BOOST_KINDS as readonly unknown[]).includes(k);
 
 /** Quests. */
 export const QUESTS_PER_DAY = 3;

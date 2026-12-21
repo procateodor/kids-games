@@ -37,45 +37,87 @@ test('the hub shows Snake as a card that opens its page, with the progress and t
   await expect(page.getByRole('heading', { name: 'Jocuri', exact: true })).toBeVisible();
 });
 
-test('the filters narrow the games, live in the address, and an empty choice offers to clear them', async ({ page }) => {
+test('the filters narrow the games, live in the address, and an empty choice offers to clear them; favourites and the order', async ({ page }) => {
   await page.goto('/jocuri/');
   const list = page.getByRole('list', { name: 'Toate jocurile' });
-  await page.getByRole('radiogroup', { name: 'Vârstă' }).getByRole('radio', { name: '3–6 ani' }).click();
-  await expect(page).toHaveURL(/varsta=3-6/);
-  await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeVisible();
-  // the bear's game is for the older children: not among these
-  await expect(list.getByRole('heading', { name: 'Bolidul' })).toHaveCount(0);
-  // „Filtre” opens a drawer: the domain, the progress and the way to play, each a group of tick boxes; its key says how many games are left
-  await page.getByRole('button', { name: 'Filtre 1' }).click();
+  // one row (D-168): the favourites key, the order and „Filtre”; the drawer holds the ages, the progress, the domain and the way to play
+  await expect(page.getByText('10 jocuri', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Filtre', exact: true }).click();
   const drawer = page.getByRole('dialog', { name: 'Filtre' });
+  const ages = drawer.getByRole('group', { name: 'Vârstă' });
+  await ages.getByRole('checkbox', { name: '3–6 ani' }).click();
+  await expect(page).toHaveURL(/varsta=3-6/);
+  // the bear's game is for the older children: not among these; the drawer's key says how many games are left
+  await expect(list.getByRole('heading', { name: 'Bolidul' })).toHaveCount(0);
+  await expect(drawer.getByRole('button', { name: 'Arată 7 jocuri' })).toBeVisible();
+  // several ages at once: both bands bring every game back
+  await ages.getByRole('checkbox', { name: '7–10 ani' }).click();
+  await expect(page).toHaveURL(/varsta=3-6(,|%2C)7-10/);
+  await expect(drawer.getByRole('button', { name: 'Arată 10 jocuri' })).toBeVisible();
+  await ages.getByRole('checkbox', { name: '7–10 ani' }).click();
   await drawer.getByRole('group', { name: 'Progres' }).getByRole('checkbox', { name: 'Neîncepute' }).click();
   await expect(page).toHaveURL(/stare=neinceput/);
-  await expect(drawer.getByRole('button', { name: 'Arată 5 jocuri' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Arată 7 jocuri' })).toBeVisible();
   const domain = drawer.getByRole('group', { name: 'Domeniu' });
   await domain.getByRole('checkbox', { name: 'Matematică' }).click();
   await expect(page).toHaveURL(/domeniu=matematica/);
   await expect(drawer.getByRole('button', { name: 'Arată 0 jocuri' })).toBeVisible();
-  // several of one group at once: maths or logic brings the games (all three are logic games) back
+  // several of one group at once: maths or logic brings the games (all are logic games) back
   await domain.getByRole('checkbox', { name: 'Logică' }).click();
   await expect(page).toHaveURL(/domeniu=logica(,|%2C)matematica/);
-  await expect(drawer.getByRole('button', { name: 'Arată 5 jocuri' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Arată 7 jocuri' })).toBeVisible();
   await domain.getByRole('checkbox', { name: 'Logică' }).click();
   await expect(drawer.getByRole('button', { name: 'Arată 0 jocuri' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await drawer.getByRole('button', { name: 'Arată 0 jocuri' }).click();
   await expect(drawer).toBeHidden();
-  // the badge counts every filter on (the age, the progress, the domain)
+  // the badge counts every filter on (the age, the progress, the domain); the row says how many games are left
   await expect(page.getByRole('button', { name: 'Filtre 3' })).toBeVisible();
+  await expect(page.getByText('0 din 10 jocuri')).toBeVisible();
   await expect(list.getByRole('heading', { name: 'Încă nu avem un joc aici' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await list.getByRole('button', { name: 'Șterge filtrele' }).click();
   await expect(page).toHaveURL(/\/jocuri\/$/);
   await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeVisible();
-  // „Șterge tot” at the drawer's top clears every filter too
-  await page.getByRole('radiogroup', { name: 'Vârstă' }).getByRole('radio', { name: '7–10 ani' }).click();
+  // „Șterge tot” in the drawer clears its filters too; a link from before D-168, with one age, still reads
+  await page.goto('/jocuri/?varsta=3-6');
+  await expect(list.getByRole('heading', { name: 'Bolidul' })).toHaveCount(0);
+  await expect(page.getByText('7 din 10 jocuri')).toBeVisible();
   await page.getByRole('button', { name: 'Filtre 1' }).click();
+  await expect(drawer.getByRole('group', { name: 'Vârstă' }).getByRole('checkbox', { name: '3–6 ani' })).toBeChecked();
   await drawer.getByRole('button', { name: 'Șterge tot' }).click();
   await expect(page).toHaveURL(/\/jocuri\/$/);
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+
+  // the favourites (D-168): none yet, so the favourites key shows an empty list with the way back
+  const favouritesKey = page.getByRole('button', { name: 'Doar jocurile favorite' });
+  await favouritesKey.click();
+  await expect(page).toHaveURL(/favorite=1/);
+  await expect(list.getByRole('heading', { name: 'Încă nu ai jocuri favorite' })).toBeVisible();
+  await list.getByRole('button', { name: 'Arată toate jocurile' }).click();
+  await expect(page).toHaveURL(/\/jocuri\/$/);
+  // a card's heart is a toggle; with the favourites key on only that game is left
+  const heart = list.getByRole('button', { name: 'Favorit: Racheta' });
+  await heart.click();
+  await expect(heart).toHaveAttribute('aria-pressed', 'true');
+  await favouritesKey.click();
+  await expect(list.getByRole('heading', { name: 'Racheta' })).toBeVisible();
+  await expect(list.getByRole('heading', { name: 'Șarpele' })).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
+  await favouritesKey.click();
+
+  // the order: by progress unless another is picked; the pick lives in the address and is remembered on the device
+  await page.getByRole('button', { name: 'Ordine: Progres' }).click();
+  const order = page.getByRole('dialog', { name: 'Ordinea jocurilor' });
+  expect(await axe(page)).toEqual([]);
+  await order.getByRole('radio', { name: 'Alfabetic' }).click();
+  await expect(order).toBeHidden();
+  await expect(page).toHaveURL(/ordine=alfabetic/);
+  await expect(list.getByRole('heading', { level: 2 }).first()).toHaveText('Autostrada');
+  await page.goto('/jocuri/');
+  await expect(page.getByRole('button', { name: 'Ordine: A–Z' })).toBeVisible();
+  await expect(list.getByRole('heading', { level: 2 }).first()).toHaveText('Autostrada');
 });
 
 test('the bar’s search opens the palette on every page, finds a game without its diacritics and goes to it', async ({ page }) => {
@@ -334,3 +376,31 @@ test('the Little Cloud opens from the hub, shows its skies and endless, and the 
   await goInApp(page, '/jocuri/bolidul/');
   await expect(page.getByText('0/24')).toBeVisible();
 });
+
+// The four games of D-163 to D-166: each opens from the hub, shows its path, and its autopilot finishes the first level.
+for (const g of [
+  { slug: 'perechile', title: 'Perechile' },
+  { slug: 'peticele', title: 'Peticele' },
+  { slug: 'cosurile', title: 'Coșurile' },
+  { slug: 'goana', title: 'Goana' },
+]) {
+  test(`${g.title} opens from the hub, shows its levels, and the autopilot finishes the first one`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the autopilot plays a whole level: once is enough');
+    test.setTimeout(150_000);
+    await page.goto('/jocuri/');
+    await page.getByRole('list', { name: 'Toate jocurile' }).getByRole('link', { name: `Începe ${g.title}` }).click();
+    await expect(page).toHaveURL(new RegExp(`/jocuri/${g.slug}/?$`));
+    await expect(page.getByRole('heading', { name: g.title, level: 1 })).toBeVisible();
+    await expect(page.getByText('0/24')).toBeVisible();
+    await expect(page.locator('[data-slot="unit-divider"]')).toHaveCount(3);
+    expect(await axe(page)).toEqual([]);
+    await goInApp(page, `/joaca/${g.slug}/nivel/u1-1?bot=1`);
+    const start = page.getByRole('button', { name: 'Start', exact: true });
+    await expect(start).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    await start.click();
+    await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
+    await goInApp(page, `/jocuri/${g.slug}/`);
+    await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
+  });
+}

@@ -3,7 +3,7 @@
  * is right even before the store has been synced (hearts back, a new day, a new week).
  */
 import { achievementViews, type AchievementView } from './achievements';
-import { HEART_REFILL_COST, MAX_HEARTS, MAX_STREAK_FREEZES, STREAK_FREEZE_COST } from './constants';
+import { BOOST_PRICES, HEART_REFILL_COST, MAX_HEARTS, MAX_STREAK_FREEZES, STREAK_FREEZE_COST, isBoostKind, type BoostKind } from './constants';
 import { normalize } from './engine';
 import { fullHeartsAt, nextHeartAt } from './hearts';
 import { LEAGUE_TIERS, standings, weekXp, type LeagueRow, type LeagueTier } from './league';
@@ -117,3 +117,31 @@ export function selectGameTotals(data: GamificationData, gameId: string): { done
 /** Whether an adventure level can be started now: open, and at least one heart. */
 export const selectCanPlayLevel = (data: GamificationData, gameId: string, units: readonly UnitLayout[], levelId: string, now: Clock): boolean =>
   selectLevelStatus(data, gameId, units, levelId) !== 'locked' && !selectHearts(data, now).adventureLocked;
+
+/** The boosts bought for the next endless run of a game (D-174), in the order they were bought. */
+const NO_BOOSTS: readonly BoostKind[] = Object.freeze([]);
+export const selectBoosts = (data: GamificationData, gameId: string): readonly BoostKind[] => data.boosts[gameId] ?? NO_BOOSTS;
+
+export interface BoostItemView {
+  kind: BoostKind;
+  price: number;
+  /** Bought, waiting for the run to start. */
+  ready: boolean;
+  /** Not bought yet, and the gems are there. */
+  canBuy: boolean;
+  /** Gems still missing (0 when it is ready or can be bought). */
+  short: number;
+}
+export interface BoostShopView { gems: number; items: BoostItemView[] }
+
+/** The shop on a game's endless start panel: the gems, and each boost the run offers with its price and state. */
+export function selectBoostShop(data: GamificationData, gameId: string, offered: readonly string[], now: Clock): BoostShopView {
+  const d = at(data, now);
+  const ready = d.boosts[gameId] ?? [];
+  const items = offered.filter(isBoostKind).map((kind): BoostItemView => {
+    const price = BOOST_PRICES[kind];
+    const isReady = ready.includes(kind);
+    return { kind, price, ready: isReady, canBuy: !isReady && d.gems >= price, short: isReady ? 0 : Math.max(0, price - d.gems) };
+  });
+  return { gems: d.gems, items };
+}

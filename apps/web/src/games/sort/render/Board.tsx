@@ -1,0 +1,188 @@
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
+import { motion } from 'motion/react';
+import { Check } from 'lucide-react';
+import { Character, cn } from '@poiana/ui';
+import { FRIEND_OF, type Move } from '../engine/types';
+import type { SortStrings } from '../strings';
+import type { Layout } from './layout';
+import { KIND_COLOR, Treat, Wrapped } from './things';
+import type { BoardView } from './view';
+
+/*
+ * The Baskets' board (D-166), in DOM. Every basket is a real button: it says in words what it holds from the top
+ * down, takes a press from a finger, the mouse or the keyboard, and is as wide as its column and as tall as the basket
+ * with the room over it, so a child's finger has all of it to land on. The things are small drawings laid over the
+ * baskets; React puts them in the page, and the view (view.ts) moves them, by `transform` only. A friend stands behind
+ * the basket that has become theirs.
+ */
+
+/** What the board draws of a puzzle. A new object after every change; nothing in it changes between two changes. */
+export interface BoardSnap {
+  puzzle: number;
+  /** The baskets from the bottom up, as things' numbers. */
+  baskets: number[][];
+  kindOf: number[];
+  hidden: number[];
+  held: number | null;
+  /** How many of the held basket's top things are lifted. */
+  lifted: number;
+  done: boolean[];
+  hint: Move | null;
+}
+
+export interface BoardProps {
+  t: SortStrings;
+  snap: BoardSnap;
+  layout: Layout | null;
+  view: BoardView;
+  still: boolean;
+  /** The basket the keyboard is on, and whether to show it (only once the keys have been used). */
+  cursor: number;
+  keys: boolean;
+  /** A press was refused at this basket (`n` rises with every refusal). */
+  denied: { basket: number; n: number } | null;
+  /** A basket's friend was greeted (`n` rises). */
+  cheer: { basket: number; n: number } | null;
+  /** The basket done a moment ago: its friend celebrates. */
+  fresh: number | null;
+  /** Every basket is done: all the friends celebrate. */
+  party: boolean;
+  /** The baskets take presses (the game is being played). */
+  live: boolean;
+  keyRef(basket: number, el: HTMLButtonElement | null): void;
+  onDown(basket: number, e: PointerEvent<HTMLButtonElement>): void;
+  onMove(e: PointerEvent<HTMLButtonElement>): void;
+  onUp(e: PointerEvent<HTMLButtonElement>): void;
+  onCancel(e: PointerEvent<HTMLButtonElement>): void;
+  /** A press that came with no pointer and no key of ours: a screen reader's. */
+  onAct(basket: number): void;
+  /** A basket took the focus. */
+  onFocusBasket(basket: number, e: FocusEvent<HTMLButtonElement>): void;
+}
+
+/** A basket's straw, its edge and the darker lip under it: light, and the night theme's. */
+const STRAW = '[--straw:#f7e6c8] [--straw-edge:#dcb682] [--straw-lip:#b98d55] dark:[--straw:#3b3226] dark:[--straw-edge:#8a6c45] dark:[--straw-lip:#221b13]';
+
+/**
+ * The two small animations of the board that are not a thing's way: a thing coming into sight (dealt, or out from under
+ * the cloth) grows into its place, and a basket that refused a press has a red edge that fades. They are the game's
+ * own, so they are declared here and not in the app's stylesheet.
+ */
+const KEYFRAMES = '@keyframes cos-treat-in{from{scale:.5;opacity:.2}}@keyframes cos-basket-no{from{border-color:var(--color-red-500)}}';
+
+/** Where the weave's bands cross a basket's body, from its top. */
+const WEAVE = ['14%', '34%', '54%', '74%'];
+
+/** One thing: its box, and its drawing (the napkin while it is hidden). The view moves it. */
+const Piece = memo(function Piece({ id, kind, hidden, size, view, still }: { id: number; kind: number; hidden: boolean; size: number; view: BoardView; still: boolean }) {
+  const ref = useCallback((el: HTMLDivElement | null) => view.attach(id, el), [view, id]);
+  return (
+    <div ref={ref} data-thing={hidden ? 'hidden' : kind} className="pointer-events-none absolute top-0 left-0 will-change-transform" style={{ width: size, height: size, transformOrigin: '50% 88%' }}>
+      {hidden ? <Wrapped className="size-full p-[5%]" /> : <Treat kind={kind} className={cn('size-full p-[5%]', !still && 'animate-[cos-treat-in_200ms_ease-out]')} />}
+    </div>
+  );
+});
+
+export function Board({ t, snap, layout, view, still, cursor, keys, denied, cheer, fresh, party, live, keyRef, onDown, onMove, onUp, onCancel, onAct, onFocusBasket }: BoardProps) {
+  const arts = useRef<Array<HTMLSpanElement | null>>([]);
+
+  // after every draw of React's, every thing is where the puzzle says (a thing already on its way is left on it)
+  useLayoutEffect(() => {
+    view.sync({ baskets: snap.baskets, held: snap.held, lifted: snap.lifted }, null);
+  }, [view, snap, layout]);
+
+  // a refused press: the basket shakes its head (with reduced motion its edge only turns red for a moment, in CSS)
+  useEffect(() => {
+    if (!denied || still) return;
+    const el = arts.current[denied.basket];
+    if (!el || typeof el.animate !== 'function') return;
+    el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(0)' }], { duration: 280, easing: 'ease-out' });
+  }, [denied, still]);
+
+  if (!layout) return null;
+  const { cell, basketW, basketH, headroom, reach } = layout;
+
+  const label = (i: number): string => {
+    const things = snap.baskets[i]!;
+    const n = i + 1;
+    if (!things.length) return t.basket.empty(n);
+    const kind = snap.kindOf[things[0]!]!;
+    if (snap.done[i]) return t.basket.done(n, t.kind(kind, things.length), t.friend(kind));
+    const hidden = snap.hidden[i]!;
+    const top = things.slice(hidden).reverse().map((id) => t.kindName(snap.kindOf[id]!));
+    return `${snap.held === i ? `${t.basket.lifted} ` : ''}${t.basket.holds(n, top, hidden)}`;
+  };
+
+  // (Space on a focused key presses it when the key comes up: our own key handler has acted already)
+  const keyUp = (e: KeyboardEvent<HTMLButtonElement>) => { if (e.key === ' ') e.preventDefault(); };
+  const click = (i: number) => (e: MouseEvent<HTMLButtonElement>) => { if (e.detail === 0) onAct(i); };
+  const friendSize = Math.round(Math.min(basketW * 1.02, headroom * 1.08));
+
+  return (
+    <div data-board role="group" aria-label={t.basket.board} className={cn('absolute inset-0', STRAW)}>
+      <style>{KEYFRAMES}</style>
+      {/* the friends first: each stands behind the rim of the basket that is theirs */}
+      {snap.baskets.map((things, i) => {
+        if (!snap.done[i]) return null;
+        const b = layout.baskets[i]!;
+        const kind = snap.kindOf[things[0]!]!;
+        const glad = party || fresh === i;
+        return (
+          <motion.div key={`${snap.puzzle}-${i}`} data-friend={FRIEND_OF[kind]} className="pointer-events-none absolute"
+            style={{ left: b.x + (basketW - friendSize) / 2, top: b.y - friendSize * 0.86, width: friendSize, height: friendSize, transformOrigin: '50% 100%' }}
+            initial={still ? { opacity: 0 } : { scale: 0, y: friendSize * 0.4 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 420, damping: 19 }}>
+            <Character who={FRIEND_OF[kind]!} pose={glad ? 'celebrate' : 'cheer'} size={friendSize} motion={glad && !still} shadow={false}
+              react={cheer?.basket === i ? cheer.n : 0} />
+          </motion.div>
+        );
+      })}
+
+      {snap.baskets.map((things, i) => {
+        const b = layout.baskets[i]!;
+        const done = snap.done[i]!;
+        const kind = done ? snap.kindOf[things[0]!]! : -1;
+        const bad = denied?.basket === i;
+        const hinted = snap.hint ? (snap.hint.from === i ? 1 : snap.hint.to === i ? 2 : 0) : 0;
+        const paint = (done ? { '--straw-edge': KIND_COLOR[kind], '--straw-lip': KIND_COLOR[kind] } : {}) as CSSProperties;
+        return (
+          <button key={i} type="button" ref={(el) => keyRef(i, el)} data-basket={i} data-done={done || undefined} data-held={snap.held === i || undefined}
+            aria-label={label(i)} aria-pressed={snap.held === i} tabIndex={i === cursor ? 0 : -1} aria-disabled={!live || undefined}
+            className="absolute touch-none rounded-3xl"
+            style={{ left: b.x - reach, top: b.y - headroom, width: basketW + 2 * reach, height: headroom + basketH + cell * 0.12 }}
+            onPointerDown={(e) => onDown(i, e)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
+            onClick={click(i)} onKeyUp={keyUp} onFocus={(e) => onFocusBasket(i, e)} onContextMenu={(e) => e.preventDefault()}>
+            <span ref={(el) => { arts.current[i] = el; }} className="absolute block" style={{ left: reach, top: headroom, width: basketW, height: basketH, ...paint }}>
+              {/* the basket: its back, its woven foot and the rim over them, with the darker lip under the whole */}
+              <span key={bad ? `bad-${denied.n}` : 'ok'} className={cn('absolute inset-x-0 top-[3%] bottom-0 overflow-hidden rounded-t-[16%] rounded-b-[30%] border-[3px] border-(--straw-edge) bg-(--straw) shadow-[0_5px_0_var(--straw-lip)]',
+                bad && 'animate-[cos-basket-no_560ms_ease-out]')}>
+                {/* the weave: flat bands of the darker straw across the body, so it reads as a basket and not a jar */}
+                {WEAVE.map((top) => <span key={top} className="absolute inset-x-0 h-[4.5%] bg-(--straw-edge) opacity-35" style={{ top }} />)}
+                <span className="absolute inset-x-0 bottom-0 h-[15%] bg-(--straw-edge) opacity-55" />
+                <span className="absolute inset-x-0 bottom-[15%] h-[3px] bg-(--straw-edge)" />
+              </span>
+              <span className="absolute -inset-x-[5%] top-0 h-[6.5%] min-h-3 rounded-full bg-(--straw-edge) shadow-[0_3px_0_var(--straw-lip)]" />
+              {done && (
+                <span className="absolute -top-[2%] -right-[9%] grid aspect-square w-[34%] max-w-8 place-items-center rounded-full border-[3px] border-(--straw-edge) bg-card text-heading [&_svg]:size-[64%] [&_svg]:stroke-[4]">
+                  <Check aria-hidden />
+                </span>
+              )}
+              {/* a hint: this basket first, that one second */}
+              {hinted > 0 && (
+                <span data-hint={hinted} className={cn('absolute -inset-[5px] rounded-[22%] border-4 border-dashed border-gold-500', !still && 'animate-pulse')}>
+                  <span className="absolute -top-3 left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full bg-gold-500 text-small font-black text-gold-800">{hinted}</span>
+                </span>
+              )}
+              {/* where the keyboard is */}
+              {keys && cursor === i && <span data-cursor className="absolute inset-x-[14%] -bottom-[11px] h-[5px] rounded-full bg-brand-600 dark:bg-brand-300" />}
+            </span>
+          </button>
+        );
+      })}
+
+      {snap.baskets.map((things, b) => things.map((id, slot) => (
+        <Piece key={`${snap.puzzle}-${id}`} id={id} kind={snap.kindOf[id]!} hidden={slot < snap.hidden[b]!} size={cell} view={view} still={still} />
+      )))}
+    </div>
+  );
+}

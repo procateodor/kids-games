@@ -4,6 +4,7 @@ import { drawPowerToken } from '../../kit/token';
 import { GATE_LEN, NORI_R, SKY, STEP_MS, powerLeft, powerOn, openingAt } from '../engine/game';
 import type { CloudEvent, GameConfig, GameState, Gate, Item, Storm } from '../engine/types';
 import type { Palette } from './palette';
+import { Trail } from '../../kit/trail';
 
 /**
  * The Little Cloud's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -15,7 +16,16 @@ import type { Palette } from './palette';
 
 const TAU = Math.PI * 2;
 const MAX_PARTICLES = 90;
-const MAX_POPUPS = 10;
+const MAX_POPUPS = 4;
+/**
+ * The points for what is gathered (D-170): behind the cloud and a little above it, drifting back and up, away from
+ * what comes, so they never cover the cloud or the way ahead. A run gathered close together is one number that grows
+ * (+10, +20 …) rather than a stack, and each is gone soon.
+ */
+const POP_MS = 650;
+const POP_MERGE_MS = 450;
+/** Cells: from the cloud's middle to the number's near side, how far above its middle it is made, how far it drifts back and up. */
+const POP = { gap: 0.62, lift: 0.35, drift: 0.6, up: 0.3 } as const;
 /**
  * The least the board shows along the sky, in cells (a board taller than wide, a phone held upright, shows less, so
  * its sky is not a small band over a field of grass), and where along that Nori sits (a share of it).
@@ -23,10 +33,12 @@ const MAX_POPUPS = 10;
 const AHEAD = { wide: 8.5, tall: 6.4 } as const;
 const AT = 0.24;
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
 interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
-interface Popup { on: boolean; x: number; y: number; text: string; color: string; born: number; big: boolean }
+/** A number behind the cloud: its height is where it was made; along the course it keeps its place from the cloud. */
+interface Popup { on: boolean; y: number; value: number; text: string; color: string; born: number; big: boolean }
 
 /** A whole number scrambled into [0, 1): the far clouds and the grass's flowers come from their place along the sky. */
 function noise(n: number): number {
@@ -36,6 +48,9 @@ function noise(n: number): number {
 }
 
 export class CloudRenderer {
+  /** Where the things were at the step before (kit/trail.ts, D-175), and how far between the two steps this frame is. */
+  private readonly trail = new Trail();
+  private share = 1;
   reducedMotion = false;
   /** One cell of sky in CSS pixels. */
   cell = 40;
@@ -49,7 +64,10 @@ export class CloudRenderer {
   /** Where Nori sits from the left edge, in cells. */
   private at = 2;
   private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '' }));
-  private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, x: 0, y: 0, text: '', color: '', born: 0, big: false }));
+  private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, y: 0, value: 0, text: '', color: '', born: 0, big: false }));
+  /** The numbers' font at their base size (made only when the size or the font changes, not every frame). */
+  private popFont = '';
+  private popSize = 0;
   private shake = 0;
   private lastNow = 0;
   private bumpAt = -1e9;
@@ -69,7 +87,7 @@ export class CloudRenderer {
 
   setPalette(p: Palette, font?: string) {
     this.pal = p;
-    if (font) this.font = font;
+    if (font && font !== this.font) { this.font = font; this.popSize = 0; }
   }
 
   setConfig(cfg: GameConfig) {
@@ -112,21 +130,72 @@ export class CloudRenderer {
   private sx(x: number) { return this.cell * this.at + (x - this.cam) * this.cell; }
   private sy(y: number) { return y * this.cell; }
 
-  private burst(x: number, y: number, color: string, count: number, speed: number, size: number) {
+  /** Sparks from a place; unless `all` (a crash, the finish) none fly on ahead, so they never hide what comes (D-170). */
+  private burst(x: number, y: number, color: string, count: number, speed: number, size: number, all = false) {
     if (this.reducedMotion) count = Math.ceil(count / 3);
     for (const p of this.particles) {
       if (count <= 0) break;
       if (p.on) continue;
       const a = this.rand() * TAU;
       const v = speed * (0.4 + this.rand() * 0.6);
-      p.on = true; p.x = x - this.cam; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v;
+      const ahead = Math.cos(a) * v;
+      p.on = true; p.x = x - this.cam; p.y = y; p.vx = all || ahead < 0 ? ahead : -ahead * 0.6; p.vy = Math.sin(a) * v;
       p.max = p.life = 350 + this.rand() * 300; p.size = size * (0.6 + this.rand() * 0.7); p.color = color;
       count--;
     }
   }
-  private popup(x: number, y: number, text: string, color: string, now: number, big = false) {
-    const slot = this.popups.find((p) => !p.on) ?? this.popups.reduce((a, b) => (a.born < b.born ? a : b));
-    slot.on = true; slot.x = x - this.cam; slot.y = y; slot.text = text; slot.color = color; slot.born = now; slot.big = big;
+  /** Points beside the cloud whose middle is `y` (cells down the course). */
+  private popup(y: number, points: number, color: string, now: number, big = false) {
+    let slot: Popup | null = null;
+    let newest: Popup | null = null;
+    for (const p of this.popups) {
+      if (!p.on) slot ??= p;
+      else if (!newest || p.born > newest.born) newest = p;
+    }
+    // one gathered soon after another adds to the number already showing, which pops again
+    if (newest && now - newest.born < POP_MERGE_MS) {
+      newest.value += points; newest.text = `+${newest.value}`; newest.born = now;
+      if (big) newest.big = true;
+      if (color !== this.pal.text) newest.color = color;
+      return;
+    }
+    slot ??= newest!;
+    slot.on = true; slot.y = y - POP.lift; slot.value = points; slot.text = `+${points}`; slot.color = color; slot.born = now; slot.big = big;
+  }
+
+  /** The points, behind the cloud drawn at `px` (CSS px across the board), drifting back and up (D-170). */
+  private drawPopups(now: number, px: number) {
+    const { ctx, pal, cell } = this;
+    const base = Math.max(13, cell * 0.4);
+    if (base !== this.popSize) { this.popSize = base; this.popFont = `900 ${Math.round(base)}px ${this.font}`; }
+    ctx.font = this.popFont;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, base * 0.26);
+    ctx.strokeStyle = pal.board;
+    for (const p of this.popups) {
+      if (!p.on) continue;
+      const age = (now - p.born) / POP_MS;
+      if (age >= 1 || age < 0) { p.on = false; continue; }
+      const still = this.reducedMotion;
+      const go = still ? 0 : 1 - (1 - age) * (1 - age);
+      const k = (p.big ? 1.25 : 1) * (still ? 1 : 0.75 + 0.25 * easeOutBack(clamp01(age * 5)));
+      // the number is about this wide and tall: kept inside the board
+      const half = base * k * 0.31 * p.text.length;
+      const tall = base * k * 0.6;
+      const x = clamp(px - (POP.gap + POP.drift * go) * cell - half, half + 4, this.cssW - half - 4);
+      const y = clamp(this.sy(p.y) - POP.up * go * cell, tall + 4, this.cssH - tall - 8);
+      ctx.globalAlpha = clamp01((1 - age) * 2.4);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(k, k);
+      ctx.strokeText(p.text, 0, 0);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, 0, 0);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** What the simulation reported since the last frame: the sparks, the numbers that rise, the shake. */
@@ -137,7 +206,7 @@ export class CloudRenderer {
         case 'drop':
           this.bumpAt = now;
           this.burst(e.x, e.y, e.golden ? pal.gold : pal.drop, e.golden ? 14 : 7, 3.2, 0.1);
-          this.popup(e.x, e.y - 0.5, `+${e.points}`, e.multiplier > 1 || e.golden ? pal.goldShade : pal.text, now, e.multiplier > 2 || e.golden);
+          this.popup(s.y, e.points, e.multiplier > 1 || e.golden ? pal.goldShade : pal.text, now, e.multiplier > 2 || e.golden);
           break;
         case 'power':
           this.bumpAt = now;
@@ -163,11 +232,11 @@ export class CloudRenderer {
           break;
         case 'crash':
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.34);
-          this.burst(e.x, e.y, rgb(pal.danger), 22, 5.5, 0.13);
-          this.burst(e.x, e.y, pal.noriLight, 12, 4, 0.12);
+          this.burst(e.x, e.y, rgb(pal.danger), 22, 5.5, 0.13, true);
+          this.burst(e.x, e.y, pal.noriLight, 12, 4, 0.12, true);
           break;
         case 'win':
-          for (let i = 0; i < 4; i++) this.burst(s.dist + 0.5 + i, s.y, pal.flowers[i % pal.flowers.length]!, 10, 4.5, 0.11);
+          for (let i = 0; i < 4; i++) this.burst(s.dist + 0.5 + i, s.y, pal.flowers[i % pal.flowers.length]!, 10, 4.5, 0.11, true);
           break;
         default:
       }
@@ -184,6 +253,7 @@ export class CloudRenderer {
     const live = s.status === 'playing';
     // Nori between where he was a step ago and where he is (kit/run.ts `Pose`)
     const share = live && prev ? clamp01(alpha) : 1;
+    this.share = share;
     this.cam = prev ? mix(prev.x, s.dist, share) : s.dist;
     const height = prev ? mix(prev.y, s.y, share) : s.y;
 
@@ -230,6 +300,7 @@ export class CloudRenderer {
     const at = s.timeMs - (1 - share) * STEP_MS;
     for (const g of s.gates) this.drawGate(g, ground, at);
     for (const st of s.storms) this.drawStorm(st, now);
+    this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, now);
     this.drawNori(s, height, now);
 
@@ -247,26 +318,7 @@ export class CloudRenderer {
     }
     ctx.globalAlpha = 1;
 
-    // the numbers that rise
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    for (const p of this.popups) {
-      if (!p.on) continue;
-      const age = (now - p.born) / 900;
-      if (age >= 1) { p.on = false; continue; }
-      const size = Math.max(13, cell * (p.big ? 0.5 : 0.4)) * (this.reducedMotion ? 1 : 0.7 + 0.3 * easeOutBack(clamp01(age * 4)));
-      ctx.font = `900 ${size}px ${this.font}`;
-      ctx.globalAlpha = clamp01((1 - age) * 2.2);
-      const x = this.sx(this.cam + p.x);
-      const y = this.sy(p.y) - age * cell * 0.7;
-      ctx.lineWidth = Math.max(3, size * 0.26);
-      ctx.strokeStyle = pal.board;
-      ctx.strokeText(p.text, x, y);
-      ctx.fillStyle = p.color;
-      ctx.fillText(p.text, x, y);
-    }
-    ctx.globalAlpha = 1;
+    this.drawPopups(now, this.sx(this.cam));
     ctx.restore();
 
     // the frame
@@ -409,11 +461,11 @@ export class CloudRenderer {
 
   private drawItem(it: Item, now: number) {
     const { ctx, pal, cell } = this;
-    const x = this.sx(it.x);
+    const x = this.sx(this.trail.x(it, this.share));
     if (x < -cell || x > this.cssW + cell) return;
     const bob = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
     ctx.save();
-    ctx.translate(x, this.sy(it.y) + bob * cell * 0.05);
+    ctx.translate(x, this.sy(this.trail.y(it, this.share)) + bob * cell * 0.05);
     if (it.kind === 'power') {
       if (!this.reducedMotion) ctx.rotate(bob * 0.12);
       drawPowerToken(ctx, cell * 0.36, it.power!, pal.power[it.power!], pal.mark, this.font);

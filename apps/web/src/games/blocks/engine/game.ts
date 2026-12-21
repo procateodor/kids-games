@@ -1,0 +1,315 @@
+import { rand, randInt, type HasRng } from '../../kit/rng';
+import type { BoostKind } from '../../kit/types';
+import { FULL, N, bits, fits, fitsAnywhere, fullBeds, pick, put, taken } from './plot';
+import { BY_TIER, DOT, SHAPES } from './shapes';
+import { FREE, TIERS, TRAY, WEED, type BlocksEvent, type GameConfig, type GameState, type Mix, type Picked, type Shape, type Tier } from './types';
+
+/**
+ * Patches („Peticele”, D-164): the rules. A run is its seed and the patches planted, nothing else: `place` is the one
+ * move there is, and `advance` only counts the time. No DOM, no clock, no `Math.random`.
+ */
+
+/** The time one step of the loop counts (the game has no physics; the step keeps the run's clock and paces the bot). */
+export const STEP_MS = 1000 / 60;
+
+/** A point for every cell planted: next to nothing beside a pick, so the score tells how well the beds were picked and not how long the run was. */
+export const PLANT_POINTS = 1;
+/** A pick of one bed; two beds at once are worth three of these, three six, four ten (`pickPoints`). */
+export const BED_POINTS = 100;
+/** A chain lasts while picks follow one another with fewer than this many patches planted between them. */
+export const CHAIN_GAP = 3;
+/** The chain's step that pays the most (it goes on counting past it). */
+export const CHAIN_TOP = 5;
+/** A pick that leaves the whole plot bare. */
+export const SWEEP_POINTS = 300;
+
+/** What a pick of `beds` beds pays as step `chain` of a chain: half as much again for every step after the first. */
+export function pickPoints(beds: number, chain: number): number {
+  const base = (BED_POINTS * beds * (beds + 1)) / 2;
+  return (base * (1 + Math.min(Math.max(1, chain), CHAIN_TOP))) / 2;
+}
+
+const shapeOf = (index: number): Shape => SHAPES[index]!;
+
+/* ---------- the deal ---------- */
+
+/** The mix the dealer uses for deal number `deals`: the run's own, moving to its late one over `rampDeals` deals (endless). */
+export function mixAt(cfg: GameConfig, deals: number): Mix {
+  if (!cfg.mixLate || cfg.rampDeals <= 0) return cfg.mix;
+  const t = Math.min(1, deals / cfg.rampDeals);
+  const out: Mix = {};
+  for (const tier of TIERS) {
+    const w = (cfg.mix[tier] ?? 0) * (1 - t) + (cfg.mixLate[tier] ?? 0) * t;
+    if (w > 0) out[tier] = w;
+  }
+  return out;
+}
+
+/** One patch by the mix: a tier by its weight, then one of the tier's families, then one of the family's patches. */
+function draw(rng: HasRng, mix: Mix): number {
+  let total = 0;
+  for (const tier of TIERS) total += mix[tier] ?? 0;
+  let at = rand(rng) * total;
+  let tier: Tier = 'tiny';
+  for (const t of TIERS) {
+    const w = mix[t] ?? 0;
+    if (w <= 0) continue;
+    tier = t;
+    if (at < w) break;
+    at -= w;
+  }
+  const families = BY_TIER[tier];
+  const family = families[randInt(rng, families.length)]!;
+  return family[randInt(rng, family.length)]!;
+}
+
+/**
+ * Whether the patches `shapes` can all be planted on `rows`, one after another in some order, picking the beds each
+ * completes on the way. The dealer asks this of every deal before it hands it out (the largest patch is tried first:
+ * it is the one that decides).
+ */
+export function plantable(rows: readonly number[], shapes: readonly number[], used = 0): boolean {
+  if (used === (1 << shapes.length) - 1) return true;
+  let tried = 0;
+  for (;;) {
+    // the largest patch not yet planted, and each shape once (two patches alike need no second try)
+    let i = -1;
+    for (let c = 0; c < shapes.length; c++) {
+      if ((used | tried) & (1 << c)) continue;
+      if (i < 0 || shapeOf(shapes[c]!).size > shapeOf(shapes[i]!).size) i = c;
+    }
+    if (i < 0) return false;
+    for (let c = 0; c < shapes.length; c++) if (shapes[c] === shapes[i]) tried |= 1 << c;
+    const shape = shapeOf(shapes[i]!);
+    for (let y = 0; y + shape.h <= N; y++) for (let x = 0; x + shape.w <= N; x++) {
+      if (!fits(rows, shape, x, y)) continue;
+      const next = rows.slice();
+      put(next, shape, x, y);
+      const mask = fullBeds(next);
+      if (mask) pick(next, mask);
+      if (plantable(next, shapes, used | (1 << i))) return true;
+    }
+  }
+}
+
+/** The smallest tier a mix deals from. */
+const smallest = (mix: Mix): Tier => TIERS.find((t) => (mix[t] ?? 0) > 0) ?? 'tiny';
+
+/**
+ * Hands out the next patches (three, or what is left of the level's budget). A deal is never one that cannot be
+ * planted: the dealer draws by the mix and keeps the first draw whose patches can all go down on the plot as it is, in
+ * some order; after ten draws it draws from the mix's smallest patches, then from the smallest there are, and at the
+ * very last hands out single seedlings, which fit wherever any ground is free (and a plot with no free ground cannot
+ * be: its beds would all have been picked). So a run ends only by the patches the child has planted, never by the deal.
+ *
+ * Each deal draws from a stream of its own, seeded by the run's seed and the deal's number, so a level offers the same
+ * patches in the same order on every try while they can be planted.
+ */
+function deal(s: GameState): void {
+  const count = s.cfg.budget ? Math.min(TRAY, s.cfg.budget - s.dealt) : TRAY;
+  const stream: HasRng = { rng: (s.cfg.seed + Math.imul(s.deals + 1, 0x9e3779b1)) | 0 };
+  rand(stream);
+  const mix = mixAt(s.cfg, s.deals);
+  const hand: number[] = [];
+  const tryMix = (m: Mix, tries: number): boolean => {
+    for (let t = 0; t < tries; t++) {
+      hand.length = 0;
+      for (let i = 0; i < count; i++) hand.push(draw(stream, m));
+      if (plantable(s.rows, hand)) return true;
+    }
+    return false;
+  };
+  if (!tryMix(mix, 10) && !tryMix({ [smallest(mix)]: 1 }, 10) && !tryMix({ tiny: 1 }, 10)) {
+    hand.length = 0;
+    for (let i = 0; i < count; i++) hand.push(DOT);
+  }
+  for (let i = 0; i < TRAY; i++) s.tray[i] = i < count ? { shape: hand[i]!, id: s.dealt + i + 1 } : null;
+  s.dealt += count;
+  s.deals++;
+}
+
+/* ---------- a run ---------- */
+
+export function createGame(cfg: GameConfig): GameState {
+  const cells = cfg.plot.length === N * N ? cfg.plot.slice() : new Array<number>(N * N).fill(FREE);
+  const s: GameState = {
+    cfg, status: 'playing', cause: null, rng: cfg.seed | 0, tick: 0, timeMs: 0,
+    cells, rows: new Array<number>(N).fill(0), tray: [null, null, null],
+    dealt: 0, deals: 0, placed: 0, score: 0, beds: 0, weedsAtStart: 0, weedsLeft: 0,
+    chain: 0, idle: 0, maxChain: 0, bestPick: 0, sweeps: 0, rescues: { seedling: 0, clearing: 0 },
+  };
+  // weeds by the seed (endless): never more than three in a row or a column, so no bed starts nearly lost to them
+  for (let left = cfg.weeds, guard = 0; left > 0 && guard < 400; guard++) {
+    const at = randInt(s, N * N);
+    if (cells[at] !== FREE) continue;
+    const x = at % N;
+    const y = (at - x) / N;
+    let inRow = 0;
+    let inCol = 0;
+    for (let i = 0; i < N; i++) { if (cells[y * N + i] === WEED) inRow++; if (cells[i * N + x] === WEED) inCol++; }
+    if (inRow >= 3 || inCol >= 3) continue;
+    cells[at] = WEED;
+    left--;
+  }
+  for (let i = 0; i < N * N; i++) {
+    if (cells[i] === FREE) continue;
+    s.rows[(i / N) | 0]! |= 1 << (i % N);
+    if (cells[i] === WEED) s.weedsAtStart++;
+  }
+  s.weedsLeft = s.weedsAtStart;
+  deal(s);
+  return s;
+}
+
+/** A step of the run's clock. */
+export function advance(s: GameState): void {
+  if (s.status !== 'playing') return;
+  s.tick++;
+  s.timeMs += STEP_MS;
+}
+
+/** Whether the patch in `slot` can be planted with its top left corner on (`x`, `y`). */
+export function canPlace(s: GameState, slot: number, x: number, y: number): boolean {
+  const patch = s.tray[slot];
+  return !!patch && s.status === 'playing' && fits(s.rows, shapeOf(patch.shape), x, y);
+}
+
+/** Whether the patch in `slot` fits anywhere on the plot as it is. */
+export function fitsSomewhere(s: GameState, slot: number): boolean {
+  const patch = s.tray[slot];
+  return !!patch && fitsAnywhere(s.rows, shapeOf(patch.shape));
+}
+
+/** Whether the level's goal is met. */
+export function goalMet(s: GameState): boolean {
+  const g = s.cfg.goal;
+  if (!g) return false;
+  switch (g.kind) {
+    case 'beds': return s.beds >= g.count;
+    case 'weeds': return s.weedsAtStart > 0 && s.weedsLeft === 0;
+    case 'score': return s.score >= g.score;
+  }
+}
+
+/**
+ * Plants the patch in `slot` with its top left corner on (`x`, `y`): the one move of the game. Nothing happens (and
+ * nothing is reported) where it does not fit. Beds it completes are picked at once; the tray is dealt again when it is
+ * empty; and the run ends when the goal is met, when the patches run out, or when nothing offered fits any more.
+ */
+export function place(s: GameState, slot: number, x: number, y: number): BlocksEvent[] {
+  if (!canPlace(s, slot, x, y)) return [];
+  const events: BlocksEvent[] = [];
+  const shape = shapeOf(s.tray[slot]!.shape);
+  put(s.rows, shape, x, y);
+  for (const [cx, cy] of shape.cells) s.cells[(y + cy) * N + x + cx] = shape.kind;
+  s.tray[slot] = null;
+  s.placed++;
+  const planted = shape.size * PLANT_POINTS;
+  s.score += planted;
+  events.push({ type: 'plant', slot, shape: shape.index, x, y, points: planted });
+
+  const mask = fullBeds(s.rows);
+  if (mask) {
+    const rowMask = mask & FULL;
+    const colMask = mask >> N;
+    const cells: Picked[] = [];
+    let weeds = 0;
+    for (let cy = 0; cy < N; cy++) for (let cx = 0; cx < N; cx++) {
+      if (!(rowMask & (1 << cy)) && !(colMask & (1 << cx))) continue;
+      const i = cy * N + cx;
+      if (s.cells[i] === WEED) weeds++;
+      cells.push({ x: cx, y: cy, cell: s.cells[i]! });
+      s.cells[i] = FREE;
+    }
+    pick(s.rows, mask);
+    const beds = bits(mask);
+    s.beds += beds;
+    s.weedsLeft -= weeds;
+    s.chain++;
+    s.idle = 0;
+    s.maxChain = Math.max(s.maxChain, s.chain);
+    s.bestPick = Math.max(s.bestPick, beds);
+    const points = pickPoints(beds, s.chain);
+    s.score += points;
+    events.push({ type: 'pick', rows: rowMask, cols: colMask, beds, cells, points, chain: s.chain, weeds });
+    if (taken(s.rows) === 0) {
+      s.sweeps++;
+      s.score += SWEEP_POINTS;
+      events.push({ type: 'sweep', points: SWEEP_POINTS });
+    }
+  } else {
+    s.idle++;
+    if (s.chain > 0 && s.idle >= CHAIN_GAP) { s.chain = 0; events.push({ type: 'chainEnd' }); }
+  }
+
+  if (goalMet(s)) {
+    s.status = 'won';
+    events.push({ type: 'win' });
+    return events;
+  }
+  if (s.tray.every((p) => p === null)) {
+    if (s.cfg.budget && s.dealt >= s.cfg.budget) return lose(s, 'budget', events);
+    deal(s);
+    events.push({ type: 'deal' });
+  }
+  while (!s.tray.some((p, i) => p !== null && fitsSomewhere(s, i))) {
+    if (!rescue(s, events)) return lose(s, 'stuck', events);
+  }
+  return events;
+}
+
+/** Peticele's boosts (D-174): a seedling, or a row cleared, the first time nothing fits. */
+export const BOOSTS: readonly BoostKind[] = ['seedling', 'clearing'];
+
+/** A run's boosts, before its first patch (D-174): each is a rescue held until the first time nothing offered fits. */
+export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
+  if (boosts.includes('seedling')) s.rescues.seedling = 1;
+  if (boosts.includes('clearing')) s.rescues.clearing = 1;
+}
+
+/**
+ * Nothing offered fits: a rescue held, if there is one (D-174). The seedling first, which is the smaller help: a single
+ * cell in an empty place of the tray (in place of the largest patch where none is empty), and it fits wherever any
+ * ground is free. Then the clearing: the row with the most planted on it is cleared, for no points, its weeds pulled
+ * with the rest. Returns false when no rescue is left.
+ */
+function rescue(s: GameState, events: BlocksEvent[]): boolean {
+  if (s.rescues.seedling > 0 && s.rows.some((r) => r !== FULL)) {
+    s.rescues.seedling--;
+    let slot = s.tray.indexOf(null);
+    if (slot < 0) {
+      slot = 0;
+      for (let i = 1; i < TRAY; i++) if (shapeOf(s.tray[i]!.shape).size > shapeOf(s.tray[slot]!.shape).size) slot = i;
+    }
+    s.dealt++;
+    s.tray[slot] = { shape: DOT, id: s.dealt };
+    events.push({ type: 'rescue', kind: 'seedling', slot });
+    return true;
+  }
+  if (s.rescues.clearing > 0) {
+    s.rescues.clearing--;
+    let row = 0;
+    for (let y = 1; y < N; y++) if (bits(s.rows[y]!) > bits(s.rows[row]!)) row = y;
+    const cells: Picked[] = [];
+    let weeds = 0;
+    for (let x = 0; x < N; x++) {
+      const i = row * N + x;
+      if (s.cells[i] === FREE) continue;
+      if (s.cells[i] === WEED) weeds++;
+      cells.push({ x, y: row, cell: s.cells[i]! });
+      s.cells[i] = FREE;
+    }
+    s.rows[row] = 0;
+    s.weedsLeft -= weeds;
+    events.push({ type: 'rescue', kind: 'clearing', row, cells, weeds });
+    return true;
+  }
+  return false;
+}
+
+function lose(s: GameState, cause: 'stuck' | 'budget', events: BlocksEvent[]): BlocksEvent[] {
+  s.status = 'lost';
+  s.cause = cause;
+  events.push({ type: 'lose', cause });
+  return events;
+}

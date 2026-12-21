@@ -310,6 +310,117 @@ const SCENES: Record<string, ReactNode> = {
       </g>
     </>
   ),
+  // Pairs (D-163): on the right a card face down with the flower every back wears and one turned up with a carrot, in a
+  // found pair's gold; on the left its partner, the same carrot
+  perechile: (
+    <>
+      <Dots className="fill-pink-500/20 dark:fill-night-600" />
+      <g transform="translate(230 118) rotate(-10)">
+        <rect x="-21" y="-25" width="42" height="54" rx="9" className="fill-green-700" />
+        <rect x="-21" y="-29" width="42" height="54" rx="9" className="fill-green-500" />
+        <g className="fill-green-300"><circle cx="0" cy="-11" r="6.500" /><circle cx="8" cy="-2" r="6.500" /><circle cx="0" cy="7" r="6.500" /><circle cx="-8" cy="-2" r="6.500" /></g>
+        <circle cx="0" cy="-2" r="5" className="fill-green-100" />
+      </g>
+      {[[264, 66, 12, 0.92], [44, 112, -12, 1.15]].map(([x, y, deg, k]) => (
+        <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${deg}) scale(${k})`}>
+          <rect x="-21" y="-25" width="42" height="54" rx="9" className="fill-gold-600" />
+          <rect x="-21" y="-29" width="42" height="54" rx="9" className="fill-gold-500" />
+          <rect x="-16.500" y="-24.500" width="33" height="45" rx="6" className="fill-white dark:fill-night-700" />
+          <g transform="rotate(28)">
+            <ellipse cx="-3.500" cy="-14" rx="2.400" ry="5.500" transform="rotate(-28 -3.500 -14)" className="fill-green-500" />
+            <ellipse cx="3.500" cy="-14" rx="2.400" ry="5.500" transform="rotate(28 3.500 -14)" className="fill-green-500" />
+            <path d="M-8-7C-8-12 8-12 8-7C8 1 2.500 11 0 16C-2.500 11-8 1-8-7Z" className="fill-orange-500" />
+          </g>
+        </g>
+      ))}
+    </>
+  ),
+  // the Dash (D-165): the path running away behind the host, a log to jump on the left, a low bough in leaf on the
+  // right to slide under, and carrots
+  goana: (
+    <>
+      <Dots className="fill-green-500/20 dark:fill-night-600" />
+      <path d="M139 98h22l46 78H93z" className="fill-orange-300/45 dark:fill-night-700" />
+      <g transform="translate(50 142) rotate(-6)">
+        <rect x="-36" y="-12" width="62" height="24" rx="12" className="fill-orange-700" />
+        <circle cx="26" cy="0" r="12" className="fill-orange-500" />
+        <circle cx="26" cy="0" r="5.500" className="fill-orange-300" />
+      </g>
+      <rect x="262" y="40" width="9" height="136" rx="3" className="fill-orange-700" />
+      <rect x="212" y="42" width="58" height="8" rx="4" className="fill-orange-700" />
+      <circle cx="222" cy="55" r="12" className="fill-green-500 dark:fill-green-700" />
+      <circle cx="245" cy="57" r="14" className="fill-green-500 dark:fill-green-700" />
+      <circle cx="235" cy="49" r="7" className="fill-green-300 dark:fill-green-500" />
+      {[[246, 124, 1.9, -24], [84, 52, 1.5, 18]].map(([x, y, k, deg]) => (
+        <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${deg}) scale(${k})`}>
+          <path d="M-3-7.400c.3-2.400 1-3.600 1.600-3.600.5 0 1 .8 1.400 2 .4-1.200.9-2 1.400-2 .6 0 1.300 1.200 1.600 3.600z" className="fill-green-500" />
+          <path d="M-4.300-6c2.800-1.700 5.800-1.700 8.600 0C3.600.2 2 5.200.8 8.600c-.3.900-1.300.900-1.600 0C-2 5.200-3.600.2-4.300-6z" className="fill-orange-500" />
+        </g>
+      ))}
+    </>
+  ),
+  // Patches (D-164): on the right a corner of Ilinca's plot, its top bed full and in bloom; a patch of seedlings on its
+  // way to it above, and another on the left
+  peticele: (
+    <>
+      <Dots className="fill-orange-300/40 dark:fill-night-600" />
+      <rect x="206" y="98" width="100" height="86" rx="14" className="fill-orange-600/60 dark:fill-night-900" />
+      <rect x="206" y="94" width="100" height="86" rx="14" className="fill-orange-300/70 dark:fill-night-700" />
+      {[[0, 0, 'green'], [1, 0, 'green'], [2, 0, 'green'], [0, 1, 'blue'], [2, 1, 'pink'], [0, 2, 'blue'], [1, 2, 'blue']].map(([cx, cy, tone]) => (
+        <g key={`${cx}-${cy}`} transform={`translate(${214 + Number(cx) * 28} ${102 + Number(cy) * 28})`}>
+          <rect width="25" height="25" rx="6" className={tone === 'green' ? 'fill-green-700' : tone === 'blue' ? 'fill-blue-700' : 'fill-pink-600'} />
+          <rect width="25" height="20" rx="6" className={tone === 'green' ? 'fill-green-500' : tone === 'blue' ? 'fill-blue-500' : 'fill-pink-500'} />
+        </g>
+      ))}
+      <rect x="242" y="130" width="25" height="25" rx="6" className="fill-orange-600/30 dark:fill-night-800" />
+      <Flower x={254.500} y={110} r={5} petal="fill-white" />
+      <g transform="translate(262 46) rotate(-12)">
+        {[[0, 0], [22, 0]].map(([x, y]) => (
+          <g key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
+            <rect width="20" height="20" rx="5" className="fill-orange-700" />
+            <rect width="20" height="16" rx="5" className="fill-orange-500" />
+          </g>
+        ))}
+      </g>
+      <g transform="translate(22 104) rotate(10)">
+        {[[0, 0], [0, 25], [25, 25]].map(([x, y]) => (
+          <g key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
+            <rect width="23" height="23" rx="6" className="fill-purple-700" />
+            <rect width="23" height="18.500" rx="6" className="fill-purple-500" />
+          </g>
+        ))}
+      </g>
+    </>
+  ),
+  // the Baskets (D-166): on the right a straw basket with a carrot, a strawberry and a raindrop standing up out of it;
+  // on the left a water lily on its pad, Oac's favourite, waiting for its basket
+  cosurile: (
+    <>
+      <Dots className="fill-purple-300/40 dark:fill-night-600" />
+      <g transform="translate(232 70) rotate(-16)">
+        <path d="M0 0c4-8 9-12 15-13M0 0c0-8 2-12 6-15" fill="none" strokeWidth="5" strokeLinecap="round" className="stroke-green-500" />
+        <path d="M0 52C-6 40-14 24-12 14-11 6-6 2 0 2S11 6 12 14C14 24 6 40 0 52Z" className="fill-orange-500" />
+      </g>
+      <g transform="translate(258 78) scale(1.6)">
+        <path d="M0 15C-7 11-12 4-11-3-10-8-5-9 0-6 5-9 10-8 11-3 12 4 7 11 0 15Z" className="fill-red-500" />
+        <path d="M-7-7c3-3 5-3 7-1 2-2 4-2 7 1-3 1-5 1-7 0-2 1-4 1-7 0Z" className="fill-green-500" />
+      </g>
+      <g transform="translate(284 92) rotate(14) scale(2.3)">
+        <path d="M0-6.300C1.600-2.800 4.700-.600 4.700 1.900a4.700 4.700 0 0 1-9.400 0C-4.700-.600-1.600-2.800 0-6.300Z" className="fill-blue-500" />
+      </g>
+      <path d="M210 114h96l-8 52a10 10 0 0 1-10 8h-60a10 10 0 0 1-10-8z" className="fill-orange-600/60 dark:fill-night-900" />
+      <path d="M210 110h96l-8 52a10 10 0 0 1-10 8h-60a10 10 0 0 1-10-8z" className="fill-orange-300 dark:fill-night-700" />
+      <rect x="216" y="128" width="84" height="6" rx="3" className="fill-orange-500/50 dark:fill-night-600" />
+      <rect x="220" y="146" width="76" height="6" rx="3" className="fill-orange-500/50 dark:fill-night-600" />
+      <rect x="204" y="106" width="108" height="12" rx="6" className="fill-orange-500 dark:fill-orange-700" />
+      <g transform="translate(46 132) scale(1.15)">
+        <ellipse cx="0" cy="14" rx="30" ry="9" className="fill-green-500 dark:fill-green-700" />
+        <path d="M-26-4C-12-4-2 4 0 13-14 15-24 7-26-4ZM26-4C12-4 2 4 0 13 14 15 24 7 26-4Z" className="fill-purple-600" />
+        <path d="M-15-17C-4-13 2 0 0 13-11 9-17-4-15-17ZM15-17C4-13-2 0 0 13 11 9 17-4 15-17Z" className="fill-purple-500" />
+        <path d="M0-24C8-12 8 4 0 13-8 4-8-12 0-24Z" className="fill-purple-200" />
+      </g>
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

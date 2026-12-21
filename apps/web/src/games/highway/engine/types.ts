@@ -166,6 +166,8 @@ export interface GameState {
   powerFrom: Record<PowerKind, number>;
   /** Nothing can hit the car until then (after a shield breaks). */
   safeUntilMs: number;
+  /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
+  spare: number;
 }
 
 export type HighwayEvent =
@@ -173,7 +175,8 @@ export type HighwayEvent =
   | { type: 'power'; power: PowerKind; x: number; y: number }
   | { type: 'powerEnd'; power: PowerKind }
   | { type: 'pass'; x: number; y: number; points: number }
-  | { type: 'shieldBreak'; x: number; y: number }
+  /** A shield broke, or (`spare`) one more chance forgave the crash. */
+  | { type: 'shieldBreak'; x: number; y: number; spare?: boolean }
   | { type: 'comboEnd' }
   | { type: 'crash'; cause: CrashCause; x: number; y: number }
   | { type: 'win' }

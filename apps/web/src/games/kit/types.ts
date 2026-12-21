@@ -3,6 +3,10 @@
  * finished run reports and what the play screen hands a game. Pure data, no DOM: an engine may import this file.
  */
 
+import type { BoostKind } from '@/platform/gamification/constants';
+
+export type { BoostKind };
+
 export type Locale = 'ro' | 'en';
 export type Text = Record<Locale, string>;
 export type Mode = 'adventure' | 'endless';
@@ -51,6 +55,12 @@ export interface GameProps<O extends GameOutcome = GameOutcome> {
   difficulty?: Difficulty;
   /** Endless: the best score so far, to beat; the game never stores it. */
   bestScore?: number;
+  /**
+   * Endless: the boosts bought for the game's next run (D-174). The run started from the start panel takes those its
+   * difficulty offers (the panel's shop spends them as it starts); a run started again from the pause menu or the result
+   * has none. Unknown kinds are ignored.
+   */
+  boosts?: readonly string[];
   /** Shown in the bar when given. */
   hearts?: number;
   /** Adventure with no hearts left: RETRY and RESTART call this instead of playing again (D-128). */
@@ -66,4 +76,13 @@ export interface GameProps<O extends GameOutcome = GameOutcome> {
   /** The built-in bot steers (dev page, demos). */
   autopilot?: boolean;
   className?: string;
+}
+
+/**
+ * The boosts a run starts with (D-174): of those bought (`boosts`), the kinds the run offers, in the offer's order. An
+ * engine takes this list at the start of its run; anything else bought stays unused.
+ */
+export function pickBoosts(boosts: readonly string[] | undefined, offered: readonly BoostKind[]): BoostKind[] {
+  if (!boosts?.length) return [];
+  return offered.filter((k) => boosts.includes(k));
 }

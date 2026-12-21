@@ -137,7 +137,7 @@ const RELEARN_AFTER = 30;
  * time so the two never part, and falls back to the browser's time for a frame that fits no whole number (and learns
  * again when that goes on: the screen changed its rate). `tick` takes the browser's time and returns the steady one.
  */
-export function createFrameClock(): { tick(now: number): number } {
+export function createFrameClock(): { tick(now: number): number; period(): number } {
   let warm: number[] = [];
   let last = 0;
   let steady = 0;
@@ -181,7 +181,47 @@ export function createFrameClock(): { tick(now: number): number } {
       steady = Math.abs(off) > 6 ? now : steady + off * 0.04;
       return steady;
     },
+    /** The screen's interval as learned, in ms; 0 while it is not known. */
+    period: () => period,
   };
+}
+
+/**
+ * The picture's age (D-162). A frame draws the game a part of a step back from its newest step: as far back as the
+ * time owed to the simulation falls short of the next step. Where the screen and the simulation keep the same pace (a
+ * 60 Hz screen, 60 steps a second) that shortfall is the same on every frame, whatever it happened to be when the run
+ * began; and a run began with nothing owed, so every frame showed the step before the newest. A press was then seen a
+ * whole step late (measured in Norișor: 24 ms from the key to the frame that shows it, where 8 ms is the wait for the
+ * next frame alone). Until D-158 the browser's uneven times moved that shortfall about; the steady clock held it still,
+ * at its worst.
+ *
+ * So the time owed is kept just under a whole step once a frame's steps are taken, and the picture is the newest step
+ * but for a millisecond: a run starts there (`leadIn`), and a nudge of at most a hundredth of a step a frame holds it
+ * there (`inStep`) as the screen's pace drifts (59.94 Hz against 60). On a 120 Hz screen, where every other frame
+ * falls between two steps, those frames show half a step back and the others the newest. Both do nothing where the
+ * screen and the step are in no simple ratio (a 75 Hz screen; Snake, whose step is its own).
+ */
+function paceOf(step: number, period: number): number {
+  if (!(step > 0) || !(period > 0)) return 0;
+  const lo = Math.min(step, period);
+  const hi = Math.max(step, period);
+  const k = Math.round(hi / lo);
+  return k <= 4 && Math.abs(hi - k * lo) <= lo * 0.01 ? lo : 0;
+}
+/** How far under a whole interval the time owed is kept, so a frame a little early does not tip over it. */
+const slack = (lo: number): number => Math.max(0.5, lo * 0.06);
+/** The time owed (ms) that a run starts or resumes with, or 0 where the screen's pace is not known or not the step's. */
+export function leadIn(step: number, period: number): number {
+  const lo = paceOf(step, period);
+  return lo ? step - slack(lo) : 0;
+}
+/** The nudge (ms) for the time owed after a frame's steps: towards just under a whole interval, a hundredth of a step at most. */
+export function inStep(acc: number, step: number, period: number): number {
+  const lo = paceOf(step, period);
+  if (!lo) return 0;
+  const want = lo - slack(lo) - (acc % lo);
+  const most = step * 0.01;
+  return Math.max(-most, Math.min(most, want));
 }
 
 /** The mounted board's way to hear of each running frame's time (one game is on the screen at a time). */
@@ -223,6 +263,8 @@ export function useGameLoop(loop: GameLoop) {
       if (l.running()) {
         if (c.last) onFrameGap?.(now - c.last);
         const dt = c.last ? Math.min(MAX_FRAME_MS, now - c.last) : 0;
+        // a run that starts or resumes shows its newest step from the first frame on (D-162)
+        if (!c.last) c.acc = Math.max(c.acc, leadIn(l.stepMs(), steady.period()));
         c.last = now;
         c.acc += dt;
         let steps = 0;
@@ -234,6 +276,7 @@ export function useGameLoop(loop: GameLoop) {
         }
         const over = !l.running();
         if (over) { c.acc = 0; l.ended(); }
+        else c.acc += inStep(c.acc, l.stepMs(), steady.period());
         c.alpha = over ? 1 : c.acc / l.stepMs();
         l.after?.(now, steps);
       } else {

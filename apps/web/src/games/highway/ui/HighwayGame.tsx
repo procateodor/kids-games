@@ -8,11 +8,12 @@ import {
   RESULT_DELAY_MS, isPauseKey, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
-import type { GameOutcome, GameProps, Phase } from '../../kit/types';
+import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
+import { boostOffers } from '../../kit/BoostShop';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botSteer } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { STEP_MS, createGame, powerLeft, steer, tick } from '../engine/game';
+import { BOOSTS, STEP_MS, applyBoosts, createGame, powerLeft, steer, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { ALL_POWERS, type GameState, type HighwayEvent } from '../engine/types';
@@ -42,7 +43,7 @@ const KEY_DIR: Record<string, -1 | 1> = { ArrowLeft: -1, ArrowRight: 1, a: -1, d
  * beside the car, or the on-screen keys) change lane; Space or Escape pause; leaving the window pauses; every start
  * and resume counts down 3-2-1.
  */
-export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore = 0, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: HighwayGameProps) {
+export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: HighwayGameProps) {
   const t = STRINGS[locale];
   const level = mode === 'adventure' ? levelById(levelId ?? '') : undefined;
   if (mode === 'adventure' && !level) throw new Error(`Highway: unknown level "${levelId}"`);
@@ -90,6 +91,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
       goal: g ? { ...g, label: goalLabel } : null,
       combo: s.combo > 1 ? Math.min(5, s.combo) : 0,
       powers: ALL_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
+      spare: s.spare,
       timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs - s.timeMs) / 1000)) : null,
     };
   };
@@ -112,6 +114,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     setOutcome(null);
     setWon(false);
     clearCallout();
+    boostCall.current = '';
   };
 
   /* ---------- events: sound, callouts, announcements ---------- */
@@ -126,7 +129,10 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
           // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
           break;
         case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
-        case 'shieldBreak': sound.shield(); shout(t.shieldBroke, 'info'); say(t.shieldBroke, true); break;
+        case 'shieldBreak': {
+          const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;
+          sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;
+        }
         case 'pass': sound.pass(); break;
         case 'crash': sound.crash(); break;
         case 'win': sound.win(); setWon(true); break;
@@ -156,6 +162,18 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     sound.unlock();
     setCount(3);
     setPhase('countdown');
+  };
+  // endless: the run from the start panel takes the boosts bought for it (D-174), called out as it goes
+  const offers = mode === 'endless' ? boostOffers(t, BOOSTS) : undefined;
+  const boostCall = useRef('');
+  const startFromIntro = () => {
+    const kinds = mode === 'endless' ? pickBoosts(boosts, BOOSTS) : [];
+    if (kinds.length && run.current) {
+      applyBoosts(run.current.s, kinds);
+      setHud(readHud(run.current.s));
+      boostCall.current = t.shop.boostsOn(kinds.map((k) => t.boost[k].name));
+    }
+    begin();
   };
   const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
   const pause = () => {
@@ -233,7 +251,11 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   useCountdown({
     active: phase === 'countdown', count, setCount, sound, go: t.go,
     onGo: (word) => say(word, true),
-    onDone: () => { if (run.current) run.current.last = 0; setPhase('playing'); },
+    onDone: () => {
+      if (run.current) run.current.last = 0;
+      setPhase('playing');
+      if (boostCall.current) { shout(boostCall.current, 'super'); say(boostCall.current, true); boostCall.current = ''; }
+    },
   });
 
   // keys: left and right (arrows, A and D) change lane, Space/Escape/P pause and resume
@@ -312,11 +334,11 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
-      controls={coarse && phase !== 'intro' && phase !== 'over' && <LaneKeys t={t} onSteer={turn} className="shrink-0 justify-center self-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" />}>
+      controlsAt="split" controls={coarse && phase !== 'intro' && phase !== 'over' && <LaneKeys t={t} onSteer={turn} />}>
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
-          title={title} onStart={begin} onExit={onExit} />
+          title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}
       {phase === 'over' && outcome && (

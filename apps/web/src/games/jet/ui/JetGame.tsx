@@ -8,11 +8,12 @@ import {
   RESULT_DELAY_MS, isPauseKey, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
-import type { GameOutcome, GameProps, Phase } from '../../kit/types';
+import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
+import { boostOffers } from '../../kit/BoostShop';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botThrust } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { STEP_MS, createGame, powerLeft, setThrust, tick } from '../engine/game';
+import { BOOSTS, STEP_MS, applyBoosts, createGame, powerLeft, setThrust, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { ALL_POWERS, type GameState, type JetEvent } from '../engine/types';
@@ -48,7 +49,7 @@ const zone = (share: number): Fire => (share < 0.4 ? 'left' : share > 0.6 ? 'rig
  * A and D, a finger on that side of the board, or the on-screen keys), and up (or W, or a finger in the middle) for
  * both; Space or Escape pause; leaving the window pauses; every start and resume counts down 3-2-1.
  */
-export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: JetGameProps) {
+export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: JetGameProps) {
   const t = STRINGS[locale];
   const level = mode === 'adventure' ? levelById(levelId ?? '') : undefined;
   if (mode === 'adventure' && !level) throw new Error(`Jet Car: unknown level "${levelId}"`);
@@ -98,6 +99,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
       goal: g ? { ...g, label: goalLabel } : null,
       combo: s.combo > 1 ? Math.min(5, s.combo) : 0,
       powers: ALL_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
+      spare: s.spare,
       timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs - s.timeMs) / 1000)) : null,
     };
   };
@@ -123,6 +125,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     setOutcome(null);
     setWon(false);
     clearCallout();
+    boostCall.current = '';
   };
 
   /* ---------- events: sound, callouts, announcements ---------- */
@@ -137,7 +140,10 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
           // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
           break;
         case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
-        case 'shieldBreak': sound.shield(); shout(t.shieldBroke, 'info'); say(t.shieldBroke, true); break;
+        case 'shieldBreak': {
+          const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;
+          sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;
+        }
         case 'gate': sound.gate(); break;
         case 'kerb': sound.kerb(); break;
         case 'crash': sound.crash(); break;
@@ -168,6 +174,18 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     sound.unlock();
     setCount(3);
     setPhase('countdown');
+  };
+  // endless: the run from the start panel takes the boosts bought for it (D-174), called out as it goes
+  const offers = mode === 'endless' ? boostOffers(t, BOOSTS) : undefined;
+  const boostCall = useRef('');
+  const startFromIntro = () => {
+    const kinds = mode === 'endless' ? pickBoosts(boosts, BOOSTS) : [];
+    if (kinds.length && run.current) {
+      applyBoosts(run.current.s, kinds);
+      setHud(readHud(run.current.s));
+      boostCall.current = t.shop.boostsOn(kinds.map((k) => t.boost[k].name));
+    }
+    begin();
   };
   const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
   const pause = () => {
@@ -275,7 +293,11 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
   useCountdown({
     active: phase === 'countdown', count, setCount, sound, go: t.go,
     onGo: (word) => say(word, true),
-    onDone: () => { if (run.current) run.current.last = 0; setPhase('playing'); },
+    onDone: () => {
+      if (run.current) run.current.last = 0;
+      setPhase('playing');
+      if (boostCall.current) { shout(boostCall.current, 'super'); say(boostCall.current, true); boostCall.current = ''; }
+    },
   });
 
   // keys: left and right (arrows, A and D) hold a thruster each, up (or W) both; Space/Escape/P pause and resume
@@ -353,7 +375,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
-          title={title} onStart={begin} onExit={onExit} />
+          title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}
       {phase === 'over' && outcome && (

@@ -13,4 +13,5 @@ export const emptyData = (): GamificationData => ({
   stats: { bestLength: 0, bestCombo: 0, foodTotal: 0, powerUpsTotal: 0, playMs: 0, runs: 0, wins: 0 },
   league: { weekStart: null, tier: 0, pending: null },
   games: {},
+  boosts: {},
 });

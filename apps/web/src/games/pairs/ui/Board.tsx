@@ -1,0 +1,222 @@
+import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
+import { cn } from '@poiana/ui';
+import { cellOf, type Grid } from '../engine/layout';
+import { friendOf, isFriend, type FaceId, type PairKind } from '../engine/types';
+import type { PairsStrings } from '../strings';
+import { FRIEND_COLOR, Face } from './faces';
+
+/*
+ * The cards on the meadow (D-163), as DOM: each card is a real button, so it has a name, takes the keyboard's focus
+ * and is pressed by a screen reader as any button is. The board is not a canvas because nothing on it moves by itself:
+ * a card turns, slides to another place, hops. All of that is a change of `transform`, which the browser animates on
+ * its compositor at the screen's own rate (60 or 120 a second) without this code running a line per frame.
+ *
+ * A card is three boxes: the button, which sits at its place (`translate`) and slides when two cards trade places;
+ * inside it the lift, which a pair's hop, a wrong try's shake and the trade's rocking move (Web Animations, so a still
+ * setting simply plays none); inside that the flip, turned half way round when the card is up, with the back and the
+ * face on its two sides.
+ */
+
+/** One card as the picture needs it: who is on it, where it lies, how it lies. */
+export interface CardView {
+  id: number;
+  face: FaceId;
+  slot: number;
+  up: boolean;
+  matched: boolean;
+  /** Raised when its pair is found (it hops) and when a try with it differs (it shakes its head). */
+  cheer: number;
+  wrong: number;
+}
+
+/**
+ * A card's turn. A transition shows its first value on the first frame after the press, so a turn starting there would
+ * be seen a frame late; it starts two hundredths of a second in instead, already a third of the way round (D-163).
+ */
+const FLIP = 'transform 280ms cubic-bezier(0.2, 0.8, 0.3, 1) -20ms';
+/** A trade of places is slow on purpose: it has to be followed. */
+export const SLIDE_MS = 900;
+const SLIDE = `transform ${SLIDE_MS}ms cubic-bezier(0.45, 0, 0.25, 1)`;
+
+const play = (el: HTMLElement | null, frames: Keyframe[], options: KeyframeAnimationOptions): Animation | null =>
+  (el && typeof el.animate === 'function' ? el.animate(frames, options) : null);
+
+/** The back of every card: a meadow flower, four petals about a middle. */
+function Back() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden focusable="false" className="size-[46%]">
+      <g fill="var(--color-brand-300)">
+        <circle cx="24" cy="12.500" r="8.500" /><circle cx="35.500" cy="24" r="8.500" /><circle cx="24" cy="35.500" r="8.500" /><circle cx="12.500" cy="24" r="8.500" />
+      </g>
+      <circle cx="24" cy="24" r="6.500" fill="var(--color-brand-100)" />
+    </svg>
+  );
+}
+
+interface CardProps {
+  card: CardView;
+  /** Shown face up now (a card that is up lies down while the board is covered: before the start, in a pause). */
+  shown: boolean;
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** A friend and their thing make the pair here: the stripe and the small friend on a thing's card say whose it is. */
+  belong: boolean;
+  /** One of the two about to trade places; and on its way to the other's. */
+  marked: boolean;
+  sliding: boolean;
+  /** The keyboard's cursor is on it. */
+  cursor: boolean;
+  tabbable: boolean;
+  still: boolean;
+  /** Its turn in the deal, for the cards' arrival one after another. */
+  order: number;
+  /** `click`: the press came as a click with no pointer behind it (a screen reader, a switch), not as a pointer going down. */
+  onPress(id: number, click: boolean): void;
+}
+
+/** How long the friends on a pair just found stay lively: a hop and a cheer, then they keep still again. */
+const PARTY_MS = 1500;
+
+const Card = memo(function Card({ card, shown, label, x, y, w, h, belong, marked, sliding, cursor, tabbable, still, order, onPress }: CardProps) {
+  const lift = useRef<HTMLSpanElement>(null);
+  const seen = useRef({ cheer: card.cheer, wrong: card.wrong });
+  const [party, setParty] = useState(false);
+
+  // the deal: the cards arrive one after another
+  useEffect(() => {
+    if (still) return;
+    play(lift.current, [{ transform: 'scale(0.55)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 240, delay: order * 16, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.2)', fill: 'backwards' });
+    // once, when the card is laid
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // a pair found: both cards hop once the second has turned; a try that differs: both shake their heads
+  useEffect(() => {
+    const was = seen.current;
+    seen.current = { cheer: card.cheer, wrong: card.wrong };
+    if (still) return;
+    if (card.cheer !== was.cheer) {
+      setParty(true);
+      const done = window.setTimeout(() => setParty(false), PARTY_MS);
+      play(lift.current, [{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(0.97)' }, { transform: 'scale(1)' }], { duration: 420, delay: 180, easing: 'ease-out' });
+      return () => window.clearTimeout(done);
+    }
+    if (card.wrong !== was.wrong) play(lift.current, [{ transform: 'rotate(0)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(0)' }], { duration: 380, delay: 260, easing: 'ease-in-out' });
+  }, [card.cheer, card.wrong, still]);
+
+  // about to trade places: the card lifts and rocks until it goes
+  useEffect(() => {
+    if (!marked || sliding || still) return;
+    const rock = play(lift.current, [{ transform: 'scale(1.08) rotate(-3deg)' }, { transform: 'scale(1.08) rotate(3deg)' }], { duration: 320, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
+    return () => rock?.cancel();
+  }, [marked, sliding, still]);
+
+  // On its way the card swings out to one side of the straight line, lifted, and the other card (going the opposite
+  // way) to the other side: two backs that look the same pass each other and never lie one over the other (D-163).
+  const from = useRef({ x, y });
+  useEffect(() => {
+    const was = from.current;
+    from.current = { x, y };
+    if (!sliding || still || (was.x === x && was.y === y)) return;
+    const dx = x - was.x;
+    const dy = y - was.y;
+    // a fifth of the way, and never more than half a card, so a card at the board's edge stays on the screen
+    const k = Math.min(0.22, (w * 0.45) / Math.max(1, Math.hypot(dx, dy)));
+    // (widest where the slide is half way, which its easing reaches at about a third of its time)
+    const swing = play(lift.current, [
+      { transform: 'translate(0, 0) scale(1.08)', easing: 'ease-out' },
+      { transform: `translate(${Math.round(-dy * k)}px, ${Math.round(dx * k)}px) scale(1.12)`, offset: 0.36, easing: 'ease-in-out' },
+      { transform: 'translate(0, 0) scale(1)' },
+    ], { duration: SLIDE_MS });
+    return () => swing?.cancel();
+  }, [x, y, w, sliding, still]);
+
+  // A press turns the card at once, on the way down. The click that follows a pointer's press is let go here; a click
+  // with no pointer behind it is a screen reader's or a switch's and counts (the game lets go the one a key press makes).
+  const down = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    onPress(card.id, false);
+  };
+  const click = (e: MouseEvent<HTMLButtonElement>) => { if (e.detail === 0) onPress(card.id, true); };
+
+  const who = friendOf(card.face);
+  // (a friend stands inside its drawing with room round it for its moves: drawn a little larger, it fills the card as a thing does)
+  const art = Math.round(w * (isFriend(card.face) ? 0.98 : 0.84));
+  const place: CSSProperties = {
+    width: w, height: h,
+    transform: `translate3d(${x}px, ${y}px, 0)`,
+    transition: sliding && !still ? SLIDE : 'none',
+    zIndex: marked || sliding ? 3 : cursor ? 2 : 1,
+    perspective: Math.round(w * 5),
+  };
+  return (
+    <button type="button" data-card={card.id} data-slot={card.slot} data-up={shown || undefined} data-matched={card.matched || undefined}
+      aria-label={label} aria-disabled={card.matched || undefined} tabIndex={tabbable ? 0 : -1}
+      className="absolute top-0 left-0 block touch-none appearance-none rounded-[18%] border-0 bg-transparent p-0 select-none [-webkit-tap-highlight-color:transparent]"
+      style={place} onPointerDown={down} onClick={click} onContextMenu={(e) => e.preventDefault()}>
+      <span ref={lift} className="block size-full" style={{ transformStyle: 'preserve-3d' }}>
+        <span className="relative block size-full" style={{ transformStyle: 'preserve-3d', transform: shown ? 'rotateY(180deg)' : 'rotateY(0deg)', transition: still ? 'none' : FLIP }}>
+          <span className="absolute inset-0 grid place-items-center rounded-[18%] bg-brand-500 shadow-[0_5px_0_var(--color-brand-700)]" style={{ backfaceVisibility: 'hidden' }}>
+            <Back />
+          </span>
+          <span
+            className={cn('absolute inset-0 grid place-items-center overflow-hidden rounded-[18%] border-[3px] bg-card',
+              card.matched ? 'border-gold-500 shadow-[0_5px_0_var(--color-gold-600)]' : 'border-card-edge shadow-[0_5px_0_var(--card-edge)]')}
+            style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
+            <Face face={card.face} size={art} lively={party && !still} cheer={card.cheer} />
+            {belong && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[9%]" style={{ background: FRIEND_COLOR[who] }} />}
+            {belong && !isFriend(card.face) && (
+              <span aria-hidden className="absolute top-[3%] left-[3%] block"><Face face={who} size={Math.max(18, Math.round(w * 0.3))} /></span>
+            )}
+          </span>
+        </span>
+      </span>
+      {(cursor || marked) && (
+        <span aria-hidden data-frame={cursor ? 'cursor' : 'trade'}
+          className={cn('pointer-events-none absolute -inset-[5px] -bottom-[10px] rounded-[20%] border-4', marked ? 'border-blue-500' : 'border-gold-500')} />
+      )}
+    </button>
+  );
+});
+
+export interface BoardProps {
+  t: PairsStrings;
+  pairs: number;
+  kind: PairKind;
+  cards: readonly CardView[];
+  grid: Grid;
+  /** Before the start and in a pause: every card that has not found its pair lies face down. */
+  covered: boolean;
+  /** Not in play (a panel lies over the table, or the countdown runs): the cards take no press, no focus, and are not read out. */
+  idle: boolean;
+  still: boolean;
+  /** The two cards about to trade places, or trading now. */
+  trade: { a: number; b: number; sliding: boolean } | null;
+  /** The slot the keyboard's cursor is on (null while the pointer is in use: no frame is drawn), and the slot that takes the Tab key. */
+  cursor: number | null;
+  tabSlot: number;
+  onPress(id: number, click: boolean): void;
+}
+
+/** The table: every card at its place, as a group of buttons. */
+export function Board({ t, pairs, kind, cards, grid, covered, idle, still, trade, cursor, tabSlot, onPress }: BoardProps) {
+  return (
+    <div role="group" aria-label={t.table} data-board inert={idle} className="absolute inset-0">
+      {cards.map((card) => {
+        const { col, row } = cellOf(card.slot, pairs, grid);
+        const shown = card.matched || (card.up && !covered);
+        const marked = !!trade && (trade.a === card.id || trade.b === card.id);
+        return (
+          <Card key={card.id} card={card} shown={shown}
+            label={t.card({ row: row + 1, col: col + 1, face: shown ? t.face[card.face] : null, matched: card.matched })}
+            x={grid.x0 + col * (grid.cardW + grid.gap)} y={grid.y0 + row * (grid.cardH + grid.gap)} w={grid.cardW} h={grid.cardH}
+            belong={kind === 'belong'} marked={marked} sliding={marked && !!trade?.sliding}
+            cursor={cursor === card.slot} tabbable={tabSlot === card.slot} still={still} order={card.slot} onPress={onPress} />
+        );
+      })}
+    </div>
+  );
+}

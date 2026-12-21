@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { configForEndless } from './config';
+import { BOOSTS, applyBoosts, createGame, fitsSomewhere, place } from './game';
+import { FULL, N } from './plot';
+import { DOT, SHAPES } from './shapes';
+import { FREE, type BlocksEvent, type GameState } from './types';
+
+/* Peticele's boosts (D-174): a seedling, or a row cleared, the first time nothing fits. */
+
+/**
+ * A plot planted all over but for ten single holes, none next to another, with two in the top row and two in the first
+ * column; the tray holds a seedling and two larger patches (`shape`) that fit in no hole. Planting the seedling in the
+ * top left hole completes no bed, and leaves nothing offered that fits: the run is stuck.
+ */
+function nearlyStuck(shape: number): GameState {
+  const s = createGame(configForEndless('calm', 1));
+  for (let y = 0; y < N; y++) {
+    s.rows[y] = FULL;
+    for (let x = 0; x < N; x++) s.cells[y * N + x] = 1;
+  }
+  const holes = [[0, 0], [3, 0], [2, 1], [4, 2], [6, 3], [1, 4], [0, 5], [3, 5], [5, 6], [7, 7]];
+  for (const [x, y] of holes) { s.rows[y!] = s.rows[y!]! & ~(1 << x!); s.cells[y! * N + x!] = FREE; }
+  s.tray = [{ shape: DOT, id: 100 }, { shape, id: 101 }, { shape, id: 102 }];
+  return s;
+}
+/** A square of four: it never fits in a row of holes or a cleared row. A line of four: it fits in a cleared row. */
+const SQUARE = SHAPES.findIndex((sh) => sh.w === 2 && sh.h === 2 && sh.size === 4);
+const LINE = SHAPES.findIndex((sh) => sh.w === 4 && sh.h === 1);
+const plantDot = (s: GameState): BlocksEvent[] => place(s, 0, 0, 0);
+
+describe('Peticele\'s boosts', () => {
+  it('offers the seedling and the clearing', () => {
+    expect(BOOSTS).toEqual(['seedling', 'clearing']);
+  });
+
+  it('without them the run ends when nothing fits', () => {
+    const s = nearlyStuck(SQUARE);
+    plantDot(s);
+    expect(s.status).toBe('lost');
+  });
+
+  it('the seedling is offered the first time nothing fits, in an empty place of the tray', () => {
+    const s = nearlyStuck(SQUARE);
+    applyBoosts(s, ['seedling']);
+    const ev = plantDot(s);
+    expect(ev).toContainEqual({ type: 'rescue', kind: 'seedling', slot: 0 });
+    expect(s.status).toBe('playing');
+    expect(s.tray[0]!.shape).toBe(DOT);
+    expect(fitsSomewhere(s, 0)).toBe(true);
+    expect(s.rescues.seedling).toBe(0);
+    // planted (in a hole that completes no bed), and stuck again: no second rescue
+    place(s, 0, 3, 5);
+    expect(s.status).toBe('lost');
+  });
+
+  it('the clearing empties the fullest row, for no points, the first time nothing fits', () => {
+    const s = nearlyStuck(LINE);
+    applyBoosts(s, ['clearing']);
+    const score = s.score;
+    const ev = plantDot(s);
+    const r = ev.find((e) => e.type === 'rescue');
+    expect(r).toMatchObject({ type: 'rescue', kind: 'clearing' });
+    const row = (r as { row: number }).row;
+    expect(s.rows[row]).toBe(0);
+    for (let x = 0; x < N; x++) expect(s.cells[row * N + x]).toBe(FREE);
+    expect(s.status).toBe('playing');
+    // the dot planted is its only point
+    expect(s.score).toBe(score + 1);
+  });
+
+  it('with both, the seedling comes first and the clearing waits for the next time', () => {
+    const s = nearlyStuck(SQUARE);
+    applyBoosts(s, ['clearing', 'seedling']);
+    plantDot(s);
+    expect(s.rescues).toEqual({ seedling: 0, clearing: 1 });
+  });
+
+  it('a run with none of its boosts is the run as it was', () => {
+    const a = createGame(configForEndless('classic', 5));
+    const b = createGame(configForEndless('classic', 5));
+    applyBoosts(b, ['shield', 'time']);
+    expect(b).toEqual(a);
+  });
+});
