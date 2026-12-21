@@ -1,30 +1,42 @@
+import { AudioSleeper, setAmbientSession } from '@/platform/audio/session';
+
 /**
  * Tiny synthesized blips (WebAudio, no files), the ones every game plays (D-143): the countdown, a key's click, a win,
  * a loss, a crash. A game extends this class with its own sounds, built from `tone`. The context is created on the
  * first `unlock()`, which the game calls from a user gesture (the start key, a key press), as browsers require. Every
- * sound respects the app's mute and effects volume, read fresh through `level()` each time.
+ * sound respects the app's mute and effects volume, read fresh through `level()` each time. The context sleeps between
+ * blips and while the page is hidden, so iOS does not take the game for a music player (D-182).
  */
 export class GameSound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private readonly sleeper = new AudioSleeper(() => this.ctx);
+  private unwatch: (() => void) | null = null;
 
   /** `level()` returns 0 when muted, else the effects volume 0..1. */
   constructor(private readonly level: () => number) {}
 
   unlock() {
-    if (this.ctx || typeof window === 'undefined') { void this.ctx?.resume?.(); return; }
+    if (typeof window === 'undefined') return;
+    if (this.ctx) { this.sleeper.awake(); return; }
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
+    // before the context exists, so it is a game's sound from the start (D-182)
+    setAmbientSession();
     try {
       this.ctx = new Ctor();
       this.master = this.ctx.createGain();
       this.master.connect(this.ctx.destination);
+      this.unwatch = this.sleeper.watch();
+      this.sleeper.awake();
     } catch {
       this.ctx = null;
     }
   }
 
   dispose() {
+    this.unwatch?.();
+    this.unwatch = null;
     void this.ctx?.close?.();
     this.ctx = null;
   }
@@ -34,7 +46,9 @@ export class GameSound {
     const vol = this.level();
     const ctx = this.ctx;
     if (!ctx || !this.master || vol <= 0) return;
-    if (ctx.state === 'suspended') void ctx.resume();
+    // wakes a sleeping context (a suspended one plays what is scheduled once it runs again) and keeps it awake to the end
+    this.sleeper.awake(((opts.delay ?? 0) + dur) * 1000);
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
     const t0 = ctx.currentTime + (opts.delay ?? 0);
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
