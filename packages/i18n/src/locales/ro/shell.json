@@ -44,7 +44,9 @@
   "error": {
     "notFound": "Pagina aceasta nu există.",
     "crash": "Hopa, ceva n-a mers.",
-    "reload": "Reîncarcă pagina"
+    "reload": "Reîncarcă pagina",
+    "notFoundLead": "Poate adresa are o greșeală. Jocurile te așteaptă în poiană.",
+    "crashLead": "Nu e vina ta. Reîncarcă pagina și încercăm din nou."
   },
   "welcome": {
     "title": "Bun venit în Poiana!",

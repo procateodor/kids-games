@@ -139,9 +139,10 @@ export function ToastHost({ paused = false }: { paused?: boolean }) {
               <X aria-hidden />
             </Button>
           )}
-          {/* the keys: across the card on a phone, where two fit side by side only at its full width; under the words from sm */}
+          {/* the keys: across the card on a phone, where two fit side by side only at its full width; under the words from sm.
+              On the narrowest phones (320 px) two long words do not fit side by side: they wrap, one key a row (D-176) */}
           {toast.action && (
-            <div className="col-span-3 mt-3 flex gap-2 max-sm:[&>*]:flex-1 sm:col-span-2 sm:col-start-2">
+            <div className="col-span-3 mt-3 flex flex-wrap gap-2 max-sm:[&>*]:flex-[1_1_auto] sm:col-span-2 sm:col-start-2">
               <Button onClick={() => { toast.action!.onAction(); dismiss(toast.key); }}>{toast.action.label}</Button>
               {later && <Button variant="ghost" onClick={close}>{toast.dismissLabel}</Button>}
             </div>

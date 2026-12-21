@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Grid3x3, Sprout } from 'lucide-react';
 import { TargetIcon, TrophyIcon } from '@poiana/ui';
-import { GameIntro, ResultEndless, ResultLost, ResultWon } from '../../kit/Overlays';
+import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine } from '../../kit/Overlays';
 import type { BoostOffer } from '../../kit/BoostShop';
 import type { GameOutcome } from '../../kit/types';
 import { weedsOf } from '../engine/levels';
@@ -45,7 +45,7 @@ export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onSt
         ...(level.budget ? [{ icon: <Sprout aria-hidden className="text-green-600 dark:text-green-400" />, text: t.budget(level.budget) }] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
-        { icon: <TrophyIcon />, text: t.best(best ?? 0) },
+        { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
       ]}
       tip={level?.tip?.[locale]}
       stars={level ? [t.starFinish, t.starPatches(level.par.patches), level.par.chain !== undefined ? t.starChain(level.par.chain) : t.starScore(level.par.score ?? 0)] : undefined}

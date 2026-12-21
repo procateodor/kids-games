@@ -303,11 +303,15 @@ export interface LevelCompleteCardProps extends Omit<React.HTMLAttributes<HTMLDi
 }
 
 /** The end-of-level summary: big stars that pop in one by one, a title, three stat tiles and a CONTINUE key. No timer, no score to beat. */
+/* On a short landscape screen (a phone held sideways, under 520 px tall: the app's `short:`, written out so the
+   library needs no app variant) the card tightens so its keys are on screen without a scroll (D-176): smaller stars
+   and title, thinner tiles and the two keys side by side. The class names are written out whole, so Tailwind sees them. */
+
 export function LevelCompleteCard({ title = 'Nivel terminat!', subtitle, stars, stats, onContinue, continueLabel = 'Continuă', onReplay, replayLabel = 'Joacă din nou', art, celebrate = true, className, ...props }: LevelCompleteCardProps) {
   const reduce = useReducedMotion();
   const earned = Math.max(0, Math.min(3, Math.round(stars)));
   return (
-    <div data-slot="level-complete" className={cn('relative mx-auto grid w-full max-w-md justify-items-center gap-6 text-center', className)} {...props}>
+    <div data-slot="level-complete" className={cn('relative mx-auto grid w-full max-w-md justify-items-center gap-6 text-center', '[@media(max-height:520px)_and_(orientation:landscape)]:gap-2', className)} {...props}>
       {celebrate && <Confetti fire={1} className="top-10 bottom-auto h-0" />}
       {art}
       <div className="flex items-end gap-2" role="img" aria-label={`${earned} din 3 stele`}>
@@ -319,12 +323,12 @@ export function LevelCompleteCard({ title = 'Nivel terminat!', subtitle, stars, 
             transition={reduce ? INSTANT : { ...SPRING_POP, delay: 0.15 + i * 0.18 }}
             className={cn(i === 1 && '-translate-y-3')}
           >
-            <StarIcon empty={i >= earned} className={i === 1 ? 'size-20' : 'size-16'} />
+            <StarIcon empty={i >= earned} className={i === 1 ? 'size-20 [@media(max-height:520px)_and_(orientation:landscape)]:size-14' : 'size-16 [@media(max-height:520px)_and_(orientation:landscape)]:size-11'} />
           </motion.span>
         ))}
       </div>
       <div className="grid gap-1">
-        <h2 className="text-display font-black text-gold-600 dark:text-gold-500">{title}</h2>
+        <h2 className={cn('text-display font-black text-gold-600 dark:text-gold-500', '[@media(max-height:520px)_and_(orientation:landscape)]:text-h1')}>{title}</h2>
         {subtitle && <p className="text-body text-muted-foreground">{subtitle}</p>}
       </div>
       <div className="grid w-full grid-cols-3 gap-3">
@@ -339,7 +343,7 @@ export function LevelCompleteCard({ title = 'Nivel terminat!', subtitle, stars, 
               transition={reduce ? INSTANT : { ...SPRING_POP, delay: 0.7 + i * 0.1 }}
             >
               <p data-bright-surface="" className={cn('px-1 py-1 text-caption font-black uppercase tracking-[0.06em]', t.band)}>{s.label}</p>
-              <p className={cn('flex items-center justify-center gap-1.5 px-2 py-3 text-h2 font-black tabular-nums [&_svg]:size-6', t.value)}>
+              <p className={cn('flex items-center justify-center gap-1.5 px-2 py-3 text-h2 font-black tabular-nums [&_svg]:size-6', '[@media(max-height:520px)_and_(orientation:landscape)]:py-1 [@media(max-height:520px)_and_(orientation:landscape)]:text-h3', t.value)}>
                 {s.icon}
                 {s.value}
               </p>
@@ -347,9 +351,9 @@ export function LevelCompleteCard({ title = 'Nivel terminat!', subtitle, stars, 
           );
         })}
       </div>
-      <div className="grid w-full gap-3">
-        <Button size="lg" block onClick={onContinue}>{continueLabel}</Button>
-        {onReplay && <Button size="lg" variant="quiet" block onClick={onReplay}>{replayLabel}</Button>}
+      <div className={cn('grid w-full gap-3', onReplay && '[@media(max-height:520px)_and_(orientation:landscape)]:grid-cols-2', '[@media(max-height:520px)_and_(orientation:landscape)]:gap-2')}>
+        <Button size="lg" block className="[@media(max-height:520px)_and_(orientation:landscape)]:h-12" onClick={onContinue}>{continueLabel}</Button>
+        {onReplay && <Button size="lg" variant="quiet" block className="[@media(max-height:520px)_and_(orientation:landscape)]:h-12" onClick={onReplay}>{replayLabel}</Button>}
       </div>
     </div>
   );

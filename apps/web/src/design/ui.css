@@ -35,6 +35,8 @@
 @source '../ui/Toast.tsx';
 /* the search palette (ui/commands): its rows' signs */
 @source '../ui/commands';
+/* the crash and not-found page (ui/ProblemPage.tsx, D-176), in the library's look */
+@source '../ui/ProblemPage.tsx';
 
 @source '../../../../packages/ui/src/lib';
 @source '../../../../packages/ui/src/characters';
@@ -87,10 +89,28 @@
    panels drop their pictures and lay their rows side by side there, so they fit the board without a scroll. */
 @custom-variant short (@media (max-height: 520px) and (orientation: landscape));
 
+/* `split` and `stack` (D-176): two columns side by side from a laptop up (lg) and on any screen held sideways from 560 px
+   wide (a phone or a tablet on its side, a short window); one column otherwise. The landing's hero uses them, so its
+   way in is on the first screen of a phone held sideways. */
+@custom-variant split (@media (min-width: 64rem) or ((orientation: landscape) and (min-width: 35rem)));
+@custom-variant stack (@media not ((min-width: 64rem) or ((orientation: landscape) and (min-width: 35rem))));
+
 /* A page built with the library paints the whole canvas: Landing.tsx sets the attribute while it is on screen, so the
    overscroll and the strip under a short page are its background, not the older screens' cream (unlayered on purpose:
    global.css paints html in its base layer). */
 html[data-ui-page], html[data-ui-page] body { background-color: var(--background); }
+
+/* Very large screens (D-176): the pages are laid out in rem, so the root's size is their zoom. Up to a full HD screen
+   (1920 x 1080) it stays the reader's 100 %; past it, it grows by half the screen's own growth, held by the shorter
+   side (an ultrawide 3440 x 1440 grows as a 2560 x 1440 does): 18 px at 2560 x 1440, 22 px at 4K, at most 32 px at
+   8K. The columns' max widths grow with it, so the page stays a centred column that fills a third to a half of the
+   screen instead of a strip, and the type grows slower than the screen, so it never balloons. Media queries keep
+   reading the browser's own rem, so the breakpoints do not move. Classroom mode (125 %) keeps its floor. */
+html[data-fluid] {
+  --fluid-root: min(calc(62.5% + 0.3125vw), calc(62.5% + 0.5556vh));
+  font-size: clamp(100%, var(--fluid-root), 200%);
+}
+html[data-fluid][data-classroom='true'] { font-size: clamp(125%, var(--fluid-root), 200%); }
 
 /* The landing's gentle loops (D-127). The app's reduced-motion setting stops them (global.css); the page also drops
    the classes when motion is off. */

@@ -29,7 +29,14 @@ export function applyTheme(setting: ThemeSetting): Theme {
   // (the first call finds the theme already set, by theme-init.js before first paint)
   if (root.getAttribute('data-theme') === theme && root.classList.contains('dark') === dark) set();
   else switchWithoutTransitions(set, root);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor[theme]);
+  // the status bar takes the page's own background (D-176): the theme's token at once, then, a frame later once the new
+  // theme is on, the colour the page is really painted (the library's white or night on the app's pages)
+  const meta = document.querySelector('meta[name="theme-color"]');
+  meta?.setAttribute('content', themeColor[theme]);
+  requestAnimationFrame(() => {
+    const page = document.body ? getComputedStyle(document.body).backgroundColor : '';
+    if (page && page !== 'rgba(0, 0, 0, 0)') meta?.setAttribute('content', page);
+  });
   return theme;
 }
 

@@ -5,6 +5,7 @@ import { QUEST_ICON } from './QuestIcons';
 import {
   AchievementTile, BoltIcon, Button, ChestArt, FlameIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
   PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
+  formatCount,
 } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import {
@@ -44,7 +45,11 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
   const goal = selectDailyGoal(data, now);
   const gems = selectGems(data, now).gems;
   return (
-    <div className={cn('flex items-center justify-between gap-1', className)}>
+    // the counters' numbers and signs shrink a little with the row (a 320 px phone, the laptop's narrow column), and in
+    // the last resort the row wraps instead of running off the screen (D-176: a long streak and many gems pushed it 80 px
+    // past a 320 px phone and squeezed the signs to nothing)
+    <div className={cn('flex flex-wrap items-center justify-between gap-1 [container-type:inline-size]',
+      '[&_[data-slot=stat-pill]]:text-[clamp(1.0625rem,6.5cqi,var(--text-h2))] [&_[data-slot=stat-pill]_svg]:size-[clamp(1.375rem,8.5cqi,1.75rem)]', className)}>
       <StatMenu label={`${streak.current} ${s.stats.streak}`} tone="orange"
         pill={<StatPill kind="streak" value={streak.current} inactive={!streak.todayDone} announce={false} />}>
         <StreakPanel {...p} />
@@ -90,7 +95,7 @@ function StatMenu({ label, pill, tone, children }: { label: string; pill: ReactN
       <PopoverTrigger aria-label={label}
         onPointerEnter={(e) => { if (mouse(e)) later(true, 120); }}
         onPointerLeave={(e) => { if (mouse(e)) later(false, 220); }}
-        className="grid min-h-11 place-items-center rounded-xl px-2 outline-offset-2 transition-colors hover:bg-muted data-[state=open]:bg-muted">
+        className="grid min-h-11 place-items-center rounded-xl px-1.5 outline-offset-2 transition-colors hover:bg-muted data-[state=open]:bg-muted min-[360px]:px-2">
         {pill}
       </PopoverTrigger>
       <PopoverContent arrowClassName={CARD_TONE[tone].arrow} align="end" collisionPadding={12} className="w-[22rem] max-w-[calc(100vw-1.5rem)] border-0 p-0"
@@ -409,7 +414,7 @@ export function LeagueBoard({ data, now, locale, titleId }: SideProps & { titleI
         demote={demote}
         promoteLabel={s.league.promote}
         demoteLabel={s.league.demote}
-        xpText={(xp) => `${xp.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} XP`}
+        xpText={(xp) => `${formatCount(xp, locale)} XP`}
         label={title}
       />
     </div>

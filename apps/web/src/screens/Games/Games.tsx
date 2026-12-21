@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, SearchX } from 'lucide-react';
 import { TrophyIcon } from './QuestIcons';
-import { BookmarkIcon, Button, FinishIcon, GoalBar, SparkleIcon, StarIcon, cn } from '@poiana/ui';
+import { BookmarkIcon, Button, FinishIcon, GoalBar, SparkleIcon, StarIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
@@ -27,7 +27,7 @@ import { activityOf, hubProgress, orderGames, statusOf, type GameProgress } from
 export function Games() {
   const { t } = useTranslation('shell');
   useDocumentTitle(t('seo.games'));
-  useLibraryPage();
+  useLibraryPage({ fluid: true });
   useGamificationSync();
   const locale = useSettings((s) => s.locale) as Locale;
   const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
@@ -125,7 +125,7 @@ function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onO
         // how many levels it has: a tile like the stars and the record (it was a line over the name, with „Fără sfârșit”, D-157)
         { icon: <FinishIcon />, value: String(p.total), label: s.hub.levelCount(p.total) },
         { icon: <StarIcon />, value: `${p.stars}/${p.maxStars}`, label: s.hub.stars(p.stars, p.maxStars) },
-        { icon: <TrophyIcon />, value: p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB'), label: s.hub.best(p.best) },
+        { icon: <TrophyIcon />, value: formatCount(p.best, locale), label: s.hub.best(p.best) },
       ]}
       cta={started ? s.hub.continue : s.hub.start}
       onOpen={onOpen}
@@ -146,7 +146,7 @@ function FavouriteKey({ on, label, still, onToggle }: { on: boolean; label: stri
     // the right edge. Off, it is the card's own border colour, so the border simply widens into it, the bookmark grey; on,
     // a soft purple (a third of the bookmark's colour over the card's), the border's grey easing into it over a few pixels
     <button type="button" aria-pressed={on} aria-label={label} data-favourite="" onClick={onToggle}
-      className={cn('group/heart absolute -top-0.5 -right-0.5 z-10 h-[52px] w-[60px] cursor-pointer',
+      className={cn('group/heart absolute -top-0.5 -right-0.5 z-10 h-[3.25rem] w-[3.75rem] cursor-pointer',
         // (the tab's colour does not change on hover: a gradient's stops keep the colour they were drawn with)
         on ? '[--tab:color-mix(in_oklab,var(--color-purple-500)_32%,var(--card))]' : '[--tab:var(--card-edge)]')}>
       {/* where the border runs into the tab (it stays put while the tab peels); drawn afresh when the tab turns on or

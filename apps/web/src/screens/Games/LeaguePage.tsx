@@ -15,7 +15,7 @@ import { LeagueBoard } from './Side';
 export function LeaguePage() {
   const { t } = useTranslation('shell');
   useDocumentTitle(t('seo.league'));
-  useLibraryPage();
+  useLibraryPage({ fluid: true });
   useGamificationSync();
   const locale = useSettings((s) => s.locale) as Locale;
   const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));

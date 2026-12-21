@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { Check } from 'lucide-react';
-import { GemIcon, STICKER_BORDER, cn } from '@poiana/ui';
+import { GemIcon, STICKER_BORDER, cn, formatCount } from '@poiana/ui';
 import { gamificationActions, selectBoostShop, useGamification, useNow } from '@/platform/gamification';
 import type { ShellStrings } from './strings';
 import type { BoostKind } from './types';
@@ -114,15 +114,18 @@ function Balance({ n, label }: { n: number; label: string }) {
   return (
     <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-body font-black text-heading tabular-nums">
       <GemIcon aria-hidden className={cn('size-5', STICKER_BORDER)} />
-      <span aria-hidden>{n}</span>
+      {/* short from a thousand up („1,5 K”, D-176); the label read out has the whole number */}
+      <span aria-hidden>{formatCount(n)}</span>
       <span className="sr-only">{label}</span>
     </span>
   );
 }
 
 /**
- * The shop on an endless start panel: its title and the gems, then a card per boost (one column on a phone, two from a
- * tablet; two side by side on a phone on its side are one column of the panel's two). Needs `ShopGame`.
+ * The shop on an endless start panel: its title and the gems, then a card per boost, two side by side where the shop
+ * itself is at least 448 px wide and one under another where it is narrower (a phone; a column of a panel's two). The
+ * shop's own width decides, not the screen's (D-176): in a panel of 512 px on a tablet the two cards left a name some
+ * 70 px, and „Încetinire” ran into its price. Needs `ShopGame`.
  */
 export function BoostShop({ t, offers }: { t: ShellStrings; offers: readonly BoostOffer[] }) {
   const gameId = useContext(ShopGame);
@@ -152,12 +155,12 @@ export function BoostShop({ t, offers }: { t: ShellStrings; offers: readonly Boo
   };
 
   return (
-    <section aria-labelledby={titleId} className="grid gap-2">
+    <section aria-labelledby={titleId} className="@container grid gap-2">
       <div className="flex items-center justify-between gap-2">
         <h3 id={titleId} className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{t.shop.title}</h3>
         <Balance n={view.gems} label={t.shop.gems(view.gems)} />
       </div>
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-[repeat(2,minmax(0,1fr))] short:grid-cols-1">
+      <ul className="grid grid-cols-1 gap-2 @md:grid-cols-[repeat(2,minmax(0,1fr))]">
         {offers.map((o) => {
           const item = view.items.find((i) => i.kind === o.kind);
           if (!item) return null;
@@ -234,7 +237,8 @@ function Price({ n, tone }: { n: number; tone: 'plain' | 'asking' | 'off' }): Re
     <span className={cn('inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-small font-black tabular-nums',
       tone === 'asking' ? 'bg-blue-500 text-white' : tone === 'off' ? 'bg-muted text-muted-foreground' : 'bg-info-soft text-info-text')}>
       <GemIcon aria-hidden className={cn('size-4', tone === 'off' && 'opacity-50 grayscale')} />
-      {n}
+      {/* (the card's own label reads the whole price out) */}
+      <span aria-hidden>{formatCount(n)}</span>
     </span>
   );
 }

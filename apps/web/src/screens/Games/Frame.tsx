@@ -61,13 +61,18 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
     <div data-ui className="min-h-dvh bg-background text-foreground">
       <SkipLink target={titleId}>{t('welcome.skip')}</SkipLink>
       <Bar still={still} />
+      {/* on a phone the four spread across the screen; from a small tablet up they keep together at the left, under the
+          logo, as the page's words do (spread over 800 px they read as four strays, D-176) */}
       <StatsRow data={data} now={now} locale={locale}
-        className="h-16 bg-background px-4 sm:px-5 lg:hidden" />
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
+        className="mx-auto min-h-16 max-w-6xl bg-background px-4 sm:justify-start sm:gap-4 sm:px-5 lg:hidden" />
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 max-lg:short:pb-12 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
         <main className="grid min-w-0 content-start gap-8">{children}</main>
         {/* from a laptop up the right column stays in view while the page scrolls (D-133, D-135): pinned by its top when
             it fits the screen, by its bottom when it is taller (it scrolls with the page until its last card is in view) */}
-        <aside ref={aside} style={{ top: stickyTop }} className="grid content-start gap-6 lg:sticky lg:self-start">
+        {/* under the page on a tablet, its cards two by two (a card alone at the end takes the row), not stretched to 700 px
+            each (D-176); a game's page has only today's goal there, so it keeps one column */}
+        <aside ref={aside} style={{ top: stickyTop }}
+          className={cn('grid content-start gap-6 lg:sticky lg:self-start', !asideTop && 'md:max-lg:grid-cols-2 md:max-lg:[&>section:last-child:nth-of-type(odd)]:col-span-2')}>
           <StatsRow data={data} now={now} locale={locale} className="hidden lg:flex" />
           {asideTop}
           <SidePanel data={data} now={now} locale={locale} page={page} brief={!!asideTop} />
@@ -79,7 +84,8 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
 }
 
 /** The bar's tabs at the bottom of a phone or a tablet (the bar shows them from a laptop up): the games, the league
- *  (its emblem the child's own tier) and the quests (a chest). */
+ *  (its emblem the child's own tier) and the quests (a chest). Not on a phone held sideways (`short:`, D-176): the tabs
+ *  took a quarter of its 320 to 440 px of height, so there the bar at the top shows them, as on a laptop. */
 function TabBar({ page, data, now, locale }: { page: GamesPage; data: GamificationData; now: number; locale: Locale }) {
   const s = GAMES_STRINGS[locale];
   const items: Array<{ id: GamesPage; to: string; label: string; icon: ReactNode }> = [
@@ -89,7 +95,7 @@ function TabBar({ page, data, now, locale }: { page: GamesPage; data: Gamificati
   ];
   return (
     <nav aria-label={s.nav.label}
-      className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden">
+      className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] short:hidden lg:hidden">
       <ul className="mx-auto flex max-w-md gap-1">
         {items.map((it) => {
           const here = it.id === page;

@@ -1,7 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
-import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn , type CharacterId } from '@poiana/ui';
+import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
+import { BIG_SCREEN } from './screen';
 import type { ShellStrings } from './strings';
 
 /**
@@ -78,13 +79,15 @@ export interface HudProps {
  * with its goal's count on the same line and the bar under them; then Țup cheering, the readings as chips of one height
  * (time, score, hearts; each keeps room for its digits, so the bar never changes width mid-game) and the two keys
  * (sound, pause). Under it, a band of fixed height: the game's own extras, then what a finished run earned (`HudRewards`,
- * from the play screen), and at its end the callout of the moment.
+ * from the play screen), and at its end the callout of the moment. On a screen of television size the whole bar is
+ * drawn larger (`BIG_SCREEN`, D-176).
  */
 export function Hud({ t, title, progress, detail, chips, hearts, best, muted, still, canPause, onPause, onExit, onToggleSound, pauseRef, buddy, extras, extrasLabel, callout }: HudProps) {
   const rewards = useContext(HudRewards);
   return (
     // a phone on its side has no height to spare: the band stands at the end of the bar's own line there (D-153)
-    <div className="grid gap-2 px-3 pt-3 pb-2 sm:px-4 short:flex short:items-center short:gap-3 short:pt-2 short:pb-1">
+    // (one column that may be narrower than what is in it: the band's callout does not widen the bar past the screen)
+    <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-2 px-3 pt-3 pb-2 sm:px-4 short:flex short:items-center short:gap-3 short:pt-2 short:pb-1', BIG_SCREEN)}>
       <div className="flex items-center gap-2 sm:gap-3 short:min-w-0 short:flex-1">
         <Button variant="ghost" size="icon" aria-label={canPause ? t.hud.pause : t.hud.exit} onClick={canPause ? onPause : onExit}
           className="shrink-0 text-muted-foreground hover:text-heading [&_svg]:stroke-[3]">
@@ -102,8 +105,9 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
                   (the line wrapped into four lines and pushed the bar's keys down, D-165) */}
               <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-small font-extrabold text-heading [&_svg]:size-5 [&_svg]:shrink-0">
                 {/* on a phone the trophy says „record” and the bare number follows; the words are read out all the same */}
-                <TrophyIcon /><span className="min-w-0 truncate max-sm:hidden">{t.best(best ?? 0)}</span>
-                <span className="shrink-0 tabular-nums sm:hidden"><span aria-hidden>{best ?? 0}</span><span className="sr-only">{t.best(best ?? 0)}</span></span>
+                {/* the record does not tick during the run: short from a thousand up („1,5 K”, D-176), whole when read out */}
+                <TrophyIcon /><span className="min-w-0 truncate max-sm:hidden"><span aria-hidden>{t.best(formatCount(best ?? 0))}</span><span className="sr-only">{t.best(best ?? 0)}</span></span>
+                <span className="shrink-0 tabular-nums sm:hidden"><span aria-hidden>{formatCount(best ?? 0)}</span><span className="sr-only">{t.best(best ?? 0)}</span></span>
                 {/* on the narrowest phones there is no room for it at all (a lone letter of it was worse than none) */}
                 {detail !== undefined && <><span aria-hidden className="mx-1 shrink-0 text-muted-foreground max-[359px]:hidden">·</span><span className="min-w-0 shrink-[100] truncate max-[359px]:hidden">{detail}</span></>}
               </p>
@@ -128,10 +132,13 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
               <HeartIcon /><span className="min-w-[1ch] text-right">{hearts}</span>
             </Chip>
           )}
-          <Button variant="quiet" size="icon-sm" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} aria-pressed={!muted} onClick={onToggleSound} className="shrink-0">
+          {/* 48 px, as the key that leaves (D-176: at 40 they were under the 44 px a finger needs); 40 on a phone under
+              360 px wide, where the bar has no room for more, with a reach of 46 past their faces (they stand 6 apart).
+              Their lip's room is taken from above them, so the bar is no taller than the key that leaves */}
+          <Button variant="quiet" size="icon" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} aria-pressed={!muted} onClick={onToggleSound} className="-mt-1 shrink-0 max-[359px]:size-10 max-[359px]:after:absolute max-[359px]:after:-inset-[3px] max-[359px]:[&_svg]:size-5">
             {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
           </Button>
-          <Button ref={pauseRef} variant="quiet" size="icon-sm" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className="shrink-0">
+          <Button ref={pauseRef} variant="quiet" size="icon" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className="-mt-1 shrink-0 max-[359px]:size-10 max-[359px]:after:absolute max-[359px]:after:-inset-[3px] max-[359px]:[&_svg]:size-5">
             <Pause aria-hidden />
           </Button>
         </div>
@@ -139,13 +146,18 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
       {extras !== undefined && (
         // The band keeps its height whether or not anything is in it, so the board under it never moves. It is taller
         // than its pills by their foot and the spring they pop in with, and reaches past its own ends by as much (the
-        // first pill pops from the band's very edge, where a scrolling box would cut it, D-154); on a narrow screen it scrolls sideways.
-        <div className="-mx-2 -my-1.5 flex h-14 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] short:w-44 short:shrink-0 [&::-webkit-scrollbar]:hidden">
-          <div className="flex shrink-0 items-center gap-2 empty:hidden" aria-label={extrasLabel} role="group">{extras}</div>
-          {/* what a finished run earned, beside the combo and as the combo is: under the result panel's dimmed screen with
-              the rest of the bar (the owner: lifted over that screen, D-169, it sat over the panel) */}
-          {rewards !== null && <div className="hidden shrink-0 has-[>:not(:empty)]:flex">{rewards}</div>}
-          <div className="ml-auto flex shrink-0 items-center justify-end">{callout}</div>
+        // first pill pops from the band's very edge, where a scrolling box would cut it, D-154). Its pills scroll sideways
+        // on a narrow screen; the callout stands outside that scroll, at the band's end, and takes the room it needs
+        // first (D-176: at the end of the scroll it lay past a phone's edge, „Coșul lui So…”), cut short only when
+        // longer than the whole band.
+        <div className="-mx-2 -my-1.5 flex h-14 items-center short:w-44 short:shrink-0">
+          <div className="flex h-full min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex shrink-0 items-center gap-2 empty:hidden" aria-label={extrasLabel} role="group">{extras}</div>
+            {/* what a finished run earned, beside the combo and as the combo is: under the result panel's dimmed screen with
+                the rest of the bar (the owner: lifted over that screen, D-169, it sat over the panel) */}
+            {rewards !== null && <div className="hidden shrink-0 has-[>:not(:empty)]:flex">{rewards}</div>}
+          </div>
+          <div className="flex min-w-0 items-center justify-end pr-2 empty:hidden">{callout}</div>
         </div>
       )}
     </div>

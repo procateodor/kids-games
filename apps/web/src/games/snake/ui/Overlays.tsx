@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Ghost, Skull, Timer, Zap } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
-import { GameIntro, ResultEndless, ResultLost, ResultWon } from '../../kit/Overlays';
+import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine } from '../../kit/Overlays';
 import type { BoostOffer } from '../../kit/BoostShop';
 import type { CrashCause, Difficulty, LevelDef, Locale, SnakeOutcome } from '../engine/types';
 import type { SnakeStrings } from '../strings';
@@ -46,7 +46,7 @@ export function Intro({ t, locale, level, gems, difficulty, best, coarse, boosts
         ...(level.timeLimitSec ? [{ icon: <ClockIcon />, text: t.timeLimit(level.timeLimitSec) }] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
-        { icon: <TrophyIcon />, text: t.best(best ?? 0) },
+        { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
       ]}
       tip={level?.tip?.[locale]}
       stars={level ? [t.starFinish, t.starTime(level.par.timeSec), t.starScore(level.par.score)] : undefined}

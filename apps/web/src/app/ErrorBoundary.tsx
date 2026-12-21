@@ -1,12 +1,13 @@
 import { isRouteErrorResponse, useNavigate, useRouteError } from 'react-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ErrorPanel } from '@/ui/ErrorPanel';
-import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
+import { ArrowLeft, RotateCw } from 'lucide-react';
+import { ProblemPage } from '@/ui/ProblemPage';
 
 /**
- * Uncaught error in a shell screen, or an unknown route (doc 04 §C.3). The error is announced as an event; only the
- * platform build's error reporting listens, for a signed-in adult (platform/errors). Anonymous mode sends nothing.
+ * Uncaught error in a screen, or an unknown route (doc 04 §C.3), in the library's look (D-176). The error is announced
+ * as an event; only the platform build's error reporting listens, for a signed-in adult (platform/errors). Anonymous
+ * mode sends nothing.
  */
 export function RouteError() {
   const error = useRouteError();
@@ -16,13 +17,14 @@ export function RouteError() {
   useEffect(() => {
     if (!notFound) { console.error(error); window.dispatchEvent(new CustomEvent('poiana:error', { detail: error })); }
   }, [error, notFound]);
-  return (
-    <ErrorPanel
-      art={<CharacterRenderer character="martinel" size={160} mouth="oh" />}
-      message={notFound ? t('error.notFound') : t('error.crash')}
-      actions={notFound
-        ? [{ label: t('common:back.games'), onAction: () => navigate('/jocuri/'), primary: true }]
-        : [{ label: t('error.reload'), onAction: () => location.reload(), primary: true }, { label: t('common:back.games'), onAction: () => { location.href = `${import.meta.env.BASE_URL}jocuri/`; } }]}
-    />
-  );
+  if (notFound) {
+    return <ProblemPage pose="think" title={t('error.notFound')} lead={t('error.notFoundLead')}
+      actions={[{ label: t('common:back.games'), icon: <ArrowLeft />, onAction: () => navigate('/jocuri/'), primary: true }]} />;
+  }
+  // after a crash the keys reload the whole page: the app's state may be what broke
+  return <ProblemPage pose="surprised" alert title={t('error.crash')} lead={t('error.crashLead')}
+    actions={[
+      { label: t('error.reload'), icon: <RotateCw />, onAction: () => location.reload(), primary: true },
+      { label: t('common:back.games'), icon: <ArrowLeft />, onAction: () => { location.href = `${import.meta.env.BASE_URL}jocuri/`; } },
+    ]} />;
 }

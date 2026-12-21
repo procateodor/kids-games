@@ -6,8 +6,9 @@ import { OpenerMark, closeKeyClass, useMediaQuery, useOpener } from './internal'
 
 /**
  * Sheet (D-125): a panel that slides in from an edge, on vaul. `side="auto"` (the default) slides up from the bottom on
- * phones (with a grab handle, drag down to close) and in from the right on tablets and laptops (≥ 768 px). Use it for
- * settings, a lesson's tips, a parent's filters: anything longer than a dialog.
+ * phones (with a grab handle, drag down to close) and in from the right on tablets and laptops (≥ 768 px), and on a
+ * phone held sideways (under 520 px tall, D-176): there a sheet from the bottom showed one row between its title and its
+ * keys. Use it for settings, a lesson's tips, a parent's filters: anything longer than a dialog.
  */
 type SheetDirection = 'bottom' | 'right' | 'left' | 'top';
 type SheetSide = SheetDirection | 'auto';
@@ -15,12 +16,12 @@ type SheetSide = SheetDirection | 'auto';
 const SheetContext = React.createContext<SheetDirection>('bottom');
 
 export type SheetProps = Omit<React.ComponentProps<typeof DrawerPrimitive.Root>, 'direction'> & {
-  /** Which edge it comes from; `auto` is bottom below 768 px and right above. */
+  /** Which edge it comes from; `auto` is bottom below 768 px and right above (and on a short landscape screen). */
   side?: SheetSide;
 };
 
 export function Sheet({ side = 'auto', ...props }: SheetProps) {
-  const wide = useMediaQuery('(min-width: 768px)');
+  const wide = useMediaQuery('(min-width: 768px), (max-height: 520px) and (orientation: landscape)');
   const direction: SheetDirection = side === 'auto' ? (wide ? 'right' : 'bottom') : side;
   return (
     <SheetContext.Provider value={direction}>

@@ -174,7 +174,7 @@ function GameCard({ game: g, still, onOpen }: { game: LandingGame; still: boolea
           <span aria-hidden className="absolute top-3 left-3 z-10">{g.icon}</span>
           <GameScene id={g.scene} />
           <span aria-hidden className="absolute -bottom-10 h-20 w-[60%] rounded-[50%] bg-white/50 dark:bg-night-700" />
-          <Character who={g.host.who} pose={near ? 'cheer' : g.host.pose} size={150} motion={!still} className="relative -mb-2" />
+          <Character who={g.host.who} pose={near ? 'cheer' : g.host.pose} size={150} motion={!still} className="relative -mb-2 h-auto w-[9.375rem]" />
         </div>
         <div className="flex flex-1 flex-col gap-2 p-5">
           <h3 className="text-xl"><Link to={g.href} className={STRETCHED} onClick={onOpen}>{g.title}</Link></h3>
@@ -195,7 +195,7 @@ function SoonCard({ who, pose, title, lead }: { who: CharacterId; pose: 'idle' |
     <div className="flex w-full flex-col overflow-hidden rounded-2xl border-2 border-dashed border-border-strong">
       <div aria-hidden className="relative flex h-44 items-end justify-center overflow-hidden bg-muted">
         <span className="absolute -bottom-10 h-20 w-[60%] rounded-[50%] bg-card/60" />
-        <Character who={who} pose={pose} size={150} motion={false} className="relative -mb-2 opacity-45 grayscale" />
+        <Character who={who} pose={pose} size={150} motion={false} className="relative -mb-2 h-auto w-[9.375rem] opacity-45 grayscale" />
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <h3 className="flex items-center gap-2 text-xl [&_svg]:size-5 [&_svg]:text-purple-600 dark:[&_svg]:text-purple-300"><Sparkles aria-hidden />{title}</h3>
@@ -244,10 +244,10 @@ function PathPicture({ still }: { still: boolean }) {
         {stretches.map((d, i) => <path key={i} d={d} fill="none" strokeWidth="14" strokeLinecap="round" className="stroke-track" />)}
       </svg>
       {PATH.map((n, i) => (
-        <div key={i} ref={(el) => { nodes.current[i] = el; }} className={cn('relative', n.state === 'current' && 'mt-8')} style={{ translate: `${n.dx}px 0` }}>
+        <div key={i} ref={(el) => { nodes.current[i] = el; }} className={cn('relative', n.state === 'current' && 'mt-8')} style={{ translate: `${n.dx / 16}rem 0` }}>
           <PathNode state={n.state} kind={n.kind ?? 'lesson'} crown={n.crown} label="" aria-label={undefined} startLabel={t('welcome.tileOpen')} tabIndex={-1} />
           {n.state === 'current' && (
-            <Character who="tup" pose="cheer" size={96} motion={!still} className="absolute top-1/2 right-full mr-6 -translate-y-1/2" />
+            <Character who="tup" pose="cheer" size={96} motion={!still} className="absolute top-1/2 right-full mr-6 h-auto w-24 -translate-y-1/2" />
           )}
         </div>
       ))}
@@ -386,9 +386,9 @@ function Ready({ onEnter, still }: { onEnter(): void; still: boolean }) {
       <div className="mx-auto max-w-6xl rounded-3xl bg-brand-50 dark:bg-night-800">
         <div className="flex flex-col items-center gap-4 px-6 pt-10 pb-12 text-center">
           <div aria-hidden className="flex items-end">
-            <Character who="martinel" pose="wave" size={120} motion={!still} />
-            <Character who="tup" pose="cheer" size={132} motion={!still} className="-mx-3" />
-            <Character who="ilinca" pose="wave" size={100} motion={!still} />
+            <Character who="martinel" pose="wave" size={120} motion={!still} className="h-auto w-30" />
+            <Character who="tup" pose="cheer" size={132} motion={!still} className="-mx-3 h-auto w-33" />
+            <Character who="ilinca" pose="wave" size={100} motion={!still} className="h-auto w-25" />
           </div>
           <h2 id="ready-title" className="text-3xl sm:text-4xl">{t('welcome.readyTitle')}</h2>
           <p className="max-w-md text-lg text-muted-foreground">{t('welcome.readyLead')}</p>

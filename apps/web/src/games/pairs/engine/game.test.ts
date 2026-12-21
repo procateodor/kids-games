@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { botTurn } from './bot';
 import { configForEndless, configFromLevel } from './config';
 import { BETWEEN_MS, LOOK_MS, POINTS, STEP_MS, SWAP_WARN_MS, createGame, pairPoints, partnerOf, tick, turn } from './game';
-import { CARD_MIN, SHAPES, cellOf, fitGrid, holeOf, slotAt, stepFrom } from './layout';
+import { CARD_MAX, CARD_MIN, SHAPES, cellOf, fitGrid, holeOf, slotAt, stepFrom } from './layout';
 import { levelById } from './levels';
 import { adventureStars, outcomeOf } from './scoring';
 import { FRIENDS, THING_OF, friendOf, isFriend, type Card, type GameConfig, type GameState, type PairsEvent } from './types';
@@ -369,6 +369,18 @@ describe('where the cards lie', () => {
         expect(g.cardW, `${pairs} pairs on ${w}×${h}`).toBeGreaterThanOrEqual(pairs > 10 && w < 375 ? 48 : h < 340 ? 40 : CARD_MIN);
       }
     }
+  });
+
+  it('keeps a desktop\'s cards up to a 1440-pixel screen, and grows them with a screen of television size (D-176)', () => {
+    // a desktop and a 2560 × 1440 screen: the cap holds
+    expect(fitGrid(2, 1800, 860).cardW).toBe(CARD_MAX);
+    expect(fitGrid(2, 2500, 1260).cardW).toBe(CARD_MAX);
+    // 3840 × 2160 and 7680 × 4320 at one device pixel per CSS pixel: the cards grow in step with the board
+    const four = fitGrid(2, 3800, 1950);
+    const eight = fitGrid(2, 7600, 3950);
+    expect(four.cardW).toBeGreaterThan(CARD_MAX * 1.4);
+    expect(eight.cardW).toBeGreaterThan(four.cardW * 1.9);
+    for (const g of [four, eight]) expect(g.y0 + g.rows * g.cardH + (g.rows - 1) * g.gap).toBeLessThanOrEqual(g === four ? 1950 : 3950);
   });
 
   it('seven pairs lie round an empty middle cell, which the arrow keys step over', () => {

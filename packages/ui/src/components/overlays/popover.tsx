@@ -16,7 +16,8 @@ export const PopoverClose = PopoverPrimitive.Close;
 /** How far the arrow keeps from the card's edges: the card's corner radius (24 px), so it never sits on the curve. */
 export const ARROW_CLEAR = 24;
 
-export const floatingCardClass = 'z-50 w-72 rounded-2xl border-2 border-border bg-card p-4 text-small text-foreground outline-none';
+/** (never wider than the screen less a small margin: a wider `w-*` from a caller still fits a 320 px phone, D-176) */
+export const floatingCardClass = 'z-50 w-72 max-w-[calc(100vw-1rem)] rounded-2xl border-2 border-border bg-card p-4 text-small text-foreground outline-none';
 
 /** An arrow that continues the card's hairline (it overlaps the border by 2 px so the two read as one shape). */
 export function FloatingArrow({ as: Arrow, className }: { as: React.ElementType; className?: string }) {

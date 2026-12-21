@@ -52,7 +52,7 @@ export function Landing() {
   const markSeen = () => set('welcomed', true);
   const enter = () => { markSeen(); navigate('/jocuri/', { replace: true }); };
   // While the landing is shown the whole page is the library's (D-127).
-  useLibraryPage();
+  useLibraryPage({ fluid: true });
 
   return (
     <div data-ui data-landing className="min-h-dvh overflow-x-clip bg-background text-foreground">
@@ -111,15 +111,16 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
   );
   return (
     <header data-landing-header className="bg-background">
-      <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:px-5">
+      <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 max-lg:short:gap-1.5 max-lg:short:py-2 sm:px-5">
         {/* the logo and the links are centred on one line, the middle of the keys' faces at the right (D-152). The logo's
             box is taller above its word than below (the leaf stands on the baseline), so the box's middle is not the
             drawing's: it is raised by the 0.12 em measured between the two, at every width. */}
         <div className="flex shrink-0 items-center">
           <Link to="/" aria-label={t('nav.home')} className="flex min-h-11 shrink-0 items-center rounded-lg outline-offset-4 max-sm:min-w-11"><Logo compact className="-translate-y-[0.12em]" /></Link>
-          <nav aria-label={t('nav.label')} className="ml-6 hidden items-center gap-1 lg:flex">
+          {/* from a laptop up, and on a phone held sideways, where the games pages drop their tab bar (D-176) */}
+          <nav aria-label={t('nav.label')} className="ml-6 hidden items-center gap-1 max-lg:short:ml-2 short:flex lg:flex">
             {NAV.map(([to, key]) => (
-              <Button key={key} asChild variant="ghost" size="sm" className="aria-[current=page]:bg-info-soft aria-[current=page]:text-info-text">
+              <Button key={key} asChild variant="ghost" size="sm" className="aria-[current=page]:bg-info-soft aria-[current=page]:text-info-text max-lg:short:px-2 max-lg:short:tracking-[0.03em]">
                 <Link to={to} onClick={onNavigate} aria-current={tab === key ? 'page' : undefined}>{t(key)}</Link>
               </Button>
             ))}
@@ -181,7 +182,7 @@ function Title() {
   const full = t('welcome.title');
   const m = /^(.*?)(Poiana\W*)$/u.exec(full);
   return (
-    <h1 id="welcome-title" tabIndex={-1} className="text-[2.5rem] leading-[1.05] font-black tracking-tight text-balance sm:text-5xl lg:text-6xl">
+    <h1 id="welcome-title" tabIndex={-1} className="text-[2.5rem] leading-[1.05] font-black tracking-tight text-balance sm:text-5xl max-lg:short:text-4xl lg:text-6xl">
       {m ? <>{m[1]}<span className="text-brand-700 dark:text-brand-300">{m[2]}</span></> : full}
     </h1>
   );
@@ -200,10 +201,13 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
   ];
   return (
     <section aria-labelledby="welcome-title" className="relative">
-      <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pt-6 pb-14 md:pt-10 lg:grid-cols-[1.25fr_1fr] lg:gap-12 lg:pt-20 lg:pb-28 xl:pt-24 xl:pb-32">
+      {/* side by side from a laptop up and on any screen held sideways (`split`, D-176): on a phone held sideways the picture
+          alone filled the first screen and the way in was two screens down */}
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pt-6 pb-14 short:pt-2 short:pb-10 md:pt-10 split:grid-cols-[1.25fr_1fr] lg:gap-12 lg:pt-20 lg:pb-28 xl:pt-24 xl:pb-32">
         <Glade still={still} />
-        {/* beside the picture on a laptop, the words start at the left; under it on a phone and a tablet, they are centred */}
-        <div className="flex min-w-0 flex-col items-start gap-5 max-lg:items-center max-lg:text-center lg:-order-1">
+        {/* beside the picture (a laptop, a screen held sideways), the words start at the left; under it (a phone or a tablet
+            held upright), they are centred */}
+        <div className="flex min-w-0 flex-col items-start gap-5 short:gap-3 stack:items-center stack:text-center split:-order-1">
           <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-caption font-extrabold tracking-[0.08em] text-brand-800 uppercase dark:bg-night-700 dark:text-brand-300">
             <Sparkles className="size-4 shrink-0" aria-hidden />{keepAges(t('welcome.eyebrow'))}
           </p>
@@ -211,11 +215,11 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
           <p className="max-w-[36ch] text-lg text-muted-foreground sm:text-xl">{t('welcome.lead')}</p>
           {/* the main key and the grown-ups' quiet key on one line (a short label, so both fit beside the picture); stacked,
               full width, on a phone, and wrapping rather than overlapping wherever the column is narrower */}
-          <div className="flex w-full flex-col gap-3 pt-1 max-lg:justify-center sm:w-auto sm:flex-row sm:flex-wrap" data-og-hide="drop">
+          <div className="flex w-full flex-col gap-3 pt-1 stack:justify-center sm:w-auto sm:flex-row sm:flex-wrap" data-og-hide="drop">
             <Button size="lg" leading={<Play />} className="w-full sm:w-auto" onClick={onEnter}>{t('welcome.enter')}</Button>
             <Button asChild size="lg" variant="quiet" trailing={<ArrowDown />} className="w-full sm:w-auto"><a href="#adulti" onClick={glideTo}>{t('welcome.adultsShort')}</a></Button>
           </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-small font-bold text-muted-foreground max-lg:justify-center">
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-small font-bold text-muted-foreground stack:justify-center">
             {facts.map(([icon, text]) => (
               <li key={text} className="inline-flex items-center gap-1.5 [&_svg]:size-4 [&_svg]:text-brand-600 dark:[&_svg]:text-brand-300">{icon}{text}</li>
             ))}

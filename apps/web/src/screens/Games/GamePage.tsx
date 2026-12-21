@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Trophy } from 'lucide-react';
-import { Button, Character, cn, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner } from '@poiana/ui';
+import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import type { Difficulty } from '@/games/kit/types';
 import { GAMES_PATH, playEndlessPath, playLevelPath, type GameMeta, type GameModule, type PathFriend as Friend, type UnitSummary } from '@/games/registry';
@@ -50,7 +50,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
   const locale = useSettings((s) => s.locale) as Locale;
   const title = game.title[locale];
   useDocumentTitle(t('seo.game', { title }));
-  useLibraryPage();
+  useLibraryPage({ fluid: true });
   useGamificationSync();
   const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
   const data = useGamification((d) => d);
@@ -63,8 +63,9 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
   const banner = useRef<HTMLDivElement>(null);
   const unit = useUnitInView(units, banner);
   const pinned = useStuckAtTop(banner);
+  const pinnedBottom = usePinnedBottom(banner);
   const shown = module.units[unit] ?? module.units[0]!;
-  const tint = useStatusTint(pinned, banner, shown.tone);
+  const tint = useStatusTint(pinned, banner, shown.tone, still);
   const unitsItems = module.units.map((u) => unitItems(data, game, module, u.unit, locale));
   const states = new Map(unitsItems.flat().map((i) => [i.id, i.state] as const));
   const justDone = useJustDone(game.id, useStableMap(states));
@@ -99,10 +100,10 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
       </header>
       <section aria-labelledby="progress-title" className="grid gap-3">
         <h2 id="progress-title" className="sr-only">{s.game.progress}</h2>
-        <dl className="grid grid-cols-3 gap-3">
+        <dl className="grid grid-cols-3 gap-3 max-[359px]:gap-2">
           <Fact icon={<FinishIcon />} label={s.game.levels} value={`${p.done}/${p.total}`} />
           <Fact icon={<StarIcon />} label={s.game.stars} value={`${p.stars}/${p.maxStars}`} />
-          <Fact icon={<TrophyIcon />} label={s.game.best} value={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />
+          <Fact icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />
         </dl>
       </section>
       <div className="grid gap-12">
@@ -111,7 +112,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
             into a bar from edge to edge with square corners, as the page's own bar is (D-161): its sides and the gap
             over it close and its top pads by the same gap, so its words stay where they were and the page under it does
             not move. On a laptop it floats, with a strip over it hiding what scrolls past */}
-        <div ref={banner} className="sticky top-0 z-20 max-lg:-mx-4 max-lg:pb-3 sm:max-lg:-mx-5 lg:top-4 lg:before:absolute lg:before:inset-x-0 lg:before:-top-6 lg:before:h-6 lg:before:bg-background">
+        <div ref={banner} className="sticky top-0 z-20 max-lg:-mx-4 max-lg:pb-3 max-lg:short:pb-1.5 sm:max-lg:-mx-5 lg:top-4 lg:before:absolute lg:before:inset-x-0 lg:before:-top-6 lg:before:h-6 lg:before:bg-background">
         <UnitBanner
           compact
           bright
@@ -125,8 +126,9 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
           )}
           onGuidebook={() => setGuide(true)}
           guidebookLabel={s.game.guide}
-          className={cn('mb-0 max-lg:transition-[margin,border-radius,padding] max-lg:duration-200 max-lg:ease-out', still && 'max-lg:transition-none',
-            pinned ? 'max-lg:mx-0 max-lg:mt-0 max-lg:rounded-none max-lg:pt-6' : 'max-lg:mx-4 max-lg:mt-2 sm:max-lg:mx-5')}
+          // on a phone held sideways (`short:`, D-176) it is slimmer, pinned or not: it took a third of a 320 px screen
+          className={cn('mb-0 max-lg:transition-[margin,border-radius,padding] max-lg:duration-200 max-lg:ease-out max-lg:short:py-2', still && 'max-lg:transition-none',
+            pinned ? 'max-lg:mx-0 max-lg:mt-0 max-lg:rounded-none max-lg:pt-6 max-lg:short:pt-3' : 'max-lg:mx-4 max-lg:mt-2 sm:max-lg:mx-5')}
         />
         </div>
         {/* the phone's status bar: the banner's colour while it is pinned, the page's otherwise (see useStatusTint) */}
@@ -146,6 +148,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
               items={items}
               labels={s.path}
               levelText={(i, n) => `${levels[i - 1]?.boss ? s.boss : s.level(i, n)} · ${levels[i - 1]?.goal[locale] ?? ''}`}
+              pinnedTop={pinnedBottom}
               onStart={(id) => navigate(playLevelPath(game.slug, id))}
             />
             </div>
@@ -172,7 +175,7 @@ function BackToTop({ label, still }: { label: string; still: boolean }) {
     return () => window.removeEventListener('scroll', read);
   }, []);
   return (
-    <div className={cn('sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 justify-self-end transition-opacity duration-200 lg:bottom-6', shown ? 'opacity-100' : 'pointer-events-none opacity-0')}>
+    <div className={cn('sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 justify-self-end transition-opacity duration-200 max-lg:short:bottom-6 lg:bottom-6', shown ? 'opacity-100' : 'pointer-events-none opacity-0')}>
       <Button variant="quiet" size="icon" aria-label={label} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true}
         onClick={() => window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })}>
         <ArrowUp aria-hidden />
@@ -237,16 +240,19 @@ function UnitGuide({ open, onOpenChange, title, unit, levels, locale }: {
 /**
  * One number of the progress as a flat tile: its sign at the left, the value over its name (on a phone the three stand
  * one under another). The name and the value stay direct children of the tile, as a definition list asks; the name's
- * box is taken out of the layout (`contents`) so its sign and its words can sit in the tile's own grid.
+ * box is taken out of the layout (`contents`) so its sign and its words can sit in the tile's own grid. Under 360 px the
+ * tiles, their gaps and their name's letter spacing are a little tighter, so „NIVELURI” and a six-figure record fit a
+ * 320 px phone whole (D-176: they were cut to „NIVELU…”).
  */
-function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+/** `spoken`: the whole number for screen readers when `value` is shown short („1,5 K”, D-176). */
+function Fact({ icon, label, value, spoken }: { icon: ReactNode; label: string; value: string; spoken?: string }) {
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-2xl bg-muted px-4 py-3 max-sm:grid-cols-1 max-sm:gap-y-1 max-sm:px-3">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-2xl bg-muted px-4 py-3 max-sm:grid-cols-1 max-sm:gap-y-1 max-sm:px-3 max-[359px]:px-2.5">
       <dt className="contents">
         <span aria-hidden className="col-start-1 row-span-2 row-start-1 max-sm:row-span-1 [&_svg]:size-8 [&_svg]:shrink-0 max-sm:[&_svg]:size-7">{icon}</span>
-        <span className="col-start-2 row-start-2 truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:col-start-1 max-sm:row-start-3">{label}</span>
+        <span className="col-start-2 row-start-2 truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:col-start-1 max-sm:row-start-3 max-[359px]:tracking-[0.02em]">{label}</span>
       </dt>
-      <dd className="col-start-2 row-start-1 self-end text-h3 leading-none font-black tabular-nums text-heading max-sm:col-start-1 max-sm:row-start-2">{value}</dd>
+      <dd className="col-start-2 row-start-1 self-end text-h3 leading-none font-black tabular-nums text-heading max-sm:col-start-1 max-sm:row-start-2 max-[359px]:text-body">{spoken ? <><span aria-hidden>{value}</span><span className="sr-only">{spoken}</span></> : value}</dd>
     </div>
   );
 }
@@ -277,28 +283,61 @@ function useUnitInView(units: { current: Array<HTMLElement | null> }, banner: { 
 }
 
 /**
- * The colour the phone's status bar takes (D-172): the pinned banner's own while it is pinned on a phone or a tablet, and
- * the page's otherwise; null for the page's. A phone's browser tints its status bar from the top of the page: it took
- * the banner's colour late, as the banner went by, and kept it when the page went back up. The tint is now set in the
- * same render that starts the banner's morph: the browser's theme colour (which Chrome reads) and a strip of one pixel
- * fixed at the very top (which Safari, reading the top of the page, samples), both put back when it unpins or the page
- * is left.
+ * The colour the phone's status bar takes (D-172, D-176): the banner's own only while it is pinned on a phone or a
+ * tablet; otherwise none, that is the page's own background, above the first unit and once the banner has scrolled
+ * away past the last. Two things carry it: the browser's theme colour (which Chrome reads) and a strip of one pixel
+ * fixed at the very top (which Safari, reading the top of the page, samples).
+ *
+ * In step with the banner (owner's note: the two moved at different times): the banner grows from a card into a bar from
+ * edge to edge in 200 ms, easing out, so it looks whole after about half of that (its corners are under a pixel at
+ * 100 ms); the status bar takes its colour then, and gives it up the moment the banner starts to shrink back. With
+ * motion off both are instant.
  */
-function useStatusTint(pinned: boolean, banner: { current: HTMLElement | null }, tone: string): string | null {
+function useStatusTint(pinned: boolean, banner: { current: HTMLElement | null }, tone: string, still: boolean): string | null {
   const [tint, setTint] = useState<string | null>(null);
   useLayoutEffect(() => {
     const phone = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 1023.98px)').matches;
     const header = banner.current?.querySelector<HTMLElement>('[data-slot="unit-banner"]');
-    setTint(pinned && phone && header ? getComputedStyle(header).backgroundColor : null);
-  }, [pinned, banner, tone]);
+    if (!pinned || !phone || !header) { setTint(null); return; }
+    const colour = () => getComputedStyle(header).backgroundColor;
+    if (still) { setTint(colour()); return; }
+    // when the growth looks done (see above), not when its easing's long tail ends
+    const timer = window.setTimeout(() => setTint(colour()), 100);
+    return () => window.clearTimeout(timer);
+  }, [pinned, banner, still]);
+  // a unit's colour changing while pinned (the next unit came up) is taken at once: nothing grows then
+  useLayoutEffect(() => {
+    if (!pinned || !tint) return;
+    const header = banner.current?.querySelector<HTMLElement>('[data-slot="unit-banner"]');
+    if (header) setTint(getComputedStyle(header).backgroundColor);
+  }, [tone, banner]); // eslint-disable-line react-hooks/exhaustive-deps -- only a change of unit re-reads it
   useEffect(() => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (!meta || !tint) return;
+    if (!meta) return;
     const before = meta.content;
-    meta.content = tint;
+    // no tint: the page's own background, so the status bar shows no colour of its own
+    meta.content = tint ?? getComputedStyle(document.body).backgroundColor;
     return () => { meta.content = before; };
   }, [tint]);
   return tint;
+}
+
+/**
+ * Where the pinned banner ends, from the top of the screen (its sticky offset and its height): a level's card keeps
+ * clear of it (D-176; on a phone held sideways it opened under it). Measured again when the banner changes size.
+ */
+function usePinnedBottom(el: { current: HTMLElement | null }): number {
+  const [bottom, setBottom] = useState(0);
+  useEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    const measure = () => setBottom(Math.round((parseFloat(getComputedStyle(node).top) || 0) + node.offsetHeight));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [el]);
+  return bottom;
 }
 
 /** Whether the banner is pinned: it has come up to the top of the screen and the page has scrolled on under it. */
@@ -308,8 +347,12 @@ function useStuckAtTop(el: { current: HTMLElement | null }): boolean {
     let frame = 0;
     const read = () => {
       frame = 0;
-      const box = el.current?.getBoundingClientRect();
-      setStuck(!!box && box.top <= 0 && window.scrollY > 0);
+      const node = el.current;
+      if (!node) { setStuck(false); return; }
+      // held at its sticky offset, not merely above it: past the last unit the banner scrolls away with its column, and
+      // then it is no longer pinned (it kept the status bar's colour there, owner's note)
+      const at = parseFloat(getComputedStyle(node).top) || 0;
+      setStuck(window.scrollY > 0 && Math.abs(node.getBoundingClientRect().top - at) < 1);
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };
     read();

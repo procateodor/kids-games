@@ -26,8 +26,15 @@ export function holeOf(pairs: number): number {
 
 /** A card can be this small and no smaller where the board allows it (a child's finger), and never larger than `CARD_MAX`. */
 export const CARD_MIN = 56;
-// (a small board on a tablet or a desktop has room for large friends: the youngest players get the biggest cards)
+// (a small board on a tablet or a desktop has room for large friends: the youngest players get the biggest cards; on
+// a screen of television size this grows with it, `boardScale`)
 export const CARD_MAX = 232;
+/**
+ * The board's scale past a desktop's (D-176): 1 up to a board 1300 px on its short side (a 2560 × 1440 screen), then
+ * in step with it, so on a screen of television size (3840 × 2160 and up, at one device pixel per CSS pixel) the cards,
+ * their margins and gaps grow with the screen instead of standing in its middle at a desktop's size.
+ */
+export const boardScale = (least: number): number => Math.max(1, least / 1300);
 /** A card is as wide as tall, or taller by up to this much when the board has the height for it. */
 const TALL = 1.16;
 
@@ -44,8 +51,8 @@ export interface Grid {
   y0: number;
 }
 
-function fit(cols: number, rows: number, width: number, height: number, pad: number, gap: number): { w: number; h: number } {
-  const w = Math.min(CARD_MAX, Math.floor((width - 2 * pad - (cols - 1) * gap) / cols));
+function fit(cols: number, rows: number, width: number, height: number, pad: number, gap: number, max: number): { w: number; h: number } {
+  const w = Math.min(max, Math.floor((width - 2 * pad - (cols - 1) * gap) / cols));
   const room = Math.floor((height - 2 * pad - (rows - 1) * gap) / rows);
   const side = Math.min(w, room);
   return { w: side, h: Math.min(room, Math.round(side * TALL)) };
@@ -59,15 +66,17 @@ function fit(cols: number, rows: number, width: number, height: number, pad: num
 export function fitGrid(pairs: number, width: number, height: number): Grid {
   const [long, short] = shapeOf(pairs);
   const least = Math.min(width, height);
-  let pad = Math.max(8, Math.min(28, Math.round(least * 0.04)));
+  const k = boardScale(least);
+  const max = Math.round(CARD_MAX * k);
+  let pad = Math.max(8, Math.min(Math.round(28 * k), Math.round(least * 0.04)));
   // (the gap holds the lip under each card)
-  let gap = Math.max(8, Math.min(16, Math.round(least * 0.022)));
-  let wide = fit(long, short, width, height, pad, gap);
-  let tall = fit(short, long, width, height, pad, gap);
+  let gap = Math.max(8, Math.min(Math.round(16 * k), Math.round(least * 0.022)));
+  let wide = fit(long, short, width, height, pad, gap, max);
+  let tall = fit(short, long, width, height, pad, gap, max);
   if (Math.max(wide.w, tall.w) < CARD_MIN) {
     pad = 4; gap = 6;
-    wide = fit(long, short, width, height, pad, gap);
-    tall = fit(short, long, width, height, pad, gap);
+    wide = fit(long, short, width, height, pad, gap, max);
+    tall = fit(short, long, width, height, pad, gap, max);
   }
   const across = wide.w > tall.w || (wide.w === tall.w && (wide.h > tall.h || (wide.h === tall.h && width >= height)));
   const cols = across ? long : short;

@@ -17,7 +17,11 @@ const GAP_X = 0.3;
 const GAP_Y = 0.16;
 /** The step between the things of a lifted run: they hang close under the top one. */
 const LIFT_PITCH = 0.46;
-/** A thing is never larger than this (a desktop), and the board keeps this much clear of its box. */
+/**
+ * A thing is never larger than this on a desktop, and the board keeps this much clear of its box. On a board more than
+ * 1300 px on its short side (a screen of television size at one device pixel per CSS pixel) the cap grows in step with
+ * it, so the baskets fill such a screen as they fill a desktop's instead of standing small in its middle (D-176).
+ */
 const MAX_CELL = 96;
 const MARGIN = 10;
 
@@ -46,7 +50,8 @@ function cellFor(width: number, height: number, count: number, rows: number): nu
   const perRow = Math.ceil(count / rows);
   const byWidth = (width - 2 * MARGIN) / (perRow * BASKET_W + (perRow - 1) * GAP_X);
   const byHeight = (height - 2 * MARGIN) / (rows * (HEADROOM + 1 + PITCH * (SLOTS - 1) + FLOOR + TOP_FREE) + (rows - 1) * GAP_Y);
-  return Math.max(8, Math.min(MAX_CELL, byWidth, byHeight));
+  const max = MAX_CELL * Math.max(1, Math.min(width, height) / 1300);
+  return Math.max(8, Math.min(max, byWidth, byHeight));
 }
 
 /** The board for `count` baskets in a box of `width` × `height`. Two rows are taken only when they make the things a tenth larger. */

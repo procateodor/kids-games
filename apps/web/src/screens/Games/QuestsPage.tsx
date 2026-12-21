@@ -17,7 +17,7 @@ import { GAMES_STRINGS } from './strings';
 export function QuestsPage() {
   const { t } = useTranslation('shell');
   useDocumentTitle(t('seo.quests'));
-  useLibraryPage();
+  useLibraryPage({ fluid: true });
   useGamificationSync();
   const locale = useSettings((s) => s.locale) as Locale;
   const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));

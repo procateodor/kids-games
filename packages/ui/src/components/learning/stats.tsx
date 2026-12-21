@@ -2,10 +2,12 @@ import * as React from 'react';
 import { AnimatePresence, animate, motion, useAnimate, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { Check } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { formatCount } from '../../lib/numbers';
 import { BoltIcon, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, StarIcon } from './art';
 import { SPRING_POP } from './tones';
 
 /* ---------- StatPill ---------- */
+
 
 export type StatKind = 'streak' | 'gems' | 'hearts' | 'xp' | 'stars';
 
@@ -58,7 +60,9 @@ export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive
   const { Icon, text, label: defaultLabel } = KIND[kind];
   const s = SIZE[size];
   const mv = useMotionValue(value);
-  const shown = useTransform(mv, (v) => Math.round(v).toLocaleString('ro-RO'));
+  // from a thousand up the number is short („1,5 K”, lib/numbers.ts): written out it pushed the row of four counters
+  // past a phone's width (D-176). The whole number is still read out and on its card.
+  const shown = useTransform(mv, (v) => formatCount(Math.round(v)));
   const [icon, animateIcon] = useAnimate<HTMLSpanElement>();
   const prev = React.useRef(value);
   const seq = React.useRef(0);
@@ -100,7 +104,8 @@ export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive
       )}
       {...props}
     >
-      <span ref={icon} className={cn('relative inline-grid origin-bottom', inactive && 'opacity-60 grayscale')}>
+      {/* never squeezed by a long number beside it (the reset's `svg { max-width: 100% }` let it shrink to nothing) */}
+      <span ref={icon} className={cn('relative inline-grid shrink-0 origin-bottom [&_svg]:max-w-none', inactive && 'opacity-60 grayscale')}>
         {alive ? (
           <motion.span className="inline-grid origin-bottom" animate={{ scaleY: [1, 1.07, 0.98, 1], scaleX: [1, 0.97, 1.02, 1], rotate: [0, -3, 2.5, 0] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}>

@@ -25,7 +25,8 @@ export interface ShellStrings {
   starTime: (sec: number) => string;
   start: string;
   go: string;
-  best: (n: number) => string;
+  /** The best score in a line; `n` may come shortened for the eye (`formatCount`), the whole number for a screen reader. */
+  best: (n: number | string) => string;
   hud: {
     score: string;
     timeLeft: string;

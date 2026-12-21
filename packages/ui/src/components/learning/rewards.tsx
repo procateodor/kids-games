@@ -143,12 +143,18 @@ export interface GoalBarProps {
 }
 
 const GOAL_FILL = { gold: 'bg-gold-500', green: 'bg-green-500' } as const;
+/* the count where it lies on the fill: a deeper shade of the fill's own colour rather than near-black (owner's note),
+   deep enough to read on it (about 5:1; the palette's darkest green is only 2.5:1 on its 500) */
+const GOAL_INK = {
+  gold: 'text-[color-mix(in_oklab,var(--color-gold-800)_75%,black)]',
+  green: 'text-[color-mix(in_oklab,var(--color-green-800)_55%,black)]',
+} as const;
 
 /**
  * A bar towards a goal (D-128, Duolingo's): a grey track that ends square, a gap of a few pixels, then the goal's icon
  * (a little taller than the bar, centred on it). The fill
  * is flat with one light stripe along its top; the md bar shows the count inside, in the heading colour over the track
- * and in dark ink over the fill, digit by digit as the fill passes under it (D-156: the whole count turned dark once
+ * and in a deeper shade of the fill over the fill, digit by digit as the fill passes under it (D-156: the whole count turned dark once
  * the bar was half full, so half of it was dark ink on the night theme's dark track). The count is the bar's value
  * for screen readers.
  */
@@ -164,9 +170,9 @@ export function GoalBar({ value, max, label, tone = 'gold', end, size = 'md', cl
         {md && <span aria-hidden className="absolute inset-0 grid place-items-center text-caption font-black tabular-nums text-heading">{v} / {max}</span>}
         <div className={cn('relative h-full overflow-hidden rounded-l-full transition-[width] duration-500 ease-out', GOAL_FILL[tone])} style={{ width: `${pct}%` }}>
           {pct > 8 && <span aria-hidden className={cn('absolute left-2 right-1 rounded-full bg-white/35', md ? 'top-1 h-1.5' : 'top-0.5 h-1')} />}
-          {/* the same count in dark ink, lying on the fill and cut by it: each part of a digit takes the colour of what is
+          {/* the same count in the fill's deeper shade, lying on the fill and cut by it: each part of a digit takes the colour of what is
               under it. It comes after the stripe, so the stripe passes behind the digits, not over them (D-159) */}
-          {md && <span aria-hidden className="absolute inset-y-0 left-0 grid w-[100cqw] place-items-center text-caption font-black tabular-nums text-night-950">{v} / {max}</span>}
+          {md && <span aria-hidden className={cn('absolute inset-y-0 left-0 grid w-[100cqw] place-items-center text-caption font-black tabular-nums', GOAL_INK[tone])}>{v} / {max}</span>}
         </div>
       </div>
       {end && <span aria-hidden className="grid shrink-0 place-items-center">{end}</span>}

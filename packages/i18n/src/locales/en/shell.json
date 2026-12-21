@@ -44,7 +44,9 @@
   "error": {
     "notFound": "This page does not exist.",
     "crash": "Oops, something went wrong.",
-    "reload": "Reload the page"
+    "reload": "Reload the page",
+    "notFoundLead": "Maybe the address has a typo. The games are waiting in the glade.",
+    "crashLead": "It's not your fault. Reload the page and we'll try again."
   },
   "welcome": {
     "title": "Welcome to Poiana!",

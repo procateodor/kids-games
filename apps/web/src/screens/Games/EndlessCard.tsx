@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Infinity as InfinityIcon, Play } from 'lucide-react';
-import { Button, SegmentedControl, SegmentedControlItem, TrophyIcon, cn } from '@poiana/ui';
+import { Button, SegmentedControl, SegmentedControlItem, TrophyIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { DEFAULT_DIFFICULTY, type Difficulty } from '@/games/kit/types';
 import type { GameMeta, GameModule } from '@/games/registry';
@@ -27,16 +27,19 @@ export function EndlessCard({ game, module, locale, onPlay, className }: {
             <InfinityIcon aria-hidden /> {s.endless.title}
           </h2>
           <span className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-card px-2.5 py-0.5 text-small font-extrabold tabular-nums text-heading [&_svg]:size-4">
-            <TrophyIcon /> {s.endless.best(best)}
+            {/* short from a thousand up („Record: 146 K”, D-176); the whole number for screen readers */}
+            <TrophyIcon /> <span aria-hidden>{s.game.best}: {formatCount(best, locale)}</span><span className="sr-only">{s.endless.best(best)}</span>
           </span>
         </div>
         <game.Icon className="size-16 shrink-0" />
       </div>
       <div className="grid gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">{module.endless.about[locale]}</p>
-        <SegmentedControl size="sm" block value={difficulty} onValueChange={(v) => setDifficulty(v as Difficulty)} aria-label={s.endless.title}>
+        {/* a child picks the difficulty: the control is a child's target, 56 px tall (D-176; the small one was 40) */}
+        <SegmentedControl size="lg" block value={difficulty} onValueChange={(v) => setDifficulty(v as Difficulty)} aria-label={s.endless.title}>
           {module.endless.difficulties.map((d) => (
-            <SegmentedControlItem key={d.id} value={d.id}>{d.name[locale]}</SegmentedControlItem>
+            // (the segments share the width: a narrow padding, so three names fit a 320 px phone's card side by side)
+            <SegmentedControlItem key={d.id} value={d.id} className="px-2">{d.name[locale]}</SegmentedControlItem>
           ))}
         </SegmentedControl>
         <p className="text-small text-muted-foreground">{about}</p>

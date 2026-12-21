@@ -1,8 +1,9 @@
 import { useContext, useEffect, useId, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
-import { Badge, BoltIcon, Button, Card, Character, Confetti, Kbd, LevelCompleteCard, StarIcon, cn, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
+import { Badge, BoltIcon, Button, Card, Character, Confetti, Kbd, LevelCompleteCard, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
+import { BIG_SCREEN } from './screen';
 import type { ShellStrings } from './strings';
 
 /*
@@ -15,7 +16,9 @@ import type { ShellStrings } from './strings';
  * Sizes (one rule for every panel): a card of 448 px at most (512 for the start panel), 24 px of padding and 56 px keys
  * from a tablet up; on a phone 16 px of padding, tighter rows and 48 px keys, so a panel fits the screen without a
  * scroll; on a short, wide screen (`short:`: a phone on its side, under 520 px tall) the friend's picture goes and the
- * rows sit side by side.
+ * rows sit side by side. A start panel takes its two columns on any screen wider than tall and under 820 px tall (a
+ * laptop, a tablet held sideways), where its parts one under another would not fit (D-176), and on a screen of
+ * television size every panel is drawn larger (`BIG_SCREEN`).
  */
 /** A key of a panel: the large size from a tablet up, the medium one (48 px) on a phone. */
 const KEY = 'max-sm:h-12 max-sm:rounded-lg max-sm:px-5 max-sm:text-button max-sm:[&_svg]:size-5 short:h-12 short:rounded-lg short:text-button short:[&_svg]:size-5';
@@ -30,13 +33,19 @@ const CARD = 'shadow-[0_8px_0_var(--card-edge)] max-sm:p-4 short:p-3';
  * not fit scrolls inside itself, so nothing of it lies under the screen's edge (the start panel keeps its keys in view
  * and scrolls only what is over them: `IntroFrame`).
  */
-export function Panel({ labelledBy, children, wide = false }: { labelledBy: string; children: ReactNode; wide?: boolean }) {
+export function Panel({ labelledBy, children, wide = false }: { labelledBy: string; children: ReactNode; wide?: boolean | 'shop' }) {
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center overflow-hidden bg-background/75 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur-[3px] short:p-2 short:pt-[max(0.5rem,env(safe-area-inset-top))] short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.5rem,env(safe-area-inset-left))]">
       <motion.div role="dialog" aria-labelledby={labelledBy}
         initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
         // (the padding under it is the room for the card's lip, which a scrolling box would cut)
-        className={cn('flex max-h-full w-full flex-col overflow-y-auto pb-2 [scrollbar-width:thin]', wide ? 'max-w-lg short:max-w-3xl' : 'max-w-md short:max-w-lg')}>
+        // (a start panel with a shop is wider, so the shop's cards stand two by two with their names on one line, D-176;
+        // on a screen wider than tall and under 820 px tall a start panel is as wide as on a phone on its side, for its
+        // two columns)
+        className={cn('flex max-h-full w-full flex-col overflow-y-auto pb-2 [scrollbar-width:thin]', BIG_SCREEN,
+          wide === 'shop' ? 'max-w-2xl short:max-w-3xl [@media(orientation:landscape)_and_(max-height:820px)]:max-w-3xl'
+            : wide ? 'max-w-lg short:max-w-3xl [@media(orientation:landscape)_and_(max-height:820px)]:max-w-3xl'
+              : 'max-w-md short:max-w-lg')}>
         {children}
       </motion.div>
     </div>
@@ -49,20 +58,39 @@ export function useFocusOnMount<T extends HTMLElement>() {
   return ref;
 }
 
+/* ---------------- counts ---------------- */
+
+/**
+ * A total shown short from a thousand up („1,5 K”, D-176, owner's note), with the whole number for a screen reader. For
+ * the panels' summary numbers (a score, a record, the XP); the bar's live counters stay whole, so each point is seen.
+ */
+export function Count({ n }: { n: number }) {
+  if (Math.abs(n) < 1000) return <>{n}</>;
+  return <><span aria-hidden>{formatCount(n)}</span><span className="sr-only">{n}</span></>;
+}
+
+/** The record's line of a start panel („Cel mai bun: 1,5 K”), short for the eye and whole for a screen reader. */
+export function bestLine(t: Pick<ShellStrings, 'best'>, n: number): ReactNode {
+  if (Math.abs(n) < 1000) return t.best(n);
+  return <><span aria-hidden>{t.best(formatCount(n))}</span><span className="sr-only">{t.best(n)}</span></>;
+}
+
 /* ---------------- before the start ---------------- */
 
 /** A line of a tile: its sign, then what it says. */
 export interface IntroLine { icon: ReactNode; text: ReactNode }
 
 /**
- * The start panel's frame: wide, its parts one under another (two columns of them on a short, wide screen), and under
- * them `foot`, the keys, which stay in view: when the board is too small for all of it, only the parts scroll (D-153).
+ * The start panel's frame: wide, its parts one under another (two columns of them on a screen wider than tall and under
+ * 820 px tall, D-176; it was only a phone on its side, and a laptop's panel scrolled), and under them `foot`, the keys,
+ * which stay in view: when the board is too small for all of it, only the parts scroll (D-153). `shop`: the panel holds
+ * the shop of boosts, and is wider for it.
  */
-export function IntroFrame({ labelledBy, children, foot }: { labelledBy: string; children: ReactNode; foot?: ReactNode }) {
+export function IntroFrame({ labelledBy, children, foot, shop = false }: { labelledBy: string; children: ReactNode; foot?: ReactNode; shop?: boolean }) {
   return (
-    <Panel labelledBy={labelledBy} wide>
+    <Panel labelledBy={labelledBy} wide={shop ? 'shop' : true}>
       <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 short:gap-2', CARD)}>
-        <div className="-mr-2 grid min-h-0 gap-5 overflow-y-auto pr-2 [scrollbar-width:thin] max-sm:gap-3 short:grid-cols-2 short:items-start short:gap-3">{children}</div>
+        <div className="-mr-2 grid min-h-0 gap-5 overflow-y-auto pr-2 [scrollbar-width:thin] max-sm:gap-3 short:grid-cols-2 short:items-start short:gap-3 [@media(orientation:landscape)_and_(max-height:820px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:820px)]:items-start">{children}</div>
         {foot}
       </Card>
     </Panel>
@@ -198,7 +226,7 @@ export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse,
   const start = useShopStart(boosts, onStart);
   const shop = useContext(ShopGame) !== null && !!boosts?.length;
   return (
-    <IntroFrame labelledBy={id} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
+    <IntroFrame labelledBy={id} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
       {/* what the level is, then what it asks and how it is steered: one under the other, side by side on a short, wide screen */}
       <div className="grid gap-5 max-sm:gap-3 short:gap-2">
         <IntroHeader id={id} eyebrow={eyebrow} badge={badge} title={title} who={who} />
@@ -241,7 +269,7 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
 /** 3, 2, 1, go: big in the middle of the screen, as the panels are (D-169), and lets every touch through. */
 export function Countdown({ n, t, still }: { n: number; t: ShellStrings; still: boolean }) {
   return (
-    <div className="pointer-events-none fixed inset-0 z-30 grid place-items-center" aria-hidden>
+    <div className={cn('pointer-events-none fixed inset-0 z-30 grid place-items-center', BIG_SCREEN)} aria-hidden>
       <AnimatePresence mode="popLayout">
         <motion.span key={n}
           initial={still ? { opacity: 0 } : { scale: 2.2, opacity: 0 }}
@@ -320,8 +348,8 @@ export function ResultWon({ t, title, boss = false, stars, score, xp, extra, sti
           stars={stars}
           celebrate={!still}
           stats={[
-            { label: t.stats.score, value: score, tone: 'gold' },
-            { label: t.stats.xp, value: `+${xp}`, icon: <BoltIcon />, tone: 'purple' },
+            { label: t.stats.score, value: <Count n={score} />, tone: 'gold' },
+            { label: t.stats.xp, value: <>+<Count n={xp} /></>, icon: <BoltIcon />, tone: 'purple' },
             ...(extra ? [extra] : []),
           ]}
           onContinue={onNext}
@@ -353,21 +381,25 @@ export interface ResultLostProps {
   onExit(): void;
 }
 
-/** A level lost: the friend takes it to heart for a moment; the cause keeps its small sign beside the words. */
+/**
+ * A level lost: the friend takes it to heart for a moment; the cause keeps its small sign beside the words. The friend
+ * stays out on a screen under 560 px tall, as on a phone on its side (D-176: at 150 % zoom on a laptop, 853 × 533, the
+ * panel scrolled by 25 px for it).
+ */
 export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 'sad', score, goal, still, onRetry, onExit }: ResultLostProps) {
   const id = useId();
   const retry = useFocusOnMount<HTMLButtonElement>();
   return (
     <Panel labelledBy={id}>
       <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3', CARD)}>
-        <Character who={who} pose={pose} size={104} motion={!still} className="-my-2 max-sm:size-20 short:hidden" />
+        <Character who={who} pose={pose} size={104} motion={!still} className="-my-2 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
         <div className="grid gap-1">
           <h2 id={id} className="flex items-center justify-center gap-2 text-h1 font-black text-heading max-sm:text-h2 short:text-h2 [&_svg]:size-8 [&_svg]:shrink-0 [&_svg]:text-danger-text max-sm:[&_svg]:size-7">{icon}{heading}</h2>
           <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
           <p className="text-body text-muted-foreground max-sm:text-small short:text-small">{hint}</p>
         </div>
         <dl className="grid w-full grid-cols-2 gap-3">
-          <Stat label={t.stats.score} value={score} />
+          <Stat label={t.stats.score} value={<Count n={score} />} />
           {goal && <Stat label={goal.label} value={`${goal.value} / ${goal.max}`} />}
         </dl>
         <div className="grid w-full gap-2 short:grid-cols-2">
@@ -397,7 +429,7 @@ export interface ResultEndlessProps {
   onExit(): void;
 }
 
-/** An endless run over: the friend, the three stars landing one by one, the score beside the record and the XP. */
+/** An endless run over: the friend, the three stars landing one by one, the score beside the record and the XP (the friend stays out under 560 px tall, as for a level lost). */
 export function ResultEndless({ t, subtitle, stars, score, xp, newBest, best, who = 'tup', still, onRetry, onExit }: ResultEndlessProps) {
   const id = useId();
   const again = useFocusOnMount<HTMLButtonElement>();
@@ -406,7 +438,7 @@ export function ResultEndless({ t, subtitle, stars, score, xp, newBest, best, wh
     <Panel labelledBy={id}>
       <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
         {newBest && !still && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
-        <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden" />
+        <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
         <div className="flex items-end gap-2" role="img" aria-label={`${stars} / 3`}>
           {[0, 1, 2].map((i) => (
             <motion.span key={i} initial={still ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }}
@@ -423,9 +455,9 @@ export function ResultEndless({ t, subtitle, stars, score, xp, newBest, best, wh
           {subtitle && <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{subtitle}</p>}
         </div>
         <dl className="grid w-full grid-cols-3 gap-3">
-          <Stat label={t.stats.score} value={score} />
-          <Stat label={t.stats.best} value={record} />
-          <Stat label={t.stats.xp} value={`+${xp}`} />
+          <Stat label={t.stats.score} value={<Count n={score} />} />
+          <Stat label={t.stats.best} value={<Count n={record} />} />
+          <Stat label={t.stats.xp} value={<>+<Count n={xp} /></>} />
         </dl>
         <div className="grid w-full gap-2 short:grid-cols-2">
           <Button ref={again} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>

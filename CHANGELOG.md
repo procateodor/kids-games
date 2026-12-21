@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Every screen size (D-176).** Checked from small phones to 8K screens, upright and sideways: large monitors show the pages at a readable size instead of a strip, a phone held sideways keeps the way in and the keys on screen, and nothing spills past a small phone's edge. Big numbers are shown short („1,5 K”), the progress bars' count takes a deeper shade of the bar, a tap no longer flashes a grey box, and the error and not-found pages have the app's new look.
 - **A shine that stays light (D-150).** See-through white and black are written as plain colours rather than a colour mix, and the page declares its colour scheme with `only`, so a browser's own dark mode does not restyle it.
 - **The new-version offer as a notification (D-151).** Notices are now a card in the app's own style with the library's keys: „Actualizează” and „Mai târziu” side by side, a line that says updating keeps the progress, at the top on phones and tablets and in the bottom right corner on laptops.
 - **A steadier bar and theme change (D-152).** Changing between light and dark now changes everything in the same frame (borders used to follow a moment later). In the bar the logo is level with the links, and the theme and settings keys have larger signs.

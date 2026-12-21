@@ -184,7 +184,8 @@ function SortMenu({ locale, value, onChange }: { locale: Locale; value: GameSort
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="quiet" className="min-w-0 max-sm:flex-1 max-sm:justify-start max-sm:px-4" leading={<ArrowDownUp aria-hidden />}
+        {/* (on a phone its padding and gaps are a little tighter: „PROGRESS” was cut on a 320 px phone, D-176) */}
+        <Button variant="quiet" className="min-w-0 max-sm:flex-1 max-sm:justify-start max-sm:gap-1.5 max-sm:px-3" leading={<ArrowDownUp aria-hidden />}
           trailing={<ChevronDown aria-hidden className="max-sm:ml-auto" />}>
           <span className="sr-only">{s.label}: </span>
           <span className="truncate">{s.short[value]}</span>

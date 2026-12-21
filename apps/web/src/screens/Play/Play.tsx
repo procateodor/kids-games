@@ -163,13 +163,17 @@ function NoHearts({ locale, nextHeartAt, now, canRefill, refillCost, onPractice,
   const s = GAMES_STRINGS[locale].noHearts;
   const { buyHeartRefill } = gamificationActions();
   return (
-    <main className="grid size-full place-items-center overflow-auto p-6">
-      <section aria-labelledby="no-hearts-title" className="slab-border grid w-full max-w-md justify-items-center gap-5 rounded-3xl bg-card p-8 text-center">
-        <span className="grid size-24 place-items-center rounded-full bg-red-500/10 [&_svg]:size-14"><HeartIcon /></span>
-        <h1 id="no-hearts-title" className="text-h1 font-black text-heading">{s.title}</h1>
+    // one column of at most 28rem that may be narrower than its keys' words, less padding on a phone, and the keys'
+    // words may wrap: at 320 and 344 px „JOACĂ FĂRĂ SFÂRȘIT” on one line made the panel wider than the screen (D-176).
+    // Centred only while it fits (`safe`): taller than the screen, it starts at the top and scrolls. On a phone on its
+    // side the heart goes and the three keys stand side by side, so they are in view without a scroll
+    <main className="grid size-full grid-cols-[minmax(0,28rem)] justify-center overflow-auto p-4 [align-content:safe_center] sm:p-6 short:grid-cols-[minmax(0,42rem)] short:p-3">
+      <section aria-labelledby="no-hearts-title" className="slab-border grid w-full min-w-0 justify-items-center gap-5 rounded-3xl bg-card p-5 text-center sm:p-8 short:gap-3 short:p-5">
+        <span className="grid size-24 place-items-center rounded-full bg-red-500/10 short:hidden [&_svg]:size-14"><HeartIcon /></span>
+        <h1 id="no-hearts-title" className="text-h1 font-black text-heading short:text-h2">{s.title}</h1>
         <p className="text-body text-muted-foreground">{s.lead}</p>
         {nextHeartAt !== null && <p className="text-small font-extrabold text-red-600 dark:text-red-500">{s.wait(timeLeft(nextHeartAt - now, locale))}</p>}
-        <div className="grid w-full gap-3">
+        <div className="grid w-full gap-3 [&_button]:h-auto [&_button]:min-h-14 [&_button]:py-3 [&_button]:whitespace-normal max-sm:[&_button]:px-4 short:grid-cols-3 short:[&_button]:px-3">
           <Button size="lg" block onClick={onPractice}>{s.practice}</Button>
           <Button size="lg" block variant="secondary" disabled={!canRefill} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>
             {s.refill(refillCost)}

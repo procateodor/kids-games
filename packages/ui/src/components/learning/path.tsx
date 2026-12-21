@@ -13,9 +13,10 @@ export type PathNodeKind = 'lesson' | 'chest' | 'boss' | 'bonus';
 export type PathNodeState = 'locked' | 'available' | 'current' | 'completed' | 'perfect';
 
 const NODE_SIZE: Record<Exclude<PathNodeKind, 'chest'>, string> = {
-  lesson: 'h-[60px] w-[70px] [&_svg]:size-8',
-  bonus: 'h-[60px] w-[70px] [&_svg]:size-8',
-  boss: 'h-[74px] w-[86px] [&_svg]:size-10',
+  // in rem (60 x 70 and 74 x 86 px at the browser's size), so the keys grow with the page on a very large screen (D-176)
+  lesson: 'h-[3.75rem] w-[4.375rem] [&_svg]:size-8',
+  bonus: 'h-[3.75rem] w-[4.375rem] [&_svg]:size-8',
+  boss: 'h-[4.625rem] w-[5.375rem] [&_svg]:size-10',
 };
 const LOCKED_FACE = '[--face:var(--disabled)] [--face-hover:var(--disabled)] [--edge:var(--line-strong)] [--label:var(--disabled-foreground)]';
 /** The words the path shows and says; Romanian by default, every one replaceable (another language). */
@@ -209,14 +210,18 @@ export interface UnitBannerProps extends Omit<React.HTMLAttributes<HTMLElement>,
   bright?: boolean;
 }
 
-/** The unit's header on the path: a coloured slab with the section and unit (on a darker chip), the title and a guidebook key. */
+/**
+ * The unit's header on the path: a coloured slab with the section and unit (on a darker chip), the title and a guidebook
+ * key. On a phone its padding, its gaps and the key (a sign alone there) are tighter, so the words get the room: on a
+ * 320 px phone „ȘARPELE · UNITATEA 1” was cut to „ȘARPELE · UNI…” (D-176).
+ */
 export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guidebookLabel = 'Ghid', compact = false, leading, bright = false, className, ...props }: UnitBannerProps) {
   const Title = compact ? 'p' : 'h2';
   return (
     <header data-slot="unit-banner" data-bright-surface={bright ? '' : undefined}
-      className={cn('mb-1 flex items-center justify-between gap-4', compact ? 'rounded-3xl p-4' : 'rounded-2xl px-5 py-4', bright ? TONE_KEY_SURFACE[tone] : TONE_SURFACE[tone], className)} {...props}>
+      className={cn('mb-1 flex items-center justify-between gap-4 max-sm:gap-2', compact ? 'rounded-3xl p-4 max-sm:px-3' : 'rounded-2xl px-5 py-4 max-sm:px-4', bright ? TONE_KEY_SURFACE[tone] : TONE_SURFACE[tone], className)} {...props}>
       {/* the way back (or any `leading`) stands before the words, beside both lines */}
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3 max-sm:gap-2.5">
         {leading}
         <div className="grid min-w-0 justify-items-start gap-0.5">
           {/* on the keys' bright colour the eyebrow is plain light words (as Duolingo's); elsewhere it sits on a darker chip */}
@@ -230,7 +235,7 @@ export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guideb
           type="button"
           onClick={onGuidebook}
           className={cn(
-            'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 px-4 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate,border-bottom-width] duration-150 active:translate-y-0.5 active:border-b-2 [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
+            'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 px-4 max-sm:px-3 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate,border-bottom-width] duration-150 active:translate-y-0.5 active:border-b-2 [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
             tone === 'gold' ? 'border-gold-800/30 hover:bg-white/25' : 'border-black/20 hover:bg-black/10',
           )}
         >
@@ -267,7 +272,9 @@ export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'le
   const surface: Tone = state === 'perfect' ? 'gold' : tone;
   const action = startLabel ?? (kind === 'chest' ? labels.open : done ? labels.replay : labels.start);
   return (
-    <div data-bright-surface={locked ? undefined : ''} className={cn('grid w-80 gap-4 rounded-2xl p-5', locked ? 'slab-border bg-card text-foreground' : POP_SURFACE[surface])}>
+    // never wider than the screen leaves beside the path's 12 px collision padding (it overflowed a 320 px phone), and
+    // tighter on a phone held sideways, so it fits the band between a pinned header and the tab bar (D-176)
+    <div data-bright-surface={locked ? undefined : ''} className={cn('grid w-[min(20rem,calc(100vw-1.5rem))] gap-4 rounded-2xl p-5 [@media(max-height:520px)_and_(orientation:landscape)]:gap-3 [@media(max-height:520px)_and_(orientation:landscape)]:p-4', locked ? 'slab-border bg-card text-foreground' : POP_SURFACE[surface])}>
       <div className="grid gap-1">
         <p className={cn('text-h3 font-black', locked ? 'text-heading' : 'text-current')}>{title}</p>
         <p className={cn('text-body', locked ? 'text-small text-muted-foreground' : 'opacity-90')}>{locked ? labels.lockedHint : detail}</p>
@@ -320,6 +327,11 @@ export interface LearningPathProps extends React.HTMLAttributes<HTMLDivElement> 
   header?: 'banner' | 'divider';
   /** Joins the levels with a soft track behind them (the landing's picture of a path), measured from where they really are. */
   trail?: boolean;
+  /**
+   * How tall the header a page pins over the path is (px): a level's card keeps clear of it, so on a short screen (a
+   * phone held sideways) it opens where it is seen whole instead of under the header (D-176).
+   */
+  pinnedTop?: number;
 }
 
 /** An S-shaped stretch of track from one level's middle to the next. */
@@ -359,13 +371,14 @@ const POP_SURFACE: Record<Tone, string> = {
   gold: 'bg-gold-500 text-gold-800', purple: 'bg-purple-500 text-white', streak: 'bg-orange-500 text-white',
 };
 const ARROW: Record<Tone, string> = { brand: 'fill-brand-500', green: 'fill-green-500', blue: 'fill-blue-500', gold: 'fill-gold-500', purple: 'fill-purple-500', streak: 'fill-orange-500' };
+/** How far each level stands from the middle, in px at the browser's own size (applied in rem, D-176). */
 const ZIGZAG = [0, 44, 70, 44, 0, -44, -70, -44];
 
 /**
  * The learning path: the unit banner, then a zig-zag column of nodes. Tapping a node opens its popover (title,
  * "Nivelul 3 din 5", START); the current node bounces under its START bubble.
  */
-export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i, n) => `Nivelul ${i} din ${n}`, labels = RO_PATH_LABELS, bannerClassName, header = 'banner', trail = false, className, ...props }: LearningPathProps) {
+export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i, n) => `Nivelul ${i} din ${n}`, labels = RO_PATH_LABELS, bannerClassName, header = 'banner', trail = false, pinnedTop = 0, className, ...props }: LearningPathProps) {
   const tone = unit.tone ?? 'brand';
   const list = React.useRef<HTMLOListElement>(null);
   const [open, setOpen] = React.useState<string | null>(null);
@@ -387,7 +400,7 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
           const kind = it.kind ?? 'lesson';
           const index = lessons.indexOf(it) + 1;
           return (
-            <li key={it.id} data-path-id={it.id} className={cn('grid place-items-center', it.state === 'current' && 'mt-12')} style={{ translate: `${ZIGZAG[i % ZIGZAG.length] ?? 0}px 0` }}>
+            <li key={it.id} data-path-id={it.id} className={cn('grid place-items-center', it.state === 'current' && 'mt-12')} style={{ translate: `${(ZIGZAG[i % ZIGZAG.length] ?? 0) / 16}rem 0` }}>
               <PopoverPrimitive.Root open={open === it.id} onOpenChange={(o) => setOpen(o ? it.id : null)}>
                 <PopoverPrimitive.Trigger asChild>
                   <PathNode kind={kind} state={it.state} tone={tone} label={it.title} crown={it.crown} progress={it.progress} justDone={it.justDone}
@@ -397,7 +410,7 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
                   <PopoverPrimitive.Content
                     side="bottom"
                     sideOffset={10}
-                    collisionPadding={12}
+                    collisionPadding={{ top: 12 + pinnedTop, right: 12, bottom: 12, left: 12 }}
                     // over the path, under whatever a page pins over it (a pinned header, a tab bar: z-20 and up): the
                     // card belongs to its level and scrolls away under them with it (D-161; it lay over everything)
                     className="z-10 outline-none data-[state=open]:animate-float-in data-[state=closed]:animate-float-out"

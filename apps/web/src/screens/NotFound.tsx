@@ -1,26 +1,17 @@
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { ArrowLeft } from 'lucide-react';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
-import { ErrorPanel } from '@/ui/ErrorPanel';
-import { SkyCap } from '@/ui/scenery/SkyCap';
-import { Card } from '@/ui/Card';
-import { CharacterRenderer } from '@/engine-kit/characters/CharacterRenderer';
-import css from './NotFound.module.css';
+import { ProblemPage } from '@/ui/ProblemPage';
 
 /**
- * An address that leads nowhere (D-102): the whole screen is the glade, and on it a frosted plate with Martinel and his
- * map, one sentence and the way back to the games. No red, no code number; the sentence takes focus (ErrorPanel).
+ * An address that leads nowhere (D-102, in the library's look since D-176): Martinel thinking, one sentence, a line and
+ * the way back to the games. No red, no code number; the sentence takes focus.
  */
 export function NotFound() {
   const { t } = useTranslation(['shell', 'common']);
   const navigate = useNavigate();
   useDocumentTitle(t('seo.notFound'));
-  return (
-    <SkyCap variant="details" className={css.full}>
-      <Card material="glass" className={css.plate}>
-        <ErrorPanel heading tone="lost" art={<CharacterRenderer character="martinel" size={160} mouth="oh" />} message={t('error.notFound')}
-          actions={[{ label: t('common:back.games'), onAction: () => navigate('/jocuri/'), primary: true }]} />
-      </Card>
-    </SkyCap>
-  );
+  return <ProblemPage pose="think" title={t('error.notFound')} lead={t('error.notFoundLead')}
+    actions={[{ label: t('common:back.games'), icon: <ArrowLeft />, onAction: () => navigate('/jocuri/'), primary: true }]} />;
 }

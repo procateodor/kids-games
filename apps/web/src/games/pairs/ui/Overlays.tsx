@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeftRight, Hand, Timer } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
-import { GameIntro, ResultEndless, ResultLost, ResultWon } from '../../kit/Overlays';
+import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine } from '../../kit/Overlays';
 import type { GameOutcome } from '../../kit/types';
 import type { BoostOffer } from '../../kit/BoostShop';
 import type { Difficulty, LevelDef, Locale, LoseCause } from '../engine/types';
@@ -46,7 +46,7 @@ export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onSt
         ...(level.swapEverySec ? [{ icon: <ArrowLeftRight aria-hidden />, text: t.swaps }] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
-        { icon: <TrophyIcon />, text: t.best(best ?? 0) },
+        { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
       ]}
       tip={level?.tip?.[locale]}
       stars={level ? [t.starPairs, t.starMistakes(level.par.two), t.starMistakes(level.par.three)] : undefined}

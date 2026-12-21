@@ -1,6 +1,7 @@
 import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import { Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
+import { BIG_SCREEN } from '../../kit/screen';
 import type { SortStrings } from '../strings';
 
 interface ToolsProps {
@@ -51,7 +52,8 @@ function Tool({ label, count, disabled, nudge, lit, onPress, children }: { label
  */
 export function Tools({ t, undos, hints, canUndo, canHint, canRestart, endless, rescue, still, onUndo, onRescue, onHint, onRestart, className }: ToolsProps) {
   return (
-    <div role="group" aria-label={t.tools.label} data-tools className={cn('flex shrink-0 items-center justify-center gap-4 landscape:flex-col', className)}>
+    // (drawn larger on a screen of television size, as the bar is: BIG_SCREEN, D-176)
+    <div role="group" aria-label={t.tools.label} data-tools className={cn('flex shrink-0 items-center justify-center gap-4 landscape:flex-col', BIG_SCREEN, className)}>
       {/* (a lit key is seen without the pulse too, so under reduced motion the way back still stands out) */}
       {rescue
         ? <Tool label={t.tools.rescue} disabled={false} lit nudge={!still} onPress={onRescue}><Undo2 aria-hidden /></Tool>

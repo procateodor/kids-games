@@ -144,10 +144,11 @@ export const routes = [
         children: [
           // The dev server only: the D-102 foundations gallery (statically dropped from every build).
           ...(import.meta.env.DEV ? [{ path: '/_ui', lazy: async () => ({ Component: (await import('@/ui/dev/Gallery')).Gallery }) }] : []),
-          { path: '*', lazy: async () => ({ Component: (await import('@/screens/NotFound')).NotFound }) },
         ],
       },
       ...(PLATFORM ? [{ ...accountRoutes, errorElement: <RouteError /> }] : []),
+      // an address that leads nowhere: wholly the library's like the games pages, no shell around it (D-176)
+      { path: '*', lazy: async () => ({ Component: (await import('@/screens/NotFound')).NotFound }) },
     ],
   },
 ];
