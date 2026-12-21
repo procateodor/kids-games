@@ -233,7 +233,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     retheme();
     renderer.current = r;
     if (run.current) r.setConfig(run.current.s.cfg);
-    return { resize: (w, h, dpr) => r.resize(w, h, dpr), retheme, dispose: () => { renderer.current = null; } };
+    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };
   });
 
   useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
@@ -308,7 +308,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
     // The finger keeps steering when it slides off the board's edge. Only for a press on the board itself: capturing
     // a press on a key of a panel over the board would send its click to the board instead, and the key would do nothing.
-    if (e.target === canvas.current) {
+    // (full screen, D-177: the canvas lies under the box and takes no touches, so a press on the board is on the box)
+    if (e.target === e.currentTarget || e.target === canvas.current) {
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
     }
   };
@@ -332,7 +333,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const canPause = phase === 'playing' || phase === 'countdown';
 
   return (
-    <GameStage gameId="sarpele" className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
+    <GameStage gameId="sarpele" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd }}
       hud={(
         <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}

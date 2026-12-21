@@ -29,6 +29,13 @@ export interface GameStageProps {
   controlsAt?: 'split' | 'row';
   /** The line read out politely as the game goes. */
   said: string;
+  /**
+   * Full screen (D-177): the canvas covers the whole screen, under the bar and the keys, and the game draws its world on
+   * past the board's box into that margin (its renderer reads the `Bleed` that `useBoard` passes). The box keeps its
+   * place, size and touches, so the play is as it was; only the picture runs on to the screen's edges. For a renderer
+   * that draws past its box only.
+   */
+  bleed?: boolean;
 }
 
 /*
@@ -46,15 +53,26 @@ const SPLIT_COLS = 'landscape:grid-cols-[calc(4.5rem_+_max(0.5rem,env(safe-area-
  * narrow column at each side. The root contains its layout, so a panel fixed to it (`Panel`) is centred on the whole
  * screen, bar and all, not on the board under the bar.
  */
-export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLabel, boardProps, children, controls, controlsAt = 'row', said }: GameStageProps) {
+export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLabel, boardProps, children, controls, controlsAt = 'row', said, bleed = false }: GameStageProps) {
   const split = controlsAt === 'split' && !!controls;
+  const canvas = <canvas ref={canvasRef} role="img" aria-label={boardLabel} className={cn('absolute inset-0 size-full', bleed && 'pointer-events-none')} />;
   return (
-    <div data-ui data-game={gameId} className={cn('relative flex h-full min-h-[22rem] w-full flex-col short:min-h-0 overflow-hidden bg-background text-foreground select-none [contain:layout]', className)}>
-      {hud}
-      <div className={cn('grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] landscape:grid-rows-[minmax(0,1fr)]',
+    <div data-ui data-game={gameId} data-bleed={bleed ? '' : undefined} className={cn('relative flex h-full min-h-[22rem] w-full flex-col short:min-h-0 overflow-hidden bg-background text-foreground select-none [contain:layout]', className)}>
+      {/* full screen: the picture lies under everything, the bar and the keys over it (they take their own places as
+          before, so the box between them is where it was) */}
+      {bleed && canvas}
+      {/* the bar over the picture, on a soft fade of the page's own colour (D-177, the owner's choice of two): solid at
+          the screen's top, clear a little under the bar, so its words read over anything that passes while the game
+          is seen to the top */}
+      {bleed ? (
+        <div className="relative z-10 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-7 before:-z-10 before:bg-linear-to-b before:from-background before:via-background/80 before:via-55% before:to-transparent">
+          {hud}
+        </div>
+      ) : hud}
+      <div className={cn('grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] landscape:grid-rows-[minmax(0,1fr)]', bleed && 'relative z-10',
         controls ? (split ? SPLIT_COLS : 'landscape:grid-cols-[minmax(0,1fr)_auto]') : undefined)}>
         <div ref={wrapRef} className={cn('relative min-h-0 min-w-0 touch-none landscape:row-start-1', split && 'landscape:col-start-2')} {...boardProps}>
-          <canvas ref={canvasRef} role="img" aria-label={boardLabel} className="absolute inset-0 size-full" />
+          {!bleed && canvas}
           {children}
         </div>
         {controls && (

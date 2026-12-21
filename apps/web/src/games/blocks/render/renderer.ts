@@ -1,3 +1,4 @@
+import { NO_BLEED, type Bleed } from '../../kit/run';
 import { FULL, N } from '../engine/plot';
 import { SHAPES } from '../engine/shapes';
 import { FREE, WEED, type BlocksEvent, type GameState, type Shape } from '../engine/types';
@@ -53,6 +54,17 @@ const GLIDE_MS = 170;
 const LIFT_MS = 90;
 const POPUP_MS = 950;
 const MAX_PETALS = 48;
+/** Full screen (D-177): the lawn round the garden is laid out on a lattice of this many CSS pixels, from the screen's top left corner. */
+const LAWN_CELL = 92;
+/** A tuft's three blades: how far each leans and how tall it is, in CSS pixels. */
+const TUFT = [[-7, 11], [0, 16], [7, 12]] as const;
+
+/** A whole number scrambled into [0, 1): what grows in a cell of the lawn comes from the cell's own place. */
+function noise(n: number): number {
+  let h = Math.imul(n | 0, 0x9e3779b1);
+  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
 
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
@@ -75,6 +87,11 @@ export class BlocksRenderer {
   private flower: HTMLCanvasElement | null = null;
   /** The plot with nothing on it. */
   private ground: HTMLCanvasElement | null = null;
+  /** Full screen: the lawn to the screen's edges, drawn once (the whole canvas's size), stamped first in a frame. */
+  private lawn: HTMLCanvasElement | null = null;
+  /** How far the screen goes past the box (D-177): the lawn is drawn into it, nothing is played there. */
+  private bleed: Bleed = NO_BLEED;
+  private get bleeds() { const b = this.bleed; return b.top + b.right + b.bottom + b.left > 0; }
   /** The fonts of the keys' numbers and of the points, made when the board is (a frame builds no text). */
   private hintFont = '';
   private pointsFont = '';
@@ -113,15 +130,19 @@ export class BlocksRenderer {
     this.dirty = true;
   }
 
-  resize(cssW: number, cssH: number, dpr: number) {
+  resize(cssW: number, cssH: number, dpr: number, bleed: Bleed = NO_BLEED) {
     const w = Math.max(1, cssW);
     const h = Math.max(1, cssH);
+    this.bleed = bleed;
+    // the canvas is the whole screen when it bleeds: its store covers it all (the garden is laid out in the box alone)
+    const fullW = w + bleed.left + bleed.right;
+    const fullH = h + bleed.top + bleed.bottom;
     // flat shapes gain nothing past two device pixels per CSS pixel, and a large screen is capped at about four
     // million pixels (as the other boards, D-133)
     const wanted = Math.min(2, Math.max(0.5, dpr));
-    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(4_200_000 / (w * h))));
-    const pw = Math.round(w * this.dpr);
-    const ph = Math.round(h * this.dpr);
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(4_200_000 / (fullW * fullH))));
+    const pw = Math.round(fullW * this.dpr);
+    const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
     this.layout = layoutFor(w, h);
@@ -245,6 +266,78 @@ export class BlocksRenderer {
       ctx.fill();
       this.ground = c;
     }
+    this.lawn = this.bleeds ? this.paintLawn() : null;
+  }
+
+  /**
+   * The lawn round the garden, full screen (D-177): a ground to every edge with darker patches, tufts and a few muted
+   * flowers, each at a fixed place of its own on the screen. Nothing grows on or close to the plot and the tray, so
+   * they stay the things that are played; nothing here moves.
+   */
+  private paintLawn(): HTMLCanvasElement | null {
+    const { pal, bleed } = this;
+    const l = this.layout;
+    const fullW = l.w + bleed.left + bleed.right;
+    const fullH = l.h + bleed.top + bleed.bottom;
+    const made = this.sheet(fullW, fullH);
+    if (!made) return null;
+    const [c, g] = made;
+    g.fillStyle = pal.lawn;
+    g.fillRect(0, 0, fullW, fullH);
+    // what to keep clear, in the screen's coordinates: the plot with its lip, and the tray, with a little air round both
+    const clear = 14;
+    const ax = bleed.left;
+    const ay = bleed.top;
+    const last = l.slots[2];
+    const keep = [
+      [ax + l.slab.x - clear, ay + l.slab.y - clear, ax + l.slab.x + l.slab.w + clear, ay + l.slab.y + l.slab.h + l.lip + clear],
+      [ax + l.slots[0].x - clear, ay + l.slots[0].y - clear, ax + last.x + last.w + clear, ay + last.y + last.h + clear],
+    ] as const;
+    const cols = Math.ceil(fullW / LAWN_CELL) + 1;
+    const rows = Math.ceil(fullH / LAWN_CELL) + 1;
+    for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) {
+      const id = r * 7919 + col * 104729;
+      const what = noise(id);
+      if (what >= 0.7) continue;
+      const x = (col + 0.2 + noise(id + 1) * 0.6) * LAWN_CELL;
+      const y = (r + 0.2 + noise(id + 2) * 0.6) * LAWN_CELL;
+      const big = what < 0.24 ? 1.5 * (22 + noise(id + 3) * 18) : 14;
+      if (keep.some(([kx0, ky0, kx1, ky1]) => x + big > kx0 && x - big < kx1 && y + big > ky0 && y - big < ky1)) continue;
+      if (what < 0.24) {
+        // a darker round of grass
+        const rr = 22 + noise(id + 3) * 18;
+        g.fillStyle = pal.lawnPatch;
+        g.beginPath(); g.ellipse(x, y, rr * 1.5, rr * 0.62, 0, 0, TAU); g.fill();
+      } else if (what < 0.58) {
+        // a tuft: three blades from one foot
+        const k = 0.8 + noise(id + 3) * 0.5;
+        g.fillStyle = pal.tuft;
+        g.beginPath();
+        for (const [lean, tall] of TUFT) {
+          g.moveTo(x + (lean * 0.5 - 3) * k, y);
+          g.quadraticCurveTo(x + (lean * 0.7 - 2) * k, y - tall * 0.6 * k, x + lean * k, y - tall * k);
+          g.quadraticCurveTo(x + (lean * 0.7 + 2.4) * k, y - tall * 0.5 * k, x + (lean * 0.5 + 3) * k, y);
+          g.closePath();
+        }
+        g.fill();
+      } else {
+        // a small flower: five round petals about a middle
+        const k = 0.7 + noise(id + 4) * 0.3;
+        g.fillStyle = pal.flowers[Math.floor(noise(id + 3) * pal.flowers.length)]!;
+        g.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * TAU - Math.PI / 2;
+          const px = x + Math.cos(a) * 5.2 * k;
+          const py = y + Math.sin(a) * 5.2 * k;
+          g.moveTo(px + 3.9 * k, py);
+          g.arc(px, py, 3.9 * k, 0, TAU);
+        }
+        g.fill();
+        g.fillStyle = pal.flowerHeart;
+        g.beginPath(); g.arc(x, y, 2.9 * k, 0, TAU); g.fill();
+      }
+    }
+    return c;
   }
 
   /* ---------- what the simulation reports ---------- */
@@ -382,9 +475,17 @@ export class BlocksRenderer {
     const { ctx, pal } = this;
     const l = this.layout;
     const { cell, plotX, plotY, slab } = l;
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, l.w, l.h);
     ctx.globalAlpha = 1;
+    const ax = this.bleed.left;
+    const ay = this.bleed.top;
+    if (this.lawn) {
+      // full screen: the lawn first, pixel for pixel over the whole canvas
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(this.lawn, 0, 0);
+    }
+    // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, ax * this.dpr, ay * this.dpr);
+    if (!this.lawn) ctx.clearRect(-ax, -ay, l.w + ax + this.bleed.right, l.h + ay + this.bleed.bottom);
     if (this.ground) ctx.drawImage(this.ground, slab.x, slab.y, slab.w, slab.h + l.lip);
 
     // what is planted (a cell just planted settles from a little larger)
@@ -548,14 +649,14 @@ export class BlocksRenderer {
       ctx.globalAlpha = clamp01((1 - age) * 2.4);
       const x = Math.max(slab.x + size, Math.min(slab.x + slab.w - size, plotX + p.x * cell));
       const y = plotY + p.y * cell - (this.reducedMotion ? 0 : age * cell * 0.8);
-      ctx.setTransform(this.dpr * k, 0, 0, this.dpr * k, x * this.dpr, y * this.dpr);
+      ctx.setTransform(this.dpr * k, 0, 0, this.dpr * k, (ax + x) * this.dpr, (ay + y) * this.dpr);
       ctx.lineWidth = Math.max(4, this.pointsSize * 0.28);
       ctx.strokeStyle = pal.pointsEdge;
       ctx.strokeText(p.text, 0, 0);
       ctx.fillStyle = pal.points;
       ctx.fillText(p.text, 0, 0);
     }
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, ax * this.dpr, ay * this.dpr);
     ctx.globalAlpha = 1;
   }
 

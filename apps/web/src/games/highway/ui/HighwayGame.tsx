@@ -215,7 +215,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     retheme();
     renderer.current = r;
     if (run.current) r.setConfig(run.current.s.cfg);
-    return { resize: (w, h, dpr) => r.resize(w, h, dpr), retheme, dispose: () => { renderer.current = null; } };
+    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };
   });
 
   useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
@@ -290,7 +290,9 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   const touch = useRef<{ id: number; y: number; y0: number; swiped: boolean } | null>(null);
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (e.target !== canvas.current) return; // a press on a panel's key is that key's
+    // a press on a panel's key is that key's: only the picture's own (full screen it lets touches through to the box
+    // itself, D-177)
+    if (e.target !== e.currentTarget && e.target !== canvas.current) return;
     touch.current = { id: e.pointerId, y: across(e), y0: across(e), swiped: false };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
   };
@@ -309,11 +311,12 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const tc = touch.current;
     touch.current = null;
-    if (!tc || tc.id !== e.pointerId || tc.swiped || !run.current || !canvas.current) return;
+    if (!tc || tc.id !== e.pointerId || tc.swiped || !run.current) return;
     const r = renderer.current;
     if (!r) return;
-    // where the tap landed against the car's lane
-    const box = canvas.current.getBoundingClientRect();
+    // where the tap landed against the car's lane (the lanes are laid out from the box's left, not the canvas's: full
+    // screen, the canvas begins at the screen's edge, D-177)
+    const box = e.currentTarget.getBoundingClientRect();
     const carY = box.left + r.laneAt(run.current.s.y);
     const dy = across(e) - carY;
     if (Math.abs(dy) < r.cell * 0.5) return; // on the car's own lane
@@ -327,7 +330,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   const canPause = phase === 'playing' || phase === 'countdown';
 
   return (
-    <GameStage gameId="autostrada" className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
+    <GameStage gameId="autostrada" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
       hud={(
         <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}

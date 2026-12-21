@@ -1,5 +1,5 @@
 import { drawPowerToken } from '../../kit/token';
-import { mix, type Pose } from '../../kit/run';
+import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { APEX, BOUGH_Y, ITEM_Y, STEP_MS, hogX, powerLeft, powerOn, safe } from '../engine/game';
 import type { Fruit, GameConfig, GameState, Item, Obstacle, RunnerEvent } from '../engine/types';
 import type { RunnerId } from '../who';
@@ -76,6 +76,14 @@ export class RunnerRenderer {
   private cssW = 0;
   private cssH = 0;
   private dpr = 1;
+  /** How far the screen goes past the box (D-177): the path and the meadow are drawn on into it, nothing is played there. */
+  private bleed: Bleed = NO_BLEED;
+  private get bleeds() { const b = this.bleed; return b.top + b.right + b.bottom + b.left > 0; }
+  /** What is on screen, in the box's own coordinates: from x0, y0 (≤ 0) to x1, y1 (≥ the box's width and height). */
+  private get x0() { return -this.bleed.left; }
+  private get x1() { return this.cssW + this.bleed.right; }
+  private get y0() { return -this.bleed.top; }
+  private get y1() { return this.cssH + this.bleed.bottom; }
   /** One lane's width (CSS px), pixels to a metre along the path, pixels to a metre of height. */
   private cell = 40;
   private m = 10;
@@ -129,17 +137,21 @@ export class RunnerRenderer {
     this.cam = this.lastCam = 0;
   }
 
-  resize(cssW: number, cssH: number, dpr: number) {
+  resize(cssW: number, cssH: number, dpr: number, bleed: Bleed = NO_BLEED) {
     this.cssW = Math.max(1, cssW);
     this.cssH = Math.max(1, cssH);
+    this.bleed = bleed;
+    // the canvas is the whole screen when it bleeds: its store covers it all
+    const fullW = this.x1 - this.x0;
+    const fullH = this.y1 - this.y0;
     // flat shapes gain nothing past two device pixels per CSS pixel, and a large tablet is capped at about four million
     // pixels, as the Highway's board is (under 1 only where the kit's governor has asked for fewer pixels, kit/run.ts)
     const MAX_PIXELS = 4_200_000;
     const wanted = Math.min(2, Math.max(0.5, dpr));
-    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (fullW * fullH))));
     // (setting a canvas's size clears it and makes its store anew, even to the size it has: only when it changes)
-    const pw = Math.round(this.cssW * this.dpr);
-    const ph = Math.round(this.cssH * this.dpr);
+    const pw = Math.round(fullW * this.dpr);
+    const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
     const pad = 3;
@@ -274,17 +286,24 @@ export class RunnerRenderer {
     // the simulation's own time at this frame, for what moves by the clock (a hedgehog's walk)
     const simMs = s.timeMs - (1 - a) * STEP_MS;
 
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, this.cssW, this.cssH);
+    // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, this.bleed.left * this.dpr, this.bleed.top * this.dpr);
+    ctx.clearRect(this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0);
     const pad = 3;
     const W = this.cssW - pad * 2;
     const H = this.cssH - pad * 2;
     const r = Math.min(18, this.cell * 0.3);
-    // the board: grass, with a soft drop under it
     ctx.save();
-    ctx.beginPath(); ctx.roundRect(pad, pad + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
-    ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.grass; ctx.fill();
-    ctx.clip();
+    if (this.bleeds) {
+      // full screen: the meadow to every edge, no frame
+      ctx.fillStyle = pal.grass;
+      ctx.fillRect(this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0);
+    } else {
+      // the board: grass, with a soft drop under it
+      ctx.beginPath(); ctx.roundRect(pad, pad + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.grass; ctx.fill();
+      ctx.clip();
+    }
     if (this.shake > 0.2) {
       ctx.translate((this.rand() - 0.5) * this.shake, (this.rand() - 0.5) * this.shake);
       this.shake *= Math.pow(0.0015, dt);
@@ -303,25 +322,30 @@ export class RunnerRenderer {
     this.drawPopups(now);
     ctx.restore();
 
-    // the frame
+    // the frame (not when full screen: the picture runs on to the screen's edges)
+    if (this.bleeds) return;
     ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r);
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
   }
 
-  /** The grass on both sides: bushes, trees, flowers and tufts that stand where their place along the path says. */
+  /**
+   * The grass on both sides: bushes, trees, flowers and tufts that stand where their place along the path says. Full
+   * screen, they stand on to the screen's sides and from its bottom to its top (D-177).
+   */
   private drawVerge() {
     const { ctx, pal, cell } = this;
     const pathR = this.pathL + cell * 3;
-    const first = Math.floor((this.cam - (this.bottom - this.runY) / this.m) / VERGE_STEP) - 1;
+    const full = this.bleeds;
+    const first = Math.floor((this.cam - ((full ? this.y1 : this.bottom) - this.runY) / this.m) / VERGE_STEP) - 1;
     for (let side = 0; side < 2; side++) {
-      const room = side ? this.cssW - 3 - pathR : this.pathL - 3;
+      const room = side ? (full ? this.x1 : this.cssW - 3) - pathR : this.pathL - (full ? this.x0 : 3);
       const rows = Math.max(1, Math.round(room / (cell * 1.3)));
       for (let row = 0; row < rows; row++) for (let k = first; ; k++) {
         const key = k * 7 + side * 3 + row * 101;
         const py = this.sy(k * VERGE_STEP + noise(key) * VERGE_STEP * 0.8);
-        if (py < this.top - cell) break;
+        if (py < (full ? this.y0 : this.top) - cell) break;
         // a narrow verge (a phone held upright) shows the plants peeping out beside the path
         const depth = rows === 1 && room < cell * 0.6 ? 0.45 : (row + 0.25 + noise(key + 2) * 0.55) / rows;
         const px = side ? pathR + cell * 0.08 + room * depth : this.pathL - cell * 0.08 - room * depth;
@@ -361,18 +385,22 @@ export class RunnerRenderer {
   private drawPath(s: GameState) {
     const { ctx, pal, cell, pathL } = this;
     const lip = Math.max(2, cell * 0.07);
+    // full screen, from the screen's top to its bottom, under the bar and the keys, and a cell past each so a jolt
+    // shows no end to it
+    const { y0, y1 } = this;
+    const runs = this.bleeds ? cell : 0;
     ctx.fillStyle = pal.pathEdge;
-    ctx.fillRect(pathL - lip, 0, cell * 3 + lip * 2, this.cssH);
+    ctx.fillRect(pathL - lip, y0 - runs, cell * 3 + lip * 2, y1 - y0 + runs * 2);
     ctx.fillStyle = pal.path;
-    ctx.fillRect(pathL, 0, cell * 3, this.cssH);
+    ctx.fillRect(pathL, y0 - runs, cell * 3, y1 - y0 + runs * 2);
     // the marks between the lanes: a dash every four metres (one path, so nothing seams)
     const w = Math.max(2, cell * 0.05);
     const len = 1.6 * this.m;
     ctx.fillStyle = pal.dash;
     ctx.beginPath();
-    for (let k = Math.floor((this.cam - (this.bottom - this.runY) / this.m) / 4) - 1; ; k++) {
+    for (let k = Math.floor((this.cam - ((this.bleeds ? y1 : this.bottom) - this.runY) / this.m) / 4) - 1; ; k++) {
       const y = this.sy(k * 4);
-      if (y + len < 0) break;
+      if (y + len < y0) break;
       for (let l = 1; l < 3; l++) ctx.roundRect(pathL + l * cell - w / 2, y - len, w, len, w / 2);
     }
     ctx.fill();
@@ -380,7 +408,7 @@ export class RunnerRenderer {
     const g = s.cfg.goal;
     if (g && g.kind !== 'items') {
       const y = this.sy(g.metres);
-      if (y > -cell && y < this.cssH + cell) {
+      if (y > y0 - cell && y < y1 + cell) {
         const cols = 10;
         const sq = (cell * 3) / cols;
         for (let col = 0; col < cols; col++) for (let row = 0; row < 2; row++) {
@@ -404,7 +432,7 @@ export class RunnerRenderer {
     const { ctx, pal, cell } = this;
     const oz = mix(o.pz, o.z, alpha);
     const y = this.sy(oz);
-    if (y < -cell * 1.5 || y > this.cssH + cell * 1.5) return;
+    if (y < this.y0 - cell * 1.5 || y > this.y1 + cell * 1.5) return;
     const x = o.span === 3 ? this.pathL + cell * 1.5 : this.laneX(o.lane);
     const L = o.span === 3 ? cell * 2.94 : cell * 0.86;
     const n = noise(o.id * 31 + 7);
@@ -548,7 +576,7 @@ export class RunnerRenderer {
   private drawBough(o: Obstacle) {
     const { ctx, pal, cell } = this;
     const y = this.sy(o.z);
-    if (y < -cell * 1.5 || y > this.cssH + cell * 1.5) return;
+    if (y < this.y0 - cell * 1.5 || y > this.y1 + cell * 1.5) return;
     const x = o.span === 3 ? this.pathL + cell * 1.5 : this.laneX(o.lane);
     const L = o.span === 3 ? cell * 2.94 : cell * 0.86;
     const by = y - (BOUGH_Y + 0.3) * this.lift;
@@ -580,7 +608,7 @@ export class RunnerRenderer {
   private drawItem(it: Item, alpha: number, now: number) {
     const { ctx, pal, cell } = this;
     const gy = this.sy(it.z);
-    if (gy < -cell || gy > this.cssH + cell) return;
+    if (gy < this.y0 - cell || gy > this.y1 + cell) return;
     const x = this.laneX(mix(it.px, it.x, alpha));
     const h = mix(it.py, it.y, alpha);
     const lift = this.up(h);

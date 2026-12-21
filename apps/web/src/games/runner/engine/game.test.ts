@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { configFromLevel } from './config';
 import {
-  AIR, DEPTH, JUMP_BUFFER_MS, LANE_SPEED, MAGNET_REACH, POINTS, POWER_MS, SAFE_MS, SLIDE_MS, STEP_MS, act, createGame, goalMet, hogX, powerOn,
+  AIR, BEHIND, DEPTH, JUMP_BUFFER_MS, LANE_SPEED, MAGNET_REACH, POINTS, POWER_MS, SAFE_MS, SLIDE_MS, STEP_MS, act, createGame, goalMet, hogX, powerOn,
   sliding, tick,
 } from './game';
 import { LEVELS } from './levels';
@@ -277,5 +277,20 @@ describe('the end of a run', () => {
     steps(a, 600);
     steps(b, 600);
     expect(a.obstacles.map((o) => [o.kind, o.lane, o.z])).toEqual(b.obstacles.map((o) => [o.kind, o.lane, o.z]));
+  });
+});
+
+describe('what is behind the runner (D-177)', () => {
+  it('is kept until it is well past the bottom of a full-screen board, and only seen there', () => {
+    const s = empty();
+    s.items.push({ id: s.nextId++, kind: 'fruit', x: 2, y: 0.6, z: s.dist - 10, px: 2, py: 0.6 });
+    s.items.push({ id: s.nextId++, kind: 'fruit', x: 2, y: 0.6, z: s.dist - BEHIND - 1, px: 2, py: 0.6 });
+    const z = s.dist - 10;
+    s.obstacles.push({ id: s.nextId++, row: ++s.rowCount, lead: true, kind: 'rock', lane: 2, span: 1, z, pz: z, depth: DEPTH.rock, phase: 0, rate: 0, passed: true, hit: false });
+    const ev = steps(s, 1);
+    expect(s.items.map((it) => Math.round(it.z - s.dist))).toEqual([-10]);
+    expect(s.obstacles).toHaveLength(1);
+    expect(ev.filter((e) => e.type === 'item' || e.type === 'stumble')).toEqual([]);
+    expect(BEHIND).toBeGreaterThanOrEqual(14);
   });
 });

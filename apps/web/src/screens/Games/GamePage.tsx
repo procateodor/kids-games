@@ -65,7 +65,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
   const pinned = useStuckAtTop(banner);
   const pinnedBottom = usePinnedBottom(banner);
   const shown = module.units[unit] ?? module.units[0]!;
-  const tint = useStatusTint(pinned, banner, shown.tone, still);
+  useStatusTint(pinned, banner, shown.tone, still);
   const unitsItems = module.units.map((u) => unitItems(data, game, module, u.unit, locale));
   const states = new Map(unitsItems.flat().map((i) => [i.id, i.state] as const));
   const justDone = useJustDone(game.id, useStableMap(states));
@@ -131,16 +131,6 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
             pinned ? 'max-lg:mx-0 max-lg:mt-0 max-lg:rounded-none max-lg:pt-6 max-lg:short:pt-3' : 'max-lg:mx-4 max-lg:mt-2 sm:max-lg:mx-5')}
         />
         </div>
-        {/* the phone's status bar in Safari 26 and up, which no longer reads the theme colour: it takes the colour of an
-            element fixed at the very top, full width and over 10 px tall, and keeps a colour it has taken until another
-            element is there. So while the banner is pinned a strip in its colour stands there, painting nothing (its
-            background is clipped to its text, and it has none), and a new strip for each colour; once the banner unpins
-            there is none, and the status bar shows the page's own background (see useStatusTint) */}
-        {tint && (
-          <div key={tint} aria-hidden data-status-tint=""
-            className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[max(11px,env(safe-area-inset-top))] text-transparent [-webkit-background-clip:text] [background-clip:text] lg:hidden"
-            style={{ backgroundColor: tint }} />
-        )}
         <div className="mx-auto grid w-full max-w-md gap-12">
         {module.units.map((u, k) => {
           const levels = module.levels.filter((l) => l.unit === u.unit);
@@ -290,44 +280,101 @@ function useUnitInView(units: { current: Array<HTMLElement | null> }, banner: { 
   return at;
 }
 
+/* The status bar's strip (Safari 26 and up, D-176): fixed at the very top, full width and over 10 px tall, so Safari
+   takes its colour; it paints nothing (its background is clipped to its text, and it has none). Class names in full,
+   so Tailwind sees them. */
+const STRIP = 'pointer-events-none fixed inset-x-0 top-0 z-30 h-[max(11px,env(safe-area-inset-top))] text-transparent [-webkit-background-clip:text] [background-clip:text]';
+
+/** The banner's growth (its 200 ms `ease-out`, Tailwind's cubic-bezier(0, 0, 0.2, 1)), as a share of the way at `t`. */
+function easeOut(t: number): number {
+  // x(s) = 0.6 s²(1 − s) + s³, y(s) = 3 s²(1 − s) + s³: find s for x = t by halving, then read y
+  let lo = 0, hi = 1, s = t;
+  for (let i = 0; i < 24; i++) { s = (lo + hi) / 2; const x = 0.6 * s * s * (1 - s) + s * s * s; if (x < t) lo = s; else hi = s; }
+  return 3 * s * s * (1 - s) + s * s * s;
+}
+
+const rgbOf = (c: string): [number, number, number] | null => {
+  const m = c.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+};
+/** The page's own colour: the first of the body and the root that is painted (in WebKit the body reads as clear). */
+const pageColour = (): string => {
+  for (const el of [document.body, document.documentElement]) {
+    const c = getComputedStyle(el).backgroundColor;
+    if (c && !/^rgba\(.*,\s*0\)$/.test(c) && c !== 'transparent') return c;
+  }
+  return 'rgb(255, 255, 255)';
+};
+const between = (a: [number, number, number], b: [number, number, number], k: number) =>
+  `rgb(${a.map((v, i) => Math.round(v + (b[i]! - v) * k)).join(', ')})`;
+
 /**
- * The colour the phone's status bar takes (D-172, D-176): the banner's own only while it is pinned on a phone or a
- * tablet; otherwise none, that is the page's own background, above the first unit and once the banner has scrolled
- * away past the last. Two things carry it: the browser's theme colour (which Chrome reads) and, for Safari 26 and up
- * (which ignores the theme colour), a strip fixed at the very top while it is pinned (see the strip by the banner).
+ * The phone's status bar (D-172, D-176): the banner's colour while it is pinned on a phone or a tablet, the page's own
+ * background otherwise (above the first unit, and once the banner scrolls away past the last: there its colour still
+ * crossed the screen's top, and Safari took it). Carried by the browser's theme colour (Chrome) and by a strip fixed
+ * at the very top (Safari 26 and up, which ignores the theme colour, takes its colour from such an element and keeps
+ * a colour until a new element is there: the strip is always there on a phone, and a new one for every colour).
  *
- * In step with the banner (owner's note: the two moved at different times): the banner grows from a card into a bar from
- * edge to edge in 200 ms, easing out, so it looks whole after about half of that (its corners are under a pixel at
- * 100 ms); the status bar takes its colour then, and gives it up the moment the banner starts to shrink back. With
- * motion off both are instant.
+ * In step with the banner (owner's note: the status bar appeared at once while the banner grew): pinning and unpinning
+ * blend the colour from one to the other over the banner's own 200 ms and easing, from the same frame, a new strip
+ * each frame (the way a page fades the status bar for a dialog). A change of unit while pinned is at once, as the
+ * banner's own colour is; with motion off everything is at once. The strip and the colour are kept here, outside
+ * React, so the page is not drawn again on every frame of a blend.
  */
-function useStatusTint(pinned: boolean, banner: { current: HTMLElement | null }, tone: string, still: boolean): string | null {
-  const [tint, setTint] = useState<string | null>(null);
+function useStatusTint(pinned: boolean, banner: { current: HTMLElement | null }, tone: string, still: boolean): void {
+  const strip = useRef<HTMLDivElement | null>(null);
+  const shown = useRef<string | null>(null);
+  const wasPinned = useRef<boolean | null>(null);
+  const paint = (colour: string | null) => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (colour === null) {
+      strip.current?.remove();
+      strip.current = null;
+    } else {
+      const el = document.createElement('div');
+      el.setAttribute('aria-hidden', 'true');
+      el.dataset.statusTint = '';
+      el.className = STRIP;
+      el.style.backgroundColor = colour;
+      if (strip.current) strip.current.replaceWith(el); else document.body.append(el);
+      strip.current = el;
+      if (meta) meta.content = colour;
+    }
+    shown.current = colour;
+  };
   useLayoutEffect(() => {
-    const phone = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 1023.98px)').matches;
+    const phone = !!window.matchMedia?.('(max-width: 1023.98px)').matches;
+    const flip = wasPinned.current !== null && wasPinned.current !== pinned;
+    wasPinned.current = pinned;
+    if (!phone) { paint(null); return; }
     const header = banner.current?.querySelector<HTMLElement>('[data-slot="unit-banner"]');
-    if (!pinned || !phone || !header) { setTint(null); return; }
-    const colour = () => getComputedStyle(header).backgroundColor;
-    if (still) { setTint(colour()); return; }
-    // when the growth looks done (see above), not when its easing's long tail ends
-    const timer = window.setTimeout(() => setTint(colour()), 100);
-    return () => window.clearTimeout(timer);
-  }, [pinned, banner, still]);
-  // a unit's colour changing while pinned (the next unit came up) is taken at once: nothing grows then
-  useLayoutEffect(() => {
-    if (!pinned || !tint) return;
-    const header = banner.current?.querySelector<HTMLElement>('[data-slot="unit-banner"]');
-    if (header) setTint(getComputedStyle(header).backgroundColor);
-  }, [tone, banner]); // eslint-disable-line react-hooks/exhaustive-deps -- only a change of unit re-reads it
+    const target = pinned && header ? getComputedStyle(header).backgroundColor : pageColour();
+    const from = shown.current ? rgbOf(shown.current) : null;
+    const to = rgbOf(target);
+    if (still || !flip || !from || !to) {
+      paint(target);
+      // on the first render the page has not yet taken the library's ground (useLibraryPage sets it in an effect that
+      // runs after this one): the page's colour is read again a frame later
+      if (!pinned) { const again = requestAnimationFrame(() => { if (!wasPinned.current) paint(pageColour()); }); return () => cancelAnimationFrame(again); }
+      return;
+    }
+    // the blend starts on this frame, the one whose render changed the banner's classes and so starts its growth
+    const start = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, Math.max(0, (now - start) / 200));
+      paint(k >= 1 ? target : between(from, to, easeOut(k)));
+      if (k < 1) frame = requestAnimationFrame(step);
+    };
+    step(start);
+    return () => cancelAnimationFrame(frame);
+  }, [pinned, tone, banner, still]);
+  // the page is left: the strip goes, and the theme colour is the page's again
   useEffect(() => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (!meta) return;
-    const before = meta.content;
-    // no tint: the page's own background, so the status bar shows no colour of its own
-    meta.content = tint ?? getComputedStyle(document.body).backgroundColor;
-    return () => { meta.content = before; };
-  }, [tint]);
-  return tint;
+    const before = meta?.content;
+    return () => { strip.current?.remove(); strip.current = null; if (meta && before) meta.content = before; };
+  }, []);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { NO_BLEED, type Bleed } from '../../kit/run';
 import type { Palette } from './palette';
 
 const TAU = Math.PI * 2;
@@ -15,7 +16,8 @@ function noise(n: number): number {
  * The meadow under the cards (Canvas 2D; D-163), flat as the cast and the icons are: a ground, darker patches, tufts
  * of grass and a few small flowers, each at a fixed place of its own, so a board that changes size uncovers more
  * meadow and never rearranges it. The cards lie over it as DOM (ui/Board.tsx), and nothing here moves: the picture is
- * drawn once for a size and a theme, not once a frame.
+ * drawn once for a size and a theme, not once a frame. Full screen (D-177) the meadow runs on past the table's box to
+ * the screen's edges, under the bar and the keys; its lattice then starts at the screen's corner, not the box's.
  */
 export class MeadowRenderer {
   private readonly ctx: CanvasRenderingContext2D;
@@ -37,14 +39,19 @@ export class MeadowRenderer {
     this.dirty = true;
   }
 
-  resize(width: number, height: number, dpr: number): void {
-    const w = Math.max(1, Math.round(width * dpr));
-    const h = Math.max(1, Math.round(height * dpr));
+  resize(width: number, height: number, dpr: number, bleed: Bleed = NO_BLEED): void {
+    // the canvas is the whole screen when it bleeds: its store covers it all
+    const fullW = Math.max(1, width + bleed.left + bleed.right);
+    const fullH = Math.max(1, height + bleed.top + bleed.bottom);
+    // flat shapes gain nothing past two device pixels per CSS pixel, and a large screen is capped at about four million
+    // pixels (as the other boards, D-133): the full screen's store is larger than the box's was
+    this.dpr = Math.max(0.5, Math.min(2, dpr, Math.sqrt(4_200_000 / (fullW * fullH))));
+    const w = Math.max(1, Math.round(fullW * this.dpr));
+    const h = Math.max(1, Math.round(fullH * this.dpr));
     if (this.canvas.width !== w) this.canvas.width = w;
     if (this.canvas.height !== h) this.canvas.height = h;
-    this.cssW = width;
-    this.cssH = height;
-    this.dpr = dpr;
+    this.cssW = fullW;
+    this.cssH = fullH;
     this.dirty = true;
   }
 

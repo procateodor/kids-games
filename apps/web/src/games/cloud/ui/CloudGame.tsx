@@ -218,7 +218,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     retheme();
     renderer.current = r;
     if (run.current) r.setConfig(run.current.s.cfg);
-    return { resize: (w, h, dpr) => r.resize(w, h, dpr), retheme, dispose: () => { renderer.current = null; } };
+    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };
   });
 
   useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
@@ -289,7 +289,9 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   // The sky under a finger or the mouse: a press anywhere on it is a puff.
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (e.target !== canvas.current) return; // a press on a panel's key is that key's
+    // a press on a panel's key is that key's; on the sky it lands on the box itself when the game is drawn full screen
+    // (the canvas then lies under everything and takes no touches, D-177), on the canvas otherwise
+    if (e.target !== e.currentTarget && e.target !== canvas.current) return;
     lift();
   };
 
@@ -298,7 +300,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const canPause = phase === 'playing' || phase === 'countdown';
 
   return (
-    <GameStage gameId="norisor" className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
+    <GameStage gameId="norisor" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
       boardProps={{ onPointerDown }}
       hud={(
         <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}

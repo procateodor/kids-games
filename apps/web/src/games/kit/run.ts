@@ -342,8 +342,18 @@ export const isPauseKey = (e: KeyboardEvent): boolean =>
   e.key === 'Escape' || ((e.key === ' ' || e.key === 'p' || e.key === 'P') && (e.target as HTMLElement | null)?.tagName !== 'BUTTON');
 
 /** What a mounted board answers to: its box changed size, the theme changed, it is going away. */
+/**
+ * How far the screen goes past the board's box on each side, in CSS pixels (D-177): a game drawn full screen lays its
+ * play out in the box as before (the same size, the same ratio, the same touches) and draws its world on into this
+ * margin, under the bar and the keys, where nothing can be played.
+ */
+export interface Bleed { top: number; right: number; bottom: number; left: number }
+
+export const NO_BLEED: Bleed = { top: 0, right: 0, bottom: 0, left: 0 };
+
 export interface Board {
-  resize(width: number, height: number, dpr: number): void;
+  /** `bleed`: given when the canvas covers the whole screen (`GameStage`'s `bleed`); a board that ignores it is drawn in its box. */
+  resize(width: number, height: number, dpr: number, bleed?: Bleed): void;
   /** Read the colours (and the font) again. */
   retheme(): void;
   dispose?(): void;
@@ -365,13 +375,22 @@ export function useBoard(wrap: RefObject<HTMLElement | null>, canvas: RefObject<
     if (!board) return;
     // the share of the screen's pixel ratio the board is drawn at: 1, less where frames have been coming late (D-156)
     let share = 1;
-    const size = () => board.resize(el.clientWidth, el.clientHeight, (window.devicePixelRatio || 1) * share);
+    // the canvas may cover more than the box (a game drawn full screen, D-177): how far past it on each side
+    const bleed = (): Bleed => {
+      const b = el.getBoundingClientRect();
+      const c = cv.getBoundingClientRect();
+      const edge = (n: number) => Math.max(0, Math.round(n));
+      return { top: edge(b.top - c.top), right: edge(c.right - b.right), bottom: edge(c.bottom - b.bottom), left: edge(b.left - c.left) };
+    };
+    const size = () => board.resize(el.clientWidth, el.clientHeight, (window.devicePixelRatio || 1) * share, bleed());
     const governor = createGovernor();
     const heard = (gap: number) => { const next = governor.frame(gap); if (next !== null) { share = next; size(); } };
     onFrameGap = heard;
     size();
     const ro = new ResizeObserver(size);
     ro.observe(el);
+    // the box can move without changing size (the bar grows a line): the canvas's own size is watched too
+    if (cv !== el) ro.observe(cv);
     // the theme (brand, light or dark) can change while playing: read the colours again
     const mo = new MutationObserver(() => board.retheme());
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-brand', 'data-theme'] });

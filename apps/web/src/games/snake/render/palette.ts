@@ -32,6 +32,12 @@ export interface Palette extends ThemePalette {
   shield: string;
   portals: readonly string[];
   power: Record<'slow' | 'ghost' | 'magnet' | 'shield' | 'shrink' | 'double', string>;
+  /** The meadow round the board when it is drawn full screen (D-177): its ground, darker patches, tufts and small flowers. */
+  meadow: string;
+  meadowPatch: string;
+  tuft: string;
+  flowers: readonly string[];
+  flowerHeart: string;
 }
 
 /** Reads the palette from `el`'s computed custom properties (a colour the browser cannot give falls back to Poiana's). */
@@ -39,6 +45,7 @@ export function readPalette(el: Element): Palette {
   const t = readThemePalette(el);
   const { red, green, gold, purple, blue, orange, pink } = t.hue;
   const brand3 = t.brand[300];
+  const { card, dark, brand } = t;
   return {
     ...t,
     // a soft lime with darker spots (D-137): the lighter step of the brand's ramp, so the snake is not the colour of the
@@ -72,5 +79,14 @@ export function readPalette(el: Element): Palette {
       shrink: rgb(orange[500]),
       double: rgb(gold[600]),
     },
+    // the meadow is quieter than the board: pale in the day, a dark green at night, its flowers muted so none of them
+    // reads as something to eat
+    meadow: rgb(dark ? mixRGB(card, brand[700], 0.16) : mixRGB(brand[100], WHITE, 0.45)),
+    meadowPatch: rgb(dark ? mixRGB(card, brand[700], 0.26) : mixRGB(brand[100], brand3, 0.1)),
+    tuft: rgb(dark ? mixRGB(card, brand[700], 0.5) : mixRGB(brand[100], brand3, 0.55)),
+    flowers: dark
+      ? [rgb(mixRGB(pink[500], card, 0.5)), rgb(mixRGB(WHITE, card, 0.5))]
+      : [rgb(mixRGB(pink[500], WHITE, 0.45)), rgb(WHITE)],
+    flowerHeart: rgb(dark ? mixRGB(gold[500], card, 0.45) : mixRGB(gold[500], WHITE, 0.2)),
   };
 }

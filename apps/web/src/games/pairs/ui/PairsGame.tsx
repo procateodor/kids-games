@@ -327,7 +327,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     let r: MeadowRenderer;
     try { r = new MeadowRenderer(cv, readPalette(el)); } catch { return null; }
     renderer.current = r;
-    return { resize: (w, h, dpr) => r.resize(w, h, dpr), retheme: () => r.setPalette(readPalette(el)), dispose: () => { renderer.current = null; } };
+    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme: () => r.setPalette(readPalette(el)), dispose: () => { renderer.current = null; } };
   });
 
   /* ---------- the loop: time in fixed steps (the cards themselves are moved by the browser) ---------- */
@@ -429,7 +429,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const boardLabel = t.boardLabel({ cards: table.cards.length, rows: grid.rows, cols: grid.cols, found, pairs: table.spec.pairs, mistakes: hud.mistakes, paused: phase === 'paused' });
 
   return (
-    <GameStage gameId="perechile" className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
+    <GameStage gameId="perechile" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
       hud={(
         <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won, who: 'mimi' }}

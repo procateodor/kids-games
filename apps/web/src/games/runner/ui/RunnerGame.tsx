@@ -258,7 +258,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     r.setRunner(whoRef.current);
     r.greeting = phaseRef.current === 'intro';
     if (run.current) r.setConfig(run.current.s.cfg);
-    return { resize: (w, h, dpr) => r.resize(w, h, dpr), retheme, dispose: () => { renderer.current = null; r.dispose(); } };
+    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; r.dispose(); } };
   });
 
   useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
@@ -342,7 +342,9 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const swipe = useRef<{ id: number; x: number; y: number; last: Action | null } | null>(null);
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (e.target !== canvas.current) return; // a press on a panel's key is that key's
+    // a press on a panel's key is that key's: only the picture's own (full screen it lets touches through to the box
+    // itself, D-177)
+    if (e.target !== e.currentTarget && e.target !== canvas.current) return;
     swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, last: null };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
   };
@@ -367,7 +369,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const canPause = phase === 'playing' || phase === 'countdown';
 
   return (
-    <GameStage gameId="goana" className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
+    <GameStage gameId="goana" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd }}
       hud={(
         <Hud t={t} hud={hud} fruit={fruit} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}

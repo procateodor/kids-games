@@ -21,6 +21,7 @@ import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { Search } from '../engine/solver';
 import type { GameState, Limits, SortEvent } from '../engine/types';
 import { Board, type BoardSnap } from '../render/Board';
+import { GroundRenderer, readGroundPalette } from '../render/ground';
 import { basketAt, layoutFor, neighbour, type Layout } from '../render/layout';
 import { BoardView, STAGGER_MS, type Way } from '../render/view';
 import { STRINGS } from '../strings';
@@ -113,6 +114,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   const cursorRef = useRef(0);
   cursorRef.current = cursor;
   const layoutRef = useRef<Layout | null>(null);
+  const ground = useRef<GroundRenderer | null>(null);
   const size = useRef({ w: 0, h: 0 });
   const keyEls = useRef<Array<HTMLButtonElement | null>>([]);
   const [view] = useState(() => new BoardView());
@@ -169,6 +171,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     const l = layoutFor(w, h, s.baskets.length);
     layoutRef.current = l;
     view.setLayout(l);
+    ground.current?.setLayout(l);
     setLayout(l);
   };
 
@@ -432,16 +435,26 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
 
   useEffect(() => { view.setStill(still); }, [view, still]);
 
-  /* ---------- the board's box: the stage's canvas stays blank; its size places the baskets ---------- */
+  /* ---------- the board's box: its size places the baskets; the stage's canvas, full screen, is the ground under them ---------- */
 
-  useBoard(wrap, canvas, () => ({
-    resize: (w, h) => {
-      if (w === size.current.w && h === size.current.h) return;
-      size.current = { w, h };
-      relayout();
-    },
-    retheme: () => {},
-  }));
+  useBoard(wrap, canvas, (cv, el) => {
+    // (a canvas that cannot draw leaves the ground out; the baskets are placed all the same)
+    let g: GroundRenderer | null = null;
+    try { g = new GroundRenderer(cv, readGroundPalette(el)); } catch { /* no 2D canvas */ }
+    ground.current = g;
+    g?.setLayout(layoutRef.current);
+    return {
+      resize: (w, h, dpr, bleed) => {
+        // the canvas can move or grow with the box the same size (the bar grows a line): the ground follows it
+        g?.resize(w, h, dpr, bleed);
+        if (w === size.current.w && h === size.current.h) return;
+        size.current = { w, h };
+        relayout();
+      },
+      retheme: () => g?.setPalette(readGroundPalette(el)),
+      dispose: () => { ground.current = null; },
+    };
+  });
 
   /* ---------- the loop: the clock in fixed steps, the things moved every frame ---------- */
 
@@ -615,7 +628,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   const s = shown;
 
   return (
-    <GameStage gameId="cosurile" className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
+    <GameStage gameId="cosurile" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
       boardProps={{ onPointerDown: onBoardDown }}
       hud={(
         <Hud t={t} hud={hud} title={title} endless={endless} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}

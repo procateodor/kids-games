@@ -1,5 +1,5 @@
 import { mixRGB, rgb } from '../../kit/palette';
-import { mix, type Pose } from '../../kit/run';
+import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { drawPowerToken } from '../../kit/token';
 import { BLINK_AT, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
 import type { GameConfig, GameState, HighwayEvent, Item, Vehicle } from '../engine/types';
@@ -67,6 +67,17 @@ export class HighwayRenderer {
   /** The road runs bottom to top: always (D-156). */
   readonly upright = true;
   private dpr = 1;
+  /** How far the screen goes past the box (D-177): the road and the verges are drawn on into it, nothing is played there. */
+  private bleed: Bleed = NO_BLEED;
+  private get bleeds() { const b = this.bleed; return b.top + b.right + b.bottom + b.left > 0; }
+  /**
+   * What is on screen in the road's own frame (turned a quarter from the screen's): along the road from u0 (≤ 0, the
+   * screen's bottom) to u1 (≥ the box's height, the screen's top); across it from v0 (≤ 0, the screen's left) to v1.
+   */
+  private get u0() { return -this.bleed.bottom; }
+  private get u1() { return this.lw + this.bleed.top; }
+  private get v0() { return -this.bleed.left; }
+  private get v1() { return this.lh + this.bleed.right; }
   private roadTop = 0;
   /** Where the car sits from the left edge, in cells. */
   private at: number = VIEW.at;
@@ -110,18 +121,22 @@ export class HighwayRenderer {
     this.layout();
   }
 
-  resize(cssW: number, cssH: number, dpr: number) {
+  resize(cssW: number, cssH: number, dpr: number, bleed: Bleed = NO_BLEED) {
     this.cssW = Math.max(1, cssW);
     this.cssH = Math.max(1, cssH);
+    this.bleed = bleed;
+    // the canvas is the whole screen when it bleeds: its store covers it all
+    const fullW = this.cssW + bleed.left + bleed.right;
+    const fullH = this.cssH + bleed.top + bleed.bottom;
     // flat shapes gain nothing past two device pixels per CSS pixel, and a large tablet is capped at about four million
     // pixels, so the road holds 60 or 120 frames a second on the screens that offer them (as Snake's board, D-133)
     const MAX_PIXELS = 4_200_000;
     // (under 1 only where the kit's governor has asked for fewer pixels, kit/run.ts)
     const wanted = Math.min(2, Math.max(0.5, dpr));
-    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (fullW * fullH))));
     // (setting a canvas's size clears it and makes its store anew, even to the size it has: only when it changes)
-    const pw = Math.round(this.cssW * this.dpr);
-    const ph = Math.round(this.cssH * this.dpr);
+    const pw = Math.round(fullW * this.dpr);
+    const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
     this.layout();
@@ -236,17 +251,25 @@ export class HighwayRenderer {
     this.across = prev ? mix(prev.y, s.y, share) : s.y;
     const drift = s.speed * cfg.ratio * back;
 
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, this.cssW, this.cssH);
+    // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
+    const { bleed } = this;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, bleed.left * this.dpr, bleed.top * this.dpr);
+    ctx.clearRect(-bleed.left, -bleed.top, this.cssW + bleed.left + bleed.right, this.cssH + bleed.top + bleed.bottom);
     const pad = 3;
     const W = this.cssW - pad * 2;
     const H = this.cssH - pad * 2;
     const r = Math.min(18, cell * 0.45);
-    // the board: grass, with a soft drop under it
     ctx.save();
-    ctx.beginPath(); ctx.roundRect(pad, pad + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
-    ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.grass; ctx.fill();
-    ctx.clip();
+    if (this.bleeds) {
+      // full screen: grass to every edge, no frame
+      ctx.fillStyle = pal.grass;
+      ctx.fillRect(-bleed.left, -bleed.top, this.cssW + bleed.left + bleed.right, this.cssH + bleed.top + bleed.bottom);
+    } else {
+      // the board: grass, with a soft drop under it
+      ctx.beginPath(); ctx.roundRect(pad, pad + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.grass; ctx.fill();
+      ctx.clip();
+    }
     if (this.shake > 0.2) {
       ctx.translate((this.rand() - 0.5) * this.shake, (this.rand() - 0.5) * this.shake);
       this.shake *= Math.pow(0.0015, dt);
@@ -258,21 +281,24 @@ export class HighwayRenderer {
     const top = this.roadTop;
     this.drawVerge(top, roadH);
 
-    // the road, its edge lines and its lane marks (one path each, so nothing seams)
+    // the road, its edge lines and its lane marks (one path each, so nothing seams); full screen, from the screen's
+    // bottom to its top, under the keys and the bar, and a cell past each so a shake shows no end to it
+    const { u0, u1 } = this;
+    const runs = this.bleeds ? cell : 0;
     ctx.fillStyle = pal.road;
-    ctx.fillRect(0, top, this.lw, roadH);
+    ctx.fillRect(u0 - runs, top, u1 - u0 + runs * 2, roadH);
     ctx.fillStyle = pal.mark;
     const edge = Math.max(2, cell * 0.06);
-    ctx.fillRect(0, top + edge * 1.2, this.lw, edge);
-    ctx.fillRect(0, top + roadH - edge * 2.2, this.lw, edge);
+    ctx.fillRect(u0 - runs, top + edge * 1.2, u1 - u0 + runs * 2, edge);
+    ctx.fillRect(u0 - runs, top + roadH - edge * 2.2, u1 - u0 + runs * 2, edge);
     const dash = 1.1; const period = 2.6;
-    const first = Math.floor((this.cam - this.at) / period) - 1;
+    const first = Math.floor((this.cam - this.at + u0 / cell) / period) - 1;
     ctx.beginPath();
     for (let l = 1; l < cfg.lanes; l++) {
       const y = top + l * cell * LANE - edge / 2;
       for (let k = first; ; k++) {
         const x = this.sx(k * period);
-        if (x > this.lw) break;
+        if (x > u1) break;
         ctx.roundRect(x, y, dash * cell, edge, edge / 2);
       }
     }
@@ -281,7 +307,7 @@ export class HighwayRenderer {
     // the finish line, where the road has one
     if (cfg.goal?.kind === 'distance') {
       const fx = this.sx(cfg.goal.cells + PLAYER.len / 2);
-      if (fx < this.lw + cell && fx > -cell * 2) {
+      if (fx < u1 + cell && fx > u0 - cell * 2) {
         const sq = roadH / (cfg.lanes * 2);
         for (let col = 0; col < 2; col++) for (let row = 0; row < cfg.lanes * 2; row++) {
           ctx.fillStyle = pal.check[(col + row) % 2]!;
@@ -313,7 +339,8 @@ export class HighwayRenderer {
     this.drawPopups(now);
     ctx.restore();
 
-    // the frame
+    // the frame (not when full screen: the picture runs on to the screen's edges)
+    if (this.bleeds) return;
     ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r);
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
@@ -354,19 +381,22 @@ export class HighwayRenderer {
     ctx.globalAlpha = 1;
   }
 
-  /** Grass on both sides: bushes, trees and flowers that stand where their place along the road says (no state). */
+  /**
+   * Grass on both sides: bushes, trees and flowers that stand where their place along the road says (no state). Full
+   * screen, they stand on to the screen's sides and from its bottom to its top (D-177).
+   */
   private drawVerge(top: number, roadH: number) {
-    const { ctx, pal, cell } = this;
+    const { ctx, pal, cell, u0, u1 } = this;
     const step = 1.9;
-    const first = Math.floor((this.cam - this.at) / step) - 2;
+    const first = Math.floor((this.cam - this.at + u0 / cell) / step) - 2;
     for (let side = 0; side < 2; side++) {
-      const room = side ? this.lh - (top + roadH) : top;
+      const room = side ? this.v1 - (top + roadH) : top - this.v0;
       if (room < cell * 0.3) continue;
       const rows = Math.max(1, Math.round(room / (cell * 1.5)));
       for (let row = 0; row < rows; row++) for (let k = first; ; k++) {
         const key = k * 7 + side * 3 + row * 101;
         const px = this.sx(k * step + noise(key) * step * 0.8);
-        if (px > this.lw + cell) break;
+        if (px > u1 + cell) break;
         const kind = noise(key + 1);
         const depth = (row + 0.25 + noise(key + 2) * 0.55) / rows;
         const py = side ? top + roadH + room * depth + cell * 0.1 : top - room * depth - cell * 0.1;
@@ -412,7 +442,7 @@ export class HighwayRenderer {
   private drawItem(it: Item, drift: number, now: number) {
     const { ctx, pal, cell } = this;
     const x = this.sx(this.trail.x(it, this.share) - drift);
-    if (x < -cell || x > this.lw + cell) return;
+    if (x < this.u0 - cell || x > this.u1 + cell) return;
     const bob = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
     ctx.save();
     ctx.translate(x, this.sy(this.trail.y(it, this.share)) + bob * cell * 0.03);
@@ -438,7 +468,7 @@ export class HighwayRenderer {
     const { ctx, pal, cell } = this;
     const x = this.sx(v.x - drift);
     const L = v.len * cell;
-    if (x < -L || x > this.lw + L) return;
+    if (x < this.u0 - L || x > this.u1 + L) return;
     const paint = pal.paints[v.paint % pal.paints.length]!;
     const wid = cell * PLAYER.wid;
     ctx.save();

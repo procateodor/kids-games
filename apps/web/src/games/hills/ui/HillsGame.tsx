@@ -258,7 +258,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     retheme();
     renderer.current = r;
     if (run.current) r.setConfig(run.current.s.cfg);
-    return { resize: (w, h, dpr) => r.resize(w, h, dpr), retheme, dispose: () => { renderer.current = null; } };
+    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };
   });
 
   useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
@@ -340,7 +340,9 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   };
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (e.target !== canvas.current) return; // a press on a panel's key is that key's
+    // a press on a panel's key is that key's; the board's own is on its canvas, or on the box itself where the canvas
+    // lies under it, full screen and untouchable (D-177)
+    if (e.target !== canvas.current && e.target !== e.currentTarget) return;
     if (!live()) return;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
     sound.unlock();
@@ -364,7 +366,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const canPause = phase === 'playing' || phase === 'countdown';
 
   return (
-    <GameStage gameId="dealuri" className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
+    <GameStage gameId="dealuri" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
       hud={(
         <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}

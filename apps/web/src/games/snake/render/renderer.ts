@@ -1,3 +1,4 @@
+import { NO_BLEED, type Bleed } from '../../kit/run';
 import { DX, DY, type GameConfig, type GameState, type Item, type PowerKind, type SnakeEvent } from '../engine/types';
 import { mixRGB, rgb, type Palette } from './palette';
 
@@ -20,6 +21,22 @@ const POP_MS = 700;
 const POP_MERGE_MS = 450;
 const MAX_RINGS = 16;
 const GRADIENT_STEPS = 24;
+/**
+ * Full screen (D-177): the meadow round the board is laid out on a lattice of this many CSS pixels, from the screen's
+ * top left corner (so a board that moves or grows never rearranges it); and the layer reaches this far past the screen
+ * on every side, so a shake never shows its edge.
+ */
+const MEADOW_CELL = 92;
+const SHAKE_ROOM = 16;
+/** A tuft's three blades: how far each leans and how tall it is, in CSS pixels. */
+const TUFT = [[-7, 11], [0, 16], [7, 12]] as const;
+
+/** A whole number scrambled into [0, 1): what grows in a cell of the meadow comes from the cell's own place. */
+function noise(n: number): number {
+  let h = Math.imul(n | 0, 0x9e3779b1);
+  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
 
 interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
 /** A number at (x, y) in CSS px, drifting along (dx, dy) (a unit, or none); `value` adds up a run of points (0 for other numbers). */
@@ -37,6 +54,14 @@ export class SnakeRenderer {
   private dpr = 1;
   private cssW = 0;
   private cssH = 0;
+  /** How far the screen goes past the box (D-177): a meadow is drawn into it round the board, nothing is played there. */
+  private bleed: Bleed = NO_BLEED;
+  private get bleeds() { const b = this.bleed; return b.top + b.right + b.bottom + b.left > 0; }
+  /** What is on screen, in the box's own coordinates: from x0, y0 (≤ 0) to x1, y1 (≥ the box's width and height). */
+  private get x0() { return -this.bleed.left; }
+  private get x1() { return this.cssW + this.bleed.right; }
+  private get y0() { return -this.bleed.top; }
+  private get y1() { return this.cssH + this.bleed.bottom; }
   /** Cell size and the board's top-left corner, in CSS px. */
   cell = 0;
   ox = 0;
@@ -92,19 +117,23 @@ export class SnakeRenderer {
     this.layout();
   }
 
-  resize(cssW: number, cssH: number, dpr: number) {
+  resize(cssW: number, cssH: number, dpr: number, bleed: Bleed = NO_BLEED) {
     this.cssW = Math.max(1, cssW);
     this.cssH = Math.max(1, cssH);
+    this.bleed = bleed;
+    // the canvas is the whole screen when it bleeds: its store covers it all (the board is laid out in the box alone)
+    const fullW = this.x1 - this.x0;
+    const fullH = this.y1 - this.y0;
     // Flat shapes gain nothing past two device pixels per CSS pixel, and a phone at three would paint 2.25 times as many
     // pixels every frame. A large tablet at two is capped too (about four million pixels), so the board holds 60 or
     // 120 frames a second on the screens that offer them (D-133).
     const MAX_PIXELS = 4_200_000;
     // (under 1 only where the kit's governor has asked for fewer pixels, kit/run.ts)
     const wanted = Math.min(2, Math.max(0.5, dpr));
-    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (fullW * fullH))));
     // (setting a canvas's size clears it and makes its store anew, even to the size it has: only when it changes)
-    const pw = Math.round(this.cssW * this.dpr);
-    const ph = Math.round(this.cssH * this.dpr);
+    const pw = Math.round(fullW * this.dpr);
+    const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
     this.layout();
@@ -286,16 +315,19 @@ export class SnakeRenderer {
   private paintLayer() {
     const cfg = this.cfg!;
     const layer = this.layer ?? (this.layer = document.createElement('canvas'));
-    layer.width = this.canvas.width;
-    layer.height = this.canvas.height;
+    // full screen: the layer reaches past the screen by the shake's room, and the box's top left is its origin (D-177)
+    const room = this.bleeds ? SHAKE_ROOM : 0;
+    layer.width = this.canvas.width + Math.round(room * 2 * this.dpr);
+    layer.height = this.canvas.height + Math.round(room * 2 * this.dpr);
     const g = layer.getContext('2d')!;
-    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    g.clearRect(0, 0, this.cssW, this.cssH);
+    g.setTransform(this.dpr, 0, 0, this.dpr, (this.bleed.left + room) * this.dpr, (this.bleed.top + room) * this.dpr);
+    g.clearRect(this.x0 - room, this.y0 - room, this.x1 - this.x0 + room * 2, this.y1 - this.y0 + room * 2);
     const { cell, ox, oy } = this;
     const W = cfg.w * cell;
     const H = cfg.h * cell;
     const r = Math.min(18, cell * 0.6);
     const pal = this.pal;
+    if (this.bleeds) this.paintMeadow(g, room, W, H);
 
     // the board, with a soft drop under it
     g.save();
@@ -388,6 +420,70 @@ export class SnakeRenderer {
     this.layerDirty = false;
   }
 
+  /**
+   * The meadow round the board, full screen (D-177): a ground to every edge (and `room` past it), with darker patches,
+   * tufts and a few muted flowers, each at a fixed place of its own on the screen. Nothing grows on or close to the
+   * board, so the field stays the one thing that is played; nothing here moves, and it is painted with the layer.
+   */
+  private paintMeadow(g: CanvasRenderingContext2D, room: number, W: number, H: number) {
+    const pal = this.pal;
+    const x0 = this.x0 - room;
+    const y0 = this.y0 - room;
+    g.fillStyle = pal.meadow;
+    g.fillRect(x0, y0, this.x1 - this.x0 + room * 2, this.y1 - this.y0 + room * 2);
+    // the board's keep-clear: its rect, its drop, and a little air round both
+    const clear = 14;
+    const bx0 = this.ox - clear;
+    const bx1 = this.ox + W + clear;
+    const by0 = this.oy - clear;
+    const by1 = this.oy + H + 4 + clear;
+    // the lattice starts at the screen's top left corner, whatever the box's place
+    const cols = Math.ceil((this.x1 - this.x0 + room * 2) / MEADOW_CELL) + 1;
+    const rows = Math.ceil((this.y1 - this.y0 + room * 2) / MEADOW_CELL) + 1;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const id = r * 7919 + c * 104729;
+      const what = noise(id);
+      if (what >= 0.7) continue;
+      const x = x0 + (c + 0.2 + noise(id + 1) * 0.6) * MEADOW_CELL;
+      const y = y0 + (r + 0.2 + noise(id + 2) * 0.6) * MEADOW_CELL;
+      const big = what < 0.24 ? 1.5 * (22 + noise(id + 3) * 18) : 14;
+      if (x + big > bx0 && x - big < bx1 && y + big > by0 && y - big < by1) continue;
+      if (what < 0.24) {
+        // a darker round of grass
+        const rr = 22 + noise(id + 3) * 18;
+        g.fillStyle = pal.meadowPatch;
+        g.beginPath(); g.ellipse(x, y, rr * 1.5, rr * 0.62, 0, 0, TAU); g.fill();
+      } else if (what < 0.58) {
+        // a tuft: three blades from one foot
+        const k = 0.8 + noise(id + 3) * 0.5;
+        g.fillStyle = pal.tuft;
+        g.beginPath();
+        for (const [lean, tall] of TUFT) {
+          g.moveTo(x + (lean * 0.5 - 3) * k, y);
+          g.quadraticCurveTo(x + (lean * 0.7 - 2) * k, y - tall * 0.6 * k, x + lean * k, y - tall * k);
+          g.quadraticCurveTo(x + (lean * 0.7 + 2.4) * k, y - tall * 0.5 * k, x + (lean * 0.5 + 3) * k, y);
+          g.closePath();
+        }
+        g.fill();
+      } else {
+        // a small flower: five round petals about a middle
+        const k = 0.7 + noise(id + 4) * 0.3;
+        g.fillStyle = pal.flowers[Math.floor(noise(id + 3) * pal.flowers.length)]!;
+        g.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * TAU - Math.PI / 2;
+          const px = x + Math.cos(a) * 5.2 * k;
+          const py = y + Math.sin(a) * 5.2 * k;
+          g.moveTo(px + 3.9 * k, py);
+          g.arc(px, py, 3.9 * k, 0, TAU);
+        }
+        g.fill();
+        g.fillStyle = pal.flowerHeart;
+        g.beginPath(); g.arc(x, y, 2.9 * k, 0, TAU); g.fill();
+      }
+    }
+  }
+
   /* ---------------- the frame ---------------- */
 
   /** Draws the state between `prev` (the body before the last tick) and now. `now` is wall-clock ms. */
@@ -408,9 +504,11 @@ export class SnakeRenderer {
       sy = (this.rand() - 0.5) * this.shake * 2;
     }
     this.shake *= Math.pow(0.0015, dt);
-    ctx.setTransform(1, 0, 0, 1, sx * this.dpr, sy * this.dpr);
+    // (full screen: the layer starts the shake's room before the screen, and the box's top left is the drawing's origin)
+    const room = this.bleeds ? SHAKE_ROOM : 0;
+    ctx.setTransform(1, 0, 0, 1, (sx - room) * this.dpr, (sy - room) * this.dpr);
     ctx.drawImage(this.layer!, 0, 0);
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, sx * this.dpr, sy * this.dpr);
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, (this.bleed.left + sx) * this.dpr, (this.bleed.top + sy) * this.dpr);
 
     this.drawPortals(now);
     for (const it of s.items) this.drawItem(it, s, now);

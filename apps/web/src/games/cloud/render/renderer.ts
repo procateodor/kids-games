@@ -1,5 +1,5 @@
 import { mixRGB, rgb } from '../../kit/palette';
-import { mix, type Pose } from '../../kit/run';
+import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { drawPowerToken } from '../../kit/token';
 import { GATE_LEN, NORI_R, SKY, STEP_MS, powerLeft, powerOn, openingAt } from '../engine/game';
 import type { CloudEvent, GameConfig, GameState, Gate, Item, Storm } from '../engine/types';
@@ -61,6 +61,14 @@ export class CloudRenderer {
   private cssW = 0;
   private cssH = 0;
   private dpr = 1;
+  /** How far the screen goes past the box (D-177): the sky and the grass are drawn on into it, nothing is played there. */
+  private bleed: Bleed = NO_BLEED;
+  private get bleeds() { const b = this.bleed; return b.top + b.right + b.bottom + b.left > 0; }
+  /** What is on screen, in the box's own coordinates: from x0, y0 (≤ 0) to x1, y1 (≥ the box's width and height). */
+  private get x0() { return -this.bleed.left; }
+  private get x1() { return this.cssW + this.bleed.right; }
+  private get y0() { return -this.bleed.top; }
+  private get y1() { return this.cssH + this.bleed.bottom; }
   /** Where Nori sits from the left edge, in cells. */
   private at = 2;
   private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '' }));
@@ -98,18 +106,22 @@ export class CloudRenderer {
     this.layout();
   }
 
-  resize(cssW: number, cssH: number, dpr: number) {
+  resize(cssW: number, cssH: number, dpr: number, bleed: Bleed = NO_BLEED) {
     this.cssW = Math.max(1, cssW);
     this.cssH = Math.max(1, cssH);
+    this.bleed = bleed;
+    // the canvas is the whole screen when it bleeds: its store covers it all
+    const fullW = this.x1 - this.x0;
+    const fullH = this.y1 - this.y0;
     // flat shapes gain nothing past two device pixels per CSS pixel, and a large tablet is capped at about four million
     // pixels, so the sky holds 60 or 120 frames a second on the screens that offer them (as Snake's board, D-133)
     const MAX_PIXELS = 4_200_000;
     // (under 1 only where the kit's governor has asked for fewer pixels, kit/run.ts)
     const wanted = Math.min(2, Math.max(0.5, dpr));
-    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (fullW * fullH))));
     // (setting a canvas's size clears it and makes its store anew, even to the size it has: only when it changes)
-    const pw = Math.round(this.cssW * this.dpr);
-    const ph = Math.round(this.cssH * this.dpr);
+    const pw = Math.round(fullW * this.dpr);
+    const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
     this.layout();
@@ -257,17 +269,24 @@ export class CloudRenderer {
     this.cam = prev ? mix(prev.x, s.dist, share) : s.dist;
     const height = prev ? mix(prev.y, s.y, share) : s.y;
 
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, this.cssW, this.cssH);
+    // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, this.bleed.left * this.dpr, this.bleed.top * this.dpr);
+    ctx.clearRect(this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0);
     const pad = 3;
     const W = this.cssW - pad * 2;
     const H = this.cssH - pad * 2;
     const r = Math.min(18, cell * 0.45);
-    // the board: sky, with a soft drop under it
     ctx.save();
-    ctx.beginPath(); ctx.roundRect(pad, pad + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
-    ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.sky; ctx.fill();
-    ctx.clip();
+    if (this.bleeds) {
+      // full screen: the sky to every edge, no frame
+      ctx.fillStyle = pal.sky;
+      ctx.fillRect(this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0);
+    } else {
+      // the board: sky, with a soft drop under it
+      ctx.beginPath(); ctx.roundRect(pad, pad + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.sky; ctx.fill();
+      ctx.clip();
+    }
     if (this.shake > 0.2) {
       ctx.translate((this.rand() - 0.5) * this.shake, (this.rand() - 0.5) * this.shake);
       this.shake *= Math.pow(0.0015, dt);
@@ -278,19 +297,20 @@ export class CloudRenderer {
 
     // the grass: everything under the sky, with a darker line along its top
     ctx.fillStyle = pal.grass;
-    ctx.fillRect(0, ground, this.cssW, this.cssH - ground);
+    ctx.fillRect(this.x0, ground, this.x1 - this.x0, this.y1 - ground);
     ctx.fillStyle = pal.grassEdge;
-    ctx.fillRect(0, ground, this.cssW, Math.max(3, cell * 0.12));
+    ctx.fillRect(this.x0, ground, this.x1 - this.x0, Math.max(3, cell * 0.12));
     this.drawFlowers(ground);
 
     // the finish line, where the sky has one: a chequered post from the top to the grass
     if (cfg.goal?.kind === 'distance') {
       const fx = this.sx(cfg.goal.cells + NORI_R);
-      if (fx < this.cssW + cell && fx > -cell * 2) {
+      if (fx < this.x1 + cell && fx > this.x0 - cell * 2) {
         const rows = SKY * 2;
         const sq = ground / rows;
-        for (let col = 0; col < 2; col++) for (let row = 0; row < rows; row++) {
-          ctx.fillStyle = pal.check[(col + row) % 2]!;
+        // (from the screen's top: past the box's top the post goes on under the bar)
+        for (let col = 0; col < 2; col++) for (let row = Math.floor(this.y0 / sq); row < rows; row++) {
+          ctx.fillStyle = pal.check[(((col + row) % 2) + 2) % 2]!;
           ctx.fillRect(fx + col * sq, row * sq, sq + 0.5, sq + 0.5);
         }
       }
@@ -321,7 +341,8 @@ export class CloudRenderer {
     this.drawPopups(now, this.sx(this.cam));
     ctx.restore();
 
-    // the frame
+    // the frame (not when full screen: the picture runs on to the screen's edges)
+    if (this.bleeds) return;
     ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r);
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
@@ -342,7 +363,7 @@ export class CloudRenderer {
     const hill0 = Math.floor(hillsBy / hw);
     const off = hillsBy - hill0 * hw;
     ctx.beginPath();
-    for (let i = -1; -off + i * hw < this.cssW + hw; i++) {
+    for (let i = Math.floor((this.x0 + off) / hw) - 1; -off + i * hw < this.x1 + hw; i++) {
       const x = -off + i * hw;
       const k = hill0 + i;
       const tall = cell * (1.1 + noise(k * 13) * 1.3);
@@ -355,7 +376,7 @@ export class CloudRenderer {
     const cloud0 = Math.floor(cloudsBy / cw);
     const coff = cloudsBy - cloud0 * cw;
     ctx.beginPath();
-    for (let i = -1; -coff + i * cw < this.cssW + cw; i++) {
+    for (let i = Math.floor((this.x0 + coff) / cw) - 1; -coff + i * cw < this.x1 + cw; i++) {
       const x = -coff + i * cw;
       const k = cloud0 + i;
       const cy = cell * (0.9 + noise(k * 7 + 1) * 3.2);
@@ -371,15 +392,15 @@ export class CloudRenderer {
   /** Flowers and tufts on the grass, where their place along the sky says (no state). */
   private drawFlowers(ground: number) {
     const { ctx, pal, cell } = this;
-    const room = this.cssH - ground;
+    const room = this.y1 - ground;
     if (room < cell * 0.5) return;
     const step = 1.3;
-    const first = Math.floor((this.cam - this.at) / step) - 1;
+    const first = Math.floor((this.cam - this.at + this.x0 / cell) / step) - 1;
     const rows = Math.max(1, Math.round(room / (cell * 1.4)));
     for (let row = 0; row < rows; row++) for (let k = first; ; k++) {
       const key = k * 11 + row * 211;
       const x = this.sx(k * step + noise(key) * step * 0.8);
-      if (x > this.cssW + cell) break;
+      if (x > this.x1 + cell) break;
       const y = ground + cell * 0.35 + ((row + noise(key + 2) * 0.7) / rows) * (room - cell * 0.5);
       if (noise(key + 1) < 0.45) {
         ctx.fillStyle = pal.flowers[Math.floor(noise(key + 4) * pal.flowers.length)]!;
@@ -404,7 +425,7 @@ export class CloudRenderer {
     const { ctx, pal, cell } = this;
     const open = g.amp ? openingAt(g, timeMs) : g;
     const x = this.sx(g.x);
-    if (x < -cell * 2 || x > this.cssW + cell * 2) return;
+    if (x < this.x0 - cell * 2 || x > this.x1 + cell * 2) return;
     const w = GATE_LEN * cell;
     const lo = this.sy(open.lo);
     const hi = this.sy(open.hi);
@@ -420,10 +441,11 @@ export class CloudRenderer {
     ctx.fill();
     ctx.fillStyle = pal.leafLight;
     ctx.beginPath(); ctx.arc(x - R * 0.28, hi + R * 0.72, R * 0.4, 0, TAU); ctx.fill();
-    // the bough: a branch from the top of the sky, leaves hanging to the opening's upper edge
+    // the bough: a branch from the top of the sky (of the screen, when it is drawn full screen), leaves hanging to the
+    // opening's upper edge
     if (lo > 2) {
       ctx.fillStyle = pal.trunk;
-      ctx.beginPath(); ctx.roundRect(x - w * 0.16, -4, w * 0.32, Math.max(0, lo - R) + 4, w * 0.1); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(x - w * 0.16, this.y0 - 4, w * 0.32, Math.max(0, lo - R) - this.y0 + 4, w * 0.1); ctx.fill();
       ctx.fillStyle = pal.leaf;
       ctx.beginPath();
       ctx.arc(x, lo - R, R, 0, TAU);
@@ -439,7 +461,7 @@ export class CloudRenderer {
   private drawStorm(st: Storm, now: number) {
     const { ctx, pal, cell } = this;
     const x = this.sx(st.x);
-    if (x < -cell * 2 || x > this.cssW + cell * 2) return;
+    if (x < this.x0 - cell * 2 || x > this.x1 + cell * 2) return;
     const y = this.sy(st.y);
     const R = st.r * cell;
     ctx.fillStyle = pal.storm;
@@ -462,7 +484,7 @@ export class CloudRenderer {
   private drawItem(it: Item, now: number) {
     const { ctx, pal, cell } = this;
     const x = this.sx(this.trail.x(it, this.share));
-    if (x < -cell || x > this.cssW + cell) return;
+    if (x < this.x0 - cell || x > this.x1 + cell) return;
     const bob = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
     ctx.save();
     ctx.translate(x, this.sy(this.trail.y(it, this.share)) + bob * cell * 0.05);

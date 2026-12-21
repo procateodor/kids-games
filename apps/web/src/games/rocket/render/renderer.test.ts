@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { configFromLevel } from '../engine/config';
+import { createGame, setThrust, tick } from '../engine/game';
+import { levelById } from '../engine/levels';
+import { readPalette } from './palette';
+import { RocketRenderer } from './renderer';
+
+/** A canvas whose 2D context does nothing but note its fills (jsdom has none): enough to size the sky and read its layout. */
+function fakeCanvas(fills: number[][] = []): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  const ctx = new Proxy({}, {
+    get: (_, key) => (key === 'fillRect' ? (...a: number[]) => { fills.push(a); } : () => undefined),
+    set: () => true,
+  });
+  cv.getContext = (() => ctx) as unknown as HTMLCanvasElement['getContext'];
+  return cv;
+}
+
+/** What the play is laid out by, and where the camera stands after a frame. */
+const layoutOf = (r: RocketRenderer) => {
+  const p = r as unknown as { cell: number; at: number; top: number; cam: number; camY: number };
+  return [p.cell, p.at, p.top, p.cam, p.camY];
+};
+
+describe('the sky drawn full screen (D-177)', () => {
+  it.each([[320, 448], [390, 724], [844, 330], [568, 260], [1280, 680], [2560, 1320]] as const)('a box of %d × %d is laid out and followed as it was; only the canvas grows to the screen', (w, h) => {
+    const cfg = configFromLevel(levelById('u1-1')!, 1);
+    const s = createGame(cfg);
+    // a little way into the flight, climbing, so the camera has somewhere to go
+    for (let i = 0; i < 90; i++) { setThrust(s, true, true); tick(s); }
+    const bleed = { top: 120, right: 30, bottom: 84, left: 30 };
+    const plain = new RocketRenderer(fakeCanvas(), readPalette(document.body));
+    plain.setConfig(cfg);
+    plain.resize(w, h, 1);
+    const full = new RocketRenderer(fakeCanvas(), readPalette(document.body));
+    full.setConfig(cfg);
+    full.resize(w, h, 1, bleed);
+    expect(layoutOf(full)).toEqual(layoutOf(plain));
+    plain.draw(s, 1, 1000);
+    full.draw(s, 1, 1000);
+    expect(layoutOf(full)).toEqual(layoutOf(plain));
+    // (the fake canvas keeps the sizes it is given)
+    const store = (r: RocketRenderer) => (r as unknown as { canvas: HTMLCanvasElement }).canvas;
+    expect([store(plain).width, store(plain).height]).toEqual([w, h]);
+    expect([store(full).width, store(full).height]).toEqual([w + 60, h + 204]);
+  });
+
+  it('paints the sky to the screen\'s edges, in the box\'s own coordinates', () => {
+    const cfg = configFromLevel(levelById('u1-1')!, 1);
+    const fills: number[][] = [];
+    const r = new RocketRenderer(fakeCanvas(fills), readPalette(document.body));
+    r.setConfig(cfg);
+    r.resize(390, 724, 1, { top: 120, right: 0, bottom: 0, left: 0 });
+    const s = createGame(cfg);
+    // a current of air goes on up under the bar
+    s.winds.push({ id: 999, x0: 3, x1: 6, ay: -1 });
+    r.draw(s, 1, 1000);
+    // (`+ 0`: the left edge is −0 where nothing bleeds to the left)
+    expect(fills[0]!.map((n) => n + 0)).toEqual([0, -120, 390, 844]);
+    expect(fills.some(([, y, w]) => y === -120 && Math.abs(w! - 3 * r.cell) < 1e-6)).toBe(true);
+  });
+
+  it('caps the whole screen at about four million pixels, not the box alone', () => {
+    const r = new RocketRenderer(fakeCanvas(), readPalette(document.body));
+    r.resize(2400, 1300, 2, { top: 120, right: 80, bottom: 20, left: 80 });
+    const cv = (r as unknown as { canvas: HTMLCanvasElement }).canvas;
+    expect(cv.width * cv.height).toBeLessThanOrEqual(4_210_000);
+    expect(cv.width / cv.height).toBeCloseTo(2560 / 1440, 2);
+  });
+});

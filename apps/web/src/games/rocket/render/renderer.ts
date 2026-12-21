@@ -1,5 +1,5 @@
 import { rgb } from '../../kit/palette';
-import { mix, type Pose } from '../../kit/run';
+import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { drawPowerToken } from '../../kit/token';
 import { BURR_R, RING_R, ROUND, START_X, STEP_MS, WORLD_H, burrY, guideY, powerLeft, powerOn } from '../engine/game';
 import type { Burr, GameConfig, GameState, Item, Pad, Ring, RocketEvent } from '../engine/types';
@@ -70,6 +70,19 @@ export class RocketRenderer {
   private cssW = 0;
   private cssH = 0;
   private dpr = 1;
+  /**
+   * How far the screen goes past the box (D-177): the sky, the grass and whatever flies are drawn on into it, so what
+   * comes is seen in the margins before it reaches the box; nothing is played there.
+   */
+  private bleed: Bleed = NO_BLEED;
+  private get bleeds() { const b = this.bleed; return b.top + b.right + b.bottom + b.left > 0; }
+  /** What is on screen, in the box's own coordinates: from x0, y0 (≤ 0) to x1, y1 (≥ the box's width and height). */
+  private get x0() { return -this.bleed.left; }
+  private get x1() { return this.cssW + this.bleed.right; }
+  private get y0() { return -this.bleed.top; }
+  private get y1() { return this.cssH + this.bleed.bottom; }
+  /** Room the ground's fills keep past the screen's edges, so a shake never shows the sky behind them (none in the box, whose clip hides it). */
+  private get slack() { return this.bleeds ? this.cell : 0; }
   /** Where the sky's top is on the canvas, and how far from the left edge the rocket flies (cells). */
   private top = 0;
   private at: number = VIEW.wide.at;
@@ -115,18 +128,22 @@ export class RocketRenderer {
     this.layout();
   }
 
-  resize(cssW: number, cssH: number, dpr: number) {
+  resize(cssW: number, cssH: number, dpr: number, bleed: Bleed = NO_BLEED) {
     this.cssW = Math.max(1, cssW);
     this.cssH = Math.max(1, cssH);
+    this.bleed = bleed;
+    // the canvas is the whole screen when it bleeds: its store covers it all (the layout below is still the box's)
+    const fullW = this.x1 - this.x0;
+    const fullH = this.y1 - this.y0;
     // flat shapes gain nothing past two device pixels per CSS pixel, and a large tablet is capped at about four million
     // pixels, so the sky holds 60 or 120 frames a second on the screens that offer them (as Snake's board, D-133)
     const MAX_PIXELS = 4_200_000;
     // (under 1 only where the kit's governor has asked for fewer pixels, kit/run.ts)
     const wanted = Math.min(2, Math.max(0.5, dpr));
-    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (fullW * fullH))));
     // (setting a canvas's size clears it and makes its store anew, even to the size it has: only when it changes)
-    const pw = Math.round(this.cssW * this.dpr);
-    const ph = Math.round(this.cssH * this.dpr);
+    const pw = Math.round(fullW * this.dpr);
+    const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
     this.layout();
@@ -297,17 +314,24 @@ export class RocketRenderer {
     this.snap = false;
     this.top = (SKY_MARGIN - this.camY) * cell + 3;
 
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, this.cssW, this.cssH);
+    // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, this.bleed.left * this.dpr, this.bleed.top * this.dpr);
+    ctx.clearRect(this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0);
     const inset = 3;
     const W = this.cssW - inset * 2;
     const H = this.cssH - inset * 2;
     const r = Math.min(18, cell * 0.45);
-    // the board: sky, with a soft drop under it
     ctx.save();
-    ctx.beginPath(); ctx.roundRect(inset, inset + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
-    ctx.beginPath(); ctx.roundRect(inset, inset, W, H - 4, r); ctx.fillStyle = pal.sky; ctx.fill();
-    ctx.clip();
+    if (this.bleeds) {
+      // full screen: the sky to every edge, no frame
+      ctx.fillStyle = pal.sky;
+      ctx.fillRect(this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0);
+    } else {
+      // the board: sky, with a soft drop under it
+      ctx.beginPath(); ctx.roundRect(inset, inset + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(inset, inset, W, H - 4, r); ctx.fillStyle = pal.sky; ctx.fill();
+      ctx.clip();
+    }
     if (this.shake > 0.2) {
       ctx.translate((this.rand() - 0.5) * this.shake, (this.rand() - 0.5) * this.shake);
       this.shake *= Math.pow(0.0015, dt);
@@ -324,9 +348,10 @@ export class RocketRenderer {
     for (const k of s.rocks) {
       const x = this.sx(k.x0);
       const w = (k.x1 - k.x0) * cell;
-      if (x > this.cssW || x + w < 0) continue;
+      if (x > this.x1 || x + w < this.x0) continue;
       if (k.rooted === 'floor') ctx.roundRect(x, this.sy(k.y0), w, (k.y1 - k.y0) * cell + cell * 0.5, [R, R, 0, 0]);
-      else if (k.rooted === 'roof') ctx.roundRect(x, -cell, w, this.sy(k.y1) + cell, [0, 0, R, R]);
+      // (a rock from the roof hangs from the screen's top, under the bar, when it is drawn full screen)
+      else if (k.rooted === 'roof') ctx.roundRect(x, this.y0 - cell, w, this.sy(k.y1) - this.y0 + cell, [0, 0, R, R]);
       else ctx.roundRect(x, this.sy(k.y0), w, (k.y1 - k.y0) * cell, R);
     }
     if (s.pad) this.padBody(s.pad);
@@ -336,7 +361,7 @@ export class RocketRenderer {
     for (const k of s.rocks) {
       const x = this.sx(k.x0);
       const w = (k.x1 - k.x0) * cell;
-      if (x > this.cssW || x + w < 0) continue;
+      if (x > this.x1 || x + w < this.x0) continue;
       const tall = k.y1 - k.y0;
       for (let i = 0; i < 3; i++) {
         const py = k.y0 + 0.55 + i * 1.15 + noise(k.id * 13 + i) * 0.4;
@@ -353,7 +378,7 @@ export class RocketRenderer {
       if (k.rooted === 'roof') continue;
       const x = this.sx(k.x0);
       const w = (k.x1 - k.x0) * cell;
-      if (x > this.cssW || x + w < 0) continue;
+      if (x > this.x1 || x + w < this.x0) continue;
       const lip = cell * 0.07;
       ctx.roundRect(x - lip, this.sy(k.y0) - cell * 0.05, w + lip * 2, cell * 0.33, [R, R, cell * 0.16, cell * 0.16]);
     }
@@ -390,7 +415,8 @@ export class RocketRenderer {
     this.drawPopups(now, this.sx(rx));
     ctx.restore();
 
-    // the frame
+    // the frame (not when full screen: the picture runs on to the screen's edges)
+    if (this.bleeds) return;
     ctx.beginPath(); ctx.roundRect(inset, inset, W, H - 4, r);
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
@@ -408,9 +434,9 @@ export class RocketRenderer {
     const every = 8.5;
     ctx.fillStyle = pal.cloud;
     ctx.beginPath();
-    for (let k = Math.floor(slow / every) - 1; ; k++) {
+    for (let k = Math.floor((slow + this.x0 / cell) / every) - 1; ; k++) {
       const x = (k * every + noise(k * 3 + 1) * 5 - slow) * cell;
-      if (x > this.cssW + cell * 3) break;
+      if (x > this.x1 + cell * 3) break;
       const y = this.top + (0.9 + noise(k * 3 + 2) * 3.4) * cell;
       const u = cell * (0.42 + noise(k * 3 + 3) * 0.3);
       ctx.moveTo(x + u, y); ctx.arc(x, y, u, 0, TAU);
@@ -425,10 +451,10 @@ export class RocketRenderer {
     const gap = 5.5;
     ctx.fillStyle = pal.hill;
     ctx.beginPath();
-    for (let k = Math.floor(mid / gap) - 2; ; k++) {
+    for (let k = Math.floor((mid + this.x0 / cell) / gap) - 2; ; k++) {
       const big = cell * (2.2 + noise(k * 5 + 7) * 2);
       const x = (k * gap + noise(k * 5 + 8) * 2.5 - mid) * cell;
-      if (x - big > this.cssW) break;
+      if (x - big > this.x1) break;
       const cy = ground + big * (0.45 + noise(k * 5 + 9) * 0.2);
       ctx.moveTo(x + big, cy); ctx.arc(x, cy, big, 0, TAU);
     }
@@ -440,12 +466,13 @@ export class RocketRenderer {
     const { ctx, pal, cell } = this;
     const left = this.sx(x0);
     const right = this.sx(x1);
-    if (right < 0 || left > this.cssW) return;
+    if (right < this.x0 || left > this.x1) return;
     const dir = ay < 0 ? -1 : 1;
     ctx.save();
     ctx.globalAlpha = this.pal.dark ? 0.07 : 0.3;
     ctx.fillStyle = pal.wind;
-    ctx.fillRect(left, 0, right - left, ground);
+    // (from the screen's top: the current goes on up under the bar when the sky is drawn full screen)
+    ctx.fillRect(left, this.y0, right - left, ground - this.y0);
     ctx.globalAlpha = this.pal.dark ? 0.4 : 0.85;
     ctx.strokeStyle = pal.wind;
     ctx.lineWidth = Math.max(2, cell * 0.1);
@@ -455,13 +482,15 @@ export class RocketRenderer {
     const cols = Math.max(1, Math.round((x1 - x0) / 1.4));
     const slide = this.reducedMotion ? 0 : ((now / 1000) * 2.2 * dir) % rows;
     const a = cell * 0.2;
+    // the first row of chevrons; drawn full screen, a whole number of rows further up, far enough to reach the screen's top
+    const from = this.bleeds ? -rows * (2 + Math.max(0, Math.ceil((this.top - this.y0) / cell / rows))) : -rows;
     ctx.beginPath();
     for (let c = 0; c < cols; c++) {
       const x = left + ((c + 0.5) / cols) * (right - left);
       const shift = noise(c * 17 + Math.round(x0 * 10)) * rows;
-      for (let y = -rows; y < WORLD_H + rows; y += rows) {
+      for (let y = from; y < WORLD_H + rows; y += rows) {
         const py = this.sy(y + shift + slide);
-        if (py < -a || py > ground) continue;
+        if (py < this.y0 - a || py > ground) continue;
         ctx.moveTo(x - a, py + a * 0.6 * dir * -1);
         ctx.lineTo(x, py + a * 0.6 * dir);
         ctx.lineTo(x + a, py + a * 0.6 * dir * -1);
@@ -474,19 +503,20 @@ export class RocketRenderer {
   /** The grass, and what grows on it where its place along the course says (no state). */
   private drawGrass(ground: number) {
     const { ctx, pal, cell } = this;
+    const m = this.slack;
     ctx.fillStyle = pal.grass;
-    ctx.fillRect(0, ground, this.cssW, this.cssH - ground);
+    ctx.fillRect(this.x0 - m, ground, this.x1 - this.x0 + m * 2, this.y1 + m - ground);
     // rows of plants at set depths under the grass's edge: as the picture follows the rocket up and down, more or
     // fewer rows show, and none of them moves (they were spread over the room left, so all of them shifted, D-158)
-    const room = this.cssH - ground;
+    const room = this.y1 - ground;
     const deep = cell * 1.4;
     const rows = Math.max(1, Math.ceil(room / deep));
     const step = 1.7;
-    const first = Math.floor(this.cam / step) - 1;
+    const first = Math.floor((this.cam + this.x0 / cell) / step) - 1;
     for (let row = 0; row < rows; row++) for (let k = first; ; k++) {
       const key = k * 7 + row * 101;
       const x = this.sx(k * step + noise(key) * step * 0.8);
-      if (x > this.cssW + cell) break;
+      if (x > this.x1 + cell) break;
       const y = ground + deep * (row + 0.3 + noise(key + 2) * 0.5);
       const size = cell * (0.2 + noise(key + 3) * 0.16);
       if (noise(key + 1) < 0.4) {
@@ -512,7 +542,7 @@ export class RocketRenderer {
   private drawLaunch(ground: number) {
     const { ctx, pal, cell } = this;
     const x = this.sx(START_X);
-    if (x < -cell * 2) return;
+    if (x < this.x0 - cell * 2) return;
     ctx.fillStyle = pal.rock;
     ctx.beginPath(); ctx.roundRect(x - cell * 1.1, ground - cell * 0.03, cell * 2.2, cell * 0.2, cell * 0.1); ctx.fill();
   }
@@ -529,7 +559,7 @@ export class RocketRenderer {
     const { ctx, pal, cell } = this;
     const x = this.sx(pad.x - pad.half);
     const w = pad.half * 2 * cell;
-    if (x > this.cssW + cell || x + w < -cell) return;
+    if (x > this.x1 + cell || x + w < this.x0 - cell) return;
     const y = this.sy(pad.top);
     const h = cell * 0.3;
     ctx.save();
@@ -561,7 +591,7 @@ export class RocketRenderer {
   private drawRing(ring: Ring, near: boolean) {
     const { ctx, pal, cell } = this;
     const x = this.sx(ring.x);
-    if (x < -cell * 2 || x > this.cssW + cell * 2) return;
+    if (x < this.x0 - cell * 2 || x > this.x1 + cell * 2) return;
     ctx.save();
     if (ring.state < 0) ctx.globalAlpha = 0.6;
     ctx.strokeStyle = ring.state > 0 ? pal.ringDone : ring.state < 0 ? pal.ringMissed : pal.ring;
@@ -576,7 +606,7 @@ export class RocketRenderer {
   private drawItem(it: Item, now: number) {
     const { ctx, pal, cell } = this;
     const x = this.sx(this.trail.x(it, this.share));
-    if (x < -cell || x > this.cssW + cell) return;
+    if (x < this.x0 - cell || x > this.x1 + cell) return;
     const beat = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
     ctx.save();
     ctx.translate(x, this.sy(this.trail.y(it, this.share)) + beat * cell * 0.04);
@@ -603,7 +633,7 @@ export class RocketRenderer {
   private drawBurr(b: Burr, by: number, rx: number, ry: number, now: number) {
     const { ctx, pal, cell } = this;
     const x = this.sx(b.x);
-    if (x < -cell || x > this.cssW + cell) return;
+    if (x < this.x0 - cell || x > this.x1 + cell) return;
     const u = BURR_R * cell;
     ctx.save();
     ctx.translate(x, this.sy(by));

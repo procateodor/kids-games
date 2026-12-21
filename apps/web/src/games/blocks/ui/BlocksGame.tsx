@@ -385,7 +385,9 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (e.target !== canvas.current) return; // a press on a panel's key is that key's
+    // a press on a panel's key is that key's (full screen, D-177: the canvas lies under the box and takes no touches, so
+    // a press on the garden is on the box itself)
+    if (e.target !== e.currentTarget && e.target !== canvas.current) return;
     const r = run.current;
     const l = renderer.current?.layout;
     if (phaseRef.current !== 'playing' || !r || !l || r.pending || auto.current || drag.current) return;
@@ -493,7 +495,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const retheme = () => r.setPalette(readPalette(el), headingFont(el));
     retheme();
     renderer.current = r;
-    return { resize: (w, h, dpr) => r.resize(w, h, dpr), retheme, dispose: () => { renderer.current = null; } };
+    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };
   });
 
   useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
@@ -570,7 +572,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const canPause = phase === 'playing' || phase === 'countdown';
 
   return (
-    <GameStage gameId="peticele" className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
+    <GameStage gameId="peticele" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
       hud={(
         <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}

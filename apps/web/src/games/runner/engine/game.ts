@@ -44,6 +44,12 @@ export const HIT_ACROSS = 0.6;
 export const HOG_ACROSS = 0.5;
 /** Rows are made this far ahead of the runner (past the mist at the far end of the path), the first one this far from the start. */
 export const SPAWN_AHEAD = 90;
+/**
+ * Things behind the runner are let go this far back (metres). Drawn full screen the path runs on under the on-screen
+ * keys, so they must last until they are past the screen's bottom edge on every board (D-177; it was 6 for what is
+ * gathered and 8 for what stands, which ended inside that margin on a phone). Nothing behind the runner is played.
+ */
+export const BEHIND = 16;
 export const FIRST_ROW = 26;
 /** No row lies this near before the finish line. */
 const FINISH_CLEAR = 12;
@@ -383,7 +389,7 @@ export function tick(s: GameState): RunnerEvent[] {
   for (let i = s.items.length - 1; i >= 0; i--) {
     const it = s.items[i]!;
     const dz = it.z - s.dist;
-    if (dz < -6) { s.items.splice(i, 1); continue; }
+    if (dz < -BEHIND) { s.items.splice(i, 1); continue; }
     it.px = it.x;
     it.py = it.y;
     if (magnet && it.kind !== 'power' && dz < MAGNET_REACH && dz > -1) {
@@ -418,7 +424,7 @@ export function tick(s: GameState): RunnerEvent[] {
     o.pz = o.z;
     if (o.kind === 'roller' && !o.passed && o.z - s.dist < ROLL_FROM) o.z -= ROLL_SPEED * DT;
     const dz = o.z - s.dist;
-    if (dz < -8) { s.obstacles.splice(i, 1); continue; }
+    if (dz < -BEHIND) { s.obstacles.splice(i, 1); continue; }
     if (o.passed) continue;
     const half = o.depth / 2 + RUNNER_DEPTH / 2 - FORGIVE;
     if (dz < -half) {

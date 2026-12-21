@@ -1,5 +1,5 @@
 import { rgb } from '../../kit/palette';
-import { mix, type Pose } from '../../kit/run';
+import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { drawPowerToken } from '../../kit/token';
 import { CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt } from '../engine/game';
 import type { Body, GameConfig, GameState, HillsEvent, Item, Land } from '../engine/types';
@@ -96,6 +96,19 @@ export class HillsRenderer {
   private cssW = 0;
   private cssH = 0;
   private dpr = 1;
+  /**
+   * How far the screen goes past the box (D-177): the sky, the far hills and the land are drawn on into it, the land
+   * with its earth to the screen's bottom; nothing is played there.
+   */
+  private bleed: Bleed = NO_BLEED;
+  private get bleeds() { const b = this.bleed; return b.top + b.right + b.bottom + b.left > 0; }
+  /** What is on screen, in the box's own coordinates: from x0, y0 (≤ 0) to x1, y1 (≥ the box's width and height). */
+  private get x0() { return -this.bleed.left; }
+  private get x1() { return this.cssW + this.bleed.right; }
+  private get y0() { return -this.bleed.top; }
+  private get y1() { return this.cssH + this.bleed.bottom; }
+  /** Room the land's fills keep past the screen's edges, so a shake never shows the sky behind them (none in the box, whose clip hides it). */
+  private get slack() { return this.bleeds ? this.cell : 0; }
   /** How far from the left edge the car drives (cells). */
   private at: number = VIEW.wide.at;
   private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', drag: 0.02, fall: 0 }));
@@ -145,18 +158,22 @@ export class HillsRenderer {
     this.layout();
   }
 
-  resize(cssW: number, cssH: number, dpr: number) {
+  resize(cssW: number, cssH: number, dpr: number, bleed: Bleed = NO_BLEED) {
     this.cssW = Math.max(1, cssW);
     this.cssH = Math.max(1, cssH);
+    this.bleed = bleed;
+    // the canvas is the whole screen when it bleeds: its store covers it all (the layout below is still the box's)
+    const fullW = this.x1 - this.x0;
+    const fullH = this.y1 - this.y0;
     // flat shapes gain nothing past two device pixels per CSS pixel, and a large tablet is capped at about four million
     // pixels, so the land holds 60 or 120 frames a second on the screens that offer them (as Snake's board, D-133)
     const MAX_PIXELS = 4_200_000;
     // (under 1 only where the kit's governor has asked for fewer pixels, kit/run.ts)
     const wanted = Math.min(2, Math.max(0.5, dpr));
-    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (this.cssW * this.cssH))));
+    this.dpr = Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / (fullW * fullH))));
     // (setting a canvas's size clears it and makes its store anew, even to the size it has: only when it changes)
-    const pw = Math.round(this.cssW * this.dpr);
-    const ph = Math.round(this.cssH * this.dpr);
+    const pw = Math.round(fullW * this.dpr);
+    const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
     this.layout();
@@ -308,7 +325,6 @@ export class HillsRenderer {
     b.x = prev ? mix(prev.x, s.x, share) : s.x; b.y = prev ? mix(prev.y, s.y, share) : s.y; b.a = prev ? mix(prev.a, s.a, share) : s.a;
     b.vx = s.vx; b.vy = s.vy; b.w = s.w; b.c0 = s.c0; b.c1 = s.c1; b.g0 = s.g0; b.g1 = s.g1;
     const land = s.land;
-    const cols = this.cssW / cell;
     const rows = this.cssH / cell;
 
     // the camera: the car a little left of the middle, looking further ahead the faster it goes; up and down it
@@ -321,25 +337,32 @@ export class HillsRenderer {
     this.camY = this.snap ? top : this.camY + (top - this.camY) * (1 - Math.exp(-dt * 4.5));
     this.snap = false;
 
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, this.cssW, this.cssH);
+    // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, this.bleed.left * this.dpr, this.bleed.top * this.dpr);
+    ctx.clearRect(this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0);
     const inset = 3;
     const W = this.cssW - inset * 2;
     const H = this.cssH - inset * 2;
     const r = Math.min(18, cell * 0.45);
-    // the board: sky, with a soft drop under it
     ctx.save();
-    ctx.beginPath(); ctx.roundRect(inset, inset + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
-    ctx.beginPath(); ctx.roundRect(inset, inset, W, H - 4, r); ctx.fillStyle = pal.sky; ctx.fill();
-    ctx.clip();
+    if (this.bleeds) {
+      // full screen: the sky to every edge, no frame
+      ctx.fillStyle = pal.sky;
+      ctx.fillRect(this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0);
+    } else {
+      // the board: sky, with a soft drop under it
+      ctx.beginPath(); ctx.roundRect(inset, inset + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(inset, inset, W, H - 4, r); ctx.fillStyle = pal.sky; ctx.fill();
+      ctx.clip();
+    }
     if (this.shake > 0.2) {
       ctx.translate((this.rand() - 0.5) * this.shake, (this.rand() - 0.5) * this.shake);
       this.shake *= Math.pow(0.0015, dt);
     } else this.shake = 0;
 
     this.drawFar();
-    this.drawTrees(land, cols);
-    this.drawLand(land, cols, now);
+    this.drawTrees(land);
+    this.drawLand(land, now);
     for (const log of s.logs) this.drawLog(log.x, groundAt(land, log.x - log.half - 0.05), log.half, log.tall);
     if (s.finish) this.drawFinish(s.finish.x, s.finish.y, now);
     this.trail.note(s.tick, s.items);
@@ -365,7 +388,8 @@ export class HillsRenderer {
     this.drawPopups(now, this.sx(b.x));
     ctx.restore();
 
-    // the frame
+    // the frame (not when full screen: the picture runs on to the screen's edges)
+    if (this.bleeds) return;
     ctx.beginPath(); ctx.roundRect(inset, inset, W, H - 4, r);
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
@@ -383,9 +407,9 @@ export class HillsRenderer {
     const every = 8.5;
     ctx.fillStyle = pal.cloud;
     ctx.beginPath();
-    for (let k = Math.floor(slow / every) - 1; ; k++) {
+    for (let k = Math.floor((slow + this.x0 / cell) / every) - 1; ; k++) {
       const x = (k * every + noise(k * 3 + 1) * 5 - slow) * cell;
-      if (x > this.cssW + cell * 3) break;
+      if (x > this.x1 + cell * 3) break;
       const y = (0.9 + noise(k * 3 + 2) * 2.4) * cell;
       const u = cell * (0.42 + noise(k * 3 + 3) * 0.3);
       ctx.moveTo(x + u, y); ctx.arc(x, y, u, 0, TAU);
@@ -402,13 +426,14 @@ export class HillsRenderer {
       const base = this.cssH * (layer ? 0.8 : 0.7);
       ctx.fillStyle = layer ? pal.near : pal.far;
       ctx.beginPath();
-      ctx.rect(0, base, this.cssW, this.cssH - base);
+      const m = this.slack;
+      ctx.rect(this.x0 - m, base, this.x1 - this.x0 + m * 2, this.y1 + m - base);
       const caps: number[] = [];
-      for (let k = Math.floor(pace / gap) - 2; ; k++) {
+      for (let k = Math.floor((pace + this.x0 / cell) / gap) - 2; ; k++) {
         const key = k * 5 + layer * 1000;
         const big = cell * ((layer ? 1.8 : 2.6) + noise(key + 7) * 1.8);
         const x = (k * gap + noise(key + 8) * 2.5 - pace) * cell;
-        if (x - big * 1.4 > this.cssW) break;
+        if (x - big * 1.4 > this.x1) break;
         if (peaks && !layer) {
           // a peak: a triangle, and its snow
           const tall = big * 1.5;
@@ -436,12 +461,12 @@ export class HillsRenderer {
   }
 
   /** The trees behind the road, standing on the land where their place along it says (no state). */
-  private drawTrees(land: Land, cols: number) {
+  private drawTrees(land: Land) {
     const { ctx, pal, cell } = this;
     const step = 2.3;
     const share = TREES[this.scene];
-    const first = Math.floor((this.cam - 2) / step);
-    const last = Math.ceil((this.cam + cols + 2) / step);
+    const first = Math.floor((this.cam + this.x0 / cell - 2) / step);
+    const last = Math.ceil((this.cam + this.x1 / cell + 2) / step);
     for (let k = first; k <= last; k++) {
       const key = k * 11;
       if (k < 3 || noise(key) >= share) continue;
@@ -471,11 +496,14 @@ export class HillsRenderer {
   }
 
   /** The land: grass over earth, each one shape from edge to edge (D-142), then what lies on and in it. */
-  private drawLand(land: Land, cols: number, now: number) {
+  private drawLand(land: Land, now: number) {
     const { ctx, pal, cell } = this;
-    const from = Math.floor((this.cam - 1) / DX) * DX;
-    const to = this.cam + cols + 1;
-    const bottom = this.cssH + 8;
+    // (full screen: from the screen's left edge to its right, the earth down to its bottom; before the land's start it
+    // lies flat, as `groundAt` holds its first height)
+    const m = this.slack;
+    const from = Math.floor((this.cam + (this.x0 - m) / cell - 1) / DX) * DX;
+    const to = this.cam + (this.x1 + m) / cell + 1;
+    const bottom = this.y1 + m + 8;
     const trace = (drop: number, a = from, z = to) => {
       ctx.lineTo(this.sx(a), this.sy(groundAt(land, a)) + drop);
       for (let x = a + DX; x < z; x += DX) ctx.lineTo(this.sx(x), this.sy(groundAt(land, x)) + drop);
@@ -490,11 +518,11 @@ export class HillsRenderer {
     ctx.fillStyle = pal.pebble;
     ctx.beginPath();
     const every = 1.3;
-    for (let k = Math.floor(this.cam / every) - 1; k * every < to; k++) for (let row = 0; row < 3; row++) {
+    for (let k = Math.floor((this.cam + this.x0 / cell) / every) - 1; k * every < to; k++) for (let row = 0; row < 3; row++) {
       const key = k * 13 + row * 7;
       const wx = k * every + noise(key) * every;
       const y = this.sy(groundAt(land, wx)) + cell * (TURF + 0.35 + row * 1.25 + noise(key + 1) * 0.8);
-      if (y > this.cssH) break;
+      if (y > this.y1) break;
       const w = cell * (0.16 + noise(key + 2) * 0.2);
       ctx.roundRect(this.sx(wx), y, w, cell * 0.1, cell * 0.05);
     }
@@ -502,7 +530,7 @@ export class HillsRenderer {
 
     // mud lies where the grass would; a strip of arrows lies on it
     for (const p of land.patches) {
-      if (this.sx(p.x1) < 0 || this.sx(p.x0) > this.cssW) continue;
+      if (this.sx(p.x1) < this.x0 || this.sx(p.x0) > this.x1) continue;
       if (p.kind === 'mud') {
         // a puddle: the land's own line on top, a round belly under it
         const ax = this.sx(p.x0);
@@ -543,7 +571,7 @@ export class HillsRenderer {
 
     // what grows on the grass (not on mud, not on the arrows)
     const step = 1.15;
-    for (let k = Math.floor(this.cam / step) - 1; k * step < to; k++) {
+    for (let k = Math.floor((this.cam + this.x0 / cell) / step) - 1; k * step < to; k++) {
       const key = k * 7 + 3;
       const wx = k * step + noise(key) * step * 0.8;
       if (wx < land.x0 + 0.5 || (land.patches.length && surfaceAt(land, wx))) continue;
@@ -574,7 +602,7 @@ export class HillsRenderer {
   private drawLog(x: number, y: number, half: number, tall: number) {
     const { ctx, pal, cell } = this;
     const px = this.sx(x);
-    if (px < -cell || px > this.cssW + cell) return;
+    if (px < this.x0 - cell || px > this.x1 + cell) return;
     const py = this.sy(y);
     ctx.fillStyle = pal.log;
     ctx.beginPath(); ctx.ellipse(px, py, half * cell, tall * cell, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
@@ -588,7 +616,7 @@ export class HillsRenderer {
   private drawFinish(x: number, y: number, now: number) {
     const { ctx, pal, cell } = this;
     const px = this.sx(x);
-    if (px < -cell * 3 || px > this.cssW + cell * 3) return;
+    if (px < this.x0 - cell * 3 || px > this.x1 + cell * 3) return;
     const py = this.sy(y);
     const w = cell * 1.2;
     const h = TURF * cell;
@@ -620,7 +648,7 @@ export class HillsRenderer {
   private drawItem(it: Item, now: number) {
     const { ctx, pal, cell } = this;
     const x = this.sx(this.trail.x(it, this.share));
-    if (x < -cell || x > this.cssW + cell) return;
+    if (x < this.x0 - cell || x > this.x1 + cell) return;
     const beat = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
     ctx.save();
     ctx.translate(x, this.sy(this.trail.y(it, this.share)) + beat * cell * 0.05);

@@ -23,6 +23,12 @@ export interface Palette extends ThemePalette {
   /** The points that rise from a pick. */
   points: string;
   pointsEdge: string;
+  /** The lawn round the garden when it is drawn full screen (D-177): its ground, darker patches, tufts and small flowers. */
+  lawn: string;
+  lawnPatch: string;
+  tuft: string;
+  flowers: readonly string[];
+  flowerHeart: string;
 }
 
 /** Reads the palette from `el`'s computed custom properties, so the garden follows the brand theme and the night theme. */
@@ -59,5 +65,13 @@ export function readPalette(el: Element): Palette {
     blocked: rgb(hue.red[500]),
     points: rgb(dark ? hue.gold[500] : hue.gold[600]),
     pointsEdge: rgb(card),
+    // the lawn is quieter than the plot and the patches: pale in the day, a dark green at night, its flowers muted
+    lawn: rgb(dark ? mixRGB(card, brand[700], 0.16) : mixRGB(brand[100], WHITE, 0.45)),
+    lawnPatch: rgb(dark ? mixRGB(card, brand[700], 0.26) : mixRGB(brand[100], brand[300], 0.1)),
+    tuft: rgb(dark ? mixRGB(card, brand[700], 0.5) : mixRGB(brand[100], brand[300], 0.55)),
+    flowers: dark
+      ? [rgb(mixRGB(hue.pink[500], card, 0.5)), rgb(mixRGB(WHITE, card, 0.5))]
+      : [rgb(mixRGB(hue.pink[500], WHITE, 0.45)), rgb(WHITE)],
+    flowerHeart: rgb(dark ? mixRGB(hue.gold[500], card, 0.45) : mixRGB(hue.gold[500], WHITE, 0.2)),
   };
 }
