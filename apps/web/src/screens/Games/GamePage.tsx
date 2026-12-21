@@ -320,10 +320,11 @@ const between = (a: [number, number, number], b: [number, number, number], k: nu
  * its colour from such an element and keeps a colour until a new element is there: a new strip for every colour).
  * The clock's and the signal's colour is not ours: Safari draws them black or white from the colour's brightness.
  *
- * In step with the banner (owner's note: the status bar appeared at once while the banner grew): pinning and unpinning
- * blend the colour from one to the other over the banner's own 200 ms and easing, from the same frame, a new strip
- * each frame (the way a page fades the status bar for a dialog). A change of unit while pinned is at once, as the
- * banner's own colour is; with motion off everything is at once. The strip and the colour are kept here, outside
+ * In step with the banner (owner's note: the status bar appeared at once while the banner grew): pinning blends the
+ * colour from the page's to the banner's over the banner's own 200 ms and easing, from the same frame, a new strip
+ * each frame (the way a page fades the status bar for a dialog). Unpinning is at once (D-181): the strip goes in the
+ * same frame, as a blend out showed a solid bar of the page's colour under the clock before it went see-through. A
+ * change of unit while pinned is at once, as the banner's own colour is; with motion off everything is at once. The strip and the colour are kept here, outside
  * React, so the page is not drawn again on every frame of a blend.
  */
 function useStatusTint(pinned: boolean, banner: { current: HTMLElement | null }, tone: string, still: boolean): void {
@@ -355,11 +356,11 @@ function useStatusTint(pinned: boolean, banner: { current: HTMLElement | null },
     wasPinned.current = pinned;
     if (!phone) { paint(null); return; }
     const header = banner.current?.querySelector<HTMLElement>('[data-slot="unit-banner"]');
-    // pinned: the banner's colour; not pinned: no strip at all, the blend out ends on the page's own colour and goes
+    // pinned: the banner's colour; not pinned: no strip at all, at once (a blend out would stand a solid strip of the
+    // page's colour under the clock until it ended, D-181)
     const pinnedColour = pinned && header ? getComputedStyle(header).backgroundColor : null;
-    const target = pinnedColour ?? pageColour();
     const from = rgbOf(shown.current ?? pageColour());
-    const to = rgbOf(target);
+    const to = pinnedColour ? rgbOf(pinnedColour) : null;
     if (still || !flip || !from || !to) {
       paint(pinnedColour);
       // on the first render the page has not yet taken the library's ground (useLibraryPage sets it in an effect that
@@ -367,7 +368,7 @@ function useStatusTint(pinned: boolean, banner: { current: HTMLElement | null },
       if (!pinned) { const again = requestAnimationFrame(() => { if (!wasPinned.current) paint(null); }); return () => cancelAnimationFrame(again); }
       return;
     }
-    // the blend starts on this frame, the one whose render changed the banner's classes and so starts its growth
+    // pinning: the blend starts on this frame, the one whose render changed the banner's classes and so starts its growth
     const start = performance.now();
     let frame = 0;
     const step = (now: number) => {
