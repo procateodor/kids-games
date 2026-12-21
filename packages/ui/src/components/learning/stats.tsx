@@ -94,6 +94,8 @@ export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive
   return (
     <span
       data-slot="stat-pill"
+      // what it counts, so a reward can find its counter on the page (a quest's gems fly to it, D-180)
+      data-kind={kind}
       className={cn(
         // a counter is a key (it opens its card): its icon wears the white border
         'relative inline-flex shrink-0 items-center font-black tabular-nums leading-none', STICKER_BORDER,

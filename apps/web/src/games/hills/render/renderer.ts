@@ -1,6 +1,6 @@
 import { rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
-import { drawPowerToken } from '../../kit/token';
+import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt } from '../engine/game';
 import type { Body, GameConfig, GameState, HillsEvent, Item, Land } from '../engine/types';
 import type { Palette } from './palette';
@@ -139,11 +139,18 @@ export class HillsRenderer {
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
     this.pal = palette;
+    this.sprites = new CollectibleSprites(collectiblePalette(palette, this.font));
+    this.pops = new CollectEffects(this.sprites);
   }
+
+  /** The acorns as the app's stickers, drawn once per size (kit/collectibles.ts, D-179), and their pop when gathered. */
+  private readonly sprites: CollectibleSprites;
+  private readonly pops: CollectEffects;
 
   setPalette(p: Palette, font?: string) {
     this.pal = p;
     if (font && font !== this.font) { this.font = font; this.popSize = 0; }
+    this.sprites.setPalette(collectiblePalette(p, this.font));
   }
 
   setConfig(cfg: GameConfig) {
@@ -151,6 +158,7 @@ export class HillsRenderer {
     this.scene = sceneOf(cfg);
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
+    this.pops.clear();
     this.shake = 0;
     this.lead = 0;
     this.spin = 0;
@@ -176,6 +184,7 @@ export class HillsRenderer {
     const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
+    this.sprites.setScale(this.dpr);
     this.layout();
   }
 
@@ -280,7 +289,8 @@ export class HillsRenderer {
     for (const e of events) {
       switch (e.type) {
         case 'acorn':
-          this.burst(e.x, e.y, pal.acorn, 7, 3, 0.09);
+          // the acorn pops where it was on the land (D-179): in cells times the cell, drawn from the camera (see `draw`)
+          this.pops.spawn(e.x * cell, e.y * cell, cell * 0.3, 'acorn', 'plain', now, this.reducedMotion);
           this.popup(s.y, e.points, e.multiplier > 1 ? pal.goldShade : pal.text, now, e.multiplier > 2);
           break;
         case 'power':
@@ -384,6 +394,14 @@ export class HillsRenderer {
       ctx.beginPath(); ctx.arc(this.sx(p.x), this.sy(p.y), Math.max(1, p.size * cell * (0.5 + k * 0.5)), 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    // the gathered acorns' pops, where they were on the land
+    if (this.pops.active) {
+      ctx.save();
+      ctx.translate(-this.cam * cell, -this.camY * cell);
+      this.pops.draw(ctx, now);
+      ctx.restore();
+    }
 
     this.drawPopups(now, this.sx(b.x));
     ctx.restore();
@@ -649,15 +667,16 @@ export class HillsRenderer {
     const { ctx, pal, cell } = this;
     const x = this.sx(this.trail.x(it, this.share));
     if (x < this.x0 - cell || x > this.x1 + cell) return;
-    const beat = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
+    const still = this.reducedMotion;
     ctx.save();
-    ctx.translate(x, this.sy(this.trail.y(it, this.share)) + beat * cell * 0.05);
+    // a gentle bob and sway, the same for every game's things (kit/collectibles.ts, D-179)
+    ctx.translate(x, this.sy(this.trail.y(it, this.share)) + bob(now, it.id, still) * cell * 0.05);
     if (it.kind === 'power') {
-      if (!this.reducedMotion) ctx.rotate(beat * 0.12);
-      drawPowerToken(ctx, cell * 0.36, it.power!, pal.power[it.power!], pal.white, this.font);
+      ctx.rotate(sway(now, it.id, still) * 1.3);
+      this.sprites.drawToken(ctx, 0, 0, cell * 0.36, it.power!, pal.power[it.power!], pal.white);
     } else {
-      if (!this.reducedMotion) ctx.rotate(beat * 0.1);
-      drawAcorn(ctx, cell * 0.3, pal.acorn, pal.acornCap);
+      ctx.rotate(sway(now, it.id, still));
+      drawGatherable(ctx, this.sprites, 'acorn', 'plain', 0, 0, cell * 0.3, now, it.id, still);
     }
     ctx.restore();
   }
@@ -774,24 +793,3 @@ export function drawWheel(ctx: CanvasRenderingContext2D, x: number, y: number, u
   ctx.fill();
 }
 
-/** An acorn about the origin, `r` pixels to its half height: the nut, its cap and a short stem. */
-export function drawAcorn(ctx: CanvasRenderingContext2D, r: number, nut: string, cap: string) {
-  ctx.fillStyle = nut;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.62, -r * 0.15);
-  ctx.bezierCurveTo(-r * 0.62, r * 0.55, -r * 0.2, r * 0.95, 0, r * 1.02);
-  ctx.bezierCurveTo(r * 0.2, r * 0.95, r * 0.62, r * 0.55, r * 0.62, -r * 0.15);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = cap;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.78, -r * 0.08);
-  ctx.bezierCurveTo(-r * 0.78, -r * 0.75, -r * 0.35, -r * 0.95, 0, -r * 0.95);
-  ctx.bezierCurveTo(r * 0.35, -r * 0.95, r * 0.78, -r * 0.75, r * 0.78, -r * 0.08);
-  ctx.quadraticCurveTo(r * 0.78, r * 0.06, r * 0.64, r * 0.06);
-  ctx.lineTo(-r * 0.64, r * 0.06);
-  ctx.quadraticCurveTo(-r * 0.78, r * 0.06, -r * 0.78, -r * 0.08);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath(); ctx.roundRect(-r * 0.09, -r * 1.22, r * 0.18, r * 0.36, r * 0.08); ctx.fill();
-}

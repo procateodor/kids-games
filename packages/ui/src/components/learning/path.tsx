@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
-import { motion, useReducedMotion, type Transition } from 'motion/react';
+import { motion, useReducedMotion, useReducedMotionConfig, type Transition } from 'motion/react';
 import { Check, Crown, Dumbbell, Lock, NotebookText, Star, Trophy } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -109,14 +109,15 @@ function GlyphPop({ state, pop: style, onMount = false, children }: { state: Pat
 
 /**
  * A level on the learning path: a round 3D key. Locked is grey with a lock; available wears the unit colour; current
- * bounces gently in a grey ring whose arc of progress is in its colour, under a START bubble; completed keeps the
+ * stands in a grey ring that breathes, its arc of progress in its colour, under a nodding START bubble; completed keeps the
  * unit colour with a check, perfect is gold with a crown, both with two still bands of light across the face. Chest, boss (bigger, a trophy) and bonus (purple, a dumbbell) nodes share the same states.
  */
 export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(function PathNode(
   { kind = 'lesson', state, tone = 'brand', label, progress = 0, crown, pop = 'bounce', justDone = false, startLabel = 'Start', stateLabels = RO_PATH_LABELS.states, className, ...props },
   ref,
 ) {
-  const reduce = useReducedMotion();
+  // the app's motion setting (an app's MotionConfig) as well as the system's
+  const reduce = useReducedMotionConfig();
   const current = state === 'current';
   const done = state === 'completed' || state === 'perfect';
   const aria = `${label}, ${stateLabels[state]}`;
@@ -167,28 +168,29 @@ export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(funct
   const ring = kind === 'boss' ? 118 : kind === 'chest' ? 112 : 102;
   const r = (ring - 10) / 2;
   return (
-    <motion.div
-      className="relative grid place-items-center"
-      style={{ width: ring, height: ring }}
-      animate={reduce ? { y: 0 } : { y: [0, -5, 0] }}
-      transition={reduce ? INSTANT : { duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-    >
+    // The level to play next stands still under the finger (D-180: it bounced, so a child aimed at a moving key); its
+    // ring breathes and its START bubble nods instead. Both are still with motion off.
+    <div className="relative grid place-items-center" style={{ width: ring, height: ring }}>
+      {/* (the breath is on a box round the ring, not on its <svg>: an animated svg element is not handed to the
+          compositor, so it cost a style pass on every frame) */}
       {kind !== 'chest' && (
-        <svg viewBox={`0 0 ${ring} ${ring}`} className="absolute inset-0 -rotate-90" aria-hidden>
-          <circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" className="stroke-track" />
-          <motion.circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" strokeLinecap="round" className={TONE_STROKE[tone]}
-            initial={false} animate={{ pathLength: Math.max(0.001, Math.min(1, progress)), opacity: progress > 0 ? 1 : 0 }} transition={reduce ? INSTANT : SPRING_SOFT} />
-        </svg>
+        <span aria-hidden className={cn('absolute inset-0', !reduce && 'animate-breathe')}>
+          <svg viewBox={`0 0 ${ring} ${ring}`} className="absolute inset-0 -rotate-90" aria-hidden>
+            <circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" className="stroke-track" />
+            <motion.circle cx={ring / 2} cy={ring / 2} r={r} fill="none" strokeWidth="10" strokeLinecap="round" className={TONE_STROKE[tone]}
+              initial={false} animate={{ pathLength: Math.max(0.001, Math.min(1, progress)), opacity: progress > 0 ? 1 : 0 }} transition={reduce ? INSTANT : SPRING_SOFT} />
+          </svg>
+        </span>
       )}
       <span
         aria-hidden
-        className={cn('absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 whitespace-nowrap rounded-xl border-2 border-border bg-card px-3 py-1.5 text-h3 font-black uppercase tracking-[0.04em]', TONE_TEXT[tone])}
+        className={cn('absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 whitespace-nowrap rounded-xl border-2 border-border bg-card px-3 py-1.5 text-h3 font-black uppercase tracking-[0.04em]', TONE_TEXT[tone], !reduce && 'animate-nod')}
       >
         {startLabel}
         <span className="absolute left-1/2 top-full size-3 -translate-x-1/2 -translate-y-[5px] rotate-45 border-b-2 border-r-2 border-border bg-card" />
       </span>
       {node}
-    </motion.div>
+    </div>
   );
 });
 
@@ -376,7 +378,7 @@ const ZIGZAG = [0, 44, 70, 44, 0, -44, -70, -44];
 
 /**
  * The learning path: the unit banner, then a zig-zag column of nodes. Tapping a node opens its popover (title,
- * "Nivelul 3 din 5", START); the current node bounces under its START bubble.
+ * "Nivelul 3 din 5", START); the current node's ring breathes under its START bubble.
  */
 export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i, n) => `Nivelul ${i} din ${n}`, labels = RO_PATH_LABELS, bannerClassName, header = 'banner', trail = false, pinnedTop = 0, className, ...props }: LearningPathProps) {
   const tone = unit.tone ?? 'brand';

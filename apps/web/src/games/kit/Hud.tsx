@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
 import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
@@ -75,6 +75,38 @@ export interface HudProps {
   callout?: ReactNode;
 }
 
+/** The narrowest the level's name and bar may be beside the rest of the bar's line (11rem): any less is a stub. */
+const READABLE = 176;
+const SHORT_SCREEN = '(max-height: 520px) and (orientation: landscape)';
+
+/**
+ * Whether the bar's line leaves its progress too little room (D-178): the line's width less everything else on it (the
+ * leave key, Țup, the readings, the keys, and the gaps between them). Those keep their widths whichever way the line is
+ * laid out, so the answer never flips back and forth. Measured again when the line or any of them changes size; a
+ * phone on its side always keeps one line.
+ */
+function useCrowded(row: { current: HTMLDivElement | null }, hasProgress: boolean): boolean {
+  const [crowded, setCrowded] = useState(false);
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el || !hasProgress) { setCrowded(false); return; }
+    const measure = () => {
+      if (window.matchMedia?.(SHORT_SCREEN).matches) { setCrowded(false); return; }
+      // (each one's box as drawn: Țup is an SVG, which has no offsetWidth; one that is hidden measures 0 and takes no gap)
+      const others = [...el.children].filter((c) => !c.hasAttribute('data-hud-progress')).map((c) => c.getBoundingClientRect().width).filter((w) => w > 0);
+      const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+      const taken = others.reduce((sum, w) => sum + w, 0) + gap * others.length;
+      setCrowded(el.clientWidth - taken < READABLE);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    for (const c of el.children) ro.observe(c);
+    return () => ro.disconnect();
+  }, [row, hasProgress]);
+  return crowded;
+}
+
 /**
  * The bar over the board (redrawn in D-132; shared since D-143), in three parts on one line: leave; the level's name
  * with its goal's count on the same line and the bar under them; then Țup cheering, the readings as chips of one height
@@ -85,19 +117,21 @@ export interface HudProps {
  */
 export function Hud({ t, title, progress, detail, chips, hearts, best, muted, still, canPause, onPause, onExit, onToggleSound, pauseRef, buddy, extras, extrasLabel, callout }: HudProps) {
   const rewards = useContext(HudRewards);
-  // a phone held upright with two readings or more (a timer and a score): the level's name and its bar take a row of
-  // their own under the rest, as wide as the screen (D-178, owner's note: squeezed between the readings it was a stub)
-  const crowded = !!progress && chips.length >= 2;
+  // the level's name and its bar take a row of their own under the rest, as wide as the screen, whenever beside the
+  // leave key, the readings and the keys they would be left narrower than READABLE (D-178, owner's notes: squeezed
+  // between them it was a stub; first with a timer and a score, then on any phone). A phone on its side keeps one line.
+  const row = useRef<HTMLDivElement>(null);
+  const crowded = useCrowded(row, !!progress);
   return (
     // a phone on its side has no height to spare: the band stands at the end of the bar's own line there (D-153)
     // (one column that may be narrower than what is in it: the band's callout does not widen the bar past the screen)
     <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-2 px-3 pt-3 pb-2 sm:px-4 short:flex short:items-center short:gap-3 short:pt-2 short:pb-1', BIG_SCREEN)}>
-      <div className={cn('flex items-center gap-2 sm:gap-3 short:min-w-0 short:flex-1', crowded && 'max-sm:flex-wrap max-sm:gap-y-2.5 max-sm:short:flex-nowrap')}>
+      <div ref={row} className={cn('flex items-center gap-2 sm:gap-3 short:min-w-0 short:flex-1', crowded && 'flex-wrap gap-y-2.5 short:flex-nowrap')}>
         <Button variant="ghost" size="icon" aria-label={canPause ? t.hud.pause : t.hud.exit} onClick={canPause ? onPause : onExit}
           className="shrink-0 text-muted-foreground hover:text-heading [&_svg]:stroke-[3]">
           <X aria-hidden />
         </Button>
-        <div className={cn('min-w-0 flex-1', crowded && 'max-sm:order-last max-sm:basis-full max-sm:px-1 max-sm:short:order-none max-sm:short:basis-auto max-sm:short:px-0')}>
+        <div data-hud-progress="" className={cn('min-w-0 flex-1', crowded && 'order-last basis-full px-1 short:order-none short:basis-auto short:px-0')}>
           {progress ? (
             <ProgressBar value={progress.value} max={progress.max} size="md" aria-label={t.hud.progress}
               label={<span className="block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</span>}
@@ -122,7 +156,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           <Character who={buddy.who ?? 'tup'} size={48} pose={buddy.won ? 'celebrate' : 'idle'} react={buddy.cheers} motion={!still} shadow={false}
             className="-my-2 shrink-0 max-md:hidden" />
         )}
-        <div className={cn('flex shrink-0 items-center gap-1.5 sm:gap-2', crowded && 'max-sm:ml-auto max-sm:short:ml-0')}>
+        <div className={cn('flex shrink-0 items-center gap-1.5 sm:gap-2', crowded && 'ml-auto short:ml-0')}>
           {chips.map((c) => (
             <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel}>
               {c.icon}

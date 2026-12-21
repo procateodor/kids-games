@@ -92,7 +92,6 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
                 description={noVoice ? t(s.locale === 'en' ? 'settings.voiceUnavailable' : 'settings.voiceMissing') : undefined}
                 checked={s.voiceEnabled && !noVoice} onCheckedChange={(v) => s.set('voiceEnabled', v)} />
               {volume('voiceVolume', 'voice', t('settings.voiceVolume'), !s.voiceEnabled || noVoice)}
-              <Switch rowClassName={ROW} label={t('settings.speakDirections')} checked={s.speakDirections} onCheckedChange={(v) => s.set('speakDirections', v)} />
             </Group>
             {/* offline and updates (D-147; the bar's chip before): whether the games are saved on the device, and a key that
                 looks for a newer version now (the app also looks by itself every hour). A browser that cannot save

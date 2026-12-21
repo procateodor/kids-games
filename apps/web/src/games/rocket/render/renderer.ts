@@ -1,6 +1,6 @@
-import { rgb } from '../../kit/palette';
+import { BLACK, mixRGB, parseColor, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
-import { drawPowerToken } from '../../kit/token';
+import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, drawRingHalf, sway, tone, type Tone } from '../../kit/collectibles';
 import { BURR_R, RING_R, ROUND, START_X, STEP_MS, WORLD_H, burrY, guideY, powerLeft, powerOn } from '../engine/game';
 import type { Burr, GameConfig, GameState, Item, Pad, Ring, RocketEvent } from '../engine/types';
 import type { Palette } from './palette';
@@ -110,17 +110,31 @@ export class RocketRenderer {
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
     this.pal = palette;
+    this.sprites = new CollectibleSprites(collectiblePalette(palette, this.font));
+    this.pops = new CollectEffects(this.sprites);
+    this.rings = ringTones(palette);
   }
+
+  /**
+   * The fireflies as the app's stickers, drawn once per size (kit/collectibles.ts, D-179), and their pop when caught;
+   * the rings' tones in the same recipe (to fly through, flown through, missed).
+   */
+  private readonly sprites: CollectibleSprites;
+  private readonly pops: CollectEffects;
+  private rings: { open: Tone; done: Tone; missed: Tone };
 
   setPalette(p: Palette, font?: string) {
     this.pal = p;
     if (font && font !== this.font) { this.font = font; this.popSize = 0; }
+    this.sprites.setPalette(collectiblePalette(p, this.font));
+    this.rings = ringTones(p);
   }
 
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
+    this.pops.clear();
     this.shake = 0;
     this.cam = 0;
     this.lead = 0;
@@ -146,6 +160,7 @@ export class RocketRenderer {
     const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
+    this.sprites.setScale(this.dpr);
     this.layout();
   }
 
@@ -243,7 +258,8 @@ export class RocketRenderer {
     for (const e of events) {
       switch (e.type) {
         case 'firefly':
-          this.burst(e.x, e.y, pal.firefly, 7, 3, 0.09);
+          // the firefly pops where it was in the sky (D-179): in cells times the cell, drawn from the camera (see `draw`)
+          this.pops.spawn(e.x * cell, e.y * cell, cell * 0.26, 'firefly', 'plain', now, this.reducedMotion);
           this.popup(s.y, e.points, e.multiplier > 1 ? pal.goldShade : pal.text, now, e.multiplier > 2);
           break;
         case 'ring':
@@ -411,6 +427,14 @@ export class RocketRenderer {
       ctx.beginPath(); ctx.arc(this.sx(p.x), this.sy(p.y), Math.max(1, p.size * cell * (0.5 + k * 0.5)), 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    // the caught fireflies' pops, where they were in the sky
+    if (this.pops.active) {
+      ctx.save();
+      ctx.translate(-this.cam * cell, this.top);
+      this.pops.draw(ctx, now);
+      ctx.restore();
+    }
 
     this.drawPopups(now, this.sx(rx));
     ctx.restore();
@@ -587,19 +611,15 @@ export class RocketRenderer {
     ctx.fill();
   }
 
-  /** A ring, seen a little from the side: its far half is drawn before the rocket and its near half after. */
+  /** A ring, seen a little from the side: its far half is drawn before the rocket and its near half after (in the sticker recipe, D-179). */
   private drawRing(ring: Ring, near: boolean) {
-    const { ctx, pal, cell } = this;
+    const { ctx, cell } = this;
     const x = this.sx(ring.x);
     if (x < this.x0 - cell * 2 || x > this.x1 + cell * 2) return;
     ctx.save();
     if (ring.state < 0) ctx.globalAlpha = 0.6;
-    ctx.strokeStyle = ring.state > 0 ? pal.ringDone : ring.state < 0 ? pal.ringMissed : pal.ring;
-    ctx.lineWidth = Math.max(3, cell * 0.17);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.ellipse(x, this.sy(ring.y), cell * 0.34, cell * RING_R, 0, near ? -Math.PI / 2 : Math.PI / 2, near ? Math.PI / 2 : Math.PI * 1.5);
-    ctx.stroke();
+    const t = ring.state > 0 ? this.rings.done : ring.state < 0 ? this.rings.missed : this.rings.open;
+    drawRingHalf(ctx, x, this.sy(ring.y), cell * 0.34, cell * RING_R, near, t, Math.max(3, cell * 0.17));
     ctx.restore();
   }
 
@@ -607,24 +627,16 @@ export class RocketRenderer {
     const { ctx, pal, cell } = this;
     const x = this.sx(this.trail.x(it, this.share));
     if (x < this.x0 - cell || x > this.x1 + cell) return;
-    const beat = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
+    const still = this.reducedMotion;
     ctx.save();
-    ctx.translate(x, this.sy(this.trail.y(it, this.share)) + beat * cell * 0.04);
+    // a gentle bob and sway, the same for every game's things (kit/collectibles.ts, D-179)
+    ctx.translate(x, this.sy(this.trail.y(it, this.share)) + bob(now, it.id, still) * cell * 0.04);
     if (it.kind === 'power') {
-      if (!this.reducedMotion) ctx.rotate(beat * 0.12);
-      drawPowerToken(ctx, cell * 0.36, it.power!, pal.power[it.power!], pal.white, this.font);
+      ctx.rotate(sway(now, it.id, still) * 1.3);
+      this.sprites.drawToken(ctx, 0, 0, cell * 0.36, it.power!, pal.power[it.power!], pal.white);
     } else {
-      // a firefly: its glow, its wings (beating), its body
-      ctx.fillStyle = rgb(pal.glow, 0.24 + beat * 0.06);
-      ctx.beginPath(); ctx.arc(0, 0, cell * (0.34 + beat * 0.03), 0, TAU); ctx.fill();
-      const flap = this.reducedMotion ? 1 : 0.55 + 0.45 * Math.abs(Math.sin(now / 70 + it.id));
-      ctx.fillStyle = pal.wing;
-      ctx.beginPath();
-      ctx.ellipse(-cell * 0.1, -cell * 0.11, cell * 0.11, cell * 0.07 * flap, -0.5, 0, TAU);
-      ctx.ellipse(cell * 0.1, -cell * 0.11, cell * 0.11, cell * 0.07 * flap, 0.5, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = pal.firefly;
-      ctx.beginPath(); ctx.arc(0, 0, cell * 0.14, 0, TAU); ctx.fill();
+      ctx.rotate(sway(now, it.id, still));
+      drawGatherable(ctx, this.sprites, 'firefly', 'plain', 0, 0, cell * 0.26, now, it.id, still);
     }
     ctx.restore();
   }
@@ -804,4 +816,11 @@ export function drawRocket(ctx: CanvasRenderingContext2D, u: number, pal: Palett
   ctx.arc(-0.04 * u, -0.09 * u, 0.018 * u, 0, Math.PI * 2);
   ctx.moveTo(0.058 * u, -0.09 * u); ctx.arc(0.04 * u, -0.09 * u, 0.018 * u, 0, Math.PI * 2);
   ctx.fill();
+}
+
+/** The rings' tones (D-179): each colour the Rocket's palette gives a ring, with a darker edge and a light sheen. */
+function ringTones(p: Palette): { open: Tone; done: Tone; missed: Tone } {
+  const { orange, green } = p.hue;
+  const missed = parseColor(p.ringMissed) ?? p.ink;
+  return { open: tone(orange[500], orange[700]), done: tone(green[500], green[700]), missed: tone(missed, mixRGB(missed, BLACK, 0.25)) };
 }

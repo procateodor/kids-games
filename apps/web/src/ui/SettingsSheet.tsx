@@ -60,7 +60,6 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
             {s.voiceEnabled && !noVoice && (
               <Slider label={t('settings.voiceVolume')} iconStart="sound-off" iconEnd="voice" format={(v) => `${v}%`} value={pct(s.voiceVolume)} onChange={(v) => s.set('voiceVolume', v / 100)} onCommit={() => void audio.sample('voice')} />
             )}
-            <Switch label={t('settings.speakDirections')} helper={t('settings.speakDirectionsHelper')} checked={s.speakDirections} onChange={(v) => s.set('speakDirections', v)} />
           </SettingsSection>
           <SettingsSection id="set-hints" icon="hint" title={t('settings.groupHints')}>
             {/* on keeps the automatic behaviour (on at home, on request in classroom mode); off turns them off */}

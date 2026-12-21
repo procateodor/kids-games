@@ -4,3 +4,13 @@
 :global([data-sonner-toaster]) { z-index: 50; }
 :global([data-sonner-toaster] [data-sonner-toast]) { left: 0; right: 0; width: 100%; display: flex; justify-content: center; pointer-events: none; }
 :global([data-sonner-toaster][data-x-position='right'] [data-sonner-toast]) { justify-content: flex-end; }
+/* The notice's own motion (D-180): it slides in on a soft spring (a few pixels past its place and back) and leaves
+   quicker, easing in, so the way in feels alive and the way out gets out of the way. The same transforms sonner
+   already runs, only their timing; never while a finger drags it (sonner's swipe drops the transition then). With
+   motion off, global.css makes every transition instant. */
+:global([data-sonner-toast][data-mounted='true']:not([data-removed='true'], [data-swiping='true'])) {
+  transition: transform 420ms cubic-bezier(0.34, 1.32, 0.64, 1), opacity 240ms ease-out, height 400ms var(--ease-out), box-shadow 200ms;
+}
+:global([data-sonner-toast][data-removed='true'][data-front='true']:not([data-swiping='true'])) {
+  transition: transform 240ms cubic-bezier(0.4, 0, 1, 1), opacity 200ms ease-in, height 400ms var(--ease-out);
+}

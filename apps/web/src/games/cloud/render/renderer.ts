@@ -1,6 +1,6 @@
 import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
-import { drawPowerToken } from '../../kit/token';
+import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { GATE_LEN, NORI_R, SKY, STEP_MS, powerLeft, powerOn, openingAt } from '../engine/game';
 import type { CloudEvent, GameConfig, GameState, Gate, Item, Storm } from '../engine/types';
 import type { Palette } from './palette';
@@ -91,17 +91,25 @@ export class CloudRenderer {
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
     this.pal = palette;
+    this.sprites = new CollectibleSprites(collectiblePalette(palette, this.font));
+    this.pops = new CollectEffects(this.sprites);
   }
+
+  /** The raindrops as the app's stickers, drawn once per size (kit/collectibles.ts, D-179), and their pop when gathered. */
+  private readonly sprites: CollectibleSprites;
+  private readonly pops: CollectEffects;
 
   setPalette(p: Palette, font?: string) {
     this.pal = p;
     if (font && font !== this.font) { this.font = font; this.popSize = 0; }
+    this.sprites.setPalette(collectiblePalette(p, this.font));
   }
 
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
+    this.pops.clear();
     this.shake = 0;
     this.layout();
   }
@@ -124,6 +132,7 @@ export class CloudRenderer {
     const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
+    this.sprites.setScale(this.dpr);
     this.layout();
   }
 
@@ -217,7 +226,8 @@ export class CloudRenderer {
       switch (e.type) {
         case 'drop':
           this.bumpAt = now;
-          this.burst(e.x, e.y, e.golden ? pal.gold : pal.drop, e.golden ? 14 : 7, 3.2, 0.1);
+          // the drop pops where it was (D-179), kept from the camera as the sparks are
+          this.pops.spawn(this.sx(e.x), this.sy(e.y), cell * (e.golden ? 0.34 : 0.28), 'drop', e.golden ? 'golden' : 'plain', now, this.reducedMotion);
           this.popup(s.y, e.points, e.multiplier > 1 || e.golden ? pal.goldShade : pal.text, now, e.multiplier > 2 || e.golden);
           break;
         case 'power':
@@ -338,6 +348,7 @@ export class CloudRenderer {
     }
     ctx.globalAlpha = 1;
 
+    this.pops.draw(ctx, now);
     this.drawPopups(now, this.sx(this.cam));
     ctx.restore();
 
@@ -485,15 +496,18 @@ export class CloudRenderer {
     const { ctx, pal, cell } = this;
     const x = this.sx(this.trail.x(it, this.share));
     if (x < this.x0 - cell || x > this.x1 + cell) return;
-    const bob = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
+    const still = this.reducedMotion;
     ctx.save();
-    ctx.translate(x, this.sy(this.trail.y(it, this.share)) + bob * cell * 0.05);
+    // a gentle bob and sway, the same for every game's things (kit/collectibles.ts, D-179)
+    ctx.translate(x, this.sy(this.trail.y(it, this.share)) + bob(now, it.id, still) * cell * 0.05);
     if (it.kind === 'power') {
-      if (!this.reducedMotion) ctx.rotate(bob * 0.12);
-      drawPowerToken(ctx, cell * 0.36, it.power!, pal.power[it.power!], pal.mark, this.font);
+      ctx.rotate(sway(now, it.id, still) * 1.3);
+      // the sign white in both themes (D-179)
+      this.sprites.drawToken(ctx, 0, 0, cell * 0.36, it.power!, pal.power[it.power!], '#ffffff');
     } else {
+      ctx.rotate(sway(now, it.id, still));
       const golden = it.kind === 'golden';
-      drawDrop(ctx, cell * (golden ? 0.34 : 0.28), golden ? pal.gold : pal.drop, golden ? pal.mark : pal.dropLight);
+      drawGatherable(ctx, this.sprites, 'drop', golden ? 'golden' : 'plain', 0, 0, cell * (golden ? 0.34 : 0.28), now, it.id, still);
     }
     ctx.restore();
   }
@@ -559,17 +573,4 @@ export class CloudRenderer {
     ctx.globalAlpha = 1;
     ctx.restore();
   }
-}
-
-/** A raindrop: a point up, a round belly, and a glint. `r` is about its half-height. */
-function drawDrop(ctx: CanvasRenderingContext2D, r: number, body: string, glint: string) {
-  ctx.fillStyle = body;
-  ctx.beginPath();
-  ctx.moveTo(0, -r * 1.15);
-  ctx.bezierCurveTo(r * 0.3, -r * 0.5, r * 0.85, -r * 0.1, r * 0.85, r * 0.35);
-  ctx.arc(0, r * 0.35, r * 0.85, 0, Math.PI);
-  ctx.bezierCurveTo(-r * 0.85, -r * 0.1, -r * 0.3, -r * 0.5, 0, -r * 1.15);
-  ctx.fill();
-  ctx.fillStyle = glint;
-  ctx.beginPath(); ctx.ellipse(-r * 0.32, r * 0.3, r * 0.16, r * 0.28, 0.4, 0, TAU); ctx.fill();
 }

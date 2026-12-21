@@ -1,5 +1,6 @@
 import { NO_BLEED, type Bleed } from '../../kit/run';
-import { DX, DY, type GameConfig, type GameState, type Item, type PowerKind, type SnakeEvent } from '../engine/types';
+import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, drawGlints, sway } from '../../kit/collectibles';
+import { DX, DY, type GameConfig, type GameState, type Item, type SnakeEvent } from '../engine/types';
 import { mixRGB, rgb, type Palette } from './palette';
 
 /**
@@ -87,6 +88,12 @@ export class SnakeRenderer {
   private px = new Float32Array(64);
   private py = new Float32Array(64);
   private seed = 1;
+  /**
+   * The apples and gems as the app's stickers, drawn once per size (kit/collectibles.ts, D-179), and their pop when
+   * eaten. The power-ups are the shared round token now, as on every other board.
+   */
+  private readonly sprites: CollectibleSprites;
+  private readonly pops: CollectEffects;
 
   constructor(private readonly canvas: HTMLCanvasElement, palette: Palette) {
     // `desynchronized` lets the browser show the canvas without waiting for the page's own compositing, where it can
@@ -95,12 +102,15 @@ export class SnakeRenderer {
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
     this.pal = palette;
+    this.sprites = new CollectibleSprites(collectiblePalette(palette, this.font));
+    this.pops = new CollectEffects(this.sprites);
     this.buildGradient();
   }
 
   setPalette(p: Palette, font?: string) {
     this.pal = p;
     if (font) this.font = font;
+    this.sprites.setPalette(collectiblePalette(p, this.font));
     this.buildGradient();
     this.layerDirty = true;
   }
@@ -112,6 +122,7 @@ export class SnakeRenderer {
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     for (const r of this.rings) r.on = false;
+    this.pops.clear();
     this.shake = 0;
     this.headAngleSet = false;
     this.layout();
@@ -136,6 +147,7 @@ export class SnakeRenderer {
     const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
+    this.sprites.setScale(this.dpr);
     this.layout();
     this.layerDirty = true;
   }
@@ -236,16 +248,15 @@ export class SnakeRenderer {
     for (const e of events) {
       switch (e.type) {
         case 'eat': {
+          // what is eaten pops where it was (D-179: its sparks and its ring are the kit's)
           const x = this.cx(e.cell); const y = this.cy(e.cell);
-          const color = e.item === 'golden' ? pal.gold : e.item === 'gem' ? pal.gem : pal.apple;
-          this.burst(x, y, color, e.item === 'apple' ? 10 : 18, e.item === 'apple' ? 3 : 4.5, 0.09, DX[s.dir]!, DY[s.dir]!);
-          this.ring(x, y, color, now, e.item === 'apple' ? 0.9 : 1.4);
+          this.pops.spawn(x, y, this.cell * 0.34, e.item === 'gem' ? 'gem' : 'apple', e.item === 'golden' ? 'golden' : 'plain', now, this.reducedMotion);
           this.popupByHead(e.cell, s.dir, e.points, `+${e.points}`, e.multiplier > 1 ? pal.goldDark : pal.text, now, e.multiplier > 2 || e.item !== 'apple');
           break;
         }
         case 'poison': {
           const x = this.cx(e.cell); const y = this.cy(e.cell);
-          this.burst(x, y, pal.poison, 16, 3.5, 0.09, DX[s.dir]!, DY[s.dir]!);
+          this.pops.spawn(x, y, this.cell * 0.34, 'apple', 'poison', now, this.reducedMotion);
           this.popupByHead(e.cell, s.dir, 0, e.points ? `${e.points}` : '-', pal.danger, now, true);
           this.hurtAt = now;
           this.shake = Math.max(this.shake, 4);
@@ -578,6 +589,8 @@ export class SnakeRenderer {
     this.drawPatrollers(s, a, now);
     this.drawSnake(s, prev, a, now, dt);
     if (s.status === 'lost' && s.cause !== 'time') this.drawCrash(s, now);
+    // what was just eaten pops over the head that ate it
+    this.pops.draw(this.ctx, now);
     this.drawEffects(now, dt);
   }
 
@@ -620,9 +633,10 @@ export class SnakeRenderer {
     const ctx = this.ctx;
     const pal = this.pal;
     const cell = this.cell;
+    const still = this.reducedMotion;
     const x = this.cx(it.cell);
-    const bob = this.reducedMotion ? 0 : Math.sin(now / 380 + it.id * 1.7) * cell * 0.04;
-    const y = this.cy(it.cell) + bob;
+    // a gentle bob and sway, the same for every game's things (kit/collectibles.ts, D-179)
+    const y = this.cy(it.cell) + bob(now, it.id, still) * cell * 0.04;
     let scale = this.popIn(it, now);
     // items about to go blink in their last two seconds
     if (it.expiresMs && it.kind !== 'poison') {
@@ -631,42 +645,26 @@ export class SnakeRenderer {
     }
     ctx.save();
     ctx.translate(x, y);
-    if (it.kind === 'power' && !this.reducedMotion) {
+    if (it.kind === 'power' && !still) {
       scale *= 1 + Math.sin(now / 220) * 0.05;
       // it turns into place as it pops in, then rocks gently while it waits
       ctx.rotate((1 - Math.min(1, scale)) * -1.4 + Math.sin(now / 520 + it.id) * 0.07);
     }
-    if (it.kind === 'apple' && !this.reducedMotion) ctx.rotate(Math.sin(now / 460 + it.id * 2.3) * 0.06);
+    // a poison apple wobbles, cross; the others sway
+    if (it.kind === 'poison') ctx.rotate(still ? 0 : Math.sin(now / 160 + it.id) * 0.06);
+    else if (it.kind !== 'power') ctx.rotate(sway(now, it.id, still));
     ctx.scale(scale, scale);
+    const r = cell * 0.34;
     switch (it.kind) {
-      case 'apple': drawApple(ctx, cell, pal.apple, pal.appleDark, pal.leaf, pal.stem); break;
-      case 'golden': {
-        if (!this.reducedMotion) {
-          ctx.save();
-          ctx.rotate(now / 900);
-          ctx.fillStyle = pal.gold;
-          ctx.globalAlpha *= 0.35;
-          for (let k = 0; k < 8; k++) {
-            ctx.rotate(TAU / 8);
-            ctx.beginPath(); ctx.moveTo(-cell * 0.06, 0); ctx.lineTo(0, -cell * 0.62); ctx.lineTo(cell * 0.06, 0); ctx.fill();
-          }
-          ctx.restore();
-        }
-        drawApple(ctx, cell, pal.gold, pal.goldDark, pal.leaf, pal.stem);
+      case 'apple': drawGatherable(ctx, this.sprites, 'apple', 'plain', 0, 0, r, now, it.id, still); break;
+      case 'golden': drawGatherable(ctx, this.sprites, 'apple', 'golden', 0, 0, r, now, it.id, still); break;
+      case 'poison': drawGatherable(ctx, this.sprites, 'apple', 'poison', 0, 0, r, now, it.id, still); break;
+      case 'gem':
+        drawGatherable(ctx, this.sprites, 'gem', 'plain', 0, 0, r, now, it.id, still, it.seq ?? 0);
+        drawGlints(ctx, 0, 0, r, now, it.id, still, this.sprites.palette.glint);
         break;
-      }
-      case 'poison': {
-        const wob = this.reducedMotion ? 0 : Math.sin(now / 160 + it.id) * 0.06;
-        ctx.rotate(wob);
-        drawApple(ctx, cell, pal.poison, pal.poisonDark, pal.poisonDark, pal.stem);
-        ctx.fillStyle = pal.poisonDark;
-        for (const [dx, dy, rr] of [[-0.12, 0.08, 0.06], [0.1, 0.12, 0.045], [0.02, -0.06, 0.04]] as const) {
-          ctx.beginPath(); ctx.arc(dx * cell, dy * cell, rr * cell, 0, TAU); ctx.fill();
-        }
-        break;
-      }
-      case 'gem': drawGem(ctx, cell, pal, it.seq, this.font, now, this.reducedMotion); break;
-      case 'power': drawPower(ctx, cell, it.power!, pal, this.font); break;
+      // the shared round token (kit/token.ts), its sign white
+      case 'power': this.sprites.drawToken(ctx, 0, 0, cell * 0.4, it.power!, pal.power[it.power!], '#ffffff'); break;
     }
     ctx.restore();
     ctx.globalAlpha = 1;
@@ -1003,121 +1001,4 @@ const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2,
 /** Adds one wall block to the current path (its free corners rounded); the caller fills the whole path at once. */
 function blockRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, bl: boolean, br: boolean, tl: boolean, tr: boolean) {
   g.roundRect(x, y, w, h, [tl ? r : 0, tr ? r : 0, br ? r : 0, bl ? r : 0]);
-}
-
-function drawApple(ctx: CanvasRenderingContext2D, cell: number, body: string, shade: string, leaf: string, stem: string) {
-  const r = cell * 0.34;
-  ctx.fillStyle = shade;
-  ctx.beginPath(); ctx.ellipse(0, r * 0.12, r * 1.02, r * 0.98, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = body;
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.36, 0, r * 0.66, r * 0.86, 0, 0, TAU);
-  ctx.ellipse(r * 0.36, 0, r * 0.66, r * 0.86, 0, 0, TAU);
-  ctx.fill();
-  ctx.strokeStyle = stem;
-  ctx.lineWidth = Math.max(1.5, cell * 0.06);
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(0, -r * 0.7); ctx.quadraticCurveTo(r * 0.05, -r * 1.05, r * 0.2, -r * 1.2); ctx.stroke();
-  ctx.fillStyle = leaf;
-  ctx.beginPath(); ctx.ellipse(r * 0.42, -r * 1.02, r * 0.34, r * 0.16, -0.5, 0, TAU); ctx.fill();
-}
-
-function drawGem(ctx: CanvasRenderingContext2D, cell: number, pal: Palette, seq: number | undefined, font: string, now: number, still: boolean) {
-  const r = cell * 0.38;
-  ctx.fillStyle = pal.gemDark;
-  ctx.beginPath();
-  ctx.moveTo(-r, -r * 0.25); ctx.lineTo(-r * 0.5, -r * 0.8); ctx.lineTo(r * 0.5, -r * 0.8); ctx.lineTo(r, -r * 0.25); ctx.lineTo(0, r * 0.95);
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle = pal.gem;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.82, -r * 0.25); ctx.lineTo(-r * 0.42, -r * 0.66); ctx.lineTo(r * 0.42, -r * 0.66); ctx.lineTo(r * 0.82, -r * 0.25); ctx.lineTo(0, r * 0.75);
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle = pal.gemLight;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.82, -r * 0.25); ctx.lineTo(-r * 0.42, -r * 0.66); ctx.lineTo(r * 0.42, -r * 0.66); ctx.lineTo(r * 0.82, -r * 0.25);
-  ctx.closePath(); ctx.fill();
-  if (seq) {
-    ctx.fillStyle = '#fff';
-    ctx.font = `900 ${Math.max(9, cell * 0.36)}px ${font}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(String(seq), 0, r * 0.05);
-  }
-  if (!still) {
-    const tw = (Math.sin(now / 300) + 1) / 2;
-    ctx.fillStyle = `rgb(255 255 255 / ${0.4 + tw * 0.6})`;
-    sparkle(ctx, r * 0.55, -r * 0.7, cell * 0.1 * (0.6 + tw * 0.6));
-  }
-}
-
-function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
-  ctx.beginPath();
-  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s); ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s);
-  ctx.fill();
-}
-
-function drawPower(ctx: CanvasRenderingContext2D, cell: number, kind: PowerKind, pal: Palette, font: string) {
-  const r = cell * 0.42;
-  ctx.fillStyle = 'rgb(0 0 0 / 0.18)';
-  ctx.beginPath(); ctx.roundRect(-r, -r + cell * 0.06, r * 2, r * 2, r * 0.45); ctx.fill();
-  ctx.fillStyle = pal.power[kind];
-  ctx.beginPath(); ctx.roundRect(-r, -r, r * 2, r * 2, r * 0.45); ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.strokeStyle = '#fff';
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  const u = cell * 0.1;
-  ctx.lineWidth = Math.max(1.5, u * 0.7);
-  switch (kind) {
-    case 'slow': { // a snail
-      ctx.beginPath(); ctx.arc(u * 0.4, -u * 0.3, u * 1.5, 0, TAU); ctx.stroke();
-      ctx.beginPath(); ctx.arc(u * 0.4, -u * 0.3, u * 0.6, 0, TAU); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-u * 2.2, u * 1.5); ctx.lineTo(u * 2.2, u * 1.5); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-u * 1.8, u * 1.5); ctx.lineTo(-u * 2.3, -u * 0.6); ctx.stroke();
-      break;
-    }
-    case 'ghost': {
-      ctx.beginPath();
-      ctx.moveTo(-u * 1.7, u * 2);
-      ctx.lineTo(-u * 1.7, -u * 0.2);
-      ctx.arc(0, -u * 0.2, u * 1.7, Math.PI, 0);
-      ctx.lineTo(u * 1.7, u * 2);
-      ctx.lineTo(u * 0.85, u * 1.3); ctx.lineTo(0, u * 2); ctx.lineTo(-u * 0.85, u * 1.3);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = pal.power.ghost;
-      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * u * 0.65, -u * 0.3, u * 0.38, 0, TAU); ctx.fill(); }
-      break;
-    }
-    case 'magnet': {
-      ctx.lineWidth = u * 1.1;
-      ctx.lineCap = 'butt';
-      ctx.beginPath(); ctx.moveTo(-u * 1.3, -u * 1.8); ctx.lineTo(-u * 1.3, u * 0.1); ctx.arc(0, u * 0.1, u * 1.3, Math.PI, 0, true); ctx.lineTo(u * 1.3, -u * 1.8); ctx.stroke();
-      ctx.strokeStyle = pal.power.magnet;
-      ctx.lineWidth = u * 0.35;
-      ctx.beginPath(); ctx.moveTo(-u * 1.9, -u * 1.1); ctx.lineTo(-u * 0.7, -u * 1.1); ctx.moveTo(u * 0.7, -u * 1.1); ctx.lineTo(u * 1.9, -u * 1.1); ctx.stroke();
-      break;
-    }
-    case 'shield': {
-      ctx.beginPath();
-      ctx.moveTo(0, -u * 2.1);
-      ctx.quadraticCurveTo(u * 1.2, -u * 1.3, u * 1.9, -u * 1.5);
-      ctx.quadraticCurveTo(u * 2, u * 1, 0, u * 2.2);
-      ctx.quadraticCurveTo(-u * 2, u * 1, -u * 1.9, -u * 1.5);
-      ctx.quadraticCurveTo(-u * 1.2, -u * 1.3, 0, -u * 2.1);
-      ctx.fill();
-      break;
-    }
-    case 'shrink': { // scissors
-      for (const sy of [-1, 1]) { ctx.beginPath(); ctx.arc(-u * 1.3, sy * u * 1, u * 0.7, 0, TAU); ctx.stroke(); }
-      ctx.beginPath(); ctx.moveTo(-u * 0.7, -u * 0.6); ctx.lineTo(u * 2, u * 1); ctx.moveTo(-u * 0.7, u * 0.6); ctx.lineTo(u * 2, -u * 1); ctx.stroke();
-      break;
-    }
-    case 'double': {
-      ctx.font = `900 ${cell * 0.42}px ${font}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('x2', 0, cell * 0.02);
-      break;
-    }
-  }
 }

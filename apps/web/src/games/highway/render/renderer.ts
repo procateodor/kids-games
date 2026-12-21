@@ -1,6 +1,6 @@
 import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
-import { drawPowerToken } from '../../kit/token';
+import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { BLINK_AT, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
 import type { GameConfig, GameState, HighwayEvent, Item, Vehicle } from '../engine/types';
 import type { Palette } from './palette';
@@ -97,6 +97,9 @@ export class HighwayRenderer {
   private seed = 1;
   /** The camera's place along the road at this frame. */
   private cam = 0;
+  /** The carrots as the app's stickers, drawn once per size (kit/collectibles.ts, D-179), and their pop when gathered. */
+  private readonly sprites: CollectibleSprites;
+  private readonly pops: CollectEffects;
 
   constructor(private readonly canvas: HTMLCanvasElement, palette: Palette) {
     // `desynchronized`: the browser may show the canvas without waiting for the page's own compositing (a frame less
@@ -105,17 +108,21 @@ export class HighwayRenderer {
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
     this.pal = palette;
+    this.sprites = new CollectibleSprites(collectiblePalette(palette, this.font));
+    this.pops = new CollectEffects(this.sprites);
   }
 
   setPalette(p: Palette, font?: string) {
     this.pal = p;
     if (font && font !== this.font) { this.font = font; this.popSize = 0; }
+    this.sprites.setPalette(collectiblePalette(p, this.font));
   }
 
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
+    this.pops.clear();
     this.shake = 0;
     this.tilt = 0;
     this.layout();
@@ -139,6 +146,7 @@ export class HighwayRenderer {
     const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
+    this.sprites.setScale(this.dpr);
     this.layout();
   }
 
@@ -210,7 +218,9 @@ export class HighwayRenderer {
       switch (e.type) {
         case 'carrot':
           this.bumpAt = now;
-          this.burst(e.x, e.y, e.golden ? pal.gold : pal.carrot, e.golden ? 14 : 7, 3.2, 0.1);
+          // the carrot pops where it was (D-179), kept from the camera as the sparks are; in the box's own frame, the
+          // road being drawn a quarter turn round (see `draw`)
+          this.pops.spawn(this.sy(e.y), this.cssH - this.sx(e.x), cell * (e.golden ? 0.36 : 0.31), 'carrot', e.golden ? 'golden' : 'plain', now, this.reducedMotion);
           this.popup(e.points, e.multiplier > 1 || e.golden ? pal.goldShade : pal.text, now, e.multiplier > 2 || e.golden, s);
           break;
         case 'power':
@@ -336,6 +346,14 @@ export class HighwayRenderer {
     }
     ctx.globalAlpha = 1;
 
+    // the gathered carrots' pops, in the box's frame (the road's quarter turn undone), under the numbers
+    if (this.pops.active) {
+      ctx.save();
+      ctx.rotate(Math.PI / 2); ctx.translate(0, -this.cssH);
+      this.pops.draw(ctx, now);
+      ctx.restore();
+    }
+
     this.drawPopups(now);
     ctx.restore();
 
@@ -443,23 +461,20 @@ export class HighwayRenderer {
     const { ctx, pal, cell } = this;
     const x = this.sx(this.trail.x(it, this.share) - drift);
     if (x < this.u0 - cell || x > this.u1 + cell) return;
-    const bob = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
+    const still = this.reducedMotion;
     ctx.save();
-    ctx.translate(x, this.sy(this.trail.y(it, this.share)) + bob * cell * 0.03);
+    ctx.translate(x, this.sy(this.trail.y(it, this.share)));
     this.level();
+    // a gentle bob and sway, the same for every game's things (kit/collectibles.ts, D-179)
+    ctx.translate(0, bob(now, it.id, still) * cell * 0.035);
     if (it.kind === 'power') {
-      if (!this.reducedMotion) ctx.rotate(bob * 0.12);
-      drawPowerToken(ctx, cell * 0.33, it.power!, pal.power[it.power!], pal.mark, this.font);
+      ctx.rotate(sway(now, it.id, still) * 1.3);
+      // the sign white in both themes (D-179)
+      this.sprites.drawToken(ctx, 0, 0, cell * 0.33, it.power!, pal.power[it.power!], '#ffffff');
     } else {
-      if (!this.reducedMotion) ctx.rotate(bob * 0.1);
+      ctx.rotate(sway(now, it.id, still));
       const golden = it.kind === 'golden';
-      drawCarrot(ctx, cell * (golden ? 0.36 : 0.31), golden ? pal.gold : pal.carrot, golden ? pal.goldShade : pal.carrotShade, pal.leaf);
-      if (golden) {
-        // a glint that turns
-        ctx.fillStyle = pal.mark;
-        ctx.rotate(this.reducedMotion ? 0 : now / 500);
-        spark(ctx, cell * 0.3, -cell * 0.1, cell * 0.09);
-      }
+      drawGatherable(ctx, this.sprites, 'carrot', golden ? 'golden' : 'plain', 0, 0, cell * (golden ? 0.36 : 0.31), now, it.id, still);
     }
     ctx.restore();
   }
@@ -621,45 +636,5 @@ function drawTruck(ctx: CanvasRenderingContext2D, L: number, wid: number, paint:
   ctx.fillStyle = pal.tail;
   ctx.beginPath();
   for (const side of [-1, 1]) ctx.roundRect(-L / 2 + wid * 0.03, side * wid * 0.32 - wid * 0.07, wid * 0.07, wid * 0.14, wid * 0.03);
-  ctx.fill();
-}
-
-/** A carrot, leaning: `r` is about its half-length. */
-function drawCarrot(ctx: CanvasRenderingContext2D, r: number, body: string, shade: string, leaf: string) {
-  ctx.save();
-  ctx.rotate(-0.6);
-  ctx.fillStyle = leaf;
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.3, -r * 0.82, r * 0.16, r * 0.36, -0.5, 0, TAU);
-  ctx.ellipse(0, -r * 0.95, r * 0.16, r * 0.4, 0, 0, TAU);
-  ctx.ellipse(r * 0.3, -r * 0.82, r * 0.16, r * 0.36, 0.5, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = body;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.46, -r * 0.42);
-  ctx.quadraticCurveTo(0, -r * 0.78, r * 0.46, -r * 0.42);
-  ctx.quadraticCurveTo(r * 0.36, r * 0.45, r * 0.1, r * 0.98);
-  ctx.quadraticCurveTo(0, r * 1.1, -r * 0.1, r * 0.98);
-  ctx.quadraticCurveTo(-r * 0.36, r * 0.45, -r * 0.46, -r * 0.42);
-  ctx.fill();
-  ctx.strokeStyle = shade;
-  ctx.lineWidth = Math.max(1.2, r * 0.11);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.3, -r * 0.1); ctx.lineTo(-r * 0.04, -r * 0.1);
-  ctx.moveTo(r * 0.02, r * 0.32); ctx.lineTo(r * 0.24, r * 0.32);
-  ctx.stroke();
-  ctx.restore();
-}
-
-/** A four-point glint. */
-function spark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU;
-    const d = i % 2 ? r * 0.38 : r;
-    ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-  }
-  ctx.closePath();
   ctx.fill();
 }

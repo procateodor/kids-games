@@ -173,7 +173,11 @@ function BackToTop({ label, still }: { label: string; still: boolean }) {
     return () => window.removeEventListener('scroll', read);
   }, []);
   return (
-    <div className={cn('sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 justify-self-end transition-opacity duration-200 max-lg:short:bottom-6 lg:bottom-6', shown ? 'opacity-100' : 'pointer-events-none opacity-0')}>
+    // it comes up with a small spring as it appears and sinks away as it goes (D-180), by transform and opacity only,
+    // and holds still once it is there
+    <div className={cn('sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 justify-self-end transition-[opacity,translate,scale] duration-200 max-lg:short:bottom-6 lg:bottom-6',
+      still ? 'transition-none' : shown ? 'duration-300 ease-(--ease-spring)' : 'ease-out',
+      shown ? 'opacity-100' : 'pointer-events-none translate-y-3 scale-90 opacity-0')}>
       <Button variant="quiet" size="icon" aria-label={label} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true}
         onClick={() => window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })}>
         <ArrowUp aria-hidden />
@@ -309,11 +313,12 @@ const between = (a: [number, number, number], b: [number, number, number], k: nu
   `rgb(${a.map((v, i) => Math.round(v + (b[i]! - v) * k)).join(', ')})`;
 
 /**
- * The phone's status bar (D-172, D-176): the banner's colour while it is pinned on a phone or a tablet, the page's own
- * background otherwise (above the first unit, and once the banner scrolls away past the last: there its colour still
- * crossed the screen's top, and Safari took it). Carried by the browser's theme colour (Chrome) and by a strip fixed
- * at the very top (Safari 26 and up, which ignores the theme colour, takes its colour from such an element and keeps
- * a colour until a new element is there: the strip is always there on a phone, and a new one for every colour).
+ * The phone's status bar (D-172, D-176, D-178): the banner's colour while it is pinned on a phone or a tablet; otherwise
+ * the page's own, see-through as on every other page (the owner: a strip always there made a solid bar of the page's
+ * colour, where the other pages let their content show under the clock). Carried by the browser's theme colour
+ * (Chrome) and by a strip fixed at the very top while pinned (Safari 26 and up, which ignores the theme colour, takes
+ * its colour from such an element and keeps a colour until a new element is there: a new strip for every colour).
+ * The clock's and the signal's colour is not ours: Safari draws them black or white from the colour's brightness.
  *
  * In step with the banner (owner's note: the status bar appeared at once while the banner grew): pinning and unpinning
  * blend the colour from one to the other over the banner's own 200 ms and easing, from the same frame, a new strip
@@ -328,8 +333,10 @@ function useStatusTint(pinned: boolean, banner: { current: HTMLElement | null },
   const paint = (colour: string | null) => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (colour === null) {
+      // no strip: the status bar is the page's own, see-through as on every other page
       strip.current?.remove();
       strip.current = null;
+      if (meta) meta.content = pageColour();
     } else {
       const el = document.createElement('div');
       el.setAttribute('aria-hidden', 'true');
@@ -348,14 +355,16 @@ function useStatusTint(pinned: boolean, banner: { current: HTMLElement | null },
     wasPinned.current = pinned;
     if (!phone) { paint(null); return; }
     const header = banner.current?.querySelector<HTMLElement>('[data-slot="unit-banner"]');
-    const target = pinned && header ? getComputedStyle(header).backgroundColor : pageColour();
-    const from = shown.current ? rgbOf(shown.current) : null;
+    // pinned: the banner's colour; not pinned: no strip at all, the blend out ends on the page's own colour and goes
+    const pinnedColour = pinned && header ? getComputedStyle(header).backgroundColor : null;
+    const target = pinnedColour ?? pageColour();
+    const from = rgbOf(shown.current ?? pageColour());
     const to = rgbOf(target);
     if (still || !flip || !from || !to) {
-      paint(target);
+      paint(pinnedColour);
       // on the first render the page has not yet taken the library's ground (useLibraryPage sets it in an effect that
-      // runs after this one): the page's colour is read again a frame later
-      if (!pinned) { const again = requestAnimationFrame(() => { if (!wasPinned.current) paint(pageColour()); }); return () => cancelAnimationFrame(again); }
+      // runs after this one): the theme colour is set again a frame later
+      if (!pinned) { const again = requestAnimationFrame(() => { if (!wasPinned.current) paint(null); }); return () => cancelAnimationFrame(again); }
       return;
     }
     // the blend starts on this frame, the one whose render changed the banner's classes and so starts its growth
@@ -363,7 +372,7 @@ function useStatusTint(pinned: boolean, banner: { current: HTMLElement | null },
     let frame = 0;
     const step = (now: number) => {
       const k = Math.min(1, Math.max(0, (now - start) / 200));
-      paint(k >= 1 ? target : between(from, to, easeOut(k)));
+      paint(k >= 1 ? pinnedColour : between(from, to, easeOut(k)));
       if (k < 1) frame = requestAnimationFrame(step);
     };
     step(start);

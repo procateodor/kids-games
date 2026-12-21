@@ -12,3 +12,4 @@ export * from './lesson';
 export * from './path';
 export * from './league';
 export * from './reward-dialog';
+export * from './fly';

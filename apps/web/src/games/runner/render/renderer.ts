@@ -1,4 +1,4 @@
-import { drawPowerToken } from '../../kit/token';
+import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { APEX, BOUGH_Y, ITEM_Y, STEP_MS, hogX, powerLeft, powerOn, safe } from '../engine/game';
 import type { Fruit, GameConfig, GameState, Item, Obstacle, RunnerEvent } from '../engine/types';
@@ -118,11 +118,21 @@ export class RunnerRenderer {
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
     this.pal = palette;
+    this.sprites = new CollectibleSprites(collectiblePalette(palette, this.font));
+    this.pops = new CollectEffects(this.sprites);
   }
+
+  /**
+   * The things to gather as the app's stickers, drawn once per size (kit/collectibles.ts, D-179), and their pop when
+   * gathered. The acorn is the kit's, the same as the Hills' (one acorn across the games).
+   */
+  private readonly sprites: CollectibleSprites;
+  private readonly pops: CollectEffects;
 
   setPalette(p: Palette, font?: string) {
     this.pal = p;
     if (font && font !== this.font) { this.font = font; this.popSize = 0; }
+    this.sprites.setPalette(collectiblePalette(p, this.font));
   }
 
   /** Who runs. */
@@ -133,6 +143,7 @@ export class RunnerRenderer {
     this.fruit = cfg.fruit;
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
+    this.pops.clear();
     this.shake = 0;
     this.cam = this.lastCam = 0;
   }
@@ -154,6 +165,7 @@ export class RunnerRenderer {
     const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
+    this.sprites.setScale(this.dpr);
     const pad = 3;
     this.top = pad;
     this.bottom = this.cssH - pad - 4;
@@ -236,7 +248,9 @@ export class RunnerRenderer {
         case 'item': {
           const x = this.laneX(e.x);
           const y = this.sy(e.z) - this.up(e.y);
-          this.burst(x, y, e.golden ? pal.gold : this.fruitColor(), e.golden ? 14 : 7, 3, 0.09);
+          // it pops where it was (D-179), at its size there (a thing along the jump's arc is drawn a little larger)
+          const k = 1 + Math.max(0, e.y - ITEM_Y) * 0.12;
+          this.pops.spawn(x, y, this.cell * (e.golden ? 0.19 : 0.16) * k, this.fruit, e.golden ? 'golden' : 'plain', this.lastNow, still);
           this.popup(e.points, e.multiplier > 1 || e.golden ? pal.goldShade : pal.text, e.multiplier > 2 || e.golden, s);
           break;
         }
@@ -260,11 +274,6 @@ export class RunnerRenderer {
         default: break;
       }
     }
-  }
-
-  private fruitColor() {
-    const { pal } = this;
-    return this.fruit === 'carrot' ? pal.carrot : this.fruit === 'berry' ? pal.berry : pal.acorn;
   }
 
   /* ---------------- a frame ---------------- */
@@ -319,6 +328,7 @@ export class RunnerRenderer {
     this.drawRunner(s, across, height, duck, now);
     for (const o of s.obstacles) if (o.kind === 'bough' && o.z <= this.cam) this.drawBough(o);
     this.drawSparks(dt, passed);
+    this.pops.draw(ctx, now);
     this.drawPopups(now);
     ctx.restore();
 
@@ -612,33 +622,26 @@ export class RunnerRenderer {
     const x = this.laneX(mix(it.px, it.x, alpha));
     const h = mix(it.py, it.y, alpha);
     const lift = this.up(h);
-    const bob = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
+    const still = this.reducedMotion;
     if (lift > cell * 0.08) {
       ctx.fillStyle = pal.shadow;
       ctx.beginPath(); ctx.ellipse(x, gy + cell * 0.12, cell * 0.14, cell * 0.06, 0, 0, TAU); ctx.fill();
     }
     ctx.save();
-    ctx.translate(x, gy - lift + bob * cell * 0.03);
+    // a gentle bob and sway, the same for every game's things (kit/collectibles.ts, D-179)
+    ctx.translate(x, gy - lift + bob(now, it.id, still) * cell * 0.03);
     const k = 1 + Math.max(0, h - ITEM_Y) * 0.12;
     if (k !== 1) ctx.scale(k, k);
     if (it.kind === 'power') {
-      if (!this.reducedMotion) ctx.rotate(bob * 0.12);
+      ctx.rotate(sway(now, it.id, still) * 1.3);
       ctx.fillStyle = pal.frame;
       ctx.beginPath(); ctx.arc(0, cell * 0.04, cell * 0.3, 0, TAU); ctx.fill();
-      drawPowerToken(ctx, cell * 0.3, it.power!, pal.power[it.power!], pal.mark, this.font);
+      // the sign white in both themes (D-179)
+      this.sprites.drawToken(ctx, 0, 0, cell * 0.3, it.power!, pal.power[it.power!], '#ffffff');
     } else {
-      if (!this.reducedMotion) ctx.rotate(bob * 0.1);
+      ctx.rotate(sway(now, it.id, still));
       const golden = it.kind === 'golden';
-      const r = cell * (golden ? 0.19 : 0.16);
-      if (this.fruit === 'carrot') drawCarrot(ctx, r, golden ? pal.gold : pal.carrot, golden ? pal.goldShade : pal.carrotShade, pal.carrotTop);
-      else if (this.fruit === 'berry') drawBerry(ctx, r, golden ? pal.gold : pal.berry, golden ? pal.goldShade : pal.berrySeed, pal.berryTop);
-      else drawAcorn(ctx, r, golden ? pal.gold : pal.acorn, golden ? pal.goldShade : pal.acornShade, golden ? pal.goldShade : pal.acornCap);
-      if (golden) {
-        // a glint that turns
-        ctx.fillStyle = pal.mark;
-        ctx.rotate(this.reducedMotion ? 0 : now / 500);
-        spark(ctx, cell * 0.22, -cell * 0.08, cell * 0.08);
-      }
+      drawGatherable(ctx, this.sprites, this.fruit, golden ? 'golden' : 'plain', 0, 0, cell * (golden ? 0.19 : 0.16), now, it.id, still);
     }
     ctx.restore();
   }
@@ -786,80 +789,3 @@ const POWERS = ['shield', 'magnet', 'slow', 'double'] as const;
 
 /** A quick rise and fall over `t` from 0 to 1 (0 outside it): a squash or a stretch that comes and goes. */
 const pulse = (t: number) => (t > 0 && t < 1 ? Math.sin(t * Math.PI) * (1 - t) : 0);
-
-/* ---------- the things to gather (flat: a body, its marks, its top) ---------- */
-
-/** A carrot, leaning: `r` is about its half-length. */
-function drawCarrot(ctx: CanvasRenderingContext2D, r: number, body: string, shade: string, leaf: string) {
-  ctx.save();
-  ctx.rotate(-0.6);
-  ctx.fillStyle = leaf;
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.3, -r * 0.82, r * 0.16, r * 0.36, -0.5, 0, TAU);
-  ctx.ellipse(0, -r * 0.95, r * 0.16, r * 0.4, 0, 0, TAU);
-  ctx.ellipse(r * 0.3, -r * 0.82, r * 0.16, r * 0.36, 0.5, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = body;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.46, -r * 0.42);
-  ctx.quadraticCurveTo(0, -r * 0.78, r * 0.46, -r * 0.42);
-  ctx.quadraticCurveTo(r * 0.36, r * 0.45, r * 0.1, r * 0.98);
-  ctx.quadraticCurveTo(0, r * 1.1, -r * 0.1, r * 0.98);
-  ctx.quadraticCurveTo(-r * 0.36, r * 0.45, -r * 0.46, -r * 0.42);
-  ctx.fill();
-  ctx.strokeStyle = shade;
-  ctx.lineWidth = Math.max(1.2, r * 0.11);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.3, -r * 0.1); ctx.lineTo(-r * 0.04, -r * 0.1);
-  ctx.moveTo(r * 0.02, r * 0.32); ctx.lineTo(r * 0.24, r * 0.32);
-  ctx.stroke();
-  ctx.restore();
-}
-
-const SEEDS = [[-0.42, -0.12], [0.42, -0.12], [0, 0.2], [-0.24, 0.5], [0.24, 0.5]] as const;
-
-/** A wild strawberry: a red body with its seeds and a green crown. `r` is about its half-height. */
-function drawBerry(ctx: CanvasRenderingContext2D, r: number, body: string, seed: string, leaf: string) {
-  ctx.fillStyle = body;
-  ctx.beginPath();
-  ctx.moveTo(0, r * 1.05);
-  ctx.bezierCurveTo(-r * 0.5, r * 0.75, -r * 1.05, r * 0.1, -r * 0.92, -r * 0.42);
-  ctx.bezierCurveTo(-r * 0.8, -r * 0.9, -r * 0.2, -r * 0.9, 0, -r * 0.62);
-  ctx.bezierCurveTo(r * 0.2, -r * 0.9, r * 0.8, -r * 0.9, r * 0.92, -r * 0.42);
-  ctx.bezierCurveTo(r * 1.05, r * 0.1, r * 0.5, r * 0.75, 0, r * 1.05);
-  ctx.fill();
-  ctx.fillStyle = seed;
-  ctx.beginPath();
-  for (const [sx, sy] of SEEDS) { ctx.moveTo(sx * r + r * 0.07, sy * r); ctx.ellipse(sx * r, sy * r, r * 0.07, r * 0.11, 0, 0, TAU); }
-  ctx.fill();
-  ctx.fillStyle = leaf;
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.4, -r * 0.72, r * 0.42, r * 0.17, 0.35, 0, TAU);
-  ctx.ellipse(r * 0.4, -r * 0.72, r * 0.42, r * 0.17, -0.35, 0, TAU);
-  ctx.ellipse(0, -r * 0.9, r * 0.14, r * 0.3, 0, 0, TAU);
-  ctx.fill();
-}
-
-/** An acorn: a round nut, a darker side, its cap and its stalk. `r` is about its half-height. */
-function drawAcorn(ctx: CanvasRenderingContext2D, r: number, body: string, shade: string, cap: string) {
-  ctx.fillStyle = shade;
-  ctx.beginPath(); ctx.ellipse(r * 0.08, r * 0.2, r * 0.66, r * 0.8, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = body;
-  ctx.beginPath(); ctx.ellipse(-r * 0.04, r * 0.14, r * 0.6, r * 0.76, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = cap;
-  ctx.beginPath(); ctx.ellipse(0, -r * 0.42, r * 0.8, r * 0.42, 0, Math.PI, TAU); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.roundRect(-r * 0.08, -r * 1.06, r * 0.16, r * 0.34, r * 0.08); ctx.fill();
-}
-
-/** A four-point glint. */
-function spark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU;
-    const d = i % 2 ? r * 0.38 : r;
-    ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-  }
-  ctx.closePath();
-  ctx.fill();
-}

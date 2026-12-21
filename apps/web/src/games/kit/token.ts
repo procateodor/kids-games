@@ -1,14 +1,54 @@
+import { BLACK, WHITE, mixRGB, parseColor, rgb } from './palette';
+
 /**
  * A power-up as every board draws it (D-146: one drawing for the Highway, the Rocket and the Hills): a round token in
- * the power's colour with a plain white sign, at the origin, `r` pixels in radius.
+ * the power's colour with a plain white sign, at the origin, `r` pixels in radius. In the library's sticker recipe
+ * (D-179), as the collectibles are: a border in `white` (lifted towards white), the token again in a darker edge as its lip, its face, a light
+ * sheen along its upper left, and the sign with a lip of its own so it reads on the light faces (the gold ×2).
+ * `ghost` and `shrink` are Snake's signs, there for when its board uses these tokens too.
  */
-export type TokenSign = 'shield' | 'magnet' | 'slow' | 'double';
+export type TokenSign = 'shield' | 'magnet' | 'slow' | 'double' | 'ghost' | 'shrink';
+
+const TAU = Math.PI * 2;
+
+/** The edge and light tones of each token colour, worked out once per colour (no allocation in a frame after that). */
+const tones = new Map<string, { edge: string; light: string }>();
+function tonesOf(color: string) {
+  let t = tones.get(color);
+  if (!t) {
+    const c = parseColor(color) ?? [128, 128, 128];
+    t = { edge: rgb(mixRGB(c, BLACK, 0.3)), light: rgb(mixRGB(c, WHITE, 0.38)) };
+    if (tones.size > 64) tones.clear();
+    tones.set(color, t);
+  }
+  return t;
+}
 
 export function drawPowerToken(ctx: CanvasRenderingContext2D, r: number, sign: TokenSign, color: string, white: string, font: string) {
+  const { edge, light } = tonesOf(color);
+  const lip = Math.max(1, r * 0.14);
+  // (no white border round it: the owner did not like it on the collectibles, D-179; the lip carries the sticker look)
+  ctx.fillStyle = edge;
+  ctx.beginPath(); ctx.arc(0, lip, r, 0, TAU); ctx.fill();
   ctx.fillStyle = color;
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = white;
-  ctx.strokeStyle = white;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = light;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1, r * 0.12);
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.78, Math.PI * 1.08, Math.PI * 1.42); ctx.stroke();
+  // the sign: once in the edge colour a little lower, then in white
+  const drop = Math.max(0.75, r * 0.07);
+  ctx.save();
+  ctx.translate(0, drop);
+  drawSign(ctx, r, sign, edge, color, font);
+  ctx.restore();
+  drawSign(ctx, r, sign, white, color, font);
+}
+
+/** A token's sign in `ink` (`face` is the token's own colour, for the holes in the ghost's face). */
+function drawSign(ctx: CanvasRenderingContext2D, r: number, sign: TokenSign, ink: string, face: string, font: string) {
+  ctx.fillStyle = ink;
+  ctx.strokeStyle = ink;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(2, r * 0.2);
@@ -34,7 +74,7 @@ export function drawPowerToken(ctx: CanvasRenderingContext2D, r: number, sign: T
       break;
     case 'slow':
       // a clock
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, TAU); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, -r * 0.26); ctx.lineTo(0, 0); ctx.lineTo(r * 0.2, r * 0.1); ctx.stroke();
       break;
     case 'double':
@@ -43,5 +83,26 @@ export function drawPowerToken(ctx: CanvasRenderingContext2D, r: number, sign: T
       ctx.textBaseline = 'middle';
       ctx.fillText('×2', 0, r * 0.06);
       break;
+    case 'ghost': {
+      const u = r * 0.24;
+      ctx.beginPath();
+      ctx.moveTo(-u * 1.7, u * 2);
+      ctx.lineTo(-u * 1.7, -u * 0.2);
+      ctx.arc(0, -u * 0.2, u * 1.7, Math.PI, 0);
+      ctx.lineTo(u * 1.7, u * 2);
+      ctx.lineTo(u * 0.85, u * 1.3); ctx.lineTo(0, u * 2); ctx.lineTo(-u * 0.85, u * 1.3);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = face;
+      ctx.beginPath(); ctx.arc(-u * 0.65, -u * 0.3, u * 0.38, 0, TAU); ctx.moveTo(u * 1.03, -u * 0.3); ctx.arc(u * 0.65, -u * 0.3, u * 0.38, 0, TAU); ctx.fill();
+      break;
+    }
+    case 'shrink': {
+      // scissors
+      const u = r * 0.24;
+      ctx.lineWidth = Math.max(1.5, u * 0.7);
+      ctx.beginPath(); ctx.arc(-u * 1.3, -u, u * 0.7, 0, TAU); ctx.moveTo(-u * 0.6, u); ctx.arc(-u * 1.3, u, u * 0.7, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-u * 0.7, -u * 0.6); ctx.lineTo(u * 2, u * 1); ctx.moveTo(-u * 0.7, u * 0.6); ctx.lineTo(u * 2, -u * 1); ctx.stroke();
+      break;
+    }
   }
 }

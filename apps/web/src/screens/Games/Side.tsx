@@ -5,8 +5,9 @@ import { QUEST_ICON } from './QuestIcons';
 import {
   AchievementTile, BoltIcon, Button, ChestArt, FlameIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
   PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
-  formatCount,
+  flyTo, formatCount,
 } from '@poiana/ui';
+import { useReducedMotionConfig } from 'motion/react';
 import type { Locale } from '@poiana/shared';
 import {
   LEAGUE_TIERS, gamificationActions, gamificationStrings, selectAchievements, selectDailyGoal, selectGems, selectHearts, selectLeague,
@@ -95,8 +96,9 @@ function StatMenu({ label, pill, tone, children }: { label: string; pill: ReactN
       <PopoverTrigger aria-label={label}
         onPointerEnter={(e) => { if (mouse(e)) later(true, 120); }}
         onPointerLeave={(e) => { if (mouse(e)) later(false, 220); }}
-        className="grid min-h-11 place-items-center rounded-xl px-1.5 outline-offset-2 transition-colors hover:bg-muted data-[state=open]:bg-muted min-[360px]:px-2">
-        {pill}
+        className="group/stat grid min-h-11 place-items-center rounded-xl px-1.5 outline-offset-2 transition-colors hover:bg-muted data-[state=open]:bg-muted min-[360px]:px-2">
+        {/* a counter is a key: it sinks a little under the finger and springs back (D-180); the key's own box stays put */}
+        <span className="grid place-items-center transition-[scale] duration-150 ease-(--ease-spring) group-active/stat:scale-92 group-active/stat:duration-75 motion-reduce:transition-none">{pill}</span>
       </PopoverTrigger>
       <PopoverContent arrowClassName={CARD_TONE[tone].arrow} align="end" collisionPadding={12} className="w-[22rem] max-w-[calc(100vw-1.5rem)] border-0 p-0"
         onPointerEnter={(e) => { if (mouse(e)) window.clearTimeout(timer.current); }}
@@ -429,24 +431,39 @@ export function QuestList({ data, now, locale, s }: Part) {
   const g = gamificationStrings[locale];
   const quests = selectQuests(data, now);
   const { claimQuest } = gamificationActions();
+  // (the app's own motion setting, through the MotionConfig the providers set, as well as the system's)
+  const reduce = !!useReducedMotionConfig();
   // the chest a claim opens: its gems stay while the dialog closes
-  const [chest, setChest] = useState({ open: false, gems: 0 });
+  const [chest, setChest] = useState({ open: false, gems: 0, id: '' });
   const claim = (id: string) => {
     const r = claimQuest(id);
-    if (r.ok) setChest({ open: true, gems: r.gems ?? 0 });
+    if (r.ok) setChest({ open: true, gems: r.gems ?? 0, id });
+  };
+  // as the dialog closes, the gems come out of the quest's chest and fly to the gem counter (D-180), which the dialog
+  // hid while it counted up: the child sees where they went. The counter in view (the laptop's column, or the phone's
+  // band when it is on screen); nothing flies when it has scrolled away or motion is off.
+  const list = useRef<HTMLDivElement>(null);
+  const stopFlight = useRef<() => void>(() => {});
+  useEffect(() => () => stopFlight.current(), []);
+  const flyGems = (id: string) => {
+    const from = list.current?.querySelector(`[data-quest="${CSS.escape(id)}"] [data-slot=goal-bar] > :last-child`);
+    const to = [...document.querySelectorAll('[data-slot=stat-pill][data-kind=gems]')].find((el) => el.getBoundingClientRect().width > 0);
+    stopFlight.current();
+    if (from && to) stopFlight.current = flyTo(from, to, { reduce });
   };
   const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
   return (
     <div className="grid gap-3">
       <p className="text-small font-bold text-muted-foreground">{s.quests.resets(until(midnight.getTime(), now, locale))}</p>
       {/* the quests as rows, a line between them (Duolingo's) */}
-      <div className="grid divide-y-2 divide-border">
+      <div ref={list} className="grid divide-y-2 divide-border">
       {quests.map((q) => {
         // time is counted in minutes on the bar, as the title says
         const scale = q.kind === 'playMs' ? MIN : 1;
         return (
           <DailyQuestCard
             key={q.id}
+            data-quest={q.id}
             icon={QUEST_ICON[q.kind]}
             title={g.quest[q.kind](q.target)}
             value={Math.floor(Math.min(q.progress, q.target) / scale)}
@@ -461,7 +478,7 @@ export function QuestList({ data, now, locale, s }: Part) {
       </div>
       <RewardDialog
         open={chest.open}
-        onOpenChange={(open) => setChest((c) => ({ ...c, open }))}
+        onOpenChange={(open) => { if (!open && chest.open) flyGems(chest.id); setChest((c) => ({ ...c, open })); }}
         title={s.chest.title}
         description={s.chest.got(chest.gems)}
         rewards={[{ icon: <GemIcon aria-hidden />, amount: `+${chest.gems}`, label: s.chest.gems }]}

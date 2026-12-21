@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useReducedMotionConfig, useTransform } from 'motion/react';
 import { Check, Lock } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -117,7 +117,8 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
         </div>
       </div>
       {status === 'ready' && onClaim && (
-        <Button variant="gold" block onClick={onClaim}>{claimLabel}</Button>
+        // the key comes up as the quest is done (D-180): the bar's light crosses it and the key rises under it
+        <Button variant="gold" block onClick={onClaim} className="motion-safe:animate-rise">{claimLabel}</Button>
       )}
       {status === 'claimed' && (
         <p className="inline-flex items-center gap-1.5 text-small font-extrabold text-success-text [&_svg]:size-4 [&_svg]:stroke-[3]">
@@ -159,26 +160,72 @@ const GOAL_INK = {
  * for screen readers.
  */
 export function GoalBar({ value, max, label, tone = 'gold', end, size = 'md', className }: GoalBarProps) {
+  // the app's motion setting (an app's MotionConfig) as well as the system's
+  const reduce = !!useReducedMotionConfig();
   const v = Math.max(0, Math.min(value, max));
   const pct = max > 0 ? (v / max) * 100 : 0;
   const md = size === 'md';
+  // the count rolls with the fill (D-180): from where it was to the new value over the fill's own glide; still on first
+  // paint and with motion off
+  const count = useMotionValue(v);
+  // (the fill's own 500 ms and curve, `GLIDE`; rounded down going up, so the last number comes as the fill arrives,
+  // not while it still has ground to cover: rounded to the nearest, „20 / 20” showed with the fill at two thirds)
+  const target = React.useRef(v);
+  target.current = v;
+  const rounded = useTransform(count, (n) => (n <= target.current ? Math.floor(n + 1e-6) : Math.ceil(n - 1e-6)));
+  React.useEffect(() => {
+    if (reduce) { count.set(v); return; }
+    const c = animate(count, v, { duration: 0.5, ease: [0.22, 1, 0.36, 1] });
+    return () => c.stop();
+  }, [v, reduce, count]);
+  // a bar that fills while it is shown (a quest made ready, today's goal met) has a band of light cross it once; the
+  // chest at its end stays still (product owner: no wiggle on the chest)
+  const full = max > 0 && v >= max;
+  const [wasFull, setWasFull] = React.useState(full);
+  const [sweeps, setSweeps] = React.useState(0);
+  if (wasFull !== full) {
+    setWasFull(full);
+    if (full) setSweeps((n) => n + 1);
+  }
+  // (one box: the count sits in a grid cell, where loose text would make cells of its own)
+  const shown = <span><motion.span>{rounded}</motion.span> / {max}</span>;
   return (
     <div data-slot="goal-bar" className={cn('flex min-w-0 items-center gap-0.5', className)}>
-      {/* the track is a container, so the count inside the fill can be as wide as the track whatever the fill's own width */}
+      {/* the track is a container, so the count inside the fill can be as wide as the track whatever the fill's own width;
+          `isolate` keeps the rounded clip on the sliding fill in WebKit */}
       <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={v} aria-valuetext={`${v} / ${max}`} aria-label={label}
-        className={cn('relative min-w-0 flex-1 overflow-hidden rounded-l-full bg-track [container-type:inline-size]', md ? 'h-5' : 'h-3')}>
-        {md && <span aria-hidden className="absolute inset-0 grid place-items-center text-caption font-black tabular-nums text-heading">{v} / {max}</span>}
-        <div className={cn('relative h-full overflow-hidden rounded-l-full transition-[width] duration-500 ease-out', GOAL_FILL[tone])} style={{ width: `${pct}%` }}>
-          {pct > 8 && <span aria-hidden className={cn('absolute left-2 right-1 rounded-full bg-white/35', md ? 'top-1 h-1.5' : 'top-0.5 h-1')} />}
+        className={cn('relative isolate min-w-0 flex-1 overflow-hidden rounded-l-full bg-track [container-type:inline-size]', md ? 'h-5' : 'h-3')}>
+        {md && <span aria-hidden className="absolute inset-0 grid place-items-center text-caption font-black tabular-nums text-heading">{shown}</span>}
+        {/* The fill glides (D-180): it is as wide as the track and slid to the left by what is still to do, so a change
+            moves it by `translate` alone (no width animated, nothing laid out again on each frame). What lies on it, the
+            stripe and the count, is slid back by the same share of the same width on the same timing, so it stays put
+            over the track while the fill's end passes under it. */}
+        <div className={cn('absolute inset-0 overflow-hidden', GOAL_FILL[tone], GLIDE)} style={{ translate: `${pct - 100}% 0` }}>
+          {/* the stripe: from 8 px in at the track's left to 4 px short of the fill's end, rounded at both ends (its
+              right end is the rounded clip that travels with the fill). Always there, hidden on a short fill, so its
+              slide never starts out of step with the fill's */}
+          <span aria-hidden className={cn('absolute left-0 right-1 overflow-hidden rounded-r-full', md ? 'top-1 h-1.5' : 'top-0.5 h-1', pct <= 8 && 'opacity-0')}>
+            <span className={cn('absolute inset-y-0 left-0 w-[100cqw]', GLIDE)} style={{ translate: `${100 - pct}% 0` }}>
+              <span className="absolute inset-y-0 left-2 right-0 rounded-l-full bg-white/35" />
+            </span>
+          </span>
           {/* the same count in the fill's deeper shade, lying on the fill and cut by it: each part of a digit takes the colour of what is
               under it. It comes after the stripe, so the stripe passes behind the digits, not over them (D-159) */}
-          {md && <span aria-hidden className={cn('absolute inset-y-0 left-0 grid w-[100cqw] place-items-center text-caption font-black tabular-nums', GOAL_INK[tone])}>{v} / {max}</span>}
+          {md && <span aria-hidden className={cn('absolute inset-y-0 left-0 grid w-[100cqw] place-items-center text-caption font-black tabular-nums', GOAL_INK[tone], GLIDE)}
+            style={{ translate: `${100 - pct}% 0` }}>{shown}</span>}
         </div>
+        {sweeps > 0 && !reduce && (
+          <span key={sweeps} aria-hidden className="pointer-events-none absolute inset-0 animate-sweep">
+            <span className="absolute inset-y-0 left-0 w-1/3 bg-linear-to-r from-transparent via-white/70 to-transparent dark:via-white/40" />
+          </span>
+        )}
       </div>
       {end && <span aria-hidden className="grid shrink-0 place-items-center">{end}</span>}
     </div>
   );
 }
+/** The goal bar's glide: half a second, easing out (the fill and what is slid back on it share it exactly). */
+const GLIDE = 'transition-[translate] duration-500 ease-(--ease-out) motion-reduce:transition-none';
 
 /* ---------- AchievementTile ---------- */
 

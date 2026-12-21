@@ -66,19 +66,21 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
       <StatsRow data={data} now={now} locale={locale}
         className="mx-auto min-h-16 max-w-6xl bg-background px-4 sm:justify-start sm:gap-4 sm:px-5 lg:hidden" />
       <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 max-lg:short:pb-12 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
-        <main className="grid min-w-0 content-start gap-8">{children}</main>
+        {/* the page's sections, then the column's cards, rise into place one after another as the page first appears
+            (D-180), once: a scroll or a new number never plays it again; with motion off they are simply there */}
+        <main className={cn('grid min-w-0 content-start gap-8', !still && 'rise-stagger')}>{children}</main>
         {/* from a laptop up the right column stays in view while the page scrolls (D-133, D-135): pinned by its top when
             it fits the screen, by its bottom when it is taller (it scrolls with the page until its last card is in view) */}
         {/* under the page on a tablet, its cards two by two (a card alone at the end takes the row), not stretched to 700 px
             each (D-176); a game's page has only today's goal there, so it keeps one column */}
         <aside ref={aside} style={{ top: stickyTop }}
-          className={cn('grid content-start gap-6 lg:sticky lg:self-start', !asideTop && 'md:max-lg:grid-cols-2 md:max-lg:[&>section:last-child:nth-of-type(odd)]:col-span-2')}>
+          className={cn('grid content-start gap-6 lg:sticky lg:self-start', !asideTop && 'md:max-lg:grid-cols-2 md:max-lg:[&>section:last-child:nth-of-type(odd)]:col-span-2', !still && 'rise-stagger')}>
           <StatsRow data={data} now={now} locale={locale} className="hidden lg:flex" />
           {asideTop}
           <SidePanel data={data} now={now} locale={locale} page={page} brief={!!asideTop} />
         </aside>
       </div>
-      <TabBar page={page} data={data} now={now} locale={locale} />
+      <TabBar page={page} data={data} now={now} locale={locale} still={still} />
     </div>
   );
 }
@@ -86,7 +88,7 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
 /** The bar's tabs at the bottom of a phone or a tablet (the bar shows them from a laptop up): the games, the league
  *  (its emblem the child's own tier) and the quests (a chest). Not on a phone held sideways (`short:`, D-176): the tabs
  *  took a quarter of its 320 to 440 px of height, so there the bar at the top shows them, as on a laptop. */
-function TabBar({ page, data, now, locale }: { page: GamesPage; data: GamificationData; now: number; locale: Locale }) {
+function TabBar({ page, data, now, locale, still }: { page: GamesPage; data: GamificationData; now: number; locale: Locale; still: boolean }) {
   const s = GAMES_STRINGS[locale];
   const items: Array<{ id: GamesPage; to: string; label: string; icon: ReactNode }> = [
     { id: 'games', to: GAMES_PATH, label: s.nav.games, icon: <Gamepad2 aria-hidden className="size-7 text-green-600" /> },
@@ -103,10 +105,11 @@ function TabBar({ page, data, now, locale }: { page: GamesPage; data: Gamificati
             <li key={it.id} className="flex-1">
               <Link to={it.to} aria-current={here ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-transparent px-2 py-1 text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:bg-muted',
+                  'group/tab flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-transparent px-2 py-1 text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:bg-muted',
                   here && 'border-blue-300 bg-info-soft text-info-text hover:bg-info-soft',
                 )}>
-                <span className="grid size-8 place-items-center">{it.icon}</span>
+                {/* the tab's sign settles as its page arrives, and sinks a little under the finger (D-180) */}
+                <span className={cn('grid size-8 place-items-center', !still && 'transition-[scale] duration-100 ease-(--ease-press) group-active/tab:scale-90', here && !still && 'animate-settle')}>{it.icon}</span>
                 {it.label}
               </Link>
             </li>

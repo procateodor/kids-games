@@ -151,6 +151,23 @@
   /* the highlight crosses its whole container, whatever its own width: from just past the left edge to just past the right */
   @keyframes shine { 0% { left: 0; translate: -110% 0; } 60%, 100% { left: 100%; translate: 10% 0; } }
   @keyframes wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -8deg; } 50% { rotate: 6deg; } 75% { rotate: -3deg; } }
+
+  /* The app's micro motion (D-180): transform and opacity only, short, springy but calm, and never on a target while it
+     is being touched. `settle`: a key let go, the press and its little overshoot; `rise`: a section arriving, a short
+     fade up (`backwards`, so nothing lingers on it once it has played: no layer, no stacking context); `breathe` and
+     `nod`: the current level's ring and its START bubble (never the level's key itself, which stays still under the
+     finger); `sweep`: a band of light across a bar that has just filled. */
+  --animate-settle: settle 380ms var(--ease-out) backwards;
+  --animate-rise: rise 320ms var(--ease-out) backwards;
+  --animate-breathe: ring-breathe 2.6s ease-in-out infinite;
+  --animate-nod: nod 1.8s ease-in-out infinite;
+  --animate-sweep: sweep 750ms ease-in-out both;
+  @keyframes settle { 0% { scale: 0.82; } 45% { scale: 1.14; } 75% { scale: 0.97; } 100% { scale: 1; } }
+  @keyframes rise { from { opacity: 0; translate: 0 0.75rem; } }
+  @keyframes ring-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  /* `transform`, not `translate`: the bubble keeps its own centring translate */
+  @keyframes nod { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  @keyframes sweep { from { translate: -34% 0; } to { translate: 100% 0; } }
 }
 
 /* ---------- semantic tokens, light then dark ---------- */
@@ -392,3 +409,16 @@
 @keyframes float-out { to { opacity: 0; } }
 @utility animate-float-in { animation: float-in 150ms ease-out; }
 @utility animate-float-out { animation: float-out 100ms ease-out forwards; }
+
+/*
+ * A page's sections arriving (D-180): its children rise one after another, 50 ms apart (the fifth and later with the
+ * fourth, so the last is in place within half a second). Played only as they first appear: an animation runs when the
+ * element is made, never on a scroll or a re-render. With motion off the app stills it (global.css), and a page that
+ * knows its motion setting leaves the class off.
+ */
+@utility rise-stagger {
+  & > * { animation: var(--animate-rise); }
+  & > :nth-child(2) { animation-delay: 50ms; }
+  & > :nth-child(3) { animation-delay: 100ms; }
+  & > :nth-child(n + 4) { animation-delay: 150ms; }
+}

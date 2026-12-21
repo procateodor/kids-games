@@ -1,6 +1,6 @@
 import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
-import { drawPowerToken } from '../../kit/token';
+import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { GATE_LEN, PLAYER, STEP_MS, powerLeft, powerOn, openingAt } from '../engine/game';
 import type { GameConfig, GameState, Gate, Item, JetEvent, Rock } from '../engine/types';
 import type { Palette } from './palette';
@@ -105,17 +105,25 @@ export class JetRenderer {
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
     this.pal = palette;
+    this.sprites = new CollectibleSprites(collectiblePalette(palette, this.font));
+    this.pops = new CollectEffects(this.sprites);
   }
+
+  /** The strawberries as the app's stickers, drawn once per size (kit/collectibles.ts, D-179), and their pop when gathered. */
+  private readonly sprites: CollectibleSprites;
+  private readonly pops: CollectEffects;
 
   setPalette(p: Palette, font?: string) {
     this.pal = p;
     if (font && font !== this.font) { this.font = font; this.popSize = 0; }
+    this.sprites.setPalette(collectiblePalette(p, this.font));
   }
 
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
+    this.pops.clear();
     this.shake = 0;
     this.tilt = 0;
     this.layout();
@@ -139,6 +147,7 @@ export class JetRenderer {
     const ph = Math.round(fullH * this.dpr);
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
+    this.sprites.setScale(this.dpr);
     this.layout();
   }
 
@@ -207,7 +216,9 @@ export class JetRenderer {
       switch (e.type) {
         case 'berry':
           this.bumpAt = now;
-          this.burst(e.x, e.y, e.golden ? pal.gold : pal.berry, e.golden ? 14 : 7, 3.2, 0.1);
+          // the strawberry pops where it was (D-179), kept from the camera as the sparks are; in the box's own frame,
+          // the road being drawn a quarter turn round (see `draw`)
+          this.pops.spawn(this.sy(e.y), this.cssH - this.sx(e.x), cell * (e.golden ? 0.34 : 0.3), 'berry', e.golden ? 'golden' : 'plain', now, this.reducedMotion);
           this.popup(e.points, e.multiplier > 1 || e.golden ? pal.goldShade : pal.text, now, e.multiplier > 2 || e.golden, s);
           break;
         case 'power':
@@ -340,6 +351,14 @@ export class JetRenderer {
     }
     ctx.globalAlpha = 1;
 
+    // the gathered strawberries' pops, in the box's frame (the road's quarter turn undone), under the numbers
+    if (this.pops.active) {
+      ctx.save();
+      ctx.rotate(Math.PI / 2); ctx.translate(0, -this.cssH);
+      this.pops.draw(ctx, now);
+      ctx.restore();
+    }
+
     this.drawPopups(now);
     ctx.restore();
 
@@ -447,23 +466,20 @@ export class JetRenderer {
     const { ctx, pal, cell } = this;
     const x = this.sx(this.trail.x(it, this.share));
     if (x < this.u0 - cell || x > this.u1 + cell) return;
-    const bob = this.reducedMotion ? 0 : Math.sin(now / 260 + it.id * 1.7);
+    const still = this.reducedMotion;
     ctx.save();
-    ctx.translate(x, this.sy(this.trail.y(it, this.share)) + bob * cell * 0.03);
+    ctx.translate(x, this.sy(this.trail.y(it, this.share)));
     this.level();
+    // a gentle bob and sway, the same for every game's things (kit/collectibles.ts, D-179)
+    ctx.translate(0, bob(now, it.id, still) * cell * 0.035);
     if (it.kind === 'power') {
-      if (!this.reducedMotion) ctx.rotate(bob * 0.12);
-      drawPowerToken(ctx, cell * 0.33, it.power!, pal.power[it.power!], pal.mark, this.font);
+      ctx.rotate(sway(now, it.id, still) * 1.3);
+      // the sign white in both themes (D-179)
+      this.sprites.drawToken(ctx, 0, 0, cell * 0.33, it.power!, pal.power[it.power!], '#ffffff');
     } else {
-      if (!this.reducedMotion) ctx.rotate(bob * 0.1);
+      ctx.rotate(sway(now, it.id, still));
       const golden = it.kind === 'golden';
-      drawBerry(ctx, cell * (golden ? 0.34 : 0.3), golden ? pal.gold : pal.berry, golden ? pal.goldShade : pal.berryShade, pal.leaf);
-      if (golden) {
-        // a glint that turns
-        ctx.fillStyle = pal.mark;
-        ctx.rotate(this.reducedMotion ? 0 : now / 500);
-        spark(ctx, cell * 0.3, -cell * 0.1, cell * 0.09);
-      }
+      drawGatherable(ctx, this.sprites, 'berry', golden ? 'golden' : 'plain', 0, 0, cell * (golden ? 0.34 : 0.3), now, it.id, still);
     }
     ctx.restore();
   }
@@ -616,39 +632,5 @@ function drawCar(ctx: CanvasRenderingContext2D, L: number, wid: number, body: st
   ctx.fillStyle = pal.tail;
   ctx.beginPath();
   for (const side of [-1, 1]) ctx.roundRect(-L * 0.5 + L * 0.02, side * wid * 0.3 - wid * 0.08, L * 0.04, wid * 0.16, wid * 0.04);
-  ctx.fill();
-}
-
-/** A strawberry: a red heart-like body with its seeds and a green crown. `r` is about its half-height. */
-function drawBerry(ctx: CanvasRenderingContext2D, r: number, body: string, seed: string, leaf: string) {
-  ctx.fillStyle = body;
-  ctx.beginPath();
-  ctx.moveTo(0, r * 1.05);
-  ctx.bezierCurveTo(-r * 0.5, r * 0.75, -r * 1.05, r * 0.1, -r * 0.92, -r * 0.42);
-  ctx.bezierCurveTo(-r * 0.8, -r * 0.9, -r * 0.2, -r * 0.9, 0, -r * 0.62);
-  ctx.bezierCurveTo(r * 0.2, -r * 0.9, r * 0.8, -r * 0.9, r * 0.92, -r * 0.42);
-  ctx.bezierCurveTo(r * 1.05, r * 0.1, r * 0.5, r * 0.75, 0, r * 1.05);
-  ctx.fill();
-  ctx.fillStyle = seed;
-  ctx.beginPath();
-  for (const [sx, sy] of [[-0.42, -0.12], [0.42, -0.12], [0, 0.2], [-0.24, 0.5], [0.24, 0.5]] as const) { ctx.moveTo(sx * r + r * 0.09, sy * r); ctx.ellipse(sx * r, sy * r, r * 0.07, r * 0.11, 0, 0, TAU); }
-  ctx.fill();
-  ctx.fillStyle = leaf;
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.4, -r * 0.72, r * 0.42, r * 0.17, 0.35, 0, TAU);
-  ctx.ellipse(r * 0.4, -r * 0.72, r * 0.42, r * 0.17, -0.35, 0, TAU);
-  ctx.ellipse(0, -r * 0.9, r * 0.14, r * 0.3, 0, 0, TAU);
-  ctx.fill();
-}
-
-/** A four-point glint. */
-function spark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU;
-    const d = i % 2 ? r * 0.38 : r;
-    ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-  }
-  ctx.closePath();
   ctx.fill();
 }

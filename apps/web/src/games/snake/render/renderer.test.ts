@@ -54,7 +54,11 @@ describe('the field is part of the meadow, not a card on it (D-178)', () => {
     const r = new SnakeRenderer(fakeCanvas(), readPalette(document.body));
     r.setConfig(cfg);
     r.resize(390, 640, 1, { top: 120, right: 0, bottom: 84, left: 0 });
-    r.draw(createGame(cfg), [], 1, 1000);
+    // (with nothing on the field: the things to eat are stickers drawn on canvases of their own, with strokes of their
+    // own that round their corners, D-179, and every canvas writes to this one log)
+    const st = createGame(cfg);
+    st.items.length = 0;
+    r.draw(st, [], 1, 1000);
     return { r, log, W: cfg.w * r.cell, H: cfg.h * r.cell };
   }
 

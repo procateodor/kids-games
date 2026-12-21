@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, SearchX } from 'lucide-react';
@@ -129,17 +129,27 @@ function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onO
       ]}
       cta={started ? s.hub.continue : s.hub.start}
       onOpen={onOpen}
+      still={still}
     />
   );
 }
 
 /**
  * A card's favourite key (D-168): a bookmark on a tab in the card's top right corner, grey when off and purple when on
- * (hearts are the shields in the app, so the owner asked for a sign of its own). It pops when it is set; under reduced
- * motion it only changes colour.
+ * (hearts are the shields in the app, so the owner asked for a sign of its own). Pressed, the bookmark sinks; let go,
+ * it settles with a small overshoot as it turns on or off (D-180: a press and a settle, the tab itself never peels);
+ * under reduced motion it only changes colour.
  */
 function FavouriteKey({ on, label, still, onToggle }: { on: boolean; label: string; still: boolean; onToggle(): void }) {
   const id = useId();
+  // how many times it has been turned on or off while shown (the "previous props" pattern): each one settles once,
+  // the page's first paint none
+  const [was, setWas] = useState(on);
+  const [turns, setTurns] = useState(0);
+  if (was !== on) {
+    setWas(on);
+    setTurns((n) => n + 1);
+  }
   return (
     // a tab glued into the card's top right corner (D-168, the owner's choice of three drawn options): one drawn shape
     // laid over the card's border there, its inner corner rounded and a small concave curve where it meets the top and
@@ -175,7 +185,8 @@ function FavouriteKey({ on, label, still, onToggle }: { on: boolean; label: stri
           <path d="M0 2A12 12 0 0 1 12 14V24A16 16 0 0 0 28 40H46A12 12 0 0 1 58 52H60V24A24 24 0 0 0 36 0H0Z" style={{ fill: 'var(--tab)' }} />
         </svg>
         <span data-mark="" className={cn('absolute top-[38.5%] left-[60%] grid -translate-1/2 place-items-center [&_svg]:size-6', !on && 'opacity-50 grayscale group-hover/heart:opacity-80')}>
-          <BookmarkIcon />
+          {/* re-made on each turn, so its settle plays once (an inner box: the mark's own scale is the press) */}
+          <span key={turns} className={cn('grid place-items-center', turns > 0 && !still && 'animate-settle')}><BookmarkIcon /></span>
         </span>
       </span>
     </button>
@@ -194,6 +205,8 @@ interface GameCardProps {
   stats: Array<{ icon: ReactNode; value: string; label: string }>;
   cta: string;
   onOpen(): void;
+  /** Motion is off: the card does not lift under a mouse. */
+  still?: boolean;
 }
 
 /**
@@ -203,9 +216,13 @@ interface GameCardProps {
  * game, „Începe Șarpele”). The key keeps one width whatever it says, so the rows above never move between „Începe” and
  * „Continuă”; on a phone it takes the whole row under the numbers.
  */
-function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen }: GameCardProps) {
+function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen, still = false }: GameCardProps) {
   return (
-    <article className="slab-border relative grid gap-3 rounded-2xl bg-card p-4 sm:px-5">
+    // under a mouse the card lifts a little, by translate alone (D-180: it keeps its size, as every card does, D-174); a
+    // finger gets no hover, so nothing moves under it (Tailwind's `hover:` is for devices that can hover). It always
+    // has a translate (0 at rest): going from none to one made the browser lay the page out again each time a card
+    // passed under a still mouse during a scroll
+    <article className={cn('slab-border relative grid gap-3 rounded-2xl bg-card p-4 sm:px-5', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5')}>
       {favourite}
       <div className="flex items-center gap-3 sm:gap-4">
         <span aria-hidden className="grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>

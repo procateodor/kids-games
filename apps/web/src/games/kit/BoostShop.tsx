@@ -42,67 +42,85 @@ export function useShopStart(offers: readonly BoostOffer[] | undefined, onStart:
 
 /* ---------------- the tokens ---------------- */
 
-/** Each kind's token colour: its face and its lip (as the boards draw the power-ups: kit/token.ts). */
-const TOKEN: Record<BoostKind, { face: string; lip: string }> = {
-  shield: { face: 'fill-blue-500', lip: 'fill-blue-700' },
-  magnet: { face: 'fill-red-500', lip: 'fill-red-700' },
-  slow: { face: 'fill-purple-500', lip: 'fill-purple-700' },
-  double: { face: 'fill-gold-600', lip: 'fill-gold-700' },
-  chance: { face: 'fill-pink-500', lip: 'fill-pink-600' },
-  peek: { face: 'fill-blue-500', lip: 'fill-blue-700' },
-  time: { face: 'fill-purple-500', lip: 'fill-purple-700' },
-  mistakes: { face: 'fill-pink-500', lip: 'fill-pink-600' },
-  moves: { face: 'fill-green-500', lip: 'fill-green-700' },
-  hints: { face: 'fill-gold-600', lip: 'fill-gold-700' },
-  seedling: { face: 'fill-green-500', lip: 'fill-green-700' },
-  clearing: { face: 'fill-orange-500', lip: 'fill-orange-700' },
+/**
+ * Each kind's token colour: its face, its lip, and the lip's colour as text (for the sign's own lip, drawn in
+ * `currentColor`), as the boards draw the power-ups (kit/token.ts, D-179).
+ */
+const TOKEN: Record<BoostKind, { face: string; lip: string; ink: string }> = {
+  shield: { face: 'fill-blue-500', lip: 'fill-blue-700', ink: 'text-blue-700' },
+  magnet: { face: 'fill-red-500', lip: 'fill-red-700', ink: 'text-red-700' },
+  slow: { face: 'fill-purple-500', lip: 'fill-purple-700', ink: 'text-purple-700' },
+  double: { face: 'fill-gold-600', lip: 'fill-gold-700', ink: 'text-gold-700' },
+  chance: { face: 'fill-pink-500', lip: 'fill-pink-600', ink: 'text-pink-600' },
+  peek: { face: 'fill-blue-500', lip: 'fill-blue-700', ink: 'text-blue-700' },
+  time: { face: 'fill-purple-500', lip: 'fill-purple-700', ink: 'text-purple-700' },
+  mistakes: { face: 'fill-pink-500', lip: 'fill-pink-600', ink: 'text-pink-600' },
+  moves: { face: 'fill-green-500', lip: 'fill-green-700', ink: 'text-green-700' },
+  hints: { face: 'fill-gold-600', lip: 'fill-gold-700', ink: 'text-gold-700' },
+  seedling: { face: 'fill-green-500', lip: 'fill-green-700', ink: 'text-green-700' },
+  clearing: { face: 'fill-orange-500', lip: 'fill-orange-700', ink: 'text-orange-700' },
 };
 
 /** The heart of one more chance (and of the mistakes allowed): white, round, on a token of 48. */
 const HEART = 'M24 35.5C15.5 30 12.5 25.6 12.5 21.2c0-3.6 2.7-6.2 6-6.2 2.3 0 4.2 1.2 5.5 3.1 1.3-1.9 3.2-3.1 5.5-3.1 3.3 0 6 2.6 6 6.2 0 4.4-3 8.8-11.5 14.3Z';
 
-/** The white sign on each token, drawn on a 48 box as the boards draw theirs (kit/token.ts, a token of radius 20). */
+/** The sign on each token in `currentColor` (white, over its lip), drawn on a 48 box as the boards draw theirs (kit/token.ts, a token of radius 20). */
 function Sign({ kind }: { kind: BoostKind }) {
-  const line = { fill: 'none', stroke: 'white', strokeWidth: 4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+  const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
   switch (kind) {
     case 'shield':
-      return <path fill="white" d="M24 12.8Q30 16 33.6 16Q34 30 24 36Q14 30 14.4 16Q18 16 24 12.8Z" />;
+      return <path fill="currentColor" d="M24 12.8Q30 16 33.6 16Q34 30 24 36Q14 30 14.4 16Q18 16 24 12.8Z" />;
     case 'magnet':
       return <path {...line} strokeWidth={6} strokeLinecap="butt" d="M17.2 15.6v9.6a6.8 6.8 0 0 0 13.6 0v-9.6" />;
     case 'slow':
       return <><circle {...line} cx="24" cy="24" r="10" /><path {...line} d="M24 18.8V24l4 2" /></>;
     case 'double':
-      return <text x="24" y="25.5" fill="white" fontSize="20" fontWeight="900" textAnchor="middle" dominantBaseline="middle" fontFamily="var(--font-heading), system-ui, sans-serif">×2</text>;
+      return <text x="24" y="25.5" fill="currentColor" fontSize="20" fontWeight="900" textAnchor="middle" dominantBaseline="middle" fontFamily="var(--font-heading), system-ui, sans-serif">×2</text>;
     case 'chance':
     case 'mistakes':
-      return <path fill="white" d={HEART} />;
+      return <path fill="currentColor" d={HEART} />;
     case 'peek':
-      return <><path {...line} d="M12 24q12-12 24 0q-12 12-24 0Z" /><circle fill="white" cx="24" cy="24" r="3.6" /></>;
+      return <><path {...line} d="M12 24q12-12 24 0q-12 12-24 0Z" /><circle fill="currentColor" cx="24" cy="24" r="3.6" /></>;
     case 'time':
       // an hourglass
-      return <><path {...line} d="M17 13.5h14M17 34.5h14" /><path fill="white" d="M18.5 14.5h11q0 6-5.5 9.5q5.5 3.5 5.5 9.5h-11q0-6 5.5-9.5q-5.5-3.5-5.5-9.5Z" /></>;
+      return <><path {...line} d="M17 13.5h14M17 34.5h14" /><path fill="currentColor" d="M18.5 14.5h11q0 6-5.5 9.5q5.5 3.5 5.5 9.5h-11q0-6 5.5-9.5q-5.5-3.5-5.5-9.5Z" /></>;
     case 'moves':
       // a run of things lifted over to the next basket
-      return <><path {...line} d="M14 30q2-13 16-12" /><path {...line} d="M26 13.5l5 4.5-5 4.5" /><circle fill="white" cx="14" cy="32" r="3" /></>;
+      return <><path {...line} d="M14 30q2-13 16-12" /><path {...line} d="M26 13.5l5 4.5-5 4.5" /><circle fill="currentColor" cx="14" cy="32" r="3" /></>;
     case 'hints':
       // a light bulb
-      return <><path fill="white" d="M24 11.5a8.5 8.5 0 0 1 5 15.4V30h-10v-3.1a8.5 8.5 0 0 1 5-15.4Z" /><path {...line} strokeWidth={3} d="M20 33.5h8M21.5 37h5" /></>;
+      return <><path fill="currentColor" d="M24 11.5a8.5 8.5 0 0 1 5 15.4V30h-10v-3.1a8.5 8.5 0 0 1 5-15.4Z" /><path {...line} strokeWidth={3} d="M20 33.5h8M21.5 37h5" /></>;
     case 'seedling':
-      return <><path {...line} d="M24 36V22" /><path fill="white" d="M24 23c-1-6-5.5-8.5-11-8 .5 5.5 4.5 8.5 11 8Zm0-2c.5-5 4.5-8 10-7.5-.2 5-4 7.8-10 7.5Z" /></>;
+      return <><path {...line} d="M24 36V22" /><path fill="currentColor" d="M24 23c-1-6-5.5-8.5-11-8 .5 5.5 4.5 8.5 11 8Zm0-2c.5-5 4.5-8 10-7.5-.2 5-4 7.8-10 7.5Z" /></>;
     case 'clearing':
       // a broom over a swept row
-      return <><path {...line} d="M30.5 11.5 24 23" /><path fill="white" d="M19 21.5l9.5 5.5-4 8.5c-4.5.5-9-2-11-6.5Z" /></>;
+      return <><path {...line} d="M30.5 11.5 24 23" /><path fill="currentColor" d="M19 21.5l9.5 5.5-4 8.5c-4.5.5-9-2-11-6.5Z" /></>;
   }
 }
 
-/** A boost's token: a round slab in its colour with a darker lip and a white sign, as the boards draw their power-ups. */
+/**
+ * The light sheen along a token's upper left (kit/token.ts): an arc at 0.78 of the radius from 194° to 256°, white at
+ * 38 %, which over the face is the face lifted towards white as the boards draw it.
+ */
+const SHEEN = (() => {
+  const r = 21 * 0.78;
+  const at = (t: number) => `${(24 + Math.cos(t * Math.PI) * r).toFixed(2)} ${(23.5 + Math.sin(t * Math.PI) * r).toFixed(2)}`;
+  return `M${at(1.08)}A${r.toFixed(2)} ${r.toFixed(2)} 0 0 1 ${at(1.42)}`;
+})();
+
+/**
+ * A boost's token: a round slab in its colour with a darker lip, a light sheen and a white sign over a lip of its own,
+ * as the boards draw their power-ups (kit/token.ts, D-179).
+ */
 export function BoostIcon({ kind, className }: { kind: BoostKind; className?: string }) {
   const c = TOKEN[kind];
   return (
     <svg viewBox="0 0 48 48" aria-hidden className={className}>
       <circle cx="24" cy="26.5" r="21" className={c.lip} />
       <circle cx="24" cy="23.5" r="21" className={c.face} />
-      <g transform="translate(0 -0.5)"><Sign kind={kind} /></g>
+      <path d={SHEEN} fill="none" stroke="white" strokeOpacity={0.38} strokeWidth={2.5} strokeLinecap="round" />
+      <g transform="translate(0 1)" className={c.ink}><Sign kind={kind} /></g>
+      <g transform="translate(0 -0.5)" className="text-white"><Sign kind={kind} /></g>
     </svg>
   );
 }
