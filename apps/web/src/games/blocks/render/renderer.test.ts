@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createGame } from '../engine/game';
+import { configFromLevel } from '../engine/config';
+import { levelById } from '../engine/levels';
 import { layoutFor } from './layout';
 import { readPalette } from './palette';
-import { BlocksRenderer } from './renderer';
+import { BlocksRenderer, newView } from './renderer';
 
 /** A canvas whose 2D context does nothing (jsdom has none): enough to size the board and read its layout. */
 function fakeCanvas(): HTMLCanvasElement {
@@ -26,5 +29,30 @@ describe('the garden drawn full screen (D-177)', () => {
     r.resize(2400, 1300, 2, { top: 120, right: 80, bottom: 20, left: 80 });
     const cv = (r as unknown as { canvas: HTMLCanvasElement }).canvas;
     expect(cv.width * cv.height).toBeLessThanOrEqual(4_210_000);
+  });
+});
+
+/** A 2D context that writes down every call it is given, with its arguments. */
+function recorder(log: Array<[string, unknown[]]>): CanvasRenderingContext2D {
+  return new Proxy({}, { get: (_, name) => (...args: unknown[]) => { log.push([String(name), args]); }, set: () => true }) as unknown as CanvasRenderingContext2D;
+}
+
+describe('the garden is dug into the lawn, not laid on it as cards (D-178)', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it.each([[390, 640], [1104, 680]] as const)('a box of %d × %d: no slab under the plot and no card under a place of the tray; the places are where they were', (w, h) => {
+    const log: Array<[string, unknown[]]> = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => recorder(log)) as never);
+    // (a canvas of its own, whose context is the recorder too: the frame is drawn on it, the plot's sheet on another)
+    const r = new BlocksRenderer(document.createElement('canvas'), readPalette(document.body));
+    r.resize(w, h, 1, { top: 120, right: 30, bottom: 84, left: 30 });
+    r.draw(createGame(configFromLevel(levelById('u1-1')!)), newView(), 1000);
+    const l = r.layout;
+    // nothing as large as the plot or as a place of the tray is a rounded rectangle (the slab and the cards were)
+    const big = log.filter(([n, a]) => n === 'roundRect' && ((a[2] as number) >= l.cell * 2 || (a[3] as number) >= l.cell * 2));
+    expect(big).toEqual([]);
+    // each place is a worn round of the lawn, filling its box: the box a touch takes hold of, as before
+    for (const b of l.slots) expect(log).toContainEqual(['ellipse', [b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2, 0, 0, Math.PI * 2]]);
+    expect(l).toEqual(layoutFor(w, h));
   });
 });

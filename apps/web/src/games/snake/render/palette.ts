@@ -38,6 +38,17 @@ export interface Palette extends ThemePalette {
   tuft: string;
   flowers: readonly string[];
   flowerHeart: string;
+  /**
+   * The field itself (D-178): a mown lawn of two greens in a chequer, set straight in the meadow (no card, frame or
+   * shadow); the low hedge round it where its edge is a wall, with a darker foot; and the stepping marks along an edge
+   * the snake goes through and comes back on the far side.
+   */
+  lawn: string;
+  lawnAlt: string;
+  hedge: string;
+  hedgeLight: string;
+  hedgeFoot: string;
+  wrapMark: string;
 }
 
 /** Reads the palette from `el`'s computed custom properties (a colour the browser cannot give falls back to Poiana's). */
@@ -88,5 +99,14 @@ export function readPalette(el: Element): Palette {
       ? [rgb(mixRGB(pink[500], card, 0.5)), rgb(mixRGB(WHITE, card, 0.5))]
       : [rgb(mixRGB(pink[500], WHITE, 0.45)), rgb(WHITE)],
     flowerHeart: rgb(dark ? mixRGB(gold[500], card, 0.45) : mixRGB(gold[500], WHITE, 0.2)),
+    // the mown lawn: by day one square paler than the meadow and one a little greener, both well clear of the snake's
+    // lime (which is drawn flat, without an outline: D-137); at night two dark greens a step above the meadow's
+    lawn: rgb(dark ? mixRGB(card, brand[700], 0.27) : mixRGB(brand[100], WHITE, 0.78)),
+    lawnAlt: rgb(dark ? mixRGB(card, brand[700], 0.34) : mixRGB(brand[100], WHITE, 0.3)),
+    // the hedge is the brand's green, as the bushes by the other games' roads are, a step deeper than the snake
+    hedge: rgb(dark ? mixRGB(card, brand[700], 0.7) : brand[500]),
+    hedgeLight: rgb(dark ? mixRGB(card, brand[500], 0.62) : mixRGB(brand[500], WHITE, 0.3)),
+    hedgeFoot: rgb(dark ? mixRGB(mixRGB(card, brand[700], 0.7), BLACK, 0.45) : brand[700]),
+    wrapMark: rgb(dark ? mixRGB(card, brand3, 0.6) : mixRGB(brand3, WHITE, 0.15)),
   };
 }

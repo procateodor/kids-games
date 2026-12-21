@@ -325,20 +325,21 @@ export class SnakeRenderer {
     const { cell, ox, oy } = this;
     const W = cfg.w * cell;
     const H = cfg.h * cell;
-    const r = Math.min(18, cell * 0.6);
     const pal = this.pal;
     if (this.bleeds) this.paintMeadow(g, room, W, H);
+    // the field's edge: a low hedge where it is a wall, stepping marks where the snake goes through it
+    if (cfg.wrap) this.paintWrapMarks(g, W, H);
+    else this.paintHedge(g, W, H);
 
-    // the board, with a soft drop under it
+    // the field: a mown lawn in a chequer of two greens, straight on the meadow (D-178: no rounded card, frame or drop
+    // under it, which read as a box laid on the world)
     g.save();
-    roundRect(g, ox, oy + 4, W, H, r);
-    g.fillStyle = pal.frame;
-    g.fill();
-    roundRect(g, ox, oy, W, H, r);
-    g.fillStyle = pal.board;
+    g.beginPath();
+    g.rect(ox, oy, W, H);
+    g.fillStyle = pal.lawn;
     g.fill();
     g.clip();
-    g.fillStyle = pal.boardAlt;
+    g.fillStyle = pal.lawnAlt;
     for (let y = 0; y < cfg.h; y++) for (let x = (y & 1); x < cfg.w; x += 2) g.fillRect(ox + x * cell, oy + y * cell, cell, cell);
 
     // patrol paths: a dotted trail, so the danger is told before it comes
@@ -407,23 +408,85 @@ export class SnakeRenderer {
       g.stroke();
     }
     g.restore();
-
-    // the frame: solid when the edge is a wall, dashed in the brand colour when it wraps round
-    roundRect(g, ox, oy, W, H, r);
-    g.lineWidth = 3;
-    if (cfg.wrap) {
-      g.setLineDash([cell * 0.35, cell * 0.25]);
-      g.strokeStyle = rgb(this.pal.snakeHead, 0.55);
-    } else g.strokeStyle = pal.frame;
-    g.stroke();
-    g.setLineDash([]);
     this.layerDirty = false;
+  }
+
+  /** How far the field's edge (the hedge, or the stepping marks) reaches out from the field, in CSS px. */
+  private get edge() { return this.cfg?.wrap ? Math.max(9, this.cell * 0.36) : Math.max(9, Math.min(26, this.cell * 0.56)); }
+
+  /**
+   * A low hedge round the field where its edge is a wall (D-178): a row of round bushes just outside the cells, each
+   * with a lighter crown as the bushes by the other games' roads have, standing on a darker foot as the walls do, flat,
+   * and kept off the field itself. It says where the field ends and that the edge stops the snake, as the solid frame
+   * did, without a card's outline. The bushes' sizes vary a little by their place, so the row reads as grown.
+   */
+  private paintHedge(g: CanvasRenderingContext2D, W: number, H: number) {
+    const { ox, oy, pal } = this;
+    const t = this.edge;
+    const foot = Math.max(2, t * 0.24);
+    const d = t * 0.5;
+    const x0 = ox - d; const y0 = oy - d; const x1 = ox + W + d; const y1 = oy + H + d;
+    // `part`: 0 the bushes' shape, 1 their crowns
+    const bushes = (dy: number, part: number) => {
+      g.beginPath();
+      if (!part) g.rect(ox - t * 0.5, oy - t * 0.5 + dy, W + t, H + t);
+      let id = 0;
+      const along = (ax: number, ay: number, bx: number, by: number) => {
+        const n = Math.max(2, Math.round(Math.hypot(bx - ax, by - ay) / (t * 0.92)));
+        for (let k = 0; k < n; k++, id++) {
+          const r = t * (0.5 + noise(id * 31 + 7) * 0.2);
+          let x = ax + ((bx - ax) * k) / n;
+          let y = ay + ((by - ay) * k) / n + dy;
+          let rr = r;
+          if (part) { x -= r * 0.26; y -= r * 0.3; rr = r * 0.44; }
+          g.moveTo(x + rr, y);
+          g.arc(x, y, rr, 0, TAU);
+        }
+      };
+      along(x0, y0, x1, y0); along(x1, y0, x1, y1); along(x1, y1, x0, y1); along(x0, y1, x0, y0);
+    };
+    g.save();
+    // nothing of the hedge (its foot included) is drawn on the field
+    g.beginPath();
+    g.rect(this.x0 - SHAKE_ROOM, this.y0 - SHAKE_ROOM, this.x1 - this.x0 + SHAKE_ROOM * 2, this.y1 - this.y0 + SHAKE_ROOM * 2);
+    g.rect(ox, oy, W, H);
+    g.clip('evenodd');
+    g.fillStyle = pal.hedgeFoot; bushes(foot, 0); g.fill();
+    g.fillStyle = pal.hedge; bushes(0, 0); g.fill();
+    g.fillStyle = pal.hedgeLight; bushes(0, 1); g.fill();
+    g.restore();
+  }
+
+  /**
+   * Where the field's edge wraps round (D-178): a row of small round stepping marks just outside it, one by each cell
+   * of the edge, in the snake's own light green: the way goes on, and comes back on the far side. It replaces the
+   * dashed frame, with no line round the field.
+   */
+  private paintWrapMarks(g: CanvasRenderingContext2D, W: number, H: number) {
+    const cfg = this.cfg!;
+    const { ox, oy, cell } = this;
+    const out = this.edge * 0.55;
+    const r = Math.max(2, Math.min(5, cell * 0.08));
+    g.fillStyle = this.pal.wrapMark;
+    g.beginPath();
+    for (let x = 0; x < cfg.w; x++) {
+      const cx = ox + (x + 0.5) * cell;
+      g.moveTo(cx + r, oy - out); g.arc(cx, oy - out, r, 0, TAU);
+      g.moveTo(cx + r, oy + H + out); g.arc(cx, oy + H + out, r, 0, TAU);
+    }
+    for (let y = 0; y < cfg.h; y++) {
+      const cy = oy + (y + 0.5) * cell;
+      g.moveTo(ox - out + r, cy); g.arc(ox - out, cy, r, 0, TAU);
+      g.moveTo(ox + W + out + r, cy); g.arc(ox + W + out, cy, r, 0, TAU);
+    }
+    g.fill();
   }
 
   /**
    * The meadow round the board, full screen (D-177): a ground to every edge (and `room` past it), with darker patches,
    * tufts and a few muted flowers, each at a fixed place of its own on the screen. Nothing grows on or close to the
-   * board, so the field stays the one thing that is played; nothing here moves, and it is painted with the layer.
+   * field and its edge, so the field stays the one thing that is played; nothing here moves, and it is painted with the
+   * layer.
    */
   private paintMeadow(g: CanvasRenderingContext2D, room: number, W: number, H: number) {
     const pal = this.pal;
@@ -431,12 +494,12 @@ export class SnakeRenderer {
     const y0 = this.y0 - room;
     g.fillStyle = pal.meadow;
     g.fillRect(x0, y0, this.x1 - this.x0 + room * 2, this.y1 - this.y0 + room * 2);
-    // the board's keep-clear: its rect, its drop, and a little air round both
-    const clear = 14;
+    // the field's keep-clear: the field, its edge (the hedge or the stepping marks), and a little air round them
+    const clear = 14 + this.edge;
     const bx0 = this.ox - clear;
     const bx1 = this.ox + W + clear;
     const by0 = this.oy - clear;
-    const by1 = this.oy + H + 4 + clear;
+    const by1 = this.oy + H + clear;
     // the lattice starts at the screen's top left corner, whatever the box's place
     const cols = Math.ceil((this.x1 - this.x0 + room * 2) / MEADOW_CELL) + 1;
     const rows = Math.ceil((this.y1 - this.y0 + room * 2) / MEADOW_CELL) + 1;
@@ -686,7 +749,9 @@ export class SnakeRenderer {
     const bodyColor = this.gradient[0]!;
     const ghost = s.power.ghost > 0;
     ctx.save();
-    roundRect(ctx, this.ox, this.oy, cfg.w * cell, cfg.h * cell, Math.min(18, cell * 0.6));
+    // (the field is square now, D-178: a piece going round the edge is cut at the field's own edge)
+    ctx.beginPath();
+    ctx.rect(this.ox, this.oy, cfg.w * cell, cfg.h * cell);
     ctx.clip();
     if (ghost) ctx.globalAlpha = 0.5 + (this.reducedMotion ? 0 : Math.sin(now / 120) * 0.1);
     ctx.lineCap = 'round';
@@ -933,11 +998,6 @@ export class SnakeRenderer {
 
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-
-function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  g.beginPath();
-  g.roundRect(x, y, w, h, r);
-}
 
 /** A rectangle whose four corners round only where asked (bl, br, tl, tr). */
 /** Adds one wall block to the current path (its free corners rounded); the caller fills the whole path at once. */

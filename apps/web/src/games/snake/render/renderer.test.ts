@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { configFromLevel } from '../engine/config';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { configFromLevel, configForEndless } from '../engine/config';
+import { createGame } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { readPalette } from './palette';
 import { SnakeRenderer } from './renderer';
@@ -35,5 +36,42 @@ describe('the board drawn full screen (D-177)', () => {
     const cv = (r as unknown as { canvas: HTMLCanvasElement }).canvas;
     expect(cv.width * cv.height).toBeLessThanOrEqual(4_210_000);
     expect(cv.width / cv.height).toBeCloseTo(2560 / 1440, 2);
+  });
+});
+
+/** A 2D context that writes down every call it is given, with its arguments. */
+function recorder(log: Array<[string, unknown[]]>): CanvasRenderingContext2D {
+  return new Proxy({}, { get: (_, name) => (...args: unknown[]) => { log.push([String(name), args]); }, set: () => true }) as unknown as CanvasRenderingContext2D;
+}
+
+describe('the field is part of the meadow, not a card on it (D-178)', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  /** What the picture's still layer is drawn with, for `cfg` in a 390 × 640 box with a full-screen bleed. */
+  function layerCalls(cfg: ReturnType<typeof configFromLevel>) {
+    const log: Array<[string, unknown[]]> = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => recorder(log)) as never);
+    const r = new SnakeRenderer(fakeCanvas(), readPalette(document.body));
+    r.setConfig(cfg);
+    r.resize(390, 640, 1, { top: 120, right: 0, bottom: 84, left: 0 });
+    r.draw(createGame(cfg), [], 1, 1000);
+    return { r, log, W: cfg.w * r.cell, H: cfg.h * r.cell };
+  }
+
+  it('draws the lawn square to the cells, with no rounded slab, drop or outline round it', () => {
+    const { r, log, W, H } = layerCalls(configFromLevel(levelById('u1-1')!, 1));
+    // no rounded rectangle at the field's corner (the card and its drop were), and no line drawn round it
+    expect(log.filter(([n, a]) => n === 'roundRect' && a[0] === r.ox)).toEqual([]);
+    expect(log.some(([n]) => n === 'stroke')).toBe(false);
+    // the lawn is the field's own rectangle
+    expect(log).toContainEqual(['rect', [r.ox, r.oy, W, H]]);
+  });
+
+  it('a walled edge has a hedge round it; an edge the snake goes through has stepping marks and no hedge', () => {
+    const walled = layerCalls(configFromLevel(levelById('u1-1')!, 1));
+    expect(walled.log.some(([n, a]) => n === 'clip' && a[0] === 'evenodd')).toBe(true);
+    vi.restoreAllMocks();
+    const wraps = layerCalls(configForEndless('calm', 1));
+    expect(wraps.log.some(([n, a]) => n === 'clip' && a[0] === 'evenodd')).toBe(false);
   });
 });

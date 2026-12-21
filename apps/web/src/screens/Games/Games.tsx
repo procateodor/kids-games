@@ -215,11 +215,13 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen }:
           <GoalBar value={progress.value} max={progress.max} tone="green" label={progress.label} end={<FinishIcon fit className="h-9 w-8" />} />
         </div>
       </div>
-      {/* the tiles and the key are one height and stand on one line (aligned by their tops: the key's foot is a margin) */}
+      {/* the tiles and the key are one height and stand on one line (aligned by their tops: the key's foot is a margin).
+          The tiles are equal columns (D-178, owner's note): one row however long a number is, each as wide as the widest;
+          on a phone the row spans the card, a little smaller, the key under it */}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <ul className="flex flex-wrap gap-2">
+        <ul className="grid auto-cols-fr grid-flow-col gap-2 max-sm:w-full max-[359px]:gap-1.5">
           {stats.map((st) => (
-            <li key={st.label} className="inline-flex h-12 items-center gap-2 rounded-xl bg-muted px-3 text-h3 font-black tabular-nums text-heading [&_svg]:size-7 [&_svg]:shrink-0">
+            <li key={st.label} className="inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-muted px-3 text-h3 font-black tabular-nums whitespace-nowrap text-heading max-sm:gap-1.5 max-sm:px-2 max-sm:text-body max-[359px]:text-small [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6">
               {st.icon}
               <span aria-hidden>{st.value}</span>
               <span className="sr-only">{st.label}</span>

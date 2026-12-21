@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Quieter on the lock screen (D-178).** The app no longer shows play and pause on a phone's lock screen; its sounds mix with your music and follow the silent switch. Game cards keep their numbers on one line, the game bar gives its progress a full row on a phone when there is a timer, and the shadow behind the bar fades away smoothly.
 - **Games full screen (D-177).** Every game now fills the screen: the sky, road, meadow or garden runs on under the bar and the keys, which lie over it, and the bar sits on a soft fade so it always reads. Play is just as before. On a phone the status bar takes the pinned banner's colour in step with it, and the page's own colour otherwise.
 - **Every screen size (D-176).** Checked from small phones to 8K screens, upright and sideways: large monitors show the pages at a readable size instead of a strip, a phone held sideways keeps the way in and the keys on screen, and nothing spills past a small phone's edge. Big numbers are shown short („1,5 K”), the progress bars' count takes a deeper shade of the bar, a tap no longer flashes a grey box, and the error and not-found pages have the app's new look.
 - **A shine that stays light (D-150).** See-through white and black are written as plain colours rather than a colour mix, and the page declares its colour scheme with `only`, so a browser's own dark mode does not restyle it.

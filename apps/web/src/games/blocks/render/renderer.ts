@@ -6,9 +6,10 @@ import { heldOrigin, layoutFor, trayCellFor, type Layout } from './layout';
 import type { Palette } from './palette';
 
 /**
- * The garden's picture (Canvas 2D; D-164), flat as the cast and the icons are: the plot is a slab of soil with a
- * hollow for every free cell; a planted cell is a small slab in its seedling's colour with a darker lip and a sprout
- * on it; a weed is a dark slab with a tuft. The slabs are drawn once into small pictures of their own (when the board
+ * The garden's picture (Canvas 2D; D-164), flat as the cast and the icons are: the plot is a bed dug straight into the
+ * lawn, a square of earth for every free cell with the grass showing between them, and the tray's places are worn
+ * rounds of the lawn (D-178: no slab, card or frame round where the game is played); a planted cell is a small slab in
+ * its seedling's colour with a darker lip and a sprout on it; a weed is a dark slab with a tuft. The slabs are drawn once into small pictures of their own (when the board
  * changes size or the theme changes) and stamped from there, so a frame is a few dozen stamps and nothing is built
  * while it is drawn.
  *
@@ -85,7 +86,7 @@ export class BlocksRenderer {
   /** The slabs, one small picture each: [kind] for a cell, and the flower of a bed in bloom. */
   private tiles: Array<HTMLCanvasElement | null> = [];
   private flower: HTMLCanvasElement | null = null;
-  /** The plot with nothing on it. */
+  /** The plot with nothing on it: its cells of earth (the lawn shows between and round them). */
   private ground: HTMLCanvasElement | null = null;
   /** Full screen: the lawn to the screen's edges, drawn once (the whole canvas's size), stamped first in a frame. */
   private lawn: HTMLCanvasElement | null = null;
@@ -184,7 +185,7 @@ export class BlocksRenderer {
   private build() {
     this.stale = false;
     const { pal } = this;
-    const { cell, slab, lip, plotX, plotY, slots } = this.layout;
+    const { cell, slab, plotX, plotY, slots } = this.layout;
     this.hintFont = `800 ${Math.max(11, Math.min(slots[0].w, slots[0].h) * 0.13)}px ${this.font}`;
     this.pointsSize = Math.max(15, cell * 0.5);
     this.pointsFont = `900 ${this.pointsSize}px ${this.font}`;
@@ -249,16 +250,12 @@ export class BlocksRenderer {
       ctx.beginPath(); ctx.arc(cx, cy, cell * 0.12, 0, TAU); ctx.fill();
       this.flower = c;
     }
-    // the plot with nothing on it: the slab on its lip, a hollow for every cell
-    const g = this.sheet(slab.w, slab.h + lip);
+    // the plot with nothing on it: a square of earth for every cell, straight on the lawn (D-178: the slab with its lip
+    // that held them read as a card); the planted slabs cover them exactly
+    const g = this.sheet(slab.w, slab.h);
     if (g) {
       const [c, ctx] = g;
-      const r = cell * 0.36;
-      ctx.fillStyle = pal.soilLip;
-      ctx.beginPath(); ctx.roundRect(0, lip, slab.w, slab.h, r); ctx.fill();
       ctx.fillStyle = pal.soil;
-      ctx.beginPath(); ctx.roundRect(0, 0, slab.w, slab.h, r); ctx.fill();
-      ctx.fillStyle = pal.hollow;
       ctx.beginPath();
       const ox = plotX - slab.x;
       const oy = plotY - slab.y;
@@ -284,13 +281,13 @@ export class BlocksRenderer {
     const [c, g] = made;
     g.fillStyle = pal.lawn;
     g.fillRect(0, 0, fullW, fullH);
-    // what to keep clear, in the screen's coordinates: the plot with its lip, and the tray, with a little air round both
+    // what to keep clear, in the screen's coordinates: the plot, and the tray, with a little air round both
     const clear = 14;
     const ax = bleed.left;
     const ay = bleed.top;
     const last = l.slots[2];
     const keep = [
-      [ax + l.slab.x - clear, ay + l.slab.y - clear, ax + l.slab.x + l.slab.w + clear, ay + l.slab.y + l.slab.h + l.lip + clear],
+      [ax + l.slab.x - clear, ay + l.slab.y - clear, ax + l.slab.x + l.slab.w + clear, ay + l.slab.y + l.slab.h + clear],
       [ax + l.slots[0].x - clear, ay + l.slots[0].y - clear, ax + last.x + last.w + clear, ay + last.y + last.h + clear],
     ] as const;
     const cols = Math.ceil(fullW / LAWN_CELL) + 1;
@@ -486,7 +483,7 @@ export class BlocksRenderer {
     // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
     ctx.setTransform(this.dpr, 0, 0, this.dpr, ax * this.dpr, ay * this.dpr);
     if (!this.lawn) ctx.clearRect(-ax, -ay, l.w + ax + this.bleed.right, l.h + ay + this.bleed.bottom);
-    if (this.ground) ctx.drawImage(this.ground, slab.x, slab.y, slab.w, slab.h + l.lip);
+    if (this.ground) ctx.drawImage(this.ground, slab.x, slab.y, slab.w, slab.h);
 
     // what is planted (a cell just planted settles from a little larger)
     for (let i = 0; i < N * N; i++) {
@@ -562,15 +559,18 @@ export class BlocksRenderer {
       ctx.globalAlpha = 1;
     }
 
-    // the tray: its three places, each with its patch (dim when it fits nowhere), the one in hand marked
+    // the tray: its three places, each a worn round of the lawn (D-178: no card) with its patch (dim when it fits
+    // nowhere), the one in hand ringed; the places are taken hold of by their boxes, as before (layout.ts)
     const stuck = s.status === 'lost';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     for (let i = 0; i < l.slots.length; i++) {
       const box = l.slots[i]!;
       const r = Math.min(box.w, box.h) * 0.14;
-      ctx.fillStyle = pal.slot;
-      ctx.beginPath(); ctx.roundRect(box.x, box.y, box.w, box.h, r); ctx.fill();
+      const mx = box.x + box.w / 2;
+      const my = box.y + box.h / 2;
+      ctx.fillStyle = pal.worn;
+      ctx.beginPath(); ctx.ellipse(mx, my, box.w / 2, box.h / 2, 0, 0, TAU); ctx.fill();
       const patch = s.tray[i];
       if (view.keys && patch) {
         ctx.fillStyle = pal.hint;
@@ -591,7 +591,7 @@ export class BlocksRenderer {
         ctx.strokeStyle = pal.ring;
         ctx.lineWidth = Math.max(3, Math.min(6, l.trayCell * 0.12));
         const m = ctx.lineWidth / 2;
-        ctx.beginPath(); ctx.roundRect(box.x + m, box.y + m, box.w - m * 2, box.h - m * 2, r); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(mx, my, box.w / 2 - m, box.h / 2 - m, 0, 0, TAU); ctx.stroke();
       } else if (stuck || !this.fitsAnywhere(s, shape)) ctx.globalAlpha *= 0.38;
       this.patch(shape, box.x + (box.w - shape.w * size) / 2, box.y + (box.h - shape.h * size) / 2, size);
       ctx.globalAlpha = 1;

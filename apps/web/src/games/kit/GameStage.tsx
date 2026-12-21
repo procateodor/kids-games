@@ -63,9 +63,10 @@ export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLab
       {bleed && canvas}
       {/* the bar over the picture, on a soft fade of the page's own colour (D-177, the owner's choice of two): solid at
           the screen's top, clear a little under the bar, so its words read over anything that passes while the game
-          is seen to the top */}
+          is seen to the top. The fade eases out (D-178, owner's note): a straight blend from solid to clear shows where
+          it starts and ends; these stops follow an ease, so it melts away with no edge */}
       {bleed ? (
-        <div className="relative z-10 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-7 before:-z-10 before:bg-linear-to-b before:from-background before:via-background/80 before:via-55% before:to-transparent">
+        <div className="relative z-10 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-12 before:-z-10 before:[background-image:linear-gradient(to_bottom,var(--background)_0%,color-mix(in_oklab,var(--background)_96%,transparent)_22%,color-mix(in_oklab,var(--background)_86%,transparent)_40%,color-mix(in_oklab,var(--background)_68%,transparent)_55%,color-mix(in_oklab,var(--background)_46%,transparent)_68%,color-mix(in_oklab,var(--background)_26%,transparent)_80%,color-mix(in_oklab,var(--background)_11%,transparent)_90%,color-mix(in_oklab,var(--background)_3%,transparent)_96%,transparent_100%)]">
           {hud}
         </div>
       ) : hud}

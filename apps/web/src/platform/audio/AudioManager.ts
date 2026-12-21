@@ -31,6 +31,20 @@ type Snapshot = { speaking: { lineId: string; route: 'file' | 'speech' } | null;
  * The only file that imports Howler (doc 09 §5). Every path through `speak` resolves; nothing rejects; a missing
  * or failed file falls back to a local system voice (development) or to the caption alone.
  */
+
+/** No lock-screen or Control Centre player for the app: nothing to show, and no play or pause it would answer to. */
+function clearMediaSession(): void {
+  const ms = typeof navigator !== 'undefined' ? navigator.mediaSession : undefined;
+  if (!ms) return;
+  try {
+    ms.metadata = null;
+    ms.playbackState = 'none';
+    for (const action of ['play', 'pause', 'stop', 'seekbackward', 'seekforward', 'previoustrack', 'nexttrack'] as MediaSessionAction[]) {
+      try { ms.setActionHandler(action, null); } catch { /* an action this browser does not know */ }
+    }
+  } catch { /* no media session here */ }
+}
+
 class AudioManagerImpl {
   private settings: AudioSettings = { muted: false, sfxVolume: 0.8, voiceVolume: 1, voiceEnabled: true, locale: 'ro' };
   private sfx = new Map<string, Howl>();
@@ -52,8 +66,13 @@ class AudioManagerImpl {
     try {
       Howler.volume(Howler.volume());                         // creates the context if needed
       Howler.mute(this.settings.muted);
+      // 'ambient', the kind meant for a game's sounds (D-178): with 'playback' iOS took the app for a music player and put
+      // play and pause on the lock screen and in Control Centre, which the owner does not want. Ambient sounds mix with
+      // what else is playing and follow the silent switch, as most games' do (the settings say so); no media session is
+      // ever offered either
       const session = (navigator as { audioSession?: { type: string } }).audioSession;
-      if (session) session.type = 'playback';
+      if (session) session.type = 'ambient';
+      clearMediaSession();
       await Howler.ctx?.resume();
     } catch { /* stays locked; captions carry on */ }
     if (!this.locked && SPEECH_FALLBACK && !this.systemVoice) this.systemVoice = await findSystemVoice(this.settings.locale);
