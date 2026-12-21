@@ -131,8 +131,16 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
             pinned ? 'max-lg:mx-0 max-lg:mt-0 max-lg:rounded-none max-lg:pt-6 max-lg:short:pt-3' : 'max-lg:mx-4 max-lg:mt-2 sm:max-lg:mx-5')}
         />
         </div>
-        {/* the phone's status bar: the banner's colour while it is pinned, the page's otherwise (see useStatusTint) */}
-        <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-30 h-px lg:hidden" style={{ background: tint ?? 'var(--background)' }} />
+        {/* the phone's status bar in Safari 26 and up, which no longer reads the theme colour: it takes the colour of an
+            element fixed at the very top, full width and over 10 px tall, and keeps a colour it has taken until another
+            element is there. So while the banner is pinned a strip in its colour stands there, painting nothing (its
+            background is clipped to its text, and it has none), and a new strip for each colour; once the banner unpins
+            there is none, and the status bar shows the page's own background (see useStatusTint) */}
+        {tint && (
+          <div key={tint} aria-hidden data-status-tint=""
+            className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[max(11px,env(safe-area-inset-top))] text-transparent [-webkit-background-clip:text] [background-clip:text] lg:hidden"
+            style={{ backgroundColor: tint }} />
+        )}
         <div className="mx-auto grid w-full max-w-md gap-12">
         {module.units.map((u, k) => {
           const levels = module.levels.filter((l) => l.unit === u.unit);
@@ -285,8 +293,8 @@ function useUnitInView(units: { current: Array<HTMLElement | null> }, banner: { 
 /**
  * The colour the phone's status bar takes (D-172, D-176): the banner's own only while it is pinned on a phone or a
  * tablet; otherwise none, that is the page's own background, above the first unit and once the banner has scrolled
- * away past the last. Two things carry it: the browser's theme colour (which Chrome reads) and a strip of one pixel
- * fixed at the very top (which Safari, reading the top of the page, samples).
+ * away past the last. Two things carry it: the browser's theme colour (which Chrome reads) and, for Safari 26 and up
+ * (which ignores the theme colour), a strip fixed at the very top while it is pinned (see the strip by the banner).
  *
  * In step with the banner (owner's note: the two moved at different times): the banner grows from a card into a bar from
  * edge to edge in 200 ms, easing out, so it looks whole after about half of that (its corners are under a pixel at
