@@ -33,6 +33,8 @@ export interface CollectiblePalette {
   border: string | null;
   /** A golden item's glints and the pop's brightest sparks. */
   glint: string;
+  /** The soft shadow under a floating item (D-179: the owner, so they look like they float on the game), with its alpha. */
+  shadow: string;
   /** The display font, for the gem's number. */
   font: string;
   leaf: Tone;
@@ -85,6 +87,8 @@ export function collectiblePalette(t: ThemePalette, font = 'system-ui, sans-seri
     // no white border round the collectibles (D-179, owner: did not like it); the lip, facets and gloss carry the sticker look
     border: null,
     glint: '#ffffff',
+    // a little stronger at night, where it lies on dark ground
+    shadow: t.dark ? 'rgba(0, 0, 0, 0.36)' : 'rgba(24, 40, 16, 0.2)',
     font,
     leaf: tone(green[500], green[700], mixRGB(green[500], WHITE, 0.4)),
     stem: tone(mixRGB(gold[600], BLACK, 0.35), mixRGB(gold[600], BLACK, 0.6)),
@@ -572,6 +576,7 @@ export class CollectibleSprites {
       byColor.set(key, s);
       this.drawn++;
     }
+    drawFloatShadow(ctx, x, y, r, 0, this.pal.shadow);
     ctx.drawImage(s.canvas, x - s.half, y - s.half, s.half * 2, s.half * 2);
   }
 
@@ -662,11 +667,31 @@ export function drawRays(ctx: CanvasRenderingContext2D, x: number, y: number, r:
  * One item as a board draws it each frame (D-179), centred at (x, y): a golden one's rays behind it, the item from its
  * sprite (a firefly with its glow and beating wings), then a golden one's glints. The caller moves and sways it first.
  */
+/**
+ * The soft shadow under a floating item (D-179, owner's note: so they look like they float on the game): an oval a
+ * little under it, on the ground. The games lift an item by `bob` (a few hundredths of a cell); the shadow is moved
+ * back by about as much so it stays put, and it answers the bob, smaller and fainter as the item rises, larger and
+ * darker as it sinks. `lift` is the bob (−1 up to 1 down); 0 stands still (tokens, reduced motion).
+ */
+export function drawFloatShadow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, lift: number, color: string) {
+  const k = 1 + 0.14 * lift;
+  ctx.save();
+  ctx.globalAlpha *= Math.max(0, Math.min(1, 0.8 + 0.25 * lift));
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  // (a clear gap under the item and its lip, so it reads as floating, not standing)
+  ctx.ellipse(x, y + r * 1.42 - lift * r * 0.12, r * 0.62 * k, r * 0.17 * k, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
 export function drawGatherable(
   ctx: CanvasRenderingContext2D, sprites: CollectibleSprites, kind: CollectibleKind, variant: CollectibleVariant,
   x: number, y: number, r: number, now: number, id: number, still: boolean, seq = 0,
 ) {
   const pal = sprites.palette;
+  // under everything of it, the rays included: the ground it floats over
+  drawFloatShadow(ctx, x, y, r, bob(now, id, still), pal.shadow);
   if (variant === 'golden') drawRays(ctx, x, y, r, now, still, pal.golden.face);
   if (kind === 'firefly') sprites.drawFirefly(ctx, variant, x, y, r, flap(now, id, still), still ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260 + id * 1.7));
   else sprites.draw(ctx, kind, variant, x, y, r, seq);
