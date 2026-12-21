@@ -151,7 +151,8 @@ describe('the adventure', () => {
   it('the bot thinks quickly enough for a step of the loop', () => {
     // the quickest of three rounds of ten moves. The bot drives only the autopilot (`?bot=1`) and these tests, never a
     // child's game; this guards that a level's run in the tests stays quick. Alone it takes under 40 ms a move, beside
-    // the other suites about 47 (D-164)
+    // the other suites about 47, and on a shared CI runner it has been seen at 128 (D-164). The limit sits well above
+    // that: it catches a search that has gone an order of magnitude slower, not a busy machine
     let best = Infinity;
     for (let round = 0; round < 3; round++) {
       const s = createGame(configFromLevel(levelById('u3-8')!));
@@ -159,7 +160,7 @@ describe('the adventure', () => {
       for (let i = 0; i < 10; i++) botMove(s);
       best = Math.min(best, (performance.now() - t0) / 10);
     }
-    expect(best).toBeLessThan(100);
+    expect(best).toBeLessThan(300);
   });
 });
 
