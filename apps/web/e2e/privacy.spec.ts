@@ -7,7 +7,8 @@ import { test, expect } from '@playwright/test';
  */
 test.skip(() => test.info().project.name !== 'desktop', 'privacy runs on the desktop project');
 
-const ALLOWED = new Set(['poiana.settings.v1', 'poiana.progress.v1', 'poiana.offline.v1', 'poiana.gamification.v1', 'poiana.gamification.v1.corrupt', 'poiana.settings.v1.corrupt', 'poiana.progress.v1.corrupt']);
+// poiana.hub.v1: the games page's favourites, order and when each game was last seen played (D-168), on the device only
+const ALLOWED = new Set(['poiana.settings.v1', 'poiana.progress.v1', 'poiana.offline.v1', 'poiana.gamification.v1', 'poiana.hub.v1', 'poiana.gamification.v1.corrupt', 'poiana.settings.v1.corrupt', 'poiana.progress.v1.corrupt']);
 
 test('every screen: own origin only, no cookies, documented storage keys only', async ({ page, context, baseURL }) => {
   test.setTimeout(90_000);

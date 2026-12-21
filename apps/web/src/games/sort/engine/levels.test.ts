@@ -149,7 +149,8 @@ describe('the adventure', () => {
       if (def.limited || def.timed) expect(won, def.id).toBeLessThanOrEqual(def.spares === 1 ? 0.08 : 0.15);
       expect(two, def.id).toBeLessThanOrEqual(0.2);
     }
-  }, 120_000);
+    // (4 800 random runs: about a minute here, over two on the CI's machines, which ran out of the two minutes it had)
+  }, 360_000);
 });
 
 describe('the dealer', () => {
