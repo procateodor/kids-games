@@ -119,7 +119,13 @@ export function IntroHeader({ id, eyebrow, badge, title, who = 'tup', pose = 'wa
 export function GoalTile({ lines }: { lines: IntroLine[] }) {
   return (
     <ul className="grid gap-2 rounded-2xl bg-muted p-4 text-body font-extrabold text-heading max-sm:p-3 short:px-3 short:py-2 [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6">
-      {lines.map((l, i) => <li key={i} className="flex items-center gap-3">{l.icon}{l.text}</li>)}
+      {/* each sign is as tall as a line of the words, so it sits level with the first line when the goal wraps */}
+      {lines.map((l, i) => (
+        <li key={i} className="flex items-start gap-3">
+          <span aria-hidden className="flex h-[1lh] shrink-0 items-center">{l.icon}</span>
+          <span className="min-w-0">{l.text}</span>
+        </li>
+      ))}
     </ul>
   );
 }
@@ -141,7 +147,12 @@ export function StarRows({ title, lines }: { title: string; lines: string[] }) {
     <div className="grid gap-2">
       <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
       <ul className="grid gap-2.5 rounded-2xl bg-muted p-4 text-body font-bold text-heading max-sm:gap-2 max-sm:p-3 max-sm:text-small short:gap-1.5 short:px-3 short:py-2 short:text-small">
-        {lines.map((line) => <li key={line} className="flex items-center gap-3"><StarIcon className="size-7 shrink-0 max-sm:size-6 short:size-6" />{line}</li>)}
+        {lines.map((line) => (
+          <li key={line} className="flex items-start gap-3">
+            <span aria-hidden className="flex h-[1lh] shrink-0 items-center"><StarIcon className="size-7 shrink-0 max-sm:size-6 short:size-6" /></span>
+            <span className="min-w-0">{line}</span>
+          </li>
+        ))}
       </ul>
     </div>
   );
