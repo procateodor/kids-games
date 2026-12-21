@@ -1,6 +1,7 @@
 import { Howl, Howler } from 'howler';
 import type { Locale } from '@poiana/shared';
 import manifestJson from '@/content/audio-manifest.json';
+import { AudioSleeper, setAmbientSession } from './session';
 import { findSystemVoice, loadVoiceScript, SPEECH_FALLBACK, speakWithSystemVoice, voiceText } from './voice';
 
 export type SharedSfxId =
@@ -23,6 +24,9 @@ export const variantsOf = (key: string): string[] => [key, `${key}.v2`, `${key}.
 const SHARED_SFX: SharedSfxId[] = ['sfx.tap', 'sfx.open', 'sfx.close', 'sfx.start', 'sfx.hint', 'sfx.retry', 'sfx.success', 'sfx.confetti', 'sfx.sticker', 'sfx.pick', 'sfx.return'];
 
 declare global { interface Window { __poianaAudioLog?: string[] } }
+// The context's sleep is ours (session.ts, D-182): Howler's own waits 30 s after a sound, and was never set again once the
+// page came back, so the context ran on while nothing played
+Howler.autoSuspend = false;
 const log = (id: string) => { if (import.meta.env.MODE === 'test' || import.meta.env.VITE_AUDIO_LOG === 'on') (window.__poianaAudioLog ??= []).push(id); };
 
 type Snapshot = { speaking: { lineId: string; route: 'file' | 'speech' } | null; locked: boolean };
@@ -59,21 +63,27 @@ class AudioManagerImpl {
   private groups = new Map<string, number>();
   private lastLevelLines: string[] = [];
   private snapshot: Snapshot = { speaking: null, locked: true };
+  // asleep between sounds and while the page is hidden (D-182); still busy while a line or an effect is sounding
+  private sleeper = new AudioSleeper(() => Howler.ctx, () => this.current !== null || [...this.sfx.values(), ...this.voice.values()].some((h) => h.playing()));
+  private unwatch: (() => void) | null = null;
 
-  get locked(): boolean { return !Howler.ctx || Howler.ctx.state !== 'running'; }
+  /** Locked: no context yet, or one the browser holds until a gesture. A context asleep between sounds is not locked. */
+  get locked(): boolean { return !Howler.ctx || (Howler.ctx.state !== 'running' && !this.sleeper.asleep); }
 
   async unlock(): Promise<boolean> {
     try {
-      Howler.volume(Howler.volume());                         // creates the context if needed
-      Howler.mute(this.settings.muted);
       // 'ambient', the kind meant for a game's sounds (D-178): with 'playback' iOS took the app for a music player and put
       // play and pause on the lock screen and in Control Centre, which the owner does not want. Ambient sounds mix with
       // what else is playing and follow the silent switch, as most games' do (the settings say so); no media session is
-      // ever offered either
-      const session = (navigator as { audioSession?: { type: string } }).audioSession;
-      if (session) session.type = 'ambient';
+      // ever offered either. Set before the context is created, so it is ambient from the start (D-182)
+      setAmbientSession();
+      Howler.volume(Howler.volume());                         // creates the context if needed
+      Howler.mute(this.settings.muted);
       clearMediaSession();
+      this.unwatch ??= this.sleeper.watch();
       await Howler.ctx?.resume();
+      // awake for a moment, then asleep until the next sound wakes it
+      if (!document.hidden) this.sleeper.awake(); else this.sleeper.sleep();
     } catch { /* stays locked; captions carry on */ }
     if (!this.locked && SPEECH_FALLBACK && !this.systemVoice) this.systemVoice = await findSystemVoice(this.settings.locale);
     this.emit();
@@ -108,6 +118,7 @@ class AudioManagerImpl {
     if (this.locked) return;
     const howl = this.sfx.get(id);
     if (!howl || howl.state() !== 'loaded') return;
+    this.sleeper.awake((manifest.sfx[id]?.durationMs ?? 0) / rate);
     const soundId = howl.play();
     howl.rate(rate, soundId);
     howl.volume(this.sfxGain(), soundId);
@@ -207,6 +218,7 @@ class AudioManagerImpl {
       return true;
     };
     if (usable && entry && howl) {
+      this.sleeper.awake(entry.durationMs);
       const soundId = howl.play();
       howl.volume(this.settings.voiceVolume, soundId);
       howl.once('end', done, soundId);
