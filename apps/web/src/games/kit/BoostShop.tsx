@@ -187,13 +187,17 @@ interface BoostCardProps {
  */
 function BoostCard({ t, offer, price, ready, canBuy, short, asking, onTap }: BoostCardProps) {
   const off = !ready && !canBuy;
-  // bought, the badge says so and the line keeps saying what it does
-  const line = asking ? t.shop.confirm : offer.about;
+  // Nothing in a card changes its size as it is tapped or bought (the owner: the shop shifted on a touch). The badge has
+  // one slot, as wide as a price, whether it shows the price or the check; the two lines it may say (what it does, the
+  // ask) lie in one cell, the one shown and the other hidden, so the cell is always as tall as the taller of them. The
+  // icon stands at the top, beside the name
+  const tone = ready ? 'text-success-text' : asking ? 'text-info-text' : 'text-muted-foreground';
+  const layer = (shown: boolean) => cn('col-start-1 row-start-1 transition-opacity duration-150', shown ? 'opacity-100' : 'invisible opacity-0');
   return (
     <button type="button" onClick={onTap} aria-disabled={ready || off || undefined} aria-pressed={ready}
       aria-label={`${offer.name}. ${offer.about} ${ready ? t.shop.readyLong : `${t.shop.price(price)}.${asking ? ` ${t.shop.confirm}.` : ''}${off ? ` ${t.shop.short(short)}.` : ''}`}`}
       className={cn(
-        'flex min-h-16 w-full min-w-0 items-center gap-3 rounded-2xl border-2 border-b-4 px-3 py-2 text-left transition-[background-color,border-color,translate] duration-150 ease-out select-none',
+        'flex h-full min-h-16 w-full min-w-0 items-start gap-3 rounded-2xl border-2 border-b-4 px-3 py-2 text-left transition-[background-color,border-color,translate] duration-150 ease-out select-none',
         ready ? 'cursor-default border-green-500 bg-success-soft'
           : off ? 'cursor-default border-border bg-card'
             : asking ? 'cursor-pointer border-blue-500 bg-info-soft active:mb-0.5 active:translate-y-0.5 active:border-b-2'
@@ -201,23 +205,24 @@ function BoostCard({ t, offer, price, ready, canBuy, short, asking, onTap }: Boo
       )}>
       <BoostIcon kind={offer.kind} className={cn('size-11 shrink-0', off && 'opacity-45 grayscale')} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {/* the name is never cut short: beside the price it wraps to a second line where two cards share a row */}
         <span className="flex items-start justify-between gap-2">
           <span className={cn('min-w-0 pt-0.5 text-body leading-tight font-black', off ? 'text-muted-foreground' : 'text-heading')}>{offer.name}</span>
-          {ready ? (
-            // a round check, as narrow as it can be: two cards side by side leave the name little room
-            <span title={t.shop.ready} className="grid size-7 shrink-0 place-items-center rounded-full bg-green-500 text-white [&_svg]:size-4 [&_svg]:stroke-[3.5]">
-              <Check aria-hidden />
-            </span>
-          ) : (
-            <Price n={price} tone={off ? 'off' : asking ? 'asking' : 'plain'} />
-          )}
+          {/* one slot for the price and the check alike: the name wraps the same way whatever it shows */}
+          <span className="grid w-16 shrink-0 justify-items-end">
+            {ready ? (
+              <span title={t.shop.ready} className="grid size-7 place-items-center rounded-full bg-green-500 text-white [&_svg]:size-4 [&_svg]:stroke-[3.5]">
+                <Check aria-hidden />
+              </span>
+            ) : (
+              <Price n={price} tone={off ? 'off' : asking ? 'asking' : 'plain'} />
+            )}
+          </span>
         </span>
-        <motion.span key={line} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}
-          className={cn('text-small leading-snug font-bold', ready ? 'text-success-text' : asking ? 'text-info-text' : 'text-muted-foreground')}>
-          {line}
-        </motion.span>
-        {off && <span className="text-caption font-extrabold text-muted-foreground">{t.shop.short(short)}</span>}
+        <span className={cn('grid text-small leading-snug font-bold', tone)}>
+          {/* (how many gems are missing is only read out: the grey card and its grey price say it to the eye, D-174) */}
+          <span className={layer(!asking)}>{offer.about}</span>
+          <span className={layer(asking)}>{t.shop.confirm}</span>
+        </span>
       </span>
     </button>
   );

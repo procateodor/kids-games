@@ -142,9 +142,9 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         // first pill pops from the band's very edge, where a scrolling box would cut it, D-154); on a narrow screen it scrolls sideways.
         <div className="-mx-2 -my-1.5 flex h-14 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] short:w-44 short:shrink-0 [&::-webkit-scrollbar]:hidden">
           <div className="flex shrink-0 items-center gap-2 empty:hidden" aria-label={extrasLabel} role="group">{extras}</div>
-          {/* what a finished run earned stays over the dimmed screen of the result panel, which is drawn over the bar too
-              (D-169); its box shows only once there is something in it */}
-          {rewards !== null && <div className="relative z-40 hidden shrink-0 has-[>:not(:empty)]:flex">{rewards}</div>}
+          {/* what a finished run earned, beside the combo and as the combo is: under the result panel's dimmed screen with
+              the rest of the bar (the owner: lifted over that screen, D-169, it sat over the panel) */}
+          {rewards !== null && <div className="hidden shrink-0 has-[>:not(:empty)]:flex">{rewards}</div>}
           <div className="ml-auto flex shrink-0 items-center justify-end">{callout}</div>
         </div>
       )}
