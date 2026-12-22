@@ -121,7 +121,7 @@ are those games.
 | Baia (Bath Time) | `games/care` | Care, ages 3–6 | 64 baths in 8 units | None (levels only, D-193) | Done | Done | Yes (tray keys about 87 px) | Yes | Yes | Draws on change and while rubbing | 68 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 rounds in 8 units | None (levels only, D-193) | Done | Done | Yes (places ≥ 64 px) | Yes | Yes | Draws on change and while things move | 123 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds in 12 units | None (levels only, D-193) | Done | Done | Yes (answers 64 px tall, full width on a phone) | Yes | Yes | No game loop: the page changes only on an answer | 81 tests; every question read by the lead; builder's and lead's browser checks pass; full gate pending | Testing |
-| Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
+| Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages in 12 skies | 3 difficulties, a big cloud every 10th wave | Done | Done | Yes upright (drag anywhere); the field is only about 240 px wide sideways | Yes | Yes | Fixed step; later art and the hangar fetched when needed; first chunk 60.4 kB | 153 tests; builder's and lead's browser checks pass; games' end-to-end run passes; full gate pending | Testing |
 | Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches planned | None (levels only) | — | — | — | — | — | — | — | Planned |
 | Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 stages planned | Planned | — | — | — | — | — | — | — | Planned |
 | Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
@@ -311,3 +311,30 @@ stay as they are.
   so after a reload a round may repeat questions from the one before. First-letter questions rely on the child naming
   the drawing as meant. Seasons and day length are told for the temperate zone, as taught in Romania. Not tried with
   a real screen reader or a real controller.
+
+## Paznicii Cerului (Sky Guardians) — D-200
+
+- **Category**: arcade shooter, large, ages 6–10. **Folder**: `apps/web/src/games/guardians`. **Id**: `paznicii`.
+- **References**: wave shooters with formations, power gifts and bosses; the form only. The rocket, the clouds, the
+  pilots, the names, the sounds and every stage are this product's own.
+- **Core mechanics**: the rocket fires by itself; clouds come in waves, settle in formations and swoop along dotted
+  paths; five beams with power 1–10; gifts (shield, magnet, snow globe, double points); a sun flash recharged by
+  raindrops; a combo to ×5; shooting stars, a raindrop flock, a gap and wind as twists. A bump costs one shield
+  bubble and one power level; the game eases from the second bump.
+- **Learning path**: 96 stages in 12 skies; sky 1 teaches one thing a stage; each later sky brings two new clouds
+  and ends on a big cloud (12 of them, with told moves). The bot three-stars all 96; a careless player always
+  finishes; a slow player (one reaction a second) wins every stage with one to three stars.
+- **Infinite mode**: calm, classic, turbo; waves from all skies at a rising pace, a big cloud every tenth wave.
+- **Progression**: raindrops, earned only in flight, are the one coin. The hangar sells 5 parts × 5 steps at
+  60 / 150 / 350 / 700 / 1300, every price shown first; 4 rockets and 4 pilots open at stated stages, 6 paints with
+  stars. One save (D-194). No chance, no timers, nothing bought with money.
+- **Controls**: mouse (the rocket follows, click for the flash); touch (drag anywhere, tap to send, a see-through
+  key for the flash that the field ends above); arrows or WASD and Space; a controller.
+- **Compatibility**: phone upright, tablet and desktop seen in Chromium. Sideways on a phone the fixed tall field is
+  about 240 px wide and the rocket about 15 px: playable, but upright is the phone layout.
+- **QA**: 153 tests (engine lines 99.8% covered); a simulated campaign checks the economy from stage 1 to 96; real
+  mouse, keys and touch driven by the builder's scripts; late big clouds won at three sizes with a seeded save.
+- **Known issues**: stages are short for a strong player (45–150 s for the bot). The 12 big clouds share 8 move
+  patterns. Hangar pictures are small canvases with their names in text beside them. On a phone held sideways a chip
+  in the bar is cut at the right edge. A few last shots can stay frozen behind the result panel. Not tried on real
+  devices or with a real controller; sound not listened to.

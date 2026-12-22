@@ -6,8 +6,9 @@ import { PILOT_IDS, ROCKET_IDS } from '../engine/data';
 import { FIELD, createGame, tick } from '../engine/game';
 import { LEVELS } from '../engine/levels';
 import { LOOKS, type PaintId } from '../looks';
-import { CLOUD_LOOK, drawBoss, drawCloud, drawGift, drawHazard, drawRocket } from './art';
+import { CLOUD_LOOK, drawCloud, drawGift, drawHazard, drawRocket } from './art';
 import { drawBackdrop } from './backdrop';
+import { drawBoss } from './bossArt';
 import { readPalette } from './palette';
 import { GuardiansRenderer } from './renderer';
 
@@ -113,6 +114,23 @@ describe('Sky Guardians’ picture', () => {
     });
     sprites = false;
   }, 60_000);
+
+  it('fetches the big clouds’ pictures and a later sky’s own things when a run needs them, and draws without them until they come', async () => {
+    sprites = false;
+    const { r, calls } = make();
+    r.resize(390, 700, 1);
+    // the eighth stage of the second sky: a later sky, and a big cloud at its end
+    const s = createGame(configFromLevel(LEVELS[15]!));
+    for (let i = 0; i < 60 * 240 && !s.boss && s.status === 'playing'; i++) { botMove(s); tick(s); }
+    expect(s.boss).not.toBeNull();
+    const count = (): number => { const from = calls.length; r.draw(s, 1, 16); return calls.length - from; };
+    const plain = count();
+    await import('./bossArt');
+    await import('./backdropFar');
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    // the lake, its big cloud's hat and what the little clouds carry are drawn now
+    expect(count()).toBeGreaterThan(plain);
+  });
 
   it('takes a new palette and a new size in the middle of a run', () => {
     sprites = true;

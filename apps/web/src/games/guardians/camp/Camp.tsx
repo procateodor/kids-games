@@ -9,8 +9,11 @@ import { BEAM_NAMES, BOSS_NAMES, CLOUD_NAMES, PILOT_NAMES, ROCKET_NAMES, SKY_NAM
 import { buyPart, partPrice, pickPilot, pickRocket, pilotOpen, readSave, rocketOpen, starsOf } from '../engine/save';
 import type { CloudKind } from '../engine/types';
 import { LOOKS, type PaintId } from '../looks';
-import { drawBoss, drawCloud, drawRocket } from '../render/art';
+import { drawCloud, drawRocket } from '../render/art';
 import { drawBackdrop } from '../render/backdrop';
+// (the later skies' own horizons give themselves to the backdrop as this loads: the map shows all twelve)
+import '../render/backdropFar';
+import { drawBoss } from '../render/bossArt';
 import { Art } from '../ui/Art';
 import { CAMP_STRINGS, type CampStrings } from './strings';
 

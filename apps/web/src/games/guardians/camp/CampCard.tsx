@@ -1,12 +1,15 @@
 import { Suspense, lazy, useId, useState } from 'react';
 import { ChevronDown, Droplet } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
+import { useLook } from '../../kit/panels';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { PILOT_NAMES, ROCKET_NAMES } from '../engine/names';
 import { readSave } from '../engine/save';
 import { STRINGS } from '../strings';
-import { GuardiansIcon } from '../Icon';
+import { LOOKS, type PaintId } from '../looks';
+import { drawRocket } from '../render/art';
+import { Art } from '../ui/Art';
 
 const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
 
@@ -20,6 +23,7 @@ const SHUT = { ro: 'Închide hangarul', en: 'Close the hangar' } as const;
 export function CampCard({ locale }: { locale: Locale }) {
   const t = STRINGS[locale];
   const [save] = useGameSave('paznicii', readSave);
+  const paint = useLook('paznicii', LOOKS).look as PaintId;
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const bodyId = useId();
@@ -32,7 +36,7 @@ export function CampCard({ locale }: { locale: Locale }) {
             <Droplet aria-hidden /> {t.intro.drops(save.drops)}
           </span>
         </div>
-        <GuardiansIcon className="size-16 shrink-0" />
+        <Art size={64} draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal)} />
       </div>
       <div className="grid gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">

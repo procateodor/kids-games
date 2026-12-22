@@ -5,13 +5,14 @@ import { beamShot, type PilotId, type RocketId } from '../engine/data';
 import { FIELD, MIRROR } from '../engine/game';
 import type { CloudKind, Enemy, GameEvent, GameState, GiftKind, HazardKind } from '../engine/types';
 import type { PaintId } from '../looks';
-import { drawBoss, drawChute, drawCloud, drawGift, drawHazard, drawRocket, drop, type Mood } from './art';
-import { drawBackdrop, type Box } from './backdrop';
+import { artVersion, drawChute, drawCloud, drawGift, drawHazard, drawRocket, drop, type Mood } from './art';
+import { drawBackdrop, wantFarSkies, type Box } from './backdrop';
 import type { Palette } from './palette';
 
 type Ctx = CanvasRenderingContext2D;
 const BOX: Box = { l: 0, t: 0, r: 1, b: 1 };
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+const isBossWave = (w: { type: string }): boolean => w.type === 'boss';
 const SHOT_KEY = { sun: 's-sun', spark: 's-spark', bubble: 's-bubble', firefly: 's-firefly', ribbon: 's-ribbon' } as const;
 const LANE = ['hail', 'hail', 'meteor', 'bolt'] as const;
 
@@ -46,6 +47,12 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   private readonly cache = new Map<string, HTMLCanvasElement | null>();
   private dpr = 1;
   private keyW = 0;
+  private bossArt: ((ctx: Ctx, id: number, r: number, mood: Mood, pal: Palette) => void) | null = null;
+  private bossAsked = false;
+  private bossDue = false;
+  private farAsked = false;
+  private artSeen = artVersion;
+  private seenCfg: GameState['cfg'] | null = null;
   private keyH = 0;
   private canCache = true;
   private dash: number[] = [2, 8];
@@ -184,9 +191,31 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   }
 
   private readonly paintCloud = (c: Ctx): void => {
-    if (this.pKind === 'boss') drawBoss(c, this.pBoss, this.pR, this.pMood, this.pal);
-    else drawCloud(c, this.pKind, this.pR, this.pMood, this.pal);
+    if (this.pKind !== 'boss') drawCloud(c, this.pKind, this.pR, this.pMood, this.pal);
+    else if (this.bossArt) this.bossArt(c, this.pBoss, this.pR, this.pMood, this.pal);
+    // (its own picture is still on its way: a plain big cloud meanwhile)
+    else drawCloud(c, 'grump', this.pR * 1.25, this.pMood, this.pal);
   };
+
+  /**
+   * The pictures a first stage never shows are files apart, fetched when a run that needs them begins: the twelve
+   * big clouds for a stage that ends with one (and for the endless sky), every sky's own horizon past the first.
+   * Until one has come, a plain cloud or a plain bank of hills stands in; the small pictures are made again after.
+   */
+  private fetchFor(s: GameState): void {
+    if (this.seenCfg !== s.cfg) {
+      // (looked at once a run, not once a frame)
+      this.seenCfg = s.cfg;
+      this.bossDue = s.cfg.waves === null || s.cfg.waves.some(isBossWave);
+    }
+    if (!this.bossAsked && (this.bossDue || s.boss)) {
+      this.bossAsked = true;
+      void import('./bossArt').then((m) => { this.bossArt = m.drawBoss; this.cache.clear(); }, () => { this.bossAsked = false; });
+    }
+    if (s.sky % 12 !== 0 && !this.farAsked) { this.farAsked = true; void wantFarSkies(); }
+    // what the later skies' clouds wear has come: their small pictures are made again
+    if (this.artSeen !== artVersion) { this.artSeen = artVersion; this.cache.clear(); }
+  }
   private readonly paintHazard = (c: Ctx): void => drawHazard(c, this.pHaz, this.pR, this.pal);
   private readonly paintGift = (c: Ctx): void => drawGift(c, this.pGift, this.pR, this.pal, this.font);
   private readonly paintDrop = (c: Ctx): void => drop(c, 0, 0, this.pR, this.pal);
@@ -230,6 +259,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
 
   draw(s: GameState, alpha: number, now: number): void {
     const { surface: sf, pal } = this;
+    this.fetchFor(s);
     const ctx = sf.begin();
     const u = this.unit;
     const still = this.reducedMotion;

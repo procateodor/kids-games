@@ -1,16 +1,14 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Bug, Circle, CircleDot, Droplet, House, Magnet, Lightbulb, Rainbow, Snowflake, Sparkles, Sun } from 'lucide-react';
-import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
-import { OVER_KEY, PAD_KEY } from '../../kit/TouchPad';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
-import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel, equip } from '../engine/config';
 import { BOOSTS, MAX_FLASHES, MAX_POWER, POWER_STEPS, STEP_MS, applyBoosts, createGame, flash, hold, multiplier, nudge, steerTo, tick } from '../engine/game';
 import { LEVELS, levelById, stageNumber } from '../engine/levels';
@@ -20,6 +18,7 @@ import { adventureStars, goalProgress, outcomeOf } from '../engine/scoring';
 import type { BeamKind, GameEvent, GameState } from '../engine/types';
 import { LOOKS, type PaintId } from '../looks';
 import { drawCloud, drawRocket } from '../render/art';
+import { wantFarSkies } from '../render/backdrop';
 import { readPalette } from '../render/palette';
 import { GuardiansRenderer } from '../render/renderer';
 import { STRINGS, type GuardiansStrings } from '../strings';
@@ -30,8 +29,10 @@ export type GuardiansGameProps = GameProps;
 
 export const GAME_ID = 'paznicii';
 
-/** The camp's screens, loaded when they are first opened (they are not part of playing). */
-const Camp = lazy(() => import('../camp/Camp').then((m) => ({ default: m.Camp })));
+/** The camp's screens in their dialog, fetched when the hangar is first opened (they are not part of playing). */
+/** The sun flash's key over the picture, fetched only on a touch screen. */
+const FlashKey = lazy(() => import('./FlashKey').then((m) => ({ default: m.FlashKey })));
+const HangarDialog = lazy(() => import('./HangarDialog').then((m) => ({ default: m.HangarDialog })));
 
 /** The room the sun flash's key takes in the board's lower right corner (its face, its margin and a little air), in CSS pixels. */
 const KEY_ROOM = { w: 88, h: 88 } as const;
@@ -131,8 +132,17 @@ export function GuardiansGame(props: GuardiansGameProps) {
   const paint = looks.look as PaintId;
   const [save, setSave] = useGameSave(GAME_ID, readSave);
   const [camp, setCamp] = useState(false);
+  // (the dialog is fetched at the first press and stays for the next)
+  const [campSeen, setCampSeen] = useState(false);
   const [gave, setGave] = useState(0);
   const session = useRef<Session<GameState, HudState> | null>(null);
+  const bot = useRef<((s: GameState) => void) | null>(null);
+  useEffect(() => {
+    if (!props.autopilot || bot.current) return;
+    let on = true;
+    void import('../engine/bot').then((m) => { if (on) bot.current = m.botMove; });
+    return () => { on = false; };
+  }, [props.autopilot]);
 
   const still = useStill();
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GuardiansRenderer(cv, pal), readPalette, (r) => { r.setLook(paint); r.setCrew(save.rocket, save.pilot); });
@@ -160,7 +170,8 @@ export function GuardiansGame(props: GuardiansGameProps) {
       if (!hx && !hy && pad) { hx = pad.x; hy = pad.y; }
       if (hx || hy || s.input.hx || s.input.hy) hold(s, hx, hy);
     },
-    bot: botMove,
+    // (the simulated player is a file apart, fetched only when it is asked to play)
+    bot: (s) => bot.current?.(s),
     outcome: outcomeOf,
     emptyHud: EMPTY_HUD,
     readHud: (s) => readHud(s, t),
@@ -234,6 +245,17 @@ export function GuardiansGame(props: GuardiansGameProps) {
   });
   session.current = game;
 
+  // a sky past the first: what its clouds wear is a file apart, and the start panel's small pictures are drawn again
+  // once it has come
+  const [, setFar] = useState(false);
+  const farSky = !!level && level.sky > 0;
+  useEffect(() => {
+    if (!farSky) return;
+    let on = true;
+    void wantFarSkies().then(() => { if (on) setFar(true); });
+    return () => { on = false; };
+  }, [farSky]);
+
   // the run waiting behind the start panel takes the rocket as the camp has it now
   useEffect(() => {
     const s = game.state();
@@ -291,8 +313,6 @@ export function GuardiansGame(props: GuardiansGameProps) {
   };
 
   const flashNow = () => { const s = game.state(); if (s && game.live()) flash(s); };
-  const keyDown = (e: PointerEvent<HTMLButtonElement>) => { e.preventDefault(); e.stopPropagation(); flashNow(); };
-  const keyClick = (e: MouseEvent<HTMLButtonElement>) => { if (e.detail === 0) flashNow(); };
 
   const { phase, hud, outcome } = game;
   const powers = useMemo(() => ({
@@ -315,15 +335,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {game.coarse && game.canPause && (
-        // the sun flash under the right thumb: over the board, its face see-through, clear of where the rocket flies
-        <div className="pointer-events-none absolute right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))]">
-          <Button type="button" variant="neutral" size="icon-lg" aria-label={`${t.flashKey}: ${hud.flashes}`} data-flash-key disabled={hud.flashes <= 0}
-            className={cn(PAD_KEY, OVER_KEY, 'pointer-events-auto relative touch-none text-orange-600 disabled:opacity-45')}
-            onPointerDown={keyDown} onClick={keyClick} onContextMenu={(e) => e.preventDefault()}>
-            <Lightbulb aria-hidden />
-            <span aria-hidden className="absolute -top-1.5 -right-1.5 grid size-6 place-items-center rounded-full bg-card text-caption font-black tabular-nums text-heading shadow-[0_0_0_2px_var(--color-border-strong)]">{hud.flashes}</span>
-          </Button>
-        </div>
+        <Suspense fallback={null}><FlashKey label={t.flashKey} count={hud.flashes} onFlash={flashNow} /></Suspense>
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
@@ -335,7 +347,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
           stars={level ? [t.starFinish, t.starBumps, t.starScore(level.par)] : undefined}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
-          extra={<Crew t={t} locale={locale} save={save} paint={paint} clouds={level ? level.clouds.filter((k) => k !== 'boss') as never : []} onCamp={() => setCamp(true)} />}
+          extra={<Crew t={t} locale={locale} save={save} paint={paint} clouds={level ? level.clouds.filter((k) => k !== 'boss') as never : []} onCamp={() => { setCampSeen(true); setCamp(true); }} />}
           onStart={start} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
@@ -346,17 +358,11 @@ export function GuardiansGame(props: GuardiansGameProps) {
           extra={{ label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
-      <Dialog open={camp} onOpenChange={setCamp}>
-        <DialogContent size="lg">
-          <DialogHeader>
-            <DialogTitle>{t.intro.camp}</DialogTitle>
-            <DialogDescription>{t.intro.campAbout}</DialogDescription>
-          </DialogHeader>
-          <DialogBody>
-            <Suspense fallback={null}>{camp && <Camp locale={locale} />}</Suspense>
-          </DialogBody>
-        </DialogContent>
-      </Dialog>
+      {campSeen && (
+        <Suspense fallback={null}>
+          <HangarDialog open={camp} onOpenChange={setCamp} locale={locale} title={t.intro.camp} about={t.intro.campAbout} />
+        </Suspense>
+      )}
     </GameStage>
   );
 }

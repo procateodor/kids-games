@@ -6,6 +6,7 @@ import { CampCard } from '../camp/CampCard';
 import { GUARDIANS_LEVEL_COUNT } from '../count';
 import { EMPTY_SAVE, readSave, type Save } from '../engine/save';
 import { GUARDIANS_LAYOUT, GUARDIANS_LEVELS, guardiansModule } from '../index';
+import { FlashKey } from './FlashKey';
 import { GuardiansGame } from './GuardiansGame';
 
 // jsdom has no 2D canvas: the sky stays blank and the rest of the game still works
@@ -99,7 +100,7 @@ describe('GuardiansGame', () => {
     render(<GuardiansGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByText(/100 de stropi/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Hangarul' }));
-    expect(screen.getByRole('dialog', { name: 'Hangarul' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Hangarul' })).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('radio', { name: 'Piese' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cumpără Carcasa: 60 de stropi' }));
     expect(kept()).toMatchObject({ drops: 40, parts: { hull: 1 } });
@@ -113,10 +114,13 @@ describe('GuardiansGame', () => {
     expect(board()).toContain('4 baloane-scut.');
   });
 
-  test('with the bot at the stick the first stage is won, and its raindrops go home to the hangar', () => {
+  test('with the bot at the stick the first stage is won, and its raindrops go home to the hangar', async () => {
+    // (the simulated player is a file apart, fetched when it is asked for: here it is at hand before the clock is taken over)
+    await import('../engine/bot');
     vi.useFakeTimers();
     const onFinish = vi.fn();
     render(<GuardiansGame mode="adventure" levelId="u1-1" locale="ro" autopilot onExit={() => {}} onFinish={onFinish} onNext={() => {}} />);
+    for (let i = 0; i < 5; i++) await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
     for (let i = 0; i < 400 && !onFinish.mock.calls.length; i++) act(() => { vi.advanceTimersByTime(250); });
@@ -132,6 +136,23 @@ describe('GuardiansGame', () => {
     expect(screen.getByText('Stropi')).toBeInTheDocument();
     vi.useRealTimers();
   }, 60_000);
+});
+
+describe('the sun flash’s key on a touch screen', () => {
+  test('acts at the press, and at a click that no pointer made; with no flash left it is off', () => {
+    const onFlash = vi.fn();
+    const { rerender } = render(<FlashKey label="Sclipirea soarelui" count={2} onFlash={onFlash} />);
+    const key = screen.getByRole('button', { name: 'Sclipirea soarelui: 2' });
+    fireEvent.pointerDown(key);
+    expect(onFlash).toHaveBeenCalledTimes(1);
+    // the click that follows a press does nothing more; one from the keyboard or a switch acts
+    fireEvent.click(key, { detail: 1 });
+    expect(onFlash).toHaveBeenCalledTimes(1);
+    fireEvent.click(key, { detail: 0 });
+    expect(onFlash).toHaveBeenCalledTimes(2);
+    rerender(<FlashKey label="Sclipirea soarelui" count={0} onFlash={onFlash} />);
+    expect(screen.getByRole('button', { name: 'Sclipirea soarelui: 0' })).toBeDisabled();
+  });
 });
 
 describe('the camp', () => {
