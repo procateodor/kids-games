@@ -121,6 +121,9 @@ describe('the beams', () => {
     const ev = run(s, 3000, undefined, bot);
     expect(s.status).toBe('won');
     expect(count(ev, 'cheer')).toBe(8);
+    // nothing steps after the end: no beam and nothing falling is left hanging in the sky
+    expect(s.shots.some((sh) => sh.on)).toBe(false);
+    expect(s.hazards.some((h) => h.on)).toBe(false);
   });
 
   it('a bubble goes through a cloud and on to the next', () => {
@@ -361,6 +364,7 @@ describe('what falls', () => {
     for (let i = 0; i < BASE_LOADOUT.bubbles; i++) { s.rocket.safe = 0; spawnHazard(s, 'meteor', s.rocket.x, s.rocket.y - 0.4, 0, 7); ev = ev.concat(run(s, 12)); }
     expect(s.status).toBe('lost');
     expect(s.cause).toBe('bubbles');
+    expect(s.shots.some((sh) => sh.on)).toBe(false);
     expect(ev.at(-1)).toEqual({ type: 'lost', cause: 'bubbles' });
     expect(tick(s)).toHaveLength(0);
     expect(adventureStars(s)).toBe(0);

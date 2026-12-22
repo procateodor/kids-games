@@ -7,10 +7,10 @@ import { GameSound } from '../../kit/sound';
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
 export class GuardiansSound extends GameSound {
-  private lastFire = 0;
+  private lastFire = -1e9;
   /** The beam: very quiet, and not more than a few times a second, however fast it fires. */
   fire() {
-    const now = Date.now();
+    const now = performance.now();
     if (now - this.lastFire < 240) return;
     this.lastFire = now;
     this.tone(880, 0.03, { type: 'sine', to: 1100, gain: 0.025 });

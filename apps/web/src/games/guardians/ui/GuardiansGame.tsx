@@ -8,6 +8,7 @@ import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
+import { PowerChip } from '../../kit/Hud';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
 import { configForEndless, configFromLevel, equip } from '../engine/config';
 import { BOOSTS, MAX_FLASHES, MAX_POWER, POWER_STEPS, STEP_MS, applyBoosts, createGame, flash, hold, multiplier, nudge, steerTo, tick } from '../engine/game';
@@ -24,6 +25,7 @@ import { GuardiansRenderer } from '../render/renderer';
 import { STRINGS, type GuardiansStrings } from '../strings';
 import { Art } from './Art';
 import { GuardiansSound } from './sound';
+import { LOW_AND_WIDE, SHORT, useMedia } from './useMedia';
 
 export type GuardiansGameProps = GameProps;
 
@@ -52,39 +54,43 @@ const PILL = {
   slow: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' },
   double: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' },
 } as const;
+const flashShare = (s: GameState): number => (s.rocket.flashes >= MAX_FLASHES ? 1 : s.rocket.charge / s.cfg.loadout.need);
 /** A pill's ring pulses under a quarter (its time is ending): the two that are always there keep above it. */
 const ring = (share: number): number => 0.27 + 0.73 * Math.max(0, Math.min(1, share));
 
 /** The bar's readings, and beside the usual ones the beam with its power and the sun flashes left. */
-interface HudState extends StandardHudState { power: number; beam: BeamKind; flashes: number }
-const EMPTY_HUD: HudState = { ...EMPTY_STANDARD_HUD, power: 1, beam: 'sun', flashes: 0 };
-const sameHud = (a: HudState, b: HudState): boolean => sameStandardHud(a, b) && a.power === b.power && a.beam === b.beam && a.flashes === b.flashes;
+interface HudState extends StandardHudState { power: number; beam: BeamKind; flashes: number; charge: number }
+const EMPTY_HUD: HudState = { ...EMPTY_STANDARD_HUD, power: 1, beam: 'sun', flashes: 0, charge: 0 };
+const sameHud = (a: HudState, b: HudState): boolean => sameStandardHud(a, b) && a.power === b.power && a.beam === b.beam && a.flashes === b.flashes && Math.abs(a.charge - b.charge) < 0.01;
 
-function readHud(s: GameState, t: GuardiansStrings): HudState {
+function readHud(s: GameState, t: GuardiansStrings, short: boolean): HudState {
   const g = goalProgress(s);
-  // the beam's ring is its power out of ten; the lamp's fills with raindrops until the next sun flash
-  const powers: Array<{ id: string; left: number }> = [
+  // the beam's ring is its power out of ten; the lamp's fills with raindrops until the next sun flash. (On a phone held
+  // on its side the bar's band is too narrow for the two: they stand over the sky's free lower left corner instead, see `data-side-pills`.)
+  // (once the stage is over the bar settles: no pills, no combo)
+  const over = s.status !== 'playing';
+  const powers: Array<{ id: string; left: number }> = short || over ? [] : [
     { id: 'beam', left: ring(s.rocket.power / MAX_POWER) },
-    { id: 'flash', left: ring(s.rocket.flashes >= MAX_FLASHES ? 1 : s.rocket.charge / s.cfg.loadout.need) },
+    { id: 'flash', left: ring(flashShare(s)) },
   ];
-  if (s.power.magnet > 0) powers.push({ id: 'magnet', left: Math.min(1, s.power.magnet / POWER_STEPS.magnet) });
-  if (s.power.slow > 0) powers.push({ id: 'slow', left: Math.min(1, s.power.slow / POWER_STEPS.slow) });
-  if (s.power.double > 0) powers.push({ id: 'double', left: Math.min(1, s.power.double / POWER_STEPS.double) });
+  if (!over && s.power.magnet > 0) powers.push({ id: 'magnet', left: Math.min(1, s.power.magnet / POWER_STEPS.magnet) });
+  if (!over && s.power.slow > 0) powers.push({ id: 'slow', left: Math.min(1, s.power.slow / POWER_STEPS.slow) });
+  if (!over && s.power.double > 0) powers.push({ id: 'double', left: Math.min(1, s.power.double / POWER_STEPS.double) });
   return {
     score: s.score,
     goal: g ? { ...g, label: t.goalShort } : null,
     timeLeft: null,
-    combo: s.combo > 1 ? multiplier(s) : 0,
+    combo: !over && s.combo > 1 ? multiplier(s) : 0,
     lives: s.rocket.bubbles,
     spare: 0,
     powers,
-    power: s.rocket.power, beam: s.rocket.beam, flashes: s.rocket.flashes,
+    power: s.rocket.power, beam: s.rocket.beam, flashes: s.rocket.flashes, charge: flashShare(s),
     ...(s.cfg.mode === 'endless' ? { detail: t.wave(Math.max(1, s.wave + 1)) } : {}),
   };
 }
 
 /** What the start panel shows of the camp: the rocket and its pilot, the clouds of this sky, and the hangar's key. */
-function Crew({ t, locale, save, paint, clouds, onCamp }: { t: GuardiansStrings; locale: Locale; save: Save; paint: PaintId; clouds: readonly Exclude<GameState['enemies'][number]['kind'], 'boss'>[]; onCamp(): void }) {
+function Crew({ t, locale, save, paint, clouds, upright, onCamp }: { t: GuardiansStrings; locale: Locale; save: Save; paint: PaintId; upright: boolean; clouds: readonly Exclude<GameState['enemies'][number]['kind'], 'boss'>[]; onCamp(): void }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
@@ -109,6 +115,8 @@ function Crew({ t, locale, save, paint, clouds, onCamp }: { t: GuardiansStrings;
           </ul>
         </div>
       )}
+      {/* a phone on its side: the field keeps its shape, so it is small there. Said once, here, and nowhere else */}
+      {upright && <p className="text-caption font-bold text-muted-foreground" data-upright-line>{t.intro.upright}</p>}
     </div>
   );
 }
@@ -151,6 +159,13 @@ export function GuardiansGame(props: GuardiansGameProps) {
   useEffect(() => { renderer.current?.setKeyRoom(coarse ? KEY_ROOM.w : 0, coarse ? KEY_ROOM.h : 0); }, [renderer, coarse]);
   useEffect(() => { renderer.current?.setLook(paint); renderer.current?.setCrew(save.rocket, save.pilot); }, [renderer, paint, save.rocket, save.pilot]);
 
+  const short = useMedia(SHORT);
+  const lowAndWide = useMedia(LOW_AND_WIDE);
+  const describe = (s: GameState, paused: boolean): string => t.boardLabel({
+    wave: Math.max(1, s.wave + 1), waves: s.cfg.waves?.length ?? 0, left: Math.max(0, s.left), bubbles: s.rocket.bubbles, power: s.rocket.power,
+    beam: BEAM_NAMES[s.rocket.beam][locale], flashes: s.rocket.flashes, score: s.score, boss: s.boss ? BOSS_NAMES[s.boss.id]![locale] : '', paused,
+  });
+
   const game = useGameSession<GameState, GameEvent, HudState>({
     props, t, sound,
     create: (seed) => {
@@ -174,13 +189,10 @@ export function GuardiansGame(props: GuardiansGameProps) {
     bot: (s) => bot.current?.(s),
     outcome: outcomeOf,
     emptyHud: EMPTY_HUD,
-    readHud: (s) => readHud(s, t),
+    readHud: (s) => readHud(s, t, short),
     sameHud,
     settleHud: (h) => ({ ...h, ...settledStandardHud(h) }),
-    describe: (s, paused) => t.boardLabel({
-      wave: Math.max(1, s.wave + 1), waves: s.cfg.waves?.length ?? 0, left: Math.max(0, s.left), bubbles: s.rocket.bubbles, power: s.rocket.power,
-      beam: BEAM_NAMES[s.rocket.beam][locale], flashes: s.rocket.flashes, score: s.score, boss: s.boss ? BOSS_NAMES[s.boss.id]![locale] : '', paused,
-    }),
+    describe,
     boosts: { kinds: BOOSTS, apply: applyBoosts },
     onRun: () => { renderer.current?.reset(); setGave(0); },
     onEvents: (events, s, now, io) => {
@@ -263,6 +275,8 @@ export function GuardiansGame(props: GuardiansGameProps) {
     equip(s, loadoutOf(save));
     game.refresh();
   }, [game, save]);
+  // (the pills change their place as the phone turns)
+  useEffect(() => { session.current?.refresh(); }, [short]);
 
   // The board under the mouse or a finger. The mouse leads the rocket: it flies to the pointer, and a click is the sun
   // flash. A finger slides anywhere and the rocket moves by as much, so the finger never covers it; a short tap sends
@@ -324,9 +338,13 @@ export function GuardiansGame(props: GuardiansGameProps) {
   }), [t, hud.beam, hud.power, hud.flashes]);
 
   const waves = level?.waves.length ?? 0;
+  // behind the start panel the rocket may still change (a part bought in the hangar, another rocket): the board is
+  // described as it stands now, not as it was when the run was made
+  const waiting = phase === 'intro' ? game.state() : null;
+  const introLabel = waiting ? describe(waiting, false) : null;
   const start = () => { const s = game.state(); if (s) equip(s, loadoutOf(readGameSave(GAME_ID, readSave))); game.start(); };
   return (
-    <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
+    <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={introLabel ?? game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
@@ -336,6 +354,14 @@ export function GuardiansGame(props: GuardiansGameProps) {
       )}>
       {game.coarse && game.canPause && (
         <Suspense fallback={null}><FlashKey label={t.flashKey} count={hud.flashes} onFlash={flashNow} /></Suspense>
+      )}
+      {short && phase !== 'intro' && phase !== 'over' && (
+        // a phone on its side: the beam's power and the sun flashes stand over the sky's free lower left corner (the
+        // field is a narrow column in the middle there), as the bar's band has no room for them
+        <div data-side-pills className="pointer-events-none absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] flex flex-col items-start gap-2">
+          <PowerChip icon={BEAM_ICON[hud.beam]} name={t.pill.power(hud.power)} left={ring(hud.power / MAX_POWER)} still={game.still} look={PILL.beam} />
+          <PowerChip icon={<Lightbulb aria-hidden />} name={`×${hud.flashes}`} left={ring(hud.charge)} still={game.still} look={PILL.flash} />
+        </div>
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
@@ -347,7 +373,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
           stars={level ? [t.starFinish, t.starBumps, t.starScore(level.par)] : undefined}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
-          extra={<Crew t={t} locale={locale} save={save} paint={paint} clouds={level ? level.clouds.filter((k) => k !== 'boss') as never : []} onCamp={() => { setCampSeen(true); setCamp(true); }} />}
+          extra={<Crew t={t} locale={locale} save={save} paint={paint} upright={lowAndWide} clouds={level ? level.clouds.filter((k) => k !== 'boss') as never : []} onCamp={() => { setCampSeen(true); setCamp(true); }} />}
           onStart={start} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}

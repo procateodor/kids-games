@@ -36,7 +36,7 @@ export interface GuardiansStrings extends ShellStrings {
     twist: Record<Exclude<WaveType, 'form' | 'boss'>, string>; gift: Record<Exclude<GiftKind, BeamKind>, string>;
   };
   lost: { title: string; hint: string };
-  intro: { rocket: string; pilot: string; clouds: string; camp: string; campAbout: string; drops: (n: number) => string };
+  intro: { rocket: string; pilot: string; clouds: string; camp: string; campAbout: string; drops: (n: number) => string; upright: string };
   gave: (drops: number) => string;
   stats: ShellStrings['stats'] & { drops: string };
   boardLabel: (p: { wave: number; waves: number; left: number; bubbles: number; power: number; beam: string; flashes: number; score: number; boss: string; paused: boolean }) => string;
@@ -87,7 +87,7 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
       gift: { shield: 'Un balon-scut în plus.', magnet: 'Magnet: cadourile și stropii vin singuri la rachetă.', slow: 'Glob de zăpadă: norii se mișcă mai încet.', double: 'Puncte duble.' },
     },
     lost: { title: 'Racheta plutește spre casă', hint: 'Privește ce cade, nu norii: dungile luminate și drumurile cu puncte îți spun dinainte pe unde vine ceva. Sclipirea soarelui curăță tot.' },
-    intro: { rocket: 'Racheta', pilot: 'Pilotul', clouds: 'Norii acestui cer', camp: 'Hangarul', campAbout: 'Rachete, piloți, piese și harta stelelor', drops: (n) => roCount(n, 'strop', 'stropi') },
+    intro: { rocket: 'Racheta', pilot: 'Pilotul', clouds: 'Norii acestui cer', camp: 'Hangarul', campAbout: 'Rachete, piloți, piese și harta stelelor', drops: (n) => roCount(n, 'strop', 'stropi'), upright: 'Cu telefonul ținut drept, cerul este mai mare.' },
     gave: (n) => `Ai adus acasă ${roCount(n, 'strop', 'stropi')} pentru hangar.`,
     stats: { ...shell.ro.stats, drops: 'Stropi' },
     boardLabel: ({ wave, waves, left, bubbles, power, beam, flashes, score, boss, paused }) =>
@@ -135,7 +135,7 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
       gift: { shield: 'One more shield bubble.', magnet: 'Magnet: gifts and raindrops come to the rocket.', slow: 'Snow globe: the clouds move more slowly.', double: 'Double points.' },
     },
     lost: { title: 'The rocket glides home', hint: 'Watch what falls, not the clouds: lit lanes and dotted paths tell you ahead where something is coming. The sun flash clears it all.' },
-    intro: { rocket: 'Rocket', pilot: 'Pilot', clouds: 'This sky’s clouds', camp: 'The Hangar', campAbout: 'Rockets, pilots, parts and the star map', drops: (n) => enCount(n, 'raindrop', 'raindrops') },
+    intro: { rocket: 'Rocket', pilot: 'Pilot', clouds: 'This sky’s clouds', camp: 'The Hangar', campAbout: 'Rockets, pilots, parts and the star map', drops: (n) => enCount(n, 'raindrop', 'raindrops'), upright: 'With the phone held upright, the sky is bigger.' },
     gave: (n) => `You brought home ${enCount(n, 'raindrop', 'raindrops')} for the hangar.`,
     stats: { ...shell.en.stats, drops: 'Raindrops' },
     boardLabel: ({ wave, waves, left, bubbles, power, beam, flashes, score, boss, paused }) =>

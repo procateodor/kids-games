@@ -738,5 +738,15 @@ export function tick(s: GameState): readonly GameEvent[] {
   gathered(s);
 
   if (s.pause === 0 && s.status === 'playing' && (s.spec.type === 'form' || s.spec.type === 'boss') && s.left <= 0 && s.waveT > 30) endWave(s);
+  if (s.status !== 'playing') settle(s);
   return events;
+}
+
+/**
+ * The stage is over: the beams still in the air go out, and after a win so does whatever was still falling. Nothing
+ * steps after this, so what stayed would hang in the sky behind the result.
+ */
+function settle(s: GameState): void {
+  for (const sh of s.shots) sh.on = false;
+  if (s.status === 'won') for (const h of s.hazards) h.on = false;
 }

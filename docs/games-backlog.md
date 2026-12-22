@@ -121,7 +121,7 @@ are those games.
 | Baia (Bath Time) | `games/care` | Care, ages 3–6 | 64 baths in 8 units | None (levels only, D-193) | Done | Done | Yes (tray keys about 87 px) | Yes | Yes | Draws on change and while rubbing | 68 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 rounds in 8 units | None (levels only, D-193) | Done | Done | Yes (places ≥ 64 px) | Yes | Yes | Draws on change and while things move | 123 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds in 12 units | None (levels only, D-193) | Done | Done | Yes (answers 64 px tall, full width on a phone) | Yes | Yes | No game loop: the page changes only on an answer | 81 tests; every question read by the lead; builder's and lead's browser checks pass; full gate pending | Testing |
-| Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages in 12 skies | 3 difficulties, a big cloud every 10th wave | Done | Done | Yes upright (drag anywhere); the field is only about 240 px wide sideways | Yes | Yes | Fixed step; later art and the hangar fetched when needed; first chunk 60.4 kB | 153 tests; builder's and lead's browser checks pass; games' end-to-end run passes; full gate pending | Testing |
+| Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages in 12 skies | 3 difficulties, a big cloud every 10th wave | Done | Done | Yes upright (drag anywhere); the field is only about 240 px wide sideways | Yes | Yes | Fixed step; later art and the hangar fetched when needed; first chunk 61.0 kB | 155 tests; builder's and lead's browser checks pass; games' end-to-end run passes; full gate pending | Testing |
 | Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches planned | None (levels only) | — | — | — | — | — | — | — | Planned |
 | Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 stages planned | Planned | — | — | — | — | — | — | — | Planned |
 | Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
@@ -331,10 +331,11 @@ stay as they are.
 - **Controls**: mouse (the rocket follows, click for the flash); touch (drag anywhere, tap to send, a see-through
   key for the flash that the field ends above); arrows or WASD and Space; a controller.
 - **Compatibility**: phone upright, tablet and desktop seen in Chromium. Sideways on a phone the fixed tall field is
-  about 240 px wide and the rocket about 15 px: playable, but upright is the phone layout.
-- **QA**: 153 tests (engine lines 99.8% covered); a simulated campaign checks the economy from stage 1 to 96; real
+  about 240 px wide and the rocket about 15 px: playable, but upright is the phone layout, and the start panel says
+  so in one line when the phone is held sideways.
+- **QA**: 155 tests (engine lines 99.8% covered); a simulated campaign checks the economy from stage 1 to 96; real
   mouse, keys and touch driven by the builder's scripts; late big clouds won at three sizes with a seeded save.
 - **Known issues**: stages are short for a strong player (45–150 s for the bot). The 12 big clouds share 8 move
-  patterns. Hangar pictures are small canvases with their names in text beside them. On a phone held sideways a chip
-  in the bar is cut at the right edge. A few last shots can stay frozen behind the result panel. Not tried on real
-  devices or with a real controller; sound not listened to.
+  patterns. Hangar pictures are small canvases with their names in text beside them. On a short window that is
+  nearly square (about 600×500) the second chip in the bar can still be cut. Not tried on real devices or with a real
+  controller; sound not listened to.

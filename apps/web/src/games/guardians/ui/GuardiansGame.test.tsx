@@ -108,6 +108,9 @@ describe('GuardiansGame', () => {
     expect(screen.getByRole('button', { name: 'Cumpără Carcasa: 150 de stropi' })).toBeDisabled();
     expect(screen.getByText('Îți mai trebuie 110 stropi')).toBeInTheDocument();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    // back at the start panel, the board behind it is described as the rocket stands now
+    await screen.findByRole('button', { name: 'Start' });
+    expect(board()).toContain('4 baloane-scut.');
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     // (the board is described again at a pause)
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -136,6 +139,43 @@ describe('GuardiansGame', () => {
     expect(screen.getByText('Stropi')).toBeInTheDocument();
     vi.useRealTimers();
   }, 60_000);
+});
+
+describe('a phone held on its side', () => {
+  const real = window.matchMedia;
+  afterEach(() => { window.matchMedia = real; });
+  const turn = (sideways: boolean) => {
+    window.matchMedia = ((query: string) => ({ matches: sideways && /landscape/.test(query), media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+  };
+
+  test('the start panel says once that the sky is bigger upright; held upright it says nothing', () => {
+    turn(true);
+    const first = render(<GuardiansGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByText('Cu telefonul ținut drept, cerul este mai mare.')).toBeInTheDocument();
+    first.unmount();
+    turn(false);
+    render(<GuardiansGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.queryByText('With the phone held upright, the sky is bigger.')).not.toBeInTheDocument();
+  });
+
+  test('the beam’s power and the flashes stand beside the field, once each, while the stage is played', () => {
+    turn(true);
+    vi.useFakeTimers();
+    const { container } = render(<GuardiansGame mode="adventure" levelId="u1-2" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    // (not over the start panel)
+    expect(container.querySelector('[data-side-pills]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    wait(500);
+    const side = container.querySelector('[data-side-pills]')!;
+    expect(side).toHaveTextContent('Power 1');
+    expect(side).toHaveTextContent('×2');
+    expect(screen.getAllByText('Power 1')).toHaveLength(1);
+    expect(screen.getAllByText('×2')).toHaveLength(1);
+    fireEvent.keyDown(window, { key: ' ' });
+    wait(500);
+    expect(side).toHaveTextContent('×1');
+  });
 });
 
 describe('the sun flash’s key on a touch screen', () => {
