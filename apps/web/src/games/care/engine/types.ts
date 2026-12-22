@@ -157,11 +157,16 @@ export interface GameState {
   /** Stages and treats in a row with no wrong pick; the multiplier grows with it. */
   combo: number;
   maxCombo: number;
-  /** Wrong picks: a tool pressed on a spot that needs another, a treat the friend did not ask for. */
+  /**
+   * Wrong picks: a tool that fits nothing on the friend pressed on a spot (once for a tool, however often it is
+   * tried), a treat the friend did not ask for.
+   */
   misses: number;
   /** Steps since something was last done right (the hint waits on it), and the step of the last wrong pick. */
   quiet: number;
   nopeAt: number;
+  /** The tool in hand has already been counted as a wrong pick: trying it again is not another. */
+  warned: boolean;
   bubbles: Bubble[];
   /** Foams until the next bubble, and bubbles blown so far. */
   bubbleIn: number;
@@ -184,6 +189,7 @@ export type GameEvent =
   | { type: 'stage'; i: number; x: number; y: number; kind: SpotKind; to: number; done: boolean; points: number; combo: number }
   | { type: 'reveal'; count: number }
   | { type: 'nope'; tool: Tool; need: Tool }
+  | { type: 'elsewhere'; tool: Tool }
   | { type: 'ask'; who: Who; food: Food }
   | { type: 'fed'; i: number; food: Food; points: number; next: Food | null }
   | { type: 'refuse'; i: number; food: Food; want: Food }

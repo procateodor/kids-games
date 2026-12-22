@@ -1,0 +1,140 @@
+import { SHELL_STRINGS, enCount, roCount, type ShellStrings } from '../kit/strings';
+import type { Food, Locale, Tool, Who } from './engine/types';
+
+/**
+ * Bath Time's own words, Romanian first, English second, on top of the words every game shares (kit/strings.ts,
+ * D-143): `STRINGS[locale]` holds both. Plain data and small functions. A callout beside the bar is cut short on a
+ * phone held sideways, so what is shouted there is a word or two (`short`); the whole sentence goes to the screen
+ * reader's line.
+ */
+export interface CareStrings extends ShellStrings {
+  game: string;
+  /** The level's goal: one friend's spots, or several friends to look after. */
+  goalSpots: (spots: number) => string;
+  goalFriends: (friends: number, spots: number) => string;
+  goalShort: { spots: string; friends: string };
+  /** A second line of the goal, where the level has them: treats to give, a sun that sets. */
+  treats: string;
+  sun: (sec: number) => string;
+  starScore: (score: number) => string;
+  starSun: string;
+  starMisses: (n: number) => string;
+  controlsKeys: string;
+  controlsTouch: string;
+  /** The tools, the friends and the treats by name (the treats with their article: „un măr”). */
+  tool: Record<Tool, string>;
+  who: Record<Who, string>;
+  food: Record<Food, string>;
+  /** What is shouted beside the bar: a word or two. */
+  short: { party: string; clean: string; more: string; golden: string; sunset: string; take: (tool: Tool) => string };
+  /** What a screen reader is told, in whole sentences. */
+  arrives: (who: Who, spots: number, party: boolean) => string;
+  took: (tool: Tool) => string;
+  nowTake: (tool: Tool) => string;
+  needs: (tool: Tool) => string;
+  /** The tool in hand landed on a spot that is not its own: what it is for. */
+  isFor: (tool: Tool) => string;
+  revealed: (n: number) => string;
+  asks: (who: Who, food: Food) => string;
+  asksNext: (food: Food) => string;
+  refuses: (want: Food) => string;
+  friendDone: (who: Who, last: boolean) => string;
+  golden: string;
+  sunset: string;
+  /** The result's words for a lost level, which this game never shows: no level of it can be lost. */
+  never: { title: string; hint: string };
+  combo: (m: number) => string;
+  looks: { title: string; locked: (stars: number) => string };
+  stats: ShellStrings['stats'] & { combo: string };
+  boardLabel: (p: { who: Who; left: number; tool: Tool; wants: Food | null; friend: number; friends: number; score: number; glad: boolean; paused: boolean }) => string;
+}
+
+const shell = SHELL_STRINGS;
+
+const RO_TOOL: Record<Tool, string> = { sponge: 'buretele', shower: 'stropitoarea', towel: 'prosopul', brush: 'peria' };
+const EN_TOOL: Record<Tool, string> = { sponge: 'the sponge', shower: 'the watering can', towel: 'the towel', brush: 'the brush' };
+const WHO: Record<Who, string> = { tup: 'Țup', martinel: 'Martinel', oac: 'Oac', mimi: 'Mimi', ilinca: 'Ilinca' };
+const RO_FOOD: Record<Food, string> = { carrot: 'un morcov', apple: 'un măr', berry: 'o căpșună', acorn: 'o ghindă' };
+const EN_FOOD: Record<Food, string> = { carrot: 'a carrot', apple: 'an apple', berry: 'a strawberry', acorn: 'an acorn' };
+const RO_FOR: Record<Tool, string> = { sponge: 'Buretele e pentru noroi.', shower: 'Stropitoarea e pentru spumă.', towel: 'Prosopul e pentru picături.', brush: 'Peria e pentru frunze și crenguțe.' };
+const EN_FOR: Record<Tool, string> = { sponge: 'The sponge is for mud.', shower: 'The watering can is for foam.', towel: 'The towel is for drops.', brush: 'The brush is for leaves and twigs.' };
+const cap = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+export const STRINGS: Record<Locale, CareStrings> = {
+  ro: {
+    ...shell.ro,
+    game: 'Baia',
+    goalSpots: (n) => `Fă-ți prietenul curat: ${roCount(n, 'pată', 'pete')}.`,
+    goalFriends: (friends, spots) => `Ai grijă de ${roCount(friends, 'prieten', 'prieteni')}: ${roCount(spots, 'pată', 'pete')} cu totul.`,
+    goalShort: { spots: 'Pete', friends: 'Prieteni' },
+    treats: 'După baie, dă-i ce își dorește: îți arată în norișor.',
+    sun: (sec) => `Soarele apune în ${roCount(sec, 'secundă', 'secunde')}. Nu se pierde nimic: baia merge mai departe și după.`,
+    starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
+    starSun: 'Termină înainte să apună soarele',
+    starMisses: (n) => (n === 0 ? 'Nicio alegere greșită' : n === 1 ? 'Cel mult o alegere greșită' : `Cel mult ${n} alegeri greșite`),
+    controlsKeys: 'Tastele 1, 2, 3 și 4 aleg unealta. Săgețile mută cercul de la o pată la alta, Spațiu sau Enter freacă (ține apăsat). La masă, săgețile aleg bunătatea, Spațiu o dă. P pune pauză.',
+    controlsTouch: 'Atinge o unealtă de pe tavă, apoi freacă petele cu degetul sau atinge-le de câteva ori. Sparge baloanele de săpun. La masă, atinge bunătatea din norișor.',
+    tool: RO_TOOL,
+    who: WHO,
+    food: RO_FOOD,
+    short: { party: 'Petrecere!', clean: 'Curat!', more: 'Încă pete!', golden: 'Nestemată!', sunset: 'A apus soarele', take: (tool) => cap(RO_TOOL[tool]) },
+    arrives: (who, spots, party) => `${party ? 'Petrecerea din băltoacă! ' : ''}Vine ${WHO[who]}, cu ${roCount(spots, 'pată', 'pete')}.`,
+    took: (tool) => `Ai luat ${RO_TOOL[tool]}.`,
+    nowTake: (tool) => `Acum e rândul: ${RO_TOOL[tool]}.`,
+    needs: (tool) => `Nu cu asta. Aici e nevoie de: ${RO_TOOL[tool]}.`,
+    isFor: (tool) => RO_FOR[tool],
+    revealed: (n) => (n === 1 ? 'Apa a scos la iveală încă o pată.' : `Apa a scos la iveală încă ${roCount(n, 'pată', 'pete')}.`),
+    asks: (who, food) => `${WHO[who]} e curat și îi e foame: vrea ${RO_FOOD[food]}.`,
+    asksNext: (food) => `Mulțumesc! Acum vrea ${RO_FOOD[food]}.`,
+    refuses: (want) => `Nu asta. Vrea ${RO_FOOD[want]}.`,
+    friendDone: (who, last) => `${WHO[who]} e curat și sătul.${last ? '' : ' Vine următorul prieten.'}`,
+    golden: 'Balonul ascundea o piatră prețioasă! Puncte în plus.',
+    sunset: 'Soarele a apus. Termină liniștit: nu se pierde nimic.',
+    never: { title: 'Mai încearcă', hint: 'Burete, apă, prosop, apoi ceva bun.' },
+    combo: (m) => `Combo x${m}`,
+    looks: { title: 'Locul de baie', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
+    stats: { ...shell.ro.stats, combo: 'Combo' },
+    boardLabel: ({ who, left, tool, wants, friend, friends, score, glad, paused }) =>
+      `Baia${paused ? ', în pauză' : ''}. ${friends > 1 ? `Prietenul ${friend} din ${friends}: ` : ''}${WHO[who]}${
+        glad ? ' e curat și sătul.' : wants ? ` e curat și vrea ${RO_FOOD[wants]}.` : `. Au rămas ${roCount(left, 'pată', 'pete')}. În mână: ${RO_TOOL[tool]}.`
+      } Scor ${score}.`,
+  },
+  en: {
+    ...shell.en,
+    game: 'Bath Time',
+    goalSpots: (n) => `Get your friend clean: ${enCount(n, 'spot', 'spots')}.`,
+    goalFriends: (friends, spots) => `Look after ${enCount(friends, 'friend', 'friends')}: ${enCount(spots, 'spot', 'spots')} in all.`,
+    goalShort: { spots: 'Spots', friends: 'Friends' },
+    treats: 'After the bath, give what they wish for: the little cloud shows it.',
+    sun: (sec) => `The sun sets in ${enCount(sec, 'second', 'seconds')}. Nothing is lost: the bath goes on after it too.`,
+    starScore: (score) => `Score ${enCount(score, 'point', 'points')}`,
+    starSun: 'Finish before the sun sets',
+    starMisses: (n) => (n === 0 ? 'No wrong pick' : n === 1 ? 'One wrong pick at most' : `${n} wrong picks at most`),
+    controlsKeys: 'Keys 1, 2, 3 and 4 pick the tool. The arrows move the ring from spot to spot, Space or Enter rubs (keep it down). At supper, the arrows choose the treat and Space gives it. P pauses.',
+    controlsTouch: 'Tap a tool on the tray, then rub the spots with a finger or tap them a few times. Pop the soap bubbles. At supper, tap the treat in the little cloud.',
+    tool: EN_TOOL,
+    who: WHO,
+    food: EN_FOOD,
+    short: { party: 'Party!', clean: 'All clean!', more: 'More spots!', golden: 'A gem!', sunset: 'Sun is down', take: (tool) => cap(EN_TOOL[tool].replace(/^the /, '')) },
+    arrives: (who, spots, party) => `${party ? 'The puddle party! ' : ''}Here comes ${WHO[who]}, with ${enCount(spots, 'spot', 'spots')}.`,
+    took: (tool) => `You took ${EN_TOOL[tool]}.`,
+    nowTake: (tool) => `Next: ${EN_TOOL[tool]}.`,
+    needs: (tool) => `Not with this one. This needs ${EN_TOOL[tool]}.`,
+    isFor: (tool) => EN_FOR[tool],
+    revealed: (n) => (n === 1 ? 'The water showed one more spot.' : `The water showed ${n} more spots.`),
+    asks: (who, food) => `${WHO[who]} is clean and hungry, and wants ${EN_FOOD[food]}.`,
+    asksNext: (food) => `Thank you! Now ${EN_FOOD[food]}.`,
+    refuses: (want) => `Not that one. It is ${EN_FOOD[want]} that is wanted.`,
+    friendDone: (who, last) => `${WHO[who]} is clean and full.${last ? '' : ' The next friend is coming.'}`,
+    golden: 'The bubble hid a gem! Extra points.',
+    sunset: 'The sun has set. Finish in peace: nothing is lost.',
+    never: { title: 'Try again', hint: 'Sponge, water, towel, then a treat.' },
+    combo: (m) => `Combo x${m}`,
+    looks: { title: 'The wash place', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
+    stats: { ...shell.en.stats, combo: 'Combo' },
+    boardLabel: ({ who, left, tool, wants, friend, friends, score, glad, paused }) =>
+      `Bath Time${paused ? ', paused' : ''}. ${friends > 1 ? `Friend ${friend} of ${friends}: ` : ''}${WHO[who]}${
+        glad ? ' is clean and full.' : wants ? ` is clean and wants ${EN_FOOD[wants]}.` : `. ${enCount(left, 'spot', 'spots')} left. In hand: ${EN_TOOL[tool]}.`
+      } Score ${score}.`,
+  },
+};

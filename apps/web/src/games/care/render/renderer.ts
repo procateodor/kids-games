@@ -1,0 +1,913 @@
+import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutBack, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
+import { blinkAt, drawFriend, newFace } from '../../kit/cast';
+import { CollectibleSprites, collectiblePalette } from '../../kit/collectibles';
+import type { Bleed } from '../../kit/run';
+import type { StageRenderer } from '../../kit/session';
+import { ARRIVE_STEPS, GLAD_STEPS, STEP_MS, hintFood, hintTool, needOf, spotDone, spotOpen, trayTools } from '../engine/game';
+import { STAGE, type Food, type GameEvent, type GameState, type Spot, type Tool } from '../engine/types';
+import type { LookId } from '../looks';
+import type { Palette, Place } from './palette';
+
+/** What lies under a point of the board: a tool or a treat on the tray, the tray's own wood, or the wash place. */
+export interface Hit { kind: 'tool' | 'food' | 'tray' | 'board'; i: number; x: number; y: number }
+
+interface Heart { on: boolean; x: number; y: number; born: number; size: number }
+
+/** A tool about the origin, `r` pixels to its half-width: flat shapes on a darker lip, as everything in Poiana. */
+function drawTool(ctx: CanvasRenderingContext2D, tool: Tool, r: number, pal: Palette): void {
+  const t = pal.tools[tool];
+  const lip = Math.max(1.5, r * 0.15);
+  if (tool === 'sponge') {
+    slab(ctx, -r * 0.85, -r * 0.58, r * 1.7, r * 1.0, r * 0.3, t.face, t.edge, lip);
+    ctx.fillStyle = pal.hole;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.42, -r * 0.2, r * 0.15, r * 0.11, 0, 0, TAU);
+    ctx.ellipse(r * 0.1, -r * 0.3, r * 0.1, r * 0.08, 0, 0, TAU);
+    ctx.ellipse(r * 0.5, -r * 0.05, r * 0.14, r * 0.1, 0, 0, TAU);
+    ctx.ellipse(-r * 0.08, r * 0.12, r * 0.12, r * 0.09, 0, 0, TAU);
+    ctx.ellipse(-r * 0.56, r * 0.2, r * 0.08, r * 0.06, 0, 0, TAU);
+    ctx.fill();
+  } else if (tool === 'shower') {
+    // a watering can: the handle behind, the spout to its rose, the can
+    ctx.strokeStyle = t.edge;
+    ctx.lineWidth = r * 0.17;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(r * 0.5, r * 0.08, r * 0.4, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+    ctx.fillStyle = t.edge;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.36, r * 0.36); ctx.lineTo(-r * 0.98, -r * 0.42); ctx.lineTo(-r * 0.8, -r * 0.56); ctx.lineTo(-r * 0.3, 0);
+    ctx.fill();
+    slab(ctx, -r * 0.45, -r * 0.36, r * 0.98, r * 0.92, r * 0.2, t.face, t.edge, lip);
+    ctx.fillStyle = t.light;
+    ctx.beginPath(); ctx.roundRect(-r * 0.3, -r * 0.2, r * 0.14, r * 0.5, r * 0.07); ctx.fill();
+    ctx.fillStyle = pal.rose;
+    ctx.beginPath(); ctx.ellipse(-r * 0.92, -r * 0.52, r * 0.28, r * 0.17, -0.9, 0, TAU); ctx.fill();
+  } else if (tool === 'towel') {
+    slab(ctx, -r * 0.74, -r * 0.72, r * 1.48, r * 1.3, r * 0.2, t.face, t.edge, lip);
+    ctx.fillStyle = pal.stripe;
+    ctx.fillRect(-r * 0.74, -r * 0.3, r * 1.48, r * 0.17);
+    ctx.fillRect(-r * 0.74, r * 0.06, r * 1.48, r * 0.17);
+    ctx.fillStyle = t.light;
+    ctx.beginPath(); ctx.roundRect(-r * 0.74, -r * 0.72, r * 1.48, r * 0.26, [r * 0.2, r * 0.2, 0, 0]); ctx.fill();
+  } else {
+    // a brush: the bristles under its wooden back
+    ctx.fillStyle = pal.bristle;
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) ctx.roundRect(-r * 0.66 + k * r * 0.235, 0, r * 0.15, r * 0.56, r * 0.06);
+    ctx.fill();
+    slab(ctx, -r * 0.86, -r * 0.5, r * 1.72, r * 0.6, r * 0.3, t.face, t.edge, lip);
+    ctx.fillStyle = t.light;
+    ctx.beginPath(); ctx.roundRect(-r * 0.56, -r * 0.38, r * 0.8, r * 0.12, r * 0.06); ctx.fill();
+  }
+}
+
+function heartPath(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.moveTo(x, y + r * 0.9);
+  ctx.bezierCurveTo(x - r * 1.5, y - r * 0.1, x - r * 0.8, y - r * 1.2, x, y - r * 0.35);
+  ctx.bezierCurveTo(x + r * 0.8, y - r * 1.2, x + r * 1.5, y - r * 0.1, x, y + r * 0.9);
+}
+
+/**
+ * Bath Time's picture: a wash place painted to the screen's edges (a wall with a window to the meadow and a shelf, a
+ * floor, a tub), the friend large in the middle of the room the tray leaves, its spots on it, the tray of tools (or
+ * of treats) along the bottom of an upright screen and down the right side of a wide one, and the tool in hand where
+ * the pointer is. Flat shapes on darker lips; no words; nothing is made while drawing.
+ */
+export class CareRenderer implements StageRenderer<Palette> {
+  reducedMotion = false;
+  /** A finger is on the board: the tool is drawn a little above it, so the finger does not hide it. */
+  touch = false;
+  /** The friend's unit in pixels and its middle in the box. */
+  unit = 40;
+  cx = 0;
+  cy = 0;
+  /** A key's radius on the tray, and the tray's box. */
+  keyR = 40;
+  private trayX = 0;
+  private trayY = 0;
+  private trayW = 0;
+  private trayH = 0;
+  /** The tray lies along the bottom (a row), or stands at the right in one column or two. */
+  private row = true;
+  private cols = 1;
+  /** The room left of or above the tray. */
+  private aw = 0;
+  private ah = 0;
+  /** A slot's middle, written by `slot`. */
+  private sx = 0;
+  private sy = 0;
+  private look: LookId = 'wood';
+  private readonly surface: Surface;
+  private font = 'system-ui, sans-serif';
+  private readonly sparks = new Particles(150);
+  private readonly pops = new ScorePops(6);
+  private readonly shake = new Shake();
+  private readonly sprites: CollectibleSprites;
+  private readonly face = newFace();
+  private readonly hearts: Heart[] = Array.from({ length: 8 }, () => ({ on: false, x: 0, y: 0, born: 0, size: 1 }));
+  private readonly fly = { on: false, food: 'carrot' as Food, x: 0, y: 0, born: 0 };
+  private readonly hitAt: Hit = { kind: 'board', i: -1, x: 0, y: 0 };
+  private lastDraw = 0;
+  private frame = 0;
+  /** When the friend last shook its head, gasped at the water, was asked a tool; which treat it last refused. */
+  private nopeAt = -1e9;
+  private ohAt = -1e9;
+  private wetAt = -1e9;
+  private toolAt = -1e9;
+  private askAt = -1e9;
+  private refuseAt = -1e9;
+  private refused = -1;
+  private sunsetAt = -1e9;
+  /** When a tool last landed on a spot that is not its own, while it has spots of its own: those show for a moment. */
+  private hereAt = -1e9;
+
+  constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+    this.surface = new Surface(canvas);
+    this.sprites = new CollectibleSprites(collectiblePalette(pal, this.font));
+  }
+
+  /** A finger (not the mouse) is what points now. */
+  setTouch(touch: boolean): void { this.touch = touch; }
+
+  /** The wash place the child plays in (looks.ts). */
+  setLook(look: LookId): void { this.look = look; }
+
+  setPalette(pal: Palette, font: string): void {
+    this.pal = pal;
+    this.font = font;
+    this.sprites.setPalette(collectiblePalette(pal, font));
+  }
+
+  resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
+    const sf = this.surface;
+    sf.resize(width, height, dpr, bleed);
+    this.sprites.setScale(sf.dpr);
+    const { w, h } = sf;
+    this.row = h >= w * 0.9;
+    if (this.row) {
+      // upright: four keys in a row under the friend
+      this.keyR = clamp((w - 24) / 8, 30, 48);
+      this.trayH = this.keyR * 2 + 26;
+      this.trayW = w; this.trayX = 0; this.trayY = h - this.trayH;
+      this.aw = w; this.ah = h - this.trayH;
+    } else {
+      // sideways: a column at the right, or two columns where four keys do not fit one above the other
+      this.cols = h >= 376 ? 1 : 2;
+      this.keyR = this.cols === 1 ? clamp((h - 40) / 8, 40, 48) : clamp((h - 34) / 4, 30, 46);
+      this.trayW = this.cols * this.keyR * 2 + (this.cols + 1) * 12;
+      this.trayH = h; this.trayX = w - this.trayW; this.trayY = 0;
+      this.aw = w - this.trayW; this.ah = h;
+    }
+    // the friend: its body about three fifths of the room's shorter side, its ears and the tub inside the room
+    const top = 22;
+    this.unit = Math.max(10, Math.min(Math.min(this.aw, this.ah) * 0.3, (this.ah - top) / 3.75, this.aw / 3.3));
+    const u = this.unit;
+    this.cx = this.aw / 2;
+    this.cy = top + (this.ah - top - 3.75 * u) * 0.45 + 2.07 * u;
+  }
+
+  /** The middle of place `i` of `n` on the tray, into `sx` and `sy`. */
+  private slot(i: number, n: number): void {
+    const step = this.keyR * 2 + (this.row ? Math.min(16, (this.trayW - 8 * this.keyR) / 5) : 10);
+    const mx = this.trayX + this.trayW / 2;
+    const my = this.trayY + this.trayH / 2;
+    if (this.row) { this.sx = mx + (i - (n - 1) / 2) * step; this.sy = my + 2; return; }
+    if (this.cols === 1 || n <= 2) { this.sx = mx; this.sy = my + (i - (n - 1) / 2) * step; return; }
+    const rows = Math.ceil(n / 2);
+    const r = i >> 1;
+    const alone = r === rows - 1 && n % 2 === 1;
+    this.sx = mx + (alone ? 0 : ((i & 1) - 0.5) * step);
+    this.sy = my + (r - (rows - 1) / 2) * step;
+  }
+  /** Where place `i` of `n` on the tray is, in the box's pixels (tests and the dev tools ask). */
+  slotAt(i: number, n: number): { x: number; y: number } { this.slot(i, n); return { x: this.sx, y: this.sy }; }
+  /** The friend's units to the box's pixels. */
+  boardX(x: number): number { return this.cx + x * this.unit; }
+  boardY(y: number): number { return this.cy + y * this.unit; }
+
+  /** What lies under a point of the box (the object returned is reused: read it, do not keep it). */
+  hit(px: number, py: number, s: GameState): Hit {
+    const h = this.hitAt;
+    const feeding = s.phase === 'feed';
+    const n = feeding ? s.friend.choices.length : trayTools(s).length;
+    h.kind = 'board'; h.i = -1;
+    h.x = (px - this.cx) / this.unit;
+    h.y = (py - this.cy) / this.unit;
+    for (let i = 0; i < n; i++) {
+      this.slot(i, n);
+      if (Math.hypot(px - this.sx, py - this.sy) <= this.keyR * 1.12) { h.kind = feeding ? 'food' : 'tool'; h.i = i; return h; }
+    }
+    if (px >= this.trayX && py >= this.trayY) h.kind = 'tray';
+    return h;
+  }
+
+  /** A new run: nothing of the last one stays on the picture. */
+  reset(): void {
+    this.sparks.clear();
+    this.pops.clear();
+    this.shake.clear();
+    for (const h of this.hearts) h.on = false;
+    this.fly.on = false;
+    this.nopeAt = this.ohAt = this.wetAt = this.toolAt = this.askAt = this.refuseAt = this.sunsetAt = this.hereAt = -1e9;
+  }
+
+  /** What a step reported, as sparks, numbers, hearts and a small shake. */
+  onEvents(events: readonly GameEvent[], s: GameState, now: number): void {
+    const { unit: u, cx, cy, pal } = this;
+    for (const e of events) {
+      if (e.type === 'stage') {
+        const x = cx + e.x * u;
+        const y = cy + e.y * u;
+        if (e.done) {
+          this.sparks.burst(x, y, pal.spark, 8, u * 2.4, u * 0.05, { life: 620 });
+          this.sparks.burst(x, y, pal.white, 5, u * 1.6, u * 0.04, { life: 520 });
+        } else if (e.to === STAGE.foam) this.sparks.burst(x, y, pal.foam, 7, u * 1.6, u * 0.07, { life: 520 });
+        else this.sparks.burst(x, y, pal.drop.face, 7, u * 2.2, u * 0.045, { gravity: u * 9, life: 480 });
+        this.pops.add(x, y - u * 0.3, e.points, e.combo >= 8 ? pal.sun.face : pal.inkText, now, e.combo >= 12, u * 0.9);
+      } else if (e.type === 'work') {
+        if (e.tool === 'shower') { if (now - this.wetAt > 1600) this.ohAt = now; this.wetAt = now; }
+      } else if (e.type === 'reveal') {
+        for (const sp of s.friend.spots) if (sp.at === s.step && sp.stage === s.cfg.first) this.sparks.burst(cx + sp.x * u, cy + sp.y * u, pal.mud.face, 6, u * 1.8, u * 0.05, { gravity: u * 6, life: 520 });
+        this.ohAt = now;
+      } else if (e.type === 'nope') {
+        this.nopeAt = now;
+        this.shake.kick(u * 0.05);
+      } else if (e.type === 'elsewhere') this.hereAt = now;
+      else if (e.type === 'tool') { this.toolAt = now; this.hereAt = -1e9; }
+      else if (e.type === 'ask') this.askAt = now;
+      else if (e.type === 'refuse') {
+        this.refuseAt = this.nopeAt = now;
+        this.refused = e.i;
+        this.shake.kick(u * 0.05);
+      } else if (e.type === 'fed') {
+        this.slot(e.i, s.friend.choices.length);
+        const f = this.fly;
+        f.on = true; f.food = e.food; f.x = this.sx; f.y = this.sy; f.born = now;
+        this.pops.add(cx, cy - u * 0.5, e.points, pal.sun.face, now, false, u);
+      } else if (e.type === 'friend') {
+        let n = this.reducedMotion ? 3 : 6;
+        for (const h of this.hearts) {
+          if (h.on || n <= 0) continue;
+          n--;
+          h.on = true; h.born = now + n * 70; h.size = 0.7 + noise(n + 3) * 0.6;
+          h.x = cx + (noise(n * 7 + 1) * 2 - 1) * u * 1.3;
+          h.y = cy - u * (0.4 + noise(n * 7 + 2) * 1.2);
+        }
+        this.sparks.burst(cx, cy - u * 0.4, pal.spark, 12, u * 4, u * 0.06, { life: 800 });
+        this.pops.add(cx, cy - u * 1.2, e.bonus, pal.sun.face, now, true, u);
+      } else if (e.type === 'pop') {
+        const x = cx + e.x * u;
+        const y = cy + e.y * u;
+        this.sparks.burst(x, y, e.gem ? pal.spark : pal.bubble, e.gem ? 10 : 6, u * 2.4, u * 0.045, { life: 420 });
+        this.pops.add(x, y, e.points, e.gem ? pal.sun.face : pal.inkText, now, e.gem, u * 0.6);
+      } else if (e.type === 'sunset') this.sunsetAt = now;
+      else if (e.type === 'won') {
+        for (let i = 0; i < 5; i++) this.sparks.burst(cx + (i - 2) * u * 0.9, cy - u * 1.4, i % 2 ? pal.heart : pal.spark, 7, u * 5, u * 0.07, { gravity: u * 8, life: 1000, square: true });
+      }
+    }
+  }
+
+  draw(s: GameState, alpha: number, now: number): void {
+    const { surface: sf } = this;
+    const ctx = sf.begin();
+    const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
+    this.lastDraw = now;
+    this.frame++;
+    this.sparks.reduced = this.reducedMotion;
+    this.shake.reduced = this.reducedMotion;
+    this.shake.step(dt);
+
+    this.backdrop(ctx, now);
+    if (s.cfg.sunSec > 0) this.sun(ctx, s, now);
+    if (this.look !== 'pond') this.tubBack(ctx);
+    this.friend(ctx, s, alpha, now);
+    if (this.look !== 'pond') this.tubFront(ctx, now);
+    this.bubbles(ctx, s, alpha, now);
+    if (s.phase === 'feed' || (s.phase === 'glad' && s.friend.wants.length > 0 && s.timer > GLAD_STEPS * 0.5)) this.thought(ctx, s, now);
+    this.tray(ctx, s, now);
+    this.ring(ctx, s, now);
+    this.hand(ctx, s, alpha, now);
+    this.flying(ctx, now);
+    this.sparks.draw(ctx, dt);
+    this.heartsUp(ctx, now);
+    this.pops.draw(ctx, now, clamp(this.unit * 0.3, 14, 28), this.font, this.pal.white, this.reducedMotion, 0, this.aw);
+  }
+
+  /* ---------------- the wash place ---------------- */
+
+  private backdrop(ctx: CanvasRenderingContext2D, now: number): void {
+    const { surface: sf, pal, unit: u, cx, cy } = this;
+    const P = pal.places[this.look];
+    const floorY = cy + 1.34 * u;
+    if (this.look === 'pond') { this.pond(ctx, now, P); return; }
+    sf.fill(P.wall);
+    ctx.fillStyle = P.wallLine;
+    if (this.look === 'tiles') {
+      const t = u * 0.62;
+      for (let x = cx - Math.ceil((cx - sf.left) / t) * t; x < sf.right; x += t) ctx.fillRect(x - 1.5, sf.top, 3, floorY - sf.top);
+      for (let y = floorY - t; y > sf.top; y -= t) ctx.fillRect(sf.left, y - 1.5, sf.fullW, 3);
+    } else if (this.look === 'wood') {
+      const t = u * 0.8;
+      for (let y = floorY - t; y > sf.top; y -= t) ctx.fillRect(sf.left, y - 1.5, sf.fullW, 3);
+    } else {
+      // the golden tub's night wall: stars that twinkle in turn
+      ctx.fillStyle = pal.spark;
+      for (let i = 0; i < 16; i++) {
+        const k = this.reducedMotion ? 0.8 : 0.6 + 0.4 * Math.sin(now / 700 + i * 2.1);
+        ctx.globalAlpha = 0.35 + 0.5 * k;
+        ctx.beginPath();
+        starPath(ctx, sf.left + noise(i * 3 + 1) * sf.fullW, sf.top + noise(i * 3 + 2) * (floorY - sf.top - u * 0.4), u * (0.07 + noise(i * 3 + 3) * 0.08));
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    this.window(ctx);
+    this.shelf(ctx);
+    ctx.fillStyle = P.floor;
+    ctx.fillRect(sf.left, floorY, sf.fullW, sf.bottom - floorY);
+    ctx.fillStyle = P.floorLine;
+    ctx.fillRect(sf.left, floorY, sf.fullW, Math.max(3, u * 0.05));
+    if (this.look !== 'gold') {
+      const t = u * (this.look === 'tiles' ? 0.9 : 1.3);
+      for (let x = cx - Math.ceil((cx - sf.left) / t) * t - t / 2; x < sf.right; x += t) ctx.fillRect(x - 1.5, floorY, 3, sf.bottom - floorY);
+      if (this.look === 'tiles') for (let y = floorY + t * 0.6; y < sf.bottom; y += t * 0.6) ctx.fillRect(sf.left, y - 1.5, sf.fullW, 3);
+    }
+  }
+
+  /** A window to the meadow, left of the friend: as wide as the room there allows. */
+  private window(ctx: CanvasRenderingContext2D): void {
+    const { pal, unit: u, cx, cy } = this;
+    const room = cx - 1.05 * u - 10;
+    const w = Math.min(1.5 * u, room);
+    if (w < 40) return;
+    const h = w * 0.82;
+    const x = Math.max(8, cx - 2.5 * u - w / 2);
+    const y = cy - 1.95 * u;
+    const f = Math.max(3, u * 0.07);
+    slab(ctx, x - f, y - f, w + f * 2, h + f * 2, f * 1.6, pal.wood.face, pal.wood.edge, f * 0.8);
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, f); ctx.clip();
+    const night = this.look === 'gold';
+    ctx.fillStyle = night ? pal.nightSky : pal.sky;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = night ? pal.moon : pal.sun.face;
+    ctx.beginPath(); ctx.arc(x + w * 0.74, y + h * 0.3, w * 0.12, 0, TAU); ctx.fill();
+    ctx.fillStyle = pal.hillFar;
+    ctx.beginPath(); ctx.ellipse(x + w * 0.2, y + h * 1.02, w * 0.6, h * 0.42, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = pal.hill;
+    ctx.beginPath(); ctx.ellipse(x + w * 0.8, y + h * 1.06, w * 0.7, h * 0.36, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = pal.wood.face;
+    ctx.fillRect(x + w / 2 - f / 2, y, f, h);
+    ctx.fillRect(x, y + h / 2 - f / 2, w, f);
+  }
+
+  /** A shelf on the wall right of the friend, with the soap, a bottle and the duck. */
+  private shelf(ctx: CanvasRenderingContext2D): void {
+    const { surface: sf, pal, unit: u, cx, cy } = this;
+    const x = cx + 1.42 * u;
+    const y = cy - 0.1 * u;
+    const w = Math.min(1.9 * u, sf.right - x + 12);
+    if (w < 24) return;
+    const lip = Math.max(2, u * 0.05);
+    // the soap
+    slab(ctx, x + u * 0.12, y - u * 0.2, u * 0.4, u * 0.2, u * 0.07, pal.soap.face, pal.soap.edge, 0);
+    // a bottle
+    const b = pal.tools.shower;
+    slab(ctx, x + u * 0.72, y - u * 0.5, u * 0.26, u * 0.5, u * 0.07, b.face, b.edge, 0);
+    slab(ctx, x + u * 0.79, y - u * 0.62, u * 0.12, u * 0.14, u * 0.03, pal.white, pal.white, 0);
+    // the duck
+    ctx.fillStyle = pal.duck.face;
+    ctx.beginPath();
+    ctx.ellipse(x + u * 1.38, y - u * 0.15, u * 0.24, u * 0.15, 0, 0, TAU);
+    ctx.moveTo(x + u * 1.66, y - u * 0.34); ctx.arc(x + u * 1.53, y - u * 0.34, u * 0.13, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = pal.beak;
+    ctx.beginPath(); ctx.moveTo(x + u * 1.63, y - u * 0.38); ctx.lineTo(x + u * 1.78, y - u * 0.32); ctx.lineTo(x + u * 1.63, y - u * 0.27); ctx.fill();
+    ctx.fillStyle = pal.pupil;
+    ctx.beginPath(); ctx.arc(x + u * 1.56, y - u * 0.37, u * 0.025, 0, TAU); ctx.fill();
+    slab(ctx, x, y, w, Math.max(5, u * 0.12), 3, pal.wood.face, pal.wood.edge, lip);
+  }
+
+  /** The lily pond: the sky, the far bank, the water with its pads, and the big pad the friend sits on. */
+  private pond(ctx: CanvasRenderingContext2D, now: number, P: Place): void {
+    const { surface: sf, pal, unit: u, cx, cy } = this;
+    const still = this.reducedMotion;
+    const shore = cy + 0.15 * u;
+    sf.fill(P.wall);
+    ctx.fillStyle = pal.hillFar;
+    ctx.beginPath(); ctx.ellipse(cx - 2.2 * u, shore, 3.4 * u, 0.95 * u, 0, 0, TAU); ctx.ellipse(cx + 3 * u, shore, 3.2 * u, 0.7 * u, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = pal.hill;
+    ctx.fillRect(sf.left, shore - u * 0.12, sf.fullW, u * 0.3);
+    ctx.fillStyle = P.floor;
+    ctx.fillRect(sf.left, shore, sf.fullW, sf.bottom - shore);
+    // light on the water
+    ctx.fillStyle = pal.waterLight;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const x = sf.left + noise(i * 5 + 11) * sf.fullW + (still ? 0 : Math.sin(now / 1500 + i) * u * 0.1);
+      ctx.roundRect(x, shore + u * 0.2 + noise(i * 5 + 12) * (sf.bottom - shore - u * 0.3), u * (0.5 + noise(i * 5 + 13) * 0.6), Math.max(2, u * 0.04), u * 0.02);
+    }
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    const lip = Math.max(2, u * 0.05);
+    for (let i = 0; i < 8; i++) {
+      const x = sf.left + noise(i * 5 + 1) * sf.fullW;
+      const y = shore + u * 0.3 + noise(i * 5 + 2) * (sf.bottom - shore - u * 0.4);
+      if (Math.abs(x - cx) < 2.2 * u && Math.abs(y - (cy + 1.1 * u)) < 0.7 * u) continue;
+      const r = u * (0.24 + noise(i * 5 + 3) * 0.16);
+      this.pad(ctx, x, y, r, r * 0.42, lip, P.floor);
+      if (i % 3 === 0) {
+        ctx.fillStyle = pal.heart;
+        ctx.beginPath(); ctx.arc(x - r * 0.2, y - r * 0.1, r * 0.2, 0, TAU); ctx.fill();
+        ctx.fillStyle = pal.sun.face;
+        ctx.beginPath(); ctx.arc(x - r * 0.2, y - r * 0.1, r * 0.08, 0, TAU); ctx.fill();
+      }
+    }
+    // the friend's pad, and the rings it makes in the water
+    ctx.strokeStyle = pal.waterLight;
+    ctx.lineWidth = Math.max(2, u * 0.035);
+    ctx.beginPath(); ctx.ellipse(cx, cy + 1.14 * u, 2.05 * u, 0.5 * u, 0, 0, TAU); ctx.stroke();
+    this.pad(ctx, cx, cy + 1.1 * u, 1.7 * u, 0.36 * u, Math.max(3, u * 0.07), P.floor);
+  }
+  private pad(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, lip: number, water: string): void {
+    const t = this.pal.lily;
+    ctx.fillStyle = t.edge;
+    ctx.beginPath(); ctx.ellipse(x, y + lip, rx, ry, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = t.face;
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill();
+    // the notch every lily pad has
+    ctx.fillStyle = water;
+    ctx.beginPath(); ctx.moveTo(x + rx * 0.45, y); ctx.lineTo(x + rx * 1.02, y - ry * 0.34); ctx.lineTo(x + rx * 1.02, y + ry * 0.2); ctx.fill();
+  }
+
+  /** The tub's inside, behind the friend: its far wall and the water. */
+  private tubBack(ctx: CanvasRenderingContext2D): void {
+    const { pal, unit: u, cx, cy } = this;
+    const top = cy + 0.98 * u;
+    ctx.fillStyle = pal.places[this.look].tub.edge;
+    ctx.beginPath(); ctx.ellipse(cx, top, 1.62 * u, 0.27 * u, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = pal.water;
+    ctx.beginPath(); ctx.ellipse(cx, top + u * 0.04, 1.5 * u, 0.2 * u, 0, 0, TAU); ctx.fill();
+  }
+
+  private tubShape(ctx: CanvasRenderingContext2D, dy: number): void {
+    const { unit: u, cx } = this;
+    const top = this.cy + 0.98 * u + dy;
+    const bot = this.cy + 1.6 * u + dy;
+    ctx.beginPath();
+    ctx.moveTo(cx - 1.62 * u, top);
+    ctx.ellipse(cx, top, 1.62 * u, 0.27 * u, 0, Math.PI, 0, true);
+    ctx.lineTo(cx + 1.44 * u, bot - 0.2 * u);
+    ctx.quadraticCurveTo(cx + 1.4 * u, bot, cx + 1.18 * u, bot);
+    ctx.lineTo(cx - 1.18 * u, bot);
+    ctx.quadraticCurveTo(cx - 1.4 * u, bot, cx - 1.44 * u, bot - 0.2 * u);
+    ctx.closePath();
+  }
+
+  /** The tub's front, over the friend's feet: its boards and hoops (or its stars), and the suds along its rim. */
+  private tubFront(ctx: CanvasRenderingContext2D, now: number): void {
+    const { pal, unit: u, cx, cy } = this;
+    const P = pal.places[this.look];
+    const top = cy + 0.98 * u;
+    ctx.fillStyle = P.tub.edge;
+    this.tubShape(ctx, Math.max(3, u * 0.07)); ctx.fill();
+    ctx.fillStyle = P.tub.face;
+    this.tubShape(ctx, 0); ctx.fill();
+    if (this.look === 'wood') {
+      ctx.fillStyle = P.tub.edge;
+      ctx.globalAlpha = 0.35;
+      for (let k = -3; k <= 3; k++) ctx.fillRect(cx + k * u * 0.4 - 1.5, top + u * 0.3 - Math.abs(k) * u * 0.012, 3, u * 0.3);
+      ctx.globalAlpha = 1;
+    }
+    if (this.look === 'gold') {
+      ctx.fillStyle = pal.white;
+      ctx.beginPath();
+      for (let k = -1; k <= 1; k++) starPath(ctx, cx + k * u * 0.8, top + u * (0.42 - Math.abs(k) * 0.04), u * (k ? 0.09 : 0.12));
+      ctx.fill();
+    } else {
+      ctx.fillStyle = P.band;
+      ctx.beginPath(); ctx.roundRect(cx - 1.46 * u, top + u * 0.4, 2.92 * u, Math.max(3, u * 0.07), u * 0.03); ctx.fill();
+    }
+    // suds along the rim
+    ctx.fillStyle = pal.foam;
+    ctx.beginPath();
+    for (let k = 0; k < 9; k++) {
+      const a = Math.PI * (0.08 + k * 0.105);
+      const r = u * (0.07 + noise(k + 40) * 0.05) * (this.reducedMotion ? 1 : 1 + 0.12 * Math.sin(now / 420 + k * 1.9));
+      const x = cx + Math.cos(a) * 1.5 * u;
+      const y = top + Math.sin(a) * 0.23 * u;
+      ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  /** The sun on its way down, along a bar at the top: what is left of the bar is the time left. Never red, never loud. */
+  private sun(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+    const { pal, cx } = this;
+    const w = Math.min(this.aw * 0.56, 300);
+    const x0 = cx - w / 2;
+    const y = 12;
+    const k = clamp01(s.sunLeft / (s.cfg.sunSec * 60));
+    const x = x0 + (1 - k) * w;
+    ctx.fillStyle = pal.track;
+    ctx.beginPath(); ctx.roundRect(x0, y - 4, w, 8, 4); ctx.fill();
+    ctx.fillStyle = pal.sun.light;
+    ctx.beginPath(); ctx.roundRect(x, y - 4, x0 + w - x, 8, 4); ctx.fill();
+    // the hill it sets behind
+    ctx.fillStyle = pal.hill;
+    ctx.beginPath(); ctx.ellipse(x0 + w + 6, y + 6, 15, 11, 0, Math.PI, 0); ctx.fill();
+    if (k > 0) {
+      const r = 9 + (this.reducedMotion ? 0 : Math.sin(now / 500) * 0.6);
+      disc(ctx, x, y, r, pal.sun.face, pal.sun.edge, 2);
+    } else {
+      const pop = this.reducedMotion ? 1 : easeOutBack(clamp01((now - this.sunsetAt) / 400));
+      ctx.fillStyle = pal.moon;
+      ctx.beginPath(); ctx.arc(x0 + w - 12, y - 1, 8 * pop, 0, TAU); ctx.fill();
+    }
+  }
+
+  /* ---------------- the friend and what is on it ---------------- */
+
+  private friend(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
+    const { surface: sf, unit: u, cx, cy } = this;
+    const still = this.reducedMotion;
+    const fr = s.friend;
+    const f = this.face;
+    let dx = 0;
+    let hop = 0;
+    let fade = 1;
+    if (s.phase === 'arrive') {
+      // in from the left, with a hop or two
+      const k = clamp01(1 - (s.timer - alpha) / ARRIVE_STEPS);
+      const e = easeOutCubic(k);
+      if (still) fade = e; else { dx = -(1 - e) * (cx - sf.left + 2.4 * u); hop = Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k) * 0.3; }
+    } else if (s.phase === 'glad') {
+      const t = GLAD_STEPS - s.timer + (s.status === 'playing' ? alpha : 0);
+      hop = s.status === 'won' ? Math.abs(Math.sin(now / 190)) * 0.16 : Math.abs(Math.sin(t / 10)) * 0.2;
+      if (s.done < s.cfg.friends.length) {
+        // clean and fed, off to the right; the next friend is on its way
+        const out = clamp01((t - GLAD_STEPS * 0.62) / (GLAD_STEPS * 0.38));
+        if (still) fade = 1 - out; else dx = out * out * (sf.right - cx + 2.4 * u);
+      }
+      if (still) hop = 0;
+    }
+    const nope = clamp01(1 - (now - this.nopeAt) / 520);
+    const wag = still ? 0 : Math.sin((now - this.nopeAt) / 38) * nope * u * 0.07;
+    let clean = 0;
+    for (const sp of fr.spots) if (spotDone(s, sp)) clean++;
+    f.blink = blinkAt(now);
+    f.mood = s.phase === 'glad' ? 1 : nope > 0 ? -0.25 : now - this.ohAt < 650 ? 2 : 0.15 + 0.6 * (clean / Math.max(1, fr.spots.length));
+    const seen = s.input.seen && s.phase === 'wash';
+    f.lookX = seen ? clamp(lerp(s.hand.px, s.hand.x, alpha) / 1.1, -1, 1) : 0;
+    f.lookY = seen ? clamp((lerp(s.hand.py, s.hand.y, alpha) + 0.3) / 1.1, -1, 1) : 0;
+    f.stretch = 1 + hop * 0.35;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.translate(cx + dx + wag + this.shake.x, cy - hop * u + this.shake.y);
+    drawFriend(ctx, fr.who, 0, 0, u, f, still ? 0 : now);
+    for (let i = 0; i < fr.spots.length; i++) this.spot(ctx, s, fr.spots[i]!, i, alpha, now);
+    const here = (now - this.hereAt) / 1100;
+    if (here >= 0 && here < 1 && s.phase === 'wash') {
+      // „here”: a ring that opens round every spot the tool in hand is for
+      ctx.strokeStyle = this.pal.hint;
+      ctx.lineWidth = Math.max(3, u * 0.05);
+      ctx.globalAlpha = fade * (1 - here) * 0.9;
+      const grow = still ? 0.12 : 0.04 + 0.2 * easeOutCubic((here * 2) % 1);
+      for (const sp of fr.spots) {
+        if (!spotOpen(s, sp) || needOf(sp) !== s.tool) continue;
+        ctx.beginPath(); ctx.arc(sp.x * u, sp.y * u, (sp.r + grow) * u, 0, TAU); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  /** A spot's lumps (mud, foam): one round middle and five round edges, each spot's its own. */
+  private lumps(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, i: number, color: string): void {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.72, 0, TAU);
+    for (let k = 0; k < 5; k++) {
+      const a = (k * TAU) / 5 + noise(i * 13 + k) * 1.1;
+      const rr = r * (0.34 + noise(i * 7 + k + 50) * 0.16);
+      const px = x + Math.cos(a) * r * 0.5;
+      const py = y + Math.sin(a) * r * 0.5;
+      ctx.moveTo(px + rr, py); ctx.arc(px, py, rr, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  private spot(ctx: CanvasRenderingContext2D, s: GameState, sp: Spot, i: number, alpha: number, now: number): void {
+    if (sp.hidden) return;
+    const { pal, unit: u } = this;
+    const still = this.reducedMotion;
+    const since = (s.step - sp.at + (s.status === 'playing' ? alpha : 0)) * STEP_MS;
+    const x = sp.x * u;
+    const y = sp.y * u;
+    const lip = Math.max(1.5, u * 0.035);
+    const a0 = ctx.globalAlpha;
+    if (spotDone(s, sp)) {
+      // just come clean: a glint that opens and fades (a foamy friend of the first levels keeps its foam)
+      if (sp.kind === 'mud' && sp.stage === STAGE.foam) this.foam(ctx, x, y, sp.r * u, i, lip, now, 1);
+      else if (sp.kind === 'mud' && sp.stage === STAGE.wet) this.beads(ctx, x, y, sp.r * u, i, lip, 1);
+      if (since < 620) {
+        const k = since / 620;
+        ctx.globalAlpha = a0 * (1 - k);
+        ctx.fillStyle = pal.spark;
+        ctx.beginPath(); starPath(ctx, x, y, sp.r * u * (0.5 + (still ? 0.5 : easeOutCubic(k))), still ? 0 : k * 1.2); ctx.fill();
+        ctx.globalAlpha = a0;
+      }
+      return;
+    }
+    // a spot that has just changed (or just shown) pops a little
+    const pop = still || since > 260 ? 1 : 0.6 + 0.4 * easeOutBack(clamp01(since / 260));
+    const worked = s.step - sp.workAt < 3 && !still;
+    const r = sp.r * u * pop;
+    if (sp.kind === 'leaf') {
+      const turn = noise(i * 9 + 4) * TAU + (worked ? Math.sin(now / 45) * 0.25 : 0);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(turn);
+      ctx.globalAlpha = a0 * (1 - sp.work * 0.5);
+      ctx.strokeStyle = pal.twig;
+      ctx.lineWidth = Math.max(2, r * 0.17);
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-r * 0.95, r * 0.1); ctx.lineTo(r * 0.95, -r * 0.05); ctx.moveTo(r * 0.1, 0); ctx.lineTo(r * 0.5, r * 0.5); ctx.stroke();
+      const leaf = (lx: number, ly: number, a: number, t: typeof pal.leaf) => {
+        ctx.fillStyle = t.edge;
+        ctx.beginPath(); ctx.ellipse(lx, ly + lip, r * 0.5, r * 0.26, a, 0, TAU); ctx.fill();
+        ctx.fillStyle = t.face;
+        ctx.beginPath(); ctx.ellipse(lx, ly, r * 0.5, r * 0.26, a, 0, TAU); ctx.fill();
+      };
+      leaf(-r * 0.4, -r * 0.28, 0.6, pal.leaf);
+      leaf(r * 0.45, -r * 0.36, -0.5, i % 2 ? pal.leafDry : pal.leaf);
+      ctx.restore();
+      ctx.globalAlpha = a0;
+      return;
+    }
+    if (sp.stage === STAGE.mud) {
+      const t = sp.tough ? pal.mudDry : pal.mud;
+      const jig = worked ? Math.sin(now / 40) * u * 0.012 : 0;
+      this.lumps(ctx, x + jig, y + lip, r, i, t.edge);
+      this.lumps(ctx, x + jig, y, r, i, t.face);
+      ctx.fillStyle = t.light;
+      ctx.globalAlpha = a0 * 0.3;
+      ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.3, r * 0.16, 0, TAU); ctx.arc(x + r * 0.3, y + r * 0.1, r * 0.1, 0, TAU); ctx.fill();
+      ctx.globalAlpha = a0;
+      if (sp.tough) {
+        ctx.strokeStyle = pal.crack;
+        ctx.lineWidth = Math.max(1.5, r * 0.08);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x - r * 0.5, y - r * 0.2); ctx.lineTo(x - r * 0.1, y); ctx.lineTo(x - r * 0.25, y + r * 0.45);
+        ctx.moveTo(x - r * 0.1, y); ctx.lineTo(x + r * 0.45, y - r * 0.25);
+        ctx.stroke();
+      }
+      // the sponge's work shows as the first suds
+      const suds = Math.ceil(sp.work * 5);
+      if (suds > 0) {
+        ctx.fillStyle = pal.foam;
+        ctx.beginPath();
+        for (let k = 0; k < suds; k++) {
+          const a = noise(i * 17 + k) * TAU;
+          const px = x + Math.cos(a) * r * 0.45;
+          const py = y + Math.sin(a) * r * 0.45;
+          ctx.moveTo(px + r * 0.2, py); ctx.arc(px, py, r * 0.2, 0, TAU);
+        }
+        ctx.fill();
+      }
+    } else if (sp.stage === STAGE.foam) this.foam(ctx, x, y, r, i, lip, now, 1 - sp.work * 0.55);
+    else this.beads(ctx, x, y, r, i, lip, 1 - sp.work * 0.7);
+  }
+
+  /** Foam: white lumps that breathe, each a little out of step. */
+  private foam(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, i: number, lip: number, now: number, k: number): void {
+    const { pal } = this;
+    const breath = this.reducedMotion ? 1 : 1 + 0.05 * Math.sin(now / 320 + i * 1.7);
+    this.lumps(ctx, x, y + lip, r * k * breath, i + 3, pal.foamShade);
+    this.lumps(ctx, x, y, r * k * breath, i + 3, pal.foam);
+    ctx.fillStyle = pal.foamShade;
+    ctx.beginPath(); ctx.arc(x - r * 0.2 * k, y + r * 0.15 * k, r * 0.13 * k, 0, TAU); ctx.arc(x + r * 0.3 * k, y - r * 0.2 * k, r * 0.09 * k, 0, TAU); ctx.fill();
+  }
+
+  /** Drops left by the rinse: blue beads, fading under the towel. */
+  private beads(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, i: number, lip: number, k: number): void {
+    const { pal } = this;
+    const a0 = ctx.globalAlpha;
+    ctx.globalAlpha = a0 * k;
+    for (let n = 0; n < 4; n++) {
+      const a = (n * TAU) / 4 + noise(i * 11 + n) * 1.2;
+      const d = n === 0 ? 0 : r * 0.55;
+      const rr = r * (n === 0 ? 0.3 : 0.2 + noise(i * 5 + n) * 0.08);
+      const px = x + Math.cos(a) * d;
+      const py = y + Math.sin(a) * d;
+      disc(ctx, px, py, rr, pal.drop.face, pal.drop.edge, lip * 0.7);
+      ctx.fillStyle = pal.white;
+      ctx.beginPath(); ctx.arc(px - rr * 0.3, py - rr * 0.3, rr * 0.28, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = a0;
+  }
+
+  private bubbles(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
+    const { pal, unit: u, cx, cy } = this;
+    for (const b of s.bubbles) {
+      if (!b.on) continue;
+      const x = cx + lerp(b.px, b.x, alpha) * u;
+      const y = cy + lerp(b.py, b.y, alpha) * u;
+      const r = u * 0.22 * (this.reducedMotion ? 1 : 1 + 0.05 * Math.sin(now / 260 + b.id));
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = pal.bubble;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+      if (b.gem) this.sprites.draw(ctx, 'gem', 'plain', x, y, r * 0.5);
+      ctx.strokeStyle = pal.bubbleLight;
+      ctx.lineWidth = Math.max(1.5, r * 0.12);
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(x, y, r * 0.72, Math.PI * 1.1, Math.PI * 1.5); ctx.stroke();
+    }
+  }
+
+  /** What the friend asks for, in a thought bubble by its head: one treat, or two in order (the one had already fades). */
+  private thought(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+    const { pal, unit: u } = this;
+    const fr = s.friend;
+    const n = fr.wants.length;
+    const ry = u * 0.48;
+    const rx = n > 1 ? u * 0.8 : u * 0.54;
+    const x = Math.min(this.cx + 1.4 * u, this.aw - rx - 6);
+    const y = this.cy - 1.5 * u;
+    const k = this.reducedMotion ? 1 : easeOutBack(clamp01((now - this.askAt) / 300));
+    const lip = Math.max(2, u * 0.05);
+    for (let pass = 0; pass < 2; pass++) {
+      const dy = pass ? 0 : lip;
+      ctx.fillStyle = pass ? pal.cloud.face : pal.cloud.edge;
+      ctx.beginPath();
+      ctx.ellipse(x, y + dy, rx * k, ry * k, 0, 0, TAU);
+      ctx.moveTo(x - rx * 0.62 + u * 0.13, y + ry * 1.08 + dy); ctx.arc(x - rx * 0.62, y + ry * 1.08 + dy, u * 0.13 * k, 0, TAU);
+      ctx.moveTo(x - rx * 0.9 + u * 0.07, y + ry * 1.5 + dy); ctx.arc(x - rx * 0.9, y + ry * 1.5 + dy, u * 0.07 * k, 0, TAU);
+      ctx.fill();
+    }
+    const r = (n > 1 ? u * 0.2 : u * 0.24) * k;
+    for (let i = 0; i < n; i++) {
+      const fx = x + (i - (n - 1) / 2) * u * 0.72;
+      const bob = i === fr.fed && !this.reducedMotion ? Math.sin(now / 300) * u * 0.02 : 0;
+      ctx.globalAlpha = i < fr.fed ? 0.28 : 1;
+      this.sprites.draw(ctx, fr.wants[i]!, 'plain', fx, y + bob, i === fr.fed ? r * 1.1 : r * 0.9);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------------- the tray, the ring and the tool in hand ---------------- */
+
+  private tray(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+    const { surface: sf, pal, keyR: R } = this;
+    const still = this.reducedMotion;
+    // the plank, on to the screen's edges
+    if (this.row) slab(ctx, sf.left - 20, this.trayY + 8, sf.fullW + 40, sf.bottom - this.trayY + 20, 14, pal.tray.face, pal.tray.edge, 0);
+    else slab(ctx, this.trayX + 6, sf.top - 20, sf.right - this.trayX + 20, sf.fullH + 40, 14, pal.tray.face, pal.tray.edge, 0);
+    ctx.fillStyle = pal.tray.light;
+    ctx.globalAlpha = 0.45;
+    if (this.row) ctx.fillRect(sf.left, this.trayY + 8, sf.fullW, 4); else ctx.fillRect(this.trayX + 6, sf.top, 4, sf.fullH);
+    ctx.globalAlpha = 1;
+    const lip = Math.max(3, R * 0.1);
+    const pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(now / 240);
+    if (s.phase === 'feed') {
+      const n = s.friend.choices.length;
+      const hint = hintFood(s);
+      for (let i = 0; i < n; i++) {
+        this.slot(i, n);
+        const no = i === this.refused ? clamp01(1 - (now - this.refuseAt) / 420) : 0;
+        const x = this.sx + (still ? 0 : Math.sin((now - this.refuseAt) / 34) * no * R * 0.14);
+        const y = this.sy - (i === hint ? pulse * R * 0.08 : 0);
+        if (i === hint) this.halo(ctx, x, y, R, pulse);
+        disc(ctx, x, y, R - 3, pal.plate.face, pal.plate.edge, lip);
+        ctx.strokeStyle = pal.plate.light;
+        ctx.lineWidth = Math.max(2, R * 0.06);
+        ctx.beginPath(); ctx.arc(x, y, (R - 3) * 0.76, 0, TAU); ctx.stroke();
+        this.sprites.draw(ctx, s.friend.choices[i]!, 'plain', x, y, R * 0.42);
+      }
+      return;
+    }
+    const tools = trayTools(s);
+    const hint = hintTool(s);
+    const pick = still ? 0 : clamp01(1 - (now - this.toolAt) / 200);
+    for (let i = 0; i < tools.length; i++) {
+      const tool = tools[i]!;
+      this.slot(i, tools.length);
+      const on = tool === s.tool;
+      const x = this.sx;
+      const y = this.sy - (tool === hint ? pulse * R * 0.08 : 0);
+      if (tool === hint) this.halo(ctx, x, y, R, pulse);
+      const t = on ? pal.keyOn : pal.key;
+      const r = (R - 3) * (on ? 1 + pick * 0.08 : 1);
+      disc(ctx, x, y, r, t.face, t.edge, lip);
+      if (on) {
+        ctx.strokeStyle = pal.select;
+        ctx.lineWidth = Math.max(3, R * 0.09);
+        ctx.beginPath(); ctx.arc(x, y, r - ctx.lineWidth / 2, 0, TAU); ctx.stroke();
+      }
+      ctx.save();
+      ctx.translate(x, y + (tool === 'brush' ? -r * 0.04 : r * 0.04));
+      drawTool(ctx, tool, r * 0.58, pal);
+      ctx.restore();
+    }
+  }
+
+  /** The soft ring round the key to take next: a hint, never a demand. */
+  private halo(ctx: CanvasRenderingContext2D, x: number, y: number, R: number, pulse: number): void {
+    ctx.strokeStyle = this.pal.hint;
+    ctx.globalAlpha = 0.45 + 0.4 * pulse;
+    ctx.lineWidth = Math.max(4, R * 0.12);
+    ctx.beginPath(); ctx.arc(x, y, R + 1 + pulse * 3, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /** The ring keys and a gamepad move: round a spot while washing, round a treat while feeding. */
+  private ring(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+    if (!s.ringOn || s.status !== 'playing' || s.ring < 0) return;
+    const { pal, unit: u } = this;
+    let x: number;
+    let y: number;
+    let r: number;
+    if (s.phase === 'feed') { this.slot(s.ring, s.friend.choices.length); x = this.sx; y = this.sy; r = this.keyR + 2; }
+    else {
+      const sp = s.friend.spots[s.ring];
+      if (s.phase !== 'wash' || !sp) return;
+      x = this.cx + sp.x * u; y = this.cy + sp.y * u; r = (sp.r + 0.16) * u;
+    }
+    const k = this.reducedMotion ? 0 : Math.sin(now / 220) * 0.04;
+    ctx.lineWidth = Math.max(3, u * 0.045);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = pal.white;
+    ctx.beginPath(); ctx.arc(x, y, r * (1 + k), 0, TAU); ctx.stroke();
+    ctx.strokeStyle = pal.ring;
+    ctx.setLineDash([r * 0.5, r * 0.34]);
+    ctx.beginPath(); ctx.arc(x, y, r * (1 + k), 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  /** The tool where the pointer is: rocking while it works, the can above its spot with water falling from the rose. */
+  private hand(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
+    if (!s.input.seen || s.status !== 'playing' || s.phase === 'feed' || s.phase === 'glad') return;
+    const { pal, unit: u } = this;
+    const still = this.reducedMotion;
+    const x = this.cx + lerp(s.hand.px, s.hand.x, alpha) * u;
+    const y = this.cy + lerp(s.hand.py, s.hand.y, alpha) * u;
+    if (x > this.aw + u * 0.2 && !this.row) return;
+    const r = u * 0.36;
+    const down = s.input.down;
+    const lift = this.touch ? u * 0.42 : 0;
+    const can = s.tool === 'shower';
+    const tx = x + (can ? r * 1.1 : 0);
+    const ty = y - lift - (can ? r * 1.5 : 0);
+    if (can && down) {
+      // water: a few pooled drops a frame, from the rose down to the spot
+      if (!still || this.frame % 4 === 0) {
+        const k = noise(this.frame) * 2 - 1;
+        this.sparks.emit(tx - r * 1.1 + k * r * 0.25, ty - r * 0.1, k * u * 0.3, u * 2.2, pal.drop.face, Math.max(1.5, u * 0.03), 340, u * 12);
+      }
+    } else if (down && !still && this.frame % 7 === 0 && s.tool === 'sponge') {
+      this.sparks.emit(x + (noise(this.frame) - 0.5) * r, y, 0, -u * 0.5, pal.foam, Math.max(2, u * 0.045), 420);
+    }
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate(can ? (down ? -0.5 : -0.15) : down && !still ? Math.sin(now / 70) * 0.16 : -0.12);
+    drawTool(ctx, s.tool, r, pal);
+    ctx.restore();
+  }
+
+  /** A treat on its way from the tray to the friend's mouth. */
+  private flying(ctx: CanvasRenderingContext2D, now: number): void {
+    const f = this.fly;
+    if (!f.on) return;
+    const k = (now - f.born) / 340;
+    if (k >= 1 || this.reducedMotion) {
+      f.on = false;
+      this.sparks.burst(this.cx, this.cy + this.unit * 0.1, this.pal.spark, 8, this.unit * 2, this.unit * 0.04, { life: 420 });
+      return;
+    }
+    const e = easeOutCubic(clamp01(k));
+    const x = lerp(f.x, this.cx, e);
+    const y = lerp(f.y, this.cy + this.unit * 0.1, e) - Math.sin(e * Math.PI) * this.unit * 0.5;
+    this.sprites.draw(ctx, f.food, 'plain', x, y, this.keyR * 0.42 * (1 - e * 0.5));
+  }
+
+  private heartsUp(ctx: CanvasRenderingContext2D, now: number): void {
+    const { pal, unit: u } = this;
+    for (const h of this.hearts) {
+      if (!h.on) continue;
+      const k = (now - h.born) / 1100;
+      if (k >= 1) { h.on = false; continue; }
+      if (k < 0) continue;
+      const pop = this.reducedMotion ? 1 : easeOutBack(clamp01(k * 4));
+      ctx.globalAlpha = clamp01((1 - k) * 2.2);
+      ctx.fillStyle = pal.heart;
+      ctx.beginPath();
+      heartPath(ctx, h.x, h.y - (this.reducedMotion ? 0 : easeOutCubic(k) * u * 0.9), u * 0.13 * h.size * pop);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+}

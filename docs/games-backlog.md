@@ -117,7 +117,7 @@ are those games.
 | Culesul (The Harvest) | `games/catch` | Arcade | 24 harvests | 3 difficulties, waves | Done | Done | Yes | Yes | Yes | Fixed step, pooled sparks | 79 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Livada (The Orchard) | `games/match` | Puzzle, match three | 24 crates | 3 difficulties, a basket of moves | Done | Done | Yes (cells about 52 px upright; 39–44 px sideways) | Yes | Yes | Steps only while pieces move; cached sprites | 84 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Turnul (The Tower) | `games/stack` | Arcade, one button | 24 towers | 3 difficulties, landings every 10 floors | Done | Done | Yes | Yes | Yes | Fixed step, pooled offcuts | 74 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Bulele (Bubbles) | `games/bubbles` | Puzzle, aiming | Being built | Being built | Being built | Being built | — | — | — | — | — | In Development |
+| Bulele (Bubbles) | `games/bubbles` | Puzzle, aiming | 24 ponds | 3 difficulties | Done | Done | Yes upright; bubbles 22 px sideways | Yes | Yes | Path traced once per aim; pooled sparks | 101 tests; builder's and lead's browser checks pass; games' end-to-end run passes | Testing |
 | Baia (Bath Time) | `games/care` | Care, ages 3–6 | 64 levels planned | None (levels only) | Started | Not started | — | — | — | — | — | In Development (paused) |
 | Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 levels planned | None (levels only) | Started | Not started | — | — | — | — | — | In Development (paused) |
 | Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds planned | None (levels only) | — | — | — | — | — | — | — | Planned |
@@ -232,4 +232,22 @@ stay as they are.
 - **QA**: 74 tests (engine lines 100% covered); taps, clicks and keys driven by the builder's script.
 - **Known issues**: the balance meter covers the lowest visible floors once the tower fills the box. Calm endless
   can last about ten minutes for a steady player.
+
+## Bulele (Bubbles) — D-187
+
+- **Category**: puzzle, aiming, ages 3–10. **Folder**: `apps/web/src/games/bubbles`. **Id**: `bulele`.
+- **References**: the bubble-shooter form.
+- **Core mechanics**: aim and blow; wall bounces; three of a colour pop and what no longer hangs falls; a waiting
+  bubble to swap with; rainbow, stone and splash bubbles; fireflies to free; a multiplier to ×5; ceilings that sink.
+- **Learning path**: 24 ponds counted in shots. Unit 1 with the whole path shown, unit 2 tricks and specials with
+  the line to the first wall, unit 3 six colours, a short line and sinking ceilings. The bot three-stars all; a
+  clumsy bot wins all of unit 1 and over three quarters of units 2 and 3 (asserted on a few seeds).
+- **Infinite mode**: a row pushes in after shots that pop nothing; a cleared pond pays and hangs a bigger cluster.
+  Boosts: the whole path, two more misses, double, one more chance.
+- **Controls**: slide and lift, or tap; mouse; arrows or A/D with Space, S to swap; a controller.
+- **Compatibility**: phone upright (bubbles about 38 px), tablet, desktop. On a phone held sideways the field is
+  narrow and a bubble is about 22 px across.
+- **QA**: 101 tests (engine lines about 99% covered); keys and pointer driven through the screen in jsdom. Real
+  touch input in a browser was not driven by a script (the autopilot was).
+- **Known issues**: the dotted line hides while a shot flies. One more chance pops stones too.
 

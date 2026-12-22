@@ -408,6 +408,47 @@ const SCENES: Record<string, ReactNode> = {
       <ellipse cx="52" cy="152" rx="40" ry="10" className="fill-green-500" />
     </>
   ),
+  // Bath Time (D-191): on the left a wooden tub heaped with foam and soap bubbles rising from it; on the right the
+  // sponge and a towel on its rail
+  baia: (
+    <>
+      <Dots className="fill-blue-300/40 dark:fill-night-600" />
+      <g fill="none" className="stroke-blue-300 dark:stroke-night-400">
+        <circle cx="30" cy="44" r="10" strokeWidth="3.6" />
+        <circle cx="66" cy="24" r="6" strokeWidth="3.2" />
+        <circle cx="80" cy="62" r="7.5" strokeWidth="3.2" />
+      </g>
+      <g className="fill-blue-300 dark:fill-night-400">
+        <circle cx="28" cy="110" r="16" />
+        <circle cx="53" cy="101" r="20" />
+        <circle cx="78" cy="110" r="16" />
+      </g>
+      <g className="fill-white dark:fill-night-100">
+        <circle cx="28" cy="107" r="13.5" />
+        <circle cx="53" cy="98" r="17.5" />
+        <circle cx="78" cy="107" r="13.5" />
+        <rect x="20" y="104" width="66" height="14" />
+      </g>
+      <path d="M9 124 H97 L90 160 a8 8 0 0 1 -8 6 H24 a8 8 0 0 1 -8 -6Z" className="fill-bronze-600" />
+      <path d="M9 119 H97 L90 155 a8 8 0 0 1 -8 6 H24 a8 8 0 0 1 -8 -6Z" className="fill-bronze-500" />
+      <path d="M12.5 137 H93.5 L92 145 H14Z" className="fill-gold-500" />
+      <rect x="5" y="114" width="96" height="12" rx="6" className="fill-bronze-600" />
+      <g transform="rotate(12 250 46)">
+        <rect x="223" y="33" width="54" height="34" rx="11" className="fill-gold-600" />
+        <rect x="223" y="28" width="54" height="34" rx="11" className="fill-gold-500" />
+        <g className="fill-gold-600">
+          <circle cx="238" cy="41" r="4.6" />
+          <circle cx="256" cy="50" r="3.6" />
+          <circle cx="265" cy="38" r="3" />
+        </g>
+      </g>
+      <path d="M222 103 h56 v50 a7 7 0 0 1 -7 7 h-42 a7 7 0 0 1 -7 -7Z" className="fill-pink-600" />
+      <path d="M222 99 h56 v50 a7 7 0 0 1 -7 7 h-42 a7 7 0 0 1 -7 -7Z" className="fill-pink-500" />
+      <rect x="222" y="124" width="56" height="6" className="fill-white/90" />
+      <rect x="222" y="136" width="56" height="6" className="fill-white/90" />
+      <rect x="210" y="94" width="80" height="8" rx="4" className="fill-fur-500 dark:fill-night-400" />
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

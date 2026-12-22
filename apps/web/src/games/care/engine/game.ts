@@ -1,4 +1,4 @@
-import { rand, randInt } from '../../kit/rng';
+import { randInt } from '../../kit/rng';
 import { CAST, FOODS, STAGE, TOOLS, type Bubble, type Food, type Friend, type FriendPlan, type GameConfig, type GameEvent, type GameState, type Spot, type Tool, type Who } from './types';
 
 /** The simulation's fixed step: 60 a second. */
@@ -149,6 +149,7 @@ function enter(s: GameState): void {
   s.fresh = true;
   s.ring = -1;
   s.quiet = 0;
+  s.warned = false;
   const tray = trayTools(s);
   if (s.cfg.tray === 'next') s.tool = lowest(s) ?? s.tool;
   else if (!tray.includes(s.tool)) s.tool = tray[0]!;
@@ -167,7 +168,7 @@ export function createGame(cfg: GameConfig): GameState {
     input: { x: 0, y: -2.4, down: false, tap: false, seen: false, food: -1, picked: false },
     hand: { x: 0, y: -2.4, px: 0, py: -2.4 },
     ring: -1, ringOn: false,
-    score: 0, combo: 0, maxCombo: 0, misses: 0, quiet: 0, nopeAt: -1000,
+    score: 0, combo: 0, maxCombo: 0, misses: 0, quiet: 0, nopeAt: -1000, warned: false,
     bubbles, bubbleIn: 2, blown: 0,
     sunLeft: Math.round(cfg.sunSec * 60),
     spotsDone: 0, spotsTotal, stages: 0, fed: 0, popped: 0, gems: 0,
@@ -181,7 +182,7 @@ export function createGame(cfg: GameConfig): GameState {
 /** Takes a tool from the tray. False when it is not there. */
 export function pickTool(s: GameState, tool: Tool): boolean {
   if (s.status !== 'playing' || !trayTools(s).includes(tool)) return false;
-  if (s.tool !== tool) { s.tool = tool; s.input.picked = true; }
+  if (s.tool !== tool) { s.tool = tool; s.input.picked = true; s.warned = false; }
   return true;
 }
 /** The next tool on the tray, or the one before (a gamepad's key). */
@@ -340,7 +341,7 @@ function wash(s: GameState, moved: number, popped: boolean): void {
   const h = s.hand;
   if (s.cfg.tray === 'next') {
     const t = lowest(s);
-    if (t && t !== s.tool) { s.tool = t; events.push({ type: 'tool', tool: t, auto: true }); }
+    if (t && t !== s.tool) { s.tool = t; s.warned = false; events.push({ type: 'tool', tool: t, auto: true }); }
   }
   if (inp.down || inp.tap) {
     const base = (inp.down ? HOLD + moved * RUB : 0) + (inp.tap ? TAP : 0);
@@ -358,13 +359,21 @@ function wash(s: GameState, moved: number, popped: boolean): void {
     }
     if (worked) {
       s.quiet = 0;
+      s.warned = false;
       if (s.step % 9 === 0) events.push({ type: 'work', tool: s.tool });
     } else if (wrong && inp.tap && s.step - s.nopeAt > NOPE_STEPS && trayTools(s).includes(wrong)) {
-      // the wrong tool: the friend shakes its head, and that is all
       s.nopeAt = s.step;
-      s.misses++;
-      s.combo = 0;
-      events.push({ type: 'nope', tool: s.tool, need: wrong });
+      if (toolFits(s)) {
+        // the tool still has spots of its own and landed on another's: a small hand's aim, not a wrong pick. The
+        // picture shows where the tool does go, and that is all.
+        events.push({ type: 'elsewhere', tool: s.tool });
+      } else {
+        // A tool that fits nothing here, pressed on a spot: the friend shakes its head, and that is all. It is one
+        // wrong pick however often the tool is tried, and the tool to take pulses on the tray at once.
+        if (!s.warned) { s.warned = true; s.misses++; s.combo = 0; }
+        s.quiet = Math.max(s.quiet, s.cfg.hintSec * 60);
+        events.push({ type: 'nope', tool: s.tool, need: wrong });
+      }
     }
   }
   if (spotsLeft(s) > 0) {
@@ -400,6 +409,8 @@ function serve(s: GameState): void {
     s.nopeAt = s.step;
     s.misses++;
     s.combo = 0;
+    // the treat asked for pulses on the tray at once
+    s.quiet = Math.max(s.quiet, s.cfg.hintSec * 120);
     events.push({ type: 'refuse', i, food, want });
   }
 }

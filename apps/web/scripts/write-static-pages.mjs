@@ -69,6 +69,7 @@ const GAME_PAGES = [
   { slug: 'livada', title: 'Livada', seo: 'matchDescription' },
   { slug: 'turnul', title: 'Turnul', seo: 'stackDescription' },
   { slug: 'bulele', title: 'Bulele', seo: 'bubblesDescription' },
+  { slug: 'baia', title: 'Baia', seo: 'careDescription' },
 ];
 
 /** @type {{ path: string, title: string, description: string, index: boolean, ld?: object[], body?: string }[]} */

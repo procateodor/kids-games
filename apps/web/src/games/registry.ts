@@ -24,6 +24,7 @@ import { CATCH_LEVEL_COUNT } from './catch/count';
 import { MATCH_LEVEL_COUNT } from './match/count';
 import { STACK_LEVEL_COUNT } from './stack/count';
 import { BUBBLES_LEVEL_COUNT } from './bubbles/count';
+import { CARE_LEVEL_COUNT } from './care/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -363,6 +364,22 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'bulele', host: { who: 'oac', pose: 'point' }, tint: 'bg-blue-50 dark:bg-night-800' },
     seoDescription: 'seo.bubblesDescription',
     load: () => import('./bubbles').then((m) => m.bubblesModule),
+  },
+  {
+    // Bath Time (D-191): the friends come back muddy and hungry; a sponge, water, a towel, a brush, then a treat. Levels only, gentle (D-193)
+    id: 'baia',
+    slug: 'baia',
+    title: { ro: 'Baia', en: 'Bath Time' },
+    tagline: {
+      ro: 'Prietenii se întorc plini de noroi și flămânzi. Freacă-i cu buretele, clătește-i, șterge-i, piaptănă-i și dă-le ce își doresc.',
+      en: 'The friends come home muddy and hungry. Sponge them, rinse them, dry them, brush them and give them what they wish for.',
+    },
+    keywords: ['baie', 'baia', 'bath', 'spala', 'spalat', 'wash', 'burete', 'sponge', 'spuma', 'foam', 'baloane', 'bubbles', 'sapun', 'soap', 'prosop', 'towel', 'perie', 'brush', 'noroi', 'mud', 'hrana', 'feed', 'ingrijire', 'care', 'animale', 'pets', 'cei mici', 'toddler', 'tup'],
+    levelCount: CARE_LEVEL_COUNT,
+    facets: { ages: ['3-6'], domains: ['nature'], modes: ['levels'] },
+    landing: { scene: 'baia', host: { who: 'tup', pose: 'cheer' }, tint: 'bg-blue-50 dark:bg-night-800' },
+    seoDescription: 'seo.careDescription',
+    load: () => import('./care').then((m) => m.careModule),
   },
 ];
 
