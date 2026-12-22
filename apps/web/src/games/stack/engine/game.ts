@@ -277,7 +277,8 @@ function land(s: GameState): void {
   }
   let x = (left + right) / 2;
   let w = right - left;
-  const cut = m.kind === 'log' || m.kind === 'gift' ? 0 : Math.max(0, whole - w);
+  // (under a hair's width nothing was sawn: a sum of fractions is not a cut)
+  const cut = m.kind === 'log' || m.kind === 'gift' || whole - w < 0.001 ? 0 : whole - w;
   let kind: FloorKind = m.kind;
   let anchor = false;
   let fresh = false;
@@ -296,7 +297,7 @@ function land(s: GameState): void {
     x = clamp(under.x, w / 2 + MARGIN, FIELD.w - w / 2 - MARGIN);
     if (s.rescued) { slipped = true; slip(s); } else s.rescued = true;
   }
-  if (cut > 0.02) {
+  if (cut > 0) {
     const c = s.cut;
     c.w = cut; c.side = dx > 0 ? 1 : -1; c.x = dx > 0 ? right + cut / 2 : left - cut / 2; c.floor = n; c.hue = (n - 1) % 6; c.at = s.step;
   }

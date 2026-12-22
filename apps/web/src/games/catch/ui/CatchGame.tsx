@@ -166,7 +166,7 @@ export function CatchGame(props: CatchGameProps) {
             io.shout(words, e.spare ? 'super' : 'danger'); io.say(words, true);
             break;
           }
-          case 'gust': sound.gust(); io.shout(t.gust(e.dir), 'info'); io.say(t.gust(e.dir)); break;
+          case 'gust': sound.gust(); io.shout(t.gustShort(e.dir), 'info'); io.say(t.gust(e.dir)); break;
           case 'goal': sound.goal(); io.shout(t.goalMet, 'super'); io.say(t.goalMet, true); io.cheer(); break;
           case 'wave': sound.wave(); io.shout(t.waveStart(e.wave), 'super'); io.say(t.waveStart(e.wave), true); io.cheer(); break;
           case 'won': sound.win(); break;
