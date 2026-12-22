@@ -324,6 +324,51 @@ const SCENES: Record<string, ReactNode> = {
       ))}
     </>
   ),
+  // the Harvest (D-185): on the right a tree's crown with apples in it, one on its way down into the wicker
+  // basket under it; on the left two apples on the grass
+  culesul: (
+    <>
+      <Dots className="fill-green-300/50 dark:fill-night-600" />
+      <g className="fill-green-700"><circle cx="226" cy="18" r="26" /><circle cx="262" cy="12" r="32" /><circle cx="296" cy="26" r="26" /></g>
+      <g className="fill-green-500"><circle cx="226" cy="13" r="26" /><circle cx="262" cy="7" r="32" /><circle cx="296" cy="21" r="26" /></g>
+      <Apple x={214} y={16} size={20} />
+      <Apple x={270} y={22} size={20} />
+      <path d="M250 62v22" fill="none" strokeWidth="4" strokeLinecap="round" strokeDasharray="0.1 9" className="stroke-green-300 dark:stroke-night-600" />
+      <Tilt x={238} y={90} size={24} deg={14}><Apple x={238} y={90} size={24} /></Tilt>
+      <circle cx="236" cy="134" r="9" className="fill-gold-500" />
+      <circle cx="262" cy="135" r="8" className="fill-red-500" />
+      <path d="M212 138h76l-8 22a6 6 0 0 1-5.6 4h-48.8a6 6 0 0 1-5.6-4z" className="fill-orange-700" />
+      <path d="M212 134h76l-8 22a6 6 0 0 1-5.6 4h-48.8a6 6 0 0 1-5.6-4z" className="fill-orange-500" />
+      <path d="M219 146h62" fill="none" strokeWidth="3" strokeLinecap="round" className="stroke-orange-700" />
+      <rect x="207" y="131" width="86" height="10" rx="5" className="fill-gold-600" />
+      <rect x="207" y="128" width="86" height="10" rx="5" className="fill-gold-500" />
+      <Tilt x={22} y={112} size={34} deg={-12}><Apple x={22} y={112} size={34} /></Tilt>
+      <Tilt x={62} y={136} size={22} deg={16}><Apple x={62} y={136} size={22} /></Tilt>
+    </>
+  ),
+  // the Orchard (D-188): on the left a crate of nine wells with three green apples lined up across its middle; on
+  // the right an apple tree
+  livada: (
+    <>
+      <Dots className="fill-green-300/50 dark:fill-night-600" />
+      <rect x="12" y="62" width="90" height="90" rx="15" className="fill-orange-700" />
+      <rect x="12" y="55" width="90" height="90" rx="15" className="fill-orange-500" />
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+        <rect key={i} x={19 + (i % 3) * 26} y={62 + Math.floor(i / 3) * 26} width="24" height="24" rx="7" className="fill-white/75 dark:fill-night-900/40" />
+      ))}
+      {[[0, 'fill-blue-500'], [1, 'fill-red-500'], [2, 'fill-gold-500'], [3, 'fill-green-500'], [4, 'fill-green-500'], [5, 'fill-green-500'], [6, 'fill-purple-500'], [7, 'fill-blue-500'], [8, 'fill-red-500']].map(([i, fill]) => (
+        <circle key={i as number} cx={31 + ((i as number) % 3) * 26} cy={74 + Math.floor((i as number) / 3) * 26} r="8.5" className={fill as string} />
+      ))}
+      <rect x="246" y="78" width="14" height="66" rx="6" className="fill-bronze-600" />
+      <circle cx="253" cy="58" r="38" className="fill-green-700" />
+      <circle cx="240" cy="48" r="26" className="fill-green-500" />
+      <circle cx="270" cy="66" r="18" className="fill-green-500" />
+      <circle cx="232" cy="62" r="7" className="fill-red-500" />
+      <circle cx="262" cy="38" r="7" className="fill-red-500" />
+      <circle cx="276" cy="72" r="7" className="fill-red-500" />
+      <ellipse cx="253" cy="146" rx="34" ry="7" className="fill-green-500/50 dark:fill-night-600" />
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

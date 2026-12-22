@@ -11,7 +11,7 @@ import { questViews, type QuestView } from './quests';
 import { gameRecord, levelStatus, nextLevel } from './records';
 import { streakWeek, type StreakDay } from './streak';
 import { addDays, dayKey, startOfDayMs, type Clock } from './time';
-import type { GamificationData, LeagueResult, LevelStatus, UnitLayout } from './types';
+import type { GameSave, GamificationData, LeagueResult, LevelStatus, UnitLayout } from './types';
 
 const at = (d: GamificationData, now: Clock) => normalize(d, now).data;
 
@@ -117,6 +117,9 @@ export function selectGameTotals(data: GamificationData, gameId: string): { done
 /** Whether an adventure level can be started now: open, and at least one heart. */
 export const selectCanPlayLevel = (data: GamificationData, gameId: string, units: readonly UnitLayout[], levelId: string, now: Clock): boolean =>
   selectLevelStatus(data, gameId, units, levelId) !== 'locked' && !selectHearts(data, now).adventureLocked;
+
+/** A game's own save as it was last kept (D-194), or nothing: the game reads its shape itself (`kit/save.ts`). */
+export const selectSave = (data: GamificationData, gameId: string): GameSave | undefined => data.saves[gameId];
 
 /** The boosts bought for the next endless run of a game (D-174), in the order they were bought. */
 const NO_BOOSTS: readonly BoostKind[] = Object.freeze([]);

@@ -77,3 +77,6 @@ export const RIVAL_WEEK_XP = { min: 20, max: 260, tierFactor: 1.22 } as const;
 
 /** How many days of per-day XP and streak days are kept. */
 export const KEEP_DAYS = 35;
+
+/** The most a game's own save may weigh as JSON (D-194): the record shares the browser's few megabytes with the rest. */
+export const MAX_SAVE_CHARS = 48_000;

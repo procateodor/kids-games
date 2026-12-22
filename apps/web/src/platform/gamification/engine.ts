@@ -13,7 +13,8 @@ import { chestGems, dailyQuests, progressQuests, questsFor } from './quests';
 import { DEFAULT_DIFFICULTY, emptyGameRecord, emptyLevelRecord } from './records';
 import { canHoldFreeze, extendStreak, normalizeStreak } from './streak';
 import { dayKey, daysBetween, weekStartKey, type Clock } from './time';
-import type { GamificationData, GemGain, Outcome, OutcomeSummary, RolloverEvents, Stars } from './types';
+import { isGameSave } from './schema';
+import type { GameSave, GamificationData, GemGain, Outcome, OutcomeSummary, RolloverEvents, Stars } from './types';
 
 const int = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0);
 
@@ -220,3 +221,13 @@ export const acknowledgeLeagueResult = (data: GamificationData): GamificationDat
 
 export const setDailyGoal = (data: GamificationData, goal: number): GamificationData =>
   (DAILY_GOALS as readonly number[]).includes(goal) ? { ...data, dailyGoal: goal as DailyGoal } : data;
+
+/**
+ * Keeps a game's own save (D-194), whole: the game hands over all of it each time. A save that is not a plain object,
+ * or is heavier than a save may be, is refused and the one before it stays.
+ */
+export function setSave(data: GamificationData, gameId: string, save: unknown): { ok: true; data: GamificationData } | { ok: false } {
+  if (!gameId || !isGameSave(save)) return { ok: false };
+  // through JSON, so what is kept is what a reload would read (no dates, no functions, no shared references)
+  return { ok: true, data: { ...data, saves: { ...data.saves, [gameId]: JSON.parse(JSON.stringify(save)) as GameSave } } };
+}

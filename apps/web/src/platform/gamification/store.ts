@@ -24,6 +24,8 @@ export interface GamificationStore {
   buyBoost(gameId: string, kind: string, now?: Clock): ActionResult;
   /** A run of the game starts: the boosts bought for it (of the kinds it offers) are taken and returned. */
   takeBoosts(gameId: string, offered?: readonly string[]): BoostKind[];
+  /** Keeps a game's own save, whole (D-194); false when the save is refused (not a plain object, or too heavy). */
+  saveGame(gameId: string, save: unknown): boolean;
   acknowledgeLeagueResult(): void;
   setDailyGoal(goal: number): void;
   reset(): void;
@@ -74,6 +76,11 @@ export const useGamificationStore = create<GamificationStore>()(
         const r = engine.takeBoosts(get().data, gameId, offered);
         if (r.boosts.length) set({ data: r.data });
         return r.boosts;
+      },
+      saveGame: (gameId, save) => {
+        const r = engine.setSave(get().data, gameId, save);
+        if (r.ok) set({ data: r.data });
+        return r.ok;
       },
       acknowledgeLeagueResult: () => set((s) => ({ data: engine.acknowledgeLeagueResult(s.data) })),
       setDailyGoal: (goal) => set((s) => ({ data: engine.setDailyGoal(s.data, goal) })),

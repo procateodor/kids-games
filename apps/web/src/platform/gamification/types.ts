@@ -93,7 +93,16 @@ export interface GamificationData {
   games: Record<string, GameRecord>;
   /** Boosts bought for a game's next endless run, by game id (D-174); a run that starts takes them. */
   boosts: Record<string, BoostKind[]>;
+  /**
+   * A game's own save, by game id (D-194): what a game with a camp keeps between plays (its heroes, gear, coins),
+   * as plain data only the game reads. Kept here, in the one record of the child's play, so it is on the device only
+   * and goes when the progress is deleted. The game checks its shape on every read (`kit/save.ts`).
+   */
+  saves: Record<string, GameSave>;
 }
+
+/** A game's own save (D-194): a plain object of numbers, words, lists and objects of the same. */
+export type GameSave = Record<string, unknown>;
 
 export interface GemGain {
   source: 'level' | 'streakMilestone' | 'achievement' | 'quest' | 'league';

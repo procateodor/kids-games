@@ -103,7 +103,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Sperietoarea', en: 'The Scarecrow' }, tip: { ro: 'Atinge sperietoarea: toate cârtițele sar afară deodată. Gâdilă-le repede, la rând!', en: 'Tap the scarecrow: every mole jumps out at once. Tickle them quickly, one after another!' },
       sec: 55, goal: ['score', 800], gap: [1.4, 1.1], stay: [2.3, 1.9], mix: { mole: 4, helmet: 1, quick: 1, friend: 1 }, gifts: ['scare', 'scare'] },
     { title: { ro: 'Clipe scurte', en: 'Short Moments' }, tip: { ro: 'Cârtițele stau afară doar o clipă. Păstrează măcar trei morcovi.', en: 'The moles stay out only a moment. Keep at least three carrots.' },
-      sec: 50, goal: ['carrots', 3], gap: [1.3, 1], stay: [1.6, 1.2], mix: { mole: 4, quick: 0.8, friend: 1 }, mistakes: 2 },
+      sec: 50, goal: ['carrots', 3], gap: [1.3, 1], stay: [1.6, 1.2], mix: { mole: 4, quick: 0.8, friend: 1 } },
     { title: { ro: 'Rândul', en: 'The Row' }, tip: { ro: 'Un rând întreg iese pe rând, de la stânga la dreapta. Urmează-l cu degetul!', en: 'A whole row pops one by one, from left to right. Follow it with your finger!' },
       sec: 55, goal: ['count', 28], gap: [1.4, 1.1], stay: [2.2, 1.8], mix: { mole: 4, quick: 1, friend: 1 }, rows: 4 },
     { title: { ro: 'De toate', en: 'A Bit of Everything' },

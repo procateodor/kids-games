@@ -20,3 +20,4 @@ export * from './gamepad';
 export * from './session';
 export * from './panels';
 export * from './cast';
+export * from './save';

@@ -1,0 +1,253 @@
+import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
+import { Apple, ArrowLeftRight, CircleSlash, Hourglass, Magnet, TimerOff, Umbrella } from 'lucide-react';
+import { TargetIcon, ClockIcon, cn } from '@poiana/ui';
+import { GameStage } from '../../kit/GameStage';
+import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
+import { useGameSound } from '../../kit/run';
+import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
+import { botMove } from '../engine/bot';
+import { configForEndless, configFromLevel, hasRotten, parScore } from '../engine/config';
+import { BOOSTS, FIELD, POWER_STEPS, RIM_Y, STEP_MS, aimAt, applyBoosts, clockLeft, createGame, hold, landingX, multiplier, progress, slipsLeft, stepsToRim, tick } from '../engine/game';
+import { LEVELS, levelById } from '../engine/levels';
+import { goalProgress, outcomeOf } from '../engine/scoring';
+import type { GameEvent, GameState, Item, LostCause } from '../engine/types';
+import { LOOKS, type LookId } from '../looks';
+import { readPalette } from '../render/palette';
+import { CatchRenderer } from '../render/renderer';
+import { STRINGS, type BoardNow, type CatchStrings, type Side } from '../strings';
+import { CatchSound } from './sound';
+
+export type CatchGameProps = GameProps;
+
+/** The keys that move the basket, as the start panel shows them. */
+const KEY_CAPS = [['←', '→'], ['A', 'D']] as const;
+
+/** Each power's sign and colours in the bar (the field draws the same colours: render/palette.ts). */
+const POWER_UI = {
+  wide: { icon: <ArrowLeftRight aria-hidden />, look: { text: 'text-green-700 dark:text-green-300', ring: 'text-green-500', soft: 'bg-green-50 dark:bg-green-500/15' } },
+  magnet: { icon: <Magnet aria-hidden />, look: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' } },
+  slow: { icon: <Hourglass aria-hidden />, look: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' } },
+  shield: { icon: <Umbrella aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
+} as const;
+
+const LOST_ICON: Record<LostCause, React.ReactNode> = { slips: <CircleSlash aria-hidden />, time: <TimerOff aria-hidden /> };
+
+/** A basket's small picture on its key in the start panel: its body, its rim and its mark. */
+const SWATCH: Record<LookId, { body: string; rim: string; mark: string }> = {
+  wicker: { body: '#D99A45', rim: '#EDBE7C', mark: '#A8691A' },
+  bucket: { body: '#1CB0F6', rim: '#B8BEC4', mark: '#8ED8FB' },
+  flowers: { body: '#FFEFB8', rim: '#FF6FB5', mark: '#FF6FB5' },
+  gold: { body: '#FFB800', rim: '#FFE066', mark: '#FFFFFF' },
+};
+function Swatch({ id }: { id: LookId }) {
+  const c = SWATCH[id];
+  return (
+    <svg viewBox="0 0 36 36" aria-hidden>
+      <path d="M5 13h26l-3.3 12.6a3 3 0 0 1-2.9 2.2H11.2a3 3 0 0 1-2.9-2.2z" fill={c.body} />
+      {id === 'wicker' && <path d="M7.5 19h21M9 24h18" fill="none" stroke={c.mark} strokeWidth="1.6" strokeLinecap="round" />}
+      {id === 'bucket' && <rect x="7" y="18.5" width="22" height="3.5" fill={c.mark} />}
+      {id === 'flowers' && [11.5, 18, 24.5].map((x) => <circle key={x} cx={x} cy="21" r="2.4" fill={c.mark} />)}
+      {id === 'gold' && <path d="M18 16.8l1.5 3 3.3.4-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.4z" fill={c.mark} />}
+      <rect x="3" y="10" width="30" height="5" rx="2.5" fill={c.rim} />
+    </svg>
+  );
+}
+
+function readHud(s: GameState, t: CatchStrings): StandardHudState {
+  const g = goalProgress(s);
+  const left = slipsLeft(s);
+  const powers: Array<{ id: string; left: number }> = [];
+  if (s.power.wide > 0) powers.push({ id: 'wide', left: s.power.wide / POWER_STEPS.wide });
+  if (s.power.magnet > 0) powers.push({ id: 'magnet', left: Math.min(1, s.power.magnet / POWER_STEPS.magnet) });
+  if (s.power.slow > 0) powers.push({ id: 'slow', left: Math.min(1, s.power.slow / POWER_STEPS.slow) });
+  if (s.shield > 0) powers.push({ id: 'shield', left: 1 });
+  return {
+    score: s.score,
+    goal: g && s.cfg.goal ? { ...g, label: t.goalShort(s.cfg.goal) } : null,
+    timeLeft: clockLeft(s),
+    combo: s.combo > 1 ? multiplier(s) : 0,
+    lives: left >= 0 ? left : null,
+    spare: s.spare,
+    powers,
+    ...(s.cfg.mode === 'endless' ? { detail: t.wave(s.wave) } : {}),
+  };
+}
+
+/** The board in words: where the basket is, what lands next and on which side of it, and how the harvest stands. */
+function describe(s: GameState, paused: boolean, t: CatchStrings): string {
+  const b = s.basket;
+  let next: Item | null = null;
+  let soonest = Infinity;
+  for (const it of s.items) {
+    if (it.y > RIM_Y) continue;
+    const at = stepsToRim(it);
+    if (at < soonest) { soonest = at; next = it; }
+  }
+  const off = next ? landingX(s, next) - b.x : 0;
+  const side: Side = Math.abs(off) <= b.w / 2 ? 'middle' : off < 0 ? 'left' : 'right';
+  const now: BoardNow = {
+    paused,
+    basket: b.x < FIELD.w * 0.36 ? 'left' : b.x > FIELD.w * 0.64 ? 'right' : 'middle',
+    next: next ? { kind: next.kind, variant: next.variant, gift: !!next.power, side } : null,
+    goal: s.cfg.goal,
+    progress: s.cfg.goal ? Math.min(s.cfg.goal.n, progress(s)) : 0,
+    timeLeft: clockLeft(s),
+    slipsLeft: slipsLeft(s),
+    score: s.score,
+  };
+  return t.boardLabel(now);
+}
+
+/**
+ * The Harvest („Culesul”, D-185): the kit's session (kit/session.ts) run on this game's engine, picture, words and
+ * sounds. The basket goes where a finger or the mouse is, or along under the arrow keys or a gamepad's stick or cross.
+ */
+export function CatchGame(props: CatchGameProps) {
+  const { mode, levelId, difficulty = DEFAULT_DIFFICULTY, bestScore = 0, hearts, locale, onExit, onNext, className } = props;
+  const t = STRINGS[locale];
+  const level = mode === 'adventure' ? levelById(levelId ?? '') ?? LEVELS[0]! : undefined;
+  const title = level ? level.title[locale] : `${t.modes.endless} · ${t.difficulty[difficulty].name}`;
+
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { sound, muted, toggleSound } = useGameSound((lvl) => new CatchSound(lvl));
+  const looks = useLook('culesul', LOOKS);
+  const session = useRef<Session<GameState, StandardHudState> | null>(null);
+
+  const still = useStill();
+  const look = looks.look as LookId;
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new CatchRenderer(cv, pal), readPalette, (r) => r.setLook(look));
+  useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
+
+  const game = useGameSession<GameState, GameEvent, StandardHudState>({
+    props, t, sound,
+    create: (seed) => createGame(level ? configFromLevel(level, props.seed) : configForEndless(difficulty, seed)),
+    stepMs: STEP_MS,
+    tick,
+    before: (s, pad) => {
+      const held = session.current?.held;
+      const keys = held ? (held('ArrowRight') || held('d') ? 1 : 0) - (held('ArrowLeft') || held('a') ? 1 : 0) : 0;
+      const dir = keys || (pad ? pad.x : 0);
+      if (dir || s.input.dir) hold(s, dir);
+    },
+    bot: botMove,
+    outcome: outcomeOf,
+    emptyHud: EMPTY_STANDARD_HUD,
+    readHud: (s) => readHud(s, t),
+    sameHud: sameStandardHud,
+    settleHud: settledStandardHud,
+    describe: (s, paused) => describe(s, paused, t),
+    boosts: { kinds: BOOSTS, apply: applyBoosts },
+    onRun: () => renderer.current?.reset(),
+    onEvents: (events, _s, now, io) => {
+      renderer.current?.onEvents(events, now);
+      for (const e of events) {
+        switch (e.type) {
+          case 'spawn': sound.rustle(); break;
+          case 'catch':
+            if (!e.counted) sound.other();
+            else if (e.golden) { sound.golden(); io.shout(t.goldenCaught, 'gold'); io.cheer(); }
+            else { sound.catch(e.combo); if (e.combo === 4 || e.combo === 8) io.cheer(); }
+            break;
+          case 'gift': sound.gift(); io.shout(t.power[e.power].name, 'info'); io.say(t.power[e.power].name, true); io.cheer(); break;
+          case 'rotten': {
+            if (e.shielded) { sound.shield(); io.shout(t.shielded, 'info'); io.say(t.shielded, true); break; }
+            sound.rotten();
+            const words = e.spare ? t.shop.chanceUsed : t.rottenCaught(e.left);
+            io.shout(words, e.spare ? 'super' : 'danger'); io.say(words, true);
+            break;
+          }
+          case 'miss': {
+            sound.miss();
+            if (!e.counted) break;
+            const words = e.spare ? t.shop.chanceUsed : t.missed(e.left);
+            io.shout(words, e.spare ? 'super' : 'danger'); io.say(words, true);
+            break;
+          }
+          case 'gust': sound.gust(); io.shout(t.gust(e.dir), 'info'); io.say(t.gust(e.dir)); break;
+          case 'goal': sound.goal(); io.shout(t.goalMet, 'super'); io.say(t.goalMet, true); io.cheer(); break;
+          case 'wave': sound.wave(); io.shout(t.waveStart(e.wave), 'super'); io.say(t.waveStart(e.wave), true); io.cheer(); break;
+          case 'won': sound.win(); break;
+          case 'lost': sound.lose(); break;
+        }
+      }
+    },
+    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
+    // the keys that move the basket are the game's: the page does not scroll under them
+    onKeyDown: (e) => {
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      return k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd';
+    },
+  });
+  session.current = game;
+
+  // The board under a finger or the mouse: the basket's middle goes to where the pointer is, across the field. The
+  // mouse steers without a press; a finger steers while it is down (anywhere on the board: the grass under the basket
+  // is the thumb's place on a phone).
+  const finger = useRef<number | null>(null);
+  const steer = (e: PointerEvent<HTMLDivElement>) => {
+    const s = game.state();
+    const r = renderer.current;
+    if (!s || !r || !game.armed()) return;
+    aimAt(s, Math.max(0, Math.min(FIELD.w, r.fieldX(boardPoint(e).x))));
+  };
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!onBoard(e, canvas)) return;
+    finger.current = e.pointerId;
+    capture(e);
+    sound.unlock();
+    steer(e);
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' ? e.target === e.currentTarget || e.target === canvas.current || finger.current === e.pointerId : finger.current === e.pointerId) steer(e);
+  };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => { if (finger.current === e.pointerId) finger.current = null; };
+
+  const powers = useMemo(() => ({
+    wide: { ...POWER_UI.wide, name: t.power.wide.name },
+    magnet: { ...POWER_UI.magnet, name: t.power.magnet.name },
+    slow: { ...POWER_UI.slow, name: t.power.slow.name },
+    shield: { ...POWER_UI.shield, name: t.power.shield.name },
+  }), [t]);
+
+  const { phase, hud, outcome } = game;
+  const cause: LostCause = outcome?.cause === 'time' ? 'time' : 'slips';
+  return (
+    <GameStage gameId="culesul" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
+      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
+      hud={(
+        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
+          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won }}
+          combo={t.combo} lives={{ icon: <Apple aria-hidden />, label: t.slipsLeft }} powers={powers} spare={{ name: t.boost.chance.name }}
+          callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
+      )}>
+      {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
+      {phase === 'intro' && (
+        <StandardIntro t={t} locale={locale} title={title} level={level} who="martinel"
+          goals={level ? [
+            { icon: <TargetIcon />, text: t.goal(level.goal, level.clockSec) },
+            ...(level.clockSec ? [{ icon: <ClockIcon />, text: t.timeLimit(level.clockSec) }] : []),
+            ...(level.rules.maxSlips > 0 ? [{ icon: <CircleSlash aria-hidden />, text: t.slipsRule(level.rules.maxSlips, level.rules.strict) }] : []),
+          ] : undefined}
+          stars={level ? [t.starFinish, t.starScore(parScore(level)), t.starClean(level.slips, hasRotten(level.rules))] : undefined}
+          about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
+          controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
+          extra={(
+            <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
+              swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
+          )}
+          onStart={game.start} onExit={onExit} />
+      )}
+      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
+      {phase === 'over' && outcome && (
+        <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
+          subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
+          lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, icon: LOST_ICON[cause] }}
+          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
+      )}
+    </GameStage>
+  );
+}

@@ -91,9 +91,27 @@ youngest that should not be lost), leave it out and give the path more levels in
   only ever shows the game with `mode: 'adventure'`.
 - The engine has no `configForEndless`, no `ENDLESS`, no `endlessStars`, and no boosts (the shop is the endless
   run's); the session's spec leaves `boosts` out.
-- More levels than the others' 24: 32 in four units of eight is the usual size. A level's idea and size are fixed;
-  its details come from the run's seed, so playing it again is not the same round twice.
+- A lot of levels, shown on the path like any others, so a child keeps scrolling: 64 in eight units of eight is
+  the usual size. The first units teach one idea a level, by hand; the later ones are built by a function from a
+  few numbers per unit. A level's idea and size are fixed; its details come from the run's seed, so playing it
+  again is not the same round twice.
 - `gentle: true` on the module says that no level can be lost. Mistakes cost stars only, `outcomeOf` always reports a
   win, and the levels open with no hearts left (the hearts are every game's).
-- With 96 stars to win, looks open at 0, 15, 40 and 72.
+- With 192 stars to win, looks open at 0, 24, 72 and 132.
+
+## A game with a camp: its own save (D-194)
+
+A game with heroes, gear or a shop remembers more than stars. It never writes to the browser's storage itself:
+
+- `useGameSave(gameId, read)` (kit/save.ts) gives the save and a setter. `read(raw: unknown)` is the game's own
+  check: it turns whatever was kept (nothing, an old shape, a broken one) into the game's shape with defaults. Declare
+  it at the top of a file. The setter takes the whole next save or a function of the one before.
+- A save is small, plain data (numbers, words, lists, objects; ids, not whole things), at most 48,000 characters of
+  JSON. It lives in the record of the child's play, on the device only, and goes when the progress is deleted.
+- What a level gives (coins, a new hero) is added to the save when the level ends, from the result the engine
+  reports; the engine itself stays pure and takes the team and its gear as part of its config.
+- `Camp` on the module is the game's corner of its page (between the progress and the path): the roster, the gear,
+  the shop. It can be large: load its heavy parts with `lazy()` so the game's first chunk stays within budget.
+- A camp sells for what the game itself gives for playing. Nothing is bought with money, nothing is drawn at random
+  for a price, there are no timers that hurry a child back, and the platform's gems are not spent there.
 

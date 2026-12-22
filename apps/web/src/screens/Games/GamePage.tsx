@@ -107,6 +107,8 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
           {module.endless && <Fact icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />}
         </dl>
       </section>
+      {/* a game with heroes, gear or a shop shows them here, in its own corner (D-194) */}
+      {module.Camp && <module.Camp locale={locale} />}
       <div className="grid gap-12">
         {/* pinned over the levels while they scroll, across the whole column; it shows the unit under it */}
         {/* on a phone and a tablet it pins at the very top (the counters scroll away, D-153) and, once pinned, grows

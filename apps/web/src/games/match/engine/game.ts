@@ -1,0 +1,377 @@
+import { randInt } from '../../kit/rng';
+import type { BoostKind } from '../../kit/types';
+import { adjacent, applyGravity, applyPlan, bestMove, canSwap, deal, findGroups, hasMove, movable, refill, resolve, seedsFor, shuffle, swapCells, type Want } from './board';
+import { CRATE, EMPTY, HOLE, RAINBOW, type GameConfig, type GameEvent, type GameState, type Goal, type Phase, type Seed } from './types';
+
+/** The simulation's fixed step: 60 a second. The game is played in turns; the steps carry the crate's motion. */
+export const STEP_MS = 1000 / 60;
+/** How long each part of a move takes, in steps: the slide, the bump back, the pop, the fall (and each row of it), the shuffle, a spare move's bonus. */
+export const STEPS = { swap: 9, bump: 16, clear: 15, fall: 8, fallRow: 3, fallMax: 30, shuffle: 48, bonus: 7 } as const;
+export const POINTS = { piece: 10, leaf: 20, crate: 30, move: 50 } as const;
+export const MAX_MULT = 5;
+/** Six seconds of quiet before a move is hinted. */
+export const HINT_STEPS = 360;
+/** Endless: a harder mix at every thousand points; from the run's `leafStage` on leaves are laid, and clearing them is what gives moves back. */
+export const STAGE_POINTS = 1000;
+
+/** The boosts an endless run can start with (D-174), and what each gives. */
+export const BOOSTS: readonly BoostKind[] = ['moves', 'hints', 'double', 'chance'];
+export const BOOST = { moves: 5, hintSteps: 120, doubleMoves: 10, chance: 5 } as const;
+
+/** The crates an endless run may be played in (the seed picks one). */
+export const ENDLESS_SHAPES: ReadonlyArray<readonly string[]> = [
+  ['.......', '.......', '.......', '.......', '.......', '.......', '.......'],
+  ['#.....#', '.......', '.......', '.......', '.......', '.......', '#.....#'],
+  ['.......', '.......', '..#.#..', '.......', '..#.#..', '.......', '.......'],
+  ['##...##', '#.....#', '.......', '.......', '.......', '.......', '.......'],
+];
+
+const NO_SEEDS: Seed[] = [];
+
+export function createGame(cfg: GameConfig): GameState {
+  const pick = { rng: cfg.seed | 0 };
+  const shape = cfg.shape ?? ENDLESS_SHAPES[randInt(pick, ENDLESS_SHAPES.length)]!;
+  const h = shape.length;
+  const w = shape[0]!.length;
+  const n = w * h;
+  const s: GameState = {
+    cfg, rng: pick.rng, status: 'playing', step: 0, timeMs: 0,
+    w, h, kind: new Array<number>(n).fill(EMPTY), special: new Array<number>(n).fill(0), leaf: new Array<number>(n).fill(0),
+    phase: 'idle', phaseStep: 0, phaseLen: 0, swapA: -1, swapB: -1,
+    clearing: new Array<number>(n).fill(0), plan: null, seeds: NO_SEEDS, drop: new Array<number>(n).fill(0), cascade: 0,
+    want: { a: -1, b: -1 }, cursor: 0, cursorOn: false, sel: -1,
+    idle: 0, hintA: -1, hintB: -1, hintSteps: cfg.hintSteps,
+    moves: cfg.moves, movesCap: cfg.moves, left: -1, spare: 0, doubleMoves: 0, doubled: false,
+    score: 0, picked: [0, 0, 0, 0, 0, 0], leavesLeft: 0, leavesTotal: 0, cratesBroken: 0, goalDone: cfg.goals.map(() => false),
+    stage: 0, kinds: cfg.kinds,
+    pickedAll: 0, movesMade: 0, maxCascade: 0, specialsUsed: 0,
+  };
+  for (let i = 0; i < n; i++) {
+    const sign = shape[Math.floor(i / w)]![i % w] ?? '#';
+    if (sign === '#') s.kind[i] = HOLE;
+    else if (sign === 'X') s.kind[i] = CRATE;
+    else if (sign === '~') s.leaf[i] = 1;
+    else if (sign !== '.') {
+      const k = 'abcdef'.indexOf(sign.toLowerCase());
+      s.kind[i] = k;
+      if (sign !== sign.toLowerCase()) s.leaf[i] = 1;
+    }
+    if (s.leaf[i]) s.leavesTotal++;
+  }
+  s.leavesLeft = s.leavesTotal;
+  deal(s, s, cfg.kinds);
+  for (const [c, r, special] of cfg.stamps) {
+    const i = r * w + c;
+    if (special === RAINBOW) { s.kind[i] = RAINBOW; s.special[i] = 0; } else s.special[i] = special;
+  }
+  // the cursor starts on the cell nearest the crate's middle
+  let near = Infinity;
+  for (let i = 0; i < n; i++) {
+    const d = Math.abs((i % w) - (w - 1) / 2) + Math.abs(Math.floor(i / w) - (h - 1) / 2);
+    if (movable(s.kind[i]!) && d < near) { near = d; s.cursor = i; }
+  }
+  return s;
+}
+
+/** A run's boosts, put in before its first step (D-174). */
+export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
+  for (const b of boosts) {
+    if (b === 'moves') { s.moves += BOOST.moves; s.movesCap += BOOST.moves; }
+    else if (b === 'hints') s.hintSteps = BOOST.hintSteps;
+    else if (b === 'double') s.doubleMoves = BOOST.doubleMoves;
+    else if (b === 'chance') s.spare = 1;
+  }
+}
+
+/** The multiplier of the clearing under way: its place in the chain (at most 5), doubled while the boost lasts. */
+export const multiplier = (s: GameState): number => Math.min(MAX_MULT, Math.max(1, s.cascade)) * (s.doubled ? 2 : 1);
+/** The crate is still and takes a move. */
+export const atRest = (s: GameState): boolean => s.status === 'playing' && s.phase === 'idle' && s.want.a < 0;
+/** The kinds dropping in at a stage of an endless run: one more after the first thousand, the sixth (in calm) after the fourth. */
+export const kindsAt = (cfg: GameConfig, stage: number): number => Math.min(6, cfg.kinds + (stage >= 1 ? 1 : 0) + (stage >= 4 ? 1 : 0));
+
+const leafStage = (s: GameState): number => s.cfg.leafStage ?? 2;
+
+/** How far a goal is: what has been done of what it asks. */
+export function goalCount(s: GameState, g: Goal): { value: number; max: number } {
+  switch (g.type) {
+    case 'score': return { value: Math.min(s.score, g.n), max: g.n };
+    case 'pick': return { value: Math.min(s.picked[g.kind]!, g.n), max: g.n };
+    case 'leaves': return { value: s.leavesTotal - s.leavesLeft, max: s.leavesTotal };
+    case 'crates': return { value: Math.min(s.cratesBroken, g.n), max: g.n };
+  }
+}
+
+/** What the run still asks for, for weighing a move (board.ts `moveValue`): the hint's and the bot's eyes. */
+export function wantOf(s: GameState): Want {
+  const pick = [0, 0, 0, 0, 0, 0];
+  let crates = false;
+  let leaves = s.cfg.mode === 'endless' && s.leavesLeft > 0;
+  s.cfg.goals.forEach((g, i) => {
+    if (s.goalDone[i]) return;
+    if (g.type === 'pick') pick[g.kind] = g.n - s.picked[g.kind]!;
+    else if (g.type === 'leaves') leaves = true;
+    else if (g.type === 'crates') crates = true;
+  });
+  return { pick, leaves, crates, basket: s.cfg.mode === 'endless' };
+}
+
+/* ---------------- input: plain values the screen writes before a step ---------------- */
+
+/** The cell beside `i` one step across or down, or -1 where the crate ends or has no cell. */
+export function neighbour(s: GameState, i: number, dx: number, dy: number): number {
+  const x = (i % s.w) + dx;
+  const y = Math.floor(i / s.w) + dy;
+  if (x < 0 || y < 0 || x >= s.w || y >= s.h || s.kind[y * s.w + x] === HOLE) return -1;
+  return y * s.w + x;
+}
+
+/** Asks for two neighbours to be swapped. Taken at the next step, if the crate is at rest; false when it cannot be asked. */
+export function swap(s: GameState, a: number, b: number): boolean {
+  if (!atRest(s) || !adjacent(s, a, b) || !movable(s.kind[a]!) || !movable(s.kind[b]!)) return false;
+  s.want.a = a;
+  s.want.b = b;
+  s.sel = -1;
+  return true;
+}
+
+/** A finger's or the mouse's short drag from a piece towards a neighbour. */
+export function swipe(s: GameState, i: number, dx: number, dy: number): boolean {
+  s.cursorOn = false;
+  const j = neighbour(s, i, dx, dy);
+  return j >= 0 && swap(s, i, j);
+}
+
+/** A tap on a cell: it picks the piece up (a ring shows it), puts it down again, or swaps it with the neighbour tapped next. */
+export function tapCell(s: GameState, i: number): void {
+  s.cursorOn = false;
+  if (!atRest(s) || i < 0 || !movable(s.kind[i]!)) { s.sel = -1; return; }
+  if (s.sel >= 0 && adjacent(s, s.sel, i)) { swap(s, s.sel, i); return; }
+  s.sel = s.sel === i ? -1 : i;
+  s.cursor = i;
+}
+
+/** The keyboard's and the gamepad's direction: the cursor moves (over the holes), or the piece picked up is swapped that way. */
+export function moveCursor(s: GameState, dx: number, dy: number): void {
+  if (s.status !== 'playing') return;
+  s.cursorOn = true;
+  if (s.sel >= 0) {
+    const from = s.sel;
+    s.sel = -1;
+    s.cursor = from;
+    const to = neighbour(s, from, dx, dy);
+    if (to >= 0) swap(s, from, to);
+    return;
+  }
+  let x = s.cursor % s.w;
+  let y = Math.floor(s.cursor / s.w);
+  for (;;) {
+    x += dx; y += dy;
+    if (x < 0 || y < 0 || x >= s.w || y >= s.h) return;
+    if (s.kind[y * s.w + x] !== HOLE) { s.cursor = y * s.w + x; return; }
+  }
+}
+
+/** Picks up the piece under the cursor, or puts it down. */
+export function press(s: GameState): void {
+  if (s.status !== 'playing') return;
+  s.cursorOn = true;
+  if (s.sel >= 0) s.sel = -1;
+  else if (atRest(s) && movable(s.kind[s.cursor]!)) s.sel = s.cursor;
+}
+
+/** Puts the piece picked up down. */
+export function cancel(s: GameState): void { s.sel = -1; }
+
+/* ---------------- a step ---------------- */
+
+const events: GameEvent[] = [];
+
+function setPhase(s: GameState, phase: Phase, len: number): void {
+  s.phase = phase;
+  s.phaseStep = 0;
+  s.phaseLen = len;
+}
+
+/** The swap asked for: played if it is a move, bumped back (at no cost) if it is not. */
+function take(s: GameState): void {
+  const { a, b } = s.want;
+  s.want.a = s.want.b = -1;
+  s.swapA = a;
+  s.swapB = b;
+  if (!canSwap(s, a, b)) {
+    events.push({ type: 'nope', a, b });
+    setPhase(s, 'bump', STEPS.bump);
+    return;
+  }
+  s.seeds = seedsFor(s, a, b);
+  swapCells(s, a, b);
+  s.moves--;
+  s.movesMade++;
+  s.doubled = s.doubleMoves > 0;
+  if (s.doubled) s.doubleMoves--;
+  s.cascade = 0;
+  s.hintA = s.hintB = -1;
+  events.push({ type: 'swap' });
+  setPhase(s, 'swap', STEPS.swap);
+}
+
+/** Starts picking what matches now (and what the swap set off, the first time). False when nothing does. */
+function startClear(s: GameState, first: boolean): boolean {
+  const groups = findGroups(s);
+  const seeds = first ? s.seeds : NO_SEEDS;
+  if (!groups.length && !seeds.length) return false;
+  const plan = resolve(s, groups, s.cfg.specials, first ? s.swapA : -1, first ? s.swapB : -1, seeds);
+  s.plan = plan;
+  s.cascade++;
+  if (s.cascade > s.maxCascade) s.maxCascade = s.cascade;
+  const points = (plan.count * POINTS.piece + plan.leaves * POINTS.leaf + plan.crates.length * POINTS.crate) * multiplier(s);
+  s.score += points;
+  s.pickedAll += plan.count;
+  for (let k = 0; k < 6; k++) s.picked[k]! += plan.picked[k]!;
+  s.leavesLeft -= plan.leaves;
+  s.cratesBroken += plan.crates.length;
+  s.specialsUsed += plan.blasts.length;
+  for (let i = 0; i < plan.clear.length; i++) s.clearing[i] = plan.clear[i]!;
+  for (const sp of plan.spawns) s.clearing[sp.i] = 2;
+  const mid = groups[0] ? groups[0].cells[groups[0].cells.length >> 1]! : seeds[0]!.i;
+  events.push({ type: 'clear', at: plan.spawns[0]?.i ?? mid, points, cascade: s.cascade, count: plan.count });
+  for (const b of plan.blasts) events.push({ type: 'blast', i: b.i, fx: b.fx });
+  for (const sp of plan.spawns) events.push({ type: 'made', i: sp.i, special: sp.kind === RAINBOW ? RAINBOW : sp.special });
+  if (plan.leaves) events.push({ type: 'leaf', n: plan.leaves });
+  for (const i of plan.crates) events.push({ type: 'crate', i });
+  s.cfg.goals.forEach((g, index) => {
+    if (s.goalDone[index]) return;
+    const c = goalCount(s, g);
+    if (c.value >= c.max) { s.goalDone[index] = true; events.push({ type: 'goal', index }); }
+  });
+  if (s.cfg.mode === 'endless') {
+    // the basket: a move back for each match of four or more, and for each clearing after the first; once leaves are
+    // laid, for each leaf cleared instead of the chain
+    let back = s.stage < leafStage(s) ? (s.cascade > 1 ? 1 : 0) : plan.leaves;
+    for (const g of groups) if (g.cells.length >= 4) back++;
+    back = Math.min(back, s.movesCap - s.moves);
+    if (back > 0) { s.moves += back; events.push({ type: 'moves', n: back }); }
+  }
+  setPhase(s, 'clear', STEPS.clear);
+  return true;
+}
+
+/** The pieces have popped: they are taken out, the rest falls and new ones drop in. */
+function endClear(s: GameState): void {
+  applyPlan(s, s.plan!);
+  s.plan = null;
+  s.clearing.fill(0);
+  applyGravity(s, s.drop);
+  refill(s, s, s.kinds, s.drop);
+  let far = 0;
+  for (let i = 0; i < s.drop.length; i++) if (s.drop[i]! > far) far = s.drop[i]!;
+  setPhase(s, 'fall', Math.min(STEPS.fallMax, STEPS.fall + far * STEPS.fallRow));
+}
+
+/** Endless: past another thousand points the mix grows harder: one more kind, then leaves to clear. */
+function stageUp(s: GameState): void {
+  const stage = Math.floor(s.score / STAGE_POINTS);
+  if (stage <= s.stage) return;
+  s.stage = stage;
+  const kinds = kindsAt(s.cfg, stage);
+  if (kinds > s.kinds) { s.kinds = kinds; events.push({ type: 'stage', stage, what: 'kind' }); }
+  if (stage < leafStage(s)) return;
+  let lay = Math.max(2, 10 + leafStage(s) - stage);
+  for (let tries = 0; lay > 0 && tries < 200; tries++) {
+    const i = randInt(s, s.kind.length);
+    if (s.leaf[i] || !movable(s.kind[i]!)) continue;
+    s.leaf[i] = 1;
+    s.leavesLeft++;
+    s.leavesTotal++;
+    lay--;
+  }
+  events.push({ type: 'stage', stage, what: 'leaves' });
+}
+
+function win(s: GameState): void {
+  s.status = 'won';
+  events.push({ type: 'won' });
+}
+
+/** The crate has come to rest after a move: the goal, the moves left, and whether a move can still be made. */
+function settle(s: GameState): void {
+  s.drop.fill(0);
+  s.cascade = 0;
+  if (s.cfg.mode === 'adventure') {
+    if (s.goalDone.every(Boolean)) {
+      s.left = s.moves;
+      if (s.moves > 0) setPhase(s, 'bonus', STEPS.bonus); else win(s);
+      return;
+    }
+  } else stageUp(s);
+  if (s.moves <= 0) {
+    if (s.spare <= 0) {
+      s.status = 'lost';
+      s.cause = 'moves';
+      events.push({ type: 'lost', cause: 'moves' });
+      return;
+    }
+    s.spare--;
+    s.moves = BOOST.chance;
+    events.push({ type: 'chance' });
+  } else if (s.moves === 5 || s.moves === 3 || s.moves === 1) events.push({ type: 'low', left: s.moves });
+  s.idle = 0;
+  if (hasMove(s)) setPhase(s, 'idle', 0);
+  else {
+    events.push({ type: 'shuffle' });
+    setPhase(s, 'shuffle', STEPS.shuffle);
+  }
+}
+
+/** One step of 1/60 s. Returns what happened (the same array each time: read it before the next step). */
+export function tick(s: GameState): readonly GameEvent[] {
+  events.length = 0;
+  if (s.status !== 'playing') return events;
+  s.step++;
+  s.timeMs += STEP_MS;
+  if (s.phase === 'idle') {
+    if (s.want.a >= 0) take(s);
+    else if (++s.idle === s.hintSteps) {
+      const m = bestMove(s, s.cfg.specials, wantOf(s));
+      if (m) { s.hintA = m.a; s.hintB = m.b; events.push({ type: 'hint' }); }
+    }
+    return events;
+  }
+  s.phaseStep++;
+  switch (s.phase) {
+    case 'swap':
+      if (s.phaseStep >= s.phaseLen && !startClear(s, true)) settle(s);
+      break;
+    case 'bump':
+      if (s.phaseStep >= s.phaseLen) setPhase(s, 'idle', 0);
+      break;
+    case 'clear':
+      if (s.phaseStep >= s.phaseLen) endClear(s);
+      break;
+    case 'fall':
+      if (s.phaseStep >= s.phaseLen) {
+        s.drop.fill(0);
+        events.push({ type: 'land' });
+        if (!startClear(s, false)) settle(s);
+      }
+      break;
+    case 'shuffle':
+      if (s.phaseStep === s.phaseLen >> 1) shuffle(s, s, s.kinds);
+      else if (s.phaseStep >= s.phaseLen) setPhase(s, 'idle', 0);
+      break;
+    case 'bonus':
+      if (s.phaseStep >= s.phaseLen) {
+        s.phaseStep = 0;
+        s.moves--;
+        s.score += POINTS.move;
+        events.push({ type: 'bonus', left: s.moves, points: POINTS.move });
+        if (s.moves <= 0) win(s);
+      }
+      break;
+  }
+  return events;
+}
+
+/** The crate has a cell at `i` (it is not a hole). */
+export const hasCell = (s: GameState, i: number): boolean => i >= 0 && i < s.kind.length && s.kind[i] !== HOLE;

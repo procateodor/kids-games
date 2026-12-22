@@ -11,6 +11,6 @@ export { LEAGUE_TIERS, RIVALS, TOP_TIER, type LeagueTier, type LeagueRow, type L
 export { levelStatus, nextLevel, starsOf } from './records';
 export type { StreakDay } from './streak';
 export { gamificationStrings, roDe, type GamificationStrings } from './strings';
-export { parseData } from './schema';
+export { parseData, isGameSave } from './schema';
 export { emptyData } from './state';
 export { dayKey, weekStartKey, type Clock } from './time';

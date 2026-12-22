@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { DAILY_GOALS, DEFAULT_DAILY_GOAL, MAX_HEARTS, MAX_STREAK_FREEZES, isBoostKind, type BoostKind } from './constants';
+import { DAILY_GOALS, DEFAULT_DAILY_GOAL, MAX_HEARTS, MAX_SAVE_CHARS, MAX_STREAK_FREEZES, isBoostKind, type BoostKind } from './constants';
 import { TOP_TIER } from './league';
 import { emptyData } from './state';
 import { isDayKey } from './time';
-import type { GamificationData } from './types';
+import type { GameSave, GamificationData } from './types';
 
 /**
  * Stored data is read through this schema: every field falls back to its default on its own, so one bad value never
@@ -79,7 +79,22 @@ export const dataSchema = z.object({
       return out;
     })
     .catch(() => ({})),
+  // D-194: a record saved before the games' own saves existed has none; a save that is not a plain object, or is
+  // heavier than a save may be, is dropped (the game then starts its camp afresh, the levels' records untouched)
+  saves: z.record(z.string(), z.unknown())
+    .transform((r) => {
+      const out: Record<string, GameSave> = {};
+      for (const [game, save] of Object.entries(r)) if (isGameSave(save)) out[game] = save;
+      return out;
+    })
+    .catch(() => ({})),
 });
+
+/** A save as the record keeps it: a plain object, within the weight a save may have. */
+export function isGameSave(save: unknown): save is GameSave {
+  if (!save || typeof save !== 'object' || Array.isArray(save)) return false;
+  try { return JSON.stringify(save).length <= MAX_SAVE_CHARS; } catch { return false; }
+}
 
 /** Anything read from storage → valid data (defaults where it is missing or wrong). */
 export function parseData(raw: unknown): GamificationData {

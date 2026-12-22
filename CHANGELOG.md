@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A game can keep a save of its own (heroes, gear, coins) in the record of the child's play, and show a camp on its page (D-194).
 - Games can be made of levels only (no endless mode) and can be gentle (levels that cannot be lost open with no hearts left) (D-193).
 - The landing's game-card scenes load with the cards, not with the first screen (D-189).
 - **Zidul, an eleventh game (D-184).** Keep the ball in play with the paddle and bring down a wall of toy blocks: 24 walls with tough blocks, stones, gifts, coins and combos, walls that creep down, and an endless mode. The paddle follows a finger, the mouse, the arrow keys or a game controller, and new paddles open as you win stars.

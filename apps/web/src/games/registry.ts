@@ -7,7 +7,7 @@
 import type { ComponentType } from 'react';
 import type { CharacterId, Pose, Tone } from '@poiana/ui';
 import type { UnitLayout } from '@/platform/gamification';
-import type { Difficulty, GameProps, Text } from './kit/types';
+import type { Difficulty, GameProps, Locale, Text } from './kit/types';
 import { BlocksIcon } from './blocks/Icon';
 import { BLOCKS_LEVEL_COUNT } from './blocks/count';
 import { HillsIcon } from './hills/Icon';
@@ -32,6 +32,10 @@ import { BricksIcon } from './bricks/Icon';
 import { BRICKS_LEVEL_COUNT } from './bricks/count';
 import { MolesIcon } from './moles/Icon';
 import { MOLES_LEVEL_COUNT } from './moles/count';
+import { CatchIcon } from './catch/Icon';
+import { CATCH_LEVEL_COUNT } from './catch/count';
+import { MatchIcon } from './match/Icon';
+import { MATCH_LEVEL_COUNT } from './match/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -109,6 +113,11 @@ export interface GameModule {
    * hearts left too (the hearts are every game's, and a small child's game does not wait for an older one's).
    */
   gentle?: boolean;
+  /**
+   * The game's own corner of its page (D-194): where a game with heroes, gear or a shop shows them, between its
+   * progress and its path. It reads and keeps the game's save (`kit/save.ts`). Only a game that has such things has one.
+   */
+  Camp?: ComponentType<{ locale: Locale }>;
 }
 
 /** Every game, in the order the lists show them. The first is the one the landing's facts name. */
@@ -316,6 +325,40 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'cartitele', host: { who: 'ilinca', pose: 'wave' }, tint: 'bg-orange-50 dark:bg-night-800' },
     seoDescription: 'seo.molesDescription',
     load: () => import('./moles').then((m) => m.molesModule),
+  },
+  {
+    // the Harvest (D-185): fruit falls from the orchard's trees and Martinel runs under it with a basket
+    id: 'culesul',
+    slug: 'culesul',
+    title: { ro: 'Culesul', en: 'The Harvest' },
+    tagline: {
+      ro: 'Fructele cad din pomi: aleargă cu coșul și prinde-le. Ferește-te de cele stricate și adună cadourile.',
+      en: 'Fruit falls from the trees: run with the basket and catch it. Dodge the rotten ones and gather the gifts.',
+    },
+    keywords: ['cules', 'culesul', 'harvest', 'fruct', 'fructe', 'fruit', 'mar', 'mere', 'apple', 'apples', 'capsuna', 'capsuni', 'strawberry', 'ghinda', 'acorn', 'cos', 'cosul', 'basket', 'prinde', 'catch', 'livada', 'orchard', 'martinel', 'urs', 'bear', 'arcade', 'combo', 'cadou', 'gift'],
+    Icon: CatchIcon,
+    levelCount: CATCH_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['nature'], modes: ['levels', 'endless'] },
+    landing: { scene: 'culesul', host: { who: 'martinel', pose: 'wave' }, tint: 'bg-green-50 dark:bg-night-800' },
+    seoDescription: 'seo.catchDescription',
+    load: () => import('./catch').then((m) => m.catchModule),
+  },
+  {
+    // the Orchard (D-188): a match-three in a crate of fruit; swaps, special fruit, leaves and little crates, limited by moves
+    id: 'livada',
+    slug: 'livada',
+    title: { ro: 'Livada', en: 'The Orchard' },
+    tagline: {
+      ro: 'Schimbă două fructe vecine și aliniază trei la fel. Fă fructe speciale și cascade, fără niciun ceas.',
+      en: 'Swap two neighbouring fruit and line up three of a kind. Make special fruit and chains, with no clock at all.',
+    },
+    keywords: ['livada', 'orchard', 'fructe', 'fruct', 'fruit', 'mar', 'mere', 'apple', 'apples', 'potrivire', 'potriveste', 'match', 'match3', 'trei', 'three', 'puzzle', 'lada', 'crate', 'cascada', 'chain', 'combo', 'schimba', 'swap'],
+    Icon: MatchIcon,
+    levelCount: MATCH_LEVEL_COUNT,
+    facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'livada', host: { who: 'mimi', pose: 'think' }, tint: 'bg-green-50 dark:bg-night-800' },
+    seoDescription: 'seo.matchDescription',
+    load: () => import('./match').then((m) => m.matchModule),
   },
 ];
 
