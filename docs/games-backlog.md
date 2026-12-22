@@ -68,6 +68,11 @@ the game that adds a mechanic the collection does not have yet.
 | 15 | Bowling | Aim and roll at pins | 3 | 4 | 3 | 3 | 5 | 4 | 3 | 25 |
 | 16 | Jigsaw | Drag pieces into a picture | 3 | 5 | 2 | 3 | 4 | 5 | 4 | 26 |
 | 17 | Drawing challenge | Trace a shape within its lines | 3 | 4 | 2 | 2 | 4 | 4 | 4 | 23 |
+| 18 | Turnul (tower stacker) | A plank slides in, one tap drops it, the overhang is sawn off | 5 | 5 | 4 | 5 | 5 | 4 | 3 | 31 |
+
+Row 18 was suggested by the product owner on 2026-12-22, with a published stacking game as the reference for the
+form (a moving piece, one tap, the overhang trimmed, a tower that can lean too far). It ranks with the first games
+and is built with the first batch; only the form is taken, and the name, cast, story and levels are Poiana's own.
 
 Already in the app before this backlog (D-133 to D-166), and so not listed: a snake, a lane-change road, a two-thruster
 rocket, a hill climb, a jet car, a one-button flyer, memory pairs, a three-lane runner, a block puzzle, a colour sort.
