@@ -69,10 +69,21 @@ the game that adds a mechanic the collection does not have yet.
 | 16 | Jigsaw | Drag pieces into a picture | 3 | 5 | 2 | 3 | 4 | 5 | 4 | 26 |
 | 17 | Drawing challenge | Trace a shape within its lines | 3 | 4 | 2 | 2 | 4 | 4 | 4 | 23 |
 | 18 | Turnul (tower stacker) | A plank slides in, one tap drops it, the overhang is sawn off | 5 | 5 | 4 | 5 | 5 | 4 | 3 | 31 |
+| 19 | Baia (friend care) | Sponge, rinse, dry, brush and feed a friend | 4 | 5 | 3 | 4 | 5 | 5 | 3 | 29 |
+| 20 | Cămara (sorting) | Put each thing in the container its sign asks for | 4 | 5 | 4 | 4 | 5 | 4 | 5 | 31 |
+| 21 | Shape puzzle | Fit the pieces of a picture into their outlines | 3 | 5 | 3 | 3 | 5 | 5 | 4 | 28 |
+| 22 | Counting | Count the things, choose the number | 3 | 5 | 4 | 3 | 5 | 3 | 5 | 28 |
 
 Row 18 was suggested by the product owner on 2026-12-22, with a published stacking game as the reference for the
 form (a moving piece, one tap, the overhang trimmed, a tower that can lean too far). It ranks with the first games
 and is built with the first batch; only the form is taken, and the name, cast, story and levels are Poiana's own.
+
+Rows 19 to 22 come from a second reference the product owner gave the same day: a bundle of activities for the
+youngest (sorting by size and colour into containers, picture puzzles, counting, looking after a pet). The
+collection had nothing for a three-year-old that cannot be lost, so two of the four are built with the first batch
+(the care game and the sorting game) and two are planned for the next (the shape puzzle, which takes the place of
+the jigsaw in row 16, and counting). As everywhere, only the forms are taken. The reference sells a subscription;
+nothing here is sold.
 
 Already in the app before this backlog (D-133 to D-166), and so not listed: a snake, a lane-change road, a two-thruster
 rocket, a hill climb, a jet car, a one-button flyer, memory pairs, a three-lane runner, a block puzzle, a colour sort.
