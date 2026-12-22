@@ -57,7 +57,7 @@ Every game takes a finger, a mouse, the keyboard and a gamepad for the same acti
    or a renderer: only the icon and the count.
 2. **`src/design/ui.css`**: `@source '../games/<name>';`. Without it the game's Tailwind classes are not generated and
    its screens render half-styled (D-136).
-3. **`src/screens/Landing/art.tsx`**: the card's scene in `SCENES`, under the key the entry names.
+3. **`src/screens/Landing/scenes.tsx`**: the card's scene in `SCENES`, under the key the entry names.
 4. **`packages/i18n/src/locales/{ro,en}/shell.json`**: the page's description under `seo`, at most 160 characters.
 5. **`scripts/write-static-pages.mjs`**: one line in `GAME_PAGES` (the script is plain Node and cannot read the registry).
 

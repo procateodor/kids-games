@@ -56,7 +56,7 @@ export interface GameMeta {
   /** How many adventure levels it has (pinned to the real list by the game's tests). */
   levelCount: number;
   facets: GameFacets;
-  /** Its card on the landing: the scene behind its host (a key of `SCENES` in screens/Landing/art.tsx), who stands on it and the picture's tint (full class names, light and dark). */
+  /** Its card on the landing: the scene behind its host (a key of `SCENES` in screens/Landing/scenes.tsx), who stands on it and the picture's tint (full class names, light and dark). */
   landing: { scene: string; host: { who: CharacterId; pose: 'idle' | 'wave' | 'point' | 'think' | 'talk' }; tint: string };
   /** The key of its page's description in the shell catalogue (`seo.*`), read by scripts/write-static-pages.mjs. */
   seoDescription: string;

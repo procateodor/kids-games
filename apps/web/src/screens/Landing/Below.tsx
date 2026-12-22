@@ -11,7 +11,7 @@ import { useLocale } from '@/platform/i18n/useLocale';
 // the registry only (each game's name, icon and facts), never a game itself: the landing must not load an engine
 import { GAMES, GAMES_PATH, gamePath } from '@/games/registry';
 import { Logo } from './Logo';
-import { GameScene } from './art';
+import { GameScene } from './scenes';
 
 /*
  * The landing below the hero (D-127), loaded in its own chunk: the games as a grid of cards, one per game that exists

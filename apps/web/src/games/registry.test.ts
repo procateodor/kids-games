@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SCENE_IDS } from '@/screens/Landing/art';
+import { SCENE_IDS } from '@/screens/Landing/scenes';
 import enShell from '@poiana/i18n/locales/en/shell.json';
 import roShell from '@poiana/i18n/locales/ro/shell.json';
 import { GAMES, gameById, gameBySlug, gamePath, playEndlessPath, playLevelPath } from './registry';
