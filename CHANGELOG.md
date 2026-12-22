@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Zidul, an eleventh game (D-184).** Keep the ball in play with the paddle and bring down a wall of toy blocks: 24 walls with tough blocks, stones, gifts, coins and combos, walls that creep down, and an endless mode. The paddle follows a finger, the mouse, the arrow keys or a game controller, and new paddles open as you win stars.
+- **A shared frame for new games (D-183).** New games are built on one common session (start, countdown, pause, result, boosts, controller support), so they all behave the same way.
 - **No music player on the lock screen (D-182).** The app's sound now rests between sounds and as soon as you leave or lock the phone, so iOS no longer shows a player for it.
 - **The status bar clears at once (D-181).** On a phone, scrolling a game's page back to the top no longer leaves a solid bar under the clock for a moment: it is see-through straight away. On a game's start panel the goal's sign and the stars line up with the first line of a goal that wraps.
 - **Collectibles and small motions (D-179, D-180).** Carrots, apples, acorns, drops, berries, fireflies, gems and power-ups are drawn like the app's own stickers, with a glint on golden ones and a little pop when gathered. Around the app, bars fill smoothly with a rolling count, the next level breathes, claimed gems fly to the counter, and pages arrive with a soft rise. The settings no longer show the unused „Spune direcțiile cu voce” switch.

@@ -5,7 +5,7 @@ is the shortest complete example; Snake (`games/snake`) is the fullest; the Rock
 rather than pressed, and fingers on the board; the Hills (`games/hills`, D-146) show a rigid body with springs, stepped
 twice inside each step, and a camera that follows it. The Jet Car (`games/jet`, D-153) is the Highway's shape with the
 Rocket's held keys, a friend other than Țup at the wheel, and a road drawn upright on touch screens and on its side on a
-desktop. The Little Cloud (`games/cloud`, D-154) is the one-button game: a single action from a key, a tap or a click. Pairs (`games/pairs`, D-163) and The Baskets (`games/sort`, D-166) draw their board as DOM, with real buttons, instead of a canvas; Patches (`games/blocks`, D-164) is the drag-and-drop game; The Dash (`games/runner`, D-165, D-167) is the upright road of the Highway with four actions (two lanes' worth of moves, a jump and a slide) and a pick of who runs. The games are drawn flat in Canvas 2D or DOM: a 3D picture was tried and taken out (D-167). Paths below are inside `apps/web`.
+desktop. The Little Cloud (`games/cloud`, D-154) is the one-button game: a single action from a key, a tap or a click. Pairs (`games/pairs`, D-163) and The Baskets (`games/sort`, D-166) draw their board as DOM, with real buttons, instead of a canvas; Patches (`games/blocks`, D-164) is the drag-and-drop game; The Dash (`games/runner`, D-165, D-167) is the upright road of the Highway with four actions (two lanes' worth of moves, a jump and a slide) and a pick of who runs. The Wall (`games/bricks`, D-184) is the first game on the kit's session and the model for the games after it. The games are drawn flat in Canvas 2D or DOM: a 3D picture was tried and taken out (D-167). Paths below are inside `apps/web`.
 
 ## What a game is
 
@@ -26,6 +26,27 @@ the ones that have a meaning in the game and leave the rest out.
 
 Both modes are expected: an adventure of units (the last level of each is its boss) and an endless mode with the
 three difficulties `calm`, `classic`, `turbo`.
+
+## The short way: the kit's session (D-183)
+
+The first ten games each wrote out the same play component (phases, a run per attempt, the loop, the bar's refresh,
+the pause keys, the result, the boosts, the hearts). Since D-183 the kit carries that, and a new game supplies only
+its rules, picture, words and sounds. The Wall (`games/bricks`, D-184) is the reference: its play component is under
+250 lines.
+
+| Kit file | What it gives |
+| --- | --- |
+| `kit/session.ts` | `useGameSession(spec)`: the phases, the fixed-step loop, the bar's readings, the board's description, pause keys, leaving the window, the endless boosts, the hearts, the result, held keys (`held('ArrowLeft')`) and a gamepad (`before(s, pad)`, `onPad`). `useRenderer` keeps a canvas renderer to its box and the theme; `useStill` is reduced motion; `onBoard`, `boardPoint` and `capture` are for fingers on the board. |
+| `kit/panels.tsx` | `StandardIntro`, `StandardResult` and `StandardHud` (with `StandardHudState`): the start panel, the result and the bar as most games fill them. `useLook` and `LookPicker`: looks that open with the stars won in the game's adventure (never bought, nothing new stored on the device). |
+| `kit/canvas.ts` | `Surface` (the canvas, its pixel ratio and the full-screen margin), `Particles`, `ScorePops`, `Shake`, `slab`, `disc`, `starPath`, easing and `noise`. |
+| `kit/cast.ts` | `drawFriend`: the seven friends drawn flat on a canvas, with a face that looks, blinks and cheers. |
+| `kit/gamepad.ts` | `readPad` and `padPressed`: the first gamepad's stick, cross and keys. |
+
+A session's `spec` holds: `create(seed)`, `stepMs`, `tick`, `outcome`, `readHud`/`sameHud`/`emptyHud`, `describe`,
+`draw`, and optionally `before`, `bot`, `boosts`, `onRun`, `onEvents`, `onKeyDown`, `onPad`, `spaceActs` (Space is the
+game's own key) and `freshLevels` (an adventure level is dealt anew on every try). Input is written into the state as
+plain values before a step (`aimAt`, `hold`, `serve` in the Wall), so the engine stays pure and a test can play it.
+Every game takes a finger, a mouse, the keyboard and a gamepad for the same action where the action allows it.
 
 ## Registering it
 

@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import type { Bleed } from '../../kit/run';
+import { configForEndless, configFromLevel } from '../engine/config';
+import { FIELD, createGame, tick } from '../engine/game';
+import { LEVELS } from '../engine/levels';
+import { botMove } from '../engine/bot';
+import { readPalette } from './palette';
+import { BricksRenderer } from './renderer';
+
+/** A canvas whose 2D context does nothing but note its calls (jsdom has no 2D canvas). */
+function fakeCanvas() {
+  const calls: Array<[string, number[]]> = [];
+  const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+    get: (t, k) => (k in t ? t[k] : (...a: number[]) => { calls.push([String(k), a]); }),
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+  const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
+  return { canvas, calls };
+}
+const BLEED: Bleed = { top: 92, right: 0, bottom: 104, left: 0 };
+const make = () => { const f = fakeCanvas(); return { r: new BricksRenderer(f.canvas, readPalette(document.body)), ...f }; };
+
+describe('the Wall’s picture', () => {
+  it('fits the whole field in the box at any shape, and maps a pointer across it', () => {
+    for (const [w, h] of [[390, 560], [1280, 680], [600, 320], [320, 700]] as const) {
+      const { r } = make();
+      r.resize(w, h, 2, BLEED);
+      expect(r.unit * FIELD.w).toBeLessThanOrEqual(w);
+      expect(r.unit * FIELD.h).toBeLessThanOrEqual(h);
+      expect(r.fieldX(w / 2)).toBeCloseTo(FIELD.w / 2);
+      expect(r.fieldX(w / 2 + r.unit)).toBeCloseTo(FIELD.w / 2 + 1);
+    }
+  });
+
+  it('lays the field out by the box alone, whatever the margin, and paints the sky to the screen’s edges', () => {
+    const a = make(); a.r.resize(390, 560, 2);
+    const b = make(); b.r.resize(390, 560, 2, BLEED);
+    expect(b.r.unit).toBe(a.r.unit);
+    expect(b.r.fieldX(100)).toBe(a.r.fieldX(100));
+    expect([b.canvas.width, b.canvas.height]).toEqual([780, (560 + 92 + 104) * 2]);
+    b.r.draw(createGame(configFromLevel(LEVELS[0]!)), 1, 16);
+    expect(b.calls.find(([k]) => k === 'setTransform')![1]).toEqual([2, 0, 0, 2, 0, 92 * 2]);
+    expect(b.calls.some(([k, v]) => k === 'fillRect' && v[0] === 0 && v[1] === -92 && v[2] === 390 && v[3] === 560 + 92 + 104)).toBe(true);
+  });
+
+  it('draws a whole run, every look and every kind of block, with and without motion', () => {
+    for (const still of [false, true]) {
+      for (const look of ['plank', 'leaf', 'cloud', 'rainbow'] as const) {
+        const { r, calls } = make();
+        r.reducedMotion = still;
+        r.setLook(look);
+        r.resize(look === 'leaf' ? 390 : 1280, 700, 1);
+        const s = createGame(look === 'cloud' ? configForEndless('turbo', 4) : configFromLevel(LEVELS[23]!));
+        r.reset();
+        let now = 0;
+        for (let i = 0; i < 60 * 40 && s.status === 'playing'; i++) {
+          botMove(s);
+          const ev = tick(s);
+          now += 1000 / 60;
+          if (ev.length) r.onEvents(ev, now);
+          if (i % 7 === 0) r.draw(s, 0.5, now);
+        }
+        r.draw(s, 1, now + 16);
+        expect(calls.length).toBeGreaterThan(1000);
+        expect(calls.some(([k]) => k === 'roundRect')).toBe(true);
+      }
+    }
+  });
+});

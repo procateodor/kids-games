@@ -421,6 +421,23 @@ const SCENES: Record<string, ReactNode> = {
       </g>
     </>
   ),
+  // the Wall (D-184): on the right three rows of toy blocks with one knocked out; on the left the plank with
+  // the ball on its way up
+  zidul: (
+    <>
+      <Dots className="fill-blue-300/40 dark:fill-night-600" />
+      {[[204, 34, 'fill-red-500', 'fill-red-700'], [240, 34, 'fill-gold-500', 'fill-gold-600'], [276, 34, 'fill-blue-500', 'fill-blue-700'], [204, 56, 'fill-green-500', 'fill-green-700'], [276, 56, 'fill-purple-500', 'fill-purple-700'], [222, 78, 'fill-orange-500', 'fill-orange-700'], [258, 78, 'fill-red-500', 'fill-red-700']].map(([x, y, face, edge]) => (
+        <g key={`${x}-${y}`}>
+          <rect x={x} y={(y as number) + 4} width="32" height="16" rx="5" className={edge as string} />
+          <rect x={x} y={y} width="32" height="16" rx="5" className={face as string} />
+        </g>
+      ))}
+      <path d="M52 132 86 84" fill="none" strokeWidth="5" strokeLinecap="round" strokeDasharray="0.1 11" className="stroke-blue-300 dark:stroke-night-600" />
+      <circle cx="92" cy="76" r="9" className="fill-white dark:fill-night-100" />
+      <rect x="14" y="146" width="74" height="14" rx="7" className="fill-orange-700" />
+      <rect x="14" y="141" width="74" height="14" rx="7" className="fill-orange-500" />
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

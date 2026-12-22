@@ -15,3 +15,8 @@ export * from './BoostShop';
 export * from './GameStage';
 export * from './TouchPad';
 export * from './run';
+export * from './canvas';
+export * from './gamepad';
+export * from './session';
+export * from './panels';
+export * from './cast';

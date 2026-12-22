@@ -28,6 +28,8 @@ import { SnakeIcon } from './snake/Icon';
 import { SNAKE_LEVEL_COUNT } from './snake/count';
 import { SortIcon } from './sort/Icon';
 import { SORT_LEVEL_COUNT } from './sort/count';
+import { BricksIcon } from './bricks/Icon';
+import { BRICKS_LEVEL_COUNT } from './bricks/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -270,6 +272,23 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'cosurile', host: { who: 'oac', pose: 'point' }, tint: 'bg-purple-50 dark:bg-night-800' },
     seoDescription: 'seo.sortDescription',
     load: () => import('./sort').then((m) => m.sortModule),
+  },
+  {
+    // the Wall (D-184): a ball, a paddle and a wall of toy blocks; the first game on the kit's session (D-183)
+    id: 'zidul',
+    slug: 'zidul',
+    title: { ro: 'Zidul', en: 'The Wall' },
+    tagline: {
+      ro: 'Ține mingea în joc cu paleta și dărâmă zidul de cuburi. Prinde cadourile și bănuții care cad.',
+      en: 'Keep the ball in play with the paddle and bring down the wall of blocks. Catch the gifts and coins that fall.',
+    },
+    keywords: ['zid', 'zidul', 'wall', 'cub', 'cuburi', 'block', 'blocks', 'caramida', 'caramizi', 'brick', 'bricks', 'minge', 'ball', 'paleta', 'paddle', 'breakout', 'arcade', 'sparge', 'break', 'cadou', 'gift', 'combo'],
+    Icon: BricksIcon,
+    levelCount: BRICKS_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'zidul', host: { who: 'tup', pose: 'point' }, tint: 'bg-blue-50 dark:bg-night-800' },
+    seoDescription: 'seo.bricksDescription',
+    load: () => import('./bricks').then((m) => m.bricksModule),
   },
 ];
 

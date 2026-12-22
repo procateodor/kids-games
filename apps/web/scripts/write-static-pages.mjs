@@ -63,6 +63,7 @@ const GAME_PAGES = [
   { slug: 'goana', title: 'Goana', seo: 'runnerDescription' },
   { slug: 'peticele', title: 'Peticele', seo: 'blocksDescription' },
   { slug: 'cosurile', title: 'Coșurile', seo: 'sortDescription' },
+  { slug: 'zidul', title: 'Zidul', seo: 'bricksDescription' },
 ];
 
 /** @type {{ path: string, title: string, description: string, index: boolean, ld?: object[], body?: string }[]} */

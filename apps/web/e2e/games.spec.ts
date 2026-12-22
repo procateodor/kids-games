@@ -383,6 +383,7 @@ for (const g of [
   { slug: 'peticele', title: 'Peticele' },
   { slug: 'cosurile', title: 'Coșurile' },
   { slug: 'goana', title: 'Goana' },
+  { slug: 'zidul', title: 'Zidul' },
 ]) {
   test(`${g.title} opens from the hub, shows its levels, and the autopilot finishes the first one`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'the autopilot plays a whole level: once is enough');
