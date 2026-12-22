@@ -52,11 +52,13 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const gameTitle = t('seo.game', { title: game.title[locale] });
   useDocumentTitle(level ? `${level.title[locale]} · ${gameTitle}` : gameTitle);
   const hearts = selectHearts(data, now);
-  const canPlay = !level || selectCanPlayLevel(data, game.id, module.layout, level.id, now);
+  // `?open=1` opens a level that is still locked, in a dev-tools build only (as `?bot=1`): to see any level while testing
+  const open = DEV_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('open') === '1';
+  const canPlay = open || !level || selectCanPlayLevel(data, game.id, module.layout, level.id, now);
   // once the game is shown it stays: losing the last heart ends the run, not the screen
   useEffect(() => { if (canPlay) setEntered(true); }, [canPlay]);
 
-  if (levelId !== undefined && (!level || selectLevelStatus(data, game.id, module.layout, levelId) === 'locked')) {
+  if (levelId !== undefined && (!level || (!open && selectLevelStatus(data, game.id, module.layout, levelId) === 'locked'))) {
     return <Navigate to={page} replace />;
   }
   if (levelId === undefined && !difficulty) return <Navigate to={page} replace />;

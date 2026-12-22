@@ -260,7 +260,9 @@ export class BricksRenderer implements StageRenderer<Palette> {
       ctx.fillStyle = pal.stoneSpeck;
       ctx.beginPath();
       ctx.arc(x + w * 0.24, top + h * 0.62, h * 0.11, 0, TAU);
+      ctx.moveTo(x + w * 0.62 + h * 0.14, top + h * 0.36);
       ctx.arc(x + w * 0.62, top + h * 0.36, h * 0.14, 0, TAU);
+      ctx.moveTo(x + w * 0.82 + h * 0.09, top + h * 0.7);
       ctx.arc(x + w * 0.82, top + h * 0.7, h * 0.09, 0, TAU);
       ctx.fill();
     } else if (b.kind === 'gift') {

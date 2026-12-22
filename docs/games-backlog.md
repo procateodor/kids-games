@@ -1,0 +1,105 @@
+# Games backlog and tracking
+
+The central record of the mini-games collection: what was researched, how the candidates rank, what is built and how
+far each game is. One row per game below, then a section per game that is past „Planned”. Kept up to date as games
+move; a game is „Completed” only when everything in „What Completed means” holds.
+
+Statuses: **Discovered** (an idea, researched) → **Planned** (designed, next in line) → **In Development** →
+**Implemented** (plays end to end) → **Testing** (automated tests and browser checks under way) → **Optimization**
+(performance, bundle, polish) → **Completed**.
+
+## What „Completed” means
+
+- **Learning path**: an adventure of 24 levels in three units of eight (the last of each a boss), each level teaching
+  or practising one idea, with a tip where a new idea appears. A test bot finishes every level with all three stars,
+  so every level can be won.
+- **Infinite mode**: endless play in three difficulties (calm, classic, turbo) with rising difficulty, combos or
+  multipliers, collectibles, a personal best, stars at score thresholds, and the endless shop's boosts (D-174).
+- **Controls**: the same action from a finger, a mouse, the keyboard and a game controller where the action allows it;
+  no multi-finger gestures; pointer capture; no scroll while playing; pause, resume, restart and exit.
+- **Picture and sound**: original flat art in the app's style, from the theme's colours (five brand themes, light and
+  dark); synthesized blips through the app's mute and volume; reduced motion respected.
+- **Cross-platform**: fits a small phone upright and sideways, a tablet and a desktop; limits are written down here.
+- **Tests**: engine rules, levels (the bot), the play component, the renderer; the game's page in the end-to-end
+  accessibility, overflow and untranslated-text specs, and a bot run in `e2e/games.spec.ts`.
+- **Budget**: the game's own chunk within 70 kB gzip (`npm run size -w @poiana/web`); fixed-step simulation drawn at
+  the display's rate with nothing allocated per frame.
+
+## Research notes
+
+Sources consulted at discovery (December 2026): public catalogues of browser and tablet games for children; design
+guidance on touch interfaces for young children; game-design writing on feedback („juice”) and on what makes the
+classic arcade forms work. What was taken from it:
+
+- **Touch for small hands.** Targets of about 2 cm for the youngest; one finger only; a tap as an alternative
+  wherever a drag is asked for; the finger must not hide what it steers (Zidul keeps a thumb's meadow under the field).
+- **More than one way in.** Each action should work from touch, mouse, keyboard and a controller; hover is never
+  required.
+- **Immediate, dense feedback.** A sound and a small motion for every action; squash and stretch, a few sparks, a
+  gentle shake; points that rise where they were won. Under reduced motion the sparks thin out and nothing shakes.
+- **Short rounds.** A level is one to three minutes; a loss costs little and the retry is one key away.
+- **Kind difficulty.** A slow start, one new idea per level, help when a child is stuck (Zidul aims the ball at the
+  last block by itself after a quiet while), no timers where a timer adds only pressure.
+- **Nothing manipulative.** No purchases, no loot boxes, no streak pressure, no notifications. Rewards (stars, looks)
+  are earned by playing and stay earned.
+- **Original work.** Mechanics are common property; names, characters, art and sounds are Poiana's own.
+
+## Ranking
+
+Scores are 1 to 5 (5 best; for complexity, 5 means simplest to build well). The total orders the backlog; ties go to
+the game that adds a mechanic the collection does not have yet.
+
+| # | Working title | Mechanic | Engage | Child fit | Simple | Replay | Cross-platform | Visual | Learning | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Zidul | Brick breaker | 5 | 4 | 4 | 5 | 5 | 5 | 3 | 31 |
+| 2 | Fruit catcher | Catch what falls, leave what is bad | 4 | 5 | 5 | 4 | 5 | 4 | 3 | 30 |
+| 3 | Mole garden | Tap what pops up, spare the friends | 4 | 5 | 5 | 4 | 5 | 4 | 3 | 30 |
+| 4 | Connect the dots | Join numbered dots in order | 3 | 5 | 4 | 3 | 5 | 4 | 5 | 29 |
+| 5 | Bubble shooter | Aim, match three colours | 5 | 4 | 3 | 5 | 5 | 5 | 2 | 29 |
+| 6 | Match three | Swap neighbours to line up three | 5 | 4 | 3 | 5 | 5 | 5 | 2 | 29 |
+| 7 | Sliding puzzle | Slide tiles into order | 3 | 4 | 5 | 3 | 5 | 4 | 4 | 28 |
+| 8 | Ball and hoop | Aim an arc into a hoop | 4 | 4 | 4 | 4 | 5 | 4 | 3 | 28 |
+| 9 | Paddle duel | Pong against a friend who learns | 4 | 4 | 5 | 4 | 4 | 3 | 2 | 26 |
+| 10 | Mini golf | Aim, set the power, putt round obstacles | 4 | 4 | 3 | 3 | 5 | 4 | 3 | 26 |
+| 11 | Word puzzle | Build the word for a picture | 3 | 4 | 4 | 3 | 5 | 3 | 5 | 27 |
+| 12 | Rhythm tap | Tap in time with a tune | 4 | 4 | 3 | 4 | 4 | 4 | 3 | 26 |
+| 13 | Sky defender | Shoot drops at falling rocks | 4 | 3 | 4 | 4 | 4 | 4 | 2 | 25 |
+| 14 | Air hockey | Push a puck past a friend | 4 | 4 | 3 | 4 | 3 | 3 | 2 | 23 |
+| 15 | Bowling | Aim and roll at pins | 3 | 4 | 3 | 3 | 5 | 4 | 3 | 25 |
+| 16 | Jigsaw | Drag pieces into a picture | 3 | 5 | 2 | 3 | 4 | 5 | 4 | 26 |
+| 17 | Drawing challenge | Trace a shape within its lines | 3 | 4 | 2 | 2 | 4 | 4 | 4 | 23 |
+
+Already in the app before this backlog (D-133 to D-166), and so not listed: a snake, a lane-change road, a two-thruster
+rocket, a hill climb, a jet car, a one-button flyer, memory pairs, a three-lane runner, a block puzzle, a colour sort.
+From the first list, „racing”, „flappy”, „snake”, „memory match”, „endless runner”, „block puzzle” and „colour sort”
+are those games.
+
+## Status
+
+| Game | Folder | Category | Learning path | Infinite mode | Graphics | Audio | Phone | Tablet | Desktop | Performance | QA | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Zidul (The Wall) | `games/bricks` | Arcade | 24 walls | 3 difficulties, generated walls | Done | Done | Upright best; sideways small | Yes | Yes | Fixed step, pooled sparks | Unit and browser checks pass; full gate pending | Testing |
+
+The remaining rows are added as each game enters development.
+
+## Zidul (The Wall) — D-184
+
+- **Category**: arcade, ages 3–10. **Folder**: `apps/web/src/games/bricks`. **Id**: `zidul`.
+- **References**: the brick-breaker form; writing on what makes it fun (steering by where the ball lands, the ball
+  behind the wall, early power-ups) and what makes it a chore (the last block).
+- **Core mechanics**: the ball leaves towards the side of the paddle it lands on; blocks broken in a row are a combo
+  to ×5; tough blocks (two hits), stones (never), gifts (wide paddle, three balls, slow ball, net), golden blocks
+  (a coin to catch); in unit 3 the wall comes down a row at a time.
+- **Learning path**: 24 walls. Unit 1 the paddle, aiming, tough blocks, gifts, combos, coins; unit 2 stones and the
+  gifts that help round them; unit 3 sinking walls. The bot three-stars all of them.
+- **Infinite mode**: generated, mirrored walls, one after another; the ball starts faster each wall; an extra ball
+  every third wall; turbo's walls sink. Boosts: shield (net), slow, double, one more chance.
+- **Rewards**: stars per level; four paddles that open at 0, 12, 30 and 54 stars.
+- **Controls**: finger or mouse (the paddle goes where the pointer is), arrows or A/D, a controller's stick or cross;
+  tap, Space, Enter or the controller's A serves; the ball also serves itself after a second.
+- **Compatibility**: phone upright (the field high, a thumb's meadow under it), tablet, desktop. On a phone held
+  sideways the field is small (about 270 px wide): playable, not recommended.
+- **Performance**: 60 steps a second, drawn at the display's rate with interpolation; sparks and numbers pooled.
+- **QA**: 54 engine and level tests, 5 component tests, 3 renderer tests; played in Chromium at 1280×800, 390×844 and
+  844×390 with the autopilot to a result.
+- **Known issues**: none open.
