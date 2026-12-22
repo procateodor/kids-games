@@ -72,7 +72,7 @@ the game that adds a mechanic the collection does not have yet.
 | 17 | Drawing challenge | Trace a shape within its lines | 3 | 4 | 2 | 2 | 4 | 4 | 4 | 23 |
 | 18 | Turnul (tower stacker) | A plank slides in, one tap drops it, the overhang is sawn off | 5 | 5 | 4 | 5 | 5 | 4 | 3 | 31 |
 | 19 | Baia (friend care) | Sponge, rinse, dry, brush and feed a friend | 4 | 5 | 3 | 4 | 5 | 5 | 3 | 29 |
-| 20 | Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 rounds in 8 units | None (levels only, D-193) | Done | Done | Yes (places ≥ 64 px) | Yes | Yes | Draws on change and while things move | 123 tests; builder's and lead's browser checks pass; full gate pending | Testing |
+| 20 | Cămara (sorting) | Put each thing in the container its sign asks for | 4 | 5 | 4 | 4 | 5 | 4 | 5 | 31 |
 | 21 | Shape puzzle | Fit the pieces of a picture into their outlines | 3 | 5 | 3 | 3 | 5 | 5 | 4 | 28 |
 | 22 | Counting | Count the things, choose the number | 3 | 5 | 4 | 3 | 5 | 3 | 5 | 28 |
 | 23 | Isteții (quiz) | Rounds of questions with four answers, a line of explanation after each | 4 | 4 | 4 | 4 | 5 | 3 | 5 | 29 |
@@ -119,7 +119,7 @@ are those games.
 | Turnul (The Tower) | `games/stack` | Arcade, one button | 24 towers | 3 difficulties, landings every 10 floors | Done | Done | Yes | Yes | Yes | Fixed step, pooled offcuts | 74 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Bulele (Bubbles) | `games/bubbles` | Puzzle, aiming | 24 ponds | 3 difficulties | Done | Done | Yes upright; bubbles 22 px sideways | Yes | Yes | Path traced once per aim; pooled sparks | 101 tests; builder's and lead's browser checks pass; games' end-to-end run passes | Testing |
 | Baia (Bath Time) | `games/care` | Care, ages 3–6 | 64 baths in 8 units | None (levels only, D-193) | Done | Done | Yes (tray keys about 87 px) | Yes | Yes | Draws on change and while rubbing | 68 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 levels planned | None (levels only) | Started | Not started | — | — | — | — | — | In Development (paused) |
+| Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 rounds in 8 units | None (levels only, D-193) | Done | Done | Yes (places ≥ 64 px) | Yes | Yes | Draws on change and while things move | 123 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds planned | None (levels only) | — | — | — | — | — | — | — | Planned |
 | Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
 | Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches planned | None (levels only) | — | — | — | — | — | — | — | Planned |
