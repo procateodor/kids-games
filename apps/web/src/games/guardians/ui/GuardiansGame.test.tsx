@@ -1,0 +1,210 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useGamificationStore } from '@/platform/gamification';
+import { readGameSave } from '../../kit/save';
+import { Camp } from '../camp/Camp';
+import { CampCard } from '../camp/CampCard';
+import { GUARDIANS_LEVEL_COUNT } from '../count';
+import { EMPTY_SAVE, readSave, type Save } from '../engine/save';
+import { GUARDIANS_LAYOUT, GUARDIANS_LEVELS, guardiansModule } from '../index';
+import { GuardiansGame } from './GuardiansGame';
+
+// jsdom has no 2D canvas: the sky stays blank and the rest of the game still works
+beforeAll(() => {
+  HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+});
+beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });
+afterEach(() => { vi.useRealTimers(); });
+
+const keep = (save: Partial<Save>) => act(() => { useGamificationStore.getState().saveGame('paznicii', { ...EMPTY_SAVE, ...save }); });
+const kept = () => readGameSave('paznicii', readSave);
+const board = () => screen.getByRole('img', { name: /^(Pauză\. |Paused\. )?(Cerul jocului|The game’s sky)/ }).getAttribute('aria-label') ?? '';
+/** The 3-2-1: each number is a timer of its own, set once the last has shown. */
+const countDown = () => { for (let i = 0; i < 9; i++) act(() => { vi.advanceTimersByTime(400); }); };
+const wait = (ms: number) => { for (let t = 0; t < ms; t += 250) act(() => { vi.advanceTimersByTime(250); }); };
+
+describe('GuardiansGame', () => {
+  test('shows the stage, its goal, star rules, rocket and clouds before the start; counts down; pauses and resumes', () => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    const onExit = vi.fn();
+    render(<GuardiansGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
+    expect(screen.getByRole('dialog', { name: 'Primul zbor' })).toBeInTheDocument();
+    expect(screen.getByText('Înveselește norii din 4 valuri.')).toBeInTheDocument();
+    expect(screen.getByText('Pierde cel mult un balon-scut')).toBeInTheDocument();
+    expect(screen.getByText(/^Fă \d+ de puncte$/)).toBeInTheDocument();
+    expect(screen.getByText('Scânteia')).toBeInTheDocument();
+    expect(screen.getByText('Bosumflatul')).toBeInTheDocument();
+    expect(board()).toBe('Cerul jocului. Valul 1 din 4, au rămas 0 nori. 3 baloane-scut. Raza: Raze de soare, puterea 1. 2 sclipiri. 0 puncte.');
+    const start = screen.getByRole('button', { name: 'Start' });
+    expect(start).toHaveFocus();
+    fireEvent.click(start);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    countDown();
+    // Space is the sun flash here, so it does not pause; Escape does
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    wait(250);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('dialog', { name: 'Pauză' })).toBeInTheDocument();
+    expect(board()).toMatch(/^Pauză\. Cerul jocului\. Valul 1 din 4/);
+    expect(board()).toContain(' 1 sclipire.');
+    expect(screen.getByRole('button', { name: 'Continuă' })).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'p' });
+    fireEvent.click(screen.getByRole('button', { name: 'Ieși' }));
+    expect(onExit).toHaveBeenCalled();
+    expect(onFinish).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  test('a sky’s last stage names its big cloud; endless shows the difficulty and the record', () => {
+    const first = render(<GuardiansGame mode="adventure" levelId="u3-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText(/comes at the end: tickle while it laughs\.$/)).toBeInTheDocument();
+    expect(screen.getByText('Lose at most one shield bubble')).toBeInTheDocument();
+    first.unmount();
+    render(<GuardiansGame mode="endless" difficulty="calm" bestScore={420} locale="en" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByRole('dialog', { name: 'Endless · Calm' })).toBeInTheDocument();
+    expect(screen.getAllByText('Best: 420').length).toBeGreaterThan(0);
+    expect(screen.getByText('Gentle clouds and two more shield bubbles. Wave after wave, as far as you can.')).toBeInTheDocument();
+    // the calm sky gives two bubbles more than the rocket has
+    expect(board()).toMatch(/^The game’s sky\. Wave 1, 0 clouds left\. 5 shield bubbles\./);
+  });
+
+  test('the arrows fly the rocket and Space sets off the sun flash; the pills say the beam’s power and the flashes left', () => {
+    vi.useFakeTimers();
+    render(<GuardiansGame mode="adventure" levelId="u1-2" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    wait(500);
+    expect(screen.getByText('Power 1')).toBeInTheDocument();
+    expect(screen.getByText('×2')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    wait(1000);
+    fireEvent.keyUp(window, { key: 'ArrowLeft' });
+    fireEvent.keyDown(window, { key: 'd' });
+    wait(250);
+    fireEvent.keyUp(window, { key: 'd' });
+    fireEvent.keyDown(window, { key: ' ' });
+    wait(500);
+    expect(screen.getByText('×1')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(board()).toContain('1 sun flash.');
+    vi.useRealTimers();
+  });
+
+  test('the hangar opens from the start panel, and a part bought there counts for the run that waits', async () => {
+    keep({ drops: 100 });
+    render(<GuardiansGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByText(/100 de stropi/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Hangarul' }));
+    expect(screen.getByRole('dialog', { name: 'Hangarul' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Piese' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cumpără Carcasa: 60 de stropi' }));
+    expect(kept()).toMatchObject({ drops: 40, parts: { hull: 1 } });
+    // forty raindrops do not buy the next one: its price is still shown, and what is missing
+    expect(screen.getByRole('button', { name: 'Cumpără Carcasa: 150 de stropi' })).toBeDisabled();
+    expect(screen.getByText('Îți mai trebuie 110 stropi')).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    // (the board is described again at a pause)
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(board()).toContain('4 baloane-scut.');
+  });
+
+  test('with the bot at the stick the first stage is won, and its raindrops go home to the hangar', () => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    render(<GuardiansGame mode="adventure" levelId="u1-1" locale="ro" autopilot onExit={() => {}} onFinish={onFinish} onNext={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    for (let i = 0; i < 400 && !onFinish.mock.calls.length; i++) act(() => { vi.advanceTimersByTime(250); });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ mode: 'adventure', levelId: 'u1-1', won: true, stars: 3 });
+    const save = kept();
+    expect(save.cleared).toBe(1);
+    expect(save.stars[0]).toBe('3');
+    // a first finish gives its bonus on top of what was gathered
+    expect(save.drops).toBeGreaterThanOrEqual(16 + 9);
+    act(() => { vi.advanceTimersByTime(2500); });
+    expect(screen.getByText('Nivel terminat!')).toBeInTheDocument();
+    expect(screen.getByText('Stropi')).toBeInTheDocument();
+    vi.useRealTimers();
+  }, 60_000);
+});
+
+describe('the camp', () => {
+  test('its card says what the child flies with and opens the screens in place', async () => {
+    keep({ drops: 7 });
+    render(<CampCard locale="en" />);
+    expect(screen.getByRole('heading', { name: 'The Hangar' })).toBeInTheDocument();
+    expect(screen.getByText('7 raindrops')).toBeInTheDocument();
+    const open = screen.getByRole('button', { name: 'Open the hangar' });
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(open);
+    expect(await screen.findByRole('radio', { name: 'Rocket' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Close the hangar' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('rockets and pilots open at their stages and are chosen; the paints open with stars', () => {
+    keep({ cleared: 20, drops: 0 });
+    render(<Camp locale="ro" />);
+    // the second rocket is open by now, the later ones say where they open
+    expect(screen.getByText('În folosință')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Alege Bondarul' }));
+    expect(kept().rocket).toBe('bondar');
+    expect(screen.getAllByText(/^Se deschide după cerul \d+, etapa \d$/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('radiogroup', { name: 'Vopseaua rachetei' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Soare' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /^Curcubeu\. Se deschide la 264 de stele/ })).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Pilot' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Alege Nori' }));
+    expect(kept().pilot).toBe('nori');
+    expect(screen.queryByRole('button', { name: 'Alege Oac' })).not.toBeInTheDocument();
+  });
+
+  test('every part shows what it gives now, what the next tier gives and its price; the highest tier has no price', () => {
+    keep({ drops: 5000, parts: { nose: 4, hull: 5, wings: 0, engine: 2, lamp: 0 } });
+    render(<Camp locale="en" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Parts' }));
+    expect(screen.getByText('The highest tier')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Tier 4 of 5' })).toBeInTheDocument();
+    expect(screen.getAllByText(/^Now: /)).toHaveLength(5);
+    expect(screen.getAllByText(/^Next tier: /)).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button', { name: 'Buy The Nose: 1300 raindrops' }));
+    expect(kept()).toMatchObject({ drops: 3700, parts: { nose: 5 } });
+    expect(screen.getByText('The Nose: tier 5.')).toBeInTheDocument();
+    expect(screen.getAllByText('The highest tier')).toHaveLength(2);
+  });
+
+  test('the map lists the twelve skies: the ones reached with their stars and what they gave, the others shut', () => {
+    keep({ cleared: 9, stars: '332333312' });
+    render(<Camp locale="en" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Map' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(12);
+    expect(screen.getByText('21 of 24 stars')).toBeInTheDocument();
+    expect(screen.getByText('8 of 8 stages')).toBeInTheDocument();
+    expect(screen.getByText('1 of 8 stages')).toBeInTheDocument();
+    expect(screen.getAllByText('You have not been here yet')).toHaveLength(10);
+  });
+});
+
+describe('Sky Guardians for the registry', () => {
+  test('lists 96 stages in twelve skies, each with its goal in both languages, an endless sky and the camp', () => {
+    expect(GUARDIANS_LEVELS).toHaveLength(GUARDIANS_LEVEL_COUNT);
+    expect(GUARDIANS_LAYOUT.map((u) => u.levels.length)).toEqual(Array.from({ length: 12 }, () => 8));
+    expect(GUARDIANS_LEVELS[0]!.goal).toEqual({ ro: 'Înveselește norii din 4 valuri.', en: 'Cheer up the clouds of 4 waves.' });
+    expect(GUARDIANS_LEVELS.filter((l) => l.boss).map((l) => l.id)).toEqual(Array.from({ length: 12 }, (_, i) => `u${i + 1}-8`));
+    expect(GUARDIANS_LEVELS[7]!.goal.en).toContain('tickle while it laughs');
+    expect(guardiansModule.units).toHaveLength(12);
+    for (const u of guardiansModule.units) {
+      expect(['brand', 'green', 'blue', 'gold', 'purple', 'streak']).toContain(u.tone);
+      expect(u.friends).toHaveLength(2);
+      expect(u.title.ro).not.toBe('');
+      expect(u.about.en).not.toBe('');
+    }
+    expect(guardiansModule.endless?.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
+    expect(guardiansModule.Camp).toBeDefined();
+  });
+});

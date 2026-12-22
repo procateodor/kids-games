@@ -1,0 +1,531 @@
+import { Particles, ScorePops, Shake, Surface, TAU, clamp } from '../../kit/canvas';
+import type { Bleed } from '../../kit/run';
+import type { StageRenderer } from '../../kit/session';
+import { beamShot, type PilotId, type RocketId } from '../engine/data';
+import { FIELD, MIRROR } from '../engine/game';
+import type { CloudKind, Enemy, GameEvent, GameState, GiftKind, HazardKind } from '../engine/types';
+import type { PaintId } from '../looks';
+import { drawBoss, drawChute, drawCloud, drawGift, drawHazard, drawRocket, drop, type Mood } from './art';
+import { drawBackdrop, type Box } from './backdrop';
+import type { Palette } from './palette';
+
+type Ctx = CanvasRenderingContext2D;
+const BOX: Box = { l: 0, t: 0, r: 1, b: 1 };
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+const SHOT_KEY = { sun: 's-sun', spark: 's-spark', bubble: 's-bubble', firefly: 's-firefly', ribbon: 's-ribbon' } as const;
+const LANE = ['hail', 'hail', 'meteor', 'bolt'] as const;
+
+/**
+ * Sky Guardians' picture (D-200): the sky to the screen's edges, and over it one field of 10 by 16 fitted into the
+ * board's box. Every cloud, gift, rocket and falling thing is drawn once into a small picture of its own and stamped
+ * from there (where the browser gives no second canvas, as in the tests, it is drawn directly). Nothing is made while
+ * drawing; places between two steps are blended with `alpha`.
+ */
+export class GuardiansRenderer implements StageRenderer<Palette> {
+  reducedMotion = false;
+  /** A field unit in pixels, and the field's top left corner in the box. */
+  unit = 32;
+  private x0 = 0;
+  private y0 = 0;
+  private readonly surface: Surface;
+  private font = 'system-ui, sans-serif';
+  private readonly sparks = new Particles(180);
+  private readonly pops = new ScorePops(8);
+  private readonly shake = new Shake();
+  private lastDraw = 0;
+  private time = 0;
+  private flashAt = -1e9;
+  private flashX = 0;
+  private flashY = 0;
+  private endAt = -1e9;
+  private paint: PaintId = 'sun';
+  private rocket: RocketId = 'scanteia';
+  private pilot: PilotId = 'sori';
+  private rocketKey = '';
+  /** The small pictures, by name (null: this browser gives no second canvas, so the thing is drawn directly). */
+  private readonly cache = new Map<string, HTMLCanvasElement | null>();
+  private dpr = 1;
+  private keyW = 0;
+  private keyH = 0;
+  private canCache = true;
+  private dash: number[] = [2, 8];
+  private readonly none: number[] = [];
+  // what the picture being made is of (set before `stamp`, read by the painters below)
+  private pKind: CloudKind = 'pouter';
+  private pMood: Mood = 0;
+  private pBoss = 0;
+  private pR = 10;
+  private pHaz: HazardKind = 'hail';
+  private pGift: GiftKind = 'sun';
+  private readonly cloudKeys = new Map<CloudKind, string[]>();
+
+  constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+    this.surface = new Surface(canvas);
+    this.name();
+  }
+
+  /** The rocket's paint (looks.ts), the rocket and its pilot (the camp). */
+  setLook(paint: PaintId): void { this.paint = paint; this.name(); }
+  setCrew(rocket: RocketId, pilot: PilotId): void { this.rocket = rocket; this.pilot = pilot; this.name(); }
+  private name(): void { this.rocketKey = `rocket-${this.rocket}-${this.paint}-${this.pilot}`; }
+
+  setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.cache.clear(); }
+
+  /**
+   * Room kept clear in the box's lower right corner for a key that lies over the picture (the sun flash on a touch
+   * screen): where the field would reach under it, the field ends above it instead, so the rocket never flies under
+   * a thumb's key. On a wide screen the key stands beside the field and nothing changes.
+   */
+  setKeyRoom(width: number, height: number): void {
+    if (width === this.keyW && height === this.keyH) return;
+    this.keyW = width;
+    this.keyH = height;
+    this.layout();
+  }
+
+  resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
+    this.surface.resize(width, height, dpr, bleed);
+    if (dpr !== this.dpr) this.cache.clear();
+    this.dpr = dpr;
+    this.layout();
+  }
+
+  private layout(): void {
+    const sf = this.surface;
+    let unit = Math.max(6, Math.min(sf.w / FIELD.w, sf.h / FIELD.h));
+    let room = 0;
+    if (this.keyW > 0 && (sf.w + FIELD.w * unit) / 2 > sf.w - this.keyW) {
+      room = this.keyH;
+      unit = Math.max(6, Math.min(sf.w / FIELD.w, (sf.h - room) / FIELD.h));
+    }
+    if (unit !== this.unit) this.cache.clear();
+    this.unit = unit;
+    this.x0 = (sf.w - FIELD.w * unit) / 2;
+    this.y0 = Math.max(0, (sf.h - room - FIELD.h * unit) / 2);
+    this.dash = [unit * 0.02, unit * 0.34];
+  }
+
+  /** A place of the box (CSS pixels from its corner) in field units. */
+  fieldX(px: number): number { return (px - this.x0) / this.unit; }
+  fieldY(py: number): number { return (py - this.y0) / this.unit; }
+
+  /** A new run: nothing of the last one stays on the picture. */
+  reset(): void {
+    this.sparks.clear();
+    this.pops.clear();
+    this.shake.clear();
+    this.flashAt = this.endAt = -1e9;
+  }
+
+  /** What a step reported, as sparks, numbers and a small shake. */
+  onEvents(events: readonly GameEvent[], now: number): void {
+    const { unit: u, x0, y0, pal, sparks } = this;
+    for (const e of events) {
+      switch (e.type) {
+        case 'hit': sparks.burst(x0 + e.x * u, y0 + e.y * u, pal.beam.sun.light, 2, u * 3, u * 0.07, { life: 220 }); break;
+        case 'block': sparks.burst(x0 + e.x * u, y0 + e.y * u, e.how === 'ice' ? pal.hazard.flake.face : pal.white, 3, u * 3.5, u * 0.08, { life: 260, angle: Math.PI / 2, fan: 1.2 }); break;
+        case 'cheer': {
+          const x = x0 + e.x * u;
+          const y = y0 + e.y * u;
+          const big = e.kind === 'boss';
+          sparks.burst(x, y, pal.white, big ? 26 : 8, u * (big ? 8 : 4.5), u * (big ? 0.2 : 0.14), { life: big ? 900 : 480 });
+          if (e.combo > 3) sparks.burst(x, y, pal.gold.face, 4, u * 4, u * 0.1, { life: 420 });
+          this.pops.add(x, y - u * 0.3, e.points, e.combo > 3 ? pal.gold.face : pal.white, now, big || e.combo % 4 === 0);
+          break;
+        }
+        case 'pick': {
+          const x = x0 + e.x * u;
+          const y = y0 + e.y * u;
+          const color = e.kind === 'drop' ? pal.drop.face : e.kind in pal.beam ? pal.beam[e.kind as 'sun'].face : pal.gift[e.kind as 'shield'];
+          sparks.burst(x, y, color, e.kind === 'drop' ? 3 : 10, u * 4, u * 0.11, { life: 380, angle: -Math.PI / 2, fan: 1.6 });
+          if (e.kind !== 'drop') this.pops.add(x, y - u * 0.5, e.points, pal.white, now, false);
+          break;
+        }
+        case 'bump':
+          // a shield bubble pops
+          sparks.burst(x0 + e.x * u, y0 + e.y * u, pal.beam.bubble.face, 14, u * 6, u * 0.13, { life: 520 });
+          this.shake.kick(u * 0.28);
+          break;
+        case 'flash': this.flashAt = now; this.flashX = x0 + e.x * u; this.flashY = y0 + e.y * u; break;
+        case 'bossDown':
+          for (let i = 0; i < 6; i++) sparks.burst(x0 + e.x * u, y0 + e.y * u, pal.rainbow[i]!, 8, u * 9, u * 0.16, { life: 1100, gravity: u * 6, square: true });
+          this.shake.kick(u * 0.2);
+          break;
+        case 'phase': this.shake.kick(u * 0.14); break;
+        case 'won': case 'lost': this.endAt = now; break;
+        default:
+      }
+    }
+  }
+
+  /* ---------------- the small pictures ---------------- */
+
+  private stamp(ctx: Ctx, key: string, x: number, y: number, half: number, paint: (c: Ctx) => void, sx = 1, sy = 1, turn = 0): void {
+    let c = this.cache.get(key);
+    if (c === undefined) {
+      c = null;
+      if (this.canCache && typeof document !== 'undefined') {
+        try {
+          const cv = document.createElement('canvas');
+          cv.width = cv.height = Math.max(2, Math.ceil(half * 2 * this.dpr));
+          const g = cv.getContext('2d');
+          if (g) { g.scale(this.dpr, this.dpr); g.translate(half, half); paint(g); c = cv; } else this.canCache = false;
+        } catch { this.canCache = false; }
+      }
+      this.cache.set(key, c);
+    }
+    if (c && sx === 1 && sy === 1 && !turn) { ctx.drawImage(c, x - half, y - half, half * 2, half * 2); return; }
+    ctx.save();
+    ctx.translate(x, y);
+    if (turn) ctx.rotate(turn);
+    if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
+    if (c) ctx.drawImage(c, -half, -half, half * 2, half * 2); else paint(ctx);
+    ctx.restore();
+  }
+
+  private readonly paintCloud = (c: Ctx): void => {
+    if (this.pKind === 'boss') drawBoss(c, this.pBoss, this.pR, this.pMood, this.pal);
+    else drawCloud(c, this.pKind, this.pR, this.pMood, this.pal);
+  };
+  private readonly paintHazard = (c: Ctx): void => drawHazard(c, this.pHaz, this.pR, this.pal);
+  private readonly paintGift = (c: Ctx): void => drawGift(c, this.pGift, this.pR, this.pal, this.font);
+  private readonly paintDrop = (c: Ctx): void => drop(c, 0, 0, this.pR, this.pal);
+  private readonly paintRocket = (c: Ctx): void => drawRocket(c, this.rocket, this.pal.paint[this.paint], this.pilot, this.unit, this.pal);
+  private readonly paintChute = (c: Ctx): void => drawChute(c, this.unit, this.pal);
+  private readonly paintPresent = (c: Ctx): void => {
+    const r = this.pR;
+    const { gold, warn } = this.pal;
+    c.fillStyle = gold.edge; c.beginPath(); c.roundRect(-r, -r * 0.7 + r * 0.16, r * 2, r * 1.6, r * 0.3); c.fill();
+    c.fillStyle = gold.face; c.beginPath(); c.roundRect(-r, -r * 0.7, r * 2, r * 1.6, r * 0.3); c.fill();
+    c.fillStyle = warn; c.fillRect(-r * 0.2, -r * 0.7, r * 0.4, r * 1.6);
+    c.beginPath(); c.arc(-r * 0.36, -r * 0.86, r * 0.34, 0, TAU); c.arc(r * 0.36, -r * 0.86, r * 0.34, 0, TAU); c.fill();
+  };
+  private readonly paintShot = (c: Ctx): void => {
+    const r = this.pR;
+    const t = this.pal.beam[this.pGift as 'sun'];
+    if (this.pGift === 'sun') {
+      c.fillStyle = t.edge; c.beginPath(); c.roundRect(-r * 0.62, -r * 2.2, r * 1.24, r * 4.4, r * 0.6); c.fill();
+      c.fillStyle = t.face; c.beginPath(); c.roundRect(-r * 0.44, -r * 2.2, r * 0.88, r * 4, r * 0.44); c.fill();
+    } else if (this.pGift === 'bubble') {
+      c.fillStyle = t.edge; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+      c.fillStyle = t.light; c.beginPath(); c.arc(0, 0, r * 0.78, 0, TAU); c.fill();
+      c.fillStyle = this.pal.white; c.beginPath(); c.arc(-r * 0.3, -r * 0.3, r * 0.2, 0, TAU); c.fill();
+    } else if (this.pGift === 'firefly') {
+      c.globalAlpha = 0.35; c.fillStyle = t.light; c.beginPath(); c.arc(0, 0, r * 1.9, 0, TAU); c.fill();
+      c.globalAlpha = 1; c.fillStyle = t.edge; c.beginPath(); c.arc(0, 0, r * 1.12, 0, TAU); c.fill();
+      c.fillStyle = t.light; c.beginPath(); c.arc(0, 0, r * 0.8, 0, TAU); c.fill();
+    } else {
+      c.fillStyle = t.edge; c.beginPath(); c.moveTo(0, -r * 2); c.lineTo(r * 1.1, 0); c.lineTo(0, r * 2); c.lineTo(-r * 1.1, 0); c.closePath(); c.fill();
+      c.fillStyle = this.pal.beam.sun.face; c.beginPath(); c.moveTo(0, -r * 1.2); c.lineTo(r * 0.6, 0); c.lineTo(0, r * 1.2); c.lineTo(-r * 0.6, 0); c.closePath(); c.fill();
+    }
+  };
+
+  private keyOf(kind: CloudKind, mood: Mood, boss: number): string {
+    let keys = this.cloudKeys.get(kind);
+    if (!keys) { keys = kind === 'boss' ? Array.from({ length: 48 }, (_, i) => `boss-${i >> 2}-${i & 3}`) : [0, 1, 2, 3].map((m) => `${kind}-${m}`); this.cloudKeys.set(kind, keys); }
+    return keys[kind === 'boss' ? (boss % 12) * 4 + mood : mood]!;
+  }
+
+  /* ---------------- the picture ---------------- */
+
+  draw(s: GameState, alpha: number, now: number): void {
+    const { surface: sf, pal } = this;
+    const ctx = sf.begin();
+    const u = this.unit;
+    const still = this.reducedMotion;
+    const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
+    this.lastDraw = now;
+    if (!still && s.status === 'playing') this.time += dt;
+    this.sparks.reduced = still;
+    this.shake.reduced = still;
+    this.shake.step(dt);
+    const r = s.rocket;
+    const rx = lerp(r.px, r.x, alpha);
+    const ry = lerp(r.py, r.y, alpha);
+
+    BOX.l = sf.left; BOX.t = sf.top; BOX.r = sf.right; BOX.b = sf.bottom;
+    drawBackdrop(ctx, s.sky, pal, BOX, u, this.time, (rx - FIELD.w / 2) / (FIELD.w / 2));
+
+    const fw = FIELD.w * u;
+    // beside the field the sky is a shade deeper: the rocket and the clouds keep to the lighter lane
+    if (this.x0 > 3) {
+      ctx.fillStyle = pal.shade;
+      ctx.globalAlpha = pal.dark ? 0.22 : 0.08;
+      ctx.fillRect(sf.left, sf.top, this.x0 - sf.left, sf.fullH);
+      ctx.fillRect(this.x0 + fw, sf.top, sf.right - this.x0 - fw, sf.fullH);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.save();
+    ctx.translate(this.x0 + this.shake.x, this.y0 + this.shake.y);
+    this.marks(ctx, s, now);
+    this.walls(ctx, s, alpha);
+    this.paths(ctx, s);
+    if (r.beam === 'ribbon' && s.status === 'playing') this.ribbon(ctx, s, rx, ry, now);
+    for (const e of s.enemies) if (e.on && e.t >= 0) this.cloud(ctx, s, e, alpha, now);
+    this.shots(ctx, s, alpha);
+    this.picks(ctx, s, alpha, now);
+    this.hazards(ctx, s, alpha);
+    this.ship(ctx, s, rx, ry, now);
+    ctx.restore();
+
+    // the sun flash: one soft ring that opens out, never a white screen
+    const f = (now - this.flashAt) / 520;
+    if (f >= 0 && f < 1) {
+      ctx.strokeStyle = pal.beam.sun.light;
+      ctx.globalAlpha = 0.6 * (1 - f);
+      ctx.lineWidth = u * (0.7 - 0.5 * f);
+      ctx.beginPath(); ctx.arc(this.flashX, this.flashY, u * (0.6 + 11 * f), 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    this.sparks.draw(ctx, dt);
+    this.pops.draw(ctx, now, clamp(u * 0.5, 13, 26), this.font, pal.shade, still, this.x0, this.x0 + fw);
+  }
+
+  /** The warnings: a lit lane before something comes down it, a ring before a big cloud shakes something out, the wind's arrows. */
+  private marks(ctx: Ctx, s: GameState, now: number): void {
+    const u = this.unit;
+    const { pal } = this;
+    const still = this.reducedMotion;
+    for (const m of s.marks) {
+      if (!m.on) continue;
+      const k = Math.min(1, m.t / m.dur);
+      if (m.kind === 'lane') {
+        const top = m.dir === 3 ? m.y * u : 0;
+        const w = m.w * u;
+        ctx.fillStyle = pal.hazard[LANE[m.dir] ?? 'hail'].face;
+        ctx.globalAlpha = 0.16 + 0.2 * k;
+        ctx.fillRect(m.x * u - w / 2, top, w, FIELD.h * u - top);
+        // arrowheads running down it
+        ctx.globalAlpha = 0.75;
+        const slide = still ? 0 : ((now / 300) % 1) * 2.4;
+        for (let i = 0; i < 6; i++) {
+          const y = top + (i * 2.4 + slide + 0.6) * u;
+          if (y > FIELD.h * u) break;
+          ctx.beginPath(); ctx.moveTo(m.x * u - u * 0.22, y); ctx.lineTo(m.x * u, y + u * 0.26); ctx.lineTo(m.x * u + u * 0.22, y); ctx.closePath(); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      } else if (m.kind === 'ring') {
+        ctx.strokeStyle = pal.warn;
+        ctx.globalAlpha = 0.75 * (1 - k * 0.5);
+        ctx.lineWidth = u * 0.12;
+        ctx.beginPath(); ctx.arc(m.x * u, m.y * u, m.w * u * (0.7 + 0.5 * k), 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 1;
+      } else {
+        // three arrowheads across the middle of the field, the way the wind will blow
+        ctx.strokeStyle = pal.white; ctx.lineWidth = u * 0.22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.globalAlpha = still ? 0.85 : 0.55 + 0.4 * Math.sin(now / 110);
+        for (let i = -1; i <= 1; i++) {
+          const x = (m.x + i * 1.3 * m.dir) * u;
+          ctx.beginPath(); ctx.moveTo(x - m.dir * u * 0.4, (m.y - 0.6) * u); ctx.lineTo(x + m.dir * u * 0.3, m.y * u); ctx.lineTo(x - m.dir * u * 0.4, (m.y + 0.6) * u); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+    if (Math.abs(s.push) > 0.2) {
+      // the wind itself: streaks flying across
+      const dir = Math.sign(s.push);
+      ctx.strokeStyle = pal.white; ctx.lineWidth = u * 0.06; ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.5;
+      for (let i = 0; i < 9; i++) {
+        const y = (1 + i * 1.7) * u;
+        const x = ((((still ? 0 : now / 90) * dir + i * 3.7) % 12) + 12) % 12 - 1;
+        ctx.beginPath(); ctx.moveTo(x * u, y); ctx.lineTo((x + dir * (0.8 + (i % 3) * 0.3)) * u, y); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** A wall of cloud from side to side, with its gap. */
+  private walls(ctx: Ctx, s: GameState, alpha: number): void {
+    const u = this.unit;
+    const { pal, surface: sf } = this;
+    for (const w of s.walls) {
+      if (!w.on) continue;
+      const y = lerp(w.py, w.y, alpha) * u;
+      const left = (w.gapX - w.gapW / 2) * u;
+      const right = (w.gapX + w.gapW / 2) * u;
+      const far = sf.fullW;
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.fillStyle = pass ? pal.wall.face : pal.wall.edge;
+        const dy = pass ? 0 : u * 0.1;
+        ctx.beginPath(); ctx.roundRect(-far, y - u * 0.4 + dy, far + left, u * 0.8, u * 0.4); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(right, y - u * 0.4 + dy, far, u * 0.8, u * 0.4); ctx.fill();
+        ctx.beginPath();
+        for (let x = left - u * 0.5; x > -u * 0.5; x -= u * 0.95) { ctx.moveTo(x + u * 0.5, y - u * 0.28 + dy); ctx.arc(x, y - u * 0.28 + dy, u * 0.5, 0, TAU); }
+        for (let x = right + u * 0.5; x < FIELD.w * u + u * 0.5; x += u * 0.95) { ctx.moveTo(x + u * 0.5, y - u * 0.28 + dy); ctx.arc(x, y - u * 0.28 + dy, u * 0.5, 0, TAU); }
+        ctx.fill();
+      }
+      // the gap's two posts, so it is seen from far
+      ctx.fillStyle = pal.gold.face;
+      ctx.beginPath(); ctx.arc(left, y, u * 0.2, 0, TAU); ctx.arc(right, y, u * 0.2, 0, TAU); ctx.fill();
+    }
+  }
+
+  /** The dotted path of a cloud about to swoop, or swooping. */
+  private paths(ctx: Ctx, s: GameState): void {
+    const u = this.unit;
+    let any = false;
+    for (const e of s.enemies) {
+      if (!e.on || (e.st !== 'tell' && e.st !== 'dive')) continue;
+      if (!any) { any = true; ctx.strokeStyle = this.pal.path; ctx.lineWidth = u * 0.13; ctx.lineCap = 'round'; ctx.setLineDash(this.dash); ctx.globalAlpha = 0.8; }
+      const ax = e.st === 'tell' ? e.x : e.ax;
+      const ay = e.st === 'tell' ? e.y : e.ay;
+      ctx.beginPath(); ctx.moveTo(ax * u, ay * u); ctx.bezierCurveTo(e.bx * u, e.by * u, e.cx * u, e.cy * u, e.dx * u, e.dy * u); ctx.stroke();
+    }
+    if (any) { ctx.setLineDash(this.none); ctx.globalAlpha = 1; }
+  }
+
+  /** The rainbow ribbon: a band of light from the rocket, leaning as it sweeps. */
+  private ribbon(ctx: Ctx, s: GameState, rx: number, ry: number, now: number): void {
+    const u = this.unit;
+    const b = beamShot('ribbon', s.rocket.power, 1);
+    const half = b.r * u;
+    ctx.save();
+    ctx.translate(rx * u, (ry - 0.4) * u);
+    ctx.rotate(s.rocket.lean);
+    const colors = this.pal.rainbow;
+    const w = (half * 2) / colors.length;
+    ctx.globalAlpha = this.reducedMotion ? 0.6 : 0.55 + 0.12 * Math.sin(now / 70);
+    for (let i = 0; i < colors.length; i++) { ctx.fillStyle = colors[i]!; ctx.fillRect(-half + i * w, -11 * u, w + 0.5, 11 * u); }
+    ctx.restore();
+  }
+
+  private cloud(ctx: Ctx, s: GameState, e: Enemy, alpha: number, now: number): void {
+    const u = this.unit;
+    const { pal } = this;
+    const x = lerp(e.px, e.x, alpha) * u;
+    const y = lerp(e.py, e.y, alpha) * u;
+    const r = e.r * u;
+    const boss = e.kind === 'boss';
+    const laughing = boss && !!s.boss && s.boss.weak > 0;
+    const mood: Mood = e.st === 'happy' ? (e.bored ? 0 : 1) : e.st === 'tell' ? 2 : laughing ? 3 : 0;
+    let sx = 1;
+    let sy = 1;
+    let a = e.hid ? 0.22 : 1;
+    const still = this.reducedMotion;
+    const hit = s.step - e.hitAt;
+    if (e.st === 'happy') {
+      a = Math.max(0, 1 - (e.t / 90) * (e.t / 90));
+      if (!still) { const k = Math.sin(e.t * 0.5) * 0.1; sx = 1 + k; sy = 1 - k; }
+    } else if (hit < 9 && !still) {
+      // a giggle: it squashes for a moment
+      const k = 0.14 * (1 - hit / 9);
+      sx = 1 + k; sy = 1 - k;
+    } else if (laughing && !still) { const k = Math.sin(now / 60) * 0.04; sx = 1 + k; sy = 1 - k; }
+    if (a < 1) ctx.globalAlpha = a;
+    if (e.kind === 'mirror' && e.st !== 'happy' && e.aux < MIRROR.lifts) {
+      // the mirror, held under it: sunbeams and sparks come back from here
+      ctx.fillStyle = pal.gold.face; ctx.beginPath(); ctx.ellipse(x, y + r * 1.02, r * 0.92, r * 0.3, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.glass; ctx.beginPath(); ctx.ellipse(x, y + r * 1.02, r * 0.78, r * 0.2, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.white; ctx.fillRect(x - r * 0.46, y + r * 0.98, r * 0.34, r * 0.07);
+    }
+    this.pKind = e.kind; this.pMood = mood; this.pR = r; this.pBoss = s.boss ? s.boss.id : s.sky;
+    this.stamp(ctx, this.keyOf(e.kind, mood, this.pBoss), x, y, r * (boss ? 1.8 : 2), this.paintCloud, sx, sy);
+    if (e.st !== 'happy') {
+      if (e.ice > 0) {
+        // the frost round it melts hit by hit
+        ctx.globalAlpha = a * (0.2 + 0.07 * e.ice);
+        ctx.fillStyle = pal.hazard.flake.face; ctx.beginPath(); ctx.arc(x, y, r * 1.24, 0, TAU); ctx.fill();
+        ctx.globalAlpha = a; ctx.strokeStyle = pal.white; ctx.lineWidth = u * 0.06; ctx.beginPath(); ctx.arc(x, y, r * 1.24, 0, TAU); ctx.stroke();
+      }
+      if (e.kind === 'orbiter') {
+        this.pHaz = 'pebble'; this.pR = u * 0.24;
+        for (let j = 0; j < 2; j++) this.stamp(ctx, 'pebble-orbit', x + Math.cos(e.aux + j * Math.PI) * 0.95 * u, y + Math.sin(e.aux + j * Math.PI) * 0.42 * u, u * 0.4, this.paintHazard);
+      }
+      if (e.kind === 'gloomer' && e.aux > 80) {
+        ctx.strokeStyle = pal.sulk.plum.light; ctx.lineWidth = u * 0.07; ctx.globalAlpha = a * 0.6 * (1 - (e.aux - 80) / 30);
+        ctx.beginPath(); ctx.arc(x, y, u * (0.8 + (e.aux - 80) * 0.03), 0, TAU); ctx.stroke();
+      }
+      if (e.gift) { this.pR = u * 0.17; this.stamp(ctx, 'present', x + r * 0.72, y - r * 0.78, u * 0.3, this.paintPresent); }
+      if (boss) {
+        // how much sulk is left: gold while it laughs (now is the time)
+        const w = u * 2.6;
+        const top = y - r * 1.5;
+        ctx.globalAlpha = 0.35; ctx.fillStyle = pal.shade; ctx.beginPath(); ctx.roundRect(x - w / 2, top, w, u * 0.2, u * 0.1); ctx.fill();
+        ctx.globalAlpha = 1; ctx.fillStyle = laughing ? pal.gold.face : pal.white;
+        ctx.beginPath(); ctx.roundRect(x - w / 2, top, Math.max(u * 0.2, w * clamp(e.hp / e.hp0, 0, 1)), u * 0.2, u * 0.1); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  private shots(ctx: Ctx, s: GameState, alpha: number): void {
+    const u = this.unit;
+    for (const sh of s.shots) {
+      if (!sh.on) continue;
+      this.pGift = sh.kind; this.pR = sh.r * u;
+      const half = sh.kind === 'sun' ? sh.r * u * 2.4 : sh.r * u * 2.1;
+      this.stamp(ctx, SHOT_KEY[sh.kind], lerp(sh.px, sh.x, alpha) * u, lerp(sh.py, sh.y, alpha) * u, half, this.paintShot);
+    }
+  }
+
+  private picks(ctx: Ctx, s: GameState, alpha: number, now: number): void {
+    const u = this.unit;
+    const sway = this.reducedMotion ? 0 : 1;
+    for (const p of s.picks) {
+      if (!p.on) continue;
+      const x = lerp(p.px, p.x, alpha) * u;
+      const y = lerp(p.py, p.y, alpha) * u;
+      if (p.kind === 'drop') { this.pR = u * 0.19; this.stamp(ctx, 'drop', x, y, u * 0.4, this.paintDrop); }
+      else { this.pGift = p.kind; this.pR = u * 0.36; this.stamp(ctx, p.kind, x, y, u * 0.5, this.paintGift, 1, 1, sway * Math.sin(now / 240 + p.x) * 0.16); }
+    }
+  }
+
+  private hazards(ctx: Ctx, s: GameState, alpha: number): void {
+    const u = this.unit;
+    for (const h of s.hazards) {
+      if (!h.on) continue;
+      const x = lerp(h.px, h.x, alpha) * u;
+      const y = lerp(h.py, h.y, alpha) * u;
+      if (h.kind === 'meteor') {
+        // a shooting star's tail
+        ctx.strokeStyle = this.pal.hazard.bolt.face; ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.5; ctx.lineWidth = u * 0.24; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - u * 1.3); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      // (drawn a little larger than what bumps: a near miss is a miss)
+      this.pHaz = h.kind; this.pR = h.r * u * 1.15;
+      this.stamp(ctx, h.kind, x, y, h.r * u * (h.kind === 'bolt' ? 2.2 : 2), this.paintHazard, 1, 1, h.kind === 'snow' || h.kind === 'flake' ? (this.reducedMotion ? 0 : h.t * 0.04) : 0);
+    }
+  }
+
+  private ship(ctx: Ctx, s: GameState, rx: number, ry: number, now: number): void {
+    const u = this.unit;
+    const { pal } = this;
+    const r = s.rocket;
+    const still = this.reducedMotion;
+    let x = rx * u;
+    let y = ry * u;
+    const since = Math.max(0, (now - this.endAt) / 1000);
+    const lost = s.status === 'lost';
+    if (s.status === 'won') y -= since * since * u * 9;
+    else if (lost) { y += Math.min(since, 4) * u * 0.9; if (!still) x += Math.sin(since * 2.2) * u * 0.3; }
+    if (lost) this.stamp(ctx, 'chute', x, y - u * 0.3, u * 1.4, this.paintChute);
+    else {
+      // the engine's flame
+      const k = still ? 1 : 0.85 + 0.25 * Math.sin(now / 45);
+      const len = u * (s.status === 'won' ? 0.9 : 0.42) * k;
+      ctx.fillStyle = pal.flame; ctx.beginPath(); ctx.moveTo(x - u * 0.14, y + u * 0.5); ctx.lineTo(x, y + u * 0.5 + len); ctx.lineTo(x + u * 0.14, y + u * 0.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = pal.flameHot; ctx.beginPath(); ctx.moveTo(x - u * 0.07, y + u * 0.5); ctx.lineTo(x, y + u * 0.5 + len * 0.6); ctx.lineTo(x + u * 0.07, y + u * 0.5); ctx.closePath(); ctx.fill();
+    }
+    // just bumped: it shows through for a moment (a steady see-through when motion is reduced, never a flicker)
+    if (r.safe > 0 && !lost) ctx.globalAlpha = still ? 0.55 : 0.5 + 0.3 * Math.sin(now / 70);
+    const lean = lost ? 0 : clamp((r.x - r.px) * 1.6, -0.22, 0.22);
+    this.stamp(ctx, this.rocketKey, x, y, u * 1.0, this.paintRocket, 1, 1, lean);
+    ctx.globalAlpha = 1;
+    if (r.bubbles > 1 && s.status === 'playing') {
+      // the shield bubble round it (the last one is the hull itself: no ring)
+      ctx.strokeStyle = pal.beam.bubble.face; ctx.lineWidth = u * 0.05; ctx.globalAlpha = 0.7;
+      ctx.beginPath(); ctx.arc(x, y - u * 0.04, u * 0.74, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = pal.white; ctx.beginPath(); ctx.arc(x, y - u * 0.04, u * 0.64, Math.PI * 1.15, Math.PI * 1.45); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    if (s.power.magnet > 0 && s.status === 'playing') {
+      ctx.strokeStyle = pal.gift.magnet; ctx.lineWidth = u * 0.04; ctx.globalAlpha = 0.5;
+      ctx.beginPath(); ctx.arc(x, y, u * (0.95 + (still ? 0 : 0.08 * Math.sin(now / 160))), 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+

@@ -482,6 +482,68 @@ const SCENES: Record<string, ReactNode> = {
       <path d="M246 115 l3.9 8 8.8 1.2 -6.4 6.2 1.6 8.8 -7.9 -4.2 -7.9 4.2 1.6 -8.8 -6.4 -6.2 8.8 -1.2Z" className="fill-gold-500" />
     </>
   ),
+  // Bright Sparks (D-196): on the left a question card, a little tilted, with a spark above it; on the right three
+  // answer bars, the middle one green with its tick
+  istetii: (
+    <>
+      <Dots className="fill-purple-300/40 dark:fill-night-600" />
+      <g transform="rotate(-8 54 92)">
+        <rect x="18" y="50" width="72" height="94" rx="12" className="fill-blue-600 dark:fill-night-500" />
+        <rect x="18" y="44" width="72" height="94" rx="12" className="fill-blue-500 dark:fill-night-400" />
+        <rect x="25" y="51" width="58" height="80" rx="7" className="fill-white dark:fill-night-100" />
+        <path d="M43 80 a11 11 0 1 1 17 9.5 q-6 4 -6 11" fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-blue-500 dark:stroke-night-500" />
+        <circle cx="54" cy="116" r="5" className="fill-blue-500 dark:fill-night-500" />
+      </g>
+      <path d="M30 14 l3.6 8.4 8.4 3.6 -8.4 3.6 -3.6 8.4 -3.6 -8.4 -8.4 -3.6 8.4 -3.6Z" className="fill-gold-500" />
+      <g>
+        <rect x="210" y="40" width="80" height="26" rx="9" className="fill-purple-300 dark:fill-night-500" />
+        <rect x="210" y="36" width="80" height="26" rx="9" className="fill-white dark:fill-night-100" />
+        <circle cx="225" cy="49" r="6" className="fill-purple-300 dark:fill-night-400" />
+        <rect x="237" y="45" width="40" height="8" rx="4" className="fill-purple-300/70 dark:fill-night-400" />
+        <rect x="210" y="76" width="80" height="26" rx="9" className="fill-green-700" />
+        <rect x="210" y="72" width="80" height="26" rx="9" className="fill-green-500" />
+        <path d="M219 85 l5 5 9 -10" fill="none" stroke="#fff" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="241" y="81" width="36" height="8" rx="4" className="fill-white/90" />
+        <rect x="210" y="112" width="80" height="26" rx="9" className="fill-purple-300 dark:fill-night-500" />
+        <rect x="210" y="108" width="80" height="26" rx="9" className="fill-white dark:fill-night-100" />
+        <circle cx="225" cy="121" r="6" className="fill-purple-300 dark:fill-night-400" />
+        <rect x="237" y="117" width="28" height="8" rx="4" className="fill-purple-300/70 dark:fill-night-400" />
+      </g>
+      <path d="M276 144 l2.8 6.6 6.6 2.8 -6.6 2.8 -2.8 6.6 -2.8 -6.6 -6.6 -2.8 6.6 -2.8Z" className="fill-gold-500" />
+      <circle cx="252" cy="20" r="4" className="fill-gold-500" />
+    </>
+  ),
+  // Sky Guardians (D-200): on the right two sulky clouds and one already cheered up, a hailstone under them; on the left
+  // the little rocket with its sunbeams on their way up
+  paznicii: (
+    <>
+      <Dots className="fill-blue-300/40 dark:fill-night-600" />
+      {[[218, 46, 1], [268, 84, 0.8]].map(([x, y, k]) => (
+        <g key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(${k})`}>
+          <path d="M-26 20a14 14 0 0 1 4-27 20 20 0 0 1 38-4 15 15 0 0 1 8 31Z" className="fill-night-600 dark:fill-night-950" transform="translate(0 5)" />
+          <path d="M-26 20a14 14 0 0 1 4-27 20 20 0 0 1 38-4 15 15 0 0 1 8 31Z" className="fill-night-200 dark:fill-night-400" />
+          <circle cx="-8" cy="2" r="3.4" className="fill-night-900" />
+          <circle cx="8" cy="2" r="3.4" className="fill-night-900" />
+          <path d="M-14-5-4-1M14-5 4-1M-6 13q6-5 12 0" fill="none" strokeWidth="2.6" strokeLinecap="round" className="stroke-night-900" />
+        </g>
+      ))}
+      <g transform="translate(262 30) scale(0.62)">
+        <path d="M-26 20a14 14 0 0 1 4-27 20 20 0 0 1 38-4 15 15 0 0 1 8 31Z" className="fill-blue-300 dark:fill-night-600" transform="translate(0 5)" />
+        <path d="M-26 20a14 14 0 0 1 4-27 20 20 0 0 1 38-4 15 15 0 0 1 8 31Z" className="fill-white dark:fill-night-100" />
+        <path d="M-12 2q4-5 8 0M4 2q4-5 8 0" fill="none" strokeWidth="2.6" strokeLinecap="round" className="stroke-night-900" />
+        <path d="M-6 8a6 6 0 0 0 12 0Z" className="fill-night-900" />
+      </g>
+      <circle cx="226" cy="98" r="8" className="fill-night-900/70" />
+      <circle cx="226" cy="98" r="6" className="fill-blue-300" />
+      {[56, 80, 104].map((y) => <rect key={y} x="49" y={y} width="7" height="16" rx="3.5" className="fill-gold-500" />)}
+      <path d="M34 150 22 164 38 160ZM71 150l12 14-16-4Z" className="fill-orange-500" />
+      <path d="M52.5 168 45 160h15Z" className="fill-orange-500" />
+      <path d="M38 162V144c0-10 7-18 14.5-23C60 126 67 134 67 144v18Z" className="fill-gold-600" />
+      <path d="M38 158V144c0-10 7-18 14.5-23C60 126 67 134 67 144v14Z" className="fill-gold-500" />
+      <circle cx="52.5" cy="143" r="8" className="fill-orange-500" />
+      <circle cx="52.5" cy="143" r="5.5" className="fill-blue-300" />
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

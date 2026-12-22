@@ -26,6 +26,8 @@ import { STACK_LEVEL_COUNT } from './stack/count';
 import { BUBBLES_LEVEL_COUNT } from './bubbles/count';
 import { CARE_LEVEL_COUNT } from './care/count';
 import { TIDY_LEVEL_COUNT } from './tidy/count';
+import { QUIZ_LEVEL_COUNT } from './quiz/count';
+import { GUARDIANS_LEVEL_COUNT } from './guardians/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -397,6 +399,38 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'camara', host: { who: 'ilinca', pose: 'point' }, tint: 'bg-orange-50 dark:bg-night-800' },
     seoDescription: 'seo.tidyDescription',
     load: () => import('./tidy').then((m) => m.tidyModule),
+  },
+  {
+    // Bright Sparks (D-196): a quiz for children who read. Rounds of seven questions, four answers, two helps, no clock; levels only
+    id: 'istetii',
+    slug: 'istetii',
+    title: { ro: 'Isteții', en: 'Bright Sparks' },
+    tagline: {
+      ro: 'Runde de câte șapte întrebări despre animale, plante, numere, cuvinte și lumea din jur. Fără ceas, cu două ajutoare și cu o explicație scurtă după fiecare răspuns.',
+      en: 'Rounds of seven questions about animals, plants, numbers, words and the world around us. No clock, two helps, and a short explanation after every answer.',
+    },
+    keywords: ['isteti', 'istetii', 'bright sparks', 'quiz', 'trivia', 'intrebari', 'questions', 'raspunsuri', 'answers', 'cultura generala', 'general knowledge', 'concurs', 'stiati ca', 'facts', 'natura', 'nature', 'animale', 'animals', 'plante', 'plants', 'matematica', 'maths', 'adunare', 'citire', 'reading', 'cuvinte', 'words', 'scoala', 'school', 'runde', 'rounds', 'ilinca'],
+    levelCount: QUIZ_LEVEL_COUNT,
+    facets: { ages: ['7-10'], domains: ['nature', 'math', 'reading'], modes: ['levels'] },
+    landing: { scene: 'istetii', host: { who: 'ilinca', pose: 'think' }, tint: 'bg-purple-50 dark:bg-night-800' },
+    seoDescription: 'seo.quizDescription',
+    load: () => import('./quiz').then((m) => m.quizModule),
+  },
+  {
+    // Sky Guardians (D-200): a rocket under waves of sulky clouds, tickled with sunbeams; 96 stages in twelve skies, a camp with a hangar, and an endless sky
+    id: 'paznicii',
+    slug: 'paznicii',
+    title: { ro: 'Paznicii Cerului', en: 'Sky Guardians' },
+    tagline: {
+      ro: 'Norii Bosumflați au ascuns soarele. Zboară cu racheta lui Sori, gâdilă-i cu raze până zâmbesc și ferește-te de ce scapă ei din brațe.',
+      en: 'The Sulky Clouds have hidden the sun. Fly Sori’s rocket, tickle them with sunbeams until they smile, and keep clear of what they drop.',
+    },
+    keywords: ['paznicii', 'paznicii cerului', 'cer', 'sky', 'guardians', 'sky guardians', 'racheta', 'rocket', 'nori', 'nor', 'cloud', 'clouds', 'raze', 'sunbeam', 'soare', 'sun', 'sori', 'valuri', 'waves', 'hangar', 'stropi', 'raindrops', 'arcade', 'spatiu', 'space', 'invaders'],
+    levelCount: GUARDIANS_LEVEL_COUNT,
+    facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'paznicii', host: { who: 'sori', pose: 'point' }, tint: 'bg-blue-50 dark:bg-night-800' },
+    seoDescription: 'seo.guardiansDescription',
+    load: () => import('./guardians').then((m) => m.guardiansModule),
   },
 ];
 

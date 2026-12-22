@@ -71,6 +71,8 @@ const GAME_PAGES = [
   { slug: 'bulele', title: 'Bulele', seo: 'bubblesDescription' },
   { slug: 'baia', title: 'Baia', seo: 'careDescription' },
   { slug: 'camara', title: 'Cămara', seo: 'tidyDescription' },
+  { slug: 'istetii', title: 'Isteții', seo: 'quizDescription' },
+  { slug: 'paznicii', title: 'Paznicii Cerului', seo: 'guardiansDescription' },
 ];
 
 /** @type {{ path: string, title: string, description: string, index: boolean, ld?: object[], body?: string }[]} */

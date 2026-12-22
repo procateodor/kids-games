@@ -1,0 +1,146 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { Bleed } from '../../kit/run';
+import { botMove } from '../engine/bot';
+import { configForEndless, configFromLevel } from '../engine/config';
+import { PILOT_IDS, ROCKET_IDS } from '../engine/data';
+import { FIELD, createGame, tick } from '../engine/game';
+import { LEVELS } from '../engine/levels';
+import { LOOKS, type PaintId } from '../looks';
+import { CLOUD_LOOK, drawBoss, drawCloud, drawGift, drawHazard, drawRocket } from './art';
+import { drawBackdrop } from './backdrop';
+import { readPalette } from './palette';
+import { GuardiansRenderer } from './renderer';
+
+/** A 2D context that does nothing but note its calls (jsdom has no 2D canvas). */
+function fakeContext() {
+  const calls: Array<[string, number[]]> = [];
+  const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+    get: (t, k) => (k in t ? t[k] : (...a: number[]) => { calls.push([String(k), a]); }),
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };
+}
+function fakeCanvas() {
+  const f = fakeContext();
+  const canvas = { width: 0, height: 0, getContext: () => f.ctx } as unknown as HTMLCanvasElement;
+  return { canvas, calls: f.calls };
+}
+const BLEED: Bleed = { top: 92, right: 0, bottom: 104, left: 0 };
+const make = () => { const f = fakeCanvas(); return { r: new GuardiansRenderer(f.canvas, readPalette(document.body)), ...f }; };
+
+/** Whether the small pictures (the second canvases a browser gives) have a context: the tests run both ways. */
+let sprites = false;
+beforeAll(() => {
+  const spare = fakeContext();
+  HTMLCanvasElement.prototype.getContext = (() => (sprites ? spare.ctx : null)) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+});
+
+describe('Sky Guardians’ picture', () => {
+  it('fits the whole field in the box at any shape, and maps a pointer across it', () => {
+    for (const [w, h] of [[390, 560], [1280, 680], [600, 320], [320, 500], [844, 300]] as const) {
+      const { r } = make();
+      r.resize(w, h, 2, BLEED);
+      expect(r.unit * FIELD.w).toBeLessThanOrEqual(w + 0.01);
+      expect(r.unit * FIELD.h).toBeLessThanOrEqual(h + 0.01);
+      expect(r.fieldX(w / 2)).toBeCloseTo(FIELD.w / 2);
+      expect(r.fieldX(w / 2 + r.unit)).toBeCloseTo(FIELD.w / 2 + 1);
+      expect(r.fieldY(h / 2)).toBeCloseTo(FIELD.h / 2);
+    }
+  });
+
+  it('keeps the field clear of a key in the lower right corner where the field would reach under it', () => {
+    // a phone held upright: the field is as wide as the box, so it ends above the key
+    const { r } = make();
+    r.resize(390, 680, 2, BLEED);
+    const free = r.unit;
+    r.setKeyRoom(88, 88);
+    expect(r.unit).toBeLessThan(free);
+    expect(r.fieldY(680 - 88)).toBeCloseTo(FIELD.h);
+    expect(r.fieldX(195)).toBeCloseTo(FIELD.w / 2);
+    // held sideways the key stands beside the field: nothing changes
+    const wide = make();
+    wide.r.resize(844, 300, 2, BLEED);
+    const before = wide.r.unit;
+    wide.r.setKeyRoom(88, 88);
+    expect(wide.r.unit).toBe(before);
+    expect(wide.r.fieldY(150)).toBeCloseTo(FIELD.h / 2);
+    // and with no key the room is given back
+    r.setKeyRoom(0, 0);
+    expect(r.unit).toBe(free);
+  });
+
+  it('lays the field out by the box alone, whatever the margin, and paints the sky to the screen’s edges', () => {
+    const a = make(); a.r.resize(390, 560, 2);
+    const b = make(); b.r.resize(390, 560, 2, BLEED);
+    expect(b.r.unit).toBe(a.r.unit);
+    expect(b.r.fieldX(100)).toBe(a.r.fieldX(100));
+    expect([b.canvas.width, b.canvas.height]).toEqual([780, (560 + 92 + 104) * 2]);
+    b.r.draw(createGame(configFromLevel(LEVELS[0]!)), 1, 16);
+    expect(b.calls.find(([k]) => k === 'setTransform')![1]).toEqual([2, 0, 0, 2, 0, 92 * 2]);
+    // the sky's upper band starts above the box, at the screen's own top
+    expect(b.calls.some(([k, v]) => k === 'fillRect' && v[1] === -92)).toBe(true);
+  });
+
+  it('draws whole runs in several skies, with and without motion, stamped from small pictures or drawn directly', () => {
+    const runs = [
+      { level: 0, still: false, small: true, paint: 'sun', w: 390 },
+      { level: 15, still: true, small: false, paint: 'meadow', w: 1280 },
+      { level: 47, still: false, small: false, paint: 'night', w: 844 },
+      { level: 95, still: false, small: true, paint: 'rainbow', w: 600 },
+      { level: -1, still: true, small: true, paint: 'berry', w: 390 },
+    ] as const;
+    runs.forEach((run, n) => {
+      sprites = run.small;
+      const { r, calls } = make();
+      r.reducedMotion = run.still;
+      r.setLook(run.paint as PaintId);
+      r.setCrew(ROCKET_IDS[n % 4]!, PILOT_IDS[n % 4]!);
+      r.resize(run.w, 700, 1, BLEED);
+      const s = createGame(run.level < 0 ? configForEndless('turbo', 7) : configFromLevel(LEVELS[run.level]!));
+      r.reset();
+      let now = 0;
+      for (let i = 0; i < 60 * 70 && s.status === 'playing'; i++) {
+        botMove(s);
+        const ev = tick(s);
+        now += 1000 / 60;
+        if (ev.length) r.onEvents(ev, now);
+        if (i % 9 === 0) r.draw(s, 0.5, now);
+      }
+      for (let k = 1; k < 40; k++) r.draw(s, 1, now + k * 50);
+      expect(calls.length).toBeGreaterThan(1500);
+      // stamped where the browser gives a second canvas, drawn directly where it does not
+      expect(calls.some(([k]) => k === 'drawImage')).toBe(run.small);
+    });
+    sprites = false;
+  }, 60_000);
+
+  it('takes a new palette and a new size in the middle of a run', () => {
+    sprites = true;
+    const { r, calls } = make();
+    r.resize(390, 560, 1);
+    const s = createGame(configFromLevel(LEVELS[8]!));
+    for (let i = 0; i < 400; i++) { botMove(s); r.onEvents(tick(s), i * 16); }
+    r.draw(s, 1, 6400);
+    r.setPalette(readPalette(document.body), 'Nunito');
+    r.resize(1280, 680, 2, BLEED);
+    const before = calls.length;
+    r.draw(s, 1, 6420);
+    expect(calls.length).toBeGreaterThan(before);
+    sprites = false;
+  });
+
+  it('draws every cloud, big cloud, rocket, gift, falling thing and sky by itself', () => {
+    const { ctx, calls } = fakeContext();
+    const pal = readPalette(document.body);
+    for (const k of Object.keys(CLOUD_LOOK) as Array<keyof typeof CLOUD_LOOK>) for (const m of [0, 1, 2, 3] as const) drawCloud(ctx, k, 20, m, pal);
+    expect(Object.keys(CLOUD_LOOK).length).toBeGreaterThanOrEqual(18);
+    for (let i = 0; i < 12; i++) for (const m of [0, 1, 2, 3] as const) drawBoss(ctx, i, 40, m, pal);
+    for (const id of ROCKET_IDS) for (const l of LOOKS) for (const p of PILOT_IDS) drawRocket(ctx, id, pal.paint[l.id as PaintId], p, 48, pal);
+    for (const g of ['sun', 'spark', 'bubble', 'firefly', 'ribbon', 'shield', 'magnet', 'slow', 'double'] as const) drawGift(ctx, g, 16, pal, 'sans-serif');
+    for (const h of ['hail', 'snow', 'bolt', 'meteor', 'flake', 'pebble'] as const) drawHazard(ctx, h, 10, pal);
+    for (let sky = 0; sky < 12; sky++) drawBackdrop(ctx, sky, pal, { l: 0, t: -40, r: 390, b: 700 }, 30, sky * 3.3, 0.4);
+    expect(calls.length).toBeGreaterThan(5000);
+    // flat shapes only: no gradients, no blur, no pictures from files
+    expect(calls.some(([k]) => /Gradient|createPattern/.test(k))).toBe(false);
+  });
+});

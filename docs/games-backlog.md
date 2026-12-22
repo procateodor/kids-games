@@ -120,7 +120,7 @@ are those games.
 | Bulele (Bubbles) | `games/bubbles` | Puzzle, aiming | 24 ponds | 3 difficulties | Done | Done | Yes upright; bubbles 22 px sideways | Yes | Yes | Path traced once per aim; pooled sparks | 101 tests; builder's and lead's browser checks pass; games' end-to-end run passes | Testing |
 | Baia (Bath Time) | `games/care` | Care, ages 3–6 | 64 baths in 8 units | None (levels only, D-193) | Done | Done | Yes (tray keys about 87 px) | Yes | Yes | Draws on change and while rubbing | 68 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 rounds in 8 units | None (levels only, D-193) | Done | Done | Yes (places ≥ 64 px) | Yes | Yes | Draws on change and while things move | 123 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds planned | None (levels only) | — | — | — | — | — | — | — | Planned |
+| Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds in 12 units | None (levels only, D-193) | Done | Done | Yes (answers 64 px tall, full width on a phone) | Yes | Yes | No game loop: the page changes only on an answer | 81 tests; every question read by the lead; builder's and lead's browser checks pass; full gate pending | Testing |
 | Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
 | Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches planned | None (levels only) | — | — | — | — | — | — | — | Planned |
 | Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 stages planned | Planned | — | — | — | — | — | — | — | Planned |
@@ -283,3 +283,31 @@ stay as they are.
   (about two minutes for the bot). Ordering small to big exists as sorting into containers that stand in order,
   not as lining things up. Generated units' titles are long and cut in the bar on a phone held sideways.
 
+
+## Isteții (Bright Sparks) — D-196
+
+- **Category**: quiz, ages 7–10 (the child reads the questions). **Folder**: `apps/web/src/games/quiz`. **Id**: `istetii`.
+- **References**: quiz shows and trivia apps in general; the form only (four answers, two helps). No names, looks,
+  sounds or questions taken from any of them.
+- **Core mechanics**: seven questions a round (ten in a unit's last), four answers, no clock; a streak multiplier to
+  ×5; two helps a round (remove two wrong answers; a friend's opinion, right four times in five and said so); one
+  sentence of explanation after each answer; the missed ones again before the result.
+- **Learning path**: 96 rounds in 12 units: numbers to 10, animals, shapes and patterns, plants and seasons, adding
+  and taking away, the body and the senses, words and letters, weather and water, time and measures, the sky and the
+  Earth, multiplying and sharing, the big mix. Won with 5 of 7 (7 of 10); not gentle. The bot three-stars all 96 in
+  both languages; a player who errs one time in three finishes every round, won or not.
+- **Infinite mode**: none, by design (D-193).
+- **Questions**: 26 makers that work the answer out, and 402 hand-written facts per language (same ids in both).
+  The lead read every line of both banks and of the word lists on 2026-12-22 and changed four things: a river
+  question whose wording echoed a wrong answer, two grammar slips, and opposites that could offer a near miss
+  („noapte” against „lumină”, „jos” against „înalt”).
+- **Controls**: tap or click; 1–4 or A–D, 5 and 6 for the helps, arrows and Enter; a controller.
+- **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium; the builder also drove it at
+  320×568, 568×320, 667×375 and 768×1024, in English and in the dark theme.
+- **QA**: 81 tests (round, makers, bank shape, levels, pictures, the board); real taps and keys by the builder's
+  scripts.
+- **Known issues**: at 320×568 upright the fourth answer and the helps sit below the fold (the board scrolls, with a
+  fade as the cue); at 568×320 the explanation needs a short scroll. The memory of the round before lives in the tab,
+  so after a reload a round may repeat questions from the one before. First-letter questions rely on the child naming
+  the drawing as meant. Seasons and day length are told for the temperate zone, as taught in Romania. Not tried with
+  a real screen reader or a real controller.
