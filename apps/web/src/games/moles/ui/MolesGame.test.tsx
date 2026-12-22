@@ -1,0 +1,189 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MOLES_GAME_ID, MOLES_LAYOUT, MOLES_LEVELS, molesModule } from '../index';
+import { MOLES_LEVEL_COUNT } from '../count';
+import { STRINGS } from '../strings';
+import { MolesGame } from './MolesGame';
+
+// jsdom has no 2D canvas: the garden stays blank and the rest of the game still works
+beforeAll(() => {
+  HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+});
+afterEach(() => { vi.useRealTimers(); });
+
+describe('MolesGame', () => {
+  test('shows the round, its goal and star rules before the start; counts down; pauses and resumes', () => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    const onExit = vi.fn();
+    render(<MolesGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
+    expect(screen.getByRole('dialog', { name: 'Prima cârtiță' })).toBeInTheDocument();
+    expect(screen.getByText('Gâdilă 6 cârtițe.')).toBeInTheDocument();
+    expect(screen.getByText('Ai 40 de secunde.')).toBeInTheDocument();
+    expect(screen.getByText('Fă 140 de puncte')).toBeInTheDocument();
+    expect(screen.getByText('Pierde cel mult un morcov')).toBeInTheDocument();
+    // no friends come to the first rounds, so their rule is not said yet
+    expect(screen.queryByText(/Pe prieteni nu-i atinge:/)).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Grădina: 4 vizuini, 2 pe 2. Nimic afară. 5 morcovi. Scor 0.' })).toBeInTheDocument();
+    const start = screen.getByRole('button', { name: 'Start' });
+    expect(start).toHaveFocus();
+    fireEvent.click(start);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(3000); });
+    // Space is a tap on the burrow under the cursor here, so it does not pause; Escape does
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'q' });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('dialog', { name: 'Pauză' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Grădina, în pauză: 4 vizuini/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuă' })).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'p' });
+    fireEvent.click(screen.getByRole('button', { name: 'Ieși' }));
+    expect(onExit).toHaveBeenCalled();
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  test('a round with friends says their rule and counts them among the mistakes; a boss is named', () => {
+    render(<MolesGame mode="adventure" levelId="u2-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByRole('dialog', { name: 'The Garden Party' })).toBeInTheDocument();
+    expect(screen.getByText('Tickle 30 moles.')).toBeInTheDocument();
+    expect(screen.getByText('Do not tap the friends: at the third one tapped, the round stops.')).toBeInTheDocument();
+    expect(screen.getByText('One mistake at most (a carrot taken or a friend tapped)')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'The garden: 9 burrows, 3 by 3. Nothing out. 5 carrots. Score 0.' })).toBeInTheDocument();
+  });
+
+  test('says each goal in its own words', () => {
+    const { unmount } = render(<MolesGame mode="adventure" levelId="u1-4" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByText('Keep at least 3 carrots to the end.')).toBeInTheDocument();
+    unmount();
+    render(<MolesGame mode="adventure" levelId="u2-7" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByText('Gâdilă 6 cârtițe de aur.')).toBeInTheDocument();
+    expect(screen.getByText('Cel mult o greșeală (morcov luat sau prieten atins)')).toBeInTheDocument();
+  });
+
+  test('endless shows the difficulty and the best score; the looks open with stars', () => {
+    render(<MolesGame mode="endless" difficulty="turbo" bestScore={420} locale="en" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByRole('dialog', { name: 'Endless · Turbo' })).toBeInTheDocument();
+    expect(screen.getAllByText('Best: 420').length).toBeGreaterThan(0);
+    expect(screen.getByText('Twelve burrows, quick moles and only four carrots.')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'The garden: 12 burrows, 4 by 3. Nothing out. 4 carrots. Score 0.' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'What the moles wear' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Just as They Are' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Straw Hat. Opens at 12 stars won in this game.' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('radio', { name: 'Sunglasses. Opens at 54 stars won in this game.' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('with no hearts left, the pause menu’s restart asks for hearts instead', () => {
+    vi.useFakeTimers();
+    const onOutOfHearts = vi.fn();
+    render(<MolesGame mode="adventure" levelId="u1-1" locale="ro" hearts={0} onOutOfHearts={onOutOfHearts} onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'De la capăt' }));
+    expect(onOutOfHearts).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a round played with the keyboard', () => {
+  /** Plays u1-1 to its end: whenever a mole is announced at a burrow, `press` is given the burrow's number. */
+  function playRound(press: (burrow: number) => void) {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    render(<MolesGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={onFinish} hearts={4} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    const said = new Set<string>();
+    for (let i = 0; i < 520 && onFinish.mock.calls.length === 0; i++) {
+      act(() => { vi.advanceTimersByTime(100); });
+      const words = document.querySelector('[aria-live]')?.textContent ?? '';
+      if (words) said.add(words);
+      const at = /^Mole at burrow (\d)$/.exec(words);
+      if (at) press(Number(at[1]));
+    }
+    // the result panel comes a moment after the last step
+    act(() => { vi.advanceTimersByTime(3000); });
+    return { onFinish, said };
+  }
+
+  test('each burrow’s letter tickles the mole in it: the round is won, and what happened was said', () => {
+    const { onFinish, said } = playRound((n) => fireEvent.keyDown(window, { key: 'qwas'[n - 1]! }));
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    const outcome = onFinish.mock.calls[0]![0];
+    expect(outcome).toMatchObject({ mode: 'adventure', levelId: 'u1-1', won: true });
+    expect(outcome.foodEaten).toBeGreaterThanOrEqual(6);
+    expect(outcome.stars).toBeGreaterThanOrEqual(2);
+    expect([...said].some((w) => /^Mole at burrow [1-4]$/.test(w))).toBe(true);
+    expect(said.has('Goal reached!')).toBe(true);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  test('so do the digits, and the arrows with Space; a key held down taps once', () => {
+    const digits = playRound((n) => fireEvent.keyDown(window, { key: String(n) }));
+    expect(digits.onFinish.mock.calls[0]![0]).toMatchObject({ won: true });
+    cleanup();
+    const arrows = playRound((n) => {
+      for (const key of ['ArrowLeft', 'ArrowUp', ...(n % 2 === 0 ? ['ArrowRight'] : []), ...(n > 2 ? ['ArrowDown'] : []), ' ']) fireEvent.keyDown(window, { key });
+    });
+    expect(arrows.onFinish.mock.calls[0]![0]).toMatchObject({ won: true });
+    cleanup();
+    // a key that only repeats (held down since before the mole came) tickles nothing: the carrots go
+    const held = playRound((n) => fireEvent.keyDown(window, { key: 'qwas'[n - 1]!, repeat: true }));
+    expect(held.onFinish.mock.calls[0]![0]).toMatchObject({ won: false, stars: 0, cause: 'carrots' });
+    expect(held.said.has('A carrot taken! Only one left.')).toBe(true);
+    expect(screen.getByText('The moles took the carrots')).toBeInTheDocument();
+  });
+});
+
+describe('the Moles’ words', () => {
+  test('say what is out of which burrow, in both languages', () => {
+    expect(STRINGS.ro.upAt('mole', 3)).toBe('Cârtiță la vizuina 3');
+    expect(STRINGS.en.upAt('mole', 3)).toBe('Mole at burrow 3');
+    expect(STRINGS.ro.upAt('friend', 5)).toBe('Prieten la vizuina 5: nu atinge');
+    expect(STRINGS.en.upAt('friend', 5)).toBe('Friend at burrow 5: do not tap');
+    expect(STRINGS.en.upAt('scare', 12)).toBe('Gift: the scarecrow at burrow 12');
+    const p = { cols: 3, rows: 3, up: [{ kind: 'gold', n: 2 }, { kind: 'friend', n: 9 }] as const, carrots: 1, score: 250, paused: false };
+    expect(STRINGS.ro.boardLabel(p)).toBe('Grădina: 9 vizuini, 3 pe 3. Cârtiță de aur la vizuina 2, Prieten la vizuina 9. 1 morcov. Scor 250.');
+    expect(STRINGS.en.boardLabel(p)).toBe('The garden: 9 burrows, 3 by 3. Golden mole at burrow 2, Friend at burrow 9. 1 carrot. Score 250.');
+  });
+
+  test('count in good Romanian and English', () => {
+    expect(STRINGS.ro.goal({ kind: 'count', n: 20 })).toBe('Gâdilă 20 de cârtițe.');
+    expect(STRINGS.ro.goal({ kind: 'score', n: 1200 })).toBe('Fă 1200 de puncte.');
+    expect(STRINGS.en.goal({ kind: 'gold', n: 1 })).toBe('Tickle 1 golden mole.');
+    expect(STRINGS.ro.stolen(1)).toContain('unul singur');
+    expect(STRINGS.en.stolen(3)).toBe('A carrot taken! 3 left.');
+    expect(STRINGS.ro.starMistakes(0, false)).toBe('Nu pierde niciun morcov');
+    expect(STRINGS.en.starMistakes(2, true)).toBe('2 mistakes at most (carrots taken or friends tapped)');
+    expect(STRINGS.en.starMistakes(2, false)).toBe('Lose 2 carrots at most');
+    expect(STRINGS.ro.friendsRule(3)).toContain('al treilea');
+    expect(STRINGS.en.friendsRule(7)).toContain('7th');
+    expect(STRINGS.ro.oops(1, 3)).toBe('Prieteni atinși din greșeală: 1 din 3');
+    expect(STRINGS.en.oopsSaid(1)).toContain('One more');
+    expect(STRINGS.ro.looks.locked(12)).toBe('Se deschide la 12 stele câștigate în joc.');
+    for (const loc of ['ro', 'en'] as const) {
+      const t = STRINGS[loc];
+      for (const cause of ['carrots', 'friends', 'time'] as const) expect(t.lost[cause].title.length * t.lost[cause].hint.length).toBeGreaterThan(0);
+      for (const b of ['slow', 'double', 'chance', 'shield'] as const) expect(t.boost[b].about.length).toBeGreaterThan(0);
+      expect(t.combo(3)).toBe('Combo x3');
+      expect(t.wave(2)).toMatch(/2$/);
+    }
+  });
+});
+
+describe('the Moles for the registry', () => {
+  test('lists 24 rounds in three units, each with its goal in both languages', () => {
+    expect(MOLES_GAME_ID).toBe('cartitele');
+    expect(MOLES_LEVELS).toHaveLength(MOLES_LEVEL_COUNT);
+    expect(MOLES_LAYOUT.map((u) => u.levels.length)).toEqual([8, 8, 8]);
+    expect(MOLES_LAYOUT[2]!.levels.at(-1)).toBe('u3-8');
+    expect(MOLES_LEVELS[0]!.goal).toEqual({ ro: 'Gâdilă 6 cârtițe. Ai 40 de secunde.', en: 'Tickle 6 moles. You have 40 seconds.' });
+    expect(MOLES_LEVELS.filter((l) => l.boss).map((l) => l.id)).toEqual(['u1-8', 'u2-8', 'u3-8']);
+    expect(molesModule.units).toHaveLength(3);
+    for (const u of molesModule.units) expect(u.friends).toHaveLength(2);
+    expect(molesModule.endless?.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
+    expect(molesModule.endless?.difficulties[0]!.name).toEqual({ ro: 'Liniștit', en: 'Calm' });
+  });
+});

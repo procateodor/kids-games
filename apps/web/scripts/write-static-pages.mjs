@@ -67,6 +67,8 @@ const GAME_PAGES = [
   { slug: 'cartitele', title: 'Cârtițele', seo: 'molesDescription' },
   { slug: 'culesul', title: 'Culesul', seo: 'catchDescription' },
   { slug: 'livada', title: 'Livada', seo: 'matchDescription' },
+  { slug: 'turnul', title: 'Turnul', seo: 'stackDescription' },
+  { slug: 'bulele', title: 'Bulele', seo: 'bubblesDescription' },
 ];
 
 /** @type {{ path: string, title: string, description: string, index: boolean, ld?: object[], body?: string }[]} */

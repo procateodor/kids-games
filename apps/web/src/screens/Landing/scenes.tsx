@@ -369,6 +369,48 @@ const SCENES: Record<string, ReactNode> = {
       <ellipse cx="253" cy="146" rx="34" ry="7" className="fill-green-500/50 dark:fill-night-600" />
     </>
   ),
+  // the Tower (D-190): on the right four planks stacked, each narrower than the one under it, and a green one
+  // coming down with a star over it; on the left a log and a spare plank on the ground
+  turnul: (
+    <>
+      <Dots className="fill-orange-300/40 dark:fill-night-600" />
+      {[[200, 142, 88], [207, 122, 74], [214, 102, 62], [220, 82, 52]].map(([x, y, w]) => (
+        <g key={y}>
+          <rect x={x} y={(y as number) + 5} width={w} height="14" rx="4.5" className="fill-orange-700" />
+          <rect x={x} y={y} width={w} height="14" rx="4.5" className="fill-orange-500" />
+        </g>
+      ))}
+      <rect x="236" y="45" width="52" height="14" rx="4.5" className="fill-green-700" />
+      <rect x="236" y="40" width="52" height="14" rx="4.5" className="fill-green-500" />
+      <path d="m262 16 3.600 7.200 8 1.200-5.800 5.600 1.400 8-7.200-3.800-7.200 3.800 1.400-8-5.800-5.600 8-1.200z" className="fill-gold-500" />
+      <rect x="12" y="149" width="82" height="14" rx="7" className="fill-orange-700" />
+      <rect x="12" y="144" width="82" height="14" rx="7" className="fill-orange-500" />
+      <circle cx="20" cy="151" r="4.200" className="fill-gold-200" />
+      <circle cx="86" cy="151" r="4.200" className="fill-gold-200" />
+      <rect x="26" y="129" width="56" height="14" rx="4.500" className="fill-gold-600" />
+      <rect x="26" y="124" width="56" height="14" rx="4.500" className="fill-gold-500" />
+    </>
+  ),
+  // Bubbles (D-187): on the right a bunch of soap bubbles; on the left a lily pad with the next bubble and
+  // the dotted way it will go
+  bulele: (
+    <>
+      <Dots className="fill-blue-300/40 dark:fill-night-600" />
+      {[[212, 30, 'fill-red-500', 'fill-red-700'], [244, 30, 'fill-gold-500', 'fill-gold-600'], [276, 30, 'fill-blue-500', 'fill-blue-700'], [228, 58, 'fill-purple-500', 'fill-purple-700'], [260, 58, 'fill-green-500', 'fill-green-700'], [244, 86, 'fill-orange-500', 'fill-orange-700']].map(([x, y, face, edge]) => (
+        <g key={`${x}-${y}`}>
+          <circle cx={x} cy={(y as number) + 4} r="15" className={edge as string} />
+          <circle cx={x} cy={y} r="15" className={face as string} />
+          <circle cx={x} cy={y} r="5" className="fill-white/90" />
+        </g>
+      ))}
+      <path d="M62 112 96 62" fill="none" strokeWidth="5" strokeLinecap="round" strokeDasharray="0.1 11" className="stroke-blue-300 dark:stroke-night-600" />
+      <circle cx="52" cy="130" r="15" className="fill-green-700" />
+      <circle cx="52" cy="126" r="15" className="fill-green-500" />
+      <circle cx="52" cy="126" r="5" className="fill-white/90" />
+      <ellipse cx="52" cy="156" rx="40" ry="10" className="fill-green-700" />
+      <ellipse cx="52" cy="152" rx="40" ry="10" className="fill-green-500" />
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

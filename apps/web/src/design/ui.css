@@ -35,6 +35,8 @@
 @source '../games/moles';
 @source '../games/catch';
 @source '../games/match';
+@source '../games/stack';
+@source '../games/bubbles';
 /* the notices (ui/Toast.tsx, D-151): a card of the library's make */
 @source '../ui/Toast.tsx';
 /* the search palette (ui/commands): its rows' signs */

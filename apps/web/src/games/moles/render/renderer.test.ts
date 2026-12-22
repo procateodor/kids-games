@@ -1,0 +1,214 @@
+import { describe, expect, it } from 'vitest';
+import type { Bleed } from '../../kit/run';
+import { SHARP, botMove } from '../engine/bot';
+import { configForEndless, configFromLevel } from '../engine/config';
+import { applyBoosts, createGame, moveCursor, tapAt, tick } from '../engine/game';
+import { LEVELS, levelById } from '../engine/levels';
+import type { GameState } from '../engine/types';
+import { LOOKS, type LookId } from '../looks';
+import { readPalette } from './palette';
+import { MolesRenderer } from './renderer';
+
+/** A canvas whose 2D context does nothing but note its calls (jsdom has no 2D canvas). */
+function fakeCanvas() {
+  const calls: Array<[string, number[]]> = [];
+  const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+    get: (t, k) => (k in t ? t[k] : (...a: number[]) => { calls.push([String(k), a]); }),
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+  const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
+  return { canvas, calls };
+}
+const BLEED: Bleed = { top: 92, right: 0, bottom: 104, left: 0 };
+const make = () => { const f = fakeCanvas(); return { r: new MolesRenderer(f.canvas, readPalette(document.body)), ...f }; };
+/** The boxes a garden must fit: a phone, a phone on its side, a tablet, a desktop, a big screen, a narrow old phone. */
+const BOXES = [[390, 600], [844, 300], [768, 900], [1280, 690], [1920, 980], [320, 480]] as const;
+const GRIDS = [[2, 2], [3, 2], [3, 3], [4, 3]] as const;
+
+describe('the garden’s picture', () => {
+  it('fits every garden in every box, each burrow’s cell at least a finger wide', () => {
+    for (const [w, h] of BOXES) {
+      for (const [cols, rows] of GRIDS) {
+        const { r } = make();
+        r.resize(w, h, 2, BLEED);
+        r.setGrid(cols, rows);
+        const n = cols * rows;
+        expect(r.cellW * cols, `${w}x${h} ${cols}x${rows}`).toBeLessThanOrEqual(w + 1e-6);
+        expect(r.cellH * rows, `${w}x${h} ${cols}x${rows}`).toBeLessThan(h);
+        // the cell is what a tap hits: 64 px or more wherever the screen has them to give
+        expect(r.cellW, `${w}x${h} ${cols}x${rows}`).toBeGreaterThanOrEqual(64);
+        expect(r.cellH, `${w}x${h} ${cols}x${rows}`).toBeGreaterThanOrEqual(64);
+        // a burrow never spills out of its cell, nor out of the box
+        expect(r.rx * 2).toBeLessThanOrEqual(r.cellW);
+        expect(r.holeX(0) - r.rx).toBeGreaterThanOrEqual(0);
+        expect(r.holeX(n - 1) + r.rx).toBeLessThanOrEqual(w + 1e-6);
+        expect(r.holeY(0)).toBeGreaterThan(0);
+        expect(r.holeY(n - 1) + r.rx * 0.5).toBeLessThan(h);
+        // the garden stands in the middle
+        expect((r.holeX(0) + r.holeX(n - 1)) / 2).toBeCloseTo(w / 2);
+      }
+    }
+  });
+
+  it('fills a phone from edge to edge', () => {
+    const { r } = make();
+    r.resize(390, 600, 3, BLEED);
+    r.setGrid(3, 3);
+    expect(r.cellW).toBeCloseTo(130);
+    r.setGrid(4, 3);
+    expect(r.cellW).toBeCloseTo(97.5);
+  });
+
+  it('finds the burrow under a finger: its whole cell, a little past the garden’s edge, and nothing far away', () => {
+    for (const [w, h] of BOXES) {
+      for (const [cols, rows] of GRIDS) {
+        const { r } = make();
+        r.resize(w, h, 1);
+        r.setGrid(cols, rows);
+        for (let i = 0; i < cols * rows; i++) {
+          const x = r.holeX(i);
+          const y = r.holeY(i);
+          expect(r.holeAt(x, y)).toBe(i);
+          // where the mole's head is, and the corners of the cell
+          expect(r.holeAt(x, y - r.rx)).toBe(i);
+          expect(r.holeAt(x - r.cellW * 0.49, y)).toBe(i);
+          expect(r.holeAt(x + r.cellW * 0.49, y)).toBe(i);
+        }
+        const last = cols * rows - 1;
+        expect(r.holeAt(r.holeX(0) - r.cellW * 0.9, r.holeY(0))).toBe(r.cellW * 0.4 <= r.holeX(0) ? 0 : -1);
+        expect(r.holeAt(r.holeX(last) + r.cellW * 0.9, r.holeY(last))).toBe(last);
+        expect(r.holeAt(r.holeX(0) - r.cellW * 1.2, r.holeY(0))).toBe(-1);
+        expect(r.holeAt(r.holeX(last) + r.cellW * 1.2, r.holeY(last))).toBe(-1);
+        expect(r.holeAt(r.holeX(0), r.holeY(0) - r.cellH * 1.6)).toBe(-1);
+        expect(r.holeAt(r.holeX(last), r.holeY(last) + r.cellH * 1.2)).toBe(-1);
+      }
+    }
+  });
+
+  it('lays the garden out by the box alone, whatever the margin, and paints the soil to the screen’s edges', () => {
+    const a = make(); a.r.resize(390, 560, 2);
+    const b = make(); b.r.resize(390, 560, 2, BLEED);
+    for (const r of [a.r, b.r]) r.setGrid(3, 3);
+    expect(b.r.cellW).toBe(a.r.cellW);
+    expect(b.r.holeY(4)).toBe(a.r.holeY(4));
+    expect(b.r.holeAt(100, 300)).toBe(a.r.holeAt(100, 300));
+    expect([b.canvas.width, b.canvas.height]).toEqual([780, (560 + 92 + 104) * 2]);
+    b.r.draw(createGame(configFromLevel(LEVELS[0]!)), 1, 16);
+    expect(b.calls.find(([k]) => k === 'setTransform')![1]).toEqual([2, 0, 0, 2, 0, 92 * 2]);
+    expect(b.calls.some(([k, v]) => k === 'fillRect' && v[0] === 0 && v[1] === -92 && v[2] === 390 && v[3] === 560 + 92 + 104)).toBe(true);
+  });
+
+  it('takes the garden’s size from the run it draws', () => {
+    const { r } = make();
+    r.resize(600, 600, 1);
+    r.reset(createGame(configFromLevel(levelById('u1-1')!)));
+    expect(r.cellW).toBeLessThanOrEqual(300);
+    const two = r.holeX(1) - r.holeX(0);
+    r.draw(createGame(configFromLevel(levelById('u3-1')!)), 1, 16);
+    expect(r.cellW).toBeCloseTo(150);
+    expect(r.holeX(1) - r.holeX(0)).toBeLessThan(two);
+  });
+
+  it('writes no words: only the numbers of the points and, with a keyboard, each burrow’s key', () => {
+    const { r, calls } = make();
+    r.resize(1280, 690, 1);
+    const s = createGame(configFromLevel(levelById('u3-8')!));
+    const text = () => calls.filter(([k]) => k === 'fillText' || k === 'strokeText').map(([, a]) => String(a[0]));
+    let now = 0;
+    const steps = (n: number) => {
+      for (let i = 0; i < n && s.status === 'playing'; i++) {
+        botMove(s);
+        const ev = tick(s);
+        now += 1000 / 60;
+        if (ev.length) r.onEvents(ev, s, now);
+        r.draw(s, 0.5, now);
+      }
+    };
+    steps(60 * 12);
+    expect(text().length).toBeGreaterThan(0);
+    for (const word of text()) expect(word).toMatch(/^\+?\d+$/);
+    calls.length = 0;
+    r.showKeys(true);
+    steps(2);
+    expect(new Set(text().filter((w) => /^[A-Z]$/.test(w)))).toEqual(new Set('QWERASDFZXCV'.split('')));
+    for (const word of text()) expect(word).toMatch(/^(\+?\d+|[A-Z])$/);
+  });
+
+  it('shows the cursor only when asked, and only while the round is on', () => {
+    const count = (s: GameState, on: boolean) => {
+      const { r, calls } = make();
+      r.resize(800, 600, 1);
+      r.showCursor(on);
+      r.draw(s, 1, 16);
+      return calls.length;
+    };
+    const s = createGame(configFromLevel(levelById('u2-1')!));
+    moveCursor(s, 1, 1);
+    expect(count(s, true)).toBeGreaterThan(count(s, false));
+    s.status = 'won';
+    expect(count(s, true)).toBe(count(s, false));
+  });
+
+  it('draws a whole run: every look, every kind of mole, the friends and the gifts, with and without motion', () => {
+    const runs: Array<[LookId, () => GameState, number, number]> = [
+      ['plain', () => createGame(configFromLevel(levelById('u3-8')!)), 1280, 690],
+      ['hat', () => createGame(configFromLevel(levelById('u2-8')!)), 390, 600],
+      ['crown', () => { const s = createGame(configForEndless('turbo', 4)); applyBoosts(s, ['slow', 'double', 'chance', 'shield']); return s; }, 844, 300],
+      ['shades', () => createGame(configFromLevel(levelById('u1-8')!)), 1920, 980],
+    ];
+    expect(runs.map(([look]) => look)).toEqual(LOOKS.map((l) => l.id));
+    for (const still of [false, true]) {
+      for (const [look, start, w, h] of runs) {
+        const { r, calls } = make();
+        r.reducedMotion = still;
+        r.setLook(look);
+        r.showKeys(look !== 'hat');
+        r.showCursor(look === 'crown');
+        r.resize(w, h, 1, BLEED);
+        const s = start();
+        r.reset(s);
+        let now = 0;
+        for (let i = 0; i < 60 * 45 && s.status === 'playing'; i++) {
+          // a player who is good but not perfect: a carrot goes now and then, a friend is tapped, an empty burrow too
+          if (i % 400 < 330) botMove(s, SHARP);
+          if (i % 610 === 0) { const f = s.holes.findIndex((x) => x.kind === 'friend' && x.phase === 'up'); tapAt(s, f >= 0 ? f : 0); }
+          const ev = tick(s);
+          now += 1000 / 60;
+          if (ev.length) r.onEvents(ev, s, now);
+          if (i % 9 === 0) r.draw(s, 0.5, now);
+        }
+        r.draw(s, 1, now + 16);
+        r.draw(s, 1, now + 600);
+        expect(calls.length).toBeGreaterThan(3000);
+        expect(calls.some(([k]) => k === 'clip')).toBe(true);
+        expect(calls.some(([k]) => k === 'ellipse')).toBe(true);
+        // every save has its restore, so no clip or shift outlives its burrow
+        expect(calls.filter(([k]) => k === 'save').length).toBe(calls.filter(([k]) => k === 'restore').length);
+      }
+    }
+  });
+
+  it('draws the end of a round both ways, and starts the next one clean', () => {
+    for (const taps of [true, false]) {
+      const { r, calls } = make();
+      r.resize(1024, 700, 1);
+      const s = createGame(configFromLevel(levelById('u1-1')!));
+      r.reset(s);
+      let now = 0;
+      while (s.status === 'playing') {
+        if (taps) botMove(s);
+        const ev = tick(s);
+        now += 1000 / 60;
+        if (ev.length) r.onEvents(ev, s, now);
+        if (s.step % 9 === 0) r.draw(s, 0.5, now);
+      }
+      expect(s.status).toBe(taps ? 'won' : 'lost');
+      r.draw(s, 1, now + 100);
+      r.setPalette(readPalette(document.body), 'sans-serif');
+      r.reset(createGame(configFromLevel(levelById('u1-2')!)));
+      calls.length = 0;
+      r.draw(createGame(configFromLevel(levelById('u1-2')!)), 1, now + 200);
+      expect(calls.some(([k]) => k === 'fillText')).toBe(false);
+    }
+  });
+});

@@ -50,6 +50,7 @@ export function readPalette(el: Element): Palette {
   const grass = dark ? mixRGB(card, hue.green[700], 0.5) : mixRGB(hue.green[500], WHITE, 0.3);
   const crown = dark ? mixRGB(card, hue.green[700], 0.74) : mixRGB(hue.green[500], hue.green[700], 0.55);
   const wood = mixRGB(hue.orange[700], hue.gold[500], 0.35);
+  const bark = dark ? mixRGB(wood, card, 0.66) : mixRGB(mixRGB(wood, WHITE, 0.5), hue.blue[300], 0.14);
   const wicker = mixRGB(wood, WHITE, 0.12);
   const amber = mixRGB(hue.gold[500], hue.orange[500], 0.3);
   const cream = mixRGB(hue.gold[500], WHITE, 0.72);
@@ -63,7 +64,7 @@ export function readPalette(el: Element): Palette {
     grassLight: rgb(mixRGB(grass, WHITE, dark ? 0.1 : 0.28)),
     grassDark: rgb(mixRGB(grass, dark ? night : hue.green[700], dark ? 0.3 : 0.32)),
     flowers: [rgb(WHITE), rgb(mixRGB(hue.gold[500], WHITE, 0.3)), rgb(mixRGB(hue.pink[500], WHITE, 0.25))],
-    trunk: tone(dark ? mixRGB(wood, card, 0.66) : mixRGB(mixRGB(wood, WHITE, 0.5), hue.blue[300], 0.14), dark),
+    trunk: { face: rgb(bark), edge: rgb(mixRGB(bark, BLACK, 0.2)), light: rgb(mixRGB(bark, WHITE, dark ? 0.1 : 0.3)) },
     leaf: { face: rgb(crown), edge: rgb(mixRGB(crown, dark ? night : BLACK, dark ? 0.45 : 0.22)), light: rgb(mixRGB(crown, dark ? hue.green[500] : WHITE, dark ? 0.25 : 0.22)) },
     shade: rgb(dark ? night : mixRGB(hue.green[700], BLACK, 0.45)),
     rottenShade: rgb(mixRGB(hue.purple[700], BLACK, 0.35)),

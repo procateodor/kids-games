@@ -391,6 +391,8 @@ const BOT_GAMES: BotGame[] = [
   { slug: 'peticele', title: 'Peticele' },
   { slug: 'cosurile', title: 'Coșurile' },
   { slug: 'goana', title: 'Goana' },
+  { slug: 'bulele', title: 'Bulele' },
+  { slug: 'turnul', title: 'Turnul' },
   { slug: 'livada', title: 'Livada' },
   { slug: 'culesul', title: 'Culesul' },
   { slug: 'cartitele', title: 'Cârtițele' },

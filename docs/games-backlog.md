@@ -113,8 +113,30 @@ are those games.
 | Game | Folder | Category | Learning path | Infinite mode | Graphics | Audio | Phone | Tablet | Desktop | Performance | QA | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Zidul (The Wall) | `games/bricks` | Arcade | 24 walls | 3 difficulties, generated walls | Done | Done | Upright best; sideways small | Yes | Yes | Fixed step, pooled sparks | Unit and browser checks pass; full gate pending | Testing |
+| Cârtițele (The Moles) | `games/moles` | Arcade, reflex | 24 rounds | 3 difficulties | In progress | In progress | To check | To check | To check | To check | Builder's own checks running | In Development |
+| Culesul (The Harvest) | `games/catch` | Arcade | 24 harvests | 3 difficulties | In progress | In progress | To check | To check | To check | To check | Builder's own checks running | In Development |
+| Livada (The Orchard) | `games/match` | Puzzle, match three | Being built | Being built | Being built | Not started | — | — | — | — | — | In Development (paused) |
+| Turnul (The Tower) | `games/stack` | Arcade, one button | Being built | Being built | Being built | Being built | — | — | — | — | — | In Development (paused) |
+| Bulele (Bubbles) | `games/bubbles` | Puzzle, aiming | Being built | Being built | Being built | Not started | — | — | — | — | — | In Development (paused) |
+| Baia (Bath Time) | `games/care` | Care, ages 3–6 | 64 levels planned | None (levels only) | Started | Not started | — | — | — | — | — | In Development (paused) |
+| Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 levels planned | None (levels only) | Started | Not started | — | — | — | — | — | In Development (paused) |
+| Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds planned | None (levels only) | — | — | — | — | — | — | — | Planned |
+| Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
+| Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches planned | None (levels only) | — | — | — | — | — | — | — | Planned |
+| Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 stages planned | Planned | — | — | — | — | — | — | — | Planned |
+| Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
+| Shape puzzle | — | Puzzle, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
+| Counting | — | Maths, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
 
-The remaining rows are added as each game enters development.
+**How the work is paced** (the product owner, 2026-12-22): one or two games at a time, each reviewed, checked in a
+browser and committed before the next starts. The first batch had been started all at once; the games marked
+„paused” keep what was written and are picked up again in this order: Livada and Turnul, Bulele and Baia, Cămara
+and Isteții, then the large games one at a time. A paused game that is already registered opens in the app as it
+stands; none of them is listed as done anywhere.
+
+Also planned, not a game: on-screen keys over the picture on phones and tablets (Șarpele, Autostrada, Goana,
+Coșurile), where a key never covers something playable and the play area grows; where there is no gain, the keys
+stay as they are.
 
 ## Zidul (The Wall) — D-184
 

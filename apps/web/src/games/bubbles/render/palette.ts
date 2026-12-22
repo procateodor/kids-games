@@ -1,0 +1,83 @@
+import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import type { LookId } from '../looks';
+
+/** A flat thing's three tones: its face, the darker lip under it and a light for its sheen. */
+export interface Tone { face: string; edge: string; light: string }
+
+/** Bubbles' colours: the theme's own (kit) and what the game mixes from them. */
+export interface Palette extends ThemePalette {
+  /** The pond to the screen's edges, the lighter water of the field and the small waves on both. */
+  water: string;
+  field: string;
+  ripple: string;
+  /** The lily pads that float about, their flowers, and the reeds at the field's sides. */
+  leaf: Tone;
+  petal: string;
+  petalHeart: string;
+  reed: string;
+  reedHead: string;
+  /** The log the cluster hangs from and its ropes. */
+  log: Tone;
+  rope: string;
+  /** The six bubble colours by their number (1 red, 2 blue, 3 yellow, 4 green, 5 purple, 6 orange; 0 is unused). */
+  hues: readonly Tone[];
+  /** The sign inside a bubble. */
+  mark: string;
+  stone: Tone;
+  stoneSpeck: string;
+  splash: Tone;
+  /** A firefly's clear bubble. */
+  clear: Tone;
+  rainbowEdge: string;
+  looks: Record<LookId, Tone>;
+  danger: string;
+  aim: string;
+  white: string;
+  inkText: string;
+  gold: string;
+}
+
+const tone = (c: RGB, dark: boolean): Tone => ({ face: rgb(c), edge: rgb(mixRGB(c, BLACK, dark ? 0.4 : 0.28)), light: rgb(mixRGB(c, WHITE, 0.5)) });
+
+/** Reads the palette from `el`'s computed custom properties, so the pond follows the brand theme and the night theme. */
+export function readPalette(el: Element): Palette {
+  const t = readThemePalette(el);
+  const { card, hue, dark, ink } = t;
+  const yellow: RGB = mixRGB(hue.gold[500], WHITE, 0.12);
+  const pond: RGB = mixRGB(hue.blue[500], hue.green[500], 0.22);
+  const water = dark ? mixRGB(card, pond, 0.2) : mixRGB(pond, WHITE, 0.5);
+  const field = dark ? mixRGB(card, pond, 0.08) : mixRGB(pond, WHITE, 0.84);
+  const leaf = dark ? mixRGB(hue.green[700], card, 0.25) : mixRGB(hue.green[500], hue.green[700], 0.25);
+  const wood = mixRGB(hue.orange[700], hue.gold[500], 0.3);
+  return {
+    ...t,
+    water: rgb(water),
+    field: rgb(field),
+    ripple: rgb(mixRGB(water, WHITE, dark ? 0.1 : 0.4)),
+    leaf: tone(leaf, dark),
+    petal: rgb(mixRGB(hue.pink[500], WHITE, 0.25)),
+    petalHeart: rgb(hue.gold[500]),
+    reed: rgb(dark ? mixRGB(hue.green[700], card, 0.35) : hue.green[700]),
+    reedHead: rgb(mixRGB(hue.orange[700], BLACK, 0.3)),
+    log: tone(dark ? mixRGB(wood, card, 0.2) : wood, dark),
+    rope: rgb(mixRGB(wood, BLACK, 0.35)),
+    hues: [tone(card, dark), tone(hue.red[500], dark), tone(hue.blue[500], dark), tone(yellow, dark), tone(hue.green[500], dark), tone(hue.purple[500], dark), tone(hue.orange[500], dark)],
+    mark: rgb(WHITE),
+    stone: tone(dark ? mixRGB(card, WHITE, 0.32) : mixRGB(ink, WHITE, 0.5), dark),
+    stoneSpeck: rgb(dark ? mixRGB(card, WHITE, 0.2) : mixRGB(ink, WHITE, 0.34)),
+    splash: tone(mixRGB(mixRGB(hue.blue[300], hue.green[500], 0.3), WHITE, 0.25), dark),
+    clear: { face: rgb(dark ? mixRGB(card, WHITE, 0.3) : WHITE), edge: rgb(dark ? mixRGB(card, WHITE, 0.16) : mixRGB(pond, WHITE, 0.45)), light: rgb(WHITE) },
+    rainbowEdge: rgb(mixRGB(hue.purple[700], BLACK, 0.25)),
+    looks: {
+      pad: tone(hue.green[500], dark),
+      flower: tone(mixRGB(hue.green[500], hue.blue[500], 0.25), dark),
+      shell: tone(mixRGB(hue.pink[500], WHITE, 0.3), dark),
+      gold: tone(hue.gold[500], dark),
+    },
+    danger: rgb(hue.red[500]),
+    aim: rgb(dark ? mixRGB(card, WHITE, 0.85) : mixRGB(hue.night[900], pond, 0.25)),
+    white: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE),
+    inkText: rgb(dark ? mixRGB(card, WHITE, 0.9) : mixRGB(hue.night[900], ink, 0.4)),
+    gold: rgb(hue.gold[500]),
+  };
+}

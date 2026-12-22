@@ -278,16 +278,27 @@ export class MolesRenderer implements StageRenderer<Palette> {
     drawFriend(ctx, 'ilinca', this.gx - room * 0.5, this.stripY - u * 1.3 - hop * u * 0.5, u, f, 0);
   }
 
+  /** A cabbage seen from above: outer leaves round a pale heart. */
   private cabbage(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
     const { leaf } = this.pal;
     ctx.fillStyle = leaf.edge;
-    ctx.beginPath(); oval(ctx, x, y + r * 0.16, r, r * 0.8); ctx.fill();
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * TAU + 0.5;
+      oval(ctx, x + Math.cos(a) * r * 0.56, y + Math.sin(a) * r * 0.44 + r * 0.1, r * 0.52, r * 0.42);
+    }
+    ctx.fill();
     ctx.fillStyle = leaf.face;
-    ctx.beginPath(); oval(ctx, x, y, r, r * 0.8); ctx.fill();
+    ctx.beginPath();
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * TAU - 0.4;
+      oval(ctx, x + Math.cos(a) * r * 0.36, y + Math.sin(a) * r * 0.28, r * 0.46, r * 0.37);
+    }
+    ctx.fill();
     ctx.fillStyle = leaf.light;
-    ctx.beginPath(); oval(ctx, x, y - r * 0.06, r * 0.62, r * 0.48); ctx.fill();
+    ctx.beginPath(); oval(ctx, x, y - r * 0.03, r * 0.4, r * 0.31); ctx.fill();
     ctx.fillStyle = leaf.face;
-    ctx.beginPath(); oval(ctx, x, y - r * 0.02, r * 0.34, r * 0.26); ctx.fill();
+    ctx.beginPath(); oval(ctx, x + r * 0.05, y, r * 0.16, r * 0.12); ctx.fill();
   }
 
   /* ---------------- a burrow ---------------- */

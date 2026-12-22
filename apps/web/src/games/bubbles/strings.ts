@@ -1,0 +1,136 @@
+import { SHELL_STRINGS, enCount, roCount, type ShellStrings } from '../kit/strings';
+import type { Difficulty, Goal, Locale, LostCause } from './engine/types';
+
+/**
+ * Bubbles' own words, Romanian first, English second, on top of the words every game shares (kit/strings.ts, D-143):
+ * `STRINGS[locale]` holds both. Plain data and small functions.
+ */
+export interface BubblesStrings extends ShellStrings {
+  game: string;
+  difficulty: Record<Difficulty, { name: string; about: string }>;
+  /** The goal in a line (`n`: the bubbles hanging, for a cluster to clear). */
+  goal: (goal: Goal, bubbles: number) => string;
+  goalShort: Record<Goal['kind'], string>;
+  shotsLine: (n: number) => string;
+  sinks: (shots: number) => string;
+  starScore: (score: number) => string;
+  starShots: (n: number) => string;
+  controlsKeys: string;
+  controlsTouch: string;
+  /** The bar's count, read out: shots left (adventure), misses until a new row (endless). */
+  shots: string;
+  misses: string;
+  cleared: (n: number) => string;
+  /** What a bubble is, for the board's description: the six colours with their signs, then the special ones. */
+  bubble: readonly string[];
+  flyFree: (n: number) => string;
+  bigDrop: (n: number) => string;
+  shotsLow: (n: number) => string;
+  sinkSoon: string;
+  rowSoon: string;
+  near: string;
+  pondClear: string;
+  lost: Record<LostCause, { title: string; hint: string }>;
+  power: Record<'double' | 'slow' | 'hints', { name: string }>;
+  combo: (m: number) => string;
+  looks: { title: string; locked: (stars: number) => string };
+  stats: ShellStrings['stats'] & { combo: string };
+  boardLabel: (p: { left: number; shots: number | null; flies: number; fliesGoal: number; cur: number; next: number; score: number; paused: boolean }) => string;
+}
+
+const shell = SHELL_STRINGS;
+
+export const STRINGS: Record<Locale, BubblesStrings> = {
+  ro: {
+    ...shell.ro,
+    game: 'Bulele',
+    difficulty: {
+      calm: { name: 'Liniștit', about: 'Trei culori la început și tot drumul bulei arătat. Un rând nou vine rar.' },
+      classic: { name: 'Clasic', about: 'Patru culori, pietre în ciorchine și linia arătată până la primul perete.' },
+      turbo: { name: 'Turbo', about: 'Cinci culori, linie scurtă și rânduri noi care vin repede.' },
+    },
+    goal: (g, n) => (g.kind === 'flies' ? `Eliberează ${roCount(g.n, 'licurici', 'licurici')}.` : g.kind === 'score' ? `Fă ${roCount(g.n, 'punct', 'puncte')}.` : `Pocnește toate bulele: ${roCount(n, 'bulă', 'bule')}.`),
+    goalShort: { clear: 'Bule', flies: 'Licurici', score: 'Puncte' },
+    shotsLine: (n) => `Ai ${roCount(n, 'bulă', 'bule')} de suflat.`,
+    sinks: (n) => `Tavanul coboară un rând la fiecare ${roCount(n, 'bulă suflată', 'bule suflate')}.`,
+    starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
+    starShots: (n) => `Rămâi cu cel puțin ${roCount(n, 'bulă nesuflată', 'bule nesuflate')}`,
+    controlsKeys: 'Săgeți stânga și dreapta (sau A și D) ori mouse-ul țintesc. Spațiu suflă bula, S o schimbă cu cea care așteaptă, P pune pauză.',
+    controlsTouch: 'Ține degetul pe ecran și plimbă-l ca să țintești, apoi ridică-l: Oac suflă bula. Atinge bula care așteaptă ca să le schimbi.',
+    shots: 'bule de suflat',
+    misses: 'greșeli până la un rând nou',
+    cleared: (n) => `Iazuri golite: ${n}`,
+    bubble: ['', 'inimă roșie', 'picătură albastră', 'stea galbenă', 'frunză verde', 'inel mov', 'bulină portocalie', 'bulă-curcubeu', 'piatră', 'bulă cu stropi', 'licurici'],
+    flyFree: (n) => (n === 1 ? 'Un licurici e liber!' : `${n} licurici sunt liberi!`),
+    bigDrop: (n) => `Au căzut ${roCount(n, 'bulă', 'bule')}!`,
+    shotsLow: (n) => (n === 1 ? 'Ultima bulă!' : `Mai ai ${roCount(n, 'bulă', 'bule')}`),
+    sinkSoon: 'Tavanul tremură: coboară după bula asta!',
+    rowSoon: 'Încă o greșeală și vine un rând nou!',
+    near: 'Bulele sunt aproape de linie!',
+    pondClear: 'Iaz golit!',
+    lost: {
+      shots: { title: 'Ai rămas fără bule', hint: 'Caută bulele care țin altele: când pocnesc, tot ce atârnă de ele cade dintr-o suflare.' },
+      line: { title: 'Bulele au ajuns la Oac', hint: 'Pocnește mai întâi bulele de jos și nu lăsa bule rătăcite sub ciorchine.' },
+    },
+    power: { double: { name: 'Puncte duble' }, slow: { name: 'Rânduri rare' }, hints: { name: 'Linie lungă' } },
+    boost: {
+      ...shell.ro.boost,
+      hints: { name: 'Linie lungă', about: 'Vezi tot drumul bulei, toată runda.' },
+      slow: { name: 'Rânduri rare', about: 'La început rândurile noi vin mai rar.' },
+      double: { name: 'Puncte duble', about: 'Puncte duble la primele 20 de bule.' },
+      chance: { name: 'Încă o șansă', about: 'Prima trecere peste linie e iertată.' },
+    },
+    combo: (m) => `Combo x${m}`,
+    looks: { title: 'Frunza lui Oac', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
+    stats: { ...shell.ro.stats, combo: 'Combo' },
+    boardLabel: ({ left, shots, flies, fliesGoal, cur, next, score, paused }) =>
+      `Bulele${paused ? ', în pauză' : ''}. Au rămas ${roCount(left, 'bulă', 'bule')} în ciorchine.${shots === null ? '' : ` Mai ai ${roCount(shots, 'bulă', 'bule')} de suflat.`}`
+      + `${fliesGoal ? ` Licurici eliberați: ${flies} din ${fliesGoal}.` : flies ? ` Licurici eliberați: ${flies}.` : ''} Oac ține: ${STRINGS.ro.bubble[cur]}. Urmează: ${STRINGS.ro.bubble[next]}. Scor ${score}.`,
+  },
+  en: {
+    ...shell.en,
+    game: 'Bubbles',
+    difficulty: {
+      calm: { name: 'Calm', about: 'Three colours at first and the bubble’s whole way shown. A new row comes rarely.' },
+      classic: { name: 'Classic', about: 'Four colours, stones in the bunch and the line shown up to the first wall.' },
+      turbo: { name: 'Turbo', about: 'Five colours, a short line and new rows that come quickly.' },
+    },
+    goal: (g, n) => (g.kind === 'flies' ? `Free ${enCount(g.n, 'firefly', 'fireflies')}.` : g.kind === 'score' ? `Score ${enCount(g.n, 'point', 'points')}.` : `Pop every bubble: ${enCount(n, 'bubble', 'bubbles')}.`),
+    goalShort: { clear: 'Bubbles', flies: 'Fireflies', score: 'Points' },
+    shotsLine: (n) => `You have ${enCount(n, 'bubble', 'bubbles')} to blow.`,
+    sinks: (n) => `The ceiling comes down a row every ${enCount(n, 'bubble blown', 'bubbles blown')}.`,
+    starScore: (score) => `Score ${enCount(score, 'point', 'points')}`,
+    starShots: (n) => `Finish with at least ${enCount(n, 'bubble', 'bubbles')} to spare`,
+    controlsKeys: 'Left and right arrows (or A and D) or the mouse aim. Space blows the bubble, S swaps it with the one that waits, P pauses.',
+    controlsTouch: 'Keep a finger on the screen and slide it to aim, then lift it: Oac blows the bubble. Tap the waiting bubble to swap the two.',
+    shots: 'bubbles to blow',
+    misses: 'misses until a new row',
+    cleared: (n) => `Ponds cleared: ${n}`,
+    bubble: ['', 'red heart', 'blue drop', 'yellow star', 'green leaf', 'purple ring', 'orange dot', 'rainbow bubble', 'stone', 'splash bubble', 'firefly'],
+    flyFree: (n) => (n === 1 ? 'A firefly is free!' : `${n} fireflies are free!`),
+    bigDrop: (n) => `${enCount(n, 'bubble', 'bubbles')} fell!`,
+    shotsLow: (n) => (n === 1 ? 'Last bubble!' : `${enCount(n, 'bubble', 'bubbles')} left`),
+    sinkSoon: 'The ceiling trembles: it comes down after this bubble!',
+    rowSoon: 'One more miss and a new row comes in!',
+    near: 'The bubbles are close to the line!',
+    pondClear: 'Pond cleared!',
+    lost: {
+      shots: { title: 'No bubbles left', hint: 'Look for the bubbles that hold others up: when they pop, all that hangs from them falls in one go.' },
+      line: { title: 'The bubbles reached Oac', hint: 'Pop the lowest bubbles first, and leave no stray bubbles under the bunch.' },
+    },
+    power: { double: { name: 'Double points' }, slow: { name: 'Slower rows' }, hints: { name: 'Long line' } },
+    boost: {
+      ...shell.en.boost,
+      hints: { name: 'Long line', about: 'See the bubble’s whole way, all run long.' },
+      slow: { name: 'Slower rows', about: 'New rows come less often at the start.' },
+      double: { name: 'Double points', about: 'Double points for the first 20 bubbles.' },
+      chance: { name: 'One more chance', about: 'The first crossing of the line is forgiven.' },
+    },
+    combo: (m) => `Combo x${m}`,
+    looks: { title: 'Oac’s pad', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
+    stats: { ...shell.en.stats, combo: 'Combo' },
+    boardLabel: ({ left, shots, flies, fliesGoal, cur, next, score, paused }) =>
+      `Bubbles${paused ? ', paused' : ''}. ${enCount(left, 'bubble', 'bubbles')} left in the bunch.${shots === null ? '' : ` ${enCount(shots, 'bubble', 'bubbles')} left to blow.`}`
+      + `${fliesGoal ? ` Fireflies freed: ${flies} of ${fliesGoal}.` : flies ? ` Fireflies freed: ${flies}.` : ''} Oac holds: ${STRINGS.en.bubble[cur]}. Next: ${STRINGS.en.bubble[next]}. Score ${score}.`,
+  },
+};

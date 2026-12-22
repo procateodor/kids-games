@@ -36,6 +36,10 @@ import { CatchIcon } from './catch/Icon';
 import { CATCH_LEVEL_COUNT } from './catch/count';
 import { MatchIcon } from './match/Icon';
 import { MATCH_LEVEL_COUNT } from './match/count';
+import { StackIcon } from './stack/Icon';
+import { STACK_LEVEL_COUNT } from './stack/count';
+import { BubblesIcon } from './bubbles/Icon';
+import { BUBBLES_LEVEL_COUNT } from './bubbles/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -359,6 +363,40 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'livada', host: { who: 'mimi', pose: 'think' }, tint: 'bg-green-50 dark:bg-night-800' },
     seoDescription: 'seo.matchDescription',
     load: () => import('./match').then((m) => m.matchModule),
+  },
+  {
+    // the Tower (D-190): a plank slides over the tower, one tap drops it, what hangs over is sawn off; the one-button stacker
+    id: 'turnul',
+    slug: 'turnul',
+    title: { ro: 'Turnul', en: 'The Tower' },
+    tagline: {
+      ro: 'Lasă scândurile să cadă una peste alta, cu o singură atingere, și înalță turnul lui Martinel până la nori.',
+      en: 'Drop the planks one on another with a single tap and raise Martinel\'s tower up to the clouds.',
+    },
+    keywords: ['turn', 'turnul', 'tower', 'scandura', 'scanduri', 'plank', 'planks', 'stiva', 'stack', 'stacker', 'bustean', 'log', 'echilibru', 'balance', 'construieste', 'build', 'etaj', 'etaje', 'floor', 'un buton', 'one button', 'martinel'],
+    Icon: StackIcon,
+    levelCount: STACK_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'turnul', host: { who: 'martinel', pose: 'point' }, tint: 'bg-orange-50 dark:bg-night-800' },
+    seoDescription: 'seo.stackDescription',
+    load: () => import('./stack').then((m) => m.stackModule),
+  },
+  {
+    // Bubbles (D-187): Oac the frog blows soap bubbles at a bunch over the pond; three of a colour pop and what hung from them falls
+    id: 'bulele',
+    slug: 'bulele',
+    title: { ro: 'Bulele', en: 'Bubbles' },
+    tagline: {
+      ro: 'Oac suflă bule de săpun spre ciorchinele de deasupra iazului. Trei de aceeași culoare pocnesc, iar ce atârna de ele cade.',
+      en: 'Oac blows soap bubbles up at the bunch over the pond. Three of one colour pop, and whatever hung from them falls.',
+    },
+    keywords: ['bule', 'bulele', 'bula', 'bubble', 'bubbles', 'balon', 'baloane', 'sapun', 'soap', 'oac', 'broasca', 'frog', 'iaz', 'pond', 'culori', 'colours', 'colors', 'tinteste', 'aim', 'pocneste', 'pop', 'licurici', 'firefly', 'combo', 'logica', 'logic'],
+    Icon: BubblesIcon,
+    levelCount: BUBBLES_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'bulele', host: { who: 'oac', pose: 'point' }, tint: 'bg-blue-50 dark:bg-night-800' },
+    seoDescription: 'seo.bubblesDescription',
+    load: () => import('./bubbles').then((m) => m.bubblesModule),
   },
 ];
 
