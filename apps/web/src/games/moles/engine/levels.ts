@@ -29,13 +29,14 @@ interface Row {
   atOnce?: number;
   mistakes?: number;
   par?: number;
+  ease?: number;
 }
 
 /** What each unit's rounds share: the garden's size, how long the crumbs wiggle, how many may be up at once, and the second star's share. */
 const BASE = {
-  1: { grid: [3, 2], tell: 0.65, cap: 2, atOnce: 1, par: 1.5 },
-  2: { grid: [3, 3], tell: 0.5, cap: 3, atOnce: 1, par: 2 },
-  3: { grid: [4, 3], tell: 0.42, cap: 4, atOnce: 2, par: 2.4 },
+  1: { grid: [3, 2], tell: 0.65, cap: 2, atOnce: 1, par: 1.5, ease: 0 },
+  2: { grid: [3, 3], tell: 0.5, cap: 3, atOnce: 1, par: 2, ease: 0.5 },
+  3: { grid: [4, 3], tell: 0.42, cap: 4, atOnce: 2, par: 2.4, ease: 0.5 },
 } as const;
 
 function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
@@ -51,7 +52,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     goal: { kind: r.goal[0], n: r.goal[1] },
     plan: {
       sec: r.sec, gap: r.gap, stay: r.stay, tell: base.tell, cap: r.cap ?? base.cap, atOnce: r.atOnce ?? base.atOnce,
-      mix: r.mix ?? { mole: 1 }, first: r.first ?? [], gifts: r.gifts ?? [], rows: r.rows ?? 0,
+      mix: r.mix ?? { mole: 1 }, first: r.first ?? [], gifts: r.gifts ?? [], rows: r.rows ?? 0, ease: r.ease ?? base.ease,
     },
     mistakes: r.mistakes ?? 1,
     parShare: r.par ?? base.par,
@@ -86,14 +87,14 @@ export const LEVELS: readonly LevelDef[] = [
       sec: 50, goal: ['score', 350], gap: [1.7, 1.4], stay: [2.7, 2.3], mix: { mole: 4, quick: 1, friend: 1 }, atOnce: 2 },
     { title: { ro: 'Floarea-soarelui', en: 'The Sunflower' }, tip: { ro: 'Atinge floarea-soarelui: o vreme, fiecare cârtiță valorează dublu.', en: 'Tap the sunflower: for a while every mole is worth double.' },
       sec: 55, goal: ['score', 500], gap: [1.6, 1.3], stay: [2.6, 2.2], mix: { mole: 4, helmet: 1, friend: 1, gold: 0.5 }, gifts: ['sun'], atOnce: 2 },
-    { title: { ro: 'Tot mai iute', en: 'Faster and Faster' }, tip: { ro: 'Cârtițele se grăbesc tot mai tare. Păstrează măcar trei morcovi până la sfârșit.', en: 'The moles hurry more and more. Keep at least three carrots to the end.' },
-      sec: 50, goal: ['carrots', 3], gap: [1.4, 0.9], stay: [2.4, 1.7], mix: { mole: 4, quick: 1.2, friend: 1 }, atOnce: 2 },
+    { title: { ro: 'Tot mai iute', en: 'Faster and Faster' }, tip: { ro: 'Cârtițele se grăbesc tot mai tare. Păstrează măcar doi morcovi până la sfârșit.', en: 'The moles hurry more and more. Keep at least two carrots to the end.' },
+      sec: 50, goal: ['carrots', 2], gap: [1.4, 0.9], stay: [2.4, 1.7], mix: { mole: 4, quick: 1.2, friend: 1 }, atOnce: 2 },
     { title: { ro: 'Oale și prieteni', en: 'Pots and Friends' },
-      sec: 55, goal: ['count', 22], gap: [1.4, 1.1], stay: [2.4, 2], mix: { mole: 3, helmet: 2, friend: 1.5, quick: 0.8 }, atOnce: 2 },
+      sec: 55, goal: ['count', 18], gap: [1.4, 1.1], stay: [2.4, 2], mix: { mole: 3, helmet: 2, friend: 1.5, quick: 0.8 }, atOnce: 2 },
     { title: { ro: 'Doar cele de aur', en: 'Only the Golden Ones' }, tip: { ro: 'Aici se numără doar cârtițele de aur. Pe celelalte gâdilă-le ca să-ți păzești morcovii.', en: 'Here only the golden moles count. Tickle the others to guard your carrots.' },
-      sec: 55, goal: ['gold', 6], gap: [1.4, 1.1], stay: [2.5, 2.1], mix: { mole: 3, gold: 2, friend: 1, quick: 0.8 }, first: ['gold', 'mole'], atOnce: 2 },
+      sec: 55, goal: ['gold', 5], gap: [1.4, 1.1], stay: [2.5, 2.1], mix: { mole: 3, gold: 2, friend: 1, quick: 0.8 }, first: ['gold', 'mole'], atOnce: 2 },
     { title: { ro: 'Petrecerea din grădină', en: 'The Garden Party' }, tip: { ro: 'Toți au venit la petrecere: cârtițe cu oală, grăbite, de aur, și prietenii care te salută.', en: 'Everyone came to the party: moles with pots, quick ones, golden ones, and the friends who wave.' },
-      sec: 65, goal: ['count', 30], gap: [1.3, 1], stay: [2.4, 1.9], mix: { mole: 4, helmet: 1.5, quick: 1.2, gold: 0.6, friend: 1.5 }, gifts: ['sun', 'slow'], atOnce: 2 },
+      sec: 65, goal: ['count', 24], gap: [1.3, 1], stay: [2.4, 1.9], mix: { mole: 4, helmet: 1.5, quick: 1.2, gold: 0.6, friend: 1.5 }, gifts: ['sun', 'slow'], atOnce: 2 },
   ]),
   ...unit(3, [
     { title: { ro: 'Trei deodată', en: 'Three at Once' }, tip: { ro: 'Grădina cea mare: acum ies și câte trei. Privește toată grădina, nu doar o vizuină.', en: 'The big garden: now three may pop at once. Watch the whole garden, not just one burrow.' },
@@ -102,16 +103,16 @@ export const LEVELS: readonly LevelDef[] = [
       sec: 55, goal: ['count', 18], gap: [1.6, 1.3], stay: [2.4, 2], mix: { mole: 3, sleepy: 1.8, friend: 1 }, first: ['mole', 'sleepy'], cap: 3 },
     { title: { ro: 'Sperietoarea', en: 'The Scarecrow' }, tip: { ro: 'Atinge sperietoarea: toate cârtițele sar afară deodată. Gâdilă-le repede, la rând!', en: 'Tap the scarecrow: every mole jumps out at once. Tickle them quickly, one after another!' },
       sec: 55, goal: ['score', 800], gap: [1.4, 1.1], stay: [2.3, 1.9], mix: { mole: 4, helmet: 1, quick: 1, friend: 1 }, gifts: ['scare', 'scare'] },
-    { title: { ro: 'Clipe scurte', en: 'Short Moments' }, tip: { ro: 'Cârtițele stau afară doar o clipă. Păstrează măcar trei morcovi.', en: 'The moles stay out only a moment. Keep at least three carrots.' },
-      sec: 50, goal: ['carrots', 3], gap: [1.3, 1], stay: [1.6, 1.2], mix: { mole: 4, quick: 0.8, friend: 1 } },
+    { title: { ro: 'Clipe scurte', en: 'Short Moments' }, tip: { ro: 'Cârtițele stau afară doar o clipă. Păstrează măcar doi morcovi.', en: 'The moles stay out only a moment. Keep at least two carrots.' },
+      sec: 50, goal: ['carrots', 2], gap: [1.3, 1], stay: [1.6, 1.2], mix: { mole: 4, quick: 0.8, friend: 1 }, cap: 2, atOnce: 1, ease: 0.8 },
     { title: { ro: 'Rândul', en: 'The Row' }, tip: { ro: 'Un rând întreg iese pe rând, de la stânga la dreapta. Urmează-l cu degetul!', en: 'A whole row pops one by one, from left to right. Follow it with your finger!' },
       sec: 55, goal: ['count', 28], gap: [1.4, 1.1], stay: [2.2, 1.8], mix: { mole: 4, quick: 1, friend: 1 }, rows: 4 },
     { title: { ro: 'De toate', en: 'A Bit of Everything' },
       sec: 60, goal: ['score', 1200], gap: [1.3, 1], stay: [2.2, 1.7], mix: { mole: 4, helmet: 1.5, quick: 1.2, sleepy: 1, gold: 0.6, friend: 1.4 }, gifts: ['sun'], rows: 1, atOnce: 3 },
     { title: { ro: 'Somnoroase și grăbite', en: 'Sleepy and Quick' },
-      sec: 60, goal: ['count', 30], gap: [1.3, 0.95], stay: [2.1, 1.6], mix: { mole: 3, sleepy: 1.6, quick: 1.6, friend: 1.4 }, gifts: ['slow'], rows: 2, atOnce: 3 },
+      sec: 60, goal: ['count', 26], gap: [1.3, 0.95], stay: [2.1, 1.6], mix: { mole: 3, sleepy: 1.6, quick: 1.6, friend: 1.4 }, gifts: ['slow'], rows: 2, atOnce: 3 },
     { title: { ro: 'Marea grădină', en: 'The Great Garden' }, tip: { ro: 'Cea mai mare petrecere din grădină: de toate, mult și repede. Cadourile te ajută!', en: 'The biggest party in the garden: everything, lots of it and fast. The gifts help!' },
-      sec: 70, goal: ['count', 40], gap: [1.25, 0.9], stay: [2.1, 1.5], mix: { mole: 4, helmet: 1.4, quick: 1.4, sleepy: 1.2, gold: 0.7, friend: 1.5 }, gifts: ['slow', 'sun', 'scare'], rows: 3, atOnce: 3 },
+      sec: 70, goal: ['count', 32], gap: [1.25, 0.9], stay: [2.1, 1.5], mix: { mole: 4, helmet: 1.4, quick: 1.4, sleepy: 1.2, gold: 0.7, friend: 1.5 }, gifts: ['slow', 'sun', 'scare'], rows: 3, atOnce: 3 },
   ]),
 ];
 

@@ -46,6 +46,8 @@ export interface Palette extends ThemePalette {
   /** The points that rise: the gold of a perfect drop, and the rim round every number. */
   popGold: string;
   popRim: string;
+  /** The dark rim under the wind's white arrows. */
+  arrowRim: string;
 }
 
 const tone = (c: RGB, dark: boolean): Tone => ({ face: rgb(c), edge: rgb(mixRGB(c, BLACK, dark ? 0.38 : 0.26)), light: rgb(mixRGB(c, WHITE, 0.45)) });
@@ -106,5 +108,6 @@ export function readPalette(el: Element): Palette {
     inkText: rgb(dark ? mixRGB(card, WHITE, 0.9) : mixRGB(hue.night[900], ink, 0.4)),
     popGold: rgb(dark ? hue.gold[500] : mixRGB(hue.gold[600], hue.orange[700], 0.35)),
     popRim: rgb(dark ? hue.night[900] : WHITE),
+    arrowRim: rgb(mixRGB(hue.night[900], hue.blue[700], 0.5)),
   };
 }

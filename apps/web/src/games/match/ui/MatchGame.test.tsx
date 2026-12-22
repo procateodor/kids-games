@@ -63,7 +63,7 @@ describe('MatchGame', () => {
     render(<MatchGame mode="endless" difficulty="turbo" bestScore={420} locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Endless · Turbo' })).toBeInTheDocument();
     expect(screen.getAllByText('Best: 420').length).toBeGreaterThan(0);
-    expect(screen.getByText('Only 15 moves in the basket: every big match counts. The basket holds 15 moves. The run ends when it is empty.')).toBeInTheDocument();
+    expect(screen.getByText('Only 15 moves in the basket: every big match counts. The run ends when the basket is empty.')).toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: 'Your crate' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'The Wooden Crate' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'The Picnic Cloth. Opens at 12 stars won in this game.' })).toHaveAttribute('aria-disabled', 'true');

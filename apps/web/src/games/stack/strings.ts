@@ -34,6 +34,8 @@ export interface StackStrings extends ShellStrings {
   landing: (n: number) => string;
   tilt: Record<'steady' | 'left' | 'right', string>;
   comes: Record<'left' | 'right', string>;
+  /** The same news in a word or two, for the callout beside the score (a phone held sideways has room for little). */
+  brief: { fresh: string; slid: string; gust: string; rope: string; gift: string; landing: (n: number) => string };
   lost: Record<LostCause, { title: string; hint: string }>;
   power: Record<'slow' | 'double' | 'shield', { name: string }>;
   combo: (m: number) => string;
@@ -84,6 +86,7 @@ export const STRINGS: Record<Locale, StackStrings> = {
     landing: (n) => `Palier la etajul ${n}!`,
     tilt: { steady: 'Turnul stă drept', left: 'Turnul se apleacă spre stânga', right: 'Turnul se apleacă spre dreapta' },
     comes: { left: 'Scândura vine din stânga', right: 'Scândura vine din dreapta' },
+    brief: { fresh: 'Scândură nouă!', slid: 'S-a aplecat!', gust: 'Vine vântul!', rope: 'Prinsă!', gift: 'Platformă!', landing: (n) => `Palier ${n}!` },
     lost: {
       slips: { title: 'Au scăpat prea multe scânduri', hint: 'Nu te grăbi: scândura se tot plimbă. Privește umbra ei pe turn și las-o când umbra îl acoperă.' },
     },
@@ -145,6 +148,7 @@ export const STRINGS: Record<Locale, StackStrings> = {
     landing: (n) => `A landing at floor ${n}!`,
     tilt: { steady: 'The tower stands straight', left: 'The tower leans to the left', right: 'The tower leans to the right' },
     comes: { left: 'The plank comes from the left', right: 'The plank comes from the right' },
+    brief: { fresh: 'Fresh plank!', slid: 'It leaned!', gust: 'Wind coming!', rope: 'Caught!', gift: 'A platform!', landing: (n) => `Landing ${n}!` },
     lost: {
       slips: { title: 'Too many planks got away', hint: 'No hurry: the plank keeps coming back. Watch its shadow on the tower and let go when the shadow covers it.' },
     },

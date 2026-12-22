@@ -88,10 +88,13 @@ export class MatchRenderer implements StageRenderer<Palette> {
     const sf = this.surface;
     const { cols, rows } = this;
     const tall = rows + PAD * 2 + LIP;
-    this.wide = sf.w >= sf.h * 1.2;
+    // wide: the crate takes the box's whole height and the goals stand beside it, where the sides leave them room
+    const byHeight = sf.h / tall;
+    const side = (sf.w - (cols + PAD * 2) * byHeight) / 2;
+    this.wide = side >= 116;
     if (this.wide) {
-      this.strip = clamp(sf.w * 0.14, 64, 176);
-      this.unit = Math.max(8, Math.min((sf.w - this.strip * 2) / (cols + PAD * 2), sf.h / tall));
+      this.strip = Math.min(side, 190);
+      this.unit = Math.max(8, byHeight);
       this.y0 = (sf.h - tall * this.unit) / 2 + PAD * this.unit;
     } else {
       this.strip = clamp(sf.h * 0.11, 40, 66);
@@ -260,27 +263,22 @@ export class MatchRenderer implements StageRenderer<Palette> {
     const { surface: sf, unit: u } = this;
     const right = this.x0 + (this.cols + PAD) * u;
     const bottom = this.y0 + (this.rows + PAD + LIP) * u;
-    let size: number;
-    let x: number;
-    let feet: number;
-    if (this.wide) {
-      const room = sf.w - right;
-      size = Math.min(u * 0.7, room * 0.26);
-      x = right + room * 0.5;
-      feet = bottom - u * 0.1;
-    } else {
-      const room = sf.bottom - bottom;
-      size = Math.min(u * 0.62, room * 0.3);
-      x = sf.w * 0.5;
-      feet = bottom + Math.min(room * 0.8, size * 2.9);
-    }
+    // beside the crate or under it: wherever she can stand larger
+    const sideRoom = sf.right - right;
+    const underRoom = sf.bottom - bottom;
+    const beside = Math.min(u * 0.7, sideRoom * 0.26);
+    const under = Math.min(u * 0.62, underRoom * 0.3);
+    const atSide = beside >= under;
+    const size = atSide ? beside : under;
+    const x = atSide ? right + sideRoom * 0.5 : sf.w * 0.5;
+    const feet = atSide ? bottom - u * 0.1 : bottom + Math.min(underRoom * 0.8, size * 2.9);
     if (size < 14) return;
     const f = this.face;
     const cheer = clamp01(1 - (now - this.cheerAt) / 900);
     f.blink = blinkAt(now, 0.6);
     f.mood = s.status === 'lost' ? -1 : cheer > 0 || s.status === 'won' ? 1 : 0.3;
-    f.lookX = this.wide ? clamp((this.lookAt - x) / (u * 5), -1, 1) : clamp((this.lookAt - x) / (u * 3), -1, 1);
-    f.lookY = this.wide ? 0 : -0.8;
+    f.lookX = clamp((this.lookAt - x) / (u * (atSide ? 5 : 3)), -1, 1);
+    f.lookY = atSide ? 0 : -0.8;
     const hop = this.reducedMotion ? 0 : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
     f.stretch = 1 + hop * 0.1;
     drawFriend(ctx, 'mimi', x, feet - size - hop * size * 0.5, size, f, this.reducedMotion ? 0 : now);
@@ -298,7 +296,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
     let h: number;
     if (this.wide) {
       h = clamp(u * 0.82, 30, 58);
-      w = Math.min(h * 2.5, this.x0 - PAD * u - 16);
+      w = Math.min(h * 2.5, this.strip - 24);
     } else {
       h = Math.min(this.strip * 0.8, top - 8);
       w = Math.min(h * 2.5, (sf.w - 12) / n - 8);
@@ -490,7 +488,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
     if (k === RAINBOW) this.rainbow(ctx, x, y, now);
     else {
       if (special === BURST) this.burstMark(ctx, x, y, now, i);
-      this.sprites.draw(ctx, KINDS[k]!, 'plain', x, y, u * 0.33);
+      this.sprites.draw(ctx, KINDS[k]!, 'plain', x, y, u * 0.35);
       if (special === ROW || special === COL) this.arrow(ctx, x, y, special === COL);
     }
     if (scaled) ctx.restore();

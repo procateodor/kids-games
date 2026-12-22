@@ -232,7 +232,6 @@ export function MatchGame(props: MatchGameProps) {
 
   const powers = useMemo(() => ({ double: { ...DOUBLE_UI, name: t.double } }), [t]);
   const { phase, hud, outcome } = game;
-  const cfg = game.state()?.cfg;
   const movesChip: HudChip = {
     id: 'moves', icon: <ArrowLeftRight aria-hidden />, value: hud.moves, digits: 2, ariaLabel: t.moves(hud.moves),
     tone: phase === 'playing' && hud.moves <= 3 ? 'alert' : 'plain',
@@ -254,7 +253,7 @@ export function MatchGame(props: MatchGameProps) {
             { icon: <ArrowLeftRight aria-hidden />, text: t.movesLine(level.moves) },
           ] : undefined}
           stars={level ? [t.starFinish, t.starScore(level.par.score), t.starMoves(level.par.moves)] : undefined}
-          about={`${t.difficulty[difficulty].about} ${t.basketLine(cfg?.moves ?? 0)}`} best={bestScore} coarse={game.coarse}
+          about={`${t.difficulty[difficulty].about} ${t.basketLine}`} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}

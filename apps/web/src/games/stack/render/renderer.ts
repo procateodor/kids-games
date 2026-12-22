@@ -590,18 +590,19 @@ export class StackRenderer implements StageRenderer<Palette> {
     const still = this.reducedMotion;
     const y = this.sy((s.floors.length + 1) * FLOOR_H) - HOVER * u + FLOOR_H * u * 0.4;
     // the arrow, on the side the gust comes from: it blinks before the gust and stays while it blows
-    const x = this.sx(w.dir > 0 ? 0.45 : FIELD.w - 0.45);
-    ctx.strokeStyle = pal.white;
+    const x = this.sx(w.dir > 0 ? 0.8 : FIELD.w - 0.8);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(3, u * 0.13);
-    ctx.globalAlpha = w.blow > 0 || still ? 0.95 : 0.45 + 0.5 * Math.abs(Math.sin(now / 130));
+    const line = Math.max(3, u * 0.14);
+    const show = w.blow > 0 || still ? 1 : 0.45 + 0.55 * Math.abs(Math.sin(now / 130));
     ctx.beginPath();
     for (let i = 0; i < 3; i++) {
-      const ax = x + w.dir * (i - 1) * u * 0.34;
-      ctx.moveTo(ax - w.dir * u * 0.14, y - u * 0.24); ctx.lineTo(ax + w.dir * u * 0.14, y); ctx.lineTo(ax - w.dir * u * 0.14, y + u * 0.24);
+      const ax = x + w.dir * (i - 1) * u * 0.4;
+      ctx.moveTo(ax - w.dir * u * 0.17, y - u * 0.3); ctx.lineTo(ax + w.dir * u * 0.17, y); ctx.lineTo(ax - w.dir * u * 0.17, y + u * 0.3);
     }
-    ctx.stroke();
+    // (white on a dark rim: the sky behind it is pale by day and dark high up)
+    ctx.strokeStyle = pal.arrowRim; ctx.lineWidth = line * 2.1; ctx.globalAlpha = show * 0.55; ctx.stroke();
+    ctx.strokeStyle = pal.white; ctx.lineWidth = line; ctx.globalAlpha = show; ctx.stroke();
     ctx.globalAlpha = 1;
     if (w.blow <= 0 || still) return;
     // leaves on the gust

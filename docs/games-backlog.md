@@ -115,9 +115,9 @@ are those games.
 | Zidul (The Wall) | `games/bricks` | Arcade | 24 walls | 3 difficulties, generated walls | Done | Done | Upright best; sideways small | Yes | Yes | Fixed step, pooled sparks | Unit and browser checks pass; full gate pending | Testing |
 | Cârtițele (The Moles) | `games/moles` | Arcade, reflex | 24 rounds | 3 difficulties | Done | Done | Yes (burrows ≥ 64 px) | Yes | Yes | Fixed step; one clip per open burrow | 98 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Culesul (The Harvest) | `games/catch` | Arcade | 24 harvests | 3 difficulties, waves | Done | Done | Yes | Yes | Yes | Fixed step, pooled sparks | 79 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Livada (The Orchard) | `games/match` | Puzzle, match three | Being built | Being built | Being built | Not started | — | — | — | — | — | In Development (paused) |
-| Turnul (The Tower) | `games/stack` | Arcade, one button | Being built | Being built | Being built | Being built | — | — | — | — | — | In Development (paused) |
-| Bulele (Bubbles) | `games/bubbles` | Puzzle, aiming | Being built | Being built | Being built | Not started | — | — | — | — | — | In Development (paused) |
+| Livada (The Orchard) | `games/match` | Puzzle, match three | 24 crates | 3 difficulties, a basket of moves | Done | Done | Yes (cells about 52 px upright; 39–44 px sideways) | Yes | Yes | Steps only while pieces move; cached sprites | 84 tests; builder's and lead's browser checks pass; full gate pending | Testing |
+| Turnul (The Tower) | `games/stack` | Arcade, one button | 24 towers | 3 difficulties, landings every 10 floors | Done | Done | Yes | Yes | Yes | Fixed step, pooled offcuts | 74 tests; builder's and lead's browser checks pass; full gate pending | Testing |
+| Bulele (Bubbles) | `games/bubbles` | Puzzle, aiming | Being built | Being built | Being built | Being built | — | — | — | — | — | In Development |
 | Baia (Bath Time) | `games/care` | Care, ages 3–6 | 64 levels planned | None (levels only) | Started | Not started | — | — | — | — | — | In Development (paused) |
 | Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 levels planned | None (levels only) | Started | Not started | — | — | — | — | — | In Development (paused) |
 | Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds planned | None (levels only) | — | — | — | — | — | — | — | Planned |
@@ -193,4 +193,40 @@ stay as they are.
 - **QA**: 98 tests. Real taps, keys and a stubbed controller were driven by the builder's script.
 - **Known issues**: unit 3 is too hard for a slow player (see D-186), to be eased. On a phone held sideways the
   bar is crowded in the adventure. Burrows 11 and 12 have letters only.
+
+## Livada (The Orchard) — D-188
+
+- **Category**: puzzle, ages 7–10. **Folder**: `apps/web/src/games/match`. **Id**: `livada`.
+- **References**: the match-three form.
+- **Core mechanics**: swap two neighbours to line up three; chains to ×5; line, burst and rainbow pieces and their
+  combinations; leaves under cells; little crates; a shuffle when no move is left; a hint after a quiet while.
+- **Learning path**: 24 crates counted in moves, no clock. Unit 1 on 6×6 without specials, unit 2 special fruit and
+  shaped boards, unit 3 leaves, crates and the rainbow. The bot three-stars all with margin; a random-move player
+  wins all of unit 1.
+- **Infinite mode**: a basket of 30, 20 or 15 moves that matches of four and chains refill; a harder mix every 1,000
+  points. Boosts: moves, quick hints, double, one more chance.
+- **Controls**: drag a third of a cell or tap two pieces; arrows or WASD with Space; a controller.
+- **Compatibility**: phone upright (cells about 52 px), tablet, desktop. On a phone held sideways the cells are
+  39–44 px: playable, small for the two 8-row crates.
+- **QA**: 84 tests (engine lines 100% covered); real drags, taps and keys driven by the builder's script.
+- **Known issues**: on 1280×800 an 8-row crate's lower lip touches the screen's edge. Unit 3 is tuned against the
+  bot and a random player only (u3-2 and u3-8 are the hardest: a random player wins them 4 times in 10).
+
+## Turnul (The Tower) — D-190
+
+- **Category**: arcade, one button, ages 3–10. **Folder**: `apps/web/src/games/stack`. **Id**: `turnul`.
+- **References**: the stacker form; a published stacking game the product owner pointed to, for the form only.
+- **Core mechanics**: a sliding plank, one action to drop it, the overhang sawn off, perfect drops that regrow the
+  plank, star planks, gifts, sturdy logs and a balance rule, wind.
+- **Learning path**: 24 towers. Unit 1 the drop and the middle, unit 2 logs and balance, unit 3 wind and height.
+  The bot three-stars all. A simulated unsteady player (0.3 s of timing error) wins every level in at least 85% of
+  runs.
+- **Infinite mode**: speed rises with height; a landing every ten floors; five tries in calm, three otherwise.
+  Boosts: slow, one more chance, double, a rope that catches the first miss.
+- **Controls**: one action from a tap, a click, Space, Enter, the down arrow or a controller. Playable with a
+  single switch.
+- **Compatibility**: phone upright and sideways, tablet, desktop.
+- **QA**: 74 tests (engine lines 100% covered); taps, clicks and keys driven by the builder's script.
+- **Known issues**: the balance meter covers the lowest visible floors once the tower fills the box. Calm endless
+  can last about ten minutes for a steady player.
 

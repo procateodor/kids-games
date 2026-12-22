@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Livada, a game of matching three (D-188).** Swap two neighbours to line up three fruit of a kind; make special fruit, clear leaves, break crates. Counted in moves, never by the clock: 24 crates and an endless basket.
+- **Turnul, a one-button stacking game (D-190).** A plank slides in and one tap drops it on Martinel's tower; what hangs over is sawn off. Logs, balance and wind come later: 24 towers and an endless one.
 - **Culesul, a twelfth game (D-185).** Catch the fruit that falls from the trees in Martinel's basket, leave the rotten ones, gather the gifts: 24 harvests and an endless one.
 - **Cârtițele, a thirteenth game (D-186).** Tickle the moles that come out of the burrows before they leave with the carrots, and do not tap the friends who wave: 24 rounds and an endless garden.
 - A game can keep a save of its own (heroes, gear, coins) in the record of the child's play, and show a camp on its page (D-194).

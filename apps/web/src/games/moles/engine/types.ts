@@ -68,6 +68,13 @@ export interface Plan {
   gifts: readonly GiftKind[];
   /** Rows of moles that pop one after another, left to right. */
   rows: number;
+  /**
+   * How much the garden eases for a child who is losing carrots (0: not at all). When a carrot is taken nothing new
+   * rises for a moment and the moles already out wait; from the second carrot on, with each one every stay is this
+   * much longer (0.5: half its own length again) and one fewer thing may be out at once. A player who loses one carrot
+   * at most (the third star) never plays an eased garden.
+   */
+  ease: number;
 }
 
 /** Endless: the pace of the first wave and its floor, how much each wave tightens it, a wave's length and the calm after it. */

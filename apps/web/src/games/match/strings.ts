@@ -17,7 +17,7 @@ export interface MatchStrings extends ShellStrings {
   /** How far a goal is, read out („mere: 3 din 9”). */
   goalState: (g: Goal, value: number, max: number) => string;
   movesLine: (n: number) => string;
-  basketLine: (n: number) => string;
+  basketLine: string;
   starScore: (score: number) => string;
   starMoves: (n: number) => string;
   controlsKeys: string;
@@ -75,7 +75,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     goalLabel: (goals) => cap(labelOf(goals, { score: 'puncte', fruit: 'fructe', leaves: 'frunze', crates: 'lădițe', mixed: 'țintă' }, (k) => RO_KINDS[k]![1])),
     goalState: (g, value, max) => `${g.type === 'score' ? 'puncte' : g.type === 'pick' ? RO_KINDS[g.kind]![1] : g.type === 'leaves' ? 'frunze' : 'lădițe'}: ${value} din ${max}`,
     movesLine: (n) => `Ai ${roCount(n, 'mutare', 'mutări')}. Nu e niciun ceas: gândește-te în voie.`,
-    basketLine: (n) => `Coșul are ${roCount(n, 'mutare', 'mutări')}. Jocul se termină când se golește.`,
+    basketLine: 'Jocul se termină când coșul se golește.',
     starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
     starMoves: (n) => `Termină cu cel puțin ${roCount(n, 'mutare rămasă', 'mutări rămase')}`,
     controlsKeys: 'Săgețile mută cursorul. Spațiu ridică fructul, apoi o săgeată îl schimbă cu vecinul. Backspace îl lasă jos, P pune pauză.',
@@ -121,7 +121,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     goalLabel: (goals) => cap(labelOf(goals, { score: 'points', fruit: 'fruit', leaves: 'leaves', crates: 'crates', mixed: 'goal' }, (k) => EN_KINDS[k]![1])),
     goalState: (g, value, max) => `${g.type === 'score' ? 'points' : g.type === 'pick' ? EN_KINDS[g.kind]![1] : g.type === 'leaves' ? 'leaves' : 'crates'}: ${value} of ${max}`,
     movesLine: (n) => `You have ${enCount(n, 'move', 'moves')}. There is no clock: take your time.`,
-    basketLine: (n) => `The basket holds ${enCount(n, 'move', 'moves')}. The run ends when it is empty.`,
+    basketLine: 'The run ends when the basket is empty.',
     starScore: (score) => `Score ${enCount(score, 'point', 'points')}`,
     starMoves: (n) => `Finish with at least ${enCount(n, 'move', 'moves')} left`,
     controlsKeys: 'The arrows move the cursor. Space picks the fruit up, then an arrow swaps it with its neighbour. Backspace puts it down, P pauses.',

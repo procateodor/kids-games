@@ -133,42 +133,44 @@ export function StackGame(props: StackGameProps) {
             if (e.perfect) {
               sound.perfect(e.streak);
               const row = e.streak >= 3;
-              io.shout(row ? t.perfectRow(e.streak) : t.perfect, row ? 'super' : 'gold');
+              // (the chip beside the score counts the row; the callout speaks up at its start and at round numbers)
+              const loud = e.streak === 1 || e.streak === 3 || e.streak % 5 === 0;
+              if (loud) io.shout(row ? t.perfectRow(e.streak) : t.perfect, row ? 'super' : 'gold');
               tell(row ? t.perfectRow(e.streak) : t.perfect, row);
-              if (row) io.cheer();
+              if (row && loud) io.cheer();
             }
             if (e.grew) { sound.grow(); tell(t.grew); }
             if (e.star) { sound.star(); io.shout(t.starWon, 'gold'); tell(t.starWon); io.cheer(); }
-            if (e.kind === 'gift') { sound.gift(); io.shout(t.giftOpened, 'info'); tell(t.giftOpened); }
+            if (e.kind === 'gift') { sound.gift(); io.shout(t.brief.gift, 'info'); tell(t.giftOpened); }
             if (e.fresh) {
               sound.fresh();
-              io.shout(t.freshPlank, e.slip ? 'danger' : 'info');
+              io.shout(t.brief.fresh, e.slip ? 'danger' : 'info');
               tell(e.slip && e.left > 0 ? `${t.freshPlank}. ${t.slipsLeft(e.left)}.` : `${t.freshPlank}.`);
             }
             break;
           case 'miss': {
             sound.miss();
             const text = e.spare ? t.shop.chanceUsed : e.left > 0 ? `${t.missed} ${t.slipsLeft(e.left)}` : t.missed;
-            io.shout(text, e.spare ? 'super' : 'danger');
+            io.shout(e.spare ? text : t.missed, e.spare ? 'super' : 'danger');
             tell(text);
             break;
           }
-          case 'caught': sound.caught(); io.shout(t.ropeHeld, 'info'); tell(t.ropeHeld); break;
+          case 'caught': sound.caught(); io.shout(t.brief.rope, 'info'); tell(t.ropeHeld); break;
           case 'topple': {
             sound.wobble();
             sound.topple();
             const text = e.spare ? `${t.slid}. ${t.shop.chanceUsed}` : e.left > 0 ? `${t.slid}. ${t.slipsLeft(e.left)}.` : `${t.slid}.`;
-            io.shout(e.spare ? t.shop.chanceUsed : t.slid, e.spare ? 'super' : 'danger');
+            io.shout(e.spare ? t.shop.chanceUsed : t.brief.slid, e.spare ? 'super' : 'danger');
             tell(text);
             break;
           }
           case 'tilt': tell(`${t.tilt[tiltWord(e.tilt)]}.`); break;
           case 'marker': sound.marker(); if (s.cfg.mode === 'adventure' || e.floor % 10) { io.shout(t.floorReached(e.floor), 'info'); tell(t.floorReached(e.floor)); } break;
-          case 'milestone': sound.landing(); io.shout(t.landing(e.floor), 'super'); tell(t.landing(e.floor)); io.cheer(); break;
+          case 'milestone': sound.landing(); io.shout(t.brief.landing(e.floor), 'super'); tell(t.landing(e.floor)); io.cheer(); break;
           case 'gust':
             sound.gust(e.blowing);
             if (e.blowing) tell(t.gustNow, false);
-            else { const from = t.gustComing[e.dir > 0 ? 'left' : 'right']; io.shout(from, 'info'); tell(`${from}.`); }
+            else { const from = t.gustComing[e.dir > 0 ? 'left' : 'right']; io.shout(t.brief.gust, 'info'); tell(`${from}.`); }
             break;
           case 'won': sound.win(); break;
           case 'lost': sound.lose(); break;

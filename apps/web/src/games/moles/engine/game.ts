@@ -24,6 +24,9 @@ export const POWER_STEPS = { slow: 10 * 60, double: 12 * 60 } as const;
 export const BOOST_STEPS = { slow: 60 * 60, double: 40 * 60 } as const;
 /** The shop's fence stops this many moles. */
 export const FENCE = 2;
+/** Where a garden eases (`Plan.ease`): after a carrot is taken nothing new rises for this long, and each mole already out stays at least that long more. */
+export const BREATH_STEPS = 90;
+export const WAIT_STEPS = 150;
 export const MAX_COMBO = 5;
 /** Taps that may wait for one step. */
 const MAX_TAPS = 8;
@@ -115,17 +118,28 @@ export function tapCursor(s: GameState): void { tapAt(s, s.cursor); }
 
 const events: GameEvent[] = [];
 
+/**
+ * How far the garden has eased (`Plan.ease`): 0 until the second carrot is taken, then one more with each. The first
+ * carrot lost brings only a breather, so a round with one mistake at most (the third star) is never an eased one.
+ */
+export const eased = (s: GameState): number => (s.cfg.plan && s.cfg.plan.ease > 0 ? Math.max(0, s.stolen - 1) : 0);
+
 /** How long the crumbs wiggle, and how long a plain mole stays up now, in steps. */
 const tellSteps = (s: GameState): number => Math.round((s.cfg.plan ?? s.cfg.pace!).tell * 60);
 export function stayNow(s: GameState): number {
   const plan = s.cfg.plan;
-  if (plan) return (plan.stay[0] + (plan.stay[1] - plan.stay[0]) * Math.min(1, s.step / totalSteps(s))) * 60;
+  if (plan) return (plan.stay[0] + (plan.stay[1] - plan.stay[0]) * Math.min(1, s.step / totalSteps(s))) * 60 * (1 + plan.ease * eased(s));
   const p = s.cfg.pace!;
   return Math.max(p.stay[1], p.stay[0] * Math.pow(p.ramp, (s.wave - 1) * 0.6)) * 60;
 }
-/** Endless: the pause between pop-ups in this wave, in seconds, and how many things may be up at once. */
+/** Endless: the pause between pop-ups in this wave, in seconds. */
 export const gapNow = (s: GameState): number => Math.max(s.cfg.pace!.gap[1], s.cfg.pace!.gap[0] * Math.pow(s.cfg.pace!.ramp, s.wave - 1));
-export const capNow = (s: GameState): number => Math.min(2 + Math.floor((s.wave - 1) / 2), Math.max(2, Math.floor(s.holes.length * 0.45)));
+/** How many things may be up or coming at once: the plan's own number, one fewer each time the garden eases; in endless, more as the waves go. */
+export function capNow(s: GameState): number {
+  const plan = s.cfg.plan;
+  if (plan) return Math.max(1, plan.cap - eased(s));
+  return Math.min(2 + Math.floor((s.wave - 1) / 2), Math.max(2, Math.floor(s.holes.length * 0.45)));
+}
 
 /** A free burrow at random (not `not`), or -1. */
 function freeHole(s: GameState, not = -1): number {
@@ -258,6 +272,15 @@ function steal(s: GameState, h: Hole, i: number): void {
     s.stolen++;
     s.mistakes++;
     leave(h, 'took');
+    if (s.cfg.plan && s.cfg.plan.ease > 0) {
+      // the garden goes easier on a child who has just lost a carrot: nothing new rises for a moment, and the moles
+      // already out wait a little longer (from the second carrot on they are more patient too, and fewer come at once)
+      s.rest = BREATH_STEPS;
+      for (let k = 0; k < s.holes.length; k++) {
+        const o = s.holes[k]!;
+        if (o !== h && o.phase === 'up' && isMole(o.kind) && o.len - o.t < WAIT_STEPS) o.len = o.t + WAIT_STEPS;
+      }
+    }
     events.push({ type: 'stolen', hole: i, left: s.carrots, saved: null });
   }
 }
@@ -286,9 +309,11 @@ function advance(s: GameState): void {
 
 /** Adventure: the script's pop-ups as their time comes, each waiting for room. */
 function scripted(s: GameState, plan: Plan): void {
+  if (s.rest > 0) { s.rest--; return; }
   while (s.next < s.script.length && s.script[s.next]!.at <= s.step) {
     const sp = s.script[s.next]!;
-    if (sp.hole < 0 && !isGift(sp.kind) && busy(s) >= plan.cap) break;
+    // a pop-up waits for room (a row's moles, which have their own burrows, wait only in a garden that has eased)
+    if ((sp.hole < 0 || eased(s) > 0) && !isGift(sp.kind) && busy(s) >= capNow(s)) break;
     if (!spawn(s, sp.kind, sp.hole)) break;
     s.next++;
   }
