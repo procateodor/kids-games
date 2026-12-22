@@ -293,9 +293,6 @@ const SCENES: Record<string, ReactNode> = {
   cartitele: (
     <>
       <Dots className="fill-orange-300/40 dark:fill-night-600" />
-      <ellipse cx="42" cy="50" rx="27" ry="9.5" className="fill-bronze-600" />
-      <ellipse cx="42" cy="47" rx="27" ry="9.5" className="fill-bronze-500" />
-      <ellipse cx="42" cy="45.5" rx="18.5" ry="6" className="fill-night-900" />
       <ellipse cx="56" cy="133" rx="41" ry="14.5" className="fill-bronze-600" />
       <ellipse cx="56" cy="128" rx="41" ry="14.5" className="fill-bronze-500" />
       <ellipse cx="56" cy="125" rx="28.5" ry="9.5" className="fill-night-900" />

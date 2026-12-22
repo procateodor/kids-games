@@ -76,8 +76,8 @@ export class CatchRenderer implements StageRenderer<Palette> {
     const foot = h > w * 1.25 ? clamp(h * 0.13, 40, 110) : clamp(h * 0.06, 10, 40);
     this.ground = h - foot;
     // the field takes the box's width up to a little wider than it is tall; a low, wide box gets a wider field still,
-    // so the basket is never small under a finger
-    this.fw = Math.min(w, Math.max(this.ground * 1.15, 620));
+    // so the basket is never small under a finger (and a hair's room at the sides for the basket's rim)
+    this.fw = Math.min(w - 8, Math.max(this.ground * 1.15, 620));
     this.x0 = (w - this.fw) / 2;
     this.ux = this.fw / FIELD.w;
     const tall = this.ground / GROUND_Y;
@@ -115,7 +115,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
       } else if (e.type === 'catch') {
         const x = this.sx(e.x);
         this.catchAt = now;
-        this.pops.spawn(x, this.rim + u * 0.15, FRUIT_R * u, e.kind, e.golden ? 'golden' : 'plain', now, still);
+        this.pops.spawn(x, this.ground - this.bh * 0.42, FRUIT_R * u * 0.7, e.kind, e.golden ? 'golden' : 'plain', now, still);
         this.sparks.burst(x, this.rim, e.golden ? pal.golden : pal.fruit[e.kind], e.golden ? 12 : 6, u * 5, u * 0.1, { angle: -Math.PI / 2, fan: 1.1, gravity: u * 14, life: 520 });
         const hot = e.golden || e.combo >= 6;
         this.points.add(x, this.rim - u * 1.1, e.points, hot ? pal.golden : pal.inkText, now, hot, u * 1.6);
@@ -344,10 +344,10 @@ export class CatchRenderer implements StageRenderer<Palette> {
       if (iy > RIM_Y + 0.2) continue;
       const lx = clamp(lerp(it.px, it.x, alpha) + (s.wind * Math.max(0, RIM_Y - iy)) / it.speed, 0.5, FIELD.w - 0.5);
       const near = clamp01((iy - HANG_Y) / (RIM_Y - HANG_Y));
-      const rx = FRUIT_R * u * (0.5 + 0.6 * near);
+      const rx = FRUIT_R * u * (0.62 + 0.6 * near);
       ctx.fillStyle = it.variant === 'rotten' ? pal.rottenShade : pal.shade;
-      ctx.globalAlpha = 0.16 + 0.3 * near;
-      ctx.beginPath(); ctx.ellipse(this.sx(lx), y, rx, rx * 0.3, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.24 + 0.3 * near;
+      ctx.beginPath(); ctx.ellipse(this.sx(lx), y, rx, rx * 0.32, 0, 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
@@ -501,7 +501,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
     const wanted = s.cfg.goal?.type === 'kind' ? s.cfg.goal.kind : undefined;
     const n = Math.min(Math.max(1, Math.floor((w - r) / (r * 1.5))), Math.ceil(s.caught / 2), 7);
     for (let i = 0; i < n; i++) {
-      this.sprites.draw(ctx, wanted ?? kinds[i % kinds.length] ?? 'apple', 'plain', (i - (n - 1) / 2) * r * 1.5, -bh + r * (0.3 - (i % 2) * 0.22), r);
+      this.sprites.draw(ctx, wanted ?? kinds[i % kinds.length] ?? 'apple', 'plain', (i - (n - 1) / 2) * r * 1.5, -bh + r * (0.55 - (i % 2) * 0.2), r);
     }
 
     // the body, narrower at its foot, on its lip

@@ -89,8 +89,9 @@ export class MolesRenderer implements StageRenderer<Palette> {
     // the cells fill the box; on a wide or a tall screen they keep a burrow's shape and the grid stands in the middle
     let cw = w / this.cols;
     let ch = areaH / this.rows;
-    cw = Math.min(cw, ch * 1.45);
-    ch = Math.min(ch, cw * 1.12);
+    // (a phone on its side has short rows and so small burrows: their cells are wider there, for a finger)
+    cw = Math.min(cw, ch * (h < 420 ? 2 : 1.45));
+    ch = Math.min(ch, cw * 1.6);
     this.cellW = cw;
     this.cellH = ch;
     this.gx = (w - cw * this.cols) / 2;
@@ -440,7 +441,8 @@ export class MolesRenderer implements StageRenderer<Palette> {
     f.stretch = 1;
     // a wave: it sways from side to side
     if (!this.reducedMotion && h.phase === 'up') ctx.rotate(Math.sin(now / 170 + i) * 0.09);
-    drawFriend(ctx, WHO[h.who] ?? 'tup', 0, u * 0.1 - k * u * 1.08 + (1 - k) * u * 1.6, u, f, this.reducedMotion ? 0 : now);
+    // out to the waist: its feet stay in the burrow
+    drawFriend(ctx, WHO[h.who] ?? 'tup', 0, u * 0.36 - k * u * 1.08 + (1 - k) * u * 1.6, u, f, this.reducedMotion ? 0 : now);
   }
 
   private gift(ctx: CanvasRenderingContext2D, kind: GiftKind, i: number, R: number, k: number, now: number): void {

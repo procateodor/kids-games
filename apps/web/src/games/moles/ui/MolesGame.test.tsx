@@ -100,7 +100,7 @@ describe('a round played with the keyboard', () => {
       act(() => { vi.advanceTimersByTime(100); });
       const words = document.querySelector('[aria-live]')?.textContent ?? '';
       if (words) said.add(words);
-      const at = /^Mole at burrow (\d)$/.exec(words);
+      const at = /^(?:Again: )?Mole at burrow (\d)$/.exec(words);
       if (at) press(Number(at[1]));
     }
     // the result panel comes a moment after the last step
@@ -117,6 +117,8 @@ describe('a round played with the keyboard', () => {
     expect(outcome.stars).toBeGreaterThanOrEqual(2);
     expect([...said].some((w) => /^Mole at burrow [1-4]$/.test(w))).toBe(true);
     expect(said.has('Goal reached!')).toBe(true);
+    // the same burrow twice in a row is said in other words, so that it is read again
+    expect([...said].some((w) => /^Again: Mole at burrow [1-4]$/.test(w))).toBe(true);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
@@ -144,6 +146,7 @@ describe('the Moles’ words', () => {
     expect(STRINGS.ro.upAt('friend', 5)).toBe('Prieten la vizuina 5: nu atinge');
     expect(STRINGS.en.upAt('friend', 5)).toBe('Friend at burrow 5: do not tap');
     expect(STRINGS.en.upAt('scare', 12)).toBe('Gift: the scarecrow at burrow 12');
+    expect(STRINGS.ro.again(STRINGS.ro.upAt('mole', 3))).toBe('Din nou: Cârtiță la vizuina 3');
     const p = { cols: 3, rows: 3, up: [{ kind: 'gold', n: 2 }, { kind: 'friend', n: 9 }] as const, carrots: 1, score: 250, paused: false };
     expect(STRINGS.ro.boardLabel(p)).toBe('Grădina: 9 vizuini, 3 pe 3. Cârtiță de aur la vizuina 2, Prieten la vizuina 9. 1 morcov. Scor 250.');
     expect(STRINGS.en.boardLabel(p)).toBe('The garden: 9 burrows, 3 by 3. Golden mole at burrow 2, Friend at burrow 9. 1 carrot. Score 250.');

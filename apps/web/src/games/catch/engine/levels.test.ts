@@ -54,8 +54,8 @@ describe('the adventure', () => {
       // the first unit cannot be lost; a level with rotten fruit says how many may be caught
       if (l.unit === 1) expect([r.maxSlips, r.rotten, l.clockSec]).toEqual([0, 0, 0]);
       if (r.strict) expect(r.maxSlips).toBeGreaterThan(0);
-      // a harvest by the clock asks for well under what falls in it
-      if (l.clockSec > 0 && l.goal.type !== 'score') expect(l.goal.n).toBeLessThanOrEqual(expectedFruit(l) * 0.75);
+      // a harvest by the clock asks for less than what falls in it
+      if (l.clockSec > 0 && l.goal.type !== 'score') expect(l.goal.n).toBeLessThanOrEqual(expectedFruit(l) * 0.85);
       if (l.goal.type === 'score') expect(l.goal.n).toBeLessThan(parScore(l));
     }
     // the things the path teaches are there, in their order
@@ -84,6 +84,8 @@ describe('the adventure', () => {
     // a harvest is a minute and a half at most
     expect(s.timeMs).toBeLessThan(90_000);
     // (the clock is the game's own time: slow time stretches it)
+    // a harvest by the clock asks for seven tenths of what a careful basket gathers, at most
+    if (def.clockSec > 0 && def.goal.type !== 'score') expect(def.goal.n).toBeLessThanOrEqual(s.caught * 0.7);
     if (def.clockSec > 0) { expect(Math.round(s.t / 60)).toBe(def.clockSec); expect(s.timeMs).toBeGreaterThanOrEqual(def.clockSec * 1000 - 20); }
   });
 
@@ -93,10 +95,17 @@ describe('the adventure', () => {
     expect([a.score, a.step, a.caught, a.rng]).toEqual([b.score, b.step, b.caught, b.rng]);
   });
 
-  it('a basket that never moves does not win where fruit must be chosen', () => {
-    const s = createGame(configFromLevel(levelById('u2-8')!));
-    while (s.status === 'playing' && s.timeMs < 240_000) tick(s);
-    expect(adventureStars(s)).toBeLessThan(3);
+  it('a basket that never moves wins no harvest by the clock, and three stars nowhere', () => {
+    for (const def of LEVELS) {
+      for (const x of [2.5, 5, 7.5]) {
+        const s = createGame(configFromLevel(def));
+        while (s.status === 'playing' && s.timeMs < 400_000) { s.input.target = x; tick(s); }
+        expect(adventureStars(s), def.id).toBeLessThan(3);
+        if (def.clockSec > 0) expect([s.status, s.cause], def.id).toEqual(['lost', 'time']);
+        // the first unit cannot be lost: it only takes longer
+        if (def.unit === 1) expect(s.status).toBe('won');
+      }
+    }
   });
 });
 

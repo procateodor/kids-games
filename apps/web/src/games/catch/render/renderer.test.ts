@@ -25,6 +25,8 @@ function fakeCanvas() {
   return { canvas, calls };
 }
 const BLEED: Bleed = { top: 92, right: 0, bottom: 104, left: 0 };
+/** The narrowest basket any level or endless difficulty plays with, in field units. */
+const NARROWEST = Math.min(...LEVELS.map((l) => l.rules.basket), ...(['calm', 'classic', 'turbo'] as const).map((d) => configForEndless(d, 1).rules.basket));
 const make = () => { const f = fakeCanvas(); return { r: new CatchRenderer(f.canvas, readPalette(document.body)), ...f }; };
 
 describe('the Harvest’s picture', () => {
@@ -39,8 +41,8 @@ describe('the Harvest’s picture', () => {
       expect(r.ground).toBeLessThanOrEqual(h);
       expect(r.rim).toBeLessThan(r.ground);
       expect(r.rim).toBeGreaterThan(h * 0.6);
-      // the narrowest basket of the game (2 units) is 64 px or more, and a fruit is never a speck
-      expect(r.ux * 2).toBeGreaterThanOrEqual(64);
+      // the narrowest basket of the game is 64 px or more, and a fruit is never a speck
+      expect(r.ux * NARROWEST).toBeGreaterThanOrEqual(64);
       expect(r.u * 0.84).toBeGreaterThanOrEqual(22);
       expect(r.u).toBeLessThanOrEqual(r.ux);
       expect(r.fieldX(w / 2)).toBeCloseTo(FIELD.w / 2);

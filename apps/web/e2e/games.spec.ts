@@ -39,8 +39,8 @@ test('the hub shows Snake as a card that opens its page, with the progress and t
 
 // How many games the hub lists, and how many of them are for ages 3–6 (none of those is a maths game): the two
 // numbers the filters' test reads. Counted as the hub words them (`roCount`: „20 de jocuri” from twenty on).
-const ALL_GAMES = 11;
-const YOUNG_GAMES = 8;
+const ALL_GAMES = 16;
+const YOUNG_GAMES = 12;
 const games = (n: number) => (n === 1 ? '1 joc' : n === 0 || (n % 100 >= 1 && n % 100 <= 19) ? `${n} jocuri` : `${n} de jocuri`);
 
 test('the filters narrow the games, live in the address, and an empty choice offers to clear them; favourites and the order', async ({ page }) => {

@@ -113,8 +113,8 @@ are those games.
 | Game | Folder | Category | Learning path | Infinite mode | Graphics | Audio | Phone | Tablet | Desktop | Performance | QA | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Zidul (The Wall) | `games/bricks` | Arcade | 24 walls | 3 difficulties, generated walls | Done | Done | Upright best; sideways small | Yes | Yes | Fixed step, pooled sparks | Unit and browser checks pass; full gate pending | Testing |
-| Cârtițele (The Moles) | `games/moles` | Arcade, reflex | 24 rounds | 3 difficulties | In progress | In progress | To check | To check | To check | To check | Builder's own checks running | In Development |
-| Culesul (The Harvest) | `games/catch` | Arcade | 24 harvests | 3 difficulties | In progress | In progress | To check | To check | To check | To check | Builder's own checks running | In Development |
+| Cârtițele (The Moles) | `games/moles` | Arcade, reflex | 24 rounds | 3 difficulties | Done | Done | Yes (burrows ≥ 64 px) | Yes | Yes | Fixed step; one clip per open burrow | 98 tests; builder's and lead's browser checks pass; full gate pending | Testing |
+| Culesul (The Harvest) | `games/catch` | Arcade | 24 harvests | 3 difficulties, waves | Done | Done | Yes | Yes | Yes | Fixed step, pooled sparks | 79 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Livada (The Orchard) | `games/match` | Puzzle, match three | Being built | Being built | Being built | Not started | — | — | — | — | — | In Development (paused) |
 | Turnul (The Tower) | `games/stack` | Arcade, one button | Being built | Being built | Being built | Being built | — | — | — | — | — | In Development (paused) |
 | Bulele (Bubbles) | `games/bubbles` | Puzzle, aiming | Being built | Being built | Being built | Not started | — | — | — | — | — | In Development (paused) |
@@ -159,3 +159,38 @@ stay as they are.
 - **QA**: 54 engine and level tests, 5 component tests, 3 renderer tests; played in Chromium at 1280×800, 390×844 and
   844×390 with the autopilot to a result.
 - **Known issues**: none open.
+
+## Culesul (The Harvest) — D-185
+
+- **Category**: arcade, ages 3–10. **Folder**: `apps/web/src/games/catch`. **Id**: `culesul`.
+- **References**: the catch-what-falls form.
+- **Core mechanics**: a basket under falling fruit; a landing shadow for each; golden and rotten fruit; four gifts
+  (wide basket, magnet, slow time, umbrella); a multiplier to ×5; wind in units 2 and 3.
+- **Learning path**: 24 harvests. Unit 1 the basket (cannot be lost), unit 2 choosing what to catch (rotten fruit,
+  goals by kind, the first harvest by the clock), unit 3 the storm (gusts, rows, zigzags, far pairs). The bot
+  three-stars all of them with no mistakes; a basket that never moves wins no clocked level.
+- **Infinite mode**: waves that fall faster and denser; mistakes end the run (five in calm, three otherwise).
+  Boosts: shield, magnet, slow, one more chance.
+- **Rewards**: four baskets at 0, 12, 30 and 54 stars.
+- **Controls**: finger or mouse (the basket follows), arrows or A/D, a controller's stick. No on-screen keys.
+- **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium at 390×844, 844×390, 1280×800.
+- **QA**: 79 tests (engine lines 100% covered). Not done: a real phone, a real controller, listening to the sound.
+- **Known issues**: on a phone held sideways the callout beside the bar is cut at the screen's edge (the kit's bar,
+  every new game). A basket left still finishes untimed levels with one star. Par scores of clocked levels are low.
+
+## Cârtițele (The Moles) — D-186
+
+- **Category**: arcade, reflex and restraint, ages 3–10. **Folder**: `apps/web/src/games/moles`. **Id**: `cartitele`.
+- **References**: the tap-what-pops-up form, without the hammer.
+- **Core mechanics**: moles rise from burrows after a tell; a tap tickles them down; friends must not be tapped;
+  pot, quick, golden and sleepy moles; three gifts; carrots as lives; a multiplier to ×5.
+- **Learning path**: 24 rounds by the clock: 2×2 and 3×2 burrows, then 3×3 with friends, then 4×3. The bot
+  three-stars all of them.
+- **Infinite mode**: waves with calm gaps; carrots grow back with the score; too many friends tapped also ends it.
+  Boosts: slow, double, one more chance, a fence.
+- **Controls**: tap or click a burrow; a key per burrow (letters by place, digits); arrows and Space; a controller.
+- **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium at the three sizes.
+- **QA**: 98 tests. Real taps, keys and a stubbed controller were driven by the builder's script.
+- **Known issues**: unit 3 is too hard for a slow player (see D-186), to be eased. On a phone held sideways the
+  bar is crowded in the adventure. Burrows 11 and 12 have letters only.
+

@@ -1,0 +1,208 @@
+import { describe, expect, it } from 'vitest';
+import { rand } from '../../kit/rng';
+import { MATCH_LEVEL_COUNT } from '../count';
+import { canSwap, findGroups, findMoves, hasMove } from './board';
+import { botMove } from './bot';
+import { ENDLESS, configForEndless, configFromLevel } from './config';
+import { ENDLESS_SHAPES, atRest, createGame, swap, tick } from './game';
+import { LEVELS, UNITS, levelById } from './levels';
+import { adventureStars, endlessStars } from './scoring';
+import { CRATE, HOLE, RAINBOW, type GameConfig, type GameState } from './types';
+
+/** The bot at the crate, for at most `maxMs` of the run's own time. */
+function play(cfg: GameConfig, maxMs = 900_000): GameState {
+  const s = createGame(cfg);
+  while (s.status === 'playing' && s.timeMs < maxMs) { botMove(s); tick(s); }
+  return s;
+}
+/** A player who makes any legal move at all, picked by a dice of its own. */
+function playAnyMove(cfg: GameConfig, dice: { rng: number }): GameState {
+  const s = createGame(cfg);
+  for (let n = 0; n < 60 * 900 && s.status === 'playing'; n++) {
+    if (atRest(s)) {
+      const m = findMoves(s);
+      const pick = Math.floor(rand(dice) * (m.length / 2)) * 2;
+      swap(s, m[pick]!, m[pick + 1]!);
+    }
+    tick(s);
+  }
+  return s;
+}
+
+describe('the adventure', () => {
+  it('has the number of crates the landing page counts', () => {
+    expect(LEVELS).toHaveLength(MATCH_LEVEL_COUNT);
+  });
+
+  it('is three units of eight, the last of each its boss', () => {
+    expect(UNITS.map((u) => u.unit)).toEqual([1, 2, 3]);
+    for (const u of UNITS) {
+      const own = LEVELS.filter((l) => l.unit === u.unit);
+      expect(own.map((l) => l.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(own.map((l) => l.id)).toEqual(own.map((l) => `u${u.unit}-${l.index}`));
+      expect(own.filter((l) => l.boss).map((l) => l.index)).toEqual([8]);
+      expect(u.title.ro.length).toBeGreaterThan(0);
+      expect(u.about.en.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('has unique ids, found by id, with a title in both languages', () => {
+    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
+    expect(levelById('nope')).toBeUndefined();
+    for (const l of LEVELS) {
+      expect(levelById(l.id)).toBe(l);
+      expect(l.title.ro.length).toBeGreaterThan(0);
+      expect(l.title.en.length).toBeGreaterThan(0);
+      if (l.tip) { expect(l.tip.ro.length).toBeGreaterThan(0); expect(l.tip.en.length).toBeGreaterThan(0); }
+    }
+  });
+
+  it('gives a tip wherever something new comes in', () => {
+    // the first of each unit, and the first crate with each new thing: a special, a kind, a hole, a leaf, a little crate
+    for (const id of ['u1-1', 'u1-2', 'u1-5', 'u1-6', 'u2-1', 'u2-2', 'u2-3', 'u2-4', 'u2-5', 'u2-6', 'u3-1', 'u3-3', 'u3-4']) {
+      expect(levelById(id)!.tip, id).toBeDefined();
+    }
+  });
+
+  it('teaches one thing at a time: kinds, specials, holes, leaves and little crates come in order', () => {
+    const unit = (n: number) => LEVELS.filter((l) => l.unit === n);
+    expect(unit(1).every((l) => l.specials === 0 && l.shape.length === 6 && l.shape[0]!.length === 6)).toBe(true);
+    expect(unit(1).slice(0, 5).every((l) => l.kinds === 4)).toBe(true);
+    expect(unit(2).map((l) => l.specials)).toEqual([1, 1, 2, 2, 2, 2, 2, 2]);
+    expect(unit(3).map((l) => l.specials)).toEqual([2, 2, 2, 3, 3, 3, 3, 3]);
+    const has = (l: (typeof LEVELS)[number], sign: RegExp) => l.shape.some((row) => sign.test(row));
+    expect(LEVELS.filter((l) => l.unit < 3).some((l) => has(l, /[~XA-F]/))).toBe(false);
+    expect(unit(1).some((l) => has(l, /#/))).toBe(false);
+    expect(unit(2).some((l) => has(l, /#/))).toBe(true);
+    expect(unit(3).some((l) => has(l, /~/))).toBe(true);
+    expect(unit(3).some((l) => has(l, /X/))).toBe(true);
+    expect(LEVELS.filter((l) => l.stamps?.some((st) => st[2] === RAINBOW)).map((l) => l.id)).toEqual(['u3-4']);
+    for (const l of LEVELS) {
+      expect(l.kinds).toBeGreaterThanOrEqual(4);
+      expect(l.kinds).toBeLessThanOrEqual(6);
+      expect(l.shape[0]!.length).toBeLessThanOrEqual(7);
+      expect(l.shape.length).toBeLessThanOrEqual(8);
+      expect(new Set(l.shape.map((row) => row.length)).size).toBe(1);
+      expect(l.goals.length).toBeGreaterThan(0);
+      expect(l.moves).toBeGreaterThan(l.par.moves);
+    }
+  });
+
+  it('asks only for what the crate holds', () => {
+    for (const l of LEVELS) {
+      const s = createGame(configFromLevel(l));
+      for (const g of l.goals) {
+        if (g.type === 'pick') expect(g.kind, l.id).toBeLessThan(l.kinds);
+        if (g.type === 'leaves') expect(s.leavesTotal, l.id).toBeGreaterThan(0);
+        if (g.type === 'crates') expect(s.kind.filter((k) => k === CRATE).length, l.id).toBeGreaterThanOrEqual(g.n);
+        if (g.type === 'score') expect(l.par.score, l.id).toBeGreaterThan(g.n);
+      }
+    }
+  });
+
+  it('starts every crate with no match standing and a move to make, the same each time', () => {
+    for (const l of LEVELS) {
+      const s = createGame(configFromLevel(l));
+      expect(findGroups(s), l.id).toEqual([]);
+      expect(hasMove(s), l.id).toBe(true);
+      expect(s.moves).toBe(l.moves);
+      expect(createGame(configFromLevel(l)).kind, l.id).toEqual(s.kind);
+      expect(createGame(configFromLevel(l, 99)).kind, l.id).not.toEqual(s.kind);
+    }
+  });
+
+  it('keeps little crates on the floor: nothing playable lies under one', () => {
+    const shapes = [...LEVELS.map((l) => l.shape), ...ENDLESS_SHAPES];
+    for (const shape of shapes) {
+      shape.forEach((row, y) => row.split('').forEach((sign, x) => {
+        if (sign !== 'X') return;
+        for (let below = y + 1; below < shape.length; below++) expect(shape[below]![x], shape.join('/')).toBe('#');
+      }));
+    }
+  });
+
+  it('shows the first move at once on the first crate', () => {
+    const s = createGame(configFromLevel(levelById('u1-1')!));
+    let hinted = -1;
+    for (let n = 0; n < 60 * 3 && hinted < 0; n++) if (tick(s).some((e) => e.type === 'hint')) hinted = n;
+    expect(hinted).toBeGreaterThan(0);
+    expect(hinted).toBeLessThan(60 * 2);
+    expect(canSwap(s, s.hintA, s.hintB)).toBe(true);
+    // the move the crate is drawn with: three apples in the middle row
+    expect(canSwap(s, 2 * 6 + 3, 2 * 6 + 4)).toBe(true);
+  });
+
+  it('can be finished with three stars, every crate, by the bot', () => {
+    for (const l of LEVELS) {
+      const s = play(configFromLevel(l));
+      expect(s.status, l.id).toBe('won');
+      expect(adventureStars(s), `${l.id}: score ${s.score} of ${l.par.score}, ${s.left} moves left of ${l.par.moves}`).toBe(3);
+      // with room to spare for a child: the bot is well past both pars
+      expect(s.score, l.id).toBeGreaterThanOrEqual(l.par.score * 1.1);
+      expect(s.left, l.id).toBeGreaterThanOrEqual(l.par.moves + 2);
+    }
+  });
+
+  it('lets a child who makes any legal move at all finish the first unit', () => {
+    for (const l of LEVELS.filter((x) => x.unit === 1)) {
+      for (let p = 0; p < 12; p++) {
+        const s = playAnyMove(configFromLevel(l), { rng: 500 + p * 31 });
+        expect(s.status, `${l.id} player ${p}`).toBe('won');
+      }
+    }
+  });
+
+  it('is within reach of any-move play later on too: most such runs of unit 2 are won', () => {
+    let won = 0;
+    let runs = 0;
+    for (const l of LEVELS.filter((x) => x.unit === 2)) {
+      for (let p = 0; p < 6; p++) { runs++; if (playAnyMove(configFromLevel(l), { rng: 900 + p * 17 }).status === 'won') won++; }
+    }
+    expect(won / runs).toBeGreaterThan(0.75);
+  });
+});
+
+describe('endless', () => {
+  it('has three difficulties: calm the roomiest basket, turbo the smallest, with stars at rising scores', () => {
+    expect(ENDLESS.calm.moves).toBeGreaterThan(ENDLESS.classic.moves);
+    expect(ENDLESS.classic.moves).toBeGreaterThan(ENDLESS.turbo.moves);
+    for (const d of ['calm', 'classic', 'turbo'] as const) {
+      const cfg = configForEndless(d, 5);
+      expect(cfg).toMatchObject({ mode: 'endless', difficulty: d, seed: 5, goals: [], specials: 3 });
+      const [a, b, c] = cfg.starsAt!;
+      expect(a).toBeLessThan(b);
+      expect(b).toBeLessThan(c);
+    }
+  });
+
+  it('draws its crate from the seed, among shapes with no little crates', () => {
+    const widths = new Set<string>();
+    for (let seed = 1; seed <= 24; seed++) {
+      const s = createGame(configForEndless('classic', seed));
+      expect(findGroups(s)).toEqual([]);
+      expect(hasMove(s)).toBe(true);
+      expect(s.kind.includes(CRATE)).toBe(false);
+      widths.add(s.kind.map((k) => (k === HOLE ? '#' : '.')).join(''));
+    }
+    expect(widths.size).toBe(ENDLESS_SHAPES.length);
+  });
+
+  it('keeps the bot going for a good while at each difficulty, and always ends', () => {
+    for (const d of ['calm', 'classic', 'turbo'] as const) {
+      let seconds = 0;
+      let stars = 0;
+      const seeds = [1, 2, 3, 4, 5, 222];
+      for (const seed of seeds) {
+        const s = play(configForEndless(d, seed), 30 * 60_000);
+        expect(s.status, `${d} ${seed}`).toBe('lost');
+        expect(s.cause).toBe('moves');
+        expect(s.movesMade, `${d} ${seed}`).toBeGreaterThan(30);
+        seconds += s.timeMs / 1000;
+        stars += endlessStars(s);
+      }
+      // a couple of minutes a run on average (the bot thinks for a second a move), and stars are within reach
+      expect(seconds / seeds.length, d).toBeGreaterThan(100);
+      expect(stars / seeds.length, d).toBeGreaterThanOrEqual(2);
+    }
+  });
+});

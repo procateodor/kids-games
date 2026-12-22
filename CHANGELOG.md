@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Culesul, a twelfth game (D-185).** Catch the fruit that falls from the trees in Martinel's basket, leave the rotten ones, gather the gifts: 24 harvests and an endless one.
+- **Cârtițele, a thirteenth game (D-186).** Tickle the moles that come out of the burrows before they leave with the carrots, and do not tap the friends who wave: 24 rounds and an endless garden.
 - A game can keep a save of its own (heroes, gear, coins) in the record of the child's play, and show a camp on its page (D-194).
 - Games can be made of levels only (no endless mode) and can be gentle (levels that cannot be lost open with no hearts left) (D-193).
 - The landing's game-card scenes load with the cards, not with the first screen (D-189).

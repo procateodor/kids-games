@@ -106,6 +106,7 @@ export function MolesGame(props: MolesGameProps) {
   const looks = useLook('cartitele', LOOKS);
 
   const still = useStill();
+  const lastUp = useRef('');
   const look = looks.look as LookId;
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new MolesRenderer(cv, pal), readPalette, (r) => r.setLook(look));
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
@@ -131,7 +132,9 @@ export function MolesGame(props: MolesGameProps) {
           case 'tell': sound.stir(); break;
           case 'up':
             if (e.kind === 'friend') sound.wave(); else sound.pop();
-            io.say(t.upAt(e.kind, e.hole + 1), true);
+            // the same words twice in a row would not be read again: the second time they say so
+            lastUp.current = t.upAt(e.kind, e.hole + 1) === lastUp.current ? t.again(t.upAt(e.kind, e.hole + 1)) : t.upAt(e.kind, e.hole + 1);
+            io.say(lastUp.current, true);
             break;
           case 'tickle': sound.tickle(e.combo, e.kind === 'gold'); if (e.combo === 3 || e.combo === 5 || e.kind === 'gold') io.cheer(); break;
           case 'yawn': sound.yawn(); break;

@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+import type { Bleed } from '../../kit/run';
+import { botMove } from '../engine/bot';
+import { configForEndless, configFromLevel } from '../engine/config';
+import { applyBoosts, createGame, moveCursor, press, swap, tick } from '../engine/game';
+import { LEVELS, levelById } from '../engine/levels';
+import { BURST, COL, RAINBOW, ROW, type GameEvent } from '../engine/types';
+import { LOOKS } from '../looks';
+import { readPalette } from './palette';
+import { MatchRenderer } from './renderer';
+
+/** A canvas whose 2D context does nothing but note its calls (jsdom has no 2D canvas). */
+function fakeCanvas() {
+  const calls: Array<[string, unknown[]]> = [];
+  const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+    get: (t, k) => (k in t ? t[k] : (...a: unknown[]) => { calls.push([String(k), a]); }),
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+  const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
+  return { canvas, calls };
+}
+const BLEED: Bleed = { top: 92, right: 0, bottom: 104, left: 0 };
+const make = () => { const f = fakeCanvas(); return { r: new MatchRenderer(f.canvas, readPalette(document.body)), ...f }; };
+const level = (id: string) => createGame(configFromLevel(levelById(id)!));
+
+describe('the Orchard’s picture', () => {
+  it('fits the whole crate in the box at any shape, centred, and finds the cell under a pointer', () => {
+    for (const id of ['u1-1', 'u2-5', 'u3-8']) {
+      const s = level(id);
+      for (const [w, h] of [[390, 600], [844, 300], [1024, 700], [1920, 980], [320, 480]] as const) {
+        const { r } = make();
+        r.resize(w, h, 2, BLEED);
+        r.reset(s);
+        expect(r.x0, `${id} ${w}`).toBeGreaterThanOrEqual(0);
+        expect(r.y0, `${id} ${w}`).toBeGreaterThanOrEqual(0);
+        expect(r.x0 + s.w * r.unit).toBeLessThanOrEqual(w);
+        expect(r.y0 + s.h * r.unit).toBeLessThanOrEqual(h);
+        expect(r.x0 + (s.w * r.unit) / 2).toBeCloseTo(w / 2);
+        expect(r.cellAt(r.x0 + 1, r.y0 + 1)).toBe(0);
+        expect(r.cellAt(r.x0 + s.w * r.unit - 1, r.y0 + s.h * r.unit - 1)).toBe(s.w * s.h - 1);
+        expect(r.cellAt(r.x0 + r.unit * 1.5, r.y0 + r.unit * 2.5)).toBe(2 * s.w + 1);
+        expect(r.cellAt(r.x0 - 2, r.y0 + 5)).toBe(-1);
+        expect(r.cellAt(r.x0 + 5, r.y0 + s.h * r.unit + 2)).toBe(-1);
+      }
+    }
+  });
+
+  it('keeps a finger-sized cell on the smallest phone held upright, even for the widest crate', () => {
+    for (const id of ['u1-1', 'u2-1', 'u3-5', 'u3-8']) {
+      const { r } = make();
+      r.resize(390, 600, 3, BLEED);
+      r.reset(level(id));
+      expect(r.unit, id).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  it('lays the crate out by the box alone, whatever the margin, and paints the orchard to the screen’s edges', () => {
+    const s = level('u1-1');
+    const a = make(); a.r.resize(390, 560, 2); a.r.reset(s);
+    const b = make(); b.r.resize(390, 560, 2, BLEED); b.r.reset(s);
+    expect(b.r.unit).toBe(a.r.unit);
+    expect([b.r.x0, b.r.y0]).toEqual([a.r.x0, a.r.y0]);
+    expect([b.canvas.width, b.canvas.height]).toEqual([780, (560 + 92 + 104) * 2]);
+    b.r.draw(s, 1, 16);
+    expect(b.calls.find(([k]) => k === 'setTransform')![1]).toEqual([2, 0, 0, 2, 0, 92 * 2]);
+    expect(b.calls.some(([k, v]) => k === 'fillRect' && v[0] === 0 && v[1] === -92 && v[2] === 390 && v[3] === 560 + 92 + 104)).toBe(true);
+  });
+
+  it('writes nothing but numbers on the picture', () => {
+    const { r, calls } = make();
+    r.resize(1280, 700, 1);
+    for (const id of ['u1-3', 'u1-7', 'u3-8']) {
+      const s = level(id);
+      r.reset(s);
+      let now = 0;
+      for (let i = 0; i < 60 * 20 && s.status === 'playing'; i++) {
+        botMove(s);
+        const ev = tick(s);
+        now += 1000 / 60;
+        if (ev.length) r.onEvents(ev, s, now);
+        if (i % 5 === 0) r.draw(s, 0.5, now);
+      }
+    }
+    const texts = calls.filter(([k]) => k === 'fillText' || k === 'strokeText').map(([, a]) => String(a[0]));
+    expect(texts.length).toBeGreaterThan(10);
+    for (const text of texts) expect(text).toMatch(/^[+×]?\d+$/);
+  });
+
+  it('draws whole runs, every look, every special and every phase, with and without motion', () => {
+    const looks = LOOKS.map((l) => l.id);
+    for (const still of [false, true]) {
+      looks.forEach((look, n) => {
+        const { r, calls } = make();
+        r.reducedMotion = still;
+        r.setLook(look);
+        const sizes = [[390, 600], [844, 300], [1280, 700], [1920, 980]] as const;
+        r.resize(sizes[n]![0], sizes[n]![1], 1, BLEED);
+        const s = n === 0 ? createGame(configForEndless('turbo', 4)) : n === 1 ? level('u3-8') : n === 2 ? level('u2-4') : level('u3-4');
+        if (n === 0) applyBoosts(s, ['hints', 'double', 'chance']);
+        r.setPalette(readPalette(document.body), 'sans-serif');
+        r.reset(s);
+        const seen = new Set<string>();
+        let now = 0;
+        for (let i = 0; i < 60 * 150 && s.status === 'playing'; i++) {
+          botMove(s);
+          const ev = tick(s);
+          seen.add(s.phase);
+          for (const e of ev) seen.add(e.type);
+          now += 1000 / 60;
+          if (ev.length) r.onEvents(ev, s, now);
+          if (i % 4 === 0) r.draw(s, 0.5, now);
+        }
+        r.draw(s, 1, now + 16);
+        expect(calls.length).toBeGreaterThan(5000);
+        expect(calls.some(([k]) => k === 'roundRect')).toBe(true);
+        expect(calls.some(([k]) => k === 'drawImage' || k === 'arc')).toBe(true);
+        for (const phase of ['idle', 'swap', 'clear', 'fall']) expect(seen.has(phase), `${look} ${phase}`).toBe(true);
+        expect(seen.has('made') || seen.has('blast'), look).toBe(true);
+      });
+    }
+  });
+
+  it('shows the cursor, the piece picked up, a hint, a swap bumped back, a shuffle and each special without a run', () => {
+    for (const still of [false, true]) {
+      const { r, calls } = make();
+      r.reducedMotion = still;
+      r.resize(700, 700, 2);
+      const s = level('u3-6');
+      r.reset(s);
+      const fruit = s.kind.findIndex((k) => k >= 0 && k < RAINBOW);
+      s.special[fruit] = ROW;
+      s.special[fruit + 1] = COL;
+      s.special[fruit + 2] = BURST;
+      s.kind[fruit + 3] = RAINBOW;
+      moveCursor(s, 1, 0);
+      press(s);
+      r.draw(s, 0, 100);
+      moveCursor(s, 0, 1);
+      // a hint, drawn through its whole beat
+      s.hintA = fruit; s.hintB = fruit + 1;
+      for (let now = 0; now < 1600; now += 100) r.draw(s, 0.5, now);
+      // a swap that is no move
+      swap(s, 0, 1);
+      const events: GameEvent[] = [...tick(s)];
+      r.onEvents(events, s, 2000);
+      for (let i = 0; i < 20; i++) { tick(s); r.draw(s, 0.5, 2000 + i * 16); }
+      // a shuffle, both halves
+      s.phase = 'shuffle'; s.phaseLen = 48;
+      for (const step of [4, 24, 40]) { s.phaseStep = step; r.draw(s, 0.5, 3000 + step); }
+      s.phase = 'idle';
+      // every blast there is, a goal reached, bonus points and the end
+      r.onEvents([
+        { type: 'blast', i: 10, fx: ROW }, { type: 'blast', i: 10, fx: COL }, { type: 'blast', i: 10, fx: BURST }, { type: 'blast', i: 10, fx: 4 }, { type: 'blast', i: 10, fx: 5 },
+        { type: 'made', i: 12, special: BURST }, { type: 'crate', i: 44 }, { type: 'goal', index: 0 }, { type: 'bonus', left: 3, points: 50 },
+        { type: 'clear', at: 10, points: 12345, cascade: 3, count: 9 }, { type: 'won' },
+      ], s, 4000);
+      for (let now = 4000; now < 4500; now += 50) r.draw(s, 0.5, now);
+      s.status = 'lost';
+      r.draw(s, 1, 5000);
+      s.status = 'won';
+      r.draw(s, 1, 5100);
+      expect(calls.some(([k]) => k === 'stroke')).toBe(true);
+      expect(calls.filter(([k]) => k === 'fillText').length).toBeGreaterThan(0);
+    }
+  });
+
+  it('draws every crate of the adventure at rest on a phone and on a wide screen', () => {
+    for (const l of LEVELS) {
+      for (const [w, h] of [[390, 600], [844, 300]] as const) {
+        const { r, calls } = make();
+        r.resize(w, h, 2, BLEED);
+        const s = createGame(configFromLevel(l));
+        r.reset(s);
+        r.draw(s, 0, 500);
+        expect(calls.length, l.id).toBeGreaterThan(100);
+      }
+    }
+  });
+});

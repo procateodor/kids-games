@@ -28,6 +28,8 @@ export interface MolesStrings extends ShellStrings {
   oopsSaid: (left: number) => string;
   /** What has popped up and where, for a screen reader: „Cârtiță la vizuina 3”. */
   upAt: (kind: Kind, n: number) => string;
+  /** The same thing at the same burrow as a moment ago: said differently, so that a screen reader reads it again. */
+  again: (words: string) => string;
   lost: Record<LostCause, { title: string; hint: string }>;
   combo: (m: number) => string;
   looks: { title: string; locked: (stars: number) => string };
@@ -88,6 +90,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
     grown: 'A crescut un morcov!',
     oopsSaid: (left) => (left === 1 ? 'Ups, e un prieten! Încă unul și runda se oprește.' : 'Ups, e un prieten!'),
     upAt: (kind, n) => `${RO_KIND[kind]} la vizuina ${n}${kind === 'friend' ? ': nu atinge' : ''}`,
+    again: (words) => `Din nou: ${words}`,
     lost: {
       carrots: { title: 'Cârtițele au luat morcovii', hint: 'Gâdilă întâi cârtița care a ieșit prima și fii cu ochii pe cele grăbite, cu batic roșu.' },
       friends: { title: 'Prea mulți prieteni atinși', hint: 'Privește o clipă înainte să atingi: prietenii doar te salută, cârtițele vin după morcovi.' },
@@ -145,6 +148,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
     grown: 'A carrot grew back!',
     oopsSaid: (left) => (left === 1 ? 'Oops, that is a friend! One more and the round stops.' : 'Oops, that is a friend!'),
     upAt: (kind, n) => `${EN_KIND[kind]} at burrow ${n}${kind === 'friend' ? ': do not tap' : ''}`,
+    again: (words) => `Again: ${words}`,
     lost: {
       carrots: { title: 'The moles took the carrots', hint: 'Tickle the mole that came out first, and keep an eye on the quick ones with the red scarf.' },
       friends: { title: 'Too many friends tapped', hint: 'Look for a moment before you tap: friends only wave, moles come for the carrots.' },

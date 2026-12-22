@@ -75,12 +75,12 @@ describe('CatchGame', () => {
     kind.unmount();
     const boss = render(<CatchGame mode="adventure" levelId="u3-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'The Great Storm' })).toBeInTheDocument();
-    expect(screen.getByText('Catch at least 40 fruit before the clock stops.')).toBeInTheDocument();
+    expect(screen.getByText('Catch at least 50 fruit before the clock stops.')).toBeInTheDocument();
     expect(screen.getByText(STRINGS.en.timeLimit(75))).toBeInTheDocument();
     expect(screen.getByText('One mistake at most (a fruit missed or a rotten one caught)')).toBeInTheDocument();
     boss.unmount();
     render(<CatchGame mode="adventure" levelId="u3-7" locale="ro" onExit={() => {}} onFinish={() => {}} />);
-    expect(screen.getByText('La 3 greșeli (un fruct stricat prins sau unul bun scăpat) culesul se oprește.')).toBeInTheDocument();
+    expect(screen.getByText('La 5 greșeli (un fruct stricat prins sau unul bun scăpat) culesul se oprește.')).toBeInTheDocument();
   });
 
   test('endless shows the difficulty and the best score; the baskets open with stars', () => {
@@ -117,7 +117,7 @@ describe('CatchGame', () => {
     render(<CatchGame mode="adventure" levelId="u2-7" locale="ro" hearts={3} onExit={() => {}} onFinish={onFinish} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     act(() => { vi.advanceTimersByTime(3200); });
-    expect(screen.getByRole('img', { name: /0 din 15 fructe\. Timp rămas: 40 de secunde\. 3 greșeli rămase\. Scor 0\.$/ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /0 din 20 de fructe\. Timp rămas: 40 de secunde\. 3 greșeli rămase\. Scor 0\.$/ })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
     for (let i = 0; i < 400 && onFinish.mock.calls.length === 0; i++) act(() => { vi.advanceTimersByTime(250); });
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ mode: 'adventure', levelId: 'u2-7', won: false, stars: 0 });
@@ -193,7 +193,7 @@ describe('the Harvest for the registry', () => {
     expect(CATCH_LAYOUT.map((u) => u.levels.length)).toEqual([8, 8, 8]);
     expect(CATCH_LAYOUT.flatMap((u) => u.levels)).toEqual(LEVELS.map((l) => l.id));
     expect(CATCH_LEVELS[0]!.goal).toEqual({ ro: 'Prinde 6 fructe.', en: 'Catch 6 fruit.' });
-    expect(CATCH_LEVELS[14]!.goal.en).toBe(`Catch at least 15 fruit before the clock stops. ${STRINGS.en.timeLimit(40)}`);
+    expect(CATCH_LEVELS[14]!.goal.en).toBe(`Catch at least 20 fruit before the clock stops. ${STRINGS.en.timeLimit(40)}`);
     expect(CATCH_LEVELS.filter((l) => l.boss).map((l) => l.id)).toEqual(['u1-8', 'u2-8', 'u3-8']);
     expect(catchModule.units).toHaveLength(3);
     expect(catchModule.endless?.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
