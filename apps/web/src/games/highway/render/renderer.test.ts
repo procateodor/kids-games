@@ -4,7 +4,9 @@ import { LEVELS } from '../engine/levels';
 import { configFromLevel } from '../engine/config';
 import { createGame } from '../engine/game';
 import { readPalette } from './palette';
-import { HighwayRenderer } from './renderer';
+import { KEY_SIDE, clearOfKeys, keyRoom } from '../../kit/overKeys';
+import { PLAYER } from '../engine/game';
+import { HighwayRenderer, roadLayout, roadTakesKeys } from './renderer';
 
 /** A canvas whose 2D context does nothing but note its calls (jsdom has no 2D canvas). */
 function fakeCanvas() {
@@ -58,5 +60,77 @@ describe('the Highway drawn full screen (D-177)', () => {
     r.draw(createGame(cfg), 1, 16);
     expect(calls.find(([k]) => k === 'setTransform')![1]).toEqual([2, 0, 0, 2, 0, 0]);
     expect(calls.some(([k]) => k === 'clip')).toBe(true);
+  });
+});
+
+describe('the keys over the road (D-195)', () => {
+  /** The stage under the bar on a screen of `vw` × `vh` whose bar is `bar` tall, with one key under each thumb. */
+  const room = (vw: number, vh: number, bar: number) => keyRoom(vw, vh - bar, { keys: [1, 1], side: vw >= 768 ? KEY_SIDE.tablet : KEY_SIDE.phone, sideways: vw > vh });
+  const LANE = 1.22;
+
+  it('with no keys over it the road is laid out as it always was', () => {
+    for (const [w, h, lanes] of [[390, 590, 3], [390, 590, 5], [668, 330, 4], [820, 968, 5]] as const) {
+      const l = roadLayout(lanes, w, h);
+      const cell = Math.max(8, Math.min(h / 9, w / (lanes * LANE + 1.1)));
+      expect(l).toEqual({ cell, roadTop: (w - cell * LANE * lanes) / 2, at: 1.5 });
+      expect(roadLayout(lanes, w, h, null)).toEqual(l);
+    }
+  });
+
+  it('takes the keys where the road fits between them and gains: three lanes on a phone held upright, every road on a tablet held upright', () => {
+    expect(roadTakesKeys(3, room(390, 844, 169.5))).toBe(true);
+    expect(roadTakesKeys(3, room(360, 640, 169.5))).toBe(true);
+    expect(roadTakesKeys(4, room(360, 640, 169.5))).toBe(true);
+    for (const lanes of [3, 4, 5]) expect(roadTakesKeys(lanes, room(768, 1024, 120))).toBe(true);
+    for (const lanes of [3, 4, 5]) expect(roadTakesKeys(lanes, room(820, 1180, 120))).toBe(true);
+  });
+
+  it('keeps the keys outside where it would not: the wider roads on a phone, and every screen held sideways', () => {
+    for (const lanes of [4, 5]) expect(roadTakesKeys(lanes, room(390, 844, 169.5))).toBe(false);
+    expect(roadTakesKeys(5, room(360, 640, 169.5))).toBe(false);
+    for (const lanes of [3, 4, 5]) {
+      expect(roadTakesKeys(lanes, room(844, 390, 60))).toBe(false);
+      expect(roadTakesKeys(lanes, room(1180, 820, 120))).toBe(false);
+      expect(roadTakesKeys(lanes, room(1024, 768, 120))).toBe(false);
+    }
+  });
+
+  it('wherever it takes them, no lane is under a key, the car is above the keys, and nothing is smaller than it was', () => {
+    let taken = 0;
+    for (let vw = 320; vw <= 1400; vw += 12) for (let vh = 320; vh <= 1400; vh += 20) for (const bar of [60, 120, 170]) for (const lanes of [3, 4, 5]) {
+      const r = room(vw, vh, bar);
+      if (r.h < 200 || !roadTakesKeys(lanes, r)) continue;
+      taken++;
+      const over = roadLayout(lanes, r.w, r.h, r.zones);
+      const split = roadLayout(lanes, r.split.w, r.split.h);
+      // the lanes, from the top of the board to its bottom
+      expect(clearOfKeys(r.zones, r.w, r.h, over.roadTop, 0, over.cell * LANE * lanes, r.h)).toBe(true);
+      // the car's tail (its middle is `at` cells above the bottom) is above the keys' tops
+      expect((over.at - PLAYER.len / 2) * over.cell).toBeGreaterThan(Math.max(r.zones.left.h, r.zones.right.h));
+      expect(over.cell).toBeGreaterThanOrEqual(split.cell * 0.97);
+      expect(over.cell * r.h).toBeGreaterThanOrEqual(split.cell * r.split.h * 1.05);
+      // and as much road ahead of the car as before, or more
+      expect(r.h / over.cell - over.at).toBeGreaterThanOrEqual(r.split.h / split.cell - split.at - 1e-9);
+    }
+    expect(taken).toBeGreaterThan(500);
+  });
+
+  it('the renderer lays the road out between the keys it is told of, and as before once they are gone', () => {
+    const cfg = configFromLevel(LEVELS[0]!, 7);
+    const f = fakeCanvas();
+    const r = new HighwayRenderer(f.canvas, readPalette(document.body));
+    r.setConfig(cfg);
+    r.resize(390, 674, 2, { top: 170, right: 0, bottom: 0, left: 0 });
+    const plain = layout(r);
+    const { zones } = room(390, 844, 170);
+    r.setClear(zones);
+    const [cell, , , roadTop, at] = layout(r);
+    expect(roadTop).toBeGreaterThanOrEqual(zones.left.w - 1e-9);
+    expect(roadTop! + cell! * LANE * cfg.lanes).toBeLessThanOrEqual(390 - zones.right.w + 1e-9);
+    expect(at).toBeGreaterThan(1.5);
+    // a tap is read against the lanes where they now are
+    expect(r.laneAt(0)).toBeCloseTo(roadTop! + cell! * LANE / 2);
+    r.setClear(null);
+    expect(layout(r)).toEqual(plain);
   });
 });

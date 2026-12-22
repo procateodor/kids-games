@@ -1,8 +1,8 @@
 import { createRef } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { GameStage } from './GameStage';
 import { PauseMenu, Countdown } from './Overlays';
-import { TouchPad, type PadDir } from './TouchPad';
+import { OVER_REST_MS, TouchPad, type PadDir } from './TouchPad';
 import { SHELL_STRINGS } from './strings';
 
 const t = SHELL_STRINGS.ro;
@@ -51,5 +51,85 @@ describe('GameStage and the on-screen keys (D-169)', () => {
     // the screen contains its layout, so `fixed` is the screen the game fills, whatever page it lies in
     expect(dialog.closest('[data-game]')!.className).toContain('[contain:layout]');
     expect(screen.getByRole('button', { name: 'Continuă' })).toHaveFocus();
+  });
+});
+
+describe('keys laid over the board (D-195)', () => {
+  function Over({ onPress = () => {}, axes = 'both' as const, keys = true }: { onPress?: (d: PadDir) => void; axes?: 'both' | 'horizontal'; keys?: boolean }) {
+    return (
+      <GameStage gameId="test" hud={<div>bara</div>} wrapRef={createRef()} canvasRef={createRef()} boardLabel="Tabla" said="" bleed
+        controlsAt="over" controls={keys && <TouchPad over axes={axes} labels={labels} onPress={onPress} />}>
+        {null}
+      </GameStage>
+    );
+  }
+  afterEach(() => { vi.useRealTimers(); });
+
+  test('the keys take no row and no column: their box lies over the whole stage and lets touches through', () => {
+    const { container } = render(<Over />);
+    const box = container.querySelector('[data-controls]')!;
+    expect(box).toHaveAttribute('data-controls', 'over');
+    expect(box).toHaveClass('absolute', 'inset-0', 'pointer-events-none');
+    // clear of the home bar and of a notch
+    expect(box.className).toContain('pb-[max(0.5rem,env(safe-area-inset-bottom))]');
+    expect(box.className).toContain('pl-[max(0.5rem,env(safe-area-inset-left))]');
+    // the stage keeps no track for them (the split placement's three columns, the row placement's second one)
+    expect(box.parentElement!.className).not.toContain('landscape:grid-cols');
+    // the board's box is the stage's first child, as in every placement
+    expect(box.parentElement!.firstElementChild).toHaveClass('touch-none');
+  });
+
+  test('each thumb has its keys in a column in its corner: real buttons with their names, see-through, pressed on pointer down', () => {
+    const onPress = vi.fn();
+    render(<Over onPress={onPress} />);
+    const pad = screen.getByRole('group', { name: 'Săgeți' });
+    expect(pad).toHaveAttribute('data-touch-pad', 'both');
+    const [left, right] = Array.from(pad.children) as HTMLElement[];
+    expect(within(left!).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Stânga', 'Dreapta']);
+    expect(within(right!).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Sus', 'Jos']);
+    for (const half of [left!, right!]) expect(half).toHaveClass('flex-col', 'pointer-events-auto');
+    for (const key of screen.getAllByRole('button')) {
+      // the kit's key size (64 px, 72 on a tablet) and its see-through face
+      expect(key).toHaveClass('size-16', 'md:size-[4.5rem]');
+      expect(key.className).toContain('var(--neutral-face)_62%');
+    }
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Jos' }));
+    expect(onPress).toHaveBeenLastCalledWith('down');
+    // a keyboard's press on a focused key comes as a click with no pointer
+    fireEvent.click(screen.getByRole('button', { name: 'Stânga' }), { detail: 0 });
+    expect(onPress).toHaveBeenLastCalledWith('left');
+  });
+
+  test('the keys rest pale and come up while they are used', () => {
+    vi.useFakeTimers();
+    render(<Over axes="horizontal" />);
+    const pad = screen.getByRole('group', { name: 'Săgeți' });
+    expect(pad).toHaveAttribute('data-over', 'rest');
+    expect(pad).toHaveClass('opacity-70');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Stânga' }));
+    expect(pad).toHaveAttribute('data-over', 'used');
+    expect(pad).not.toHaveClass('opacity-70');
+    act(() => { vi.advanceTimersByTime(OVER_REST_MS - 100); });
+    // another press keeps them up
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Dreapta' }));
+    act(() => { vi.advanceTimersByTime(OVER_REST_MS - 100); });
+    expect(pad).toHaveAttribute('data-over', 'used');
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(pad).toHaveAttribute('data-over', 'rest');
+  });
+
+  test('no keys (a mouse and a keyboard, or before the start): nothing over the board', () => {
+    const { container } = render(<Over keys={false} />);
+    expect(container.querySelector('[data-controls]')).toBeNull();
+  });
+
+  test('a pad that is not over the board is as it was: solid keys, a row that turns into columns on a screen held sideways', () => {
+    render(<Stage />);
+    const pad = screen.getByRole('group', { name: 'Săgeți' });
+    expect(pad).not.toHaveAttribute('data-over');
+    expect(pad.className).not.toContain('opacity');
+    expect(pad.firstElementChild).toHaveClass('landscape:flex-col');
+    expect(pad.firstElementChild).not.toHaveClass('flex-col');
+    expect(screen.getByRole('button', { name: 'Sus' }).className).not.toContain('var(--neutral-face)_62%');
   });
 });

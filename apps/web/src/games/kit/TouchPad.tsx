@@ -1,4 +1,4 @@
-import type { MouseEvent, PointerEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 
@@ -25,9 +25,21 @@ const HALVES: Record<NonNullable<TouchPadProps['axes']>, readonly [PadDir[], Pad
   vertical: [['up'], ['down']],
 };
 
+/**
+ * Keys laid over the board (`TouchPad` with `over`, D-195) rest pale and come up to their full look while they are in
+ * use: for this long after a press.
+ */
+export const OVER_REST_MS = 1600;
+
 export interface TouchPadProps {
   /** Which keys there are: all four, left and right only, or up and down only (a game shows only what it uses). */
   axes?: 'both' | 'horizontal' | 'vertical';
+  /**
+   * The keys lie over the board (D-195; `GameStage` with `controlsAt="over"`): each thumb's keys in a column in its
+   * lower corner whichever way the screen is held, see-through (`OVER_KEY`), paler while they are not being used. Only
+   * for a game that keeps what is played out of those corners (kit/overKeys.ts).
+   */
+  over?: boolean;
   /** The group's name and each key's, for a screen reader. */
   labels: { label: string } & Partial<Record<PadDir, string>>;
   onPress(dir: PadDir): void;
@@ -41,18 +53,29 @@ export interface TouchPadProps {
  * (`GameStage` with `controlsAt="split"`). A game that only goes two ways shows one key under each thumb. A press acts at
  * once (on pointer down, no waiting for the click); a keyboard press on a focused key works through the click.
  */
-export function TouchPad({ axes = 'both', labels, onPress, className }: TouchPadProps) {
-  const down = (d: PadDir) => (e: PointerEvent<HTMLButtonElement>) => { e.preventDefault(); onPress(d); };
-  const click = (d: PadDir) => (e: MouseEvent<HTMLButtonElement>) => { if (e.detail === 0) onPress(d); };
+export function TouchPad({ axes = 'both', over = false, labels, onPress, className }: TouchPadProps) {
+  // over the board: the keys are at their full look while in use and for a moment after, paler at rest
+  const [used, setUsed] = useState(false);
+  const rest = useRef(0);
+  useEffect(() => () => window.clearTimeout(rest.current), []);
+  const touch = () => {
+    if (!over) return;
+    setUsed(true);
+    window.clearTimeout(rest.current);
+    rest.current = window.setTimeout(() => setUsed(false), OVER_REST_MS);
+  };
+  const down = (d: PadDir) => (e: PointerEvent<HTMLButtonElement>) => { e.preventDefault(); touch(); onPress(d); };
+  const click = (d: PadDir) => (e: MouseEvent<HTMLButtonElement>) => { if (e.detail === 0) { touch(); onPress(d); } };
   return (
-    <div role="group" aria-label={labels.label} data-touch-pad={axes}
-      className={cn('flex flex-1 items-end justify-between gap-3 self-stretch touch-none', className)}>
+    <div role="group" aria-label={labels.label} data-touch-pad={axes} data-over={over ? (used ? 'used' : 'rest') : undefined}
+      className={cn('flex flex-1 items-end justify-between gap-3 self-stretch touch-none',
+        over && 'pointer-events-none transition-opacity duration-300 motion-reduce:transition-none', over && !used && 'opacity-70', className)}>
       {HALVES[axes].map((half, i) => (
-        <div key={i} className="flex gap-2 landscape:pointer-events-auto landscape:flex-col">
+        <div key={i} className={over ? 'pointer-events-auto flex flex-col gap-2' : 'flex gap-2 landscape:pointer-events-auto landscape:flex-col'}>
           {half.map((d) => {
             const Icon = ICON[d];
             return (
-              <Button key={d} type="button" variant="neutral" size="icon-lg" aria-label={labels[d]} className={PAD_KEY}
+              <Button key={d} type="button" variant="neutral" size="icon-lg" aria-label={labels[d]} className={over ? cn(PAD_KEY, OVER_KEY) : PAD_KEY}
                 onPointerDown={down(d)} onClick={click(d)} onContextMenu={(e) => e.preventDefault()}>
                 <Icon aria-hidden />
               </Button>

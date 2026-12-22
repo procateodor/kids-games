@@ -14,6 +14,7 @@ export * from './Overlays';
 export * from './BoostShop';
 export * from './GameStage';
 export * from './TouchPad';
+export * from './overKeys';
 export * from './run';
 export * from './canvas';
 export * from './gamepad';

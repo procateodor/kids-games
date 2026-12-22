@@ -339,3 +339,20 @@ stay as they are.
   patterns. Hangar pictures are small canvases with their names in text beside them. On a short window that is
   nearly square (about 600×500) the second chip in the bar can still be cut. Not tried on real devices or with a real
   controller; sound not listened to.
+
+## On-screen keys over the board — D-195 (an exploration, not a game)
+
+- **Asked**: keys over the game on phone and tablet, see-through, for a bigger play area, never over what is played.
+- **Built**: an opt-in in the kit (`controlsAt="over"`, `TouchPad over`, `kit/overKeys.ts`). A game takes the keys
+  only where its play fits between them and gains by it; elsewhere nothing changes.
+- **Adopted**: the Highway (three-lane roads on upright phones: board +14%; all roads on upright tablets: lanes +8%)
+  and the Dash (upright tablets: lanes +11.5%).
+- **Not adopted**: Snake (the keys came within a thumb of cells in play and lay over the hedge) and the Baskets (no
+  gain). Nothing gains on a screen held sideways.
+- **Found on the way**: Snake counted twice the room its keys take; with the real measure its field stands upright
+  on an 820×1180 tablet (cells +18%) and in endless on a 360×640 phone (+22%). No measured size got smaller.
+- **QA**: 619 tests in the kit and the four games' folders; key rectangles measured against the playable rectangle
+  at six sizes, light and dark. **Not done**: real devices, a notch's safe-area insets, a retry at 360×640 in the
+  browser. Resting keys are paler and so a little harder to find; on phones the Highway's look differs between
+  three-lane roads (keys over) and wider ones (keys beside).
+- **Status**: Testing.

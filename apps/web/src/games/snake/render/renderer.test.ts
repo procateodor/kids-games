@@ -3,7 +3,9 @@ import { configFromLevel, configForEndless } from '../engine/config';
 import { createGame } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { readPalette } from './palette';
-import { SnakeRenderer } from './renderer';
+import { SnakeRenderer, fieldCell, fieldTurns } from './renderer';
+import { fitsBetterTransposed } from '../engine/config';
+import { KEY_SIDE, keyRoom } from '../../kit/overKeys';
 
 /** A canvas whose 2D context does nothing (jsdom has none): enough to size the board and read its layout. */
 function fakeCanvas(): HTMLCanvasElement {
@@ -77,5 +79,95 @@ describe('the field is part of the meadow, not a card on it (D-178)', () => {
     vi.restoreAllMocks();
     const wraps = layerCalls(configForEndless('calm', 1));
     expect(wraps.log.some(([n, a]) => n === 'clip' && a[0] === 'evenodd')).toBe(false);
+  });
+});
+
+describe('the field turned on its side for the box it is played in (D-153, D-195)', () => {
+  const FIELDS = [[14, 10], [16, 12], [20, 14], [24, 16]] as const;
+  /** The box the board has on a touch screen whose stage under the bar is `w` × `h`: what the kit says the four keys leave. */
+  const played = (vw: number, w: number, h: number, sideways: boolean) => {
+    const { split } = keyRoom(w, h, { keys: [2, 2], side: vw >= 768 ? KEY_SIDE.tablet : KEY_SIDE.phone, sideways });
+    return [split.w, split.h] as const;
+  };
+  /** A cell's side with the field laid the way the rule says. */
+  const cell = (c: number, r: number, box: readonly [number, number], turned: boolean) => (turned ? fieldCell(r, c, box[0], box[1]) : fieldCell(c, r, box[0], box[1]));
+
+  it('the renderer lays the field out with the same measure', () => {
+    expect(fieldCell(14, 10, 390, 640)).toBe(27);
+    expect(fieldCell(10, 14, 390, 590.5)).toBeCloseTo(37.8, 6);
+    const r = new SnakeRenderer(fakeCanvas(), readPalette(document.body));
+    r.setConfig(configFromLevel(levelById('u2-1')!, 1));
+    r.resize(820, 968, 1);
+    expect(r.cell).toBe(fieldCell(20, 14, 820, 968));
+    expect([r.ox, r.oy]).toEqual([(820 - r.cell * 20) / 2, (968 - r.cell * 14) / 2]);
+  });
+
+  // the stage under the bar as measured in a browser at each screen size (a level's bar is taller on a phone held upright)
+  it.each([
+    ['360×640, a level', 360, 360, 470.5, false, [false, false, false, false]],
+    ['360×640, endless', 360, 360, 520, false, [true, true, true, true]],
+    ['390×844, a level', 390, 390, 674.5, false, [true, true, true, true]],
+    ['390×844, endless', 390, 390, 724, false, [true, true, true, true]],
+    ['844×390', 844, 844, 330, true, [false, false, false, false]],
+    ['768×1024', 768, 768, 904, false, [false, false, false, false]],
+    ['820×1180', 820, 820, 1060, false, [true, true, true, true]],
+    ['1180×820', 1180, 1180, 700, true, [false, false, false, false]],
+  ] as const)('%s: each field is turned where its cells gain a tenth in the box the keys really leave', (_, vw, w, h, sideways, turned) => {
+    const box = played(vw, w, h, sideways);
+    expect(FIELDS.map(([c, r]) => fieldTurns(c, r, box))).toEqual(turned);
+    for (const [c, r] of FIELDS) {
+      const t = fieldTurns(c, r, box);
+      // turned: a tenth larger at the least; as drawn: turning would gain less than a tenth (the field's 6 px of room aside)
+      if (t) expect(cell(c, r, box, true)).toBeGreaterThan(cell(c, r, box, false) * 1.1);
+      else expect(cell(c, r, box, true)).toBeLessThan(cell(c, r, box, false) * 1.11);
+    }
+  });
+
+  it('a tablet of 820 × 1180 held upright: the keys take one row of 92 px, not two, so every field stands upright and its cells grow', () => {
+    const box = played(820, 820, 1060, false);
+    expect(box).toEqual([820, 968]);
+    // (what the game took the keys to need before: 168 px under the board; no field was turned then)
+    expect(FIELDS.map(([c, r]) => fitsBetterTransposed(c, r, 820, 1060 - 168))).toEqual([false, false, false, false]);
+    expect(FIELDS.map(([c, r]) => +cell(c, r, box, false).toFixed(2))).toEqual([57.71, 50.5, 40.4, 33.67]);
+    expect(FIELDS.map(([c, r]) => +cell(c, r, box, fieldTurns(c, r, box)).toFixed(2))).toEqual([68.29, 59.75, 47.8, 39.83]);
+  });
+
+  it('a screen held sideways and nearly square: a field the older measure turned stays turned while that shows it larger', () => {
+    // a stage of 660 × 530 on a phone-sized touch screen held sideways: the keys leave 500 × 530 (they were taken to leave 428)
+    const box = played(660, 660, 530, true);
+    expect(box).toEqual([500, 530]);
+    expect(fieldTurns(14, 10, box)).toBe(false);
+    expect(fieldTurns(14, 10, box, [660 - 232, 530])).toBe(true);
+    expect(fieldCell(10, 14, 500, 530)).toBeGreaterThan(fieldCell(14, 10, 500, 530));
+    // … and no longer where the field shows larger as it was drawn
+    const wide = played(700, 700, 530, true);
+    expect(fitsBetterTransposed(14, 10, 700 - 232, 530)).toBe(true);
+    expect(fieldTurns(14, 10, wide, [700 - 232, 530])).toBe(false);
+    expect(fieldCell(14, 10, wide[0], wide[1])).toBeGreaterThan(fieldCell(10, 14, wide[0], wide[1]));
+  });
+
+  it('on no touch screen is a cell smaller than with the older measure of the keys (168 px under the board, 232 beside it)', () => {
+    let grew = 0;
+    for (let w = 280; w <= 1400; w += 4) {
+      for (let h = 200; h <= 1300; h += 4) {
+        for (const sideways of [true, false]) {
+          // (the bar over the stage is 60 to 170 px tall, so a stage this much wider than tall is on a screen held sideways)
+          if (sideways ? w <= h + 60 : w > h + 170) continue;
+          const box = played(w, w, h, sideways);
+          if (box[0] < 150 || box[1] < 150) continue;
+          // the older box; upright it was measured with or without the bar's second line (49.5 px)
+          const olds = sideways ? [[w - 232, h] as const] : [[w, h - 168] as const, [w, h - 168 + 49.5] as const];
+          for (const [c, r] of FIELDS) {
+            const now = cell(c, r, box, fieldTurns(c, r, box, sideways ? [w - 232, h] : undefined));
+            for (const old of olds) {
+              const before = cell(c, r, box, fitsBetterTransposed(c, r, old[0], old[1]));
+              if (now < before) throw new Error(`${c}×${r} in a stage of ${w}×${h}${sideways ? ' sideways' : ''}: ${now} < ${before}`);
+              if (now > before) grew++;
+            }
+          }
+        }
+      }
+    }
+    expect(grew).toBeGreaterThan(0);
   });
 });

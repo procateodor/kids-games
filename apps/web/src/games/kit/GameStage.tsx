@@ -24,9 +24,13 @@ export interface GameStageProps {
   /**
    * How those keys stand (D-169): `split` (the kit's `TouchPad`: one group under each thumb, in a thin row under the board
    * that keeps its two ends, and in a narrow column on each side of it on a screen held sideways) or `row` (one group, in
-   * a thin row under the board, or a column beside it on a screen held sideways).
+   * a thin row under the board, or a column beside it on a screen held sideways). `over` (D-195): the keys take no room
+   * at all; the board's box is the whole stage under the bar and the keys lie over its two lower corners (the kit's
+   * `TouchPad` with `over`). Only where the game keeps everything that is played out of those corners: it asks
+   * `useKeyRoom` for them and lays its board out clear of them (kit/overKeys.ts); at a size where it cannot, it passes
+   * `split`.
    */
-  controlsAt?: 'split' | 'row';
+  controlsAt?: 'split' | 'row' | 'over';
   /** The line read out politely as the game goes. */
   said: string;
   /**
@@ -55,6 +59,7 @@ const SPLIT_COLS = 'landscape:grid-cols-[calc(4.5rem_+_max(0.5rem,env(safe-area-
  */
 export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLabel, boardProps, children, controls, controlsAt = 'row', said, bleed = false }: GameStageProps) {
   const split = controlsAt === 'split' && !!controls;
+  const over = controlsAt === 'over' && !!controls;
   const canvas = <canvas ref={canvasRef} role="img" aria-label={boardLabel} className={cn('absolute inset-0 size-full', bleed && 'pointer-events-none')} />;
   return (
     <div data-ui data-game={gameId} data-bleed={bleed ? '' : undefined} className={cn('relative flex h-full min-h-[22rem] w-full flex-col short:min-h-0 overflow-hidden bg-background text-foreground select-none [contain:layout]', className)}>
@@ -70,13 +75,20 @@ export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLab
           {hud}
         </div>
       ) : hud}
-      <div className={cn('grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] landscape:grid-rows-[minmax(0,1fr)]', bleed && 'relative z-10',
-        controls ? (split ? SPLIT_COLS : 'landscape:grid-cols-[minmax(0,1fr)_auto]') : undefined)}>
+      <div className={cn('grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] landscape:grid-rows-[minmax(0,1fr)]', bleed && 'relative z-10', over && 'relative',
+        controls && !over ? (split ? SPLIT_COLS : 'landscape:grid-cols-[minmax(0,1fr)_auto]') : undefined)}>
         <div ref={wrapRef} className={cn('relative min-h-0 min-w-0 touch-none landscape:row-start-1', split && 'landscape:col-start-2')} {...boardProps}>
           {!bleed && canvas}
           {children}
         </div>
-        {controls && (
+        {over && (
+          // the keys' box over the board (D-195): the whole stage, clear of the screen's own insets, letting every touch
+          // through to the board except on the keys themselves, which stand in its two lower corners
+          <div data-controls="over" className="pointer-events-none absolute inset-0 flex items-end pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))]">
+            {controls}
+          </div>
+        )}
+        {controls && !over && (
           // the keys' box: under the board; on a screen held sideways the split keys' box spans the whole row (its middle
           // lets every touch through to the board) and the row's keys stand in a column after the board
           <div data-controls={split ? 'split' : 'row'} className={cn('flex min-w-0 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]',

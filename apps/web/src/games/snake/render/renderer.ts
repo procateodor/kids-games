@@ -1,5 +1,6 @@
 import { NO_BLEED, type Bleed } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, drawGlints, sway } from '../../kit/collectibles';
+import { fitsBetterTransposed } from '../engine/config';
 import { DX, DY, type GameConfig, type GameState, type Item, type SnakeEvent } from '../engine/types';
 import { mixRGB, rgb, type Palette } from './palette';
 
@@ -37,6 +38,27 @@ function noise(n: number): number {
   let h = Math.imul(n | 0, 0x9e3779b1);
   h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
   return (h >>> 0) / 4294967296;
+}
+
+/** The field's room from its box's edges, in CSS px. */
+const FIELD_PAD = 6;
+
+/** A cell's side, in CSS px, for a field of `cols` × `rows` in a box of `w` × `h`: as large as the box allows. */
+export function fieldCell(cols: number, rows: number, w: number, h: number): number {
+  return Math.max(4, Math.min((w - FIELD_PAD * 2) / cols, (h - FIELD_PAD * 2) / rows));
+}
+
+/**
+ * Whether a field drawn `cols` × `rows` is turned on its side for the `box` (width, height) it is played in: where its
+ * cells gain a tenth or more by it (D-153, engine/config.ts `fitsBetterTransposed`).
+ *
+ * `was` (D-195): the box an older, too large measure of the on-screen keys' room gave on a screen held sideways. A field
+ * that measure turned stays turned wherever it still shows larger that way, even by less than a tenth, so that no
+ * screen's cells became smaller when the measure was put right.
+ */
+export function fieldTurns(cols: number, rows: number, box: readonly [number, number], was?: readonly [number, number]): boolean {
+  if (fitsBetterTransposed(cols, rows, box[0], box[1])) return true;
+  return !!was && fitsBetterTransposed(cols, rows, was[0], was[1]) && fieldCell(rows, cols, box[0], box[1]) > fieldCell(cols, rows, box[0], box[1]);
 }
 
 interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
@@ -154,8 +176,7 @@ export class SnakeRenderer {
 
   private layout() {
     if (!this.cfg || !this.cssW) return;
-    const pad = 6;
-    this.cell = Math.max(4, Math.min((this.cssW - pad * 2) / this.cfg.w, (this.cssH - pad * 2) / this.cfg.h));
+    this.cell = fieldCell(this.cfg.w, this.cfg.h, this.cssW, this.cssH);
     this.ox = (this.cssW - this.cell * this.cfg.w) / 2;
     this.oy = (this.cssH - this.cell * this.cfg.h) / 2;
   }

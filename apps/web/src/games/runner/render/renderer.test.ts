@@ -4,7 +4,8 @@ import { LEVELS } from '../engine/levels';
 import { configFromLevel } from '../engine/config';
 import { createGame } from '../engine/game';
 import { readPalette } from './palette';
-import { RunnerRenderer } from './renderer';
+import { KEY_SIDE, clearOfKeys, keyRoom } from '../../kit/overKeys';
+import { RunnerRenderer, pathLayout, pathTakesKeys } from './renderer';
 
 /** A canvas whose 2D context does nothing but note its calls (jsdom has no 2D canvas). */
 function fakeCanvas() {
@@ -59,5 +60,67 @@ describe('the Dash drawn full screen (D-177)', () => {
     r.draw(createGame(cfg), 1, 16, pose, 0);
     expect(calls.find(([k]) => k === 'setTransform')![1]).toEqual([2, 0, 0, 2, 0, 0]);
     expect(calls.some(([k]) => k === 'clip')).toBe(true);
+  });
+});
+
+describe('the keys over the path (D-195)', () => {
+  /** The stage under the bar on a screen of `vw` × `vh` whose bar is `bar` tall, with two keys under each thumb. */
+  const room = (vw: number, vh: number, bar: number) => keyRoom(vw, vh - bar, { keys: [2, 2], side: vw >= 768 ? KEY_SIDE.tablet : KEY_SIDE.phone, sideways: vw > vh });
+
+  it('with no keys over it the path is laid out as it always was', () => {
+    for (const [w, h] of [[390, 590], [360, 386], [668, 330], [820, 968]] as const) {
+      const H = h - 3 - 4 - 3;
+      const cell = Math.max(8, Math.min((w - 6) / 3.5, Math.max(H / 6, Math.min(H / 4.3, 72)), 150));
+      const m = Math.max(H / 30, cell * 0.2);
+      expect(pathLayout(w, h)).toEqual({ cell, m, lift: cell * 0.36, pathL: (w - cell * 3) / 2, top: 3, bottom: h - 7, runY: h - 7 - Math.max(4.5 * m, cell * 0.8) });
+      expect(pathLayout(w, h, null)).toEqual(pathLayout(w, h));
+    }
+  });
+
+  it('takes the keys on a tablet held upright, where the path has grass to spare at its sides', () => {
+    expect(pathTakesKeys(room(768, 1024, 120))).toBe(true);
+    expect(pathTakesKeys(room(820, 1180, 120))).toBe(true);
+    expect(pathTakesKeys(room(1024, 1366, 120))).toBe(true);
+  });
+
+  it('keeps the keys outside on a phone (its path fills the width) and on every screen held sideways (nothing to gain)', () => {
+    for (const [vw, vh, bar] of [[390, 844, 169.5], [360, 640, 169.5], [375, 667, 169.5], [430, 932, 169.5], [844, 390, 60], [1180, 820, 120], [1024, 768, 120]] as const) {
+      expect(pathTakesKeys(room(vw, vh, bar))).toBe(false);
+    }
+  });
+
+  it('wherever it takes them, no lane is under a key, a little grass is kept between, and nothing is smaller than it was', () => {
+    let taken = 0;
+    for (let vw = 320; vw <= 1400; vw += 12) for (let vh = 320; vh <= 1400; vh += 20) for (const bar of [60, 120, 170]) {
+      const r = room(vw, vh, bar);
+      if (r.h < 200 || !pathTakesKeys(r)) continue;
+      taken++;
+      const over = pathLayout(r.w, r.h, r.zones);
+      const split = pathLayout(r.split.w, r.split.h);
+      // the three lanes, from the top of the board to its bottom
+      expect(clearOfKeys(r.zones, r.w, r.h, over.pathL, 0, over.cell * 3, r.h)).toBe(true);
+      // a quarter of a lane of grass (less the board's own 3 px) between each key's zone and the path
+      expect(over.pathL - r.zones.left.w).toBeGreaterThanOrEqual(over.cell * 0.25 - 1e-9);
+      expect(r.w - r.zones.right.w - (over.pathL + over.cell * 3)).toBeGreaterThanOrEqual(over.cell * 0.25 - 1e-9);
+      expect(over.cell).toBeGreaterThanOrEqual(split.cell * 0.97);
+      // as many metres ahead of the runner as before, or more
+      expect((over.runY - over.top) / over.m).toBeGreaterThanOrEqual((split.runY - split.top) / split.m - 1e-9);
+    }
+    expect(taken).toBeGreaterThan(200);
+  });
+
+  it('the renderer lays the path out between the keys it is told of, and as before once they are gone', () => {
+    const f = fakeCanvas();
+    const r = new RunnerRenderer(f.canvas, readPalette(document.body));
+    r.setConfig(configFromLevel(LEVELS[0]!, 7));
+    r.resize(768, 904, 2, { top: 120, right: 0, bottom: 0, left: 0 });
+    const plain = layout(r);
+    const { zones } = room(768, 1024, 120);
+    r.setClear(zones);
+    const [cell, , , pathL] = layout(r);
+    expect(pathL).toBeGreaterThanOrEqual(zones.left.w);
+    expect(pathL! + cell! * 3).toBeLessThanOrEqual(768 - zones.right.w);
+    r.setClear(null);
+    expect(layout(r)).toEqual(plain);
   });
 });

@@ -5,6 +5,7 @@ import { BLINK_AT, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
 import type { GameConfig, GameState, HighwayEvent, Item, Vehicle } from '../engine/types';
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
+import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
 
 /**
  * The Highway's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -36,6 +37,44 @@ const LANE = 1.22;
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
+
+/** Where the road lies in its box: a lane's cell, the road's left edge from the box's left, and how many cells from the box's bottom the car sits. */
+export interface RoadLayout { cell: number; roadTop: number; at: number }
+
+/**
+ * The road in a box of `w` × `h` (the road runs up the box, D-156). A lane is as wide as the box allows: at least the
+ * view's cells along the road, and a little grass on each side.
+ *
+ * `clear` (D-195): the on-screen keys lie over the box's two lower corners. The road then runs between them, so no lane
+ * is ever under a key (the corners hold grass alone), and the car sits high enough for its tail to be above the keys'
+ * tops, so a thumb on a key is beside nothing that drives. A car that sits higher has less road ahead of it, so the
+ * lanes are also no wider than leaves the car the road ahead it always had (the view's cells, less where it sat).
+ */
+export function roadLayout(lanes: number, w: number, h: number, clear?: KeyZones | null): RoadLayout {
+  if (!clear) {
+    const cell = Math.max(8, Math.min(h / VIEW.cells, w / (lanes * LANE + 1.1)));
+    return { cell, roadTop: (w - cell * LANE * lanes) / 2, at: VIEW.at };
+  }
+  const free = w - clear.left.w - clear.right.w;
+  const keys = Math.max(clear.left.h, clear.right.h);
+  // the car's middle from the keys' tops, in cells: half its length and a little air
+  const lift = PLAYER.len / 2 + 0.1;
+  const cell = Math.max(8, Math.min(h / VIEW.cells, (h - keys) / (VIEW.cells - VIEW.at + lift), w / (lanes * LANE + 1.1), free / (lanes * LANE)));
+  return { cell, roadTop: clear.left.w + Math.max(0, (free - cell * LANE * lanes) / 2), at: Math.max(VIEW.at, keys / cell + lift) };
+}
+
+/**
+ * Whether the keys may lie over this road at this size (kit/overKeys.ts): the road fits between them with lanes as
+ * wide as with the keys outside the board (3% at the most narrower) and at least 5% more of it on the screen.
+ * On a screen held sideways the lanes are as wide as its height allows either way, so nothing is gained and the keys
+ * stay where they were; so do a phone's on the wider roads, which fill its width.
+ */
+export function roadTakesKeys(lanes: number, room: KeyRoom): boolean {
+  const over = roadLayout(lanes, room.w, room.h, room.zones);
+  const split = roadLayout(lanes, room.split.w, room.split.h);
+  if (over.cell * LANE * lanes > room.w - room.zones.left.w - room.zones.right.w + 0.001) return false;
+  return gains([over.cell, split.cell], [over.cell * room.h, split.cell * room.split.h]);
+}
 
 interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
 /** A number beside the car: `side` −1 left, 1 right; it moves with the car (its place is kept from the car, not the road). */
@@ -78,6 +117,8 @@ export class HighwayRenderer {
   private get u1() { return this.lw + this.bleed.top; }
   private get v0() { return -this.bleed.left; }
   private get v1() { return this.lh + this.bleed.right; }
+  /** The lower corners the on-screen keys lie over, when they lie over the board (D-195): the road keeps out of them. */
+  private clear: KeyZones | null = null;
   private roadTop = 0;
   /** Where the car sits from the left edge, in cells. */
   private at: number = VIEW.at;
@@ -128,6 +169,12 @@ export class HighwayRenderer {
     this.layout();
   }
 
+  /** The corners the keys lie over (null: the keys are outside the board, or there are none). */
+  setClear(clear: KeyZones | null) {
+    this.clear = clear;
+    this.layout();
+  }
+
   resize(cssW: number, cssH: number, dpr: number, bleed: Bleed = NO_BLEED) {
     this.cssW = Math.max(1, cssW);
     this.cssH = Math.max(1, cssH);
@@ -155,9 +202,10 @@ export class HighwayRenderer {
     // a lane is as wide as the canvas allows: at least the view's cells along the road, and a little grass on each side
     this.lw = this.cssH;
     this.lh = this.cssW;
-    this.at = VIEW.at;
-    this.cell = Math.max(8, Math.min(this.lw / VIEW.cells, this.lh / (this.cfg.lanes * LANE + 1.1)));
-    this.roadTop = (this.lh - this.cell * LANE * this.cfg.lanes) / 2;
+    const l = roadLayout(this.cfg.lanes, this.lh, this.lw, this.clear);
+    this.at = l.at;
+    this.cell = l.cell;
+    this.roadTop = l.roadTop;
   }
 
   private rand() {

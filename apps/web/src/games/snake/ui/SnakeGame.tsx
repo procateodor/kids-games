@@ -11,14 +11,15 @@ import {
 import { pickBoosts, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
-import { configForEndless, configFromLevel, fitsBetterTransposed, transposeConfig } from '../engine/config';
+import { readKeyRoom, useKeyRoom } from '../../kit/overKeys';
+import { configForEndless, configFromLevel, transposeConfig } from '../engine/config';
 import { botDirection } from '../engine/bot';
 import { BOOSTS, applyBoosts, createGame, powerLeft, queueTurn, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
-import { TIMED_POWERS, type Dir, type GameState, type SnakeEvent, type SnakeOutcome } from '../engine/types';
+import { TIMED_POWERS, type Dir, type GameConfig, type GameState, type SnakeEvent, type SnakeOutcome } from '../engine/types';
 import { readPalette } from '../render/palette';
-import { SnakeRenderer } from '../render/renderer';
+import { SnakeRenderer, fieldTurns } from '../render/renderer';
 import { STRINGS } from '../strings';
 import { DPad } from './DPad';
 import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
@@ -36,8 +37,12 @@ const KEY_DIR: Record<string, Dir> = {
   ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3,
 };
 
-/** What the four on-screen keys take from the stage, in CSS pixels: under the board, or beside it (kit/TouchPad, with its padding). */
-const PAD_ROOM = { under: 168, beside: 232 } as const;
+/**
+ * What the four on-screen keys were once taken to need beside the board, in CSS pixels. They need less (the kit says how
+ * much, kit/overKeys.ts); this older measure is kept only so that a field it turned on a screen held sideways stays
+ * turned where that still shows it larger (render/renderer.ts `fieldTurns`, D-195).
+ */
+const OLD_ROOM_BESIDE = 232;
 
 /**
  * Snake („Șarpele”): one game, two modes on one engine. The adventure plays a handcrafted level towards its goal; endless
@@ -74,6 +79,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const pauseKey = useRef<HTMLButtonElement>(null);
   const renderer = useRef<SnakeRenderer | null>(null);
   const run = useRef<Run | null>(null);
+  // the field of this run as its level draws it, and whether it was turned on its side for the screen
+  const field = useRef<{ drawn: GameConfig; turned: boolean } | null>(null);
   const phaseRef = useRef<Phase>('intro');
   phaseRef.current = phase;
   const auto = useRef(autopilot);
@@ -108,22 +115,27 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const describe = (s: GameState, paused = false) => t.boardLabel({ length: s.snake.length, score: s.score, goal: goalLine(s), paused });
 
   /**
-   * The room the board will have while the snake moves: the stage under the bar, less the on-screen keys where they
-   * show (under the board on an upright screen, beside it on one held sideways; they are not up yet when a run is made).
+   * The box the board has while the snake moves: the stage under the bar, less what the on-screen keys take where they
+   * show (the kit's measure of their row under the board or their column at each side; they are not up yet when a run
+   * is made). `was`: on a screen held sideways, the box an older measure of the keys gave (`fieldTurns`).
    */
-  const boardRoom = (): [number, number] => {
+  const boardRoom = (): { box: [number, number]; was?: [number, number] } => {
     const stage = wrap.current?.parentElement;
-    if (!stage) return [0, 0];
-    const sideways = window.matchMedia?.('(orientation: landscape)').matches ?? true;
-    const pad = coarseRef.current ? (sideways ? PAD_ROOM.beside : PAD_ROOM.under) : 0;
-    return sideways ? [stage.clientWidth - pad, stage.clientHeight] : [stage.clientWidth, stage.clientHeight - pad];
+    if (!stage) return { box: [0, 0] };
+    if (!coarseRef.current) return { box: [stage.clientWidth, stage.clientHeight] };
+    const { w, h, split } = readKeyRoom(stage, 2, 2);
+    return { box: [split.w, split.h], was: split.w < w ? [w - OLD_ROOM_BESIDE, h] : undefined };
+  };
+  // on a screen held upright the field is turned on its side, so its cells are as large as the screen allows (D-153)
+  const turns = (drawn: GameConfig) => {
+    const { box, was } = boardRoom();
+    return fieldTurns(drawn.w, drawn.h, box, was);
   };
 
-  const newRun = (n: number) => {
-    const runSeed = seed ?? (level ? hashString(level.id) + n * 7919 : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
-    const drawn = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
-    // on a screen held upright the board is turned on its side, so its cells are as large as the screen allows (D-153)
-    const cfg = fitsBetterTransposed(drawn.w, drawn.h, ...boardRoom()) ? transposeConfig(drawn) : drawn;
+  const build = (drawn: GameConfig) => {
+    const turned = turns(drawn);
+    field.current = { drawn, turned };
+    const cfg = turned ? transposeConfig(drawn) : drawn;
     const s = createGame(cfg);
     run.current = { s, prev: s.snake.slice(), ...newClock(), done: false };
     renderer.current?.setConfig(cfg);
@@ -133,6 +145,21 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     setWon(false);
     clearCallout();
     boostCall.current = '';
+  };
+
+  const newRun = (n: number) => {
+    const runSeed = seed ?? (level ? hashString(level.id) + n * 7919 : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
+    build(level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed));
+  };
+
+  /**
+   * The stage changed size behind the start panel (the bar's progress took a line of its own once the goal was known,
+   * D-178; the screen was turned): the same field is laid the way that suits the new size. Once the snake has set off
+   * the field stays as it is.
+   */
+  const refit = () => {
+    const f = field.current;
+    if (f && phaseRef.current === 'intro' && turns(f.drawn) !== f.turned) build(f.drawn);
   };
 
   /* ---------- events: sound, callouts, announcements ---------- */
@@ -218,11 +245,14 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   };
 
   // the key listener and the effect below live longer than a render and call the latest of these
-  const api = useRef({ newRun, pause, resume, turn });
-  api.current = { newRun, pause, resume, turn };
+  const api = useRef({ newRun, refit, pause, resume, turn });
+  api.current = { newRun, refit, pause, resume, turn };
 
   // a new run per attempt (and per level or difficulty); the first shows behind the start panel
   useEffect(() => { api.current.newRun(attempt); }, [attempt, mode, levelId, difficulty, seed]);
+  // the keys' room as the kit measures it now, on a touch screen: a change of it before the start lays the field again
+  const room = useKeyRoom(wrap, 2, 2, coarse);
+  useEffect(() => { api.current.refit(); }, [room]);
 
   /* ---------- the board: canvas, palette, size ---------- */
 

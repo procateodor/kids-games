@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { GameStage } from '../../kit/GameStage';
@@ -11,6 +11,7 @@ import {
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
+import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
 import { botActs } from '../engine/bot';
 import { UNIT_FRUIT, configForEndless, configFromLevel } from '../engine/config';
 import { ENDLESS } from '../engine/config';
@@ -19,7 +20,7 @@ import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { ALL_POWERS, type Action, type GameState, type ObstacleKind, type RunnerEvent } from '../engine/types';
 import { readPalette } from '../render/palette';
-import { RunnerRenderer } from '../render/renderer';
+import { RunnerRenderer, pathTakesKeys } from '../render/renderer';
 import { STRINGS } from '../strings';
 import { readRunner, saveRunner, type RunnerId } from '../who';
 import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
@@ -80,6 +81,13 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // The four keys lie over the board's lower corners where the path, at this size, fits between them and gains by it
+  // (D-195; a tablet held upright): the board is then the whole stage, and the renderer keeps the path out of the
+  // corners. Elsewhere the keys stand outside the board as before.
+  const room = useKeyRoom(wrap, 2, 2, coarse);
+  const over = !!room && pathTakesKeys(room);
+  const clear = useRef<KeyZones | null>(null);
+  clear.current = over ? room.zones : null;
   const pauseKey = useRef<HTMLButtonElement>(null);
   const renderer = useRef<RunnerRenderer | null>(null);
   const run = useRef<Run | null>(null);
@@ -258,8 +266,9 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     r.setRunner(whoRef.current);
     r.greeting = phaseRef.current === 'intro';
     if (run.current) r.setConfig(run.current.s.cfg);
-    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; r.dispose(); } };
+    return { resize: (w, h, dpr, bleed) => { r.setClear(clear.current); r.resize(w, h, dpr, bleed); }, retheme, dispose: () => { renderer.current = null; r.dispose(); } };
   });
+  useLayoutEffect(() => { renderer.current?.setClear(clear.current); }, [over, room]);
 
   useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
   // before the start the friend looks at the child; with the start it turns to the path
@@ -376,7 +385,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won, who }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
-      controlsAt="split" controls={coarse && phase !== 'intro' && phase !== 'over' && <Keys t={t} onAct={press} />}>
+      controlsAt={over ? 'over' : 'split'} controls={coarse && phase !== 'intro' && phase !== 'over' && <Keys t={t} onAct={press} over={over} />}>
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} fruit={fruit} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}

@@ -5,6 +5,7 @@ import type { Fruit, GameConfig, GameState, Item, Obstacle, RunnerEvent } from '
 import type { RunnerId } from '../who';
 import { FEET, drawFriend, type FriendPose } from './friends';
 import type { Palette } from './palette';
+import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
 
 /**
  * The Dash's picture (D-167, in place of D-165's 3D one): Canvas 2D, flat as the cast and the icons are, the sibling
@@ -45,6 +46,46 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
 const clamp01 = (n: number) => clamp(n, 0, 1);
 const easeOutBack = (t: number) => { const c = 1.70158; const v = t - 1; return 1 + (c + 1) * v * v * v + c * v * v; };
 
+/** The board's edge inside its box, and the drop under the old card: the path is laid out inside them. */
+const PAD = 3;
+const DROP = 4;
+
+/** Where the path lies in its box: a lane's width, pixels to a metre along the path and to a metre of height, the path's left edge, the board's inner top and bottom, and where the runner's feet are. */
+export interface PathLayout { cell: number; m: number; lift: number; pathL: number; top: number; bottom: number; runY: number }
+
+/**
+ * The path in a box of `w` × `h`. Lanes as wide as the box allows, up to a sixth of its height (more on a short box,
+ * where the on-screen keys take room under it, so the runner stays a good size on a phone) and never wider than
+ * `MAX_LANE`.
+ *
+ * `clear` (D-195): the on-screen keys lie over the box's two lower corners. The path then runs between them with the
+ * same little grass on each side as it keeps from the box's own edges, so no lane is ever under a key and the runner,
+ * who stands low on the board, is never right beside one.
+ */
+export function pathLayout(w: number, h: number, clear?: KeyZones | null): PathLayout {
+  const top = PAD;
+  const bottom = h - PAD - DROP;
+  const H = bottom - top;
+  const free = clear ? w - clear.left.w - clear.right.w : w;
+  const cell = Math.max(8, Math.min((w - PAD * 2) / ACROSS, Math.max(H / 6, Math.min(H / 4.3, 72)), MAX_LANE, clear ? (free - PAD * 2) / ACROSS : Infinity));
+  // `VIEW_M` metres from bottom to top; a short board shows fewer, so a line of things to gather never overlaps
+  const m = Math.max(H / VIEW_M, cell * 0.2);
+  return { cell, m, lift: cell * 0.36, pathL: (clear ? clear.left.w : 0) + (free - cell * 3) / 2, top, bottom, runY: bottom - Math.max(RUN_AT * m, cell * 0.8) };
+}
+
+/**
+ * Whether the keys may lie over the path at this size (kit/overKeys.ts): the path fits between them with lanes as
+ * wide as with the keys outside the board (3% at the most narrower) and at least 5% more of it on the screen. That is
+ * a tablet held upright; a phone's path fills its width, and on a screen held sideways the lanes are as wide as its
+ * height allows either way, so there the keys stay where they were.
+ */
+export function pathTakesKeys(room: KeyRoom): boolean {
+  const over = pathLayout(room.w, room.h, room.zones);
+  const split = pathLayout(room.split.w, room.split.h);
+  if (over.pathL < room.zones.left.w || over.pathL + over.cell * 3 > room.w - room.zones.right.w) return false;
+  return gains([over.cell, split.cell], [over.cell * (over.bottom - over.top), split.cell * (split.bottom - split.top)]);
+}
+
 interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; ground: boolean }
 /** A number beside the runner: `side` −1 left, 1 right; it keeps its place from the runner. */
 interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
@@ -84,6 +125,8 @@ export class RunnerRenderer {
   private get x1() { return this.cssW + this.bleed.right; }
   private get y0() { return -this.bleed.top; }
   private get y1() { return this.cssH + this.bleed.bottom; }
+  /** The lower corners the on-screen keys lie over, when they lie over the board (D-195): the path keeps out of them. */
+  private clear: KeyZones | null = null;
   /** One lane's width (CSS px), pixels to a metre along the path, pixels to a metre of height. */
   private cell = 40;
   private m = 10;
@@ -148,6 +191,24 @@ export class RunnerRenderer {
     this.cam = this.lastCam = 0;
   }
 
+  /** The corners the keys lie over (null: the keys are outside the board, or there are none). */
+  setClear(clear: KeyZones | null) {
+    this.clear = clear;
+    if (this.cssW) this.layout();
+  }
+
+  private layout() {
+    const l = pathLayout(this.cssW, this.cssH, this.clear);
+    this.top = l.top;
+    this.bottom = l.bottom;
+    this.cell = l.cell;
+    this.pathL = l.pathL;
+    this.m = l.m;
+    this.lift = l.lift;
+    this.runY = l.runY;
+    this.popSize = 0;
+  }
+
   resize(cssW: number, cssH: number, dpr: number, bleed: Bleed = NO_BLEED) {
     this.cssW = Math.max(1, cssW);
     this.cssH = Math.max(1, cssH);
@@ -166,19 +227,7 @@ export class RunnerRenderer {
     if (this.canvas.width !== pw) this.canvas.width = pw;
     if (this.canvas.height !== ph) this.canvas.height = ph;
     this.sprites.setScale(this.dpr);
-    const pad = 3;
-    this.top = pad;
-    this.bottom = this.cssH - pad - 4;
-    const H = this.bottom - this.top;
-    // Lanes as wide as the board allows, up to a sixth of its height (more on a short board, where the on-screen keys
-    // take room under it, so the runner stays a good size on a phone) and never wider than `MAX_LANE`.
-    this.cell = Math.max(8, Math.min((this.cssW - pad * 2) / ACROSS, Math.max(H / 6, Math.min(H / 4.3, 72)), MAX_LANE));
-    this.pathL = (this.cssW - this.cell * 3) / 2;
-    // `VIEW_M` metres from bottom to top; a short board shows fewer, so a line of things to gather never overlaps
-    this.m = Math.max(H / VIEW_M, this.cell * 0.2);
-    this.lift = this.cell * 0.36;
-    this.runY = this.bottom - Math.max(RUN_AT * this.m, this.cell * 0.8);
-    this.popSize = 0;
+    this.layout();
   }
 
   /* ---------------- where things are on the board ---------------- */
