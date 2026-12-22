@@ -9,7 +9,6 @@ export interface Palette extends ThemePalette {
   wall: string;
   /** The wall's lower band and the faint line over it. */
   wallLow: string;
-  frame: string;
   window: Tone;
   sky: string;
   hill: string;
@@ -31,7 +30,6 @@ export interface Palette extends ThemePalette {
   grey: Tone;
   label: string;
   labelEdge: string;
-  signInk: string;
   dotOff: string;
   dotOn: string;
   glass: string;
@@ -71,7 +69,6 @@ export function readPalette(el: Element): Palette {
     ...t,
     wall: rgb(wall),
     wallLow: rgb(mixRGB(wall, dark ? WHITE : wood, dark ? 0.04 : 0.1)),
-    frame: rgb(night(mixRGB(wood, WHITE, 0.1), 0.6)),
     window: tone(night(mixRGB(wood, WHITE, 0.15), 0.62), dark),
     sky: rgb(dark ? mixRGB(hue.night[900], hue.blue[700], 0.35) : mixRGB(hue.blue[300], WHITE, 0.55)),
     hill: rgb(dark ? mixRGB(hue.night[900], hue.green[700], 0.5) : mixRGB(hue.green[500], WHITE, 0.25)),
@@ -89,7 +86,6 @@ export function readPalette(el: Element): Palette {
     grey: tone(dark ? mixRGB(ink, card, 0.45) : mixRGB(ink, WHITE, 0.45), dark),
     label: rgb(dark ? mixRGB(card, WHITE, 0.9) : WHITE),
     labelEdge: rgb(dark ? mixRGB(card, WHITE, 0.5) : mixRGB(ink, WHITE, 0.72)),
-    signInk: rgb(mixRGB(hue.night[900], ink, 0.5)),
     dotOff: rgb(mixRGB(ink, WHITE, 0.72)),
     dotOn: rgb(hue.green[500]),
     glass: rgb(dark ? mixRGB(hue.blue[300], card, 0.35) : mixRGB(hue.blue[300], WHITE, 0.45), 0.34),

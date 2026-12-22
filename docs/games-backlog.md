@@ -72,7 +72,7 @@ the game that adds a mechanic the collection does not have yet.
 | 17 | Drawing challenge | Trace a shape within its lines | 3 | 4 | 2 | 2 | 4 | 4 | 4 | 23 |
 | 18 | Turnul (tower stacker) | A plank slides in, one tap drops it, the overhang is sawn off | 5 | 5 | 4 | 5 | 5 | 4 | 3 | 31 |
 | 19 | Baia (friend care) | Sponge, rinse, dry, brush and feed a friend | 4 | 5 | 3 | 4 | 5 | 5 | 3 | 29 |
-| 20 | Cămara (sorting) | Put each thing in the container its sign asks for | 4 | 5 | 4 | 4 | 5 | 4 | 5 | 31 |
+| 20 | Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 rounds in 8 units | None (levels only, D-193) | Done | Done | Yes (places ≥ 64 px) | Yes | Yes | Draws on change and while things move | 123 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | 21 | Shape puzzle | Fit the pieces of a picture into their outlines | 3 | 5 | 3 | 3 | 5 | 5 | 4 | 28 |
 | 22 | Counting | Count the things, choose the number | 3 | 5 | 4 | 3 | 5 | 3 | 5 | 28 |
 | 23 | Isteții (quiz) | Rounds of questions with four answers, a line of explanation after each | 4 | 4 | 4 | 4 | 5 | 3 | 5 | 29 |
@@ -266,4 +266,20 @@ stay as they are.
 - **QA**: 68 tests (engine lines 100% covered); real touch, mouse and keyboard driven to a result by the builder.
 - **Known issues**: on a 320 px wide phone the tray keys are about 68 px. On a phone held sideways the combo chip
   is squeezed by the callout. Dark theme not looked at.
+
+## Cămara (The Pantry) — D-192
+
+- **Category**: sorting and early logic, ages 3–6. **Folder**: `apps/web/src/games/tidy`. **Id**: `camara`.
+- **References**: sorting by colour and size from games for the youngest; the form only.
+- **Core mechanics**: things into containers by the rule on a picture label (colour, shape, size, kind, two
+  attributes, a count, the odd one out); a table, and a moving shelf from unit 3; golden things; a row multiplier.
+- **Learning path**: 64 rounds in 8 units; units 5–8 are grown from a few numbers per unit. Gentle: no round can be
+  lost. The bot three-stars all 64; a small-hands player finishes all 64.
+- **Infinite mode**: none, by design (D-193).
+- **Controls**: drag, or tap a thing and then a container; arrows, Space and 1–4; a controller.
+- **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium at the three sizes.
+- **QA**: 123 tests (lines 95.8% covered); real mouse, touch and keyboard driven by the builder's scripts.
+- **Known issues**: the three later looks were seen in a gallery, not earned in the app. Shelf bosses are long
+  (about two minutes for the bot). Ordering small to big exists as sorting into containers that stand in order,
+  not as lining things up. Generated units' titles are long and cut in the bar on a phone held sideways.
 

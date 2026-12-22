@@ -99,7 +99,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           difficulty={difficulty}
           bestScore={difficulty ? selectEndlessBest(data, game.id, difficulty) : undefined}
           boosts={mode === 'endless' ? selectBoosts(data, game.id) : undefined}
-          hearts={level ? hearts.hearts : undefined}
+          // a gentle game's levels cannot be lost, so its bar shows no hearts (D-193)
+          hearts={level && !module.gentle ? hearts.hearts : undefined}
           onOutOfHearts={() => setEntered(false)}
           locale={locale}
           className="size-full"

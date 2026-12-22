@@ -56,7 +56,6 @@ export class TidyRenderer implements StageRenderer<Palette> {
   private cheerAt = -1e9;
   private gaspAt = -1e9;
   private dealAt = -1e9;
-  private wonAt = -1e9;
   /** The layout, in the box's pixels (see `lay`). */
   private layKey = -1;
   private wide = false;
@@ -114,7 +113,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
     this.shake.clear();
     for (const m of this.moves) m.on = false;
     this.hopAt.fill(-1e9);
-    this.cheerAt = this.gaspAt = this.dealAt = this.wonAt = -1e9;
+    this.cheerAt = this.gaspAt = this.dealAt = -1e9;
     this.drag.on = false;
     this.hand.id = -1;
     this.layKey = -1;
@@ -315,7 +314,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
       } else if (e.type === 'deal') {
         this.dealAt = now;
       } else if (e.type === 'won') {
-        this.wonAt = now;
+        this.cheerAt = now;
         const w = this.surface.w;
         for (let i = 0; i < 4; i++) this.sparks.burst(w * (0.2 + i * 0.2), this.areaY + this.areaH * 0.4, pal.hues[i]!.face, 8, this.cell * 4, this.cell * 0.06, { gravity: this.cell * 7, life: 1000, square: true });
       }
