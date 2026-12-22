@@ -75,6 +75,11 @@ the game that adds a mechanic the collection does not have yet.
 | 20 | Cămara (sorting) | Put each thing in the container its sign asks for | 4 | 5 | 4 | 4 | 5 | 4 | 5 | 31 |
 | 21 | Shape puzzle | Fit the pieces of a picture into their outlines | 3 | 5 | 3 | 3 | 5 | 5 | 4 | 28 |
 | 22 | Counting | Count the things, choose the number | 3 | 5 | 4 | 3 | 5 | 3 | 5 | 28 |
+| 23 | Isteții (quiz) | Rounds of questions with four answers, a line of explanation after each | 4 | 4 | 4 | 4 | 5 | 3 | 5 | 29 |
+| 24 | Eroii Poienii (hero team adventure) | Place a team, the match plays itself, release specials, grow the team | 5 | 3 | 1 | 5 | 4 | 5 | 3 | 26 |
+| 25 | Poteca Stropilor (action roguelike) | Move to dodge, stand still to spray, choose a skill after each room | 5 | 3 | 2 | 5 | 4 | 5 | 2 | 26 |
+| 26 | Turnirul (tournament RPG) | Turn-based duel on a log: pick a move with its chance shown; stats, gear, leagues | 4 | 4 | 2 | 4 | 5 | 4 | 4 | 27 |
+| 27 | Paznicii Cerului (sky shooter) | Waves in formations, gifts that grow the beam, bosses, a hangar | 5 | 4 | 2 | 5 | 4 | 5 | 2 | 27 |
 
 Row 18 was suggested by the product owner on 2026-12-22, with a published stacking game as the reference for the
 form (a moving piece, one tap, the overhang trimmed, a tower that can lean too far). It ranks with the first games
@@ -86,6 +91,17 @@ collection had nothing for a three-year-old that cannot be lost, so two of the f
 (the care game and the sorting game) and two are planned for the next (the shape puzzle, which takes the place of
 the jigsaw in row 16, and counting). As everywhere, only the forms are taken. The reference sells a subscription;
 nothing here is sold.
+
+Rows 23 to 27 were asked for by the product owner on 2026-12-22. Row 23 is a quiz with levels, score and
+progress. Rows 24 to 27 are large games, each pointed at a published game for its form: a hero-collecting idle
+RPG, an action roguelike, a gladiator RPG with items and levels, and a formation shooter. The request was for games
+as complex as those. What is built is the form of each as an original, complete game for ages 7–10: a campaign of
+80 to 96 stages on the game's path, characters or gear to grow, a shop, all art drawn in code, and a save of its own
+(D-194). What is deliberately not taken, because the first brief rules it out or because it has no place in a
+children's app: purchases and premium currencies, random draws for a price (both references' store pages list loot
+boxes), energy timers and rewards for coming back at set times, online play, chat and rankings against others, and
+violence (rivals are cheered up, washed or nudged into a pond, never hurt). They are also not the size of products
+that studios have run and extended for years; each is sized to be finished and tested.
 
 Already in the app before this backlog (D-133 to D-166), and so not listed: a snake, a lane-change road, a two-thruster
 rocket, a hill climb, a jet car, a one-button flyer, memory pairs, a three-lane runner, a block puzzle, a colour sort.
