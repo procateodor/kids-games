@@ -30,6 +30,8 @@ import { SortIcon } from './sort/Icon';
 import { SORT_LEVEL_COUNT } from './sort/count';
 import { BricksIcon } from './bricks/Icon';
 import { BRICKS_LEVEL_COUNT } from './bricks/count';
+import { MolesIcon } from './moles/Icon';
+import { MOLES_LEVEL_COUNT } from './moles/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -97,8 +99,16 @@ export interface GameModule {
   units: readonly UnitSummary[];
   /** The same adventure as the gamification layer sees it: which level opens which. */
   layout: readonly UnitLayout[];
-  /** The endless mode: a line about it and its difficulties with their names and what each changes. */
-  endless: { about: Text; difficulties: ReadonlyArray<{ id: Difficulty; name: Text; about: Text }> };
+  /**
+   * The endless mode: a line about it and its difficulties with their names and what each changes. A game made of
+   * levels only has none (D-193): its page shows no endless card and no best score, and its facets say `levels` alone.
+   */
+  endless?: { about: Text; difficulties: ReadonlyArray<{ id: Difficulty; name: Text; about: Text }> };
+  /**
+   * A gentle game (D-193): none of its levels can be lost, so a level costs no heart, and its levels open with no
+   * hearts left too (the hearts are every game's, and a small child's game does not wait for an older one's).
+   */
+  gentle?: boolean;
 }
 
 /** Every game, in the order the lists show them. The first is the one the landing's facts name. */
@@ -289,6 +299,23 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'zidul', host: { who: 'tup', pose: 'point' }, tint: 'bg-blue-50 dark:bg-night-800' },
     seoDescription: 'seo.bricksDescription',
     load: () => import('./bricks').then((m) => m.bricksModule),
+  },
+  {
+    // the Moles (D-186): a garden of burrows; a tap tickles a mole before it leaves with a carrot
+    id: 'cartitele',
+    slug: 'cartitele',
+    title: { ro: 'Cârtițele', en: 'The Moles' },
+    tagline: {
+      ro: 'Gâdilă cârtițele care ies din vizuini, înainte să plece cu morcovii. Pe prietenii care te salută nu-i atinge!',
+      en: 'Tickle the moles that pop out of their burrows before they leave with the carrots. Do not tap the friends who wave!',
+    },
+    keywords: ['cartita', 'cartite', 'cartitele', 'mole', 'moles', 'vizuina', 'vizuini', 'burrow', 'gradina', 'garden', 'morcov', 'morcovi', 'carrot', 'gadila', 'tickle', 'atinge', 'tap', 'reactie', 'reaction', 'arcade', 'combo', 'ilinca'],
+    Icon: MolesIcon,
+    levelCount: MOLES_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['nature'], modes: ['levels', 'endless'] },
+    landing: { scene: 'cartitele', host: { who: 'ilinca', pose: 'wave' }, tint: 'bg-orange-50 dark:bg-night-800' },
+    seoDescription: 'seo.molesDescription',
+    load: () => import('./moles').then((m) => m.molesModule),
   },
 ];
 

@@ -15,6 +15,8 @@ Statuses: **Discovered** (an idea, researched) → **Planned** (designed, next i
   so every level can be won.
 - **Infinite mode**: endless play in three difficulties (calm, classic, turbo) with rising difficulty, combos or
   multipliers, collectibles, a personal best, stars at score thresholds, and the endless shop's boosts (D-174).
+  **Or levels only** (D-193, asked for by the product owner on 2026-12-22): where an endless run adds nothing, the
+  game has none and its path is longer (32 levels or more). The status table says which.
 - **Controls**: the same action from a finger, a mouse, the keyboard and a game controller where the action allows it;
   no multi-finger gestures; pointer capture; no scroll while playing; pause, resume, restart and exit.
 - **Picture and sound**: original flat art in the app's style, from the theme's colours (five brand themes, light and

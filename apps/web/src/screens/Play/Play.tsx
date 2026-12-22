@@ -45,7 +45,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const [summary, setSummary] = useState<OutcomeSummary | null>(null);
   const level = levelId ? module.levels.find((l) => l.id === levelId) : undefined;
   // the difficulty asked for in the address, when the game has it
-  const difficulty = module.endless.difficulties.find((d) => d.id === asked)?.id;
+  const difficulty = module.endless?.difficulties.find((d) => d.id === asked)?.id;
   const page = gamePath(game.slug);
   const [entered, setEntered] = useState(false);
   // the tab is named after the game being played (and the level, in adventure), not after the games page
@@ -54,7 +54,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const hearts = selectHearts(data, now);
   // `?open=1` opens a level that is still locked, in a dev-tools build only (as `?bot=1`): to see any level while testing
   const open = DEV_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('open') === '1';
-  const canPlay = open || !level || selectCanPlayLevel(data, game.id, module.layout, level.id, now);
+  // a gentle game's levels cannot be lost and cost no heart, so they need none (D-193)
+  const canPlay = open || !level || (module.gentle && selectLevelStatus(data, game.id, module.layout, level.id) !== 'locked') || selectCanPlayLevel(data, game.id, module.layout, level.id, now);
   // once the game is shown it stays: losing the last heart ends the run, not the screen
   useEffect(() => { if (canPlay) setEntered(true); }, [canPlay]);
 
@@ -82,7 +83,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     <div data-ui className="fixed inset-0 bg-background text-foreground">
       {!entered && !canPlay ? (
         <NoHearts locale={locale} nextHeartAt={hearts.nextHeartAt} now={now} canRefill={hearts.canBuyRefill} refillCost={hearts.refillCost}
-          onPractice={() => navigate(playEndlessPath(game.slug, DEFAULT_DIFFICULTY), { replace: true })}
+          // a game made of levels only has no endless run to win a heart in (D-193)
+          onPractice={module.endless ? () => navigate(playEndlessPath(game.slug, DEFAULT_DIFFICULTY), { replace: true }) : undefined}
           onBack={() => navigate(page)} />
       ) : (
         // what the run earned shows in the game's own band under its bar, after its chips (kit/Hud.tsx); an endless run's
@@ -158,7 +160,7 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
 
 interface NoHeartsProps {
   locale: Locale; nextHeartAt: number | null; now: number; canRefill: boolean; refillCost: number;
-  onPractice(): void; onBack(): void;
+  onPractice?: () => void; onBack(): void;
 }
 
 function NoHearts({ locale, nextHeartAt, now, canRefill, refillCost, onPractice, onBack }: NoHeartsProps) {
@@ -173,10 +175,10 @@ function NoHearts({ locale, nextHeartAt, now, canRefill, refillCost, onPractice,
       <section aria-labelledby="no-hearts-title" className="slab-border grid w-full min-w-0 justify-items-center gap-5 rounded-3xl bg-card p-5 text-center sm:p-8 short:gap-3 short:p-5">
         <span className="grid size-24 place-items-center rounded-full bg-red-500/10 short:hidden [&_svg]:size-14"><HeartIcon /></span>
         <h1 id="no-hearts-title" className="text-h1 font-black text-heading short:text-h2">{s.title}</h1>
-        <p className="text-body text-muted-foreground">{s.lead}</p>
+        <p className="text-body text-muted-foreground">{onPractice ? s.lead : s.leadLevels}</p>
         {nextHeartAt !== null && <p className="text-small font-extrabold text-red-600 dark:text-red-500">{s.wait(timeLeft(nextHeartAt - now, locale))}</p>}
-        <div className="grid w-full gap-3 [&_button]:h-auto [&_button]:min-h-14 [&_button]:py-3 [&_button]:whitespace-normal max-sm:[&_button]:px-4 short:grid-cols-3 short:[&_button]:px-3">
-          <Button size="lg" block onClick={onPractice}>{s.practice}</Button>
+        <div className={cn('grid w-full gap-3 [&_button]:h-auto [&_button]:min-h-14 [&_button]:py-3 [&_button]:whitespace-normal max-sm:[&_button]:px-4 short:[&_button]:px-3', onPractice ? 'short:grid-cols-3' : 'short:grid-cols-2')}>
+          {onPractice && <Button size="lg" block onClick={onPractice}>{s.practice}</Button>}
           <Button size="lg" block variant="secondary" disabled={!canRefill} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>
             {s.refill(refillCost)}
           </Button>

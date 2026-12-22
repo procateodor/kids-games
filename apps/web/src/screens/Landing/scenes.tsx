@@ -288,6 +288,42 @@ const SCENES: Record<string, ReactNode> = {
       <rect x="14" y="141" width="74" height="14" rx="7" className="fill-orange-500" />
     </>
   ),
+  // the Moles (D-186): on the left a mole looking out of its burrow and an empty burrow behind it; on the right the
+  // garden's fence and three carrots in the soil
+  cartitele: (
+    <>
+      <Dots className="fill-orange-300/40 dark:fill-night-600" />
+      <ellipse cx="42" cy="50" rx="27" ry="9.5" className="fill-bronze-600" />
+      <ellipse cx="42" cy="47" rx="27" ry="9.5" className="fill-bronze-500" />
+      <ellipse cx="42" cy="45.5" rx="18.5" ry="6" className="fill-night-900" />
+      <ellipse cx="56" cy="133" rx="41" ry="14.5" className="fill-bronze-600" />
+      <ellipse cx="56" cy="128" rx="41" ry="14.5" className="fill-bronze-500" />
+      <ellipse cx="56" cy="125" rx="28.5" ry="9.5" className="fill-night-900" />
+      <path d="M35 125 V99 a21 21 0 0 1 42 0 V125 Q56 137 35 125Z" className="fill-gold-800" />
+      <ellipse cx="56" cy="109" rx="11" ry="8" className="fill-fur-300" />
+      <rect x="51.6" y="109" width="8.8" height="7.6" rx="1.6" className="fill-white" />
+      <ellipse cx="56" cy="106" rx="5.2" ry="3.8" className="fill-pink-500" />
+      <circle cx="47" cy="97" r="2.8" className="fill-night-900" />
+      <circle cx="65" cy="97" r="2.8" className="fill-night-900" />
+      <path d="M15 128 a41 14.5 0 0 0 82 0 h-12.5 a28.5 9.5 0 0 1 -57 0Z" className="fill-bronze-500" />
+      <ellipse cx="36" cy="127" rx="6" ry="3.8" className="fill-red-200" />
+      <ellipse cx="76" cy="127" rx="6" ry="3.8" className="fill-red-200" />
+      <rect x="204" y="38" width="92" height="5" rx="2.5" className="fill-fur-500 dark:fill-night-400" />
+      <rect x="204" y="58" width="92" height="5" rx="2.5" className="fill-fur-500 dark:fill-night-400" />
+      {[210, 229, 248, 267, 286].map((x) => (
+        <rect key={x} x={x - 6} y="24" width="12" height="50" rx="6" className="fill-fur-100 dark:fill-night-100" />
+      ))}
+      {[222, 250, 278].map((x) => (
+        <g key={x}>
+          <path d={`M${x} 131 C${x - 9} 124 ${x - 13} 116 ${x - 12} 109 C${x - 5} 113 ${x - 1} 121 ${x} 131Z M${x} 131 C${x + 9} 124 ${x + 13} 116 ${x + 12} 109 C${x + 5} 113 ${x + 1} 121 ${x} 131Z`} className="fill-green-700" />
+          <path d={`M${x} 132 C${x - 5} 122 ${x - 4} 111 ${x} 104 C${x + 4} 111 ${x + 5} 122 ${x} 132Z`} className="fill-green-500" />
+          <rect x={x - 9} y="132" width="18" height="17" rx="8" className="fill-orange-700" />
+          <rect x={x - 9} y="129" width="18" height="17" rx="8" className="fill-orange-500" />
+          <ellipse cx={x} cy="148" rx="14" ry="4.6" className="fill-bronze-600" />
+        </g>
+      ))}
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

@@ -60,6 +60,6 @@ describe('what the registry is handed', () => {
     expect(HIGHWAY_LAYOUT.map((u) => u.levels.length)).toEqual([8, 8, 8]);
     expect(HIGHWAY_LAYOUT.flatMap((u) => u.levels)).toEqual(HIGHWAY_LEVELS.map((l) => l.id));
     expect(highwayModule.units.map((u) => u.unit)).toEqual([1, 2, 3]);
-    expect(highwayModule.endless.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
+    expect(highwayModule.endless?.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
   });
 });

@@ -83,7 +83,7 @@ export function gameProgress(data: GamificationData, game: GameMeta, module: Gam
     const r = selectLevelRecord(data, game.id, l.id);
     if (r?.completed) { done += 1; stars += r.stars; }
   }
-  const best = Math.max(...module.endless.difficulties.map((d) => selectEndlessBest(data, game.id, d.id)));
+  const best = module.endless ? Math.max(...module.endless.difficulties.map((d) => selectEndlessBest(data, game.id, d.id))) : 0;
   const nextId = selectNextLevel(data, game.id, module.layout);
   return {
     done, total: module.levels.length, stars, maxStars: module.levels.length * 3, best,

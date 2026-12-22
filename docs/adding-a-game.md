@@ -80,3 +80,20 @@ first step, changing no seeded content), `boosts` passed to its endless `GameInt
 
 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run size -w @poiana/web` (a game's own chunk has a
 70 kB gzip budget), and the desktop end-to-end specs above. Add a row to `DECISIONS.md` and a line to `CHANGELOG.md`.
+
+## A game made of levels only (D-193)
+
+Not every game wants an endless run. Where one adds nothing (a puzzle whose levels are the game, a game for the
+youngest that should not be lost), leave it out and give the path more levels instead:
+
+- `index.ts` sets no `endless` on the module, and the registry entry's facets say `modes: ['levels']` (the registry's
+  test holds the two together). The game's page then shows no endless card and no best score, and the play screen
+  only ever shows the game with `mode: 'adventure'`.
+- The engine has no `configForEndless`, no `ENDLESS`, no `endlessStars`, and no boosts (the shop is the endless
+  run's); the session's spec leaves `boosts` out.
+- More levels than the others' 24: 32 in four units of eight is the usual size. A level's idea and size are fixed;
+  its details come from the run's seed, so playing it again is not the same round twice.
+- `gentle: true` on the module says that no level can be lost. Mistakes cost stars only, `outcomeOf` always reports a
+  win, and the levels open with no hearts left (the hearts are every game's).
+- With 96 stars to win, looks open at 0, 15, 40 and 72.
+

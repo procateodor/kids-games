@@ -383,14 +383,18 @@ test('the Little Cloud opens from the hub, shows its skies and endless, and the 
   await expect(page.getByText('0/24')).toBeVisible();
 });
 
-// The four games of D-163 to D-166: each opens from the hub, shows its path, and its autopilot finishes the first level.
-for (const g of [
+// The games from D-163 on: each opens from the hub, shows its path, and its autopilot finishes the first level. A game
+// made of levels only (D-193) says how many levels and units it has, and shows no endless card.
+interface BotGame { slug: string; title: string; levels?: number; units?: number; endless?: boolean }
+const BOT_GAMES: BotGame[] = [
   { slug: 'perechile', title: 'Perechile' },
   { slug: 'peticele', title: 'Peticele' },
   { slug: 'cosurile', title: 'Coșurile' },
   { slug: 'goana', title: 'Goana' },
+  { slug: 'cartitele', title: 'Cârtițele' },
   { slug: 'zidul', title: 'Zidul' },
-]) {
+];
+for (const g of BOT_GAMES) {
   test(`${g.title} opens from the hub, shows its levels, and the autopilot finishes the first one`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'the autopilot plays a whole level: once is enough');
     test.setTimeout(150_000);
@@ -398,8 +402,9 @@ for (const g of [
     await page.getByRole('list', { name: 'Toate jocurile' }).getByRole('link', { name: `Începe ${g.title}` }).click();
     await expect(page).toHaveURL(new RegExp(`/jocuri/${g.slug}/?$`));
     await expect(page.getByRole('heading', { name: g.title, level: 1 })).toBeVisible();
-    await expect(page.getByText('0/24')).toBeVisible();
-    await expect(page.locator('[data-slot="unit-divider"]')).toHaveCount(3);
+    await expect(page.getByText(`0/${g.levels ?? 24}`)).toBeVisible();
+    await expect(page.locator('[data-slot="unit-divider"]')).toHaveCount(g.units ?? 3);
+    await expect(page.getByRole('heading', { name: 'Fără sfârșit' })).toHaveCount(g.endless === false ? 0 : 2);
     expect(await axe(page)).toEqual([]);
     await goInApp(page, `/joaca/${g.slug}/nivel/u1-1?bot=1`);
     const start = page.getByRole('button', { name: 'Start', exact: true });

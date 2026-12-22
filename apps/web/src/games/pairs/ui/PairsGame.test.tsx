@@ -184,7 +184,7 @@ describe('what the registry is handed', () => {
     expect(PAIRS_LAYOUT.map((u) => u.levels.length)).toEqual([8, 8, 8]);
     expect(PAIRS_LAYOUT.flatMap((u) => u.levels)).toEqual(PAIRS_LEVELS.map((l) => l.id));
     expect(pairsModule.units.map((u) => u.unit)).toEqual([1, 2, 3]);
-    expect(pairsModule.endless.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
+    expect(pairsModule.endless?.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
     // the whole cast stands along the path
     expect(new Set(pairsModule.units.flatMap((u) => u.friends.map((f) => f.who))).size).toBe(6);
   });

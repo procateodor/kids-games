@@ -62,7 +62,7 @@ export interface GamesStrings {
   /** The quests' own page: today's quests and the achievements. */
   questsPage: { title: string; lead: string; seeAll: string };
   achievements: { title: string; tier: (t: number, n: number) => string };
-  noHearts: { title: string; lead: string; practice: string; refill: (cost: number) => string; wait: (left: string) => string; back: string };
+  noHearts: { title: string; lead: string; leadLevels: string; practice: string; refill: (cost: number) => string; wait: (left: string) => string; back: string };
   rewards: { xp: (n: number) => string; streak: (n: number) => string; goal: string; heart: string; quest: string; achievement: string; promoted: (tier: string) => string };
   days: Array<{ label: string; name: string }>;
   dayStates: Record<'played' | 'today' | 'today-played' | 'not-played' | 'future', string>;
@@ -175,6 +175,7 @@ const ro: GamesStrings = {
   noHearts: {
     title: 'Ai rămas fără inimi',
     lead: 'Fiecare nivel pierdut costă o inimă. Câștigă una jucând fără sfârșit, umple-le cu pietre sau așteaptă puțin.',
+    leadLevels: 'Fiecare nivel pierdut costă o inimă. Umple-le cu pietre sau așteaptă puțin.',
     practice: 'Joacă fără sfârșit',
     refill: (c) => `Umple inimile · ${c}`,
     wait: (left) => `O inimă nouă în ${left}`,
@@ -303,6 +304,7 @@ const en: GamesStrings = {
   noHearts: {
     title: 'You’re out of hearts',
     lead: 'Each lost level costs a heart. Win one back in Endless, refill them with gems or wait a little.',
+    leadLevels: 'Each lost level costs a heart. Refill them with gems or wait a little.',
     practice: 'Play Endless',
     refill: (c) => `Refill hearts · ${c}`,
     wait: (left) => `A new heart in ${left}`,

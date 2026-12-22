@@ -93,17 +93,18 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
 
   return (
     <GamesFrame titleId="game-title" page="games" data={data} now={now} locale={locale} still={still}
-      asideTop={<EndlessCard game={game} module={module} locale={locale} onPlay={play} className="max-lg:hidden" />}>
+      // a game made of levels only has no endless card, and no best score among its facts (D-193)
+      asideTop={module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} className="max-lg:hidden" />}>
       <header className="grid gap-2">
         <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{title}</h1>
         <p className="max-w-prose text-body-lg text-muted-foreground">{s.game.lead}</p>
       </header>
       <section aria-labelledby="progress-title" className="grid gap-3">
         <h2 id="progress-title" className="sr-only">{s.game.progress}</h2>
-        <dl className="grid grid-cols-3 gap-3 max-[359px]:gap-2">
+        <dl className={cn('grid gap-3 max-[359px]:gap-2', module.endless ? 'grid-cols-3' : 'grid-cols-2')}>
           <Fact icon={<FinishIcon />} label={s.game.levels} value={`${p.done}/${p.total}`} />
           <Fact icon={<StarIcon />} label={s.game.stars} value={`${p.stars}/${p.maxStars}`} />
-          <Fact icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />
+          {module.endless && <Fact icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />}
         </dl>
       </section>
       <div className="grid gap-12">
@@ -155,7 +156,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
         </div>
       </div>
       {/* after the levels: the endless mode, then a way back up (it shows once the page has scrolled) */}
-      <EndlessCard game={game} module={module} locale={locale} onPlay={play} />
+      {module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} />}
       <BackToTop label={s.game.top} still={still} />
       <UnitGuide open={guide} onOpenChange={setGuide} title={title} unit={shown} levels={module.levels.filter((l) => l.unit === shown.unit)} locale={locale} />
     </GamesFrame>

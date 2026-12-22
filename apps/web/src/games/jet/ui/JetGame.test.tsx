@@ -58,6 +58,6 @@ describe('what the registry is handed', () => {
     expect(JET_LAYOUT.map((u) => u.levels.length)).toEqual([8, 8, 8]);
     expect(JET_LAYOUT.flatMap((u) => u.levels)).toEqual(JET_LEVELS.map((l) => l.id));
     expect(jetModule.units.map((u) => u.unit)).toEqual([1, 2, 3]);
-    expect(jetModule.endless.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
+    expect(jetModule.endless?.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
   });
 });

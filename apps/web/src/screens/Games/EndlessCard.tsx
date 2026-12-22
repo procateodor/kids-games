@@ -11,14 +11,14 @@ import { GAMES_STRINGS } from './strings';
  * A game's endless mode, as a card of the right-hand panel (on a phone, over the path): a light green band with its name,
  * the record and the game's picture beside them, then what it is, the difficulty (and what it changes) and PLAY across it.
  */
-export function EndlessCard({ game, module, locale, onPlay, className }: {
-  game: GameMeta; module: GameModule; locale: Locale; onPlay(d: Difficulty): void; className?: string;
+export function EndlessCard({ game, endless, locale, onPlay, className }: {
+  game: GameMeta; endless: NonNullable<GameModule['endless']>; locale: Locale; onPlay(d: Difficulty): void; className?: string;
 }) {
   const s = GAMES_STRINGS[locale];
   const titleId = useId();
   const [difficulty, setDifficulty] = useState<Difficulty>(DEFAULT_DIFFICULTY);
   const best = useGamification((d) => selectEndlessBest(d, game.id, difficulty));
-  const about = module.endless.difficulties.find((d) => d.id === difficulty)?.about[locale];
+  const about = endless.difficulties.find((d) => d.id === difficulty)?.about[locale];
   return (
     <section aria-labelledby={titleId} className={cn('slab-border overflow-hidden rounded-2xl bg-card', className)}>
       <div className="flex items-center justify-between gap-3 bg-success-soft py-3 pl-5 pr-3">
@@ -34,10 +34,10 @@ export function EndlessCard({ game, module, locale, onPlay, className }: {
         <game.Icon className="size-16 shrink-0" />
       </div>
       <div className="grid gap-3 p-5">
-        <p className="text-small font-bold text-muted-foreground">{module.endless.about[locale]}</p>
+        <p className="text-small font-bold text-muted-foreground">{endless.about[locale]}</p>
         {/* a child picks the difficulty: the control is a child's target, 56 px tall (D-176; the small one was 40) */}
         <SegmentedControl size="lg" block value={difficulty} onValueChange={(v) => setDifficulty(v as Difficulty)} aria-label={s.endless.title}>
-          {module.endless.difficulties.map((d) => (
+          {endless.difficulties.map((d) => (
             // (the segments share the width: a narrow padding, so three names fit a 320 px phone's card side by side)
             <SegmentedControlItem key={d.id} value={d.id} className="px-2">{d.name[locale]}</SegmentedControlItem>
           ))}
