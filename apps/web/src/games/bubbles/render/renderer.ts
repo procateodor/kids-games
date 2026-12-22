@@ -18,6 +18,10 @@ const RING_MS = 420;
 const FROG = { u: 0.55, y: 12.45, pad: 13.02 } as const;
 /** Where a bubble that fell meets the water. */
 const WATER_Y = FIELD.h - 0.3;
+const NO_DASH: number[] = [];
+/** How long the sparks of a touch and of a pop live (made once: a frame makes nothing). */
+const QUICK = { life: 230 };
+const POP = { life: 400 };
 
 /**
  * Bubbles' picture: the pond to the screen's edges with its lily pads and reeds, the field of lighter water fitted
@@ -52,6 +56,12 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private wayAim = NaN;
   private wayRev = -1;
   private readonly pt = { x: 0, y: 0 };
+  /** The dashes of the limit line and of the landing place's ring, sized with the field (kept, so a frame makes none). */
+  private readonly lineDash = [0, 0];
+  private readonly ghostDash = [0, 0];
+  /** The spray where a bubble goes under, and the confetti of a pond cleared: their weight goes with the field's size. */
+  private readonly plop = { angle: -Math.PI / 2, fan: 0.9, gravity: 0, life: 360 };
+  private readonly party = { gravity: 0, life: 900 };
   private readonly face = newFace();
 
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
@@ -76,6 +86,10 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     const over = 0.45;
     this.unit = Math.max(8, Math.min(sf.w / (FIELD.w + 0.3), sf.h / (FIELD.h + over)));
     const u = this.unit;
+    this.lineDash[0] = u * 0.28; this.lineDash[1] = u * 0.3;
+    this.ghostDash[0] = u * 0.2; this.ghostDash[1] = u * 0.16;
+    this.plop.gravity = u * 16;
+    this.party.gravity = u * 12;
     this.x0 = (sf.w - FIELD.w * u) / 2;
     // on a tall screen the field stands in the upper part and the water under it is the thumb's
     this.y0 = over * u + Math.max(0, sf.h - (FIELD.h + over) * u) * 0.3;
@@ -128,8 +142,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
         g.vy = -1.5 - this.dice.next() * 2;
       } else if (e.type === 'fly') this.take(this.freed, e.x, e.y, FLY, now + 120);
       else if (e.type === 'shoot') this.blowAt = now;
-      else if (e.type === 'bounce') this.sparks.burst(x0 + (e.x < FIELD.w / 2 ? 0 : FIELD.w) * u, y0 + e.y * u, pal.white, 4, u * 3, u * 0.07, { life: 240 });
-      else if (e.type === 'land') this.sparks.burst(x0 + e.x * u, y0 + e.y * u, this.tone(e.kind).light, 3, u * 2.4, u * 0.06, { life: 220 });
+      else if (e.type === 'bounce') this.sparks.burst(x0 + (e.x < FIELD.w / 2 ? 0 : FIELD.w) * u, y0 + e.y * u, pal.white, 4, u * 3, u * 0.07, QUICK);
+      else if (e.type === 'land') this.sparks.burst(x0 + e.x * u, y0 + e.y * u, this.tone(e.kind).light, 3, u * 2.4, u * 0.06, QUICK);
       else if (e.type === 'burst') {
         this.points.add(x0 + e.x * u, y0 + (e.y - 0.7) * u, e.points, e.combo >= 3 ? pal.gold : pal.inkText, now, e.combo >= 3 || e.dropped >= 4, u * 2);
         if (e.combo >= 2 || e.dropped >= 3 || e.flies) this.cheerAt = now;
@@ -138,7 +152,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       else if (e.type === 'lost') { this.missAt = now; this.shake.kick(u * 0.25); }
       else if (e.type === 'won' || e.type === 'cleared' || e.type === 'chance') {
         this.cheerAt = now;
-        for (let k = 1; k <= 6; k++) this.sparks.burst(x0 + (k * 1.43) * u, y0 + 3 * u, pal.hues[k]!.face, 7, u * 7, u * 0.11, { gravity: u * 12, life: 900 });
+        for (let k = 1; k <= 6; k++) this.sparks.burst(x0 + (k * 1.43) * u, y0 + 3 * u, pal.hues[k]!.face, 7, u * 7, u * 0.11, this.party);
       }
     }
   }
@@ -171,9 +185,9 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       ctx.globalAlpha = near ? 0.6 + (still ? 0 : 0.25 * Math.sin(now / 220)) : 0.35;
       ctx.lineWidth = Math.max(2, u * 0.07);
       ctx.lineCap = 'round';
-      ctx.setLineDash([u * 0.28, u * 0.3]);
+      ctx.setLineDash(this.lineDash);
       ctx.beginPath(); ctx.moveTo(u * 0.3, LINE_Y * u); ctx.lineTo((FIELD.w - 0.3) * u, LINE_Y * u); ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.setLineDash(NO_DASH);
       ctx.globalAlpha = 1;
     }
 
@@ -412,7 +426,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     if (s.aim !== this.wayAim || s.rev !== this.wayRev) { trace(s, s.aim, way); this.wayAim = s.aim; this.wayRev = s.rev; }
     const shown = previewOf(s);
     // (the last corner is the hop into the place: the line stops where the bubble touches)
-    const corners = shown === 'bounce' && way.bounces > 0 ? 2 : way.n - 1;
+    const corners = shown === 'bounce' && way.bounces > 0 ? 2 : way.r >= 0 ? way.n - 1 : way.n;
     let length = 0;
     for (let i = 1; i < corners; i++) length += Math.hypot(way.pts[i * 2]! - way.pts[i * 2 - 2]!, way.pts[i * 2 + 1]! - way.pts[i * 2 - 1]!);
     const whole = shown === 'full' || (shown === 'bounce' && way.bounces === 0);
@@ -442,9 +456,9 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       ctx.globalAlpha = 0.9;
       ctx.strokeStyle = this.pal.dark ? t.light : t.edge;
       ctx.lineWidth = Math.max(2, u * 0.075);
-      ctx.setLineDash([u * 0.2, u * 0.16]);
+      ctx.setLineDash(this.ghostDash);
       ctx.beginPath(); ctx.arc(x, y, R * u * 0.9, 0, TAU); ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.setLineDash(NO_DASH);
     }
     ctx.globalAlpha = 1;
   }
@@ -463,8 +477,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       if (!g.lit) {
         g.lit = true;
         const t = this.tone(g.kind);
-        this.sparks.burst(x0 + g.x * u, y0 + g.y * u, t.face, 5, u * 4.6, u * 0.1, { life: 420 });
-        this.sparks.burst(x0 + g.x * u, y0 + g.y * u, t.light, 3, u * 3.4, u * 0.07, { life: 340 });
+        this.sparks.burst(x0 + g.x * u, y0 + g.y * u, t.face, 5, u * 4.6, u * 0.1, POP);
+        this.sparks.burst(x0 + g.x * u, y0 + g.y * u, t.light, 3, u * 3.4, u * 0.07, POP);
       }
       if (age >= 1) { g.on = false; continue; }
       ctx.globalAlpha = 1 - age;
@@ -483,7 +497,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       if (g.y >= WATER_Y) {
         g.on = false;
         this.take(this.rings, g.x, WATER_Y, 0, now);
-        this.sparks.burst(x0 + g.x * u, y0 + WATER_Y * u, pal.white, 4, u * 4, u * 0.07, { angle: -Math.PI / 2, fan: 0.9, gravity: u * 16, life: 360 });
+        this.sparks.burst(x0 + g.x * u, y0 + WATER_Y * u, pal.white, 4, u * 4, u * 0.07, this.plop);
         continue;
       }
       this.bubble(ctx, g.kind === FLY ? 0 : g.kind, g.x * u, g.y * u, r, now, 0);

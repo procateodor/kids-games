@@ -50,11 +50,13 @@ Every game takes a finger, a mouse, the keyboard and a gamepad for the same acti
 
 ## Registering it
 
-1. **`src/games/registry.ts`**: one entry in `GAMES` (id, slug, names, tag line, search keywords, icon, level count, the
+1. **`src/games/registry.ts`**: one entry in `GAMES` (id, slug, names, tag line, search keywords, level count, the
    filters' facets, the landing card's scene and host, the SEO key) with `load: () => import('./<name>').then((m) => m.<name>Module)`.
    The hub, the search, the landing grid and the routes (`/jocuri/<slug>/`, `/joaca/<slug>/nivel/:id`,
    `/joaca/<slug>/fara-sfarsit/:difficulty`) all read this list. The registry must not import an engine, a level list
    or a renderer: only the icon and the count.
+   Its icon goes in **`src/games/icons.tsx`** instead, one import and one line by the game's id (D-201): the
+   registry is in the first paint, the icons are not.
 2. **`src/design/ui.css`**: `@source '../games/<name>';`. Without it the game's Tailwind classes are not generated and
    its screens render half-styled (D-136).
 3. **`src/screens/Landing/scenes.tsx`**: the card's scene in `SCENES`, under the key the entry names.

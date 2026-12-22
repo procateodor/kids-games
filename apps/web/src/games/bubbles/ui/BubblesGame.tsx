@@ -134,7 +134,8 @@ export function BubblesGame(props: BubblesGameProps) {
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);
       let spoke = false;
-      const tell = (words: string, tone: 'gold' | 'danger' | 'info' | 'super') => { io.shout(words, tone); io.say(words, true); spoke = true; };
+      // a word or two beside the bar, the whole sentence for the screen reader
+      const tell = (short: string, words: string, tone: 'gold' | 'danger' | 'info' | 'super') => { io.shout(short, tone); io.say(words, true); spoke = true; };
       for (const e of events) {
         switch (e.type) {
           case 'shoot': sound.blow(); break;
@@ -144,28 +145,28 @@ export function BubblesGame(props: BubblesGameProps) {
           case 'burst':
             sound.pop(e.combo, e.popped);
             if (e.dropped) sound.fall(e.dropped);
-            if (e.flies) { sound.firefly(); tell(t.flyFree(e.flies), 'gold'); io.cheer(); }
-            else if (e.dropped >= 4) { tell(t.bigDrop(e.dropped), 'super'); io.cheer(); }
+            if (e.flies) { sound.firefly(); tell(t.call.fly(e.flies), t.flyFree(e.flies), 'gold'); io.cheer(); }
+            else if (e.dropped >= 4) { tell(t.call.drop(e.dropped), t.bigDrop(e.dropped), 'super'); io.cheer(); }
             else if (e.combo === 3 || e.combo === 5) io.cheer();
             break;
-          case 'miss': if (e.left === 1) tell(t.rowSoon, 'danger'); break;
-          case 'warn': sound.warn(); tell(t.sinkSoon, 'danger'); break;
-          case 'sink': sound.sink(); if (e.danger) tell(t.near, 'danger'); break;
-          case 'cleared': sound.clear(); tell(t.pondClear, 'super'); io.cheer(); break;
-          case 'chance': tell(t.shop.chanceUsed, 'super'); break;
+          case 'miss': if (e.left === 1) tell(t.call.rowSoon, t.rowSoon, 'danger'); break;
+          case 'warn': sound.warn(); tell(t.call.sinkSoon, t.sinkSoon, 'danger'); break;
+          case 'sink': sound.sink(); if (e.danger) tell(t.call.near, t.near, 'danger'); break;
+          case 'cleared': sound.clear(); tell(t.call.pondClear, t.pondClear, 'super'); io.cheer(); break;
+          case 'chance': tell(t.call.chance, t.shop.chanceUsed, 'super'); break;
           case 'won': sound.win(); break;
           case 'lost': sound.lose(); break;
         }
         // the last bubbles are counted out loud
-        if (e.type === 'land' && s.cfg.shots && s.status === 'playing' && (s.shotsLeft === 3 || s.shotsLeft === 1) && !spoke) tell(t.shotsLow(s.shotsLeft), 'danger');
+        if (e.type === 'land' && s.cfg.shots && s.status === 'playing' && (s.shotsLeft === 3 || s.shotsLeft === 1) && !spoke) tell(t.call.low(s.shotsLeft), t.shotsLow(s.shotsLeft), 'danger');
       }
     },
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
     onKeyDown: (e, s, phase) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd') {
-        // one press is one small step; held, the aim turns on (before())
-        if (!e.repeat && phase === 'playing') nudge(s, k === 'ArrowLeft' || k === 'a' ? -1 : 1);
+        // one press is one small step (during the countdown too: a player may line up); held, the aim turns on (before())
+        if (!e.repeat) nudge(s, k === 'ArrowLeft' || k === 'a' ? -1 : 1);
         return true;
       }
       if (k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'Enter') {

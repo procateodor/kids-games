@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The games' icons are no longer in the first paint (D-201).** They moved from the registry to `games/icons.tsx`, loaded with the lists that draw them, so that more games do not make the first screen heavier.
 - **Livada, a game of matching three (D-188).** Swap two neighbours to line up three fruit of a kind; make special fruit, clear leaves, break crates. Counted in moves, never by the clock: 24 crates and an endless basket.
 - **Turnul, a one-button stacking game (D-190).** A plank slides in and one tap drops it on Martinel's tower; what hangs over is sawn off. Logs, balance and wind come later: 24 towers and an endless one.
 - **Culesul, a twelfth game (D-185).** Catch the fruit that falls from the trees in Martinel's basket, leave the rotten ones, gather the gifts: 24 harvests and an endless one.

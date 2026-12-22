@@ -10,6 +10,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useLocale } from '@/platform/i18n/useLocale';
 // the registry only (each game's name, icon and facts), never a game itself: the landing must not load an engine
 import { GAMES, GAMES_PATH, gamePath } from '@/games/registry';
+import { GameIcon } from '@/games/icons';
 import { Logo } from './Logo';
 import { GameScene } from './scenes';
 
@@ -142,7 +143,7 @@ function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
   const { locale } = useLocale();
   const games: LandingGame[] = GAMES.map((g) => ({
     id: g.id, scene: g.landing.scene, href: gamePath(g.slug), title: g.title[locale], tagline: g.tagline[locale],
-    icon: <g.Icon className="size-11" />, host: g.landing.host, tint: g.landing.tint,
+    icon: <GameIcon id={g.id} className="size-11" />, host: g.landing.host, tint: g.landing.tint,
     ages: g.facets.ages.map((a) => t(`common:age.${a}`)),
     // the ages and how many levels: one row of pills at any width (the endless mode is told on the game's own page)
     facts: [t('common:count.level', { count: g.levelCount })],

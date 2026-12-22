@@ -4,6 +4,7 @@ import { Button, SegmentedControl, SegmentedControlItem, TrophyIcon, cn, formatC
 import type { Locale } from '@poiana/shared';
 import { DEFAULT_DIFFICULTY, type Difficulty } from '@/games/kit/types';
 import type { GameMeta, GameModule } from '@/games/registry';
+import { GameIcon } from '@/games/icons';
 import { selectEndlessBest, useGamification } from '@/platform/gamification';
 import { GAMES_STRINGS } from './strings';
 
@@ -31,7 +32,7 @@ export function EndlessCard({ game, endless, locale, onPlay, className }: {
             <TrophyIcon /> <span aria-hidden>{s.game.best}: {formatCount(best, locale)}</span><span className="sr-only">{s.endless.best(best)}</span>
           </span>
         </div>
-        <game.Icon className="size-16 shrink-0" />
+        <GameIcon id={game.id} className="size-16 shrink-0" />
       </div>
       <div className="grid gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">{endless.about[locale]}</p>

@@ -1,44 +1,28 @@
 /**
  * The games (D-143): one entry per game, and everything that lists games reads it (the hub, the search, the landing's
  * grid, the routes). An entry is light on purpose: the landing imports this file for its first paint, so it holds a
- * game's name, icon and a few facts, and reaches the game itself (engine, levels, renderer) only through `load()`,
+ * game's name and a few facts (its icon is in `icons.tsx`, which only the lists that draw it import, D-201), and reaches the game itself (engine, levels, renderer) only through `load()`,
  * which is a chunk of its own. Adding a game is one entry here plus its folder (docs/adding-a-game.md).
  */
 import type { ComponentType } from 'react';
 import type { CharacterId, Pose, Tone } from '@poiana/ui';
 import type { UnitLayout } from '@/platform/gamification';
 import type { Difficulty, GameProps, Locale, Text } from './kit/types';
-import { BlocksIcon } from './blocks/Icon';
 import { BLOCKS_LEVEL_COUNT } from './blocks/count';
-import { HillsIcon } from './hills/Icon';
 import { HILLS_LEVEL_COUNT } from './hills/count';
-import { CloudIcon } from './cloud/Icon';
 import { CLOUD_LEVEL_COUNT } from './cloud/count';
-import { HighwayIcon } from './highway/Icon';
 import { HIGHWAY_LEVEL_COUNT } from './highway/count';
-import { JetIcon } from './jet/Icon';
 import { JET_LEVEL_COUNT } from './jet/count';
-import { PairsIcon } from './pairs/Icon';
 import { PAIRS_LEVEL_COUNT } from './pairs/count';
-import { RocketIcon } from './rocket/Icon';
 import { ROCKET_LEVEL_COUNT } from './rocket/count';
-import { RunnerIcon } from './runner/Icon';
 import { RUNNER_LEVEL_COUNT } from './runner/count';
-import { SnakeIcon } from './snake/Icon';
 import { SNAKE_LEVEL_COUNT } from './snake/count';
-import { SortIcon } from './sort/Icon';
 import { SORT_LEVEL_COUNT } from './sort/count';
-import { BricksIcon } from './bricks/Icon';
 import { BRICKS_LEVEL_COUNT } from './bricks/count';
-import { MolesIcon } from './moles/Icon';
 import { MOLES_LEVEL_COUNT } from './moles/count';
-import { CatchIcon } from './catch/Icon';
 import { CATCH_LEVEL_COUNT } from './catch/count';
-import { MatchIcon } from './match/Icon';
 import { MATCH_LEVEL_COUNT } from './match/count';
-import { StackIcon } from './stack/Icon';
 import { STACK_LEVEL_COUNT } from './stack/count';
-import { BubblesIcon } from './bubbles/Icon';
 import { BUBBLES_LEVEL_COUNT } from './bubbles/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
@@ -61,8 +45,6 @@ export interface GameMeta {
   tagline: Text;
   /** More words the search finds it by, without diacritics (its names are added). */
   keywords: readonly string[];
-  /** Its icon, drawn on a 64 × 64 view box (an app-style tile in itself). */
-  Icon: ComponentType<{ className?: string }>;
   /** How many adventure levels it has (pinned to the real list by the game's tests). */
   levelCount: number;
   facets: GameFacets;
@@ -135,7 +117,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Eat apples, grow and steer round the walls, level by level or endlessly.',
     },
     keywords: ['sarpe', 'snake'],
-    Icon: SnakeIcon,
     levelCount: SNAKE_LEVEL_COUNT,
     facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'sarpele', host: { who: 'tup', pose: 'point' }, tint: 'bg-green-100 dark:bg-night-800' },
@@ -152,7 +133,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Change lane, steer round the traffic and gather carrots, road by road or endlessly.',
     },
     keywords: ['masina', 'masini', 'drum', 'sosea', 'car', 'cars', 'road', 'highway', 'morcov', 'carrot'],
-    Icon: HighwayIcon,
     levelCount: HIGHWAY_LEVEL_COUNT,
     facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'autostrada', host: { who: 'tup', pose: 'wave' }, tint: 'bg-blue-100 dark:bg-night-800' },
@@ -169,7 +149,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Fire the two thrusters, one at a time or together, fly between the rocks and land gently.',
     },
     keywords: ['racheta', 'rocket', 'zbor', 'zboara', 'fly', 'flight', 'motor', 'motoare', 'thruster', 'licurici', 'firefly', 'aterizare', 'landing', 'spatiu', 'space'],
-    Icon: RocketIcon,
     levelCount: ROCKET_LEVEL_COUNT,
     facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'racheta', host: { who: 'tup', pose: 'think' }, tint: 'bg-purple-100 dark:bg-night-800' },
@@ -186,7 +165,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Work the gas and the brake, climb the hills, jump the ramps and stay on your wheels.',
     },
     keywords: ['deal', 'dealuri', 'hill', 'hills', 'masina', 'car', 'condus', 'drive', 'driving', 'gaz', 'frana', 'saritura', 'sarituri', 'jump', 'trambulina', 'ramp', 'ghinda', 'ghinde', 'acorn', 'munte', 'mountain'],
-    Icon: HillsIcon,
     levelCount: HILLS_LEVEL_COUNT,
     facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'dealuri', host: { who: 'tup', pose: 'talk' }, tint: 'bg-orange-50 dark:bg-night-800' },
@@ -204,7 +182,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Martinel’s car has two thrusters: the left one pushes it to the right. Drive through the gates and gather strawberries.',
     },
     keywords: ['bolid', 'bolidul', 'jet', 'masina', 'car', 'motor', 'motoare', 'propulsor', 'propulsoare', 'thruster', 'poarta', 'porti', 'gate', 'gates', 'slalom', 'capsuna', 'capsuni', 'strawberry', 'drum', 'road', 'cursa', 'race'],
-    Icon: JetIcon,
     levelCount: JET_LEVEL_COUNT,
     facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'bolidul', host: { who: 'martinel', pose: 'point' }, tint: 'bg-red-50 dark:bg-night-800' },
@@ -221,7 +198,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Tap and Nori climbs, or else he sinks. Fly between the trees and gather raindrops.',
     },
     keywords: ['nor', 'nori', 'norisor', 'cloud', 'zbor', 'zboara', 'fly', 'flight', 'cer', 'sky', 'copac', 'copaci', 'tree', 'trees', 'picatura', 'picaturi', 'raindrop', 'ploaie', 'rain', 'furtuna', 'storm'],
-    Icon: CloudIcon,
     levelCount: CLOUD_LEVEL_COUNT,
     facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'norisor', host: { who: 'nori', pose: 'wave' }, tint: 'bg-blue-50 dark:bg-night-800' },
@@ -238,7 +214,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Turn two cards at a time, remember where each friend is and find every pair.',
     },
     keywords: ['pereche', 'perechi', 'perechile', 'pair', 'pairs', 'memorie', 'memory', 'carte', 'carti', 'card', 'cards', 'potrivire', 'potriveste', 'match', 'matching', 'prieteni', 'friends', 'mimi'],
-    Icon: PairsIcon,
     levelCount: PAIRS_LEVEL_COUNT,
     facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'perechile', host: { who: 'mimi', pose: 'wave' }, tint: 'bg-pink-50 dark:bg-night-800' },
@@ -255,7 +230,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Pick who runs, change lane, jump the logs and slide under the boughs, along the meadow path.',
     },
     keywords: ['goana', 'alergare', 'alearga', 'fuga', 'run', 'runner', 'dash', 'poteca', 'path', 'banda', 'benzi', 'lane', 'lanes', 'saritura', 'sari', 'jump', 'aluneca', 'slide', 'bustean', 'log', 'morcov', 'carrot', 'ghinda', 'acorn'],
-    Icon: RunnerIcon,
     levelCount: RUNNER_LEVEL_COUNT,
     facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'goana', host: { who: 'tup', pose: 'wave' }, tint: 'bg-green-50 dark:bg-night-800' },
@@ -272,7 +246,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Drag the patches of seedlings onto Ilinca’s garden. A full row or column blooms and is picked.',
     },
     keywords: ['petic', 'petice', 'peticele', 'patch', 'patches', 'gradina', 'garden', 'rasad', 'rasaduri', 'seedling', 'strat', 'straturi', 'bed', 'beds', 'buruiana', 'buruieni', 'weed', 'weeds', 'puzzle', 'blocuri', 'block', 'blocks'],
-    Icon: BlocksIcon,
     levelCount: BLOCKS_LEVEL_COUNT,
     facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'peticele', host: { who: 'ilinca', pose: 'point' }, tint: 'bg-orange-50 dark:bg-night-800' },
@@ -289,7 +262,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Move the treats from basket to basket until every friend has a basket full of their favourite.',
     },
     keywords: ['cos', 'cosuri', 'cosurile', 'basket', 'baskets', 'sortare', 'sorteaza', 'sort', 'sorting', 'puzzle', 'logica', 'logic', 'morcov', 'carrot', 'miere', 'honey', 'frunza', 'leaf', 'nufar', 'lily', 'capsuna', 'strawberry', 'oac'],
-    Icon: SortIcon,
     levelCount: SORT_LEVEL_COUNT,
     facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'cosurile', host: { who: 'oac', pose: 'point' }, tint: 'bg-purple-50 dark:bg-night-800' },
@@ -306,7 +278,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Keep the ball in play with the paddle and bring down the wall of blocks. Catch the gifts and coins that fall.',
     },
     keywords: ['zid', 'zidul', 'wall', 'cub', 'cuburi', 'block', 'blocks', 'caramida', 'caramizi', 'brick', 'bricks', 'minge', 'ball', 'paleta', 'paddle', 'breakout', 'arcade', 'sparge', 'break', 'cadou', 'gift', 'combo'],
-    Icon: BricksIcon,
     levelCount: BRICKS_LEVEL_COUNT,
     facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'zidul', host: { who: 'tup', pose: 'point' }, tint: 'bg-blue-50 dark:bg-night-800' },
@@ -323,7 +294,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Tickle the moles that pop out of their burrows before they leave with the carrots. Do not tap the friends who wave!',
     },
     keywords: ['cartita', 'cartite', 'cartitele', 'mole', 'moles', 'vizuina', 'vizuini', 'burrow', 'gradina', 'garden', 'morcov', 'morcovi', 'carrot', 'gadila', 'tickle', 'atinge', 'tap', 'reactie', 'reaction', 'arcade', 'combo', 'ilinca'],
-    Icon: MolesIcon,
     levelCount: MOLES_LEVEL_COUNT,
     facets: { ages: ['3-6', '7-10'], domains: ['nature'], modes: ['levels', 'endless'] },
     landing: { scene: 'cartitele', host: { who: 'ilinca', pose: 'wave' }, tint: 'bg-orange-50 dark:bg-night-800' },
@@ -340,7 +310,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Fruit falls from the trees: run with the basket and catch it. Dodge the rotten ones and gather the gifts.',
     },
     keywords: ['cules', 'culesul', 'harvest', 'fruct', 'fructe', 'fruit', 'mar', 'mere', 'apple', 'apples', 'capsuna', 'capsuni', 'strawberry', 'ghinda', 'acorn', 'cos', 'cosul', 'basket', 'prinde', 'catch', 'livada', 'orchard', 'martinel', 'urs', 'bear', 'arcade', 'combo', 'cadou', 'gift'],
-    Icon: CatchIcon,
     levelCount: CATCH_LEVEL_COUNT,
     facets: { ages: ['3-6', '7-10'], domains: ['nature'], modes: ['levels', 'endless'] },
     landing: { scene: 'culesul', host: { who: 'martinel', pose: 'wave' }, tint: 'bg-green-50 dark:bg-night-800' },
@@ -357,7 +326,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Swap two neighbouring fruit and line up three of a kind. Make special fruit and chains, with no clock at all.',
     },
     keywords: ['livada', 'orchard', 'fructe', 'fruct', 'fruit', 'mar', 'mere', 'apple', 'apples', 'potrivire', 'potriveste', 'match', 'match3', 'trei', 'three', 'puzzle', 'lada', 'crate', 'cascada', 'chain', 'combo', 'schimba', 'swap'],
-    Icon: MatchIcon,
     levelCount: MATCH_LEVEL_COUNT,
     facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'livada', host: { who: 'mimi', pose: 'think' }, tint: 'bg-green-50 dark:bg-night-800' },
@@ -374,7 +342,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Drop the planks one on another with a single tap and raise Martinel\'s tower up to the clouds.',
     },
     keywords: ['turn', 'turnul', 'tower', 'scandura', 'scanduri', 'plank', 'planks', 'stiva', 'stack', 'stacker', 'bustean', 'log', 'echilibru', 'balance', 'construieste', 'build', 'etaj', 'etaje', 'floor', 'un buton', 'one button', 'martinel'],
-    Icon: StackIcon,
     levelCount: STACK_LEVEL_COUNT,
     facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'turnul', host: { who: 'martinel', pose: 'point' }, tint: 'bg-orange-50 dark:bg-night-800' },
@@ -391,7 +358,6 @@ export const GAMES: readonly GameMeta[] = [
       en: 'Oac blows soap bubbles up at the bunch over the pond. Three of one colour pop, and whatever hung from them falls.',
     },
     keywords: ['bule', 'bulele', 'bula', 'bubble', 'bubbles', 'balon', 'baloane', 'sapun', 'soap', 'oac', 'broasca', 'frog', 'iaz', 'pond', 'culori', 'colours', 'colors', 'tinteste', 'aim', 'pocneste', 'pop', 'licurici', 'firefly', 'combo', 'logica', 'logic'],
-    Icon: BubblesIcon,
     levelCount: BUBBLES_LEVEL_COUNT,
     facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'bulele', host: { who: 'oac', pose: 'point' }, tint: 'bg-blue-50 dark:bg-night-800' },

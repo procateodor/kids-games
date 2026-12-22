@@ -6,6 +6,7 @@ import { TrophyIcon } from './QuestIcons';
 import { BookmarkIcon, Button, FinishIcon, GoalBar, SparkleIcon, StarIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
+import { GameIcon } from '@/games/icons';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -118,7 +119,7 @@ function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onO
     <GameCard
       href={gamePath(game.slug)}
       title={title}
-      art={<game.Icon />}
+      art={<GameIcon id={game.id} />}
       favourite={<FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />}
       progress={{ value: p.done, max: p.total, label: s.hub.levels(p.done, p.total) }}
       stats={[

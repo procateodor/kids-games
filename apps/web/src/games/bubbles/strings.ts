@@ -23,6 +23,7 @@ export interface BubblesStrings extends ShellStrings {
   cleared: (n: number) => string;
   /** What a bubble is, for the board's description: the six colours with their signs, then the special ones. */
   bubble: readonly string[];
+  /** What happened, as a whole sentence for the screen reader's line. */
   flyFree: (n: number) => string;
   bigDrop: (n: number) => string;
   shotsLow: (n: number) => string;
@@ -30,6 +31,8 @@ export interface BubblesStrings extends ShellStrings {
   rowSoon: string;
   near: string;
   pondClear: string;
+  /** The same in a word or two, for the callout beside the bar (which has little room on a phone held sideways). */
+  call: { fly: (n: number) => string; drop: (n: number) => string; low: (n: number) => string; sinkSoon: string; rowSoon: string; near: string; pondClear: string; chance: string };
   lost: Record<LostCause, { title: string; hint: string }>;
   power: Record<'double' | 'slow' | 'hints', { name: string }>;
   combo: (m: number) => string;
@@ -68,6 +71,12 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     rowSoon: 'Încă o greșeală și vine un rând nou!',
     near: 'Bulele sunt aproape de linie!',
     pondClear: 'Iaz golit!',
+    call: {
+      fly: (n) => (n === 1 ? 'Licurici liber!' : `${n} licurici!`),
+      drop: (n) => `Cad ${n}!`,
+      low: (n) => (n === 1 ? 'Ultima bulă!' : `Încă ${n}`),
+      sinkSoon: 'Coboară!', rowSoon: 'Vine un rând!', near: 'Atenție!', pondClear: 'Iaz golit!', chance: 'Încă o șansă!',
+    },
     lost: {
       shots: { title: 'Ai rămas fără bule', hint: 'Caută bulele care țin altele: când pocnesc, tot ce atârnă de ele cade dintr-o suflare.' },
       line: { title: 'Bulele au ajuns la Oac', hint: 'Pocnește mai întâi bulele de jos și nu lăsa bule rătăcite sub ciorchine.' },
@@ -84,7 +93,7 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     looks: { title: 'Frunza lui Oac', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
     stats: { ...shell.ro.stats, combo: 'Combo' },
     boardLabel: ({ left, shots, flies, fliesGoal, cur, next, score, paused }) =>
-      `Bulele${paused ? ', în pauză' : ''}. Au rămas ${roCount(left, 'bulă', 'bule')} în ciorchine.${shots === null ? '' : ` Mai ai ${roCount(shots, 'bulă', 'bule')} de suflat.`}`
+      `Bulele${paused ? ', în pauză' : ''}. ${left === 1 ? 'A rămas o bulă' : `Au rămas ${roCount(left, 'bulă', 'bule')}`} în ciorchine.${shots === null ? '' : ` Mai ai ${shots === 1 ? 'o bulă' : roCount(shots, 'bulă', 'bule')} de suflat.`}`
       + `${fliesGoal ? ` Licurici eliberați: ${flies} din ${fliesGoal}.` : flies ? ` Licurici eliberați: ${flies}.` : ''} Oac ține: ${STRINGS.ro.bubble[cur]}. Urmează: ${STRINGS.ro.bubble[next]}. Scor ${score}.`,
   },
   en: {
@@ -114,6 +123,12 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     rowSoon: 'One more miss and a new row comes in!',
     near: 'The bubbles are close to the line!',
     pondClear: 'Pond cleared!',
+    call: {
+      fly: (n) => (n === 1 ? 'Firefly free!' : `${n} fireflies!`),
+      drop: (n) => `${n} fell!`,
+      low: (n) => (n === 1 ? 'Last bubble!' : `${n} left`),
+      sinkSoon: 'Coming down!', rowSoon: 'New row soon!', near: 'Careful!', pondClear: 'Pond cleared!', chance: 'One more chance!',
+    },
     lost: {
       shots: { title: 'No bubbles left', hint: 'Look for the bubbles that hold others up: when they pop, all that hangs from them falls in one go.' },
       line: { title: 'The bubbles reached Oac', hint: 'Pop the lowest bubbles first, and leave no stray bubbles under the bunch.' },

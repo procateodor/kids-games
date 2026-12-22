@@ -386,7 +386,9 @@ export function trace(s: GameState, angle: number, out: Trace): Trace {
   let n = 0;
   p[n++] = x; p[n++] = y;
   out.bounces = 0;
-  for (let i = 0; i < 4000 && !touches(s, x, y); i++) {
+  // (nothing can be touched under the lowest bubble: the look round the shot starts there)
+  const under = R + (lowestRow(s.grid) + s.ceiling) * ROW_H + TOUCH;
+  for (let i = 0; i < 4000 && !(y <= under && touches(s, x, y)); i++) {
     let nx = x + dx * TRACE_STEP;
     const ny = y + dy * TRACE_STEP;
     if (nx < R || nx > FIELD.w - R) {
@@ -447,6 +449,14 @@ function shoot(s: GameState): void {
   events.push({ type: 'shoot', kind: sh.kind });
 }
 
+/** The goal is met: every shot left over is worth a few points. */
+function win(s: GameState): void {
+  const bonus = s.shotsLeft * POINTS.shotLeft;
+  s.score += bonus;
+  s.status = 'won';
+  events.push({ type: 'won', bonus });
+}
+
 function lose(s: GameState, cause: 'shots' | 'line'): void {
   s.status = 'lost';
   s.cause = cause;
@@ -464,6 +474,7 @@ function spendChance(s: GameState): void {
       if (!k) continue;
       s.grid[r * COLS + c] = EMPTY;
       events.push({ type: 'pop', x: cellX(s, r, c), y: cellY(s, r), kind: k, i: i++ });
+      if (k === FLY) { s.flies++; events.push({ type: 'fly', x: cellX(s, r, c), y: cellY(s, r) }); }
     }
   }
   events.push({ type: 'chance' });
@@ -510,13 +521,7 @@ function land(s: GameState): void {
   if (s.boost.slow > 0) s.boost.slow--;
   count(s);
 
-  if (goalMet(s)) {
-    const bonus = s.shotsLeft * POINTS.shotLeft;
-    s.score += bonus;
-    s.status = 'won';
-    events.push({ type: 'won', bonus });
-    return;
-  }
+  if (goalMet(s)) { win(s); return; }
   if (endless) {
     if (s.left === 0) {
       // the whole cluster is gone: a big bonus and a new one
@@ -545,7 +550,7 @@ function land(s: GameState): void {
   }
   s.rev++;
   if (lowestRow(s.grid) + s.ceiling >= LIMIT_ROW) {
-    if (s.boost.chance > 0) { spendChance(s); count(s); }
+    if (s.boost.chance > 0) { spendChance(s); count(s); if (goalMet(s)) { win(s); return; } }
     if (lowestRow(s.grid) + s.ceiling >= LIMIT_ROW) { lose(s, 'line'); return; }
   }
   if (s.cfg.shots && s.shotsLeft <= 0) { lose(s, 'shots'); return; }
