@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Carrot, Fence, Hand, Snail, TimerOff } from 'lucide-react';
 import { ClockIcon, TargetIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
@@ -20,6 +20,20 @@ import { STRINGS, type MolesStrings } from '../strings';
 import { MolesSound } from './sound';
 
 export type MolesGameProps = GameProps;
+
+/** A phone held on its side (the kit's `short:` screens, D-147). */
+const SHORT_SCREEN = '(max-height: 520px) and (orientation: landscape)';
+function useShortScreen(): boolean {
+  const [short, setShort] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(SHORT_SCREEN).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(SHORT_SCREEN);
+    const on = () => setShort(mq.matches);
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
+  return short;
+}
 
 /** Each power's sign and colours in the bar (the garden draws the same colours: render/palette.ts). */
 const POWER_UI = {
@@ -106,6 +120,9 @@ export function MolesGame(props: MolesGameProps) {
   const looks = useLook('cartitele', LOOKS);
 
   const still = useStill();
+  // a phone on its side has one short line for the bar: the hearts and Ilinca (she is in the garden there) give way to
+  // the round's progress, the clock, the carrots and the score
+  const short = useShortScreen();
   const lastUp = useRef('');
   const look = looks.look as LookId;
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new MolesRenderer(cv, pal), readPalette, (r) => r.setLook(look));
@@ -230,8 +247,8 @@ export function MolesGame(props: MolesGameProps) {
     <GameStage gameId="cartitele" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown }}
       hud={(
-        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
-          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'ilinca' }}
+        <StandardHud t={t} hud={hud} title={title} hearts={short ? undefined : hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
+          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={short ? undefined : { cheers: game.cheers, won: game.won, who: 'ilinca' }}
           combo={t.combo} lives={{ icon: <Carrot aria-hidden />, label: t.carrots }} powers={powers} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>

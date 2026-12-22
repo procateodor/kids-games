@@ -50,7 +50,7 @@ describe('MolesGame', () => {
   test('a round with friends says their rule and counts them among the mistakes; a boss is named', () => {
     render(<MolesGame mode="adventure" levelId="u2-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'The Garden Party' })).toBeInTheDocument();
-    expect(screen.getByText('Tickle 30 moles.')).toBeInTheDocument();
+    expect(screen.getByText('Tickle 24 moles.')).toBeInTheDocument();
     expect(screen.getByText('Do not tap the friends: at the third one tapped, the round stops.')).toBeInTheDocument();
     expect(screen.getByText('One mistake at most (a carrot taken or a friend tapped)')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'The garden: 9 burrows, 3 by 3. Nothing out. 5 carrots. Score 0.' })).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe('MolesGame', () => {
     expect(screen.getByText('Keep at least 3 carrots to the end.')).toBeInTheDocument();
     unmount();
     render(<MolesGame mode="adventure" levelId="u2-7" locale="ro" onExit={() => {}} onFinish={() => {}} />);
-    expect(screen.getByText('Gâdilă 6 cârtițe de aur.')).toBeInTheDocument();
+    expect(screen.getByText('Gâdilă 5 cârtițe de aur.')).toBeInTheDocument();
     expect(screen.getByText('Cel mult o greșeală (morcov luat sau prieten atins)')).toBeInTheDocument();
   });
 
@@ -75,6 +75,23 @@ describe('MolesGame', () => {
     expect(screen.getByRole('radio', { name: 'Just as They Are' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Straw Hat. Opens at 12 stars won in this game.' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('radio', { name: 'Sunglasses. Opens at 54 stars won in this game.' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('on a phone held on its side the bar keeps to the round: no hearts chip there', () => {
+    const { unmount } = render(<MolesGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} hearts={4} />);
+    expect(screen.getByLabelText('4 hearts')).toBeInTheDocument();
+    expect(screen.getByRole('timer')).toBeInTheDocument();
+    unmount();
+    const real = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-height: 520px'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      render(<MolesGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} hearts={4} />);
+      expect(screen.queryByLabelText('4 hearts')).not.toBeInTheDocument();
+      // the clock, the carrots and the progress stay
+      expect(screen.getByRole('timer')).toBeInTheDocument();
+      expect(screen.getByLabelText('5 carrots')).toBeInTheDocument();
+      expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    } finally { window.matchMedia = real; }
   });
 
   test('with no hearts left, the pause menu’s restart asks for hearts instead', () => {

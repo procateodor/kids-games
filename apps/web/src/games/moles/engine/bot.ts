@@ -4,12 +4,17 @@ import type { GameState } from './types';
 /**
  * A player for the tests and the dev tools' autopilot. It sees what a child sees: it taps a mole or a gift once it has
  * been out for a moment (never while only the crumbs wiggle), the one with the least time left first, and never a
- * friend. `react` is how long it looks before it taps and `every` how often it can tap, in steps: the sharp player
- * proves a level can be won with all three stars, the slow one that the first unit is a small child's.
+ * friend. `react` is how long it looks before it taps (the reaction delay) and `every` the least time between two
+ * taps, in steps: the sharp player proves a level can be won with all three stars, the slow one that a small child
+ * can finish every round.
  */
 export interface Skill { react: number; every: number }
 export const SHARP: Skill = { react: 9, every: 9 };
-/** A four-year-old: a second to see it and about a tap a second. */
+/**
+ * Small hands: a four-year-old, who needs a second to see what came out and manages about a tap a second. Every round
+ * of the adventure must be winnable by this player (levels.test.ts holds it to that), with the second and third stars
+ * left as something to grow into.
+ */
 export const SMALL: Skill = { react: 60, every: 55 };
 
 export function botMove(s: GameState, skill: Skill = SHARP): void {
@@ -25,3 +30,6 @@ export function botMove(s: GameState, skill: Skill = SHARP): void {
   }
   if (best >= 0) tapAt(s, best);
 }
+
+/** The slow player's move: `botMove` with small hands. */
+export const smallHandsMove = (s: GameState): void => botMove(s, SMALL);

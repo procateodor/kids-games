@@ -166,7 +166,10 @@ export interface GameState {
   mistakes: number;
   gifts: number;
   goalMet: boolean;
-  /** Endless: the wave, the steps of it left, the calm after it, the steps to the next pop-up and to the wave's gift, the score the next carrot grows at. */
+  /**
+   * Endless: the wave, the steps of it left, the calm after it, the steps to the next pop-up and to the wave's gift, the
+   * score the next carrot grows at. (`rest` is also an adventure garden's breather after a carrot is taken, `Plan.ease`.)
+   */
   wave: number;
   waveLeft: number;
   rest: number;

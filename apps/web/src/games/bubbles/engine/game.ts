@@ -40,7 +40,7 @@ const TRACE_STEP = 0.1;
 /** Two bubbles touch when their middles are this near: a little under a bubble, so a shot slips through a gap one bubble wide. */
 const TOUCH = 0.84;
 
-export const POINTS = { pop: 10, drop: 20, fly: 50, shotLeft: 20, clear: 250 } as const;
+export const POINTS = { pop: 10, drop: 20, fly: 50, shotLeft: 10, clear: 250 } as const;
 export const MAX_COMBO = 5;
 /** What the shop's boosts last, in shots (D-174). */
 export const BOOST_SHOTS = { double: 20, slow: 30 } as const;

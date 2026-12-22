@@ -3,15 +3,15 @@ import { BOOST_PRICES } from '@/platform/gamification/constants';
 import { SHARP, SMALL, botMove } from './bot';
 import { CARROTS, ENDLESS, OOPS, configForEndless, configFromLevel, hasFriends, parScore } from './config';
 import {
-  BOOSTS, BOOST_STEPS, DOWN_STEPS, FENCE, GIGGLE_STEPS, MAX_COMBO, POINTS, POWER_STEPS, SCARE_STEPS, STAY, STEP_MS, applyBoosts, capNow, createGame, gapNow,
-  goalReached, holeForKey, isGift, isMole, keyOf, moveCursor, multiplier, stayNow, tapAt, tapCursor, tick, timeLeft, totalSteps,
+  BOOSTS, BOOST_STEPS, BREATH_STEPS, DOWN_STEPS, FENCE, GIGGLE_STEPS, MAX_COMBO, POINTS, POWER_STEPS, SCARE_STEPS, STAY, STEP_MS, WAIT_STEPS, applyBoosts, capNow,
+  createGame, eased, gapNow, goalReached, holeForKey, isGift, isMole, keyOf, moveCursor, multiplier, stayNow, tapAt, tapCursor, tick, timeLeft, totalSteps,
 } from './game';
 import { LEVELS } from './levels';
 import { adventureStars, endlessStars, enoughScore, fewMistakes, goalProgress, outcomeOf, xpFor } from './scoring';
 import { SWEEP_STEPS, buildScript, pickKind, scriptWorth } from './script';
 import type { GameConfig, GameEvent, GameState, Goal, Kind, Plan } from './types';
 
-const PLAN: Plan = { sec: 30, gap: [2, 2], stay: [2, 2], tell: 0.5, cap: 3, atOnce: 1, mix: { mole: 1 }, first: [], gifts: [], rows: 0 };
+const PLAN: Plan = { sec: 30, gap: [2, 2], stay: [2, 2], tell: 0.5, cap: 3, atOnce: 1, mix: { mole: 1 }, first: [], gifts: [], rows: 0, ease: 0 };
 const TELL = 30;
 const UP = 120;
 
@@ -218,6 +218,91 @@ describe('what is left alone', () => {
     expect(isMole('gold')).toBe(true);
     expect(isMole('friend')).toBe(false);
     expect(isMole(null)).toBe(false);
+  });
+});
+
+describe('a garden that eases for a child who is losing carrots', () => {
+  const EASING: Plan = { ...PLAN, ease: 0.5 };
+
+  it('gives a breather when a carrot is taken: nothing new rises for a moment, and the moles already out wait', () => {
+    const s = garden(undefined, { plan: EASING });
+    put(s, 0, 'mole', 5); put(s, 1, 'mole', 20); put(s, 2, 'friend', 20);
+    s.script = [{ at: 10, kind: 'mole', hole: -1 }];
+    run(s, 5);
+    expect(s.carrots).toBe(4);
+    // the other mole, which had a quarter of a second left, now has two and a half; the friend goes as it would have
+    expect(s.holes[1]!.len - s.holes[1]!.t).toBeGreaterThanOrEqual(WAIT_STEPS - 1);
+    expect(s.holes[2]!.len).toBe(20);
+    // the pop-up due at step 10 waits for the breather to pass
+    run(s, BREATH_STEPS - 1);
+    expect(s.step).toBe(5 + BREATH_STEPS - 1);
+    expect(s.next).toBe(0);
+    expect(of([...tick(s)], 'tell')).toHaveLength(1);
+    expect(s.next).toBe(1);
+    // one carrot lost is only that: the pace itself has not changed, so the third star is never won in an eased garden
+    expect(eased(s)).toBe(0);
+    expect(capNow(s)).toBe(3);
+    expect(stayNow(s)).toBeCloseTo(120);
+    expect(s.holes[1]!.phase).toBe('up');
+    expect(s.carrots).toBe(4);
+  });
+
+  it('from the second carrot on, the moles are more patient and fewer come at once', () => {
+    const s = garden(undefined, { plan: EASING });
+    put(s, 0, 'mole', 3); run(s, 4);
+    put(s, 1, 'mole', 3); run(s, 4);
+    expect(s.stolen).toBe(2);
+    expect(eased(s)).toBe(1);
+    expect(stayNow(s)).toBeCloseTo(120 * 1.5);
+    expect(capNow(s)).toBe(2);
+    s.stolen = 4;
+    expect(eased(s)).toBe(3);
+    expect(stayNow(s)).toBeCloseTo(120 * 2.5);
+    // never fewer than one at a time
+    expect(capNow(s)).toBe(1);
+    // and the next mole out stays that much longer
+    s.rest = 0;
+    s.script = [{ at: 1, kind: 'mole', hole: 5 }];
+    run(s, TELL + 2, (ev) => ev.some((e) => e.type === 'up'));
+    expect(s.holes[5]!.len).toBeCloseTo(120 * 2.5);
+  });
+
+  it('holds a row back for room once it has eased, and not before', () => {
+    const row = [0, 1, 2, 3].map((hole) => ({ at: 1, kind: 'mole' as const, hole }));
+    const s = garden(undefined, { plan: EASING });
+    s.script = row;
+    tick(s);
+    expect(s.next).toBe(4);
+    const e = garden(undefined, { plan: EASING });
+    e.script = row;
+    e.stolen = 3;
+    tick(e);
+    expect(capNow(e)).toBe(1);
+    expect(e.next).toBe(1);
+    // the next of the row comes when the first has been dealt with
+    run(e, TELL + 2);
+    tapNow(e, 0);
+    tick(e);
+    expect(e.next).toBe(2);
+    expect(e.holes[1]).toMatchObject({ kind: 'mole', phase: 'tell' });
+  });
+
+  it('is a matter of the level: where the plan does not ease, a carrot lost changes nothing', () => {
+    const s = garden();
+    put(s, 0, 'mole', 3); put(s, 1, 'mole', 30);
+    run(s, 4);
+    expect(s.stolen).toBe(1);
+    expect(s.rest).toBe(0);
+    expect(s.holes[1]!.len).toBe(30);
+    s.stolen = 4;
+    expect(eased(s)).toBe(0);
+    expect(capNow(s)).toBe(3);
+    expect(stayNow(s)).toBeCloseTo(120);
+    // the fence and the spare chance are not carrots lost: endless has no easing at all
+    const endless = createGame(configForEndless('calm', 1));
+    endless.stolen = 4;
+    expect(eased(endless)).toBe(0);
+    for (const l of LEVELS) expect(l.plan.ease > 0, l.id).toBe(l.unit > 1);
   });
 });
 

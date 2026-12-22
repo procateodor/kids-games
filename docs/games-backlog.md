@@ -113,7 +113,7 @@ are those games.
 | Game | Folder | Category | Learning path | Infinite mode | Graphics | Audio | Phone | Tablet | Desktop | Performance | QA | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Zidul (The Wall) | `games/bricks` | Arcade | 24 walls | 3 difficulties, generated walls | Done | Done | Upright best; sideways small | Yes | Yes | Fixed step, pooled sparks | Unit and browser checks pass; full gate pending | Testing |
-| Cârtițele (The Moles) | `games/moles` | Arcade, reflex | 24 rounds | 3 difficulties | Done | Done | Yes (burrows ≥ 64 px) | Yes | Yes | Fixed step; one clip per open burrow | 98 tests; builder's and lead's browser checks pass; full gate pending | Testing |
+| Cârtițele (The Moles) | `games/moles` | Arcade, reflex | 24 rounds | 3 difficulties | Done | Done | Yes (burrows ≥ 64 px) | Yes | Yes | Fixed step; one clip per open burrow | 134 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Culesul (The Harvest) | `games/catch` | Arcade | 24 harvests | 3 difficulties, waves | Done | Done | Yes | Yes | Yes | Fixed step, pooled sparks | 79 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Livada (The Orchard) | `games/match` | Puzzle, match three | 24 crates | 3 difficulties, a basket of moves | Done | Done | Yes (cells about 52 px upright; 39–44 px sideways) | Yes | Yes | Steps only while pieces move; cached sprites | 84 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Turnul (The Tower) | `games/stack` | Arcade, one button | 24 towers | 3 difficulties, landings every 10 floors | Done | Done | Yes | Yes | Yes | Fixed step, pooled offcuts | 74 tests; builder's and lead's browser checks pass; full gate pending | Testing |
@@ -191,8 +191,11 @@ stay as they are.
 - **Controls**: tap or click a burrow; a key per burrow (letters by place, digits); arrows and Space; a controller.
 - **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium at the three sizes.
 - **QA**: 98 tests. Real taps, keys and a stubbed controller were driven by the builder's script.
-- **Known issues**: unit 3 is too hard for a slow player (see D-186), to be eased. On a phone held sideways the
-  bar is crowded in the adventure. Burrows 11 and 12 have letters only.
+- **Eased for slow players**: the garden slows down once carrots are lost (units 2 and 3); a slow bot (a second to
+  react) wins all 24 rounds and lasts five minutes of calm endless, both asserted. The easing was seen in engine
+  tests only, not in a browser.
+- **Known issues**: burrows 11 and 12 have letters only. On a phone held sideways the bar leaves out the hearts
+  and the friend to fit; a score pop from the top row can sit over its own burrow.
 
 ## Livada (The Orchard) — D-188
 

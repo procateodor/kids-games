@@ -1,4 +1,4 @@
-import { AIM_MAX, COLS, LIMIT_ROW, NB, RAINBOW, SPLASH, aimAt, around, fire, isColor, lowestRow, newResult, newTrace, resolve, swap, trace } from './game';
+import { AIM_MAX, COLS, LIMIT_ROW, NB, RAINBOW, SPLASH, aimAt, around, fire, isColor, lowestRow, newResult, newTrace, previewOf, resolve, swap, trace } from './game';
 import type { GameState, Kind } from './types';
 
 /**
@@ -17,6 +17,8 @@ const SWEEP = 0.0125;
 /** How fast the bot turns the aim (a step) and how long it holds it before it blows, so a child can follow. */
 const TURN = 0.1;
 const HOLD = 8;
+/** How far off a clumsy hand aims, in radians either way (about 1.5 and 3 degrees): with the shot's whole way shown, and without. */
+export const CLUMSY = { seen: 0.026, blind: 0.052 } as const;
 
 /** What putting `kind` in place `cell` is worth. */
 function worth(s: GameState, cell: number, kind: Kind): number {
@@ -42,7 +44,7 @@ function worth(s: GameState, cell: number, kind: Kind): number {
   return v - Math.max(0, low - (LIMIT_ROW - 6)) * 45;
 }
 
-/** A whole number scrambled into [0, 1): the beginner's whims (never the run's own dice). */
+/** A whole number scrambled into [0, 1): the clumsy player's whims (never the run's own dice). */
 function whim(n: number): number {
   let h = Math.imul(n | 0, 0x9e3779b1);
   h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
@@ -79,13 +81,29 @@ function plan(s: GameState, careful: boolean): Plan {
   const first = scan(s, FIRST);
   let best = -Infinity;
   if (!careful) {
-    // a beginner: straight shots only, any that pops something, else anywhere that does not end the run
+    // a clumsy player: mostly the best shot it sees for the bubble in hand, one time in five a so-so one; it swaps
+    // only some of the times the waiting bubble would pop and this one would not; and its hand is a few degrees off
+    const n = s.cfg.seed + s.fired * 7919;
+    const noise = whim(n) < 0.2 ? 600 : 60;
+    let nextPops = false;
+    let banked = false;
     for (let i = 0; i < first.n; i++) {
       const cell = first.cell[i]!;
-      const w = worth(s, cell, s.cur);
-      const v = (w < -1e5 ? -1e6 : RES.np ? 1000 : 0) + whim(s.cfg.seed + s.fired * 7919 + cell * 104729) * 100 - (first.banked[i] ? 5000 : 0);
-      if (v > best) { best = v; p.angle = first.angle[i]!; }
+      if (!nextPops && s.next !== s.cur && worth(s, cell, s.next) >= 900) nextPops = true;
+      const v = worth(s, cell, s.cur) + whim(n + cell * 104729) * noise;
+      if (v > best) { best = v; p.angle = first.angle[i]!; banked = first.banked[i]!; }
     }
+    if (best < 900 && nextPops && whim(n + 1) < 0.6) {
+      best = -Infinity;
+      for (let i = 0; i < first.n; i++) {
+        const v = worth(s, first.cell[i]!, s.next) + whim(n + first.cell[i]! * 104729) * noise;
+        if (v > best) { best = v; p.angle = first.angle[i]!; banked = first.banked[i]!; }
+      }
+      p.swap = true;
+    }
+    // (where the line shows the place the bubble lands in, the hand is corrected by it; elsewhere the eye guesses)
+    const shown = previewOf(s);
+    p.angle += (whim(n + 2) * 2 - 1) * (shown === 'full' || (shown === 'bounce' && !banked) ? CLUMSY.seen : CLUMSY.blind);
     return p;
   }
   const picks = s.next === s.cur ? 1 : 2;
@@ -99,7 +117,7 @@ function plan(s: GameState, careful: boolean): Plan {
   return p;
 }
 
-/** The bot's move before a step. `careful` false plays as a beginner does (the tests check the first levels forgive it). */
+/** The bot's move before a step. `careful` false plays as a clumsy child does (the tests check the levels forgive it). */
 export function botMove(s: GameState, careful = true): void {
   if (s.status !== 'playing' || s.shot.on) return;
   let p = plans.get(s);

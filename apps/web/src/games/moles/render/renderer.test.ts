@@ -134,6 +134,32 @@ describe('the garden’s picture', () => {
     for (const word of text()) expect(word).toMatch(/^(\+?\d+|[A-Z])$/);
   });
 
+  it('keeps the points’ numbers in the box, under the bar, even from the top row of a phone on its side', () => {
+    for (const [w, h] of [[844, 300], [390, 600], [1280, 690]] as const) {
+      const { r, calls } = make();
+      r.resize(w, h, 1, BLEED);
+      const s = createGame(configFromLevel(levelById('u3-1')!));
+      r.reset(s);
+      // a mole tickled in each burrow of the top row, at the best combo (the biggest numbers)
+      let now = 0;
+      for (let i = 0; i < 4; i++) r.onEvents([{ type: 'tickle', hole: i, kind: 'gold', points: 500, combo: 5 }], s, now);
+      let top = Infinity;
+      let y = 0;
+      for (let f = 0; f < 60; f++) {
+        calls.length = 0;
+        now += 1000 / 60;
+        r.draw(s, 1, now);
+        for (const [k, a] of calls) {
+          if (k === 'translate') y = a[1]!;
+          if (k === 'strokeText') top = Math.min(top, y);
+        }
+      }
+      // a number's middle never comes nearer the box's top than its own half height
+      expect(top, `${w}x${h}`).toBeGreaterThanOrEqual(12);
+      expect(top, `${w}x${h}`).toBeLessThan(h / 2);
+    }
+  });
+
   it('shows the cursor only when asked, and only while the round is on', () => {
     const count = (s: GameState, on: boolean) => {
       const { r, calls } = make();

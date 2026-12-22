@@ -111,6 +111,9 @@ export class MolesRenderer implements StageRenderer<Palette> {
   holeX(i: number): number { return this.gx + ((i % this.cols) + 0.5) * this.cellW; }
   holeY(i: number): number { return this.gy + Math.floor(i / this.cols) * this.cellH + (this.cellH - this.rx * 2.25) / 2 + this.rx * 1.75; }
 
+  /** The height of the points' numbers. */
+  private popSize(): number { return clamp(this.rx * 0.5, 15, 30); }
+
   private carrotX(i: number, n: number): number {
     const gap = Math.min(this.stripH * 0.95, (this.surface.w * 0.86) / n);
     return this.surface.w / 2 + (i - (n - 1) / 2) * gap;
@@ -152,7 +155,8 @@ export class MolesRenderer implements StageRenderer<Palette> {
         const big = e.combo >= 3;
         this.sparks.burst(x, y - R, e.type === 'tickle' && e.kind === 'gold' ? pal.gold.face : pal.white, 6, rx * 5, rx * 0.07, { life: 420 });
         this.sparks.burst(x, y - R, pal.gold.face, big ? 6 : 3, rx * 4, rx * 0.06, { life: 520 });
-        this.pops.add(x, Math.max(this.fenceY + 12, y - R * 2.3), e.points, big ? pal.gold.face : pal.inkText, now, e.combo >= 5, rx);
+        // (a number rises as it fades: it starts low enough to stay in the box, under the bar, even from the top row)
+        this.pops.add(x, Math.max(this.popSize() * 2.3, y - R * 2.3), e.points, big ? pal.gold.face : pal.inkText, now, e.combo >= 5, rx);
         if (big) this.cheerAt = now;
         if (e.type === 'yawn') {
           // the way it tunnels: crumbs from the burrow it left to the one it comes to
@@ -214,7 +218,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
     ctx.restore();
 
     this.sparks.draw(ctx, dt);
-    this.pops.draw(ctx, now, clamp(this.rx * 0.5, 15, 30), this.font, pal.soil, this.reducedMotion, 0, sf.w);
+    this.pops.draw(ctx, now, this.popSize(), this.font, pal.soil, this.reducedMotion, 0, sf.w);
   }
 
   /* ---------------- the bed, the fence and who watches ---------------- */

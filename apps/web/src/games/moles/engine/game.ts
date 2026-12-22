@@ -308,7 +308,7 @@ function advance(s: GameState): void {
 }
 
 /** Adventure: the script's pop-ups as their time comes, each waiting for room. */
-function scripted(s: GameState, plan: Plan): void {
+function scripted(s: GameState): void {
   if (s.rest > 0) { s.rest--; return; }
   while (s.next < s.script.length && s.script[s.next]!.at <= s.step) {
     const sp = s.script[s.next]!;
@@ -367,7 +367,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   advance(s);
 
   const { plan, pace, goal } = s.cfg;
-  if (plan) scripted(s, plan);
+  if (plan) scripted(s);
   else if (pace) {
     waves(s);
     // a carrot grows back every so many points, and a mistake with a friend is forgotten with it

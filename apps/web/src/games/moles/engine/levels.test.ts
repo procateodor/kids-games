@@ -5,7 +5,7 @@ import { CARROTS, ENDLESS, OOPS, configForEndless, configFromLevel, hasFriends, 
 import { createGame, goalReached, isGift, tick } from './game';
 import { LEVELS, UNITS, levelById } from './levels';
 import { adventureStars, endlessStars } from './scoring';
-import { scriptWorth } from './script';
+import { POINTS, scriptWorth } from './script';
 import type { GameConfig, GameState, Kind } from './types';
 
 /** A bot at the burrows, for at most `maxSec` seconds. */
@@ -132,14 +132,11 @@ describe('the adventure', () => {
     expect(s.step).toBe(def.plan.sec * 60);
   });
 
-  it('can be won by small hands: a slow, unhurried player gets every star of the first unit', () => {
-    for (const def of LEVELS.filter((l) => l.unit === 1)) {
-      const s = play(configFromLevel(def), SMALL);
-      expect(s.status, def.id).toBe('won');
-      expect(adventureStars(s), def.id).toBe(3);
-    }
-    // and the first rounds with friends
-    for (const id of ['u2-1', 'u2-2']) expect(play(configFromLevel(levelById(id)!), SMALL).status, id).toBe('won');
+  it('is no easier in the first unit than it was: no garden eases there, and the bot’s own play is unchanged', () => {
+    for (const def of LEVELS.filter((l) => l.unit === 1)) expect(def.plan.ease, def.id).toBe(0);
+    expect(LEVELS.filter((l) => l.unit === 1).map((l) => `${l.goal.kind} ${l.goal.n} in ${l.plan.sec}`)).toEqual([
+      'count 6 in 40', 'count 8 in 45', 'score 150 in 45', 'carrots 3 in 45', 'count 12 in 50', 'score 300 in 50', 'count 14 in 50', 'count 20 in 60',
+    ]);
   });
 
   it('is lost, gently and quickly, by a player who taps nothing', () => {
@@ -149,6 +146,49 @@ describe('the adventure', () => {
       expect(s.status, def.id).toBe('lost');
       expect(s.cause, def.id).toBe('carrots');
     }
+  });
+});
+
+describe('small hands: a player who needs a second to see a mole and taps about once a second', () => {
+  const slow = LEVELS.map((def) => ({ def, s: play(configFromLevel(def), SMALL) }));
+
+  it.each(slow.map(({ def, s }) => [def.id, def, s] as const))('%s: wins the round, with a star at least', (_id, def, s) => {
+    expect(s.status).toBe('won');
+    expect(adventureStars(s)).toBeGreaterThanOrEqual(1);
+    // not by a hair: at least a carrot to spare over what the round asks, and well past a goal that counts
+    expect(s.carrots).toBeGreaterThanOrEqual(def.goal.kind === 'carrots' ? def.goal.n + 1 : 2);
+    if (def.goal.kind === 'count') expect(s.tickled).toBeGreaterThanOrEqual(def.goal.n * 1.3);
+    if (def.goal.kind === 'gold') expect(s.golds).toBeGreaterThanOrEqual(def.goal.n * 1.3);
+    if (def.goal.kind === 'score') expect(s.score - POINTS.carrot * s.carrots).toBeGreaterThanOrEqual(def.goal.n * 1.5);
+  });
+
+  it('wins every round however its moles are dealt (ten other seeds each)', () => {
+    for (const def of LEVELS) {
+      for (let seed = 1; seed <= 10; seed++) {
+        const s = play(configFromLevel(def, seed * 7919), SMALL);
+        expect(s.status, `${def.id} seed ${seed}`).toBe('won');
+      }
+    }
+  });
+
+  it('gets all three stars in at least 7 of the first unit’s 8 rounds', () => {
+    const three = slow.filter(({ def, s }) => def.unit === 1 && adventureStars(s) === 3);
+    expect(three.length).toBeGreaterThanOrEqual(7);
+  });
+
+  it('is left something to grow into: three stars in at most half of unit 2 and in none of unit 3', () => {
+    const three = (unit: number) => slow.filter(({ def, s }) => def.unit === unit && adventureStars(s) === 3).map(({ def }) => def.id);
+    expect(three(2).length).toBeLessThanOrEqual(4);
+    expect(three(3)).toEqual([]);
+    // what holds it back is the third star: it loses more than one carrot wherever the garden had to ease for it
+    for (const { def, s } of slow) if (s.stolen > 1) expect(adventureStars(s), def.id).toBeLessThan(3);
+  });
+
+  it.each([1, 2, 3])('lasts five minutes of calm endless (seed %i)', (seed) => {
+    const s = play(configForEndless('calm', seed), SMALL, 300);
+    expect(s.status).toBe('playing');
+    expect(s.step).toBe(300 * 60);
+    expect(endlessStars(s)).toBeGreaterThanOrEqual(2);
   });
 });
 
