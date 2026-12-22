@@ -1,0 +1,466 @@
+import { rand, randInt } from '../../kit/rng';
+import { CAST, FOODS, STAGE, TOOLS, type Bubble, type Food, type Friend, type FriendPlan, type GameConfig, type GameEvent, type GameState, type Spot, type Tool, type Who } from './types';
+
+/** The simulation's fixed step: 60 a second. */
+export const STEP_MS = 1000 / 60;
+
+/** A stage of a spot, a treat given, a friend looked after, a bubble popped, a bubble with a gem. */
+export const POINTS = { stage: 10, feed: 20, friend: 50, bubble: 5, gem: 25 } as const;
+/** The multiplier grows by one for every four things done right in a row, up to five. */
+export const MAX_MULT = 5;
+export const COMBO_STEP = 4;
+/** How far past a spot's edge a tool still reaches it (a small finger need not be exact). */
+export const REACH = 0.2;
+/** Work on a spot: a little for every step the tool is held on it, more for every unit it is rubbed, a third for a tap. */
+const HOLD = 1 / 72;
+const RUB = 0.5;
+const TAP = 0.34;
+export const ARRIVE_STEPS = 42;
+export const GLAD_STEPS = 96;
+/** Wrong picks closer together than this count as one (a child who taps twice in surprise). */
+const NOPE_STEPS = 36;
+/** The sizes of spots, in the friend's units. */
+export const SIZE = { big: 0.3, mid: 0.24, small: 0.19 } as const;
+const BUBBLE_R = 0.22;
+const MAX_BUBBLES = 4;
+
+/**
+ * Where a spot may lie on each friend: its middle and the largest it may be there, in the friend's units, chosen on
+ * the body as kit/cast.ts draws it (the belly and the sides first: the big, easy places; ears and cheeks later).
+ */
+export const SLOTS: Record<Who, ReadonlyArray<readonly [x: number, y: number, r: number]>> = {
+  tup: [[0, 0.5, 0.3], [-0.55, 0.12, 0.28], [0.55, 0.12, 0.28], [0, -0.68, 0.28], [-0.38, -1.42, 0.2], [0.38, -1.42, 0.2], [-0.42, 0.7, 0.22], [0.42, 0.7, 0.22], [-0.6, -0.5, 0.2], [0.6, -0.5, 0.2]],
+  martinel: [[0, 0.74, 0.24], [-0.56, 0.3, 0.28], [0.56, 0.3, 0.28], [0, -0.72, 0.26], [-0.66, -0.92, 0.22], [0.66, -0.92, 0.22], [-0.7, -0.2, 0.2], [0.7, -0.2, 0.2], [-0.42, 0.74, 0.2], [0.42, 0.74, 0.2]],
+  oac: [[0, 0.5, 0.3], [-0.62, 0.22, 0.26], [0.62, 0.22, 0.26], [0, -0.48, 0.2], [-0.4, 0.74, 0.2], [0.4, 0.74, 0.2], [-0.72, -0.26, 0.18], [0.72, -0.26, 0.18], [-0.46, -1.06, 0.16], [0.46, -1.06, 0.16]],
+  mimi: [[0, 0.58, 0.24], [-0.62, 0, 0.26], [0.62, 0, 0.26], [-0.55, -0.62, 0.24], [0.56, -0.56, 0.2], [-0.4, 0.36, 0.2], [0.4, 0.36, 0.2], [0, -0.3, 0.16]],
+  ilinca: [[-0.2, 0.56, 0.26], [-0.82, 0, 0.22], [-0.2, -0.66, 0.26], [0.62, 0.58, 0.26], [1.02, 0.66, 0.2], [0.4, -0.42, 0.2], [-0.72, -0.56, 0.2], [-0.68, 0.44, 0.2]],
+};
+/** The most spots any friend can carry. */
+export const MAX_SPOTS = 8;
+
+const newSpot = (): Spot => ({ kind: 'mud', x: 0, y: 0, r: 0, stage: 0, hidden: false, tough: false, work: 0, at: -1000, workAt: -1000 });
+
+/** The tool a spot needs now. */
+export const needOf = (sp: Spot): Tool => (sp.kind === 'leaf' ? 'brush' : sp.stage === STAGE.mud ? 'sponge' : sp.stage === STAGE.foam ? 'shower' : 'towel');
+/** A spot the level asks no more of: mud at the level's last stage, leaves brushed out. */
+export const spotDone = (s: GameState, sp: Spot): boolean => sp.stage >= (sp.kind === 'leaf' ? STAGE.clean : s.cfg.last);
+/** A spot that is there to work on. */
+export const spotOpen = (s: GameState, sp: Spot): boolean => !sp.hidden && !spotDone(s, sp);
+export const multiplier = (s: { combo: number }): number => Math.min(MAX_MULT, 1 + Math.floor(s.combo / COMBO_STEP));
+
+/** Spots still to clean on the friend in the tub (the hidden ones too). */
+export function spotsLeft(s: GameState): number {
+  let n = 0;
+  for (const sp of s.friend.spots) if (!spotDone(s, sp)) n++;
+  return n;
+}
+
+/** The first tool, in the bath's order, that some open spot needs (null: nothing to wash). */
+export function lowest(s: GameState): Tool | null {
+  let best = TOOLS.length;
+  for (const sp of s.friend.spots) if (spotOpen(s, sp)) best = Math.min(best, TOOLS.indexOf(needOf(sp)));
+  return TOOLS[best] ?? null;
+}
+
+const ONE: Tool[] = ['sponge'];
+/** The tools on the tray now (the list is reused: read it, do not keep it). */
+export function trayTools(s: GameState): readonly Tool[] {
+  if (s.cfg.tray === 'all') return TOOLS;
+  if (s.cfg.tray === 'needed') return s.cfg.tools;
+  ONE[0] = s.tool;
+  return ONE;
+}
+
+/** Whether some open spot can be worked with the tool in hand. */
+export function toolFits(s: GameState): boolean {
+  for (const sp of s.friend.spots) if (spotOpen(s, sp) && needOf(sp) === s.tool) return true;
+  return false;
+}
+
+/** The tool to take, once the player has been quiet for a while with a tool that fits nothing (null: no hint). */
+export function hintTool(s: GameState): Tool | null {
+  if (s.status !== 'playing' || s.phase !== 'wash' || s.quiet < s.cfg.hintSec * 60 || toolFits(s)) return null;
+  const t = lowest(s);
+  return t && trayTools(s).includes(t) ? t : null;
+}
+/** The treat to give, once the player has waited twice as long over the tray (-1: no hint). */
+export function hintFood(s: GameState): number {
+  if (s.status !== 'playing' || s.phase !== 'feed' || s.quiet < s.cfg.hintSec * 120) return -1;
+  return s.friend.choices.indexOf(s.friend.wants[s.friend.fed]!);
+}
+
+/* ---------------- a friend comes in ---------------- */
+
+const PICK: number[] = [];
+
+/** The next friend, from the level's plan and the seed: who it is, where its spots lie, what it will ask for. */
+function bring(s: GameState, plan: FriendPlan): Friend {
+  let who = plan.who;
+  if (!who) {
+    // never the friend who has just left
+    do who = CAST[randInt(s, CAST.length)]!; while (CAST.length > 1 && s.friend && who === s.friend.who);
+  }
+  const slots = SLOTS[who];
+  const mud = plan.mud;
+  const hidden = plan.hidden ?? 0;
+  const n = Math.min(MAX_SPOTS, slots.length, mud + hidden + (plan.leaves ?? 0));
+  // from the easy places first: a few more than are needed, so the spots move between plays
+  const pool = Math.min(slots.length, Math.max(n + 2, 5));
+  PICK.length = 0;
+  for (let i = 0; i < pool; i++) PICK.push(i);
+  for (let i = 0; i < n; i++) {
+    const j = i + randInt(s, pool - i);
+    const t = PICK[i]!; PICK[i] = PICK[j]!; PICK[j] = t;
+  }
+  const size = plan.r ?? SIZE.mid;
+  const spots: Spot[] = [];
+  for (let i = 0; i < n; i++) {
+    const [x, y, max] = slots[PICK[i]!]!;
+    const sp = newSpot();
+    sp.kind = i < mud + hidden ? 'mud' : 'leaf';
+    sp.x = x; sp.y = y; sp.r = Math.min(size, max);
+    sp.stage = sp.kind === 'mud' ? s.cfg.first : 0;
+    sp.hidden = sp.kind === 'mud' && i >= mud;
+    sp.tough = i < (plan.tough ?? 0);
+    spots.push(sp);
+  }
+  // what it asks for, and what else lies on the tray
+  const wants: Food[] = [];
+  const choices: Food[] = [];
+  const asks = Math.min(2, plan.wants ?? 0);
+  if (asks) {
+    const order = [...FOODS];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = randInt(s, i + 1);
+      const t = order[i]!; order[i] = order[j]!; order[j] = t;
+    }
+    for (let i = 0; i < asks; i++) wants.push(order[i]!);
+    const count = Math.max(asks, Math.min(FOODS.length, plan.choices ?? 1));
+    // on the tray in the foods' own order, so the treat asked for is not always the first
+    for (const f of FOODS) if (order.indexOf(f) < count) choices.push(f);
+  }
+  return { who, spots, wants, fed: 0, choices, party: !!plan.party, revealed: false };
+}
+
+function enter(s: GameState): void {
+  s.friend = bring(s, s.cfg.friends[s.index]!);
+  s.phase = 'arrive';
+  s.timer = ARRIVE_STEPS;
+  s.fresh = true;
+  s.ring = -1;
+  s.quiet = 0;
+  const tray = trayTools(s);
+  if (s.cfg.tray === 'next') s.tool = lowest(s) ?? s.tool;
+  else if (!tray.includes(s.tool)) s.tool = tray[0]!;
+}
+
+export function createGame(cfg: GameConfig): GameState {
+  const bubbles: Bubble[] = [];
+  for (let i = 0; i < MAX_BUBBLES; i++) bubbles.push({ on: false, id: i, x: 0, y: 0, px: 0, py: 0, gem: false });
+  let spotsTotal = 0;
+  for (const f of cfg.friends) spotsTotal += Math.min(MAX_SPOTS, f.mud + (f.hidden ?? 0) + (f.leaves ?? 0));
+  const s: GameState = {
+    cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0,
+    phase: 'arrive', timer: ARRIVE_STEPS, index: 0, done: 0,
+    friend: undefined as unknown as Friend, fresh: true,
+    tool: cfg.tray === 'all' ? TOOLS[0]! : cfg.tools[0] ?? TOOLS[0]!,
+    input: { x: 0, y: -2.4, down: false, tap: false, seen: false, food: -1, picked: false },
+    hand: { x: 0, y: -2.4, px: 0, py: -2.4 },
+    ring: -1, ringOn: false,
+    score: 0, combo: 0, maxCombo: 0, misses: 0, quiet: 0, nopeAt: -1000,
+    bubbles, bubbleIn: 2, blown: 0,
+    sunLeft: Math.round(cfg.sunSec * 60),
+    spotsDone: 0, spotsTotal, stages: 0, fed: 0, popped: 0, gems: 0,
+  };
+  enter(s);
+  return s;
+}
+
+/* ---------------- input: plain values the screen writes before a step ---------------- */
+
+/** Takes a tool from the tray. False when it is not there. */
+export function pickTool(s: GameState, tool: Tool): boolean {
+  if (s.status !== 'playing' || !trayTools(s).includes(tool)) return false;
+  if (s.tool !== tool) { s.tool = tool; s.input.picked = true; }
+  return true;
+}
+/** The next tool on the tray, or the one before (a gamepad's key). */
+export function cycleTool(s: GameState, dir: number): void {
+  const tray = trayTools(s);
+  const i = tray.indexOf(s.tool);
+  pickTool(s, tray[(i + dir + tray.length) % tray.length]!);
+}
+/** A finger or the mouse: the tool goes to (x, y), in the friend's units about its middle. */
+export function pointAt(s: GameState, x: number, y: number): void {
+  s.input.x = Math.max(-4, Math.min(4, x));
+  s.input.y = Math.max(-4, Math.min(4, y));
+  s.input.seen = true;
+  s.ringOn = false;
+}
+/** The tool pressed on the friend, or lifted. A press that begins is a pass over what lies under it. */
+export function press(s: GameState, down: boolean): void {
+  if (down && !s.input.down) s.input.tap = true;
+  s.input.down = down;
+}
+/** The pointer is gone: the tool goes back to the tray. */
+export function leave(s: GameState): void {
+  s.input.down = false;
+  s.input.seen = false;
+}
+/** Gives the friend the treat at place `i` of the tray. */
+export function feed(s: GameState, i: number): void {
+  if (s.status === 'playing' && s.phase === 'feed') s.input.food = i;
+}
+
+/** Puts the ring back on a spot worth working: the nearest open one, one the tool in hand fits before any other. */
+function keepRing(s: GameState): void {
+  if (s.phase !== 'wash') { if (s.phase !== 'feed') s.ring = -1; return; }
+  const spots = s.friend.spots;
+  const now = spots[s.ring];
+  if (now && spotOpen(s, now) && (needOf(now) === s.tool || !toolFits(s))) return;
+  const fx = now ? now.x : s.hand.x;
+  const fy = now ? now.y : s.hand.y;
+  let best = -1;
+  let cost = Infinity;
+  for (let i = 0; i < spots.length; i++) {
+    const sp = spots[i]!;
+    if (!spotOpen(s, sp)) continue;
+    const c = Math.hypot(sp.x - fx, sp.y - fy) + (needOf(sp) === s.tool ? 0 : 100);
+    if (c < cost) { cost = c; best = i; }
+  }
+  s.ring = best;
+}
+function aimAtRing(s: GameState): boolean {
+  const sp = s.friend.spots[s.ring];
+  if (!sp) return false;
+  s.input.x = sp.x; s.input.y = sp.y; s.input.seen = true;
+  return true;
+}
+
+/** Keys and a gamepad: the ring goes to the nearest open spot that way (across the tray of treats while feeding). */
+export function moveRing(s: GameState, dx: number, dy: number): void {
+  if (s.status !== 'playing') return;
+  s.ringOn = true;
+  if (s.phase === 'feed') {
+    const n = s.friend.choices.length;
+    s.ring = ((s.ring < 0 ? 0 : s.ring + (dx || dy)) + n) % n;
+    return;
+  }
+  if (s.phase !== 'wash') return;
+  const spots = s.friend.spots;
+  const from = spots[s.ring];
+  if (!from || !spotOpen(s, from)) { keepRing(s); aimAtRing(s); return; }
+  let best = -1;
+  let cost = Infinity;
+  for (let i = 0; i < spots.length; i++) {
+    const sp = spots[i]!;
+    if (i === s.ring || !spotOpen(s, sp)) continue;
+    const vx = sp.x - from.x;
+    const vy = sp.y - from.y;
+    const along = vx * dx + vy * dy;
+    if (along < 0.08) continue;
+    const c = along + 2 * Math.abs(vx * dy - vy * dx);
+    if (c < cost) { cost = c; best = i; }
+  }
+  if (best >= 0) s.ring = best;
+  aimAtRing(s);
+}
+/** Space, Enter or a gamepad's A: a pass with the tool on the spot under the ring, or the treat under it given. */
+export function act(s: GameState): void {
+  if (s.status !== 'playing') return;
+  s.ringOn = true;
+  if (s.phase === 'feed') { feed(s, Math.max(0, s.ring)); return; }
+  if (s.phase !== 'wash') return;
+  keepRing(s);
+  if (aimAtRing(s)) s.input.tap = true;
+}
+/** The key kept down: the tool stays on the spot under the ring and works on; the ring moves on as spots come clean. */
+export function holdRing(s: GameState, on: boolean): void {
+  if (!on) { s.input.down = false; return; }
+  if (s.status !== 'playing' || s.phase !== 'wash') return;
+  s.ringOn = true;
+  keepRing(s);
+  s.input.down = aimAtRing(s);
+}
+
+/* ---------------- a step ---------------- */
+
+const events: GameEvent[] = [];
+
+function finish(s: GameState): void {
+  const fr = s.friend;
+  s.done++;
+  const bonus = POINTS.friend * (fr.party ? 2 : 1);
+  s.score += bonus;
+  s.phase = 'glad';
+  s.timer = GLAD_STEPS;
+  s.ring = -1;
+  events.push({ type: 'friend', who: fr.who, bonus, last: s.done >= s.cfg.friends.length });
+}
+
+function reveal(s: GameState): void {
+  const fr = s.friend;
+  fr.revealed = true;
+  let count = 0;
+  for (const sp of fr.spots) if (sp.hidden) { sp.hidden = false; sp.at = s.step; count++; }
+  if (count) events.push({ type: 'reveal', count });
+}
+
+function advance(s: GameState, i: number): void {
+  const fr = s.friend;
+  const sp = fr.spots[i]!;
+  sp.work = 0;
+  sp.stage = sp.kind === 'leaf' ? STAGE.clean : sp.stage + 1;
+  sp.at = s.step;
+  s.stages++;
+  s.combo++;
+  if (s.combo > s.maxCombo) s.maxCombo = s.combo;
+  const done = spotDone(s, sp);
+  if (done) s.spotsDone++;
+  const points = POINTS.stage * multiplier(s) * (fr.party ? 2 : 1);
+  s.score += points;
+  events.push({ type: 'stage', i, x: sp.x, y: sp.y, kind: sp.kind, to: sp.stage, done, points, combo: s.combo });
+  if (sp.kind === 'mud' && sp.stage === STAGE.foam && s.cfg.bubbles && --s.bubbleIn <= 0) {
+    for (const b of s.bubbles) {
+      if (b.on) continue;
+      b.on = true; b.x = b.px = sp.x; b.y = b.py = sp.y - sp.r;
+      b.gem = ++s.blown % 4 === 0;
+      s.bubbleIn = 2 + randInt(s, 2);
+      events.push({ type: 'bubble', x: b.x, y: b.y });
+      break;
+    }
+  }
+  // the first rinse washes the mud off what was hidden under it
+  if (sp.stage === STAGE.wet && !fr.revealed) reveal(s);
+}
+
+function wash(s: GameState, moved: number, popped: boolean): void {
+  const fr = s.friend;
+  const inp = s.input;
+  const h = s.hand;
+  if (s.cfg.tray === 'next') {
+    const t = lowest(s);
+    if (t && t !== s.tool) { s.tool = t; events.push({ type: 'tool', tool: t, auto: true }); }
+  }
+  if (inp.down || inp.tap) {
+    const base = (inp.down ? HOLD + moved * RUB : 0) + (inp.tap ? TAP : 0);
+    let worked = popped;
+    let wrong: Tool | null = null;
+    for (let i = 0; i < fr.spots.length; i++) {
+      const sp = fr.spots[i]!;
+      if (!spotOpen(s, sp) || Math.hypot(sp.x - h.x, sp.y - h.y) > sp.r + REACH) continue;
+      const need = needOf(sp);
+      if (need !== s.tool) { wrong = need; continue; }
+      worked = true;
+      sp.workAt = s.step;
+      sp.work += base * (fr.party ? 3 : sp.tough && sp.stage === STAGE.mud ? 0.5 : 1);
+      if (sp.work >= 1) advance(s, i);
+    }
+    if (worked) {
+      s.quiet = 0;
+      if (s.step % 9 === 0) events.push({ type: 'work', tool: s.tool });
+    } else if (wrong && inp.tap && s.step - s.nopeAt > NOPE_STEPS && trayTools(s).includes(wrong)) {
+      // the wrong tool: the friend shakes its head, and that is all
+      s.nopeAt = s.step;
+      s.misses++;
+      s.combo = 0;
+      events.push({ type: 'nope', tool: s.tool, need: wrong });
+    }
+  }
+  if (spotsLeft(s) > 0) {
+    // nothing left to see, yet something hidden: it shows now
+    if (!fr.revealed && lowest(s) === null) reveal(s);
+    return;
+  }
+  if (fr.wants.length) {
+    s.phase = 'feed';
+    s.ring = 0;
+    s.quiet = 0;
+    events.push({ type: 'ask', who: fr.who, food: fr.wants[0]! });
+  } else finish(s);
+}
+
+function serve(s: GameState): void {
+  const fr = s.friend;
+  const i = s.input.food;
+  const food = fr.choices[i];
+  if (!food) return;
+  const want = fr.wants[fr.fed]!;
+  if (food === want) {
+    fr.fed++;
+    s.fed++;
+    s.combo++;
+    if (s.combo > s.maxCombo) s.maxCombo = s.combo;
+    s.quiet = 0;
+    const points = POINTS.feed * multiplier(s) * (fr.party ? 2 : 1);
+    s.score += points;
+    events.push({ type: 'fed', i, food, points, next: fr.wants[fr.fed] ?? null });
+    if (fr.fed >= fr.wants.length) finish(s);
+  } else if (s.step - s.nopeAt > NOPE_STEPS) {
+    s.nopeAt = s.step;
+    s.misses++;
+    s.combo = 0;
+    events.push({ type: 'refuse', i, food, want });
+  }
+}
+
+/** One step of 1/60 s. Returns what happened (the same array each time: read it before the next step). */
+export function tick(s: GameState): readonly GameEvent[] {
+  events.length = 0;
+  if (s.status !== 'playing') return events;
+  s.step++;
+  s.timeMs += STEP_MS;
+  const inp = s.input;
+  const h = s.hand;
+  const fr = s.friend;
+  if (s.fresh) {
+    s.fresh = false;
+    events.push({ type: 'arrive', who: fr.who, party: fr.party, index: s.index, spots: fr.spots.length });
+  }
+  if (inp.picked) { inp.picked = false; events.push({ type: 'tool', tool: s.tool, auto: false }); }
+  if (s.sunLeft > 0 && --s.sunLeft === 0) events.push({ type: 'sunset' });
+
+  // the tool follows the pointer; a press somewhere new is no rubbing
+  h.px = h.x; h.py = h.y;
+  h.x = inp.x; h.y = inp.y;
+  if (inp.tap || !inp.seen) { h.px = h.x; h.py = h.y; }
+  const moved = Math.min(0.4, Math.hypot(h.x - h.px, h.y - h.py));
+
+  // the bubbles float up and sway; a tool pressed on one pops it
+  let popped = false;
+  for (const b of s.bubbles) {
+    if (!b.on) continue;
+    b.px = b.x; b.py = b.y;
+    b.y -= 0.011;
+    b.x += Math.sin((s.step + b.id * 40) / 22) * 0.004;
+    if (b.y < -2.6) { b.on = false; continue; }
+    if ((inp.down || inp.tap) && Math.hypot(b.x - h.x, b.y - h.y) <= BUBBLE_R + REACH) {
+      b.on = false;
+      popped = true;
+      const points = b.gem ? POINTS.gem : POINTS.bubble;
+      s.score += points;
+      s.popped++;
+      if (b.gem) s.gems++;
+      events.push({ type: 'pop', x: b.x, y: b.y, points, gem: b.gem });
+    }
+  }
+
+  s.quiet++;
+  if (s.phase === 'arrive') {
+    if (--s.timer <= 0) { s.phase = 'wash'; s.quiet = 0; }
+  } else if (s.phase === 'wash') wash(s, moved, popped);
+  else if (s.phase === 'feed') { if (inp.food >= 0) serve(s); }
+  else if (--s.timer <= 0) {
+    if (s.index + 1 >= s.cfg.friends.length) {
+      s.status = 'won';
+      events.push({ type: 'won' });
+    } else {
+      s.index++;
+      enter(s);
+    }
+  }
+  inp.tap = false;
+  inp.food = -1;
+  if (s.ringOn && s.phase === 'wash') keepRing(s);
+  return events;
+}
