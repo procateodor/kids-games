@@ -38,6 +38,7 @@
 @source '../games/stack';
 @source '../games/bubbles';
 @source '../games/care';
+@source '../games/tidy';
 /* the notices (ui/Toast.tsx, D-151): a card of the library's make */
 @source '../ui/Toast.tsx';
 /* the search palette (ui/commands): its rows' signs */

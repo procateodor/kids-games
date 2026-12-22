@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Baia, a game of looking after a friend (D-191).** Wash, rinse, dry and brush a muddy friend, then pick the treat it thinks of. 64 gentle baths on one long path, for ages 3–6; a bath cannot be lost. The game page of a levels-only game no longer mentions endless play.
 - **Bulele, a game of aiming (D-187).** Oac blows bubbles at the cluster over the pond: three of a colour pop, and what no longer hangs falls. Each colour has its own sign. 24 ponds counted in shots and an endless one.
 - **The games' icons are no longer in the first paint (D-201).** They moved from the registry to `games/icons.tsx`, loaded with the lists that draw them, so that more games do not make the first screen heavier.
 - **Livada, a game of matching three (D-188).** Swap two neighbours to line up three fruit of a kind; make special fruit, clear leaves, break crates. Counted in moves, never by the clock: 24 crates and an endless basket.

@@ -1,0 +1,817 @@
+import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, easeInOut, easeOutBack, easeOutCubic, groundShadow, lerp, slab, starPath } from '../../kit/canvas';
+import { blinkAt, drawFriend, newFace } from '../../kit/cast';
+import { CollectibleSprites, drawGlints } from '../../kit/collectibles';
+import type { Bleed } from '../../kit/run';
+import type { StageRenderer } from '../../kit/session';
+import { SPACING } from '../engine/deal';
+import { SWAP_AT, TURN_STEPS, cursorThing, heldThing, hintBin, inReach, thingById } from '../engine/game';
+import { FOODS, type Bin, type GameEvent, type GameState, type Rule, type Thing } from '../engine/types';
+import type { LookId } from '../looks';
+import type { Palette, Tone } from './palette';
+
+/** A thing's size on the table by its size (small, medium, large), a container's by the size it asks for, and a sign's picture. */
+const SIZE = [0.6, 0.8, 1.02] as const;
+const BIN_SIZE = [0.72, 0.86, 1] as const;
+const SIGN_SIZE = [0.5, 0.74, 1] as const;
+/** A sign's picture of a colour alone: a card of paint, which is no toy's shape. */
+const CARD = 5;
+/** How long a thing takes into its container, back from a wrong one, and back down from the hand (ms). */
+const MOVE_MS = [260, 420, 170] as const;
+const IN = 0;
+const BACK = 1;
+const DOWN = 2;
+/** Where the first six things put into a container show, in container widths across and rows up. */
+const HEAP: ReadonlyArray<readonly [number, number]> = [[-0.25, 0], [0.25, 0], [0, 0], [-0.13, 1], [0.13, 1], [0, 2]];
+
+interface Move { on: boolean; id: number; kind: number; x0: number; y0: number; r0: number; t0: number }
+
+const onlySize = (r: Rule): boolean => r.size >= 0 && r.hue < 0 && r.shape < 0 && r.food < 0 && !r.other;
+const onlyCount = (r: Rule): boolean => r.count > 0 && r.size < 0 && r.hue < 0 && r.shape < 0 && r.food < 0;
+
+/**
+ * The Pantry's picture (D-192): a warm wall with a window and a shelf, the wooden table to the screen's edges, the
+ * things on it (or riding the moving shelf), the containers along the bottom with their signs on white labels, and
+ * Ilinca watching. The play is laid out inside the board's box, whatever its shape; flat shapes on darker lips, no
+ * words; nothing is made while drawing.
+ */
+export class TidyRenderer implements StageRenderer<Palette> {
+  reducedMotion = false;
+  /** The table's columns as laid out (the keys' up and down follow them), and a place's size in pixels. */
+  cols = 4;
+  cell = 80;
+  private look: LookId = 'jars';
+  private readonly surface: Surface;
+  private readonly sprites: CollectibleSprites;
+  private font = 'system-ui, sans-serif';
+  private readonly sparks = new Particles(110);
+  private readonly pops = new ScorePops(6);
+  private readonly shake = new Shake();
+  private readonly face = newFace();
+  private readonly moves: Move[] = Array.from({ length: 8 }, () => ({ on: false, id: 0, kind: 0, x0: 0, y0: 0, r0: 0, t0: 0 }));
+  private readonly hopAt = [-1e9, -1e9, -1e9, -1e9];
+  private readonly drag = { on: false, x: 0, y: 0 };
+  /** Where the thing in hand is drawn: it eases to the finger, to the chosen container or to just over its place. */
+  private readonly hand = { id: -1, x: 0, y: 0, r: 30 };
+  private lastDraw = 0;
+  private cheerAt = -1e9;
+  private gaspAt = -1e9;
+  private dealAt = -1e9;
+  private wonAt = -1e9;
+  /** The layout, in the box's pixels (see `lay`). */
+  private layKey = -1;
+  private wide = false;
+  private pad = 8;
+  private wallH = 80;
+  private binW = 90;
+  private binH = 110;
+  private binGap = 6;
+  private binX0 = 0;
+  private binBase = 0;
+  private areaX = 0;
+  private areaY = 0;
+  private areaW = 0;
+  private areaH = 0;
+  private gridX = 0;
+  private gridY = 0;
+  private shelfX0 = 0;
+  private shelfX1 = 0;
+  private beltTop = 0;
+  private tunnelW = 30;
+  private ilX = 0;
+  private ilY = 0;
+  private ilU = 20;
+  /** A dashed line's lengths, and none: kept, so no frame makes a list. */
+  private readonly dash = [0, 0];
+  private readonly solid: number[] = [];
+  /** A place worked out by `place` or `heap`. */
+  private px = 0;
+  private py = 0;
+
+  constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+    this.surface = new Surface(canvas);
+    this.sprites = new CollectibleSprites(pal.fruit);
+  }
+
+  /** The containers the child tidies into (looks.ts). */
+  setLook(look: LookId): void { this.look = look; }
+
+  setPalette(pal: Palette, font: string): void {
+    this.pal = pal;
+    this.font = font;
+    this.sprites.setPalette(pal.fruit);
+  }
+
+  resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
+    this.surface.resize(width, height, dpr, bleed);
+    this.sprites.setScale(this.surface.dpr);
+    this.layKey = -1;
+  }
+
+  /** A new run: nothing of the last one stays on the picture. */
+  reset(): void {
+    this.sparks.clear();
+    this.pops.clear();
+    this.shake.clear();
+    for (const m of this.moves) m.on = false;
+    this.hopAt.fill(-1e9);
+    this.cheerAt = this.gaspAt = this.dealAt = this.wonAt = -1e9;
+    this.drag.on = false;
+    this.hand.id = -1;
+    this.layKey = -1;
+  }
+
+  /* ---------------- the layout ---------------- */
+
+  /**
+   * Lays the play out in the box for this round: the wall's strip on top, the containers along the bottom (88 px
+   * wide or more on a phone), and between them the table's places in the grid that gives the biggest places, or the
+   * moving shelf from side to side. On a wide, low box Ilinca sits at the table's left end; otherwise on the wall's shelf.
+   */
+  private lay(s: GameState): void {
+    const nb = Math.max(1, s.bins.length);
+    const key = (nb * 64 + s.slots) * 2 + (s.shelf > 0 ? 1 : 0);
+    if (key === this.layKey) return;
+    this.layKey = key;
+    const { w, h } = this.surface;
+    const wide = this.wide = w > h * 1.2;
+    const pad = this.pad = clamp(Math.min(w, h) * 0.025, 6, 20);
+    // a phone held sideways has little height: the wall is a strip and the containers are as low as they can be read
+    const low = wide && h < 420;
+    this.wallH = wide ? clamp(h * (low ? 0.1 : 0.14), 24, 120) : clamp(h * 0.19, 60, 170);
+    const room = wide ? clamp(h * (low ? 0.34 : 0.36), 80, 250) : clamp(h * 0.3, 100, 250);
+    const gap = clamp(w * 0.012, 4, 18);
+    this.binW = Math.max(36, Math.min((w - 2 * pad - (nb - 1) * gap) / nb, room * (low ? 0.9 : 0.84), 200));
+    this.binH = Math.min(room, this.binW * 1.28);
+    this.binGap = nb > 1 ? Math.max(gap, Math.min(this.binW * 0.4, (w - 2 * pad - nb * this.binW) / (nb - 1))) : 0;
+    this.binX0 = (w - nb * this.binW - (nb - 1) * this.binGap) / 2;
+    this.binBase = h - pad;
+    if (wide) {
+      this.ilU = clamp(h * 0.07, 12, 34);
+      this.ilX = pad + this.ilU * 1.6;
+      this.areaX = pad + this.ilU * 3.5;
+    } else {
+      this.ilU = clamp(this.wallH * 0.21, 12, 32);
+      this.ilX = w - pad - this.ilU * 2.2;
+      this.ilY = this.wallH - this.ilU * 1.3;
+      this.areaX = pad;
+    }
+    this.areaY = this.wallH + pad;
+    this.areaW = Math.max(60, w - 2 * this.areaX);
+    this.areaH = Math.max(40, this.binBase - this.binH - pad - 10 - this.areaY);
+    if (wide) this.ilY = this.areaY + this.areaH * 0.5;
+    const most = clamp(Math.min(w, h) * 0.27, 64, 136);
+    this.tunnelW = clamp(w * 0.07, 22, 70);
+    this.shelfX0 = this.areaX + this.tunnelW;
+    this.shelfX1 = this.areaX + this.areaW - this.tunnelW;
+    if (s.shelf > 0) {
+      this.cols = 1;
+      this.cell = clamp(Math.min(this.areaH * 0.7, (this.shelfX1 - this.shelfX0) * SPACING * 0.94), 40, most);
+      this.beltTop = this.areaY + this.areaH * 0.5 + this.cell * 0.36;
+      return;
+    }
+    const n = Math.max(1, s.slots);
+    let best = 0;
+    let cols = 1;
+    for (let c = 1; c <= n; c++) {
+      const size = Math.min(this.areaW / c, this.areaH / Math.ceil(n / c));
+      if (size > best + 0.01) { best = size; cols = c; }
+    }
+    this.cols = cols;
+    this.cell = Math.min(best, most);
+    this.gridX = this.areaX + (this.areaW - cols * this.cell) / 2;
+    this.gridY = this.areaY + (this.areaH - Math.ceil(n / cols) * this.cell) / 2;
+  }
+
+  private radius(s: GameState, t: Thing): number { return this.cell * 0.37 * (s.sized ? SIZE[t.size]! : 0.9); }
+
+  /** A thing's own place: on the table by its slot, on the shelf by how far along it is (it stands on the belt). */
+  private place(s: GameState, t: Thing, alpha: number): void {
+    if (s.shelf > 0) {
+      this.px = lerp(this.shelfX0, this.shelfX1, lerp(t.px, t.x, alpha));
+      this.py = this.beltTop - this.radius(s, t) * 0.96;
+    } else {
+      this.px = this.gridX + ((t.slot % this.cols) + 0.5) * this.cell;
+      this.py = this.gridY + (Math.floor(t.slot / this.cols) + 0.5) * this.cell;
+    }
+  }
+
+  private binCx(i: number): number { return this.binX0 + i * (this.binW + this.binGap) + this.binW / 2; }
+  private binScale(b: Bin | undefined): number { return b && onlySize(b.rule) ? BIN_SIZE[b.rule.size]! : 1; }
+
+  /** Where the `k`th thing put into container `i` shows: inside the glass of a jar, heaped over the rim of the others. */
+  private heap(s: GameState, i: number, k: number): void {
+    const b = s.bins[i];
+    const sc = this.binScale(b);
+    const bw = this.binW * sc;
+    const bh = this.binH * sc;
+    const mr = bw * 0.13;
+    const spot = HEAP[Math.min(k, HEAP.length - 1)]!;
+    const glass = this.look === 'jars' && !b?.rule.other;
+    this.px = this.binCx(i) + spot[0] * bw;
+    this.py = this.binBase + (glass ? -bh * 0.54 - mr * 0.95 : -bh * 0.88 - mr * 0.5) - spot[1] * mr * (glass ? 1.15 : 1.3);
+  }
+
+  /** The thing under a point of the box (its id, or -1): the nearest one whose place the point is in. */
+  thingAt(s: GameState, x: number, y: number): number {
+    this.lay(s);
+    let best = -1;
+    let near = Math.max(34, this.cell * 0.56) ** 2;
+    for (const t of s.things) {
+      if (!inReach(s, t)) continue;
+      this.place(s, t, 1);
+      const d = (this.px - x) ** 2 + (this.py - y) ** 2;
+      if (d < near) { near = d; best = t.id; }
+    }
+    return best;
+  }
+
+  /** The container under a point of the box (its number, or -1): its own column, from a little over its rim to the screen's bottom. */
+  binAt(s: GameState, x: number, y: number): number {
+    this.lay(s);
+    if (y < this.binBase - this.binH - this.cell * 0.2) return -1;
+    for (let i = 0; i < s.bins.length; i++) if (Math.abs(x - this.binCx(i)) <= (this.binW + this.binGap) / 2) return i;
+    return -1;
+  }
+
+  /** The container a dragged thing is over: where the thing is drawn (a little above the finger), or else the finger itself. */
+  binUnder(s: GameState, x: number, y: number): number {
+    const lifted = this.binAt(s, x, y - this.lift());
+    return lifted >= 0 ? lifted : this.binAt(s, x, y);
+  }
+
+  private lift(): number { return Math.max(26, this.hand.r * 1.1); }
+
+  /** Where a thing lies and how big it is drawn, and a container's box: for the tests and the tools, never while drawing. */
+  thingSpot(s: GameState, t: Thing): { x: number; y: number; r: number } {
+    this.lay(s);
+    this.place(s, t, 1);
+    return { x: this.px, y: this.py, r: this.radius(s, t) };
+  }
+  binBox(s: GameState, i: number): { x: number; y: number; w: number; h: number } {
+    this.lay(s);
+    const sc = this.binScale(s.bins[i]);
+    return { x: this.binCx(i) - (this.binW * sc) / 2, y: this.binBase - this.binH * sc, w: this.binW * sc, h: this.binH * sc };
+  }
+
+  /** A finger or the mouse drags the thing in hand to a point of the box; `dragEnd` lets go of it. */
+  dragTo(x: number, y: number): void { this.drag.on = true; this.drag.x = x; this.drag.y = y; }
+  dragEnd(): void { this.drag.on = false; }
+
+  /* ---------------- what a step reported ---------------- */
+
+  private move(id: number, kind: number, now: number): void {
+    let slot = this.moves[0]!;
+    for (const m of this.moves) {
+      if (m.on && m.id === id) { slot = m; break; }
+      if (!m.on) slot = m;
+    }
+    slot.on = true; slot.id = id; slot.kind = kind; slot.t0 = now;
+    slot.x0 = this.hand.x; slot.y0 = this.hand.y; slot.r0 = this.hand.r * 1.16;
+  }
+  private moveOf(id: number): Move | null {
+    for (const m of this.moves) if (m.on && m.id === id) return m;
+    return null;
+  }
+
+  private tint(t: Thing): Tone { return t.food >= 0 ? this.pal.fruit[FOODS[t.food]!] : this.pal.hues[t.hue]!; }
+
+  onEvents(events: readonly GameEvent[], s: GameState, now: number): void {
+    this.lay(s);
+    const { pal } = this;
+    for (const e of events) {
+      if (e.type === 'lift') {
+        const t = thingById(s, e.id);
+        if (t && this.hand.id !== e.id) {
+          this.place(s, t, 1);
+          this.hand.id = e.id; this.hand.x = this.px; this.hand.y = this.py; this.hand.r = this.radius(s, t);
+        }
+      } else if (e.type === 'down') {
+        this.move(e.id, DOWN, now);
+        this.hand.id = -1;
+      } else if (e.type === 'wrong') {
+        this.move(e.id, BACK, now);
+        this.hand.id = -1;
+        this.gaspAt = now;
+        this.shake.kick(3);
+        this.sparks.burst(this.binCx(e.bin), this.binBase - this.binH * this.binScale(s.bins[e.bin]), pal.odd.light, 4, 60, 3, { angle: -Math.PI / 2, fan: 1.2, life: 300 });
+      } else if (e.type === 'sorted') {
+        this.move(e.id, IN, now);
+        this.hand.id = -1;
+        this.hopAt[e.bin] = now;
+        this.cheerAt = now;
+        const pile = s.bins[e.bin]?.pile;
+        const t = pile?.[pile.length - 1];
+        const x = this.binCx(e.bin);
+        const y = this.binBase - this.binH * this.binScale(s.bins[e.bin]);
+        if (t) this.sparks.burst(x, y, this.tint(t).face, e.golden ? 12 : 7, this.cell * 2.6, this.cell * 0.05, { angle: -Math.PI / 2, fan: 1.3, life: 520, gravity: this.cell * 5 });
+        this.sparks.burst(x, y, e.golden ? pal.gold.face : pal.white, 4, this.cell * 2, this.cell * 0.035, { angle: -Math.PI / 2, fan: 1.5, life: 420 });
+        this.pops.add(x, y - this.cell * 0.3, e.points, e.golden || e.streak >= 3 ? pal.gold.face : pal.inkText, now, e.golden || e.streak >= 5, this.binW * 0.6);
+      } else if (e.type === 'round') {
+        if (e.bonus) this.pops.add(this.surface.w / 2, this.areaY + this.areaH * 0.5, e.bonus, pal.gold.face, now, true);
+        this.cheerAt = now;
+      } else if (e.type === 'signs') {
+        this.layKey = -1;
+        for (const m of this.moves) m.on = false;
+      } else if (e.type === 'deal') {
+        this.dealAt = now;
+      } else if (e.type === 'won') {
+        this.wonAt = now;
+        const w = this.surface.w;
+        for (let i = 0; i < 4; i++) this.sparks.burst(w * (0.2 + i * 0.2), this.areaY + this.areaH * 0.4, pal.hues[i]!.face, 8, this.cell * 4, this.cell * 0.06, { gravity: this.cell * 7, life: 1000, square: true });
+      }
+    }
+  }
+
+  /* ---------------- a frame ---------------- */
+
+  draw(s: GameState, alpha: number, now: number): void {
+    const sf = this.surface;
+    const ctx = sf.begin();
+    const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
+    this.lastDraw = now;
+    this.sparks.reduced = this.reducedMotion;
+    this.shake.reduced = this.reducedMotion;
+    this.shake.step(dt);
+    this.lay(s);
+
+    this.backdrop(ctx);
+    ctx.save();
+    ctx.translate(this.shake.x, this.shake.y);
+    this.ilinca(ctx, s, now);
+    if (s.shelf > 0) this.belt(ctx, s, alpha);
+    this.things(ctx, s, alpha, now);
+    if (s.shelf > 0) this.tunnels(ctx);
+    // between two rounds the containers sink off the table and come back with their new signs
+    const turn = s.phase === 'turn' ? s.turnIn + 1 - alpha : -1;
+    const sunk = turn < 0 || this.reducedMotion ? 0
+      : turn > SWAP_AT ? easeInOut(clamp01((TURN_STEPS - 18 - turn) / (TURN_STEPS - 18 - SWAP_AT))) : 1 - easeOutCubic(clamp01((SWAP_AT - turn) / 30));
+    const open = turn < 0 || turn > SWAP_AT || this.reducedMotion ? 1 : easeOutBack(clamp01((SWAP_AT - 16 - turn) / 22));
+    const hint = hintBin(s);
+    for (let i = 0; i < s.bins.length; i++) this.bin(ctx, s, i, sunk, open, hint === i, now);
+    this.flying(ctx, s, now);
+    this.held(ctx, s, alpha, now, dt);
+    ctx.restore();
+    this.sparks.draw(ctx, dt);
+    this.pops.draw(ctx, now, clamp(this.cell * 0.36, 18, 40), this.font, this.pal.table, this.reducedMotion, 0, sf.w);
+  }
+
+  /** The wall with its window and shelf, and the table from under it to the screen's bottom. */
+  private backdrop(ctx: CanvasRenderingContext2D): void {
+    const { surface: sf, pal, wallH, pad } = this;
+    sf.fill(pal.wall);
+    const low = wallH * 0.18;
+    ctx.fillStyle = pal.wallLow;
+    ctx.fillRect(sf.left, wallH - low, sf.fullW, low);
+    // the window, on the left: the sky, a hill, the sun low over it (winter is coming)
+    const wh = wallH * 0.66;
+    if (wh >= 30) {
+      const ww = Math.min(wh * 1.5, sf.w * 0.3);
+      const x = pad * 1.6;
+      const y = wallH * 0.1;
+      const bar = Math.max(2.5, wh * 0.07);
+      slab(ctx, x - bar, y - bar, ww + bar * 2, wh + bar * 2, bar * 1.4, pal.window.face, pal.window.edge, bar * 0.6);
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(x, y, ww, wh, bar * 0.6); ctx.clip();
+      ctx.fillStyle = pal.sky; ctx.fillRect(x, y, ww, wh);
+      ctx.fillStyle = pal.sun; ctx.beginPath(); ctx.arc(x + ww * 0.72, y + wh * 0.42, wh * 0.16, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.hill; ctx.beginPath(); ctx.ellipse(x + ww * 0.3, y + wh * 1.08, ww * 0.62, wh * 0.52, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = pal.window.face;
+      ctx.fillRect(x + ww / 2 - bar / 2, y, bar, wh);
+      ctx.fillRect(x, y + wh / 2 - bar / 2, ww, bar);
+    }
+    // the wall's shelf with a few little pots (Ilinca sits on it where the screen is upright)
+    const u = this.ilU;
+    const sy = this.wide ? wallH * 0.72 : this.ilY + u;
+    const sx0 = this.wide ? sf.w * 0.38 : sf.w * 0.42;
+    const sx1 = sf.w - pad;
+    const th = Math.max(3, Math.min(u * 0.3, wallH * 0.1));
+    if (sy > th * 5) {
+      const ph = Math.min(sy * 0.5, u * 1.5);
+      const step = ph * 1.5;
+      const until = this.wide ? sx1 - ph : this.ilX - u * 1.9;
+      for (let k = 0, x = sx0 + ph; x < until; k++, x += step) {
+        const tall = k % 3 === 1 ? 1 : 0.74;
+        ctx.fillStyle = pal.decor[k % pal.decor.length]!;
+        ctx.beginPath(); ctx.roundRect(x - ph * 0.36, sy - ph * tall, ph * 0.72, ph * tall, ph * 0.2); ctx.fill();
+        ctx.fillStyle = pal.plank.edge;
+        ctx.beginPath(); ctx.roundRect(x - ph * 0.28, sy - ph * tall - ph * 0.1, ph * 0.56, ph * 0.16, ph * 0.08); ctx.fill();
+      }
+      slab(ctx, sx0, sy, sx1 - sx0, th, th / 2, pal.plank.face, pal.plank.edge, Math.max(1.5, th * 0.5));
+    }
+    // the table: its far edge, then its boards to the screen's bottom
+    ctx.fillStyle = pal.table;
+    ctx.fillRect(sf.left, wallH, sf.fullW, sf.bottom - wallH);
+    ctx.fillStyle = pal.tableEdge;
+    ctx.fillRect(sf.left, wallH, sf.fullW, Math.max(3, pad * 0.5));
+    ctx.fillStyle = pal.tableLine;
+    const board = Math.max(46, (sf.bottom - wallH) / 5);
+    for (let y = wallH + board; y < sf.bottom; y += board) ctx.fillRect(sf.left, y, sf.fullW, 2);
+  }
+
+  private ilinca(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+    const f = this.face;
+    const glad = now - this.cheerAt;
+    const oh = now - this.gaspAt < 700;
+    const u = this.ilU;
+    const hop = this.reducedMotion || glad > 380 ? 0 : Math.sin((glad / 380) * Math.PI);
+    f.blink = blinkAt(now, 1);
+    f.mood = s.status === 'won' ? 1 : oh ? 2 : glad < 900 ? 1 : 0.35;
+    // she watches the thing in hand, or else the table
+    const held = this.hand.id >= 0;
+    f.lookX = clamp(((held ? this.hand.x : this.surface.w / 2) - this.ilX) / (this.surface.w * 0.4), -1, 1);
+    f.lookY = clamp(((held ? this.hand.y : this.areaY + this.areaH * 0.6) - this.ilY) / (this.surface.h * 0.35), -1, 1);
+    f.stretch = 1 + hop * 0.1;
+    if (this.wide) groundShadow(ctx, this.ilX + u * 0.2, this.ilY + u * 1.02, u * 1.3, u * 0.22, this.pal.shadow);
+    drawFriend(ctx, 'ilinca', this.ilX, this.ilY - hop * u * 0.3, u, f, now);
+  }
+
+  /** The moving shelf: a band across the table with marks that ride along at the things' pace. */
+  private belt(ctx: CanvasRenderingContext2D, s: GameState, alpha: number): void {
+    const { pal, cell } = this;
+    const x0 = this.shelfX0 - this.tunnelW;
+    const x1 = this.shelfX1 + this.tunnelW;
+    const th = Math.max(8, cell * 0.17);
+    slab(ctx, x0, this.beltTop, x1 - x0, th, th * 0.45, pal.belt.face, pal.belt.edge, Math.max(2, th * 0.4));
+    const len = this.shelfX1 - this.shelfX0;
+    const gap = (len * SPACING) / 2;
+    const ride = s.phase === 'play' && s.status === 'playing' ? alpha : 0;
+    const off = (((s.step + ride) / (s.shelf * 60)) * len) % gap;
+    ctx.fillStyle = pal.beltMark;
+    for (let x = x0 + off + th; x < x1 - th; x += gap) {
+      ctx.beginPath();
+      ctx.moveTo(x - th * 0.22, this.beltTop + th * 0.22); ctx.lineTo(x + th * 0.26, this.beltTop + th * 0.5); ctx.lineTo(x - th * 0.22, this.beltTop + th * 0.78);
+      ctx.fill();
+    }
+  }
+
+  /** The two boxes at the shelf's ends: things ride out of the left one and into the right one. */
+  private tunnels(ctx: CanvasRenderingContext2D): void {
+    const { pal, cell, tunnelW } = this;
+    const top = this.beltTop - cell * 0.92;
+    const hgt = cell * 0.92 + Math.max(8, cell * 0.17) + 4;
+    const lip = Math.max(2, cell * 0.06);
+    const more = cell * 0.1;
+    for (let side = 0; side < 2; side++) {
+      const x = side ? this.shelfX1 - more : this.shelfX0 - tunnelW;
+      const w = tunnelW + more;
+      slab(ctx, x, top, w, hgt, cell * 0.12, pal.tunnel.face, pal.tunnel.edge, lip);
+      ctx.fillStyle = pal.tunnelDark;
+      ctx.fillRect(side ? x : x + w - Math.max(3, w * 0.12), top + hgt * 0.2, Math.max(3, w * 0.12), hgt * 0.8);
+      // which way the shelf goes
+      const cx = x + w * (side ? 0.56 : 0.44);
+      const cy = top + hgt * 0.5;
+      const a = Math.min(w * 0.2, hgt * 0.16);
+      ctx.fillStyle = pal.tunnel.light;
+      ctx.beginPath(); ctx.moveTo(cx - a * 0.7, cy - a); ctx.lineTo(cx + a * 0.8, cy); ctx.lineTo(cx - a * 0.7, cy + a); ctx.fill();
+    }
+  }
+
+  /** The things on the table or the shelf (the one in hand is drawn last, over everything). */
+  private things(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
+    const { pal } = this;
+    const still = this.reducedMotion;
+    const ring = s.keys && s.held < 0 && s.phase === 'play' && s.status === 'playing' ? cursorThing(s)?.id ?? -1 : -1;
+    const shelf = s.shelf > 0;
+    if (shelf) {
+      // a thing shows between the two boxes only
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(this.shelfX0 - this.tunnelW * 0.6, this.surface.top, this.shelfX1 - this.shelfX0 + this.tunnelW * 1.2, this.surface.fullH);
+      ctx.clip();
+    }
+    for (const t of s.things) {
+      if (t.id === s.held) continue;
+      if (shelf && (t.x < -0.3 || t.x > 1.3)) continue;
+      this.place(s, t, alpha);
+      let x = this.px;
+      let y = this.py;
+      let r = this.radius(s, t);
+      groundShadow(ctx, x, y + r * 0.98, r * 0.82, r * 0.2, pal.shadow);
+      const m = this.moveOf(t.id);
+      if (m) {
+        const f = clamp01((now - m.t0) / (still ? 1 : MOVE_MS[m.kind]!));
+        if (f >= 1) m.on = false;
+        else if (m.kind === BACK) {
+          // a soft shake where it was dropped, then home in a hop
+          const a = clamp01(f / 0.4);
+          const b = easeInOut(clamp01((f - 0.4) / 0.6));
+          x = lerp(m.x0, x, b) + Math.sin(a * Math.PI * 4) * (1 - a) * r * 0.3;
+          y = lerp(m.y0, y, b) - Math.sin(b * Math.PI) * r * 0.7;
+        } else {
+          const b = easeOutCubic(f);
+          x = lerp(m.x0, x, b);
+          y = lerp(m.y0, y, b);
+        }
+      } else if (!shelf && !still) {
+        // new things pop out on the table one after another
+        const born = (now - this.dealAt - t.slot * 28) / 240;
+        if (born < 1) r *= born <= 0 ? 0 : easeOutBack(born);
+      }
+      if (r <= 0.5) continue;
+      if (t.id === ring) {
+        ctx.strokeStyle = pal.ring;
+        ctx.lineWidth = Math.max(3, this.cell * 0.045);
+        this.dash[0] = this.cell * 0.12; this.dash[1] = this.cell * 0.1;
+        ctx.setLineDash(this.dash);
+        ctx.lineDashOffset = still ? 0 : -now / 60;
+        ctx.beginPath(); ctx.arc(x, y, this.cell * 0.46, 0, TAU); ctx.stroke();
+        ctx.setLineDash(this.solid);
+      }
+      this.thing(ctx, t, x, y, r, now, false);
+    }
+    if (shelf) ctx.restore();
+  }
+
+  /** The things on their way into a container: a hop from the hand to their place in it. */
+  private flying(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+    for (const m of this.moves) {
+      if (!m.on || m.kind !== IN) continue;
+      const f = clamp01((now - m.t0) / (this.reducedMotion ? 1 : MOVE_MS[IN]));
+      let found = false;
+      for (let i = 0; i < s.bins.length && !found; i++) {
+        const pile = s.bins[i]!.pile;
+        for (let k = 0; k < pile.length; k++) {
+          if (pile[k]!.id !== m.id) continue;
+          found = true;
+          if (f >= 1) break;
+          this.heap(s, i, k);
+          const b = easeInOut(f);
+          this.thing(ctx, pile[k]!, lerp(m.x0, this.px, b), lerp(m.y0, this.py, b) - Math.sin(f * Math.PI) * this.cell * 0.3, lerp(m.r0, this.mini(s, i, pile[k]!), b), now, true);
+          break;
+        }
+      }
+      if (!found || f >= 1) m.on = false;
+    }
+  }
+
+  /** The thing in hand: larger, ringed, with its shadow on the table under it. */
+  private held(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number, dt: number): void {
+    const t = heldThing(s);
+    const hand = this.hand;
+    if (!t) { hand.id = -1; return; }
+    this.place(s, t, alpha);
+    const r = hand.r = this.radius(s, t);
+    if (hand.id !== t.id) { hand.id = t.id; hand.x = this.px; hand.y = this.py; }
+    let tx = this.px;
+    let ty = this.py - r * 0.45 - 6;
+    if (this.drag.on) { tx = this.drag.x; ty = this.drag.y - this.lift(); }
+    else if (s.over >= 0 && s.over < s.bins.length) { tx = this.binCx(s.over); ty = this.binBase - this.binH * this.binScale(s.bins[s.over]) - r * 1.3 - 4; }
+    const k = this.reducedMotion ? 1 : 1 - Math.exp(-dt * (this.drag.on ? 60 : 15));
+    hand.x += (tx - hand.x) * k;
+    hand.y += (ty - hand.y) * k;
+    groundShadow(ctx, hand.x, hand.y + r * 1.7, r * 0.7, r * 0.17, this.pal.shadow);
+    if (!this.drag.on) {
+      ctx.strokeStyle = this.pal.ring;
+      ctx.lineWidth = Math.max(3, this.cell * 0.045);
+      ctx.beginPath(); ctx.arc(hand.x, hand.y, r * 1.16 + this.cell * 0.1, 0, TAU); ctx.stroke();
+    }
+    this.thing(ctx, t, hand.x, hand.y, r * 1.16, now, false);
+  }
+
+  /* ---------------- the things ---------------- */
+
+  /** A shape's outline as a path about (x, y), `r` to its edge: 0 circle, 1 square, 2 triangle, 3 star, 4 heart, 5 the card of paint. */
+  private outline(ctx: CanvasRenderingContext2D, shape: number, x: number, y: number, r: number): void {
+    ctx.beginPath();
+    if (shape === 1) ctx.roundRect(x - r * 0.84, y - r * 0.84, r * 1.68, r * 1.68, r * 0.28);
+    else if (shape === 2) {
+      const top = y - r * 0.96;
+      const low = y + r * 0.78;
+      ctx.moveTo(x + r * 0.5, (top + low) / 2);
+      ctx.arcTo(x + r, low, x - r, low, r * 0.2);
+      ctx.arcTo(x - r, low, x, top, r * 0.2);
+      ctx.arcTo(x, top, x + r, low, r * 0.2);
+      ctx.closePath();
+    } else if (shape === 3) starPath(ctx, x, y + r * 0.05, r * 1.1);
+    else if (shape === 4) {
+      ctx.moveTo(x, y + r * 0.92);
+      ctx.bezierCurveTo(x - r * 1.5, y - r * 0.05, x - r * 0.78, y - r * 1.2, x, y - r * 0.42);
+      ctx.bezierCurveTo(x + r * 0.78, y - r * 1.2, x + r * 1.5, y - r * 0.05, x, y + r * 0.92);
+    } else if (shape === CARD) ctx.roundRect(x - r * 1.2, y - r * 0.76, r * 2.4, r * 1.52, r * 0.34);
+    else ctx.arc(x, y, r * 0.94, 0, TAU);
+  }
+
+  /**
+   * A flat toy on its lip. A colour carries a pattern of its own, so it is told apart without telling colours apart:
+   * red is plain, blue has stripes, yellow has dots, green has a ring. `hue` -1: no pattern (a grey sign, a tiny toy).
+   */
+  private toy(ctx: CanvasRenderingContext2D, shape: number, tone: Tone, hue: number, x: number, y: number, r: number): void {
+    const lip = Math.max(1.2, r * 0.13);
+    ctx.fillStyle = tone.edge;
+    this.outline(ctx, shape, x, y + lip, r); ctx.fill();
+    ctx.fillStyle = tone.face;
+    this.outline(ctx, shape, x, y, r); ctx.fill();
+    if (hue === 1) {
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = tone.light;
+      for (let k = 0; k < 3; k++) ctx.fillRect(x - r * 1.3, y - r * 0.6 + k * r * 0.5, r * 2.6, r * 0.2);
+      ctx.restore();
+    } else if (hue === 2) {
+      ctx.fillStyle = tone.edge;
+      const d = r * 0.26;
+      const up = shape === 2 ? r * 0.2 : 0;
+      ctx.beginPath();
+      ctx.arc(x, y - d + up, r * 0.11, 0, TAU);
+      ctx.moveTo(x - d + r * 0.11, y + d * 0.8 + up); ctx.arc(x - d, y + d * 0.8 + up, r * 0.11, 0, TAU);
+      ctx.moveTo(x + d + r * 0.11, y + d * 0.8 + up); ctx.arc(x + d, y + d * 0.8 + up, r * 0.11, 0, TAU);
+      ctx.fill();
+    } else if (hue === 3) {
+      ctx.strokeStyle = tone.light;
+      ctx.lineWidth = Math.max(1.5, r * 0.15);
+      ctx.beginPath(); ctx.arc(x, y + (shape === 2 ? r * 0.2 : 0), r * 0.36, 0, TAU); ctx.stroke();
+    }
+  }
+
+  /** A thing about (x, y): a toy in its colour and pattern, or a food from the kit's pictures; a golden one shines. */
+  private thing(ctx: CanvasRenderingContext2D, t: Thing, x: number, y: number, r: number, now: number, small: boolean): void {
+    const { pal } = this;
+    const still = this.reducedMotion;
+    const shine = t.golden && !small;
+    if (shine) {
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = pal.gold.light;
+      ctx.beginPath(); ctx.arc(x, y, r * (1.28 + (still ? 0 : Math.sin(now / 300 + t.id) * 0.05)), 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    if (t.food >= 0) this.sprites.draw(ctx, FOODS[t.food]!, 'plain', x, y - r * 0.04, r * 0.78);
+    else this.toy(ctx, t.shape, pal.hues[t.hue]!, r < 9 ? -1 : t.hue, x, y, r);
+    if (shine) {
+      // a golden star on it, and glints
+      const sx = x + r * 0.74;
+      const sy = y - r * 0.72;
+      ctx.fillStyle = pal.gold.edge;
+      ctx.beginPath(); starPath(ctx, sx, sy + r * 0.06, r * 0.4); ctx.fill();
+      ctx.fillStyle = pal.gold.face;
+      ctx.beginPath(); starPath(ctx, sx, sy, r * 0.4); ctx.fill();
+      drawGlints(ctx, x - r * 0.2, y + r * 0.1, r, now, t.id, still, pal.fruit.glint);
+    }
+  }
+
+  /* ---------------- the containers ---------------- */
+
+  /** A piled thing's size in container `i`. */
+  private mini(s: GameState, i: number, t: Thing): number {
+    return this.binW * this.binScale(s.bins[i]) * 0.13 * (s.sized ? SIZE[t.size]! + 0.1 : 1);
+  }
+
+  private pile(ctx: CanvasRenderingContext2D, s: GameState, i: number, cx: number, base: number, now: number): void {
+    const pile = s.bins[i]!.pile;
+    for (let k = 0; k < pile.length && k < HEAP.length; k++) {
+      const t = pile[k]!;
+      const m = this.moveOf(t.id);
+      if (m && m.kind === IN) continue;
+      this.heap(s, i, k);
+      this.thing(ctx, t, this.px - this.binCx(i) + cx, this.py - this.binBase + base, this.mini(s, i, t), now, true);
+    }
+  }
+
+  /**
+   * A container with its sign: a glass jar (what is in it shows through), a wicker basket, a painted crate or a golden
+   * pot (what is in them heaps over the rim). The "not ours" basket is a grey one with a handle, whatever the look.
+   */
+  private bin(ctx: CanvasRenderingContext2D, s: GameState, i: number, sunk: number, open: number, hint: boolean, now: number): void {
+    const { pal } = this;
+    const b = s.bins[i]!;
+    const sc = this.binScale(b);
+    const bw = this.binW * sc;
+    const bh = this.binH * sc;
+    const cx = this.binCx(i);
+    const lit = s.held >= 0 && s.over === i;
+    const base = this.binBase + sunk * (this.surface.bottom - this.binBase + this.binH * 1.2) - (lit && !this.reducedMotion ? 4 : 0);
+    const since = (now - this.hopAt[i]!) / 240;
+    const squash = this.reducedMotion || since >= 1 || since < 0 ? 0 : Math.sin(since * Math.PI) * 0.07;
+    const look = b.rule.other ? 'odd' : this.look;
+    const lip = Math.max(2, bh * 0.035);
+    const rimH = bh * 0.1;
+    const rimTop = -bh * 0.88;
+    const bodyTop = rimTop + rimH * 0.55;
+    const bodyH = -lip - bodyTop;
+
+    ctx.save();
+    ctx.translate(cx, base);
+    if (squash) ctx.scale(1 + squash * 0.6, 1 - squash);
+    // it lights up under the thing in hand; the right one glows softly once a thing has gone wrong twice
+    if (lit || hint) {
+      ctx.globalAlpha = lit ? 0.6 : 0.3 + (this.reducedMotion ? 0.15 : 0.2 * (0.5 + 0.5 * Math.sin(now / 220)));
+      ctx.fillStyle = pal.glow;
+      ctx.beginPath(); ctx.roundRect(-bw / 2 - 5, -bh - 5, bw + 10, bh + 10 + lip, bw * 0.2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    groundShadow(ctx, 0, 0, bw * 0.52, bh * 0.05, pal.shadow);
+
+    if (look === 'jars') {
+      // its far side, what is in it, then the glass over that
+      ctx.fillStyle = pal.glassEdge;
+      ctx.beginPath(); ctx.roundRect(-bw * 0.46, bodyTop + lip, bw * 0.92, bodyH, bw * 0.2); ctx.fill();
+      ctx.fillStyle = pal.glassBack;
+      ctx.beginPath(); ctx.roundRect(-bw * 0.46, bodyTop, bw * 0.92, bodyH, bw * 0.2); ctx.fill();
+      this.pile(ctx, s, i, 0, 0, now);
+      ctx.fillStyle = pal.glass;
+      ctx.beginPath(); ctx.roundRect(-bw * 0.46, bodyTop, bw * 0.92, bodyH, bw * 0.2); ctx.fill();
+      slab(ctx, -bw * 0.4, rimTop, bw * 0.8, rimH, rimH / 2, pal.lid.face, pal.lid.edge, lip);
+      ctx.fillStyle = pal.glassShine;
+      ctx.beginPath(); ctx.roundRect(-bw * 0.37, bodyTop + bodyH * 0.1, Math.max(2, bw * 0.05), bodyH * 0.3, bw * 0.03); ctx.fill();
+    } else {
+      const tone = look === 'odd' ? pal.odd : look === 'baskets' ? pal.wicker : look === 'crates' ? pal.crates[i % pal.crates.length]! : pal.pot;
+      if (look === 'odd') {
+        ctx.strokeStyle = tone.edge;
+        ctx.lineWidth = Math.max(3, bw * 0.06);
+        ctx.beginPath(); ctx.ellipse(0, rimTop, bw * 0.36, bh * 0.2, 0, Math.PI, 0); ctx.stroke();
+      } else if (look === 'pots') {
+        ctx.fillStyle = tone.edge;
+        ctx.beginPath(); ctx.arc(-bw * 0.47, bodyTop + bodyH * 0.3, bw * 0.09, 0, TAU); ctx.arc(bw * 0.47, bodyTop + bodyH * 0.3, bw * 0.09, 0, TAU); ctx.fill();
+      }
+      // its inside, then what has been put in, then its front
+      ctx.fillStyle = pal.inside;
+      ctx.beginPath(); ctx.roundRect(-bw * 0.42, rimTop - rimH * 0.2, bw * 0.84, rimH * 1.2, rimH * 0.5); ctx.fill();
+      this.pile(ctx, s, i, 0, 0, now);
+      if (look === 'crates') {
+        slab(ctx, -bw * 0.46, bodyTop, bw * 0.92, bodyH, bw * 0.06, tone.face, tone.edge, lip);
+        ctx.fillStyle = tone.edge;
+        ctx.fillRect(-bw * 0.46, bodyTop + bodyH * 0.24, bw * 0.92, 2);
+        ctx.fillRect(-bw * 0.46, bodyTop + bodyH * 0.8, bw * 0.92, 2);
+        slab(ctx, -bw * 0.5, rimTop, bw, rimH, bw * 0.04, tone.light, tone.edge, lip);
+      } else if (look === 'pots') {
+        slab(ctx, -bw * 0.47, bodyTop, bw * 0.94, bodyH, bw * 0.34, tone.face, tone.edge, lip);
+        slab(ctx, -bw * 0.42, rimTop, bw * 0.84, rimH, rimH / 2, tone.light, tone.edge, lip);
+        ctx.fillStyle = tone.light;
+        ctx.beginPath(); ctx.roundRect(-bw * 0.36, bodyTop + bodyH * 0.14, Math.max(2, bw * 0.05), bodyH * 0.26, bw * 0.03); ctx.fill();
+      } else {
+        // wicker: wider at the rim than at the foot, with two bands woven round it
+        for (let pass = 0; pass < 2; pass++) {
+          const dy = pass ? 0 : lip;
+          ctx.fillStyle = pass ? tone.face : tone.edge;
+          ctx.beginPath();
+          ctx.moveTo(-bw * 0.47, bodyTop + dy); ctx.lineTo(bw * 0.47, bodyTop + dy);
+          ctx.arcTo(bw * 0.4, bodyTop + bodyH + dy, 0, bodyTop + bodyH + dy, bw * 0.12);
+          ctx.arcTo(-bw * 0.4, bodyTop + bodyH + dy, -bw * 0.47, bodyTop + dy, bw * 0.12);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = tone.edge;
+        ctx.fillRect(-bw * 0.455, bodyTop + bodyH * 0.2, bw * 0.91, 2);
+        ctx.fillRect(-bw * 0.42, bodyTop + bodyH * 0.84, bw * 0.84, 2);
+        slab(ctx, -bw * 0.5, rimTop, bw, rimH, rimH / 2, tone.light, tone.edge, lip);
+      }
+    }
+
+    // the label, which turns over when the rule changes
+    const lw = bw * 0.78;
+    const lh = bh * 0.5;
+    const ly = -bh * 0.32;
+    if (open > 0.02) {
+      ctx.translate(0, ly);
+      ctx.scale(open, 1);
+      slab(ctx, -lw / 2, -lh / 2, lw, lh, Math.min(lw, lh) * 0.18, pal.label, pal.labelEdge, Math.max(1.5, lip * 0.7));
+      this.sign(ctx, s, b, lw, lh);
+    }
+    ctx.restore();
+  }
+
+  /**
+   * A sign, about the origin: what the container asks for, as a picture. A colour is a card of paint in that colour
+   * (with its pattern); a shape is the shape in grey; a size is the round's thing at that size; a kind is the food
+   * itself; two at once are one thing that is both. A sign that counts has a dot for each thing it wants, filled as
+   * they come; the "not ours" basket has a dotted ring with a cross.
+   */
+  private sign(ctx: CanvasRenderingContext2D, s: GameState, b: Bin, lw: number, lh: number): void {
+    const { pal } = this;
+    const r = b.rule;
+    const m = Math.min(lw, lh);
+    if (r.other) {
+      ctx.strokeStyle = pal.grey.face;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(2, m * 0.07);
+      this.dash[0] = 0.1; this.dash[1] = m * 0.15;
+      ctx.lineDashOffset = 0;
+      ctx.setLineDash(this.dash);
+      ctx.beginPath(); ctx.arc(0, 0, m * 0.34, 0, TAU); ctx.stroke();
+      ctx.setLineDash(this.solid);
+      ctx.beginPath();
+      ctx.moveTo(-m * 0.13, -m * 0.13); ctx.lineTo(m * 0.13, m * 0.13);
+      ctx.moveTo(m * 0.13, -m * 0.13); ctx.lineTo(-m * 0.13, m * 0.13);
+      ctx.stroke();
+      return;
+    }
+    let cy = 0;
+    let room = lh;
+    if (r.count > 0) {
+      const alone = onlyCount(r);
+      const d = Math.min((lw * 0.84) / (r.count * 2.5), lh * (alone ? 0.2 : 0.1));
+      const y = alone ? 0 : lh * 0.33;
+      for (let k = 0; k < r.count; k++) {
+        ctx.fillStyle = k < b.pile.length ? pal.dotOn : pal.dotOff;
+        ctx.beginPath(); ctx.arc((k - (r.count - 1) / 2) * d * 2.5, y, d, 0, TAU); ctx.fill();
+      }
+      if (alone) return;
+      cy = -lh * 0.13;
+      room = lh * 0.7;
+    }
+    const pr = Math.min(lw * 0.3, room * 0.37) * (r.size >= 0 ? SIGN_SIZE[r.size]! : 0.94);
+    const food = r.food >= 0 ? r.food : r.hue < 0 && r.shape < 0 ? s.base.food : -1;
+    if (food >= 0) { this.sprites.draw(ctx, FOODS[food]!, 'plain', 0, cy, pr * 0.8); return; }
+    const shape = r.shape >= 0 ? r.shape : r.size < 0 ? CARD : Math.max(0, s.base.shape);
+    this.toy(ctx, shape, r.hue >= 0 ? pal.hues[r.hue]! : pal.grey, r.hue, 0, cy, shape === CARD ? pr * 0.8 : pr);
+  }
+}

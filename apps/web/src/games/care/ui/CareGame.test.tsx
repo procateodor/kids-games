@@ -49,7 +49,7 @@ describe('CareGame', () => {
     expect(screen.getByRole('dialog', { name: 'The Big Evening' })).toBeInTheDocument();
     expect(screen.getByText('Look after 4 friends: 27 spots in all.')).toBeInTheDocument();
     expect(screen.getByText('After the bath, give what they wish for: the little cloud shows it.')).toBeInTheDocument();
-    expect(screen.getByText(/^The sun sets in \d+ seconds\. Nothing is lost/)).toBeInTheDocument();
+    expect(screen.getByText(/^The sun sets in \d+ seconds\. After sunset the bath simply goes on\.$/)).toBeInTheDocument();
     expect(screen.getByText('Finish before the sun sets')).toBeInTheDocument();
     expect(screen.getByText('2 wrong picks at most')).toBeInTheDocument();
     expect(screen.queryByText(/^Score \d+ points$/)).not.toBeInTheDocument();
@@ -78,6 +78,108 @@ describe('CareGame', () => {
   });
 });
 
+/** The 3-2-1: each number is a timer of its own, set once the last has shown. */
+const countDown = () => { for (let i = 0; i < 8; i++) act(() => { vi.advanceTimersByTime(400); }); };
+const boardLabel = () => screen.getByRole('img', { name: /^(Baia|Bath Time)/ }).getAttribute('aria-label') ?? '';
+
+describe('a bath played through', () => {
+  test('with the bot at the tub a level is washed, fed and won, and the result says so', () => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    render(<CareGame mode="adventure" levelId="u1-7" locale="en" onExit={() => {}} onFinish={onFinish} onNext={() => {}} autopilot seed={5} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    for (let i = 0; i < 120 && !onFinish.mock.calls.length; i++) act(() => { vi.advanceTimersByTime(250); });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ mode: 'adventure', levelId: 'u1-7', won: true, stars: 3, foodEaten: 1, xp: 25 });
+    act(() => { vi.advanceTimersByTime(2500); });
+    expect(screen.getByText('Level complete!')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next level' })).toBeInTheDocument();
+    expect(boardLabel()).toMatch(/ is clean and full\. Score \d+\.$/);
+    vi.useRealTimers();
+  });
+
+  test('the keys alone do a whole bath: digits take the tool, Space kept down works from spot to spot, the arrows and Enter serve supper', () => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    render(<CareGame mode="adventure" levelId="u2-1" locale="ro" onExit={() => {}} onFinish={onFinish} seed={8} />);
+    expect(boardLabel()).toMatch(/Au rămas 4 pete\. În mână: buretele\. Scor 0\.$/);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    // the friend comes in; its arrival is said, and a line is said at most every few seconds
+    act(() => { vi.advanceTimersByTime(4000); });
+    const hold = (ms: number) => {
+      fireEvent.keyDown(window, { key: ' ' });
+      for (let t = 0; t < ms; t += 250) act(() => { vi.advanceTimersByTime(250); });
+      fireEvent.keyUp(window, { key: ' ' });
+      act(() => { vi.advanceTimersByTime(1200); });
+    };
+    // a tool that fits nothing, tried on the friend: said, and nothing lost
+    fireEvent.keyDown(window, { key: '3' });
+    act(() => { vi.advanceTimersByTime(4000); });
+    expect(screen.getByText('Ai luat prosopul.')).toBeInTheDocument();
+    expect(boardLabel()).toMatch(/Au rămas 4 pete\. În mână: prosopul\. Scor 0\.$/);
+    fireEvent.keyDown(window, { key: 'Enter' });
+    fireEvent.keyUp(window, { key: 'Enter' });
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(screen.getByText('Nu cu asta. Aici e nevoie de: buretele.')).toBeInTheDocument();
+    expect(boardLabel()).toMatch(/Au rămas 4 pete\. În mână: prosopul\. Scor 0\.$/);
+    // the sponge, the water, the towel
+    fireEvent.keyDown(window, { key: '1' });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    hold(7000);
+    expect(boardLabel()).toMatch(/În mână: buretele\. Scor [1-9]\d*\.$/);
+    fireEvent.keyDown(window, { key: '2' });
+    hold(7000);
+    fireEvent.keyDown(window, { key: '3' });
+    hold(7000);
+    expect(boardLabel()).toMatch(/ e curată? și vrea (un|o) /);
+    // supper: one of the two treats is the one asked for
+    fireEvent.keyDown(window, { key: 'Enter' });
+    act(() => { vi.advanceTimersByTime(1500); });
+    if (!/sătulă?\./.test(boardLabel())) {
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      fireEvent.keyDown(window, { key: 'Enter' });
+    }
+    for (let i = 0; i < 40 && !onFinish.mock.calls.length; i++) act(() => { vi.advanceTimersByTime(250); });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    const outcome = onFinish.mock.calls[0]![0];
+    expect(outcome).toMatchObject({ mode: 'adventure', levelId: 'u2-1', won: true, foodEaten: 1 });
+    // one wrong tool, and perhaps one wrong treat: two stars at least, and never a lost level
+    expect(outcome.stars).toBeGreaterThanOrEqual(2);
+    vi.useRealTimers();
+  });
+
+  test('a gamepad is read, and a finger on a board with no picture does no harm', () => {
+    vi.useFakeTimers();
+    const pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
+    const press = (i: number, on: boolean) => { pad.buttons[i] = { pressed: on, value: on ? 1 : 0 }; };
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] });
+    const onFinish = vi.fn();
+    render(<CareGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={onFinish} seed={2} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    act(() => { vi.advanceTimersByTime(1200); });
+    // B goes round the tray (one tool here), the cross moves the ring, A kept down washes
+    press(1, true); act(() => { vi.advanceTimersByTime(100); }); press(1, false);
+    press(15, true); act(() => { vi.advanceTimersByTime(100); }); press(15, false);
+    press(0, true);
+    for (let i = 0; i < 60 && !onFinish.mock.calls.length; i++) act(() => { vi.advanceTimersByTime(250); });
+    press(0, false);
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: true, stars: 3, levelId: 'u1-1' });
+    // jsdom draws nothing, so there is nothing under a finger: the presses are let be
+    const board = screen.getByRole('img', { name: /^Bath Time/ }).parentElement!;
+    for (const el of [board, ...Array.from(board.querySelectorAll('div'))]) {
+      fireEvent.pointerDown(el, { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 300 });
+      fireEvent.pointerMove(el, { pointerId: 1, pointerType: 'touch', clientX: 120, clientY: 310 });
+      fireEvent.pointerUp(el, { pointerId: 1, pointerType: 'touch', clientX: 120, clientY: 310 });
+    }
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: undefined });
+    vi.useRealTimers();
+  });
+});
+
 describe('Bath Time’s words', () => {
   test('count in both languages, and name every tool, friend and treat', () => {
     const { ro, en } = STRINGS;
@@ -96,7 +198,9 @@ describe('Bath Time’s words', () => {
     expect(en.asksNext('acorn')).toBe('Thank you! Now an acorn.');
     expect(ro.refuses('apple')).toBe('Nu asta. Vrea un măr.');
     expect(en.friendDone('mimi', false)).toBe('Mimi is clean and full. The next friend is coming.');
-    expect(ro.friendDone('ilinca', true)).toBe('Ilinca e curat și sătul.');
+    expect(ro.friendDone('ilinca', true)).toBe('Ilinca e curată și sătulă.');
+    expect(ro.friendDone('martinel', false)).toBe('Martinel e curat și sătul. Vine următorul prieten.');
+    expect(ro.asks('mimi', 'apple')).toBe('Mimi e curată și îi e foame: vrea un măr.');
     expect(ro.needs('shower')).toBe('Nu cu asta. Aici e nevoie de: stropitoarea.');
     expect(en.isFor('towel')).toBe('The towel is for drops.');
     expect(ro.took('brush')).toBe('Ai luat peria.');

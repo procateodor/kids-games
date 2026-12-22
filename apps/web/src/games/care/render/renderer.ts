@@ -6,7 +6,7 @@ import type { StageRenderer } from '../../kit/session';
 import { ARRIVE_STEPS, GLAD_STEPS, STEP_MS, hintFood, hintTool, needOf, spotDone, spotOpen, trayTools } from '../engine/game';
 import { STAGE, type Food, type GameEvent, type GameState, type Spot, type Tool } from '../engine/types';
 import type { LookId } from '../looks';
-import type { Palette, Place } from './palette';
+import type { Palette, Place, Tone } from './palette';
 
 /** What lies under a point of the board: a tool or a treat on the tray, the tray's own wood, or the wash place. */
 export interface Hit { kind: 'tool' | 'food' | 'tray' | 'board'; i: number; x: number; y: number }
@@ -337,13 +337,14 @@ export class CareRenderer implements StageRenderer<Palette> {
   /** A window to the meadow, left of the friend: as wide as the room there allows. */
   private window(ctx: CanvasRenderingContext2D): void {
     const { pal, unit: u, cx, cy } = this;
-    const room = cx - 1.05 * u - 10;
-    const w = Math.min(1.5 * u, room);
+    const f = Math.max(3, u * 0.07);
+    // between the screen's edge and the friend, its frame whole
+    const edge = this.surface.left + f + 8;
+    const w = Math.min(1.5 * u, cx - 1.05 * u - 10 - edge);
     if (w < 40) return;
     const h = w * 0.82;
-    const x = Math.max(8, cx - 2.5 * u - w / 2);
+    const x = Math.max(edge, cx - 2.5 * u - w / 2);
     const y = cy - 1.95 * u;
-    const f = Math.max(3, u * 0.07);
     slab(ctx, x - f, y - f, w + f * 2, h + f * 2, f * 1.6, pal.wood.face, pal.wood.edge, f * 0.8);
     ctx.save();
     ctx.beginPath(); ctx.roundRect(x, y, w, h, f); ctx.clip();
@@ -362,13 +363,16 @@ export class CareRenderer implements StageRenderer<Palette> {
     ctx.fillRect(x, y + h / 2 - f / 2, w, f);
   }
 
-  /** A shelf on the wall right of the friend, with the soap, a bottle and the duck. */
+  /** A shelf on the wall right of the friend, with the soap, a bottle and the duck: whole, or not there at all. */
   private shelf(ctx: CanvasRenderingContext2D): void {
-    const { surface: sf, pal, unit: u, cx, cy } = this;
-    const x = cx + 1.42 * u;
-    const y = cy - 0.1 * u;
-    const w = Math.min(1.9 * u, sf.right - x + 12);
-    if (w < 24) return;
+    const { pal, cx, cy } = this;
+    const x = cx + 1.42 * this.unit;
+    // the room right of the friend, short of the tray: a smaller shelf where there is less, none where it would be cut
+    const k = Math.min(1, ((this.row ? this.surface.right : this.aw) - 10 - x) / (1.9 * this.unit));
+    if (k < 0.55) return;
+    const u = this.unit * k;
+    const y = cy - 0.1 * this.unit;
+    const w = 1.9 * u;
     const lip = Math.max(2, u * 0.05);
     // the soap
     slab(ctx, x + u * 0.12, y - u * 0.2, u * 0.4, u * 0.2, u * 0.07, pal.soap.face, pal.soap.edge, 0);
@@ -634,14 +638,8 @@ export class CareRenderer implements StageRenderer<Palette> {
       ctx.lineWidth = Math.max(2, r * 0.17);
       ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(-r * 0.95, r * 0.1); ctx.lineTo(r * 0.95, -r * 0.05); ctx.moveTo(r * 0.1, 0); ctx.lineTo(r * 0.5, r * 0.5); ctx.stroke();
-      const leaf = (lx: number, ly: number, a: number, t: typeof pal.leaf) => {
-        ctx.fillStyle = t.edge;
-        ctx.beginPath(); ctx.ellipse(lx, ly + lip, r * 0.5, r * 0.26, a, 0, TAU); ctx.fill();
-        ctx.fillStyle = t.face;
-        ctx.beginPath(); ctx.ellipse(lx, ly, r * 0.5, r * 0.26, a, 0, TAU); ctx.fill();
-      };
-      leaf(-r * 0.4, -r * 0.28, 0.6, pal.leaf);
-      leaf(r * 0.45, -r * 0.36, -0.5, i % 2 ? pal.leafDry : pal.leaf);
+      this.leaf(ctx, -r * 0.4, -r * 0.28, 0.6, r, lip, pal.leaf);
+      this.leaf(ctx, r * 0.45, -r * 0.36, -0.5, r, lip, i % 2 ? pal.leafDry : pal.leaf);
       ctx.restore();
       ctx.globalAlpha = a0;
       return;
@@ -680,6 +678,14 @@ export class CareRenderer implements StageRenderer<Palette> {
       }
     } else if (sp.stage === STAGE.foam) this.foam(ctx, x, y, r, i, lip, now, 1 - sp.work * 0.55);
     else this.beads(ctx, x, y, r, i, lip, 1 - sp.work * 0.7);
+  }
+
+  /** One leaf of a twig: its darker edge under it. */
+  private leaf(ctx: CanvasRenderingContext2D, x: number, y: number, turn: number, r: number, lip: number, t: Tone): void {
+    ctx.fillStyle = t.edge;
+    ctx.beginPath(); ctx.ellipse(x, y + lip, r * 0.5, r * 0.26, turn, 0, TAU); ctx.fill();
+    ctx.fillStyle = t.face;
+    ctx.beginPath(); ctx.ellipse(x, y, r * 0.5, r * 0.26, turn, 0, TAU); ctx.fill();
   }
 
   /** Foam: white lumps that breathe, each a little out of step. */
@@ -858,7 +864,7 @@ export class CareRenderer implements StageRenderer<Palette> {
     if (x > this.aw + u * 0.2 && !this.row) return;
     const r = u * 0.36;
     const down = s.input.down;
-    const lift = this.touch ? u * 0.42 : 0;
+    const lift = this.touch ? u * 0.3 : 0;
     const can = s.tool === 'shower';
     const tx = x + (can ? r * 1.1 : 0);
     const ty = y - lift - (can ? r * 1.5 : 0);

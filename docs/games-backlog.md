@@ -118,7 +118,7 @@ are those games.
 | Livada (The Orchard) | `games/match` | Puzzle, match three | 24 crates | 3 difficulties, a basket of moves | Done | Done | Yes (cells about 52 px upright; 39–44 px sideways) | Yes | Yes | Steps only while pieces move; cached sprites | 84 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Turnul (The Tower) | `games/stack` | Arcade, one button | 24 towers | 3 difficulties, landings every 10 floors | Done | Done | Yes | Yes | Yes | Fixed step, pooled offcuts | 74 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Bulele (Bubbles) | `games/bubbles` | Puzzle, aiming | 24 ponds | 3 difficulties | Done | Done | Yes upright; bubbles 22 px sideways | Yes | Yes | Path traced once per aim; pooled sparks | 101 tests; builder's and lead's browser checks pass; games' end-to-end run passes | Testing |
-| Baia (Bath Time) | `games/care` | Care, ages 3–6 | 64 levels planned | None (levels only) | Started | Not started | — | — | — | — | — | In Development (paused) |
+| Baia (Bath Time) | `games/care` | Care, ages 3–6 | 64 baths in 8 units | None (levels only, D-193) | Done | Done | Yes (tray keys about 87 px) | Yes | Yes | Draws on change and while rubbing | 68 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 levels planned | None (levels only) | Started | Not started | — | — | — | — | — | In Development (paused) |
 | Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds planned | None (levels only) | — | — | — | — | — | — | — | Planned |
 | Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
@@ -250,4 +250,20 @@ stay as they are.
 - **QA**: 101 tests (engine lines about 99% covered); keys and pointer driven through the screen in jsdom. Real
   touch input in a browser was not driven by a script (the autopilot was).
 - **Known issues**: the dotted line hides while a shot flies. One more chance pops stones too.
+
+## Baia (Bath Time) — D-191
+
+- **Category**: care, ages 3–6. **Folder**: `apps/web/src/games/care`. **Id**: `baia`.
+- **References**: the care-for-a-friend form from games for the youngest; the form only.
+- **Core mechanics**: four tools in order (sponge, watering can, towel, brush), spots that turn from mud to foam to
+  drops to clean, a treat to pick at the end, soap bubbles, dried mud, hidden spots, a puddle party.
+- **Learning path**: 64 baths in 8 units; units 5–8 are grown from a few numbers per unit. Gentle: no bath can be
+  lost. The bot three-stars all 64; a small-hands player finishes all 64.
+- **Infinite mode**: none, by design (D-193): one long path instead.
+- **Controls**: tap a tool and rub or tap the spots, or drag the tool from the tray; keys 1–4, arrows, Space; a
+  controller.
+- **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium at the three sizes.
+- **QA**: 68 tests (engine lines 100% covered); real touch, mouse and keyboard driven to a result by the builder.
+- **Known issues**: on a 320 px wide phone the tray keys are about 68 px. On a phone held sideways the combo chip
+  is squeezed by the callout. Dark theme not looked at.
 

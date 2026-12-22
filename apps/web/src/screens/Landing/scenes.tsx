@@ -449,6 +449,39 @@ const SCENES: Record<string, ReactNode> = {
       <rect x="210" y="94" width="80" height="8" rx="4" className="fill-fur-500 dark:fill-night-400" />
     </>
   ),
+  // The Pantry (D-192): on the left a shelf with a ball and a block over a glass jar whose label asks for red;
+  // on the right a star and a ball over a wicker basket whose label asks for stars
+  camara: (
+    <>
+      <Dots className="fill-orange-300/40 dark:fill-night-600" />
+      <rect x="6" y="60" width="96" height="8" rx="4" className="fill-bronze-600" />
+      <circle cx="30" cy="44" r="14" className="fill-red-700" />
+      <circle cx="30" cy="41" r="14" className="fill-red-500" />
+      <rect x="58" y="20" width="30" height="34" rx="6" className="fill-blue-700" />
+      <rect x="58" y="16" width="30" height="34" rx="6" className="fill-blue-500" />
+      <g className="fill-blue-300 dark:fill-night-400">
+        <rect x="63" y="24" width="20" height="4" rx="2" />
+        <rect x="63" y="32" width="20" height="4" rx="2" />
+        <rect x="63" y="40" width="20" height="4" rx="2" />
+      </g>
+      <rect x="20" y="98" width="68" height="66" rx="18" className="fill-blue-500" />
+      <rect x="20" y="94" width="68" height="66" rx="18" className="fill-blue-300 dark:fill-night-400" />
+      <rect x="26" y="84" width="56" height="14" rx="7" className="fill-red-700" />
+      <rect x="26" y="80" width="56" height="14" rx="7" className="fill-red-500" />
+      <rect x="33" y="108" width="42" height="36" rx="8" className="fill-white dark:fill-night-100" />
+      <circle cx="54" cy="126" r="11" className="fill-red-500" />
+      <rect x="198" y="60" width="96" height="8" rx="4" className="fill-bronze-600" />
+      <path d="M226 14 l7.6 15.6 17.2 2.4 -12.4 12 3 17 -15.4 -8.2 -15.4 8.2 3 -17 -12.4 -12 17.2 -2.4Z" className="fill-gold-600" transform="translate(0 -1)" />
+      <path d="M226 10 l7.6 15.6 17.2 2.4 -12.4 12 3 17 -15.4 -8.2 -15.4 8.2 3 -17 -12.4 -12 17.2 -2.4Z" className="fill-gold-500" transform="translate(0 -3)" />
+      <circle cx="272" cy="46" r="12" className="fill-green-700" />
+      <circle cx="272" cy="43" r="12" className="fill-green-500" />
+      <path d="M206 100 H286 L278 158 a8 8 0 0 1 -8 6 H222 a8 8 0 0 1 -8 -6Z" className="fill-bronze-600" />
+      <path d="M206 96 H286 L278 154 a8 8 0 0 1 -8 6 H222 a8 8 0 0 1 -8 -6Z" className="fill-bronze-500" />
+      <rect x="200" y="86" width="92" height="14" rx="7" className="fill-bronze-600" />
+      <rect x="225" y="110" width="42" height="36" rx="8" className="fill-white dark:fill-night-100" />
+      <path d="M246 115 l3.9 8 8.8 1.2 -6.4 6.2 1.6 8.8 -7.9 -4.2 -7.9 4.2 1.6 -8.8 -6.4 -6.2 8.8 -1.2Z" className="fill-gold-500" />
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

@@ -32,7 +32,7 @@ export interface GamesStrings {
   /** The hub's orders (D-168): the menu's key, its heading, and each order's name, short name and a line about it. */
   sort: { label: string; menu: string; names: Record<GameSort, string>; short: Record<GameSort, string>; about: Record<GameSort, string> };
   /** A game's own page: the way back and its progress. */
-  game: { back: string; lead: string; progress: string; levels: string; stars: string; best: string; guide: string; guideLevels: string; top: string };
+  game: { back: string; lead: string; /** For a game made of levels only (D-193). */ leadLevels: string; progress: string; levels: string; stars: string; best: string; guide: string; guideLevels: string; top: string };
   /** The dialog a claimed chest opens. */
   chest: { title: string; got: (gems: number) => string; gems: string; continue: string; close: string };
   stats: { streak: string; gems: string; hearts: string; xp: string };
@@ -105,7 +105,7 @@ const ro: GamesStrings = {
       newest: 'Jocurile venite de curând',
     },
   },
-  game: { back: 'Toate jocurile', lead: 'Urcă pe potecă nivel cu nivel sau joacă fără sfârșit și bate-ți recordul.', progress: 'Progresul tău', levels: 'Niveluri', stars: 'Stele', best: 'Record', guide: 'Ghid', guideLevels: 'Nivelurile unității', top: 'Înapoi sus' },
+  game: { back: 'Toate jocurile', lead: 'Urcă pe potecă nivel cu nivel sau joacă fără sfârșit și bate-ți recordul.', leadLevels: 'Urcă pe potecă nivel cu nivel și adună toate stelele.', progress: 'Progresul tău', levels: 'Niveluri', stars: 'Stele', best: 'Record', guide: 'Ghid', guideLevels: 'Nivelurile unității', top: 'Înapoi sus' },
   chest: { title: 'Cufărul s-a deschis!', got: (n) => `Ai primit ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`, gems: 'pietre prețioase', continue: 'Continuă', close: 'Închide' },
   stats: { streak: 'zile la rând', gems: 'pietre prețioase', hearts: 'inimi', xp: 'puncte XP azi' },
   unit: (n) => `Unitatea ${n}`,
@@ -234,7 +234,7 @@ const en: GamesStrings = {
       newest: 'The games added most recently',
     },
   },
-  game: { back: 'All games', lead: 'Climb the path level by level, or play Endless and beat your best.', progress: 'Your progress', levels: 'Levels', stars: 'Stars', best: 'Best', guide: 'Guide', guideLevels: "The unit's levels", top: 'Back to top' },
+  game: { back: 'All games', lead: 'Climb the path level by level, or play Endless and beat your best.', leadLevels: 'Climb the path level by level and gather every star.', progress: 'Your progress', levels: 'Levels', stars: 'Stars', best: 'Best', guide: 'Guide', guideLevels: "The unit's levels", top: 'Back to top' },
   chest: { title: 'The chest is open!', got: (n) => `You got ${n} ${n === 1 ? 'gem' : 'gems'}.`, gems: 'gems', continue: 'Continue', close: 'Close' },
   stats: { streak: 'day streak', gems: 'gems', hearts: 'hearts', xp: 'XP today' },
   unit: (n) => `Unit ${n}`,

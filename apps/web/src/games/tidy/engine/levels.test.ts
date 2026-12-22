@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TIDY_LEVEL_COUNT } from '../count';
 import { botMove } from './bot';
 import { cleanScore, configFromLevel, levelThings, parScore } from './config';
@@ -6,6 +6,9 @@ import { accepts, createGame, matches, rightBin, tick } from './game';
 import { LEVELS, PLANS, UNITS, UNIT_COUNT, levelById } from './levels';
 import { adventureStars, outcomeOf } from './scoring';
 import type { Bin, GameState, LevelDef, Thing } from './types';
+
+// the bot plays all 64 levels here, some on several seeds: more than vitest's five seconds on a busy machine
+vi.setConfig({ testTimeout: 120_000 });
 
 /** The bot at the table, for at most twenty minutes; `seen` is told of every round as it is dealt. */
 function play(def: LevelDef, seed?: number, seen?: (s: GameState) => void): GameState {

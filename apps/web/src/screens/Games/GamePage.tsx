@@ -97,7 +97,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
       asideTop={module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} className="max-lg:hidden" />}>
       <header className="grid gap-2">
         <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{title}</h1>
-        <p className="max-w-prose text-body-lg text-muted-foreground">{s.game.lead}</p>
+        <p className="max-w-prose text-body-lg text-muted-foreground">{module.endless ? s.game.lead : s.game.leadLevels}</p>
       </header>
       <section aria-labelledby="progress-title" className="grid gap-3">
         <h2 id="progress-title" className="sr-only">{s.game.progress}</h2>

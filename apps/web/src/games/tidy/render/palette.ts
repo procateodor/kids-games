@@ -35,6 +35,8 @@ export interface Palette extends ThemePalette {
   dotOff: string;
   dotOn: string;
   glass: string;
+  /** The jar's far side, behind what is in it. */
+  glassBack: string;
   glassEdge: string;
   glassShine: string;
   lid: Tone;
@@ -90,7 +92,8 @@ export function readPalette(el: Element): Palette {
     signInk: rgb(mixRGB(hue.night[900], ink, 0.5)),
     dotOff: rgb(mixRGB(ink, WHITE, 0.72)),
     dotOn: rgb(hue.green[500]),
-    glass: rgb(dark ? mixRGB(hue.blue[300], card, 0.35) : mixRGB(hue.blue[300], WHITE, 0.45), 0.5),
+    glass: rgb(dark ? mixRGB(hue.blue[300], card, 0.35) : mixRGB(hue.blue[300], WHITE, 0.45), 0.34),
+    glassBack: rgb(dark ? mixRGB(hue.blue[300], card, 0.72) : mixRGB(hue.blue[300], WHITE, 0.78)),
     glassEdge: rgb(dark ? mixRGB(hue.blue[700], card, 0.3) : mixRGB(hue.blue[500], WHITE, 0.3)),
     glassShine: rgb(WHITE, dark ? 0.35 : 0.7),
     lid: tone(night(mixRGB(hue.red[500], WHITE, 0.15), 0.8), dark),

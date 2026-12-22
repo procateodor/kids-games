@@ -25,6 +25,7 @@ import { MATCH_LEVEL_COUNT } from './match/count';
 import { STACK_LEVEL_COUNT } from './stack/count';
 import { BUBBLES_LEVEL_COUNT } from './bubbles/count';
 import { CARE_LEVEL_COUNT } from './care/count';
+import { TIDY_LEVEL_COUNT } from './tidy/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -377,9 +378,25 @@ export const GAMES: readonly GameMeta[] = [
     keywords: ['baie', 'baia', 'bath', 'spala', 'spalat', 'wash', 'burete', 'sponge', 'spuma', 'foam', 'baloane', 'bubbles', 'sapun', 'soap', 'prosop', 'towel', 'perie', 'brush', 'noroi', 'mud', 'hrana', 'feed', 'ingrijire', 'care', 'animale', 'pets', 'cei mici', 'toddler', 'tup'],
     levelCount: CARE_LEVEL_COUNT,
     facets: { ages: ['3-6'], domains: ['nature'], modes: ['levels'] },
-    landing: { scene: 'baia', host: { who: 'tup', pose: 'cheer' }, tint: 'bg-blue-50 dark:bg-night-800' },
+    landing: { scene: 'baia', host: { who: 'tup', pose: 'wave' }, tint: 'bg-blue-50 dark:bg-night-800' },
     seoDescription: 'seo.careDescription',
     load: () => import('./care').then((m) => m.careModule),
+  },
+  {
+    // The Pantry (D-192): things go into the jar whose label shows the rule, by colour, size, shape or kind. Levels only, gentle (D-193)
+    id: 'camara',
+    slug: 'camara',
+    title: { ro: 'Cămara', en: 'The Pantry' },
+    tagline: {
+      ro: 'Ilinca face ordine în cămară înainte de iarnă. Pune fiecare lucru în borcanul cu eticheta potrivită: după culoare, mărime, formă sau fel.',
+      en: 'Ilinca tidies the pantry before winter. Put each thing in the jar with the right label: by colour, size, shape or kind.',
+    },
+    keywords: ['camara', 'pantry', 'ordine', 'tidy', 'sortare', 'sorteaza', 'sort', 'sorting', 'borcan', 'borcane', 'jar', 'jars', 'cos', 'basket', 'eticheta', 'label', 'culori', 'colours', 'colors', 'forme', 'shapes', 'marimi', 'sizes', 'potriveste', 'match', 'raft', 'shelf', 'logica', 'logic', 'cei mici', 'toddler', 'ilinca'],
+    levelCount: TIDY_LEVEL_COUNT,
+    facets: { ages: ['3-6'], domains: ['logic'], modes: ['levels'] },
+    landing: { scene: 'camara', host: { who: 'ilinca', pose: 'point' }, tint: 'bg-orange-50 dark:bg-night-800' },
+    seoDescription: 'seo.tidyDescription',
+    load: () => import('./tidy').then((m) => m.tidyModule),
   },
 ];
 

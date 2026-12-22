@@ -54,6 +54,10 @@ const shell = SHELL_STRINGS;
 const RO_TOOL: Record<Tool, string> = { sponge: 'buretele', shower: 'stropitoarea', towel: 'prosopul', brush: 'peria' };
 const EN_TOOL: Record<Tool, string> = { sponge: 'the sponge', shower: 'the watering can', towel: 'the towel', brush: 'the brush' };
 const WHO: Record<Who, string> = { tup: 'Țup', martinel: 'Martinel', oac: 'Oac', mimi: 'Mimi', ilinca: 'Ilinca' };
+/** Romanian adjectives agree with the friend: Mimi and Ilinca are girls. */
+const RO_SHE: Record<Who, boolean> = { tup: false, martinel: false, oac: false, mimi: true, ilinca: true };
+const roClean = (who: Who): string => (RO_SHE[who] ? 'curată' : 'curat');
+const roFull = (who: Who): string => (RO_SHE[who] ? 'sătulă' : 'sătul');
 const RO_FOOD: Record<Food, string> = { carrot: 'un morcov', apple: 'un măr', berry: 'o căpșună', acorn: 'o ghindă' };
 const EN_FOOD: Record<Food, string> = { carrot: 'a carrot', apple: 'an apple', berry: 'a strawberry', acorn: 'an acorn' };
 const RO_FOR: Record<Tool, string> = { sponge: 'Buretele e pentru noroi.', shower: 'Stropitoarea e pentru spumă.', towel: 'Prosopul e pentru picături.', brush: 'Peria e pentru frunze și crenguțe.' };
@@ -68,7 +72,7 @@ export const STRINGS: Record<Locale, CareStrings> = {
     goalFriends: (friends, spots) => `Ai grijă de ${roCount(friends, 'prieten', 'prieteni')}: ${roCount(spots, 'pată', 'pete')} cu totul.`,
     goalShort: { spots: 'Pete', friends: 'Prieteni' },
     treats: 'După baie, dă-i ce își dorește: îți arată în norișor.',
-    sun: (sec) => `Soarele apune în ${roCount(sec, 'secundă', 'secunde')}. Nu se pierde nimic: baia merge mai departe și după.`,
+    sun: (sec) => `Soarele apune în ${roCount(sec, 'secundă', 'secunde')}. După apus, baia merge mai departe.`,
     starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
     starSun: 'Termină înainte să apună soarele',
     starMisses: (n) => (n === 0 ? 'Nicio alegere greșită' : n === 1 ? 'Cel mult o alegere greșită' : `Cel mult ${n} alegeri greșite`),
@@ -84,10 +88,10 @@ export const STRINGS: Record<Locale, CareStrings> = {
     needs: (tool) => `Nu cu asta. Aici e nevoie de: ${RO_TOOL[tool]}.`,
     isFor: (tool) => RO_FOR[tool],
     revealed: (n) => (n === 1 ? 'Apa a scos la iveală încă o pată.' : `Apa a scos la iveală încă ${roCount(n, 'pată', 'pete')}.`),
-    asks: (who, food) => `${WHO[who]} e curat și îi e foame: vrea ${RO_FOOD[food]}.`,
+    asks: (who, food) => `${WHO[who]} e ${roClean(who)} și îi e foame: vrea ${RO_FOOD[food]}.`,
     asksNext: (food) => `Mulțumesc! Acum vrea ${RO_FOOD[food]}.`,
     refuses: (want) => `Nu asta. Vrea ${RO_FOOD[want]}.`,
-    friendDone: (who, last) => `${WHO[who]} e curat și sătul.${last ? '' : ' Vine următorul prieten.'}`,
+    friendDone: (who, last) => `${WHO[who]} e ${roClean(who)} și ${roFull(who)}.${last ? '' : ' Vine următorul prieten.'}`,
     golden: 'Balonul ascundea o piatră prețioasă! Puncte în plus.',
     sunset: 'Soarele a apus. Termină liniștit: nu se pierde nimic.',
     never: { title: 'Mai încearcă', hint: 'Burete, apă, prosop, apoi ceva bun.' },
@@ -96,7 +100,7 @@ export const STRINGS: Record<Locale, CareStrings> = {
     stats: { ...shell.ro.stats, combo: 'Combo' },
     boardLabel: ({ who, left, tool, wants, friend, friends, score, glad, paused }) =>
       `Baia${paused ? ', în pauză' : ''}. ${friends > 1 ? `Prietenul ${friend} din ${friends}: ` : ''}${WHO[who]}${
-        glad ? ' e curat și sătul.' : wants ? ` e curat și vrea ${RO_FOOD[wants]}.` : `. Au rămas ${roCount(left, 'pată', 'pete')}. În mână: ${RO_TOOL[tool]}.`
+        glad ? ` e ${roClean(who)} și ${roFull(who)}.` : wants ? ` e ${roClean(who)} și vrea ${RO_FOOD[wants]}.` : `. Au rămas ${roCount(left, 'pată', 'pete')}. În mână: ${RO_TOOL[tool]}.`
       } Scor ${score}.`,
   },
   en: {
@@ -106,7 +110,7 @@ export const STRINGS: Record<Locale, CareStrings> = {
     goalFriends: (friends, spots) => `Look after ${enCount(friends, 'friend', 'friends')}: ${enCount(spots, 'spot', 'spots')} in all.`,
     goalShort: { spots: 'Spots', friends: 'Friends' },
     treats: 'After the bath, give what they wish for: the little cloud shows it.',
-    sun: (sec) => `The sun sets in ${enCount(sec, 'second', 'seconds')}. Nothing is lost: the bath goes on after it too.`,
+    sun: (sec) => `The sun sets in ${enCount(sec, 'second', 'seconds')}. After sunset the bath simply goes on.`,
     starScore: (score) => `Score ${enCount(score, 'point', 'points')}`,
     starSun: 'Finish before the sun sets',
     starMisses: (n) => (n === 0 ? 'No wrong pick' : n === 1 ? 'One wrong pick at most' : `${n} wrong picks at most`),

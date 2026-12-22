@@ -133,8 +133,8 @@ function built(n: number, p: UnitPlan): LevelDef[] {
       if (!ideas.includes(idea)) ideas.push(idea);
     }
     const total = things * rounds.length;
-    // a name from what the level holds: its first ideas, and „and more” where there are many
-    const named = (loc: 'ro' | 'en', rest: string): string[] => [...ideas.slice(0, 3).map((d) => IDEA_WORDS[d][loc]), ...(ideas.length > 3 ? [rest] : [])];
+    // a name from what the level holds: its first two ideas, and „and more” where there are others (it is read on a phone)
+    const named = (loc: 'ro' | 'en', rest: string): string[] => [...ideas.slice(0, 2).map((d) => IDEA_WORDS[d][loc]), ...(ideas.length > 2 ? [rest] : [])];
     const onShelf = rounds.every((d) => d.shelf);
     return {
       id: `u${n}-${i + 1}`, unit: n, index: i + 1, ...(boss ? { boss: true } : {}),
