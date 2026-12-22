@@ -37,11 +37,17 @@ test('the hub shows Snake as a card that opens its page, with the progress and t
   await expect(page.getByRole('heading', { name: 'Jocuri', exact: true })).toBeVisible();
 });
 
+// How many games the hub lists, and how many of them are for ages 3–6 (none of those is a maths game): the two
+// numbers the filters' test reads. Counted as the hub words them (`roCount`: „20 de jocuri” from twenty on).
+const ALL_GAMES = 11;
+const YOUNG_GAMES = 8;
+const games = (n: number) => (n === 1 ? '1 joc' : n === 0 || (n % 100 >= 1 && n % 100 <= 19) ? `${n} jocuri` : `${n} de jocuri`);
+
 test('the filters narrow the games, live in the address, and an empty choice offers to clear them; favourites and the order', async ({ page }) => {
   await page.goto('/jocuri/');
   const list = page.getByRole('list', { name: 'Toate jocurile' });
   // one row (D-168): the favourites key, the order and „Filtre”; the drawer holds the ages, the progress, the domain and the way to play
-  await expect(page.getByText('10 jocuri', { exact: true })).toBeVisible();
+  await expect(page.getByText(games(ALL_GAMES), { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Filtre', exact: true }).click();
   const drawer = page.getByRole('dialog', { name: 'Filtre' });
   const ages = drawer.getByRole('group', { name: 'Vârstă' });
@@ -49,15 +55,15 @@ test('the filters narrow the games, live in the address, and an empty choice off
   await expect(page).toHaveURL(/varsta=3-6/);
   // the bear's game is for the older children: not among these; the drawer's key says how many games are left
   await expect(list.getByRole('heading', { name: 'Bolidul' })).toHaveCount(0);
-  await expect(drawer.getByRole('button', { name: 'Arată 7 jocuri' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: `Arată ${games(YOUNG_GAMES)}` })).toBeVisible();
   // several ages at once: both bands bring every game back
   await ages.getByRole('checkbox', { name: '7–10 ani' }).click();
   await expect(page).toHaveURL(/varsta=3-6(,|%2C)7-10/);
-  await expect(drawer.getByRole('button', { name: 'Arată 10 jocuri' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: `Arată ${games(ALL_GAMES)}` })).toBeVisible();
   await ages.getByRole('checkbox', { name: '7–10 ani' }).click();
   await drawer.getByRole('group', { name: 'Progres' }).getByRole('checkbox', { name: 'Neîncepute' }).click();
   await expect(page).toHaveURL(/stare=neinceput/);
-  await expect(drawer.getByRole('button', { name: 'Arată 7 jocuri' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: `Arată ${games(YOUNG_GAMES)}` })).toBeVisible();
   const domain = drawer.getByRole('group', { name: 'Domeniu' });
   await domain.getByRole('checkbox', { name: 'Matematică' }).click();
   await expect(page).toHaveURL(/domeniu=matematica/);
@@ -65,7 +71,7 @@ test('the filters narrow the games, live in the address, and an empty choice off
   // several of one group at once: maths or logic brings the games (all are logic games) back
   await domain.getByRole('checkbox', { name: 'Logică' }).click();
   await expect(page).toHaveURL(/domeniu=logica(,|%2C)matematica/);
-  await expect(drawer.getByRole('button', { name: 'Arată 7 jocuri' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: `Arată ${games(YOUNG_GAMES)}` })).toBeVisible();
   await domain.getByRole('checkbox', { name: 'Logică' }).click();
   await expect(drawer.getByRole('button', { name: 'Arată 0 jocuri' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
@@ -73,7 +79,7 @@ test('the filters narrow the games, live in the address, and an empty choice off
   await expect(drawer).toBeHidden();
   // the badge counts every filter on (the age, the progress, the domain); the row says how many games are left
   await expect(page.getByRole('button', { name: 'Filtre 3' })).toBeVisible();
-  await expect(page.getByText('0 din 10 jocuri')).toBeVisible();
+  await expect(page.getByText(`0 din ${games(ALL_GAMES)}`)).toBeVisible();
   await expect(list.getByRole('heading', { name: 'Încă nu avem un joc aici' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await list.getByRole('button', { name: 'Șterge filtrele' }).click();
@@ -82,7 +88,7 @@ test('the filters narrow the games, live in the address, and an empty choice off
   // „Șterge tot” in the drawer clears its filters too; a link from before D-168, with one age, still reads
   await page.goto('/jocuri/?varsta=3-6');
   await expect(list.getByRole('heading', { name: 'Bolidul' })).toHaveCount(0);
-  await expect(page.getByText('7 din 10 jocuri')).toBeVisible();
+  await expect(page.getByText(`${YOUNG_GAMES} din ${games(ALL_GAMES)}`)).toBeVisible();
   await page.getByRole('button', { name: 'Filtre 1' }).click();
   await expect(drawer.getByRole('group', { name: 'Vârstă' }).getByRole('checkbox', { name: '3–6 ani' })).toBeChecked();
   await drawer.getByRole('button', { name: 'Șterge tot' }).click();
