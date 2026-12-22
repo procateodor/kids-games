@@ -1,0 +1,373 @@
+import { rand, randInt } from '../../kit/rng';
+import type { BoostKind } from '../../kit/types';
+import { POINTS, buildScript, pickKind } from './script';
+import { FRIENDS, GIFTS, type GameConfig, type GameEvent, type GameState, type GiftKind, type Hole, type Kind, type Leaving, type MoleKind, type Plan } from './types';
+
+export { POINTS } from './script';
+
+/** The simulation's fixed step: 60 a second. */
+export const STEP_MS = 1000 / 60;
+
+/** How long a thing takes to come out (the picture's; it can be tapped from the first step) and to go back in. */
+export const RISE_STEPS = 10;
+export const DOWN_STEPS = 16;
+/** A tickled mole giggles a moment on its way down. */
+export const GIGGLE_STEPS = 30;
+/** How long each kind stays up, as a share of a plain mole's stay. */
+export const STAY: Record<Kind, number> = { mole: 1, helmet: 1.5, quick: 0.6, gold: 0.7, sleepy: 0.9, friend: 0.85, slow: 1.4, sun: 1.4, scare: 1.4 };
+/** A gift never stays less than this. */
+const GIFT_STEPS = 3 * 60;
+/** The scarecrow's moles stay up this long, and leave without a carrot. */
+export const SCARE_STEPS = 4.5 * 60;
+/** How long a gift's power runs, and how long the shop's (D-174). */
+export const POWER_STEPS = { slow: 10 * 60, double: 12 * 60 } as const;
+export const BOOST_STEPS = { slow: 60 * 60, double: 40 * 60 } as const;
+/** The shop's fence stops this many moles. */
+export const FENCE = 2;
+export const MAX_COMBO = 5;
+/** Taps that may wait for one step. */
+const MAX_TAPS = 8;
+
+/** The boosts an endless run can start with (D-174). */
+export const BOOSTS: readonly BoostKind[] = ['slow', 'double', 'chance', 'shield'];
+
+const STEALS: Record<MoleKind, boolean> = { mole: true, helmet: true, quick: true, sleepy: true, gold: false };
+export const isGift = (k: Kind | null): k is GiftKind => k === 'slow' || k === 'sun' || k === 'scare';
+export const isMole = (k: Kind | null): k is MoleKind => k !== null && k !== 'friend' && !isGift(k);
+
+/* ---------------- the keys: every burrow has its own, placed as on a keyboard ---------------- */
+
+/** The letters of the burrows, row by row (a grid is at most 4 by 3). */
+export const KEY_ROWS = ['qwer', 'asdf', 'zxcv'] as const;
+/** The letter on a burrow. */
+export const keyOf = (hole: number, cols: number): string => KEY_ROWS[Math.floor(hole / cols)]?.[hole % cols] ?? '';
+/** The burrow a key means: its letter by place, or its number in reading order (1 to 9, then 0 for the tenth). -1: none. */
+export function holeForKey(key: string, cols: number, rows: number): number {
+  if (key.length !== 1) return -1;
+  for (let r = 0; r < rows; r++) {
+    const c = KEY_ROWS[r]!.indexOf(key);
+    if (c >= 0 && c < cols) return r * cols + c;
+  }
+  if (key >= '0' && key <= '9') {
+    const n = key === '0' ? 9 : Number(key) - 1;
+    return n < cols * rows ? n : -1;
+  }
+  return -1;
+}
+
+/* ---------------- a run ---------------- */
+
+const newHole = (): Hole => ({ kind: null, phase: 'down', t: 0, len: 0, hp: 0, who: 0, stage: 0, safe: false, how: 'left', hitAt: -1000 });
+
+export function createGame(cfg: GameConfig): GameState {
+  const s: GameState = {
+    cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0,
+    holes: Array.from({ length: cfg.grid.cols * cfg.grid.rows }, newHole),
+    script: [], next: 0, taps: [], tapAt: -1000, cursor: 0,
+    carrots: cfg.carrots, spare: 0, fence: 0, oops: 0,
+    score: 0, combo: 0, maxCombo: 0, power: { slow: 0, double: 0 },
+    tickled: 0, golds: 0, stolen: 0, mistakes: 0, gifts: 0, goalMet: false,
+    wave: 1, waveLeft: cfg.pace ? cfg.pace.waveSec * 60 : 0, rest: 0, spawnIn: 60, giftIn: -1, nextGrow: cfg.pace ? cfg.pace.regrow : 0,
+  };
+  if (cfg.plan) s.script = buildScript(s, cfg.plan, cfg.grid.cols, cfg.grid.rows);
+  return s;
+}
+
+/** A run's boosts, put in before its first step (D-174). */
+export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
+  for (const b of boosts) {
+    if (b === 'chance') s.spare = 1;
+    else if (b === 'shield') s.fence = FENCE;
+    else if (b === 'slow') s.power.slow = BOOST_STEPS.slow;
+    else if (b === 'double') s.power.double = BOOST_STEPS.double;
+  }
+}
+
+export const multiplier = (s: GameState): number => Math.max(1, Math.min(MAX_COMBO, s.combo));
+/** The steps of an adventure round, and the seconds left on its clock (null in endless, which has none). */
+export const totalSteps = (s: GameState): number => (s.cfg.plan ? s.cfg.plan.sec * 60 : 0);
+export const timeLeft = (s: GameState): number | null => (s.cfg.plan ? Math.max(0, Math.ceil((totalSteps(s) - s.step) / 60)) : null);
+
+/** Whether the level's goal is reached now. */
+export function goalReached(s: GameState): boolean {
+  const g = s.cfg.goal;
+  if (!g) return false;
+  return g.kind === 'count' ? s.tickled >= g.n : g.kind === 'score' ? s.score >= g.n : g.kind === 'gold' ? s.golds >= g.n : s.carrots >= g.n;
+}
+
+/* ---------------- input: plain values the screen writes before a step ---------------- */
+
+/** A tap on a burrow (a finger, the mouse, its key). It is taken at the next step. */
+export function tapAt(s: GameState, hole: number): void {
+  if (hole >= 0 && hole < s.holes.length && s.taps.length < MAX_TAPS) s.taps.push(hole);
+}
+/** The cursor of the arrow keys and the gamepad: one burrow across or down, never off the grid. */
+export function moveCursor(s: GameState, dx: number, dy: number): void {
+  const { cols, rows } = s.cfg.grid;
+  const c = Math.max(0, Math.min(cols - 1, (s.cursor % cols) + dx));
+  const r = Math.max(0, Math.min(rows - 1, Math.floor(s.cursor / cols) + dy));
+  s.cursor = r * cols + c;
+}
+/** A tap on the burrow under the cursor (Space, Enter, the pad's A). */
+export function tapCursor(s: GameState): void { tapAt(s, s.cursor); }
+
+/* ---------------- a step ---------------- */
+
+const events: GameEvent[] = [];
+
+/** How long the crumbs wiggle, and how long a plain mole stays up now, in steps. */
+const tellSteps = (s: GameState): number => Math.round((s.cfg.plan ?? s.cfg.pace!).tell * 60);
+export function stayNow(s: GameState): number {
+  const plan = s.cfg.plan;
+  if (plan) return (plan.stay[0] + (plan.stay[1] - plan.stay[0]) * Math.min(1, s.step / totalSteps(s))) * 60;
+  const p = s.cfg.pace!;
+  return Math.max(p.stay[1], p.stay[0] * Math.pow(p.ramp, (s.wave - 1) * 0.6)) * 60;
+}
+/** Endless: the pause between pop-ups in this wave, in seconds, and how many things may be up at once. */
+export const gapNow = (s: GameState): number => Math.max(s.cfg.pace!.gap[1], s.cfg.pace!.gap[0] * Math.pow(s.cfg.pace!.ramp, s.wave - 1));
+export const capNow = (s: GameState): number => Math.min(2 + Math.floor((s.wave - 1) / 2), Math.max(2, Math.floor(s.holes.length * 0.45)));
+
+/** A free burrow at random (not `not`), or -1. */
+function freeHole(s: GameState, not = -1): number {
+  let n = 0;
+  for (let i = 0; i < s.holes.length; i++) if (s.holes[i]!.kind === null && i !== not) n++;
+  if (!n) return -1;
+  let k = randInt(s, n);
+  for (let i = 0; i < s.holes.length; i++) if (s.holes[i]!.kind === null && i !== not && k-- === 0) return i;
+  return -1;
+}
+
+function put(s: GameState, i: number, kind: Kind, phase: Hole['phase'], len: number, safe = false): Hole {
+  const h = s.holes[i]!;
+  h.kind = kind; h.phase = phase; h.t = 0; h.len = len;
+  h.hp = kind === 'helmet' ? 2 : 1;
+  h.who = kind === 'friend' ? randInt(s, FRIENDS.length) : 0;
+  h.stage = 0; h.safe = safe; h.how = 'left'; h.hitAt = -1000;
+  return h;
+}
+
+/** Something starts to come: the crumbs wiggle at a free burrow (`hole` when it is free, any other when not). False: no room. */
+function spawn(s: GameState, kind: Kind, hole: number): boolean {
+  const i = hole >= 0 && s.holes[hole]?.kind === null ? hole : freeHole(s);
+  if (i < 0) return false;
+  put(s, i, kind, 'tell', tellSteps(s));
+  events.push({ type: 'tell', hole: i });
+  return true;
+}
+
+/** The things up or coming that count towards the room there is (the scarecrow's moles do not). */
+function busy(s: GameState): number {
+  let n = 0;
+  for (const h of s.holes) if (h.kind !== null && h.phase !== 'down' && !h.safe) n++;
+  return n;
+}
+
+function leave(h: Hole, how: Leaving): void {
+  h.phase = 'down';
+  h.t = 0;
+  h.len = how === 'tickled' ? GIGGLE_STEPS : DOWN_STEPS;
+  h.how = how;
+}
+
+/** Points for a good tap: the combo grows, and the points with it. */
+function award(s: GameState, base: number): number {
+  s.combo++;
+  if (s.combo > s.maxCombo) s.maxCombo = s.combo;
+  const points = base * multiplier(s) * (s.power.double > 0 ? 2 : 1);
+  s.score += points;
+  return points;
+}
+
+function takeGift(s: GameState, kind: GiftKind, hole: number): void {
+  s.gifts++;
+  if (kind === 'slow') s.power.slow = Math.max(s.power.slow, POWER_STEPS.slow);
+  else if (kind === 'sun') s.power.double = Math.max(s.power.double, POWER_STEPS.double);
+  else {
+    // the scarecrow: a mole jumps out of every free burrow, and none of them takes a carrot
+    for (let i = 0; i < s.holes.length; i++) if (s.holes[i]!.kind === null) put(s, i, 'mole', 'up', SCARE_STEPS, true);
+  }
+  events.push({ type: 'gift', hole, kind });
+}
+
+function tap(s: GameState, i: number): void {
+  const h = s.holes[i]!;
+  s.tapAt = s.step;
+  if (h.kind === null) {
+    // an empty burrow: nothing lost but the combo
+    s.combo = 0;
+    events.push({ type: 'miss', hole: i });
+    return;
+  }
+  if (h.phase !== 'up') {
+    // a moment too early or too late: no harm done
+    events.push({ type: 'puff', hole: i });
+    return;
+  }
+  h.hitAt = s.step;
+  if (h.kind === 'friend') {
+    s.oops++;
+    s.mistakes++;
+    s.combo = 0;
+    leave(h, 'oops');
+    events.push({ type: 'oops', hole: i, who: h.who, left: Math.max(0, s.cfg.oops - s.oops) });
+    return;
+  }
+  if (isGift(h.kind)) {
+    const kind = h.kind;
+    leave(h, 'taken');
+    takeGift(s, kind, i);
+    return;
+  }
+  if (--h.hp > 0) {
+    events.push({ type: 'pot', hole: i });
+    return;
+  }
+  const kind = h.kind as MoleKind;
+  if (kind === 'sleepy' && h.stage === 0) {
+    // the sleepy mole rolls over and tunnels to another burrow: watch where the crumbs wiggle
+    const to = freeHole(s, i);
+    if (to >= 0) {
+      const points = award(s, POINTS.nudge);
+      leave(h, 'moved');
+      put(s, to, 'sleepy', 'tell', tellSteps(s)).stage = 1;
+      events.push({ type: 'yawn', hole: i, to, points, combo: s.combo });
+      events.push({ type: 'tell', hole: to });
+      return;
+    }
+  }
+  const points = award(s, kind === 'sleepy' && h.stage === 1 ? POINTS.sleepy - POINTS.nudge : POINTS[kind]);
+  s.tickled++;
+  if (kind === 'gold') s.golds++;
+  leave(h, 'tickled');
+  events.push({ type: 'tickle', hole: i, kind, points, combo: s.combo });
+}
+
+/** A mole nobody tickled goes back in with a carrot, unless the fence or the spare chance stops it. */
+function steal(s: GameState, h: Hole, i: number): void {
+  s.combo = 0;
+  if (s.fence > 0) {
+    s.fence--;
+    leave(h, 'left');
+    events.push({ type: 'stolen', hole: i, left: s.carrots, saved: 'fence' });
+  } else if (s.spare > 0) {
+    s.spare--;
+    leave(h, 'left');
+    events.push({ type: 'stolen', hole: i, left: s.carrots, saved: 'spare' });
+  } else {
+    s.carrots--;
+    s.stolen++;
+    s.mistakes++;
+    leave(h, 'took');
+    events.push({ type: 'stolen', hole: i, left: s.carrots, saved: null });
+  }
+}
+
+/** The burrows' own time: crumbs, then up, then down, then empty. */
+function advance(s: GameState): void {
+  const slow = s.power.slow > 0 ? 0.5 : 1;
+  for (let i = 0; i < s.holes.length; i++) {
+    const h = s.holes[i]!;
+    if (h.kind === null) continue;
+    h.t += h.phase === 'up' ? slow : 1;
+    if (h.t < h.len) continue;
+    if (h.phase === 'tell') {
+      h.phase = 'up';
+      h.t = 0;
+      h.len = isGift(h.kind) ? Math.max(GIFT_STEPS, stayNow(s) * STAY[h.kind]) : stayNow(s) * STAY[h.kind];
+      events.push({ type: 'up', hole: i, kind: h.kind, who: h.who });
+    } else if (h.phase === 'up') {
+      if (isMole(h.kind) && STEALS[h.kind] && !h.safe) steal(s, h, i);
+      else leave(h, 'left');
+    } else {
+      h.kind = null;
+    }
+  }
+}
+
+/** Adventure: the script's pop-ups as their time comes, each waiting for room. */
+function scripted(s: GameState, plan: Plan): void {
+  while (s.next < s.script.length && s.script[s.next]!.at <= s.step) {
+    const sp = s.script[s.next]!;
+    if (sp.hole < 0 && !isGift(sp.kind) && busy(s) >= plan.cap) break;
+    if (!spawn(s, sp.kind, sp.hole)) break;
+    s.next++;
+  }
+}
+
+const MIX: Plan['mix'] = { mole: 10, quick: 0, friend: 0, helmet: 0, gold: 0, sleepy: 0 };
+
+/** Endless: waves that tighten, each with a calm moment after it; new kinds join as the waves go, and every wave from the second has a gift. */
+function waves(s: GameState): void {
+  const p = s.cfg.pace!;
+  if (s.rest > 0) {
+    if (--s.rest > 0) return;
+    s.wave++;
+    s.waveLeft = p.waveSec * 60;
+    s.spawnIn = 30;
+    s.giftIn = 60 + randInt(s, Math.round(s.waveLeft * 0.6));
+    events.push({ type: 'wave', wave: s.wave });
+    return;
+  }
+  if (--s.waveLeft <= 0) { s.rest = Math.round(p.restSec * 60); return; }
+  if (s.giftIn > 0 && --s.giftIn === 0 && !spawn(s, GIFTS[randInt(s, GIFTS.length)]!, -1)) s.giftIn = 30;
+  if (--s.spawnIn > 0) return;
+  const w = s.wave;
+  MIX.quick = w >= 2 ? 3 : 0;
+  MIX.gold = w >= 2 ? 0.8 : 0;
+  MIX.friend = w >= 3 ? 2.5 : 0;
+  MIX.helmet = w >= 4 ? 3 : 0;
+  MIX.sleepy = w >= 6 ? 2 : 0;
+  if (busy(s) < capNow(s) && spawn(s, pickKind(s, MIX), -1)) s.spawnIn = Math.round(gapNow(s) * 60 * (0.8 + rand(s) * 0.4));
+  else s.spawnIn = 6;
+}
+
+function lose(s: GameState, cause: NonNullable<GameState['cause']>): void {
+  s.status = 'lost';
+  s.cause = cause;
+  events.push({ type: 'lost', cause });
+}
+
+/** One step of 1/60 s. Returns what happened (the same array each time: read it before the next step). */
+export function tick(s: GameState): readonly GameEvent[] {
+  events.length = 0;
+  if (s.status !== 'playing') return events;
+  s.step++;
+  s.timeMs += STEP_MS;
+  if (s.power.slow > 0) s.power.slow--;
+  if (s.power.double > 0) s.power.double--;
+
+  for (let i = 0; i < s.taps.length; i++) tap(s, s.taps[i]!);
+  s.taps.length = 0;
+
+  advance(s);
+
+  const { plan, pace, goal } = s.cfg;
+  if (plan) scripted(s, plan);
+  else if (pace) {
+    waves(s);
+    // a carrot grows back every so many points, and a mistake with a friend is forgotten with it
+    while (s.score >= s.nextGrow) {
+      s.nextGrow += pace.regrow;
+      if (s.oops > 0) s.oops--;
+      if (s.carrots < s.cfg.carrots) { s.carrots++; events.push({ type: 'grown', carrots: s.carrots }); }
+    }
+  }
+
+  if (s.carrots <= 0 || (goal?.kind === 'carrots' && s.carrots < goal.n)) { lose(s, 'carrots'); return events; }
+  if (s.oops >= s.cfg.oops) { lose(s, 'friends'); return events; }
+  if (!plan || !goal) return events;
+  if (!s.goalMet && goal.kind !== 'carrots' && goalReached(s)) {
+    s.goalMet = true;
+    events.push({ type: 'goal' });
+  }
+  if (s.step >= totalSteps(s)) {
+    if (goalReached(s)) {
+      // the carrots still in the garden are worth a little each
+      const bonus = POINTS.carrot * s.carrots;
+      s.score += bonus;
+      s.status = 'won';
+      events.push({ type: 'won', bonus });
+    } else lose(s, 'time');
+  }
+  return events;
+}

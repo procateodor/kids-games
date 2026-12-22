@@ -1,0 +1,656 @@
+import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutBack, easeOutCubic, noise, slab, starPath } from '../../kit/canvas';
+import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
+import type { Bleed } from '../../kit/run';
+import type { StageRenderer } from '../../kit/session';
+import { drawPowerToken } from '../../kit/token';
+import { RISE_STEPS, STEP_MS, isGift, keyOf } from '../engine/game';
+import { FRIENDS, type GameEvent, type GameState, type GiftKind, type Hole } from '../engine/types';
+import type { LookId } from '../looks';
+import type { Palette, Tone } from './palette';
+
+const WHO: readonly FriendId[] = FRIENDS;
+const MAX_CARROTS = 8;
+
+function oval(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, turn = 0): void {
+  ctx.moveTo(x + rx * Math.cos(turn), y + rx * Math.sin(turn));
+  ctx.ellipse(x, y, rx, ry, turn, 0, TAU);
+}
+
+/**
+ * The garden's picture: the bed to the screen's edges (rows of soil, a fence along the top, the carrots along the
+ * bottom), the burrows as a grid that fills the board's box, and what rises out of them. A burrow is a mound with a
+ * dark hole; what comes out is cut off at the hole's front edge and the mound's front is drawn over it, so it rises
+ * out of the ground. Flat shapes on darker lips, as everything in Poiana; nothing is made while drawing.
+ */
+export class MolesRenderer implements StageRenderer<Palette> {
+  reducedMotion = false;
+  private look: LookId = 'plain';
+  private readonly surface: Surface;
+  private font = 'system-ui, sans-serif';
+  private keyFont = '';
+  private keySize = 0;
+  private cols = 3;
+  private rows = 3;
+  /** A burrow's cell (the whole of it takes a tap), the grid's corner, and half a burrow's width. */
+  cellW = 64;
+  cellH = 64;
+  private gx = 0;
+  private gy = 0;
+  rx = 30;
+  /** The fence's foot and the carrots' row. */
+  private fenceY = 0;
+  private stripY = 0;
+  private stripH = 0;
+  private keys = false;
+  private cursorOn = false;
+  private readonly sparks = new Particles(140);
+  private readonly pops = new ScorePops(6);
+  private readonly shake = new Shake();
+  private lastDraw = 0;
+  private cheerAt = -1e9;
+  private gaspAt = -1e9;
+  /** How far out of the soil each carrot is, 0 to 1. */
+  private readonly carrotUp = new Float32Array(MAX_CARROTS);
+  private readonly face = newFace();
+  private readonly host = newFace();
+
+  constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+    this.surface = new Surface(canvas);
+    this.carrotUp.fill(1);
+  }
+
+  /** What the moles wear (looks.ts). */
+  setLook(look: LookId): void { this.look = look; }
+  /** The burrows' letters are shown while a keyboard is in use, the cursor while the arrows or a gamepad are. */
+  showKeys(on: boolean): void { this.keys = on; }
+  showCursor(on: boolean): void { this.cursorOn = on; }
+
+  setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.keySize = 0; }
+
+  resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
+    this.surface.resize(width, height, dpr, bleed);
+    this.layout();
+  }
+
+  /** The garden's size, from the run. */
+  setGrid(cols: number, rows: number): void {
+    if (cols === this.cols && rows === this.rows) return;
+    this.cols = cols;
+    this.rows = rows;
+    this.layout();
+  }
+
+  private layout(): void {
+    const { w, h } = this.surface;
+    this.fenceY = clamp(h * 0.05, 10, 26);
+    this.stripH = clamp(h * 0.15, 40, 84);
+    this.stripY = h - this.stripH;
+    const areaH = this.stripY - this.fenceY;
+    // the cells fill the box; on a wide or a tall screen they keep a burrow's shape and the grid stands in the middle
+    let cw = w / this.cols;
+    let ch = areaH / this.rows;
+    cw = Math.min(cw, ch * 1.45);
+    ch = Math.min(ch, cw * 1.12);
+    this.cellW = cw;
+    this.cellH = ch;
+    this.gx = (w - cw * this.cols) / 2;
+    this.gy = this.fenceY + (areaH - ch * this.rows) / 2;
+    this.rx = Math.max(8, Math.min(cw * 0.43, ch / 2.3, 120));
+  }
+
+  /** The burrow under a point of the box (CSS pixels from its top left corner), half a cell past the grid's edge included; -1: none. */
+  holeAt(x: number, y: number): number {
+    const c = (x - this.gx) / this.cellW;
+    const r = (y - this.gy) / this.cellH;
+    if (c < -0.5 || c > this.cols + 0.5 || r < -0.5 || r > this.rows + 0.5) return -1;
+    return clamp(Math.floor(r), 0, this.rows - 1) * this.cols + clamp(Math.floor(c), 0, this.cols - 1);
+  }
+
+  /** The middle of a burrow's hole: where things rise from. */
+  holeX(i: number): number { return this.gx + ((i % this.cols) + 0.5) * this.cellW; }
+  holeY(i: number): number { return this.gy + Math.floor(i / this.cols) * this.cellH + (this.cellH - this.rx * 2.25) / 2 + this.rx * 1.75; }
+
+  private carrotX(i: number, n: number): number {
+    const gap = Math.min(this.stripH * 0.95, (this.surface.w * 0.86) / n);
+    return this.surface.w / 2 + (i - (n - 1) / 2) * gap;
+  }
+
+  /** A new run: nothing of the last one stays on the picture. */
+  reset(s?: GameState): void {
+    this.sparks.clear();
+    this.pops.clear();
+    this.shake.clear();
+    this.cheerAt = this.gaspAt = -1e9;
+    this.carrotUp.fill(1);
+    if (s) this.setGrid(s.cfg.grid.cols, s.cfg.grid.rows);
+  }
+
+  /** What a step reported, as crumbs, sparks, numbers and a shake. */
+  onEvents(events: readonly GameEvent[], s: GameState, now: number): void {
+    const { pal, rx } = this;
+    const R = rx * 0.7;
+    for (const e of events) {
+      if (e.type === 'won' || e.type === 'goal') {
+        this.cheerAt = now;
+        const n = e.type === 'won' ? 7 : 3;
+        for (let i = 0; i < n; i++) this.sparks.burst(this.surface.w * ((i + 0.5) / n), this.gy + this.cellH * 0.6, pal.petals[i % pal.petals.length]!, 6, rx * 7, rx * 0.1, { gravity: rx * 12, life: 900, square: true });
+        continue;
+      }
+      if (e.type === 'lost') { this.gaspAt = now; continue; }
+      if (e.type === 'wave') { this.cheerAt = now; continue; }
+      if (e.type === 'grown') {
+        this.cheerAt = now;
+        this.sparks.burst(this.carrotX(e.carrots - 1, s.cfg.carrots), this.stripY + this.stripH * 0.5, pal.leaf.face, 8, rx * 4, rx * 0.08, { angle: -Math.PI / 2, fan: 1.2 });
+        continue;
+      }
+      const x = this.holeX(e.hole);
+      const y = this.holeY(e.hole);
+      if (e.type === 'up') {
+        this.sparks.burst(x, y, pal.crumb, 5, rx * 4, rx * 0.07, { gravity: rx * 20, angle: -Math.PI / 2, fan: 1.1, life: 380, square: true });
+      } else if (e.type === 'tickle' || e.type === 'yawn') {
+        const big = e.combo >= 3;
+        this.sparks.burst(x, y - R, e.type === 'tickle' && e.kind === 'gold' ? pal.gold.face : pal.white, 6, rx * 5, rx * 0.07, { life: 420 });
+        this.sparks.burst(x, y - R, pal.gold.face, big ? 6 : 3, rx * 4, rx * 0.06, { life: 520 });
+        this.pops.add(x, Math.max(this.fenceY + 12, y - R * 2.3), e.points, big ? pal.gold.face : pal.inkText, now, e.combo >= 5, rx);
+        if (big) this.cheerAt = now;
+        if (e.type === 'yawn') {
+          // the way it tunnels: crumbs from the burrow it left to the one it comes to
+          const tx = this.holeX(e.to);
+          const ty = this.holeY(e.to);
+          for (let k = 1; k <= 5; k++) this.sparks.emit(x + ((tx - x) * k) / 6, y + ((ty - y) * k) / 6, 0, -rx * 0.6, pal.crumb, rx * 0.08, 380 + k * 90);
+        }
+      } else if (e.type === 'pot') {
+        this.sparks.burst(x, y - R * 2, pal.pot.face, 6, rx * 6, rx * 0.09, { gravity: rx * 22, angle: -Math.PI / 2, fan: 1, life: 520, square: true });
+      } else if (e.type === 'oops') {
+        this.gaspAt = now;
+        this.shake.kick(rx * 0.12);
+        this.sparks.burst(x, y - R, pal.white, 4, rx * 3, rx * 0.06, { life: 300 });
+      } else if (e.type === 'miss' || e.type === 'puff') {
+        this.sparks.burst(x, y, pal.crumb, e.type === 'miss' ? 4 : 2, rx * 2.4, rx * 0.06, { angle: -Math.PI / 2, fan: 1.3, life: 260 });
+      } else if (e.type === 'gift') {
+        this.cheerAt = now;
+        this.sparks.burst(x, y - R, pal.power[e.kind], 12, rx * 6, rx * 0.09, { life: 560 });
+      } else if (e.type === 'stolen') {
+        if (e.saved) {
+          this.sparks.burst(this.surface.w / 2, this.stripY, pal.fence.face, 8, rx * 4, rx * 0.08, { angle: -Math.PI / 2, fan: 1.3 });
+        } else {
+          this.gaspAt = now;
+          this.shake.kick(rx * 0.2);
+          this.sparks.burst(x, y, pal.carrot.face, 5, rx * 3, rx * 0.07, { gravity: rx * 16, life: 420, square: true });
+        }
+      }
+    }
+  }
+
+  draw(s: GameState, alpha: number, now: number): void {
+    const { surface: sf, pal } = this;
+    this.setGrid(s.cfg.grid.cols, s.cfg.grid.rows);
+    const ctx = sf.begin();
+    const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
+    this.lastDraw = now;
+    this.sparks.reduced = this.reducedMotion;
+    this.shake.reduced = this.reducedMotion;
+    this.shake.step(dt);
+
+    this.backdrop(ctx, s, now);
+
+    ctx.save();
+    ctx.translate(this.shake.x, this.shake.y);
+    const slow = s.power.slow > 0;
+    for (let i = 0; i < s.holes.length; i++) {
+      const h = s.holes[i]!;
+      const x = this.holeX(i);
+      const y = this.holeY(i);
+      const telling = h.kind !== null && h.phase === 'tell';
+      this.mound(ctx, x, y, telling ? i + 1 : 0, now);
+      if (h.kind !== null && !telling) this.dweller(ctx, s, h, i, x, y, alpha, slow, now);
+      this.rim(ctx, x, y);
+      if (telling) this.crumbs(ctx, x, y, h, i, now);
+      if (this.keys) this.keyCap(ctx, x, y, i);
+    }
+    if (this.cursorOn && s.status === 'playing') this.cursor(ctx, s.cursor, now);
+    this.carrots(ctx, s, now, dt);
+    ctx.restore();
+
+    this.sparks.draw(ctx, dt);
+    this.pops.draw(ctx, now, clamp(this.rx * 0.5, 15, 30), this.font, pal.soil, this.reducedMotion, 0, sf.w);
+  }
+
+  /* ---------------- the bed, the fence and who watches ---------------- */
+
+  private backdrop(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+    const { surface: sf, pal, rx } = this;
+    sf.fill(pal.soil);
+    // the rows the burrows stand in, across the whole screen
+    ctx.fillStyle = pal.soilRow;
+    for (let r = 0; r < this.rows; r++) {
+      const y = this.holeY(r * this.cols);
+      ctx.fillRect(sf.left, y - rx * 0.3, sf.fullW, rx * 0.86);
+    }
+    ctx.fillRect(sf.left, this.stripY + this.stripH * 0.3, sf.fullW, this.stripH * 0.5);
+    // pebbles, where their number says
+    ctx.fillStyle = pal.pebble;
+    ctx.beginPath();
+    for (let n = 0; n < 26; n++) {
+      const x = sf.left + noise(n * 3 + 1) * sf.fullW;
+      const y = this.fenceY + noise(n * 3 + 2) * (sf.bottom - this.fenceY);
+      oval(ctx, x, y, 2 + noise(n * 3) * 3, 1.5 + noise(n * 3) * 1.6);
+    }
+    ctx.fill();
+
+    // the grass behind the garden and the fence along it
+    const pw = clamp(sf.w / 26, 11, 24);
+    const ph = pw * 2.5;
+    const foot = this.fenceY;
+    ctx.fillStyle = pal.grassDark;
+    ctx.fillRect(sf.left, sf.top, sf.fullW, foot - ph * 0.3 - sf.top);
+    ctx.fillStyle = pal.grass;
+    ctx.fillRect(sf.left, sf.top, sf.fullW, foot - ph * 0.55 - sf.top);
+    ctx.fillStyle = pal.fence.edge;
+    ctx.fillRect(sf.left, foot - ph * 0.78, sf.fullW, pw * 0.3);
+    ctx.fillRect(sf.left, foot - ph * 0.36, sf.fullW, pw * 0.3);
+    const pitch = pw * 1.5;
+    const first = sf.w / 2 - Math.ceil((sf.w / 2 - sf.left) / pitch) * pitch;
+    for (let x = first; x < sf.right + pw; x += pitch) {
+      ctx.fillStyle = pal.fence.edge;
+      ctx.beginPath(); ctx.roundRect(x - pw / 2, foot - ph + 3, pw, ph, [pw * 0.5, pw * 0.5, 2, 2]); ctx.fill();
+      ctx.fillStyle = pal.fence.face;
+      ctx.beginPath(); ctx.roundRect(x - pw / 2, foot - ph, pw, ph, [pw * 0.5, pw * 0.5, 2, 2]); ctx.fill();
+    }
+
+    // cabbages down the garden's sides and Ilinca, whose garden it is, where the screen is wide
+    const room = this.gx - sf.left;
+    if (room < 96) return;
+    const u = Math.min(room * 0.26, rx * 0.95);
+    for (let n = 0; n < 3; n++) {
+      const y = this.gy + this.cellH * this.rows * (0.2 + n * 0.3);
+      this.cabbage(ctx, this.gx + this.cellW * this.cols + room * (0.42 + 0.16 * noise(n + 40)), y, u * (0.62 + 0.2 * noise(n + 50)));
+    }
+    this.cabbage(ctx, this.gx - room * 0.5, this.gy + this.cellH * 0.5, u * 0.7);
+    const f = this.host;
+    const cheer = clamp01(1 - (now - this.cheerAt) / 900);
+    f.blink = blinkAt(now);
+    f.mood = now - this.gaspAt < 1100 ? 2 : cheer > 0 || s.status === 'won' ? 1 : s.status === 'lost' ? -1 : 0.4;
+    f.lookX = 0.7;
+    f.lookY = 0;
+    const hop = this.reducedMotion ? 0 : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
+    f.stretch = 1 + hop * 0.1;
+    drawFriend(ctx, 'ilinca', this.gx - room * 0.5, this.stripY - u * 1.3 - hop * u * 0.5, u, f, 0);
+  }
+
+  private cabbage(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+    const { leaf } = this.pal;
+    ctx.fillStyle = leaf.edge;
+    ctx.beginPath(); oval(ctx, x, y + r * 0.16, r, r * 0.8); ctx.fill();
+    ctx.fillStyle = leaf.face;
+    ctx.beginPath(); oval(ctx, x, y, r, r * 0.8); ctx.fill();
+    ctx.fillStyle = leaf.light;
+    ctx.beginPath(); oval(ctx, x, y - r * 0.06, r * 0.62, r * 0.48); ctx.fill();
+    ctx.fillStyle = leaf.face;
+    ctx.beginPath(); oval(ctx, x, y - r * 0.02, r * 0.34, r * 0.26); ctx.fill();
+  }
+
+  /* ---------------- a burrow ---------------- */
+
+  /** The mound and its hole. While the crumbs wiggle (`stir` > 0) the soil in the hole stirs too. */
+  private mound(ctx: CanvasRenderingContext2D, x: number, y: number, stir: number, now: number): void {
+    const { pal, rx } = this;
+    const lip = Math.max(2, rx * 0.09);
+    ctx.fillStyle = pal.mound.edge;
+    ctx.beginPath(); oval(ctx, x, y + rx * 0.06 + lip, rx, rx * 0.42); ctx.fill();
+    ctx.fillStyle = pal.mound.face;
+    ctx.beginPath(); oval(ctx, x, y + rx * 0.06, rx, rx * 0.42); ctx.fill();
+    ctx.fillStyle = pal.hole;
+    ctx.beginPath(); oval(ctx, x, y, rx * 0.76, rx * 0.28); ctx.fill();
+    if (stir) {
+      const k = this.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 70 + stir);
+      ctx.fillStyle = pal.mound.edge;
+      ctx.beginPath(); oval(ctx, x + (k - 0.5) * rx * 0.2, y + rx * 0.1, rx * 0.4, rx * (0.1 + 0.06 * k)); ctx.fill();
+    }
+  }
+
+  /** The mound's front, over whatever stands in the hole. */
+  private rim(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+    const { pal, rx } = this;
+    ctx.fillStyle = pal.mound.face;
+    ctx.beginPath();
+    ctx.ellipse(x, y + rx * 0.06, rx, rx * 0.42, 0, 0, Math.PI);
+    ctx.ellipse(x, y, rx * 0.76, rx * 0.28, 0, Math.PI, 0, true);
+    ctx.fill();
+  }
+
+  /** The tell before something rises: crumbs hop at the hole's edge. */
+  private crumbs(ctx: CanvasRenderingContext2D, x: number, y: number, h: Hole, i: number, now: number): void {
+    const { pal, rx } = this;
+    const grow = clamp01(h.t / Math.max(1, h.len));
+    ctx.fillStyle = pal.crumb;
+    ctx.beginPath();
+    for (let n = 0; n < 5; n++) {
+      const a = (n - 2) * 0.42;
+      const hop = this.reducedMotion ? 0.6 : Math.abs(Math.sin(now / 90 + n * 1.9 + i));
+      const cx = x + Math.sin(a) * rx * 0.62;
+      const cy = y - rx * 0.05 - hop * rx * (0.16 + 0.22 * grow);
+      const r = rx * (0.06 + 0.02 * (n % 2));
+      ctx.moveTo(cx + r, cy);
+      ctx.arc(cx, cy, r, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  private keyCap(ctx: CanvasRenderingContext2D, x: number, y: number, i: number): void {
+    const { pal, rx } = this;
+    const size = clamp(rx * 0.4, 16, 28);
+    if (size !== this.keySize) { this.keySize = size; this.keyFont = `800 ${Math.round(size * 0.62)}px ${this.font}`; }
+    const top = y + rx * 0.2;
+    slab(ctx, x - size / 2, top, size, size * 0.9, size * 0.26, pal.key.face, pal.key.edge, Math.max(2, size * 0.12));
+    ctx.fillStyle = pal.keyText;
+    ctx.font = this.keyFont;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(keyOf(i, this.cols).toUpperCase(), x, top + size * 0.48);
+  }
+
+  /** The cursor of the arrow keys and the gamepad: four corners round the burrow's cell. */
+  private cursor(ctx: CanvasRenderingContext2D, i: number, now: number): void {
+    const { pal, rx } = this;
+    const k = this.reducedMotion ? 0 : Math.sin(now / 220) * rx * 0.04;
+    const hw = Math.min(this.cellW / 2 - 3, rx * 1.2) + k;
+    const x = this.holeX(i);
+    const top = this.holeY(i) - rx * 1.7 - k;
+    const bottom = this.holeY(i) + rx * 0.55 + k;
+    const arm = rx * 0.34;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.strokeStyle = pass ? pal.cursor : pal.cursorEdge;
+      ctx.lineWidth = Math.max(3, rx * 0.09) + (pass ? 0 : 4);
+      ctx.beginPath();
+      for (let c = 0; c < 4; c++) {
+        const sx = c % 2 ? 1 : -1;
+        const cy = c < 2 ? top : bottom;
+        const sy = c < 2 ? 1 : -1;
+        ctx.moveTo(x + sx * (hw - arm), cy);
+        ctx.lineTo(x + sx * hw, cy);
+        ctx.lineTo(x + sx * hw, cy + sy * arm);
+      }
+      ctx.stroke();
+    }
+  }
+
+  /* ---------------- what rises out of a burrow ---------------- */
+
+  /** How far out a thing is, 0 to 1 (a little past 1 as it pops out). */
+  private out(h: Hole, alpha: number, slow: boolean): number {
+    const t = h.t + alpha * (h.phase === 'up' && slow ? 0.5 : 1);
+    if (h.phase === 'up') {
+      const p = clamp01(t / RISE_STEPS);
+      // it sinks a little when its time is nearly up: a last call
+      const late = clamp01(1 - (h.len - t) / 20) * 0.12;
+      return (this.reducedMotion ? easeOutCubic(p) : easeOutBack(p)) - late;
+    }
+    const p = clamp01(t / Math.max(1, h.len));
+    if (h.how === 'tickled') { const q = clamp01((p - 0.4) / 0.6); return 1 - q * q; }
+    return (h.how === 'took' || h.how === 'left' ? 0.88 : 1) * (1 - p * p);
+  }
+
+  private dweller(ctx: CanvasRenderingContext2D, s: GameState, h: Hole, i: number, x: number, y: number, alpha: number, slow: boolean, now: number): void {
+    const { rx } = this;
+    const R = rx * 0.7;
+    const k = this.out(h, alpha, slow);
+    if (k <= 0.01) return;
+    ctx.save();
+    ctx.translate(x, y);
+    // cut off at the hole's front edge: all of it above the hole's middle shows, and what stands inside the hole's front half
+    ctx.beginPath();
+    ctx.rect(-this.cellW, -this.cellH * 3, this.cellW * 2, this.cellH * 3);
+    ctx.ellipse(0, 0, rx * 0.76, rx * 0.28, 0, 0, Math.PI);
+    ctx.clip();
+    // a tap squashes it for a moment; a tickled mole wiggles as it giggles
+    const since = (s.step - h.hitAt) * STEP_MS;
+    if (!this.reducedMotion) {
+      const e = since >= 0 && since < 170 ? 1 - since / 170 : 0;
+      const giggle = h.phase === 'down' && h.how === 'tickled' ? Math.sin(h.t * 1.15) * 0.14 * (1 - h.t / h.len) : 0;
+      if (giggle) ctx.rotate(giggle);
+      if (e) ctx.scale(1 + 0.16 * e, 1 - 0.2 * e);
+    }
+    if (h.kind === 'friend') this.friend(ctx, h, i, R, k, now);
+    else if (isGift(h.kind)) this.gift(ctx, h.kind, i, R, k, now);
+    else this.mole(ctx, h, i, R, k, now);
+    ctx.restore();
+  }
+
+  private friend(ctx: CanvasRenderingContext2D, h: Hole, i: number, R: number, k: number, now: number): void {
+    const u = R * 0.92;
+    const f = this.face;
+    f.blink = blinkAt(now, i * 0.7);
+    f.mood = h.how === 'oops' && h.phase === 'down' ? 2 : 1;
+    f.lookX = 0;
+    f.lookY = 0;
+    f.stretch = 1;
+    // a wave: it sways from side to side
+    if (!this.reducedMotion && h.phase === 'up') ctx.rotate(Math.sin(now / 170 + i) * 0.09);
+    drawFriend(ctx, WHO[h.who] ?? 'tup', 0, u * 0.1 - k * u * 1.08 + (1 - k) * u * 1.6, u, f, this.reducedMotion ? 0 : now);
+  }
+
+  private gift(ctx: CanvasRenderingContext2D, kind: GiftKind, i: number, R: number, k: number, now: number): void {
+    const { pal } = this;
+    const r = R * 0.82;
+    const cy = -k * R * 1.45 + (1 - k) * R * 0.8;
+    // its stick, down into the hole
+    ctx.fillStyle = kind === 'sun' ? pal.leaf.edge : pal.stick;
+    ctx.fillRect(-R * 0.09, cy, R * 0.18, R * 3);
+    ctx.save();
+    ctx.translate(0, cy);
+    if (!this.reducedMotion) ctx.rotate(Math.sin(now / 260 + i) * 0.12);
+    if (kind === 'slow') {
+      drawPowerToken(ctx, r, 'slow', pal.power.slow, pal.white, this.font);
+    } else if (kind === 'sun') {
+      ctx.fillStyle = pal.gold.edge;
+      ctx.beginPath();
+      for (let n = 0; n < 12; n++) { const a = (n / 12) * TAU; oval(ctx, Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82 + r * 0.1, r * 0.4, r * 0.2, a); }
+      ctx.fill();
+      ctx.fillStyle = pal.power.sun;
+      ctx.beginPath();
+      for (let n = 0; n < 12; n++) { const a = (n / 12) * TAU; oval(ctx, Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82, r * 0.4, r * 0.2, a); }
+      ctx.fill();
+      disc(ctx, 0, 0, r * 0.56, pal.sunCore, pal.gold.edge, 0);
+      ctx.fillStyle = pal.gold.edge;
+      ctx.beginPath();
+      for (let n = 0; n < 6; n++) { const a = (n / 6) * TAU; oval(ctx, Math.cos(a) * r * 0.28, Math.sin(a) * r * 0.28, r * 0.07, r * 0.07); }
+      ctx.fill();
+    } else {
+      // the scarecrow: a sack for a head, a straw hat, a carrot for a nose
+      disc(ctx, 0, 0, r * 0.86, pal.sack.face, pal.sack.edge, Math.max(1, r * 0.12));
+      ctx.fillStyle = pal.eye;
+      ctx.beginPath(); oval(ctx, -r * 0.3, -r * 0.08, r * 0.1, r * 0.1); oval(ctx, r * 0.3, -r * 0.08, r * 0.1, r * 0.1); ctx.fill();
+      ctx.strokeStyle = pal.eye;
+      ctx.lineWidth = Math.max(1.5, r * 0.07);
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, r * 0.14, r * 0.36, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+      ctx.fillStyle = pal.carrot.face;
+      ctx.beginPath(); ctx.moveTo(-r * 0.08, r * 0.02); ctx.lineTo(r * 0.3, r * 0.12); ctx.lineTo(-r * 0.08, r * 0.22); ctx.closePath(); ctx.fill();
+      this.hat(ctx, r * 1.05, -r * 0.92);
+    }
+    ctx.restore();
+  }
+
+  /** A straw hat about (0, `top`), `R` the head's half-width. */
+  private hat(ctx: CanvasRenderingContext2D, R: number, top: number): void {
+    const { straw, scarf } = this.pal;
+    ctx.fillStyle = straw.edge;
+    ctx.beginPath(); oval(ctx, 0, top + R * 0.34, R * 1.12, R * 0.26); ctx.fill();
+    ctx.fillStyle = straw.face;
+    ctx.beginPath(); oval(ctx, 0, top + R * 0.27, R * 1.12, R * 0.26); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-R * 0.56, top - R * 0.3, R * 1.12, R * 0.62, [R * 0.3, R * 0.3, 0, 0]); ctx.fill();
+    ctx.fillStyle = scarf;
+    ctx.fillRect(-R * 0.56, top + R * 0.12, R * 1.12, R * 0.15);
+  }
+
+  /**
+   * A mole: a round brown body, a pale muzzle, a pink nose, two tiny eyes and two teeth, its paws on the mound's edge.
+   * Its kind shows in what it wears (a pot, a red scarf, a nightcap) or in its colour (the quick one paler, the golden
+   * one gold); the child's look (a hat, flowers, sunglasses) goes on where the kind leaves room.
+   */
+  private mole(ctx: CanvasRenderingContext2D, h: Hole, i: number, R: number, k: number, now: number): void {
+    const { pal } = this;
+    const body: Tone = h.kind === 'gold' ? pal.gold : h.kind === 'quick' ? pal.quick : pal.mole;
+    const H = R * 1.95;
+    const top = -k * H;
+    const glad = h.phase === 'down' && h.how === 'tickled';
+    const asleep = h.kind === 'sleepy' && !glad;
+
+    ctx.fillStyle = body.face;
+    ctx.beginPath(); ctx.roundRect(-R, top, R * 2, H + R * 1.4, R); ctx.fill();
+    ctx.fillStyle = h.kind === 'gold' ? body.light : pal.belly;
+    ctx.beginPath(); oval(ctx, 0, top + R * 1.04, R * 0.5, R * 0.36); ctx.fill();
+
+    // the quick one's red scarf
+    if (h.kind === 'quick') {
+      ctx.fillStyle = pal.scarf;
+      ctx.fillRect(-R, top + R * 1.5, R * 2, R * 0.24);
+      ctx.beginPath(); ctx.moveTo(R * 0.5, top + R * 1.62); ctx.lineTo(R * 0.98, top + R * 1.78); ctx.lineTo(R * 0.62, top + R * 2.02); ctx.closePath(); ctx.fill();
+    }
+
+    // the eyes: dots; shut arcs when asleep, glad arcs when tickled; behind sunglasses when the look says so
+    const ey = top + R * 0.62;
+    const pot = h.kind === 'helmet' && h.hp > 1;
+    if (this.look === 'shades' && !asleep) {
+      ctx.fillStyle = pal.shades;
+      ctx.beginPath();
+      ctx.roundRect(-R * 0.68, ey - R * 0.18, R * 0.58, R * 0.36, R * 0.12);
+      ctx.roundRect(R * 0.1, ey - R * 0.18, R * 0.58, R * 0.36, R * 0.12);
+      ctx.rect(-R * 0.14, ey - R * 0.1, R * 0.28, R * 0.08);
+      ctx.fill();
+    } else if (glad || asleep) {
+      ctx.strokeStyle = pal.eye;
+      ctx.lineWidth = Math.max(1.5, R * 0.08);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let sx = -1; sx <= 1; sx += 2) {
+        if (glad) { ctx.moveTo(sx * R * 0.38 - R * 0.13, ey + R * 0.06); ctx.lineTo(sx * R * 0.38, ey - R * 0.07); ctx.lineTo(sx * R * 0.38 + R * 0.13, ey + R * 0.06); }
+        else { ctx.moveTo(sx * R * 0.38 + R * 0.13, ey); ctx.arc(sx * R * 0.38, ey, R * 0.13, 0, Math.PI); }
+      }
+      ctx.stroke();
+    } else {
+      const open = Math.max(0.15, 1 - blinkAt(now, i * 0.9));
+      ctx.fillStyle = pal.eye;
+      ctx.beginPath(); oval(ctx, -R * 0.38, ey, R * 0.1, R * 0.1 * open); oval(ctx, R * 0.38, ey, R * 0.1, R * 0.1 * open); ctx.fill();
+      if (open > 0.6) {
+        ctx.fillStyle = pal.tooth;
+        ctx.beginPath(); oval(ctx, -R * 0.35, ey - R * 0.035, R * 0.035, R * 0.035); oval(ctx, R * 0.41, ey - R * 0.035, R * 0.035, R * 0.035); ctx.fill();
+      }
+    }
+
+    // the two teeth under the pink nose
+    ctx.fillStyle = pal.tooth;
+    ctx.beginPath(); ctx.roundRect(-R * 0.15, top + R * 1.02, R * 0.3, R * (glad ? 0.3 : 0.24), R * 0.06); ctx.fill();
+    ctx.fillStyle = h.kind === 'gold' ? body.light : pal.belly;
+    ctx.fillRect(-R * 0.014, top + R * 1.06, R * 0.028, R * 0.3);
+    ctx.fillStyle = pal.nose;
+    ctx.beginPath(); oval(ctx, 0, top + R * 0.92, R * 0.22, R * 0.16); ctx.fill();
+
+    // what it wears on its head
+    if (pot) {
+      ctx.fillStyle = pal.pot.edge;
+      ctx.beginPath(); ctx.roundRect(-R * 0.84, top + R * 0.16, R * 1.68, R * 0.2, R * 0.1); ctx.fill();
+      ctx.beginPath(); oval(ctx, 0, top - R * 0.42, R * 0.13, R * 0.1); oval(ctx, -R * 0.78, top - R * 0.06, R * 0.14, R * 0.09); oval(ctx, R * 0.78, top - R * 0.06, R * 0.14, R * 0.09); ctx.fill();
+      ctx.fillStyle = pal.pot.face;
+      ctx.beginPath(); ctx.roundRect(-R * 0.7, top - R * 0.36, R * 1.4, R * 0.6, [R * 0.3, R * 0.3, 0, 0]); ctx.fill();
+      ctx.fillStyle = pal.pot.light;
+      ctx.beginPath(); ctx.roundRect(-R * 0.5, top - R * 0.24, R * 0.4, R * 0.1, R * 0.05); ctx.fill();
+    } else if (h.kind === 'sleepy') {
+      const { cap } = pal;
+      ctx.fillStyle = cap.face;
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.72, top + R * 0.3);
+      ctx.quadraticCurveTo(-R * 0.3, top - R * 0.62, R * 0.86, top - R * 0.16);
+      ctx.quadraticCurveTo(R * 0.5, top + R * 0.04, R * 0.72, top + R * 0.3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = cap.edge;
+      ctx.beginPath(); ctx.roundRect(-R * 0.78, top + R * 0.2, R * 1.56, R * 0.2, R * 0.1); ctx.fill();
+      ctx.fillStyle = pal.tooth;
+      ctx.beginPath(); oval(ctx, R * 0.9, top - R * 0.14, R * 0.17, R * 0.17); ctx.fill();
+    } else if (this.look === 'hat') {
+      this.hat(ctx, R * 0.9, top - R * 0.08);
+    } else if (this.look === 'crown') {
+      for (let n = 0; n < 5; n++) {
+        const fx = (n - 2) * R * 0.36;
+        const fy = top + R * 0.12 + Math.abs(n - 2) * R * 0.1;
+        ctx.fillStyle = pal.petals[n % pal.petals.length]!;
+        ctx.beginPath();
+        for (let p = 0; p < 5; p++) { const a = (p / 5) * TAU - Math.PI / 2; oval(ctx, fx + Math.cos(a) * R * 0.11, fy + Math.sin(a) * R * 0.11, R * 0.09, R * 0.09); }
+        ctx.fill();
+        ctx.fillStyle = n % 5 === 3 ? pal.nose : pal.gold.face;
+        ctx.beginPath(); oval(ctx, fx, fy, R * 0.07, R * 0.07); ctx.fill();
+      }
+    }
+
+    // the golden one glints
+    if (h.kind === 'gold') {
+      const tw = this.reducedMotion ? 0.8 : 0.6 + 0.4 * Math.sin(now / 180 + i);
+      ctx.fillStyle = pal.white;
+      ctx.beginPath();
+      starPath(ctx, R * 0.62, top + R * 0.24, R * 0.2 * tw, now / 900);
+      starPath(ctx, -R * 0.7, top + R * 1.3, R * 0.14 * (1.4 - tw), -now / 900);
+      ctx.fill();
+    }
+
+    // its paws on the mound's edge, once it is well out; a mole that got away holds its carrot
+    if (k > 0.6) {
+      ctx.fillStyle = pal.paw;
+      ctx.beginPath(); oval(ctx, -R * 0.82, -R * 0.04, R * 0.26, R * 0.17, -0.3); oval(ctx, R * 0.82, -R * 0.04, R * 0.26, R * 0.17, 0.3); ctx.fill();
+    }
+    if (h.phase === 'down' && h.how === 'took') this.carrot(ctx, R * 0.62, top + R * 1.5, R * 0.62, 1, 0.5);
+  }
+
+  /* ---------------- the carrots ---------------- */
+
+  /** A carrot standing in the soil at (x, y): its leaves and its shoulder, `up` (0 to 1) of it out. */
+  private carrot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, up: number, lean: number): void {
+    const { carrot, leaf } = this.pal;
+    ctx.save();
+    ctx.translate(x, y + (1 - up) * r * 0.9);
+    ctx.rotate(lean);
+    ctx.scale(up, up);
+    ctx.fillStyle = leaf.edge;
+    ctx.beginPath(); oval(ctx, -r * 0.3, -r * 0.62, r * 0.5, r * 0.2, -2.1); oval(ctx, r * 0.3, -r * 0.62, r * 0.5, r * 0.2, -1.04); ctx.fill();
+    ctx.fillStyle = leaf.face;
+    ctx.beginPath(); oval(ctx, 0, -r * 0.78, r * 0.56, r * 0.22, -Math.PI / 2); ctx.fill();
+    ctx.fillStyle = carrot.edge;
+    ctx.beginPath(); ctx.roundRect(-r * 0.4, -r * 0.34, r * 0.8, r * 0.62, [r * 0.34, r * 0.34, r * 0.12, r * 0.12]); ctx.fill();
+    ctx.fillStyle = carrot.face;
+    ctx.beginPath(); ctx.roundRect(-r * 0.4, -r * 0.4, r * 0.8, r * 0.56, [r * 0.34, r * 0.34, r * 0.12, r * 0.12]); ctx.fill();
+    ctx.fillStyle = carrot.light;
+    ctx.beginPath(); ctx.roundRect(-r * 0.22, -r * 0.3, r * 0.26, r * 0.08, r * 0.04); ctx.fill();
+    ctx.restore();
+  }
+
+  /** The carrots along the bottom: the garden's own count. One taken sinks into the soil; one grown back pops out. */
+  private carrots(ctx: CanvasRenderingContext2D, s: GameState, now: number, dt: number): void {
+    const { pal, stripH } = this;
+    const n = Math.min(MAX_CARROTS, s.cfg.carrots);
+    const r = Math.min(stripH * 0.42, (this.surface.w * 0.86) / n / 2.1);
+    const y = this.stripY + stripH * 0.66;
+    // the shop's fence stands between the burrows and the carrots while it holds
+    if (s.fence > 0) {
+      const from = this.carrotX(0, n) - r * 1.3;
+      const to = this.carrotX(n - 1, n) + r * 1.3;
+      const pw = r * 0.36;
+      ctx.fillStyle = pal.fence.edge;
+      for (let k = 0; k < s.fence; k++) ctx.fillRect(from, y - r * (1.5 - k * 0.42), to - from, r * 0.14);
+      for (let x = from; x <= to + 0.5; x += (to - from) / Math.max(2, Math.round((to - from) / (pw * 2.6)))) {
+        slab(ctx, x - pw / 2, y - r * 1.8, pw, r * 1.1, pw * 0.4, pal.fence.face, pal.fence.edge, 2);
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const want = i < s.carrots ? 1 : 0;
+      const up = this.reducedMotion ? want : this.carrotUp[i]! + (want - this.carrotUp[i]!) * Math.min(1, dt * 9);
+      this.carrotUp[i] = Math.abs(want - up) < 0.01 ? want : up;
+      const x = this.carrotX(i, n);
+      ctx.fillStyle = pal.hole;
+      ctx.beginPath(); oval(ctx, x, y + r * 0.2, r * 0.56, r * 0.2); ctx.fill();
+      if (up > 0.03) this.carrot(ctx, x, y + r * 0.1, r, up, this.reducedMotion ? 0 : Math.sin(now / 700 + i * 1.3) * 0.06);
+    }
+  }
+}
