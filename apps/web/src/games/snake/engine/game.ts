@@ -38,6 +38,7 @@ export function createGame(cfg: GameConfig): GameState {
     crashY: 0,
     snake: spawnBody(cfg),
     dir: cfg.dir,
+    moved: cfg.dir,
     queue: [],
     pendingGrowth: 0,
     items: [],
@@ -98,6 +99,12 @@ export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
 }
 
 /**
+ * The way the body goes, which a turn must not run back along. A snake held still by what it turned into faces that
+ * hit, but its neck still lies behind its last step: from a wall above it, down is the way out, not a turn on itself.
+ */
+export const heading = (s: GameState): Dir => (s.held ? s.moved : s.dir);
+
+/**
  * Buffers a turn (at most two ahead). A turn back on itself or a repeat of the last buffered direction is ignored.
  * Returns whether it was taken.
  */
@@ -105,10 +112,10 @@ export function queueTurn(s: GameState, d: Dir): boolean {
   if (s.status !== 'playing') return false;
   const q = s.queue;
   // the heading a queued turn starts from: the turn before it, or the way the snake is going
-  const before = (i: number): Dir => (i > 0 ? q[i - 1]! : s.dir);
+  const before = (i: number): Dir => (i > 0 ? q[i - 1]! : heading(s));
   const last = q.length ? q[q.length - 1]! : s.dir;
   if (d === last) return false;
-  if (q.length < 2 && d !== opposite(last)) { q.push(d); return true; }
+  if (q.length < 2 && d !== opposite(q.length ? last : heading(s))) { q.push(d); return true; }
   // the newest wish is never just lost (D-132): a change of mind before the turn has happened (up, then down), or a
   // third turn while two wait, takes the last place in the queue when it is a real turn from the heading before it
   if (q.length) {
@@ -200,7 +207,7 @@ export function tick(s: GameState): SnakeEvent[] {
   for (const p of s.patrollers) movePatroller(s, p);
 
   const turn = s.queue.shift();
-  if (turn !== undefined && turn !== opposite(s.dir)) s.dir = turn;
+  if (turn !== undefined && turn !== opposite(heading(s))) s.dir = turn;
 
   const head = s.snake[0]!;
   const target = nextCell(s.cfg, head, s.dir, s.power.ghost > 0);
@@ -240,6 +247,7 @@ export function tick(s: GameState): SnakeEvent[] {
   else s.snake.pop();
   s.graceUsed = false;
   s.held = false;
+  s.moved = s.dir;
   if (target.via === 'portal') ev.push({ type: 'portal', from: target.portalFrom, to: target.cell });
   else if (target.via === 'wrap') ev.push({ type: 'wrap' });
 

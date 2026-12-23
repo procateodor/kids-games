@@ -1,4 +1,4 @@
-import { bodyCovers, nextCell } from './game';
+import { bodyCovers, heading, nextCell } from './game';
 import { opposite, type Dir, type GameState } from './types';
 
 /**
@@ -32,7 +32,7 @@ export function botDirection(s: GameState): Dir {
   const head = s.snake[0]!;
   const options: Array<{ d: Dir; cell: number; room: number }> = [];
   for (let d = 0 as Dir; d < 4; d = (d + 1) as Dir) {
-    if (d === opposite(s.dir)) continue;
+    if (d === opposite(heading(s))) continue;
     const t = nextCell(cfg, head, d, false);
     if (t.edge || blocked[t.cell] || bodyCovers(s, t.cell)) continue;
     options.push({ d, cell: t.cell, room: room(s, blocked, t.cell) });

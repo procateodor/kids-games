@@ -145,6 +145,30 @@ describe('collisions, grace and shield', () => {
     expect(s.graceUsed).toBe(false);
   });
 
+  test('held by a turn that was blocked, the way back from that turn is free: only a turn into its own neck is refused', () => {
+    // right along the top edge, up into it by mistake, then down, away from it
+    const s = game({ map: ['...S......', '..........', '..........', '..........'] });
+    queueTurn(s, 0);
+    expect(tick(s)).toContainEqual({ type: 'grace' });
+    expect(queueTurn(s, 3)).toBe(false);
+    expect(queueTurn(s, 2)).toBe(true);
+    tick(s);
+    expect(s.status).toBe('playing');
+    expect(head(s)).toEqual([3, 1]);
+  });
+
+  test('in a corner after a forgiven hit, the only way out is taken', () => {
+    const s = game({ map: ['.........S', '..........', '..........', '..........'] });
+    s.spare = 1;
+    queueTurn(s, 0);
+    run(s, 2);
+    expect(s.hurt).toBe(1);
+    queueTurn(s, 2);
+    tick(s);
+    expect(s.status).toBe('playing');
+    expect(head(s)).toEqual([9, 1]);
+  });
+
   test('walls crash', () => {
     const s = game({ map: ['..........', '..........', '..........', '...S.#....', '..........'] });
     run(s, 3);

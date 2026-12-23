@@ -152,7 +152,10 @@ export interface GameState {
   crashX: number;
   crashY: number;
   snake: number[];
+  /** The way the head faces: the way it goes, or, held still after a hit, the way it tried to go. */
   dir: Dir;
+  /** The way of the last step taken: the neck lies behind it. */
+  moved: Dir;
   /** Up to two buffered turns. */
   queue: Dir[];
   pendingGrowth: number;
