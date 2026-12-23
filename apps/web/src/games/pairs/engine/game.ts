@@ -158,7 +158,8 @@ function pair(s: GameState, a: Card, b: Card, ev: PairsEvent[]): void {
   s.maxStreak = Math.max(s.maxStreak, s.streak);
   const points = pairPoints(s.streak);
   s.score += points;
-  if (s.cfg.clockPerPairMs) s.clockMs = Math.min(s.cfg.clockCapMs, s.clockMs + s.cfg.clockPerPairMs);
+  // (a clock the boost of time wound past its top keeps what it has: a pair never takes time away)
+  if (s.cfg.clockPerPairMs) s.clockMs = Math.max(s.clockMs, Math.min(s.cfg.clockCapMs, s.clockMs + s.cfg.clockPerPairMs));
   ev.push({ type: 'pair', a: a.id, b: b.id, streak: s.streak, points });
   // a card that was about to trade places has found its pair: the trade is off
   if (s.swap && (s.swap.a === a.id || s.swap.b === a.id || s.swap.a === b.id || s.swap.b === b.id)) {
