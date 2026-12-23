@@ -111,7 +111,7 @@ export interface Mud {
   /** The step a stream last washed it (the picture flashes), and the step a ring last touched it. */
   hitAt: number;
   orbAt: number;
-  /** A big one's phase, 0 to 2. */
+  /** A big one's phase, 0 to 2; of the others, how many times it has called little ones or put mud back. */
   phase: number;
   /** Counted when the room was made (little ones called later bring no points to the bar). */
   xp: number;

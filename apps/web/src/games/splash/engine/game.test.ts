@@ -205,6 +205,38 @@ describe('splash engine: shine', () => {
     expect(far).toBeGreaterThan(0.5);
   });
 
+  it('one that jumps comes down where its ring is, never in what stands behind it', () => {
+    const s = bare();
+    put(s, 'leapy', 5, 9);
+    s.hero.x = 5;
+    s.hero.y = 0.5;
+    s.hero.safe = 9999;
+    let ring = { x: 0, y: 0 };
+    run(s, 400, (g) => {
+      g.stats.wash = 0;
+      const k = g.marks.find((o) => o.kind === 'jump');
+      if (k) ring = { x: k.x, y: k.y };
+      const m = g.muds[0]!;
+      if (m.state === 'idle' && !ring.y) m.t = 1;
+      if (m.state === 'rest') { expect(m.x).toBeCloseTo(ring.x); expect(m.y).toBeCloseTo(ring.y); }
+    });
+    expect(ring.y).toBeGreaterThan(0);
+  });
+
+  it('one that calls little ones is out of breath in the end, so no room goes on for ever', () => {
+    const s = bare();
+    s.hero.safe = 1e9;
+    put(s, 'hen', 5, 3, 1e6);
+    let called = 0;
+    const seen = new Set<number>();
+    run(s, 60 * 240, (g) => {
+      g.stats.wash = 0;
+      for (const m of g.muds) if (m.kind === 'mini' && !seen.has(m.id)) { seen.add(m.id); called++; }
+      for (let i = g.muds.length - 1; i >= 0; i--) if (g.muds[i]!.kind === 'mini') g.muds.splice(i, 1);
+    });
+    expect(called).toBe(14);
+  });
+
   it('a room gives its choice of a skill once, even when little ones are left after its bar came full', () => {
     const s = start('u2-5');
     s.muds.length = 0;

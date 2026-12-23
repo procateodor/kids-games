@@ -15,6 +15,8 @@ export const HERO_R = 0.34;
 export const FLIGHT = 46;
 export const SPAWN_STEPS = 54;
 const MAX_MINIS = 5;
+/** How many times one that calls little ones, or puts the mud back, does so before it is out of breath (a big one never is): no room goes on for ever. */
+const BREATH = 7;
 /** How far a shield reaches round its holder's front, in radians each way. */
 export const SHIELD_ARC = 1.25;
 
@@ -150,6 +152,7 @@ function startWind(s: GameState, m: Mud, mv: Move, ev: GameEvent[]): void {
 function act(s: GameState, m: Mud, mv: Move, ev: GameEvent[]): void {
   const rest = (steps = 30) => { m.state = 'rest'; m.t = m.total = steps; };
   ev.push({ type: 'throw', act: mv.act, x: m.x, y: m.y });
+  if (m.boss < 0 && (mv.act === 'summon' || mv.act === 'mend') && ++m.phase > BREATH) { rest(); return; }
   switch (mv.act) {
     case 'shot': shoot(s, m, m.aim, mv.speed ?? 4, mv.bounce ?? 0); rest(shielded(m) ? 90 : 30); break;
     case 'fan': {
@@ -449,7 +452,8 @@ export function stepHazards(s: GameState, ev: GameEvent[], wash: (m: Mud, amount
     }
     if (k.owner) {
       const m = s.muds.find((o) => o.id === k.owner);
-      if (m) { m.x = k.x; m.y = k.y; }
+      // (and there it stays: a step more and it would stand in what is behind the mark)
+      if (m) { m.x = k.x; m.y = k.y; m.vx = m.vy = 0; }
     }
     if (Math.hypot(h.x - k.x, h.y - k.y) < k.r + HERO_R * 0.4) splat(s, ev);
     if (s.status !== 'playing') return;
