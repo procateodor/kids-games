@@ -23,6 +23,9 @@ const DOWN = 2;
 /** Where the first six things put into a container show, in container widths across and rows up. */
 const HEAP: ReadonlyArray<readonly [number, number]> = [[-0.25, 0], [0.25, 0], [0, 0], [-0.13, 1], [0.13, 1], [0, 2]];
 
+/** How many kinds of things stand on the wall's shelf (see `decor`). */
+const DECOR = 6;
+
 interface Move { on: boolean; id: number; kind: number; x0: number; y0: number; r0: number; t0: number }
 
 const onlySize = (r: Rule): boolean => r.size >= 0 && r.hue < 0 && r.shape < 0 && r.food < 0 && !r.other;
@@ -158,7 +161,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
     this.areaW = Math.max(60, w - 2 * this.areaX);
     this.areaH = Math.max(40, this.binBase - this.binH - pad - 10 - this.areaY);
     if (wide) this.ilY = this.areaY + this.areaH * 0.5;
-    const most = clamp(Math.min(w, h) * 0.27, 64, 136);
+    const most = clamp(Math.min(w, h) * 0.27, 64, 176);
     this.tunnelW = clamp(w * 0.07, 22, 70);
     this.shelfX0 = this.areaX + this.tunnelW;
     this.shelfX1 = this.areaX + this.areaW - this.tunnelW;
@@ -207,7 +210,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
     const spot = HEAP[Math.min(k, HEAP.length - 1)]!;
     const glass = this.look === 'jars' && !b?.rule.other;
     this.px = this.binCx(i) + spot[0] * bw;
-    this.py = this.binBase + (glass ? -bh * 0.54 - mr * 0.95 : -bh * 0.88 - mr * 0.5) - spot[1] * mr * (glass ? 1.15 : 1.3);
+    this.py = this.binBase + (glass ? -bh * 0.51 - mr * 0.8 : -bh * 0.88 - mr * 0.5) - spot[1] * mr * (glass ? 0.85 : 1.3);
   }
 
   /** The thing under a point of the box (its id, or -1): the nearest one whose place the point is in. */
@@ -336,6 +339,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
     this.backdrop(ctx);
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
+    this.cloth(ctx, s);
     this.ilinca(ctx, s, now);
     if (s.shelf > 0) this.belt(ctx, s, alpha);
     this.things(ctx, s, alpha, now);
@@ -351,7 +355,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
     this.held(ctx, s, alpha, now, dt);
     ctx.restore();
     this.sparks.draw(ctx, dt);
-    this.pops.draw(ctx, now, clamp(this.cell * 0.36, 18, 40), this.font, this.pal.table, this.reducedMotion, 0, sf.w);
+    this.pops.draw(ctx, now, clamp(this.cell * 0.36, 18, 40), this.font, this.pal.cloth, this.reducedMotion, 0, sf.w);
   }
 
   /** The wall with its window and shelf, and the table from under it to the screen's bottom. */
@@ -386,15 +390,12 @@ export class TidyRenderer implements StageRenderer<Palette> {
     const sx1 = sf.w - pad;
     const th = Math.max(3, Math.min(u * 0.3, wallH * 0.1));
     if (sy > th * 5) {
-      const ph = Math.min(sy * 0.5, u * 1.5);
-      const step = ph * 1.5;
+      const ph = Math.min(sy * (this.wide ? 0.62 : 0.5), u * 1.5);
       const until = this.wide ? sx1 - ph : this.ilX - u * 1.9;
-      for (let k = 0, x = sx0 + ph; x < until; k++, x += step) {
-        const tall = k % 3 === 1 ? 1 : 0.74;
-        ctx.fillStyle = pal.decor[k % pal.decor.length]!;
-        ctx.beginPath(); ctx.roundRect(x - ph * 0.36, sy - ph * tall, ph * 0.72, ph * tall, ph * 0.2); ctx.fill();
-        ctx.fillStyle = pal.plank.edge;
-        ctx.beginPath(); ctx.roundRect(x - ph * 0.28, sy - ph * tall - ph * 0.1, ph * 0.56, ph * 0.16, ph * 0.08); ctx.fill();
+      // things of a real pantry in little groups, with air between the groups
+      for (let k = 0, x = sx0 + ph * 0.8; x < until; k++) {
+        this.decor(ctx, k % DECOR, x, sy, ph, pal.decor[(k * 3) % pal.decor.length]!);
+        x += ph * (k % 2 ? (this.wide ? 3.2 : 2.1) : 1.15);
       }
       slab(ctx, sx0, sy, sx1 - sx0, th, th / 2, pal.plank.face, pal.plank.edge, Math.max(1.5, th * 0.5));
     }
@@ -406,6 +407,101 @@ export class TidyRenderer implements StageRenderer<Palette> {
     ctx.fillStyle = pal.tableLine;
     const board = Math.max(46, (sf.bottom - wallH) / 5);
     for (let y = wallH + board; y < sf.bottom; y += board) ctx.fillRect(sf.left, y, sf.fullW, 2);
+    // the boards' joints, and the grain of the wood: short lines, and a knot here and there
+    ctx.strokeStyle = pal.tableLine;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let n = 0; n < 5; n++) {
+      const y = wallH + n * board;
+      const at = sf.left + ((n * 0.37 + 0.22) % 1) * sf.fullW;
+      ctx.moveTo(at, y); ctx.lineTo(at, y + board);
+      for (let k = 0; k < 4; k++) {
+        const x = sf.left + ((n * 0.31 + k * 0.27 + 0.05) % 1) * sf.fullW;
+        const gy = y + board * (0.24 + ((n + k * 2) % 4) * 0.17);
+        const len = board * (0.35 + ((n * 3 + k) % 3) * 0.2);
+        ctx.moveTo(x, gy); ctx.quadraticCurveTo(x + len / 2, gy - board * 0.05, x + len, gy);
+        if ((n + k) % 4 === 1) {
+          ctx.moveTo(x + len + board * 0.2, gy); ctx.ellipse(x + len + board * 0.1, gy, board * 0.1, board * 0.055, 0, 0, TAU);
+          ctx.moveTo(x + len + board * 0.27, gy); ctx.ellipse(x + len + board * 0.1, gy, board * 0.17, board * 0.1, 0, 0, TAU);
+        }
+      }
+    }
+    ctx.stroke();
+  }
+
+  /** One thing on the wall's shelf, standing on `y` with its middle at `x`, about `h` high: a jar, a plant, bowls, a teapot, a mug, a sack. */
+  private decor(ctx: CanvasRenderingContext2D, kind: number, x: number, y: number, h: number, color: string): void {
+    const { pal } = this;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    if (kind === 0) {
+      ctx.roundRect(x - h * 0.36, y - h * 0.86, h * 0.72, h * 0.86, h * 0.2); ctx.fill();
+      ctx.fillStyle = pal.decorPale;
+      ctx.beginPath(); ctx.roundRect(x - h * 0.24, y - h * 0.52, h * 0.48, h * 0.3, h * 0.06); ctx.fill();
+      ctx.fillStyle = pal.plank.edge;
+      ctx.beginPath(); ctx.roundRect(x - h * 0.3, y - h, h * 0.6, h * 0.18, h * 0.08); ctx.fill();
+    } else if (kind === 1) {
+      ctx.fillStyle = pal.decorLeaf;
+      ctx.ellipse(x, y - h * 0.86, h * 0.13, h * 0.3, 0, 0, TAU);
+      ctx.moveTo(x, y - h * 0.5); ctx.ellipse(x - h * 0.24, y - h * 0.7, h * 0.12, h * 0.28, -0.75, 0, TAU);
+      ctx.moveTo(x, y - h * 0.5); ctx.ellipse(x + h * 0.24, y - h * 0.7, h * 0.12, h * 0.28, 0.75, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.moveTo(x - h * 0.32, y - h * 0.46); ctx.lineTo(x + h * 0.32, y - h * 0.46); ctx.lineTo(x + h * 0.23, y); ctx.lineTo(x - h * 0.23, y); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(x - h * 0.37, y - h * 0.56, h * 0.74, h * 0.16, h * 0.05); ctx.fill();
+    } else if (kind === 2) {
+      for (let n = 0; n < 3; n++) {
+        ctx.fillStyle = n === 1 ? pal.decorPale : color;
+        ctx.beginPath(); ctx.arc(x, y - h * (0.32 + n * 0.17), h * 0.4, 0, Math.PI); ctx.fill();
+      }
+    } else if (kind === 3) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = h * 0.13;
+      ctx.lineCap = 'round';
+      ctx.arc(x + h * 0.38, y - h * 0.38, h * 0.2, -Math.PI / 2, Math.PI / 2);
+      ctx.moveTo(x - h * 0.3, y - h * 0.24); ctx.lineTo(x - h * 0.64, y - h * 0.56); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, y - h * 0.36, h * 0.42, h * 0.36, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.plank.edge;
+      ctx.beginPath(); ctx.roundRect(x - h * 0.24, y - h * 0.74, h * 0.48, h * 0.1, h * 0.05); ctx.arc(x, y - h * 0.8, h * 0.08, 0, TAU); ctx.fill();
+    } else if (kind === 4) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = h * 0.1;
+      ctx.arc(x + h * 0.28, y - h * 0.28, h * 0.15, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(x - h * 0.3, y - h * 0.56, h * 0.58, h * 0.56, h * 0.1); ctx.fill();
+      ctx.fillStyle = pal.decorPale;
+      ctx.fillRect(x - h * 0.3, y - h * 0.38, h * 0.58, h * 0.1);
+    } else {
+      // a little sack of flour, tied at its neck
+      ctx.moveTo(x - h * 0.22, y - h * 0.94); ctx.quadraticCurveTo(x, y - h * 0.82, x + h * 0.22, y - h * 0.94); ctx.lineTo(x + h * 0.12, y - h * 0.7);
+      ctx.bezierCurveTo(x + h * 0.52, y - h * 0.5, x + h * 0.42, y, x + h * 0.3, y); ctx.lineTo(x - h * 0.3, y);
+      ctx.bezierCurveTo(x - h * 0.42, y, x - h * 0.52, y - h * 0.5, x - h * 0.12, y - h * 0.7); ctx.fill();
+      ctx.fillStyle = pal.plank.edge;
+      ctx.beginPath(); ctx.roundRect(x - h * 0.17, y - h * 0.76, h * 0.34, h * 0.09, h * 0.04); ctx.fill();
+    }
+  }
+
+  /** The cloth the things lie on: a pale square with a stitched hem, as large as their places and still there when they are gone. */
+  private cloth(ctx: CanvasRenderingContext2D, s: GameState): void {
+    if (s.shelf > 0) return;
+    const { pal, cell } = this;
+    const rows = Math.ceil(Math.max(1, s.slots) / this.cols);
+    const more = cell * 0.14;
+    // (on a wide screen Ilinca sits close at its left)
+    const x = Math.max(this.surface.left + 4, this.gridX - (this.wide ? more * 0.4 : more));
+    const w = this.cols * cell + 2 * (this.gridX - x);
+    const y = Math.max(this.wallH + 7, this.gridY - more);
+    const h = this.gridY + rows * cell + more * 0.6 - y;
+    slab(ctx, x, y, w, h, cell * 0.12, pal.cloth, pal.clothEdge, Math.max(2, cell * 0.035));
+    const in1 = Math.max(4, cell * 0.075);
+    ctx.strokeStyle = pal.clothHem;
+    ctx.lineWidth = Math.max(1.5, cell * 0.022);
+    ctx.lineCap = 'round';
+    ctx.lineDashOffset = 0;
+    this.dash[0] = cell * 0.07; this.dash[1] = cell * 0.07;
+    ctx.setLineDash(this.dash);
+    ctx.beginPath(); ctx.roundRect(x + in1, y + in1, w - 2 * in1, h - 2 * in1, cell * 0.07); ctx.stroke();
+    ctx.setLineDash(this.solid);
   }
 
   private ilinca(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
@@ -731,6 +827,9 @@ export class TidyRenderer implements StageRenderer<Palette> {
         ctx.fillStyle = tone.edge;
         ctx.fillRect(-bw * 0.46, bodyTop + bodyH * 0.24, bw * 0.92, 2);
         ctx.fillRect(-bw * 0.46, bodyTop + bodyH * 0.8, bw * 0.92, 2);
+        ctx.beginPath();
+        for (const nx of [-0.41, 0.41]) for (const ny of [0.17, 0.9]) { ctx.moveTo(bw * nx + bw * 0.018, bodyTop + bodyH * ny); ctx.arc(bw * nx, bodyTop + bodyH * ny, bw * 0.018, 0, TAU); }
+        ctx.fill();
         slab(ctx, -bw * 0.5, rimTop, bw, rimH, bw * 0.04, tone.light, tone.edge, lip);
       } else if (look === 'pots') {
         slab(ctx, -bw * 0.47, bodyTop, bw * 0.94, bodyH, bw * 0.34, tone.face, tone.edge, lip);
@@ -748,17 +847,49 @@ export class TidyRenderer implements StageRenderer<Palette> {
           ctx.arcTo(-bw * 0.4, bodyTop + bodyH + dy, -bw * 0.47, bodyTop + dy, bw * 0.12);
           ctx.closePath(); ctx.fill();
         }
-        ctx.fillStyle = tone.edge;
-        ctx.fillRect(-bw * 0.455, bodyTop + bodyH * 0.2, bw * 0.91, 2);
-        ctx.fillRect(-bw * 0.42, bodyTop + bodyH * 0.84, bw * 0.84, 2);
+        // the weave: withies that pass before and behind the rods in turn (the "not ours" basket is plain)
+        ctx.strokeStyle = tone.edge;
+        ctx.lineCap = 'round';
+        if (look === 'baskets') {
+          ctx.save();
+          ctx.clip();
+          ctx.strokeStyle = tone.light;
+          ctx.globalAlpha = 0.6;
+          ctx.lineWidth = bodyH * 0.058;
+          ctx.beginPath();
+          const sw = bw * 0.12;
+          const sh = bodyH / 11;
+          for (let row = 0; row < 11; row++) {
+            const y = bodyTop + (row + 0.5) * sh;
+            for (let x = -bw * 0.48 + (row % 2 ? sw : 0) - sw; x < bw * 0.5; x += sw * 2) { ctx.moveTo(x + sw * 0.1, y); ctx.lineTo(x + sw * 0.9, y); }
+          }
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = tone.edge;
+          ctx.fillRect(-bw * 0.455, bodyTop + bodyH * 0.2, bw * 0.91, 2);
+          ctx.fillRect(-bw * 0.42, bodyTop + bodyH * 0.84, bw * 0.84, 2);
+        }
         slab(ctx, -bw * 0.5, rimTop, bw, rimH, rimH / 2, tone.light, tone.edge, lip);
+        if (look === 'baskets') {
+          // the braid round the rim
+          ctx.strokeStyle = tone.edge;
+          ctx.lineWidth = Math.max(1.5, bw * 0.02);
+          ctx.globalAlpha = 0.6;
+          ctx.beginPath();
+          for (let k = 0; k < 9; k++) { const x = -bw * 0.42 + k * bw * 0.1; ctx.moveTo(x, rimTop + rimH * 0.78); ctx.lineTo(x + bw * 0.045, rimTop + rimH * 0.22); }
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
       }
     }
 
     // the label, which turns over when the rule changes
     const lw = bw * 0.78;
-    const lh = bh * 0.5;
-    const ly = -bh * 0.32;
+    // (a jar's is lower and a little shorter: what is in the jar shows over it)
+    const jar = look === 'jars';
+    const lh = bh * (jar ? 0.45 : 0.5);
+    const ly = -bh * (jar ? 0.285 : 0.32);
     if (open > 0.02) {
       ctx.translate(0, ly);
       ctx.scale(open, 1);
