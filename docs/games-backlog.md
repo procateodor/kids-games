@@ -112,31 +112,38 @@ are those games.
 
 | Game | Folder | Category | Learning path | Infinite mode | Graphics | Audio | Phone | Tablet | Desktop | Performance | QA | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Zidul (The Wall) | `games/bricks` | Arcade | 24 walls | 3 difficulties, generated walls | Done | Done | Upright best; sideways small | Yes | Yes | Fixed step, pooled sparks | Unit and browser checks pass; full gate pending | Testing |
-| Cârtițele (The Moles) | `games/moles` | Arcade, reflex | 24 rounds | 3 difficulties | Done | Done | Yes (burrows ≥ 64 px) | Yes | Yes | Fixed step; one clip per open burrow | 134 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Culesul (The Harvest) | `games/catch` | Arcade | 24 harvests | 3 difficulties, waves | Done | Done | Yes | Yes | Yes | Fixed step, pooled sparks | 79 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Livada (The Orchard) | `games/match` | Puzzle, match three | 24 crates | 3 difficulties, a basket of moves | Done | Done | Yes (cells about 52 px upright; 39–44 px sideways) | Yes | Yes | Steps only while pieces move; cached sprites | 84 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Turnul (The Tower) | `games/stack` | Arcade, one button | 24 towers | 3 difficulties, landings every 10 floors | Done | Done | Yes | Yes | Yes | Fixed step, pooled offcuts | 74 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Bulele (Bubbles) | `games/bubbles` | Puzzle, aiming | 24 ponds | 3 difficulties | Done | Done | Yes upright; bubbles 22 px sideways | Yes | Yes | Path traced once per aim; pooled sparks | 101 tests; builder's and lead's browser checks pass; games' end-to-end run passes | Testing |
-| Baia (Bath Time) | `games/care` | Care, ages 3–6 | 64 baths in 8 units | None (levels only, D-193) | Done | Done | Yes (tray keys about 87 px) | Yes | Yes | Draws on change and while rubbing | 68 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 rounds in 8 units | None (levels only, D-193) | Done | Done | Yes (places ≥ 64 px) | Yes | Yes | Draws on change and while things move | 123 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds in 12 units | None (levels only, D-193) | Done | Done | Yes (answers 64 px tall, full width on a phone) | Yes | Yes | No game loop: the page changes only on an answer | 81 tests; every question read by the lead; builder's and lead's browser checks pass; full gate pending | Testing |
-| Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages in 12 skies | 3 difficulties, a big cloud every 10th wave | Done | Done | Yes upright (drag anywhere); the field is only about 240 px wide sideways | Yes | Yes | Fixed step; later art and the hangar fetched when needed; first chunk 61.0 kB | 155 tests; builder's and lead's browser checks pass; games' end-to-end run passes; full gate pending | Testing |
-| Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches in 12 leagues | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (move keys at least 64 px tall) | Yes | Yes | Draws on change and during a move's short animation; first chunk 57.7 kB | 64 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 trails in 10 places | Done (the long trail, three paces) | Done | Done (controller covered by unit tests with a fake pad) | Yes (one thumb anywhere; cards are buttons) | Yes | Yes | Fixed step; first chunk 62.9 kB | 78 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages in 12 lands | Done (the Cloud Tower, three paces) | Done | Done (controller covered by a unit test with a fake pad) | Yes (portraits 64 px, grid cells 56 px) | Yes | Yes | Fixed step; first chunk 63.5 kB | 108 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Bucățele (Bits and Pieces) | `games/pieces` | Puzzle (shapes), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (places to touch at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 40.6 kB | 63 tests; browser checks at six sizes pass; full gate pending | Testing |
-| Câte sunt? (How Many?) | `games/howmany` | Maths (counting), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (keys at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 42.2 kB | 196 tests; builder's and lead's browser checks pass; full gate pending | Testing |
+| Zidul (The Wall) | `games/bricks` | Arcade | 24 walls | 3 difficulties, generated walls | Done | Done | Upright best; sideways small | Yes | Yes | Fixed step, pooled sparks | Unit and browser checks pass; full gate passes | Completed |
+| Cârtițele (The Moles) | `games/moles` | Arcade, reflex | 24 rounds | 3 difficulties | Done | Done | Yes (burrows ≥ 64 px) | Yes | Yes | Fixed step; one clip per open burrow | 134 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Culesul (The Harvest) | `games/catch` | Arcade | 24 harvests | 3 difficulties, waves | Done | Done | Yes | Yes | Yes | Fixed step, pooled sparks | 79 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Livada (The Orchard) | `games/match` | Puzzle, match three | 24 crates | 3 difficulties, a basket of moves | Done | Done | Yes (cells about 52 px upright; 39–44 px sideways) | Yes | Yes | Steps only while pieces move; cached sprites | 84 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Turnul (The Tower) | `games/stack` | Arcade, one button | 24 towers | 3 difficulties, landings every 10 floors | Done | Done | Yes | Yes | Yes | Fixed step, pooled offcuts | 74 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Bulele (Bubbles) | `games/bubbles` | Puzzle, aiming | 24 ponds | 3 difficulties | Done | Done | Yes upright; bubbles 22 px sideways | Yes | Yes | Path traced once per aim; pooled sparks | 101 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Baia (Bath Time) | `games/care` | Care, ages 3–6 | 64 baths in 8 units | None (levels only, D-193) | Done | Done | Yes (tray keys about 87 px) | Yes | Yes | Draws on change and while rubbing | 68 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 rounds in 8 units | None (levels only, D-193) | Done | Done | Yes (places ≥ 64 px) | Yes | Yes | Draws on change and while things move | 123 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds in 12 units | None (levels only, D-193) | Done | Done | Yes (answers 64 px tall, full width on a phone) | Yes | Yes | No game loop: the page changes only on an answer | 81 tests; every question read by the lead; builder's and lead's browser checks pass; full gate passes | Completed |
+| Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages in 12 skies | 3 difficulties, a big cloud every 10th wave | Done | Done | Yes upright (drag anywhere); the field is only about 240 px wide sideways | Yes | Yes | Fixed step; later art and the hangar fetched when needed; first chunk 61.0 kB | 155 tests; builder's and lead's browser checks pass; games' end-to-end run passes; full gate passes | Completed |
+| Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches in 12 leagues | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (move keys at least 64 px tall) | Yes | Yes | Draws on change and during a move's short animation; first chunk 57.7 kB | 64 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 trails in 10 places | Done (the long trail, three paces) | Done | Done (controller covered by unit tests with a fake pad) | Yes (one thumb anywhere; cards are buttons) | Yes | Yes | Fixed step; first chunk 62.9 kB | 78 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages in 12 lands | Done (the Cloud Tower, three paces) | Done | Done (controller covered by a unit test with a fake pad) | Yes (portraits 64 px, grid cells 56 px) | Yes | Yes | Fixed step; first chunk 63.5 kB | 108 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Bucățele (Bits and Pieces) | `games/pieces` | Puzzle (shapes), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (places to touch at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 40.6 kB | 63 tests; browser checks at six sizes pass; full gate passes | Completed |
+| Câte sunt? (How Many?) | `games/howmany` | Maths (counting), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (keys at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 42.2 kB | 196 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+
+**The full gate** (2026-12-23, on a clean checkout of 872b03d): lint and types clean; 3,127 unit tests pass; the first
+load is 259.2 kB of 265 and every game's chunk is within 70 kB; the browser suite has 347 passes and no failures.
+Of its 784 skipped entries, 616 are tests that run on one of the three screen sizes by design and did run there; the
+other 168 are 56 tests of accounts, billing and schools (at three sizes), which need the server and were not run.
+During play, all 15 games hold 60 frames a second at 1280×800 in Chromium. With the processor slowed four times
+they fall to 19–54, on a machine that draws without a graphics chip, so how they run on a cheap tablet is not known.
+
+**What „Completed” does not say**: that a game was tried with children, on a real phone or tablet, with a physical
+controller or with a screen reader, or that anyone has listened to its sound. None of that has been done yet, for any
+of them. Each game's „Known issues” still stand.
 
 **How the work is paced** (the product owner, 2026-12-22): one or two games at a time, each reviewed, checked in a
-browser and committed before the next starts. The first batch had been started all at once; the games marked
-„paused” keep what was written and are picked up again in this order: Livada and Turnul, Bulele and Baia, Cămara
-and Isteții, then the large games one at a time. A paused game that is already registered opens in the app as it
-stands; none of them is listed as done anywhere.
+browser and committed before the next starts. All the games planned here are built.
 
-Also planned, not a game: on-screen keys over the picture on phones and tablets (Șarpele, Autostrada, Goana,
-Coșurile), where a key never covers something playable and the play area grows; where there is no gain, the keys
-stay as they are.
+Also asked for, not a game: on-screen keys over the picture on phones and tablets. Explored and built where it helps
+(D-195; the section near the end).
 
 ## Zidul (The Wall) — D-184
 
@@ -265,7 +272,7 @@ stay as they are.
 - **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium at the three sizes.
 - **QA**: 68 tests (engine lines 100% covered); real touch, mouse and keyboard driven to a result by the builder.
 - **Known issues**: on a 320 px wide phone the tray keys are about 68 px. On a phone held sideways the combo chip
-  is squeezed by the callout. Dark theme not looked at.
+  is squeezed by the callout.
 
 ## Cămara (The Pantry) — D-192
 
