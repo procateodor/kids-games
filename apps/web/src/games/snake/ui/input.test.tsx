@@ -17,6 +17,20 @@ beforeAll(() => {
 /** Time goes by in short steps, so that what each one changes on the screen is there for the next. */
 const pass = (ms: number) => { for (let i = 0; i < ms; i += 50) act(() => { vi.advanceTimersByTime(50); }); };
 
+/** A pad plugged in for one test: `down` presses keys of the standard layout (none: lets go), `pull` unplugs it. */
+function plug() {
+  let pad: { connected: boolean; axes: number[]; buttons: Array<{ pressed: boolean; value: number }> } | null = null;
+  const down = (...keys: number[]) => { pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: keys.includes(i), value: keys.includes(i) ? 1 : 0 })) }; };
+  down();
+  Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] });
+  return {
+    down,
+    pull: () => { pad = null; window.dispatchEvent(new Event('gamepaddisconnected')); },
+  };
+}
+afterEach(() => { Reflect.deleteProperty(navigator, 'getGamepads'); });
+const [UP, DOWN, START] = [12, 13, 9];
+
 /** What was asked of the engine since the start. */
 const asked = () => vi.mocked(queueTurn).mock.calls.map((c) => c[1]);
 const start = () => {
@@ -37,4 +51,19 @@ test('a finger that lifts does not end the swipe of the one that came after it',
   fireEvent.pointerUp(board, { pointerId: 1, clientX: 50, clientY: 200 });
   fireEvent.pointerMove(board, { pointerId: 2, clientX: 300, clientY: 150 });
   expect(asked()).toEqual([0]);
+});
+
+test('a gamepad: the cross steers, once a push; start pauses', () => {
+  const pad = plug();
+  start();
+  pad.down(UP);
+  pass(200);
+  pad.down();
+  pass(50);
+  pad.down(DOWN);
+  pass(50);
+  expect(asked()).toEqual([0, 2]);
+  pad.down(START);
+  pass(50);
+  expect(screen.getByRole('dialog', { name: 'Paused' })).toBeInTheDocument();
 });

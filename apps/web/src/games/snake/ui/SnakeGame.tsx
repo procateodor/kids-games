@@ -11,6 +11,7 @@ import {
 import { pickBoosts, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
+import { usePad, type PadButton } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { readKeyRoom, useKeyRoom } from '../../kit/overKeys';
 import { configForEndless, configFromLevel, transposeConfig } from '../engine/config';
@@ -37,6 +38,7 @@ interface Run extends LoopClock { s: GameState; prev: number[]; done: boolean }
 const KEY_DIR: Record<string, Dir> = {
   ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3,
 };
+const PAD_DIR: Partial<Record<PadButton, Dir>> = { up: 0, right: 1, down: 2, left: 3 };
 
 /**
  * What the four on-screen keys were once taken to need beside the board, in CSS pixels. They need less (the kit says how
@@ -332,6 +334,17 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [sound]);
+
+  // a gamepad: the stick or the cross steers
+  usePad({
+    phase: () => phaseRef.current, pause, resume,
+    press: (b) => {
+      const d = PAD_DIR[b];
+      if (d === undefined) return;
+      sound.unlock();
+      turn(d);
+    },
+  });
 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());
