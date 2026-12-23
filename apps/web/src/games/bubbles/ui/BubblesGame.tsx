@@ -153,7 +153,7 @@ export function BubblesGame(props: BubblesGameProps) {
           case 'warn': sound.warn(); tell(t.call.sinkSoon, t.sinkSoon, 'danger'); break;
           case 'sink': sound.sink(); if (e.danger) tell(t.call.near, t.near, 'danger'); break;
           case 'cleared': sound.clear(); tell(t.call.pondClear, t.pondClear, 'super'); io.cheer(); break;
-          case 'chance': tell(t.call.chance, t.shop.chanceUsed, 'super'); break;
+          case 'chance': sound.firefly(); tell(t.call.chance, t.shop.chanceUsed, 'super'); break;
           case 'won': sound.win(); break;
           case 'lost': sound.lose(); break;
         }

@@ -156,7 +156,7 @@ export function MatchGame(props: MatchGameProps) {
             sound.made(); io.shout(words, 'info'); io.say(words, true);
             break;
           }
-          case 'chance': io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
+          case 'chance': sound.moveBack(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
           case 'bonus': sound.bonus(e.left); break;
           case 'won': sound.win(); break;
           case 'lost': sound.lose(); break;

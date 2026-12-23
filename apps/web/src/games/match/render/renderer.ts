@@ -18,6 +18,13 @@ const NUM: string[] = Array.from({ length: 100 }, (_, n) => String(n));
 /** A falling piece gathers speed and lands; `still` (reduced motion) eases in with no bounce. */
 const fallEase = (t: number, still: boolean): number => (still ? easeOutCubic(t) : t < 0.8 ? (t / 0.8) * (t / 0.8) : 1);
 
+/** A tree's crown as three lobes [x, y, radius] and the fruit in it [x, y], in its own size from its foot. */
+const CROWN = [[-0.52, -1.62, 0.62], [0.54, -1.58, 0.6], [0, -2.12, 0.74]] as const;
+const APPLES = [[-0.62, -1.5], [0.1, -1.62], [0.64, -1.44], [-0.2, -2.2], [0.36, -2.3]] as const;
+
+/** The double arrow's outline: along it (±2 a tip, ±1 where a head ends) and across it (±2 a head's corner, ±1 the band's side). */
+const ARROW = [[-2, 0], [-1, -2], [-1, -1], [1, -1], [1, -2], [2, 0], [1, 2], [1, 1], [-1, 1], [-1, 2]] as const;
+
 interface Blast { on: boolean; fx: number; i: number; born: number }
 
 /**
@@ -46,6 +53,8 @@ export class MatchRenderer implements StageRenderer<Palette> {
   private readonly pops = new ScorePops(6);
   private readonly shake = new Shake();
   private readonly blasts: Blast[] = Array.from({ length: 8 }, () => ({ on: false, fx: 0, i: 0, born: 0 }));
+  /** The leaves as last drawn, so one picked up is seen to go. */
+  private readonly leafWas = new Uint8Array(128);
   private readonly face = newFace();
   private lastDraw = 0;
   private cheerAt = -1e9;
@@ -131,6 +140,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
     for (const b of this.blasts) b.on = false;
     this.cheerAt = -1e9;
     this.scoreLeft = -1;
+    this.leafWas.fill(0);
   }
 
   /** What a step reported, as sparks, numbers, flashes and a shake. */
@@ -213,7 +223,12 @@ export class MatchRenderer implements StageRenderer<Palette> {
   private backdrop(ctx: CanvasRenderingContext2D): void {
     const { surface: sf, pal, unit: u } = this;
     sf.fill(pal.sky);
-    const ground = this.y0 + this.rows * u * 0.6;
+    // the trees stand beside the crate where the sides leave them room; on a phone the crate covers the middle of the
+    // picture, so the orchard begins above it and goes on below
+    const room = this.x0 - sf.left;
+    const beside = room > u * 2.4;
+    const top = this.y0 - PAD * u;
+    const ground = beside ? this.y0 + this.rows * u * 0.6 : top + u * 0.35;
     // a few flat clouds, then the far hill and the meadow, each a rolling band to the screen's edges
     ctx.fillStyle = pal.cloud;
     ctx.beginPath();
@@ -225,14 +240,75 @@ export class MatchRenderer implements StageRenderer<Palette> {
     }
     ctx.fill();
     this.band(ctx, ground - u * 0.5, u * 0.34, u * 3.1, 0, pal.hill);
-    // the trees stand at the screen's edges, where the crate leaves them room
-    const room = this.x0 - sf.left;
-    if (room > u * 2.4) {
+    // the far rows, small on the hill
+    const far = clamp(u * 0.42, 16, 40);
+    const step = far * 3.4;
+    const n = Math.ceil(sf.fullW / step);
+    for (let k = 0; k <= n; k++) this.tree(ctx, sf.left + (k + 0.1 + noise(k + 31) * 0.4) * step, ground - u * 0.32, far * (0.8 + noise(k + 47) * 0.35));
+    if (beside) {
       this.tree(ctx, sf.left + Math.min(room * 0.2, u * 1.1), ground + u * 0.5, u * 1.25);
       this.tree(ctx, sf.right - Math.min(room * 0.2, u * 1.1), ground + u * 0.2, u * 1.05);
+    } else {
+      this.tree(ctx, sf.left + u * 0.35, ground + u * 0.3, u * 1.02);
+      this.tree(ctx, sf.right - u * 0.3, ground + u * 0.2, u * 0.9);
     }
     this.band(ctx, ground + u * 0.1, u * 0.2, u * 3.9, 1.3, pal.grassDark);
     this.band(ctx, ground + u * 0.55, u * 0.16, u * 4.6, 2.6, pal.grass);
+    this.meadow(ctx, ground + u * 1.15, beside);
+  }
+
+  /** What grows and lies in the grass from `from` down, clear of the crate: tufts, flowers and windfalls, a path a colour. */
+  private meadow(ctx: CanvasRenderingContext2D, from: number, beside: boolean): void {
+    const { surface: sf, pal, unit: u } = this;
+    const step = clamp(u * 0.85, 30, 72);
+    const k = step / 46;
+    const left = this.x0 - (PAD + 0.3) * u;
+    const right = this.x0 + (this.cols + PAD + 0.3) * u;
+    const bottom = this.y0 + (this.rows + PAD + LIP + 0.25) * u;
+    const autumn = this.place === 3;
+    const cols = Math.ceil(sf.fullW / step);
+    const start = beside ? from : bottom + step * 0.2;
+    const rows = Math.ceil((sf.bottom - start) / step);
+    for (let pass = 0; pass < 4; pass++) {
+      ctx.fillStyle = pass === 0 ? pal.tuft : pass === 1 ? (autumn ? pal.crown : pal.daisy) : pass === 2 ? pal.blossom : autumn ? pal.crownDark : pal.gold;
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const id = r * 37 + c;
+        const pick = noise(id + 5);
+        const kind = pick < 0.42 ? 0 : pick < 0.62 ? 1 : pick < 0.74 ? 2 : -1;
+        if (kind < 0 || (pass === 3 ? kind !== 1 : kind !== pass)) continue;
+        const x = sf.left + (c + 0.2 + noise(id + 71) * 0.6) * step;
+        const y = start + (r + 0.2 + noise(id + 131) * 0.6) * step;
+        if (x > left && x < right && y < bottom) continue;
+        if (kind === 0) {
+          for (let b = -1; b <= 1; b++) {
+            ctx.moveTo(x + (b * 3 - 2.2) * k, y);
+            ctx.quadraticCurveTo(x + (b * 4 - 1) * k, y - 6 * k, x + b * 7 * k, y - (b ? 9 : 13) * k);
+            ctx.quadraticCurveTo(x + (b * 4 + 2) * k, y - 5 * k, x + (b * 3 + 2.2) * k, y);
+          }
+        } else if (kind === 1 && autumn) {
+          // a leaf come down: its blade, then (pass 3) its rib
+          const a = noise(id + 9) * TAU;
+          const long = (pass === 3 ? 6 : 8) * k;
+          const wide = (pass === 3 ? 0.9 : 4) * k;
+          ctx.moveTo(x + Math.cos(a) * long, y + Math.sin(a) * long);
+          ctx.ellipse(x, y, long, wide, a, 0, TAU);
+        } else if (kind === 1) {
+          if (pass === 3) { ctx.moveTo(x + 2.4 * k, y); ctx.arc(x, y, 2.4 * k, 0, TAU); } else {
+            for (let q = 0; q < 5; q++) {
+              const px = x + Math.cos(q * 1.257) * 4.2 * k;
+              const py = y + Math.sin(q * 1.257) * 4.2 * k;
+              ctx.moveTo(px + 2.9 * k, py); ctx.arc(px, py, 2.9 * k, 0, TAU);
+            }
+          }
+        } else {
+          // a windfall: two lobes and a dip where the stem was
+          ctx.moveTo(x + 2.5 * k + 5.4 * k, y); ctx.arc(x + 2.5 * k, y, 5.4 * k, 0, TAU);
+          ctx.moveTo(x - 2.5 * k + 5.4 * k, y); ctx.arc(x - 2.5 * k, y, 5.4 * k, 0, TAU);
+        }
+      }
+      ctx.fill();
+    }
   }
 
   private band(ctx: CanvasRenderingContext2D, y: number, wave: number, length: number, phase: number, color: string): void {
@@ -248,23 +324,23 @@ export class MatchRenderer implements StageRenderer<Palette> {
   private tree(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
     const { pal } = this;
     ctx.fillStyle = pal.trunk;
-    ctx.beginPath(); ctx.roundRect(x - r * 0.16, y - r * 1.5, r * 0.32, r * 1.6, r * 0.12); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.28, y + r * 0.1);
+    ctx.quadraticCurveTo(x - r * 0.12, y - r * 0.3, x - r * 0.15, y - r * 1.4); ctx.lineTo(x + r * 0.15, y - r * 1.4);
+    ctx.quadraticCurveTo(x + r * 0.12, y - r * 0.3, x + r * 0.28, y + r * 0.1);
+    ctx.fill();
     ctx.fillStyle = pal.crownDark;
-    ctx.beginPath(); ctx.arc(x, y - r * 1.9, r, 0, TAU); ctx.fill();
+    ctx.beginPath();
+    for (const [dx, dy, d] of CROWN) { ctx.moveTo(x + (dx + d) * r, y + dy * r); ctx.arc(x + dx * r, y + dy * r, d * r, 0, TAU); }
+    ctx.fill();
+    // the lit side, up and to the left as on everything else
     ctx.fillStyle = pal.crown;
     ctx.beginPath();
-    ctx.arc(x - r * 0.3, y - r * 2.1, r * 0.72, 0, TAU);
-    ctx.arc(x + r * 0.42, y - r * 1.75, r * 0.5, 0, TAU);
+    for (const [dx, dy, d] of CROWN) { const l = d * 0.8; ctx.moveTo(x + (dx - 0.08 + l) * r, y + (dy - 0.13) * r); ctx.arc(x + (dx - 0.08) * r, y + (dy - 0.13) * r, l * r, 0, TAU); }
     ctx.fill();
     ctx.fillStyle = pal.blossom;
     ctx.beginPath();
-    for (let k = 0; k < 4; k++) {
-      const a = k * 1.7 + 0.4;
-      const px = x + Math.cos(a) * r * 0.55;
-      const py = y - r * 1.9 + Math.sin(a) * r * 0.55;
-      ctx.moveTo(px + r * 0.12, py);
-      ctx.arc(px, py, r * 0.12, 0, TAU);
-    }
+    for (const [dx, dy] of APPLES) { ctx.moveTo(x + (dx + 0.14) * r, y + dy * r); ctx.arc(x + dx * r, y + dy * r, r * 0.14, 0, TAU); }
     ctx.fill();
   }
 
@@ -385,6 +461,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
       }
       ctx.fill();
     }
+    this.rim(ctx, s, look.detail);
     // the wells, two tones where the look has them (the cloth's squares), and the leaves lying in them
     const gap = Math.max(1, u * 0.04);
     for (let tone = 0; tone < 2; tone++) {
@@ -397,6 +474,11 @@ export class MatchRenderer implements StageRenderer<Palette> {
       ctx.fill();
     }
     for (let i = 0; i < n; i++) {
+      if (this.leafWas[i] && !s.leaf[i]) {
+        this.sparks.burst(this.cx(i), this.cy(i), pal.leaf.face, 5, u * 3.6, u * 0.1, { life: 560 });
+        this.sparks.burst(this.cx(i), this.cy(i), pal.leaf.light, 2, u * 2.8, u * 0.07, { life: 460 });
+      }
+      this.leafWas[i] = s.leaf[i]!;
       if (s.leaf[i]) {
         ctx.fillStyle = pal.leafTile;
         ctx.beginPath(); ctx.roundRect(this.cx(i) - u / 2 + gap, this.cy(i) - u / 2 + gap, u - gap * 2, u - gap * 2, u * 0.2); ctx.fill();
@@ -404,6 +486,44 @@ export class MatchRenderer implements StageRenderer<Palette> {
       }
       if (s.kind[i] === CRATE) this.box(ctx, this.cx(i) - u * 0.43, this.cy(i) - u * 0.45, u * 0.86);
     }
+  }
+
+  /** The rim's detail along every outer side of the crate: a wooden crate's nails and grain, the cloth's stitches, the tray's sheen, the golden one's beads. */
+  private rim(ctx: CanvasRenderingContext2D, s: GameState, color: string): void {
+    const { unit: u, cols, look } = this;
+    const n = s.kind.length;
+    const mid = PAD * u * 0.45;
+    const thick = Math.max(1.2, u * (look === 'cloth' ? 0.05 : 0.04));
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      if (s.kind[i] === HOLE) continue;
+      const c = i % cols;
+      const x = this.x0 + c * u;
+      const y = this.y0 + Math.floor(i / cols) * u;
+      for (let side = 0; side < 4; side++) {
+        const open = side === 0 ? i < cols || s.kind[i - cols] === HOLE : side === 1 ? i + cols >= n || s.kind[i + cols] === HOLE
+          : side === 2 ? c === 0 || s.kind[i - 1] === HOLE : c === cols - 1 || s.kind[i + 1] === HOLE;
+        if (!open) continue;
+        const flat = side < 2;
+        const across = side === 0 ? y - mid : side === 1 ? y + u + mid : side === 2 ? x - mid : x + u + mid;
+        const along = flat ? x : y;
+        const dash = (at: number, long: number) => {
+          if (flat) ctx.roundRect(along + (at - long / 2) * u, across - thick / 2, long * u, thick, thick / 2);
+          else ctx.roundRect(across - thick / 2, along + (at - long / 2) * u, thick, long * u, thick / 2);
+        };
+        const dot = (at: number, r: number) => {
+          const px = flat ? along + at * u : across;
+          const py = flat ? across : along + at * u;
+          ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, TAU);
+        };
+        if (look === 'cloth') { dash(0.17, 0.18); dash(0.5, 0.18); dash(0.83, 0.18); }
+        else if (look === 'gold') { dot(0.25, u * 0.045); dot(0.75, u * 0.045); }
+        else if (look === 'tray') { if (side === 0 || side === 2) dash(0.5, 0.8); }
+        else { dot(0.12, u * 0.034); dash(0.36 + noise(i + side * 7) * 0.2, 0.3); dot(0.88, u * 0.034); }
+      }
+    }
+    ctx.fill();
   }
 
   /** A leaf lying aslant about (x, y), `r` to its tips. */
@@ -504,30 +624,26 @@ export class MatchRenderer implements StageRenderer<Palette> {
     if (scaled) ctx.restore();
   }
 
-  /** The line piece's mark: a white band with an arrow head at each end, across or down, on a dark lip. */
+  /** The line piece's mark: a white band with an arrow head at each end, across or down, in a dark outline (the wells are nearly white). */
   private arrow(ctx: CanvasRenderingContext2D, x: number, y: number, down: boolean): void {
     const { pal, unit: u } = this;
     const half = u * 0.4;
     const head = u * 0.15;
     const thick = u * 0.055;
-    for (let pass = 0; pass < 2; pass++) {
-      const oy = pass ? 0 : Math.max(1.5, u * 0.045);
-      ctx.fillStyle = pass ? pal.mark : pal.markEdge;
-      ctx.beginPath();
-      if (down) {
-        ctx.moveTo(x, y - half + oy); ctx.lineTo(x + head, y - half + head + oy); ctx.lineTo(x + thick, y - half + head + oy);
-        ctx.lineTo(x + thick, y + half - head + oy); ctx.lineTo(x + head, y + half - head + oy); ctx.lineTo(x, y + half + oy);
-        ctx.lineTo(x - head, y + half - head + oy); ctx.lineTo(x - thick, y + half - head + oy);
-        ctx.lineTo(x - thick, y - half + head + oy); ctx.lineTo(x - head, y - half + head + oy);
-      } else {
-        ctx.moveTo(x - half, y + oy); ctx.lineTo(x - half + head, y - head + oy); ctx.lineTo(x - half + head, y - thick + oy);
-        ctx.lineTo(x + half - head, y - thick + oy); ctx.lineTo(x + half - head, y - head + oy); ctx.lineTo(x + half, y + oy);
-        ctx.lineTo(x + half - head, y + head + oy); ctx.lineTo(x + half - head, y + thick + oy);
-        ctx.lineTo(x - half + head, y + thick + oy); ctx.lineTo(x - half + head, y + head + oy);
-      }
-      ctx.closePath();
-      ctx.fill();
+    ctx.beginPath();
+    for (let q = 0; q < 10; q++) {
+      const [along, across] = ARROW[q]!;
+      const a = along === 2 ? half : along === -2 ? -half : along * (half - head);
+      const b = across === 2 ? head : across === -2 ? -head : across * thick;
+      if (q) ctx.lineTo(down ? x + b : x + a, down ? y + a : y + b); else ctx.moveTo(down ? x + b : x + a, down ? y + a : y + b);
     }
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = pal.markEdge;
+    ctx.lineWidth = Math.max(2.5, u * 0.085);
+    ctx.stroke();
+    ctx.fillStyle = pal.mark;
+    ctx.fill();
   }
 
   /** The burst piece's mark: a golden star of eight points behind the fruit, turning slowly. */

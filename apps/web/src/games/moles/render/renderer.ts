@@ -1,5 +1,6 @@
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutBack, easeOutCubic, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
+import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { drawPowerToken } from '../../kit/token';
@@ -54,7 +55,12 @@ export class MolesRenderer implements StageRenderer<Palette> {
   private readonly face = newFace();
   private readonly host = newFace();
 
+  /** The theme's palette, and the garden the run is in: `pal` is the one with the other's soil, hedge and crop (D-205). */
+  private base: Palette;
+  private place: Place = 1;
+
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+    this.base = pal;
     this.surface = new Surface(canvas);
     this.carrotUp.fill(1);
   }
@@ -65,7 +71,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
   showKeys(on: boolean): void { this.keys = on; }
   showCursor(on: boolean): void { this.cursorOn = on; }
 
-  setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.keySize = 0; }
+  setPalette(pal: Palette, font: string): void { this.base = pal; this.pal = inPlace(pal, this.place); this.font = font; this.keySize = 0; }
 
   resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
     this.surface.resize(width, height, dpr, bleed);
@@ -156,7 +162,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
         this.sparks.burst(x, y - R, e.type === 'tickle' && e.kind === 'gold' ? pal.gold.face : pal.white, 6, rx * 5, rx * 0.07, { life: 420 });
         this.sparks.burst(x, y - R, pal.gold.face, big ? 6 : 3, rx * 4, rx * 0.06, { life: 520 });
         // (a number rises as it fades: it starts low enough to stay in the box, under the bar, even from the top row)
-        this.pops.add(x, Math.max(this.popSize() * 2.3, y - R * 2.3), e.points, big ? pal.gold.face : pal.inkText, now, e.combo >= 5, rx);
+        this.pops.add(x, Math.max(this.popSize() * 2.3, y - R * 2.3), e.points, big ? pal.gold.face : pal.white, now, e.combo >= 5, rx);
         if (big) this.cheerAt = now;
         if (e.type === 'yawn') {
           // the way it tunnels: crumbs from the burrow it left to the one it comes to
@@ -188,6 +194,8 @@ export class MolesRenderer implements StageRenderer<Palette> {
   }
 
   draw(s: GameState, alpha: number, now: number): void {
+    const place = placeOf(s.cfg);
+    if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }
     const { surface: sf, pal } = this;
     this.setGrid(s.cfg.grid.cols, s.cfg.grid.rows);
     const ctx = sf.begin();
@@ -218,7 +226,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
     ctx.restore();
 
     this.sparks.draw(ctx, dt);
-    this.pops.draw(ctx, now, this.popSize(), this.font, pal.soil, this.reducedMotion, 0, sf.w);
+    this.pops.draw(ctx, now, this.popSize(), this.font, pal.hole, this.reducedMotion, 0, sf.w);
   }
 
   /* ---------------- the bed, the fence and who watches ---------------- */
@@ -226,13 +234,12 @@ export class MolesRenderer implements StageRenderer<Palette> {
   private backdrop(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const { surface: sf, pal, rx } = this;
     sf.fill(pal.soil);
-    // the rows the burrows stand in, across the whole screen
+    // the beds the burrows stand in, across the whole screen, their edges raked in waves
     ctx.fillStyle = pal.soilRow;
-    for (let r = 0; r < this.rows; r++) {
-      const y = this.holeY(r * this.cols);
-      ctx.fillRect(sf.left, y - rx * 0.3, sf.fullW, rx * 0.86);
-    }
-    ctx.fillRect(sf.left, this.stripY + this.stripH * 0.3, sf.fullW, this.stripH * 0.5);
+    ctx.beginPath();
+    for (let r = 0; r < this.rows; r++) this.bed(ctx, this.holeY(r * this.cols) - rx * 0.36, rx * 0.98, r * 1.7);
+    this.bed(ctx, this.stripY + this.stripH * 0.26, this.stripH * 0.58, 5);
+    ctx.fill();
     // pebbles, where their number says
     ctx.fillStyle = pal.pebble;
     ctx.beginPath();
@@ -243,7 +250,10 @@ export class MolesRenderer implements StageRenderer<Palette> {
     }
     ctx.fill();
 
-    // the grass behind the garden and the fence along it
+    for (let r = 0; r <= this.rows; r++) this.furrow(ctx, r);
+    if (this.cellW - rx * 2 > rx * 0.6) for (let r = 0; r < this.rows; r++) this.between(ctx, r);
+
+    // the grass behind the garden, a hedge in bloom and the fence along it
     const pw = clamp(sf.w / 26, 11, 24);
     const ph = pw * 2.5;
     const foot = this.fenceY;
@@ -251,6 +261,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
     ctx.fillRect(sf.left, sf.top, sf.fullW, foot - ph * 0.3 - sf.top);
     ctx.fillStyle = pal.grass;
     ctx.fillRect(sf.left, sf.top, sf.fullW, foot - ph * 0.55 - sf.top);
+    this.hedge(ctx, foot - ph * 0.5, pw);
     ctx.fillStyle = pal.fence.edge;
     ctx.fillRect(sf.left, foot - ph * 0.78, sf.fullW, pw * 0.3);
     ctx.fillRect(sf.left, foot - ph * 0.36, sf.fullW, pw * 0.3);
@@ -263,15 +274,23 @@ export class MolesRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); ctx.roundRect(x - pw / 2, foot - ph, pw, ph, [pw * 0.5, pw * 0.5, 2, 2]); ctx.fill();
     }
 
-    // cabbages down the garden's sides and Ilinca, whose garden it is, where the screen is wide
+    // the garden's biggest plants down its sides and Ilinca, whose garden it is, where the screen is wide
     const room = this.gx - sf.left;
     if (room < 96) return;
     const u = Math.min(room * 0.26, rx * 0.95);
-    for (let n = 0; n < 3; n++) {
-      const y = this.gy + this.cellH * this.rows * (0.2 + n * 0.3);
-      this.cabbage(ctx, this.gx + this.cellW * this.cols + room * (0.42 + 0.16 * noise(n + 40)), y, u * (0.62 + 0.2 * noise(n + 50)));
+    for (let n = 0; n < 4; n++) {
+      const x = n < 3 ? this.gx + this.cellW * this.cols + room * (0.42 + 0.16 * noise(n + 40)) : this.gx - room * 0.5;
+      const y = n < 3 ? this.gy + this.cellH * this.rows * (0.2 + n * 0.3) : this.gy + this.cellH * 0.5;
+      const k = u * (0.62 + 0.2 * noise(n + 50));
+      if (this.place === 1) { this.cabbage(ctx, x, y, k); continue; }
+      for (let pass = 0; pass < 4; pass++) {
+        ctx.fillStyle = pass === 0 ? pal.crop.edge : pass === 1 ? pal.crop.face : pass === 2 ? pal.bloom.edge : pal.bloom.face;
+        ctx.beginPath();
+        if (this.place === 2) for (let d = -1; d <= 1; d++) this.plant(ctx, x + d * k * 0.8, y + k * (d ? 0.75 : 0.5), k * 0.85, pass);
+        else this.plant(ctx, x, y + k * 0.5, k * 1.1, pass);
+        ctx.fill();
+      }
     }
-    this.cabbage(ctx, this.gx - room * 0.5, this.gy + this.cellH * 0.5, u * 0.7);
     const f = this.host;
     const cheer = clamp01(1 - (now - this.cheerAt) / 900);
     f.blink = blinkAt(now);
@@ -281,6 +300,110 @@ export class MolesRenderer implements StageRenderer<Palette> {
     const hop = this.reducedMotion ? 0 : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
     f.stretch = 1 + hop * 0.1;
     drawFriend(ctx, 'ilinca', this.gx - room * 0.5, this.stripY - u * 1.3 - hop * u * 0.5, u, f, 0);
+  }
+
+  /** A bed's outline, added to the path: a band across the screen with waves along both edges. */
+  private bed(ctx: CanvasRenderingContext2D, top: number, h: number, seed: number): void {
+    const { surface: sf } = this;
+    const step = 22;
+    const wave = Math.min(3.5, h * 0.09);
+    ctx.moveTo(sf.left, top);
+    for (let x = sf.left; x < sf.right; x += step) ctx.quadraticCurveTo(x + step / 2, top - wave * (1.2 + Math.sin(x * 0.03 + seed)), x + step, top);
+    ctx.lineTo(sf.right + step, top + h);
+    for (let x = sf.right + step; x > sf.left; x -= step) ctx.quadraticCurveTo(x - step / 2, top + h + wave * (1.2 + Math.cos(x * 0.025 + seed)), x - step, top + h);
+    ctx.closePath();
+  }
+
+  /** The furrow behind a row of burrows and what grows in it, over the heads that rise in front: as tall as the free soil lets it be. */
+  private furrow(ctx: CanvasRenderingContext2D, row: number): void {
+    const { surface: sf, pal, rx } = this;
+    const heads = row < this.rows ? this.holeY(row * this.cols) - rx * 1.5 : this.stripY + 2;
+    const above = row ? this.holeY((row - 1) * this.cols) + rx * 0.64 : this.fenceY + 6;
+    const free = heads - above;
+    if (free < 24) return;
+    const k = Math.min(free * 0.42, rx * 0.36, 26);
+    if (k < rx * 0.2) return;
+    const y = above + free * 0.5 + k * 0.5;
+    ctx.fillStyle = pal.furrow;
+    ctx.beginPath(); this.bed(ctx, y - k * 0.28, k * 0.6, row * 2.3 + 1); ctx.fill();
+    const gap = k * 3.1;
+    const n = Math.ceil((sf.w / 2 - sf.left) / gap);
+    // (one colour at a time over the whole row: a row is four fills, however many plants stand in it)
+    for (let pass = 0; pass < 4; pass++) {
+      ctx.fillStyle = pass === 0 ? pal.crop.edge : pass === 1 ? pal.crop.face : pass === 2 ? pal.bloom.edge : pal.bloom.face;
+      ctx.beginPath();
+      for (let i = -n; i <= n; i++) this.plant(ctx, sf.w / 2 + (i + (row % 2 ? 0.5 : 0) + (noise(i * 7 + row * 31 + 900) - 0.5) * 0.24) * gap, y, k * (0.86 + noise(i * 5 + row * 17 + 950) * 0.28), pass);
+      ctx.fill();
+    }
+  }
+
+  /** On a wide screen the burrows stand apart: the crop grows between them, and past them to the garden's sides. */
+  private between(ctx: CanvasRenderingContext2D, row: number): void {
+    const { surface: sf, pal, rx } = this;
+    const y = this.holeY(row * this.cols) + rx * 0.3;
+    const free = this.cellW - rx * 2;
+    const k = Math.min(free * 0.26, rx * 0.4);
+    const more = this.gx - sf.left < 96 ? 0 : 0.35;
+    for (let pass = 0; pass < 4; pass++) {
+      ctx.fillStyle = pass === 0 ? pal.crop.edge : pass === 1 ? pal.crop.face : pass === 2 ? pal.bloom.edge : pal.bloom.face;
+      ctx.beginPath();
+      for (let c = 0; c <= this.cols; c++) {
+        const x = this.gx + c * this.cellW + (noise(c * 7 + row * 13 + 860) - 0.5) * k * 0.7;
+        const side = c === 0 ? -1 : c === this.cols ? 1 : 0;
+        // (nothing cut at the screen's edge, nothing behind Ilinca)
+        if (side && (this.gx - sf.left + free / 2 < k * 1.2 || (side < 0 && more && row === this.rows - 1))) continue;
+        this.plant(ctx, x + side * more * k, y, k, pass);
+        if (free > k * 3.4) this.plant(ctx, x + k * (c % 2 ? 1.25 : -1.25), y - k * 0.75, k * 0.72, pass);
+      }
+      ctx.fill();
+    }
+  }
+
+  /** One plant of the unit's crop, `pass` by `pass` (leaves behind, leaves, what it bears, its light side): a lettuce, a tulip, a pumpkin. */
+  private plant(ctx: CanvasRenderingContext2D, x: number, y: number, k: number, pass: number): void {
+    if (this.place === 1) {
+      if (pass === 0) { oval(ctx, x - k * 0.62, y - k * 0.16, k * 0.5, k * 0.4, 0.3); oval(ctx, x + k * 0.62, y - k * 0.16, k * 0.5, k * 0.4, -0.3); oval(ctx, x, y - k * 0.5, k * 0.6, k * 0.46); }
+      else if (pass === 1) { oval(ctx, x - k * 0.34, y - k * 0.2, k * 0.44, k * 0.4, 0.2); oval(ctx, x + k * 0.34, y - k * 0.2, k * 0.44, k * 0.4, -0.2); }
+      else if (pass === 3) { oval(ctx, x, y - k * 0.3, k * 0.36, k * 0.32); }
+    } else if (this.place === 2) {
+      if (pass === 0) { ctx.rect(x - k * 0.05, y - k * 1.1, k * 0.1, k * 1.1); oval(ctx, x - k * 0.26, y - k * 0.3, k * 0.4, k * 0.12, 1.1); }
+      else if (pass === 1) { oval(ctx, x + k * 0.26, y - k * 0.34, k * 0.42, k * 0.12, -1.1); }
+      else {
+        // a tulip: a cup with three points, its light side over it
+        const t = y - k * 1.5; const w = pass === 2 ? k * 0.36 : k * 0.27; const d = pass === 2 ? 0 : -k * 0.07;
+        ctx.moveTo(x + d - w, t); ctx.lineTo(x + d - w * 0.5, t + k * 0.2); ctx.lineTo(x + d, t - k * 0.06); ctx.lineTo(x + d + w * 0.5, t + k * 0.2); ctx.lineTo(x + d + w, t);
+        ctx.quadraticCurveTo(x + d + w * 1.15, t + k * 0.62, x + d, t + k * 0.64); ctx.quadraticCurveTo(x + d - w * 1.15, t + k * 0.62, x + d - w, t);
+      }
+    } else if (pass === 0) {
+      oval(ctx, x + k * 0.72, y - k * 0.14, k * 0.4, k * 0.26, 0.3); ctx.rect(x - k * 0.08, y - k * 1.06, k * 0.16, k * 0.34);
+    } else if (pass === 1) {
+      oval(ctx, x - k * 0.74, y - k * 0.1, k * 0.38, k * 0.24, -0.3);
+    } else if (pass === 2) {
+      oval(ctx, x - k * 0.34, y - k * 0.36, k * 0.36, k * 0.42); oval(ctx, x + k * 0.34, y - k * 0.36, k * 0.36, k * 0.42);
+    } else {
+      oval(ctx, x, y - k * 0.36, k * 0.28, k * 0.44);
+    }
+  }
+
+  /** The hedge behind the fence: round bushes with flowers on them, up into the margin over the box. */
+  private hedge(ctx: CanvasRenderingContext2D, y: number, pw: number): void {
+    const { surface: sf, pal } = this;
+    const r = pw * 1.7;
+    const gap = r * 1.35;
+    const n = Math.ceil((sf.w / 2 - sf.left) / gap) + 1;
+    for (let pass = 0; pass < 3; pass++) {
+      ctx.fillStyle = pass === 0 ? pal.bush.edge : pass === 1 ? pal.bush.face : pal.bloom.light;
+      ctx.beginPath();
+      for (let i = -n; i <= n; i++) {
+        const x = sf.w / 2 + i * gap;
+        const k = r * (0.85 + noise(i + 700) * 0.4);
+        const top = y - r * 0.55;
+        if (pass === 0) oval(ctx, x, top, k, k);
+        else if (pass === 1) oval(ctx, x - k * 0.08, top + k * 0.14, k * 0.92, k * 0.9);
+        else for (let f = 0; f < 3; f++) oval(ctx, x + (noise(i * 3 + f + 720) - 0.5) * k * 1.3, top - k * (0.62 - noise(i * 3 + f + 760) * 0.6), pw * 0.16, pw * 0.16);
+      }
+      ctx.fill();
+    }
   }
 
   /** A cabbage seen from above: outer leaves round a pale heart. */
@@ -623,13 +746,19 @@ export class MolesRenderer implements StageRenderer<Palette> {
 
   /* ---------------- the carrots ---------------- */
 
-  /** A carrot standing in the soil at (x, y): its leaves and its shoulder, `up` (0 to 1) of it out. */
+  /** A carrot standing in the soil at (x, y): its leaves and its shoulder, `up` (0 to 1) of it out; the rest is under the soil. */
   private carrot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, up: number, lean: number): void {
     const { carrot, leaf } = this.pal;
     ctx.save();
-    ctx.translate(x, y + (1 - up) * r * 0.9);
+    if (up < 1) {
+      // it goes down into its hole and comes up out of it: nothing of it shows below the hole's front edge
+      ctx.beginPath();
+      ctx.rect(x - r * 2, y - r * 4, r * 4, r * 4.1);
+      ctx.ellipse(x, y + r * 0.1, r * 0.56, r * 0.2, 0, 0, Math.PI);
+      ctx.clip();
+    }
+    ctx.translate(x, y + (1 - up) * r * 1.75);
     ctx.rotate(lean);
-    ctx.scale(up, up);
     ctx.fillStyle = leaf.edge;
     ctx.beginPath(); oval(ctx, -r * 0.3, -r * 0.62, r * 0.5, r * 0.2, -2.1); oval(ctx, r * 0.3, -r * 0.62, r * 0.5, r * 0.2, -1.04); ctx.fill();
     ctx.fillStyle = leaf.face;
