@@ -109,7 +109,6 @@ export function loadoutOf(save: Save): Loadout {
   const has = (id: TalentId) => save.talents.includes(id);
   const sp = gear.sprayer as SprayerId;
   const sprayer = { can: [1, 1, 1], fan: [1, 1, 0.9], long: [1.6, 1.4, 1.5], quick: [0.72, 0.66, 1], bubbler: [1.25, 1.3, 0.9] }[sp] as [number, number, number];
-  const card = Math.min(gear.hat === 'crown' ? 2 : 99, has('card4') ? 3 : 99);
   return {
     hero, sprayer: sp, hat: gear.hat,
     shine: 3 + (hero === 'oac' ? 1 : 0) + (gear.hat === 'straw' ? 1 : 0) + (tiers.hat >= 3 ? 1 : 0) + (has('shine1') ? 1 : 0) + (has('shine2') ? 1 : 0),
@@ -121,7 +120,7 @@ export function loadoutOf(save: Save): Loadout {
     pickup: 1.2 * (1 + 0.1 * tiers.pack) * (gear.pack === 'magnet' ? 2.2 : 1) * (has('reach') ? 1.4 : 1),
     coinK: (1 + 0.08 * tiers.pack) * (has('coin') ? 1.12 : 1),
     safe: Math.round(100 * (1 + 0.06 * tiers.hat) * (gear.hat === 'rain' ? 1.5 : 1) * (has('towel') ? 1.25 : 1)),
-    card4: card === 99 ? 0 : card,
+    card4: gear.hat === 'crown' ? (has('card4') ? 6 : 2) : has('card4') ? 3 : 0,
     second: has('second'),
     xpK: has('xp') ? 1.12 : 1,
     windK: has('calm') ? 1.1 : 1,

@@ -172,7 +172,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
     props, t, sound,
     create: (seed) => {
       const loadout = loadoutOf(readGameSave(GAME_ID, readSave));
-      return createGame(level ? configFromLevel(level, loadout, seed) : configForEndless(difficulty, seed, loadout));
+      return createGame(level ? configFromLevel(level, loadout, seed, props.help) : configForEndless(difficulty, seed, loadout));
     },
     stepMs: STEP_MS,
     tick,
@@ -223,6 +223,8 @@ export function GuardiansGame(props: GuardiansGameProps) {
           case 'bored': io.shout(t.call.bored, 'info'); io.say(t.say.bored, true); break;
           case 'wind': sound.warn(); io.shout(t.call.wind, 'danger'); io.say(t.say.wind(e.dir, !!renderer.current?.turned), true); break;
           case 'waveStart':
+            // (a stage lost before begins with a hand, and says so)
+            if (!e.wave && s.cfg.help) { const given = t.easier.given(s.cfg.help); io.shout(given, 'super'); io.say(given, true); }
             if (e.kind === 'boss') { sound.warn(); io.shout(BOSS_NAMES[e.boss]![locale], 'danger'); io.say(t.say.boss(BOSS_NAMES[e.boss]![locale]), true); }
             else if (e.kind !== 'form') { sound.warn(); io.shout(t.call.twist[e.kind], e.kind === 'bonus' ? 'super' : 'danger'); io.say(t.say.twist[e.kind], true); }
             break;

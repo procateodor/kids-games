@@ -94,6 +94,8 @@ export interface GameConfig {
   loadout: Loadout;
   /** The game eases for a player who keeps being bumped (adventure only). */
   ease: boolean;
+  /** How often the stage was lost just before (kit/help.ts, 0 to 3): so many more bubbles, and it begins eased by as much. */
+  help?: number;
   /** Adventure: the score the third star asks for, and the bubbles that may be lost for the second. */
   par: { score: number; bumps: number };
   starsAt?: readonly [number, number, number];

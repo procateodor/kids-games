@@ -210,9 +210,12 @@ describe('ArenaGame', () => {
     expect(screen.getByText(`+${save.coins}`)).toBeInTheDocument();
   }, 60_000);
 
-  test('a lost match is kind: it costs no coin, says what would help and brings the crowd behind the next try', () => {
+  test.each([
+    ['with nothing to place', 0, 'În tabără poți lua echipament mai bun.'],
+    ['with points still to place', 3, 'În tabără ai 6 puncte de pus, ca să fii mai puternic.'],
+  ])('a lost match is kind: it costs no coin, says what would help and brings the crowd behind the next try (%s)', (_, level, camp) => {
     vi.useFakeTimers();
-    keep({ coins: 37 });
+    keep({ coins: 37, ...(level ? { xp: xpForLevel(level) } : {}) });
     const onFinish = vi.fn();
     // a brand-new champion against the last league's champion, only ever resting
     render(<ArenaGame mode="adventure" levelId="u12-8" locale="ro" seed={2} onExit={() => {}} onFinish={onFinish} />);
@@ -226,7 +229,7 @@ describe('ArenaGame', () => {
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false, stars: 0 });
     act(() => { vi.advanceTimersByTime(2500); });
     expect(screen.getByText(/^(Pleoșc! Ai ajuns în iaz|Ai fluturat steagul alb)$/)).toBeInTheDocument();
-    expect(screen.getByText(/La următoarea încercare publicul te susține: \+8% la fiecare șansă\. În tabără poți pune puncte și lua echipament\.$/)).toBeInTheDocument();
+    expect(screen.getByText((words) => words.endsWith(`La următoarea încercare publicul te susține: +8% la fiecare șansă. ${camp}`))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
     const save = kept();
     expect(save.coins).toBe(37);

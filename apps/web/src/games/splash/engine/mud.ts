@@ -15,6 +15,8 @@ export const HERO_R = 0.34;
 export const FLIGHT = 46;
 export const SPAWN_STEPS = 54;
 const MAX_MINIS = 5;
+/** How many times one that calls little ones, or puts the mud back, does so before it is out of breath (a big one never is): no room goes on for ever. */
+const BREATH = 7;
 /** How far a shield reaches round its holder's front, in radians each way. */
 export const SHIELD_ARC = 1.25;
 
@@ -150,6 +152,7 @@ function startWind(s: GameState, m: Mud, mv: Move, ev: GameEvent[]): void {
 function act(s: GameState, m: Mud, mv: Move, ev: GameEvent[]): void {
   const rest = (steps = 30) => { m.state = 'rest'; m.t = m.total = steps; };
   ev.push({ type: 'throw', act: mv.act, x: m.x, y: m.y });
+  if (m.boss < 0 && (mv.act === 'summon' || mv.act === 'mend') && ++m.phase > BREATH) { rest(); return; }
   switch (mv.act) {
     case 'shot': shoot(s, m, m.aim, mv.speed ?? 4, mv.bounce ?? 0); rest(shielded(m) ? 90 : 30); break;
     case 'fan': {
@@ -260,6 +263,15 @@ function stepOf(s: GameState, m: Mud): { x: number; y: number } {
   return { x: bx + 0.5, y: by + 0.5 };
 }
 
+/**
+ * How wide a Mudling is as it walks: never wider than the ways between two solid things (Biggie fits through them),
+ * and one that rose or came down against something solid draws itself in until it is clear of it, so none stays held fast.
+ */
+function girth(s: GameState, m: Mud): number {
+  const r = m.boss < 0 ? Math.min(m.r, 0.48) : m.r;
+  return blocked(s.room, m.x, m.y, r, true) ? m.r * 0.6 : r;
+}
+
 /** Walking between moves. */
 function walk(s: GameState, m: Mud, def: KindDef | BossDef, pace: number): void {
   const h = s.hero;
@@ -274,7 +286,7 @@ function walk(s: GameState, m: Mud, def: KindDef | BossDef, pace: number): void 
   if (kind === 'chase') {
     // straight at the hero when the way is open, else round what stands between, a tile at a time
     if (s.step % 8 === m.id % 8 || (m.tx === m.x && m.ty === m.y)) {
-      const at = d < 1.3 || open(s.room, m.x, m.y, h.x, h.y, m.r) ? h : stepOf(s, m);
+      const at = d < 1.3 || open(s.room, m.x, m.y, h.x, h.y, girth(s, m)) ? h : stepOf(s, m);
       m.tx = at.x;
       m.ty = at.y;
     }
@@ -297,11 +309,12 @@ function walk(s: GameState, m: Mud, def: KindDef | BossDef, pace: number): void 
     } else { gx = (m.tx - m.x) / far; gy = (m.ty - m.y) / far; }
   }
   if (!gx && !gy) return;
-  const hit = moveBody(s.room, m, gx * v, gy * v, m.r, true);
+  const r = girth(s, m);
+  const hit = moveBody(s.room, m, gx * v, gy * v, r, true);
   // stopped: another place to go to, and a slide along what stopped it
   if (hit && kind === 'chase') { const at = stepOf(s, m); m.tx = at.x; m.ty = at.y; }
   else if (hit && (kind === 'wander' || kind === 'trail')) { m.tx = m.x; m.ty = m.y; }
-  else if (hit === 3 || (hit && kind === 'away')) moveBody(s.room, m, hit & 1 ? 0 : gx * v, hit & 2 ? 0 : gy * v, m.r, true);
+  else if (hit === 3 || (hit && kind === 'away')) moveBody(s.room, m, hit & 1 ? 0 : gx * v, hit & 2 ? 0 : gy * v, r, true);
   if (def.walk === 'trail' && s.step % 22 === m.id % 22 && s.puddles.length < 48) s.puddles.push({ x: m.x, y: m.y, r: 0.5, t: 300, water: false });
 }
 
@@ -341,7 +354,7 @@ function stepMud(s: GameState, m: Mud, ev: GameEvent[]): void {
     case 'act': {
       const a = mv?.act;
       if (a === 'roll' || a === 'dash') {
-        const hit = moveBody(s.room, m, m.vx * DT, m.vy * DT, m.r, true);
+        const hit = moveBody(s.room, m, m.vx * DT, m.vy * DT, girth(s, m), true);
         if (hit) {
           if (hit & 1) m.vx = -m.vx;
           if (hit & 2) m.vy = -m.vy;
@@ -390,8 +403,8 @@ export function stepMuds(s: GameState, ev: GameEvent[]): void {
       const min = (a.r + b.r) * 0.9;
       if (d >= min || d < 0.001) continue;
       const push = (min - d) * 0.25;
-      moveBody(s.room, a, (-dx / d) * push, (-dy / d) * push, a.r, true);
-      moveBody(s.room, b, (dx / d) * push, (dy / d) * push, b.r, true);
+      moveBody(s.room, a, (-dx / d) * push, (-dy / d) * push, girth(s, a), true);
+      moveBody(s.room, b, (dx / d) * push, (dy / d) * push, girth(s, b), true);
     }
   }
 }
@@ -400,7 +413,9 @@ export function stepMuds(s: GameState, ev: GameEvent[]): void {
 export function stepHazards(s: GameState, ev: GameEvent[], wash: (m: Mud, amount: number) => void): void {
   const h = s.hero;
   for (let i = s.shots.length - 1; i >= 0; i--) {
-    const b = s.shots[i]!;
+    const b = s.shots[i];
+    // (a second chance rinses every ball away while this goes through them)
+    if (!b) break;
     b.px = b.x;
     b.py = b.y;
     b.x += b.vx * DT;
@@ -437,7 +452,8 @@ export function stepHazards(s: GameState, ev: GameEvent[], wash: (m: Mud, amount
     }
     if (k.owner) {
       const m = s.muds.find((o) => o.id === k.owner);
-      if (m) { m.x = k.x; m.y = k.y; }
+      // (and there it stays: a step more and it would stand in what is behind the mark)
+      if (m) { m.x = k.x; m.y = k.y; m.vx = m.vy = 0; }
     }
     if (Math.hypot(h.x - k.x, h.y - k.y) < k.r + HERO_R * 0.4) splat(s, ev);
     if (s.status !== 'playing') return;

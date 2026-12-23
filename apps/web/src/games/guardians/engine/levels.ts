@@ -39,7 +39,7 @@ const FIRST: Row[] = [
     tip: { ro: 'Nu apeși nimic ca să tragi: razele de soare pornesc singure. Tu doar ții racheta în dreptul norilor.', en: 'You press nothing to fire: the sunbeams go by themselves. You only keep the rocket in line with the clouds.' },
     waves: [formWave('rows', 'sway', P(5)), formWave('vee', 'sway', P(7), { entry: 1 }), formWave('arc', 'still', P(7), { entry: 2 }), formWave('rows', 'sway', P(9), { entry: 3 }), formWave('vee', 'sway', P(9))] },
   { title: { ro: 'Cadourile', en: 'The Gifts' },
-    tip: { ro: 'Unii nori lasă să cadă un cadou. Culoarea razei tale îi crește puterea: mai multe raze, mai repede.', en: 'Some clouds let a gift fall. Your own beam’s colour raises its power: more beams, faster.' },
+    tip: { ro: 'Unii nori lasă să cadă un cadou. Culoarea razei tale îi crește puterea: raze mai multe și mai tari.', en: 'Some clouds let a gift fall. Your own beam’s colour raises its power: more beams, and stronger ones.' },
     waves: [formWave('rows', 'still', P(6), { gifts: ['beam'] }), formWave('arc', 'sway', P(8), { gifts: ['beam'], entry: 1 }), formWave('vee', 'still', P(9), { gifts: ['beam', 'magnet'], entry: 2 }),
       twistWave('bonus', 8), formWave('rows', 'sway', P(12), { gifts: ['beam'], entry: 3 })] },
   { title: { ro: 'Marșul norilor', en: 'The Cloud March' },

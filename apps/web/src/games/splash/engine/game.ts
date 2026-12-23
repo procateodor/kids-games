@@ -96,7 +96,7 @@ export function createGame(cfg: GameConfig): GameState {
     stats: { wash: 1, rate: 22, speed: 3.7, range: 6.5, dropSpeed: 10, dropR: 0.13, settle: 8, pickup: 1.2, coinK: 1, safe: 100, windK: 1 },
     skills: zeroSkills(), muds: [], drops: [], shots: [], marks: [], puddles: [], picks: [], nextId: 1,
     input: { dx: 0, dy: 0, tx: null, ty: 0, pick: -1 },
-    xp: 0, xpNeed: 1, level: 0, choice: null, due: 0, offers: 0, ease: 0, courier: false, secondLeft: L.second,
+    xp: 0, xpNeed: 1, level: 0, chose: -1, choice: null, due: 0, offers: 0, ease: 0, courier: false, secondLeft: L.second,
     score: 0, washed: 0, splats: 0, coins: 0, roomsDone: 0, bossId: 0,
   };
   dress(s);
@@ -160,7 +160,8 @@ export function choose(s: GameState, i: number): void { if (s.choice && i >= 0 &
 export function dealOffer(s: GameState): SkillId[] {
   const dice = roomDice(s.cfg.seed, s.offers, 7);
   const L = s.cfg.loadout;
-  const n = 3 + (L.card4 > 0 && s.offers % L.card4 === L.card4 - 1 ? 1 : 0);
+  const nth = s.offers + 1;
+  const n = 3 + (L.card4 > 0 && [2, 3].some((k) => L.card4 % k === 0 && nth % k === 0) ? 1 : 0);
   const pool = SKILL_IDS.filter((id) => s.skills[id] < SKILLS[id].max && (id !== 'heart' || s.hero.shine < s.hero.maxShine) && (id !== 'shine' || s.hero.maxShine < MAX_SHINE));
   const out: SkillId[] = [];
   while (out.length < n && pool.length) {
@@ -556,8 +557,8 @@ export function tick(s: GameState): readonly GameEvent[] {
     s.score += s.cfg.mode === 'endless' ? POINTS.endlessRoom : POINTS.room;
     events.push({ type: 'clear', room: s.room.index, last });
     if (last) s.ending = END_STEPS;
-    else if (s.cfg.mode === 'endless') s.xp += s.bossId ? 2 : 1;
-    else if (s.cfg.skills) s.xp = Math.max(s.xp, s.xpNeed);
+    else if (s.cfg.mode === 'endless') s.xp += (s.bossId ? 2 : 1) * s.cfg.loadout.xpK;
+    else if (s.cfg.skills && s.chose !== s.room.index) s.xp = Math.max(s.xp, s.xpNeed);
     if (s.bossId && s.cfg.loadout.mender && h.shine < h.maxShine) { h.shine++; events.push({ type: 'heal', left: h.shine }); }
   }
 
@@ -571,6 +572,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   } else if (s.xp >= s.xpNeed && !s.ending) {
     s.xp -= s.xpNeed;
     s.level++;
+    s.chose = s.room.index;
     s.due = DUE_STEPS;
   }
 

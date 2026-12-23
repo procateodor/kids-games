@@ -24,6 +24,18 @@ const countDown = () => { for (let i = 0; i < 9; i++) act(() => { vi.advanceTime
 const wait = (ms: number) => { for (let t = 0; t < ms; t += 250) act(() => { vi.advanceTimersByTime(250); }); };
 
 describe('GuardiansGame', () => {
+  test('a stage lost before begins with a hand, and says so', () => {
+    vi.useFakeTimers();
+    render(<GuardiansGame mode="adventure" levelId="u6-1" locale="ro" help={2} onExit={() => {}} onFinish={() => {}} />);
+    expect(board()).toContain(' 5 baloane-scut.');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    wait(1500);
+    expect(screen.getAllByText('Ai 2 șanse în plus!').length).toBeGreaterThan(0);
+    expect(guardiansModule.eases).toBe(true);
+    vi.useRealTimers();
+  });
+
   test('shows the stage, its goal, star rules, rocket and clouds before the start; counts down; pauses and resumes', () => {
     vi.useFakeTimers();
     const onFinish = vi.fn();

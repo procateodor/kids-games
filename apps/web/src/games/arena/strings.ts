@@ -55,7 +55,7 @@ export interface ArenaStrings extends ShellStrings {
   };
   call: { hit: string; miss: string; splash: string; flag: string; wobbly: string; blocked: string; level: (n: number) => string; cheer: string; soon: (left: number) => string; whistle: string };
   lost: Record<Cause, { title: string; hint: string }>;
-  lostMore: { support: (pct: number) => string; camp: string };
+  lostMore: { support: (pct: number) => string; camp: (points: number) => string };
   wonSay: (coins: number, xp: number) => string;
   levelSay: (level: number, points: number) => string;
   stats: ShellStrings['stats'] & { coins: string };
@@ -139,7 +139,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       flag: { title: 'Ai fluturat steagul alb', hint: 'Când te clatini, păstrează măcar 4 suflu: odihnește-te sau proptește-te din timp.' },
       call: { title: 'Fluier final: rivalul stătea mai bine', hint: 'Când se termină turele, câștigă cine stă mai în față pe buștean, apoi cine are mai mult echilibru. Împinge rivalul înapoi și nu ceda teren spre final.' },
     },
-    lostMore: { support: (pct) => `La următoarea încercare publicul te susține: +${pct}% la fiecare șansă.`, camp: 'În tabără poți pune puncte și lua echipament.' },
+    lostMore: { support: (pct) => `La următoarea încercare publicul te susține: +${pct}% la fiecare șansă.`, camp: (n) => (n > 0 ? `În tabără ai ${roCount(n, 'punct', 'puncte')} de pus, ca să fii mai puternic.` : 'În tabără poți lua echipament mai bun.') },
     wonSay: (coins, xp) => `Ai câștigat ${roCount(coins, 'bănuț', 'bănuți')} și ${xp} experiență.`,
     levelSay: (level, points) => `Campionul tău a ajuns la nivelul ${level}: ai ${roCount(points, 'punct', 'puncte')} de pus în tabără.`,
     stats: { ...shell.ro.stats, coins: 'Bănuți' },
@@ -224,7 +224,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       flag: { title: 'You waved the white flag', hint: 'When you wobble, keep at least 4 breath: rest or brace in good time.' },
       call: { title: 'Final whistle: your rival stood better', hint: 'When the turns run out, whoever stands farther forward on the log wins, then whoever has more balance. Push your rival back and give no ground near the end.' },
     },
-    lostMore: { support: (pct) => `On your next try the crowd is behind you: +${pct}% on every chance.`, camp: 'In the camp you can place points and get gear.' },
+    lostMore: { support: (pct) => `On your next try the crowd is behind you: +${pct}% on every chance.`, camp: (n) => (n > 0 ? `You have ${enCount(n, 'point', 'points')} to place in the camp, to grow stronger.` : 'In the camp you can get better gear.') },
     wonSay: (coins, xp) => `You won ${enCount(coins, 'coin', 'coins')} and ${xp} experience.`,
     levelSay: (level, points) => `Your champion reached level ${level}: you have ${enCount(points, 'point', 'points')} to place in the camp.`,
     stats: { ...shell.en.stats, coins: 'Coins' },

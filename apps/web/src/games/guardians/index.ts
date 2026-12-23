@@ -49,6 +49,7 @@ export const guardiansModule: GameModule = {
   levels: GUARDIANS_LEVELS,
   units: UNITS.map((u, i) => ({ ...u, tone: TONES[i % TONES.length]!, friends: FRIENDS[i % FRIENDS.length]! })),
   layout: GUARDIANS_LAYOUT,
+  eases: true,
   endless: {
     about: {
       ro: 'Cerul fără sfârșit: valuri din toate cele douăsprezece ceruri, tot mai iuți, și un nor mare la fiecare al zecelea.',
