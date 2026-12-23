@@ -66,6 +66,11 @@ export const STRINGS: Record<Locale, BricksStrings> = {
       net: { name: 'Plasă' },
       double: { name: 'Puncte duble' },
     },
+    boost: {
+      ...shell.ro.boost,
+      shield: { name: 'Plasă', about: 'Pornești cu plasa întinsă: prinde o minge scăpată.' },
+      chance: { name: 'Încă o șansă', about: 'Prima minge scăpată nu se pune.' },
+    },
     combo: (m) => `Combo x${m}`,
     looks: { title: 'Paleta ta', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
     stats: { ...shell.ro.stats, combo: 'Combo' },
@@ -104,6 +109,11 @@ export const STRINGS: Record<Locale, BricksStrings> = {
       slow: { name: 'Gentle ball' },
       net: { name: 'Net' },
       double: { name: 'Double points' },
+    },
+    boost: {
+      ...shell.en.boost,
+      shield: { name: 'Net', about: 'Start with the net up: it saves one ball you miss.' },
+      chance: { name: 'One more chance', about: 'The first ball you miss does not count.' },
     },
     combo: (m) => `Combo x${m}`,
     looks: { title: 'Your paddle', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },

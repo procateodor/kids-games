@@ -139,6 +139,7 @@ export function BricksGame(props: BricksGameProps) {
             break;
           }
           case 'sink': sound.sink(); if (e.danger) { io.shout(t.wallNear, 'danger'); io.say(t.wallNear); } break;
+          case 'lifted': sound.net(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
           case 'wave': {
             sound.wave();
             const words = e.life ? `${t.waveDone(e.wave)} ${t.extraBall}` : t.waveDone(e.wave);
