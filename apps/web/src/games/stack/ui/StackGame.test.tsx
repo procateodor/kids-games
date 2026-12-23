@@ -19,7 +19,7 @@ describe('StackGame', () => {
     expect(screen.getByText('Construiește 6 etaje.')).toBeInTheDocument();
     expect(screen.getByText('Ai 3 încercări: o scândură scăpată pe lângă turn costă una.')).toBeInTheDocument();
     expect(screen.getByText('Fă 90 de puncte')).toBeInTheDocument();
-    expect(screen.getByText('Nu scăpa nicio scândură')).toBeInTheDocument();
+    expect(screen.getByText('Nu pierde nicio încercare')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Turnul. 0 etaje din 6. Scândura vine din stânga. 3 încercări. Scor 0.' })).toBeInTheDocument();
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toHaveFocus();
@@ -42,18 +42,18 @@ describe('StackGame', () => {
     vi.useRealTimers();
   });
 
-  test('a level names its own skill for the second star; a boss allows one plank missed', () => {
+  test('a level names its own skill for the second star; a boss allows one try lost', () => {
     const { unmount } = render(<StackGame mode="adventure" levelId="u2-6" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Five Perfect' })).toBeInTheDocument();
     expect(screen.getByText('Drop 5 planks right on the middle.')).toBeInTheDocument();
     expect(screen.getByText('Drop 3 perfect planks in a row')).toBeInTheDocument();
-    expect(screen.getByText('Do not miss a single plank')).toBeInTheDocument();
+    expect(screen.getByText('Do not lose a single try')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'The tower. 0 floors. Perfect: 0 of 5. The plank comes from the left. 3 tries. The tower stands straight. Score 0.' })).toBeInTheDocument();
     unmount();
     render(<StackGame mode="adventure" levelId="u3-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Up to the Stars' })).toBeInTheDocument();
     expect(screen.getByText('Build 36 floors.')).toBeInTheDocument();
-    expect(screen.getByText('Miss one plank at most')).toBeInTheDocument();
+    expect(screen.getByText('Lose one try at most')).toBeInTheDocument();
   });
 
   test('endless shows the difficulty and the best score; the woods open with stars', () => {
@@ -87,8 +87,8 @@ describe('the Tower’s words', () => {
     expect(STRINGS.ro.boardLabel({ ...at, tilt: null, goal: { kind: 'stars', value: 2, max: 4 } })).toBe('Turnul. 1 etaj. Stele: 2 din 4. Scândura vine din dreapta. 1 încercare. Scor 30.');
     for (const loc of ['ro', 'en'] as const) {
       const t = STRINGS[loc];
-      for (const line of [t.goal.score(600), t.goal.stars(1), t.slipsAllowed(5), t.starSlips(2), t.starStreak(1), t.floor(3), t.floorReached(5), t.perfectRow(4),
-        t.slipsLeft(1), t.slipsLeft(2), t.landing(10), t.combo(3), t.looks.locked(30), t.gustComing.left, t.tilt.steady, t.lost.slips.hint, t.brief.landing(10), t.brief.slid]) expect(line.length).toBeGreaterThan(3);
+      for (const line of [t.goal.score(600), t.goal.stars(1), t.slipsAllowed(5, false), t.slipsAllowed(5, true), t.starSlips(2), t.starStreak(1), t.floor(3), t.floorReached(5), t.perfectRow(4),
+        t.slipsLeft(1), t.slipsLeft(2), t.landing(10), t.combo(3), t.looks.locked(30), t.gustComing.left, t.tilt.steady, t.lost.slips.hint, t.lost.lean.title, t.lost.lean.hint, t.brief.landing(10), t.brief.slid]) expect(line.length).toBeGreaterThan(3);
       expect(t.boost.shield.about).not.toBe('');
     }
     expect(STRINGS.ro.goal.score(600)).toBe('Adună 600 de puncte.');

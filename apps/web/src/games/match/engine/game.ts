@@ -41,7 +41,7 @@ export function createGame(cfg: GameConfig): GameState {
     clearing: new Array<number>(n).fill(0), plan: null, seeds: NO_SEEDS, drop: new Array<number>(n).fill(0), cascade: 0,
     want: { a: -1, b: -1 }, cursor: 0, cursorOn: false, sel: -1,
     idle: 0, hintA: -1, hintB: -1, hintSteps: cfg.hintSteps,
-    moves: cfg.moves, movesCap: cfg.moves, left: -1, spare: 0, doubleMoves: 0, doubled: false,
+    moves: cfg.moves, movesCap: cfg.moves, left: -1, refilled: false, spare: 0, doubleMoves: 0, doubled: false,
     score: 0, picked: [0, 0, 0, 0, 0, 0], leavesLeft: 0, leavesTotal: 0, cratesBroken: 0, goalDone: cfg.goals.map(() => false),
     stage: 0, kinds: cfg.kinds,
     pickedAll: 0, movesMade: 0, maxCascade: 0, specialsUsed: 0,
@@ -314,6 +314,7 @@ function settle(s: GameState): void {
     }
     s.spare--;
     s.moves = BOOST.chance;
+    s.refilled = true;
     events.push({ type: 'chance' });
   } else if (s.moves === 5 || s.moves === 3 || s.moves === 1) events.push({ type: 'low', left: s.moves });
   s.idle = 0;

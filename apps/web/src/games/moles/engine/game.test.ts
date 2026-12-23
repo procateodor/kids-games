@@ -3,7 +3,7 @@ import { BOOST_PRICES } from '@/platform/gamification/constants';
 import { SHARP, SMALL, botMove } from './bot';
 import { CARROTS, ENDLESS, OOPS, configForEndless, configFromLevel, hasFriends, parScore } from './config';
 import {
-  BOOSTS, BOOST_STEPS, BREATH_STEPS, DOWN_STEPS, FENCE, GIGGLE_STEPS, MAX_COMBO, POINTS, POWER_STEPS, SCARE_STEPS, STAY, STEP_MS, WAIT_STEPS, applyBoosts, capNow,
+  BOOSTS, BOOST_STEPS, BREATH_STEPS, DOWN_STEPS, FENCE, GIGGLE_STEPS, MAX_COMBO, MORE_SEC, POINTS, POWER_STEPS, SCARE_STEPS, STAY, STEP_MS, WAIT_STEPS, applyBoosts, capNow,
   createGame, eased, gapNow, goalReached, holeForKey, isGift, isMole, keyOf, moveCursor, multiplier, stayNow, tapAt, tapCursor, tick, timeLeft, totalSteps,
 } from './game';
 import { LEVELS } from './levels';
@@ -268,10 +268,10 @@ describe('a garden that eases for a child who is losing carrots', () => {
   });
 
   it('holds a row back for room once it has eased, and not before', () => {
-    const row = [0, 1, 2, 3].map((hole) => ({ at: 1, kind: 'mole' as const, hole }));
-    const s = garden(undefined, { plan: EASING });
+    const row = [0, 1, 2, 3].map((hole) => ({ at: 1 + hole * SWEEP_STEPS, kind: 'mole' as const, hole }));
+    const s = garden(undefined, { plan: { ...EASING, cap: 1 } });
     s.script = row;
-    tick(s);
+    run(s, 1 + 3 * SWEEP_STEPS);
     expect(s.next).toBe(4);
     const e = garden(undefined, { plan: EASING });
     e.script = row;
@@ -415,6 +415,54 @@ describe('the goal and the clock', () => {
     expect(adventureStars(s)).toBe(0);
     expect(xpFor(s, 0)).toBe(0);
     expect(outcomeOf(s)).toMatchObject({ won: false, stars: 0, cause: 'time', score: 10 });
+  });
+
+  it('a chance buys more time when the clock runs out before the goal, with moles in it', () => {
+    const s = garden({ kind: 'gold', n: 2 }, { plan: { ...PLAN, mix: { mole: 1, gold: 0 } } });
+    applyBoosts(s, ['chance']);
+    const ev = run(s, 30 * 60);
+    expect(of(ev, 'more')).toHaveLength(1);
+    expect([s.status, s.spare, timeLeft(s)]).toEqual(['playing', 0, MORE_SEC]);
+    while (s.status === 'playing') { botMove(s); ev.push(...tick(s)); }
+    // the golden moles still missing come first, so the goal can be reached
+    expect([s.status, s.golds, s.step]).toEqual(['won', 2, (30 + MORE_SEC) * 60]);
+
+    const late = garden({ kind: 'score', n: 5000 });
+    applyBoosts(late, ['chance']);
+    late.carrots = 99;
+    run(late, 60 * 60);
+    expect([late.status, late.cause, late.step]).toEqual(['lost', 'time', (30 + MORE_SEC) * 60]);
+  });
+
+  it('a round that has met its goal is won even when friends or carrots stop it before the clock', () => {
+    const s = garden({ kind: 'count', n: 1 });
+    put(s, 0, 'mole'); tapNow(s, 0);
+    expect(s.goalMet).toBe(true);
+    for (let i = 1; i <= 3; i++) { put(s, i, 'friend'); tapNow(s, i); }
+    expect(s.status).toBe('won');
+    // (the goal and, with the carrots kept, the score; not the star for few mistakes)
+    expect([enoughScore(s), fewMistakes(s), adventureStars(s)]).toEqual([true, false, 2]);
+  });
+
+  it('a chance forgives the friend that would have stopped a round, and only that one', () => {
+    const s = garden({ kind: 'count', n: 9 });
+    applyBoosts(s, ['chance']);
+    const ev: GameEvent[] = [];
+    for (let i = 1; i <= 3; i++) { put(s, i, 'friend'); ev.push(...tapNow(s, i)); }
+    expect(of(ev, 'oops').map((e) => e.spare)).toEqual([false, false, true]);
+    expect([s.status, s.spare, s.oops, s.mistakes]).toEqual(['playing', 0, 2, 3]);
+    put(s, 4, 'friend'); tapNow(s, 4);
+    expect([s.status, s.cause]).toEqual(['lost', 'friends']);
+  });
+
+  it('a row held up by a carrot just taken still pops one after another', () => {
+    const s = garden({ kind: 'count', n: 99 }, { plan: { ...PLAN, ease: 0.5 } });
+    s.script = [0, 1, 2].map((c) => ({ at: 10 + c * SWEEP_STEPS, kind: 'mole', hole: 3 + c }));
+    s.rest = BREATH_STEPS;
+    const at: number[] = [];
+    for (let i = 0; i < 200; i++) for (const e of tick(s)) if (e.type === 'tell') at.push(s.step);
+    expect(at).toHaveLength(3);
+    expect(at.slice(1).map((n, i) => n - at[i]!)).toEqual([SWEEP_STEPS, SWEEP_STEPS]);
   });
 
   it('counts only golden moles where the goal says so', () => {
