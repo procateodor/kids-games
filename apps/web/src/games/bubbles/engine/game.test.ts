@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { botMove } from './bot';
 import { configForEndless, configFromLevel } from './config';
 import {
-  AIM_MAX, BOOST_SHOTS, COLS, FIELD, FLY, LIMIT_ROW, MAX_COMBO, NB, POINTS, R, RAINBOW, ROW_H, SHOOT, SPLASH, STEP_MS, STONE,
+  AIM_MAX, BOOST_SHOTS, COLS, FIELD, FLY, LIMIT_ROW, MAX_COMBO, MORE_SHOTS, NB, POINTS, R, RAINBOW, ROW_H, SHOOT, SPLASH, STEP_MS, STONE,
   aimAt, aimToward, applyBoosts, around, cellX, cellY, colorsNow, createGame, fire, goalMet, isShort, lowestRow, missLimit, multiplier,
   newTrace, nudge, pathPoint, previewOf, rowLen, swap, tick, trace, turn,
 } from './game';
@@ -552,6 +552,23 @@ describe('the endless pond', () => {
 });
 
 describe('the boosts', () => {
+  it('a chance fills the frog’s bubbles up again when a level runs out of them', () => {
+    const s = game(['.aa....cc.'], { shots: 1, par: { score: 0, shots: 2 } });
+    applyBoosts(s, ['chance']);
+    const seen = put(s, STONE, 0, 9);
+    expect(of(seen, 'chance')).toHaveLength(1);
+    expect([s.status, s.shotsLeft, s.boost.chance]).toEqual(['playing', MORE_SHOTS, 0]);
+    // the level can be won with them, but no bubbles were spared
+    put(s, 1, 0, 3);
+    put(s, 3, 0, 6);
+    expect(s.status).toBe('won');
+    expect(s.shotsLeft).toBeGreaterThanOrEqual(2);
+    expect(adventureStars(s)).toBe(2);
+    const none = game(['.aa....cc.'], { shots: 1 });
+    put(none, STONE, 0, 9);
+    expect([none.status, none.cause]).toEqual(['lost', 'shots']);
+  });
+
   it('show the whole way, double the first shots’ points and are counted', () => {
     const s = game(['.aa....cc.'], { preview: 'short' });
     expect(previewOf(s)).toBe('short');

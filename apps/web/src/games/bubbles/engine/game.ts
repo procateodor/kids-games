@@ -44,6 +44,8 @@ export const POINTS = { pop: 10, drop: 20, fly: 50, shotLeft: 10, clear: 250 } a
 export const MAX_COMBO = 5;
 /** What the shop's boosts last, in shots (D-174). */
 export const BOOST_SHOTS = { double: 20, slow: 30 } as const;
+/** One more chance, where a level's bubbles run out: this many more. */
+export const MORE_SHOTS = 8;
 export const BOOSTS: readonly BoostKind[] = ['hints', 'slow', 'double', 'chance'];
 
 /* ---------------- the honeycomb ---------------- */
@@ -275,7 +277,7 @@ export function createGame(cfg: GameConfig): GameState {
     grid: new Array<Kind>(N).fill(EMPTY), parity: 0, ceiling: 0, rev: 0,
     aim: 0, paim: 0, input: { turn: 0, fire: false, swap: false }, turnSteps: 0,
     cur: EMPTY, next: EMPTY, dealt: 0, shot: newShot(), firedAt: -1000, swappedAt: -1000, sunkAt: -1000,
-    shotsLeft: cfg.shots, fired: 0, sinceSink: 0, misses: 0, rowsIn: 0, clears: 0,
+    shotsLeft: cfg.shots, refilled: false, fired: 0, sinceSink: 0, misses: 0, rowsIn: 0, clears: 0,
     score: 0, combo: 0, maxCombo: 0, left: 0, total: 0, flies: 0, fliesTotal: 0, popped: 0, dropped: 0,
     boost: { hints: false, chance: 0, double: 0, slow: 0 }, powerUpsUsed: 0,
   };
@@ -518,6 +520,7 @@ function land(s: GameState): void {
     if (endless) s.misses++;
     events.push({ type: 'miss', left: endless ? Math.max(0, missLimit(s) - s.misses) : -1 });
   }
+  const twice = s.boost.double > 0 ? 2 : 1;
   if (s.boost.double > 0) s.boost.double--;
   if (s.boost.slow > 0) s.boost.slow--;
   count(s);
@@ -527,7 +530,7 @@ function land(s: GameState): void {
     if (s.left === 0) {
       // the whole cluster is gone: a big bonus and a new one
       s.clears++;
-      const bonus = Math.min(POINTS.clear * 2, POINTS.clear + 50 * (s.clears - 1)) * (s.boost.double > 0 ? 2 : 1);
+      const bonus = Math.min(POINTS.clear * 2, POINTS.clear + 50 * (s.clears - 1)) * twice;
       s.score += bonus;
       s.misses = 0;
       fillRows(s, Math.min(8, s.cfg.rows + Math.floor(s.clears / 2)));
@@ -554,7 +557,13 @@ function land(s: GameState): void {
     if (s.boost.chance > 0) { spendChance(s); count(s); if (goalMet(s)) { win(s); return; } }
     if (lowestRow(s.grid) + s.ceiling >= LIMIT_ROW) { lose(s, 'line'); return; }
   }
-  if (s.cfg.shots && s.shotsLeft <= 0) { lose(s, 'shots'); return; }
+  if (s.cfg.shots && s.shotsLeft <= 0) {
+    if (s.boost.chance <= 0) { lose(s, 'shots'); return; }
+    s.boost.chance--;
+    s.shotsLeft += MORE_SHOTS;
+    s.refilled = true;
+    events.push({ type: 'chance' });
+  }
   freshen(s);
 }
 

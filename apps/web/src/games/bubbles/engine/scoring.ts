@@ -13,7 +13,7 @@ export function adventureStars(s: GameState): number {
   return 1 + (enoughScore(s) ? 1 : 0) + (shotsSpared(s) ? 1 : 0);
 }
 export const enoughScore = (s: GameState) => s.score >= s.cfg.par.score;
-export const shotsSpared = (s: GameState) => s.shotsLeft >= s.cfg.par.shots;
+export const shotsSpared = (s: GameState) => !s.refilled && s.shotsLeft >= s.cfg.par.shots;
 
 /** Endless stars: one per score threshold passed. */
 export function endlessStars(s: GameState): number {
