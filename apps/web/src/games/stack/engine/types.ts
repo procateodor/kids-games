@@ -20,7 +20,8 @@ export type FloorKind = PlankKind | 'base' | 'fresh';
 export type Motion = 'steady' | 'ease' | 'pause' | 'surge';
 /** What a level asks for: floors built, perfect drops, a score, stars gathered. */
 export type GoalKind = 'floors' | 'perfects' | 'score' | 'stars';
-export type LostCause = 'slips';
+/** The last try went on a plank that got away (or came out too thin), or on a tower that leaned too far. */
+export type LostCause = 'slips' | 'lean';
 
 export interface Floor {
   /** Its middle and its width. */

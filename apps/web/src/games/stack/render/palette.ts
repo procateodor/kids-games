@@ -17,6 +17,10 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   grass: string;
   grassDark: string;
   tree: Tone;
+  /** A crown's lit side; tufts of grass and the three colours of the flowers in it. */
+  treeLit: string;
+  tuft: string;
+  petals: readonly string[];
   trunk: string;
   cloud: string;
   sun: Tone;
@@ -70,25 +74,32 @@ export function readPalette(el: Element): Palette {
     const k = i / SKY_STEPS;
     return rgb(k < 0.4 ? mixRGB(day, high, k / 0.4) : k < 0.75 ? mixRGB(high, dusk, (k - 0.4) / 0.35) : mixRGB(dusk, night, (k - 0.75) / 0.25));
   });
+  const lit = (leaf: RGB, sun: RGB = mixRGB(hue.gold[500], WHITE, 0.3)): RGB => (dark ? mixRGB(mixRGB(card, leaf, 0.6), WHITE, 0.08) : mixRGB(leaf, sun, 0.24));
+  const leaf: RGB = mixRGB(hue.green[500], hue.green[700], 0.35);
   // the meadow by chapter: the morning, a golden afternoon, then the windy uplands under an evening sky
-  const land = (c: RGB, leaf: RGB): Partial<Palette> => ({
+  const land = (c: RGB, leaf: RGB, sun?: RGB): Partial<Palette> => ({
     hillFar: rgb(dark ? mixRGB(card, c, 0.24) : mixRGB(c, WHITE, 0.5)), hill: rgb(dark ? mixRGB(card, c, 0.36) : mixRGB(c, WHITE, 0.26)),
     grass: rgb(dark ? mixRGB(card, c, 0.52) : mixRGB(c, WHITE, 0.08)), grassDark: rgb(dark ? mixRGB(card, c, 0.68) : mixRGB(c, hue.green[700], 0.4)),
-    tree: tone(dark ? mixRGB(card, leaf, 0.6) : leaf, dark),
+    tree: tone(dark ? mixRGB(card, leaf, 0.6) : leaf, dark), treeLit: rgb(lit(leaf, sun)), tuft: rgb(dark ? mixRGB(card, c, 0.86) : mixRGB(c, hue.green[700], 0.55)),
   });
+  const petal = (c: RGB): string => rgb(dark ? mixRGB(c, card, 0.35) : c);
   return {
     ...t,
     places: [
       {},
-      { sky: climb(dark ? mixRGB(day, hue.orange[500], 0.08) : mixRGB(hue.gold[500], WHITE, 0.68), dark ? high : mixRGB(mixRGB(hue.blue[300], hue.orange[500], 0.18), WHITE, 0.4)), ...land(mixRGB(brand[300], hue.gold[500], 0.35), mixRGB(hue.green[500], hue.gold[600], 0.4)) },
-      { sky: climb(dark ? mixRGB(day, hue.purple[700], 0.14) : mixRGB(mixRGB(hue.pink[500], hue.orange[500], 0.55), WHITE, 0.68), dark ? high : mixRGB(mixRGB(hue.purple[500], hue.blue[300], 0.45), WHITE, 0.36)), ...land(mixRGB(hue.green[500], hue.blue[700], 0.34), mixRGB(hue.green[700], hue.blue[700], 0.4)) },
+      // (green under every brand: gold over a blue one would be grey)
+      { sky: climb(dark ? mixRGB(day, hue.orange[500], 0.08) : mixRGB(hue.gold[500], WHITE, 0.68), dark ? high : mixRGB(mixRGB(hue.blue[300], hue.orange[500], 0.18), WHITE, 0.4)), ...land(mixRGB(mixRGB(hue.green[500], WHITE, 0.2), hue.gold[500], 0.35), mixRGB(hue.green[500], hue.gold[600], 0.4)) },
+      { sky: climb(dark ? mixRGB(day, hue.purple[700], 0.14) : mixRGB(mixRGB(hue.pink[500], hue.orange[500], 0.55), WHITE, 0.68), dark ? high : mixRGB(mixRGB(hue.purple[500], hue.blue[300], 0.45), WHITE, 0.36)), ...land(mixRGB(hue.green[500], hue.blue[700], 0.34), mixRGB(hue.green[700], hue.blue[700], 0.4), mixRGB(hue.green[500], WHITE, 0.45)) },
     ],
     sky: climb(day, high),
     hillFar: rgb(dark ? mixRGB(card, brand[700], 0.28) : mixRGB(brand[300], WHITE, 0.45)),
     hill: rgb(dark ? mixRGB(card, brand[700], 0.42) : mixRGB(brand[300], WHITE, 0.15)),
     grass: rgb(dark ? mixRGB(card, brand[700], 0.6) : brand[300]),
     grassDark: rgb(dark ? mixRGB(card, brand[700], 0.8) : brand[500]),
-    tree: tone(dark ? mixRGB(card, hue.green[700], 0.6) : mixRGB(hue.green[500], hue.green[700], 0.35), dark),
+    tree: tone(dark ? mixRGB(card, hue.green[700], 0.6) : leaf, dark),
+    treeLit: rgb(lit(dark ? hue.green[700] : leaf)),
+    tuft: rgb(dark ? mixRGB(card, brand[700], 0.95) : mixRGB(brand[500], brand[700], 0.3)),
+    petals: [petal(WHITE), petal(mixRGB(hue.pink[500], WHITE, 0.2)), petal(mixRGB(hue.gold[500], WHITE, 0.15))],
     trunk: rgb(dark ? mixRGB(card, bark, 0.7) : bark),
     cloud: rgb(dark ? mixRGB(card, WHITE, 0.16) : WHITE),
     sun: tone(dark ? mixRGB(card, WHITE, 0.8) : yellow, dark),

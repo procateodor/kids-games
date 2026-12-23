@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { configForEndless, configFromLevel, hasRotten, parScore, perfect } from './config';
 import {
-  BASKET, BOOSTS, FIELD, GROUND_Y, HANG_Y, POINTS, POWER_MS, POWER_STEPS, RIM_Y, SLOW, STEP_MS, aimAt, applyBoosts, basketWidth, clockLeft, createGame,
+  BASKET, BOOSTS, FIELD, GROUND_Y, HANG_Y, MORE_SEC, POINTS, POWER_MS, POWER_STEPS, RIM_Y, SLOW, STEP_MS, aimAt, applyBoosts, basketWidth, clockLeft, createGame,
   fallSpeed, hold, landingX, mistakes, multiplier, progress, slipsLeft, stepsToRim, tick,
 } from './game';
 import { LEVELS, levelById } from './levels';
@@ -381,6 +381,38 @@ describe('how a run ends', () => {
     while (lost.status === 'playing') tick(lost);
     expect([lost.status, lost.cause]).toEqual(['lost', 'time']);
     expect(outcomeOf(lost)).toMatchObject({ won: false, stars: 0, cause: 'time' });
+  });
+
+  it('a chance buys more time when the clock runs out before the goal, and fruit falls in it', () => {
+    const s = createGame(cfg({ goal: { type: 'fruit', n: 30 }, clockSec: 5 }));
+    applyBoosts(s, ['chance']);
+    const ev: GameEvent[] = [];
+    while (s.step < 5 * 60) ev.push(...tick(s));
+    expect(of(ev, 'more')).toHaveLength(1);
+    expect([s.status, s.spare, clockLeft(s)]).toEqual(['playing', 0, MORE_SEC]);
+    while (s.status === 'playing') ev.push(...tick(s));
+    expect(of(ev, 'spawn').length).toBeGreaterThan(5);
+    expect([s.status, s.cause, s.step]).toEqual(['lost', 'time', (5 + MORE_SEC) * 60]);
+  });
+
+  it('a harvest whose goal is met is brought in even when mistakes stop it before the clock', () => {
+    const s = quiet({ goal: { type: 'fruit', n: 1 }, clockSec: 30 }, { maxSlips: 2 });
+    drop(s, 5); settle(s);
+    expect(s.goalMet).toBe(true);
+    drop(s, 5, { variant: 'rotten' }); settle(s);
+    drop(s, 5, { variant: 'rotten' });
+    expect(of(settle(s), 'won')).toHaveLength(1);
+    expect([s.status, adventureStars(s)]).toEqual(['won', 1]);
+  });
+
+  it('a gift never shortens what the shop gave', () => {
+    const s = quiet();
+    applyBoosts(s, ['magnet', 'slow']);
+    const before = { ...s.power };
+    drop(s, 5, { power: 'magnet', y: RIM_Y }); drop(s, 5, { power: 'slow', y: RIM_Y });
+    tick(s);
+    expect(s.powerUpsUsed).toBe(2);
+    expect(s.power).toEqual({ wide: 0, magnet: before.magnet - 1, slow: before.slow - 1 });
   });
 
   it('nothing is left in the air when a clock ends', () => {

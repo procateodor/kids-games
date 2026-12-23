@@ -11,6 +11,9 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   water: string;
   field: string;
   ripple: string;
+  /** In the field, just off its colour: the light that falls into it and the plants on its bed. */
+  shaft: string;
+  weeds: readonly [string, string];
   /** The lily pads that float about, their flowers, and the reeds at the field's sides. */
   leaf: Tone;
   petal: string;
@@ -50,17 +53,26 @@ export function readPalette(el: Element): Palette {
   const field = dark ? mixRGB(card, pond, 0.08) : mixRGB(pond, WHITE, 0.84);
   const leaf = dark ? mixRGB(hue.green[700], card, 0.25) : mixRGB(hue.green[500], hue.green[700], 0.25);
   const wood = mixRGB(hue.orange[700], hue.gold[500], 0.3);
+  const bed = (f: RGB): Pick<Palette, 'shaft' | 'weeds'> => ({
+    shaft: rgb(mixRGB(f, dark ? pond : WHITE, dark ? 0.05 : 0.32)),
+    weeds: [rgb(mixRGB(f, leaf, dark ? 0.2 : 0.17)), rgb(mixRGB(f, leaf, dark ? 0.34 : 0.3))],
+  });
   // the pond by chapter: clear blue, a turquoise bay, then the deep water in the middle
   const waters = (c: RGB, white: number, k: number) => {
     const w = dark ? mixRGB(card, c, k) : mixRGB(c, WHITE, white);
-    return { water: rgb(w), field: rgb(dark ? mixRGB(card, c, 0.08) : mixRGB(c, WHITE, 0.84)), ripple: rgb(mixRGB(w, WHITE, dark ? 0.1 : 0.4)) };
+    return { water: rgb(w), field: rgb(dark ? mixRGB(card, c, 0.08) : mixRGB(c, WHITE, 0.84)), ripple: rgb(mixRGB(w, WHITE, dark ? 0.1 : 0.4)), ...bed(dark ? mixRGB(card, c, 0.08) : mixRGB(c, WHITE, 0.84)) };
   };
   return {
     ...t,
-    places: [{}, waters(mixRGB(hue.green[500], hue.blue[500], 0.62), 0.4, 0.22), waters(mixRGB(hue.blue[700], hue.purple[700], 0.12), 0.34, 0.34)],
+    places: [
+      {},
+      { ...waters(mixRGB(hue.green[500], hue.blue[500], 0.62), 0.4, 0.22), petal: rgb(mixRGB(WHITE, hue.pink[500], dark ? 0.22 : 0.06)) },
+      { ...waters(mixRGB(hue.blue[700], hue.purple[700], 0.12), 0.34, 0.34), petal: rgb(mixRGB(hue.purple[500], WHITE, 0.35)) },
+    ],
     water: rgb(water),
     field: rgb(field),
     ripple: rgb(mixRGB(water, WHITE, dark ? 0.1 : 0.4)),
+    ...bed(field),
     leaf: tone(leaf, dark),
     petal: rgb(mixRGB(hue.pink[500], WHITE, 0.25)),
     petalHeart: rgb(hue.gold[500]),

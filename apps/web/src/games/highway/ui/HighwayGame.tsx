@@ -329,7 +329,8 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     sound.unlock();
     turn(dy > 0 ? 1 : -1);
     tc.y = across(e);
-    tc.swiped = true;
+    // (this finger drives: any other that is down only rests there, and is no tap when it lifts)
+    for (const other of touches.current.values()) other.swiped = true;
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const tc = touches.current.get(e.pointerId);

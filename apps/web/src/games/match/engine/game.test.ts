@@ -4,7 +4,7 @@ import { botMove, BOT_THINK } from './bot';
 import { configForEndless, configFromLevel, ENDLESS } from './config';
 import { BOOST, BOOSTS, HINT_STEPS, POINTS, STEPS, STEP_MS, applyBoosts, atRest, cancel, createGame, goalCount, hasCell, kindsAt, moveCursor, multiplier, neighbour, press, swap, swipe, tapCell, tick, wantOf } from './game';
 import { levelById } from './levels';
-import { adventureStars, endlessStars, goalProgress, outcomeOf, xpFor, XP } from './scoring';
+import { adventureStars, endlessStars, goalProgress, movesSpared, outcomeOf, xpFor, XP } from './scoring';
 import { BIG, BURST, COL, CRATE, EMPTY, HOLE, RAINBOW, ROW, SWEEP, type Board, type GameConfig, type GameEvent, type GameState, type Goal } from './types';
 
 /** A crate from a drawing: a–f a kind (a capital: on a leaf), `.` empty, `~` empty on a leaf, `#` no cell, `X` a little crate, `R` the rainbow. */
@@ -809,6 +809,18 @@ describe('boosts', () => {
     expect(s.status).toBe('playing');
     expect(s.moves).toBe(BOOST.chance);
     expect(s.spare).toBe(0);
+  });
+  it('a level finished with the moves a chance gave has no star for moves spared', () => {
+    const s = game(ONE_MOVE, { par: { score: 0, moves: 3 }, moves: 1, goals: [{ type: 'score', n: 100000 }] });
+    applyBoosts(s, ['chance']);
+    swap(s, FROM, TO);
+    run(s);
+    expect([s.status, s.moves]).toEqual(['playing', BOOST.chance]);
+    s.status = 'won';
+    s.left = 4;
+    expect(movesSpared(s)).toBe(false);
+    s.refilled = false;
+    expect(movesSpared(s)).toBe(true);
   });
 });
 

@@ -140,6 +140,8 @@ export interface GameState {
   swappedAt: number;
   sunkAt: number;
   shotsLeft: number;
+  /** Whether a chance has filled the frog's bubbles up again (the star for bubbles spared is then not to be had). */
+  refilled: boolean;
   fired: number;
   /** Shots since the ceiling last came down. */
   sinceSink: number;
@@ -159,7 +161,10 @@ export interface GameState {
   fliesTotal: number;
   popped: number;
   dropped: number;
-  /** The shop's boosts (D-174): the whole line shown, one crossing of the line forgiven, shots at double points, shots with slower rows. */
+  /**
+   * The shop's boosts (D-174): the whole line shown, one crossing of the line forgiven (a level's chance also gives
+   * more bubbles when they run out), shots at double points, shots with slower rows.
+   */
   boost: { hints: boolean; chance: number; double: number; slow: number };
   powerUpsUsed: number;
 }

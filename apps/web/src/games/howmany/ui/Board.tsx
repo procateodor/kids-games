@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { Check } from 'lucide-react';
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
+import { Fingers } from '../../kit/fingers';
 import { SayAgain, type Voice } from '../../kit/voice';
 import { cardsOpen, current, have, shook } from '../engine/game';
 import type { GameState, Group, Task } from '../engine/types';
@@ -54,8 +55,6 @@ export interface BoardProps {
 const RING = 'group-data-[keys]/table:focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]';
 const KEY = cn('cursor-pointer touch-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring', RING);
 const SLIDE = 'transition-[left,top,width,height,opacity] duration-500 ease-out';
-/** How far a press may wander and still be a tap (pixels). */
-const TAP_SLOP = 10;
 
 /** The box an element has on the page (320 × 260 where the page is not laid out, as in a test). */
 function useBox(shape: string): [RefObject<HTMLDivElement | null>, { w: number; h: number }] {
@@ -157,7 +156,7 @@ interface SceneProps extends Pick<BoardProps, 's' | 't' | 'still' | 'idle' | 'on
 interface Drag {
   ghost: { i: number; x: number; y: number } | null;
   basket: RefObject<HTMLButtonElement | null>;
-  thing(i: number): { onPointerDown(e: PointerEvent<HTMLButtonElement>): void; onPointerMove(e: PointerEvent<HTMLButtonElement>): void; onPointerUp(e: PointerEvent<HTMLButtonElement>): void; onPointerCancel(): void; onClick(e: MouseEvent<HTMLButtonElement>): void };
+  thing(i: number): { onPointerDown(e: PointerEvent<HTMLButtonElement>): void; onPointerMove(e: PointerEvent<HTMLButtonElement>): void; onPointerUp(e: PointerEvent<HTMLButtonElement>): void; onPointerCancel(e: PointerEvent<HTMLButtonElement>): void; onClick(e: MouseEvent<HTMLButtonElement>): void };
 }
 
 const CARD = 'absolute inset-0 rounded-3xl slab-border bg-card';
@@ -544,8 +543,9 @@ export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: Bo
   const task = current(s);
   const root = useRef<HTMLDivElement>(null);
   const basket = useRef<HTMLButtonElement>(null);
-  // a drag in progress: which thing (-1: the basket's last one), where it began, whether it has left its place
-  const held = useRef<{ i: number; x: number; y: number; moved: boolean } | null>(null);
+  // a drag in progress: the thing that has left its place (-1: the basket's last one)
+  const fingers = useRef(new Fingers());
+  const dragging = useRef<number | null>(null);
   const skipClick = useRef(false);
   const [ghost, setGhost] = useState<{ i: number; x: number; y: number } | null>(null);
 
@@ -560,30 +560,31 @@ export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: Bo
       onPointerDown: (e) => {
         // (a new press starts afresh: the click a drag left unanswered, on a thing that had gone into the basket, is forgotten)
         skipClick.current = false;
-        if ((e.pointerType === 'mouse' && e.button !== 0) || held.current) return;
-        held.current = { i, x: e.clientX, y: e.clientY, moved: false };
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        fingers.current.press(e);
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
       },
       onPointerMove: (e) => {
-        const d = held.current;
-        if (!d || d.i !== i) return;
-        if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= TAP_SLOP) return;
-        d.moved = true;
+        if (!fingers.current.move(e)?.moved) return;
+        dragging.current = i;
         const b = root.current?.getBoundingClientRect();
         const last = s.basket[s.basket.length - 1];
         const which = i >= 0 ? i : last;
         if (b && which !== undefined) setGhost({ i: which, x: e.clientX - b.left, y: e.clientY - b.top });
       },
       onPointerUp: (e) => {
-        const d = held.current;
-        held.current = null;
+        if (!fingers.current.lift(e) || dragging.current !== i) return;
+        dragging.current = null;
         setGhost(null);
-        if (!d || d.i !== i || !d.moved) return;
         // let go after a drag: over the basket a thing goes in, away from it the basket's last comes out; the click that follows is not a tap
         skipClick.current = true;
         if (i >= 0 ? overBasket(e) : !overBasket(e)) { if (i >= 0) on.put(i); else on.back(); }
       },
-      onPointerCancel: () => { held.current = null; setGhost(null); },
+      onPointerCancel: (e) => {
+        if (!fingers.current.lift(e)) return;
+        dragging.current = null;
+        setGhost(null);
+      },
       onClick: (e) => {
         // the click that ends a drag is not a tap; a press from the keys or a gamepad (no pointer: `detail` 0) always is
         const skip = skipClick.current && e.detail !== 0;
@@ -593,6 +594,14 @@ export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: Bo
       },
     }),
   };
+
+  // a pause, the next task, or the thing put into the basket some other way ends the drag: its finger may lift where nothing hears it
+  const gone = idle || (ghost !== null && dragging.current !== -1 && s.basket.includes(ghost.i));
+  useEffect(() => {
+    fingers.current.clear();
+    dragging.current = null;
+    setGhost(null);
+  }, [gone, s.at]);
 
   const counted = task.form === 'countAsk' && s.count >= task.n;
   const done = s.phase === 'out';

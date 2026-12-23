@@ -350,10 +350,11 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   usePauseOnLeave(() => pause());
 
   // swipes on the board: a turn each time the finger has travelled far enough, without lifting it
-  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+  // (each finger is followed on its own, so a palm that lands does not take the swipe from the one that steers)
+  const swipes = useRef(new Map<number, { x: number; y: number }>());
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    swipes.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     // The finger keeps steering when it slides off the board's edge. Only for a press on the board itself: capturing
     // a press on a key of a panel over the board would send its click to the board instead, and the key would do nothing.
     // (full screen, D-177: the canvas lies under the box and takes no touches, so a press on the board is on the box)
@@ -362,8 +363,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     }
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const sw = swipe.current;
-    if (!sw || sw.id !== e.pointerId) return;
+    const sw = swipes.current.get(e.pointerId);
+    if (!sw) return;
     const dx = e.clientX - sw.x;
     const dy = e.clientY - sw.y;
     // a short flick is enough (about a third of a cell, between 10 and 22 px): a turn should not wait for a long drag
@@ -374,8 +375,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     sw.x = e.clientX;
     sw.y = e.clientY;
   };
-  // another finger that lifts does not end this one's swipe
-  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => { if (swipe.current?.id === e.pointerId) swipe.current = null; };
+  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => { swipes.current.delete(e.pointerId); };
 
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
   const next = () => (onNext ? onNext() : onExit());

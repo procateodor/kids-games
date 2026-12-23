@@ -1,0 +1,57 @@
+import type { PointerEvent } from 'react';
+import { Fingers } from './fingers';
+
+const at = (pointerId: number, x = 0, y = 0, more: Partial<PointerEvent> = {}) =>
+  ({ pointerId, pointerType: 'touch', isPrimary: false, clientX: x, clientY: y, timeStamp: 0, ...more }) as PointerEvent;
+
+describe('one finger has the game', () => {
+  test('the one that began keeps it while it steers, and a palm that lands, slides or lifts changes nothing', () => {
+    const f = new Fingers();
+    expect(f.press(at(1))).toBe(true);
+    expect(f.move(at(1, 30))).toMatchObject({ x: 0, moved: true });
+    expect(f.press(at(2, 200))).toBe(false);
+    expect(f.move(at(2, 260))).toBeNull();
+    expect(f.lift(at(2, 260))).toBeNull();
+    expect(f.move(at(1, 40))).not.toBeNull();
+    expect(f.lift(at(1, 40))).not.toBeNull();
+    expect(f.busy).toBe(false);
+  });
+
+  test('one that only rests gives it to another that slides, never to one that lands', () => {
+    const f = new Fingers();
+    f.press(at(1));
+    expect(f.press(at(2, 200))).toBe(false);
+    expect(f.move(at(2, 205))).toBeNull();
+    expect(f.move(at(2, 230))).toMatchObject({ x: 200 });
+    expect(f.move(at(1, 40))).toBeNull(); // the hand at rest slips a little: too late
+    expect(f.lift(at(1, 40))).toBeNull();
+  });
+
+  test('when the first lifts, one still down takes over by sliding', () => {
+    const f = new Fingers();
+    f.press(at(1)); f.move(at(1, 30)); f.press(at(2, 200)); f.lift(at(1, 30));
+    expect(f.move(at(2, 204))).toBeNull();
+    expect(f.move(at(2, 220))).not.toBeNull();
+    expect(f.lift(at(2, 220))).not.toBeNull();
+  });
+
+  test('a finger whose lifting nobody heard is forgotten when the next first finger of its kind comes down', () => {
+    const f = new Fingers();
+    f.press(at(1, 0, 0, { isPrimary: true })); f.move(at(1, 30));
+    expect(f.press(at(7, 0, 0, { isPrimary: true }))).toBe(true);
+    // a palm beside a pen is another kind, and takes nothing from it
+    const g = new Fingers();
+    g.press(at(1, 0, 0, { isPrimary: true, pointerType: 'pen' }));
+    expect(g.press(at(2, 0, 0, { isPrimary: true }))).toBe(false);
+  });
+
+  test('a short tap of the other hand beside one at rest is told; a long press is not', () => {
+    const f = new Fingers();
+    f.press(at(1));
+    f.press(at(2, 50));
+    expect(f.tapped(at(2, 50, 0, { timeStamp: 120 }))).toBe(true);
+    expect(f.tapped(at(2, 50, 0, { timeStamp: 900 }))).toBe(false);
+    f.move(at(1, 30));
+    expect(f.tapped(at(2, 50, 0, { timeStamp: 120 }))).toBe(false);
+  });
+});

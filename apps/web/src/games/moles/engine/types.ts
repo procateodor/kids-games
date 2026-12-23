@@ -166,6 +166,8 @@ export interface GameState {
   mistakes: number;
   gifts: number;
   goalMet: boolean;
+  /** Steps an adventure round was given over its own (a chance spent when the clock ran out). */
+  extra: number;
   /**
    * Endless: the wave, the steps of it left, the calm after it, the steps to the next pop-up and to the wave's gift, the
    * score the next carrot grows at. (`rest` is also an adventure garden's breather after a carrot is taken, `Plan.ease`.)
@@ -184,7 +186,7 @@ export type GameEvent =
   | { type: 'tickle'; hole: number; kind: MoleKind; points: number; combo: number }
   | { type: 'pot'; hole: number }
   | { type: 'yawn'; hole: number; to: number; points: number; combo: number }
-  | { type: 'oops'; hole: number; who: number; left: number }
+  | { type: 'oops'; hole: number; who: number; left: number; spare: boolean }
   | { type: 'miss'; hole: number }
   | { type: 'puff'; hole: number }
   | { type: 'gift'; hole: number; kind: GiftKind }
@@ -192,5 +194,7 @@ export type GameEvent =
   | { type: 'grown'; carrots: number }
   | { type: 'wave'; wave: number }
   | { type: 'goal' }
+  /** The clock ran out before the goal and a chance bought more time. */
+  | { type: 'more' }
   | { type: 'won'; bonus: number }
   | { type: 'lost'; cause: LostCause };

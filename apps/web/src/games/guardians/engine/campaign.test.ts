@@ -15,16 +15,18 @@ describe('the journey, played from an empty save', () => {
   const sharp = makeBot();
   const middle = makeBot({ every: 20, wobble: 0.3 });
   const slow = makeBot({ every: 60, wobble: 0.6 });
-  const rows: string[] = [];
   const replays: number[] = Array.from({ length: 12 }, () => 0);
+  const before: Save[] = [];
+  const sharpRuns: string[] = [];
+  const carelessRuns: string[] = [];
+  const slowRuns: string[] = [];
   const sharpStars: number[] = [];
   const carelessStars: number[] = [];
   const slowStars: number[] = [];
 
-  it('plays all 96 stages three ways', () => {
+  // (each player's journey is a test of its own: together they took nearly all of two minutes on a slow machine)
+  it('plays all 96 stages as the sharp bot', () => {
     let save: Save = EMPTY_SAVE;
-    let slowSave: Save = EMPTY_SAVE;
-    const before: Save[] = [];
     LEVELS.forEach((def, i) => {
       before.push(save);
       let s = playStage(def, loadoutOf(save), sharp);
@@ -35,16 +37,31 @@ describe('the journey, played from an empty save', () => {
         s = playStage(def, loadoutOf(save), sharp);
       }
       sharpStars.push(adventureStars(s));
-      const careless = playStage(def, loadoutOf(before[Math.max(0, i - 2)]!), middle);
-      carelessStars.push(adventureStars(careless));
-      const sl = playStage(def, loadoutOf(slowSave), slow);
-      slowStars.push(adventureStars(sl));
-      rows.push(`${def.id.padEnd(6)}| ${String(tiers(save)).padStart(2)} bub ${loadoutOf(save).bubbles} pow ${loadoutOf(save).power} | hp ${def.hp.toFixed(2)} pace ${def.pace.toFixed(2)} | ${adventureStars(s)}* ${String(s.score).padStart(5)}/${String(def.par).padEnd(5)} bumps ${s.bumps} ${String(Math.round(s.timeMs / 1000)).padStart(3)}s +${String(s.drops).padStart(3)} | careless ${adventureStars(careless)}* b${careless.bumps} | slow ${adventureStars(sl)}* b${sl.bumps} ${String(Math.round(sl.timeMs / 1000)).padStart(3)}s tiers ${tiers(slowSave)} | bank ${save.drops}`);
+      sharpRuns.push(`${def.id.padEnd(6)}| ${String(tiers(save)).padStart(2)} bub ${loadoutOf(save).bubbles} pow ${loadoutOf(save).power} | hp ${def.hp.toFixed(2)} pace ${def.pace.toFixed(2)} | ${adventureStars(s)}* ${String(s.score).padStart(5)}/${String(def.par).padEnd(5)} bumps ${s.bumps} ${String(Math.round(s.timeMs / 1000)).padStart(3)}s +${String(s.drops).padStart(3)} | bank ${save.drops}`);
       save = after(save, i + 1, s);
-      slowSave = after(slowSave, i + 1, sl);
     });
-    console.log(`stage | parts' tiers, bubbles, power | the clouds | sharp bot: stars, score/par, bumps, time, raindrops | careless | slow | raindrops kept\n${rows.join('\n')}`);
-    expect(rows).toHaveLength(96);
+    expect(sharpStars).toHaveLength(96);
+  }, 120_000);
+
+  it('plays all 96 stages as the careless player, with the sharp one’s rocket of two stages ago', () => {
+    LEVELS.forEach((def, i) => {
+      const s = playStage(def, loadoutOf(before[Math.max(0, i - 2)]!), middle);
+      carelessStars.push(adventureStars(s));
+      carelessRuns.push(`careless ${adventureStars(s)}* b${s.bumps}`);
+    });
+    expect(carelessStars).toHaveLength(96);
+  }, 120_000);
+
+  it('plays all 96 stages as the slow player', () => {
+    let save: Save = EMPTY_SAVE;
+    LEVELS.forEach((def, i) => {
+      const s = playStage(def, loadoutOf(save), slow);
+      slowStars.push(adventureStars(s));
+      slowRuns.push(`slow ${adventureStars(s)}* b${s.bumps} ${String(Math.round(s.timeMs / 1000)).padStart(3)}s tiers ${tiers(save)}`);
+      save = after(save, i + 1, s);
+    });
+    console.log(`stage | parts' tiers, bubbles, power | the clouds | sharp bot: stars, score/par, bumps, time, raindrops | raindrops kept | careless | slow\n${sharpRuns.map((r, i) => `${r} | ${carelessRuns[i]} | ${slowRuns[i]}`).join('\n')}`);
+    expect(slowStars).toHaveLength(96);
   }, 120_000);
 
   it('the sharp bot has three stars everywhere, with at most one replay a sky', () => {

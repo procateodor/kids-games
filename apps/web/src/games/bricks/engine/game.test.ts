@@ -165,6 +165,29 @@ describe('the wall', () => {
     const ev = run(s, (_s, e) => e.some((x) => x.type === 'brick'), 240);
     expect(ev.some((e) => e.type === 'brick' && e.broke)).toBe(true);
   });
+
+  it('finds the way round a stone that hides the last block', () => {
+    // straight up from the middle, the stones lie in the line to the block over them
+    for (let x = 1; x < 10; x++) {
+      const s = createGame(level(['....a.....', '...SSS....']));
+      s.serveIn = 1e9;
+      s.quiet = 10_000;
+      fly(s, x, PADDLE.y - 0.5, 0.0001, 1);
+      aimAt(s, x);
+      run(s, (_s, e) => e.some((k) => k.type === 'paddle'), 60);
+      const ev = run(s, (_s, e) => e.some((k) => k.type === 'paddle' || (k.type === 'brick' && k.broke)), 900);
+      expect(ev.some((e) => e.type === 'brick' && e.broke), `from ${x}`).toBe(true);
+    }
+  });
+
+  it('never keeps a ball bouncing for ever over the stones', () => {
+    // a ball going straight up and down between the top and a row of stones, with nothing else to meet
+    const s = createGame(level(['a.........', '..SSSSSSSS']));
+    s.serveIn = 1e9;
+    fly(s, 6, 1.2, 0, -1);
+    run(s, (g) => g.balls[0]!.y > PADDLE.y - 1 || g.status !== 'playing', 60 * 60);
+    expect(s.step).toBeLessThan(60 * 40);
+  });
 });
 
 describe('gifts, coins and the net', () => {
@@ -201,6 +224,26 @@ describe('gifts, coins and the net', () => {
     expect(s.balls).toHaveLength(3);
     for (let i = 0; i < 5; i++) { s.drops.push({ id: 90 + i, kind: 'multi', x: s.paddle.x, y: PADDLE.y, py: PADDLE.y }); tick(s); }
     expect(s.balls.length).toBeLessThanOrEqual(MAX_BALLS);
+  });
+
+  it('makes three balls of the one still waiting on the paddle', () => {
+    // the last ball was lost while the gift was on its way down
+    const s = createGame(level(['M........a']));
+    s.serveIn = 1e9;
+    s.drops.push({ id: 90, kind: 'multi', x: s.paddle.x, y: PADDLE.y, py: PADDLE.y });
+    const ev = tick(s);
+    expect(ev.some((e) => e.type === 'serve')).toBe(true);
+    expect(s.balls).toHaveLength(3);
+    expect(s.balls.every((b) => !b.stuck)).toBe(true);
+  });
+
+  it('never shortens the slow start of the shop with a slow gift', () => {
+    const s = createGame(level(['a........a']));
+    applyBoosts(s, ['slow']);
+    const left = s.power.slow;
+    s.drops.push({ id: 90, kind: 'slow', x: s.paddle.x, y: PADDLE.y, py: PADDLE.y });
+    tick(s);
+    expect(s.power.slow).toBe(left - 1);
   });
 
   it('slows the ball, and a coin is worth points', () => {
@@ -322,5 +365,19 @@ describe('endless and its boosts', () => {
     const lost = run(s, (_s, e) => e.some((x) => x.type === 'dropped'), 60);
     expect(lost.find((e) => e.type === 'dropped')).toEqual({ type: 'dropped', left: 3, spare: true });
     expect(s.spare).toBe(0);
+  });
+
+  it('spends the chance on a wall that has come all the way down: it goes back up', () => {
+    const s = createGame(level(['a.........'], { sinkSec: 1, top: 15 } as Partial<GameConfig>));
+    applyBoosts(s, ['chance']);
+    s.serveIn = 1e9;
+    const ev = run(s, (_s, e) => e.some((x) => x.type === 'lifted'), 120);
+    expect(ev.at(-1)).toEqual({ type: 'lifted' });
+    expect(s.status).toBe('playing');
+    expect(s.spare).toBe(0);
+    expect(s.left).toBe(1);
+    expect(s.bricks.findIndex((b) => b)).toBe(10 * GRID.cols);
+    run(s, (g) => g.status !== 'playing', 60 * 10);
+    expect(s).toMatchObject({ status: 'lost', cause: 'wall' });
   });
 });
