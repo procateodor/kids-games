@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { Button, cn } from '@poiana/ui';
 import type { Locale } from '../../kit/types';
 import { HEROES } from '../engine/data';
@@ -40,6 +40,19 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
   const ghost = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<HeroId | null>(null);
   const swallow = useRef(false);
+  // (with every hero in sight there is nothing to scroll: the browser is not to take a drag that starts along the row)
+  const row = useRef<HTMLDivElement>(null);
+  const waits = roster.reduce((n, id) => n + (grid.includes(id) ? 0 : 1), 0);
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const measure = () => { el.style.touchAction = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 ? '' : 'none'; };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [waits, side, tight]);
   const down = (id: HeroId, from: number) => (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button > 0) return;
     drag.current = { id, pointer: e.pointerId, x: e.clientX, y: e.clientY, far: false, from };
@@ -101,7 +114,7 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
   // (whoever stands on the grid is picked up there: the bench shows who else could come, and seldom has to be scrolled)
   const waiting = roster.filter((id) => !grid.includes(id));
   const bench = (
-    <div role="group" aria-label={t.place.bench} data-bench
+    <div ref={row} role="group" aria-label={t.place.bench} data-bench
       className={cn('flex min-h-0 gap-1.5', side ? 'flex-1 flex-wrap content-start overflow-y-auto overscroll-contain' : tight ? 'max-h-[10.25rem] flex-1 flex-wrap content-start overflow-y-auto overscroll-contain' : 'min-h-[5.25rem] overflow-x-auto overscroll-contain pb-1')}>
       {waiting.length === 0 && <p data-bench-empty className="self-center text-caption font-bold text-muted-foreground">{t.place.allIn}</p>}
       {waiting.map((id) => {
