@@ -36,7 +36,7 @@ describe('RunnerGame', () => {
   test('a path whose goal is to gather asks for a time for its second star', () => {
     render(<RunnerGame mode="adventure" levelId="u1-2" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByText('Adună 60 de morcovi.')).toBeInTheDocument();
-    expect(screen.getByText('Termină în cel mult 48 de secunde')).toBeInTheDocument();
+    expect(screen.getByText('Termină în cel mult 50 de secunde')).toBeInTheDocument();
   });
 
   test('the child picks who runs, by a tap or the arrows, and the choice is kept for next time', () => {

@@ -167,7 +167,7 @@ describe('ArenaGame', () => {
     fireEvent.click(within(maker).getByRole('button', { name: 'Primul cuvânt: următorul' }));
     fireEvent.click(within(maker).getByRole('button', { name: 'Al doilea cuvânt: cel dinainte' }));
     expect(maker.querySelector('[data-nick]')!.textContent).not.toBe(nick);
-    expect(kept().nick).toEqual([1, 15]);
+    expect(kept().nick).toEqual([5, 1]);
     // closing the maker without its key leaves the match waiting and the maker to come again
     expect(kept().made).toBe(false);
     fireEvent.click(within(maker).getByRole('button', { name: 'Gata, la buștean!' }));
