@@ -137,8 +137,12 @@ measured again after the polish, on phone sizes too). The places given later to 
 Autostrada, Bolidul and Goana (D-205) were measured at the same size and hold about 60 too. A result panel coming in can drop to about 30. With the
 processor slowed four times they fall to 19–54, on a machine that draws without a graphics chip, so how they run on a cheap tablet is not known.
 
-**How steep the levels are** (D-206) was looked at with two simulated children, not with real ones. For the small one Norișor and Bolidul stay hard
-at the first try (in Norișor's later levels it wins fewer than one in three); the help after two losses is what carries it on.
+**How steep the levels are** (D-206, D-207) was looked at with two simulated children, not with real ones. With the bumps now forgiven from
+the start, the small one wins 17–96% of Bolidul's levels at the first try, 21–100% of Norișor's and 38–100% of Șarpele's (24 tries each);
+the older one 92–100% of all of them. The help after two losses comes on top.
+
+**How loud the games are** (D-207) was measured in the browser over 24 seconds of play each: no game clips (the highest peak is 0.39
+of 1), and their loud moments lie within a factor of about 2.3 of each other. Nobody has listened to them.
 
 **What „Completed” does not say**: that a game was tried with children, on a real phone or tablet, with a physical
 controller or with a screen reader, or that anyone has listened to its sound. None of that has been done yet, for any
@@ -222,8 +226,8 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **Compatibility**: phone upright (cells about 52 px), tablet, desktop. On a phone held sideways the cells are
   39–44 px: playable, small for the two 8-row crates.
 - **QA**: 84 tests (engine lines 100% covered); real drags, taps and keys driven by the builder's script.
-- **Known issues**: unit 3 is tuned against the bot and a random player only (who wins each of its crates at least
-  every other time).
+- **Known issues**: none open. (Unit 3 was measured with the simulated children of D-206: the small one wins 67–100% of
+  its crates at the first try.)
 
 ## Turnul (The Tower) — D-190
 
@@ -288,7 +292,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **Controls**: drag, or tap a thing and then a container; arrows, Space and 1–4; a controller.
 - **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium at the three sizes.
 - **QA**: 123 tests (lines 95.8% covered); real mouse, touch and keyboard driven by the builder's scripts.
-- **Known issues**: shelf bosses are long (about two minutes for the bot). Ordering small to big exists as sorting into
+- **Known issues**: the longest shelf levels take the bot about a minute and a half. Ordering small to big exists as sorting into
   containers that stand in order, not as lining things up.
 
 
@@ -398,8 +402,8 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   were drawn squeezed, a finished shadow picture kept its shadow on top, and overlapping places to touch on the
   smallest phones took a tap for the neighbour.
 - **Known issues**: on phones held sideways the smallest pieces are drawn 59–62 px, on a 320×568 phone 43 px (the
-  place to touch stays 64 px). There is no spoken voice: a child who cannot read relies on the outlines, the glow and
-  the hand. Not tried with children, on real devices or with a screen reader; sound not listened to.
+  place to touch stays 64 px). The lines are read aloud only where the device has a Romanian or
+  English voice of its own (D-207); elsewhere a child who cannot read relies on the outlines, the glow and the hand. Not tried with children, on real devices or with a screen reader; sound not listened to.
 
 ## Câte sunt? (How Many?) — D-202
 
@@ -422,8 +426,8 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   answer, the easier repeat, both bots, wrong-then-right, keys, drag, fake pad).
 - **Known issues**: at 568×320 the things in a comparison of 15–20 are small (24–32 px; they are looked at, not
   tapped). Where sizes vary, a small thing can be very small beside a big one. Numbers 11–20 are counted in boxes of
-  ten, never tapped one by one. There is no spoken voice: a child who cannot read relies on the picture, the dots and
-  a grown-up. Not tried with children, on real devices or with a screen reader; sound not listened to.
+  ten, never tapped one by one. The lines are read aloud only where the device has a Romanian or
+  English voice of its own (D-207); elsewhere a child who cannot read relies on the picture, the dots and a grown-up. Not tried with children, on real devices or with a screen reader; sound not listened to.
 
 ## Eroii Poienii (Heroes of the Meadow) — D-197
 
@@ -487,7 +491,8 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   mouse and key input by the builder's scripts; an idle player's kind loss seen.
 - **Known issues**: on the smallest phones (568×320, 320×568) the hero is 36–42 px tall. A phone turned in the middle
   of a trail keeps its rooms, which may then scroll. The later trails of the third place are hard at the first try for
-  a simulated clumsy player who never opens the camp (u3-6: 8% at once, 83% by the third try). Difficulty is measured
+  a simulated clumsy player who never opens the camp (eased in D-207: 40% on average at once, 80% after one loss, 96% after two;
+  its boss trail 17% at once). Difficulty is measured
   by simulated players, not children. Not tried on real devices, with a real controller or a screen reader; sound not
   listened to.
 

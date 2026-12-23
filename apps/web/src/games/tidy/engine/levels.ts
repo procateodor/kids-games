@@ -212,7 +212,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Pauză, etichetă nouă', en: 'A Pause, a New Label' }, tip: { ro: 'Când raftul se oprește, etichetele se întorc: altă regulă. Uită-te înainte să pornească iar.', en: 'When the shelf stops, the labels turn over: a new rule. Look before it starts again.' },
       rounds: [r('hue', 3, 8, { shelf: 14 }), r('shape', 3, 8, { shelf: 14 }), r('food', 3, 8, { shelf: 14 })] },
     { title: { ro: 'Raftul cel lung', en: 'The Long Shelf' },
-      rounds: [r('food', 4, 10, { shelf: 14 }), r(['hue', 'shape'], 3, 9, { shelf: 14 }), r('size', 3, 9, { shelf: 13, of: 'food' }), r('hue', 3, 12, { other: 3, shelf: 13 })] },
+      rounds: [r('food', 4, 8, { shelf: 13 }), r(['hue', 'shape'], 3, 6, { shelf: 13 }), r('size', 3, 6, { shelf: 12, of: 'food' }), r('hue', 3, 8, { other: 2, shelf: 12 })] },
   ]),
   ...unit(4, [
     { title: { ro: 'Lucruri aurii', en: 'Golden Things' }, tip: { ro: 'Lucrurile care strălucesc valorează de trei ori mai mult. Merg după etichetă, ca toate celelalte.', en: 'The things that shine are worth three times as much. They go by their label like the rest.' },
