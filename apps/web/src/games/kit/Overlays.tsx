@@ -388,6 +388,8 @@ export interface ResultLostProps {
   /** How far the goal got. */
   goal: { value: number; max: number; label: string } | null;
   still: boolean;
+  /** One more key of the game's own between the two (a game with a camp sends the child there: D-197). */
+  more?: { label: string; leading?: ReactNode; onPress(): void };
   onRetry(): void;
   onExit(): void;
 }
@@ -397,7 +399,7 @@ export interface ResultLostProps {
  * stays out on a screen under 560 px tall, as on a phone on its side (D-176: at 150 % zoom on a laptop, 853 × 533, the
  * panel scrolled by 25 px for it).
  */
-export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 'sad', score, goal, still, onRetry, onExit }: ResultLostProps) {
+export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 'sad', score, goal, still, more, onRetry, onExit }: ResultLostProps) {
   const id = useId();
   const retry = useFocusOnMount<HTMLButtonElement>();
   return (
@@ -414,7 +416,8 @@ export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 
           {goal && <Stat label={goal.label} value={`${goal.value} / ${goal.max}`} />}
         </dl>
         <div className="grid w-full gap-2 short:grid-cols-2">
-          <Button ref={retry} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.retry}</Button>
+          <Button ref={retry} size="lg" className={cn(KEY, more && 'short:col-span-2')} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.retry}</Button>
+          {more && <Button size="lg" variant="quiet" className={KEY} leading={more.leading} onClick={more.onPress}>{more.label}</Button>}
           <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.backToMap}</Button>
         </div>
       </Card>

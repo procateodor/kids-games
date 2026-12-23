@@ -83,7 +83,7 @@ export interface StandardResultProps {
   /** How far the goal got (a lost level shows it). */
   goal: { value: number; max: number; label: string } | null;
   /** A lost level: what happened, its small sign, a line of advice and how the friend takes it. */
-  lost: { heading: string; hint: string; icon: ReactNode; pose?: Pose };
+  lost: { heading: string; hint: string; icon: ReactNode; pose?: Pose; more?: { label: string; leading?: ReactNode; onPress(): void } };
   /** A won level: a third number after the score and the XP. */
   extra?: LevelStat;
   who?: CharacterId;
@@ -99,7 +99,7 @@ export function StandardResult({ t, outcome, title, boss, subtitle, best, still,
     return <ResultWon t={t} title={title} boss={!!boss} stars={outcome.stars} score={outcome.score} xp={outcome.xp} extra={extra} still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />;
   }
   if (outcome.mode === 'adventure') {
-    return <ResultLost t={t} title={title} heading={lost.heading} icon={lost.icon} hint={lost.hint} who={who} pose={lost.pose ?? 'sad'} score={outcome.score} goal={goal} still={still} onRetry={onRetry} onExit={onExit} />;
+    return <ResultLost t={t} title={title} heading={lost.heading} icon={lost.icon} hint={lost.hint} who={who} pose={lost.pose ?? 'sad'} score={outcome.score} goal={goal} still={still} more={lost.more} onRetry={onRetry} onExit={onExit} />;
   }
   return <ResultEndless t={t} subtitle={subtitle} stars={outcome.stars} score={outcome.score} xp={outcome.xp} newBest={!!outcome.newBest} best={best} who={who} still={still} onRetry={onRetry} onExit={onExit} />;
 }
