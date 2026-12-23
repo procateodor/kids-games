@@ -1,0 +1,47 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithI18n } from '@/test/i18n';
+import { audio } from '@/platform/audio/AudioManager';
+import { gamificationActions, useGamificationStore } from '@/platform/gamification';
+import { useHub } from '@/platform/hub/hubStore';
+import Settings from './Settings';
+
+const open = () => renderWithI18n(<MemoryRouter><Settings gear={<button type="button">Setări</button>} startOpen /></MemoryRouter>);
+
+describe('the settings panel', () => {
+  beforeEach(() => { gamificationActions().reset(); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('„Șterge progresul” deletes what the games keep: the levels, the stars, the gems, the saves', async () => {
+    gamificationActions().recordOutcome({ gameId: 'sarpele', mode: 'adventure', levelId: 'u1-1', won: true, stars: 3, score: 100, foodEaten: 5, maxLength: 8, durationMs: 60_000, powerUpsUsed: 0, xp: 20 });
+    gamificationActions().saveGame('eroii', { coins: 40 });
+    useHub.setState({ favourites: ['sarpele'], played: { sarpele: 1 }, seen: { sarpele: 1 } });
+    await open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Șterge progresul' }));
+    // the panel closes and asks once more
+    const asked = await screen.findByRole('alertdialog');
+    expect(useGamificationStore.getState().data.games.sarpele).toBeDefined();
+    fireEvent.click([...asked.querySelectorAll('button')].find((b) => b.textContent === 'Șterge progresul')!);
+    const { data } = useGamificationStore.getState();
+    expect(data.games).toEqual({});
+    expect(data.saves).toEqual({});
+    expect(data.gems).toBe(0);
+    expect(data.xp.total).toBe(0);
+    expect(useHub.getState().played).toEqual({});
+    // a favourite is a choice, not progress
+    expect(useHub.getState().favourites).toEqual(['sarpele']);
+  });
+
+  it('the voice can be turned off where a voice of the device speaks, and says there is none where none does', async () => {
+    vi.spyOn(audio, 'hasVoice').mockReturnValue(false);
+    const can = vi.spyOn(audio, 'voiceAvailable').mockResolvedValue(true);
+    const first = await open();
+    await waitFor(() => expect(screen.getByRole('switch', { name: /^Voce/ })).toBeEnabled());
+    first.unmount();
+    can.mockResolvedValue(false);
+    await open();
+    expect(await screen.findByText(/Vocea nu este disponibilă încă/)).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: /^Voce/ })).toBeDisabled();
+  });
+});

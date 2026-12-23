@@ -1,4 +1,4 @@
-import { useId, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Activity, CircleCheck, CloudDownload, LoaderCircle, Lock, Palette, RefreshCw, School, Trash2, Volume2 } from 'lucide-react';
@@ -15,12 +15,38 @@ import { diagnosticsRequested } from '@/platform/perf/perf';
 import { audio } from '@/platform/audio/AudioManager';
 import { Diagnostics } from '@/ui/Diagnostics';
 import { useProgress } from '@/platform/progress/progressStore';
+import { gamificationActions } from '@/platform/gamification';
+import { useHub } from '@/platform/hub/hubStore';
+import type { Locale } from '@poiana/shared';
 import { showToast } from '@/ui/toastStore';
 import { Swatches } from './Swatches';
 import '@/design/ui.css';
 
 /** The three loudness steps to pick from (in place of a slider, which a menu's keys cannot reach). */
 const LEVELS = [['low', 0.4], ['mid', 0.8], ['high', 1]] as const;
+/**
+ * Whether anything can speak in this language: the recorded lines, or a voice of the device where the app uses one (the
+ * games for the smallest read their lines aloud with it, games/kit/voice.tsx). It decides whether the voice's rows can be
+ * used: they were greyed out while a device's voice was speaking, so a parent could not turn it down or off.
+ */
+function useCanSpeak(locale: Locale): boolean {
+  const recorded = audio.hasVoice(locale);
+  const [device, setDevice] = useState<Locale | null>(null);
+  useEffect(() => {
+    let live = true;
+    void audio.voiceAvailable(locale).then((can) => { if (live) setDevice(can ? locale : null); });
+    return () => { live = false; };
+  }, [locale]);
+  return recorded || device === locale;
+}
+
+/** Everything the games keep of the child's play goes: levels, stars, gems, quests, saves, and when each was last played. */
+function deleteProgress() {
+  useProgress.getState().resetAll();
+  gamificationActions().reset();
+  useHub.setState({ played: {}, seen: {} });
+}
+
 type Level = (typeof LEVELS)[number][0];
 const levelOf = (v: number): Level => LEVELS.reduce<(typeof LEVELS)[number]>((best, l) => (Math.abs(l[1] - v) < Math.abs(best[1] - v) ? l : best), LEVELS[0])[0];
 
@@ -45,7 +71,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
   const [confirm, setConfirm] = useState(false);
   const navigate = useNavigate();
   const offline = useOfflineStore((o) => o.state);
-  const noVoice = !audio.hasVoice(s.locale);
+  const noVoice = !useCanSpeak(s.locale);
   const dark = resolveTheme(s.theme) === 'dark';
   // the adult area: the platform build only, never in classroom mode (doc 21 T21)
   const adults = import.meta.env.VITE_PLATFORM === 'on' && !s.classroomMode;
@@ -130,7 +156,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogAction variant="danger"
-              onClick={() => { useProgress.getState().resetAll(); showToast({ text: t('reset.done'), tone: 'success' }); }}>
+              onClick={() => { deleteProgress(); showToast({ text: t('reset.done'), tone: 'success' }); }}>
               {t('reset.confirm')}
             </AlertDialogAction>
             <AlertDialogCancel>{t('reset.cancel')}</AlertDialogCancel>
