@@ -182,8 +182,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **Controls**: finger or mouse (the basket follows), arrows or A/D, a controller's stick. No on-screen keys.
 - **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium at 390×844, 844×390, 1280×800.
 - **QA**: 79 tests (engine lines 100% covered). Not done: a real phone, a real controller, listening to the sound.
-- **Known issues**: on a phone held sideways the callout beside the bar is cut at the screen's edge (the kit's bar,
-  every new game). A basket left still finishes untimed levels with one star. Par scores of clocked levels are low.
+- **Known issues**: none open.
 
 ## Cârtițele (The Moles) — D-186
 
@@ -201,8 +200,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **Eased for slow players**: the garden slows down once carrots are lost (units 2 and 3); a slow bot (a second to
   react) wins all 24 rounds and lasts five minutes of calm endless, both asserted. The easing was seen in engine
   tests only, not in a browser.
-- **Known issues**: burrows 11 and 12 have letters only. On a phone held sideways the bar leaves out the hearts
-  and the friend to fit; a score pop from the top row can sit over its own burrow.
+- **Known issues**: on a phone held sideways the bar leaves out the hearts and the friend, to fit.
 
 ## Livada (The Orchard) — D-188
 
@@ -219,8 +217,8 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **Compatibility**: phone upright (cells about 52 px), tablet, desktop. On a phone held sideways the cells are
   39–44 px: playable, small for the two 8-row crates.
 - **QA**: 84 tests (engine lines 100% covered); real drags, taps and keys driven by the builder's script.
-- **Known issues**: on 1280×800 an 8-row crate's lower lip touches the screen's edge. Unit 3 is tuned against the
-  bot and a random player only (u3-2 and u3-8 are the hardest: a random player wins them 4 times in 10).
+- **Known issues**: unit 3 is tuned against the bot and a random player only (who wins each of its crates at least
+  every other time).
 
 ## Turnul (The Tower) — D-190
 
@@ -237,8 +235,8 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   single switch.
 - **Compatibility**: phone upright and sideways, tablet, desktop.
 - **QA**: 74 tests (engine lines 100% covered); taps, clicks and keys driven by the builder's script.
-- **Known issues**: the balance meter covers the lowest visible floors once the tower fills the box. Calm endless
-  can last about ten minutes for a steady player.
+- **Known issues**: on an upright phone the balance meter lies over the lowest visible floors once the tower fills the
+  box (beside the tower on a wide screen).
 
 ## Bulele (Bubbles) — D-187
 
@@ -256,7 +254,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   narrow and a bubble is about 22 px across.
 - **QA**: 101 tests (engine lines about 99% covered); keys and pointer driven through the screen in jsdom. Real
   touch input in a browser was not driven by a script (the autopilot was).
-- **Known issues**: the dotted line hides while a shot flies. One more chance pops stones too.
+- **Known issues**: on a phone held sideways a bubble is about 22 px wide (the aim is set by dragging anywhere).
 
 ## Baia (Bath Time) — D-191
 
@@ -271,8 +269,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   controller.
 - **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium at the three sizes.
 - **QA**: 68 tests (engine lines 100% covered); real touch, mouse and keyboard driven to a result by the builder.
-- **Known issues**: on a 320 px wide phone the tray keys are about 68 px. On a phone held sideways the combo chip
-  is squeezed by the callout.
+- **Known issues**: on a 320 px wide phone the tray keys are about 68 px.
 
 ## Cămara (The Pantry) — D-192
 
@@ -286,9 +283,8 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **Controls**: drag, or tap a thing and then a container; arrows, Space and 1–4; a controller.
 - **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium at the three sizes.
 - **QA**: 123 tests (lines 95.8% covered); real mouse, touch and keyboard driven by the builder's scripts.
-- **Known issues**: the three later looks were seen in a gallery, not earned in the app. Shelf bosses are long
-  (about two minutes for the bot). Ordering small to big exists as sorting into containers that stand in order,
-  not as lining things up. Generated units' titles are long and cut in the bar on a phone held sideways.
+- **Known issues**: shelf bosses are long (about two minutes for the bot). Ordering small to big exists as sorting into
+  containers that stand in order, not as lining things up.
 
 
 ## Isteții (Bright Sparks) — D-196
@@ -313,11 +309,9 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   320×568, 568×320, 667×375 and 768×1024, in English and in the dark theme.
 - **QA**: 81 tests (round, makers, bank shape, levels, pictures, the board); real taps and keys by the builder's
   scripts.
-- **Known issues**: at 320×568 upright the fourth answer and the helps sit below the fold (the board scrolls, with a
-  fade as the cue); at 568×320 the explanation needs a short scroll. The memory of the round before lives in the tab,
-  so after a reload a round may repeat questions from the one before. First-letter questions rely on the child naming
-  the drawing as meant. Seasons and day length are told for the temperate zone, as taught in Romania. Not tried with
-  a real screen reader or a real controller.
+- **Known issues**: at 320×568 upright a question with long answers or a picture still scrolls (a fade is the cue).
+  First-letter questions rely on the child naming the drawing as meant. Seasons and day length are told for the
+  temperate zone, as taught in Romania. Not tried with a real screen reader or a real controller.
 
 ## Paznicii Cerului (Sky Guardians) — D-200
 
@@ -420,11 +414,10 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   667×375, 568×320, 320×568, dark and English. Smallest key 72 px at 390×844 and 844×390, 67 px at 320×568.
 - **QA**: 196 tests (all 64 levels solvable and in range, same seed same level, cards never repeat and hold the
   answer, the easier repeat, both bots, wrong-then-right, keys, drag, fake pad).
-- **Known issues**: the gap between neighbouring keys is 8 px. At 568×320 the things in a comparison of 15–20 are
-  small (24–32 px; they are looked at, not tapped). Where sizes vary, a small thing can be very small beside a big
-  one. Numbers 11–20 are never tapped one by one. Units 5–8 are built by a function, so their mixed levels have
-  generated titles and no tips. There is no spoken voice: a child who cannot read relies on the picture, the dots
-  and a grown-up. Not tried with children, on real devices or with a screen reader; sound not listened to.
+- **Known issues**: at 568×320 the things in a comparison of 15–20 are small (24–32 px; they are looked at, not
+  tapped). Where sizes vary, a small thing can be very small beside a big one. Numbers 11–20 are counted in boxes of
+  ten, never tapped one by one. There is no spoken voice: a child who cannot read relies on the picture, the dots and
+  a grown-up. Not tried with children, on real devices or with a screen reader; sound not listened to.
 
 ## Eroii Poienii (Heroes of the Meadow) — D-197
 

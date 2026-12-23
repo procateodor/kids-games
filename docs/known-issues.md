@@ -36,7 +36,7 @@ Ordered by weight for the pilot.
 | K16 | **Added 2026-12-12 (D-102).** Nine of the competences added for the new games (ro.clr.*, ro.mem.*.3.1) were read on the ISJ Mureș mirror of the programmes, not on programe.ise.ro, and all ten new ones are `alignment: proposed`. | Check the nine against the official PDFs; a practising teacher reviews the ten links. | D-102 |
 | K17 | **Added 2026-12-12 (D-102).** „Pietrele lui Țup” paints its brook itself over the kit's meadow backdrop (the kit has no brook theme), and „Mărgelele lui Martinel” keeps its own night veil because the kit's backdrop has no night version; when the kit gains both, the engines drop their own. | A brook theme and a night backdrop in `engine-kit/stage`. | D-102 |
 | K18 | **Added 2026-12-12 (D-102).** Visual baselines for the three new games' levels (`e2e/visual.spec.ts`) do not exist yet (as K8). | Take them on the CI image. | D-056 |
-| K19 | **Added 2026-12-20 (D-144).** The reward chips on a game's result screen (XP, streak, goal, heart, quest: `screens/Play/Play.tsx`, shared by every game) are bright pills whose labels are below WCAG AA contrast (for example dark gold on gold). An axe scan of the result screen reports them; no test scans that screen. | The product owner decides: darker labels, or the exemption the keys' white labels have (D-127). | D-127 |
+| K19 | **Resolved 2026-12-23 (D-204).** The reward chips on a game's result screen were bright pills whose labels were below WCAG AA contrast, and no test scanned that screen. Their labels are now dark on the light pills and white on the dark ones, at least 4.5:1 in every brand theme (`games/kit/pills.test.ts`), and the browser suite scans the result screen. | None. | D-204 |
 
 ## Not issues, but limits of the prototype
 
