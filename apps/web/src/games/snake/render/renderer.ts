@@ -1,7 +1,10 @@
 import { NO_BLEED, type Bleed } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, drawGlints, sway } from '../../kit/collectibles';
+import { inPlace, placeOf, type Place } from '../../kit/place';
 import { fitsBetterTransposed } from '../engine/config';
 import { DX, DY, type GameConfig, type GameState, type Item, type SnakeEvent } from '../engine/types';
+import { BodyPath, drawGuard, drawHead, drawPortal, starPath, type HeadLook } from './actors';
+import { paintHedge, paintLawn, paintMeadow, paintWalls, paintWrapMarks, type FieldBox } from './field';
 import { mixRGB, rgb, type Palette } from './palette';
 
 /**
@@ -22,23 +25,10 @@ const MAX_POPUPS = 8;
 const POP_MS = 700;
 const POP_MERGE_MS = 450;
 const MAX_RINGS = 16;
-const GRADIENT_STEPS = 24;
-/**
- * Full screen (D-177): the meadow round the board is laid out on a lattice of this many CSS pixels, from the screen's
- * top left corner (so a board that moves or grows never rearranges it); and the layer reaches this far past the screen
- * on every side, so a shake never shows its edge.
- */
-const MEADOW_CELL = 92;
+/** Full screen (D-177): the layer reaches this far past the screen on every side, so a shake never shows its edge. */
 const SHAKE_ROOM = 16;
-/** A tuft's three blades: how far each leans and how tall it is, in CSS pixels. */
-const TUFT = [[-7, 11], [0, 16], [7, 12]] as const;
-
-/** A whole number scrambled into [0, 1): what grows in a cell of the meadow comes from the cell's own place. */
-function noise(n: number): number {
-  let h = Math.imul(n | 0, 0x9e3779b1);
-  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
-  return (h >>> 0) / 4294967296;
-}
+/** A bite runs down the snake as a wave of its spots, this many cells a second. */
+const WAVE_SPEED = 15;
 
 /** The field's room from its box's edges, in CSS px. */
 const FIELD_PAD = 6;
@@ -69,9 +59,28 @@ interface Ring { on: boolean; x: number; y: number; r0: number; r1: number; born
 const easeOutBack = (t: number) => { const c = 1.7; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 
+/**
+ * The way out of the cell `from` that leads into `to`, one step on: straight, through a portal's near door, or round the
+ * field's edge. (The body beside a portal was pointed the way the piece on the far side went next, so for a step or two
+ * after a turn it stuck out sideways instead of into the portal.)
+ */
+export function leads(cfg: Pick<GameConfig, 'w' | 'portal'>, from: number, to: number): number {
+  const w = cfg.w;
+  const off = (c: number) => [(c % w) - (from % w), Math.floor(c / w) - Math.floor(from / w)] as const;
+  const near = ([x, y]: readonly [number, number]) => Math.abs(x) + Math.abs(y) <= 1;
+  let [dx, dy] = off(to);
+  if (!near([dx, dy]) && cfg.portal[to]! >= 0) [dx, dy] = off(cfg.portal[to]!);
+  if (Math.abs(dx) > 1) dx = -Math.sign(dx);
+  if (Math.abs(dy) > 1) dy = -Math.sign(dy);
+  return dx > 0 ? 1 : dx < 0 ? 3 : dy > 0 ? 2 : 0;
+}
+
 export class SnakeRenderer {
   private readonly ctx: CanvasRenderingContext2D;
+  /** The theme's colours, and those of the place this field is in. */
+  private base: Palette;
   private pal: Palette;
+  private place: Place = 1;
   private font = 'system-ui, sans-serif';
   private cfg: GameConfig | null = null;
   private dpr = 1;
@@ -105,8 +114,17 @@ export class SnakeRenderer {
   private bumpAt = -1e9;
   private hurtAt = -1e9;
   private tongueAt = 0;
+  private ateAt = -1e9;
+  private wonAt = -1e9;
+  private lostAt = -1e9;
+  /** When the last few bites were taken: each runs down the body as a wave of its spots. */
+  private readonly waves = new Float64Array(5).fill(-1e9);
+  private wave = 0;
+  private readonly body = new BodyPath();
+  private readonly look: HeadLook = { angle: 0, face: '', mouth: 0, chew: 0, bump: 0, tongue: 0, blink: 0, eyes: 'open', lookX: 0, lookY: 0 };
+  private lookX = 0;
+  private lookY = 0;
   private readonly bornAt = new Map<number, number>();
-  private gradient: string[] = [];
   private px = new Float32Array(64);
   private py = new Float32Array(64);
   private seed = 1;
@@ -123,22 +141,24 @@ export class SnakeRenderer {
     const ctx = canvas.getContext('2d', { desynchronized: true });
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
+    this.base = palette;
     this.pal = palette;
     this.sprites = new CollectibleSprites(collectiblePalette(palette, this.font));
     this.pops = new CollectEffects(this.sprites);
-    this.buildGradient();
   }
 
   setPalette(p: Palette, font?: string) {
-    this.pal = p;
+    this.base = p;
+    this.pal = inPlace(p, this.place);
     if (font) this.font = font;
     this.sprites.setPalette(collectiblePalette(p, this.font));
-    this.buildGradient();
     this.layerDirty = true;
   }
 
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
+    this.place = placeOf(cfg);
+    this.pal = inPlace(this.base, this.place);
     this.layerDirty = true;
     this.bornAt.clear();
     for (const p of this.particles) p.on = false;
@@ -147,6 +167,8 @@ export class SnakeRenderer {
     this.pops.clear();
     this.shake = 0;
     this.headAngleSet = false;
+    this.waves.fill(-1e9);
+    this.bumpAt = this.hurtAt = this.ateAt = this.wonAt = this.lostAt = -1e9;
     this.layout();
   }
 
@@ -179,10 +201,6 @@ export class SnakeRenderer {
     this.cell = fieldCell(this.cfg.w, this.cfg.h, this.cssW, this.cssH);
     this.ox = (this.cssW - this.cell * this.cfg.w) / 2;
     this.oy = (this.cssH - this.cell * this.cfg.h) / 2;
-  }
-
-  private buildGradient() {
-    this.gradient = Array.from({ length: GRADIENT_STEPS }, (_, i) => rgb(mixRGB(this.pal.snakeHead, this.pal.snakeTail, i / (GRADIENT_STEPS - 1))));
   }
 
   private rand() {
@@ -269,6 +287,8 @@ export class SnakeRenderer {
     for (const e of events) {
       switch (e.type) {
         case 'eat': {
+          this.ateAt = now;
+          this.waves[this.wave = (this.wave + 1) % this.waves.length] = now;
           // what is eaten pops where it was (D-179: its sparks and its ring are the kit's)
           const x = this.cx(e.cell); const y = this.cy(e.cell);
           this.pops.spawn(x, y, this.cell * 0.34, e.item === 'gem' ? 'gem' : 'apple', e.item === 'golden' ? 'golden' : 'plain', now, this.reducedMotion);
@@ -326,13 +346,15 @@ export class SnakeRenderer {
         case 'crash': {
           const h = s.snake[0]!;
           this.shake = 12;
+          this.lostAt = now;
           this.burst(this.cx(h) + DX[s.dir]! * this.cell * 0.5, this.cy(h) + DY[s.dir]! * this.cell * 0.5, pal.danger, 24, 5, 0.12);
           break;
         }
         case 'win': {
+          this.wonAt = now;
           for (let i = 0; i < s.snake.length; i += 2) {
             const c = s.snake[i]!;
-            this.burst(this.cx(c), this.cy(c), i % 4 ? pal.gold : pal.gem, 3, 3);
+            this.burst(this.cx(c), this.cy(c), [pal.gold, pal.gem, pal.portals[3]!][(i >> 1) % 3]!, 4, 4.5);
           }
           break;
         }
@@ -353,230 +375,25 @@ export class SnakeRenderer {
     layer.height = this.canvas.height + Math.round(room * 2 * this.dpr);
     const g = layer.getContext('2d')!;
     g.setTransform(this.dpr, 0, 0, this.dpr, (this.bleed.left + room) * this.dpr, (this.bleed.top + room) * this.dpr);
-    g.clearRect(this.x0 - room, this.y0 - room, this.x1 - this.x0 + room * 2, this.y1 - this.y0 + room * 2);
-    const { cell, ox, oy } = this;
-    const W = cfg.w * cell;
-    const H = cfg.h * cell;
+    const b: FieldBox = { cell: this.cell, ox: this.ox, oy: this.oy, x0: this.x0 - room, y0: this.y0 - room, x1: this.x1 + room, y1: this.y1 + room };
+    g.clearRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
     const pal = this.pal;
-    if (this.bleeds) this.paintMeadow(g, room, W, H);
-    // the field's edge: a low hedge where it is a wall, stepping marks where the snake goes through it
-    if (cfg.wrap) this.paintWrapMarks(g, W, H);
-    else this.paintHedge(g, W, H);
-
-    // the field: a mown lawn in a chequer of two greens, straight on the meadow (D-178: no rounded card, frame or drop
-    // under it, which read as a box laid on the world)
+    if (this.bleeds) paintMeadow(g, b, cfg, pal, this.place);
+    // the field's edge: a low hedge where it is a wall, arrows where the snake goes through it
+    if (cfg.wrap) paintWrapMarks(g, b, cfg, pal);
+    else paintHedge(g, b, cfg, pal, this.place);
     g.save();
-    g.beginPath();
-    g.rect(ox, oy, W, H);
-    g.fillStyle = pal.lawn;
-    g.fill();
-    g.clip();
-    g.fillStyle = pal.lawnAlt;
-    for (let y = 0; y < cfg.h; y++) for (let x = (y & 1); x < cfg.w; x += 2) g.fillRect(ox + x * cell, oy + y * cell, cell, cell);
-
-    // patrol paths: a dotted trail, so the danger is told before it comes
+    paintLawn(g, b, cfg, pal, this.place);
+    // the guards' rounds: a dotted trail, so the danger is told before it comes
     g.fillStyle = pal.hazard;
-    g.globalAlpha = 0.22;
-    for (const p of cfg.patrollers) for (const c of p.cells) {
-      g.beginPath();
-      g.arc(this.cx(c), this.cy(c), cell * 0.09, 0, TAU);
-      g.fill();
-    }
+    g.globalAlpha = 0.4;
+    g.beginPath();
+    for (const p of cfg.patrollers) for (const c of p.cells) { g.moveTo(this.cx(c) + this.cell * 0.085, this.cy(c)); g.arc(this.cx(c), this.cy(c), this.cell * 0.085, 0, TAU); }
+    g.fill();
     g.globalAlpha = 1;
-
-    // walls: soft blocks with a darker foot under their lower edges, joined to their neighbours
-    const wall = (x: number, y: number) => x >= 0 && y >= 0 && x < cfg.w && y < cfg.h && cfg.walls[y * cfg.w + x] === 1;
-    const lift = cell * 0.16;
-    const inset = cell * 0.05;
-    const rad = cell * 0.22;
-    // Each pass is one path, filled once (D-142): blocks filled one by one met on a fraction of a pixel (the cell's
-    // size is rarely whole), each with a softened edge, and the darker foot showed between them as a hairline.
-    // A block is a bar across and, with a neighbour above or below, a bar down; both are held in by `inset` on their
-    // free sides and reach into a neighbour as far as that one's own bar (and `lap` further), so joined blocks keep
-    // one even outline: before, a block with neighbours filled its whole cell and stood out from its arms as small
-    // notches where two walls crossed.
-    const lap = 0.75;
-    const side = cell - inset * 2;
-    const trace = (dy: number) => {
-      g.beginPath();
-      for (let y = 0; y < cfg.h; y++) for (let x = 0; x < cfg.w; x++) {
-        if (!wall(x, y)) continue;
-        const above = wall(x, y - 1);
-        const below = wall(x, y + 1);
-        const left = wall(x - 1, y);
-        const right = wall(x + 1, y);
-        const cx = ox + x * cell;
-        const cy = oy + y * cell + dy;
-        // a corner is round only where both of its sides are free
-        const tl = !left && !above, tr = !right && !above, bl = !left && !below, br = !right && !below;
-        const hx0 = cx + (left ? -inset - lap : inset);
-        const hx1 = cx + cell + (right ? inset + lap : -inset);
-        blockRect(g, hx0, cy + inset, hx1 - hx0, side, rad, bl, br, tl, tr);
-        if (above || below) {
-          const vy0 = cy + (above ? -inset - lap : inset);
-          const vy1 = cy + cell + (below ? inset + lap : -inset);
-          blockRect(g, cx + inset, vy0, side, vy1 - vy0, rad, bl, br, tl, tr);
-        }
-        // four blocks in a square: the small square their bars leave open in the middle
-        if (right && below && wall(x + 1, y + 1)) g.rect(cx + cell - inset - lap, cy + cell - inset - lap, (inset + lap) * 2, (inset + lap) * 2);
-      }
-    };
-    // the foot, then the top face: the same shape `lift` higher, so the foot shows under every lower edge
-    g.fillStyle = pal.wallEdge; trace(0); g.fill();
-    g.fillStyle = pal.wallTop; trace(-lift); g.fill();
-    // a light rim along the top of each column
-    g.strokeStyle = pal.wallLight;
-    g.lineWidth = Math.max(1, cell * 0.06);
-    g.lineCap = 'round';
-    for (let y = 0; y < cfg.h; y++) for (let x = 0; x < cfg.w; x++) {
-      if (!wall(x, y) || wall(x, y - 1)) continue;
-      // to the neighbour's own rim; or, where the neighbour rises above this row, as far as its side
-      const l = wall(x - 1, y) ? (wall(x - 1, y - 1) ? -inset : 0) : inset + rad;
-      const rr = wall(x + 1, y) ? (wall(x + 1, y - 1) ? -inset : 0) : inset + rad;
-      const ry = oy + y * cell + inset - lift + cell * 0.09;
-      g.beginPath();
-      g.moveTo(ox + x * cell + l, ry);
-      g.lineTo(ox + (x + 1) * cell - rr, ry);
-      g.stroke();
-    }
+    paintWalls(g, b, cfg, pal, this.place);
     g.restore();
     this.layerDirty = false;
-  }
-
-  /** How far the field's edge (the hedge, or the stepping marks) reaches out from the field, in CSS px. */
-  private get edge() { return this.cfg?.wrap ? Math.max(9, this.cell * 0.36) : Math.max(9, Math.min(26, this.cell * 0.56)); }
-
-  /**
-   * A low hedge round the field where its edge is a wall (D-178): a row of round bushes just outside the cells, each
-   * with a lighter crown as the bushes by the other games' roads have, standing on a darker foot as the walls do, flat,
-   * and kept off the field itself. It says where the field ends and that the edge stops the snake, as the solid frame
-   * did, without a card's outline. The bushes' sizes vary a little by their place, so the row reads as grown.
-   */
-  private paintHedge(g: CanvasRenderingContext2D, W: number, H: number) {
-    const { ox, oy, pal } = this;
-    const t = this.edge;
-    const foot = Math.max(2, t * 0.24);
-    const d = t * 0.5;
-    const x0 = ox - d; const y0 = oy - d; const x1 = ox + W + d; const y1 = oy + H + d;
-    // `part`: 0 the bushes' shape, 1 their crowns
-    const bushes = (dy: number, part: number) => {
-      g.beginPath();
-      if (!part) g.rect(ox - t * 0.5, oy - t * 0.5 + dy, W + t, H + t);
-      let id = 0;
-      const along = (ax: number, ay: number, bx: number, by: number) => {
-        const n = Math.max(2, Math.round(Math.hypot(bx - ax, by - ay) / (t * 0.92)));
-        for (let k = 0; k < n; k++, id++) {
-          const r = t * (0.5 + noise(id * 31 + 7) * 0.2);
-          let x = ax + ((bx - ax) * k) / n;
-          let y = ay + ((by - ay) * k) / n + dy;
-          let rr = r;
-          if (part) { x -= r * 0.26; y -= r * 0.3; rr = r * 0.44; }
-          g.moveTo(x + rr, y);
-          g.arc(x, y, rr, 0, TAU);
-        }
-      };
-      along(x0, y0, x1, y0); along(x1, y0, x1, y1); along(x1, y1, x0, y1); along(x0, y1, x0, y0);
-    };
-    g.save();
-    // nothing of the hedge (its foot included) is drawn on the field
-    g.beginPath();
-    g.rect(this.x0 - SHAKE_ROOM, this.y0 - SHAKE_ROOM, this.x1 - this.x0 + SHAKE_ROOM * 2, this.y1 - this.y0 + SHAKE_ROOM * 2);
-    g.rect(ox, oy, W, H);
-    g.clip('evenodd');
-    g.fillStyle = pal.hedgeFoot; bushes(foot, 0); g.fill();
-    g.fillStyle = pal.hedge; bushes(0, 0); g.fill();
-    g.fillStyle = pal.hedgeLight; bushes(0, 1); g.fill();
-    g.restore();
-  }
-
-  /**
-   * Where the field's edge wraps round (D-178): a row of small round stepping marks just outside it, one by each cell
-   * of the edge, in the snake's own light green: the way goes on, and comes back on the far side. It replaces the
-   * dashed frame, with no line round the field.
-   */
-  private paintWrapMarks(g: CanvasRenderingContext2D, W: number, H: number) {
-    const cfg = this.cfg!;
-    const { ox, oy, cell } = this;
-    const out = this.edge * 0.55;
-    const r = Math.max(2, Math.min(5, cell * 0.08));
-    g.fillStyle = this.pal.wrapMark;
-    g.beginPath();
-    for (let x = 0; x < cfg.w; x++) {
-      const cx = ox + (x + 0.5) * cell;
-      g.moveTo(cx + r, oy - out); g.arc(cx, oy - out, r, 0, TAU);
-      g.moveTo(cx + r, oy + H + out); g.arc(cx, oy + H + out, r, 0, TAU);
-    }
-    for (let y = 0; y < cfg.h; y++) {
-      const cy = oy + (y + 0.5) * cell;
-      g.moveTo(ox - out + r, cy); g.arc(ox - out, cy, r, 0, TAU);
-      g.moveTo(ox + W + out + r, cy); g.arc(ox + W + out, cy, r, 0, TAU);
-    }
-    g.fill();
-  }
-
-  /**
-   * The meadow round the board, full screen (D-177): a ground to every edge (and `room` past it), with darker patches,
-   * tufts and a few muted flowers, each at a fixed place of its own on the screen. Nothing grows on or close to the
-   * field and its edge, so the field stays the one thing that is played; nothing here moves, and it is painted with the
-   * layer.
-   */
-  private paintMeadow(g: CanvasRenderingContext2D, room: number, W: number, H: number) {
-    const pal = this.pal;
-    const x0 = this.x0 - room;
-    const y0 = this.y0 - room;
-    g.fillStyle = pal.meadow;
-    g.fillRect(x0, y0, this.x1 - this.x0 + room * 2, this.y1 - this.y0 + room * 2);
-    // the field's keep-clear: the field, its edge (the hedge or the stepping marks), and a little air round them
-    const clear = 14 + this.edge;
-    const bx0 = this.ox - clear;
-    const bx1 = this.ox + W + clear;
-    const by0 = this.oy - clear;
-    const by1 = this.oy + H + clear;
-    // the lattice starts at the screen's top left corner, whatever the box's place
-    const cols = Math.ceil((this.x1 - this.x0 + room * 2) / MEADOW_CELL) + 1;
-    const rows = Math.ceil((this.y1 - this.y0 + room * 2) / MEADOW_CELL) + 1;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const id = r * 7919 + c * 104729;
-      const what = noise(id);
-      if (what >= 0.7) continue;
-      const x = x0 + (c + 0.2 + noise(id + 1) * 0.6) * MEADOW_CELL;
-      const y = y0 + (r + 0.2 + noise(id + 2) * 0.6) * MEADOW_CELL;
-      const big = what < 0.24 ? 1.5 * (22 + noise(id + 3) * 18) : 14;
-      if (x + big > bx0 && x - big < bx1 && y + big > by0 && y - big < by1) continue;
-      if (what < 0.24) {
-        // a darker round of grass
-        const rr = 22 + noise(id + 3) * 18;
-        g.fillStyle = pal.meadowPatch;
-        g.beginPath(); g.ellipse(x, y, rr * 1.5, rr * 0.62, 0, 0, TAU); g.fill();
-      } else if (what < 0.58) {
-        // a tuft: three blades from one foot
-        const k = 0.8 + noise(id + 3) * 0.5;
-        g.fillStyle = pal.tuft;
-        g.beginPath();
-        for (const [lean, tall] of TUFT) {
-          g.moveTo(x + (lean * 0.5 - 3) * k, y);
-          g.quadraticCurveTo(x + (lean * 0.7 - 2) * k, y - tall * 0.6 * k, x + lean * k, y - tall * k);
-          g.quadraticCurveTo(x + (lean * 0.7 + 2.4) * k, y - tall * 0.5 * k, x + (lean * 0.5 + 3) * k, y);
-          g.closePath();
-        }
-        g.fill();
-      } else {
-        // a small flower: five round petals about a middle
-        const k = 0.7 + noise(id + 4) * 0.3;
-        g.fillStyle = pal.flowers[Math.floor(noise(id + 3) * pal.flowers.length)]!;
-        g.beginPath();
-        for (let i = 0; i < 5; i++) {
-          const a = (i / 5) * TAU - Math.PI / 2;
-          const px = x + Math.cos(a) * 5.2 * k;
-          const py = y + Math.sin(a) * 5.2 * k;
-          g.moveTo(px + 3.9 * k, py);
-          g.arc(px, py, 3.9 * k, 0, TAU);
-        }
-        g.fill();
-        g.fillStyle = pal.flowerHeart;
-        g.beginPath(); g.arc(x, y, 2.9 * k, 0, TAU); g.fill();
-      }
-    }
   }
 
   /* ---------------- the frame ---------------- */
@@ -608,8 +425,8 @@ export class SnakeRenderer {
     this.drawPortals(now);
     for (const it of s.items) this.drawItem(it, s, now);
     this.drawPatrollers(s, a, now);
-    this.drawSnake(s, prev, a, now, dt);
     if (s.status === 'lost' && s.cause !== 'time') this.drawCrash(s, now);
+    this.drawSnake(s, prev, a, now, dt);
     // what was just eaten pops over the head that ate it
     this.pops.draw(this.ctx, now);
     this.drawEffects(now, dt);
@@ -617,29 +434,8 @@ export class SnakeRenderer {
 
   private drawPortals(now: number) {
     const cfg = this.cfg!;
-    const ctx = this.ctx;
     const t = this.reducedMotion ? 0 : now / 1000;
-    for (let c = 0; c < cfg.portal.length; c++) {
-      if (cfg.portal[c]! < 0) continue;
-      const color = this.pal.portals[cfg.portalPair[c]! % this.pal.portals.length]!;
-      const x = this.cx(c);
-      const y = this.cy(c);
-      const r = this.cell * 0.44;
-      ctx.fillStyle = color;
-      ctx.globalAlpha = 0.18;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = color;
-      for (let k = 0; k < 3; k++) {
-        const rr = r * (0.35 + k * 0.28);
-        const start = t * (2.4 - k * 0.5) * (k % 2 ? -1 : 1) + k * 2;
-        ctx.lineWidth = Math.max(1.5, this.cell * (0.09 - k * 0.015));
-        ctx.beginPath(); ctx.arc(x, y, rr, start, start + Math.PI * 1.2); ctx.stroke();
-      }
-      ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(x, y, r * 0.16, 0, TAU); ctx.fill();
-    }
+    for (let c = 0; c < cfg.portal.length; c++) if (cfg.portal[c]! >= 0) drawPortal(this.ctx, this.pal, this.cx(c), this.cy(c), this.cell * 0.46, cfg.portalPair[c]!, t);
   }
 
   private popIn(it: Item, now: number): number {
@@ -659,10 +455,11 @@ export class SnakeRenderer {
     // a gentle bob and sway, the same for every game's things (kit/collectibles.ts, D-179)
     const y = this.cy(it.cell) + bob(now, it.id, still) * cell * 0.04;
     let scale = this.popIn(it, now);
-    // items about to go blink in their last two seconds
+    // items about to go fade in and out, softly, in their last two seconds, and shrink away at the end
     if (it.expiresMs && it.kind !== 'poison') {
       const left = it.expiresMs - s.timeMs;
-      if (left < 2000 && Math.floor(now / (left < 900 ? 90 : 180)) % 2 === 0) ctx.globalAlpha = 0.35;
+      if (left < 2000) ctx.globalAlpha = 0.68 + 0.32 * Math.cos((left / 500) * TAU);
+      if (left < 260 && !still) scale *= Math.max(0.05, left / 260);
     }
     ctx.save();
     ctx.translate(x, y);
@@ -692,41 +489,21 @@ export class SnakeRenderer {
   }
 
   private drawPatrollers(s: GameState, a: number, now: number) {
-    const ctx = this.ctx;
-    const cell = this.cell;
+    const w = this.cfg!.w;
+    const still = this.reducedMotion;
     for (const p of s.patrollers) {
-      const adj = this.adjacent(p.prevCell, p.cell);
-      const t = adj ? easeInOut(a) : 1;
+      const moving = p.prevCell !== p.cell && this.adjacent(p.prevCell, p.cell);
+      const t = moving ? easeInOut(a) : 1;
       const x = this.cx(p.prevCell) + (this.cx(p.cell) - this.cx(p.prevCell)) * t;
       const y = this.cy(p.prevCell) + (this.cy(p.cell) - this.cy(p.prevCell)) * t;
-      ctx.save();
-      ctx.translate(x, y);
-      const spin = this.reducedMotion ? 0 : now / 260;
-      ctx.save();
-      ctx.rotate(spin);
-      ctx.fillStyle = this.pal.hazardDark;
-      ctx.beginPath();
-      const spikes = 9;
-      for (let k = 0; k < spikes * 2; k++) {
-        const rr = (k % 2 ? 0.3 : 0.47) * cell;
-        const ang = (k / (spikes * 2)) * TAU;
-        if (k) ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); else ctx.moveTo(rr, 0);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-      ctx.fillStyle = this.pal.hazard;
-      ctx.beginPath(); ctx.arc(0, 0, cell * 0.32, 0, TAU); ctx.fill();
-      // grumpy eyes
-      ctx.fillStyle = '#fff';
-      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * cell * 0.11, cell * 0.02, cell * 0.075, 0, TAU); ctx.fill(); }
-      ctx.fillStyle = this.pal.pupil;
-      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * cell * 0.1, cell * 0.04, cell * 0.04, 0, TAU); ctx.fill(); }
-      ctx.strokeStyle = this.pal.pupil;
-      ctx.lineWidth = Math.max(1.5, cell * 0.05);
-      ctx.lineCap = 'round';
-      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * cell * 0.2, -cell * 0.1); ctx.lineTo(sx * cell * 0.04, -cell * 0.05); ctx.stroke(); }
-      ctx.restore();
+      // where it goes next: it looks that way, and crouches as the step nears
+      const n = p.cells.length;
+      let i = p.i + p.step;
+      if (p.loop) i = (i + n) % n; else if (i < 0 || i >= n) i = p.i - p.step;
+      const next = p.cells[Math.max(0, Math.min(n - 1, i))]!;
+      const ready = still ? 0 : clamp01((p.wait + a) / p.every) ** 3;
+      drawGuard(this.ctx, this.pal, x, y, this.cell, moving && !still ? Math.sin(t * Math.PI) : 0, moving ? 0 : ready, still ? 0 : now / 700,
+        Math.sign((next % w) - (p.cell % w)), Math.sign(Math.floor(next / w) - Math.floor(p.cell / w)));
     }
   }
 
@@ -739,6 +516,7 @@ export class SnakeRenderer {
     const ctx = this.ctx;
     const cfg = this.cfg!;
     const cell = this.cell;
+    const still = this.reducedMotion;
     const n = s.snake.length;
     if (!n) return;
     if (this.px.length < n + 4) { this.px = new Float32Array(n * 2 + 8); this.py = new Float32Array(n * 2 + 8); }
@@ -754,8 +532,8 @@ export class SnakeRenderer {
       const tx = this.cx(cur);
       const ty = this.cy(cur);
       if (!this.adjacent(from, cur)) {
-        // through a portal or round the edge: slide out of the cell behind, along the way it moves
-        const d = this.moveDir(s, i);
+        // through a portal or round the edge: slide out of the cell behind, along the way it came in
+        const d = leads(cfg, from, cur);
         fx = tx - DX[d]! * cell;
         fy = ty - DY[d]! * cell;
       }
@@ -763,30 +541,30 @@ export class SnakeRenderer {
       py[i] = fy + (ty - fy) * a;
     }
 
-    const W = cell * 0.74;
-    // flat, as the cast is: one soft colour with darker spots along the back, and nothing under it (no lip, no outline: D-137)
-    const bodyColor = this.gradient[0]!;
+    const half = cell * 0.37;
     const ghost = s.power.ghost > 0;
+    // a power that is about to end says so: what shows it fades in and out in its last second and a half
+    const ending = (until: number) => (until - s.timeMs < 1500 ? 0.7 + 0.3 * Math.cos(((until - s.timeMs) / 500) * TAU) : 1);
+    const won = s.status === 'won';
+    const crashed = s.status === 'lost' && s.cause !== 'time';
     ctx.save();
     // (the field is square now, D-178: a piece going round the edge is cut at the field's own edge)
     ctx.beginPath();
     ctx.rect(this.ox, this.oy, cfg.w * cell, cfg.h * cell);
     ctx.clip();
-    if (ghost) ctx.globalAlpha = 0.5 + (this.reducedMotion ? 0 : Math.sin(now / 120) * 0.1);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // pieces that went through a portal or round the edge: the part still on the far side slides into it
-    const broken = (i: number) => !this.adjacent(s.snake[i]!, s.snake[i + 1]!);
+    const seen = ghost ? 0.55 + 0.25 * (1 - ending(s.power.ghost)) / 0.6 : 1;
+    ctx.globalAlpha = seen;
 
     /*
-     * The body is ONE line from head to tail (D-135), not a stroke per piece: pieces drawn one by one met at seams
-     * (gaps at some frames, a different roundness where two caps overlapped). The line runs from where the head is
-     * now, through the centre of every cell the body lies in, to where the tail's end is now; each bend is a quarter
-     * circle half a cell in radius, so a turn is a smooth curve like the one on the game's icon. A portal or the
-     * board's edge splits it into two lines, one on each side.
+     * The body is ONE shape from head to tail (D-135), not a stroke per piece: pieces drawn one by one met at seams.
+     * Its line runs from where the head is now, through the centre of every cell the body lies in, to where the tail's
+     * end is now; each bend is a quarter circle half a cell in radius, so a turn is a smooth curve like the one on the
+     * game's icon. A portal or the board's edge splits it into two lines, one on each side. It is one width (D-133) as
+     * far as the tail, which narrows to a tip and wags a little.
      */
-    const lines: number[][] = [];
+    const broken = (i: number) => !this.adjacent(s.snake[i]!, s.snake[i + 1]!);
+    const R = cell * 0.5;
+    this.body.begin();
     let line: number[] = [px[0]!, py[0]!];
     for (let i = 0; i < n - 1; i++) {
       const c = s.snake[i + 1]!;
@@ -794,41 +572,42 @@ export class SnakeRenderer {
         // this side ends where its last piece is (still sliding out of the cell behind it); the far side starts at
         // the point that is sliding into the portal, ahead of the next piece's cell
         if (i > 0 && !held) line.push(px[i]!, py[i]!);
-        lines.push(line);
+        this.body.line(line, R);
         line = [];
-        if (!held) { const d = this.moveDir(s, i); line.push(this.cx(c) + DX[d]! * cell * a, this.cy(c) + DY[d]! * cell * a); }
+        if (!held) { const d = leads(cfg, c, s.snake[i]!); line.push(this.cx(c) + DX[d]! * cell * a, this.cy(c) + DY[d]! * cell * a); }
       }
       line.push(this.cx(c), this.cy(c));
     }
-    line.push(px[n - 1]!, py[n - 1]!);
-    lines.push(line);
-    const R = cell * 0.5;
-    const trace = (pts: number[], dy: number) => {
-      const m2 = pts.length / 2;
-      ctx.beginPath();
-      ctx.moveTo(pts[0]!, pts[1]! + dy);
-      for (let k = 1; k < m2 - 1; k++) {
-        const x = pts[k * 2]!; const y = pts[k * 2 + 1]!;
-        // a bend can be no rounder than the straight runs on either side of it allow: next to the head and the tail
-        // those runs are part of a cell, so the bend opens as the head leaves it and closes as the tail arrives
-        const before = Math.hypot(x - pts[k * 2 - 2]!, y - pts[k * 2 - 1]!);
-        const after = Math.hypot(pts[k * 2 + 2]! - x, pts[k * 2 + 3]! - y);
-        const r = Math.min(R, before, after);
-        if (r > 0.5) ctx.arcTo(x, y + dy, pts[k * 2 + 2]!, pts[k * 2 + 3]! + dy, r); else ctx.lineTo(x, y + dy);
-      }
-      ctx.lineTo(pts[m2 * 2 - 2]!, pts[m2 * 2 - 1]! + dy);
-      ctx.stroke();
-    };
-    ctx.lineWidth = W;
-    ctx.strokeStyle = bodyColor;
-    for (const pts of lines) if (pts.length >= 2) trace(pts, 0);
-    // its spots: one on each piece behind the head, travelling with the body (the tail's end has none)
-    ctx.fillStyle = this.pal.snakeSpot;
-    for (let i = 1; i < n - 1; i++) {
-      if (!held && (broken(i - 1) || broken(i))) continue; // a piece passing a portal is half on each side
-      ctx.beginPath(); ctx.arc(px[i]!, py[i]!, cell * 0.105, 0, TAU); ctx.fill();
+    let tx = px[n - 1]!; let ty = py[n - 1]!;
+    if (!still && n > 2 && !crashed) {
+      const dx = tx - line[line.length - 2]!; const dy = ty - line[line.length - 1]!;
+      const len = Math.hypot(dx, dy);
+      const wag = Math.sin(now / (won ? 70 : 170)) * cell * (won ? 0.14 : 0.07) * Math.min(1, len / (cell * 0.5));
+      if (len > 1) { tx += (-dy / len) * wag; ty += (dx / len) * wag; }
     }
-    ctx.globalAlpha = ghost ? 0.6 : 1;
+    line.push(tx, ty);
+    this.body.line(line, R);
+    ctx.fillStyle = rgb(this.pal.snakeHead);
+    this.body.fill(ctx, half, cell * 1.5, 0.34);
+    // its spots: one on each piece behind the head, travelling with the body (the tail's end has none); a bite runs down
+    // them as a wave, a win keeps them dancing in colours
+    const spot = cell * 0.105;
+    const passing = (i: number) => !held && (broken(i - 1) || broken(i)); // a piece passing a portal is half on each side
+    ctx.fillStyle = this.pal.snakeSpot;
+    ctx.beginPath();
+    for (let i = 1; i < n - 1; i++) if (!passing(i)) { ctx.moveTo(px[i]! + spot, py[i]!); ctx.arc(px[i]!, py[i]!, spot * (i === n - 2 ? 0.8 : 1), 0, TAU); }
+    ctx.fill();
+    if (!still) {
+      const party = won ? clamp01((now - this.wonAt) / 300) : 0;
+      for (let i = 1; i < n - 1; i++) {
+        let g = 0;
+        for (const born of this.waves) g = Math.max(g, 1 - Math.abs(((now - born) / 1000) * WAVE_SPEED - i) / 1.5);
+        if (party) g = Math.max(g, party * (0.55 + 0.45 * Math.sin(now / 130 - i * 0.9)));
+        if (g <= 0.02 || passing(i)) continue;
+        ctx.fillStyle = party ? [this.pal.gold, '#ffffff', this.pal.portals[3]!, this.pal.gemLight][i % 4]! : this.pal.snakeBelly;
+        ctx.beginPath(); ctx.arc(px[i]!, py[i]!, spot * (0.6 + 1.15 * g), 0, TAU); ctx.fill();
+      }
+    }
 
     // the head
     const hx = px[0]!;
@@ -841,132 +620,140 @@ export class SnakeRenderer {
     while (diff > Math.PI) diff -= TAU;
     while (diff < -Math.PI) diff += TAU;
     this.headAngle += diff * Math.min(1, dt * 22);
-    const bump = this.reducedMotion ? 0 : clamp01(1 - (now - this.bumpAt) / 220);
     const hurt = clamp01(1 - (now - this.hurtAt) / 500);
-    const crashed = s.status === 'lost' && s.cause !== 'time';
-    const hr = W * 0.6;
+    if (!this.tongueAt || now > this.tongueAt + 4000) this.tongueAt = now + 1500 + this.rand() * 3000;
+    if (!this.nextBlink || now > this.nextBlink + 200) this.nextBlink = now + 2200 + this.rand() * 3500;
+    const look = this.look;
+    const tongue = (now - this.tongueAt) / 420;
+    look.angle = this.headAngle + (won && !still ? Math.sin(now / 120) * 0.22 : 0);
+    look.face = hurt > 0 ? rgb(mixRGB(this.pal.snakeHead, [255, 75, 75], hurt * 0.6)) : rgb(this.pal.snakeHead);
+    look.mouth = s.status === 'playing' ? this.bite(s, hx, hy) : 0;
+    look.chew = still ? 0 : clamp01(1 - (now - this.ateAt) / 420);
+    look.bump = still ? 0 : clamp01(1 - (now - this.bumpAt) / 260);
+    look.tongue = tongue > 0 && tongue < 1 && !crashed && !still && !look.mouth ? Math.sin(tongue * Math.PI) : 0;
+    look.blink = now > this.nextBlink && now < this.nextBlink + 130 && !still ? 1 : s.power.slow ? 0.42 : 0;
+    look.eyes = crashed ? 'dizzy' : won ? 'glad' : held || hurt > 0.3 ? 'wide' : 'open';
+    this.glance(s, dt);
+    look.lookX = this.lookX; look.lookY = this.lookY;
+    ctx.globalAlpha = Math.min(1, seen + 0.15);
     ctx.save();
     ctx.translate(hx, hy);
-    ctx.rotate(this.headAngle);
-    ctx.scale(1 - bump * 0.18, 1 + bump * 0.12);
-    // tongue, now and then
-    if (!this.tongueAt || now > this.tongueAt + 4000) this.tongueAt = now + 1500 + this.rand() * 3000;
-    const tongue = now > this.tongueAt && now < this.tongueAt + 280 && !crashed && !this.reducedMotion;
-    if (tongue) {
-      ctx.strokeStyle = this.pal.apple;
-      ctx.lineWidth = Math.max(1.5, cell * 0.05);
-      ctx.beginPath();
-      ctx.moveTo(hr * 0.8, 0); ctx.lineTo(hr * 1.45, 0);
-      ctx.moveTo(hr * 1.45, 0); ctx.lineTo(hr * 1.65, -hr * 0.15);
-      ctx.moveTo(hr * 1.45, 0); ctx.lineTo(hr * 1.65, hr * 0.15);
-      ctx.stroke();
-    }
-    ctx.fillStyle = crashed || hurt > 0 ? rgb(mixRGB(this.pal.snakeHead, [255, 75, 75], crashed ? 0.55 : hurt * 0.6)) : this.gradient[0]!;
-    ctx.beginPath(); ctx.ellipse(0, 0, hr * 1.08, hr, 0, 0, TAU); ctx.fill();
-    // a mouth that opens when something tasty is right ahead
-    if (!crashed && this.foodAhead(s)) {
-      ctx.fillStyle = this.pal.snakeEdge;
-      ctx.beginPath(); ctx.ellipse(hr * 0.72, 0, hr * 0.28, hr * 0.34, 0, 0, TAU); ctx.fill();
-    }
-    // cheeks
-    // flat pink cheeks, solid (a see-through pink over green goes brown)
-    ctx.fillStyle = 'rgb(255 143 196)';
-    for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(hr * 0.02, side * hr * 0.74, hr * 0.2, hr * 0.13, 0, 0, TAU); ctx.fill(); }
-    // eyes, looking the way it goes; a blink now and then; crosses after a crash
-    if (!this.nextBlink || now > this.nextBlink + 200) this.nextBlink = now + 2200 + this.rand() * 3500;
-    const blinking = now > this.nextBlink && now < this.nextBlink + 130 && !this.reducedMotion;
-    for (const side of [-1, 1]) {
-      const ex = hr * 0.32;
-      const ey = side * hr * 0.42;
-      const er = hr * 0.3;
-      if (crashed) {
-        ctx.strokeStyle = this.pal.pupil;
-        ctx.lineWidth = Math.max(1.5, cell * 0.06);
-        ctx.beginPath();
-        ctx.moveTo(ex - er * 0.6, ey - er * 0.6); ctx.lineTo(ex + er * 0.6, ey + er * 0.6);
-        ctx.moveTo(ex + er * 0.6, ey - er * 0.6); ctx.lineTo(ex - er * 0.6, ey + er * 0.6);
-        ctx.stroke();
-        continue;
-      }
-      // solid dot eyes, as the cast's: no whites, no glint; a blink flattens them
-      ctx.fillStyle = this.pal.pupil;
-      ctx.beginPath(); ctx.ellipse(ex + er * 0.2, ey, blinking ? er * 0.14 : er * 0.8, er * 0.66, 0, 0, TAU); ctx.fill();
-    }
+    drawHead(ctx, this.pal, cell * 0.465, look);
     ctx.restore();
+    ctx.globalAlpha = 1;
 
     // power-up auras round the head
-    if (s.power.shield) {
-      const pulse = this.reducedMotion ? 0 : Math.sin(now / 180) * 0.06;
-      ctx.strokeStyle = this.pal.shield;
-      ctx.lineWidth = Math.max(2, cell * 0.08);
-      ctx.globalAlpha = 0.85;
-      ctx.beginPath(); ctx.arc(hx, hy, cell * (0.7 + pulse), 0, TAU); ctx.stroke();
-      ctx.fillStyle = this.pal.shield;
-      ctx.globalAlpha = 0.15;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
     if (s.power.magnet) {
       ctx.strokeStyle = this.pal.power.magnet;
-      ctx.globalAlpha = 0.18;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([cell * 0.2, cell * 0.2]);
-      ctx.lineDashOffset = this.reducedMotion ? 0 : -now / 40;
+      ctx.globalAlpha = 0.34 * ending(s.power.magnet);
+      ctx.lineWidth = Math.max(2, cell * 0.07);
+      ctx.setLineDash([cell * 0.22, cell * 0.3]);
+      ctx.lineDashOffset = still ? 0 : -now / 40;
       ctx.beginPath(); ctx.arc(hx, hy, cell * 3, 0, TAU); ctx.stroke();
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
     }
-    if (s.power.double && !this.reducedMotion && this.rand() < dt * 10) this.burst(hx, hy, this.pal.gold, 1, 1.5, 0.07);
-    if (s.power.slow && !this.reducedMotion && this.rand() < dt * 6) this.burst(hx, hy, this.pal.power.slow, 1, 0.8, 0.06);
-    ctx.restore();
-  }
-
-  /** The direction piece `i` travelled on its last step (towards the piece in front of it). */
-  private moveDir(s: GameState, i: number): number {
-    if (i > 0 && this.adjacent(s.snake[i]!, s.snake[i - 1]!)) {
-      const w = this.cfg!.w;
-      const a = s.snake[i]!;
-      const b = s.snake[i - 1]!;
-      const dx = (b % w) - (a % w);
-      const dy = Math.floor(b / w) - Math.floor(a / w);
-      return dx > 0 ? 1 : dx < 0 ? 3 : dy > 0 ? 2 : 0;
+    if (s.power.shield) {
+      const r = cell * (0.74 + (still ? 0 : Math.sin(now / 180) * 0.03));
+      const on = ending(s.power.shield);
+      ctx.fillStyle = this.pal.shield;
+      ctx.globalAlpha = 0.2 * on;
+      ctx.beginPath(); ctx.arc(hx, hy, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = this.pal.shield;
+      ctx.lineWidth = Math.max(2, cell * 0.085);
+      ctx.globalAlpha = 0.95 * on;
+      ctx.stroke();
+      // the bubble's gloss
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(1.5, cell * 0.07);
+      ctx.beginPath(); ctx.arc(hx, hy, r * 0.8, Math.PI * 1.1, Math.PI * 1.4); ctx.stroke();
+      ctx.globalAlpha = 1;
     }
-    return s.dir;
+    if (s.power.double && !still && this.rand() < dt * 10) this.burst(hx, hy, this.pal.gold, 1, 1.5, 0.07);
+    if (s.power.slow && !still && this.rand() < dt * 6) this.burst(hx, hy, this.pal.power.slow, 1, 0.8, 0.06);
+    ctx.restore();
+
+    if (crashed) this.drawDaze(hx, hy, now);
   }
 
-  private foodAhead(s: GameState): boolean {
+  /** Three small stars going round over the head that bumped (they stand still under reduced motion). */
+  private drawDaze(x: number, y: number, now: number) {
+    const ctx = this.ctx;
+    const cell = this.cell;
+    const inn = this.reducedMotion ? 1 : clamp01((now - this.lostAt - 120) / 220);
+    if (inn <= 0) return;
+    ctx.fillStyle = this.pal.gold;
+    ctx.strokeStyle = this.pal.goldDark;
+    ctx.lineWidth = Math.max(1, cell * 0.05);
+    ctx.lineJoin = 'round';
+    for (let k = 0; k < 3; k++) {
+      const a = (this.reducedMotion ? 0 : now / 420) + (k * TAU) / 3;
+      ctx.beginPath();
+      starPath(ctx, x + Math.cos(a) * cell * 0.62, y - cell * 0.52 + Math.sin(a) * cell * 0.2, cell * 0.17 * inn * (0.85 + 0.15 * Math.sin(a)), Math.cos(a) * 0.3);
+      ctx.stroke(); ctx.fill();
+    }
+  }
+
+  /** How wide the mouth is open: something tasty is within two cells, straight ahead, and it is getting near. */
+  private bite(s: GameState, hx: number, hy: number): number {
     const w = this.cfg!.w;
     const h = s.snake[0]!;
-    const x = h % w;
-    const y = Math.floor(h / w);
-    for (let k = 1; k <= 2; k++) {
-      const c = (y + DY[s.dir]! * k) * w + (x + DX[s.dir]! * k);
-      if (s.items.some((it) => it.cell === c && it.kind !== 'poison')) return true;
+    let open = 0;
+    for (const it of s.items) {
+      if (it.kind === 'poison') continue;
+      const dx = (it.cell % w) - (h % w);
+      const dy = Math.floor(it.cell / w) - Math.floor(h / w);
+      const ahead = dx * DX[s.dir]! + dy * DY[s.dir]!;
+      if (ahead < 1 || ahead > 2 || dx * DY[s.dir]! !== 0 || dy * DX[s.dir]! !== 0) continue;
+      open = Math.max(open, clamp01(1.05 - (Math.hypot(this.cx(it.cell) - hx, this.cy(it.cell) - hy) / this.cell - 1) * 0.85));
     }
-    return false;
+    return open;
   }
 
+  /** The eyes drift to the nearest thing to eat. */
+  private glance(s: GameState, dt: number) {
+    const w = this.cfg!.w;
+    const h = s.snake[0]!;
+    let best = 1e9; let gx = DX[s.dir]!; let gy = DY[s.dir]!;
+    for (const it of s.items) {
+      if (it.kind === 'poison') continue;
+      const dx = (it.cell % w) - (h % w);
+      const dy = Math.floor(it.cell / w) - Math.floor(h / w);
+      const d = Math.hypot(dx, dy);
+      if (d > 0 && d < best) { best = d; gx = dx / d; gy = dy / d; }
+    }
+    const k = this.reducedMotion ? 1 : Math.min(1, dt * 7);
+    this.lookX += (gx - this.lookX) * k;
+    this.lookY += (gy - this.lookY) * k;
+  }
+
+  /** Where it bumped: a comic star on the spot, a ring that breathes round it. */
   private drawCrash(s: GameState, now: number) {
     const ctx = this.ctx;
     const cell = this.cell;
     const h = s.snake[0]!;
     const x = this.cx(h) + (s.crashX - (h % this.cfg!.w)) * cell * 0.62;
     const y = this.cy(h) + (s.crashY - Math.floor(h / this.cfg!.w)) * cell * 0.62;
-    const pulse = this.reducedMotion ? 0.5 : (Math.sin(now / 150) + 1) / 2;
+    const still = this.reducedMotion;
+    const pulse = still ? 0.5 : (Math.sin(now / 200) + 1) / 2;
+    const pop = still ? 1 : easeOutBack(clamp01((now - this.lostAt) / 260));
     ctx.strokeStyle = this.pal.danger;
-    ctx.lineWidth = Math.max(2, cell * 0.09);
-    ctx.globalAlpha = 0.5 + pulse * 0.5;
-    ctx.beginPath(); ctx.arc(x, y, cell * (0.42 + pulse * 0.12), 0, TAU); ctx.stroke();
+    ctx.lineWidth = Math.max(2, cell * 0.08);
+    ctx.globalAlpha = 0.35 + pulse * 0.4;
+    ctx.beginPath(); ctx.arc(x, y, cell * (0.5 + pulse * 0.1), 0, TAU); ctx.stroke();
     ctx.globalAlpha = 1;
-    ctx.fillStyle = this.pal.danger;
-    ctx.beginPath();
-    for (let k = 0; k < 16; k++) {
-      const rr = (k % 2 ? 0.12 : 0.3) * cell;
-      const ang = (k / 16) * TAU;
-      if (k) ctx.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr); else ctx.moveTo(x + rr, y);
+    for (let k = 0; k < 2; k++) {
+      ctx.fillStyle = k ? this.pal.gold : this.pal.danger;
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const rr = (i % 2 ? 0.22 : 0.4) * cell * pop * (k ? 0.62 : 1);
+        const a = (i / 16) * TAU + 0.2;
+        if (i) ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+      ctx.closePath();
+      ctx.fill();
     }
-    ctx.closePath();
-    ctx.fill();
   }
 
   private drawEffects(now: number, dt: number) {
@@ -1017,9 +804,3 @@ export class SnakeRenderer {
 
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-
-/** A rectangle whose four corners round only where asked (bl, br, tl, tr). */
-/** Adds one wall block to the current path (its free corners rounded); the caller fills the whole path at once. */
-function blockRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, bl: boolean, br: boolean, tl: boolean, tr: boolean) {
-  g.roundRect(x, y, w, h, [tl ? r : 0, tr ? r : 0, br ? r : 0, bl ? r : 0]);
-}

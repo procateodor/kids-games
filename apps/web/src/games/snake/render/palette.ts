@@ -5,10 +5,11 @@
  * (D-143); Snake's colours are built on it here.
  */
 import { WHITE, BLACK, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import type { PlacedPalette } from '../../kit/place';
 
 export { mixRGB, parseColor, rgb, type RGB } from '../../kit/palette';
 
-export interface Palette extends ThemePalette {
+export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   snakeHead: RGB;
   snakeTail: RGB;
   snakeEdge: string;
@@ -49,6 +50,20 @@ export interface Palette extends ThemePalette {
   hedgeLight: string;
   hedgeFoot: string;
   wrapMark: string;
+  /** The few quiet marks on the lawn (blades, glints or pebbles, by the place), the shade a wall throws on it. */
+  speck: string;
+  shade: string;
+  /** What the hedge carries: blossoms, lights or berries, by the place. */
+  bloom: readonly string[];
+  /** The stones a wall is laid of: two further tones of its top and the joints between them; what grows on it. */
+  wallTones: readonly [string, string];
+  wallJoint: string;
+  growth: string;
+  growthLight: string;
+  /** Inside a portal's rim. */
+  portalDeep: string;
+  /** The guard's cross face and the light on its shell. */
+  hazardLight: string;
 }
 
 /** Reads the palette from `el`'s computed custom properties (a colour the browser cannot give falls back to Poiana's). */
@@ -57,6 +72,20 @@ export function readPalette(el: Element): Palette {
   const { red, green, gold, purple, blue, orange, pink } = t.hue;
   const brand3 = t.brand[300];
   const { card, dark, brand } = t;
+  // a wall is laid stones (they were plain grey slabs): each place has its own rock
+  const rock = (c: RGB) => ({
+    wallTop: rgb(c),
+    wallEdge: rgb(mixRGB(c, BLACK, dark ? 0.45 : 0.36)),
+    wallLight: rgb(mixRGB(c, WHITE, dark ? 0.18 : 0.42)),
+    wallTones: [rgb(mixRGB(c, WHITE, dark ? 0.07 : 0.16)), rgb(mixRGB(c, BLACK, 0.07))] as const,
+    wallJoint: rgb(mixRGB(c, BLACK, dark ? 0.3 : 0.2)),
+  });
+  const slate: RGB = [146, 158, 168];
+  const mauve = mixRGB(slate, purple[700], 0.42);
+  const flint = mixRGB(slate, t.hue.night[900], 0.34);
+  // day and night in one line: `day` mixed with white, or `night` sunk into the card
+  const soft = (c: RGB, light: number, deep: number) => rgb(dark ? mixRGB(card, c, deep) : mixRGB(c, WHITE, light));
+  const teal = mixRGB(blue[700], green[700], 0.42);
   return {
     ...t,
     // a soft lime with darker spots (D-137): the lighter step of the brand's ramp, so the snake is not the colour of the
@@ -108,5 +137,39 @@ export function readPalette(el: Element): Palette {
     hedgeLight: rgb(dark ? mixRGB(card, brand[500], 0.62) : mixRGB(brand[500], WHITE, 0.3)),
     hedgeFoot: rgb(dark ? mixRGB(mixRGB(card, brand[700], 0.7), BLACK, 0.45) : brand[700]),
     wrapMark: rgb(dark ? mixRGB(card, brand3, 0.6) : mixRGB(brand3, WHITE, 0.15)),
+    speck: rgb(dark ? mixRGB(card, brand[700], 0.48) : mixRGB(brand[100], brand3, 0.3)),
+    shade: dark ? 'rgb(0 0 0 / 0.26)' : 'rgb(20 60 20 / 0.11)',
+    bloom: dark ? [rgb(mixRGB(pink[500], card, 0.35)), rgb(mixRGB(WHITE, card, 0.35))] : [rgb(mixRGB(pink[500], WHITE, 0.3)), rgb(WHITE)],
+    ...rock(dark ? mixRGB(card, slate, 0.62) : mixRGB(slate, WHITE, 0.22)),
+    growth: rgb(dark ? mixRGB(card, brand[500], 0.55) : mixRGB(brand[500], brand[700], 0.25)),
+    growthLight: rgb(dark ? mixRGB(card, brand3, 0.62) : brand3),
+    portalDeep: rgb(mixRGB(t.hue.night[900], purple[700], 0.3)),
+    hazardLight: rgb(mixRGB(orange[500], WHITE, 0.35)),
+    // a place of its own for each chapter (as the other games have, D-205): the garden; a violet glade of crystals for the
+    // portals and the powers; a rocky pass for the dangers. Only the ground, the hedge and the stones change.
+    places: [
+      {},
+      {
+        meadow: soft(purple[500], 0.78, 0.17), meadowPatch: soft(purple[500], 0.66, 0.26), tuft: soft(purple[700], 0.45, 0.5),
+        flowers: [soft(blue[300], 0.2, 0.5), soft(WHITE, 0, 0.5)], flowerHeart: soft(gold[500], 0.2, 0.55),
+        lawn: soft(purple[500], 0.93, 0.24), lawnAlt: soft(purple[500], 0.85, 0.31), speck: soft(purple[500], 0.66, 0.48),
+        shade: dark ? 'rgb(0 0 0 / 0.28)' : 'rgb(60 20 90 / 0.12)',
+        hedge: soft(mixRGB(purple[700], blue[700], 0.35), 0.18, 0.72), hedgeLight: soft(mixRGB(purple[500], blue[300], 0.35), 0.12, 0.72),
+        hedgeFoot: rgb(mixRGB(mixRGB(purple[700], blue[700], 0.35), BLACK, dark ? 0.62 : 0.3)),
+        bloom: [soft(gold[500], 0.35, 0.8), soft(WHITE, 0, 0.75)], wrapMark: soft(purple[500], 0.3, 0.6),
+        ...rock(dark ? mixRGB(card, mauve, 0.7) : mixRGB(mauve, WHITE, 0.3)),
+        growth: soft(blue[500], 0.12, 0.8), growthLight: soft(blue[300], 0.45, 0.9),
+      },
+      {
+        meadow: soft(teal, 0.74, 0.22), meadowPatch: soft(teal, 0.63, 0.32), tuft: soft(teal, 0.35, 0.55),
+        flowers: [soft(gold[500], 0.35, 0.45), soft(WHITE, 0, 0.45)], flowerHeart: soft(orange[700], 0.3, 0.5),
+        lawn: soft(teal, 0.91, 0.28), lawnAlt: soft(teal, 0.82, 0.36), speck: soft(teal, 0.64, 0.52),
+        shade: dark ? 'rgb(0 0 0 / 0.3)' : 'rgb(10 40 60 / 0.13)',
+        hedge: soft(mixRGB(teal, BLACK, 0.22), 0.02, 0.8), hedgeLight: soft(teal, 0.28, 0.82), hedgeFoot: rgb(mixRGB(teal, BLACK, dark ? 0.7 : 0.52)),
+        bloom: [soft(red[500], 0.1, 0.7), soft(red[500], 0.1, 0.7)], wrapMark: soft(teal, 0.35, 0.6),
+        ...rock(dark ? mixRGB(card, flint, 0.62) : mixRGB(flint, WHITE, 0.12)),
+        growth: soft(green[700], 0.05, 0.75), growthLight: soft(green[500], 0.2, 0.7),
+      },
+    ],
   };
 }
