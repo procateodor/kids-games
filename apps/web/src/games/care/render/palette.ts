@@ -26,6 +26,7 @@ export interface Palette extends ThemePalette {
   crack: string;
   foam: string;
   foamShade: string;
+  sudsEdge: string;
   drop: Tone;
   leaf: Tone;
   leafDry: Tone;
@@ -35,6 +36,7 @@ export interface Palette extends ThemePalette {
   hole: string;
   stripe: string;
   bristle: string;
+  bristleEdge: string;
   rose: string;
   /** The tray's plank, a key on it, the key of the tool in hand, a plate. */
   tray: Tone;
@@ -101,6 +103,7 @@ export function readPalette(el: Element): Palette {
     crack: rgb(mixRGB(mud, BLACK, 0.45)),
     foam: rgb(dark ? mixRGB(card, WHITE, 0.96) : WHITE),
     foamShade: rgb(mixRGB(hue.blue[300], WHITE, 0.45)),
+    sudsEdge: rgb(mixRGB(hue.blue[500], WHITE, 0.4)),
     drop: tone(hue.blue[500], dark),
     leaf: tone(hue.green[500], false),
     leafDry: tone(hue.orange[500], false),
@@ -108,7 +111,8 @@ export function readPalette(el: Element): Palette {
     tools: { sponge: tone(sponge, dark), shower: tone(hue.blue[500], dark), towel: tone(hue.pink[500], dark), brush: tone(wood, dark) },
     hole: rgb(mixRGB(sponge, hue.orange[700], 0.5)),
     stripe: rgb(dark ? mixRGB(card, WHITE, 0.92) : WHITE),
-    bristle: rgb(mixRGB(hue.gold[500], WHITE, 0.7)),
+    bristle: rgb(mixRGB(hue.gold[500], WHITE, 0.35)),
+    bristleEdge: rgb(mixRGB(hue.gold[600], hue.orange[700], 0.35)),
     rose: rgb(mixRGB(hue.blue[300], WHITE, 0.35)),
     tray: tone(dark ? mixRGB(card, wood, 0.45) : mixRGB(wood, WHITE, 0.2), dark),
     key: { face: rgb(dark ? mixRGB(card, WHITE, 0.12) : WHITE), edge: rgb(dark ? mixRGB(card, BLACK, 0.35) : mixRGB(wood, BLACK, 0.3)), light: rgb(WHITE) },
