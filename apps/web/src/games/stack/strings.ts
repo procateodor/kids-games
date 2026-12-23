@@ -10,7 +10,8 @@ export interface StackStrings extends ShellStrings {
   difficulty: Record<Difficulty, { name: string; about: string }>;
   goal: Record<GoalKind, (n: number) => string>;
   goalShort: Record<GoalKind, string>;
-  slipsAllowed: (n: number) => string;
+  /** `leans`: whether this tower can lean too far (the balance counts). */
+  slipsAllowed: (n: number, leans: boolean) => string;
   starScore: (score: number) => string;
   starStreak: (n: number) => string;
   starSlips: (n: number) => string;
@@ -62,7 +63,7 @@ export const STRINGS: Record<Locale, StackStrings> = {
       stars: (n) => `Adună ${roCount(n, 'stea', 'stele')} de pe scândurile scurte.`,
     },
     goalShort: { floors: 'Etaje', perfects: 'Perfecte', score: 'Puncte', stars: 'Stele' },
-    slipsAllowed: (n) => `Ai ${roCount(n, 'încercare', 'încercări')}: o scândură scăpată pe lângă turn costă una.`,
+    slipsAllowed: (n, leans) => `Ai ${roCount(n, 'încercare', 'încercări')}: o scândură scăpată pe lângă turn${leans ? ' sau un turn prea aplecat' : ''} costă una.`,
     starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
     starStreak: (n) => `Lasă ${roCount(n, 'scândură perfectă', 'scânduri perfecte')} la rând`,
     starSlips: (n) => (n === 0 ? 'Nu scăpa nicio scândură' : n === 1 ? 'Scapă cel mult o scândură' : `Scapă cel mult ${n} scânduri`),
@@ -89,6 +90,7 @@ export const STRINGS: Record<Locale, StackStrings> = {
     brief: { fresh: 'Scândură nouă!', slid: 'S-a aplecat!', gust: 'Vine vântul!', rope: 'Prinsă!', gift: 'Platformă!', landing: (n) => `Palier ${n}!` },
     lost: {
       slips: { title: 'Au scăpat prea multe scânduri', hint: 'Nu te grăbi: scândura se tot plimbă. Privește umbra ei pe turn și las-o când umbra îl acoperă.' },
+      lean: { title: 'Turnul s-a aplecat prea tare', hint: 'Privește bula din nivelă. Când fuge într-o parte, pune bușteanul următor puțin spre cealaltă.' },
     },
     power: { slow: { name: 'Scânduri domoale' }, double: { name: 'Puncte duble' }, shield: { name: 'Frânghie' } },
     boost: {
@@ -124,7 +126,7 @@ export const STRINGS: Record<Locale, StackStrings> = {
       stars: (n) => `Gather ${enCount(n, 'star', 'stars')} from the short planks.`,
     },
     goalShort: { floors: 'Floors', perfects: 'Perfect', score: 'Points', stars: 'Stars' },
-    slipsAllowed: (n) => `You have ${enCount(n, 'try', 'tries')}: a plank dropped beside the tower costs one.`,
+    slipsAllowed: (n, leans) => `You have ${enCount(n, 'try', 'tries')}: a plank dropped beside the tower${leans ? ' or a tower that leans too far' : ''} costs one.`,
     starScore: (score) => `Score ${enCount(score, 'point', 'points')}`,
     starStreak: (n) => `Drop ${enCount(n, 'perfect plank', 'perfect planks')} in a row`,
     starSlips: (n) => (n === 0 ? 'Do not miss a single plank' : n === 1 ? 'Miss one plank at most' : `Miss ${n} planks at most`),
@@ -151,6 +153,7 @@ export const STRINGS: Record<Locale, StackStrings> = {
     brief: { fresh: 'Fresh plank!', slid: 'It leaned!', gust: 'Wind coming!', rope: 'Caught!', gift: 'A platform!', landing: (n) => `Landing ${n}!` },
     lost: {
       slips: { title: 'Too many planks got away', hint: 'No hurry: the plank keeps coming back. Watch its shadow on the tower and let go when the shadow covers it.' },
+      lean: { title: 'The tower leaned too far', hint: 'Watch the bubble in the level. When it runs to one side, put the next log a little to the other.' },
     },
     power: { slow: { name: 'Gentle planks' }, double: { name: 'Double points' }, shield: { name: 'Rope' } },
     boost: {

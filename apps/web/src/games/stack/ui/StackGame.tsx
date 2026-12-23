@@ -12,7 +12,7 @@ import { configForEndless, configFromLevel } from '../engine/config';
 import { BOOST, BOOSTS, STEP_MS, applyBoosts, createGame, drop, height, multiplier, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
-import type { GameEvent, GameState } from '../engine/types';
+import type { GameEvent, GameState, LostCause } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
 import { readPalette } from '../render/palette';
 import { StackRenderer } from '../render/renderer';
@@ -204,6 +204,7 @@ export function StackGame(props: StackGameProps) {
   }), [t]);
 
   const { phase, hud, outcome } = game;
+  const cause: LostCause = outcome?.cause === 'lean' ? 'lean' : 'slips';
   return (
     <GameStage gameId="turnul" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown }}
@@ -218,7 +219,7 @@ export function StackGame(props: StackGameProps) {
         <StandardIntro t={t} locale={locale} title={title} level={level} who="martinel"
           goals={level && rules ? [
             { icon: <TargetIcon />, text: t.goal[level.goal[0]](level.goal[1]) },
-            { icon: <Hammer aria-hidden />, text: t.slipsAllowed(rules.lives) },
+            { icon: <Hammer aria-hidden />, text: t.slipsAllowed(rules.lives, rules.balance) },
           ] : undefined}
           stars={rules ? [t.starFinish, rules.par.kind === 'score' ? t.starScore(rules.par.n) : t.starStreak(rules.par.n), t.starSlips(rules.par.slips)] : undefined}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
@@ -233,7 +234,7 @@ export function StackGame(props: StackGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost.slips.title, hint: t.lost.slips.hint, icon: <CircleSlash aria-hidden /> }}
+          lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, icon: <CircleSlash aria-hidden /> }}
           extra={{ label: t.stats.streak, value: outcome.maxCombo ?? 0, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

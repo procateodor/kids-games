@@ -87,8 +87,8 @@ describe('the Tower’s words', () => {
     expect(STRINGS.ro.boardLabel({ ...at, tilt: null, goal: { kind: 'stars', value: 2, max: 4 } })).toBe('Turnul. 1 etaj. Stele: 2 din 4. Scândura vine din dreapta. 1 încercare. Scor 30.');
     for (const loc of ['ro', 'en'] as const) {
       const t = STRINGS[loc];
-      for (const line of [t.goal.score(600), t.goal.stars(1), t.slipsAllowed(5), t.starSlips(2), t.starStreak(1), t.floor(3), t.floorReached(5), t.perfectRow(4),
-        t.slipsLeft(1), t.slipsLeft(2), t.landing(10), t.combo(3), t.looks.locked(30), t.gustComing.left, t.tilt.steady, t.lost.slips.hint, t.brief.landing(10), t.brief.slid]) expect(line.length).toBeGreaterThan(3);
+      for (const line of [t.goal.score(600), t.goal.stars(1), t.slipsAllowed(5, false), t.slipsAllowed(5, true), t.starSlips(2), t.starStreak(1), t.floor(3), t.floorReached(5), t.perfectRow(4),
+        t.slipsLeft(1), t.slipsLeft(2), t.landing(10), t.combo(3), t.looks.locked(30), t.gustComing.left, t.tilt.steady, t.lost.slips.hint, t.lost.lean.title, t.lost.lean.hint, t.brief.landing(10), t.brief.slid]) expect(line.length).toBeGreaterThan(3);
       expect(t.boost.shield.about).not.toBe('');
     }
     expect(STRINGS.ro.goal.score(600)).toBe('Adună 600 de puncte.');

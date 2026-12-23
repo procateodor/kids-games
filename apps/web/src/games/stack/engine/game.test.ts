@@ -380,8 +380,18 @@ describe('the balance', () => {
     place(s, FIELD.mid + 1.9);
     const ev = place(s, FIELD.mid + 3.8);
     expect(ev.some((e) => e.type === 'topple')).toBe(true);
-    expect(ev[ev.length - 1]).toEqual({ type: 'lost', cause: 'slips' });
+    expect(ev[ev.length - 1]).toEqual({ type: 'lost', cause: 'lean' });
     expect(s.status).toBe('lost');
+  });
+
+  it('is won when the last floor asked for takes the last try', () => {
+    // a second plank too thin costs a try, but its floor is built: the tower stands as high as was asked
+    const s = createGame(level({ start: 2, lives: 1, goal: { kind: 'floors', n: 1 } }));
+    s.rescued = true;
+    const ev = place(s, FIELD.mid + s.floors[0]!.w / 2 + 0.8);
+    expect(ev.find((e) => e.type === 'land')).toMatchObject({ fresh: true, slip: true, left: 0 });
+    expect(height(s)).toBe(1);
+    expect(s.status).toBe('won');
   });
 
   it('is not asked where the level has not taught it', () => {
