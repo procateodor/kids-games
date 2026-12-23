@@ -2,7 +2,13 @@
  * A gamepad, where one is plugged in (D-183): the standard layout's stick and cross as one direction, and three keys
  * (A, B, start). Read on demand, into one object that is written in place, so a game may ask every step. A browser
  * shows a pad only after one of its keys has been pressed on the page, so nothing here ever asks for permission.
+ *
+ * `usePad` is the whole of it for a play component: `useGameSession` calls it for its games, and a game with a
+ * component of its own calls it itself.
  */
+
+import { useEffect, useRef } from 'react';
+import type { Phase } from './types';
 
 export interface Pad {
   /** The left stick or the cross: -1 (left, up) to 1 (right, down), 0 inside the dead zone. */
@@ -60,4 +66,56 @@ export function padPressed(pad: Pad, was: Record<PadButton, boolean>): readonly 
     was[k] = now;
   }
   return PRESSED;
+}
+
+/** What a play component tells `usePad`; the functions are read fresh each time, so they may close over a render. */
+export interface PadUse {
+  /** The phase now (a ref's value, not a render's). */
+  phase(): Phase;
+  pause(): void;
+  resume(): void;
+  /** A key went down while the board is live, playing or in the countdown (the directions too, once each push). */
+  press?(button: PadButton, phase: Phase): void;
+  /**
+   * What is held now, for a game that holds: told every frame while the board is live, and null while it is not, or
+   * when the pad has gone, so nothing stays held through a pause. The pad is reused: read it, do not keep it.
+   */
+  hold?(pad: Pad | null): void;
+}
+
+/**
+ * A gamepad for a play component, where one is plugged in: its keys once each time they go down (start pauses and
+ * resumes; on a panel, A presses the key that has the focus, which is the panel's main one). Nothing runs until a pad
+ * says it is there. Call it once, beside the key listener, and do in `press` what a key press does, or in `hold` what
+ * a held key does:
+ *
+ *   usePad({ phase: () => phaseRef.current, pause, resume, press: (b) => { if (b === 'left') turn(-1); } });
+ */
+export function usePad(use: PadUse): void {
+  const latest = useRef(use);
+  latest.current = use;
+  const was = useRef<Record<PadButton, boolean>>({ a: false, b: false, start: false, left: false, right: false, up: false, down: false });
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
+    let raf = 0;
+    const poll = () => {
+      raf = requestAnimationFrame(poll);
+      const pad = readPad();
+      if (!pad) { latest.current.hold?.(null); return; }
+      const ph = latest.current.phase();
+      const armed = ph === 'playing' || ph === 'countdown';
+      latest.current.hold?.(armed ? pad : null);
+      for (const b of padPressed(pad, was.current)) {
+        if (b === 'start') { if (armed) latest.current.pause(); else if (ph === 'paused') latest.current.resume(); continue; }
+        if (armed) { latest.current.press?.(b, ph); continue; }
+        if (b === 'a' && document.activeElement instanceof HTMLButtonElement) document.activeElement.click();
+      }
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(poll); };
+    const off = () => { if (!readPad()) { cancelAnimationFrame(raf); raf = 0; latest.current.hold?.(null); } };
+    window.addEventListener('gamepadconnected', on);
+    window.addEventListener('gamepaddisconnected', off);
+    if (readPad()) on();
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('gamepadconnected', on); window.removeEventListener('gamepaddisconnected', off); };
+  }, []);
 }
