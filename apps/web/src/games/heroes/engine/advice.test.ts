@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advise } from './advice';
+import { advise, teamWaits } from './advice';
 import { GEAR_PRICES, levelPrice } from './data';
 import { LEVELS } from './levels';
 import { EMPTY_SAVE, REPLAY_SHARE, type Save } from './save';
@@ -9,6 +9,13 @@ const save = (more: Partial<Save> = {}): Save => ({ ...EMPTY_SAVE, ...more });
 const won = (n: number): string => '1'.repeat(n);
 
 describe('what the camp would do next', () => {
+  it('the sign that something waits says which screen has it, and rests when there is nothing to pay with', () => {
+    expect(teamWaits(save())).toBeNull();
+    expect(teamWaits(save({ stars: won(5) }))).toBeNull();
+    expect(teamWaits(save({ stars: '3333' }))).toBe('team');
+    expect(teamWaits(save({ coins: levelPrice(1) }))).toBe('shop');
+  });
+
   it('names the team’s next level when the coins pay for it, with its price and what is held', () => {
     expect(advise(save({ coins: levelPrice(1) + 5 }))).toEqual({ kind: 'level', to: 2, price: levelPrice(1), have: levelPrice(1) + 5 });
     const far = advise(save({ level: 13, coins: 760, stars: won(11), gear: [3, 3, 3, 3, 3] }));

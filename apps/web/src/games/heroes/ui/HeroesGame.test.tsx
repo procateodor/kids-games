@@ -7,7 +7,10 @@ import { HEROES_LEVEL_COUNT } from '../count';
 import { HERO_IDS } from '../engine/data';
 import { EMPTY_SAVE, readSave, type Save } from '../engine/save';
 import { HEROES_LAYOUT, HEROES_LEVELS, heroesModule } from '../index';
+import type { HeroId } from '../engine/types';
+import { STRINGS } from '../strings';
 import { HeroesGame } from './HeroesGame';
+import { PlaceBoard } from './PlaceBoard';
 
 // jsdom has no 2D canvas: the land stays blank and the rest of the game still works
 beforeAll(() => {
@@ -367,6 +370,24 @@ describe('the keys over the picture as the phone turns', () => {
   });
 });
 
+describe('the bench', () => {
+  test('gives a drag that starts along it to the hero while all are in sight, and scrolls when there are more', () => {
+    const wide = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(0);
+    const { rerender } = render(board(['tup', 'ilinca']));
+    const row = document.querySelector<HTMLElement>('[data-bench]')!;
+    expect(row.style.touchAction).toBe('none');
+    wide.mockReturnValue(600);
+    rerender(board(['tup', 'ilinca', 'martinel']));
+    expect(row.style.touchAction).toBe('');
+    wide.mockRestore();
+  });
+  const none = () => {};
+  const board = (roster: HeroId[]) => (
+    <PlaceBoard t={STRINGS.ro} locale="ro" grid={['', '', '', '', '', '', '', '', '']} roster={roster} picked={null} side={false} byKeys={false} boxRef={{ current: null }}
+      onPick={none} onCell={none} onDrop={none} onBest={none} onGo={none} />
+  );
+});
+
 describe('the camp', () => {
   test('its card says who is in the team and opens the screens in place', async () => {
     keep({ coins: 7 });
@@ -379,6 +400,22 @@ describe('the camp', () => {
     fireEvent.click(open);
     expect(await screen.findByRole('radio', { name: 'Team' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Close the camp' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('its card shows quietly that something can be had, until the camp is looked into or the next stage is won', () => {
+    keep({ coins: 5000, stars: '111' });
+    const { container } = render(<CampCard locale="ro" />);
+    const sign = () => container.querySelector('[data-waits]');
+    expect(sign()).not.toBeNull();
+    expect(screen.getByText('Poți face echipa mai puternică!')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Deschide / }));
+    expect(sign()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Închide / }));
+    expect(sign()).toBeNull();
+    keep({ coins: 5000, stars: '1111' });
+    expect(sign()).not.toBeNull();
+    keep({ coins: 0, stars: '11111' });
+    expect(sign()).toBeNull();
   });
 
   test('the roster shows all twenty heroes from the first day, each with what brings it; a page tells a hero’s move, special and trait', () => {
@@ -404,7 +441,7 @@ describe('the camp', () => {
     expect(screen.getByText(/^Următoarea insignă: ținutul 1, etapa 1 /)).toBeInTheDocument();
   });
 
-  test('a hero’s stars of friendship are raised with its own badges, at the price shown', () => {
+  test('a hero’s stars of friendship are raised with its own badges, at the price shown', async () => {
     keep({ badges: { tup: 4 }, level: 3 });
     render(<Camp locale="en" />);
     fireEvent.click(screen.getByRole('button', { name: /^Țup Cheerer 1 star in the team$/ }));
@@ -412,6 +449,10 @@ describe('the camp', () => {
     expect(screen.getByText('Open.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Raise to 2 stars (1 badge)' }));
     expect(kept()).toMatchObject({ heroes: { tup: 2 }, badges: { tup: 3 } });
+    // (a double tap gives one star, not two)
+    fireEvent.click(screen.getByRole('button', { name: 'Raise to 3 stars (2 badges)' }));
+    expect(kept()).toMatchObject({ heroes: { tup: 2 }, badges: { tup: 3 } });
+    await new Promise((done) => { setTimeout(done, 600); });
     fireEvent.click(screen.getByRole('button', { name: 'Raise to 3 stars (2 badges)' }));
     expect(kept()).toMatchObject({ heroes: { tup: 3 }, badges: { tup: 1 } });
     // one badge does not pay for the fourth star: its price is still shown, and what is missing

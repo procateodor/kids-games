@@ -1,10 +1,10 @@
 import { Suspense, lazy, useId, useState } from 'react';
-import { ChevronDown, Droplet } from 'lucide-react';
+import { ChevronDown, ChevronsUp, Droplet } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { HERO_NAMES, ITEM_NAMES } from '../engine/names';
-import { SLOTS, readSave } from '../engine/save';
+import { SLOTS, campWaits, readSave } from '../engine/save';
 import { HERO_AT_EASE, drawHero } from '../render/art';
 import { STRINGS } from '../strings';
 import { Art } from '../ui/Art';
@@ -12,7 +12,11 @@ import { Art } from '../ui/Art';
 const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
 
 const OPEN = { ro: 'Deschide tabăra', en: 'Open the camp' } as const;
+const WAITS = { ro: 'Ai destui stropi pentru ceva nou!', en: 'You have enough drops for something new!' } as const;
 const SHUT = { ro: 'Închide tabăra', en: 'Close the camp' } as const;
+
+/** How far the path was when the camp was last looked into: the sign that something waits there rests until the next stage is won. */
+let looked = -1;
 
 /**
  * The camp's card on the game's page (D-198): who walks the trail, what it wears and how many drops are kept, and a
@@ -22,6 +26,7 @@ export function CampCard({ locale }: { locale: Locale }) {
   const t = STRINGS[locale];
   const [save] = useGameSave('stropii', readSave);
   const [open, setOpen] = useState(false);
+  const waits = !open && !!campWaits(save) && looked !== save.cleared;
   const titleId = useId();
   const bodyId = useId();
   return (
@@ -33,14 +38,18 @@ export function CampCard({ locale }: { locale: Locale }) {
             <Droplet aria-hidden /> {t.intro.drops(save.coins)}
           </span>
         </div>
-        <Art size={64} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, hat: save.gear.hat, sprayer: save.gear.sprayer }, pal); }} />
+        <div className="relative shrink-0">
+          <Art size={64} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, hat: save.gear.hat, sprayer: save.gear.sprayer }, pal); }} />
+          {waits && <span aria-hidden data-waits className="absolute -top-1 -right-1 grid size-7 place-items-center rounded-full bg-green-700 text-white [&_svg]:size-5 [&_svg]:stroke-[3]"><ChevronsUp /></span>}
+        </div>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">
           {t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b>. {t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}. {t.intro.campAbout}.
+          {waits && <b className="block text-success-text">{WAITS[locale]}</b>}
         </p>
         <Button type="button" block size="lg" variant="secondary" aria-expanded={open} aria-controls={bodyId}
-          trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => setOpen((o) => !o)}>
+          trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => { looked = save.cleared; setOpen((o) => !o); }}>
           {open ? SHUT[locale] : OPEN[locale]}
         </Button>
         <div id={bodyId}>

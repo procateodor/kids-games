@@ -1,10 +1,10 @@
 import { Suspense, lazy, useId, useState } from 'react';
-import { ChevronDown, Coins } from 'lucide-react';
+import { ChevronDown, ChevronsUp, Coins } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { nickname } from '../engine/names';
-import { cornerOf, levelOfSave, pointsLeft, readSave } from '../engine/save';
+import { campWaits, cornerOf, levelOfSave, pointsLeft, readSave } from '../engine/save';
 import { drawPortrait } from '../render/art';
 import { STRINGS } from '../strings';
 import { Art } from '../ui/Art';
@@ -12,7 +12,11 @@ import { Art } from '../ui/Art';
 const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
 
 const OPEN = { ro: 'Deschide tabăra', en: 'Open the camp' } as const;
+const WAITS = { ro: 'Ai destui bănuți pentru echipament mai bun!', en: 'You have enough coins for better gear!' } as const;
 const SHUT = { ro: 'Închide tabăra', en: 'Close the camp' } as const;
+
+/** How far the path was when the camp was last looked into: the sign that something waits there rests until the next stage is won. */
+let looked = -1;
 
 /**
  * The camp's card on the game's page (D-199): the child's champion, its level and the coins kept, and a key that
@@ -22,6 +26,7 @@ export function CampCard({ locale }: { locale: Locale }) {
   const t = STRINGS[locale];
   const [save] = useGameSave('turnirul', readSave);
   const [open, setOpen] = useState(false);
+  const waits = !open && !!campWaits(save) && looked !== save.cleared;
   const titleId = useId();
   const bodyId = useId();
   const points = pointsLeft(save);
@@ -34,15 +39,18 @@ export function CampCard({ locale }: { locale: Locale }) {
             <Coins aria-hidden /> {t.intro.coins(save.coins)}
           </span>
         </div>
-        <Art size={72} draw={(ctx, size, pal) => drawPortrait(ctx, cornerOf(save).look, size, pal)} />
+        <div className="relative shrink-0">
+          <Art size={72} draw={(ctx, size, pal) => drawPortrait(ctx, cornerOf(save).look, size, pal)} />
+          {waits && <span aria-hidden data-waits className="absolute -top-1 -right-1 grid size-7 place-items-center rounded-full bg-green-700 text-white [&_svg]:size-5 [&_svg]:stroke-[3]"><ChevronsUp /></span>}
+        </div>
       </div>
       <div className="grid gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">
           {t.intro.champion}: <b className="text-foreground">{nickname(save.nick[0], save.nick[1])[locale]}</b> · {t.intro.level(levelOfSave(save))}. {t.intro.campAbout}
-          {points > 0 && <b className="text-success-text"> {t.intro.points(points)}</b>}
+          {(points > 0 || waits) && <b className="text-success-text"> {points > 0 ? t.intro.points(points) : WAITS[locale]}</b>}
         </p>
         <Button type="button" block size="lg" variant="secondary" aria-expanded={open} aria-controls={bodyId}
-          trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => setOpen((o) => !o)}>
+          trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => { looked = save.cleared; setOpen((o) => !o); }}>
           {open ? SHUT[locale] : OPEN[locale]}
         </Button>
         <div id={bodyId}>

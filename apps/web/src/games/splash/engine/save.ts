@@ -143,6 +143,21 @@ export const MAX_HELP = 2;
 /** How much gentler a trail begins: as many steps as it has been lost running, up to `MAX_HELP`. */
 export const helpFor = (save: Save, stage: number): number => (stage > 0 && save.lostAt === stage ? save.lost : 0);
 
+/**
+ * Nobody is stuck: a trail just lost lends the hero, for the next try alone, the tiers and talents the path counts on
+ * by then (half of them after one loss, all after two). Nothing is spent or kept, and a camp that is that far already
+ * is lent nothing.
+ */
+export function lent(save: Save, stage: number): Save {
+  const k = helpFor(save, stage) / MAX_HELP;
+  if (k <= 0) return save;
+  const tier = Math.round(k * Math.min(MAX_TIER, stage / 16));
+  const row = Math.round(k * Math.min(4, stage / 14));
+  const tiers = { ...save.tiers };
+  for (const slot of SLOTS) tiers[slot] = Math.max(tiers[slot], tier);
+  return { ...save, tiers, talents: BRANCHES.flatMap((b) => TREE[b].filter((id, i) => i < row || hasTalent(save, id))) };
+}
+
 /** What a run gave: the drops gathered, the first finish's gift, the gift for each new star, and what came with it. */
 export interface Rewards { gathered: number; first: number; stars: number; total: number; items: ItemId[]; heroes: HeroId[] }
 
@@ -205,6 +220,10 @@ export function buyTalent(save: Save, id: TalentId): Save | null {
   if (!talentNext(save, id) || save.coins < talentPrice(id)) return null;
   return { ...save, coins: save.coins - talentPrice(id), talents: [...save.talents, id] };
 }
+
+/** What the drops kept would pay for now, as the camp's screen that sells it: what the camp's key and card show with a small sign. */
+export const campWaits = (save: Save): 'gear' | 'talents' | null =>
+  SLOTS.some((slot) => (tierPrice(save, slot) ?? Infinity) <= save.coins) ? 'gear' : BRANCHES.some((b) => TREE[b].some((id) => buyTalent(save, id))) ? 'talents' : null;
 
 /** The shop sells the gear that has a price; the rest is won on the path. */
 export function buyItem(save: Save, id: ItemId): Save | null {

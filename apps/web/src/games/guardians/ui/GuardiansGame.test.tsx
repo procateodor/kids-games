@@ -23,15 +23,24 @@ const board = () => screen.getByRole('img', { name: /^(Pauză\. |Paused\. )?(Cer
 const countDown = () => { for (let i = 0; i < 9; i++) act(() => { vi.advanceTimersByTime(400); }); };
 const wait = (ms: number) => { for (let t = 0; t < ms; t += 250) act(() => { vi.advanceTimersByTime(250); }); };
 
+/** Longer than a double tap: the next press is one of its own. */
+const rest = () => new Promise((done) => { setTimeout(done, 600); });
+
 describe('GuardiansGame', () => {
-  test('a stage lost before begins with a hand, and says so', () => {
+  test.each([
+    ['with a hangar as far as the path', 3, 'Ai 2 șanse în plus!'],
+    // (half-empty: it is lent the hull the path counts on as well, and nothing is kept or spent)
+    ['with nothing bought', 0, 'Ai 5 șanse în plus!'],
+  ])('a stage lost before begins with a hand, and says so (%s)', (_, tier, given) => {
     vi.useFakeTimers();
+    keep({ parts: { nose: tier, hull: tier, wings: tier, engine: tier, lamp: tier }, drops: 7 });
     render(<GuardiansGame mode="adventure" levelId="u6-1" locale="ro" help={2} onExit={() => {}} onFinish={() => {}} />);
-    expect(board()).toContain(' 5 baloane-scut.');
+    expect(board()).toContain(' 8 baloane-scut.');
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
     wait(1500);
-    expect(screen.getAllByText('Ai 2 șanse în plus!').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(given).length).toBeGreaterThan(0);
+    expect(kept()).toMatchObject({ drops: 7, parts: { hull: tier } });
     expect(guardiansModule.eases).toBe(true);
     vi.useRealTimers();
   });
@@ -106,6 +115,23 @@ describe('GuardiansGame', () => {
     expect(board()).toContain('1 sun flash.');
     vi.useRealTimers();
   });
+
+  test('a stage lost shows the hangar’s key when the raindrops would pay for a part, and it opens on the parts', async () => {
+    vi.useFakeTimers();
+    keep({ drops: 200 });
+    const onFinish = vi.fn();
+    render(<GuardiansGame mode="adventure" levelId="u12-8" locale="ro" onExit={() => {}} onFinish={onFinish} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    for (let i = 0; i < 900 && !onFinish.mock.calls.length; i++) wait(250);
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false });
+    wait(2500);
+    expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
+    vi.useRealTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'Hangarul' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cumpără Carcasa: 60 de stropi' }));
+    expect(Object.values(kept().parts).reduce((a, b) => a + b, 0)).toBe(1);
+  }, 60_000);
 
   test('the hangar opens from the start panel, and a part bought there counts for the run that waits', async () => {
     keep({ drops: 100 });
@@ -214,6 +240,34 @@ describe('the camp', () => {
     fireEvent.click(open);
     expect(await screen.findByRole('radio', { name: 'Rocket' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Close the hangar' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('its card shows quietly that something can be had, until the camp is looked into or the next stage is won', () => {
+    keep({ drops: 60, cleared: 3 });
+    const { container } = render(<CampCard locale="ro" />);
+    const sign = () => container.querySelector('[data-waits]');
+    expect(sign()).not.toBeNull();
+    expect(screen.getByText('Ai destui stropi pentru o piesă nouă!')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Deschide / }));
+    expect(sign()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Închide / }));
+    expect(sign()).toBeNull();
+    keep({ drops: 60, cleared: 4 });
+    expect(sign()).not.toBeNull();
+    keep({ drops: 59, cleared: 5 });
+    expect(sign()).toBeNull();
+  });
+
+  test('one press buys one tier: a double tap or a key held down does not buy the next as well', async () => {
+    keep({ drops: 1000 });
+    render(<Camp locale="ro" />);
+    const hull = () => screen.getByRole('button', { name: /^Cumpără Carcasa: / });
+    fireEvent.click(hull());
+    fireEvent.click(hull());
+    expect(kept()).toMatchObject({ drops: 940, parts: { hull: 1 } });
+    await rest();
+    fireEvent.click(hull());
+    expect(kept()).toMatchObject({ drops: 790, parts: { hull: 2 } });
   });
 
   test('rockets and pilots open at their stages and are chosen; the paints open with stars', () => {

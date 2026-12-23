@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { Check, Droplet, Flame, Feather, Lightbulb, Lock, ShieldHalf, Triangle } from 'lucide-react';
 import { Button, Character, SegmentedControl, SegmentedControlItem, StarIcon, cn } from '@poiana/ui';
 import { LookPicker, useLook } from '../../kit/panels';
@@ -6,7 +6,7 @@ import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { BEAMS_BY_SKY, MAX_TIER, PARTS, PART_IDS, PILOTS, PILOT_IDS, ROCKETS, ROCKET_IDS, SKIES, type PartId, type PilotId, type RocketId } from '../engine/data';
 import { BEAM_NAMES, BOSS_NAMES, CLOUD_NAMES, PILOT_NAMES, ROCKET_NAMES, SKY_NAMES } from '../engine/names';
-import { buyPart, partPrice, pickPilot, pickRocket, pilotOpen, readSave, rocketOpen, starsOf } from '../engine/save';
+import { buyPart, partPrice, partWaits, pickPilot, pickRocket, pilotOpen, readSave, rocketOpen, starsOf } from '../engine/save';
 import type { CloudKind } from '../engine/types';
 import { LOOKS, type PaintId } from '../looks';
 import { drawCloud, drawRocket } from '../render/art';
@@ -23,6 +23,15 @@ type Tab = 'rocket' | 'pilot' | 'parts' | 'map';
 const PART_ICON: Record<PartId, React.ReactNode> = {
   nose: <Triangle aria-hidden />, hull: <ShieldHalf aria-hidden />, wings: <Feather aria-hidden />, engine: <Flame aria-hidden />, lamp: <Lightbulb aria-hidden />,
 };
+/** One press buys once: a double tap, or a key held down, does not pay for the next tier as well. */
+interface Press { key: string; at: number }
+function once(last: RefObject<Press>, key: string, buy: () => void): void {
+  const at = performance.now();
+  const again = last.current.key === key && at - last.current.at < 500;
+  last.current = { key, at };
+  if (!again) buy();
+}
+
 const ROW = 'flex items-center gap-3 rounded-2xl border-2 border-border bg-card p-3';
 const pct = (k: number): number => Math.round(k * 100);
 /** A stage's number along the path as its sky and its place in it. */
@@ -68,8 +77,10 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
   const [save, setSave] = useGameSave(GAME_ID, readSave);
   const looks = useLook(GAME_ID, LOOKS);
   const paint = looks.look as PaintId;
-  const [tab, setTab] = useState<Tab>('rocket');
+  // (with drops for a part, the parts are what the child came for)
+  const [tab, setTab] = useState<Tab>(() => (partWaits(save) ? 'parts' : 'rocket'));
   const [said, setSaid] = useState('');
+  const last = useRef<Press>({ key: '', at: 0 });
   const rocketArt = (id: RocketId, p: PaintId, pilot: PilotId, size: number) => (
     <Art size={size} draw={(ctx, s, pal) => drawRocket(ctx, id, pal.paint[p], pilot, s * 0.72, pal)} />
   );
@@ -144,7 +155,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                     {price === null ? <p className="text-small font-extrabold text-muted-foreground">{t.full}</p> : (
                       <>
                         <Button type="button" size="sm" variant={short ? 'neutral' : 'primary'} disabled={short} aria-label={t.buy(name, price)} leading={<Droplet aria-hidden className="fill-current" />}
-                          onClick={() => setSave((s) => { const next = buyPart(s, id); if (next) setSaid(t.bought(name, next.parts[id])); return next ?? s; })}>
+                          onClick={() => once(last, id, () => setSave((s) => { const next = buyPart(s, id); if (next) setSaid(t.bought(name, next.parts[id])); return next ?? s; }))}>
                           {t.price(price)}
                         </Button>
                         {short && <p className="text-caption font-bold text-muted-foreground">{t.missing(price - save.drops)}</p>}

@@ -81,3 +81,9 @@ export function advise(save: Save): Advice {
   });
   return stage ? { kind: 'replay', stage, coins, wants, have: save.coins } : { kind: 'none' };
 }
+
+/** What waits in the camp now, as its screen: someone to choose or a star to give, or what the coins and the points would pay for. */
+export function teamWaits(save: Save): 'team' | 'gear' | 'shop' | null {
+  const { kind } = advise(save);
+  return kind === 'hero' || kind === 'star' ? 'team' : kind === 'gear' ? 'gear' : kind === 'level' || kind === 'talent' ? 'shop' : null;
+}

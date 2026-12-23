@@ -131,6 +131,22 @@ describe('ArenaGame', () => {
     expect(board()).toMatch(/^The Tournament\. The log has 9 spots\. Turn 2 of \d+\. You are on spot 5, /);
   });
 
+  test('with the focus on no key, Enter and Space bring it to the tray instead of doing nothing', () => {
+    vi.useFakeTimers();
+    keep({});
+    render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" seed={2} onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    myTurn();
+    (document.activeElement as HTMLElement).blur();
+    const before = board();
+    fireEvent.keyDown(document.body, { key: ' ' });
+    expect(document.activeElement).toBe(key(/^Înainte: /));
+    // (it only shows where the keys are: the move is the next press)
+    wait(500);
+    expect(board()).toBe(before);
+  });
+
   test('a key that would end the match says how, with a splash or a white flag on it and in its name', () => {
     vi.useFakeTimers();
     keep({ cleared: 20, xp: xpForLevel(14) });
@@ -211,11 +227,12 @@ describe('ArenaGame', () => {
   }, 60_000);
 
   test.each([
-    ['with nothing to place', 0, 'În tabără poți lua echipament mai bun.'],
-    ['with points still to place', 3, 'În tabără ai 6 puncte de pus, ca să fii mai puternic.'],
-  ])('a lost match is kind: it costs no coin, says what would help and brings the crowd behind the next try (%s)', (_, level, camp) => {
+    ['with nothing to place or to pay for', 0, 0, ''],
+    ['with coins for gear', 0, 500, ' În tabără poți lua echipament mai bun.'],
+    ['with points still to place', 3, 37, ' În tabără ai 6 puncte de pus, ca să fii mai puternic.'],
+  ])('a lost match is kind: it costs no coin, says what would help and brings the crowd behind the next try (%s)', (_, level, coins, camp) => {
     vi.useFakeTimers();
-    keep({ coins: 37, ...(level ? { xp: xpForLevel(level) } : {}) });
+    keep({ coins, ...(level ? { xp: xpForLevel(level) } : {}) });
     const onFinish = vi.fn();
     // a brand-new champion against the last league's champion, only ever resting
     render(<ArenaGame mode="adventure" levelId="u12-8" locale="ro" seed={2} onExit={() => {}} onFinish={onFinish} />);
@@ -229,10 +246,12 @@ describe('ArenaGame', () => {
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false, stars: 0 });
     act(() => { vi.advanceTimersByTime(2500); });
     expect(screen.getByText(/^(Pleoșc! Ai ajuns în iaz|Ai fluturat steagul alb)$/)).toBeInTheDocument();
-    expect(screen.getByText((words) => words.endsWith(`La următoarea încercare publicul te susține: +8% la fiecare șansă. ${camp}`))).toBeInTheDocument();
+    expect(screen.getByText((words) => words.endsWith(`La următoarea încercare publicul te susține: +8% la fiecare șansă.${camp}`))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
     const save = kept();
-    expect(save.coins).toBe(37);
+    expect(save.coins).toBe(coins);
+    // (what waits in the camp can be taken right there)
+    expect(!!screen.queryByRole('button', { name: 'Tabăra' })).toBe(!!camp);
     expect(save.cleared).toBe(0);
     expect(save.sup).toEqual([96, 1]);
   }, 60_000);
@@ -351,6 +370,33 @@ describe('the camp', () => {
     fireEvent.click(open);
     expect(await screen.findByRole('radiogroup', { name: 'The camp' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close the camp' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('its card shows quietly that something can be had, until the camp is looked into or the next stage is won', () => {
+    keep({ xp: 0, coins: 5000, cleared: 8 });
+    const { container } = render(<CampCard locale="ro" />);
+    const sign = () => container.querySelector('[data-waits]');
+    expect(sign()).not.toBeNull();
+    expect(screen.getByText('Ai destui bănuți pentru echipament mai bun!')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Deschide / }));
+    expect(sign()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Închide / }));
+    expect(sign()).toBeNull();
+    keep({ coins: 5000, cleared: 9 });
+    expect(sign()).not.toBeNull();
+    keep({ coins: 0, cleared: 10 });
+    expect(sign()).toBeNull();
+  });
+
+  test('a double tap in the shop pays once', () => {
+    keep({ coins: 1000 });
+    render(<Camp locale="en" first="shop" />);
+    const buy = screen.getAllByRole('button', { name: /^Buy / })[0]!;
+    fireEvent.click(buy);
+    const { coins } = kept();
+    expect(coins).toBeLessThan(1000);
+    fireEvent.click(buy);
+    expect(kept().coins).toBe(coins);
   });
 
   test('points are placed one by one or by the suggestion, and taken back for coins', () => {

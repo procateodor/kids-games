@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { Bath, CircleDashed, Droplet, Droplets, Sparkles, Zap } from 'lucide-react';
+import { Bath, ChevronsUp, CircleDashed, Droplet, Droplets, Sparkles, Tent, Zap } from 'lucide-react';
 import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { PowerChip } from '../../kit/Hud';
@@ -15,7 +15,7 @@ import { PLACE_KINDS, SKILLS } from '../engine/data';
 import { STEP_MS, TANK_STEPS, bossOf, choose, createGame, equip, steer, tick, walkTo, xpShare } from '../engine/game';
 import { LEVELS, levelById, stageNumber } from '../engine/levels';
 import { BOSS_NAMES, HERO_NAMES, ITEM_NAMES, KIND_NAMES, SKILL_LINES, SKILL_NAMES } from '../engine/names';
-import { SLOTS, applyRewards, helpFor, loadoutOf, readSave, type Save } from '../engine/save';
+import { SLOTS, applyRewards, campWaits, helpFor, lent, loadoutOf, readSave, type Save } from '../engine/save';
 import { adventureStars, coinsOf, goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, KindId, SkillId } from '../engine/types';
 import { EASY_POSE, HERO_AT_EASE, drawHero, drawMudling, drawSkill } from '../render/art';
@@ -99,13 +99,14 @@ function readHud(s: GameState, t: SplashStrings, short: boolean, roomy: boolean)
 function Crew({ t, locale, save, kinds, onCamp }: { t: SplashStrings; locale: Locale; save: Save; kinds: readonly KindId[]; onCamp(): void }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-3">
+      {/* (on the narrowest phones the camp's key takes a line of its own) */}
+      <div className="flex flex-wrap items-center gap-3">
         <Art size={56} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, hat: save.gear.hat, sprayer: save.gear.sprayer }, pal); }} />
-        <p className="min-w-0 flex-1 text-small font-bold text-muted-foreground">
+        <p className="min-w-20 flex-1 text-small font-bold text-muted-foreground">
           <span className="block">{t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b> · {t.intro.drops(save.coins)}</span>
           <span className="block short:hidden">{t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}</span>
         </p>
-        <Button type="button" variant="secondary" size="sm" onClick={onCamp}>{t.intro.camp}</Button>
+        <Button type="button" variant="secondary" size="sm" leading={campWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
       </div>
       {kinds.length > 0 && (
         // (a phone on its side has no height for them: the panel keeps to the goal and the keys there)
@@ -150,6 +151,8 @@ function SkillCards({ t, locale, cards, levels, keys, onPick }: { t: SplashStrin
       const step = arrow || (e.shiftKey ? -1 : 1);
       const to = at < 0 ? (step > 0 ? 0 : keys.length - 1) : (at + step + keys.length) % keys.length;
       e.preventDefault();
+      // (one press, one card: a key still held from walking would spin through them)
+      if (e.repeat) return;
       keys[to]!.focus({ preventScroll: true });
     };
     document.addEventListener('keydown', onKey, true);
@@ -257,11 +260,14 @@ export function SplashGame(props: SplashGameProps) {
   const padCard = useRef(0);
   const seenUnit = useRef(0);
 
+  // the hero as the camp has it, and on a trail just lost with what it is lent there
+  const walks = (kept: Save) => loadoutOf(level ? lent(kept, level.stage) : kept);
+
   const game = useGameSession<GameState, GameEvent, HudState>({
     props, t, sound,
     create: (seed) => {
       const kept = readGameSave(GAME_ID, readSave);
-      const loadout = loadoutOf(kept);
+      const loadout = walks(kept);
       // (a trail lost last time begins gentler)
       return createGame(level ? configFromLevel(level, loadout, seed, wideNow(), helpFor(kept, level.stage)) : configForEndless(difficulty, seed, loadout, wideNow()));
     },
@@ -397,7 +403,9 @@ export function SplashGame(props: SplashGameProps) {
 
   // the run waiting behind the start panel takes the hero as the camp has it now
   const endless = mode === 'endless';
-  const outfit = (from: Save) => (endless ? endlessLoadout(difficulty, loadoutOf(from)) : loadoutOf(from));
+  const outfit = (from: Save) => (endless ? endlessLoadout(difficulty, loadoutOf(from)) : walks(from));
+  const outfitNow = useRef(outfit);
+  outfitNow.current = outfit;
   // (and the rooms' shape as the screen is now: behind the start panel a turned phone still changes it)
   const [turned, setTurned] = useState(0);
   useEffect(() => {
@@ -413,16 +421,27 @@ export function SplashGame(props: SplashGameProps) {
   useEffect(() => {
     const s = game.state();
     if (!s || game.phase !== 'intro') return;
-    equip(s, endless ? endlessLoadout(difficulty, loadoutOf(save)) : loadoutOf(save), shape.current());
+    equip(s, outfitNow.current(save), shape.current());
     game.refresh();
-  }, [game, save, endless, difficulty, turned]);
+  }, [game, save, turned]);
   // (the pills change their place as the phone turns)
   useEffect(() => { renderer.current?.setCorner(short); session.current?.refresh(); }, [short, renderer]);
 
   // The board under a finger or the mouse. A finger: a see-through stick appears where it comes down, and the hero
   // walks the way the finger is dragged from there; lifting it stands the hero still (and standing sprays). The mouse:
   // the hero walks to where the held pointer is.
-  const finger = useRef<{ id: number; x: number; y: number } | null>(null);
+  // (of several fingers the one dragged farthest leads: a palm or a second finger that comes down never takes the
+  // stick from the thumb, and a thumb that comes down after a resting palm has it as soon as it slides)
+  const fingers = useRef(new Map<number, { x: number; y: number; dx: number; dy: number }>());
+  const lead = (s: GameState | null) => {
+    const f = [...fingers.current.values()].sort((a, b) => Math.hypot(b.dx, b.dy) - Math.hypot(a.dx, a.dy))[0];
+    if (!f) { renderer.current?.clearStick(); if (s) steer(s, 0, 0); return; }
+    const d = Math.hypot(f.dx, f.dy);
+    const k = Math.min(1, d / STICK);
+    if (s) { if (k < 0.22) steer(s, 0, 0); else steer(s, (f.dx / d) * k, (f.dy / d) * k); }
+    const reach = Math.min(STICK, d) / (d || 1);
+    renderer.current?.setStick(f.x, f.y, f.x + f.dx * reach, f.y + f.dy * reach);
+  };
   const mouse = useRef(false);
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
@@ -437,8 +456,9 @@ export function SplashGame(props: SplashGameProps) {
       walkTo(s, r.worldX(p.x), r.worldY(p.y));
       return;
     }
-    finger.current = { id: e.pointerId, x: p.x, y: p.y };
-    r.setStick(p.x, p.y, p.x, p.y);
+    if (e.isPrimary) fingers.current.clear();
+    fingers.current.set(e.pointerId, { x: p.x, y: p.y, dx: 0, dy: 0 });
+    lead(s);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
@@ -449,17 +469,14 @@ export function SplashGame(props: SplashGameProps) {
       if (mouse.current) walkTo(s, r.worldX(p.x), r.worldY(p.y));
       return;
     }
-    const f = finger.current;
-    if (!f || f.id !== e.pointerId) return;
-    let dx = p.x - f.x;
-    let dy = p.y - f.y;
-    const d = Math.hypot(dx, dy);
+    const f = fingers.current.get(e.pointerId);
+    if (!f) return;
+    f.dx = p.x - f.x;
+    f.dy = p.y - f.y;
+    const d = Math.hypot(f.dx, f.dy);
     // (the stick comes along with a thumb that slides far, so a change of way is always a short slide)
-    if (d > STICK * 1.25) { f.x += (dx / d) * (d - STICK * 1.25); f.y += (dy / d) * (d - STICK * 1.25); dx = p.x - f.x; dy = p.y - f.y; }
-    const k = Math.min(1, Math.hypot(dx, dy) / STICK);
-    if (k < 0.22) steer(s, 0, 0); else steer(s, (dx / Math.hypot(dx, dy)) * k, (dy / Math.hypot(dx, dy)) * k);
-    const reach = Math.min(STICK, Math.hypot(dx, dy)) / (Math.hypot(dx, dy) || 1);
-    r.setStick(f.x, f.y, f.x + dx * reach, f.y + dy * reach);
+    if (d > STICK * 1.25) { f.x += (f.dx / d) * (d - STICK * 1.25); f.y += (f.dy / d) * (d - STICK * 1.25); f.dx = p.x - f.x; f.dy = p.y - f.y; }
+    lead(s);
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
@@ -468,11 +485,7 @@ export function SplashGame(props: SplashGameProps) {
       mouse.current = false;
       return;
     }
-    const f = finger.current;
-    if (!f || f.id !== e.pointerId) return;
-    finger.current = null;
-    renderer.current?.clearStick();
-    if (s) steer(s, 0, 0);
+    if (fingers.current.delete(e.pointerId)) lead(s);
   };
 
   const { phase, hud, outcome } = game;
@@ -486,6 +499,7 @@ export function SplashGame(props: SplashGameProps) {
   // as it stands now, not as it was when the run was made
   const waiting = phase === 'intro' ? game.state() : null;
   const introLabel = waiting ? describe(waiting, false) : null;
+  const openCamp = () => { setCampSeen(true); setCamp(true); };
   const start = () => { const s = game.state(); if (s) equip(s, outfit(readGameSave(GAME_ID, readSave)), wideNow()); game.start(); };
   const pick = (i: number) => { const s = game.state(); if (s && game.live()) choose(s, i); };
   const state = game.state();
@@ -520,7 +534,7 @@ export function SplashGame(props: SplashGameProps) {
           stars={level ? [t.starFinish, t.starShine, t.starTime(level.par)] : undefined}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
-          extra={<Crew t={t} locale={locale} save={save} kinds={met} onCamp={() => { setCampSeen(true); setCamp(true); }} />}
+          extra={<Crew t={t} locale={locale} save={save} kinds={met} onCamp={openCamp} />}
           onStart={start} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
@@ -528,7 +542,9 @@ export function SplashGame(props: SplashGameProps) {
         // (what a first finish brought is said in the result itself, after the trail's name)
         <StandardResult t={t} outcome={outcome} title={gifts.length ? `${title}. ${gifts.join(' ')}` : title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="oac"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost.title, hint: [t.lost.hint, ...(level ? [t.lost.help] : []), ...(gave > 0 ? [t.gave(gave)] : [])].join(' '), icon: <Bath aria-hidden /> }}
+          lost={{ heading: t.lost.title, hint: [t.lost.hint, ...(level ? [t.lost.help] : []), ...(gave > 0 ? [t.gave(gave)] : [])].join(' '), icon: <Bath aria-hidden />,
+            // (with drops for a tier or a talent, the camp opens right here; its key stays once it has been used, as the focus comes back to it)
+            more: campWaits(save) || campSeen ? { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } : undefined }}
           extra={{ label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { Award, Check, ChevronLeft, Coins, Lock, Sparkles } from 'lucide-react';
 import { Button, Character, SegmentedControl, SegmentedControlItem, StarIcon, cn } from '@poiana/ui';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { HEROES, HERO_IDS, JOINS, MAX_LEVEL, MAX_STARS, MAX_TIER, PER_TIER, POOL, ROLES, STARS_PER_CHOICE, TALENT_PRICES, heroPower, heroStats, talentTier } from '../engine/data';
+import { teamWaits } from '../engine/advice';
 import { LEVELS, stageNumber } from '../engine/levels';
 import { FAMILY_NAMES, HERO_NAMES, HERO_WHAT, ROLE_NAMES, SPECIAL_NAMES, UNIT_NAMES } from '../engine/names';
 import {
@@ -20,6 +21,15 @@ import { CAMP, GEAR_NAMES, ROLES_PLURAL, ROLE_MOVE, SPECIAL_ABOUT, TALENTS, TALE
 
 const GAME_ID = 'eroii';
 type Tab = 'team' | 'gear' | 'shop';
+
+/** One press buys once: a double tap, or a key held down, does not pay for the next tier as well. */
+interface Press { key: string; at: number }
+function once(last: RefObject<Press>, key: string, buy: () => void): void {
+  const at = performance.now();
+  const again = last.current.key === key && at - last.current.at < 500;
+  last.current = { key, at };
+  if (!again) buy();
+}
 
 const ROW = 'rounded-2xl border-2 border-border bg-card p-3';
 const HEAD = 'text-caption font-extrabold tracking-wide text-muted-foreground uppercase';
@@ -172,9 +182,10 @@ export function Camp({ locale }: { locale: Locale }) {
   const c = CAMP[locale];
   const t = STRINGS[locale];
   const [save, setSave] = useGameSave(GAME_ID, readSave);
-  const [tab, setTab] = useState<Tab>('team');
+  const [tab, setTab] = useState<Tab>(() => teamWaits(save) ?? 'team');
   const [page, setPage] = useState<HeroId | null>(null);
   const [said, setSaid] = useState('');
+  const last = useRef<Press>({ key: '', at: 0 });
   const stars = totalStars(save);
   const due = choicesDue(save);
   const on = offer(save);
@@ -191,7 +202,7 @@ export function Camp({ locale }: { locale: Locale }) {
       <ul className="grid gap-2">
         {ROLES.map((role, slot) => (
           <GearCard key={role} c={c} locale={locale} save={save} slot={slot}
-            onBuy={() => { setSave((s) => buyGear(s, slot) ?? s); setSaid(c.gear.got(gearName(slot, (save.gear[slot] ?? 0) + 1, locale))); }} />
+            onBuy={() => once(last, role, () => { setSave((s) => buyGear(s, slot) ?? s); setSaid(c.gear.got(gearName(slot, (save.gear[slot] ?? 0) + 1, locale))); })} />
         ))}
       </ul>
     </section>
@@ -214,7 +225,7 @@ export function Camp({ locale }: { locale: Locale }) {
 
       {tab === 'team' && page && (
         <HeroPage c={c} locale={locale} save={save} id={page} onBack={() => setPage(null)}
-          onRaise={() => { setSave((s) => raiseStar(s, page) ?? s); setSaid(c.team.raised(HERO_NAMES[page][locale], (save.heroes[page] ?? 1) + 1)); }} />
+          onRaise={() => once(last, page, () => { setSave((s) => raiseStar(s, page) ?? s); setSaid(c.team.raised(HERO_NAMES[page][locale], (save.heroes[page] ?? 1) + 1)); })} />
       )}
 
       {tab === 'team' && !page && (
@@ -298,7 +309,7 @@ export function Camp({ locale }: { locale: Locale }) {
             {road > save.level && <p className="text-small font-bold text-muted-foreground" data-road>{c.shop.road(land, road)}</p>}
             {levelPrice === null
               ? <span className="inline-flex items-center gap-1 text-small font-extrabold text-success-text [&_svg]:size-4 [&_svg]:stroke-[3]"><Check aria-hidden />{c.max}</span>
-              : <Pay c={c} price={levelPrice} have={save.coins} verb={c.shop.levelUp(save.level + 1)} label={`${c.shop.levelUp(save.level + 1)}, ${c.price(levelPrice)}`} onBuy={() => { setSave((s) => buyLevel(s) ?? s); setSaid(c.shop.levelGot(save.level + 1)); }} />}
+              : <Pay c={c} price={levelPrice} have={save.coins} verb={c.shop.levelUp(save.level + 1)} label={`${c.shop.levelUp(save.level + 1)}, ${c.price(levelPrice)}`} onBuy={() => once(last, 'level', () => { setSave((s) => buyLevel(s) ?? s); setSaid(c.shop.levelGot(save.level + 1)); })} />}
           </section>
           {gear(c.shop.gear)}
           <section className="grid gap-2" data-talents>

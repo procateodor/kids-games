@@ -3,9 +3,10 @@ import { GEAR, GEAR_COUNT, HATS, stagePrize, stageXp, xpForLevel } from './data'
 import { LEVELS } from './levels';
 import { nickname } from './names';
 import {
-  EMPTY_SAVE, applyRewards, buyGear, buyHat, cornerOf, fullStats, levelOfSave, ownStats, placePoint, pointsLeft, readSave, redoPoints, redoPrice, setLook,
+  EMPTY_SAVE, applyRewards, buyGear, buyHat, campWaits, cornerFor, cornerOf, fullStats, lent, levelOfSave, ownStats, placePoint, pointsLeft, readSave, redoPoints, redoPrice, setLook,
   starsOf, suggestPoints, supportFor, wearGear, wearHat, whyNotBuy, whyNotHat, type Save,
 } from './save';
+import { carelessPicker, playMatch } from './sim';
 
 describe('reading a save', () => {
   it('starts with a champion no rival shares a name with, and leaves a chosen name alone (D-205)', () => {
@@ -176,5 +177,40 @@ describe('the camp', () => {
     expect(s.animal).toBe(11);
     expect(s.palette).toBe(0);
     expect(s.nick).toEqual([15, 2]);
+  });
+});
+
+describe('nobody is stuck', () => {
+  it('a careless child who never opens the camp still wins every match of the road, lent what waits there', () => {
+    let save = EMPTY_SAVE;
+    let n = 0;
+    let most = 0;
+    for (const level of LEVELS) {
+      for (let t = 1; ; t++) {
+        const s = playMatch(level, lent(save, level.stage), ++n * 7919, carelessPicker(n * 104_729));
+        save = applyRewards(save, { stage: level.stage, boss: level.boss, won: s.status === 'won', stars: 1 }).save;
+        most = Math.max(most, t);
+        if (s.status === 'won' || t > 12) break;
+      }
+    }
+    expect(save.cleared).toBe(96);
+    expect(most).toBeLessThanOrEqual(12);
+    // the points are still the child's to place, and nothing was bought
+    expect(save.pts).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(save.own).not.toContain('1');
+  });
+  it('a champion with its points placed and its gear on is lent nothing, and it always wears its own', () => {
+    const own: Save = { ...EMPTY_SAVE, wear: [6, 6, 6, 6, 6, 6], sup: [96, 3] };
+    expect(lent(own, 96)).toEqual(own);
+    const bare: Save = { ...EMPTY_SAVE, sup: [96, 3] };
+    expect(cornerFor(bare, 96).look).toEqual(cornerOf(bare).look);
+    expect(cornerFor(bare, 96).stats).not.toEqual(cornerOf(bare).stats);
+    expect(cornerFor(bare, 95)).toEqual(cornerOf(bare));
+  });
+  it('the sign that something waits says which screen: points to place first, then gear better than what is worn', () => {
+    expect(campWaits(EMPTY_SAVE)).toBeNull();
+    expect(campWaits({ ...EMPTY_SAVE, xp: xpForLevel(2), coins: 9999 })).toBe('champion');
+    expect(campWaits({ ...EMPTY_SAVE, coins: 9999 })).toBe('shop');
+    expect(campWaits({ ...EMPTY_SAVE, coins: 9999, wear: [6, 6, 6, 6, 6, 6] })).toBeNull();
   });
 });

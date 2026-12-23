@@ -66,6 +66,19 @@ export function loadoutOf(save: Save): Loadout {
     fallK: save.pilot === 'oac' ? 0.75 : 1,
   };
 }
+/**
+ * Nobody is stuck: a stage lost twice running lends the rocket, for the next try alone, the parts the path counts on
+ * by then (half of them at the first help, all at the second, two more of each at the third). Nothing is spent or kept, and a hangar that is
+ * that far already is lent nothing.
+ */
+export const partsDue = (stage: number): number => Math.min(MAX_TIER, 1 + Math.floor(stage / 18));
+export function lent(save: Save, stage: number, help: number): Save {
+  if (help <= 0 || stage <= 0) return save;
+  const due = help === 1 ? Math.ceil(partsDue(stage) / 2) : Math.min(MAX_TIER, partsDue(stage) + (help > 2 ? 2 : 0));
+  const parts = { ...save.parts };
+  for (const id of PART_IDS) parts[id] = Math.max(parts[id], due);
+  return { ...save, parts };
+}
 export const BASE_LOADOUT: Loadout = loadoutOf(EMPTY_SAVE);
 
 /** The best stars kept for a stage (from 1 along the path). */
@@ -115,6 +128,8 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
 export const partPrice = (save: Save, part: PartId): number | null => (save.parts[part] >= MAX_TIER ? null : PART_PRICES[save.parts[part]]!);
 
 /** The save with a part one tier up, paid for; null when it cannot be bought (no tier left, or not enough raindrops). */
+/** Whether the raindrops kept would pay for a part now: what the hangar's key and card show with a small sign. */
+export const partWaits = (save: Save): boolean => PART_IDS.some((id) => (partPrice(save, id) ?? Infinity) <= save.drops);
 export function buyPart(save: Save, part: PartId): Save | null {
   const price = partPrice(save, part);
   if (price === null || save.drops < price) return null;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BASE_LOADOUT, BRANCHES, EMPTY_SAVE, HERO_IDS, HEROES, ITEM_IDS, ITEMS, MAX_TIER, SLOTS, STAGES, TALENT_IDS, TALENT_PRICES, TIER_PRICES, TREE,
-  applyRewards, buyItem, buyTalent, buyTier, firstBonus, helpFor, heroOpen, loadoutOf, owns, pickHero, readSave, stageHero, stageItem, starBonus, starsOf, talentNext, talentPrice, tierPrice, wear, type Save,
+  applyRewards, buyItem, buyTalent, buyTier, campWaits, firstBonus, helpFor, heroOpen, lent, loadoutOf, owns, pickHero, readSave, stageHero, stageItem, starBonus, starsOf, talentNext, talentPrice, tierPrice, wear, type Save,
 } from './save';
 
 const rich = (coins: number, more: Partial<Save> = {}): Save => ({ ...EMPTY_SAVE, coins, ...more });
@@ -137,5 +137,26 @@ describe('splash save: a trail lost', () => {
     const old = { ...EMPTY_SAVE, coins: 12 } as Record<string, unknown>;
     delete old.lost; delete old.lostAt;
     expect(readSave(old)).toEqual({ ...EMPTY_SAVE, coins: 12 });
+  });
+});
+
+describe('what a lost trail lends', () => {
+  it('fills the tiers and talents that are missing for that trail, half after one loss and all after two; nothing is spent or kept', () => {
+    const lost = (n: number): Save => ({ ...EMPTY_SAVE, coins: 9, lostAt: 64, lost: n });
+    expect(lent(lost(0), 64)).toEqual(lost(0));
+    expect(lent(lost(1), 64)).toMatchObject({ coins: 9, tiers: { sprayer: 2, hat: 2, boots: 2, pack: 2 } });
+    expect(lent(lost(1), 64).talents).toHaveLength(8);
+    expect(lent(lost(2), 64)).toMatchObject({ coins: 9, tiers: { sprayer: 4, hat: 4, boots: 4, pack: 4 } });
+    expect(lent(lost(2), 64).talents).toHaveLength(16);
+    // another trail, and a camp that is that far already, are lent nothing
+    expect(lent(lost(2), 65)).toEqual(lost(2));
+    const far: Save = { ...lost(2), tiers: { sprayer: 5, hat: 5, boots: 5, pack: 5 }, talents: [...TALENT_IDS] };
+    expect(loadoutOf(lent(far, 64))).toEqual(loadoutOf(far));
+  });
+  it('the sign that something waits says which screen sells it, and rests when nothing can be paid for', () => {
+    expect(campWaits(EMPTY_SAVE)).toBeNull();
+    expect(campWaits({ ...EMPTY_SAVE, coins: 9999 })).toBe('gear');
+    expect(campWaits({ ...EMPTY_SAVE, coins: 9999, tiers: { sprayer: 5, hat: 5, boots: 5, pack: 5 } })).toBe('talents');
+    expect(campWaits({ ...EMPTY_SAVE, coins: 9999, tiers: { sprayer: 5, hat: 5, boots: 5, pack: 5 }, talents: [...TALENT_IDS] })).toBeNull();
   });
 });
