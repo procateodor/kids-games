@@ -17,6 +17,20 @@ beforeAll(() => {
 /** Time goes by in short steps, so that what each one changes on the screen is there for the next. */
 const pass = (ms: number) => { for (let i = 0; i < ms; i += 50) act(() => { vi.advanceTimersByTime(50); }); };
 
+/** A pad plugged in for one test: `down` presses keys of the standard layout (none: lets go), `pull` unplugs it. */
+function plug() {
+  let pad: { connected: boolean; axes: number[]; buttons: Array<{ pressed: boolean; value: number }> } | null = null;
+  const down = (...keys: number[]) => { pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: keys.includes(i), value: keys.includes(i) ? 1 : 0 })) }; };
+  down();
+  Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] });
+  return {
+    down,
+    pull: () => { pad = null; window.dispatchEvent(new Event('gamepaddisconnected')); },
+  };
+}
+afterEach(() => { Reflect.deleteProperty(navigator, 'getGamepads'); });
+const [A, START, RIGHT] = [0, 9, 15];
+
 /** What the engine was last told is held, a moment from now. */
 const held = () => {
   pass(60);
@@ -24,8 +38,10 @@ const held = () => {
 };
 
 describe('held keys', () => {
+  let pad: ReturnType<typeof plug>;
   beforeEach(() => {
     vi.useFakeTimers();
+    pad = plug();
     render(<JetGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     pass(3200);
@@ -48,6 +64,26 @@ describe('held keys', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight', repeat: true });
     expect(held()).toEqual([false, true]);
     fireEvent.keyUp(window, { key: 'ArrowRight' });
+    expect(held()).toEqual([false, false]);
+  });
+
+  test('a gamepad holds a thruster for as long as its key is down, and lets go at a pause and when it is unplugged', () => {
+    pad.down(RIGHT);
+    expect(held()).toEqual([false, true]);
+    pad.down(A);
+    expect(held()).toEqual([true, true]);
+    pad.down();
+    expect(held()).toEqual([false, false]);
+    pad.down(RIGHT, START);
+    pass(50);
+    expect(screen.getByRole('dialog', { name: 'Paused' })).toBeInTheDocument();
+    pad.down();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    pass(3200);
+    expect(held()).toEqual([false, false]);
+    pad.down(RIGHT);
+    expect(held()).toEqual([false, true]);
+    pad.pull();
     expect(held()).toEqual([false, false]);
   });
 });
