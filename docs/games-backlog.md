@@ -88,8 +88,8 @@ and is built with the first batch; only the form is taken, and the name, cast, s
 Rows 19 to 22 come from a second reference the product owner gave the same day: a bundle of activities for the
 youngest (sorting by size and colour into containers, picture puzzles, counting, looking after a pet). The
 collection had nothing for a three-year-old that cannot be lost, so two of the four are built with the first batch
-(the care game and the sorting game) and two are planned for the next (the shape puzzle, which takes the place of
-the jigsaw in row 16, and counting). As everywhere, only the forms are taken. The reference sells a subscription;
+(the care game and the sorting game), counting followed as Câte sunt? (D-202), and one is still planned (the shape
+puzzle, which takes the place of the jigsaw in row 16). As everywhere, only the forms are taken. The reference sells a subscription;
 nothing here is sold.
 
 Rows 23 to 27 were asked for by the product owner on 2026-12-22. Row 23 is a quiz with levels, score and
@@ -126,7 +126,7 @@ are those games.
 | Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 trails in 10 places | Done (the long trail, three paces) | Done | Done (controller covered by unit tests with a fake pad) | Yes (one thumb anywhere; cards are buttons) | Yes | Yes | Fixed step; first chunk 62.9 kB | 78 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages in 12 lands | Done (the Cloud Tower, three paces) | Done | Done (controller covered by a unit test with a fake pad) | Yes (portraits 64 px, grid cells 56 px) | Yes | Yes | Fixed step; first chunk 62.3 kB | 82 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Shape puzzle | — | Puzzle, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
-| Counting | — | Maths, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
+| Câte sunt? (How Many?) | `games/howmany` | Maths (counting), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (keys at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 42.2 kB | 196 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 
 **How the work is paced** (the product owner, 2026-12-22): one or two games at a time, each reviewed, checked in a
 browser and committed before the next starts. The first batch had been started all at once; the games marked
@@ -368,6 +368,31 @@ stay as they are.
 - **Known issues**: on an upright phone the contestants are about 100 px tall. Signature moves share the nudge's animation.
   Flag endings are rare. Coins pile up late in the road. Not tried on real devices,
   with a real controller or a screen reader; sound not listened to.
+
+## Câte sunt? (How Many?) — D-202
+
+- **Category**: maths (counting) for ages 3–6, gentle. **Folder**: `apps/web/src/games/howmany`. **Id**: `catesunt`.
+- **References**: counting activities in bundles for the youngest; the forms only. Pictures, friends and levels are
+  this product's own. The first maths game for this age in the collection.
+- **Core mechanics**: eight kinds of task (tap to count, how many, give me N, more or fewer, one more / one less,
+  what comes next, ten-frames, together); every number is a digit with its dots; the first task of each kind is
+  shown; a wrong try costs nothing and is answered by counting aloud or pairing with dots; a missed task returns
+  two tasks later in an easier arrangement, once.
+- **Learning path**: 64 levels in 8 units: 1–3, 1–5, more and fewer, 1–7, the box of ten, together, 10–15, to 20.
+  The last level of a unit is a party of what it taught. Stars: finishing, few wrong tries, nearly all at the
+  first try. A bot three-stars every level; a careless bot (first wrong, then right) finishes every level.
+- **Infinite mode**: none, by design (D-193); no level can be lost, no clock, no lives.
+- **Controls**: tap; drag or tap-tap for the basket; arrows, Tab, Enter/Space, digits; a controller (unit-tested
+  with a fake pad). One hand or a whiteboard pen is enough.
+- **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium; the builder also checked
+  667×375, 568×320, 320×568, dark and English. Smallest key 72 px at 390×844 and 844×390, 67 px at 320×568.
+- **QA**: 196 tests (all 64 levels solvable and in range, same seed same level, cards never repeat and hold the
+  answer, the easier repeat, both bots, wrong-then-right, keys, drag, fake pad).
+- **Known issues**: the gap between neighbouring keys is 8 px. At 568×320 the things in a comparison of 15–20 are
+  small (24–32 px; they are looked at, not tapped). Where sizes vary, a small thing can be very small beside a big
+  one. Numbers 11–20 are never tapped one by one. Units 5–8 are built by a function, so their mixed levels have
+  generated titles and no tips. There is no spoken voice: a child who cannot read relies on the picture, the dots
+  and a grown-up. Not tried with children, on real devices or with a screen reader; sound not listened to.
 
 ## Eroii Poienii (Heroes of the Meadow) — D-197
 

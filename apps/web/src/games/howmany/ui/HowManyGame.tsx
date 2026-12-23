@@ -107,7 +107,6 @@ export function HowManyGame(props: HowManyGameProps) {
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const line = useRef<HTMLHeadingElement>(null);
   const { sound, muted, toggleSound } = useGameSound((lvl) => new HowManySound(lvl));
   const looks = useLook('catesunt', LOOKS);
   const session = useRef<Session<GameState, HowManyHud> | null>(null);
@@ -270,7 +269,7 @@ export function HowManyGame(props: HowManyGameProps) {
           callout={game.callout && playing ? <Callout {...game.callout} /> : null} />
       )}>
       {s && phase !== 'intro' && (
-        <Board s={s} t={t} host={host} cheers={game.cheers} still={game.still} idle={!playing || s.status !== 'playing'} byKeys={byKeys} onPointer={() => setByKeys(false)} lineRef={line} on={on} />
+        <Board s={s} t={t} host={host} cheers={game.cheers} still={game.still} idle={!playing || s.status !== 'playing'} byKeys={byKeys} on={on} />
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (

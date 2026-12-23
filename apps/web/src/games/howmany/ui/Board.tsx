@@ -44,15 +44,12 @@ export interface BoardProps {
   idle: boolean;
   /** The focus is moved with the arrows or a gamepad: the key in focus wears a ring. */
   byKeys: boolean;
-  /** A finger or a mouse came down on the table. */
-  onPointer(): void;
-  lineRef: RefObject<HTMLHeadingElement | null>;
   on: BoardActions;
 }
 
 /** The ring round the key in focus while the arrows or a gamepad move it (a shadow: the app keeps outlines for Tab). */
 const RING = 'group-data-[keys]/table:focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]';
-const KEY = cn('cursor-pointer touch-none outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring', RING);
+const KEY = cn('cursor-pointer touch-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring', RING);
 const SLIDE = 'transition-[left,top,width,height,opacity] duration-500 ease-out';
 /** How far a press may wander and still be a tap (pixels). */
 const TAP_SLOP = 10;
@@ -475,7 +472,7 @@ function Basket({ s, t, task, still, move, drag }: { s: GameState; t: HowManyStr
   const slots = s.paired ? Math.max(task.n, n) : n;
   return (
     <button ref={drag.basket} type="button" data-nav data-basket={n} aria-label={t.label.basket(t.things(g.what, n))} {...drag.thing(-1)}
-      className={cn('relative h-32 min-w-28 flex-1 rounded-2xl short:h-24 [@media(max-height:640px)_and_(orientation:portrait)]:h-24', KEY, !still && shook(s, 'basket') && 'animate-shake')}>
+      className={cn('relative h-32 max-w-72 min-w-28 flex-1 rounded-2xl short:h-24 lg:h-40 lg:max-w-80 [@media(max-height:640px)_and_(orientation:portrait)]:h-24', KEY, !still && shook(s, 'basket') && 'animate-shake')}>
       <BasketArt className="absolute inset-x-0 bottom-0 h-[62%] w-full" />
       <span className="absolute inset-x-2 top-0 bottom-[30%] flex flex-wrap content-end items-end justify-center gap-0.5">
         {Array.from({ length: slots }, (_, k) => {
@@ -484,7 +481,7 @@ function Basket({ s, t, task, still, move, drag }: { s: GameState; t: HowManyStr
           return (
             // (paired with the card's dots: a ring where a thing is still wanted, a warm one round a thing too many)
             <span key={k} data-slot={i === undefined ? 'wanted' : extra ? 'extra' : 'in'}
-              className={cn('grid place-items-center rounded-full', slots > 4 ? 'size-8 short:size-7 [@media(max-height:640px)_and_(orientation:portrait)]:size-7' : 'size-10 short:size-8 [@media(max-height:640px)_and_(orientation:portrait)]:size-8', s.paired && (i === undefined ? 'border-2 border-dashed border-blue-500' : extra ? 'bg-[#FFD0A8] outline-2 outline-orange-500' : 'bg-success-soft'),
+              className={cn('grid place-items-center rounded-full', slots > 4 ? 'size-8 short:size-7 lg:size-11 [@media(max-height:640px)_and_(orientation:portrait)]:size-7' : 'size-10 short:size-8 lg:size-13 [@media(max-height:640px)_and_(orientation:portrait)]:size-8', s.paired && (i === undefined ? 'border-2 border-dashed border-blue-500' : extra ? 'bg-[#FFD0A8] outline-2 outline-orange-500' : 'bg-success-soft'),
                 !still && i !== undefined && k === n - 1 && 'animate-pop')}>
               {i !== undefined && <ThingArt what={g.what} tint={g.tints[i]} size={2} />}
             </span>
@@ -526,7 +523,7 @@ function Answers({ s, t, task, still, idle, on, drag }: Omit<SceneProps, 'w' | '
   const boxed = boxedDots([...task.cards, ...task.row]);
   const shown = s.phase !== 'in';
   return (
-    <div role="group" data-answers="cards" className={cn('flex gap-2 short:grid short:content-center', task.cards.length > 2 ? 'short:grid-cols-2' : 'short:grid-cols-1')}>
+    <div role="group" data-answers="cards" className={cn('flex gap-3 short:grid short:content-center short:gap-2', task.cards.length > 2 ? 'short:grid-cols-2' : 'short:grid-cols-1')}>
       {task.cards.map((n, i) => (
         <CardKey key={i} n={n} i={i} s={s} t={t} boxed={boxed} shown={shown && (cardsOpen(s) || s.phase === 'out')} hinted={s.hint && n === task.answer} still={still} move={move} onPick={on.card} />
       ))}
@@ -534,7 +531,7 @@ function Answers({ s, t, task, still, idle, on, drag }: Omit<SceneProps, 'w' | '
   );
 }
 
-export function Board({ s, t, host, cheers, still, idle, byKeys, onPointer, lineRef, on }: BoardProps) {
+export function Board({ s, t, host, cheers, still, idle, byKeys, on }: BoardProps) {
   const task = current(s);
   const root = useRef<HTMLDivElement>(null);
   const basket = useRef<HTMLButtonElement>(null);
@@ -600,7 +597,7 @@ export function Board({ s, t, host, cheers, still, idle, byKeys, onPointer, line
   const g = task.groups[0];
 
   return (
-    <div ref={root} data-board={task.kind} data-form={task.form} data-phase={s.phase} data-step={s.at} inert={idle} data-keys={byKeys ? '' : undefined} onPointerDownCapture={onPointer}
+    <div ref={root} data-board={task.kind} data-form={task.form} data-phase={s.phase} data-step={s.at} inert={idle} data-keys={byKeys ? '' : undefined}
       className="group/table absolute inset-0 touch-none overflow-hidden">
       <div className={cn('mx-auto grid h-full w-full max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto] gap-2 p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:gap-3 sm:p-4',
         'short:max-w-none short:grid-cols-[minmax(0,1fr)_minmax(13rem,38%)] short:gap-2 short:p-2 short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pl-[max(0.5rem,env(safe-area-inset-left))]',
@@ -608,7 +605,7 @@ export function Board({ s, t, host, cheers, still, idle, byKeys, onPointer, line
         {/* the host and the line that asks */}
         <div className={cn('flex min-w-0 items-center gap-2', bare ? 'short:col-span-2' : 'short:col-start-2 short:row-start-1')}>
           <Character who={host} pose={pose} size={64} motion={!still && !idle} shadow={false} react={cheers} className="shrink-0 short:size-10" />
-          <h2 ref={lineRef} tabIndex={-1} data-line className={cn('grid min-h-[3.875rem] min-w-0 flex-1 content-center rounded-2xl px-3 py-2 text-base leading-snug font-extrabold outline-none slab-border sm:min-h-0 sm:text-xl short:min-h-[3.5625rem] short:px-2.5 short:py-1.5 short:text-sm',
+          <h2 data-line className={cn('grid min-h-[3.875rem] min-w-0 flex-1 content-center rounded-2xl px-3 py-2 text-base leading-snug font-extrabold slab-border sm:min-h-0 sm:text-xl short:min-h-[3.5625rem] short:px-2.5 short:py-1.5 short:text-sm',
             done ? 'border-green-600 bg-success-soft text-success-text' : 'bg-card text-heading')}>
             <span className="sr-only">{t.label.step(step, total)}. </span>
             {line}

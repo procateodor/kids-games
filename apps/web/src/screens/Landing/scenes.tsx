@@ -643,12 +643,12 @@ const SCENES: Record<string, ReactNode> = {
   'catesunt': (
     <>
       <Dots className="fill-green-300/40 dark:fill-night-600" />
-      <rect x="20" y="40" width="72" height="92" rx="18" className="fill-blue-700" />
-      <rect x="20" y="33" width="72" height="92" rx="18" className="fill-blue-500" />
+      <rect x="48" y="81" width="56" height="70" rx="14" className="fill-blue-700" />
+      <rect x="48" y="76" width="56" height="70" rx="14" className="fill-blue-500" />
       <g className="fill-white">
-        <circle cx="39" cy="55" r="8.5" />
-        <circle cx="56" cy="79" r="8.5" />
-        <circle cx="73" cy="103" r="8.5" />
+        <circle cx="63" cy="93" r="6.5" />
+        <circle cx="76" cy="111" r="6.5" />
+        <circle cx="89" cy="129" r="6.5" />
       </g>
       <circle cx="250" cy="66" r="19" className="fill-red-700" />
       <circle cx="250" cy="62" r="19" className="fill-red-500" />
