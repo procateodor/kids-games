@@ -87,7 +87,8 @@ export function readPalette(el: Element): Palette {
     ...t,
     places: [
       {},
-      { sky: climb(dark ? mixRGB(day, hue.orange[500], 0.08) : mixRGB(hue.gold[500], WHITE, 0.68), dark ? high : mixRGB(mixRGB(hue.blue[300], hue.orange[500], 0.18), WHITE, 0.4)), ...land(mixRGB(brand[300], hue.gold[500], 0.35), mixRGB(hue.green[500], hue.gold[600], 0.4)) },
+      // (green under every brand: gold over a blue one would be grey)
+      { sky: climb(dark ? mixRGB(day, hue.orange[500], 0.08) : mixRGB(hue.gold[500], WHITE, 0.68), dark ? high : mixRGB(mixRGB(hue.blue[300], hue.orange[500], 0.18), WHITE, 0.4)), ...land(mixRGB(mixRGB(hue.green[500], WHITE, 0.2), hue.gold[500], 0.35), mixRGB(hue.green[500], hue.gold[600], 0.4)) },
       { sky: climb(dark ? mixRGB(day, hue.purple[700], 0.14) : mixRGB(mixRGB(hue.pink[500], hue.orange[500], 0.55), WHITE, 0.68), dark ? high : mixRGB(mixRGB(hue.purple[500], hue.blue[300], 0.45), WHITE, 0.36)), ...land(mixRGB(hue.green[500], hue.blue[700], 0.34), mixRGB(hue.green[700], hue.blue[700], 0.4), mixRGB(hue.green[500], WHITE, 0.45)) },
     ],
     sky: climb(day, high),

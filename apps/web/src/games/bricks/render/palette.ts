@@ -58,14 +58,16 @@ export function readPalette(el: Element): Palette {
   const amber: RGB = mixRGB(hue.gold[500], hue.orange[500], 0.5);
   const wood = mixRGB(hue.orange[700], hue.gold[500], 0.35);
   // the day goes by with the chapters: the morning, a golden afternoon, the evening
-  const land = (lit: RGB, share: number) => {
-    const near = mixRGB(brand[300], lit, share);
-    const far = mixRGB(brand[500], lit, share);
+  // (gold over a blue or purple brand would be grey: the golden chapter's meadow is green under every brand)
+  const green = { 300: mixRGB(hue.green[500], WHITE, 0.2), 500: hue.green[500], 700: hue.green[700] };
+  const land = (lit: RGB, share: number, base: Record<300 | 500 | 700, RGB> = brand) => {
+    const near = mixRGB(base[300], lit, share);
+    const far = mixRGB(base[500], lit, share);
     const leaf = mixRGB(hue.green[700], lit, share * 0.9);
     const by = (c: RGB, light: number, deep: number) => rgb(dark ? mixRGB(card, c, deep) : mixRGB(c, WHITE, light));
     return {
-      grass: rgb(dark ? mixRGB(card, mixRGB(brand[700], lit, share * 0.6), 0.5) : near), grassDark: rgb(dark ? mixRGB(card, mixRGB(brand[700], lit, share * 0.6), 0.72) : far),
-      hill: by(far, 0.62, 0.24), hillNear: by(far, 0.42, 0.34), tuft: rgb(dark ? mixRGB(card, brand[500], 0.62) : mixRGB(far, hue.green[700], 0.25)),
+      grass: rgb(dark ? mixRGB(card, mixRGB(base[700], lit, share * 0.6), 0.5) : near), grassDark: rgb(dark ? mixRGB(card, mixRGB(base[700], lit, share * 0.6), 0.72) : far),
+      hill: by(far, 0.62, 0.24), hillNear: by(far, 0.42, 0.34), tuft: rgb(dark ? mixRGB(card, base[500], 0.62) : mixRGB(far, hue.green[700], 0.25)),
       tree: { face: by(leaf, 0.3, 0.42), edge: by(leaf, 0.14, 0.3), light: by(leaf, 0.44, 0.52) }, trunk: by(hue.orange[700], 0.35, 0.4),
     };
   };
@@ -80,7 +82,7 @@ export function readPalette(el: Element): Palette {
     ...land(hue.green[500], 0),
     places: [
       {},
-      { ...light(mixRGB(hue.gold[500], hue.orange[500], 0.35), 0.66), ...land(hue.gold[500], 0.34), sun: rgb(dark ? mixRGB(card, moon, 0.8) : mixRGB(hue.orange[500], hue.gold[500], 0.5)), sunRim: rgb(hue.orange[500], dark ? 0.12 : 0.3) },
+      { ...light(mixRGB(hue.gold[500], hue.orange[500], 0.35), 0.66), ...land(hue.gold[500], 0.34, green), sun: rgb(dark ? mixRGB(card, moon, 0.8) : mixRGB(hue.orange[500], hue.gold[500], 0.5)), sunRim: rgb(hue.orange[500], dark ? 0.12 : 0.3) },
       { ...light(mixRGB(hue.purple[500], hue.blue[500], 0.3), 0.6), ...land(mixRGB(hue.blue[700], hue.purple[700], 0.35), 0.3), sun: rgb(dark ? mixRGB(card, moon, 0.8) : moon), sunRim: rgb(WHITE, dark ? 0.1 : 0.5) },
     ],
     sky: rgb(dark ? mixRGB(card, hue.night[900], 0.55) : mixRGB(hue.blue[300], WHITE, 0.72)),

@@ -56,15 +56,17 @@ export function readPalette(el: Element): Palette {
   const dim = (c: RGB): RGB => (dark ? mixRGB(c, card, 0.08) : c);
   const weed = dark ? mixRGB(mixRGB(card, ink, 0.26), hue.green[700], 0.22) : mixRGB(hue.night[900], hue.green[700], 0.35);
   // each chapter's lawn: a spring one, a wilder one full of dandelions, a summer one with poppies
-  const lawnOf = (tint: RGB, by: number, flowers: readonly RGB[]) => {
+  // (the first is the brand's, the other two are green under every brand: gold over a pink one would be the soil's colour)
+  const green = { 100: mixRGB(hue.green[500], WHITE, 0.78), 300: mixRGB(hue.green[500], WHITE, 0.2), 700: hue.green[700] };
+  const lawnOf = (tint: RGB, by: number, flowers: readonly RGB[], base: Record<100 | 300 | 700, RGB> = green) => {
     // (at night a warm lawn would be as brown as the earth in it)
     const share = dark ? by * 0.35 : by;
-    const lawn = dark ? mixRGB(card, mixRGB(brand[700], tint, share), 0.18) : mixRGB(mixRGB(brand[100], tint, share * 0.5), WHITE, 0.34);
-    const deep = mixRGB(brand[300], tint, share);
+    const lawn = dark ? mixRGB(card, mixRGB(base[700], tint, share), 0.18) : mixRGB(mixRGB(base[100], tint, share * 0.5), WHITE, 0.34);
+    const deep = mixRGB(base[300], tint, share);
     return {
       lawn: rgb(lawn),
-      lawnPatch: rgb(dark ? mixRGB(card, mixRGB(brand[700], tint, share), 0.28) : mixRGB(lawn, deep, 0.2)),
-      tuft: rgb(dark ? mixRGB(card, mixRGB(brand[700], tint, share), 0.55) : mixRGB(lawn, deep, 0.62)),
+      lawnPatch: rgb(dark ? mixRGB(card, mixRGB(base[700], tint, share), 0.28) : mixRGB(lawn, deep, 0.2)),
+      tuft: rgb(dark ? mixRGB(card, mixRGB(base[700], tint, share), 0.55) : mixRGB(lawn, deep, 0.62)),
       // the tray's places are worn rounds of the lawn, a little towards the soil: where a patch waits, not a card on the grass
       worn: rgb(mixRGB(lawn, soil, dark ? 0.62 : 0.36)),
       flowers: flowers.map((f) => rgb(dark ? mixRGB(f, card, 0.45) : f)),
@@ -72,7 +74,7 @@ export function readPalette(el: Element): Palette {
   };
   return {
     ...t,
-    ...lawnOf(brand[300], 0, [mixRGB(hue.pink[500], WHITE, 0.4), WHITE]),
+    ...lawnOf(brand[300], 0, [mixRGB(hue.pink[500], WHITE, 0.4), WHITE], brand),
     places: [
       {},
       lawnOf(hue.green[700], 0.42, [hue.gold[500], mixRGB(hue.gold[500], WHITE, 0.25), WHITE]),
