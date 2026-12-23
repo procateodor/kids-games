@@ -2,7 +2,8 @@ import { Particles, ScorePops, Shake, Surface, TAU, clamp } from '../../kit/canv
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { beamShot, type PilotId, type RocketId } from '../engine/data';
-import { FIELD, MIRROR } from '../engine/game';
+import { FIELD, MIRROR, ROCKET } from '../engine/game';
+import { FUSE, LANE_KIND } from '../engine/world';
 import type { CloudKind, Enemy, GameEvent, GameState, GiftKind, HazardKind } from '../engine/types';
 import type { PaintId } from '../looks';
 import { artVersion, drawChute, drawCloud, drawGift, drawHazard, drawRocket, drop, type Mood } from './art';
@@ -13,12 +14,19 @@ type Ctx = CanvasRenderingContext2D;
 const BOX: Box = { l: 0, t: 0, r: 1, b: 1 };
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const isBossWave = (w: { type: string }): boolean => w.type === 'boss';
+/** A field on its side begins this far under the bar, in pixels: the bar's fade lies over its first lane there. */
+const UNDER_BAR = 10;
+/** A field unit under this many pixels is small (a rocket of about 30 px): on larger screens the field always stands upright, the rocket below and the clouds above. */
+const SMALL = 30;
+const BACK_KEY = ['streak-back-0', 'streak-back-1', 'streak-back-2', 'streak-back-3'] as const;
 const SHOT_KEY = { sun: 's-sun', spark: 's-spark', bubble: 's-bubble', firefly: 's-firefly', ribbon: 's-ribbon' } as const;
-const LANE = ['hail', 'hail', 'meteor', 'bolt'] as const;
 
 /**
  * Sky Guardians' picture (D-200): the sky to the screen's edges, and over it one field of 10 by 16 fitted into the
- * board's box. Every cloud, gift, rocket and falling thing is drawn once into a small picture of its own and stamped
+ * board's box. In a low, wide box (a phone held sideways) the field lies on its side (`turned`): the rocket flies to the right and
+ * the clouds come from there, so on a phone held sideways everything is half as large again as an upright field would
+ * be. The turn is the picture's alone: the engine, its stages and its bot know one field. What has a face or writing
+ * stays upright (`tilt`); what points at the rocket or trails behind turns with the field. Every cloud, gift, rocket and falling thing is drawn once into a small picture of its own and stamped
  * from there (where the browser gives no second canvas, as in the tests, it is drawn directly). Nothing is made while
  * drawing; places between two steps are blended with `alpha`.
  */
@@ -28,6 +36,9 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   unit = 32;
   private x0 = 0;
   private y0 = 0;
+  /** The field lies on its side, and the turn that sets a small picture upright in it. */
+  turned = false;
+  private tilt = 0;
   private readonly surface: Surface;
   private font = 'system-ui, sans-serif';
   private readonly sparks = new Particles(180);
@@ -43,10 +54,14 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   private rocket: RocketId = 'scanteia';
   private pilot: PilotId = 'sori';
   private rocketKey = '';
+  /** The same rocket nose up, its pilot upright: how it hangs from its parachute. */
+  private homeKey = '';
+  private pHome = false;
   /** The small pictures, by name (null: this browser gives no second canvas, so the thing is drawn directly). */
   private readonly cache = new Map<string, HTMLCanvasElement | null>();
   private dpr = 1;
   private keyW = 0;
+  private sideW = 0;
   private bossArt: ((ctx: Ctx, id: number, r: number, mood: Mood, pal: Palette) => void) | null = null;
   private bossAsked = false;
   private bossDue = false;
@@ -61,6 +76,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   private pKind: CloudKind = 'pouter';
   private pMood: Mood = 0;
   private pBoss = 0;
+  private pTurn = 0;
   private pR = 10;
   private pHaz: HazardKind = 'hail';
   private pGift: GiftKind = 'sun';
@@ -74,19 +90,21 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   /** The rocket's paint (looks.ts), the rocket and its pilot (the camp). */
   setLook(paint: PaintId): void { this.paint = paint; this.name(); }
   setCrew(rocket: RocketId, pilot: PilotId): void { this.rocket = rocket; this.pilot = pilot; this.name(); }
-  private name(): void { this.rocketKey = `rocket-${this.rocket}-${this.paint}-${this.pilot}`; }
+  private name(): void { this.rocketKey = `rocket-${this.rocket}-${this.paint}-${this.pilot}`; this.homeKey = `${this.rocketKey}-home`; }
 
   setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.cache.clear(); }
 
   /**
    * Room kept clear in the box's lower right corner for a key that lies over the picture (the sun flash on a touch
    * screen): where the field would reach under it, the field ends above it instead, so the rocket never flies under
-   * a thumb's key. On a wide screen the key stands beside the field and nothing changes.
+   * a thumb's key. On a wide screen the key stands beside the field and nothing changes. `side`: the room that a field
+   * on its side leaves free on the right, where the key and the pills of a low screen stand.
    */
-  setKeyRoom(width: number, height: number): void {
-    if (width === this.keyW && height === this.keyH) return;
+  setKeyRoom(width: number, height: number, side = width): void {
+    if (width === this.keyW && height === this.keyH && side === this.sideW) return;
     this.keyW = width;
     this.keyH = height;
+    this.sideW = side;
     this.layout();
   }
 
@@ -105,16 +123,28 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       room = this.keyH;
       unit = Math.max(6, Math.min(sf.w / FIELD.w, (sf.h - room) / FIELD.h));
     }
-    if (unit !== this.unit) this.cache.clear();
+    // on its side only where an upright field would be small, and when that makes everything clearly larger (and it does not turn back and forth at the border)
+    const across = Math.max(6, Math.min((sf.w - this.sideW) / FIELD.h, (sf.h - UNDER_BAR) / FIELD.w));
+    const turned = unit < SMALL * (this.turned ? 1.06 : 1) && across > unit * (this.turned ? 0.95 : 1.12);
+    if (turned) unit = across;
+    if (unit !== this.unit || turned !== this.turned) this.cache.clear();
     this.unit = unit;
-    this.x0 = (sf.w - FIELD.w * unit) / 2;
-    this.y0 = Math.max(0, (sf.h - room - FIELD.h * unit) / 2);
+    this.turned = turned;
+    this.tilt = turned ? -Math.PI / 2 : 0;
+    this.x0 = turned ? Math.max(0, (sf.w - this.sideW - FIELD.h * unit) / 2) : (sf.w - FIELD.w * unit) / 2;
+    this.y0 = Math.max(0, (sf.h + (turned ? UNDER_BAR - FIELD.w * unit : -room - FIELD.h * unit)) / 2);
     this.dash = [unit * 0.02, unit * 0.34];
   }
 
   /** A place of the box (CSS pixels from its corner) in field units. */
-  fieldX(px: number): number { return (px - this.x0) / this.unit; }
-  fieldY(py: number): number { return (py - this.y0) / this.unit; }
+  fieldX(px: number, py: number): number { return (this.turned ? py - this.y0 : px - this.x0) / this.unit; }
+  fieldY(px: number, py: number): number { return this.turned ? FIELD.h - (px - this.x0) / this.unit : (py - this.y0) / this.unit; }
+  /** A slide of a finger (pixels) in field units. */
+  slideX(dx: number, dy: number): number { return (this.turned ? dy : dx) / this.unit; }
+  slideY(dx: number, dy: number): number { return (this.turned ? -dx : dy) / this.unit; }
+  /** A place of the field in the box, in pixels: across and down the screen. */
+  private X(fx: number, fy: number): number { return this.x0 + (this.turned ? FIELD.h - fy : fx) * this.unit; }
+  private Y(fx: number, fy: number): number { return this.y0 + (this.turned ? fx : fy) * this.unit; }
 
   /** A new run: nothing of the last one stays on the picture. */
   reset(): void {
@@ -126,14 +156,14 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
 
   /** What a step reported, as sparks, numbers and a small shake. */
   onEvents(events: readonly GameEvent[], now: number): void {
-    const { unit: u, x0, y0, pal, sparks } = this;
+    const { unit: u, pal, sparks } = this;
     for (const e of events) {
+      const x = 'x' in e ? this.X(e.x, e.y) : 0;
+      const y = 'x' in e ? this.Y(e.x, e.y) : 0;
       switch (e.type) {
-        case 'hit': sparks.burst(x0 + e.x * u, y0 + e.y * u, pal.beam.sun.light, 2, u * 3, u * 0.07, { life: 220 }); break;
-        case 'block': sparks.burst(x0 + e.x * u, y0 + e.y * u, e.how === 'ice' ? pal.hazard.flake.face : pal.white, 3, u * 3.5, u * 0.08, { life: 260, angle: Math.PI / 2, fan: 1.2 }); break;
+        case 'hit': sparks.burst(x, y, pal.beam.sun.light, 2, u * 3, u * 0.07, { life: 220 }); break;
+        case 'block': sparks.burst(x, y, e.how === 'ice' ? pal.hazard.flake.face : pal.white, 3, u * 3.5, u * 0.08, { life: 260, angle: Math.PI / 2 - this.tilt, fan: 1.2 }); break;
         case 'cheer': {
-          const x = x0 + e.x * u;
-          const y = y0 + e.y * u;
           const big = e.kind === 'boss';
           sparks.burst(x, y, pal.white, big ? 26 : 8, u * (big ? 8 : 4.5), u * (big ? 0.2 : 0.14), { life: big ? 900 : 480 });
           if (e.combo > 3) sparks.burst(x, y, pal.gold.face, 4, u * 4, u * 0.1, { life: 420 });
@@ -141,8 +171,6 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
           break;
         }
         case 'pick': {
-          const x = x0 + e.x * u;
-          const y = y0 + e.y * u;
           const color = e.kind === 'drop' ? pal.drop.face : e.kind in pal.beam ? pal.beam[e.kind as 'sun'].face : pal.gift[e.kind as 'shield'];
           sparks.burst(x, y, color, e.kind === 'drop' ? 3 : 10, u * 4, u * 0.11, { life: 380, angle: -Math.PI / 2, fan: 1.6 });
           if (e.kind !== 'drop') this.pops.add(x, y - u * 0.5, e.points, pal.white, now, false);
@@ -150,13 +178,17 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
         }
         case 'bump':
           // a shield bubble pops
-          sparks.burst(x0 + e.x * u, y0 + e.y * u, pal.beam.bubble.face, 14, u * 6, u * 0.13, { life: 520 });
+          sparks.burst(x, y, pal.beam.bubble.face, 14, u * 6, u * 0.13, { life: 520 });
           this.shake.kick(u * 0.28);
           break;
-        case 'flash': this.flashAt = now; this.flashX = x0 + e.x * u; this.flashY = y0 + e.y * u; break;
+        case 'flash': this.flashAt = now; this.flashX = x; this.flashY = y; break;
         case 'bossDown':
-          for (let i = 0; i < 6; i++) sparks.burst(x0 + e.x * u, y0 + e.y * u, pal.rainbow[i]!, 8, u * 9, u * 0.16, { life: 1100, gravity: u * 6, square: true });
+          for (let i = 0; i < 6; i++) sparks.burst(x, y, pal.rainbow[i]!, 8, u * 9, u * 0.16, { life: 1100, gravity: u * 6, square: true });
           this.shake.kick(u * 0.2);
+          break;
+        case 'haz':
+          // a puffball bursts: a puff of it is seen
+          if (e.kind === 'puff') sparks.burst(x, y, pal.hazard.puff.light, 8, u * 4, u * 0.13, { life: 360 });
           break;
         case 'phase': this.shake.kick(u * 0.14); break;
         case 'won': case 'lost': this.endAt = now; break;
@@ -191,7 +223,8 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   }
 
   private readonly paintCloud = (c: Ctx): void => {
-    if (this.pKind !== 'boss') drawCloud(c, this.pKind, this.pR, this.pMood, this.pal);
+    c.rotate(this.tilt);
+    if (this.pKind !== 'boss') drawCloud(c, this.pKind, this.pR, this.pMood, this.pal, this.pTurn);
     else if (this.bossArt) this.bossArt(c, this.pBoss, this.pR, this.pMood, this.pal);
     // (its own picture is still on its way: a plain big cloud meanwhile)
     else drawCloud(c, 'grump', this.pR * 1.25, this.pMood, this.pal);
@@ -216,12 +249,17 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     // what the later skies' clouds wear has come: their small pictures are made again
     if (this.artSeen !== artVersion) { this.artSeen = artVersion; this.cache.clear(); }
   }
-  private readonly paintHazard = (c: Ctx): void => drawHazard(c, this.pHaz, this.pR, this.pal);
-  private readonly paintGift = (c: Ctx): void => drawGift(c, this.pGift, this.pR, this.pal, this.font);
-  private readonly paintDrop = (c: Ctx): void => drop(c, 0, 0, this.pR, this.pal);
-  private readonly paintRocket = (c: Ctx): void => drawRocket(c, this.rocket, this.pal.paint[this.paint], this.pilot, this.unit, this.pal);
-  private readonly paintChute = (c: Ctx): void => drawChute(c, this.unit, this.pal);
+  private readonly paintHazard = (c: Ctx): void => {
+    // (a zigzag and an icicle point the way they fly)
+    if (this.pHaz !== 'bolt' && this.pHaz !== 'icicle') c.rotate(this.tilt);
+    drawHazard(c, this.pHaz, this.pR, this.pal);
+  };
+  private readonly paintGift = (c: Ctx): void => { c.rotate(this.tilt); drawGift(c, this.pGift, this.pR, this.pal, this.font); };
+  private readonly paintDrop = (c: Ctx): void => { c.rotate(this.tilt); drop(c, 0, 0, this.pR, this.pal); };
+  private readonly paintRocket = (c: Ctx): void => drawRocket(c, this.rocket, this.pal.paint[this.paint], this.pilot, this.unit, this.pal, this.pHome ? 0 : this.tilt);
+  private readonly paintChute = (c: Ctx): void => { c.rotate(this.tilt); drawChute(c, this.unit, this.pal); };
   private readonly paintPresent = (c: Ctx): void => {
+    c.rotate(this.tilt);
     const r = this.pR;
     const { gold, warn } = this.pal;
     c.fillStyle = gold.edge; c.beginPath(); c.roundRect(-r, -r * 0.7 + r * 0.16, r * 2, r * 1.6, r * 0.3); c.fill();
@@ -274,11 +312,11 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     const ry = lerp(r.py, r.y, alpha);
 
     BOX.l = sf.left; BOX.t = sf.top; BOX.r = sf.right; BOX.b = sf.bottom;
-    drawBackdrop(ctx, s.sky, pal, BOX, u, this.time, (rx - FIELD.w / 2) / (FIELD.w / 2));
+    drawBackdrop(ctx, s.sky, pal, BOX, u, this.time, this.turned ? (ROCKET.home - ry) / 6 : (rx - FIELD.w / 2) / (FIELD.w / 2), this.turned);
 
     const fw = FIELD.w * u;
-    // beside the field the sky is a shade deeper: the rocket and the clouds keep to the lighter lane
-    if (this.x0 > 3) {
+    // beside an upright field the sky is a shade deeper: the rocket and the clouds keep to the lighter lane
+    if (this.x0 > 3 && !this.turned) {
       ctx.fillStyle = pal.shade;
       ctx.globalAlpha = pal.dark ? 0.22 : 0.08;
       ctx.fillRect(sf.left, sf.top, this.x0 - sf.left, sf.fullH);
@@ -287,12 +325,15 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     }
 
     ctx.save();
-    ctx.translate(this.x0 + this.shake.x, this.y0 + this.shake.y);
+    ctx.translate(this.x0 + this.shake.x + (this.turned ? FIELD.h * u : 0), this.y0 + this.shake.y);
+    if (this.turned) ctx.rotate(Math.PI / 2);
     this.marks(ctx, s, now);
     this.walls(ctx, s, alpha);
     this.paths(ctx, s);
     if (r.beam === 'ribbon' && s.status === 'playing') this.ribbon(ctx, s, rx, ry, now);
-    for (const e of s.enemies) if (e.on && e.t >= 0) this.cloud(ctx, s, e, alpha, now);
+    // (the ones already tickled away behind the rest: they never hide a cloud that is still sulking)
+    for (const e of s.enemies) if (e.on && e.st === 'happy') this.cloud(ctx, s, e, alpha, now);
+    for (const e of s.enemies) if (e.on && e.st !== 'happy' && e.t >= 0) this.cloud(ctx, s, e, alpha, now);
     this.shots(ctx, s, alpha);
     this.picks(ctx, s, alpha, now);
     this.hazards(ctx, s, alpha);
@@ -309,7 +350,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       ctx.globalAlpha = 1;
     }
     this.sparks.draw(ctx, dt);
-    this.pops.draw(ctx, now, clamp(u * 0.5, 13, 26), this.font, pal.shade, still, this.x0, this.x0 + fw);
+    this.pops.draw(ctx, now, clamp(u * 0.5, 13, 26), this.font, pal.shade, still, this.x0, this.x0 + (this.turned ? FIELD.h * u : fw));
   }
 
   /** The warnings: a lit lane before something comes down it, a ring before a big cloud shakes something out, the wind's arrows. */
@@ -323,7 +364,8 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       if (m.kind === 'lane') {
         const top = m.dir === 3 ? m.y * u : 0;
         const w = m.w * u;
-        ctx.fillStyle = pal.hazard[LANE[m.dir] ?? 'hail'].face;
+        const kind = LANE_KIND[m.dir] ?? 'hail';
+        ctx.fillStyle = pal.hazard[kind].face;
         ctx.globalAlpha = 0.16 + 0.2 * k;
         ctx.fillRect(m.x * u - w / 2, top, w, FIELD.h * u - top);
         // arrowheads running down it
@@ -335,6 +377,11 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
           ctx.beginPath(); ctx.moveTo(m.x * u - u * 0.22, y); ctx.lineTo(m.x * u, y + u * 0.26); ctx.lineTo(m.x * u + u * 0.22, y); ctx.closePath(); ctx.fill();
         }
         ctx.globalAlpha = 1;
+        if (kind === 'icicle') {
+          // it hangs at the lane's end and trembles before it lets go
+          this.pHaz = kind; this.pR = u * 0.25;
+          this.stamp(ctx, kind, m.x * u + (still ? 0 : Math.sin(now / 28) * k * u * 0.06), u * (0.1 + 0.3 * k), u * 0.5, this.paintHazard);
+        }
       } else if (m.kind === 'ring') {
         ctx.strokeStyle = pal.warn;
         ctx.globalAlpha = 0.75 * (1 - k * 0.5);
@@ -373,6 +420,9 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     for (const w of s.walls) {
       if (!w.on) continue;
       const y = lerp(w.py, w.y, alpha) * u;
+      // (on its side the field has no bar for a wall to come from under: it fades in)
+      const a = this.turned ? clamp((w.y + 1) / 1.3, 0, 1) : 1;
+      if (a < 1) ctx.globalAlpha = a;
       const left = (w.gapX - w.gapW / 2) * u;
       const right = (w.gapX + w.gapW / 2) * u;
       const far = sf.fullW;
@@ -389,6 +439,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       // the gap's two posts, so it is seen from far
       ctx.fillStyle = pal.gold.face;
       ctx.beginPath(); ctx.arc(left, y, u * 0.2, 0, TAU); ctx.arc(right, y, u * 0.2, 0, TAU); ctx.fill();
+      if (a < 1) ctx.globalAlpha = 1;
     }
   }
 
@@ -424,8 +475,14 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   private cloud(ctx: Ctx, s: GameState, e: Enemy, alpha: number, now: number): void {
     const u = this.unit;
     const { pal } = this;
-    const x = lerp(e.px, e.x, alpha) * u;
-    const y = lerp(e.py, e.y, alpha) * u;
+    let x = lerp(e.px, e.x, alpha) * u;
+    let y = lerp(e.py, e.y, alpha) * u;
+    if (this.turned && e.st === 'happy') {
+      // a happy cloud floats up the screen, whichever way the field lies (the engine lifts it 2.2 units a second)
+      const up = (2.2 * e.t * u) / 60;
+      x -= up;
+      y += up;
+    }
     const r = e.r * u;
     const boss = e.kind === 'boss';
     const laughing = boss && !!s.boss && s.boss.weak > 0;
@@ -451,7 +508,10 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       ctx.fillStyle = pal.white; ctx.fillRect(x - r * 0.46, y + r * 0.98, r * 0.34, r * 0.07);
     }
     this.pKind = e.kind; this.pMood = mood; this.pR = r; this.pBoss = s.boss ? s.boss.id : s.sky;
-    this.stamp(ctx, this.keyOf(e.kind, mood, this.pBoss), x, y, r * (boss ? 1.8 : 2), this.paintCloud, sx, sy);
+    // (a streaker's lines trail behind it, whichever way it crosses)
+    const back = e.kind === 'streaker' && e.dir < 0;
+    this.pTurn = -this.tilt + (back ? Math.PI : 0);
+    this.stamp(ctx, back ? BACK_KEY[mood]! : this.keyOf(e.kind, mood, this.pBoss), x, y, r * (boss ? 1.8 : 2), this.paintCloud, sx, sy);
     if (e.st !== 'happy') {
       if (e.ice > 0) {
         // the frost round it melts hit by hit
@@ -467,14 +527,18 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
         ctx.strokeStyle = pal.sulk.plum.light; ctx.lineWidth = u * 0.07; ctx.globalAlpha = a * 0.6 * (1 - (e.aux - 80) / 30);
         ctx.beginPath(); ctx.arc(x, y, u * (0.8 + (e.aux - 80) * 0.03), 0, TAU); ctx.stroke();
       }
-      if (e.gift) { this.pR = u * 0.17; this.stamp(ctx, 'present', x + r * 0.72, y - r * 0.78, u * 0.3, this.paintPresent); }
+      if (e.gift) { this.pR = u * 0.17; this.stamp(ctx, 'present', x + (this.turned ? -r * 0.78 : r * 0.72), y - (this.turned ? r * 0.72 : r * 0.78), u * 0.3, this.paintPresent); }
       if (boss) {
         // how much sulk is left: gold while it laughs (now is the time)
         const w = u * 2.6;
-        const top = y - r * 1.5;
-        ctx.globalAlpha = 0.35; ctx.fillStyle = pal.shade; ctx.beginPath(); ctx.roundRect(x - w / 2, top, w, u * 0.2, u * 0.1); ctx.fill();
+        ctx.save();
+        ctx.translate(x, y);
+        if (this.tilt) ctx.rotate(this.tilt);
+        const top = -r * 1.5;
+        ctx.globalAlpha = 0.35; ctx.fillStyle = pal.shade; ctx.beginPath(); ctx.roundRect(-w / 2, top, w, u * 0.2, u * 0.1); ctx.fill();
         ctx.globalAlpha = 1; ctx.fillStyle = laughing ? pal.gold.face : pal.white;
-        ctx.beginPath(); ctx.roundRect(x - w / 2, top, Math.max(u * 0.2, w * clamp(e.hp / e.hp0, 0, 1)), u * 0.2, u * 0.1); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(-w / 2, top, Math.max(u * 0.2, w * clamp(e.hp / e.hp0, 0, 1)), u * 0.2, u * 0.1); ctx.fill();
+        ctx.restore();
       }
     }
     ctx.globalAlpha = 1;
@@ -504,6 +568,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
 
   private hazards(ctx: Ctx, s: GameState, alpha: number): void {
     const u = this.unit;
+    const still = this.reducedMotion;
     for (const h of s.hazards) {
       if (!h.on) continue;
       const x = lerp(h.px, h.x, alpha) * u;
@@ -516,7 +581,10 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       }
       // (drawn a little larger than what bumps: a near miss is a miss)
       this.pHaz = h.kind; this.pR = h.r * u * 1.15;
-      this.stamp(ctx, h.kind, x, y, h.r * u * (h.kind === 'bolt' ? 2.2 : 2), this.paintHazard, 1, 1, h.kind === 'snow' || h.kind === 'flake' ? (this.reducedMotion ? 0 : h.t * 0.04) : 0);
+      // it grows out of nothing in a sixth of a second; a star that hangs twinkles until it falls
+      const hangs = h.kind === 'star' && h.t < FUSE.star;
+      const k = still ? 1 : h.t < 10 ? 0.3 + h.t * 0.07 : hangs ? 1 + 0.14 * Math.sin(h.t * 0.3) : h.kind === 'puff' ? 1 + 0.12 * Math.sin(h.t * 0.6) : 1;
+      this.stamp(ctx, h.kind, x, y, h.r * u * (h.kind === 'bolt' || h.kind === 'icicle' ? 2.3 : 2), this.paintHazard, k, k, h.kind === 'snow' || h.kind === 'flake' ? (still ? 0 : h.t * 0.04) : 0);
     }
   }
 
@@ -530,8 +598,13 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     const since = Math.max(0, (now - this.endAt) / 1000);
     const lost = s.status === 'lost';
     if (s.status === 'won') y -= since * since * u * 9;
-    else if (lost) { y += Math.min(since, 4) * u * 0.9; if (!still) x += Math.sin(since * 2.2) * u * 0.3; }
-    if (lost) this.stamp(ctx, 'chute', x, y - u * 0.3, u * 1.4, this.paintChute);
+    else if (lost) {
+      // down the screen on its parachute, swinging a little
+      const down = Math.min(since, 4) * u * 0.9;
+      const swing = still ? 0 : Math.sin(since * 2.2) * u * 0.3;
+      if (this.turned) { x += down; y -= swing; } else { y += down; x += swing; }
+    }
+    if (lost) this.stamp(ctx, 'chute', x - (this.turned ? u * 0.3 : 0), y - (this.turned ? 0 : u * 0.3), u * 1.4, this.paintChute);
     else {
       // the engine's flame
       const k = still ? 1 : 0.85 + 0.25 * Math.sin(now / 45);
@@ -541,8 +614,9 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     }
     // just bumped: it shows through for a moment (a steady see-through when motion is reduced, never a flicker)
     if (r.safe > 0 && !lost) ctx.globalAlpha = still ? 0.55 : 0.5 + 0.3 * Math.sin(now / 70);
-    const lean = lost ? 0 : clamp((r.x - r.px) * 1.6, -0.22, 0.22);
-    this.stamp(ctx, this.rocketKey, x, y, u * 1.0, this.paintRocket, 1, 1, lean);
+    const lean = lost ? this.tilt : clamp((r.x - r.px) * 1.6, -0.22, 0.22);
+    this.pHome = lost;
+    this.stamp(ctx, lost ? this.homeKey : this.rocketKey, x, y, u * 1.0, this.paintRocket, 1, 1, lean);
     ctx.globalAlpha = 1;
     if (r.bubbles > 1 && s.status === 'playing') {
       // the shield bubble round it (the last one is the hull itself: no ring)

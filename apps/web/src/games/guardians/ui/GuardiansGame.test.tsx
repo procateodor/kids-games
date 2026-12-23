@@ -30,12 +30,12 @@ describe('GuardiansGame', () => {
     const onExit = vi.fn();
     render(<GuardiansGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
     expect(screen.getByRole('dialog', { name: 'Primul zbor' })).toBeInTheDocument();
-    expect(screen.getByText('Înveselește norii din 4 valuri.')).toBeInTheDocument();
+    expect(screen.getByText('Înveselește norii din 5 valuri.')).toBeInTheDocument();
     expect(screen.getByText('Pierde cel mult un balon-scut')).toBeInTheDocument();
     expect(screen.getByText(/^Fă \d+ de puncte$/)).toBeInTheDocument();
     expect(screen.getByText('Scânteia')).toBeInTheDocument();
     expect(screen.getByText('Bosumflatul')).toBeInTheDocument();
-    expect(board()).toBe('Cerul jocului. Valul 1 din 4, au rămas 0 nori. 3 baloane-scut. Raza: Raze de soare, puterea 1. 2 sclipiri. 0 puncte.');
+    expect(board()).toBe('Cerul jocului. Valul 1 din 5, au rămas 0 nori. 3 baloane-scut. Raza: Raze de soare, puterea 1. 2 sclipiri. 0 puncte.');
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toHaveFocus();
     fireEvent.click(start);
@@ -47,7 +47,7 @@ describe('GuardiansGame', () => {
     wait(250);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByRole('dialog', { name: 'Pauză' })).toBeInTheDocument();
-    expect(board()).toMatch(/^Pauză\. Cerul jocului\. Valul 1 din 4/);
+    expect(board()).toMatch(/^Pauză\. Cerul jocului\. Valul 1 din 5/);
     expect(board()).toContain(' 1 sclipire.');
     expect(screen.getByRole('button', { name: 'Continuă' })).toHaveFocus();
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -148,14 +148,10 @@ describe('a phone held on its side', () => {
     window.matchMedia = ((query: string) => ({ matches: sideways && /landscape/.test(query), media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   };
 
-  test('the start panel says once that the sky is bigger upright; held upright it says nothing', () => {
+  test('the start panel no longer asks for the phone to be held upright: the sky lies on its side there', () => {
     turn(true);
-    const first = render(<GuardiansGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
-    expect(screen.getByText('Cu telefonul ținut drept, cerul este mai mare.')).toBeInTheDocument();
-    first.unmount();
-    turn(false);
-    render(<GuardiansGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
-    expect(screen.queryByText('With the phone held upright, the sky is bigger.')).not.toBeInTheDocument();
+    render(<GuardiansGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.queryByText(/telefonul ținut drept/)).not.toBeInTheDocument();
   });
 
   test('the beam’s power and the flashes stand beside the field, once each, while the stage is played', () => {
@@ -255,7 +251,7 @@ describe('Sky Guardians for the registry', () => {
   test('lists 96 stages in twelve skies, each with its goal in both languages, an endless sky and the camp', () => {
     expect(GUARDIANS_LEVELS).toHaveLength(GUARDIANS_LEVEL_COUNT);
     expect(GUARDIANS_LAYOUT.map((u) => u.levels.length)).toEqual(Array.from({ length: 12 }, () => 8));
-    expect(GUARDIANS_LEVELS[0]!.goal).toEqual({ ro: 'Înveselește norii din 4 valuri.', en: 'Cheer up the clouds of 4 waves.' });
+    expect(GUARDIANS_LEVELS[0]!.goal).toEqual({ ro: 'Înveselește norii din 5 valuri.', en: 'Cheer up the clouds of 5 waves.' });
     expect(GUARDIANS_LEVELS.filter((l) => l.boss).map((l) => l.id)).toEqual(Array.from({ length: 12 }, (_, i) => `u${i + 1}-8`));
     expect(GUARDIANS_LEVELS[7]!.goal.en).toContain('tickle while it laughs');
     expect(guardiansModule.units).toHaveLength(12);

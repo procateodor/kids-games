@@ -19,7 +19,7 @@ export type CloudKind =
   | 'mirror' | 'aimer' | 'frosty' | 'windy' | 'wisp' | 'zapper' | 'gloomer' | 'rumbler' | 'streaker' | 'orbiter' | 'boss';
 
 /** What the clouds drop: it bumps the rocket and costs a shield bubble. */
-export type HazardKind = 'hail' | 'snow' | 'bolt' | 'meteor' | 'flake' | 'pebble';
+export type HazardKind = 'hail' | 'snow' | 'bolt' | 'meteor' | 'flake' | 'pebble' | 'puff' | 'icicle' | 'star';
 /** A gift: a beam's colour (the same raises its power, another changes the beam), or a help. */
 export type GiftKind = BeamKind | 'shield' | 'magnet' | 'slow' | 'double';
 /** What a wave says a cloud carries: `beam` is settled when it falls (mostly the beam in use), `change` is always another beam. */
@@ -215,8 +215,9 @@ export interface BossState {
   move: number;
   t: number;
   weak: number;
-  /** A number the move keeps (a gap's lane, an angle). */
+  /** A number the move keeps (a gap's lane, an angle), and where it wants to hover meanwhile (NaN: it drifts from side to side). */
   n: number;
+  goal: number;
 }
 
 export interface GameState {

@@ -33,17 +33,17 @@ interface Row { title: Text; tip: Text; waves: WaveSpec[]; pace?: number }
 /** The first sky, written out: move, the beam fires itself, gifts and power, a marching formation, hail, the sun flash, another beam, the boss. */
 const FIRST: Row[] = [
   { title: { ro: 'Primul zbor', en: 'First Flight' },
-    tip: { ro: 'Racheta merge după degetul tău sau după mouse. Du-o sub norișori: când râd, se fac albi și pleacă.', en: 'The rocket follows your finger or the mouse. Bring it under the little clouds: when they giggle they turn white and float away.' },
-    waves: [formWave('rows', 'still', P(3)), formWave('rows', 'still', P(5)), formWave('vee', 'still', P(5)), formWave('rows', 'still', P(7))] },
+    tip: { ro: 'Racheta merge după degetul tău sau după mouse. Du-o în dreptul norișorilor: când râd, se fac albi și pleacă.', en: 'The rocket follows your finger or the mouse. Line it up with the little clouds: when they giggle they turn white and float away.' },
+    waves: [formWave('rows', 'still', P(3)), formWave('rows', 'still', P(5)), formWave('vee', 'still', P(5)), formWave('rows', 'still', P(7)), formWave('arc', 'still', P(9))] },
   { title: { ro: 'Razele pornesc singure', en: 'The Beams Fire Themselves' },
-    tip: { ro: 'Nu apeși nimic ca să tragi: razele de soare pornesc singure. Tu doar ții racheta sub nori.', en: 'You press nothing to fire: the sunbeams go by themselves. You only keep the rocket under the clouds.' },
+    tip: { ro: 'Nu apeși nimic ca să tragi: razele de soare pornesc singure. Tu doar ții racheta în dreptul norilor.', en: 'You press nothing to fire: the sunbeams go by themselves. You only keep the rocket in line with the clouds.' },
     waves: [formWave('rows', 'sway', P(5)), formWave('vee', 'sway', P(7), { entry: 1 }), formWave('arc', 'still', P(7), { entry: 2 }), formWave('rows', 'sway', P(9), { entry: 3 }), formWave('vee', 'sway', P(9))] },
   { title: { ro: 'Cadourile', en: 'The Gifts' },
     tip: { ro: 'Unii nori lasă să cadă un cadou. Culoarea razei tale îi crește puterea: mai multe raze, mai repede.', en: 'Some clouds let a gift fall. Your own beam’s colour raises its power: more beams, faster.' },
     waves: [formWave('rows', 'still', P(6), { gifts: ['beam'] }), formWave('arc', 'sway', P(8), { gifts: ['beam'], entry: 1 }), formWave('vee', 'still', P(9), { gifts: ['beam', 'magnet'], entry: 2 }),
       twistWave('bonus', 8), formWave('rows', 'sway', P(12), { gifts: ['beam'], entry: 3 })] },
   { title: { ro: 'Marșul norilor', en: 'The Cloud March' },
-    tip: { ro: 'Norii mărșăluiesc și coboară câte o treaptă. Uneori unul coboară în picaj, pe drumul cu puncte: dă-te la o parte.', en: 'The clouds march and come down a step at a time. Now and then one swoops along the dotted path: move aside.' },
+    tip: { ro: 'Norii mărșăluiesc și se apropie câte o treaptă. Uneori unul vine în picaj, pe drumul cu puncte: dă-te la o parte.', en: 'The clouds march and come a step nearer at a time. Now and then one swoops along the dotted path: move aside.' },
     waves: [formWave('rows', 'march', P(8), { gifts: ['beam'] }), formWave('rows', 'march', P(10), { dive: 300, entry: 1 }), formWave('arc', 'march', P(10), { dive: 260, gifts: ['beam'], entry: 2 }),
       formWave('rows', 'march', P(12), { dive: 240, gifts: ['shield'], entry: 3 }), formWave('vee', 'sway', P(11), { dive: 240, gifts: ['beam'] })] },
   { title: CLOUD_NAMES.hailer, tip: CLOUD_TIPS.hailer,
@@ -52,6 +52,7 @@ const FIRST: Row[] = [
   { title: { ro: 'Sclipirea soarelui', en: 'The Sun Flash' },
     tip: { ro: 'Când e prea aglomerat, apasă soarele (sau Spațiu): tot ce cade dispare și toți norii sunt gâdilați puțin. Stropii de ploaie îți aduc încă o sclipire.', en: 'When it gets crowded, press the sun (or Space): everything falling vanishes and every cloud gets a little tickle. Raindrops earn you another flash.' },
     waves: [formWave('rows', 'sway', mixed('hphph'), { gifts: ['beam'] }), twistWave('bonus', 8), twistWave('meteor', 9), formWave('arc', 'sway', mixed('hphphphph'), { gifts: ['beam'], entry: 1 }),
+      formWave('vee', 'still', mixed('phphphphp'), { gifts: ['beam'], entry: 3 }),
       formWave('rows', 'march', mixed('hhpphhpphh'), { gifts: ['shield'], dive: 280, entry: 2 })] },
   { title: { ro: 'Altă rază', en: 'Another Beam' },
     tip: { ro: 'Un cadou de altă culoare îți schimbă raza: evantaiul de scântei acoperă mai mult cer. Puterea rămâne aceeași.', en: 'A gift of another colour changes your beam: the fan of sparks covers more sky. Its power stays the same.' },
@@ -84,6 +85,9 @@ const TIPS: ReadonlyArray<Text | null> = [
   null,
 ];
 
+/** How many clouds more than usual come in a stage's last wave (the last two skies' waves are full as they are). */
+const FINALE = 6;
+
 /** A stage of a later sky (`unit` from 2, `index` from 1), from its tables and its own seed. */
 function generated(unit: number, index: number): Row {
   const sky = unit - 1;
@@ -98,7 +102,7 @@ function generated(unit: number, index: number): Row {
     waves.push(skyWave(h, sky, g, [a]), skyWave(h, sky, g, [b], { gifts: ['beam', 'shield'] }), skyWave(h, sky, g, [a, b]), bossWave(sky));
     return { title: BOSS_NAMES[sky]!, tip: bossTip(sky), waves };
   }
-  const count = Math.min(8, 5 + Math.floor(g / 30) + (index === 7 ? 1 : 0));
+  const count = 6 + (g >= 72 ? 1 : 0) + (index === 7 && g >= 30 && g < 80 ? 1 : 0);
   for (let i = 0; i < count; i++) {
     const mid = i === Math.floor(count / 2);
     if (index === 2 && mid) waves.push(twistWave('bonus', 10));
@@ -106,7 +110,7 @@ function generated(unit: number, index: number): Row {
     else if (index === 6 && mid) waves.push(twistWave('gap', 11));
     else if (index === 7 && i === 2) waves.push(twistWave(sky % 2 ? 'meteor' : 'gap', 10));
     else if (index === 7 && i === count - 2) waves.push(twistWave('bonus', 9));
-    else waves.push(skyWave(h, sky, g, fresh, index === 5 && i % 2 === 1 ? { wind: wind() } : index === 7 && i === 1 ? { wind: wind() } : {}));
+    else waves.push(skyWave(h, sky, g, fresh, index === 5 && i % 2 === 1 ? { wind: wind() } : index === 7 && i === 1 ? { wind: wind() } : {}, i === count - 1 && g < 80 ? FINALE : 0));
   }
   // the first wave of a stage always brings a beam's gift, so the rocket grows from the start
   if (waves[0]!.type === 'form' && !waves[0]!.gifts.includes('beam')) waves[0]!.gifts.push('beam');
@@ -125,6 +129,17 @@ const MOVE_TIPS = {
   spiral: { ro: 'învârte o spirală de pietricele', en: 'spins a spiral of pebbles' },
   gust: { ro: 'suflă racheta într-o parte', en: 'blows the rocket sideways' },
   walls: { ro: 'trimite ziduri de nori cu o poartă', en: 'sends walls of cloud with a gap' },
+  veil: { ro: 'se face ceață, apare în alt loc și lasă o perdea de fulgi cu o deschidere', en: 'turns to mist, comes back elsewhere and lets down a curtain of flakes with an opening' },
+  puffs: { ro: 'suflă pufuri care se sparg în fulgi acolo unde vezi un cerc', en: 'blows puffballs that burst into flakes where you see a ring' },
+  shelter: { ro: 'își deschide umbrela: grindina cade peste tot, numai în dreptul ei nu', en: 'opens an umbrella: it hails everywhere but in its shelter' },
+  snore: { ro: 'sforăie două șiruri de pietricele care șerpuiesc: stai între ele', en: 'snores two winding rows of pebbles: stay between them' },
+  glass: { ro: 'luminează dunga ta și pe cea din oglindă', en: 'lights your lane and its reflection' },
+  icicles: { ro: 'lasă țurțurii să cadă pe rând, dintr-o parte în alta, în afară de doi', en: 'lets its icicles go one by one from side to side, all but two' },
+  comb: { ro: 'aprinde dungile din două în două', en: 'lights every other lane, then the ones between' },
+  stars: { ro: 'agață stele care sclipesc, apoi cad toate odată', en: 'hangs stars that twinkle, then all fall together' },
+  comet: { ro: 'trece în goană ca o cometă și lasă fulgi în urmă', en: 'races across like a comet and leaves flakes behind' },
+  hoops: { ro: 'trimite inele de pietricele, deschise la mijloc: treci prin ele', en: 'sends rings of pebbles, open in the middle: fly through them' },
+  parade: { ro: 'își trimite străjerii în picaj, unul câte unul', en: 'sends its guards swooping one by one' },
 } as const;
 function bossTip(sky: number): Text {
   const moves = BOSSES[sky]!.phases[0]!;

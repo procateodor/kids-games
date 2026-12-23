@@ -3,6 +3,7 @@ import { Bug, Circle, CircleDot, Droplet, House, Magnet, Lightbulb, Rainbow, Sno
 import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { useShortScreen } from '../../kit/screen';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
@@ -25,7 +26,6 @@ import { GuardiansRenderer } from '../render/renderer';
 import { STRINGS, type GuardiansStrings } from '../strings';
 import { Art } from './Art';
 import { GuardiansSound } from './sound';
-import { LOW_AND_WIDE, SHORT, useMedia } from './useMedia';
 
 export type GuardiansGameProps = GameProps;
 
@@ -36,8 +36,11 @@ export const GAME_ID = 'paznicii';
 const FlashKey = lazy(() => import('./FlashKey').then((m) => ({ default: m.FlashKey })));
 const HangarDialog = lazy(() => import('./HangarDialog').then((m) => ({ default: m.HangarDialog })));
 
-/** The room the sun flash's key takes in the board's lower right corner (its face, its margin and a little air), in CSS pixels. */
-const KEY_ROOM = { w: 88, h: 88 } as const;
+/**
+ * The room the sun flash's key takes in the board's lower right corner (its face, its margin and a little air), in CSS
+ * pixels; `side`: the column that the key and the two pills take on a phone held on its side.
+ */
+const KEY_ROOM = { w: 88, h: 88, side: 124 } as const;
 
 /** The keys that move the rocket and flash, as the start panel shows them. */
 const KEY_CAPS = [['←', '→', '↑', '↓'], ['W', 'A', 'S', 'D'], ['Space']] as const;
@@ -66,7 +69,7 @@ const sameHud = (a: HudState, b: HudState): boolean => sameStandardHud(a, b) && 
 function readHud(s: GameState, t: GuardiansStrings, short: boolean): HudState {
   const g = goalProgress(s);
   // the beam's ring is its power out of ten; the lamp's fills with raindrops until the next sun flash. (On a phone held
-  // on its side the bar's band is too narrow for the two: they stand over the sky's free lower left corner instead, see `data-side-pills`.)
+  // on its side the bar's band is too narrow for the two: they stand at the sky's right edge instead, see `data-side-pills`.)
   // (once the stage is over the bar settles: no pills, no combo)
   const over = s.status !== 'playing';
   const powers: Array<{ id: string; left: number }> = short || over ? [] : [
@@ -90,14 +93,15 @@ function readHud(s: GameState, t: GuardiansStrings, short: boolean): HudState {
 }
 
 /** What the start panel shows of the camp: the rocket and its pilot, the clouds of this sky, and the hangar's key. */
-function Crew({ t, locale, save, paint, clouds, upright, onCamp }: { t: GuardiansStrings; locale: Locale; save: Save; paint: PaintId; upright: boolean; clouds: readonly Exclude<GameState['enemies'][number]['kind'], 'boss'>[]; onCamp(): void }) {
+function Crew({ t, locale, save, paint, clouds, onCamp }: { t: GuardiansStrings; locale: Locale; save: Save; paint: PaintId; clouds: readonly Exclude<GameState['enemies'][number]['kind'], 'boss'>[]; onCamp(): void }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
-        <Art size={56} draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal)} />
+        {/* (the smallest phones held sideways have no width for the picture and the drops: they are in the hangar) */}
+        <Art size={56} className="slim:hidden" draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal)} />
         <p className="min-w-0 flex-1 text-small font-bold text-muted-foreground">
           <span className="block">{t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></span>
-          <span className="block">{t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b> · {t.intro.drops(save.drops)}</span>
+          <span className="block">{t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b><span className="slim:hidden"> · {t.intro.drops(save.drops)}</span></span>
         </p>
         <Button type="button" variant="secondary" size="sm" onClick={onCamp}>{t.intro.camp}</Button>
       </div>
@@ -115,16 +119,15 @@ function Crew({ t, locale, save, paint, clouds, upright, onCamp }: { t: Guardian
           </ul>
         </div>
       )}
-      {/* a phone on its side: the field keeps its shape, so it is small there. Said once, here, and nowhere else */}
-      {upright && <p className="text-caption font-bold text-muted-foreground" data-upright-line>{t.intro.upright}</p>}
     </div>
   );
 }
 
 /**
  * Sky Guardians („Paznicii Cerului”, D-200): the kit's session (kit/session.ts) run on this game's engine, picture,
- * words and sounds. The rocket follows the mouse, moves along with a sliding finger (which never has to cover it),
- * or flies under the arrow keys or a gamepad's stick; the beams fire by themselves; a click, Space, the pad's A or
+ * words and sounds. On a phone held sideways the field lies on its side (render/renderer.ts) and the ways
+ * of keys, stick and finger are the screen's. The rocket follows the mouse, moves along with a sliding finger (which
+ * never has to cover it), or flies under the arrow keys or a gamepad's stick; the beams fire by themselves; a click, Space, the pad's A or
  * the see-through key in the lower corner sets off the sun flash. What the run gathers goes to the camp's save.
  */
 export function GuardiansGame(props: GuardiansGameProps) {
@@ -155,12 +158,11 @@ export function GuardiansGame(props: GuardiansGameProps) {
   const still = useStill();
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GuardiansRenderer(cv, pal), readPalette, (r) => { r.setLook(paint); r.setCrew(save.rocket, save.pilot); });
   const coarse = useCoarsePointer();
-  // the sun flash's key lies over the lower right corner on a touch screen: the field keeps clear of it
-  useEffect(() => { renderer.current?.setKeyRoom(coarse ? KEY_ROOM.w : 0, coarse ? KEY_ROOM.h : 0); }, [renderer, coarse]);
   useEffect(() => { renderer.current?.setLook(paint); renderer.current?.setCrew(save.rocket, save.pilot); }, [renderer, paint, save.rocket, save.pilot]);
 
-  const short = useMedia(SHORT);
-  const lowAndWide = useMedia(LOW_AND_WIDE);
+  const short = useShortScreen();
+  // the sun flash's key lies over the lower right corner on a touch screen: the field keeps clear of it
+  useEffect(() => { renderer.current?.setKeyRoom(coarse ? KEY_ROOM.w : 0, coarse ? KEY_ROOM.h : 0, short ? KEY_ROOM.side : coarse ? KEY_ROOM.w : 0); }, [renderer, coarse, short]);
   const describe = (s: GameState, paused: boolean): string => t.boardLabel({
     wave: Math.max(1, s.wave + 1), waves: s.cfg.waves?.length ?? 0, left: Math.max(0, s.left), bubbles: s.rocket.bubbles, power: s.rocket.power,
     beam: BEAM_NAMES[s.rocket.beam][locale], flashes: s.rocket.flashes, score: s.score, boss: s.boss ? BOSS_NAMES[s.boss.id]![locale] : '', paused,
@@ -183,7 +185,8 @@ export function GuardiansGame(props: GuardiansGameProps) {
         hy = (held('ArrowDown') || held('s') ? 1 : 0) - (held('ArrowUp') || held('w') ? 1 : 0);
       }
       if (!hx && !hy && pad) { hx = pad.x; hy = pad.y; }
-      if (hx || hy || s.input.hx || s.input.hy) hold(s, hx, hy);
+      // (the ways are the screen's: on a field that lies on its side „right” is towards the clouds)
+      if (hx || hy || s.input.hx || s.input.hy) { if (renderer.current?.turned) hold(s, hy, -hx); else hold(s, hx, hy); }
     },
     // (the simulated player is a file apart, fetched only when it is asked to play)
     bot: (s) => bot.current?.(s),
@@ -218,7 +221,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
           case 'flash': sound.flash(); io.say(t.say.flash(s.rocket.flashes), true); break;
           case 'tell': sound.tell(); break;
           case 'bored': io.shout(t.call.bored, 'info'); io.say(t.say.bored, true); break;
-          case 'wind': sound.warn(); io.shout(t.call.wind, 'danger'); io.say(t.say.wind(e.dir), true); break;
+          case 'wind': sound.warn(); io.shout(t.call.wind, 'danger'); io.say(t.say.wind(e.dir, !!renderer.current?.turned), true); break;
           case 'waveStart':
             if (e.kind === 'boss') { sound.warn(); io.shout(BOSS_NAMES[e.boss]![locale], 'danger'); io.say(t.say.boss(BOSS_NAMES[e.boss]![locale]), true); }
             else if (e.kind !== 'form') { sound.warn(); io.shout(t.call.twist[e.kind], e.kind === 'bonus' ? 'super' : 'danger'); io.say(t.say.twist[e.kind], true); }
@@ -290,7 +293,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
     if (!s || !r) return;
     const p = boardPoint(e);
     if (e.pointerType === 'mouse') {
-      if (game.armed()) steerTo(s, r.fieldX(p.x), r.fieldY(p.y));
+      if (game.armed()) steerTo(s, r.fieldX(p.x, p.y), r.fieldY(p.x, p.y));
       if (game.live()) flash(s);
       return;
     }
@@ -303,7 +306,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
     if (!s || !r || !game.armed()) return;
     const p = boardPoint(e);
     if (e.pointerType === 'mouse') {
-      if (e.target === e.currentTarget || e.target === canvas.current) steerTo(s, r.fieldX(p.x), r.fieldY(p.y));
+      if (e.target === e.currentTarget || e.target === canvas.current) steerTo(s, r.fieldX(p.x, p.y), r.fieldY(p.x, p.y));
       return;
     }
     const f = finger.current;
@@ -313,7 +316,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
     if (!f.far && Math.hypot(dx, dy) < 6) return;
     f.far = true;
     // (a little faster than the finger, so a thumb crosses the field without lifting)
-    nudge(s, (dx / r.unit) * 1.25, (dy / r.unit) * 1.25);
+    nudge(s, r.slideX(dx, dy) * 1.25, r.slideY(dx, dy) * 1.25);
     f.x = p.x;
     f.y = p.y;
   };
@@ -323,7 +326,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
     finger.current = null;
     const s = game.state();
     const r = renderer.current;
-    if (!f.far && e.timeStamp - f.from < 350 && s && r && game.armed()) steerTo(s, r.fieldX(f.x), r.fieldY(f.y) - 1.3);
+    if (!f.far && e.timeStamp - f.from < 350 && s && r && game.armed()) steerTo(s, r.fieldX(f.x, f.y), r.fieldY(f.x, f.y) - 1.3);
   };
 
   const flashNow = () => { const s = game.state(); if (s && game.live()) flash(s); };
@@ -356,9 +359,9 @@ export function GuardiansGame(props: GuardiansGameProps) {
         <Suspense fallback={null}><FlashKey label={t.flashKey} count={hud.flashes} onFlash={flashNow} /></Suspense>
       )}
       {short && phase !== 'intro' && phase !== 'over' && (
-        // a phone on its side: the beam's power and the sun flashes stand over the sky's free lower left corner (the
-        // field is a narrow column in the middle there), as the bar's band has no room for them
-        <div data-side-pills className="pointer-events-none absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] flex flex-col items-start gap-2">
+        // a phone on its side: the beam's power and the sun flashes stand at the sky's right edge, over the flash's key,
+        // where the field leaves a column free (`KEY_ROOM.side`), as the bar's band has no room for them
+        <div data-side-pills className={cn('pointer-events-none absolute right-[max(0.5rem,env(safe-area-inset-right))] flex flex-col items-end gap-2', game.coarse ? 'bottom-[calc(max(1rem,env(safe-area-inset-bottom))_+_5.25rem)]' : 'bottom-[max(1rem,env(safe-area-inset-bottom))]')}>
           <PowerChip icon={BEAM_ICON[hud.beam]} name={t.pill.power(hud.power)} left={ring(hud.power / MAX_POWER)} still={game.still} look={PILL.beam} />
           <PowerChip icon={<Lightbulb aria-hidden />} name={`×${hud.flashes}`} left={ring(hud.charge)} still={game.still} look={PILL.flash} />
         </div>
@@ -373,7 +376,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
           stars={level ? [t.starFinish, t.starBumps, t.starScore(level.par)] : undefined}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
-          extra={<Crew t={t} locale={locale} save={save} paint={paint} upright={lowAndWide} clouds={level ? level.clouds.filter((k) => k !== 'boss') as never : []} onCamp={() => { setCampSeen(true); setCamp(true); }} />}
+          extra={<Crew t={t} locale={locale} save={save} paint={paint} clouds={level ? level.clouds.filter((k) => k !== 'boss') as never : []} onCamp={() => { setCampSeen(true); setCamp(true); }} />}
           onStart={start} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}

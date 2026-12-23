@@ -626,6 +626,68 @@ describe('the big clouds', () => {
     expect(bossMove(s)).toBeNull();
   });
 
+  it('each big cloud has a trick no other has, from its first phase on; only the emperor borrows some for the finale', () => {
+    const flat = BOSSES.map((b) => b.phases.flat());
+    flat.forEach((moves, id) => {
+      const own = moves.filter((m) => flat.every((o, i) => i === id || i === 11 || !o.includes(m)));
+      expect(own.length, `boss ${id}`).toBeGreaterThanOrEqual(1);
+      expect(own.some((m) => BOSSES[id]!.phases[0]!.includes(m)), `boss ${id}`).toBe(true);
+      // and its own trick is in every phase's list but at most one
+      expect(BOSSES[id]!.phases.filter((p) => p.some((m) => own.includes(m))).length, `boss ${id}`).toBeGreaterThanOrEqual(BOSSES[id]!.phases.length - 1);
+    });
+    expect(new Set(flat.map((m) => [...new Set(m)].sort().join())).size).toBe(12);
+  });
+
+  it.each(BOSSES.map((_, i) => i))('boss %i sends nothing without a sign: a mark or a pose first, and room to move out of the way', (id) => {
+    const s = game([bossWave(id)], { sky: id, pace: 1.2, loadout: { ...BASE_LOADOUT, bubbles: 9999, power: 4, strength: 1.3, flashes: 0, need: 999 } });
+    const was = s.hazards.map(() => false);
+    let quiet = 0;
+    let first = Infinity;
+    for (let i = 0; i < 60 * 100 && s.status === 'playing'; i++) {
+      // (the rocket flies as high as it may, where there is the least room)
+      steerTo(s, 5 + 4 * Math.sin(i / 90), ROCKET.top);
+      tick(s);
+      if (s.marks.some((m) => m.on) || s.enemies.some((e) => e.on && (e.st === 'tell' || e.st === 'dive'))) quiet = 0; else quiet++;
+      s.hazards.forEach((h, k) => {
+        if (h.on && !was[k]) {
+          const d = Math.hypot(h.x - s.rocket.x, h.y - s.rocket.y);
+          expect(d, `boss ${id}: a ${h.kind} at ${d.toFixed(1)}`).toBeGreaterThan(1.9);
+          if (first === Infinity) { first = i; if (h.kind !== 'star') expect(quiet, `boss ${id}: a ${h.kind}`).toBeLessThan(60); }
+        }
+        was[k] = h.on;
+      });
+    }
+    expect(first).toBeLessThan(Infinity);
+  });
+
+  it('Lady Mist cannot be tickled as mist and always comes back whole', () => {
+    const s = game([bossWave(1)], { loadout: { ...BASE_LOADOUT, bubbles: 99 } });
+    run(s, 1500, (g) => !!g.boss && g.enemies[g.boss.at]!.hid);
+    const e = s.enemies[s.boss!.at]!;
+    const x = e.x;
+    expect(e.hid).toBe(true);
+    // a sun flash turns her to her next phase in the middle of it: she is whole again at once
+    e.hp = e.hp0 * 0.51;
+    flash(s);
+    s.rocket.flashes = 1;
+    run(s, 2);
+    expect(s.boss!.phase).toBe(1);
+    expect(e.hid).toBe(false);
+    run(s, 900, (g) => g.enemies[g.boss!.at]!.hid);
+    run(s, 80);
+    expect(e.hid).toBe(false);
+    expect(Math.abs(e.x - x)).toBeGreaterThan(0.5);
+  });
+
+  it('the ringed one\'s pebble rings are open in the middle: a rocket that stays under them is not touched', () => {
+    const s = game([bossWave(10)], { loadout: { ...BASE_LOADOUT, bubbles: 99, strength: 0.01 } });
+    const ev = run(s, 900, (g) => !!g.boss && g.boss.move === 1);
+    expect(ev.some((e) => e.type === 'haz' && e.kind === 'pebble')).toBe(true);
+    expect(s.bumps).toBe(0);
+    // a raindrop came down in the middle of each
+    expect(s.drops).toBeGreaterThanOrEqual(1);
+  });
+
   it('a big cloud feels less while it is not laughing', () => {
     const s = game([bossWave(0)]);
     run(s, 400, (g) => !!g.boss && g.enemies[g.boss.at]!.st === 'form');

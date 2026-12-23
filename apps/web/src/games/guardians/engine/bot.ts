@@ -1,7 +1,7 @@
 import { HAZARDS } from './data';
 import { FIELD, MAX_FLASHES, ROCKET, TIME, flash, steerTo } from './game';
 import type { GameState } from './types';
-import { fallK, paceNow, ticklish } from './world';
+import { FUSE, LANE_KIND, fallK, paceNow, ticklish } from './world';
 
 /**
  * A player for the tests and the dev tools' autopilot. It sees what a child sees: the clouds, what is falling and
@@ -84,6 +84,12 @@ export function makeBot(options: Partial<BotOptions> = {}): (s: GameState) => vo
     for (const h of s.hazards) {
       if (!h.on || h.y > r.y + 2.5 || (h.vy > 0 && h.y < r.y - 12)) continue;
       if (Math.abs(h.x - r.x) < 2.2 && h.y > r.y - 4 && h.y < r.y + 0.5) close++;
+      if (h.kind === 'star' && h.t < FUSE.star) {
+        // a star that still hangs: it falls from its moment on
+        const from = (FUSE.star - h.t) / (60 * k);
+        mover(h.x, h.y - h.vy * k * from, 0, h.vy * k, h.r + ROCKET.r + margin, from);
+        continue;
+      }
       const loose = h.kind === 'snow' ? 0.4 : h.kind === 'bolt' ? 0.55 : 0;
       mover(h.x, h.y, h.kind === 'bolt' ? 0 : h.vx * k, h.vy * k, h.r + ROCKET.r + margin + loose, 0);
     }
@@ -91,9 +97,10 @@ export function makeBot(options: Partial<BotOptions> = {}): (s: GameState) => vo
     for (const m of s.marks) {
       if (!m.on || m.kind !== 'lane' || !m.dir) continue;
       // what will come down a lit lane, from the moment it is let go
-      const v = HAZARDS[m.dir === 1 ? 'hail' : m.dir === 2 ? 'meteor' : 'bolt'].v * fall;
+      const def = HAZARDS[LANE_KIND[m.dir]!];
+      const v = def.v * fall;
       const from = (m.dur - m.t) / (60 * k);
-      mover(m.x, (m.dir === 3 ? m.y + 0.5 : -0.4) - v * from, 0, v, HAZARDS[m.dir === 1 ? 'hail' : m.dir === 2 ? 'meteor' : 'bolt'].r + ROCKET.r + margin + (m.dir === 3 ? 0.55 : 0.05), from);
+      mover(m.x, (m.dir === 3 ? m.y + 0.5 : -0.4) - v * from, 0, v, def.r + ROCKET.r + margin + (m.dir === 3 ? 0.55 : 0.05), from);
     }
     const diveLen = TIME.dive / (0.8 + 0.25 * paceNow(s));
     for (const e of s.enemies) {

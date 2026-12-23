@@ -187,10 +187,10 @@ export function stageNumbers(g: number): { hp: number; pace: number; count: numb
 }
 
 /**
- * A wave from a sky's tables: `fresh` are the kinds the stage is about (they come most), the rest of the sky's kinds
+ * A wave from a sky's tables (`plus` clouds more than the stage's usual: its last wave is its largest): `fresh` are the kinds the stage is about (they come most), the rest of the sky's kinds
  * fill in. `g` is the stage's number along the path.
  */
-export function skyWave(h: HasRng, sky: number, g: number, fresh: readonly CloudKind[], more: Partial<WaveSpec> = {}): WaveSpec {
+export function skyWave(h: HasRng, sky: number, g: number, fresh: readonly CloudKind[], more: Partial<WaveSpec> = {}, plus = 0): WaveSpec {
   const def = SKIES[sky]!;
   const num = stageNumbers(g);
   const weights: Array<readonly [CloudKind, number]> = [];
@@ -201,7 +201,7 @@ export function skyWave(h: HasRng, sky: number, g: number, fresh: readonly Cloud
   else weights.push(weights.splice(weights.findIndex((w) => w[0] === 'pouter'), 1)[0]!);
   const shape = def.shapes[randInt(h, def.shapes.length)]!;
   const motion = def.motions[randInt(h, def.motions.length)]!;
-  const n = Math.max(4, Math.min(20, num.count + randInt(h, 5) - 2));
+  const n = Math.max(4, Math.min(20, num.count + plus + randInt(h, 5) - 2));
   const kinds = mixKinds(h, n, weights.filter((w) => w[0] !== 'streaker'));
   // a streaker does not keep a place: it crosses, so it rides along as an extra
   if (fresh.includes('streaker') || (def.clouds.includes('streaker') && rand(h) < 0.5)) kinds.push('streaker');

@@ -115,7 +115,7 @@ export const CLOUD_LOOK: Record<Exclude<CloudKind, 'boss'>, CloudLook> = {
 };
 
 /** What a kind carries or wears, over its body and under its face (`back`) or over both. */
-export type Wear = (ctx: Ctx, kind: CloudKind, r: number, pal: Palette, t: Tone, mood: Mood, back: boolean) => void;
+export type Wear = (ctx: Ctx, kind: CloudKind, r: number, pal: Palette, t: Tone, mood: Mood, back: boolean, turn: number) => void;
 
 /**
  * What the clouds of the later skies wear (backdropFar.ts, a file apart: the first sky never shows them), once it has
@@ -125,7 +125,7 @@ let farWear: Wear | null = null;
 export let artVersion = 0;
 export function registerWear(wear: Wear): void { farWear = wear; artVersion++; }
 
-function wear(ctx: Ctx, kind: CloudKind, r: number, pal: Palette, t: Tone, mood: Mood, back: boolean): void {
+function wear(ctx: Ctx, kind: CloudKind, r: number, pal: Palette, t: Tone, mood: Mood, back: boolean, turn: number): void {
   const lip = r * 0.1;
   switch (kind) {
     case 'hailer':
@@ -140,31 +140,39 @@ function wear(ctx: Ctx, kind: CloudKind, r: number, pal: Palette, t: Tone, mood:
       }
       break;
     default:
-      farWear?.(ctx, kind, r, pal, t, mood, back);
+      farWear?.(ctx, kind, r, pal, t, mood, back, turn);
   }
 }
 
-/** A cloud about (0, 0), `r` its radius in pixels. A happy cloud is white whatever its kind. */
-export function drawCloud(ctx: Ctx, kind: Exclude<CloudKind, 'boss'>, r: number, mood: Mood, pal: Palette): void {
+/**
+ * A cloud about (0, 0), `r` its radius in pixels. A happy cloud is white whatever its kind. `turn`: where the rocket is
+ * seen from it (0: under it; a quarter: to its left, where the field lies on its side): what it holds towards the
+ * rocket, and the lines it leaves behind, turn with it, and its face does not.
+ */
+export function drawCloud(ctx: Ctx, kind: Exclude<CloudKind, 'boss'>, r: number, mood: Mood, pal: Palette, turn = 0): void {
   const look = CLOUD_LOOK[kind];
   const t = mood === 1 ? pal.happy : pal.sulk[look.tint];
   const lobes = BODY[look.body];
   const k = kind === 'grump' ? 0.92 : kind === 'streaker' ? 0.9 : 1;
-  wear(ctx, kind, r, pal, t, mood, true);
+  wear(ctx, kind, r, pal, t, mood, true, turn);
   blob(ctx, lobes, r * k, r * 0.11, t.edge);
   blob(ctx, lobes, r * k, 0, t.face);
   // a soft light on its top lobe
   dot(ctx, -r * 0.16, -r * 0.42 * k, r * 0.2, t.light);
   face(ctx, pal, mood, (look.faceY ?? 0) * r, r * (kind === 'mini' ? 0.24 : 0.25), r * (kind === 'mini' ? 0.34 : 0.3), look.brow ?? 1);
-  wear(ctx, kind, r, pal, t, mood, false);
+  wear(ctx, kind, r, pal, t, mood, false, turn);
 }
 
 /* ---------------- the rockets ---------------- */
 
 const PILOT_FRIEND: Record<PilotId, FriendId> = { sori: 'sori', nori: 'nori', tup: 'tup', oac: 'oac' };
 
-/** A rocket about (0, 0), nose up, `u` pixels to a field unit (it is about 1.3 units tall), with its pilot at the window. */
-export function drawRocket(ctx: Ctx, id: RocketId, paint: Palette['paint'][keyof Palette['paint']], pilot: PilotId, u: number, pal: Palette): void {
+/**
+ * A rocket about (0, 0), nose up, `u` pixels to a field unit (it is about 1.3 units tall), with its pilot at the window.
+ * `tilt` turns the pilot about the window's middle: on a field that lies on its side the rocket flies to the right and
+ * its pilot still sits upright.
+ */
+export function drawRocket(ctx: Ctx, id: RocketId, paint: Palette['paint'][keyof Palette['paint']], pilot: PilotId, u: number, pal: Palette, tilt = 0): void {
   const { body, trim } = paint;
   const lip = u * 0.05;
   // each rocket's own proportions: half-width, top, bottom, the window's radius and height, the wings' reach
@@ -212,7 +220,9 @@ export function drawRocket(ctx: Ctx, id: RocketId, paint: Palette['paint'][keyof
   dot(ctx, 0, wy, wr, pal.glass);
   ctx.save();
   ctx.beginPath(); ctx.arc(0, wy, wr, 0, TAU); ctx.clip();
-  drawFriend(ctx, PILOT_FRIEND[pilot], 0, wy + wr * 0.12, wr * 0.86);
+  ctx.translate(0, wy);
+  if (tilt) ctx.rotate(tilt);
+  drawFriend(ctx, PILOT_FRIEND[pilot], 0, wr * 0.12, wr * 0.86);
   ctx.restore();
   // the engine's bell
   ctx.fillStyle = pal.sulk.storm.face; ctx.beginPath(); ctx.roundRect(-w * 0.6, bot + w * 0.1, w * 1.2, u * 0.1, u * 0.03); ctx.fill();
@@ -264,6 +274,22 @@ export function drawHazard(ctx: Ctx, kind: HazardKind, r: number, pal: Palette):
       ctx.fillStyle = pal.rim; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.08 + rim * 0.6, r * 0.9 + rim * 0.6, 0.4, 0, TAU); ctx.fill();
       ctx.fillStyle = t.face; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.08, r * 0.9, 0.4, 0, TAU); ctx.fill();
       dot(ctx, -r * 0.3, -r * 0.24, r * 0.26, t.light);
+      break;
+    case 'puff':
+      // a round puffball, plainly about to burst
+      blob(ctx, BODY.round, r * 0.92 + rim * 0.5, 0, pal.rim);
+      blob(ctx, BODY.round, r * 0.92, 0, t.face);
+      dot(ctx, -r * 0.28, -r * 0.3, r * 0.24, pal.white);
+      break;
+    case 'icicle':
+      poly(ctx, pal.rim, -r * 0.95 - rim * 0.5, -r * 1.5 - rim * 0.5, r * 0.95 + rim * 0.5, -r * 1.5 - rim * 0.5, 0, r * 1.7 + rim);
+      poly(ctx, t.face, -r * 0.85, -r * 1.4, r * 0.85, -r * 1.4, 0, r * 1.5);
+      poly(ctx, pal.white, -r * 0.5, -r * 1.2, -r * 0.1, -r * 1.2, -r * 0.1, r * 0.5);
+      break;
+    case 'star':
+      ctx.fillStyle = pal.rim; ctx.beginPath(); starPath(ctx, 0, 0, r * 1.4 + rim); ctx.fill();
+      star(ctx, 0, 0, r * 1.36, t.face);
+      dot(ctx, 0, 0, r * 0.34, pal.white);
       break;
     default:
       dot(ctx, 0, 0, r + rim * 0.7, pal.rim);

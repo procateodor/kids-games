@@ -77,9 +77,9 @@ export function readPalette(el: Element): Palette {
       // the comet's tail
       sky(mixRGB(night, hue.blue[700], 0.16), mixRGB(night, hue.blue[700], 0.36), hue.blue[300], paleBlue, WHITE, hue.blue[300], true),
       // the ring planet
-      sky(mixRGB(night, hue.purple[700], 0.4), mixRGB(night, hue.purple[700], 0.6), mixRGB(hue.orange[500], WHITE, 0.3), hue.gold[500], WHITE, hue.pink[500], true),
+      sky(mixRGB(night, hue.purple[700], 0.4), mixRGB(night, hue.purple[700], 0.6), mixRGB(mixRGB(hue.orange[500], WHITE, 0.2), night, 0.42), mixRGB(hue.gold[500], night, 0.45), WHITE, hue.pink[500], true),
       // the sun's palace
-      sky(mixRGB(hue.gold[500], WHITE, 0.5), mixRGB(hue.orange[500], WHITE, 0.52), mixRGB(hue.gold[500], WHITE, 0.15), hue.gold[600], WHITE, WHITE),
+      sky(mixRGB(hue.gold[500], WHITE, 0.5), mixRGB(hue.orange[500], WHITE, 0.52), mixRGB(hue.gold[500], WHITE, 0.42), mixRGB(hue.gold[600], WHITE, 0.3), WHITE, WHITE),
     ],
     sulk: {
       grey: tone(grey, dark),
@@ -108,6 +108,9 @@ export function readPalette(el: Element): Palette {
       meteor: tone(hue.orange[500], dark, 0.3),
       flake: tone(mixRGB(hue.blue[300], WHITE, 0.6), dark, 0.34),
       pebble: tone(mixRGB(hue.orange[700], grey, 0.5), dark, 0.3),
+      puff: tone(mixRGB(hue.pink[500], WHITE, 0.55), dark, 0.3),
+      icicle: tone(mixRGB(hue.blue[300], WHITE, 0.45), dark, 0.34),
+      star: tone(yellow, dark, 0.34),
     },
     rim: rgb(mixRGB(night, ink, 0.25)),
     drop: tone(hue.blue[500], dark),

@@ -33,8 +33,8 @@ export const disc = (ctx: Ctx, x: number, y: number, r: number): void => { ctx.b
 export function hill(ctx: Ctx, x: number, y: number, rx: number, ry: number): void { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, Math.PI, TAU); ctx.fill(); }
 export function peak(ctx: Ctx, x: number, base: number, w: number, h: number): void { ctx.beginPath(); ctx.moveTo(x - w, base); ctx.lineTo(x, base - h); ctx.lineTo(x + w, base); ctx.closePath(); ctx.fill(); }
 
-/** Small things drifting down: cloudlets by day, stars by night. `speed` in units a second. */
-function drift(ctx: Ctx, sk: SkyTones, box: Box, u: number, time: number, layer: number, sway: number): void {
+/** Small things drifting past: cloudlets by day, stars by night. `speed` in units a second; `across`: to the left, not down (the rocket flies to the right). */
+function drift(ctx: Ctx, sk: SkyTones, box: Box, u: number, time: number, layer: number, sway: number, across: boolean): void {
   const w = box.r - box.l;
   const h = box.b - box.t;
   const n = sk.night ? (layer ? 16 : 26) : layer ? 5 : 7;
@@ -43,8 +43,10 @@ function drift(ctx: Ctx, sk: SkyTones, box: Box, u: number, time: number, layer:
   ctx.fillStyle = sk.drift;
   for (let i = 0; i < n; i++) {
     const k = i * 13 + layer * 101;
-    const x = box.l + noise(k + 1) * w + sway * (layer ? 0.5 : 0.2) * u;
-    const y = box.t + ((noise(k + 2) * (h + size * 2) + time * speed * (0.7 + 0.6 * noise(k + 3))) % (h + size * 2)) - size;
+    const gone = time * speed * (0.7 + 0.6 * noise(k + 3));
+    const x = across ? box.r + size - ((noise(k + 2) * (w + size * 2) + gone) % (w + size * 2)) : box.l + noise(k + 1) * w + sway * (layer ? 0.5 : 0.2) * u;
+    // (across, the cloudlets keep to the sky, over the ground)
+    const y = across ? box.t + noise(k + 1) * h * (sk.night ? 0.96 : 0.7) : box.t + ((noise(k + 2) * (h + size * 2) + gone) % (h + size * 2)) - size;
     if (sk.night) {
       ctx.globalAlpha = 0.35 + 0.55 * noise(k + 4);
       const r = size * (0.035 + 0.05 * noise(k + 5));
@@ -68,7 +70,7 @@ export function hills(ctx: Ctx, sc: Scene): void {
 
 const SCENE = {} as Scene;
 
-export function drawBackdrop(ctx: Ctx, sky: number, pal: Palette, box: Box, u: number, time: number, sway: number): void {
+export function drawBackdrop(ctx: Ctx, sky: number, pal: Palette, box: Box, u: number, time: number, sway: number, across = false): void {
   const sk = pal.skies[sky % pal.skies.length]!;
   const w = box.r - box.l;
   const h = box.b - box.t;
@@ -89,12 +91,12 @@ export function drawBackdrop(ctx: Ctx, sky: number, pal: Palette, box: Box, u: n
 
   const own = sc.sky !== 0 ? farSkies : null;
   own?.feature(ctx, sc);
-  drift(ctx, sk, box, u, time, 0, sway);
+  drift(ctx, sk, box, u, time, 0, sway, across);
   if (own) own.horizon(ctx, sc);
   else {
     hills(ctx, sc);
     // the meadow's flowers
     if (sc.sky === 0) { ctx.fillStyle = sk.glow; for (let i = 0; i < 9; i++) disc(ctx, near + (noise(i + 9) - 0.5) * w * 0.8, b - u * (0.2 + noise(i + 20) * 0.6), u * 0.09); }
   }
-  drift(ctx, sk, box, u, time, 1, sway);
+  drift(ctx, sk, box, u, time, 1, sway, across);
 }

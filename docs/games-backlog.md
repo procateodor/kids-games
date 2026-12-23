@@ -336,10 +336,9 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   so in one line when the phone is held sideways.
 - **QA**: 155 tests (engine lines 99.8% covered); a simulated campaign checks the economy from stage 1 to 96; real
   mouse, keys and touch driven by the builder's scripts; late big clouds won at three sizes with a seeded save.
-- **Known issues**: stages are short for a strong player (45–150 s for the bot). The 12 big clouds share 8 move
-  patterns. Hangar pictures are small canvases with their names in text beside them. On a short window that is
-  nearly square (about 600×500) the second chip in the bar can still be cut. Not tried on real devices or with a real
-  controller; sound not listened to.
+- **Known issues**: on the smallest phones held sideways (568×320) the rocket is about 24 px high, and long names of big
+  clouds are cut in the bar there. The balance is measured by simulated players only. Not tried on real devices or with
+  a real controller; sound not listened to.
 
 ## Turnirul (The Tournament) — D-199
 

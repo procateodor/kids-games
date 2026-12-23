@@ -5,7 +5,7 @@ import { CLOUDS, HAZARDS, beamShot, tickleRate } from './data';
 import type { BeamKind, Enemy, GameConfig, GameEvent, GameState, GiftKind, GiftSpec, HazardKind, WaveSpec } from './types';
 import { endlessSky, endlessWave, slotAt } from './waves';
 import {
-  DT, FIELD, MAX, MAX_FLASHES, MAX_POWER, ROCKET, STEP_MS, TAU, TIME, addMark, addWall, clamp, easeInOut, events, fallK, newEnemy, newHazard,
+  DT, FIELD, FUSE, LANE_KIND, MAX, MAX_FLASHES, MAX_POWER, ROCKET, STEP_MS, TAU, TIME, addMark, addWall, clamp, easeInOut, events, fallK, newEnemy, newHazard,
   newMark, newPick, newShot, newWall, paceNow, slowK, spawnEnemy, spawnHazard, spawnPick, tellDive, ticklish,
 } from './world';
 
@@ -592,7 +592,9 @@ function shots(s: GameState): void {
     }
     sh.x += sh.vx * DT;
     sh.y += sh.vy * DT;
-    if (--sh.life <= 0 || sh.y < -0.6 || sh.y > FIELD.h + 0.5 || sh.x < -0.5 || sh.x > FIELD.w + 0.5) { sh.on = false; continue; }
+    // (above the field it only flies on out of sight: nothing up there can be tickled)
+    if (--sh.life <= 0 || sh.y < -7 || sh.y > FIELD.h + 0.5 || sh.x < -0.5 || sh.x > FIELD.w + 0.5) { sh.on = false; continue; }
+    if (sh.y < -0.6) continue;
     for (const e of s.enemies) {
       if (!e.on || e.st === 'happy' || e.t < 0) continue;
       const dy = e.y - sh.y;
@@ -624,6 +626,16 @@ function falling(s: GameState): void {
     h.px = h.x;
     h.py = h.y;
     h.t += k;
+    // a star hangs where it was hung until its moment comes
+    if (h.kind === 'star' && h.t < FUSE.star) continue;
+    if (h.kind === 'puff' && h.t >= FUSE.puff) {
+      // the puffball bursts into six flakes, none of them straight down
+      h.on = false;
+      const v = HAZARDS.flake.v * fallK(s);
+      for (let i = 0; i < 6; i++) spawnHazard(s, 'flake', h.x, h.y, Math.cos((i * TAU) / 6) * v, Math.sin((i * TAU) / 6) * v);
+      events.push({ type: 'haz', kind: 'puff', x: h.x, y: h.y });
+      continue;
+    }
     let vx = h.vx;
     if (h.kind === 'snow') vx += Math.sin(h.t * 0.06) * 1.1 * (h.vx < 0 ? -1 : 1);
     else if (h.kind === 'bolt') vx = (Math.floor(h.t / 10) % 2 ? 1 : -1) * 2.6;
@@ -645,7 +657,7 @@ function falling(s: GameState): void {
     if ((m.t += m.kind === 'lane' ? k : 1) < m.dur) continue;
     m.on = false;
     if (m.kind !== 'lane' || !m.dir) continue;
-    const kind: HazardKind = m.dir === 1 ? 'hail' : m.dir === 2 ? 'meteor' : 'bolt';
+    const kind = LANE_KIND[m.dir]!;
     spawnHazard(s, kind, m.x, m.dir === 3 ? m.y + 0.5 : -0.4, 0, HAZARDS[kind].v * fallK(s));
     events.push({ type: 'haz', kind, x: m.x, y: Math.max(0, m.y) });
   }

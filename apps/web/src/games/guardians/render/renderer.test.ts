@@ -37,16 +37,51 @@ beforeAll(() => {
 });
 
 describe('Sky Guardians’ picture', () => {
-  it('fits the whole field in the box at any shape, and maps a pointer across it', () => {
-    for (const [w, h] of [[390, 560], [1280, 680], [600, 320], [320, 500], [844, 300]] as const) {
+  it('fits the whole field in the box at any shape, on its side only where it is low and wide, and maps a pointer and a slide across it', () => {
+    for (const [w, h, side] of [[390, 560, false], [320, 500, false], [768, 900, false], [1280, 680, false], [1920, 960, false], [1024, 660, false], [600, 320, true], [844, 300, true], [600, 420, true]] as const) {
       const { r } = make();
       r.resize(w, h, 2, BLEED);
-      expect(r.unit * FIELD.w).toBeLessThanOrEqual(w + 0.01);
-      expect(r.unit * FIELD.h).toBeLessThanOrEqual(h + 0.01);
-      expect(r.fieldX(w / 2)).toBeCloseTo(FIELD.w / 2);
-      expect(r.fieldX(w / 2 + r.unit)).toBeCloseTo(FIELD.w / 2 + 1);
-      expect(r.fieldY(h / 2)).toBeCloseTo(FIELD.h / 2);
+      expect(r.turned, `${w}x${h}`).toBe(side);
+      expect(r.unit * (side ? FIELD.h : FIELD.w)).toBeLessThanOrEqual(w + 0.01);
+      expect(r.unit * (side ? FIELD.w : FIELD.h)).toBeLessThanOrEqual(h + 0.01);
+      // (on its side it stands ten pixels lower, clear of the bar's fade)
+      const mid = h / 2 + (side ? 5 : 0);
+      expect(r.fieldX(w / 2, mid)).toBeCloseTo(FIELD.w / 2);
+      expect(r.fieldY(w / 2, h / 2)).toBeCloseTo(FIELD.h / 2);
+      // upright: right is right. On its side: the clouds are to the right, the field's left is the top
+      const u = r.unit;
+      expect(r.fieldX(w / 2 + u, mid)).toBeCloseTo(FIELD.w / 2 + (side ? 0 : 1));
+      expect(r.fieldY(w / 2 + u, h / 2)).toBeCloseTo(FIELD.h / 2 - (side ? 1 : 0));
+      expect([r.slideX(u, 0), r.slideY(u, 0)].map((n) => Math.round(n) + 0)).toEqual(side ? [0, -1] : [1, 0]);
+      expect([r.slideX(0, u), r.slideY(0, u)].map((n) => Math.round(n) + 0)).toEqual(side ? [1, 0] : [0, 1]);
     }
+  });
+
+  it('on a phone held sideways the rocket is at least 28 pixels either way, and the field takes most of the width', () => {
+    // (the boxes under the bar at 844 by 390 and 667 by 375, with the column for the key and the pills)
+    for (const [w, h] of [[844, 330], [667, 315]] as const) {
+      const { r } = make();
+      r.resize(w, h, 2, BLEED);
+      r.setKeyRoom(88, 88, 124);
+      expect(r.turned).toBe(true);
+      // the first rocket's picture: 0.92 units from wing to wing, 1.16 from its nose to its bell
+      expect(r.unit * 0.92, `${w}`).toBeGreaterThanOrEqual(28);
+      expect((r.unit * FIELD.h) / w).toBeGreaterThan(0.6);
+      // the column stays free
+      expect(r.fieldY(w - 124, h / 2)).toBeLessThanOrEqual(0.01);
+    }
+  });
+
+  it('does not turn back and forth when a box near the border changes a little', () => {
+    const { r } = make();
+    r.resize(600, 470, 1);
+    const at = r.turned;
+    for (const h of [480, 465, 478, 468]) { r.resize(600, h, 1); expect(r.turned).toBe(at); }
+    // (a phone that turns does turn the field, in the middle of a run too)
+    r.resize(844, 330, 1);
+    expect(r.turned).toBe(true);
+    r.resize(390, 700, 1);
+    expect(r.turned).toBe(false);
   });
 
   it('keeps the field clear of a key in the lower right corner where the field would reach under it', () => {
@@ -56,15 +91,16 @@ describe('Sky Guardians’ picture', () => {
     const free = r.unit;
     r.setKeyRoom(88, 88);
     expect(r.unit).toBeLessThan(free);
-    expect(r.fieldY(680 - 88)).toBeCloseTo(FIELD.h);
-    expect(r.fieldX(195)).toBeCloseTo(FIELD.w / 2);
-    // held sideways the key stands beside the field: nothing changes
+    expect(r.fieldY(0, 680 - 88)).toBeCloseTo(FIELD.h);
+    expect(r.fieldX(195, 0)).toBeCloseTo(FIELD.w / 2);
+    // held sideways the key stands beside the field: it only moves over
     const wide = make();
     wide.r.resize(844, 300, 2, BLEED);
     const before = wide.r.unit;
     wide.r.setKeyRoom(88, 88);
     expect(wide.r.unit).toBe(before);
-    expect(wide.r.fieldY(150)).toBeCloseTo(FIELD.h / 2);
+    expect(wide.r.fieldX(0, 155)).toBeCloseTo(FIELD.w / 2);
+    expect(wide.r.fieldY(844 - 88, 150)).toBeLessThanOrEqual(0);
     // and with no key the room is given back
     r.setKeyRoom(0, 0);
     expect(r.unit).toBe(free);
@@ -74,7 +110,7 @@ describe('Sky Guardians’ picture', () => {
     const a = make(); a.r.resize(390, 560, 2);
     const b = make(); b.r.resize(390, 560, 2, BLEED);
     expect(b.r.unit).toBe(a.r.unit);
-    expect(b.r.fieldX(100)).toBe(a.r.fieldX(100));
+    expect(b.r.fieldX(100, 50)).toBe(a.r.fieldX(100, 50));
     expect([b.canvas.width, b.canvas.height]).toEqual([780, (560 + 92 + 104) * 2]);
     b.r.draw(createGame(configFromLevel(LEVELS[0]!)), 1, 16);
     expect(b.calls.find(([k]) => k === 'setTransform')![1]).toEqual([2, 0, 0, 2, 0, 92 * 2]);
@@ -150,12 +186,12 @@ describe('Sky Guardians’ picture', () => {
   it('draws every cloud, big cloud, rocket, gift, falling thing and sky by itself', () => {
     const { ctx, calls } = fakeContext();
     const pal = readPalette(document.body);
-    for (const k of Object.keys(CLOUD_LOOK) as Array<keyof typeof CLOUD_LOOK>) for (const m of [0, 1, 2, 3] as const) drawCloud(ctx, k, 20, m, pal);
+    for (const k of Object.keys(CLOUD_LOOK) as Array<keyof typeof CLOUD_LOOK>) for (const m of [0, 1, 2, 3] as const) { drawCloud(ctx, k, 20, m, pal); drawCloud(ctx, k, 20, m, pal, Math.PI / 2); }
     expect(Object.keys(CLOUD_LOOK).length).toBeGreaterThanOrEqual(18);
     for (let i = 0; i < 12; i++) for (const m of [0, 1, 2, 3] as const) drawBoss(ctx, i, 40, m, pal);
     for (const id of ROCKET_IDS) for (const l of LOOKS) for (const p of PILOT_IDS) drawRocket(ctx, id, pal.paint[l.id as PaintId], p, 48, pal);
     for (const g of ['sun', 'spark', 'bubble', 'firefly', 'ribbon', 'shield', 'magnet', 'slow', 'double'] as const) drawGift(ctx, g, 16, pal, 'sans-serif');
-    for (const h of ['hail', 'snow', 'bolt', 'meteor', 'flake', 'pebble'] as const) drawHazard(ctx, h, 10, pal);
+    for (const h of ['hail', 'snow', 'bolt', 'meteor', 'flake', 'pebble', 'puff', 'icicle', 'star'] as const) drawHazard(ctx, h, 10, pal);
     for (let sky = 0; sky < 12; sky++) drawBackdrop(ctx, sky, pal, { l: 0, t: -40, r: 390, b: 700 }, 30, sky * 3.3, 0.4);
     expect(calls.length).toBeGreaterThan(5000);
     // flat shapes only: no gradients, no blur, no pictures from files

@@ -17,6 +17,10 @@ export const ROCKET = { r: 0.32, top: 9, bottom: 15.3, home: 13.7, side: 0.55 } 
 export const MAX = { enemies: 72, shots: 200, hazards: 150, picks: 64, marks: 28, walls: 6 } as const;
 /** Steps: flying in, the wobble before a swoop, a swoop, the way back, a boss's weak moment, a wave nobody finishes. */
 export const TIME = { entry: 85, tell: 52, dive: 150, back: 70, weak: 175, patience: 40 * 60, safe: 110 } as const;
+/** Steps: a puffball flies to where a ring was drawn and bursts; a star hangs, twinkling, and then falls. */
+export const FUSE = { puff: 56, star: 62 } as const;
+/** What comes down a lit lane, by the lane's `dir` (0: nothing). */
+export const LANE_KIND: readonly HazardKind[] = ['hail', 'hail', 'meteor', 'bolt', 'icicle'];
 export const MAX_POWER = 10;
 export const MAX_FLASHES = 5;
 
@@ -69,15 +73,16 @@ export function spawnHazard(s: GameState, kind: HazardKind, x: number, y: number
   return null;
 }
 
-export function spawnPick(s: GameState, kind: 'drop' | GiftKind, x: number, y: number): void {
+export function spawnPick(s: GameState, kind: 'drop' | GiftKind, x: number, y: number): Pickup | null {
   for (const p of s.picks) {
     if (p.on) continue;
     p.on = true; p.kind = kind; p.x = p.px = clamp(x, 0.5, FIELD.w - 0.5); p.y = p.py = y; p.vy = (kind === 'drop' ? 2.7 : 2.2) * s.cfg.loadout.fallK; p.t = 0;
-    return;
+    return p;
   }
+  return null;
 }
 
-/** A warning: a lane that something will fall down (`dir`: 0 nothing, 1 hail, 2 a shooting star, 3 a zigzag), a ring, the wind's arrow. */
+/** A warning: a lane that something will fall down (`dir`: 0 nothing, 1 hail, 2 a shooting star, 3 a zigzag, 4 an icicle), a ring, the wind's arrow. */
 export function addMark(s: GameState, kind: Mark['kind'], x: number, y: number, w: number, dur: number, dir = 0): void {
   for (const m of s.marks) {
     if (m.on) continue;

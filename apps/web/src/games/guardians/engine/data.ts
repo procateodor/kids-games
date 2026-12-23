@@ -56,6 +56,10 @@ export const HAZARDS: Record<HazardKind, { r: number; v: number }> = {
   meteor: { r: 0.3, v: 7 },
   flake: { r: 0.22, v: 2.6 },
   pebble: { r: 0.2, v: 2.6 },
+  // the big clouds' own: a puffball that bursts, an icicle, a star that hangs a while and then falls
+  puff: { r: 0.42, v: 3 },
+  icicle: { r: 0.22, v: 4.4 },
+  star: { r: 0.25, v: 3.4 },
 };
 
 /* ---------------- the beams ---------------- */
@@ -87,8 +91,13 @@ export function beamShot(kind: BeamKind, power: number, strength: number): BeamS
 
 /* ---------------- the bosses ---------------- */
 
-/** What a boss does before its weak moment: each is told a moment ahead (boss.ts). */
-export type BossMove = 'rain' | 'fan' | 'bolts' | 'swoop' | 'call' | 'spiral' | 'gust' | 'walls';
+/**
+ * What a boss does before its weak moment: each is told a moment ahead (boss.ts). The first five any of them may do; the
+ * others belong to one big cloud each (its own trick, first met with it), and only the last one of all, the emperor,
+ * borrows some of them for its finale.
+ */
+export type BossMove = 'fan' | 'swoop' | 'call' | 'gust' | 'walls'
+  | 'rain' | 'veil' | 'puffs' | 'shelter' | 'snore' | 'glass' | 'icicles' | 'bolts' | 'comb' | 'stars' | 'comet' | 'hoops' | 'spiral' | 'parade';
 
 export interface BossDef {
   hp: number;
@@ -100,17 +109,17 @@ export interface BossDef {
 
 export const BOSSES: readonly BossDef[] = [
   { hp: 260, phases: [['rain'], ['rain', 'swoop']], calls: 'pouter' },
-  { hp: 340, phases: [['fan'], ['fan', 'call']], calls: 'zigzag' },
-  { hp: 420, phases: [['call', 'rain'], ['swoop', 'fan']], calls: 'mini' },
-  { hp: 500, phases: [['rain', 'gust'], ['bolts', 'swoop']], calls: 'umbrella' },
-  { hp: 560, phases: [['fan', 'spiral'], ['bolts', 'call'], ['spiral', 'swoop']], calls: 'shy' },
-  { hp: 640, phases: [['rain', 'fan'], ['walls', 'bolts'], ['spiral', 'rain']], calls: 'mirror' },
-  { hp: 720, phases: [['gust', 'rain'], ['call', 'spiral'], ['walls', 'swoop']], calls: 'frosty' },
-  { hp: 800, phases: [['bolts', 'fan'], ['spiral', 'bolts'], ['call', 'swoop', 'rain']], calls: 'wisp' },
-  { hp: 880, phases: [['spiral', 'rain'], ['walls', 'fan'], ['bolts', 'call', 'swoop']], calls: 'gloomer' },
-  { hp: 960, phases: [['swoop', 'fan'], ['gust', 'bolts'], ['spiral', 'walls', 'rain']], calls: 'diver' },
-  { hp: 1040, phases: [['spiral', 'call'], ['rain', 'bolts', 'gust'], ['walls', 'fan', 'swoop']], calls: 'orbiter' },
-  { hp: 1160, phases: [['rain', 'fan', 'call'], ['bolts', 'spiral', 'gust'], ['walls', 'swoop', 'fan', 'rain']], calls: 'grump' },
+  { hp: 340, phases: [['veil'], ['veil', 'call']], calls: 'zigzag' },
+  { hp: 420, phases: [['puffs', 'call'], ['swoop', 'puffs']], calls: 'mini' },
+  { hp: 500, phases: [['shelter', 'call'], ['gust', 'shelter']], calls: 'umbrella' },
+  { hp: 560, phases: [['snore', 'fan'], ['call', 'snore'], ['fan', 'swoop', 'snore']], calls: 'shy' },
+  { hp: 640, phases: [['glass', 'call'], ['walls', 'glass'], ['fan', 'glass']], calls: 'mirror' },
+  { hp: 720, phases: [['icicles', 'gust'], ['call', 'icicles'], ['walls', 'icicles']], calls: 'frosty' },
+  { hp: 800, phases: [['bolts', 'comb'], ['fan', 'comb'], ['call', 'bolts', 'swoop']], calls: 'wisp' },
+  { hp: 880, phases: [['stars', 'walls'], ['call', 'stars'], ['fan', 'swoop', 'stars']], calls: 'gloomer' },
+  { hp: 960, phases: [['comet', 'swoop'], ['gust', 'comet'], ['fan', 'walls', 'comet']], calls: 'diver' },
+  { hp: 1040, phases: [['hoops', 'call'], ['spiral', 'gust'], ['walls', 'hoops', 'spiral']], calls: 'orbiter' },
+  { hp: 1160, phases: [['parade', 'rain'], ['icicles', 'hoops', 'gust'], ['comb', 'walls', 'parade', 'stars']], calls: 'pouter' },
 ];
 
 /* ---------------- the twelve skies ---------------- */

@@ -146,8 +146,16 @@ function horizon(ctx: Ctx, sc: Scene): void {
 }
 
 /** What a cloud of a later sky carries or wears, over its body and under its face (`back`) or over both. */
-const wear: Wear = (ctx, kind, r, pal, t, mood, back) => {
+const wear: Wear = (ctx, kind, r, pal, t, mood, back, turn) => {
   const lip = r * 0.1;
+  // what is held towards the rocket, or trails behind, turns with the field
+  if (turn && (kind === 'umbrella' || kind === 'aimer' || kind === 'streaker' || kind === 'orbiter')) {
+    ctx.save();
+    ctx.rotate(turn);
+    wear(ctx, kind, r, pal, t, mood, back, 0);
+    ctx.restore();
+    return;
+  }
   switch (kind) {
     case 'drizzler':
       if (back) for (const x of [-0.36, 0.04, 0.42]) drop(ctx, x * r, r * 0.86, r * 0.17, pal);
