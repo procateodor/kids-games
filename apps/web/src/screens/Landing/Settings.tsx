@@ -14,9 +14,7 @@ import { useOfflineStore } from '@/platform/offline/sw-register';
 import { diagnosticsRequested } from '@/platform/perf/perf';
 import { audio } from '@/platform/audio/AudioManager';
 import { Diagnostics } from '@/ui/Diagnostics';
-import { useProgress } from '@/platform/progress/progressStore';
-import { gamificationActions } from '@/platform/gamification';
-import { useHub } from '@/platform/hub/hubStore';
+import { deleteProgress } from '@/ui/deleteProgress';
 import type { Locale } from '@poiana/shared';
 import { showToast } from '@/ui/toastStore';
 import { Swatches } from './Swatches';
@@ -38,13 +36,6 @@ function useCanSpeak(locale: Locale): boolean {
     return () => { live = false; };
   }, [locale]);
   return recorded || device === locale;
-}
-
-/** Everything the games keep of the child's play goes: levels, stars, gems, quests, saves, and when each was last played. */
-function deleteProgress() {
-  useProgress.getState().resetAll();
-  gamificationActions().reset();
-  useHub.setState({ played: {}, seen: {} });
 }
 
 type Level = (typeof LEVELS)[number][0];
