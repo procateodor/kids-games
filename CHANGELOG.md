@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Better controls and pictures (D-210).** After a pause, Space plays again instead of pausing; held keys press once; a game controller works in more games and moves between a panel's keys. The pictures of Bucățele come alive when finished, and the things in Câte sunt?, Baia, Cămara and Isteții are redrawn.
 - **The keyboard stays in the panel, and names are whole (D-209).** Tab goes round inside a game's start, pause and result panels. On the narrowest phones the header of a game's page wraps instead of cutting its words.
 - **A calmer calm, and an endless bar that fits (D-208).** The calm endless pace of Norișor and Bolidul forgives two bumps and starts more gently, and the steepest late levels of the two are softer. In endless on a phone, the pace, the record and the count are shown whole, on a row of their own.
 - **Lines read aloud, and gentler first tries (D-207).** Câte sunt?, Bucățele, Baia, Cămara and Isteții say their lines aloud where the device has a voice, and the friend repeats one when pressed. Norișor and Bolidul forgive two bumps a level, Șarpele and Dealuri one, and the start panel says so. Câte sunt? no longer asks the same thing twice where it can help it. The hardest levels of Dealuri, Bolidul and Stropii are softer, and Cămara's longest are shorter.

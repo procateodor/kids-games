@@ -47,6 +47,7 @@ A session's `spec` holds: `create(seed)`, `stepMs`, `tick`, `outcome`, `readHud`
 game's own key) and `freshLevels` (an adventure level is dealt anew on every try). Input is written into the state as
 plain values before a step (`aimAt`, `hold`, `serve` in the Wall), so the engine stays pure and a test can play it.
 Every game takes a finger, a mouse, the keyboard and a gamepad for the same action where the action allows it.
+A game with a play component of its own reads the gamepad with `usePad` (kit/gamepad.ts).
 
 ## Registering it
 
