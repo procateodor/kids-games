@@ -147,7 +147,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
         continue;
       }
       if (e.type === 'lost') { this.gaspAt = now; continue; }
-      if (e.type === 'wave') { this.cheerAt = now; continue; }
+      if (e.type === 'wave' || e.type === 'more') { this.cheerAt = now; continue; }
       if (e.type === 'grown') {
         this.cheerAt = now;
         this.sparks.burst(this.carrotX(e.carrots - 1, s.cfg.carrots), this.stripY + this.stripH * 0.5, pal.leaf.face, 8, rx * 4, rx * 0.08, { angle: -Math.PI / 2, fan: 1.2 });
