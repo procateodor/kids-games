@@ -27,6 +27,34 @@ const KEY = 'max-sm:h-12 max-sm:rounded-lg max-sm:px-5 max-sm:text-button max-sm
 /** A panel's card: its padding and the gap between its rows. */
 const CARD = 'shadow-[0_8px_0_var(--card-edge)] max-sm:p-4 short:p-3';
 
+const TAB_STOPS = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Tab goes round inside the panel (D-209): it used to walk out onto the bar's keys and the board's, which the panel
+ * covers and no finger or mouse can reach. A dialog of the app's own over the game (a camp, a shop) lies outside the
+ * game's screen and keeps its own focus, so it is left alone.
+ */
+function useTabInside() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const panel = ref.current;
+      if (e.key !== 'Tab' || e.defaultPrevented || !panel) return;
+      const at = document.activeElement;
+      if (at && at !== document.body && !panel.contains(at) && !panel.closest('[data-game]')?.contains(at)) return;
+      const stops = [...panel.querySelectorAll<HTMLElement>(TAB_STOPS)].filter((el) => !el.closest('[inert]') && (el.checkVisibility?.() ?? true));
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (!first || !last) return;
+      const inside = panel.contains(at);
+      if (e.shiftKey ? !inside || at === first : !inside || at === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', onKey); };
+  }, []);
+  return ref;
+}
+
 /**
  * A panel over the game: dims and blurs what is behind and moves focus to its main key when it opens. It is centred on
  * the whole screen, the bar included (D-169: centred on the board under the bar, it sat low and was cramped on a
@@ -36,9 +64,10 @@ const CARD = 'shadow-[0_8px_0_var(--card-edge)] max-sm:p-4 short:p-3';
  * and scrolls only what is over them: `IntroFrame`).
  */
 export function Panel({ labelledBy, children, wide = false }: { labelledBy: string; children: ReactNode; wide?: boolean | 'shop' }) {
+  const inside = useTabInside();
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center overflow-hidden bg-background/75 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur-[3px] short:p-2 short:pt-[max(0.5rem,env(safe-area-inset-top))] short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.5rem,env(safe-area-inset-left))]">
-      <motion.div role="dialog" aria-labelledby={labelledBy}
+      <motion.div ref={inside} role="dialog" aria-labelledby={labelledBy}
         initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
         // (the padding under it is the room for the card's lip, which a scrolling box would cut)
         // (a start panel with a shop is wider, so the shop's cards stand two by two with their names on one line, D-176;
@@ -312,7 +341,7 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
       transition={{ type: 'spring', stiffness: 500, damping: 24 }}
       // (on a phone on its side a long one takes two smaller lines: there is only the bar's end for it, D-204)
       className={cn('inline-flex h-9 max-w-full min-w-0 items-center rounded-full px-3.5 text-small font-black tracking-wide uppercase short:h-auto short:min-h-9 short:rounded-2xl short:px-3 short:py-1', paint)}>
-      <span className={cn('min-w-0 truncate', text.length > 13 && 'short:text-center short:text-caption short:leading-[1.15] short:tracking-normal short:whitespace-normal')}>{text}</span>
+      <span className={cn('min-w-0 truncate', text.length > 12 && 'short:text-center short:text-caption short:leading-[1.15] short:tracking-normal short:whitespace-normal')}>{text}</span>
     </motion.span>
   );
 }

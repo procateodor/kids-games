@@ -227,9 +227,9 @@ export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guideb
         {leading}
         <div className="grid min-w-0 justify-items-start gap-0.5">
           {/* on the keys' bright colour the eyebrow is plain light words (as Duolingo's); elsewhere it sits on a darker chip */}
-          <p className={cn('max-w-full truncate text-caption font-extrabold uppercase tracking-[0.08em]',
+          <p className={cn('max-w-full truncate text-caption font-extrabold uppercase tracking-[0.08em] max-[359px]:line-clamp-2 max-[359px]:leading-tight max-[359px]:tracking-normal max-[359px]:whitespace-normal',
             bright ? 'opacity-80' : cn('rounded-full px-2.5 py-0.5', tone === 'gold' ? 'bg-white/45' : 'bg-black/25'))}>{eyebrow}</p>
-          <Title className={cn('max-w-full truncate font-black text-current', compact ? 'text-h3' : 'text-h2')}>{title}</Title>
+          <Title className={cn('max-w-full font-black text-current', compact ? 'truncate text-h3 max-[359px]:line-clamp-2 max-[359px]:text-body max-[359px]:leading-tight max-[359px]:whitespace-normal' : 'truncate text-h2')}>{title}</Title>
         </div>
       </div>
       {onGuidebook && (

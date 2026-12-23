@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The keyboard stays in the panel, and names are whole (D-209).** Tab goes round inside a game's start, pause and result panels. On the narrowest phones the header of a game's page wraps instead of cutting its words.
 - **A calmer calm, and an endless bar that fits (D-208).** The calm endless pace of Norișor and Bolidul forgives two bumps and starts more gently, and the steepest late levels of the two are softer. In endless on a phone, the pace, the record and the count are shown whole, on a row of their own.
 - **Lines read aloud, and gentler first tries (D-207).** Câte sunt?, Bucățele, Baia, Cămara and Isteții say their lines aloud where the device has a voice, and the friend repeats one when pressed. Norișor and Bolidul forgive two bumps a level, Șarpele and Dealuri one, and the start panel says so. Câte sunt? no longer asks the same thing twice where it can help it. The hardest levels of Dealuri, Bolidul and Stropii are softer, and Cămara's longest are shorter.
 - **A hand after losing, and a third look at the games (D-206).** A level lost twice running begins with a little free help the next time, a little more after each further loss, until it is won. Șarpele waits for a turn after a forgiven hit. Perechile's second chapter and Peticele 1-8 are gentler; two levels of Bulele and three of Autostrada no longer end almost at once. Isteții has a painted ground in every chapter.
