@@ -11,6 +11,7 @@ import {
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
+import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botPuff } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -301,6 +302,9 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     window.addEventListener('keydown', onDown);
     return () => window.removeEventListener('keydown', onDown);
   }, []);
+
+  // a gamepad: A, or the stick or the cross pushed up, puffs
+  usePad({ phase: () => phaseRef.current, pause, resume, press: (b) => { if (b === 'a' || b === 'up') lift(); } });
 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());
