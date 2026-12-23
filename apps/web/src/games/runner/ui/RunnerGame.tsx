@@ -220,7 +220,18 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     }
     begin();
   };
-  const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
+  /**
+   * A panel that closes gives the keyboard's focus to the path's box, not to the pause key: Space is this game's own
+   * key, and on a focused pause key it would stop the run instead of jumping. The box and not the picture: a screen
+   * reader would read the picture's words again each time they change.
+   */
+  const focusBoard = () => window.setTimeout(() => {
+    const box = wrap.current;
+    if (!box) return;
+    box.tabIndex = -1;
+    box.style.outline = 'none';
+    box.focus({ preventScroll: true });
+  }, 0);
   const pause = () => {
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     setPhase('paused');
@@ -229,13 +240,13 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
     begin();
-    focusPause();
+    focusBoard();
   };
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
     begin();
-    focusPause();
+    focusBoard();
   };
   /** What a key, a swipe or an on-screen key asks of the runner: only while the path is live (not during the countdown). The very next step does it. */
   const press = (a: Action) => {
@@ -373,7 +384,8 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     sw.y = e.clientY;
     sw.last = a;
   };
-  const onPointerEnd = () => { swipe.current = null; };
+  // another finger that lifts does not end this one's swipe
+  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => { if (swipe.current?.id === e.pointerId) swipe.current = null; };
 
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
   const next = () => (onNext ? onNext() : onExit());

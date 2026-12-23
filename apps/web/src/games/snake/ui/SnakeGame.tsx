@@ -361,7 +361,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     sw.x = e.clientX;
     sw.y = e.clientY;
   };
-  const onPointerEnd = () => { swipe.current = null; };
+  // another finger that lifts does not end this one's swipe
+  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => { if (swipe.current?.id === e.pointerId) swipe.current = null; };
 
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
   const next = () => (onNext ? onNext() : onExit());

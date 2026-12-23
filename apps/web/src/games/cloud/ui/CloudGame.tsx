@@ -186,7 +186,18 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     }
     begin();
   };
-  const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
+  /**
+   * A panel that closes gives the keyboard's focus to the sky's box, not to the pause key: Space is this game's own
+   * key, and on a focused pause key it would stop the run instead of puffing. The box and not the picture: a screen
+   * reader would read the picture's words again each time they change.
+   */
+  const focusBoard = () => window.setTimeout(() => {
+    const box = wrap.current;
+    if (!box) return;
+    box.tabIndex = -1;
+    box.style.outline = 'none';
+    box.focus({ preventScroll: true });
+  }, 0);
   const pause = () => {
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     setPhase('paused');
@@ -195,13 +206,13 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
     begin();
-    focusPause();
+    focusBoard();
   };
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
     begin();
-    focusPause();
+    focusBoard();
   };
   /** A puff, from any of the ways to ask for one: only while the sky is live (not during the countdown). */
   const lift = () => {
