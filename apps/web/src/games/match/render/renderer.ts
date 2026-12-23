@@ -1,6 +1,7 @@
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, easeInOut, easeOutCubic, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectibleSprites } from '../../kit/collectibles';
+import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { goalCount } from '../engine/game';
@@ -55,7 +56,12 @@ export class MatchRenderer implements StageRenderer<Palette> {
   /** A frame piece's four corners, reused. */
   private readonly radii = [0, 0, 0, 0];
 
+  /** The theme's palette, and the place the run is in: `pal` is the one in the light of the other (D-205). */
+  private base: Palette;
+  private place: Place = 1;
+
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+    this.base = pal;
     this.surface = new Surface(canvas);
     this.sprites = new CollectibleSprites(pal.fruit);
   }
@@ -64,7 +70,8 @@ export class MatchRenderer implements StageRenderer<Palette> {
   setLook(look: LookId): void { this.look = look; }
 
   setPalette(pal: Palette, font: string): void {
-    this.pal = pal;
+    this.base = pal;
+    this.pal = inPlace(pal, this.place);
     this.font = font;
     this.tokenSize = 0;
     this.sprites.setPalette(pal.fruit);
@@ -173,6 +180,8 @@ export class MatchRenderer implements StageRenderer<Palette> {
   }
 
   draw(s: GameState, alpha: number, now: number): void {
+    const place = placeOf(s.cfg);
+    if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }
     const { surface: sf, pal } = this;
     this.setBoard(s.w, s.h);
     const ctx = sf.begin();

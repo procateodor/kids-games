@@ -10,3 +10,9 @@ export function placeOf(run: { levelId?: string; difficulty?: string }): Place {
   if (unit) return Math.min(3, Math.max(1, Number(unit))) as Place;
   return run.difficulty === 'turbo' ? 3 : run.difficulty === 'classic' ? 2 : 1;
 }
+
+/** A palette whose backdrop has its own light in each place: `places` holds what each changes (nothing in the first). */
+export interface PlacedPalette<P> { places: readonly [Partial<P>, Partial<P>, Partial<P>] }
+
+/** The palette as it is in a place. */
+export const inPlace = <P extends PlacedPalette<P>>(pal: P, place: Place): P => ({ ...pal, ...pal.places[place - 1] });

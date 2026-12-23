@@ -1,5 +1,6 @@
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutCubic, lerp, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
+import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { drawPowerToken } from '../../kit/token';
@@ -47,14 +48,19 @@ export class BricksRenderer implements StageRenderer<Palette> {
   private readonly faceL = newFace();
   private readonly faceR = newFace();
 
+  /** The theme's palette, and the place the run is in: `pal` is the one in the light of the other (D-205). */
+  private base: Palette;
+  private place: Place = 1;
+
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+    this.base = pal;
     this.surface = new Surface(canvas);
   }
 
   /** The paddle the child plays with (looks.ts). */
   setLook(look: LookId): void { this.look = look; }
 
-  setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; }
+  setPalette(pal: Palette, font: string): void { this.base = pal; this.pal = inPlace(pal, this.place); this.font = font; }
 
   resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
     const sf = this.surface;
@@ -126,6 +132,8 @@ export class BricksRenderer implements StageRenderer<Palette> {
   }
 
   draw(s: GameState, alpha: number, now: number): void {
+    const place = placeOf(s.cfg);
+    if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }
     const { surface: sf, pal } = this;
     const ctx = sf.begin();
     const u = this.unit;

@@ -40,7 +40,7 @@ export interface HudChip {
 
 /** The seconds left on a timed level: a clock, red in the last ten seconds. */
 export const timeChip = (t: ShellStrings, timeLeft: number): HudChip => ({
-  id: 'time', icon: <Timer aria-hidden className="size-5!" />, value: timeLeft, digits: 3, tone: timeLeft <= 10 ? 'alert' : 'plain', role: 'timer',
+  id: 'time', icon: <Timer aria-hidden className="size-5!" />, value: timeLeft, digits: timeLeft > 99 ? 3 : 2, tone: timeLeft <= 10 ? 'alert' : 'plain', role: 'timer',
   ariaLabel: `${t.hud.timeLeft}: ${timeLeft}`,
 });
 /** The score, under its word. */
@@ -75,6 +75,9 @@ export interface HudProps {
   /** A short message of the moment (`Callout`), at the end of the same row: in the bar's band, not over the board. */
   callout?: ReactNode;
 }
+
+/** The two keys beside three readings, on a phone under 390 px wide: as they are under 360 for everyone (D-205). */
+const FULL_KEY = 'max-[389px]:size-10 max-[389px]:after:absolute max-[389px]:after:-inset-[3px] max-[389px]:[&_svg]:size-5';
 
 /** The narrowest the level's name and bar may be beside the rest of the bar's line (11rem): any less is a stub. */
 const READABLE = 176;
@@ -136,6 +139,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
   const room = useRoom(row, !!progress);
   const crowded = room === 'crowded';
   const tight = room === 'tight';
+  const full = chips.length > 2;
   return (
     // a phone on its side has no height to spare: the band stands at the end of the bar's own line there (D-153)
     // (one column that may be narrower than what is in it: the band's callout does not widen the bar past the screen)
@@ -173,7 +177,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         <div className={cn('flex shrink-0 items-center gap-1.5 sm:gap-2', crowded && 'ml-auto short:ml-0')}>
           {chips.map((c) => (
             // (three readings on an upright phone are slimmer, so they stand on the leave key's line and not under it, D-205)
-            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(chips.length > 2 && 'max-sm:gap-1 max-sm:px-2 max-sm:text-body max-sm:[&_svg]:size-5')}>
+            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(full && 'max-sm:gap-1 max-sm:px-2 max-sm:text-body max-sm:[&_svg]:size-5')}>
               {c.icon}
               {c.label && <span className={cn('text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only', tight && 'sr-only')}>{c.label}</span>}
               {/* room for its digits from the start (tabular figures): a score going from 90 to 100 moves nothing */}
@@ -188,10 +192,10 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           {/* 48 px, as the key that leaves (D-176: at 40 they were under the 44 px a finger needs); 40 on a phone under
               360 px wide, where the bar has no room for more, with a reach of 46 past their faces (they stand 6 apart).
               Their lip's room is taken from above them, so the bar is no taller than the key that leaves */}
-          <Button variant="quiet" size="icon" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} aria-pressed={!muted} onClick={onToggleSound} className="-mt-1 shrink-0 max-[359px]:size-10 max-[359px]:after:absolute max-[359px]:after:-inset-[3px] max-[359px]:[&_svg]:size-5">
+          <Button variant="quiet" size="icon" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} aria-pressed={!muted} onClick={onToggleSound} className={cn('-mt-1 shrink-0 max-[359px]:size-10 max-[359px]:after:absolute max-[359px]:after:-inset-[3px] max-[359px]:[&_svg]:size-5', full && FULL_KEY)}>
             {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
           </Button>
-          <Button ref={pauseRef} variant="quiet" size="icon" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className="-mt-1 shrink-0 max-[359px]:size-10 max-[359px]:after:absolute max-[359px]:after:-inset-[3px] max-[359px]:[&_svg]:size-5">
+          <Button ref={pauseRef} variant="quiet" size="icon" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className={cn('-mt-1 shrink-0 max-[359px]:size-10 max-[359px]:after:absolute max-[359px]:after:-inset-[3px] max-[359px]:[&_svg]:size-5', full && FULL_KEY)}>
             <Pause aria-hidden />
           </Button>
         </div>

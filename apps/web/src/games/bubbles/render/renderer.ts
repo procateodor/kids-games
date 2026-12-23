@@ -1,6 +1,7 @@
 import { Dice, Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutBack, easeOutCubic, lerp, noise, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectibleSprites, collectiblePalette, flap, glint } from '../../kit/collectibles';
+import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { COLS, FIELD, FLY, LIMIT_ROW, LINE_Y, NEXT, R, RAINBOW, ROWS, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, cellX, isColor, lowestRow, missLimit, newTrace, pathPoint, previewOf, rowLen, trace } from '../engine/game';
@@ -64,7 +65,12 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private readonly party = { gravity: 0, life: 900 };
   private readonly face = newFace();
 
+  /** The theme's palette, and the place the run is in: `pal` is the one in the light of the other (D-205). */
+  private base: Palette;
+  private place: Place = 1;
+
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+    this.base = pal;
     this.surface = new Surface(canvas);
     this.sprites = new CollectibleSprites(collectiblePalette(pal, this.font));
   }
@@ -73,7 +79,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   setLook(look: LookId): void { this.look = look; }
 
   setPalette(pal: Palette, font: string): void {
-    this.pal = pal;
+    this.base = pal;
+    this.pal = inPlace(pal, this.place);
     this.font = font;
     this.sprites.setPalette(collectiblePalette(pal, font));
   }
@@ -158,6 +165,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   }
 
   draw(s: GameState, alpha: number, now: number): void {
+    const place = placeOf(s.cfg);
+    if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }
     const { surface: sf, pal } = this;
     const ctx = sf.begin();
     const u = this.unit;

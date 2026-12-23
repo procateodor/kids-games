@@ -1,11 +1,12 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import type { PlacedPalette } from '../../kit/place';
 import type { LookId } from '../looks';
 
 /** A flat thing's three tones: its face, the darker lip under it and a light for its sheen. */
 export interface Tone { face: string; edge: string; light: string }
 
 /** Bubbles' colours: the theme's own (kit) and what the game mixes from them. */
-export interface Palette extends ThemePalette {
+export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** The pond to the screen's edges, the lighter water of the field and the small waves on both. */
   water: string;
   field: string;
@@ -49,8 +50,14 @@ export function readPalette(el: Element): Palette {
   const field = dark ? mixRGB(card, pond, 0.08) : mixRGB(pond, WHITE, 0.84);
   const leaf = dark ? mixRGB(hue.green[700], card, 0.25) : mixRGB(hue.green[500], hue.green[700], 0.25);
   const wood = mixRGB(hue.orange[700], hue.gold[500], 0.3);
+  // the pond by chapter: clear blue, a turquoise bay, then the deep water in the middle
+  const waters = (c: RGB, white: number, k: number) => {
+    const w = dark ? mixRGB(card, c, k) : mixRGB(c, WHITE, white);
+    return { water: rgb(w), field: rgb(dark ? mixRGB(card, c, 0.08) : mixRGB(c, WHITE, 0.84)), ripple: rgb(mixRGB(w, WHITE, dark ? 0.1 : 0.4)) };
+  };
   return {
     ...t,
+    places: [{}, waters(mixRGB(hue.green[500], hue.blue[500], 0.62), 0.4, 0.22), waters(mixRGB(hue.blue[700], hue.purple[700], 0.12), 0.34, 0.34)],
     water: rgb(water),
     field: rgb(field),
     ripple: rgb(mixRGB(water, WHITE, dark ? 0.1 : 0.4)),

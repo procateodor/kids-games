@@ -1,5 +1,6 @@
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
+import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { FIELD, FLOOR_H, HOVER, LEANING, STEP_MS, TIMING } from '../engine/game';
@@ -50,14 +51,19 @@ export class StackRenderer implements StageRenderer<Palette> {
   private readonly riderFace = newFace();
   private readonly bearFace = newFace();
 
+  /** The theme's palette, and the place the run is in: `pal` is the one in the light of the other (D-205). */
+  private base: Palette;
+  private place: Place = 1;
+
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+    this.base = pal;
     this.surface = new Surface(canvas);
   }
 
   /** The wood the child builds with (looks.ts). */
   setLook(look: LookId): void { this.look = look; }
 
-  setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.fonts(); }
+  setPalette(pal: Palette, font: string): void { this.base = pal; this.pal = inPlace(pal, this.place); this.font = font; this.fonts(); }
 
   private fonts(): void { this.tagFont = `800 ${Math.round(clamp(this.unit * 0.36, 11, 22))}px ${this.font}`; }
 
@@ -137,6 +143,8 @@ export class StackRenderer implements StageRenderer<Palette> {
   }
 
   draw(s: GameState, alpha: number, now: number): void {
+    const place = placeOf(s.cfg);
+    if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }
     const { surface: sf, pal } = this;
     const ctx = sf.begin();
     const u = this.unit;

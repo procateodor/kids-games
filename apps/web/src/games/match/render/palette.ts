@@ -1,5 +1,6 @@
 import { collectiblePalette, tone as fruitTone, type CollectiblePalette } from '../../kit/collectibles';
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import type { PlacedPalette } from '../../kit/place';
 import type { LookId } from '../looks';
 
 /** A flat thing's three tones: its face, the darker lip under it and a light for its sheen. */
@@ -9,7 +10,7 @@ export interface Tone { face: string; edge: string; light: string }
 export interface CrateLook { face: string; edge: string; well: string; wellAlt: string; detail: string }
 
 /** The Orchard's colours: the theme's own (kit) and what the game mixes from them. */
-export interface Palette extends ThemePalette {
+export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   sky: string;
   cloud: string;
   hill: string;
@@ -63,8 +64,21 @@ export function readPalette(el: Element): Palette {
     well: rgb(night(well, 0.5)), wellAlt: rgb(night(alt, 0.5)), detail: rgb(night(detail, 0.25)),
   });
   const base = collectiblePalette(t);
+  // the orchard by chapter: spring green, late summer, then autumn, when the leaves come down
+  const season = (sky: RGB, leaf: RGB, deep: RGB, grass: RGB, fruit: RGB): Partial<Palette> => ({
+    sky: rgb(dark ? mixRGB(mixRGB(card, hue.night[900], 0.5), sky, 0.1) : mixRGB(sky, WHITE, 0.7)),
+    hill: rgb(dark ? mixRGB(card, grass, 0.24) : mixRGB(grass, WHITE, 0.5)),
+    grass: rgb(dark ? mixRGB(card, grass, 0.36) : mixRGB(grass, WHITE, 0.24)),
+    grassDark: rgb(dark ? mixRGB(card, grass, 0.5) : mixRGB(grass, hue.green[700], 0.25)),
+    crown: rgb(night(leaf, 0.4)), crownDark: rgb(night(deep, 0.4)), blossom: rgb(night(fruit, 0.2)),
+  });
   return {
     ...t,
+    places: [
+      {},
+      season(mixRGB(hue.gold[500], hue.orange[500], 0.2), mixRGB(hue.green[500], hue.gold[600], 0.3), mixRGB(hue.green[700], hue.gold[600], 0.25), mixRGB(hue.green[500], hue.gold[500], 0.35), hue.gold[500]),
+      season(mixRGB(hue.blue[300], hue.purple[500], 0.3), mixRGB(hue.orange[500], hue.gold[600], 0.35), mixRGB(hue.orange[700], hue.orange[500], 0.45), mixRGB(hue.green[500], hue.orange[500], 0.42), hue.red[500]),
+    ],
     sky: rgb(dark ? mixRGB(card, hue.night[900], 0.5) : mixRGB(hue.blue[300], WHITE, 0.7)),
     cloud: rgb(dark ? mixRGB(card, WHITE, 0.06) : mixRGB(hue.blue[300], WHITE, 0.9)),
     hill: rgb(dark ? mixRGB(card, hue.green[700], 0.3) : mixRGB(hue.green[500], WHITE, 0.45)),

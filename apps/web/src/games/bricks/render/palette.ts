@@ -1,4 +1,5 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import type { PlacedPalette } from '../../kit/place';
 import type { PowerKind } from '../engine/types';
 import type { LookId } from '../looks';
 
@@ -6,7 +7,7 @@ import type { LookId } from '../looks';
 export interface Tone { face: string; edge: string; light: string }
 
 /** The Wall's colours: the theme's own (kit) and what the game mixes from them. */
-export interface Palette extends ThemePalette {
+export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   sky: string;
   field: string;
   /** The faint lines of the field's floor. */
@@ -40,8 +41,14 @@ export function readPalette(el: Element): Palette {
   const yellow: RGB = mixRGB(hue.gold[500], WHITE, 0.3);
   const amber: RGB = mixRGB(hue.gold[500], hue.orange[500], 0.5);
   const wood = mixRGB(hue.orange[700], hue.gold[500], 0.35);
+  // the day goes by with the chapters: the morning, a golden afternoon, the evening
+  const light = (c: RGB, sky: number) => ({
+    sky: rgb(dark ? mixRGB(mixRGB(card, hue.night[900], 0.55), c, 0.14) : mixRGB(c, WHITE, sky)),
+    field: rgb(dark ? mixRGB(card, c, 0.09) : mixRGB(c, WHITE, 0.89)), fieldLine: rgb(dark ? mixRGB(card, WHITE, 0.05) : mixRGB(c, WHITE, 0.78)),
+  });
   return {
     ...t,
+    places: [{}, light(mixRGB(hue.gold[500], hue.orange[500], 0.35), 0.66), light(mixRGB(hue.purple[500], hue.blue[500], 0.3), 0.6)],
     sky: rgb(dark ? mixRGB(card, hue.night[900], 0.55) : mixRGB(hue.blue[300], WHITE, 0.72)),
     field: rgb(dark ? mixRGB(card, hue.blue[700], 0.12) : mixRGB(hue.blue[300], WHITE, 0.88)),
     fieldLine: rgb(dark ? mixRGB(card, WHITE, 0.05) : mixRGB(hue.blue[300], WHITE, 0.76)),
