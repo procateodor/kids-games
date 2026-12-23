@@ -47,6 +47,7 @@ export function Intro({ t, chances, locale, level, difficulty, best, coarse, boo
         { icon: <BoostIcon kind="chance" />, text: t.easier.start(chances) },
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
+        ...(chances ? [{ icon: <BoostIcon kind="chance" />, text: t.easier.start(chances) }] : []),
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
       ]}
       tip={level?.tip?.[locale]}

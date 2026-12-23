@@ -153,7 +153,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       chanceUsed: 'Încă o șansă!',
     },
     sayAgain: 'Mai spune o dată',
-    easier: { given: (n) => (n === 1 ? 'Ai o șansă în plus!' : `Ai ${n} șanse în plus!`), next: 'Data viitoare pornești cu un mic ajutor.', start: (n) => (n === 1 ? 'Ai o șansă în plus.' : `Ai ${n} șanse în plus.`), both: 'Ai două ajutoare!' },
+    easier: { given: (n) => (n === 1 ? 'Ai o șansă în plus!' : `Ai ${n} șanse în plus!`), next: 'Data viitoare pornești cu un mic ajutor.', start: (n) => (n === 1 ? 'Ai o șansă în plus.' : `Ai ${n} șanse în plus.`), both: '2 ajutoare!' },
     boost: {
       shield: { name: 'Scut', about: 'Pornești cu scutul pus.' },
       magnet: { name: 'Magnet', about: 'Pornești cu magnetul.' },
@@ -229,7 +229,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       chanceUsed: 'One more chance!',
     },
     sayAgain: 'Say it again',
-    easier: { given: (n) => (n === 1 ? 'You have one more chance!' : `You have ${n} more chances!`), next: 'Next time you start with a little help.', start: (n) => (n === 1 ? 'You have one more chance.' : `You have ${n} more chances.`), both: 'You have two helps!' },
+    easier: { given: (n) => (n === 1 ? 'You have one more chance!' : `You have ${n} more chances!`), next: 'Next time you start with a little help.', start: (n) => (n === 1 ? 'You have one more chance.' : `You have ${n} more chances.`), both: '2 helps!' },
     boost: {
       shield: { name: 'Shield', about: 'Start with the shield on.' },
       magnet: { name: 'Magnet', about: 'Start with the magnet.' },

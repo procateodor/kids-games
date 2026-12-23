@@ -137,9 +137,13 @@ measured again after the polish, on phone sizes too). The places given later to 
 Autostrada, Bolidul and Goana (D-205) were measured at the same size and hold about 60 too. A result panel coming in can drop to about 30. With the
 processor slowed four times they fall to 19–54, on a machine that draws without a graphics chip, so how they run on a cheap tablet is not known.
 
-**How steep the levels are** (D-206, D-207) was looked at with two simulated children, not with real ones. With the bumps now forgiven from
-the start, the small one wins 17–96% of Bolidul's levels at the first try, 21–100% of Norișor's and 38–100% of Șarpele's (24 tries each);
+**How steep the levels are** (D-206 to D-208) was looked at with two simulated children, not with real ones. With the bumps now forgiven from
+the start, the small one wins 38–96% of Bolidul's levels at the first try, 33–100% of Norișor's and 38–100% of Șarpele's (24 tries each);
 the older one 92–100% of all of them. The help after two losses comes on top.
+
+**How long an endless run lasts** (D-208) for the same small child at the calm pace: about a minute in Șarpele, a minute and a half to two in Bolidul
+and Norișor, two and a half or more in the eight others measured (the runs were stopped at four minutes). Bulele, Cartițele, Livada, Peticele and the large games were not
+measured this way.
 
 **How loud the games are** (D-207) was measured in the browser over 24 seconds of play each: no game clips (the highest peak is 0.39
 of 1), and their loud moments lie within a factor of about 2.3 of each other. Nobody has listened to them.

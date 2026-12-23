@@ -43,7 +43,7 @@ const KEY_FIRE: Record<string, Fire> = {
 /** A finger on the board fires the thruster of the side it is on; in the middle fifth, both. */
 const zone = (share: number): Fire => (share < 0.4 ? 'left' : share > 0.6 ? 'right' : 'both');
 
-/** How many bumps a level forgives from the start (D-207): measured with a simulated small child. The third star still asks for none. */
+/** How many bumps a level, and the calm endless pace, forgives from the start (D-207, D-208): measured with a simulated small child. The third star still asks for none. */
 const CHANCES = 2;
 
 /**
@@ -117,12 +117,15 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     return t.boardLabel({ side: share < 0.38 ? 'left' : share > 0.62 ? 'right' : 'middle', score: s.score, goal: goalLine(s), paused });
   };
 
+  /** The bumps this run forgives: on a level, and in endless at the calm pace, where a small child's run ended at once (D-208). */
+  const forgiven = level ? CHANCES + help : difficulty === 'calm' ? CHANCES : 0;
+
   const newRun = (n: number) => {
     // a level is the same road on every try (its gates come from its id); an endless run differs each time
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
-    if (level) applyBoosts(s, chances(CHANCES + help));
+    applyBoosts(s, chances(forgiven));
     run.current = { s, ...newClock(), done: false, prev: { x: s.dist, y: s.y, a: s.a } };
     renderer.current?.setConfig(cfg);
     setHud(readHud(s));
@@ -381,7 +384,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
       {coarse && canPause && <Thrusters t={t} firing={firing} onHold={hold} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
-        <Intro t={t} locale={locale} level={level} chances={CHANCES + help} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
+        <Intro t={t} locale={locale} level={level} chances={forgiven} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
           title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}

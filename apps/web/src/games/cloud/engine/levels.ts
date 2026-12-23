@@ -82,7 +82,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Ploaia de vară', en: 'Summer Rain' },
       goal: { kind: 'drops', count: 45 }, speed: [3.4, 3.8], course: { gap: 8, open: [3, 3.3], swing: 0.4, storms: 0.4 }, drops: 0.95, golden: 0.08, powers: ['magnet', 'double'], every: 40, par: [1750, 60] },
     { title: { ro: 'Inima furtunii', en: 'The Heart of the Storm' },
-      goal: { kind: 'distance', cells: 220 }, speed: [3.4, 4], course: { gap: 8, open: [2.9, 3.2], swing: 0.4, storms: 0.6 }, drops: 0.8, golden: 0.06, powers: ['shield', 'magnet'], every: 55, par: [1950, 35] },
+      goal: { kind: 'distance', cells: 190 }, speed: [3.4, 4], course: { gap: 8, open: [3.1, 3.4], swing: 0.35, storms: 0.45 }, drops: 0.8, golden: 0.06, powers: ['shield', 'magnet'], every: 55, par: [1600, 30] },
   ]),
   ...unit(3, [
     { title: { ro: 'Copaci care se leagănă', en: 'Swaying Trees' }, tip: { ro: 'Unii copaci se leagănă. Uită-te unde va fi deschiderea când ajungi la ea.', en: 'Some trees sway. Look where the opening will be when you get there.' },
@@ -92,15 +92,15 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Vânt puternic', en: 'A Strong Wind' },
       goal: { kind: 'distance', cells: 170 }, speed: [4.2, 4.8, 0.03], course: { gap: 9, open: [3.1, 3.4], swing: 0.35, storms: 0.3 }, drops: 0.75, powers: ['shield'], every: 55, par: [650, 17] },
     { title: { ro: 'Zigzag', en: 'Zigzag' },
-      goal: { kind: 'gates', count: 22 }, speed: [3.6, 4], course: { gap: 8.5, open: [2.9, 3.2], swing: 0.5, storms: 0.2, sliders: 0.2 }, drops: 0.8, par: [1050, 26] },
+      goal: { kind: 'gates', count: 22 }, speed: [3.6, 4], course: { gap: 8.5, open: [3.1, 3.4], swing: 0.42, storms: 0.2, sliders: 0.2 }, drops: 0.8, par: [1050, 26] },
     { title: { ro: 'Printre nori', en: 'Between the Clouds' },
       goal: { kind: 'distance', cells: 160 }, speed: [3.6, 4.1], course: { gap: 8.5, open: [2.8, 3.1], swing: 0.4, storms: 0.85, sliders: 0.25 }, drops: 0.75, powers: ['shield', 'slow'], every: 50, par: [800, 23] },
     { title: { ro: 'Ploaia cea mare', en: 'The Great Rain' },
-      goal: { kind: 'drops', count: 55 }, speed: [3.7, 4.2], course: { gap: 8, open: [2.9, 3.2], swing: 0.4, storms: 0.4, sliders: 0.2 }, drops: 0.95, golden: 0.1, powers: ['magnet', 'double'], every: 35, par: [3600, 75] },
+      goal: { kind: 'drops', count: 45 }, speed: [3.7, 4.2], course: { gap: 8, open: [3.1, 3.4], swing: 0.35, storms: 0.3, sliders: 0.2 }, drops: 0.95, golden: 0.1, powers: ['magnet', 'double'], every: 35, par: [2300, 62] },
     { title: { ro: 'Ultimul minut', en: 'The Last Minute' },
       goal: { kind: 'score', score: 2500 }, time: 70, speed: [3.8, 4.3], course: { gap: 8, open: [2.9, 3.2], swing: 0.4, storms: 0.4, sliders: 0.2 }, drops: 0.95, golden: 0.1, powers: ['double', 'magnet'], every: 30, par: [2500, 16] },
     { title: { ro: 'Marele zbor', en: 'The Great Flight' },
-      goal: { kind: 'distance', cells: 260 }, speed: [3.7, 4.5, 0.03], course: { gap: 8, open: [2.7, 3.1], swing: 0.45, storms: 0.6, sliders: 0.35 }, drops: 0.8, golden: 0.08, powers: ['shield', 'magnet', 'slow', 'double'], every: 50, par: [2500, 38] },
+      goal: { kind: 'distance', cells: 220 }, speed: [3.7, 4.5, 0.03], course: { gap: 8, open: [3, 3.3], swing: 0.38, storms: 0.45, sliders: 0.25 }, drops: 0.8, golden: 0.08, powers: ['shield', 'magnet', 'slow', 'double'], every: 50, par: [1500, 33] },
   ]),
 ];
 

@@ -28,8 +28,8 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
 /** Endless: the road never ends; it gets faster, and the gates closer and narrower, the further the car drives. */
 export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | 'difficulty' | 'seed' | 'goal' | 'timeLimitMs' | 'par'>> = {
   calm: {
-    width: 5, speed: { start: 4.5, max: 7, accel: 0.03 },
-    course: whole({ gap: 11, open: [2.6, 3], swing: 0.3 }), tighten: 0.02, gapMin: 9, openMin: 2,
+    width: 5, speed: { start: 3.8, max: 6, accel: 0.02 },
+    course: whole({ gap: 14, open: [2.4, 2.8], swing: 0.8 }), tighten: 0.012, gapMin: 11, openMin: 2.1,
     berries: 0.7, goldenChance: 0.05, powerUps: ['shield', 'magnet'], powerEvery: 110, starsAt: [1500, 5000, 12000],
   },
   classic: {

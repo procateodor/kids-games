@@ -100,13 +100,14 @@ function useRoom(row: { current: HTMLDivElement | null }, hasProgress: boolean):
   const full = useRef(0);
   useLayoutEffect(() => {
     const el = row.current;
-    if (!el || !hasProgress) { setRoom('plenty'); return; }
+    if (!el) { setRoom('plenty'); return; }
     const measure = () => {
       // (each one's box as drawn: Țup is an SVG, which has no offsetWidth; one that is hidden measures 0 and takes no gap)
       const others = [...el.children].filter((c) => !c.hasAttribute('data-hud-progress')).map((c) => c.getBoundingClientRect().width).filter((w) => w > 0);
       const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
       const taken = others.reduce((sum, w) => sum + w, 0) + gap * others.length;
       if (window.matchMedia?.(SHORT_SCREEN).matches) {
+        if (!hasProgress) { setRoom('plenty'); return; }
         if (shown.current !== 'tight') full.current = taken;
         setRoom(el.clientWidth - Math.max(full.current, taken) < READABLE_SHORT ? 'tight' : 'plenty');
         return;
@@ -140,6 +141,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
   const crowded = room === 'crowded';
   const tight = room === 'tight';
   const full = chips.length > 2;
+  const pace = title.split(' · ')[1];
   return (
     // a phone on its side has no height to spare: the band stands at the end of the bar's own line there (D-153)
     // (one column that may be narrower than what is in it: the band's callout does not widen the bar past the screen)
@@ -155,17 +157,20 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
               label={<span className="block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</span>}
               valueLabel={<span className="whitespace-nowrap text-heading max-sm:sr-only"><span className="slim:sr-only">{progress.label} </span>{progress.value} / {progress.max}</span>} />
           ) : (
-            <div className="grid min-w-0 gap-0.5">
-              <p className="truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
+            // (on its own row on a phone: the pace at one end, the record and the count at the other; between the keys both were cut, „Căpșun…”, D-208)
+            <div className={cn('grid min-w-0 gap-0.5', crowded && 'flex items-center justify-between gap-3 short:grid short:gap-0.5')}>
+              <p className="min-w-0 truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">
+                {/* („Fără sfârșit · Clasic”: where there is no room for both, the pace alone) */}
+                {pace ? <><span className="max-[359px]:hidden short:hidden">{title}</span><span className="hidden max-[359px]:inline short:inline">{pace}</span></> : title}
+              </p>
               {/* one line, whatever the width: on a narrow phone the detail gives way first, then the record is cut short
                   (the line wrapped into four lines and pushed the bar's keys down, D-165) */}
-              <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-small font-extrabold text-heading [&_svg]:size-5 [&_svg]:shrink-0">
+              <p className={cn('flex min-w-0 items-center gap-1.5 whitespace-nowrap text-small font-extrabold text-heading [&_svg]:size-5 [&_svg]:shrink-0', crowded && 'shrink-0 short:shrink')}>
                 {/* on a phone, either way up, the trophy says „record” and the bare number follows; the words are read out all the same */}
                 {/* the record does not tick during the run: short from a thousand up („1,5 K”, D-176), whole when read out */}
                 <TrophyIcon /><span className="min-w-0 truncate max-sm:hidden short:hidden"><span aria-hidden>{t.best(formatCount(best ?? 0))}</span><span className="sr-only">{t.best(best ?? 0)}</span></span>
                 <span className="shrink-0 tabular-nums sm:hidden short:inline"><span aria-hidden>{formatCount(best ?? 0)}</span><span className="sr-only">{t.best(best ?? 0)}</span></span>
-                {/* on the narrowest phones there is no room for it at all (a lone letter of it was worse than none) */}
-                {detail !== undefined && <><span aria-hidden className="mx-1 shrink-0 text-muted-foreground max-[359px]:hidden">·</span><span className="min-w-0 shrink-[100] truncate max-[359px]:hidden">{detail}</span></>}
+                {detail !== undefined && <><span aria-hidden className="mx-1 shrink-0 text-muted-foreground">·</span><span className="min-w-0 shrink-[100] truncate">{detail}</span></>}
               </p>
             </div>
           )}
