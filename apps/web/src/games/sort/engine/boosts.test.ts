@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { configForEndless } from './config';
-import { BOOST, BOOSTS, BOOST_PUZZLES, applyBoosts, createGame, movesLeft, press, secondsLeft, tick } from './game';
+import { configForEndless, configFromLevel } from './config';
+import { BOOST, BOOSTS, BOOST_PUZZLES, applyBoosts, createGame, ease, movesLeft, press, secondsLeft, tick } from './game';
 import { HINTS } from './config';
 import { carried, solve } from './solver';
 import { board, isDone } from './game';
+import { levelById } from './levels';
+import { adventureStars } from './scoring';
 import type { GameState } from './types';
 
 /* Coșurile's boosts (D-174): more moves, time and hints on each of the run's first three puzzles. */
@@ -68,5 +70,36 @@ describe('Coșurile\'s boosts', () => {
     expect(b.extraMs).toBe(0);
     expect(secondsLeft(b)).toBe(secondsLeft(a));
     expect(movesLeft(b)).toBe(movesLeft(a));
+  });
+});
+
+describe('a level lost before', () => {
+  const at = (id: string, help: number) => { const s = createGame(configFromLevel(levelById(id)!)); return { s, plain: createGame(configFromLevel(levelById(id)!)), given: ease(s, help) }; };
+
+  it('gives moves where they are counted and time where a clock runs, more with every step', () => {
+    for (const help of [1, 2, 3]) {
+      const counted = at('u2-2', help);
+      expect(counted.given).toEqual({ moves: 5 * help, time: false });
+      expect(movesLeft(counted.s)).toBe(movesLeft(counted.plain)! + 5 * help);
+      const timed = at('u3-3', help);
+      expect(timed.given).toEqual({ moves: 0, time: true });
+      expect(secondsLeft(timed.s)).toBe(secondsLeft(timed.plain)! + 30 * help);
+      const boss = at('u3-8', help);
+      expect(boss.given).toEqual({ moves: 5 * help, time: true });
+    }
+  });
+
+  it('gives nothing where nothing can be lost, in endless, or before the help is due', () => {
+    expect(at('u1-1', 3).given).toBeNull();
+    expect(at('u2-2', 0).given).toBeNull();
+    expect(ease(createGame(configForEndless('classic', 1)), 3)).toBeNull();
+  });
+
+  it('leaves the stars where they were: they count from the shortest way', () => {
+    const { s, plain } = at('u2-2', 3);
+    expect(s.limits).toEqual(plain.limits);
+    s.status = 'won';
+    s.moves = s.limits.two + 1;
+    expect(adventureStars(s)).toBe(1);
   });
 });

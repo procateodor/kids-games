@@ -16,6 +16,8 @@ export interface SortStrings extends ShellStrings {
   friend: (kind: number) => string;
   goal: (baskets: number) => string;
   moveLimit: (n: number) => string;
+  /** The callout as a level lost before begins with more moves, more time or both (D-206). */
+  eased: (moves: number, time: boolean) => string;
   starFill: string;
   starMoves: (n: number) => string;
   starBest: (n: number) => string;
@@ -72,9 +74,9 @@ export const STRINGS: Record<Locale, SortStrings> = {
     // the boosts' words (D-174)
     boost: {
       ...shell.ro.boost,
-      moves: { name: 'Mutări în plus', about: 'Cinci mutări în plus la primele trei.' },
-      time: { name: 'Timp în plus', about: '20 de secunde în plus la primele trei.' },
-      hints: { name: 'Indicii în plus', about: 'Două indicii în plus la primele trei.' },
+      moves: { name: 'Mutări în plus', about: 'Cinci mutări în plus la primele 3 runde.' },
+      time: { name: 'Timp în plus', about: '20 de secunde în plus la primele 3 runde.' },
+      hints: { name: 'Indicii în plus', about: 'Două indicii în plus la primele 3 runde.' },
     },
     game: 'Coșurile',
     difficulty: {
@@ -87,6 +89,7 @@ export const STRINGS: Record<Locale, SortStrings> = {
     friend: (k) => FRIENDS[k]!,
     goal: (n) => `Umple ${roCount(n, 'coș', 'coșuri')}: câte patru la fel în fiecare.`,
     moveLimit: (n) => `Ai ${roCount(n, 'mutare', 'mutări')}.`,
+    eased: (moves, time) => (!time ? `Ai ${roCount(moves, 'mutare', 'mutări')} în plus!` : moves ? 'Mutări și timp în plus!' : 'Ai mai mult timp!'),
     starFill: 'Umple toate coșurile',
     starMoves: (n) => `Cel mult ${roCount(n, 'mutare', 'mutări')}`,
     starBest: (n) => `Cel mult ${roCount(n, 'mutare', 'mutări')}, fără indiciu`,
@@ -153,9 +156,9 @@ export const STRINGS: Record<Locale, SortStrings> = {
     // the boosts' words (D-174)
     boost: {
       ...shell.en.boost,
-      moves: { name: 'Extra moves', about: 'Five more moves on the first three.' },
-      time: { name: 'Extra time', about: '20 more seconds on the first three.' },
-      hints: { name: 'Extra hints', about: 'Two more hints on the first three.' },
+      moves: { name: 'Extra moves', about: 'Five more moves on the first 3 rounds.' },
+      time: { name: 'Extra time', about: '20 more seconds on the first 3 rounds.' },
+      hints: { name: 'Extra hints', about: 'Two more hints on the first 3 rounds.' },
     },
     game: 'The Baskets',
     difficulty: {
@@ -168,6 +171,7 @@ export const STRINGS: Record<Locale, SortStrings> = {
     friend: (k) => FRIENDS[k]!,
     goal: (n) => `Fill ${enCount(n, 'basket', 'baskets')}: four of a kind in each.`,
     moveLimit: (n) => `You have ${enCount(n, 'move', 'moves')}.`,
+    eased: (moves, time) => (!time ? `You have ${enCount(moves, 'more move', 'more moves')}!` : moves ? 'More moves, more time!' : 'You have more time!'),
     starFill: 'Fill every basket',
     starMoves: (n) => `At most ${enCount(n, 'move', 'moves')}`,
     starBest: (n) => `At most ${enCount(n, 'move', 'moves')}, with no hint`,

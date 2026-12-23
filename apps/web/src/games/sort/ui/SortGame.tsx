@@ -13,7 +13,7 @@ import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botPress } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
 import {
-  BOOSTS, STEP_MS, applyBoosts, between, canHint, canRescue, canUndo, createGame, isDone, judge, judgeSearch, movesLeft, prepare, press, rescue,
+  BOOSTS, STEP_MS, applyBoosts, between, canHint, canRescue, canUndo, createGame, ease, isDone, judge, judgeSearch, movesLeft, prepare, press, rescue,
   resetPuzzle, secondsLeft, takeHint, tick, topRun, undo,
 } from '../engine/game';
 import { levelById } from '../engine/levels';
@@ -71,7 +71,7 @@ const DIRS: Record<string, 'left' | 'right' | 'up' | 'down'> = {
  * Arrows (or WASD) move between baskets, Enter or Space lift and put down, Escape puts back or pauses, U takes a move
  * back, H asks for a hint, P pauses; leaving the window pauses; every start and resume counts down 3-2-1.
  */
-export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: SortGameProps) {
+export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, help = 0, className }: SortGameProps) {
   const t = STRINGS[locale];
   const level = mode === 'adventure' ? levelById(levelId ?? '') : undefined;
   if (mode === 'adventure' && !level) throw new Error(`The Baskets: unknown level "${levelId}"`);
@@ -180,6 +180,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
+    const eased = ease(s, help);
     run.current = { s, ...newClock(), done: false };
     serial.current++;
     judgeRef.current = null;
@@ -195,7 +196,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     setFresh(null);
     setSeeking(false);
     clearCallout();
-    boostCall.current = '';
+    boostCall.current = eased ? t.eased(eased.moves, eased.time) : '';
   };
 
   /* ---------- what happened: the things' ways, sound, the bar's messages, the screen reader's line ---------- */
