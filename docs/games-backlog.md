@@ -123,7 +123,7 @@ are those games.
 | Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds in 12 units | None (levels only, D-193) | Done | Done | Yes (answers 64 px tall, full width on a phone) | Yes | Yes | No game loop: the page changes only on an answer | 81 tests; every question read by the lead; builder's and lead's browser checks pass; full gate pending | Testing |
 | Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages in 12 skies | 3 difficulties, a big cloud every 10th wave | Done | Done | Yes upright (drag anywhere); the field is only about 240 px wide sideways | Yes | Yes | Fixed step; later art and the hangar fetched when needed; first chunk 61.0 kB | 155 tests; builder's and lead's browser checks pass; games' end-to-end run passes; full gate pending | Testing |
 | Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches in 12 leagues | None (levels only, D-193) | Done | Done (controller wired, untested) | Yes (move keys at least 64 px tall) | Yes | Yes | Draws on change and during a move's short animation; first chunk 55.8 kB | 54 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 stages planned | Planned | — | — | — | — | — | — | — | Planned |
+| Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 trails in 10 places | Done (the long trail, three paces) | Done | Done (controller wired, untested) | Yes (one thumb anywhere; cards are buttons) | Yes | Yes | Fixed step; first chunk 61.6 kB | 64 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
 | Shape puzzle | — | Puzzle, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
 | Counting | — | Maths, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
@@ -365,6 +365,33 @@ stay as they are.
   added). On an upright phone the contestants are about 100 px tall. Signature moves share the nudge's animation.
   Flag endings are rare. Coins pile up late in the road. English seen in tests only. Not tried on real devices,
   with a real controller or a screen reader; sound not listened to.
+
+## Poteca Stropilor (Splash Trail) — D-198
+
+- **Category**: action game of rooms with chosen skills, large, ages 7–10. **Folder**: `apps/web/src/games/splash`.
+  **Id**: `stropii`.
+- **References**: action roguelikes where the hero acts only while standing; the form only. The Mudlings, the
+  heroes, the skills, the gear and every name are this product's own; things are washed, never hurt.
+- **Core mechanics**: walk to dodge, stand to spray; told moves (pose, mark, ring/line/lane); one shine per splat;
+  a bar that fills from washing and then offers three open skill cards; 2–6 rooms a trail; a big Mudling with 2–3
+  patterns at the end of each place.
+- **Learning path**: 80 trails in 10 places; each of 20 Mudling kinds arrives alone with a one-line tip; skills
+  start at trail 4. The sharp bot finishes all 80 at the first try; a slow, wobbly player finishes 80 of 80.
+- **Infinite mode**: the long trail (calm, classic, turbo): a skill every second room, a big Mudling every tenth.
+- **Progression**: 4 heroes opened by progress; 17 gear items in 4 slots (10 are stated rewards of named trails, 3
+  in the shop at shown prices); slot tiers and 16 talents paid with gathered drops. One save (D-194). No random
+  drops, no second currency, no timers.
+- **Controls**: one finger anywhere (a see-through stick under the thumb); held mouse; arrows or WASD; 1–4 or
+  Tab+Enter take a card; a controller (wired, not tested).
+- **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium; the builder also checked
+  667×375, 568×320 and 320×568, dark and reduced motion. Hero 46 px tall on a phone either way up.
+- **QA**: 64 tests (engine, generated trails, save, renderer, UI and camp, two simulated campaigns); real touch,
+  mouse and key input by the builder's scripts; an idle player's kind loss seen.
+- **Known issues**: the bots dodge almost perfectly, so the simulation says little about a real child's
+  difficulty. Early trails are short (12–40 s for a sharp player). Rooms are upright in shape, so on desktop and
+  on a phone held sideways much of the screen is the meadow around the room. The skill-card dialog does not trap
+  focus. The hero's picture is wider than its touch circle. Not tried on real devices, with a real controller or a
+  screen reader; sound not listened to.
 
 ## On-screen keys over the board — D-195 (an exploration, not a game)
 

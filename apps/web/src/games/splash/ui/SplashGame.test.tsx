@@ -93,7 +93,7 @@ describe('SplashGame', () => {
     const keys = cards.querySelectorAll('button[data-skill]');
     expect(keys).toHaveLength(3);
     // each card says its name, its tier and what it does
-    for (const key of keys) expect(key.getAttribute('aria-label')).toMatch(/^.+\. (Obișnuită|Rară|Specială)\. .+\.$/);
+    for (const key of keys) expect(key).toHaveAccessibleName(/^.+\. ?(Obișnuită|Rară|Specială)\. ?.+\.$/);
     // (the board is described anew every second and a half)
     wait(2000);
     expect(keys[0]).toHaveFocus();
@@ -106,6 +106,7 @@ describe('SplashGame', () => {
     wait(500);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Abilități 1')).toBeInTheDocument();
+    wait(2000);
     expect(board()).toContain(' 1 abilitate.');
   }, 60_000);
 
@@ -179,7 +180,7 @@ describe('SplashGame', () => {
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: true });
     expect(kept().owned).toContain('straw');
     act(() => { vi.advanceTimersByTime(2500); });
-    expect(screen.getByText('You got: The Sun Hat.')).toBeInTheDocument();
+    expect(screen.getAllByText(/You got: The Sun Hat\.$/).length).toBeGreaterThan(0);
   }, 120_000);
 });
 

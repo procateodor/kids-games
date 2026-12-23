@@ -31,7 +31,7 @@ export const KIND_TIPS: Partial<Record<KindId, Text>> = {
   patcher: T('Tencuilă pune noroiul la loc pe prietenii lui. Spală-l pe el întâi.', 'Patcher puts the mud back on its friends. Wash it first.'),
   mortar: T('Trei-Bulgări aruncă trei bulgări deodată. Privește toate cercurile.', 'Threeclod lobs three balls at once. Watch all the rings.'),
   ricochet: T('Bulgărele lui Ricoșel sare din pereți. Urmărește-l până se oprește.', 'Ricochet’s ball bounces off walls. Watch it until it stops.'),
-  longshot: T('Lunganul țintește mult și aruncă iute. Când vezi linia lungă, mută-te.', 'Longshot aims long and throws fast. When you see the long line, move.'),
+  longshot: T('Lunganul țintește mult și aruncă iute. Când vezi linia lungă, mută-te.', 'Lanky aims long and throws fast. When you see the long line, move.'),
   biggie: T('Namilă tropăie și stropește în jurul lui. Stai în afara cercului mare.', 'Biggie stomps and splashes all round. Stay outside the big ring.'),
 };
 const BOSS_TIP = T('Cel mare își arată fiecare mișcare înainte: privește liniile și cercurile, apoi stropește-l când stă.', 'The big one shows every move first: watch the lines and the rings, then spray it while it rests.');

@@ -131,37 +131,41 @@ function SkillCards({ t, locale, cards, levels, keys, onPick }: { t: SplashStrin
   }, [cards]);
   const pick = (i: number) => { if (ready.current) onPick(i); };
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="splash-choice" data-skill-cards
-      className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-black/40 p-3 short:gap-1.5 short:p-2">
-      <div className="text-center">
-        <h2 id="splash-choice" className="text-h3 font-black text-white drop-shadow short:text-body">{t.choice.title}</h2>
-        <p className="text-small font-bold text-white/90 short:hidden">{t.choice.hint}</p>
-      </div>
-      <div className="flex w-full max-w-3xl flex-col gap-2 sm:flex-row sm:items-stretch sm:justify-center short:flex-row">
-        {cards.map((id, i) => {
-          const tier = SKILLS[id].tier;
-          const look = TIER[tier];
-          const level = levels[id] + 1;
-          const name = SKILL_NAMES[id][locale];
-          const line = SKILL_LINES[id][locale];
-          return (
-            <button key={id} ref={i === 0 ? first : undefined} type="button" data-skill={id} onClick={() => pick(i)}
-              aria-label={t.choice.card(name, t.choice.tier[tier], line, level)}
-              className={cn('slab-border flex min-h-16 flex-1 items-center gap-3 rounded-2xl border-2 bg-card p-3 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-0.5 sm:max-w-56 sm:flex-col sm:items-center sm:p-4 sm:text-center short:flex-col short:gap-1 short:p-2 short:text-center',
-                look.card)}>
-              <Art size={52} className="short:hidden" draw={(ctx, size, pal) => drawSkill(ctx, id, size * 0.9, pal)} />
-              <Art size={34} className="hidden short:block" draw={(ctx, size, pal) => drawSkill(ctx, id, size * 0.9, pal)} />
-              <span className="grid min-w-0 flex-1 gap-1 sm:flex-none short:gap-0.5">
-                <span className="text-body font-black text-heading short:text-small">{name}</span>
-                <span className={cn('inline-flex items-center gap-1 justify-self-start rounded-full px-2 py-0.5 text-caption font-extrabold sm:justify-self-center short:justify-self-center', look.badge)}>
-                  <span aria-hidden>{look.mark}</span>{t.choice.tier[tier]}{level > 1 ? ` · ${t.choice.level(level)}` : ''}
+    // (the cards stand in the middle where they fit, and scroll from the top where a small screen has no room for all)
+    <div role="dialog" aria-modal="true" aria-labelledby="splash-choice" data-skill-cards className="absolute inset-0 z-20 flex overflow-y-auto bg-black/40 p-3 short:p-2">
+      <div className="m-auto flex w-full max-w-3xl flex-col items-center gap-2 sm:gap-3 short:gap-1.5">
+        <div className="text-center">
+          <h2 id="splash-choice" className="text-h3 font-black text-white drop-shadow short:text-body">{t.choice.title}</h2>
+          <p className="text-small font-bold text-white/90 max-sm:hidden short:hidden">{t.choice.hint}</p>
+        </div>
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-stretch sm:justify-center short:flex-row">
+          {cards.map((id, i) => {
+            const tier = SKILLS[id].tier;
+            const look = TIER[tier];
+            const level = levels[id] + 1;
+            const name = SKILL_NAMES[id][locale];
+            const line = SKILL_LINES[id][locale];
+            return (
+              <button key={id} ref={i === 0 ? first : undefined} type="button" data-skill={id} onClick={() => pick(i)}
+                className={cn('slab-border flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-2xl border-2 bg-card px-3 py-2 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-0.5 sm:max-w-56 sm:flex-col sm:p-4 sm:text-center short:flex-col short:gap-1 short:p-2 short:text-center',
+                  look.card)}>
+                <Art size={52} className="max-sm:hidden short:hidden" draw={(ctx, size, pal) => drawSkill(ctx, id, size * 0.9, pal)} />
+                <Art size={36} className="hidden max-sm:block short:block" draw={(ctx, size, pal) => drawSkill(ctx, id, size * 0.9, pal)} />
+                <span className="grid min-w-0 flex-1 gap-0.5 sm:flex-none sm:gap-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-col short:flex-col">
+                    {/* (the card's name for a screen reader is what is written on it, with a stop after each part) */}
+                    <span className="text-body font-black text-heading short:text-small">{name}<span className="sr-only">. </span></span>
+                    <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-extrabold', look.badge)}>
+                      <span aria-hidden>{look.mark}</span>{t.choice.tier[tier]}{level > 1 ? `, ${t.choice.level(level)}` : ''}<span className="sr-only">. </span>
+                    </span>
+                  </span>
+                  <span className="text-small font-bold text-muted-foreground short:text-caption">{line}</span>
                 </span>
-                <span className="text-small font-bold text-muted-foreground short:text-caption">{line}</span>
-              </span>
-              {keys && <kbd aria-hidden className="hidden rounded-md bg-muted px-2 py-0.5 text-caption font-black text-muted-foreground sm:block short:hidden">{i + 1}</kbd>}
-            </button>
-          );
-        })}
+                {keys && <kbd aria-hidden className="hidden rounded-md bg-muted px-2 py-0.5 text-caption font-black text-muted-foreground sm:block short:hidden">{i + 1}</kbd>}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -461,17 +465,12 @@ export function SplashGame(props: SplashGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="oac"
+        // (what a first finish brought is said in the result itself, after the trail's name)
+        <StandardResult t={t} outcome={outcome} title={gifts.length ? `${title}. ${gifts.join(' ')}` : title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="oac"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost.title, hint: gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, icon: <Bath aria-hidden /> }}
           extra={{ label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
-      )}
-      {phase === 'over' && gifts.length > 0 && (
-        // what a first finish brought, said in words over the result
-        <p data-gifts role="status" className="pointer-events-none absolute inset-x-3 top-3 z-30 mx-auto w-fit max-w-full rounded-2xl bg-warning-soft px-4 py-2 text-center text-small font-extrabold text-gold-700 shadow-md dark:text-gold-500">
-          {gifts.join(' ')}
-        </p>
       )}
       {campSeen && (
         <Suspense fallback={null}>

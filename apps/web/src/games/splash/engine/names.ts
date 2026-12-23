@@ -13,7 +13,7 @@ export const KIND_NAMES: Record<KindId, Text> = {
   rolly: T('Rostogol', 'Rolly'), twosie: T('Dublici', 'Twosie'), burrow: T('Cârtinoi', 'Burrowbud'), triplet: T('Trei-Stropi', 'Triplet'),
   shieldy: T('Scutărel', 'Leafshield'), leapy: T('Țopăilă', 'Leapy'), drizzle: T('Ploiță', 'Drizzle'), dashy: T('Fuguță', 'Dashy'),
   puffer: T('Pufăilă', 'Puffer'), smudge: T('Mâzgălici', 'Smudge'), hen: T('Cloșca de noroi', 'Mud Hen'), patcher: T('Tencuilă', 'Patcher'),
-  mortar: T('Trei-Bulgări', 'Threeclod'), ricochet: T('Ricoșel', 'Ricochet'), longshot: T('Lunganul', 'Longshot'), biggie: T('Namilă', 'Biggie'),
+  mortar: T('Trei-Bulgări', 'Threeclod'), ricochet: T('Ricoșel', 'Ricochet'), longshot: T('Lunganul', 'Lanky'), biggie: T('Namilă', 'Biggie'),
 };
 
 export const BOSS_NAMES: readonly Text[] = [

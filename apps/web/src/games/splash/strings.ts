@@ -20,8 +20,8 @@ export interface SplashStrings extends ShellStrings {
   shine: string;
   room: (n: number) => string;
   pill: { skills: (n: number) => string; tank: string; bubble: string };
-  /** The choice of a skill: its heading, what a card's tier is called, and a card's whole name for a screen reader. */
-  choice: { title: string; hint: string; tier: readonly [string, string, string]; level: (n: number) => string; card: (name: string, tier: string, line: string, level: number) => string };
+  /** The choice of a skill: its heading, what a card's tier is called, and a skill's level. */
+  choice: { title: string; hint: string; tier: readonly [string, string, string]; level: (n: number) => string };
   /** Called out over the board: short. */
   call: { gate: string; lastShine: string; eased: string; courier: string; second: string; bossGone: string; pick: Record<Exclude<PickKind, 'coin'>, string> };
   /** Said to a screen reader: whole sentences. */
@@ -60,8 +60,7 @@ export const STRINGS: Record<Locale, SplashStrings> = {
     room: (n) => `Camera ${n}`,
     pill: { skills: (n) => `Abilități ${n}`, tank: 'Rezervor mare', bubble: 'Balon' },
     choice: {
-      title: 'Alege o abilitate', hint: 'Rămâne cu tine până la capătul potecii.', tier: ['Obișnuită', 'Rară', 'Specială'], level: (n) => `Nivelul ${n}`,
-      card: (name, tier, line, level) => `${name}. ${tier}${level > 1 ? `, nivelul ${level}` : ''}. ${line}`,
+      title: 'Alege o abilitate', hint: 'Rămâne cu tine până la capătul potecii.', tier: ['Obișnuită', 'Rară', 'Specială'], level: (n) => `nivelul ${n}`,
     },
     call: {
       gate: 'Poarta e deschisă!', lastShine: 'Ultima strălucire!', eased: 'Mai încet', courier: 'Vine un balon!', second: 'Încă o șansă!', bossGone: 'Curat lună!',
@@ -110,8 +109,7 @@ export const STRINGS: Record<Locale, SplashStrings> = {
     room: (n) => `Room ${n}`,
     pill: { skills: (n) => `Skills ${n}`, tank: 'Big tank', bubble: 'Bubble' },
     choice: {
-      title: 'Choose a skill', hint: 'It stays with you to the end of the trail.', tier: ['Common', 'Rare', 'Special'], level: (n) => `Level ${n}`,
-      card: (name, tier, line, level) => `${name}. ${tier}${level > 1 ? `, level ${level}` : ''}. ${line}`,
+      title: 'Choose a skill', hint: 'It stays with you to the end of the trail.', tier: ['Common', 'Rare', 'Special'], level: (n) => `level ${n}`,
     },
     call: {
       gate: 'Gate open!', lastShine: 'Last shine!', eased: 'Slower now', courier: 'A bubble!', second: 'One more go!', bossGone: 'Squeaky clean!',
