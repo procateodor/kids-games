@@ -56,7 +56,7 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     hud: { ...shell.ro.hud, fireflies: 'Licurici', powers: 'Puteri active' },
     lost: {
       burr: { title: 'Au! Un scaiete.', hint: 'Rămâi pe linia licuricilor: ea ocolește scaieții. Dă drumul motoarelor ca să cobori.' },
-      time: { title: 'A expirat timpul!', hint: 'Ține un singur motor ca să mergi înainte și prinde licuricii unul după altul.' },
+      time: { title: 'A expirat timpul!', hint: 'Ca să mergi înainte, apleacă puțin racheta cu motorul din stânga, apoi ține-le pe amândouă. Prinde licuricii unul după altul.' },
     },
     stats: { ...shell.ro.stats, fireflies: 'Licurici' },
     power: {
@@ -97,7 +97,7 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     hud: { ...shell.en.hud, fireflies: 'Fireflies', powers: 'Active power-ups' },
     lost: {
       burr: { title: 'Ouch! A burr.', hint: 'Stay on the line of fireflies: it goes round the burrs. Let go of the thrusters to come down.' },
-      time: { title: 'Time’s up!', hint: 'Hold one thruster to fly on, and catch the fireflies one after another.' },
+      time: { title: 'Time’s up!', hint: 'To fly on, lean the rocket a little with the left thruster, then hold both. Catch the fireflies one after another.' },
     },
     stats: { ...shell.en.stats, fireflies: 'Fireflies' },
     power: {
