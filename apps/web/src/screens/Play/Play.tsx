@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { BoltIcon, Button, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
+import { PILL } from '@/games/kit/pills';
 import { ShopGame } from '@/games/kit/BoostShop';
 import { DEFAULT_DIFFICULTY, type GameOutcome } from '@/games/kit/types';
 import { gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
@@ -127,15 +128,15 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
   }, [summary, onGone]);
   const chips: Array<{ key: string; icon: React.ReactNode; text: string; tone: string }> = [];
   if (summary) {
-    if (summary.xp.total > 0) chips.push({ key: 'xp', icon: <BoltIcon />, text: s.xp(summary.xp.total), tone: 'bg-gold-500 text-gold-800' });
-    if (summary.streak.extended) chips.push({ key: 'streak', icon: <FlameIcon />, text: s.streak(summary.streak.current), tone: 'bg-orange-500 text-white' });
-    if (summary.xp.dailyGoalReached) chips.push({ key: 'goal', icon: <TargetIcon />, text: s.goal, tone: 'bg-green-500 text-white' });
-    if (summary.hearts.gained > 0) chips.push({ key: 'heart', icon: <HeartIcon />, text: s.heart, tone: 'bg-red-500 text-white' });
-    for (const q of summary.quests.filter((q) => q.completed)) chips.push({ key: `q-${q.id}`, icon: <ChestArt fit size={22} />, text: s.quest, tone: 'bg-blue-500 text-white' });
+    if (summary.xp.total > 0) chips.push({ key: 'xp', icon: <BoltIcon />, text: s.xp(summary.xp.total), tone: PILL.gold });
+    if (summary.streak.extended) chips.push({ key: 'streak', icon: <FlameIcon />, text: s.streak(summary.streak.current), tone: PILL.orange });
+    if (summary.xp.dailyGoalReached) chips.push({ key: 'goal', icon: <TargetIcon />, text: s.goal, tone: PILL.green });
+    if (summary.hearts.gained > 0) chips.push({ key: 'heart', icon: <HeartIcon />, text: s.heart, tone: PILL.red });
+    for (const q of summary.quests.filter((q) => q.completed)) chips.push({ key: `q-${q.id}`, icon: <ChestArt fit size={22} />, text: s.quest, tone: PILL.blue });
     // one pill per achievement: a run that passes two of its tiers at once showed its name twice, under one key (D-163)
     const top = new Map<string, number>();
     for (const a of summary.achievements) top.set(a.id, Math.max(top.get(a.id) ?? 0, a.tier));
-    for (const [id, tier] of top) chips.push({ key: `a-${id}-${tier}`, icon: <TrophyIcon />, text: `${s.achievement}: ${g.achievement[id as AchievementId].name}`, tone: 'bg-purple-500 text-white' });
+    for (const [id, tier] of top) chips.push({ key: `a-${id}-${tier}`, icon: <TrophyIcon />, text: `${s.achievement}: ${g.achievement[id as AchievementId].name}`, tone: PILL.purple });
   }
   // pills of the band's own height, one after another
   return (

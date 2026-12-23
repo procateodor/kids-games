@@ -1,4 +1,4 @@
-import { KIND_OF, type Form, type Kind, type LevelDef, type Spread, type Text } from './types';
+import { type Form, type Kind, type LevelDef, type Spread, type Text } from './types';
 
 /**
  * The path: 8 units of 8 levels (D-202, D-193). Units 1 to 4 teach, one idea a level, written by hand: tapping to
@@ -57,17 +57,6 @@ function unit(n: number, rows: Row[]): LevelDef[] {
 
 /* ---------------- units 5 to 8: built from a few numbers ---------------- */
 
-const KIND_WORDS: Record<Kind, Text> = {
-  count: { ro: 'numărat', en: 'counting' },
-  howmany: { ro: 'câte sunt', en: 'how many' },
-  give: { ro: 'coșul', en: 'the basket' },
-  compare: { ro: 'mai multe, mai puține', en: 'more and fewer' },
-  onemore: { ro: 'unul în plus', en: 'one more' },
-  next: { ro: 'șirul numerelor', en: 'the number row' },
-  frame: { ro: 'cutia de zece', en: 'the box of ten' },
-  join: { ro: 'împreună', en: 'together' },
-};
-
 export interface UnitPlan {
   title: Text;
   about: Text;
@@ -76,7 +65,9 @@ export interface UnitPlan {
   hi: number;
   /** The unit's first levels teach what is new, one form (or a pair) a level, each with its name and its tip. */
   news: ReadonlyArray<{ forms: readonly Form[]; title: Text; tip: Text; intro?: Kind; lo?: number; hi?: number }>;
-  /** After those: the forms in the mix; a level's tasks take them in turn, each level starting one further on. */
+  /** The names and the tips of the four after those (D-204: they were made of the tasks they hold, and too long to read). */
+  then: ReadonlyArray<{ title: Text; tip: Text }>;
+  /** After the lessons: the forms in the mix; a level's tasks take them in turn, each level starting one further on. */
   mix: readonly Form[];
   /** Tasks, number cards and how the groups lie: in the unit's first level and in its seventh (the party has two tasks more). */
   tasks: readonly [number, number];
@@ -99,6 +90,16 @@ export const PLANS: readonly UnitPlan[] = [
         tip: { ro: 'Opt, nouă, zece: multe lucruri. Atinge-le pe rând, de la stânga la dreapta, ca să nu sari niciunul.', en: 'Eight, nine, ten: a lot of things. Tap them in order, left to right, so none is skipped.' } },
     ],
     mix: ['read', 'howmany', 'fill', 'more', 'onemore', 'next', 'countAsk', 'fewer', 'oneless', 'give', 'between'],
+    then: [
+      { title: { ro: 'Coșul cu zece', en: 'The Basket of Ten' },
+        tip: { ro: 'Cutia plină înseamnă zece. Ce lipsește din ea se vede dintr-o privire.', en: 'A full box is ten. What is missing from it shows at a glance.' } },
+      { title: { ro: 'Dintr-o privire', en: 'At a Glance' },
+        tip: { ro: 'Caută întâi cincii, apoi numără ce a rămas.', en: 'Look for the five first, then count what is left.' } },
+      { title: { ro: 'Vine unul, pleacă unul', en: 'One Comes, One Goes' },
+        tip: { ro: 'Când vine unul, spune numărul următor. Când pleacă unul, spune-l pe cel dinainte.', en: 'When one comes, say the next number. When one goes, say the one before.' } },
+      { title: { ro: 'Cine are mai multe?', en: 'Who Has More?' },
+        tip: { ro: 'Grupurile sunt apropiate: numără-le pe amândouă înainte să alegi.', en: 'The groups are close: count both before you choose.' } },
+    ],
     tasks: [5, 7], cards: [3, 4], spread: [1, 2],
     party: { ro: 'Petrecerea celor zece', en: 'The Party of Ten' } },
   { title: { ro: 'Împreună', en: 'Together' },
@@ -113,6 +114,16 @@ export const PLANS: readonly UnitPlan[] = [
         tip: { ro: 'Acum compari două cartonașe. Punctele te ajută: mai multe puncte, număr mai mare.', en: 'Now you compare two cards. The dots help: more dots, a bigger number.' } },
     ],
     mix: ['join', 'read', 'moreNum', 'onemore', 'between', 'fill', 'join', 'fewerNum', 'oneless', 'howmany', 'give', 'countAsk'],
+    then: [
+      { title: { ro: 'Tot până la zece', en: 'Still Up to Ten' },
+        tip: { ro: 'Ia-le în ordine, ca să nu numeri unul de două ori.', en: 'Go in order, so none is counted twice.' } },
+      { title: { ro: 'Două grupuri și o cutie', en: 'Two Groups and a Box' },
+        tip: { ro: 'Începe cu grupul mai mare și numără mai departe.', en: 'Start with the bigger group and count on.' } },
+      { title: { ro: 'Între doi vecini', en: 'Between Two Neighbours' },
+        tip: { ro: 'Fiecare număr stă între doi vecini: unul mai mic și unul mai mare.', en: 'Each number stands between two neighbours: one smaller, one bigger.' } },
+      { title: { ro: 'Pe lângă zece', en: 'Close to Ten' },
+        tip: { ro: 'Numerele sunt aproape unul de altul. Punctele de pe cartonașe te ajută.', en: 'The numbers are close to each other. The dots on the cards help.' } },
+    ],
     tasks: [6, 8], cards: [3, 4], spread: [2, 3],
     party: { ro: 'Toți împreună', en: 'All Together' } },
   { title: { ro: 'Peste zece', en: 'Past Ten' },
@@ -127,6 +138,16 @@ export const PLANS: readonly UnitPlan[] = [
         tip: { ro: 'Zece și cu trei fac treisprezece: așa sunt făcute numerele de după zece.', en: 'Ten and three make thirteen: that is how the numbers past ten are made.' } },
     ],
     mix: ['read', 'more', 'onemore', 'fill', 'next', 'howmany', 'fewer', 'oneless', 'join', 'between', 'moreNum', 'fewerNum'],
+    then: [
+      { title: { ro: 'Zece și ceva', en: 'Ten and a Bit' },
+        tip: { ro: 'Zece sunt deja în cutia plină. Numără doar ce e în plus.', en: 'Ten are already in the full box. Count only the rest.' } },
+      { title: { ro: 'O cutie și jumătate', en: 'A Box and a Half' },
+        tip: { ro: 'Zece și cinci fac cincisprezece: o cutie plină și încă un rând.', en: 'Ten and five make fifteen: a full box and one more row.' } },
+      { title: { ro: 'Cu unul mai departe', en: 'One Step Further' },
+        tip: { ro: 'După doisprezece vine treisprezece. Un pas înainte e unul în plus.', en: 'After twelve comes thirteen. One step on is one more.' } },
+      { title: { ro: 'Vecinii lui cincisprezece', en: 'The Neighbours of Fifteen' },
+        tip: { ro: 'Uită-te la a doua cutie: acolo se vede care număr e mai mare.', en: 'Look at the second box: it shows which number is bigger.' } },
+    ],
     tasks: [6, 8], cards: [3, 4], spread: [0, 1],
     party: { ro: 'Serbarea de după zece', en: 'The Past-Ten Party' } },
   { title: { ro: 'Până la douăzeci', en: 'All the Way to Twenty' },
@@ -141,16 +162,21 @@ export const PLANS: readonly UnitPlan[] = [
         tip: { ro: 'După nouăsprezece vine douăzeci. Punctele de pe cartonașe arată cât de mare e fiecare număr.', en: 'After nineteen comes twenty. The dots on the cards show how big each number is.' } },
     ],
     mix: ['read', 'sum', 'moreNum', 'fill', 'onemore', 'between', 'howmany', 'join', 'fewerNum', 'oneless', 'next', 'more', 'fewer'],
+    then: [
+      { title: { ro: 'Aproape două cutii', en: 'Nearly Two Boxes' },
+        tip: { ro: 'Când a doua cutie e aproape plină, numără locurile goale.', en: 'When the second box is nearly full, count the empty places.' } },
+      { title: { ro: 'Mulțime mare', en: 'A Big Crowd' },
+        tip: { ro: 'Sunt multe: numără-le în ordine, rând cu rând.', en: 'There are a lot: count them in order, row by row.' } },
+      { title: { ro: 'Rând pe rând', en: 'Row by Row' },
+        tip: { ro: 'Un rând plin e cinci, două sunt zece, trei sunt cincisprezece.', en: 'A full row is five, two are ten, three are fifteen.' } },
+      { title: { ro: 'Spre douăzeci', en: 'On to Twenty' },
+        tip: { ro: 'Ultimul pas înainte de petrecere. Fără grabă: numără cât ai nevoie.', en: 'The last step before the party. No rush: count as long as you need.' } },
+    ],
     tasks: [7, 9], cards: [3, 4], spread: [1, 2],
     party: { ro: 'Marea numărătoare', en: 'The Great Count' } },
 ];
 
 const lerp = (ends: readonly [number, number], f: number): number => ends[0] + (ends[1] - ends[0]) * f;
-/** „1 pas”, „6 pași”, „20 de pași”: Romanian counts (the rule of kit/strings.ts, which an engine does not import). */
-const roSteps = (n: number): string => (n === 1 ? '1 pas' : n % 100 >= 1 && n % 100 <= 19 ? `${n} pași` : `${n} de pași`);
-const list = (words: string[], and: string): string => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ${and} ${words[words.length - 1]!}`);
-const cap = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-
 /** A unit built from its plan: after its lessons every level is a little longer or a little finer than the one before; the party is the longest. */
 function built(n: number, p: UnitPlan): LevelDef[] {
   return Array.from({ length: 8 }, (_, i): LevelDef => {
@@ -169,20 +195,12 @@ function built(n: number, p: UnitPlan): LevelDef[] {
     const f = span > 0 ? Math.min(1, (i - p.news.length) / span) : 1;
     const want = Math.round(lerp(p.tasks, f)) + (boss ? 2 : 0);
     const forms: Form[] = [];
-    const kinds: Kind[] = [];
     for (let j = 0; forms.length < want; j++) {
-      const form = p.mix[(i * 3 + j) % p.mix.length]!;
-      forms.push(form);
-      if (!kinds.includes(KIND_OF[form])) kinds.push(KIND_OF[form]);
+      forms.push(p.mix[(i * 3 + j) % p.mix.length]!);
     }
-    // a name from what the level holds: its first two kinds, and „and more” where there are others (it is read on a phone)
-    const named = (loc: 'ro' | 'en', rest: string): string[] => [...kinds.slice(0, 2).map((k) => KIND_WORDS[k][loc]), ...(kinds.length > 2 ? [rest] : [])];
     return {
       ...base,
-      title: boss ? p.party : {
-        ro: `${cap(list(named('ro', 'altele'), 'și'))} · ${roSteps(want)}`,
-        en: `${cap(list(named('en', 'more'), 'and'))} · ${want} steps`,
-      },
+      ...(boss ? { title: p.party } : p.then[i - p.news.length]!),
       forms,
       lo: p.lo, hi: p.hi,
       cards: Math.round(lerp(p.cards, f)),

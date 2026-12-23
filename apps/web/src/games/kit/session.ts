@@ -280,7 +280,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   useGameLoop({
     clock: () => run.current,
     running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing',
-    covered: () => phaseRef.current === 'intro' || phaseRef.current === 'paused',
+    covered: () => phaseRef.current === 'intro' || phaseRef.current === 'paused' || phaseRef.current === 'over',
     stepMs: () => {
       const l = latest.current;
       return typeof l.stepMs === 'function' ? l.stepMs(run.current!.s) : l.stepMs;

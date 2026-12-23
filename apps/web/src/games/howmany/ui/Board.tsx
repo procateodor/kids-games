@@ -498,7 +498,7 @@ function Answers({ s, t, task, still, idle, on, drag }: Omit<SceneProps, 'w' | '
   const move = !still && !idle && s.phase === 'ask';
   if (task.form === 'give' || task.form === 'fill') {
     return (
-      <div data-answers="give" className="flex flex-wrap items-center justify-center gap-2 short:content-center">
+      <div data-answers="give" className="flex flex-wrap items-center justify-center gap-3 short:content-center">
         <AskCard n={task.n} t={t} />
         {task.form === 'give' && <Basket s={s} t={t} task={task} still={still} move={move} drag={drag} />}
         <DoneKey s={s} t={t} still={still} move={move} onDone={on.done} />
@@ -523,7 +523,7 @@ function Answers({ s, t, task, still, idle, on, drag }: Omit<SceneProps, 'w' | '
   const boxed = boxedDots([...task.cards, ...task.row]);
   const shown = s.phase !== 'in';
   return (
-    <div role="group" data-answers="cards" className={cn('flex gap-3 short:grid short:content-center short:gap-2', task.cards.length > 2 ? 'short:grid-cols-2' : 'short:grid-cols-1')}>
+    <div role="group" data-answers="cards" className={cn('flex gap-3 short:grid short:content-center', task.cards.length > 2 ? 'short:grid-cols-2' : 'short:grid-cols-1')}>
       {task.cards.map((n, i) => (
         <CardKey key={i} n={n} i={i} s={s} t={t} boxed={boxed} shown={shown && (cardsOpen(s) || s.phase === 'out')} hinted={s.hint && n === task.answer} still={still} move={move} onPick={on.card} />
       ))}

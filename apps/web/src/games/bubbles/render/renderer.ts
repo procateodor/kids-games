@@ -192,7 +192,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     }
 
     this.log(ctx, s, dy, now);
-    if (s.status === 'playing' && !s.shot.on) this.aimLine(ctx, s, now);
+    if (s.status === 'playing') this.aimLine(ctx, s, now);
     this.cluster(ctx, s, dy, now);
     if (s.shot.on) {
       pathPoint(s.shot.pts, s.shot.n, lerp(s.shot.pat, s.shot.at, alpha), this.pt);
@@ -420,11 +420,12 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     }
   }
 
-  /** The dotted line of the shot's way: all of it with the place it lands in, up to the first wall, or only its start. */
+  /** The dotted line of the shot's way: all of it with the place it lands in, up to the first wall, or only its
+   * start (always so while a shot flies: the cluster is about to change, but the aim can be turned already, D-204). */
   private aimLine(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const { unit: u, pal, way } = this;
     if (s.aim !== this.wayAim || s.rev !== this.wayRev) { trace(s, s.aim, way); this.wayAim = s.aim; this.wayRev = s.rev; }
-    const shown = previewOf(s);
+    const shown = s.shot.on ? 'short' : previewOf(s);
     // (the last corner is the hop into the place: the line stops where the bubble touches)
     const corners = shown === 'bounce' && way.bounces > 0 ? 2 : way.r >= 0 ? way.n - 1 : way.n;
     let length = 0;

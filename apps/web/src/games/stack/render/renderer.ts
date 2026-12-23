@@ -617,24 +617,28 @@ export class StackRenderer implements StageRenderer<Palette> {
     ctx.globalAlpha = 1;
   }
 
-  /** The balance, as a carpenter's level at the foot of the box: the bubble goes the way the tower leans. */
+  /**
+   * The balance, as a carpenter's level: the bubble goes the way the tower leans. It lies beside the tower on a wide
+   * screen, and at the foot of the box where there is no room beside it.
+   */
   private level(ctx: CanvasRenderingContext2D, s: GameState): void {
     const { surface: sf, pal, unit: u } = this;
     const w = Math.min(u * 4, sf.w * 0.56);
     const h = u * 0.46;
-    const x = sf.w / 2 - w / 2;
+    const mid = this.x0 >= w + u * 0.6 ? this.x0 - w / 2 - u * 0.2 : sf.w / 2;
+    const x = mid - w / 2;
     const y = sf.h - h - Math.max(6, u * 0.2);
     slab(ctx, x, y, w, h, h * 0.3, pal.level.face, pal.level.edge, Math.max(2, u * 0.09));
     const tw = w * 0.62;
-    const tx = sf.w / 2 - tw / 2;
+    const tx = mid - tw / 2;
     ctx.fillStyle = pal.glass;
     ctx.beginPath(); ctx.roundRect(tx, y + h * 0.2, tw, h * 0.6, h * 0.3); ctx.fill();
     // the two marks the bubble should stay between
     const half = tw / 2 - h * 0.3;
     ctx.fillStyle = pal.level.edge;
-    ctx.fillRect(sf.w / 2 - half * LEANING - 1.5, y + h * 0.2, 3, h * 0.6);
-    ctx.fillRect(sf.w / 2 + half * LEANING - 1.5, y + h * 0.2, 3, h * 0.6);
+    ctx.fillRect(mid - half * LEANING - 1.5, y + h * 0.2, 3, h * 0.6);
+    ctx.fillRect(mid + half * LEANING - 1.5, y + h * 0.2, 3, h * 0.6);
     const lean = Math.abs(s.lean);
-    disc(ctx, sf.w / 2 + this.bubble * half, y + h / 2, h * 0.22, lean > 0.7 ? pal.danger : lean > LEANING ? pal.gold.edge : pal.ok, pal.level.edge, 0);
+    disc(ctx, mid + this.bubble * half, y + h / 2, h * 0.22, lean > 0.7 ? pal.danger : lean > LEANING ? pal.gold.edge : pal.ok, pal.level.edge, 0);
   }
 }

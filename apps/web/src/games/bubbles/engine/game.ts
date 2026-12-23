@@ -463,7 +463,8 @@ function lose(s: GameState, cause: 'shots' | 'line'): void {
   events.push({ type: 'lost', cause });
 }
 
-/** The first crossing of the line forgiven (the shop's one more chance): the two lowest rows pop instead. */
+/** The first crossing of the line forgiven (the shop's one more chance): the two lowest rows pop instead, and their stones,
+ * which nothing pops, sink (D-204). */
 function spendChance(s: GameState): void {
   s.boost.chance--;
   const low = lowestRow(s.grid);
@@ -473,7 +474,7 @@ function spendChance(s: GameState): void {
       const k = s.grid[r * COLS + c]!;
       if (!k) continue;
       s.grid[r * COLS + c] = EMPTY;
-      events.push({ type: 'pop', x: cellX(s, r, c), y: cellY(s, r), kind: k, i: i++ });
+      events.push({ type: k === STONE ? 'drop' : 'pop', x: cellX(s, r, c), y: cellY(s, r), kind: k, i: i++ });
       if (k === FLY) { s.flies++; events.push({ type: 'fly', x: cellX(s, r, c), y: cellY(s, r) }); }
     }
   }

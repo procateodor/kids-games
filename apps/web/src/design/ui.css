@@ -103,6 +103,8 @@
 /* `short:` (D-147): a screen under 520 px tall and wider than tall, which is a phone held on its side. A game's
    panels drop their pictures and lay their rows side by side there, so they fit the board without a scroll. */
 @custom-variant short (@media (max-height: 520px) and (orientation: landscape));
+/* `slim:` (D-204): the smaller of those phones, under 740 px wide: a game's bar has no room there for a band of its own. */
+@custom-variant slim (@media (max-height: 520px) and (orientation: landscape) and (max-width: 739.98px));
 
 /* `split` and `stack` (D-176): two columns side by side from a laptop up (lg) and on any screen held sideways from 560 px
    wide (a phone or a tablet on its side, a short window); one column otherwise. The landing's hero uses them, so its

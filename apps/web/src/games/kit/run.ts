@@ -40,7 +40,7 @@ export interface GameLoop {
   /** Every frame, running or not: `alpha` is how far the frame is between the last step and the next (1 when stopped). */
   draw(alpha: number, now: number): void;
   /**
-   * A panel lies over the board (the start panel, the pause menu). The board behind it then stands still (D-156, D-157):
+   * A panel lies over the board (the start panel, the pause menu, the result: D-204). The board behind it then stands still (D-156, D-157):
    * it is drawn a few times a second, for a change of size or of theme, and always as it was at the moment the panel
    * came up. The panel blurs what is under it, and a picture that changes every frame makes the browser blur the whole
    * board again every frame; one that changes a few times a second would be seen to stutter through the blur.

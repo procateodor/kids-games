@@ -44,18 +44,15 @@ export const isMole = (k: Kind | null): k is MoleKind => k !== null && k !== 'fr
 export const KEY_ROWS = ['qwer', 'asdf', 'zxcv'] as const;
 /** The letter on a burrow. */
 export const keyOf = (hole: number, cols: number): string => KEY_ROWS[Math.floor(hole / cols)]?.[hole % cols] ?? '';
-/** The burrow a key means: its letter by place, or its number in reading order (1 to 9, then 0 for the tenth). -1: none. */
+/** The burrow a key means: its letter by place, or its number in reading order (1 to 9, then 0, - and = as they follow on the keyboard). -1: none. */
 export function holeForKey(key: string, cols: number, rows: number): number {
   if (key.length !== 1) return -1;
   for (let r = 0; r < rows; r++) {
     const c = KEY_ROWS[r]!.indexOf(key);
     if (c >= 0 && c < cols) return r * cols + c;
   }
-  if (key >= '0' && key <= '9') {
-    const n = key === '0' ? 9 : Number(key) - 1;
-    return n < cols * rows ? n : -1;
-  }
-  return -1;
+  const n = '1234567890-='.indexOf(key);
+  return n < cols * rows ? n : -1;
 }
 
 /* ---------------- a run ---------------- */

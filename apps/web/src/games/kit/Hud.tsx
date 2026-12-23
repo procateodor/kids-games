@@ -2,7 +2,8 @@ import { createContext, useContext, useLayoutEffect, useRef, useState, type Reac
 import { motion } from 'motion/react';
 import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
 import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
-import { BIG_SCREEN } from './screen';
+import { PILL } from './pills';
+import { BIG_SCREEN, SHORT_SCREEN } from './screen';
 import type { ShellStrings } from './strings';
 
 /**
@@ -77,26 +78,37 @@ export interface HudProps {
 
 /** The narrowest the level's name and bar may be beside the rest of the bar's line (11rem): any less is a stub. */
 const READABLE = 176;
-const SHORT_SCREEN = '(max-height: 520px) and (orientation: landscape)';
+
+/** The same on a phone held on its side, where the name shares its line with the goal's count (12.5rem). */
+const READABLE_SHORT = 200;
 
 /**
  * Whether the bar's line leaves its progress too little room (D-178): the line's width less everything else on it (the
- * leave key, Țup, the readings, the keys, and the gaps between them). Those keep their widths whichever way the line is
- * laid out, so the answer never flips back and forth. Measured again when the line or any of them changes size; a
- * phone on its side always keeps one line.
+ * leave key, Țup, the readings, the keys, and the gaps between them). `crowded`: the progress takes a row of its own;
+ * those others keep their widths whichever way the line is laid out, so the answer never flips back and forth. A phone
+ * on its side always keeps one line; there `tight` (D-204) says that the friend and the readings' words give way to the
+ * level's name („GRI…” told nobody anything). The room they would take is remembered while they are away, so that
+ * answer does not flip either. Measured again when the line or any of them changes size.
  */
-function useCrowded(row: { current: HTMLDivElement | null }, hasProgress: boolean): boolean {
-  const [crowded, setCrowded] = useState(false);
+function useRoom(row: { current: HTMLDivElement | null }, hasProgress: boolean): 'plenty' | 'crowded' | 'tight' {
+  const [room, setRoom] = useState<'plenty' | 'crowded' | 'tight'>('plenty');
+  const shown = useRef(room);
+  shown.current = room;
+  const full = useRef(0);
   useLayoutEffect(() => {
     const el = row.current;
-    if (!el || !hasProgress) { setCrowded(false); return; }
+    if (!el || !hasProgress) { setRoom('plenty'); return; }
     const measure = () => {
-      if (window.matchMedia?.(SHORT_SCREEN).matches) { setCrowded(false); return; }
       // (each one's box as drawn: Țup is an SVG, which has no offsetWidth; one that is hidden measures 0 and takes no gap)
       const others = [...el.children].filter((c) => !c.hasAttribute('data-hud-progress')).map((c) => c.getBoundingClientRect().width).filter((w) => w > 0);
       const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
       const taken = others.reduce((sum, w) => sum + w, 0) + gap * others.length;
-      setCrowded(el.clientWidth - taken < READABLE);
+      if (window.matchMedia?.(SHORT_SCREEN).matches) {
+        if (shown.current !== 'tight') full.current = taken;
+        setRoom(el.clientWidth - Math.max(full.current, taken) < READABLE_SHORT ? 'tight' : 'plenty');
+        return;
+      }
+      setRoom(el.clientWidth - taken < READABLE ? 'crowded' : 'plenty');
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -104,7 +116,7 @@ function useCrowded(row: { current: HTMLDivElement | null }, hasProgress: boolea
     for (const c of el.children) ro.observe(c);
     return () => ro.disconnect();
   }, [row, hasProgress]);
-  return crowded;
+  return room;
 }
 
 /**
@@ -121,21 +133,23 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
   // leave key, the readings and the keys they would be left narrower than READABLE (D-178, owner's notes: squeezed
   // between them it was a stub; first with a timer and a score, then on any phone). A phone on its side keeps one line.
   const row = useRef<HTMLDivElement>(null);
-  const crowded = useCrowded(row, !!progress);
+  const room = useRoom(row, !!progress);
+  const crowded = room === 'crowded';
+  const tight = room === 'tight';
   return (
     // a phone on its side has no height to spare: the band stands at the end of the bar's own line there (D-153)
     // (one column that may be narrower than what is in it: the band's callout does not widen the bar past the screen)
-    <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-2 px-3 pt-3 pb-2 sm:px-4 short:flex short:items-center short:gap-3 short:pt-2 short:pb-1', BIG_SCREEN)}>
+    <div className={cn('group/hud relative grid grid-cols-[minmax(0,1fr)] gap-2 px-3 pt-3 pb-2 sm:px-4 short:flex short:items-center short:gap-3 short:pt-2 short:pb-1', BIG_SCREEN)}>
       <div ref={row} className={cn('flex items-center gap-2 sm:gap-3 short:min-w-0 short:flex-1', crowded && 'flex-wrap gap-y-2.5 short:flex-nowrap')}>
         <Button variant="ghost" size="icon" aria-label={canPause ? t.hud.pause : t.hud.exit} onClick={canPause ? onPause : onExit}
           className="shrink-0 text-muted-foreground hover:text-heading [&_svg]:stroke-[3]">
           <X aria-hidden />
         </Button>
-        <div data-hud-progress="" className={cn('min-w-0 flex-1', crowded && 'order-last basis-full px-1 short:order-none short:basis-auto short:px-0')}>
+        <div data-hud-progress="" className={cn('min-w-0 flex-1 slim:group-has-[[data-callout]]/hud:invisible', crowded && 'order-last basis-full px-1 short:order-none short:basis-auto short:px-0')}>
           {progress ? (
             <ProgressBar value={progress.value} max={progress.max} size="md" aria-label={t.hud.progress}
               label={<span className="block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</span>}
-              valueLabel={<span className="whitespace-nowrap text-heading max-sm:sr-only">{progress.label} {progress.value} / {progress.max}</span>} />
+              valueLabel={<span className="whitespace-nowrap text-heading max-sm:sr-only"><span className="slim:sr-only">{progress.label} </span>{progress.value} / {progress.max}</span>} />
           ) : (
             <div className="grid min-w-0 gap-0.5">
               <p className="truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
@@ -154,13 +168,13 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         </div>
         {buddy && (
           <Character who={buddy.who ?? 'tup'} size={48} pose={buddy.won ? 'celebrate' : 'idle'} react={buddy.cheers} motion={!still} shadow={false}
-            className="-my-2 shrink-0 max-md:hidden" />
+            className={cn('-my-2 shrink-0 max-md:hidden', tight && 'hidden')} />
         )}
         <div className={cn('flex shrink-0 items-center gap-1.5 sm:gap-2', crowded && 'ml-auto short:ml-0')}>
           {chips.map((c) => (
             <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel}>
               {c.icon}
-              {c.label && <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only">{c.label}</span>}
+              {c.label && <span className={cn('text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only', tight && 'sr-only')}>{c.label}</span>}
               {/* room for its digits from the start (tabular figures): a score going from 90 to 100 moves nothing */}
               <span className="text-right" style={c.digits ? { minWidth: `${c.digits}ch` } : undefined}>{c.value}</span>
             </Chip>
@@ -187,9 +201,11 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         // first pill pops from the band's very edge, where a scrolling box would cut it, D-154). Its pills scroll sideways
         // on a narrow screen; the callout stands outside that scroll, at the band's end, and takes the room it needs
         // first (D-176: at the end of the scroll it lay past a phone's edge, „Coșul lui So…”), cut short only when
-        // longer than the whole band.
-        <div className="-mx-2 -my-1.5 flex h-14 items-center short:w-44 short:shrink-0">
-          <div className="flex h-full min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        // longer than the whole band. On a phone on its side the band is a short place at the bar's end with room for one
+        // thing: while there is a callout the pills make way for it (D-204: it covered half the combo). On the smaller of
+        // those phones there is no such place either: the callout stands where the level's name does, for its moment.
+        <div className="group/band -mx-2 -my-1.5 flex h-14 items-center short:w-44 short:shrink-0 short:justify-end slim:pointer-events-none slim:absolute slim:top-1 slim:left-16 slim:z-10 slim:h-11 slim:w-40 slim:justify-start">
+          <div className="short:group-has-[[data-callout]]/band:hidden slim:hidden flex h-full min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className="flex shrink-0 items-center gap-2 empty:hidden" aria-label={extrasLabel} role="group">{extras}</div>
             {/* what a finished run earned, beside the combo and as the combo is: under the result panel's dimmed screen with
                 the rest of the bar (the owner: lifted over that screen, D-169, it sat over the panel) */}
@@ -207,7 +223,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
  * child of the game's own `AnimatePresence` (with `mode="popLayout"` and a key per chip), so it pops in and fades out.
  */
 
-/** The combo's pill: gold, orange from x3, red from x4. `label` is the game's wording („Combo x3”). */
+/** The combo's pill: gold, orange from x3, dark red from x4. `label` is the game's wording („Combo x3”). */
 export function ComboChip({ combo, label, still, ref }: { combo: number; label: string; still: boolean; ref?: React.Ref<HTMLSpanElement> }) {
   return (
     <motion.span ref={ref} layout={!still}
@@ -215,8 +231,8 @@ export function ComboChip({ combo, label, still, ref }: { combo: number; label: 
       animate={{ scale: 1, opacity: 1 }}
       exit={{ opacity: 0, scale: still ? 1 : 0.6 }}
       transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 520, damping: 20 }}
-      className={cn('inline-flex h-9 shrink-0 items-center rounded-full px-3 text-body font-black tracking-wide text-white shadow-[0_3px_0_var(--color-orange-700)]',
-        combo >= 4 ? 'bg-red-500' : combo >= 3 ? 'bg-orange-500' : 'bg-gold-600')}>
+      className={cn('inline-flex h-9 shrink-0 items-center rounded-full px-3 text-body font-black tracking-wide',
+        combo >= 4 ? [PILL.red, 'shadow-[0_3px_0_color-mix(in_oklab,var(--color-red-700),black_30%)]'] : combo >= 3 ? [PILL.orange, 'shadow-[0_3px_0_var(--color-orange-700)]'] : [PILL.gold, 'shadow-[0_3px_0_var(--color-gold-600)]'])}>
       {label}
     </motion.span>
   );

@@ -8,6 +8,9 @@ import type { Brick, GameEvent, GameState, PowerKind } from '../engine/types';
 import type { LookId } from '../looks';
 import type { Palette, Tone } from './palette';
 
+/** A box lower than this (CSS pixels) is a phone's on its side. */
+const LOW = 420;
+
 /**
  * The Wall's picture: the field fitted into the board's box (10 blocks by 12), the sky on to the screen's edges, the
  * meadow under it and, where the screen is wide, two friends watching from the grass. Flat shapes on darker lips, as
@@ -18,6 +21,12 @@ export class BricksRenderer implements StageRenderer<Palette> {
   private look: LookId = 'plank';
   /** A block's width in pixels, and the field's top left corner in the box. */
   unit = 32;
+  /**
+   * A block's width: the unit, or up to half as much again on a phone held on its side (D-204), where a field drawn to
+   * scale is a narrow strip. A field drawn wider plays the same: its sides, its blocks and the paddle all stand square
+   * to the stretch, so the ball bounces off them as the engine says.
+   */
+  unitX = 32;
   private x0 = 0;
   private y0 = 0;
   /** The room under the field, to the screen's bottom. */
@@ -52,7 +61,8 @@ export class BricksRenderer implements StageRenderer<Palette> {
     sf.resize(width, height, dpr, bleed);
     this.unit = Math.max(8, Math.min(sf.w / (FIELD.w + 0.5), sf.h / (FIELD.h + 0.3)));
     const u = this.unit;
-    this.x0 = (sf.w - FIELD.w * u) / 2;
+    const ux = this.unitX = u * (sf.h < LOW ? clamp((sf.w * 0.8) / (FIELD.w * u), 1, 1.5) : 1);
+    this.x0 = (sf.w - FIELD.w * ux) / 2;
     // on a tall screen the field stands in the upper part and the meadow under it is the thumb's: a finger slides
     // there without hiding the paddle, and the friends watch from the grass
     const spare = sf.h - FIELD.h * u;
@@ -61,7 +71,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
   }
 
   /** A place across the box (CSS pixels from its left) in blocks from the field's left. */
-  fieldX(px: number): number { return (px - this.x0) / this.unit; }
+  fieldX(px: number): number { return (px - this.x0) / this.unitX; }
 
   /** A new run: nothing of the last one stays on the picture. */
   reset(): void {
@@ -73,10 +83,10 @@ export class BricksRenderer implements StageRenderer<Palette> {
 
   /** What a step reported, as sparks, numbers and a shake. */
   onEvents(events: readonly GameEvent[], now: number): void {
-    const { unit: u, x0, y0, pal } = this;
+    const { unit: u, unitX: ux, x0, y0, pal } = this;
     for (const e of events) {
       if (e.type === 'brick') {
-        const x = x0 + e.x * u;
+        const x = x0 + e.x * ux;
         const y = y0 + e.y * u;
         if (e.broke) {
           const t = e.kind === 'gold' ? pal.gold : e.kind === 'gift' ? pal.gift : pal.hues[e.hue]!;
@@ -89,18 +99,18 @@ export class BricksRenderer implements StageRenderer<Palette> {
         }
       } else if (e.type === 'paddle') {
         this.dipAt = now;
-        this.sparks.burst(x0 + e.x * u, y0 + e.y * u, pal.looks[this.look].light, 4, u * 3, u * 0.06, { angle: -Math.PI / 2, fan: 1, life: 260 });
+        this.sparks.burst(x0 + e.x * ux, y0 + e.y * u, pal.looks[this.look].light, 4, u * 3, u * 0.06, { angle: -Math.PI / 2, fan: 1, life: 260 });
       } else if (e.type === 'wall') {
-        this.sparks.burst(x0 + e.x * u, y0 + e.y * u, pal.white, 2, u * 2, u * 0.05, { life: 200 });
+        this.sparks.burst(x0 + e.x * ux, y0 + e.y * u, pal.white, 2, u * 2, u * 0.05, { life: 200 });
       } else if (e.type === 'caught') {
-        const x = x0 + e.x * u;
+        const x = x0 + e.x * ux;
         const y = y0 + e.y * u;
         this.sparks.burst(x, y, pal.power[e.kind].face, 10, u * 5, u * 0.1, { angle: -Math.PI / 2, fan: 1.3, life: 520 });
         if (e.points) this.pops.add(x, y - u * 0.4, e.points, pal.gold.face, now, true, u * 1.6);
         this.cheerAt = now;
       } else if (e.type === 'net') {
         this.netAt = now;
-        this.sparks.burst(x0 + e.x * u, y0 + (FIELD.h - 0.12) * u, pal.net, 8, u * 4, u * 0.08, { angle: -Math.PI / 2, fan: 1.2 });
+        this.sparks.burst(x0 + e.x * ux, y0 + (FIELD.h - 0.12) * u, pal.net, 8, u * 4, u * 0.08, { angle: -Math.PI / 2, fan: 1.2 });
       } else if (e.type === 'dropped') {
         this.gaspAt = now;
         this.shake.kick(u * 0.3);
@@ -110,7 +120,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
         this.wonAt = now;
         this.cheerAt = now;
         const colors = pal.hues;
-        for (let i = 0; i < 6; i++) this.sparks.burst(x0 + (1 + i * 1.6) * u, y0 + 3 * u, colors[i]!.face, 6, u * 7, u * 0.12, { gravity: u * 14, life: 900, square: true });
+        for (let i = 0; i < 6; i++) this.sparks.burst(x0 + (1 + i * 1.6) * ux, y0 + 3 * u, colors[i]!.face, 6, u * 7, u * 0.12, { gravity: u * 14, life: 900, square: true });
       }
     }
   }
@@ -132,7 +142,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
 
     // the field's floor, a soft panel with faint rows
     ctx.fillStyle = pal.field;
-    ctx.beginPath(); ctx.roundRect(0, 0, FIELD.w * u, FIELD.h * u, u * 0.35); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(0, 0, FIELD.w * this.unitX, FIELD.h * u, u * 0.35); ctx.fill();
 
     // the line the wall must not reach
     if (s.cfg.sinkSec > 0) {
@@ -141,7 +151,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
       ctx.globalAlpha = 0.45 + (this.reducedMotion ? 0 : 0.2 * Math.sin(now / 260));
       ctx.lineWidth = Math.max(2, u * 0.06);
       ctx.setLineDash([u * 0.3, u * 0.24]);
-      ctx.beginPath(); ctx.moveTo(u * 0.3, y); ctx.lineTo((FIELD.w - 0.3) * u, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(u * 0.3, y); ctx.lineTo(FIELD.w * this.unitX - u * 0.3, y); ctx.stroke();
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
     }
@@ -154,7 +164,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
     ctx.restore();
 
     this.sparks.draw(ctx, dt);
-    this.pops.draw(ctx, now, clamp(u * 0.5, 13, 26), this.font, pal.field, this.reducedMotion, this.x0, this.x0 + FIELD.w * u);
+    this.pops.draw(ctx, now, clamp(u * 0.5, 13, 26), this.font, pal.field, this.reducedMotion, this.x0, this.x0 + FIELD.w * this.unitX);
   }
 
   /* ---------------- the sky, the meadow and the friends ---------------- */
@@ -191,18 +201,18 @@ export class BricksRenderer implements StageRenderer<Palette> {
     const friend = (who: FriendId, x: number, face: typeof this.faceL, offset: number) => {
       face.blink = blinkAt(now, offset);
       face.mood = gasp ? 2 : cheer > 0 || s.status === 'won' ? 1 : s.status === 'lost' ? -1 : 0.3;
-      face.lookX = ball ? clamp((this.x0 + ball.x * u - x) / (u * 6), -1, 1) : 0;
+      face.lookX = ball ? clamp((this.x0 + ball.x * this.unitX - x) / (u * 6), -1, 1) : 0;
       face.lookY = ball ? clamp((this.y0 + ball.y * u - (feet - size)) / (u * 6), -1, 1) : 0;
       const hop = this.reducedMotion ? 0 : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
       face.stretch = 1 + hop * 0.1;
       drawFriend(ctx, who, x, feet - size - hop * size * 0.5, size, face, this.reducedMotion ? 0 : now);
     };
     if (under) {
-      friend('tup', this.x0 + FIELD.w * u * 0.16, this.faceL, 0);
-      friend('oac', this.x0 + FIELD.w * u * 0.84, this.faceR, 1.7);
+      friend('tup', this.x0 + FIELD.w * this.unitX * 0.16, this.faceL, 0);
+      friend('oac', this.x0 + FIELD.w * this.unitX * 0.84, this.faceR, 1.7);
     } else {
       friend('tup', this.x0 - room * 0.5, this.faceL, 0);
-      friend('oac', this.x0 + FIELD.w * u + room * 0.5, this.faceR, 1.7);
+      friend('oac', this.x0 + FIELD.w * this.unitX + room * 0.5, this.faceR, 1.7);
     }
   }
 
@@ -215,12 +225,12 @@ export class BricksRenderer implements StageRenderer<Palette> {
     const dy = (easeOutCubic(slid) - 1) * GRID.bh * u;
     const gap = Math.max(1, u * 0.045);
     const lip = Math.max(2, u * 0.09);
-    const w = GRID.bw * u - gap * 2;
+    const w = GRID.bw * this.unitX - gap * 2;
     const h = GRID.bh * u - gap * 2 - lip;
     for (let i = 0; i < s.bricks.length; i++) {
       const b = s.bricks[i];
       if (!b) continue;
-      const x = (i % GRID.cols) * u + gap;
+      const x = (i % GRID.cols) * this.unitX + gap;
       const y = (GRID.top + Math.floor(i / GRID.cols) * GRID.bh) * u + gap + dy;
       this.brick(ctx, b, x, y, w, h, lip, s, now);
     }
@@ -300,7 +310,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
     ctx.lineWidth = Math.max(2, u * 0.09);
     ctx.lineCap = 'round';
     ctx.setLineDash([u * 0.02, u * 0.26]);
-    ctx.beginPath(); ctx.moveTo(u * 0.3, y); ctx.lineTo((FIELD.w - 0.3) * u, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(u * 0.3, y); ctx.lineTo(FIELD.w * this.unitX - u * 0.3, y); ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
   }
@@ -309,7 +319,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
     const { unit: u, pal } = this;
     const r = u * 0.3;
     for (const d of s.drops) {
-      const x = d.x * u;
+      const x = d.x * this.unitX;
       const y = lerp(d.py, d.y, alpha) * u;
       const t = pal.power[d.kind];
       ctx.save();
@@ -353,8 +363,8 @@ export class BricksRenderer implements StageRenderer<Palette> {
   private paddle(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
     const { unit: u, pal } = this;
     const t = pal.looks[this.look];
-    const x = lerp(s.paddle.px, s.paddle.x, alpha) * u;
-    const w = s.paddle.w * u;
+    const x = lerp(s.paddle.px, s.paddle.x, alpha) * this.unitX;
+    const w = s.paddle.w * this.unitX;
     const h = PADDLE.h * u;
     const lip = Math.max(2, u * 0.1);
     const dip = this.reducedMotion ? 0 : clamp01(1 - (now - this.dipAt) / 140) * lip * 0.8;
@@ -397,7 +407,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
     const r = BALL_R * u;
     const puff = !this.reducedMotion && ++this.trail % 2 === 0;
     for (const b of s.balls) {
-      const x = lerp(b.px, b.x, alpha) * u;
+      const x = lerp(b.px, b.x, alpha) * this.unitX;
       const y = lerp(b.py, b.y, alpha) * u;
       if (b.stuck) {
         // a ring that breathes while the ball waits to be served, and the way it will go

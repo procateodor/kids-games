@@ -479,7 +479,10 @@ describe('the keys and the cursor', () => {
     expect(holeForKey('1', 3, 3)).toBe(0);
     expect(holeForKey('9', 3, 3)).toBe(8);
     expect(holeForKey('0', 4, 3)).toBe(9);
+    expect(holeForKey('-', 4, 3)).toBe(10);
+    expect(holeForKey('=', 4, 3)).toBe(11);
     expect(holeForKey('0', 3, 3)).toBe(-1);
+    expect(holeForKey('=', 3, 3)).toBe(-1);
     expect(holeForKey('5', 2, 2)).toBe(-1);
     expect(holeForKey('p', 4, 3)).toBe(-1);
     expect(holeForKey('Enter', 4, 3)).toBe(-1);

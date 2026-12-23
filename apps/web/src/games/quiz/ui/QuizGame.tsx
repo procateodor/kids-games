@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Heart, Hourglass, LifeBuoy } from 'lucide-react';
 import { Confetti, TargetIcon, cn } from '@poiana/ui';
+import { gamificationActions } from '@/platform/gamification';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
+import { readGameSave } from '../../kit/save';
 import { onButton, useGameSession, type Session } from '../../kit/session';
 import type { PadButton } from '../../kit/gamepad';
 import type { GameProps, Locale } from '../../kit/types';
@@ -17,7 +19,7 @@ import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, Lifeline } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
 import { EMPTY_BANK, loadBank, type Bank } from '../questions/bank';
-import { drawNext, drawRound } from '../questions/draw';
+import { drawRound, keysOf, readSave } from '../questions/draw';
 import { LETTERS, STRINGS, WHO, type QuizStrings } from '../strings';
 import { Board } from './Board';
 import { QuizSound } from './sound';
@@ -169,9 +171,11 @@ function Round(props: QuizGameProps & { bank: Bank }) {
   const game = useGameSession<GameState, GameEvent, QuizHud>({
     props, t, sound,
     create: (seed) => {
-      // a fixed seed (a test, a replay) deals the same round every time; otherwise the round before is kept apart
-      const deal = props.seed !== undefined ? drawRound : drawNext;
-      return createGame(configFromLevel(level, deal(level, { locale, seed, bank }), seed));
+      // a fixed seed (a test, a replay) deals the same round every time; otherwise the round before is not asked again
+      if (props.seed !== undefined) return createGame(configFromLevel(level, drawRound(level, { locale, seed, bank }), seed));
+      const questions = drawRound(level, { locale, seed, bank, avoid: new Set(readGameSave('istetii', readSave).asked) });
+      gamificationActions().saveGame('istetii', { asked: [...keysOf(questions)] });
+      return createGame(configFromLevel(level, questions, seed));
     },
     stepMs: STEP_MS,
     tick,

@@ -26,6 +26,8 @@ interface Row {
   goal: Goal;
   /** A harvest by the clock: its length in seconds. */
   clock?: number;
+  /** The second star's score in such a harvest. */
+  par?: number;
   rules?: Partial<Rules>;
 }
 
@@ -39,6 +41,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     ...(r.tip ? { tip: r.tip } : {}),
     goal: r.goal,
     clockSec: r.clock ?? 0,
+    ...(r.par ? { par: r.par } : {}),
     rules: { ...BASE[n], ...r.rules },
     slips: i === rows.length - 1 ? 1 : 0,
   }));
@@ -79,7 +82,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Bate vântul', en: 'The Wind Blows' }, tip: { ro: 'Vântul duce fructele într-o parte. Urmărește umbra de pe iarbă.', en: 'The wind carries the fruit sideways. Follow the shadow on the grass.' },
       goal: fruit(16), rules: { wind: 0.7, rotten: 0.15 } },
     { title: { ro: 'Culesul cu ceas', en: 'Harvest by the Clock' }, tip: { ro: 'Ceasul arată cât ține culesul. Prinde destule fructe până se oprește.', en: 'The clock shows how long the harvest lasts. Catch enough fruit before it stops.' },
-      goal: fruit(20), clock: 40, rules: { rotten: 0.2, gifts: ['wide', 'shield'] } },
+      goal: fruit(20), clock: 40, par: 850, rules: { rotten: 0.2, gifts: ['wide', 'shield'] } },
     { title: { ro: 'Coșul plin', en: 'The Full Basket' }, tip: { ro: 'Fructe stricate, vânt și cadouri: alege bine ce prinzi.', en: 'Rotten fruit, wind and gifts: choose well what you catch.' },
       goal: fruit(32), rules: { fall: 3.4, gap: 1.15, kinds: ['apple', 'berry', 'acorn'], wind: -0.6, golden: 0.12, gifts: ['wide', 'shield', 'magnet'], giftEvery: 10 } },
   ]),
@@ -91,15 +94,15 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Zigzag', en: 'Zigzag' }, tip: { ro: 'Stânga, dreapta, stânga: ține ritmul.', en: 'Left, right, left: keep the beat.' },
       goal: fruit(22), rules: { patterns: ['zigzag', 'zigzag', 'single'] } },
     { title: { ro: 'Alege!', en: 'Choose!' }, tip: { ro: 'Două cad deodată, departe una de alta. Cel auriu aduce mai multe puncte, dar celălalt îți ține șirul.', en: 'Two fall at once, far apart. The golden one brings more points, but the other keeps your streak.' },
-      goal: { type: 'score', n: 600 }, clock: 45, rules: { rotten: 0.1, golden: 0, patterns: ['pair', 'pair', 'single'] } },
+      goal: { type: 'score', n: 600 }, clock: 45, par: 1050, rules: { rotten: 0.1, golden: 0, patterns: ['pair', 'pair', 'single'] } },
     { title: { ro: 'Timp încetinit', en: 'Slow Time' }, tip: { ro: 'Cadoul cu ceas încetinește totul o vreme.', en: 'The clock gift slows everything down for a while.' },
       goal: fruit(24), rules: { fall: 4.5, gap: 0.9, firstGift: 'slow', gifts: ['slow'], giftEvery: 9, patterns: ['single', 'row', 'zigzag'] } },
     { title: { ro: 'Iute ca vântul', en: 'Fast as the Wind' }, tip: { ro: 'Un fruct bun între două stricate: stai chiar sub el.', en: 'A good fruit between two rotten ones: stand right under it.' },
-      goal: fruit(32), clock: 45, rules: { fall: 4.5, gap: 0.85, gifts: ['wide', 'shield', 'slow'], patterns: ['single', 'row', 'zigzag', 'trap'] } },
+      goal: fruit(32), clock: 45, par: 1700, rules: { fall: 4.5, gap: 0.85, gifts: ['wide', 'shield', 'slow'], patterns: ['single', 'row', 'zigzag', 'trap'] } },
     { title: { ro: 'Fără scăpări', en: 'None Dropped' }, tip: { ro: 'Aici și un fruct bun scăpat e o greșeală. La cinci greșeli culesul se oprește.', en: 'Here a good fruit missed is a mistake too. Five mistakes end the harvest.' },
       goal: fruit(20), rules: { kinds: ['apple', 'berry', 'carrot'], strict: true, maxSlips: 5, patterns: ['single', 'row', 'zigzag'] } },
     { title: { ro: 'Marea furtună', en: 'The Great Storm' }, tip: { ro: 'Cel mai lung cules: rafale, șiruri, fructe stricate și toate cadourile.', en: 'The longest harvest: gusts, rows, rotten fruit and every gift.' },
-      goal: fruit(50), clock: 75, rules: { fall: 4.3, gap: 0.9, kinds: ['apple', 'berry', 'carrot', 'acorn'], wind: 0.9, gusts: true, rotten: 0.25, golden: 0.12, gifts: ['wide', 'shield', 'magnet', 'slow'], giftEvery: 10, patterns: ['single', 'single', 'row', 'row', 'zigzag', 'pair', 'trap', 'rush'] } },
+      goal: fruit(50), clock: 75, par: 4000, rules: { fall: 4.3, gap: 0.9, kinds: ['apple', 'berry', 'carrot', 'acorn'], wind: 0.9, gusts: true, rotten: 0.25, golden: 0.12, gifts: ['wide', 'shield', 'magnet', 'slow'], giftEvery: 10, patterns: ['single', 'single', 'row', 'row', 'zigzag', 'pair', 'trap', 'rush'] } },
   ]),
 ];
 

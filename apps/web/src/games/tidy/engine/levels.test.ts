@@ -84,17 +84,11 @@ describe('the path', () => {
     });
   });
 
-  it('names a built level from what it holds, in both languages, with Romanian counts', () => {
-    const l = levelById('u5-1')!;
-    expect(l.title).toEqual({ ro: 'Culori și feluri · 16 lucruri', en: 'Colours and kinds · 16 things' });
-    expect(levelById('u6-1')!.title.ro).toBe('Culori și feluri, pe raft · 16 lucruri');
-    expect(levelById('u6-1')!.title.en).toBe('Colours and kinds, on the shelf · 16 things');
-    for (const b of LEVELS.filter((x) => x.unit > 4)) {
-      const n = levelThings(b);
-      expect(b.title.ro, b.id).toContain(n % 100 >= 20 || n % 100 === 0 ? `${n} de lucruri` : `${n} lucruri`);
-      expect(b.title.en, b.id).toContain(`${n} things`);
-    }
-    expect(levelById('u8-8')!.title.ro).toMatch(/și altele · \d+ de lucruri$/);
+  it('gives every built level a name of its own, short enough for a phone’s bar', () => {
+    const built = LEVELS.filter((x) => x.unit > 4);
+    for (const p of PLANS) expect(p.names).toHaveLength(8);
+    for (const l of built) for (const loc of ['ro', 'en'] as const) expect(l.title[loc].length, `${l.id} ${l.title[loc]}`).toBeLessThanOrEqual(30);
+    for (const loc of ['ro', 'en'] as const) expect(new Set(LEVELS.map((l) => l.title[loc])).size, loc).toBeGreaterThanOrEqual(LEVELS.length - 1);
   });
 
   it('deals every round so that it can be sorted: 2 to 4 containers, at most 12 things, one home for each thing', () => {

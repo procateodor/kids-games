@@ -87,14 +87,11 @@ export function drawRound(level: LevelDef, o: DrawOptions): Question[] {
 export const keysOf = (questions: readonly Question[]): Set<string> => new Set(questions.map((q) => q.key));
 
 /**
- * The questions asked in the round before this one (in this tab, in memory only: nothing is kept on the device), so
- * that the next round, of the same level or of another, does not ask them again while it has others.
+ * What the game keeps between plays (`saves.istetii`, D-204: it was kept in the tab alone, so a new visit could begin
+ * with the questions the last one ended on): the keys of the last round's questions, and nothing about the answers.
  */
-let before: ReadonlySet<string> = new Set();
-
-/** A round dealt clear of the one dealt just before it (`drawRound` itself stays a pure function of its numbers). */
-export function drawNext(level: LevelDef, o: Omit<DrawOptions, 'avoid'>): Question[] {
-  const questions = drawRound(level, { ...o, avoid: before });
-  before = keysOf(questions);
-  return questions;
+export interface QuizSave { asked: string[] }
+export function readSave(raw: unknown): QuizSave {
+  const asked = (raw as Partial<QuizSave> | null | undefined)?.asked;
+  return { asked: Array.isArray(asked) ? asked.filter((k): k is string => typeof k === 'string').slice(0, 20) : [] };
 }

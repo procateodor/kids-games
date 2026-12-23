@@ -228,7 +228,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   useGameLoop({
     clock: () => run.current,
     running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing',
-    covered: () => phaseRef.current === 'intro' || phaseRef.current === 'paused',
+    covered: () => phaseRef.current === 'intro' || phaseRef.current === 'paused' || phaseRef.current === 'over',
     stepMs: () => STEP_MS,
     step: (now) => {
       const r = run.current!;

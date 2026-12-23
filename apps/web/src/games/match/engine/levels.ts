@@ -104,7 +104,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Frunze', en: 'Leaves' }, tip: { ro: 'Sub unele fructe stau frunze. Culege fructele de pe ele, ca să le cureți.', en: 'Leaves lie under some of the fruit. Pick the fruit on them to clear them away.' },
       shape: ['.......', '.......', '..~~~..', '..~~~..', '..~~~..', '.......', '.......'], kinds: 5, moves: 20, goals: [LEAVES], par: [1650, 5] },
     { title: { ro: 'Covorul de frunze', en: 'The Carpet of Leaves' },
-      shape: ['.......', '.......', '.......', '.......', '.......', '.~~~~~.', '.~~~~~.'], kinds: 5, moves: 32, goals: [LEAVES], par: [2450, 8] },
+      shape: ['.......', '.......', '.......', '.......', '.~~~~~.', '.~~~~~.', '.......'], kinds: 5, moves: 32, goals: [LEAVES], par: [2200, 8] },
     { title: { ro: 'Lădițe', en: 'Little Crates' }, tip: { ro: 'Lădițele nu se mișcă. Fă o potrivire lângă ele, ca să le spargi.', en: 'The little crates do not move. Make a match beside them to break them.' },
       shape: ['.......', '.......', '.......', '.......', '.......', '.......', '#XXXXX#'], kinds: 5, moves: 30, goals: [crates(5)], par: [1600, 10] },
     { title: { ro: 'Curcubeul', en: 'The Rainbow' }, tip: { ro: 'Cinci la rând fac un curcubeu. Schimbă-l cu un fruct: le culege pe toate de felul acela!', en: 'Five in a line make a rainbow. Swap it with a fruit: it picks every one of that kind!' },
@@ -112,11 +112,11 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Lada mare', en: 'The Big Crate' }, tip: { ro: 'O ladă mai înaltă, cu două rânduri de frunze la mijloc.', en: 'A taller crate, with two rows of leaves across its middle.' },
       shape: ['.......', '.......', '.......', '~~~~~~~', '~~~~~~~', '.......', '.......', '.......'], kinds: 5, moves: 36, goals: [LEAVES], par: [2300, 12] },
     { title: { ro: 'Frunze și lădițe', en: 'Leaves and Crates' },
-      shape: ['.......', '..~~~..', '.~~~~~.', '.~~~~~.', '..~~~..', '.......', 'XX.#.XX'], kinds: 5, moves: 40, goals: [LEAVES, crates(4)], par: [2050, 11] },
+      shape: ['.......', '..~~~..', '.~~~~~.', '.~~~~~.', '..~~~..', '.......', 'XX.#.XX'], kinds: 5, moves: 43, goals: [LEAVES, crates(4)], par: [2050, 11] },
     { title: { ro: 'Puține mutări', en: 'Few Moves' }, tip: { ro: 'Doar câteva mutări: caută potrivirile mari și fructele speciale.', en: 'Only a few moves: look for the big matches and the special fruit.' },
       shape: ['#.....#', '.......', '.......', '...#...', '.......', '.......', '#.....#'], kinds: 5, moves: 16, goals: [score(1000)], par: [1300, 4] },
     { title: { ro: 'Marea recoltă', en: 'The Great Harvest' }, tip: { ro: 'Cea mai mare ladă din livadă: frunze, lădițe și șase feluri. Ia-o pe îndelete!', en: 'The biggest crate in the orchard: leaves, crates and six kinds. Take your time!' },
-      shape: ['#.....#', '.......', '.~~~~~.', '.~...~.', '.~...~.', '.~~~~~.', '.......', 'X#XXX#X'], kinds: 6, moves: 56, goals: [LEAVES, crates(5), pick(APPLE, 12)], par: [3100, 15] },
+      shape: ['#.....#', '.......', '..~~~..', '..~.~..', '..~.~..', '..~~~..', '.......', '##XXX##'], kinds: 6, moves: 56, goals: [LEAVES, crates(3), pick(APPLE, 12)], par: [3100, 15] },
   ]),
 ];
 

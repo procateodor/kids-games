@@ -54,7 +54,7 @@ type EndlessPart = Pick<GameConfig, 'width' | 'speed' | 'gain' | 'speedMax' | 'p
  * motions join in by height, a landing every ten floors makes the tower wide again; classic and turbo have gusts.
  */
 export const ENDLESS: Record<Difficulty, EndlessPart> = {
-  calm: { width: WIDTH, speed: 2.8, gain: 0.03, speedMax: 5.2, perfect: 0.28, lives: 5, mix: { bonus: 3, log: 16, ease: 8, pause: 22, surge: 34 }, wind: null, starsAt: [250, 800, 1800] },
+  calm: { width: WIDTH, speed: 2.8, gain: 0.045, speedMax: 6, perfect: 0.28, lives: 5, mix: { bonus: 3, log: 16, ease: 8, pause: 22, surge: 34 }, wind: null, starsAt: [250, 800, 1800] },
   classic: { width: WIDTH, speed: 3.4, gain: 0.045, speedMax: 9, perfect: 0.22, lives: 3, mix: { bonus: 3, log: 12, ease: 6, pause: 16, surge: 26 }, wind: { from: 21, every: 9, push: 0.9 }, starsAt: [300, 1000, 2400] },
   turbo: { width: 5, speed: 4.4, gain: 0.06, speedMax: 11.5, perfect: 0.2, lives: 3, mix: { bonus: 3, log: 8, ease: 4, pause: 12, surge: 18 }, wind: { from: 11, every: 7, push: 1.1 }, starsAt: [400, 1300, 3000] },
 };

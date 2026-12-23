@@ -22,13 +22,15 @@ const make = () => { const f = fakeCanvas(); return { r: new BricksRenderer(f.ca
 
 describe('the Wall’s picture', () => {
   it('fits the whole field in the box at any shape, and maps a pointer across it', () => {
-    for (const [w, h] of [[390, 560], [1280, 680], [600, 320], [320, 700]] as const) {
+    for (const [w, h] of [[390, 560], [1280, 680], [600, 320], [320, 700], [844, 326], [568, 256]] as const) {
       const { r } = make();
       r.resize(w, h, 2, BLEED);
-      expect(r.unit * FIELD.w).toBeLessThanOrEqual(w);
+      expect(r.unitX * FIELD.w).toBeLessThanOrEqual(w);
+      // a phone on its side gets a wider field; everywhere else it is drawn to scale
+      if (h < 420) expect(r.unitX).toBeGreaterThan(r.unit * 1.4); else expect(r.unitX).toBe(r.unit);
       expect(r.unit * FIELD.h).toBeLessThanOrEqual(h);
       expect(r.fieldX(w / 2)).toBeCloseTo(FIELD.w / 2);
-      expect(r.fieldX(w / 2 + r.unit)).toBeCloseTo(FIELD.w / 2 + 1);
+      expect(r.fieldX(w / 2 + r.unitX)).toBeCloseTo(FIELD.w / 2 + 1);
     }
   });
 

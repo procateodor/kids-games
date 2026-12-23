@@ -41,13 +41,16 @@ const CALM_STEPS = 130;
 /** The boosts an endless run can start with (D-174). */
 export const BOOSTS: readonly BoostKind[] = ['shield', 'magnet', 'slow', 'chance'];
 
+/** A basket that has not moved for this long (5 s) is left standing. */
+const IDLE_STEPS = 300;
+
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
 
 export function createGame(cfg: GameConfig): GameState {
   const r = cfg.rules;
   return {
     cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0, t: 0,
-    items: [], queue: [], nextId: 1,
+    items: [], queue: [], nextId: 1, movedAt: 0,
     basket: { x: FIELD.w / 2, px: FIELD.w / 2, w: r.basket },
     input: { target: null, dir: 0 },
     score: 0, combo: 0, maxCombo: 0, caught: 0, kindCaught: 0, goldens: 0, missed: 0, rotten: 0, slips: 0, spare: 0, shield: 0,
@@ -169,6 +172,9 @@ function pickKind(s: GameState): FruitKind {
   return kinds[randInt(s, kinds.length)] ?? 'apple';
 }
 
+/** Whether the basket has been left standing. */
+const idle = (s: GameState): boolean => s.step - s.movedAt > IDLE_STEPS;
+
 /** A landing place a player can reach from the last one in the time between the two, and never the same place twice. */
 function pickX(s: GameState, landT: number, lo: number, hi: number): number {
   const p = s.plan;
@@ -176,6 +182,16 @@ function pickX(s: GameState, landT: number, lo: number, hi: number): number {
   let x = p.x + (rand(s) * 2 - 1) * reach;
   if (Math.abs(x - p.x) < 0.9) x = p.x + (x < p.x ? -0.9 : 0.9);
   if (x < lo || x > hi) x = p.x - (x - p.x);
+  x = clamp(x, lo, hi);
+  // a basket left standing is not fed: what comes next lands beside it, on the side with more room (D-204: an empty
+  // hand finished a level that no clock ends)
+  const b = s.basket;
+  const least = b.w / 2 + BASKET.pad + 0.3;
+  if (idle(s)) {
+    // (gusts carry fruit about as it falls: it hangs at the field's far side then)
+    if (s.cfg.rules.gusts) return b.x < FIELD.w / 2 ? X_MAX : X_MIN;
+    if (Math.abs(x - b.x) < least) x = b.x < FIELD.w / 2 ? b.x + least + rand(s) : b.x - least - rand(s);
+  }
   return clamp(x, lo, hi);
 }
 
@@ -184,7 +200,7 @@ function single(s: GameState, t0: number, lo: number, hi: number, gap: number): 
   const from = s.plan.x;
   const x = pickX(s, t0, lo, hi);
   const kind = pickKind(s);
-  if (rand(s) >= rottenShare(s)) { fruit(s, t0, x, kind, rand(s) < s.cfg.rules.golden); return; }
+  if (idle(s) || rand(s) >= rottenShare(s)) { fruit(s, t0, x, kind, rand(s) < s.cfg.rules.golden); return; }
   // (measured from where the basket's middle can be: by the field's side it cannot stand right under the fruit)
   const half = widest(s);
   const mid = clamp(x, half, FIELD.w - half);
@@ -214,7 +230,9 @@ function nextGroup(s: GameState): void {
   const hi = landHi(s);
   let last = t0;
   let rest = 1;
-  const kind = r.patterns[randInt(s, r.patterns.length)] ?? 'single';
+  const roll = r.patterns[randInt(s, r.patterns.length)] ?? 'single';
+  // (a row or a zigzag would cross a basket left standing)
+  const kind = idle(s) ? 'single' : roll;
   const gift = p.n === 0 && r.firstGift ? r.firstGift : r.gifts.length && t0 >= p.giftT ? r.gifts[randInt(s, r.gifts.length)]! : null;
 
   if (gift) {
@@ -366,6 +384,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   if (s.input.target !== null) b.x = s.input.target;
   else if (s.input.dir) b.x += s.input.dir * BASKET.speed * DT;
   b.x = clamp(b.x, b.w / 2, FIELD.w - b.w / 2);
+  if (Math.abs(b.x - b.px) > 0.01) s.movedAt = s.step;
 
   // the wind: a gust turns it every few seconds, and it comes round slowly
   if (r.gusts) {

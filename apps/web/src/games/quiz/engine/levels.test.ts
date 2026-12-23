@@ -5,7 +5,7 @@ import { QUIZ_LAYOUT, QUIZ_LEVELS, quizModule } from '../index';
 import { EMPTY_BANK, indexBank, type Bank } from '../questions/bank';
 import { FACTS as EN } from '../questions/bank.en';
 import { FACTS as RO } from '../questions/bank.ro';
-import { drawNext, drawRound, keysOf } from '../questions/draw';
+import { drawRound, keysOf, readSave } from '../questions/draw';
 import { MAKERS } from '../questions/gen';
 import { botMove } from './bot';
 import { configFromLevel } from './config';
@@ -164,13 +164,11 @@ describe('a round\'s questions', () => {
     }
   });
 
-  it('keep the last round in mind between rounds (in memory only)', () => {
-    const l = levelById('u2-1')!;
-    const first = drawNext(l, { locale: 'ro', seed: 4, bank: BANKS.ro });
-    const second = drawNext(l, { locale: 'ro', seed: 4, bank: BANKS.ro });
-    expect(second.filter((q) => keysOf(first).has(q.key))).toEqual([]);
-    const third = drawNext(levelById('u2-5')!, { locale: 'ro', seed: 9, bank: BANKS.ro });
-    expect(third.filter((q) => keysOf(second).has(q.key))).toEqual([]);
+  it('reads whatever was kept of the last round, and never more than a round of it', () => {
+    expect(readSave({ asked: ['a', 'b'] })).toEqual({ asked: ['a', 'b'] });
+    for (const odd of [undefined, null, 3, 'x', [], { asked: 'a' }]) expect(readSave(odd)).toEqual({ asked: [] });
+    expect(readSave({ asked: [1, 'a', null] })).toEqual({ asked: ['a'] });
+    expect(readSave({ asked: Array.from({ length: 90 }, (_, i) => `k${i}`) }).asked).toHaveLength(20);
   });
 
   it('put a fact\'s answers in a dealt order, the right one tracked', () => {

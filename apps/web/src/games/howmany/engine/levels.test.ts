@@ -108,12 +108,13 @@ describe('the path', () => {
     for (const l of LEVELS.filter((x) => x.unit === 1)) expect(l.forms.length, l.id).toBeLessThanOrEqual(6);
   });
 
-  it('names a built level from what it holds, in both languages, with Romanian counts', () => {
-    expect(levelById('u5-4')!.title).toEqual({ ro: 'Coșul, șirul numerelor și altele · 5 pași', en: 'The basket, the number row and more · 5 steps' });
-    for (const l of LEVELS.filter((x) => x.unit > 4 && !x.boss && x.index > PLANS[x.unit - 5]!.news.length)) {
-      expect(l.title.ro, l.id).toMatch(new RegExp(` · ${l.forms.length} pași$`));
-      expect(l.title.en, l.id).toMatch(new RegExp(` · ${l.forms.length} steps$`));
-    }
+  it('gives every built level a name of its own, short enough for a phone’s bar', () => {
+    const built = LEVELS.filter((x) => x.unit > 4);
+    for (const p of PLANS) expect(p.then).toHaveLength(7 - 3);
+    for (const l of built) for (const loc of ['ro', 'en'] as const) expect(l.title[loc].length, `${l.id} ${l.title[loc]}`).toBeLessThanOrEqual(30);
+    for (const loc of ['ro', 'en'] as const) expect(new Set(LEVELS.map((l) => l.title[loc])).size, loc).toBeGreaterThanOrEqual(LEVELS.length - 1);
+    // and each but the party says something to a child who has come this far
+    for (const l of built) expect(!!l.tip, l.id).toBe(!l.boss);
   });
 });
 

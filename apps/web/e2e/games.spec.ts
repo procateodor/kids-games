@@ -238,9 +238,8 @@ test('the Highway opens from the hub, shows its roads and endless, and the bot d
   await intro.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('img', { name: /^Drumul\. Mașina este pe banda \d din 3\./ })).toBeVisible();
   await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
-  // The result is not scanned here: its reward chips (the play screen's, shared by every game) are bright pills whose
-  // labels are below AA, as the keys' white labels are (D-127). Whether they join that exemption or change is the
-  // product owner's call (docs/known-issues.md).
+  // the result too, with its reward chips: their labels are dark on the light pills and white on the dark ones (D-204)
+  expect(await axe(page)).toEqual([]);
   await goInApp(page, '/jocuri/autostrada/');
   await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
   // Snake's own path is untouched: each game keeps its own progress
@@ -272,7 +271,7 @@ test('the Rocket opens from the hub, shows its flights and endless, and the auto
   await intro.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('img', { name: /^Cerul\. Racheta a zburat \d+ (de )?metr[iu]\./ })).toBeVisible();
   await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
-  // the result is not scanned, for the reason the Highway's is not (docs/known-issues.md, K19)
+  expect(await axe(page)).toEqual([]);
   await goInApp(page, '/jocuri/racheta/');
   await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
   // the other games' paths are untouched: each game keeps its own progress
@@ -304,7 +303,7 @@ test('the Hills open from the hub, show their drives and endless, and the autopi
   await intro.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('img', { name: /^Dealurile\. Mașina a mers \d+ (de )?metr[iu]\./ })).toBeVisible();
   await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
-  // the result is not scanned, for the reason the Highway's is not (docs/known-issues.md, K19)
+  expect(await axe(page)).toEqual([]);
   await goInApp(page, '/jocuri/dealuri/');
   await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
   // the other games' paths are untouched: each game keeps its own progress
@@ -358,7 +357,7 @@ test('the Jet Car opens from the hub, shows its roads and endless, and the autop
   await intro.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('img', { name: /^Drumul\. Mașina este (în stânga|la mijlocul|în dreapta)/ })).toBeVisible();
   await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
-  // the result is not scanned, for the reason the Highway's is not (docs/known-issues.md, K19)
+  expect(await axe(page)).toEqual([]);
   await goInApp(page, '/jocuri/bolidul/');
   await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
   // the other games' paths are untouched: each game keeps its own progress
@@ -390,7 +389,7 @@ test('the Little Cloud opens from the hub, shows its skies and endless, and the 
   await intro.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('img', { name: /^Cerul\. Nori este (sus|la mijlocul cerului|jos)/ })).toBeVisible();
   await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
-  // the result is not scanned, for the reason the Highway's is not (docs/known-issues.md, K19)
+  expect(await axe(page)).toEqual([]);
   await goInApp(page, '/jocuri/norisor/');
   await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
   await goInApp(page, '/jocuri/bolidul/');
@@ -439,6 +438,7 @@ for (const g of BOT_GAMES) {
     expect(await axe(page)).toEqual([]);
     await start.click();
     await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
+    expect(await axe(page)).toEqual([]);
     await goInApp(page, `/jocuri/${g.slug}/`);
     await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
   });

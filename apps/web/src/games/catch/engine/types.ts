@@ -99,6 +99,8 @@ export interface LevelDef {
   goal: Goal;
   clockSec: number;
   rules: Rules;
+  /** The second star's score, where the goal's fruit do not tell it (a harvest by the clock). */
+  par?: number;
   /** Mistakes the third star allows (0 unless said). */
   slips: number;
 }
@@ -119,6 +121,8 @@ export interface GameState {
   nextId: number;
   /** The basket's middle, where it was a step ago, and its width now. */
   basket: { x: number; px: number; w: number };
+  /** The step the basket last moved at. */
+  movedAt: number;
   /** What the player asks: a place to go to (a finger, the mouse), or a side held (keys, a stick: -1 to 1). */
   input: { target: number | null; dir: number };
   score: number;

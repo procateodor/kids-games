@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 /*
  * The screen sizes the games' own layout answers to (D-176), beside the app's breakpoints and `short:` (design/ui.css).
  * Kept as full class names, so Tailwind sees them.
@@ -17,3 +19,16 @@ export const BIG_SCREEN = [
   '[@media(min-width:7000px)_and_(min-height:4000px)]:[zoom:3]',
 ].join(' ');
 
+/** A phone held on its side: what the `short:` variant answers to (design/ui.css), for a layout the page's code decides. */
+export const SHORT_SCREEN = '(max-height: 520px) and (orientation: landscape)';
+export function useShortScreen(): boolean {
+  const [short, setShort] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(SHORT_SCREEN).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(SHORT_SCREEN);
+    const on = () => setShort(mq.matches);
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
+  return short;
+}

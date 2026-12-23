@@ -89,7 +89,8 @@ export class MatchRenderer implements StageRenderer<Palette> {
     const { cols, rows } = this;
     const tall = rows + PAD * 2 + LIP;
     // wide: the crate takes the box's whole height and the goals stand beside it, where the sides leave them room
-    const byHeight = sf.h / tall;
+    // (its lip a little clear of the screen's edge)
+    const byHeight = (sf.h - 10) / tall;
     const side = (sf.w - (cols + PAD * 2) * byHeight) / 2;
     this.wide = side >= 116;
     if (this.wide) {

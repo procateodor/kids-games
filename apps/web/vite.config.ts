@@ -165,6 +165,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
+    // (a screen test plays whole rounds: five seconds are enough alone, not beside other work on the same machine, D-204)
+    testTimeout: 20_000,
     // Doc 14 §2: thresholds per area; view code is covered by e2e and stories instead.
     coverage: {
       provider: 'v8',

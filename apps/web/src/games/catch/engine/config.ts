@@ -20,11 +20,12 @@ export function expectedFruit(def: Pick<LevelDef, 'goal' | 'clockSec' | 'rules'>
 }
 
 /**
- * The score the second star asks for: six tenths of what the goal's fruit are worth caught all in a row, or half of
- * what a whole harvest by the clock is worth. A few fruit in a row reach it; a basket that misses every other one does not.
+ * The score the second star asks for: six tenths of what the goal's fruit are worth caught all in a row. A few fruit in
+ * a row reach it; a basket that misses every other one does not. A harvest by the clock says its own (`par`, D-204):
+ * its golden fruit, pairs and rows make what it is worth too uneven to count from the clock alone.
  */
-export const parScore = (def: Pick<LevelDef, 'goal' | 'clockSec' | 'rules'>): number =>
-  Math.round((perfect(expectedFruit(def)) * (def.clockSec > 0 ? 0.5 : 0.6)) / 10) * 10;
+export const parScore = (def: Pick<LevelDef, 'goal' | 'clockSec' | 'rules' | 'par'>): number =>
+  def.par ?? Math.round((perfect(expectedFruit(def)) * 0.6) / 10) * 10;
 
 /** Whether rotten fruit falls under these rules (the third star then speaks of it). */
 export const hasRotten = (r: Rules): boolean => r.rotten > 0 || r.patterns.includes('trap');

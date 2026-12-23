@@ -38,21 +38,13 @@ function unit(n: number, rows: Row[]): LevelDef[] {
 
 /** What a built round is about. `again` is two rounds: colours, then the same things by size. */
 export type Idea = 'hue' | 'food' | 'shape' | 'size' | 'odd' | 'two' | 'count' | 'again';
-const IDEA_WORDS: Record<Idea, Text> = {
-  hue: { ro: 'culori', en: 'colours' },
-  food: { ro: 'feluri', en: 'kinds' },
-  shape: { ro: 'forme', en: 'shapes' },
-  size: { ro: 'mărimi', en: 'sizes' },
-  odd: { ro: 'intruși', en: 'odd ones' },
-  two: { ro: 'etichete duble', en: 'double labels' },
-  count: { ro: 'numărat', en: 'counting' },
-  again: { ro: 'regula se schimbă', en: 'the rule changes' },
-};
 
 export interface UnitPlan {
   title: Text;
   about: Text;
   tip: Text;
+  /** The eight levels' names, short enough for a phone's bar (D-204: they were made of the ideas they hold, and too long to read). */
+  names: readonly Text[];
   /** The ideas in the mix: a level's rounds take them in turn, each level starting one further on. */
   ideas: readonly Idea[];
   /** Rounds, things a round and containers: in the unit's first level and in its seventh (the boss has a round more). */
@@ -72,18 +64,34 @@ export const PLANS: readonly UnitPlan[] = [
   { title: { ro: 'Coșuri de toamnă', en: 'Autumn Baskets' },
     about: { ro: 'Mese tot mai pline: culori, feluri, forme, mărimi și câte un intrus.', en: 'Ever fuller tables: colours, kinds, shapes, sizes and an odd one now and then.' },
     tip: { ro: 'De aici, fiecare nivel e puțin mai mare decât cel dinainte. Un șir fără greșeli aduce cele mai multe puncte.', en: 'From here on each level is a little bigger than the last. A row without a slip is worth the most.' },
+    names: [
+      { ro: 'Primul coș', en: 'The First Basket' }, { ro: 'Frunze și forme', en: 'Leaves and Shapes' }, { ro: 'Mare, rotund, mic', en: 'Big, Round, Small' }, { ro: 'Cine nu e de aici?', en: 'Who Does Not Belong?' },
+      { ro: 'Se întorc etichetele', en: 'The Labels Turn' }, { ro: 'Altă regulă, aceleași culori', en: 'A New Rule, the Same Colours' }, { ro: 'Coșuri pline', en: 'Full Baskets' }, { ro: 'Târgul de toamnă', en: 'The Autumn Fair' },
+    ],
     ideas: ['hue', 'food', 'shape', 'size', 'odd', 'again'], rounds: [2, 3], things: [8, 12], bins: [3, 4], shelf: [0, 0], shelfEvery: 0, fine: 1, golden: 1 },
   { title: { ro: 'Raftul grăbit', en: 'The Busy Shelf' },
     about: { ro: 'Totul vine pe raft, de la un nivel la altul puțin mai repede.', en: 'Everything comes along the shelf, a little faster with every level.' },
     tip: { ro: 'Raftul merge tot mai repede. Ia întâi lucrul care e cel mai aproape de capăt.', en: 'The shelf gets quicker. Take the thing closest to the end first.' },
+    names: [
+      { ro: 'Pornește raftul', en: 'Off Goes the Shelf' }, { ro: 'Forme călătoare', en: 'Travelling Shapes' }, { ro: 'Un intrus în tren', en: 'An Odd One on the Train' }, { ro: 'Mici și mari, la rând', en: 'Small and Large, in Line' },
+      { ro: 'Ochii pe raft', en: 'Eyes on the Shelf' }, { ro: 'Două pe etichetă', en: 'Two on the Label' }, { ro: 'Raftul zorește', en: 'The Shelf Speeds Up' }, { ro: 'Trenul plin', en: 'The Full Train' },
+    ],
     ideas: ['hue', 'food', 'shape', 'odd', 'size', 'two'], rounds: [2, 3], things: [8, 12], bins: [3, 4], shelf: [14, 10.5], shelfEvery: 1, fine: 1, golden: 1 },
   { title: { ro: 'Etichete istețe', en: 'Clever Labels' },
     about: { ro: 'Etichete duble, borcane care numără și intruși care seamănă, pe masă și pe raft.', en: 'Double labels, jars that count and odd ones that look alike, on the table and on the shelf.' },
     tip: { ro: 'Etichetele cer tot mai mult: două lucruri deodată, un număr, sau nimic din ce vezi. Citește-le întâi.', en: 'The labels ask for more: two things at once, a number, or none of what you see. Read them first.' },
+    names: [
+      { ro: 'Citește de două ori', en: 'Read It Twice' }, { ro: 'Câte au loc?', en: 'How Many Fit In?' }, { ro: 'Seamănă, dar nu e', en: 'It Looks Right, but No' }, { ro: 'Regula cea nouă', en: 'The Brand New Rule' },
+      { ro: 'Etichete cu două semne', en: 'Labels with Two Signs' }, { ro: 'Numără din mers', en: 'Count on the Go' }, { ro: 'Fără să te păcălești', en: 'No Fooling You' }, { ro: 'Maestrul etichetelor', en: 'Master of Labels' },
+    ],
     ideas: ['two', 'count', 'odd', 'again', 'shape', 'two', 'count'], rounds: [3, 4], things: [9, 12], bins: [3, 4], shelf: [13, 10.5], shelfEvery: 2, fine: 2, golden: 2 },
   { title: { ro: 'Cămara de iarnă', en: 'The Winter Pantry' },
     about: { ro: 'Tot ce ai învățat, la un loc: cămara trebuie să fie gata până vine zăpada.', en: 'Everything you have learned, together: the pantry must be ready before the snow.' },
     tip: { ro: 'Runde lungi, cu toate etichetele și cu raftul iute. Fără grabă: nimic nu se pierde, totul mai vine o dată.', en: 'Long rounds, with every label and a quick shelf. No rush: nothing is lost, everything comes round again.' },
+    names: [
+      { ro: 'Primul fulg', en: 'The First Snowflake' }, { ro: 'Borcane pentru iarnă', en: 'Jars for Winter' }, { ro: 'Numără proviziile', en: 'Count the Supplies' }, { ro: 'Musafiri pe raft', en: 'Guests on the Shelf' },
+      { ro: 'Forme de turtă dulce', en: 'Gingerbread Shapes' }, { ro: 'Se schimbă vremea', en: 'The Weather Turns' }, { ro: 'Ultimele borcane', en: 'The Last Jars' }, { ro: 'Cămara e gata!', en: 'The Pantry Is Ready!' },
+    ],
     ideas: ['hue', 'two', 'food', 'count', 'odd', 'shape', 'again', 'size', 'two'], rounds: [3, 4], things: [10, 12], bins: [4, 4], shelf: [12, 9], shelfEvery: 2, fine: 2, golden: 2 },
 ];
 
@@ -108,11 +116,6 @@ function roundsOf(idea: Idea, p: UnitPlan, things: number, bins: number, shelf: 
   }
 }
 
-/** „1 lucru”, „12 lucruri”, „20 de lucruri”: Romanian counts (the rule of kit/strings.ts, which an engine does not import). */
-const roThings = (n: number): string => (n === 1 ? '1 lucru' : n % 100 >= 1 && n % 100 <= 19 ? `${n} lucruri` : `${n} de lucruri`);
-const list = (words: string[], and: string): string => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ${and} ${words[words.length - 1]!}`);
-const cap = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-
 /** A unit built from its plan: every level a little bigger than the one before, the boss the largest. */
 function built(n: number, p: UnitPlan): LevelDef[] {
   return Array.from({ length: 8 }, (_, i): LevelDef => {
@@ -123,25 +126,16 @@ function built(n: number, p: UnitPlan): LevelDef[] {
     const bins = Math.round(lerp(p.bins, f));
     const cross = Math.round(lerp(p.shelf, f) * 2) / 2;
     const rounds: RoundDef[] = [];
-    const ideas: Idea[] = [];
     for (let j = 0; rounds.length < want; j++) {
       let idea = p.ideas[(i + j) % p.ideas.length]!;
       // (the rule that changes is two rounds: where one is left, the unit's first idea takes its place)
       if (idea === 'again' && want - rounds.length < 2) idea = p.ideas[0]!;
       const shelf = p.shelfEvery && (i + j) % p.shelfEvery === 0 ? cross : 0;
       rounds.push(...roundsOf(idea, p, things, bins, shelf, i + j));
-      if (!ideas.includes(idea)) ideas.push(idea);
     }
-    const total = things * rounds.length;
-    // a name from what the level holds: its first two ideas, and „and more” where there are others (it is read on a phone)
-    const named = (loc: 'ro' | 'en', rest: string): string[] => [...ideas.slice(0, 2).map((d) => IDEA_WORDS[d][loc]), ...(ideas.length > 2 ? [rest] : [])];
-    const onShelf = rounds.every((d) => d.shelf);
     return {
       id: `u${n}-${i + 1}`, unit: n, index: i + 1, ...(boss ? { boss: true } : {}),
-      title: {
-        ro: `${cap(list(named('ro', 'altele'), 'și'))}${onShelf ? ', pe raft' : ''} · ${roThings(total)}`,
-        en: `${cap(list(named('en', 'more'), 'and'))}${onShelf ? ', on the shelf' : ''} · ${total} things`,
-      },
+      title: p.names[i]!,
       ...(i === 0 ? { tip: p.tip } : {}),
       rounds,
       misses: boss ? 2 : 1,

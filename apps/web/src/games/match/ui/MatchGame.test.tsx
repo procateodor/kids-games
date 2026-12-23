@@ -53,7 +53,7 @@ describe('MatchGame', () => {
     render(<MatchGame mode="adventure" levelId="u3-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'The Great Harvest' })).toBeInTheDocument();
     expect(screen.getByText('Clear all the leaves.')).toBeInTheDocument();
-    expect(screen.getByText('Break 5 little crates.')).toBeInTheDocument();
+    expect(screen.getByText('Break 3 little crates.')).toBeInTheDocument();
     expect(screen.getByText('Pick 12 apples.')).toBeInTheDocument();
     expect(screen.getByText('You have 56 moves. There is no clock: take your time.')).toBeInTheDocument();
     expect(screen.getByText('Finish with at least 15 moves left')).toBeInTheDocument();

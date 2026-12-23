@@ -160,6 +160,14 @@ describe('the adventure', () => {
     }
     expect(won / runs).toBeGreaterThan(0.75);
   });
+
+  it('has no crate that is a matter of luck: any-move play wins every one of unit 3 at least every other time', () => {
+    for (const l of LEVELS.filter((x) => x.unit === 3)) {
+      let won = 0;
+      for (let p = 0; p < 20; p++) if (playAnyMove(configFromLevel(l), { rng: 900 + p * 17 }).status === 'won') won++;
+      expect(won, l.id).toBeGreaterThanOrEqual(10);
+    }
+  });
 });
 
 describe('endless', () => {

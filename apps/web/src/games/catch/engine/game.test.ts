@@ -321,6 +321,8 @@ describe('what falls', () => {
       const s = createGame(configFromLevel(def));
       const seen = new Map<number, { t: number; x: number; rotten: boolean; must: boolean }>();
       for (let i = 0; i < 60 * 40 && s.status === 'playing'; i++) {
+        // (someone is playing: a basket left standing is dealt no rotten fruit)
+        s.movedAt = s.step;
         tick(s);
         for (const q of s.queue) {
           if (seen.has(q.id) || q.power) continue;

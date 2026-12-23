@@ -95,15 +95,16 @@ describe('the adventure', () => {
     expect([a.score, a.step, a.caught, a.rng]).toEqual([b.score, b.step, b.caught, b.rng]);
   });
 
-  it('a basket that never moves wins no harvest by the clock, and three stars nowhere', () => {
+  it('a basket that never moves wins no harvest', () => {
     for (const def of LEVELS) {
       for (const x of [2.5, 5, 7.5]) {
         const s = createGame(configFromLevel(def));
-        while (s.status === 'playing' && s.timeMs < 400_000) { s.input.target = x; tick(s); }
+        while (s.status === 'playing' && s.timeMs < 200_000) { s.input.target = x; tick(s); }
         expect(adventureStars(s), def.id).toBeLessThan(3);
         if (def.clockSec > 0) expect([s.status, s.cause], def.id).toEqual(['lost', 'time']);
-        // the first unit cannot be lost: it only takes longer
-        if (def.unit === 1) expect(s.status).toBe('won');
+        // nothing is won by standing still, and the first unit cannot be lost either: the fruit waits for a hand (D-204)
+        expect(s.status, `${def.id} at ${x}`).not.toBe('won');
+        if (def.unit === 1) expect(s.status).toBe('playing');
       }
     }
   });

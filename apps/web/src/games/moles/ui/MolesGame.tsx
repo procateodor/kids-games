@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, type PointerEvent } from 'react';
 import { Carrot, Fence, Hand, Snail, TimerOff } from 'lucide-react';
 import { ClockIcon, TargetIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
+import { useShortScreen } from '../../kit/screen';
 import { boardPoint, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
@@ -20,20 +21,6 @@ import { STRINGS, type MolesStrings } from '../strings';
 import { MolesSound } from './sound';
 
 export type MolesGameProps = GameProps;
-
-/** A phone held on its side (the kit's `short:` screens, D-147). */
-const SHORT_SCREEN = '(max-height: 520px) and (orientation: landscape)';
-function useShortScreen(): boolean {
-  const [short, setShort] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(SHORT_SCREEN).matches);
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia(SHORT_SCREEN);
-    const on = () => setShort(mq.matches);
-    mq.addEventListener?.('change', on);
-    return () => mq.removeEventListener?.('change', on);
-  }, []);
-  return short;
-}
 
 /** Each power's sign and colours in the bar (the garden draws the same colours: render/palette.ts). */
 const POWER_UI = {

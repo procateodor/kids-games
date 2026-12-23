@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, BoltIcon, Button, Card, Character, Confetti, Kbd, LevelCompleteCard, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
+import { PILL } from './pills';
 import { BIG_SCREEN } from './screen';
 import type { ShellStrings } from './strings';
 
@@ -304,12 +305,13 @@ export type CalloutTone = 'gold' | 'danger' | 'info' | 'super';
  * at its end, never over the board: nothing covers what the child is steering.
  */
 export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; id: number }) {
-  const paint = { gold: 'bg-gold-500 text-gold-800 shadow-[0_3px_0_var(--color-gold-600)]', danger: 'bg-red-500 text-white shadow-[0_3px_0_var(--color-red-700)]', info: 'bg-blue-600 text-white shadow-[0_3px_0_var(--color-blue-800)]', super: 'bg-purple-600 text-white shadow-[0_3px_0_var(--color-purple-700)]' }[tone];
+  const paint = { gold: [PILL.gold, 'shadow-[0_3px_0_var(--color-gold-600)]'], danger: [PILL.red, 'shadow-[0_3px_0_color-mix(in_oklab,var(--color-red-700),black_30%)]'], info: [PILL.blue, 'shadow-[0_3px_0_color-mix(in_oklab,var(--color-blue-800),black_30%)]'], super: [PILL.purple, 'shadow-[0_3px_0_color-mix(in_oklab,var(--color-purple-700),black_30%)]'] }[tone];
   return (
-    <motion.span key={id} aria-hidden initial={{ x: 16, opacity: 0, scale: 0.8 }} animate={{ x: 0, opacity: 1, scale: 1 }}
+    <motion.span key={id} aria-hidden data-callout initial={{ x: 16, opacity: 0, scale: 0.8 }} animate={{ x: 0, opacity: 1, scale: 1 }}
       transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-      className={cn('inline-flex h-9 max-w-full items-center truncate rounded-full px-3.5 text-small font-black tracking-wide uppercase', paint)}>
-      {text}
+      // (on a phone on its side a long one takes two smaller lines: there is only the bar's end for it, D-204)
+      className={cn('inline-flex h-9 max-w-full min-w-0 items-center rounded-full px-3.5 text-small font-black tracking-wide uppercase short:h-auto short:min-h-9 short:rounded-2xl short:px-3 short:py-1', paint)}>
+      <span className={cn('min-w-0 truncate', text.length > 13 && 'short:text-center short:text-caption short:leading-[1.15] short:tracking-normal short:whitespace-normal')}>{text}</span>
     </motion.span>
   );
 }
