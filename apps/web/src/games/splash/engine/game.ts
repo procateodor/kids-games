@@ -2,7 +2,7 @@ import { rand } from '../../kit/rng';
 import { SKILLS, SKILL_IDS, TIER_WEIGHT } from './data';
 import { HERO_R, SHIELD_ARC, defOf, shielded, spawnMud, stepHazards, stepMuds, targetable } from './mud';
 import { buildRoom, roomDice } from './rooms';
-import { blocked, cellAt, entryOf, gateOf, inBush, moveBody, sight, turn } from './world';
+import { aheadOf, blocked, cellAt, entryOf, inBush, inGate, moveBody, sight, turn } from './world';
 import { WALL, type GameConfig, type GameEvent, type GameState, type KindDef, type Mud, type SkillId, type Stats } from './types';
 
 export { HERO_R } from './mud';
@@ -53,7 +53,7 @@ function enterRoom(s: GameState, index: number, ev: GameEvent[]): void {
   const at = entryOf(s.room);
   h.x = h.px = at.x;
   h.y = h.py = at.y;
-  h.face = -Math.PI / 2;
+  h.face = aheadOf(s.room);
   h.still = 0;
   h.moving = false;
   s.input.tx = null;
@@ -90,7 +90,7 @@ export function createGame(cfg: GameConfig): GameState {
   const L = cfg.loadout;
   const s: GameState = {
     cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0,
-    room: { w: 10, h: 12, cells: [], index: 0, final: false }, rooms: cfg.rooms?.length ?? 0, clear: false, fade: 0, ending: 0,
+    room: { w: 10, h: 12, cells: [], index: 0, final: false, wide: cfg.wide }, rooms: cfg.rooms?.length ?? 0, clear: false, fade: 0, ending: 0,
     hero: { x: 5, y: 11, px: 5, py: 11, face: -Math.PI / 2, moving: false, still: 0, cool: 0, volleys: 0, echo: 0, shine: L.shine, maxShine: L.shine, safe: 0, bubble: L.bubble ? 1 : 0, bubbleIn: 0, tank: L.tank, walked: 0 },
     stats: { wash: 1, rate: 22, speed: 3.7, range: 6.5, dropSpeed: 10, dropR: 0.13, settle: 8, pickup: 1.2, coinK: 1, safe: 100, windK: 1 },
     skills: zeroSkills(), muds: [], drops: [], shots: [], marks: [], puddles: [], picks: [], nextId: 1,
@@ -103,10 +103,16 @@ export function createGame(cfg: GameConfig): GameState {
   return s;
 }
 
-/** The gear and talents changed while the run waits behind the start panel: it takes them as they are now. */
-export function equip(s: GameState, loadout: GameConfig['loadout']): void {
+/**
+ * The gear and talents changed while the run waits behind the start panel: it takes them as they are now. So with the
+ * rooms' shape (`wide`, for a screen that was turned meanwhile): the first room is laid again. Once the trail has
+ * begun, nothing changes.
+ */
+export function equip(s: GameState, loadout: GameConfig['loadout'], wide: boolean = s.cfg.wide): void {
   if (s.step > 0) return;
-  s.cfg = { ...s.cfg, loadout };
+  const turned = wide !== s.cfg.wide;
+  s.cfg = { ...s.cfg, loadout, wide };
+  if (turned) { s.rng = s.cfg.seed | 0; s.nextId = 1; enterRoom(s, 0, []); }
   const h = s.hero;
   h.shine = h.maxShine = loadout.shine;
   h.bubble = loadout.bubble ? 1 : 0;
@@ -555,8 +561,7 @@ export function tick(s: GameState): readonly GameEvent[] {
 
   // through the open gate
   if (s.clear && !s.ending && !s.due && !s.choice && s.xp < s.xpNeed) {
-    const g = gateOf(s.room);
-    if (Math.abs(h.x - g.x) < 0.95 && h.y < g.y + 0.35) s.fade = FADE_STEPS;
+    if (inGate(s.room, h.x, h.y)) s.fade = FADE_STEPS;
   }
   return events;
 }

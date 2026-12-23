@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { makeBot } from './bot';
 import { configForEndless, configFromLevel } from './config';
 import { BOSSES, KIND_IDS, SKILL_IDS, SKILLS } from './data';
-import { FADE_STEPS, choose, createGame, dealOffer, recalc, steer, targetOf, tick, walkTo, xpShare } from './game';
-import { levelById } from './levels';
+import { FADE_STEPS, choose, createGame, dealOffer, equip, recalc, steer, targetOf, tick, walkTo, xpShare } from './game';
+import { LEVELS, levelById } from './levels';
 import { spawnMud, splat } from './mud';
-import { buildRoom, endlessPlan } from './rooms';
+import { buildRoom, endlessPlan, turnRoom } from './rooms';
 import { BASE_LOADOUT } from './save';
 import { adventureStars, endlessStars, goalProgress, outcomeOf, xpFor } from './scoring';
 import { BUSH, FLOOR, POND, WALL, type GameEvent, type GameState, type KindId } from './types';
-import { blocked, entryOf, gateOf, sight } from './world';
+import { aheadOf, blocked, entryOf, gateOf, inGate, sight, walkable } from './world';
 
 const start = (id = 'u1-1', loadout = BASE_LOADOUT): GameState => createGame(configFromLevel(levelById(id)!, loadout));
 /** Runs `n` steps and gathers what happened. */
@@ -344,4 +344,122 @@ describe('splash engine: the long trail', () => {
     const b = createGame(configForEndless('calm', 2));
     expect(JSON.stringify(a.muds.map((m) => [m.kind, m.x, m.y]))).not.toBe(JSON.stringify(b.muds.map((m) => [m.kind, m.x, m.y])));
   });
+});
+
+describe('splash engine: rooms on their side, for a wide screen', () => {
+  const wide = (id: string, seed?: number): GameState => createGame(configFromLevel(levelById(id)!, BASE_LOADOUT, seed, true));
+
+  it('holds the same room turned a quarter: the way in on the left, the gate on the right, everyone in the same place', () => {
+    // every trail's every room, from the one table
+    for (const def of LEVELS) {
+      const up = configFromLevel(def);
+      const side = configFromLevel(def, BASE_LOADOUT, undefined, true);
+      expect(side.wide).toBe(true);
+      for (let i = 0; i < up.rooms!.length; i++) {
+        const a = buildRoom(up, i);
+        const b = buildRoom(side, i);
+        expect([b.room.w, b.room.h, b.room.wide, b.room.final]).toEqual([a.room.h, a.room.w, true, a.room.final]);
+        // a tile at column c, row r of the upright room is at column h - 1 - r, row c of the turned one
+        for (let r = 0; r < a.room.h; r++) for (let c = 0; c < a.room.w; c++) expect(b.room.cells[c * b.room.w + (a.room.h - 1 - r)]).toBe(a.room.cells[r * a.room.w + c]);
+        expect(b.spawns.map((sp) => [sp.kind, sp.boss, sp.x, sp.y])).toEqual(a.spawns.map((sp) => [sp.kind, sp.boss, a.room.h - sp.y, sp.x]));
+        expect(b.pick && [b.pick.kind, b.pick.x, b.pick.y]).toEqual(a.pick && [a.pick.kind, a.room.h - a.pick.y, a.pick.x]);
+        expect(b.hpK).toBe(a.hpK);
+        // the gate and the way in are where the top's and the bottom's middles went, on open ground
+        const g = gateOf(b.room);
+        const e = entryOf(b.room);
+        expect(g.x).toBeCloseTo(a.room.h - gateOf(a.room).y);
+        expect(g.y).toBeCloseTo(gateOf(a.room).x);
+        expect(e.x).toBeCloseTo(a.room.h - entryOf(a.room).y);
+        expect(e.y).toBeCloseTo(entryOf(a.room).x);
+        expect(walkable(b.room, g.x, g.y) && walkable(b.room, e.x, e.y)).toBe(true);
+        for (const sp of b.spawns) expect(blocked(b.room, sp.x, sp.y, 0.2, true)).toBe(false);
+      }
+    }
+    // (turning twice the other way is not needed: a room is always made upright and turned once)
+    const once = turnRoom(buildRoom(configFromLevel(levelById('u4-3')!), 1).room);
+    expect(once.cells.length).toBe(once.w * once.h);
+  });
+
+  it('starts at the left looking right; the Mudlings rise looking back at the way in', () => {
+    const s = wide('u1-2');
+    expect(s.room.wide).toBe(true);
+    expect([s.room.w, s.room.h]).toEqual([12, 10]);
+    expect(s.hero.x).toBeCloseTo(0.8);
+    expect(s.hero.y).toBeCloseTo(5);
+    expect(s.hero.face).toBe(aheadOf(s.room));
+    expect(aheadOf(s.room)).toBe(0);
+    for (const m of s.muds) expect(m.face).toBeCloseTo(Math.PI);
+    // upright, the same Mudlings look down
+    for (const m of start('u1-2').muds) expect(m.face).toBeCloseTo(Math.PI / 2);
+  });
+
+  it('the gate is in the right side: walking right through it, once it is open, leads to the next room', () => {
+    const s = wide('u1-2');
+    const g = gateOf(s.room);
+    expect(inGate(s.room, g.x, g.y)).toBe(true);
+    expect(inGate(s.room, s.room.w / 2, 0.4)).toBe(false);
+    for (const m of s.muds) { m.state = 'rest'; m.t = 99999; m.x = 1; m.y = 1; m.hp = m.maxHp = 9999; }
+    s.hero.x = g.x; s.hero.y = g.y; s.hero.safe = 9999;
+    run(s, 30);
+    expect(s.fade).toBe(0);
+    s.muds.length = 0;
+    // from the middle of the room, to the right
+    s.hero.x = 6; s.hero.y = 5;
+    for (let i = 0; i < 400 && s.room.index === 0; i++) { steer(s, 1, 0); tick(s); }
+    expect(s.room.index).toBe(1);
+    expect(s.room.wide).toBe(true);
+    // (it comes in at the next room's left)
+    expect(s.hero.x).toBeLessThan(2);
+    // at the top's middle, where an upright room has its gate, there is none
+    const t = wide('u1-2');
+    t.muds.length = 0;
+    t.hero.x = 6; t.hero.y = 5;
+    run(t, 400, (st) => steer(st, 0, -1));
+    expect(t.room.index).toBe(0);
+    expect(t.hero.y).toBeLessThan(0.5);
+  });
+
+  it('the same seed and shape replay the same; the simulated player finishes trails of every kind in it', () => {
+    for (const id of ['u1-1', 'u1-8', 'u2-4', 'u3-8']) {
+      const a = wide(id);
+      const b = wide(id);
+      const botA = makeBot();
+      const botB = makeBot();
+      for (let i = 0; i < 60 * 400 && a.status === 'playing'; i++) { botA(a); tick(a); botB(b); tick(b); }
+      expect(a.status, id).toBe('won');
+      expect([b.status, b.score, b.step, b.washed, b.coins, b.hero.x, b.hero.y]).toEqual([a.status, a.score, a.step, a.washed, a.coins, a.hero.x, a.hero.y]);
+      expect(a.shots.length + a.marks.length + a.drops.length).toBe(0);
+    }
+  }, 120_000);
+
+  it('the shape is taken as the trail is made, may still change behind the start panel, and never after its first step', () => {
+    const s = start('u2-3');
+    const before = s.muds.map((m) => [m.kind, m.x, m.y]);
+    equip(s, BASE_LOADOUT, true);
+    expect(s.cfg.wide).toBe(true);
+    expect([s.room.w, s.room.h, s.room.wide]).toEqual([12, 10, true]);
+    expect(s.hero.x).toBeCloseTo(entryOf(s.room).x);
+    // the same Mudlings, each where the turned room has its place
+    expect(s.muds.map((m) => [m.kind, m.x, m.y])).toEqual(before.map(([k, x, y]) => [k, 12 - (y as number), x]));
+    expect(s.muds.map((m) => m.id)).toEqual(wide('u2-3').muds.map((m) => m.id));
+    // and back, as a phone turned twice
+    equip(s, BASE_LOADOUT, false);
+    expect(s.muds.map((m) => [m.kind, m.x, m.y])).toEqual(before);
+    // with no shape named it keeps the one it has
+    equip(s, { ...BASE_LOADOUT, shine: 6 });
+    expect([s.cfg.wide, s.hero.shine]).toEqual([false, 6]);
+    tick(s);
+    equip(s, BASE_LOADOUT, true);
+    expect(s.cfg.wide).toBe(false);
+    expect(s.room.wide).toBe(false);
+  });
+
+  it('the long trail goes on in it, a big one every tenth', () => {
+    const s = createGame(configForEndless('classic', 7, BASE_LOADOUT, true));
+    expect(s.room.wide).toBe(true);
+    const bot = makeBot();
+    for (let i = 0; i < 60 * 240 && s.status === 'playing' && s.roomsDone < 10; i++) { bot(s); tick(s); }
+    expect(s.roomsDone).toBe(10);
+    expect(s.room.wide).toBe(true);
+  }, 120_000);
 });

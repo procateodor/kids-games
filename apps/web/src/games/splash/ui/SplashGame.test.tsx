@@ -15,6 +15,12 @@ beforeAll(() => {
 beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });
 afterEach(() => { vi.useRealTimers(); });
 
+/** The screen's size, which says the rooms' shape as a trail is made: upright on a phone held upright, on their side on a wide one. */
+const real = { w: window.innerWidth, h: window.innerHeight };
+const screenIs = (w: number, h: number) => { window.innerWidth = w; window.innerHeight = h; };
+afterEach(() => screenIs(real.w, real.h));
+const turnTo = (w: number, h: number) => { screenIs(w, h); act(() => { window.dispatchEvent(new Event('resize')); }); };
+
 const keep = (save: Partial<Save>) => act(() => { useGamificationStore.getState().saveGame('stropii', { ...EMPTY_SAVE, ...save }); });
 const kept = () => readGameSave('stropii', readSave);
 const board = () => screen.getByRole('img', { name: /(Camera jocului|The game's room)/ }).getAttribute('aria-label') ?? '';
@@ -67,7 +73,8 @@ describe('SplashGame', () => {
     expect(board()).toMatch(/^The game's room, seen from above\. Room 1: .* 6 of 6 shine\./);
   });
 
-  test('standing still washes the room, the gate opens, and a walk through it leads to the next room', () => {
+  test('on a phone held upright: standing still washes the room, the gate at the top opens, and a walk up through it leads to the next room', () => {
+    screenIs(390, 844);
     vi.useFakeTimers();
     render(<SplashGame mode="adventure" levelId="u1-1" locale="en" seed={5} onExit={() => {}} onFinish={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
@@ -75,11 +82,63 @@ describe('SplashGame', () => {
     // nothing is pressed: the sprayer works by itself
     for (let i = 0; i < 120 && !/clean, the gate/.test(board()); i++) wait(500);
     expect(board()).toContain('Room 1 of 2: clean, the gate at the top is open.');
+    // to the right there is no gate
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    wait(4000);
+    fireEvent.keyUp(window, { key: 'ArrowRight' });
+    expect(board()).toContain('Room 1 of 2');
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    wait(1150);
+    fireEvent.keyUp(window, { key: 'ArrowLeft' });
     // up the middle and through the gate
     fireEvent.keyDown(window, { key: 'ArrowUp' });
     for (let i = 0; i < 40 && !/Room 2 of 2/.test(board()); i++) wait(500);
     fireEvent.keyUp(window, { key: 'ArrowUp' });
     expect(board()).toContain('Room 2 of 2');
+  }, 60_000);
+
+  test('on a wide screen the rooms lie on their side: the gate opens on the right, and a walk to the right leads on', () => {
+    screenIs(1280, 800);
+    vi.useFakeTimers();
+    render(<SplashGame mode="adventure" levelId="u1-1" locale="en" seed={5} onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    for (let i = 0; i < 120 && !/clean, the gate/.test(board()); i++) wait(500);
+    expect(board()).toContain('Room 1 of 2: clean, the gate on the right is open.');
+    // up there is no gate
+    fireEvent.keyDown(window, { key: 'w' });
+    wait(4000);
+    fireEvent.keyUp(window, { key: 'w' });
+    expect(board()).toContain('Room 1 of 2');
+    fireEvent.keyDown(window, { key: 's' });
+    wait(1150);
+    fireEvent.keyUp(window, { key: 's' });
+    fireEvent.keyDown(window, { key: 'd' });
+    for (let i = 0; i < 40 && !/Room 2 of 2/.test(board()); i++) wait(500);
+    fireEvent.keyUp(window, { key: 'd' });
+    expect(board()).toContain('Room 2 of 2');
+  }, 60_000);
+
+  test('the shape is the screen’s as START is pressed, and a phone turned in the middle of a trail keeps its rooms', () => {
+    screenIs(390, 844);
+    vi.useFakeTimers();
+    render(<SplashGame mode="adventure" levelId="u1-1" locale="ro" seed={5} onExit={() => {}} onFinish={() => {}} />);
+    // turned behind the start panel: the trail that waits is laid again, on its side
+    turnTo(844, 390);
+    wait(500);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    wait(1000);
+    // turned back in the middle of it: nothing changes
+    turnTo(390, 844);
+    for (let i = 0; i < 120 && !/curată, poarta/.test(board()); i++) wait(500);
+    expect(board()).toContain('Camera 1 din 2: curată, poarta din dreapta e deschisă.');
+    // the next try is made for the screen as it is then
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'De la capăt' }));
+    countDown();
+    for (let i = 0; i < 120 && !/curată, poarta/.test(board()); i++) wait(500);
+    expect(board()).toContain('Camera 1 din 2: curată, poarta de sus e deschisă.');
   }, 60_000);
 
   test('when the bar fills the room waits and three skills are offered as keys; one is taken with a number key', () => {
@@ -102,10 +161,36 @@ describe('SplashGame', () => {
     const before = board();
     wait(2000);
     expect(board()).toBe(before);
+    // the focus stays among the cards: Tab goes round them, Shift+Tab the other way, and from anywhere else it comes back
+    const tab = (shiftKey = false) => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab', shiftKey });
+    tab();
+    expect(keys[1]).toHaveFocus();
+    tab();
+    expect(keys[2]).toHaveFocus();
+    tab();
+    expect(keys[0]).toHaveFocus();
+    tab(true);
+    expect(keys[2]).toHaveFocus();
+    tab(true);
+    expect(keys[1]).toHaveFocus();
+    screen.getAllByRole('button', { name: 'Pauză' })[0]!.focus();
+    tab();
+    expect(keys[0]).toHaveFocus();
+    (document.activeElement as HTMLElement).blur();
+    tab(true);
+    expect(keys[2]).toHaveFocus();
+    // (the arrow keys step along them too, and walk nobody while the room waits)
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
+    expect(keys[1]).toHaveFocus();
+    fireEvent.keyUp(document.activeElement!, { key: 'ArrowLeft' });
+    expect(board()).toBe(before);
     fireEvent.keyDown(window, { key: '2' });
     wait(500);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Abilități 1')).toBeInTheDocument();
+    // once a card is taken the keys are their own again
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    expect(document.querySelector('[data-skill]')).toBeNull();
     wait(2000);
     expect(board()).toContain(' 1 abilitate.');
   }, 60_000);
@@ -182,6 +267,74 @@ describe('SplashGame', () => {
     act(() => { vi.advanceTimersByTime(2500); });
     expect(screen.getAllByText(/You got: The Sun Hat\.$/).length).toBeGreaterThan(0);
   }, 120_000);
+});
+
+describe('a gamepad', () => {
+  const pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
+  const [A, LEFT, RIGHT] = [0, 14, 15];
+  const tap = (i: number) => {
+    pad.buttons[i] = { pressed: true, value: 1 };
+    act(() => { vi.advanceTimersByTime(100); });
+    pad.buttons[i] = { pressed: false, value: 0 };
+    act(() => { vi.advanceTimersByTime(100); });
+  };
+  beforeEach(() => {
+    pad.axes = [0, 0];
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] });
+  });
+  afterEach(() => { Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: undefined }); });
+
+  test('the stick walks the hero: left at rest it sprays the room clean, pushed right it goes through the gate of a wide room', () => {
+    screenIs(1280, 800);
+    vi.useFakeTimers();
+    render(<SplashGame mode="adventure" levelId="u1-1" locale="en" seed={5} onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    // pushed up and down all the while, the hero walks and so never sprays: the Mudling stays
+    for (let i = 0; i < 40; i++) { pad.axes = [0, i % 2 ? 0.9 : -0.9]; wait(250); }
+    expect(board()).toContain('Room 1 of 2: one Mudling left.');
+    expect(board()).toContain(' 0 points.');
+    // a stick that only leans a little is at rest
+    pad.axes = [0.1, -0.15];
+    for (let i = 0; i < 120 && !/clean, the gate/.test(board()); i++) wait(500);
+    expect(board()).toContain('Room 1 of 2: clean, the gate on the right is open.');
+    // back to the row the gate is in, then to the right
+    pad.axes = [1, 0];
+    for (let i = 0; i < 60 && !/Room 2 of 2/.test(board()); i++) { wait(500); if (i % 6 === 5) { pad.axes = [0, i % 12 === 5 ? -1 : 1]; wait(350); pad.axes = [1, 0]; } }
+    pad.axes = [0, 0];
+    expect(board()).toContain('Room 2 of 2');
+  }, 60_000);
+
+  test('the cross steps along the skill cards and A takes the one in focus', () => {
+    screenIs(1280, 800);
+    vi.useFakeTimers();
+    render(<SplashGame mode="adventure" levelId="u1-4" locale="en" seed={5} onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    for (let i = 0; i < 240 && !screen.queryByRole('dialog'); i++) wait(250);
+    const cards = screen.getByRole('dialog', { name: 'Choose a skill' });
+    const keys = cards.querySelectorAll<HTMLButtonElement>('button[data-skill]');
+    expect(keys).toHaveLength(3);
+    wait(500);
+    expect(keys[0]).toHaveFocus();
+    tap(RIGHT);
+    expect(keys[1]).toHaveFocus();
+    tap(RIGHT);
+    expect(keys[2]).toHaveFocus();
+    tap(RIGHT);
+    expect(keys[0]).toHaveFocus();
+    tap(LEFT);
+    expect(keys[2]).toHaveFocus();
+    tap(LEFT);
+    expect(keys[1]).toHaveFocus();
+    const name = keys[1]!.querySelector('span span span')!.firstChild!.textContent!;
+    tap(A);
+    wait(500);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Skills 1')).toBeInTheDocument();
+    // the skill taken is the one that was in focus
+    expect(screen.getAllByText(`New skill: ${name}.`).length).toBeGreaterThan(0);
+  }, 60_000);
 });
 
 describe('a phone held on its side', () => {

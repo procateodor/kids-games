@@ -1,6 +1,6 @@
 import { rand } from '../../kit/rng';
 import { BOSSES, KINDS } from './data';
-import { blocked, cellAt, inBush, moveBody, turn, walkable } from './world';
+import { aheadOf, blocked, cellAt, inBush, moveBody, turn, walkable } from './world';
 import { WALL, type Room, type BossDef, type GameEvent, type GameState, type KindDef, type KindId, type Mark, type Move, type Mud } from './types';
 
 /**
@@ -39,9 +39,11 @@ export function spawnMud(s: GameState, kind: KindId, boss: number, x: number, y:
   const def = boss >= 0 ? BOSSES[boss]! : KINDS[kind];
   const hp = Math.max(1, Math.round(def.hp * hpK * 10) / 10);
   const k = KINDS[kind];
+  // (it rises looking the way the hero comes from)
+  const toEntry = aheadOf(s.room) + Math.PI;
   const m: Mud = {
     id: s.nextId++, kind, boss, x, y, px: x, py: y, r: def.r, hp, maxHp: hp, state: 'spawn', t: wait, total: wait, move: 0,
-    aim: Math.PI / 2, face: Math.PI / 2, vx: 0, vy: 0, bounces: 0, tx: x, ty: y, slow: 0, hitAt: -1000, orbAt: -1000, phase: 0,
+    aim: toEntry, face: toEntry, vx: 0, vy: 0, bounces: 0, tx: x, ty: y, slow: 0, hitAt: -1000, orbAt: -1000, phase: 0,
     xp: boss >= 0 ? 24 : k.xp, coins: boss >= 0 ? 30 : k.coins,
   };
   s.muds.push(m);

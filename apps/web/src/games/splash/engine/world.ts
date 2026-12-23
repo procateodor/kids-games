@@ -54,9 +54,16 @@ export function sight(room: Room, x0: number, y0: number, x1: number, y1: number
 /** Whether feet can stand on the tile holding (x, y). */
 export const walkable = (room: Room, x: number, y: number): boolean => { const c = cellAt(room, x, y); return c === FLOOR || c === BUSH; };
 
-/** The gate's middle (the top's middle) and the way in (the bottom's). */
-export const gateOf = (room: Room): { x: number; y: number } => ({ x: room.w / 2, y: 0.45 });
-export const entryOf = (room: Room): { x: number; y: number } => ({ x: room.w / 2, y: room.h - 0.8 });
+/** The gate's middle (the top's middle; the right side's in a room on its side) and the way in (opposite it). */
+export const gateOf = (room: Room): { x: number; y: number } => (room.wide ? { x: room.w - 0.45, y: room.h / 2 } : { x: room.w / 2, y: 0.45 });
+export const entryOf = (room: Room): { x: number; y: number } => (room.wide ? { x: 0.8, y: room.h / 2 } : { x: room.w / 2, y: room.h - 0.8 });
+/** Whether a place is in the gate's opening. */
+export function inGate(room: Room, x: number, y: number): boolean {
+  const g = gateOf(room);
+  return room.wide ? Math.abs(y - g.y) < 0.95 && x > g.x - 0.35 : Math.abs(x - g.x) < 0.95 && y < g.y + 0.35;
+}
+/** The way from the way in to the gate, as an angle: up, or to the right in a room on its side. */
+export const aheadOf = (room: Room): number => (room.wide ? 0 : -Math.PI / 2);
 
 /** The smallest turn from angle `b` to angle `a`, -π to π. */
 export function turn(a: number, b: number): number {

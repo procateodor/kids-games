@@ -184,7 +184,9 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                 <li key={id} className={cn(ROW, 'flex-wrap justify-end', has && 'bg-muted')}>
                   {itemArt(id, 56)}
                   <div className="min-w-0 flex-1 basis-40">
-                    <h3 className="text-body font-black text-heading">{item} <span className="text-small font-bold text-muted-foreground">· {SLOT_NAMES[ITEMS[id].slot][locale]}</span></h3>
+                    <h3 className="text-body font-black text-heading">{item}</h3>
+                    {/* (the kind on a line of its own: beside a long name its dot was left hanging at the line's end) */}
+                    <p className="text-caption font-extrabold tracking-wide text-muted-foreground uppercase">{SLOT_NAMES[ITEMS[id].slot][locale]}</p>
                     <p className="text-small font-bold text-muted-foreground">{t.item[id]}</p>
                   </div>
                   {has ? <p className="inline-flex items-center gap-1 text-small font-extrabold text-muted-foreground [&_svg]:size-4 [&_svg]:stroke-[3]"><Check aria-hidden />{t.owned}</p> : (

@@ -26,7 +26,7 @@ export interface SplashStrings extends ShellStrings {
   call: { gate: string; lastShine: string; eased: string; courier: string; second: string; bossGone: string; pick: Record<Exclude<PickKind, 'coin'>, string> };
   /** Said to a screen reader: whole sentences. */
   say: {
-    room: (n: number, of: number, left: number) => string; gate: string; skill: (name: string, level: number) => string; offer: (names: string) => string;
+    room: (n: number, of: number, left: number) => string; gate: (wide: boolean) => string; skill: (name: string, level: number) => string; offer: (names: string) => string;
     boss: (name: string) => string; phase: (name: string) => string; bossGone: (name: string) => string; splat: (left: number) => string; saved: string;
     eased: string; courier: string; second: string; heal: (left: number) => string; pick: Record<Exclude<PickKind, 'coin'>, string>;
   };
@@ -36,7 +36,7 @@ export interface SplashStrings extends ShellStrings {
   gift: (name: string) => string;
   friend: (name: string) => string;
   stats: ShellStrings['stats'] & { drops: string };
-  boardLabel: (p: { room: number; rooms: number; left: number; shine: number; max: number; clear: boolean; boss: string; skills: number; score: number; paused: boolean; choosing: boolean }) => string;
+  boardLabel: (p: { room: number; rooms: number; left: number; shine: number; max: number; clear: boolean; wide: boolean; boss: string; skills: number; score: number; paused: boolean; choosing: boolean }) => string;
 }
 
 const shell = SHELL_STRINGS;
@@ -63,12 +63,13 @@ export const STRINGS: Record<Locale, SplashStrings> = {
       title: 'Alege o abilitate', hint: 'Rămâne cu tine până la capătul potecii.', tier: ['Obișnuită', 'Rară', 'Specială'], level: (n) => `nivelul ${n}`,
     },
     call: {
-      gate: 'Poarta e deschisă!', lastShine: 'Ultima strălucire!', eased: 'Mai încet', courier: 'Vine un balon!', second: 'Încă o șansă!', bossGone: 'Curat lună!',
-      pick: { heart: 'O inimă!', tank: 'Rezervor mare!', bubble: 'Balon de săpun!' },
+      // (twelve letters at most: on a phone held on its side the bar leaves a callout no more than that)
+      gate: 'La poartă!', lastShine: 'Ai grijă!', eased: 'Mai încet', courier: 'Un balon!', second: 'Încă o dată!', bossGone: 'Curat lună!',
+      pick: { heart: 'O inimă!', tank: 'Rezervor!', bubble: 'Un balon!' },
     },
     say: {
       room: (n, of, left) => `${of ? `Camera ${n} din ${of}` : `Camera ${n}`}. ${left === 1 ? 'Te așteaptă un Noroieț' : `Te așteaptă ${roCount(left, 'Noroieț', 'Noroieți')}`}.`,
-      gate: 'Camera e curată. Poarta de sus s-a deschis.',
+      gate: (wide) => `Camera e curată. Poarta ${wide ? 'din dreapta' : 'de sus'} s-a deschis.`,
       skill: (name, level) => (level > 1 ? `Abilitatea ${name} a crescut la nivelul ${level}.` : `Abilitate nouă: ${name}.`),
       offer: (names) => `Alege o abilitate: ${names}.`,
       boss: (name) => `Vine ${name}. Privește cercurile și liniile, apoi stropește când se odihnește.`,
@@ -88,8 +89,8 @@ export const STRINGS: Record<Locale, SplashStrings> = {
     gift: (name) => `Ai primit: ${name}.`,
     friend: (name) => `${name} vine cu tine de acum.`,
     stats: { ...shell.ro.stats, drops: 'Stropi' },
-    boardLabel: ({ room, rooms, left, shine, max, clear, boss, skills, score, paused, choosing }) =>
-      `${paused ? 'Pauză. ' : ''}${choosing ? 'Alegi o abilitate. ' : ''}Camera jocului, văzută de sus. ${rooms ? `Camera ${room} din ${rooms}` : `Camera ${room}`}: ${clear ? 'curată, poarta de sus e deschisă' : boss ? `${boss} și ${left === 1 ? 'nimeni altcineva' : `încă ${roCount(left - 1, 'Noroieț', 'Noroieți')}`}` : left === 1 ? 'a rămas un Noroieț' : `au rămas ${roCount(left, 'Noroieț', 'Noroieți')}`}. ${shine} din ${roCount(max, 'strălucire', 'străluciri')}. ${roCount(skills, 'abilitate', 'abilități')}. ${roCount(score, 'punct', 'puncte')}.`,
+    boardLabel: ({ room, rooms, left, shine, max, clear, wide, boss, skills, score, paused, choosing }) =>
+      `${paused ? 'Pauză. ' : ''}${choosing ? 'Alegi o abilitate. ' : ''}Camera jocului, văzută de sus. ${rooms ? `Camera ${room} din ${rooms}` : `Camera ${room}`}: ${clear ? `curată, poarta ${wide ? 'din dreapta' : 'de sus'} e deschisă` : boss ? `${boss} și ${left === 1 ? 'nimeni altcineva' : `încă ${roCount(left - 1, 'Noroieț', 'Noroieți')}`}` : left === 1 ? 'a rămas un Noroieț' : `au rămas ${roCount(left, 'Noroieț', 'Noroieți')}`}. ${shine} din ${roCount(max, 'strălucire', 'străluciri')}. ${roCount(skills, 'abilitate', 'abilități')}. ${roCount(score, 'punct', 'puncte')}.`,
   },
   en: {
     ...shell.en,
@@ -112,12 +113,12 @@ export const STRINGS: Record<Locale, SplashStrings> = {
       title: 'Choose a skill', hint: 'It stays with you to the end of the trail.', tier: ['Common', 'Rare', 'Special'], level: (n) => `level ${n}`,
     },
     call: {
-      gate: 'Gate open!', lastShine: 'Last shine!', eased: 'Slower now', courier: 'A bubble!', second: 'One more go!', bossGone: 'Squeaky clean!',
-      pick: { heart: 'A heart!', tank: 'Big tank!', bubble: 'Soap bubble!' },
+      gate: 'Gate open!', lastShine: 'Last shine!', eased: 'Slower now', courier: 'A bubble!', second: 'One more go!', bossGone: 'All clean!',
+      pick: { heart: 'A heart!', tank: 'Big tank!', bubble: 'A bubble!' },
     },
     say: {
       room: (n, of, left) => `${of ? `Room ${n} of ${of}` : `Room ${n}`}. ${left === 1 ? 'One Mudling waits' : `${enCount(left, 'Mudling', 'Mudlings')} wait`}.`,
-      gate: 'The room is clean. The gate at the top has opened.',
+      gate: (wide) => `The room is clean. The gate ${wide ? 'on the right' : 'at the top'} has opened.`,
       skill: (name, level) => (level > 1 ? `The skill ${name} grew to level ${level}.` : `New skill: ${name}.`),
       offer: (names) => `Choose a skill: ${names}.`,
       boss: (name) => `${name} is coming. Watch the rings and the lines, then spray while it rests.`,
@@ -137,7 +138,7 @@ export const STRINGS: Record<Locale, SplashStrings> = {
     gift: (name) => `You got: ${name}.`,
     friend: (name) => `${name} comes along from now on.`,
     stats: { ...shell.en.stats, drops: 'Drops' },
-    boardLabel: ({ room, rooms, left, shine, max, clear, boss, skills, score, paused, choosing }) =>
-      `${paused ? 'Paused. ' : ''}${choosing ? 'Choosing a skill. ' : ''}The game's room, seen from above. ${rooms ? `Room ${room} of ${rooms}` : `Room ${room}`}: ${clear ? 'clean, the gate at the top is open' : boss ? `${boss} and ${left === 1 ? 'nobody else' : `${enCount(left - 1, 'more Mudling', 'more Mudlings')}`}` : left === 1 ? 'one Mudling left' : `${enCount(left, 'Mudling', 'Mudlings')} left`}. ${shine} of ${max} shine. ${enCount(skills, 'skill', 'skills')}. ${enCount(score, 'point', 'points')}.`,
+    boardLabel: ({ room, rooms, left, shine, max, clear, wide, boss, skills, score, paused, choosing }) =>
+      `${paused ? 'Paused. ' : ''}${choosing ? 'Choosing a skill. ' : ''}The game's room, seen from above. ${rooms ? `Room ${room} of ${rooms}` : `Room ${room}`}: ${clear ? `clean, the gate ${wide ? 'on the right' : 'at the top'} is open` : boss ? `${boss} and ${left === 1 ? 'nobody else' : `${enCount(left - 1, 'more Mudling', 'more Mudlings')}`}` : left === 1 ? 'one Mudling left' : `${enCount(left, 'Mudling', 'Mudlings')} left`}. ${shine} of ${max} shine. ${enCount(skills, 'skill', 'skills')}. ${enCount(score, 'point', 'points')}.`,
   },
 };

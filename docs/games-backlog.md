@@ -123,7 +123,7 @@ are those games.
 | Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds in 12 units | None (levels only, D-193) | Done | Done | Yes (answers 64 px tall, full width on a phone) | Yes | Yes | No game loop: the page changes only on an answer | 81 tests; every question read by the lead; builder's and lead's browser checks pass; full gate pending | Testing |
 | Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages in 12 skies | 3 difficulties, a big cloud every 10th wave | Done | Done | Yes upright (drag anywhere); the field is only about 240 px wide sideways | Yes | Yes | Fixed step; later art and the hangar fetched when needed; first chunk 61.0 kB | 155 tests; builder's and lead's browser checks pass; games' end-to-end run passes; full gate pending | Testing |
 | Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches in 12 leagues | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (move keys at least 64 px tall) | Yes | Yes | Draws on change and during a move's short animation; first chunk 57.7 kB | 64 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 trails in 10 places | Done (the long trail, three paces) | Done | Done (controller wired, untested) | Yes (one thumb anywhere; cards are buttons) | Yes | Yes | Fixed step; first chunk 61.6 kB | 64 tests; builder's and lead's browser checks pass; full gate pending | Testing |
+| Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 trails in 10 places | Done (the long trail, three paces) | Done | Done (controller covered by unit tests with a fake pad) | Yes (one thumb anywhere; cards are buttons) | Yes | Yes | Fixed step; first chunk 62.9 kB | 78 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
 | Shape puzzle | — | Puzzle, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
 | Counting | — | Maths, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
@@ -385,15 +385,16 @@ stay as they are.
   in the shop at shown prices); slot tiers and 16 talents paid with gathered drops. One save (D-194). No random
   drops, no second currency, no timers.
 - **Controls**: one finger anywhere (a see-through stick under the thumb); held mouse; arrows or WASD; 1–4 or
-  Tab+Enter take a card; a controller (wired, not tested).
+  Tab+Enter take a card; a controller (unit-tested with a fake pad, not tried with a real one).
 - **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium; the builder also checked
-  667×375, 568×320 and 320×568, dark and reduced motion. Hero 46 px tall on a phone either way up.
-- **QA**: 64 tests (engine, generated trails, save, renderer, UI and camp, two simulated campaigns); real touch,
+  667×375, 568×320 and 320×568, dark and reduced motion. A trail started on a wide screen gets its rooms turned a
+  quarter (12×10 for 10×12, the gate on the right), decided once per trail: the whole room at 844×390 (tiles 32 px,
+  hero 44 px) and tiles of 63 px for 51 at 1280×800. Hero at least 44 px tall everywhere.
+- **QA**: 78 tests (engine, generated trails, save, renderer, UI and camp, two simulated campaigns); real touch,
   mouse and key input by the builder's scripts; an idle player's kind loss seen.
 - **Known issues**: the bots dodge almost perfectly, so the simulation says little about a real child's
-  difficulty. Early trails are short (12–40 s for a sharp player). Rooms are upright in shape, so on desktop and
-  on a phone held sideways much of the screen is the meadow around the room. The skill-card dialog does not trap
-  focus. The hero's picture is wider than its touch circle. Not tried on real devices, with a real controller or a
+  difficulty. Early trails are short (12–40 s for a sharp player). On phones under about 390 px tall held
+  sideways (667×375, 568×320) and in big-Mudling rooms the wide room still scrolls with the hero. The hero's picture is wider than its touch circle. Not tried on real devices, with a real controller or a
   screen reader; sound not listened to.
 
 ## On-screen keys over the board — D-195 (an exploration, not a game)

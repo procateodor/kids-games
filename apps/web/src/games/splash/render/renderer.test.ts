@@ -12,7 +12,8 @@ import { drawItem } from '../camp/itemArt';
 import { EASY_POSE, HERO_AT_EASE, drawHero, drawMudling, drawPick, drawSkill, drawSprite } from './art';
 import { drawBoss } from './bossArt';
 import { readPalette } from './palette';
-import { HERO_UNIT, MIN_UNIT, SplashRenderer } from './renderer';
+import { gateOf } from '../engine/world';
+import { CORNER, FIT_UNIT, HERO_MIN, HERO_UNIT, MIN_UNIT, SplashRenderer } from './renderer';
 
 /** A 2D context that does nothing but note its calls (jsdom has no 2D canvas). */
 function fakeContext() {
@@ -135,6 +136,83 @@ describe('Splash Trail’s picture', () => {
     }
     expect(s.room.index).toBeGreaterThan(2);
     expect(sound(calls)).toBe(true);
+  }, 120_000);
+
+  it('a room on its side is shown whole where its tiles can be 32 pixels, and is followed where they cannot', () => {
+    const side = () => createGame(configFromLevel(LEVELS[0]!, BASE_LOADOUT, undefined, true));
+    // the board's box (under the bar) of a phone on its side, of a small one, of a desk, and of a phone turned upright in the middle of a trail
+    for (const [w, h, whole, unit] of [[844, 330, true, 32], [667, 315, false, MIN_UNIT], [568, 260, false, MIN_UNIT], [1280, 680, true, 63], [1024, 648, true, 60], [390, 674, false, MIN_UNIT]] as const) {
+      const { r, calls } = make();
+      r.resize(w, h, 2, { top: 60, right: 0, bottom: 0, left: 0 });
+      const s = side();
+      r.draw(s, 1, 16);
+      expect(r.whole, `${w}x${h}`).toBe(whole);
+      expect(Math.round(r.unit), `${w}x${h}`).toBe(unit);
+      expect(r.unit).toBeGreaterThanOrEqual(FIT_UNIT);
+      expect(r.heroPx).toBeGreaterThanOrEqual(HERO_MIN);
+      expect([r.boxW, r.boxH]).toEqual([w, h]);
+      // the hero is on screen at the way in, and so is the gate once the hero stands by it
+      const seen = (x: number, y: number) => r.worldX(0) < x - 0.4 && r.worldX(w) > x + 0.2 && r.worldY(-60) < y - 0.5 && r.worldY(h) > y + 0.5;
+      expect(seen(s.hero.x, s.hero.y), `${w}x${h}`).toBe(true);
+      if (whole) {
+        // all of it: every corner of the room is inside the screen
+        expect(r.worldX(0)).toBeLessThanOrEqual(0);
+        expect(r.worldX(w)).toBeGreaterThanOrEqual(s.room.w);
+        expect(r.worldY(-60)).toBeLessThanOrEqual(0);
+        expect(r.worldY(h)).toBeGreaterThanOrEqual(s.room.h);
+      }
+      const g = gateOf(s.room);
+      s.hero.x = g.x - 0.6; s.hero.y = g.y;
+      for (let i = 0; i < 200; i++) r.draw(s, 1, 16 + i * 16);
+      expect(seen(s.hero.x, s.hero.y), `${w}x${h} at the gate`).toBe(true);
+      expect(r.worldX(w), `${w}x${h} at the gate`).toBeGreaterThan(g.x + 0.3);
+      expect(sound(calls)).toBe(true);
+    }
+  });
+
+  it('before it is measured it has no box; on a phone on its side it leaves the lower left corner to the screen’s pills', () => {
+    const { r } = make();
+    expect([r.boxW, r.boxH]).toEqual([0, 0]);
+    const s = createGame(configFromLevel(LEVELS[0]!, BASE_LOADOUT, undefined, true));
+    r.resize(667, 315, 2, { top: 60, right: 0, bottom: 0, left: 0 });
+    r.draw(s, 1, 16);
+    // in the middle: 95 pixels either side of the fence
+    expect(Math.round(r.cornerPx)).toBe(95);
+    r.setCorner(true);
+    for (let i = 0; i < 200; i++) r.draw(s, 1, 32 + i * 16);
+    // moved right: the strip at the left is as wide as a pill with its words, and the room is still all on screen
+    expect(r.cornerPx).toBeGreaterThanOrEqual(CORNER);
+    expect(r.worldX(CORNER)).toBeLessThanOrEqual(-0.27);
+    expect(r.worldX(667)).toBeGreaterThanOrEqual(s.room.w + 0.28);
+    // where the room leaves more than that on both sides it stays in the middle
+    r.resize(844, 330, 2, { top: 60, right: 0, bottom: 0, left: 0 });
+    for (let i = 0; i < 200; i++) r.draw(s, 1, 4000 + i * 16);
+    expect(r.cornerPx).toBeGreaterThan(200);
+    expect(r.worldX(422)).toBeCloseTo(s.room.w / 2, 1);
+  });
+
+  it('draws trails on their side as the simulated player walks them: the gate shut and open in the right side, a big Mudling at the end', () => {
+    for (const [w, h, id] of [[844, 330, 'u1-8'], [1280, 680, 'u2-8'], [667, 315, 'u1-3']] as const) {
+      for (const still of [false, true]) {
+        const { r, calls } = make();
+        r.reducedMotion = still;
+        r.resize(w, h, 2, BLEED);
+        const s = createGame(configFromLevel(levelById(id)!, BASE_LOADOUT, undefined, true));
+        expect(s.room.wide).toBe(true);
+        const bot = makeBot({ every: 6, wobble: 0 });
+        let open = 0;
+        let shut = 0;
+        for (let i = 0; i < 60 * 300 && s.status === 'playing'; i++) {
+          bot(s);
+          r.onEvents(tick(s), i * 16);
+          if (i % 4 === 0) { r.draw(s, 1, i * 16); if (s.clear) open++; else shut++; }
+        }
+        expect(s.status, id).toBe('won');
+        expect(open).toBeGreaterThan(10);
+        expect(shut).toBeGreaterThan(10);
+        expect(sound(calls)).toBe(true);
+      }
+    }
   }, 120_000);
 
   it('has a picture for every Mudling, big one, skill, hero, pick and piece of gear', () => {

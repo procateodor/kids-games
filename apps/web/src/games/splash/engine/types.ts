@@ -25,6 +25,8 @@ export interface Room {
   index: number;
   /** The trail's last room (larger). */
   final: boolean;
+  /** Laid on its side for a wide screen: the way in is on the left and the gate on the right (upright: bottom and top). */
+  wide: boolean;
 }
 
 export type KindId =
@@ -245,6 +247,11 @@ export interface GameConfig {
   ease: boolean;
   /** The experience bar and the skills are in play (the very first trails are without them). */
   skills: boolean;
+  /**
+   * The rooms' shape, chosen once as the trail is made and kept to its end: upright (the gate at the top) or, for a
+   * screen wider than tall, the same rooms turned a quarter (the gate on the right). The same seed and shape replay the same.
+   */
+  wide: boolean;
 }
 
 export interface LevelDef {

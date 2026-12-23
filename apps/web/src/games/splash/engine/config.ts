@@ -3,13 +3,17 @@ import { PLACE_KINDS } from './data';
 import { BASE_LOADOUT } from './save';
 import type { Difficulty, GameConfig, KindId, LevelDef, Loadout } from './types';
 
-/** A trail's run. Its seed comes from its id, so a trail is laid out the same way on every try. */
-export function configFromLevel(def: LevelDef, loadout: Loadout = BASE_LOADOUT, seed = hashString(def.id)): GameConfig {
+/**
+ * A trail's run. Its seed comes from its id, so a trail is laid out the same way on every try. `wide`: its rooms on
+ * their side, for a screen wider than tall (the screen says so once, as the trail is made).
+ */
+export function configFromLevel(def: LevelDef, loadout: Loadout = BASE_LOADOUT, seed = hashString(def.id), wide = false): GameConfig {
   return {
     mode: 'adventure', levelId: def.id, seed, unit: def.place, stage: def.stage, rooms: def.rooms, kinds: def.kinds,
     hpK: def.hpK, paceK: def.paceK, coinK: def.coinK, loadout, par: def.par, growth: 0, ease: true,
     // the very first trails are about walking and standing: the bar and its skills come with the fourth
     skills: def.stage >= 4,
+    wide,
   };
 }
 
@@ -28,11 +32,11 @@ export function endlessLoadout(difficulty: Difficulty, loadout: Loadout = BASE_L
   return { ...loadout, shine: loadout.shine + ENDLESS[difficulty].shine };
 }
 
-export function configForEndless(difficulty: Difficulty, seed: number, loadout: Loadout = BASE_LOADOUT): GameConfig {
+export function configForEndless(difficulty: Difficulty, seed: number, loadout: Loadout = BASE_LOADOUT, wide = false): GameConfig {
   const d = ENDLESS[difficulty];
   return {
     mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, unit: 0, stage: 1, rooms: null, kinds: ALL_KINDS,
     hpK: d.hpK, paceK: d.paceK, coinK: 1, loadout: endlessLoadout(difficulty, loadout), par: 0, starsAt: d.starsAt, growth: d.growth,
-    ease: false, skills: true,
+    ease: false, skills: true, wide,
   };
 }

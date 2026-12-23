@@ -12,7 +12,7 @@ export interface Built { room: Room; spawns: Spawn[]; pick: { kind: PickKind; x:
 
 const SIGN: Record<string, number> = { '.': FLOOR, '#': WALL, '~': POND, b: BUSH };
 
-/** A template's left half, mirrored into a whole room. */
+/** A template's left half, mirrored into a whole room (upright: the gate at the top). */
 export function layRoom(half: readonly string[], index: number, final: boolean): Room {
   const w = half[0]!.length * 2;
   const h = half.length;
@@ -23,8 +23,22 @@ export function layRoom(half: readonly string[], index: number, final: boolean):
       cells.push(SIGN[half[r]![k]!] ?? FLOOR);
     }
   }
-  return { w, h, cells, index, final };
+  return { w, h, cells, index, final, wide: false };
 }
+
+/**
+ * An upright room turned a quarter for a wide screen: its top (the gate) becomes its right side and its bottom (the
+ * way in) its left. Every room is made upright from the one table and turned here, so both shapes hold the same ground.
+ */
+export function turnRoom(room: Room): Room {
+  const w = room.h;
+  const h = room.w;
+  const cells: number[] = [];
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) cells.push(room.cells[(room.h - 1 - c) * room.w + r]!);
+  return { ...room, w, h, cells, wide: true };
+}
+/** A place of an upright room of height `h`, in the same room turned. */
+export const turnPlace = <T extends { x: number; y: number }>(at: T, h: number): T => ({ ...at, x: h - at.y, y: at.x });
 
 /** A generator of a room's own: the run's seed and the room's number, scrambled. */
 export const roomDice = (seed: number, index: number, salt = 0): HasRng => ({ rng: (Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(index + 1 + salt * 977, 0x85ebca6b)) | 0 });
@@ -95,5 +109,8 @@ export function buildRoom(cfg: GameConfig, index: number): Built {
     if (at) spawns.push({ kind, boss: -1, x: at.x, y: at.y });
   }
   const spot = plan.pick ? freeSpot(room, dice, spawns, room.h - 3, 1) : null;
-  return { room, spawns, pick: spot && plan.pick ? { kind: plan.pick, ...spot } : null, hpK: roomHpK(cfg, index) };
+  const pick = spot && plan.pick ? { kind: plan.pick, ...spot } : null;
+  // (the room was made upright; a wide trail has it, and everyone's place in it, turned a quarter)
+  if (cfg.wide) return { room: turnRoom(room), spawns: spawns.map((sp) => turnPlace(sp, room.h)), pick: pick && turnPlace(pick, room.h), hpK: roomHpK(cfg, index) };
+  return { room, spawns, pick, hpK: roomHpK(cfg, index) };
 }

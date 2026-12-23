@@ -10,9 +10,9 @@ import type { GameState, LevelDef, Loadout } from './types';
  * rule. The balance tests walk the whole path with it; nothing here is part of the game itself.
  */
 
-/** A trail played to its end by a bot (at most seven minutes of it). */
-export function playStage(def: LevelDef, loadout: Loadout, bot = makeBot()): GameState {
-  const s = createGame(configFromLevel(def, loadout));
+/** A trail played to its end by a bot (at most seven minutes of it); `wide`: with its rooms on their side. */
+export function playStage(def: LevelDef, loadout: Loadout, bot = makeBot(), wide = false): GameState {
+  const s = createGame(configFromLevel(def, loadout, undefined, wide));
   while (s.status === 'playing' && s.timeMs < 420_000) { bot(s); tick(s); }
   return s;
 }
