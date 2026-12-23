@@ -1,9 +1,9 @@
 import { rand, type HasRng } from '../../kit/rng';
-import { GEAR, TIERS, power } from './data';
+import { GEAR, HATS, TIERS, power } from './data';
 import { bestMove } from './bot';
-import { canUse, choose, createGame, gap, tick } from './game';
+import { canUse, chanceOf, choose, createGame, endsBy, gap, tick } from './game';
 import { configFromLevel, type LevelDef } from './levels';
-import { applyRewards, buyGear, cornerOf, fullStats, suggestPoints, supportFor, whyNotBuy, type Save } from './save';
+import { applyRewards, buyGear, buyHat, cornerOf, fullStats, suggestPoints, supportFor, whyNotBuy, whyNotHat, type Save } from './save';
 import { adventureStars } from './scoring';
 import type { GameState, MoveId } from './types';
 
@@ -45,7 +45,24 @@ export function carelessPicker(seed: number): Picker {
   };
 }
 
-/** The camp's rule: place the points as suggested, then buy the best thing that can be paid for, for the barest slot first. */
+/**
+ * A child who plans for the white flag: it reads the blue pips. It rests before its own run out, braces before it
+ * wobbles, pushes while the rival still stands firm and tickles its breath away after that.
+ */
+export const patientPicker: Picker = (s) => {
+  const ok = (m: MoveId): boolean => s.cfg.moves.includes(m) && canUse(s, 0, m);
+  const me = s.side[0];
+  const you = s.side[1];
+  if (gap(s) > 1) return me.breath < me.maxBreath * 0.5 ? 'rest' : me.balance < me.maxBalance * 0.5 && ok('brace') ? 'brace' : ok('fwd') ? 'fwd' : 'rest';
+  const last = (['tap', 'push'] as const).filter((m) => ok(m) && endsBy(s, 0, m)).sort((a, b) => chanceOf(s, 0, b) - chanceOf(s, 0, a))[0];
+  if (last) return last;
+  if (me.breath <= 2) return 'rest';
+  if (me.balance < me.maxBalance * 0.45 && ok('brace')) return 'brace';
+  if (you.balance >= you.maxBalance / 3 && ok('push') && me.breath > 4) return 'push';
+  return ok('tap') ? 'tap' : ok('push') ? 'push' : 'rest';
+};
+
+/** The camp's rule: place the points as suggested, then buy the best thing that can be paid for, for the barest slot first, and a hat when the shelf is bought out. */
 export function spend(save: Save): Save {
   let next = suggestPoints(save);
   for (;;) {
@@ -56,7 +73,10 @@ export function spend(save: Save): Save {
       // the barest slot first; in a slot, the best that can be paid for
       if (!p || next.wear[g.slot]! < next.wear[p.slot]! || (g.slot === p.slot && g.tier > p.tier)) pick = g.id;
     }
-    const bought = pick < 0 ? null : buyGear(next, pick);
+    // (a hat when no thing of the shelf is being saved up for)
+    const saving = GEAR.some((g) => whyNotBuy(next, g) === 'coins' && g.tier > next.wear[g.slot]!);
+    const hat = pick < 0 && !saving ? HATS.find((h) => whyNotHat(next, h) === null) : undefined;
+    const bought = pick >= 0 ? buyGear(next, pick) : hat ? buyHat(next, hat.id) : null;
     if (!bought) return next;
     next = bought;
   }

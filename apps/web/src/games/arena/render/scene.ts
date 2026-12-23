@@ -266,6 +266,8 @@ export function drawLog(ctx: Ctx, f: Frame, pal: Palette, mine: number, theirs: 
   for (let i = 0; i < LOG_SPOTS; i++) {
     const end = i === 0 || i === LOG_SPOTS - 1;
     ctx.fillStyle = i === mine ? pal.padMine : i === theirs ? pal.padTheirs : end ? pal.padEnd.face : pal.pad.face;
-    ctx.beginPath(); ctx.roundRect(spotX(f, i) - S * 0.42, logY - S * 0.07, S * 0.84, S * 0.17, S * 0.08); ctx.fill();
+    // (the two that are stood on are thicker, so they show beside the feet)
+    const tall = i === mine || i === theirs ? 0.3 : 0.17;
+    ctx.beginPath(); ctx.roundRect(spotX(f, i) - S * 0.42, logY - S * 0.07, S * 0.84, S * tall, S * 0.08); ctx.fill();
   }
 }

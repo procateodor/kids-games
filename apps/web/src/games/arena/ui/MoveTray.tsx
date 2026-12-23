@@ -1,4 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
+import { Flag, Waves } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { OVER_KEY } from '../../kit/TouchPad';
 import type { MoveId } from '../engine/types';
@@ -13,6 +14,8 @@ export interface TrayKey {
   cost: number;
   /** Why it cannot be made now (too far, no breath), or null. */
   why: string | null;
+  /** How it would end the match if it lands now, shown as a small splash or a white flag on the key; null when it would not. */
+  ends: 'pond' | 'flag' | null;
   /** The whole of it in words, for a screen reader. */
   label: string;
 }
@@ -65,11 +68,13 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
       className={cn('pointer-events-none absolute flex flex-col gap-1.5', side
         ? 'top-0 right-0 bottom-0 w-[min(46%,19rem)] justify-end py-1.5 pr-[max(0.375rem,env(safe-area-inset-right))] pl-1.5'
         : 'right-0 bottom-0 left-0 px-[max(0.5rem,env(safe-area-inset-left))] pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]')}>
-      <p aria-hidden data-line className={cn('pointer-events-none mx-auto flex w-full max-w-3xl items-center gap-2 rounded-xl bg-card/90 px-3 py-1.5 text-small leading-tight font-bold text-foreground', side ? 'min-h-10' : 'min-h-11')}>
+      <p aria-hidden data-line className={cn('pointer-events-none mx-auto flex w-full max-w-3xl items-center gap-2 rounded-xl bg-card/90 px-3 py-1.5 text-small leading-tight font-bold text-foreground', // under the picture its height is that of a full line, so the log stays where it is whatever is said
+        side ? 'min-h-10' : 'h-16 sm:h-12 [@media(orientation:portrait)_and_(max-height:640px)]:h-13 [@media(orientation:portrait)_and_(max-height:640px)]:py-1')}>
         <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-center text-caption leading-tight font-extrabold whitespace-nowrap', waiting ? 'bg-muted text-muted-foreground' : 'bg-success-soft text-success-text')}>
-          {turn}{count && <span className="block font-bold tabular-nums sm:hidden">{count}</span>}
+          {/* (on the lowest screens the colour alone says whose turn it is, with the arrow over its head: the words need the room) */}
+          <span className={cn(side && count && '[@media(max-height:340px)]:hidden')}>{turn}</span>{count && <span className="block font-bold tabular-nums sm:hidden">{count}</span>}
         </span>
-        <span className={cn('min-w-0', side ? 'line-clamp-3 text-caption' : 'line-clamp-3 sm:line-clamp-2')}>{line}</span>
+        <span className={cn('min-w-0', side ? 'line-clamp-4 text-caption [@media(max-height:340px)]:line-clamp-2' : 'line-clamp-3 sm:line-clamp-2 [@media(orientation:portrait)_and_(max-height:640px)]:text-caption [@media(orientation:portrait)_and_(max-height:640px)]:leading-tight')}>{line}</span>
       </p>
       <div role="group" aria-label={label} className={cn('pointer-events-auto mx-auto grid w-full max-w-5xl gap-1.5', side ? 'grid-cols-3' : 'grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none')}>
         {keys.map((k, i) => {
@@ -77,7 +82,7 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
           return (
             <Button key={k.id} type="button" variant="neutral" data-nav data-move={k.id} aria-disabled={off || undefined} aria-label={k.label} aria-keyshortcuts={String(i + 1)}
               className={cn(OVER_KEY, '@container relative h-auto min-h-16 w-full min-w-0 flex-col gap-0 rounded-2xl px-1 py-1 tracking-normal normal-case',
-                k.why !== null ? 'opacity-45' : waiting && 'opacity-75', byKeys && 'focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]')}
+                k.why !== null ? 'opacity-45' : waiting && 'opacity-75', k.ends && 'border-success-text', byKeys && 'focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]')}
               onClick={() => onPick(k.id)}>
               <span className="flex max-w-full items-center gap-1 text-caption leading-tight font-extrabold text-heading">
                 {!side && <MoveIcon id={k.id} className="size-5 text-info-text" />}
@@ -92,6 +97,11 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
                   </span>
                 )}
               </span>
+              {k.ends && (
+                <span data-ends={k.ends} className="absolute -top-2 right-1 grid size-6 place-items-center rounded-full bg-success-soft text-success-text [&_svg]:size-4 [&_svg]:stroke-[2.6]">
+                  {k.ends === 'flag' ? <Flag aria-hidden /> : <Waves aria-hidden />}
+                </span>
+              )}
               {fine && <span className="absolute top-1 left-1.5 text-[0.625rem] leading-none font-extrabold text-muted-foreground">{i + 1}</span>}
             </Button>
           );

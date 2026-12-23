@@ -16,3 +16,7 @@ export function useMedia(query: string): boolean {
 
 /** A screen wider than tall and low (a phone held on its side): the move tray stands at the picture's right side. */
 export const LOW_AND_WIDE = '(orientation: landscape) and (max-height: 540px)';
+/** A small phone held upright: the bars go up into the strip under the score, so the two on the log are not specks. */
+export const SMALL_UPRIGHT = '(orientation: portrait) and (max-height: 640px)';
+/** How far up they go. */
+export const ROOF = 50;

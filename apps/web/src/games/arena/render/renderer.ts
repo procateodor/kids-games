@@ -2,9 +2,11 @@ import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, easeInOut, e
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { FIRM, LOG_SPOTS, WOBBLY, specOf } from '../engine/data';
+import { showing, weary } from '../engine/game';
 import type { Contestant, GameEvent, GameState, Who } from '../engine/types';
 import { drawContestant, lily, newRig, setPose, type PoseId, type Rig } from './art';
 import type { Palette } from './palette';
+import { CONTACT, drawSig, setSig, sigAt } from './sig';
 import { drawBackdrop, drawCrowd, drawLog, drawReferee, newFrame, spotX, type Frame } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
@@ -32,13 +34,20 @@ export class ArenaRenderer implements StageRenderer<Palette> {
   /** The two contestants as they are drawn this frame: where (in spots), how high (0 on the log, 1 in the pond), their pose and how far through it. */
   private readonly at: [number, number] = [0, 0];
   private readonly deep: [number, number] = [0, 0];
+  /** The same in pixels, from side to side (`place`). */
+  private readonly x: [number, number] = [0, 0];
   private readonly pose: [PoseId, PoseId] = ['idle', 'idle'];
   private readonly prog: [number, number] = [0, 0];
   /** The bars' fill, following the real numbers smoothly. */
   private readonly shown: [number, number, number, number] = [1, 1, 1, 1];
   private trayB = 0;
   private trayR = 0;
+  private roof = 0;
   private u = 10;
+  /** How far outward of the middle of its spot each of the two is drawn, in pixels. */
+  private wide = 6;
+  /** A champion's own move is being shown: which of the twelve (-1: none), and whose. */
+  private sig = -1;
   private barW = 100;
   private barH = 14;
   private fw = 1;
@@ -69,9 +78,18 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     this.layout();
   }
 
+  /** The strip above the box that the bars may stand in, in CSS pixels (a small phone held upright has no other room for them). */
+  setRoof(roof: number): void {
+    if (roof === this.roof) return;
+    this.roof = roof;
+    this.layout();
+  }
+
   /** The log's frame and the contestants' unit as laid out now (for the tests, and for anything that lines up with the log). */
   get frame(): Readonly<Frame> { return this.f; }
   get unit(): number { return this.u; }
+  /** Where the two were drawn last, from side to side. */
+  get stand(): readonly [number, number] { return this.x; }
 
   private layout(): void {
     const sf = this.surface;
@@ -80,16 +98,19 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     const fh = Math.max(120, sf.h - this.trayB);
     this.fw = fw;
     this.barH = clamp(Math.min(fw, fh) * 0.034, 10, 18);
-    this.barW = Math.min(fw * 0.44, 250);
-    const top = this.barH * 2 + 22;
-    // the log runs nearly from side to side: nine spots and a little of its ends
-    const S = clamp(Math.min(fw / 10.2, (fh - top) / 4.1), 6, 132);
-    // the contestants are as large as the spots allow (side by side they still stand apart) and the height has room for
-    this.u = Math.min(S * 0.86, (fh - top - S * 1.1) / 3.4);
+    // (between the two there is room for the star of a champion's own move)
+    this.barW = Math.min((fw - 32) / 2 - this.barH, 250);
+    const top = this.barH * 2 + 22 - this.roof;
+    // the log runs from side to side: nine spots and a little of its ends (on a narrow screen, less of them)
+    const S = clamp(Math.min(fw / (fw < 480 ? 9.5 : 10.2), (fh - top) / 4.1), 6, 132);
+    // the contestants are what the eye is on: as large as the height has room for, up to a spot to a unit (three tall),
+    // and on a narrow screen a quarter more; each a little outward of its spot, so two who stand side by side are both seen whole
+    this.u = Math.min(S * (fw < 480 ? 1.25 : 1), (fh - top - S * 1.1) / 3.4);
+    this.wide = Math.max(S * 0.16, (this.u * 1.6 - S) / 2);
     f.S = S;
     f.cx = fw / 2;
     f.l = sf.left; f.t = sf.top; f.r = sf.right; f.b = sf.bottom;
-    f.logY = Math.round(Math.min(fh - S * 1.25, Math.max(top + this.u * 3.5, fh * 0.72)));
+    f.logY = Math.round(Math.min(fh - S * (this.roof ? 1 : 1.25), Math.max(top + this.u * 3.5, fh * 0.72)));
     f.waterY = f.logY + S * 0.95;
     f.bankY = f.logY - S * 0.8;
     f.horizon = Math.max(f.t + S * 0.6, f.bankY - S * 1.6);
@@ -114,8 +135,21 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     }
   }
 
-  /** Side by side the two stand a little apart (in spots), so each is seen whole; it eases in as they close. */
-  private apart(): number { return 0.16 * clamp01(2 - Math.abs(this.at[1] - this.at[0])); }
+  /**
+   * Where the two are drawn, from side to side: each a little outward of its spot (`wide`), the same at every distance,
+   * so one spot apart always looks nearer than two, which is what decides whether a nudge can reach. At the ends of
+   * the log nobody leaves the picture: there the other one keeps the distance.
+   */
+  private place(): void {
+    const { f, u, at, x, wide } = this;
+    const l = f.cx - this.fw / 2 + u * 0.85;
+    const r = f.cx + this.fw / 2 - u * 0.85;
+    const last = LOG_SPOTS - 1;
+    const apart = Math.min(r - l, Math.abs(clamp(at[1], 0, last) - clamp(at[0], 0, last)) * f.S + wide * 2);
+    x[0] = Math.max(l, spotX(f, at[0]) - wide);
+    x[1] = Math.min(r, spotX(f, at[1]) + wide);
+    if (x[1] - x[0] < apart) { if (x[0] <= l + 1) x[1] = Math.min(r, x[0] + apart); else x[0] = Math.max(l, x[1] - apart); }
+  }
 
   private ripple(x: number, now: number): void {
     let slot = this.ripples[0]!;
@@ -127,8 +161,9 @@ export class ArenaRenderer implements StageRenderer<Palette> {
   private stage(s: GameState, alpha: number): number {
     const a = s.last;
     const acting = s.phase === 'act' && a.n > 0;
-    const p = acting ? clamp01((s.cfg.pace.act - s.wait + alpha) / Math.max(1, s.cfg.pace.act)) : 1;
+    const p = acting ? clamp01((showing(s) - s.wait + alpha) / Math.max(1, showing(s))) : 1;
     const over = s.out !== null && !acting;
+    this.sig = acting && a.move === 'sig' ? s.cfg.rival.sig : -1;
     for (let i = 0; i < 2; i++) {
       const c = s.side[i as Who];
       this.at[i] = clamp(c.pos, -1.2, LOG_SPOTS + 0.2);
@@ -154,7 +189,8 @@ export class ArenaRenderer implements StageRenderer<Palette> {
       this.at[m] = lerp(a.from[m], a.to[m], easeInOut(p));
       this.pose[m] = Math.abs(a.to[m] - a.from[m]) > 1 ? 'hop' : 'step';
       this.prog[m] = p;
-    } else if (spec.kind === 'rest') { this.pose[m] = 'rest'; this.prog[m] = p; }
+    } else if (this.sig >= 0) this.stageSig(s, p, end(o));
+    else if (spec.kind === 'rest') { this.pose[m] = 'rest'; this.prog[m] = p; }
     else if (spec.kind === 'brace') { this.pose[m] = 'brace'; this.prog[m] = p; }
     else if (spec.kind === 'cheer') { this.pose[m] = a.ok || p < 0.7 ? 'cheer' : 'idle'; this.prog[m] = p; }
     else {
@@ -183,6 +219,29 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     return p;
   }
 
+  /** A champion's own move (render/sig.ts): where its maker is, and what comes of it for the other. */
+  private stageSig(s: GameState, p: number, end: number): void {
+    const a = s.last;
+    const m = a.who;
+    const o: Who = m === 0 ? 1 : 0;
+    this.prog[m] = p;
+    this.at[o] = a.from[o];
+    // (a move that keeps its maker where it is: the curl, the wise look)
+    if (specOf('sig', this.sig).kind !== 'nudge') return;
+    this.at[m] = sigAt(this.sig, p, a.from[m], a.from[o] - (m === 0 ? 1 : -1), a.to[m]);
+    if (p < CONTACT) return;
+    if (!a.ok) { if (p < 0.82) { this.pose[o] = 'dodge'; this.prog[o] = (p - CONTACT) / 0.32; } return; }
+    const q = clamp01((p - CONTACT) / 0.42);
+    this.at[o] = lerp(a.from[o], end, easeOutCubic(q));
+    this.prog[o] = q;
+    if (a.out === 'flag') this.pose[o] = 'sit';
+    else if (a.out === 'pond' && q > 0.72) { this.pose[o] = 'fall'; this.prog[o] = (q - 0.72) / 0.28; }
+    else this.pose[o] = 'wobble';
+  }
+
+  /** The height of the numbers that rise off the one nudged. */
+  private pop(): number { return clamp(this.u * 0.62, 16, 34); }
+
   /** The sparks, numbers and splashes of the action being shown, each let off once as its moment comes. */
   private effects(s: GameState, p: number, now: number): void {
     const a = s.last;
@@ -192,19 +251,19 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     const m = a.who;
     const o: Who = m === 0 ? 1 : 0;
     const spec = specOf(a.move, s.cfg.rival.sig);
-    const mx = spotX(f, this.at[m]);
-    const ox = spotX(f, this.at[o]);
+    const mx = this.x[m];
+    const ox = this.x[o];
     const chest = f.logY - u * 1.3;
-    if (this.fxStage === 0 && p >= (spec.kind === 'nudge' ? 0.44 : 0.25)) {
+    if (this.fxStage === 0 && p >= (this.sig >= 0 ? CONTACT : spec.kind === 'nudge' ? 0.44 : 0.25)) {
       this.fxStage = 1;
       if (spec.kind === 'nudge') {
         if (a.ok) {
           sparks.burst(ox, chest, a.blocked ? pal.pad.face : pal.star, a.blocked ? 6 : 10, u * 5, u * 0.09, { life: 420, square: a.blocked });
-          if (a.force > 0) this.pops.say(ox, Math.max(this.barH * 2 + 30 + u * 0.5, f.logY - u * 3.3), `-${a.force}`, m === 0 ? pal.good : pal.bad, now);
-          this.shake.kick((spec.shift ?? 0) >= 2 ? 6 : 2.5);
+          if (a.force > 0) this.pops.say(ox, Math.max(this.barH * 2 + 21 - this.roof + this.pop() * 2.2, f.logY - u * 3.3), `-${a.force}`, m === 0 ? pal.good : pal.bad, now);
+          this.shake.kick((spec.shift ?? 0) >= 2 || this.sig === 4 ? 6 : 2.5);
           if (m === 0) this.cheer = Math.max(this.cheer, 0.8); else this.gasp = 1;
-          // a signature has its own look: flour, a splash, a gust
-          if (a.move === 'sig') sparks.burst(ox, chest, s.cfg.rival.sig === 7 ? pal.scenes[s.cfg.league - 1]!.line : pal.puff, 16, u * 6, u * 0.16, { life: 700 });
+          // (what a champion's own move leaves on the other: flour, or water)
+          if (this.sig === 1 || this.sig === 7) sparks.burst(ox, f.logY - u * 2.2, this.sig === 7 ? pal.splash : pal.puff, 14, u * 5, u * 0.15, { life: 700, gravity: u * 9 });
         } else {
           sparks.burst((mx + ox) / 2, chest, pal.puff, 4, u * 2.5, u * 0.1, { life: 360 });
         }
@@ -219,7 +278,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     }
     if (this.fxStage === 1 && a.out === 'pond' && p >= 0.84) {
       this.fxStage = 2;
-      const x = spotX(f, this.at[o]);
+      const x = ox;
       sparks.burst(x, f.waterY, pal.splash, 22, u * 9, u * 0.13, { gravity: u * 22, life: 900, angle: -Math.PI / 2, fan: 0.9 });
       this.ripple(x, now);
       this.shake.kick(5);
@@ -242,7 +301,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     const bx = right ? x : x + 9;
     const bw = w - 9;
     // the balance: its number, the bar and the two marks at a third and at two thirds
-    const numW = Math.round(h * 2.1);
+    const numW = Math.round(h * (c.maxBalance >= 100 ? 2.6 : 2.1));
     const tx = right ? bx + bw - numW : bx;
     const fx = right ? bx : bx + numW;
     const fwid = bw - numW;
@@ -292,6 +351,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     this.gasp = Math.max(0, this.gasp - dt * 1.2);
     const league = s.cfg.league - 1;
     const p = this.stage(s, alpha);
+    this.place();
     this.effects(s, p, now);
 
     ctx.save();
@@ -315,21 +375,27 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     for (let i = 0; i < 3; i++) lily(ctx, spotX(f, 1.6 + i * 2.6), f.waterY + f.S * (0.5 + (i % 2) * 0.5), f.S * 0.7, pal);
     const a0 = Math.round(this.at[0]);
     const a1 = Math.round(this.at[1]);
-    drawLog(ctx, f, pal, s.phase === 'act' ? -9 : a0, s.phase === 'act' ? -9 : a1);
+    drawLog(ctx, f, pal, a0, a1);
 
     // the two contestants: the one who is not moving first, so the mover is in front
     const first: Who = s.last.who === 0 ? 1 : 0;
     for (let k = 0; k < 2; k++) {
       const i: Who = k === 0 ? first : first === 0 ? 1 : 0;
       const c = s.side[i];
-      const rig = setPose(this.rigs[i], this.pose[i], this.prog[i], still ? 0 : now + i * 700);
+      const own = this.sig >= 0 && i === s.last.who;
+      const rig = own ? setSig(this.rigs[i], this.sig, this.prog[i], still ? 0 : now) : setPose(this.rigs[i], this.pose[i], this.prog[i], still ? 0 : now + i * 700);
       if (still && this.pose[i] !== 'hop' && this.pose[i] !== 'fall') rig.dy = 0;
-      if (this.pose[i] === 'idle' && c.balance < c.maxBalance * WOBBLY) { rig.eyes = 2; rig.lean = still ? 0.06 : 0.07 * Math.sin(now / 210 + i); rig.mouth = 1; }
-      // side by side the two stand a little apart, so each is seen whole
-      const x = spotX(f, this.at[i] + (i === 0 ? -1 : 1) * this.apart());
+      if (!own && this.pose[i] === 'idle' && c.balance < c.maxBalance * WOBBLY) { rig.eyes = 2; rig.lean = still ? 0.06 : 0.07 * Math.sin(now / 210 + i); rig.mouth = 1; }
+      const x = this.x[i];
       const look = i === 0 ? s.cfg.player.look : s.cfg.rival.look;
       if (this.deep[i] === 0 && this.pose[i] !== 'fall') { ctx.fillStyle = pal.shade; ctx.beginPath(); ctx.ellipse(x, f.logY, u * 0.6, u * 0.1, 0, 0, TAU); ctx.fill(); }
       drawContestant(ctx, look, rig, x, this.deep[i] ? f.waterY + f.S * 0.25 : f.logY, u, i === 0 ? 1 : -1, pal, still ? 0 : now, i * 1.3);
+    }
+
+    if (this.sig >= 0) {
+      const m = s.last.who;
+      const o: Who = m === 0 ? 1 : 0;
+      drawSig(ctx, this.sig, p, this.rigs[m], this.x[m], this.x[o], f.logY, u, m === 0 ? 1 : -1, pal, still);
     }
 
     // rings on the water where someone went in
@@ -349,26 +415,25 @@ export class ArenaRenderer implements StageRenderer<Palette> {
       for (let i = 0; i < 6; i++) this.sparks.burst(f.cx + (i - 2.5) * f.S * 1.7, f.t + 4, pal.confetti[i]!, 5, f.S * 4, f.S * 0.1, { gravity: f.S * 9, life: 1700, angle: Math.PI / 2, fan: 1.1, square: true });
     }
     this.sparks.draw(ctx, dt);
-    this.pops.draw(ctx, now, clamp(u * 0.62, 16, 34), this.font, pal.white, still, 0, this.fw);
+    this.pops.draw(ctx, now, this.pop(), this.font, pal.white, still, 0, this.fw);
 
     // whose turn it is: a small arrow over its head
     if (s.status === 'playing' && s.phase === 'choose') {
-      const x = spotX(f, this.at[s.turn] + (s.turn === 0 ? -1 : 1) * this.apart());
-      const y = f.logY - u * 3.5 + (still ? 0 : Math.sin(now / 240) * u * 0.1);
+      const x = this.x[s.turn];
+      // (under the bars, however little room there is)
+      const y = Math.max(f.logY - u * 3.5, this.barH * 2 + 21 - this.roof + u * 0.48) + (still ? 0 : Math.sin(now / 240) * u * 0.1);
       ctx.fillStyle = pal.white; ctx.beginPath(); ctx.moveTo(x - u * 0.3, y - u * 0.36); ctx.lineTo(x + u * 0.3, y - u * 0.36); ctx.lineTo(x, y + u * 0.08); ctx.closePath(); ctx.fill();
       ctx.fillStyle = s.turn === 0 ? pal.padMine : pal.padTheirs; ctx.beginPath(); ctx.moveTo(x - u * 0.2, y - u * 0.3); ctx.lineTo(x + u * 0.2, y - u * 0.3); ctx.lineTo(x, y - u * 0.02); ctx.closePath(); ctx.fill();
     }
     ctx.restore();
 
     // each one's balance and breath, in its corner
-    const spent0 = s.side[0].breath <= 0 && s.side[0].balance < s.side[0].maxBalance * WOBBLY;
-    const spent1 = s.side[1].breath <= 0 && s.side[1].balance < s.side[1].maxBalance * WOBBLY;
-    this.bars(ctx, s.side[0], 0, 10, 8, dt, now, spent0);
-    this.bars(ctx, s.side[1], 1, this.fw - 10 - this.barW, 8, dt, now, spent1);
+    this.bars(ctx, s.side[0], 0, 10, 8 - this.roof, dt, now, weary(s.side[0]));
+    this.bars(ctx, s.side[1], 1, this.fw - 10 - this.barW, 8 - this.roof, dt, now, weary(s.side[1]));
     // a champion's signature move, ready: a gold star by its bars
     if (s.cfg.rival.sig >= 0 && s.sigWait <= 0 && s.status === 'playing') {
       const k = still ? 1 : 1 + 0.12 * Math.sin(now / 160);
-      ctx.fillStyle = pal.star; ctx.beginPath(); starPath(ctx, this.fw - 16 - this.barW - this.barH, 8 + this.barH, this.barH * 0.9 * k); ctx.fill();
+      ctx.fillStyle = pal.star; ctx.beginPath(); starPath(ctx, this.fw - 16 - this.barW - this.barH, 8 - this.roof + this.barH, this.barH * 0.9 * k); ctx.fill();
     }
   }
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { GEAR, GEAR_COUNT, stagePrize, stageXp, xpForLevel } from './data';
+import { GEAR, GEAR_COUNT, HATS, stagePrize, stageXp, xpForLevel } from './data';
 import {
-  EMPTY_SAVE, applyRewards, buyGear, cornerOf, fullStats, levelOfSave, ownStats, placePoint, pointsLeft, readSave, redoPoints, redoPrice, setLook,
-  starsOf, suggestPoints, supportFor, wearGear, whyNotBuy, type Save,
+  EMPTY_SAVE, applyRewards, buyGear, buyHat, cornerOf, fullStats, levelOfSave, ownStats, placePoint, pointsLeft, readSave, redoPoints, redoPrice, setLook,
+  starsOf, suggestPoints, supportFor, wearGear, wearHat, whyNotBuy, whyNotHat, type Save,
 } from './save';
 
 describe('reading a save', () => {
@@ -21,13 +21,21 @@ describe('reading a save', () => {
       expect(JSON.stringify(s).length).toBeLessThan(2000);
       expect(() => cornerOf(s)).not.toThrow();
     }
-    expect(readSave(undefined)).toEqual({ ...EMPTY_SAVE, own: '0'.repeat(GEAR_COUNT) });
+    expect(readSave(undefined)).toEqual({ ...EMPTY_SAVE, own: '0'.repeat(GEAR_COUNT), hats: '0'.repeat(HATS.length) });
   });
 
   it('keeps a good save as it is, and takes off what is not owned', () => {
-    const good: Save = { ...EMPTY_SAVE, made: true, animal: 3, palette: 2, pattern: 1, nick: [4, 9], xp: xpForLevel(5), coins: 77, pts: [2, 2, 2, 2, 2, 2], own: '11'.padEnd(GEAR_COUNT, '0'), wear: [1, -1, -1, -1, -1, -1], cleared: 9, stars: '333213321', sup: [10, 2] };
+    const good: Save = { ...EMPTY_SAVE, made: true, animal: 3, palette: 2, pattern: 1, nick: [4, 9], xp: xpForLevel(5), coins: 77, pts: [2, 2, 2, 2, 2, 2], own: '11'.padEnd(GEAR_COUNT, '0'), wear: [1, -1, -1, -1, -1, -1], hats: '11'.padEnd(HATS.length, '0'), hat: 2, cleared: 9, stars: '333213321', sup: [10, 2] };
     expect(readSave(JSON.parse(JSON.stringify(good)))).toEqual(good);
     expect(readSave({ ...good, wear: [5, 2, -1, -1, -1, -1] }).wear).toEqual([-1, -1, -1, -1, -1, -1]);
+    expect(readSave({ ...good, hat: 5 }).hat).toBe(0);
+  });
+
+  it('a save from before the hats keeps everything it had, with a bare head', () => {
+    const { hats: _hats, hat: _hat, ...old } = { ...EMPTY_SAVE, made: true, coins: 640, own: '1'.padEnd(GEAR_COUNT, '0'), wear: [0, -1, -1, -1, -1, -1], cleared: 40, stars: '3'.repeat(40) };
+    const s = readSave(JSON.parse(JSON.stringify(old)));
+    expect(s).toEqual({ ...old, hats: '0'.repeat(HATS.length), hat: 0 });
+    expect(cornerOf(s).look.hat).toBe(0);
   });
 });
 
@@ -130,6 +138,25 @@ describe('the camp', () => {
       if (g.tier > 0) { const below = GEAR[g.id - 1]!; expect(g.price).toBeGreaterThan(below.price); expect(g.mainBy).toBeGreaterThan(below.mainBy); }
     }
     expect(GEAR.filter((g) => g.league === 1).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('hats are for looks: bought once their champion is beaten, worn or taken off, and no stat moves', () => {
+    const rich: Save = { ...EMPTY_SAVE, coins: 5000, cleared: 7 };
+    expect(whyNotHat(EMPTY_SAVE, HATS[0]!)).toBe('coins');
+    expect(whyNotHat(rich, HATS[1]!)).toBe('champion');
+    expect(whyNotHat({ ...rich, cleared: 8 }, HATS[1]!)).toBeNull();
+    expect(buyHat(rich, 2)).toBeNull();
+    expect(buyHat(rich, 99)).toBeNull();
+    const s = buyHat(rich, 1)!;
+    expect(s.coins).toBe(5000 - HATS[0]!.price);
+    expect(s.hat).toBe(1);
+    expect(cornerOf(s).look.hat).toBe(HATS[0]!.kind);
+    expect(whyNotHat(s, HATS[0]!)).toBe('owned');
+    expect(fullStats(s)).toEqual(fullStats(rich));
+    expect(wearHat(s, 0).hat).toBe(0);
+    expect(wearHat(s, 3)).toBe(s);
+    expect(new Set(HATS.map((h) => h.kind)).size).toBe(HATS.length);
+    for (const h of HATS.slice(1)) { expect(h.price).toBeGreaterThan(HATS[h.id - 2]!.price); expect(h.league).toBe(h.id - 1); }
   });
 
   it('the look is chosen from lists: a number out of range is brought back in', () => {

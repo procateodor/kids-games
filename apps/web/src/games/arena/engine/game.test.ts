@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LOG_SPOTS, MOVES, START, maxBalance, maxBreath } from './data';
-import { callFor, canUse, chanceOf, choose, createGame, gap, ground, nudgeOf, spent, tick, turnsLeft, whyNot, wobbly } from './game';
+import { callFor, canUse, chanceOf, choose, createGame, endsBy, gap, ground, nudgeOf, tick, turnsLeft, weary, whyNot, wobbly } from './game';
 import { LEVELS, configFromLevel, limitOf } from './levels';
 import { EMPTY_SAVE, cornerOf } from './save';
 import { adventureStars, goalProgress, outcomeOf, xpFor } from './scoring';
@@ -156,13 +156,29 @@ describe('how a match ends', () => {
     expect(xpFor(s, 3)).toBe(25);
   });
 
-  it('one that wobbles with no breath left sits down at the next nudge and waves its flag', () => {
+  it('a nudge that takes the last breath of one that wobbles makes it sit down and wave its flag, and the key says so before', () => {
     const s = createGame(config({ support: 3, player: corner([6, 6, 60, 6, 6, 6]) }));
     still(s);
-    s.side[1].pos = s.side[0].pos + 1;
-    s.side[1].balance = Math.floor(s.side[1].maxBalance * 0.2);
-    expect(spent(s.side[1])).toBe(true);
-    for (let i = 0; i < 12 && s.status === 'playing'; i++) play(s, 'tap');
+    const you = s.side[1];
+    s.side[0].pos = 3; you.pos = 4;
+    // firm: out of breath or not, it stays in the match
+    you.breath = 1;
+    expect(endsBy(s, 0, 'tap')).toBeNull();
+    // wobbling with breath to spare: not yet
+    you.balance = Math.floor(you.maxBalance * 0.2); you.breath = 6;
+    expect(weary(you)).toBe(false);
+    expect(endsBy(s, 0, 'tap')).toBeNull();
+    // wobbling with its last three: a tap (3 breath) does it, a push (1) does not
+    you.breath = 3;
+    expect(weary(you)).toBe(true);
+    expect(endsBy(s, 0, 'tap')).toBe('flag');
+    expect(endsBy(s, 0, 'push')).toBeNull();
+    expect(endsBy(s, 0, 'rest')).toBeNull();
+    // at the end of the log the same tap is a splash
+    you.pos = LOG_SPOTS - 1; s.side[0].pos = LOG_SPOTS - 2;
+    expect(endsBy(s, 0, 'tap')).toBe('pond');
+    s.side[0].pos = 3; you.pos = 4;
+    for (let i = 0; i < 12 && s.status === 'playing'; i++) { you.breath = Math.min(you.breath, 3); play(s, 'tap'); }
     expect(s.status).toBe('won');
     expect(s.out?.cause).toBe('flag');
   });

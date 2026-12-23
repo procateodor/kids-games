@@ -29,6 +29,8 @@ export interface ArenaStrings extends ShellStrings {
   cost: (n: number) => string;
   /** A key's whole name: the move, its chance, its cost and why it cannot be made now. */
   keyLabel: (name: string, chance: number, cost: number, why: string | null) => string;
+  /** What a key would do if it lands now: the rival into the pond, or the white flag. */
+  ends: Record<'pond' | 'flag', string>;
   why: Record<'far' | 'near' | 'breath' | 'edge' | 'wait', string>;
   turn: { you: string; acting: string; rival: string };
   intro: {
@@ -47,7 +49,7 @@ export interface ArenaStrings extends ShellStrings {
     /** A few turns before the referee's call, and the call itself. */
     soon: (left: number) => string;
     refCall: (won: boolean, who: string, by: CallBy) => string;
-    sig: (who: string, sig: string, about: string) => string;
+    sig: (sig: string, about: string) => string;
     wobbly: string;
     yourTurn: string;
   };
@@ -70,7 +72,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
     unit: (n) => `Liga ${n}`,
     level: (n) => `Meciul ${n}`,
     game: 'Turnirul',
-    goal: (rival) => `Scoate-l pe ${rival} de pe buștean sau obosește-l până ridică steagul alb.`,
+    goal: (rival) => `Scoate-l pe ${rival} de pe buștean sau ia-i tot suflul când se clatină: ridică steagul alb.`,
     goalBoss: (rival, sig, about) => `${rival} e campionul ligii. Mișcarea lui: ${sig} (${about}).`,
     goalLength: (n) => `Cel mult ${roCount(n, 'tură', 'ture')} de fiecare. Apoi arbitrul fluieră: câștigă cine stă mai în față pe buștean.`,
     goalShort: 'Ture',
@@ -82,7 +84,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       fwd: { name: 'Înainte', about: 'un pas spre rival' },
       back: { name: 'Înapoi', about: 'un pas înapoi' },
       hop: { name: 'Salt', about: 'doi pași înainte' },
-      tap: { name: 'Atingere', about: 'o gâdilătură: ghiont mic, ia 2 suflu rivalului' },
+      tap: { name: 'Atingere', about: 'o gâdilătură: ghiont mic, ia 3 suflu rivalului' },
       push: { name: 'Împinge', about: 'mută rivalul un pas și îl urmezi' },
       shove: { name: 'Brânci', about: 'mută rivalul doi pași; dacă ratezi, te clatini' },
       brace: { name: 'Proptește', about: 'îți revine echilibrul, iar următorul ghiont e înjumătățit' },
@@ -94,6 +96,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
     chance: (n) => `șansă ${n}%`,
     cost: (n) => (n > 0 ? `costă ${n} suflu` : 'nu costă suflu'),
     keyLabel: (name, chance, cost, why) => `${name}: ${chance >= 100 ? 'reușește sigur' : `șansă ${chance}%`}, ${cost > 0 ? `costă ${cost} suflu` : 'nu costă suflu'}${why ? `. Acum nu se poate: ${why}` : ''}`,
+    ends: { pond: 'Dacă reușește, rivalul ajunge în iaz', flag: 'Dacă reușește, rivalul ridică steagul alb' },
     why: { far: 'ești prea departe', near: 'ești prea aproape', breath: 'nu ai destul suflu', edge: 'nu mai ai loc în spate', wait: 'așteaptă-ți rândul' },
     turn: { you: 'Rândul tău', acting: 'Muți tu', rival: 'Mută rivalul' },
     intro: {
@@ -112,13 +115,13 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       rest: (mine, who, gain) => (mine ? `Îți tragi sufletul: +${gain} suflu.` : `${who} își trage sufletul.`),
       brace: (mine, who, gain) => (mine ? `Te proptești: +${gain} echilibru, iar următorul ghiont e înjumătățit.` : `${who} se proptește: următorul tău ghiont e înjumătățit.`),
       cheer: (mine, who, ok) => (mine
-        ? (ok ? 'Publicul te aclamă! Următorul tău ghiont are +20%, iar rivalul e zăpăcit.' : 'Ai salutat, dar publicul se uita în altă parte.')
-        : (ok ? `${who} salută publicul: următorul lui ghiont are +20%, iar tu ești puțin zăpăcit.` : `${who} salută, dar publicul se uita în altă parte.`)),
+        ? (ok ? 'Publicul te aclamă! Următorul tău ghiont: +20%, iar rivalul e zăpăcit.' : 'Ai salutat, dar publicul se uita în altă parte.')
+        : (ok ? `${who} salută: următorul lui ghiont are +20%, iar tu ești zăpăcit.` : `${who} salută, dar publicul se uita în altă parte.`)),
       nudge: ({ mine, who, move, ok, force, shift, blocked, slip }) => {
-        if (!ok) return mine ? `${move}: ai ratat.${slip > 0 ? ` Te-ai clătinat: −${slip} echilibru.` : ''}` : `${who} ratează (${move}).${slip > 0 ? ' Se clatină singur.' : ''}`;
+        if (!ok) return mine ? `${move}: ai ratat.${slip > 0 ? ` Te-ai clătinat: −${slip} echilibru.` : ''}` : `${who} ratează${move && ` (${move})`}.${slip > 0 ? ' Se clatină singur.' : ''}`;
         const moved = shift > 0 ? ` și ${mine ? 'dă' : 'dai'} ${shift === 1 ? 'un pas' : roSteps(shift)} înapoi` : '';
         const pad = blocked ? ' Proptirea a înjumătățit ghiontul.' : '';
-        return mine ? `${move}: reușit! ${who} pierde ${force} echilibru${moved}.${pad}` : `${who} reușește (${move}): pierzi ${force} echilibru${moved}.${pad}`;
+        return mine ? `${move}: reușit! ${who} pierde ${force} echilibru${moved}.${pad}` : `${who} reușește${move && ` (${move})`}: pierzi ${force} echilibru${moved}.${pad}`;
       },
       out: (won, who, cause) => (cause === 'pond'
         ? (won ? `Pleoșc! ${who} a ajuns în iaz și iese râzând, cu un nufăr pe cap.` : 'Pleoșc! Ai ajuns în iaz. Ieși râzând, cu un nufăr pe cap.')
@@ -126,14 +129,14 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       soon: (left) => (left <= 1 ? 'Ultima ta tură! Apoi arbitrul fluieră: câștigă cine stă mai în față.' : `Mai ai ${roCount(left, 'tură', 'ture')} până la fluierul arbitrului. Câștigă cine stă mai în față.`),
       refCall: (won, who, by) => `Fluier final! ${by === 'ground' ? (won ? `Stai mai în față decât ${who}` : `${who} stă mai în față`) : by === 'balance' ? `Stați la fel de în față, dar ${won ? 'ai' : `${who} are`} mai mult echilibru` : 'Egalitate deplină'}`
         + (won ? `: ${by === 'tie' ? 'arbitrul îi dă meciul campionului tău' : 'meciul e al tău'}, cu o stea. Frumos jucat!` : ' și ia meciul. Ai ținut bine până la capăt!'),
-      sig: (who, sig, about) => `${who} își arată mișcarea: ${sig}. Ce face: ${about}.`,
+      sig: (sig, about) => `${sig}: ${about}.`,
       wobbly: 'Te clatini! Proptește-te ca să-ți revii.',
       yourTurn: 'E rândul tău.',
     },
     call: { hit: 'Reușit!', miss: 'Ratat!', splash: 'Pleoșc!', flag: 'Steag alb!', wobbly: 'Te clatini!', blocked: 'Proptit!', level: (n) => `Nivel ${n}!`, cheer: 'Urale!', soon: (left) => (left <= 1 ? 'Ultima tură!' : `Încă ${left} ture!`), whistle: 'Fluier final!' },
     lost: {
       pond: { title: 'Pleoșc! Ai ajuns în iaz', hint: 'Proptește-te când echilibrul scade spre o treime, iar aproape de capătul bușteanului împinge tu primul.' },
-      flag: { title: 'Ai fluturat steagul alb', hint: 'Odihnește-te mai devreme: nu rămâne fără suflu când te clatini.' },
+      flag: { title: 'Ai fluturat steagul alb', hint: 'Când te clatini, păstrează măcar 4 suflu: odihnește-te sau proptește-te din timp.' },
       call: { title: 'Fluier final: rivalul stătea mai bine', hint: 'Când se termină turele, câștigă cine stă mai în față pe buștean, apoi cine are mai mult echilibru. Împinge rivalul înapoi și nu ceda teren spre final.' },
     },
     lostMore: { support: (pct) => `La următoarea încercare publicul te susține: +${pct}% la fiecare șansă.`, camp: 'În tabără poți pune puncte și lua echipament.' },
@@ -153,7 +156,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
     unit: (n) => `League ${n}`,
     level: (n) => `Match ${n}`,
     game: 'The Tournament',
-    goal: (rival) => `Nudge ${rival} off the log, or tire it out until it waves the white flag.`,
+    goal: (rival) => `Nudge ${rival} off the log, or take the last of its breath while it wobbles: it waves the white flag.`,
     goalBoss: (rival, sig, about) => `${rival} is the league's champion. Its own move: ${sig} (${about}).`,
     goalLength: (n) => `At most ${enCount(n, 'turn', 'turns')} each. Then the referee blows the whistle: whoever stands farther forward on the log wins.`,
     goalShort: 'Turns',
@@ -165,7 +168,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       fwd: { name: 'Forward', about: 'a step towards the rival' },
       back: { name: 'Back', about: 'a step back' },
       hop: { name: 'Hop', about: 'two spots forward' },
-      tap: { name: 'Tap', about: 'a tickle: a small nudge that takes 2 of the rival\'s breath' },
+      tap: { name: 'Tap', about: 'a tickle: a small nudge that takes 3 of the rival\'s breath' },
       push: { name: 'Push', about: 'moves the rival a spot and you follow' },
       shove: { name: 'Shove', about: 'moves the rival two spots; a miss makes you stumble' },
       brace: { name: 'Brace', about: 'you get balance back and the next nudge on you is halved' },
@@ -177,6 +180,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
     chance: (n) => `${n}% chance`,
     cost: (n) => (n > 0 ? `costs ${n} breath` : 'costs no breath'),
     keyLabel: (name, chance, cost, why) => `${name}: ${chance >= 100 ? 'sure to work' : `${chance}% chance`}, ${cost > 0 ? `costs ${cost} breath` : 'costs no breath'}${why ? `. Not now: ${why}` : ''}`,
+    ends: { pond: 'If it works, the rival lands in the pond', flag: 'If it works, the rival waves the white flag' },
     why: { far: 'you are too far', near: 'you are too near', breath: 'not enough breath', edge: 'no room behind you', wait: 'wait for your turn' },
     turn: { you: 'Your turn', acting: 'Your move', rival: "Rival's move" },
     intro: {
@@ -196,13 +200,13 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       brace: (mine, who, gain) => (mine ? `You brace: +${gain} balance, and the next nudge on you is halved.` : `${who} braces: your next nudge is halved.`),
       cheer: (mine, who, ok) => (mine
         ? (ok ? 'The crowd cheers for you! Your next nudge has +20%, and the rival is flustered.' : 'You cheered, but the crowd was looking the other way.')
-        : (ok ? `${who} cheers to the crowd: its next nudge has +20%, and you are a little flustered.` : `${who} cheers, but the crowd was looking the other way.`)),
+        : (ok ? `${who} cheers: its next nudge has +20%, and you are flustered.` : `${who} cheers, but the crowd was looking the other way.`)),
       nudge: ({ mine, who, move, ok, force, shift, blocked, slip }) => {
-        if (!ok) return mine ? `${move}: missed.${slip > 0 ? ` You stumbled: −${slip} balance.` : ''}` : `${who} misses (${move}).${slip > 0 ? ' It stumbles by itself.' : ''}`;
+        if (!ok) return mine ? `${move}: missed.${slip > 0 ? ` You stumbled: −${slip} balance.` : ''}` : `${who} misses${move && ` (${move})`}.${slip > 0 ? ' It stumbles by itself.' : ''}`;
         const moved = shift > 0 ? ` and goes ${enSteps(shift)} back` : '';
         const movedYou = shift > 0 ? ` and go ${enSteps(shift)} back` : '';
         const pad = blocked ? ' The brace halved the nudge.' : '';
-        return mine ? `${move}: it worked! ${who} loses ${force} balance${moved}.${pad}` : `${who} lands a move (${move}): you lose ${force} balance${movedYou}.${pad}`;
+        return mine ? `${move}: it worked! ${who} loses ${force} balance${moved}.${pad}` : `${who} lands ${move ? `a move (${move})` : 'it'}: you lose ${force} balance${movedYou}.${pad}`;
       },
       out: (won, who, cause) => (cause === 'pond'
         ? (won ? `Splash! ${who} is in the pond and comes up laughing, a lily pad on its head.` : 'Splash! You are in the pond. You come up laughing, a lily pad on your head.')
@@ -210,14 +214,14 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       soon: (left) => (left <= 1 ? 'Your last turn! Then the whistle: whoever stands farther forward wins.' : `${enCount(left, 'turn', 'turns')} left before the referee's whistle. Whoever stands farther forward wins.`),
       refCall: (won, who, by) => `Final whistle! ${by === 'ground' ? (won ? `You stand farther forward than ${who}` : `${who} stands farther forward`) : by === 'balance' ? `You stand level, but ${won ? 'you have' : `${who} has`} more balance` : 'Level in every way'}`
         + (won ? `: ${by === 'tie' ? 'the referee gives your champion the match' : 'the match is yours'}, with one star. Well played!` : ' and takes the match. You held on to the very end!'),
-      sig: (who, sig, about) => `${who} shows its own move: ${sig}. What it does: ${about}.`,
+      sig: (sig, about) => `${sig}: ${about}.`,
       wobbly: 'You are wobbling! Brace to steady yourself.',
       yourTurn: 'It is your turn.',
     },
     call: { hit: 'It worked!', miss: 'Missed!', splash: 'Splash!', flag: 'White flag!', wobbly: 'Wobbling!', blocked: 'Braced!', level: (n) => `Level ${n}!`, cheer: 'Hooray!', soon: (left) => (left <= 1 ? 'Last turn!' : `${left} turns left!`), whistle: 'Final whistle!' },
     lost: {
       pond: { title: 'Splash! Into the pond', hint: 'Brace when your balance nears a third, and close to the end of the log be the first to push.' },
-      flag: { title: 'You waved the white flag', hint: 'Rest sooner: do not run out of breath while you are wobbling.' },
+      flag: { title: 'You waved the white flag', hint: 'When you wobble, keep at least 4 breath: rest or brace in good time.' },
       call: { title: 'Final whistle: your rival stood better', hint: 'When the turns run out, whoever stands farther forward on the log wins, then whoever has more balance. Push your rival back and give no ground near the end.' },
     },
     lostMore: { support: (pct) => `On your next try the crowd is behind you: +${pct}% on every chance.`, camp: 'In the camp you can place points and get gear.' },

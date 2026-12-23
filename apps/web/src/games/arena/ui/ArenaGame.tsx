@@ -8,8 +8,8 @@ import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { GameProps, Locale } from '../../kit/types';
-import { SUPPORT, specOf } from '../engine/data';
-import { STEP_MS, chanceOf, choose, createGame, equip, tick, whyNot } from '../engine/game';
+import { SIG_PACE, SUPPORT, specOf } from '../engine/data';
+import { STEP_MS, chanceOf, choose, createGame, endsBy, equip, tick, whyNot } from '../engine/game';
 import { LEVELS, configFromLevel, levelById, limitOf, type LevelDef } from '../engine/levels';
 import { CHAMPIONS, PERSONALITY_ABOUT, PERSONALITY_NAMES, nickname, quoted } from '../engine/names';
 import { applyRewards, cornerOf, levelOfSave, pointsLeft, readSave, supportFor, type Rewards, type Save } from '../engine/save';
@@ -22,7 +22,7 @@ import { STRINGS, type ArenaStrings } from '../strings';
 import { Art } from './Art';
 import { MoveTray, type TrayKey } from './MoveTray';
 import { ArenaSound } from './sound';
-import { LOW_AND_WIDE, useMedia } from './useMedia';
+import { LOW_AND_WIDE, ROOF, SMALL_UPRIGHT, useMedia } from './useMedia';
 
 export type ArenaGameProps = GameProps;
 
@@ -97,6 +97,9 @@ function Corners({ t, locale, save, level, onCamp }: { t: ArenaStrings; locale: 
   );
 }
 
+/** On a low screen the bars stand right under the score, so the fade behind it ends there and does not pale them. */
+const CLEAR_BARS = '[@media(max-height:640px)]:[&>canvas+div]:before:-bottom-1';
+
 /**
  * The Tournament („Turnirul”, D-199): the kit's session (kit/session.ts) run on this game's engine, picture, words
  * and sounds. Two contestants on a log, a turn each and no clock: the child chooses one move from the tray's keys
@@ -141,6 +144,7 @@ export function ArenaGame(props: ArenaGameProps) {
   const still = useStill();
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new ArenaRenderer(cv, pal), readPalette);
   const side = useMedia(LOW_AND_WIDE);
+  const small = useMedia(SMALL_UPRIGHT);
 
   const describe = (s: GameState, paused: boolean): string => {
     const [me, you] = s.side;
@@ -203,6 +207,10 @@ export function ArenaGame(props: ArenaGameProps) {
             const mine = a.who === 0;
             const spec = specOf(a.move, s.cfg.rival.sig);
             const name = a.move === 'sig' ? sig?.sig[locale] ?? '' : t.move[a.move].name;
+            // (a champion's own move is shown for longer, and its sounds wait for it)
+            // (the first time a champion shows its own move, the line says what it does)
+            const first = sigFirst.current && a.move === 'sig';
+            const long = a.move === 'sig' ? SIG_PACE : 1;
             let text: string;
             if (spec.kind === 'walk') { text = t.line.walk(mine, rival, a.move as 'fwd'); if (a.move === 'hop') sound.hop(); else sound.step(); }
             else if (spec.kind === 'rest') { text = t.line.rest(mine, rival, a.gain); sound.rest(); }
@@ -211,18 +219,21 @@ export function ArenaGame(props: ArenaGameProps) {
               text = t.line.cheer(mine, rival, a.ok);
               if (a.ok) { sound.cheer(); if (mine) { io.shout(t.call.cheer, 'gold'); io.cheer(); } } else sound.shrug();
             } else {
-              text = t.line.nudge({ mine, who: rival, move: name, ok: a.ok, force: a.force, shift: a.shift, blocked: a.blocked, slip: a.slip });
+              text = t.line.nudge({ mine, who: rival, move: first ? '' : name, ok: a.ok, force: a.force, shift: a.shift, blocked: a.blocked, slip: a.slip });
               if (a.ok) {
-                if (a.blocked) sound.block(0.38); else sound.bop((spec.shift ?? 0) >= 2 ? 3 : (spec.force ?? 0) <= 2 ? 1 : 2, 0.38);
+                if (a.blocked) sound.block(0.38 * long); else sound.bop((spec.shift ?? 0) >= 2 ? 3 : (spec.force ?? 0) <= 2 ? 1 : 2, 0.38 * long);
                 if (mine) { io.cheer(); if (!a.out) io.shout(a.blocked ? t.call.blocked : t.call.hit, a.blocked ? 'info' : 'super'); }
-              } else { sound.miss(0.3); if (mine) io.shout(t.call.miss, 'info'); }
+              } else { sound.miss(0.3 * long); if (mine) io.shout(t.call.miss, 'info'); }
             }
-            if (sigFirst.current && a.move === 'sig' && sig) { text = `${t.line.sig(rival, sig.sig[locale], sig.sigAbout[locale])} ${text}`; sigFirst.current = false; }
+            if (first && sig) { text = `${t.line.sig(sig.sig[locale], sig.sigAbout[locale])} ${text}`; sigFirst.current = false; }
+            // (at the end the line keeps to the ending: there is no room for both, and the ending is what matters)
+            let seen = first && sig ? t.line.sig(sig.sig[locale], sig.sigAbout[locale]) : text;
             if (a.out) {
-              text = `${text} ${t.line.out(mine, rival, a.out)}${mine && sig ? ` ${rival}: ${quoted(locale, sig.bye[locale])}` : ''}`;
-              if (a.out === 'pond') { sound.splash(0.72); io.shout(t.call.splash, mine ? 'gold' : 'info'); } else { sound.flag(0.5); io.shout(t.call.flag, mine ? 'gold' : 'info'); }
-            } else if (!mine && s.side[0].balance < s.side[0].maxBalance / 3 && a.force > 0) text = `${text} ${t.line.wobbly}`;
-            setLine(text);
+              seen = `${t.line.out(mine, rival, a.out)}${mine && sig ? ` ${rival}: ${quoted(locale, (a.out === 'flag' && sig.tired ? sig.tired : sig.bye)[locale])}` : ''}`;
+              text = `${text} ${seen}`;
+              if (a.out === 'pond') { sound.splash(0.72 * long); io.shout(t.call.splash, mine ? 'gold' : 'info'); } else { sound.flag(0.5 * long); io.shout(t.call.flag, mine ? 'gold' : 'info'); }
+            } else if (!mine && s.side[0].balance < s.side[0].maxBalance / 3 && a.force > 0) { text = `${text} ${t.line.wobbly}`; if (!first) seen = text; }
+            setLine(seen);
             io.say(text, true);
             break;
           }
@@ -302,6 +313,7 @@ export function ArenaGame(props: ArenaGameProps) {
     const box = wrap.current;
     const el = tray.current;
     if (!r) return;
+    r.setRoof(small ? ROOF : 0);
     if (!trayOn || !el || !box) { r.setTray(0, 0); return; }
     const measure = () => {
       const b = box.getBoundingClientRect();
@@ -315,7 +327,7 @@ export function ArenaGame(props: ArenaGameProps) {
     ro.observe(el);
     ro.observe(box);
     return () => ro.disconnect();
-  }, [renderer, side, trayOn, hud.rev]);
+  }, [renderer, side, small, trayOn, hud.rev]);
 
   const s = game.state();
   const waiting = !s || phase !== 'playing' || s.turn !== 0 || s.phase !== 'choose' || !!s.pick || s.status !== 'playing';
@@ -325,7 +337,8 @@ export function ArenaGame(props: ArenaGameProps) {
     const cost = specOf(id, -1).cost;
     const reason = why && why !== 'none' ? t.why[why] : null;
     const name = t.move[id as 'fwd'].name;
-    return { id, name, chance, cost, why: reason, label: `${t.keyLabel(name, chance, cost, reason)}. ${t.move[id as 'fwd'].about}` };
+    const ends = why || waiting ? null : endsBy(s, 0, id);
+    return { id, name, chance, cost, why: reason, ends, label: `${t.keyLabel(name, chance, cost, reason)}. ${ends ? t.ends[ends] : t.move[id as 'fwd'].about}` };
   });
 
   // a turn-based board is described as it stands at every change (the champion may change behind the start panel too),
@@ -347,12 +360,13 @@ export function ArenaGame(props: ArenaGameProps) {
   const support = Math.min(3, supportFor(save, level.stage)) * SUPPORT;
 
   return (
-    <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={label} said={game.said}
+    <GameStage gameId={GAME_ID} bleed className={cn(CLEAR_BARS, className)} wrapRef={wrap} canvasRef={canvas} boardLabel={label} said={game.said}
       boardProps={{ onPointerDown: () => { sound.unlock(); setByKeys(false); } }}
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won }}
-          callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
+          // (on a small phone the bars stand where the callout would, and the line over the keys says the same)
+          callout={game.callout && phase === 'playing' && !small ? <Callout {...game.callout} /> : null} />
       )}>
       {trayOn && (
         <MoveTray keys={keys} side={side} waiting={waiting} byKeys={byKeys} fine={!game.coarse} line={line} boxRef={tray}

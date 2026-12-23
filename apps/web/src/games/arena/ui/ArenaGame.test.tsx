@@ -4,7 +4,7 @@ import { readGameSave } from '../../kit/save';
 import { Camp } from '../camp/Camp';
 import { CampCard } from '../camp/CampCard';
 import { ARENA_LEVEL_COUNT } from '../count';
-import { GEAR, xpForLevel } from '../engine/data';
+import { GEAR, HATS, xpForLevel } from '../engine/data';
 import { chanceOf, choose, createGame, tick } from '../engine/game';
 import { LEVELS, configFromLevel, limitOf } from '../engine/levels';
 import type * as LevelsModule from '../engine/levels';
@@ -49,7 +49,7 @@ describe('ArenaGame', () => {
     render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={() => {}} hearts={4} />);
     const panel = screen.getByRole('dialog', { name: 'Primii pași' });
     expect(within(panel).getByText(/^Liga 1/)).toBeInTheDocument();
-    expect(within(panel).getByText(/^Scoate-l pe .+ de pe buștean sau obosește-l până ridică steagul alb\.$/)).toBeInTheDocument();
+    expect(within(panel).getByText(/^Scoate-l pe .+ de pe buștean sau ia-i tot suflul când se clatină: ridică steagul alb\.$/)).toBeInTheDocument();
     expect(within(panel).getByText('Nu lăsa echilibrul să scadă sub o treime')).toBeInTheDocument();
     expect(within(panel).getByText(/^Câștigă în cel mult \d+ ture$/)).toBeInTheDocument();
     expect(within(panel).getByText(/^Rival: /)).toBeInTheDocument();
@@ -129,6 +129,29 @@ describe('ArenaGame', () => {
     wait(500);
     expect(line()).toBe('You step forward.');
     expect(board()).toMatch(/^The Tournament\. The log has 9 spots\. Turn 2 of \d+\. You are on spot 5, /);
+  });
+
+  test('a key that would end the match says how, with a splash or a white flag on it and in its name', () => {
+    vi.useFakeTimers();
+    keep({ cleared: 20, xp: xpForLevel(14) });
+    render(<ArenaGame mode="adventure" levelId="u1-6" locale="ro" seed={4} onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    const seen = new Set<string>();
+    for (let i = 0; i < 60 && !screen.queryByRole('dialog'); i++) {
+      myTurn();
+      const badge = document.querySelector<HTMLElement>('[data-ends]');
+      const on = (id: string) => document.querySelector<HTMLElement>(`[data-move=${id}]:not([aria-disabled])`);
+      if (badge) {
+        const how = badge.dataset.ends!;
+        expect(badge.closest('button')!.getAttribute('aria-label')).toContain(how === 'pond' ? 'Dacă reușește, rivalul ajunge în iaz' : 'Dacă reușește, rivalul ridică steagul alb');
+        seen.add(how);
+      }
+      const go = badge?.closest('button') ?? on('push') ?? on('tap') ?? on('fwd') ?? on('rest');
+      if (go) fireEvent.click(go);
+      wait(250);
+    }
+    expect(seen.size).toBeGreaterThan(0);
   });
 
   test('the very first Start opens the champion’s maker: an animal, a nickname from the lists, then the match', async () => {
@@ -363,6 +386,26 @@ describe('the camp', () => {
     expect(kept().wear[0]).toBe(-1);
     fireEvent.click(within(slot).getByRole('button', { name: 'Wear: Reed Noodle' }));
     expect(kept().wear[0]).toBe(0);
+  });
+
+  test('the hats: the straw hat first, a champion’s own once it is beaten; bought, worn over the helmet and taken off', () => {
+    keep({ coins: 400, cleared: 8 });
+    render(<Camp locale="en" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Shop' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hats' }));
+    expect(screen.getByText('Just for looks: it changes nothing in a match.')).toBeInTheDocument();
+    const names = [...document.querySelectorAll('[data-hat] h3')].map((h) => h.textContent);
+    expect(names).toEqual(['Straw Hat', "Quackers' Cap", "Flour's Baker Hat", "Oac's Lily Pad"]);
+    expect(screen.getByText('Once you win against Flour')).toBeInTheDocument();
+    const cap = HATS[1]!;
+    fireEvent.click(screen.getByRole('button', { name: `Buy Quackers' Cap for ${cap.price} coins` }));
+    expect(kept()).toMatchObject({ hat: 2, coins: 400 - cap.price });
+    expect(cornerOf(kept()).look.hat).toBe(cap.kind);
+    fireEvent.click(screen.getByRole('radio', { name: 'Gear' }));
+    fireEvent.click(screen.getByRole('button', { name: "Take off: Quackers' Cap" }));
+    expect(kept().hat).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: "Wear: Quackers' Cap" }));
+    expect(kept().hat).toBe(2);
   });
 
   test('the trophies show the leagues won and the champions met, and the whole road after the final', () => {

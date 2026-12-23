@@ -40,6 +40,8 @@ export interface CampStrings {
   price: (n: number) => string;
   buy: (name: string, price: number) => string;
   bought: (name: string) => string;
+  /** The shop's hats: the shelf's name, each hat by its place (id - 1), what they are for. */
+  hats: { slot: string; name: readonly string[]; about: string; champion: (name: string) => string };
   why: { owned: string; league: (n: number) => string; level: (n: number) => string; coins: (n: number) => string };
   trophies: { won: (n: number) => string; league: (n: number) => string; champion: string; move: string; stars: (n: number, of: number) => string; notYet: string; unknown: string; beaten: string; road: string; match: (n: number, stars: number) => string; all: string };
 }
@@ -95,6 +97,12 @@ export const CAMP_STRINGS: Record<Locale, CampStrings> = {
     price: (n) => `${n}`,
     buy: (name, price) => `Cumpără ${name} cu ${roCount(price, 'bănuț', 'bănuți')}`,
     bought: (name) => `Ai cumpărat ${name} și îl porți.`,
+    hats: {
+      slot: 'Pălării',
+      name: ['Pălărie de Paie', 'Bereta lui Măcăilă', 'Toca lui Făinuță', 'Nufărul lui Oac', 'Frunza lui Ghimpilă', 'Casca Meșterului Rozică', 'Borcanul lui Martinel', 'Ghinda lui Ronțăilă', 'Steaua lui Sclipici', 'Toca Luminiței', 'Norișorul lui Nori', 'Luna Argintiei', 'Coroana lui Cornel'],
+      about: 'De frumusețe: nu schimbă nimic în meci.',
+      champion: (name) => `După ce câștigi cu ${name}`,
+    },
     why: { owned: 'Îl ai deja', league: (n) => `Se deschide în Liga ${n}`, level: (n) => `Cere nivelul ${n}`, coins: (n) => `Îți mai trebuie ${roCount(n, 'bănuț', 'bănuți')}` },
     trophies: {
       won: (n) => `Ligi câștigate: ${n} din 12`, league: (n) => `Liga ${n}`, champion: 'Campion', move: 'Mișcarea lui', stars: (n, of) => `${n} din ${of} stele`, notYet: 'Încă n-ai ajuns aici.',
@@ -147,6 +155,12 @@ export const CAMP_STRINGS: Record<Locale, CampStrings> = {
     price: (n) => `${n}`,
     buy: (name, price) => `Buy ${name} for ${enCount(price, 'coin', 'coins')}`,
     bought: (name) => `You bought ${name} and put it on.`,
+    hats: {
+      slot: 'Hats',
+      name: ['Straw Hat', "Quackers' Cap", "Flour's Baker Hat", "Oac's Lily Pad", "Prickles' Leaf", "Master Gnaw's Builder Hat", "Martinel's Honey Pot", "Nibbles' Acorn", "Glimmer's Star", "Lumi's Scholar Cap", "Nori's Little Cloud", "Silver's Moon", "Cornel's Crown"],
+      about: 'Just for looks: it changes nothing in a match.',
+      champion: (name) => `Once you win against ${name}`,
+    },
     why: { owned: 'You have it', league: (n) => `Opens in League ${n}`, level: (n) => `Needs level ${n}`, coins: (n) => `${enCount(n, 'more coin', 'more coins')} needed` },
     trophies: {
       won: (n) => `Leagues won: ${n} of 12`, league: (n) => `League ${n}`, champion: 'Champion', move: 'Its own move', stars: (n, of) => `${n} of ${of} stars`, notYet: 'You have not come this far yet.',

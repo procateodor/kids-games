@@ -104,7 +104,7 @@ export interface Contestant {
   flustered: boolean;
 }
 
-/** How a match ends: one in the pond, one sitting with its white flag, or the referee's call when the turns run out. */
+/** How a match ends: one in the pond, one sitting with its white flag (wobbling, and its last breath gone), or the referee's call when the turns run out. */
 export type Cause = 'pond' | 'flag' | 'call';
 /** What the referee's call went by: who stands farther forward, then who has more balance, then the child's champion. */
 export type CallBy = 'ground' | 'balance' | 'tie';

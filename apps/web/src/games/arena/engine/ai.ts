@@ -1,6 +1,6 @@
 import { rand } from '../../kit/rng';
 import { START } from './data';
-import { callFor, canUse, chanceOf, gap, nudgeOf, rivalTurnsLeft, spent, wobbly } from './game';
+import { callFor, canUse, chanceOf, endsBy, gap, rivalTurnsLeft, wobbly } from './game';
 import type { GameState, MoveId, Personality } from './types';
 
 /**
@@ -58,8 +58,7 @@ export function rivalMove(s: GameState): MoveId {
     let best: MoveId | null = null;
     for (const m of NUDGES) {
       if (!ok(m)) continue;
-      const ends = spent(you) || you.pos - nudgeOf(s, 1, m).shift < 0;
-      if (ends && (!best || chanceOf(s, 1, m) > chanceOf(s, 1, best))) best = m;
+      if (endsBy(s, 1, m) && (!best || chanceOf(s, 1, m) > chanceOf(s, 1, best))) best = m;
     }
     if (best && (p !== 'careful' || chanceOf(s, 1, best) >= 40)) return best;
     if (breath < REST_AT[p]) return (p === 'tricky' || p === 'careful') && ok('back') && rand(s) < 0.4 ? 'back' : 'rest';

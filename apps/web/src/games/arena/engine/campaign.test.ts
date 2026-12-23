@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { hashString } from '../../kit/rng';
-import { power } from './data';
+import { GEAR, HATS, power } from './data';
 import { LEVELS } from './levels';
-import { EMPTY_SAVE, applyRewards, levelOfSave, type Save } from './save';
+import { EMPTY_SAVE, applyRewards, levelOfSave, whyNotBuy, whyNotHat, type Save } from './save';
 import { adventureStars } from './scoring';
-import { after, carelessPicker, playMatch as playOne, powerOf } from './sim';
+import { after, carelessPicker, patientPicker, playMatch as playOne, powerOf } from './sim';
 
 /**
  * The balance, played (D-199). Two players go down the whole road, each from an empty save and with its own coins.
@@ -32,12 +32,15 @@ describe('the road, played from an empty save', () => {
   const sharpTries: number[] = [];
   const carelessStars: number[] = [];
   const carelessTries: number[] = [];
+  /** The champion the sharp one brings to each match. */
+  const saves: Save[] = [];
 
   it('plays all 96 matches two ways', () => {
     let save: Save = EMPTY_SAVE;
     const before: Save[] = [];
     LEVELS.forEach((level, i) => {
       before.push(save);
+      saves.push(save);
       const seed = hashString(level.id);
       const attempt = () => {
         let best = playMatch(level, save, seed);
@@ -92,5 +95,33 @@ describe('the road, played from an empty save', () => {
   it('a careless child wins every match of the first two leagues, and nearly all the rest', () => {
     expect(carelessStars.slice(0, 16).filter((n) => n < 1)).toEqual([]);
     expect(carelessStars.filter((n) => n >= 1).length).toBeGreaterThanOrEqual(86);
+  });
+
+  it('the white flag is a plan that works: a child who reads the blue pips wins by it one time in five, more against the bold', () => {
+    // (from the sixth match on, when the lesson about breath has been given and every move is open but the cheer)
+    let n = 0; let won = 0; let flags = 0; let bold = 0; let boldFlags = 0; let stars = 0;
+    LEVELS.slice(5).forEach((level, i) => {
+      for (let k = 0; k < 6; k++) {
+        const s = playOne(level, saves[i + 5]!, hashString(level.id) + 31 * k, patientPicker);
+        const flag = s.status === 'won' && s.out?.cause === 'flag';
+        n++; stars += adventureStars(s);
+        if (s.status === 'won') won++;
+        if (flag) flags++;
+        if (level.rival.personality === 'bold') { bold++; if (flag) boldFlags++; }
+      }
+    });
+    console.log(`the patient child: won ${won} of ${n}, by the flag ${flags}; against the bold ${boldFlags} of ${bold}; stars a match ${(stars / n).toFixed(2)}`);
+    expect(won / n).toBeGreaterThan(0.9);
+    expect(flags / n).toBeGreaterThan(0.17);
+    expect(boldFlags / bold).toBeGreaterThan(0.28);
+    expect(stars / n).toBeGreaterThan(2.5);
+  });
+
+  it('there is always something to save up for, from the second match to the last, and never a heap of coins with nothing to want', () => {
+    for (const [i, save] of saves.entries()) {
+      if (i < 2) continue;
+      const wants = [...GEAR.filter((g) => whyNotBuy(save, g) === 'coins').map((g) => g.price), ...HATS.filter((h) => whyNotHat(save, h) === 'coins').map((h) => h.price)];
+      expect(wants.length, `before match ${i + 1}, with ${save.coins} coins`).toBeGreaterThan(0);
+    }
   });
 });

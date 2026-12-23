@@ -31,7 +31,7 @@ export const MOVES: Record<Exclude<MoveId, 'sig'>, MoveSpec> = {
   fwd: { kind: 'walk', cost: 0, range: [2, 9], steps: 1 },
   back: { kind: 'walk', cost: 0, range: [1, 9], steps: -1 },
   hop: { kind: 'walk', cost: 2, range: [3, 9], steps: 2 },
-  tap: { kind: 'nudge', base: 85, cost: 1, range: [1, 1], force: 2, shift: 0, oof: 2 },
+  tap: { kind: 'nudge', base: 85, cost: 1, range: [1, 1], force: 2, shift: 0, oof: 3 },
   push: { kind: 'nudge', base: 70, cost: 2, range: [1, 1], force: 4, shift: 1, oof: 1, follow: true },
   shove: { kind: 'nudge', base: 50, cost: 4, range: [1, 2], force: 7, shift: 2, oof: 2, risky: true },
   brace: { kind: 'brace', cost: 0, range: [1, 9] },
@@ -50,13 +50,13 @@ export const SIGNATURES: readonly MoveSpec[] = [
   // the curl: a brace that gives much balance back
   { kind: 'brace', cost: 1, range: [1, 9], self: { brace: true, balance: 0.33 } },
   // the tail slap: shakes the log and knocks the breath out
-  { kind: 'nudge', base: 75, cost: 3, range: [1, 2], force: 5, shift: 0, oof: 3 },
+  { kind: 'nudge', base: 75, cost: 3, range: [1, 2], force: 5, shift: 0, oof: 2 },
   // the bear's shove: seldom lands, moves three spots
   { kind: 'nudge', base: 45, cost: 5, range: [1, 1], force: 9, shift: 3, oof: 2, risky: true },
   // the double tap
   { kind: 'nudge', base: 80, cost: 2, range: [1, 1], force: 2, shift: 0, oof: 1, hits: 2 },
   // the splash: little force, takes the breath and flusters
-  { kind: 'nudge', base: 80, cost: 3, range: [1, 3], force: 2, shift: 0, oof: 3, fluster: true },
+  { kind: 'nudge', base: 80, cost: 3, range: [1, 3], force: 2, shift: 0, oof: 2, fluster: true },
   // the wise look: braced and sure of the next nudge
   { kind: 'brace', cost: 1, range: [1, 9], self: { brace: true, pump: true, balance: 0.2 } },
   // the gust: from afar, a spot back
@@ -67,6 +67,8 @@ export const SIGNATURES: readonly MoveSpec[] = [
   { kind: 'nudge', base: 60, cost: 4, range: [1, 3], force: 3, shift: 1, oof: 1, hits: 2, follow: true },
 ];
 export const SIG_EVERY = 4;
+/** A signature move is shown this much longer than a plain one, so what it is can be seen. */
+export const SIG_PACE = 1.7;
 /** The referee's call: a match is as long as this many times its par, in turns each; it is announced with this many turns left, and at the last. */
 export const CALL_AFTER = 3;
 export const CALL_SOON = 3;
@@ -107,7 +109,7 @@ export const stageXp = (stage: number, boss: boolean): number => Math.round((30 
 export const stagePrize = (stage: number, boss: boolean): number => Math.round((10 + 1.6 * stage) * (boss ? 1.5 : 1));
 /** A match played again gives this share of its experience and of its prize. */
 export const REPLAY_XP = 0.3;
-export const REPLAY_PRIZE = 0.35;
+export const REPLAY_PRIZE = 0.5;
 /** Each star won for the first time adds this share of the prize; each point of charm this share. */
 export const STAR_SHARE = 0.2;
 export const CHARM_SHARE = 0.01;
@@ -135,6 +137,19 @@ export const GEAR: readonly GearItem[] = SLOT_IDS.flatMap((_, slot) => Array.fro
   main: SLOT_STATS[slot]![0], mainBy: 2 + 2 * tier,
   side: SLOT_STATS[slot]![1 + (tier % 2)]!, sideBy: 1 + tier,
 })));
+
+/* ---------------- the hats ---------------- */
+
+/** A hat of the shop: its drawing (render/art.ts), its price and the league whose champion has to be beaten first (0: none). */
+export interface HatItem { id: number; kind: number; price: number; league: number }
+/**
+ * The shop's hats, from 1 (0 is a bare head): a straw hat from the start, then each champion's own once it is beaten.
+ * They are for looks alone and change nothing in a match: something to save up for in the matches when the shelf of
+ * gear is bought out, and at the end of the road, without anybody having to.
+ */
+const HAT_KINDS = [10, 1, 2, 11, 3, 4, 12, 5, 6, 7, 13, 8, 9] as const;
+const HAT_PRICES = [100, 240, 360, 400, 440, 480, 520, 570, 630, 700, 800, 900, 1000] as const;
+export const HATS: readonly HatItem[] = HAT_KINDS.map((kind, i) => ({ id: i + 1, kind, price: HAT_PRICES[i]!, league: i }));
 
 /** The stats with the gear worn (a tier per slot, -1 none) added. */
 export function withGear(stats: readonly number[], worn: readonly number[]): Stats {

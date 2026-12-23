@@ -1,6 +1,6 @@
 import { rand } from '../../kit/rng';
 import { rivalMove } from './ai';
-import { CALL_SOON, EDGE, FIRM, FLUSTER, LOG_SPOTS, SLIP, PUMP, SIG_EVERY, START, SUPPORT, WOBBLY, braceGain, maxBalance, maxBreath, restGain, specOf } from './data';
+import { CALL_SOON, EDGE, FIRM, FLUSTER, LOG_SPOTS, MOVES, SLIP, PUMP, SIG_EVERY, SIG_PACE, START, SUPPORT, WOBBLY, braceGain, maxBalance, maxBreath, restGain, specOf } from './data';
 import { AGI, CHA, SKL, STR, type Action, type CallBy, type Contestant, type Corner, type GameConfig, type GameEvent, type GameState, type MoveId, type MoveSpec, type Stats, type Who } from './types';
 
 /**
@@ -66,8 +66,10 @@ export function callFor(s: GameState): { winner: Who; by: CallBy } {
 /** The spots between the two (1: side by side). */
 export const gap = (s: GameState): number => s.side[1].pos - s.side[0].pos;
 export const wobbly = (c: Contestant): boolean => c.balance < c.maxBalance * WOBBLY;
-/** Wobbling and out of breath: the next nudge that lands makes it sit down and wave its white flag. */
-export const spent = (c: Contestant): boolean => c.breath <= 0 && wobbly(c);
+/** Wobbling with so little breath that a tap would take the last of it: any nudge that lands makes it wave its white flag. */
+export const weary = (c: Contestant): boolean => c.breath <= MOVES.tap.oof! && wobbly(c);
+/** The steps the last action takes on the screen: a champion's own move is shown for longer. */
+export const showing = (s: GameState): number => (s.last.move === 'sig' ? Math.round(s.cfg.pace.act * SIG_PACE) : s.cfg.pace.act);
 /** The move as this match has it (the signature is the rival champion's own). */
 export const moveSpec = (s: GameState, move: MoveId): MoveSpec => specOf(move, s.cfg.rival.sig);
 
@@ -117,6 +119,19 @@ export function nudgeOf(s: GameState, who: Who, move: MoveId): { force: number; 
   return { force, shift: Math.max(0, shift), oof: m.oof ?? 0 };
 }
 
+/**
+ * How a nudge would end the match if it landed now: the other past the end of the log, or left wobbling without a
+ * breath, so it sits down and waves its white flag. Null when it would not. The buttons show it, and the rivals and
+ * the bot look for it.
+ */
+export function endsBy(s: GameState, who: Who, move: MoveId): 'pond' | 'flag' | null {
+  if (moveSpec(s, move).kind !== 'nudge') return null;
+  const you = s.side[who === 0 ? 1 : 0];
+  const n = nudgeOf(s, who, move);
+  if (who === 0 ? you.pos + n.shift >= LOG_SPOTS : you.pos - n.shift < 0) return 'pond';
+  return you.breath <= n.oof && you.balance - n.force < you.maxBalance * WOBBLY ? 'flag' : null;
+}
+
 /** The child's choice for its turn; taken at the next step. False when it is not its turn or the move cannot be made. */
 export function choose(s: GameState, move: MoveId): boolean {
   if (s.status !== 'playing' || s.phase !== 'choose' || s.turn !== 0 || !canUse(s, 0, move)) return false;
@@ -158,12 +173,13 @@ function resolve(s: GameState, who: Who, move: MoveId): void {
       for (let hit = 0; hit < (m.hits ?? 1) && !a.out; hit++) {
         const n = nudgeOf(s, who, move);
         a.blocked ||= you.braced;
-        if (spent(you)) { a.out = 'flag'; break; }
         you.balance = Math.max(0, you.balance - n.force);
         you.breath = Math.max(0, you.breath - n.oof);
         you.pos += dir * n.shift;
         a.force += n.force; a.shift += n.shift; a.oof += n.oof;
         if (you.pos < 0 || you.pos >= LOG_SPOTS) a.out = 'pond';
+        // the last of its breath gone while it wobbles: it sits down and waves its white flag
+        else if (you.breath <= 0 && wobbly(you)) a.out = 'flag';
         // a push walks the other back: its maker follows, and the two stay side by side
         else if (m.follow) me.pos = you.pos - dir;
       }
@@ -187,7 +203,7 @@ function resolve(s: GameState, who: Who, move: MoveId): void {
   const mine = s.side[0];
   if (s.steady && wobbly(mine)) { s.steady = false; EVENTS.push({ type: 'wobbly', who: 0 }); }
   s.phase = 'act';
-  s.wait = s.cfg.pace.act;
+  s.wait = showing(s);
   EVENTS.push({ type: 'act', a });
 }
 

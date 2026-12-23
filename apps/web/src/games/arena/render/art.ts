@@ -22,21 +22,23 @@ export interface Rig {
   lean: number; squash: number;
   /** The noodle's angle (0 level, negative its tip up), how far the hands reach forward, and how high they are lifted (1: overhead). */
   arm: number; reach: number; up: number;
-  /** 0 open, 1 glad (shut and smiling), 2 wide. */
+  /** 0 open, 1 glad (shut and smiling), 2 wide, 3 very large. */
   eyes: number;
   /** 0 a smile, 1 a round "oh", 2 a laugh. */
   mouth: number;
   /** The feet's place in a step (0 to 1), sitting (0 to 1), holding the white flag, and in the pond up to the chest. */
   walk: number; sit: number; flag: number; wet: number;
+  /** Turned the other way (0 or 1), rolled up into a ball (0 to 1), and how large it has made itself (1: as it is). */
+  flip: number; ball: number; size: number;
 }
-export const newRig = (): Rig => ({ dx: 0, dy: 0, lean: 0, squash: 1, arm: -1.05, reach: 0, up: 0, eyes: 0, mouth: 0, walk: 0, sit: 0, flag: 0, wet: 0 });
+export const newRig = (): Rig => ({ dx: 0, dy: 0, lean: 0, squash: 1, arm: -1.05, reach: 0, up: 0, eyes: 0, mouth: 0, walk: 0, sit: 0, flag: 0, wet: 0, flip: 0, ball: 0, size: 1 });
 
 const sin = Math.sin;
 const hump = (p: number): number => sin(Math.max(0, Math.min(1, p)) * Math.PI);
 
 /** Writes a pose into the rig: `p` is how far through it is (0 to 1), `now` a clock in ms for what sways by itself. */
 export function setPose(r: Rig, pose: PoseId, p: number, now: number): Rig {
-  r.dx = 0; r.dy = 0; r.lean = 0; r.squash = 1 + 0.018 * sin(now / 420); r.arm = -1.05; r.reach = 0; r.up = 0; r.eyes = 0; r.mouth = 0; r.walk = 0; r.sit = 0; r.flag = 0; r.wet = 0;
+  r.dx = 0; r.dy = 0; r.lean = 0; r.squash = 1 + 0.018 * sin(now / 420); r.arm = -1.05; r.reach = 0; r.up = 0; r.eyes = 0; r.mouth = 0; r.walk = 0; r.sit = 0; r.flag = 0; r.wet = 0; r.flip = 0; r.ball = 0; r.size = 1;
   switch (pose) {
     case 'step': r.walk = p; r.dy = -Math.abs(sin(p * TAU)) * 0.07; break;
     case 'hop': r.dy = -hump(p) * 0.95; r.squash = 1 + 0.1 * hump(p); r.lean = 0.14 * (1 - p); r.arm = -0.9; r.eyes = 1; break;
@@ -152,7 +154,7 @@ function muzzle(ctx: Ctx, a: number, hx: number, hy: number, u: number, c: Coat,
   }
 }
 
-/** A champion's own hat (1 to 9), on the head's top. */
+/** A hat on the head's top: a champion's own, or one the child's champion has got from the shop. */
 function hat(ctx: Ctx, kind: number, hx: number, hy: number, u: number, pal: Palette): void {
   const top = hy - 0.5 * u;
   switch (kind) {
@@ -189,8 +191,28 @@ function hat(ctx: Ctx, kind: number, hx: number, hy: number, u: number, pal: Pal
       ctx.fillStyle = pal.gold.face; ctx.beginPath(); ctx.moveTo(hx - 0.4 * u, top + 0.12 * u); ctx.lineTo(hx - 0.46 * u, top - 0.36 * u); ctx.lineTo(hx - 0.2 * u, top - 0.12 * u); ctx.lineTo(hx, top - 0.44 * u); ctx.lineTo(hx + 0.2 * u, top - 0.12 * u); ctx.lineTo(hx + 0.46 * u, top - 0.36 * u); ctx.lineTo(hx + 0.4 * u, top + 0.12 * u); ctx.closePath(); ctx.fill();
       ctx.fillStyle = pal.tier[5]!.face; ell(ctx, hx, top - 0.04 * u, 0.07 * u, 0.07 * u);
       break;
+    case 10: // a straw hat with a ribbon
+      ctx.fillStyle = pal.gold.edge; ell(ctx, hx, top + 0.1 * u, 0.74 * u, 0.15 * u);
+      ctx.fillStyle = pal.star; ell(ctx, hx, top + 0.06 * u, 0.74 * u, 0.14 * u); ctx.beginPath(); ctx.roundRect(hx - 0.38 * u, top - 0.34 * u, 0.76 * u, 0.42 * u, 0.18 * u); ctx.fill();
+      ctx.fillStyle = pal.tier[5]!.face; ctx.fillRect(hx - 0.38 * u, top - 0.06 * u, 0.76 * u, 0.12 * u);
+      break;
+    case 11: lily(ctx, hx, top - 0.02 * u, u, pal); break;
+    case 12: // a honey pot, a little of it running over
+      ctx.fillStyle = pal.tier[4]!.edge; ctx.beginPath(); ctx.roundRect(hx - 0.36 * u, top - 0.5 * u, 0.72 * u, 0.64 * u, 0.2 * u); ctx.fill();
+      ctx.fillStyle = pal.gold.face; ctx.beginPath(); ctx.roundRect(hx - 0.42 * u, top - 0.6 * u, 0.84 * u, 0.18 * u, 0.09 * u); ctx.fill(); ctx.beginPath(); ctx.roundRect(hx + 0.08 * u, top - 0.5 * u, 0.16 * u, 0.36 * u, 0.08 * u); ctx.fill();
+      break;
+    case 13: // a little cloud with a drop
+      ctx.fillStyle = pal.tier[7]!.light; ell(ctx, hx - 0.3 * u, top - 0.14 * u, 0.26 * u, 0.2 * u); ell(ctx, hx + 0.3 * u, top - 0.14 * u, 0.24 * u, 0.18 * u);
+      ctx.fillStyle = pal.white; ell(ctx, hx, top - 0.24 * u, 0.34 * u, 0.28 * u); ctx.beginPath(); ctx.roundRect(hx - 0.48 * u, top - 0.2 * u, 0.96 * u, 0.24 * u, 0.12 * u); ctx.fill();
+      ctx.fillStyle = pal.tier[2]!.face; ell(ctx, hx + 0.5 * u, top + 0.2 * u, 0.07 * u, 0.11 * u);
+      break;
     default:
   }
+}
+/** A hat by itself about (0, 0) in a square of `s` pixels, for the shop's shelf. */
+export function drawHat(ctx: Ctx, kind: number, s: number, pal: Palette): void {
+  const u = s / 1.7;
+  hat(ctx, kind, 0, (kind === 4 || kind === 5 ? 0.62 : kind === 7 || kind === 11 ? 0.54 : 0.7) * u, u, pal);
 }
 
 /** The face: two eyes and a mouth, by the rig. */
@@ -199,17 +221,17 @@ function faceOf(ctx: Ctx, a: number, r: Rig, hx: number, hy: number, u: number, 
   const ey = a === 2 ? hy - 0.46 * u : hy - 0.08 * u;
   const x1 = a === 2 ? hx - 0.06 * u : hx + 0.02 * u;
   const x2 = a === 2 ? hx + 0.32 * u : hx + 0.36 * u;
-  const big = a === 7 ? 1.25 : 1;
+  const big = (a === 7 ? 1.25 : 1) * (r.eyes === 3 ? 1.45 : 1);
   const blink = r.eyes === 0 ? blinkAt(now, seed) : 0;
   if (r.eyes === 1) {
     ctx.strokeStyle = pal.eye; ctx.lineWidth = 0.055 * u; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(x1, ey + 0.03 * u, 0.08 * u, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
     ctx.beginPath(); ctx.arc(x2, ey + 0.03 * u, 0.08 * u, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
   } else {
-    if (r.eyes === 2) { ctx.fillStyle = pal.white; ell(ctx, x1, ey, 0.13 * u * big, 0.14 * u * big); ell(ctx, x2, ey, 0.13 * u * big, 0.14 * u * big); }
+    if (r.eyes >= 2) { ctx.fillStyle = pal.white; ell(ctx, x1, ey, 0.13 * u * big, 0.14 * u * big); ell(ctx, x2, ey, 0.13 * u * big, 0.14 * u * big); }
     ctx.fillStyle = pal.eye;
-    const ry = (r.eyes === 2 ? 0.07 : 0.1) * u * big * (1 - 0.9 * blink);
-    const rx = (r.eyes === 2 ? 0.06 : 0.075) * u * big;
+    const ry = (r.eyes >= 2 ? 0.07 : 0.1) * u * big * (1 - 0.9 * blink);
+    const rx = (r.eyes >= 2 ? 0.06 : 0.075) * u * big;
     ell(ctx, x1, ey, rx, ry); ell(ctx, x2, ey, rx, ry);
     if (r.eyes === 0 && blink < 0.3) { ctx.fillStyle = pal.white; ell(ctx, x1 + 0.025 * u, ey - 0.035 * u, 0.025 * u, 0.025 * u); ell(ctx, x2 + 0.025 * u, ey - 0.035 * u, 0.025 * u, 0.025 * u); }
   }
@@ -263,6 +285,18 @@ function hands(ctx: Ctx, r: Rig, u: number, sit: number, c: Coat, noodle: Tone, 
   ell(ctx, hxp, hyp, 0.15 * u, 0.15 * u);
 }
 
+/** Rolled up: a ball of spines on the log, its own rolling (`rig.walk`) turning it. */
+function ball(ctx: Ctx, r: Rig, u: number, c: Coat): void {
+  const R = 0.8 * u;
+  ctx.translate(0, -R);
+  ctx.rotate(r.walk * 1.4);
+  ctx.fillStyle = c.dark;
+  for (let i = 0; i < 14; i++) { const t = (i / 14) * TAU; tri(ctx, Math.cos(t - 0.22) * R * 0.9, sin(t - 0.22) * R * 0.9, Math.cos(t) * R * 1.32, sin(t) * R * 1.32, Math.cos(t + 0.22) * R * 0.9, sin(t + 0.22) * R * 0.9); }
+  ell(ctx, 0, 0, R, R);
+  ctx.fillStyle = c.fur; ell(ctx, R * 0.24, R * 0.12, R * 0.52, R * 0.5);
+  ctx.fillStyle = c.belly; ell(ctx, R * 0.36, R * 0.2, R * 0.3, R * 0.26);
+}
+
 const FRIEND_FACE = newFace();
 
 /** A champion who is one of Poiana's friends: the kit's drawing, posed by the same rig, with its noodle. */
@@ -287,7 +321,9 @@ export function drawContestant(ctx: Ctx, look: Look, r: Rig, x: number, y: numbe
   const c = look.palette > 0 ? pal.coats[look.palette - 1] ?? pal.natural[a]! : pal.natural[a] ?? pal.natural[0]!;
   ctx.save();
   ctx.translate(x + r.dx * u * dir, y + r.dy * u);
-  ctx.scale(dir, 1);
+  ctx.scale(r.flip ? -dir : dir, 1);
+  if (r.size !== 1) ctx.scale(r.size, r.size);
+  if (r.ball > 0) { ball(ctx, r, u, c); ctx.restore(); return; }
   if (r.wet > 0) {
     ctx.beginPath(); ctx.rect(-3 * u, -5 * u, 6 * u, 5 * u); ctx.clip();
     ctx.translate(0, 1.3 * u);

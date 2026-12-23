@@ -348,14 +348,15 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   pond), the animals, the rivals, the gear and every name are this product's own; nobody is hurt.
 - **Core mechanics**: nine spots on a log; one of nine moves a turn (step, back, hop, tap, push, shove, brace, cheer,
   rest), each showing its true chance and its cost in breath; balance in three bands changes how far a nudge moves
-  you; rivals with four manners; twelve champions with a signature move.
+  you; a nudge that takes the last breath of a wobbling contestant makes it wave the white flag, and a key that would
+  end the match says so; rivals with four manners; twelve champions, each with a signature move drawn in its own way.
 - **Learning path**: 96 matches in 12 leagues; league 1 opens one idea a match. Stars: win; balance never under a
   third; within par turns. The bot three-stars all 96 within two tries; a careless player wins every match within
   four tries, and every match of leagues 1–2 with at least one star.
 - **Infinite mode**: none, by design (D-193).
 - **Progression**: a champion of one's own (12 animals, 6 coats, 4 patterns, 256 nicknames from two lists, nothing
   typed); 6 stats, 3 points a level to level 40; 48 gear items in 6 slots at 30–1,150 coins, the shelf opening by
-  league and level. One save (D-194). No chance in the shop, no timers, nothing bought with money.
+  league and level; 13 hats at 100–1,000 coins, for looks only. One save (D-194). No chance in the shop, no timers, nothing bought with money.
 - **Controls**: tap or click the move keys; digits 1–9, arrows and Enter; a controller (unit-tested with a fake pad,
   not tried with a real one).
 - **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium; the builder also checked
@@ -365,9 +366,10 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **Match length**: every match lasts at most three times its par in turns each (42 to 54), shown from the start
   and announced with three turns and one turn left; then the referee calls it for whoever stands farther forward
   (then more balance, then the child). A win by the call earns one star.
-- **Known issues**: on an upright phone the contestants are about 100 px tall. Signature moves share the nudge's animation.
-  Flag endings are rare. Coins pile up late in the road. Not tried on real devices,
-  with a real controller or a screen reader; sound not listened to.
+- **Known issues**: on phones the two stand a little outward of their spots (the coloured pads show the true ones); at
+  320×568 they are about 95 px tall and the callouts are left out (the line above the keys says the same); at 568×320
+  the longest lines are cut short. Not tried on real devices, with a real controller or a screen reader; sound not
+  listened to.
 
 ## Bucățele (Bits and Pieces) — D-203
 

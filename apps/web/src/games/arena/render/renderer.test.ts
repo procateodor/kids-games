@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
-import { ANIMAL_IDS, GEAR, LOG_SPOTS, PALETTES, PATTERNS } from '../engine/data';
+import { ANIMAL_IDS, GEAR, HATS, LOG_SPOTS, PALETTES, PATTERNS } from '../engine/data';
 import { choose, createGame, tick } from '../engine/game';
 import { LEVELS, configFromLevel } from '../engine/levels';
 import { EMPTY_SAVE, cornerOf } from '../engine/save';
 import type { GameEvent, Look } from '../engine/types';
-import { POSES, drawContestant, drawGear, drawPortrait, lily, newRig, setPose } from './art';
+import { POSES, drawContestant, drawGear, drawHat, drawPortrait, lily, newRig, setPose } from './art';
 import { readPalette } from './palette';
 import { ArenaRenderer } from './renderer';
+import { drawSig, setSig } from './sig';
 import { drawBackdrop, drawCrowd, drawLog, newFrame, spotX } from './scene';
 
 /** A 2D context that does nothing but note its calls (jsdom has no 2D canvas). */
@@ -44,6 +45,55 @@ describe('The Tournament’s picture', () => {
       expect(f.logY - r.unit * 3.3).toBeGreaterThanOrEqual(0);
       expect(r.unit).toBeGreaterThan(8);
     }
+  });
+
+  it('draws the two large on an upright phone, inside the picture, and farther apart the more spots there are between them', () => {
+    for (const [w, h, trayB, trayR, tall] of [[390, 752, 304, 0, 150], [320, 476, 262, 0, 90], [844, 298, 0, 304, 100], [1280, 708, 130, 0, 250]] as const) {
+      const { r } = make();
+      r.resize(w, h, 2, BLEED);
+      r.setTray(trayB, trayR);
+      // (a contestant is three units tall, its ears and its hat not counted)
+      expect(r.unit * 3, `${w}x${h}`).toBeGreaterThanOrEqual(tall);
+      const s = createGame(configFromLevel(LEVELS[0]!, cornerOf(EMPTY_SAVE), 1));
+      s.phase = 'choose';
+      for (const mine of [0, 3, 7]) {
+        let last = 0;
+        for (let d = 1; d <= Math.min(5, LOG_SPOTS - 1 - mine); d++) {
+          s.side[0].pos = mine; s.side[1].pos = mine + d;
+          r.draw(s, 1, 1000);
+          const [a, b] = r.stand;
+          expect(a - r.unit * 0.8).toBeGreaterThanOrEqual(-0.5);
+          expect(b + r.unit * 0.8).toBeLessThanOrEqual(w - trayR + 0.5);
+          // side by side they do not cover each other
+          expect(b - a).toBeGreaterThanOrEqual(r.unit * 1.3);
+          expect(b - a).toBeGreaterThan(last + r.frame.S * 0.3);
+          last = b - a;
+        }
+      }
+    }
+  });
+
+  it('shows each of the twelve champions’ own moves in its own way: no two alike, and none like a plain push', () => {
+    const { ctx, calls } = fakeContext();
+    const pal = readPalette(document.body);
+    const steps = Array.from({ length: 20 }, (_, i) => i / 20);
+    const rig = newRig();
+    const trace = (pose: (p: number) => unknown) => JSON.stringify(steps.map((p) => Object.values(pose(p) as object).map((n) => Math.round(Number(n) * 20))));
+    const seen = new Set(POSES.map((pose) => trace((p) => setPose(rig, pose, p, 0))));
+    const plain = seen.size;
+    const air = new Set<string>();
+    for (let sig = 0; sig < 12; sig++) {
+      seen.add(trace((p) => setSig(rig, sig, p, 0)));
+      const from = calls.length;
+      for (const p of steps) drawSig(ctx, sig, p, setSig(rig, sig, p, 0), 100, 180, 200, 40, 1, pal, false);
+      expect(calls.length, `sig ${sig}`).toBeGreaterThan(from + 10);
+      air.add(JSON.stringify(calls.slice(from)));
+      // it ends as it began: standing on the log
+      expect(setSig(rig, sig, 1, 0)).toMatchObject({ dx: 0, dy: expect.closeTo(0, 1) as number, ball: 0, flip: 0, size: 1 });
+    }
+    expect(seen.size).toBe(plain + 12);
+    expect(air.size).toBe(12);
+    expect(bad(calls)).toEqual([]);
   });
 
   it('draws a whole match of every league, move by move, with only finite numbers', () => {
@@ -109,7 +159,7 @@ describe('The Tournament’s picture', () => {
     for (let animal = 0; animal < ANIMAL_IDS.length; animal++) {
       for (const pose of POSES) {
         for (const p of [0, 0.5, 1]) {
-          const look: Look = { animal, palette: animal % PALETTES, pattern: animal % PATTERNS, hat: animal % 10, gear: [animal % 8, (animal + 1) % 8, (animal + 2) % 8, animal % 8, animal % 8, animal % 8] };
+          const look: Look = { animal, palette: animal % PALETTES, pattern: animal % PATTERNS, hat: animal % 14, gear: [animal % 8, (animal + 1) % 8, (animal + 2) % 8, animal % 8, animal % 8, animal % 8] };
           const before = calls.length;
           drawContestant(ctx, look, setPose(rig, pose, p, 1234), 100, 200, 30, animal % 2 ? 1 : -1, pal, 1234, animal);
           expect(calls.length).toBeGreaterThan(before + 10);
@@ -120,6 +170,9 @@ describe('The Tournament’s picture', () => {
     expect(LEVELS.filter((l) => l.boss && l.rival.look.friend).length).toBeGreaterThan(0);
     for (const g of GEAR) drawGear(ctx, g.slot, g.tier, 48, pal);
     lily(ctx, 10, 10, 20, pal);
+    // every hat of the shop has its own drawing
+    const hats = HATS.map((h) => { const from = calls.length; drawHat(ctx, h.kind, 52, pal); return JSON.stringify(calls.slice(from)); });
+    expect(new Set(hats).size).toBe(HATS.length);
     expect(bad(calls)).toEqual([]);
   });
 

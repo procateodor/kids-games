@@ -3,12 +3,12 @@ import { Check, Coins, Lock, Plus } from 'lucide-react';
 import { Button, SegmentedControl, SegmentedControlItem, StarIcon, TrophyIcon, cn } from '@poiana/ui';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
-import { GEAR, MAX_LEVEL, SLOT_IDS, TIERS, maxBalance, maxBreath, xpForLevel, type GearItem } from '../engine/data';
+import { GEAR, HATS, MAX_LEVEL, SLOT_IDS, TIERS, maxBalance, maxBreath, xpForLevel, type GearItem } from '../engine/data';
 import { LEVELS } from '../engine/levels';
 import { CHAMPIONS, LEAGUES, nickname, quoted } from '../engine/names';
-import { buyGear, cornerOf, fullStats, leagueOf, levelOfSave, ownStats, owns, placePoint, pointsLeft, readSave, redoPoints, redoPrice, starsOf, suggestPoints, wearGear, whyNotBuy, type Save } from '../engine/save';
+import { buyGear, buyHat, cornerOf, fullStats, leagueOf, levelOfSave, ownStats, owns, placePoint, pointsLeft, readSave, redoPoints, redoPrice, starsOf, suggestPoints, wearGear, wearHat, whyNotBuy, whyNotHat, type Save } from '../engine/save';
 import { STAT_IDS } from '../engine/types';
-import { drawGear, drawPortrait } from '../render/art';
+import { drawGear, drawHat, drawPortrait } from '../render/art';
 import { Art } from '../ui/Art';
 import { Maker } from './Maker';
 import { CAMP_STRINGS, type CampStrings } from './strings';
@@ -16,6 +16,12 @@ import { CAMP_STRINGS, type CampStrings } from './strings';
 const GAME_ID = 'turnirul';
 type Tab = 'champion' | 'gear' | 'shop' | 'trophies';
 const ROW = 'flex items-center gap-3 rounded-2xl border-2 border-border bg-card p-3';
+/** The shop's seventh shelf, after the six slots of gear. */
+const HAT_SLOT = SLOT_IDS.length;
+/** What a hat is shown on: a little sky, so the white ones are seen. */
+const HAT_TILE = 'bg-[color-mix(in_oklab,var(--color-blue-400)_38%,var(--color-card))]';
+/** A thing on a shelf: on the narrowest phones its price goes under its name. */
+const SHELF = 'py-2 max-[379px]:flex-wrap max-[379px]:justify-end';
 const H = 'text-caption font-extrabold tracking-wide text-muted-foreground uppercase';
 
 /** What a thing gives, in words: its two stats. */
@@ -119,19 +125,79 @@ function Gear({ t, save, set, say }: { t: CampStrings; save: Save; set(next: Sav
           </li>
         );
       })}
+      {save.hats.includes('1') && (
+        <li className={cn(ROW, 'flex-wrap')} data-slot="hat">
+          <Art size={48} className={cn('rounded-xl', HAT_TILE, !save.hat && 'opacity-40 grayscale')} draw={(ctx, size, pal) => drawHat(ctx, HATS[Math.max(0, save.hat - 1)]!.kind, size, pal)} />
+          <div className="min-w-0 flex-1 basis-40">
+            <h3 className={H}>{t.hats.slot}</h3>
+            <p className="text-small font-black text-heading">{t.worn}: {save.hat ? t.hats.name[save.hat - 1] : t.bare}</p>
+            <p className="text-caption font-bold text-muted-foreground">{t.hats.about}</p>
+          </div>
+          <div className="flex basis-full flex-wrap gap-1.5">
+            {HATS.filter((h) => save.hats[h.id - 1] === '1').map((h) => {
+              const on = h.id === save.hat;
+              const name = t.hats.name[h.id - 1]!;
+              return (
+                <button key={h.id} type="button" aria-pressed={on} aria-label={on ? t.takeOff(name) : t.wear(name)}
+                  className="grid size-12 place-items-center rounded-xl border-2 border-border bg-card aria-pressed:border-blue-400 aria-pressed:bg-info-soft"
+                  onClick={() => { set(wearHat(save, on ? 0 : h.id)); say(`${t.hats.slot}: ${on ? t.bare : name}`); }}>
+                  <Art size={36} className={cn('rounded-lg', HAT_TILE)} draw={(ctx, size, pal) => drawHat(ctx, h.kind, size, pal)} />
+                </button>
+              );
+            })}
+          </div>
+        </li>
+      )}
     </ul>
   );
 }
 
+/** The shelf of hats: the straw hat, then each champion's own; the ones of champions still to be beaten stand in shadow. */
+function HatShelf({ t, locale, save, set, say }: { t: CampStrings; locale: Locale; save: Save; set(next: Save): void; say(text: string): void }) {
+  // two more than are open, so there is always the next one to see
+  const shelf = HATS.filter((h) => h.league <= Math.floor(save.cleared / 8) + 2);
+  return (
+    <>
+      <p className="text-small font-bold text-muted-foreground" data-hats>{t.hats.about}</p>
+      <ul className="grid gap-1.5">
+        {shelf.map((h) => {
+          const why = whyNotHat(save, h);
+          const name = t.hats.name[h.id - 1]!;
+          return (
+            <li key={h.id} className={cn(ROW, SHELF, why === 'owned' && 'bg-success-soft', why === 'champion' && 'bg-muted')} data-hat={h.id}>
+              <Art size={52} className={cn('rounded-xl', HAT_TILE, why === 'champion' && 'opacity-60')} draw={(ctx, size, pal) => drawHat(ctx, h.kind, size, pal)} />
+              <div className="min-w-0 flex-1 max-[379px]:basis-32">
+                <h3 className="text-small font-black text-heading">{name}</h3>
+                {why && (
+                  <p className={cn('mt-0.5 inline-flex items-center gap-1 text-caption font-extrabold [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[3]', why === 'owned' ? 'text-success-text' : 'text-muted-foreground')}>
+                    {why === 'owned' ? <Check aria-hidden /> : <Lock aria-hidden />}
+                    {why === 'owned' ? t.why.owned : why === 'champion' ? t.hats.champion(CHAMPIONS[h.league - 1]!.name[locale]) : t.why.coins(h.price - save.coins)}
+                  </p>
+                )}
+              </div>
+              {why !== 'owned' && (
+                <Button type="button" variant={why ? 'neutral' : 'primary'} size="sm" disabled={!!why} aria-label={t.buy(name, h.price)} leading={<Coins aria-hidden />}
+                  onClick={() => { const next = buyHat(save, h.id); if (next) { set(next); say(t.bought(name)); } }}>
+                  <span className="tabular-nums">{t.price(h.price)}</span>
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
 /** The shop: every thing on the shelf so far with what it gives and its price, and the next shelf to come, shut. */
-function Shop({ t, save, set, say }: { t: CampStrings; save: Save; set(next: Save): void; say(text: string): void }) {
+function Shop({ t, locale, save, set, say }: { t: CampStrings; locale: Locale; save: Save; set(next: Save): void; say(text: string): void }) {
   const league = leagueOf(save);
   const [slot, setSlot] = useState(0);
   const shelf = GEAR.filter((g) => g.slot === slot && g.league <= league + 2);
   return (
     <div className="grid gap-2">
       <p className="text-small font-bold text-muted-foreground">{t.shopAbout}</p>
-      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6" role="group" aria-label={t.tabs.shop}>
+      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-7" role="group" aria-label={t.tabs.shop}>
         {SLOT_IDS.map((id, i) => (
           <button key={id} type="button" aria-pressed={slot === i} onClick={() => setSlot(i)}
             className="grid min-h-12 place-items-center rounded-xl border-2 border-border bg-card px-1 py-1 text-caption leading-tight font-extrabold text-foreground aria-pressed:border-blue-400 aria-pressed:bg-info-soft">
@@ -139,16 +205,21 @@ function Shop({ t, save, set, say }: { t: CampStrings; save: Save; set(next: Sav
             <span className="max-w-full truncate">{t.slot[id]}</span>
           </button>
         ))}
+        <button type="button" aria-pressed={slot === HAT_SLOT} onClick={() => setSlot(HAT_SLOT)}
+          className="col-span-full sm:col-span-1 grid min-h-12 place-items-center rounded-xl border-2 border-border bg-card px-1 py-1 text-caption leading-tight font-extrabold text-foreground aria-pressed:border-blue-400 aria-pressed:bg-info-soft">
+          <Art size={28} draw={(ctx, size, pal) => drawHat(ctx, HATS[0]!.kind, size, pal)} />
+          <span className="max-w-full truncate">{t.hats.slot}</span>
+        </button>
       </div>
-      <ul className="grid gap-1.5">
+      {slot === HAT_SLOT ? <HatShelf t={t} locale={locale} save={save} set={set} say={say} /> : <ul className="grid gap-1.5">
         {shelf.map((g) => {
           const why = whyNotBuy(save, g);
           const name = t.item(SLOT_IDS[g.slot]!, g.tier);
           const shut = why === 'league';
           return (
-            <li key={g.id} className={cn(ROW, 'py-2', why === 'owned' && 'bg-success-soft', shut && 'bg-muted')} data-item={g.id}>
+            <li key={g.id} className={cn(ROW, SHELF, why === 'owned' && 'bg-success-soft', shut && 'bg-muted')} data-item={g.id}>
               <Art size={44} className={cn(shut && 'opacity-40 grayscale')} draw={(ctx, size, pal) => drawGear(ctx, g.slot, g.tier, size, pal)} />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 max-[379px]:basis-32">
                 <h3 className="text-small font-black text-heading">{name}</h3>
                 <p className="text-caption font-bold text-muted-foreground">{gives(t, g)}</p>
                 {why && (
@@ -167,7 +238,7 @@ function Shop({ t, save, set, say }: { t: CampStrings; save: Save; set(next: Sav
             </li>
           );
         })}
-      </ul>
+      </ul>}
     </div>
   );
 }
@@ -195,7 +266,7 @@ function Trophies({ t, locale, save }: { t: CampStrings; locale: Locale; save: S
               <div className={cn('shrink-0', !met && 'opacity-30 grayscale')}>
                 <Art size={52} draw={(ctx, size, pal) => drawPortrait(ctx, boss.rival.look, size, pal, beaten ? 'cheer' : 'idle')} />
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 max-[379px]:basis-32">
                 <h3 className="text-small font-black text-heading">{t.trophies.league(i + 1)}: {league.title[locale]}</h3>
                 {met ? (
                   <p className="text-caption font-bold text-muted-foreground">{t.trophies.champion}: <b className="text-foreground">{champ.name[locale]}</b> · {t.trophies.move}: {champ.sig[locale]}</p>
@@ -254,7 +325,7 @@ export function Camp({ locale, purse = true, first = 'champion' }: { locale: Loc
       </div>
       {tab === 'champion' && <Champion t={t} locale={locale} save={save} set={set} say={setSaid} />}
       {tab === 'gear' && <Gear t={t} save={save} set={set} say={setSaid} />}
-      {tab === 'shop' && <Shop t={t} save={save} set={set} say={setSaid} />}
+      {tab === 'shop' && <Shop t={t} locale={locale} save={save} set={set} say={setSaid} />}
       {tab === 'trophies' && <Trophies t={t} locale={locale} save={save} />}
       <p className="sr-only" aria-live="polite">{said}</p>
     </div>

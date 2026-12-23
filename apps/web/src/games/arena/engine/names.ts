@@ -58,21 +58,26 @@ export const LEAGUES: readonly LeagueNames[] = [
   { title: { ro: 'Marea Finală', en: 'The Grand Final' }, about: { ro: 'Toată poiana e aici: cei mai buni dintre cei mai buni.', en: 'The whole meadow is here: the best of the best.' } },
 ];
 
-export interface ChampionNames { name: Text; sig: Text; sigAbout: Text; hello: Text; bye: Text }
+export interface ChampionNames { name: Text; sig: Text; sigAbout: Text; hello: Text; bye: Text;
+  /** Said instead of `bye` when it sits on the log with its white flag, by those who otherwise speak of their dive. */
+  tired?: Text }
 /** The twelve champions, by league: their name, their signature move and what it does, a greeting and a gracious word when they lose. */
 export const CHAMPIONS: readonly ChampionNames[] = [
   { name: { ro: 'Măcăilă', en: 'Quackers' }, sig: { ro: 'Fâlfâitul', en: 'The Wing Flap' }, sigAbout: { ro: 'te ghiontește de la doi pași', en: 'a nudge from two spots away' },
-    hello: { ro: 'Mac! Iazul ăsta e al meu, dar îl împart cu plăcere.', en: 'Quack! This pond is mine, but I am glad to share it.' }, bye: { ro: 'Mac-mac! Ce baie bună. Felicitări!', en: 'Quack-quack! What a lovely dip. Well done!' } },
+    hello: { ro: 'Mac! Iazul ăsta e al meu, dar îl împart cu plăcere.', en: 'Quack! This pond is mine, but I am glad to share it.' }, bye: { ro: 'Mac-mac! Ce baie bună. Felicitări!', en: 'Quack-quack! What a lovely dip. Well done!' },
+    tired: { ro: 'Mac! Mi-au obosit aripile. Felicitări!', en: 'Quack! My wings are worn out. Well done!' } },
   { name: { ro: 'Făinuță', en: 'Flour' }, sig: { ro: 'Norul de Făină', en: 'The Flour Puff' }, sigAbout: { ro: 'un nor alb care te zăpăcește', en: 'a white puff that flusters you' },
     hello: { ro: 'Chiț! Să vezi ce nor de făină știu să fac.', en: 'Squeak! Wait till you see my flour puff.' }, bye: { ro: 'Hapciu! M-ai întrecut cinstit.', en: 'Achoo! You beat me fair and square.' } },
   { name: { ro: 'Oac', en: 'Oac' }, sig: { ro: 'Saltul cel Mare', en: 'The Great Leap' }, sigAbout: { ro: 'sare de la trei pași și împinge', en: 'a leap from three spots away, then a push' },
-    hello: { ro: 'Oac! Aici, între trestii, eu sar cel mai departe.', en: 'Ribbit! Here among the reeds, nobody leaps further than me.' }, bye: { ro: 'Oac-oac! Mi-a plăcut săritura în apă.', en: 'Ribbit! I enjoyed that dive.' } },
+    hello: { ro: 'Oac! Aici, între trestii, eu sar cel mai departe.', en: 'Ribbit! Here among the reeds, nobody leaps further than me.' }, bye: { ro: 'Oac-oac! Mi-a plăcut săritura în apă.', en: 'Ribbit! I enjoyed that dive.' },
+    tired: { ro: 'Oac! Mă așez un pic. Frumos ai jucat!', en: 'Ribbit! I will sit down for a bit. Well played!' } },
   { name: { ro: 'Ghimpilă', en: 'Prickles' }, sig: { ro: 'Ghemul', en: 'The Curl' }, sigAbout: { ro: 'se face ghem și își recapătă echilibrul', en: 'curls up and gets its balance back' },
     hello: { ro: 'Încet și sigur, așa joc eu.', en: 'Slow and steady, that is how I play.' }, bye: { ro: 'Ai avut răbdare mai multă decât mine. Bravo!', en: 'You were more patient than me. Bravo!' } },
   { name: { ro: 'Meșterul Rozică', en: 'Master Gnaw' }, sig: { ro: 'Plesnitura de Coadă', en: 'The Tail Slap' }, sigAbout: { ro: 'zguduie bușteanul și îți taie răsuflarea', en: 'shakes the log and takes your breath' },
     hello: { ro: 'Bușteanul ăsta l-am ros chiar eu. Ține bine!', en: 'I gnawed this log myself. It holds well!' }, bye: { ro: 'Strașnic meci! Îți cioplesc o medalie.', en: 'Grand match! I will carve you a medal.' } },
   { name: { ro: 'Martinel', en: 'Martinel' }, sig: { ro: 'Îmbrânceala Ursului', en: "The Bear's Shove" }, sigAbout: { ro: 'rar nimerește, dar te duce trei pași', en: 'seldom lands, but moves you three spots' },
-    hello: { ro: 'Mor-mor! Hai să vedem cine stă mai bine pe picioare.', en: 'Grr-hello! Let us see who stands firmest.' }, bye: { ro: 'Ce pleoșc! Am râs cu poftă.', en: 'What a splash! I had a good laugh.' } },
+    hello: { ro: 'Mor-mor! Hai să vedem cine stă mai bine pe picioare.', en: 'Grr-hello! Let us see who stands firmest.' }, bye: { ro: 'Ce pleoșc! Am râs cu poftă.', en: 'What a splash! I had a good laugh.' },
+    tired: { ro: 'Uf, gata! Mi s-a făcut somn. Bravo!', en: 'Phew, enough! Now I am sleepy. Bravo!' } },
   { name: { ro: 'Ronțăilă', en: 'Nibbles' }, sig: { ro: 'Dubla', en: 'The Double Tap' }, sigAbout: { ro: 'două atingeri una după alta', en: 'two taps, one after the other' },
     hello: { ro: 'Țup-țup! Sunt aici, ba nu, sunt dincolo!', en: 'Hop-hop! I am here, no, over there!' }, bye: { ro: 'M-ai prins! Primești o alună din partea mea.', en: 'You got me! Have a hazelnut on me.' } },
   { name: { ro: 'Sclipici', en: 'Glimmer' }, sig: { ro: 'Stropeala', en: 'The Splash' }, sigAbout: { ro: 'te stropește: îți ia din suflu și te zăpăcește', en: 'a splash that takes your breath and flusters you' },
@@ -93,7 +98,7 @@ export const LESSONS: readonly { title: Text; tip: Text }[] = [
   { title: { ro: 'Atingerea', en: 'The Quick Tap' }, tip: { ro: 'Atingerea e o gâdilătură: reușește aproape mereu, clatină puțin și îi ia rivalului din suflu.', en: 'The quick tap is a tickle: it nearly always lands, rocks the rival a little and takes some of its breath.' } },
   { title: { ro: 'Citește șansele', en: 'Read the Chances' }, tip: { ro: 'Fiecare buton arată șansa de reușită. 85% înseamnă că reușește cam de 85 de ori din 100.', en: 'Each button shows its chance to work. 85% means it works about 85 times in 100.' } },
   { title: { ro: 'Împinge sau dă brânci', en: 'Push or Shove' }, tip: { ro: '„Brânci” mută rivalul mai mult, dar reușește mai rar, cere mult suflu, iar dacă ratezi te clatini chiar tu. Alege cu cap.', en: 'The shove moves the rival further, but it lands less often, costs much breath, and a miss makes you stumble. Choose wisely.' } },
-  { title: { ro: 'Trage-ți sufletul', en: 'Catch Your Breath' }, tip: { ro: 'Mișcările costă suflu. Odihnește-te înainte să rămâi fără: cine se clatină și nu mai are suflu se așază la primul ghiont și ridică steagul alb.', en: 'Moves cost breath. Rest before you run out: whoever wobbles with no breath left sits down at the next nudge and waves the white flag.' } },
+  { title: { ro: 'Trage-ți sufletul', en: 'Catch Your Breath' }, tip: { ro: 'Mișcările costă suflu. Odihnește-te înainte să rămâi fără: cine își pierde tot suflul cât timp se clatină se așază și ridică steagul alb. Merge și cu rivalul: clatină-l, apoi ia-i suflul cu „Atingere”!', en: 'Moves cost breath. Rest before you run out: whoever loses the last of its breath while wobbling sits down and waves the white flag. It works on your rival too: make it wobble, then take its breath with Tap!' } },
   { title: { ro: 'Proptește-te', en: 'Brace Yourself' }, tip: { ro: 'Cu echilibrul peste două treimi stai ferm și ești mutat mai puțin; sub o treime te clatini și ești mutat mai mult. Proptește-te: îți revine echilibrul, iar următorul ghiont e înjumătățit.', en: 'With your balance over two thirds you stand firm and are moved less; under a third you wobble and are moved more. Brace: you get balance back and the next nudge is halved.' } },
   { title: { ro: 'Salută publicul', en: 'Cheer to the Crowd' }, tip: { ro: 'Un salut reușit îți crește următoarea șansă cu 20% și îl zăpăcește pe rival o tură.', en: 'A cheer that works lifts your next chance by 20% and flusters the rival for a turn.' } },
 ];

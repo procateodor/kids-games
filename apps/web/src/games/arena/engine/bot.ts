@@ -1,5 +1,5 @@
-import { LOG_SPOTS, PUMP, SLIP, braceGain, restGain } from './data';
-import { callFor, canUse, chanceOf, choose, gap, moveSpec, nudgeOf, spent, turnsLeft, wobbly } from './game';
+import { MOVES, PUMP, SLIP, braceGain, restGain } from './data';
+import { callFor, canUse, chanceOf, choose, endsBy, gap, moveSpec, nudgeOf, turnsLeft, weary, wobbly } from './game';
 import { STR, type GameState, type MoveId } from './types';
 
 /**
@@ -23,20 +23,21 @@ export function moveWorth(s: GameState, move: MoveId): number {
     case 'nudge': {
       const p = chanceOf(s, 0, move) / 100;
       const n = nudgeOf(s, 0, move);
-      if (spent(you) || you.pos + n.shift >= LOG_SPOTS) return 1000 * p;
+      if (endsBy(s, 0, move)) return 1000 * p;
       const left = me.breath - m.cost;
       let v = p * (n.shift * 30 + (n.force / you.maxBalance) * 60 + (Math.min(n.oof, you.breath) / you.maxBreath) * 20 + (you.breath <= n.oof ? 18 : 0));
       v -= (m.cost / me.maxBreath) * 26;
       // a big miss is a stumble: dearer the nearer the balance is to a third
       if (m.risky) v -= (1 - p) * (s.steady && me.balance - me.maxBalance * SLIP - hit < third ? 60 : 8);
-      // the last breath spent while wobbling: a nudge then ends the match
-      if (left <= 0) v -= me.balance - hit * 2 < third ? 140 : 22;
+      // the last breath but a little spent while wobbling: a nudge then ends the match
+      if (left <= MOVES.tap.oof! && me.balance - hit * 2 < third) v -= 140;
+      else if (left <= 0) v -= 22;
       else if (left <= 2) v -= 8;
       return v;
     }
     case 'rest': {
       const gain = Math.min(me.maxBreath - me.breath, restGain(me.stats));
-      return (gain / me.maxBreath) * 50 + (me.breath <= 0 ? (wobbly(me) ? 500 : 60) : me.breath <= 2 ? 30 : 0) - (d === 1 && br > 0.4 ? 10 : 0);
+      return (gain / me.maxBreath) * 50 + (weary(me) ? 500 : me.breath <= 0 ? 60 : me.breath <= 2 ? 30 : 0) - (d === 1 && br > 0.4 ? 10 : 0);
     }
     case 'brace': {
       const gain = Math.min(me.maxBalance - me.balance, braceGain(me.stats));
