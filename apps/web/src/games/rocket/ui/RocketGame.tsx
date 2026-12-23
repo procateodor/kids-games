@@ -11,6 +11,7 @@ import {
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
+import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botFly } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -91,8 +92,8 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const lastHud = useRef(0);
   const lastLabel = useRef(0);
   const lastHum = useRef(0);
-  // everything that is held down now: keys by name, fingers on the sky by pointer, the on-screen keys by side
-  const held = useRef({ keys: new Map<string, Fire>(), fingers: new Map<number, Fire>(), left: false, right: false });
+  // everything that is held down now: keys by name, fingers on the sky by pointer, the on-screen keys by side, the gamepad
+  const held = useRef({ keys: new Map<string, Fire>(), fingers: new Map<number, Fire>(), left: false, right: false, pad: null as Fire | null });
 
   const goalLabel = level ? t.goalShort(level.goal) : '';
 
@@ -140,7 +141,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const h = held.current;
     let left = h.left;
     let right = h.right;
-    for (const f of [...h.keys.values(), ...h.fingers.values()]) {
+    for (const f of [...h.keys.values(), ...h.fingers.values(), ...(h.pad ? [h.pad] : [])]) {
       if (f !== 'right') left = true;
       if (f !== 'left') right = true;
     }
@@ -153,7 +154,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
   };
   const letGo = () => {
     const h = held.current;
-    h.keys.clear(); h.fingers.clear(); h.left = false; h.right = false;
+    h.keys.clear(); h.fingers.clear(); h.left = false; h.right = false; h.pad = null;
     pressed();
   };
 
@@ -334,6 +335,19 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     window.addEventListener('keyup', onUp);
     return () => { window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp); };
   }, [sound]);
+
+  // a gamepad: the stick or the cross fires as the arrows do (a side one thruster, up both) and A fires both, for as
+  // long as they are held
+  usePad({
+    phase: () => phaseRef.current, pause, resume,
+    hold: (pad) => {
+      const fire = !pad ? null : pad.a || pad.y < -0.5 ? 'both' : pad.x < -0.5 ? 'left' : pad.x > 0.5 ? 'right' : null;
+      if (held.current.pad === fire) return;
+      if (fire) sound.unlock();
+      held.current.pad = fire;
+      pressed();
+    },
+  });
 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());
