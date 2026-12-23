@@ -12,8 +12,9 @@ import { drawItem } from '../camp/itemArt';
 import { EASY_POSE, HERO_AT_EASE, drawHero, drawMudling, drawPick, drawSkill, drawSprite } from './art';
 import { drawBoss } from './bossArt';
 import { readPalette } from './palette';
+import { buildRoom } from '../engine/rooms';
 import { gateOf } from '../engine/world';
-import { CORNER, FIT_UNIT, HERO_MIN, HERO_UNIT, MIN_UNIT, SplashRenderer } from './renderer';
+import { CORNER, FIT_UNIT, HERO_MIN, HERO_TILES, MIN_UNIT, SplashRenderer } from './renderer';
 
 /** A 2D context that does nothing but note its calls (jsdom has no 2D canvas). */
 function fakeContext() {
@@ -36,14 +37,15 @@ const make = () => { const f = fakeCanvas(); return { r: new SplashRenderer(f.ca
 const sound = (calls: Array<[string, number[]]>): boolean => calls.every(([, a]) => a.every((v) => typeof v !== 'number' || !Number.isNaN(v)));
 
 describe('Splash Trail’s picture', () => {
-  it('keeps the hero at least 44 pixels tall at every shape, and maps a pointer to the room', () => {
+  it('keeps the hero 44 pixels tall wherever its tiles allow it, and never over 1.4 of them; maps a pointer to the room', () => {
     for (const [w, h] of [[390, 560], [1280, 620], [844, 300], [667, 290], [568, 240], [320, 420]] as const) {
       const { r } = make();
       r.resize(w, h, 2, BLEED);
       const s = createGame(configFromLevel(LEVELS[0]!));
       r.draw(s, 1, 16);
-      expect(r.unit).toBeGreaterThanOrEqual(MIN_UNIT);
-      expect(r.unit * HERO_UNIT * 2).toBeGreaterThanOrEqual(44);
+      expect(r.unit).toBeGreaterThanOrEqual(FIT_UNIT);
+      expect(r.heroPx).toBeGreaterThanOrEqual(Math.min(HERO_MIN, r.unit * HERO_TILES) - 0.01);
+      expect(r.heroPx / r.unit).toBeLessThanOrEqual(HERO_TILES + 0.01);
       expect(r.worldX(w / 2 + r.unit) - r.worldX(w / 2)).toBeCloseTo(1);
       expect(r.worldY(h / 2 + r.unit) - r.worldY(h / 2)).toBeCloseTo(1);
     }
@@ -138,10 +140,10 @@ describe('Splash Trail’s picture', () => {
     expect(sound(calls)).toBe(true);
   }, 120_000);
 
-  it('a room on its side is shown whole where its tiles can be 32 pixels, and is followed where they cannot', () => {
+  it('a room on its side is shown whole where its tiles can be 25 pixels, and is followed where they cannot', () => {
     const side = () => createGame(configFromLevel(LEVELS[0]!, BASE_LOADOUT, undefined, true));
     // the board's box (under the bar) of a phone on its side, of a small one, of a desk, and of a phone turned upright in the middle of a trail
-    for (const [w, h, whole, unit] of [[844, 330, true, 32], [667, 315, false, MIN_UNIT], [568, 260, false, MIN_UNIT], [1280, 680, true, 63], [1024, 648, true, 60], [390, 674, false, MIN_UNIT]] as const) {
+    for (const [w, h, whole, unit] of [[844, 330, true, 32], [667, 315, true, 31], [568, 260, true, 25], [1280, 680, true, 63], [1024, 648, true, 60], [390, 674, true, 31], [300, 500, false, MIN_UNIT]] as const) {
       const { r, calls } = make();
       r.resize(w, h, 2, { top: 60, right: 0, bottom: 0, left: 0 });
       const s = side();
@@ -149,7 +151,7 @@ describe('Splash Trail’s picture', () => {
       expect(r.whole, `${w}x${h}`).toBe(whole);
       expect(Math.round(r.unit), `${w}x${h}`).toBe(unit);
       expect(r.unit).toBeGreaterThanOrEqual(FIT_UNIT);
-      expect(r.heroPx).toBeGreaterThanOrEqual(HERO_MIN);
+      expect(r.heroPx).toBeGreaterThanOrEqual(35);
       expect([r.boxW, r.boxH]).toEqual([w, h]);
       // the hero is on screen at the way in, and so is the gate once the hero stands by it
       const seen = (x: number, y: number) => r.worldX(0) < x - 0.4 && r.worldX(w) > x + 0.2 && r.worldY(-60) < y - 0.5 && r.worldY(h) > y + 0.5;
@@ -170,14 +172,55 @@ describe('Splash Trail’s picture', () => {
     }
   });
 
+  it('every room of a phone the right way round for it is shown whole, a big Mudling’s too, with the hero never under 35 pixels', () => {
+    // the board's box under the bar: phones held sideways (their rooms long and low), then upright
+    for (const [w, h, shape, hero] of [[844, 330, 'low', 44], [667, 315, 'low', 44], [568, 260, 'low', 36], [390, 674, false, 43], [320, 440, false, 35]] as const) {
+      for (const id of ['u1-1', 'u1-8', 'u10-8']) {
+        const { r } = make();
+        r.resize(w, h, 2, { top: 60, right: 0, bottom: 0, left: 0 });
+        r.setCorner(shape === 'low');
+        const s = createGame(configFromLevel(levelById(id)!, BASE_LOADOUT, undefined, shape));
+        for (const last of [false, true]) {
+          if (last) { s.muds.length = 0; s.room = buildRoom(s.cfg, s.rooms - 1).room; }
+          for (let i = 0; i < 3; i++) r.draw(s, 1, 16 + i * 16);
+          const at = `${w}x${h} ${id} ${last ? 'last' : 'first'}`;
+          expect(r.whole, at).toBe(true);
+          expect(Math.round(r.heroPx), at).toBeGreaterThanOrEqual(hero);
+          expect(r.worldX(0), at).toBeLessThanOrEqual(0);
+          expect(r.worldX(w), at).toBeGreaterThanOrEqual(s.room.w);
+          expect(r.worldY(0), at).toBeLessThanOrEqual(0.01);
+          expect(r.worldY(h), at).toBeGreaterThanOrEqual(s.room.h - 0.01);
+          // sideways the pills' strip at the left is free
+          if (shape === 'low') expect(r.cornerPx, at).toBeGreaterThanOrEqual(56);
+        }
+      }
+    }
+  });
+
+  it('where it follows the hero, what is about to come from past the edge has a mark there', () => {
+    const { r, calls } = make();
+    r.resize(300, 300, 2, { top: 60, right: 0, bottom: 0, left: 0 });
+    const s = createGame(configFromLevel(levelById('u1-8')!, BASE_LOADOUT, undefined, 'low'));
+    r.draw(s, 1, 16);
+    expect(r.whole).toBe(false);
+    const turns = () => { calls.length = 0; r.draw(s, 1, 32); return calls.filter(([k]) => k === 'rotate').length; };
+    s.muds.length = 0;
+    const none = turns();
+    s.shots.push({ x: 15, y: 4, px: 15, py: 4, vx: -3, vy: 0, r: 0.2, life: 100, bounce: 0 });
+    expect(turns()).toBe(none + 1);
+    // on screen it needs none
+    s.shots[0]!.x = s.shots[0]!.px = 2;
+    expect(turns()).toBe(none);
+  });
+
   it('before it is measured it has no box; on a phone on its side it leaves the lower left corner to the screen’s pills', () => {
     const { r } = make();
     expect([r.boxW, r.boxH]).toEqual([0, 0]);
     const s = createGame(configFromLevel(LEVELS[0]!, BASE_LOADOUT, undefined, true));
     r.resize(667, 315, 2, { top: 60, right: 0, bottom: 0, left: 0 });
     r.draw(s, 1, 16);
-    // in the middle: 95 pixels either side of the fence
-    expect(Math.round(r.cornerPx)).toBe(95);
+    // in the middle: as much either side of the fence
+    expect(Math.round(r.cornerPx)).toBe(141);
     r.setCorner(true);
     for (let i = 0; i < 200; i++) r.draw(s, 1, 32 + i * 16);
     // moved right: the strip at the left is as wide as a pill with its words, and the room is still all on screen

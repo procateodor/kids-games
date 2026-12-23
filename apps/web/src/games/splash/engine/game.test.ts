@@ -34,8 +34,8 @@ describe('splash engine: walking and spraying', () => {
     expect(s.hero.x).toBeCloseTo(entryOf(s.room).x);
     expect(s.hero.shine).toBe(BASE_LOADOUT.shine);
     expect(s.muds.length).toBe(1);
-    expect(s.rooms).toBe(2);
-    expect(goalProgress(s)).toEqual({ value: 0, max: 2 });
+    expect(s.rooms).toBe(6);
+    expect(goalProgress(s)).toEqual({ value: 0, max: 6 });
   });
 
   it('sprays by itself while it stands, and not while it walks', () => {
@@ -462,4 +462,82 @@ describe('splash engine: rooms on their side, for a wide screen', () => {
     expect(s.roomsDone).toBe(10);
     expect(s.room.wide).toBe(true);
   }, 120_000);
+});
+
+describe('splash engine: long, low rooms, for a phone held sideways', () => {
+  it('every one is 16 by 8 (18 by 8 at the end), the same from the middle line up and down, with a way to the gate and to everyone', () => {
+    for (const def of LEVELS) {
+      const cfg = configFromLevel(def, BASE_LOADOUT, undefined, 'low');
+      expect([cfg.wide, cfg.low]).toEqual([true, true]);
+      for (let i = 0; i < cfg.rooms!.length; i++) {
+        const { room, spawns, pick, hpK } = buildRoom(cfg, i);
+        const last = i === cfg.rooms!.length - 1 && (cfg.rooms![i]!.boss >= 0 || cfg.rooms!.length > 3);
+        expect([room.w, room.h, room.wide], `${def.id} ${i}`).toEqual([last ? 18 : 16, 8, true]);
+        for (let r = 0; r < 4; r++) for (let c = 0; c < room.w; c++) expect(room.cells[r * room.w + c]).toBe(room.cells[(7 - r) * room.w + c]);
+        const g = gateOf(room);
+        const e = entryOf(room);
+        // the tiles feet reach from the way in
+        const seen = new Set<number>();
+        const queue = [[Math.floor(e.x), Math.floor(e.y)]];
+        while (queue.length) {
+          const [c, r] = queue.pop() as [number, number];
+          if (c < 0 || r < 0 || c >= room.w || r >= room.h || seen.has(r * room.w + c) || !walkable(room, c + 0.5, r + 0.5)) continue;
+          seen.add(r * room.w + c);
+          queue.push([c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]);
+        }
+        const there = (x: number, y: number) => seen.has(Math.floor(y) * room.w + Math.floor(x));
+        expect(there(g.x, g.y)).toBe(true);
+        // as many as wait in the upright room, none of them near the way in
+        const up = buildRoom(configFromLevel(def), i);
+        expect(spawns.map((sp) => sp.kind).sort()).toEqual(up.spawns.map((sp) => sp.kind).sort());
+        for (const sp of spawns) { expect(there(sp.x, sp.y), `${def.id} ${i} ${sp.kind}`).toBe(true); expect(Math.hypot(sp.x - e.x, sp.y - e.y)).toBeGreaterThan(3); }
+        if (pick) expect(there(pick.x, pick.y)).toBe(true);
+        expect(hpK).toBe(up.hpK);
+      }
+    }
+  });
+
+  it('may be taken or left behind the start panel, never after the first step', () => {
+    const s = start('u2-3');
+    equip(s, BASE_LOADOUT, 'low');
+    expect([s.room.w, s.room.h, s.cfg.low]).toEqual([16, 8, true]);
+    equip(s, { ...BASE_LOADOUT, shine: 6 });
+    expect([s.room.w, s.hero.shine]).toEqual([16, 6]);
+    equip(s, BASE_LOADOUT, true);
+    expect([s.room.w, s.room.h, s.cfg.low]).toEqual([12, 10, false]);
+    equip(s, BASE_LOADOUT, 'low');
+    tick(s);
+    equip(s, BASE_LOADOUT, true);
+    expect(s.room.w).toBe(16);
+  });
+});
+
+describe('splash engine: a trail lost begins gentler the next time', () => {
+  it('a bubble, more shine, more water and slower Mudlings, two steps at most; nothing of it at the first try', () => {
+    const def = levelById('u2-4')!;
+    const at = (help: number) => createGame(configFromLevel(def, BASE_LOADOUT, undefined, false, help));
+    const [a, b, c, d] = [at(0), at(1), at(2), at(9)];
+    expect([a.ease, a.hero.bubble, a.hero.shine]).toEqual([0, 0, BASE_LOADOUT.shine]);
+    expect([b.ease, b.hero.bubble, b.hero.shine, b.hero.maxShine]).toEqual([1, 1, BASE_LOADOUT.shine + 1, BASE_LOADOUT.shine + 1]);
+    expect([c.ease, c.hero.bubble, c.hero.shine]).toEqual([2, 1, BASE_LOADOUT.shine + 2]);
+    expect(b.stats.wash).toBeGreaterThan(a.stats.wash);
+    expect(c.stats.wash).toBeGreaterThan(b.stats.wash);
+    expect([d.ease, d.hero.shine]).toEqual([c.ease, c.hero.shine]);
+    // it stays through the start panel's changes
+    equip(b, { ...BASE_LOADOUT, shine: 5 });
+    expect([b.hero.shine, b.hero.bubble, b.ease]).toEqual([6, 1, 1]);
+  });
+
+  it('the touch is as wide as the hero looks: a ball that crosses the body splats, one a little past it does not', () => {
+    const pass = (off: number): number => {
+      const s = start('u1-1');
+      s.muds[0]!.state = 'rest'; s.muds[0]!.t = 99999; s.muds[0]!.x = 1; s.muds[0]!.y = 1; s.muds[0]!.hp = 9999;
+      s.shots.push({ x: s.hero.x - 3, y: s.hero.y + off, px: 0, py: 0, vx: 4, vy: 0, r: 0.2, life: 200, bounce: 0 });
+      run(s, 100);
+      return s.splats;
+    };
+    expect(pass(0)).toBe(1);
+    expect(pass(-0.5)).toBe(1);
+    expect(pass(-0.6)).toBe(0);
+  });
 });

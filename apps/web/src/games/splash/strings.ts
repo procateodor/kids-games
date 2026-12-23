@@ -30,7 +30,8 @@ export interface SplashStrings extends ShellStrings {
     boss: (name: string) => string; phase: (name: string) => string; bossGone: (name: string) => string; splat: (left: number) => string; saved: string;
     eased: string; courier: string; second: string; heal: (left: number) => string; pick: Record<Exclude<PickKind, 'coin'>, string>;
   };
-  lost: { title: string; hint: string };
+  /** A lost trail: `help` says how the next try begins gentler (the path only). */
+  lost: { title: string; hint: string; help: string };
   intro: { hero: string; wears: string; met: string; camp: string; campAbout: string; drops: (n: number) => string };
   gave: (drops: number) => string;
   gift: (name: string) => string;
@@ -83,7 +84,7 @@ export const STRINGS: Record<Locale, SplashStrings> = {
       heal: (left) => `Ai primit înapoi o strălucire. Ai ${left}.`,
       pick: { heart: 'O inimă: o strălucire înapoi.', tank: 'Rezervor mare: pentru o vreme speli dublu.', bubble: 'Un balon de săpun: oprește o pată de noroi.' },
     },
-    lost: { title: 'La baie!', hint: 'Privește cercurile și liniile roșii de pe jos: arată dinainte unde ajunge noroiul. Mergi ca să te ferești, stai ca să stropești.' },
+    lost: { title: 'La baie!', hint: 'Cercurile și liniile roșii arată unde ajunge noroiul: ieși din ele, apoi stai ca să stropești.', help: 'Data viitoare pornești cu un balon de săpun și mai multă apă, iar Noroieții merg mai încet.' },
     intro: { hero: 'Eroul', wears: 'Poartă', met: 'Noroieții de aici', camp: 'Tabăra', campAbout: 'Eroi, echipament, talente și prăvălia', drops: (n) => roCount(n, 'strop', 'stropi') },
     gave: (n) => `Ai adus în tabără ${roCount(n, 'strop', 'stropi')}.`,
     gift: (name) => `Ai primit: ${name}.`,
@@ -132,7 +133,7 @@ export const STRINGS: Record<Locale, SplashStrings> = {
       heal: (left) => `You got one shine back. You have ${left}.`,
       pick: { heart: 'A heart: one shine back.', tank: 'Big tank: for a while you wash double.', bubble: 'A soap bubble: it takes one splat of mud.' },
     },
-    lost: { title: 'Bath time!', hint: 'Watch the red rings and lines on the ground: they show beforehand where the mud will land. Walk to dodge, stand to spray.' },
+    lost: { title: 'Bath time!', hint: 'Red rings and lines show where the mud will land: step out of them, then stand to spray.', help: 'Next time you start with a soap bubble and more water, and the Mudlings go slower.' },
     intro: { hero: 'Hero', wears: 'Wears', met: 'The Mudlings here', camp: 'Camp', campAbout: 'Heroes, gear, talents and the shop', drops: (n) => enCount(n, 'drop', 'drops') },
     gave: (n) => `You brought ${enCount(n, 'drop', 'drops')} to the camp.`,
     gift: (name) => `You got: ${name}.`,

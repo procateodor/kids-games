@@ -1,6 +1,7 @@
 import { rand } from '../../kit/rng';
 import { SKILLS, SKILL_IDS, TIER_WEIGHT } from './data';
 import { HERO_R, SHIELD_ARC, defOf, shielded, spawnMud, stepHazards, stepMuds, targetable } from './mud';
+import type { Shape } from './config';
 import { buildRoom, roomDice } from './rooms';
 import { aheadOf, blocked, cellAt, entryOf, inBush, inGate, moveBody, sight, turn } from './world';
 import { WALL, type GameConfig, type GameEvent, type GameState, type KindDef, type Mud, type SkillId, type Stats } from './types';
@@ -30,7 +31,7 @@ export function recalc(s: GameState): void {
   const k = s.skills;
   const bubbler = L.sprayer === 'bubbler';
   const st: Stats = {
-    wash: L.wash * (1 + 0.25 * k.big),
+    wash: L.wash * (1 + 0.25 * k.big) * (1 + 0.2 * s.cfg.help),
     rate: L.rate * Math.pow(0.85, k.pump),
     speed: L.speed * (1 + 0.1 * k.step),
     range: L.range * (1 + 0.25 * k.reach),
@@ -98,27 +99,41 @@ export function createGame(cfg: GameConfig): GameState {
     xp: 0, xpNeed: 1, level: 0, choice: null, due: 0, offers: 0, ease: 0, courier: false, secondLeft: L.second,
     score: 0, washed: 0, splats: 0, coins: 0, roomsDone: 0, bossId: 0,
   };
-  recalc(s);
+  dress(s);
   enterRoom(s, 0, []);
   return s;
 }
 
 /**
+ * The hero as its gear and talents have it at the trail's start. A trail that has just been lost begins gentler: the
+ * Mudlings already take their time, a soap bubble is held, and each time it was lost gives one shine more and a fifth
+ * more water.
+ */
+function dress(s: GameState): void {
+  const L = s.cfg.loadout;
+  const h = s.hero;
+  const help = s.cfg.help;
+  h.maxShine = h.shine = Math.min(MAX_SHINE, L.shine + help);
+  h.bubble = (L.bubble ? 1 : 0) + (help ? 1 : 0);
+  h.tank = L.tank;
+  s.ease = help;
+  s.secondLeft = L.second;
+  recalc(s);
+}
+
+/**
  * The gear and talents changed while the run waits behind the start panel: it takes them as they are now. So with the
- * rooms' shape (`wide`, for a screen that was turned meanwhile): the first room is laid again. Once the trail has
+ * rooms' shape (`shape`, for a screen that was turned meanwhile): the first room is laid again. Once the trail has
  * begun, nothing changes.
  */
-export function equip(s: GameState, loadout: GameConfig['loadout'], wide: boolean = s.cfg.wide): void {
+export function equip(s: GameState, loadout: GameConfig['loadout'], shape: Shape = s.cfg.low ? 'low' : s.cfg.wide): void {
   if (s.step > 0) return;
-  const turned = wide !== s.cfg.wide;
-  s.cfg = { ...s.cfg, loadout, wide };
+  const wide = !!shape;
+  const low = shape === 'low';
+  const turned = wide !== s.cfg.wide || low !== s.cfg.low;
+  s.cfg = { ...s.cfg, loadout, wide, low };
   if (turned) { s.rng = s.cfg.seed | 0; s.nextId = 1; enterRoom(s, 0, []); }
-  const h = s.hero;
-  h.shine = h.maxShine = loadout.shine;
-  h.bubble = loadout.bubble ? 1 : 0;
-  h.tank = loadout.tank;
-  s.secondLeft = loadout.second;
-  recalc(s);
+  dress(s);
 }
 
 /* ---------------- input: plain values the screen writes before a step ---------------- */

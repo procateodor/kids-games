@@ -60,11 +60,14 @@ export interface Save {
   cleared: number;
   /** The best stars of each trail, a digit each, in the path's order. */
   stars: string;
+  /** The trail lost last, and how many times running (0, 0: none): it begins gentler until it is finished. */
+  lostAt: number;
+  lost: number;
 }
 
 export const STAGES = 80;
 export const EMPTY_SAVE: Save = {
-  v: 1, coins: 0, hero: 'oac', gear: { ...FIRST_ITEM }, tiers: { sprayer: 0, hat: 0, boots: 0, pack: 0 }, owned: [], talents: [], cleared: 0, stars: '',
+  v: 1, coins: 0, hero: 'oac', gear: { ...FIRST_ITEM }, tiers: { sprayer: 0, hat: 0, boots: 0, pack: 0 }, owned: [], talents: [], cleared: 0, stars: '', lostAt: 0, lost: 0,
 };
 
 const whole = (n: unknown, lo: number, hi: number): number => (typeof n === 'number' && Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.floor(n))) : lo);
@@ -89,6 +92,7 @@ export function readSave(raw: unknown): Save {
     gear: { ...FIRST_ITEM }, tiers: { sprayer: 0, hat: 0, boots: 0, pack: 0 }, owned, talents,
     cleared: whole(r.cleared, 0, STAGES),
     stars: typeof r.stars === 'string' ? r.stars.slice(0, STAGES).replace(/[^0-3]/g, '0') : '',
+    lostAt: whole(r.lostAt, 0, STAGES), lost: whole(r.lost, 0, MAX_HELP),
   };
   for (const slot of SLOTS) {
     save.tiers[slot] = whole(t[slot], 0, MAX_TIER);
@@ -135,6 +139,11 @@ export const starsOf = (save: Save, stage: number): number => Number(save.stars[
 
 /** A finished run as the rewards see it: which trail (0: the long trail), whether it was won, its stars and the drops gathered. */
 export interface StageResult { stage: number; won: boolean; stars: number; coins: number }
+/** A trail lost this many times running gets all the help there is. */
+export const MAX_HELP = 2;
+/** How much gentler a trail begins: as many steps as it has been lost running, up to `MAX_HELP`. */
+export const helpFor = (save: Save, stage: number): number => (stage > 0 && save.lostAt === stage ? save.lost : 0);
+
 /** What a run gave: the drops gathered, the first finish's gift, the gift for each new star, and what came with it. */
 export interface Rewards { gathered: number; first: number; stars: number; total: number; items: ItemId[]; heroes: HeroId[] }
 
@@ -167,8 +176,8 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
     if (got > had) stars = (got - had) * starBonus(stage);
     const list = save.stars.padEnd(STAGES, '0').split('');
     list[stage - 1] = String(Math.max(had, got, 1));
-    next = { ...save, stars: list.join(''), cleared: Math.max(save.cleared, stage), owned: [...save.owned, ...items] };
-  }
+    next = { ...save, stars: list.join(''), cleared: Math.max(save.cleared, stage), owned: [...save.owned, ...items], ...(save.lostAt === stage ? { lostAt: 0, lost: 0 } : {}) };
+  } else if (stage > 0) next = { ...save, lostAt: stage, lost: Math.min(MAX_HELP, helpFor(save, stage) + 1) };
   const total = gathered + first + stars;
   next = { ...next, coins: Math.min(999_999, next.coins + total) };
   return { save: next, won: { gathered, first, stars, total, items, heroes: HERO_IDS.filter((id) => !heroOpen(save, id) && heroOpen(next, id)) } };

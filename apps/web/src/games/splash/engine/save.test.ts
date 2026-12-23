@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BASE_LOADOUT, BRANCHES, EMPTY_SAVE, HERO_IDS, HEROES, ITEM_IDS, ITEMS, MAX_TIER, SLOTS, STAGES, TALENT_IDS, TALENT_PRICES, TIER_PRICES, TREE,
-  applyRewards, buyItem, buyTalent, buyTier, firstBonus, heroOpen, loadoutOf, owns, pickHero, readSave, stageHero, stageItem, starBonus, starsOf, talentNext, talentPrice, tierPrice, wear, type Save,
+  applyRewards, buyItem, buyTalent, buyTier, firstBonus, helpFor, heroOpen, loadoutOf, owns, pickHero, readSave, stageHero, stageItem, starBonus, starsOf, talentNext, talentPrice, tierPrice, wear, type Save,
 } from './save';
 
 const rich = (coins: number, more: Partial<Save> = {}): Save => ({ ...EMPTY_SAVE, coins, ...more });
@@ -113,5 +113,29 @@ describe('splash save: the camp', () => {
     expect(loadoutOf(rich(0, { cleared: 16, hero: 'tup' })).speed).toBeGreaterThan(BASE_LOADOUT.speed * 1.1);
     expect(loadoutOf(rich(0, { cleared: 32, hero: 'mimi' })).mender).toBe(true);
     expect(loadoutOf(rich(0, { owned: ['crown'], gear: { ...EMPTY_SAVE.gear, hat: 'crown' } })).card4).toBe(2);
+  });
+});
+
+describe('splash save: a trail lost', () => {
+  const lost = (stage: number) => ({ stage, won: false, stars: 0, coins: 4 });
+  it('is remembered up to two times running, for that trail alone, until it is finished', () => {
+    let save = applyRewards(EMPTY_SAVE, lost(5)).save;
+    expect([helpFor(save, 5), helpFor(save, 6), helpFor(save, 0)]).toEqual([1, 0, 0]);
+    save = applyRewards(applyRewards(save, lost(5)).save, lost(5)).save;
+    expect(helpFor(save, 5)).toBe(2);
+    // finishing another trail in between does not take it away; finishing this one does
+    save = applyRewards(save, { stage: 2, won: true, stars: 1, coins: 0 }).save;
+    expect(helpFor(save, 5)).toBe(2);
+    expect(helpFor(applyRewards(save, { stage: 5, won: true, stars: 2, coins: 0 }).save, 5)).toBe(0);
+    // another trail lost: that one now, from one
+    save = applyRewards(save, lost(7)).save;
+    expect([helpFor(save, 5), helpFor(save, 7)]).toEqual([0, 1]);
+    // the long trail has no such help
+    expect(applyRewards(EMPTY_SAVE, lost(0)).save.lost).toBe(0);
+    // kept and read back; a save from before it has none
+    expect(helpFor(readSave(JSON.parse(JSON.stringify(save))), 7)).toBe(1);
+    const old = { ...EMPTY_SAVE, coins: 12 } as Record<string, unknown>;
+    delete old.lost; delete old.lostAt;
+    expect(readSave(old)).toEqual({ ...EMPTY_SAVE, coins: 12 });
   });
 });

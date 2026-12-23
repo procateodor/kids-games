@@ -25,7 +25,7 @@ export interface Room {
   index: number;
   /** The trail's last room (larger). */
   final: boolean;
-  /** Laid on its side for a wide screen: the way in is on the left and the gate on the right (upright: bottom and top). */
+  /** Laid on its side for a wide screen: the way in is on the left and the gate on the right (upright: bottom and top). A low room is one too. */
   wide: boolean;
 }
 
@@ -252,6 +252,10 @@ export interface GameConfig {
    * screen wider than tall, the same rooms turned a quarter (the gate on the right). The same seed and shape replay the same.
    */
   wide: boolean;
+  /** On its side and low as well, for a phone held sideways: 16 by 8 (18 by 8 at a trail's end), so all of it shows at a good size. */
+  low: boolean;
+  /** How many times running this trail has been lost (at most 2): the more, the gentler it begins. */
+  help: number;
 }
 
 export interface LevelDef {

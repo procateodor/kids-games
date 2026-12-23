@@ -1,19 +1,21 @@
 import { hashString } from '../../kit/rng';
 import { PLACE_KINDS } from './data';
-import { BASE_LOADOUT } from './save';
+import { BASE_LOADOUT, MAX_HELP } from './save';
 import type { Difficulty, GameConfig, KindId, LevelDef, Loadout } from './types';
 
 /**
  * A trail's run. Its seed comes from its id, so a trail is laid out the same way on every try. `wide`: its rooms on
- * their side, for a screen wider than tall (the screen says so once, as the trail is made).
+ * their side, for a screen wider than tall (the screen says so once, as the trail is made); `'low'`: long and low as
+ * well, for a phone held sideways. `help`: how many times running the trail has been lost.
  */
-export function configFromLevel(def: LevelDef, loadout: Loadout = BASE_LOADOUT, seed = hashString(def.id), wide = false): GameConfig {
+export type Shape = boolean | 'low';
+export function configFromLevel(def: LevelDef, loadout: Loadout = BASE_LOADOUT, seed = hashString(def.id), wide: Shape = false, help = 0): GameConfig {
   return {
     mode: 'adventure', levelId: def.id, seed, unit: def.place, stage: def.stage, rooms: def.rooms, kinds: def.kinds,
     hpK: def.hpK, paceK: def.paceK, coinK: def.coinK, loadout, par: def.par, growth: 0, ease: true,
     // the very first trails are about walking and standing: the bar and its skills come with the fourth
     skills: def.stage >= 4,
-    wide,
+    wide: !!wide, low: wide === 'low', help: Math.min(MAX_HELP, help),
   };
 }
 
@@ -32,11 +34,11 @@ export function endlessLoadout(difficulty: Difficulty, loadout: Loadout = BASE_L
   return { ...loadout, shine: loadout.shine + ENDLESS[difficulty].shine };
 }
 
-export function configForEndless(difficulty: Difficulty, seed: number, loadout: Loadout = BASE_LOADOUT, wide = false): GameConfig {
+export function configForEndless(difficulty: Difficulty, seed: number, loadout: Loadout = BASE_LOADOUT, wide: Shape = false): GameConfig {
   const d = ENDLESS[difficulty];
   return {
     mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, unit: 0, stage: 1, rooms: null, kinds: ALL_KINDS,
     hpK: d.hpK, paceK: d.paceK, coinK: 1, loadout: endlessLoadout(difficulty, loadout), par: 0, starsAt: d.starsAt, growth: d.growth,
-    ease: false, skills: true, wide,
+    ease: false, skills: true, wide: !!wide, low: wide === 'low', help: 0,
   };
 }

@@ -262,3 +262,39 @@ export function makeBot(o: BotOptions = {}): (s: GameState) => void {
 
 /** The dev tools' autopilot: a sharp player. */
 export const botMove = makeBot();
+
+/**
+ * A clumsy player: a small child, as far as a simulation can stand for one. What it decides reaches its feet six
+ * tenths of a second or more later (`late` steps), it looks only now and then, walks well off its line, keeps doing what it
+ * was doing for a second or so every few looks (`dither`: mostly standing still too long), and takes whichever card is
+ * under its finger. `seed` makes one child or another of it. The trails of the first places are tuned with it.
+ */
+export function makeClumsyBot(seed: number, o: { every?: number; wobble?: number; late?: number; dither?: number } = {}): (s: GameState) => void {
+  const { every = 36, wobble = 0.9, late = 36, dither = 0.45 } = o;
+  const think = makeBot({ every, wobble });
+  let r = (seed * 7919 + 17) | 0;
+  const dice = (): number => { r = (Math.imul(r, 1664525) + 1013904223) | 0; return (r >>> 0) / 4294967296; };
+  const want = { dx: 0, dy: 0 };
+  const queue: Array<{ at: number; dx: number; dy: number }> = [];
+  let stuck = 0;
+  let looks = 0;
+  let cards = 0;
+  return (s) => {
+    if (s.status !== 'playing') return;
+    if (s.choice) { if (++cards > 60) { cards = 0; choose(s, Math.floor(dice() * s.choice.length)); } return; }
+    const { dx, dy } = s.input;
+    s.input.dx = want.dx;
+    s.input.dy = want.dy;
+    think(s);
+    if (s.input.dx !== want.dx || s.input.dy !== want.dy) {
+      want.dx = s.input.dx;
+      want.dy = s.input.dy;
+      queue.push({ at: s.step + late + Math.floor(dice() * late * 0.5), dx: want.dx, dy: want.dy });
+    }
+    let nx = dx;
+    let ny = dy;
+    if (s.step >= looks) { looks = s.step + 60; if (dice() < dither) { stuck = s.step + 40 + Math.floor(dice() * 50); if (dice() < 0.7) nx = ny = 0; } }
+    while (queue.length && queue[0]!.at <= s.step) { const q = queue.shift()!; if (s.step >= stuck) { nx = q.dx; ny = q.dy; } }
+    steer(s, nx, ny);
+  };
+}

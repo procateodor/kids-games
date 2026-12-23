@@ -421,18 +421,18 @@ const HEAD: Record<HeroId, number> = { oac: 1.0, tup: 0.95, mimi: 0.95, nori: 0.
  */
 export function drawHero(ctx: Ctx, who: HeroId, u: number, p: Readonly<HeroPose>, pal: Palette): void {
   const { tank, stone } = pal;
-  // the cans on its back show at both shoulders
+  // the cans on its back show at both shoulders (close in: the picture is hardly wider than what mud can touch)
   for (const side of [-1, 1]) {
     ctx.fillStyle = tank.edge;
     ctx.beginPath();
-    ctx.roundRect(side * u * 1.0 - u * 0.26, -u * 0.5, u * 0.52, u * 1.15, u * 0.2);
+    ctx.roundRect(side * u * 0.8 - u * 0.22, -u * 0.5, u * 0.44, u * 1.1, u * 0.18);
     ctx.fill();
     ctx.fillStyle = p.big ? pal.gold.face : tank.face;
     ctx.beginPath();
-    ctx.roundRect(side * u * 1.0 - u * 0.26, -u * 0.62, u * 0.52, u * 1.15, u * 0.2);
+    ctx.roundRect(side * u * 0.8 - u * 0.22, -u * 0.62, u * 0.44, u * 1.1, u * 0.18);
     ctx.fill();
     ctx.fillStyle = stone.face;
-    ctx.fillRect(side * u * 1.0 - u * 0.1, -u * 0.8, u * 0.2, u * 0.2);
+    ctx.fillRect(side * u * 0.86 - u * 0.09, -u * 0.8, u * 0.18, u * 0.2);
   }
   const up = Math.sin(p.aim) < -0.3;
   const nozzle = (): void => {
@@ -443,8 +443,8 @@ export function drawHero(ctx: Ctx, who: HeroId, u: number, p: Readonly<HeroPose>
     ctx.lineWidth = u * 0.14;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(u * 0.95, u * 0.4);
-    ctx.quadraticCurveTo(u * 0.9, u * 0.95, nx * 0.6, ny * 0.6 + u * 0.3);
+    ctx.moveTo(u * 0.8, u * 0.4);
+    ctx.quadraticCurveTo(u * 0.8, u * 0.95, nx * 0.6, ny * 0.6 + u * 0.3);
     ctx.lineTo(nx * 0.8, ny * 0.8);
     ctx.stroke();
     const wide = p.sprayer === 'fan' ? 0.3 : p.sprayer === 'bubbler' ? 0.26 : 0.18;

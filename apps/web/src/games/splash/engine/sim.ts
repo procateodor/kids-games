@@ -1,5 +1,5 @@
 import { makeBot } from './bot';
-import { configFromLevel } from './config';
+import { configFromLevel, type Shape } from './config';
 import { createGame, tick } from './game';
 import { BRANCHES, ITEM_IDS, ITEMS, SLOTS, TREE, applyRewards, buyItem, buyTalent, buyTier, loadoutOf, owns, talentPrice, tierPrice, wear, type ItemId, type Save, type Slot } from './save';
 import { adventureStars, coinsOf } from './scoring';
@@ -11,8 +11,8 @@ import type { GameState, LevelDef, Loadout } from './types';
  */
 
 /** A trail played to its end by a bot (at most seven minutes of it); `wide`: with its rooms on their side. */
-export function playStage(def: LevelDef, loadout: Loadout, bot = makeBot(), wide = false): GameState {
-  const s = createGame(configFromLevel(def, loadout, undefined, wide));
+export function playStage(def: LevelDef, loadout: Loadout, bot = makeBot(), wide: Shape = false, help = 0): GameState {
+  const s = createGame(configFromLevel(def, loadout, undefined, wide, help));
   while (s.status === 'playing' && s.timeMs < 420_000) { bot(s); tick(s); }
   return s;
 }

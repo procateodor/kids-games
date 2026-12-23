@@ -13,24 +13,33 @@ import type { Ground, Palette } from './palette';
 type Ctx = CanvasRenderingContext2D;
 type BossArt = (ctx: Ctx, id: number, r: number, p: Readonly<MudPose>, pal: Palette) => void;
 
-/** A tile is never drawn smaller than this, in CSS pixels: where the room does not fit so, the picture follows the hero. */
+/**
+ * A room is shown whole, with no following, wherever its tiles can be at least this many CSS pixels: every phone the
+ * right way round for its room sees all of it at once. Under it (a phone turned in the middle of a trail) the tiles go
+ * up to `MIN_UNIT` and the picture follows the hero, with marks at the edge for what is about to come from past it.
+ */
+export const FIT_UNIT = 25;
 export const MIN_UNIT = 38;
 const MAX_UNIT = 76;
-/**
- * A room on its side (a wide screen) is shown whole, with no following, wherever its tiles can be at least this: a
- * phone held sideways sees all of it at once. Under it the tiles go back to `MIN_UNIT` and the picture follows.
- */
-export const FIT_UNIT = 32;
 /** A friend's unit to a tile (its body is two of its units tall), and how much rounder than its touch a Mudling is drawn. */
 export const HERO_UNIT = 0.6;
-/** The hero's body is never under this many pixels tall, nor a Mudling or a ball of mud under `SEEN` across, however small the tiles. */
+/**
+ * The hero's body is 44 pixels tall where its tiles are small, but never over 1.4 of them (at the smallest, 35): any
+ * bigger and mud would seem to go through it. A Mudling is never under `SEEN` pixels across, nor a ball of mud under `BALL`.
+ */
 export const HERO_MIN = 44;
+export const HERO_TILES = 1.4;
 const SEEN = 28;
+const BALL = 22;
 /** The fence's width in tiles, and the strip a pill with its words needs beside the room, in CSS pixels. */
 const RIM = 0.28;
 export const CORNER = 150;
+/** The strip a pill needs beside a long, low room when it is its number alone. */
+const STRIP = 80;
 /** The least a wide room needs past its own rows, in tiles, to be shown whole. */
 const TIGHT = 0.3;
+/** Tiles from here up leave a wide room its whole fence and some ground round it. */
+const ROOMY_UNIT = 40;
 const PLUMP = 1.25;
 const SPRITE_MS = 950;
 
@@ -47,7 +56,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
   /** A tile in CSS pixels, and the middle of the picture in tiles. */
   unit = MIN_UNIT;
   /** The hero's body height in CSS pixels on this screen. */
-  get heroPx(): number { return Math.max(HERO_MIN, this.unit * HERO_UNIT * 2); }
+  get heroPx(): number { return Math.max(Math.min(HERO_MIN, this.unit * HERO_TILES), this.unit * HERO_UNIT * 2); }
   /** The board's box in CSS pixels (the room is laid out in it; the picture bleeds past it); 0 until it is measured. */
   get boxW(): number { return this.sized ? this.surface.w : 0; }
   get boxH(): number { return this.sized ? this.surface.h : 0; }
@@ -58,7 +67,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
   cornerPx = CORNER;
   private corner = false;
   /** Keeps the lower left corner beside the room for the screen's own pills, as far as the room leaves room for them. */
-  setCorner(on: boolean): void { this.corner = on; }
+  setCorner(on: boolean): void { if (on !== this.corner) this.seenRoom = null; this.corner = on; }
   private cx = 5;
   private cy = 6;
   private seenRoom: Room | null = null;
@@ -161,7 +170,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
     const middle = room.w / 2 - (gap - free / 2) / this.unit;
     if (room.wide) {
       // on its side: the gate is to the right, so a little more of the room is shown ahead of the hero that way
-      const fits = vw >= room.w + 0.8;
+      const fits = vw >= room.w + RIM * 2;
       const x = fits ? middle : clamp(hx + vw * 0.08, vw / 2 - edge, room.w - vw / 2 + edge * 1.4);
       const y = vh >= room.h + TIGHT - 0.01 ? room.h / 2 : clamp(hy, vh / 2 - edge, room.h - vh / 2 + edge);
       this.whole = fits && vh >= room.h + TIGHT - 0.01;
@@ -171,8 +180,8 @@ export class SplashRenderer implements StageRenderer<Palette> {
     const fits = vw >= room.w + 0.2;
     const x = fits ? middle : clamp(hx, vw / 2 - edge, room.w - vw / 2 + edge);
     // (a little more of the room ahead of the hero than behind it: the gate is up)
-    const y = vh >= room.h + edge * 2 ? room.h / 2 : clamp(hy - vh * 0.08, vh / 2 - edge * 1.4, room.h - vh / 2 + edge);
-    this.whole = fits && vh >= room.h + edge * 2;
+    const y = vh >= room.h + 1.29 ? room.h / 2 : clamp(hy - vh * 0.08, vh / 2 - edge * 1.4, room.h - vh / 2 + edge);
+    this.whole = fits && vh >= room.h + 1.29;
     this.cornerPx = fits ? Math.max(0, gap) : 0;
     return { x, y };
   }
@@ -199,10 +208,14 @@ export class SplashRenderer implements StageRenderer<Palette> {
         // (its fence, the gate's posts at the right and the fence's front at the bottom are the margins)
         // where that is a little too much for a short screen, the fence's top and front may lie just past the box
         // (under the bar's lower edge and at the screen's bottom, where nothing is played)
-        const roomy = Math.min(sf.w / (room.w + 0.9), sf.h / (room.h + 0.8));
-        const fit = roomy >= FIT_UNIT ? roomy : Math.min(sf.w / (room.w + 0.9), sf.h / (room.h + TIGHT));
+        const across = (sf.w - (this.corner ? STRIP : 0)) / (room.w + RIM * 2 + 0.06);
+        const roomy = Math.min(across, sf.h / (room.h + 0.8));
+        const fit = roomy >= ROOMY_UNIT ? roomy : Math.min(across, sf.h / (room.h + TIGHT));
         this.unit = fit >= FIT_UNIT ? Math.min(fit, MAX_UNIT) : MIN_UNIT;
-      } else this.unit = clamp(Math.min(sf.w / (room.w + 0.5), sf.h / (room.h + 1.3)), MIN_UNIT, MAX_UNIT);
+      } else {
+        const fit = Math.min(sf.w / (room.w + 0.5), sf.h / (room.h + 1.3));
+        this.unit = fit >= FIT_UNIT ? Math.min(fit, MAX_UNIT) : MIN_UNIT;
+      }
       const at = this.aim(room, hx, hy);
       this.cx = at.x;
       this.cy = at.y;
@@ -279,6 +292,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
     }
     this.sparks.draw(ctx, dt);
     ctx.restore();
+    if (!this.whole && s.status === 'playing') this.edges(ctx, s, now);
 
     // the walk to the next room: the picture closes and opens
     if (s.fade > 0) {
@@ -297,6 +311,29 @@ export class SplashRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); ctx.arc(st.x1, st.y1, 22, 0, TAU); ctx.fill();
       ctx.globalAlpha = 1;
     }
+  }
+
+  /** Where the picture follows the hero: a mark at the edge for every ball and every wound-up or running Mudling past it. */
+  private edges(ctx: Ctx, s: GameState, now: number): void {
+    const beat = this.reducedMotion ? 1 : 1 + 0.12 * Math.sin(now / 110);
+    ctx.fillStyle = this.pal.warn;
+    for (const b of s.shots) this.edge(ctx, b.x, b.y, b.r, beat * 0.8);
+    for (const m of s.muds) if (m.state === 'wind' || m.state === 'act') this.edge(ctx, m.x, m.y, m.r, beat);
+  }
+  private edge(ctx: Ctx, wx: number, wy: number, r: number, k: number): void {
+    const sf = this.surface;
+    const x = this.X(wx);
+    const y = this.Y(wy);
+    const out = r * this.unit * 0.5;
+    if (x > -out && x < sf.w + out && y > -out && y < sf.h + out) return;
+    const at = 16;
+    const ex = clamp(x, at, sf.w - at);
+    const ey = clamp(y, at, sf.h - at);
+    ctx.save();
+    ctx.translate(ex, ey);
+    ctx.rotate(Math.atan2(y - ey, x - ex));
+    ctx.beginPath(); ctx.moveTo(12 * k, 0); ctx.lineTo(-7 * k, -11 * k); ctx.lineTo(-7 * k, 11 * k); ctx.closePath(); ctx.fill();
+    ctx.restore();
   }
 
   /** Round the room: the place's own ground with a tuft here and there. */
@@ -551,18 +588,25 @@ export class SplashRenderer implements StageRenderer<Palette> {
       const done = 1 - m.t / Math.max(1, m.total);
       if (a === 'shot' || a === 'fan') {
         const n = a === 'fan' ? mv.n ?? 3 : 1;
-        ctx.strokeStyle = pal.warn;
-        ctx.lineWidth = Math.max(2, u * 0.08);
-        ctx.setLineDash(this.dash);
-        ctx.globalAlpha = 0.35 + 0.45 * done;
+        const w = Math.max(3, u * 0.08);
         for (let i = 0; i < n; i++) {
           const ang = m.aim + (i - (n - 1) / 2) * 0.34;
+          const far = this.reach(s.room, m.x, m.y, ang, 0.15, 9) * u;
           ctx.beginPath();
           ctx.moveTo(x + Math.cos(ang) * m.r * u, y + Math.sin(ang) * m.r * u);
-          ctx.lineTo(x + Math.cos(ang) * this.reach(s.room, m.x, m.y, ang, 0.15, 9) * u, y + Math.sin(ang) * this.reach(s.room, m.x, m.y, ang, 0.15, 9) * u);
+          ctx.lineTo(x + Math.cos(ang) * far, y + Math.sin(ang) * far);
+          // (red dashes on a pale band: seen on every place's ground, at night too)
+          ctx.strokeStyle = pal.white;
+          ctx.lineWidth = w * 1.9;
+          ctx.globalAlpha = 0.45;
           ctx.stroke();
+          ctx.strokeStyle = pal.warn;
+          ctx.lineWidth = w;
+          ctx.setLineDash(this.dash);
+          ctx.globalAlpha = 0.6 + 0.4 * done;
+          ctx.stroke();
+          ctx.setLineDash(this.none);
         }
-        ctx.setLineDash(this.none);
       } else if (a === 'roll' || a === 'dash') {
         // a lane as wide as the one who will come along it
         const far = this.reach(s.room, m.x, m.y, m.aim, m.r, 16) + m.r;
@@ -686,7 +730,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
     const still = this.reducedMotion;
     const x = this.X(hx);
     const y = this.Y(hy);
-    const fu = Math.max(HERO_MIN / 2, u * HERO_UNIT);
+    const fu = this.heroPx / 2;
     ctx.fillStyle = pal.shade;
     ctx.beginPath(); ctx.ellipse(x, y + fu * 0.98, fu * 0.95, fu * 0.3, 0, 0, TAU); ctx.fill();
     // steady aim: a ring at its feet once it has stood a second
@@ -766,14 +810,17 @@ export class SplashRenderer implements StageRenderer<Palette> {
     for (const b of s.shots) {
       const x = this.X(lerp(b.px, b.x, alpha));
       const y = this.Y(lerp(b.py, b.y, alpha));
-      // (drawn plumper than its touch, as everyone here is: never under 28 pixels across, so it is seen coming)
-      const r = Math.max(SEEN / 2, b.r * u * 1.85);
+      // (drawn plumper than its touch, as everyone here is: never under 22 pixels across, so it is seen coming)
+      const r = Math.max(BALL / 2, b.r * u * 1.5);
       ctx.fillStyle = pal.shade;
       ctx.beginPath(); ctx.ellipse(x, y + r * 1.2, r * 0.9, r * 0.36, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = pal.mudBall.edge;
       ctx.beginPath(); ctx.arc(x, y + r * 0.14, r, 0, TAU); ctx.fill();
       ctx.fillStyle = pal.mudBall.face;
       ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = pal.mudDeep;
+      ctx.lineWidth = Math.max(1.5, r * 0.14);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
       ctx.fillStyle = pal.mudBall.light;
       ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.22, 0, TAU); ctx.fill();
     }

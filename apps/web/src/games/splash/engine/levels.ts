@@ -38,14 +38,14 @@ const BOSS_TIP = T('Cel mare își arată fiecare mișcare înainte: privește l
 
 /** The first place, trail by trail: what each teaches, and who waits in each of its rooms. */
 const FIRST: ReadonlyArray<{ title: Text; tip: Text; casts: ReadonlyArray<readonly KindId[]>; pick?: PickKind }> = [
-  { title: T('Primii pași', 'First Steps'), tip: T('Mergi unde vrei. Când stai pe loc, stropitoarea pornește singură spre cel mai apropiat Noroieț.', 'Walk where you like. When you stand still, the sprayer starts by itself at the nearest Mudling.'), casts: [['pic'], ['pic', 'pic']] },
-  { title: T('Poarta', 'The Gate'), tip: T('Când camera e curată, poarta se deschide și săgețile albe îți arată drumul. Treci prin ea spre camera următoare.', 'When a room is clean, its gate opens and white arrows show the way. Walk through it to the next room.'), casts: [['pic', 'pic'], ['pic', 'pic'], ['pic', 'pic', 'pic']] },
-  { title: T('Țâșnel', 'Squirt'), tip: KIND_TIPS.squirt!, casts: [['squirt'], ['squirt', 'pic'], ['squirt', 'squirt', 'pic']] },
-  { title: T('Prima abilitate', 'The First Skill'), tip: T('Când bara se umple, alegi una din trei abilități. Rămân cu tine până la capătul potecii.', 'When the bar fills, you choose one of three skills. They stay with you to the end of the trail.'), casts: [['pic', 'pic'], ['squirt', 'pic', 'pic'], ['squirt', 'squirt', 'pic']] },
-  { title: T('Inimi', 'Hearts'), tip: T('Noroiul care te atinge îți ia o strălucire. O inimă ți-o dă înapoi: mergi peste ea.', 'Mud that lands on you takes one shine. A heart gives it back: walk over it.'), casts: [['squirt', 'pic'], ['squirt', 'squirt'], ['pic', 'pic', 'squirt'], ['squirt', 'squirt', 'pic', 'pic']], pick: 'heart' },
-  { title: T('Bulgăraș', 'Clump'), tip: KIND_TIPS.clump!, casts: [['clump'], ['clump', 'pic'], ['clump', 'squirt'], ['clump', 'clump', 'pic']] },
-  { title: T('Toți trei', 'All Three'), tip: T('Mergi ca să te ferești, stai ca să stropești. Nu sta mult în același loc.', 'Walk to dodge, stand to spray. Do not stay long in one spot.'), casts: [['pic', 'squirt'], ['clump', 'pic', 'pic'], ['squirt', 'clump', 'pic'], ['squirt', 'squirt', 'clump']] },
-  { title: BOSS_NAMES[0]!, tip: BOSS_TIP, casts: [['pic', 'squirt'], ['clump', 'squirt', 'pic'], []] },
+  { title: T('Primii pași', 'First Steps'), tip: T('Mergi unde vrei. Când stai pe loc, stropitoarea pornește singură spre cel mai apropiat Noroieț.', 'Walk where you like. When you stand still, the sprayer starts by itself at the nearest Mudling.'), casts: [['pic'], ['pic', 'pic'], ['pic', 'pic'], ['pic', 'pic', 'pic'], ['pic', 'pic', 'pic'], ['pic', 'pic', 'pic', 'pic']] },
+  { title: T('Poarta', 'The Gate'), tip: T('Când camera e curată, poarta se deschide și săgețile albe îți arată drumul. Treci prin ea spre camera următoare.', 'When a room is clean, its gate opens and white arrows show the way. Walk through it to the next room.'), casts: [['pic', 'pic'], ['pic', 'pic'], ['pic', 'pic', 'pic'], ['pic', 'pic', 'pic'], ['pic', 'pic', 'pic', 'pic']] },
+  { title: T('Țâșnel', 'Squirt'), tip: KIND_TIPS.squirt!, casts: [['squirt'], ['pic', 'squirt'], ['pic', 'pic', 'pic'], ['squirt', 'pic', 'pic'], ['squirt', 'squirt'], ['squirt', 'squirt', 'pic']] },
+  { title: T('Prima abilitate', 'The First Skill'), tip: T('Când bara se umple, alegi una din trei abilități. Rămân cu tine până la capătul potecii.', 'When the bar fills, you choose one of three skills. They stay with you to the end of the trail.'), casts: [['pic', 'pic'], ['squirt', 'pic'], ['pic', 'pic', 'pic'], ['squirt', 'pic', 'pic'], ['squirt', 'squirt', 'pic'], ['squirt', 'squirt', 'pic', 'pic']] },
+  { title: T('Inimi', 'Hearts'), tip: T('Noroiul care te atinge îți ia o strălucire. O inimă ți-o dă înapoi: mergi peste ea.', 'Mud that lands on you takes one shine. A heart gives it back: walk over it.'), casts: [['squirt', 'pic'], ['squirt', 'squirt'], ['pic', 'pic', 'squirt'], ['squirt', 'squirt', 'pic'], ['squirt', 'squirt', 'pic', 'pic']], pick: 'heart' },
+  { title: T('Bulgăraș', 'Clump'), tip: KIND_TIPS.clump!, casts: [['clump'], ['clump', 'pic'], ['pic', 'pic', 'pic'], ['clump', 'clump'], ['clump', 'squirt', 'pic'], ['clump', 'clump', 'pic', 'pic']] },
+  { title: T('Toți trei', 'All Three'), tip: T('Mergi ca să te ferești, stai ca să stropești. Nu sta mult în același loc.', 'Walk to dodge, stand to spray. Do not stay long in one spot.'), casts: [['pic', 'squirt'], ['clump', 'pic', 'pic'], ['squirt', 'clump', 'pic'], ['squirt', 'clump', 'pic', 'pic'], ['squirt', 'squirt', 'clump']] },
+  { title: BOSS_NAMES[0]!, tip: BOSS_TIP, casts: [['pic', 'squirt'], ['clump', 'pic', 'pic'], ['clump', 'squirt', 'pic'], []] },
 ];
 
 /** The trails that only practise, five a place (seven in the last, which brings no new Mudling). */
@@ -62,12 +62,14 @@ const TRAILS: ReadonlyArray<readonly Text[]> = [
   [T('Coborâșul', 'The Way Down'), T('Marginea gropii', 'The Pit’s Edge'), T('Noroi până la glezne', 'Ankle-deep Mud'), T('Podețul de scânduri', 'The Plank Bridge'), T('Bălțile', 'The Puddles'), T('Alunecușul', 'The Slide'), T('Fundul gropii', 'The Bottom of the Pit')],
 ];
 
-/** How many rooms a trail has, by its number in its place (the last counts its big one's room). */
+/** How many rooms a trail has, by its number in its place (the last counts its big one's room); in the second and third places, where few wait in a room, the short ones have more. */
 const ROOMS = [4, 4, 5, 5, 5, 5, 6, 5] as const;
+const ROOMS_EARLY = [5, 6, 6, 5, 5, 5, 6, 5] as const;
 
 /** How the numbers grow along the path: the mud a Mudling carries, how quick it is, the drops it leaves. */
 export const hpAt = (stage: number): number => 1 + 0.034 * (stage - 1);
-export const paceAt = (stage: number): number => Math.min(1.15, 0.86 + 0.004 * stage);
+/** (slow through the first three places, so that a small child has the time to see and to step aside) */
+export const paceAt = (stage: number): number => Math.min(1.15, 0.86 + 0.004 * stage, 0.72 + 0.008 * stage);
 export const coinAt = (stage: number): number => 0.55 + stage / 200;
 /** A room's budget of Mudlings: more along the path, and more in a trail's later rooms. */
 const budgetAt = (stage: number, room: number, final: boolean): number => (3.0 + 0.11 * stage) * (0.8 + 0.12 * room) * (final ? 1.2 : 1);
@@ -95,7 +97,7 @@ function build(): LevelDef[] {
       const boss = index === 8;
       const fresh = place > 0 && !boss ? (index === 1 ? PLACE_KINDS[place]![0] : index === 4 ? PLACE_KINDS[place]![1] : undefined) : undefined;
       const first = place === 0 ? FIRST[index - 1]! : null;
-      const n = first ? first.casts.length : ROOMS[index - 1]!;
+      const n = first ? first.casts.length : (place < 3 ? ROOMS_EARLY : ROOMS)[index - 1]!;
       const rooms: RoomPlan[] = [];
       for (let k = 0; k < n; k++) {
         const final = k === n - 1;

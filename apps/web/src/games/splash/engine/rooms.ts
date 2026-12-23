@@ -1,5 +1,5 @@
 import { rand, randInt, type HasRng } from '../../kit/rng';
-import { BOSSES, FINALS, KINDS, TEMPLATES } from './data';
+import { BOSSES, FINALS, KINDS, LOW_FINALS, LOW_TEMPLATES, TEMPLATES } from './data';
 import { BUSH, FLOOR, POND, WALL, type GameConfig, type KindId, type PickKind, type Room, type RoomPlan } from './types';
 
 /**
@@ -37,6 +37,12 @@ export function turnRoom(room: Room): Room {
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) cells.push(room.cells[(room.h - 1 - c) * room.w + r]!);
   return { ...room, w, h, cells, wide: true };
 }
+/** A long, low room for a phone held sideways: its upper half mirrored downwards, the way in at the left. */
+export function layLow(half: readonly string[], index: number, final: boolean): Room {
+  const w = half[0]!.length;
+  const rows = [...half, ...[...half].reverse()];
+  return { w, h: rows.length, cells: rows.flatMap((row) => [...row].map((c) => SIGN[c] ?? FLOOR)), index, final, wide: true };
+}
 /** A place of an upright room of height `h`, in the same room turned. */
 export const turnPlace = <T extends { x: number; y: number }>(at: T, h: number): T => ({ ...at, x: h - at.y, y: at.x });
 
@@ -63,11 +69,11 @@ export const roomHpK = (cfg: GameConfig, index: number): number => cfg.hpK * (cf
 /** The Mudlings an endless room may hold: three at first, one more every other room. */
 const endlessKinds = (cfg: GameConfig, index: number): readonly KindId[] => cfg.kinds.slice(0, Math.min(cfg.kinds.length, 3 + Math.floor(index / 2)));
 
-/** A free tile's middle in the room's upper part, away from the others; null when none is found. */
-function freeSpot(room: Room, dice: HasRng, taken: ReadonlyArray<{ x: number; y: number }>, rows: number, gap: number): { x: number; y: number } | null {
+/** A free tile's middle in the room's far part (`deep` tiles from the gate's side, the first left out), away from the others; null when none is found. */
+function freeSpot(room: Room, dice: HasRng, taken: ReadonlyArray<{ x: number; y: number }>, deep: number, gap: number): { x: number; y: number } | null {
   for (let i = 0; i < 40; i++) {
-    const c = randInt(dice, room.w);
-    const r = 1 + randInt(dice, rows);
+    const c = room.wide ? room.w - 2 - randInt(dice, deep) : randInt(dice, room.w);
+    const r = room.wide ? randInt(dice, room.h) : 1 + randInt(dice, deep);
     const cell = room.cells[r * room.w + c];
     if (cell !== FLOOR && cell !== BUSH) continue;
     const x = c + 0.5;
@@ -82,12 +88,13 @@ export function buildRoom(cfg: GameConfig, index: number): Built {
   const plan = cfg.rooms ? cfg.rooms[Math.min(index, cfg.rooms.length - 1)]! : endlessPlan(cfg, index);
   const final = cfg.rooms ? index >= cfg.rooms.length - 1 : plan.boss >= 0;
   const big = final && (plan.boss >= 0 || cfg.rooms !== null && cfg.rooms.length > 3);
-  const room = big ? layRoom(FINALS[plan.tpl % FINALS.length]!, index, final) : layRoom(TEMPLATES[plan.tpl % TEMPLATES.length]!, index, final);
+  const room = cfg.low ? (big ? layLow(LOW_FINALS[plan.tpl % LOW_FINALS.length]!, index, final) : layLow(LOW_TEMPLATES[plan.tpl % LOW_TEMPLATES.length]!, index, final))
+    : big ? layRoom(FINALS[plan.tpl % FINALS.length]!, index, final) : layRoom(TEMPLATES[plan.tpl % TEMPLATES.length]!, index, final);
   const dice = roomDice(cfg.seed, index);
   const spawns: Spawn[] = [];
   // the Mudlings keep to the room's upper two thirds: the hero comes in at the bottom with room to look first
-  const rows = room.h - 5;
-  if (plan.boss >= 0) spawns.push({ kind: 'pic', boss: plan.boss, x: room.w / 2, y: 3.5 });
+  const deep = cfg.low ? room.w - 7 : room.h - 5;
+  if (plan.boss >= 0) spawns.push({ kind: 'pic', boss: plan.boss, ...(cfg.low ? { x: room.w - 4.5, y: room.h / 2 } : { x: room.w / 2, y: 3.5 }) });
   const cast: KindId[] = plan.cast ? [...plan.cast] : [];
   if (!plan.cast) {
     const kinds = cfg.mode === 'endless' ? endlessKinds(cfg, index) : cfg.kinds;
@@ -105,12 +112,13 @@ export function buildRoom(cfg: GameConfig, index: number): Built {
     }
   }
   for (const kind of cast) {
-    const at = freeSpot(room, dice, spawns, rows, 1.3) ?? freeSpot(room, dice, spawns, rows, 0.6);
+    const at = freeSpot(room, dice, spawns, deep, 1.3) ?? freeSpot(room, dice, spawns, deep, 0.6);
     if (at) spawns.push({ kind, boss: -1, x: at.x, y: at.y });
   }
-  const spot = plan.pick ? freeSpot(room, dice, spawns, room.h - 3, 1) : null;
+  const spot = plan.pick ? freeSpot(room, dice, spawns, (cfg.low ? room.w : room.h) - 3, 1) : null;
   const pick = spot && plan.pick ? { kind: plan.pick, ...spot } : null;
-  // (the room was made upright; a wide trail has it, and everyone's place in it, turned a quarter)
-  if (cfg.wide) return { room: turnRoom(room), spawns: spawns.map((sp) => turnPlace(sp, room.h)), pick: pick && turnPlace(pick, room.h), hpK: roomHpK(cfg, index) };
+  // (the room was made upright; a wide trail has it, and everyone's place in it, turned a quarter;
+  // a low one was made as it is)
+  if (cfg.wide && !cfg.low) return { room: turnRoom(room), spawns: spawns.map((sp) => turnPlace(sp, room.h)), pick: pick && turnPlace(pick, room.h), hpK: roomHpK(cfg, index) };
   return { room, spawns, pick, hpK: roomHpK(cfg, index) };
 }

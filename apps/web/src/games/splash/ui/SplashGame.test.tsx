@@ -35,12 +35,12 @@ describe('SplashGame', () => {
     const onExit = vi.fn();
     render(<SplashGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
     expect(screen.getByRole('dialog', { name: 'Primii pași' })).toBeInTheDocument();
-    expect(screen.getByText('Spală Noroieții din 2 camere.')).toBeInTheDocument();
+    expect(screen.getByText('Spală Noroieții din 6 camere.')).toBeInTheDocument();
     expect(screen.getByText('Pierde cel mult o strălucire')).toBeInTheDocument();
     expect(screen.getByText('Oac')).toBeInTheDocument();
     expect(screen.getByText('Noroieții de aici')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tabăra' })).toBeInTheDocument();
-    expect(board()).toBe('Camera jocului, văzută de sus. Camera 1 din 2: a rămas un Noroieț. 4 din 4 străluciri. 0 abilități. 0 puncte.');
+    expect(board()).toBe('Camera jocului, văzută de sus. Camera 1 din 6: a rămas un Noroieț. 4 din 4 străluciri. 0 abilități. 0 puncte.');
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toHaveFocus();
     fireEvent.click(start);
@@ -49,7 +49,7 @@ describe('SplashGame', () => {
     wait(250);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByRole('dialog', { name: 'Pauză' })).toBeInTheDocument();
-    expect(board()).toMatch(/^Pauză\. Camera jocului, văzută de sus\. Camera 1 din 2/);
+    expect(board()).toMatch(/^Pauză\. Camera jocului, văzută de sus\. Camera 1 din 6/);
     expect(screen.getByRole('button', { name: 'Continuă' })).toHaveFocus();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -81,20 +81,20 @@ describe('SplashGame', () => {
     countDown();
     // nothing is pressed: the sprayer works by itself
     for (let i = 0; i < 120 && !/clean, the gate/.test(board()); i++) wait(500);
-    expect(board()).toContain('Room 1 of 2: clean, the gate at the top is open.');
+    expect(board()).toContain('Room 1 of 6: clean, the gate at the top is open.');
     // to the right there is no gate
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     wait(4000);
     fireEvent.keyUp(window, { key: 'ArrowRight' });
-    expect(board()).toContain('Room 1 of 2');
+    expect(board()).toContain('Room 1 of 6');
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
     wait(1150);
     fireEvent.keyUp(window, { key: 'ArrowLeft' });
     // up the middle and through the gate
     fireEvent.keyDown(window, { key: 'ArrowUp' });
-    for (let i = 0; i < 40 && !/Room 2 of 2/.test(board()); i++) wait(500);
+    for (let i = 0; i < 40 && !/Room 2 of 6/.test(board()); i++) wait(500);
     fireEvent.keyUp(window, { key: 'ArrowUp' });
-    expect(board()).toContain('Room 2 of 2');
+    expect(board()).toContain('Room 2 of 6');
   }, 60_000);
 
   test('on a wide screen the rooms lie on their side: the gate opens on the right, and a walk to the right leads on', () => {
@@ -104,19 +104,19 @@ describe('SplashGame', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
     for (let i = 0; i < 120 && !/clean, the gate/.test(board()); i++) wait(500);
-    expect(board()).toContain('Room 1 of 2: clean, the gate on the right is open.');
+    expect(board()).toContain('Room 1 of 6: clean, the gate on the right is open.');
     // up there is no gate
     fireEvent.keyDown(window, { key: 'w' });
     wait(4000);
     fireEvent.keyUp(window, { key: 'w' });
-    expect(board()).toContain('Room 1 of 2');
+    expect(board()).toContain('Room 1 of 6');
     fireEvent.keyDown(window, { key: 's' });
     wait(1150);
     fireEvent.keyUp(window, { key: 's' });
     fireEvent.keyDown(window, { key: 'd' });
-    for (let i = 0; i < 40 && !/Room 2 of 2/.test(board()); i++) wait(500);
+    for (let i = 0; i < 40 && !/Room 2 of 6/.test(board()); i++) wait(500);
     fireEvent.keyUp(window, { key: 'd' });
-    expect(board()).toContain('Room 2 of 2');
+    expect(board()).toContain('Room 2 of 6');
   }, 60_000);
 
   test('the shape is the screen’s as START is pressed, and a phone turned in the middle of a trail keeps its rooms', () => {
@@ -132,13 +132,13 @@ describe('SplashGame', () => {
     // turned back in the middle of it: nothing changes
     turnTo(390, 844);
     for (let i = 0; i < 120 && !/curată, poarta/.test(board()); i++) wait(500);
-    expect(board()).toContain('Camera 1 din 2: curată, poarta din dreapta e deschisă.');
+    expect(board()).toContain('Camera 1 din 6: curată, poarta din dreapta e deschisă.');
     // the next try is made for the screen as it is then
     fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: 'De la capăt' }));
     countDown();
     for (let i = 0; i < 120 && !/curată, poarta/.test(board()); i++) wait(500);
-    expect(board()).toContain('Camera 1 din 2: curată, poarta de sus e deschisă.');
+    expect(board()).toContain('Camera 1 din 6: curată, poarta de sus e deschisă.');
   }, 60_000);
 
   test('when the bar fills the room waits and three skills are offered as keys; one is taken with a number key', () => {
@@ -292,17 +292,17 @@ describe('a gamepad', () => {
     countDown();
     // pushed up and down all the while, the hero walks and so never sprays: the Mudling stays
     for (let i = 0; i < 40; i++) { pad.axes = [0, i % 2 ? 0.9 : -0.9]; wait(250); }
-    expect(board()).toContain('Room 1 of 2: one Mudling left.');
+    expect(board()).toContain('Room 1 of 6: one Mudling left.');
     expect(board()).toContain(' 0 points.');
     // a stick that only leans a little is at rest
     pad.axes = [0.1, -0.15];
     for (let i = 0; i < 120 && !/clean, the gate/.test(board()); i++) wait(500);
-    expect(board()).toContain('Room 1 of 2: clean, the gate on the right is open.');
+    expect(board()).toContain('Room 1 of 6: clean, the gate on the right is open.');
     // back to the row the gate is in, then to the right
     pad.axes = [1, 0];
-    for (let i = 0; i < 60 && !/Room 2 of 2/.test(board()); i++) { wait(500); if (i % 6 === 5) { pad.axes = [0, i % 12 === 5 ? -1 : 1]; wait(350); pad.axes = [1, 0]; } }
+    for (let i = 0; i < 60 && !/Room 2 of 6/.test(board()); i++) { wait(500); if (i % 6 === 5) { pad.axes = [0, i % 12 === 5 ? -1 : 1]; wait(350); pad.axes = [1, 0]; } }
     pad.axes = [0, 0];
-    expect(board()).toContain('Room 2 of 2');
+    expect(board()).toContain('Room 2 of 6');
   }, 60_000);
 
   test('the cross steps along the skill cards and A takes the one in focus', () => {
@@ -442,7 +442,7 @@ describe('Splash Trail for the registry', () => {
   test('lists 80 trails in ten places, each with its goal in both languages, the long trail and the camp', () => {
     expect(SPLASH_LEVELS).toHaveLength(SPLASH_LEVEL_COUNT);
     expect(SPLASH_LAYOUT.map((u) => u.levels.length)).toEqual(Array.from({ length: 10 }, () => 8));
-    expect(SPLASH_LEVELS[0]!.goal).toEqual({ ro: 'Spală Noroieții din 2 camere.', en: 'Wash the Mudlings of 2 rooms.' });
+    expect(SPLASH_LEVELS[0]!.goal).toEqual({ ro: 'Spală Noroieții din 6 camere.', en: 'Wash the Mudlings of 6 rooms.' });
     expect(SPLASH_LEVELS.filter((l) => l.boss).map((l) => l.id)).toEqual(Array.from({ length: 10 }, (_, i) => `u${i + 1}-8`));
     expect(SPLASH_LEVELS[7]!.goal.en).toContain('waits in the last room.');
     expect(splashModule.units).toHaveLength(10);

@@ -461,10 +461,11 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **References**: action roguelikes where the hero acts only while standing; the form only. The Mudlings, the
   heroes, the skills, the gear and every name are this product's own; things are washed, never hurt.
 - **Core mechanics**: walk to dodge, stand to spray; told moves (pose, mark, ring/line/lane); one shine per splat;
-  a bar that fills from washing and then offers three open skill cards; 2–6 rooms a trail; a big Mudling with 2–3
+  a bar that fills from washing and then offers three open skill cards; 4–6 rooms a trail at first; a big Mudling with 2–3
   patterns at the end of each place.
 - **Learning path**: 80 trails in 10 places; each of 20 Mudling kinds arrives alone with a one-line tip; skills
-  start at trail 4. The sharp bot finishes all 80 at the first try; a slow, wobbly player finishes 80 of 80.
+  start at trail 4. The sharp bot finishes all 80 at the first try; a slow, wobbly player finishes 80 of 80. A trail
+  lost begins gentler the next time (a soap bubble, more shine and water, slower Mudlings; two steps at most).
 - **Infinite mode**: the long trail (calm, classic, turbo): a skill every second room, a big Mudling every tenth.
 - **Progression**: 4 heroes opened by progress; 17 gear items in 4 slots (10 are stated rewards of named trails, 3
   in the shop at shown prices); slot tiers and 16 talents paid with gathered drops. One save (D-194). No random
@@ -473,14 +474,15 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   Tab+Enter take a card; a controller (unit-tested with a fake pad, not tried with a real one).
 - **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium; the builder also checked
   667×375, 568×320 and 320×568, dark and reduced motion. A trail started on a wide screen gets its rooms turned a
-  quarter (12×10 for 10×12, the gate on the right), decided once per trail: the whole room at 844×390 (tiles 32 px,
-  hero 44 px) and tiles of 63 px for 51 at 1280×800. Hero at least 44 px tall everywhere.
+  quarter (12×10 for 10×12, the gate on the right), and on a phone held sideways long, low rooms (16×8), decided once
+  per trail: the whole room shows (at 844×390 tiles of 40 px, a hero of 48 px; at 1280×800 tiles of 63 px).
 - **QA**: 78 tests (engine, generated trails, save, renderer, UI and camp, two simulated campaigns); real touch,
   mouse and key input by the builder's scripts; an idle player's kind loss seen.
-- **Known issues**: the bots dodge almost perfectly, so the simulation says little about a real child's
-  difficulty. Early trails are short (12–40 s for a sharp player). On phones under about 390 px tall held
-  sideways (667×375, 568×320) and in big-Mudling rooms the wide room still scrolls with the hero. The hero's picture is wider than its touch circle. Not tried on real devices, with a real controller or a
-  screen reader; sound not listened to.
+- **Known issues**: on the smallest phones (568×320, 320×568) the hero is 36–42 px tall. A phone turned in the middle
+  of a trail keeps its rooms, which may then scroll. The later trails of the third place are hard at the first try for
+  a simulated clumsy player who never opens the camp (u3-6: 8% at once, 83% by the third try). Difficulty is measured
+  by simulated players, not children. Not tried on real devices, with a real controller or a screen reader; sound not
+  listened to.
 
 ## On-screen keys over the board — D-195 (an exploration, not a game)
 

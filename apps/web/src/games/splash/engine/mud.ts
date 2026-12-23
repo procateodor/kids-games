@@ -372,7 +372,7 @@ function stepMud(s: GameState, m: Mud, ev: GameEvent[]): void {
       }
       break;
   }
-  if (touches(m) && Math.hypot(h.x - m.x, h.y - m.y) < m.r + HERO_R * 0.75) splat(s, ev);
+  if (touches(m) && Math.hypot(h.x - m.x, h.y - m.y) < m.r + HERO_R * 0.9) splat(s, ev);
 }
 
 /** Every Mudling a step on; those standing on one another are nudged apart. */
@@ -415,7 +415,7 @@ export function stepHazards(s: GameState, ev: GameEvent[], wash: (m: Mud, amount
       } else { ev.push({ type: 'land', x: b.px, y: b.py, r: 0.25, water: false }); s.shots.splice(i, 1); continue; }
     }
     if (--b.life <= 0) { s.shots.splice(i, 1); continue; }
-    if (Math.hypot(h.x - b.x, h.y - b.y) < b.r + HERO_R * 0.8) {
+    if (Math.hypot(h.x - b.x, h.y - b.y) < b.r + HERO_R) {
       const safe = h.safe > 0;
       s.shots.splice(i, 1);
       if (!safe) splat(s, ev);

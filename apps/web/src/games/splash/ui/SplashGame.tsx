@@ -4,17 +4,18 @@ import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { PowerChip } from '../../kit/Hud';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { useShortScreen } from '../../kit/screen';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
-import { configForEndless, configFromLevel, endlessLoadout } from '../engine/config';
+import { configForEndless, configFromLevel, endlessLoadout, type Shape } from '../engine/config';
 import { PLACE_KINDS, SKILLS } from '../engine/data';
 import { STEP_MS, TANK_STEPS, bossOf, choose, createGame, equip, steer, tick, walkTo, xpShare } from '../engine/game';
 import { LEVELS, levelById, stageNumber } from '../engine/levels';
 import { BOSS_NAMES, HERO_NAMES, ITEM_NAMES, KIND_NAMES, SKILL_LINES, SKILL_NAMES } from '../engine/names';
-import { SLOTS, applyRewards, loadoutOf, readSave, type Save } from '../engine/save';
+import { SLOTS, applyRewards, helpFor, loadoutOf, readSave, type Save } from '../engine/save';
 import { adventureStars, coinsOf, goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, KindId, SkillId } from '../engine/types';
 import { EASY_POSE, HERO_AT_EASE, drawHero, drawMudling, drawSkill } from '../render/art';
@@ -23,7 +24,6 @@ import { CORNER, SplashRenderer } from '../render/renderer';
 import { STRINGS, type SplashStrings } from '../strings';
 import { Art } from './Art';
 import { SplashSound } from './sound';
-import { SHORT, useMedia } from './useMedia';
 
 export type SplashGameProps = GameProps;
 
@@ -37,6 +37,10 @@ const KEY_CAPS = [['←', '→', '↑', '↓'], ['W', 'A', 'S', 'D']] as const;
 
 /** A board this much wider than tall gets its rooms on their side. */
 const WIDE_BOARD = 1.15;
+
+/** A box under the bar this low, and this much longer than high, is a phone held sideways: its rooms are long and low as well. */
+const LOW_BOX = 400;
+const LONG_BOX = 1.7;
 
 /** How far a thumb slides from where it came down for a full step, in CSS pixels. */
 const STICK = 46;
@@ -228,16 +232,16 @@ export function SplashGame(props: SplashGameProps) {
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SplashRenderer(cv, pal), readPalette, (r) => r.setCrew(save.hero, save.gear.hat, save.gear.sprayer));
   useEffect(() => { renderer.current?.setCrew(save.hero, save.gear.hat, save.gear.sprayer); }, [renderer, save.hero, save.gear.hat, save.gear.sprayer]);
 
-  const short = useMedia(SHORT);
+  const short = useShortScreen();
   // The rooms' shape for a trail about to be made: on their side where the board is clearly wider than tall. It is
   // asked once per trail (as it is made, and again as START is pressed), never while one is played: a phone turned
   // in the middle of a trail keeps the rooms it started with.
-  const wideNow = (): boolean => {
+  const wideNow = (): Shape => {
     let w = renderer.current?.boxW ?? 0;
     let h = renderer.current?.boxH ?? 0;
     if (!(w > 0 && h > 0)) { const box = wrap.current?.getBoundingClientRect(); w = box?.width ?? 0; h = box?.height ?? 0; }
     if (!(w > 0 && h > 0) && typeof window !== 'undefined') { w = window.innerWidth; h = window.innerHeight; }
-    return w >= h * WIDE_BOARD;
+    return h <= LOW_BOX && w >= h * LONG_BOX ? 'low' : w >= h * WIDE_BOARD;
   };
   const describe = (s: GameState, paused: boolean): string => {
     const big = bossOf(s);
@@ -256,8 +260,10 @@ export function SplashGame(props: SplashGameProps) {
   const game = useGameSession<GameState, GameEvent, HudState>({
     props, t, sound,
     create: (seed) => {
-      const loadout = loadoutOf(readGameSave(GAME_ID, readSave));
-      return createGame(level ? configFromLevel(level, loadout, seed, wideNow()) : configForEndless(difficulty, seed, loadout, wideNow()));
+      const kept = readGameSave(GAME_ID, readSave);
+      const loadout = loadoutOf(kept);
+      // (a trail lost last time begins gentler)
+      return createGame(level ? configFromLevel(level, loadout, seed, wideNow(), helpFor(kept, level.stage)) : configForEndless(difficulty, seed, loadout, wideNow()));
     },
     stepMs: STEP_MS,
     tick,
@@ -522,7 +528,7 @@ export function SplashGame(props: SplashGameProps) {
         // (what a first finish brought is said in the result itself, after the trail's name)
         <StandardResult t={t} outcome={outcome} title={gifts.length ? `${title}. ${gifts.join(' ')}` : title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="oac"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost.title, hint: gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, icon: <Bath aria-hidden /> }}
+          lost={{ heading: t.lost.title, hint: [t.lost.hint, ...(level ? [t.lost.help] : []), ...(gave > 0 ? [t.gave(gave)] : [])].join(' '), icon: <Bath aria-hidden /> }}
           extra={{ label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

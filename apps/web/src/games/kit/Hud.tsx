@@ -156,10 +156,10 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
               {/* one line, whatever the width: on a narrow phone the detail gives way first, then the record is cut short
                   (the line wrapped into four lines and pushed the bar's keys down, D-165) */}
               <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-small font-extrabold text-heading [&_svg]:size-5 [&_svg]:shrink-0">
-                {/* on a phone the trophy says „record” and the bare number follows; the words are read out all the same */}
+                {/* on a phone, either way up, the trophy says „record” and the bare number follows; the words are read out all the same */}
                 {/* the record does not tick during the run: short from a thousand up („1,5 K”, D-176), whole when read out */}
-                <TrophyIcon /><span className="min-w-0 truncate max-sm:hidden"><span aria-hidden>{t.best(formatCount(best ?? 0))}</span><span className="sr-only">{t.best(best ?? 0)}</span></span>
-                <span className="shrink-0 tabular-nums sm:hidden"><span aria-hidden>{formatCount(best ?? 0)}</span><span className="sr-only">{t.best(best ?? 0)}</span></span>
+                <TrophyIcon /><span className="min-w-0 truncate max-sm:hidden short:hidden"><span aria-hidden>{t.best(formatCount(best ?? 0))}</span><span className="sr-only">{t.best(best ?? 0)}</span></span>
+                <span className="shrink-0 tabular-nums sm:hidden short:inline"><span aria-hidden>{formatCount(best ?? 0)}</span><span className="sr-only">{t.best(best ?? 0)}</span></span>
                 {/* on the narrowest phones there is no room for it at all (a lone letter of it was worse than none) */}
                 {detail !== undefined && <><span aria-hidden className="mx-1 shrink-0 text-muted-foreground max-[359px]:hidden">·</span><span className="min-w-0 shrink-[100] truncate max-[359px]:hidden">{detail}</span></>}
               </p>
