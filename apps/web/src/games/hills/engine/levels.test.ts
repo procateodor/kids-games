@@ -86,6 +86,8 @@ describe('the adventure', () => {
     expect(adventureStars(s)).toBe(3);
     // the second star does not ask for every acorn: a child may miss a third of them
     if (def.goal.kind !== 'acorns') expect(s.acorns).toBeGreaterThanOrEqual(Math.ceil(def.par.acorns * 1.4));
+    // where gathering is the goal, it asks for points instead, with as much room (D-205: it repeated the goal, a star for nothing)
+    else { expect(def.par.acorns).toBe(0); expect(s.score).toBeGreaterThanOrEqual(def.par.score * 1.4); }
     // nor the third for the autopilot's own pace: a child may take a third longer
     expect(s.timeMs).toBeLessThanOrEqual((def.par.seconds * 1000) / 1.33);
     // a drive is a minute or so, never a slog

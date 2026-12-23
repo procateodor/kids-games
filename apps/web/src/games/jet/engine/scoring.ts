@@ -5,14 +5,14 @@ import type { Difficulty, GameState } from './types';
 export const XP = { base: 10, perStar: 5, endlessDivisor: 10, endlessCap: 50 } as const;
 
 /**
- * Adventure stars, each earned on its own: ★ finish the level; ★ gather the par's berries; ★ reach the par score
+ * Adventure stars, each earned on its own: ★ finish the level; ★ gather the par's berries (or finish within its seconds, where that is the goal); ★ reach the par score
  * without a bump (no shield broken). A lost run has none.
  */
 export function adventureStars(s: GameState): number {
   if (s.status !== 'won') return 0;
-  return 1 + (enoughBerries(s) ? 1 : 0) + (cleanScore(s) ? 1 : 0);
+  return 1 + (secondStar(s) ? 1 : 0) + (cleanScore(s) ? 1 : 0);
 }
-export const enoughBerries = (s: GameState) => s.berries >= s.cfg.par.berries;
+export const secondStar = (s: GameState) => (s.cfg.par.seconds ? s.timeMs <= s.cfg.par.seconds * 1000 : s.berries >= s.cfg.par.berries);
 export const cleanScore = (s: GameState) => s.score >= s.cfg.par.score && s.hurt === 0;
 
 /** Endless stars: one per score threshold passed. */

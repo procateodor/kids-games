@@ -219,7 +219,7 @@ export function CatchGame(props: CatchGameProps) {
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
-          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won }}
+          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'martinel' }}
           combo={t.combo} lives={{ icon: <Apple aria-hidden />, label: t.slipsLeft }} powers={powers} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>

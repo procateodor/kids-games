@@ -6,14 +6,14 @@ import type { Difficulty, GameState } from './types';
 export const XP = { base: 10, perStar: 5, endlessDivisor: 10, endlessCap: 50 } as const;
 
 /**
- * Adventure stars, each earned on its own: ★ finish the level; ★ gather the par's fireflies; ★ a clean flight (no
+ * Adventure stars, each earned on its own: ★ finish the level; ★ gather the par's fireflies (or finish within its seconds, where that is the goal); ★ a clean flight (no
  * hard knock against a rock or the pad, no shield broken). A lost flight has none.
  */
 export function adventureStars(s: GameState): number {
   if (s.status !== 'won') return 0;
-  return 1 + (enoughFireflies(s) ? 1 : 0) + (cleanFlight(s) ? 1 : 0);
+  return 1 + (secondStar(s) ? 1 : 0) + (cleanFlight(s) ? 1 : 0);
 }
-export const enoughFireflies = (s: GameState) => s.fireflies >= s.cfg.par.fireflies;
+export const secondStar = (s: GameState) => (s.cfg.par.seconds ? s.timeMs <= s.cfg.par.seconds * 1000 : s.fireflies >= s.cfg.par.fireflies);
 export const cleanFlight = (s: GameState) => s.bumps === 0 && s.hurt === 0;
 
 /** Endless stars: one per score threshold passed. */

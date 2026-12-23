@@ -11,7 +11,7 @@ import type { Course, GameConfig, GameState, Goal, HillsEvent, Land } from './ty
 const cfg = (over: Partial<GameConfig> = {}, course: Partial<Course> = {}): GameConfig => ({
   mode: 'adventure', levelId: 'test', seed: 7, goal: { kind: 'flag', cells: 80 }, timeLimitMs: 0,
   course: { shapes: ['hill'], size: 0.8, acorns: 2, mud: 0, boost: 0, ...course },
-  grow: 0, sizeMax: 2, powerUps: [], powerEvery: 70, par: { acorns: 5, seconds: 60 }, ...over,
+  grow: 0, sizeMax: 2, powerUps: [], powerEvery: 70, par: { acorns: 5, score: 0, seconds: 60 }, ...over,
 });
 /** Flat land, as long as a test needs. */
 const flatLand = (cells = 200): Land => ({ x0: 0, ys: Array.from({ length: Math.round(cells / DX) + 1 }, () => 0), patches: [] });

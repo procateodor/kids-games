@@ -25,8 +25,8 @@ interface Row {
   course: Course;
   powers?: PowerKind[];
   every?: number;
-  /** Acorns for the second star, seconds for the third. */
-  par: [acorns: number, seconds: number];
+  /** For the second star the acorns to gather (or, on a drive whose goal is to gather them, the points to make); the seconds for the third. */
+  par: [acornsOrScore: number, seconds: number];
 }
 
 function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
@@ -41,7 +41,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     ...(r.time ? { timeLimitSec: r.time } : {}),
     course: r.course,
     ...(r.powers ? { powerUps: r.powers, powerEvery: r.every ?? 70 } : {}),
-    par: { acorns: r.par[0], seconds: r.par[1] },
+    par: r.goal.kind === 'acorns' ? { acorns: 0, score: r.par[0], seconds: r.par[1] } : { acorns: r.par[0], score: 0, seconds: r.par[1] },
   }));
 }
 
@@ -50,7 +50,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Primul drum', en: 'First Drive' }, tip: { ro: 'Gazul te duce înainte, dar ridică botul mașinii: nu-l ține apăsat mereu. Ia degetul o clipă sau frânează și mașina se așază la loc.', en: 'The gas drives you on, but it lifts the car’s nose: do not hold it down all the time. Let go for a moment, or brake, and the car settles.' },
       goal: { kind: 'flag', cells: 104 }, course: { shapes: ['hill'], size: 0.6, acorns: 2 }, par: [11, 25] },
     { title: { ro: 'Ghinde', en: 'Acorns' }, tip: { ro: 'Adună ghindele una după alta pentru puncte mai multe.', en: 'Gather the acorns one after another for more points.' },
-      goal: { kind: 'acorns', count: 24 }, course: { shapes: ['hill', 'dip'], size: 0.7, acorns: 3 }, par: [24, 25] },
+      goal: { kind: 'acorns', count: 24 }, course: { shapes: ['hill', 'dip'], size: 0.7, acorns: 3 }, par: [700, 25] },
     { title: { ro: 'Sus și jos', en: 'Up and Down' }, tip: { ro: 'La vale mașina prinde viteză. Frânează dacă merge prea repede.', en: 'Downhill the car picks up speed. Brake if it goes too fast.' },
       goal: { kind: 'flag', cells: 134 }, course: { shapes: ['rise', 'fall', 'hill'], size: 0.8, acorns: 2.5 }, par: [17, 35] },
     { title: { ro: 'Prima săritură', en: 'First Jump' }, tip: { ro: 'De pe trambulină mașina zboară. În aer ia degetul de pe gaz, altfel botul se ridică și aterizezi pe spate.', en: 'Off a ramp the car flies. Let go of the gas in the air, or the nose comes up and you land on your back.' },
@@ -60,7 +60,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Bușteni', en: 'Logs' }, tip: { ro: 'Peste bușteni mașina saltă. Treci mai încet și nu pățești nimic.', en: 'The car hops over logs. Take them slower and nothing happens.' },
       goal: { kind: 'flag', cells: 164 }, course: { shapes: ['logs', 'hill', 'ramp', 'bumps', 'logs'], size: 1, acorns: 2.5 }, par: [23, 50] },
     { title: { ro: 'Culesul', en: 'The Harvest' },
-      goal: { kind: 'acorns', count: 45 }, course: { shapes: ['hill', 'dip', 'ramp', 'bumps', 'rise', 'fall'], size: 1, acorns: 3.2 }, par: [45, 45] },
+      goal: { kind: 'acorns', count: 45 }, course: { shapes: ['hill', 'dip', 'ramp', 'bumps', 'rise', 'fall'], size: 1, acorns: 3.2 }, par: [1400, 45] },
     { title: { ro: 'Drumul cel lung', en: 'The Long Road' },
       goal: { kind: 'flag', cells: 264 }, course: { shapes: ['hill', 'dip', 'ramp', 'rise', 'fall', 'bumps', 'logs', 'ramp'], size: 1.1, acorns: 2.8 }, powers: ['magnet'], every: 80, par: [45, 70] },
   ]),
@@ -94,7 +94,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Văi adânci', en: 'Deep Valleys' },
       goal: { kind: 'flag', cells: 224 }, course: { shapes: ['dip', 'dip', 'hill', 'logs', 'rise'], size: 1.8, acorns: 2.5, mud: 0.2 }, powers: ['shield'], every: 70, par: [33, 75] },
     { title: { ro: 'Recolta cea mare', en: 'The Big Harvest' },
-      goal: { kind: 'acorns', count: 70 }, course: { shapes: ['hill', 'dip', 'ramp', 'rise', 'fall', 'bumps'], size: 1.7, acorns: 3.4, mud: 0.15, boost: 0.2 }, powers: ['magnet', 'double'], every: 50, par: [70, 80] },
+      goal: { kind: 'acorns', count: 70 }, course: { shapes: ['hill', 'dip', 'ramp', 'rise', 'fall', 'bumps'], size: 1.7, acorns: 3.4, mud: 0.15, boost: 0.2 }, powers: ['magnet', 'double'], every: 50, par: [2500, 80] },
     { title: { ro: 'Ultimul minut', en: 'The Last Minute' },
       goal: { kind: 'score', score: 5000 }, time: 80, course: { shapes: ['hill', 'dip', 'ramp', 'logs', 'rise', 'fall'], size: 1.7, acorns: 3.4, mud: 0.15, boost: 0.3 }, powers: ['double', 'magnet'], every: 40, par: [39, 60] },
     { title: { ro: 'Vârful', en: 'The Summit' },

@@ -172,8 +172,8 @@ const isCross = (g: KeyCaps): g is CrossKeys => !Array.isArray(g);
 export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch: string; keys: string; caps: readonly KeyCaps[] }) {
   if (coarse) return <p className="text-center text-caption font-semibold text-muted-foreground">{touch}</p>;
   return (
-    <div className="grid justify-items-center gap-1.5 text-center text-caption font-semibold text-muted-foreground">
-      <div aria-hidden className="flex items-center justify-center gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 text-center text-caption font-semibold text-muted-foreground">
+      <div aria-hidden className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1">
         {caps.flatMap((group, g) => [
           ...(g > 0 ? [<span key={`sep-${g}`}>/</span>] : []),
           isCross(group) ? (

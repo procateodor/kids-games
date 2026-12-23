@@ -47,7 +47,7 @@ export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onSt
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
       ]}
       tip={level?.tip?.[locale]}
-      stars={level ? [t.starFinish, t.starBerries(level.par.berries), t.starScore(level.par.score)] : undefined}
+      stars={level ? [t.starFinish, level.par.seconds ? t.starTime(level.par.seconds) : t.starBerries(level.par.berries), t.starScore(level.par.score)] : undefined}
       coarse={coarse}
       who="martinel"
       controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}

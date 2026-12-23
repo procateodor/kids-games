@@ -20,7 +20,7 @@ export const LEVELS: readonly LevelDef[] = [
   {
     id: 'u1-1', unit: 1, index: 1,
     title: { ro: 'Prima gustare', en: 'First Bite' },
-    tip: { ro: 'Folosește săgețile, tastele WASD sau glisează pe tablă ca să întorci șarpele.', en: 'Use the arrow keys, WASD or swipe on the board to turn the snake.' },
+    tip: { ro: 'Șarpele merge mereu înainte. Întoarce-l din timp spre măr!', en: 'The snake never stops. Turn it towards the apple in good time!' },
     map: [
       '..............',
       '..............',

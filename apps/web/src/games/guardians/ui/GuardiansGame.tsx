@@ -351,7 +351,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
-          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won }}
+          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'sori' }}
           combo={t.combo} lives={{ icon: <Circle aria-hidden />, label: t.bubbles }} powers={powers}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>

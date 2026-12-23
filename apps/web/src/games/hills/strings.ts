@@ -12,6 +12,7 @@ export interface HillsStrings extends ShellStrings {
   goal: (g: Goal) => string;
   goalShort: (g: Goal) => string;
   starAcorns: (n: number) => string;
+  starScore: (score: number) => string;
   controlsKeys: string;
   controlsTouch: string;
   hud: ShellStrings['hud'] & { acorns: string; powers: string };
@@ -49,6 +50,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     },
     goalShort: (g) => ({ flag: 'Drum', acorns: 'Ghinde', jumps: 'Sărituri', score: 'Puncte' })[g.kind],
     starAcorns: (n) => `Adună ${roCount(n, 'ghindă', 'ghinde')}`,
+    starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
     controlsKeys: 'Săgeata dreapta (sau D) este gazul, săgeata stânga (sau A) este frâna. În aer, gazul ridică botul și frâna îl coboară. Spațiu pentru pauză.',
     controlsTouch: 'Ține apăsat în dreapta pentru gaz și în stânga pentru frână. În aer, gazul ridică botul și frâna îl coboară.',
     hud: { ...shell.ro.hud, acorns: 'Ghinde', powers: 'Puteri active' },
@@ -90,6 +92,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     },
     goalShort: (g) => ({ flag: 'Way', acorns: 'Acorns', jumps: 'Jumps', score: 'Points' })[g.kind],
     starAcorns: (n) => `Gather ${enCount(n, 'acorn', 'acorns')}`,
+    starScore: (score) => `Make ${enCount(score, 'point', 'points')}`,
     controlsKeys: 'The right arrow (or D) is the gas, the left arrow (or A) is the brake. In the air the gas lifts the nose and the brake drops it. Space to pause.',
     controlsTouch: 'Hold the right side for the gas and the left side for the brake. In the air the gas lifts the nose and the brake drops it.',
     hud: { ...shell.en.hud, acorns: 'Acorns', powers: 'Active power-ups' },

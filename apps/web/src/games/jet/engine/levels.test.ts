@@ -70,6 +70,8 @@ describe('the adventure', () => {
     expect(s.status).toBe('won');
     expect(s.hurt).toBe(0);
     expect(adventureStars(s)).toBe(3);
+    // where gathering is the goal, the second star is a time instead, with room for a miss now and then (D-205: it repeated the goal, a star for nothing)
+    if (def.goal.kind === 'berries') { expect(def.par.berries).toBe(0); expect(s.timeMs).toBeLessThanOrEqual((def.par.seconds * 1000) / 1.25); }
     // the stars leave a child room: the second asks for seven tenths of what the bot gathers, the third for six tenths of its score
     if (def.goal.kind !== 'berries') expect(s.berries).toBeGreaterThanOrEqual(Math.ceil(def.par.berries * 1.3));
     if (def.goal.kind !== 'score') expect(s.score).toBeGreaterThanOrEqual(def.par.score * 1.5);

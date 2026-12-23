@@ -22,6 +22,7 @@ interface Row {
   powers?: PowerKind[];
   every?: number;
   /** Fireflies for the second star. */
+  /** The second star: the fireflies to catch or, on a flight whose goal is to catch them, the seconds to finish in. */
   par: number;
 }
 
@@ -37,7 +38,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     ...(r.time ? { timeLimitSec: r.time } : {}),
     course: r.course,
     ...(r.powers ? { powerUps: r.powers, powerEvery: r.every ?? 60 } : {}),
-    par: { fireflies: r.par },
+    par: r.goal.kind === 'fireflies' ? { fireflies: 0, seconds: r.par } : { fireflies: r.par, seconds: 0 },
   }));
 }
 
@@ -46,7 +47,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Decolarea', en: 'Lift-off' }, tip: { ro: 'Ține ambele motoare ca să urci. Un singur motor întoarce racheta: apasă-l scurt, apoi din nou pe amândouă.', en: 'Hold both thrusters to climb. One thruster alone turns the rocket: tap it, then hold both again.' },
       goal: { kind: 'pad', cells: 42 }, course: { gap: 10, open: 5.5, shapes: ['floor'], fireflies: 2 }, par: 6 },
     { title: { ro: 'Licurici', en: 'Fireflies' }, tip: { ro: 'Licuricii îți arată drumul liber. Prinde-i unul după altul pentru puncte mai multe.', en: 'The fireflies show the clear way. Catch them one after another for more points.' },
-      goal: { kind: 'fireflies', count: 14 }, course: { gap: 9.5, open: 5.2, shapes: ['floor'], fireflies: 3 }, par: 14 },
+      goal: { kind: 'fireflies', count: 14 }, course: { gap: 9.5, open: 5.2, shapes: ['floor'], fireflies: 3 }, par: 40 },
     { title: { ro: 'Aterizarea', en: 'The Landing' }, tip: { ro: 'Încetinește înainte de platformă: o aterizare lină aduce puncte în plus.', en: 'Slow down before the pad: a gentle landing brings extra points.' },
       goal: { kind: 'pad', cells: 60 }, course: { gap: 9.5, open: 5, shapes: ['floor'], fireflies: 2.5 }, par: 10 },
     { title: { ro: 'Insule', en: 'Islands' }, tip: { ro: 'Stâncile care plutesc pot fi ocolite pe deasupra sau pe dedesubt.', en: 'You can pass a floating rock over it or under it.' },
@@ -56,7 +57,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Scaieți', en: 'Burrs' }, tip: { ro: 'Stâncile doar te opresc, dar scaieții înțeapă. Ocolește-i!', en: 'Rocks only stop you, but burrs sting. Keep clear of them!' },
       goal: { kind: 'pad', cells: 80 }, course: { gap: 9, open: 4.8, shapes: ['floor', 'float'], fireflies: 2.5, burrs: 0.6 }, par: 15 },
     { title: { ro: 'Contra timp', en: 'Against the Clock' }, tip: { ro: 'Prinde licuricii înainte să se termine timpul.', en: 'Catch the fireflies before the time runs out.' },
-      goal: { kind: 'fireflies', count: 20 }, time: 60, course: { gap: 8.5, open: 4.8, shapes: ['floor', 'float'], fireflies: 3.4, burrs: 0.3 }, par: 20 },
+      goal: { kind: 'fireflies', count: 20 }, time: 60, course: { gap: 8.5, open: 4.8, shapes: ['floor', 'float'], fireflies: 3.4, burrs: 0.3 }, par: 50 },
     { title: { ro: 'Zborul cel lung', en: 'The Long Flight' },
       goal: { kind: 'pad', cells: 130 }, course: { gap: 8.5, open: 4.6, shapes: ['floor', 'float'], fireflies: 2.8, rings: 0.35, burrs: 0.5 }, powers: ['shield'], every: 55, par: 28 },
   ]),
@@ -64,7 +65,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'În peșteră', en: 'Into the Cave' }, tip: { ro: 'Aici stâncile vin și de sus. Treci prin deschizătură.', en: 'Here rocks come from above too. Fly through the opening.' },
       goal: { kind: 'pad', cells: 70 }, course: { gap: 9, open: 4.4, shapes: ['both', 'floor'], fireflies: 2.5 }, par: 12 },
     { title: { ro: 'Scutul', en: 'The Shield' }, tip: { ro: 'Scutul te apără de un scaiete.', en: 'The shield saves you from one burr.' },
-      goal: { kind: 'fireflies', count: 22 }, course: { gap: 8.5, open: 4.2, shapes: ['both', 'floor'], fireflies: 3, burrs: 0.8 }, powers: ['shield'], every: 30, par: 22 },
+      goal: { kind: 'fireflies', count: 22 }, course: { gap: 8.5, open: 4.2, shapes: ['both', 'floor'], fireflies: 3, burrs: 0.8 }, powers: ['shield'], every: 30, par: 55 },
     { title: { ro: 'Treceri înguste', en: 'Narrow Passes' },
       goal: { kind: 'pad', cells: 85 }, course: { gap: 8.5, open: 3.8, shapes: ['both'], fireflies: 2.5 }, par: 17 },
     { title: { ro: 'Slalom', en: 'Slalom' },
@@ -90,7 +91,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Printre stânci', en: 'Between the Rocks' },
       goal: { kind: 'pad', cells: 110 }, course: { gap: 8, open: 3.2, shapes: ['both'], fireflies: 2.5, burrs: 0.5, wind: 0.2 }, par: 22 },
     { title: { ro: 'Vânătoarea de licurici', en: 'Firefly Hunt' },
-      goal: { kind: 'fireflies', count: 40 }, course: { gap: 8, open: 3.6, shapes: ['both', 'float'], fireflies: 3.4, burrs: 0.8, movers: 0.5, wind: 0.2 }, powers: ['magnet', 'double'], every: 40, par: 40 },
+      goal: { kind: 'fireflies', count: 40 }, course: { gap: 8, open: 3.6, shapes: ['both', 'float'], fireflies: 3.4, burrs: 0.8, movers: 0.5, wind: 0.2 }, powers: ['magnet', 'double'], every: 40, par: 85 },
     { title: { ro: 'Ultimul minut', en: 'The Last Minute' },
       goal: { kind: 'score', score: 1000 }, time: 75, course: { gap: 8, open: 3.6, shapes: ['both', 'float'], fireflies: 3.4, rings: 0.4, burrs: 0.6, movers: 0.4, wind: 0.2 }, powers: ['double', 'magnet'], every: 30, par: 16 },
     { title: { ro: 'Până la lună', en: 'To the Moon' },

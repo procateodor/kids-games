@@ -495,7 +495,7 @@ export function SplashGame(props: SplashGameProps) {
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
-          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won }}
+          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'oac' }}
           lives={{ icon: <Sparkles aria-hidden />, label: t.shine }} powers={powers}
           callout={game.callout && phase === 'playing' && !cards ? <Callout {...game.callout} /> : null} />
       )}>

@@ -23,7 +23,8 @@ interface Row {
   golden?: number;
   powers?: PowerKind[];
   every?: number;
-  par: [score: number, carrots: number];
+  /** The score for the third star, and for the second the carrots to gather (or, on a level whose goal is to gather them, the seconds to finish in). */
+  par: [score: number, carrotsOrSeconds: number];
 }
 
 const LANES = { 1: 3, 2: 4, 3: 5 } as const;
@@ -44,7 +45,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     carrots: r.carrots,
     ...(r.golden ? { goldenChance: r.golden } : {}),
     ...(r.powers ? { powerUps: r.powers, powerEvery: r.every ?? 80 } : {}),
-    par: { score: r.par[0], carrots: r.par[1] },
+    par: r.goal.kind === 'carrots' ? { score: r.par[0], carrots: 0, seconds: r.par[1] } : { score: r.par[0], carrots: r.par[1], seconds: 0 },
   }));
 }
 
@@ -53,7 +54,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Pornim!', en: 'Off We Go!' }, tip: { ro: 'Schimbă banda la stânga sau la dreapta, ca să ocolești mașinile.', en: 'Change lane to the left or to the right to steer round the cars.' },
       goal: { kind: 'distance', cells: 120 }, speed: [4.5, 5], traffic: { gap: 10, block: [1, 1] }, carrots: 0.8, par: [100, 6] },
     { title: { ro: 'Morcovi', en: 'Carrots' }, tip: { ro: 'Morcovii îți arată drumul liber. Adună-i unul după altul pentru puncte mai multe.', en: 'The carrots show the clear way. Gather them one after another for more points.' },
-      goal: { kind: 'carrots', count: 12 }, speed: [5, 5.5], traffic: { gap: 9.5, block: [1, 1] }, carrots: 0.85, par: [140, 12] },
+      goal: { kind: 'carrots', count: 12 }, speed: [5, 5.5], traffic: { gap: 9.5, block: [1, 1] }, carrots: 0.85, par: [140, 35] },
     { title: { ro: 'Camioane', en: 'Trucks' }, tip: { ro: 'Camioanele sunt lungi: treci de ele înainte să te întorci pe bandă.', en: 'Trucks are long: get past them before you move back.' },
       goal: { kind: 'distance', cells: 160 }, speed: [5, 5.5], traffic: { gap: 9.5, block: [1, 1], trucks: 0.5 }, carrots: 0.75, par: [270, 9] },
     { title: { ro: 'Două deodată', en: 'Two at Once' }, tip: { ro: 'Uneori rămâne o singură bandă liberă.', en: 'Sometimes only one lane stays clear.' },
@@ -63,7 +64,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Mai repede', en: 'Faster' },
       goal: { kind: 'distance', cells: 220 }, speed: [6, 7, 0.05], traffic: { gap: 9, block: [1, 2], trucks: 0.3 }, carrots: 0.7, par: [280, 9] },
     { title: { ro: 'Contra timp', en: 'Against the Clock' }, tip: { ro: 'Adună morcovii înainte să se termine timpul.', en: 'Gather the carrots before the time runs out.' },
-      goal: { kind: 'carrots', count: 18 }, time: 60, speed: [6.5, 7], traffic: { gap: 8.5, block: [1, 2], trucks: 0.2 }, carrots: 0.9, par: [340, 18] },
+      goal: { kind: 'carrots', count: 18 }, time: 60, speed: [6.5, 7], traffic: { gap: 8.5, block: [1, 2], trucks: 0.2 }, carrots: 0.9, par: [340, 40] },
     { title: { ro: 'Drumul lung', en: 'The Long Road' },
       goal: { kind: 'distance', cells: 360 }, speed: [6, 7.5, 0.05], traffic: { gap: 8.5, block: [1, 2], trucks: 0.35 }, carrots: 0.75, golden: 0.06, powers: ['shield'], every: 90, par: [1240, 24] },
   ]),
@@ -73,7 +74,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Semnalizare', en: 'Indicators' }, tip: { ro: 'O mașină care semnalizează schimbă banda. Uită-te la lumina care clipește.', en: 'A car that indicates is about to change lane. Watch for the blinking light.' },
       goal: { kind: 'pass', count: 16 }, speed: [6, 7], traffic: { gap: 9.5, block: [1, 2], movers: 0.45 }, carrots: 0.7, par: [340, 12] },
     { title: { ro: 'Magnetul', en: 'The Magnet' }, tip: { ro: 'Magnetul trage morcovii spre tine.', en: 'The magnet pulls the carrots to you.' },
-      goal: { kind: 'carrots', count: 25 }, speed: [6.5, 7.5], traffic: { gap: 9, block: [1, 2], trucks: 0.2 }, carrots: 0.85, powers: ['magnet'], every: 45, par: [570, 25] },
+      goal: { kind: 'carrots', count: 25 }, speed: [6.5, 7.5], traffic: { gap: 9, block: [1, 2], trucks: 0.2 }, carrots: 0.85, powers: ['magnet'], every: 45, par: [570, 50] },
     { title: { ro: 'Coloana', en: 'The Convoy' },
       goal: { kind: 'distance', cells: 260 }, speed: [6.5, 7.5], traffic: { gap: 9.5, block: [2, 3], trucks: 0.4 }, carrots: 0.7, par: [330, 9] },
     { title: { ro: 'Ora de vârf', en: 'Rush Hour' },
@@ -89,7 +90,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Cinci benzi', en: 'Five Lanes' },
       goal: { kind: 'distance', cells: 280 }, speed: [8, 9], traffic: { gap: 8.5, block: [2, 3], trucks: 0.25 }, carrots: 0.75, par: [480, 14] },
     { title: { ro: 'Încetinitorul', en: 'Slow Motion' }, tip: { ro: 'Ceasul încetinește totul pentru câteva secunde.', en: 'The clock slows everything down for a few seconds.' },
-      goal: { kind: 'carrots', count: 30 }, speed: [9, 10], traffic: { gap: 8.5, block: [2, 3], trucks: 0.25, movers: 0.15 }, carrots: 0.85, powers: ['slow'], every: 50, par: [700, 30] },
+      goal: { kind: 'carrots', count: 30 }, speed: [9, 10], traffic: { gap: 8.5, block: [2, 3], trucks: 0.25, movers: 0.15 }, carrots: 0.85, powers: ['slow'], every: 50, par: [700, 55] },
     { title: { ro: 'Zid de camioane', en: 'Wall of Trucks' },
       goal: { kind: 'distance', cells: 320 }, speed: [8.5, 9.5], traffic: { gap: 9.5, block: [3, 4], trucks: 0.7 }, carrots: 0.75, par: [640, 15] },
     { title: { ro: 'Slalom', en: 'Slalom' },

@@ -11,6 +11,7 @@ export interface CloudStrings extends ShellStrings {
   goal: (g: Goal) => string;
   goalShort: (g: Goal) => string;
   starDrops: (n: number) => string;
+  starTime: (seconds: number) => string;
   starScore: (score: number) => string;
   controlsKeys: string;
   controlsTouch: string;
@@ -48,6 +49,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     },
     goalShort: (g) => ({ distance: 'Zbor', drops: 'Picături', gates: 'Copaci', score: 'Puncte' })[g.kind],
     starDrops: (n) => `Adună ${roCount(n, 'picătură', 'picături')}`,
+    starTime: (seconds) => `Termină în cel mult ${roCount(seconds, 'secundă', 'secunde')}`,
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără nicio lovitură`,
     controlsKeys: 'Apasă Spațiu (sau săgeata sus, ori clic) și Nori urcă puțin; altfel coboară singur. Escape pentru pauză.',
     controlsTouch: 'Atinge ecranul și Nori urcă puțin; altfel coboară singur.',
@@ -88,6 +90,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     },
     goalShort: (g) => ({ distance: 'Flight', drops: 'Raindrops', gates: 'Trees', score: 'Points' })[g.kind],
     starDrops: (n) => `Gather ${enCount(n, 'raindrop', 'raindrops')}`,
+    starTime: (seconds) => `Finish within ${enCount(seconds, 'second', 'seconds')}`,
     starScore: (score) => `${enCount(score, 'point', 'points')} without a bump`,
     controlsKeys: 'Press Space (or the up arrow, or click) and Nori climbs a little; otherwise he sinks by himself. Escape to pause.',
     controlsTouch: 'Tap the screen and Nori climbs a little; otherwise he sinks by himself.',

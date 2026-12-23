@@ -11,6 +11,7 @@ export interface JetStrings extends ShellStrings {
   goal: (g: Goal) => string;
   goalShort: (g: Goal) => string;
   starBerries: (n: number) => string;
+  starTime: (seconds: number) => string;
   starScore: (score: number) => string;
   controlsKeys: string;
   controlsTouch: string;
@@ -47,6 +48,7 @@ export const STRINGS: Record<Locale, JetStrings> = {
     },
     goalShort: (g) => ({ distance: 'Drum', berries: 'Căpșuni', gates: 'Porți', score: 'Puncte' })[g.kind],
     starBerries: (n) => `Adună ${roCount(n, 'căpșună', 'căpșuni')}`,
+    starTime: (seconds) => `Termină în cel mult ${roCount(seconds, 'secundă', 'secunde')}`,
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără nicio lovitură`,
     controlsKeys: 'Săgeata stânga (sau A) pornește motorul din stânga, care întoarce mașina spre dreapta; săgeata dreapta (sau D) pe cel din dreapta. Un motor ținut apăsat o tot întoarce: îndreapt-o cu celălalt. Săgeata sus (sau W): amândouă. Spațiu: pauză.',
     controlsTouch: 'Ține apăsat în stânga pentru motorul din stânga, care întoarce mașina spre dreapta, și în dreapta pentru celălalt. Un motor ținut apăsat o tot întoarce: îndreapt-o cu celălalt. Amândouă: drept înainte, mai repede.',
@@ -87,6 +89,7 @@ export const STRINGS: Record<Locale, JetStrings> = {
     },
     goalShort: (g) => ({ distance: 'Road', berries: 'Strawberries', gates: 'Gates', score: 'Points' })[g.kind],
     starBerries: (n) => `Gather ${enCount(n, 'strawberry', 'strawberries')}`,
+    starTime: (seconds) => `Finish within ${enCount(seconds, 'second', 'seconds')}`,
     starScore: (score) => `${enCount(score, 'point', 'points')} without a bump`,
     controlsKeys: 'The left arrow (or A) fires the left thruster, which turns the car to the right; the right arrow (or D) fires the right one. A thruster held keeps turning it: straighten it with the other. The up arrow (or W): both. Space: pause.',
     controlsTouch: 'Hold the left side for the left thruster, which turns the car to the right, and the right side for the other. A thruster held keeps turning it: straighten it with the other. Both: straight on, faster.',

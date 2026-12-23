@@ -50,7 +50,7 @@ const FIRST: Row[] = [
     waves: [formWave('rows', 'still', mixed('phpph'), { gifts: ['beam'] }), formWave('arc', 'sway', mixed('hppphpph'), { entry: 1 }), formWave('rows', 'sway', mixed('phphphppp'), { gifts: ['beam'], dive: 300, entry: 2 }),
       formWave('vee', 'still', mixed('hpphpphpp'), { gifts: ['slow'], entry: 3 }), formWave('rows', 'march', mixed('hphphppppp'), { gifts: ['beam'], dive: 280 })] },
   { title: { ro: 'Sclipirea soarelui', en: 'The Sun Flash' },
-    tip: { ro: 'Când e prea aglomerat, apasă soarele (sau Spațiu): tot ce cade dispare și toți norii sunt gâdilați puțin. Stropii de ploaie îți aduc încă o sclipire.', en: 'When it gets crowded, press the sun (or Space): everything falling vanishes and every cloud gets a little tickle. Raindrops earn you another flash.' },
+    tip: { ro: 'Când e prea aglomerat, aprinde sclipirea soarelui: tot ce cade dispare și toți norii sunt gâdilați puțin. Stropii de ploaie îți aduc încă o sclipire.', en: 'When it gets crowded, set off the sun flash: everything falling vanishes and every cloud gets a little tickle. Raindrops earn you another flash.' },
     waves: [formWave('rows', 'sway', mixed('hphph'), { gifts: ['beam'] }), twistWave('bonus', 8), twistWave('meteor', 9), formWave('arc', 'sway', mixed('hphphphph'), { gifts: ['beam'], entry: 1 }),
       formWave('vee', 'still', mixed('phphphphp'), { gifts: ['beam'], entry: 3 }),
       formWave('rows', 'march', mixed('hhpphhpphh'), { gifts: ['shield'], dive: 280, entry: 2 })] },

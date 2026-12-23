@@ -41,5 +41,5 @@ export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | '
 };
 
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
-  return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, goal: null, timeLimitMs: 0, par: { fireflies: 0 }, ...ENDLESS[difficulty] };
+  return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, goal: null, timeLimitMs: 0, par: { fireflies: 0, seconds: 0 }, ...ENDLESS[difficulty] };
 }

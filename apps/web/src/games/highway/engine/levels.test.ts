@@ -60,6 +60,8 @@ describe('the adventure', () => {
     expect(s.status).toBe('won');
     expect(s.hurt).toBe(0);
     expect(adventureStars(s)).toBe(3);
+    // where gathering is the goal, the second star is a time instead, with room for a miss now and then (D-205: it repeated the goal, a star for nothing)
+    if (def.goal.kind === 'carrots') { expect(def.par.carrots).toBe(0); expect(s.timeMs).toBeLessThanOrEqual((def.par.seconds * 1000) / 1.25); }
     // a road is a minute or so, never a slog
     expect(s.timeMs).toBeLessThan(90_000);
     if (def.timeLimitSec) expect(s.timeMs).toBeLessThan(def.timeLimitSec * 1000 * 0.7);

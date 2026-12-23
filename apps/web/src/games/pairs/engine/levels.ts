@@ -93,7 +93,7 @@ export const LEVELS: readonly LevelDef[] = [
       pairs: 6, time: 90, par: [2, 4] },
     { title: { ro: 'Repede, împreună', en: 'Quickly, Together' },
       pairs: 6, kind: 'belong', time: 90, par: [2, 4] },
-    { title: { ro: 'Schimb de locuri', en: 'Trading Places' }, tip: { ro: 'Din când în când, două cărți își schimbă locul. Se ridică puțin înainte să plece: urmărește-le!', en: 'Now and then two cards trade places. They lift a little before they go: follow them!' },
+    { title: { ro: 'Schimb de locuri', en: 'Trading Places' }, tip: { ro: 'Cele două cărți se ridică puțin înainte să plece: urmărește-le!', en: 'The two cards lift a little before they go: follow them!' },
       pairs: 6, swap: 10, par: [2, 5] },
     { title: { ro: 'Toți, cu lucrurile lor', en: 'Everyone, with Their Things' },
       pairs: 7, kind: 'belong', time: 120, par: [3, 6] },

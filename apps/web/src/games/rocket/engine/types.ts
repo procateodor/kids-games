@@ -65,8 +65,8 @@ export interface LevelDef {
   powerUps?: readonly PowerKind[];
   /** About how many cells of flight between two power-ups. */
   powerEvery?: number;
-  /** Stars: ★ finish, ★ gather `fireflies`, ★ no hard knock on the way. */
-  par: { fireflies: number };
+  /** Stars: ★ finish, ★ gather `fireflies` (or, on a level whose goal is itself to collect them, where that is 0, finish within `seconds`, D-205), ★ no hard knock on the way. */
+  par: { fireflies: number; seconds: number };
 }
 
 /** Everything a flight needs, built from a level or from an endless difficulty. */
@@ -86,7 +86,7 @@ export interface GameConfig {
   thicken: number;
   powerUps: readonly PowerKind[];
   powerEvery: number;
-  par: { fireflies: number };
+  par: { fireflies: number; seconds: number };
   /** Endless: the scores for 1, 2 and 3 stars. */
   starsAt?: readonly [number, number, number];
 }

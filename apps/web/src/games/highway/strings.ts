@@ -11,6 +11,7 @@ export interface HighwayStrings extends ShellStrings {
   goal: (g: Goal) => string;
   goalShort: (g: Goal) => string;
   starCarrots: (n: number) => string;
+  starTime: (seconds: number) => string;
   starScore: (score: number) => string;
   controlsKeys: string;
   controlsTouch: string;
@@ -46,6 +47,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     },
     goalShort: (g) => ({ distance: 'Drum', carrots: 'Morcovi', pass: 'Depășiri', score: 'Puncte' })[g.kind],
     starCarrots: (n) => `Adună ${roCount(n, 'morcov', 'morcovi')}`,
+    starTime: (seconds) => `Termină în cel mult ${roCount(seconds, 'secundă', 'secunde')}`,
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără nicio lovitură`,
     controlsKeys: 'Săgeți stânga și dreapta (sau A și D) ca să schimbi banda, Spațiu pentru pauză.',
     controlsTouch: 'Atinge la stânga sau la dreapta mașinii, glisează ori folosește butoanele.',
@@ -86,6 +88,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     },
     goalShort: (g) => ({ distance: 'Road', carrots: 'Carrots', pass: 'Overtakes', score: 'Points' })[g.kind],
     starCarrots: (n) => `Gather ${enCount(n, 'carrot', 'carrots')}`,
+    starTime: (seconds) => `Finish within ${enCount(seconds, 'second', 'seconds')}`,
     starScore: (score) => `${enCount(score, 'point', 'points')} without a bump`,
     controlsKeys: 'Left and right arrows (or A and D) to change lane, Space to pause.',
     controlsTouch: 'Tap left or right of the car, swipe, or use the buttons.',

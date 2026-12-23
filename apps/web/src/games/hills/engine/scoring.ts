@@ -6,14 +6,14 @@ import type { Difficulty, GameState } from './types';
 export const XP = { base: 10, perStar: 5, endlessDivisor: 10, endlessCap: 50 } as const;
 
 /**
- * Adventure stars, each earned on its own: ★ finish the level; ★ gather the par's acorns; ★ finish within the par's
+ * Adventure stars, each earned on its own: ★ finish the level; ★ gather the par's acorns (or make its points, where gathering is the goal); ★ finish within the par's
  * time. A lost drive has none.
  */
 export function adventureStars(s: GameState): number {
   if (s.status !== 'won') return 0;
-  return 1 + (enoughAcorns(s) ? 1 : 0) + (inTime(s) ? 1 : 0);
+  return 1 + (secondStar(s) ? 1 : 0) + (inTime(s) ? 1 : 0);
 }
-export const enoughAcorns = (s: GameState) => s.acorns >= s.cfg.par.acorns;
+export const secondStar = (s: GameState) => (s.cfg.par.score ? s.score >= s.cfg.par.score : s.acorns >= s.cfg.par.acorns);
 export const inTime = (s: GameState) => s.timeMs <= s.cfg.par.seconds * 1000;
 
 /** Endless stars: one per score threshold passed. */

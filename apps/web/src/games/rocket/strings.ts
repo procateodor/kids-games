@@ -12,6 +12,7 @@ export interface RocketStrings extends ShellStrings {
   goal: (g: Goal) => string;
   goalShort: (g: Goal) => string;
   starFireflies: (n: number) => string;
+  starTime: (seconds: number) => string;
   starClean: string;
   controlsKeys: string;
   controlsTouch: string;
@@ -48,6 +49,7 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     },
     goalShort: (g) => ({ pad: 'Drum', fireflies: 'Licurici', rings: 'Cercuri', score: 'Puncte' })[g.kind],
     starFireflies: (n) => `Prinde ${roCount(n, 'licurici', 'licurici')}`,
+    starTime: (seconds) => `Termină în cel mult ${roCount(seconds, 'secundă', 'secunde')}`,
     starClean: 'Nu te lovi tare de nimic',
     controlsKeys: 'Săgeata stânga și săgeata dreapta (sau A și D) pornesc câte un motor: unul singur întoarce racheta. Ține-le pe amândouă ca să urci. Spațiu pentru pauză.',
     controlsTouch: 'Ține apăsat în stânga sau în dreapta pentru câte un motor (unul singur întoarce racheta), și în mijloc pentru amândouă.',
@@ -88,6 +90,7 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     },
     goalShort: (g) => ({ pad: 'Way', fireflies: 'Fireflies', rings: 'Rings', score: 'Points' })[g.kind],
     starFireflies: (n) => `Catch ${enCount(n, 'firefly', 'fireflies')}`,
+    starTime: (seconds) => `Finish within ${enCount(seconds, 'second', 'seconds')}`,
     starClean: 'No hard knock against anything',
     controlsKeys: 'The left and right arrows (or A and D) each fire one thruster: one alone turns the rocket. Hold both to climb. Space to pause.',
     controlsTouch: 'Hold the left or the right side for one thruster (one alone turns the rocket), and the middle for both.',

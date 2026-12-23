@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { GEAR, GEAR_COUNT, HATS, stagePrize, stageXp, xpForLevel } from './data';
+import { LEVELS } from './levels';
+import { nickname } from './names';
 import {
   EMPTY_SAVE, applyRewards, buyGear, buyHat, cornerOf, fullStats, levelOfSave, ownStats, placePoint, pointsLeft, readSave, redoPoints, redoPrice, setLook,
   starsOf, suggestPoints, supportFor, wearGear, wearHat, whyNotBuy, whyNotHat, type Save,
 } from './save';
 
 describe('reading a save', () => {
+  it('starts with a champion no rival shares a name with, and leaves a chosen name alone (D-205)', () => {
+    const names = new Set(LEVELS.flatMap((l) => [l.rival.name.ro, l.rival.name.en]));
+    for (const raw of [undefined, { made: false, nick: [0, 0] }]) {
+      const mine = nickname(...readSave(raw).nick);
+      expect(names.has(mine.ro) || names.has(mine.en)).toBe(false);
+    }
+    expect(readSave({ made: true, nick: [0, 0] }).nick).toEqual([0, 0]);
+  });
+
   it('makes a whole save out of nothing and out of rubbish, and never throws', () => {
     for (const raw of [undefined, null, 0, 'x', [], [1, 2], { v: 9 }, { animal: 'cat', xp: -5, coins: NaN, pts: 'abc', own: 5, wear: [99, 'a'], stars: 7, sup: {}, nick: [99, -1] }, { pts: [1e9, 1e9], xp: 1e12, cleared: 1e9, own: 'xyz1'.repeat(50) }]) {
       const s = readSave(raw);

@@ -63,7 +63,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
 
 export const LEVELS: readonly LevelDef[] = [
   ...unit(1, [
-    { title: { ro: 'Prima scândură', en: 'The First Plank' }, tip: { ro: 'Când scândura e deasupra turnului, atinge ecranul sau apasă Spațiu: ea cade și turnul crește.', en: 'When the plank is over the tower, tap the screen or press Space: it drops and the tower grows.' },
+    { title: { ro: 'Prima scândură', en: 'The First Plank' }, tip: { ro: 'Așteaptă până când scândura e chiar deasupra turnului, apoi las-o să cadă: turnul crește.', en: 'Wait until the plank is right over the tower, then let it drop: the tower grows.' },
       n: 6, speed: 2.5, amp: 3, sides: 'left' },
     { title: { ro: 'Fierăstrăul', en: 'The Saw' }, tip: { ro: 'Ce iese în afară se taie. Scândura următoare e cât a rămas.', en: 'What hangs over is sawn off. The next plank is as wide as what stayed.' },
       n: 8, speed: 2.7, amp: 3, sides: 'left' },

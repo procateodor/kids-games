@@ -35,8 +35,8 @@ export const sortModule: GameModule = {
   Game: SortGame,
   levels: SORT_LEVELS,
   units: [
-    { ...UNITS[0]!, tone: 'gold', friends: [{ who: 'tup', pose: 'wave' }, { who: 'martinel', pose: 'cheer' }] },
-    { ...UNITS[1]!, tone: 'green', friends: [{ who: 'ilinca', pose: 'think' }, { who: 'oac', pose: 'point' }] },
+    { ...UNITS[0]!, tone: 'gold', friends: [{ who: 'oac', pose: 'wave' }, { who: 'martinel', pose: 'cheer' }] },
+    { ...UNITS[1]!, tone: 'green', friends: [{ who: 'ilinca', pose: 'think' }, { who: 'tup', pose: 'point' }] },
     { ...UNITS[2]!, tone: 'purple', friends: [{ who: 'mimi', pose: 'talk' }, { who: 'sori', pose: 'celebrate' }] },
   ],
   layout: SORT_LAYOUT,

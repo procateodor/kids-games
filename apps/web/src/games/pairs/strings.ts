@@ -74,7 +74,7 @@ export const STRINGS: Record<Locale, PairsStrings> = {
     turnLimit: (n) => `Ai ${roCount(n, 'încercare', 'încercări')}.`,
     swaps: 'Din când în când, două cărți își schimbă locul.',
     starPairs: 'Găsește toate perechile',
-    starMistakes: (n) => `Cel mult ${roCount(n, 'greșeală', 'greșeli')}`,
+    starMistakes: (n) => (n === 1 ? 'Cel mult o greșeală' : `Cel mult ${roCount(n, 'greșeală', 'greșeli')}`),
     controlsKeys: 'Săgețile aleg o carte, Enter sau Spațiu o întoarce (ori clic pe carte). Escape pentru pauză.',
     controlsTouch: 'Atinge o carte ca să o întorci.',
     hud: {

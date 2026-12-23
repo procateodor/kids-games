@@ -60,8 +60,8 @@ export interface LevelDef {
   powerUps?: readonly PowerKind[];
   /** About how many cells of driving between two power-ups. */
   powerEvery?: number;
-  /** Stars: ★ finish, ★ gather `carrots`, ★ reach `score` without a bump. */
-  par: { score: number; carrots: number };
+  /** Stars: ★ finish, ★ gather `carrots` (or, on a level whose goal is itself to collect them, where that is 0, finish within `seconds`, D-205), ★ reach `score` without a bump. */
+  par: { score: number; carrots: number; seconds: number };
 }
 
 /** Everything a run needs, built from a level or from an endless difficulty. */
@@ -85,7 +85,7 @@ export interface GameConfig {
   goldenChance: number;
   powerUps: readonly PowerKind[];
   powerEvery: number;
-  par: { score: number; carrots: number };
+  par: { score: number; carrots: number; seconds: number };
   /** Endless: the scores for 1, 2 and 3 stars. */
   starsAt?: readonly [number, number, number];
 }

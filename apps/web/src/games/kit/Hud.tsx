@@ -172,7 +172,8 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         )}
         <div className={cn('flex shrink-0 items-center gap-1.5 sm:gap-2', crowded && 'ml-auto short:ml-0')}>
           {chips.map((c) => (
-            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel}>
+            // (three readings on an upright phone are slimmer, so they stand on the leave key's line and not under it, D-205)
+            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(chips.length > 2 && 'max-sm:gap-1 max-sm:px-2 max-sm:text-body max-sm:[&_svg]:size-5')}>
               {c.icon}
               {c.label && <span className={cn('text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only', tight && 'sr-only')}>{c.label}</span>}
               {/* room for its digits from the start (tabular figures): a score going from 90 to 100 moves nothing */}

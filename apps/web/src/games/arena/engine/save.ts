@@ -39,8 +39,10 @@ export interface Save {
 }
 
 export const STAGES = 96;
+/** The name a champion has until the child gives it one: a pair no rival bears (D-205: it was the first rival's own). */
+const FIRST_NICK: [number, number] = [4, 2];
 export const EMPTY_SAVE: Save = {
-  v: 1, made: false, animal: 0, palette: 0, pattern: 0, nick: [0, 0], xp: 0, coins: 0, pts: [0, 0, 0, 0, 0, 0], own: '', wear: [-1, -1, -1, -1, -1, -1], hats: '', hat: 0, cleared: 0, stars: '', sup: [0, 0],
+  v: 1, made: false, animal: 0, palette: 0, pattern: 0, nick: FIRST_NICK, xp: 0, coins: 0, pts: [0, 0, 0, 0, 0, 0], own: '', wear: [-1, -1, -1, -1, -1, -1], hats: '', hat: 0, cleared: 0, stars: '', sup: [0, 0],
 };
 
 const whole = (n: unknown, lo: number, hi: number, or = lo): number => (typeof n === 'number' && Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.floor(n))) : or);
@@ -70,7 +72,8 @@ export function readSave(raw: unknown): Save {
   return {
     v: 1, made: r.made === true,
     animal: whole(r.animal, 0, ANIMAL_IDS.length - 1), palette: whole(r.palette, 0, PALETTES - 1), pattern: whole(r.pattern, 0, PATTERNS - 1),
-    nick: [whole(nick[0], 0, NICKS - 1), whole(nick[1], 0, NICKS - 1)],
+    // (one never made that has the old first name takes the new one)
+    nick: r.made === true || nick[0] || nick[1] ? [whole(nick[0], 0, NICKS - 1), whole(nick[1], 0, NICKS - 1)] : [...FIRST_NICK],
     xp, coins: whole(r.coins, 0, 999_999), pts, own, wear,
     hats, hat: hats[hat - 1] === '1' ? hat : 0,
     cleared: whole(r.cleared, 0, STAGES), stars: typeof r.stars === 'string' ? r.stars.slice(0, STAGES).replace(/[^0-3]/g, '0') : '',

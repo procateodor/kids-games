@@ -64,6 +64,8 @@ describe('the adventure', () => {
     expect(s.bumps).toBe(0);
     expect(s.hurt).toBe(0);
     expect(adventureStars(s)).toBe(3);
+    // where gathering is the goal, the second star is a time instead, with room for a miss now and then (D-205: it repeated the goal, a star for nothing)
+    if (def.goal.kind === 'fireflies') { expect(def.par.fireflies).toBe(0); expect(s.timeMs).toBeLessThanOrEqual((def.par.seconds * 1000) / 1.25); }
     // the second star does not ask for every firefly: a child may miss a third of them
     if (def.goal.kind !== 'fireflies') expect(s.fireflies).toBeGreaterThanOrEqual(Math.ceil(def.par.fireflies * 1.4));
     if (def.goal.kind === 'pad') expect(s.softLanding).toBe(true);

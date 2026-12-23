@@ -39,7 +39,7 @@ describe('PairsGame', () => {
     expect(screen.getByRole('dialog', { name: 'Bună, prieteni!' })).toBeInTheDocument();
     expect(screen.getByText('Găsește cele 2 perechi de cărți la fel.')).toBeInTheDocument();
     expect(screen.getByText('Cel mult 2 greșeli')).toBeInTheDocument();
-    expect(screen.getByText('Cel mult 1 greșeală')).toBeInTheDocument();
+    expect(screen.getByText('Cel mult o greșeală')).toBeInTheDocument();
     const startKey = screen.getByRole('button', { name: 'Start' });
     expect(startKey).toHaveFocus();
     fireEvent.click(startKey);

@@ -12,7 +12,7 @@ function cfgOf(over: Partial<GameConfig> = {}): GameConfig {
   return {
     mode: 'adventure', levelId: 'test', seed: 7, goal: { kind: 'score', score: 1e9 }, timeLimitMs: 0,
     course: { rings: 0, burrs: 0, movers: 0, wind: 0, ...COURSE }, tighten: 0, openMin: COURSE.open, thicken: 0,
-    powerUps: [], powerEvery: 60, par: { fireflies: 0 }, ...over,
+    powerUps: [], powerEvery: 60, par: { fireflies: 0, seconds: 0 }, ...over,
   };
 }
 /** A flight with an empty sky: no rocks, burrs, fireflies, rings or wind, the rocket in mid-air. */
@@ -368,7 +368,7 @@ describe('how a flight ends', () => {
 
 describe('the score sheet', () => {
   it('gives a star for finishing, one for the fireflies, one for a clean flight', () => {
-    const s = emptySky({ par: { fireflies: 5 } });
+    const s = emptySky({ par: { fireflies: 5, seconds: 0 } });
     s.status = 'won';
     expect(adventureStars(s)).toBe(2);
     s.fireflies = 5;
@@ -380,7 +380,7 @@ describe('the score sheet', () => {
   });
 
   it('reports a flight in the platform’s terms', () => {
-    const s = emptySky({ par: { fireflies: 2 } });
+    const s = emptySky({ par: { fireflies: 2, seconds: 0 } });
     Object.assign(s, { status: 'won', score: 340, fireflies: 12, maxCombo: 4, powerUpsUsed: 2, timeMs: 31000 });
     expect(outcomeOf(s)).toEqual({ mode: 'adventure', levelId: 'test', won: true, stars: 3, score: 340, foodEaten: 12, maxLength: 0, maxCombo: 4, durationMs: 31000, powerUpsUsed: 2, xp: 25 });
     const lost = emptySky();

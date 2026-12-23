@@ -7,7 +7,7 @@ import type { GameConfig, GameState, HighwayEvent, Item, LevelDef, Vehicle } fro
 const LEVEL: LevelDef = {
   id: 't-1', unit: 1, index: 1, title: { ro: 'Probă', en: 'Test' }, lanes: 3,
   goal: { kind: 'distance', cells: 60 }, speed: { start: 5, max: 5, accel: 0 },
-  traffic: { gap: 10, block: [1, 1] }, carrots: 1, par: { score: 30, carrots: 3 },
+  traffic: { gap: 10, block: [1, 1] }, carrots: 1, par: { score: 30, carrots: 3, seconds: 0 },
 };
 /** An empty road: nothing is made, so a test places what it needs. */
 const empty = (over: Partial<GameConfig> = {}): GameState => {
