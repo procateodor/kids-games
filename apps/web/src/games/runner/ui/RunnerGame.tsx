@@ -356,18 +356,19 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
    * the finger is, so one stroke can go on to a second thing (right, then up); the same way again needs a longer
    * stroke, so a quick flick is one lane, never two.
    */
-  const swipe = useRef<{ id: number; x: number; y: number; last: Action | null } | null>(null);
+  // (each finger is followed on its own, so a palm that lands does not take the swipe from the one that steers)
+  const swipes = useRef(new Map<number, { x: number; y: number; last: Action | null }>());
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // a press on a panel's key is that key's: only the picture's own (full screen it lets touches through to the box
     // itself, D-177)
     if (e.target !== e.currentTarget && e.target !== canvas.current) return;
-    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, last: null };
+    swipes.current.set(e.pointerId, { x: e.clientX, y: e.clientY, last: null });
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const sw = swipe.current;
-    if (!sw || sw.id !== e.pointerId) return;
+    const sw = swipes.current.get(e.pointerId);
+    if (!sw) return;
     const dx = e.clientX - sw.x;
     const dy = e.clientY - sw.y;
     const box = e.currentTarget;
@@ -379,8 +380,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     sw.y = e.clientY;
     sw.last = a;
   };
-  // another finger that lifts does not end this one's swipe
-  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => { if (swipe.current?.id === e.pointerId) swipe.current = null; };
+  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => { swipes.current.delete(e.pointerId); };
 
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
   const next = () => (onNext ? onNext() : onExit());

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
 import { ArrowDownToLine, Circle, CircleSlash, Eye, Snail } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
+import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import type { HudChip } from '../../kit/Hud';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -182,8 +183,9 @@ export function BubblesGame(props: BubblesGameProps) {
     },
     onPad: (button, s, phase) => {
       if (phase !== 'playing') return;
-      if (button === 'a' || button === 'up') fire(s);
-      else if (button === 'b' || button === 'down') swap(s);
+      // (not the stick's up and down: a thumb that aims to a side leans a little that way too)
+      if (button === 'a') fire(s);
+      else if (button === 'b') swap(s);
     },
     spaceActs: true,
   });
@@ -191,7 +193,9 @@ export function BubblesGame(props: BubblesGameProps) {
 
   // The pond under a finger or the mouse: the aim follows the pointer; letting go blows the bubble there. A press on
   // the bubble that waits swaps the two instead. The mouse aims without a press; a finger aims while it is down.
-  const finger = useRef<number | null>(null);
+  const fingers = useRef(new Fingers());
+  // (a pause lets go: a finger kept down under the menu does not blow a bubble when it lifts after it)
+  useEffect(() => { if (game.phase === 'paused') fingers.current.clear(); }, [game.phase]);
   const aim = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
     const r = renderer.current;
@@ -202,25 +206,26 @@ export function BubblesGame(props: BubblesGameProps) {
   };
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
+    capture(e);
+    if (!fingers.current.press(e)) return;
     sound.unlock();
     const s = game.state();
     const at = boardPoint(e);
-    if (s && game.live() && renderer.current?.onNext(at.x, at.y)) { swap(s); return; }
-    finger.current = e.pointerId;
-    capture(e);
+    if (s && game.live() && renderer.current?.onNext(at.x, at.y)) { fingers.current.lift(e); swap(s); return; }
     aim(e);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse' ? e.target === e.currentTarget || e.target === canvas.current || finger.current === e.pointerId : finger.current === e.pointerId) aim(e);
+    // (the mouse aims without a press; a finger only when it has the game)
+    const over = e.pointerType === 'mouse' && (e.target === e.currentTarget || e.target === canvas.current);
+    if (fingers.current.move(e) || over) aim(e);
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    if (finger.current !== e.pointerId) return;
-    finger.current = null;
+    if (!fingers.current.lift(e)) return;
     aim(e);
     const s = game.state();
     if (s && game.live()) fire(s);
   };
-  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { if (finger.current === e.pointerId) finger.current = null; };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); };
 
   const powers = useMemo(() => ({
     double: { ...POWER_UI.double, name: t.power.double.name },

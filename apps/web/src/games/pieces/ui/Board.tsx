@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
+import { Fingers } from '../../kit/fingers';
 import { SayAgain, type Voice } from '../../kit/voice';
 import { HAND_AFTER, glows, shown, targetOf, turnsLeft, pointed } from '../engine/game';
 import { boxOf, keyOf, pathOf } from '../engine/shapes';
@@ -57,8 +58,6 @@ export interface BoardProps {
 /** The ring round the key in focus while the arrows or a gamepad move it (a shadow: the app keeps outlines for Tab). */
 const RING = 'group-data-[keys]/table:focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]';
 const KEY = cn('cursor-pointer touch-none rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring', RING);
-/** How far a press may wander and still be a tap (pixels). */
-const TAP_SLOP = 10;
 const GOLD = '#FFC800';
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
@@ -170,8 +169,9 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
   const [area, box] = useBox();
   const pieces = useRef(new Map<number, HTMLButtonElement>());
   const group = useRef<HTMLDivElement>(null);
-  // a drag in progress: which piece, where it began, whether it has left its place; and the piece as it follows the finger
-  const held = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  // a drag in progress: the piece that has left its place, and as it follows the finger
+  const fingers = useRef(new Fingers());
+  const dragging = useRef<number | null>(null);
   const skipClick = useRef(false);
   const [ghost, setGhost] = useState<{ id: number; x: number; y: number } | null>(null);
   /** Where a piece was let go (on the board), for it to glide on from there. */
@@ -240,25 +240,22 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
       // (a new press starts afresh: the click a drag left unanswered is forgotten)
       skipClick.current = false;
-      if ((e.pointerType === 'mouse' && e.button !== 0) || held.current || !waits) return;
-      held.current = { id: p.id, x: e.clientX, y: e.clientY, moved: false };
+      if ((e.pointerType === 'mouse' && e.button !== 0) || !waits) return;
+      fingers.current.press(e);
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
     },
     onPointerMove: (e: PointerEvent<HTMLButtonElement>) => {
-      const d = held.current;
-      if (!d || d.id !== p.id) return;
-      if (!d.moved) {
-        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) <= TAP_SLOP) return;
-        d.moved = true;
+      if (!fingers.current.move(e)?.moved) return;
+      if (dragging.current !== p.id) {
+        dragging.current = p.id;
         on.lift(p.id);
       }
       setGhost({ id: p.id, ...lifted(e, p) });
     },
     onPointerUp: (e: PointerEvent<HTMLButtonElement>) => {
-      const d = held.current;
-      held.current = null;
+      if (!fingers.current.lift(e) || dragging.current !== p.id) return;
+      dragging.current = null;
       setGhost(null);
-      if (!d || d.id !== p.id || !d.moved) return;
       // let go after a drag: the piece lands where it was shown; the click that follows is not a tap
       skipClick.current = true;
       const at = lifted(e, p);
@@ -266,11 +263,11 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
       const where = toPicture(l, at.x, at.y);
       on.drop(p.id, where.x, where.y);
     },
-    onPointerCancel: () => {
-      const d = held.current;
-      held.current = null;
+    onPointerCancel: (e: PointerEvent<HTMLButtonElement>) => {
+      if (!fingers.current.lift(e) || dragging.current !== p.id) return;
+      dragging.current = null;
       setGhost(null);
-      if (d?.moved) on.cancel();
+      on.cancel();
     },
     onClick: (e: MouseEvent) => {
       // the click that ends a drag is not a tap; a press from the keys or a gamepad (no pointer: `detail` 0) always is
@@ -279,6 +276,15 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
       if (!skip) on.piece(p.id);
     },
   });
+
+  // a pause, or the piece put in its place some other way, ends the drag: its finger may lift where nothing hears it
+  const placedAway = ghost !== null && s.pieces[ghost.id]?.at !== -1;
+  useEffect(() => {
+    if (waits && !placedAway) return;
+    fingers.current.clear();
+    dragging.current = null;
+    setGhost(null);
+  }, [waits, placedAway]);
 
   /** The outline a press on outline `i`'s place is for: by the finger's own point; the keys and a gamepad (no pointer: `detail` 0) press just that one. */
   const slotAt = (e: MouseEvent, i: number): number => {

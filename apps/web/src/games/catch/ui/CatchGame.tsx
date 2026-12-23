@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
 import { Apple, ArrowLeftRight, CircleSlash, Hourglass, Magnet, TimerOff, Umbrella } from 'lucide-react';
 import { TargetIcon, ClockIcon, cn } from '@poiana/ui';
+import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
@@ -186,7 +187,7 @@ export function CatchGame(props: CatchGameProps) {
   // The board under a finger or the mouse: the basket's middle goes to where the pointer is, across the field. The
   // mouse steers without a press; a finger steers while it is down (anywhere on the board: the grass under the basket
   // is the thumb's place on a phone).
-  const finger = useRef<number | null>(null);
+  const fingers = useRef(new Fingers());
   const steer = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
     const r = renderer.current;
@@ -195,15 +196,17 @@ export function CatchGame(props: CatchGameProps) {
   };
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
-    finger.current = e.pointerId;
     capture(e);
+    if (!fingers.current.press(e)) return;
     sound.unlock();
     steer(e);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse' ? e.target === e.currentTarget || e.target === canvas.current || finger.current === e.pointerId : finger.current === e.pointerId) steer(e);
+    // (the mouse steers without a press; a finger only when it has the game)
+    const over = e.pointerType === 'mouse' && (e.target === e.currentTarget || e.target === canvas.current);
+    if (fingers.current.move(e) || over) steer(e);
   };
-  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => { if (finger.current === e.pointerId) finger.current = null; };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); };
 
   const powers = useMemo(() => ({
     wide: { ...POWER_UI.wide, name: t.power.wide.name },
