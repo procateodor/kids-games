@@ -544,6 +544,67 @@ const SCENES: Record<string, ReactNode> = {
       <circle cx="52.5" cy="143" r="5.5" className="fill-blue-300" />
     </>
   ),
+  // The Tournament (D-199): a log over the pond with two small contestants face to face, their soft noodles crossed;
+  // ripples under them and a lily pad on the water
+  turnirul: (
+    <>
+      <Dots className="fill-green-300/40 dark:fill-night-600" />
+      <rect x="0" y="132" width="300" height="44" className="fill-blue-100 dark:fill-night-700" />
+      <path d="M24 152h34M92 164h28M196 158h40M252 146h26" fill="none" strokeWidth="4" strokeLinecap="round" className="stroke-blue-300 dark:stroke-night-600" />
+      <ellipse cx="250" cy="162" rx="18" ry="6" className="fill-green-500" />
+      <circle cx="256" cy="158" r="5" className="fill-pink-500" />
+      <rect x="150" y="120" width="140" height="20" rx="10" className="fill-orange-700 dark:fill-night-950" />
+      <rect x="150" y="114" width="140" height="20" rx="10" className="fill-orange-600" />
+      <ellipse cx="160" cy="124" rx="5" ry="8" className="fill-orange-300" />
+      <path d="M187 62l7 16-14 2ZM213 62l-7 16 14 2Z" className="fill-orange-600" />
+      <ellipse cx="200" cy="100" rx="16" ry="15" className="fill-orange-500" />
+      <circle cx="200" cy="80" r="15" className="fill-orange-500" />
+      <ellipse cx="203" cy="102" rx="9" ry="10" className="fill-orange-50" />
+      <circle cx="196" cy="79" r="2.6" className="fill-night-900" />
+      <circle cx="207" cy="79" r="2.6" className="fill-night-900" />
+      <circle cx="243" cy="70" r="6.5" className="fill-green-500" />
+      <circle cx="259" cy="70" r="6.5" className="fill-green-500" />
+      <ellipse cx="251" cy="100" rx="16" ry="15" className="fill-green-500" />
+      <ellipse cx="251" cy="82" rx="16" ry="13" className="fill-green-500" />
+      <ellipse cx="248" cy="102" rx="9" ry="10" className="fill-green-100" />
+      <circle cx="243" cy="70" r="2.6" className="fill-night-900" />
+      <circle cx="259" cy="70" r="2.6" className="fill-night-900" />
+      <path d="M210 104 238 56" fill="none" strokeWidth="9" strokeLinecap="round" className="stroke-red-500" />
+      <path d="M241 104 213 56" fill="none" strokeWidth="9" strokeLinecap="round" className="stroke-purple-500" />
+    </>
+  ),
+  // Splash Trail (D-198): on the right two Mudlings and a clean, smiling drop that one of them has become; on the left
+  // the garden sprayer with its drops on their way
+  stropii: (
+    <>
+      <Dots className="fill-blue-300/40 dark:fill-night-600" />
+      {[[214, 112, 1], [262, 62, 0.8]].map(([x, y, k]) => (
+        <g key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(${k})`}>
+          <path d="M-22 14c-6-2-7-10-2-14 1-12 10-20 24-20s23 8 24 20c5 4 4 12-2 14Z" className="fill-orange-700/70 dark:fill-night-950" transform="translate(0 4)" />
+          <path d="M-22 14c-6-2-7-10-2-14 1-12 10-20 24-20s23 8 24 20c5 4 4 12-2 14Z" className="fill-orange-500 dark:fill-orange-700" />
+          <circle cx="-8" cy="-4" r="5" className="fill-white" />
+          <circle cx="8" cy="-4" r="5" className="fill-white" />
+          <circle cx="-7" cy="-3" r="2.4" className="fill-night-900" />
+          <circle cx="9" cy="-3" r="2.4" className="fill-night-900" />
+          <path d="M-5 7q5 4 10 0" fill="none" strokeWidth="2.4" strokeLinecap="round" className="stroke-night-900" />
+        </g>
+      ))}
+      <g transform="translate(266 126) scale(0.8)">
+        <path d="M0-24C10-10 18-2 18 8a18 18 0 0 1-36 0c0-10 8-18 18-32Z" className="fill-blue-500 dark:fill-blue-700" transform="translate(0 4)" />
+        <path d="M0-24C10-10 18-2 18 8a18 18 0 0 1-36 0c0-10 8-18 18-32Z" className="fill-blue-300" />
+        <path d="M-10 5q4-5 8 0M2 5q4-5 8 0" fill="none" strokeWidth="2.4" strokeLinecap="round" className="stroke-night-900" />
+        <path d="M-5 11a5 5 0 0 0 10 0Z" className="fill-night-900" />
+      </g>
+      <path d="m252 26 2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5Z" className="fill-gold-500" />
+      {[[112, 110, 5], [136, 104, 6], [160, 104, 5], [184, 108, 4]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} className="fill-blue-300 dark:fill-blue-500" />)}
+      <g transform="translate(60 124) rotate(-12)">
+        <rect x="-34" y="-6" width="62" height="18" rx="5" className="fill-gold-600" />
+        <rect x="-34" y="-10" width="62" height="18" rx="5" className="fill-gold-500" />
+        <rect x="24" y="-15" width="14" height="28" rx="4" className="fill-orange-500" />
+        <rect x="-30" y="6" width="14" height="26" rx="5" className="fill-gold-600" />
+      </g>
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

@@ -1,0 +1,47 @@
+import type { GameOutcome } from '../../kit/types';
+import type { GameState } from './types';
+
+/** XP for the platform: 10 for a match won and 5 per star (as the other games'). */
+export const XP = { base: 10, perStar: 5 } as const;
+
+/**
+ * The stars, each earned on its own: ★ win the match; ★ never let the balance fall under a third; ★ win within the
+ * match's number of turns. A lost match has none.
+ */
+export function adventureStars(s: GameState): number {
+  if (s.status !== 'won') return 0;
+  return 1 + (s.steady ? 1 : 0) + (inTime(s) ? 1 : 0);
+}
+export const inTime = (s: GameState): boolean => s.turns <= s.cfg.par;
+
+export const xpFor = (s: GameState, stars: number): number => (s.status === 'won' ? XP.base + XP.perStar * stars : 0);
+
+/** The match as a number: the win, the balance kept, the turns spared and the nudges landed. */
+export function scoreOf(s: GameState): number {
+  const me = s.side[0];
+  const kept = Math.round((100 * me.balance) / me.maxBalance);
+  return s.landed * 10 + (s.status === 'won' ? 100 + kept + 10 * Math.max(0, s.cfg.par - s.turns) : 0);
+}
+
+/** The report of a finished match. */
+export function outcomeOf(s: GameState): GameOutcome {
+  const stars = adventureStars(s);
+  return {
+    mode: 'adventure',
+    levelId: s.cfg.levelId,
+    won: s.status === 'won',
+    stars,
+    score: scoreOf(s),
+    // the platform's counters, in this game's terms: the nudges landed are the food, the most in a row the combo
+    foodEaten: s.landed,
+    maxLength: 0,
+    maxCombo: s.maxRow,
+    durationMs: Math.round(s.timeMs),
+    powerUpsUsed: 0,
+    xp: xpFor(s, stars),
+    ...(s.status === 'lost' && s.out ? { cause: s.out.cause } : {}),
+  };
+}
+
+/** How the turns stand against the third star's count. */
+export const goalProgress = (s: GameState): { value: number; max: number } => ({ value: Math.min(s.turns, s.cfg.par), max: s.cfg.par });

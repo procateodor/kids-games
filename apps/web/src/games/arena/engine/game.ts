@@ -1,0 +1,201 @@
+import { rand } from '../../kit/rng';
+import { rivalMove } from './ai';
+import { EDGE, FIRM, FLUSTER, LOG_SPOTS, SLIP, PUMP, SIG_EVERY, START, SUPPORT, WOBBLY, braceGain, maxBalance, maxBreath, restGain, specOf } from './data';
+import { AGI, CHA, SKL, STR, type Action, type Contestant, type Corner, type GameConfig, type GameEvent, type GameState, type MoveId, type MoveSpec, type Stats, type Who } from './types';
+
+/**
+ * The Tournament's rules (D-199): two contestants on a log of nine spots, a turn each, one move a turn. Nothing here
+ * runs on a clock: a step only counts down the action being shown, and the child's turn waits for as long as it
+ * likes. Every chance is drawn from the run's seeded generator, and `chanceOf` gives the very number the draw uses.
+ */
+
+export const STEP_MS = 1000 / 60;
+/** How long things take on the screen, in steps: an action, the rival making up its mind, the splash at the end. */
+export const PACE = { act: 54, think: 30, end: 80 } as const;
+
+const EVENTS: GameEvent[] = [];
+const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
+
+function contestant(stats: Stats, pos: number): Contestant {
+  return { stats, pos, balance: maxBalance(stats), maxBalance: maxBalance(stats), breath: maxBreath(stats), maxBreath: maxBreath(stats), braced: false, pumped: false, flustered: false };
+}
+
+export function createGame(cfg: GameConfig): GameState {
+  const first: Who = cfg.player.stats[AGI] >= cfg.rival.stats[AGI] ? 0 : 1;
+  return {
+    cfg, rng: cfg.seed >>> 0, status: 'playing',
+    side: [contestant(cfg.player.stats, START[0]), contestant(cfg.rival.stats, START[1])],
+    turn: first, phase: 'choose', wait: first === 1 ? cfg.pace.think : 0, pick: null,
+    last: { who: 0, move: 'rest', ok: true, chance: 100, from: [START[0], START[1]], to: [START[0], START[1]], force: 0, shift: 0, oof: 0, gain: 0, slip: 0, blocked: false, out: null, n: 0 },
+    turns: 0, steady: true, sigWait: 2, sigSeen: false, out: null, landed: 0, row: 0, maxRow: 0, timeMs: 0,
+  };
+}
+
+/**
+ * What one stat set against another adds to a chance, in points: by how far apart the two are for their size, so a
+ * champion of the twelfth league and one of the first are judged alike.
+ */
+export const edge = (mine: number, theirs: number): number => (EDGE * (mine - theirs)) / (mine + theirs + 6);
+
+/** Before the first move: the child's champion as the camp has it now, and the crowd's support for this try. */
+export function equip(s: GameState, player: Corner, support: number): void {
+  if (s.last.n > 0 || s.status !== 'playing') return;
+  s.cfg = { ...s.cfg, player, support: clamp(support, 0, 3) };
+  s.side[0] = contestant(player.stats, START[0]);
+  s.turn = player.stats[AGI] >= s.cfg.rival.stats[AGI] ? 0 : 1;
+  s.wait = s.turn === 1 ? s.cfg.pace.think : 0;
+}
+
+/** The spots between the two (1: side by side). */
+export const gap = (s: GameState): number => s.side[1].pos - s.side[0].pos;
+export const wobbly = (c: Contestant): boolean => c.balance < c.maxBalance * WOBBLY;
+/** Wobbling and out of breath: the next nudge that lands makes it sit down and wave its white flag. */
+export const spent = (c: Contestant): boolean => c.breath <= 0 && wobbly(c);
+/** The move as this match has it (the signature is the rival champion's own). */
+export const moveSpec = (s: GameState, move: MoveId): MoveSpec => specOf(move, s.cfg.rival.sig);
+
+/** Why a move cannot be made now, or null when it can: too far, too near, no breath, no room behind, or no such move. */
+export function whyNot(s: GameState, who: Who, move: MoveId): 'far' | 'near' | 'breath' | 'edge' | 'none' | null {
+  if (move === 'sig' ? who === 0 || s.cfg.rival.sig < 0 || s.sigWait > 0 : who === 0 && !s.cfg.moves.includes(move)) return 'none';
+  const m = moveSpec(s, move);
+  const me = s.side[who];
+  const d = gap(s);
+  if (m.kind === 'walk' && m.steps! < 0) return who === 0 ? (me.pos <= 0 ? 'edge' : null) : me.pos >= LOG_SPOTS - 1 ? 'edge' : null;
+  if (d < m.range[0]) return 'near';
+  if (d > m.range[1]) return 'far';
+  if (me.breath < m.cost) return 'breath';
+  return null;
+}
+export const canUse = (s: GameState, who: Who, move: MoveId): boolean => whyNot(s, who, move) === null;
+
+/**
+ * The chance a move has to work now, in percent: 100 for the sure ones; for a nudge its own chance, more with skill
+ * over the other's agility, after a cheer and with the crowd behind the child, less when flustered; for a cheer by
+ * charm over charm. This is the number the buttons show and the number the draw uses.
+ */
+export function chanceOf(s: GameState, who: Who, move: MoveId): number {
+  const m = moveSpec(s, move);
+  if (m.base === undefined) return 100;
+  const me = s.side[who];
+  const you = s.side[who === 0 ? 1 : 0];
+  let c = m.base;
+  if (m.kind === 'cheer') c += edge(me.stats[CHA], you.stats[CHA]);
+  else c += edge(me.stats[SKL], you.stats[AGI]) + (me.pumped ? PUMP : 0);
+  if (me.flustered) c -= FLUSTER;
+  if (who === 0) c += SUPPORT * s.cfg.support;
+  return clamp(Math.round(c), 5, 95);
+}
+
+/** What a nudge would take and move if it landed now: balance, spots and breath (a brace halves it). The buttons show it. */
+export function nudgeOf(s: GameState, who: Who, move: MoveId): { force: number; shift: number; oof: number } {
+  const m = moveSpec(s, move);
+  const me = s.side[who];
+  const you = s.side[who === 0 ? 1 : 0];
+  let force = Math.round((m.force ?? 0) * (10 + me.stats[STR]) / 10);
+  if (you.braced) force = Math.ceil(force / 2);
+  const left = Math.max(0, you.balance - force);
+  // how far it moves the other goes by the balance left: one that stands firm gives a spot less, one that wobbles a spot more
+  let shift = (m.shift ?? 0) + (left >= you.maxBalance * FIRM ? -1 : left < you.maxBalance * WOBBLY ? 1 : 0) + (left === 0 ? 1 : 0);
+  if (you.braced) shift--;
+  return { force, shift: Math.max(0, shift), oof: m.oof ?? 0 };
+}
+
+/** The child's choice for its turn; taken at the next step. False when it is not its turn or the move cannot be made. */
+export function choose(s: GameState, move: MoveId): boolean {
+  if (s.status !== 'playing' || s.phase !== 'choose' || s.turn !== 0 || !canUse(s, 0, move)) return false;
+  s.pick = move;
+  return true;
+}
+
+/** One move made: the state after it, and what happened written into `s.last`. */
+function resolve(s: GameState, who: Who, move: MoveId): void {
+  const m = moveSpec(s, move);
+  const other: Who = who === 0 ? 1 : 0;
+  const me = s.side[who];
+  const you = s.side[other];
+  const dir = who === 0 ? 1 : -1;
+  const a: Action = s.last;
+  a.who = who; a.move = move; a.ok = true; a.chance = chanceOf(s, who, move);
+  a.from[0] = s.side[0].pos; a.from[1] = s.side[1].pos;
+  a.force = 0; a.shift = 0; a.oof = 0; a.gain = 0; a.slip = 0; a.blocked = false; a.out = null; a.n++;
+  // a brace holds until its maker's next turn
+  me.braced = false;
+  me.breath -= m.cost;
+  if (m.kind === 'walk') me.pos += dir * m.steps!;
+  else if (m.kind === 'rest') { a.gain = Math.min(me.maxBreath - me.breath, restGain(me.stats)); me.breath += a.gain; }
+  else if (m.kind === 'brace') {
+    const give = m.self?.balance ? Math.round(me.maxBalance * m.self.balance) : braceGain(me.stats);
+    a.gain = Math.min(me.maxBalance - me.balance, give);
+    me.balance += a.gain;
+    me.braced = true;
+    if (m.self?.pump) me.pumped = true;
+  } else if (m.kind === 'cheer') {
+    a.ok = rand(s) * 100 < a.chance;
+    if (a.ok) { me.pumped = true; you.flustered = true; }
+  } else {
+    // a nudge: from further away the mover first comes up beside the other
+    me.pos = you.pos - dir;
+    a.ok = rand(s) * 100 < a.chance;
+    me.pumped = false;
+    if (a.ok) {
+      for (let hit = 0; hit < (m.hits ?? 1) && !a.out; hit++) {
+        const n = nudgeOf(s, who, move);
+        a.blocked ||= you.braced;
+        if (spent(you)) { a.out = 'flag'; break; }
+        you.balance = Math.max(0, you.balance - n.force);
+        you.breath = Math.max(0, you.breath - n.oof);
+        you.pos += dir * n.shift;
+        a.force += n.force; a.shift += n.shift; a.oof += n.oof;
+        if (you.pos < 0 || you.pos >= LOG_SPOTS) a.out = 'pond';
+        // a push walks the other back: its maker follows, and the two stay side by side
+        else if (m.follow) me.pos = you.pos - dir;
+      }
+      if (m.fluster && !a.out) you.flustered = true;
+    } else if (m.risky) {
+      // a big shove that misses: its maker windmills its arms and loses a little balance
+      a.slip = Math.min(me.balance, Math.round(me.maxBalance * SLIP));
+      me.balance -= a.slip;
+    }
+  }
+  me.flustered = false;
+  a.to[0] = s.side[0].pos; a.to[1] = s.side[1].pos;
+  if (a.out) s.out = { who: other, cause: a.out };
+  if (who === 0) {
+    s.turns++;
+    if (m.kind === 'nudge') { if (a.ok) { s.landed++; s.row++; s.maxRow = Math.max(s.maxRow, s.row); } else s.row = 0; }
+  } else {
+    if (move === 'sig') { s.sigWait = SIG_EVERY; if (!s.sigSeen) { s.sigSeen = true; EVENTS.push({ type: 'sig' }); } }
+    else if (s.sigWait > 0) s.sigWait--;
+  }
+  const mine = s.side[0];
+  if (s.steady && wobbly(mine)) { s.steady = false; EVENTS.push({ type: 'wobbly', who: 0 }); }
+  s.phase = 'act';
+  s.wait = s.cfg.pace.act;
+  EVENTS.push({ type: 'act', a });
+}
+
+/** One step. The list returned is reused: read it before the next step. */
+export function tick(s: GameState): readonly GameEvent[] {
+  EVENTS.length = 0;
+  if (s.status !== 'playing') return EVENTS;
+  s.timeMs += STEP_MS;
+  if (s.phase === 'choose') {
+    if (s.turn === 1) { if (--s.wait <= 0) resolve(s, 1, rivalMove(s)); }
+    else if (s.pick) { const move = s.pick; s.pick = null; if (canUse(s, 0, move)) resolve(s, 0, move); }
+  } else if (--s.wait <= 0) {
+    if (s.phase === 'end') {
+      const out = s.out!;
+      s.status = out.who === 1 ? 'won' : 'lost';
+      EVENTS.push({ type: s.status, cause: out.cause });
+    } else if (s.out) {
+      s.phase = 'end';
+      s.wait = s.cfg.pace.end;
+    } else {
+      s.turn = s.turn === 0 ? 1 : 0;
+      s.phase = 'choose';
+      s.wait = s.turn === 1 ? s.cfg.pace.think : 0;
+      EVENTS.push({ type: 'turn', who: s.turn });
+    }
+  }
+  return EVENTS;
+}

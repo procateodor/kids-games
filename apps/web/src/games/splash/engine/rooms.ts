@@ -1,0 +1,99 @@
+import { rand, randInt, type HasRng } from '../../kit/rng';
+import { BOSSES, FINALS, KINDS, TEMPLATES } from './data';
+import { BUSH, FLOOR, POND, WALL, type GameConfig, type KindId, type PickKind, type Room, type RoomPlan } from './types';
+
+/**
+ * A trail's rooms (D-198), each made from a template and filled from the place's Mudlings by a generator seeded with
+ * the run's seed and the room's number alone: what the player does never changes what waits in the next room.
+ */
+
+export interface Spawn { kind: KindId; boss: number; x: number; y: number }
+export interface Built { room: Room; spawns: Spawn[]; pick: { kind: PickKind; x: number; y: number } | null; hpK: number }
+
+const SIGN: Record<string, number> = { '.': FLOOR, '#': WALL, '~': POND, b: BUSH };
+
+/** A template's left half, mirrored into a whole room. */
+export function layRoom(half: readonly string[], index: number, final: boolean): Room {
+  const w = half[0]!.length * 2;
+  const h = half.length;
+  const cells: number[] = [];
+  for (let r = 0; r < h; r++) {
+    for (let c = 0; c < w; c++) {
+      const k = c < w / 2 ? c : w - 1 - c;
+      cells.push(SIGN[half[r]![k]!] ?? FLOOR);
+    }
+  }
+  return { w, h, cells, index, final };
+}
+
+/** A generator of a room's own: the run's seed and the room's number, scrambled. */
+export const roomDice = (seed: number, index: number, salt = 0): HasRng => ({ rng: (Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(index + 1 + salt * 977, 0x85ebca6b)) | 0 });
+
+/** An endless trail's room `index` (from 0): a big one every tenth, and a place that changes with it. */
+export function endlessPlan(cfg: GameConfig, index: number): RoomPlan {
+  const dice = roomDice(cfg.seed, index, 3);
+  const boss = (index + 1) % 10 === 0 ? Math.floor(index / 10) % BOSSES.length : -1;
+  return {
+    tpl: boss >= 0 ? randInt(dice, FINALS.length) : randInt(dice, TEMPLATES.length),
+    budget: boss >= 0 ? 0 : 2.6 + index * 0.5 * cfg.growth,
+    boss,
+    ...(index % 5 === 3 ? { pick: 'heart' as const } : index % 7 === 5 ? { pick: 'tank' as const } : {}),
+  };
+}
+/** The place an endless room is in: a new one after every big one. */
+export const endlessPlace = (index: number): number => Math.floor(index / 10) % 10;
+
+/** How much more mud the Mudlings of room `index` carry than the tables say. */
+export const roomHpK = (cfg: GameConfig, index: number): number => cfg.hpK * (cfg.mode === 'endless' ? 1 + (index * 0.07 + index * index * 0.005) * cfg.growth : 1);
+
+/** The Mudlings an endless room may hold: three at first, one more every other room. */
+const endlessKinds = (cfg: GameConfig, index: number): readonly KindId[] => cfg.kinds.slice(0, Math.min(cfg.kinds.length, 3 + Math.floor(index / 2)));
+
+/** A free tile's middle in the room's upper part, away from the others; null when none is found. */
+function freeSpot(room: Room, dice: HasRng, taken: ReadonlyArray<{ x: number; y: number }>, rows: number, gap: number): { x: number; y: number } | null {
+  for (let i = 0; i < 40; i++) {
+    const c = randInt(dice, room.w);
+    const r = 1 + randInt(dice, rows);
+    const cell = room.cells[r * room.w + c];
+    if (cell !== FLOOR && cell !== BUSH) continue;
+    const x = c + 0.5;
+    const y = r + 0.5;
+    if (taken.every((t) => Math.hypot(t.x - x, t.y - y) >= gap)) return { x, y };
+  }
+  return null;
+}
+
+/** Room `index` of the run: its ground, who waits in it and what lies in it. */
+export function buildRoom(cfg: GameConfig, index: number): Built {
+  const plan = cfg.rooms ? cfg.rooms[Math.min(index, cfg.rooms.length - 1)]! : endlessPlan(cfg, index);
+  const final = cfg.rooms ? index >= cfg.rooms.length - 1 : plan.boss >= 0;
+  const big = final && (plan.boss >= 0 || cfg.rooms !== null && cfg.rooms.length > 3);
+  const room = big ? layRoom(FINALS[plan.tpl % FINALS.length]!, index, final) : layRoom(TEMPLATES[plan.tpl % TEMPLATES.length]!, index, final);
+  const dice = roomDice(cfg.seed, index);
+  const spawns: Spawn[] = [];
+  // the Mudlings keep to the room's upper two thirds: the hero comes in at the bottom with room to look first
+  const rows = room.h - 5;
+  if (plan.boss >= 0) spawns.push({ kind: 'pic', boss: plan.boss, x: room.w / 2, y: 3.5 });
+  const cast: KindId[] = plan.cast ? [...plan.cast] : [];
+  if (!plan.cast) {
+    const kinds = cfg.mode === 'endless' ? endlessKinds(cfg, index) : cfg.kinds;
+    let left = plan.budget;
+    while (left >= 1 && cast.length < (cfg.mode === 'endless' ? 12 : 9)) {
+      // the newer Mudlings of the list come a little more often
+      let pick: KindId | null = null;
+      for (let tries = 0; tries < 6 && !pick; tries++) {
+        const k = kinds[Math.min(kinds.length - 1, Math.floor(Math.pow(rand(dice), 0.75) * kinds.length))]!;
+        if (KINDS[k].cost <= left + 0.25) pick = k;
+      }
+      pick ??= 'pic';
+      cast.push(pick);
+      left -= KINDS[pick].cost;
+    }
+  }
+  for (const kind of cast) {
+    const at = freeSpot(room, dice, spawns, rows, 1.3) ?? freeSpot(room, dice, spawns, rows, 0.6);
+    if (at) spawns.push({ kind, boss: -1, x: at.x, y: at.y });
+  }
+  const spot = plan.pick ? freeSpot(room, dice, spawns, room.h - 3, 1) : null;
+  return { room, spawns, pick: spot && plan.pick ? { kind: plan.pick, ...spot } : null, hpK: roomHpK(cfg, index) };
+}

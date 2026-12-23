@@ -28,6 +28,8 @@ import { CARE_LEVEL_COUNT } from './care/count';
 import { TIDY_LEVEL_COUNT } from './tidy/count';
 import { QUIZ_LEVEL_COUNT } from './quiz/count';
 import { GUARDIANS_LEVEL_COUNT } from './guardians/count';
+import { ARENA_LEVEL_COUNT } from './arena/count';
+import { SPLASH_LEVEL_COUNT } from './splash/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -431,6 +433,38 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'paznicii', host: { who: 'sori', pose: 'point' }, tint: 'bg-blue-50 dark:bg-night-800' },
     seoDescription: 'seo.guardiansDescription',
     load: () => import('./guardians').then((m) => m.guardiansModule),
+  },
+  {
+    // The Tournament (D-199): a turn-based match of two on a log over a pond, one move a turn with its chance shown; 96 matches in twelve leagues, a champion to make, train and dress in a camp with a shop
+    id: 'turnirul',
+    slug: 'turnirul',
+    title: { ro: 'Turnirul', en: 'The Tournament' },
+    tagline: {
+      ro: 'Marele Turnir al Bușteanului: fă-ți campionul, alege câte o mișcare pe rând și trimite rivalul la o baie veselă în iaz. Antrenează-te, echipează-te și cucerește cele 12 ligi.',
+      en: 'The Great Log Tournament: make your champion, choose one move a turn and send your rival for a merry dip in the pond. Train, gear up and win all 12 leagues.',
+    },
+    keywords: ['turnirul', 'turnir', 'tournament', 'the tournament', 'bustean', 'buștean', 'log', 'iaz', 'pond', 'campion', 'champion', 'liga', 'ligi', 'league', 'leagues', 'echipament', 'gear', 'pravalie', 'prăvălie', 'shop', 'ture', 'turn based', 'rpg', 'strategie', 'strategy', 'meci', 'match', 'rival', 'nivel', 'levels'],
+    levelCount: ARENA_LEVEL_COUNT,
+    facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels'] },
+    landing: { scene: 'turnirul', host: { who: 'tup', pose: 'point' }, tint: 'bg-green-50 dark:bg-night-800' },
+    seoDescription: 'seo.arenaDescription',
+    load: () => import('./arena').then((m) => m.arenaModule),
+  },
+  {
+    // Splash Trail (D-198): move to keep clear, stand still to spray the Mudlings clean, a skill chosen after every room; 80 trails in ten places, a camp with heroes, gear, talents and a shop, and the long trail
+    id: 'stropii',
+    slug: 'stropii',
+    title: { ro: 'Poteca Stropilor', en: 'Splash Trail' },
+    tagline: {
+      ro: 'După ploaie, Noroieții s-au întins pe poteci. Mergi ca să te ferești, stai pe loc ca să stropești și alege o abilitate nouă după fiecare cameră.',
+      en: 'After the rain the Mudlings crept over the paths. Move to keep clear, stand still to spray, and pick a new skill after every room.',
+    },
+    keywords: ['stropii', 'stropi', 'poteca', 'poteca stropilor', 'splash', 'splash trail', 'trail', 'noroi', 'noroieti', 'mud', 'mudlings', 'stropitoare', 'sprayer', 'apa', 'water', 'abilitati', 'skills', 'camere', 'rooms', 'tabara', 'camp', 'echipament', 'gear', 'talente', 'eroi', 'heroes', 'oac', 'aventura', 'roguelike', 'arcade'],
+    levelCount: SPLASH_LEVEL_COUNT,
+    facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'stropii', host: { who: 'oac', pose: 'point' }, tint: 'bg-blue-50 dark:bg-night-800' },
+    seoDescription: 'seo.splashDescription',
+    load: () => import('./splash').then((m) => m.splashModule),
   },
 ];
 

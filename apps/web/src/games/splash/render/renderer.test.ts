@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest';
+import type { Bleed } from '../../kit/run';
+import { makeBot } from '../engine/bot';
+import { configForEndless, configFromLevel } from '../engine/config';
+import { BOSSES, KIND_IDS, SKILL_IDS } from '../engine/data';
+import { choose, createGame, tick } from '../engine/game';
+import { LEVELS, levelById } from '../engine/levels';
+import { spawnMud } from '../engine/mud';
+import { BASE_LOADOUT, HERO_IDS, ITEM_IDS } from '../engine/save';
+import type { GameEvent, GameState } from '../engine/types';
+import { drawItem } from '../camp/itemArt';
+import { EASY_POSE, HERO_AT_EASE, drawHero, drawMudling, drawPick, drawSkill, drawSprite } from './art';
+import { drawBoss } from './bossArt';
+import { readPalette } from './palette';
+import { HERO_UNIT, MIN_UNIT, SplashRenderer } from './renderer';
+
+/** A 2D context that does nothing but note its calls (jsdom has no 2D canvas). */
+function fakeContext() {
+  const calls: Array<[string, number[]]> = [];
+  const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+    get: (t, k) => (k in t ? t[k] : (...a: number[]) => { calls.push([String(k), a]); }),
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };
+}
+function fakeCanvas() {
+  const f = fakeContext();
+  const canvas = { width: 0, height: 0, getContext: () => f.ctx } as unknown as HTMLCanvasElement;
+  return { canvas, calls: f.calls };
+}
+const BLEED: Bleed = { top: 92, right: 0, bottom: 104, left: 0 };
+const pal = () => readPalette(document.body);
+const make = () => { const f = fakeCanvas(); return { r: new SplashRenderer(f.canvas, pal()), ...f }; };
+/** No number that reached the canvas is NaN (a picture that draws nothing for a bad number hides a bug). */
+const sound = (calls: Array<[string, number[]]>): boolean => calls.every(([, a]) => a.every((v) => typeof v !== 'number' || !Number.isNaN(v)));
+
+describe('Splash Trail’s picture', () => {
+  it('keeps the hero at least 44 pixels tall at every shape, and maps a pointer to the room', () => {
+    for (const [w, h] of [[390, 560], [1280, 620], [844, 300], [667, 290], [568, 240], [320, 420]] as const) {
+      const { r } = make();
+      r.resize(w, h, 2, BLEED);
+      const s = createGame(configFromLevel(LEVELS[0]!));
+      r.draw(s, 1, 16);
+      expect(r.unit).toBeGreaterThanOrEqual(MIN_UNIT);
+      expect(r.unit * HERO_UNIT * 2).toBeGreaterThanOrEqual(44);
+      expect(r.worldX(w / 2 + r.unit) - r.worldX(w / 2)).toBeCloseTo(1);
+      expect(r.worldY(h / 2 + r.unit) - r.worldY(h / 2)).toBeCloseTo(1);
+    }
+  });
+
+  it('shows the whole room where it fits and follows the hero where it does not', () => {
+    const s = createGame(configFromLevel(LEVELS[0]!));
+    const tall = make();
+    tall.r.resize(390, 620, 2, BLEED);
+    tall.r.draw(s, 1, 16);
+    // upright: the room's width is all on screen
+    expect(tall.r.worldX(0)).toBeLessThanOrEqual(0.01);
+    expect(tall.r.worldX(390)).toBeGreaterThanOrEqual(s.room.w - 0.01);
+    const wide = make();
+    wide.r.resize(844, 300, 2, BLEED);
+    wide.r.draw(s, 1, 16);
+    // on its side the room is taller than the screen: the hero is on it all the same
+    const top = wide.r.worldY(0);
+    const bottom = wide.r.worldY(300);
+    expect(s.hero.y).toBeGreaterThan(top + 0.6);
+    expect(s.hero.y).toBeLessThan(bottom - 0.3);
+  });
+
+  it('paints to the screen’s edges under the bar', () => {
+    const { r, canvas, calls } = make();
+    r.resize(390, 560, 2, BLEED);
+    expect([canvas.width, canvas.height]).toEqual([780, (560 + 92 + 104) * 2]);
+    r.draw(createGame(configFromLevel(LEVELS[0]!)), 1, 16);
+    expect(calls.find(([k]) => k === 'setTransform')![1]).toEqual([2, 0, 0, 2, 0, 92 * 2]);
+  });
+
+  it('draws every Mudling in every state, every big one, the hero in every hat, and all that flies', () => {
+    for (const still of [false, true]) {
+      const { r, calls } = make();
+      r.reducedMotion = still;
+      r.resize(390, 560, 2, BLEED);
+      const s = createGame(configFromLevel(levelById('u5-3')!));
+      s.muds.length = 0;
+      KIND_IDS.forEach((k, i) => {
+        const m = spawnMud(s, k, -1, 1 + (i % 5) * 2, 2 + Math.floor(i / 5) * 2, 1, 1);
+        m.state = (['idle', 'wind', 'act', 'rest', 'spawn'] as const)[i % 5]!;
+        m.t = 20; m.total = 40;
+      });
+      r.setCrew('mimi', 'crown', 'bubbler');
+      r.setStick(100, 300, 130, 320);
+      const all: GameEvent[] = [];
+      for (let i = 0; i < 240; i++) {
+        if (s.choice) choose(s, 0);
+        const ev = tick(s);
+        all.push(...ev);
+        r.onEvents(ev, i * 16);
+        if (i % 6 === 0) r.draw(s, 0.5, i * 16);
+      }
+      expect(calls.length).toBeGreaterThan(2000);
+      expect(sound(calls)).toBe(true);
+    }
+  });
+
+  it('draws a whole trail as the simulated player walks it, a big Mudling at its end, upright and on its side', () => {
+    for (const [w, h, id] of [[390, 560, 'u1-8'], [844, 300, 'u3-8']] as const) {
+      const { r, calls } = make();
+      r.resize(w, h, 2, BLEED);
+      const s = createGame(configFromLevel(levelById(id)!, BASE_LOADOUT));
+      const bot = makeBot({ every: 6, wobble: 0 });
+      const kinds = new Set<string>();
+      for (let i = 0; i < 60 * 240 && s.status === 'playing'; i++) {
+        bot(s);
+        const ev = tick(s);
+        for (const e of ev) kinds.add(e.type);
+        r.onEvents(ev, i * 16);
+        if (i % 4 === 0) r.draw(s, 1, i * 16);
+      }
+      expect(s.status).toBe('won');
+      r.draw(s, 1, 1e6);
+      expect(kinds.has('room') && kinds.has('wash') && kinds.has('won')).toBe(true);
+      expect(sound(calls)).toBe(true);
+    }
+  }, 120_000);
+
+  it('draws the long trail, its places changing, with every skill gathered', () => {
+    const { r, calls } = make();
+    r.resize(1280, 620, 1, BLEED);
+    const s: GameState = createGame(configForEndless('classic', 7, BASE_LOADOUT));
+    for (const id of SKILL_IDS) s.skills[id] = 1;
+    const bot = makeBot({ every: 6, wobble: 0 });
+    for (let i = 0; i < 60 * 90 && s.status === 'playing'; i++) {
+      bot(s);
+      r.onEvents(tick(s), i * 16);
+      if (i % 4 === 0) r.draw(s, 1, i * 16);
+    }
+    expect(s.room.index).toBeGreaterThan(2);
+    expect(sound(calls)).toBe(true);
+  }, 120_000);
+
+  it('has a picture for every Mudling, big one, skill, hero, pick and piece of gear', () => {
+    const { ctx, calls } = fakeContext();
+    const p = pal();
+    for (const k of KIND_IDS) { const before = calls.length; drawMudling(ctx, k, 20, EASY_POSE, p); expect(calls.length - before).toBeGreaterThan(8); }
+    for (let i = 0; i < BOSSES.length; i++) { const before = calls.length; drawBoss(ctx, i, 40, { ...EASY_POSE, wind: 0.5 }, p); expect(calls.length - before).toBeGreaterThan(12); }
+    for (const id of SKILL_IDS) { const before = calls.length; drawSkill(ctx, id, 48, p); expect(calls.length - before).toBeGreaterThan(3); }
+    for (const who of HERO_IDS) { const before = calls.length; drawHero(ctx, who, 20, HERO_AT_EASE, p); expect(calls.length - before).toBeGreaterThan(8); }
+    for (const kind of ['coin', 'heart', 'tank', 'bubble'] as const) { const before = calls.length; drawPick(ctx, kind, 12, p); expect(calls.length - before).toBeGreaterThan(2); }
+    for (const id of ITEM_IDS) { const before = calls.length; drawItem(ctx, id, 40, p); expect(calls.length - before).toBeGreaterThan(3); }
+    drawSprite(ctx, 14, 1, p);
+    expect(sound(calls)).toBe(true);
+  });
+});

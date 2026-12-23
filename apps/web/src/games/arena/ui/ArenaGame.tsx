@@ -1,0 +1,372 @@
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Coins, Flag, Waves } from 'lucide-react';
+import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { GameStage } from '../../kit/GameStage';
+import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
+import { useGameSound } from '../../kit/run';
+import { readGameSave, useGameSave } from '../../kit/save';
+import { useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import type { GameProps, Locale } from '../../kit/types';
+import { SUPPORT, specOf } from '../engine/data';
+import { STEP_MS, chanceOf, choose, createGame, equip, tick, whyNot } from '../engine/game';
+import { LEVELS, configFromLevel, levelById, type LevelDef } from '../engine/levels';
+import { CHAMPIONS, PERSONALITY_ABOUT, PERSONALITY_NAMES, nickname } from '../engine/names';
+import { applyRewards, cornerOf, levelOfSave, pointsLeft, readSave, supportFor, type Rewards, type Save } from '../engine/save';
+import { adventureStars, goalProgress, outcomeOf, scoreOf } from '../engine/scoring';
+import type { GameEvent, GameState, MoveId } from '../engine/types';
+import { drawPortrait } from '../render/art';
+import { readPalette } from '../render/palette';
+import { ArenaRenderer } from '../render/renderer';
+import { STRINGS, type ArenaStrings } from '../strings';
+import { Art } from './Art';
+import { MoveTray, type TrayKey } from './MoveTray';
+import { ArenaSound } from './sound';
+import { LOW_AND_WIDE, useMedia } from './useMedia';
+
+export type ArenaGameProps = GameProps;
+
+export const GAME_ID = 'turnirul';
+
+/** The camp's screens and the champion's maker in their dialog, fetched when first opened (they are not part of a match). */
+const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
+
+/** The keys that choose a move, as the start panel shows them. */
+const KEY_CAPS = [['1', '2', '3', '…', '9'], ['←', '→', '↑', '↓'], ['Enter']] as const;
+const AXIS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+const NO_REWARDS: Rewards = { coins: 0, xp: 0, levels: 0, points: 0, first: false };
+
+/** The bar's readings, and a number that changes whenever the tray has something new to show. */
+interface HudState extends StandardHudState { rev: number }
+const EMPTY_HUD: HudState = { ...EMPTY_STANDARD_HUD, rev: -1 };
+const revOf = (s: GameState): number => s.last.n * 32 + (s.phase === 'choose' ? 0 : s.phase === 'act' ? 8 : 16) + s.turn * 4 + (s.pick ? 2 : 0) + (s.status === 'playing' ? 0 : 1);
+
+function readHud(s: GameState, t: ArenaStrings): HudState {
+  return { score: scoreOf(s), goal: { ...goalProgress(s), label: t.goalShort }, timeLeft: null, combo: 0, lives: null, spare: 0, powers: [], rev: revOf(s) };
+}
+
+const navKeys = (root: HTMLElement | null): HTMLButtonElement[] => Array.from(root?.querySelectorAll<HTMLButtonElement>('button[data-nav]') ?? []);
+/** The focus moved to the nearest key of the tray in a direction (the next or the one before where the keys have no places, as in a test). */
+function moveFocus(root: HTMLElement | null, dx: number, dy: number): void {
+  const keys = navKeys(root);
+  if (!keys.length) return;
+  const from = keys.indexOf(document.activeElement as HTMLButtonElement);
+  if (from < 0) { (keys.find((k) => k.getAttribute('aria-disabled') !== 'true') ?? keys[0]!).focus(); return; }
+  const a = keys[from]!.getBoundingClientRect();
+  let best = -1;
+  let least = Infinity;
+  keys.forEach((key, i) => {
+    if (i === from) return;
+    const b = key.getBoundingClientRect();
+    const x = b.left + b.width / 2 - (a.left + a.width / 2);
+    const y = b.top + b.height / 2 - (a.top + a.height / 2);
+    const along = dx ? x * dx : y * dy;
+    if (along <= 4) return;
+    const cost = along + 2 * Math.abs(dx ? y : x);
+    if (cost < least) { least = cost; best = i; }
+  });
+  if (best < 0) best = (from + (dx + dy > 0 ? 1 : -1) + keys.length) % keys.length;
+  keys[best]!.focus();
+}
+
+/** What the start panel shows of the two corners: the child's champion with the camp's key, and the rival it meets. */
+function Corners({ t, locale, save, level, onCamp }: { t: ArenaStrings; locale: Locale; save: Save; level: LevelDef; onCamp(): void }) {
+  const points = pointsLeft(save);
+  const support = supportFor(save, level.stage);
+  const mine = cornerOf(save).look;
+  return (
+    <div className="grid gap-2" data-corners>
+      <div className="flex items-center gap-2">
+        <Art size={56} className="rounded-xl bg-success-soft" draw={(ctx, size, pal) => drawPortrait(ctx, mine, size, pal)} />
+        <p className="min-w-0 flex-1 text-small leading-snug font-bold text-muted-foreground">
+          <span className="block truncate"><b className="text-foreground">{save.made ? nickname(save.nick[0], save.nick[1])[locale] : t.intro.champion}</b></span>
+          <span className="block">{t.intro.level(levelOfSave(save))} · {t.intro.coins(save.coins)}</span>
+          {points > 0 && <span className="block text-success-text">{t.intro.points(points)}</span>}
+        </p>
+        <Button type="button" variant="secondary" size="sm" onClick={onCamp}>{t.intro.camp}</Button>
+      </div>
+      <div className="flex items-center gap-2 short:hidden">
+        <Art size={56} className="rounded-xl bg-muted" draw={(ctx, size, pal) => { ctx.scale(-1, 1); drawPortrait(ctx, level.rival.look, size, pal); }} />
+        <p className="min-w-0 flex-1 text-small leading-snug font-bold text-muted-foreground">
+          <span className="block text-foreground">{t.intro.rival(level.rival.name[locale], PERSONALITY_NAMES[level.rival.personality][locale])}</span>
+          <span className="block">{PERSONALITY_ABOUT[level.rival.personality][locale]}</span>
+        </p>
+      </div>
+      {support > 0 && <p className="text-small font-bold text-success-text" data-support>{t.intro.support(support * SUPPORT)}</p>}
+    </div>
+  );
+}
+
+/**
+ * The Tournament („Turnirul”, D-199): the kit's session (kit/session.ts) run on this game's engine, picture, words
+ * and sounds. Two contestants on a log, a turn each and no clock: the child chooses one move from the tray's keys
+ * (a tap or a click, the number keys, the arrows with Enter, a gamepad), each key showing the chance and the breath it
+ * costs before it is chosen; then the rival moves. What a match gives goes to the camp's save.
+ */
+export function ArenaGame(props: ArenaGameProps) {
+  const { levelId, bestScore = 0, hearts, locale, onExit, onNext, className } = props;
+  const t = STRINGS[locale];
+  const level = levelById(levelId ?? '') ?? LEVELS[0]!;
+  const rival = level.rival.name[locale];
+  const sig = level.rival.sig >= 0 ? CHAMPIONS[level.rival.sig]! : null;
+  const title = level.title[locale];
+
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const tray = useRef<HTMLDivElement>(null);
+  const { sound, muted, toggleSound } = useGameSound((lvl) => new ArenaSound(lvl));
+  const [save, setSave] = useGameSave(GAME_ID, readSave);
+  const [camp, setCamp] = useState<'camp' | 'maker' | null>(null);
+  // (the dialog is fetched at the first press and stays for the next)
+  const [campSeen, setCampSeen] = useState(false);
+  const [gave, setGave] = useState<Rewards>(NO_REWARDS);
+  const [line, setLine] = useState('');
+  /** The arrows or a gamepad are moving the focus: the key in focus wears a ring until a finger or a mouse takes over. */
+  const [byKeys, setByKeys] = useState(false);
+  /** Counts the times the waiting match took the camp's champion, so the board's description follows. */
+  const [, setEquipped] = useState(0);
+  const session = useRef<Session<GameState, HudState> | null>(null);
+  const sigFirst = useRef(false);
+  const bot = useRef<((s: GameState) => void) | null>(null);
+  useEffect(() => {
+    if (!props.autopilot || bot.current) return;
+    let on = true;
+    void import('../engine/bot').then((m) => { if (on) bot.current = m.botMove; });
+    return () => { on = false; };
+  }, [props.autopilot]);
+
+  const still = useStill();
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new ArenaRenderer(cv, pal), readPalette);
+  const side = useMedia(LOW_AND_WIDE);
+
+  const describe = (s: GameState, paused: boolean): string => {
+    const [me, you] = s.side;
+    return t.boardLabel({
+      me: me.pos + 1, rival: you.pos + 1, name: rival, bal: me.balance, maxBal: me.maxBalance, breath: me.breath, maxBreath: me.maxBreath,
+      rBal: you.balance, rMaxBal: you.maxBalance, rBreath: you.breath, rMaxBreath: you.maxBreath,
+      turn: s.status !== 'playing' || s.out ? 'none' : s.turn === 0 && s.phase === 'choose' ? 'you' : 'rival', paused,
+      out: s.out ? (s.out.who === 0 ? 'you' : 'rival') : null, pond: s.out?.cause === 'pond',
+    });
+  };
+
+  /** The match's first line: who moves first, after a champion's greeting. */
+  const opening = (s: GameState): string => `${sig ? `${rival}: „${sig.hello[locale]}” ` : ''}${t.line.start(s.turn === 0, rival)}`;
+
+  const game = useGameSession<GameState, GameEvent, HudState>({
+    props, t, sound,
+    create: (seed) => {
+      const kept = readGameSave(GAME_ID, readSave);
+      return createGame(configFromLevel(level, cornerOf(kept), seed, supportFor(kept, level.stage)));
+    },
+    stepMs: STEP_MS,
+    tick,
+    // (the simulated player is a file apart, fetched only when it is asked to play)
+    bot: (s) => bot.current?.(s),
+    outcome: outcomeOf,
+    emptyHud: EMPTY_HUD,
+    readHud: (s) => readHud(s, t),
+    sameHud: (a, b) => a.rev === b.rev && sameStandardHud(a, b),
+    settleHud: (h) => ({ ...h, ...settledStandardHud(h) }),
+    describe,
+    onRun: (s) => { renderer.current?.reset(); setGave(NO_REWARDS); sigFirst.current = false; setLine(opening(s)); },
+    onEvents: (events, s, now, io) => {
+      renderer.current?.onEvents(events, now);
+      for (const e of events) {
+        switch (e.type) {
+          case 'sig': sigFirst.current = true; sound.sig(); if (sig) io.shout(sig.sig[locale], 'danger'); break;
+          case 'wobbly': io.shout(t.call.wobbly, 'danger'); break;
+          case 'turn': if (e.who === 0) { sound.turn(); } break;
+          case 'act': {
+            const a = e.a;
+            const mine = a.who === 0;
+            const spec = specOf(a.move, s.cfg.rival.sig);
+            const name = a.move === 'sig' ? sig?.sig[locale] ?? '' : t.move[a.move].name;
+            let text: string;
+            if (spec.kind === 'walk') { text = t.line.walk(mine, rival, a.move as 'fwd'); if (a.move === 'hop') sound.hop(); else sound.step(); }
+            else if (spec.kind === 'rest') { text = t.line.rest(mine, rival, a.gain); sound.rest(); }
+            else if (spec.kind === 'brace') { text = t.line.brace(mine, rival, a.gain); sound.brace(); }
+            else if (spec.kind === 'cheer') {
+              text = t.line.cheer(mine, rival, a.ok);
+              if (a.ok) { sound.cheer(); if (mine) { io.shout(t.call.cheer, 'gold'); io.cheer(); } } else sound.shrug();
+            } else {
+              text = t.line.nudge({ mine, who: rival, move: name, ok: a.ok, force: a.force, shift: a.shift, blocked: a.blocked, slip: a.slip });
+              if (a.ok) {
+                if (a.blocked) sound.block(0.38); else sound.bop((spec.shift ?? 0) >= 2 ? 3 : (spec.force ?? 0) <= 2 ? 1 : 2, 0.38);
+                if (mine) { io.cheer(); if (!a.out) io.shout(a.blocked ? t.call.blocked : t.call.hit, a.blocked ? 'info' : 'super'); }
+              } else { sound.miss(0.3); if (mine) io.shout(t.call.miss, 'info'); }
+            }
+            if (sigFirst.current && a.move === 'sig' && sig) { text = `${t.line.sig(rival, sig.sig[locale], sig.sigAbout[locale])} ${text}`; sigFirst.current = false; }
+            if (a.out) {
+              text = `${text} ${t.line.out(mine, rival, a.out)}${mine && sig ? ` ${rival}: „${sig.bye[locale]}”` : ''}`;
+              if (a.out === 'pond') { sound.splash(0.72); io.shout(t.call.splash, mine ? 'gold' : 'info'); } else { sound.flag(0.5); io.shout(t.call.flag, mine ? 'gold' : 'info'); }
+            } else if (!mine && s.side[0].balance < s.side[0].maxBalance / 3 && a.force > 0) text = `${text} ${t.line.wobbly}`;
+            setLine(text);
+            io.say(text, true);
+            break;
+          }
+          case 'won': case 'lost': {
+            // what the match gave goes home to the camp; a lost one costs nothing and brings the crowd behind the next try
+            const result = { stage: level.stage, boss: level.boss, won: e.type === 'won', stars: adventureStars(s) };
+            const kept = readGameSave(GAME_ID, readSave);
+            const r = applyRewards(kept, result);
+            setGave(r.won);
+            setSave((prev) => applyRewards(prev, result).save);
+            if (e.type === 'won') {
+              sound.win();
+              io.say(`${t.wonSay(r.won.coins, r.won.xp)}${r.won.levels > 0 ? ` ${t.levelSay(levelOfSave(r.save), r.won.points)}` : ''}`, true);
+              if (r.won.levels > 0) { sound.levelUp(); io.shout(t.call.level(levelOfSave(r.save)), 'gold'); }
+            } else sound.lose();
+            break;
+          }
+          default:
+        }
+      }
+    },
+    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
+    onKeyDown: (e, s, phase) => {
+      const axis = AXIS[e.key];
+      if (axis) { moveFocus(wrap.current, axis[0], axis[1]); setByKeys(true); return true; }
+      if (e.key >= '1' && e.key <= '9') {
+        const move = s.cfg.moves[Number(e.key) - 1];
+        if (move && !e.repeat && phase === 'playing') pick(move);
+        return true;
+      }
+      // on a key of the tray, Enter and Space press it as they do any button
+      return false;
+    },
+    onPad: (button, _s, phase) => {
+      const axis = AXIS[button];
+      if (axis) { moveFocus(wrap.current, axis[0], axis[1]); setByKeys(true); return; }
+      if (button === 'a' && phase === 'playing') {
+        const keys = navKeys(wrap.current);
+        const at = keys.find((key) => key === document.activeElement);
+        if (at) at.click(); else moveFocus(wrap.current, 1, 0);
+        setByKeys(true);
+      }
+    },
+    // Space presses the key in focus; only Escape and P pause
+    spaceActs: true,
+    // every try rolls other dice
+    freshLevels: true,
+  });
+  session.current = game;
+
+  /** The child's choice: taken when it is its turn and the move can be made; otherwise the reason is said. */
+  function pick(move: MoveId): void {
+    const g = session.current;
+    const s = g?.state();
+    if (!g || !s || !g.live()) return;
+    sound.unlock();
+    if (s.turn !== 0 || s.phase !== 'choose' || s.pick) { g.say(t.why.wait, true); return; }
+    const why = whyNot(s, 0, move);
+    if (why && why !== 'none') { g.say(t.why[why], true); setLine(`${t.move[move as 'fwd'].name}: ${t.why[why]}.`); return; }
+    if (choose(s, move)) { sound.click(); g.refresh(); }
+  }
+
+  // the match waiting behind the start panel takes the champion as the camp has it now
+  const introOn = game.phase === 'intro';
+  useEffect(() => {
+    const s = session.current?.state();
+    if (!s || !introOn) return;
+    equip(s, cornerOf(save), supportFor(save, level.stage));
+    setEquipped((n) => n + 1);
+  }, [introOn, save, level.stage]);
+
+  // the picture keeps the log clear of the tray, wherever it stands
+  const { phase, hud, outcome } = game;
+  const trayOn = phase === 'playing' || phase === 'countdown' || phase === 'paused';
+  useEffect(() => {
+    const r = renderer.current;
+    const box = wrap.current;
+    const el = tray.current;
+    if (!r) return;
+    if (!trayOn || !el || !box) { r.setTray(0, 0); return; }
+    const measure = () => {
+      const b = box.getBoundingClientRect();
+      const k = el.getBoundingClientRect();
+      if (side) r.setTray(0, Math.max(0, Math.round(b.right - k.left)));
+      else r.setTray(Math.max(0, Math.round(b.bottom - k.top)), 0);
+    };
+    measure();
+    if (typeof ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [renderer, side, trayOn, hud.rev]);
+
+  const s = game.state();
+  const waiting = !s || phase !== 'playing' || s.turn !== 0 || s.phase !== 'choose' || !!s.pick || s.status !== 'playing';
+  const keys: TrayKey[] = !s ? [] : s.cfg.moves.map((id) => {
+    const why = whyNot(s, 0, id);
+    const chance = chanceOf(s, 0, id);
+    const cost = specOf(id, -1).cost;
+    const reason = why && why !== 'none' ? t.why[why] : null;
+    const name = t.move[id as 'fwd'].name;
+    return { id, name, chance, cost, why: reason, label: `${t.keyLabel(name, chance, cost, reason)}. ${t.move[id as 'fwd'].about}` };
+  });
+
+  // a turn-based board is described as it stands at every change (the champion may change behind the start panel too),
+  // not a moment later: whose turn it is must never lag
+  const label = s ? describe(s, phase === 'paused') : game.boardLabel;
+  const go = () => {
+    const state = game.state();
+    const kept = readGameSave(GAME_ID, readSave);
+    if (state) { equip(state, cornerOf(kept), supportFor(kept, level.stage)); setLine(opening(state)); }
+    game.start();
+    if (state) game.say(opening(state), true);
+  };
+  // the first match of all: the child makes its champion first (the bot plays with the one there is)
+  const start = () => {
+    if (!save.made && !props.autopilot) { setCampSeen(true); setCamp('maker'); return; }
+    go();
+  };
+  const cause = outcome?.cause === 'flag' ? 'flag' : 'pond';
+  const support = Math.min(3, supportFor(save, level.stage)) * SUPPORT;
+
+  return (
+    <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={label} said={game.said}
+      boardProps={{ onPointerDown: () => { sound.unlock(); setByKeys(false); } }}
+      hud={(
+        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
+          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won }}
+          callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
+      )}>
+      {trayOn && (
+        <MoveTray keys={keys} side={side} waiting={waiting} byKeys={byKeys} fine={!game.coarse} line={line} boxRef={tray}
+          turn={!s || s.out ? '…' : s.turn === 1 ? t.turn.rival : waiting ? t.turn.acting : t.turn.you} label={t.tray} onPick={pick} />
+      )}
+      {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
+      {phase === 'intro' && (
+        <StandardIntro t={t} locale={locale} title={title} level={level} who="tup"
+          goals={[
+            { icon: <TargetIcon />, text: t.goal(rival) },
+            ...(sig ? [{ icon: <TrophyIcon />, text: t.goalBoss(rival, sig.sig[locale], sig.sigAbout[locale]) }] : []),
+          ]}
+          stars={[t.starFinish, t.starSteady, t.starTurns(level.par)]}
+          best={bestScore} coarse={game.coarse}
+          controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
+          extra={<Corners t={t} locale={locale} save={save} level={level} onCamp={() => { setCampSeen(true); setCamp('camp'); }} />}
+          onStart={start} onExit={onExit} />
+      )}
+      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
+      {phase === 'over' && outcome && (
+        <StandardResult t={t} outcome={outcome} title={title} boss={level.boss} best={bestScore} still={game.still} goal={null} who="tup"
+          lost={{
+            heading: t.lost[cause].title,
+            hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support) : ''} ${t.lostMore.camp}`.replace(/\s+/g, ' ').trim(),
+            icon: cause === 'flag' ? <Flag aria-hidden /> : <Waves aria-hidden />, pose: 'cheer',
+          }}
+          extra={{ label: t.stats.coins, value: `+${gave.coins}`, icon: <Coins aria-hidden />, tone: 'gold' }}
+          hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
+      )}
+      {campSeen && (
+        <Suspense fallback={null}>
+          <CampDialog mode={camp ?? 'camp'} open={camp !== null} onOpenChange={(open) => { if (!open) setCamp(null); }} locale={locale}
+            title={camp === 'maker' ? t.maker.title : t.intro.camp} about={camp === 'maker' ? t.maker.about : t.intro.campAbout} done={t.maker.done}
+            onDone={() => { setCamp(null); go(); }} />
+        </Suspense>
+      )}
+    </GameStage>
+  );
+}

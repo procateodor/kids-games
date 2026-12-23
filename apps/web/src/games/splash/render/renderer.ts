@@ -1,0 +1,712 @@
+import { Particles, Shake, Surface, TAU, clamp, easeOutBack, lerp, noise } from '../../kit/canvas';
+import { blinkAt, newFace } from '../../kit/cast';
+import type { Bleed } from '../../kit/run';
+import type { StageRenderer } from '../../kit/session';
+import { FADE_STEPS, ORBIT, targetOf } from '../engine/game';
+import { FLIGHT, currentMove, shielded } from '../engine/mud';
+import { endlessPlace } from '../engine/rooms';
+import { BUSH, POND, WALL, type GameEvent, type GameState, type HeroId, type Mud, type Room } from '../engine/types';
+import { blocked, cellAt, gateOf } from '../engine/world';
+import { bubbleShape, drawHero, drawLeaf, drawMudling, drawPick, drawSprite, type HeroPose, type MudPose } from './art';
+import type { Ground, Palette } from './palette';
+
+type Ctx = CanvasRenderingContext2D;
+type BossArt = (ctx: Ctx, id: number, r: number, p: Readonly<MudPose>, pal: Palette) => void;
+
+/** A tile is never drawn smaller than this, in CSS pixels: where the room does not fit so, the picture follows the hero. */
+export const MIN_UNIT = 38;
+const MAX_UNIT = 76;
+/** A friend's unit to a tile (its body is two of its units tall), and how much rounder than its touch a Mudling is drawn. */
+export const HERO_UNIT = 0.6;
+const PLUMP = 1.25;
+const SPRITE_MS = 950;
+
+interface Sprite { x: number; y: number; r: number; at: number; side: number }
+
+/**
+ * Splash Trail's picture (D-198): a room seen from above and a little from the front, to the screen's edges. The room
+ * keeps its one shape on every screen; where it does not fit at a readable size (a phone on its side) the picture
+ * follows the hero. Ground first, then what is told on it (rings and lines), the walls, everyone by how far down they
+ * stand, then what flies. Few things are on screen at once, so nothing is kept in off-screen pictures.
+ */
+export class SplashRenderer implements StageRenderer<Palette> {
+  reducedMotion = false;
+  /** A tile in CSS pixels, and the middle of the picture in tiles. */
+  unit = MIN_UNIT;
+  private cx = 5;
+  private cy = 6;
+  private seenRoom: Room | null = null;
+  private readonly surface: Surface;
+  private readonly sparks = new Particles(160);
+  private readonly shake = new Shake();
+  private readonly sprites: Sprite[] = [];
+  private readonly order: Mud[] = [];
+  private readonly face = newFace();
+  private readonly mudPose: MudPose = { lx: 0, ly: 0, wind: 0, rest: false, wet: false, now: 0 };
+  private readonly heroPose: HeroPose = { aim: -Math.PI / 2, spraying: false, hat: 'cap', sprayer: 'can', face: this.face, now: 0, big: false };
+  private hero: HeroId = 'oac';
+  private lastDraw = 0;
+  private sprayAt = -1e9;
+  private splatAt = -1e9;
+  private stick: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  private bossArt: BossArt | null = null;
+  private bossAsked = false;
+  private dash: number[] = [6, 6];
+  private readonly none: number[] = [];
+
+  constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+    this.surface = new Surface(canvas);
+  }
+
+  setPalette(pal: Palette): void { this.pal = pal; }
+  /** Who walks, and what it wears. */
+  setCrew(hero: HeroId, hat: string, sprayer: string): void { this.hero = hero; this.heroPose.hat = hat; this.heroPose.sprayer = sprayer; }
+  /** The floating stick under a thumb, in the box's pixels (null: none). */
+  setStick(x0: number, y0: number, x1: number, y1: number): void { this.stick = { x0, y0, x1, y1 }; }
+  clearStick(): void { this.stick = null; }
+
+  resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
+    this.surface.resize(width, height, dpr, bleed);
+    this.seenRoom = null;
+  }
+
+  /** A place of the box (CSS pixels from its corner) in the room's tiles. */
+  worldX(px: number): number { return this.cx + (px - this.surface.w / 2) / this.unit; }
+  worldY(py: number): number { return this.cy + (py - this.surface.h / 2) / this.unit; }
+  private X(x: number): number { return this.surface.w / 2 + (x - this.cx) * this.unit; }
+  private Y(y: number): number { return this.surface.h / 2 + (y - this.cy) * this.unit; }
+
+  reset(): void {
+    this.sparks.clear();
+    this.shake.clear();
+    this.sprites.length = 0;
+    this.seenRoom = null;
+    this.sprayAt = this.splatAt = -1e9;
+  }
+
+  /** What a step reported, as splashes, sparkles and a small shake. */
+  onEvents(events: readonly GameEvent[], now: number): void {
+    const { unit: u, pal, sparks } = this;
+    for (const e of events) {
+      switch (e.type) {
+        case 'spray': this.sprayAt = now; break;
+        case 'hit': sparks.burst(this.X(e.x), this.Y(e.y), e.blocked ? pal.leaf.light : pal.water.light, 3, u * 2.2, u * 0.07, { life: 260 }); break;
+        case 'wash':
+          sparks.burst(this.X(e.x), this.Y(e.y), pal.white, e.boss >= 0 ? 26 : 9, u * 4, u * 0.09, { life: 520 });
+          sparks.burst(this.X(e.x), this.Y(e.y), pal.water.face, e.boss >= 0 ? 18 : 6, u * 3, u * 0.1, { life: 460 });
+          if (this.sprites.length >= 14) this.sprites.shift();
+          this.sprites.push({ x: e.x, y: e.y, r: Math.max(0.3, e.r), at: now, side: this.sprites.length % 2 ? 1 : -1 });
+          if (e.boss >= 0) this.shake.kick(5);
+          break;
+        case 'land': sparks.burst(this.X(e.x), this.Y(e.y), e.water ? pal.water.face : pal.mud.face, Math.round(4 + e.r * 6), u * (1.5 + e.r), u * 0.09, { life: 380, gravity: u * 5 }); break;
+        case 'splat':
+          this.splatAt = now;
+          sparks.burst(this.X(e.x), this.Y(e.y), e.saved ? pal.sprite.face : pal.mud.face, 12, u * 3.2, u * 0.12, { life: 520, gravity: u * 6 });
+          this.shake.kick(e.saved ? 2 : 6);
+          break;
+        case 'pick': sparks.burst(this.X(e.x), this.Y(e.y), e.kind === 'heart' ? pal.heart.light : e.kind === 'coin' ? pal.water.light : pal.gold.face, e.kind === 'coin' ? 2 : 10, u * 2.5, u * 0.08, { life: 380 }); break;
+        case 'skill': case 'heal': case 'second': {
+          const s = this.seenHero;
+          sparks.burst(this.X(s.x), this.Y(s.y), pal.gold.face, 16, u * 3.5, u * 0.1, { life: 620 });
+          break;
+        }
+        default:
+      }
+    }
+  }
+  private readonly seenHero = { x: 5, y: 10 };
+
+  private ground(s: GameState): Ground {
+    const place = s.cfg.mode === 'endless' ? endlessPlace(s.room.index) : s.cfg.unit;
+    return this.pal.grounds[place % this.pal.grounds.length]!;
+  }
+
+  /** Where the picture's middle should be for the hero's place: the room's, or as near the hero as the room's edges let it. */
+  private aim(room: Room, hx: number, hy: number): { x: number; y: number } {
+    const sf = this.surface;
+    const vw = sf.w / this.unit;
+    const vh = sf.h / this.unit;
+    const edge = 0.7;
+    const x = vw >= room.w + 0.2 ? room.w / 2 : clamp(hx, vw / 2 - edge, room.w - vw / 2 + edge);
+    // (a little more of the room ahead of the hero than behind it: the gate is up)
+    const y = vh >= room.h + edge * 2 ? room.h / 2 : clamp(hy - vh * 0.08, vh / 2 - edge * 1.4, room.h - vh / 2 + edge);
+    return { x, y };
+  }
+
+  draw(s: GameState, alpha: number, now: number): void {
+    const { surface: sf, pal } = this;
+    const ctx = sf.begin();
+    const still = this.reducedMotion;
+    const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
+    this.lastDraw = now;
+    this.sparks.reduced = still;
+    this.shake.reduced = still;
+    this.shake.step(dt);
+    const room = s.room;
+    const h = s.hero;
+    const hx = lerp(h.px, h.x, alpha);
+    const hy = lerp(h.py, h.y, alpha);
+    this.seenHero.x = hx;
+    this.seenHero.y = hy;
+
+    // the room's size on this screen, and where the picture looks
+    if (this.seenRoom !== room) {
+      this.unit = clamp(Math.min(sf.w / (room.w + 0.5), sf.h / (room.h + 1.3)), MIN_UNIT, MAX_UNIT);
+      const at = this.aim(room, hx, hy);
+      this.cx = at.x;
+      this.cy = at.y;
+      this.seenRoom = room;
+      this.dash = [this.unit * 0.16, this.unit * 0.16];
+    } else {
+      const at = this.aim(room, hx, hy);
+      const k = 1 - Math.pow(0.002, dt);
+      this.cx += (at.x - this.cx) * k;
+      this.cy += (at.y - this.cy) * k;
+    }
+    const u = this.unit;
+    const g = this.ground(s);
+    if (s.bossId && !this.bossArt && !this.bossAsked) {
+      this.bossAsked = true;
+      void import('./bossArt').then((m) => { this.bossArt = m.drawBoss; }, () => { this.bossAsked = false; });
+    }
+
+    sf.fill(g.out);
+    ctx.save();
+    ctx.translate(this.shake.x, this.shake.y);
+    this.outside(ctx, room, g);
+    this.floor(ctx, s, g, now);
+    this.told(ctx, s, now);
+    this.blocks(ctx, room, g, false);
+
+    // what lies on the ground
+    for (const p of s.picks) {
+      const x = this.X(lerp(p.px, p.x, alpha));
+      const y = this.Y(lerp(p.py, p.y, alpha));
+      const r = u * (p.kind === 'coin' ? 0.15 : 0.3);
+      const bob = still ? 0 : Math.sin(now / 260 + p.id) * u * 0.05;
+      ctx.fillStyle = pal.shade;
+      ctx.beginPath();
+      ctx.ellipse(x, y + r * 1.1, r * 0.8, r * 0.3, 0, 0, TAU);
+      ctx.fill();
+      ctx.save();
+      ctx.translate(x, y - r * 0.3 + bob);
+      drawPick(ctx, p.kind, r, pal);
+      ctx.restore();
+    }
+
+    // everyone, by how far down the room they stand
+    const order = this.order;
+    order.length = 0;
+    for (const m of s.muds) {
+      let i = order.length;
+      order.push(m);
+      while (i > 0 && order[i - 1]!.y > m.y) { order[i] = order[i - 1]!; i--; }
+      order[i] = m;
+    }
+    let heroDrawn = false;
+    for (const m of order) {
+      if (!heroDrawn && m.y > h.y) { this.heroAt(ctx, s, hx, hy, now); heroDrawn = true; }
+      this.mud(ctx, s, m, alpha, now);
+    }
+    if (!heroDrawn) this.heroAt(ctx, s, hx, hy, now);
+    this.blocks(ctx, room, g, true);
+    this.flying(ctx, s, alpha);
+
+    // the clean sprites that hop away
+    for (let i = this.sprites.length - 1; i >= 0; i--) {
+      const sp = this.sprites[i]!;
+      const t = (now - sp.at) / SPRITE_MS;
+      if (t >= 1 || t < 0) { this.sprites.splice(i, 1); continue; }
+      const hop = still ? 0 : Math.abs(Math.sin(t * Math.PI * 2.5)) * u * 0.5;
+      const r = sp.r * u * 0.8 * Math.min(1, easeOutBack(Math.min(1, t * 4)));
+      ctx.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1;
+      ctx.save();
+      ctx.translate(this.X(sp.x) + (still ? 0 : sp.side * t * u * 1.3), this.Y(sp.y) - hop - t * u * 0.4);
+      drawSprite(ctx, Math.max(2, r), Math.min(1, t * 3), pal);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+    this.sparks.draw(ctx, dt);
+    ctx.restore();
+
+    // the walk to the next room: the picture closes and opens
+    if (s.fade > 0) {
+      const half = FADE_STEPS / 2;
+      ctx.globalAlpha = clamp(1 - Math.abs(s.fade - half) / half, 0, 1);
+      sf.fill(g.out);
+      ctx.globalAlpha = 1;
+    }
+    const st = this.stick;
+    if (st) {
+      // the stick under the thumb: see-through, and only while the thumb is down
+      ctx.fillStyle = pal.white;
+      ctx.globalAlpha = 0.22;
+      ctx.beginPath(); ctx.arc(st.x0, st.y0, 46, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath(); ctx.arc(st.x1, st.y1, 22, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** Round the room: the place's own ground with a tuft here and there. */
+  private outside(ctx: Ctx, room: Room, g: Ground): void {
+    const sf = this.surface;
+    const u = this.unit;
+    const c0 = Math.floor(this.worldX(sf.left)) - 1;
+    const c1 = Math.ceil(this.worldX(sf.right)) + 1;
+    const r0 = Math.floor(this.worldY(sf.top)) - 1;
+    const r1 = Math.ceil(this.worldY(sf.bottom)) + 1;
+    ctx.fillStyle = g.bush.face;
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        if (c >= -1 && c <= room.w && r >= -1 && r <= room.h) continue;
+        const n = noise(c * 7.13 + r * 3.71 + room.index * 0.37);
+        if (n < 0.62) continue;
+        const x = this.X(c + 0.5 + (n - 0.8) * 1.5);
+        const y = this.Y(r + 0.5);
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.arc(x, y, u * (0.16 + (n - 0.62) * 0.5), 0, TAU);
+        ctx.arc(x + u * 0.22, y + u * 0.06, u * 0.14, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** The room's floor inside its fence, the gate at its top, ponds and what was left on the ground. */
+  private floor(ctx: Ctx, s: GameState, g: Ground, now: number): void {
+    const { pal, unit: u } = this;
+    const room = s.room;
+    const x0 = this.X(0);
+    const y0 = this.Y(0);
+    const w = room.w * u;
+    const hgt = room.h * u;
+    const rim = u * 0.28;
+    // the fence round it, seen a little from the front
+    ctx.fillStyle = g.fence.edge;
+    ctx.beginPath(); ctx.roundRect(x0 - rim, y0 - rim, w + rim * 2, hgt + rim * 2 + u * 0.12, u * 0.22); ctx.fill();
+    ctx.fillStyle = g.fence.face;
+    ctx.beginPath(); ctx.roundRect(x0 - rim, y0 - rim - u * 0.1, w + rim * 2, hgt + rim * 2, u * 0.22); ctx.fill();
+    ctx.fillStyle = g.floor;
+    ctx.fillRect(x0, y0, w, hgt);
+    ctx.fillStyle = g.alt;
+    for (let r = 0; r < room.h; r++) for (let c = r % 2; c < room.w; c += 2) ctx.fillRect(x0 + c * u, y0 + r * u, u, u);
+    ctx.fillStyle = g.speck;
+    for (let r = 0; r < room.h; r++) {
+      for (let c = 0; c < room.w; c++) {
+        const n = noise(c * 12.9 + r * 78.2 + room.index * 3.1);
+        if (n < 0.66) continue;
+        ctx.beginPath();
+        ctx.ellipse(x0 + (c + 0.2 + n * 0.5) * u, y0 + (r + 0.9 - n * 0.6) * u, u * 0.07, u * 0.045, n * 6, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    // the gate: shut while Mudlings are about, open and beckoning after
+    const gate = gateOf(room);
+    const gx = this.X(gate.x);
+    const open = s.clear && !s.ending;
+    if (open) {
+      ctx.fillStyle = g.floor;
+      ctx.fillRect(gx - u * 0.9, y0 - rim - u * 0.12, u * 1.8, rim + u * 0.14);
+      const beat = this.reducedMotion ? 0 : Math.sin(now / 240) * u * 0.08;
+      ctx.strokeStyle = pal.white;
+      ctx.lineWidth = u * 0.11;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const k of [0, 1]) {
+        ctx.globalAlpha = k ? 0.55 : 0.95;
+        ctx.beginPath();
+        ctx.moveTo(gx - u * 0.3, y0 + u * (0.62 - k * 0.3) - beat);
+        ctx.lineTo(gx, y0 + u * (0.34 - k * 0.3) - beat);
+        ctx.lineTo(gx + u * 0.3, y0 + u * (0.62 - k * 0.3) - beat);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.fillStyle = pal.wood.edge;
+      ctx.fillRect(gx - u * 0.9, y0 - rim - u * 0.06, u * 1.8, rim + u * 0.1);
+      ctx.fillStyle = pal.wood.face;
+      for (let i = 0; i < 5; i++) ctx.fillRect(gx - u * 0.86 + i * u * 0.36, y0 - rim - u * 0.14, u * 0.28, rim + u * 0.08);
+    }
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = pal.wood.edge;
+      ctx.beginPath(); ctx.roundRect(gx + side * u * 0.98 - u * 0.13, y0 - rim - u * 0.2, u * 0.26, rim + u * 0.3, u * 0.08); ctx.fill();
+      ctx.fillStyle = open ? pal.gold.face : pal.wood.light;
+      ctx.beginPath(); ctx.arc(gx + side * u * 0.98, y0 - rim - u * 0.2, u * 0.13, 0, TAU); ctx.fill();
+    }
+
+    // patches of mud and water left on the ground
+    for (const p of s.puddles) {
+      ctx.fillStyle = p.water ? pal.water.light : pal.mudDeep;
+      ctx.globalAlpha = (p.water ? 0.5 : 0.55) * Math.min(1, p.t / 40);
+      ctx.beginPath();
+      ctx.ellipse(this.X(p.x), this.Y(p.y), p.r * u, p.r * u * 0.72, 0, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // ponds: round where they end, joined where they touch
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? pal.pond.face : pal.pond.edge;
+      const dy = pass ? 0 : u * 0.07;
+      for (let r = 0; r < room.h; r++) {
+        for (let c = 0; c < room.w; c++) {
+          if (room.cells[r * room.w + c] !== POND) continue;
+          const x = x0 + (c + 0.5) * u;
+          const y = y0 + (r + 0.5) * u + dy;
+          ctx.beginPath(); ctx.arc(x, y, u * 0.56, 0, TAU); ctx.fill();
+          if (c + 1 < room.w && room.cells[r * room.w + c + 1] === POND) ctx.fillRect(x, y - u * 0.56, u, u * 1.12);
+          if (r + 1 < room.h && room.cells[(r + 1) * room.w + c] === POND) ctx.fillRect(x - u * 0.56, y, u * 1.12, u);
+        }
+      }
+    }
+    ctx.strokeStyle = pal.pond.light;
+    ctx.lineWidth = u * 0.05;
+    ctx.lineCap = 'round';
+    for (let r = 0; r < room.h; r++) {
+      for (let c = 0; c < room.w; c++) {
+        if (room.cells[r * room.w + c] !== POND || (r + c) % 2) continue;
+        const sway = this.reducedMotion ? 0 : Math.sin(now / 700 + c + r) * u * 0.06;
+        ctx.beginPath();
+        ctx.moveTo(x0 + (c + 0.3) * u + sway, y0 + (r + 0.45) * u);
+        ctx.lineTo(x0 + (c + 0.62) * u + sway, y0 + (r + 0.45) * u);
+        ctx.stroke();
+      }
+    }
+  }
+
+  /** What stands in the room: walls as blocks, bushes as leaves. A bush's crown is drawn over whoever stands in it. */
+  private blocks(ctx: Ctx, room: Room, g: Ground, crowns: boolean): void {
+    const u = this.unit;
+    const x0 = this.X(0);
+    const y0 = this.Y(0);
+    const lip = u * 0.2;
+    for (let r = 0; r < room.h; r++) {
+      for (let c = 0; c < room.w; c++) {
+        const cell = room.cells[r * room.w + c];
+        const x = x0 + c * u;
+        const y = y0 + r * u;
+        if (cell === WALL && !crowns) {
+          ctx.fillStyle = g.wall.edge;
+          ctx.beginPath(); ctx.roundRect(x + 1, y, u - 2, u, u * 0.14); ctx.fill();
+          ctx.fillStyle = g.wall.face;
+          ctx.beginPath(); ctx.roundRect(x + 1, y - lip, u - 2, u, u * 0.14); ctx.fill();
+          ctx.fillStyle = g.wall.light;
+          ctx.globalAlpha = 0.45;
+          ctx.fillRect(x + u * 0.16, y - lip + u * 0.14, u * 0.4, u * 0.09);
+          ctx.globalAlpha = 1;
+        } else if (cell === BUSH) {
+          if (!crowns) {
+            ctx.fillStyle = g.bush.edge;
+            ctx.beginPath(); ctx.ellipse(x + u * 0.5, y + u * 0.62, u * 0.56, u * 0.4, 0, 0, TAU); ctx.fill();
+          } else {
+            ctx.fillStyle = g.bush.face;
+            ctx.globalAlpha = 0.86;
+            ctx.beginPath();
+            ctx.arc(x + u * 0.3, y + u * 0.5, u * 0.36, 0, TAU);
+            ctx.arc(x + u * 0.7, y + u * 0.5, u * 0.36, 0, TAU);
+            ctx.arc(x + u * 0.5, y + u * 0.28, u * 0.38, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = g.bush.light;
+            ctx.globalAlpha = 0.5;
+            ctx.beginPath(); ctx.arc(x + u * 0.42, y + u * 0.2, u * 0.1, 0, TAU); ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+  }
+
+  /** What is told on the ground before it comes: a ring where something lands, a line where something flies or runs. */
+  private told(ctx: Ctx, s: GameState, now: number): void {
+    const { pal, unit: u } = this;
+    const pulse = this.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 90);
+    for (const k of s.marks) {
+      const x = this.X(k.x);
+      const y = this.Y(k.y);
+      const r = k.r * u;
+      const done = 1 - k.t / Math.max(1, k.total);
+      const water = k.kind === 'geyser';
+      ctx.fillStyle = water ? pal.water.light : pal.warn;
+      ctx.globalAlpha = water ? 0.3 : 0.16;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      // it fills from the middle as the moment comes
+      ctx.globalAlpha = water ? 0.4 : 0.3;
+      ctx.beginPath(); ctx.arc(x, y, r * done, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.75 + 0.25 * pulse;
+      ctx.strokeStyle = water ? pal.water.face : pal.warn;
+      ctx.lineWidth = Math.max(2, u * 0.07);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    for (const m of s.muds) {
+      if (m.state !== 'wind') continue;
+      const mv = currentMove(m);
+      if (!mv) continue;
+      const a = mv.act;
+      const x = this.X(m.x);
+      const y = this.Y(m.y);
+      const done = 1 - m.t / Math.max(1, m.total);
+      if (a === 'shot' || a === 'fan') {
+        const n = a === 'fan' ? mv.n ?? 3 : 1;
+        ctx.strokeStyle = pal.warn;
+        ctx.lineWidth = Math.max(2, u * 0.08);
+        ctx.setLineDash(this.dash);
+        ctx.globalAlpha = 0.35 + 0.45 * done;
+        for (let i = 0; i < n; i++) {
+          const ang = m.aim + (i - (n - 1) / 2) * 0.34;
+          ctx.beginPath();
+          ctx.moveTo(x + Math.cos(ang) * m.r * u, y + Math.sin(ang) * m.r * u);
+          ctx.lineTo(x + Math.cos(ang) * this.reach(s.room, m.x, m.y, ang, 0.15, 9) * u, y + Math.sin(ang) * this.reach(s.room, m.x, m.y, ang, 0.15, 9) * u);
+          ctx.stroke();
+        }
+        ctx.setLineDash(this.none);
+      } else if (a === 'roll' || a === 'dash') {
+        // a lane as wide as the one who will come along it
+        const far = this.reach(s.room, m.x, m.y, m.aim, m.r, 16) + m.r;
+        ctx.strokeStyle = pal.warn;
+        ctx.lineCap = 'butt';
+        ctx.globalAlpha = 0.14 + 0.2 * done;
+        ctx.lineWidth = m.r * 2 * u;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(m.aim) * far * u, y + Math.sin(m.aim) * far * u);
+        ctx.stroke();
+        ctx.lineCap = 'round';
+      } else if (a === 'ring' || a === 'spiral') {
+        ctx.strokeStyle = pal.warn;
+        ctx.lineWidth = Math.max(2, u * 0.07);
+        ctx.setLineDash(this.dash);
+        ctx.globalAlpha = 0.4 + 0.4 * done;
+        ctx.beginPath(); ctx.arc(x, y, (m.r + 0.5 + done * 0.6) * u, 0, TAU); ctx.stroke();
+        ctx.setLineDash(this.none);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** How far from (x, y) a body of radius `r` gets along `angle` before something stops it, in tiles. */
+  private reach(room: Room, x: number, y: number, angle: number, r: number, max: number): number {
+    const c = Math.cos(angle);
+    const sn = Math.sin(angle);
+    let d = 0.3;
+    for (; d < max; d += 0.3) {
+      if (r > 0.2 ? blocked(room, x + c * d, y + sn * d, r, true) : cellAt(room, x + c * d, y + sn * d) === WALL) break;
+    }
+    return d;
+  }
+
+  private mud(ctx: Ctx, s: GameState, m: Mud, alpha: number, now: number): void {
+    const { pal, unit: u } = this;
+    const big = m.boss >= 0;
+    const still = this.reducedMotion;
+    let x = this.X(lerp(m.px, m.x, alpha));
+    let y = this.Y(lerp(m.py, m.y, alpha));
+    const r = m.r * u * (big ? 1.1 : PLUMP);
+    const mv = currentMove(m);
+    const burrower = m.kind === 'burrow' && !big;
+    if (m.state === 'under' || (burrower && m.state === 'wind')) {
+      // under the ground: a mound of earth that stirs
+      const stir = still ? 0 : Math.sin(now / 70 + m.id) * u * 0.03;
+      ctx.fillStyle = pal.mudDeep;
+      ctx.beginPath(); ctx.ellipse(x + stir, y + r * 0.3, r * 0.9, r * 0.4, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.mud.face;
+      ctx.beginPath(); ctx.ellipse(x + stir, y + r * 0.2, r * 0.55, r * 0.26, 0, 0, TAU); ctx.fill();
+      return;
+    }
+    let scale = 1;
+    let lift = 0;
+    if (m.state === 'spawn') {
+      // it rises out of a puddle of mud
+      const t = 1 - m.t / Math.max(1, m.total);
+      ctx.fillStyle = pal.mudDeep;
+      ctx.beginPath(); ctx.ellipse(x, y + r * 0.6, r * (0.5 + t * 0.6), r * (0.2 + t * 0.2), 0, 0, TAU); ctx.fill();
+      scale = 0.15 + 0.85 * t;
+      ctx.globalAlpha = 0.4 + 0.6 * t;
+    } else if (m.state === 'act' && mv?.act === 'jump') {
+      lift = Math.sin(clamp(1 - m.t / FLIGHT, 0, 1) * Math.PI) * u * 1.3;
+    }
+    // its shadow stays on the ground
+    ctx.fillStyle = pal.shade;
+    ctx.beginPath(); ctx.ellipse(x, y + r * 0.82, r * 0.85 * scale * (1 - lift / (u * 4)), r * 0.28 * scale, 0, 0, TAU); ctx.fill();
+    if (!still && m.state === 'idle') y += Math.abs(Math.sin(now / 190 + m.id * 1.7)) * -u * 0.05;
+    y -= lift;
+    const h = s.hero;
+    const d = Math.hypot(h.x - m.x, h.y - m.y) || 1;
+    const p = this.mudPose;
+    p.lx = (h.x - m.x) / d;
+    p.ly = (h.y - m.y) / d;
+    p.wind = m.state === 'wind' ? clamp(1 - m.t / Math.max(1, m.total), 0.15, 1) : 0;
+    p.rest = m.state === 'rest';
+    p.wet = s.step - m.hitAt < 5;
+    p.now = still ? 0 : now + m.id * 137;
+    const leaf = !big && m.kind === 'shieldy';
+    const up = shielded(m) ? 1 : 0;
+    ctx.save();
+    ctx.translate(x, y);
+    if (scale !== 1) ctx.scale(scale, scale);
+    if (leaf && Math.sin(m.face) < 0) drawLeaf(ctx, r, m.face, up, pal);
+    if (big) {
+      if (this.bossArt) this.bossArt(ctx, m.boss, r, p, pal);
+      else drawMudling(ctx, 'biggie', r, p, pal);
+    } else drawMudling(ctx, m.kind, r, p, pal);
+    if (leaf && Math.sin(m.face) >= 0) drawLeaf(ctx, r, m.face, up, pal);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    x = this.X(lerp(m.px, m.x, alpha));
+    // a move winding up: a mark over its head
+    if (m.state === 'wind') {
+      ctx.fillStyle = pal.warn;
+      const top = y - r * (big ? 1.5 : 1.9);
+      ctx.beginPath(); ctx.roundRect(x - u * 0.05, top - u * 0.26, u * 0.1, u * 0.2, u * 0.04); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, top + u * 0.02, u * 0.055, 0, TAU); ctx.fill();
+    }
+    // how much mud is left on it, once some is gone
+    if (m.hp < m.maxHp && m.state !== 'spawn') {
+      const w = big ? r * 2.2 : Math.max(u * 0.7, r * 1.7);
+      const bh = big ? Math.max(6, u * 0.16) : Math.max(4, u * 0.09);
+      const top = y + r * 1.05 + lift;
+      ctx.fillStyle = pal.shade;
+      ctx.beginPath(); ctx.roundRect(x - w / 2, top, w, bh, bh / 2); ctx.fill();
+      ctx.fillStyle = big ? pal.gold.face : pal.mud.light;
+      ctx.beginPath(); ctx.roundRect(x - w / 2, top, w * clamp(m.hp / m.maxHp, 0, 1), bh, bh / 2); ctx.fill();
+      if (big) {
+        ctx.fillStyle = pal.inkText;
+        ctx.fillRect(x - w / 2 + w / 3 - 1, top, 2, bh);
+        ctx.fillRect(x - w / 2 + (w * 2) / 3 - 1, top, 2, bh);
+      }
+    }
+  }
+
+  private heroAt(ctx: Ctx, s: GameState, hx: number, hy: number, now: number): void {
+    const { pal, unit: u } = this;
+    const h = s.hero;
+    const still = this.reducedMotion;
+    const x = this.X(hx);
+    const y = this.Y(hy);
+    const fu = u * HERO_UNIT;
+    ctx.fillStyle = pal.shade;
+    ctx.beginPath(); ctx.ellipse(x, y + fu * 0.98, fu * 0.95, fu * 0.3, 0, 0, TAU); ctx.fill();
+    // steady aim: a ring at its feet once it has stood a second
+    if (s.skills.focus && h.still > 60) {
+      ctx.strokeStyle = pal.gold.face;
+      ctx.lineWidth = Math.max(2, u * 0.06);
+      ctx.beginPath(); ctx.ellipse(x, y + fu * 0.98, fu * 1.25, fu * 0.42, 0, 0, TAU); ctx.stroke();
+    }
+    // safe for a moment after a splat: it blinks (a steady paler look where motion is reduced)
+    const safe = h.safe > 0 && s.status === 'playing';
+    if (safe) ctx.globalAlpha = still ? 0.6 : 0.45 + 0.45 * Math.abs(Math.sin(now / 70));
+    const f = this.face;
+    const target = s.status === 'playing' ? targetOf(s) : null;
+    const hurt = now - this.splatAt < 500;
+    f.blink = still ? 0 : blinkAt(now);
+    f.mood = s.status === 'lost' ? -1 : hurt ? 2 : s.status === 'won' || s.clear ? 1 : 0;
+    f.lookX = clamp(Math.cos(h.face), -1, 1) * 0.8;
+    f.lookY = clamp(Math.sin(h.face), -1, 1) * 0.6;
+    f.stretch = still ? 1 : h.moving ? 1 + Math.sin(now / 70) * 0.05 : 1 + Math.sin(now / 420) * 0.015;
+    const p = this.heroPose;
+    p.aim = target && !h.moving ? Math.atan2(target.y - h.y, target.x - h.x) : h.face;
+    p.spraying = now - this.sprayAt < 90;
+    p.now = now;
+    p.big = h.tank > 0;
+    ctx.save();
+    ctx.translate(x, y - (still || !h.moving ? 0 : Math.abs(Math.sin(now / 90)) * u * 0.05));
+    drawHero(ctx, this.hero, fu, p, pal);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    if (h.bubble > 0) {
+      bubbleShape(ctx, x, y - fu * 0.1, fu * 1.55, pal);
+      if (h.bubble > 1) bubbleShape(ctx, x, y - fu * 0.1, fu * 1.75, pal);
+    }
+    // the rainbow's rings turn round it
+    const n = s.skills.rainbow;
+    for (let i = 0; i < n; i++) {
+      const a = s.step * 0.07 + (i / n) * TAU;
+      ctx.strokeStyle = pal.rainbow[(i * 2) % pal.rainbow.length]!;
+      ctx.lineWidth = Math.max(2, u * 0.09);
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * ORBIT * u, y + Math.sin(a) * ORBIT * u, u * 0.2, 0, TAU); ctx.stroke();
+      ctx.fillStyle = pal.water.light;
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * ORBIT * u, y + Math.sin(a) * ORBIT * u, u * 0.1, 0, TAU); ctx.fill();
+    }
+    if (s.skills.cloud) {
+      // the little cloud keeps over its shoulder
+      const cy = y - fu * 2.3 + (still ? 0 : Math.sin(now / 500) * u * 0.05);
+      ctx.fillStyle = pal.white;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.arc(x + fu * 0.9, cy, fu * 0.3, 0, TAU);
+      ctx.arc(x + fu * 1.25, cy - fu * 0.1, fu * 0.36, 0, TAU);
+      ctx.arc(x + fu * 1.6, cy, fu * 0.28, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** What is in the air: the streams' drops, balls of mud flying straight or lobbed, rain. */
+  private flying(ctx: Ctx, s: GameState, alpha: number): void {
+    const { pal, unit: u } = this;
+    // the drops, each with a short tail
+    ctx.lineCap = 'round';
+    for (const d of s.drops) {
+      const x = this.X(lerp(d.px, d.x, alpha));
+      const y = this.Y(lerp(d.py, d.y, alpha));
+      const r = Math.max(2.5, d.r * u);
+      const v = Math.hypot(d.vx, d.vy) || 1;
+      ctx.strokeStyle = d.cold ? pal.sprite.light : pal.water.light;
+      ctx.lineWidth = r * 1.3;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - (d.vx / v) * r * 3, y - (d.vy / v) * r * 3);
+      ctx.stroke();
+      ctx.fillStyle = pal.water.face;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    }
+    for (const b of s.shots) {
+      const x = this.X(lerp(b.px, b.x, alpha));
+      const y = this.Y(lerp(b.py, b.y, alpha));
+      // (drawn plumper than its touch, as everyone here is: never under 28 pixels across, so it is seen coming)
+      const r = Math.max(14, b.r * u * 1.85);
+      ctx.fillStyle = pal.shade;
+      ctx.beginPath(); ctx.ellipse(x, y + r * 1.2, r * 0.9, r * 0.36, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.mudBall.edge;
+      ctx.beginPath(); ctx.arc(x, y + r * 0.14, r, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.mudBall.face;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.mudBall.light;
+      ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.22, 0, TAU); ctx.fill();
+    }
+    for (const k of s.marks) {
+      if (k.kind === 'ball' && k.t <= FLIGHT) {
+        // a lobbed ball on its arc from the one who threw it to its ring
+        const t = 1 - k.t / FLIGHT;
+        const x = this.X(lerp(k.fx, k.x, t));
+        const gy = this.Y(lerp(k.fy, k.y, t));
+        const y = gy - Math.sin(t * Math.PI) * u * 2.2;
+        const r = Math.max(14, u * 0.37);
+        ctx.fillStyle = pal.shade;
+        ctx.beginPath(); ctx.ellipse(x, gy + r * 0.4, r * (0.5 + 0.5 * Math.abs(1 - t * 2)), r * 0.3, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = pal.mudBall.edge;
+        ctx.beginPath(); ctx.arc(x, y + r * 0.14, r, 0, TAU); ctx.fill();
+        ctx.fillStyle = pal.mudBall.face;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      } else if (k.kind === 'rain' && k.t <= 26) {
+        const t = 1 - k.t / 26;
+        const x = this.X(k.x);
+        const y = this.Y(k.y) - (1 - t) * u * 4;
+        ctx.fillStyle = pal.mudBall.face;
+        for (const [dx, dy] of [[-0.3, 0], [0.25, -0.5], [0, -1]] as const) {
+          ctx.beginPath(); ctx.ellipse(x + dx * k.r * u, y + dy * u * 0.5, u * 0.09, u * 0.17, 0, 0, TAU); ctx.fill();
+        }
+      } else if (k.kind === 'geyser' && k.t <= 10) {
+        const x = this.X(k.x);
+        const y = this.Y(k.y);
+        ctx.fillStyle = pal.water.face;
+        ctx.globalAlpha = 0.8;
+        ctx.beginPath(); ctx.roundRect(x - u * 0.3, y - u * (1.6 - k.t * 0.1), u * 0.6, u * (1.6 - k.t * 0.1), u * 0.3); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+}

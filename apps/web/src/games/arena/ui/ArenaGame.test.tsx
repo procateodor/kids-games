@@ -1,0 +1,290 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useGamificationStore } from '@/platform/gamification';
+import { readGameSave } from '../../kit/save';
+import { Camp } from '../camp/Camp';
+import { CampCard } from '../camp/CampCard';
+import { ARENA_LEVEL_COUNT } from '../count';
+import { GEAR, xpForLevel } from '../engine/data';
+import { chanceOf, createGame } from '../engine/game';
+import { LEVELS, configFromLevel } from '../engine/levels';
+import { EMPTY_SAVE, cornerOf, fullStats, levelOfSave, pointsLeft, readSave, type Save } from '../engine/save';
+import { ARENA_LAYOUT, ARENA_LEVELS, arenaModule } from '../index';
+import { ArenaGame } from './ArenaGame';
+
+// jsdom has no 2D canvas: the picture stays blank and the rest of the game still works
+beforeAll(() => {
+  HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+});
+beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });
+afterEach(() => { vi.useRealTimers(); });
+
+const keep = (save: Partial<Save>) => act(() => { useGamificationStore.getState().saveGame('turnirul', { ...EMPTY_SAVE, made: true, ...save }); });
+const kept = () => readGameSave('turnirul', readSave);
+const board = () => document.querySelector('canvas[role="img"]')?.getAttribute('aria-label') ?? '';
+/** The 3-2-1: each number is a timer of its own, set once the last has shown. */
+const countDown = () => { for (let i = 0; i < 9; i++) act(() => { vi.advanceTimersByTime(400); }); };
+const wait = (ms: number) => { for (let t = 0; t < ms; t += 250) act(() => { vi.advanceTimersByTime(250); }); };
+const key = (name: RegExp) => screen.getByRole('button', { name });
+const line = () => document.querySelector('[data-line] span:last-child')?.textContent ?? '';
+/** Waits (in the game's own time) until it is the child's turn again. */
+const myTurn = () => { for (let i = 0; i < 40 && !/E rândul tău\.$|It is your turn\.$/.test(board()); i++) wait(250); };
+
+describe('ArenaGame', () => {
+  test('shows the match, its goal, the stars, both corners and the camp’s key before the start; pauses and resumes', () => {
+    vi.useFakeTimers();
+    keep({});
+    const onExit = vi.fn();
+    render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={() => {}} hearts={4} />);
+    const panel = screen.getByRole('dialog', { name: 'Primii pași' });
+    expect(within(panel).getByText(/^Liga 1/)).toBeInTheDocument();
+    expect(within(panel).getByText(/^Scoate-l pe .+ de pe buștean sau obosește-l până ridică steagul alb\.$/)).toBeInTheDocument();
+    expect(within(panel).getByText('Nu lăsa echilibrul să scadă sub o treime')).toBeInTheDocument();
+    expect(within(panel).getByText(/^Câștigă în cel mult \d+ ture$/)).toBeInTheDocument();
+    expect(within(panel).getByText(/^Rival: /)).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Tabăra' })).toBeInTheDocument();
+    expect(board()).toMatch(/^Turnirul\. Bușteanul are 9 locuri\. Tu ești pe locul 4, .+ pe locul 6\. Tu: echilibru \d+ din \d+, suflu \d+ din \d+\. /);
+    const start = screen.getByRole('button', { name: 'Start' });
+    expect(start).toHaveFocus();
+    fireEvent.click(start);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    countDown();
+    expect(screen.getByRole('group', { name: 'Mișcările tale' })).toBeInTheDocument();
+    // Space belongs to the keys of the tray, so it does not pause; Escape does
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('dialog', { name: 'Pauză' })).toBeInTheDocument();
+    expect(board()).toMatch(/^Turnirul, în pauză\./);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'p' });
+    fireEvent.click(screen.getByRole('button', { name: 'Ieși' }));
+    expect(onExit).toHaveBeenCalled();
+  });
+
+  test('each key of the tray shows the true chance and the breath it costs; a number key takes a turn and the move is told', () => {
+    vi.useFakeTimers();
+    keep({});
+    render(<ArenaGame mode="adventure" levelId="u1-3" locale="ro" seed={5} onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    myTurn();
+    // the same match made by hand: what the engine will draw against is what the key says
+    const level = LEVELS[2]!;
+    const twin = createGame(configFromLevel(level, cornerOf(kept()), 5, 0));
+    const keys = within(screen.getByRole('group', { name: 'Mișcările tale' })).getAllByRole('button');
+    expect(keys).toHaveLength(level.moves.length);
+    level.moves.forEach((id, i) => {
+      expect(keys[i]).toHaveAttribute('data-move', id);
+      expect(keys[i]!.textContent).toContain(`${chanceOf(twin, 0, id)}%`);
+    });
+    // far apart, a push cannot be made: the key says why and pressing it takes no turn
+    const push = key(/^Împinge: /);
+    expect(push).toHaveAttribute('aria-disabled', 'true');
+    expect(push.getAttribute('aria-label')).toMatch(/Acum nu se poate: ești prea departe/);
+    const before = board();
+    fireEvent.click(push);
+    expect(board()).toBe(before);
+    expect(line()).toContain('ești prea departe');
+    // „Înainte” is the first key: 1 takes it
+    expect(key(/^Înainte: reușește sigur, nu costă suflu/)).not.toHaveAttribute('aria-disabled');
+    fireEvent.keyDown(window, { key: '1' });
+    wait(500);
+    expect(line()).toBe('Faci un pas înainte.');
+    expect(board()).toMatch(/Tu ești pe locul 5, /);
+    // while the move is shown and the rival thinks, the keys wait
+    expect(key(/^Înainte: /)).toHaveAttribute('aria-disabled', 'true');
+    myTurn();
+    expect(board()).toMatch(/E rândul tău\.$/);
+    expect(screen.getByText('Rândul tău')).toBeInTheDocument();
+  });
+
+  test('the arrows move the focus along the tray and Enter presses the key in focus', () => {
+    vi.useFakeTimers();
+    keep({});
+    render(<ArenaGame mode="adventure" levelId="u1-1" locale="en" seed={3} onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    myTurn();
+    const keys = within(screen.getByRole('group', { name: 'Your moves' })).getAllByRole('button');
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(keys[0]).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(keys[1]).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(keys[0]).toHaveFocus();
+    fireEvent.click(keys[0]!);
+    wait(500);
+    expect(line()).toBe('You step forward.');
+    expect(board()).toMatch(/^The Tournament\. The log has 9 spots\. You are on spot 5, /);
+  });
+
+  test('the very first Start opens the champion’s maker: an animal, a nickname from the lists, then the match', async () => {
+    render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(kept().made).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    const maker = await screen.findByRole('dialog', { name: 'Fă-ți campionul' });
+    // nothing is typed anywhere
+    expect(maker.querySelector('input, textarea')).toBeNull();
+    fireEvent.click(within(maker).getByRole('button', { name: 'Vulpiță' }));
+    expect(kept().animal).toBe(3);
+    const nick = maker.querySelector('[data-nick]')!.textContent;
+    fireEvent.click(within(maker).getByRole('button', { name: 'Primul cuvânt: următorul' }));
+    fireEvent.click(within(maker).getByRole('button', { name: 'Al doilea cuvânt: cel dinainte' }));
+    expect(maker.querySelector('[data-nick]')!.textContent).not.toBe(nick);
+    expect(kept().nick).toEqual([1, 15]);
+    // closing the maker without its key leaves the match waiting and the maker to come again
+    expect(kept().made).toBe(false);
+    fireEvent.click(within(maker).getByRole('button', { name: 'Gata, la buștean!' }));
+    expect(kept().made).toBe(true);
+    expect(screen.queryByRole('dialog', { name: 'Primii pași' })).not.toBeInTheDocument();
+  });
+
+  test('the camp opens from the start panel, and the waiting match takes the champion as it is then', async () => {
+    keep({ xp: xpForLevel(4), animal: 1 });
+    render(<ArenaGame mode="adventure" levelId="u1-2" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    const before = Number(/You: balance \d+ of (\d+)/.exec(board())![1]);
+    expect(screen.getByText('9 points to place')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Camp' }));
+    const camp = await screen.findByRole('dialog', { name: 'Camp' });
+    for (let i = 0; i < 3; i++) fireEvent.click(within(camp).getByRole('button', { name: 'Place a point in Guard' }));
+    expect(kept().pts[3]).toBe(3);
+    const after = Number(/You: balance \d+ of (\d+)/.exec(board())![1]);
+    expect(after).toBe(before + 9);
+  });
+
+  test('the bot wins the first match; the prize and the experience go home to the camp', async () => {
+    await import('../engine/bot');
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" autopilot onExit={() => {}} onFinish={onFinish} onNext={() => {}} />);
+    for (let i = 0; i < 5; i++) await act(async () => { await Promise.resolve(); });
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    for (let i = 0; i < 480 && !onFinish.mock.calls.length; i++) act(() => { vi.advanceTimersByTime(250); });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ mode: 'adventure', levelId: 'u1-1', won: true });
+    const save = kept();
+    expect(save.cleared).toBe(1);
+    expect(Number(save.stars[0])).toBeGreaterThanOrEqual(1);
+    expect(save.coins).toBeGreaterThan(0);
+    expect(save.xp).toBeGreaterThan(0);
+    act(() => { vi.advanceTimersByTime(2500); });
+    expect(screen.getByText('Nivel terminat!')).toBeInTheDocument();
+    expect(screen.getByText('Bănuți')).toBeInTheDocument();
+    expect(screen.getByText(`+${save.coins}`)).toBeInTheDocument();
+  }, 60_000);
+
+  test('a lost match is kind: it costs no coin, says what would help and brings the crowd behind the next try', () => {
+    vi.useFakeTimers();
+    keep({ coins: 37 });
+    const onFinish = vi.fn();
+    // a brand-new champion against the last league's champion, only ever resting
+    render(<ArenaGame mode="adventure" levelId="u12-8" locale="ro" seed={2} onExit={() => {}} onFinish={onFinish} />);
+    expect(screen.getByText(/e campionul ligii\. Mișcarea lui: /)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    for (let i = 0; i < 1200 && !onFinish.mock.calls.length; i++) {
+      if (/E rândul tău\.$/.test(board())) fireEvent.click(key(/^Odihnă: /));
+      act(() => { vi.advanceTimersByTime(250); });
+    }
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false, stars: 0 });
+    act(() => { vi.advanceTimersByTime(2500); });
+    expect(screen.getByText(/^(Pleoșc! Ai ajuns în iaz|Ai fluturat steagul alb)$/)).toBeInTheDocument();
+    expect(screen.getByText(/La următoarea încercare publicul te susține: \+8% la fiecare șansă\. În tabără poți pune puncte și lua echipament\.$/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
+    const save = kept();
+    expect(save.coins).toBe(37);
+    expect(save.cleared).toBe(0);
+    expect(save.sup).toEqual([96, 1]);
+  }, 60_000);
+});
+
+describe('the camp', () => {
+  test('the card on the game’s page shows the champion and opens the camp’s screens', async () => {
+    keep({ coins: 12, nick: [2, 3] });
+    render(<CampCard locale="en" />);
+    expect(screen.getByRole('heading', { name: 'Camp' })).toBeInTheDocument();
+    expect(screen.getByText('12 coins')).toBeInTheDocument();
+    const open = screen.getByRole('button', { name: 'Open the camp' });
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(open);
+    expect(await screen.findByRole('radiogroup', { name: 'The camp' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close the camp' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('points are placed one by one or by the suggestion, and taken back for coins', () => {
+    keep({ xp: xpForLevel(3), coins: 100 });
+    render(<Camp locale="ro" />);
+    expect(screen.getByText('6 puncte de pus')).toBeInTheDocument();
+    const was = fullStats(kept())[0];
+    fireEvent.click(screen.getByRole('button', { name: 'Pune un punct la Putere' }));
+    expect(fullStats(kept())[0]).toBe(was + 1);
+    expect(screen.getByText('5 puncte de pus')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerează' }));
+    expect(pointsLeft(kept())).toBe(0);
+    expect(screen.getByRole('button', { name: 'Pune un punct la Putere' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /^Ia punctele înapoi \(25 de bănuți\)$/ }));
+    expect(pointsLeft(kept())).toBe(6);
+    expect(kept().coins).toBe(75);
+    expect(levelOfSave(kept())).toBe(3);
+  });
+
+  test('the shop sells at the price shown, says why a thing cannot be bought, and the gear tab puts things on and off', () => {
+    const first = GEAR[0]!;
+    keep({ coins: first.price + 5 });
+    render(<Camp locale="en" first="shop" />);
+    const row = document.querySelector(`[data-item="${first.id}"]`) as HTMLElement;
+    expect(within(row).getByText(String(first.price))).toBeInTheDocument();
+    // the next shelf is in view but shut, with its reason
+    expect(screen.getAllByText(/^(Opens in League \d+|Needs level \d+|\d+ more coins? needed)$/).length).toBeGreaterThan(0);
+    fireEvent.click(within(row).getByRole('button', { name: `Buy Reed Noodle for ${first.price} coins` }));
+    expect(kept().coins).toBe(5);
+    expect(kept().wear[0]).toBe(0);
+    expect(within(row).getByText('You have it')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Gear' }));
+    const slot = document.querySelector('[data-slot="noodle"]') as HTMLElement;
+    expect(within(slot).getByText('Wearing: Reed Noodle')).toBeInTheDocument();
+    fireEvent.click(within(slot).getByRole('button', { name: 'Take off: Reed Noodle' }));
+    expect(kept().wear[0]).toBe(-1);
+    fireEvent.click(within(slot).getByRole('button', { name: 'Wear: Reed Noodle' }));
+    expect(kept().wear[0]).toBe(0);
+  });
+
+  test('the trophies show the leagues won and the champions met, and the whole road after the final', () => {
+    keep({ cleared: 9, stars: '333222113' });
+    const few = render(<Camp locale="ro" first="trophies" />);
+    expect(screen.getByText('Ligi câștigate: 1 din 12')).toBeInTheDocument();
+    expect(within(document.querySelector('[data-league="1"]') as HTMLElement).getByText('Ligă câștigată', { exact: false })).toBeInTheDocument();
+    expect(within(document.querySelector('[data-league="2"]') as HTMLElement).getByText('Îl cunoști când ajungi la el.')).toBeInTheDocument();
+    expect(within(document.querySelector('[data-league="5"]') as HTMLElement).getByText('Încă n-ai ajuns aici.')).toBeInTheDocument();
+    expect(document.querySelector('[data-road]')).toBeNull();
+    few.unmount();
+    keep({ cleared: 96, stars: '3'.repeat(96) });
+    render(<Camp locale="ro" first="trophies" />);
+    expect(screen.getByText('Ai câștigat Marea Finală! Iată tot drumul tău.')).toBeInTheDocument();
+    expect(screen.getAllByRole('list', { name: 'Meciurile ligii' })).toHaveLength(12);
+    expect(screen.getAllByText('24 din 24 stele', { exact: false })).toHaveLength(12);
+  });
+});
+
+describe('the module', () => {
+  test('lists 96 matches in twelve leagues, each with its goal in both languages, the camp, and no endless mode', () => {
+    expect(ARENA_LEVEL_COUNT).toBe(96);
+    expect(ARENA_LEVELS).toHaveLength(ARENA_LEVEL_COUNT);
+    expect(arenaModule.units).toHaveLength(12);
+    expect(ARENA_LAYOUT.flatMap((u) => u.levels)).toEqual(ARENA_LEVELS.map((l) => l.id));
+    expect(ARENA_LEVELS[0]!.id).toBe('u1-1');
+    expect(ARENA_LEVELS[95]!.id).toBe('u12-8');
+    for (const l of ARENA_LEVELS) {
+      expect(l.goal.ro.length).toBeGreaterThan(10);
+      expect(l.goal.en.length).toBeGreaterThan(10);
+      expect(l.goal.ro).not.toBe(l.goal.en);
+      expect(l.boss).toBe(l.index === 8);
+    }
+    expect(arenaModule.endless).toBeUndefined();
+    expect(arenaModule.gentle).toBeUndefined();
+    expect(arenaModule.Camp).toBeDefined();
+    for (const u of arenaModule.units) expect(u.friends).toHaveLength(2);
+  });
+});

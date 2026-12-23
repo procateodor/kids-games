@@ -1,0 +1,149 @@
+import { AGI, CHA, GRD, SKL, STA, STR, type MoveId, type MoveSpec, type Stats } from './types';
+
+/**
+ * The Tournament's tables (D-199): the moves, the champions' signature moves, the animals a contestant can be, the
+ * gear and how a champion grows. Numbers only; the names are in names.ts and the camp's words.
+ */
+
+export const LOG_SPOTS = 9;
+export const START: readonly [number, number] = [3, 5];
+
+/** A stat's worth in what a contestant can do. */
+export const maxBalance = (st: Stats): number => 3 * (10 + st[GRD]);
+export const maxBreath = (st: Stats): number => 10 + Math.round(2 * Math.sqrt(st[STA]));
+export const restGain = (st: Stats): number => 4 + Math.round(Math.sqrt(st[STA]));
+export const braceGain = (st: Stats): number => Math.round(maxBalance(st) * 0.25);
+/** Under this share of its balance a contestant wobbles: every nudge moves it a spot further. */
+export const WOBBLY = 1 / 3;
+/** From this share up it stands firm: every nudge moves it a spot less. */
+export const FIRM = 2 / 3;
+/** The share of its balance a contestant loses when its big shove misses and it stumbles. */
+export const SLIP = 0.12;
+/** What a cheer adds to the next nudge's chance, what being flustered takes, and what the crowd's support adds per lost try. */
+export const PUMP = 20;
+/** How much skill over agility (and charm over charm) can add to a chance or take from it, at most. */
+export const EDGE = 80;
+export const FLUSTER = 25;
+export const SUPPORT = 8;
+export const MAX_SUPPORT = 3;
+
+export const MOVES: Record<Exclude<MoveId, 'sig'>, MoveSpec> = {
+  fwd: { kind: 'walk', cost: 0, range: [2, 9], steps: 1 },
+  back: { kind: 'walk', cost: 0, range: [1, 9], steps: -1 },
+  hop: { kind: 'walk', cost: 2, range: [3, 9], steps: 2 },
+  tap: { kind: 'nudge', base: 85, cost: 1, range: [1, 1], force: 2, shift: 0, oof: 2 },
+  push: { kind: 'nudge', base: 70, cost: 2, range: [1, 1], force: 4, shift: 1, oof: 1, follow: true },
+  shove: { kind: 'nudge', base: 50, cost: 4, range: [1, 2], force: 7, shift: 2, oof: 2, risky: true },
+  brace: { kind: 'brace', cost: 0, range: [1, 9] },
+  cheer: { kind: 'cheer', base: 55, cost: 1, range: [1, 9] },
+  rest: { kind: 'rest', cost: 0, range: [1, 9] },
+};
+
+/** The twelve champions' signature moves, by league. Each is ready every fourth turn of its champion. */
+export const SIGNATURES: readonly MoveSpec[] = [
+  // the wing flap: a nudge from two spots away
+  { kind: 'nudge', base: 70, cost: 2, range: [1, 2], force: 3, shift: 1, oof: 1 },
+  // the flour puff: a small nudge that flusters
+  { kind: 'nudge', base: 75, cost: 2, range: [1, 2], force: 2, shift: 0, oof: 1, fluster: true },
+  // the great leap: from up to three spots away, then a push
+  { kind: 'nudge', base: 65, cost: 3, range: [1, 3], force: 4, shift: 1, oof: 1, follow: true },
+  // the curl: a brace that gives much balance back
+  { kind: 'brace', cost: 1, range: [1, 9], self: { brace: true, balance: 0.33 } },
+  // the tail slap: shakes the log and knocks the breath out
+  { kind: 'nudge', base: 75, cost: 3, range: [1, 2], force: 5, shift: 0, oof: 3 },
+  // the bear's shove: seldom lands, moves three spots
+  { kind: 'nudge', base: 45, cost: 5, range: [1, 1], force: 9, shift: 3, oof: 2, risky: true },
+  // the double tap
+  { kind: 'nudge', base: 80, cost: 2, range: [1, 1], force: 2, shift: 0, oof: 1, hits: 2 },
+  // the splash: little force, takes the breath and flusters
+  { kind: 'nudge', base: 80, cost: 3, range: [1, 3], force: 2, shift: 0, oof: 3, fluster: true },
+  // the wise look: braced and sure of the next nudge
+  { kind: 'brace', cost: 1, range: [1, 9], self: { brace: true, pump: true, balance: 0.2 } },
+  // the gust: from afar, a spot back
+  { kind: 'nudge', base: 70, cost: 3, range: [2, 4], force: 3, shift: 1, oof: 1 },
+  // the feint: nearly always lands
+  { kind: 'nudge', base: 88, cost: 2, range: [1, 1], force: 4, shift: 1, oof: 1, follow: true },
+  // the golden charge: from afar, a push twice over
+  { kind: 'nudge', base: 60, cost: 4, range: [1, 3], force: 3, shift: 1, oof: 1, hits: 2, follow: true },
+];
+export const SIG_EVERY = 4;
+
+export const specOf = (move: MoveId, sig: number): MoveSpec => (move === 'sig' ? SIGNATURES[sig]! : MOVES[move]);
+
+/* ---------------- the animals ---------------- */
+
+export const ANIMAL_IDS = ['rabbit', 'bear', 'frog', 'fox', 'hedgehog', 'otter', 'squirrel', 'owl', 'beaver', 'duck', 'mouse', 'deer'] as const;
+export type AnimalId = (typeof ANIMAL_IDS)[number];
+export const PALETTES = 6;
+export const PATTERNS = 4;
+
+/** Each animal starts with 4 everywhere and one more in the two things it is known for. */
+const GIFTS: readonly (readonly [number, number])[] = [
+  [AGI, CHA], [STR, GRD], [AGI, STA], [SKL, CHA], [GRD, STA], [SKL, STA], [AGI, SKL], [SKL, GRD], [STR, STA], [CHA, STA], [CHA, GRD], [STR, AGI],
+];
+export const animalGifts = (animal: number): readonly [number, number] => GIFTS[animal] ?? GIFTS[0]!;
+export function animalStats(animal: number): number[] {
+  const st = [4, 4, 4, 4, 4, 4];
+  for (const i of animalGifts(animal)) st[i]!++;
+  return st;
+}
+
+/* ---------------- growing ---------------- */
+
+export const MAX_LEVEL = 40;
+export const POINTS_PER_LEVEL = 3;
+/** The experience a level asks in all. */
+export const xpForLevel = (level: number): number => 90 * (level - 1) + 15 * (level - 1) * (level - 1);
+export function levelOf(xp: number): number {
+  let level = 1;
+  while (level < MAX_LEVEL && xp >= xpForLevel(level + 1)) level++;
+  return level;
+}
+/** What a first win gives at a stage (1 to 96); a champion gives half as much again. */
+export const stageXp = (stage: number, boss: boolean): number => Math.round((30 + 3 * stage) * (boss ? 1.5 : 1));
+export const stagePrize = (stage: number, boss: boolean): number => Math.round((10 + 1.6 * stage) * (boss ? 1.5 : 1));
+/** A match played again gives this share of its experience and of its prize. */
+export const REPLAY_XP = 0.3;
+export const REPLAY_PRIZE = 0.35;
+/** Each star won for the first time adds this share of the prize; each point of charm this share. */
+export const STAR_SHARE = 0.2;
+export const CHARM_SHARE = 0.01;
+
+/* ---------------- the gear ---------------- */
+
+export const SLOT_IDS = ['noodle', 'helmet', 'chest', 'gloves', 'boots', 'charm'] as const;
+export type SlotId = (typeof SLOT_IDS)[number];
+export const TIERS = 8;
+export const GEAR_COUNT = SLOT_IDS.length * TIERS;
+const PRICES = [30, 70, 140, 250, 400, 600, 850, 1150] as const;
+/** Each slot's main stat, and the two it adds a little of in turn (by the tier's parity). */
+const SLOT_STATS: readonly (readonly [number, number, number])[] = [
+  [STR, SKL, CHA], [GRD, AGI, STA], [STA, GRD, STR], [SKL, STR, AGI], [AGI, STA, SKL], [CHA, SKL, GRD],
+];
+
+export interface GearItem { id: number; slot: number; tier: number; price: number; level: number; league: number; main: number; mainBy: number; side: number; sideBy: number }
+
+/** The 48 things on the shop's shelf, a slot's eight in a row (id = slot * 8 + tier). */
+export const GEAR: readonly GearItem[] = SLOT_IDS.flatMap((_, slot) => Array.from({ length: TIERS }, (__, tier): GearItem => ({
+  id: slot * TIERS + tier, slot, tier,
+  price: PRICES[tier]!,
+  level: Math.floor(1 + 3.5 * tier),
+  league: 1 + Math.floor((tier * 6 + slot) / 4),
+  main: SLOT_STATS[slot]![0], mainBy: 2 + 2 * tier,
+  side: SLOT_STATS[slot]![1 + (tier % 2)]!, sideBy: 1 + tier,
+})));
+
+/** The stats with the gear worn (a tier per slot, -1 none) added. */
+export function withGear(stats: readonly number[], worn: readonly number[]): Stats {
+  const st = stats.slice(0, 6);
+  worn.forEach((tier, slot) => {
+    const g = tier >= 0 ? GEAR[slot * TIERS + tier] : undefined;
+    if (!g) return;
+    st[g.main]! += g.mainBy;
+    st[g.side]! += g.sideBy;
+  });
+  return st as unknown as Stats;
+}
+
+/** A contestant's worth in one number, for the tables: its six stats summed. */
+export const power = (st: Stats): number => st[0] + st[1] + st[2] + st[3] + st[4] + st[5];

@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import type { Bleed } from '../../kit/run';
+import { botMove } from '../engine/bot';
+import { ANIMAL_IDS, GEAR, LOG_SPOTS, PALETTES, PATTERNS } from '../engine/data';
+import { createGame, tick } from '../engine/game';
+import { LEVELS, configFromLevel } from '../engine/levels';
+import { EMPTY_SAVE, cornerOf } from '../engine/save';
+import type { GameEvent, Look } from '../engine/types';
+import { POSES, drawContestant, drawGear, drawPortrait, lily, newRig, setPose } from './art';
+import { readPalette } from './palette';
+import { ArenaRenderer } from './renderer';
+import { drawBackdrop, drawCrowd, drawLog, newFrame, spotX } from './scene';
+
+/** A 2D context that does nothing but note its calls (jsdom has no 2D canvas). */
+function fakeContext() {
+  const calls: Array<[string, number[]]> = [];
+  const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+    get: (t, k) => (k in t ? t[k] : (...a: number[]) => { calls.push([String(k), a]); }),
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };
+}
+function fakeCanvas() {
+  const f = fakeContext();
+  const canvas = { width: 0, height: 0, getContext: () => f.ctx } as unknown as HTMLCanvasElement;
+  return { canvas, calls: f.calls };
+}
+const BLEED: Bleed = { top: 92, right: 0, bottom: 0, left: 0 };
+const make = () => { const f = fakeCanvas(); return { r: new ArenaRenderer(f.canvas, readPalette(document.body)), ...f }; };
+const bad = (calls: Array<[string, number[]]>) => calls.filter(([, a]) => a.some((n) => typeof n === 'number' && !Number.isFinite(n)));
+
+describe('The Tournament’s picture', () => {
+  it('lays all nine spots of the log inside the box, clear of the tray, at every shape', () => {
+    for (const [w, h, trayB, trayR] of [[390, 660, 250, 0], [1280, 700, 130, 0], [844, 300, 0, 300], [667, 285, 0, 290], [568, 230, 0, 261], [320, 480, 250, 0]] as const) {
+      const { r } = make();
+      r.resize(w, h, 2, BLEED);
+      r.setTray(trayB, trayR);
+      const f = r.frame;
+      expect(spotX(f, 0) - f.S / 2).toBeGreaterThanOrEqual(-0.5);
+      expect(spotX(f, LOG_SPOTS - 1) + f.S / 2).toBeLessThanOrEqual(w - trayR + 0.5);
+      // the log and the water under it stay above the tray
+      expect(f.logY + f.S * 0.5).toBeLessThanOrEqual(h - trayB + 0.5);
+      // the contestants fit between the bars and the log
+      expect(f.logY - r.unit * 3.3).toBeGreaterThanOrEqual(0);
+      expect(r.unit).toBeGreaterThan(8);
+    }
+  });
+
+  it('draws a whole match of every league, move by move, with only finite numbers', () => {
+    for (let league = 1; league <= 12; league++) {
+      const level = LEVELS[league * 8 - 1]!;
+      const { r, calls } = make();
+      r.resize(league % 2 ? 390 : 1100, league % 2 ? 640 : 620, 2, BLEED);
+      r.setTray(league % 2 ? 240 : 120, 0);
+      r.reducedMotion = league % 3 === 0;
+      // a champion a little stronger than its rival, so the match runs a while and still ends
+      const player = { stats: level.rival.stats.map((n) => Math.round(n * 1.15)) as unknown as typeof level.rival.stats, look: cornerOf(EMPTY_SAVE).look };
+      const s = createGame(configFromLevel(level, player, 7 + league));
+      let now = 0;
+      let seen = 0;
+      for (let i = 0; i < 60000 && s.status === 'playing'; i++) {
+        botMove(s);
+        const events = tick(s) as readonly GameEvent[];
+        if (events.length) r.onEvents(events, now);
+        now += 1000 / 60;
+        if (i % 5 === 0) { r.draw(s, 0.5, now); seen++; }
+      }
+      expect(s.status).not.toBe('playing');
+      r.draw(s, 1, now + 500);
+      expect(seen).toBeGreaterThan(20);
+      expect(calls.length).toBeGreaterThan(2000);
+      expect(bad(calls)).toEqual([]);
+      r.reset();
+    }
+  }, 60_000);
+
+  it('draws every animal in every coat, pattern and pose, with gear, hats and the friends who are champions', () => {
+    const { ctx, calls } = fakeContext();
+    const pal = readPalette(document.body);
+    const rig = newRig();
+    for (let animal = 0; animal < ANIMAL_IDS.length; animal++) {
+      for (const pose of POSES) {
+        for (const p of [0, 0.5, 1]) {
+          const look: Look = { animal, palette: animal % PALETTES, pattern: animal % PATTERNS, hat: animal % 10, gear: [animal % 8, (animal + 1) % 8, (animal + 2) % 8, animal % 8, animal % 8, animal % 8] };
+          const before = calls.length;
+          drawContestant(ctx, look, setPose(rig, pose, p, 1234), 100, 200, 30, animal % 2 ? 1 : -1, pal, 1234, animal);
+          expect(calls.length).toBeGreaterThan(before + 10);
+        }
+      }
+    }
+    for (const level of LEVELS.filter((l) => l.boss)) drawPortrait(ctx, level.rival.look, 64, pal, 'cheer');
+    expect(LEVELS.filter((l) => l.boss && l.rival.look.friend).length).toBeGreaterThan(0);
+    for (const g of GEAR) drawGear(ctx, g.slot, g.tier, 48, pal);
+    lily(ctx, 10, 10, 20, pal);
+    expect(bad(calls)).toEqual([]);
+  });
+
+  it('draws the twelve places, their crowds and the log, moving and still', () => {
+    const { ctx, calls } = fakeContext();
+    const pal = readPalette(document.body);
+    const f = newFrame();
+    Object.assign(f, { l: 0, t: -92, r: 800, b: 500, cx: 400, horizon: 150, bankY: 260, logY: 320, waterY: 370, S: 62 });
+    const counts: number[] = [];
+    for (let league = 1; league <= 12; league++) {
+      for (const still of [false, true]) {
+        const before = calls.length;
+        drawBackdrop(ctx, league, f, pal, 5000, still);
+        drawCrowd(ctx, league, f, pal, 5000, 0.5, 0.2, still);
+        drawLog(ctx, f, pal, 3, 5);
+        if (!still) counts.push(calls.length - before);
+      }
+    }
+    for (const n of counts) expect(n).toBeGreaterThan(60);
+    // the places are not one picture twelve times
+    expect(new Set(counts).size).toBeGreaterThan(6);
+    expect(bad(calls)).toEqual([]);
+  });
+});

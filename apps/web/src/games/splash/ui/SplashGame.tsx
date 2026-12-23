@@ -1,0 +1,483 @@
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { Bath, CircleDashed, Droplet, Droplets, Sparkles, Zap } from 'lucide-react';
+import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { GameStage } from '../../kit/GameStage';
+import { PowerChip } from '../../kit/Hud';
+import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
+import { useGameSound } from '../../kit/run';
+import { readGameSave, useGameSave } from '../../kit/save';
+import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
+import { configForEndless, configFromLevel, endlessLoadout } from '../engine/config';
+import { PLACE_KINDS, SKILLS } from '../engine/data';
+import { STEP_MS, TANK_STEPS, bossOf, choose, createGame, equip, steer, tick, walkTo, xpShare } from '../engine/game';
+import { LEVELS, levelById, stageNumber } from '../engine/levels';
+import { BOSS_NAMES, HERO_NAMES, ITEM_NAMES, KIND_NAMES, SKILL_LINES, SKILL_NAMES } from '../engine/names';
+import { SLOTS, applyRewards, loadoutOf, readSave, type Save } from '../engine/save';
+import { adventureStars, coinsOf, goalProgress, outcomeOf } from '../engine/scoring';
+import type { GameEvent, GameState, KindId, SkillId } from '../engine/types';
+import { EASY_POSE, HERO_AT_EASE, drawHero, drawMudling, drawSkill } from '../render/art';
+import { readPalette } from '../render/palette';
+import { HERO_UNIT, SplashRenderer } from '../render/renderer';
+import { STRINGS, type SplashStrings } from '../strings';
+import { Art } from './Art';
+import { SplashSound } from './sound';
+import { SHORT, useMedia } from './useMedia';
+
+export type SplashGameProps = GameProps;
+
+export const GAME_ID = 'stropii';
+
+/** The camp's screens in their dialog, fetched when the camp is first opened (they are not part of playing). */
+const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
+
+/** The keys that walk the hero, as the start panel shows them (its line says the rest). */
+const KEY_CAPS = [['←', '→', '↑', '↓'], ['W', 'A', 'S', 'D']] as const;
+
+/** How far a thumb slides from where it came down for a full step, in CSS pixels. */
+const STICK = 46;
+
+/** The pills under the bar: the skills gathered with the bar that fills towards the next (always there), then what holds for a while. */
+const PILL = {
+  xp: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-info-soft' },
+  tank: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' },
+  bubble: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' },
+} as const;
+/** A pill's ring pulses under a quarter (its time is ending): the bar towards the next skill keeps above it. */
+const ring = (share: number): number => 0.27 + 0.73 * Math.max(0, Math.min(1, share));
+
+/** A tier's look: its colour and its mark (the mark says it without colour). */
+const TIER = [
+  { mark: '●', card: 'border-border', badge: 'bg-muted text-muted-foreground' },
+  { mark: '◆', card: 'border-blue-500', badge: 'bg-info-soft text-info-text' },
+  { mark: '★', card: 'border-gold-500', badge: 'bg-warning-soft text-gold-700 dark:text-gold-500' },
+] as const;
+
+/** The bar's readings, and beside the usual ones the skills gathered and how full the bar towards the next is. */
+interface HudState extends StandardHudState { skills: number; xp: number; tank: number; bubble: number }
+const EMPTY_HUD: HudState = { ...EMPTY_STANDARD_HUD, skills: 0, xp: 0, tank: 0, bubble: 0 };
+const sameHud = (a: HudState, b: HudState): boolean => sameStandardHud(a, b) && a.skills === b.skills && Math.abs(a.xp - b.xp) < 0.02 && Math.abs(a.tank - b.tank) < 0.02 && a.bubble === b.bubble;
+
+/** The skills taken so far (the one being chosen is not yet one). */
+const taken = (s: GameState): number => s.level - (s.choice || s.due > 0 ? 1 : 0);
+
+function readHud(s: GameState, t: SplashStrings, short: boolean): HudState {
+  const g = goalProgress(s);
+  // (once the trail is over the bar settles: no pills. On a phone held on its side the bar's band is too narrow for
+  // them: they stand over the free lower left corner beside the room instead, see `data-side-pills`.)
+  const over = s.status !== 'playing';
+  const xp = s.cfg.skills ? xpShare(s) : 0;
+  const tank = s.hero.tank / TANK_STEPS;
+  const powers: Array<{ id: string; left: number }> = [];
+  if (!over && !short) {
+    if (s.cfg.skills) powers.push({ id: 'xp', left: s.choice || s.due > 0 ? 1 : ring(xp) });
+    if (s.hero.tank > 0) powers.push({ id: 'tank', left: Math.min(1, tank) });
+    if (s.hero.bubble > 0) powers.push({ id: 'bubble', left: 1 });
+  }
+  return {
+    score: s.score,
+    goal: g ? { ...g, label: t.goalShort } : null,
+    timeLeft: null,
+    combo: 0,
+    lives: s.hero.shine,
+    spare: 0,
+    powers,
+    skills: taken(s), xp: s.choice || s.due > 0 ? 1 : xp, tank: over ? 0 : tank, bubble: over ? 0 : s.hero.bubble,
+    ...(s.cfg.mode === 'endless' ? { detail: t.room(s.room.index + 1) } : {}),
+  };
+}
+
+/** What the start panel shows of the camp: the hero and what it wears, the Mudlings of this place met so far, and the camp's key. */
+function Crew({ t, locale, save, kinds, onCamp }: { t: SplashStrings; locale: Locale; save: Save; kinds: readonly KindId[]; onCamp(): void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-3">
+        <Art size={56} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, hat: save.gear.hat, sprayer: save.gear.sprayer }, pal); }} />
+        <p className="min-w-0 flex-1 text-small font-bold text-muted-foreground">
+          <span className="block">{t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b> · {t.intro.drops(save.coins)}</span>
+          <span className="block short:hidden">{t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}</span>
+        </p>
+        <Button type="button" variant="secondary" size="sm" onClick={onCamp}>{t.intro.camp}</Button>
+      </div>
+      {kinds.length > 0 && (
+        // (a phone on its side has no height for them: the panel keeps to the goal and the keys there)
+        <div className="short:hidden">
+          <p className="text-caption font-extrabold tracking-wide text-muted-foreground uppercase">{t.intro.met}</p>
+          <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+            {kinds.map((k) => (
+              <li key={k} className="flex items-center gap-1 text-caption font-bold text-foreground">
+                <Art size={30} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.1); drawMudling(ctx, k, size * 0.27, EASY_POSE, pal); }} />
+                {KIND_NAMES[k][locale]}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The choice of a skill: three (now and then four) cards over the room, which waits. Real keys: a finger, Tab and Enter, 1 to 4, or a pad reach them. */
+function SkillCards({ t, locale, cards, levels, keys, onPick }: { t: SplashStrings; locale: Locale; cards: readonly SkillId[]; levels: Record<SkillId, number>; keys: boolean; onPick(i: number): void }) {
+  const first = useRef<HTMLButtonElement>(null);
+  // (a press that was already on its way when the cards came up is not a choice: they take one a moment later)
+  const ready = useRef(false);
+  useEffect(() => {
+    ready.current = false;
+    const focus = window.setTimeout(() => first.current?.focus({ preventScroll: true }), 60);
+    const arm = window.setTimeout(() => { ready.current = true; }, 280);
+    return () => { window.clearTimeout(focus); window.clearTimeout(arm); };
+  }, [cards]);
+  const pick = (i: number) => { if (ready.current) onPick(i); };
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="splash-choice" data-skill-cards
+      className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-black/40 p-3 short:gap-1.5 short:p-2">
+      <div className="text-center">
+        <h2 id="splash-choice" className="text-h3 font-black text-white drop-shadow short:text-body">{t.choice.title}</h2>
+        <p className="text-small font-bold text-white/90 short:hidden">{t.choice.hint}</p>
+      </div>
+      <div className="flex w-full max-w-3xl flex-col gap-2 sm:flex-row sm:items-stretch sm:justify-center short:flex-row">
+        {cards.map((id, i) => {
+          const tier = SKILLS[id].tier;
+          const look = TIER[tier];
+          const level = levels[id] + 1;
+          const name = SKILL_NAMES[id][locale];
+          const line = SKILL_LINES[id][locale];
+          return (
+            <button key={id} ref={i === 0 ? first : undefined} type="button" data-skill={id} onClick={() => pick(i)}
+              aria-label={t.choice.card(name, t.choice.tier[tier], line, level)}
+              className={cn('slab-border flex min-h-16 flex-1 items-center gap-3 rounded-2xl border-2 bg-card p-3 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-0.5 sm:max-w-56 sm:flex-col sm:items-center sm:p-4 sm:text-center short:flex-col short:gap-1 short:p-2 short:text-center',
+                look.card)}>
+              <Art size={52} className="short:hidden" draw={(ctx, size, pal) => drawSkill(ctx, id, size * 0.9, pal)} />
+              <Art size={34} className="hidden short:block" draw={(ctx, size, pal) => drawSkill(ctx, id, size * 0.9, pal)} />
+              <span className="grid min-w-0 flex-1 gap-1 sm:flex-none short:gap-0.5">
+                <span className="text-body font-black text-heading short:text-small">{name}</span>
+                <span className={cn('inline-flex items-center gap-1 justify-self-start rounded-full px-2 py-0.5 text-caption font-extrabold sm:justify-self-center short:justify-self-center', look.badge)}>
+                  <span aria-hidden>{look.mark}</span>{t.choice.tier[tier]}{level > 1 ? ` · ${t.choice.level(level)}` : ''}
+                </span>
+                <span className="text-small font-bold text-muted-foreground short:text-caption">{line}</span>
+              </span>
+              {keys && <kbd aria-hidden className="hidden rounded-md bg-muted px-2 py-0.5 text-caption font-black text-muted-foreground sm:block short:hidden">{i + 1}</kbd>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Splash Trail („Poteca Stropilor”, D-198): the kit's session (kit/session.ts) run on this game's engine, picture,
+ * words and sounds. The hero walks under a see-through stick that appears where a thumb comes down, towards a held
+ * mouse pointer, or under the arrow keys or a gamepad's stick; standing still, it sprays by itself. When the bar
+ * fills, the room waits and a skill is chosen from the cards. What the run gathers goes to the camp's save.
+ */
+export function SplashGame(props: SplashGameProps) {
+  const { mode, levelId, difficulty = DEFAULT_DIFFICULTY, bestScore = 0, hearts, locale, onExit, onNext, className } = props;
+  const t = STRINGS[locale];
+  const level = mode === 'adventure' ? levelById(levelId ?? '') ?? LEVELS[0]! : undefined;
+  const title = level ? level.title[locale] : `${t.modes.endless} · ${t.difficulty[difficulty].name}`;
+
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { sound, muted, toggleSound } = useGameSound((lvl) => new SplashSound(lvl));
+  const [save, setSave] = useGameSave(GAME_ID, readSave);
+  const [camp, setCamp] = useState(false);
+  // (the dialog is fetched at the first press and stays for the next)
+  const [campSeen, setCampSeen] = useState(false);
+  const [gave, setGave] = useState(0);
+  const [gifts, setGifts] = useState<string[]>([]);
+  const [cards, setCards] = useState<readonly SkillId[] | null>(null);
+  const session = useRef<Session<GameState, HudState> | null>(null);
+  const bot = useRef<((s: GameState) => void) | null>(null);
+  useEffect(() => {
+    if (!props.autopilot || bot.current) return;
+    let on = true;
+    void import('../engine/bot').then((m) => { if (on) bot.current = m.botMove; });
+    return () => { on = false; };
+  }, [props.autopilot]);
+
+  const still = useStill();
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SplashRenderer(cv, pal), readPalette, (r) => r.setCrew(save.hero, save.gear.hat, save.gear.sprayer));
+  useEffect(() => { renderer.current?.setCrew(save.hero, save.gear.hat, save.gear.sprayer); }, [renderer, save.hero, save.gear.hat, save.gear.sprayer]);
+
+  const short = useMedia(SHORT);
+  const describe = (s: GameState, paused: boolean): string => {
+    const big = bossOf(s);
+    return t.boardLabel({
+      room: s.room.index + 1, rooms: s.rooms, left: s.muds.length, shine: s.hero.shine, max: s.hero.maxShine, clear: s.clear,
+      boss: big ? BOSS_NAMES[big.boss]![locale] : '', skills: taken(s), score: s.score, paused, choosing: !!s.choice,
+    });
+  };
+
+  // which way the keys or a pad's stick last walked the hero: letting go of them stands it still (a thumb's stick and
+  // the mouse write their own way themselves)
+  const keysWalk = useRef(false);
+  const padCard = useRef(0);
+  const seenUnit = useRef(0);
+
+  const game = useGameSession<GameState, GameEvent, HudState>({
+    props, t, sound,
+    create: (seed) => {
+      const loadout = loadoutOf(readGameSave(GAME_ID, readSave));
+      return createGame(level ? configFromLevel(level, loadout, seed) : configForEndless(difficulty, seed, loadout));
+    },
+    stepMs: STEP_MS,
+    tick,
+    before: (s, pad) => {
+      const held = session.current?.held;
+      let hx = 0;
+      let hy = 0;
+      if (held) {
+        hx = (held('ArrowRight') || held('d') ? 1 : 0) - (held('ArrowLeft') || held('a') ? 1 : 0);
+        hy = (held('ArrowDown') || held('s') ? 1 : 0) - (held('ArrowUp') || held('w') ? 1 : 0);
+      }
+      if (!hx && !hy && pad && Math.hypot(pad.x, pad.y) > 0.25) { hx = pad.x; hy = pad.y; }
+      if (hx || hy) { steer(s, hx, hy); keysWalk.current = true; }
+      else if (keysWalk.current) { steer(s, 0, 0); keysWalk.current = false; }
+    },
+    // (the simulated player is a file apart, fetched only when it is asked to play)
+    bot: (s) => bot.current?.(s),
+    outcome: outcomeOf,
+    emptyHud: EMPTY_HUD,
+    readHud: (s) => readHud(s, t, short),
+    sameHud,
+    settleHud: (h) => ({ ...h, ...settledStandardHud(h), tank: 0, bubble: 0 }),
+    describe,
+    onRun: () => { renderer.current?.reset(); renderer.current?.clearStick(); setGave(0); setGifts([]); setCards(null); },
+    onEvents: (events, s, now, io) => {
+      renderer.current?.onEvents(events, now);
+      for (const e of events) {
+        switch (e.type) {
+          case 'spray': sound.spray(); break;
+          case 'hit': sound.hit(e.blocked); break;
+          case 'tell': sound.tell(); break;
+          case 'land': if (!e.water) sound.plop(); break;
+          case 'wash':
+            sound.giggle(e.boss >= 0);
+            if (e.boss >= 0) { sound.bossGone(); io.shout(t.call.bossGone, 'super'); io.say(t.say.bossGone(BOSS_NAMES[e.boss]![locale]), true); io.cheer(); }
+            break;
+          case 'splat':
+            if (e.saved) { sound.pop(); io.say(t.say.saved, true); break; }
+            sound.splat();
+            if (e.left === 1) io.shout(t.call.lastShine, 'danger');
+            if (e.left > 0) io.say(t.say.splat(e.left), true);
+            break;
+          case 'pick':
+            if (e.kind === 'coin') { sound.drop(); break; }
+            sound.gift();
+            io.shout(t.call.pick[e.kind], 'info');
+            io.say(t.say.pick[e.kind], true);
+            break;
+          case 'clear':
+            if (!e.last) { sound.gate(); io.shout(t.call.gate, 'super'); io.say(t.say.gate, true); io.cheer(); }
+            break;
+          case 'room':
+            if (e.boss >= 0) { sound.warn(); io.shout(BOSS_NAMES[e.boss]![locale], 'danger'); io.say(t.say.boss(BOSS_NAMES[e.boss]![locale]), true); }
+            else if (e.room > 0) io.say(t.say.room(e.room + 1, s.rooms, s.muds.length), true);
+            break;
+          case 'offer':
+            sound.offer();
+            // the room waits: nothing is held over into it
+            steer(s, 0, 0);
+            walkTo(s, null);
+            renderer.current?.clearStick();
+            padCard.current = 0;
+            setCards(e.skills);
+            io.say(t.say.offer(e.skills.map((id) => SKILL_NAMES[id][locale]).join(', ')), true);
+            break;
+          case 'skill':
+            sound.skill();
+            setCards(null);
+            io.shout(SKILL_NAMES[e.skill][locale], SKILLS[e.skill].tier === 2 ? 'super' : 'info');
+            io.say(t.say.skill(SKILL_NAMES[e.skill][locale], e.level), true);
+            break;
+          case 'phase': { sound.warn(); const big = bossOf(s); if (big) io.say(t.say.phase(BOSS_NAMES[big.boss]![locale]), true); break; }
+          case 'ease': io.shout(t.call.eased, 'info'); io.say(t.say.eased, true); break;
+          case 'courier': io.shout(t.call.courier, 'info'); io.say(t.say.courier, true); break;
+          case 'second': sound.gift(); io.shout(t.call.second, 'super'); io.say(t.say.second, true); break;
+          case 'heal': sound.gift(); io.say(t.say.heal(e.left), true); break;
+          case 'won': case 'lost': {
+            if (e.type === 'won') sound.win(); else sound.lose();
+            renderer.current?.clearStick();
+            setCards(null);
+            // what the run gathered goes home to the camp, won or not; a first finish and new stars give more
+            const result = { stage: level ? stageNumber(level.id) : 0, won: e.type === 'won', stars: adventureStars(s), coins: coinsOf(s) };
+            const got = applyRewards(readGameSave(GAME_ID, readSave), result).won;
+            setGave(got.total);
+            setGifts([...got.items.map((id) => t.gift(ITEM_NAMES[id][locale])), ...got.heroes.map((id) => t.friend(HERO_NAMES[id][locale]))]);
+            setSave((prev) => applyRewards(prev, result).save);
+            break;
+          }
+          default:
+        }
+      }
+    },
+    draw: (s, alpha, now) => {
+      const r = renderer.current;
+      if (!r) return;
+      r.draw(s, alpha, now);
+      // (the hero's size on this screen, for the checks that measure it)
+      if (r.unit !== seenUnit.current && canvas.current) { seenUnit.current = r.unit; canvas.current.dataset.heroPx = String(Math.round(r.unit * HERO_UNIT * 2)); }
+    },
+    onKeyDown: (e, s) => {
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (s.choice) {
+        const n = Number(k);
+        if (n >= 1 && n <= s.choice.length && !e.repeat) { choose(s, n - 1); return true; }
+        return false;
+      }
+      return k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown' || k === 'a' || k === 'd' || k === 'w' || k === 's';
+    },
+    onPad: (button, s) => {
+      if (!s.choice) return;
+      // a pad walks the cards and takes one
+      const n = s.choice.length;
+      if (button === 'a') { choose(s, padCard.current % n); return; }
+      if (button === 'left' || button === 'up') padCard.current = (padCard.current + n - 1) % n;
+      else if (button === 'right' || button === 'down') padCard.current = (padCard.current + 1) % n;
+      else return;
+      wrap.current?.querySelectorAll<HTMLButtonElement>('[data-skill]')[padCard.current]?.focus({ preventScroll: true });
+    },
+  });
+  session.current = game;
+
+  // the run waiting behind the start panel takes the hero as the camp has it now
+  const endless = mode === 'endless';
+  const outfit = (from: Save) => (endless ? endlessLoadout(difficulty, loadoutOf(from)) : loadoutOf(from));
+  useEffect(() => {
+    const s = game.state();
+    if (!s || game.phase !== 'intro') return;
+    equip(s, endless ? endlessLoadout(difficulty, loadoutOf(save)) : loadoutOf(save));
+    game.refresh();
+  }, [game, save, endless, difficulty]);
+  // (the pills change their place as the phone turns)
+  useEffect(() => { session.current?.refresh(); }, [short]);
+
+  // The board under a finger or the mouse. A finger: a see-through stick appears where it comes down, and the hero
+  // walks the way the finger is dragged from there; lifting it stands the hero still (and standing sprays). The mouse:
+  // the hero walks to where the held pointer is.
+  const finger = useRef<{ id: number; x: number; y: number } | null>(null);
+  const mouse = useRef(false);
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!onBoard(e, canvas)) return;
+    sound.unlock();
+    const s = game.state();
+    const r = renderer.current;
+    if (!s || !r || !game.armed() || s.choice) return;
+    const p = boardPoint(e);
+    capture(e);
+    if (e.pointerType === 'mouse') {
+      mouse.current = true;
+      walkTo(s, r.worldX(p.x), r.worldY(p.y));
+      return;
+    }
+    finger.current = { id: e.pointerId, x: p.x, y: p.y };
+    r.setStick(p.x, p.y, p.x, p.y);
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const s = game.state();
+    const r = renderer.current;
+    if (!s || !r || !game.armed() || s.choice) return;
+    const p = boardPoint(e);
+    if (e.pointerType === 'mouse') {
+      if (mouse.current) walkTo(s, r.worldX(p.x), r.worldY(p.y));
+      return;
+    }
+    const f = finger.current;
+    if (!f || f.id !== e.pointerId) return;
+    let dx = p.x - f.x;
+    let dy = p.y - f.y;
+    const d = Math.hypot(dx, dy);
+    // (the stick comes along with a thumb that slides far, so a change of way is always a short slide)
+    if (d > STICK * 1.25) { f.x += (dx / d) * (d - STICK * 1.25); f.y += (dy / d) * (d - STICK * 1.25); dx = p.x - f.x; dy = p.y - f.y; }
+    const k = Math.min(1, Math.hypot(dx, dy) / STICK);
+    if (k < 0.22) steer(s, 0, 0); else steer(s, (dx / Math.hypot(dx, dy)) * k, (dy / Math.hypot(dx, dy)) * k);
+    const reach = Math.min(STICK, Math.hypot(dx, dy)) / (Math.hypot(dx, dy) || 1);
+    r.setStick(f.x, f.y, f.x + dx * reach, f.y + dy * reach);
+  };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const s = game.state();
+    if (e.pointerType === 'mouse') {
+      if (mouse.current && s) walkTo(s, null);
+      mouse.current = false;
+      return;
+    }
+    const f = finger.current;
+    if (!f || f.id !== e.pointerId) return;
+    finger.current = null;
+    renderer.current?.clearStick();
+    if (s) steer(s, 0, 0);
+  };
+
+  const { phase, hud, outcome } = game;
+  const powers = useMemo(() => ({
+    xp: { icon: <Zap aria-hidden />, name: t.pill.skills(hud.skills), look: PILL.xp },
+    tank: { icon: <Droplets aria-hidden />, name: t.pill.tank, look: PILL.tank },
+    bubble: { icon: <CircleDashed aria-hidden />, name: hud.bubble > 1 ? `${t.pill.bubble} ×${hud.bubble}` : t.pill.bubble, look: PILL.bubble },
+  }), [t, hud.skills, hud.bubble]);
+
+  // behind the start panel the hero may still change (gear bought in the camp, another friend): the board is described
+  // as it stands now, not as it was when the run was made
+  const waiting = phase === 'intro' ? game.state() : null;
+  const introLabel = waiting ? describe(waiting, false) : null;
+  const start = () => { const s = game.state(); if (s) equip(s, outfit(readGameSave(GAME_ID, readSave))); game.start(); };
+  const pick = (i: number) => { const s = game.state(); if (s && game.live()) choose(s, i); };
+  const state = game.state();
+  const met = level ? PLACE_KINDS[level.place]!.filter((k) => level.kinds.includes(k)) : [];
+  return (
+    <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={introLabel ?? game.boardLabel} said={game.said}
+      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
+      hud={(
+        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
+          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won }}
+          lives={{ icon: <Sparkles aria-hidden />, label: t.shine }} powers={powers}
+          callout={game.callout && phase === 'playing' && !cards ? <Callout {...game.callout} /> : null} />
+      )}>
+      {short && phase !== 'intro' && phase !== 'over' && !cards && state?.cfg.skills && (
+        // a phone on its side: the skills' pill stands over the free lower left corner beside the room, as the bar's
+        // band has no room for it
+        <div data-side-pills className="pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] flex flex-col items-start gap-2">
+          <PowerChip icon={<Zap aria-hidden />} name={t.pill.skills(hud.skills)} left={ring(hud.xp)} still={game.still} look={PILL.xp} />
+          {hud.tank > 0 && <PowerChip icon={<Droplets aria-hidden />} name={t.pill.tank} left={Math.min(1, hud.tank)} still={game.still} look={PILL.tank} />}
+        </div>
+      )}
+      {phase === 'playing' && cards && state && (
+        <SkillCards t={t} locale={locale} cards={cards} levels={state.skills} keys={!game.coarse} onPick={pick} />
+      )}
+      {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
+      {phase === 'intro' && (
+        <StandardIntro t={t} locale={locale} title={title} level={level} who="oac"
+          goals={level ? [
+            { icon: <TargetIcon />, text: t.goal(level.rooms.length) },
+            ...(level.boss ? [{ icon: <TrophyIcon />, text: t.goalBoss(BOSS_NAMES[level.place]![locale]) }] : []),
+          ] : undefined}
+          stars={level ? [t.starFinish, t.starShine, t.starTime(level.par)] : undefined}
+          about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
+          controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
+          extra={<Crew t={t} locale={locale} save={save} kinds={met} onCamp={() => { setCampSeen(true); setCamp(true); }} />}
+          onStart={start} onExit={onExit} />
+      )}
+      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
+      {phase === 'over' && outcome && (
+        <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="oac"
+          subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
+          lost={{ heading: t.lost.title, hint: gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, icon: <Bath aria-hidden /> }}
+          extra={{ label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
+          hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
+      )}
+      {phase === 'over' && gifts.length > 0 && (
+        // what a first finish brought, said in words over the result
+        <p data-gifts role="status" className="pointer-events-none absolute inset-x-3 top-3 z-30 mx-auto w-fit max-w-full rounded-2xl bg-warning-soft px-4 py-2 text-center text-small font-extrabold text-gold-700 shadow-md dark:text-gold-500">
+          {gifts.join(' ')}
+        </p>
+      )}
+      {campSeen && (
+        <Suspense fallback={null}>
+          <CampDialog open={camp} onOpenChange={setCamp} locale={locale} title={t.intro.camp} about={t.intro.campAbout} />
+        </Suspense>
+      )}
+    </GameStage>
+  );
+}

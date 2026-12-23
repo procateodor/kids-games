@@ -25,6 +25,8 @@ import { CareIcon } from './care/Icon';
 import { TidyIcon } from './tidy/Icon';
 import { QuizIcon } from './quiz/Icon';
 import { GuardiansIcon } from './guardians/Icon';
+import { ArenaIcon } from './arena/Icon';
+import { SplashIcon } from './splash/Icon';
 
 export const GAME_ICONS: Readonly<Record<string, ComponentType<{ className?: string }>>> = {
   sarpele: SnakeIcon,
@@ -47,6 +49,8 @@ export const GAME_ICONS: Readonly<Record<string, ComponentType<{ className?: str
   camara: TidyIcon,
   istetii: QuizIcon,
   paznicii: GuardiansIcon,
+  turnirul: ArenaIcon,
+  stropii: SplashIcon,
 };
 
 /** A game's 64 × 64 icon on its white tile (D-140). Nothing is drawn for an id that has none. */

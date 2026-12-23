@@ -122,7 +122,7 @@ are those games.
 | Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 rounds in 8 units | None (levels only, D-193) | Done | Done | Yes (places ≥ 64 px) | Yes | Yes | Draws on change and while things move | 123 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds in 12 units | None (levels only, D-193) | Done | Done | Yes (answers 64 px tall, full width on a phone) | Yes | Yes | No game loop: the page changes only on an answer | 81 tests; every question read by the lead; builder's and lead's browser checks pass; full gate pending | Testing |
 | Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages in 12 skies | 3 difficulties, a big cloud every 10th wave | Done | Done | Yes upright (drag anywhere); the field is only about 240 px wide sideways | Yes | Yes | Fixed step; later art and the hangar fetched when needed; first chunk 61.0 kB | 155 tests; builder's and lead's browser checks pass; games' end-to-end run passes; full gate pending | Testing |
-| Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches planned | None (levels only) | — | — | — | — | — | — | — | Planned |
+| Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches in 12 leagues | None (levels only, D-193) | Done | Done (controller wired, untested) | Yes (move keys at least 64 px tall) | Yes | Yes | Draws on change and during a move's short animation; first chunk 55.8 kB | 54 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 stages planned | Planned | — | — | — | — | — | — | — | Planned |
 | Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
 | Shape puzzle | — | Puzzle, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
@@ -339,6 +339,32 @@ stay as they are.
   patterns. Hangar pictures are small canvases with their names in text beside them. On a short window that is
   nearly square (about 600×500) the second chip in the bar can still be cut. Not tried on real devices or with a real
   controller; sound not listened to.
+
+## Turnirul (The Tournament) — D-199
+
+- **Category**: turn-based contest with a champion to grow, large, ages 7–10. **Folder**: `apps/web/src/games/arena`.
+  **Id**: `turnirul`.
+- **References**: arena duel games with stats, gear and leagues; the form only. The sport (foam tubes on a log over a
+  pond), the animals, the rivals, the gear and every name are this product's own; nobody is hurt.
+- **Core mechanics**: nine spots on a log; one of nine moves a turn (step, back, hop, tap, push, shove, brace, cheer,
+  rest), each showing its true chance and its cost in breath; balance in three bands changes how far a nudge moves
+  you; rivals with four manners; twelve champions with a signature move.
+- **Learning path**: 96 matches in 12 leagues; league 1 opens one idea a match. Stars: win; balance never under a
+  third; within par turns. The bot three-stars all 96 within two tries; a careless player wins every match within
+  four tries, and every match of leagues 1–2 with at least one star.
+- **Infinite mode**: none, by design (D-193).
+- **Progression**: a champion of one's own (12 animals, 6 coats, 4 patterns, 256 nicknames from two lists, nothing
+  typed); 6 stats, 3 points a level to level 40; 48 gear items in 6 slots at 30–1,150 coins, the shelf opening by
+  league and level. One save (D-194). No chance in the shop, no timers, nothing bought with money.
+- **Controls**: tap or click the move keys; digits 1–9, arrows and Enter; a controller (wired, not tested).
+- **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium; the builder also checked
+  667×375 and 568×320, dark, contrast and reduced motion.
+- **QA**: 54 tests (shown chance against drawn chance, rivals always legal, save read with garbage, a simulated
+  road through all 96 matches); real taps and keys by the builder's scripts; a lost match seen.
+- **Known issues**: no cap on turns (evenly matched contestants can go on very long; a referee's call is being
+  added). On an upright phone the contestants are about 100 px tall. Signature moves share the nudge's animation.
+  Flag endings are rare. Coins pile up late in the road. English seen in tests only. Not tried on real devices,
+  with a real controller or a screen reader; sound not listened to.
 
 ## On-screen keys over the board — D-195 (an exploration, not a game)
 

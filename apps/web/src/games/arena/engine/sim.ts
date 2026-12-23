@@ -1,0 +1,72 @@
+import { rand, type HasRng } from '../../kit/rng';
+import { GEAR, TIERS, power } from './data';
+import { bestMove } from './bot';
+import { canUse, choose, createGame, gap, tick } from './game';
+import { configFromLevel, type LevelDef } from './levels';
+import { applyRewards, buyGear, cornerOf, fullStats, suggestPoints, supportFor, whyNotBuy, type Save } from './save';
+import { adventureStars } from './scoring';
+import type { GameState, MoveId } from './types';
+
+/**
+ * The simulated players (D-199): they play a match with the champion a save gives and spend in the camp by a plain
+ * rule. The balance tests play the whole road with them; nothing here is part of the game itself.
+ */
+
+export type Picker = (s: GameState) => MoveId;
+const FAST = { act: 1, think: 1, end: 1 } as const;
+
+/** A match played to its end by a picker (it is over long before the step limit). */
+export function playMatch(level: LevelDef, save: Save, seed: number, pick: Picker = bestMove, support = supportFor(save, level.stage)): GameState {
+  const s = createGame(configFromLevel(level, cornerOf(save), seed, support, FAST));
+  for (let i = 0; i < 20_000 && s.status === 'playing'; i++) {
+    if (s.phase === 'choose' && s.turn === 0 && !s.pick) choose(s, pick(s));
+    tick(s);
+  }
+  return s;
+}
+
+/**
+ * A careless child: it never reads the chances. Beside the rival it presses one of the nudges it has the breath for
+ * (the big ones as gladly as the small), rests only when it can do nothing else, never braces and seldom cheers.
+ */
+export function carelessPicker(seed: number): Picker {
+  const dice: HasRng = { rng: seed >>> 0 };
+  return (s) => {
+    const ok = (m: MoveId): boolean => s.cfg.moves.includes(m) && canUse(s, 0, m);
+    const r = rand(dice);
+    if (gap(s) === 1 || (gap(s) === 2 && r < 0.3)) {
+      const nudges = (['shove', 'push', 'tap'] as const).filter(ok);
+      if (nudges.length) return nudges[Math.floor(rand(dice) * nudges.length)]!;
+      return 'rest';
+    }
+    if (r > 0.92 && ok('cheer')) return 'cheer';
+    if (r > 0.75 && ok('hop')) return 'hop';
+    return ok('fwd') ? 'fwd' : 'rest';
+  };
+}
+
+/** The camp's rule: place the points as suggested, then buy the best thing that can be paid for, for the barest slot first. */
+export function spend(save: Save): Save {
+  let next = suggestPoints(save);
+  for (;;) {
+    let pick = -1;
+    for (const g of GEAR) {
+      if (whyNotBuy(next, g) || g.tier <= next.wear[g.slot]!) continue;
+      const p = pick < 0 ? null : GEAR[pick]!;
+      // the barest slot first; in a slot, the best that can be paid for
+      if (!p || next.wear[g.slot]! < next.wear[p.slot]! || (g.slot === p.slot && g.tier > p.tier)) pick = g.id;
+    }
+    const bought = pick < 0 ? null : buyGear(next, pick);
+    if (!bought) return next;
+    next = bought;
+  }
+}
+
+/** The save after a match played: what it gave is added and spent. */
+export function after(save: Save, level: LevelDef, s: GameState): Save {
+  return spend(applyRewards(save, { stage: level.stage, boss: level.boss, won: s.status === 'won', stars: adventureStars(s) }).save);
+}
+
+/** A champion's worth in one number, for the balance table. */
+export const powerOf = (save: Save): number => power(fullStats(save));
+export const gearOf = (save: Save): number => save.wear.reduce((a, t) => a + (t + 1), 0) / (6 * TIERS);
