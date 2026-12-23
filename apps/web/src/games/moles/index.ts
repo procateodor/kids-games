@@ -32,6 +32,7 @@ export const MOLES_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const molesModule: GameModule = {
+  eases: true,
   Game: MolesGame,
   levels: MOLES_LEVELS,
   units: [

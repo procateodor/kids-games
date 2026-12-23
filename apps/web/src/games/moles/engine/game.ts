@@ -76,7 +76,7 @@ export function createGame(cfg: GameConfig): GameState {
 /** A run's boosts, put in before its first step (D-174). */
 export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
   for (const b of boosts) {
-    if (b === 'chance') s.spare = 1;
+    if (b === 'chance') s.spare++;
     else if (b === 'shield') s.fence = FENCE;
     else if (b === 'slow') s.power.slow = BOOST_STEPS.slow;
     else if (b === 'double') s.power.double = BOOST_STEPS.double;

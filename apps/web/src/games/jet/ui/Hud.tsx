@@ -65,7 +65,7 @@ export function Hud({ t, hud, still, ...bar }: HudProps) {
             const { Icon, ...look } = POWER_UI[p.kind];
             return <PowerChip key={p.kind} icon={Icon ? <Icon aria-hidden /> : 'x2'} name={t.power[p.kind].name} left={p.left} still={still} look={look} />;
           })}
-          {hud.spare > 0 && <SpareChip key="spare" name={t.boost.chance.name} still={still} />}
+          {hud.spare > 0 && <SpareChip key="spare" name={t.boost.chance.name} still={still} count={hud.spare} />}
         </AnimatePresence>
       )} />
   );

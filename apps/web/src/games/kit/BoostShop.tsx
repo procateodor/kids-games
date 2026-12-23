@@ -265,16 +265,16 @@ function Price({ n, tone }: { n: number; tone: 'plain' | 'asking' | 'off' }): Re
 
 /**
  * A boost held for later in the run (one more chance, a rescue of Peticele) while it is held: its token and its name in
- * a pill in the band under the bar, gone once it has been used. One more chance is pink, as its heart; the rest grey.
+ * a pill in the band under the bar, with how many where there are more (D-206), gone once used. One more chance is pink, as its heart; the rest grey.
  */
-export function SpareChip({ name, still, kind = 'chance' }: { name: string; still: boolean; kind?: BoostKind }) {
+export function SpareChip({ name, still, kind = 'chance', count = 1 }: { name: string; still: boolean; kind?: BoostKind; count?: number }) {
   const pink = kind === 'chance';
   return (
     <motion.span layout={!still} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5 }}
       transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 500, damping: 18 }}
       className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5', pink ? 'bg-pink-50 dark:bg-pink-500/15' : 'bg-muted')}>
       <BoostIcon kind={kind} className="size-9" />
-      <span className={cn('text-small font-extrabold', pink ? 'text-pink-600 dark:text-pink-500' : 'text-heading')}>{name}</span>
+      <span className={cn('text-small font-extrabold', pink ? 'text-pink-600 dark:text-pink-500' : 'text-heading')}>{name}{count > 1 && ` ×${count}`}</span>
     </motion.span>
   );
 }

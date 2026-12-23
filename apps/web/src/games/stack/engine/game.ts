@@ -136,7 +136,7 @@ export function createGame(cfg: GameConfig): GameState {
 /** A run's boosts, put in before its first step (D-174): slower first planks, one more slip, double points, a rope for the first miss. */
 export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
   for (const b of boosts) {
-    if (b === 'chance') s.spare = 1;
+    if (b === 'chance') s.spare++;
     else if (b === 'shield') s.shield = 1;
     else if (b === 'double') s.doubleLeft = BOOST.doubleFloors;
     else if (b === 'slow') { s.slowLeft = BOOST.slowFloors; s.mover.speed = paceOf(s, s.floors.length); }

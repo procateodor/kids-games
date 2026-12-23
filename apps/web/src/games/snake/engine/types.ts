@@ -184,6 +184,8 @@ export interface GameState {
   graceUsed: boolean;
   /** The last tick held still (grace or a shield break) instead of moving. */
   held: boolean;
+  /** Until when a snake still facing what it hit waits for a turn, after a hit that was forgiven. */
+  restUntilMs: number;
   nextPowerMs: number;
   /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
   spare: number;

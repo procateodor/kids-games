@@ -75,6 +75,8 @@ export interface GameProps<O extends GameOutcome = GameOutcome> {
   seed?: number;
   /** The built-in bot steers (dev page, demos). */
   autopilot?: boolean;
+  /** A level lost before begins with a little help (kit/help.ts, D-206): 0 for none, up to 3. */
+  help?: number;
   className?: string;
 }
 

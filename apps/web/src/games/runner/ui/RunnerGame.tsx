@@ -10,6 +10,7 @@ import {
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
+import { chances } from '../../kit/help';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
 import { botActs } from '../engine/bot';
@@ -56,7 +57,7 @@ const KEY_ACT: Record<string, Action> = {
  * down slides: the arrows or WASD, a swipe anywhere on the path, or the on-screen keys. Escape or P pause; leaving the
  * window pauses; every start and resume counts down 3-2-1. Before the start the child picks who runs.
  */
-export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: RunnerGameProps) {
+export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, help = 0, className }: RunnerGameProps) {
   const t = STRINGS[locale];
   const level = mode === 'adventure' ? levelById(levelId ?? '') : undefined;
   if (mode === 'adventure' && !level) throw new Error(`The Dash: unknown level "${levelId}"`);
@@ -144,6 +145,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
+    if (level && help) applyBoosts(s, chances(help));
     run.current = { s, ...newClock(), done: false, prev: { x: s.x, y: s.y, a: s.dist }, prevDuck: 0 };
     renderer.current?.setConfig(cfg);
     setHud(readHud(s));
@@ -151,7 +153,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     setOutcome(null);
     setWon(false);
     clearCallout();
-    boostCall.current = '';
+    boostCall.current = level && help ? t.easier.given(help) : '';
   };
 
   /* ---------- events: sound, callouts, announcements ---------- */

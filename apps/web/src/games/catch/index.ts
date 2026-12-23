@@ -32,6 +32,7 @@ export const CATCH_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const catchModule: GameModule = {
+  eases: true,
   Game: CatchGame,
   levels: CATCH_LEVELS,
   units: [

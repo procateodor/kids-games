@@ -178,7 +178,7 @@ describe('what the registry is handed', () => {
   test('24 boards in 3 units with titles and goals in both languages, and the order they open in', () => {
     expect(PAIRS_LEVELS).toHaveLength(24);
     expect(PAIRS_LEVELS[0]).toMatchObject({ id: 'u1-1', unit: 1, index: 1, boss: false, goal: { ro: 'Găsește cele 2 perechi de cărți la fel.', en: 'Find the 2 pairs of cards the same.' } });
-    expect(PAIRS_LEVELS.find((l) => l.id === 'u2-3')!.goal).toEqual({ ro: 'Găsește cele 6 perechi de cărți la fel. Ai 14 încercări.', en: 'Find the 6 pairs of cards the same. You have 14 tries.' });
+    expect(PAIRS_LEVELS.find((l) => l.id === 'u2-3')!.goal).toEqual({ ro: 'Găsește cele 6 perechi de cărți la fel. Ai 16 încercări.', en: 'Find the 6 pairs of cards the same. You have 16 tries.' });
     expect(PAIRS_LEVELS.find((l) => l.id === 'u3-5')!.goal).toEqual({ ro: 'Potrivește 6 prieteni cu lucrul fiecăruia. Ai un minut și jumătate.', en: 'Match 6 friends with what is theirs. You have one and a half minutes.' });
     expect(PAIRS_LEVELS.filter((l) => l.boss).map((l) => l.id)).toEqual(['u1-8', 'u2-8', 'u3-8']);
     expect(PAIRS_LAYOUT.map((u) => u.levels.length)).toEqual([8, 8, 8]);

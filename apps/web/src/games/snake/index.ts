@@ -81,6 +81,7 @@ export const SNAKE_LAYOUT: readonly UnitLayout[] = SNAKE_UNITS.map((u) => ({
  * levels and units (each unit's colour and the two friends beside its path), which level opens which, and endless.
  */
 export const snakeModule: GameModule = {
+  eases: true,
   Game: SnakeGame,
   levels: SNAKE_LEVELS,
   units: [

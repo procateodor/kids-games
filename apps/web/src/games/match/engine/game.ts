@@ -79,7 +79,7 @@ export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
     if (b === 'moves') { s.moves += BOOST.moves; s.movesCap += BOOST.moves; }
     else if (b === 'hints') s.hintSteps = BOOST.hintSteps;
     else if (b === 'double') s.doubleMoves = BOOST.doubleMoves;
-    else if (b === 'chance') s.spare = 1;
+    else if (b === 'chance') s.spare++;
   }
 }
 

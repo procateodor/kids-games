@@ -64,7 +64,7 @@ export function createGame(cfg: GameConfig): GameState {
 /** A run's boosts, put in before its first step (D-174): a power from the start, or one more mistake forgiven. */
 export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
   for (const b of boosts) {
-    if (b === 'chance') s.spare = 1;
+    if (b === 'chance') s.spare++;
     else if (b === 'shield') s.shield = 1;
     else if (b === 'magnet') s.power.magnet = POWER_STEPS.magnet * 2;
     else if (b === 'slow') s.power.slow = POWER_STEPS.slow * 2;

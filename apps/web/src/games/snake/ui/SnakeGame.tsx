@@ -10,6 +10,7 @@ import {
 } from '../../kit/run';
 import { pickBoosts, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
+import { chances } from '../../kit/help';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { readKeyRoom, useKeyRoom } from '../../kit/overKeys';
 import { configForEndless, configFromLevel, transposeConfig } from '../engine/config';
@@ -50,7 +51,7 @@ const OLD_ROOM_BESIDE = 232;
  * the display's rate between steps (render/renderer.ts). Arrows/WASD, swipes or the on-screen arrows steer; Space or
  * Escape pause; leaving the window pauses; every start and resume counts down 3-2-1.
  */
-export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: SnakeGameProps) {
+export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, help = 0, className }: SnakeGameProps) {
   const t = STRINGS[locale];
   const level = mode === 'adventure' ? levelById(levelId ?? '') : undefined;
   if (mode === 'adventure' && !level) throw new Error(`Snake: unknown level "${levelId}"`);
@@ -137,6 +138,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     field.current = { drawn, turned };
     const cfg = turned ? transposeConfig(drawn) : drawn;
     const s = createGame(cfg);
+    if (level && help) applyBoosts(s, chances(help));
     run.current = { s, prev: s.snake.slice(), ...newClock(), done: false };
     renderer.current?.setConfig(cfg);
     setHud(readHud(s));
@@ -144,7 +146,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     setOutcome(null);
     setWon(false);
     clearCallout();
-    boostCall.current = '';
+    boostCall.current = level && help ? t.easier.given(help) : '';
   };
 
   const newRun = (n: number) => {

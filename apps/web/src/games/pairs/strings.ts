@@ -11,6 +11,11 @@ export interface PairsStrings extends ShellStrings {
   goal: (b: BoardSpec) => string;
   goalShort: string;
   turnLimit: (n: number) => string;
+  /** The callout as a level lost before begins with more tries. */
+  moreTurns: (n: number) => string;
+  /** … or with no limit on them, or with a longer clock. */
+  freeTurns: string;
+  moreTime: string;
   swaps: string;
   starPairs: string;
   starMistakes: (n: number) => string;
@@ -71,6 +76,9 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       ? `Potrivește ${roCount(b.pairs, 'prieten', 'prieteni')} cu lucrul fiecăruia.`
       : `Găsește cele ${roCount(b.pairs, 'pereche', 'perechi')} de cărți la fel.`),
     goalShort: 'Perechi',
+    moreTurns: (n) => `Ai ${roCount(n, 'încercare', 'încercări')} în plus!`,
+    freeTurns: 'Încearcă de câte ori vrei!',
+    moreTime: 'Ai mai mult timp!',
     turnLimit: (n) => `Ai ${roCount(n, 'încercare', 'încercări')}.`,
     swaps: 'Din când în când, două cărți își schimbă locul.',
     starPairs: 'Găsește toate perechile',
@@ -136,6 +144,9 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       ? `Match ${enCount(b.pairs, 'friend', 'friends')} with what is theirs.`
       : `Find the ${enCount(b.pairs, 'pair', 'pairs')} of cards the same.`),
     goalShort: 'Pairs',
+    moreTurns: (n) => `You have ${enCount(n, 'more try', 'more tries')}!`,
+    freeTurns: 'Try as many times as you like!',
+    moreTime: 'You have more time!',
     turnLimit: (n) => `You have ${enCount(n, 'try', 'tries')}.`,
     swaps: 'Now and then two cards trade places.',
     starPairs: 'Find every pair',

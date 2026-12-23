@@ -10,6 +10,7 @@ import {
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
+import { chances } from '../../kit/help';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botFly } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -52,7 +53,7 @@ const HUM_MS = 105;
  * middle of the sky fire both. Space or Escape pause; leaving the window pauses; every start and resume counts down
  * 3-2-1.
  */
-export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: RocketGameProps) {
+export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, help = 0, className }: RocketGameProps) {
   const t = STRINGS[locale];
   const level = mode === 'adventure' ? levelById(levelId ?? '') : undefined;
   if (mode === 'adventure' && !level) throw new Error(`Rocket: unknown level "${levelId}"`);
@@ -121,6 +122,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
+    if (level && help) applyBoosts(s, chances(help));
     run.current = { s, ...newClock(), done: false, prev: { x: s.x, y: s.y, a: s.tilt } };
     renderer.current?.setConfig(cfg);
     setHud(readHud(s));
@@ -128,7 +130,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     setOutcome(null);
     setWon(false);
     clearCallout();
-    boostCall.current = '';
+    boostCall.current = level && help ? t.easier.given(help) : '';
   };
 
   /* ---------- the thrusters: what is held, and what that fires ---------- */

@@ -32,6 +32,7 @@ export const JET_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const jetModule: GameModule = {
+  eases: true,
   Game: JetGame,
   levels: JET_LEVELS,
   units: [

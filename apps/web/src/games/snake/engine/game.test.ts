@@ -1,6 +1,6 @@
 import { configForEndless, configFromLevel, expandPath } from './config';
 import {
-  COMBO_MS, GOLDEN_MS, POWER_MS, POINTS, SLOW_FACTOR, computeStepMs, createGame, freeCell, nextCell, powerLeft, queueTurn, tick,
+  COMBO_MS, GOLDEN_MS, POWER_MS, POINTS, REST_MS, SLOW_FACTOR, computeStepMs, createGame, freeCell, nextCell, powerLeft, queueTurn, tick,
 } from './game';
 import { adventureStars, endlessStars, goalProgress, outcomeOf } from './scoring';
 import { botDirection } from './bot';
@@ -180,10 +180,24 @@ describe('collisions, grace and shield', () => {
     expect(s.power.shield).toBe(0);
     expect(s.hurt).toBe(1);
     expect(s.status).toBe('playing');
-    tick(s);
+    // it still faces the wall: it waits for a turn, and goes on with one
+    run(s, REST_MS / 200 - 1);
     expect(s.status).toBe('playing');
+    expect(head(s)).toEqual([9, 3]);
+    queueTurn(s, 2);
     tick(s);
-    expect(s.status).toBe('lost');
+    expect(head(s)).toEqual([9, 4]);
+  });
+
+  test('one more chance waits for a turn too, and the run is lost if none comes', () => {
+    const s = game();
+    s.spare = 2;
+    run(s, 8);
+    expect(s.spare).toBe(1);
+    run(s, REST_MS / 200);
+    expect([s.spare, s.status]).toEqual([1, 'playing']);
+    run(s, 40);
+    expect([s.spare, s.status]).toEqual([0, 'lost']);
   });
 });
 

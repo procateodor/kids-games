@@ -61,6 +61,9 @@ const ARROWS: Record<string, readonly [number, number]> = {
   w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0],
 };
 
+/** How many more patches each step of help gives, on a level that counts them. */
+const HELP_PATCHES = 2;
+
 /**
  * Patches („Peticele”, D-164): one game, two modes on one engine. The adventure plants a plot towards its goal; endless
  * plants until nothing fits and reports the score. The engine has one move (`place`); the loop steps 60 times a second
@@ -73,7 +76,7 @@ const ARROWS: Record<string, readonly [number, number]> = {
  * from one to the next) take a patch, the arrows move it, Enter or Space plant it, Escape puts it back; Escape or P with
  * nothing in hand pause. Leaving the window pauses; every start and resume counts down 3-2-1.
  */
-export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: BlocksGameProps) {
+export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, help = 0, className }: BlocksGameProps) {
   const t = STRINGS[locale];
   const level = mode === 'adventure' ? levelById(levelId ?? '') : undefined;
   if (mode === 'adventure' && !level) throw new Error(`Patches: unknown level "${levelId}"`);
@@ -140,7 +143,11 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const newRun = (n: number) => {
     // a level deals the same patches on every try (its own seed); an endless run differs each time
     const cfg = level ? configFromLevel(level, seed) : configForEndless(difficulty, seed ?? (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
+    // a level lost before begins with a rescue, then with both, and with more patches where they are counted (kit/help.ts, D-206)
+    const rescues = level && help ? BOOSTS.slice(0, help) : [];
+    if (rescues.length && cfg.budget) cfg.budget += help * HELP_PATCHES;
     const s = createGame(cfg);
+    applyBoosts(s, rescues);
     const view = newView();
     view.keys = !coarseRef.current;
     run.current = { s, ...newClock(), done: false, view, pending: null, botWait: 0, keyAt: null, hudDirty: false };
@@ -151,7 +158,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     setOutcome(null);
     setWon(false);
     clearCallout();
-    boostCall.current = '';
+    boostCall.current = rescues.length ? t.shop.boostsOn(rescues.map((k) => t.boost[k].name)) : '';
   };
 
   /* ---------- the patch in hand ---------- */

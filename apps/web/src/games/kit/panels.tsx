@@ -169,7 +169,7 @@ export function StandardHud({ hud, combo, lives, powers, spare, moreChips, t, st
             const look = powers[p.id];
             return look ? <PowerChip key={p.id} icon={look.icon} name={look.name} left={p.left} still={still} look={look.look} /> : null;
           })}
-          {spare && hud.spare > 0 && <SpareChip key="spare" name={spare.name} still={still} kind={spare.kind} />}
+          {spare && hud.spare > 0 && <SpareChip key="spare" name={spare.name} still={still} kind={spare.kind} count={hud.spare} />}
         </AnimatePresence>
       )} />
   );

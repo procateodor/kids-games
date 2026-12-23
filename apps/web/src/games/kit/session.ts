@@ -4,6 +4,7 @@ import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSet
 import { boostOffers, type BoostOffer } from './BoostShop';
 import { padPressed, readPad, type Pad, type PadButton } from './gamepad';
 import type { CalloutTone } from './Overlays';
+import { chances } from './help';
 import { headingFont } from './palette';
 import { hashString } from './rng';
 import {
@@ -185,6 +186,8 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     const fixed = p.mode === 'adventure' && !l.freshLevels;
     const runSeed = p.seed ?? (fixed ? hashString(p.levelId ?? '') : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const s = l.create(runSeed);
+    const help = p.mode === 'adventure' && l.boosts?.kinds.includes('chance') ? p.help ?? 0 : 0;
+    if (help) l.boosts!.apply(s, chances(help));
     run.current = { s, ...newClock(), done: false };
     l.onRun?.(s);
     setHud(l.readHud(s));
@@ -192,7 +195,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     setOutcome(null);
     setWon(false);
     clearCallout();
-    boostCall.current = '';
+    boostCall.current = help ? l.t.easier.given(help) : '';
     keysDown.current.clear();
   };
 

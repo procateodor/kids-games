@@ -10,7 +10,7 @@ import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../
 import { boostOffers } from '../../kit/BoostShop';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botTurn } from '../engine/bot';
-import { configForEndless, configFromLevel } from '../engine/config';
+import { configForEndless, configFromLevel, ease } from '../engine/config';
 import { BOOSTS, STEP_MS, applyBoosts, cardAt, createGame, tick, turn } from '../engine/game';
 import { cellOf, fitGrid, stepFrom, type Grid } from '../engine/layout';
 import { levelById } from '../engine/levels';
@@ -68,7 +68,7 @@ function useBoxSize(ref: RefObject<HTMLElement | null>): { w: number; h: number 
  * A press or a click turns a card; the arrows or WASD move a cursor and Enter or Space turns the card under it;
  * Escape or P pause; leaving the window pauses; every start and resume counts down 3-2-1.
  */
-export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: PairsGameProps) {
+export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, help = 0, className }: PairsGameProps) {
   const t = STRINGS[locale];
   const level = mode === 'adventure' ? levelById(levelId ?? '') : undefined;
   if (mode === 'adventure' && !level) throw new Error(`Pairs: unknown level "${levelId}"`);
@@ -156,6 +156,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     // the cards are dealt anew on every try (a level whose deal never changed could be learnt by heart)
     const runSeed = seed ?? (Date.now() ^ (n * 0x9e3779b9)) >>> 0;
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
+    const eased = level ? ease(cfg, help) : null;
     const r: Run = { s: createGame(cfg), ...newClock(), done: false, cheer: [], wrong: [], n };
     run.current = r;
     setHud(readHud(r.s));
@@ -165,7 +166,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     setCursor(0);
     endTrade();
     clearCallout();
-    boostCall.current = '';
+    boostCall.current = !eased ? '' : eased === 'free' ? t.freeTurns : eased === 'time' ? t.moreTime : t.moreTurns(eased.turns);
   };
 
   /* ---------- events: sound, callouts, announcements, the table ---------- */

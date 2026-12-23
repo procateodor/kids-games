@@ -64,7 +64,7 @@ export const BOOSTS: readonly BoostKind[] = ['shield', 'slow', 'magnet', 'chance
  */
 export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
   for (const b of boosts) {
-    if (b === 'chance') s.spare = 1;
+    if (b === 'chance') s.spare++;
     else if (b === 'shield' || b === 'magnet' || b === 'slow' || b === 'double') {
       s.power[b] = s.timeMs + POWER_MS[b];
       s.powerFrom[b] = s.timeMs;

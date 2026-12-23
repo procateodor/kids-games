@@ -34,6 +34,7 @@ export const PAIRS_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const pairsModule: GameModule = {
+  eases: true,
   Game: PairsGame,
   levels: PAIRS_LEVELS,
   // the whole cast stands along the path: two friends to a unit, and Mimi, the host, comes back at the end

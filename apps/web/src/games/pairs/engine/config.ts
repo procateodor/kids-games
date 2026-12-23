@@ -51,3 +51,20 @@ export const ENDLESS: Record<Difficulty, Pick<GameConfig, 'boards' | 'clockMs' |
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
   return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, turnLimit: 0, swapEveryMs: 0, par: { three: 0, two: 0 }, ...ENDLESS[difficulty] };
 }
+
+/**
+ * A level lost before is eased (kit/help.ts, D-206): half as many tries again as there are pairs, then as many as the
+ * pairs, then no limit at all; a clock gets half its time more at each step. A few more tries alone hardly helped a
+ * small child on a big board. Says what was given, for the callout.
+ */
+export function ease(cfg: GameConfig, help: number): { turns: number } | 'free' | 'time' | null {
+  if (help <= 0) return null;
+  if (cfg.turnLimit) {
+    if (help >= 3) { cfg.turnLimit = 0; return 'free'; }
+    const turns = Math.round((cfg.boards[0]!.pairs * help) / 2);
+    cfg.turnLimit += turns;
+    return { turns };
+  }
+  if (cfg.clockMs) { cfg.clockMs *= 1 + help / 2; return 'time'; }
+  return null;
+}

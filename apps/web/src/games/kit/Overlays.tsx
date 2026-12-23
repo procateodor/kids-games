@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, BoltIcon, Button, Card, Character, Confetti, Kbd, LevelCompleteCard, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
+import { NextHelp } from './help';
 import { PILL } from './pills';
 import { BIG_SCREEN } from './screen';
 import type { ShellStrings } from './strings';
@@ -404,6 +405,7 @@ export interface ResultLostProps {
 export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 'sad', score, goal, still, more, onRetry, onExit }: ResultLostProps) {
   const id = useId();
   const retry = useFocusOnMount<HTMLButtonElement>();
+  const help = useContext(NextHelp);
   return (
     <Panel labelledBy={id}>
       <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3 [@media(max-height:340px)]:gap-2', CARD)}>
@@ -412,6 +414,7 @@ export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 
           <h2 id={id} className="flex items-center justify-center gap-2 text-h1 font-black text-heading max-sm:text-h2 short:text-h2 [&_svg]:size-8 [&_svg]:shrink-0 [&_svg]:text-danger-text max-sm:[&_svg]:size-7">{icon}{heading}</h2>
           <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase [@media(max-height:340px)]:sr-only">{title}</p>
           <p className="text-body text-muted-foreground max-sm:text-small short:text-small">{hint}</p>
+          {help > 0 && <p className="text-body font-extrabold text-success-text max-sm:text-small short:text-small">{t.easier.next}</p>}
         </div>
         <dl className="grid w-full grid-cols-2 gap-3">
           <Stat label={t.stats.score} value={<Count n={score} />} />

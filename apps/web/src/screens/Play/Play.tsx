@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { BoltIcon, Button, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
+import { NextHelp, helpFor, noteResult } from '@/games/kit/help';
 import { PILL } from '@/games/kit/pills';
 import { ShopGame } from '@/games/kit/BoostShop';
 import { DEFAULT_DIFFICULTY, type GameOutcome } from '@/games/kit/types';
@@ -67,7 +68,11 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
 
   const mode = level ? 'adventure' : 'endless';
 
+  // a level lost twice running begins with a little help, in the games that take it (kit/help.ts, D-206)
+  const help = level && module.eases ? helpFor(game.id, level.id) : 0;
+
   const finish = (o: GameOutcome) => {
+    if (level) noteResult(game.id, level.id, o.won);
     const { recordOutcome } = gamificationActions();
     setSummary(recordOutcome({
       // the counters the quests and achievements read: a game that has no such thing reports none, and they count as 0
@@ -91,6 +96,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         // what the run earned shows in the game's own band under its bar, after its chips (kit/Hud.tsx); an endless run's
         // start panel has the shop of boosts (D-174), which spends the gems and hands the run what was bought
         <HudRewards.Provider value={<Rewards summary={summary} locale={locale} onGone={() => setSummary(null)} />}>
+        <NextHelp.Provider value={help}>
         <ShopGame.Provider value={mode === 'endless' ? game.id : null}>
         <module.Game
           // `?bot=1` lets the built-in bot steer, in a dev-tools build only (as `?fps=1`): to see a whole run end to end
@@ -99,6 +105,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           levelId={level?.id}
           difficulty={difficulty}
           bestScore={difficulty ? selectEndlessBest(data, game.id, difficulty) : undefined}
+          help={help}
           boosts={mode === 'endless' ? selectBoosts(data, game.id) : undefined}
           // a gentle game's levels cannot be lost, so its bar shows no hearts (D-193)
           hearts={level && !module.gentle ? hearts.hearts : undefined}
@@ -110,6 +117,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           onNext={level ? next : undefined}
         />
         </ShopGame.Provider>
+        </NextHelp.Provider>
         </HudRewards.Provider>
       )}
     </div>

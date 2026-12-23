@@ -33,6 +33,7 @@ export const BRICKS_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const bricksModule: GameModule = {
+  eases: true,
   Game: BricksGame,
   levels: BRICKS_LEVELS,
   units: [

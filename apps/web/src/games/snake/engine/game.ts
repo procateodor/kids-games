@@ -64,6 +64,7 @@ export function createGame(cfg: GameConfig): GameState {
     graceUsed: false,
     spare: 0,
     held: false,
+    restUntilMs: 0,
     nextPowerMs: cfg.powerUps.length ? Math.round(cfg.powerEveryMs * 0.6) : NEVER,
   };
   for (const g of cfg.gems) s.items.push({ id: s.nextId++, kind: 'gem', cell: g, bornMs: 0, expiresMs: 0 });
@@ -75,6 +76,9 @@ export function createGame(cfg: GameConfig): GameState {
   return s;
 }
 
+/** How long the snake waits for a turn after a hit that a shield or one more chance took (D-206). */
+export const REST_MS = 3000;
+
 /** The boosts the Snake sells for an endless run (D-174): power-ups of its own from the start, and one more chance. */
 export const BOOSTS: readonly BoostKind[] = ['shield', 'magnet', 'double', 'chance'];
 
@@ -85,7 +89,7 @@ export const BOOSTS: readonly BoostKind[] = ['shield', 'magnet', 'double', 'chan
  */
 export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
   for (const b of boosts) {
-    if (b === 'chance') s.spare = 1;
+    if (b === 'chance') s.spare++;
     else if (b === 'slow' || b === 'magnet' || b === 'shield' || b === 'double') {
       s.power[b] = s.timeMs + POWER_MS[b];
       s.powerFrom[b] = s.timeMs;
@@ -202,7 +206,10 @@ export function tick(s: GameState): SnakeEvent[] {
   const target = nextCell(s.cfg, head, s.dir, s.power.ghost > 0);
   const cause = hazardOf(s, target);
   if (cause) {
-    if (!s.graceUsed) {
+    if (t < s.restUntilMs) {
+      // after a hit that was forgiven the snake waits for a turn: it still faces what it hit
+      s.held = true;
+    } else if (!s.graceUsed) {
       // a late turn is forgiven: hold still one tick before the crash
       s.graceUsed = true;
       s.held = true;
@@ -214,6 +221,7 @@ export function tick(s: GameState): SnakeEvent[] {
       s.hurt++;
       s.graceUsed = false;
       s.held = true;
+      s.restUntilMs = t + REST_MS;
       ev.push({ type: 'shieldBreak', cell: target.edge ? head : target.cell, ...(spare ? { spare } : {}) });
     } else {
       s.status = 'lost';

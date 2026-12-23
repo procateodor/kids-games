@@ -32,6 +32,7 @@ export const CLOUD_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const cloudModule: GameModule = {
+  eases: true,
   Game: CloudGame,
   levels: CLOUD_LEVELS,
   units: [

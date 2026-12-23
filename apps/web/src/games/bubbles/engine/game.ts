@@ -292,7 +292,7 @@ export function createGame(cfg: GameConfig): GameState {
 export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
   for (const b of boosts) {
     if (b === 'hints') s.boost.hints = true;
-    else if (b === 'chance') s.boost.chance = 1;
+    else if (b === 'chance') s.boost.chance++;
     else if (b === 'double') s.boost.double = BOOST_SHOTS.double;
     else if (b === 'slow') s.boost.slow = BOOST_SHOTS.slow;
     else continue;

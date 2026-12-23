@@ -74,8 +74,8 @@ export const LEVELS: readonly LevelDef[] = [
       goal: beds(8), mix: { tiny: 2, small: 3, mid: 1 }, par: { patches: 31, score: 1350 },
       plot: ['1..2..3.', '..4...3.', '.5..6...', '.5....7.', '...11...', '2.....3.', '2..4....', '..5...66'] },
     { title: { ro: 'Recolta cea mare', en: 'The Big Harvest' },
-      goal: beds(12), mix: { tiny: 1, small: 2, mid: 3 }, par: { patches: 39, score: 2350 },
-      plot: ['1.2..3.4', '..5.6...', '7..1..2.', '.3....4.', '..5..6.7', '1...2...', '.3..4..5', '6..7..1.'] },
+      goal: beds(12), mix: { tiny: 1, small: 3, mid: 2 }, par: { patches: 40, score: 1900 },
+      plot: ['1.2..3.4', '1.2..3.4', '........', '..55....', '....66..', '........', '7.1..2.3', '7.1..2.3'] },
   ]),
   ...unit(2, [
     { title: { ro: 'Prima buruiană', en: 'The First Weed' },

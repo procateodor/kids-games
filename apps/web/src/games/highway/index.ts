@@ -32,6 +32,7 @@ export const HIGHWAY_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const highwayModule: GameModule = {
+  eases: true,
   Game: HighwayGame,
   levels: HIGHWAY_LEVELS,
   units: [
