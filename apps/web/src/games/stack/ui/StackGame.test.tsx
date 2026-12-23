@@ -42,18 +42,18 @@ describe('StackGame', () => {
     vi.useRealTimers();
   });
 
-  test('a level names its own skill for the second star; a boss allows one plank missed', () => {
+  test('a level names its own skill for the second star; a boss allows one try lost', () => {
     const { unmount } = render(<StackGame mode="adventure" levelId="u2-6" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Five Perfect' })).toBeInTheDocument();
     expect(screen.getByText('Drop 5 planks right on the middle.')).toBeInTheDocument();
     expect(screen.getByText('Drop 3 perfect planks in a row')).toBeInTheDocument();
-    expect(screen.getByText('Do not miss a single plank')).toBeInTheDocument();
+    expect(screen.getByText('Do not lose a single try')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'The tower. 0 floors. Perfect: 0 of 5. The plank comes from the left. 3 tries. The tower stands straight. Score 0.' })).toBeInTheDocument();
     unmount();
     render(<StackGame mode="adventure" levelId="u3-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Up to the Stars' })).toBeInTheDocument();
     expect(screen.getByText('Build 36 floors.')).toBeInTheDocument();
-    expect(screen.getByText('Miss one plank at most')).toBeInTheDocument();
+    expect(screen.getByText('Lose one try at most')).toBeInTheDocument();
   });
 
   test('endless shows the difficulty and the best score; the woods open with stars', () => {
