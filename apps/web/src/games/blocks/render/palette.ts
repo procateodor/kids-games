@@ -1,13 +1,18 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import type { PlacedPalette } from '../../kit/place';
 
 /** The garden's colours: the theme's own (kit) and what Patches mixes from them. */
-export interface Palette extends ThemePalette {
+export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** The plot: the dug soil of a free cell, set straight in the lawn (D-178). */
   soil: string;
+  /** The shaded edge of the earth at the back of a cell, and its crumbs. */
+  soilDeep: string;
   /** A cell's slab by what it holds (index 1 to 7 the seedlings, 8 the weed): its face, its lip, and the sprout drawn on it. */
   face: readonly string[];
   lip: readonly string[];
   sprout: readonly string[];
+  /** The light along a slab's top. */
+  gloss: readonly string[];
   /** A bed in bloom: the petals and the flower's heart. */
   petal: string;
   heart: string;
@@ -27,6 +32,8 @@ export interface Palette extends ThemePalette {
   tuft: string;
   flowers: readonly string[];
   flowerHeart: string;
+  /** The basket on the grass: its rim and weave, and its side. */
+  wicker: readonly [string, string];
 }
 
 /** Reads the palette from `el`'s computed custom properties, so the garden follows the brand theme and the night theme. */
@@ -36,7 +43,6 @@ export function readPalette(el: Element): Palette {
   // a free cell is dug earth in the lawn: by day the tan the plot's hollows had, at night a brown a little stronger than
   // the slab's was, so the plot still reads on the dark lawn without its slab (D-178)
   const soil = dark ? mixRGB(card, hue.orange[700], 0.3) : mixRGB(mixRGB(hue.orange[700], WHITE, 0.7), hue.orange[700], 0.16);
-  const lawn = dark ? mixRGB(card, brand[700], 0.16) : mixRGB(brand[100], WHITE, 0.45);
   // the seedlings wear the named hues, the same in every brand theme (a little dimmed at night, as the cast is not)
   const hues: ReadonlyArray<readonly [RGB, RGB]> = [
     [hue.green[500], hue.green[700]],
@@ -48,30 +54,45 @@ export function readPalette(el: Element): Palette {
     [hue.red[500], hue.red[700]],
   ];
   const dim = (c: RGB): RGB => (dark ? mixRGB(c, card, 0.08) : c);
-  const weed = dark ? mixRGB(card, ink, 0.34) : mixRGB(hue.night[900], hue.green[700], 0.35);
+  const weed = dark ? mixRGB(mixRGB(card, ink, 0.26), hue.green[700], 0.22) : mixRGB(hue.night[900], hue.green[700], 0.35);
+  // each chapter's lawn: a spring one, a wilder one full of dandelions, a summer one with poppies
+  const lawnOf = (tint: RGB, by: number, flowers: readonly RGB[]) => {
+    // (at night a warm lawn would be as brown as the earth in it)
+    const share = dark ? by * 0.35 : by;
+    const lawn = dark ? mixRGB(card, mixRGB(brand[700], tint, share), 0.18) : mixRGB(mixRGB(brand[100], tint, share * 0.5), WHITE, 0.34);
+    const deep = mixRGB(brand[300], tint, share);
+    return {
+      lawn: rgb(lawn),
+      lawnPatch: rgb(dark ? mixRGB(card, mixRGB(brand[700], tint, share), 0.28) : mixRGB(lawn, deep, 0.2)),
+      tuft: rgb(dark ? mixRGB(card, mixRGB(brand[700], tint, share), 0.55) : mixRGB(lawn, deep, 0.62)),
+      // the tray's places are worn rounds of the lawn, a little towards the soil: where a patch waits, not a card on the grass
+      worn: rgb(mixRGB(lawn, soil, dark ? 0.62 : 0.36)),
+      flowers: flowers.map((f) => rgb(dark ? mixRGB(f, card, 0.45) : f)),
+    };
+  };
   return {
     ...t,
+    ...lawnOf(brand[300], 0, [mixRGB(hue.pink[500], WHITE, 0.4), WHITE]),
+    places: [
+      {},
+      lawnOf(hue.green[700], 0.42, [hue.gold[500], mixRGB(hue.gold[500], WHITE, 0.25), WHITE]),
+      lawnOf(hue.gold[500], 0.5, [hue.red[500], hue.orange[500], mixRGB(hue.purple[500], WHITE, 0.2)]),
+    ],
     soil: rgb(soil),
+    soilDeep: rgb(mixRGB(soil, BLACK, dark ? 0.24 : 0.13)),
     face: ['', ...hues.map(([f]) => rgb(dim(f))), rgb(weed)],
     lip: ['', ...hues.map(([, l]) => rgb(dim(l))), rgb(mixRGB(weed, BLACK, 0.35))],
-    sprout: ['', ...hues.map(([f]) => rgb(mixRGB(f, WHITE, 0.62))), rgb(mixRGB(weed, dark ? WHITE : hue.green[500], dark ? 0.3 : 0.45))],
+    sprout: ['', ...hues.map(([f]) => rgb(mixRGB(f, WHITE, 0.62))), rgb(mixRGB(weed, hue.green[500], dark ? 0.62 : 0.45))],
+    gloss: ['', ...hues.map(([f]) => rgb(mixRGB(f, WHITE, dark ? 0.26 : 0.36))), rgb(mixRGB(weed, WHITE, 0.14))],
     petal: rgb(WHITE),
     heart: rgb(hue.gold[500]),
-    // the tray's places are worn rounds of the lawn, a little towards the soil: where a patch waits, not a card on the grass
-    worn: rgb(mixRGB(lawn, soil, dark ? 0.26 : 0.2)),
     ring: rgb(brand[500]),
     hint: rgb(mixRGB(card, ink, 0.5)),
     lit: rgb(dark ? WHITE : WHITE, dark ? 0.32 : 0.5),
     blocked: rgb(hue.red[500]),
     points: rgb(dark ? hue.gold[500] : hue.gold[600]),
     pointsEdge: rgb(card),
-    // the lawn is quieter than the plot and the patches: pale in the day, a dark green at night, its flowers muted
-    lawn: rgb(lawn),
-    lawnPatch: rgb(dark ? mixRGB(card, brand[700], 0.26) : mixRGB(brand[100], brand[300], 0.1)),
-    tuft: rgb(dark ? mixRGB(card, brand[700], 0.5) : mixRGB(brand[100], brand[300], 0.55)),
-    flowers: dark
-      ? [rgb(mixRGB(hue.pink[500], card, 0.5)), rgb(mixRGB(WHITE, card, 0.5))]
-      : [rgb(mixRGB(hue.pink[500], WHITE, 0.45)), rgb(WHITE)],
+    wicker: [rgb(dim(mixRGB(hue.orange[700], hue.gold[500], 0.55))), rgb(dim(mixRGB(hue.orange[700], hue.gold[500], 0.22)))],
     flowerHeart: rgb(dark ? mixRGB(hue.gold[500], card, 0.45) : mixRGB(hue.gold[500], WHITE, 0.2)),
   };
 }
