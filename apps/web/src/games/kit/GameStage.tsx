@@ -62,7 +62,10 @@ export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLab
   const over = controlsAt === 'over' && !!controls;
   const canvas = <canvas ref={canvasRef} role="img" aria-label={boardLabel} className={cn('absolute inset-0 size-full', bleed && 'pointer-events-none')} />;
   return (
-    <div data-ui data-game={gameId} data-bleed={bleed ? '' : undefined} className={cn('relative flex h-full min-h-[22rem] w-full flex-col short:min-h-0 overflow-hidden bg-background text-foreground select-none [contain:layout]', className)}>
+    <div data-ui data-game={gameId}
+      // Enter kept down is one press: on a panel's key it went on to press what had the focus next
+      onKeyDownCapture={(e) => { if (e.repeat && e.key === 'Enter' && e.target instanceof HTMLButtonElement) e.preventDefault(); }}
+      data-bleed={bleed ? '' : undefined} className={cn('relative flex h-full min-h-[22rem] w-full flex-col short:min-h-0 overflow-hidden bg-background text-foreground select-none [contain:layout]', className)}>
       {/* full screen: the picture lies under everything, the bar and the keys over it (they take their own places as
           before, so the box between them is where it was) */}
       {bleed && canvas}
@@ -77,7 +80,7 @@ export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLab
       ) : hud}
       <div className={cn('grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] landscape:grid-rows-[minmax(0,1fr)]', bleed && 'relative z-10', over && 'relative',
         controls && !over ? (split ? SPLIT_COLS : 'landscape:grid-cols-[minmax(0,1fr)_auto]') : undefined)}>
-        <div ref={wrapRef} className={cn('relative min-h-0 min-w-0 touch-none landscape:row-start-1', split && 'landscape:col-start-2')} {...boardProps}>
+        <div ref={wrapRef} data-board-box className={cn('relative min-h-0 min-w-0 touch-none landscape:row-start-1', split && 'landscape:col-start-2')} {...boardProps}>
           {!bleed && canvas}
           {children}
         </div>

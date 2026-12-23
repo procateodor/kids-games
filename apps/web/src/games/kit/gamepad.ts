@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useRef } from 'react';
+import { focusStops, topPanel } from './focus';
 import type { Phase } from './types';
 
 export interface Pad {
@@ -24,16 +25,19 @@ export type PadButton = 'a' | 'b' | 'start' | 'left' | 'right' | 'up' | 'down';
 export const DEAD_ZONE = 0.28;
 /** Past this a stick counts as pushed, for the directions told once per push. */
 const PUSHED = 0.55;
+/** Under this a pushed stick counts as let go: a hand that trembles at the edge does not push again and again. */
+const LET_GO = 0.4;
 
 const PAD: Pad = { x: 0, y: 0, a: false, b: false, start: false };
 const axis = (v: number | undefined): number => (v === undefined || Math.abs(v) < DEAD_ZONE ? 0 : Math.max(-1, Math.min(1, v)));
 const down = (b: GamepadButton | undefined): boolean => !!b && (b.pressed || b.value > 0.5);
 
-/** The first connected pad as it is now, or null when there is none. The object returned is reused: read it, do not keep it. */
+/** The connected pad as it is now (of several, the first one in use), or null when there is none. The object returned is reused: read it, do not keep it. */
 export function readPad(): Pad | null {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return null;
   let pads: ReturnType<Navigator['getGamepads']>;
   try { pads = navigator.getGamepads(); } catch { return null; }
+  let found = false;
   for (const g of pads) {
     if (!g || !g.connected) continue;
     const b = g.buttons;
@@ -45,9 +49,10 @@ export function readPad(): Pad | null {
     PAD.a = down(b[0]);
     PAD.b = down(b[1]) || down(b[2]);
     PAD.start = down(b[9]);
-    return PAD;
+    found = true;
+    if (PAD.x || PAD.y || PAD.a || PAD.b || PAD.start) break; // an idle pad does not hide the one that is played with
   }
-  return null;
+  return found ? PAD : null;
 }
 
 const ORDER: readonly PadButton[] = ['a', 'b', 'start', 'left', 'right', 'up', 'down'];
@@ -60,12 +65,26 @@ const PRESSED: PadButton[] = [];
 export function padPressed(pad: Pad, was: Record<PadButton, boolean>): readonly PadButton[] {
   PRESSED.length = 0;
   for (const k of ORDER) {
+    const far = was[k] ? LET_GO : PUSHED;
     const now = k === 'a' ? pad.a : k === 'b' ? pad.b : k === 'start' ? pad.start
-      : k === 'left' ? pad.x < -PUSHED : k === 'right' ? pad.x > PUSHED : k === 'up' ? pad.y < -PUSHED : pad.y > PUSHED;
+      : k === 'left' ? pad.x < -far : k === 'right' ? pad.x > far : k === 'up' ? pad.y < -far : pad.y > far;
     if (now && !was[k]) PRESSED.push(k);
     was[k] = now;
   }
   return PRESSED;
+}
+
+/** A pad's key on a panel: the directions go from key to key, round and round; A presses the one that has the focus. */
+function onPanel(b: PadButton): void {
+  const panel = topPanel();
+  const at = document.activeElement;
+  if (b === 'a' && (at instanceof HTMLButtonElement || at instanceof HTMLAnchorElement)) { at.click(); return; }
+  if (!panel || b === 'b') return;
+  const stops = focusStops(panel);
+  if (!stops.length) return;
+  const i = at instanceof HTMLElement ? stops.indexOf(at) : -1;
+  const step = b === 'left' || b === 'up' ? -1 : 1;
+  stops[i < 0 ? 0 : (i + step + stops.length) % stops.length]!.focus();
 }
 
 /** What a play component tells `usePad`; the functions are read fresh each time, so they may close over a render. */
@@ -85,7 +104,7 @@ export interface PadUse {
 
 /**
  * A gamepad for a play component, where one is plugged in: its keys once each time they go down (start pauses and
- * resumes; on a panel, A presses the key that has the focus, which is the panel's main one). Nothing runs until a pad
+ * resumes; on a panel, the directions move the focus and A presses what has it, at first the panel's main key). Nothing runs until a pad
  * says it is there. Call it once, beside the key listener, and do in `press` what a key press does, or in `hold` what
  * a held key does:
  *
@@ -108,7 +127,7 @@ export function usePad(use: PadUse): void {
       for (const b of padPressed(pad, was.current)) {
         if (b === 'start') { if (armed) latest.current.pause(); else if (ph === 'paused') latest.current.resume(); continue; }
         if (armed) { latest.current.press?.(b, ph); continue; }
-        if (b === 'a' && document.activeElement instanceof HTMLButtonElement) document.activeElement.click();
+        onPanel(b);
       }
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(poll); };

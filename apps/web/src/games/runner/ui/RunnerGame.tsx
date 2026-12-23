@@ -5,7 +5,7 @@ import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
-  RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -222,18 +222,8 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     }
     begin();
   };
-  /**
-   * A panel that closes gives the keyboard's focus to the path's box, not to the pause key: Space is this game's own
-   * key, and on a focused pause key it would stop the run instead of jumping. The box and not the picture: a screen
-   * reader would read the picture's words again each time they change.
-   */
-  const focusBoard = () => window.setTimeout(() => {
-    const box = wrap.current;
-    if (!box) return;
-    box.tabIndex = -1;
-    box.style.outline = 'none';
-    box.focus({ preventScroll: true });
-  }, 0);
+  /** Space is this game's own key: a panel that closes gives the focus to the board, not to the pause key. */
+  const toBoard = () => window.setTimeout(() => focusBoard(wrap.current), 0);
   const pause = () => {
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     setPhase('paused');
@@ -242,13 +232,13 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
     begin();
-    focusBoard();
+    toBoard();
   };
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
     begin();
-    focusBoard();
+    toBoard();
   };
   /** What a key, a swipe or an on-screen key asks of the runner: only while the path is live (not during the countdown). The very next step does it. */
   const press = (a: Action) => {
@@ -346,7 +336,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
         api.current.press(a);
         return;
       }
-      if (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P') return;
+      if (e.repeat || (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P')) return;
       if (ph === 'playing' || ph === 'countdown') { e.preventDefault(); api.current.pause(); }
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };

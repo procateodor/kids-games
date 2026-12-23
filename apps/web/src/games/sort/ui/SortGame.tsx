@@ -4,7 +4,7 @@ import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSet
 import { GameStage } from '../../kit/GameStage';
 import { hashString } from '../../kit/rng';
 import {
-  RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -386,7 +386,8 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     }
     begin();
   };
-  const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
+  /** Space is this game's own key: a panel that closes gives the focus to the board, not to the pause key. */
+  const toBoard = () => window.setTimeout(() => focusBoard(wrap.current), 0);
   const pause = () => {
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     const r = run.current;
@@ -399,13 +400,13 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
     begin();
-    focusPause();
+    toBoard();
   };
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
     begin();
-    focusPause();
+    toBoard();
   };
   /** The third helper: in the adventure the level again from its start (no countdown: the child is mid-thought); in endless the puzzle as it was dealt. */
   const again = () => {
@@ -528,10 +529,11 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
       const ph = phaseRef.current;
       const k = e.key;
       if (ph === 'paused') {
-        if (k === 'Escape' || k === 'p' || k === 'P') { e.preventDefault(); api.current.resume(); }
+        if (!e.repeat && (k === 'Escape' || k === 'p' || k === 'P')) { e.preventDefault(); api.current.resume(); }
         return;
       }
       if (ph !== 'playing' && ph !== 'countdown') return;
+      if (e.repeat && (k === 'Escape' || k === 'p' || k === 'P')) return;
       if (k === 'p' || k === 'P') { e.preventDefault(); api.current.pause(); return; }
       const s = run.current?.s;
       if (k === 'Escape') {

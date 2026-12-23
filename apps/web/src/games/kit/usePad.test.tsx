@@ -83,4 +83,42 @@ describe('usePad', () => {
     frames();
     expect(seen).toEqual([-1, null, -1, null]);
   });
+
+  test('on a panel the directions go from key to key and A presses the one with the focus', () => {
+    phase = 'paused';
+    const pressed = vi.fn();
+    down();
+    render(<><Game /><div role="dialog"><button onClick={() => pressed('on')}>Continue</button><button disabled>No</button><button onClick={() => pressed('out')}>Leave</button></div></>);
+    const push = (keys: number[], axes = [0, 0]) => { down(keys, axes); frames(); down(); frames(); };
+    push([], [0, 1]); // nothing has the focus yet: the first key takes it
+    expect(screen.getByText('Continue')).toHaveFocus();
+    push([], [0, 1]);
+    expect(screen.getByText('Leave')).toHaveFocus();
+    push([A]);
+    expect(pressed.mock.calls).toEqual([['out']]);
+    push([LEFT]);
+    push([LEFT]); // round and round
+    expect(screen.getByText('Leave')).toHaveFocus();
+    expect(use.press).not.toHaveBeenCalled();
+  });
+
+  test('a stick that trembles at the edge pushes once; let go and pushed again, it pushes again', () => {
+    down();
+    render(<Game />);
+    for (const x of [0.6, 0.5, 0.6, 0.5, 0.6]) { down([], [x, 0]); frames(); }
+    expect(use.press).toHaveBeenCalledTimes(1);
+    down([], [0.3, 0]); frames();
+    down([], [0.6, 0]); frames();
+    expect(use.press).toHaveBeenCalledTimes(2);
+  });
+
+  test('an idle pad does not hide the one that is played with', () => {
+    down();
+    const idle = pad!;
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [idle, pad] });
+    render(<Game />);
+    down([A]);
+    frames();
+    expect(use.press).toHaveBeenCalledWith('a', 'playing');
+  });
 });

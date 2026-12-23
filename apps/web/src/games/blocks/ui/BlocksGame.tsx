@@ -4,7 +4,7 @@ import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSet
 import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import {
-  RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -305,7 +305,8 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     }
     begin();
   };
-  const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
+  /** Space is this game's own key: a panel that closes gives the focus to the board, not to the pause key. */
+  const toBoard = () => window.setTimeout(() => focusBoard(wrap.current), 0);
   const pause = () => {
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     const r = run.current;
@@ -318,13 +319,13 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     if (phaseRef.current !== 'paused') return;
     if (run.current) setBoardLabel(describe(run.current.s));
     begin();
-    focusPause();
+    toBoard();
   };
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
     begin();
-    focusPause();
+    toBoard();
   };
 
   /* ---------- the keys ---------- */
@@ -381,7 +382,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
         return;
       }
     }
-    if (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P') return;
+    if (e.repeat || (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P')) return;
     if (ph === 'playing' || ph === 'countdown') { e.preventDefault(); pause(); }
     else if (ph === 'paused') { e.preventDefault(); resume(); }
   };

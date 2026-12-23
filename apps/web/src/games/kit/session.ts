@@ -8,7 +8,7 @@ import { chances } from './help';
 import { headingFont } from './palette';
 import { hashString } from './rng';
 import {
-  RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, usePauseOnLeave,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, usePauseOnLeave,
   type Bleed, type CalloutState, type LoopClock,
 } from './run';
 import type { GameSound } from './sound';
@@ -242,7 +242,11 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     }
     begin();
   };
-  const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
+  /** Where the keyboard's focus goes when a panel closes: the pause key, or the board where Space is the game's own key. */
+  const refocus = () => window.setTimeout(() => {
+    if (latest.current.spaceActs) focusBoard(pauseKey.current?.closest('[data-game]')?.querySelector<HTMLElement>('[data-board-box]') ?? null);
+    else pauseKey.current?.focus({ preventScroll: true });
+  }, 0);
   const pause = () => {
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     setPhase('paused');
@@ -252,14 +256,14 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
     begin();
-    focusPause();
+    refocus();
   };
   const restart = () => {
     const p = latest.current.props;
     if (p.mode === 'adventure' && p.hearts === 0 && p.onOutOfHearts) { p.onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
     begin();
-    focusPause();
+    refocus();
   };
   const exit = () => {
     setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p));
@@ -338,8 +342,8 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
         }
       }
       const onKey = (e.target as HTMLElement | null)?.tagName === 'BUTTON';
-      const pauses = e.key === 'Escape' || (!onKey && (e.key === 'p' || e.key === 'P' || (e.key === ' ' && !l.spaceActs)));
-      if (!pauses) return;
+      const pauses = e.key === 'Escape' || e.key === 'p' || e.key === 'P' || (e.key === ' ' && !onKey && !l.spaceActs);
+      if (!pauses || e.repeat) return; // a held key is one press: it flickered between pause and play
       if (armed) { e.preventDefault(); api.current.pause(); }
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };

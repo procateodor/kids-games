@@ -403,7 +403,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         if (id !== undefined) api.current.press(id);
         return;
       }
-      if (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P') return;
+      if (e.repeat || (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P')) return;
       if (ph === 'playing' || ph === 'countdown') { e.preventDefault(); api.current.pause(); }
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };
