@@ -224,15 +224,15 @@ export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guideb
   const Title = compact ? 'p' : 'h2';
   return (
     <header data-slot="unit-banner" data-bright-surface={bright ? '' : undefined}
-      className={cn('mb-1 flex items-center justify-between gap-4 max-sm:gap-2', compact ? 'rounded-3xl p-4 max-sm:px-3' : 'rounded-2xl px-5 py-4 max-sm:px-4', bright ? TONE_KEY_SURFACE[tone] : TONE_SURFACE[tone], className)} {...props}>
+      className={cn('mb-1 flex items-center justify-between gap-4 max-sm:gap-2 max-[19rem]:gap-1', compact ? 'rounded-3xl p-4 max-sm:px-3 max-[19rem]:px-1.5' : 'rounded-2xl px-5 py-4 max-sm:px-4', bright ? TONE_KEY_SURFACE[tone] : TONE_SURFACE[tone], className)} {...props}>
       {/* the way back (or any `leading`) stands before the words, beside both lines */}
-      <div className="flex min-w-0 items-center gap-3 max-sm:gap-2.5">
+      <div className="flex min-w-0 items-center gap-3 max-sm:gap-2.5 max-[19rem]:gap-1">
         {leading}
         <div className="grid min-w-0 justify-items-start gap-0.5">
           {/* on the keys' bright colour the eyebrow is plain light words (as Duolingo's); elsewhere it sits on a darker chip */}
-          <p className={cn('max-w-full truncate text-caption font-extrabold uppercase tracking-[0.08em] max-sm:line-clamp-2 max-sm:leading-tight max-sm:tracking-[0.02em] max-sm:whitespace-normal max-[19rem]:text-[0.5rem]',
+          <p className={cn('max-w-full truncate text-caption font-extrabold uppercase tracking-[0.08em] max-sm:line-clamp-2 max-sm:leading-tight max-sm:tracking-[0.02em] max-sm:whitespace-normal max-[19rem]:line-clamp-none max-[19rem]:text-[0.5rem]',
             bright ? 'opacity-80' : cn('rounded-full px-2.5 py-0.5', tone === 'gold' ? 'bg-white/45' : 'bg-black/25'))}>{eyebrow}</p>
-          <Title className={cn('max-w-full font-black text-current', compact ? 'truncate text-h3 max-sm:line-clamp-2 max-sm:leading-tight max-sm:whitespace-normal max-[359px]:text-body max-[19rem]:text-[0.625rem]' : 'truncate text-h2')}>{title}</Title>
+          <Title className={cn('max-w-full font-black text-current', compact ? 'truncate text-h3 max-sm:line-clamp-2 max-sm:leading-tight max-sm:whitespace-normal max-[359px]:text-body max-[19rem]:line-clamp-none max-[19rem]:text-[0.625rem]' : 'truncate text-h2')}>{title}</Title>
         </div>
       </div>
       {onGuidebook && (
@@ -240,7 +240,7 @@ export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guideb
           type="button"
           onClick={onGuidebook}
           className={cn(
-            'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 px-4 max-sm:px-3 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate,border-bottom-width] duration-150 active:translate-y-0.5 active:border-b-2 [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
+            'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 px-4 max-sm:px-3 max-[19rem]:px-1.5 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate,border-bottom-width] duration-150 active:translate-y-0.5 active:border-b-2 [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
             tone === 'gold' ? 'border-gold-800/30 hover:bg-white/25' : 'border-black/20 hover:bg-black/10',
           )}
         >
