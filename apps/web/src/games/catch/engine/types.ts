@@ -157,6 +157,8 @@ export interface GameState {
   wave: number;
   /** A clocked level's goal is met (the harvest goes on to the clock's end). */
   goalMet: boolean;
+  /** Seconds a clocked level was given over its own (a chance spent when the clock ran out). */
+  extra: number;
   powerUpsUsed: number;
 }
 
@@ -169,6 +171,8 @@ export type GameEvent =
   | { type: 'gone'; x: number; variant: Variant; gift: boolean }
   | { type: 'gust'; dir: number }
   | { type: 'goal' }
+  /** The clock ran out before the goal and a chance bought more time. */
+  | { type: 'more' }
   | { type: 'wave'; wave: number }
   | { type: 'won' }
   | { type: 'lost'; cause: LostCause };

@@ -35,6 +35,8 @@ const GOLDEN_SPEED = 1.4;
 const GIFT_SPEED = 0.85;
 /** The pace a player is asked to keep between two fruit, in units a second: well under the basket's own under a key. */
 const REACH = 5.5;
+/** One more chance, where the clock runs out before the goal: this many seconds more. */
+export const MORE_SEC = 15;
 /** Endless: the quiet between two waves, in steps. */
 const CALM_STEPS = 130;
 
@@ -57,7 +59,7 @@ export function createGame(cfg: GameConfig): GameState {
     power: { wide: 0, magnet: 0, slow: 0 },
     wind: r.gusts ? 0 : r.wind, windTo: r.gusts ? 0 : r.wind, gustIn: r.gusts ? 150 : 0,
     plan: { nextT: 0, x: FIELD.w / 2, lastT: 0, n: 0, giftT: r.giftEvery * 36, waveT: -1 },
-    wave: 1, goalMet: false, powerUpsUsed: 0,
+    wave: 1, goalMet: false, extra: 0, powerUpsUsed: 0,
   };
 }
 
@@ -84,8 +86,10 @@ export function progress(s: GameState): number {
   const g = s.cfg.goal;
   return !g ? 0 : g.type === 'score' ? s.score : g.type === 'kind' ? s.kindCaught : s.caught;
 }
+/** The game step a clocked harvest ends at. */
+const clockEnd = (s: GameState): number => (s.cfg.clockSec + s.extra) * 60;
 /** Whole seconds left on the harvest's clock (null where there is none). */
-export const clockLeft = (s: GameState): number | null => (s.cfg.clockSec > 0 ? Math.max(0, Math.ceil(s.cfg.clockSec - s.t / 60)) : null);
+export const clockLeft = (s: GameState): number | null => (s.cfg.clockSec > 0 ? Math.max(0, Math.ceil((clockEnd(s) - s.t) / 60)) : null);
 /** Game steps until a thing reaches the basket's rim. */
 export const stepsToRim = (it: Item): number => it.hang + (Math.max(0, RIM_Y - it.y) / it.speed) * 60;
 /** Where a thing will reach the basket's rim if the wind stays as it is: its shadow on the grass lies there. */
@@ -150,7 +154,7 @@ const apart = (s: GameState): number => widest(s) + BASKET.pad + (s.cfg.rules.gu
 function put(s: GameState, landT: number, x: number, kind: FruitKind, variant: Variant, power: PowerKind | null, must: boolean): void {
   const r = s.cfg.rules;
   // nothing is left in the air when a harvest's clock ends
-  if (s.cfg.clockSec > 0 && landT > s.cfg.clockSec * 60 - 12) return;
+  if (s.cfg.clockSec > 0 && landT > clockEnd(s) - 12) return;
   const speed = fallSpeed(s) * (power ? GIFT_SPEED : variant === 'golden' ? GOLDEN_SPEED : 1) * (0.94 + 0.12 * rand(s));
   const fallSteps = (FALL / speed) * 60;
   const x0 = clamp(x - (r.gusts ? 0 : r.wind) * (fallSteps / 60), SIDE, FIELD.w - SIDE);
@@ -224,7 +228,7 @@ function nextGroup(s: GameState): void {
   const gap = gapSteps(s);
   const lead = leadSteps(s);
   const t0 = Math.max(p.nextT, s.t + lead);
-  if (s.cfg.clockSec > 0 && t0 > s.cfg.clockSec * 60 - 12) { p.nextT = Infinity; return; }
+  if (s.cfg.clockSec > 0 && t0 > clockEnd(s) - 12) { p.nextT = Infinity; return; }
   if (wave) p.waveT = t0 - lead;
   const lo = landLo(s);
   const hi = landHi(s);
@@ -300,6 +304,8 @@ function slip(s: GameState, counted: boolean): boolean {
 
 function endIfSpent(s: GameState): void {
   if (s.cfg.rules.maxSlips > 0 && s.slips >= s.cfg.rules.maxSlips) {
+    // the harvest stops here; where its goal was met already, it is a harvest brought in
+    if (s.cfg.goal && progress(s) >= s.cfg.goal.n) { s.status = 'won'; events.push({ type: 'won' }); return; }
     s.status = 'lost';
     s.cause = 'slips';
     events.push({ type: 'lost', cause: 'slips' });
@@ -311,7 +317,8 @@ function take(s: GameState, it: Item): void {
   if (it.power) {
     s.powerUpsUsed++;
     if (it.power === 'shield') s.shield = 1;
-    else s.power[it.power] = POWER_STEPS[it.power];
+    // (never less than what is left: the shop's start is longer than a gift's)
+    else s.power[it.power] = Math.max(s.power[it.power], POWER_STEPS[it.power]);
     s.score += POINTS.gift;
     events.push({ type: 'gift', x: it.x, power: it.power, points: POINTS.gift });
     return;
@@ -447,8 +454,14 @@ export function tick(s: GameState): readonly GameEvent[] {
       if (met) { s.status = 'won'; events.push({ type: 'won' }); }
     } else {
       if (met && !s.goalMet) { s.goalMet = true; events.push({ type: 'goal' }); }
-      if (s.t >= s.cfg.clockSec * 60) {
+      if (s.t >= clockEnd(s)) {
         if (s.goalMet) { s.status = 'won'; events.push({ type: 'won' }); }
+        else if (s.spare > 0) {
+          s.spare--;
+          s.extra += MORE_SEC;
+          p.nextT = s.t;
+          events.push({ type: 'more' });
+        }
         else { s.status = 'lost'; s.cause = 'time'; events.push({ type: 'lost', cause: 'time' }); }
       }
     }

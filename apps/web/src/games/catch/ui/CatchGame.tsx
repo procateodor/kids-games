@@ -168,6 +168,7 @@ export function CatchGame(props: CatchGameProps) {
           }
           case 'gust': sound.gust(); io.shout(t.gustShort(e.dir), 'info'); io.say(t.gust(e.dir)); break;
           case 'goal': sound.goal(); io.shout(t.goalMet, 'super'); io.say(t.goalMet, true); io.cheer(); break;
+          case 'more': sound.goal(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
           case 'wave': sound.wave(); io.shout(t.waveStart(e.wave), 'super'); io.say(t.waveStart(e.wave), true); io.cheer(); break;
           case 'won': sound.win(); break;
           case 'lost': sound.lose(); break;
