@@ -1,9 +1,18 @@
 import { WHITE, BLACK, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import type { Place } from '../../kit/place';
 import type { PowerKind } from '../engine/types';
 
 /** The road's colours: the theme's own (kit) and what the Jet Car mixes from them. */
 export interface Palette extends ThemePalette {
   grass: string;
+  /** The ground beside the road and the road itself, by place (kit/place.ts): the test track, the stony road, the big race. */
+  ground: Record<Place, string>;
+  roads: Record<Place, string>;
+  track: Track;
+  stones: Stones;
+  race: Race;
+  /** The flat shadow under what stands beside the road. */
+  shade: string;
   /** Tufts, bushes and trees on the verge, dark to light. */
   bush: string;
   bushLight: string;
@@ -42,17 +51,61 @@ export interface Palette extends ThemePalette {
   check: readonly [string, string];
 }
 
+/** The test track's colours: its paving and what is painted on it, its tyres, its workshops' roofs. */
+export interface Track { apron: string; paint: string; kerb: readonly [string, string]; tyre: string; skid: string; roof: readonly [string, string]; rib: string; sky: string }
+/** The stony road's: sand in two steps, a boulder's sides and its top, gravel, dry grass. */
+export interface Stones { ledge: readonly [string, string]; boulder: readonly [string, string]; gravel: string; straw: string; sage: string }
+/** The big race's: the mown band, the kerb, the strings' flags, a stand's steps, its people and its roof. */
+export interface Race { band: string; kerb: readonly [string, string]; flags: readonly string[]; pole: string; step: readonly [string, string]; crowd: readonly string[]; heads: readonly [string, string]; roof: readonly [string, string] }
+
 /** Reads the palette from `el`'s computed custom properties, so the road follows the brand theme and the night theme. */
 export function readPalette(el: Element): Palette {
   const t = readThemePalette(el);
   const { card, hue, brand, dark } = t;
+  const grass = dark ? mixRGB(card, brand[700], 0.38) : mixRGB(brand[100], WHITE, 0.15);
+  const road = dark ? mixRGB(card, WHITE, 0.09) : mixRGB(card, t.ink, 0.2);
+  // what stands beside the road is softer than what is on it: paler by day, nearer the night's own ground in the dark
+  const soft = (c: RGB, day = 0.35, night = 0.5) => (dark ? mixRGB(c, card, night) : mixRGB(c, WHITE, day));
+  const sand = dark ? mixRGB(card, mixRGB(hue.orange[700], hue.gold[600], 0.4), 0.3) : mixRGB(mixRGB(hue.orange[500], hue.gold[500], 0.35), WHITE, 0.72);
+  const stone = mixRGB(mixRGB(hue.orange[700], hue.red[700], 0.12), WHITE, dark ? 0.22 : 0);
+  const pale = rgb(dark ? mixRGB(card, WHITE, 0.72) : WHITE);
   return {
     ...t,
-    grass: rgb(dark ? mixRGB(card, brand[700], 0.38) : mixRGB(brand[100], WHITE, 0.15)),
+    grass: rgb(grass),
+    ground: { 1: rgb(grass), 2: rgb(sand), 3: rgb(dark ? grass : mixRGB(brand[100], brand[300], 0.14)) },
+    roads: { 1: rgb(road), 2: rgb(mixRGB(road, hue.orange[700], dark ? 0.05 : 0.09)), 3: rgb(road) },
+    shade: dark ? 'rgb(0 0 0 / 0.22)' : 'rgb(50 50 20 / 0.13)',
+    track: {
+      apron: rgb(dark ? mixRGB(card, WHITE, 0.15) : mixRGB(card, t.ink, 0.1)),
+      paint: rgb(dark ? mixRGB(card, WHITE, 0.4) : WHITE),
+      kerb: [pale, rgb(soft(hue.blue[500], 0.1, 0.3))],
+      tyre: rgb(dark ? mixRGB(card, WHITE, 0.36) : mixRGB(card, t.ink, 0.78)),
+      skid: rgb(dark ? mixRGB(card, WHITE, 0.07) : mixRGB(card, t.ink, 0.28)),
+      roof: [rgb(soft(hue.blue[500], 0.45, 0.55)), rgb(soft(hue.gold[500], 0.35, 0.6))],
+      rib: dark ? 'rgb(0 0 0 / 0.16)' : 'rgb(255 255 255 / 0.5)',
+      sky: rgb(dark ? mixRGB(card, WHITE, 0.4) : mixRGB(hue.blue[300], WHITE, 0.72)),
+    },
+    stones: {
+      ledge: [rgb(mixRGB(sand, stone, dark ? 0.12 : 0.1)), rgb(mixRGB(sand, stone, dark ? 0.2 : 0.18))],
+      boulder: [rgb(soft(stone, 0.36, 0.55)), rgb(soft(stone, 0.58, 0.38))],
+      gravel: rgb(dark ? mixRGB(sand, WHITE, 0.24) : mixRGB(sand, stone, 0.34)),
+      straw: rgb(dark ? mixRGB(hue.gold[600], card, 0.25) : mixRGB(hue.gold[600], WHITE, 0.15)),
+      sage: rgb(dark ? mixRGB(brand[700], card, 0.1) : mixRGB(mixRGB(brand[700], hue.gold[600], 0.25), WHITE, 0.2)),
+    },
+    race: {
+      band: rgb(dark ? mixRGB(grass, brand[700], 0.14) : mixRGB(brand[100], brand[300], 0.3)),
+      kerb: [pale, rgb(soft(hue.red[500], 0.22, 0.3))],
+      flags: [hue.blue[500], hue.gold[500], hue.pink[500], hue.purple[500]].map((c) => rgb(soft(c, 0.15, 0.25))),
+      pole: rgb(dark ? mixRGB(card, WHITE, 0.45) : mixRGB(card, t.ink, 0.5)),
+      step: [rgb(dark ? mixRGB(card, WHITE, 0.16) : mixRGB(card, t.ink, 0.2)), rgb(dark ? mixRGB(card, WHITE, 0.25) : mixRGB(card, t.ink, 0.08))],
+      crowd: [hue.blue[500], hue.gold[500], hue.pink[500], hue.purple[500], hue.orange[500]].map((c) => rgb(soft(c, 0.3, 0.35))),
+      heads: [rgb(soft([240, 217, 184], 0.1, 0.3)), rgb(soft([192, 127, 65], 0.2, 0.35))],
+      roof: [rgb(soft(hue.blue[500], 0.2, 0.45)), rgb(dark ? mixRGB(card, WHITE, 0.55) : WHITE)],
+    },
     bush: rgb(dark ? mixRGB(brand[700], BLACK, 0.1) : brand[300]),
     bushLight: rgb(dark ? mixRGB(brand[700], brand[500], 0.45) : mixRGB(brand[300], WHITE, 0.4)),
     flowers: [rgb(hue.pink[500]), rgb(hue.gold[500]), rgb(dark ? mixRGB(card, WHITE, 0.8) : WHITE)],
-    road: rgb(dark ? mixRGB(card, WHITE, 0.09) : mixRGB(card, t.ink, 0.2)),
+    road: rgb(road),
     mark: rgb(dark ? mixRGB(card, WHITE, 0.3) : WHITE),
     // the player's car wears the snake's lime: the lighter step of the brand's ramp (D-137), so "you" are the same green in every game
     player: brand[300],

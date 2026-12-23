@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NO_BLEED, type Bleed } from '../../kit/run';
 import { LEVELS } from '../engine/levels';
-import { configFromLevel } from '../engine/config';
+import { configForEndless, configFromLevel } from '../engine/config';
 import { createGame } from '../engine/game';
 import { readPalette } from './palette';
 import { JetRenderer } from './renderer';
@@ -58,5 +58,42 @@ describe('the Jet Car drawn full screen (D-177)', () => {
     r.draw(createGame(cfg), 1, 16);
     expect(calls.find(([k]) => k === 'setTransform')![1]).toEqual([2, 0, 0, 2, 0, 0]);
     expect(calls.some(([k]) => k === 'clip')).toBe(true);
+  });
+});
+
+describe('the places (D-205)', () => {
+  /** One frame of a run on a screen of this size, in the light or the dark theme: every number and colour the canvas was given. */
+  const frame = (run: ReturnType<typeof configFromLevel>, dark: boolean, w: number, h: number) => {
+    const el = document.createElement('div');
+    if (dark) { el.style.setProperty('--card', '#131f24'); el.style.setProperty('--foreground', '#f1f7fb'); }
+    document.body.append(el);
+    const pal = readPalette(el);
+    el.remove();
+    expect(pal.dark).toBe(dark);
+    const f = fakeCanvas();
+    const r = new JetRenderer(f.canvas, pal);
+    r.setConfig(run);
+    r.resize(w, h, 2, BLEED);
+    r.draw(createGame(run), 1, 16);
+    return f.calls;
+  };
+  const level = (unit: number) => configFromLevel(LEVELS.find((l) => l.unit === unit)!, 7);
+
+  it('draws all three, in both themes, on a phone and on a wide screen', () => {
+    for (const dark of [false, true]) for (const [w, h] of [[390, 560], [844, 330], [1280, 680]] as const) {
+      const seen = [1, 2, 3].map((unit) => frame(level(unit), dark, w, h));
+      for (const calls of seen) {
+        expect(calls.length).toBeGreaterThan(50);
+        // every place and size is a number, and no round has a radius under nothing
+        expect(calls.flatMap(([, a]) => a).filter((n) => typeof n === 'number' && !Number.isFinite(n))).toEqual([]);
+        expect(calls.filter(([k, a]) => k === 'arc' && a[2]! < 0)).toEqual([]);
+      }
+      expect(new Set(seen.map((calls) => JSON.stringify(calls.map(([k]) => k)))).size).toBe(3);
+    }
+  });
+
+  it('gives an endless run the place of its difficulty', () => {
+    const kinds = (['calm', 'classic', 'turbo'] as const).map((d) => JSON.stringify(frame(configForEndless(d, 7), false, 1280, 680).map(([k]) => k)));
+    expect(new Set(kinds).size).toBe(3);
   });
 });

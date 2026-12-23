@@ -5,6 +5,8 @@ import { BLINK_AT, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
 import type { GameConfig, GameState, HighwayEvent, Item, Vehicle } from '../engine/types';
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
+import { placeOf, type Place } from '../../kit/place';
+import { drawMotorway, drawTown, noise, type View } from './scenery';
 import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
 
 /**
@@ -80,13 +82,6 @@ interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; 
 /** A number beside the car: `side` −1 left, 1 right; it moves with the car (its place is kept from the car, not the road). */
 interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
 
-/** A whole number scrambled into [0, 1): the verge's bushes and flowers come from their place along the road. */
-function noise(n: number): number {
-  let h = Math.imul(n | 0, 0x9e3779b1);
-  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
-  return (h >>> 0) / 4294967296;
-}
-
 export class HighwayRenderer {
   /** Where the things were at the step before (kit/trail.ts, D-175), and how far between the two steps this frame is. */
   private readonly trail = new Trail();
@@ -98,6 +93,9 @@ export class HighwayRenderer {
   private pal: Palette;
   private font = 'system-ui, sans-serif';
   private cfg: GameConfig | null = null;
+  /** Where the road is (kit/place.ts, D-205): the country, the town or the motorway; and what of it is on screen. */
+  private place: Place = 1;
+  private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, zero: 0, cell: 0 };
   private cssW = 0;
   private cssH = 0;
   /** The road's own frame: how long it is on the screen and how far across, whichever way it lies. */
@@ -161,6 +159,7 @@ export class HighwayRenderer {
 
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
+    this.place = placeOf(cfg);
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     this.pops.clear();
@@ -319,13 +318,13 @@ export class HighwayRenderer {
     const r = Math.min(18, cell * 0.45);
     ctx.save();
     if (this.bleeds) {
-      // full screen: grass to every edge, no frame
-      ctx.fillStyle = pal.grass;
+      // full screen: the ground to every edge, no frame
+      ctx.fillStyle = pal.ground[this.place];
       ctx.fillRect(-bleed.left, -bleed.top, this.cssW + bleed.left + bleed.right, this.cssH + bleed.top + bleed.bottom);
     } else {
       // the board: grass, with a soft drop under it
       ctx.beginPath(); ctx.roundRect(pad, pad + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
-      ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.grass; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.ground[this.place]; ctx.fill();
       ctx.clip();
     }
     if (this.shake > 0.2) {
@@ -337,13 +336,13 @@ export class HighwayRenderer {
 
     const roadH = cell * LANE * cfg.lanes;
     const top = this.roadTop;
-    this.drawVerge(top, roadH);
+    if (this.place === 1) this.drawVerge(top, roadH); else this.drawPlace(top, roadH);
 
     // the road, its edge lines and its lane marks (one path each, so nothing seams); full screen, from the screen's
     // bottom to its top, under the keys and the bar, and a cell past each so a shake shows no end to it
     const { u0, u1 } = this;
     const runs = this.bleeds ? cell : 0;
-    ctx.fillStyle = pal.road;
+    ctx.fillStyle = pal.roads[this.place];
     ctx.fillRect(u0 - runs, top, u1 - u0 + runs * 2, roadH);
     ctx.fillStyle = pal.mark;
     const edge = Math.max(2, cell * 0.06);
@@ -445,6 +444,17 @@ export class HighwayRenderer {
       ctx.restore();
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** The town or the motorway beside the road (render/scenery.ts), in the box's own frame: the quarter turn undone. */
+  private drawPlace(top: number, roadH: number) {
+    const { ctx, view: v } = this;
+    v.x0 = this.v0; v.x1 = this.v1; v.y0 = this.cssH - this.u1; v.y1 = this.cssH - this.u0;
+    v.left = top; v.right = top + roadH; v.zero = this.cssH - this.sx(0); v.cell = this.cell;
+    ctx.save();
+    ctx.rotate(Math.PI / 2); ctx.translate(0, -this.cssH);
+    (this.place === 2 ? drawTown : drawMotorway)(ctx, this.pal, v);
+    ctx.restore();
   }
 
   /**

@@ -5,6 +5,8 @@ import { GATE_LEN, PLAYER, STEP_MS, powerLeft, powerOn, openingAt } from '../eng
 import type { GameConfig, GameState, Gate, Item, JetEvent, Rock } from '../engine/types';
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
+import { placeOf, type Place } from '../../kit/place';
+import { drawPlace, type View } from './scenery';
 
 /**
  * The Jet Car's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -41,13 +43,6 @@ interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; 
 /** A number beside the car: `side` −1 left, 1 right; it moves with the car (its place is kept from the car, not the road). */
 interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
 
-/** A whole number scrambled into [0, 1): the verge's bushes and flowers come from their place along the road. */
-function noise(n: number): number {
-  let h = Math.imul(n | 0, 0x9e3779b1);
-  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
-  return (h >>> 0) / 4294967296;
-}
-
 export class JetRenderer {
   /** Where the things were at the step before (kit/trail.ts, D-175), and how far between the two steps this frame is. */
   private readonly trail = new Trail();
@@ -59,6 +54,9 @@ export class JetRenderer {
   private pal: Palette;
   private font = 'system-ui, sans-serif';
   private cfg: GameConfig | null = null;
+  /** Where the road is (kit/place.ts, D-205): the test track, the stony road or the big race; and what of it is on screen. */
+  private place: Place = 1;
+  private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, zero: 0, cell: 0 };
   private cssW = 0;
   private cssH = 0;
   /** The road's own frame: how long it is on the screen and how far across, whichever way it lies. */
@@ -121,6 +119,7 @@ export class JetRenderer {
 
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
+    this.place = placeOf(cfg);
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     this.pops.clear();
@@ -272,13 +271,13 @@ export class JetRenderer {
     const r = Math.min(18, cell * 0.45);
     ctx.save();
     if (this.bleeds) {
-      // full screen: grass to every edge, no frame
-      ctx.fillStyle = pal.grass;
+      // full screen: the ground to every edge, no frame
+      ctx.fillStyle = pal.ground[this.place];
       ctx.fillRect(-bleed.left, -bleed.top, this.cssW + bleed.left + bleed.right, this.cssH + bleed.top + bleed.bottom);
     } else {
       // the board: grass, with a soft drop under it
       ctx.beginPath(); ctx.roundRect(pad, pad + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
-      ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.grass; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.ground[this.place]; ctx.fill();
       ctx.clip();
     }
     if (this.shake > 0.2) {
@@ -296,7 +295,7 @@ export class JetRenderer {
     // bottom to its top, under the keys and the bar, and a cell past each so a shake shows no end to it
     const { u0, u1 } = this;
     const runs = this.bleeds ? cell : 0;
-    ctx.fillStyle = pal.road;
+    ctx.fillStyle = pal.roads[this.place];
     ctx.fillRect(u0 - runs, top, u1 - u0 + runs * 2, roadH);
     ctx.fillStyle = pal.mark;
     const edge = Math.max(2, cell * 0.06);
@@ -405,61 +404,17 @@ export class JetRenderer {
   }
 
   /**
-   * Grass on both sides: bushes, trees and flowers that stand where their place along the road says (no state). Full
-   * screen, they stand on to the screen's sides and from its bottom to its top (D-177).
+   * The place on both sides of the road (render/scenery.ts), in the box's own frame, the quarter turn undone. Full
+   * screen, it goes on to the screen's sides and from its bottom to its top (D-177).
    */
   private drawVerge(top: number, roadH: number) {
-    const { ctx, pal, cell, u0, u1 } = this;
-    const step = 1.9;
-    const first = Math.floor((this.cam - this.at + u0 / cell) / step) - 2;
-    for (let side = 0; side < 2; side++) {
-      const room = side ? this.v1 - (top + roadH) : top - this.v0;
-      if (room < cell * 0.3) continue;
-      const rows = Math.max(1, Math.round(room / (cell * 1.5)));
-      for (let row = 0; row < rows; row++) for (let k = first; ; k++) {
-        const key = k * 7 + side * 3 + row * 101;
-        const px = this.sx(k * step + noise(key) * step * 0.8);
-        if (px > u1 + cell) break;
-        const kind = noise(key + 1);
-        const depth = (row + 0.25 + noise(key + 2) * 0.55) / rows;
-        const py = side ? top + roadH + room * depth + cell * 0.1 : top - room * depth - cell * 0.1;
-        const size = cell * (0.22 + noise(key + 3) * 0.2);
-        // each plant is drawn at its own origin, the right way up whichever way the road lies
-        const x = 0; const y = 0;
-        ctx.save();
-        ctx.translate(px, py);
-        this.level();
-        if (kind < 0.34) {
-          // a bush: two overlapping rounds, the smaller lighter
-          ctx.fillStyle = pal.bush;
-          ctx.beginPath(); ctx.arc(x, y, size, 0, TAU); ctx.moveTo(x + size * 1.62, y + size * 0.15); ctx.arc(x + size * 0.9, y + size * 0.15, size * 0.72, 0, TAU); ctx.fill();
-          ctx.fillStyle = pal.bushLight;
-          ctx.beginPath(); ctx.arc(x - size * 0.25, y - size * 0.3, size * 0.36, 0, TAU); ctx.fill();
-        } else if (kind < 0.5) {
-          // a tree from above: a big round with a lighter one inside
-          ctx.fillStyle = pal.bush;
-          ctx.beginPath(); ctx.arc(x, y, size * 1.5, 0, TAU); ctx.fill();
-          ctx.fillStyle = pal.bushLight;
-          ctx.beginPath(); ctx.arc(x - size * 0.35, y - size * 0.4, size * 0.75, 0, TAU); ctx.fill();
-        } else if (kind < 0.82) {
-          // flowers: three dots
-          ctx.fillStyle = pal.flowers[Math.floor(noise(key + 4) * pal.flowers.length)]!;
-          const d = Math.max(1.5, cell * 0.055);
-          ctx.beginPath();
-          for (const [fx, fy] of [[0, 0], [3, 1.4], [1.2, -2.6]] as const) { ctx.moveTo(x + d * (fx + 1), y + d * fy); ctx.arc(x + d * fx, y + d * fy, d, 0, TAU); }
-          ctx.fill();
-        } else {
-          // a tuft of grass: three short blades
-          ctx.strokeStyle = pal.bush;
-          ctx.lineWidth = Math.max(1.5, cell * 0.05);
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          for (const a of [-0.5, 0, 0.5]) { ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(a) * size * 0.7, y - Math.cos(a) * size * 0.7); }
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-    }
+    const { ctx, view: v } = this;
+    v.x0 = this.v0; v.x1 = this.v1; v.y0 = this.cssH - this.u1; v.y1 = this.cssH - this.u0;
+    v.left = top; v.right = top + roadH; v.zero = this.cssH - this.sx(0); v.cell = this.cell;
+    ctx.save();
+    ctx.rotate(Math.PI / 2); ctx.translate(0, -this.cssH);
+    drawPlace(ctx, this.pal, v, this.place);
+    ctx.restore();
   }
 
   private drawItem(it: Item, now: number) {

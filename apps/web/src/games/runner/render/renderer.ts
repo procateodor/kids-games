@@ -5,6 +5,8 @@ import type { Fruit, GameConfig, GameState, Item, Obstacle, RunnerEvent } from '
 import type { RunnerId } from '../who';
 import { FEET, drawFriend, type FriendPose } from './friends';
 import type { Palette } from './palette';
+import { placeOf, type Place } from '../../kit/place';
+import { drawDapples, drawForest, drawGrove, noise, Plants, type View } from './scenery';
 import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
 
 /**
@@ -90,13 +92,6 @@ interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; 
 /** A number beside the runner: `side` −1 left, 1 right; it keeps its place from the runner. */
 interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
 
-/** A whole number scrambled into [0, 1): the verge's plants come from their place along the path. */
-function noise(n: number): number {
-  let h = Math.imul(n | 0, 0x9e3779b1);
-  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
-  return (h >>> 0) / 4294967296;
-}
-
 /** Three flowers in a small knot, and a tuft's three blades: the verge's small plants. */
 const KNOT = [[0, 0], [3, 1.4], [1.2, -2.6]] as const;
 const BLADES = [-0.5, 0, 0.5] as const;
@@ -112,6 +107,10 @@ export class RunnerRenderer {
   private popFont = '';
   private popSize = 0;
   private cfg: GameConfig | null = null;
+  /** Where the path is (kit/place.ts, D-205): the glade, the grove or the forest; and what of it is on screen. */
+  private place: Place = 1;
+  private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, run: 0, cam: 0, m: 0, cell: 0 };
+  private readonly plants = new Plants();
   private fruit: Fruit = 'carrot';
   private who: RunnerId = 'tup';
   private cssW = 0;
@@ -183,6 +182,7 @@ export class RunnerRenderer {
 
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
+    this.place = placeOf(cfg);
     this.fruit = cfg.fruit;
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
@@ -341,6 +341,7 @@ export class RunnerRenderer {
     const across = mix(prev.x, s.x, a);
     const height = mix(prev.y, s.y, a);
     const duck = mix(prevDuck, s.duck, a);
+    const live = s.status === 'playing';
     // the simulation's own time at this frame, for what moves by the clock (a hedgehog's walk)
     const simMs = s.timeMs - (1 - a) * STEP_MS;
 
@@ -353,13 +354,13 @@ export class RunnerRenderer {
     const r = Math.min(18, this.cell * 0.3);
     ctx.save();
     if (this.bleeds) {
-      // full screen: the meadow to every edge, no frame
-      ctx.fillStyle = pal.grass;
+      // full screen: the ground to every edge, no frame
+      ctx.fillStyle = pal.ground[this.place];
       ctx.fillRect(this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0);
     } else {
       // the board: grass, with a soft drop under it
       ctx.beginPath(); ctx.roundRect(pad, pad + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
-      ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.grass; ctx.fill();
+      ctx.beginPath(); ctx.roundRect(pad, pad, W, H - 4, r); ctx.fillStyle = pal.ground[this.place]; ctx.fill();
       ctx.clip();
     }
     if (this.shake > 0.2) {
@@ -367,17 +368,29 @@ export class RunnerRenderer {
       this.shake *= Math.pow(0.0015, dt);
     } else this.shake = 0;
 
-    this.drawVerge();
+    if (this.place === 1) this.drawVerge(); else this.drawWood();
     this.drawPath(s);
     for (const o of s.obstacles) this.drawGround(o, a, simMs, now);
+    // what is gathered lies under the runner, and its pop too: he runs through it and it is gone behind him. While he
+    // blinks he can be seen through, so then nothing of it is drawn where his body is
+    const hidden = live && s.tick > 0 && safe(s);
+    if (hidden) {
+      const u = this.cell * 0.34;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0);
+      ctx.ellipse(this.runnerX, this.runnerY - u * 0.1, u * 1.02, u * 1.3, 0, 0, TAU);
+      ctx.clip('evenodd');
+    }
     for (const it of s.items) this.drawItem(it, a, now);
+    this.pops.draw(ctx, now);
+    if (hidden) ctx.restore();
     // a bough still ahead is further from the child than the runner, so the runner's head is drawn over it; from
     // the moment the runner is under it, it is drawn over the runner (D-170: it is seen to pass over a slide)
     for (const o of s.obstacles) if (o.kind === 'bough' && o.z > this.cam) this.drawBough(o);
     this.drawRunner(s, across, height, duck, now);
     for (const o of s.obstacles) if (o.kind === 'bough' && o.z <= this.cam) this.drawBough(o);
     this.drawSparks(dt, passed);
-    this.pops.draw(ctx, now);
     this.drawPopups(now);
     ctx.restore();
 
@@ -387,6 +400,20 @@ export class RunnerRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** The grove or the forest beside the path. */
+  private drawWood() {
+    this.plants.fit(this.pal, this.cell, this.dpr);
+    (this.place === 2 ? drawGrove : drawForest)(this.ctx, this.pal, this.see(), this.plants);
+  }
+  /** What is on screen at this frame, for the places' drawings (render/scenery.ts); written in place. */
+  private see(): View {
+    const v = this.view;
+    v.x0 = this.x0; v.x1 = this.x1; v.y0 = this.y0; v.y1 = this.y1;
+    v.left = this.pathL; v.right = this.pathL + this.cell * 3;
+    v.run = this.runY; v.cam = this.cam; v.m = this.m; v.cell = this.cell;
+    return v;
   }
 
   /**
@@ -452,6 +479,7 @@ export class RunnerRenderer {
     ctx.fillRect(pathL - lip, y0 - runs, cell * 3 + lip * 2, y1 - y0 + runs * 2);
     ctx.fillStyle = pal.path;
     ctx.fillRect(pathL, y0 - runs, cell * 3, y1 - y0 + runs * 2);
+    if (this.place === 2) drawDapples(ctx, pal, this.see());
     // the marks between the lanes: a dash every four metres (one path, so nothing seams)
     const w = Math.max(2, cell * 0.05);
     const len = 1.6 * this.m;

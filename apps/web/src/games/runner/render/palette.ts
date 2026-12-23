@@ -1,4 +1,5 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import type { Place } from '../../kit/place';
 import type { PowerKind } from '../engine/types';
 
 /**
@@ -13,6 +14,10 @@ export interface Palette extends ThemePalette {
   bush: string;
   bushLight: string;
   flowers: readonly string[];
+  /** The ground by place (kit/place.ts): the glade, the grove, the forest; and what grows in the last two. */
+  ground: Record<Place, string>;
+  grove: Grove;
+  forest: Forest;
   /** The path: its sand, the darker lip along each side, the marks between the lanes. */
   path: string;
   pathEdge: string;
@@ -63,6 +68,11 @@ export interface Palette extends ThemePalette {
   cast: typeof CAST;
 }
 
+/** The grove's colours: sun on the ground and on the path, the shade of the crowns on it, a tree's crown and its light. */
+export interface Grove { sun: string; pathSun: string; pathShade: string; trees: ReadonlyArray<readonly [string, string]>; cap: readonly [string, string]; stem: string }
+/** The forest's: moss, a fir's branches and their light, bark and a stump's cut, ferns. */
+export interface Forest { moss: string; firs: readonly [readonly [string, string], readonly [string, string]]; bark: string; cut: string; fern: readonly [string, string]; cap: readonly [string, string] }
+
 /** The cast's colours (packages/ui/src/characters/cast.tsx and the library's ramps): the same in every theme. */
 const CAST = {
   fur: '#f0d9b8', furShade: '#d9b88e', furLight: '#fff6e8', earPink: '#ffb2b2', nose: '#ff6fb5',
@@ -84,8 +94,30 @@ export function readPalette(el: Element): Palette {
   const wood = dark ? mixRGB(hue.orange[700], card, 0.3) : mixRGB(hue.orange[700], BLACK, 0.08);
   const stone = dark ? mixRGB(card, WHITE, 0.32) : mixRGB(t.ink, WHITE, 0.6);
   const shrub = dark ? mixRGB(brand[700], card, 0.1) : brand[500];
+  // under the trees the ground is deeper, and deeper again in the forest; the crowns stand out from it by day and by night
+  const shade = dark ? mixRGB(brand[700], hue.night[900], 0.72) : mixRGB(mixRGB(brand[100], brand[500], 0.3), hue.green[700], 0.06);
+  const deep = dark ? mixRGB(mixRGB(brand[700], hue.blue[700], 0.25), hue.night[900], 0.74) : mixRGB(mixRGB(brand[100], brand[700], 0.42), hue.blue[700], 0.08);
+  const fir = mixRGB(brand[700], hue.blue[700], 0.28);
+  const crown = (c: RGB, l: RGB, k = 0) => [rgb(dark ? mixRGB(c, BLACK, 0.3) : mixRGB(c, shade, k)), rgb(dark ? mixRGB(c, l, 0.4) : mixRGB(l, shade, k))] as const;
   return {
     ...t,
+    ground: { 1: rgb(grass), 2: rgb(shade), 3: rgb(deep) },
+    grove: {
+      sun: rgb(dark ? mixRGB(shade, brand[500], 0.1) : mixRGB(shade, mixRGB(hue.gold[500], WHITE, 0.6), 0.45)),
+      pathSun: rgb(mixRGB(path, WHITE, dark ? 0.07 : 0.5)),
+      pathShade: rgb(dark ? mixRGB(path, BLACK, 0.12) : mixRGB(path, brand[700], 0.1)),
+      trees: [crown(mixRGB(brand[500], brand[700], 0.2), brand[300], 0.34), crown(mixRGB(brand[500], brand[700], 0.7), brand[500], 0.3), crown(mixRGB(brand[300], hue.gold[500], 0.22), mixRGB(brand[300], WHITE, 0.45), 0.25)],
+      cap: [rgb(dark ? mixRGB(hue.orange[700], card, 0.35) : mixRGB(hue.orange[700], BLACK, 0.12)), rgb(mixRGB(hue.orange[700], WHITE, dark ? 0.12 : 0.35))],
+      stem: rgb(mixRGB(mixRGB(hue.gold[500], WHITE, 0.86), card, dark ? 0.45 : 0)),
+    },
+    forest: {
+      moss: rgb(dark ? mixRGB(deep, brand[700], 0.14) : mixRGB(deep, brand[500], 0.16)),
+      firs: [crown(fir, mixRGB(fir, brand[500], 0.45)), crown(mixRGB(fir, BLACK, 0.16), mixRGB(fir, brand[500], 0.22))],
+      bark: rgb(dark ? mixRGB(hue.orange[700], BLACK, 0.55) : mixRGB(hue.orange[700], BLACK, 0.38)),
+      cut: rgb(dark ? mixRGB(hue.orange[700], card, 0.15) : mixRGB(hue.orange[500], WHITE, 0.6)),
+      fern: [rgb(dark ? mixRGB(brand[700], brand[500], 0.2) : mixRGB(brand[500], brand[300], 0.3)), rgb(dark ? mixRGB(brand[700], BLACK, 0.05) : mixRGB(brand[500], brand[700], 0.4))],
+      cap: [rgb(mixRGB(mixRGB(hue.gold[500], WHITE, 0.62), card, dark ? 0.4 : 0)), rgb(dark ? mixRGB(card, WHITE, 0.72) : WHITE)],
+    },
     grass: rgb(grass),
     bush: rgb(dark ? mixRGB(brand[700], BLACK, 0.1) : brand[300]),
     bushLight: rgb(dark ? mixRGB(brand[700], brand[500], 0.45) : mixRGB(brand[300], WHITE, 0.4)),
