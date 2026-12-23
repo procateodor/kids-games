@@ -11,6 +11,7 @@ import {
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
+import { usePad, type PadButton } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
 import { botActs } from '../engine/bot';
@@ -49,6 +50,7 @@ const KEY_ACT: Record<string, Action> = {
   ArrowUp: 'jump', w: 'jump', W: 'jump', ' ': 'jump', Spacebar: 'jump',
   ArrowDown: 'slide', s: 'slide', S: 'slide',
 };
+const PAD_ACT: Partial<Record<PadButton, Action>> = { left: 'left', right: 'right', up: 'jump', a: 'jump', down: 'slide', b: 'slide' };
 
 /**
  * The Dash („Goana”, D-165): one game, two modes on one engine. The adventure runs a path towards its goal; endless
@@ -351,6 +353,9 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     window.addEventListener('keydown', onDown);
     return () => window.removeEventListener('keydown', onDown);
   }, []);
+
+  // a gamepad: the stick or the cross steers, jumps and slides as the arrows do; A jumps, B slides
+  usePad({ phase: () => phaseRef.current, pause, resume, press: (b) => { const a = PAD_ACT[b]; if (a) press(a); } });
 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());
