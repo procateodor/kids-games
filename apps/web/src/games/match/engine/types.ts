@@ -165,6 +165,8 @@ export interface GameState extends Board {
   movesCap: number;
   /** Adventure: the moves that were left when the goal was reached (-1 before). */
   left: number;
+  /** Whether a chance has given more moves (the star for moves spared is then not to be had). */
+  refilled: boolean;
   /** Endless boosts (D-174): five more moves held for when the basket runs out; moves still worth double. */
   spare: number;
   doubleMoves: number;

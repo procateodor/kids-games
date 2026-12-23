@@ -12,7 +12,7 @@ import { boostOffers } from '../../kit/BoostShop';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botMove, type Move } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, STEP_MS, advance, applyBoosts, canPlace, createGame, place } from '../engine/game';
+import { BOOSTS, STEP_MS, advance, applyBoosts, canPlace, createGame, patchesLeft, place } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { N, fits, taken, wouldPick } from '../engine/plot';
 import { goalProgress, outcomeOf } from '../engine/scoring';
@@ -125,7 +125,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
       beds: s.beds,
       goal: g ? { ...g, label: goalLabel } : null,
       chain: s.chain,
-      left: s.cfg.budget ? s.cfg.budget - s.placed : null,
+      left: patchesLeft(s),
       rescues: (['seedling', 'clearing'] as const).filter((k) => s.rescues[k] > 0),
     };
   };
