@@ -31,7 +31,7 @@ const SHAPES: Record<ThingName, (p: Paint) => ReactNode> = {
       <path d="M24 16c-9-6-19 0-17 12 1.6 9 8 15 13 15 1.6 0 2.6-.8 4-.8s2.4.8 4 .8c5 0 11.4-6 13-15 2-12-8-18-17-12Z" fill={body} />
       <path d="M24 17c0-5 1.5-8 4-10" stroke="#7A4A1E" strokeWidth="3" strokeLinecap="round" fill="none" />
       <path d="M28 11c4-5 10-5 12-3-2 5-8 7-12 3Z" fill={more} />
-      <ellipse cx="14.500" cy="24" rx="3" ry="5" transform="rotate(24 14.500 24)" fill="#FFFFFF" fillOpacity="0.5" />
+      <ellipse cx="14.5" cy="24" rx="3" ry="5" transform="rotate(24 14.5 24)" fill="#FFFFFF" fillOpacity="0.5" />
     </>
   ),
   acorn: ([body, lip, more]) => (
@@ -41,32 +41,32 @@ const SHAPES: Record<ThingName, (p: Paint) => ReactNode> = {
       <path d="M6 23c0-9 8-14 18-14s18 5 18 14c0 2-1.5 3-3 3H9c-1.5 0-3-1-3-3Z" fill={more} />
       <rect x="22" y="3" width="4" height="8" rx="2" fill={more} />
       <path d="M12 23l7-12M21 25l8-14M30 25l6-10M11 15l9 10M19 11l11 14M29 11l8 10" stroke={lip} strokeOpacity="0.55" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-      <path d="M15.500 29c.6 4 2 7 4 9.500" stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <path d="M15.5 29c.6 4 2 7 4 9.5" stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="3" strokeLinecap="round" fill="none" />
     </>
   ),
   ladybird: ([body, lip, more]) => (
     <>
       {/* (three legs on each side, as every insect has) */}
-      <path d="M9 20l-5-3M7 28H2M9 36l-5 4M39 20l5-3M41 28h5M39 36l5 4M20 8q-1-5-5-5.500M28 8q1-5 5-5.500" stroke={more} strokeWidth="2.6" strokeLinecap="round" fill="none" />
-      <circle cx="24" cy="14" r="9.500" fill={more} />
-      <ellipse cx="24" cy="31" rx="16.500" ry="14" fill={lip} />
-      <ellipse cx="24" cy="29" rx="16.500" ry="14" fill={body} />
-      <rect x="22.8" y="15.500" width="2.4" height="27.500" rx="1.2" fill={more} />
+      <path d="M9 20l-5-3M7 28H2M9 36l-5 4M39 20l5-3M41 28h5M39 36l5 4M20 8q-1-5-5-5.5M28 8q1-5 5-5.5" stroke={more} strokeWidth="2.6" strokeLinecap="round" fill="none" />
+      <circle cx="24" cy="14" r="9.5" fill={more} />
+      <ellipse cx="24" cy="31" rx="16.5" ry="14" fill={lip} />
+      <ellipse cx="24" cy="29" rx="16.5" ry="14" fill={body} />
+      <rect x="22.8" y="15.5" width="2.4" height="27.5" rx="1.2" fill={more} />
       <g fill={more}>
-        <circle cx="15.500" cy="25" r="3.3" /><circle cx="32.500" cy="25" r="3.3" /><circle cx="15" cy="34.500" r="2.9" /><circle cx="33" cy="34.500" r="2.9" />
+        <circle cx="15.5" cy="25" r="3.3" /><circle cx="32.5" cy="25" r="3.3" /><circle cx="15" cy="34.5" r="2.9" /><circle cx="33" cy="34.5" r="2.9" />
       </g>
       <g fill="#FFFFFF"><circle cx="20" cy="11" r="3.1" /><circle cx="28" cy="11" r="3.1" /></g>
-      <g fill="#2B2B33"><circle cx="20.500" cy="11.300" r="1.6" /><circle cx="27.500" cy="11.300" r="1.6" /></g>
+      <g fill="#2B2B33"><circle cx="20.5" cy="11.3" r="1.6" /><circle cx="27.5" cy="11.3" r="1.6" /></g>
     </>
   ),
   mushroom: ([body, lip, more]) => (
     <>
       <path d="M17 26h14l2 15a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4Z" fill="#E6D3A8" />
       <path d="M17 24h14l2 15a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4Z" fill={more} />
-      <path d="M16 31.500h16" stroke="#D9C28E" strokeWidth="3" fill="none" />
+      <path d="M16 31.5h16" stroke="#D9C28E" strokeWidth="3" fill="none" />
       <path d="M4 26C4 14 13 5 24 5s20 9 20 21c0 2-1.5 3-3 3H7c-1.5 0-3-1-3-3Z" fill={lip} transform="translate(0 2)" />
       <path d="M4 26C4 14 13 5 24 5s20 9 20 21c0 2-1.5 3-3 3H7c-1.5 0-3-1-3-3Z" fill={body} />
-      <g fill="#FFFFFF"><circle cx="15" cy="18" r="4" /><circle cx="27" cy="11.500" r="3.2" /><circle cx="35" cy="20.500" r="3.4" /><circle cx="24.500" cy="23" r="2.4" /></g>
+      <g fill="#FFFFFF"><circle cx="15" cy="18" r="4" /><circle cx="27" cy="11.5" r="3.2" /><circle cx="35" cy="20.5" r="3.4" /><circle cx="24.5" cy="23" r="2.4" /></g>
     </>
   ),
   duckling: ([body, lip, more]) => (
@@ -75,11 +75,11 @@ const SHAPES: Record<ThingName, (p: Paint) => ReactNode> = {
       <ellipse cx="22" cy="33" rx="16" ry="12" fill={lip} />
       <ellipse cx="22" cy="31" rx="16" ry="12" fill={body} />
       <circle cx="31" cy="16" r="10" fill={body} />
-      <path d="M39 13l7.500 3.300q.9.700 0 1.400L39 21Z" fill={more} />
-      <path d="M39.500 17.200h5" stroke="#FFFFFF" strokeOpacity="0.6" strokeWidth="1.1" strokeLinecap="round" />
-      <circle cx="33" cy="13.500" r="2.500" fill="#2B2B33" /><circle cx="33.800" cy="12.600" r="0.900" fill="#FFFFFF" />
-      <circle cx="30" cy="19.500" r="2.200" fill="#FF8FA3" fillOpacity="0.8" />
-      <path d="M9 30c4-5 13-4 16 1-1 1-2 2-3.500 2.300.2 1-3 2-4.500 1.500-3.500.2-6-1.800-8-4.800Z" fill={lip} />
+      <path d="M39 13l7.5 3.3q.9.7 0 1.4L39 21Z" fill={more} />
+      <path d="M39.5 17.2h5" stroke="#FFFFFF" strokeOpacity="0.6" strokeWidth="1.1" strokeLinecap="round" />
+      <circle cx="33" cy="13.5" r="2.5" fill="#2B2B33" /><circle cx="33.8" cy="12.6" r="0.9" fill="#FFFFFF" />
+      <circle cx="30" cy="19.5" r="2.2" fill="#FF8FA3" fillOpacity="0.8" />
+      <path d="M9 30c4-5 13-4 16 1-1 1-2 2-3.5 2.3.2 1-3 2-4.5 1.5-3.5.2-6-1.8-8-4.8Z" fill={lip} />
     </>
   ),
   leaf: ([body, lip, more]) => (
@@ -88,7 +88,7 @@ const SHAPES: Record<ThingName, (p: Paint) => ReactNode> = {
       <path d="M8 40C6 20 18 6 42 6c0 24-14 36-34 34Z" fill={body} />
       <path d="M8 40C6 20 18 6 42 6C28 16 16 28 8 40Z" fill="#FFFFFF" fillOpacity="0.2" />
       <path d="M6 44C14 32 24 22 36 12" stroke={more} strokeWidth="3" strokeLinecap="round" fill="none" />
-      <path d="M15 33l-1-10M23.500 24l-1-11M16.500 32l10 1M25 23l10 .5" stroke={more} strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      <path d="M15 33l-1-10M23.5 24l-1-11M16.5 32l10 1M25 23l10 .5" stroke={more} strokeWidth="2.2" strokeLinecap="round" fill="none" />
     </>
   ),
   pebble: ([body, lip, more]) => (
@@ -96,7 +96,7 @@ const SHAPES: Record<ThingName, (p: Paint) => ReactNode> = {
       <path d="M6 30c0-11 8-19 19-19s18 7 18 17-9 14-20 14S6 39 6 30Z" fill={lip} transform="translate(0 2.5)" />
       <path d="M6 30c0-11 8-19 19-19s18 7 18 17-9 14-20 14S6 39 6 30Z" fill={body} />
       <path d="M14 26c1-6 6-9 12-9" stroke={more} strokeWidth="3.6" strokeLinecap="round" fill="none" />
-      <g fill={lip} fillOpacity="0.5"><circle cx="31" cy="24" r="1.900" /><circle cx="36" cy="31" r="1.500" /><circle cx="27" cy="34" r="1.700" /><circle cx="17" cy="33" r="1.300" /></g>
+      <g fill={lip} fillOpacity="0.5"><circle cx="31" cy="24" r="1.9" /><circle cx="36" cy="31" r="1.5" /><circle cx="27" cy="34" r="1.7" /><circle cx="17" cy="33" r="1.3" /></g>
     </>
   ),
   flower: ([body, lip, more]) => (
@@ -107,9 +107,9 @@ const SHAPES: Record<ThingName, (p: Paint) => ReactNode> = {
       <g fill={body}>
         <circle cx="24" cy="10" r="8.5" /><circle cx="37" cy="20" r="8.5" /><circle cx="32" cy="35" r="8.5" /><circle cx="16" cy="35" r="8.5" /><circle cx="11" cy="20" r="8.5" /><circle cx="24" cy="24" r="9" />
       </g>
-      <path d="M24 13V7M33.500 20.500l5-1.600M29.500 32l3 4.500M18.500 32l-3 4.500M14.500 20.500l-5-1.600" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-      <circle cx="24" cy="24.800" r="7" fill="#CD7900" /><circle cx="24" cy="24" r="7" fill={more} />
-      <g fill="#CD7900" fillOpacity="0.55"><circle cx="21.500" cy="22" r="1.200" /><circle cx="26.500" cy="22.500" r="1.200" /><circle cx="23.500" cy="26.500" r="1.200" /></g>
+      <path d="M24 13V7M33.5 20.5l5-1.6M29.5 32l3 4.5M18.5 32l-3 4.5M14.5 20.5l-5-1.6" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <circle cx="24" cy="24.8" r="7" fill="#CD7900" /><circle cx="24" cy="24" r="7" fill={more} />
+      <g fill="#CD7900" fillOpacity="0.55"><circle cx="21.5" cy="22" r="1.2" /><circle cx="26.5" cy="22.5" r="1.2" /><circle cx="23.5" cy="26.5" r="1.2" /></g>
     </>
   ),
 };
