@@ -133,4 +133,30 @@ describe('the Harvest’s picture', () => {
       for (const [k, v] of calls) if (v.some((n) => typeof n === 'number' && Number.isNaN(n))) throw new Error(`NaN in ${k}`);
     }
   });
+
+  it.each([['light', '#ffffff'], ['dark', '#1c2b33']] as const)('has a place for each unit in the %s theme: the green orchard, the golden one, the autumn storm (D-205)', (_, card) => {
+    document.body.style.setProperty('--card', card);
+    const pal = readPalette(document.body);
+    document.body.style.removeProperty('--card');
+    expect(pal.dark).toBe(card !== '#ffffff');
+    // one renderer all along: the place follows the run
+    const { canvas, calls } = fakeCanvas();
+    const r = new CatchRenderer(canvas, pal);
+    const ctx = canvas.getContext('2d')!;
+    const skies = new Set<string>();
+    for (const id of ['u1-1', 'u2-1', 'u3-1']) for (const still of [false, true]) {
+      r.reducedMotion = still;
+      r.resize(390, 620, 1, BLEED);
+      const s = createGame(configFromLevel(levelById(id)!));
+      r.reset();
+      let first = '';
+      const { fillRect } = ctx;
+      ctx.fillRect = (...a) => { first ||= String(ctx.fillStyle); fillRect(...a); };
+      for (let i = 0; i < 120; i++) { tick(s); if (i % 8 === 0) r.draw(s, 1, i * 16); }
+      ctx.fillRect = fillRect;
+      skies.add(first);
+    }
+    expect(skies.size).toBe(3);
+    for (const [k, v] of calls) if (v.some((n) => typeof n === 'number' && Number.isNaN(n))) throw new Error(`NaN in ${k}(${v.join(', ')})`);
+  });
 });

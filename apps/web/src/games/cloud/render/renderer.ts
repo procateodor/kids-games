@@ -1,6 +1,7 @@
 import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
+import { inPlace, placeOf, type Place } from '../../kit/place';
 import { GATE_LEN, NORI_R, SKY, STEP_MS, powerLeft, powerOn, openingAt } from '../engine/game';
 import type { CloudEvent, GameConfig, GameState, Gate, Item, Storm } from '../engine/types';
 import type { Palette } from './palette';
@@ -12,6 +13,7 @@ import { Trail } from '../../kit/trail';
  * whatever the board has left under it is grass (on a tall phone, where the thumb is). A narrow board shows less of
  * the sky ahead but never fewer than `AHEAD` cells of it, so there is always time to see a gate coming. The simulation
  * steps 60 times a second; each frame is drawn a part of a step back along every speed (`alpha`).
+ * Behind the play each unit has its place (kit/place.ts): the clear sky, the storm, the windy evening.
  */
 
 const TAU = Math.PI * 2;
@@ -55,6 +57,9 @@ export class CloudRenderer {
   /** One cell of sky in CSS pixels. */
   cell = 40;
   private readonly ctx: CanvasRenderingContext2D;
+  /** The theme's palette, the place this run is drawn in, and the palette as it is there. */
+  private theme: Palette;
+  private place: Place = 1;
   private pal: Palette;
   private font = 'system-ui, sans-serif';
   private cfg: GameConfig | null = null;
@@ -90,7 +95,7 @@ export class CloudRenderer {
     const ctx = canvas.getContext('2d', { desynchronized: true });
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
-    this.pal = palette;
+    this.theme = this.pal = palette;
     this.sprites = new CollectibleSprites(collectiblePalette(palette, this.font));
     this.pops = new CollectEffects(this.sprites);
   }
@@ -100,13 +105,16 @@ export class CloudRenderer {
   private readonly pops: CollectEffects;
 
   setPalette(p: Palette, font?: string) {
-    this.pal = p;
+    this.theme = p;
+    this.pal = inPlace(p, this.place);
     if (font && font !== this.font) { this.font = font; this.popSize = 0; }
     this.sprites.setPalette(collectiblePalette(p, this.font));
   }
 
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
+    this.place = placeOf(cfg);
+    this.pal = inPlace(this.theme, this.place);
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     this.pops.clear();
@@ -303,7 +311,7 @@ export class CloudRenderer {
     } else this.shake = 0;
 
     const ground = this.sy(SKY);
-    this.drawFar(ground);
+    this.drawFar(ground, this.reducedMotion ? 0 : now / 1000);
 
     // the grass: everything under the sky, with a darker line along its top
     ctx.fillStyle = pal.grass;
@@ -360,11 +368,15 @@ export class CloudRenderer {
     ctx.stroke();
   }
 
-  /** What is far away: the sun (the moon at night), hills on the horizon and slow clouds. None of it can be touched. */
-  private drawFar(ground: number) {
-    const { ctx, pal, cell } = this;
-    ctx.fillStyle = pal.sun;
-    ctx.beginPath(); ctx.arc(this.cssW * 0.78, cell * 1.5, cell * 0.75, 0, TAU); ctx.fill();
+  /** What is far away: the sun (the moon at night), hills on the horizon and slow clouds. None of it can be touched. `t` is seconds (0 with reduced motion). */
+  private drawFar(ground: number, t: number) {
+    const { ctx, pal, cell, place } = this;
+    this.drawDusk();
+    // (hidden in the storm, setting in the windy evening)
+    if (place !== 2) {
+      ctx.fillStyle = pal.sun;
+      ctx.beginPath(); ctx.arc(this.cssW * 0.78, place === 3 ? ground - cell * 2.2 : cell * 1.5, cell * (place === 3 ? 1.1 : 0.75), 0, TAU); ctx.fill();
+    }
     // the hills move at a fifth of the sky's pace, the clouds at a third
     ctx.fillStyle = pal.hill;
     const hw = cell * 7;
@@ -381,6 +393,8 @@ export class CloudRenderer {
       ctx.moveTo(x, ground + 1); ctx.quadraticCurveTo(x + hw * 0.5, ground - tall * 2, x + hw, ground + 1);
     }
     ctx.fill();
+    if (place === 3) { this.drawGusts(ground, t); return; }
+    if (place === 2) this.drawBank();
     ctx.fillStyle = pal.far;
     const cw = cell * 6;
     const cloudsBy = this.cam * cell * 0.33;
@@ -398,6 +412,125 @@ export class CloudRenderer {
       ctx.moveTo(cx - R * 0.2, cy + R * 0.3); ctx.arc(cx - R * 0.95, cy + R * 0.3, R * 0.7, 0, TAU);
     }
     ctx.fill();
+    if (place === 2) this.drawRain(ground, t);
+  }
+
+  /** A sky that changes on the way down: thin flat bands, which cost far less than a gradient the size of the screen. */
+  private drawDusk() {
+    const { ctx, pal } = this;
+    const n = pal.dusk.length;
+    const each = Math.ceil(this.sy(SKY) / (n || 1));
+    for (let i = 1; i < n; i++) {
+      ctx.fillStyle = pal.dusk[i]!;
+      // (the last goes on to the screen's foot)
+      ctx.fillRect(this.x0, i * each, this.x1 - this.x0, i < n - 1 ? each + 1 : this.y1 - i * each);
+    }
+  }
+
+  /** The storm's own ceiling: one long bank of cloud, paler than any cloud to keep clear of and without a bolt. */
+  private drawBank() {
+    const { ctx, pal, cell } = this;
+    const by = this.cam * 0.15;
+    const gap = 1.5;
+    ctx.fillStyle = pal.bank;
+    ctx.beginPath();
+    ctx.rect(this.x0 - cell, this.y0 - cell, this.x1 - this.x0 + cell * 2, cell * 1.75 - this.y0);
+    for (let k = Math.floor((by + this.x0 / cell) / gap) - 1; ; k++) {
+      const x = (k * gap - by) * cell;
+      const R = cell * (0.8 + noise(k * 17) * 0.55);
+      if (x - R > this.x1) break;
+      const y = cell * (0.55 + noise(k * 17 + 1) * 0.35);
+      ctx.moveTo(x + R, y); ctx.arc(x, y, R, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  /** Light rain on a slant: thin strokes far behind (the drops to gather are large and blue). It hangs still with reduced motion. */
+  private drawRain(ground: number, t: number) {
+    const { ctx, pal, cell } = this;
+    const wide = this.x1 - this.x0 + cell;
+    const tall = ground - this.y0 + cell;
+    const n = Math.min(140, Math.round((wide * tall) / (cell * cell * 1.1)));
+    const fall = t * cell * 6;
+    ctx.strokeStyle = pal.rain;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = Math.max(1, cell * 0.03);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const y = (noise(i * 3 + 500) * tall + fall * (0.85 + (i % 4) * 0.1)) % tall;
+      const x = (((noise(i * 3 + 501) * wide - this.cam * cell * 0.6 - y * 0.3) % wide) + wide) % wide;
+      ctx.moveTo(this.x0 + x, this.y0 + y);
+      ctx.lineTo(this.x0 + x - cell * 0.1, this.y0 + y + cell * 0.34);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /** The windy evening: clouds drawn out long, strokes of wind that end in a curl, small leaves far away, tall grass bent over. */
+  private drawGusts(ground: number, t: number) {
+    const { ctx, pal, cell } = this;
+    const left = this.x0 / cell;
+    ctx.fillStyle = pal.far;
+    ctx.beginPath();
+    let by = this.cam * 0.33 - t * 0.35;
+    for (let k = Math.floor((by + left) / 5.5) - 1; ; k++) {
+      const x = (k * 5.5 + noise(k * 7 + 2) * 2 - by) * cell;
+      if (x > this.x1) break;
+      const y = cell * (1 + noise(k * 7 + 1) * 3.4);
+      const u = cell * (0.8 + noise(k * 7 + 3) * 0.4);
+      // three long pills, one over the other
+      ctx.roundRect(x, y, u * 3.2, u * 0.36, u * 0.18);
+      ctx.roundRect(x + u * 0.9, y - u * 0.3, u * 1.9, u * 0.42, u * 0.21);
+      ctx.roundRect(x - u * 0.7, y + u * 0.26, u * 2.6, u * 0.28, u * 0.14);
+    }
+    ctx.fill();
+
+    ctx.strokeStyle = pal.gust;
+    ctx.lineWidth = Math.max(2, cell * 0.07);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    by = this.cam * 0.4 - t * 1.1;
+    for (let k = Math.floor((by + left) / 4) - 1; ; k++) {
+      const x = (k * 4 + noise(k * 9 + 5) * 1.5 - by) * cell;
+      if (x > this.x1) break;
+      const y = cell * (2 + noise(k * 9 + 6) * (SKY - 3.4));
+      const r = cell * (0.2 + noise(k * 9 + 7) * 0.1);
+      const long = cell * (1.3 + noise(k * 9 + 8) * 0.8);
+      ctx.moveTo(x, y); ctx.lineTo(x + long, y); ctx.arc(x + long, y - r, r, Math.PI / 2, -Math.PI * 1.05, true);
+      ctx.moveTo(x + long * 0.35, y + r * 0.9); ctx.lineTo(x + long * 0.95, y + r * 0.9);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = pal.blown;
+    ctx.beginPath();
+    by = this.cam * 0.4 - t * 1.6;
+    for (let k = Math.floor((by + left) / 1.9) - 1; ; k++) {
+      const x = (k * 1.9 + noise(k * 5 + 1) * 1.6 - by) * cell;
+      if (x > this.x1 + cell) break;
+      const y = cell * (1 + noise(k * 5 + 2) * (SKY - 2) + Math.sin(t * 1.4 + k) * 0.25);
+      const a = noise(k * 5 + 3) * TAU + t * 1.5;
+      const dx = Math.cos(a) * cell * 0.12;
+      const dy = Math.sin(a) * cell * 0.12;
+      ctx.moveTo(x - dx, y - dy);
+      ctx.quadraticCurveTo(x - dy, y + dx, x + dx, y + dy);
+      ctx.quadraticCurveTo(x + dy, y - dx, x - dx, y - dy);
+    }
+    ctx.fill();
+
+    // (the grass stands where it grows, at the camera's own pace, and leans a little more and less)
+    ctx.fillStyle = pal.reed;
+    ctx.beginPath();
+    for (let k = Math.floor((this.cam - this.at + left) / 0.3) - 3; ; k++) {
+      const x = this.sx(k * 0.3 + noise(k * 3 + 7) * 0.2);
+      if (x > this.x1) break;
+      const tall = cell * (0.35 + noise(k * 3 + 8) * 0.5);
+      const lean = tall * (0.95 + Math.sin(t * 2.2 + k * 0.35) * 0.18);
+      ctx.moveTo(x - cell * 0.05, ground + 1);
+      ctx.quadraticCurveTo(x, ground - tall * 0.75, x + lean, ground - tall);
+      ctx.quadraticCurveTo(x + cell * 0.12, ground - tall * 0.6, x + cell * 0.07, ground + 1);
+    }
+    ctx.fill();
   }
 
   /** Flowers and tufts on the grass, where their place along the sky says (no state). */
@@ -413,7 +546,11 @@ export class CloudRenderer {
       const x = this.sx(k * step + noise(key) * step * 0.8);
       if (x > this.x1 + cell) break;
       const y = ground + cell * 0.35 + ((row + noise(key + 2) * 0.7) / rows) * (room - cell * 0.5);
-      if (noise(key + 1) < 0.45) {
+      if (noise(key + 1) < 0.45 && this.place === 2) {
+        // a puddle
+        ctx.fillStyle = pal.sky;
+        ctx.beginPath(); ctx.ellipse(x, y, cell * 0.34, cell * 0.09, 0, 0, TAU); ctx.fill();
+      } else if (noise(key + 1) < 0.45) {
         ctx.fillStyle = pal.flowers[Math.floor(noise(key + 4) * pal.flowers.length)]!;
         const d = Math.max(1.5, cell * 0.05);
         ctx.beginPath();

@@ -1,6 +1,7 @@
 import { BLACK, mixRGB, parseColor, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, drawRingHalf, sway, tone, type Tone } from '../../kit/collectibles';
+import { inPlace, placeOf, type Place } from '../../kit/place';
 import { BURR_R, RING_R, ROUND, START_X, STEP_MS, WORLD_H, burrY, guideY, powerLeft, powerOn } from '../engine/game';
 import type { Burr, GameConfig, GameState, Item, Pad, Ring, RocketEvent } from '../engine/types';
 import type { Palette } from './palette';
@@ -12,7 +13,8 @@ import { Trail } from '../../kit/trail';
  * left under it is grass, so the same sky suits a wide board and a tall phone (where the grass is where the thumbs
  * rest). On a board much wider than tall (a phone on its side) the whole sky would make the rocket a speck, so the
  * cells stay large and the picture follows the rocket up and down instead. The simulation steps 60 times a second; each frame is drawn a part of a step back along every speed
- * (`alpha`), so the flight glides at the display's own rate.
+ * (`alpha`), so the flight glides at the display's own rate. Behind the play each unit has its place (kit/place.ts): the
+ * meadow, the cave, the sky among the clouds; the rocks and everything that is played with look the same in all three.
  */
 
 const TAU = Math.PI * 2;
@@ -64,6 +66,9 @@ export class RocketRenderer {
   /** One cell in CSS pixels. */
   cell = 40;
   private readonly ctx: CanvasRenderingContext2D;
+  /** The theme's palette, the place this run is drawn in, and the palette as it is there. */
+  private theme: Palette;
+  private place: Place = 1;
   private pal: Palette;
   private font = 'system-ui, sans-serif';
   private cfg: GameConfig | null = null;
@@ -109,7 +114,7 @@ export class RocketRenderer {
     const ctx = canvas.getContext('2d', { desynchronized: true });
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
-    this.pal = palette;
+    this.theme = this.pal = palette;
     this.sprites = new CollectibleSprites(collectiblePalette(palette, this.font));
     this.pops = new CollectEffects(this.sprites);
     this.rings = ringTones(palette);
@@ -124,7 +129,8 @@ export class RocketRenderer {
   private rings: { open: Tone; done: Tone; missed: Tone };
 
   setPalette(p: Palette, font?: string) {
-    this.pal = p;
+    this.theme = p;
+    this.pal = inPlace(p, this.place);
     if (font && font !== this.font) { this.font = font; this.popSize = 0; }
     this.sprites.setPalette(collectiblePalette(p, this.font));
     this.rings = ringTones(p);
@@ -132,6 +138,8 @@ export class RocketRenderer {
 
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
+    this.place = placeOf(cfg);
+    this.pal = inPlace(this.theme, this.place);
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     this.pops.clear();
@@ -354,7 +362,8 @@ export class RocketRenderer {
     } else this.shake = 0;
 
     const ground = this.sy(WORLD_H);
-    this.drawFar(ground);
+    if (this.place === 2) this.drawCave(ground);
+    else this.drawFar(ground);
     for (const w of s.winds) this.drawWind(w.x0, w.x1, w.ay, ground, now);
 
     // the rocks, all in one shape so none shows a seam (D-142), then their moss and their marks
@@ -447,11 +456,14 @@ export class RocketRenderer {
     ctx.stroke();
   }
 
-  /** Far away: the sun (the moon at night), clouds that drift by slowly, and hills behind the grass. */
+  /** Far away: the sun (the moon at night), clouds that drift by slowly, and hills behind the grass (peaks behind the clouds, up there). */
   private drawFar(ground: number) {
     const { ctx, pal, cell } = this;
+    const high = this.place === 3;
+    this.drawDusk();
     ctx.fillStyle = pal.sun;
-    ctx.beginPath(); ctx.arc(this.cssW - cell * 2.2, this.top + cell * 1.7, cell * 0.8, 0, TAU); ctx.fill();
+    // (among the clouds it is low and large, coming up out of them)
+    ctx.beginPath(); ctx.arc(this.cssW - cell * (high ? 3.4 : 2.2), high ? ground - cell * 1.9 : this.top + cell * 1.7, cell * (high ? 1.3 : 0.8), 0, TAU); ctx.fill();
 
     // clouds: three rounds on a flat base, a third of the camera's pace
     const slow = this.cam * 0.3;
@@ -470,17 +482,129 @@ export class RocketRenderer {
     }
     ctx.fill();
 
-    // hills: the tops of big rounds, a little over half the camera's pace
-    const mid = this.cam * 0.55;
-    const gap = 5.5;
-    ctx.fillStyle = pal.hill;
+    if (high) {
+      this.drawPeaks(ground);
+      this.rounds(pal.hill, ground, 0.55, 1.7, 0.9, 0.7);
+    } else this.rounds(pal.hill, ground, 0.55, 5.5, 2.2, 2);
+  }
+
+  /** A sky that changes on the way down: thin flat bands, which cost far less than a gradient the size of the screen. */
+  private drawDusk() {
+    const { ctx, pal } = this;
+    const n = pal.dusk.length;
+    const each = Math.ceil(Math.min(this.cssH, TALL * this.cell) / (n || 1));
+    for (let i = 1; i < n; i++) {
+      ctx.fillStyle = pal.dusk[i]!;
+      // (the last goes on to the screen's foot)
+      ctx.fillRect(this.x0, i * each, this.x1 - this.x0, i < n - 1 ? each + 1 : this.y1 - i * each);
+    }
+  }
+
+  /**
+   * The tops of big rounds along `y`, moving at a share of the camera's pace: hills, or a bank of clouds. One stands
+   * every `gap` cells, from `least` cells large to `more` larger.
+   */
+  private rounds(color: string, y: number, pace: number, gap: number, least: number, more: number) {
+    const { ctx, cell } = this;
+    const by = this.cam * pace;
+    ctx.fillStyle = color;
     ctx.beginPath();
-    for (let k = Math.floor((mid + this.x0 / cell) / gap) - 2; ; k++) {
-      const big = cell * (2.2 + noise(k * 5 + 7) * 2);
-      const x = (k * gap + noise(k * 5 + 8) * 2.5 - mid) * cell;
+    for (let k = Math.floor((by + this.x0 / cell) / gap) - 2; ; k++) {
+      const big = cell * (least + noise(k * 5 + 7) * more);
+      const x = (k * gap + noise(k * 5 + 8) * gap * 0.45 - by) * cell;
       if (x - big > this.x1) break;
-      const cy = ground + big * (0.45 + noise(k * 5 + 9) * 0.2);
+      const cy = y + big * (0.45 + noise(k * 5 + 9) * 0.2);
       ctx.moveTo(x + big, cy); ctx.arc(x, cy, big, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  /** Mountains whose tops come up through the clouds, each with its snow. */
+  private drawPeaks(ground: number) {
+    const { ctx, pal, cell } = this;
+    const by = this.cam * 0.4;
+    const gap = 6.5;
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? pal.snow : pal.far;
+      ctx.beginPath();
+      for (let k = Math.floor((by + this.x0 / cell) / gap) - 1; ; k++) {
+        const x = (k * gap + noise(k * 9 + 1) * 3 - by) * cell;
+        const tall = cell * (1.7 + noise(k * 9 + 2) * 1.3);
+        if (x - tall > this.x1) break;
+        const y = ground - tall;
+        // the snow is the top third of the same sides, with a wavy foot
+        const d = pass ? tall * 0.34 : tall;
+        ctx.moveTo(x - d * 0.95, y + d);
+        ctx.quadraticCurveTo(x - d * 0.2, y + d * 0.1, x, y);
+        ctx.quadraticCurveTo(x + d * 0.2, y + d * 0.1, x + d * 0.95, y + d);
+        if (pass) { ctx.lineTo(x + d * 0.4, y + d * 0.75); ctx.lineTo(x + d * 0.05, y + d * 1.15); ctx.lineTo(x - d * 0.4, y + d * 0.75); }
+        ctx.closePath();
+      }
+      ctx.fill();
+    }
+  }
+
+  /** The cave: two rows of rock drips far behind, from the roof and from the floor, and crystals that glow at their feet. */
+  private drawCave(ground: number) {
+    const { ctx, pal, cell } = this;
+    this.drips(pal.far, ground, 0.3, 2.6, 1.5, 2.4);
+    this.drips(pal.hill, ground, 0.55, 3.4, 0.7, 1.6);
+    const by = this.cam * 0.55;
+    const gap = 6.8;
+    // their light in three soft steps, then the shards, then the lit side of each
+    for (let pass = -2; pass < 3; pass++) {
+      ctx.fillStyle = pass === 1 ? pal.crystal : pal.crystalLight;
+      ctx.globalAlpha = pass > 0 ? 1 : 0.055;
+      ctx.beginPath();
+      for (let k = Math.floor((by + this.x0 / cell) / gap) - 1; ; k++) {
+        const x = (k * gap + noise(k * 11 + 1) * 3.5 - by) * cell;
+        if (x - cell * 2 > this.x1) break;
+        const u = cell * (0.55 + noise(k * 11 + 2) * 0.3);
+        const lit = u * (1.3 - pass * 0.45);
+        if (pass <= 0) { ctx.moveTo(x + lit, ground - u * 0.3); ctx.arc(x, ground - u * 0.3, lit, 0, TAU); continue; }
+        for (let i = -1; i < 2; i++) {
+          const tall = u * (i ? 0.62 : 1);
+          const w = u * 0.17;
+          const foot = x + i * u * 0.24;
+          const tip = foot + i * u * 0.26;
+          ctx.moveTo(foot, ground);
+          if (pass === 1) ctx.lineTo(foot - w, ground);
+          ctx.lineTo(tip - (pass === 1 ? w : 0), ground - tall * 0.76);
+          ctx.lineTo(tip, ground - tall);
+          ctx.lineTo(tip + w, ground - tall * 0.76);
+          ctx.lineTo(foot + w, ground);
+          ctx.closePath();
+        }
+      }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** A row of stalactites under the cave's roof and of stalagmites on its floor, from `least` cells long to `more` longer. */
+  private drips(color: string, ground: number, pace: number, gap: number, least: number, more: number) {
+    const { ctx, cell } = this;
+    const by = this.cam * pace;
+    const roof = this.top + cell * 0.6;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.rect(this.x0 - cell, this.y0 - cell, this.x1 - this.x0 + cell * 2, roof - this.y0 + cell + 1);
+    for (let k = Math.floor((by + this.x0 / cell) / gap) - 1; ; k++) {
+      const x = (k * gap - by) * cell;
+      if (x - gap * cell > this.x1) break;
+      for (let side = 0; side < 2; side++) {
+        const mid = x + noise(k * 6 + side) * gap * 0.6 * cell;
+        const long = cell * (least + noise(k * 6 + side + 2) * more) * (side ? 0.75 : 1);
+        // (drawn round the way the roof is, so the two make one shape where they meet)
+        const half = cell * (0.55 + noise(k * 6 + side + 4) * 0.5) * (side ? 1 : -1);
+        const y = side ? ground : roof;
+        const tip = side ? y - long : y + long;
+        ctx.moveTo(mid - half * 1.7, y);
+        ctx.quadraticCurveTo(mid - half * 0.4, y + (tip - y) * 0.15, mid - half * 0.12, tip);
+        ctx.quadraticCurveTo(mid, tip + (tip - y) * 0.04, mid + half * 0.12, tip);
+        ctx.quadraticCurveTo(mid + half * 0.4, y + (tip - y) * 0.15, mid + half * 1.7, y);
+        ctx.closePath();
+      }
     }
     ctx.fill();
   }
@@ -535,6 +659,12 @@ export class RocketRenderer {
     const room = this.y1 - ground;
     const deep = cell * 1.4;
     const rows = Math.max(1, Math.ceil(room / deep));
+    if (this.place === 3) {
+      // no grass up there: banks of cloud, each a little in front of the one before
+      for (let row = 0; row < rows; row++) this.rounds(row % 2 ? pal.tuft : pal.grass, ground + deep * row + cell * 0.12, 1, 1.1, 0.7, 0.4);
+      return;
+    }
+    const cave = this.place === 2;
     const step = 1.7;
     const first = Math.floor((this.cam + this.x0 / cell) / step) - 1;
     for (let row = 0; row < rows; row++) for (let k = first; ; k++) {
@@ -543,7 +673,19 @@ export class RocketRenderer {
       if (x > this.x1 + cell) break;
       const y = ground + deep * (row + 0.3 + noise(key + 2) * 0.5);
       const size = cell * (0.2 + noise(key + 3) * 0.16);
-      if (noise(key + 1) < 0.4) {
+      if (cave) {
+        // small mushrooms, and pebbles between them
+        const d = size * 0.7;
+        const cap = noise(key + 1) < 0.4;
+        ctx.fillStyle = pal.tuft;
+        ctx.beginPath();
+        if (cap) ctx.roundRect(x - d * 0.18, y - d * 0.2, d * 0.36, d, d * 0.18);
+        else ctx.ellipse(x, y, d, d * 0.45, 0, 0, TAU);
+        ctx.fill();
+        if (!cap) continue;
+        ctx.fillStyle = pal.flowers[Math.floor(noise(key + 4) * pal.flowers.length)]!;
+        ctx.beginPath(); ctx.arc(x, y, d * 0.62, Math.PI, 0); ctx.closePath(); ctx.fill();
+      } else if (noise(key + 1) < 0.4) {
         // flowers: three dots
         ctx.fillStyle = pal.flowers[Math.floor(noise(key + 4) * pal.flowers.length)]!;
         const d = Math.max(1.5, cell * 0.05);

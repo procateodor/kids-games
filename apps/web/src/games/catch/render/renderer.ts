@@ -1,11 +1,12 @@
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutBack, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectEffects, CollectibleSprites, collectiblePalette, drawGlints, drawRays } from '../../kit/collectibles';
+import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { drawPowerToken } from '../../kit/token';
 import { FIELD, GROUND_Y, HANG_Y, RIM_Y, STEP_MS, stepsToRim } from '../engine/game';
-import type { GameEvent, GameState, Item, PowerKind } from '../engine/types';
+import type { GameConfig, GameEvent, GameState, Item, PowerKind } from '../engine/types';
 import type { LookId } from '../looks';
 import type { BasketTone, Palette } from './palette';
 
@@ -20,7 +21,8 @@ const PAW = '#aa572a';
  * grass), and in the board's box the field, stretched to the box: a column of the field is as wide as the box allows
  * and a row as tall, so the same fall plays upright on a phone and wide on a desk. The crowns hold the fruit before it
  * drops, a shadow on the grass shows where each will land, and Martinel carries the basket. Flat shapes on darker
- * lips, as everything in Poiana; nothing is made while drawing.
+ * lips, as everything in Poiana; nothing is made while drawing. Each unit has its place (kit/place.ts): the green orchard, the
+ * golden one of the late summer, the autumn storm; what falls and the basket look the same in all three.
  */
 export class CatchRenderer implements StageRenderer<Palette> {
   reducedMotion = false;
@@ -52,7 +54,13 @@ export class CatchRenderer implements StageRenderer<Palette> {
   /** The basket's width as drawn: it grows and shrinks to its real one. */
   private shownW = 0;
 
-  constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+  /** The run whose place is drawn, that place, and the theme's palette as it is there. */
+  private cfg: GameConfig | null = null;
+  private place: Place = 1;
+  private pal: Palette;
+
+  constructor(canvas: HTMLCanvasElement, private theme: Palette) {
+    const pal = this.pal = theme;
     this.surface = new Surface(canvas);
     this.sprites = new CollectibleSprites(collectiblePalette(pal, this.font));
     this.pops = new CollectEffects(this.sprites);
@@ -62,7 +70,8 @@ export class CatchRenderer implements StageRenderer<Palette> {
   setLook(look: LookId): void { this.look = look; }
 
   setPalette(pal: Palette, font: string): void {
-    this.pal = pal;
+    this.theme = pal;
+    this.pal = inPlace(pal, this.place);
     this.font = font;
     this.sprites.setPalette(collectiblePalette(pal, font));
   }
@@ -157,6 +166,11 @@ export class CatchRenderer implements StageRenderer<Palette> {
   }
 
   draw(s: GameState, alpha: number, now: number): void {
+    if (s.cfg !== this.cfg) {
+      this.cfg = s.cfg;
+      this.place = placeOf(s.cfg);
+      this.pal = inPlace(this.theme, this.place);
+    }
     const { surface: sf, pal, u } = this;
     const ctx = sf.begin();
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
@@ -187,7 +201,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
   /* ---------------- the orchard ---------------- */
 
   private backdrop(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
-    const { surface: sf, pal, u, ux, uy, ground } = this;
+    const { surface: sf, pal, u, ux, uy, ground, place } = this;
     const time = this.reducedMotion ? 0 : now;
     sf.fill(pal.sky);
 
@@ -197,7 +211,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
     for (let i = 0; i < 3; i++) {
       const x = sf.left - u * 3 + ((noise(i + 11) * span + time * 0.004 * (1 + i * 0.4)) % span);
       const y = (3.3 + i * 1.7) * uy;
-      const k = u * (0.9 - i * 0.14);
+      const k = u * (0.9 - i * 0.14) * (place === 3 ? 1.5 : 1);
       ctx.beginPath();
       ctx.arc(x - k * 0.7, y, k * 0.42, 0, TAU);
       ctx.arc(x, y - k * 0.22, k * 0.6, 0, TAU);
@@ -215,6 +229,8 @@ export class CatchRenderer implements StageRenderer<Palette> {
       ctx.ellipse(x, ground, wide * 0.75, uy * (1.5 + noise(i + 40) * 1.3), 0, 0, Math.PI, true);
     }
     ctx.fill();
+    if (place === 2) this.hayBales(ctx, wide);
+    if (place === 3) this.blownLeaves(ctx, time / 1000);
 
     // the trees: a trunk under each crown, as far as the screen goes
     const first = Math.floor((sf.left - this.sx(TREE.first)) / (TREE.every * ux)) - 1;
@@ -244,6 +260,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
       }
       ctx.fill();
     }
+    if (place > 1) this.underTrees(ctx, first, last);
     // the crowns: one leafy band along the top, fuller over each trunk, on its darker lip
     const lip = Math.max(2, u * 0.13);
     const each = (TREE.every * ux) / 4;
@@ -331,6 +348,96 @@ export class CatchRenderer implements StageRenderer<Palette> {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
+  }
+
+  /** Round bales of hay on the hills, pale and far away. */
+  private hayBales(ctx: CanvasRenderingContext2D, wide: number): void {
+    const { surface: sf, pal, u, uy, ground } = this;
+    const r = u * 0.52;
+    for (let pass = 0; pass < 3; pass++) {
+      ctx.fillStyle = pass === 1 ? pal.hay.light : pal.hay.face;
+      ctx.beginPath();
+      for (let i = Math.floor((sf.left - this.x0) / wide) - 1, x = this.x0 + i * wide; x < sf.right + wide; i++, x += wide) {
+        const cx = x + wide * (noise(i + 41) * 0.1 - 0.38);
+        const cy = ground - uy * (1.5 + noise(i + 40) * 1.3) * 0.72;
+        if (!pass) { ctx.roundRect(cx - r * 0.4, cy - r, r * 2, r * 2, r); continue; }
+        // its round end, and the turns of the straw on it
+        const d = pass === 1 ? r : r * 0.3;
+        ctx.moveTo(cx + d * 0.9, cy);
+        ctx.ellipse(cx, cy, d * 0.9, d, 0, 0, TAU);
+      }
+      ctx.fill();
+    }
+  }
+
+  /** What stands by the trunks: hives and a ladder in the late summer, heaps of leaves in the autumn. */
+  private underTrees(ctx: CanvasRenderingContext2D, first: number, last: number): void {
+    const { pal, u, ux, uy, ground } = this;
+    for (let k = first; k <= last; k++) {
+      const x = this.sx(TREE.first + TREE.every * k);
+      if (this.place === 3) {
+        ctx.fillStyle = pal.blown;
+        ctx.beginPath();
+        ctx.ellipse(x + u * 0.7, ground, u * (0.9 + noise(k + 5) * 0.4), u * 0.55, 0, Math.PI, 0);
+        ctx.ellipse(x - u * 0.6, ground, u * 0.7, u * 0.42, 0, Math.PI, 0);
+        ctx.fill();
+      } else if (k % 2) {
+        // a ladder against the tree: its two rails and its rungs in one stroke
+        const foot = x + Math.min(ux * 1.05, u * 2);
+        const head = x + u * 0.15;
+        const tall = Math.min(ground - uy * 4.4, u * 6);
+        ctx.strokeStyle = pal.trunk.edge;
+        ctx.lineWidth = Math.max(2, u * 0.12);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (const side of [-0.3, 0.3]) { ctx.moveTo(foot + side * u, ground); ctx.lineTo(head + side * u * 0.75, ground - tall); }
+        const rungs = Math.round(tall / (u * 0.75));
+        for (let i = 1; i < rungs; i++) {
+          const at = i / rungs;
+          const rx = lerp(foot, head, at);
+          const half = u * lerp(0.3, 0.225, at);
+          ctx.moveTo(rx - half, ground - tall * at); ctx.lineTo(rx + half, ground - tall * at);
+        }
+        ctx.stroke();
+      } else {
+        // a straw hive on its bench: four rings, narrower to the top, and its door
+        const hx = x + Math.min(ux * 1.1, u * 1.7);
+        const ring = u * 0.34;
+        const seat = ground - u * 0.72;
+        ctx.fillStyle = pal.trunk.edge;
+        ctx.beginPath();
+        ctx.roundRect(hx - u * 0.85, seat, u * 1.7, u * 0.16, u * 0.05);
+        ctx.rect(hx - u * 0.62, seat, u * 0.14, u * 0.72);
+        ctx.rect(hx + u * 0.48, seat, u * 0.14, u * 0.72);
+        ctx.fill();
+        for (let i = 0; i < 4; i++) {
+          const half = u * (0.7 - i * i * 0.05);
+          ctx.fillStyle = i % 2 ? pal.hay.light : pal.hay.face;
+          ctx.beginPath(); ctx.roundRect(hx - half, seat - ring * (i + 1), half * 2, ring + 1, ring * 0.45); ctx.fill();
+        }
+        ctx.fillStyle = pal.trunk.edge;
+        ctx.beginPath(); ctx.arc(hx, seat - ring * 0.45, u * 0.13, 0, TAU); ctx.fill();
+      }
+    }
+  }
+
+  /** A few small leaves the storm carries by, far behind the trees (still with reduced motion). */
+  private blownLeaves(ctx: CanvasRenderingContext2D, t: number): void {
+    const { surface: sf, pal, u, uy } = this;
+    const span = sf.fullW + u * 2;
+    ctx.fillStyle = pal.blown;
+    ctx.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const x = sf.left - u + ((noise(i + 120) * span + t * u * (1.1 + (i % 3) * 0.3)) % span);
+      const y = (2.8 + noise(i + 130) * 5.5 + Math.sin(t * 1.3 + i) * 0.25) * uy;
+      const a = noise(i + 140) * TAU + t * 1.4;
+      const dx = Math.cos(a) * u * 0.16;
+      const dy = Math.sin(a) * u * 0.16;
+      ctx.moveTo(x - dx, y - dy);
+      ctx.quadraticCurveTo(x - dy, y + dx, x + dx, y + dy);
+      ctx.quadraticCurveTo(x + dy, y - dx, x - dx, y - dy);
+    }
+    ctx.fill();
   }
 
   /* ---------------- what falls ---------------- */

@@ -1,9 +1,12 @@
 import { WHITE, BLACK, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import type { PlacedPalette } from '../../kit/place';
 import type { PowerKind } from '../engine/types';
 
 /** The sky's colours: the theme's own (kit) and what the Little Cloud mixes from them. */
-export interface Palette extends ThemePalette {
+export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   sky: string;
+  /** The sky's bands from its top to the horizon, where it changes on the way down (none: `sky` all over). */
+  dusk: readonly string[];
   /** The far clouds, and the sun by day or the moon by night. */
   far: string;
   sun: string;
@@ -36,14 +39,38 @@ export interface Palette extends ThemePalette {
   power: Record<PowerKind, string>;
   /** The finish line's two squares. */
   check: readonly [string, string];
+  /** The storm's bank of cloud along the top, and its rain. */
+  bank: string;
+  rain: string;
+  /** The wind's strokes, the leaves it carries far away and the tall grass it bends. */
+  gust: string;
+  blown: string;
+  reed: string;
 }
+
+type Stops = readonly [RGB, RGB, RGB];
+/** Even steps from the first colour through the second to the third, too small to be seen one by one. */
+const bands = ([a, b, c]: Stops) => Array.from({ length: 49 }, (_, i) => rgb(i < 24 ? mixRGB(a, b, i / 24) : mixRGB(b, c, i / 24 - 1)));
 
 /** Reads the palette from `el`'s computed custom properties, so the sky follows the brand theme and the night theme. */
 export function readPalette(el: Element): Palette {
   const t = readThemePalette(el);
   const { card, hue, brand, dark } = t;
+  // the storm's slate (far from the dark grey of the clouds to keep clear of), and the evening's amber
+  const slate = mixRGB(hue.blue[700], hue.night[900], dark ? 0.6 : 0.4);
+  const amber = mixRGB(hue.orange[500], hue.gold[500], 0.35);
+  const wet = (c: RGB, t: number) => rgb(dark ? mixRGB(card, mixRGB(c, slate, 0.45), t) : mixRGB(c, slate, 0.3));
+  const evening: Stops = dark
+    ? [mixRGB(card, hue.blue[700], 0.16), mixRGB(card, hue.purple[700], 0.24), mixRGB(card, hue.orange[700], 0.34)]
+    : [mixRGB(hue.blue[300], WHITE, 0.7), mixRGB(hue.orange[500], WHITE, 0.85), mixRGB(mixRGB(hue.orange[500], hue.pink[500], 0.35), WHITE, 0.6)];
   return {
     ...t,
+    dusk: [],
+    bank: '',
+    rain: '',
+    gust: '',
+    blown: '',
+    reed: '',
     sky: rgb(dark ? mixRGB(card, hue.blue[700], 0.14) : mixRGB(WHITE, hue.blue[300], 0.16)),
     far: rgb(dark ? mixRGB(card, WHITE, 0.08) : WHITE),
     sun: rgb(dark ? mixRGB(card, WHITE, 0.72) : mixRGB(hue.gold[500], WHITE, 0.25)),
@@ -73,5 +100,27 @@ export function readPalette(el: Element): Palette {
     flowers: [rgb(hue.pink[500]), rgb(hue.gold[500]), rgb(dark ? mixRGB(card, WHITE, 0.8) : WHITE)],
     power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), slow: rgb(hue.purple[500]), double: rgb(hue.gold[600]) },
     check: [rgb(dark ? mixRGB(card, WHITE, 0.85) : WHITE), rgb(hue.night[900])],
+    places: [
+      {},
+      {
+        sky: rgb(dark ? mixRGB(card, slate, 0.3) : mixRGB(slate, WHITE, 0.68)),
+        far: rgb(dark ? mixRGB(card, slate, 0.52) : mixRGB(slate, WHITE, 0.8)),
+        bank: rgb(dark ? mixRGB(card, slate, 0.7) : mixRGB(slate, WHITE, 0.55)),
+        rain: rgb(dark ? mixRGB(card, WHITE, 0.45) : WHITE),
+        hill: rgb(dark ? mixRGB(card, mixRGB(brand[700], slate, 0.6), 0.45) : mixRGB(mixRGB(brand[500], slate, 0.55), WHITE, 0.5)),
+        grass: wet(brand[dark ? 700 : 300], 0.5), grassEdge: wet(brand[dark ? 700 : 500], 0.8),
+      },
+      {
+        sky: rgb(evening[0]), dusk: bands(evening),
+        far: rgb(dark ? mixRGB(card, WHITE, 0.14) : WHITE),
+        sun: rgb(dark ? mixRGB(card, WHITE, 0.72) : mixRGB(amber, WHITE, 0.35)),
+        hill: rgb(dark ? mixRGB(card, hue.orange[700], 0.24) : mixRGB(mixRGB(amber, brand[500], 0.2), WHITE, 0.5)),
+        grass: rgb(dark ? mixRGB(card, mixRGB(brand[700], hue.gold[600], 0.5), 0.5) : mixRGB(brand[300], hue.gold[500], 0.5)),
+        grassEdge: rgb(dark ? mixRGB(card, mixRGB(brand[700], hue.gold[600], 0.5), 0.75) : mixRGB(brand[500], hue.gold[600], 0.5)),
+        reed: rgb(dark ? mixRGB(card, mixRGB(brand[700], hue.gold[600], 0.6), 0.4) : mixRGB(mixRGB(brand[300], hue.gold[600], 0.45), WHITE, 0.2)),
+        gust: rgb(dark ? mixRGB(card, WHITE, 0.4) : WHITE),
+        blown: rgb(dark ? mixRGB(card, hue.orange[700], 0.6) : mixRGB(hue.orange[700], WHITE, 0.4)),
+      },
+    ],
   };
 }

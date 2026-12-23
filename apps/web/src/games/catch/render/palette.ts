@@ -1,4 +1,5 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import type { PlacedPalette } from '../../kit/place';
 import type { FruitKind, PowerKind } from '../engine/types';
 import type { LookId } from '../looks';
 
@@ -9,7 +10,7 @@ export interface Tone { face: string; edge: string; light: string }
 export interface BasketTone extends Tone { rim: Tone; mark: string }
 
 /** The Harvest's colours: the theme's own (kit) and what the game mixes from them. */
-export interface Palette extends ThemePalette {
+export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   sky: string;
   cloud: string;
   hill: string;
@@ -37,6 +38,9 @@ export interface Palette extends ThemePalette {
   inkText: string;
   /** The ground round a rising number. */
   popEdge: string;
+  /** What stands far among the trees: the late summer's hay, hives and ladder; and the autumn's leaves, blown and in heaps. */
+  hay: Tone;
+  blown: string;
 }
 
 const tone = (c: RGB, dark: boolean): Tone => ({ face: rgb(c), edge: rgb(mixRGB(c, BLACK, dark ? 0.38 : 0.26)), light: rgb(mixRGB(c, WHITE, 0.45)) });
@@ -55,17 +59,22 @@ export function readPalette(el: Element): Palette {
   const amber = mixRGB(hue.gold[500], hue.orange[500], 0.3);
   const cream = mixRGB(hue.gold[500], WHITE, 0.72);
   const steel = dark ? mixRGB(card, WHITE, 0.55) : mixRGB(ink, WHITE, 0.62);
+  const crownTone = (c: RGB): Tone => ({ face: rgb(c), edge: rgb(mixRGB(c, dark ? night : BLACK, dark ? 0.45 : 0.22)), light: rgb(mixRGB(c, dark ? hue.green[500] : WHITE, dark ? 0.25 : 0.22)) });
+  const meadow = (c: RGB) => ({ grass: rgb(c), grassLight: rgb(mixRGB(c, WHITE, dark ? 0.1 : 0.28)), grassDark: rgb(mixRGB(c, dark ? night : hue.green[700], dark ? 0.3 : 0.32)) });
+  // late summer: gold in the green; the autumn storm: slate over russet
+  const straw = mixRGB(hue.gold[500], hue.gold[600], 0.3);
+  const gilt = dark ? mixRGB(card, mixRGB(hue.green[700], straw, 0.3), 0.7) : mixRGB(mixRGB(hue.green[500], hue.green[700], 0.6), straw, 0.4);
+  const slate = mixRGB(hue.blue[700], night, dark ? 0.62 : 0.45);
+  const russet = mixRGB(mixRGB(hue.orange[700], hue.red[700], 0.5), night, 0.45);
   return {
     ...t,
     sky: rgb(dark ? mixRGB(card, night, 0.55) : mixRGB(hue.blue[300], WHITE, 0.7)),
     cloud: rgb(dark ? mixRGB(card, WHITE, 0.08) : WHITE),
     hill: rgb(dark ? mixRGB(card, hue.green[700], 0.28) : mixRGB(hue.green[500], WHITE, 0.62)),
-    grass: rgb(grass),
-    grassLight: rgb(mixRGB(grass, WHITE, dark ? 0.1 : 0.28)),
-    grassDark: rgb(mixRGB(grass, dark ? night : hue.green[700], dark ? 0.3 : 0.32)),
+    ...meadow(grass),
     flowers: [rgb(WHITE), rgb(mixRGB(hue.gold[500], WHITE, 0.3)), rgb(mixRGB(hue.pink[500], WHITE, 0.25))],
     trunk: { face: rgb(bark), edge: rgb(mixRGB(bark, BLACK, 0.2)), light: rgb(mixRGB(bark, WHITE, dark ? 0.1 : 0.3)) },
-    leaf: { face: rgb(crown), edge: rgb(mixRGB(crown, dark ? night : BLACK, dark ? 0.45 : 0.22)), light: rgb(mixRGB(crown, dark ? hue.green[500] : WHITE, dark ? 0.25 : 0.22)) },
+    leaf: crownTone(crown),
     shade: rgb(dark ? night : mixRGB(hue.green[700], BLACK, 0.45)),
     rottenShade: rgb(mixRGB(hue.purple[700], BLACK, 0.35)),
     looks: {
@@ -84,5 +93,26 @@ export function readPalette(el: Element): Palette {
     white: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE),
     inkText: rgb(dark ? mixRGB(card, WHITE, 0.9) : mixRGB(night, ink, 0.4)),
     popEdge: rgb(dark ? mixRGB(card, night, 0.55) : WHITE),
+    hay: { face: rgb(dark ? mixRGB(card, straw, 0.4) : mixRGB(straw, WHITE, 0.45)), edge: rgb(dark ? mixRGB(card, straw, 0.26) : mixRGB(straw, WHITE, 0.2)), light: rgb(dark ? mixRGB(card, straw, 0.52) : mixRGB(straw, WHITE, 0.68)) },
+    blown: rgb(dark ? mixRGB(card, russet, 0.75) : mixRGB(mixRGB(russet, hue.orange[500], 0.55), WHITE, 0.25)),
+    places: [
+      {},
+      {
+        sky: rgb(dark ? mixRGB(mixRGB(card, night, 0.45), hue.orange[700], 0.12) : mixRGB(mixRGB(hue.gold[500], hue.orange[500], 0.4), WHITE, 0.82)),
+        hill: rgb(dark ? mixRGB(card, mixRGB(hue.green[700], straw, 0.6), 0.28) : mixRGB(mixRGB(straw, hue.green[500], 0.25), WHITE, 0.5)),
+        ...meadow(dark ? mixRGB(card, mixRGB(hue.green[700], straw, 0.3), 0.5) : mixRGB(mixRGB(hue.green[500], straw, 0.45), WHITE, 0.25)),
+        leaf: { ...crownTone(gilt), light: rgb(mixRGB(gilt, straw, dark ? 0.35 : 0.7)) },
+        // (white strokes of wind would be lost on this sky)
+        ...(!dark && { wind: rgb(mixRGB(wood, WHITE, 0.3)) }),
+      },
+      {
+        sky: rgb(dark ? mixRGB(card, slate, 0.3) : mixRGB(slate, WHITE, 0.7)),
+        cloud: rgb(dark ? mixRGB(card, slate, 0.62) : mixRGB(slate, WHITE, 0.83)),
+        hill: rgb(dark ? mixRGB(card, russet, 0.22) : mixRGB(mixRGB(russet, slate, 0.4), WHITE, 0.58)),
+        ...meadow(dark ? mixRGB(card, mixRGB(hue.green[700], russet, 0.45), 0.5) : mixRGB(mixRGB(hue.green[500], hue.gold[600], 0.5), WHITE, 0.25)),
+        leaf: { ...crownTone(dark ? mixRGB(card, russet, 0.7) : mixRGB(mixRGB(hue.orange[700], hue.red[700], 0.35), WHITE, 0.22)), light: rgb(dark ? mixRGB(russet, mixRGB(hue.orange[500], hue.red[700], 0.45), 0.4) : mixRGB(hue.orange[700], mixRGB(hue.orange[500], WHITE, 0.4), 0.6)) },
+        flowers: [hue.orange[500], hue.gold[600], hue.orange[700]].map((c) => rgb(mixRGB(c, dark ? card : WHITE, 0.3))),
+      },
+    ],
   };
 }
