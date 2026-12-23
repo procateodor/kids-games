@@ -1,6 +1,6 @@
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutBack, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
-import { CollectEffects, CollectibleSprites, collectiblePalette, drawGlints, drawRays } from '../../kit/collectibles';
+import { CollectibleSprites, collectiblePalette, drawGlints, drawRays } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
@@ -13,6 +13,8 @@ import type { BasketTone, Palette } from './palette';
 /** A fruit's half-height in the picture's own unit, and the trees' spacing across the field. */
 const FRUIT_R = 0.42;
 const TREE = { first: 1.7, every: 3.3 } as const;
+/** How long a caught fruit takes to sink into the basket. */
+const SINK_MS = 190;
 /** Martinel's paws on the basket's rim: his own brown (kit/cast.ts; the cast's colours do not follow the theme). */
 const PAW = '#aa572a';
 
@@ -40,7 +42,10 @@ export class CatchRenderer implements StageRenderer<Palette> {
   private readonly surface: Surface;
   private font = 'system-ui, sans-serif';
   private readonly sprites: CollectibleSprites;
-  private readonly pops: CollectEffects;
+  /** The fruit just caught, sinking into the basket and going along with it: `x` from the basket's middle. */
+  private readonly sinking = Array.from({ length: 6 }, () => ({ on: false, x: 0, kind: 'apple' as Item['kind'], golden: false, at: 0 }));
+  /** Where the basket was drawn last. */
+  private bx = 0;
   private readonly sparks = new Particles(140);
   private readonly points = new ScorePops(6);
   private readonly shake = new Shake();
@@ -63,7 +68,6 @@ export class CatchRenderer implements StageRenderer<Palette> {
     const pal = this.pal = theme;
     this.surface = new Surface(canvas);
     this.sprites = new CollectibleSprites(collectiblePalette(pal, this.font));
-    this.pops = new CollectEffects(this.sprites);
   }
 
   /** The basket the child plays with (looks.ts). */
@@ -107,7 +111,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
   reset(): void {
     this.sparks.clear();
     this.points.clear();
-    this.pops.clear();
+    for (const g of this.sinking) g.on = false;
     this.shake.clear();
     this.catchAt = this.cheerAt = this.gaspAt = this.shieldAt = -1e9;
     this.shownW = 0;
@@ -116,7 +120,6 @@ export class CatchRenderer implements StageRenderer<Palette> {
   /** What a step reported, as sparks, numbers, a squash and a shake. */
   onEvents(events: readonly GameEvent[], now: number): void {
     const { u, pal } = this;
-    const still = this.reducedMotion;
     for (const e of events) {
       if (e.type === 'spawn') {
         // a leaf or two shaken loose where the fruit shows
@@ -124,7 +127,10 @@ export class CatchRenderer implements StageRenderer<Palette> {
       } else if (e.type === 'catch') {
         const x = this.sx(e.x);
         this.catchAt = now;
-        this.pops.spawn(x, this.ground - this.bh * 0.42, FRUIT_R * u * 0.7, e.kind, e.golden ? 'golden' : 'plain', now, still);
+        let g = this.sinking[0]!;
+        for (const o of this.sinking) { if (!o.on) { g = o; break; } if (o.at < g.at) g = o; }
+        const reach = Math.max(0, this.shownW * 0.5 - FRUIT_R * u);
+        g.on = true; g.x = clamp(x - this.bx, -reach, reach); g.kind = e.kind; g.golden = e.golden; g.at = now;
         this.sparks.burst(x, this.rim, e.golden ? pal.golden : pal.fruit[e.kind], e.golden ? 12 : 6, u * 5, u * 0.1, { angle: -Math.PI / 2, fan: 1.1, gravity: u * 14, life: 520 });
         const hot = e.golden || e.combo >= 6;
         this.points.add(x, this.rim - u * 1.1, e.points, hot ? pal.golden : pal.inkText, now, hot, u * 1.6);
@@ -190,10 +196,19 @@ export class CatchRenderer implements StageRenderer<Palette> {
     this.shownW = this.reducedMotion || this.shownW <= 0 ? full : this.shownW + (full - this.shownW) * Math.min(1, dt * 12);
     this.friend(ctx, s, bx, now);
     this.items(ctx, s, alpha, now);
+    this.bx = bx;
+    // a fruit just caught goes in behind the basket's front
+    for (const g of this.sinking) {
+      if (!g.on) continue;
+      const t = (now - g.at) / SINK_MS;
+      if (t >= 1) { g.on = false; continue; }
+      const k = this.reducedMotion ? 0.4 : clamp01(t);
+      const r = FRUIT_R * u * (g.golden ? 1.08 : 1) * (1 - 0.14 * k);
+      this.sprites.draw(ctx, g.kind, g.golden ? 'golden' : 'plain', bx + g.x, this.rim - r * 0.5 + k * k * r * 1.4, r);
+    }
     this.basket(ctx, s, bx, now);
     ctx.restore();
 
-    this.pops.draw(ctx, now);
     this.sparks.draw(ctx, dt);
     this.points.draw(ctx, now, clamp(u * 0.5, 13, 26), this.font, pal.popEdge, this.reducedMotion, this.x0, this.x0 + this.fw);
   }
@@ -260,7 +275,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
       }
       ctx.fill();
     }
-    if (place > 1) this.underTrees(ctx, first, last);
+    this.underTrees(ctx, first, last);
     // the crowns: one leafy band along the top, fuller over each trunk, on its darker lip
     const lip = Math.max(2, u * 0.13);
     const each = (TREE.every * ux) / 4;
@@ -280,17 +295,34 @@ export class CatchRenderer implements StageRenderer<Palette> {
       }
       ctx.fill();
     }
-    // light on the leaves
+    // light on the leaves: each round of them has its lit side, and a few single leaves show
     ctx.fillStyle = pal.leaf.light;
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.3;
+    ctx.beginPath();
+    for (let k = first; k <= last; k++) {
+      const x = this.sx(TREE.first + TREE.every * k);
+      for (let j = 0; j < 4; j++) {
+        const cx = x + (j - 1.5) * each - each * 0.08;
+        const ry = uy * ((j === 1 || j === 2 ? 1.6 : 1.1) + noise(k * 4 + j) * 0.3) * 0.62;
+        ctx.moveTo(cx + each * 0.46, band - uy * 0.12);
+        ctx.ellipse(cx, band - uy * 0.12, each * 0.46, ry, 0, 0, TAU);
+      }
+    }
+    ctx.fill();
+    ctx.globalAlpha = 0.6;
     ctx.beginPath();
     for (let k = first; k <= last; k++) {
       const x = this.sx(TREE.first + TREE.every * k);
       for (let j = 0; j < 3; j++) {
         const cx = x + (noise(k * 7 + j) - 0.5) * each * 3.2;
         const cy = band + uy * (0.1 + noise(k * 5 + j + 3) * 0.9);
-        ctx.moveTo(cx + each * 0.3, cy);
-        ctx.ellipse(cx, cy, each * 0.3, uy * 0.16, -0.3, 0, TAU);
+        const l = u * 0.2;
+        for (const way of [-1, 1]) {
+          // a pair of pointed leaves from one stalk
+          ctx.moveTo(cx, cy);
+          ctx.quadraticCurveTo(cx + way * l * 0.4, cy - l * 0.9, cx + way * l * 1.5, cy - l * 0.35);
+          ctx.quadraticCurveTo(cx + way * l * 0.9, cy + l * 0.5, cx, cy);
+        }
       }
     }
     ctx.fill();
@@ -319,7 +351,15 @@ export class CatchRenderer implements StageRenderer<Palette> {
         const fx = x + noise(i + 200) * gap * 1.6;
         const fy = ground + u * 0.7 + noise(i + 300) * (depth - u * 1.1);
         ctx.fillStyle = pal.flowers[((i % 3) + 3) % 3]!;
-        ctx.beginPath(); ctx.arc(fx, fy, u * 0.09, 0, TAU); ctx.fill();
+        ctx.beginPath();
+        for (let p = 0; p < 5; p++) {
+          const px = fx + Math.cos(p * 1.257) * u * 0.1;
+          const py = fy + Math.sin(p * 1.257) * u * 0.1;
+          ctx.moveTo(px + u * 0.075, py); ctx.arc(px, py, u * 0.075, 0, TAU);
+        }
+        ctx.fill();
+        ctx.fillStyle = pal.golden;
+        ctx.beginPath(); ctx.arc(fx, fy, u * 0.055, 0, TAU); ctx.fill();
       }
     }
 
@@ -370,12 +410,41 @@ export class CatchRenderer implements StageRenderer<Palette> {
     }
   }
 
-  /** What stands by the trunks: hives and a ladder in the late summer, heaps of leaves in the autumn. */
+  /** What stands by the trunks: a nesting box and bushes in flower in the spring, hives and a ladder in the late summer, heaps of leaves in the autumn. */
   private underTrees(ctx: CanvasRenderingContext2D, first: number, last: number): void {
     const { pal, u, ux, uy, ground } = this;
     for (let k = first; k <= last; k++) {
       const x = this.sx(TREE.first + TREE.every * k);
-      if (this.place === 3) {
+      if (this.place === 1 && k % 2) {
+        // a nesting box on the trunk: its roof, its door and the perch
+        const w = u * 0.86;
+        const y = ground - Math.min(ground - uy * 5.2, u * 4.6);
+        ctx.fillStyle = pal.hay.face;
+        ctx.beginPath(); ctx.roundRect(x - w * 0.42, y, w * 0.84, w, w * 0.08); ctx.fill();
+        ctx.fillStyle = pal.trunk.edge;
+        ctx.beginPath();
+        ctx.moveTo(x - w * 0.62, y + w * 0.1); ctx.lineTo(x, y - w * 0.42); ctx.lineTo(x + w * 0.62, y + w * 0.1); ctx.closePath();
+        ctx.moveTo(x + w * 0.19, y + w * 0.44); ctx.arc(x, y + w * 0.44, w * 0.19, 0, TAU);
+        ctx.roundRect(x - w * 0.05, y + w * 0.74, w * 0.1, w * 0.12, w * 0.04);
+        ctx.fill();
+      } else if (this.place === 1) {
+        // a bush with a few blossoms
+        const bx = x + Math.min(ux * 1.1, u * 1.75);
+        ctx.fillStyle = pal.bush;
+        ctx.beginPath();
+        ctx.ellipse(bx - u * 0.55, ground, u * 0.62, u * 0.72, 0, Math.PI, 0);
+        ctx.ellipse(bx + u * 0.6, ground, u * 0.6, u * 0.62, 0, Math.PI, 0);
+        ctx.ellipse(bx, ground, u * 0.72, u * 1.12, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = pal.flowers[0]!;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const px = bx + (-0.72 + i * 0.36) * u;
+          const py = ground - u * (0.42 + noise(k * 3 + i + 9) * 0.36 + (i === 2 ? 0.25 : 0));
+          ctx.moveTo(px + u * 0.075, py); ctx.arc(px, py, u * 0.075, 0, TAU);
+        }
+        ctx.fill();
+      } else if (this.place === 3) {
         ctx.fillStyle = pal.blown;
         ctx.beginPath();
         ctx.ellipse(x + u * 0.7, ground, u * (0.9 + noise(k + 5) * 0.4), u * 0.55, 0, Math.PI, 0);

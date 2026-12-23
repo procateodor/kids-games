@@ -40,6 +40,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   popEdge: string;
   /** What stands far among the trees: the late summer's hay, hives and ladder; and the autumn's leaves, blown and in heaps. */
   hay: Tone;
+  /** The spring's bushes, pale among the trees. */
+  bush: string;
   blown: string;
 }
 
@@ -93,6 +95,7 @@ export function readPalette(el: Element): Palette {
     white: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE),
     inkText: rgb(dark ? mixRGB(card, WHITE, 0.9) : mixRGB(night, ink, 0.4)),
     popEdge: rgb(dark ? mixRGB(card, night, 0.55) : WHITE),
+    bush: rgb(dark ? mixRGB(card, hue.green[700], 0.42) : mixRGB(hue.green[500], WHITE, 0.42)),
     hay: { face: rgb(dark ? mixRGB(card, straw, 0.4) : mixRGB(straw, WHITE, 0.45)), edge: rgb(dark ? mixRGB(card, straw, 0.26) : mixRGB(straw, WHITE, 0.2)), light: rgb(dark ? mixRGB(card, straw, 0.52) : mixRGB(straw, WHITE, 0.68)) },
     blown: rgb(dark ? mixRGB(card, russet, 0.75) : mixRGB(mixRGB(russet, hue.orange[500], 0.55), WHITE, 0.25)),
     places: [
