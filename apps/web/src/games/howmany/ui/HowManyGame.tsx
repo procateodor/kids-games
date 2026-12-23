@@ -15,8 +15,7 @@ import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
-import { readPalette } from '../render/palette';
-import { HowManyRenderer } from '../render/renderer';
+import { GroundRenderer, readGroundPalette } from '../../kit/ground';
 import { STRINGS, type HowManyStrings } from '../strings';
 import { Board, type BoardActions } from './Board';
 import { HowManySound } from './sound';
@@ -92,7 +91,7 @@ function moveFocus(root: HTMLElement | null, dx: number, dy: number): void {
 
 /**
  * How Many? („Câte sunt?”, D-202): the kit's session (kit/session.ts) run on this game's engine, words and sounds.
- * The table is the page's own elements (ui/Board.tsx) over a meadow painted once on the canvas (render/renderer.ts).
+ * The table is the page's own elements (ui/Board.tsx) over a meadow painted once on the canvas (kit/ground.ts).
  * A game of levels only, and a gentle one (D-193): there is no clock and no level can be lost. Everything is a tap;
  * at the basket a thing may be dragged as well. The arrows, Tab or a gamepad's cross walk a visible focus over the
  * same keys, Enter, Space or A press, and a digit picks the card that shows it.
@@ -121,7 +120,7 @@ export function HowManyGame(props: HowManyGameProps) {
 
   const still = useStill();
   const look = looks.look as LookId;
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new HowManyRenderer(cv, pal), readPalette, (r) => r.setLook(look));
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GroundRenderer(cv, pal), readGroundPalette, (r) => r.setLook(look));
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
 
   const game = useGameSession<GameState, GameEvent, HowManyHud>({

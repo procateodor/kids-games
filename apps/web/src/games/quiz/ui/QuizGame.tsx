@@ -3,11 +3,12 @@ import { Heart, Hourglass, LifeBuoy } from 'lucide-react';
 import { Confetti, TargetIcon, cn } from '@poiana/ui';
 import { gamificationActions } from '@/platform/gamification';
 import { GameStage } from '../../kit/GameStage';
+import { GroundRenderer, readGroundPalette, type GroundId } from '../../kit/ground';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave } from '../../kit/save';
-import { onButton, useGameSession, type Session } from '../../kit/session';
+import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { PadButton } from '../../kit/gamepad';
 import type { GameProps, Locale } from '../../kit/types';
 import { castOf } from '../cast';
@@ -28,6 +29,10 @@ export type QuizGameProps = GameProps;
 
 /** The keys that pick an answer, move among the keys on the table and press, as the start panel shows them. */
 const KEY_CAPS = [['1', '2', '3', '4'], ['←', '↑', '↓', '→'], ['Enter']] as const;
+
+/** Each chapter's ground, by what it asks about (D-206). Not the night one: here some words stand on the ground itself. */
+const GROUNDS: readonly GroundId[] = ['meadow', 'autumn', 'pond', 'meadow', 'autumn', 'meadow', 'autumn', 'pond', 'autumn', 'pond', 'meadow', 'autumn'];
+const groundOf = (unit: number): GroundId => GROUNDS[(unit - 1) % GROUNDS.length]!;
 
 /** The bar's readings, and the count of things that happened in the round: the table is drawn again when it grows. */
 type QuizHud = StandardHudState & { rev: number };
@@ -168,6 +173,11 @@ function Round(props: QuizGameProps & { bank: Bank }) {
    */
   const [byKeys, setByKeys] = useState(false);
 
+  const still = useStill();
+  const ground = groundOf(level.unit);
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GroundRenderer(cv, pal), readGroundPalette, (r) => r.setLook(ground));
+  useEffect(() => { renderer.current?.setLook(ground); }, [renderer, ground]);
+
   const game = useGameSession<GameState, GameEvent, QuizHud>({
     props, t, sound,
     create: (seed) => {
@@ -222,8 +232,8 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       // the table follows at once, not at the bar's next reading
       session.current?.refresh();
     },
-    // the table is the page's own elements: nothing is painted
-    draw: () => {},
+    // the table is the page's own elements; the ground under it is painted once (kit/ground.ts)
+    draw: () => renderer.current?.draw(),
     onKeyDown: (e, s, ph) => {
       if (ph !== 'playing') return false;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -295,7 +305,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
 
   const helps = t.helps(level.lifelines);
   return (
-    <GameStage gameId="istetii" className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
+    <GameStage gameId="istetii" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: cast.host }}

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Bleed } from '../../kit/run';
-import { LOOKS, type LookId } from '../looks';
-import { readPalette } from './palette';
-import { HowManyRenderer } from './renderer';
+import { LOOKS } from '../howmany/looks';
+import { GroundRenderer, readGroundPalette } from './ground';
+import type { Bleed } from './run';
 
 /** A canvas whose 2D context does nothing but note its calls, and any number handed to it that is not one. */
 function fakeCanvas() {
@@ -25,22 +24,22 @@ function fakeCanvas() {
   return { canvas, calls, bad, fills };
 }
 const BLEED: Bleed = { top: 92, right: 0, bottom: 0, left: 0 };
-const make = () => { const f = fakeCanvas(); return { r: new HowManyRenderer(f.canvas, readPalette(document.body)), ...f }; };
+const make = () => { const f = fakeCanvas(); return { r: new GroundRenderer(f.canvas, readGroundPalette(document.body)), ...f }; };
 
 /** The boxes the game is played in: a phone upright and sideways, small phones, a tablet, a desktop. */
 const BOXES = [[390, 700], [844, 300], [320, 470], [568, 230], [667, 290], [768, 900], [1280, 700]] as const;
 
-describe('How Many?’s backdrop', () => {
+describe('the ground under a table', () => {
   it('needs a 2D canvas, and says so where there is none', () => {
     const canvas = { getContext: () => null } as unknown as HTMLCanvasElement;
-    expect(() => new HowManyRenderer(canvas, readPalette(document.body))).toThrow(/2D canvas/);
+    expect(() => new GroundRenderer(canvas, readGroundPalette(document.body))).toThrow(/2D canvas/);
   });
 
   it('is painted with whole numbers only, at every size, in every meadow', () => {
     for (const [w, h] of BOXES) {
       for (const look of LOOKS) {
         const { r, calls, bad, canvas } = make();
-        r.setLook(look.id as LookId);
+        r.setLook(look.id);
         r.resize(w, h, 2, BLEED);
         r.draw();
         expect(bad, `${look.id} ${w}×${h}`).toEqual([]);
@@ -68,7 +67,7 @@ describe('How Many?’s backdrop', () => {
     r.resize(844, 300, 2, BLEED);
     r.draw(); r.draw();
     expect(r.paints).toBe(3);
-    r.setPalette(readPalette(document.body));
+    r.setPalette(readGroundPalette(document.body));
     r.draw(); r.draw();
     expect(r.paints).toBe(4);
     // reduced motion changes nothing: the backdrop never moves
@@ -78,14 +77,14 @@ describe('How Many?’s backdrop', () => {
   });
 
   it('gives each of the four meadows a ground of its own', () => {
-    const pal = readPalette(document.body);
+    const pal = readGroundPalette(document.body);
     expect(LOOKS.map((l) => l.id)).toEqual(['meadow', 'pond', 'autumn', 'night']);
     for (const look of LOOKS) {
-      const g = pal.looks[look.id as LookId];
+      const g = pal.looks[look.id];
       expect(g.ground && g.patch && g.tuft && g.heart, look.id).toBeTruthy();
       expect(g.bits, look.id).toHaveLength(3);
       const { r, fills } = make();
-      r.setLook(look.id as LookId);
+      r.setLook(look.id);
       r.resize(390, 700, 1);
       r.draw();
       expect(fills[0], look.id).toBe(g.ground);

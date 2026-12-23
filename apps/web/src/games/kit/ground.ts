@@ -1,6 +1,49 @@
-import { NO_BLEED, type Bleed } from '../../kit/run';
-import type { LookId } from '../looks';
-import type { Ground, Palette } from './palette';
+import { WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from './palette';
+import { NO_BLEED, type Bleed } from './run';
+
+/** The four grounds a table of page elements can stand on: flowers, a lily pond, autumn leaves, a night with fireflies. */
+export type GroundId = 'meadow' | 'pond' | 'autumn' | 'night';
+
+/** One backdrop's colours: the ground, the darker patches on it, and the three small things strewn over it. */
+export interface Ground { ground: string; patch: string; tuft: string; bits: readonly [string, string, string]; heart: string }
+
+/**
+ * The backdrop's colours: the theme's own (kit) and what the game mixes from them for each of the four grounds.
+ * The board itself is DOM and takes the theme's variables directly; this is only what lies behind it.
+ */
+export interface GroundPalette extends ThemePalette { looks: Record<GroundId, Ground> }
+
+/** Reads the palette from `el`'s computed custom properties, so the backdrop follows the brand theme and the night theme. */
+export function readGroundPalette(el: Element): GroundPalette {
+  const t = readThemePalette(el);
+  const { card, hue, brand, dark } = t;
+  // by night everything sinks into the card's own dark; by day it is light and soft, so the white cards stand clear of it
+  const soft = (c: RGB, light: number, deep: number): string => rgb(dark ? mixRGB(card, c, deep) : mixRGB(c, WHITE, light));
+  const sky: RGB = hue.blue[300];
+  const dusk: RGB = mixRGB(hue.night[900], hue.purple[700], 0.35);
+  return {
+    ...t,
+    looks: {
+      meadow: {
+        ground: soft(brand[100], 0.45, 0.16), patch: soft(mixRGB(brand[100], brand[300], 0.3), 0.3, 0.26), tuft: soft(brand[300], 0.25, 0.5),
+        bits: [soft(hue.pink[500], 0.25, 0.55), soft(hue.gold[500], 0, 0.5), soft(WHITE, 0, 0.55)], heart: soft(hue.orange[500], 0, 0.6),
+      },
+      pond: {
+        ground: soft(sky, 0.62, 0.2), patch: soft(sky, 0.42, 0.32), tuft: soft(hue.green[500], 0.35, 0.5),
+        bits: [soft(hue.green[500], 0.2, 0.55), soft(hue.green[700], 0.3, 0.5), soft(WHITE, 0, 0.5)], heart: soft(hue.pink[500], 0.1, 0.6),
+      },
+      autumn: {
+        ground: soft(dark ? hue.orange[700] : hue.gold[500], 0.72, 0.2), patch: soft(hue.orange[500], 0.68, 0.24), tuft: soft(hue.orange[700], 0.5, 0.42),
+        bits: [soft(hue.orange[500], 0.2, 0.55), soft(hue.red[500], 0.3, 0.5), soft(hue.gold[500], 0.1, 0.55)], heart: soft(hue.orange[700], 0.2, 0.6),
+      },
+      night: {
+        ground: rgb(dark ? mixRGB(card, dusk, 0.55) : mixRGB(dusk, hue.blue[700], 0.3)), patch: rgb(dark ? mixRGB(card, dusk, 0.8) : mixRGB(dusk, hue.blue[700], 0.12)),
+        tuft: rgb(mixRGB(dusk, hue.green[700], dark ? 0.35 : 0.5)),
+        bits: [rgb(mixRGB(hue.gold[500], WHITE, 0.2)), rgb(mixRGB(WHITE, sky, 0.3)), rgb(mixRGB(hue.gold[500], WHITE, 0.55))], heart: rgb(hue.gold[500]),
+      },
+    },
+  };
+}
 
 const TAU = Math.PI * 2;
 /** The backdrop is laid out on a lattice of this many CSS pixels: each cell holds a patch, a tuft, a small thing or nothing. */
@@ -14,39 +57,38 @@ function noise(n: number): number {
 }
 
 /**
- * What lies behind the board (Canvas 2D; D-202), flat as the cast and the icons are: one of four meadows a child
- * opens with stars (flowers, a lily pond, autumn leaves, a night with fireflies). The board itself is DOM
- * (ui/Board.tsx), with real keys; nothing here moves, so the picture is painted once for a size, a theme and a look,
+ * What lies behind the board (Canvas 2D; D-202), flat as the cast and the icons are. Câte sunt? opens its four with
+ * stars; Isteții has one for each chapter (D-206). The board itself is DOM, with real keys; nothing here moves, so the picture is painted once for a size, a theme and a look,
  * not once a frame, and nothing is left running behind a panel. Full screen (D-177) it runs on past the board's box
  * to the screen's edges; its lattice starts at the screen's corner, so a box that changes size uncovers more of the
  * same meadow and never rearranges it.
  */
-export class HowManyRenderer {
+export class GroundRenderer {
   /** Under reduced motion nothing changes: the backdrop never moves anyway. */
   reducedMotion = false;
   /** How many times the backdrop was painted (the tests hold it to once per change). */
   paints = 0;
   private readonly ctx: CanvasRenderingContext2D;
-  private pal: Palette;
-  private look: LookId = 'meadow';
+  private pal: GroundPalette;
+  private look: GroundId = 'meadow';
   private cssW = 0;
   private cssH = 0;
   private dpr = 1;
   private dirty = true;
 
-  constructor(private readonly canvas: HTMLCanvasElement, palette: Palette) {
+  constructor(private readonly canvas: HTMLCanvasElement, palette: GroundPalette) {
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('How Many: no 2D canvas');
+    if (!ctx) throw new Error('the ground: no 2D canvas');
     this.ctx = ctx;
     this.pal = palette;
   }
 
-  setPalette(palette: Palette): void {
+  setPalette(palette: GroundPalette): void {
     this.pal = palette;
     this.dirty = true;
   }
 
-  setLook(look: LookId): void {
+  setLook(look: GroundId): void {
     if (look === this.look) return;
     this.look = look;
     this.dirty = true;

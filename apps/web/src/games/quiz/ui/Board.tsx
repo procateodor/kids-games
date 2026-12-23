@@ -130,7 +130,7 @@ function Answer({ i, q, s, t, look, friend, who, onPick }: AnswerProps) {
         'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring', RING,
         right ? 'border-2 border-b-4 border-green-600 bg-success-soft text-success-text'
           : yours ? 'border-2 border-b-4 border-orange-500 bg-warning-soft text-warning-text'
-            : cn(style.answer, (shown || out) && 'opacity-50', out && 'line-through', hinted && 'outline-3 outline-offset-2 outline-purple-500 outline-dashed'))}>
+            : cn(style.answer, (shown || out) && '[&>*]:opacity-50', out && 'line-through', hinted && 'outline-3 outline-offset-2 outline-purple-500 outline-dashed'))}>
       <span aria-hidden className={cn('grid size-9 shrink-0 place-items-center rounded-xl text-base font-extrabold short:size-7 short:rounded-lg short:text-sm',
         right ? 'bg-green-500 text-white' : yours ? 'bg-orange-500 text-white' : style.badge)}>
         {right ? <Check strokeWidth={3.5} className="size-5" /> : yours ? <X strokeWidth={3.5} className="size-5" /> : letter}
@@ -198,7 +198,7 @@ export interface BoardProps {
 const RING = 'group-data-[keys]/table:focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]';
 const FRAME = 'mx-auto grid min-h-full w-full max-w-3xl content-start gap-3 p-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:content-center sm:gap-4 sm:p-5 sm:pb-5';
 /** On a small phone the table scrolls: its lower edge fades, so what goes on below is seen to go on. */
-const FADE = <div aria-hidden className="pointer-events-none sticky bottom-0 -mt-6 h-6 bg-linear-to-t from-background to-transparent sm:hidden short:hidden" />;
+const FADE = '[mask-image:linear-gradient(to_bottom,#000_calc(100%_-_1.5rem),transparent)] sm:[mask-image:none] short:[mask-image:none]';
 
 export function Board({ s, t, look, host, friend, still, idle, byKeys, onPointer, questionRef, onwardRef, onPick, onUse, onNext }: BoardProps) {
   const style = CARD[look];
@@ -209,7 +209,7 @@ export function Board({ s, t, look, host, friend, still, idle, byKeys, onPointer
   if (s.phase === 'review') {
     const facts = missed(s);
     return (
-      <div data-board="review" inert={idle} data-keys={byKeys ? '' : undefined} onPointerDownCapture={onPointer} className="group/table absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain">
+      <div data-board="review" inert={idle} data-keys={byKeys ? '' : undefined} onPointerDownCapture={onPointer} className={cn('group/table absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain', FADE)}>
         <div className={cn(FRAME, 'short:max-w-4xl short:p-2')}>
           <div className="flex items-center gap-3">
             <Character who={host} pose="talk" size={56} motion={!still} shadow={false} className="shrink-0" />
@@ -232,7 +232,6 @@ export function Board({ s, t, look, host, friend, still, idle, byKeys, onPointer
           </ul>
           <Button ref={onwardRef} data-nav data-onward size="lg" block onClick={onNext} className={cn('sm:mx-auto sm:w-auto sm:min-w-64', RING)}>{t.toResult}</Button>
         </div>
-        {FADE}
       </div>
     );
   }
@@ -253,7 +252,7 @@ export function Board({ s, t, look, host, friend, still, idle, byKeys, onPointer
   );
   const pose: Pose = shown ? (right ? 'cheer' : 'talk') : wondering ? 'point' : 'think';
   return (
-    <div data-board={s.phase} inert={idle} data-keys={byKeys ? '' : undefined} onPointerDownCapture={onPointer} className="group/table absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain">
+    <div data-board={s.phase} inert={idle} data-keys={byKeys ? '' : undefined} onPointerDownCapture={onPointer} className={cn('group/table absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain', FADE)}>
       <div className={cn(FRAME, 'short:max-w-none short:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] short:content-center short:items-start short:gap-x-3 short:gap-y-2 short:p-2 short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pl-[max(0.5rem,env(safe-area-inset-left))]')}>
         {/* the row of dots and the question */}
         <div className="grid min-w-0 content-start gap-3 short:gap-2">
@@ -318,7 +317,6 @@ export function Board({ s, t, look, host, friend, still, idle, byKeys, onPointer
           </div>
         )}
       </div>
-      {FADE}
     </div>
   );
 }
