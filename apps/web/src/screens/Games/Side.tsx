@@ -191,7 +191,9 @@ function HeartsPanel({ data, now, locale, s }: Part) {
       <div className="grid gap-4 p-5">
         <div aria-hidden className="flex justify-between rounded-2xl bg-muted p-3">
           {Array.from({ length: hearts.max }, (_, i) => (
-            <HeartIcon key={i} className={cn('size-9', i >= hearts.hearts && 'opacity-30 grayscale')} />
+            // a refill is seen: the hearts that come back spring up one after another (they turned red all at once)
+            <HeartIcon key={i} style={{ transitionDelay: `${Math.max(0, i - 1) * 50}ms` }}
+              className={cn('size-9 transition-[scale,opacity] duration-300 ease-(--ease-spring)', i >= hearts.hearts && 'scale-85 opacity-30 grayscale')} />
           ))}
         </div>
         <p className="text-small text-muted-foreground">{s.pop.heartsAbout}</p>
@@ -278,7 +280,7 @@ export function SidePanel({ data, now, locale, page, brief = false }: SideProps 
 function Card({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className="slab-border grid gap-4 rounded-2xl bg-card p-5">
-      <header className="flex items-center justify-between gap-3">
+      <header className="flex items-center justify-between gap-3 max-[19rem]:flex-wrap">
         <h2 className="text-h3 font-black text-heading">{title}</h2>
         {aside}
       </header>
@@ -290,7 +292,7 @@ function Card({ title, aside, children }: { title: ReactNode; aside?: ReactNode;
 /** A card's way to its page („Vezi toate”): small blue words, never underlined (it darkens under a pointer). */
 function SeeLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="-m-2 shrink-0 rounded-md p-2 text-small font-extrabold uppercase tracking-[0.06em] text-link no-underline transition-opacity hover:opacity-75">
+    <Link to={to} className="-mx-2 -my-3 shrink-0 rounded-md px-2 py-3 text-small font-extrabold uppercase tracking-[0.06em] text-link no-underline transition-opacity hover:opacity-75">
       {children}
     </Link>
   );
@@ -353,13 +355,13 @@ function weekDays(week: StreakDay[], s: GamesStrings): WeekDay[] {
 /** One line of the shop: what you have, and a small key with the price that buys more (named in full for screen readers). */
 function ShopLine({ icon, text, detail, buy, cost, disabled, onBuy }: { icon: ReactNode; text: string; /** A second line under it (how many). */ detail?: string; buy: string; cost: number; disabled: boolean; onBuy(): void }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border-2 border-border p-3">
+    <div className="flex items-center gap-3 rounded-xl border-2 border-border p-3 max-[19rem]:flex-wrap">
       <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted [&_svg]:size-6">{icon}</span>
       <p className="grid min-w-0 flex-1 leading-snug">
         <span className="text-small font-extrabold text-heading">{text}</span>
         {detail && <span className="text-small font-bold text-muted-foreground">{detail}</span>}
       </p>
-      <Button size="sm" variant="secondary" disabled={disabled} aria-label={buy} title={buy} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={onBuy}>
+      <Button size="sm" variant="secondary" className="max-[19rem]:w-full" disabled={disabled} aria-label={buy} title={buy} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={onBuy}>
         {cost}
       </Button>
     </div>
@@ -397,7 +399,8 @@ export function LeagueBoard({ data, now, locale, titleId }: SideProps & { titleI
   const from = Math.max(0, Math.min(at - 3, LEAGUE_TIERS.length - 7));
   return (
     <div className="grid gap-4">
-      <header className="sticky top-0 z-10 grid justify-items-center gap-1 border-b-2 border-border bg-background pb-4 pt-2 text-center">
+      {/* pinned, but not on a phone held sideways, where it took 190 of 320 px and left two places of the table in view */}
+      <header className="sticky top-0 z-10 grid justify-items-center gap-1 border-b-2 max-[19rem]:static max-lg:short:static border-border bg-background pb-4 pt-2 text-center">
         <LeagueLadder aria-hidden className="mb-2" tiers={LEAGUE_TIERS.slice(from, from + 7)} current={league.tierId} />
         <h1 id={titleId} tabIndex={-1} className="text-h1 font-black text-heading outline-none">{title}</h1>
         <p className="text-body text-muted-foreground">{promote ? s.leaguePage.moveUp(promote) : s.leaguePage.lead}</p>
@@ -515,6 +518,7 @@ export function AchievementGrid({ data, locale, s, className }: Omit<Part, 'now'
           description={a.next === null ? s.achievements.tier(a.tier, a.tiers) : g.achievement[a.id].goal(a.next)}
           tier={BADGE[Math.min(BADGE.length - 1, Math.max(0, a.tier - 1))]}
           locked={a.tier === 0}
+          labels={s.achievements.labels}
           level={a.tier || undefined}
           progress={a.next === null ? undefined : { value: a.value, max: a.next }}
         />
