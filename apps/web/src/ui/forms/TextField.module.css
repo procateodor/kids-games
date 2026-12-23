@@ -2,7 +2,7 @@
 .label { font: var(--type-body); color: var(--text-primary); }
 /* A field (D-113): white with a plain 2 px light border, no 3D bottom (a field is typed into, not pressed). Focus turns the
    border violet: no ring. While it has text, a clear (×) button sits at its end. */
-.input { min-height: 56px; padding: 0 var(--space-4); border-radius: var(--r-md); font: var(--type-body); color: var(--text-primary);
+.input { width: 100%; min-height: 56px; padding: 0 var(--space-4); border-radius: var(--r-md); font: var(--type-body); color: var(--text-primary);
   background: var(--field-bg); border: var(--border-width) solid var(--quiet-border);
   transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out); }
 @media (hover: hover) { .input:not([data-focused]):hover { background: var(--quiet-face-hover); } }
