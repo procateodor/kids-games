@@ -155,6 +155,13 @@ test('the bar’s search opens the palette on every page, finds a game without i
   await expect(palette).toBeVisible();
   await page.keyboard.press('ControlOrMeta+k');
   await expect(palette).toBeHidden();
+  // never over a game being played: the shortcut does nothing there
+  await page.goto('/joaca/sarpele/nivel/u1-1');
+  await expect(page.locator('main, [data-testid], canvas').first()).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('dialog', { name: 'Caută și mergi' })).toHaveCount(0);
 });
 
 test('the tabs in the bar lead to the league and to the quests, each a page of its own', async ({ page }) => {

@@ -86,7 +86,8 @@ function Root() {
       <StorageNotice />
       <Outlet />
       <ToastHost />
-      <CommandHost />
+      {/* (Ctrl+K opened the search over a running game) */}
+      <CommandHost disabled={pathname.startsWith('/joaca/')} />
       {showFps && FpsMeter && <Suspense fallback={null}><FpsMeter /></Suspense>}
     </SettingsEffects>
   );
