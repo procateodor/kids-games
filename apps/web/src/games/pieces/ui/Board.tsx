@@ -7,6 +7,7 @@ import type { Alive, GameState, Piece, Slot } from '../engine/types';
 import type { PiecesStrings } from '../strings';
 import { Hand, PAINT, PieceArt, TurnMark } from './art';
 import { layout, mid, slotBox, toBoard, toPicture, type Box, type Layout } from './layout';
+import { Touches } from './touches';
 
 /**
  * The board of Bits and Pieces (D-203), in the page's own elements: every piece and every outline is a real
@@ -91,7 +92,7 @@ const ALIVE: Record<Alive, { frames: Keyframe[]; low?: boolean }> = {
   hop: { frames: [{ transform: 'translateY(0) scale(1, 1)' }, { transform: 'translateY(-22px) scale(0.97, 1.04)' }, { transform: 'translateY(0) scale(1.05, 0.94)' }, { transform: 'translateY(-14px) scale(0.98, 1.03)' }, { transform: 'translateY(0) scale(1, 1)' }], low: true },
   sway: { frames: [0, -5, 4, -3, 2, 0].map((a) => ({ transform: `rotate(${a}deg)` })), low: true },
   roll: { frames: [0, 22, 30, -8, 0].map((x) => ({ transform: `translateX(${x}px)` })) },
-  spin: { frames: [{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }] },
+  spin: { frames: [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }] },
   grow: { frames: [1, 1.08, 1, 1.05, 1].map((k) => ({ transform: `scale(${k})` })), low: true },
   swim: { frames: [{ transform: 'translateX(0) rotate(0deg)' }, { transform: 'translateX(-18px) rotate(-4deg)' }, { transform: 'translateX(-26px) rotate(3deg)' }, { transform: 'translateX(8px) rotate(-2deg)' }, { transform: 'translateX(0) rotate(0deg)' }] },
   wiggle: { frames: [0, -7, 7, -5, 5, -2, 0].map((x) => ({ transform: `translateX(${x}px) rotate(${x / 3}deg)` })), low: true },
@@ -364,6 +365,7 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
               </button>
             );
           })}
+          {alive && <Touches picture={picture} still={still} at={l.picture} />}
         </div>
 
         {/* the places to put a piece: one over each outline still empty (a window's lies over its wall's) */}
