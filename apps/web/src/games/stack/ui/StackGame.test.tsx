@@ -19,7 +19,7 @@ describe('StackGame', () => {
     expect(screen.getByText('Construiește 6 etaje.')).toBeInTheDocument();
     expect(screen.getByText('Ai 3 încercări: o scândură scăpată pe lângă turn costă una.')).toBeInTheDocument();
     expect(screen.getByText('Fă 90 de puncte')).toBeInTheDocument();
-    expect(screen.getByText('Nu scăpa nicio scândură')).toBeInTheDocument();
+    expect(screen.getByText('Nu pierde nicio încercare')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Turnul. 0 etaje din 6. Scândura vine din stânga. 3 încercări. Scor 0.' })).toBeInTheDocument();
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toHaveFocus();

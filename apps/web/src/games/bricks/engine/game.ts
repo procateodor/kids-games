@@ -166,7 +166,7 @@ function hitBrick(s: GameState, i: number, ball: Ball): void {
   ball.speed = Math.min(s.cfg.speed.max, ball.speed + s.cfg.speed.gain * 0.25);
 }
 
-/** What a ball met on a part of its way: a side of the field (1), its top (2), and a block (its place, -1 for none). */
+/** Whether the ball met a side of the field, or its top, on the last part of its way. */
 let metSide = false;
 let metTop = false;
 
