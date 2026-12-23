@@ -36,7 +36,7 @@ describe('HeroesGame', () => {
     expect(screen.getByRole('dialog', { name: 'Primii Mofturoși' })).toBeInTheDocument();
     expect(screen.getByText('Înveselește cei 2 Mofturoși.')).toBeInTheDocument();
     expect(screen.getByText('Prima victorie: o insignă pentru Țup. Trei stele: încă una.')).toBeInTheDocument();
-    expect(screen.getByText('Nimeni nu se odihnește la sfârșit')).toBeInTheDocument();
+    expect(screen.getByText('Nimeni nu se așază să se odihnească')).toBeInTheDocument();
     expect(screen.getByText(/^Termină în cel mult \d+ de secunde$/)).toBeInTheDocument();
     expect(screen.getByText(/Mofturel ×2/)).toBeInTheDocument();
     expect(document.querySelector('[data-power]')).toHaveTextContent(/^Puterea echipei: \d+ · recomandat \d+/);
@@ -78,7 +78,7 @@ describe('HeroesGame', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(/^Cheer up .+\.$/)).toBeInTheDocument();
     expect(screen.getByText('After a win, Bristle joins the team.')).toBeInTheDocument();
-    expect(screen.getByText('Nobody is resting at the end')).toBeInTheDocument();
+    expect(screen.getByText('Nobody has to sit down for a rest')).toBeInTheDocument();
     first.unmount();
     render(<HeroesGame mode="endless" difficulty="calm" bestScore={420} locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Endless · Calm' })).toBeInTheDocument();
@@ -142,7 +142,7 @@ describe('HeroesGame', () => {
     for (let i = 0; i < 160 && !ready(); i++) wait(250);
     const first = ready()!;
     expect(first).toBeDefined();
-    expect(first).toHaveAttribute('aria-label', expect.stringMatching(/: the spark is ready$/));
+    expect(first).toHaveAttribute('aria-label', expect.stringMatching(/: the spark is ready/));
     // (the board is described again at a pause)
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(board()).toMatch(/Sparks ready: /);
@@ -160,12 +160,33 @@ describe('HeroesGame', () => {
     const auto = screen.getByRole('button', { name: 'Auto off: you release the specials' });
     expect(auto).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(auto);
-    expect(screen.getByRole('button', { name: 'Auto on: the specials go by themselves' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Auto on: the specials go by themselves, but never at the good moments' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.keyDown(window, { key: 's' });
     expect(screen.getByRole('button', { name: 'Speed ×2' })).toHaveAttribute('aria-pressed', 'true');
     expect(kept()).toMatchObject({ auto: true, fast: true });
     fireEvent.keyDown(window, { key: 'a' });
     expect(kept().auto).toBe(false);
+  }, 60_000);
+
+  test('a Grump puffing up is said beside the bar; a second into it a full spark’s sign turns to „Acum!”, and released then it is well caught', () => {
+    vi.useFakeTimers();
+    keep({ level: 4 });
+    begin(<HeroesGame mode="adventure" levelId="u2-2" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Hai!' }));
+    const good = () => portraits().find((p) => p.dataset.moment === 'good');
+    let told = false;
+    for (let i = 0; i < 2400 && !good(); i++) { act(() => { vi.advanceTimersByTime(50); }); told ||= !!screen.queryByText('Se umflă!'); }
+    // the Grump said it first: the sign comes a second later, for whoever was looking
+    expect(told).toBe(true);
+    const now = good()!;
+    expect(now).toBeDefined();
+    expect(within(now).getByText('Acum!')).toBeInTheDocument();
+    expect(now).toHaveAttribute('aria-label', expect.stringMatching(/scânteia e gata\. Moment bun: acum!$/));
+    fireEvent.click(now);
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(screen.getByText('Bine prins!')).toBeInTheDocument();
+    expect(board()).toBeTruthy();
+    expect(now).not.toHaveAttribute('data-moment');
   }, 60_000);
 
   test('a gamepad plays too: the cross moves a cursor over the grid and the keys, A presses, B is the best team; in the match A releases a special', () => {
@@ -254,11 +275,46 @@ describe('HeroesGame', () => {
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false, cause: 'rest' });
     act(() => { vi.advanceTimersByTime(2500); });
     expect(screen.getByText('The team is resting')).toBeInTheDocument();
-    expect(screen.getByText(/^All the heroes sat down to rest\. Visit the camp or change their places, and try again\. \+1 coin\.$/)).toBeInTheDocument();
+    // (nothing won yet and nothing in reach: the way on is another try, which will be a little gentler)
+    expect(screen.getByText(/^Change the heroes’ places and try again\. Next time the Grumps will be gentler\. \+1 coin\.$/)).toBeInTheDocument();
     // a try still gives a few coins
     expect(kept().coins).toBeGreaterThan(0);
     expect(kept().stars).toBe('');
+    expect(kept()).toMatchObject({ lostAt: 72, lostN: 1 });
+    // the retry is first and in focus, and the camp is one press away
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus();
+    vi.useRealTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'The camp' }));
+    expect(await screen.findByRole('dialog', { name: 'The camp' })).toBeInTheDocument();
   }, 60_000);
+
+  test('a stage not won names the one thing in the camp that would help most, with its price and what the child has', async () => {
+    await import('../engine/bot');
+    vi.useFakeTimers();
+    keep({ level: 13, coins: 760, stars: '1'.repeat(11), gear: [3, 3, 3, 3, 3] });
+    const onFinish = vi.fn();
+    render(<HeroesGame mode="adventure" levelId="u9-8" locale="ro" autopilot onExit={() => {}} onFinish={onFinish} />);
+    for (let i = 0; i < 5; i++) await act(async () => { await Promise.resolve(); });
+    // under the recommended power the start panel says it too
+    expect(document.querySelector('[data-advice]')).toHaveTextContent('Echipa e sub puterea recomandată. Urcă echipa la nivelul 14: 400 de bănuți, ai 760.');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    for (let i = 0; i < 800 && !onFinish.mock.calls.length; i++) act(() => { vi.advanceTimersByTime(250); });
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false });
+    act(() => { vi.advanceTimersByTime(2500); });
+    const coins = kept().coins;
+    expect(coins).toBeGreaterThan(760);
+    expect(screen.getByText(new RegExp(`Urcă echipa la nivelul 14: 400 de bănuți, ai ${coins}\\. Data viitoare Mofturoșii vor fi mai blânzi\\.`))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tabăra' })).toBeInTheDocument();
+  }, 60_000);
+
+  test('with nothing in reach the start panel names the stage that gives the most coins for another go', () => {
+    keep({ level: 13, coins: 30, stars: '1'.repeat(11) });
+    render(<HeroesGame mode="adventure" levelId="u9-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    expect(document.querySelector('[data-advice]')).toHaveTextContent(/^The team is under the recommended power\. The stage “.+” gives the most coins when you play it again: \d+\. The camp can help from 120 coins, you have 30\.$/);
+    // a team strong enough is told nothing
+    expect(document.querySelectorAll('[data-advice]')).toHaveLength(1);
+  });
 
   test('the camp opens from the start panel, and a level bought there counts for the run that waits', async () => {
     keep({ coins: 100 });

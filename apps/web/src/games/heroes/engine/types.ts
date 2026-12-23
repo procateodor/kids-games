@@ -22,13 +22,13 @@ export type GrumpId =
   | 'gheata' | 'vartej' | 'umbra' | 'geaman' | 'ecou' | 'stea' | 'mini' | 'boss';
 
 /** What a move does, as a row of a table: the deed, whom it reaches, how strongly, and for how long (seconds). */
-export type OpName = 'hit' | 'heal' | 'shield' | 'slow' | 'daze' | 'gloom' | 'mark' | 'push' | 'pull' | 'haste' | 'boost' | 'clean' | 'spark' | 'wake' | 'call' | 'drain';
+export type OpName = 'hit' | 'heal' | 'shield' | 'slow' | 'daze' | 'gloom' | 'mark' | 'push' | 'pull' | 'haste' | 'boost' | 'clean' | 'spark' | 'wake' | 'call' | 'drain' | 'regain' | 'huff';
 /**
  * Whom: of the other side `tgt` (the one it faces), `all`, `area` (round the one it faces), `far` (the furthest back),
  * `big` (the most sulk or pep left), `lane` (those in the faced one's row), `r3` (three, by the run's dice), `near3`,
- * `full` (the fullest spark); of its own side `self`, `team`, `low` (the least pep), `low2`, `down` (one resting).
+ * `full` (the fullest spark), `weak` (the one with the least pep); of its own side `self`, `team`, `low` (the least pep), `low2`, `down` (one resting).
  */
-export type Who = 'tgt' | 'all' | 'area' | 'far' | 'big' | 'lane' | 'r3' | 'near3' | 'full' | 'self' | 'team' | 'low' | 'low2' | 'down';
+export type Who = 'tgt' | 'all' | 'area' | 'far' | 'big' | 'lane' | 'r3' | 'near3' | 'full' | 'self' | 'team' | 'low' | 'low2' | 'down' | 'weak';
 export type Op = readonly [op: OpName, who: Who, k: number, sec?: number];
 /** What a special is, in a word: a mirror Grump copies it in kind. */
 export type SpecialKind = 'cheer' | 'restore' | 'shield' | 'trick';
@@ -71,6 +71,8 @@ export interface GameConfig {
   /** The clock of a stage (or of each floor), and the time the third star asks. */
   clockSec: number;
   parSec: number;
+  /** Whether the big move one of the stage's ordinary Grumps tells is a great one. */
+  great?: boolean;
   /** Endless: how much stronger each floor is than the one before, and the share of pep a rest gives back. */
   climb?: number;
   rest?: number;
@@ -90,6 +92,8 @@ export interface LevelDef {
   bossId: number;
   clockSec: number;
   parSec: number;
+  /** Whether the big move one of its ordinary Grumps tells is a great one (it asks for a well-caught moment). */
+  great?: boolean;
   /** The hero whose badge a first win gives, and the hero who joins after it (a land's last stage). */
   badge: HeroId;
   joins?: HeroId;
@@ -135,6 +139,11 @@ export interface Unit {
   /** Moves made so far, a count of its own for its trait, and its pattern's clock (a boss: steps to the next tell, the tell's steps left, which pattern). */
   moves: number; stack: number;
   timer: number; tell: number; pattern: number;
+  /** The step its telling began, and how strong the move it tells will be (1; a half once a guard's shield went up in time). */
+  tellAt: number; soft: number;
+  /** An ordinary Grump: whether the move it tells is a great one. How many times it has taken heart. */
+  great: boolean;
+  heart: number;
   /** Its trait is open (a hero). */
   trait: boolean;
   /** The step it was last cheered, sulked at or restored (the picture's squash). */
@@ -142,6 +151,8 @@ export interface Unit {
 }
 
 export type LostCause = 'rest' | 'clock';
+/** A special at a good moment: a shield that halves a told move, a dazzle that stops it, a restore right after it. */
+export type Caught = 'soft' | 'stop' | 'after';
 export type Stage = 'place' | 'match';
 
 export interface GameState extends HasRng {
@@ -167,6 +178,14 @@ export interface GameState extends HasRng {
   /** Heroes that sat down at any time, specials released. */
   rested: number;
   specials: number;
+  /** Specials released at a good moment (a told move softened or stopped, a restore right after one), and into nothing. */
+  caught: number;
+  wasted: number;
+  /** The steps at which one of the stage's ordinary Grumps begins to tell its big move (the next first). */
+  bigs: number[];
+  greatDone: boolean;
+  /** The step the last told move landed (a restore right after it gives more), or -1. */
+  afterAt: number;
   /** Specials release themselves; the pace (1 or 2). */
   auto: boolean;
   speed: 1 | 2;
@@ -194,11 +213,13 @@ export type GameEvent =
   | { type: 'restore'; to: number; x: number; y: number; amount: number }
   | { type: 'cloud'; to: number; x: number; y: number; what: 'slow' | 'daze' | 'gloom' | 'shield' | 'boost' | 'haste' | 'clean' | 'mark' | 'push' }
   | { type: 'ready'; slot: number; hero: HeroId }
-  | { type: 'special'; slot: number; hero: HeroId; x: number; y: number; fam: Family }
+  | { type: 'special'; slot: number; hero: HeroId; x: number; y: number; fam: Family; weak: boolean }
   | { type: 'mirror'; x: number; y: number; kind: SpecialKind }
-  | { type: 'tell'; boss: number; pattern: number; x: number; y: number }
-  | { type: 'pattern'; boss: number; pattern: number; x: number; y: number }
-  | { type: 'hush'; boss: number; x: number; y: number }
+  | { type: 'tell'; boss: number; grump: GrumpId; id: number; pattern: number; great: boolean; x: number; y: number }
+  | { type: 'pattern'; boss: number; grump: GrumpId; pattern: number; soft: boolean; heart: boolean; x: number; y: number }
+  | { type: 'hush'; boss: number; grump: GrumpId; x: number; y: number }
+  | { type: 'caught'; slot: number; hero: HeroId; how: Caught; x: number; y: number }
+  | { type: 'weak'; slot: number; hero: HeroId; x: number; y: number }
   | { type: 'gone'; id: number; x: number; y: number; grump: GrumpId; boss: number; fam: Family; points: number }
   | { type: 'rest'; slot: number; hero: HeroId; x: number; y: number }
   | { type: 'wake'; slot: number; hero: HeroId; x: number; y: number }

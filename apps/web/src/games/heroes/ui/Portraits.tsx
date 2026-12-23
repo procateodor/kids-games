@@ -10,14 +10,20 @@ import { HeroArt } from './Art';
 import { FamSign } from './Family';
 
 /** One portrait as the play screen works it out from the match: who, its spark and pep (in percent), and what it is up to. */
-export interface Slot { hero: HeroId; spark: number; pep: number; state: 'ready' | 'filling' | 'resting' | 'dazed' }
+export interface Slot {
+  hero: HeroId; spark: number; pep: number; state: 'ready' | 'filling' | 'resting' | 'dazed';
+  /** With a full spark: `good` when its special would be well caught right now, `weak` when it would go into nothing. */
+  moment: 'good' | 'weak' | '';
+}
 
 const RING = 'focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]';
 
 /**
  * The team's five portraits (D-197), over the picture's lower part: each a real key with the hero's face, its pep
  * (the green line), its spark filling (the gold one) and, with a keyboard, its number. A portrait whose spark is full
- * glows, and a press releases the special: the one thing the child times in a match. Beside them the two switches:
+ * glows, and a press releases the special: the one thing the child times in a match. When the moment is a good one
+ * (a Grump is telling its move, or one has just landed) the little „Gata!” sign turns into a green „Acum!”; when the
+ * special would go into nothing it is grey and still. Beside them the two switches:
  * „auto” (the specials release themselves) and the pace. The keys' faces let the picture show through; the field
  * keeps clear of them (the renderer's `setRooms`).
  */
@@ -57,11 +63,13 @@ export function Portraits({ t, locale, slots, auto, speed, row, big, fine, byKey
         {slots.map((p, i) => {
           const ready = p.state === 'ready';
           const resting = p.state === 'resting';
+          const good = ready && p.moment === 'good';
+          const weak = ready && p.moment === 'weak';
           return (
-            <Button key={p.hero} type="button" variant="neutral" data-nav={i === 0 ? 'first' : ''} data-portrait={i} data-ready={ready || undefined} aria-disabled={!ready || undefined} aria-keyshortcuts={String(i + 1)}
-              aria-label={t.match.portrait(HERO_NAMES[p.hero][locale], SPECIAL_NAMES[p.hero][locale], p.spark, p.state)}
+            <Button key={p.hero} type="button" variant="neutral" data-nav={i === 0 ? 'first' : ''} data-portrait={i} data-ready={ready || undefined} data-moment={(ready && p.moment) || undefined} aria-disabled={!ready || undefined} aria-keyshortcuts={String(i + 1)}
+              aria-label={t.match.portrait(HERO_NAMES[p.hero][locale], SPECIAL_NAMES[p.hero][locale], p.spark, p.state, p.moment)}
               style={{ width: key, height: key }}
-              className={cn(OVER_KEY, 'pointer-events-auto relative shrink-0 overflow-visible rounded-2xl p-0', resting && 'opacity-60', ready && 'outline-4 outline-gold-500', byKeys && RING)}
+              className={cn(OVER_KEY, 'pointer-events-auto relative shrink-0 overflow-visible rounded-2xl p-0', resting && 'opacity-60', ready && (good ? 'outline-4 outline-green-500' : weak ? 'outline-2 outline-gold-500/60' : 'outline-4 outline-gold-500'), byKeys && RING)}
               onClick={() => onRelease(i)}>
               <HeroArt id={p.hero} size={key - 18} resting={resting} className="absolute top-0.5 left-1/2 -translate-x-1/2" />
               <FamSign fam={HEROES[p.hero].fam} className="absolute top-0.5 right-0.5 size-3.5" />
@@ -74,7 +82,11 @@ export function Portraits({ t, locale, slots, auto, speed, row, big, fine, byKey
                 <span className="block h-full rounded-full bg-gold-500" style={{ width: `${p.spark}%` }} />
               </span>
               {ready && (
-                <span aria-hidden className={cn('absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-gold-500 px-1.5 text-caption leading-tight font-black whitespace-nowrap text-night-900', !still && 'motion-safe:animate-bounce')}>{t.match.ready}</span>
+                <span aria-hidden data-bright-surface
+                  className={cn('absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full px-1.5 text-caption leading-tight font-black whitespace-nowrap',
+                    good ? 'bg-green-500 text-night-900' : weak ? 'bg-muted text-muted-foreground' : 'bg-gold-500 text-night-900', !still && !weak && 'motion-safe:animate-bounce')}>
+                  {good ? t.match.now : t.match.ready}
+                </span>
               )}
               {resting && <span aria-hidden className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-muted px-1.5 text-caption leading-tight font-extrabold whitespace-nowrap text-muted-foreground">{t.match.resting}</span>}
             </Button>

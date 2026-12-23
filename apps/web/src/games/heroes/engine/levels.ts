@@ -1,5 +1,5 @@
-import { BACK_KINDS, GRUMPS, JOINS, POOL, STARTERS, BOSSES } from './data';
-import { BOSS_NAMES, BOSS_TIPS, FIRST_TIPS, GRUMP_HABIT, STAGE_NAMES, UNIT_ABOUT, UNIT_NAMES } from './names';
+import { BACK_KINDS, JOINS, POOL, STARTERS } from './data';
+import { BOSS_NAMES, BOSS_TIPS, FIRST_TIPS, GREAT_TIP, GREAT_TOO, GRUMP_HABIT, MOMENT_TIP, STAGE_NAMES, UNIT_ABOUT, UNIT_NAMES } from './names';
 import type { GrumpId, HeroId, LevelDef, RivalSpec, Text } from './types';
 
 /**
@@ -103,12 +103,33 @@ function badges(): HeroId[] {
  */
 const power = (n: number, boss: boolean): number => Math.round(((125 + 31.5 * n) * (boss ? 1.05 : 1)) / 5) * 5;
 
-/** The time the third star asks: longer the more sulk there is to cheer away (a Lump counts for two Grumblers). */
-function par(rivals: readonly RivalSpec[], boss: number, few: number, isBoss: boolean): number {
-  let hp = 0;
-  for (const r of rivals) hp += GRUMPS[r.kind].hp * (r.kind === 'boss' ? BOSSES[boss]!.hp : 1);
-  return Math.round((22 + (hp * few) / 58 + (isBoss ? 5 : 0)) / 5) * 5;
-}
+/**
+ * The time the third star asks, stage by stage, in seconds. It is measured, not reckoned: the time the simulated
+ * careful player needs with the team the road gives by then (engine/campaign.test.ts, which checks this table), and
+ * half as much again; on a boss's stage and on those with a great move only a fifth more, so that there the star asks
+ * for the moments to be caught, or for a clearly stronger team.
+ */
+const PAR_SEC: readonly number[] = [
+  50, 65, 50, 60, 45, 60, 70, 70,
+  50, 45, 55, 55, 55, 60, 55, 50,
+  65, 70, 65, 80, 85, 75, 90, 70,
+  75, 55, 60, 65, 80, 60, 80, 65,
+  50, 50, 45, 60, 60, 50, 70, 55,
+  50, 50, 40, 60, 55, 45, 65, 65,
+  65, 50, 65, 45, 60, 60, 60, 45,
+  60, 40, 60, 35, 55, 45, 50, 50,
+  60, 40, 60, 45, 70, 50, 60, 60,
+  50, 35, 55, 40, 60, 35, 60, 50,
+  50, 40, 55, 45, 65, 40, 80, 50,
+  55, 35, 65, 45, 75, 45, 65, 55,
+];
+
+/**
+ * The stages whose ordinary Grumps tell a great move, about a third of those without a boss (26 of 84): the third and
+ * the sixth of the lands three to six, the second, fourth and sixth of the lands after. The second land, where a
+ * Grump first puffs up, has only plain big moves.
+ */
+export const great = (unit: number, index: number): boolean => unit >= 3 && index < 8 && (unit <= 6 ? index % 3 === 0 : index % 2 === 0);
 
 function build(): LevelDef[] {
   const badge = badges();
@@ -127,12 +148,15 @@ function build(): LevelDef[] {
       else if (unit === 1) tip = FIRST_TIPS[index - 1];
       else if (index === 1 && land.fresh > 0) tip = GRUMP_HABIT[land.kinds[0] as keyof typeof GRUMP_HABIT];
       else if (index === 4 && land.fresh > 1) tip = GRUMP_HABIT[land.kinds[1] as keyof typeof GRUMP_HABIT];
+      else if (unit === 2 && index === 2) tip = MOMENT_TIP;
+      // a great move is said before the stage begins
+      if (great(unit, index)) tip = tip ? { ro: `${tip.ro} ${GREAT_TOO.ro}`, en: `${tip.en} ${GREAT_TOO.en}` } : GREAT_TIP;
       out.push({
         id: `u${unit}-${index}`, unit, index, ...(boss ? { boss: true } : {}),
         title: boss ? BOSS_NAMES[unit - 1]! : STAGE_NAMES[unit - 1]![index - 1]!,
         ...(tip ? { tip } : {}),
         rivals, rivalK: k, sulkK: sulkK(n), bossId: boss ? unit - 1 : -1,
-        clockSec: boss ? 180 : 150, parSec: par(rivals, unit - 1, k / rivalK(n), boss),
+        clockSec: boss ? 180 : 150, parSec: PAR_SEC[n - 1]!, ...(great(unit, index) ? { great: true } : {}),
         badge: badge[n - 1]!, ...(boss && JOINS[unit - 1] ? { joins: JOINS[unit - 1] } : {}),
         coins: stageCoins(n) * (boss ? 2 : 1),
         power: power(n, boss),

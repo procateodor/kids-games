@@ -1,12 +1,15 @@
 import { randInt } from '../../kit/rng';
-import { BACK_KINDS, BOSSES, GRUMPS, GRUMP_IDS, HEROES, ROLES, T, cheersBest, heroPower, heroStats } from './data';
-import type { Family, GameConfig, GameEvent, GameState, GrumpId, HeroId, Op, RivalSpec, Role, Unit, Who } from './types';
+import { AFTER_K, AFTER_STEPS, BACK_KINDS, BIG_TELL, BOSSES, GREAT_HUFF, GRUMPS, GRUMP_IDS, HEROES, HINT_AFTER, HEART, HEART_BOSS, HUFF, HUFF_BIG, HUFF_BOSS, HUFF_GREAT, MIDDLING, OPEN_K, OPEN_STEPS, TAKE_HEART, ROLES, T, TELL_MIN, THRILL, WASTED_K, bigMove, cheersBest, heroPower, heroStats } from './data';
+import type { Caught, Family, GameConfig, GameEvent, GameState, GrumpId, HeroId, Op, RivalSpec, Role, Unit, Who } from './types';
 
 /**
  * The rules of Heroes of the Meadow (D-197). A run begins on the grid (`place`, `bestTeam`, `ready`); then the match
  * plays by itself, sixty steps a second: everyone walks into reach of whom the rules give them (the nearest; a helper
  * the friend with the least pep; a Grump the nearest hero, a guard counting as nearer) and makes a move at their own
  * pace. A hero's moves fill its spark; a full spark waits for the player (`release`) or, on `auto`, goes at once.
+ * When to release is the player's skill: a boss, and from the second land one ordinary Grump of a stage, tells its
+ * big move before it lands; a shield in that time halves it, a dazzle stops it, a restore right after it gives more,
+ * and a special released into nothing does half (`goodMoment`, `wasted`).
  * Pure and seeded: the same seed and the same inputs give the same match.
  */
 export const STEP_MS = 1000 / 60;
@@ -25,6 +28,13 @@ const SPARK = { move: 9, sulked: 4 } as const;
 const GUARD_DRAW = 1;
 const ROW_DRAW = 1.5;
 const GUARD_SHRUG = 0.2;
+const EASE: readonly number[] = [0.5, 0.5, 0.8];
+const HUFF_LEAVES = 0.12;
+const HEART_MOST = 4;
+const HUFF_REST = 240;
+let huffing = false;
+/** When a stage's ordinary Grumps tell their big moves, in steps from its start (the second only from the seventh land on). */
+export const BIG_AT: readonly number[] = [600, 1380];
 /** The steps a Grump takes to dance off, and the steps of the walk between two floors. */
 export const GONE_STEPS = 80;
 export const WALK_STEPS = 110;
@@ -50,7 +60,7 @@ function unit(s: GameState, side: 0 | 1, x: number, y: number, max: number, pow:
   const u: Unit = {
     id: s.nextId++, side, hero: '', grump: '', boss: -1, fam, role, slot: -1, x, y, px: x, py: y, hx: x, hy: y, hp: max, max, pow, pace, range, speed,
     cd: 30 + ((s.nextId * 7) % 20), act: 0, target: -1, spark: 0, shield: 0, shieldT: 0, slowT: 0, dazeT: 0, gloomT: 0, markT: 0, boostT: 0, hasteT: 0, hideT: 0,
-    alive: true, goneT: 0, moves: 0, stack: 0, timer: 0, tell: 0, pattern: 0, trait: false, hitAt: -99,
+    alive: true, goneT: 0, moves: 0, stack: 0, timer: 0, tell: 0, pattern: 0, tellAt: -1, soft: 1, great: false, heart: 0, trait: false, hitAt: -99,
   };
   s.units.push(u);
   return u;
@@ -71,6 +81,11 @@ function addRivals(s: GameState, rivals: readonly RivalSpec[], k: number): void 
   for (const r of rivals) addGrump(s, r.kind, RIVAL_X[r.col] ?? RIVAL_X[0], r.lane, k);
   s.total = rivals.length;
   s.cheered = 0;
+  // the stage's good moments among its ordinary Grumps: none in the first land or beside a boss (which tells its own)
+  const land = s.cfg.mode === 'endless' ? (s.floor >= 3 ? 2 : 1) : s.cfg.land + 1;
+  s.bigs = land < 2 || rivals.some((r) => r.kind === 'boss') ? [] : land < 7 ? [s.step + BIG_AT[0]!] : [s.step + BIG_AT[0]!, s.step + BIG_AT[1]!];
+  s.afterAt = -1;
+  s.greatDone = false;
 }
 
 /** Endless: a floor's rivals, dealt by the run's dice: more of them and later kinds the higher the floor, a boss on every fifth. */
@@ -97,7 +112,7 @@ export function floorRivals(s: GameState, floor: number): RivalSpec[] {
 export function createGame(cfg: GameConfig): GameState {
   const s: GameState = {
     cfg, status: 'playing', stage: 'place', step: 0, timeMs: 0, rng: cfg.seed | 0, grid: ['', '', '', '', '', '', '', '', ''], units: [], nextId: 1, team: [],
-    clock: cfg.clockSec * 60, score: 0, cheered: 0, total: 0, all: 0, rested: 0, specials: 0, auto: false, speed: 1, lastKind: 'cheer', lastAt: -1, wind: !!cfg.team.talents[T.wind],
+    clock: cfg.clockSec * 60, score: 0, cheered: 0, total: 0, all: 0, rested: 0, specials: 0, caught: 0, wasted: 0, bigs: [], greatDone: false, afterAt: -1, auto: false, speed: 1, lastKind: 'cheer', lastAt: -1, wind: !!cfg.team.talents[T.wind],
     floor: 1, walk: 0, bonus: { trio: false, full: false, rainbow: false }, edge: cfg.team.talents[T.edge] ? 1.35 : 1.25, pending: [],
   };
   if (cfg.mode === 'endless') s.cfg = { ...cfg, boss: 0 };
@@ -275,6 +290,7 @@ function select(s: GameState, u: Unit, who: Who): void {
     else if (who === 'far') { if (!pick || (u.side ? o.x < pick.x : o.x > pick.x)) pick = o; }
     else if (who === 'big') { if (!pick || o.hp > pick.hp) pick = o; }
     else if (who === 'full') { if (!pick || o.spark > pick.spark) pick = o; }
+    else if (who === 'weak') { if (!pick || o.hp < pick.hp) pick = o; }
   }
   if (pick) SEL.push(pick);
   if (who === 'near3') { SEL.sort((a, b) => dist(u, a) - dist(u, b)); SEL.length = Math.min(3, SEL.length); }
@@ -316,7 +332,7 @@ function cheer(s: GameState, u: Unit, t: Unit, amount: number): void {
   if (edge) a *= s.edge + (u.trait && u.hero === 'sori' ? 0.15 : 0);
   if (u.gloomT > 0) a *= 0.7;
   if (u.boostT > 0) a *= 1.2;
-  if (t.markT > 0) a *= 1.2;
+  if (t.markT > 0) a *= OPEN_K;
   if (u.trait) {
     if (u.hero === 'zuzu' && t.slowT > 0) a *= 1.15;
     else if (u.hero === 'roni' && t.hp > t.max * 0.7) a *= 1.2;
@@ -339,8 +355,8 @@ function rest(s: GameState, t: Unit): void {
     return;
   }
   t.alive = false; t.hp = 0; t.act = 0; t.shield = 0; t.slowT = t.dazeT = t.gloomT = t.boostT = t.hasteT = 0;
-  // it gets up by itself after a breather, a longer one each time
-  t.timer = REST_STEPS + REST_MORE * t.pattern++;
+  // it gets up by itself after a breather, a longer one each time (a short one when a huff sat it down)
+  t.timer = huffing ? HUFF_REST : REST_STEPS + REST_MORE * t.pattern++;
   s.rested++;
   EVENTS.push({ type: 'rest', slot: t.slot, hero: t.hero as HeroId, x: t.x, y: t.y });
 }
@@ -380,8 +396,10 @@ const cloud = (t: Unit, what: Extract<GameEvent, { type: 'cloud' }>['what']): vo
 /** A cloud's steps on someone: a boss shakes it off in half the time. */
 const steps = (t: Unit, sec: number): number => Math.round(sec * 60 * (t.boss >= 0 ? 0.5 : 1));
 
-/** Makes a move's rows happen, one after another. */
+/** Makes a move's rows happen, one after another. `k`: how strong (a special's talent; a Grump's told move softened by a shield). */
 function run(s: GameState, u: Unit, ops: readonly Op[], k: number): void {
+  // (a softened move's clouds are as much shorter as its sulk is weaker)
+  const side = u.side ? k : 1;
   for (const [op, who, amount, sec = 0] of ops) {
     if (op === 'call') {
       for (let i = 0; i < amount && s.units.length < MAX_UNITS; i++) {
@@ -394,20 +412,39 @@ function run(s: GameState, u: Unit, ops: readonly Op[], k: number): void {
     for (let i = 0; i < SEL.length; i++) {
       const t = SEL[i]!;
       switch (op) {
-        case 'hit': if (u.side) sulk(s, u, t, u.pow * amount); else cheer(s, u, t, u.pow * amount * k); break;
+        case 'hit': if (u.side) sulk(s, u, t, u.pow * amount * k); else cheer(s, u, t, u.pow * amount * k); break;
         case 'heal': restore(s, u, t, u.pow * amount * k); break;
+        case 'regain': {
+          // it takes heart: that much more sulk, on top of what it has (one with little sulk left takes none, and nobody
+          // takes heart more than four times: the end of a stage is never put off for long)
+          if (t.hp <= t.max * 0.3 || t.heart >= HEART_MOST) break;
+          t.heart++;
+          const a = Math.round(t.max * amount * k);
+          t.max += a; t.hp += a; t.hitAt = s.step;
+          EVENTS.push({ type: 'restore', to: t.id, x: t.x, y: t.y, amount: a });
+          break;
+        }
+        case 'huff': {
+          // (the huff at everyone never takes a hero's last pep: only the one it singles out can be made to sit down)
+          const a = (MIDDLING * u.pow * amount * k) / (GRUMPS[u.grump as GrumpId].pow * (BOSSES[u.boss]?.pow ?? 1));
+          const most = who === 'all' ? t.hp + t.shield - t.max * HUFF_LEAVES : a;
+          huffing = true;
+          if (most > 0) sulk(s, u, t, Math.min(a, most));
+          huffing = false;
+          break;
+        }
         case 'shield': t.shield = Math.max(t.shield, u.max * amount); t.shieldT = sec * 60; cloud(t, 'shield'); break;
-        case 'slow': t.slowT = Math.max(t.slowT, steps(t, sec)); cloud(t, 'slow'); break;
-        case 'daze': t.dazeT = Math.max(t.dazeT, steps(t, sec + (u.trait && u.hero === 'libi' ? 1 : 0))); cloud(t, 'daze'); break;
-        case 'gloom': t.gloomT = Math.max(t.gloomT, steps(t, sec)); cloud(t, 'gloom'); break;
+        case 'slow': t.slowT = Math.max(t.slowT, steps(t, sec * side)); cloud(t, 'slow'); break;
+        case 'daze': t.dazeT = Math.max(t.dazeT, steps(t, sec * side + (u.trait && u.hero === 'libi' ? 1 : 0))); cloud(t, 'daze'); break;
+        case 'gloom': t.gloomT = Math.max(t.gloomT, steps(t, sec * side)); cloud(t, 'gloom'); break;
         case 'mark': t.markT = Math.max(t.markT, sec * 60); cloud(t, 'mark'); break;
-        case 'push': if (t.boss < 0) { t.x = t.side ? Math.min(FIELD.w - 0.6, t.x + amount) : Math.max(0.6, t.x - amount); cloud(t, 'push'); } break;
+        case 'push': if (t.boss < 0) { t.x = t.side ? Math.min(FIELD.w - 0.6, t.x + amount) : Math.max(0.6, t.x - amount * side); cloud(t, 'push'); } break;
         case 'pull': if (t.boss < 0) { t.x = t.side ? 6.4 : 5.4; cloud(t, 'push'); } break;
         case 'haste': t.hasteT = sec * 60; cloud(t, 'haste'); break;
         case 'boost': t.boostT = sec * 60; cloud(t, 'boost'); break;
         case 'clean': if (t.slowT + t.gloomT + t.dazeT > 0) { t.slowT = t.gloomT = t.dazeT = 0; cloud(t, 'clean'); } break;
         case 'spark': gain(s, t, amount); break;
-        case 'drain': t.spark = Math.max(0, t.spark - amount); break;
+        case 'drain': t.spark = Math.max(0, t.spark - amount * side); break;
         case 'wake': t.alive = true; t.hp = t.max * amount; t.cd = 30; EVENTS.push({ type: 'wake', slot: t.slot, hero: t.hero as HeroId, x: t.x, y: t.y }); break;
         default:
       }
@@ -424,11 +461,12 @@ export function canRelease(s: GameState, slot: number): boolean {
 }
 
 /** Releases the special of the hero at a portrait. True when it went. */
-export function release(s: GameState, slot: number): boolean {
+export function release(s: GameState, slot: number, auto = false): boolean {
   if (!canRelease(s, slot)) return false;
   const u = byId(s, s.team[slot]!)!;
   const d = HEROES[u.hero as HeroId];
   const t = s.cfg.team.talents;
+  const weak = wasted(s, slot);
   u.spark = t[T.keep] ? 20 : 0;
   u.act = 0;
   u.cd = Math.max(u.cd, 24);
@@ -436,13 +474,70 @@ export function release(s: GameState, slot: number): boolean {
   s.specials++;
   s.lastKind = d.kind;
   s.lastAt = s.step;
-  s.pending.push({ type: 'special', slot, hero: u.hero as HeroId, x: u.x, y: u.y, fam: u.fam });
+  s.pending.push({ type: 'special', slot, hero: u.hero as HeroId, x: u.x, y: u.y, fam: u.fam, weak: false });
+  const told = s.pending.at(-1) as Extract<GameEvent, { type: 'special' }>;
   const from = EVENTS.length;
-  run(s, u, d.special, t[T.special] ? 1.12 : 1);
+  // the moment: a shield while a Grump tells halves its move, a dazzle stops it; a restore right after a move that landed gives more
+  let how: Caught | '' = '';
+  let k = t[T.special] ? 1.12 : 1;
+  if (auto) how = ''; // (the auto switch never catches a moment)
+  else if (d.kind === 'shield' || d.kind === 'trick') {
+    for (const g of s.units) {
+      if (g.side !== 1 || !g.alive || g.tell <= 0) continue;
+      if (d.kind === 'shield') { if (g.soft === 1) { g.soft = 0.5; how = 'soft'; } }
+      else { hush(s, g); g.markT = Math.max(g.markT, OPEN_STEPS); cloud(g, 'mark'); how = 'stop'; }
+    }
+  } else if (d.kind === 'restore' && s.afterAt >= 0 && s.step - s.afterAt <= AFTER_STEPS && !weak) { k *= AFTER_K; how = 'after'; }
+  if (how) {
+    s.caught++; s.score += 15;
+    EVENTS.push({ type: 'caught', slot, hero: u.hero as HeroId, how, x: u.x, y: u.y });
+    // (the team is thrilled: a little spark for everyone else)
+    for (const o of s.units) if (o.side === 0 && o !== u) gain(s, o, THRILL);
+  }
+  else if (weak) { s.wasted++; k *= WASTED_K; told.weak = true; EVENTS.push({ type: 'weak', slot, hero: u.hero as HeroId, x: u.x, y: u.y }); }
+  run(s, u, d.special, k);
   // (what the special did is told with the next step's events)
   for (let i = from; i < EVENTS.length; i++) s.pending.push(EVENTS[i]!);
   EVENTS.length = from;
   return true;
+}
+
+/** Whether a Grump is telling a move (so a shield or a dazzle would be well caught). */
+export const telling = (s: GameState): Unit | null => { for (const g of s.units) if (g.side === 1 && g.alive && g.tell > 0) return g; return null; };
+
+/**
+ * Whether the special at a portrait would go into nothing now: one that cheers with no Grump in sight within the
+ * hero's reach (it is still on its way, or the only one left hides), one that restores a team that has all its pep, a
+ * dazzle with nobody to dazzle. Such a special does half.
+ */
+export function wasted(s: GameState, slot: number): boolean {
+  const u = byId(s, s.team[slot] ?? -1);
+  if (!u || !u.alive) return false;
+  const kind = HEROES[u.hero as HeroId].kind;
+  if (kind === 'restore') {
+    let missing = 0;
+    let all = 0;
+    for (const o of s.units) { if (o.side) continue; if (!o.alive) return false; missing += o.max - o.hp; all += o.max; }
+    return missing < all * 0.08;
+  }
+  if (kind === 'shield') return false;
+  for (const o of s.units) if (o.side === 1 && seen(o) && (kind === 'trick' || dist(u, o) <= u.range + 1.5)) return false;
+  return true;
+}
+
+/**
+ * Whether now is a good moment for the special at a portrait, as its little hint mark says: a shield or a dazzle
+ * while a Grump tells, a restore right after a told move landed. The hint comes a second into the moment: whoever
+ * watches the field is there before it.
+ */
+export function goodMoment(s: GameState, slot: number): boolean {
+  if (!canRelease(s, slot)) return false;
+  const u = byId(s, s.team[slot]!)!;
+  const kind = HEROES[u.hero as HeroId].kind;
+  if (kind === 'restore') return s.afterAt >= 0 && s.step - s.afterAt >= HINT_AFTER && s.step - s.afterAt <= AFTER_STEPS && !wasted(s, slot);
+  if (kind === 'cheer') return false;
+  for (const g of s.units) if (g.side === 1 && g.alive && g.tell > 0 && s.step - g.tellAt >= HINT_AFTER && (kind === 'trick' || g.soft === 1)) return true;
+  return false;
 }
 
 export function setAuto(s: GameState, on: boolean): void { s.auto = on; }
@@ -526,6 +621,51 @@ function grumpMove(s: GameState, u: Unit, t: Unit): void {
   sulk(s, u, t, u.pow);
 }
 
+/**
+ * A told move lands: what it does by its habit, its huff, and, when no shield went up in time, the heart the Grumps
+ * take again. A shield that went up while it was told halves all of it.
+ */
+function landed(s: GameState, u: Unit, ops: readonly Op[], huff: readonly Op[], units: number, heart: number): void {
+  // (gentler while the moments are new: half in the first land, three quarters in the second)
+  const ease = s.cfg.mode === 'endless' ? 1 : EASE[s.cfg.land] ?? 1;
+  units *= ease; heart *= ease;
+  const soft = u.soft;
+  u.soft = 1;
+  s.afterAt = s.step;
+  // only a shield that went up while the move was told stands against it: the huff blows the older ones away
+  if (soft === 1) for (const o of s.units) if (o.side === 0 && o.shield > 0) { o.shield = 0; o.shieldT = 0; }
+  run(s, u, ops, soft);
+  run(s, u, huff, units * soft);
+  if (heart > 0 && soft === 1 && s.status === 'playing') run(s, u, TAKE_HEART, heart);
+}
+
+/** A told move that never comes: the Grump was dazzled while it puffed up. */
+function hush(s: GameState, u: Unit): void {
+  u.tell = 0;
+  u.soft = 1;
+  if (u.boss >= 0) u.timer = BOSSES[u.boss]!.every;
+  EVENTS.push({ type: 'hush', boss: u.boss, grump: u.grump as GrumpId, x: u.x, y: u.y });
+}
+
+/** One of the stage's ordinary Grumps begins to tell its big move: the one in sight with the most sulk left. */
+function beginBig(s: GameState): void {
+  let pick: Unit | null = null;
+  let any = false;
+  for (const o of s.units) {
+    if (o.side !== 1 || !o.alive || o.boss >= 0 || o.grump === 'mini') continue;
+    any = true;
+    if (o.hideT <= 0 && o.dazeT <= 0 && o.tell === 0 && (!pick || o.hp > pick.hp)) pick = o;
+  }
+  // (with nobody to tell it the moment is gone; with someone who hides, it waits)
+  if (!pick) { if (!any) s.bigs.shift(); return; }
+  s.bigs.shift();
+  pick.tell = BIG_TELL; pick.tellAt = s.step; pick.soft = 1; pick.act = 0;
+  // (a great one only once a stage: the second, in the later lands, is a plain big move)
+  pick.great = !!s.cfg.great && !s.greatDone;
+  if (pick.great) s.greatDone = true;
+  EVENTS.push({ type: 'tell', boss: -1, grump: pick.grump as GrumpId, id: pick.id, pattern: 0, great: pick.great, x: pick.x, y: pick.y });
+}
+
 function update(s: GameState, u: Unit): void {
   u.px = u.x; u.py = u.y;
   if (!u.alive) {
@@ -535,7 +675,7 @@ function update(s: GameState, u: Unit): void {
   }
   if (u.shieldT > 0 && --u.shieldT === 0) {
     // a boss that curled up and kept its shield whole bursts into a big sulk
-    if (u.boss >= 0 && BOSSES[u.boss]!.curl && u.shield > 0) { EVENTS.push({ type: 'pattern', boss: u.boss, pattern: 1, x: u.x, y: u.y }); run(s, u, [['hit', 'all', 1.9]], 1); }
+    if (u.boss >= 0 && BOSSES[u.boss]!.curl && u.shield > 0) { EVENTS.push({ type: 'pattern', boss: u.boss, grump: 'boss', pattern: 1, soft: false, heart: false, x: u.x, y: u.y }); run(s, u, [['hit', 'all', 1.9]], 1); s.afterAt = s.step; }
     u.shield = 0;
   }
   if (u.slowT > 0) u.slowT--;
@@ -548,7 +688,16 @@ function update(s: GameState, u: Unit): void {
   if (u.dazeT > 0) {
     u.dazeT--;
     u.act = 0;
-    if (u.tell > 0) { u.tell = 0; u.timer = BOSSES[u.boss]!.every; EVENTS.push({ type: 'hush', boss: u.boss, x: u.x, y: u.y }); }
+    if (u.tell > 0) hush(s, u);
+    return;
+  }
+  // an ordinary Grump's big move, told: it stands and puffs up, then the move lands
+  if (u.tell > 0 && u.boss < 0) {
+    if (--u.tell === 0) {
+      EVENTS.push({ type: 'pattern', boss: -1, grump: u.grump as GrumpId, pattern: 0, soft: u.soft < 1, heart: u.great && u.soft === 1, x: u.x, y: u.y });
+      landed(s, u, bigMove(u.grump as GrumpId), u.great ? GREAT_HUFF : HUFF, u.great ? HUFF_GREAT : HUFF_BIG, u.great ? HEART : 0);
+      u.cd = u.pace;
+    }
     return;
   }
   // habits that run on a clock of their own
@@ -562,14 +711,17 @@ function update(s: GameState, u: Unit): void {
     if (u.tell > 0) {
       if (--u.tell === 0) {
         const n = u.pattern % b.patterns.length;
-        EVENTS.push({ type: 'pattern', boss: u.boss, pattern: n, x: u.x, y: u.y });
-        run(s, u, b.patterns[n]!, 1);
+        EVENTS.push({ type: 'pattern', boss: u.boss, grump: 'boss', pattern: n, soft: u.soft < 1, heart: !b.mirror && u.soft === 1, x: u.x, y: u.y });
+        // (a boss that tells seldom tells a bigger one: its huff and the heart it takes go by the time between two tellings;
+        // the one that copies every special takes heart that way already)
+        const span = (b.every + Math.max(b.tell, TELL_MIN)) / 600;
+        landed(s, u, b.patterns[n]!, GREAT_HUFF, HUFF_BOSS * span, b.mirror ? 0 : HEART_BOSS * span);
         u.pattern++;
         u.timer = b.every;
       }
       return;
     }
-    if (--u.timer <= 0) { u.tell = b.tell; EVENTS.push({ type: 'tell', boss: u.boss, pattern: u.pattern % b.patterns.length, x: u.x, y: u.y }); return; }
+    if (--u.timer <= 0) { u.tell = Math.max(b.tell, TELL_MIN); u.tellAt = s.step; u.soft = 1; EVENTS.push({ type: 'tell', boss: u.boss, grump: 'boss', id: u.id, pattern: u.pattern % b.patterns.length, great: true, x: u.x, y: u.y }); return; }
   }
 
   let t = byId(s, u.target);
@@ -673,10 +825,20 @@ export function tick(s: GameState): readonly GameEvent[] {
   }
 
   s.clock--;
+  if (s.bigs.length && s.step >= s.bigs[0]!) beginBig(s);
   const n = s.units.length;
   for (let i = 0; i < n; i++) update(s, s.units[i]!);
   if (s.lastAt >= 0 && s.step - s.lastAt === MIRROR_STEPS) mirror(s);
-  if (s.auto) for (let slot = 0; slot < s.team.length; slot++) if ((s.step + slot * 7) % 20 === 0 && canRelease(s, slot)) release(s, slot);
+  if (s.auto) {
+    // on auto a full meter goes at once, and never at a good moment: while a Grump tells, the shields and dazzles wait for it to pass
+    const busy = telling(s) !== null;
+    for (let slot = 0; slot < s.team.length; slot++) {
+      if ((s.step + slot * 7) % 20 !== 0 || !canRelease(s, slot)) continue;
+      const kind = HEROES[byId(s, s.team[slot]!)!.hero as HeroId].kind;
+      if (busy && (kind === 'shield' || kind === 'trick')) continue;
+      release(s, slot, true);
+    }
+  }
 
   if (grumpsUp(s) === 0) {
     if (s.cfg.mode === 'endless') nextFloor(s); else end(s, 'won');

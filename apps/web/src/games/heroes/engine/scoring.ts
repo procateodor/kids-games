@@ -5,12 +5,16 @@ import type { Difficulty, GameState } from './types';
 /** XP: in the adventure 10 for a finished stage and 5 per star; in endless a point per 10 score, at most 50 (as the other games'). */
 export const XP = { base: 10, perStar: 5, endlessDivisor: 10, endlessCap: 50 } as const;
 
-/** Adventure stars, each earned on its own: ★ win the match; ★ with nobody resting at the end; ★ within the stage's time. */
+/**
+ * Adventure stars, each earned on its own: ★ win the match; ★ with nobody having had to sit down for a rest; ★ within
+ * the stage's time. On a boss's stage and on those with a great move the last two ask for well-caught moments, or for
+ * a team clearly stronger than the stage is made for (engine/campaign.test.ts).
+ */
 export function adventureStars(s: GameState): number {
   if (s.status !== 'won') return 0;
   return 1 + (allUp(s) ? 1 : 0) + (inTime(s) ? 1 : 0);
 }
-export const allUp = (s: GameState): boolean => heroesUp(s) === s.team.length;
+export const allUp = (s: GameState): boolean => s.rested === 0 && heroesUp(s) === s.team.length;
 export const inTime = (s: GameState): boolean => s.timeMs <= s.cfg.parSec * 1000;
 
 /** The Cloud Tower's stars: one per score threshold passed. */

@@ -29,11 +29,14 @@ export interface Save {
   /** The two switches of a match, as they were left. */
   auto: boolean;
   fast: boolean;
+  /** The stage last tried and not won (0: none), and how many tries in a row: its Grumps are a little gentler each time. */
+  lostAt: number;
+  lostN: number;
 }
 
 export const EMPTY_SAVE: Save = {
   v: 1, coins: 0, sparks: 0, level: 1, heroes: { tup: 1, martinel: 1, ilinca: 1 }, badges: {}, gear: [0, 0, 0, 0, 0], talents: 0,
-  lineup: ['', '', '', '', '', '', '', '', ''], stars: '', auto: false, fast: false,
+  lineup: ['', '', '', '', '', '', '', '', ''], stars: '', auto: false, fast: false, lostAt: 0, lostN: 0,
 };
 
 const whole = (n: unknown, lo: number, hi: number): number => (typeof n === 'number' && Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.floor(n))) : lo);
@@ -97,6 +100,7 @@ export function readSave(raw: unknown): Save {
   return {
     v: 1, coins: whole(r.coins, 0, 9_999_999), sparks: whole(r.sparks, 0, 999), level: whole(r.level, 1, MAX_LEVEL), heroes, badges,
     gear: ROLES.map((_, i) => whole(gearIn[i], 0, MAX_TIER)), talents, lineup, stars, auto: r.auto === true, fast: r.fast === true,
+    lostAt: whole(r.lostN, 0, 9) > 0 ? whole(r.lostAt, 0, STAGES) : 0, lostN: whole(r.lostAt, 0, STAGES) > 0 ? whole(r.lostN, 0, 9) : 0,
   };
 }
 
@@ -107,6 +111,14 @@ export function teamOf(save: Save): TeamConfig {
     roster: ownedIds(save).map((id) => ({ id, stars: save.heroes[id] ?? 1 })), lineup: save.lineup,
   };
 }
+
+/**
+ * Nobody is stuck (D-197): every try not won makes the Grumps of that stage sulk a tenth more gently the next time,
+ * four tenths at the most, until the stage is won.
+ */
+export const GENTLER = 0.1;
+export const GENTLE_MOST = 4;
+export const gentle = (save: Pick<Save, 'lostAt' | 'lostN'>, stage: number): number => (stage > 0 && save.lostAt === stage ? 1 - GENTLER * Math.min(GENTLE_MOST, save.lostN) : 1);
 
 /** A finished run as the rewards see it: which stage (0: the Cloud Tower), whether it was won, its stars, and the floors climbed (the tower). */
 export interface StageResult {
@@ -137,6 +149,7 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
   } else if (!result.won) {
     const share = typeof result.share === 'number' && Number.isFinite(result.share) ? Math.max(0, Math.min(1, result.share)) : 1;
     won.coins = Math.max(1, Math.round(def.coins * TRY_SHARE * share));
+    next = { ...save, lostAt: stage, lostN: save.lostAt === stage ? Math.min(9, save.lostN + 1) : 1 };
   } else {
     const had = starsOf(save, stage);
     const got = Math.max(1, whole(result.stars, 0, 3));
@@ -150,7 +163,7 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
     const heroes = { ...save.heroes };
     if (won.first && def.joins && !heroes[def.joins]) { heroes[def.joins] = 1; won.joined = def.joins; }
     const badges = won.badges ? { ...save.badges, [def.badge]: Math.min(99, (save.badges[def.badge] ?? 0) + won.badges) } : save.badges;
-    next = { ...save, stars: list.join('').replace(/0+$/, ''), heroes, badges };
+    next = { ...save, stars: list.join('').replace(/0+$/, ''), heroes, badges, ...(save.lostAt === stage ? { lostAt: 0, lostN: 0 } : {}) };
     won.choice = choicesDue(next) > choicesDue(save);
   }
   next = { ...next, coins: Math.min(9_999_999, next.coins + won.coins), sparks: Math.min(999, next.sparks + won.sparks) };

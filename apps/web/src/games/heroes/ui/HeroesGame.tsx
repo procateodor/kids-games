@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Award, Coins, Moon, UserPlus } from 'lucide-react';
+import { Award, Coins, Moon, Tent, UserPlus } from 'lucide-react';
 import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -8,12 +8,13 @@ import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
+import { advise, type Advice } from '../engine/advice';
 import { configForEndless, configFromLevel, equip } from '../engine/config';
 import { BOSSES, GRUMPS, HEROES, teamPower } from '../engine/data';
-import { HERO_X, STEP_MS, bestTeam, canRelease, createGame, grumpsUp, place, placed, ready, release, setAuto, setSpeed, tick, unplace } from '../engine/game';
+import { HERO_X, STEP_MS, bestTeam, canRelease, createGame, goodMoment, grumpsUp, place, placed, ready, release, setAuto, setSpeed, tick, unplace, wasted } from '../engine/game';
 import { LEVELS, levelById, stageNumber } from '../engine/levels';
 import { BOSS_NAMES, GRUMP_NAMES, HERO_NAMES, SPECIAL_NAMES } from '../engine/names';
-import { applyRewards, keepLineup, ownedIds, readSave, teamOf, type Rewards, type Save } from '../engine/save';
+import { applyRewards, gentle, keepLineup, ownedIds, readSave, teamOf, type Rewards, type Save } from '../engine/save';
 import { adventureStars, goalProgress, outcomeOf } from '../engine/scoring';
 import type { Family, GameEvent, GameState, GrumpId, HeroId, LevelDef, Unit } from '../engine/types';
 import { wantFarArt } from '../render/art';
@@ -35,6 +36,9 @@ export const GAME_ID = 'eroii';
 /** The camp's screens in their dialog, fetched when the camp is first opened (they are not part of a match). */
 const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
 
+/** How long a word about a moment keeps its place beside the bar, in steps. */
+const HOLD = 90;
+
 /** The keys that place the team and release the specials, as the start panel shows them. */
 const KEY_CAPS = [['←', '→', '↑', '↓'], ['Enter'], ['1', '…', '5'], ['Space']] as const;
 const AXIS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
@@ -52,7 +56,12 @@ function slotsOf(s: GameState): Slot[] {
     const u = unitOf(s, s.team[i]!);
     if (!u || !u.hero) continue;
     // (in steps of five: the keys are drawn again a few times a second, not sixty)
-    out.push({ hero: u.hero, spark: Math.min(100, Math.floor(u.spark / 5) * 5), pep: Math.ceil(share(u) / 5) * 5, state: !u.alive ? 'resting' : u.dazeT > 0 ? 'dazed' : canRelease(s, i) ? 'ready' : 'filling' });
+    const full = canRelease(s, i);
+    out.push({
+      hero: u.hero, spark: Math.min(100, Math.floor(u.spark / 5) * 5), pep: Math.ceil(share(u) / 5) * 5, state: !u.alive ? 'resting' : u.dazeT > 0 ? 'dazed' : full ? 'ready' : 'filling',
+      // the little hint: a good moment (a second into it), or a special that would go into nothing
+      moment: !full ? '' : goodMoment(s, i) ? 'good' : wasted(s, i) ? 'weak' : '',
+    });
   }
   return out;
 }
@@ -69,9 +78,22 @@ function readHud(s: GameState, t: HeroesStrings): HudState {
     timeLeft: Math.ceil(s.clock / 60),
     combo: 0, lives: null, spare: 0, powers: [],
     stage: s.stage, grid, slots, auto: s.auto, speed: s.speed,
-    rev: `${s.stage}|${grid}|${s.auto ? 1 : 0}${s.speed}|${slots.map((p) => `${p.hero}${p.spark}.${p.pep}${p.state}`).join('|')}`,
+    rev: `${s.stage}|${grid}|${s.auto ? 1 : 0}${s.speed}|${slots.map((p) => `${p.hero}${p.spark}.${p.pep}${p.state}${p.moment}`).join('|')}`,
     ...(s.cfg.mode === 'endless' ? { detail: t.floor(s.floor) } : {}),
   };
+}
+
+/** What the camp would do next, in words (engine/advice.ts): one thing, with its price and what the child has. Empty when there is nothing to name. */
+export function adviceText(a: Advice, t: HeroesStrings, locale: Locale): string {
+  switch (a.kind) {
+    case 'hero': return t.advice.hero;
+    case 'star': return t.advice.star(HERO_NAMES[a.hero][locale], a.to, a.price, a.have);
+    case 'talent': return t.advice.talent(a.price, a.have);
+    case 'level': return t.advice.level(a.to, a.price, a.have);
+    case 'gear': return t.advice.gear(t.advice.roles[a.role], a.price, a.have);
+    case 'replay': return `${t.advice.replay(LEVELS[a.stage - 1]!.title[locale], a.coins)}${a.wants ? ` ${t.advice.saving(a.wants, a.have)}` : ''}`;
+    default: return '';
+  }
 }
 
 /** The specials' names in one language, for the banner on the picture. */
@@ -125,8 +147,9 @@ function Lineup({ t, locale, save, level, grid, power, onCamp }: { t: HeroesStri
       <div className="flex items-center gap-3">
         <p className="min-w-0 flex-1 text-small leading-snug font-bold text-muted-foreground" data-power>
           <span className="block">{t.intro.power}: <b className={weak ? 'text-warning-text' : 'text-foreground'}>{power}</b>{level && <> · {t.intro.recommended} <b className="text-foreground">{level.power}</b></>}</span>
-          {weak ? <span className="block text-caption">{t.intro.weak}</span> : !level && <span className="block text-caption short:hidden">{t.intro.tower}</span>}
-          <span className="block text-caption">{t.intro.coins(save.coins)}</span>
+          {/* under the recommended power: the one thing in the camp that would help most (a phone on its side has room for that alone) */}
+          {weak ? <span className="block text-caption" data-advice><span className="short:hidden">{t.intro.weak} </span>{adviceText(advise(save), t, locale)}</span> : !level && <span className="block text-caption short:hidden">{t.intro.tower}</span>}
+          <span className={cn('block text-caption', weak && 'short:hidden')}>{t.intro.coins(save.coins)}</span>
         </p>
         <Button type="button" variant="secondary" size="sm" onClick={onCamp}>{t.intro.camp}</Button>
       </div>
@@ -159,6 +182,8 @@ export function HeroesGame(props: HeroesGameProps) {
   const [byKeys, setByKeys] = useState(false);
   const session = useRef<Session<GameState, HudState> | null>(null);
   const bot = useRef<((s: GameState) => void) | null>(null);
+  /** The step until which a word about a moment (a Grump puffing up, a moment well caught) is not replaced by „a spark is ready”. */
+  const hold = useRef(0);
   useEffect(() => {
     if (!props.autopilot || bot.current) return;
     let on = true;
@@ -191,7 +216,7 @@ export function HeroesGame(props: HeroesGameProps) {
     create: (seed) => {
       const kept = readGameSave(GAME_ID, readSave);
       const team = teamOf(kept);
-      const s = createGame(level ? configFromLevel(level, team, seed) : configForEndless(difficulty, seed, team));
+      const s = createGame(level ? configFromLevel(level, team, seed, gentle(kept, stageNumber(level.id))) : configForEndless(difficulty, seed, team));
       setAuto(s, kept.auto);
       setSpeed(s, kept.fast ? 2 : 1);
       return s;
@@ -206,9 +231,10 @@ export function HeroesGame(props: HeroesGameProps) {
     sameHud,
     settleHud: (h) => ({ ...h, ...settledStandardHud(h), slots: [], rev: 'over' }),
     describe,
-    onRun: () => { renderer.current?.reset(); setGave(null); setPicked(null); },
+    onRun: () => { renderer.current?.reset(); hold.current = 0; setGave(null); setPicked(null); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);
+      const teller = (e: { boss: number; grump: GrumpId }): string => (e.boss >= 0 ? BOSS_NAMES[e.boss]![locale] : GRUMP_NAMES[e.grump][locale]);
       for (const e of events) {
         switch (e.type) {
           case 'go':
@@ -219,13 +245,21 @@ export function HeroesGame(props: HeroesGameProps) {
             break;
           case 'move': sound.move(e.role); break;
           case 'ready':
-            if (!s.auto) { sound.ready(); io.shout(t.call.ready, 'info'); io.say(t.say.ready(HERO_NAMES[e.hero][locale], SPECIAL_NAMES[e.hero][locale], e.slot + 1), true); }
+            // (a word about a moment stays beside the bar for a second and a half: a spark that fills meanwhile only chimes)
+            if (!s.auto) { sound.ready(); if (s.step >= hold.current) io.shout(t.call.ready, 'info'); io.say(t.say.ready(HERO_NAMES[e.hero][locale], SPECIAL_NAMES[e.hero][locale], e.slot + 1), s.step >= hold.current); }
             break;
-          case 'special': sound.special(); io.say(t.say.special(HERO_NAMES[e.hero][locale], SPECIAL_NAMES[e.hero][locale]), true); break;
+          case 'special': if (e.weak) sound.weak(); else sound.special(); io.say(t.say.special(HERO_NAMES[e.hero][locale], SPECIAL_NAMES[e.hero][locale]), true); break;
           case 'mirror': io.shout(t.call.mirror, 'danger'); io.say(t.say.mirror(e.kind), true); break;
-          case 'tell': sound.tell(); io.shout(t.call.tell, 'danger'); io.say(t.say.tell(BOSS_NAMES[e.boss]![locale]), true); break;
-          case 'pattern': io.say(t.say.pattern(BOSS_NAMES[e.boss]![locale])); break;
-          case 'hush': sound.hush(); io.shout(t.call.hush, 'super'); io.say(t.say.hush(BOSS_NAMES[e.boss]![locale]), true); io.cheer(); break;
+          // a Grump tells its move: the moment to catch (a boss, or an ordinary Grump once a stage)
+          case 'tell': hold.current = s.step + HOLD; sound.tell(); io.shout(e.boss < 0 && e.great ? t.call.tellGreat : t.call.tell, 'danger'); io.say(t.say.tell(teller(e), e.great), true); break;
+          case 'pattern': io.say(t.say.pattern(teller(e), e.soft, e.heart), e.heart); break;
+          case 'hush':
+            sound.hush();
+            // (stopped by a special released in time: „well caught” says it)
+            if (!events.some((x) => x.type === 'caught' && x.how === 'stop')) { io.shout(t.call.hush, 'super'); io.say(t.say.hush(teller(e)), true); io.cheer(); }
+            break;
+          case 'caught': hold.current = s.step + HOLD; sound.caught(); io.shout(t.call.caught, 'super'); io.say(t.say.caught[e.how](HERO_NAMES[e.hero][locale]), true); io.cheer(); break;
+          case 'weak': hold.current = s.step + HOLD; io.shout(t.call.weak, 'info'); io.say(t.say.weak(HERO_NAMES[e.hero][locale]), true); break;
           case 'gone':
             sound.giggle(e.boss >= 0);
             io.cheer();
@@ -345,12 +379,20 @@ export function HeroesGame(props: HeroesGameProps) {
     if (!s) return;
     sound.unlock();
     if (release(s, slot)) game.refresh();
-    else { const p = slotsOf(s)[slot]; if (p) game.say(t.match.portrait(HERO_NAMES[p.hero][locale], SPECIAL_NAMES[p.hero][locale], p.spark, p.state), true); }
+    else { const p = slotsOf(s)[slot]; if (p) game.say(t.match.portrait(HERO_NAMES[p.hero][locale], SPECIAL_NAMES[p.hero][locale], p.spark, p.state, p.moment), true); }
   }
   function fireFirst() {
     const s = matching();
     if (!s) return;
-    for (let i = 0; i < s.team.length; i++) if (canRelease(s, i)) { fire(i); return; }
+    // (the one whose moment is good first; one that would go into nothing last)
+    let pick = -1;
+    let rank = 0;
+    for (let i = 0; i < s.team.length; i++) {
+      if (!canRelease(s, i)) continue;
+      const r = goodMoment(s, i) ? 3 : wasted(s, i) ? 1 : 2;
+      if (r > rank) { rank = r; pick = i; }
+    }
+    if (pick >= 0) fire(pick);
   }
   function toggleAuto() {
     const s = matching();
@@ -422,6 +464,12 @@ export function HeroesGame(props: HeroesGameProps) {
   const start = () => { const s = game.state(); if (s) equip(s, teamOf(readGameSave(GAME_ID, readSave))); game.start(); };
   const openCamp = () => { setCampSeen(true); setCamp(true); };
   const cause = outcome?.cause === 'clock' ? 'clock' : 'rest';
+  // a stage not won: what happened, the one thing in the camp that would help most (from the save as it is now, the
+  // try's coins in it), that the next try here is a little gentler, and what the try gave
+  const lostHint = (): string => [
+    t.lost.cause[cause], adviceText(advise(save), t, locale) || t.lost.again,
+    level && gentle(save, stageNumber(level.id)) < 1 ? t.lost.gentler : '', gave && gave.coins > 0 ? `${t.gave.coins(gave.coins)}.` : '',
+  ].filter(Boolean).join(' ');
   const news = gave && (gave.joined ? t.gave.joined(HERO_NAMES[gave.joined][locale]) : gave.choice ? t.gave.choice : gave.badge ? t.gave.badge(HERO_NAMES[gave.badge][locale], gave.badges) : '');
   return (
     <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={label} said={game.said}
@@ -456,7 +504,7 @@ export function HeroesGame(props: HeroesGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={news && outcome.won ? `${title} · ${news}` : title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost.title, hint: gave && gave.coins > 0 ? `${t.lost.hint[cause]} ${t.gave.coins(gave.coins)}.` : t.lost.hint[cause], icon: <Moon aria-hidden />, pose: 'think' }}
+          lost={{ heading: t.lost.title, hint: outcome.won ? '' : lostHint(), icon: <Moon aria-hidden />, pose: 'think', more: { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } }}
           extra={{ label: t.stats.coins, value: `+${gave?.coins ?? 0}`, icon: <Coins aria-hidden />, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

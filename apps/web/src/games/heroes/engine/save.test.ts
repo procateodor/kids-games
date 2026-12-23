@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GEAR_PRICES, POOL, STARS_PER_CHOICE, TALENT_PRICES, levelPrice } from './data';
 import { LEVELS } from './levels';
 import {
-  EMPTY_SAVE, REPLAY_SHARE, TRY_SHARE, applyRewards, buyGear, buyLevel, buyTalent, chooseHero, choicesDue, clearedCount, gearPrice, hasTalent, keepLineup, nextChoiceAt, nextLevelPrice, offer, ownedIds,
+  EMPTY_SAVE, REPLAY_SHARE, TRY_SHARE, applyRewards, gentle, buyGear, buyLevel, buyTalent, chooseHero, choicesDue, clearedCount, gearPrice, hasTalent, keepLineup, nextChoiceAt, nextLevelPrice, offer, ownedIds,
   owns, raiseStar, readSave, starPrice, starsOf, talentOpen, teamOf, totalStars, towerCoins, type Save,
 } from './save';
 
@@ -189,5 +189,29 @@ describe('the camp\'s shop', () => {
   it('keeps the grid as it was left', () => {
     const s = keepLineup(EMPTY_SAVE, ['', 'ilinca', '', '', '', 'tup', '', 'nori', 'martinel']);
     expect(s.lineup).toEqual(['', 'ilinca', '', '', '', 'tup', '', '', 'martinel']);
+  });
+  it('every try not won makes that stage a tenth gentler the next time, four tenths at the most, until it is won', () => {
+    let save = readSave({ stars: '333' });
+    expect(gentle(save, 4)).toBe(1);
+    save = applyRewards(save, { stage: 4, won: false, stars: 0 }).save;
+    expect([save.lostAt, save.lostN]).toEqual([4, 1]);
+    expect(gentle(save, 4)).toBeCloseTo(0.9);
+    // (only that stage)
+    expect(gentle(save, 3)).toBe(1);
+    expect(gentle(save, 0)).toBe(1);
+    for (let i = 0; i < 6; i++) save = applyRewards(save, { stage: 4, won: false, stars: 0 }).save;
+    expect(gentle(save, 4)).toBeCloseTo(0.6);
+    // a replay of another stage in between changes nothing; the count is kept through the save's reading
+    save = applyRewards(save, { stage: 2, won: true, stars: 3 }).save;
+    expect(gentle(readSave(JSON.parse(JSON.stringify(save))), 4)).toBeCloseTo(0.6);
+    // a try not won elsewhere starts the count there
+    expect(applyRewards(save, { stage: 3, won: false, stars: 0 }).save).toMatchObject({ lostAt: 3, lostN: 1 });
+    // won: gone
+    save = applyRewards(save, { stage: 4, won: true, stars: 1 }).save;
+    expect([save.lostAt, save.lostN]).toEqual([0, 0]);
+    expect(gentle(save, 4)).toBe(1);
+    // a broken count reads as none
+    expect(readSave({ lostAt: 500, lostN: -3 })).toMatchObject({ lostAt: 0, lostN: 0 });
+    expect(readSave({ lostAt: 5 })).toMatchObject({ lostAt: 0, lostN: 0 });
   });
 });

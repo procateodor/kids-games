@@ -4,7 +4,7 @@ import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { GRUMP_IDS, HERO_IDS } from '../engine/data';
-import { HERO_X, RIVAL_X, createGame, tick } from '../engine/game';
+import { HERO_X, RIVAL_X, createGame, ready, tick } from '../engine/game';
 import { LEVELS } from '../engine/levels';
 import { EMPTY_SAVE, applyRewards, teamOf, type Save } from '../engine/save';
 import { spend } from '../engine/sim';
@@ -12,7 +12,7 @@ import { drawBoss, drawGrump, drawHero, famSign, hasHeroArt, wantFarArt, wantHer
 import { drawBackdrop } from './backdrop';
 import { drawGear } from './gearArt';
 import { readPalette } from './palette';
-import { HeroesRenderer } from './renderer';
+import { HeroesRenderer, STAGGER_MOST } from './renderer';
 
 /** A 2D context that does nothing but note its calls (jsdom has no 2D canvas). */
 function fakeContext() {
@@ -70,6 +70,60 @@ describe('the field’s shape', () => {
         expect(r.px(HERO_X[2], lane), name).toBeLessThan(r.px(RIVAL_X[0], lane));
       }
     }
+  });
+
+  it('staggers sideways the heroes who come to stand in one place, so nobody nearer hides the one behind: on a phone held sideways too', () => {
+    let seen = 0;
+    for (const [name, w, h, room] of SCREENS) {
+      const { r } = make();
+      r.resize(w, h, 2, BLEED);
+      r.setRooms(0, room);
+      const s = createGame(configFromLevel(LEVELS[7]!));
+      ready(s);
+      const heroes = s.units.filter((u) => u.side === 0).slice(0, 3);
+      const grump = s.units.find((u) => u.side === 1)!;
+      expect(heroes).toHaveLength(3);
+      const put = (u: (typeof s.units)[number], x: number, y: number) => { u.x = x; u.px = x; u.y = y; u.py = y; };
+      // at their own places, a row each: nobody moves
+      heroes.forEach((u, i) => put(u, 3, i));
+      put(grump, 9, 1);
+      const apart = [...r.stagger([heroes[0]!, grump, heroes[1]!, heroes[2]!], 1)];
+      expect(apart[0], name).toBeCloseTo(apart[2]! + r.px(3, 0) - r.px(3, 1), 5);
+      expect(apart[1], name).toBeGreaterThan(apart[2]!);
+      // all three at one Grump: as close as the stage lets them stand
+      put(heroes[0]!, 6, 0.6); put(heroes[1]!, 6, 1); put(heroes[2]!, 6, 1.4);
+      put(grump, 7, 1);
+      const order = [heroes[0]!, grump, heroes[1]!, heroes[2]!];
+      const alone = [...r.stagger([heroes[2]!], 1)][0]!;
+      const there = [...r.stagger([grump], 1)][0]!;
+      const at = [...r.stagger(order, 1)];
+      // the nearest stays, the Grump stays; the two behind step aside to the left, each clear of the one in front
+      expect(at[3], name).toBe(alone);
+      expect(at[1], name).toBe(there);
+      // every pair of heroes: half a body apart across, or the nearer one's head under the other's feet
+      const where = [[at[0]!, 0.6], [at[2]!, 1], [at[3]!, 1.4]] as const;
+      const gap = r.rows[1] - r.rows[0];
+      let aside = 0;
+      for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+        const across = Math.abs(where[i]![0] - where[j]![0]);
+        const down = (where[j]![1] - where[i]![1]) * gap;
+        expect(across >= r.size * 0.5 || down >= r.size * 0.9, `${name} ${i} ${j}: ${across} ${down}`).toBe(true);
+        if (across >= r.size * 0.5) aside++;
+      }
+      // (where the rows are close, a phone held sideways, somebody did step aside)
+      if (gap * 0.4 < r.size * 0.7) { seen++; expect(aside, name).toBeGreaterThanOrEqual(1); }
+      for (const x of at) expect(x, name).toBeGreaterThanOrEqual(r.size * 0.4);
+      expect(alone - at[0]!, name).toBeLessThanOrEqual(r.size * STAGGER_MOST + r.size * 0.4);
+      // and smoothly: a small step is a small change in the picture
+      put(heroes[1]!, 6.02, 1.01);
+      const next = [...r.stagger(order, 1)];
+      for (let i = 0; i < at.length; i++) expect(Math.abs(next[i]! - at[i]!), name).toBeLessThan(r.size * 0.25);
+      // someone resting is left where it sat down
+      heroes[0]!.alive = false;
+      expect([...r.stagger(order, 1)][0], name).toBe([...r.stagger([heroes[0]!], 1)][0]);
+    }
+    // both phones held sideways are among them
+    expect(seen).toBeGreaterThanOrEqual(2);
   });
 
   it('keeps the field beside the grid’s card on a wide screen, and above it on an upright one', () => {

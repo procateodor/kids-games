@@ -130,6 +130,55 @@ export const BOSSES: readonly BossDef[] = [
   { fam: 3, hp: 1.4, pow: 1.1, tell: 110, every: 480, patterns: [[['push', 'all', 1.6], ['slow', 'all', 0, 3]], [['call', 'self', 2]], [['hit', 'all', 1.8]]] },
 ];
 
+/**
+ * The good moments (D-197): when to release a special is the player's skill.
+ *
+ * A boss tells its move for at least `TELL_MIN` steps. From the second land on, one of a stage's ordinary Grumps (the
+ * one with the most sulk left) puffs up too, `BIG_TELL` steps before its big move (a second time, later, from the
+ * seventh land). A special released while a Grump tells is well caught: a shield halves the move, a dazzle stops it
+ * and leaves the Grump open for a while; a restore within `AFTER_STEPS` of a move that landed gives half as much
+ * again. Whatever is caught thrills the team (`THRILL` spark for everyone else). The portrait's hint shows once a
+ * moment is `HINT_AFTER` steps old: whoever watches the field is there before it. A special released into nothing
+ * does half (`WASTED_K`). The auto switch never catches a moment.
+ *
+ * A told move carries a huff, counted in plain sulks of a middling Grump of the stage (a nimble hero of a team as
+ * strong as the stage asks has the pep for about ten). A plain big move is `HUFF_BIG` of them at everyone. A great
+ * one (a third of the stages from the third land on, levels.ts) is `HUFF_GREAT`: most of it at the one hero with the
+ * least pep, who sits down unless the move was caught or the team is clearly stronger than the stage asks, the rest
+ * at everyone; and if no shield went up the Grumps take heart (`HEART` more sulk each). A boss's told move carries
+ * `HUFF_BOSS` and `HEART_BOSS` the same way, on top of what the boss does by its habit.
+ */
+export const TELL_MIN = 120;
+export const BIG_TELL = 150;
+export const AFTER_STEPS = 240;
+export const HINT_AFTER = 60;
+export const OPEN_STEPS = 300;
+export const OPEN_K = 1.2;
+export const AFTER_K = 1.5;
+export const WASTED_K = 0.5;
+export const THRILL = 12;
+export const HUFF_BIG = 2.5;
+export const HUFF_GREAT = 14;
+export const HUFF_BOSS = 8;
+export const HEART = 0.3;
+export const HEART_BOSS = 0.08;
+/** The plain sulk of a middling Grump, which a huff is counted in. */
+export const MIDDLING = 5;
+/** What a kind's big move does besides its huff: a rain that slows, a mist, a frost about to land. */
+const BIG_MOVES: Partial<Record<GrumpId, readonly Op[]>> = {
+  ploaie: [['slow', 'all', 0, 3.5]],
+  ceata: [['gloom', 'all', 0, 6]],
+  stea: [['drain', 'all', 35]],
+  gheata: [['daze', 'near3', 0, 2.5]],
+  vartej: [['push', 'all', 1.8]],
+};
+const NO_OPS: readonly Op[] = [];
+export const bigMove = (kind: GrumpId): readonly Op[] => BIG_MOVES[kind] ?? NO_OPS;
+export const HUFF: readonly Op[] = [['huff', 'all', 1]];
+/** (the one with the least pep first: the huff at everyone then finds it sitting, and nobody else gets its share) */
+export const GREAT_HUFF: readonly Op[] = [['huff', 'weak', 0.8], ['huff', 'all', 0.25]];
+export const TAKE_HEART: readonly Op[] = [['regain', 'team', 1]];
+
 /* ---------------- growth ---------------- */
 
 export const MAX_LEVEL = 60;

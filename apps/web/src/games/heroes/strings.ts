@@ -1,6 +1,6 @@
 import { SHELL_STRINGS, enCount, roCount, type ShellStrings } from '../kit/strings';
 import type { Locale } from '../kit/types';
-import type { Difficulty, LostCause, SpecialKind } from './engine/types';
+import type { Caught, Difficulty, LostCause, Role, SpecialKind } from './engine/types';
 
 /**
  * The play screen's own words for Heroes of the Meadow (D-197), Romanian first, English second, on top of the words
@@ -29,21 +29,36 @@ export interface HeroesStrings extends ShellStrings {
     count: (n: number) => string; full: string; none: string;
   };
   match: {
-    portraits: string; portrait: (name: string, special: string, spark: number, state: 'ready' | 'filling' | 'resting' | 'dazed') => string;
+    portraits: string; portrait: (name: string, special: string, spark: number, state: 'ready' | 'filling' | 'resting' | 'dazed', moment: 'good' | 'weak' | '') => string;
     auto: string; autoOn: string; autoOff: string; speed: string; speedOf: (n: number) => string; ready: string; resting: string;
+    /** Over a portrait whose special would be well caught right now. */
+    now: string;
   };
   wheel: { title: string; line: string; cheers: (a: string, b: string) => string };
   bonus: { trio: string; full: string; rainbow: string };
   /** Called out beside the bar: short. */
-  call: { ready: string; rest: (name: string) => string; up: (name: string) => string; tell: string; hush: string; mirror: string; floor: (n: number) => string; breather: string; go: string };
+  call: {
+    ready: string; rest: (name: string) => string; up: (name: string) => string; tell: string; tellGreat: string; hush: string; caught: string; weak: string; mirror: string;
+    floor: (n: number) => string; breather: string; go: string;
+  };
   /** Said to a screen reader: whole sentences. */
   say: {
     placed: (name: string, column: string, row: string) => string; removed: (name: string) => string; best: (names: string) => string; go: (n: number) => string;
     ready: (name: string, special: string, key: number) => string; special: (name: string, special: string) => string; rest: (name: string) => string; up: (name: string) => string;
-    tell: (boss: string) => string; pattern: (boss: string) => string; hush: (boss: string) => string; mirror: (kind: SpecialKind) => string; gone: (name: string, left: number) => string;
+    tell: (boss: string, great: boolean) => string; pattern: (boss: string, soft: boolean, heart: boolean) => string; hush: (boss: string) => string;
+    caught: Record<Caught, (hero: string) => string>; weak: (hero: string) => string; mirror: (kind: SpecialKind) => string; gone: (name: string, left: number) => string;
     floor: (n: number, rest: boolean) => string; auto: (on: boolean) => string; speed: (n: number) => string; won: string;
   };
-  lost: { title: string; hint: Record<LostCause, string> };
+  /** A stage not won: what happened where the heading does not say it (the heading is „the team is resting”), a way on when the camp has nothing to say, and that the next try is gentler. */
+  lost: { title: string; cause: Record<LostCause, string>; again: string; gentler: string };
+  /** What the camp would do next, named from the save (engine/advice.ts): kind words, one thing at a time. */
+  advice: {
+    hero: string; star: (hero: string, to: number, badges: number, have: number) => string; talent: (points: number, have: number) => string;
+    level: (to: number, coins: number, have: number) => string; gear: (role: string, coins: number, have: number) => string;
+    replay: (stage: string, coins: number) => string; saving: (coins: number, have: number) => string;
+    /** The roles as the gear's line names them: „pentru paznici”. */
+    roles: Record<Role, string>;
+  };
   intro: {
     rivals: string; team: string; power: string; recommended: string; weak: string; camp: string; campAbout: string; coins: (n: number) => string; tower: string;
   };
@@ -72,7 +87,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     goalBadge: (hero) => `Prima victorie: o insignă pentru ${hero}. Trei stele: încă una.`,
     goalJoins: (hero) => `După victorie, ${hero} vine în echipă.`,
     goalShort: 'Mofturoși',
-    starAllUp: 'Nimeni nu se odihnește la sfârșit',
+    starAllUp: 'Nimeni nu se așază să se odihnească',
     controlsKeys: 'Săgețile și Enter așază echipa (B: cea mai bună echipă). În meci, 1–5 sau Space aprind scânteile, A e auto, S e viteza.',
     controlsTouch: 'Trage eroii pe grilă sau atinge eroul, apoi locul. În meci, atinge portretul care strălucește.',
     floor: (n) => `Etajul ${n}`,
@@ -87,16 +102,16 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     },
     match: {
       portraits: 'Scânteile echipei',
-      portrait: (name, special, spark, state) => `${name}, ${special}: ${state === 'ready' ? 'scânteia e gata' : state === 'resting' ? 'se odihnește' : state === 'dazed' ? 'e zăpăcit' : `scânteie ${spark}%`}`,
-      auto: 'Auto', autoOn: 'Auto pornit: scânteile pornesc singure', autoOff: 'Auto oprit: tu aprinzi scânteile', speed: 'Viteză', speedOf: (n) => `Viteză ×${n}`,
-      ready: 'Gata!', resting: 'Odihnă',
+      portrait: (name, special, spark, state, moment) => `${name}, ${special}: ${state === 'ready' ? `scânteia e gata${moment === 'good' ? '. Moment bun: acum!' : moment === 'weak' ? ', dar acum ar porni în gol' : ''}` : state === 'resting' ? 'se odihnește' : state === 'dazed' ? 'e zăpăcit' : `scânteie ${spark}%`}`,
+      auto: 'Auto', autoOn: 'Auto pornit: scânteile pornesc singure, dar nu prind momentele bune', autoOff: 'Auto oprit: tu aprinzi scânteile', speed: 'Viteză', speedOf: (n) => `Viteză ×${n}`,
+      ready: 'Gata!', resting: 'Odihnă', now: 'Acum!',
     },
     wheel: {
       title: 'Roata familiilor', line: 'Fiecare familie o înveselește mai bine pe următoarea.', cheers: (a, b) => `${a} înveselește mai bine ${b}`,
     },
     bonus: { trio: 'Trei dintr-o familie: +12% voie bună', full: 'Cinci dintr-o familie: +20% voie bună, +12% veselie', rainbow: 'Câte unul din fiecare familie: +10% veselie și scântei' },
     call: {
-      ready: 'Scânteie gata!', rest: (name) => `${name} se odihnește`, up: (name) => `${name} s-a ridicat`, tell: 'Se umflă!', hush: 'L-ai oprit!', mirror: 'Oglindă!',
+      ready: 'Scânteie gata!', rest: (name) => `${name} se odihnește`, up: (name) => `${name} s-a ridicat`, tell: 'Se umflă!', tellGreat: 'Vine una mare!', hush: 'L-ai oprit!', caught: 'Bine prins!', weak: 'În gol!', mirror: 'Oglindă!',
       floor: (n) => `Etajul ${n}`, breather: 'Popas!', go: 'Hai!',
     },
     say: {
@@ -108,22 +123,40 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
       special: (name, special) => `${name}: ${special}!`,
       rest: (name) => `${name} a rămas fără voie bună și se așază să se odihnească puțin.`,
       up: (name) => `${name} s-a odihnit și se ridică.`,
-      tell: (boss) => `${boss} se umflă: urmează ceva mare.`,
-      pattern: (boss) => `${boss} s-a bosumflat la toată echipa.`,
+      tell: (boss, great) => `${boss} se umflă: urmează ${great ? 'o bosumflare mare' : 'ceva mare'}. Un scut ridicat acum oprește jumătate, o șotie îl oprește de tot.`,
+      pattern: (boss, soft, heart) => `${boss} s-a bosumflat la toată echipa${soft ? ', dar scutul a oprit jumătate' : ''}.${heart ? ' Mofturoșii au prins curaj: au mai multă bosumflare.' : ''}`,
       hush: (boss) => `${boss} a fost zăpăcit la timp și a uitat ce voia să facă.`,
+      caught: {
+        soft: (hero) => `Bine prins! Scutul lui ${hero} s-a ridicat la timp: bosumflarea va fi pe jumătate.`,
+        stop: (hero) => `Bine prins! ${hero} a pornit șotia la timp: bosumflarea nu mai vine.`,
+        after: (hero) => `Bine prins! ${hero} dă voie bună imediat după bosumflare: de o dată și jumătate mai multă.`,
+      },
+      weak: (hero) => `Scânteia lui ${hero} a pornit în gol: a făcut doar pe jumătate.`,
       mirror: (kind) => `O oglindă a copiat ${kind === 'cheer' ? 'veselia' : kind === 'restore' ? 'voia bună' : kind === 'shield' ? 'scutul' : 'șotia'}.`,
       gone: (name, left) => (left > 0 ? `${name} râde și pleacă dansând. Au mai rămas ${left}.` : `${name} râde și pleacă dansând.`),
       floor: (n, rest) => (rest ? `Etajul ${n} e gata. Popas: echipa își recapătă din voia bună.` : `Etajul ${n} e gata. Urmează etajul ${n + 1}.`),
-      auto: (on) => (on ? 'Auto pornit: scânteile pornesc singure.' : 'Auto oprit: tu aprinzi scânteile.'),
+      auto: (on) => (on ? 'Auto pornit: scânteile pornesc singure, dar nu prind momentele bune.' : 'Auto oprit: tu aprinzi scânteile.'),
       speed: (n) => `Viteză ×${n}.`,
       won: 'Toți Mofturoșii râd. Ai câștigat!',
     },
     lost: {
       title: 'Echipa se odihnește',
-      hint: { rest: 'Toți eroii s-au așezat să se odihnească. Treci pe la tabără sau schimbă locurile și mai încearcă.', clock: 'S-a terminat timpul. O echipă mai puternică îi înveselește mai repede: treci pe la tabără.' },
+      cause: { rest: '', clock: 'S-a terminat timpul.' },
+      again: 'Schimbă locurile eroilor și mai încearcă.',
+      gentler: 'Data viitoare Mofturoșii vor fi mai blânzi.',
+    },
+    advice: {
+      hero: 'Tabăra îți oferă un erou la alegere: ia-l în echipă.',
+      star: (hero, to, badges, have) => `Ridică prietenia lui ${hero} la ${to} stele: ${roCount(badges, 'insignă', 'insigne')}, ai ${have}.`,
+      talent: (points, have) => `Ia un talent din magazinul taberei: ${roCount(points, 'punct de talent', 'puncte de talent')}, ai ${have}.`,
+      level: (to, coins, have) => `Urcă echipa la nivelul ${to}: ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
+      gear: (role, coins, have) => `Ia echipament mai bun pentru ${role}: ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
+      replay: (stage, coins) => `Etapa „${stage}” îți dă cei mai mulți bănuți când o joci din nou: ${coins}.`,
+      saving: (coins, have) => `Tabăra te ajută de la ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
+      roles: { guard: 'paznici', cheer: 'veselitori', toss: 'aruncători', help: 'ajutoare', trick: 'șotioși' },
     },
     intro: {
-      rivals: 'Mofturoșii de aici', team: 'Echipa ta', power: 'Puterea echipei', recommended: 'recomandat', weak: 'Echipa e sub puterea recomandată: tabăra te ajută.',
+      rivals: 'Mofturoșii de aici', team: 'Echipa ta', power: 'Puterea echipei', recommended: 'recomandat', weak: 'Echipa e sub puterea recomandată.',
       camp: 'Tabăra', campAbout: 'Echipa, echipamentul și magazinul', coins: (n) => roCount(n, 'bănuț', 'bănuți'), tower: 'Urci cu echipa ta, etaj după etaj. Voia bună rămâne de la un etaj la altul.',
     },
     gave: {
@@ -151,7 +184,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     goalBadge: (hero) => `First win: a badge for ${hero}. Three stars: one more.`,
     goalJoins: (hero) => `After a win, ${hero} joins the team.`,
     goalShort: 'Grumps',
-    starAllUp: 'Nobody is resting at the end',
+    starAllUp: 'Nobody has to sit down for a rest',
     controlsKeys: 'Arrows and Enter place the team (B: best team). In the match, 1–5 or Space release the specials, A is auto, S is the speed.',
     controlsTouch: 'Drag heroes onto the grid, or tap a hero and then a spot. In the match, tap the portrait that glows.',
     floor: (n) => `Floor ${n}`,
@@ -166,16 +199,16 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     },
     match: {
       portraits: 'The team’s specials',
-      portrait: (name, special, spark, state) => `${name}, ${special}: ${state === 'ready' ? 'the spark is ready' : state === 'resting' ? 'resting' : state === 'dazed' ? 'dazzled' : `spark ${spark}%`}`,
-      auto: 'Auto', autoOn: 'Auto on: the specials go by themselves', autoOff: 'Auto off: you release the specials', speed: 'Speed', speedOf: (n) => `Speed ×${n}`,
-      ready: 'Ready!', resting: 'Resting',
+      portrait: (name, special, spark, state, moment) => `${name}, ${special}: ${state === 'ready' ? `the spark is ready${moment === 'good' ? '. A good moment: now!' : moment === 'weak' ? ', but now it would go into nothing' : ''}` : state === 'resting' ? 'resting' : state === 'dazed' ? 'dazzled' : `spark ${spark}%`}`,
+      auto: 'Auto', autoOn: 'Auto on: the specials go by themselves, but never at the good moments', autoOff: 'Auto off: you release the specials', speed: 'Speed', speedOf: (n) => `Speed ×${n}`,
+      ready: 'Ready!', resting: 'Resting', now: 'Now!',
     },
     wheel: {
       title: 'The family wheel', line: 'Each family cheers the next one better.', cheers: (a, b) => `${a} cheers ${b} better`,
     },
     bonus: { trio: 'Three of one family: +12% pep', full: 'Five of one family: +20% pep, +12% cheer', rainbow: 'One of each family: +10% cheer and spark' },
     call: {
-      ready: 'Spark ready!', rest: (name) => `${name} is resting`, up: (name) => `${name} is up`, tell: 'Puffing up!', hush: 'Stopped it!', mirror: 'Mirror!',
+      ready: 'Spark ready!', rest: (name) => `${name} is resting`, up: (name) => `${name} is up`, tell: 'Puffing up!', tellGreat: 'A big one!', hush: 'Stopped it!', caught: 'Well caught!', weak: 'Into nothing!', mirror: 'Mirror!',
       floor: (n) => `Floor ${n}`, breather: 'A rest!', go: 'Go!',
     },
     say: {
@@ -187,22 +220,40 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
       special: (name, special) => `${name}: ${special}!`,
       rest: (name) => `${name} is out of pep and sits down to rest a little.`,
       up: (name) => `${name} has rested and gets up.`,
-      tell: (boss) => `${boss} is puffing up: something big is coming.`,
-      pattern: (boss) => `${boss} sulked at the whole team.`,
+      tell: (boss, great) => `${boss} is puffing up: ${great ? 'a big sulk' : 'something big'} is coming. A shield raised now stops half of it, a trick stops it all.`,
+      pattern: (boss, soft, heart) => `${boss} sulked at the whole team${soft ? ', but the shield stopped half of it' : ''}.${heart ? ' The Grumps took heart: they have more sulk now.' : ''}`,
       hush: (boss) => `${boss} was dazzled in time and forgot what it meant to do.`,
+      caught: {
+        soft: (hero) => `Well caught! ${hero}’s shield went up in time: the sulk will be half as big.`,
+        stop: (hero) => `Well caught! ${hero}’s trick came in time: the sulk is not coming.`,
+        after: (hero) => `Well caught! ${hero} gives pep right after the sulk: half as much again.`,
+      },
+      weak: (hero) => `${hero}’s special went into nothing: it did only half.`,
       mirror: (kind) => `A mirror copied the ${kind === 'cheer' ? 'cheer' : kind === 'restore' ? 'pep' : kind === 'shield' ? 'shield' : 'trick'}.`,
       gone: (name, left) => (left > 0 ? `${name} laughs and dances off. ${left} left.` : `${name} laughs and dances off.`),
       floor: (n, rest) => (rest ? `Floor ${n} is done. A rest: the team gets some pep back.` : `Floor ${n} is done. Floor ${n + 1} is next.`),
-      auto: (on) => (on ? 'Auto on: the specials go by themselves.' : 'Auto off: you release the specials.'),
+      auto: (on) => (on ? 'Auto on: the specials go by themselves, but never at the good moments.' : 'Auto off: you release the specials.'),
       speed: (n) => `Speed ×${n}.`,
       won: 'All the Grumps are laughing. You won!',
     },
     lost: {
       title: 'The team is resting',
-      hint: { rest: 'All the heroes sat down to rest. Visit the camp or change their places, and try again.', clock: 'Time is up. A stronger team cheers them up faster: visit the camp.' },
+      cause: { rest: '', clock: 'The time is up.' },
+      again: 'Change the heroes’ places and try again.',
+      gentler: 'Next time the Grumps will be gentler.',
+    },
+    advice: {
+      hero: 'The camp offers you a hero to choose: take one into the team.',
+      star: (hero, to, badges, have) => `Raise ${hero}’s friendship to ${to} stars: ${enCount(badges, 'badge', 'badges')}, you have ${have}.`,
+      talent: (points, have) => `Take a talent in the camp’s shop: ${enCount(points, 'talent point', 'talent points')}, you have ${have}.`,
+      level: (to, coins, have) => `Raise the team to level ${to}: ${enCount(coins, 'coin', 'coins')}, you have ${have}.`,
+      gear: (role, coins, have) => `Get better gear for the ${role}: ${enCount(coins, 'coin', 'coins')}, you have ${have}.`,
+      replay: (stage, coins) => `The stage “${stage}” gives the most coins when you play it again: ${coins}.`,
+      saving: (coins, have) => `The camp can help from ${enCount(coins, 'coin', 'coins')}, you have ${have}.`,
+      roles: { guard: 'guards', cheer: 'cheerers', toss: 'tossers', help: 'helpers', trick: 'tricksters' },
     },
     intro: {
-      rivals: 'The Grumps here', team: 'Your team', power: 'Team power', recommended: 'recommended', weak: 'The team is under the recommended power: the camp can help.',
+      rivals: 'The Grumps here', team: 'Your team', power: 'Team power', recommended: 'recommended', weak: 'The team is under the recommended power.',
       camp: 'The camp', campAbout: 'Team, gear and shop', coins: (n) => enCount(n, 'coin', 'coins'), tower: 'You climb with your own team, floor after floor. Pep carries over from one floor to the next.',
     },
     gave: {

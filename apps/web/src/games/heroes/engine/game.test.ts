@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { botMove } from './bot';
 import { BASE_TEAM, configForEndless, configFromLevel, equip } from './config';
-import { HEROES } from './data';
-import { HERO_X, REST_STEPS, RIVAL_X, bestTeam, canRelease, cellIndex, createGame, grumpsUp, heroesUp, place, placed, ready, release, setAuto, tick, unplace } from './game';
+import { AFTER_K, BIG_TELL, HEROES, HINT_AFTER, TELL_MIN, WASTED_K } from './data';
+import { BIG_AT, HERO_X, REST_STEPS, RIVAL_X, bestTeam, canRelease, cellIndex, createGame, goodMoment, grumpsUp, heroesUp, place, placed, ready, release, setAuto, telling, tick, unplace, wasted } from './game';
 import { LEVELS } from './levels';
 import type { GameConfig, GameEvent, GameState, HeroId, RivalSpec, TeamConfig, Unit } from './types';
 
@@ -290,6 +290,240 @@ describe('the Grumps\' habits and the bosses', () => {
       expect(ev[0], id).toMatchObject({ type: 'special', hero: id });
       expect(ev.filter((e) => e.type === 'cheer' || e.type === 'restore' || e.type === 'cloud').length, id).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('the good moments', () => {
+  const boss: RivalSpec = { kind: 'boss', col: 1, lane: 1 };
+  const five = team(['martinel', 'tup', 'ilinca', 'libi', 'zuzu']);
+  /** A boss's stage brought to its first telling, with every meter full. */
+  function atTell(t: TeamConfig = five, more: Partial<GameConfig> = {}): GameState {
+    const s = createGame(cfg([boss], t, { boss: 0, land: 4, rivalK: 3, ...more }));
+    ready(s);
+    until(s, 'tell');
+    for (const u of s.units) if (u.side === 0) { u.spark = 100; u.hp = u.max; }
+    return s;
+  }
+  const slotOf = (s: GameState, id: HeroId): number => s.team.indexOf(hero(s, id).id);
+  const lost = (s: GameState): number => s.units.filter((u) => u.side === 0).reduce((n, u) => n + (u.max - Math.max(0, u.hp)), 0);
+
+  it('a told move lasts long enough to answer, and lands as a huff on the whole team', () => {
+    const s = atTell();
+    expect(telling(s)).toBe(grump(s));
+    expect(grump(s).tell).toBeGreaterThanOrEqual(TELL_MIN - 1);
+    const all = until(s, 'pattern');
+    expect(all.find((e) => e.type === 'pattern')).toMatchObject({ type: 'pattern', soft: false });
+    expect(all.filter((e) => e.type === 'sulk').length).toBeGreaterThanOrEqual(5);
+    expect(telling(s)).toBeNull();
+  });
+
+  it('a shield that goes up while the Grump tells halves the move, and is well caught', () => {
+    const plain = atTell();
+    until(plain, 'pattern');
+    const s = atTell();
+    expect(release(s, slotOf(s, 'martinel'))).toBe(true);
+    const ev = tick(s);
+    expect(ev.find((e) => e.type === 'caught')).toMatchObject({ type: 'caught', hero: 'martinel', how: 'soft' });
+    expect(s.caught).toBe(1);
+    const all = until(s, 'pattern');
+    expect(all.find((e) => e.type === 'pattern')).toMatchObject({ type: 'pattern', soft: true });
+    // (half the move, and the shield took some of that too)
+    expect(lost(s)).toBeLessThan(lost(plain) * 0.5);
+    // the boss took no heart: its sulk is what it began with
+    expect(grump(s).max).toBe(grump(atTell()).max);
+    expect(grump(plain).max).toBeGreaterThan(grump(s).max);
+  });
+
+  it('a shield that was up before the telling is blown away by the huff', () => {
+    const s = createGame(cfg([boss], five, { boss: 0, land: 4, rivalK: 3 }));
+    ready(s);
+    for (let i = 0; i < 400 && grump(s).timer > 20; i++) tick(s);
+    hero(s, 'martinel').spark = 100;
+    expect(release(s, slotOf(s, 'martinel'))).toBe(true);
+    const ev = until(s, 'tell');
+    expect(ev.some((e) => e.type === 'caught')).toBe(false);
+    expect(hero(s, 'tup').shield).toBeGreaterThan(0);
+    const all = until(s, 'pattern');
+    expect(all.find((e) => e.type === 'pattern')).toMatchObject({ type: 'pattern', soft: false });
+    expect(s.units.filter((u) => u.side === 0 && u.shield > 0)).toEqual([]);
+  });
+
+  it('a dazzle while the Grump tells stops the move and leaves it open for a while', () => {
+    const s = atTell();
+    expect(release(s, slotOf(s, 'libi'))).toBe(true);
+    const ev = tick(s);
+    expect(ev.find((e) => e.type === 'caught')).toMatchObject({ how: 'stop', hero: 'libi' });
+    expect(ev.some((e) => e.type === 'hush')).toBe(true);
+    expect(grump(s).tell).toBe(0);
+    expect(grump(s).markT).toBeGreaterThan(0);
+    expect(until(s, 'pattern', 200).some((e) => e.type === 'pattern')).toBe(false);
+  });
+
+  it('a restore right after a told move gives half as much again; later it is a plain one', () => {
+    const given = (wait: number): { ev: readonly GameEvent[]; sum: number } => {
+      const s = atTell();
+      until(s, 'pattern');
+      for (const u of s.units) if (u.side === 0) { u.alive = true; u.hp = u.max * 0.2; }
+      grump(s).pow = 0;
+      for (let i = 0; i < wait; i++) tick(s);
+      for (const u of s.units) if (u.side === 0) u.hp = u.max * 0.2;
+      hero(s, 'ilinca').spark = 100;
+      expect(release(s, slotOf(s, 'ilinca'))).toBe(true);
+      const ev = [...tick(s)];
+      return { ev, sum: ev.reduce((n, e) => n + (e.type === 'restore' ? e.amount : 0), 0) };
+    };
+    const soon = given(30);
+    const late = given(400);
+    expect(soon.ev.find((e) => e.type === 'caught')).toMatchObject({ how: 'after', hero: 'ilinca' });
+    expect(late.ev.some((e) => e.type === 'caught')).toBe(false);
+    expect(soon.sum / late.sum).toBeCloseTo(AFTER_K, 1);
+  });
+
+  it('whatever is caught thrills the others: a little spark for each', () => {
+    const s = atTell();
+    for (const u of s.units) if (u.side === 0 && u.hero !== 'libi') u.spark = 10;
+    release(s, slotOf(s, 'libi'));
+    expect(hero(s, 'tup').spark).toBeGreaterThan(10);
+  });
+
+  it('a special released into nothing does half, and says so', () => {
+    // a restore for a team that has all its pep
+    const a = createGame(cfg([{ ...MOF }], five, { rivalK: 4 }));
+    ready(a);
+    until(a, 'cheer');
+    for (const u of a.units) if (u.side === 0) { u.hp = u.max; u.spark = 100; }
+    expect(wasted(a, slotOf(a, 'ilinca'))).toBe(true);
+    expect(wasted(a, slotOf(a, 'tup'))).toBe(false);
+    release(a, slotOf(a, 'ilinca'));
+    expect(tick(a).find((e) => e.type === 'weak')).toMatchObject({ type: 'weak', hero: 'ilinca' });
+    expect(a.wasted).toBe(1);
+    // a cheer with the only Grump hidden: half of what it would do
+    const hit = (hide: boolean): number => {
+      const s = createGame(cfg([{ kind: 'ghem', col: 0, lane: 1 }], five, { rivalK: 4 }));
+      ready(s);
+      until(s, 'cheer');
+      const g = grump(s);
+      const u = hero(s, 'tup');
+      u.spark = 100;
+      if (hide) g.hideT = 2;
+      expect(wasted(s, slotOf(s, 'tup'))).toBe(hide);
+      const before = g.hp;
+      release(s, slotOf(s, 'tup'));
+      g.hideT = 0;
+      return before - g.hp;
+    };
+    expect(hit(true)).toBe(0);
+    const far = createGame(cfg([{ kind: 'ghem', col: 2, lane: 1 }], team(['tup']), { rivalK: 4 }));
+    ready(far);
+    for (let i = 0; i < 130; i++) tick(far);
+    // (the walk is over, the Grump is still far off)
+    const u = hero(far, 'tup');
+    const g = grump(far);
+    if (Math.abs(u.x - g.x) > u.range + 1.6) {
+      u.spark = 100;
+      expect(wasted(far, 0)).toBe(true);
+      const before = g.hp;
+      release(far, 0);
+      tick(far);
+      const weak = before - g.hp;
+      const near = hit(false);
+      expect(weak).toBeGreaterThan(0);
+      expect(weak / near).toBeLessThan(WASTED_K + 0.2);
+    }
+  });
+
+  it('the portrait\'s hint comes a second into the moment, for the kinds that can catch it', () => {
+    const s = atTell();
+    const guard = slotOf(s, 'martinel');
+    const trick = slotOf(s, 'libi');
+    expect(goodMoment(s, guard)).toBe(false);
+    for (let i = 0; i < HINT_AFTER; i++) tick(s);
+    for (const u of s.units) if (u.side === 0) u.spark = 100;
+    expect(goodMoment(s, guard)).toBe(true);
+    expect(goodMoment(s, trick)).toBe(true);
+    expect(goodMoment(s, slotOf(s, 'tup'))).toBe(false);
+    expect(goodMoment(s, slotOf(s, 'ilinca'))).toBe(false);
+    // once a shield has gone up the moment is the trickster's alone
+    release(s, guard);
+    hero(s, 'martinel').spark = 100;
+    expect(goodMoment(s, guard)).toBe(false);
+    expect(goodMoment(s, trick)).toBe(true);
+    // after the move has landed, the helper's
+    until(s, 'pattern');
+    for (const u of s.units) if (u.side === 0) { u.spark = 100; u.hp = u.max * 0.5; }
+    expect(goodMoment(s, slotOf(s, 'ilinca'))).toBe(false);
+    for (let i = 0; i < HINT_AFTER; i++) tick(s);
+    for (const u of s.units) if (u.side === 0) { u.alive = true; u.spark = 100; u.hp = u.max * 0.5; }
+    expect(goodMoment(s, slotOf(s, 'ilinca'))).toBe(true);
+    // an empty meter is never a good moment
+    hero(s, 'ilinca').spark = 50;
+    expect(goodMoment(s, slotOf(s, 'ilinca'))).toBe(false);
+  });
+
+  it('the auto switch never catches a moment: its shields and dazzles wait for the telling to pass', () => {
+    const s = atTell();
+    setAuto(s, true);
+    const all = until(s, 'pattern');
+    expect(all.some((e) => e.type === 'caught' || e.type === 'hush')).toBe(false);
+    const went = all.filter((e) => e.type === 'special').map((e) => (e as Extract<GameEvent, { type: 'special' }>).hero);
+    expect(went).not.toContain('martinel');
+    expect(went).not.toContain('libi');
+    expect(went).toContain('tup');
+    expect(s.caught).toBe(0);
+    // right after it they go
+    const next = until(s, 'special', 40).filter((e) => e.type === 'special').map((e) => (e as Extract<GameEvent, { type: 'special' }>).hero);
+    expect(next.some((id) => id === 'martinel' || id === 'libi')).toBe(true);
+    expect(s.caught).toBe(0);
+  });
+
+  it('from the second land on, one ordinary Grump of a stage puffs up for a big move; in the first land none does', () => {
+    const rivals: RivalSpec[] = [{ kind: 'ghem', col: 0, lane: 1 }, { kind: 'ghem', col: 0, lane: 0 }, { kind: 'ploaie', col: 1, lane: 2 }];
+    const first = createGame(cfg(rivals, five, { land: 0, rivalK: 6 }));
+    ready(first);
+    expect(first.bigs).toEqual([]);
+    expect(until(first, 'tell', BIG_AT[0]! + 400).some((e) => e.type === 'tell')).toBe(false);
+
+    const s = createGame(cfg(rivals, five, { land: 1, rivalK: 6 }));
+    ready(s);
+    expect(s.bigs).toHaveLength(1);
+    const told = until(s, 'tell', BIG_AT[0]! + 400).at(-1) as Extract<GameEvent, { type: 'tell' }>;
+    expect(told).toMatchObject({ type: 'tell', boss: -1, great: false });
+    expect(s.step).toBeGreaterThanOrEqual(BIG_AT[0]!);
+    const teller = s.units.find((u) => u.id === told.id)!;
+    expect(teller.tell).toBeGreaterThanOrEqual(BIG_TELL - 1);
+    const all = until(s, 'pattern');
+    expect(all.find((e) => e.type === 'pattern')).toMatchObject({ type: 'pattern', boss: -1 });
+    expect(until(s, 'tell', 1500).some((e) => e.type === 'tell')).toBe(false);
+    // later lands have a second one
+    const late = createGame(cfg(rivals, five, { land: 7, rivalK: 6 }));
+    ready(late);
+    expect(late.bigs).toHaveLength(2);
+  });
+
+  it('a great move, not caught, sits the hero with the least pep down and gives the Grumps heart; caught, it does neither', () => {
+    const rivals: RivalSpec[] = [{ kind: 'ghem', col: 0, lane: 1 }, { kind: 'ghem', col: 0, lane: 0 }, { kind: 'mof', col: 1, lane: 2 }];
+    const play = (how: 'none' | 'soft' | 'stop'): { s: GameState; all: GameEvent[]; pool: number } => {
+      const s = createGame(cfg(rivals, team(['martinel', 'tup', 'ilinca', 'libi', 'zuzu'], { level: 12 }), { land: 4, rivalK: 2, sulkK: 3, great: true }));
+      ready(s);
+      const told = until(s, 'tell', BIG_AT[0]! + 400).at(-1);
+      expect(told).toMatchObject({ type: 'tell', great: true });
+      for (const u of s.units) if (u.side === 0) { u.alive = true; u.hp = u.max; u.spark = 100; }
+      const pool = s.units.filter((u) => u.side === 1).reduce((n, u) => n + u.max, 0);
+      if (how === 'soft') release(s, s.team.indexOf(hero(s, 'martinel').id));
+      if (how === 'stop') release(s, s.team.indexOf(hero(s, 'libi').id));
+      const all = until(s, 'pattern', 200);
+      return { s, all, pool };
+    };
+    const none = play('none');
+    expect(none.all.filter((e) => e.type === 'rest')).toHaveLength(1);
+    expect(none.s.rested).toBe(1);
+    expect(none.s.units.filter((u) => u.side === 1).reduce((n, u) => n + u.max, 0)).toBeGreaterThan(none.pool * 1.15);
+    const soft = play('soft');
+    expect(soft.all.some((e) => e.type === 'rest')).toBe(false);
+    expect(soft.s.units.filter((u) => u.side === 1).reduce((n, u) => n + u.max, 0)).toBe(soft.pool);
+    const stop = play('stop');
+    expect(stop.all.some((e) => e.type === 'pattern')).toBe(false);
+    expect(stop.all.some((e) => e.type === 'hush')).toBe(true);
   });
 });
 

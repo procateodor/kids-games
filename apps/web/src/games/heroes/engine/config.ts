@@ -9,11 +9,14 @@ export const BASE_TEAM: TeamConfig = {
   lineup: ['', '', '', '', '', '', '', '', ''],
 };
 
-/** A stage's run with the team the camp gives. Its seed comes from its id, so a stage plays the same way every time. */
-export function configFromLevel(def: LevelDef, team: TeamConfig = BASE_TEAM, seed = hashString(def.id)): GameConfig {
+/**
+ * A stage's run with the team the camp gives. Its seed comes from its id, so a stage plays the same way every time.
+ * `gentle`: how much of their sulks' strength the Grumps keep after tries not won (save.ts).
+ */
+export function configFromLevel(def: LevelDef, team: TeamConfig = BASE_TEAM, seed = hashString(def.id), gentle = 1): GameConfig {
   return {
-    mode: 'adventure', levelId: def.id, seed, land: def.unit - 1, team, rivals: def.rivals, rivalK: def.rivalK, sulkK: def.sulkK, boss: def.bossId,
-    clockSec: def.clockSec, parSec: def.parSec,
+    mode: 'adventure', levelId: def.id, seed, land: def.unit - 1, team, rivals: def.rivals, rivalK: def.rivalK, sulkK: def.sulkK * gentle, boss: def.bossId,
+    clockSec: def.clockSec, parSec: def.parSec, ...(def.great ? { great: true } : {}),
   };
 }
 

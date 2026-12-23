@@ -31,6 +31,9 @@ export class HeroesSound extends GameSound {
   yawn() { this.tone(440, 0.4, { type: 'sine', to: 220, gain: 0.12 }); }
   up() { this.tone(330, 0.2, { type: 'sine', to: 660, gain: 0.1 }); }
   tell() { this.tone(180, 0.3, { type: 'sine', to: 300, gain: 0.12 }); }
+  /** A moment well caught: a bright rising pair. A special into nothing: one soft low note. */
+  caught() { [784, 1047, 1568].forEach((f, i) => this.tone(f, 0.09, { type: 'triangle', delay: i * 0.06, gain: 0.13 })); }
+  weak() { this.tone(330, 0.12, { type: 'sine', to: 262, gain: 0.08 }); }
   hush() { [660, 880, 1320].forEach((f, i) => this.tone(f, 0.08, { type: 'sine', delay: i * 0.05, gain: 0.12 })); }
   floor() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.1, { type: 'triangle', delay: i * 0.06, gain: 0.12 })); }
   toggle(on: boolean) { this.tone(on ? 660 : 440, 0.05, { type: 'triangle', gain: 0.08 }); }

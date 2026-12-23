@@ -4,8 +4,8 @@ import { ENDLESS, configForEndless, configFromLevel } from './config';
 import { HEROES_LEVEL_COUNT as HEADLINE } from '../count';
 import { GRUMP_IDS, HERO_IDS, JOINS, STARTERS } from './data';
 import { createGame, tick } from './game';
-import { LEVELS, STAGES, UNITS, UNIT_COUNT, freshKinds, levelById, stageNumber } from './levels';
-import { BOSS_NAMES, BOSS_TIPS, FAMILY_NAMES, GRUMP_HABIT, GRUMP_NAMES, HERO_NAMES, HERO_WHAT, SPECIAL_NAMES, STAGE_NAMES, UNIT_ABOUT, UNIT_NAMES } from './names';
+import { LEVELS, STAGES, UNITS, UNIT_COUNT, freshKinds, great, levelById, stageNumber } from './levels';
+import { BOSS_NAMES, BOSS_TIPS, FAMILY_NAMES, GRUMP_HABIT, GRUMP_NAMES, HERO_NAMES, HERO_WHAT, MOMENT_TIP, SPECIAL_NAMES, STAGE_NAMES, UNIT_ABOUT, UNIT_NAMES } from './names';
 import { EMPTY_SAVE, applyRewards, type Save } from './save';
 import { endlessStars } from './scoring';
 import { playStage, spend } from './sim';
@@ -60,6 +60,23 @@ describe('the road', () => {
     expect(LEVELS[0]!.rivals.map((r) => r.kind)).toEqual(['mof', 'mof']);
     for (let i = 0; i < 8; i++) expect(both(LEVELS[i]!.tip), `u1-${i + 1}`).toBe(true);
     for (const l of LEVELS) if (l.boss) expect(l.tip).toBe(BOSS_TIPS[l.unit - 1]);
+  });
+
+  it('marks the stages with a great move (none before the third land, two a land and then three, never a boss’s) and says so before they begin', () => {
+    const marked = LEVELS.filter((l) => l.great);
+    expect(marked).toHaveLength(26);
+    for (const l of LEVELS) {
+      expect(!!l.great, l.id).toBe(great(l.unit, l.index));
+      if (!l.great) continue;
+      expect(l.boss, l.id).toBeFalsy();
+      expect(l.unit, l.id).toBeGreaterThanOrEqual(3);
+      expect(l.tip?.ro, l.id).toMatch(/bosumflare mare/);
+      expect(l.tip?.en, l.id).toMatch(/big sulk/);
+      expect(configFromLevel(l).great, l.id).toBe(true);
+    }
+    for (let unit = 3; unit <= 12; unit++) expect(marked.filter((l) => l.unit === unit)).toHaveLength(unit < 7 ? 2 : 3);
+    // where the good moments begin, the start panel says what they are
+    expect(levelById('u2-2')!.tip).toBe(MOMENT_TIP);
   });
 
   it('says who joins after each of the first ten bosses, and whose badge every stage gives', () => {

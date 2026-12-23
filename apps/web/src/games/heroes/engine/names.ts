@@ -64,6 +64,11 @@ export const BOSS_NAMES: readonly Text[] = [
   t('Vâltoare', 'Whirlpool'), t('Conilă', 'Old Pinecone'), t('Ecoul Munților', 'the Mountain Echo'), t('Tunetilă', 'Thunderhead'), t('Luna Morocănoasă', 'the Grumpy Moon'), t('Vântul Vâjâilă', 'Bluster the Wind'),
 ];
 /** What each boss does when it puffs up, and how to answer. */
+/** The good moments, where they are new: the second land's second stage; and on every stage with a great move. */
+export const MOMENT_TIP: Text = t('De aici, în fiecare etapă un Mofturos se umflă o dată. Un scut ridicat chiar atunci oprește jumătate, o șotie îl oprește de tot.', 'From here on, one Grump puffs up once in every stage. A shield raised just then stops half of it, a trick stops it all.');
+export const GREAT_TIP: Text = t('Aici vine o bosumflare mare: păstrează un scut sau o șotie pentru clipa în care un Mofturos se umflă.', 'A big sulk is coming here: keep a shield or a trick for the moment a Grump puffs up.');
+export const GREAT_TOO: Text = t('Și vine o bosumflare mare: păstrează un scut sau o șotie.', 'And a big sulk is coming: keep a shield or a trick.');
+
 export const BOSS_TIPS: readonly Text[] = [
   t('Când se umflă, urmează o bosumflare mare pentru toți. Ține un scut sau o frunză cu rouă pentru atunci.', 'When it puffs up, a big sulk for everyone follows. Keep a shield or a dewy leaf for that moment.'),
   t('Valul lui îi împinge pe toți înapoi și îi încetinește. Un șotios care îl zăpăcește la timp oprește valul.', 'Its wave pushes everyone back and slows them. A trickster who dazzles it in time stops the wave.'),

@@ -2,6 +2,7 @@ import { Particles, ScorePops, Shake, Surface, TAU, clamp, starPath } from '../.
 import { blinkAt, newFace, type FriendFace } from '../../kit/cast';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
+import { BIG_TELL, BOSSES, TELL_MIN } from '../engine/data';
 import { GONE_STEPS, HERO_X } from '../engine/game';
 import type { GameEvent, GameState, HeroId, Unit } from '../engine/types';
 import { artVersion, drawBoss, drawGrump, drawHero, famSign, heart, isFriend, wantFarArt, wantHeroArt, type Ctx, type Mood } from './art';
@@ -16,6 +17,16 @@ interface Ring { on: boolean; x: number; y: number; born: number; ms: number; r:
 const FLYERS = 12;
 const RINGS = 8;
 const BANNER_MS = 1150;
+
+/**
+ * Heroes who cheer the same Grump come to stand almost in one place, and whoever is nearer would hide the one behind
+ * (worst on a phone held sideways, where the rows are close). So the picture staggers them sideways: a hero whom
+ * someone nearer would cover steps aside toward its own end of the field until its face is clear, so three at one
+ * Grump stand in a slanting line. `STAGGER` is how much of two bodies' width is kept between them, `STAGGER_MOST`
+ * how far (in bodies) anyone steps.
+ */
+export const STAGGER = 0.85;
+export const STAGGER_MOST = 1.7;
 
 /**
  * The picture of Heroes of the Meadow (D-197): the land to the screen's edges, and on its ground the field, twelve
@@ -47,6 +58,8 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   private readonly rings: Ring[] = Array.from({ length: RINGS }, () => ({ on: false, x: 0, y: 0, born: 0, ms: 400, r: 10, color: '' }));
   private readonly faces: FriendFace[] = Array.from({ length: 9 }, newFace);
   private readonly order: Unit[] = [];
+  /** Where each one of `order` is drawn, across. */
+  private readonly at: number[] = [];
   private lastDraw = 0;
   private bannerAt = -1e9;
   private bannerHero: HeroId = 'tup';
@@ -168,6 +181,8 @@ export class HeroesRenderer implements StageRenderer<Palette> {
         case 'ready': break;
         case 'special': {
           const x = this.px(e.x, e.y); const y = this.py(e.y) - S * 0.5;
+          // (into nothing: no banner, a small grey puff)
+          if (e.weak) { this.ring(x, y, S * 0.8, pal.white, now, 380); sparks.burst(x, y, pal.white, 5, S * 1.6, S * 0.07, { life: 380 }); break; }
           this.bannerAt = now; this.bannerHero = e.hero; this.bannerFam = e.fam;
           this.ring(x, y, S * 1.6, pal.gold.face, now, 520);
           for (let i = 0; i < 3; i++) sparks.burst(x, y, i ? pal.fam[e.fam]!.face : pal.gold.face, 8, S * 4, S * 0.09, { life: 620, square: i === 1, gravity: i === 1 ? S * 3 : 0 });
@@ -175,7 +190,19 @@ export class HeroesRenderer implements StageRenderer<Palette> {
         }
         case 'mirror': this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.5, S * 1.2, pal.white, now); break;
         case 'tell': this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.9, S * 1.6, pal.cloud.mark, now, 700); break;
-        case 'pattern': this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.9, S * 4.5, pal.sulk.storm.face, now, 600); this.shake.kick(S * 0.08); break;
+        // (softened by a shield in time: a smaller ring in the shield's colour, and no shake)
+        case 'pattern':
+          if (e.soft) this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.9, S * 2.6, pal.shield, now, 600);
+          else { this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.9, S * 4.5, pal.sulk.storm.face, now, 600); this.shake.kick(S * 0.08); }
+          break;
+        case 'caught': {
+          // well caught: gold stars round the hero
+          const x = this.px(e.x, e.y); const y = this.py(e.y) - S * 0.6;
+          this.ring(x, y, S * 1.2, pal.gold.face, now, 600);
+          sparks.burst(x, y, pal.gold.face, 10, S * 3.2, S * 0.1, { life: 700, square: true });
+          break;
+        }
+        case 'weak': break;
         case 'hush': sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 1.6, pal.gold.face, 12, S * 3, S * 0.09, { life: 600 }); break;
         case 'gone': {
           const x = this.px(e.x, e.y); const y = this.py(e.y) - S * 0.5;
@@ -248,6 +275,71 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     if (u.markT > 0) sign(pal.cloud.mark);
     if (u.boostT > 0) sign(pal.cloud.boost);
     if (u.hasteT > 0) sign(pal.cloud.haste);
+  }
+
+  /**
+   * Where each one of `order` is drawn (`at`, by its place in the order): its own place, and for a hero whom those
+   * drawn after it (nearer rows) would cover, a step aside to the left. From the front to the back, so whoever
+   * stepped aside is where the one behind it sees it. Smooth in the places: nobody jumps.
+   */
+  stagger(order: readonly Unit[], alpha: number): readonly number[] {
+    const { at, size: S } = this;
+    at.length = order.length;
+    for (let i = 0; i < order.length; i++) {
+      const u = order[i]!;
+      at[i] = this.ux(lerp(u.px, u.x, alpha), lerp(u.py, u.y, alpha), u.side, u.boss >= 0);
+    }
+    const least = this.roomL + S * 0.45;
+    for (let i = order.length - 2; i >= 0; i--) {
+      const u = order[i]!;
+      if (u.side !== 0 || !u.alive) continue;
+      const own = at[i]!;
+      const y = lerp(u.py, u.y, alpha) * this.gap;
+      // (a few rounds: whoever steps clear of one may now stand behind the next)
+      for (let round = 0; round < 3; round++) {
+        let moved = false;
+        for (let j = order.length - 1; j > i; j--) {
+          const o = order[j]!;
+          if (o.side === 1 && (!o.alive || o.hideT > 0)) continue;
+          // how much of the hero the other covers: across, by their widths; down, by how much nearer it stands
+          const reach = S * STAGGER * (o.side === 0 ? 0.8 : o.boss >= 0 ? 1.45 : o.grump === 'mini' ? 0.74 : 0.95);
+          const dx = at[i]! - at[j]!;
+          const kx = 1 - Math.abs(dx) / reach;
+          const ky = 1 - (lerp(o.py, o.y, alpha) * this.gap - y) / (S * (o.boss >= 0 ? 1.6 : 1));
+          if (kx <= 0.02 || ky <= 0) continue;
+          at[i] = at[i]! - (reach + dx) * Math.min(1, kx * 3) * Math.min(1, ky * 2);
+          moved = true;
+        }
+        if (!moved) break;
+      }
+      at[i] = Math.max(Math.min(least, own), own - STAGGER_MOST * S, at[i]!);
+    }
+    return at;
+  }
+
+  /**
+   * A Grump that tells its move: a ring round it that closes as the move comes (the moment to catch), thicker for a
+   * boss and for a great move, in the shield's colour once a shield has gone up in time; and an exclamation mark.
+   */
+  private telling(ctx: Ctx, u: Unit, x: number, y: number, tall: number, step: number): void {
+    const { pal, size: S } = this;
+    const all = u.boss >= 0 ? Math.max(BOSSES[u.boss]?.tell ?? TELL_MIN, TELL_MIN) : BIG_TELL;
+    const left = clamp((u.tell - (step - Math.floor(step))) / all, 0, 1);
+    const great = u.boss >= 0 || u.great;
+    const r = tall * 0.62 + S * (great ? 1.1 : 0.7) * left;
+    ctx.strokeStyle = u.soft < 1 ? pal.shield : great ? pal.sulk.storm.face : pal.cloud.mark;
+    ctx.lineWidth = Math.max(2, S * (great ? 0.09 : 0.06));
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+    // (what is left of the telling, as an arc: it reads with the motion off too)
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = Math.max(3, S * 0.14);
+    ctx.beginPath(); ctx.arc(x, y, tall * 0.62, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = pal.inkText;
+    ctx.font = `900 ${Math.round(S * (great ? 0.5 : 0.38))}px ${this.font}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('!', x, y - tall * 0.62 - S * 0.42);
   }
 
   private hero(ctx: Ctx, id: HeroId, slot: number, x: number, feet: number, now: number, u: Unit | null, alpha: number, step: number): void {
@@ -368,10 +460,11 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       while (i > 0 && (order[i - 1]!.y > u.y || (order[i - 1]!.y === u.y && order[i - 1]!.side < u.side))) { order[i] = order[i - 1]!; i--; }
       order[i] = u;
     }
-    for (const u of order) {
-      const y = lerp(u.py, u.y, alpha);
-      const x = this.ux(lerp(u.px, u.x, alpha), y, u.side, u.boss >= 0);
-      const feet = this.py(y);
+    this.stagger(order, alpha);
+    for (let i = 0; i < order.length; i++) {
+      const u = order[i]!;
+      const x = this.at[i]!;
+      const feet = this.py(lerp(u.py, u.y, alpha));
       if (u.side === 0) {
         if (u.hero && !isFriend(u.hero)) void wantHeroArt();
         this.hero(ctx, u.hero as HeroId, u.slot, x, feet, now, u, alpha, s.step);
@@ -383,17 +476,18 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     }
     // the bars and the little signs over the heads, above everyone (while the match is on: once it is over the picture is only who is there)
     if (s.stage === 'match' && s.status === 'playing') {
-      for (const u of order) {
+      for (let i = 0; i < order.length; i++) {
+        const u = order[i]!;
         if (!u.alive) continue;
-        const y = lerp(u.py, u.y, alpha);
-        const x = this.ux(lerp(u.px, u.x, alpha), y, u.side, u.boss >= 0);
-        const feet = this.py(y);
+        const x = this.at[i]!;
+        const feet = this.py(lerp(u.py, u.y, alpha));
         const tall = u.side === 1 ? (S / 1.8) * (u.boss >= 0 ? 1.9 : u.grump === 'mini' ? 0.62 : 1) * 1.9 : S * 1.16;
         const top = feet - tall - S * 0.26;
         const w = S * (u.boss >= 0 ? 1.7 : 0.86);
         const share = clamp(u.hp / u.max, 0, 1);
         if (u.hideT <= 0) this.bar(ctx, x, top, w, share, u.side ? pal.sulkBar : share < 0.35 ? pal.pepLow : pal.pep, u.shield / u.max, u.fam, u.side ? -1 : u.spark / 100);
         this.clouds(ctx, u, x, top, now);
+        if (u.side === 1 && u.tell > 0) this.telling(ctx, u, x, feet - tall * 0.5, tall, s.step + alpha);
       }
     }
 

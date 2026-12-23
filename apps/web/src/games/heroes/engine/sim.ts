@@ -2,7 +2,8 @@ import { HEROES, PER_LEVEL, PER_TIER, ROLES, TALENT_COUNT } from './data';
 import { botMove } from './bot';
 import { configFromLevel } from './config';
 import { bestTeam, createGame, tick } from './game';
-import { applyRewards, buyGear, buyLevel, buyTalent, chooseHero, choicesDue, gearPrice, nextLevelPrice, offer, ownedIds, raiseStar, starPrice, talentOpen, teamOf, type Save } from './save';
+import { stageNumber } from './levels';
+import { applyRewards, gentle, buyGear, buyLevel, buyTalent, chooseHero, choicesDue, gearPrice, nextLevelPrice, offer, ownedIds, raiseStar, starPrice, talentOpen, teamOf, type Save } from './save';
 import { adventureStars } from './scoring';
 import type { GameState, LevelDef } from './types';
 
@@ -13,7 +14,7 @@ import type { GameState, LevelDef } from './types';
 
 /** A stage played to its end (the clock ends it at the latest; the cap here is a net under the clock). */
 export function playStage(def: LevelDef, save: Save, bot: (s: GameState) => void = botMove, sulk = 1): GameState {
-  const s = createGame({ ...configFromLevel(def, teamOf(save)), sulkK: def.sulkK * sulk });
+  const s = createGame({ ...configFromLevel(def, teamOf(save)), sulkK: def.sulkK * sulk * gentle(save, stageNumber(def.id)) });
   const cap = (def.clockSec + 5) * 60;
   while (s.status === 'playing' && s.step <= cap) { bot(s); tick(s); }
   return s;
