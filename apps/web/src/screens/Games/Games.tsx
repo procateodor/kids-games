@@ -79,7 +79,7 @@ export function Games() {
       </header>
       <GameToolbar locale={locale} filters={filters} onFilters={setFilters} sort={sort} onSort={setSort}
         shown={games.length} total={GAMES.length} favouritesRef={favouritesKey} />
-      <ul ref={listRef} aria-label={s.hub.gamesLabel} className="grid gap-4">
+      <ul ref={listRef} aria-label={s.hub.gamesLabel} className="grid grid-cols-[minmax(0,1fr)] gap-4">
         {games.map(({ game, progress }, at) => (
           <li key={game.id}>
             <HubCard game={game} locale={locale} progress={progress} still={still}
@@ -225,21 +225,23 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen, s
     // passed under a still mouse during a scroll
     <article className={cn('slab-border relative grid gap-3 rounded-2xl bg-card p-4 sm:px-5', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5')}>
       {favourite}
-      <div className="flex items-center gap-3 sm:gap-4">
+      <div className="flex items-center gap-3 max-[19rem]:flex-wrap sm:gap-4">
         <span aria-hidden className="grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>
-        <div className="grid min-w-0 flex-1 gap-1.5">
-          {/* (the name stops short of the heart's tab in the corner) */}
-          <h2 className="min-w-0 truncate pr-10 text-h3 font-black text-heading">{title}</h2>
+        <div className="grid min-w-0 flex-1 gap-1.5 max-[19rem]:basis-full">
+          {/* (the name stops short of the bookmark's tab in the corner; a long one takes a second line on a narrow phone, or
+              with large text, rather than being cut: „Poteca Stropi…”) */}
+          <h2 className="min-w-0 pr-10 text-h3 leading-tight font-black text-balance max-[19rem]:pr-0 text-heading [overflow-wrap:anywhere]">{title}</h2>
           <GoalBar value={progress.value} max={progress.max} tone="green" label={progress.label} end={<FinishIcon fit className="h-9 w-8" />} />
         </div>
       </div>
       {/* the tiles and the key are one height and stand on one line (aligned by their tops: the key's foot is a margin).
           The tiles are equal columns (D-178, owner's note): one row however long a number is, each as wide as the widest;
-          on a phone the row spans the card, a little smaller, the key under it */}
+          on a phone the row spans the card, a little smaller, the key under it. Under 360 px each is as wide as its own
+          number, smaller again: „39/288” ran out of its tile */}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <ul className="grid auto-cols-fr grid-flow-col gap-2 max-sm:w-full max-[359px]:gap-1.5">
+        <ul className="grid auto-cols-fr grid-flow-col gap-2 max-sm:w-full max-[19rem]:grid-flow-row max-[359px]:auto-cols-auto max-[359px]:gap-1.5">
           {stats.map((st) => (
-            <li key={st.label} className="inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-muted px-3 text-h3 font-black tabular-nums whitespace-nowrap text-heading max-sm:gap-1.5 max-sm:px-2 max-sm:text-body max-[359px]:text-small [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6">
+            <li key={st.label} className="inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-muted px-3 text-h3 font-black tabular-nums whitespace-nowrap text-heading max-sm:gap-1.5 max-sm:px-2 max-sm:text-body max-[359px]:gap-1 max-[359px]:px-1.5 max-[359px]:text-caption [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6 max-[359px]:[&_svg]:size-5">
               {st.icon}
               <span aria-hidden>{st.value}</span>
               <span className="sr-only">{st.label}</span>

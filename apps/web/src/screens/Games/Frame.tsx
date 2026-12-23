@@ -65,10 +65,10 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
           logo, as the page's words do (spread over 800 px they read as four strays, D-176) */}
       <StatsRow data={data} now={now} locale={locale}
         className="mx-auto min-h-16 max-w-6xl bg-background px-4 sm:justify-start sm:gap-4 sm:px-5 lg:hidden" />
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 max-lg:short:pb-12 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 max-lg:short:pb-12 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
         {/* the page's sections, then the column's cards, rise into place one after another as the page first appears
             (D-180), once: a scroll or a new number never plays it again; with motion off they are simply there */}
-        <main className={cn('grid min-w-0 content-start gap-8', !still && 'rise-stagger')}>{children}</main>
+        <main className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8', !still && 'rise-stagger')}>{children}</main>
         {/* from a laptop up the right column stays in view while the page scrolls (D-133, D-135): pinned by its top when
             it fits the screen, by its bottom when it is taller (it scrolls with the page until its last card is in view) */}
         {/* under the page on a tablet, its cards two by two (a card alone at the end takes the row), not stretched to 700 px
@@ -96,7 +96,7 @@ function TabBar({ page, data, now, locale, still }: { page: GamesPage; data: Gam
     { id: 'quests', to: QUESTS_PATH, label: s.nav.quests, icon: <ChestArt size={30} aria-hidden /> },
   ];
   return (
-    <nav aria-label={s.nav.label}
+    <nav aria-label={s.nav.label} data-slot="tab-bar"
       className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] short:hidden lg:hidden">
       <ul className="mx-auto flex max-w-md gap-1">
         {items.map((it) => {
@@ -105,7 +105,7 @@ function TabBar({ page, data, now, locale, still }: { page: GamesPage; data: Gam
             <li key={it.id} className="flex-1">
               <Link to={it.to} aria-current={here ? 'page' : undefined}
                 className={cn(
-                  'group/tab flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-transparent px-2 py-1 text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:bg-muted',
+                  'group/tab flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-transparent px-2 py-1 text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:bg-muted max-[19rem]:px-0 max-[19rem]:text-[0.5rem] max-[19rem]:tracking-normal',
                   here && 'border-blue-300 bg-info-soft text-info-text hover:bg-info-soft',
                 )}>
                 {/* the tab's sign settles as its page arrives, and sinks a little under the finger (D-180) */}

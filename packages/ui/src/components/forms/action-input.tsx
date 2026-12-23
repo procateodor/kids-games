@@ -9,7 +9,7 @@ import { useFieldContext } from './field';
 const KEY = {
   sm: 'h-8 rounded-[calc(var(--radius-lg)-6px)] px-3 text-[0.75rem] [--depth:2px] [&_svg]:size-3.5',
   md: 'h-9 rounded-[calc(var(--radius-lg)-6px)] px-3.5 text-caption [--depth:3px] [&_svg]:size-4',
-  lg: 'h-11 rounded-[calc(var(--radius-xl)-6px)] px-4 text-button [--depth:4px] [&_svg]:size-5',
+  lg: 'h-11 rounded-[calc(var(--radius-xl)-6px)] px-4 text-button [--depth:4px] max-[19rem]:h-auto max-[19rem]:min-h-11 max-[19rem]:shrink max-[19rem]:py-1 max-[19rem]:whitespace-normal [&_svg]:size-5',
 } as const;
 
 /**

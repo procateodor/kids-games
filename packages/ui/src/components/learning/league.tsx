@@ -214,15 +214,15 @@ export function LeagueTable({
               layout={reduce ? false : 'position'}
               transition={SPRING_POP}
               aria-current={row.you ? 'true' : undefined}
-              className={cn('flex items-center gap-3 rounded-2xl px-3 py-2', row.you && YOU[zoneAt(i)].row)}
+              className={cn('flex items-center gap-3 rounded-2xl px-3 py-2 max-[19rem]:flex-wrap max-[19rem]:gap-2 max-[19rem]:px-2', row.you && YOU[zoneAt(i)].row)}
             >
               <span className={cn(
-                'grid w-10 shrink-0 place-items-center text-body font-extrabold tabular-nums',
+                'grid w-10 shrink-0 place-items-center text-body max-[19rem]:w-7 font-extrabold tabular-nums',
                 zoneAt(i) === 'promote' ? 'text-success-text' : zoneAt(i) === 'demote' ? 'text-danger-text' : 'text-muted-foreground',
               )}>
                 {i < 3 ? <><Medal place={i + 1} /><span className="sr-only">{i + 1}</span></> : i + 1}
               </span>
-              <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full [&_svg]:size-full">
+              <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full max-[19rem]:size-8 [&_svg]:size-full">
                 {row.avatar ?? (
                   <span className={cn('grid size-full place-items-center text-h3 font-extrabold text-white', AVATAR_TONES[i % AVATAR_TONES.length])}>
                     {typeof row.name === 'string' ? row.name.trim().charAt(0).toUpperCase() : '?'}
@@ -232,7 +232,7 @@ export function LeagueTable({
               <span className={cn('min-w-0 flex-1 text-body font-extrabold leading-tight [overflow-wrap:anywhere]', row.you ? YOU[zoneAt(i)].text : 'text-heading')}>
                 {row.name}
               </span>
-              <span className={cn('shrink-0 text-small font-bold tabular-nums', row.you ? YOU[zoneAt(i)].text : 'text-muted-foreground')}>{xpText(row.xp)}</span>
+              <span className={cn('shrink-0 text-small font-bold tabular-nums max-[19rem]:w-full max-[19rem]:text-right', row.you ? YOU[zoneAt(i)].text : 'text-muted-foreground')}>{xpText(row.xp)}</span>
             </motion.li>
             {i === promote - 1 && i < rows.length - 1 && <Zone tone="promote">{promoteLabel}</Zone>}
           </React.Fragment>

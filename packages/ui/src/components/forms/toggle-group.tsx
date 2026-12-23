@@ -80,8 +80,9 @@ export const SegmentedControlItem = React.forwardRef<HTMLButtonElement, Segmente
       className={cn(
         // pb-1 keeps the label centred on the chosen slab's face (above its 4 px foot)
         'relative isolate inline-flex flex-1 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-md pb-1 pt-0.5 font-extrabold text-muted-foreground transition-[color,background-color] duration-150',
-        // the tap target reaches the track's edges (6 px above and below the item), so the small size is still 44 px tall
-        'after:absolute after:inset-x-0 after:-inset-y-1.5',
+        // the tap target reaches the track's edges (6 px above and below the item), so the small size is still 44 px tall, and
+        // half the gap to the next segment, so a tap between two is never lost and „RO” is 44 px wide
+        'after:absolute after:-inset-x-0.5 after:-inset-y-1.5',
         'hover:text-foreground hover:not-data-[state=on]:bg-card/50 data-[state=on]:text-info-text',
         'disabled:cursor-not-allowed disabled:text-disabled-foreground disabled:data-[state=on]:text-disabled-foreground disabled:hover:bg-transparent',
         // the track (2 px border, 4 px padding) comes to the control height of its size (D-127)
