@@ -128,14 +128,17 @@ are those games.
 | Bucățele (Bits and Pieces) | `games/pieces` | Puzzle (shapes), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (places to touch at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 40.6 kB | 63 tests; browser checks at six sizes pass; full gate passes | Completed |
 | Câte sunt? (How Many?) | `games/howmany` | Maths (counting), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (keys at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 42.2 kB | 196 tests; builder's and lead's browser checks pass; full gate passes | Completed |
 
-**The full gate** (2026-12-23, after the second polish round, D-205, on a clean checkout of 4cd7bb9): lint and types clean; 3,192 unit tests pass; the first
-load is 259.2 kB of 265 and every game's chunk is within 70 kB; the browser suite has 347 passes and no failures.
+**The full gate** (2026-12-23, after the third round, D-206, on a clean checkout of e3817b9): lint and types clean; 3,198 unit tests pass; the first
+load is 259.3 kB of 265 and every game's chunk is within 70 kB; the browser suite has 347 passes and no failures.
 Of its 784 skipped entries, 616 are tests that run on one of the three screen sizes by design and did run there; the
 other 168 are 56 tests of accounts, billing and schools (at three sizes), which need the server and were not run.
 During play, all 15 games held 60 frames a second at 1280×800 in Chromium (the four large action and team games
 measured again after the polish, on phone sizes too). The places given later to the chapters of
 Autostrada, Bolidul and Goana (D-205) were measured at the same size and hold about 60 too. A result panel coming in can drop to about 30. With the
 processor slowed four times they fall to 19–54, on a machine that draws without a graphics chip, so how they run on a cheap tablet is not known.
+
+**How steep the levels are** (D-206) was looked at with two simulated children, not with real ones. For the small one Norișor and Bolidul stay hard
+at the first try (in Norișor's later levels it wins fewer than one in three); the help after two losses is what carries it on.
 
 **What „Completed” does not say**: that a game was tried with children, on a real phone or tablet, with a physical
 controller or with a screen reader, or that anyone has listened to its sound. None of that has been done yet, for any
