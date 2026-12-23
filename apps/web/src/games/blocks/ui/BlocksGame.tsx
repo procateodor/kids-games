@@ -158,7 +158,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     setOutcome(null);
     setWon(false);
     clearCallout();
-    boostCall.current = rescues.length ? t.shop.boostsOn(rescues.map((k) => t.boost[k].name)) : '';
+    boostCall.current = rescues.length > 1 ? t.easier.both : rescues.length ? t.shop.boostsOn(rescues.map((k) => t.boost[k].name)) : '';
   };
 
   /* ---------- the patch in hand ---------- */

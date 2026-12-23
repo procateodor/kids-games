@@ -78,7 +78,14 @@ export interface ShellStrings {
     chanceUsed: string;
   };
   /** A level lost twice running begins with a little help (kit/help.ts, D-206): the callout as it starts, and the word of it on the panel before. */
-  easier: { given: (n: number) => string; next: string };
+  easier: {
+    given: (n: number) => string;
+    next: string;
+    /** The start panel's line on a level that forgives some bumps (D-207). */
+    start: (n: number) => string;
+    /** Two rescues at once, said shortly. */
+    both: string;
+  };
   /** Each boost's name and what it does, as most games put it; a game says its own where it differs. */
   boost: Record<BoostKind, { name: string; about: string }>;
 }
@@ -143,7 +150,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       boostsOn: (names) => (names.length === 1 ? `Ajutor: ${names[0]}` : `Ajutoare: ${names.join(', ')}`),
       chanceUsed: 'Încă o șansă!',
     },
-    easier: { given: (n) => (n === 1 ? 'Ai o șansă în plus!' : `Ai ${n} șanse în plus!`), next: 'Data viitoare pornești cu un mic ajutor.' },
+    easier: { given: (n) => (n === 1 ? 'Ai o șansă în plus!' : `Ai ${n} șanse în plus!`), next: 'Data viitoare pornești cu un mic ajutor.', start: (n) => (n === 1 ? 'Ai o șansă în plus.' : `Ai ${n} șanse în plus.`), both: 'Ai două ajutoare!' },
     boost: {
       shield: { name: 'Scut', about: 'Pornești cu scutul pus.' },
       magnet: { name: 'Magnet', about: 'Pornești cu magnetul.' },
@@ -218,7 +225,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       boostsOn: (names) => (names.length === 1 ? `Help: ${names[0]}` : `Help: ${names.join(', ')}`),
       chanceUsed: 'One more chance!',
     },
-    easier: { given: (n) => (n === 1 ? 'You have one more chance!' : `You have ${n} more chances!`), next: 'Next time you start with a little help.' },
+    easier: { given: (n) => (n === 1 ? 'You have one more chance!' : `You have ${n} more chances!`), next: 'Next time you start with a little help.', start: (n) => (n === 1 ? 'You have one more chance.' : `You have ${n} more chances.`), both: 'You have two helps!' },
     boost: {
       shield: { name: 'Shield', about: 'Start with the shield on.' },
       magnet: { name: 'Magnet', about: 'Start with the magnet.' },

@@ -45,6 +45,9 @@ const KEY_DIR: Record<string, Dir> = {
  */
 const OLD_ROOM_BESIDE = 232;
 
+/** How many bumps a level forgives from the start (D-207): measured with a simulated small child. The third star still asks for none. */
+const CHANCES = 1;
+
 /**
  * Snake („Șarpele”): one game, two modes on one engine. The adventure plays a handcrafted level towards its goal; endless
  * runs until a crash and reports the score. The simulation steps on a fixed clock (engine/game.ts); the board draws at
@@ -138,7 +141,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     field.current = { drawn, turned };
     const cfg = turned ? transposeConfig(drawn) : drawn;
     const s = createGame(cfg);
-    if (level && help) applyBoosts(s, chances(help));
+    if (level) applyBoosts(s, chances(CHANCES + help));
     run.current = { s, prev: s.snake.slice(), ...newClock(), done: false };
     renderer.current?.setConfig(cfg);
     setHud(readHud(s));
@@ -375,7 +378,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       controlsAt="split" controls={coarse && phase !== 'intro' && phase !== 'over' && <DPad t={t} onTurn={turn} />}>
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
-        <Intro t={t} locale={locale} level={level} gems={gems} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
+        <Intro t={t} locale={locale} level={level} chances={CHANCES + help} gems={gems} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
           title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}

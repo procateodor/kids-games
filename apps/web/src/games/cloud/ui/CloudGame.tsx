@@ -36,6 +36,9 @@ interface Run extends LoopClock { s: GameState; done: boolean; /** Where Nori wa
 /** The keys that puff. (Space also pauses in the other games; here it is the game's one key, and Escape or P pause.) */
 const PUFF_KEYS = new Set([' ', 'Spacebar', 'ArrowUp', 'w', 'W', 'Enter']);
 
+/** How many bumps a level forgives from the start (D-207): measured with a simulated small child. The third star still asks for none. */
+const CHANCES = 2;
+
 /**
  * The Little Cloud („Norișor”, D-154): one game, two modes on one engine. The adventure flies a sky towards its goal;
  * endless flies until a bump and reports the score. The simulation steps 60 times a second (engine/game.ts); the sky
@@ -109,7 +112,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
-    if (level && help) applyBoosts(s, chances(help));
+    if (level) applyBoosts(s, chances(CHANCES + help));
     run.current = { s, ...newClock(), done: false, prev: { x: s.dist, y: s.y, a: 0 } };
     renderer.current?.setConfig(cfg);
     setHud(readHud(s));
@@ -313,7 +316,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       {coarse && canPause && <PuffKey label={t.puff} onPuff={lift} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
-        <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
+        <Intro t={t} locale={locale} level={level} chances={CHANCES + help} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
           title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}

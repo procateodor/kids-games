@@ -95,15 +95,15 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Viteză', en: 'Speed' },
       goal: { kind: 'distance', cells: 280 }, speed: [7, 8.5, 0.06], course: { gap: 12, open: [2.4, 2.8], swing: 0.45, rocks: 0.3 }, berries: 0.75, powers: ['shield'], every: 80, par: [1300, 30] },
     { title: { ro: 'Zigzag', en: 'Zigzag' },
-      goal: { kind: 'gates', count: 24 }, speed: [6.2, 7], course: { gap: 10.5, open: [2.2, 2.6], swing: 0.75, rocks: 0.2, sliders: 0.2 }, berries: 0.8, par: [1300, 31] },
+      goal: { kind: 'gates', count: 24 }, speed: [6.2, 7], course: { gap: 10.5, open: [2.2, 2.6], swing: 0.6, rocks: 0.2, sliders: 0.2 }, berries: 0.8, par: [1300, 31] },
     { title: { ro: 'Printre pietre', en: 'Between the Rocks' },
       goal: { kind: 'distance', cells: 260 }, speed: [6.2, 7.2], course: { gap: 11, open: [2.1, 2.5], swing: 0.5, rocks: 0.85, sliders: 0.25 }, berries: 0.75, powers: ['shield', 'slow'], every: 70, par: [1200, 29] },
     { title: { ro: 'Recolta cea mare', en: 'The Big Crop' },
-      goal: { kind: 'berries', count: 60 }, speed: [6.5, 7.5], course: { gap: 10.5, open: [2.2, 2.6], swing: 0.5, rocks: 0.4, sliders: 0.2 }, berries: 0.9, golden: 0.1, powers: ['magnet', 'double'], every: 50, par: [3000, 60] },
+      goal: { kind: 'berries', count: 45 }, speed: [6.5, 7.5], course: { gap: 10.5, open: [2.2, 2.6], swing: 0.5, rocks: 0.4, sliders: 0.2 }, berries: 0.9, golden: 0.1, powers: ['magnet', 'double'], every: 50, par: [2200, 48] },
     { title: { ro: 'Ultimul minut', en: 'The Last Minute' },
       goal: { kind: 'score', score: 4000 }, time: 70, speed: [6.8, 7.8], course: { gap: 10.5, open: [2.2, 2.6], swing: 0.5, rocks: 0.4, sliders: 0.2 }, berries: 0.9, golden: 0.1, powers: ['double', 'magnet'], every: 40, par: [4000, 27] },
     { title: { ro: 'Marea cursă', en: 'The Great Race' },
-      goal: { kind: 'distance', cells: 420 }, speed: [6.5, 8, 0.05], course: { gap: 10.5, open: [2, 2.5], swing: 0.6, rocks: 0.6, sliders: 0.35 }, berries: 0.8, golden: 0.08, powers: ['shield', 'magnet', 'slow', 'double'], every: 70, par: [3200, 46] },
+      goal: { kind: 'distance', cells: 350 }, speed: [6.5, 8, 0.05], course: { gap: 10.5, open: [2.1, 2.5], swing: 0.5, rocks: 0.6, sliders: 0.35 }, berries: 0.8, golden: 0.08, powers: ['shield', 'magnet', 'slow', 'double'], every: 70, par: [2600, 38] },
   ]),
 ];
 

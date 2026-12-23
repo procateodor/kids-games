@@ -41,6 +41,9 @@ const KEY_PEDAL: Record<string, Pedal> = {
 /** How often the engine's hum beats while the gas is held. */
 const HUM_MS = 120;
 
+/** How many bumps a level forgives from the start (D-207): measured with a simulated small child. The third star still asks for none. */
+const CHANCES = 1;
+
 /**
  * The Hills („Dealuri”): one game, two modes on one engine. The adventure drives a course to its finish or its count;
  * endless drives until the car turns over and reports the score. The simulation steps 60 times a second
@@ -119,7 +122,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
-    if (level && help) applyBoosts(s, chances(help));
+    if (level) applyBoosts(s, chances(CHANCES + help));
     run.current = { s, ...newClock(), done: false, prev: { x: s.x, y: s.y, a: s.a } };
     renderer.current?.setConfig(cfg);
     setHud(readHud(s));
@@ -378,7 +381,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       {coarse && canPause && <Pedals t={t} held={down} onHold={hold} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
-        <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
+        <Intro t={t} locale={locale} level={level} chances={CHANCES + help} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
           title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}

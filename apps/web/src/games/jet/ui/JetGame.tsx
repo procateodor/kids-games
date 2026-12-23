@@ -43,6 +43,9 @@ const KEY_FIRE: Record<string, Fire> = {
 /** A finger on the board fires the thruster of the side it is on; in the middle fifth, both. */
 const zone = (share: number): Fire => (share < 0.4 ? 'left' : share > 0.6 ? 'right' : 'both');
 
+/** How many bumps a level forgives from the start (D-207): measured with a simulated small child. The third star still asks for none. */
+const CHANCES = 2;
+
 /**
  * The Jet Car („Bolidul”, D-153): one game, two modes on one engine. The adventure drives a road towards its goal;
  * endless runs until a bump and reports the score. The simulation steps 60 times a second (engine/game.ts); the road
@@ -119,7 +122,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
-    if (level && help) applyBoosts(s, chances(help));
+    if (level) applyBoosts(s, chances(CHANCES + help));
     run.current = { s, ...newClock(), done: false, prev: { x: s.dist, y: s.y, a: s.a } };
     renderer.current?.setConfig(cfg);
     setHud(readHud(s));
@@ -378,7 +381,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
       {coarse && canPause && <Thrusters t={t} firing={firing} onHold={hold} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
-        <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
+        <Intro t={t} locale={locale} level={level} chances={CHANCES + help} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
           title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}

@@ -3,7 +3,7 @@ import { Timer, TriangleAlert } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
 import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine } from '../../kit/Overlays';
 import type { GameOutcome } from '../../kit/types';
-import type { BoostOffer } from '../../kit/BoostShop';
+import { BoostIcon, type BoostOffer } from '../../kit/BoostShop';
 import type { CrashCause, Difficulty, LevelDef, Locale } from '../engine/types';
 import type { JetStrings } from '../strings';
 
@@ -18,6 +18,8 @@ export { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 const KEY_CAPS = [['←', '→'], ['A', 'D']] as const;
 
 interface IntroProps {
+  /** How many bumps this try forgives. */
+  chances: number;
   t: JetStrings;
   locale: Locale;
   level?: LevelDef;
@@ -32,7 +34,7 @@ interface IntroProps {
 }
 
 /** Before the start: the road with its goal, its time limit, its tip and its star rules; in endless the difficulty and the best score. */
-export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
+export function Intro({ t, chances, locale, level, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
   return (
     <GameIntro
       t={t}
@@ -42,6 +44,7 @@ export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onSt
       goals={level ? [
         { icon: <TargetIcon />, text: t.goal(level.goal) },
         ...(level.timeLimitSec ? [{ icon: <ClockIcon />, text: t.timeLimit(level.timeLimitSec) }] : []),
+        { icon: <BoostIcon kind="chance" />, text: t.easier.start(chances) },
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },

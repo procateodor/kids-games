@@ -92,13 +92,13 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Zboruri lungi', en: 'Long Flights' },
       goal: { kind: 'jumps', count: 10 }, course: { shapes: ['ramp', 'ramp', 'fall', 'hill'], size: 1.7, acorns: 2.5, boost: 0.5 }, par: [25, 60] },
     { title: { ro: 'Văi adânci', en: 'Deep Valleys' },
-      goal: { kind: 'flag', cells: 224 }, course: { shapes: ['dip', 'dip', 'hill', 'logs', 'rise'], size: 1.8, acorns: 2.5, mud: 0.2 }, powers: ['shield'], every: 70, par: [33, 75] },
+      goal: { kind: 'flag', cells: 194 }, course: { shapes: ['dip', 'hill', 'dip', 'logs', 'rise'], size: 1.5, acorns: 2.5, mud: 0.2 }, powers: ['shield'], every: 60, par: [29, 65] },
     { title: { ro: 'Recolta cea mare', en: 'The Big Harvest' },
-      goal: { kind: 'acorns', count: 70 }, course: { shapes: ['hill', 'dip', 'ramp', 'rise', 'fall', 'bumps'], size: 1.7, acorns: 3.4, mud: 0.15, boost: 0.2 }, powers: ['magnet', 'double'], every: 50, par: [2500, 80] },
+      goal: { kind: 'acorns', count: 70 }, course: { shapes: ['hill', 'dip', 'ramp', 'rise', 'fall', 'bumps'], size: 1.5, acorns: 3.4, mud: 0.15, boost: 0.2 }, powers: ['magnet', 'double'], every: 50, par: [2500, 80] },
     { title: { ro: 'Ultimul minut', en: 'The Last Minute' },
-      goal: { kind: 'score', score: 5000 }, time: 80, course: { shapes: ['hill', 'dip', 'ramp', 'logs', 'rise', 'fall'], size: 1.7, acorns: 3.4, mud: 0.15, boost: 0.3 }, powers: ['double', 'magnet'], every: 40, par: [39, 60] },
+      goal: { kind: 'score', score: 5000 }, time: 80, course: { shapes: ['hill', 'dip', 'ramp', 'logs', 'rise', 'fall'], size: 1.5, acorns: 3.4, mud: 0.15, boost: 0.3 }, powers: ['double', 'magnet'], every: 40, par: [39, 60] },
     { title: { ro: 'Vârful', en: 'The Summit' },
-      goal: { kind: 'flag', cells: 344 }, course: { shapes: ['rise', 'rise', 'hill', 'dip', 'ramp', 'ramp', 'logs', 'fall'], size: 1.9, acorns: 2.8, mud: 0.2, boost: 0.25 }, powers: ['shield', 'magnet', 'double'], every: 60, par: [46, 105] },
+      goal: { kind: 'flag', cells: 284 }, course: { shapes: ['rise', 'rise', 'hill', 'dip', 'ramp', 'ramp', 'logs', 'fall'], size: 1.6, acorns: 2.8, mud: 0.2, boost: 0.25 }, powers: ['shield', 'magnet', 'double'], every: 55, par: [38, 88] },
   ]),
 ];
 

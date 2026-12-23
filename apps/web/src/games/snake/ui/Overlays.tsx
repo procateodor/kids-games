@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Ghost, Skull, Timer, Zap } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
 import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine } from '../../kit/Overlays';
-import type { BoostOffer } from '../../kit/BoostShop';
+import { BoostIcon, type BoostOffer } from '../../kit/BoostShop';
 import type { CrashCause, Difficulty, LevelDef, Locale, SnakeOutcome } from '../engine/types';
 import type { SnakeStrings } from '../strings';
 
@@ -19,6 +19,8 @@ const KEY_CAPS = [{ up: '↑', left: '←', down: '↓', right: '→' }, { up: '
 /* ---------------- before the start ---------------- */
 
 interface IntroProps {
+  /** How many bumps this try forgives. */
+  chances: number;
   t: SnakeStrings;
   locale: Locale;
   level?: LevelDef;
@@ -34,7 +36,7 @@ interface IntroProps {
 }
 
 /** Before the start: the level with its goal, its time limit, its tip and its star rules; in endless the difficulty and the best score. */
-export function Intro({ t, locale, level, gems, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
+export function Intro({ t, chances, locale, level, gems, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
   return (
     <GameIntro
       t={t}
@@ -44,6 +46,7 @@ export function Intro({ t, locale, level, gems, difficulty, best, coarse, boosts
       goals={level ? [
         { icon: <TargetIcon />, text: t.goal(level.goal, gems) },
         ...(level.timeLimitSec ? [{ icon: <ClockIcon />, text: t.timeLimit(level.timeLimitSec) }] : []),
+        { icon: <BoostIcon kind="chance" />, text: t.easier.start(chances) },
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
