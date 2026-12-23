@@ -5,7 +5,7 @@ import { FIRM, LOG_SPOTS, WOBBLY, specOf } from '../engine/data';
 import type { Contestant, GameEvent, GameState, Who } from '../engine/types';
 import { drawContestant, lily, newRig, setPose, type PoseId, type Rig } from './art';
 import type { Palette } from './palette';
-import { drawBackdrop, drawCrowd, drawLog, newFrame, spotX, type Frame } from './scene';
+import { drawBackdrop, drawCrowd, drawLog, drawReferee, newFrame, spotX, type Frame } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
 interface Ripple { on: boolean; x: number; born: number }
@@ -109,6 +109,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
   onEvents(events: readonly GameEvent[], now: number): void {
     for (const e of events) {
       if (e.type === 'sig') this.gasp = 1;
+      else if (e.type === 'call') this.cheer = Math.max(this.cheer, 0.7);
       else if (e.type === 'won') { this.cheer = 1; this.confetti = this.reducedMotion ? 1 : 4; this.confettiAt = now; }
     }
   }
@@ -139,7 +140,8 @@ export class ArenaRenderer implements StageRenderer<Palette> {
       const out = s.out!;
       const w: Who = out.who === 0 ? 1 : 0;
       this.pose[w] = 'win';
-      this.pose[out.who] = out.cause === 'pond' ? 'plop' : 'sit';
+      // (at the referee's call the other one is not out of anything: it catches its breath while the winner cheers)
+      this.pose[out.who] = out.cause === 'pond' ? 'plop' : out.cause === 'call' ? 'rest' : 'sit';
       this.deep[out.who] = out.cause === 'pond' ? 1 : 0;
       return 1;
     }
@@ -296,6 +298,19 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     ctx.translate(this.shake.x, this.shake.y);
     drawBackdrop(ctx, league, f, pal, now, still);
     drawCrowd(ctx, league, f, pal, now, this.cheer, this.gasp, still);
+    if (s.out?.cause === 'call') {
+      // the final whistle: the referee comes up where the two leave the bank clear, its pennant toward the winner
+      const winner: Who = s.out.who === 0 ? 1 : 0;
+      let spot = 4;
+      let room = -1;
+      for (let k = 0; k < LOG_SPOTS; k++) {
+        const d = Math.min(Math.abs(k - this.at[0]), Math.abs(k - this.at[1])) - Math.abs(k - 4) * 0.01;
+        if (d > room) { room = d; spot = k; }
+      }
+      const whole = s.cfg.pace.end + s.cfg.pace.act;
+      const rise = s.status === 'playing' ? clamp01(((whole - s.wait + alpha) / whole) * 3) : 1;
+      drawReferee(ctx, f, pal, spot, this.at[winner] >= spot ? 1 : -1, winner === 0, still ? 1 : easeOutCubic(rise), now, still);
+    }
     // a few lily pads on the pond, clear of where one might fall in
     for (let i = 0; i < 3; i++) lily(ctx, spotX(f, 1.6 + i * 2.6), f.waterY + f.S * (0.5 + (i % 2) * 0.5), f.S * 0.7, pal);
     const a0 = Math.round(this.at[0]);

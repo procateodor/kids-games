@@ -80,6 +80,8 @@ export interface GameConfig {
   moves: readonly MoveId[];
   /** The turns the third star allows. */
   par: number;
+  /** The match's length: after this many turns each, the referee calls it. */
+  limit: number;
   /** The crowd's support after lost tries: each adds to the player's chances. */
   support: number;
   /** Steps an action, a rival's thinking and the ending take on the screen (tests play with 1). */
@@ -102,7 +104,10 @@ export interface Contestant {
   flustered: boolean;
 }
 
-export type Cause = 'pond' | 'flag';
+/** How a match ends: one in the pond, one sitting with its white flag, or the referee's call when the turns run out. */
+export type Cause = 'pond' | 'flag' | 'call';
+/** What the referee's call went by: who stands farther forward, then who has more balance, then the child's champion. */
+export type CallBy = 'ground' | 'balance' | 'tie';
 
 /** The last action, as the picture and the words need it: who did what from where, and what came of it. */
 export interface Action {
@@ -126,7 +131,7 @@ export interface Action {
   /** The nudge met a brace. */
   blocked: boolean;
   /** The other left the match: into the pond, or sitting with its flag. */
-  out: Cause | null;
+  out: Exclude<Cause, 'call'> | null;
   /** The match's count of actions (the picture tells a new one by it). */
   n: number;
 }
@@ -153,6 +158,8 @@ export interface GameState extends HasRng {
   sigSeen: boolean;
   /** Who goes out and how, once decided. */
   out: { who: Who; cause: Cause } | null;
+  /** What the referee's call went by, when the match ended so. */
+  call: CallBy | null;
   /** The player's nudges that landed, and the most in a row. */
   landed: number;
   row: number;
@@ -165,5 +172,9 @@ export type GameEvent =
   | { type: 'turn'; who: Who }
   | { type: 'sig' }
   | { type: 'wobbly'; who: Who }
+  /** The child's turn begins with few turns left before the referee's call. */
+  | { type: 'soon'; left: number }
+  /** The turns ran out: the referee names the winner. */
+  | { type: 'call'; winner: Who; by: CallBy }
   | { type: 'won'; cause: Cause }
   | { type: 'lost'; cause: Cause };

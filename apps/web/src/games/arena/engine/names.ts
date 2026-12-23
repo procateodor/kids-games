@@ -71,7 +71,7 @@ export const CHAMPIONS: readonly ChampionNames[] = [
     hello: { ro: 'Încet și sigur, așa joc eu.', en: 'Slow and steady, that is how I play.' }, bye: { ro: 'Ai avut răbdare mai multă decât mine. Bravo!', en: 'You were more patient than me. Bravo!' } },
   { name: { ro: 'Meșterul Rozică', en: 'Master Gnaw' }, sig: { ro: 'Plesnitura de Coadă', en: 'The Tail Slap' }, sigAbout: { ro: 'zguduie bușteanul și îți taie răsuflarea', en: 'shakes the log and takes your breath' },
     hello: { ro: 'Bușteanul ăsta l-am ros chiar eu. Ține bine!', en: 'I gnawed this log myself. It holds well!' }, bye: { ro: 'Strașnic meci! Îți cioplesc o medalie.', en: 'Grand match! I will carve you a medal.' } },
-  { name: { ro: 'Martinel', en: 'Martinel' }, sig: { ro: 'Îmbrânceala Ursului', en: 'The Bear’s Shove' }, sigAbout: { ro: 'rar nimerește, dar te duce trei pași', en: 'seldom lands, but moves you three spots' },
+  { name: { ro: 'Martinel', en: 'Martinel' }, sig: { ro: 'Îmbrânceala Ursului', en: "The Bear's Shove" }, sigAbout: { ro: 'rar nimerește, dar te duce trei pași', en: 'seldom lands, but moves you three spots' },
     hello: { ro: 'Mor-mor! Hai să vedem cine stă mai bine pe picioare.', en: 'Grr-hello! Let us see who stands firmest.' }, bye: { ro: 'Ce pleoșc! Am râs cu poftă.', en: 'What a splash! I had a good laugh.' } },
   { name: { ro: 'Ronțăilă', en: 'Nibbles' }, sig: { ro: 'Dubla', en: 'The Double Tap' }, sigAbout: { ro: 'două atingeri una după alta', en: 'two taps, one after the other' },
     hello: { ro: 'Țup-țup! Sunt aici, ba nu, sunt dincolo!', en: 'Hop-hop! I am here, no, over there!' }, bye: { ro: 'M-ai prins! Primești o alună din partea mea.', en: 'You got me! Have a hazelnut on me.' } },
@@ -101,3 +101,6 @@ export const CHAMPION_TIP: Text = {
   ro: 'Campionul are o mișcare numai a lui. Privește-o prima dată, apoi găsește-i răspunsul.',
   en: 'The champion has a move of its own. Watch it the first time, then find your answer to it.',
 };
+
+/** Somebody's words inside a line, in the quotation marks of the language. */
+export const quoted = (locale: 'ro' | 'en', text: string): string => (locale === 'ro' ? `„${text}”` : `“${text}”`);

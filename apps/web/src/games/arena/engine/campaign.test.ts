@@ -4,7 +4,7 @@ import { power } from './data';
 import { LEVELS } from './levels';
 import { EMPTY_SAVE, applyRewards, levelOfSave, type Save } from './save';
 import { adventureStars } from './scoring';
-import { after, carelessPicker, playMatch, powerOf } from './sim';
+import { after, carelessPicker, playMatch as playOne, powerOf } from './sim';
 
 /**
  * The balance, played (D-199). Two players go down the whole road, each from an empty save and with its own coins.
@@ -16,6 +16,17 @@ import { after, carelessPicker, playMatch, powerOf } from './sim';
  */
 describe('the road, played from an empty save', () => {
   const rows: string[] = [];
+  /** Every match played here, by either player, is checked against its length; those the referee called are counted. */
+  const tooLong: string[] = [];
+  let played = 0;
+  let called = 0;
+  const playMatch: typeof playOne = (level, ...rest) => {
+    const s = playOne(level, ...rest);
+    played++;
+    if (s.status === 'playing' || s.turns > s.cfg.limit || s.last.n > 2 * s.cfg.limit) tooLong.push(level.id);
+    if (s.out?.cause === 'call') called++;
+    return s;
+  };
   const replays: number[] = Array.from({ length: 12 }, () => 0);
   const sharpStars: number[] = [];
   const sharpTries: number[] = [];
@@ -60,16 +71,22 @@ describe('the road, played from an empty save', () => {
       carelessStars.push(adventureStars(c));
       carelessTries.push(ct);
       const me = best.side[0];
-      rows.push(`${level.id.padEnd(6)}| lvl ${String(levelOfSave(save)).padStart(2)} power ${String(powerOf(save)).padStart(3)} | rival ${String(power(level.rival.stats)).padStart(3)} ${level.rival.personality.padEnd(7)} | ${adventureStars(best)}* in ${tries} ${String(best.turns).padStart(2)}/${level.par} turns bal ${String(Math.round((100 * me.balance) / me.maxBalance)).padStart(3)}% ${best.out?.cause ?? ''} | careless ${adventureStars(c)}* in ${ct} | coins ${save.coins}`);
+      rows.push(`${level.id.padEnd(6)}| lvl ${String(levelOfSave(save)).padStart(2)} power ${String(powerOf(save)).padStart(3)} | rival ${String(power(level.rival.stats)).padStart(3)} ${level.rival.personality.padEnd(7)} | ${adventureStars(best)}* in ${tries} ${String(best.turns).padStart(2)}/${level.par} turns bal ${String(Math.round((100 * me.balance) / me.maxBalance)).padStart(3)}% ${best.out?.cause ?? ''} | careless ${adventureStars(c)}* in ${ct}${c.out?.cause === 'call' ? ' call' : ''} | coins ${save.coins}`);
       save = after(save, level, best);
     });
+    rows.push(`matches played: ${played}; ended by the referee's call: ${called}; longer than their length: ${tooLong.length}`);
     console.log(`match | the champion's level and stats in all | the rival's stats and manner | sharp bot: stars, tries, turns/par, balance left, how it ended | careless | coins kept\n${rows.join('\n')}`);
-    expect(rows).toHaveLength(96);
+    expect(rows).toHaveLength(97);
   }, 120_000);
 
   it('the sharp bot has three stars everywhere, with at most one replay a league', () => {
     expect(sharpStars.filter((n) => n < 3)).toEqual([]);
     expect(Math.max(...replays)).toBeLessThanOrEqual(1);
+  });
+
+  it('no match of the road, sharp or careless, runs past its length', () => {
+    expect(played).toBeGreaterThan(190);
+    expect(tooLong).toEqual([]);
   });
 
   it('a careless child wins every match of the first two leagues, and nearly all the rest', () => {

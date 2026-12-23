@@ -5,18 +5,30 @@ import { Camp } from '../camp/Camp';
 import { CampCard } from '../camp/CampCard';
 import { ARENA_LEVEL_COUNT } from '../count';
 import { GEAR, xpForLevel } from '../engine/data';
-import { chanceOf, createGame } from '../engine/game';
-import { LEVELS, configFromLevel } from '../engine/levels';
+import { chanceOf, choose, createGame, tick } from '../engine/game';
+import { LEVELS, configFromLevel, limitOf } from '../engine/levels';
+import type * as LevelsModule from '../engine/levels';
 import { EMPTY_SAVE, cornerOf, fullStats, levelOfSave, pointsLeft, readSave, type Save } from '../engine/save';
 import { ARENA_LAYOUT, ARENA_LEVELS, arenaModule } from '../index';
 import { ArenaGame } from './ArenaGame';
+
+// one test shortens a match so the referee's call comes after a few turns; every other test plays at the real length
+const knob = vi.hoisted(() => ({ limit: 0 }));
+vi.mock('../engine/levels', async (original) => {
+  const real = await original<typeof LevelsModule>();
+  const configFromLevel: typeof real.configFromLevel = (...args) => {
+    const cfg = real.configFromLevel(...args);
+    return knob.limit > 0 ? { ...cfg, limit: knob.limit } : cfg;
+  };
+  return { ...real, configFromLevel };
+});
 
 // jsdom has no 2D canvas: the picture stays blank and the rest of the game still works
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 });
 beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); knob.limit = 0; });
 
 const keep = (save: Partial<Save>) => act(() => { useGamificationStore.getState().saveGame('turnirul', { ...EMPTY_SAVE, made: true, ...save }); });
 const kept = () => readGameSave('turnirul', readSave);
@@ -25,7 +37,7 @@ const board = () => document.querySelector('canvas[role="img"]')?.getAttribute('
 const countDown = () => { for (let i = 0; i < 9; i++) act(() => { vi.advanceTimersByTime(400); }); };
 const wait = (ms: number) => { for (let t = 0; t < ms; t += 250) act(() => { vi.advanceTimersByTime(250); }); };
 const key = (name: RegExp) => screen.getByRole('button', { name });
-const line = () => document.querySelector('[data-line] span:last-child')?.textContent ?? '';
+const line = () => document.querySelector('[data-line] > span:last-child')?.textContent ?? '';
 /** Waits (in the game's own time) until it is the child's turn again. */
 const myTurn = () => { for (let i = 0; i < 40 && !/E rândul tău\.$|It is your turn\.$/.test(board()); i++) wait(250); };
 
@@ -42,7 +54,7 @@ describe('ArenaGame', () => {
     expect(within(panel).getByText(/^Câștigă în cel mult \d+ ture$/)).toBeInTheDocument();
     expect(within(panel).getByText(/^Rival: /)).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Tabăra' })).toBeInTheDocument();
-    expect(board()).toMatch(/^Turnirul\. Bușteanul are 9 locuri\. Tu ești pe locul 4, .+ pe locul 6\. Tu: echilibru \d+ din \d+, suflu \d+ din \d+\. /);
+    expect(board()).toMatch(/^Turnirul\. Bușteanul are 9 locuri\. Tura 1 din \d+\. Tu ești pe locul 4, .+ pe locul 6\. Tu: echilibru \d+ din \d+, suflu \d+ din \d+\. /);
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toHaveFocus();
     fireEvent.click(start);
@@ -116,7 +128,7 @@ describe('ArenaGame', () => {
     fireEvent.click(keys[0]!);
     wait(500);
     expect(line()).toBe('You step forward.');
-    expect(board()).toMatch(/^The Tournament\. The log has 9 spots\. You are on spot 5, /);
+    expect(board()).toMatch(/^The Tournament\. The log has 9 spots\. Turn 2 of \d+\. You are on spot 5, /);
   });
 
   test('the very first Start opens the champion’s maker: an animal, a nickname from the lists, then the match', async () => {
@@ -197,6 +209,108 @@ describe('ArenaGame', () => {
     expect(save.coins).toBe(37);
     expect(save.cleared).toBe(0);
     expect(save.sup).toEqual([96, 1]);
+  }, 60_000);
+});
+
+describe('a gamepad', () => {
+  test('the cross moves the focus along the tray and A presses the move in focus; a move that cannot be made says why', () => {
+    vi.useFakeTimers();
+    keep({});
+    const pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
+    const tap = (i: number) => {
+      pad.buttons[i] = { pressed: true, value: 1 };
+      act(() => { vi.advanceTimersByTime(100); });
+      pad.buttons[i] = { pressed: false, value: 0 };
+      act(() => { vi.advanceTimersByTime(100); });
+    };
+    const [A, LEFT, RIGHT] = [0, 14, 15];
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] });
+    try {
+      render(<ArenaGame mode="adventure" levelId="u1-3" locale="ro" seed={5} onExit={() => {}} onFinish={() => {}} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      countDown();
+      myTurn();
+      const keys = within(screen.getByRole('group', { name: 'Mișcările tale' })).getAllByRole('button');
+      const ids = keys.map((k) => k.getAttribute('data-move'));
+      // the first press of the cross takes the focus to the first move that can be made
+      tap(RIGHT);
+      expect(keys[0]).toHaveFocus();
+      tap(RIGHT);
+      expect(keys[1]).toHaveFocus();
+      tap(RIGHT);
+      expect(keys[2]).toHaveFocus();
+      tap(LEFT);
+      tap(LEFT);
+      expect(keys[0]).toHaveFocus();
+      // on to the push: too far away, so A there takes no turn and the reason is told
+      const push = ids.indexOf('push');
+      for (let i = 0; i < push; i++) tap(RIGHT);
+      expect(keys[push]).toHaveFocus();
+      const before = board();
+      tap(A);
+      expect(board()).toBe(before);
+      expect(line()).toContain('ești prea departe');
+      // back to „Înainte”: A takes the step
+      for (let i = 0; i < push; i++) tap(LEFT);
+      expect(keys[0]).toHaveFocus();
+      expect(ids[0]).toBe('fwd');
+      tap(A);
+      wait(500);
+      expect(line()).toBe('Faci un pas înainte.');
+      expect(board()).toMatch(/Tu ești pe locul 5, /);
+    } finally {
+      Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: undefined });
+    }
+  });
+});
+
+describe('the referee’s call', () => {
+  test('the match’s length is told before the start and shown in the bar; when the turns run out the referee names the winner, kindly', () => {
+    vi.useFakeTimers();
+    keep({});
+    knob.limit = 4;
+    const level = LEVELS[0]!;
+    const onFinish = vi.fn();
+    render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" seed={11} onExit={() => {}} onFinish={onFinish} />);
+    // the start panel says how long a match is and what happens then (the real length here: three times the par)
+    expect(screen.getByText(new RegExp(`^Cel mult ${limitOf(level.par)} de ture de fiecare\\. Apoi arbitrul fluieră: câștigă cine stă mai în față pe buștean\\.$`))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    expect(board()).toMatch(/Tura 1 din 4\./);
+    expect(document.body.textContent).toMatch(/0\s*\/\s*4/);
+    // (on a phone, where the bar has no room for its numbers, the turn's chip carries them)
+    myTurn();
+    expect(document.querySelector('[data-line] > span:first-child')).toHaveTextContent(/1 \/ 4$/);
+    // the same match by hand, only resting: who the rule names
+    const twin = createGame({ ...configFromLevel(level, cornerOf(kept()), 11, 0), limit: 4 });
+    for (let i = 0; i < 4000 && twin.status === 'playing'; i++) { if (twin.phase === 'choose' && twin.turn === 0 && !twin.pick) choose(twin, 'rest'); tick(twin); }
+    expect(twin.out?.cause).toBe('call');
+    const lines: string[] = [];
+    for (let i = 0; i < 400 && !onFinish.mock.calls.length; i++) {
+      if (/E rândul tău\.$/.test(board())) fireEvent.click(key(/^Odihnă: /));
+      act(() => { vi.advanceTimersByTime(250); });
+      if (lines.at(-1) !== line()) lines.push(line());
+    }
+    // it was announced in time, then called
+    expect(lines.some((l) => l.includes('Mai ai 3 ture până la fluierul arbitrului. Câștigă cine stă mai în față.'))).toBe(true);
+    expect(lines.some((l) => l.includes('Ultima ta tură! Apoi arbitrul fluieră'))).toBe(true);
+    expect(lines.at(-1)).toMatch(/^Fluier final! /);
+    expect(board()).toMatch(twin.status === 'won' ? /Arbitrul a încheiat meciul: ai câștigat tu\./ : /Arbitrul a încheiat meciul: a câștigat .+\./);
+    const out = onFinish.mock.calls[0]![0];
+    expect(out.won).toBe(twin.status === 'won');
+    act(() => { vi.advanceTimersByTime(2500); });
+    if (twin.status === 'won') {
+      expect(out.stars).toBe(1);
+      expect(lines.at(-1)).toMatch(/, cu o stea\. Frumos jucat!$/);
+      expect(screen.getByText('Nivel terminat!')).toBeInTheDocument();
+    } else {
+      expect(out).toMatchObject({ stars: 0, cause: 'call' });
+      expect(lines.at(-1)).toMatch(/ și ia meciul\. Ai ținut bine până la capăt!$/);
+      expect(screen.getByText('Fluier final: rivalul stătea mai bine')).toBeInTheDocument();
+      expect(screen.getByText(/^Când se termină turele, câștigă cine stă mai în față pe buștean/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
+      expect(kept().sup).toEqual([1, 1]);
+    }
   }, 60_000);
 });
 

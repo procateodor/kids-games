@@ -6,10 +6,12 @@ export const XP = { base: 10, perStar: 5 } as const;
 
 /**
  * The stars, each earned on its own: ★ win the match; ★ never let the balance fall under a third; ★ win within the
- * match's number of turns. A lost match has none.
+ * match's number of turns. A lost match has none; one won by the referee's call has the first only.
  */
 export function adventureStars(s: GameState): number {
   if (s.status !== 'won') return 0;
+  // a match the referee had to call is a win, and one star
+  if (s.out?.cause === 'call') return 1;
   return 1 + (s.steady ? 1 : 0) + (inTime(s) ? 1 : 0);
 }
 export const inTime = (s: GameState): boolean => s.turns <= s.cfg.par;
@@ -43,5 +45,5 @@ export function outcomeOf(s: GameState): GameOutcome {
   };
 }
 
-/** How the turns stand against the third star's count. */
-export const goalProgress = (s: GameState): { value: number; max: number } => ({ value: Math.min(s.turns, s.cfg.par), max: s.cfg.par });
+/** How the turns stand against the match's length (the referee calls it when they run out). */
+export const goalProgress = (s: GameState): { value: number; max: number } => ({ value: Math.min(s.turns, s.cfg.limit), max: s.cfg.limit });

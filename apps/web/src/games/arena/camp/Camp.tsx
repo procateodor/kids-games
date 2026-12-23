@@ -5,7 +5,7 @@ import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { GEAR, MAX_LEVEL, SLOT_IDS, TIERS, maxBalance, maxBreath, xpForLevel, type GearItem } from '../engine/data';
 import { LEVELS } from '../engine/levels';
-import { CHAMPIONS, LEAGUES, nickname } from '../engine/names';
+import { CHAMPIONS, LEAGUES, nickname, quoted } from '../engine/names';
 import { buyGear, cornerOf, fullStats, leagueOf, levelOfSave, ownStats, owns, placePoint, pointsLeft, readSave, redoPoints, redoPrice, starsOf, suggestPoints, wearGear, whyNotBuy, type Save } from '../engine/save';
 import { STAT_IDS } from '../engine/types';
 import { drawGear, drawPortrait } from '../render/art';
@@ -202,7 +202,7 @@ function Trophies({ t, locale, save }: { t: CampStrings; locale: Locale; save: S
                 ) : (
                   <p className="text-caption font-bold text-muted-foreground">{reached ? t.trophies.unknown : t.trophies.notYet}</p>
                 )}
-                {beaten && <p className="text-caption font-bold text-muted-foreground italic">„{champ.bye[locale]}”</p>}
+                {beaten && <p className="text-caption font-bold text-muted-foreground italic">{quoted(locale, champ.bye[locale])}</p>}
                 {reached && (
                   <p className="mt-0.5 inline-flex items-center gap-1 text-caption font-extrabold tabular-nums text-warning-text [&_svg]:size-3.5">
                     <StarIcon /> {t.trophies.stars(stars, 24)}{beaten && <span className="ml-1 text-success-text">· {t.trophies.beaten}</span>}

@@ -135,7 +135,7 @@ export const CAMP_STRINGS: Record<Locale, CampStrings> = {
     palettes: ['Natural', 'Sunny', 'Berry', 'Sky', 'Mint', 'Plum'],
     patterns: ['Plain', 'Spots', 'Stripes', 'Star'],
     slot: SLOT_EN,
-    item: (slot, tier) => `${TIER_EN[tier] ?? ''} ${SLOT_EN[slot]}`.trim(),
+    item: (slot, tier) => `${TIER_EN[tier] ?? ''} ${SLOT_EN[slot].replace(/\b[a-z]/g, (c) => c.toUpperCase())}`.trim(),
     gives: (parts) => parts.join(', '),
     worn: 'Wearing',
     bare: 'nothing',

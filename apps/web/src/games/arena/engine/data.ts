@@ -67,6 +67,9 @@ export const SIGNATURES: readonly MoveSpec[] = [
   { kind: 'nudge', base: 60, cost: 4, range: [1, 3], force: 3, shift: 1, oof: 1, hits: 2, follow: true },
 ];
 export const SIG_EVERY = 4;
+/** The referee's call: a match is as long as this many times its par, in turns each; it is announced with this many turns left, and at the last. */
+export const CALL_AFTER = 3;
+export const CALL_SOON = 3;
 
 export const specOf = (move: MoveId, sig: number): MoveSpec => (move === 'sig' ? SIGNATURES[sig]! : MOVES[move]);
 

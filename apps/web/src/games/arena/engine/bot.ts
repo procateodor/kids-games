@@ -1,5 +1,5 @@
 import { LOG_SPOTS, PUMP, SLIP, braceGain, restGain } from './data';
-import { canUse, chanceOf, choose, gap, moveSpec, nudgeOf, spent, wobbly } from './game';
+import { callFor, canUse, chanceOf, choose, gap, moveSpec, nudgeOf, spent, turnsLeft, wobbly } from './game';
 import { STR, type GameState, type MoveId } from './types';
 
 /**
@@ -62,9 +62,12 @@ export function moveWorth(s: GameState, move: MoveId): number {
 export function bestMove(s: GameState): MoveId {
   let best: MoveId = 'rest';
   let worth = -Infinity;
+  const late = turnsLeft(s) <= 2 && callFor(s).winner === 1;
   for (const move of s.cfg.moves) {
     if (!canUse(s, 0, move)) continue;
-    const v = moveWorth(s, move);
+    let v = moveWorth(s, move);
+    // the last turns before the referee's call, and it would go against the child: ground is what counts
+    if (late && (move === 'fwd' ? gap(s) > 1 : move === 'push')) v += 200;
     if (v > worth) { worth = v; best = move; }
   }
   return best;

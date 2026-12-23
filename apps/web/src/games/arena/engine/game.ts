@@ -1,7 +1,7 @@
 import { rand } from '../../kit/rng';
 import { rivalMove } from './ai';
-import { EDGE, FIRM, FLUSTER, LOG_SPOTS, SLIP, PUMP, SIG_EVERY, START, SUPPORT, WOBBLY, braceGain, maxBalance, maxBreath, restGain, specOf } from './data';
-import { AGI, CHA, SKL, STR, type Action, type Contestant, type Corner, type GameConfig, type GameEvent, type GameState, type MoveId, type MoveSpec, type Stats, type Who } from './types';
+import { CALL_SOON, EDGE, FIRM, FLUSTER, LOG_SPOTS, SLIP, PUMP, SIG_EVERY, START, SUPPORT, WOBBLY, braceGain, maxBalance, maxBreath, restGain, specOf } from './data';
+import { AGI, CHA, SKL, STR, type Action, type CallBy, type Contestant, type Corner, type GameConfig, type GameEvent, type GameState, type MoveId, type MoveSpec, type Stats, type Who } from './types';
 
 /**
  * The Tournament's rules (D-199): two contestants on a log of nine spots, a turn each, one move a turn. Nothing here
@@ -27,7 +27,7 @@ export function createGame(cfg: GameConfig): GameState {
     side: [contestant(cfg.player.stats, START[0]), contestant(cfg.rival.stats, START[1])],
     turn: first, phase: 'choose', wait: first === 1 ? cfg.pace.think : 0, pick: null,
     last: { who: 0, move: 'rest', ok: true, chance: 100, from: [START[0], START[1]], to: [START[0], START[1]], force: 0, shift: 0, oof: 0, gain: 0, slip: 0, blocked: false, out: null, n: 0 },
-    turns: 0, steady: true, sigWait: 2, sigSeen: false, out: null, landed: 0, row: 0, maxRow: 0, timeMs: 0,
+    turns: 0, steady: true, sigWait: 2, sigSeen: false, out: null, call: null, landed: 0, row: 0, maxRow: 0, timeMs: 0,
   };
 }
 
@@ -44,6 +44,23 @@ export function equip(s: GameState, player: Corner, support: number): void {
   s.side[0] = contestant(player.stats, START[0]);
   s.turn = player.stats[AGI] >= s.cfg.rival.stats[AGI] ? 0 : 1;
   s.wait = s.turn === 1 ? s.cfg.pace.think : 0;
+}
+
+/** The turns the child still has before the referee's call, and the rival's. */
+export const turnsLeft = (s: GameState): number => Math.max(0, s.cfg.limit - s.turns);
+export const rivalTurnsLeft = (s: GameState): number => Math.max(0, s.cfg.limit - (s.last.n - s.turns));
+/** How far forward a contestant stands: the spots between it and its own end of the log. */
+export const ground = (s: GameState, who: Who): number => (who === 0 ? s.side[0].pos : LOG_SPOTS - 1 - s.side[1].pos);
+/**
+ * The referee's call as it would go now: the one standing farther forward wins; on equal places the one with more
+ * balance (the number its bar shows); if that is equal too, the child's champion.
+ */
+export function callFor(s: GameState): { winner: Who; by: CallBy } {
+  const g = ground(s, 0) - ground(s, 1);
+  if (g !== 0) return { winner: g > 0 ? 0 : 1, by: 'ground' };
+  const b = s.side[0].balance - s.side[1].balance;
+  if (b !== 0) return { winner: b > 0 ? 0 : 1, by: 'balance' };
+  return { winner: 0, by: 'tie' };
 }
 
 /** The spots between the two (1: side by side). */
@@ -190,11 +207,20 @@ export function tick(s: GameState): readonly GameEvent[] {
     } else if (s.out) {
       s.phase = 'end';
       s.wait = s.cfg.pace.end;
+    } else if (s.last.n >= 2 * s.cfg.limit) {
+      // both have had all their turns: the referee calls the match
+      const call = callFor(s);
+      s.out = { who: call.winner === 0 ? 1 : 0, cause: 'call' };
+      s.call = call.by;
+      s.phase = 'end';
+      s.wait = s.cfg.pace.end + s.cfg.pace.act;
+      EVENTS.push({ type: 'call', winner: call.winner, by: call.by });
     } else {
       s.turn = s.turn === 0 ? 1 : 0;
       s.phase = 'choose';
       s.wait = s.turn === 1 ? s.cfg.pace.think : 0;
       EVENTS.push({ type: 'turn', who: s.turn });
+      if (s.turn === 0 && (turnsLeft(s) === CALL_SOON || turnsLeft(s) === 1)) EVENTS.push({ type: 'soon', left: turnsLeft(s) });
     }
   }
   return EVENTS;

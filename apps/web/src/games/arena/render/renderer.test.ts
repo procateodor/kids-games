@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { ANIMAL_IDS, GEAR, LOG_SPOTS, PALETTES, PATTERNS } from '../engine/data';
-import { createGame, tick } from '../engine/game';
+import { choose, createGame, tick } from '../engine/game';
 import { LEVELS, configFromLevel } from '../engine/levels';
 import { EMPTY_SAVE, cornerOf } from '../engine/save';
 import type { GameEvent, Look } from '../engine/types';
@@ -73,6 +73,34 @@ describe('The Tournament’s picture', () => {
       r.reset();
     }
   }, 60_000);
+
+  it('draws the referee’s call: the match ends at its length, the referee comes up and nothing is drawn off the numbers', () => {
+    for (const [seed, reduced] of [[1, false], [2, true]] as const) {
+      const level = LEVELS[9]!;
+      const { r, calls } = make();
+      r.resize(844, 300, 2, BLEED);
+      r.setTray(0, 300);
+      r.reducedMotion = reduced;
+      const s = createGame({ ...configFromLevel(level, { stats: level.rival.stats, look: cornerOf(EMPTY_SAVE).look }, seed), limit: 3 });
+      let now = 0;
+      let before = 0;
+      let after = 0;
+      for (let i = 0; i < 4000 && s.status === 'playing'; i++) {
+        if (s.phase === 'choose' && s.turn === 0 && !s.pick) choose(s, 'rest');
+        const events = tick(s) as readonly GameEvent[];
+        if (events.length) r.onEvents(events, now);
+        now += 1000 / 60;
+        const n = calls.length;
+        r.draw(s, 0.5, now);
+        if (s.out?.cause === 'call') after = calls.length - n; else before = calls.length - n;
+      }
+      expect(s.out?.cause).toBe('call');
+      // the referee and the pennant are more drawing than the frame before the whistle had
+      expect(after).toBeGreaterThan(before);
+      r.draw(s, 1, now + 400);
+      expect(bad(calls)).toEqual([]);
+    }
+  });
 
   it('draws every animal in every coat, pattern and pose, with gear, hats and the friends who are champions', () => {
     const { ctx, calls } = fakeContext();

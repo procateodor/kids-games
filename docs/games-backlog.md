@@ -122,7 +122,7 @@ are those games.
 | Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 rounds in 8 units | None (levels only, D-193) | Done | Done | Yes (places ≥ 64 px) | Yes | Yes | Draws on change and while things move | 123 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds in 12 units | None (levels only, D-193) | Done | Done | Yes (answers 64 px tall, full width on a phone) | Yes | Yes | No game loop: the page changes only on an answer | 81 tests; every question read by the lead; builder's and lead's browser checks pass; full gate pending | Testing |
 | Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages in 12 skies | 3 difficulties, a big cloud every 10th wave | Done | Done | Yes upright (drag anywhere); the field is only about 240 px wide sideways | Yes | Yes | Fixed step; later art and the hangar fetched when needed; first chunk 61.0 kB | 155 tests; builder's and lead's browser checks pass; games' end-to-end run passes; full gate pending | Testing |
-| Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches in 12 leagues | None (levels only, D-193) | Done | Done (controller wired, untested) | Yes (move keys at least 64 px tall) | Yes | Yes | Draws on change and during a move's short animation; first chunk 55.8 kB | 54 tests; builder's and lead's browser checks pass; full gate pending | Testing |
+| Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches in 12 leagues | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (move keys at least 64 px tall) | Yes | Yes | Draws on change and during a move's short animation; first chunk 57.7 kB | 64 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 trails in 10 places | Done (the long trail, three paces) | Done | Done (controller wired, untested) | Yes (one thumb anywhere; cards are buttons) | Yes | Yes | Fixed step; first chunk 61.6 kB | 64 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
 | Shape puzzle | — | Puzzle, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
@@ -356,14 +356,17 @@ stay as they are.
 - **Progression**: a champion of one's own (12 animals, 6 coats, 4 patterns, 256 nicknames from two lists, nothing
   typed); 6 stats, 3 points a level to level 40; 48 gear items in 6 slots at 30–1,150 coins, the shelf opening by
   league and level. One save (D-194). No chance in the shop, no timers, nothing bought with money.
-- **Controls**: tap or click the move keys; digits 1–9, arrows and Enter; a controller (wired, not tested).
+- **Controls**: tap or click the move keys; digits 1–9, arrows and Enter; a controller (unit-tested with a fake pad,
+  not tried with a real one).
 - **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium; the builder also checked
   667×375 and 568×320, dark, contrast and reduced motion.
-- **QA**: 54 tests (shown chance against drawn chance, rivals always legal, save read with garbage, a simulated
+- **QA**: 64 tests (shown chance against drawn chance, rivals always legal, save read with garbage, a simulated
   road through all 96 matches); real taps and keys by the builder's scripts; a lost match seen.
-- **Known issues**: no cap on turns (evenly matched contestants can go on very long; a referee's call is being
-  added). On an upright phone the contestants are about 100 px tall. Signature moves share the nudge's animation.
-  Flag endings are rare. Coins pile up late in the road. English seen in tests only. Not tried on real devices,
+- **Match length**: every match lasts at most three times its par in turns each (42 to 54), shown from the start
+  and announced with three turns and one turn left; then the referee calls it for whoever stands farther forward
+  (then more balance, then the child). A win by the call earns one star.
+- **Known issues**: on an upright phone the contestants are about 100 px tall. Signature moves share the nudge's animation.
+  Flag endings are rare. Coins pile up late in the road. Not tried on real devices,
   with a real controller or a screen reader; sound not listened to.
 
 ## Poteca Stropilor (Splash Trail) — D-198

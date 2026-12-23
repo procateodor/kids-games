@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { LOG_SPOTS, MOVES, START, maxBalance, maxBreath } from './data';
-import { canUse, chanceOf, choose, createGame, gap, nudgeOf, spent, tick, whyNot, wobbly } from './game';
-import { LEVELS, configFromLevel } from './levels';
+import { callFor, canUse, chanceOf, choose, createGame, gap, ground, nudgeOf, spent, tick, turnsLeft, whyNot, wobbly } from './game';
+import { LEVELS, configFromLevel, limitOf } from './levels';
 import { EMPTY_SAVE, cornerOf } from './save';
 import { adventureStars, goalProgress, outcomeOf, xpFor } from './scoring';
 import { bestMove } from './bot';
-import type { Action, Corner, GameConfig, GameState, MoveId, Stats } from './types';
+import { carelessPicker } from './sim';
+import type { Action, Corner, GameConfig, GameEvent, GameState, MoveId, Stats } from './types';
 
 const FAST = { act: 1, think: 1, end: 1 } as const;
 const look = { animal: 0, palette: 0, pattern: 0, hat: 0, gear: [-1, -1, -1, -1, -1, -1] };
@@ -16,7 +17,7 @@ function config(over: Partial<GameConfig> = {}): GameConfig {
   return {
     mode: 'adventure', levelId: 'u2-1', seed: 7, stage: 9, league: 2, match: 1, boss: false,
     player: corner([6, 6, 6, 6, 6, 6]), rival: { ...corner([5, 5, 5, 5, 5, 5]), personality: 'careful', wit: 0, sig: -1 },
-    moves: ALL, par: 14, support: 0, pace: FAST, ...over,
+    moves: ALL, par: 14, limit: 42, support: 0, pace: FAST, ...over,
   };
 }
 /** The child's move made and shown, up to its next turn (or the match's end); what the move did is returned. */
@@ -189,7 +190,7 @@ describe('how a match ends', () => {
     expect(adventureStars(s)).toBe(2);
     s.turns = s.cfg.par + 1;
     expect(adventureStars(s)).toBe(1);
-    expect(goalProgress(s)).toEqual({ value: s.cfg.par, max: s.cfg.par });
+    expect(goalProgress(s)).toEqual({ value: s.cfg.par + 1, max: s.cfg.limit });
   });
 });
 
@@ -262,5 +263,130 @@ describe('the same seed and the same choices', () => {
         expect(s.status).not.toBe('playing');
       }
     }
+  });
+});
+
+describe('the referee’s call', () => {
+  /** A match played by a list of the child's moves (the last repeats), with every event kept. */
+  function run(cfg: GameConfig, moves: readonly MoveId[], prepare?: (s: GameState) => void): { s: GameState; events: GameEvent[] } {
+    const s = createGame(cfg);
+    prepare?.(s);
+    const events: GameEvent[] = [];
+    let k = 0;
+    for (let i = 0; i < 5000 && s.status === 'playing'; i++) {
+      if (s.phase === 'choose' && s.turn === 0 && !s.pick) {
+        const want = moves[Math.min(k, moves.length - 1)]!;
+        if (!choose(s, want)) choose(s, 'rest');
+        k++;
+      }
+      for (const e of tick(s)) events.push(e.type === 'act' ? { type: 'act', a: { ...e.a, from: [...e.a.from], to: [...e.a.to] } } : { ...e });
+    }
+    return { s, events };
+  }
+  /** A rival that can only step, rest or brace, and never comes forward by plan. */
+  const tame = (s: GameState): void => { s.side[1].breath = 0; s.side[1].maxBreath = 0; };
+
+  it('every match has a length: three times its par, the same number for both', () => {
+    for (const level of LEVELS) {
+      expect(limitOf(level.par)).toBe(3 * level.par);
+      expect(configFromLevel(level, cornerOf(EMPTY_SAVE), 1).limit).toBe(3 * level.par);
+    }
+    const s = createGame(config({ limit: 5 }));
+    expect(turnsLeft(s)).toBe(5);
+    expect(goalProgress(s)).toEqual({ value: 0, max: 5 });
+  });
+
+  it('goes to the one standing farther forward, then to the one with more balance, then to the child’s champion', () => {
+    const s = createGame(config());
+    // both at their starts: as far forward as each other, as whole as each other (the child is a little stronger here)
+    expect(ground(s, 0)).toBe(ground(s, 1));
+    s.side[1].balance = s.side[0].balance;
+    expect(callFor(s)).toEqual({ winner: 0, by: 'tie' });
+    s.side[1].balance = s.side[0].balance + 1;
+    expect(callFor(s)).toEqual({ winner: 1, by: 'balance' });
+    s.side[0].balance += 5;
+    expect(callFor(s)).toEqual({ winner: 0, by: 'balance' });
+    // ground comes before balance, whoever has more of that
+    s.side[0].pos = START[0] + 1;
+    s.side[0].balance = 1;
+    expect(callFor(s)).toEqual({ winner: 0, by: 'ground' });
+    s.side[0].pos = START[0] - 1;
+    s.side[0].balance = 999;
+    expect(callFor(s)).toEqual({ winner: 1, by: 'ground' });
+    s.side[0].pos = 2; s.side[1].pos = 6;
+    expect(ground(s, 0)).toBe(2);
+    expect(ground(s, 1)).toBe(2);
+  });
+
+  it('ends the match after the last turn of each: announced with three turns left and at the last, then called', () => {
+    const { s, events } = run(config({ limit: 6 }), ['fwd', 'rest'], tame);
+    // the child stepped forward once and then only rested; the rival could not nudge
+    expect(s.turns).toBe(6);
+    expect(s.last.n).toBe(12);
+    expect(events.filter((e) => e.type === 'soon').map((e) => (e.type === 'soon' ? e.left : 0))).toEqual([3, 1]);
+    const call = events.find((e) => e.type === 'call');
+    expect(call).toBeDefined();
+    expect(s.out?.cause).toBe('call');
+    const winner = call && call.type === 'call' ? call.winner : -1;
+    expect(s.status).toBe(winner === 0 ? 'won' : 'lost');
+    expect(s.out?.who).toBe(winner === 0 ? 1 : 0);
+    // the winner is the one the rule names, from where the two stand at the end
+    const g = ground(s, 0) - ground(s, 1);
+    const b = s.side[0].balance - s.side[1].balance;
+    expect(winner).toBe(g !== 0 ? (g > 0 ? 0 : 1) : b >= 0 ? 0 : 1);
+    expect(events.at(-1)).toEqual({ type: s.status, cause: 'call' });
+    // nothing more happens once it is called
+    expect(tick(s)).toHaveLength(0);
+  });
+
+  it('a match the child wins by the call has one star, however steady and quick it was; one it loses says so', () => {
+    const won = run(config({ limit: 4, par: 14 }), ['fwd', 'rest'], (s) => { tame(s); s.side[1].pos = 7; }).s;
+    expect(won.status).toBe('won');
+    expect(won.out).toEqual({ who: 1, cause: 'call' });
+    expect(won.call).toBe('ground');
+    expect(won.steady).toBe(true);
+    expect(won.turns).toBeLessThanOrEqual(won.cfg.par);
+    expect(adventureStars(won)).toBe(1);
+    expect(outcomeOf(won)).toMatchObject({ won: true, stars: 1 });
+    const lost = run(config({ limit: 4 }), ['back', 'rest'], tame).s;
+    expect(lost.status).toBe('lost');
+    expect(lost.call).toBe('ground');
+    expect(adventureStars(lost)).toBe(0);
+    expect(outcomeOf(lost)).toMatchObject({ won: false, stars: 0, cause: 'call' });
+  });
+
+  it('the same seed and the same choices give the same call, event for event', () => {
+    for (const level of [LEVELS[3]!, LEVELS[31]!, LEVELS[95]!]) {
+      const cfg = (): GameConfig => ({ ...configFromLevel(level, { stats: level.rival.stats, look }, 99, 0, FAST), limit: 9 });
+      const moves: MoveId[] = ['fwd', 'tap', 'brace', 'rest', 'push', 'cheer', 'back', 'rest', 'tap'];
+      const a = run(cfg(), moves);
+      const b = run(cfg(), moves);
+      expect(JSON.stringify(b.events)).toBe(JSON.stringify(a.events));
+      expect(JSON.stringify({ ...b.s, cfg: 0 })).toBe(JSON.stringify({ ...a.s, cfg: 0 }));
+      expect(a.s.status).not.toBe('playing');
+      expect(a.s.turns).toBeLessThanOrEqual(9);
+    }
+  });
+
+  it('no match runs past its length, whoever plays it and however evenly matched the two are', () => {
+    let called = 0;
+    for (const level of LEVELS.filter((_, i) => i % 4 === 3)) {
+      for (let seed = 1; seed <= 3; seed++) {
+        // a champion exactly as strong as its rival: the matches that used to run on
+        const s = createGame(configFromLevel(level, { stats: level.rival.stats, look }, seed, 0, FAST));
+        const pick = seed === 3 ? carelessPicker(seed) : bestMove;
+        let steps = 0;
+        for (; steps < 20_000 && s.status === 'playing'; steps++) {
+          if (s.phase === 'choose' && s.turn === 0 && !s.pick && !choose(s, pick(s))) choose(s, 'rest');
+          tick(s);
+        }
+        expect(s.status).not.toBe('playing');
+        expect(s.turns).toBeLessThanOrEqual(s.cfg.limit);
+        expect(s.last.n).toBeLessThanOrEqual(2 * s.cfg.limit);
+        if (s.out?.cause === 'call') called++;
+      }
+    }
+    // (some of these do go the whole length: the rule is met, not only allowed for)
+    expect(called).toBeGreaterThan(0);
   });
 });

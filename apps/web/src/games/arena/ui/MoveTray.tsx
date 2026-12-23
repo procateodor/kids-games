@@ -41,7 +41,7 @@ export function MoveIcon({ id, className }: { id: MoveId; className?: string }) 
  * anything is chosen; a move that cannot be made now is pale and says why to a screen reader. The keys' faces let the
  * picture show through (`OVER_KEY`). The line above them tells what the last move did.
  */
-export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, label, boxRef, onPick }: {
+export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count, label, boxRef, onPick }: {
   keys: readonly TrayKey[];
   /** At the picture's right side (a phone held sideways) instead of under it. */
   side: boolean;
@@ -54,6 +54,8 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, label,
   line: string;
   /** Whose turn it is, in a word or two. */
   turn: string;
+  /** Which turn of how many („3 / 42”): shown under the chip's words on a phone, where the bar above has no room for its numbers. */
+  count: string;
   label: string;
   boxRef: RefObject<HTMLDivElement | null>;
   onPick(id: MoveId): void;
@@ -64,8 +66,10 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, label,
         ? 'top-0 right-0 bottom-0 w-[min(46%,19rem)] justify-end py-1.5 pr-[max(0.375rem,env(safe-area-inset-right))] pl-1.5'
         : 'right-0 bottom-0 left-0 px-[max(0.5rem,env(safe-area-inset-left))] pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]')}>
       <p aria-hidden data-line className={cn('pointer-events-none mx-auto flex w-full max-w-3xl items-center gap-2 rounded-xl bg-card/90 px-3 py-1.5 text-small leading-tight font-bold text-foreground', side ? 'min-h-10' : 'min-h-11')}>
-        <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-caption font-extrabold whitespace-nowrap', waiting ? 'bg-muted text-muted-foreground' : 'bg-success-soft text-success-text')}>{turn}</span>
-        <span className={cn('min-w-0', side ? 'line-clamp-3 text-caption' : 'line-clamp-2')}>{line}</span>
+        <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-center text-caption leading-tight font-extrabold whitespace-nowrap', waiting ? 'bg-muted text-muted-foreground' : 'bg-success-soft text-success-text')}>
+          {turn}{count && <span className="block font-bold tabular-nums sm:hidden">{count}</span>}
+        </span>
+        <span className={cn('min-w-0', side ? 'line-clamp-3 text-caption' : 'line-clamp-3 sm:line-clamp-2')}>{line}</span>
       </p>
       <div role="group" aria-label={label} className={cn('pointer-events-auto mx-auto grid w-full max-w-5xl gap-1.5', side ? 'grid-cols-3' : 'grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none')}>
         {keys.map((k, i) => {

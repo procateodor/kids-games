@@ -1,6 +1,6 @@
 import { rand } from '../../kit/rng';
 import { START } from './data';
-import { canUse, chanceOf, gap, nudgeOf, spent, wobbly } from './game';
+import { callFor, canUse, chanceOf, gap, nudgeOf, rivalTurnsLeft, spent, wobbly } from './game';
 import type { GameState, MoveId, Personality } from './types';
 
 /**
@@ -46,6 +46,12 @@ export function rivalMove(s: GameState): MoveId {
   if (ok('sig') && rand(s) < 0.8) return 'sig';
   // a plain turn, with no plan: a small nudge if it stands beside the child, a step otherwise
   if (rand(s) > s.cfg.rival.wit) return d > 1 ? 'fwd' : nudge(s, [0.6, 0.4, 0]) ?? 'rest';
+
+  // its last turns before the referee's call, and the call would go against it: it comes forward, or pushes for ground
+  if (rivalTurnsLeft(s) <= 2 && callFor(s).winner === 0) {
+    if (d > 1 && ok('fwd')) return 'fwd';
+    if (d === 1 && ok('push')) return 'push';
+  }
 
   if (d === 1) {
     // the nudge that would end the match, if there is one worth trying

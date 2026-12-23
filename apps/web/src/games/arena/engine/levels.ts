@@ -1,6 +1,6 @@
 import type { Text } from '../../kit/types';
 import { PACE } from './game';
-import { animalGifts } from './data';
+import { CALL_AFTER, animalGifts } from './data';
 import { CHAMPIONS, CHAMPION_TIP, LEAGUES, LESSONS, nickname } from './names';
 import type { Corner, GameConfig, Look, MoveId, Personality, Stats } from './types';
 
@@ -136,6 +136,8 @@ export const LEVELS: readonly LevelDef[] = build();
 export const UNITS: ReadonlyArray<{ unit: number; title: Text; about: Text }> = LEAGUES.map((l, i) => ({ unit: i + 1, title: l.title, about: l.about }));
 
 const BY_ID = new Map(LEVELS.map((l) => [l.id, l] as const));
+/** A match's length in turns each: three times the turns its third star allows. Then the referee calls it. */
+export const limitOf = (par: number): number => CALL_AFTER * par;
 export const levelById = (id: string): LevelDef | undefined => BY_ID.get(id);
 
 /** The run's configuration for a match: the level's rival, the child's champion as the camp has it, the crowd's support. */
@@ -143,6 +145,6 @@ export function configFromLevel(level: LevelDef, player: Corner, seed = 1, suppo
   return {
     mode: 'adventure', levelId: level.id, seed, stage: level.stage, league: level.unit, match: level.index, boss: level.boss,
     player, rival: { stats: level.rival.stats, look: level.rival.look, personality: level.rival.personality, wit: level.rival.wit, sig: level.rival.sig },
-    moves: level.moves, par: level.par, support: Math.max(0, Math.min(3, support)), pace,
+    moves: level.moves, par: level.par, limit: limitOf(level.par), support: Math.max(0, Math.min(3, support)), pace,
   };
 }

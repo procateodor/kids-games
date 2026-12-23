@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Coins, Flag, Waves } from 'lucide-react';
-import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { Coins, Flag, Megaphone, Waves } from 'lucide-react';
+import { Button, ClockIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
@@ -10,8 +10,8 @@ import { useGameSession, useRenderer, useStill, type Session } from '../../kit/s
 import type { GameProps, Locale } from '../../kit/types';
 import { SUPPORT, specOf } from '../engine/data';
 import { STEP_MS, chanceOf, choose, createGame, equip, tick, whyNot } from '../engine/game';
-import { LEVELS, configFromLevel, levelById, type LevelDef } from '../engine/levels';
-import { CHAMPIONS, PERSONALITY_ABOUT, PERSONALITY_NAMES, nickname } from '../engine/names';
+import { LEVELS, configFromLevel, levelById, limitOf, type LevelDef } from '../engine/levels';
+import { CHAMPIONS, PERSONALITY_ABOUT, PERSONALITY_NAMES, nickname, quoted } from '../engine/names';
 import { applyRewards, cornerOf, levelOfSave, pointsLeft, readSave, supportFor, type Rewards, type Save } from '../engine/save';
 import { adventureStars, goalProgress, outcomeOf, scoreOf } from '../engine/scoring';
 import type { GameEvent, GameState, MoveId } from '../engine/types';
@@ -121,6 +121,9 @@ export function ArenaGame(props: ArenaGameProps) {
   const [campSeen, setCampSeen] = useState(false);
   const [gave, setGave] = useState<Rewards>(NO_REWARDS);
   const [line, setLine] = useState('');
+  // (what the line says now, for the events' handler, which is made once)
+  const shown = useRef('');
+  useEffect(() => { shown.current = line; }, [line]);
   /** The arrows or a gamepad are moving the focus: the key in focus wears a ring until a finger or a mouse takes over. */
   const [byKeys, setByKeys] = useState(false);
   /** Counts the times the waiting match took the camp's champion, so the board's description follows. */
@@ -145,12 +148,12 @@ export function ArenaGame(props: ArenaGameProps) {
       me: me.pos + 1, rival: you.pos + 1, name: rival, bal: me.balance, maxBal: me.maxBalance, breath: me.breath, maxBreath: me.maxBreath,
       rBal: you.balance, rMaxBal: you.maxBalance, rBreath: you.breath, rMaxBreath: you.maxBreath,
       turn: s.status !== 'playing' || s.out ? 'none' : s.turn === 0 && s.phase === 'choose' ? 'you' : 'rival', paused,
-      out: s.out ? (s.out.who === 0 ? 'you' : 'rival') : null, pond: s.out?.cause === 'pond',
+      out: s.out ? (s.out.who === 0 ? 'you' : 'rival') : null, how: s.out?.cause ?? null, turns: s.turns, limit: s.cfg.limit,
     });
   };
 
   /** The match's first line: who moves first, after a champion's greeting. */
-  const opening = (s: GameState): string => `${sig ? `${rival}: „${sig.hello[locale]}” ` : ''}${t.line.start(s.turn === 0, rival)}`;
+  const opening = (s: GameState): string => `${sig ? `${rival}: ${quoted(locale, sig.hello[locale])} ` : ''}${t.line.start(s.turn === 0, rival)}`;
 
   const game = useGameSession<GameState, GameEvent, HudState>({
     props, t, sound,
@@ -176,6 +179,25 @@ export function ArenaGame(props: ArenaGameProps) {
           case 'sig': sigFirst.current = true; sound.sig(); if (sig) io.shout(sig.sig[locale], 'danger'); break;
           case 'wobbly': io.shout(t.call.wobbly, 'danger'); break;
           case 'turn': if (e.who === 0) { sound.turn(); } break;
+          case 'soon': {
+            // the referee's call is near: said in time, so nobody is surprised by it
+            const text = t.line.soon(e.left);
+            sound.soon();
+            io.shout(t.call.soon(e.left), 'info');
+            // (the line shows this alone: with the rival's move before it, it did not fit a phone; read out, both are kept)
+            io.say(`${shown.current} ${text}`.trim(), true);
+            setLine(text);
+            break;
+          }
+          case 'call': {
+            const text = t.line.refCall(e.winner === 0, rival, e.by);
+            sound.whistle();
+            io.shout(t.call.whistle, e.winner === 0 ? 'gold' : 'info');
+            if (e.winner === 0) io.cheer();
+            setLine(text);
+            io.say(text, true);
+            break;
+          }
           case 'act': {
             const a = e.a;
             const mine = a.who === 0;
@@ -197,7 +219,7 @@ export function ArenaGame(props: ArenaGameProps) {
             }
             if (sigFirst.current && a.move === 'sig' && sig) { text = `${t.line.sig(rival, sig.sig[locale], sig.sigAbout[locale])} ${text}`; sigFirst.current = false; }
             if (a.out) {
-              text = `${text} ${t.line.out(mine, rival, a.out)}${mine && sig ? ` ${rival}: „${sig.bye[locale]}”` : ''}`;
+              text = `${text} ${t.line.out(mine, rival, a.out)}${mine && sig ? ` ${rival}: ${quoted(locale, sig.bye[locale])}` : ''}`;
               if (a.out === 'pond') { sound.splash(0.72); io.shout(t.call.splash, mine ? 'gold' : 'info'); } else { sound.flag(0.5); io.shout(t.call.flag, mine ? 'gold' : 'info'); }
             } else if (!mine && s.side[0].balance < s.side[0].maxBalance / 3 && a.force > 0) text = `${text} ${t.line.wobbly}`;
             setLine(text);
@@ -321,7 +343,7 @@ export function ArenaGame(props: ArenaGameProps) {
     if (!save.made && !props.autopilot) { setCampSeen(true); setCamp('maker'); return; }
     go();
   };
-  const cause = outcome?.cause === 'flag' ? 'flag' : 'pond';
+  const cause = outcome?.cause === 'flag' ? 'flag' : outcome?.cause === 'call' ? 'call' : 'pond';
   const support = Math.min(3, supportFor(save, level.stage)) * SUPPORT;
 
   return (
@@ -334,7 +356,8 @@ export function ArenaGame(props: ArenaGameProps) {
       )}>
       {trayOn && (
         <MoveTray keys={keys} side={side} waiting={waiting} byKeys={byKeys} fine={!game.coarse} line={line} boxRef={tray}
-          turn={!s || s.out ? '…' : s.turn === 1 ? t.turn.rival : waiting ? t.turn.acting : t.turn.you} label={t.tray} onPick={pick} />
+          turn={!s || s.out ? '…' : s.turn === 1 ? t.turn.rival : waiting ? t.turn.acting : t.turn.you}
+          count={s && !s.out ? `${Math.min(s.turns + (s.turn === 0 && !waiting ? 1 : 0), s.cfg.limit)} / ${s.cfg.limit}` : ''} label={t.tray} onPick={pick} />
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
@@ -342,6 +365,7 @@ export function ArenaGame(props: ArenaGameProps) {
           goals={[
             { icon: <TargetIcon />, text: t.goal(rival) },
             ...(sig ? [{ icon: <TrophyIcon />, text: t.goalBoss(rival, sig.sig[locale], sig.sigAbout[locale]) }] : []),
+            { icon: <ClockIcon />, text: t.goalLength(limitOf(level.par)) },
           ]}
           stars={[t.starFinish, t.starSteady, t.starTurns(level.par)]}
           best={bestScore} coarse={game.coarse}
@@ -355,7 +379,7 @@ export function ArenaGame(props: ArenaGameProps) {
           lost={{
             heading: t.lost[cause].title,
             hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support) : ''} ${t.lostMore.camp}`.replace(/\s+/g, ' ').trim(),
-            icon: cause === 'flag' ? <Flag aria-hidden /> : <Waves aria-hidden />, pose: 'cheer',
+            icon: cause === 'flag' ? <Flag aria-hidden /> : cause === 'call' ? <Megaphone aria-hidden /> : <Waves aria-hidden />, pose: 'cheer',
           }}
           extra={{ label: t.stats.coins, value: `+${gave.coins}`, icon: <Coins aria-hidden />, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />

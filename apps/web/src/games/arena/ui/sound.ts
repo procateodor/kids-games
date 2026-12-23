@@ -19,5 +19,9 @@ export class ArenaSound extends GameSound {
   flag(delay = 0) { [440, 392, 349].forEach((f, i) => this.tone(f, 0.14, { type: 'sine', delay: delay + i * 0.12, gain: 0.1 })); }
   sig() { [392, 523, 659, 880].forEach((f, i) => this.tone(f, 0.09, { type: 'square', delay: i * 0.05, gain: 0.06 })); }
   turn() { this.tone(784, 0.05, { type: 'sine', gain: 0.06 }); }
+  /** A few turns left: two soft ticks. */
+  soon() { [988, 988].forEach((f, i) => this.tone(f, 0.06, { type: 'triangle', delay: i * 0.14, gain: 0.07 })); }
+  /** The referee's whistle: a long trill and a short one. */
+  whistle() { this.tone(1760, 0.34, { type: 'sine', to: 1820, gain: 0.09 }); this.tone(1760, 0.16, { type: 'sine', to: 1700, gain: 0.09, delay: 0.42 }); }
   levelUp() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.07, gain: 0.14 })); }
 }

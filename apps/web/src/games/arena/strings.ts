@@ -1,6 +1,6 @@
 import { SHELL_STRINGS, enCount, roCount, type ShellStrings } from '../kit/strings';
 import type { Locale } from '../kit/types';
-import type { Cause, MoveId } from './engine/types';
+import type { CallBy, Cause, MoveId } from './engine/types';
 
 type Plain = Exclude<MoveId, 'sig'>;
 /** What a nudge did, for the line under the picture. */
@@ -14,6 +14,8 @@ export interface ArenaStrings extends ShellStrings {
   game: string;
   goal: (rival: string) => string;
   goalBoss: (rival: string, sig: string, about: string) => string;
+  /** The match's length and what the referee does when the turns run out. */
+  goalLength: (turns: number) => string;
   goalShort: string;
   starSteady: string;
   starTurns: (n: number) => string;
@@ -41,18 +43,21 @@ export interface ArenaStrings extends ShellStrings {
     brace: (mine: boolean, who: string, gain: number) => string;
     cheer: (mine: boolean, who: string, ok: boolean) => string;
     nudge: (n: NudgeSaid) => string;
-    out: (won: boolean, who: string, cause: Cause) => string;
+    out: (won: boolean, who: string, cause: Exclude<Cause, 'call'>) => string;
+    /** A few turns before the referee's call, and the call itself. */
+    soon: (left: number) => string;
+    refCall: (won: boolean, who: string, by: CallBy) => string;
     sig: (who: string, sig: string, about: string) => string;
     wobbly: string;
     yourTurn: string;
   };
-  call: { hit: string; miss: string; splash: string; flag: string; wobbly: string; blocked: string; level: (n: number) => string; cheer: string };
+  call: { hit: string; miss: string; splash: string; flag: string; wobbly: string; blocked: string; level: (n: number) => string; cheer: string; soon: (left: number) => string; whistle: string };
   lost: Record<Cause, { title: string; hint: string }>;
   lostMore: { support: (pct: number) => string; camp: string };
   wonSay: (coins: number, xp: number) => string;
   levelSay: (level: number, points: number) => string;
   stats: ShellStrings['stats'] & { coins: string };
-  boardLabel: (p: { me: number; rival: number; name: string; bal: number; maxBal: number; breath: number; maxBreath: number; rBal: number; rMaxBal: number; rBreath: number; rMaxBreath: number; turn: 'you' | 'rival' | 'none'; paused: boolean; out: 'you' | 'rival' | null; pond: boolean }) => string;
+  boardLabel: (p: { me: number; rival: number; name: string; bal: number; maxBal: number; breath: number; maxBreath: number; rBal: number; rMaxBal: number; rBreath: number; rMaxBreath: number; turn: 'you' | 'rival' | 'none'; paused: boolean; out: 'you' | 'rival' | null; how: Cause | null; turns: number; limit: number }) => string;
 }
 
 const shell = SHELL_STRINGS;
@@ -67,6 +72,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
     game: 'Turnirul',
     goal: (rival) => `Scoate-l pe ${rival} de pe buștean sau obosește-l până ridică steagul alb.`,
     goalBoss: (rival, sig, about) => `${rival} e campionul ligii. Mișcarea lui: ${sig} (${about}).`,
+    goalLength: (n) => `Cel mult ${roCount(n, 'tură', 'ture')} de fiecare. Apoi arbitrul fluieră: câștigă cine stă mai în față pe buștean.`,
     goalShort: 'Ture',
     starSteady: 'Nu lăsa echilibrul să scadă sub o treime',
     starTurns: (n) => `Câștigă în cel mult ${roCount(n, 'tură', 'ture')}`,
@@ -117,23 +123,28 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       out: (won, who, cause) => (cause === 'pond'
         ? (won ? `Pleoșc! ${who} a ajuns în iaz și iese râzând, cu un nufăr pe cap.` : 'Pleoșc! Ai ajuns în iaz. Ieși râzând, cu un nufăr pe cap.')
         : (won ? `${who} a obosit: se așază și flutură steagul alb.` : 'Ai obosit: te așezi și fluturi steagul alb.')),
+      soon: (left) => (left <= 1 ? 'Ultima ta tură! Apoi arbitrul fluieră: câștigă cine stă mai în față.' : `Mai ai ${roCount(left, 'tură', 'ture')} până la fluierul arbitrului. Câștigă cine stă mai în față.`),
+      refCall: (won, who, by) => `Fluier final! ${by === 'ground' ? (won ? `Stai mai în față decât ${who}` : `${who} stă mai în față`) : by === 'balance' ? `Stați la fel de în față, dar ${won ? 'ai' : `${who} are`} mai mult echilibru` : 'Egalitate deplină'}`
+        + (won ? `: ${by === 'tie' ? 'arbitrul îi dă meciul campionului tău' : 'meciul e al tău'}, cu o stea. Frumos jucat!` : ' și ia meciul. Ai ținut bine până la capăt!'),
       sig: (who, sig, about) => `${who} își arată mișcarea: ${sig}. Ce face: ${about}.`,
       wobbly: 'Te clatini! Proptește-te ca să-ți revii.',
       yourTurn: 'E rândul tău.',
     },
-    call: { hit: 'Reușit!', miss: 'Ratat!', splash: 'Pleoșc!', flag: 'Steag alb!', wobbly: 'Te clatini!', blocked: 'Proptit!', level: (n) => `Nivel ${n}!`, cheer: 'Urale!' },
+    call: { hit: 'Reușit!', miss: 'Ratat!', splash: 'Pleoșc!', flag: 'Steag alb!', wobbly: 'Te clatini!', blocked: 'Proptit!', level: (n) => `Nivel ${n}!`, cheer: 'Urale!', soon: (left) => (left <= 1 ? 'Ultima tură!' : `Încă ${left} ture!`), whistle: 'Fluier final!' },
     lost: {
       pond: { title: 'Pleoșc! Ai ajuns în iaz', hint: 'Proptește-te când echilibrul scade spre o treime, iar aproape de capătul bușteanului împinge tu primul.' },
       flag: { title: 'Ai fluturat steagul alb', hint: 'Odihnește-te mai devreme: nu rămâne fără suflu când te clatini.' },
+      call: { title: 'Fluier final: rivalul stătea mai bine', hint: 'Când se termină turele, câștigă cine stă mai în față pe buștean, apoi cine are mai mult echilibru. Împinge rivalul înapoi și nu ceda teren spre final.' },
     },
     lostMore: { support: (pct) => `La următoarea încercare publicul te susține: +${pct}% la fiecare șansă.`, camp: 'În tabără poți pune puncte și lua echipament.' },
     wonSay: (coins, xp) => `Ai câștigat ${roCount(coins, 'bănuț', 'bănuți')} și ${xp} experiență.`,
     levelSay: (level, points) => `Campionul tău a ajuns la nivelul ${level}: ai ${roCount(points, 'punct', 'puncte')} de pus în tabără.`,
     stats: { ...shell.ro.stats, coins: 'Bănuți' },
     boardLabel: (p) => `Turnirul${p.paused ? ', în pauză' : ''}. Bușteanul are 9 locuri. `
-      + (p.out === 'you' ? (p.pond ? `Tu ești în iaz, ${p.name} pe locul ${p.rival}. ` : `Tu ai ridicat steagul alb, ${p.name} e pe locul ${p.rival}. `)
-        : p.out === 'rival' ? (p.pond ? `Tu ești pe locul ${p.me}, ${p.name} e în iaz. ` : `Tu ești pe locul ${p.me}, ${p.name} a ridicat steagul alb. `)
-          : `Tu ești pe locul ${p.me}, ${p.name} pe locul ${p.rival}. `)
+      + (p.how === 'call' ? `Arbitrul a încheiat meciul: ${p.out === 'rival' ? 'ai câștigat tu' : `a câștigat ${p.name}`}. Tu ești pe locul ${p.me}, ${p.name} pe locul ${p.rival}. `
+        : p.out === 'you' ? (p.how === 'pond' ? `Tu ești în iaz, ${p.name} pe locul ${p.rival}. ` : `Tu ai ridicat steagul alb, ${p.name} e pe locul ${p.rival}. `)
+          : p.out === 'rival' ? (p.how === 'pond' ? `Tu ești pe locul ${p.me}, ${p.name} e în iaz. ` : `Tu ești pe locul ${p.me}, ${p.name} a ridicat steagul alb. `)
+            : `Tura ${Math.min(p.turns + 1, p.limit)} din ${p.limit}. Tu ești pe locul ${p.me}, ${p.name} pe locul ${p.rival}. `)
       + `Tu: echilibru ${p.bal} din ${p.maxBal}, suflu ${p.breath} din ${p.maxBreath}. ${p.name}: echilibru ${p.rBal} din ${p.rMaxBal}, suflu ${p.rBreath} din ${p.rMaxBreath}.`
       + (p.turn === 'you' ? ' E rândul tău.' : p.turn === 'rival' ? ` Mută ${p.name}.` : ''),
   },
@@ -144,6 +155,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
     game: 'The Tournament',
     goal: (rival) => `Nudge ${rival} off the log, or tire it out until it waves the white flag.`,
     goalBoss: (rival, sig, about) => `${rival} is the league's champion. Its own move: ${sig} (${about}).`,
+    goalLength: (n) => `At most ${enCount(n, 'turn', 'turns')} each. Then the referee blows the whistle: whoever stands farther forward on the log wins.`,
     goalShort: 'Turns',
     starSteady: 'Never let your balance fall under a third',
     starTurns: (n) => `Win within ${enCount(n, 'turn', 'turns')}`,
@@ -166,7 +178,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
     cost: (n) => (n > 0 ? `costs ${n} breath` : 'costs no breath'),
     keyLabel: (name, chance, cost, why) => `${name}: ${chance >= 100 ? 'sure to work' : `${chance}% chance`}, ${cost > 0 ? `costs ${cost} breath` : 'costs no breath'}${why ? `. Not now: ${why}` : ''}`,
     why: { far: 'you are too far', near: 'you are too near', breath: 'not enough breath', edge: 'no room behind you', wait: 'wait for your turn' },
-    turn: { you: 'Your turn', acting: 'Your move', rival: 'Rival’s move' },
+    turn: { you: 'Your turn', acting: 'Your move', rival: "Rival's move" },
     intro: {
       champion: 'Your champion', level: (n) => `level ${n}`, coins: (n) => enCount(n, 'coin', 'coins'), camp: 'Camp', campAbout: 'Your champion, the gear, the shop and the trophies',
       points: (n) => `${enCount(n, 'point', 'points')} to place`,
@@ -195,23 +207,28 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       out: (won, who, cause) => (cause === 'pond'
         ? (won ? `Splash! ${who} is in the pond and comes up laughing, a lily pad on its head.` : 'Splash! You are in the pond. You come up laughing, a lily pad on your head.')
         : (won ? `${who} is tired out: it sits down and waves the white flag.` : 'You are tired out: you sit down and wave the white flag.')),
+      soon: (left) => (left <= 1 ? 'Your last turn! Then the whistle: whoever stands farther forward wins.' : `${enCount(left, 'turn', 'turns')} left before the referee's whistle. Whoever stands farther forward wins.`),
+      refCall: (won, who, by) => `Final whistle! ${by === 'ground' ? (won ? `You stand farther forward than ${who}` : `${who} stands farther forward`) : by === 'balance' ? `You stand level, but ${won ? 'you have' : `${who} has`} more balance` : 'Level in every way'}`
+        + (won ? `: ${by === 'tie' ? 'the referee gives your champion the match' : 'the match is yours'}, with one star. Well played!` : ' and takes the match. You held on to the very end!'),
       sig: (who, sig, about) => `${who} shows its own move: ${sig}. What it does: ${about}.`,
       wobbly: 'You are wobbling! Brace to steady yourself.',
       yourTurn: 'It is your turn.',
     },
-    call: { hit: 'It worked!', miss: 'Missed!', splash: 'Splash!', flag: 'White flag!', wobbly: 'Wobbling!', blocked: 'Braced!', level: (n) => `Level ${n}!`, cheer: 'Hooray!' },
+    call: { hit: 'It worked!', miss: 'Missed!', splash: 'Splash!', flag: 'White flag!', wobbly: 'Wobbling!', blocked: 'Braced!', level: (n) => `Level ${n}!`, cheer: 'Hooray!', soon: (left) => (left <= 1 ? 'Last turn!' : `${left} turns left!`), whistle: 'Final whistle!' },
     lost: {
       pond: { title: 'Splash! Into the pond', hint: 'Brace when your balance nears a third, and close to the end of the log be the first to push.' },
       flag: { title: 'You waved the white flag', hint: 'Rest sooner: do not run out of breath while you are wobbling.' },
+      call: { title: 'Final whistle: your rival stood better', hint: 'When the turns run out, whoever stands farther forward on the log wins, then whoever has more balance. Push your rival back and give no ground near the end.' },
     },
     lostMore: { support: (pct) => `On your next try the crowd is behind you: +${pct}% on every chance.`, camp: 'In the camp you can place points and get gear.' },
     wonSay: (coins, xp) => `You won ${enCount(coins, 'coin', 'coins')} and ${xp} experience.`,
     levelSay: (level, points) => `Your champion reached level ${level}: you have ${enCount(points, 'point', 'points')} to place in the camp.`,
     stats: { ...shell.en.stats, coins: 'Coins' },
     boardLabel: (p) => `The Tournament${p.paused ? ', paused' : ''}. The log has 9 spots. `
-      + (p.out === 'you' ? (p.pond ? `You are in the pond, ${p.name} is on spot ${p.rival}. ` : `You have waved the white flag, ${p.name} is on spot ${p.rival}. `)
-        : p.out === 'rival' ? (p.pond ? `You are on spot ${p.me}, ${p.name} is in the pond. ` : `You are on spot ${p.me}, ${p.name} has waved the white flag. `)
-          : `You are on spot ${p.me}, ${p.name} on spot ${p.rival}. `)
+      + (p.how === 'call' ? `The referee has ended the match: ${p.out === 'rival' ? 'you won' : `${p.name} won`}. You are on spot ${p.me}, ${p.name} on spot ${p.rival}. `
+        : p.out === 'you' ? (p.how === 'pond' ? `You are in the pond, ${p.name} is on spot ${p.rival}. ` : `You have waved the white flag, ${p.name} is on spot ${p.rival}. `)
+          : p.out === 'rival' ? (p.how === 'pond' ? `You are on spot ${p.me}, ${p.name} is in the pond. ` : `You are on spot ${p.me}, ${p.name} has waved the white flag. `)
+            : `Turn ${Math.min(p.turns + 1, p.limit)} of ${p.limit}. You are on spot ${p.me}, ${p.name} on spot ${p.rival}. `)
       + `You: balance ${p.bal} of ${p.maxBal}, breath ${p.breath} of ${p.maxBreath}. ${p.name}: balance ${p.rBal} of ${p.rMaxBal}, breath ${p.rBreath} of ${p.rMaxBreath}.`
       + (p.turn === 'you' ? ' It is your turn.' : p.turn === 'rival' ? ` ${p.name} is moving.` : ''),
   },
