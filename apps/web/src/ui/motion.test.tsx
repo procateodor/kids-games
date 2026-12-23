@@ -1,6 +1,6 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MotionConfig } from 'motion/react';
-import { GoalBar, PathNode, flyTo } from '@poiana/ui';
+import { GoalBar, LearningPath, PathNode, flyTo } from '@poiana/ui';
 
 /*
  * The app's micro motion (D-180) in the library: what it must keep whatever the motion does. The bar's fill glides by
@@ -44,6 +44,36 @@ describe('PathNode', () => {
     expect(container.querySelector('.animate-breathe > svg')).not.toBeNull();
     const still = render(<MotionConfig reducedMotion="always"><PathNode state="current" label="Încet" /></MotionConfig>);
     expect(still.container.querySelector('.animate-breathe, .animate-nod')).toBeNull();
+  });
+});
+
+describe('LearningPath', () => {
+  const items = [{ id: 'a', state: 'completed', title: 'Gardul', stars: 2 }, { id: 'b', state: 'current', title: 'Camerele' }] as const;
+
+  it('a finished level\'s card shows the stars won on it; the next one\'s has none to show', () => {
+    render(<LearningPath unit={{ eyebrow: 'Unitatea 1', title: 'Primii pași' }} items={[...items]} />);
+    fireEvent.click(screen.getByRole('button', { name: /Gardul/ }));
+    expect(screen.getByRole('dialog', { name: 'Gardul' })).toHaveTextContent('2 din 3 stele');
+    fireEvent.click(screen.getByRole('button', { name: /Camerele/, hidden: true }));
+    expect(screen.queryByText(/din 3 stele/)).toBeNull();
+  });
+
+  it('glides the page so a card that opens under the tab bar is seen whole, at once with motion off', async () => {
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+    // the card's foot 100 px into the last 80 px of the screen, its head well under the header
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.dataset.slot === 'level-card' ? new DOMRect(10, 500, 300, window.innerHeight + 20 - 500) : new DOMRect();
+    });
+    const path = <LearningPath unit={{ eyebrow: 'Unitatea 1', title: 'Primii pași' }} items={[...items]} pinnedTop={90} pinnedBottom={80} />;
+    const first = render(path);
+    fireEvent.click(screen.getByRole('button', { name: /Camerele/ }));
+    await vi.waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ top: 112, behavior: 'smooth' }));
+    first.unmount();
+    scrollBy.mockClear();
+    render(<MotionConfig reducedMotion="always">{path}</MotionConfig>);
+    fireEvent.click(screen.getByRole('button', { name: /Camerele/ }));
+    await vi.waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ top: 112, behavior: 'auto' }));
+    vi.restoreAllMocks();
   });
 });
 

@@ -64,6 +64,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
   const unit = useUnitInView(units, banner);
   const pinned = useStuckAtTop(banner);
   const pinnedBottom = usePinnedBottom(banner);
+  const tabBar = useTabBarHeight();
   const shown = module.units[unit] ?? module.units[0]!;
   useStatusTint(pinned, banner, shown.tone, still);
   const unitsItems = module.units.map((u) => unitItems(data, game, module, u.unit, locale));
@@ -101,7 +102,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
       </header>
       <section aria-labelledby="progress-title" className="grid gap-3">
         <h2 id="progress-title" className="sr-only">{s.game.progress}</h2>
-        <dl className={cn('grid gap-3 max-[359px]:gap-2', module.endless ? 'grid-cols-3' : 'grid-cols-2')}>
+        <dl className={cn('grid gap-3 max-[359px]:gap-2', module.endless ? 'grid-cols-3' : 'grid-cols-2', 'max-[19rem]:grid-cols-1')}>
           <Fact icon={<FinishIcon />} label={s.game.levels} value={`${p.done}/${p.total}`} />
           <Fact icon={<StarIcon />} label={s.game.stars} value={`${p.stars}/${p.maxStars}`} />
           {module.endless && <Fact icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />}
@@ -150,6 +151,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
               labels={s.path}
               levelText={(i, n) => `${levels[i - 1]?.boss ? s.boss : s.level(i, n)} · ${levels[i - 1]?.goal[locale] ?? ''}`}
               pinnedTop={pinnedBottom}
+              pinnedBottom={tabBar}
               onStart={(id) => navigate(playLevelPath(game.slug, id))}
             />
             </div>
@@ -166,7 +168,8 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
 }
 
 /** A round key pinned at the bottom right of the column, once the page has scrolled well down: back to the top. On a
- *  phone and a tablet it stands clear of the tabs at the bottom (and of the home bar under them). */
+ *  phone and a tablet it stands clear of the tabs at the bottom (and of the home bar under them), and steps aside while a
+ *  level's card is open: it lay over the end of the card's START key. */
 function BackToTop({ label, still }: { label: string; still: boolean }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -180,6 +183,7 @@ function BackToTop({ label, still }: { label: string; still: boolean }) {
     // and holds still once it is there
     <div className={cn('sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 justify-self-end transition-[opacity,translate,scale] duration-200 max-lg:short:bottom-6 lg:bottom-6',
       still ? 'transition-none' : shown ? 'duration-300 ease-(--ease-spring)' : 'ease-out',
+      'max-lg:[body:has([data-slot=level-card][data-state=open])_&]:invisible',
       shown ? 'opacity-100' : 'pointer-events-none translate-y-3 scale-90 opacity-0')}>
       <Button variant="quiet" size="icon" aria-label={label} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true}
         onClick={() => window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })}>
@@ -406,6 +410,18 @@ function usePinnedBottom(el: { current: HTMLElement | null }): number {
     return () => ro.disconnect();
   }, [el]);
   return bottom;
+}
+
+/** How much of the screen's foot the phone's tab bar covers (px): nothing where the tabs are in the page's own bar. */
+function useTabBarHeight(): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const measure = () => setHeight(document.querySelector<HTMLElement>('[data-slot="tab-bar"]')?.offsetHeight ?? 0);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  return height;
 }
 
 /** Whether the banner is pinned: it has come up to the top of the screen and the page has scrolled on under it. */
