@@ -317,9 +317,10 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
       const fire = KEY_FIRE[e.key];
       if (fire !== undefined && (ph === 'playing' || ph === 'countdown')) {
         e.preventDefault();
-        if (e.repeat) return;
+        // (a repeat says nothing new, except of a key kept down through a pause: that key is held again)
+        if (held.current.keys.has(e.key.toLowerCase())) return;
         sound.unlock();
-        held.current.keys.set(e.key, fire);
+        held.current.keys.set(e.key.toLowerCase(), fire);
         api.current.pressed();
         return;
       }
@@ -328,7 +329,8 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };
     const onUp = (e: KeyboardEvent) => {
-      if (held.current.keys.delete(e.key)) api.current.pressed();
+      // (by its small letter: with Shift or Caps Lock pressed meanwhile, the key that went down as „d” comes up as „D”)
+      if (held.current.keys.delete(e.key.toLowerCase())) api.current.pressed();
     };
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);

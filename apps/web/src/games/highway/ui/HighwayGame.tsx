@@ -298,18 +298,19 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   // far enough; a tap (no travel) is a lane towards where it landed, on one side of the car or the other. The
   // youngest tap where they want to go. `y` is the finger's place across the road.
   const across = (e: PointerEvent<HTMLDivElement>) => e.clientX;
-  const touch = useRef<{ id: number; y: number; y0: number; swiped: boolean } | null>(null);
+  // (each finger is followed on its own, so two thumbs that tap in turn, one down before the other is up, both count)
+  const touches = useRef(new Map<number, { y: number; swiped: boolean }>());
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // a press on a panel's key is that key's: only the picture's own (full screen it lets touches through to the box
     // itself, D-177)
     if (e.target !== e.currentTarget && e.target !== canvas.current) return;
-    touch.current = { id: e.pointerId, y: across(e), y0: across(e), swiped: false };
+    touches.current.set(e.pointerId, { y: across(e), swiped: false });
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const tc = touch.current;
-    if (!tc || tc.id !== e.pointerId) return;
+    const tc = touches.current.get(e.pointerId);
+    if (!tc) return;
     const dy = across(e) - tc.y;
     // about a third of a lane, between 12 and 28 px: a flick is enough, a wobble is not
     const min = Math.min(28, Math.max(12, (renderer.current?.cell ?? 40) * 0.34));
@@ -320,9 +321,9 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     tc.swiped = true;
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    const tc = touch.current;
-    touch.current = null;
-    if (!tc || tc.id !== e.pointerId || tc.swiped || !run.current) return;
+    const tc = touches.current.get(e.pointerId);
+    touches.current.delete(e.pointerId);
+    if (!tc || tc.swiped || !run.current) return;
     const r = renderer.current;
     if (!r) return;
     // where the tap landed against the car's lane (the lanes are laid out from the box's left, not the canvas's: full
@@ -334,7 +335,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     sound.unlock();
     turn(dy > 0 ? 1 : -1);
   };
-  const onPointerCancel = () => { touch.current = null; };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { touches.current.delete(e.pointerId); };
 
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
   const next = () => (onNext ? onNext() : onExit());

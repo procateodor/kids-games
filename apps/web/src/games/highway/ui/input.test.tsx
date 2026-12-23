@@ -1,0 +1,45 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { steer } from '../engine/game';
+import type * as Engine from '../engine/game';
+import { HighwayGame } from './HighwayGame';
+
+// what the board asks of the engine is read from the engine's own function
+vi.mock('../engine/game', async (original) => {
+  const real = await original<typeof Engine>();
+  return { ...real, steer: vi.fn(real.steer) };
+});
+
+// jsdom has no 2D canvas: a stand-in for the picture says only where the car is, 150 px across a road of 40 px lanes
+vi.mock('../render/renderer', () => ({
+  HighwayRenderer: class {
+    cell = 40;
+    laneAt() { return 150; }
+    setClear() {} setPalette() {} setConfig() {} resize() {} onEvents() {} draw() {}
+  },
+  roadTakesKeys: () => false,
+}));
+
+/** Time goes by in short steps, so that what each one changes on the screen is there for the next. */
+const pass = (ms: number) => { for (let i = 0; i < ms; i += 50) act(() => { vi.advanceTimersByTime(50); }); };
+
+/** What was asked of the engine since the start. */
+const asked = () => vi.mocked(steer).mock.calls.map((c) => c[1]);
+const start = () => {
+  render(<HighwayGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  pass(3200);
+  vi.mocked(steer).mockClear();
+};
+
+beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); });
+afterEach(() => { vi.useRealTimers(); });
+
+test('two thumbs that tap in turn, one down before the other is up, are two lanes', () => {
+  start();
+  const board = screen.getByRole('img', { name: /^The road/ }).parentElement!.querySelector('.touch-none')!;
+  fireEvent.pointerDown(board, { pointerId: 1, clientX: 20 });
+  fireEvent.pointerDown(board, { pointerId: 2, clientX: 300 });
+  fireEvent.pointerUp(board, { pointerId: 1, clientX: 20 });
+  fireEvent.pointerUp(board, { pointerId: 2, clientX: 300 });
+  expect(asked()).toEqual([-1, 1]);
+});

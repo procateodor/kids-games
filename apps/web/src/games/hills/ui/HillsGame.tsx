@@ -316,9 +316,10 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       const pedal = KEY_PEDAL[e.key];
       if (pedal !== undefined && (ph === 'playing' || ph === 'countdown')) {
         e.preventDefault();
-        if (e.repeat) return;
+        // (a repeat says nothing new, except of a key kept down through a pause: that key is held again)
+        if (held.current.keys.has(e.key.toLowerCase())) return;
         sound.unlock();
-        held.current.keys.set(e.key, pedal);
+        held.current.keys.set(e.key.toLowerCase(), pedal);
         api.current.pressed();
         return;
       }
@@ -327,7 +328,8 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };
     const onUp = (e: KeyboardEvent) => {
-      if (held.current.keys.delete(e.key)) api.current.pressed();
+      // (by its small letter: with Shift or Caps Lock pressed meanwhile, the key that went down as „d” comes up as „D”)
+      if (held.current.keys.delete(e.key.toLowerCase())) api.current.pressed();
     };
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
