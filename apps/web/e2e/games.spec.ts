@@ -39,9 +39,9 @@ test('the hub shows Snake as a card that opens its page, with the progress and t
 
 // How many games the hub lists, how many of them are for ages 3–6, and how many of those are logic games or maths
 // games: the numbers the filters' test reads. Counted as the hub words them (`roCount`: „20 de jocuri” from twenty on).
-const ALL_GAMES = 24;
-const YOUNG_GAMES = 15;
-const YOUNG_LOGIC_GAMES = 11;
+const ALL_GAMES = 25;
+const YOUNG_GAMES = 16;
+const YOUNG_LOGIC_GAMES = 12;
 const YOUNG_MATH_GAMES = 1;
 // counted: baia
 // counted: camara
@@ -51,6 +51,7 @@ const YOUNG_MATH_GAMES = 1;
 // counted: stropii
 // counted: eroii
 // counted: catesunt
+// counted: bucatele
 const games = (n: number) => (n === 1 ? '1 joc' : n === 0 || (n % 100 >= 1 && n % 100 <= 19) ? `${n} jocuri` : `${n} de jocuri`);
 
 test('the filters narrow the games, live in the address, and an empty choice offers to clear them; favourites and the order', async ({ page }) => {
@@ -404,6 +405,7 @@ const BOT_GAMES: BotGame[] = [
   { slug: 'peticele', title: 'Peticele' },
   { slug: 'cosurile', title: 'Coșurile' },
   { slug: 'goana', title: 'Goana' },
+  { slug: 'bucatele', title: 'Bucățele', levels: 64, units: 8, endless: false },
   { slug: 'catesunt', title: 'Câte sunt?', levels: 64, units: 8, endless: false },
   { slug: 'eroii', title: 'Eroii Poienii', levels: 96, units: 12 },
   { slug: 'stropii', title: 'Poteca Stropilor', levels: 80, units: 10 },

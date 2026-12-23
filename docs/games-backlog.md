@@ -88,8 +88,8 @@ and is built with the first batch; only the form is taken, and the name, cast, s
 Rows 19 to 22 come from a second reference the product owner gave the same day: a bundle of activities for the
 youngest (sorting by size and colour into containers, picture puzzles, counting, looking after a pet). The
 collection had nothing for a three-year-old that cannot be lost, so two of the four are built with the first batch
-(the care game and the sorting game), counting followed as Câte sunt? (D-202), and one is still planned (the shape
-puzzle, which takes the place of the jigsaw in row 16). As everywhere, only the forms are taken. The reference sells a subscription;
+(the care game and the sorting game); counting followed as Câte sunt? (D-202) and the shape puzzle as Bucățele
+(D-203), which takes the place of the jigsaw in row 16. As everywhere, only the forms are taken. The reference sells a subscription;
 nothing here is sold.
 
 Rows 23 to 27 were asked for by the product owner on 2026-12-22. Row 23 is a quiz with levels, score and
@@ -125,7 +125,7 @@ are those games.
 | Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches in 12 leagues | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (move keys at least 64 px tall) | Yes | Yes | Draws on change and during a move's short animation; first chunk 57.7 kB | 64 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 trails in 10 places | Done (the long trail, three paces) | Done | Done (controller covered by unit tests with a fake pad) | Yes (one thumb anywhere; cards are buttons) | Yes | Yes | Fixed step; first chunk 62.9 kB | 78 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages in 12 lands | Done (the Cloud Tower, three paces) | Done | Done (controller covered by a unit test with a fake pad) | Yes (portraits 64 px, grid cells 56 px) | Yes | Yes | Fixed step; first chunk 63.5 kB | 108 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Shape puzzle | — | Puzzle, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
+| Bucățele (Bits and Pieces) | `games/pieces` | Puzzle (shapes), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (places to touch at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk @@ kB | 63 tests; browser checks at six sizes pass; full gate pending | Testing |
 | Câte sunt? (How Many?) | `games/howmany` | Maths (counting), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (keys at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 42.2 kB | 196 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 
 **How the work is paced** (the product owner, 2026-12-22): one or two games at a time, each reviewed, checked in a
@@ -368,6 +368,31 @@ stay as they are.
 - **Known issues**: on an upright phone the contestants are about 100 px tall. Signature moves share the nudge's animation.
   Flag endings are rare. Coins pile up late in the road. Not tried on real devices,
   with a real controller or a screen reader; sound not listened to.
+
+## Bucățele (Bits and Pieces) — D-203
+
+- **Category**: shape puzzle for ages 3–6, gentle. **Folder**: `apps/web/src/games/pieces`. **Id**: `bucatele`.
+- **References**: picture puzzles in bundles for the youngest, and tangrams; the forms only. The 64 pictures are drawn
+  for this product, in code.
+- **Core mechanics**: drag a piece from the tray onto its outline, or tap it and tap the outline; it snaps from half
+  its own size away; a tap on the piece taken, or its round key, turns it a quarter. A wrong place sends it back and
+  says what to look for; the outline glows after two wrong tries, a hand shows the way after three.
+- **Learning path**: 64 pictures in 8 units: circle, square, triangle; more shapes; by shape alone; big and small;
+  turned pieces; nearly the same; shadows; tangrams. Two to eight pieces; the last level of a unit is a larger
+  picture. Stars: finishing, few wrong tries, nearly all at the first try.
+- **Infinite mode**: none, by design (D-193); no level can be lost, no clock, no lives.
+- **Controls**: drag; tap-tap; arrows or Tab, Enter/Space, R or T to turn; a controller (cross, A, B to turn;
+  unit-tested with a fake pad).
+- **Compatibility**: played to the end with real taps and drags in Chromium at 390×844, 844×390, 667×375, 568×320,
+  320×568 and 1280×800; light and dark, Romanian and English.
+- **QA**: 63 tests (every picture sound, every level solvable by a bot with three stars, layout of all 64 levels at six
+  sizes, a tap in the middle of every outline counts for it, drag, tap-tap, turning, keys, fake pad, glow and hand).
+  All 64 finished pictures were looked at on one sheet. Faults found in the browser and mended: upright long pieces
+  were drawn squeezed, a finished shadow picture kept its shadow on top, and overlapping places to touch on the
+  smallest phones took a tap for the neighbour.
+- **Known issues**: on phones held sideways the smallest pieces are drawn 59–62 px, on a 320×568 phone 43 px (the
+  place to touch stays 64 px). There is no spoken voice: a child who cannot read relies on the outlines, the glow and
+  the hand. Not tried with children, on real devices or with a screen reader; sound not listened to.
 
 ## Câte sunt? (How Many?) — D-202
 

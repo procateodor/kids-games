@@ -664,6 +664,21 @@ const SCENES: Record<string, ReactNode> = {
       <ellipse cx="281" cy="96" rx="8" ry="4.5" className="fill-green-500" transform="rotate(-24 281 96)" />
     </>
   ),
+  // Bits and Pieces (D-203): on the left, under the game's icon, a little house of two pieces (a red triangle on a blue square); on the right a dashed round outline, the yellow circle that fits it and a green triangle
+  bucatele: (
+    <>
+      <Dots className="fill-pink-500/20 dark:fill-night-600" />
+      <path d="M52 84 92 112H12Z" className="fill-red-700" transform="translate(0 4)" />
+      <path d="M52 84 92 112H12Z" className="fill-red-500" />
+      <rect x="22" y="118" width="60" height="46" rx="4" className="fill-blue-700" />
+      <rect x="22" y="114" width="60" height="46" rx="4" className="fill-blue-500" />
+      <circle cx="262" cy="42" r="22" className="fill-white/60 stroke-gold-600 dark:fill-night-600" strokeWidth="4" strokeDasharray="9 7" strokeLinecap="round" />
+      <circle cx="232" cy="126" r="22" className="fill-gold-600" />
+      <circle cx="232" cy="122" r="22" className="fill-gold-500" />
+      <path d="M276 100 298 140H254Z" className="fill-green-700" transform="translate(0 4)" />
+      <path d="M276 100 298 140H254Z" className="fill-green-500" />
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

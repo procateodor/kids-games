@@ -32,6 +32,7 @@ import { ARENA_LEVEL_COUNT } from './arena/count';
 import { SPLASH_LEVEL_COUNT } from './splash/count';
 import { HEROES_LEVEL_COUNT } from './heroes/count';
 import { HOWMANY_LEVEL_COUNT } from './howmany/count';
+import { PIECES_LEVEL_COUNT } from './pieces/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -499,6 +500,22 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'catesunt', host: { who: 'sori', pose: 'wave' }, tint: 'bg-green-50 dark:bg-night-800' },
     seoDescription: 'seo.howManyDescription',
     load: () => import('./howmany').then((m) => m.howManyModule),
+  },
+  {
+    // Bits and Pieces (D-203): a shape puzzle for the youngest: fit the pieces of a picture into their outlines; colours, shapes, sizes, turns, shadows, small tangrams. Levels only, gentle (D-193)
+    id: 'bucatele',
+    slug: 'bucatele',
+    title: { ro: 'Bucățele', en: 'Bits and Pieces' },
+    tagline: {
+      ro: 'Potrivește bucățelele în contururile lor și fă o căsuță, o barcă sau un fluture. Trage-le cu degetul sau atinge-le pe rând; la sfârșit, imaginea prinde viață.',
+      en: 'Fit the pieces into their outlines and make a little house, a boat or a butterfly. Drag them with a finger or tap them in turn; at the end the picture comes alive.',
+    },
+    keywords: ['bucatele', 'bits and pieces', 'puzzle', 'forme', 'shapes', 'contur', 'contururi', 'outline', 'outlines', 'potriveste', 'match', 'fit', 'cerc', 'circle', 'patrat', 'square', 'triunghi', 'triangle', 'dreptunghi', 'rectangle', 'stea', 'star', 'inima', 'heart', 'tangram', 'umbra', 'umbre', 'shadow', 'silhouette', 'marimi', 'sizes', 'intoarce', 'rotate', 'turn', 'imagine', 'picture', 'casuta', 'house', 'cei mici', 'toddler', 'gradinita', 'preschool', 'nori'],
+    levelCount: PIECES_LEVEL_COUNT,
+    facets: { ages: ['3-6'], domains: ['logic'], modes: ['levels'] },
+    landing: { scene: 'bucatele', host: { who: 'nori', pose: 'point' }, tint: 'bg-pink-50 dark:bg-night-800' },
+    seoDescription: 'seo.piecesDescription',
+    load: () => import('./pieces').then((m) => m.piecesModule),
   },
 ];
 

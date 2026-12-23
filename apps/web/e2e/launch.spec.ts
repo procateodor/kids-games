@@ -36,7 +36,7 @@ test('the landing: Snake’s whole card opens its page, „Vezi toate jocurile�
   await expect(games.getByRole('link', { name: 'Vezi toate jocurile' })).toBeVisible();
   await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(0);
   // a grid of cards: the games there are, then the place kept for those to come (D-130, D-132; one card that fills the last row, D-154)
-  await expect(games.getByRole('heading', { level: 3 })).toHaveText(['Șarpele', 'Autostrada', 'Racheta', 'Dealuri', 'Bolidul', 'Norișor', 'Perechile', 'Goana', 'Peticele', 'Coșurile', 'Zidul', 'Cârtițele', 'Culesul', 'Livada', 'Turnul', 'Bulele', 'Baia', 'Cămara', 'Isteții', 'Paznicii Cerului', 'Turnirul', 'Poteca Stropilor', 'Eroii Poienii', 'Câte sunt?', 'Mai multe, în curând']);
+  await expect(games.getByRole('heading', { level: 3 })).toHaveText(['Șarpele', 'Autostrada', 'Racheta', 'Dealuri', 'Bolidul', 'Norișor', 'Perechile', 'Goana', 'Peticele', 'Coșurile', 'Zidul', 'Cârtițele', 'Culesul', 'Livada', 'Turnul', 'Bulele', 'Baia', 'Cămara', 'Isteții', 'Paznicii Cerului', 'Turnirul', 'Poteca Stropilor', 'Eroii Poienii', 'Câte sunt?', 'Bucățele', 'Mai multe, în curând']);
   // a tap on the card's picture (not on its words) follows its link to the game's page
   const tile = games.locator('article').filter({ has: page.getByRole('heading', { name: 'Șarpele' }) });
   await tile.scrollIntoViewIfNeeded();
