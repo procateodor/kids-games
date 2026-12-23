@@ -3,11 +3,13 @@ import { beamsOfSky } from './data';
 import { BASE_LOADOUT } from './save';
 import type { Difficulty, GameConfig, GameState, LevelDef, Loadout } from './types';
 
+const more = (loadout: Loadout, bubbles: number): Loadout => ({ ...loadout, bubbles: loadout.bubbles + bubbles });
+
 /** A stage's run with the rocket the camp gives. Its seed comes from its id, so a stage is the same every time. */
-export function configFromLevel(def: LevelDef, loadout: Loadout = BASE_LOADOUT, seed = hashString(def.id)): GameConfig {
+export function configFromLevel(def: LevelDef, loadout: Loadout = BASE_LOADOUT, seed = hashString(def.id), help = 0): GameConfig {
   return {
     mode: 'adventure', levelId: def.id, seed, sky: def.sky, waves: def.waves, hp: def.hp, pace: def.pace, beams: def.beams,
-    loadout, ease: true, par: { score: def.par, bumps: 1 },
+    loadout: more(loadout, help), ease: true, help, par: { score: def.par, bumps: 1 },
   };
 }
 
@@ -22,7 +24,7 @@ export function configForEndless(difficulty: Difficulty, seed: number, loadout: 
   const d = ENDLESS[difficulty];
   return {
     mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, sky: 0, waves: null, hp: d.hp, pace: d.pace, beams: beamsOfSky(11),
-    loadout: { ...loadout, bubbles: loadout.bubbles + d.bubbles }, ease: false, par: { score: 0, bumps: 0 }, starsAt: d.starsAt,
+    loadout: more(loadout, d.bubbles), ease: false, par: { score: 0, bumps: 0 }, starsAt: d.starsAt,
   };
 }
 
@@ -32,7 +34,7 @@ export function configForEndless(difficulty: Difficulty, seed: number, loadout: 
  */
 export function equip(s: GameState, loadout: Loadout): void {
   if (s.step > 0) return;
-  const L = s.cfg.mode === 'endless' ? { ...loadout, bubbles: loadout.bubbles + ENDLESS[s.cfg.difficulty ?? 'classic'].bubbles } : loadout;
+  const L = more(loadout, s.cfg.mode === 'endless' ? ENDLESS[s.cfg.difficulty ?? 'classic'].bubbles : s.cfg.help ?? 0);
   s.cfg = { ...s.cfg, loadout: L };
   s.rocket.bubbles = L.bubbles;
   s.rocket.power = L.power;
