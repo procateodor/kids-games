@@ -43,6 +43,8 @@
 @source '../games/guardians';
 @source '../games/arena';
 @source '../games/splash';
+@source '../games/heroes';
+@source '../games/howmany';
 /* the notices (ui/Toast.tsx, D-151): a card of the library's make */
 @source '../ui/Toast.tsx';
 /* the search palette (ui/commands): its rows' signs */

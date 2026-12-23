@@ -124,7 +124,7 @@ are those games.
 | Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages in 12 skies | 3 difficulties, a big cloud every 10th wave | Done | Done | Yes upright (drag anywhere); the field is only about 240 px wide sideways | Yes | Yes | Fixed step; later art and the hangar fetched when needed; first chunk 61.0 kB | 155 tests; builder's and lead's browser checks pass; games' end-to-end run passes; full gate pending | Testing |
 | Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches in 12 leagues | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (move keys at least 64 px tall) | Yes | Yes | Draws on change and during a move's short animation; first chunk 57.7 kB | 64 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 trails in 10 places | Done (the long trail, three paces) | Done | Done (controller covered by unit tests with a fake pad) | Yes (one thumb anywhere; cards are buttons) | Yes | Yes | Fixed step; first chunk 62.9 kB | 78 tests; builder's and lead's browser checks pass; full gate pending | Testing |
-| Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages planned | Planned | — | — | — | — | — | — | — | Planned |
+| Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages in 12 lands | Done (the Cloud Tower, three paces) | Done | Done (controller covered by a unit test with a fake pad) | Yes (portraits 64 px, grid cells 56 px) | Yes | Yes | Fixed step; first chunk 62.3 kB | 82 tests; builder's and lead's browser checks pass; full gate pending | Testing |
 | Shape puzzle | — | Puzzle, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
 | Counting | — | Maths, ages 3–6 | — | None (levels only) | — | — | — | — | — | — | — | Planned |
 
@@ -368,6 +368,36 @@ stay as they are.
 - **Known issues**: on an upright phone the contestants are about 100 px tall. Signature moves share the nudge's animation.
   Flag endings are rare. Coins pile up late in the road. Not tried on real devices,
   with a real controller or a screen reader; sound not listened to.
+
+## Eroii Poienii (Heroes of the Meadow) — D-197
+
+- **Category**: hero-team adventure, large, ages 7–10. **Folder**: `apps/web/src/games/heroes`. **Id**: `eroii`.
+- **References**: idle hero-team RPGs; the form only (place a team, the match plays itself, release specials,
+  grow the team). The heroes, the Grumps, the lands, the gear and every name are this product's own. The genre's
+  way of obtaining heroes (chance draws, stamina, daily rewards, earnings while away) is deliberately not taken.
+- **Core mechanics**: a 3×3 grid for up to five heroes; a fixed-step match that plays by itself; a spark meter per
+  hero and a special released by the player (or by the auto switch); four families in a wheel (+25%), team
+  bonuses; a clock shown from the start caps every match; stars for winning, nobody resting, and par time.
+- **Learning path**: 96 stages in 12 lands, each land with a new kind of Grump and a boss with a told pattern. The
+  sharp bot three-stars the road from an empty save; a careless player who spends in the camp has a star on every
+  stage.
+- **Infinite mode**: the Cloud Tower (calm, classic, turbo): pep carries from floor to floor, every fifth floor
+  rests the team.
+- **Progression**: 20 heroes (three at the start, one after each of the first ten bosses, an open choice of three
+  every twelve stars; the roster shows what brings each); one shared team level to 60; friendship stars from
+  badges that named stages give; gear in five role slots, five tiers; twelve talents. One save (D-194).
+- **Controls**: drag or tap-tap to place, tap a glowing portrait; arrows, Enter, 1–5, B, A, S; a controller
+  (unit-tested with a fake pad, not tried with a real one).
+- **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium; the builder also checked
+  667×375, 568×320, 375×667 and 320×568, dark, and English. Heroes about 49 px tall at 390×844 and 50 px at
+  844×390; portraits 64 px.
+- **QA**: 82 tests (engine, generated stages, save, a simulated campaign, renderer, a scan of every text for
+  money, chance-draw, stamina and daily words, UI with camp and fake pad).
+- **Known issues**: the timing of specials matters less than intended (a careless player does almost as well as a
+  sharp one), so three stars come readily. A player who buys only team levels stalls from land 6. On a phone held
+  sideways a Grump in a nearer row can hide a hero behind it. At 320×568 the placing bench scrolls. Later Grumps
+  differ by colour and accessory more than by shape. A lost result names the camp but has no key to it. Not tried
+  on real devices, with a real controller or a screen reader; sound not listened to.
 
 ## Poteca Stropilor (Splash Trail) — D-198
 

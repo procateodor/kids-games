@@ -30,6 +30,8 @@ import { QUIZ_LEVEL_COUNT } from './quiz/count';
 import { GUARDIANS_LEVEL_COUNT } from './guardians/count';
 import { ARENA_LEVEL_COUNT } from './arena/count';
 import { SPLASH_LEVEL_COUNT } from './splash/count';
+import { HEROES_LEVEL_COUNT } from './heroes/count';
+import { HOWMANY_LEVEL_COUNT } from './howmany/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -465,6 +467,38 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'stropii', host: { who: 'oac', pose: 'point' }, tint: 'bg-blue-50 dark:bg-night-800' },
     seoDescription: 'seo.splashDescription',
     load: () => import('./splash').then((m) => m.splashModule),
+  },
+  {
+    // Heroes of the Meadow (D-197): a team of up to five friends placed on a grid cheers up the Grumps in a match that plays by itself, the child timing the specials; 96 stages in twelve lands, a camp, and the Cloud Tower
+    id: 'eroii',
+    slug: 'eroii',
+    title: { ro: 'Eroii Poienii', en: 'Heroes of the Meadow' },
+    tagline: {
+      ro: 'Vântul i-a împrăștiat pe Mofturoși peste tot ținutul. Adună-ți echipa de prieteni, așaz-o pe grilă și aprinde scânteile la momentul potrivit, ca să-i înveselești ținut cu ținut.',
+      en: 'A blustery wind scattered the Grumps over the land. Gather your team of friends, place them on the grid and release their sparks at the right moment to cheer the Grumps up, land by land.',
+    },
+    keywords: ['eroii', 'eroii poienii', 'eroi', 'heroes', 'heroes of the meadow', 'echipa', 'team', 'mofturosi', 'mofturoșii', 'grumps', 'scantei', 'scântei', 'sparks', 'special', 'grila', 'grid', 'tabara', 'tabără', 'camp', 'familii', 'families', 'turnul norilor', 'cloud tower', 'strategie', 'strategy', 'martinel', 'aventura', 'adventure', 'rpg'],
+    levelCount: HEROES_LEVEL_COUNT,
+    facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'eroii', host: { who: 'martinel', pose: 'point' }, tint: 'bg-green-50 dark:bg-night-800' },
+    seoDescription: 'seo.heroesDescription',
+    load: () => import('./heroes').then((m) => m.heroesModule),
+  },
+  {
+    // How Many? (D-202): counting for the youngest: tap to count, number cards with dots, a basket, more and fewer, the box of ten. Levels only, gentle (D-193)
+    id: 'catesunt',
+    slug: 'catesunt',
+    title: { ro: 'Câte sunt?', en: 'How Many?' },
+    tagline: {
+      ro: 'Numără merele, ghindele și buburuzele din poiană. Atinge-le pe rând, alege cartonașul cu tot atâtea puncte și pune în coș exact câte trebuie.',
+      en: 'Count the meadow’s apples, acorns and ladybirds. Tap them one by one, choose the card with as many dots and put just the right number in the basket.',
+    },
+    keywords: ['cate sunt', 'how many', 'numara', 'numarat', 'numaratoare', 'count', 'counting', 'numere', 'numbers', 'cifre', 'digits', 'matematica', 'math', 'maths', 'mere', 'apples', 'buburuze', 'ladybirds', 'puncte', 'dots', 'zar', 'dice', 'cos', 'basket', 'mai multe', 'more', 'mai putine', 'fewer', 'zece', 'ten', 'douazeci', 'twenty', 'adunare', 'addition', 'cei mici', 'toddler', 'gradinita', 'preschool', 'sori'],
+    levelCount: HOWMANY_LEVEL_COUNT,
+    facets: { ages: ['3-6'], domains: ['math'], modes: ['levels'] },
+    landing: { scene: 'catesunt', host: { who: 'sori', pose: 'wave' }, tint: 'bg-green-50 dark:bg-night-800' },
+    seoDescription: 'seo.howManyDescription',
+    load: () => import('./howmany').then((m) => m.howManyModule),
   },
 ];
 

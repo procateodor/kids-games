@@ -1,0 +1,470 @@
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Award, Coins, Moon, UserPlus } from 'lucide-react';
+import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { GameStage } from '../../kit/GameStage';
+import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
+import { useGameSound } from '../../kit/run';
+import { readGameSave, useGameSave } from '../../kit/save';
+import { useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
+import { configForEndless, configFromLevel, equip } from '../engine/config';
+import { BOSSES, GRUMPS, HEROES, teamPower } from '../engine/data';
+import { HERO_X, STEP_MS, bestTeam, canRelease, createGame, grumpsUp, place, placed, ready, release, setAuto, setSpeed, tick, unplace } from '../engine/game';
+import { LEVELS, levelById, stageNumber } from '../engine/levels';
+import { BOSS_NAMES, GRUMP_NAMES, HERO_NAMES, SPECIAL_NAMES } from '../engine/names';
+import { applyRewards, keepLineup, ownedIds, readSave, teamOf, type Rewards, type Save } from '../engine/save';
+import { adventureStars, goalProgress, outcomeOf } from '../engine/scoring';
+import type { Family, GameEvent, GameState, GrumpId, HeroId, LevelDef, Unit } from '../engine/types';
+import { wantFarArt } from '../render/art';
+import { readPalette } from '../render/palette';
+import { HeroesRenderer } from '../render/renderer';
+import { STRINGS, type HeroesStrings } from '../strings';
+import { GrumpArt, HeroArt } from './Art';
+import { FamSign, FamilyWheel } from './Family';
+import { focused, moveFocus } from './nav';
+import { PlaceBoard } from './PlaceBoard';
+import { Portraits, type Slot } from './Portraits';
+import { HeroesSound } from './sound';
+import { UPRIGHT, useMedia } from './useMedia';
+
+export type HeroesGameProps = GameProps;
+
+export const GAME_ID = 'eroii';
+
+/** The camp's screens in their dialog, fetched when the camp is first opened (they are not part of a match). */
+const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
+
+/** The keys that place the team and release the specials, as the start panel shows them. */
+const KEY_CAPS = [['←', '→', '↑', '↓'], ['Enter'], ['1', '…', '5'], ['Space']] as const;
+const AXIS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+
+/** The bar's readings, and beside the usual ones what the keys over the picture show: the grid while the team is placed, the portraits in a match. */
+interface HudState extends StandardHudState { stage: 'place' | 'match'; grid: string; slots: readonly Slot[]; auto: boolean; speed: 1 | 2; rev: string }
+const EMPTY_HUD: HudState = { ...EMPTY_STANDARD_HUD, stage: 'place', grid: '', slots: [], auto: false, speed: 1, rev: '' };
+const sameHud = (a: HudState, b: HudState): boolean => sameStandardHud(a, b) && a.rev === b.rev;
+
+const unitOf = (s: GameState, id: number): Unit | undefined => s.units.find((u) => u.id === id);
+const share = (u: Unit): number => Math.max(0, Math.min(100, Math.round((100 * u.hp) / u.max)));
+function slotsOf(s: GameState): Slot[] {
+  const out: Slot[] = [];
+  for (let i = 0; i < s.team.length; i++) {
+    const u = unitOf(s, s.team[i]!);
+    if (!u || !u.hero) continue;
+    // (in steps of five: the keys are drawn again a few times a second, not sixty)
+    out.push({ hero: u.hero, spark: Math.min(100, Math.floor(u.spark / 5) * 5), pep: Math.ceil(share(u) / 5) * 5, state: !u.alive ? 'resting' : u.dazeT > 0 ? 'dazed' : canRelease(s, i) ? 'ready' : 'filling' });
+  }
+  return out;
+}
+
+function readHud(s: GameState, t: HeroesStrings): HudState {
+  const g = goalProgress(s);
+  // (once the stage is over the keys over the picture are gone: the bar settles)
+  const slots = s.status === 'playing' && s.stage === 'match' ? slotsOf(s) : [];
+  const grid = s.grid.join(',');
+  return {
+    score: s.score,
+    goal: g ? { ...g, label: t.goalShort } : null,
+    // the clock is the match's cap, shown from the start
+    timeLeft: Math.ceil(s.clock / 60),
+    combo: 0, lives: null, spare: 0, powers: [],
+    stage: s.stage, grid, slots, auto: s.auto, speed: s.speed,
+    rev: `${s.stage}|${grid}|${s.auto ? 1 : 0}${s.speed}|${slots.map((p) => `${p.hero}${p.spark}.${p.pep}${p.state}`).join('|')}`,
+    ...(s.cfg.mode === 'endless' ? { detail: t.floor(s.floor) } : {}),
+  };
+}
+
+/** The specials' names in one language, for the banner on the picture. */
+const specialNames = (locale: Locale): Partial<Record<HeroId, string>> => Object.fromEntries(Object.entries(SPECIAL_NAMES).map(([id, n]) => [id, n[locale]]));
+const nameOf = (u: Unit, locale: Locale): string => (u.boss >= 0 ? BOSS_NAMES[u.boss]![locale] : u.hero ? HERO_NAMES[u.hero][locale] : GRUMP_NAMES[u.grump || 'mof'][locale]);
+
+/** What the start panel shows of the match to come: the rivals with their families, the team as it stands, its power beside the stage's, and the camp's key. */
+function Lineup({ t, locale, save, level, grid, power, onCamp }: { t: HeroesStrings; locale: Locale; save: Save; level: LevelDef | undefined; grid: readonly (HeroId | '')[]; power: number; onCamp(): void }) {
+  const kinds: Array<{ kind: GrumpId; boss: number; fam: Family; n: number; name: string }> = [];
+  if (level) {
+    for (const r of level.rivals) {
+      const boss = r.kind === 'boss' ? level.bossId : -1;
+      const at = kinds.find((k) => k.kind === r.kind);
+      if (at) at.n++;
+      else kinds.push({ kind: r.kind, boss, fam: boss >= 0 ? BOSSES[boss]!.fam : GRUMPS[r.kind].fam, n: 1, name: boss >= 0 ? BOSS_NAMES[boss]![locale] : GRUMP_NAMES[r.kind][locale] });
+    }
+  }
+  const team = grid.filter((id): id is HeroId => !!id);
+  const weak = !!level && power < level.power * 0.9;
+  return (
+    <div className="flex flex-col gap-2" data-lineup>
+      {kinds.length > 0 && (
+        // (a phone on its side has little height: there the Grumps stand in one line with no heading of their own)
+        <div>
+          <p className="text-caption font-extrabold tracking-wide text-muted-foreground uppercase short:sr-only">{t.intro.rivals}</p>
+          <ul className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+            {kinds.map((k) => (
+              <li key={k.kind} className="flex items-center gap-1 text-caption font-bold text-foreground">
+                <GrumpArt kind={k.kind} boss={k.boss} size={30} />
+                <FamSign fam={k.fam} className="size-3.5" />
+                {k.name}{k.n > 1 ? ` ×${k.n}` : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-caption font-extrabold tracking-wide text-muted-foreground uppercase">{t.intro.team}</p>
+          <ul className="flex flex-wrap items-center gap-0.5" aria-label={team.map((id) => HERO_NAMES[id][locale]).join(', ')}>
+            {team.map((id) => (
+              <li key={id} className="relative">
+                <HeroArt id={id} size={36} />
+                <FamSign fam={HEROES[id].fam} className="absolute top-0 right-0 size-3" />
+              </li>
+            ))}
+          </ul>
+        </div>
+        <FamilyWheel locale={locale} title={t.wheel.title} cheers={t.wheel.cheers} className="size-12" />
+      </div>
+      <div className="flex items-center gap-3">
+        <p className="min-w-0 flex-1 text-small leading-snug font-bold text-muted-foreground" data-power>
+          <span className="block">{t.intro.power}: <b className={weak ? 'text-warning-text' : 'text-foreground'}>{power}</b>{level && <> · {t.intro.recommended} <b className="text-foreground">{level.power}</b></>}</span>
+          {weak ? <span className="block text-caption">{t.intro.weak}</span> : !level && <span className="block text-caption short:hidden">{t.intro.tower}</span>}
+          <span className="block text-caption">{t.intro.coins(save.coins)}</span>
+        </p>
+        <Button type="button" variant="secondary" size="sm" onClick={onCamp}>{t.intro.camp}</Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Heroes of the Meadow („Eroii Poienii”, D-197): the kit's session (kit/session.ts) run on this game's engine, picture,
+ * words and sounds. The child places up to five heroes on a grid of three by three (drag, tap and tap, or a cursor of
+ * the arrows or a gamepad; „B” is the best team), then the match plays by itself; a portrait whose spark is full glows,
+ * and a press (or its number, or the pad's A) releases the special. „Auto” releases them by itself; ×1/×2 sets the
+ * pace. What a stage gives goes to the camp's save.
+ */
+export function HeroesGame(props: HeroesGameProps) {
+  const { mode, levelId, difficulty = DEFAULT_DIFFICULTY, bestScore = 0, hearts, locale, onExit, onNext, className } = props;
+  const t = STRINGS[locale];
+  const level = mode === 'adventure' ? levelById(levelId ?? '') ?? LEVELS[0]! : undefined;
+  const title = level ? level.title[locale] : `${t.modes.endless} · ${t.difficulty[difficulty].name}`;
+
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { sound, muted, toggleSound } = useGameSound((lvl) => new HeroesSound(lvl));
+  const [save, setSave] = useGameSave(GAME_ID, readSave);
+  const [camp, setCamp] = useState(false);
+  // (the dialog is fetched at the first press and stays for the next)
+  const [campSeen, setCampSeen] = useState(false);
+  const [gave, setGave] = useState<Rewards | null>(null);
+  const [picked, setPicked] = useState<HeroId | null>(null);
+  const [byKeys, setByKeys] = useState(false);
+  const session = useRef<Session<GameState, HudState> | null>(null);
+  const bot = useRef<((s: GameState) => void) | null>(null);
+  useEffect(() => {
+    if (!props.autopilot || bot.current) return;
+    let on = true;
+    void import('../engine/bot').then((m) => { if (on) bot.current = m.botMove; });
+    return () => { on = false; };
+  }, [props.autopilot]);
+
+  const still = useStill();
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new HeroesRenderer(cv, pal), readPalette, (r) => r.setNames(specialNames(locale)));
+  useEffect(() => { renderer.current?.setNames(specialNames(locale)); }, [renderer, locale]);
+  const upright = useMedia(UPRIGHT);
+  const big = useMedia('(min-width: 360px)');
+  // (a small upright phone: the grid's card is laid out low, so the field above it is still seen)
+  const tight = useMedia('(orientation: portrait) and (max-height: 700px)');
+
+  const describe = (s: GameState, paused: boolean): string => {
+    const heroes = s.stage === 'place'
+      ? s.grid.flatMap((id, i) => (id ? [{ name: HERO_NAMES[id][locale], column: t.columns[i % 3]!, row: t.rows[Math.floor(i / 3)]!, pep: 100, spark: 0, resting: false }] : []))
+      : s.team.flatMap((id) => {
+        const u = unitOf(s, id);
+        return u ? [{ name: nameOf(u, locale), column: t.columns[Math.max(0, HERO_X.indexOf(u.hx as 4))]!, row: t.rows[Math.round(u.hy)] ?? t.rows[1], pep: share(u), spark: Math.round(u.spark), resting: !u.alive }] : [];
+      });
+    const rivals = s.units.filter((u) => u.side === 1 && u.alive).map((u) => ({ name: nameOf(u, locale), row: t.rows[Math.round(u.hy)] ?? t.rows[1], sulk: share(u) }));
+    const sparks = s.stage === 'match' ? s.team.flatMap((id, i) => (canRelease(s, i) ? [nameOf(unitOf(s, id)!, locale)] : [])) : [];
+    return t.boardLabel({ stage: s.stage, heroes, rivals, ready: sparks, clock: Math.ceil(s.clock / 60), floor: s.cfg.mode === 'endless' ? s.floor : 0, auto: s.auto, paused });
+  };
+
+  const game = useGameSession<GameState, GameEvent, HudState>({
+    props, t, sound,
+    create: (seed) => {
+      const kept = readGameSave(GAME_ID, readSave);
+      const team = teamOf(kept);
+      const s = createGame(level ? configFromLevel(level, team, seed) : configForEndless(difficulty, seed, team));
+      setAuto(s, kept.auto);
+      setSpeed(s, kept.fast ? 2 : 1);
+      return s;
+    },
+    stepMs: (s) => STEP_MS / s.speed,
+    tick,
+    // (the simulated player is a file apart, fetched only when it is asked to play)
+    bot: (s) => bot.current?.(s),
+    outcome: outcomeOf,
+    emptyHud: EMPTY_HUD,
+    readHud: (s) => readHud(s, t),
+    sameHud,
+    settleHud: (h) => ({ ...h, ...settledStandardHud(h), slots: [], rev: 'over' }),
+    describe,
+    onRun: () => { renderer.current?.reset(); setGave(null); setPicked(null); },
+    onEvents: (events, s, now, io) => {
+      renderer.current?.onEvents(events, now);
+      for (const e of events) {
+        switch (e.type) {
+          case 'go':
+            sound.go();
+            io.say(t.say.go(s.team.length), true);
+            // whoever stood where is kept for the next stage
+            setSave((prev) => keepLineup(prev, s.grid));
+            break;
+          case 'move': sound.move(e.role); break;
+          case 'ready':
+            if (!s.auto) { sound.ready(); io.shout(t.call.ready, 'info'); io.say(t.say.ready(HERO_NAMES[e.hero][locale], SPECIAL_NAMES[e.hero][locale], e.slot + 1), true); }
+            break;
+          case 'special': sound.special(); io.say(t.say.special(HERO_NAMES[e.hero][locale], SPECIAL_NAMES[e.hero][locale]), true); break;
+          case 'mirror': io.shout(t.call.mirror, 'danger'); io.say(t.say.mirror(e.kind), true); break;
+          case 'tell': sound.tell(); io.shout(t.call.tell, 'danger'); io.say(t.say.tell(BOSS_NAMES[e.boss]![locale]), true); break;
+          case 'pattern': io.say(t.say.pattern(BOSS_NAMES[e.boss]![locale])); break;
+          case 'hush': sound.hush(); io.shout(t.call.hush, 'super'); io.say(t.say.hush(BOSS_NAMES[e.boss]![locale]), true); io.cheer(); break;
+          case 'gone':
+            sound.giggle(e.boss >= 0);
+            io.cheer();
+            io.say(t.say.gone(e.boss >= 0 ? BOSS_NAMES[e.boss]![locale] : GRUMP_NAMES[e.grump][locale], grumpsUp(s)), e.boss >= 0);
+            break;
+          case 'rest': sound.yawn(); io.shout(t.call.rest(HERO_NAMES[e.hero][locale]), 'danger'); io.say(t.say.rest(HERO_NAMES[e.hero][locale]), true); break;
+          case 'wake': sound.up(); io.shout(t.call.up(HERO_NAMES[e.hero][locale]), 'info'); io.say(t.say.up(HERO_NAMES[e.hero][locale]), true); break;
+          case 'floor': sound.floor(); io.shout(e.rest ? t.call.breather : t.call.floor(e.floor + 1), 'super'); io.say(t.say.floor(e.floor, e.rest), true); io.cheer(); break;
+          case 'won': case 'lost': {
+            if (e.type === 'won') { sound.win(); io.say(t.say.won, true); } else sound.lose();
+            // what the stage gives goes home to the camp: coins, a badge at a first win, a friend who joins
+            // (a try not won gives by how far the team got: the Grumps cheered up, and the part of the others' sulk that is gone)
+            let gone = s.cheered;
+            for (const u of s.units) if (u.side === 1 && u.alive && u.max > 0) gone += 1 - Math.max(0, u.hp) / u.max;
+            const result = { stage: level ? stageNumber(level.id) : 0, won: e.type === 'won', stars: adventureStars(s), floors: Math.max(0, s.floor - 1), share: s.total > 0 ? gone / s.total : 0 };
+            setGave(applyRewards(readGameSave(GAME_ID, readSave), result).won);
+            setSave((prev) => applyRewards(prev, result).save);
+            break;
+          }
+          default:
+        }
+      }
+    },
+    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
+    onKeyDown: (e, s, phase) => {
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      const axis = AXIS[k];
+      if (phase !== 'playing') return !!axis;
+      if (axis) { moveFocus(wrap.current, axis[0], axis[1]); setByKeys(true); return true; }
+      if (s.stage === 'place') {
+        if (k === 'b') { best(); return true; }
+        return false;
+      }
+      if (k >= '1' && k <= '5') { fire(Number(k) - 1); return true; }
+      if (k === ' ' || k === 'Enter') {
+        // (on a key of the picture, Space and Enter press that key)
+        if (e.target instanceof HTMLElement && e.target.closest('button')) return false;
+        fireFirst();
+        return true;
+      }
+      if (k === 'a') { toggleAuto(); return true; }
+      if (k === 's') { toggleSpeed(); return true; }
+      return false;
+    },
+    onPad: (button, s, phase) => {
+      if (phase !== 'playing') return;
+      const axis = AXIS[button];
+      if (axis) { moveFocus(wrap.current, axis[0], axis[1]); setByKeys(true); return; }
+      if (button === 'a') {
+        const at = focused(wrap.current);
+        if (at) at.click(); else moveFocus(wrap.current, 1, 0);
+        setByKeys(true);
+      } else if (button === 'b') { if (s.stage === 'place') best(); else toggleAuto(); }
+    },
+    spaceActs: true,
+  });
+  session.current = game;
+
+  /* ---------- what the keys over the picture do ---------- */
+
+  const placing = (): GameState | null => { const s = game.state(); return s && game.live() && s.stage === 'place' ? s : null; };
+  const matching = (): GameState | null => { const s = game.state(); return s && game.live() && s.stage === 'match' ? s : null; };
+  const where = (cell: number): [string, string] => [t.columns[cell % 3]!, t.rows[Math.floor(cell / 3)]!];
+  const put = (s: GameState, id: HeroId, cell: number) => {
+    if (place(s, id, cell)) { sound.place(); game.say(t.say.placed(HERO_NAMES[id][locale], ...where(cell)), true); }
+    else game.say(t.place.full, true);
+  };
+  const off = (s: GameState, cell: number) => {
+    const id = s.grid[cell];
+    if (id && unplace(s, cell)) { sound.lift(); game.say(t.say.removed(HERO_NAMES[id][locale]), true); }
+  };
+  /** A cell pressed: the hero in hand goes there; with nobody in hand, whoever stands there is picked up; pressed again, it leaves the grid. */
+  const onCell = (cell: number) => {
+    const s = placing();
+    if (!s) return;
+    sound.unlock();
+    const there = s.grid[cell];
+    if (picked && there === picked) { off(s, cell); setPicked(null); }
+    else if (picked) { put(s, picked, cell); setPicked(null); }
+    else if (there) { sound.lift(); setPicked(there); game.say(t.place.picked(HERO_NAMES[there][locale]), true); }
+    else game.say(t.place.hint, true);
+    game.refresh();
+  };
+  const onPick = (id: HeroId | null) => {
+    if (!placing()) return;
+    sound.unlock();
+    setPicked(id);
+    if (id) { sound.lift(); game.say(t.place.picked(HERO_NAMES[id][locale]), true); }
+  };
+  const onDrop = (id: HeroId, cell: number) => {
+    const s = placing();
+    if (!s) return;
+    if (cell >= 0) put(s, id, cell); else off(s, s.grid.indexOf(id));
+    setPicked(null);
+    game.refresh();
+  };
+  function best() {
+    const s = placing();
+    if (!s) return;
+    bestTeam(s);
+    sound.place();
+    setPicked(null);
+    game.say(t.say.best(s.grid.filter((id): id is HeroId => !!id).map((id) => HERO_NAMES[id][locale]).join(', ')), true);
+    game.refresh();
+  }
+  const go = () => {
+    const s = placing();
+    if (!s) return;
+    sound.unlock();
+    if (!placed(s)) { game.say(t.place.none, true); return; }
+    setPicked(null);
+    ready(s);
+    game.refresh();
+  };
+  function fire(slot: number) {
+    const s = matching();
+    if (!s) return;
+    sound.unlock();
+    if (release(s, slot)) game.refresh();
+    else { const p = slotsOf(s)[slot]; if (p) game.say(t.match.portrait(HERO_NAMES[p.hero][locale], SPECIAL_NAMES[p.hero][locale], p.spark, p.state), true); }
+  }
+  function fireFirst() {
+    const s = matching();
+    if (!s) return;
+    for (let i = 0; i < s.team.length; i++) if (canRelease(s, i)) { fire(i); return; }
+  }
+  function toggleAuto() {
+    const s = matching();
+    if (!s) return;
+    const on = !s.auto;
+    setAuto(s, on);
+    sound.toggle(on);
+    game.say(t.say.auto(on), true);
+    setSave((prev) => ({ ...prev, auto: on }));
+    game.refresh();
+  }
+  function toggleSpeed() {
+    const s = matching();
+    if (!s) return;
+    const fast = s.speed === 1;
+    setSpeed(s, fast ? 2 : 1);
+    sound.toggle(fast);
+    game.say(t.say.speed(fast ? 2 : 1), true);
+    setSave((prev) => ({ ...prev, fast }));
+    game.refresh();
+  }
+
+  // a land past the first, or the tower: what its Grumps wear and its backdrop are a file apart
+  const far = !level || level.unit > 1;
+  useEffect(() => { if (far) void wantFarArt(); }, [far]);
+
+  // the run waiting behind the start panel takes the team as the camp has it now
+  useEffect(() => {
+    const s = game.state();
+    if (!s || game.phase !== 'intro') return;
+    equip(s, teamOf(save));
+    setAuto(s, save.auto);
+    setSpeed(s, save.fast ? 2 : 1);
+    game.refresh();
+  }, [game, save]);
+
+  const { phase, hud, outcome } = game;
+  const state = game.state();
+  const playing = state?.status === 'playing';
+  const placeOn = !!state && playing && hud.stage === 'place' && (phase === 'playing' || phase === 'paused');
+  const trayOn = !!state && playing && hud.stage === 'match' && hud.slots.length > 0 && phase !== 'intro' && phase !== 'over';
+
+  // the field keeps clear of the keys over the picture: the grid's card (at the left, or under), the portraits (under)
+  const card = useRef<HTMLDivElement>(null);
+  const tray = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const r = renderer.current;
+    const box = wrap.current;
+    const el = placeOn ? card.current : trayOn ? tray.current : null;
+    if (!r) return;
+    if (!el || !box) { r.setRooms(0, 0); return; }
+    const measure = () => {
+      const a = el.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      if (placeOn && !upright) r.setRooms(Math.max(0, a.right - b.left), 0);
+      else r.setRooms(0, Math.max(0, b.bottom - a.top));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [renderer, placeOn, trayOn, upright, big, tight, hud.slots.length]);
+
+  // behind the start panel and while the team is placed the board changes with no step running: it is described as it
+  // stands now
+  const label = state && (phase === 'intro' || placeOn) ? describe(state, phase === 'paused') : game.boardLabel;
+  const start = () => { const s = game.state(); if (s) equip(s, teamOf(readGameSave(GAME_ID, readSave))); game.start(); };
+  const openCamp = () => { setCampSeen(true); setCamp(true); };
+  const cause = outcome?.cause === 'clock' ? 'clock' : 'rest';
+  const news = gave && (gave.joined ? t.gave.joined(HERO_NAMES[gave.joined][locale]) : gave.choice ? t.gave.choice : gave.badge ? t.gave.badge(HERO_NAMES[gave.badge][locale], gave.badges) : '');
+  return (
+    <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={label} said={game.said}
+      hud={(
+        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
+          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won }}
+          callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
+      )}>
+      {placeOn && (
+        <PlaceBoard t={t} locale={locale} grid={state.grid} roster={ownedIds(save)} picked={picked} side={!upright} tight={tight} byKeys={byKeys} boxRef={card}
+          onPick={onPick} onCell={onCell} onDrop={onDrop} onBest={best} onGo={go} />
+      )}
+      {trayOn && (
+        <Portraits t={t} locale={locale} slots={hud.slots} auto={hud.auto} speed={hud.speed} row={!upright} big={big} fine={!game.coarse} byKeys={byKeys} still={game.still} boxRef={tray}
+          onRelease={fire} onAuto={toggleAuto} onSpeed={toggleSpeed} />
+      )}
+      {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
+      {phase === 'intro' && (
+        <StandardIntro t={t} locale={locale} title={title} level={level} who="martinel"
+          goals={level ? [
+            { icon: level.boss ? <TrophyIcon /> : <TargetIcon />, text: level.boss ? t.goalBoss(BOSS_NAMES[level.bossId]![locale]) : t.goal(level.rivals.length) },
+            { icon: <Award aria-hidden />, text: t.goalBadge(HERO_NAMES[level.badge][locale]) },
+            ...(level.joins ? [{ icon: <UserPlus aria-hidden />, text: t.goalJoins(HERO_NAMES[level.joins][locale]) }] : []),
+          ] : undefined}
+          stars={level ? [t.starFinish, t.starAllUp, t.starTime(level.parSec)] : undefined}
+          about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
+          controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
+          extra={state ? <Lineup t={t} locale={locale} save={save} level={level} grid={state.grid} power={Math.round(teamPower(teamOf(save), state.grid))} onCamp={openCamp} /> : undefined}
+          onStart={start} onExit={onExit} />
+      )}
+      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
+      {phase === 'over' && outcome && (
+        <StandardResult t={t} outcome={outcome} title={news && outcome.won ? `${title} · ${news}` : title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
+          subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
+          lost={{ heading: t.lost.title, hint: gave && gave.coins > 0 ? `${t.lost.hint[cause]} ${t.gave.coins(gave.coins)}.` : t.lost.hint[cause], icon: <Moon aria-hidden />, pose: 'think' }}
+          extra={{ label: t.stats.coins, value: `+${gave?.coins ?? 0}`, icon: <Coins aria-hidden />, tone: 'gold' }}
+          hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
+      )}
+      {campSeen && (
+        <Suspense fallback={null}>
+          <CampDialog open={camp} onOpenChange={setCamp} locale={locale} title={t.intro.camp} about={t.intro.campAbout} />
+        </Suspense>
+      )}
+    </GameStage>
+  );
+}

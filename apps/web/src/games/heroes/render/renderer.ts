@@ -1,0 +1,456 @@
+import { Particles, ScorePops, Shake, Surface, TAU, clamp, starPath } from '../../kit/canvas';
+import { blinkAt, newFace, type FriendFace } from '../../kit/cast';
+import type { Bleed } from '../../kit/run';
+import type { StageRenderer } from '../../kit/session';
+import { GONE_STEPS, HERO_X } from '../engine/game';
+import type { GameEvent, GameState, HeroId, Unit } from '../engine/types';
+import { artVersion, drawBoss, drawGrump, drawHero, famSign, heart, isFriend, wantFarArt, wantHeroArt, type Ctx, type Mood } from './art';
+import { drawBackdrop, type Box } from './backdrop';
+import type { Palette } from './palette';
+
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+/** Something thrown from one place to another: a ball, a heart, a star. */
+interface Flyer { on: boolean; x0: number; y0: number; x1: number; y1: number; born: number; ms: number; color: string; kind: 0 | 1 | 2 }
+/** A ring that grows and fades: a spark that is ready, a boss puffing up, its big sulk. */
+interface Ring { on: boolean; x: number; y: number; born: number; ms: number; r: number; color: string }
+const FLYERS = 12;
+const RINGS = 8;
+const BANNER_MS = 1150;
+
+/**
+ * The picture of Heroes of the Meadow (D-197): the land to the screen's edges, and on its ground the field, twelve
+ * steps across with three rows, fitted into the part of the board's box the play screen leaves free (`setRooms`: the
+ * portraits take the bottom, the grid's card a side while the team is being placed). A hero or a Grump is as tall as
+ * the width allows and never under 40 pixels. Each move throws its own sparks from a fixed pool; the numbers rise in
+ * the family's colour; a special shows a brief banner with the hero's portrait. Nothing is made while drawing; places
+ * between two steps are blended with `alpha`.
+ */
+export class HeroesRenderer implements StageRenderer<Palette> {
+  reducedMotion = false;
+  /** How tall a hero or a Grump stands, in pixels; a step across the field; where the field begins; the three rows' ground. */
+  size = 48;
+  unitX = 32;
+  x0 = 0;
+  readonly rows: [number, number, number] = [0, 0, 0];
+  horizon = 0;
+  private gap = 40;
+  private push = 0;
+  private lean = 0;
+  private roomL = 0;
+  private roomB = 0;
+  private readonly surface: Surface;
+  private font = 'system-ui, sans-serif';
+  private readonly sparks = new Particles(200);
+  private readonly pops = new ScorePops(10);
+  private readonly shake = new Shake();
+  private readonly flyers: Flyer[] = Array.from({ length: FLYERS }, () => ({ on: false, x0: 0, y0: 0, x1: 0, y1: 0, born: 0, ms: 200, color: '', kind: 0 }));
+  private readonly rings: Ring[] = Array.from({ length: RINGS }, () => ({ on: false, x: 0, y: 0, born: 0, ms: 400, r: 10, color: '' }));
+  private readonly faces: FriendFace[] = Array.from({ length: 9 }, newFace);
+  private readonly order: Unit[] = [];
+  private lastDraw = 0;
+  private bannerAt = -1e9;
+  private bannerHero: HeroId = 'tup';
+  private bannerFam = 0;
+  private names: Partial<Record<HeroId, string>> = {};
+  private back: HTMLCanvasElement | null = null;
+  private backKey = '';
+  private canCache = true;
+  private palN = 0;
+  private readonly box: Box = { l: 0, t: 0, r: 1, b: 1 };
+
+  constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+    this.surface = new Surface(canvas);
+  }
+
+  setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.palN++; }
+  /** The specials' names in the child's language, for the banner. */
+  setNames(names: Partial<Record<HeroId, string>>): void { this.names = names; }
+
+  /** The room the play screen keeps over the picture: a card at the left (the grid), the portraits at the bottom. The field keeps out of both. */
+  setRooms(left: number, bottom: number): void {
+    if (left === this.roomL && bottom === this.roomB) return;
+    this.roomL = left;
+    this.roomB = bottom;
+    this.layout();
+  }
+
+  resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
+    this.surface.resize(width, height, dpr, bleed);
+    this.layout();
+  }
+
+  private layout(): void {
+    const sf = this.surface;
+    const fw = Math.max(120, sf.w - this.roomL);
+    const fh = Math.max(120, sf.h - this.roomB);
+    const upright = fh > fw * 0.9;
+    const size = clamp(Math.min((fw / 12) * 1.5, fh / (upright ? 6 : 5)), 40, 96);
+    this.size = size;
+    this.unitX = Math.min(fw / 12, size * 1.25);
+    this.x0 = this.roomL + (fw - this.unitX * 12) / 2;
+    // on a narrow field a step is less than a body is wide: the two teams are drawn a little apart, so two who meet stand face to face
+    this.push = clamp((size * 0.9 - this.unitX) / 2, 0, size * 0.3);
+    // where there is width to spare the rows lean (the lower, the further left), so a bar is not right over the head behind
+    this.lean = Math.max(0, Math.min(size * 0.3, (fw - this.unitX * 12) / 2 - size * 0.4));
+    // the three rows: as far apart as the height allows, the top one's bar still under the bar of the screen
+    const pad = Math.max(size * 0.25, fh * 0.03);
+    let low = fh - pad;
+    const gap = clamp((low - size * 1.45) / 2, size * 0.5, size * (upright ? 2.3 : 1.5));
+    // (an upright screen has height to spare: the land's horizon keeps to its upper third)
+    if (upright) low = Math.min(low, Math.max(fh * 0.3, size * 0.9) + size * 0.75 + 2 * gap);
+    this.gap = gap;
+    this.rows[2] = low; this.rows[1] = low - gap; this.rows[0] = low - 2 * gap;
+    this.horizon = Math.max(8, this.rows[0] - size * 0.75);
+  }
+
+  /** A place of the field in the box's pixels. */
+  px(x: number, y = 1): number { return this.x0 + x * this.unitX - (y - 1) * this.lean; }
+  py(y: number): number { return this.rows[0] + y * this.gap; }
+  /** Where a hero (side 0) or a Grump (side 1) is drawn. */
+  private ux(x: number, y: number, side: number, big = false): number {
+    // (whoever the wind pushes to the field's edge is still drawn whole; a big Grump stands a little back, so whoever comes up to it is seen)
+    const edge = this.size * (big ? 1.3 : side ? 0.7 : 0.55);
+    return clamp(this.px(x, y) + (side ? this.push : -this.push) + (big ? this.size * 0.5 : 0), this.roomL + edge, Math.max(this.roomL + edge, this.surface.w - edge));
+  }
+
+  /** A new run: nothing of the last one stays on the picture. */
+  reset(): void {
+    this.sparks.clear();
+    this.pops.clear();
+    this.shake.clear();
+    this.still();
+  }
+  /** Whatever is still in the air is put away (a stage has ended). */
+  private still(): void {
+    for (const f of this.flyers) f.on = false;
+    for (const r of this.rings) r.on = false;
+    this.bannerAt = -1e9;
+  }
+
+  private fly(x0: number, y0: number, x1: number, y1: number, color: string, kind: 0 | 1 | 2, now: number): void {
+    for (const f of this.flyers) if (!f.on) { f.on = true; f.x0 = x0; f.y0 = y0; f.x1 = x1; f.y1 = y1; f.born = now; f.ms = this.reducedMotion ? 120 : 200; f.color = color; f.kind = kind; return; }
+  }
+  private ring(x: number, y: number, r: number, color: string, now: number, ms = 450): void {
+    for (const g of this.rings) if (!g.on) { g.on = true; g.x = x; g.y = y; g.r = r; g.color = color; g.born = now; g.ms = ms; return; }
+  }
+
+  /** What a step reported, as sparks, things thrown, rings and numbers. */
+  onEvents(events: readonly GameEvent[], now: number): void {
+    const { pal, sparks, size: S } = this;
+    for (const e of events) {
+      switch (e.type) {
+        case 'move': {
+          const x = this.px(e.x, e.y); const y = this.py(e.y) - S * 0.5;
+          const tx = this.px(e.tx, e.ty); const ty = this.py(e.ty) - S * 0.5;
+          if (e.role === 'grump') sparks.burst(tx, ty, pal.sulk.grey.face, 3, S * 1.6, S * 0.07, { life: 260 });
+          else if (e.role === 'toss') this.fly(x, y, tx, ty, pal.fam[e.fam]!.face, 0, now);
+          else if (e.role === 'help') this.fly(x, y, tx, ty, pal.pep, 1, now);
+          else if (e.role === 'trick') this.fly(x, y, tx, ty, pal.fam[e.fam]!.light, 2, now);
+          else sparks.burst(tx, ty, pal.fam[e.fam]!.light, e.role === 'guard' ? 3 : 5, S * 2.2, S * 0.07, { life: 280 });
+          break;
+        }
+        case 'cheer':
+          this.pops.add(this.px(e.x, e.y), this.py(e.y) - S * 1.2, e.amount, pal.fam[e.fam]!.face, now, e.edge, S * 1.2);
+          if (e.edge) sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.6, pal.gold.face, 3, S * 2, S * 0.06, { life: 320 });
+          break;
+        case 'restore':
+          this.pops.add(this.px(e.x, e.y), this.py(e.y) - S * 1.2, e.amount, pal.pep, now, false, S * 1.2);
+          sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.5, pal.pep, 4, S * 1.4, S * 0.06, { life: 420, angle: -Math.PI / 2, fan: 0.8 });
+          break;
+        case 'sulk':
+          if (e.soaked) sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.5, pal.shield, 4, S * 2, S * 0.06, { life: 260 });
+          break;
+        case 'cloud': {
+          const c = e.what === 'shield' ? pal.shield : e.what === 'clean' ? pal.white : e.what === 'push' ? pal.white : pal.cloud[e.what];
+          sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.9, c, 4, S * 1.5, S * 0.06, { life: 360 });
+          break;
+        }
+        case 'ready': break;
+        case 'special': {
+          const x = this.px(e.x, e.y); const y = this.py(e.y) - S * 0.5;
+          this.bannerAt = now; this.bannerHero = e.hero; this.bannerFam = e.fam;
+          this.ring(x, y, S * 1.6, pal.gold.face, now, 520);
+          for (let i = 0; i < 3; i++) sparks.burst(x, y, i ? pal.fam[e.fam]!.face : pal.gold.face, 8, S * 4, S * 0.09, { life: 620, square: i === 1, gravity: i === 1 ? S * 3 : 0 });
+          break;
+        }
+        case 'mirror': this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.5, S * 1.2, pal.white, now); break;
+        case 'tell': this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.9, S * 1.6, pal.cloud.mark, now, 700); break;
+        case 'pattern': this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.9, S * 4.5, pal.sulk.storm.face, now, 600); this.shake.kick(S * 0.08); break;
+        case 'hush': sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 1.6, pal.gold.face, 12, S * 3, S * 0.09, { life: 600 }); break;
+        case 'gone': {
+          const x = this.px(e.x, e.y); const y = this.py(e.y) - S * 0.5;
+          const n = e.boss >= 0 ? 6 : 2;
+          for (let i = 0; i < n; i++) sparks.burst(x, y, pal.rainbow[(i * 2 + e.fam) % 6]!, e.boss >= 0 ? 9 : 5, S * (e.boss >= 0 ? 6 : 3.4), S * 0.09, { life: e.boss >= 0 ? 1100 : 620, gravity: S * 5, square: true });
+          break;
+        }
+        case 'rest': sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.4, pal.white, 6, S * 1.4, S * 0.09, { life: 420 }); break;
+        case 'wake': this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.5, S, pal.pep, now); break;
+        case 'floor': this.still(); break;
+        // a stage is over: nothing is left in the air (the last Grump's confetti falls and is gone within a second)
+        case 'won': case 'lost': this.still(); this.pops.clear(); break;
+        default:
+      }
+    }
+  }
+
+  /* ---------------- the picture ---------------- */
+
+  private backdrop(ctx: Ctx, land: number): void {
+    const sf = this.surface;
+    const { box } = this;
+    box.l = sf.left; box.t = sf.top; box.r = sf.right; box.b = sf.bottom;
+    const key = `${land}|${sf.fullW}|${sf.fullH}|${sf.dpr}|${Math.round(this.horizon)}|${Math.round(this.size)}|${artVersion}|${this.palN}`;
+    if (this.canCache && key !== this.backKey) {
+      try {
+        const cv = this.back ?? document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(sf.fullW * sf.dpr));
+        cv.height = Math.max(1, Math.round(sf.fullH * sf.dpr));
+        const c = cv.getContext('2d');
+        if (!c) throw new Error('no second canvas');
+        c.setTransform(sf.dpr, 0, 0, sf.dpr, -sf.left * sf.dpr, -sf.top * sf.dpr);
+        drawBackdrop(c, land, box, this.horizon, this.size, this.pal);
+        this.back = cv;
+        this.backKey = key;
+      } catch { this.canCache = false; this.back = null; }
+    }
+    if (this.back) ctx.drawImage(this.back, sf.left, sf.top, sf.fullW, sf.fullH);
+    else drawBackdrop(ctx, land, box, this.horizon, this.size, this.pal);
+  }
+
+  private bar(ctx: Ctx, x: number, y: number, w: number, share: number, color: string, shield: number, fam: number, spark: number): void {
+    const { pal, size: S } = this;
+    const h = Math.max(4, S * 0.1);
+    ctx.fillStyle = pal.barBack;
+    ctx.beginPath(); ctx.roundRect(x - w / 2 - 1, y - 1, w + 2, h + 2, h / 2 + 1); ctx.fill();
+    if (share > 0) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x - w / 2, y, Math.max(h, w * share), h, h / 2); ctx.fill(); }
+    if (shield > 0) { ctx.fillStyle = pal.shield; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 1, Math.max(h, w * Math.min(1, shield)), Math.max(2, h * 0.45), h / 4); ctx.fill(); }
+    if (spark >= 0) {
+      // a hero's spark, under its pep
+      ctx.fillStyle = pal.barBack; ctx.fillRect(x - w / 2, y + h + 1, w, Math.max(2, h * 0.4));
+      ctx.fillStyle = pal.spark; ctx.fillRect(x - w / 2, y + h + 1, w * spark, Math.max(2, h * 0.4));
+    }
+    famSign(ctx, fam as 0, x - w / 2 - S * 0.13, y + h / 2, Math.max(5, S * 0.13), pal);
+  }
+
+  private clouds(ctx: Ctx, u: Unit, x: number, top: number, now: number): void {
+    const { pal, size: S } = this;
+    const r = S * 0.09;
+    if (u.dazeT > 0) {
+      ctx.fillStyle = pal.cloud.daze;
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) { const a = (this.reducedMotion ? 0 : now / 260) + (i / 3) * TAU; starPath(ctx, x + Math.cos(a) * S * 0.34, top - S * 0.02 + Math.sin(a) * S * 0.09, r * 1.3, a); }
+      ctx.fill();
+    }
+    let at = x + S * 0.5;
+    const sign = (color: string): void => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(at, top + S * 0.3, r, 0, TAU); ctx.fill(); at -= r * 2.4; };
+    if (u.slowT > 0) sign(pal.cloud.slow);
+    if (u.gloomT > 0) sign(pal.cloud.gloom);
+    if (u.markT > 0) sign(pal.cloud.mark);
+    if (u.boostT > 0) sign(pal.cloud.boost);
+    if (u.hasteT > 0) sign(pal.cloud.haste);
+  }
+
+  private hero(ctx: Ctx, id: HeroId, slot: number, x: number, feet: number, now: number, u: Unit | null, alpha: number, step: number): void {
+    const { pal, size: S, reducedMotion: calm } = this;
+    const f = this.faces[Math.max(0, slot) % this.faces.length]!;
+    const resting = !!u && !u.alive;
+    f.blink = resting ? 1 : blinkAt(now, slot * 0.7);
+    f.mood = resting ? -0.2 : u && u.dazeT > 0 ? 2 : 0.7;
+    f.lookX = resting ? 0 : 0.6;
+    f.lookY = 0;
+    let stretch = 1;
+    let lean = 0;
+    if (u && !resting && !calm) {
+      const since = step + alpha - u.hitAt;
+      if (since < 8) stretch = 1 - 0.1 * (1 - since / 8);
+      if (u.act > 0) { lean = S * 0.12 * (1 - u.act / 14); stretch *= 1.05; }
+      else if (Math.abs(u.x - u.px) > 0.002) feet -= Math.abs(Math.sin(now / 90 + slot)) * S * 0.05;
+    }
+    f.stretch = resting ? 0.78 : stretch;
+    ctx.fillStyle = pal.shade;
+    ctx.beginPath(); ctx.ellipse(x, feet, S * 0.4, S * 0.1, 0, 0, TAU); ctx.fill();
+    if (u && u.shield > 0 && !resting) {
+      ctx.fillStyle = pal.shield; ctx.globalAlpha = 0.28;
+      ctx.beginPath(); ctx.arc(x, feet - S * 0.48, S * 0.66, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    drawHero(ctx, id, x + lean, feet, S, f, now, pal);
+    if (resting) {
+      // it has sat down for a breather
+      ctx.fillStyle = pal.inkText;
+      ctx.font = `800 ${Math.round(S * 0.26)}px ${this.font}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const k = calm ? 0.5 : (now / 1400) % 1;
+      ctx.globalAlpha = 1 - k * 0.7;
+      ctx.fillText('z', x + S * (0.34 + k * 0.14), feet - S * (0.9 + k * 0.3));
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  private grump(ctx: Ctx, u: Unit, x: number, feet: number, now: number, alpha: number, step: number): void {
+    const { pal, size: S, reducedMotion: calm } = this;
+    const big = u.boss >= 0 ? 1.9 : u.grump === 'mini' ? 0.62 : u.grump === 'ghem' ? 1.15 : 1;
+    let r = (S / 1.8) * big;
+    let mood: Mood = 0;
+    let a = 1;
+    const ground = feet;
+    if (!u.alive) {
+      // cheered up: bright, and dancing off
+      mood = 1;
+      a = clamp(u.goneT / GONE_STEPS, 0, 1);
+      if (!calm) feet -= Math.abs(Math.sin((GONE_STEPS - u.goneT + alpha) * 0.3)) * S * 0.28;
+    } else if (u.tell > 0) { mood = 2; if (!calm) r *= 1 + 0.1 * Math.abs(Math.sin(now / 110)); }
+    if (u.hideT > 0) a *= 0.3;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = pal.shade;
+    ctx.beginPath(); ctx.ellipse(x, ground, r * 0.8, r * 0.2, 0, 0, TAU); ctx.fill();
+    let squash = 1;
+    let lean = 0;
+    if (u.alive && !calm) {
+      const since = step + alpha - u.hitAt;
+      if (since < 8) squash = 1 - 0.12 * (1 - since / 8);
+      if (u.act > 0) lean = -S * 0.12 * (1 - u.act / 14);
+      else feet -= Math.abs(Math.sin(now / 260 + u.id)) * S * 0.03;
+    }
+    ctx.save();
+    ctx.translate(x + lean, feet);
+    ctx.scale(1 / Math.sqrt(squash), squash);
+    ctx.translate(0, -0.84 * r);
+    if (u.boss >= 0) drawBoss(ctx, u.boss, r, mood, pal, now);
+    else drawGrump(ctx, u.grump || 'mof', r, mood, pal, now, u.alive ? blinkAt(now, u.id * 0.37) : 0);
+    ctx.restore();
+    if (u.alive && u.shield > 0) {
+      ctx.fillStyle = pal.shield; ctx.globalAlpha = a * 0.28;
+      ctx.beginPath(); ctx.arc(x, feet - r * 0.8, r * 1.2, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  draw(s: GameState, alpha: number, now: number): void {
+    const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
+    this.lastDraw = now;
+    const { pal, sparks, size: S } = this;
+    sparks.reduced = this.shake.reduced = this.reducedMotion;
+    this.shake.step(dt);
+    const ctx = this.surface.begin();
+    const land = s.cfg.land;
+    if (land > 0 || s.cfg.boss >= 0) void wantFarArt();
+    ctx.save();
+    ctx.translate(this.shake.x, this.shake.y);
+    this.backdrop(ctx, land);
+
+    if (s.stage === 'place') {
+      // the grid's nine places on the ground, and whoever stands on them already
+      for (let i = 0; i < 9; i++) {
+        const x = this.ux(HERO_X[i % 3]!, Math.floor(i / 3), 0);
+        const y = this.rows[Math.floor(i / 3)]!;
+        ctx.fillStyle = pal.white; ctx.globalAlpha = 0.32;
+        ctx.beginPath(); ctx.ellipse(x, y, S * 0.42, S * 0.13, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      let slot = 0;
+      for (let lane = 0; lane < 3; lane++) for (let col = 0; col < 3; col++) {
+        const id = s.grid[lane * 3 + col];
+        if (!id) continue;
+        if (!isFriend(id)) void wantHeroArt();
+        this.hero(ctx, id, slot++, this.ux(HERO_X[col]!, lane, 0), this.rows[lane]!, now, null, alpha, 0);
+      }
+    }
+
+    // everyone on the field, the back rows first
+    const order = this.order;
+    order.length = 0;
+    for (const u of s.units) {
+      if (!u.alive && u.side === 1 && u.goneT <= 0) continue;
+      let i = order.length;
+      order.push(u);
+      // (row by row from the back; in a row the Grumps first, so a hero who has come up to one is not hidden by it)
+      while (i > 0 && (order[i - 1]!.y > u.y || (order[i - 1]!.y === u.y && order[i - 1]!.side < u.side))) { order[i] = order[i - 1]!; i--; }
+      order[i] = u;
+    }
+    for (const u of order) {
+      const y = lerp(u.py, u.y, alpha);
+      const x = this.ux(lerp(u.px, u.x, alpha), y, u.side, u.boss >= 0);
+      const feet = this.py(y);
+      if (u.side === 0) {
+        if (u.hero && !isFriend(u.hero)) void wantHeroArt();
+        this.hero(ctx, u.hero as HeroId, u.slot, x, feet, now, u, alpha, s.step);
+      } else this.grump(ctx, u, x, feet, now, alpha, s.step);
+    }
+    if (s.stage === 'place') {
+      // whom the team will meet: each rival's family over its head
+      for (const u of order) if (u.side === 1) famSign(ctx, u.fam, this.ux(u.x, u.y, 1, u.boss >= 0), this.py(u.y) - (S / 1.8) * (u.boss >= 0 ? 1.9 : 1) * 1.9 - S * 0.2, Math.max(6, S * 0.16), pal);
+    }
+    // the bars and the little signs over the heads, above everyone (while the match is on: once it is over the picture is only who is there)
+    if (s.stage === 'match' && s.status === 'playing') {
+      for (const u of order) {
+        if (!u.alive) continue;
+        const y = lerp(u.py, u.y, alpha);
+        const x = this.ux(lerp(u.px, u.x, alpha), y, u.side, u.boss >= 0);
+        const feet = this.py(y);
+        const tall = u.side === 1 ? (S / 1.8) * (u.boss >= 0 ? 1.9 : u.grump === 'mini' ? 0.62 : 1) * 1.9 : S * 1.16;
+        const top = feet - tall - S * 0.26;
+        const w = S * (u.boss >= 0 ? 1.7 : 0.86);
+        const share = clamp(u.hp / u.max, 0, 1);
+        if (u.hideT <= 0) this.bar(ctx, x, top, w, share, u.side ? pal.sulkBar : share < 0.35 ? pal.pepLow : pal.pep, u.shield / u.max, u.fam, u.side ? -1 : u.spark / 100);
+        this.clouds(ctx, u, x, top, now);
+      }
+    }
+
+    // what is in the air
+    for (const f of this.flyers) {
+      if (!f.on) continue;
+      const k = (now - f.born) / f.ms;
+      if (k >= 1) { f.on = false; sparks.burst(f.x1, f.y1, f.color, 4, S * 2, S * 0.06, { life: 260 }); continue; }
+      const x = lerp(f.x0, f.x1, k);
+      const y = lerp(f.y0, f.y1, k) - Math.sin(k * Math.PI) * S * 0.7;
+      ctx.fillStyle = f.color;
+      ctx.beginPath();
+      if (f.kind === 1) heart(ctx, x, y, S * 0.12); else if (f.kind === 2) starPath(ctx, x, y, S * 0.14, k * 6); else ctx.arc(x, y, S * 0.1, 0, TAU);
+      ctx.fill();
+    }
+    for (const g of this.rings) {
+      if (!g.on) continue;
+      const k = (now - g.born) / g.ms;
+      if (k >= 1) { g.on = false; continue; }
+      ctx.strokeStyle = g.color;
+      ctx.lineWidth = Math.max(2, S * 0.08 * (1 - k));
+      ctx.globalAlpha = 1 - k;
+      ctx.beginPath(); ctx.arc(g.x, g.y, g.r * (this.reducedMotion ? 0.8 : 0.3 + 0.7 * k), 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    sparks.draw(ctx, dt);
+    this.pops.draw(ctx, now, Math.max(13, S * 0.36), this.font, pal.board, this.reducedMotion, this.roomL + 16, this.surface.w - 16);
+    ctx.restore();
+    this.banner(ctx, now);
+  }
+
+  /** A special's banner: the hero's portrait and the special's name, for a second, at the top of the field. */
+  private banner(ctx: Ctx, now: number): void {
+    const k = (now - this.bannerAt) / BANNER_MS;
+    if (k < 0 || k >= 1) return;
+    const { pal, size: S, surface: sf } = this;
+    const name = this.names[this.bannerHero] ?? '';
+    const h = clamp(S * 0.9, 40, 64);
+    ctx.font = `900 ${Math.round(h * 0.4)}px ${this.font}`;
+    const w = Math.min(sf.w - this.roomL - 16, h * 1.5 + ctx.measureText(name).width + h * 0.5);
+    const slide = this.reducedMotion ? 0 : (k < 0.12 ? 1 - k / 0.12 : k > 0.88 ? (k - 0.88) / 0.12 : 0);
+    const x = this.roomL + (sf.w - this.roomL - w) / 2 - slide * sf.w * 0.3;
+    const y = Math.max(6, Math.min(this.horizon - h * 1.4, sf.h * 0.12));
+    ctx.globalAlpha = 1 - slide;
+    const tone = pal.fam[this.bannerFam]!;
+    ctx.fillStyle = tone.edge; ctx.beginPath(); ctx.roundRect(x, y + 4, w, h, h / 2); ctx.fill();
+    ctx.fillStyle = tone.face; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+    ctx.fillStyle = pal.white; ctx.beginPath(); ctx.arc(x + h / 2, y + h / 2, h * 0.42, 0, TAU); ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x + h / 2, y + h / 2, h * 0.42, 0, TAU); ctx.clip();
+    const f = this.faces[8]!;
+    f.blink = 0; f.mood = 1; f.lookX = 0; f.lookY = 0; f.stretch = 1;
+    drawHero(ctx, this.bannerHero, x + h / 2, y + h * 1.02, h * 0.9, f, now, pal);
+    ctx.restore();
+    ctx.fillStyle = pal.white;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(name, x + h * 1.15, y + h / 2 + 1, w - h * 1.4);
+    ctx.globalAlpha = 1;
+  }
+}

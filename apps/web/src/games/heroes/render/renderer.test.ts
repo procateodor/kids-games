@@ -1,0 +1,184 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { newFace } from '../../kit/cast';
+import type { Bleed } from '../../kit/run';
+import { botMove } from '../engine/bot';
+import { configForEndless, configFromLevel } from '../engine/config';
+import { GRUMP_IDS, HERO_IDS } from '../engine/data';
+import { HERO_X, RIVAL_X, createGame, tick } from '../engine/game';
+import { LEVELS } from '../engine/levels';
+import { EMPTY_SAVE, applyRewards, teamOf, type Save } from '../engine/save';
+import { spend } from '../engine/sim';
+import { drawBoss, drawGrump, drawHero, famSign, hasHeroArt, wantFarArt, wantHeroArt } from './art';
+import { drawBackdrop } from './backdrop';
+import { drawGear } from './gearArt';
+import { readPalette } from './palette';
+import { HeroesRenderer } from './renderer';
+
+/** A 2D context that does nothing but note its calls (jsdom has no 2D canvas). */
+function fakeContext() {
+  const calls: Array<[string, number[]]> = [];
+  const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+    get: (t, k) => (k in t ? t[k] : k === 'measureText' ? () => ({ width: 80 }) : (...a: number[]) => { calls.push([String(k), a]); }),
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };
+}
+function fakeCanvas() {
+  const f = fakeContext();
+  const canvas = { width: 0, height: 0, getContext: () => f.ctx } as unknown as HTMLCanvasElement;
+  return { canvas, calls: f.calls };
+}
+const BLEED: Bleed = { top: 92, right: 0, bottom: 0, left: 0 };
+const make = () => { const f = fakeCanvas(); return { r: new HeroesRenderer(f.canvas, readPalette(document.body)), ...f }; };
+
+beforeAll(async () => {
+  // (the second canvas a browser gives for the backdrop: none here, so the land is painted straight on)
+  HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+  await wantHeroArt();
+  await wantFarArt();
+});
+
+describe('the field’s shape', () => {
+  // the board's box under the bar, and the room the portraits take at its bottom
+  const SCREENS = [
+    ['a phone held upright', 390, 724, 132], ['a small phone upright', 320, 470, 124], ['a phone on its side', 844, 334, 78], ['a small phone on its side', 568, 264, 78],
+    ['a tablet', 820, 1060, 140], ['a desktop', 1280, 730, 80],
+  ] as const;
+
+  it('a hero or a Grump is at least 40 px tall on every screen, and all three rows stand above the portraits', () => {
+    for (const [name, w, h, room] of SCREENS) {
+      const { r } = make();
+      r.resize(w, h, 2, BLEED);
+      r.setRooms(0, room);
+      expect(r.size, name).toBeGreaterThanOrEqual(40);
+      expect(r.rows[2], name).toBeLessThanOrEqual(h - room);
+      // the top row's heads and bars are in the box (the ears may reach under the bar's fade)
+      expect(r.rows[0] - r.size * 1.3, name).toBeGreaterThanOrEqual(-8);
+      expect(r.rows[1] - r.rows[0], name).toBeGreaterThanOrEqual(r.size * 0.5);
+      expect(r.horizon, name).toBeLessThan(r.rows[0]);
+    }
+  });
+
+  it('both teams stand inside the box at their places, the heroes left of the Grumps', () => {
+    for (const [name, w, h, room] of SCREENS) {
+      const { r } = make();
+      r.resize(w, h, 2, BLEED);
+      r.setRooms(0, room);
+      for (let lane = 0; lane < 3; lane++) {
+        expect(r.px(HERO_X[0], lane) - r.size * 0.5, name).toBeGreaterThanOrEqual(0);
+        expect(r.px(RIVAL_X[2], lane) + r.size * 0.6, name).toBeLessThanOrEqual(w + 1);
+        expect(r.px(HERO_X[2], lane), name).toBeLessThan(r.px(RIVAL_X[0], lane));
+      }
+    }
+  });
+
+  it('keeps the field beside the grid’s card on a wide screen, and above it on an upright one', () => {
+    const wide = make();
+    wide.r.resize(844, 334, 2, BLEED);
+    wide.r.setRooms(480, 0);
+    expect(wide.r.px(HERO_X[0], 2) - wide.r.size * 0.5).toBeGreaterThanOrEqual(480 - 1);
+    expect(wide.r.size).toBeGreaterThanOrEqual(40);
+    const tall = make();
+    tall.r.resize(390, 724, 2, BLEED);
+    tall.r.setRooms(0, 440);
+    expect(tall.r.rows[2]).toBeLessThanOrEqual(724 - 440);
+    expect(tall.r.size).toBeGreaterThanOrEqual(40);
+    // and the room is given back
+    tall.r.setRooms(0, 0);
+    expect(tall.r.rows[2]).toBeGreaterThan(724 - 440);
+  });
+});
+
+describe('the picture of a match', () => {
+  const grown = (): Save => { let s: Save = EMPTY_SAVE; for (let i = 0; i < 96; i++) s = spend(applyRewards(s, { stage: i + 1, won: true, stars: 3 }).save); return s; };
+
+  it('draws the placing, a whole stage with its specials, and its end, calmly too', () => {
+    for (const calm of [false, true]) {
+      const { r, calls } = make();
+      r.reducedMotion = calm;
+      r.resize(844, 334, 2, BLEED);
+      r.setRooms(0, 78);
+      r.setNames({ tup: 'Salt-tumbă' });
+      const s = createGame(configFromLevel(LEVELS[7]!));
+      r.reset();
+      r.draw(s, 0, 0);
+      const placing = calls.length;
+      expect(placing).toBeGreaterThan(50);
+      let now = 0;
+      const seen = new Set<string>();
+      for (let i = 0; i < 12000 && s.status === 'playing'; i++) {
+        botMove(s);
+        const events = tick(s);
+        for (const e of events) seen.add(e.type);
+        r.onEvents(events, now);
+        now += 1000 / 60;
+        if (i % 7 === 0) r.draw(s, 0.5, now);
+      }
+      expect(s.status).not.toBe('playing');
+      expect(seen.has('special')).toBe(true);
+      // nothing is left in the air once the stage is over: no number rises, no banner shows
+      calls.length = 0;
+      r.draw(s, 1, now + 16);
+      expect(calls.some(([k, a]) => k === 'fillText' && String(a[0]) !== 'z')).toBe(false);
+    }
+  });
+
+  it('draws a late boss with a grown team, and the tower', () => {
+    const { r, calls } = make();
+    r.resize(390, 724, 3, BLEED);
+    r.setRooms(0, 132);
+    const save = grown();
+    for (const s of [createGame(configFromLevel(LEVELS[95]!, teamOf(save))), createGame(configForEndless('classic', 5, teamOf(save)))]) {
+      r.reset();
+      let now = 0;
+      for (let i = 0; i < 2400 && s.status === 'playing'; i++) {
+        botMove(s);
+        r.onEvents(tick(s), now);
+        now += 1000 / 60;
+        if (i % 5 === 0) r.draw(s, 0.3, now);
+      }
+      expect(calls.length).toBeGreaterThan(1000);
+    }
+  });
+});
+
+describe('the art', () => {
+  it('has a picture for every hero, Grump, boss, land and piece of gear', () => {
+    const pal = readPalette(document.body);
+    const f = newFace();
+    for (const id of HERO_IDS) {
+      const { ctx, calls } = fakeContext();
+      expect(hasHeroArt(id)).toBe(true);
+      drawHero(ctx, id, 0, 0, 60, f, 100, pal);
+      expect(calls.length, id).toBeGreaterThan(8);
+    }
+    const plain = (() => { const { ctx, calls } = fakeContext(); drawGrump(ctx, 'mini', 20, 0, pal, 0); return calls.length; })();
+    for (const kind of GRUMP_IDS) {
+      for (const mood of [0, 1, 2] as const) {
+        const { ctx, calls } = fakeContext();
+        drawGrump(ctx, kind, 20, mood, pal, 250);
+        expect(calls.length, kind).toBeGreaterThan(10);
+        // each kind has something of its own on top of the plain cloud
+        if (mood === 0) expect(calls.length, kind).toBeGreaterThan(plain);
+      }
+    }
+    for (let i = 0; i < 12; i++) {
+      const boss = fakeContext();
+      drawBoss(boss.ctx, i, 40, 0, pal, 0);
+      expect(boss.calls.length).toBeGreaterThan(plain);
+      const land = fakeContext();
+      drawBackdrop(land.ctx, i, { l: 0, t: 0, r: 400, b: 300 }, 160, 48, pal);
+      expect(land.calls.length).toBeGreaterThan(12);
+    }
+    const seen = new Set<string>();
+    for (let slot = 0; slot < 5; slot++) for (let tier = 0; tier <= 5; tier++) {
+      const { ctx, calls } = fakeContext();
+      drawGear(ctx, slot, tier, 48, pal);
+      expect(calls.length).toBeGreaterThan(6);
+      seen.add(calls.map(([k, a]) => `${k}${a.map((n) => (typeof n === 'number' ? n.toFixed(1) : '')).join(',')}`).join(';'));
+    }
+    // (thirty different pictures: each slot at each tier, and its outline)
+    expect(seen.size).toBe(30);
+    for (const fam of [0, 1, 2, 3] as const) { const { ctx, calls } = fakeContext(); famSign(ctx, fam, 0, 0, 8, pal); expect(calls.length).toBeGreaterThan(4); }
+  });
+});

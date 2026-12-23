@@ -605,6 +605,65 @@ const SCENES: Record<string, ReactNode> = {
       </g>
     </>
   ),
+  // Heroes of the Meadow (D-197): on the left three round heroes on their grid, a gold spark over the first; on the right
+  // two sulky Grumps and one already cheered up
+  eroii: (
+    <>
+      <Dots className="fill-green-300/40 dark:fill-night-600" />
+      <rect x="0" y="136" width="300" height="40" className="fill-green-300/50 dark:fill-night-700" />
+      {[[40, 118, 'fill-orange-500', 'fill-orange-700'], [86, 96, 'fill-blue-500', 'fill-blue-700'], [86, 142, 'fill-purple-500', 'fill-purple-700']].map(([x, y, face, edge]) => (
+        <g key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
+          <ellipse cx="0" cy="22" rx="18" ry="5" className="fill-night-900/15" />
+          <rect x="-16" y="-18" width="32" height="40" rx="16" className={edge as string} />
+          <rect x="-16" y="-18" width="32" height="36" rx="16" className={face as string} />
+          <circle cx="-6" cy="-4" r="2.8" className="fill-night-900" />
+          <circle cx="6" cy="-4" r="2.8" className="fill-night-900" />
+          <path d="M-5 4q5 5 10 0" fill="none" strokeWidth="2.4" strokeLinecap="round" className="stroke-night-900" />
+        </g>
+      ))}
+      <path d="m40 62 4.4 9.4 10.2 1.3-7.5 7 1.9 10.2L40 85l-9 4.9 1.9-10.2-7.5-7 10.2-1.3Z" className="fill-gold-500" />
+      {[[218, 104, 1], [262, 138, 0.8]].map(([x, y, k]) => (
+        <g key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(${k})`}>
+          <path d="M-26 20a14 14 0 0 1 4-27 20 20 0 0 1 38-4 15 15 0 0 1 8 31Z" className="fill-night-600 dark:fill-night-950" transform="translate(0 5)" />
+          <path d="M-26 20a14 14 0 0 1 4-27 20 20 0 0 1 38-4 15 15 0 0 1 8 31Z" className="fill-night-200 dark:fill-night-400" />
+          <circle cx="-8" cy="2" r="3.4" className="fill-night-900" />
+          <circle cx="8" cy="2" r="3.4" className="fill-night-900" />
+          <path d="M-14-5-4-1M14-5 4-1M-6 13q6-5 12 0" fill="none" strokeWidth="2.6" strokeLinecap="round" className="stroke-night-900" />
+        </g>
+      ))}
+      <g transform="translate(256 52) scale(0.66)">
+        <path d="M-26 20a14 14 0 0 1 4-27 20 20 0 0 1 38-4 15 15 0 0 1 8 31Z" className="fill-gold-500/70 dark:fill-night-600" transform="translate(0 5)" />
+        <path d="M-26 20a14 14 0 0 1 4-27 20 20 0 0 1 38-4 15 15 0 0 1 8 31Z" className="fill-white dark:fill-night-100" />
+        <path d="M-12 2q4-5 8 0M4 2q4-5 8 0" fill="none" strokeWidth="2.6" strokeLinecap="round" className="stroke-night-900" />
+        <path d="M-6 8a6 6 0 0 0 12 0Z" className="fill-night-900" />
+      </g>
+    </>
+  ),
+  // How Many? (D-202): on the left a blue number card with three dots, as on a die; on the right three apples to count
+  'catesunt': (
+    <>
+      <Dots className="fill-green-300/40 dark:fill-night-600" />
+      <rect x="20" y="40" width="72" height="92" rx="18" className="fill-blue-700" />
+      <rect x="20" y="33" width="72" height="92" rx="18" className="fill-blue-500" />
+      <g className="fill-white">
+        <circle cx="39" cy="55" r="8.5" />
+        <circle cx="56" cy="79" r="8.5" />
+        <circle cx="73" cy="103" r="8.5" />
+      </g>
+      <circle cx="250" cy="66" r="19" className="fill-red-700" />
+      <circle cx="250" cy="62" r="19" className="fill-red-500" />
+      <rect x="248" y="35" width="4" height="11" rx="2" className="fill-bronze-600" />
+      <ellipse cx="259" cy="40" rx="8" ry="4.5" className="fill-green-500" transform="rotate(-24 259 40)" />
+      <circle cx="226" cy="122" r="19" className="fill-red-700" />
+      <circle cx="226" cy="118" r="19" className="fill-red-500" />
+      <rect x="224" y="91" width="4" height="11" rx="2" className="fill-bronze-600" />
+      <ellipse cx="235" cy="96" rx="8" ry="4.5" className="fill-green-500" transform="rotate(-24 235 96)" />
+      <circle cx="272" cy="122" r="19" className="fill-red-700" />
+      <circle cx="272" cy="118" r="19" className="fill-red-500" />
+      <rect x="270" y="91" width="4" height="11" rx="2" className="fill-bronze-600" />
+      <ellipse cx="281" cy="96" rx="8" ry="4.5" className="fill-green-500" transform="rotate(-24 281 96)" />
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

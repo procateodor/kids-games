@@ -1,0 +1,427 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useGamificationStore } from '@/platform/gamification';
+import { readGameSave } from '../../kit/save';
+import { Camp } from '../camp/Camp';
+import { CampCard } from '../camp/CampCard';
+import { HEROES_LEVEL_COUNT } from '../count';
+import { HERO_IDS } from '../engine/data';
+import { EMPTY_SAVE, readSave, type Save } from '../engine/save';
+import { HEROES_LAYOUT, HEROES_LEVELS, heroesModule } from '../index';
+import { HeroesGame } from './HeroesGame';
+
+// jsdom has no 2D canvas: the land stays blank and the rest of the game still works
+beforeAll(() => {
+  HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+});
+beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });
+afterEach(() => { vi.useRealTimers(); });
+
+const keep = (save: Partial<Save>) => act(() => { useGamificationStore.getState().saveGame('eroii', { ...EMPTY_SAVE, ...save }); });
+const kept = () => readGameSave('eroii', readSave);
+const board = () => screen.getByRole('img', { name: /^(Așezarea echipei|Meci|Placing the team|Match)/ }).getAttribute('aria-label') ?? '';
+/** The 3-2-1: each number is a timer of its own, set once the last has shown. */
+const countDown = () => { for (let i = 0; i < 9; i++) act(() => { vi.advanceTimersByTime(400); }); };
+const wait = (ms: number) => { for (let t = 0; t < ms; t += 250) act(() => { vi.advanceTimersByTime(250); }); };
+const cell = (i: number) => document.querySelector<HTMLButtonElement>(`[data-cell="${i}"]`)!;
+const chip = (id: string) => document.querySelector<HTMLButtonElement>(`[data-chip="${id}"]`)!;
+const portraits = () => Array.from(document.querySelectorAll<HTMLButtonElement>('[data-portrait]'));
+const begin = (ui: React.ReactElement) => { const r = render(ui); fireEvent.click(screen.getByRole('button', { name: 'Start' })); countDown(); return r; };
+
+describe('HeroesGame', () => {
+  test('shows the stage, its goal, star rules, rivals, team and power before the start; counts down to the grid; pauses and resumes', () => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    const onExit = vi.fn();
+    render(<HeroesGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
+    expect(screen.getByRole('dialog', { name: 'Primii Mofturoși' })).toBeInTheDocument();
+    expect(screen.getByText('Înveselește cei 2 Mofturoși.')).toBeInTheDocument();
+    expect(screen.getByText('Prima victorie: o insignă pentru Țup. Trei stele: încă una.')).toBeInTheDocument();
+    expect(screen.getByText('Nimeni nu se odihnește la sfârșit')).toBeInTheDocument();
+    expect(screen.getByText(/^Termină în cel mult \d+ de secunde$/)).toBeInTheDocument();
+    expect(screen.getByText(/Mofturel ×2/)).toBeInTheDocument();
+    expect(document.querySelector('[data-power]')).toHaveTextContent(/^Puterea echipei: \d+ · recomandat \d+/);
+    // the families' wheel is shown wherever a team is chosen, and said in words
+    expect(screen.getByRole('img', { name: /^Roata familiilor: Poiana înveselește mai bine Iazul; Iazul înveselește mai bine Pădurea; Pădurea înveselește mai bine Cerul; Cerul înveselește mai bine Poiana\.$/ })).toBeInTheDocument();
+    expect(board()).toBe('Așezarea echipei. Echipa ta, în stânga: Țup în față, sus; Ilinca în spate, la mijloc; Martinel în față, la mijloc. Mofturoșii, în dreapta: Mofturel la mijloc; Mofturel sus.');
+    const start = screen.getByRole('button', { name: 'Start' });
+    expect(start).toHaveFocus();
+    // (no keys of the game's own over the start panel)
+    expect(document.querySelector('[data-place]')).toBeNull();
+    fireEvent.click(start);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    countDown();
+    // the clock is shown from the start, and does not run while the team is placed
+    expect(screen.getByRole('timer')).toHaveTextContent('150');
+    expect(screen.getByRole('heading', { name: /^Așază echipa · 3 din 5$/ })).toBeInTheDocument();
+    wait(1500);
+    expect(screen.getByRole('timer')).toHaveTextContent('150');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('dialog', { name: 'Pauză' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuă' })).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    countDown();
+    fireEvent.click(screen.getByRole('button', { name: 'Hai!' }));
+    expect(document.querySelector('[data-place]')).toBeNull();
+    expect(portraits()).toHaveLength(3);
+    wait(2000);
+    expect(Number(screen.getByRole('timer').textContent)).toBeLessThan(150);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(board()).toMatch(/^Meci, în pauză\. Timp: \d+ de secunde\. Echipa ta, în stânga: Țup în față, sus, voie bună \d+%, scânteie \d+%; Martinel în față, la mijloc, /);
+    fireEvent.click(screen.getByRole('button', { name: 'Ieși' }));
+    expect(onExit).toHaveBeenCalled();
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  test('a land’s last stage names its big Grump and who joins after it; the tower shows the difficulty and the record', () => {
+    const first = render(<HeroesGame mode="adventure" levelId="u3-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText(/^Cheer up .+\.$/)).toBeInTheDocument();
+    expect(screen.getByText('After a win, Bristle joins the team.')).toBeInTheDocument();
+    expect(screen.getByText('Nobody is resting at the end')).toBeInTheDocument();
+    first.unmount();
+    render(<HeroesGame mode="endless" difficulty="calm" bestScore={420} locale="en" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByRole('dialog', { name: 'Endless · Calm' })).toBeInTheDocument();
+    expect(screen.getAllByText('Best: 420').length).toBeGreaterThan(0);
+    expect(screen.getByText('The Cloud Tower, at an easy pace: gentle floors and a good rest on every fifth.')).toBeInTheDocument();
+    expect(screen.getByText('You climb with your own team, floor after floor. Pep carries over from one floor to the next.')).toBeInTheDocument();
+    expect(board()).toMatch(/^Placing the team\. Your team, on the left: .+ The Grumps, on the right: /);
+  });
+
+  test('a hero is tapped and then a cell; tapped on the grid it is picked up, and tapped again it leaves; B is the best team', () => {
+    vi.useFakeTimers();
+    begin(<HeroesGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(cell(2)).toHaveAttribute('aria-label', 'În față, sus: Țup');
+    expect(cell(0)).toHaveAttribute('aria-label', 'În spate, sus: liber');
+    expect(chip('tup')).toHaveAccessibleName('Țup Veselitor, familia Poiana, pe grilă');
+    // Țup from the bench to the bottom row's middle
+    fireEvent.click(chip('tup'));
+    expect(chip('tup')).toHaveAttribute('aria-pressed', 'true');
+    expect(document.querySelector('[data-place-hint]')).toHaveTextContent('Țup: alege un loc.');
+    fireEvent.click(cell(7));
+    expect(cell(7)).toHaveAttribute('data-hero', 'tup');
+    expect(cell(2)).not.toHaveAttribute('data-hero');
+    expect(board()).toContain('Țup la mijloc, jos');
+    // onto Martinel's cell: the two change places
+    fireEvent.click(cell(7));
+    expect(cell(7)).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(cell(5));
+    expect(cell(5)).toHaveAttribute('data-hero', 'tup');
+    expect(cell(7)).toHaveAttribute('data-hero', 'martinel');
+    // picked up and tapped again: off the grid
+    fireEvent.click(cell(5));
+    fireEvent.click(cell(5));
+    expect(cell(5)).not.toHaveAttribute('data-hero');
+    expect(screen.getByRole('heading', { name: /2 din 5$/ })).toBeInTheDocument();
+    expect(chip('tup')).toHaveAccessibleName('Țup Veselitor, familia Poiana');
+    // with nobody on the grid the match does not begin
+    fireEvent.click(cell(7)); fireEvent.click(cell(7));
+    fireEvent.click(cell(3)); fireEvent.click(cell(3));
+    fireEvent.click(screen.getByRole('button', { name: 'Hai!' }));
+    expect(document.querySelector('[data-place]')).not.toBeNull();
+    fireEvent.keyDown(window, { key: 'b' });
+    expect(screen.getByRole('heading', { name: /3 din 5$/ })).toBeInTheDocument();
+    expect(cell(5)).toHaveAttribute('data-hero', 'martinel');
+    fireEvent.click(screen.getByRole('button', { name: 'Cea mai bună echipă' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hai!' }));
+    wait(250);
+    // whoever stood where is kept for the next stage
+    expect(kept().lineup.filter(Boolean)).toHaveLength(3);
+    expect(portraits().map((p) => p.getAttribute('aria-label'))).toEqual([
+      expect.stringMatching(/^Țup, Salt-tumbă: scânteie \d+%$/), expect.stringMatching(/^Martinel, Îmbrățișare de urs: scânteie \d+%$/), expect.stringMatching(/^Ilinca, Frunza cu rouă: scânteie \d+%$/),
+    ]);
+  });
+
+  test('a full spark makes its portrait ready; a press or its number releases the special; auto and the pace are switches that are kept', () => {
+    vi.useFakeTimers();
+    begin(<HeroesGame mode="adventure" levelId="u1-3" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Go!' }));
+    const ready = () => portraits().find((p) => p.dataset.ready !== undefined);
+    // a portrait that is not ready says how far its spark is, and does nothing
+    fireEvent.click(portraits()[0]!);
+    for (let i = 0; i < 160 && !ready(); i++) wait(250);
+    const first = ready()!;
+    expect(first).toBeDefined();
+    expect(first).toHaveAttribute('aria-label', expect.stringMatching(/: the spark is ready$/));
+    // (the board is described again at a pause)
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(board()).toMatch(/Sparks ready: /);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    countDown();
+    fireEvent.click(first);
+    expect(first).not.toHaveAttribute('data-ready');
+    expect(first).toHaveAttribute('aria-label', expect.stringMatching(/: spark 0%$/));
+    // the number keys do the same
+    for (let i = 0; i < 160 && !ready(); i++) wait(250);
+    const slot = portraits().indexOf(ready()!);
+    fireEvent.keyDown(window, { key: String(slot + 1) });
+    expect(portraits()[slot]).not.toHaveAttribute('data-ready');
+    // the switches
+    const auto = screen.getByRole('button', { name: 'Auto off: you release the specials' });
+    expect(auto).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(auto);
+    expect(screen.getByRole('button', { name: 'Auto on: the specials go by themselves' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(window, { key: 's' });
+    expect(screen.getByRole('button', { name: 'Speed ×2' })).toHaveAttribute('aria-pressed', 'true');
+    expect(kept()).toMatchObject({ auto: true, fast: true });
+    fireEvent.keyDown(window, { key: 'a' });
+    expect(kept().auto).toBe(false);
+  }, 60_000);
+
+  test('a gamepad plays too: the cross moves a cursor over the grid and the keys, A presses, B is the best team; in the match A releases a special', () => {
+    vi.useFakeTimers();
+    const pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
+    const tap = (i: number) => {
+      pad.buttons[i] = { pressed: true, value: 1 };
+      act(() => { vi.advanceTimersByTime(100); });
+      pad.buttons[i] = { pressed: false, value: 0 };
+      act(() => { vi.advanceTimersByTime(100); });
+    };
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] });
+    begin(<HeroesGame mode="adventure" levelId="u1-3" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    // the cursor starts on „Hai!”; the cross moves it (here, with no layout, to the key before and back)
+    tap(15);
+    const go = screen.getByRole('button', { name: 'Hai!' });
+    expect(go).toHaveFocus();
+    tap(14);
+    expect(screen.getByRole('button', { name: 'Cea mai bună echipă' })).toHaveFocus();
+    // up the bench to a hero, A picks it up; on to a cell, A puts it down
+    tap(14); tap(14); tap(14);
+    expect(chip('tup')).toHaveFocus();
+    tap(0);
+    expect(chip('tup')).toHaveAttribute('aria-pressed', 'true');
+    tap(14);
+    expect(cell(8)).toHaveFocus();
+    tap(0);
+    expect(cell(8)).toHaveAttribute('data-hero', 'tup');
+    // B: the best team again
+    tap(1);
+    expect(cell(8)).not.toHaveAttribute('data-hero');
+    // back to „Hai!” and A: the match begins
+    go.focus();
+    tap(0);
+    expect(document.querySelector('[data-place]')).toBeNull();
+    // A with nothing in focus goes to the first portrait; once its spark is full, A releases it
+    tap(0);
+    expect(portraits()[0]).toHaveFocus();
+    for (let i = 0; i < 240 && portraits()[0]!.dataset.ready === undefined; i++) wait(250);
+    expect(portraits()[0]).toHaveAttribute('data-ready');
+    tap(0);
+    expect(portraits()[0]).not.toHaveAttribute('data-ready');
+    // B switches auto
+    tap(1);
+    expect(kept().auto).toBe(true);
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: undefined });
+  }, 60_000);
+
+  test('with the bot playing the first stage is won, and what it gives goes home to the camp', async () => {
+    // (the simulated player is a file apart, fetched when it is asked for: here it is at hand before the clock is taken over)
+    await import('../engine/bot');
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    const { container } = render(<HeroesGame mode="adventure" levelId="u1-1" locale="ro" autopilot onExit={() => {}} onFinish={onFinish} onNext={() => {}} />);
+    for (let i = 0; i < 5; i++) await act(async () => { await Promise.resolve(); });
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    for (let i = 0; i < 600 && !onFinish.mock.calls.length; i++) act(() => { vi.advanceTimersByTime(250); });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ mode: 'adventure', levelId: 'u1-1', won: true, stars: 3 });
+    const save = kept();
+    expect(save.stars).toBe('3');
+    expect(save.coins).toBe(52);
+    expect(save.sparks).toBe(3);
+    // a badge at the first win and one more for three stars
+    expect(save.badges.tup).toBe(2);
+    act(() => { vi.advanceTimersByTime(2500); });
+    expect(screen.getByText('Nivel terminat!')).toBeInTheDocument();
+    expect(screen.getByText('Bănuți')).toBeInTheDocument();
+    expect(screen.getByText('+52')).toBeInTheDocument();
+    expect(screen.getAllByText(/2 insigne pentru Țup/).length).toBeGreaterThan(0);
+    // once the stage is over no key of the game's own is left over the picture
+    expect(container.querySelector('[data-portraits]')).toBeNull();
+    expect(container.querySelector('[data-place]')).toBeNull();
+  }, 60_000);
+
+  test('a team far too weak sits down to rest: the result says so kindly and points to the camp', async () => {
+    await import('../engine/bot');
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    render(<HeroesGame mode="adventure" levelId="u9-8" locale="en" autopilot onExit={() => {}} onFinish={onFinish} />);
+    for (let i = 0; i < 5; i++) await act(async () => { await Promise.resolve(); });
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    for (let i = 0; i < 800 && !onFinish.mock.calls.length; i++) act(() => { vi.advanceTimersByTime(250); });
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false, cause: 'rest' });
+    act(() => { vi.advanceTimersByTime(2500); });
+    expect(screen.getByText('The team is resting')).toBeInTheDocument();
+    expect(screen.getByText(/^All the heroes sat down to rest\. Visit the camp or change their places, and try again\. \+1 coin\.$/)).toBeInTheDocument();
+    // a try still gives a few coins
+    expect(kept().coins).toBeGreaterThan(0);
+    expect(kept().stars).toBe('');
+  }, 60_000);
+
+  test('the camp opens from the start panel, and a level bought there counts for the run that waits', async () => {
+    keep({ coins: 100 });
+    render(<HeroesGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByText('100 de bănuți')).toBeInTheDocument();
+    const before = Number(/\d+/.exec(document.querySelector('[data-power]')!.textContent ?? '')![0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Tabăra' }));
+    const camp = await screen.findByRole('dialog', { name: 'Tabăra' });
+    fireEvent.click(await within(camp).findByRole('radio', { name: 'Magazin' }));
+    fireEvent.click(within(camp).getByRole('button', { name: 'Urcă la nivelul 2, 45 de bănuți' }));
+    expect(kept()).toMatchObject({ coins: 55, level: 2 });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await screen.findByRole('button', { name: 'Start' });
+    const after = Number(/\d+/.exec(document.querySelector('[data-power]')!.textContent ?? '')![0]);
+    expect(after).toBeGreaterThan(before);
+  });
+});
+
+describe('the keys over the picture as the phone turns', () => {
+  const real = window.matchMedia;
+  afterEach(() => { window.matchMedia = real; });
+  const turn = (upright: boolean) => {
+    window.matchMedia = ((query: string) => ({ matches: /portrait/.test(query) ? upright : /min-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+  };
+
+  test('upright the grid’s card and the portraits stand under the field; on its side the card stands at the left and the portraits in one row', () => {
+    vi.useFakeTimers();
+    turn(true);
+    const first = begin(<HeroesGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(document.querySelector('[data-place]')).toHaveAttribute('data-place', 'bottom');
+    // (a small upright phone: the grid and the heroes side by side, so the card is low)
+    expect(document.querySelector('[data-place]')).toHaveAttribute('data-tight');
+    fireEvent.click(screen.getByRole('button', { name: 'Hai!' }));
+    expect(document.querySelector('[data-portraits]')).toHaveAttribute('data-portraits', 'stack');
+    first.unmount();
+    turn(false);
+    begin(<HeroesGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(document.querySelector('[data-place]')).toHaveAttribute('data-place', 'side');
+    fireEvent.click(screen.getByRole('button', { name: 'Hai!' }));
+    expect(document.querySelector('[data-portraits]')).toHaveAttribute('data-portraits', 'row');
+  });
+});
+
+describe('the camp', () => {
+  test('its card says who is in the team and opens the screens in place', async () => {
+    keep({ coins: 7 });
+    render(<CampCard locale="en" />);
+    expect(screen.getByRole('heading', { name: 'The camp' })).toBeInTheDocument();
+    expect(screen.getAllByText('7 coins').length).toBeGreaterThan(0);
+    expect(screen.getByText(/^Team level: 1\. Heroes: 3 of 20\. Stars: 0\./)).toBeInTheDocument();
+    const open = screen.getByRole('button', { name: 'Open the camp' });
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(open);
+    expect(await screen.findByRole('radio', { name: 'Team' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Close the camp' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('the roster shows all twenty heroes from the first day, each with what brings it; a page tells a hero’s move, special and trait', () => {
+    render(<Camp locale="ro" />);
+    const roster = document.querySelector('[data-roster]')!;
+    expect(roster.querySelectorAll('button[data-hero]')).toHaveLength(HERO_IDS.length);
+    expect(roster.querySelectorAll('button[data-mine]')).toHaveLength(3);
+    // nobody comes by chance: after a named land's big Grump, or by an open choice
+    expect(within(roster as HTMLElement).getAllByText(/^Vine după căpetenia din ținutul \d+: .+\.$/)).toHaveLength(10);
+    expect(within(roster as HTMLElement).getAllByText('Îl poți alege în tabără: o alegere la fiecare 12 stele.')).toHaveLength(7);
+    expect(screen.getByText('Următoarea alegere: la 12 stele (ai 0).')).toBeInTheDocument();
+    expect(screen.getByText('Trei dintr-o familie: +12% voie bună')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Zuzu Aruncător Vine după căpetenia din ținutul 1: Poiana\.$/ }));
+    expect(screen.getByRole('heading', { name: /^Zuzu · albina cu fluier de miere$/ })).toBeInTheDocument();
+    expect(screen.getByText('Vine după căpetenia din ținutul 1: Poiana.')).toBeInTheDocument();
+    expect(screen.getByText(/^Aruncă de departe/)).toBeInTheDocument();
+    expect(screen.getByText('Cântec de miere')).toBeInTheDocument();
+    expect(screen.getByText('Se deschide la nivelul 4 al echipei.')).toBeInTheDocument();
+    // (a hero who is not here yet has no stars to raise)
+    expect(document.querySelector('[data-friendship]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Înapoi la eroi' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Țup Veselitor 1 stea în echipă$/ }));
+    expect(screen.getByText(/^Următoarea insignă: ținutul 1, etapa 1 /)).toBeInTheDocument();
+  });
+
+  test('a hero’s stars of friendship are raised with its own badges, at the price shown', () => {
+    keep({ badges: { tup: 4 }, level: 3 });
+    render(<Camp locale="en" />);
+    fireEvent.click(screen.getByRole('button', { name: /^Țup Cheerer 1 star in the team$/ }));
+    expect(screen.getByText('4 badges')).toBeInTheDocument();
+    expect(screen.getByText('Open.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Raise to 2 stars (1 badge)' }));
+    expect(kept()).toMatchObject({ heroes: { tup: 2 }, badges: { tup: 3 } });
+    fireEvent.click(screen.getByRole('button', { name: 'Raise to 3 stars (2 badges)' }));
+    expect(kept()).toMatchObject({ heroes: { tup: 3 }, badges: { tup: 1 } });
+    // one badge does not pay for the fourth star: its price is still shown, and what is missing
+    expect(screen.queryByRole('button', { name: /^Raise to 4 stars/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Raise to 4 stars (3 badges). You need 2 more badges.')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '3 stars' })).toBeInTheDocument();
+  });
+
+  test('every twelve stars the camp offers three named heroes openly, and the child chooses one', () => {
+    keep({ stars: '3333' });
+    render(<Camp locale="en" />);
+    const choice = document.querySelector('[data-choice]') as HTMLElement;
+    expect(within(choice).getByRole('heading', { name: 'Choose a hero' })).toBeInTheDocument();
+    expect(within(choice).getAllByRole('button').map((b) => b.textContent)).toEqual(['Choose Libi', 'Choose Shelly', 'Choose Tok']);
+    fireEvent.click(within(choice).getByRole('button', { name: 'Choose Shelly' }));
+    expect(kept().heroes.testi).toBe(1);
+    expect(document.querySelector('[data-choice]')).toBeNull();
+    expect(screen.getByText('Next choice: at 24 stars (you have 12).')).toBeInTheDocument();
+    expect(screen.getByText('Shelly has joined the team!')).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-roster] button[data-mine]')).toHaveLength(4);
+  });
+
+  test('the gear of each role shows its tier, what it gives, who wears it and the next tier’s price', () => {
+    keep({ coins: 500, gear: [0, 2, 5, 0, 0] });
+    render(<Camp locale="en" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Gear' }));
+    expect(document.querySelectorAll('[data-gear]')).toHaveLength(5);
+    expect(screen.getByText('Cushion: nothing yet')).toBeInTheDocument();
+    expect(screen.getByText('Jingle Bells with stripes')).toBeInTheDocument();
+    expect(screen.getByText('+16% for cheerers')).toBeInTheDocument();
+    expect(screen.getByText('Worn by: Martinel.')).toBeInTheDocument();
+    expect(screen.getAllByText('You have no heroes of this role yet.')).toHaveLength(2);
+    expect(screen.getByText('At the top')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Buy: Cushion with dots, 120 coins' }));
+    expect(kept()).toMatchObject({ coins: 380, gear: [1, 2, 5, 0, 0] });
+    expect(screen.getByText('You got: Cushion with dots.')).toBeInTheDocument();
+    // 380 coins do not buy the bells' third tier: its price is shown, and what is missing
+    expect(screen.queryByRole('button', { name: /^Buy: Jingle Bells/ })).not.toBeInTheDocument();
+    expect(screen.getByText('You need 320 more coins.')).toBeInTheDocument();
+  });
+
+  test('the shop sells the team’s one level and the talents, each at its shown price; talents are paid with the points stars give', () => {
+    keep({ coins: 100, sparks: 16, level: 2 });
+    render(<Camp locale="ro" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Magazin' }));
+    expect(screen.getByText('Deschide darul pentru: Țup, Martinel, Ilinca.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Urcă la nivelul 3, \d+ de bănuți$/ }));
+    expect(kept().level).toBe(3);
+    expect(document.querySelector('[data-points]')).toHaveTextContent('16 puncte de talent');
+    expect(document.querySelectorAll('[data-talent]')).toHaveLength(12);
+    // the first of each path is open; the next opens once it is taken
+    expect(screen.getAllByText(/Ia întâi talentul de dinainte\.$/)).toHaveLength(9);
+    fireEvent.click(screen.getByRole('button', { name: 'Cumpără: Inimi mari, 4 puncte' }));
+    expect(kept()).toMatchObject({ sparks: 12, talents: 1 });
+    expect(screen.getByText('Talent nou: Inimi mari.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cumpără: Mâini calde, 12 puncte' }));
+    expect(kept()).toMatchObject({ sparks: 0, talents: 3 });
+    expect(screen.getAllByText('Luat')).toHaveLength(2);
+    // nothing in the camp is priced in money
+    expect(document.querySelector('[data-camp]')!.textContent).not.toMatch(/\b(lei|leu|ron|eur|euro|usd)\b|[€$£]/i);
+  });
+});
+
+describe('Heroes of the Meadow for the registry', () => {
+  test('lists 96 stages in twelve lands, each with its goal, its badge and who joins, in both languages; the tower and the camp', () => {
+    expect(HEROES_LEVELS).toHaveLength(HEROES_LEVEL_COUNT);
+    expect(HEROES_LAYOUT.map((u) => u.levels.length)).toEqual(Array.from({ length: 12 }, () => 8));
+    expect(HEROES_LEVELS[0]!.goal).toEqual({
+      ro: 'Înveselește cei 2 Mofturoși. Prima victorie: o insignă pentru Țup. Trei stele: încă una.',
+      en: 'Cheer up all 2 Grumps. First win: a badge for Țup. Three stars: one more.',
+    });
+    expect(HEROES_LEVELS.filter((l) => l.boss).map((l) => l.id)).toEqual(Array.from({ length: 12 }, (_, i) => `u${i + 1}-8`));
+    expect(HEROES_LEVELS[7]!.goal.en).toMatch(/After a win, Zuzu joins the team\.$/);
+    expect(heroesModule.units).toHaveLength(12);
+    expect(heroesModule.endless?.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
+    expect(heroesModule.Camp).toBe(CampCard);
+  });
+});
