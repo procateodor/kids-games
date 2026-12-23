@@ -128,7 +128,7 @@ are those games.
 | Bucățele (Bits and Pieces) | `games/pieces` | Puzzle (shapes), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (places to touch at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 40.6 kB | 63 tests; browser checks at six sizes pass; full gate passes | Completed |
 | Câte sunt? (How Many?) | `games/howmany` | Maths (counting), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (keys at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 42.2 kB | 196 tests; builder's and lead's browser checks pass; full gate passes | Completed |
 
-**The full gate** (2026-12-23, after the fifth round, D-208, on a clean checkout of 2a86d8a): lint and types clean; 3,203 unit tests pass; the first
+**The full gate** (2026-12-23, after the sixth round, D-209, on a clean checkout of 1314258): lint and types clean; 3,206 unit tests pass; the first
 load is 259.5 kB of 265 and every game's chunk is within 70 kB; the browser suite has 347 passes and no failures.
 Of its 784 skipped entries, 616 are tests that run on one of the three screen sizes by design and did run there; the
 other 168 are 56 tests of accounts, billing and schools (at three sizes), which need the server and were not run.
@@ -142,8 +142,8 @@ the start, the small one wins 38–96% of Bolidul's levels at the first try, 33�
 the older one 92–100% of all of them. The help after two losses comes on top.
 
 **How long an endless run lasts** (D-208) for the same small child at the calm pace: about a minute in Șarpele, a minute and a half to two in Bolidul
-and Norișor, two and a half or more in the seven others measured (the runs were stopped at four minutes). Bulele, Cartițele, Livada, Peticele and the large games were not
-measured this way.
+and Norișor, two or more in Livada and two and a half or more in the nine others measured (the runs were stopped at four minutes); in Peticele, which has no clock, it
+places 130 patches or more in three runs of four. The large games were not measured this way.
 
 **How loud the games are** (D-207) was measured in the browser over 24 seconds of play each: no game clips (the highest peak is 0.39
 of 1), and their loud moments lie within a factor of about 2.3 of each other. Nobody has listened to them.
