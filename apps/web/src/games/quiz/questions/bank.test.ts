@@ -9,6 +9,8 @@ import { MAKERS } from './gen';
 const BANKS: Record<Locale, readonly Fact[]> = { ro: RO, en: EN };
 /** What fits a 320 px phone: a question in four lines, an answer in two, the fact in four. */
 const LIMIT = { q: 110, answer: 34, why: 120 };
+/** Names that are simply long: a sunflower in Romanian, a watering can, a thermometer. */
+const KNOWN_LONG = ['en pla-garden-09', 'en wea-weather-04', 'ro pla-garden-06'];
 
 describe('the bank of facts', () => {
   it('holds at least 300 questions, the same ones in both languages, in the same order', () => {
@@ -47,6 +49,16 @@ describe('the bank of facts', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('does not give an answer away by its length: the right one is never the only long one', () => {
+    // a child who picks the longest answer without reading must not be right by it
+    const stands: string[] = [];
+    for (const [L, facts] of Object.entries(BANKS)) for (const f of facts) {
+      const next = Math.max(...f.wrong.map((w) => w.length));
+      if (f.right.length >= next * 1.5 && f.right.length - next >= 6) stands.push(`${L} ${f.id}: ${f.right} | ${f.wrong.join(' | ')}`);
+    }
+    expect(stands.map((x) => x.split(':')[0]).sort()).toEqual(KNOWN_LONG);
   });
 
   it('writes Romanian with its own letters (ș and ț with a comma below, never a cedilla)', () => {

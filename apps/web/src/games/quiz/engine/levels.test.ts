@@ -164,6 +164,13 @@ describe('a round\'s questions', () => {
     }
   });
 
+  it('ask for a rhyme of the same word once a round', () => {
+    for (const L of LOCALES) for (let seed = 1; seed <= 150; seed++) {
+      const words = deal(levelById('u7-4')!, L, seed).map((q) => q.text);
+      expect(new Set(words).size, `${L} seed ${seed}: ${words.join(' ')}`).toBe(words.length);
+    }
+  });
+
   it('reads whatever was kept of the last round, and never more than a round of it', () => {
     expect(readSave({ asked: ['a', 'b'] })).toEqual({ asked: ['a', 'b'] });
     for (const odd of [undefined, null, 3, 'x', [], { asked: 'a' }]) expect(readSave(odd)).toEqual({ asked: [] });
