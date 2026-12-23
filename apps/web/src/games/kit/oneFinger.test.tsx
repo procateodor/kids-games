@@ -45,9 +45,9 @@ beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
 const pass = (ms: number) => { for (let i = 0; i < ms; i += 100) act(() => { vi.advanceTimersByTime(100); }); };
-const open = async (id: string, ready = 4500) => {
-  const { Game, levels } = await GAMES.find((g) => g.id === id)!.load();
-  render(<Game mode="adventure" levelId={levels[0]!.id} locale="en" onExit={() => {}} onFinish={() => {}} seed={3} />);
+const open = async (id: string, ready = 4500, level = 'u1-1') => {
+  const { Game } = await GAMES.find((g) => g.id === id)!.load();
+  render(<Game mode="adventure" levelId={level} locale="en" onExit={() => {}} onFinish={() => {}} seed={3} />);
   fireEvent.click(screen.getByRole('button', { name: 'Start' }));
   pass(ready);
   take();
@@ -194,6 +194,21 @@ describe('things that are dragged', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     pass(3500);
     expect(drags(pieces()[1]!, 2)).toBe(true);
+  });
+
+  test('Pieces: the turn key lies over a corner of its piece: a tap on it turns, a drag from it carries the piece', async () => {
+    await open('bucatele', 6000, 'u5-6');
+    const key = () => document.querySelector<HTMLElement>('[data-turn]')!;
+    const p0 = pieces().find((b) => { fireEvent.click(b); pass(100); return key() !== null; })!;
+    expect(key().dataset.turn).toBe(p0.dataset.piece);
+    const art = () => p0.innerHTML;
+    const was = art();
+    down(key(), 1, 50, 50);
+    up(key(), 1, 50, 50);
+    fireEvent.click(key(), { detail: 1 });
+    pass(400);
+    expect(art()).not.toBe(was);
+    expect(drags(key(), 2)).toBe(true);
   });
 
   test('Baskets: a run already lifted can be dragged; pressed and let go on the spot, it goes back', async () => {

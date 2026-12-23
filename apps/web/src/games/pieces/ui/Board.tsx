@@ -7,7 +7,7 @@ import { boxOf, keyOf, pathOf } from '../engine/shapes';
 import type { Alive, GameState, Piece, Slot } from '../engine/types';
 import type { PiecesStrings } from '../strings';
 import { Hand, PAINT, PieceArt, TurnMark } from './art';
-import { layout, mid, slotBox, toBoard, toPicture, type Box, type Layout } from './layout';
+import { GAP, layout, mid, slotBox, toBoard, toPicture, type Box, type Layout } from './layout';
 import { Touches } from './touches';
 
 /**
@@ -236,7 +236,7 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
     const up = e.pointerType === 'mouse' ? 0 : Math.min(84, (boxOf(p).h * l.k) / 2 + 30);
     return { x: e.clientX - (b?.left ?? 0), y: e.clientY - (b?.top ?? 0) - up };
   };
-  const drag = (p: Piece) => ({
+  const drag = (p: Piece, tap: (id: number) => void = on.piece) => ({
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
       // (a new press starts afresh: the click a drag left unanswered is forgotten)
       skipClick.current = false;
@@ -273,7 +273,7 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
       // the click that ends a drag is not a tap; a press from the keys or a gamepad (no pointer: `detail` 0) always is
       const skip = skipClick.current && e.detail !== 0;
       skipClick.current = false;
-      if (!skip) on.piece(p.id);
+      if (!skip) tap(p.id);
     },
   });
 
@@ -390,8 +390,9 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
         {turner && (() => {
           const cell = l.cells[turner.cell]!;
           return (
-            <button type="button" data-turn={turner.id} aria-label={t.label.turn} onClick={() => on.turn(turner.id)}
-              style={{ left: Math.min(box.w - 44, cell.x + cell.w - 30), top: Math.max(0, cell.y - 12), zIndex: 70 }}
+            // (it lies over a corner of its piece, and reaches no neighbour: a drag that begins on it is the piece's)
+            <button type="button" data-turn={turner.id} aria-label={t.label.turn} {...drag(turner, on.turn)}
+              style={{ left: Math.min(box.w - 44, cell.x + cell.w + GAP - 44), top: Math.max(0, cell.y - GAP), zIndex: 70 }}
               className={cn('absolute grid size-11 place-items-center rounded-full border-2 border-b-4 border-blue-700 bg-blue-500 text-white', KEY, 'rounded-full', guideTurns && !still && 'animate-nod')}>
               <TurnMark className="size-6" />
             </button>
