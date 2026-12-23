@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
 import { Carrot, Droplets, Sunset } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
+import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
@@ -193,12 +194,11 @@ export function CareGame(props: CareGameProps) {
 
   // A finger or the mouse: a tap on the tray takes a tool or gives a treat; anywhere else the tool goes to the
   // pointer, and works while it is pressed. A tool may also be dragged off the tray straight onto the friend.
-  const finger = useRef<number | null>(null);
-  const aim = (e: PointerEvent<HTMLDivElement>, start: boolean) => {
+  const fingers = useRef(new Fingers());
+  const aim = (e: PointerEvent<HTMLDivElement>, start: boolean, down: boolean) => {
     const s = game.state();
     const r = renderer.current;
     if (!s || !r || !game.armed()) return;
-    const down = finger.current === e.pointerId;
     r.setTouch(e.pointerType !== 'mouse');
     const p = boardPoint(e);
     const h = r.hit(p.x, p.y, s);
@@ -215,18 +215,17 @@ export function CareGame(props: CareGameProps) {
   };
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
-    finger.current = e.pointerId;
     capture(e);
+    if (!fingers.current.press(e)) return;
     sound.unlock();
-    aim(e, true);
+    aim(e, true, true);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const mine = finger.current === e.pointerId;
-    if (e.pointerType === 'mouse' ? mine || e.target === e.currentTarget || e.target === canvas.current : mine) aim(e, false);
+    const mine = fingers.current.move(e) !== null;
+    if (mine || (e.pointerType === 'mouse' && (e.target === e.currentTarget || e.target === canvas.current))) aim(e, false, mine);
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    if (finger.current !== e.pointerId) return;
-    finger.current = null;
+    if (!fingers.current.lift(e)) return;
     const s = game.state();
     if (!s) return;
     press(s, false);

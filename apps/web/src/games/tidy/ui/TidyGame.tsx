@@ -1,6 +1,7 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
 import { MoveRight, Sparkles, Tags } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
+import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import type { PadButton } from '../../kit/gamepad';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -175,46 +176,67 @@ export function TidyGame(props: TidyGameProps) {
   // One finger (or the mouse) at a time. A press on a thing lifts it and it follows the finger, a little above it; let
   // go over a container and it goes in, anywhere else and it goes back. A press that does not wander is a tap: the
   // thing stays lifted, and the next tap on a container puts it in (a tap elsewhere puts it back).
+  const fingers = useRef(new Fingers());
   const press = useRef<{ pointer: number; id: number; x: number; y: number; moved: boolean; again: boolean } | null>(null);
   // a pause puts the thing in hand back: nothing hangs in the air under the menu
   useEffect(() => {
     if (phase === 'playing' || phase === 'countdown') return;
     const s = game.state();
     press.current = null;
+    fingers.current.clear();
     renderer.current?.dragEnd();
     if (s) putDown(s);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (!onBoard(e, canvas) || press.current) return;
+    if (!onBoard(e, canvas)) return;
     const s = game.state();
     const r = renderer.current;
     if (!s || !r || !game.armed()) return;
+    const p = boardPoint(e);
+    if (!fingers.current.press(e)) {
+      // another finger has a thing already: this one may only take the game from it on a thing of its own (below)
+      if (r.thingAt(s, p.x, p.y) >= 0) capture(e); else fingers.current.lift(e);
+      return;
+    }
+    press.current = null;
     sound.unlock();
     pointed(s);
-    const p = boardPoint(e);
     const bin = r.binAt(s, p.x, p.y);
     const had = s.held;
-    if (had >= 0 && bin >= 0) { dropInto(s, bin); return; }
+    if (had >= 0 && bin >= 0) { fingers.current.lift(e); dropInto(s, bin); return; }
     const id = r.thingAt(s, p.x, p.y);
     if (id >= 0 && lift(s, id)) {
       capture(e);
       press.current = { pointer: e.pointerId, id, x: p.x, y: p.y, moved: false, again: had === id };
       r.dragTo(p.x, p.y);
-    } else if (had >= 0) putDown(s);
+      return;
+    }
+    fingers.current.lift(e);
+    if (had >= 0) putDown(s);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const pr = press.current;
+    const f = fingers.current.move(e);
     const s = game.state();
     const r = renderer.current;
-    if (!pr || pr.pointer !== e.pointerId || !s || !r) return;
+    if (!f || !s || !r) return;
     const p = boardPoint(e);
+    if (press.current?.pointer !== e.pointerId) {
+      // the finger that had the game only rested: this one slides, with the thing it came down on
+      const x = p.x - (e.clientX - f.x);
+      const y = p.y - (e.clientY - f.y);
+      const id = game.armed() ? r.thingAt(s, x, y) : -1;
+      if (id < 0 || !lift(s, id)) return;
+      press.current = { pointer: e.pointerId, id, x, y, moved: true, again: false };
+    }
+    const pr = press.current;
     if (!pr.moved && Math.hypot(p.x - pr.x, p.y - pr.y) > TAP_SLOP) pr.moved = true;
     r.dragTo(p.x, p.y);
     if (s.held === pr.id) hover(s, pr.moved ? r.binUnder(s, p.x, p.y) : -1);
   };
   const release = (e: PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    fingers.current.lift(e);
     const pr = press.current;
     if (!pr || pr.pointer !== e.pointerId) return;
     press.current = null;

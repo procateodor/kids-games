@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { GameStage } from '../../kit/GameStage';
+import { Fingers } from '../../kit/fingers';
+import { usePad, type PadButton } from '../../kit/gamepad';
 import { headingFont } from '../../kit/palette';
 import {
   RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
@@ -60,6 +62,8 @@ const ARROWS: Record<string, readonly [number, number]> = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
   w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0],
 };
+
+const PAD_STEP: Partial<Record<PadButton, readonly [number, number]>> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 /** How many more patches each step of help gives, on a level that counts them. */
 const HELP_PATCHES = 2;
@@ -312,6 +316,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const r = run.current;
     // a patch in hand goes back to its place: the pause menu covers the plot
     if (r && !r.pending) { drag.current = null; putBack(r); }
+    fingers.current.clear();
     setPhase('paused');
     if (r) setBoardLabel(describe(r.s, true));
   };
@@ -328,7 +333,42 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     toBoard();
   };
 
-  /* ---------- the keys ---------- */
+  /* ---------- the keys and the gamepad ---------- */
+
+  const inHand = (r: Run) => r.view.slot >= 0 && !r.view.planting;
+  /** The next patch of the tray that is still there (the one before it with -1), in place of the one in hand. */
+  const otherPatch = (r: Run, dir: 1 | -1) => {
+    for (let k = 1; k <= 3; k++) {
+      const slot = (r.view.slot + dir * k + 6) % 3;
+      if (r.s.tray[slot]) { holdByKeys(r, slot); return; }
+    }
+  };
+  const firstPatch = (r: Run) => { const slot = r.s.tray.findIndex((p) => p !== null); if (slot >= 0) holdByKeys(r, slot); };
+  /** A step of the patch in hand over the plot; with none in hand, the first is taken. */
+  const stepPatch = (r: Run, step: readonly [number, number]) => {
+    const v = r.view;
+    if (!inHand(r) || v.carried) { firstPatch(r); return; }
+    keyGhost(r, v.gx + step[0], v.gy + step[1]);
+    const p = at(v.gx, v.gy);
+    say(t.announce.at(p.row, p.col, v.fits), true);
+  };
+  const takeOrPlant = (r: Run) => {
+    if (!inHand(r)) firstPatch(r);
+    else if (!r.view.carried) plant(r);
+  };
+  // a gamepad: the stick or the cross moves the patch, A takes the first one and plants it, B takes the next one
+  usePad({
+    phase: () => phaseRef.current, pause, resume,
+    press: (b, ph) => {
+      const r = run.current;
+      if (ph !== 'playing' || !r || r.pending || auto.current || drag.current) return;
+      sound.unlock();
+      const step = PAD_STEP[b];
+      if (step) stepPatch(r, step);
+      else if (b === 'a') takeOrPlant(r);
+      else if (b === 'b') otherPatch(r, 1);
+    },
+  });
 
   const onKey = (e: KeyboardEvent) => {
     const ph = phaseRef.current;
@@ -338,7 +378,6 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const onButton = e.target instanceof HTMLElement && !!e.target.closest('button');
     // (while a pointer carries a patch the keys leave it be, but for Escape, which puts it back)
     if (ph === 'playing' && r && v && !r.pending && !auto.current && (!drag.current || e.key === 'Escape')) {
-      const first = r.s.tray.findIndex((p) => p !== null);
       if (e.key === '1' || e.key === '2' || e.key === '3') {
         e.preventDefault();
         const slot = Number(e.key) - 1;
@@ -351,26 +390,19 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
       if (e.key === 'Tab' && holding) {
         // Tab goes from one patch to the next while one is in hand; with none in hand it moves the focus as ever
         e.preventDefault();
-        for (let k = 1; k <= 3; k++) {
-          const slot = (v.slot + (e.shiftKey ? 3 - k : k)) % 3;
-          if (r.s.tray[slot]) { holdByKeys(r, slot); break; }
-        }
+        otherPatch(r, e.shiftKey ? -1 : 1);
         return;
       }
       const step = ARROWS[e.key];
       if (step) {
         e.preventDefault();
-        if (!holding || v.carried) { if (first >= 0) holdByKeys(r, first); return; }
-        keyGhost(r, v.gx + step[0], v.gy + step[1]);
-        const p = at(v.gx, v.gy);
-        say(t.announce.at(p.row, p.col, v.fits), true);
+        stepPatch(r, step);
         return;
       }
       if ((e.key === 'Enter' || e.key === ' ') && !onButton) {
         e.preventDefault();
         if (e.repeat) return;
-        if (holding && !v.carried) plant(r);
-        else if (!holding && first >= 0) holdByKeys(r, first);
+        takeOrPlant(r);
         return;
       }
       if (e.key === 'Escape' && holding) {
@@ -391,6 +423,17 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
 
   const local = (e: PointerEvent<HTMLDivElement>) => ({ x: e.clientX - corner.current.left, y: e.clientY - corner.current.top });
 
+  const fingers = useRef(new Fingers());
+  /** The patch lifts at once and follows the pointer from here on. */
+  const carry = (r: Run, e: PointerEvent, slot: number, x: number, y: number) => {
+    const v = r.view;
+    drag.current = { id: e.pointerId, slot, x0: x, y0: y, moved: false, wasHeld: v.slot === slot && !v.carried };
+    v.slot = slot; v.holdId++; v.carried = true; v.planting = false;
+    v.px = x; v.py = y; v.lifted = e.pointerType === 'touch';
+    aim(r);
+    sound.take();
+  };
+
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // a press on a panel's key is that key's (full screen, D-177: the canvas lies under the box and takes no touches, so
@@ -398,24 +441,23 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     if (e.target !== e.currentTarget && e.target !== canvas.current) return;
     const r = run.current;
     const l = renderer.current?.layout;
-    if (phaseRef.current !== 'playing' || !r || !l || r.pending || auto.current || drag.current) return;
-    sound.unlock();
+    if (phaseRef.current !== 'playing' || !r || !l || r.pending || auto.current) return;
     const box = e.currentTarget.getBoundingClientRect();
     corner.current = { left: box.left, top: box.top };
     const { x, y } = local(e);
     const v = r.view;
     const slot = slotAt(l, x, y);
-    if (slot >= 0 && r.s.tray[slot]) {
-      // the patch lifts at once and follows the pointer from here on
-      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
-      const wasHeld = v.slot === slot && !v.carried;
-      drag.current = { id: e.pointerId, slot, x0: x, y0: y, moved: false, wasHeld };
-      v.slot = slot; v.holdId++; v.carried = true; v.planting = false;
-      v.px = x; v.py = y; v.lifted = e.pointerType === 'touch';
-      aim(r);
-      sound.take();
+    const patch = slot >= 0 && !!r.s.tray[slot];
+    if (patch) try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
+    if (!fingers.current.press(e)) {
+      // another finger has a patch: this one may only take the game from it with a patch of its own (onPointerMove)
+      if (!patch) fingers.current.lift(e);
       return;
     }
+    drag.current = null;
+    sound.unlock();
+    if (patch) { carry(r, e, slot, x, y); return; }
+    fingers.current.lift(e);
     const shape = v.slot >= 0 && !v.carried ? shapeIn(r, v.slot) : null;
     if (shape && onPlot(l, x, y)) {
       // a patch taken by a tap: a tap on the plot plants it there, its middle on the cell tapped
@@ -431,10 +473,19 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
+    const f = fingers.current.move(e);
     const r = run.current;
-    if (!d || e.pointerId !== d.id || !r) return;
+    if (!f || !r) return;
     const { x, y } = local(e);
+    if (drag.current?.id !== e.pointerId) {
+      // the finger that had the game only rested: this one slides, with the patch it came down on
+      const l = renderer.current?.layout;
+      const slot = l ? slotAt(l, f.x - corner.current.left, f.y - corner.current.top) : -1;
+      if (phaseRef.current !== 'playing' || r.pending || slot < 0 || !r.s.tray[slot]) return;
+      carry(r, e, slot, x, y);
+    }
+    const d = drag.current;
+    if (!d) return;
     if (!d.moved && Math.hypot(x - d.x0, y - d.y0) > TAP_SLOP) d.moved = true;
     r.view.px = x;
     r.view.py = y;
@@ -457,6 +508,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   };
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    fingers.current.lift(e);
     const d = drag.current;
     const r = run.current;
     if (!d || e.pointerId !== d.id || !r) return;
@@ -478,6 +530,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   };
 
   const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => {
+    fingers.current.lift(e);
     const d = drag.current;
     const r = run.current;
     if (!d || e.pointerId !== d.id || !r) return;
@@ -503,7 +556,15 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const retheme = () => r.setPalette(readPalette(el), headingFont(el));
     retheme();
     renderer.current = r;
-    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };
+    return {
+      resize: (w, h, dpr, bleed) => {
+        r.resize(w, h, dpr, bleed);
+        // (a phone turned with a patch under the finger: the board's corner is read again)
+        if (drag.current) { const box = el.getBoundingClientRect(); corner.current = { left: box.left, top: box.top }; }
+      },
+      retheme,
+      dispose: () => { renderer.current = null; },
+    };
   });
 
   useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);

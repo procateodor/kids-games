@@ -64,8 +64,11 @@ describe('SortGame', () => {
     fireEvent.pointerDown(baskets()[0]!, { pointerId: 1, button: 0, pointerType: 'mouse' });
     expect(baskets()[0]).toHaveAttribute('aria-pressed', 'true');
     expect(baskets()[0]!.getAttribute('aria-label')).toMatch(/^Ridicat\. /);
-    // a second press on the same basket puts it back
+    fireEvent.pointerUp(baskets()[0]!, { pointerId: 1, button: 0, pointerType: 'mouse' });
+    // a second press on the same basket puts it back, when it lifts: until then it may be the start of a drag
     fireEvent.pointerDown(baskets()[0]!, { pointerId: 1, button: 0, pointerType: 'mouse' });
+    expect(baskets()[0]).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.pointerUp(baskets()[0]!, { pointerId: 1, button: 0, pointerType: 'mouse' });
     expect(baskets()[0]).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText('Pus la loc.')).toBeInTheDocument();
   });
