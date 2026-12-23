@@ -128,8 +128,8 @@ are those games.
 | Bucățele (Bits and Pieces) | `games/pieces` | Puzzle (shapes), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (places to touch at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 40.6 kB | 63 tests; browser checks at six sizes pass; full gate passes | Completed |
 | Câte sunt? (How Many?) | `games/howmany` | Maths (counting), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (keys at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 42.2 kB | 196 tests; builder's and lead's browser checks pass; full gate passes | Completed |
 
-**The full gate** (2026-12-23, after the third round, D-206, on a clean checkout of e3817b9): lint and types clean; 3,198 unit tests pass; the first
-load is 259.3 kB of 265 and every game's chunk is within 70 kB; the browser suite has 347 passes and no failures.
+**The full gate** (2026-12-23, after the fourth round, D-207, on a clean checkout of 8c3dc40): lint and types clean; 3,203 unit tests pass; the first
+load is 259.5 kB of 265 and every game's chunk is within 70 kB; the browser suite has 347 passes and no failures.
 Of its 784 skipped entries, 616 are tests that run on one of the three screen sizes by design and did run there; the
 other 168 are 56 tests of accounts, billing and schools (at three sizes), which need the server and were not run.
 During play, all 15 games held 60 frames a second at 1280×800 in Chromium (the four large action and team games
