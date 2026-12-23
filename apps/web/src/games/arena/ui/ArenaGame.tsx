@@ -392,7 +392,7 @@ export function ArenaGame(props: ArenaGameProps) {
         <StandardResult t={t} outcome={outcome} title={title} boss={level.boss} best={bestScore} still={game.still} goal={null} who="tup"
           lost={{
             heading: t.lost[cause].title,
-            hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support) : ''} ${t.lostMore.camp}`.replace(/\s+/g, ' ').trim(),
+            hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support) : ''} ${t.lostMore.camp(pointsLeft(save))}`.replace(/\s+/g, ' ').trim(),
             icon: cause === 'flag' ? <Flag aria-hidden /> : cause === 'call' ? <Megaphone aria-hidden /> : <Waves aria-hidden />, pose: 'cheer',
           }}
           extra={{ label: t.stats.coins, value: `+${gave.coins}`, icon: <Coins aria-hidden />, tone: 'gold' }}
