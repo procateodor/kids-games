@@ -138,6 +138,7 @@ function useRoom(row: { current: HTMLDivElement | null }, hasProgress: boolean):
   const shown = useRef(room);
   shown.current = room;
   const full = useRef(0);
+  const name = useRef(0);
   useLayoutEffect(() => {
     const el = row.current;
     if (!el) { setRoom('plenty'); return; }
@@ -148,8 +149,8 @@ function useRoom(row: { current: HTMLDivElement | null }, hasProgress: boolean):
       const taken = others.reduce((sum, w) => sum + w, 0) + gap * others.length;
       if (window.matchMedia?.(SHORT_SCREEN).matches) {
         if (!hasProgress) { setRoom('plenty'); return; }
-        if (shown.current !== 'tight') full.current = taken;
-        setRoom(el.clientWidth - Math.max(full.current, taken) < READABLE_SHORT ? 'tight' : 'plenty');
+        if (shown.current !== 'tight') { full.current = taken; name.current = Math.min(el.clientWidth / 2, nameRoom(el)); }
+        setRoom(el.clientWidth - Math.max(full.current, taken) < Math.max(READABLE_SHORT, name.current) ? 'tight' : 'plenty');
         return;
       }
       setRoom(el.clientWidth - taken < Math.max(READABLE, Math.min(el.clientWidth / 2, nameRoom(el))) ? 'crowded' : 'plenty');

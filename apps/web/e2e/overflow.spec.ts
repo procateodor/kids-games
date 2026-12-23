@@ -100,5 +100,15 @@ test.describe('a game with text at 200 % on a phone', () => {
       expect(await wide()).toBe(0);
       expect(await outside('[data-game] [role="dialog"]')).toEqual([]);
     });
+    test(`the shop of an endless run at ${w}×${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await seed(page, 'en');
+      await page.goto('/joaca/sarpele/fara-sfarsit/turbo');
+      const panel = page.locator('[data-game] [role="dialog"]');
+      await expect(panel).toBeVisible();
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await page.waitForTimeout(600);
+      expect(await panel.evaluate((d) => [d, ...d.querySelectorAll('*')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 2).length)).toBe(0);
+    });
   }
 });
