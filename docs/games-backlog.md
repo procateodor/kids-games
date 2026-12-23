@@ -121,19 +121,20 @@ are those games.
 | Baia (Bath Time) | `games/care` | Care, ages 3–6 | 64 baths in 8 units | None (levels only, D-193) | Done | Done | Yes (tray keys about 87 px) | Yes | Yes | Draws on change and while rubbing | 68 tests; builder's and lead's browser checks pass; full gate passes | Completed |
 | Cămara (The Pantry) | `games/tidy` | Sorting, ages 3–6 | 64 rounds in 8 units | None (levels only, D-193) | Done | Done | Yes (places ≥ 64 px) | Yes | Yes | Draws on change and while things move | 123 tests; builder's and lead's browser checks pass; full gate passes | Completed |
 | Isteții (Bright Sparks) | `games/quiz` | Quiz, ages 7–10 | 96 rounds in 12 units | None (levels only, D-193) | Done | Done | Yes (answers 64 px tall, full width on a phone) | Yes | Yes | No game loop: the page changes only on an answer | 81 tests; every question read by the lead; builder's and lead's browser checks pass; full gate passes | Completed |
-| Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages in 12 skies | 3 difficulties, a big cloud every 10th wave | Done | Done | Yes upright (drag anywhere); the field is only about 240 px wide sideways | Yes | Yes | Fixed step; later art and the hangar fetched when needed; first chunk 61.0 kB | 155 tests; builder's and lead's browser checks pass; games' end-to-end run passes; full gate passes | Completed |
-| Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches in 12 leagues | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (move keys at least 64 px tall) | Yes | Yes | Draws on change and during a move's short animation; first chunk 57.7 kB | 64 tests; builder's and lead's browser checks pass; full gate passes | Completed |
-| Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 trails in 10 places | Done (the long trail, three paces) | Done | Done (controller covered by unit tests with a fake pad) | Yes (one thumb anywhere; cards are buttons) | Yes | Yes | Fixed step; first chunk 62.9 kB | 78 tests; builder's and lead's browser checks pass; full gate passes | Completed |
-| Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages in 12 lands | Done (the Cloud Tower, three paces) | Done | Done (controller covered by a unit test with a fake pad) | Yes (portraits 64 px, grid cells 56 px) | Yes | Yes | Fixed step; first chunk 63.5 kB | 108 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Paznicii Cerului (Sky Guardians) | `games/guardians` | Shooter, large | 96 stages in 12 skies | 3 difficulties, a big cloud every 10th wave | Done | Done | Yes (drag anywhere; the field lies on its side on a phone held sideways) | Yes | Yes | Fixed step; later art and the hangar fetched when needed; first chunk 64.3 kB | 172 tests; builder's and lead's browser checks pass; games' end-to-end run passes; full gate passes | Completed |
+| Turnirul (The Tournament) | `games/arena` | Turn-based RPG, large | 96 matches in 12 leagues | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (move keys at least 64 px tall) | Yes | Yes | Draws on change and during a move's short animation; first chunk 62.8 kB | 72 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Poteca Stropilor (Splash Trail) | `games/splash` | Action roguelike, large | 80 trails in 10 places | Done (the long trail, three paces) | Done | Done (controller covered by unit tests with a fake pad) | Yes (one thumb anywhere; cards are buttons) | Yes | Yes | Fixed step; first chunk 63.8 kB | 87 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages in 12 lands | Done (the Cloud Tower, three paces) | Done | Done (controller covered by a unit test with a fake pad) | Yes (portraits 64 px, grid cells 56 px) | Yes | Yes | Fixed step; first chunk 67.3 kB | 118 tests; builder's and lead's browser checks pass; full gate passes | Completed |
 | Bucățele (Bits and Pieces) | `games/pieces` | Puzzle (shapes), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (places to touch at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 40.6 kB | 63 tests; browser checks at six sizes pass; full gate passes | Completed |
 | Câte sunt? (How Many?) | `games/howmany` | Maths (counting), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (keys at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 42.2 kB | 196 tests; builder's and lead's browser checks pass; full gate passes | Completed |
 
-**The full gate** (2026-12-23, on a clean checkout of 872b03d): lint and types clean; 3,127 unit tests pass; the first
+**The full gate** (2026-12-23, after the polish round, D-204, on a clean checkout of 960e2e0): lint and types clean; 3,173 unit tests pass; the first
 load is 259.2 kB of 265 and every game's chunk is within 70 kB; the browser suite has 347 passes and no failures.
 Of its 784 skipped entries, 616 are tests that run on one of the three screen sizes by design and did run there; the
 other 168 are 56 tests of accounts, billing and schools (at three sizes), which need the server and were not run.
-During play, all 15 games hold 60 frames a second at 1280×800 in Chromium. With the processor slowed four times
-they fall to 19–54, on a machine that draws without a graphics chip, so how they run on a cheap tablet is not known.
+During play, all 15 games held 60 frames a second at 1280×800 in Chromium (the four large action and team games
+measured again after the polish, on phone sizes too). A result panel coming in can drop to about 30. With the
+processor slowed four times they fall to 19–54, on a machine that draws without a graphics chip, so how they run on a cheap tablet is not known.
 
 **What „Completed” does not say**: that a game was tried with children, on a real phone or tablet, with a physical
 controller or with a screen reader, or that anyone has listened to its sound. None of that has been done yet, for any
@@ -334,7 +335,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **Compatibility**: phone upright, tablet and desktop seen in Chromium. Sideways on a phone the fixed tall field is
   about 240 px wide and the rocket about 15 px: playable, but upright is the phone layout, and the start panel says
   so in one line when the phone is held sideways.
-- **QA**: 155 tests (engine lines 99.8% covered); a simulated campaign checks the economy from stage 1 to 96; real
+- **QA**: 172 tests (engine lines 99.8% covered); a simulated campaign checks the economy from stage 1 to 96; real
   mouse, keys and touch driven by the builder's scripts; late big clouds won at three sizes with a seeded save.
 - **Known issues**: on the smallest phones held sideways (568×320) the rocket is about 24 px high, and long names of big
   clouds are cut in the bar there. The balance is measured by simulated players only. Not tried on real devices or with
@@ -361,7 +362,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   not tried with a real one).
 - **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium; the builder also checked
   667×375 and 568×320, dark, contrast and reduced motion.
-- **QA**: 64 tests (shown chance against drawn chance, rivals always legal, save read with garbage, a simulated
+- **QA**: 72 tests (shown chance against drawn chance, rivals always legal, save read with garbage, a simulated
   road through all 96 matches); real taps and keys by the builder's scripts; a lost match seen.
 - **Match length**: every match lasts at most three times its par in turns each (42 to 54), shown from the start
   and announced with three turns and one turn left; then the referee calls it for whoever stands farther forward
@@ -447,7 +448,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **Compatibility**: phone upright and sideways, tablet, desktop, seen in Chromium; the builder also checked
   667×375, 568×320, 375×667 and 320×568, dark, and English. Heroes about 49 px tall at 390×844 and 50 px at
   844×390; portraits 64 px.
-- **QA**: 108 tests (engine, generated stages, save, a simulated campaign, renderer, a scan of every text for
+- **QA**: 118 tests (engine, generated stages, save, a simulated campaign, renderer, a scan of every text for
   money, chance-draw, stamina and daily words, UI with camp and fake pad).
 - **Sharp against careless** (simulated, stars of 288): sharp 288; careless on auto 239 with the same team, 228
   with its own (before the timing work both had 288). On the 38 stages that ask for the moments: 111 of 111
@@ -478,7 +479,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   667×375, 568×320 and 320×568, dark and reduced motion. A trail started on a wide screen gets its rooms turned a
   quarter (12×10 for 10×12, the gate on the right), and on a phone held sideways long, low rooms (16×8), decided once
   per trail: the whole room shows (at 844×390 tiles of 40 px, a hero of 48 px; at 1280×800 tiles of 63 px).
-- **QA**: 78 tests (engine, generated trails, save, renderer, UI and camp, two simulated campaigns); real touch,
+- **QA**: 87 tests (engine, generated trails, save, renderer, UI and camp, two simulated campaigns); real touch,
   mouse and key input by the builder's scripts; an idle player's kind loss seen.
 - **Known issues**: on the smallest phones (568×320, 320×568) the hero is 36–42 px tall. A phone turned in the middle
   of a trail keeps its rooms, which may then scroll. The later trails of the third place are hard at the first try for
