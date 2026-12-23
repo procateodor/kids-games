@@ -116,6 +116,8 @@ export interface CampStrings {
   gear: { about: string; tier: (n: number) => string; none: string; effect: (role: string, percent: number) => string; worn: (names: string) => string; nobody: string; next: (name: string) => string; got: (name: string) => string };
   shop: {
     level: string; levelNow: (n: number) => string; levelAbout: string; levelUp: (n: number) => string; levelGot: (n: number) => string; opens: (names: string) => string;
+    /** What the road itself will teach the team, while that is more than it has. */
+    road: (land: number, level: number) => string;
     gear: string; talents: string; talentsAbout: string; talentGot: (name: string) => string; locked: string; earn: string;
   };
 }
@@ -150,6 +152,7 @@ export const CAMP: Record<Locale, CampStrings> = {
     shop: {
       level: 'Nivelul echipei', levelNow: (n) => `Nivelul ${n}`, levelAbout: 'Un singur nivel pentru toți eroii: fiecare nivel dă +10% voie bună și veselie și deschide darurile.',
       levelUp: (n) => `Urcă la nivelul ${n}`, levelGot: (n) => `Echipa a ajuns la nivelul ${n}.`, opens: (names) => `Deschide darul pentru: ${names}.`,
+      road: (land, level) => `Și drumul învață echipa: după ținutul ${land} are cel puțin nivelul ${level}.`,
       gear: 'Echipament', talents: 'Talente', talentsAbout: 'Fiecare stea nouă câștigată pe drum îți dă un punct de talent. Punctele se folosesc numai aici.',
       talentGot: (name) => `Talent nou: ${name}.`, locked: 'Ia întâi talentul de dinainte.', earn: 'Câștigi bănuți în fiecare etapă: cei mai mulți la prima victorie.',
     },
@@ -183,6 +186,7 @@ export const CAMP: Record<Locale, CampStrings> = {
     shop: {
       level: 'Team level', levelNow: (n) => `Level ${n}`, levelAbout: 'One level for all the heroes: each level gives +10% pep and cheer, and opens traits.',
       levelUp: (n) => `Go up to level ${n}`, levelGot: (n) => `The team has reached level ${n}.`, opens: (names) => `Opens the trait of: ${names}.`,
+      road: (land, level) => `The road teaches the team too: after land ${land} it is at least at level ${level}.`,
       gear: 'Gear', talents: 'Talents', talentsAbout: 'Each new star you earn on the road gives one talent point. The points are used only here.',
       talentGot: (name) => `New talent: ${name}.`, locked: 'Take the talent before it first.', earn: 'You earn coins in every stage: the most at a first win.',
     },

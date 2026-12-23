@@ -406,11 +406,11 @@ export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 
   const retry = useFocusOnMount<HTMLButtonElement>();
   return (
     <Panel labelledBy={id}>
-      <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3', CARD)}>
+      <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3 [@media(max-height:340px)]:gap-2', CARD)}>
         <Character who={who} pose={pose} size={104} motion={!still} className="-my-2 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
         <div className="grid gap-1">
           <h2 id={id} className="flex items-center justify-center gap-2 text-h1 font-black text-heading max-sm:text-h2 short:text-h2 [&_svg]:size-8 [&_svg]:shrink-0 [&_svg]:text-danger-text max-sm:[&_svg]:size-7">{icon}{heading}</h2>
-          <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
+          <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase [@media(max-height:340px)]:sr-only">{title}</p>
           <p className="text-body text-muted-foreground max-sm:text-small short:text-small">{hint}</p>
         </div>
         <dl className="grid w-full grid-cols-2 gap-3">

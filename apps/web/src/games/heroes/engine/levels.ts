@@ -74,7 +74,9 @@ function rivalsOf(unit: number, index: number): RivalSpec[] {
 }
 
 /** How strong the rivals of the stage `n` (1 to 96) are, and what its first win gives. */
-export const rivalK = (n: number): number => (0.75 + 0.25 * Math.pow(n, 2 / 3)) * (1 + (1.1 * (n - 1)) / 95);
+export const rivalK = (n: number): number => (0.75 + 0.25 * Math.pow(n, 2 / 3)) * (1 + (0.95 * (n - 1)) / 95);
+/** The lands whose habits weigh more than their numbers say (the Umbra hides, the Star drains the sparks): there the numbers are lower, so the road has no wall. */
+const EASED: Readonly<Record<number, number>> = { 8: 0.9, 11: 0.91, 12: 0.93 };
 /** How much stronger than that the rivals' sulks are: gentle in the first stages, level from the second land on. */
 export const sulkK = (n: number): number => 1.8 + (1 - Math.exp(-n / 6));
 export const stageCoins = (n: number): number => 40 + 12 * n;
@@ -110,18 +112,18 @@ const power = (n: number, boss: boolean): number => Math.round(((125 + 31.5 * n)
  * for the moments to be caught, or for a clearly stronger team.
  */
 const PAR_SEC: readonly number[] = [
-  50, 65, 50, 60, 45, 60, 70, 70,
-  50, 45, 55, 55, 55, 60, 55, 50,
-  65, 70, 65, 80, 85, 75, 90, 70,
-  75, 55, 60, 65, 80, 60, 80, 65,
-  50, 50, 45, 60, 60, 50, 70, 55,
-  50, 50, 40, 60, 55, 45, 65, 65,
-  65, 50, 65, 45, 60, 60, 60, 45,
-  60, 40, 60, 35, 55, 45, 50, 50,
-  60, 40, 60, 45, 70, 50, 60, 60,
-  50, 35, 55, 40, 60, 35, 60, 50,
-  50, 40, 55, 45, 65, 40, 80, 50,
-  55, 35, 65, 45, 75, 45, 65, 55,
+  50, 65, 55, 60, 45, 60, 75, 70,
+  55, 45, 55, 55, 60, 60, 60, 50,
+  70, 70, 60, 80, 85, 75, 90, 70,
+  75, 55, 55, 65, 80, 60, 75, 65,
+  50, 55, 40, 60, 65, 50, 70, 55,
+  55, 50, 40, 60, 60, 40, 60, 60,
+  65, 45, 65, 45, 60, 55, 60, 45,
+  45, 40, 50, 35, 45, 40, 45, 45,
+  55, 40, 55, 40, 65, 45, 60, 55,
+  50, 35, 50, 35, 60, 35, 55, 50,
+  45, 35, 45, 35, 50, 35, 65, 45,
+  50, 30, 60, 40, 60, 40, 65, 45,
 ];
 
 /**
@@ -142,7 +144,7 @@ function build(): LevelDef[] {
       const rivals = rivalsOf(unit, index);
       // few rivals are each a little stronger, so a land's first stages are not a walk
       const few = Math.pow(7 / Math.max(4, rivals.length + (boss ? 3 : 0)), 0.5);
-      const k = rivalK(n) * (boss ? 0.92 : unit === 1 ? 1 : few);
+      const k = rivalK(n) * (EASED[unit] ?? 1) * (boss ? 0.92 : unit === 1 ? 1 : few);
       let tip: Text | undefined;
       if (boss) tip = BOSS_TIPS[unit - 1];
       else if (unit === 1) tip = FIRST_TIPS[index - 1];

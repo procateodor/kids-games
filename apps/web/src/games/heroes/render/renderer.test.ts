@@ -206,16 +206,19 @@ describe('the art', () => {
       drawHero(ctx, id, 0, 0, 60, f, 100, pal);
       expect(calls.length, id).toBeGreaterThan(8);
     }
+    const sketch = (calls: [string, unknown[]][]): string => calls.map(([k, a]) => `${k}${a.map((n) => (typeof n === 'number' ? n.toFixed(1) : '')).join(',')}`).join(';');
+    const outlines = new Set<string>();
     const plain = (() => { const { ctx, calls } = fakeContext(); drawGrump(ctx, 'mini', 20, 0, pal, 0); return calls.length; })();
     for (const kind of GRUMP_IDS) {
       for (const mood of [0, 1, 2] as const) {
         const { ctx, calls } = fakeContext();
         drawGrump(ctx, kind, 20, mood, pal, 250);
         expect(calls.length, kind).toBeGreaterThan(10);
-        // each kind has something of its own on top of the plain cloud
-        if (mood === 0) expect(calls.length, kind).toBeGreaterThan(plain);
+        // told apart in grey and small: the outline, every point of it before the first fill, is the kind's own
+        if (mood === 0) outlines.add(sketch(calls.slice(0, calls.findIndex(([k], i) => k === 'fill' && calls.slice(0, i).filter(([f]) => f === 'fill').length === 1))));
       }
     }
+    expect(outlines.size).toBe(GRUMP_IDS.length);
     for (let i = 0; i < 12; i++) {
       const boss = fakeContext();
       drawBoss(boss.ctx, i, 40, 0, pal, 0);
@@ -229,7 +232,7 @@ describe('the art', () => {
       const { ctx, calls } = fakeContext();
       drawGear(ctx, slot, tier, 48, pal);
       expect(calls.length).toBeGreaterThan(6);
-      seen.add(calls.map(([k, a]) => `${k}${a.map((n) => (typeof n === 'number' ? n.toFixed(1) : '')).join(',')}`).join(';'));
+      seen.add(sketch(calls));
     }
     // (thirty different pictures: each slot at each tier, and its outline)
     expect(seen.size).toBe(30);

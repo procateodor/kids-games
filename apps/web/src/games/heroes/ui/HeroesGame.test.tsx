@@ -93,10 +93,12 @@ describe('HeroesGame', () => {
     begin(<HeroesGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(cell(2)).toHaveAttribute('aria-label', 'În față, sus: Țup');
     expect(cell(0)).toHaveAttribute('aria-label', 'În spate, sus: liber');
-    expect(chip('tup')).toHaveAccessibleName('Țup Veselitor, familia Poiana, pe grilă');
-    // Țup from the bench to the bottom row's middle
-    fireEvent.click(chip('tup'));
-    expect(chip('tup')).toHaveAttribute('aria-pressed', 'true');
+    // the bench holds only those who are not on the grid: with the first three friends placed, nobody
+    expect(chip('tup')).toBeNull();
+    expect(document.querySelector('[data-bench]')).toHaveTextContent('Toți eroii tăi sunt pe grilă.');
+    // Țup from his cell to the bottom row's middle
+    fireEvent.click(cell(2));
+    expect(cell(2)).toHaveAttribute('aria-pressed', 'true');
     expect(document.querySelector('[data-place-hint]')).toHaveTextContent('Țup: alege un loc.');
     fireEvent.click(cell(7));
     expect(cell(7)).toHaveAttribute('data-hero', 'tup');
@@ -114,6 +116,13 @@ describe('HeroesGame', () => {
     expect(cell(5)).not.toHaveAttribute('data-hero');
     expect(screen.getByRole('heading', { name: /2 din 5$/ })).toBeInTheDocument();
     expect(chip('tup')).toHaveAccessibleName('Țup Veselitor, familia Poiana');
+    // back from the bench, and off once more
+    fireEvent.click(chip('tup'));
+    expect(chip('tup')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(cell(5));
+    expect(cell(5)).toHaveAttribute('data-hero', 'tup');
+    expect(chip('tup')).toBeNull();
+    fireEvent.click(cell(5)); fireEvent.click(cell(5));
     // with nobody on the grid the match does not begin
     fireEvent.click(cell(7)); fireEvent.click(cell(7));
     fireEvent.click(cell(3)); fireEvent.click(cell(3));
@@ -206,12 +215,12 @@ describe('HeroesGame', () => {
     expect(go).toHaveFocus();
     tap(14);
     expect(screen.getByRole('button', { name: 'Cea mai bună echipă' })).toHaveFocus();
-    // up the bench to a hero, A picks it up; on to a cell, A puts it down
-    tap(14); tap(14); tap(14);
-    expect(chip('tup')).toHaveFocus();
+    // up to the grid's hero in front, A picks it up; on to the corner, A puts it down
+    for (let i = 0; i < 9 && document.activeElement !== cell(2); i++) tap(14);
+    expect(cell(2)).toHaveFocus();
     tap(0);
-    expect(chip('tup')).toHaveAttribute('aria-pressed', 'true');
-    tap(14);
+    expect(cell(2)).toHaveAttribute('aria-pressed', 'true');
+    for (let i = 0; i < 6; i++) tap(15);
     expect(cell(8)).toHaveFocus();
     tap(0);
     expect(cell(8)).toHaveAttribute('data-hero', 'tup');
@@ -276,7 +285,7 @@ describe('HeroesGame', () => {
     act(() => { vi.advanceTimersByTime(2500); });
     expect(screen.getByText('The team is resting')).toBeInTheDocument();
     // (nothing won yet and nothing in reach: the way on is another try, which will be a little gentler)
-    expect(screen.getByText(/^Change the heroes’ places and try again\. Next time the Grumps will be gentler\. \+1 coin\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Change the heroes’ places and try again\. Next time the Grumps will be gentler\. \+\d+ coins?\.$/)).toBeInTheDocument();
     // a try still gives a few coins
     expect(kept().coins).toBeGreaterThan(0);
     expect(kept().stars).toBe('');

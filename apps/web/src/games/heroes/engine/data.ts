@@ -158,9 +158,9 @@ export const AFTER_K = 1.5;
 export const WASTED_K = 0.5;
 export const THRILL = 12;
 export const HUFF_BIG = 2.5;
-export const HUFF_GREAT = 14;
-export const HUFF_BOSS = 8;
-export const HEART = 0.3;
+export const HUFF_GREAT = 18;
+export const HUFF_BOSS = 10;
+export const HEART = 0.37;
 export const HEART_BOSS = 0.08;
 /** The plain sulk of a middling Grump, which a huff is counted in. */
 export const MIDDLING = 5;

@@ -7,8 +7,8 @@ import { HEROES, HERO_IDS, JOINS, MAX_LEVEL, MAX_STARS, MAX_TIER, PER_TIER, POOL
 import { LEVELS, stageNumber } from '../engine/levels';
 import { FAMILY_NAMES, HERO_NAMES, HERO_WHAT, ROLE_NAMES, SPECIAL_NAMES, UNIT_NAMES } from '../engine/names';
 import {
-  buyGear, buyLevel, buyTalent, chooseHero, choicesDue, gearPrice, hasTalent, nextChoiceAt, nextLevelPrice, offer, ownedIds, owns, raiseStar, readSave, starPrice, starsOf,
-  talentOpen, teamOf, totalStars, type Save,
+  buyGear, buyLevel, buyTalent, chooseHero, choicesDue, clearedCount, gearPrice, hasTalent, nextChoiceAt, nextLevelPrice, offer, ownedIds, owns, raiseStar, readSave, roadLevel, starPrice,
+  starsOf, talentOpen, teamOf, totalStars, type Save,
 } from '../engine/save';
 import type { HeroId } from '../engine/types';
 import { isFriend } from '../render/art';
@@ -180,6 +180,9 @@ export function Camp({ locale }: { locale: Locale }) {
   const on = offer(save);
   const nextAt = nextChoiceAt(save);
   const levelPrice = nextLevelPrice(save);
+  // the land the child is on, and the level the road itself brings the team to at its end
+  const land = Math.min(UNIT_NAMES.length, Math.floor(clearedCount(save) / 8) + 1);
+  const road = roadLevel(land * 8);
   const opens = ownedIds(save).filter((id) => HEROES[id].traitAt === save.level + 1).map((id) => HERO_NAMES[id][locale]);
 
   const gear = (compactTitle?: string) => (
@@ -292,6 +295,7 @@ export function Camp({ locale }: { locale: Locale }) {
             <p className="text-h3 font-black text-heading tabular-nums">{c.shop.levelNow(save.level)} <span className="text-small font-bold text-muted-foreground">/ {MAX_LEVEL}</span></p>
             <p className="text-small font-bold text-muted-foreground">{c.shop.levelAbout}</p>
             {opens.length > 0 && <p className="text-small font-bold text-foreground">{c.shop.opens(opens.join(', '))}</p>}
+            {road > save.level && <p className="text-small font-bold text-muted-foreground" data-road>{c.shop.road(land, road)}</p>}
             {levelPrice === null
               ? <span className="inline-flex items-center gap-1 text-small font-extrabold text-success-text [&_svg]:size-4 [&_svg]:stroke-[3]"><Check aria-hidden />{c.max}</span>
               : <Pay c={c} price={levelPrice} have={save.coins} verb={c.shop.levelUp(save.level + 1)} label={`${c.shop.levelUp(save.level + 1)}, ${c.price(levelPrice)}`} onBuy={() => { setSave((s) => buyLevel(s) ?? s); setSaid(c.shop.levelGot(save.level + 1)); }} />}

@@ -14,7 +14,5 @@ export function useMedia(query: string): boolean {
   return on;
 }
 
-/** A phone held on its side, as the bar sees it (the `short:` variant, D-147). */
-export const SHORT = '(max-height: 520px) and (orientation: landscape) and (min-aspect-ratio: 3/2)';
 /** A screen taller than wide: the field keeps to the upper part and the portraits stand in the lower third. */
 export const UPRIGHT = '(orientation: portrait)';

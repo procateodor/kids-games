@@ -28,7 +28,8 @@ const SPARK = { move: 9, sulked: 4 } as const;
 const GUARD_DRAW = 1;
 const ROW_DRAW = 1.5;
 const GUARD_SHRUG = 0.2;
-const EASE: readonly number[] = [0.5, 0.5, 0.8];
+/** How much of its size a told move has, land by land: gentler while the moments are new, a little bigger in the seventh land (where a second one comes) and in the last (where the teams are at their best). */
+const EASE: readonly number[] = [0.5, 0.7, 0.9, 1, 1, 1, 1.1, 1, 1, 1, 1, 1.4];
 const HUFF_LEAVES = 0.12;
 const HEART_MOST = 4;
 const HUFF_REST = 240;
@@ -626,7 +627,6 @@ function grumpMove(s: GameState, u: Unit, t: Unit): void {
  * take again. A shield that went up while it was told halves all of it.
  */
 function landed(s: GameState, u: Unit, ops: readonly Op[], huff: readonly Op[], units: number, heart: number): void {
-  // (gentler while the moments are new: half in the first land, three quarters in the second)
   const ease = s.cfg.mode === 'endless' ? 1 : EASE[s.cfg.land] ?? 1;
   units *= ease; heart *= ease;
   const soft = u.soft;

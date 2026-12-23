@@ -17,6 +17,8 @@ interface Ring { on: boolean; x: number; y: number; born: number; ms: number; r:
 const FLYERS = 12;
 const RINGS = 8;
 const BANNER_MS = 1150;
+/** From a body's feet to the top of the bar over its head, in bodies: the banner of a special keeps above it. */
+const OVERHEAD = 1.5;
 
 /**
  * Heroes who cheer the same Grump come to stand almost in one place, and whoever is nearer would hide the one behind
@@ -45,6 +47,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   readonly rows: [number, number, number] = [0, 0, 0];
   horizon = 0;
   private gap = 40;
+  private bannerH = 40;
   private push = 0;
   private lean = 0;
   private roomL = 0;
@@ -96,8 +99,9 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     const sf = this.surface;
     const fw = Math.max(120, sf.w - this.roomL);
     const fh = Math.max(120, sf.h - this.roomB);
-    const upright = fh > fw * 0.9;
-    const size = clamp(Math.min((fw / 12) * 1.5, fh / (upright ? 6 : 5)), 40, 96);
+    // (a small phone held upright counts as one though the bar and the portraits leave it a field wider than tall)
+    const upright = fh > fw * (fw < 480 ? 0.6 : 0.9);
+    const size = clamp(Math.min((fw / 12) * (upright ? 1.75 : 1.5), fh / (upright ? 6 : 5)), 40, 96);
     this.size = size;
     this.unitX = Math.min(fw / 12, size * 1.25);
     this.x0 = this.roomL + (fw - this.unitX * 12) / 2;
@@ -108,7 +112,10 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     // the three rows: as far apart as the height allows, the top one's bar still under the bar of the screen
     const pad = Math.max(size * 0.25, fh * 0.03);
     let low = fh - pad;
-    const gap = clamp((low - size * 1.45) / 2, size * 0.5, size * (upright ? 2.3 : 1.5));
+    let gap = clamp((low - size * 1.45) / 2, size * 0.5, size * (upright ? 2.3 : 1.5));
+    // over the top row's bars stands the banner of a special, wherever the rows need not close up for it
+    this.bannerH = clamp(size * 0.9, fh < 300 ? 34 : 40, 64);
+    gap = Math.min(gap, Math.max((low - size * OVERHEAD - this.bannerH - 6) / 2, size * 1.25));
     // (an upright screen has height to spare: the land's horizon keeps to its upper third)
     if (upright) low = Math.min(low, Math.max(fh * 0.3, size * 0.9) + size * 0.75 + 2 * gap);
     this.gap = gap;
@@ -122,7 +129,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   /** Where a hero (side 0) or a Grump (side 1) is drawn. */
   private ux(x: number, y: number, side: number, big = false): number {
     // (whoever the wind pushes to the field's edge is still drawn whole; a big Grump stands a little back, so whoever comes up to it is seen)
-    const edge = this.size * (big ? 1.3 : side ? 0.7 : 0.55);
+    const edge = this.size * (big ? 1.6 : side ? 0.7 : 0.55);
     return clamp(this.px(x, y) + (side ? this.push : -this.push) + (big ? this.size * 0.5 : 0), this.roomL + edge, Math.max(this.roomL + edge, this.surface.w - edge));
   }
 
@@ -163,11 +170,11 @@ export class HeroesRenderer implements StageRenderer<Palette> {
           break;
         }
         case 'cheer':
-          this.pops.add(this.px(e.x, e.y), this.py(e.y) - S * 1.2, e.amount, pal.fam[e.fam]!.face, now, e.edge, S * 1.2);
+          if (e.amount > 0) this.pops.add(this.px(e.x, e.y), this.py(e.y) - S * 1.2, e.amount, pal.fam[e.fam]!.face, now, e.edge, S * 1.2);
           if (e.edge) sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.6, pal.gold.face, 3, S * 2, S * 0.06, { life: 320 });
           break;
         case 'restore':
-          this.pops.add(this.px(e.x, e.y), this.py(e.y) - S * 1.2, e.amount, pal.pep, now, false, S * 1.2);
+          if (e.amount > 0) this.pops.add(this.px(e.x, e.y), this.py(e.y) - S * 1.2, e.amount, pal.pep, now, false, S * 1.2);
           sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.5, pal.pep, 4, S * 1.4, S * 0.06, { life: 420, angle: -Math.PI / 2, fan: 0.8 });
           break;
         case 'sulk':
@@ -525,12 +532,13 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     if (k < 0 || k >= 1) return;
     const { pal, size: S, surface: sf } = this;
     const name = this.names[this.bannerHero] ?? '';
-    const h = clamp(S * 0.9, 40, 64);
-    ctx.font = `900 ${Math.round(h * 0.4)}px ${this.font}`;
+    const h = this.bannerH;
+    ctx.font = `900 ${Math.round(Math.max(15, h * 0.4))}px ${this.font}`;
     const w = Math.min(sf.w - this.roomL - 16, h * 1.5 + ctx.measureText(name).width + h * 0.5);
     const slide = this.reducedMotion ? 0 : (k < 0.12 ? 1 - k / 0.12 : k > 0.88 ? (k - 0.88) / 0.12 : 0);
     const x = this.roomL + (sf.w - this.roomL - w) / 2 - slide * sf.w * 0.3;
-    const y = Math.max(6, Math.min(this.horizon - h * 1.4, sf.h * 0.12));
+    // (clear of the top row's heads and bars)
+    const y = clamp(this.rows[0] - S * OVERHEAD - h - 4, 2, sf.h * 0.12);
     ctx.globalAlpha = 1 - slide;
     const tone = pal.fam[this.bannerFam]!;
     ctx.fillStyle = tone.edge; ctx.beginPath(); ctx.roundRect(x, y + 4, w, h, h / 2); ctx.fill();

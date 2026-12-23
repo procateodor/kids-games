@@ -65,6 +65,15 @@ export function nextChoiceAt(save: Save): number {
   return taken >= POOL.length ? 0 : (taken + 1) * STARS_PER_CHOICE;
 }
 
+/**
+ * The road teaches the team too: with every eight stages won the first time (a land) the team is at least three levels
+ * higher, whatever was bought. Whoever buys team levels is well past it and never notices; for whoever spends on gear
+ * or talents alone, or on nothing, it keeps the road open. The camp makes the road quicker and wins its stars; it is
+ * never the ticket to the next stage.
+ */
+export const ROAD_LEVELS = 3;
+export const roadLevel = (cleared: number): number => 1 + ROAD_LEVELS * Math.floor(cleared / 8);
+
 /** Whatever was kept (nothing, an old shape, a broken one) as a save that is whole: the only way in. It never throws. */
 export function readSave(raw: unknown): Save {
   const r = obj(raw);
@@ -98,7 +107,7 @@ export function readSave(raw: unknown): Save {
   // a talent stands on the one before it in its branch
   for (let i = 0; i < TALENT_COUNT; i++) if (talentTier(i) > 0 && !(talents & (1 << (i - 1)))) talents &= ~(1 << i);
   return {
-    v: 1, coins: whole(r.coins, 0, 9_999_999), sparks: whole(r.sparks, 0, 999), level: whole(r.level, 1, MAX_LEVEL), heroes, badges,
+    v: 1, coins: whole(r.coins, 0, 9_999_999), sparks: whole(r.sparks, 0, 999), level: Math.max(whole(r.level, 1, MAX_LEVEL), roadLevel(clearedCount({ stars }))), heroes, badges,
     gear: ROLES.map((_, i) => whole(gearIn[i], 0, MAX_TIER)), talents, lineup, stars, auto: r.auto === true, fast: r.fast === true,
     lostAt: whole(r.lostN, 0, 9) > 0 ? whole(r.lostAt, 0, STAGES) : 0, lostN: whole(r.lostAt, 0, STAGES) > 0 ? whole(r.lostN, 0, 9) : 0,
   };
@@ -113,11 +122,11 @@ export function teamOf(save: Save): TeamConfig {
 }
 
 /**
- * Nobody is stuck (D-197): every try not won makes the Grumps of that stage sulk a tenth more gently the next time,
- * four tenths at the most, until the stage is won.
+ * Nobody is stuck (D-197): every try not won makes the Grumps of that stage gentler by a seventh or so the next time (the
+ * sulk they have to be cheered out of and the sulks they give), five times at the most, until the stage is won.
  */
-export const GENTLER = 0.1;
-export const GENTLE_MOST = 4;
+export const GENTLER = 0.15;
+export const GENTLE_MOST = 5;
 export const gentle = (save: Pick<Save, 'lostAt' | 'lostN'>, stage: number): number => (stage > 0 && save.lostAt === stage ? 1 - GENTLER * Math.min(GENTLE_MOST, save.lostN) : 1);
 
 /** A finished run as the rewards see it: which stage (0: the Cloud Tower), whether it was won, its stars, and the floors climbed (the tower). */
@@ -127,11 +136,11 @@ export interface StageResult {
   share?: number;
 }
 /** What a run gave. */
-export interface Rewards { coins: number; sparks: number; first: boolean; badges: number; badge: HeroId | ''; joined: HeroId | ''; choice: boolean }
+export interface Rewards { coins: number; sparks: number; first: boolean; badges: number; badge: HeroId | ''; joined: HeroId | ''; choice: boolean; /** The level the road lifted the team to (0: it was there already). */ level: number }
 
-/** A replay gives this share of a first win's coins; a stage not won, up to this much (by how far the team got: a try given up at once gives a coin), so nobody leaves with nothing. */
-export const REPLAY_SHARE = 0.3;
-export const TRY_SHARE = 0.1;
+/** A replay gives this share of a first win's coins; a stage not won, up to this much (by how far the team got: a try given up at once gives a coin), so every try brings the next team level nearer. */
+export const REPLAY_SHARE = 0.5;
+export const TRY_SHARE = 0.25;
 /** The Cloud Tower's coins for the floors climbed: more the higher the team's level, never as much as the road gives. */
 export const towerCoins = (floors: number, level: number): number => Math.round(floors * 6 * (1 + level / 8));
 
@@ -142,7 +151,7 @@ export const towerCoins = (floors: number, level: number): number => Math.round(
 export function applyRewards(save: Save, result: StageResult): { save: Save; won: Rewards } {
   const stage = whole(result.stage, 0, STAGES);
   const def = LEVELS[stage - 1];
-  const won: Rewards = { coins: 0, sparks: 0, first: false, badges: 0, badge: '', joined: '', choice: false };
+  const won: Rewards = { coins: 0, sparks: 0, first: false, badges: 0, badge: '', joined: '', choice: false, level: 0 };
   let next: Save = save;
   if (!def) {
     won.coins = towerCoins(whole(result.floors, 0, 999), save.level);
@@ -164,6 +173,8 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
     if (won.first && def.joins && !heroes[def.joins]) { heroes[def.joins] = 1; won.joined = def.joins; }
     const badges = won.badges ? { ...save.badges, [def.badge]: Math.min(99, (save.badges[def.badge] ?? 0) + won.badges) } : save.badges;
     next = { ...save, stars: list.join('').replace(/0+$/, ''), heroes, badges, ...(save.lostAt === stage ? { lostAt: 0, lostN: 0 } : {}) };
+    const road = roadLevel(clearedCount(next));
+    if (road > next.level) { next.level = road; won.level = road; }
     won.choice = choicesDue(next) > choicesDue(save);
   }
   next = { ...next, coins: Math.min(9_999_999, next.coins + won.coins), sparks: Math.min(999, next.sparks + won.sparks) };

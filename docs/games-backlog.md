@@ -431,7 +431,8 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   measured par time. Timing counts: a boss's told move (and one ordinary Grump's a stage from land 2) is halved by a
   Guard's shield, cancelled by a Trickster's dazzle, or mended better by a Helper right after it („Bine prins!”);
   a special released into nothing does half; the portrait says „Acum!” one second into a good moment. The auto
-  switch never catches on purpose. Each try not won makes that stage 10% gentler, up to 40%.
+  switch never catches on purpose. Each try not won makes that stage 15% gentler, up to
+  75%, and the road itself lifts the team: at least three levels for every land cleared, whatever was bought.
 - **Learning path**: 96 stages in 12 lands, each land with a new kind of Grump and a boss with a told pattern. The
   sharp bot three-stars the road from an empty save; a careless player who spends in the camp has a star on every
   stage.
@@ -450,12 +451,9 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **Sharp against careless** (simulated, stars of 288): sharp 288; careless on auto 239 with the same team, 228
   with its own (before the timing work both had 288). On the 38 stages that ask for the moments: 111 of 111
   against 66 of 111. A careless player still wins every stage within two retries.
-- **Known issues**: a player who buys only team levels still stalls from land 8 (the result and the start panel now
-  name the cheapest thing in the camp that would help, and the lost result has a camp key). A few of the 38
-  stages still give careless play three stars. Balance in lands 8–12 is sensitive to small changes. At 568×320
-  the lost result scrolls by a few pixels. At 320×568 the placing bench scrolls. Later Grumps
-  differ by colour and accessory more than by shape. Not tried
-  on real devices, with a real controller or a screen reader; sound not listened to.
+- **Known issues**: on small phones the bench of waiting heroes scrolls once many have joined. The balance is
+  measured by simulated players only (also with rivals 10% and 20% stronger). Not tried on real devices, with a real
+  controller or a screen reader; sound not listened to.
 
 ## Poteca Stropilor (Splash Trail) — D-198
 

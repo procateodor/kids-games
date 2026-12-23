@@ -25,8 +25,8 @@ export interface HeroesStrings extends ShellStrings {
   place: {
     title: string; hint: string; picked: (name: string) => string; best: string; go: string; bench: string; grid: string; empty: string; take: string;
     cell: (column: string, row: string, who: string) => string; /** What a hero's key says after its name and role (which are its own words). */
-    chip: (family: string, on: boolean) => string;
-    count: (n: number) => string; full: string; none: string;
+    chip: (family: string) => string;
+    count: (n: number) => string; full: string; none: string; /** Where the waiting heroes would be, when everyone is on the grid. */ allIn: string;
   };
   match: {
     portraits: string; portrait: (name: string, special: string, spark: number, state: 'ready' | 'filling' | 'resting' | 'dazed', moment: 'good' | 'weak' | '') => string;
@@ -62,7 +62,7 @@ export interface HeroesStrings extends ShellStrings {
   intro: {
     rivals: string; team: string; power: string; recommended: string; weak: string; camp: string; campAbout: string; coins: (n: number) => string; tower: string;
   };
-  gave: { coins: (n: number) => string; badge: (hero: string, n: number) => string; joined: (hero: string) => string; choice: string; sparks: (n: number) => string };
+  gave: { coins: (n: number) => string; badge: (hero: string, n: number) => string; joined: (hero: string) => string; choice: string; sparks: (n: number) => string; /** The road lifted the team to a level (engine/save.ts, `roadLevel`). */ level: (n: number) => string };
   stats: ShellStrings['stats'] & { coins: string };
   boardLabel: (p: {
     stage: 'place' | 'match'; heroes: ReadonlyArray<{ name: string; column: string; row: string; pep: number; spark: number; resting: boolean }>;
@@ -97,8 +97,8 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
       title: 'Așază echipa', hint: 'Trage un erou pe grilă sau atinge-l, apoi atinge locul.', picked: (name) => `${name}: alege un loc.`, best: 'Cea mai bună echipă', go: 'Hai!',
       bench: 'Eroii tăi', grid: 'Grila echipei: în stânga e spatele, în dreapta e fața', empty: 'liber', take: 'Ia de pe grilă',
       cell: (column, row, who) => `${column}, ${row}: ${who}`,
-      chip: (family, on) => `familia ${family}${on ? ', pe grilă' : ''}`,
-      count: (n) => `${n} din 5`, full: 'Echipa e plină: cinci eroi. Atinge un erou de pe grilă ca să-l schimbi.', none: 'Pune măcar un erou pe grilă.',
+      chip: (family) => `familia ${family}`,
+      count: (n) => `${n} din 5`, full: 'Echipa e plină: cinci eroi. Atinge un erou de pe grilă ca să-l schimbi.', none: 'Pune măcar un erou pe grilă.', allIn: 'Toți eroii tăi sunt pe grilă.',
     },
     match: {
       portraits: 'Scânteile echipei',
@@ -161,7 +161,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     },
     gave: {
       coins: (n) => `+${roCount(n, 'bănuț', 'bănuți')}`, badge: (hero, n) => (n > 1 ? `${n} insigne pentru ${hero}` : `o insignă pentru ${hero}`), joined: (hero) => `${hero} vine în echipă!`,
-      choice: 'Tabăra îți oferă un erou la alegere!', sparks: (n) => roCount(n, 'punct de talent', 'puncte de talent'),
+      choice: 'Tabăra îți oferă un erou la alegere!', sparks: (n) => roCount(n, 'punct de talent', 'puncte de talent'), level: (n) => `Echipa a ajuns pe drum la nivelul ${n}!`,
     },
     stats: { ...shell.ro.stats, coins: 'Bănuți' },
     boardLabel: ({ stage, heroes, rivals, ready, clock, floor, auto, paused }) => {
@@ -194,8 +194,8 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
       title: 'Place your team', hint: 'Drag a hero onto the grid, or tap one and then tap a spot.', picked: (name) => `${name}: choose a spot.`, best: 'Best team', go: 'Go!',
       bench: 'Your heroes', grid: 'The team grid: the back is on the left, the front on the right', empty: 'free', take: 'Take off the grid',
       cell: (column, row, who) => `${column}, ${row}: ${who}`,
-      chip: (family, on) => `${family} family${on ? ', on the grid' : ''}`,
-      count: (n) => `${n} of 5`, full: 'The team is full: five heroes. Tap a hero on the grid to swap.', none: 'Put at least one hero on the grid.',
+      chip: (family) => `${family} family`,
+      count: (n) => `${n} of 5`, full: 'The team is full: five heroes. Tap a hero on the grid to swap.', none: 'Put at least one hero on the grid.', allIn: 'All your heroes are on the grid.',
     },
     match: {
       portraits: 'The team’s specials',
@@ -258,7 +258,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     },
     gave: {
       coins: (n) => `+${enCount(n, 'coin', 'coins')}`, badge: (hero, n) => (n > 1 ? `${n} badges for ${hero}` : `a badge for ${hero}`), joined: (hero) => `${hero} joins the team!`,
-      choice: 'The camp offers you a hero of your choice!', sparks: (n) => enCount(n, 'talent point', 'talent points'),
+      choice: 'The camp offers you a hero of your choice!', sparks: (n) => enCount(n, 'talent point', 'talent points'), level: (n) => `The road has brought the team to level ${n}!`,
     },
     stats: { ...shell.en.stats, coins: 'Coins' },
     boardLabel: ({ stage, heroes, rivals, ready, clock, floor, auto, paused }) => {

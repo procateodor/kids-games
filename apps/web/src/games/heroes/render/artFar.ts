@@ -1,12 +1,13 @@
-import { TAU, noise, starPath } from '../../kit/canvas';
+import { TAU, noise } from '../../kit/canvas';
 import type { GrumpId } from '../engine/types';
-import { blob, cloudBody, crown, dot, grumpFace, oval, registerFarArt, type Ctx, type Look, type Mood } from './art';
+import { blob, cloudBody, crown, dot, grumpFace, oval, registerFarArt, shapeBody, type Ctx, type Look, type Mood, type Shape } from './art';
 import { hills, registerMotifs, scatter, type Box, type Motif } from './backdrop';
 import type { LandTones, Palette, Tint } from './palette';
 
 /**
- * What the road brings after its first land (D-197): the thirteen later kinds of Grump, each told apart by one thing,
- * the twelve bosses, and the eleven lands past the meadow. A file apart, fetched with the second land (or the tower).
+ * What the road brings after its first land (D-197): the thirteen later kinds of Grump, each told apart by its own
+ * outline (a dart, a tear, a funnel, a star…) and one thing it wears, the twelve bosses, and the eleven lands past the meadow. A file
+ * apart, fetched with the second land (or the tower).
  */
 const stroke = (ctx: Ctx, color: string, w: number): void => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); };
 const bolt = (ctx: Ctx, x: number, y: number, s: number, color: string): void => {
@@ -17,121 +18,165 @@ const bolt = (ctx: Ctx, x: number, y: number, s: number, color: string): void =>
   ctx.fill();
 };
 
+/* ---------------- outlines: each kind has its own, so it is told apart with no colour and small ---------------- */
+
+/** A closed outline through points with rounded corners, in units of `r`. */
+function rounded(ctx: Ctx, r: number, pts: ReadonlyArray<readonly [number, number]>, bend: number): void {
+  const n = pts.length;
+  ctx.moveTo(((pts[n - 1]![0] + pts[0]![0]) / 2) * r, ((pts[n - 1]![1] + pts[0]![1]) / 2) * r);
+  for (let i = 0; i < n; i++) { const a = pts[i]!; const b = pts[(i + 1) % n]!; ctx.arcTo(a[0] * r, a[1] * r, ((a[0] + b[0]) / 2) * r, ((a[1] + b[1]) / 2) * r, bend * r); }
+  ctx.closePath();
+}
+/** A sprinter: a round nose forward (it runs to the left), its back blown out into three tails. */
+const DART: Shape = (ctx, r) => {
+  ctx.beginPath();
+  dot(ctx, -0.22 * r, 0.06 * r, 0.76 * r);
+  ctx.moveTo(-0.3 * r, -0.69 * r); ctx.quadraticCurveTo(0.7 * r, -0.86 * r, 1.4 * r, -0.62 * r); ctx.quadraticCurveTo(0.95 * r, -0.42 * r, 0.72 * r, -0.24 * r);
+  ctx.quadraticCurveTo(1.2 * r, -0.16 * r, 1.56 * r, 0.04 * r); ctx.quadraticCurveTo(1 * r, 0.16 * r, 0.7 * r, 0.3 * r);
+  ctx.quadraticCurveTo(1 * r, 0.4 * r, 1.24 * r, 0.66 * r); ctx.quadraticCurveTo(0.4 * r, 0.86 * r, -0.3 * r, 0.8 * r); ctx.closePath();
+};
+/** A rain cloud: broad and low, humped in three. */
+const SHELF: Shape = (ctx, r) => {
+  ctx.beginPath();
+  dot(ctx, -0.78 * r, 0.12 * r, 0.4 * r); dot(ctx, 0.8 * r, 0.12 * r, 0.38 * r); dot(ctx, -0.3 * r, -0.16 * r, 0.44 * r); dot(ctx, 0.34 * r, -0.12 * r, 0.42 * r);
+  ctx.roundRect(-1.18 * r, 0.06 * r, 2.36 * r, 0.56 * r, 0.28 * r);
+};
+/** A lump: a big block, flat on top, a knob at each side. */
+const LUMP: Shape = (ctx, r) => { ctx.beginPath(); ctx.roundRect(-0.98 * r, -0.92 * r, 1.96 * r, 1.74 * r, 0.42 * r); dot(ctx, -1.02 * r, 0.3 * r, 0.24 * r); dot(ctx, 1.02 * r, 0.3 * r, 0.24 * r); };
+/** A hand mirror: a disc on a handle and a foot. */
+const MIRROR: Shape = (ctx, r) => { ctx.beginPath(); dot(ctx, 0, -0.12 * r, 0.9 * r); ctx.roundRect(-0.15 * r, 0.6 * r, 0.3 * r, 0.42 * r, 0.1 * r); ctx.roundRect(-0.52 * r, 0.88 * r, 1.04 * r, 0.2 * r, 0.1 * r); };
+/** Thunder: a cloud with a zigzag for a tail. */
+const THUNDER: Shape = (ctx, r) => {
+  ctx.beginPath();
+  dot(ctx, -0.56 * r, -0.02 * r, 0.44 * r); dot(ctx, 0.56 * r, 0 * r, 0.42 * r); dot(ctx, -0.16 * r, -0.42 * r, 0.5 * r); dot(ctx, 0.32 * r, -0.3 * r, 0.42 * r);
+  ctx.roundRect(-0.98 * r, 0 * r, 1.94 * r, 0.56 * r, 0.28 * r);
+  ctx.moveTo(-0.1 * r, 0.4 * r); ctx.lineTo(0.62 * r, 0.4 * r); ctx.lineTo(0.3 * r, 0.76 * r); ctx.lineTo(0.56 * r, 0.76 * r); ctx.lineTo(-0.1 * r, 1.3 * r); ctx.lineTo(0.08 * r, 0.9 * r); ctx.lineTo(-0.24 * r, 0.9 * r); ctx.closePath();
+};
+/** Mist: four long wisps, one over the other, each a little to its own side. */
+const MIST: Shape = (ctx, r, t) => {
+  const k = Math.sin(t / 700) * 0.07;
+  ctx.beginPath();
+  for (const [x, y, w] of [[-0.42 + k, -0.72, 1.1], [-1.24 - k, -0.34, 2.2], [-0.96 + k, 0.06, 2.3], [-1.3 - k, 0.46, 1.9]] as const) ctx.roundRect(x * r, y * r, w * r, 0.44 * r, 0.22 * r);
+  ctx.rect(-0.7 * r, -0.4 * r, 1.4 * r, 1.0 * r);
+};
+/** A whiner: one great tear. */
+const TEAR: Shape = (ctx, r) => { ctx.beginPath(); ctx.moveTo(0.16 * r, -1.36 * r); ctx.bezierCurveTo(0.24 * r, -0.8 * r, 0.94 * r, -0.44 * r, 0.9 * r, 0.16 * r); ctx.bezierCurveTo(0.88 * r, 1.04 * r, -0.88 * r, 1.04 * r, -0.9 * r, 0.16 * r); ctx.bezierCurveTo(-0.94 * r, -0.4 * r, -0.06 * r, -0.7 * r, 0.16 * r, -1.36 * r); ctx.closePath(); };
+/** Frost: a block of ice, corners cut, three spikes on its head. */
+const ICE: Shape = (ctx, r) => { ctx.beginPath(); ctx.moveTo(-0.9 * r, 0.5 * r); for (const [x, y] of [[-0.9, -0.36], [-0.72, -0.62], [-0.62, -1.04], [-0.32, -0.7], [0, -1.32], [0.32, -0.7], [0.62, -1.04], [0.72, -0.62], [0.9, -0.36], [0.9, 0.5], [0.6, 0.8], [-0.6, 0.8]] as const) ctx.lineTo(x * r, y * r); ctx.closePath(); };
+/** A whirl: a funnel, wide above and a wandering point below. */
+const FUNNEL: Shape = (ctx, r, t) => {
+  const k = Math.sin(t / 250) * 0.12 * r;
+  ctx.beginPath();
+  ctx.moveTo(-1.16 * r, -0.72 * r); ctx.quadraticCurveTo(-1.16 * r, -1.02 * r, 0, -1.02 * r); ctx.quadraticCurveTo(1.16 * r, -1.02 * r, 1.16 * r, -0.72 * r);
+  ctx.quadraticCurveTo(1.1 * r, -0.44 * r, 0.86 * r, -0.3 * r); ctx.quadraticCurveTo(1 * r, 0.1 * r, 0.6 * r, 0.34 * r); ctx.quadraticCurveTo(0.62 * r, 0.72 * r, 0.2 * r + k, 0.86 * r); ctx.lineTo(k * 1.6, 1.3 * r);
+  ctx.lineTo(-0.24 * r + k, 0.82 * r); ctx.quadraticCurveTo(-0.62 * r, 0.66 * r, -0.6 * r, 0.34 * r); ctx.quadraticCurveTo(-1 * r, 0.1 * r, -0.86 * r, -0.3 * r); ctx.quadraticCurveTo(-1.1 * r, -0.44 * r, -1.16 * r, -0.72 * r); ctx.closePath();
+};
+/** A shade: a tall hooded sheet with a wavy hem. */
+const SHEET: Shape = (ctx, r, t) => {
+  const k = Math.sin(t / 420) * 0.05;
+  ctx.beginPath(); ctx.moveTo(-0.76 * r, 1.0 * r);
+  ctx.bezierCurveTo(-0.72 * r, 0.2 * r, -0.9 * r, -1.0 * r, -0.1 * r, -1.14 * r); ctx.quadraticCurveTo(0.24 * r, -1.2 * r, 0.56 * r, -1.44 * r); ctx.bezierCurveTo(0.5 * r, -1.1 * r, 0.74 * r, -0.6 * r, 0.72 * r, 0 * r); ctx.lineTo(0.8 * r, 1.0 * r);
+  for (let i = 0; i < 3; i++) { const a = 0.8 - i * 0.52; ctx.quadraticCurveTo((a - 0.13) * r, (0.98 + k) * r, (a - 0.26) * r, 0.74 * r); ctx.quadraticCurveTo((a - 0.39) * r, (0.98 - k) * r, (a - 0.52) * r, 1.0 * r); }
+  ctx.closePath();
+};
+/** Twins: two round heads on one body. */
+const TWINS: Shape = (ctx, r) => { ctx.beginPath(); dot(ctx, -0.58 * r, -0.3 * r, 0.62 * r); dot(ctx, 0.66 * r, -0.42 * r, 0.54 * r); ctx.roundRect(-1.2 * r, -0.1 * r, 2.4 * r, 0.88 * r, 0.42 * r); };
+/** An echo: a round head with two enormous ears. */
+const EARS: Shape = (ctx, r) => {
+  ctx.beginPath(); dot(ctx, 0, 0.1 * r, 0.72 * r);
+  // (both wind the same way round as the head, so where they lie over it nothing is left out)
+  ctx.moveTo(0.3 * r, -0.4 * r); ctx.quadraticCurveTo(0.7 * r, -1.36 * r, 1.42 * r, -1.1 * r); ctx.quadraticCurveTo(1.62 * r, -0.2 * r, 0.6 * r, 0.3 * r); ctx.closePath();
+  ctx.moveTo(-0.6 * r, 0.3 * r); ctx.quadraticCurveTo(-1.62 * r, -0.2 * r, -1.42 * r, -1.1 * r); ctx.quadraticCurveTo(-0.7 * r, -1.36 * r, -0.3 * r, -0.4 * r); ctx.closePath();
+};
+/** A star: five round points. */
+const STAR: Shape = (ctx, r) => { const pts: Array<readonly [number, number]> = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i / 10) * TAU; const k = i % 2 ? 0.74 : 1.44; pts.push([Math.cos(a) * k, Math.sin(a) * k]); } ctx.beginPath(); rounded(ctx, r, pts, 0.14); };
+
 const LOOKS: Partial<Record<GrumpId, Look>> = {
   iute: {
-    tint: 'moss', wide: 0.84, tall: 1.08,
+    tint: 'moss', shape: DART,
     under: (ctx, r, _m, _p, t, tone) => {
       // it leaves streaks behind as it runs
       stroke(ctx, tone.edge, Math.max(2, 0.08 * r));
-      for (let i = 0; i < 3; i++) { const k = ((t / 300 + i * 0.37) % 1) * 0.3 * r; ctx.moveTo(0.95 * r + k, (-0.3 + i * 0.36) * r); ctx.lineTo(1.4 * r + k, (-0.3 + i * 0.36) * r); }
+      for (let i = 0; i < 2; i++) { const k = ((t / 300 + i * 0.37) % 1) * 0.3 * r; ctx.moveTo(1.5 * r + k, (-0.3 + i * 0.66) * r); ctx.lineTo(1.8 * r + k, (-0.3 + i * 0.66) * r); }
       ctx.stroke();
     },
   },
   ploaie: {
-    tint: 'rain', wide: 1.22, tall: 0.82,
+    tint: 'rain', shape: SHELF,
     under: (ctx, r, mood, pal, t) => {
       if (mood === 1) return;
-      stroke(ctx, pal.fam[1]!.face, Math.max(1.5, 0.06 * r));
-      for (let i = 0; i < 5; i++) { const k = (t / 500 + i * 0.23) % 1; const x = (-0.9 + i * 0.45) * r; ctx.moveTo(x, (0.84 + k * 0.4) * r); ctx.lineTo(x - 0.08 * r, (1.04 + k * 0.4) * r); }
+      stroke(ctx, pal.fam[1]!.face, Math.max(1.5, 0.09 * r));
+      for (let i = 0; i < 5; i++) { const k = (t / 500 + i * 0.23) % 1; const x = (-0.9 + i * 0.45) * r; ctx.moveTo(x, (0.72 + k * 0.3) * r); ctx.lineTo(x - 0.1 * r, (0.98 + k * 0.3) * r); }
       ctx.stroke();
     },
   },
   oglinda: {
-    tint: 'plum',
-    over: (ctx, r, _m, pal) => {
-      // the round mirror it holds before it
-      blob(ctx, pal.gold.edge, -0.86 * r, 0.42 * r, 0.42 * r, 0.42 * r);
-      blob(ctx, '#dff4ff', -0.86 * r, 0.42 * r, 0.33 * r, 0.33 * r);
-      stroke(ctx, pal.white, Math.max(1.5, 0.07 * r)); ctx.moveTo(-1 * r, 0.3 * r); ctx.lineTo(-0.82 * r, 0.22 * r); ctx.stroke();
+    tint: 'plum', shape: MIRROR, y: -0.24,
+    over: (ctx, r, mood, pal) => {
+      // its gold rim and a gleam on the glass
+      stroke(ctx, pal.gold.face, Math.max(2, 0.13 * r)); ctx.arc(0, -0.12 * r, 0.86 * r, 0, TAU); ctx.stroke();
+      if (mood !== 1) { stroke(ctx, pal.sulk.plum.light, Math.max(1.5, 0.08 * r)); ctx.moveTo(0.34 * r, -0.64 * r); ctx.lineTo(0.56 * r, -0.4 * r); ctx.stroke(); }
     },
   },
   ghem: {
-    tint: 'sand', wide: 1.2, tall: 1.2,
-    over: (ctx, r, _m, _p, _t, tone) => { ctx.fillStyle = tone.edge; ctx.beginPath(); for (const [x, y] of [[-0.7, -0.3], [0.62, -0.42], [0.86, 0.3], [-0.1, -0.76]] as const) dot(ctx, x * r, y * r, 0.09 * r); ctx.fill(); },
+    tint: 'sand', shape: LUMP,
+    over: (ctx, r, _m, _p, _t, tone) => { ctx.fillStyle = tone.edge; ctx.beginPath(); for (const [x, y] of [[-0.62, -0.5], [0.6, -0.56], [0.7, 0.44], [-0.02, -0.62]] as const) dot(ctx, x * r, y * r, 0.09 * r); ctx.fill(); },
   },
-  tuna: { tint: 'storm', over: (ctx, r, mood, pal) => { if (mood !== 1) bolt(ctx, 0.05 * r, -1.05 * r, 0.34 * r, pal.gold.face); } },
-  ceata: {
-    tint: 'grey', wide: 1.1,
-    under: (ctx, r, _m, pal, t) => {
-      // wisps drift off to both sides
-      ctx.globalAlpha *= 0.55;
-      stroke(ctx, pal.sulk.grey.light, Math.max(3, 0.16 * r));
-      const k = Math.sin(t / 700) * 0.1 * r;
-      ctx.moveTo(-1.5 * r + k, -0.3 * r); ctx.lineTo(-0.8 * r + k, -0.3 * r);
-      ctx.moveTo(0.8 * r - k, 0.1 * r); ctx.lineTo(1.5 * r - k, 0.1 * r);
-      ctx.moveTo(-1.4 * r - k, 0.5 * r); ctx.lineTo(-0.7 * r - k, 0.5 * r);
-      ctx.stroke();
-      ctx.globalAlpha /= 0.55;
-    },
+  tuna: {
+    tint: 'storm', shape: THUNDER, y: -0.12,
+    // (the tail of the zigzag is lit while it sulks)
+    over: (ctx, r, mood, pal) => { if (mood !== 1) bolt(ctx, 0.2 * r, 0.92 * r, 0.32 * r, pal.gold.face); },
   },
+  ceata: { tint: 'grey', shape: MIST },
   bocet: {
-    tint: 'rain', tall: 1.06,
+    tint: 'rain', shape: TEAR, y: 0.04,
     over: (ctx, r, mood, pal, t) => {
       if (mood === 1) return;
-      // one big tear
+      // two tears of its own
       const k = (t / 900) % 1;
-      ctx.fillStyle = pal.fam[1]!.light;
-      ctx.beginPath(); oval(ctx, -0.34 * r, (0.34 + k * 0.4) * r, 0.09 * r, 0.14 * r); ctx.fill();
+      ctx.fillStyle = pal.white;
+      ctx.beginPath(); oval(ctx, -0.42 * r, (0.4 + k * 0.3) * r, 0.08 * r, 0.12 * r); oval(ctx, 0.42 * r, (0.4 + ((k + 0.5) % 1) * 0.3) * r, 0.08 * r, 0.12 * r); ctx.fill();
     },
   },
   gheata: {
-    tint: 'ice',
-    under: (ctx, r, _m, pal) => {
-      ctx.fillStyle = pal.sulk.ice.light;
-      ctx.beginPath();
-      for (let i = 0; i < 4; i++) { const x = (-0.66 + i * 0.44) * r; ctx.moveTo(x - 0.14 * r, 0.7 * r); ctx.lineTo(x, (1.06 + (i % 2) * 0.14) * r); ctx.lineTo(x + 0.14 * r, 0.7 * r); }
-      ctx.fill();
-    },
+    tint: 'ice', shape: ICE,
+    over: (ctx, r, mood, pal) => { if (mood !== 1) { stroke(ctx, pal.white, Math.max(1.5, 0.08 * r)); ctx.moveTo(-0.68 * r, -0.3 * r); ctx.lineTo(-0.68 * r, 0.12 * r); ctx.moveTo(0.5 * r, 0.62 * r); ctx.lineTo(0.7 * r, 0.42 * r); ctx.stroke(); } },
   },
   vartej: {
-    tint: 'moss', tall: 1.1,
-    over: (ctx, r, _m, _p, t, tone) => {
-      stroke(ctx, tone.edge, Math.max(2, 0.08 * r));
-      const a = t / 400;
-      ctx.arc(0, -0.86 * r, 0.22 * r, a, a + TAU * 0.75);
-      ctx.stroke();
-    },
-    under: (ctx, r, _m, _p, t, tone) => {
-      stroke(ctx, tone.edge, Math.max(2, 0.1 * r));
-      const k = Math.sin(t / 250) * 0.14 * r;
-      ctx.moveTo(-0.3 * r, 0.8 * r); ctx.quadraticCurveTo(k, 1.05 * r, 0.1 * r, 1.25 * r);
+    tint: 'moss', shape: FUNNEL, y: -0.26,
+    over: (ctx, r, _m, _p, _t, tone) => {
+      // the bands that wind round it
+      stroke(ctx, tone.edge, Math.max(1.5, 0.08 * r));
+      ctx.moveTo(-0.8 * r, -0.74 * r); ctx.quadraticCurveTo(0.1 * r, -0.56 * r, 0.9 * r, -0.76 * r); ctx.moveTo(-0.44 * r, 0.44 * r); ctx.quadraticCurveTo(0.1 * r, 0.56 * r, 0.5 * r, 0.42 * r); ctx.moveTo(-0.16 * r, 0.82 * r); ctx.lineTo(0.18 * r, 0.8 * r);
       ctx.stroke();
     },
   },
-  umbra: {
-    tint: 'plum', wide: 0.95,
-    over: (ctx, r, _m, pal) => {
-      // its hood
-      ctx.fillStyle = pal.sulk.plum.edge;
-      ctx.beginPath(); ctx.moveTo(-0.86 * r, -0.2 * r); ctx.quadraticCurveTo(-0.6 * r, -1.2 * r, 0.1 * r, -1.02 * r); ctx.quadraticCurveTo(0.84 * r, -1 * r, 0.86 * r, -0.2 * r); ctx.quadraticCurveTo(0, -0.74 * r, -0.86 * r, -0.2 * r); ctx.fill();
-    },
-  },
+  umbra: { tint: 'plum', shape: SHEET, y: -0.3 },
   geaman: {
-    tint: 'warm', wide: 0.92,
-    under: (ctx, r, mood, pal, _t, tone) => {
-      // its other half, just behind
-      ctx.save(); ctx.translate(0.74 * r, -0.34 * r);
-      cloudBody(ctx, r * 0.7, 1, 1, tone);
-      grumpFace(ctx, r * 0.7, mood, pal);
-      ctx.restore();
-    },
+    tint: 'warm', shape: TWINS,
+    over: (ctx, r, mood, pal) => { ctx.save(); ctx.translate(0.7 * r, -0.48 * r); grumpFace(ctx, r * 0.56, mood, pal); ctx.restore(); },
   },
   ecou: {
-    tint: 'storm', wide: 0.9,
+    tint: 'storm', shape: EARS,
+    over: (ctx, r, _m, _p, _t, tone) => { for (const k of [-1, 1]) blob(ctx, tone.light, k * 1.02 * r, -0.62 * r, 0.2 * r, 0.4 * r, k * 0.7); },
     under: (ctx, r, _m, _p, t, tone) => {
       stroke(ctx, tone.light, Math.max(1.5, 0.06 * r));
-      for (let i = 0; i < 3; i++) { const k = (1.1 + i * 0.22 + ((t / 900) % 1) * 0.22) * r; ctx.moveTo(-k * Math.cos(0.5), -k * Math.sin(0.5)); ctx.arc(0, 0, k, Math.PI + 0.5, Math.PI - 0.5, true); ctx.moveTo(k * Math.cos(0.5), -k * Math.sin(0.5)); ctx.arc(0, 0, k, -0.5, 0.5); }
+      for (let i = 0; i < 2; i++) { const k = (1.1 + i * 0.22 + ((t / 900) % 1) * 0.22) * r; ctx.moveTo(-k * Math.cos(0.5), k * Math.sin(0.5)); ctx.arc(0, 0, k, Math.PI - 0.5, Math.PI - 0.1, false); ctx.moveTo(k * Math.cos(0.1), k * Math.sin(0.1)); ctx.arc(0, 0, k, 0.1, 0.5); }
       ctx.stroke();
     },
   },
-  stea: {
-    tint: 'sand', wide: 0.86, tall: 0.95,
-    under: (ctx, r, mood, pal) => {
-      // the points of a star stand out behind it: dim while it sulks
-      ctx.fillStyle = mood === 1 ? pal.gold.face : pal.sulk.sand.edge;
-      ctx.beginPath(); starPath(ctx, 0, 0.02 * r, 1.42 * r, 0); ctx.fill();
-    },
-  },
+  stea: { tint: 'sand', shape: STAR, y: -0.02 },
+};
+
+/** The bosses' own outlines, where a cloud would not say what they are: a heap of leaves, a boulder, an apple, a funnel, a cone, ears, an anvil of a thunderhead, a moon. */
+const HEAP: Shape = (ctx, r) => { ctx.beginPath(); for (let i = 0; i < 9; i++) { const a = Math.PI * (0.98 + (i / 8) * 1.04); oval(ctx, Math.cos(a) * 0.92 * r, 0.5 * r + Math.sin(a) * 1.12 * r, 0.46 * r, 0.26 * r, a); } dot(ctx, 0, 0.02 * r, 0.92 * r); ctx.roundRect(-1.3 * r, 0.3 * r, 2.6 * r, 0.52 * r, 0.24 * r); };
+const BOULDER: Shape = (ctx, r) => { ctx.beginPath(); rounded(ctx, r, [[-1.3, 0.8], [-1.24, -0.2], [-0.72, -0.96], [0.3, -1.12], [1.1, -0.6], [1.34, 0.24], [1.16, 0.8]], 0.16); };
+const APPLE: Shape = (ctx, r) => { ctx.beginPath(); ctx.moveTo(0, -0.8 * r); ctx.bezierCurveTo(0.5 * r, -1.24 * r, 1.36 * r, -0.86 * r, 1.22 * r, 0 * r); ctx.bezierCurveTo(1.12 * r, 0.7 * r, 0.6 * r, 1.0 * r, 0.24 * r, 0.8 * r); ctx.quadraticCurveTo(0, 0.7 * r, -0.24 * r, 0.8 * r); ctx.bezierCurveTo(-0.6 * r, 1.0 * r, -1.12 * r, 0.7 * r, -1.22 * r, 0); ctx.bezierCurveTo(-1.36 * r, -0.86 * r, -0.5 * r, -1.24 * r, 0, -0.8 * r); ctx.closePath(); };
+const CONE: Shape = (ctx, r) => { ctx.beginPath(); ctx.moveTo(0, -1.3 * r); for (const k of [1, -1]) { const at = k > 0 ? [0, 1, 2, 3] : [3, 2, 1, 0]; for (const i of at) { const y = -0.9 + i * 0.5; const w = [0.72, 1.06, 1.16, 0.8][i]!; if (k > 0) { ctx.lineTo(w * r, (y + 0.24) * r); ctx.lineTo((w - 0.22) * r, (y + 0.26) * r); } else { ctx.lineTo(-(w - 0.22) * r, (y + 0.26) * r); ctx.lineTo(-w * r, (y + 0.24) * r); } } } ctx.closePath(); };
+const ANVIL: Shape = (ctx, r) => { ctx.beginPath(); ctx.roundRect(-1.5 * r, -0.96 * r, 3 * r, 0.56 * r, 0.28 * r); dot(ctx, -0.5 * r, -0.9 * r, 0.36 * r); dot(ctx, 0.36 * r, -0.94 * r, 0.44 * r); ctx.moveTo(-1.1 * r, -0.6 * r); ctx.lineTo(1.1 * r, -0.6 * r); ctx.quadraticCurveTo(0.7 * r, 0, 0.96 * r, 0.8 * r); ctx.lineTo(-0.96 * r, 0.8 * r); ctx.quadraticCurveTo(-0.7 * r, 0, -1.1 * r, -0.6 * r); ctx.closePath(); };
+const MOON: Shape = (ctx, r) => { ctx.beginPath(); ctx.moveTo(0.72 * r, -1.14 * r); ctx.bezierCurveTo(-0.5 * r, -1.5 * r, -1.3 * r, -0.7 * r, -1.26 * r, 0.02 * r); ctx.bezierCurveTo(-1.2 * r, 0.86 * r, -0.2 * r, 1.24 * r, 0.98 * r, 0.72 * r); ctx.bezierCurveTo(0.5 * r, 0.5 * r, 0.5 * r, -0.7 * r, 0.72 * r, -1.14 * r); ctx.closePath(); };
+const BOSS_SHAPE: Readonly<Record<number, { shape: Shape; k?: number; x?: number; y?: number }>> = {
+  2: { shape: HEAP, y: 0.1 }, 4: { shape: BOULDER }, 5: { shape: APPLE }, 6: { shape: FUNNEL, k: 1.12, y: -0.36 }, 7: { shape: CONE }, 8: { shape: EARS, k: 1.12 }, 9: { shape: ANVIL }, 10: { shape: MOON, x: -0.36 },
 };
 
 const BOSS_TINT: readonly Tint[] = ['warm', 'rain', 'moss', 'sand', 'grey', 'moss', 'rain', 'moss', 'ice', 'storm', 'plum', 'storm'];
@@ -143,8 +188,9 @@ function boss(ctx: Ctx, id: number, r: number, mood: Mood, pal: Palette, t: numb
   if (id === 6) { stroke(ctx, pal.fam[1]!.face, Math.max(3, 0.1 * r)); const a = t / 500; for (let i = 0; i < 2; i++) { ctx.moveTo(Math.cos(a + i * Math.PI) * 1.25 * r, 0.9 * r + Math.sin(a + i * Math.PI) * 0.16 * r); ctx.ellipse(0, 0.9 * r, 1.25 * r, 0.16 * r, 0, a + i * Math.PI, a + i * Math.PI + 2); } ctx.stroke(); }
   if (id === 8) { stroke(ctx, tone.light, Math.max(2, 0.05 * r)); for (let i = 0; i < 2; i++) { const k = (1.2 + i * 0.2 + ((t / 900) % 1) * 0.2) * r; ctx.moveTo(-k * Math.cos(0.6), -k * Math.sin(0.6)); ctx.arc(0, 0, k, Math.PI + 0.6, Math.PI - 0.6, true); ctx.moveTo(k * Math.cos(0.6), -k * Math.sin(0.6)); ctx.arc(0, 0, k, -0.6, 0.6); } ctx.stroke(); }
   if (id === 11) { stroke(ctx, tone.light, Math.max(3, 0.09 * r)); const k = Math.sin(t / 400) * 0.1 * r; ctx.moveTo(-1.7 * r + k, -0.2 * r); ctx.quadraticCurveTo(-1.2 * r, -0.5 * r, -0.9 * r + k, -0.1 * r); ctx.moveTo(1.7 * r - k, 0.3 * r); ctx.quadraticCurveTo(1.2 * r, 0, 0.9 * r - k, 0.4 * r); ctx.stroke(); }
-  cloudBody(ctx, r, 1.12, 1.14, tone);
-  grumpFace(ctx, r * 1.15, mood, pal, 0.14 * r);
+  const own = BOSS_SHAPE[id];
+  if (own) shapeBody(ctx, r * (own.k ?? 1), t, own.shape, tone); else cloudBody(ctx, r, 1.12, 1.14, tone);
+  ctx.save(); ctx.translate((own?.x ?? 0) * r, 0); grumpFace(ctx, r * (own?.x ? 0.95 : 1.15), mood, pal, (0.14 + (own?.y ?? 0)) * r); ctx.restore();
   const top = -1.0 * r;
   switch (id) {
     case 0: // a wreath of meadow flowers

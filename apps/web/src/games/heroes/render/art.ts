@@ -65,8 +65,10 @@ export function face(ctx: Ctx, u: number, f: Readonly<FriendFace>, x: number, y:
 
 export type HeroPainter = (ctx: Ctx, id: HeroId, u: number, f: Readonly<FriendFace>, now: number) => void;
 export type BossPainter = (ctx: Ctx, id: number, r: number, mood: Mood, pal: Palette, t: number) => void;
-/** A kind's look: its tint, how wide and tall its cloud is, and the thing that tells it apart (drawn over the body, or under it). */
-export interface Look { tint: Tint; wide?: number; tall?: number; over?(ctx: Ctx, r: number, mood: Mood, pal: Palette, t: number, tone: Tone): void; under?(ctx: Ctx, r: number, mood: Mood, pal: Palette, t: number, tone: Tone): void; plain?: boolean }
+/** The outline of a body of its own, `r` to each side: its path, begun and left for the caller to fill. */
+export type Shape = (ctx: Ctx, r: number, t: number) => void;
+/** A kind's look: its tint, how wide and tall its cloud is or the outline it has instead of a cloud, and the thing that tells it apart (drawn over the body, or under it). `y`: how much lower than usual its face is. */
+export interface Look { tint: Tint; wide?: number; tall?: number; shape?: Shape; y?: number; over?(ctx: Ctx, r: number, mood: Mood, pal: Palette, t: number, tone: Tone): void; under?(ctx: Ctx, r: number, mood: Mood, pal: Palette, t: number, tone: Tone): void; plain?: boolean }
 
 let heroArt: HeroPainter | null = null;
 let bossArt: BossPainter | null = null;
@@ -190,6 +192,15 @@ export function cloudBody(ctx: Ctx, r: number, wide: number, tall: number, tone:
   ctx.fill();
 }
 
+/** A body with an outline of its own: its lip, then its face over it. */
+export function shapeBody(ctx: Ctx, r: number, t: number, shape: Shape, tone: Tone): void {
+  ctx.fillStyle = tone.edge;
+  ctx.save(); ctx.translate(0, 0.09 * r); shape(ctx, r, t); ctx.fill(); ctx.restore();
+  ctx.fillStyle = tone.face;
+  shape(ctx, r, t);
+  ctx.fill();
+}
+
 /** A Grump about (0, 0), its cloud `r` to each side; `t` the clock in ms. A happy one is bright whatever its kind. */
 export function drawGrump(ctx: Ctx, kind: GrumpId, r: number, mood: Mood, pal: Palette, t: number, blink = 0): void {
   const look = LOOKS[kind] ?? LOOKS.mof!;
@@ -197,8 +208,8 @@ export function drawGrump(ctx: Ctx, kind: GrumpId, r: number, mood: Mood, pal: P
   const wide = look.wide ?? 1;
   const tall = look.tall ?? 1;
   look.under?.(ctx, r, mood, pal, t, tone);
-  cloudBody(ctx, r, wide, tall, tone);
-  grumpFace(ctx, r, mood, pal, 0.16 * r, blink);
+  if (look.shape) shapeBody(ctx, r, t, look.shape, tone); else cloudBody(ctx, r, wide, tall, tone);
+  grumpFace(ctx, r, mood, pal, (0.16 + (look.y ?? 0)) * r, blink);
   look.over?.(ctx, r, mood, pal, t, tone);
 }
 

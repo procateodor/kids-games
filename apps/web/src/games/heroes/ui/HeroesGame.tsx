@@ -470,7 +470,10 @@ export function HeroesGame(props: HeroesGameProps) {
     t.lost.cause[cause], adviceText(advise(save), t, locale) || t.lost.again,
     level && gentle(save, stageNumber(level.id)) < 1 ? t.lost.gentler : '', gave && gave.coins > 0 ? `${t.gave.coins(gave.coins)}.` : '',
   ].filter(Boolean).join(' ');
-  const news = gave && (gave.joined ? t.gave.joined(HERO_NAMES[gave.joined][locale]) : gave.choice ? t.gave.choice : gave.badge ? t.gave.badge(HERO_NAMES[gave.badge][locale], gave.badges) : '');
+  const news = gave && [
+    gave.joined ? t.gave.joined(HERO_NAMES[gave.joined][locale]) : gave.choice ? t.gave.choice : gave.badge && !gave.level ? t.gave.badge(HERO_NAMES[gave.badge][locale], gave.badges) : '',
+    gave.level ? t.gave.level(gave.level) : '',
+  ].filter(Boolean).join(' ');
   return (
     <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={label} said={game.said}
       hud={(

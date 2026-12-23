@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { GEAR_PRICES, POOL, STARS_PER_CHOICE, TALENT_PRICES, levelPrice } from './data';
+import { GEAR_PRICES, MAX_LEVEL, POOL, STARS_PER_CHOICE, TALENT_PRICES, levelPrice } from './data';
 import { LEVELS } from './levels';
 import {
-  EMPTY_SAVE, REPLAY_SHARE, TRY_SHARE, applyRewards, gentle, buyGear, buyLevel, buyTalent, chooseHero, choicesDue, clearedCount, gearPrice, hasTalent, keepLineup, nextChoiceAt, nextLevelPrice, offer, ownedIds,
-  owns, raiseStar, readSave, starPrice, starsOf, talentOpen, teamOf, totalStars, towerCoins, type Save,
+  EMPTY_SAVE, GENTLER, GENTLE_MOST, REPLAY_SHARE, TRY_SHARE, applyRewards, gentle, buyGear, buyLevel, buyTalent, chooseHero, choicesDue, clearedCount, gearPrice, hasTalent, keepLineup, nextChoiceAt, nextLevelPrice, offer, ownedIds,
+  owns, raiseStar, readSave, roadLevel, starPrice, starsOf, talentOpen, teamOf, totalStars, towerCoins, type Save,
 } from './save';
 
 const rich = (more: Partial<Save> = {}): Save => ({ ...EMPTY_SAVE, coins: 100_000, sparks: 500, ...more });
@@ -75,7 +75,7 @@ describe('what a stage gives', () => {
   it('a stage not won gives a few coins and nothing else', () => {
     const r = applyRewards(EMPTY_SAVE, { stage: 3, won: false, stars: 0 });
     expect(r.won.coins).toBeGreaterThan(0);
-    expect(r.won.coins).toBeLessThan(LEVELS[2]!.coins / 5);
+    expect(r.won.coins).toBe(Math.round(LEVELS[2]!.coins * TRY_SHARE));
     expect(r.save.stars).toBe('');
     expect(r.save.sparks).toBe(0);
   });
@@ -135,6 +135,40 @@ describe('what a stage gives', () => {
   });
 });
 
+describe('the road teaches the team too', () => {
+  it('with every land won the team has at least three levels more, whatever was bought, and it is told once', () => {
+    let save = readSave({ stars: '1111111' });
+    expect(save.level).toBe(1);
+    const a = applyRewards(save, { stage: 8, won: true, stars: 1 });
+    expect([a.save.level, a.won.level]).toEqual([roadLevel(8), 4]);
+    // the boss once more: nothing new
+    expect(applyRewards(a.save, { stage: 8, won: true, stars: 3 })).toMatchObject({ save: { level: 4 }, won: { level: 0 } });
+    // whoever bought more keeps it, and hears nothing of it
+    save = readSave({ stars: '1111111', level: 9 });
+    expect(applyRewards(save, { stage: 8, won: true, stars: 1 })).toMatchObject({ save: { level: 9 }, won: { level: 0 } });
+    // a save kept from before this rule is lifted when it is read
+    expect(readSave({ stars: '1'.repeat(40), level: 6 }).level).toBe(16);
+    expect(roadLevel(96)).toBeLessThan(MAX_LEVEL);
+  });
+});
+
+describe('the road teaches the team too', () => {
+  it('with every land won the team has at least three levels more, whatever was bought, and it is told once', () => {
+    let save = readSave({ stars: '1111111' });
+    expect(save.level).toBe(1);
+    const a = applyRewards(save, { stage: 8, won: true, stars: 1 });
+    expect([a.save.level, a.won.level]).toEqual([roadLevel(8), 4]);
+    // the boss once more: nothing new
+    expect(applyRewards(a.save, { stage: 8, won: true, stars: 3 })).toMatchObject({ save: { level: 4 }, won: { level: 0 } });
+    // whoever bought more keeps it, and hears nothing of it
+    save = readSave({ stars: '1111111', level: 9 });
+    expect(applyRewards(save, { stage: 8, won: true, stars: 1 })).toMatchObject({ save: { level: 9 }, won: { level: 0 } });
+    // a save kept from before this rule is lifted when it is read
+    expect(readSave({ stars: '1'.repeat(40), level: 6 }).level).toBe(16);
+    expect(roadLevel(96)).toBeLessThan(MAX_LEVEL);
+  });
+});
+
 describe('the camp\'s shop', () => {
   it('sells the next team level for its shown price, and not without the coins', () => {
     expect(nextLevelPrice(EMPTY_SAVE)).toBe(levelPrice(1));
@@ -190,20 +224,20 @@ describe('the camp\'s shop', () => {
     const s = keepLineup(EMPTY_SAVE, ['', 'ilinca', '', '', '', 'tup', '', 'nori', 'martinel']);
     expect(s.lineup).toEqual(['', 'ilinca', '', '', '', 'tup', '', '', 'martinel']);
   });
-  it('every try not won makes that stage a tenth gentler the next time, four tenths at the most, until it is won', () => {
+  it('every try not won makes that stage gentler by GENTLER the next time, GENTLE_MOST times at the most, until it is won', () => {
     let save = readSave({ stars: '333' });
     expect(gentle(save, 4)).toBe(1);
     save = applyRewards(save, { stage: 4, won: false, stars: 0 }).save;
     expect([save.lostAt, save.lostN]).toEqual([4, 1]);
-    expect(gentle(save, 4)).toBeCloseTo(0.9);
+    expect(gentle(save, 4)).toBeCloseTo(1 - GENTLER);
     // (only that stage)
     expect(gentle(save, 3)).toBe(1);
     expect(gentle(save, 0)).toBe(1);
     for (let i = 0; i < 6; i++) save = applyRewards(save, { stage: 4, won: false, stars: 0 }).save;
-    expect(gentle(save, 4)).toBeCloseTo(0.6);
+    expect(gentle(save, 4)).toBeCloseTo(1 - GENTLER * GENTLE_MOST);
     // a replay of another stage in between changes nothing; the count is kept through the save's reading
     save = applyRewards(save, { stage: 2, won: true, stars: 3 }).save;
-    expect(gentle(readSave(JSON.parse(JSON.stringify(save))), 4)).toBeCloseTo(0.6);
+    expect(gentle(readSave(JSON.parse(JSON.stringify(save))), 4)).toBeCloseTo(1 - GENTLER * GENTLE_MOST);
     // a try not won elsewhere starts the count there
     expect(applyRewards(save, { stage: 3, won: false, stars: 0 }).save).toMatchObject({ lostAt: 3, lostN: 1 });
     // won: gone
