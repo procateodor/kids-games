@@ -8,6 +8,7 @@ import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_
 import { useGameSound } from '../../kit/run';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { GameProps } from '../../kit/types';
+import { useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { STEP_MS, addOne, cardsOpen, createGame, current, done, pickCard, pickSide, putIn, takeBack, tapThing, tick } from '../engine/game';
@@ -260,6 +261,8 @@ export function HowManyGame(props: HowManyGameProps) {
     done: () => act((st) => { done(st); }),
   };
 
+  // for those who cannot read yet, the lines a screen reader is given are said aloud (D-207)
+  const voice = useVoice(game.said, phase === 'playing' || phase === 'over', locale);
   return (
     <GameStage gameId="catesunt" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       hud={(
@@ -268,11 +271,11 @@ export function HowManyGame(props: HowManyGameProps) {
           callout={game.callout && playing ? <Callout {...game.callout} /> : null} />
       )}>
       {s && phase !== 'intro' && (
-        <Board s={s} t={t} host={host} cheers={game.cheers} still={game.still} idle={!playing || s.status !== 'playing'} byKeys={byKeys} on={on} />
+        <Board s={s} t={t} voice={voice} host={host} cheers={game.cheers} still={game.still} idle={!playing || s.status !== 'playing'} byKeys={byKeys} on={on} />
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} who={host}
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={host}
           goals={[
             { icon: <TargetIcon />, text: t.goal(plan.tasks, level.lo, level.hi) },
             { icon: <Hourglass aria-hidden />, text: t.noClock },

@@ -71,8 +71,10 @@ export const hpAt = (stage: number): number => 1 + 0.034 * (stage - 1);
 /** (slow through the first three places, so that a small child has the time to see and to step aside) */
 export const paceAt = (stage: number): number => Math.min(1.15, 0.86 + 0.004 * stage, 0.72 + 0.008 * stage);
 export const coinAt = (stage: number): number => 0.55 + stage / 200;
+/** The third place is where a small child, still in the first clothes, was stopped (D-207): fewer wait in its rooms, by a seventh from its third trail on. */
+const easeAt = (stage: number): number => (stage > 24 || stage < 17 ? 1 : stage < 19 ? 0.93 : 0.86);
 /** A room's budget of Mudlings: more along the path, and more in a trail's later rooms. */
-const budgetAt = (stage: number, room: number, final: boolean): number => (3.0 + 0.11 * stage) * (0.8 + 0.12 * room) * (final ? 1.2 : 1);
+const budgetAt = (stage: number, room: number, final: boolean): number => (3.0 + 0.11 * stage) * (0.8 + 0.12 * room) * (final ? 1.2 : 1) * easeAt(stage);
 
 /** The time of the third star, in seconds: what a sharp simulated player needs for such a trail, and four fifths more. */
 const parOf = (rooms: readonly RoomPlan[], hpK: number, boss: boolean): number =>

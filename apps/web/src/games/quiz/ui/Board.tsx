@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 import { Check, Scissors, X } from 'lucide-react';
 import { Button, Character, cn, type CharacterId, type Pose } from '@poiana/ui';
+import { SayAgain, type Voice } from '../../kit/voice';
 import { useShortScreen } from '../../kit/screen';
 import { canUse, current, missed, multiplier, thinking } from '../engine/game';
 import type { GameState, Lifeline, Question } from '../engine/types';
@@ -174,6 +175,9 @@ export interface BoardProps {
   t: QuizStrings;
   look: LookId;
   host: CharacterId;
+  /** What reads aloud, where it can, and the question with its answers in its words. */
+  voice: Voice;
+  aloud: string;
   friend: CharacterId;
   /** Reduced motion: the friends stand still. */
   still: boolean;
@@ -200,7 +204,7 @@ const FRAME = 'mx-auto grid min-h-full w-full max-w-3xl content-start gap-3 p-3 
 /** On a small phone the table scrolls: its lower edge fades, so what goes on below is seen to go on. */
 const FADE = '[mask-image:linear-gradient(to_bottom,#000_calc(100%_-_1.5rem),transparent)] sm:[mask-image:none] short:[mask-image:none]';
 
-export function Board({ s, t, look, host, friend, still, idle, byKeys, onPointer, questionRef, onwardRef, onPick, onUse, onNext }: BoardProps) {
+export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byKeys, onPointer, questionRef, onwardRef, onPick, onUse, onNext }: BoardProps) {
   const style = CARD[look];
   const short = useShortScreen();
   const total = s.cfg.questions.length;
@@ -263,7 +267,9 @@ export function Board({ s, t, look, host, friend, still, idle, byKeys, onPointer
           <div data-card={look} className={cn('relative grid gap-3 rounded-3xl p-3 sm:p-5 short:gap-2 short:p-2.5', style.card)}>
             {look === 'gold' && <GoldStars />}
             <div className="relative flex items-start gap-3">
-              <Character who={host} pose={pose} size={56} motion={!still} shadow={false} className="shrink-0 short:hidden max-[359px]:hidden" />
+              <SayAgain voice={voice} line={aloud || [q.options[q.right], q.why].join('. ')} label={t.sayAgain} className="short:size-9">
+                <Character who={host} pose={pose} size={56} motion={!still} shadow={false} className={cn('shrink-0 max-[359px]:hidden', voice.can ? 'short:size-9' : 'short:hidden')} />
+              </SayAgain>
               <h2 ref={questionRef} tabIndex={-1} data-question className="min-w-0 flex-1 text-lg leading-snug font-extrabold text-inherit outline-none sm:text-2xl short:text-base">
                 <span className="mb-0.5 block text-xs font-bold tracking-wide uppercase opacity-70">{t.questionOf(s.index + 1, total)}</span>
                 {q.text}

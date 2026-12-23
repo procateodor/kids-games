@@ -8,6 +8,7 @@ import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
 import type { GameProps } from '../../kit/types';
+import { useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { STEP_MS, act, createGame, dropInto, heldThing, hover, lift, moveCursor, multiplier, pickBin, pointed, putDown, rightBin, setCols, thingById, tick } from '../engine/game';
@@ -231,6 +232,8 @@ export function TidyGame(props: TidyGameProps) {
 
   const shelf = level.rounds.some((d) => d.shelf);
   const gold = level.rounds.some((d) => d.golden);
+  // for those who cannot read yet, the lines a screen reader is given are said aloud (D-207)
+  useVoice(game.said, phase === 'playing' || phase === 'over', locale);
   return (
     <GameStage gameId="camara" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp: (e) => release(e, false), onPointerCancel: (e) => release(e, true) }}
@@ -242,7 +245,7 @@ export function TidyGame(props: TidyGameProps) {
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} who="ilinca"
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud who="ilinca"
           goals={[
             { icon: <TargetIcon />, text: t.goal(plan.total) },
             ...(level.rounds.length > 1 ? [{ icon: <Tags aria-hidden />, text: t.rounds(level.rounds.length) }] : []),

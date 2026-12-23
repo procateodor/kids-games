@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { Check } from 'lucide-react';
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
+import { SayAgain, type Voice } from '../../kit/voice';
 import { cardsOpen, current, have, shook } from '../engine/game';
 import type { GameState, Group, Task } from '../engine/types';
 import type { HowManyStrings } from '../strings';
@@ -36,6 +37,8 @@ export interface BoardProps {
   s: GameState;
   t: HowManyStrings;
   host: CharacterId;
+  /** What says the friend's line aloud, where it can. */
+  voice: Voice;
   /** Rises with every cheer: the host hops. */
   cheers: number;
   /** Reduced motion: nothing pops, wobbles or slides. */
@@ -531,7 +534,7 @@ function Answers({ s, t, task, still, idle, on, drag }: Omit<SceneProps, 'w' | '
   );
 }
 
-export function Board({ s, t, host, cheers, still, idle, byKeys, on }: BoardProps) {
+export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: BoardProps) {
   const task = current(s);
   const root = useRef<HTMLDivElement>(null);
   const basket = useRef<HTMLButtonElement>(null);
@@ -604,7 +607,9 @@ export function Board({ s, t, host, cheers, still, idle, byKeys, on }: BoardProp
         'short:grid-rows-[auto_minmax(0,1fr)]')}>
         {/* the host and the line that asks */}
         <div className={cn('flex min-w-0 items-center gap-2', bare ? 'short:col-span-2' : 'short:col-start-2 short:row-start-1')}>
-          <Character who={host} pose={pose} size={64} motion={!still && !idle} shadow={false} react={cheers} className="shrink-0 short:size-10" />
+          <SayAgain voice={voice} line={line} label={t.sayAgain}>
+            <Character who={host} pose={pose} size={64} motion={!still && !idle} shadow={false} react={cheers} className="shrink-0 short:size-10" />
+          </SayAgain>
           <h2 data-line className={cn('grid min-h-[3.875rem] min-w-0 flex-1 content-center rounded-2xl px-3 py-2 text-base leading-snug font-extrabold slab-border sm:min-h-0 sm:text-xl short:min-h-[3.5625rem] short:px-2.5 short:py-1.5 short:text-sm',
             done ? 'border-green-600 bg-success-soft text-success-text' : 'bg-card text-heading')}>
             <span className="sr-only">{t.label.step(step, total)}. </span>

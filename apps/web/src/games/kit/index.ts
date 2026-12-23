@@ -24,3 +24,4 @@ export * from './cast';
 export * from './save';
 export * from './place';
 export * from './help';
+export * from './voice';

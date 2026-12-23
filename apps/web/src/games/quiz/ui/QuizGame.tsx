@@ -11,10 +11,11 @@ import { readGameSave } from '../../kit/save';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { PadButton } from '../../kit/gamepad';
 import type { GameProps, Locale } from '../../kit/types';
+import { useVoice } from '../../kit/voice';
 import { castOf } from '../cast';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { MAX_MULTIPLIER, STEP_MS, answer, canUse, createGame, current, lifeline, multiplier, next, tick } from '../engine/game';
+import { MAX_MULTIPLIER, STEP_MS, answer, canUse, createGame, current, lifeline, multiplier, next, thinking, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, Lifeline } from '../engine/types';
@@ -29,6 +30,12 @@ export type QuizGameProps = GameProps;
 
 /** The keys that pick an answer, move among the keys on the table and press, as the start panel shows them. */
 const KEY_CAPS = [['1', '2', '3', '4'], ['←', '↑', '↓', '→'], ['Enter']] as const;
+
+/** The question and the answers still open, as the voice says them. */
+const askedAloud = (s: GameState): string => {
+  const q = current(s);
+  return [q.text, ...q.options.flatMap((o, i) => (s.hidden[i] ? [] : [`${LETTERS[i]}: ${o}.`]))].join(' ');
+};
 
 /** Each chapter's ground, by what it asks about (D-206). Not the night one: here some words stand on the ground itself. */
 const GROUNDS: readonly GroundId[] = ['meadow', 'autumn', 'pond', 'meadow', 'autumn', 'meadow', 'autumn', 'pond', 'autumn', 'pond', 'meadow', 'autumn'];
@@ -304,6 +311,9 @@ function Round(props: QuizGameProps & { bank: Bank }) {
   const onNextKey = () => act((state) => next(state));
 
   const helps = t.helps(level.lifelines);
+  // the question and its answers are read aloud where a voice can, then what is said of them (D-207)
+  const asking = s && s.phase === 'ask' && !thinking(s) && s.hint < 0 ? askedAloud(s) : '';
+  const voice = useVoice(asking || game.said, phase === 'playing' || phase === 'over', locale);
   return (
     <GameStage gameId="istetii" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       hud={(
@@ -313,14 +323,14 @@ function Round(props: QuizGameProps & { bank: Bank }) {
           callout={game.callout && playing ? <Callout {...game.callout} /> : null} />
       )}>
       {s && phase !== 'intro' && (
-        <Board s={s} t={t} look={look} host={cast.host} friend={cast.friend} still={game.still} idle={!playing}
+        <Board s={s} t={t} voice={voice} aloud={s.phase === 'ask' ? askedAloud(s) : ''} look={look} host={cast.host} friend={cast.friend} still={game.still} idle={!playing}
           byKeys={byKeys} onPointer={() => setByKeys(false)}
           questionRef={question} onwardRef={onward} onPick={onPick} onUse={onUse} onNext={onNextKey} />
       )}
       <Confetti fire={confetti} count={48} spread={220} />
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} who={cast.host}
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={cast.host}
           goals={[
             { icon: <TargetIcon />, text: t.goal(level.need, level.questions) },
             { icon: <Hourglass aria-hidden />, text: t.noClock },

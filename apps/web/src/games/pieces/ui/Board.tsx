@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
+import { SayAgain, type Voice } from '../../kit/voice';
 import { HAND_AFTER, glows, shown, targetOf, turnsLeft, pointed } from '../engine/game';
 import { boxOf, keyOf, pathOf } from '../engine/shapes';
 import type { Alive, GameState, Piece, Slot } from '../engine/types';
@@ -37,6 +38,8 @@ export interface BoardProps {
   s: GameState;
   t: PiecesStrings;
   host: CharacterId;
+  /** What says the friend's line aloud, where it can. */
+  voice: Voice;
   /** What the friend says once the level's picture is whole („E o căsuță!”). */
   said: string;
   /** Rises with every cheer: the friend hops. */
@@ -162,7 +165,7 @@ function Guide({ from, to, glide, still }: { from: { x: number; y: number }; to:
   );
 }
 
-export function Board({ s, t, host, said, cheers, still, idle, byKeys, on }: BoardProps) {
+export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on }: BoardProps) {
   const [area, box] = useBox();
   const pieces = useRef(new Map<number, HTMLButtonElement>());
   const group = useRef<HTMLDivElement>(null);
@@ -316,7 +319,9 @@ export function Board({ s, t, host, said, cheers, still, idle, byKeys, on }: Boa
       <div ref={area} data-area className="absolute top-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-1/2 w-[min(64rem,calc(100%-max(0.5rem,env(safe-area-inset-left))-max(0.5rem,env(safe-area-inset-right))))] -translate-x-1/2 sm:top-3 short:top-1.5">
         {/* the friend and the line that asks */}
         <div className="absolute flex items-center gap-2" style={rect(l.line)}>
-          <Character who={host} pose={pose} size={l.line.h >= 60 ? 56 : 44} motion={!still && !idle} shadow={false} react={cheers} className="shrink-0" />
+          <SayAgain voice={voice} line={line} label={t.sayAgain}>
+            <Character who={host} pose={pose} size={l.line.h >= 60 ? 56 : 44} motion={!still && !idle} shadow={false} react={cheers} className="shrink-0" />
+          </SayAgain>
           <h2 data-line className={cn('grid h-full min-w-0 flex-1 content-center rounded-2xl px-3 py-1 text-[0.9375rem] leading-tight font-extrabold slab-border sm:text-lg',
             l.wide && 'text-sm sm:text-base', alive ? 'border-green-600 bg-success-soft text-success-text' : 'bg-card text-heading')}>
             {line}

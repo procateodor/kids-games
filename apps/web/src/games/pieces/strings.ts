@@ -59,6 +59,9 @@ const EN_HUE: Record<Hue, string> = { red: 'red', orange: 'orange', yellow: 'yel
 const RO_KIND: Record<Outline, string> = { colour: 'Fiecare contur are culoarea bucățelei lui.', neutral: 'Contururile au toate aceeași culoare.', shadow: 'Se vede doar umbra imaginii.' };
 const EN_KIND: Record<Outline, string> = { colour: 'Each outline has its piece’s colour.', neutral: 'The outlines are all one colour.', shadow: 'Only the picture’s shadow shows.' };
 
+/** A piece by its shape and colour alone („Triunghi, portocaliu”): said aloud as it goes in, it teaches the name (D-207). */
+const named = (piece: string): string => { const n = piece.replace(/^[^:]*:\s*/, ''); return n.charAt(0).toUpperCase() + n.slice(1); };
+
 export const STRINGS: Record<Locale, PiecesStrings> = {
   ro: {
     ...shell.ro,
@@ -91,7 +94,7 @@ export const STRINGS: Record<Locale, PiecesStrings> = {
       turn: 'Întoarce bucățica un sfert',
       tray: 'Tava cu bucățele',
       picture: 'Imaginea',
-      put: (piece, left) => `${piece}: la loc. ${left === 0 ? 'Imaginea e gata.' : left === 1 ? 'A mai rămas una.' : `Au mai rămas ${left}.`}`,
+      put: (piece, left) => `${named(piece)}. Bine! ${left === 0 ? 'Imaginea e gata.' : left === 1 ? 'A mai rămas una.' : `Au mai rămas ${left}.`}`,
     },
     never: { title: 'Mai încearcă', hint: 'Fără grabă: bucățelele te așteaptă.' },
     looks: { title: 'Masa ta de joacă', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
@@ -129,7 +132,7 @@ export const STRINGS: Record<Locale, PiecesStrings> = {
       turn: 'Turn the piece a quarter',
       tray: 'The tray of pieces',
       picture: 'The picture',
-      put: (piece, left) => `${piece}: in place. ${left === 0 ? 'The picture is whole.' : left === 1 ? 'One left.' : `${left} left.`}`,
+      put: (piece, left) => `${named(piece)}. Good! ${left === 0 ? 'The picture is whole.' : left === 1 ? 'One left.' : `${left} left.`}`,
     },
     never: { title: 'Try again', hint: 'No hurry: the pieces will wait.' },
     looks: { title: 'Your play table', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },

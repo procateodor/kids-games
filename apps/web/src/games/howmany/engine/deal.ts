@@ -174,9 +174,33 @@ export function dealTask(s: Dealer, def: LevelDef, form: Form, range: readonly [
   return t;
 }
 
+/** The numbers a task shows: two tasks with the same ones are the same question to a child, whatever the things are. */
+const numbers = (t: Task): string => `${t.form}:${t.n}:${t.kind === 'join' || t.kind === 'compare' ? [...t.groups.map((g) => g.n), ...(t.groups.length ? [] : t.cards)].sort((a, b) => a - b).join() : ''}`;
+
+/**
+ * A task the level has not asked yet (D-207): a level is four to six steps, and one step in three used to ask again
+ * what an earlier one had. Dealt anew a few times, the least repeated is kept: a small range (1 to 3) has to repeat.
+ */
+function dealNew(s: Dealer, def: LevelDef, form: Form, range: readonly [number, number], before: readonly Task[]): Task {
+  const { lastN, lastWhat } = s;
+  let best: Task | undefined;
+  let least = Infinity;
+  for (let i = 0; i < 16 && least > 0; i++) {
+    s.lastN = lastN;
+    s.lastWhat = lastWhat;
+    const t = dealTask(s, def, form, range);
+    const cost = (t.n === lastN ? 20 : 0) + before.reduce((sum, b) => sum + (numbers(b) === numbers(t) ? 4 : 0) + (b.n === t.n ? 1 : 0), 0);
+    if (cost < least) { least = cost; best = t; }
+  }
+  s.lastN = best!.n;
+  s.lastWhat = best!.what;
+  return best!;
+}
+
 /** A whole level: its tasks in order, the first of the kind it introduces marked as the one the game shows. */
 export function dealLevel(s: Dealer, def: LevelDef, range: readonly [number, number]): Task[] {
-  const tasks = def.forms.map((form) => dealTask(s, def, form, range));
+  const tasks: Task[] = [];
+  for (const form of def.forms) tasks.push(dealNew(s, def, form, range, tasks));
   const first = def.intro ? tasks.find((t) => t.kind === def.intro) : undefined;
   if (first) first.guide = true;
   return tasks;

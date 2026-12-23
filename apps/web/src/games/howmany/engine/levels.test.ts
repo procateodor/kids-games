@@ -21,6 +21,18 @@ const dealt = (def: LevelDef, seed: number): Task[] => createGame(configFromLeve
 const SEEDS = [1, 77, 4242, 987654];
 
 describe('the path', () => {
+  it('asks something new at each step wherever the numbers allow it (D-207)', () => {
+    const asked = (t: Task): string => JSON.stringify([t.form, t.n, t.groups.map((g) => g.n), t.groups.length ? [] : t.cards]);
+    for (const def of LEVELS) {
+      for (const seed of SEEDS) {
+        const q = dealt(def, seed);
+        for (let i = 1; i < q.length; i++) expect(q[i]!.n === q[i - 1]!.n && q[i]!.form === q[i - 1]!.form && def.hi > def.lo && q[i]!.kind !== 'compare', `${def.id} step ${i + 1}`).toBe(false);
+        // a range of five numbers or more never needs the same question twice in a level of one form or more
+        if (def.hi - def.lo >= 6) expect(new Set(q.map(asked)).size, def.id).toBe(q.length);
+      }
+    }
+  });
+
   it('has the number of levels the landing page counts: eight units of eight, the last of each its party', () => {
     expect(LEVELS).toHaveLength(HOWMANY_LEVEL_COUNT);
     expect(UNITS.map((u) => u.unit)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);

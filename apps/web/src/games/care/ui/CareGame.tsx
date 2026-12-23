@@ -8,6 +8,7 @@ import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { PadButton } from '../../kit/gamepad';
 import type { GameProps } from '../../kit/types';
+import { useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, pickTool, pointAt, press, spotsLeft, tick, trayTools } from '../engine/game';
@@ -235,6 +236,8 @@ export function CareGame(props: CareGameProps) {
 
   const spots = level.friends.reduce((n, f) => n + planSpots(f), 0);
   const treats = level.friends.some((f) => (f.wants ?? 0) > 0);
+  // for those who cannot read yet, the lines a screen reader is given are said aloud (D-207)
+  useVoice(game.said, phase === 'playing' || phase === 'over', locale);
   return (
     <GameStage gameId="baia" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
@@ -246,7 +249,7 @@ export function CareGame(props: CareGameProps) {
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level}
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud
           goals={[
             { icon: <TargetIcon />, text: level.friends.length > 1 ? t.goalFriends(level.friends.length, spots) : t.goalSpots(spots) },
             ...(treats ? [{ icon: <Carrot aria-hidden />, text: t.treats }] : []),

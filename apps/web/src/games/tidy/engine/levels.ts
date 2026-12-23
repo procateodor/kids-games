@@ -116,13 +116,17 @@ function roundsOf(idea: Idea, p: UnitPlan, things: number, bins: number, shelf: 
   }
 }
 
+/** About the most things a level asks to be put away, over all its rounds. */
+const LONGEST = 36;
+
 /** A unit built from its plan: every level a little bigger than the one before, the boss the largest. */
 function built(n: number, p: UnitPlan): LevelDef[] {
   return Array.from({ length: 8 }, (_, i): LevelDef => {
     const f = i / 7;
     const boss = i === 7;
     const want = Math.round(lerp(p.rounds, f)) + (boss ? 1 : 0);
-    const things = Math.round(lerp(p.things, f));
+    // (a long level is long by its rounds, not by its heaps: a small child stays with one for about a minute, D-207)
+    const things = Math.min(Math.round(lerp(p.things, f)), Math.ceil(LONGEST / want));
     const bins = Math.round(lerp(p.bins, f));
     const cross = Math.round(lerp(p.shelf, f) * 2) / 2;
     const rounds: RoundDef[] = [];

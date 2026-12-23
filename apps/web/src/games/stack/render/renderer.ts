@@ -174,7 +174,7 @@ export class StackRenderer implements StageRenderer<Palette> {
 
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
-    this.markers(ctx);
+    this.markers(ctx, s);
     this.tower(ctx, s, now);
     this.loose(ctx, s, alpha);
     this.mover(ctx, s, alpha, now);
@@ -286,7 +286,7 @@ export class StackRenderer implements StageRenderer<Palette> {
   }
 
   /** A sign every five floors: a dotted line across the field and the floor's number at its right. */
-  private markers(ctx: CanvasRenderingContext2D): void {
+  private markers(ctx: CanvasRenderingContext2D, s: GameState): void {
     const { surface: sf, pal, unit: u } = this;
     const lowest = Math.max(1, Math.ceil((this.cam / FLOOR_H - 1) / 5));
     const highest = Math.floor((this.cam + (this.ground - sf.top) / u) / FLOOR_H / 5);
@@ -298,8 +298,11 @@ export class StackRenderer implements StageRenderer<Palette> {
     ctx.lineCap = 'round';
     const tw = u * 0.95;
     const th = u * 0.56;
+    const gust = s.wind.dir < 0 && (s.wind.warn > 0 || s.wind.blow > 0) ? this.windY(s) : -1;
     for (let k = lowest; k <= highest; k++) {
       const y = this.sy((k * 5 + 0.5) * FLOOR_H);
+      // (the arrow of a gust from the right stands here: the number under it waits)
+      if (gust > 0 && Math.abs(y - gust) < u) continue;
       const x = this.sx(FIELD.w - 0.75);
       ctx.strokeStyle = pal.tag;
       ctx.globalAlpha = 0.55;
@@ -591,12 +594,17 @@ export class StackRenderer implements StageRenderer<Palette> {
 
   /* ---------------- the wind, and the spirit level ---------------- */
 
+  /** How high on the screen a gust blows: at the plank that hangs over the tower. */
+  private windY(s: GameState): number {
+    return this.sy((s.floors.length + 1) * FLOOR_H) - HOVER * this.unit + FLOOR_H * this.unit * 0.4;
+  }
+
   private windSigns(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const w = s.wind;
     if (w.warn <= 0 && w.blow <= 0) return;
     const { surface: sf, pal, unit: u } = this;
     const still = this.reducedMotion;
-    const y = this.sy((s.floors.length + 1) * FLOOR_H) - HOVER * u + FLOOR_H * u * 0.4;
+    const y = this.windY(s);
     // the arrow, on the side the gust comes from: it blinks before the gust and stays while it blows
     const x = this.sx(w.dir > 0 ? 0.8 : FIELD.w - 0.8);
     ctx.lineCap = 'round';

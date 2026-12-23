@@ -10,6 +10,7 @@ import {
   type IntroLine, type KeyCaps,
 } from './Overlays';
 import type { ShellStrings } from './strings';
+import { useVoice } from './voice';
 import type { BoostKind, GameOutcome, Locale, Text } from './types';
 
 /*
@@ -41,16 +42,19 @@ export interface StandardIntroProps {
   boosts?: readonly BoostOffer[];
   /** Under the head: a choice of the game's own (`LookPicker`). */
   extra?: ReactNode;
+  /** For a game of those who cannot read yet: the title, the goal and the tip are read aloud (kit/voice.tsx, D-207). */
+  aloud?: boolean;
   onStart(): void;
   onExit(): void;
 }
 
 /** Before the start: the level with its goal, its tip and its star rules; in endless the difficulty, the record and the shop. */
-export function StandardIntro({ t, locale, title, level, goals, stars, about, best, coarse, controls, who, boosts, extra, onStart, onExit }: StandardIntroProps) {
+export function StandardIntro({ t, locale, title, level, goals, stars, about, best, coarse, controls, who, boosts, extra, aloud = false, onStart, onExit }: StandardIntroProps) {
   const id = useId();
   const start = useShopStart(boosts, onStart);
   const shop = useContext(ShopGame) !== null && !!boosts?.length;
   const tip = level?.tip?.[locale];
+  useVoice([/[.!?]$/.test(title) ? title : `${title}.`, ...(goals ?? []).map((g) => (typeof g.text === 'string' ? g.text : '')), tip ?? ''].filter(Boolean).join(' '), aloud, locale);
   return (
     <IntroFrame labelledBy={id} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
       <div className="grid gap-5 max-sm:gap-3 short:gap-2">

@@ -78,6 +78,8 @@ export interface ShellStrings {
     chanceUsed: string;
   };
   /** A level lost twice running begins with a little help (kit/help.ts, D-206): the callout as it starts, and the word of it on the panel before. */
+  /** The key that says a friend's line again, where a voice can (kit/voice.tsx, D-207). */
+  sayAgain: string;
   easier: {
     given: (n: number) => string;
     next: string;
@@ -150,6 +152,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       boostsOn: (names) => (names.length === 1 ? `Ajutor: ${names[0]}` : `Ajutoare: ${names.join(', ')}`),
       chanceUsed: 'Încă o șansă!',
     },
+    sayAgain: 'Mai spune o dată',
     easier: { given: (n) => (n === 1 ? 'Ai o șansă în plus!' : `Ai ${n} șanse în plus!`), next: 'Data viitoare pornești cu un mic ajutor.', start: (n) => (n === 1 ? 'Ai o șansă în plus.' : `Ai ${n} șanse în plus.`), both: 'Ai două ajutoare!' },
     boost: {
       shield: { name: 'Scut', about: 'Pornești cu scutul pus.' },
@@ -225,6 +228,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       boostsOn: (names) => (names.length === 1 ? `Help: ${names[0]}` : `Help: ${names.join(', ')}`),
       chanceUsed: 'One more chance!',
     },
+    sayAgain: 'Say it again',
     easier: { given: (n) => (n === 1 ? 'You have one more chance!' : `You have ${n} more chances!`), next: 'Next time you start with a little help.', start: (n) => (n === 1 ? 'You have one more chance.' : `You have ${n} more chances.`), both: 'You have two helps!' },
     boost: {
       shield: { name: 'Shield', about: 'Start with the shield on.' },
