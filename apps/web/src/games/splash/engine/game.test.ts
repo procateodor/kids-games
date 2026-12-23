@@ -176,6 +176,59 @@ describe('splash engine: shine', () => {
     expect(t.secondLeft).toBe(false);
   });
 
+  it('a second chance taken from a ball in a shower of them goes on', () => {
+    const s = bare();
+    put(s, 'pic', 1, 1);
+    s.secondLeft = true;
+    s.hero.shine = 1;
+    for (let i = 0; i < 6; i++) s.shots.push({ x: s.hero.x + (i > 2 ? 0 : 3), y: s.hero.y, px: 0, py: 0, vx: 0, vy: 0, r: 0.2, life: 200, bounce: 0 });
+    const all = run(s, 5);
+    expect(all.filter((e) => e.type === 'second')).toHaveLength(1);
+    expect(s.status).toBe('playing');
+    expect(s.hero.shine).toBe(2);
+    expect(s.shots).toHaveLength(0);
+  });
+
+  it('nobody is held fast by what stands beside it: a wide one gets round, and one that came down on an edge gets off it', () => {
+    const s = bare();
+    s.room.cells[5 * s.room.w + 4] = WALL;
+    put(s, 'biggie', 5.5, 5.5);
+    put(s, 'leapy', 3.7, 5.5);
+    const [big, leapy] = s.muds as [GameState['muds'][0], GameState['muds'][0]];
+    // (both already touch the wall between them)
+    expect(blocked(s.room, big.x, big.y, big.r, true) && blocked(s.room, leapy.x, leapy.y, leapy.r, true)).toBe(true);
+    for (const m of [big, leapy]) { m.state = 'idle'; m.t = 9999; }
+    s.hero.safe = 9999;
+    let far = 0;
+    run(s, 240, (g) => { g.stats.wash = 0; far = Math.max(far, Math.hypot(leapy.x - 3.7, leapy.y - 5.5)); });
+    expect(Math.hypot(big.x - 5.5, big.y - 5.5)).toBeGreaterThan(1);
+    expect(far).toBeGreaterThan(0.5);
+  });
+
+  it('a room gives its choice of a skill once, even when little ones are left after its bar came full', () => {
+    const s = start('u2-5');
+    s.muds.length = 0;
+    s.room.cells.fill(FLOOR);
+    s.xpNeed = 4;
+    put(s, 'twosie', 5, 5, 0.5);
+    const all = run(s, 1500, (g) => { g.hero.safe = 99; if (g.choice) choose(g, 0); });
+    expect(s.clear).toBe(true);
+    expect(all.filter((e) => e.type === 'wash')).toHaveLength(3);
+    expect(all.filter((e) => e.type === 'offer')).toHaveLength(1);
+  });
+
+  it('in the long trail the quick learner has a choice sooner', () => {
+    const at = (xpK: number): number => {
+      const s = createGame(configForEndless('classic', 5, { ...BASE_LOADOUT, xpK }));
+      run(s, 1);
+      s.muds.length = 0;
+      run(s, 1);
+      return s.xp;
+    };
+    expect(at(1)).toBe(1);
+    expect(at(1.12)).toBeCloseTo(1.12);
+  });
+
   it('a soap bubble takes a splat, and a struggling hero is eased and sent a bubble', () => {
     const s = bare();
     s.hero.bubble = 1;
@@ -234,6 +287,8 @@ describe('splash engine: skills', () => {
     for (const id of SKILL_IDS) s.skills[id] = 0;
     for (let n = 0; n < 40; n++) { s.offers = n; expect(dealOffer(s)).not.toContain('heart'); }
     const four = createGame(configFromLevel(levelById('u1-4')!, { ...BASE_LOADOUT, card4: 2 }));
+    const both = createGame(configFromLevel(levelById('u1-4')!, { ...BASE_LOADOUT, card4: 6 }));
+    expect([0, 1, 2, 3, 4, 5].map((n) => { both.offers = n; return dealOffer(both).length; })).toEqual([3, 4, 4, 4, 3, 4]);
     four.offers = 1;
     expect(dealOffer(four).length).toBe(4);
   });

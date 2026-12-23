@@ -187,7 +187,7 @@ export interface Loadout {
   coinK: number;
   /** Steps of safety after a splat. */
   safe: number;
-  /** Every so many skill choices shows a fourth card (0: never). */
+  /** Which skill choices show a fourth card: every second (2), every third (3), both of those (6), none (0). */
   card4: number;
   /** A second chance once a trail. */
   second: boolean;
@@ -340,6 +340,8 @@ export interface GameState {
   xp: number;
   xpNeed: number;
   level: number;
+  /** The room whose bar last came full: the open gate does not fill it a second time. */
+  chose: number;
   /** The cards on offer while time stands still, and steps until a choice that is due is shown. */
   choice: SkillId[] | null;
   due: number;
