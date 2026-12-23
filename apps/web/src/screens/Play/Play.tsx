@@ -6,7 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { BoltIcon, Button, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
-import { NextHelp, helpFor, noteResult } from '@/games/kit/help';
+import { HeartsLeft, NextHelp, helpFor, noteResult } from '@/games/kit/help';
 import { PILL } from '@/games/kit/pills';
 import { ShopGame } from '@/games/kit/BoostShop';
 import { DEFAULT_DIFFICULTY, type GameOutcome } from '@/games/kit/types';
@@ -97,6 +97,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         // start panel has the shop of boosts (D-174), which spends the gems and hands the run what was bought
         <HudRewards.Provider value={<Rewards summary={summary} locale={locale} onGone={() => setSummary(null)} />}>
         <NextHelp.Provider value={help}>
+        <HeartsLeft.Provider value={level && !module.gentle ? { count: hearts.hearts, max: hearts.max } : null}>
         <ShopGame.Provider value={mode === 'endless' ? game.id : null}>
         <module.Game
           // `?bot=1` lets the built-in bot steer, in a dev-tools build only (as `?fps=1`): to see a whole run end to end
@@ -117,6 +118,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           onNext={level ? next : undefined}
         />
         </ShopGame.Provider>
+        </HeartsLeft.Provider>
         </NextHelp.Provider>
         </HudRewards.Provider>
       )}

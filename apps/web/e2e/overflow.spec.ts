@@ -69,3 +69,36 @@ test.describe('Romanian at 200 % zoom (960×540)', () => {
     expect(await textOverflows(page)).toEqual([]);
   });
 });
+
+/**
+ * A game with the reader's text at twice its size, on a phone: the bar's and the pad's keys grew with the text and stood
+ * past the screen's edge (the pause key, two of the four arrows), and the panels' titles and keys ran out of their card.
+ */
+test.describe('a game with text at 200 % on a phone', () => {
+  for (const [w, h] of [[320, 568], [360, 740], [568, 320]] as const) {
+    test(`start, play and pause at ${w}×${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await seed(page, 'ro');
+      await page.goto('/joaca/sarpele/nivel/u1-1');
+      const panel = page.locator('[data-game] [role="dialog"]');
+      await expect(panel).toBeVisible();
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await page.waitForTimeout(600);
+      const wide = () => panel.evaluate((d) => [d, ...d.querySelectorAll('*')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 2).length);
+      const outside = (scope: string) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} button`)].filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width > 1 && (r.left < -1 || r.right > innerWidth + 1 || (!b.closest('[role="dialog"]') && (r.top < -1 || r.bottom > innerHeight + 1)));
+      }).map((b) => b.getAttribute('aria-label') ?? b.textContent), scope);
+      expect(await wide()).toBe(0);
+      await page.getByRole('button', { name: 'Start', exact: true }).click();
+      await expect(panel).toBeHidden();
+      await page.waitForTimeout(400);
+      expect(await outside('[data-game]')).toEqual([]);
+      await page.getByRole('button', { name: 'Pauză', exact: true }).last().click();
+      await expect(page.getByRole('dialog', { name: 'Pauză' })).toBeVisible();
+      await page.waitForTimeout(400);
+      expect(await wide()).toBe(0);
+      expect(await outside('[data-game] [role="dialog"]')).toEqual([]);
+    });
+  }
+});

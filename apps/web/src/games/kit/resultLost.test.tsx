@@ -15,11 +15,15 @@ describe("a lost level's own key (D-197)", () => {
   it("puts the game's key between the retry and the way back, and presses it", () => {
     const onPress = vi.fn();
     const onRetry = vi.fn();
+    const now = vi.spyOn(performance, 'now').mockReturnValue(10_000);
     render(<ResultLost {...base} more={{ label: 'Tabăra', onPress }} onRetry={onRetry} onExit={() => {}} />);
     const keys = screen.getAllByRole('button').map((b) => b.textContent);
     expect(keys).toEqual([t.retry, 'Tabăra', t.backToMap]);
     expect(screen.getByRole('button', { name: t.retry })).toHaveFocus();
+    // (a result takes no press in its first moments: kit/strayPress.ts)
+    now.mockReturnValue(11_000);
     fireEvent.click(screen.getByRole('button', { name: 'Tabăra' }));
+    now.mockRestore();
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(onRetry).not.toHaveBeenCalled();
   });

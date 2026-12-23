@@ -272,9 +272,9 @@ export function SpareChip({ name, still, kind = 'chance', count = 1 }: { name: s
   return (
     <motion.span layout={!still} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5 }}
       transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 500, damping: 18 }}
-      className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5', pink ? 'bg-pink-50 dark:bg-pink-500/15' : 'bg-muted')}>
+      className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5', count > 1 ? 'short:pr-2.5' : 'short:pr-0.5', pink ? 'bg-pink-50 dark:bg-pink-500/15' : 'bg-muted')}>
       <BoostIcon kind={kind} className="size-9" />
-      <span className={cn('text-small font-extrabold', pink ? 'text-pink-600 dark:text-pink-500' : 'text-heading')}>{name}{count > 1 && ` ×${count}`}</span>
+      <span className={cn('text-small font-extrabold', pink ? 'text-pink-600 dark:text-pink-500' : 'text-heading')}><span className="short:sr-only">{name}</span>{count > 1 && ` ×${count}`}</span>
     </motion.span>
   );
 }

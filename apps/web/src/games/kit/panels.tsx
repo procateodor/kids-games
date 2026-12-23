@@ -57,7 +57,7 @@ export function StandardIntro({ t, locale, title, level, goals, stars, about, be
   useVoice([/[.!?]$/.test(title) ? title : `${title}.`, ...(goals ?? []).map((g) => (typeof g.text === 'string' ? g.text : '')), tip ?? ''].filter(Boolean).join(' '), aloud, locale);
   return (
     <IntroFrame labelledBy={id} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
-      <div className="grid gap-5 max-sm:gap-3 short:gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
         <IntroHeader id={id} eyebrow={level ? <>{t.unit(level.unit)} · {t.level(level.index)}</> : t.modes.endless} badge={level?.boss ? t.boss : undefined} title={title} who={who} />
         {extra}
         <GoalTile lines={level ? (goals ?? []) : [
@@ -66,7 +66,7 @@ export function StandardIntro({ t, locale, title, level, goals, stars, about, be
         ]} />
         {tip && <IntroTip>{tip}</IntroTip>}
       </div>
-      <div className="grid gap-5 max-sm:gap-3 short:gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
         {level && stars && <StarRows title={t.starsTitle} lines={stars} />}
         {shop && <BoostShop t={t} offers={boosts!} />}
         <KeysHint coarse={coarse} {...controls} />
