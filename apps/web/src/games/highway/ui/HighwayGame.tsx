@@ -11,6 +11,7 @@ import {
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
+import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
 import { botSteer } from '../engine/bot';
@@ -290,6 +291,16 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [sound]);
+
+  // a gamepad: the stick or the cross changes lane, one lane a push
+  usePad({
+    phase: () => phaseRef.current, pause, resume,
+    press: (b) => {
+      if (b !== 'left' && b !== 'right') return;
+      sound.unlock();
+      turn(b === 'left' ? -1 : 1);
+    },
+  });
 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());
