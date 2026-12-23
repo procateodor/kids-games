@@ -48,8 +48,8 @@ interface HudProps {
 function Target({ stars, moves, made, label }: { stars: number; moves: number; made: number; label: string }) {
   const missed = made > moves;
   return (
-    <span role="img" aria-label={label} className={cn('inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 text-small font-black text-heading tabular-nums', missed && 'opacity-40')}>
-      <span className="flex" aria-hidden>{Array.from({ length: stars }, (_, i) => <StarIcon key={i} empty={missed} className="size-3.5" />)}</span>
+    <span role="img" aria-label={label} className={cn('inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 text-small font-black text-heading tabular-nums short:gap-0.5 short:px-1.5', missed && 'opacity-40')}>
+      <span className="flex" aria-hidden>{Array.from({ length: stars }, (_, i) => <StarIcon key={i} empty={missed} className="size-3.5 short:size-3" />)}</span>
       <span aria-hidden>≤ {moves}</span>
     </span>
   );

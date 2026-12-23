@@ -79,14 +79,14 @@ export interface HudProps {
 /** The narrowest the level's name and bar may be beside the rest of the bar's line (11rem): any less is a stub. */
 const READABLE = 176;
 
-/** The same on a phone held on its side, where the name shares its line with the goal's count (12.5rem). */
-const READABLE_SHORT = 200;
+/** The same on a phone held on its side, where the name shares its line with the goal's count (15rem). */
+const READABLE_SHORT = 240;
 
 /**
  * Whether the bar's line leaves its progress too little room (D-178): the line's width less everything else on it (the
  * leave key, Țup, the readings, the keys, and the gaps between them). `crowded`: the progress takes a row of its own;
  * those others keep their widths whichever way the line is laid out, so the answer never flips back and forth. A phone
- * on its side always keeps one line; there `tight` (D-204) says that the friend and the readings' words give way to the
+ * on its side always keeps one line; there `tight` (D-204) says that the friend, the hearts and the readings' words give way to the
  * level's name („GRI…” told nobody anything). The room they would take is remembered while they are away, so that
  * answer does not flip either. Measured again when the line or any of them changes size.
  */
@@ -180,7 +180,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
             </Chip>
           ))}
           {hearts !== undefined && (
-            <Chip className="max-sm:hidden" aria-label={`${hearts} ${t.hud.hearts}`}>
+            <Chip className={cn('max-sm:hidden', tight && 'hidden')} aria-label={`${hearts} ${t.hud.hearts}`}>
               <HeartIcon /><span className="min-w-[1ch] text-right">{hearts}</span>
             </Chip>
           )}
