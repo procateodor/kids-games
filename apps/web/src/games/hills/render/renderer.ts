@@ -1,9 +1,12 @@
-import { rgb } from '../../kit/palette';
+import { mixRGB, parseColor, rgb } from '../../kit/palette';
+import { inPlace, placeOf, type Place } from '../../kit/place';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt } from '../engine/game';
 import type { Body, GameConfig, GameState, HillsEvent, Item, Land } from '../engine/types';
+import { drawBody, drawWheel, type CarLook } from './car';
 import type { Palette } from './palette';
+import { Stamps, drawBehind } from './scenery';
 import { Trail } from '../../kit/trail';
 
 /**
@@ -16,6 +19,8 @@ import { Trail } from '../../kit/trail';
 const TAU = Math.PI * 2;
 const MAX_PARTICLES = 140;
 const MAX_POPUPS = 4;
+/** How many bands the sky changes in. */
+const HAZE = 30;
 /**
  * The points for what is gathered (D-170): behind the car and a little above it, drifting back and up, away from
  * what comes, so they never cover the car or the way ahead. A run gathered close together is one number that grows
@@ -40,18 +45,9 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
 const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
 /** A spark or a puff, in cells (it stays where it was made while the camera moves on). */
-interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; drag: number; fall: number }
+interface Particle { on: boolean; paper: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; drag: number; fall: number }
 /** A number behind the car: its height is where it was made; along the course it keeps its place from the car. */
 interface Popup { on: boolean; y: number; value: number; text: string; color: string; born: number; big: boolean }
-
-/** What grows and stands along the road: a meadow, a forest, a mountain. */
-type Scene = 'meadow' | 'forest' | 'mountain';
-const sceneOf = (cfg: GameConfig): Scene => {
-  if (cfg.mode === 'endless') return cfg.difficulty === 'calm' ? 'meadow' : cfg.difficulty === 'turbo' ? 'mountain' : 'forest';
-  return cfg.levelId.startsWith('u3') ? 'mountain' : cfg.levelId.startsWith('u2') ? 'forest' : 'meadow';
-};
-/** How many of the places a tree could stand have one. */
-const TREES: Record<Scene, number> = { meadow: 0.22, forest: 0.7, mountain: 0.4 };
 
 /** A whole number scrambled into [0, 1): the clouds, hills, trees and flowers come from their place along the land. */
 function noise(n: number): number {
@@ -59,27 +55,6 @@ function noise(n: number): number {
   h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
   return (h >>> 0) / 4294967296;
 }
-
-/** A closed shape through `pts`, each corner rounded by its own radius (x, y, r in pixels). */
-function roundPoly(ctx: CanvasRenderingContext2D, pts: ReadonlyArray<readonly [number, number, number]>, u: number) {
-  const n = pts.length;
-  const a = pts[n - 1]!;
-  const b = pts[0]!;
-  ctx.moveTo(((a[0] + b[0]) / 2) * u, ((a[1] + b[1]) / 2) * u);
-  for (let i = 0; i < n; i++) {
-    const p = pts[i]!;
-    const q = pts[(i + 1) % n]!;
-    ctx.arcTo(p[0] * u, p[1] * u, ((p[0] + q[0]) / 2) * u, ((p[1] + q[1]) / 2) * u, p[2] * u);
-  }
-  ctx.closePath();
-}
-
-/** The car's body and cabin as one shape, and its window, in cells about its middle. */
-const BODY: ReadonlyArray<readonly [number, number, number]> = [
-  [-0.95, 0.28, 0.12], [-0.95, -0.14, 0.16], [-0.62, -0.2, 0.06], [-0.46, -0.62, 0.16],
-  [0.22, -0.62, 0.2], [0.56, -0.2, 0.08], [0.95, -0.1, 0.14], [0.95, 0.28, 0.12],
-];
-const GLASS: ReadonlyArray<readonly [number, number, number]> = [[-0.5, -0.24, 0.05], [-0.39, -0.53, 0.08], [0.17, -0.53, 0.1], [0.42, -0.24, 0.05]];
 
 export class HillsRenderer {
   /** Where the things were at the step before (kit/trail.ts, D-175), and how far between the two steps this frame is. */
@@ -92,7 +67,12 @@ export class HillsRenderer {
   private pal: Palette;
   private font = 'system-ui, sans-serif';
   private cfg: GameConfig | null = null;
-  private scene: Scene = 'meadow';
+  /** The theme's colours, and the place this drive is in: the rolling hills, the forest, the mountain. */
+  private base: Palette;
+  private place: Place = 1;
+  private readonly stamps = new Stamps();
+  /** The sky's colours from the top's to the horizon's, made when the colours change. */
+  private bands: string[] = [];
   private cssW = 0;
   private cssH = 0;
   private dpr = 1;
@@ -111,7 +91,7 @@ export class HillsRenderer {
   private get slack() { return this.bleeds ? this.cell : 0; }
   /** How far from the left edge the car drives (cells). */
   private at: number = VIEW.wide.at;
-  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', drag: 0.02, fall: 0 }));
+  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, paper: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', drag: 0.02, fall: 0 }));
   private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, y: 0, value: 0, text: '', color: '', born: 0, big: false }));
   /** The numbers' font at their base size (made only when the size or the font changes, not every frame). */
   private popFont = '';
@@ -119,6 +99,11 @@ export class HillsRenderer {
   private shake = 0;
   private lastNow = 0;
   private hurtAt = -1e9;
+  /** The last knock and how hard it was (0 to 1): the car sinks on its springs and comes back. */
+  private thudAt = -1e9;
+  private thudBy = 0;
+  private lift = 0;
+  private readonly look: CarLook = { lean: 0, lift: 0, mood: 'calm', blink: 0, braking: false };
   private puffAt = 0;
   private seed = 1;
   /** The land's place at the canvas's left edge and top edge at this frame, in cells. */
@@ -138,6 +123,7 @@ export class HillsRenderer {
     const ctx = canvas.getContext('2d', { desynchronized: true });
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
+    this.base = palette;
     this.pal = palette;
     this.sprites = new CollectibleSprites(collectiblePalette(palette, this.font));
     this.pops = new CollectEffects(this.sprites);
@@ -148,14 +134,18 @@ export class HillsRenderer {
   private readonly pops: CollectEffects;
 
   setPalette(p: Palette, font?: string) {
-    this.pal = p;
+    this.base = p;
+    this.pal = inPlace(p, this.place);
+    this.bands = [];
     if (font && font !== this.font) { this.font = font; this.popSize = 0; }
     this.sprites.setPalette(collectiblePalette(p, this.font));
   }
 
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
-    this.scene = sceneOf(cfg);
+    this.place = placeOf(cfg);
+    this.pal = inPlace(this.base, this.place);
+    this.bands = [];
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     this.pops.clear();
@@ -163,6 +153,7 @@ export class HillsRenderer {
     this.lead = 0;
     this.spin = 0;
     this.snap = true;
+    this.thudAt = this.hurtAt = -1e9;
     this.layout();
   }
 
@@ -203,10 +194,10 @@ export class HillsRenderer {
   private sx(x: number) { return (x - this.cam) * this.cell; }
   private sy(y: number) { return (y - this.camY) * this.cell; }
 
-  private spawn(x: number, y: number, vx: number, vy: number, life: number, size: number, color: string, drag = 0.02, fall = 0) {
+  private spawn(x: number, y: number, vx: number, vy: number, life: number, size: number, color: string, drag = 0.02, fall = 0, paper = false) {
     for (const p of this.particles) {
       if (p.on) continue;
-      p.on = true; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.max = p.life = life; p.size = size; p.color = color; p.drag = drag; p.fall = fall;
+      p.on = true; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.max = p.life = life; p.size = size; p.color = color; p.drag = drag; p.fall = fall; p.paper = paper;
       return;
     }
   }
@@ -218,6 +209,16 @@ export class HillsRenderer {
       const v = speed * (0.4 + this.rand() * 0.6);
       const ahead = Math.cos(a) * v;
       this.spawn(x, y, all || ahead < 0 ? ahead : -ahead * 0.6, Math.sin(a) * v, 350 + this.rand() * 300, size * (0.6 + this.rand() * 0.7), color);
+    }
+  }
+  /** Coloured paper thrown up at the finish: it turns as it falls. */
+  private confetti(x: number, y: number, count: number) {
+    const { pal } = this;
+    if (this.reducedMotion) count = Math.ceil(count / 4);
+    for (let i = 0; i < count; i++) {
+      const a = -Math.PI * (0.2 + this.rand() * 0.6);
+      const v = 5 + this.rand() * 6;
+      this.spawn(x, y, Math.cos(a) * v, Math.sin(a) * v, 1100 + this.rand() * 900, 0.1 + this.rand() * 0.06, [pal.flag, pal.flowers[1]!, pal.power.shield, pal.flowers[0]!, pal.boost][i % 5]!, 0.16, 6, true);
     }
   }
   /** Dust thrown up from the land at (x, y), mostly upwards. */
@@ -298,6 +299,7 @@ export class HillsRenderer {
           break;
         case 'thud':
           if (!this.reducedMotion && e.speed > 5) this.shake = Math.max(this.shake, cell * Math.min(0.16, 0.025 * e.speed));
+          this.thudAt = now; this.thudBy = clamp01((e.speed - 2) / 8);
           this.dust(e.x, e.y, pal.dust, Math.min(10, Math.round(e.speed * 1.4)), 2.6);
           break;
         case 'jump':
@@ -315,7 +317,7 @@ export class HillsRenderer {
           break;
         case 'win':
           if (e.points) this.popup(s.y, e.points, pal.goldShade, now, true);
-          for (let i = 0; i < 5; i++) this.burst(s.x - 2 + i, s.y - 1.2 - (i % 2), pal.flowers[i % pal.flowers.length]!, 9, 4.5, 0.11, true);
+          this.confetti(s.x - 0.8, s.y + 0.2, 30); this.confetti(s.x + 1.6, s.y + 0.2, 30);
           break;
         default:
       }
@@ -359,19 +361,22 @@ export class HillsRenderer {
       // full screen: the sky to every edge, no frame
       ctx.fillStyle = pal.sky;
       ctx.fillRect(this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0);
+      this.paintHaze();
     } else {
       // the board: sky, with a soft drop under it
       ctx.beginPath(); ctx.roundRect(inset, inset + 4, W, H - 4, r); ctx.fillStyle = pal.frame; ctx.fill();
       ctx.beginPath(); ctx.roundRect(inset, inset, W, H - 4, r); ctx.fillStyle = pal.sky; ctx.fill();
       ctx.clip();
+      this.paintHaze();
     }
     if (this.shake > 0.2) {
       ctx.translate((this.rand() - 0.5) * this.shake, (this.rand() - 0.5) * this.shake);
       this.shake *= Math.pow(0.0015, dt);
     } else this.shake = 0;
 
-    this.drawFar();
-    this.drawTrees(land);
+    this.stamps.use(cell, this.dpr, pal);
+    this.drawFar(now);
+    drawBehind(ctx, this.stamps, this.place, cell, this.cam + this.x0 / cell, this.cam + this.x1 / cell, (x) => this.sx(x), (x) => this.sy(groundAt(land, x)), this.reducedMotion ? 0 : now);
     this.drawLand(land, now);
     for (const log of s.logs) this.drawLog(log.x, groundAt(land, log.x - log.half - 0.05), log.half, log.tall);
     if (s.finish) this.drawFinish(s.finish.x, s.finish.y, now);
@@ -391,6 +396,12 @@ export class HillsRenderer {
       const k = p.life / p.max;
       ctx.globalAlpha = Math.min(1, k * 1.6);
       ctx.fillStyle = p.color;
+      if (p.paper) {
+        // a slip of paper seen now flat, now on its edge
+        const w = p.size * cell * 1.5; const h = w * Math.abs(Math.sin(p.life / 110 + p.max));
+        ctx.save(); ctx.translate(this.sx(p.x), this.sy(p.y)); ctx.rotate(p.life / 260 + p.max); ctx.fillRect(-w / 2, -h / 2, w, Math.max(1, h)); ctx.restore();
+        continue;
+      }
       ctx.beginPath(); ctx.arc(this.sx(p.x), this.sy(p.y), Math.max(1, p.size * cell * (0.5 + k * 0.5)), 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -414,103 +425,171 @@ export class HillsRenderer {
     ctx.stroke();
   }
 
-  /** Far away: the sun (the moon at night), clouds that drift by slowly, and two rows of hills (peaks on the mountain). */
-  private drawFar() {
-    const { ctx, pal, cell } = this;
-    ctx.fillStyle = pal.sun;
-    ctx.beginPath(); ctx.arc(this.cssW - cell * 2.2, cell * 1.7, cell * 0.8, 0, TAU); ctx.fill();
-
-    // clouds: three rounds on a flat base, a quarter of the camera's pace
-    const slow = this.cam * 0.25;
-    const every = 8.5;
-    ctx.fillStyle = pal.cloud;
-    ctx.beginPath();
-    for (let k = Math.floor((slow + this.x0 / cell) / every) - 1; ; k++) {
-      const x = (k * every + noise(k * 3 + 1) * 5 - slow) * cell;
-      if (x > this.x1 + cell * 3) break;
-      const y = (0.9 + noise(k * 3 + 2) * 2.4) * cell;
-      const u = cell * (0.42 + noise(k * 3 + 3) * 0.3);
-      ctx.moveTo(x + u, y); ctx.arc(x, y, u, 0, TAU);
-      ctx.moveTo(x + u * 2.4, y - u * 0.35); ctx.arc(x + u * 1.15, y - u * 0.35, u * 1.25, 0, TAU);
-      ctx.moveTo(x + u * 3.4, y); ctx.arc(x + u * 2.4, y, u, 0, TAU);
-      ctx.rect(x, y, u * 2.4, u);
+  /** The sky grows lighter towards the hills: thin flat bands, which cost far less than a gradient the size of the screen. */
+  private paintHaze() {
+    const { ctx, pal } = this;
+    if (!this.bands.length) {
+      const top = parseColor(pal.sky); const foot = parseColor(pal.haze);
+      if (!top || !foot) return;
+      for (let i = 1; i <= HAZE; i++) this.bands.push(rgb(mixRGB(top, foot, i / HAZE)));
     }
-    ctx.fill();
+    // (they end behind the hills; only what is seen is painted)
+    const from = this.cssH * 0.22;
+    const each = (this.cssH * 0.56) / HAZE;
+    for (let i = 0; i < HAZE; i++) {
+      const y = Math.round(from + i * each);
+      ctx.fillStyle = this.bands[i]!;
+      ctx.fillRect(this.x0, y, this.x1 - this.x0, i < HAZE - 1 ? Math.round(from + (i + 1) * each) - y : this.cssH * 0.1);
+    }
+  }
 
-    const peaks = this.scene === 'mountain';
-    for (const layer of [0, 1] as const) {
+  /**
+   * Far away: the sun (the moon at night), clouds that drift by slowly, and two rows of land: hills with a village and
+   * a windmill, wooded hills, or snowy peaks, by the place; a balloon or a few birds over them.
+   */
+  private drawFar(now: number) {
+    const { ctx, pal, cell, place } = this;
+    const still = this.reducedMotion;
+    const t = still ? 0 : now / 1000;
+    if (pal.dark) {
+      // stars, a few of them twinkling
+      ctx.fillStyle = pal.white;
+      const wide = this.x1 - this.x0; const deep = this.cssH * 0.5 - this.y0;
+      for (let k = 0; k < 26; k++) {
+        ctx.globalAlpha = 0.3 + 0.25 * Math.sin(t * 0.8 + k * 2.1);
+        const r = cell * (0.02 + noise(k * 3 + 400) * 0.03);
+        ctx.beginPath(); ctx.arc(this.x0 + noise(k * 3 + 401) * wide, this.y0 + noise(k * 3 + 402) * deep, r, 0, TAU); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    const sunX = this.cssW - cell * 2.2;
+    const sunY = Math.max(cell * 1.7, this.cssH * 0.16);
+    ctx.fillStyle = pal.sun;
+    ctx.globalAlpha = 0.22;
+    ctx.beginPath(); ctx.arc(sunX, sunY, cell * 1.12, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(sunX, sunY, cell * 0.8, 0, TAU); ctx.fill();
+    if (pal.dark) {
+      // the moon's face
+      ctx.fillStyle = pal.cloud;
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath(); ctx.arc(sunX - cell * 0.25, sunY - cell * 0.2, cell * 0.16, 0, TAU); ctx.moveTo(sunX + cell * 0.42, sunY + cell * 0.1); ctx.arc(sunX + cell * 0.3, sunY + cell * 0.1, cell * 0.12, 0, TAU); ctx.moveTo(sunX, sunY + cell * 0.42); ctx.arc(sunX - cell * 0.08, sunY + cell * 0.42, cell * 0.09, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // clouds: three rounds on a flat base, a quarter of the camera's pace, blown on a little by the wind; on a tall
+    // screen they fill the sky down to the hills
+    const slow = this.cam * 0.25 + t * 0.06;
+    const every = 6.5;
+    const sky = Math.max(3.3, (this.cssH / cell) * 0.52);
+    for (let layer = 0; layer < 2; layer++) {
+      ctx.fillStyle = layer ? pal.cloud : pal.cloudShade;
+      const dy = layer ? 0 : cell * 0.1;
+      ctx.beginPath();
+      for (let k = Math.floor((slow + this.x0 / cell) / every) - 1; ; k++) {
+        const x = (k * every + noise(k * 3 + 1) * 3.5 - slow) * cell;
+        if (x > this.x1 + cell * 3) break;
+        const y = (0.9 + noise(k * 3 + 2) * (sky - 0.9)) * cell + dy;
+        const u = cell * (0.3 + noise(k * 3 + 3) * 0.3);
+        ctx.moveTo(x + u, y); ctx.arc(x, y, u, 0, TAU);
+        ctx.moveTo(x + u * 2.4, y - u * 0.35); ctx.arc(x + u * 1.15, y - u * 0.35, u * 1.25, 0, TAU);
+        ctx.moveTo(x + u * 3.4, y); ctx.arc(x + u * 2.4, y, u, 0, TAU);
+        ctx.rect(x, y, u * 2.4, u);
+      }
+      ctx.fill();
+    }
+
+    if (place === 1) {
+      // a balloon, now and then
+      const far = this.cam * 0.14 - t * 0.05;
+      const gap = 24;
+      for (let k = Math.floor((far + this.x0 / cell) / gap) - 1; (k * gap - far) * cell < this.x1 + cell * 2; k++) {
+        const x = (k * gap + 5 + noise(k * 5) * 8 - far) * cell;
+        this.stamps.draw(ctx, 'balloon', x, (sky * 0.62 + noise(k * 5 + 1) * 1.2) * cell + Math.sin(t * 0.8 + k) * cell * 0.12, 0.72, Math.sin(t * 0.6 + k) * 0.03);
+      }
+    } else if (place === 3) {
+      // birds: two strokes that open and close, a few in a flock
+      const far = this.cam * 0.2 - t * 0.5;
+      ctx.strokeStyle = pal.far; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5, cell * 0.06);
+      ctx.beginPath();
+      for (let k = Math.floor((far + this.x0 / cell) / 14) - 1; (k * 14 - far) * cell < this.x1 + cell * 3; k++) for (let i = 0; i < 3; i++) {
+        const x = (k * 14 + noise(k * 9) * 6 + i * 0.75 - far) * cell;
+        const y = (1.6 + noise(k * 9 + 1) * (sky - 2) + Math.abs(i - 1) * 0.35) * cell;
+        const flap = 0.14 + Math.sin(t * 5 + i * 1.3 + k) * 0.08;
+        ctx.moveTo(x - cell * 0.24, y - flap * cell); ctx.quadraticCurveTo(x - cell * 0.1, y - flap * cell * 1.1, x, y); ctx.quadraticCurveTo(x + cell * 0.1, y - flap * cell * 1.1, x + cell * 0.24, y - flap * cell);
+      }
+      ctx.stroke();
+    }
+
+    const m = this.slack;
+    for (let layer = 0; layer < 2; layer++) {
       const pace = this.cam * (layer ? 0.5 : 0.3);
       const gap = layer ? 5.5 : 7;
       const base = this.cssH * (layer ? 0.8 : 0.7);
+      const first = Math.floor((pace + this.x0 / cell) / gap) - 2;
       ctx.fillStyle = layer ? pal.near : pal.far;
       ctx.beginPath();
-      const m = this.slack;
       ctx.rect(this.x0 - m, base, this.x1 - this.x0 + m * 2, this.y1 + m - base);
-      const caps: number[] = [];
-      for (let k = Math.floor((pace + this.x0 / cell) / gap) - 2; ; k++) {
-        const key = k * 5 + layer * 1000;
-        const big = cell * ((layer ? 1.8 : 2.6) + noise(key + 7) * 1.8);
-        const x = (k * gap + noise(key + 8) * 2.5 - pace) * cell;
-        if (x - big * 1.4 > this.x1) break;
-        if (peaks && !layer) {
-          // a peak: a triangle, and its snow
-          const tall = big * 1.5;
-          ctx.moveTo(x - big * 1.3, base + 1); ctx.lineTo(x, base - tall); ctx.lineTo(x + big * 1.3, base + 1); ctx.closePath();
-          caps.push(x, base - tall, big);
-        } else {
-          const cy = base + big * (0.4 + noise(key + 9) * 0.2);
-          ctx.moveTo(x + big, cy); ctx.arc(x, cy, big, 0, TAU);
-        }
-      }
-      ctx.fill();
-      if (caps.length) {
-        ctx.fillStyle = pal.cloud;
+      // a hill's place and size; `x` in pixels
+      const big = (k: number) => cell * ((layer ? 1.8 : 2.6) + noise(k * 5 + layer * 1000 + 7) * 1.8);
+      const at = (k: number) => (k * gap + noise(k * 5 + layer * 1000 + 8) * 2.5 - pace) * cell;
+      const last = Math.ceil((pace + this.x1 / cell) / gap) + 1;
+      if (place === 3 && !layer) {
+        for (let k = first; k <= last; k++) { const x = at(k); const b = big(k); ctx.moveTo(x - b * 1.3, base + 1); ctx.lineTo(x, base - b * 1.5); ctx.lineTo(x + b * 1.3, base + 1); ctx.closePath(); }
+        ctx.fill();
+        // the side away from the light, then the snow over both
+        ctx.fillStyle = pal.near;
+        ctx.globalAlpha = 0.45;
         ctx.beginPath();
-        for (let i = 0; i < caps.length; i += 3) {
-          const x = caps[i]!;
-          const y = caps[i + 1]!;
-          const w = caps[i + 2]! * 0.34;
-          const h = (w / 1.3) * 1.5;
-          ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w * 0.4, y + h * 0.78); ctx.lineTo(x, y + h * 1.05); ctx.lineTo(x - w * 0.45, y + h * 0.8); ctx.lineTo(x - w, y + h); ctx.closePath();
+        for (let k = first; k <= last; k++) { const x = at(k); const b = big(k); ctx.moveTo(x, base - b * 1.5); ctx.lineTo(x + b * 0.24, base - b * 0.9); ctx.lineTo(x + b * 0.1, base - b * 0.4); ctx.lineTo(x + b * 0.4, base + 1); ctx.lineTo(x + b * 1.3, base + 1); ctx.closePath(); }
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = pal.frost;
+        ctx.beginPath();
+        for (let k = first; k <= last; k++) {
+          const x = at(k); const y = base - big(k) * 1.5; const w = big(k) * 0.36; const h = (w / 1.3) * 1.5;
+          ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w * 0.62, y + h * 0.86); ctx.lineTo(x + w * 0.36, y + h * 1.16); ctx.lineTo(x, y + h * 0.84); ctx.lineTo(x - w * 0.4, y + h * 1.2); ctx.lineTo(x - w * 0.62, y + h * 0.84); ctx.lineTo(x - w, y + h); ctx.closePath();
         }
         ctx.fill();
+        continue;
+      }
+      const round = (k: number) => { const b = big(k); return base + b * (0.4 + noise(k * 5 + layer * 1000 + 9) * 0.2); };
+      for (let k = first; k <= last; k++) { const x = at(k); const b = big(k); ctx.moveTo(x + b, round(k)); ctx.arc(x, round(k), b, 0, TAU); }
+      ctx.fill();
+      if (place === 1 && !layer) {
+        // a village on one hill, a windmill on another
+        for (let k = first; k <= last; k++) {
+          const x = at(k); const top = round(k) - big(k); const what = ((k % 3) + 3) % 3;
+          if (what === 0) {
+            this.stamps.draw(ctx, 'mill', x, top, 0.85);
+            this.drawSails(x, top - cell * 0.86, cell * 0.72, t * 0.5 + k);
+          } else if (what === 1) { this.stamps.draw(ctx, 'house', x - cell * 0.7, top + cell * 0.12, 0.62); this.stamps.draw(ctx, 'house', x + cell * 0.35, top + cell * 0.06, 0.8); }
+        }
+      } else if (place === 2 && layer) {
+        const tile = 6;
+        for (let k = Math.floor((pace + this.x0 / cell) / tile); (k * tile - pace - 3) * cell < this.x1; k++) this.stamps.draw(ctx, 'wood', Math.round((k * tile - pace) * cell), base + cell * 0.3, 1);
+      }
+      if (layer && place !== 2) for (let k = first * 2; k <= last * 2; k++) {
+        // small trees on the nearer hills
+        const h = k >> 1; const x0 = at(h); const b = big(h); const off = (noise(k * 13) - 0.5) * 1.1 * b;
+        this.stamps.draw(ctx, place === 3 ? 'tallFir' : noise(k * 13 + 1) < 0.5 ? 'round' : 'poplar', x0 + off, round(h) - Math.sqrt(b * b - off * off) + cell * 0.05, 0.3 + noise(k * 13 + 2) * 0.12);
       }
     }
   }
 
-  /** The trees behind the road, standing on the land where their place along it says (no state). */
-  private drawTrees(land: Land) {
-    const { ctx, pal, cell } = this;
-    const step = 2.3;
-    const share = TREES[this.scene];
-    const first = Math.floor((this.cam + this.x0 / cell - 2) / step);
-    const last = Math.ceil((this.cam + this.x1 / cell + 2) / step);
-    for (let k = first; k <= last; k++) {
-      const key = k * 11;
-      if (k < 3 || noise(key) >= share) continue;
-      const wx = k * step + noise(key + 1) * step * 0.7;
-      const x = this.sx(wx);
-      const y = this.sy(groundAt(land, wx)) + cell * 0.2;
-      const tall = cell * (1.5 + noise(key + 2) * 1.1);
-      const fir = this.scene === 'mountain' ? noise(key + 3) < 0.8 : this.scene === 'forest' ? noise(key + 3) < 0.5 : false;
-      ctx.fillStyle = pal.trunk;
-      ctx.beginPath(); ctx.roundRect(x - cell * 0.07, y - tall * 0.55, cell * 0.14, tall * 0.55, cell * 0.04); ctx.fill();
-      if (fir) {
-        // a fir: two tiers, one shape
-        const w = tall * 0.3;
-        ctx.fillStyle = pal.fir;
-        ctx.beginPath();
-        ctx.moveTo(x, y - tall);
-        ctx.lineTo(x + w * 0.72, y - tall * 0.58); ctx.lineTo(x + w * 0.36, y - tall * 0.58);
-        ctx.lineTo(x + w, y - tall * 0.24); ctx.lineTo(x - w, y - tall * 0.24);
-        ctx.lineTo(x - w * 0.36, y - tall * 0.58); ctx.lineTo(x - w * 0.72, y - tall * 0.58);
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        ctx.fillStyle = pal.crown;
-        ctx.beginPath(); ctx.arc(x, y - tall * 0.72, tall * 0.3, 0, TAU); ctx.fill();
-      }
+  /** The windmill's four sails about (x, y), turning slowly. */
+  private drawSails(x: number, y: number, r: number, turn: number) {
+    const { ctx, pal } = this;
+    ctx.fillStyle = pal.farThing;
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = turn + (i / 4) * TAU; const c = Math.cos(a); const s = Math.sin(a);
+      const p = (u: number, v: number) => [x + (c * u - s * v) * r, y + (s * u + c * v) * r] as const;
+      ctx.moveTo(...p(0, -0.05)); ctx.lineTo(...p(1, -0.05)); ctx.lineTo(...p(1, 0.2)); ctx.lineTo(...p(0.28, 0.2)); ctx.lineTo(...p(0.24, 0.05)); ctx.lineTo(...p(0, 0.05)); ctx.closePath();
     }
+    ctx.fill();
+    ctx.fillStyle = pal.cloud;
+    ctx.beginPath(); ctx.arc(x, y, r * 0.1, 0, TAU); ctx.fill();
   }
 
   /** The land: grass over earth, each one shape from edge to edge (D-142), then what lies on and in it. */
@@ -527,24 +606,53 @@ export class HillsRenderer {
       for (let x = a + DX; x < z; x += DX) ctx.lineTo(this.sx(x), this.sy(groundAt(land, x)) + drop);
       ctx.lineTo(this.sx(z), this.sy(groundAt(land, z)) + drop);
     };
-    ctx.fillStyle = pal.grass;
-    ctx.beginPath(); ctx.moveTo(this.sx(from), bottom); trace(0); ctx.lineTo(this.sx(to), bottom); ctx.closePath(); ctx.fill();
     ctx.fillStyle = pal.soil;
-    ctx.beginPath(); ctx.moveTo(this.sx(from), bottom); trace(TURF * cell); ctx.lineTo(this.sx(to), bottom); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(this.sx(from), bottom); trace(cell * 0.1); ctx.lineTo(this.sx(to), bottom); ctx.closePath(); ctx.fill();
+    // the deeper earth, its top a slow wave under the land's own line
+    const deep = (x: number) => this.sy(groundAt(land, x)) + cell * (1.75 + 0.22 * Math.sin(x * 0.9) + 0.14 * Math.sin(x * 2.3));
+    ctx.fillStyle = pal.deep;
+    ctx.beginPath(); ctx.moveTo(this.sx(from), bottom);
+    for (let x = from; x < to + 0.4; x += 0.4) ctx.lineTo(this.sx(x), deep(x));
+    ctx.lineTo(this.sx(to + 0.4), bottom); ctx.closePath(); ctx.fill();
 
-    // pebbles in the earth
-    ctx.fillStyle = pal.pebble;
-    ctx.beginPath();
+    // stones and grit in the earth
     const every = 1.3;
-    for (let k = Math.floor((this.cam + this.x0 / cell) / every) - 1; k * every < to; k++) for (let row = 0; row < 3; row++) {
-      const key = k * 13 + row * 7;
-      const wx = k * every + noise(key) * every;
-      const y = this.sy(groundAt(land, wx)) + cell * (TURF + 0.35 + row * 1.25 + noise(key + 1) * 0.8);
-      if (y > this.y1) break;
-      const w = cell * (0.16 + noise(key + 2) * 0.2);
-      ctx.roundRect(this.sx(wx), y, w, cell * 0.1, cell * 0.05);
+    const k0 = Math.floor((this.cam + this.x0 / cell) / every) - 1;
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? pal.stone : pal.pebble;
+      ctx.beginPath();
+      for (let k = k0; k * every < to; k++) for (let row = 0; row < 5; row++) {
+        const key = k * 13 + row * 7;
+        const wx = k * every + noise(key) * every;
+        const y = this.sy(groundAt(land, wx)) + cell * (TURF + 0.42 + row * 1.15 + noise(key + 1) * 0.75);
+        if (y > this.y1 + cell) break;
+        const x = this.sx(wx);
+        const big = noise(key + 4) < 0.2;
+        const w = cell * (0.08 + noise(key + 2) * 0.09);
+        if (big) {
+          const rr = w * 1.5; const dx = pass ? -rr * 0.22 : 0; const dy = pass ? -rr * 0.18 : 0; const q = pass ? 0.62 : 1;
+          ctx.moveTo(x + dx + rr * q, y + dy); ctx.ellipse(x + dx, y + dy, rr * q, rr * 0.72 * q, 0, 0, TAU);
+        } else if (!pass) ctx.roundRect(x, y, w * 2, cell * 0.09, cell * 0.045);
+      }
+      ctx.fill();
     }
-    ctx.fill();
+
+    // the turf: its lower edge hangs over the earth in small scallops, its rim is sunlit
+    ctx.fillStyle = pal.grass;
+    ctx.beginPath(); ctx.moveTo(this.sx(from), this.sy(groundAt(land, from)) + TURF * cell); trace(0);
+    const tooth = 0.44;
+    const hang = (x: number) => this.sy(groundAt(land, x)) + cell * (TURF - 0.05);
+    let k = Math.ceil(to / tooth);
+    ctx.lineTo(this.sx(to), hang(to));
+    for (; k * tooth > from; k--) {
+      const x1 = k * tooth; const x0 = x1 - tooth;
+      ctx.quadraticCurveTo(this.sx((x0 + x1) / 2), hang((x0 + x1) / 2) + cell * (0.16 + noise(k * 3 + 2) * 0.24), this.sx(x0), hang(x0));
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = pal.rim;
+    ctx.lineWidth = cell * 0.075;
+    ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(this.sx(from), this.sy(groundAt(land, from)) + cell * 0.037); trace(cell * 0.037); ctx.stroke();
 
     // mud lies where the grass would; a strip of arrows lies on it
     for (const p of land.patches) {
@@ -562,75 +670,107 @@ export class HillsRenderer {
         ctx.bezierCurveTo(zx - cell * 0.1, zy + cell * 0.62, ax + cell * 0.1, ay + cell * 0.62, ax, ay);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = pal.mudSpot;
+        // light on it, and a bubble that swells and goes now and then
+        ctx.fillStyle = pal.mudLight;
         ctx.beginPath();
         for (let i = 0; i < 4; i++) {
           const wx = p.x0 + 0.3 + ((i + noise(p.id * 5 + i) * 0.6) / 4) * (p.x1 - p.x0 - 0.5);
-          ctx.roundRect(this.sx(wx), this.sy(groundAt(land, wx)) + cell * (0.08 + (i % 2) * 0.1), cell * (0.22 + noise(p.id + i) * 0.16), cell * 0.07, cell * 0.035);
+          ctx.roundRect(this.sx(wx), this.sy(groundAt(land, wx)) + cell * (0.07 + (i % 2) * 0.11), cell * (0.22 + noise(p.id + i) * 0.16), cell * 0.06, cell * 0.03);
+        }
+        for (let i = 0; i < 2; i++) {
+          const life = this.reducedMotion ? 0.6 : (now / 1700 + noise(p.id * 3 + i)) % 1;
+          const wx = p.x0 + (0.25 + i * 0.4 + noise(p.id * 7 + i) * 0.15) * (p.x1 - p.x0);
+          const rr = cell * 0.09 * (life < 0.85 ? life / 0.85 : 0);
+          if (rr > 0.4) { const y = this.sy(groundAt(land, wx)); ctx.moveTo(this.sx(wx) + rr, y); ctx.arc(this.sx(wx), y, rr, 0, Math.PI, true); }
         }
         ctx.fill();
       } else {
-        // chevrons along the land, running forward
-        ctx.strokeStyle = pal.boost;
-        ctx.lineWidth = Math.max(2.5, cell * 0.11);
-        ctx.lineCap = 'round';
+        // a board laid on the turf, and chevrons on it running forward
+        ctx.lineCap = 'butt';
         ctx.lineJoin = 'round';
-        const run = this.reducedMotion ? 0 : ((now / 1000) * 1.4) % 0.5;
+        ctx.strokeStyle = pal.boostPad;
+        ctx.lineWidth = cell * TURF * 1.05;
+        const mid = cell * TURF * 0.5;
+        ctx.beginPath(); ctx.moveTo(this.sx(p.x0), this.sy(groundAt(land, p.x0)) + mid); trace(mid, p.x0, p.x1); ctx.stroke();
+        ctx.strokeStyle = pal.boost;
+        ctx.lineCap = 'round';
+        ctx.lineWidth = Math.max(2.5, cell * 0.1);
+        const run = this.reducedMotion ? 0 : ((now / 1000) * 1.6) % 0.45;
         ctx.beginPath();
-        for (let wx = p.x0 + 0.15 + run; wx < p.x1 - 0.1; wx += 0.5) {
+        for (let wx = p.x0 + 0.18 + run; wx < p.x1 - 0.08; wx += 0.45) {
           const x = this.sx(wx);
-          const y = this.sy(groundAt(land, wx)) + cell * (TURF * 0.5);
-          const a = cell * 0.11;
+          const y = this.sy(groundAt(land, wx)) + mid;
+          const a = cell * 0.095;
           ctx.moveTo(x - a, y - a); ctx.lineTo(x, y); ctx.lineTo(x - a, y + a);
         }
         ctx.stroke();
       }
     }
 
-    // what grows on the grass (not on mud, not on the arrows)
-    const step = 1.15;
-    for (let k = Math.floor((this.cam + this.x0 / cell) / step) - 1; k * step < to; k++) {
+    // what grows on the grass (not on mud, not on the arrows): tufts and stems in one path, then the flowers' heads
+    const step = 0.92;
+    const g0 = Math.floor((this.cam + this.x0 / cell) / step) - 1;
+    const share = this.place === 1 ? 0.42 : this.place === 2 ? 0.2 : 0.16;
+    const grows = (k: number): number => {
+      const wx = k * step + noise(k * 7 + 3) * step * 0.8;
+      return wx < land.x0 + 0.5 || (land.patches.length && surfaceAt(land, wx)) ? NaN : wx;
+    };
+    const breeze = (k: number) => (this.reducedMotion ? 0 : Math.sin(now / 620 + k * 0.8) * 0.13);
+    ctx.strokeStyle = pal.tuft;
+    ctx.lineWidth = Math.max(1.5, cell * 0.055);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let k = g0; k * step < to; k++) {
       const key = k * 7 + 3;
-      const wx = k * step + noise(key) * step * 0.8;
-      if (wx < land.x0 + 0.5 || (land.patches.length && surfaceAt(land, wx))) continue;
-      const x = this.sx(wx);
-      const y = this.sy(groundAt(land, wx)) + cell * 0.03;
-      const size = cell * (0.16 + noise(key + 3) * 0.12);
-      if (noise(key + 1) < (this.scene === 'meadow' ? 0.4 : 0.15)) {
-        // a flower: a short stem and a head
-        ctx.strokeStyle = pal.tuft;
-        ctx.lineWidth = Math.max(1.5, cell * 0.045);
-        ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - size * 1.1); ctx.stroke();
-        ctx.fillStyle = pal.flowers[Math.floor(noise(key + 4) * pal.flowers.length)]!;
-        ctx.beginPath(); ctx.arc(x, y - size * 1.25, Math.max(2, cell * 0.075), 0, TAU); ctx.fill();
-      } else {
-        // a tuft: three short blades
-        ctx.strokeStyle = pal.tuft;
-        ctx.lineWidth = Math.max(1.5, cell * 0.05);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        for (const a of [-0.5, 0, 0.5]) { ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(a) * size, y - Math.cos(a) * size); }
-        ctx.stroke();
+      const wx = grows(k);
+      if (!(wx < to)) continue;
+      const x = this.sx(wx); const y = this.sy(groundAt(land, wx)) + cell * 0.03;
+      const size = cell * (0.15 + noise(key + 3) * 0.14);
+      const b = breeze(k);
+      if (noise(key + 1) < share) { ctx.moveTo(x, y); ctx.lineTo(x + b * size, y - size * 1.15); }
+      else for (let a = -1; a <= 1; a++) { const turn = a * 0.5 + b; ctx.moveTo(x + a * cell * 0.03, y); ctx.lineTo(x + Math.sin(turn) * size, y - Math.cos(turn) * size); }
+    }
+    ctx.stroke();
+    for (let c = 0; c <= pal.flowers.length; c++) {
+      const hearts = c === pal.flowers.length;
+      ctx.fillStyle = hearts ? pal.lamp : pal.flowers[c]!;
+      ctx.beginPath();
+      for (let k = g0; k * step < to; k++) {
+        const key = k * 7 + 3;
+        if (noise(key + 1) >= share) continue;
+        const kind = Math.floor(noise(key + 4) * pal.flowers.length);
+        if (!hearts && kind !== c) continue;
+        const wx = grows(k);
+        if (!(wx < to)) continue;
+        const size = cell * (0.15 + noise(key + 3) * 0.14);
+        const x = this.sx(wx) + breeze(k) * size; const y = this.sy(groundAt(land, wx)) + cell * 0.03 - size * 1.3;
+        const r = Math.max(1.1, cell * 0.042);
+        if (hearts) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+        else for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + kind; const px = x + Math.cos(a) * r * 1.35; const py = y + Math.sin(a) * r * 1.35; ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, TAU); }
       }
+      ctx.fill();
     }
   }
 
-  /** A log across the way, seen end on: the hump in the land is its top half. */
+  /** A log across the way, seen end on: the hump in the land is its top half; bark, its rings, a crack and a cap of moss. */
   private drawLog(x: number, y: number, half: number, tall: number) {
     const { ctx, pal, cell } = this;
     const px = this.sx(x);
     if (px < this.x0 - cell || px > this.x1 + cell) return;
     const py = this.sy(y);
-    ctx.fillStyle = pal.log;
-    ctx.beginPath(); ctx.ellipse(px, py, half * cell, tall * cell, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = pal.logEnd;
-    ctx.beginPath(); ctx.ellipse(px, py, half * cell * 0.62, tall * cell * 0.62, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = pal.log;
-    ctx.beginPath(); ctx.ellipse(px, py, half * cell * 0.26, tall * cell * 0.26, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+    const top = (k: number, color: string) => { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(px, py, half * cell * k, tall * cell * k, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); };
+    top(1, pal.log); top(0.78, pal.logEnd); top(0.56, pal.log); top(0.47, pal.logEnd); top(0.2, pal.log);
+    ctx.strokeStyle = pal.log;
+    ctx.lineWidth = Math.max(1, cell * 0.03);
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(px + half * cell * 0.1, py - tall * cell * 0.16); ctx.lineTo(px + half * cell * 0.5, py - tall * cell * 0.52); ctx.stroke();
+    ctx.fillStyle = pal.grass;
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) { const a = -Math.PI * (0.62 + i * 0.09); const r = cell * (0.075 - Math.abs(i - 1) * 0.018); const mx = px + Math.cos(a) * half * cell * 0.97; const my = py + Math.sin(a) * tall * cell * 0.97; ctx.moveTo(mx + r, my); ctx.arc(mx, my, r, 0, TAU); }
+    ctx.fill();
   }
 
-  /** The finish: a strip of the finish's squares across the road, and a pole with a flag that waves. */
+  /** The finish: squares laid across the road, and over it a gate: two poles, a banner of the same squares, a flag on each that waves. */
   private drawFinish(x: number, y: number, now: number) {
     const { ctx, pal, cell } = this;
     const px = this.sx(x);
@@ -638,28 +778,32 @@ export class HillsRenderer {
     const py = this.sy(y);
     const w = cell * 1.2;
     const h = TURF * cell;
-    ctx.save();
-    ctx.beginPath(); ctx.rect(px - w / 2, py, w, h);
-    ctx.fillStyle = pal.check[0];
-    ctx.fill();
-    ctx.clip();
-    const sq = h / 2;
-    ctx.fillStyle = pal.check[1];
-    ctx.beginPath();
-    for (let c = 0; c * sq < w; c++) ctx.rect(px - w / 2 + c * sq, py + (c % 2) * sq, sq + 0.5, sq + 0.5);
-    ctx.fill();
-    ctx.restore();
-    const pole = px + w / 2 + cell * 0.12;
-    const tall = cell * 2.6;
-    const wave = this.reducedMotion ? 0 : Math.sin(now / 260) * cell * 0.06;
+    const squares = (left: number, top: number, wide: number, high: number, sq: number) => {
+      ctx.fillStyle = pal.check[0];
+      ctx.beginPath(); ctx.rect(left, top, wide, high); ctx.fill();
+      ctx.fillStyle = pal.check[1];
+      ctx.beginPath();
+      for (let r = 0; r * sq < high - 0.5; r++) for (let c = r % 2; c * sq < wide - 0.5; c += 2) ctx.rect(left + c * sq, top + r * sq, Math.min(sq + 0.4, wide - c * sq), Math.min(sq + 0.4, high - r * sq));
+      ctx.fill();
+    };
+    squares(px - w / 2, py, w, h, h / 2);
+    const reach = cell * 1.3;
+    const tall = cell * 2.7;
     ctx.fillStyle = pal.pole;
-    ctx.beginPath(); ctx.roundRect(pole - cell * 0.05, py - tall, cell * 0.1, tall + h * 0.5, cell * 0.05); ctx.fill();
-    ctx.fillStyle = pal.flag;
     ctx.beginPath();
-    ctx.moveTo(pole, py - tall + cell * 0.06);
-    ctx.quadraticCurveTo(pole - cell * 0.5, py - tall + cell * 0.2 + wave, pole - cell * 1.05, py - tall + cell * 0.42 + wave);
-    ctx.quadraticCurveTo(pole - cell * 0.5, py - tall + cell * 0.6 + wave, pole, py - tall + cell * 0.86);
-    ctx.closePath();
+    for (let side = -1; side <= 1; side += 2) ctx.roundRect(px + side * reach - cell * 0.06, py - tall, cell * 0.12, tall + h * 0.6, cell * 0.06);
+    ctx.fill();
+    squares(px - reach, py - tall + cell * 0.12, reach * 2, cell * 0.52, cell * 0.26);
+    ctx.fillStyle = pal.flag;
+    ctx.beginPath(); ctx.roundRect(px - reach - cell * 0.03, py - tall + cell * 0.04, reach * 2 + cell * 0.06, cell * 0.1, cell * 0.05); ctx.roundRect(px - reach - cell * 0.03, py - tall + cell * 0.62, reach * 2 + cell * 0.06, cell * 0.1, cell * 0.05); ctx.fill();
+    // a pennant on each pole
+    const wave = this.reducedMotion ? 0 : Math.sin(now / 230) * cell * 0.07;
+    ctx.beginPath();
+    for (let side = -1; side <= 1; side += 2) {
+      const fx = px + side * reach; const fy = py - tall - cell * 0.52;
+      ctx.rect(fx - cell * 0.025, fy, cell * 0.05, cell * 0.56);
+      ctx.moveTo(fx, fy); ctx.quadraticCurveTo(fx + cell * 0.3, fy + cell * 0.02 + wave, fx + cell * 0.62, fy + cell * 0.18 + wave * 0.6); ctx.quadraticCurveTo(fx + cell * 0.3, fy + cell * 0.26 + wave, fx, fy + cell * 0.36); ctx.closePath();
+    }
     ctx.fill();
   }
 
@@ -703,13 +847,27 @@ export class HillsRenderer {
     const cx = this.sx(b.x);
     const cy = this.sy(b.y);
     ctx.save();
-    if (safe && !this.reducedMotion && Math.floor(now / 90) % 2) ctx.globalAlpha = 0.45;
+    // (while it cannot be lost after a rescue it is see-through, coming and going softly)
+    if (safe) ctx.globalAlpha = this.reducedMotion ? 0.7 : 0.72 + 0.28 * Math.cos(now / 90);
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(b.a);
-    // the ears stream back the faster it goes
-    const lean = -clamp(along * 0.1, -0.3, 0.85) + (this.reducedMotion ? 0 : Math.sin(now / 210) * 0.05);
-    drawBody(ctx, cell, pal, lean);
+    // a hard landing presses the body down on its springs; it comes back past its place and rests
+    const since = (now - this.thudAt) / 420;
+    if (since >= 0 && since < 1 && !this.reducedMotion) {
+      const give = Math.sin(since * Math.PI * 2.2) * (1 - since) * this.thudBy * 0.16;
+      ctx.translate(0, 0.28 * cell); ctx.scale(1 + give * 0.5, 1 - give); ctx.translate(0, -0.28 * cell);
+    }
+    // the ears stream back the faster it goes, and rise when it falls
+    const look = this.look;
+    const still = this.reducedMotion;
+    this.lift += ((still ? 0 : clamp(b.vy * 0.16, -0.25, 0.75) * (grounded ? 0.3 : 1)) - this.lift) * Math.min(1, dt * 9);
+    look.lean = -clamp(along * 0.1, -0.3, 0.85) + (still ? 0 : Math.sin(now / 210) * 0.05) + (s.status === 'won' && !still ? Math.sin(now / 110) * 0.2 : 0);
+    look.lift = this.lift;
+    look.mood = s.status === 'won' ? 'glad' : s.status === 'lost' ? (s.cause === 'flip' ? 'dizzy' : 'calm') : s.airMs > 220 || b.roof ? 'wow' : 'calm';
+    look.blink = still || now % 3700 > 130 ? 0 : 1;
+    look.braking = live && s.pedal < 0;
+    drawBody(ctx, cell, pal, look);
     ctx.restore();
     // the wheels, each where its spring holds it
     for (const i of [0, 1] as const) {
@@ -718,16 +876,41 @@ export class HillsRenderer {
     }
     ctx.restore();
 
-    // the shield: a ring round the car that blinks as it runs out
-    if (live && powerOn(s, 'shield')) {
-      const left = powerLeft(s, 'shield');
-      if (left > 0.2 || this.reducedMotion || Math.floor(now / 140) % 2) {
-        ctx.save();
-        ctx.globalAlpha = 0.6;
+    // what is on: the shield's bubble, the magnet's pull, a glitter of double points; each comes and goes softly as it runs out
+    if (live) {
+      const ending = (left: number) => (left < 0.2 && !still ? 0.65 + 0.35 * Math.cos(now / 95) : 1);
+      if (powerOn(s, 'magnet')) {
+        ctx.globalAlpha = 0.4 * ending(powerLeft(s, 'magnet'));
+        ctx.strokeStyle = pal.power.magnet;
+        ctx.lineWidth = Math.max(2, cell * 0.06);
+        ctx.setLineDash([cell * 0.2, cell * 0.24]);
+        ctx.lineDashOffset = still ? 0 : -now / 30;
+        ctx.beginPath(); ctx.arc(cx, cy, cell * 1.6, 0, TAU); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (powerOn(s, 'shield')) {
+        const on = ending(powerLeft(s, 'shield')); const r = cell * 1.3; const y = cy + cell * 0.1;
+        ctx.fillStyle = pal.power.shield;
+        ctx.globalAlpha = 0.14 * on;
+        ctx.beginPath(); ctx.arc(cx, y, r, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.7 * on;
         ctx.strokeStyle = pal.power.shield;
         ctx.lineWidth = Math.max(2, cell * 0.08);
-        ctx.beginPath(); ctx.arc(cx, cy + cell * 0.1, cell * 1.3, 0, TAU); ctx.stroke();
-        ctx.restore();
+        ctx.stroke();
+        ctx.strokeStyle = pal.white;
+        ctx.lineCap = 'round';
+        ctx.lineWidth = Math.max(2, cell * 0.07);
+        ctx.beginPath(); ctx.arc(cx, y, r * 0.86, Math.PI * 1.12, Math.PI * 1.36); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      if (powerOn(s, 'double') && !still && this.rand() < dt * 12) this.spawn(b.x - 0.9 + this.rand() * 1.4, b.y - 0.7 + this.rand() * 0.8, -0.6, -0.8 - this.rand(), 420, 0.07, pal.boost);
+    }
+    // turned over: three stars go round over it
+    if (s.status === 'lost' && s.cause === 'flip') {
+      ctx.fillStyle = pal.boost; ctx.strokeStyle = pal.goldShade; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, cell * 0.04);
+      for (let k = 0; k < 3; k++) {
+        const a = (still ? 0 : now / 420) + (k * TAU) / 3;
+        ctx.beginPath(); star(ctx, cx + Math.cos(a) * cell * 0.75, cy - cell * 1.2 + Math.sin(a) * cell * 0.2, cell * 0.17); ctx.stroke(); ctx.fill();
       }
     }
     if (now - this.hurtAt < 260) {
@@ -740,56 +923,11 @@ export class HillsRenderer {
   }
 }
 
-/**
- * The car's body, level at the origin and facing right, `u` pixels to a cell: Țup's ears out of the roof (as they are
- * out of his car on the Highway), the body and cabin as one lime shape, the window with him in it, and its lamps.
- */
-export function drawBody(ctx: CanvasRenderingContext2D, u: number, pal: Palette, lean: number) {
-  // the ears, behind the roof
-  for (const side of [0, 1] as const) {
-    ctx.save();
-    ctx.translate((-0.14 + side * 0.12) * u, -0.56 * u);
-    ctx.rotate(-0.12 + side * 0.24 + lean);
-    ctx.fillStyle = pal.ear;
-    ctx.beginPath(); ctx.ellipse(0, -0.22 * u, 0.075 * u, 0.27 * u, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = pal.earInner;
-    ctx.beginPath(); ctx.ellipse(0, -0.22 * u, 0.034 * u, 0.17 * u, 0, 0, TAU); ctx.fill();
-    ctx.restore();
+/** A five-pointed star about (x, y), `r` to its points, on the current path. */
+function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + (k / 10) * TAU; const rr = k % 2 ? r * 0.48 : r;
+    if (k) ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
   }
-  ctx.fillStyle = rgb(pal.car);
-  ctx.beginPath(); roundPoly(ctx, BODY, u); ctx.fill();
-  // the sill: a darker band along the foot of the body
-  ctx.fillStyle = pal.carShade;
-  ctx.beginPath(); ctx.roundRect(-0.95 * u, 0.14 * u, 1.9 * u, 0.14 * u, [0, 0, 0.12 * u, 0.12 * u]); ctx.fill();
-  ctx.fillStyle = pal.glass;
-  ctx.beginPath(); roundPoly(ctx, GLASS, u); ctx.fill();
-  // who drives
-  ctx.fillStyle = pal.ear;
-  ctx.beginPath(); ctx.arc(-0.04 * u, -0.34 * u, 0.14 * u, 0, TAU); ctx.fill();
-  ctx.fillStyle = pal.pupil;
-  ctx.beginPath(); ctx.arc(0.03 * u, -0.37 * u, 0.024 * u, 0, TAU); ctx.fill();
-  // lamps
-  ctx.fillStyle = pal.lamp;
-  ctx.beginPath(); ctx.roundRect(0.83 * u, -0.05 * u, 0.12 * u, 0.13 * u, [0.04 * u, 0.06 * u, 0.06 * u, 0.04 * u]); ctx.fill();
-  ctx.fillStyle = pal.tail;
-  ctx.beginPath(); ctx.roundRect(-0.95 * u, -0.07 * u, 0.07 * u, 0.14 * u, [0.05 * u, 0.03 * u, 0.03 * u, 0.05 * u]); ctx.fill();
+  ctx.closePath();
 }
-
-/** A wheel: a dark tyre, a pale hub, and three marks that show it turning. */
-export function drawWheel(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, pal: Palette, spin: number) {
-  const r = CAR.wheelR * u;
-  ctx.fillStyle = pal.wheel;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-  ctx.fillStyle = pal.hub;
-  ctx.beginPath(); ctx.arc(x, y, r * 0.52, 0, TAU); ctx.fill();
-  ctx.fillStyle = pal.wheel;
-  ctx.beginPath();
-  for (let i = 0; i < 3; i++) {
-    const a = spin + (i / 3) * TAU;
-    const mx = x + Math.cos(a) * r * 0.3;
-    const my = y + Math.sin(a) * r * 0.3;
-    ctx.moveTo(mx + r * 0.1, my); ctx.arc(mx, my, r * 0.1, 0, TAU);
-  }
-  ctx.fill();
-}
-
