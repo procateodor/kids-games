@@ -245,7 +245,8 @@ function PathPicture({ still }: { still: boolean }) {
         {stretches.map((d, i) => <path key={i} d={d} fill="none" strokeWidth="14" strokeLinecap="round" className="stroke-track" />)}
       </svg>
       {PATH.map((n, i) => (
-        <div key={i} ref={(el) => { nodes.current[i] = el; }} className={cn('relative', n.state === 'current' && 'mt-8')} style={{ translate: `${n.dx / 16}rem 0` }}>
+        <div key={i} ref={(el) => { nodes.current[i] = el; }} className={cn('relative', n.state === 'current' && 'mt-8')} // (never past the screen's edge when the text is set much larger)
+          style={{ translate: `calc(${Math.sign(n.dx)} * min(${Math.abs(n.dx) / 16}rem, max(0px, 50vw - 5rem))) 0` }}>
           <PathNode state={n.state} kind={n.kind ?? 'lesson'} crown={n.crown} label="" aria-label={undefined} startLabel={t('welcome.tileOpen')} tabIndex={-1} />
           {n.state === 'current' && (
             <Character who="tup" pose="cheer" size={96} motion={!still} className="absolute top-1/2 right-full mr-6 h-auto w-24 -translate-y-1/2" />
