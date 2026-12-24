@@ -2,10 +2,10 @@ import { Particles, ScorePops, Shake, Surface, TAU, clamp, starPath } from '../.
 import { blinkAt, newFace, type FriendFace } from '../../kit/cast';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
-import { BIG_TELL, BOSSES, TELL_MIN } from '../engine/data';
+import { BIG_TELL, BOSSES, HEROES, ROLES, TELL_MIN } from '../engine/data';
 import { GONE_STEPS, HERO_X } from '../engine/game';
 import type { GameEvent, GameState, HeroId, Unit } from '../engine/types';
-import { artVersion, drawBoss, drawGrump, drawHero, famSign, heart, isFriend, wantFarArt, wantHeroArt, type Ctx, type Mood } from './art';
+import { artVersion, drawBoss, drawGrump, drawHero, famSign, heart, isFriend, life, wantFarArt, wantHeroArt, wantLife, type Ctx, type Mood, type Show } from './art';
 import { drawBackdrop, type Box } from './backdrop';
 import type { Palette } from './palette';
 
@@ -64,6 +64,8 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   /** Where each one of `order` is drawn, across. */
   private readonly at: number[] = [];
   private lastDraw = 0;
+  /** How everyone moves beyond their places (render/life.ts): null until it has come, when they only stand and walk. */
+  private show: Show | null = null;
   private bannerAt = -1e9;
   private bannerHero: HeroId = 'tup';
   private bannerFam = 0;
@@ -76,6 +78,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
 
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
     this.surface = new Surface(canvas);
+    void wantLife();
   }
 
   setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.palN++; }
@@ -139,6 +142,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     this.pops.clear();
     this.shake.clear();
     this.still();
+    this.show?.reset();
   }
   /** Whatever is still in the air is put away (a stage has ended). */
   private still(): void {
@@ -215,13 +219,14 @@ export class HeroesRenderer implements StageRenderer<Palette> {
           const x = this.px(e.x, e.y); const y = this.py(e.y) - S * 0.5;
           const n = e.boss >= 0 ? 6 : 2;
           for (let i = 0; i < n; i++) sparks.burst(x, y, pal.rainbow[(i * 2 + e.fam) % 6]!, e.boss >= 0 ? 9 : 5, S * (e.boss >= 0 ? 6 : 3.4), S * 0.09, { life: e.boss >= 0 ? 1100 : 620, gravity: S * 5, square: true });
+          if (e.boss >= 0) this.show?.cheer(x, y, now);
           break;
         }
         case 'rest': sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.4, pal.white, 6, S * 1.4, S * 0.09, { life: 420 }); break;
         case 'wake': this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.5, S, pal.pep, now); break;
-        case 'floor': this.still(); break;
+        case 'floor': this.still(); this.show?.come(); break;
         // a stage is over: nothing is left in the air (the last Grump's confetti falls and is gone within a second)
-        case 'won': case 'lost': this.still(); this.pops.clear(); break;
+        case 'won': case 'lost': this.still(); this.pops.clear(); this.show?.end(e.type === 'won', this.px(4), this.py(0) - S, now); break;
         default:
       }
     }
@@ -232,8 +237,8 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   private backdrop(ctx: Ctx, land: number): void {
     const sf = this.surface;
     const { box } = this;
-    box.l = sf.left; box.t = sf.top; box.r = sf.right; box.b = sf.bottom;
-    const key = `${land}|${sf.fullW}|${sf.fullH}|${sf.dpr}|${Math.round(this.horizon)}|${Math.round(this.size)}|${artVersion}|${this.palN}`;
+    box.l = sf.left; box.t = sf.top; box.r = sf.right; box.b = sf.bottom; box.low = sf.h - this.roomB;
+    const key = `${land}|${sf.fullW}|${sf.fullH}|${sf.dpr}|${Math.round(this.horizon)}|${Math.round(this.size)}|${this.roomB}|${artVersion}|${this.palN}`;
     if (this.canCache && key !== this.backKey) {
       try {
         const cv = this.back ?? document.createElement('canvas');
@@ -349,7 +354,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     ctx.fillText('!', x, y - tall * 0.62 - S * 0.42);
   }
 
-  private hero(ctx: Ctx, id: HeroId, slot: number, x: number, feet: number, now: number, u: Unit | null, alpha: number, step: number): void {
+  private hero(ctx: Ctx, id: HeroId, slot: number, x: number, feet: number, now: number, u: Unit | null, alpha: number, step: number, gear: readonly number[]): void {
     const { pal, size: S, reducedMotion: calm } = this;
     const f = this.faces[Math.max(0, slot) % this.faces.length]!;
     const resting = !!u && !u.alive;
@@ -358,13 +363,8 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     f.lookX = resting ? 0 : 0.6;
     f.lookY = 0;
     let stretch = 1;
-    let lean = 0;
-    if (u && !resting && !calm) {
-      const since = step + alpha - u.hitAt;
-      if (since < 8) stretch = 1 - 0.1 * (1 - since / 8);
-      if (u.act > 0) { lean = S * 0.12 * (1 - u.act / 14); stretch *= 1.05; }
-      else if (Math.abs(u.x - u.px) > 0.002) feet -= Math.abs(Math.sin(now / 90 + slot)) * S * 0.05;
-    }
+    const p = u && !resting ? this.show?.hero(u, step + alpha, slot, S) : null;
+    if (p) { x += p.dx; stretch = p.k; if (p.mood !== null) f.mood = p.mood; }
     f.stretch = resting ? 0.78 : stretch;
     ctx.fillStyle = pal.shade;
     ctx.beginPath(); ctx.ellipse(x, feet, S * 0.4, S * 0.1, 0, 0, TAU); ctx.fill();
@@ -373,7 +373,10 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); ctx.arc(x, feet - S * 0.48, S * 0.66, 0, TAU); ctx.fill();
       ctx.globalAlpha = 1;
     }
-    drawHero(ctx, id, x + lean, feet, S, f, now, pal);
+    // what the camp gave its role, at its side (at the very edge of the screen tucked further behind the hero, not cut)
+    if (life) { const role = ROLES.indexOf(HEROES[id].role); const tier = gear[role]!; if (tier > 0) life.worn(ctx, role, tier, Math.max(x, S * 0.67), feet, S, pal); }
+    if (p) feet -= p.dy;
+    drawHero(ctx, id, x, feet, S, f, now, pal);
     if (resting) {
       // it has sat down for a breather
       ctx.fillStyle = pal.inkText;
@@ -386,34 +389,27 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     }
   }
 
-  private grump(ctx: Ctx, u: Unit, x: number, feet: number, now: number, alpha: number, step: number): void {
+  private grump(ctx: Ctx, u: Unit, x: number, feet: number, now: number, alpha: number, step: number): number {
     const { pal, size: S, reducedMotion: calm } = this;
     const big = u.boss >= 0 ? 1.9 : u.grump === 'mini' ? 0.62 : u.grump === 'ghem' ? 1.15 : 1;
     let r = (S / 1.8) * big;
     let mood: Mood = 0;
     let a = 1;
     const ground = feet;
+    const p = this.show?.grump(u, step + alpha, S);
+    if (p) x += p.dx;
     if (!u.alive) {
       // cheered up: bright, and dancing off
       mood = 1;
       a = clamp(u.goneT / GONE_STEPS, 0, 1);
-      if (!calm) feet -= Math.abs(Math.sin((GONE_STEPS - u.goneT + alpha) * 0.3)) * S * 0.28;
     } else if (u.tell > 0) { mood = 2; if (!calm) r *= 1 + 0.1 * Math.abs(Math.sin(now / 110)); }
     if (u.hideT > 0) a *= 0.3;
     ctx.globalAlpha = a;
     ctx.fillStyle = pal.shade;
     ctx.beginPath(); ctx.ellipse(x, ground, r * 0.8, r * 0.2, 0, 0, TAU); ctx.fill();
-    let squash = 1;
-    let lean = 0;
-    if (u.alive && !calm) {
-      const since = step + alpha - u.hitAt;
-      if (since < 8) squash = 1 - 0.12 * (1 - since / 8);
-      if (u.act > 0) lean = -S * 0.12 * (1 - u.act / 14);
-      else feet -= Math.abs(Math.sin(now / 260 + u.id)) * S * 0.03;
-    }
     ctx.save();
-    ctx.translate(x + lean, feet);
-    ctx.scale(1 / Math.sqrt(squash), squash);
+    ctx.translate(x, feet);
+    if (p) { ctx.translate(0, -p.dy); ctx.scale(1 / Math.sqrt(p.k), p.k); }
     ctx.translate(0, -0.84 * r);
     if (u.boss >= 0) drawBoss(ctx, u.boss, r, mood, pal, now);
     else drawGrump(ctx, u.grump || 'mof', r, mood, pal, now, u.alive ? blinkAt(now, u.id * 0.37) : 0);
@@ -423,11 +419,14 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); ctx.arc(x, feet - r * 0.8, r * 1.2, 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
+    return x;
   }
 
   draw(s: GameState, alpha: number, now: number): void {
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
     this.lastDraw = now;
+    if (!this.show && life) this.show = new life.Show();
+    this.show?.frame(s, dt, now, this.reducedMotion);
     const { pal, sparks, size: S } = this;
     sparks.reduced = this.shake.reduced = this.reducedMotion;
     this.shake.step(dt);
@@ -452,10 +451,11 @@ export class HeroesRenderer implements StageRenderer<Palette> {
         const id = s.grid[lane * 3 + col];
         if (!id) continue;
         if (!isFriend(id)) void wantHeroArt();
-        this.hero(ctx, id, slot++, this.ux(HERO_X[col]!, lane, 0), this.rows[lane]!, now, null, alpha, 0);
+        this.hero(ctx, id, slot++, this.ux(HERO_X[col]!, lane, 0), this.rows[lane]!, now, null, alpha, 0, s.cfg.team.gear);
       }
     }
 
+    if (this.show?.landed()) this.shake.kick(S * 0.1);
     // everyone on the field, the back rows first
     const order = this.order;
     order.length = 0;
@@ -474,12 +474,12 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       const feet = this.py(lerp(u.py, u.y, alpha));
       if (u.side === 0) {
         if (u.hero && !isFriend(u.hero)) void wantHeroArt();
-        this.hero(ctx, u.hero as HeroId, u.slot, x, feet, now, u, alpha, s.step);
-      } else this.grump(ctx, u, x, feet, now, alpha, s.step);
+        this.hero(ctx, u.hero as HeroId, u.slot, x, feet, now, u, alpha, s.step, s.cfg.team.gear);
+      } else this.at[i] = this.grump(ctx, u, x, feet, now, alpha, s.step); // (its bar goes with it)
     }
     if (s.stage === 'place') {
       // whom the team will meet: each rival's family over its head
-      for (const u of order) if (u.side === 1) famSign(ctx, u.fam, this.ux(u.x, u.y, 1, u.boss >= 0), this.py(u.y) - (S / 1.8) * (u.boss >= 0 ? 1.9 : 1) * 1.9 - S * 0.2, Math.max(6, S * 0.16), pal);
+      order.forEach((u, i) => { if (u.side === 1) famSign(ctx, u.fam, this.at[i]!, this.py(u.y) - (S / 1.8) * (u.boss >= 0 ? 1.9 : 1) * 1.9 - S * 0.2, Math.max(6, S * 0.16), pal); });
     }
     // the bars and the little signs over the heads, above everyone (while the match is on: once it is over the picture is only who is there)
     if (s.stage === 'match' && s.status === 'playing') {
@@ -520,6 +520,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); ctx.arc(g.x, g.y, g.r * (this.reducedMotion ? 0.8 : 0.3 + 0.7 * k), 0, TAU); ctx.stroke();
       ctx.globalAlpha = 1;
     }
+    this.show?.confetti(sparks, pal, S);
     sparks.draw(ctx, dt);
     this.pops.draw(ctx, now, Math.max(13, S * 0.36), this.font, pal.board, this.reducedMotion, this.roomL + 16, this.surface.w - 16);
     ctx.restore();

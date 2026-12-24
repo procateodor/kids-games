@@ -17,6 +17,7 @@ import { drawGear } from '../render/gearArt';
 import { STRINGS } from '../strings';
 import { Art, HeroArt } from '../ui/Art';
 import { FAM_TEXT, FamSign, FamilyWheel } from '../ui/Family';
+import { Mirror } from './Mirror';
 import { CAMP, GEAR_NAMES, ROLES_PLURAL, ROLE_MOVE, SPECIAL_ABOUT, TALENTS, TALENT_PATHS, TIER_NAMES, TRAIT_ABOUT, TRICK_MOVE, type CampStrings } from './strings';
 
 const GAME_ID = 'eroii';
@@ -73,7 +74,7 @@ function GearCard({ c, locale, save, slot, onBuy }: { c: CampStrings; locale: Lo
   const worn = ownedIds(save).filter((id) => HEROES[id].role === role).map((id) => HERO_NAMES[id][locale]);
   return (
     <li className={cn(ROW, 'flex flex-wrap items-center gap-3')} data-gear={role}>
-      <Art size={56} draw={(ctx, size, pal) => drawGear(ctx, slot, tier, size, pal)} />
+      <Mirror hero={ownedIds(save).find((id) => HEROES[id].role === role)} slot={slot} tier={tier} />
       <div className="min-w-0 flex-1 basis-44">
         <h3 className="text-body font-black text-heading">{tier ? gearName(slot, tier, locale) : `${GEAR_NAMES[slot]![locale]}: ${c.gear.none}`}</h3>
         <p className="text-small font-bold text-muted-foreground">{ROLE_NAMES[role][locale]} · {c.gear.tier(tier)} · <b className="text-foreground">{c.gear.effect(ROLES_PLURAL[role][locale], Math.round(tier * PER_TIER * 100))}</b></p>

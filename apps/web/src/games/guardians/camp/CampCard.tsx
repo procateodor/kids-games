@@ -42,7 +42,7 @@ export function CampCard({ locale }: { locale: Locale }) {
           </span>
         </div>
         <div className="relative shrink-0">
-          <Art size={64} draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal)} />
+          <Art size={64} draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal, 0, save.parts)} />
           {waits && <span aria-hidden data-waits className="absolute -top-1 -right-1 grid size-7 place-items-center rounded-full bg-green-700 text-white [&_svg]:size-5 [&_svg]:stroke-[3]"><ChevronsUp /></span>}
         </div>
       </div>

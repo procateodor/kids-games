@@ -15,6 +15,7 @@ import { drawBackdrop } from '../render/backdrop';
 import '../render/backdropFar';
 import { drawBoss } from '../render/bossArt';
 import { Art } from '../ui/Art';
+import { Mirror } from './Mirror';
 import { CAMP_STRINGS, type CampStrings } from './strings';
 
 const GAME_ID = 'paznicii';
@@ -80,9 +81,11 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
   // (with drops for a part, the parts are what the child came for)
   const [tab, setTab] = useState<Tab>(() => (partWaits(save) ? 'parts' : 'rocket'));
   const [said, setSaid] = useState('');
+  // (goes up with each part bought: the rocket over the list takes a turn with it on)
+  const [beat, setBeat] = useState(0);
   const last = useRef<Press>({ key: '', at: 0 });
   const rocketArt = (id: RocketId, p: PaintId, pilot: PilotId, size: number) => (
-    <Art size={size} draw={(ctx, s, pal) => drawRocket(ctx, id, pal.paint[p], pilot, s * 0.72, pal)} />
+    <Art size={size} draw={(ctx, s, pal) => drawRocket(ctx, id, pal.paint[p], pilot, s * 0.72, pal, 0, save.parts)} />
   );
 
   return (
@@ -130,6 +133,8 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
 
       {tab === 'parts' && (
         <div className="grid gap-2">
+          {/* (stays in sight over the list, whose keys can still be pressed under it) */}
+          <div className="pointer-events-none sticky top-2 z-10 justify-self-center rounded-3xl border-2 border-border bg-info-soft px-3"><Mirror rocket={save.rocket} paint={paint} pilot={save.pilot} parts={save.parts} beat={beat} /></div>
           <p className="text-small font-bold text-muted-foreground">{t.dropsAbout}</p>
           <ul className="grid gap-2">
             {PART_IDS.map((id) => {
@@ -155,7 +160,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                     {price === null ? <p className="text-small font-extrabold text-muted-foreground">{t.full}</p> : (
                       <>
                         <Button type="button" size="sm" variant={short ? 'neutral' : 'primary'} disabled={short} aria-label={t.buy(name, price)} leading={<Droplet aria-hidden className="fill-current" />}
-                          onClick={() => once(last, id, () => setSave((s) => { const next = buyPart(s, id); if (next) setSaid(t.bought(name, next.parts[id])); return next ?? s; }))}>
+                          onClick={() => once(last, id, () => setSave((s) => { const next = buyPart(s, id); if (next) { setSaid(t.bought(name, next.parts[id])); setBeat((n) => n + 1); } return next ?? s; }))}>
                           {t.price(price)}
                         </Button>
                         {short && <p className="text-caption font-bold text-muted-foreground">{t.missing(price - save.drops)}</p>}

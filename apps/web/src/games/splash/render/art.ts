@@ -24,6 +24,8 @@ export interface MudPose {
   wet: boolean;
   /** A clock in ms, for what sways. */
   now: number;
+  /** 1 as its move goes, falling to 0 as it settles again. */
+  act?: number;
 }
 export const EASY_POSE: Readonly<MudPose> = { lx: 0, ly: 0, wind: 0, rest: false, wet: false, now: 0 };
 
@@ -108,7 +110,14 @@ export function drawMudling(ctx: Ctx, kind: KindId, r: number, p: Readonly<MudPo
   ctx.save();
   ctx.scale(1 / sq, sq);
   switch (kind) {
-    case 'pic': case 'mini':
+    case 'mini':
+      // a little one: all eyes, with a sprout on its head
+      blob(ctx, r * 0.94, r * 0.86, mud, p.wet);
+      bar(ctx, 0, -r * 0.8, 0, -r * 1.12, r * 0.1, pal.leaf.edge);
+      for (const side of [-1, 1]) oval(ctx, side * r * 0.24, -r * (1.18 + sway * side * 0.05), r * 0.24, r * 0.12, pal.leaf.face, side * -0.4);
+      face(ctx, r, p, pal, -0.12, 0.37, 0.28);
+      break;
+    case 'pic':
       blob(ctx, r, r * 0.92, mud, p.wet);
       // a drip of mud on top
       oval(ctx, r * 0.1, -r * 1.02, r * 0.14, r * 0.22, p.wet ? mud.light : mud.face, 0.3);
@@ -125,8 +134,8 @@ export function drawMudling(ctx: Ctx, kind: KindId, r: number, p: Readonly<MudPo
       // a ball of mud held up over its head
       dot(ctx, 0, -r * (1.25 + p.wind * 0.2), r * 0.42, mudBall.edge);
       dot(ctx, -r * 0.04, -r * (1.3 + p.wind * 0.2), r * 0.38, mudBall.face);
-      bar(ctx, -r * 0.7, -r * 0.5, -r * 0.4, -r * 1.1, r * 0.16, mud.edge);
-      bar(ctx, r * 0.7, -r * 0.5, r * 0.4, -r * 1.1, r * 0.16, mud.edge);
+      dot(ctx, -r * 0.17, -r * (1.42 + p.wind * 0.2), r * 0.1, mudBall.light);
+      for (const side of [-1, 1]) { bar(ctx, side * r * 0.76, -r * 0.4, side * r * 0.62, -r * (0.98 + p.wind * 0.2), r * 0.17, mud.edge); dot(ctx, side * r * 0.5, -r * (1.12 + p.wind * 0.2), r * 0.16, mud.light); }
       blob(ctx, r, r * 0.9, mud, p.wet);
       face(ctx, r, p, pal);
       break;
@@ -238,7 +247,7 @@ export function drawMudling(ctx: Ctx, kind: KindId, r: number, p: Readonly<MudPo
       break;
     case 'mortar':
       // three balls stacked on its back, ready
-      for (const [dx, dy] of [[-0.36, -0.98], [0.36, -0.98], [0, -1.42]] as const) { dot(ctx, dx * r, dy * r + r * 0.05, r * 0.33, mudBall.edge); dot(ctx, dx * r, dy * r, r * 0.3, mudBall.face); }
+      for (const [dx, dy] of [[-0.36, -0.98], [0.36, -0.98], [0, -1.42]] as const) { dot(ctx, dx * r, dy * r + r * 0.05, r * 0.33, mudBall.edge); dot(ctx, dx * r, dy * r, r * 0.3, mudBall.face); dot(ctx, dx * r - r * 0.1, dy * r - r * 0.1, r * 0.08, mudBall.light); }
       blob(ctx, r, r * 0.9, mud, p.wet);
       face(ctx, r, p, pal);
       break;
@@ -409,18 +418,27 @@ export function drawHat(ctx: Ctx, hat: string, u: number, pal: Palette): void {
 }
 
 /** How the hero stands at one moment. */
-export interface HeroPose { aim: number; spraying: boolean; hat: string; sprayer: string; face: Readonly<FriendFace>; now: number; big: boolean }
+export interface HeroPose {
+  aim: number; spraying: boolean; hat: string; sprayer: string; face: Readonly<FriendFace>; now: number; big: boolean;
+  /** What it wears on its feet and carries on its back, and how far each slot has been raised (0 to 5): shown in gold. */
+  boots?: string; pack?: string; trim?: Readonly<Record<'sprayer' | 'hat' | 'boots' | 'pack', number>>;
+}
 export const HERO_AT_EASE: Readonly<HeroPose> = { aim: -Math.PI / 2, spraying: false, hat: 'cap', sprayer: 'can', face: CALM_FACE, now: 0, big: false };
 
 /** Where a friend's head ends, in units above its middle (ears and rays reach higher: a hat sits at the head). */
-const HEAD: Record<HeroId, number> = { oac: 1.0, tup: 0.95, mimi: 0.95, nori: 0.85 };
+const HEAD: Record<HeroId, number> = { oac: 1.34, tup: 0.95, mimi: 0.95, nori: 0.85 };
+/** The boots' two tones by their kind, and how high their legs reach in units. */
+const bootTone = (id: string, pal: Palette): Tone => (id === 'wellies' ? pal.hat.rain : id === 'sneakers' ? pal.heart : id === 'springs' ? pal.tank : pal.wood);
+const packTone = (id: string, pal: Palette): Tone => (id === 'magnet' ? pal.heart : id === 'soap' ? pal.sprite : id === 'barrel' ? pal.wood : pal.tank);
 
 /**
  * The hero: one of the friends with the sprayer's two cans on its back, the nozzle held towards where it sprays, and
  * its hat. `u`: the friend's unit in pixels (its body is about two units wide and two tall).
  */
 export function drawHero(ctx: Ctx, who: HeroId, u: number, p: Readonly<HeroPose>, pal: Palette): void {
-  const { tank, stone } = pal;
+  const { stone, gold } = pal;
+  const { trim } = p;
+  const tank = packTone(p.pack ?? '', pal);
   // the cans on its back show at both shoulders (close in: the picture is hardly wider than what mud can touch)
   for (const side of [-1, 1]) {
     ctx.fillStyle = tank.edge;
@@ -431,8 +449,12 @@ export function drawHero(ctx: Ctx, who: HeroId, u: number, p: Readonly<HeroPose>
     ctx.beginPath();
     ctx.roundRect(side * u * 0.8 - u * 0.22, -u * 0.62, u * 0.44, u * 1.1, u * 0.18);
     ctx.fill();
-    ctx.fillStyle = stone.face;
+    // (a band on them for every second tier, and what makes the pack this one)
+    ctx.fillStyle = p.big ? tank.edge : p.pack === 'barrel' ? stone.face : gold.face;
+    for (let i = 0; i < (p.pack === 'barrel' ? 2 : 0) + ((trim?.pack ?? 0) + 1 >> 1); i++) ctx.fillRect(side * u * 0.8 - u * 0.22, u * (0.28 - i * 0.24), u * 0.44, u * 0.09);
+    ctx.fillStyle = p.pack === 'magnet' ? stone.light : stone.face;
     ctx.fillRect(side * u * 0.86 - u * 0.09, -u * 0.8, u * 0.18, u * 0.2);
+    if (p.pack === 'soap') bubbleShape(ctx, side * u * 0.96, -u * 0.95, u * 0.17, pal);
   }
   const up = Math.sin(p.aim) < -0.3;
   const nozzle = (): void => {
@@ -456,14 +478,34 @@ export function drawHero(ctx: Ctx, who: HeroId, u: number, p: Readonly<HeroPose>
     ctx.fillRect(0, -u * wide * 0.5, u * long, u * wide);
     ctx.fillStyle = pal.gold.face;
     ctx.fillRect(u * long * 0.75, -u * wide * 0.7, u * long * 0.3, u * wide * 1.4);
+    // (a ring on the nozzle for each tier)
+    ctx.fillStyle = pal.heart.face;
+    for (let i = 0; i < (trim?.sprayer ?? 0); i++) ctx.fillRect(u * long * (0.06 + i * 0.13), -u * wide * 0.62, u * long * 0.07, u * wide * 1.24);
     if (p.spraying) dot(ctx, u * (long + 0.2), 0, u * 0.14, pal.water.light);
     ctx.restore();
   };
   if (up) nozzle();
   drawFriend(ctx, who, 0, 0, u, p.face, p.now);
+  if (p.boots) {
+    const tone = bootTone(p.boots, pal);
+    const leg = p.boots === 'wellies' ? 0.36 : p.boots === 'sandals' ? 0.12 : 0.22;
+    for (const side of [-1, 1]) {
+      const x = side * u * 0.42;
+      if (p.boots === 'springs') { ctx.strokeStyle = stone.face; ctx.lineWidth = u * 0.07; ctx.beginPath(); ctx.moveTo(x - u * 0.16, u * 1.06); ctx.lineTo(x + u * 0.16, u * 1.12); ctx.lineTo(x - u * 0.16, u * 1.18); ctx.stroke(); }
+      ctx.fillStyle = tone.edge; ctx.beginPath(); ctx.roundRect(x - u * 0.27, u * (1.06 - leg), u * 0.54, u * leg, u * 0.1); ctx.fill();
+      ctx.fillStyle = tone.face; ctx.beginPath(); ctx.roundRect(x - u * 0.27, u * (1 - leg), u * 0.54, u * leg, u * 0.1); ctx.fill();
+      ctx.fillStyle = (trim?.boots ?? 0) > 2 ? gold.face : tone.light;
+      ctx.fillRect(x - u * 0.22, u * (1.02 - leg), u * 0.44, u * 0.05 * (1 + (trim?.boots ?? 0) * 0.16));
+    }
+  }
   ctx.save();
   ctx.translate(0, -u * HEAD[who]);
   drawHat(ctx, p.hat, u * 0.8, pal);
+  if ((trim?.hat ?? 0) > 0) {
+    // (a star pinned on the hat, larger with each tier)
+    ctx.fillStyle = gold.edge; ctx.beginPath(); starPath(ctx, u * 0.02, -u * 0.1, u * (0.17 + trim!.hat * 0.03)); ctx.fill();
+    ctx.fillStyle = gold.light; ctx.beginPath(); starPath(ctx, 0, -u * 0.13, u * (0.12 + trim!.hat * 0.024)); ctx.fill();
+  }
   ctx.restore();
   if (!up) nozzle();
 }

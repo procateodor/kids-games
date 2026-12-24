@@ -102,7 +102,7 @@ function Crew({ t, locale, save, kinds, onCamp }: { t: SplashStrings; locale: Lo
     <div className="flex flex-col gap-2">
       {/* (on the narrowest phones the camp's key takes a line of its own) */}
       <div className="flex flex-wrap items-center gap-3">
-        <Art size={56} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, hat: save.gear.hat, sprayer: save.gear.sprayer }, pal); }} />
+        <Art size={56} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, ...save.gear, trim: save.tiers }, pal); }} />
         <p className="min-w-20 flex-1 text-small font-bold text-muted-foreground">
           <span className="block">{t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b> · {t.intro.drops(save.coins)}</span>
           <span className="block short:hidden">{t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}</span>
@@ -126,6 +126,9 @@ function Crew({ t, locale, save, kinds, onCamp }: { t: SplashStrings; locale: Lo
     </div>
   );
 }
+
+/** Who walks and all it wears, as the picture takes it. */
+const crewOf = (save: Save) => [save.hero, save.gear.hat, save.gear.sprayer, save.gear.boots, save.gear.pack, save.tiers] as const;
 
 /** The stick is let go: it goes, and the hero stands. */
 function letGo(s: GameState | null, r: SplashRenderer | null): void {
@@ -239,8 +242,8 @@ export function SplashGame(props: SplashGameProps) {
   }, [props.autopilot]);
 
   const still = useStill();
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SplashRenderer(cv, pal), readPalette, (r) => r.setCrew(save.hero, save.gear.hat, save.gear.sprayer));
-  useEffect(() => { renderer.current?.setCrew(save.hero, save.gear.hat, save.gear.sprayer); }, [renderer, save.hero, save.gear.hat, save.gear.sprayer]);
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SplashRenderer(cv, pal), readPalette, (r) => r.setCrew(...crewOf(save)));
+  useEffect(() => { renderer.current?.setCrew(...crewOf(save)); }, [renderer, save]);
 
   const short = useShortScreen();
   // The rooms' shape for a trail about to be made: on their side where the board is clearly wider than tall. It is
