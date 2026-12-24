@@ -6,7 +6,9 @@ import type { RunnerId } from '../who';
 import { FEET, drawFriend, type FriendPose } from './friends';
 import type { Palette } from './palette';
 import { placeOf, type Place } from '../../kit/place';
-import { drawDapples, drawForest, drawGrove, noise, Plants, type View } from './scenery';
+import { TAU, clamp, clamp01, easeOutBack, noise } from '../../kit/canvas';
+import { drawBough, drawBush, drawButterflies, drawFinish, drawHog, drawLog, drawPathBits, drawPuddle, drawRock, star } from './props';
+import { drawDapples, drawForest, drawGrove, drawMeadow, Plants, type View } from './scenery';
 import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
 
 /**
@@ -24,7 +26,6 @@ import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
  * `alpha`). Nothing is made while drawing: the particles and the numbers that rise live in pools made once.
  */
 
-const TAU = Math.PI * 2;
 const MAX_PARTICLES = 90;
 const MAX_POPUPS = 4;
 /**
@@ -42,12 +43,6 @@ const RUN_AT = 4.5;
 /** Lanes across the board: three, and a little grass on each side at the least. */
 const ACROSS = 3.5;
 const MAX_LANE = 150;
-/** How far the verge's plants stand apart along the path (metres). */
-const VERGE_STEP = 4.5;
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const clamp01 = (n: number) => clamp(n, 0, 1);
-const easeOutBack = (t: number) => { const c = 1.70158; const v = t - 1; return 1 + (c + 1) * v * v * v + c * v * v; };
-
 /** The board's edge inside its box, and the drop under the old card: the path is laid out inside them. */
 const PAD = 3;
 const DROP = 4;
@@ -88,13 +83,9 @@ export function pathTakesKeys(room: KeyRoom): boolean {
   return gains([over.cell, split.cell], [over.cell * (over.bottom - over.top), split.cell * (split.bottom - split.top)]);
 }
 
-interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; ground: boolean }
+interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; ground: boolean; paper: boolean }
 /** A number beside the runner: `side` −1 left, 1 right; it keeps its place from the runner. */
 interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
-
-/** Three flowers in a small knot, and a tuft's three blades: the verge's small plants. */
-const KNOT = [[0, 0], [3, 1.4], [1.2, -2.6]] as const;
-const BLADES = [-0.5, 0, 0.5] as const;
 
 export class RunnerRenderer {
   reducedMotion = false;
@@ -146,8 +137,13 @@ export class RunnerRenderer {
   private duckWas = 0;
   private downAt = -1e9;
   private upAt = -1e9;
-  private readonly pose: FriendPose = { phase: 0, run: 0, air: 0, duck: 0, face: true, wave: 0 };
-  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', ground: false }));
+  /** When the runner last came down from a jump, tripped, and won; and which step of the run was drawn last. */
+  private landAt = -1e9;
+  private tripAt = -1e9;
+  private wonAt = -1e9;
+  private foot = 0;
+  private readonly pose: FriendPose = { phase: 0, run: 0, air: 0, duck: 0, face: true, wave: 0, dizzy: false, glad: false, blink: false };
+  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', ground: false, paper: false }));
   private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, side: 1, value: 0, text: '', color: '', born: 0, big: false }));
   /** Where the runner was drawn at this frame (its middle, CSS px), for the numbers beside it. */
   private runnerX = 0;
@@ -188,6 +184,8 @@ export class RunnerRenderer {
     for (const p of this.popups) p.on = false;
     this.pops.clear();
     this.shake = 0;
+    this.landAt = this.tripAt = this.wonAt = this.downAt = this.upAt = -1e9;
+    this.duckWas = 0;
     this.cam = this.lastCam = 0;
   }
 
@@ -257,8 +255,22 @@ export class RunnerRenderer {
       const v = speed * cell * (0.4 + this.rand() * 0.6);
       const down = Math.sin(a) * v * (ground ? 0.5 : 1);
       p.on = true; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = all || down > 0 ? down : -down * 0.6;
-      p.max = p.life = 350 + this.rand() * 300; p.size = size * cell * (0.6 + this.rand() * 0.7); p.color = color; p.ground = ground;
+      p.max = p.life = 350 + this.rand() * 300; p.size = size * cell * (0.6 + this.rand() * 0.7); p.color = color; p.ground = ground; p.paper = false;
       count--;
+    }
+  }
+  /** Coloured paper thrown up from both ends of the finish; it slows, turns and comes down. */
+  private confetti() {
+    const { pal, cell } = this;
+    let left = this.reducedMotion ? 12 : 60;
+    for (const p of this.particles) {
+      if (p.on) continue;
+      if (left-- <= 0) return;
+      const side = left % 2 ? 1 : -1;
+      p.on = true; p.paper = true; p.ground = false; p.x = this.pathL + (side > 0 ? 0 : cell * 3); p.y = this.runY - cell * 0.6;
+      p.vx = side * cell * (0.8 + this.rand() * 3.4); p.vy = -cell * (3 + this.rand() * 4.5);
+      p.max = p.life = 1400 + this.rand() * 900; p.size = cell * (0.055 + this.rand() * 0.04);
+      p.color = [pal.power.magnet, pal.gold, pal.power.shield, pal.leaf, pal.power.slow][left % 5]!;
     }
   }
   private popup(points: number, color: string, big: boolean, s: GameState) {
@@ -304,7 +316,7 @@ export class RunnerRenderer {
           break;
         }
         case 'power': this.burst(this.laneX(e.x), this.sy(e.z) - this.up(e.y), pal.power[e.power], 14, 3.6, 0.1); break;
-        case 'land': if (!still) this.burst(rx, this.runY, pal.dust, 5, 1.6, 0.07, true); break;
+        case 'land': this.landAt = this.lastNow; if (!still) this.burst(rx, this.runY, pal.dust, 5, 1.6, 0.07, true); break;
         case 'slide': if (!still) this.burst(rx, this.runY, pal.dust, 7, 2, 0.08, true); break;
         case 'splash': this.burst(rx, this.runY, pal.water, 12, 2.6, 0.08, true); break;
         case 'shieldBreak':
@@ -312,13 +324,15 @@ export class RunnerRenderer {
           if (!still) this.shake = Math.max(this.shake, this.cell * 0.14);
           break;
         case 'stumble':
+          this.tripAt = this.lastNow;
           // a puff of dust where the runner tripped, and a jolt of the board (none with reduced motion)
           this.burst(rx, this.runY - this.cell * 0.2, pal.dust, 14, 3.4, 0.1, true);
           this.burst(rx, this.runY - this.cell * 0.3, pal.ring, 6, 3, 0.07);
           if (!still) this.shake = Math.max(this.shake, this.cell * 0.22);
           break;
         case 'win':
-          for (let i = 0; i < 4; i++) this.burst(this.pathL + this.cell * (0.4 + i * 0.75), this.runY - this.cell * 1.4, pal.flowers[i % pal.flowers.length]!, 10, 4.5, 0.1, false, true);
+          this.wonAt = this.lastNow;
+          this.confetti();
           break;
         default: break;
       }
@@ -368,8 +382,9 @@ export class RunnerRenderer {
       this.shake *= Math.pow(0.0015, dt);
     } else this.shake = 0;
 
-    if (this.place === 1) this.drawVerge(); else this.drawWood();
-    this.drawPath(s);
+    this.drawPlace();
+    this.drawPath(s, now);
+    if (this.place < 3 && !this.reducedMotion) drawButterflies(ctx, pal, this.see(), now);
     for (const o of s.obstacles) this.drawGround(o, a, simMs, now);
     // what is gathered lies under the runner, and its pop too: he runs through it and it is gone behind him. While he
     // blinks he can be seen through, so then nothing of it is drawn where his body is
@@ -387,9 +402,9 @@ export class RunnerRenderer {
     if (hidden) ctx.restore();
     // a bough still ahead is further from the child than the runner, so the runner's head is drawn over it; from
     // the moment the runner is under it, it is drawn over the runner (D-170: it is seen to pass over a slide)
-    for (const o of s.obstacles) if (o.kind === 'bough' && o.z > this.cam) this.drawBough(o);
+    for (const o of s.obstacles) if (o.kind === 'bough' && o.z > this.cam) this.drawLowBough(o, now);
     this.drawRunner(s, across, height, duck, now);
-    for (const o of s.obstacles) if (o.kind === 'bough' && o.z <= this.cam) this.drawBough(o);
+    for (const o of s.obstacles) if (o.kind === 'bough' && o.z <= this.cam) this.drawLowBough(o, now);
     this.drawSparks(dt, passed);
     this.drawPopups(now);
     ctx.restore();
@@ -402,10 +417,10 @@ export class RunnerRenderer {
     ctx.stroke();
   }
 
-  /** The grove or the forest beside the path. */
-  private drawWood() {
+  /** What grows beside the path: the glade, the grove or the forest (render/scenery.ts). */
+  private drawPlace() {
     this.plants.fit(this.pal, this.cell, this.dpr);
-    (this.place === 2 ? drawGrove : drawForest)(this.ctx, this.pal, this.see(), this.plants);
+    (this.place === 1 ? drawMeadow : this.place === 2 ? drawGrove : drawForest)(this.ctx, this.pal, this.see(), this.plants);
   }
   /** What is on screen at this frame, for the places' drawings (render/scenery.ts); written in place. */
   private see(): View {
@@ -416,59 +431,8 @@ export class RunnerRenderer {
     return v;
   }
 
-  /**
-   * The grass on both sides: bushes, trees, flowers and tufts that stand where their place along the path says. Full
-   * screen, they stand on to the screen's sides and from its bottom to its top (D-177).
-   */
-  private drawVerge() {
-    const { ctx, pal, cell } = this;
-    const pathR = this.pathL + cell * 3;
-    const full = this.bleeds;
-    const first = Math.floor((this.cam - ((full ? this.y1 : this.bottom) - this.runY) / this.m) / VERGE_STEP) - 1;
-    for (let side = 0; side < 2; side++) {
-      const room = side ? (full ? this.x1 : this.cssW - 3) - pathR : this.pathL - (full ? this.x0 : 3);
-      const rows = Math.max(1, Math.round(room / (cell * 1.3)));
-      for (let row = 0; row < rows; row++) for (let k = first; ; k++) {
-        const key = k * 7 + side * 3 + row * 101;
-        const py = this.sy(k * VERGE_STEP + noise(key) * VERGE_STEP * 0.8);
-        if (py < (full ? this.y0 : this.top) - cell) break;
-        // a narrow verge (a phone held upright) shows the plants peeping out beside the path
-        const depth = rows === 1 && room < cell * 0.6 ? 0.45 : (row + 0.25 + noise(key + 2) * 0.55) / rows;
-        const px = side ? pathR + cell * 0.08 + room * depth : this.pathL - cell * 0.08 - room * depth;
-        const kind = noise(key + 1);
-        const size = cell * (0.17 + noise(key + 3) * 0.17);
-        if (kind < 0.34) {
-          // a bush: two overlapping rounds, a lighter spot on the bigger
-          ctx.fillStyle = pal.bush;
-          ctx.beginPath(); ctx.arc(px, py, size, 0, TAU); ctx.moveTo(px + size * 1.62, py + size * 0.15); ctx.arc(px + size * 0.9, py + size * 0.15, size * 0.72, 0, TAU); ctx.fill();
-          ctx.fillStyle = pal.bushLight;
-          ctx.beginPath(); ctx.arc(px - size * 0.25, py - size * 0.3, size * 0.36, 0, TAU); ctx.fill();
-        } else if (kind < 0.5) {
-          // a tree from above: a big round with a lighter one inside
-          ctx.fillStyle = pal.bush;
-          ctx.beginPath(); ctx.arc(px, py, size * 1.5, 0, TAU); ctx.fill();
-          ctx.fillStyle = pal.bushLight;
-          ctx.beginPath(); ctx.arc(px - size * 0.35, py - size * 0.4, size * 0.75, 0, TAU); ctx.fill();
-        } else if (kind < 0.82) {
-          ctx.fillStyle = pal.flowers[Math.floor(noise(key + 4) * pal.flowers.length)]!;
-          const d = Math.max(1.5, cell * 0.05);
-          ctx.beginPath();
-          for (const [fx, fy] of KNOT) { ctx.moveTo(px + d * (fx + 1), py + d * fy); ctx.arc(px + d * fx, py + d * fy, d, 0, TAU); }
-          ctx.fill();
-        } else {
-          ctx.strokeStyle = pal.bush;
-          ctx.lineWidth = Math.max(1.5, cell * 0.045);
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          for (const b of BLADES) { ctx.moveTo(px, py); ctx.lineTo(px + Math.sin(b) * size * 0.7, py - Math.cos(b) * size * 0.7); }
-          ctx.stroke();
-        }
-      }
-    }
-  }
-
   /** The sandy path, its darker lip along each side, the marks between the lanes, and the finish line. */
-  private drawPath(s: GameState) {
+  private drawPath(s: GameState, now: number) {
     const { ctx, pal, cell, pathL } = this;
     const lip = Math.max(2, cell * 0.07);
     // full screen, from the screen's top to its bottom, under the bar and the keys, and a cell past each so a jolt
@@ -480,6 +444,7 @@ export class RunnerRenderer {
     ctx.fillStyle = pal.path;
     ctx.fillRect(pathL, y0 - runs, cell * 3, y1 - y0 + runs * 2);
     if (this.place === 2) drawDapples(ctx, pal, this.see());
+    drawPathBits(ctx, pal, this.see(), this.place);
     // the marks between the lanes: a dash every four metres (one path, so nothing seams)
     const w = Math.max(2, cell * 0.05);
     const len = 1.6 * this.m;
@@ -495,22 +460,7 @@ export class RunnerRenderer {
     const g = s.cfg.goal;
     if (g && g.kind !== 'items') {
       const y = this.sy(g.metres);
-      if (y > y0 - cell && y < y1 + cell) {
-        const cols = 10;
-        const sq = (cell * 3) / cols;
-        for (let col = 0; col < cols; col++) for (let row = 0; row < 2; row++) {
-          ctx.fillStyle = pal.check[(col + row) % 2]!;
-          ctx.fillRect(pathL + col * sq, y - (row + 1) * sq, sq + 0.5, sq + 0.5);
-        }
-        // a post at each side, a gold ball on top
-        for (let side = 0; side < 2; side++) {
-          const x = side ? pathL + cell * 3 + lip * 2 : pathL - lip * 2;
-          ctx.fillStyle = pal.check[0];
-          ctx.beginPath(); ctx.roundRect(x - cell * 0.05, y - cell * 0.75, cell * 0.1, cell * 0.75, cell * 0.05); ctx.fill();
-          ctx.fillStyle = pal.gold;
-          ctx.beginPath(); ctx.arc(x, y - cell * 0.78, cell * 0.1, 0, TAU); ctx.fill();
-        }
-      }
+      if (y > y0 - cell && y < y1 + cell * 1.2) drawFinish(ctx, pal, pathL, pathL + cell * 3, y, cell, this.reducedMotion ? 0 : now / 420);
     }
   }
 
@@ -524,49 +474,9 @@ export class RunnerRenderer {
     const L = o.span === 3 ? cell * 2.94 : cell * 0.86;
     const n = noise(o.id * 31 + 7);
     switch (o.kind) {
-      case 'log':
-      case 'roller': {
-        const T = cell * 0.36;
-        ctx.fillStyle = pal.shadow;
-        ctx.beginPath(); ctx.roundRect(x - L / 2, y - T / 2 + T * 0.35, L, T, T / 2); ctx.fill();
-        ctx.fillStyle = pal.logLip;
-        ctx.beginPath(); ctx.roundRect(x - L / 2, y - T / 2 + T * 0.16, L, T, T / 2); ctx.fill();
-        ctx.fillStyle = pal.log;
-        ctx.beginPath(); ctx.roundRect(x - L / 2, y - T / 2, L, T, T / 2); ctx.fill();
-        // the bark's grain along it; on a rolling log it goes round, so the log is seen to roll towards the runner
-        ctx.strokeStyle = pal.logLip;
-        ctx.lineWidth = Math.max(1.5, T * 0.09);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        if (o.kind === 'roller') {
-          const roll = -oz / 0.28;
-          for (let i = 0; i < 3; i++) {
-            const t = roll + (i * TAU) / 3;
-            if (Math.cos(t) < 0.15) continue;
-            const gy = y + Math.sin(t) * T * 0.36;
-            ctx.moveTo(x - L / 2 + T * 0.75, gy); ctx.lineTo(x + L / 2 - T * 0.75, gy);
-          }
-        } else {
-          ctx.moveTo(x - L * 0.32 + n * L * 0.1, y - T * 0.12); ctx.lineTo(x + L * 0.05, y - T * 0.12);
-          ctx.moveTo(x + L * 0.12, y + T * 0.14); ctx.lineTo(x + L * 0.34 - n * L * 0.1, y + T * 0.14);
-        }
-        ctx.stroke();
-        // the cut ends with their rings
-        for (let side = -1; side <= 1; side += 2) {
-          const ex = x + side * (L / 2 - T * 0.2);
-          ctx.fillStyle = pal.logEnd;
-          ctx.beginPath(); ctx.ellipse(ex, y, T * 0.22, T * 0.5, 0, 0, TAU); ctx.fill();
-          ctx.strokeStyle = pal.logRing;
-          ctx.lineWidth = Math.max(1, T * 0.07);
-          ctx.beginPath(); ctx.ellipse(ex, y, T * 0.12, T * 0.3, 0, 0, TAU); ctx.stroke();
-          if (o.kind === 'roller') {
-            // a notch on the cut that turns with it
-            const t = -oz / 0.28;
-            ctx.beginPath(); ctx.moveTo(ex, y); ctx.lineTo(ex + Math.cos(t) * T * 0.2, y + Math.sin(t) * T * 0.46); ctx.stroke();
-          }
-        }
-        break;
-      }
+      case 'log': drawLog(ctx, pal, x, y, L, cell * 0.36, n, null); break;
+      // (a rolling one turns as it comes: its girth is what it has gone)
+      case 'roller': drawLog(ctx, pal, x, y, L, cell * 0.36, n, -oz / 0.28); break;
       case 'bough': {
         // on the ground: the shadow of the bough a little down the path, and the posts' feet
         ctx.fillStyle = pal.shadow;
@@ -575,120 +485,26 @@ export class RunnerRenderer {
         ctx.beginPath(); ctx.ellipse(x - L / 2, y, cell * 0.08, cell * 0.05, 0, 0, TAU); ctx.ellipse(x + L / 2, y, cell * 0.08, cell * 0.05, 0, 0, TAU); ctx.fill();
         break;
       }
-      case 'bush': {
-        const R = cell * 0.34;
-        ctx.fillStyle = pal.shadow;
-        ctx.beginPath(); ctx.ellipse(x, y + R * 0.55, R * 1.25, R * 0.5, 0, 0, TAU); ctx.fill();
-        for (let k = 0; k < 2; k++) {
-          const dy = k ? 0 : R * 0.2;
-          ctx.fillStyle = k ? pal.shrub : pal.shrubLip;
-          ctx.beginPath();
-          ctx.arc(x - R * 0.5, y + R * 0.12 + dy, R * 0.68, 0, TAU);
-          ctx.moveTo(x + R * 1.12, y + R * 0.15 + dy); ctx.arc(x + R * 0.48, y + R * 0.15 + dy, R * 0.64, 0, TAU);
-          ctx.moveTo(x + R * 0.8, y - R * 0.25 + dy); ctx.arc(x, y - R * 0.25 + dy, R * 0.8, 0, TAU);
-          ctx.fill();
-        }
-        ctx.fillStyle = pal.shrubLight;
-        ctx.beginPath(); ctx.arc(x - R * 0.25, y - R * 0.5, R * 0.3, 0, TAU); ctx.moveTo(x + R * 0.68, y - R * 0.02); ctx.arc(x + R * 0.5, y - R * 0.02, R * 0.18, 0, TAU); ctx.fill();
+      case 'bush': drawBush(ctx, pal, x, y, cell * 0.34, n); break;
+      case 'rock': drawRock(ctx, pal, x, y, cell * 0.33, n); break;
+      case 'puddle': drawPuddle(ctx, pal, x, y, cell * 0.4, n, this.reducedMotion ? null : now); break;
+      case 'hog': {
+        const hx = hogX(o, simMs);
+        // which way it walks: towards where it will be a moment later
+        const R = cell * 0.24;
+        drawHog(ctx, pal, this.laneX(hx), y, R, hogX(o, simMs + 30) >= hx ? 1 : -1, this.reducedMotion ? 0 : Math.sin(now / 70 + o.id) * R * 0.18);
         break;
       }
-      case 'rock': {
-        const R = cell * 0.33;
-        const tw = (n - 0.5) * 0.4;
-        ctx.fillStyle = pal.shadow;
-        ctx.beginPath(); ctx.ellipse(x, y + R * 0.5, R * 1.2, R * 0.5, 0, 0, TAU); ctx.fill();
-        ctx.fillStyle = pal.rockLip;
-        ctx.beginPath(); ctx.ellipse(x, y + R * 0.2, R * 1.05, R * 0.8, tw, 0, TAU); ctx.fill();
-        ctx.fillStyle = pal.rock;
-        ctx.beginPath(); ctx.ellipse(x, y, R * 1.05, R * 0.8, tw, 0, TAU); ctx.fill();
-        ctx.fillStyle = pal.rockLight;
-        ctx.beginPath(); ctx.ellipse(x - R * 0.3, y - R * 0.28, R * 0.42, R * 0.26, tw - 0.3, 0, TAU); ctx.fill();
-        break;
-      }
-      case 'puddle': {
-        const R = cell * 0.4;
-        ctx.fillStyle = pal.water;
-        ctx.beginPath(); ctx.ellipse(x, y, R, R * 0.66, 0, 0, TAU); ctx.moveTo(x + R * 0.9, y + R * 0.3); ctx.ellipse(x + R * 0.5, y + R * 0.3, R * 0.4, R * 0.3, 0, 0, TAU); ctx.fill();
-        ctx.fillStyle = pal.waterLight;
-        ctx.beginPath(); ctx.ellipse(x - R * 0.3 + n * R * 0.2, y - R * 0.22, R * 0.3, R * 0.1, -0.2, 0, TAU); ctx.moveTo(x + R * 0.3, y + R * 0.05); ctx.ellipse(x + R * 0.2, y + R * 0.05, R * 0.1, R * 0.05, 0, 0, TAU); ctx.fill();
-        break;
-      }
-      case 'hog': this.drawHog(o, y, simMs, now); break;
     }
   }
 
-  /** A hedgehog walking across the path, seen from above: its coat of spikes, its pale face and nose on the way it goes. */
-  private drawHog(o: Obstacle, y: number, simMs: number, now: number) {
-    const { ctx, pal, cell } = this;
-    const hx = hogX(o, simMs);
-    const x = this.laneX(hx);
-    // which way it walks: towards where it will be a moment later
-    const dir = hogX(o, simMs + 30) >= hx ? 1 : -1;
-    const R = cell * 0.24;
-    const step = this.reducedMotion ? 0 : Math.sin(now / 70 + o.id) * R * 0.18;
-    ctx.fillStyle = pal.shadow;
-    ctx.beginPath(); ctx.ellipse(x, y + R * 0.55, R * 1.3, R * 0.5, 0, 0, TAU); ctx.fill();
-    // four feet that step
-    ctx.fillStyle = pal.hogSpike;
-    ctx.beginPath();
-    ctx.ellipse(x + dir * R * 0.5 + step, y - R * 0.72, R * 0.18, R * 0.14, 0, 0, TAU);
-    ctx.ellipse(x + dir * R * 0.5 - step, y + R * 0.72, R * 0.18, R * 0.14, 0, 0, TAU);
-    ctx.ellipse(x - dir * R * 0.5 - step, y - R * 0.72, R * 0.18, R * 0.14, 0, 0, TAU);
-    ctx.ellipse(x - dir * R * 0.5 + step, y + R * 0.72, R * 0.18, R * 0.14, 0, 0, TAU);
-    ctx.fill();
-    // the face, ahead of the coat
-    ctx.fillStyle = pal.hogFace;
-    ctx.beginPath(); ctx.ellipse(x + dir * R * 0.85, y, R * 0.55, R * 0.42, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = pal.cast.ink;
-    ctx.beginPath(); ctx.arc(x + dir * R * 1.36, y, R * 0.13, 0, TAU); ctx.moveTo(x + dir * R * 0.95, y - R * 0.18); ctx.arc(x + dir * R * 0.9, y - R * 0.18, R * 0.07, 0, TAU); ctx.moveTo(x + dir * R * 0.95, y + R * 0.18); ctx.arc(x + dir * R * 0.9, y + R * 0.18, R * 0.07, 0, TAU); ctx.fill();
-    // the coat: a round with a ring of spikes about it, behind the face
-    ctx.fillStyle = pal.hogSpike;
-    ctx.beginPath();
-    const face = dir > 0 ? 0 : Math.PI;
-    for (let i = 0; i <= 14; i++) {
-      const t = face + 0.95 + (i / 14) * (TAU - 1.9);
-      const d = i % 2 ? R * 1.25 : R * 0.95;
-      const px = x - dir * R * 0.12 + Math.cos(t) * d;
-      const py = y + Math.sin(t) * d * 0.85;
-      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
-    }
-    ctx.lineTo(x + dir * R * 0.3, y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = pal.hog;
-    ctx.beginPath(); ctx.ellipse(x - dir * R * 0.12, y, R * 0.82, R * 0.68, 0, 0, TAU); ctx.fill();
-  }
-
-  /** A low bough: a leafy branch held up across its lane (or all three) by a post at each side, lifted off the path. */
-  private drawBough(o: Obstacle) {
-    const { ctx, pal, cell } = this;
+  /** A low bough over its lane, or over all three (render/props.ts), lifted off the path. */
+  private drawLowBough(o: Obstacle, now: number) {
+    const { cell } = this;
     const y = this.sy(o.z);
     if (y < this.y0 - cell * 1.5 || y > this.y1 + cell * 1.5) return;
     const x = o.span === 3 ? this.pathL + cell * 1.5 : this.laneX(o.lane);
-    const L = o.span === 3 ? cell * 2.94 : cell * 0.86;
-    const by = y - (BOUGH_Y + 0.3) * this.lift;
-    const pw = cell * 0.09;
-    ctx.fillStyle = pal.post;
-    ctx.beginPath();
-    ctx.roundRect(x - L / 2 - pw / 2, by, pw, y - by, pw / 2);
-    ctx.roundRect(x + L / 2 - pw / 2, by, pw, y - by, pw / 2);
-    ctx.fill();
-    ctx.fillStyle = pal.log;
-    ctx.beginPath(); ctx.roundRect(x - L / 2 - pw, by - cell * 0.06, L + pw * 2, cell * 0.12, cell * 0.06); ctx.fill();
-    // the leaves along it, each clump the same every time (it comes from the bough's own id)
-    const clumps = o.span === 3 ? 8 : 3;
-    for (let k = 0; k < 2; k++) {
-      ctx.fillStyle = k ? pal.leafLight : pal.leaf;
-      ctx.beginPath();
-      for (let i = 0; i < clumps; i++) {
-        if (k && i % 2 === 0) continue;
-        const lx = x + ((i + 0.5) / clumps - 0.5) * L * 0.96;
-        const rr = cell * (0.14 + noise(o.id * 31 + i) * 0.05) * (k ? 0.7 : 1);
-        const ly = by - cell * 0.04 + (i % 2 ? -cell * 0.05 : cell * 0.03);
-        ctx.moveTo(lx + rr, ly); ctx.arc(lx, ly, rr, 0, TAU);
-      }
-      ctx.fill();
-    }
+    drawBough(this.ctx, this.pal, x, y, y - (BOUGH_Y + 0.3) * this.lift, o.span === 3 ? cell * 2.94 : cell * 0.86, cell, o.id, o.span === 3 ? 9 : 3, this.reducedMotion ? 0 : Math.sin(now / 700 + o.id));
   }
 
   /** A thing to gather, bobbing a little (along the jump's arc it is drawn lifted, so the arc can be seen), or a power-up. */
@@ -761,17 +577,35 @@ export class RunnerRenderer {
     pose.run = started && !this.greeting ? 1 : 0;
     pose.air = clamp01(height / 0.35);
     pose.duck = d;
-    pose.face = this.greeting;
-    pose.wave = this.greeting ? (still ? 1.57 : now / 150) : 0;
+    // at the finish it turns round to the child, both arms up; out of tries it turns round dazed
+    const won = s.status === 'won';
+    const lost = s.status === 'lost';
+    const over = won || lost;
+    pose.face = this.greeting || over;
+    pose.glad = won;
+    pose.dizzy = lost && s.lives <= 0;
+    pose.wave = this.greeting || won ? (still ? 1.57 : now / (won ? 95 : 150)) : 0;
+    pose.blink = !still && now % 3400 < 130;
+    if (over) pose.run = 0;
     // a jump lifts it and draws it a little bigger; a slide presses it low and wide, its feet still on the ground
     // (about the share of its height the engine gives a slide, `SLIDE_H` of `STAND_H`), so a bough clears its head
     const scale = 1 + 0.24 * k;
-    const sx = scale * (1 + 0.2 * d + 0.1 * squash - 0.07 * stretch);
-    const syk = scale * (1 - 0.4 * d - 0.1 * squash + 0.12 * stretch);
+    // (and gives a little as it lands)
+    const give = still ? 0 : pulse((now - this.landAt) / 210) * (1 - d);
+    const sx = scale * (1 + 0.2 * d + 0.1 * squash - 0.07 * stretch + 0.16 * give);
+    const syk = scale * (1 - 0.4 * d - 0.1 * squash + 0.12 * stretch - 0.18 * give);
+    // glad hops on the spot, each smaller than the one before
     const bounce = still || !pose.run ? 0 : Math.abs(Math.sin(pose.phase)) * u * 0.1 * (1 - pose.air) * (1 - d);
     const idle = still || pose.run || !this.greeting ? 0 : Math.sin(now / 400) * u * 0.05;
-    const cy = gy - float - height * this.lift - FEET[this.who] * u * syk + u * 0.06 * d - bounce + idle;
+    const hop = won && !still ? Math.abs(Math.sin((now - this.wonAt) / 170)) * u * 0.7 * Math.exp((this.wonAt - now) / 1400) : 0;
+    const cy = gy - hop - float - height * this.lift - FEET[this.who] * u * syk + u * 0.06 * d - bounce + idle;
 
+    // a little dust at every other step, off the foot that pushes
+    const step = Math.floor(pose.phase / Math.PI);
+    if (step !== this.foot) {
+      this.foot = step;
+      if (live && pose.run && !still && !pose.air && d < 0.2 && this.who !== 'nori') this.burst(gx + (step & 1 ? 1 : -1) * u * 0.42, gy + u * 0.08, pal.dust, 1, 0.5, 0.045, true);
+    }
     // a short trail of dust from both sides of a slide, left behind on the path
     if (live && d > 0.5 && !still && now > this.dustAt) {
       this.dustAt = now + 60;
@@ -785,10 +619,19 @@ export class RunnerRenderer {
     // it leans into a change of lane
     if (!still) ctx.rotate(clamp(s.lane - across, -1, 1) * 0.2);
     ctx.scale(sx, syk);
-    if (hurt && !still && Math.floor(now / 90) % 2 === 0) ctx.globalAlpha = 0.4;
+    if (hurt) ctx.globalAlpha = still ? 0.7 : 0.7 + 0.3 * Math.cos(now / 90);
     drawFriend(ctx, this.who, u, pose, pal);
     ctx.globalAlpha = 1;
     ctx.restore();
+
+    // stars go round over the head after a stumble, and while it is dazed
+    const trip = live && now - this.tripAt < 1100 ? 1 - (now - this.tripAt) / 1100 : pose.dizzy ? 1 : 0;
+    if (trip > 0) {
+      ctx.globalAlpha = Math.min(1, trip * 3);
+      ctx.fillStyle = pal.gold; ctx.strokeStyle = pal.goldShade; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, u * 0.09);
+      for (let i = 0; i < 3; i++) { const a = (still ? 0 : now / 300) + (i * TAU) / 3; ctx.beginPath(); star(ctx, gx + Math.cos(a) * u * 0.95, cy - u * 1.15 + Math.sin(a) * u * 0.3, u * 0.24); ctx.stroke(); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
 
     // the power-ups it carries: a ring each, emptying as the time goes (the shield's ring is a bubble too)
     let ring = u * 1.75 * scale;
@@ -797,8 +640,12 @@ export class RunnerRenderer {
       ctx.lineWidth = Math.max(2.5, cell * 0.05);
       ctx.lineCap = 'round';
       ctx.strokeStyle = pal.power[p];
-      ctx.globalAlpha = p === 'shield' ? 0.95 : 0.8;
-      ctx.beginPath(); ctx.arc(gx, cy, ring, -Math.PI / 2, -Math.PI / 2 + TAU * powerLeft(s, p)); ctx.stroke();
+      // the whole ring faintly, so what is left reads as a share of it; it comes and goes softly as it runs out
+      const left = powerLeft(s, p);
+      ctx.globalAlpha = 0.2;
+      ctx.beginPath(); ctx.arc(gx, cy, ring, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = (p === 'shield' ? 0.95 : 0.8) * (left < 0.2 && !still ? 0.65 + 0.35 * Math.cos(now / 95) : 1);
+      ctx.beginPath(); ctx.arc(gx, cy, ring, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke();
       if (p === 'shield') { ctx.globalAlpha = 0.14; ctx.fillStyle = pal.power.shield; ctx.beginPath(); ctx.arc(gx, cy, ring, 0, TAU); ctx.fill(); }
       ring += cell * 0.08;
     }
@@ -814,10 +661,18 @@ export class RunnerRenderer {
       p.x += p.vx * dt; p.y += p.vy * dt;
       // dust and water lie on the path and go by with it
       if (p.ground) p.y += passed;
-      p.vx *= Math.pow(0.02, dt); p.vy *= Math.pow(0.02, dt);
+      const keep = Math.pow(p.paper ? 0.3 : 0.02, dt);
+      p.vx *= keep; p.vy *= keep;
+      if (p.paper) p.vy += this.cell * 5 * dt;
       const k = p.life / p.max;
       ctx.globalAlpha = Math.min(1, k * 1.6);
       ctx.fillStyle = p.color;
+      if (p.paper) {
+        // a slip of paper seen now flat, now on its edge
+        const w = p.size * 1.5; const h = w * Math.abs(Math.sin(p.life / 110 + p.max));
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.life / 260 + p.max); ctx.fillRect(-w / 2, -h / 2, w, Math.max(1, h)); ctx.restore();
+        continue;
+      }
       ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, p.size * (0.5 + k * 0.5)), 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;

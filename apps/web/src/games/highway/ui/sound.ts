@@ -7,7 +7,9 @@ import { GameSound } from '../../kit/sound';
 export class HighwaySound extends GameSound {
   carrot(multiplier: number) {
     const base = 520 * Math.pow(1.122, Math.min(8, multiplier - 1) * 2);
-    this.tone(base, 0.09, { type: 'triangle', to: base * 1.5, gain: 0.2 });
+    this.tone(base, 0.09, { type: 'triangle', to: base * 1.5, gain: 0.18 });
+    // the crunch under it
+    this.tone(base * 0.42, 0.035, { type: 'sawtooth', to: base * 0.25, gain: 0.05 });
   }
   golden() {
     [660, 880, 1320].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.06, gain: 0.16 }));

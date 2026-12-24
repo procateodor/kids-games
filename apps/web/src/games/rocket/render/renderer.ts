@@ -1,10 +1,13 @@
 import { BLACK, mixRGB, parseColor, rgb } from '../../kit/palette';
+import { TAU, noise } from '../../kit/canvas';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, drawRingHalf, sway, tone, type Tone } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import { BURR_R, RING_R, ROUND, START_X, STEP_MS, WORLD_H, burrY, guideY, powerLeft, powerOn } from '../engine/game';
 import type { Burr, GameConfig, GameState, Item, Pad, Ring, RocketEvent } from '../engine/types';
 import type { Palette } from './palette';
+import { drawBurr, drawRocket, drawRocks, type RockBox, type RocketLook } from './actors';
+import { drawFarTrees, drawGround, drawStars, drawSun, type Seen } from './sky';
 import { Trail } from '../../kit/trail';
 
 /**
@@ -17,7 +20,6 @@ import { Trail } from '../../kit/trail';
  * meadow, the cave, the sky among the clouds; the rocks and everything that is played with look the same in all three.
  */
 
-const TAU = Math.PI * 2;
 const DT = STEP_MS / 1000;
 const MAX_PARTICLES = 140;
 const MAX_POPUPS = 4;
@@ -44,19 +46,13 @@ const GRASS_MIN = 0.95;
 const TALL = WORLD_H + GRASS_MIN + SKY_MARGIN;
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
 const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
 /** A spark or a puff, in cells (it stays where it was made while the camera moves on). */
-interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; drag: number }
+interface Particle { on: boolean; paper: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; drag: number }
 /** A number behind the rocket: its height is where it was made; along the course it keeps its place from the rocket. */
 interface Popup { on: boolean; y: number; value: number; text: string; color: string; born: number; big: boolean }
-
-/** A whole number scrambled into [0, 1): the clouds, hills and flowers come from their place along the course. */
-function noise(n: number): number {
-  let h = Math.imul(n | 0, 0x9e3779b1);
-  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
-  return (h >>> 0) / 4294967296;
-}
 
 export class RocketRenderer {
   /** Where the things were at the step before (kit/trail.ts, D-175), and how far between the two steps this frame is. */
@@ -91,7 +87,7 @@ export class RocketRenderer {
   /** Where the sky's top is on the canvas, and how far from the left edge the rocket flies (cells). */
   private top = 0;
   private at: number = VIEW.wide.at;
-  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', drag: 0.02 }));
+  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, paper: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', drag: 0.02 }));
   private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, y: 0, value: 0, text: '', color: '', born: 0, big: false }));
   /** The numbers' font at their base size (made only when the size or the font changes, not every frame). */
   private popFont = '';
@@ -99,6 +95,16 @@ export class RocketRenderer {
   private shake = 0;
   private lastNow = 0;
   private hurtAt = -1e9;
+  /** When the rocket met the burr, was knocked and landed, and how hard the last knock was (0 to 1). */
+  private crashAt = -1e9;
+  private bumpAt = -1e9;
+  private bumpBy = 0;
+  private smokeAt = 0;
+  /** When each ring was flown through: it swells once. */
+  private ringAt = -1e9;
+  private readonly look: RocketLook = { left: false, right: false, flick: 1, lean: 0, mood: 'calm', blink: 0, lx: 0 };
+  private readonly boxes: RockBox[] = Array.from({ length: 32 }, () => ({ id: 0, x: 0, y: 0, w: 0, h: 0, root: 'none' as const }));
+  private readonly seen: Seen = { x0: 0, x1: 0, y0: 0, y1: 0, cell: 1, cam: 0, now: 0, still: false };
   private puffAt = 0;
   private seed = 1;
   /** The course's place at the canvas's left edge at this frame, and the furthest the rocket has been seen. */
@@ -144,6 +150,7 @@ export class RocketRenderer {
     for (const p of this.popups) p.on = false;
     this.pops.clear();
     this.shake = 0;
+    this.crashAt = this.bumpAt = this.hurtAt = this.ringAt = -1e9;
     this.cam = 0;
     this.lead = 0;
     this.snap = true;
@@ -189,10 +196,10 @@ export class RocketRenderer {
   private sx(x: number) { return (x - this.cam) * this.cell; }
   private sy(y: number) { return this.top + y * this.cell; }
 
-  private spawn(x: number, y: number, vx: number, vy: number, life: number, size: number, color: string, drag = 0.02) {
+  private spawn(x: number, y: number, vx: number, vy: number, life: number, size: number, color: string, drag = 0.02, paper = false) {
     for (const p of this.particles) {
       if (p.on) continue;
-      p.on = true; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.max = p.life = life; p.size = size; p.color = color; p.drag = drag;
+      p.on = true; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.max = p.life = life; p.size = size; p.color = color; p.drag = drag; p.paper = paper;
       return;
     }
   }
@@ -204,6 +211,15 @@ export class RocketRenderer {
       const v = speed * (0.4 + this.rand() * 0.6);
       const ahead = Math.cos(a) * v;
       this.spawn(x, y, all || ahead < 0 ? ahead : -ahead * 0.6, Math.sin(a) * v, 350 + this.rand() * 300, size * (0.6 + this.rand() * 0.7), color);
+    }
+  }
+  /** Coloured paper thrown up from the pad: it turns as it falls. */
+  private confetti(x: number, y: number) {
+    const { pal } = this;
+    for (let i = 0; i < (this.reducedMotion ? 7 : 26); i++) {
+      const a = -Math.PI * (0.2 + this.rand() * 0.6);
+      const v = 4.5 + this.rand() * 5.5;
+      this.spawn(x, y, Math.cos(a) * v, Math.sin(a) * v, 1100 + this.rand() * 900, 0.1 + this.rand() * 0.06, [pal.flag, pal.firefly, pal.power.shield, pal.ringDone, pal.burr][i % 5]!, 0.16, true);
     }
   }
   /** Points beside the rocket whose middle is `y` (cells down the course). */
@@ -271,6 +287,7 @@ export class RocketRenderer {
           this.popup(s.y, e.points, e.multiplier > 1 ? pal.goldShade : pal.text, now, e.multiplier > 2);
           break;
         case 'ring':
+          this.ringAt = now;
           this.burst(e.x, e.y, pal.ring, 14, 4, 0.1);
           this.popup(s.y, e.points, pal.goldShade, now, true);
           break;
@@ -278,6 +295,7 @@ export class RocketRenderer {
           this.burst(e.x, e.y, pal.power[e.power], 14, 3.6, 0.11);
           break;
         case 'bump':
+          this.bumpAt = now; this.bumpBy = clamp01(e.speed / 6);
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * Math.min(0.2, 0.05 * e.speed));
           this.burst(e.x, e.y, pal.rockSpot, 8, 2.6, 0.1);
           break;
@@ -288,6 +306,7 @@ export class RocketRenderer {
           this.burst(e.x, e.y, pal.burr, 10, 4, 0.1);
           break;
         case 'crash':
+          this.crashAt = now;
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.34);
           this.burst(e.x, e.y, pal.burr, 20, 5.5, 0.13, true);
           this.burst(e.x, e.y, rgb(pal.danger), 12, 4.5, 0.11, true);
@@ -296,7 +315,7 @@ export class RocketRenderer {
           this.popup(s.y, e.points, pal.goldShade, now, true);
           break;
         case 'win':
-          for (let i = 0; i < 5; i++) this.burst(s.x - 2 + i, s.y - 1 - (i % 2), pal.flowers[i % pal.flowers.length]!, 9, 4.5, 0.11, true);
+          this.confetti(s.x - 1.1, s.y + 0.3); this.confetti(s.x + 1.1, s.y + 0.3);
           break;
         default:
       }
@@ -362,52 +381,24 @@ export class RocketRenderer {
     } else this.shake = 0;
 
     const ground = this.sy(WORLD_H);
+    const see = this.seen;
+    see.x0 = this.x0; see.x1 = this.x1; see.y0 = this.y0; see.y1 = this.y1; see.cell = cell; see.cam = this.cam; see.now = now; see.still = this.reducedMotion;
     if (this.place === 2) this.drawCave(ground);
     else this.drawFar(ground);
     for (const w of s.winds) this.drawWind(w.x0, w.x1, w.ay, ground, now);
 
-    // the rocks, all in one shape so none shows a seam (D-142), then their moss and their marks
-    const R = ROUND * cell;
-    ctx.fillStyle = pal.rock;
-    ctx.beginPath();
+    // the rocks that are seen (one from the roof hangs from the screen's top, under the bar, when it is drawn full screen)
+    let n = 0;
     for (const k of s.rocks) {
       const x = this.sx(k.x0);
       const w = (k.x1 - k.x0) * cell;
-      if (x > this.x1 || x + w < this.x0) continue;
-      if (k.rooted === 'floor') ctx.roundRect(x, this.sy(k.y0), w, (k.y1 - k.y0) * cell + cell * 0.5, [R, R, 0, 0]);
-      // (a rock from the roof hangs from the screen's top, under the bar, when it is drawn full screen)
-      else if (k.rooted === 'roof') ctx.roundRect(x, this.y0 - cell, w, this.sy(k.y1) - this.y0 + cell, [0, 0, R, R]);
-      else ctx.roundRect(x, this.sy(k.y0), w, (k.y1 - k.y0) * cell, R);
+      if (x > this.x1 + cell || x + w < this.x0 - cell || n >= this.boxes.length) continue;
+      const b = this.boxes[n++]!;
+      b.id = k.id; b.x = x; b.w = w; b.root = k.rooted;
+      b.y = k.rooted === 'roof' ? this.y0 - cell : this.sy(k.y0);
+      b.h = (k.rooted === 'floor' ? this.sy(k.y1) + cell * 0.5 : this.sy(k.y1)) - b.y;
     }
-    if (s.pad) this.padBody(s.pad);
-    ctx.fill();
-    ctx.fillStyle = pal.rockSpot;
-    ctx.beginPath();
-    for (const k of s.rocks) {
-      const x = this.sx(k.x0);
-      const w = (k.x1 - k.x0) * cell;
-      if (x > this.x1 || x + w < this.x0) continue;
-      const tall = k.y1 - k.y0;
-      for (let i = 0; i < 3; i++) {
-        const py = k.y0 + 0.55 + i * 1.15 + noise(k.id * 13 + i) * 0.4;
-        if (py > k.y1 - 0.5 || tall < 1.3) break;
-        const pw = cell * (0.16 + noise(k.id * 7 + i) * 0.2);
-        const px = x + w * (0.22 + noise(k.id * 5 + i * 3) * 0.5);
-        ctx.roundRect(px, this.sy(py), pw, cell * 0.1, cell * 0.05);
-      }
-    }
-    ctx.fill();
-    ctx.fillStyle = pal.moss;
-    ctx.beginPath();
-    for (const k of s.rocks) {
-      if (k.rooted === 'roof') continue;
-      const x = this.sx(k.x0);
-      const w = (k.x1 - k.x0) * cell;
-      if (x > this.x1 || x + w < this.x0) continue;
-      const lip = cell * 0.07;
-      ctx.roundRect(x - lip, this.sy(k.y0) - cell * 0.05, w + lip * 2, cell * 0.33, [R, R, cell * 0.16, cell * 0.16]);
-    }
-    ctx.fill();
+    drawRocks(ctx, cell, pal, this.boxes, n, ROUND, () => { if (s.pad) this.padBody(s.pad); });
 
     // the grass over the rocks' feet, then what stands on it
     this.drawGrass(ground);
@@ -418,7 +409,7 @@ export class RocketRenderer {
     for (const ring of s.rings) this.drawRing(ring, false);
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, now);
-    for (const b of s.burrs) this.drawBurr(b, burrY(b, s.timeMs - back * 1000), rx, ry, now);
+    for (const b of s.burrs) this.drawBurr(b, burrY(b, s.timeMs - back * 1000), rx, ry, now, s.crashId === b.id && s.status === 'lost');
     this.drawRocket(s, rx, ry, tilt, now, dt);
     for (const ring of s.rings) this.drawRing(ring, true);
 
@@ -430,9 +421,16 @@ export class RocketRenderer {
       p.x += p.vx * dt; p.y += p.vy * dt;
       const keep = Math.pow(p.drag, dt);
       p.vx *= keep; p.vy *= keep;
+      if (p.paper) p.vy += 6 * dt;
       const k = p.life / p.max;
       ctx.globalAlpha = Math.min(1, k * 1.6);
       ctx.fillStyle = p.color;
+      if (p.paper) {
+        // a slip of paper seen now flat, now on its edge
+        const w = p.size * cell * 1.5; const h = w * Math.abs(Math.sin(p.life / 110 + p.max));
+        ctx.save(); ctx.translate(this.sx(p.x), this.sy(p.y)); ctx.rotate(p.life / 260 + p.max); ctx.fillRect(-w / 2, -h / 2, w, Math.max(1, h)); ctx.restore();
+        continue;
+      }
       ctx.beginPath(); ctx.arc(this.sx(p.x), this.sy(p.y), Math.max(1, p.size * cell * (0.5 + k * 0.5)), 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -461,31 +459,39 @@ export class RocketRenderer {
     const { ctx, pal, cell } = this;
     const high = this.place === 3;
     this.drawDusk();
-    ctx.fillStyle = pal.sun;
+    if (pal.dark) drawStars(ctx, pal, this.seen, ground);
     // (among the clouds it is low and large, coming up out of them)
-    ctx.beginPath(); ctx.arc(this.cssW - cell * (high ? 3.4 : 2.2), high ? ground - cell * 1.9 : this.top + cell * 1.7, cell * (high ? 1.3 : 0.8), 0, TAU); ctx.fill();
+    drawSun(ctx, pal, this.cssW - cell * (high ? 3.4 : 2.2), high ? ground - cell * 1.9 : this.top + cell * 1.7, cell * (high ? 1.3 : 0.8));
 
-    // clouds: three rounds on a flat base, a third of the camera's pace
-    const slow = this.cam * 0.3;
+    // clouds: three rounds on a flat base over their shaded undersides, a third of the camera's pace and a little wind
+    const slow = this.cam * 0.3 + (this.reducedMotion ? 0 : this.seen.now / 15000);
     const every = 8.5;
-    ctx.fillStyle = pal.cloud;
-    ctx.beginPath();
-    for (let k = Math.floor((slow + this.x0 / cell) / every) - 1; ; k++) {
-      const x = (k * every + noise(k * 3 + 1) * 5 - slow) * cell;
-      if (x > this.x1 + cell * 3) break;
-      const y = this.top + (0.9 + noise(k * 3 + 2) * 3.4) * cell;
-      const u = cell * (0.42 + noise(k * 3 + 3) * 0.3);
-      ctx.moveTo(x + u, y); ctx.arc(x, y, u, 0, TAU);
-      ctx.moveTo(x + u * 2.4, y - u * 0.35); ctx.arc(x + u * 1.15, y - u * 0.35, u * 1.25, 0, TAU);
-      ctx.moveTo(x + u * 3.4, y); ctx.arc(x + u * 2.4, y, u, 0, TAU);
-      ctx.rect(x, y, u * 2.4, u);
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? pal.cloud : pal.cloudShade;
+      const dy = pass ? 0 : cell * 0.1;
+      ctx.beginPath();
+      for (let k = Math.floor((slow + this.x0 / cell) / every) - 1; ; k++) {
+        const x = (k * every + noise(k * 3 + 1) * 5 - slow) * cell;
+        if (x > this.x1 + cell * 3) break;
+        const y = this.top + (0.9 + noise(k * 3 + 2) * 3.4) * cell + dy;
+        const u = cell * (0.42 + noise(k * 3 + 3) * 0.3);
+        ctx.moveTo(x + u, y); ctx.arc(x, y, u, 0, TAU);
+        ctx.moveTo(x + u * 2.4, y - u * 0.35); ctx.arc(x + u * 1.15, y - u * 0.35, u * 1.25, 0, TAU);
+        ctx.moveTo(x + u * 3.4, y); ctx.arc(x + u * 2.4, y, u, 0, TAU);
+        ctx.rect(x, y, u * 2.4, u);
+      }
+      ctx.fill();
     }
-    ctx.fill();
 
     if (high) {
       this.drawPeaks(ground);
       this.rounds(pal.hill, ground, 0.55, 1.7, 0.9, 0.7);
-    } else this.rounds(pal.hill, ground, 0.55, 5.5, 2.2, 2);
+    } else {
+      this.rounds(pal.far, ground, 0.35, 6.5, 2.8, 2.4);
+      // trees along the nearer hills' feet, behind and before them
+      drawFarTrees(ctx, pal, this.seen, 0.45, () => ground - cell * 0.5);
+      this.rounds(pal.hill, ground, 0.55, 5.5, 1.3, 1.2);
+    }
   }
 
   /** A sky that changes on the way down: thin flat bands, which cost far less than a gradient the size of the screen. */
@@ -626,6 +632,21 @@ export class RocketRenderer {
     ctx.lineWidth = Math.max(2, cell * 0.1);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    // thin streaks that run faster than the arrows, near the current's sides
+    ctx.save();
+    ctx.globalAlpha *= 0.55;
+    ctx.lineWidth = Math.max(1.5, cell * 0.055);
+    ctx.beginPath();
+    const tall = ground - this.y0;
+    const run = this.reducedMotion ? 0 : (now / 1000) * 5.5 * cell * dir;
+    for (let i = 0; i < 6; i++) {
+      const x = left + (right - left) * (0.06 + 0.88 * noise(i * 5 + Math.round(x0 * 10)));
+      const long = cell * (0.7 + noise(i * 5 + 1) * 0.9);
+      const y = this.y0 + ((((noise(i * 5 + 2) * tall + run) % tall) + tall) % tall);
+      ctx.moveTo(x, y); ctx.lineTo(x, clamp(y - long * dir, this.y0, ground));
+    }
+    ctx.stroke();
+    ctx.restore();
     const rows = 1.7;
     const cols = Math.max(1, Math.round((x1 - x0) / 1.4));
     const slide = this.reducedMotion ? 0 : ((now / 1000) * 2.2 * dir) % rows;
@@ -650,57 +671,31 @@ export class RocketRenderer {
 
   /** The grass, and what grows on it where its place along the course says (no state). */
   private drawGrass(ground: number) {
-    const { ctx, pal, cell } = this;
+    const { ctx, pal, cell, place } = this;
     const m = this.slack;
+    if (place !== 3) { drawGround(ctx, pal, this.seen, place, ground, m); return; }
+    // no grass up there: banks of cloud, each a little in front of the one before (rows at set depths under the first,
+    // so none moves as the picture follows the rocket up and down, D-158)
     ctx.fillStyle = pal.grass;
     ctx.fillRect(this.x0 - m, ground, this.x1 - this.x0 + m * 2, this.y1 + m - ground);
-    // rows of plants at set depths under the grass's edge: as the picture follows the rocket up and down, more or
-    // fewer rows show, and none of them moves (they were spread over the room left, so all of them shifted, D-158)
-    const room = this.y1 - ground;
     const deep = cell * 1.4;
-    const rows = Math.max(1, Math.ceil(room / deep));
-    if (this.place === 3) {
-      // no grass up there: banks of cloud, each a little in front of the one before
-      for (let row = 0; row < rows; row++) this.rounds(row % 2 ? pal.tuft : pal.grass, ground + deep * row + cell * 0.12, 1, 1.1, 0.7, 0.4);
-      return;
-    }
-    const cave = this.place === 2;
-    const step = 1.7;
-    const first = Math.floor((this.cam + this.x0 / cell) / step) - 1;
-    for (let row = 0; row < rows; row++) for (let k = first; ; k++) {
-      const key = k * 7 + row * 101;
-      const x = this.sx(k * step + noise(key) * step * 0.8);
-      if (x > this.x1 + cell) break;
-      const y = ground + deep * (row + 0.3 + noise(key + 2) * 0.5);
-      const size = cell * (0.2 + noise(key + 3) * 0.16);
-      if (cave) {
-        // small mushrooms, and pebbles between them
-        const d = size * 0.7;
-        const cap = noise(key + 1) < 0.4;
-        ctx.fillStyle = pal.tuft;
-        ctx.beginPath();
-        if (cap) ctx.roundRect(x - d * 0.18, y - d * 0.2, d * 0.36, d, d * 0.18);
-        else ctx.ellipse(x, y, d, d * 0.45, 0, 0, TAU);
-        ctx.fill();
-        if (!cap) continue;
-        ctx.fillStyle = pal.flowers[Math.floor(noise(key + 4) * pal.flowers.length)]!;
-        ctx.beginPath(); ctx.arc(x, y, d * 0.62, Math.PI, 0); ctx.closePath(); ctx.fill();
-      } else if (noise(key + 1) < 0.4) {
-        // flowers: three dots
-        ctx.fillStyle = pal.flowers[Math.floor(noise(key + 4) * pal.flowers.length)]!;
-        const d = Math.max(1.5, cell * 0.05);
-        ctx.beginPath();
-        for (const [fx, fy] of [[0, 0], [3, 1.4], [1.2, -2.6]] as const) { ctx.moveTo(x + d * (fx + 1), y + d * fy); ctx.arc(x + d * fx, y + d * fy, d, 0, TAU); }
-        ctx.fill();
-      } else {
-        // a tuft: three short blades
-        ctx.strokeStyle = pal.tuft;
-        ctx.lineWidth = Math.max(1.5, cell * 0.05);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        for (const a of [-0.5, 0, 0.5]) { ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(a) * size * 0.7, y - Math.cos(a) * size * 0.7); }
-        ctx.stroke();
+    const rows = Math.max(1, Math.ceil((this.y1 - ground) / deep));
+    for (let row = 0; row < rows; row++) {
+      this.rounds(row % 2 ? pal.tuft : pal.grass, ground + deep * row + cell * 0.12, 1, 1.1, 0.7, 0.4);
+      // curls in the cloud
+      ctx.strokeStyle = row % 2 ? pal.grass : pal.tuft;
+      ctx.lineWidth = Math.max(2, cell * 0.075);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let k = Math.floor((this.cam + this.x0 / cell) / 3.1) - 1; ; k++) {
+        const x = this.sx(k * 3.1 + noise(k * 23 + row * 41) * 2);
+        if (x > this.x1 + cell) break;
+        if (noise(k * 23 + row * 41 + 1) < 0.3) continue;
+        const u = cell * (0.17 + noise(k * 23 + row * 41 + 2) * 0.1);
+        const y = ground + deep * row + cell * (0.42 + noise(k * 23 + row * 41 + 3) * 0.2);
+        ctx.moveTo(x - u * 2.6, y + u); ctx.lineTo(x, y + u); ctx.arc(x, y, u, Math.PI / 2, -Math.PI * 0.85, true);
       }
+      ctx.stroke();
     }
   }
 
@@ -710,7 +705,31 @@ export class RocketRenderer {
     const x = this.sx(START_X);
     if (x < this.x0 - cell * 2) return;
     ctx.fillStyle = pal.rock;
-    ctx.beginPath(); ctx.roundRect(x - cell * 1.1, ground - cell * 0.03, cell * 2.2, cell * 0.2, cell * 0.1); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x - cell * 1.1, ground - cell * 0.03, cell * 2.2, cell * 0.24, cell * 0.1); ctx.fill();
+    ctx.fillStyle = pal.rockLight;
+    ctx.beginPath(); ctx.roundRect(x - cell * 1.02, ground, cell * 2.04, cell * 0.06, cell * 0.03); ctx.fill();
+    // yellow and dark marks along it, and two lamps at its ends
+    ctx.fillStyle = pal.firefly;
+    ctx.beginPath();
+    for (let i = 0; i < 7; i++) { const px = x + (i - 3) * cell * 0.28; ctx.moveTo(px - cell * 0.02, ground + cell * 0.18); ctx.lineTo(px + cell * 0.05, ground + cell * 0.09); ctx.lineTo(px + cell * 0.15, ground + cell * 0.09); ctx.lineTo(px + cell * 0.08, ground + cell * 0.18); ctx.closePath(); }
+    ctx.fill();
+    this.lamps(x, cell * 0.98, ground - cell * 0.03);
+  }
+
+  /** A lamp to each side of a platform, on a short post, its light coming and going slowly. */
+  private lamps(x: number, reach: number, y: number) {
+    const { ctx, pal, cell } = this;
+    const { now, still } = this.seen;
+    for (let side = -1; side <= 1; side += 2) {
+      const lx = x + side * reach; const ly = y - cell * 0.24;
+      ctx.fillStyle = pal.rockCrack;
+      ctx.beginPath(); ctx.roundRect(lx - cell * 0.03, ly, cell * 0.06, cell * 0.26, cell * 0.02); ctx.fill();
+      ctx.fillStyle = pal.firefly;
+      ctx.globalAlpha = still ? 0.25 : 0.22 + 0.16 * Math.sin(now / 420 + side);
+      ctx.beginPath(); ctx.arc(lx, ly, cell * 0.2, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(lx, ly, cell * 0.085, 0, TAU); ctx.fill();
+    }
   }
 
   /** The pad's table, added to the rocks' own shape. */
@@ -739,6 +758,12 @@ export class RocketRenderer {
     for (let c = 0; c * sq < w; c++) ctx.rect(x + c * sq, y + (c % 2) * sq, sq + 0.5, sq + 0.5);
     ctx.fill();
     ctx.restore();
+    // light along the deck's edge, struts under it, a lamp at its left end
+    ctx.fillStyle = pal.flag;
+    ctx.beginPath(); ctx.roundRect(x, y + h - cell * 0.02, w, cell * 0.08, cell * 0.04); ctx.fill();
+    ctx.strokeStyle = pal.rockShade; ctx.lineWidth = cell * 0.09; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + cell * 0.12, y + h + cell * 0.1); ctx.lineTo(x + cell * 0.32, y + h + cell * 0.42); ctx.moveTo(x + w - cell * 0.12, y + h + cell * 0.1); ctx.lineTo(x + w - cell * 0.32, y + h + cell * 0.42); ctx.stroke();
+    this.lamps(x + w / 2, w / 2 - cell * 0.12, y);
     // the flag: a pole and a pennant that waves
     const px = x + w - cell * 0.3;
     const wave = this.reducedMotion ? 0 : Math.sin(now / 260) * cell * 0.05;
@@ -760,8 +785,11 @@ export class RocketRenderer {
     if (x < this.x0 - cell * 2 || x > this.x1 + cell * 2) return;
     ctx.save();
     if (ring.state < 0) ctx.globalAlpha = 0.6;
+    // flown through just now: it swells once and settles
+    const age = (this.seen.now - this.ringAt) / 420;
+    const k = ring.state > 0 && age < 1 && !this.reducedMotion ? 1 + 0.16 * Math.sin(age * Math.PI) : 1;
     const t = ring.state > 0 ? this.rings.done : ring.state < 0 ? this.rings.missed : this.rings.open;
-    drawRingHalf(ctx, x, this.sy(ring.y), cell * 0.34, cell * RING_R, near, t, Math.max(3, cell * 0.17));
+    drawRingHalf(ctx, x, this.sy(ring.y), cell * 0.34 * k, cell * RING_R * k, near, t, Math.max(3, cell * 0.17));
     ctx.restore();
   }
 
@@ -783,50 +811,19 @@ export class RocketRenderer {
     ctx.restore();
   }
 
-  /** A thistle burr: spikes that turn slowly, a round face, and eyes that follow the rocket. */
-  private drawBurr(b: Burr, by: number, rx: number, ry: number, now: number) {
+  /** A thistle burr, where it is now; its eyes follow the rocket, and it leans towards it when it is near. */
+  private drawBurr(b: Burr, by: number, rx: number, ry: number, now: number, pleased: boolean) {
     const { ctx, pal, cell } = this;
     const x = this.sx(b.x);
     if (x < this.x0 - cell || x > this.x1 + cell) return;
-    const u = BURR_R * cell;
-    ctx.save();
-    ctx.translate(x, this.sy(by));
-    const turn = this.reducedMotion ? b.id : now / 1600 + b.id;
-    ctx.fillStyle = pal.burrSpike;
-    ctx.beginPath();
-    const spikes = 9;
-    for (let i = 0; i < spikes * 2; i++) {
-      const a = turn + (i / (spikes * 2)) * TAU;
-      const d = i % 2 ? u * 0.74 : u * 1.14;
-      ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = pal.burr;
-    ctx.beginPath(); ctx.arc(0, 0, u * 0.76, 0, TAU); ctx.fill();
-    // its eyes, turned to the rocket, under a frown
+    const still = this.reducedMotion;
     const dx = rx - b.x;
     const dy = ry - by;
     const d = Math.hypot(dx, dy) || 1;
-    const lx = (dx / d) * u * 0.07;
-    const ly = (dy / d) * u * 0.07;
-    ctx.fillStyle = pal.eyeWhite;
-    ctx.beginPath();
-    ctx.arc(-u * 0.27, 0, u * 0.2, 0, TAU);
-    ctx.moveTo(u * 0.47, 0); ctx.arc(u * 0.27, 0, u * 0.2, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = pal.pupil;
-    ctx.beginPath();
-    ctx.arc(-u * 0.27 + lx, ly, u * 0.1, 0, TAU);
-    ctx.moveTo(u * 0.37 + lx, ly); ctx.arc(u * 0.27 + lx, ly, u * 0.1, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = pal.burrSpike;
-    ctx.lineWidth = Math.max(1.5, u * 0.13);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-u * 0.5, -u * 0.34); ctx.lineTo(-u * 0.12, -u * 0.2);
-    ctx.moveTo(u * 0.5, -u * 0.34); ctx.lineTo(u * 0.12, -u * 0.2);
-    ctx.stroke();
+    ctx.save();
+    ctx.translate(x, this.sy(by));
+    if (!still && pleased) ctx.translate(0, -Math.abs(Math.sin(now / 160)) * cell * 0.08);
+    drawBurr(ctx, BURR_R * cell, pal, still ? b.id : now / 1600 + b.id, dx / d, dy / d, !still && (now + b.id * 977) % 3300 < 120 ? 1 : 0, pleased);
     ctx.restore();
   }
 
@@ -847,31 +844,69 @@ export class RocketRenderer {
         this.spawn(rx + lx * cos - ly * sin, ry + lx * sin + ly * cos, s.vx * 0.3 - sin * 3.2 + (this.rand() - 0.5) * 0.9, s.vy * 0.3 + cos * 3.2 + (this.rand() - 0.5) * 0.9, 260 + this.rand() * 200, 0.07 + this.rand() * 0.05, pal.puff, 0.08);
       }
     }
-    void dt;
-
+    const still = this.reducedMotion;
     const safe = live && s.timeMs < s.safeUntilMs;
+    const px = this.sx(rx);
+    const py = this.sy(ry);
     ctx.save();
-    ctx.translate(this.sx(rx), this.sy(ry));
-    if (safe && !this.reducedMotion && Math.floor(now / 90) % 2) ctx.globalAlpha = 0.45;
-    if (s.status === 'lost' && s.cause === 'burr') ctx.rotate(0.5);
+    ctx.translate(px, py);
+    // (while it cannot be lost after a rescue it is see-through, coming and going softly)
+    if (safe) ctx.globalAlpha = still ? 0.7 : 0.72 + 0.28 * Math.cos(now / 90);
+    const fallen = s.status === 'lost' && s.cause === 'burr';
+    // it tips over where it met the burr
+    if (fallen) ctx.rotate(0.55 * (still ? 1 : easeOut(clamp01((now - this.crashAt) / 380))));
     ctx.rotate(tilt);
-    const flick = this.reducedMotion ? 1 : 0.82 + 0.18 * Math.sin(now / 38) + 0.08 * Math.sin(now / 13);
-    // the ears stream back from the way it flies
-    const lean = clamp(-s.vx * 0.17, -0.7, 0.7) + (this.reducedMotion ? 0 : Math.sin(now / 210) * 0.05);
-    drawRocket(ctx, cell, pal, firing.left, firing.right, flick, lean);
+    // a knock squeezes it, and it springs back
+    const since = (now - this.bumpAt) / 380;
+    if (since >= 0 && since < 1 && !still) { const give = Math.sin(since * Math.PI * 2.4) * (1 - since) * (0.05 + 0.12 * this.bumpBy); ctx.scale(1 + give, 1 - give); }
+    const look = this.look;
+    look.left = firing.left; look.right = firing.right;
+    look.flick = still ? 1 : 0.86 + 0.16 * Math.sin(now / 38) + 0.08 * Math.sin(now / 13);
+    // the ears stream back from the way it flies, and rise when it falls
+    look.lean = clamp(-s.vx * 0.17, -0.7, 0.7) + (still ? 0 : Math.sin(now / 210) * 0.05 + (s.status === 'won' ? Math.sin(now / 120) * 0.16 : 0));
+    look.mood = s.status === 'won' ? 'glad' : fallen ? 'dizzy' : live && (s.vy > 4.2 || now - this.bumpAt < 420) ? 'wow' : 'calm';
+    look.blink = still || now % 3900 > 130 ? 0 : 1;
+    look.lx = clamp(s.vx * 0.5, -1, 1);
+    drawRocket(ctx, cell, pal, look);
     ctx.restore();
-
-    // the shield: a ring round the rocket that blinks as it runs out
-    if (live && powerOn(s, 'shield')) {
-      const left = powerLeft(s, 'shield');
-      if (left > 0.2 || this.reducedMotion || Math.floor(now / 140) % 2) {
-        ctx.save();
-        ctx.globalAlpha = 0.6;
-        ctx.strokeStyle = pal.power.shield;
-        ctx.lineWidth = Math.max(2, cell * 0.08);
-        ctx.beginPath(); ctx.arc(this.sx(rx), this.sy(ry), cell * 0.8, 0, TAU); ctx.stroke();
-        ctx.restore();
+    // a thread of smoke, and stars that go round, after a burr
+    if (fallen) {
+      if (!still && now - this.smokeAt > 170) { this.smokeAt = now; this.spawn(rx + (this.rand() - 0.5) * 0.3, ry - 0.2, (this.rand() - 0.5) * 0.4, -1 - this.rand() * 0.5, 900, 0.1 + this.rand() * 0.08, pal.rockSpot, 0.5); }
+      ctx.fillStyle = pal.firefly; ctx.strokeStyle = pal.goldShade; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, cell * 0.04);
+      for (let k = 0; k < 3; k++) {
+        const a = (still ? 0 : now / 420) + (k * TAU) / 3;
+        ctx.beginPath(); star(ctx, px + Math.cos(a) * cell * 0.62 + cell * 0.2, py - cell * 0.85 + Math.sin(a) * cell * 0.17, cell * 0.15); ctx.stroke(); ctx.fill();
       }
+    }
+
+    // what is on: the shield's bubble, the magnet's pull, a glitter of double points; each comes and goes softly as it runs out
+    if (live) {
+      const ending = (left: number) => (left < 0.2 && !still ? 0.65 + 0.35 * Math.cos(now / 95) : 1);
+      ctx.save();
+      if (powerOn(s, 'magnet')) {
+        ctx.globalAlpha = 0.45 * ending(powerLeft(s, 'magnet'));
+        ctx.strokeStyle = pal.power.magnet;
+        ctx.lineWidth = Math.max(2, cell * 0.06);
+        ctx.setLineDash([cell * 0.18, cell * 0.22]);
+        ctx.lineDashOffset = still ? 0 : -now / 30;
+        ctx.beginPath(); ctx.arc(px, py, cell * 1.12, 0, TAU); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (powerOn(s, 'shield')) {
+        const on = ending(powerLeft(s, 'shield')); const r = cell * 0.86;
+        ctx.fillStyle = ctx.strokeStyle = pal.power.shield;
+        ctx.globalAlpha = 0.15 * on;
+        ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.72 * on;
+        ctx.lineWidth = Math.max(2, cell * 0.08);
+        ctx.stroke();
+        ctx.strokeStyle = pal.white;
+        ctx.lineCap = 'round';
+        ctx.lineWidth = Math.max(2, cell * 0.06);
+        ctx.beginPath(); ctx.arc(px, py, r * 0.84, Math.PI * 1.12, Math.PI * 1.36); ctx.stroke();
+      }
+      ctx.restore();
+      if (powerOn(s, 'double') && !still && this.rand() < dt * 12) this.spawn(rx - 0.5 + this.rand(), ry - 0.4 + this.rand() * 0.8, -0.5, -0.7 - this.rand(), 420, 0.065, pal.firefly);
     }
     if (now - this.hurtAt < 260) {
       ctx.save();
@@ -883,81 +918,13 @@ export class RocketRenderer {
   }
 }
 
-/**
- * The rocket, upright at the origin, `u` pixels to a cell: two thruster pods with their flames, the body with its
- * round window (Țup looks out), and his ears out of the nose, as they are out of his car's roof.
- */
-export function drawRocket(ctx: CanvasRenderingContext2D, u: number, pal: Palette, left: boolean, right: boolean, flick: number, lean: number) {
-  // flames: a long drop of orange with a shorter one of pale gold inside
-  for (const side of [-1, 1] as const) {
-    if (side < 0 ? !left : !right) continue;
-    const x = side * 0.33 * u;
-    const y = 0.4 * u;
-    const len = 0.5 * u * flick;
-    ctx.fillStyle = pal.flame;
-    ctx.beginPath();
-    ctx.moveTo(x - 0.1 * u, y);
-    ctx.quadraticCurveTo(x - 0.13 * u, y + len * 0.5, x, y + len);
-    ctx.quadraticCurveTo(x + 0.13 * u, y + len * 0.5, x + 0.1 * u, y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = pal.flameCore;
-    ctx.beginPath();
-    ctx.moveTo(x - 0.055 * u, y);
-    ctx.quadraticCurveTo(x - 0.07 * u, y + len * 0.3, x, y + len * 0.58);
-    ctx.quadraticCurveTo(x + 0.07 * u, y + len * 0.3, x + 0.055 * u, y);
-    ctx.closePath();
-    ctx.fill();
+/** A five-pointed star about (x, y), `r` to its points, on the current path. */
+function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + (k / 10) * TAU; const rr = k % 2 ? r * 0.48 : r;
+    if (k) ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
   }
-
-  // the ears, behind the body
-  for (const side of [-1, 1] as const) {
-    ctx.save();
-    ctx.translate(side * 0.09 * u, -0.4 * u);
-    ctx.rotate(side * 0.22 + lean);
-    ctx.fillStyle = pal.ear;
-    ctx.beginPath(); ctx.ellipse(0, -0.2 * u, 0.075 * u, 0.25 * u, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = pal.earInner;
-    ctx.beginPath(); ctx.ellipse(0, -0.2 * u, 0.034 * u, 0.16 * u, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-
-  // the pods: a nozzle under each
-  ctx.fillStyle = pal.nozzle;
-  ctx.beginPath();
-  ctx.roundRect(-0.42 * u, 0.3 * u, 0.18 * u, 0.13 * u, 0.03 * u);
-  ctx.roundRect(0.24 * u, 0.3 * u, 0.18 * u, 0.13 * u, 0.03 * u);
-  ctx.fill();
-  ctx.fillStyle = pal.pod;
-  ctx.beginPath();
-  ctx.roundRect(-0.46 * u, 0.02 * u, 0.26 * u, 0.34 * u, 0.1 * u);
-  ctx.roundRect(0.2 * u, 0.02 * u, 0.26 * u, 0.34 * u, 0.1 * u);
-  ctx.fill();
-
-  // the body: a rounded nose, straight sides, a rounded base
-  ctx.fillStyle = rgb(pal.rocket);
-  ctx.beginPath();
-  ctx.moveTo(-0.27 * u, 0.3 * u);
-  ctx.lineTo(-0.27 * u, -0.14 * u);
-  ctx.bezierCurveTo(-0.27 * u, -0.4 * u, -0.12 * u, -0.54 * u, 0, -0.54 * u);
-  ctx.bezierCurveTo(0.12 * u, -0.54 * u, 0.27 * u, -0.4 * u, 0.27 * u, -0.14 * u);
-  ctx.lineTo(0.27 * u, 0.3 * u);
-  ctx.quadraticCurveTo(0.27 * u, 0.42 * u, 0.15 * u, 0.42 * u);
-  ctx.lineTo(-0.15 * u, 0.42 * u);
-  ctx.quadraticCurveTo(-0.27 * u, 0.42 * u, -0.27 * u, 0.3 * u);
   ctx.closePath();
-  ctx.fill();
-
-  // the window, and who looks out of it
-  ctx.fillStyle = pal.glass;
-  ctx.beginPath(); ctx.arc(0, -0.1 * u, 0.16 * u, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = pal.ear;
-  ctx.beginPath(); ctx.arc(0, -0.07 * u, 0.1 * u, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = pal.pupil;
-  ctx.beginPath();
-  ctx.arc(-0.04 * u, -0.09 * u, 0.018 * u, 0, Math.PI * 2);
-  ctx.moveTo(0.058 * u, -0.09 * u); ctx.arc(0.04 * u, -0.09 * u, 0.018 * u, 0, Math.PI * 2);
-  ctx.fill();
 }
 
 /** The rings' tones (D-179): each colour the Rocket's palette gives a ring, with a darker edge and a light sheen. */

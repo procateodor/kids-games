@@ -24,9 +24,12 @@ export interface Palette extends ThemePalette {
   dash: string;
   /** The flat shadow things cast on the ground (a dark see-through tone, never a blur). */
   shadow: string;
+  /** Pebbles and needles on the path, a tone off it. */
+  pebble: string;
   /** Wood: a log's bark, the lip under it, its cut ends and their rings; a bough's posts. */
   log: string;
   logLip: string;
+  logLight: string;
   logEnd: string;
   logRing: string;
   post: string;
@@ -41,6 +44,9 @@ export interface Palette extends ThemePalette {
   rockLip: string;
   water: string;
   waterLight: string;
+  waterLip: string;
+  /** The path where a puddle has wetted it. */
+  wet: string;
   hog: string;
   hogSpike: string;
   hogFace: string;
@@ -90,7 +96,8 @@ export function readPalette(el: Element): Palette {
   const { card, hue, brand, dark } = t;
   const grass = dark ? mixRGB(card, brand[700], 0.38) : mixRGB(brand[100], WHITE, 0.15);
   const sand = mixRGB(hue.orange[500], WHITE, 0.72);
-  const path = dark ? mixRGB(mixRGB(sand, BLACK, 0.55), card, 0.25) : sand;
+  // (by day a pale sand: Țup's fur is the darker of the two, so he stands out on it)
+  const path = dark ? mixRGB(mixRGB(sand, BLACK, 0.55), card, 0.25) : mixRGB(sand, WHITE, 0.42);
   const wood = dark ? mixRGB(hue.orange[700], card, 0.3) : mixRGB(hue.orange[700], BLACK, 0.08);
   const stone = dark ? mixRGB(card, WHITE, 0.32) : mixRGB(t.ink, WHITE, 0.6);
   const shrub = dark ? mixRGB(brand[700], card, 0.1) : brand[500];
@@ -124,9 +131,11 @@ export function readPalette(el: Element): Palette {
     flowers: [rgb(hue.pink[500]), rgb(hue.gold[500]), rgb(dark ? mixRGB(card, WHITE, 0.8) : WHITE), rgb(hue.purple[500])],
     path: rgb(path),
     pathEdge: rgb(dark ? mixRGB(path, BLACK, 0.3) : mixRGB(path, hue.orange[700], 0.32)),
-    dash: rgb(dark ? mixRGB(path, WHITE, 0.12) : mixRGB(path, WHITE, 0.55)),
+    dash: rgb(dark ? mixRGB(path, WHITE, 0.12) : mixRGB(path, hue.orange[700], 0.16)),
     shadow: dark ? 'rgb(0 0 0 / 0.32)' : 'rgb(60 40 10 / 0.16)',
     log: rgb(wood),
+    pebble: rgb(dark ? mixRGB(path, WHITE, 0.14) : mixRGB(path, hue.orange[700], 0.17)),
+    logLight: rgb(mixRGB(wood, WHITE, dark ? 0.14 : 0.2)),
     logLip: rgb(mixRGB(wood, BLACK, dark ? 0.35 : 0.28)),
     logEnd: rgb(dark ? mixRGB(wood, WHITE, 0.3) : mixRGB(hue.orange[500], WHITE, 0.55)),
     logRing: rgb(dark ? mixRGB(wood, WHITE, 0.1) : mixRGB(hue.orange[500], wood, 0.35)),
@@ -141,10 +150,12 @@ export function readPalette(el: Element): Palette {
     rockLip: rgb(mixRGB(stone, BLACK, dark ? 0.35 : 0.25)),
     water: rgb(dark ? mixRGB(hue.blue[700], card, 0.15) : hue.blue[300]),
     waterLight: rgb(dark ? mixRGB(hue.blue[500], card, 0.2) : mixRGB(hue.blue[300], WHITE, 0.55)),
+    waterLip: rgb(dark ? mixRGB(hue.blue[700], BLACK, 0.3) : mixRGB(hue.blue[300], hue.blue[700], 0.5)),
+    wet: rgb(dark ? mixRGB(path, BLACK, 0.22) : mixRGB(path, hue.orange[700], 0.2)),
     hog: rgb(mixRGB(hue.orange[700], BLACK, dark ? 0.3 : 0.2)),
     hogSpike: rgb(mixRGB(hue.orange[700], BLACK, dark ? 0.55 : 0.48)),
     hogFace: rgb(mixRGB(hue.orange[500], WHITE, 0.6)),
-    dust: rgb(dark ? mixRGB(path, WHITE, 0.25) : mixRGB(path, WHITE, 0.55)),
+    dust: rgb(dark ? mixRGB(path, WHITE, 0.25) : mixRGB(path, hue.orange[700], 0.2)),
     carrot: rgb(hue.orange[500]),
     carrotShade: rgb(hue.orange[700]),
     carrotTop: rgb(hue.green[500]),

@@ -29,14 +29,18 @@ function box(ctx: Ctx, color: string, x: number, y: number, w: number, h: number
 /** The first height on the screen, from its bottom up, of a thing that comes every `step` pixels. */
 const from = (v: View, step: number) => v.zero - (Math.floor((v.zero - v.y1) / step) - 1) * step;
 
-/** A tree from above: a big round and a lighter one on it. */
+/** A tree from above: its shadow, a crown of rounds about a middle, and the light on its near side. */
 function tree(ctx: Ctx, pal: Palette, x: number, y: number, r: number) {
-  ctx.fillStyle = pal.shade;
-  ctx.beginPath(); ctx.arc(x + r * 0.2, y + r * 0.2, r, 0, TAU); ctx.fill();
-  ctx.fillStyle = pal.bush;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  const crown = (dx: number, dy: number, k: number) => {
+    ctx.beginPath();
+    dot(ctx, x + dx, y + dy, r * 0.74 * k);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + r; dot(ctx, x + dx + Math.cos(a) * r * 0.6, y + dy + Math.sin(a) * r * 0.6, r * 0.42 * k); }
+    ctx.fill();
+  };
+  ctx.fillStyle = pal.shade; crown(r * 0.2, r * 0.2, 1);
+  ctx.fillStyle = pal.bush; crown(0, 0, 1);
   ctx.fillStyle = pal.bushLight;
-  ctx.beginPath(); ctx.arc(x - r * 0.24, y - r * 0.27, r * 0.5, 0, TAU); ctx.fill();
+  ctx.beginPath(); dot(ctx, x - r * 0.24, y - r * 0.27, r * 0.42); dot(ctx, x + r * 0.36, y - r * 0.14, r * 0.16); dot(ctx, x - r * 0.2, y + r * 0.42, r * 0.14); ctx.fill();
 }
 
 /** A kerb along the road's side, in blocks of two colours by turns. */

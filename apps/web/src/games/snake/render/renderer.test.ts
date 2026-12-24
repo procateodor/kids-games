@@ -3,7 +3,7 @@ import { configFromLevel, configForEndless } from '../engine/config';
 import { createGame } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { readPalette } from './palette';
-import { SnakeRenderer, fieldCell, fieldTurns } from './renderer';
+import { SnakeRenderer, fieldCell, fieldTurns, leads } from './renderer';
 import { fitsBetterTransposed } from '../engine/config';
 import { KEY_SIDE, keyRoom } from '../../kit/overKeys';
 
@@ -169,5 +169,28 @@ describe('the field turned on its side for the box it is played in (D-153, D-195
       }
     }
     expect(grew).toBeGreaterThan(0);
+  });
+});
+
+describe('the body beside a portal points into it', () => {
+  // a field of 10 columns: doors at (2, 1) and (7, 5)
+  const w = 10;
+  const at = (x: number, y: number) => y * w + x;
+  const portal = new Int16Array(80).fill(-1);
+  portal[at(2, 1)] = at(7, 5); portal[at(7, 5)] = at(2, 1);
+  const cfg = { w, portal };
+
+  it('whichever way the snake turned after it came out', () => {
+    // it went left through the door at (2, 1): the piece still at (3, 1) lies left of its door
+    expect(leads(cfg, at(3, 1), at(7, 5))).toBe(3);
+    // it went up through the door at (7, 5)
+    expect(leads(cfg, at(7, 6), at(2, 1))).toBe(0);
+  });
+  it('straight on and round the edge', () => {
+    expect(leads(cfg, at(4, 4), at(5, 4))).toBe(1);
+    expect(leads(cfg, at(9, 4), at(0, 4))).toBe(1);
+    expect(leads(cfg, at(0, 4), at(9, 4))).toBe(3);
+    expect(leads(cfg, at(4, 0), at(4, 7))).toBe(0);
+    expect(leads(cfg, at(4, 7), at(4, 0))).toBe(2);
   });
 });
