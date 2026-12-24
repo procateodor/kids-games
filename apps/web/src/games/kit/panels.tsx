@@ -40,7 +40,7 @@ export interface StandardIntroProps {
   who?: CharacterId;
   /** Endless: the boosts on sale (D-174). */
   boosts?: readonly BoostOffer[];
-  /** Under the head: a choice of the game's own (`LookPicker`). */
+  /** Under the goal and the tip: a choice of the game's own (`LookPicker`). */
   extra?: ReactNode;
   /** For a game of those who cannot read yet: the title, the goal and the tip are read aloud (kit/voice.tsx, D-207). */
   aloud?: boolean;
@@ -59,7 +59,6 @@ export function StandardIntro({ t, locale, title, level, goals, stars, about, be
     <IntroFrame labelledBy={id} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
         <IntroHeader id={id} eyebrow={level ? <>{t.unit(level.unit)} · {t.level(level.index)}</> : t.modes.endless} badge={level?.boss ? t.boss : undefined} title={title} who={who} />
-        {extra}
         <GoalTile lines={level ? (goals ?? []) : [
           { icon: <TargetIcon />, text: about ?? null },
           { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
@@ -67,6 +66,9 @@ export function StandardIntro({ t, locale, title, level, goals, stars, about, be
         {tip && <IntroTip>{tip}</IntroTip>}
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
+        {/* (a game's looks or its camp, after what to do: before it, on a small phone, the goal was a scroll away; on a phone
+            on its side the second column has the room) */}
+        {extra}
         {level && stars && <StarRows title={t.starsTitle} lines={stars} />}
         {shop && <BoostShop t={t} offers={boosts!} />}
         <KeysHint coarse={coarse} {...controls} />
