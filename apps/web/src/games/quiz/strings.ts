@@ -124,7 +124,7 @@ export const STRINGS: Record<Locale, QuizStrings> = {
     short: { right: 'Corect!', almost: 'Aproape!', row: (m) => `Scântei ×${m}`, half: 'Jumătate', perfect: 'Perfect!' },
     lost: {
       heading: 'Aproape!',
-      hint: (right, need) => `${right === 0 ? 'Runda asta a fost grea' : `Ai ${right === 1 ? 'un răspuns corect' : roCount(right, 'răspuns corect', 'răspunsuri corecte')}`}; pentru rundă îți trebuie ${need}. Mai încerci? Întrebările vor fi altele.`,
+      hint: (right, need) => `${right === 0 ? 'Runda asta a fost grea' : `Ai ${right === 1 ? 'un răspuns corect' : roCount(right, 'răspuns corect', 'răspunsuri corecte')}`}; pentru rundă îți trebuie ${need}. Mai încerci? Trei dintre întrebările noi se întorc: acum le știi răspunsul.`,
     },
     combo: (m) => `×${m}`,
     loading: 'Pregătesc întrebările…',
@@ -185,7 +185,7 @@ export const STRINGS: Record<Locale, QuizStrings> = {
     short: { right: 'Correct!', almost: 'Almost!', row: (m) => `Sparks ×${m}`, half: 'Half', perfect: 'Perfect!' },
     lost: {
       heading: 'Almost!',
-      hint: (right, need) => `${right === 0 ? 'This round was a hard one' : `You have ${enCount(right, 'right answer', 'right answers')}`}; the round needs ${need}. Try again? The questions will be different.`,
+      hint: (right, need) => `${right === 0 ? 'This round was a hard one' : `You have ${enCount(right, 'right answer', 'right answers')}`}; the round needs ${need}. Try again? Three of the new questions come back, and now you know the answers.`,
     },
     combo: (m) => `×${m}`,
     loading: 'Getting the questions ready…',
