@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GAMES } from '../registry';
 import { configFromLevel } from '../highway/engine/config';
 import { createGame, tick } from '../highway/engine/game';
 import { LEVELS } from '../highway/engine/levels';
@@ -70,12 +71,12 @@ describe('many sounds together', () => {
 
   it('every cue of a game on one step stays under the ceiling, in all the games', async () => {
     const games = import.meta.glob<Record<string, unknown>>('../*/ui/sound.ts');
-    expect(Object.keys(games)).toHaveLength(25);
+    expect(Object.keys(games)).toHaveLength(GAMES.length);
     for (const [file, load] of Object.entries(games)) {
       const C = Object.values(await load()).find((v) => typeof v === 'function' && v.prototype instanceof GameSound) as new (l: () => number) => GameSound;
       const s = make(C);
       for (const p of [C.prototype, GameSound.prototype]) for (const name of Object.getOwnPropertyNames(p)) {
-        if (/^(constructor|unlock|dispose|tone|wake|silence|follow|big|watchLevel|newMaster|tap)$/.test(name)) continue;
+        if (/^(constructor|unlock|dispose|tone|wake|silence|follow|big|watchLevel|newMaster|tap|play)$/.test(name)) continue; // (`play` is Snap's own helper: each of its cues goes through it)
         (s as unknown as Record<string, (...a: unknown[]) => void>)[name]!(3, 5);
       }
       expect(Ctx.last.most(), file).toBeLessThanOrEqual(ROOM + 1e-6);
