@@ -1,0 +1,56 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { BackToPath, HeartWon, RivalPassed } from './help';
+import type { ResultWonProps } from './Overlays';
+import { Endless, Won } from './Results';
+import { SHELL_STRINGS } from './strings';
+
+const t = SHELL_STRINGS.ro;
+const won = (over: Partial<ResultWonProps> = {}, rival: ReactNode = null, leave: (() => void) | null = null) => (
+  <BackToPath.Provider value={leave}><RivalPassed.Provider value={rival}>
+    <Won t={t} title="Gardul" stars={3} score={10} xp={25} still hasNext onNext={() => {}} onRetry={() => {}} {...over} />
+  </RivalPassed.Provider></BackToPath.Provider>
+);
+
+describe('the way from a level won back to the path', () => {
+  beforeEach(() => { vi.spyOn(performance, 'now').mockReturnValue(1e6); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('is a key of the card, last in its order, while the focus stays with the next level', () => {
+    const leave = vi.fn();
+    render(won({}, null, leave));
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([t.next, t.playAgain, t.backToMap]);
+    expect(screen.getByRole('button', { name: t.next })).toHaveFocus();
+    vi.spyOn(performance, 'now').mockReturnValue(1e6 + 5000);
+    fireEvent.click(screen.getByRole('button', { name: t.backToMap }));
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it('is the main key alone where no level is left', () => {
+    render(won({ hasNext: false }, null, () => {}));
+    expect(screen.getAllByRole('button', { name: t.backToMap })).toHaveLength(1);
+  });
+});
+
+describe('one good line on a result, at most', () => {
+  it('a level won tells of a rival passed, unless the game has news of its own', () => {
+    const { rerender } = render(won({}, 'Ai trecut de Vulpița!'));
+    expect(screen.getByText('Ai trecut de Vulpița!')).toBeInTheDocument();
+    rerender(won({ news: 'Pilot nou!' }, 'Ai trecut de Vulpița!'));
+    expect(screen.queryByText('Ai trecut de Vulpița!')).toBeNull();
+    expect(screen.getByText('Pilot nou!')).toBeInTheDocument();
+  });
+
+  it('an endless run too, unless it won a heart', () => {
+    const run = (heart: boolean) => (
+      <HeartWon.Provider value={heart}><RivalPassed.Provider value="Ai trecut de Vulpița!">
+        <Endless t={t} stars={1} score={60} xp={9} newBest={false} best={90} still onRetry={() => {}} onExit={() => {}} />
+      </RivalPassed.Provider></HeartWon.Provider>
+    );
+    const { rerender } = render(run(false));
+    expect(screen.getByText('Ai trecut de Vulpița!')).toBeInTheDocument();
+    rerender(run(true));
+    expect(screen.queryByText('Ai trecut de Vulpița!')).toBeNull();
+    expect(screen.getByText(t.heartWon)).toBeInTheDocument();
+  });
+});

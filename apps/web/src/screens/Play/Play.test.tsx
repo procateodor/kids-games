@@ -18,7 +18,7 @@ const module = (endless = true): GameModule => ({
   Game: Stub, levels, units: [], layout: [{ id: 'unit-1', levels: levels.map((l) => l.id) }],
   ...(endless ? { endless: { about: { ro: '', en: '' }, difficulties: [{ id: 'classic', name: { ro: 'Clasic', en: 'Classic' }, about: { ro: '', en: '' } }] } } : {}),
 });
-function Where() { return <output>{useLocation().pathname}</output>; }
+function Where() { const l = useLocation(); return <output data-state={JSON.stringify(l.state)}>{l.pathname}</output>; }
 const at = () => document.querySelector('output')!.textContent;
 const open = (path: string, m = module()) => render(
   <MemoryRouter initialEntries={[path]}>
@@ -132,5 +132,18 @@ describe('no hearts left', () => {
     open('/joaca/sarpele/nivel/u1-1');
     press(/Umple inimile/);
     expect(screen.getByText('level u1-1')).toBeInTheDocument();
+  });
+});
+
+describe('leaving an endless run', () => {
+  it('tells the game’s page which pace it was, so its endless card is in view there; a level leaves nothing', () => {
+    const state = () => document.querySelector('output')!.getAttribute('data-state');
+    const { unmount } = open('/joaca/sarpele/fara-sfarsit/classic');
+    press('exit');
+    expect([at(), state()]).toEqual(['/jocuri/sarpele/', '{"endless":"classic"}']);
+    unmount();
+    open('/joaca/sarpele/nivel/u1-1');
+    press('exit');
+    expect([at(), state()]).toEqual(['/jocuri/sarpele/', 'null']);
   });
 });
