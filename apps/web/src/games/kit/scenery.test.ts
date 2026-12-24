@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SceneryRenderer, paintScenery, readSceneryPalette, type SceneSpec } from './scenery';
+import { SceneryRenderer, StillPicture, paintGarland, paintScenery, paintWallpaper, readSceneryPalette, signPath, type SceneSpec, type Sign } from './scenery';
 
 /** A context that only counts what is asked of it (jsdom draws nothing), and the pictures copied into it. */
 function recorder() {
@@ -56,5 +56,43 @@ describe('a chapter\'s place', () => {
     const on = (w: number, h: number) => { const { ctx, calls } = recorder(); paintScenery(ctx, w, h, HILLS, pal); return calls.filter((c) => c === 'translate').length; };
     expect(on(390, 844)).toBe(1);
     expect(on(1280, 800)).toBe(2);
+  });
+
+  it('paints a room once for its key and its size, and copies it into every frame', () => {
+    const screen = recorder();
+    const still = new StillPicture();
+    let painted = 0;
+    const frame = (key: string, w = 390) => still.draw(screen.ctx, key, w, 844, 2, 0, -60, () => { painted++; });
+    for (let i = 0; i < 60; i++) frame('wood:1');
+    expect(painted).toBe(1);
+    expect(screen.calls.filter((c) => c === 'drawImage')).toHaveLength(60);
+    frame('wood:2');
+    frame('wood:2', 400);
+    still.forget();
+    frame('wood:2', 400);
+    expect(painted).toBe(4);
+    expect(still.paints).toBe(4);
+  });
+
+  it('draws every sign with sound numbers, near its place, on a wall and on a string', () => {
+    const signs: Sign[] = ['sprig', 'leaf', 'flake', 'drop', 'daisy', 'moon', 'cloud', 'clover', 'shell', 'tulip', 'mushroom'];
+    const far: number[] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (own, key: string) => own[key] ?? ((...a: unknown[]) => {
+        for (const n of a) if (typeof n === 'number' && !Number.isFinite(n)) throw new Error(`${key}(${a.join(', ')})`);
+        if (key === 'moveTo' || key === 'lineTo') far.push(Math.hypot((a[0] as number) - 50, (a[1] as number) - 50));
+      }),
+      set: (own, key: string, value) => { own[key] = value; return true; },
+    }) as unknown as CanvasRenderingContext2D;
+    const pal = readSceneryPalette(document.body);
+    for (const sign of signs) {
+      far.length = 0;
+      signPath(ctx, sign, 50, 50, 10);
+      expect(far.length, sign).toBeGreaterThan(0);
+      expect(Math.max(...far), sign).toBeLessThan(14);
+      const room = { sign, wash: 'pink', view: LAKE } as const;
+      paintWallpaper(ctx, room, pal, 0, 0, 390, 500, 44);
+      paintGarland(ctx, room, pal, 0, 390, 30, 12);
+    }
   });
 });
