@@ -258,7 +258,8 @@ describe('several to choose from', () => {
     const s = choose();
     expect(offered(s)).toEqual([0, 1, 2]);
     s.input.take = 2;
-    expect(kinds([...tick(s)])).toEqual(['picked', 'enter']);
+    // (a level that starts with a choice says so first)
+    expect(kinds([...tick(s)])).toEqual(['pick', 'picked', 'enter']);
     s.input.take = -1;
     expect(kind(s)).toBe('covrig');
     expect(offered(s)).toEqual([0, 1, 3]);
@@ -269,6 +270,7 @@ describe('several to choose from', () => {
   test('the arrows go from one to the next and a push takes it; a key still down from before chooses nothing', () => {
     const s = choose();
     const press = (side: -1 | 0 | 1) => { s.input.push = 1; s.input.side = side; const ev = [...tick(s)]; return ev; };
+    expect(press(0)).toEqual([{ type: 'pick', n: 3 }]);
     expect(press(0)).toEqual([]);
     const up = () => { s.input.push = 0; s.input.side = 0; tick(s); };
     up(); expect(press(-1)).toEqual([{ type: 'eye', at: 2 }]);

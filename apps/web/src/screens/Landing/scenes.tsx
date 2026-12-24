@@ -679,6 +679,31 @@ const SCENES: Record<string, ReactNode> = {
       <path d="M276 100 298 140H254Z" className="fill-green-500" />
     </>
   ),
+  // Snap!: on the left a breadstick just snapped in two, gold rays over the break and crumbs under it; on the right a tablet of chocolate with a piece broken off
+  trosc: (
+    <>
+      <Dots className="fill-gold-500/30 dark:fill-night-600" />
+      <g transform="translate(9 12) scale(.88)">
+        <path d="M52 50v14M31 57l7 12M73 57l-7 12" fill="none" strokeWidth="7" strokeLinecap="round" className="stroke-gold-500" />
+        {[1, -1].map((k) => (
+          <g key={k} transform={`translate(${52 - 24 * k} 101) scale(${k} 1) rotate(-32)`}>
+            <path d="M10-10h12l6 5-5 6 6 5-5 6H10z" className="fill-orange-50" />
+            <path d="M-18-12H16l5 5-5 6 6 6-5 7H-18a12 12 0 0 1 0-24z" className="fill-bronze-600" transform="translate(0 5)" />
+            <path d="M-18-12H16l5 5-5 6 6 6-5 7H-18a12 12 0 0 1 0-24z" className="fill-orange-300" />
+            <path d="M-17-6H6" fill="none" strokeWidth="4.5" strokeLinecap="round" className="stroke-gold-200" />
+          </g>
+        ))}
+        <circle cx="52" cy="122" r="5" className="fill-orange-300" />
+        <circle cx="42" cy="138" r="3.5" className="fill-bronze-600" />
+        <circle cx="63" cy="140" r="4" className="fill-orange-300" />
+      </g>
+      <g transform="rotate(10 252 104)">
+        <path d="M222 66h54l6 6v28l-7 5 6 6v26H222z" className="fill-[#5f3418]" transform="translate(0 6)" />
+        <path d="M222 66h54l6 6v28l-7 5 6 6v26H222z" className="fill-[#8a5230]" />
+        <path d="M228 72h19v17h-19zM254 72h19v17h-19zM228 96h19v17h-19zM254 96h16v17h-16zM228 119h19v12h-19zM254 119h20v12h-20z" className="fill-[#a66a45]" />
+      </g>
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

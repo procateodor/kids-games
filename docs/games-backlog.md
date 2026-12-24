@@ -390,6 +390,29 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   the longest lines are cut short. Not tried on real devices, with a real controller or a screen reader; sound not
   listened to.
 
+## Trosc! (Snap!)
+
+- **Category**: a game of the hand and the eye, ages 3–10. **Folder**: `apps/web/src/games/snap`. **Id**: `trosc`.
+- **References**: store games where a thing is bent until it breaks; the form only. The goods, their break faces, the
+  friends, the places and every name are this product's own. What is snapped is shared or used: food, twigs, ice,
+  clay; no glass, blades, tools or anything alive.
+- **Core mechanics**: pull an end, or push, until the thing gives at its line; every thing answers before it goes
+  (creak, fibres, the mark). Eight rules, each with a sign, a word and a sound: plainly, briskly, gently, hold at
+  the mark, several lines in turn, push when the light is over the line, to and fro, right through at one go. Later
+  the child also chooses which thing to snap first. A slip drops crumbs; a level
+  forgives a few; a good that slipped twice is made gentler.
+- **Learning path**: 64 levels in 8 places (the meadow, the wood, the garden, winter, the nest, the night, the
+  workshop, the feasts), each with its own table, a friend who asks and a picture that fills. One idea a level, then
+  mixes, then a feast with a giant. Stars: finishing, clean snaps in a row, few slips.
+- **Infinite mode**: calm, classic, turbo: orders of seven; three spoiled ones end it. No clock. Boosts from the shop.
+- **Counters**: food is only what was eaten, a combo is clean snaps in a row; no length, no powers.
+- **Loading**: each place's pictures and voices are packs of their own, fetched behind the start panel; without them
+  (no connection) a level is played plainer, with the same rules and signs.
+- **Controls**: one finger, two fingers, a mouse; one key (tap or hold); arrows; a controller's stick, cross, triggers
+  and A (unit-tested and tried in Chromium with a fake pad).
+- **Known issues**: difficulty is measured by simulated players, not children. Not tried on real devices, with a real
+  controller or a screen reader; sound not listened to.
+
 ## Bucățele (Bits and Pieces) — D-203
 
 - **Category**: shape puzzle for ages 3–6, gentle. **Folder**: `apps/web/src/games/pieces`. **Id**: `bucatele`.
