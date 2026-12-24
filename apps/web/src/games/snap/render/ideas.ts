@@ -37,7 +37,7 @@ IDEAS.want = (g, w, x, foot, A, H, p) => {
     g.fill();
   };
   g.fillStyle = p.chipLip; puff(2.5, 3); g.fillStyle = p.chip; puff(0, 0);
-  for (const [d, r] of [[1.75, 0.24], [2.3, 0.15]] as const) { const px = x + (d - 1.75) * high * 0.4; const py = y - high * d; g.fillStyle = p.chipLip; g.beginPath(); g.arc(px, py + 2, high * r + 1.5, 0, TAU); g.fill(); g.fillStyle = p.chip; g.beginPath(); g.arc(px, py, high * r, 0, TAU); g.fill(); }
+  for (const [d, r] of [[1.75, 0.24], [2.3, 0.15]] as const) { const px = x + (d - 1.75) * high * 0.4; const py = y - high * d; if (py < high * r) continue; g.fillStyle = p.chipLip; g.beginPath(); g.arc(px, py + 2, high * r + 1.5, 0, TAU); g.fill(); g.fillStyle = p.chip; g.beginPath(); g.arc(px, py, high * r, 0, TAU); g.fill(); }
   drawPiece(g, w, x, y, A, 0);
   return [x + half, y - high * 0.8];
 };
