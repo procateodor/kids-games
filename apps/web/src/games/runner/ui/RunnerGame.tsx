@@ -361,30 +361,35 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
    * A finger (or the mouse) on the path: a swipe is known while the finger still moves, as soon as it has gone a
    * short way (about a twentieth of the board, 14 to 26 px), not when it lifts. Then the swipe starts again from where
    * the finger is, so one stroke can go on to a second thing (right, then up); the same way again needs a longer
-   * stroke, so a quick flick is one lane, never two.
+   * stroke, so a quick flick is one lane, never two. Any other way counts from the farthest the finger went that way.
    */
   // (each finger is followed on its own, so a palm that lands does not take the swipe from the one that steers)
-  const swipes = useRef(new Map<number, { x: number; y: number; last: Action | null }>());
+  const swipes = useRef(new Map<number, { x: number; y: number; fx: number; fy: number; last: Action | null }>());
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // a press on a panel's key is that key's: only the picture's own (full screen it lets touches through to the box
     // itself, D-177)
     if (e.target !== e.currentTarget && e.target !== canvas.current) return;
-    swipes.current.set(e.pointerId, { x: e.clientX, y: e.clientY, last: null });
+    swipes.current.set(e.pointerId, { x: e.clientX, y: e.clientY, fx: e.clientX, fy: e.clientY, last: null });
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const sw = swipes.current.get(e.pointerId);
     if (!sw) return;
-    const dx = e.clientX - sw.x;
-    const dy = e.clientY - sw.y;
+    const { clientX: x, clientY: y } = e;
     const box = e.currentTarget;
     const least = Math.min(26, Math.max(14, Math.min(box.clientWidth, box.clientHeight) * 0.05));
-    const a: Action = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'slide' : 'jump';
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < (a === sw.last ? least * 2.6 : least)) return;
+    /** How far on the same way as last time, from a place. */
+    const on = (x0: number, y0: number) => (sw.last === 'right' ? x - x0 : sw.last === 'left' ? x0 - x : sw.last === 'slide' ? y - y0 : sw.last ? y0 - y : 0);
+    if (on(sw.fx, sw.fy) > 0) { sw.fx = x; sw.fy = y; }
+    const dx = x - sw.fx;
+    const dy = y - sw.fy;
+    const again = on(sw.x, sw.y) >= least * 2.6;
+    if (!again && Math.max(Math.abs(dx), Math.abs(dy)) < least) return;
+    const a: Action = again ? sw.last! : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'slide' : 'jump';
     press(a);
-    sw.x = e.clientX;
-    sw.y = e.clientY;
+    sw.x = sw.fx = x;
+    sw.y = sw.fy = y;
     sw.last = a;
   };
   const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => { swipes.current.delete(e.pointerId); };
