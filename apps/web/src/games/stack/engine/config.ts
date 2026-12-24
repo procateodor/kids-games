@@ -6,6 +6,8 @@ export const WIDTH = 5.6;
 export const LIVES = 3;
 /** What a unit asks of the hand: how near the middle is perfect, and the points a floor should bring for the second star. */
 const UNIT = { 1: { perfect: 0.3, amp: 3.2, worth: 15 }, 2: { perfect: 0.24, amp: 3.6, worth: 17.5 }, 3: { perfect: 0.2, amp: 3.6, worth: 20 } } as const;
+/** In the wind fewer planks land on the middle: the second star asks an eighth less there. */
+const WINDY = 0.87;
 /** A bonus plank's star is won this near the middle, whatever the unit. */
 const nearOf = (perfect: number): number => Math.max(0.5, perfect * 2.2);
 
@@ -17,7 +19,7 @@ export function parScore(def: LevelDef): number {
   const n = def.goal[1];
   let bonus = 0;
   for (let i = 0; i < n; i++) if (def.kinds[i % def.kinds.length] === 'b') bonus++;
-  return Math.round((n * UNIT[def.unit].worth + bonus * 25) / 10) * 10;
+  return Math.round((n * UNIT[def.unit].worth + bonus * 25) * (def.unit === 3 ? WINDY : 1) / 10) * 10;
 }
 
 /** A level's run. Its seed comes from its id, so its gusts come the same way every time. */

@@ -55,7 +55,7 @@ export const LEVELS: readonly LevelDef[] = [
       plot: ['........', '........', '........', '........', '........', '........', '22.11444', '3311.222'] },
     { title: { ro: 'Rânduri și coloane', en: 'Rows and Columns' },
       tip: { ro: 'Și o coloană plină, de sus până jos, este un strat.', en: 'A column planted from top to bottom is a bed too.' },
-      goal: beds(3), mix: { tiny: 2, small: 3 }, par: { patches: 13, score: 300 }, seed: 2,
+      goal: beds(3), mix: { tiny: 2, small: 3 }, par: { patches: 15, score: 300 }, seed: 2,
       plot: ['...2....', '...2....', '...2....', '........', '........', '...3....', '...3....', '...4....'] },
     { title: { ro: 'Trei petice', en: 'Three Patches' },
       tip: { ro: 'Când le-ai plantat pe toate trei, vin altele. Găsește întâi locul peticului cel mai mare.', en: 'When all three are planted, three more come. Find the place of the largest patch first.' },
