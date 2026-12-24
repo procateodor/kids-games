@@ -211,8 +211,9 @@ function tap(s: GameState, i: number): void {
     events.push({ type: 'miss', hole: i });
     return;
   }
-  if (h.phase !== 'up') {
-    // a moment too early or too late: no harm done
+  if (h.phase !== 'up' || (h.kind === 'friend' && h.t < RISE_STEPS)) {
+    // a moment too early or too late: no harm done (nor is there in a friend still on the way out: the finger was
+    // already coming down when only the crumbs moved, and nobody could have seen who it was)
     events.push({ type: 'puff', hole: i });
     return;
   }
