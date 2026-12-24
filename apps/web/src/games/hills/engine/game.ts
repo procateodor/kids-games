@@ -53,6 +53,12 @@ const AIR_CALM = 1.2;
  * enough that the gas held down on flat land has the car over on its back in about four seconds.
  */
 const KICK = 2.8;
+/**
+ * A steadier car (`Body.calm`, the help after losing a level over and over): for each step
+ * of it the gas lifts the nose less and turns the car less in the air, and the car is drawn harder to the land's lie and
+ * spins less. One more chance alone was no help there: a small child spent all four on the same slope.
+ */
+const EASY = { kick: 0.18, turn: 0.2, level: 2.5, calm: 1 } as const;
 const AIR_DRAG = 0.12;
 /** The body against the land: a hard, dull contact with some rub. */
 const HULL_SPRING = 320;
@@ -200,6 +206,7 @@ export function drive(b: Body, land: Land, pedal: number): void {
 }
 
 function substep(b: Body, land: Land, pedal: number): number {
+  const calm = b.calm ?? 0;
   const cos = Math.cos(b.a);
   const sin = Math.sin(b.a);
   let fx = -AIR_DRAG * b.vx;
@@ -292,14 +299,14 @@ function substep(b: Body, land: Land, pedal: number): number {
     if (!hull) {
       let off = lieAt(land, b.x + b.vx * 0.35) - b.a;
       off -= Math.round(off / (Math.PI * 2)) * Math.PI * 2;
-      turn += AIR_TURN * (pedal > 0 ? -1 : pedal < 0 ? 1 : 0) + AIR_LEVEL * off;
+      turn += AIR_TURN * (1 - EASY.turn * calm) * (pedal > 0 ? -1 : pedal < 0 ? 1 : 0) + (AIR_LEVEL + EASY.level * calm) * off;
     }
-    turn -= AIR_CALM * INERTIA * b.w;
+    turn -= (AIR_CALM + EASY.calm * calm) * INERTIA * b.w;
   } else {
     // On the land the gas lifts the car's nose for as long as the engine pulls (D-154): held down, it tips the car over
     // backwards. Letting go lets the nose fall back, and the brake's own pull at the wheels puts it down sooner, so
     // driving is the balance of the two pedals.
-    turn -= KICK * (drive / wheels);
+    turn -= KICK * (1 - EASY.kick * calm) * (drive / wheels);
   }
 
   b.vx = clamp(b.vx + fx * H, -SPEED_MAX, SPEED_MAX);
@@ -515,6 +522,16 @@ export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
       s.powerFrom[b] = s.timeMs;
     }
   }
+}
+
+/** How much longer a clock runs for each step of help (ms). */
+const HELP_TIME_MS = 10_000;
+
+/** The help of a run (`help` steps of it, kit/help.ts), before its first step: a steadier car, and more time where there is a clock. */
+export function steady(s: GameState, help: number): void {
+  if (!help) return;
+  s.calm = help;
+  if (s.cfg.timeLimitMs) s.cfg = { ...s.cfg, timeLimitMs: s.cfg.timeLimitMs + help * HELP_TIME_MS };
 }
 
 /** Which pedal is held from now on. True when that changed. */

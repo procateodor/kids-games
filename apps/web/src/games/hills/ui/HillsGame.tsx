@@ -16,7 +16,7 @@ import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botDrive } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, START_X, STEP_MS, applyBoosts, createGame, powerLeft, setPedal, tick } from '../engine/game';
+import { BOOSTS, START_X, STEP_MS, applyBoosts, createGame, powerLeft, setPedal, steady, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { ALL_POWERS, type GameState, type HillsEvent } from '../engine/types';
@@ -125,7 +125,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
-    if (level) applyBoosts(s, chances(CHANCES + help));
+    if (level) { applyBoosts(s, chances(CHANCES + help)); steady(s, help); }
     run.current = { s, ...newClock(), done: false, prev: { x: s.x, y: s.y, a: s.a } };
     renderer.current?.setConfig(cfg);
     first.start();
@@ -134,7 +134,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     setOutcome(null);
     setWon(false);
     clearCallout();
-    boostCall.current = level && help ? t.easier.given(help) : '';
+    boostCall.current = level && help ? t.steadier : '';
   };
 
   /* ---------- the pedals: what is held, and which pedal that is ---------- */
@@ -312,7 +312,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     onDone: () => {
       if (run.current) run.current.last = 0;
       setPhase('playing');
-      if (boostCall.current) { shout(boostCall.current, 'super'); say(boostCall.current, true); boostCall.current = ''; }
+      if (boostCall.current) { shout(boostCall.current, 'super'); say(level && help ? `${boostCall.current} ${t.easier.given(help)}` : boostCall.current, true); boostCall.current = ''; }
     },
   });
 
