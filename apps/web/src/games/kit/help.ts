@@ -31,6 +31,17 @@ export const NextHelp = createContext(0);
 /** The hearts left, for the same panel (`HeartsRow`, drawn by the play screen); null where a level costs none. */
 export const HeartsLeft = createContext<ReactNode>(null);
 
+/** Whether the level just lost took the last heart: its card then leads on, it does not offer a try there is no heart for. */
+export const LastHeart = createContext(false);
+
+/**
+ * The endless run on the screen, for whoever leaves it: `keep()` ends it where it is, so that its score, its XP and a new
+ * record are the child's. „Record nou!” was told as it fell (D-212), and a child called to dinner who then pressed
+ * „Ieși” found the old one on the page: a long calm run could be kept only by losing it. The loop fills it in
+ * (kit/run.ts); nothing happens in a level, before the first point, or once the run is over.
+ */
+export const endlessRun: { keep(): void } = { keep: () => {} };
+
 /** All the XP the run just ended brought, the first win's and the three stars' extra with it, for the cards that end a run well; null where nothing keeps count (then the game's own number shows). */
 export const EarnedXp = createContext<number | null>(null);
 

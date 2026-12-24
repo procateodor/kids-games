@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useSettings } from '@/platform/settings/settingsStore';
+import { endlessRun } from './help';
 import type { CalloutTone } from './Overlays';
 import type { GameSound } from './sound';
 import type { ShellStrings } from './strings';
@@ -71,14 +72,14 @@ export function tellRecord(run: LoopClock & { s: { status: string; score?: numbe
 
 export interface GameLoop {
   /** The current run's clock; null before a run exists (nothing steps, nothing is drawn). */
-  clock(): LoopClock | null;
+  clock(): (LoopClock & { s?: { status: string; score?: number; cfg?: { mode?: string } } }) | null;
   /** Whether the simulation advances: the phase is `playing` and the run is not over. */
   running(): boolean;
   /** The fixed step in ms, read before every step (a game may speed up as it goes). */
   stepMs(): number;
   /** One step of the simulation. */
   step(now: number): void;
-  /** The run ended during this frame's steps (called once, before the frame is drawn). */
+  /** The run ended during this frame's steps, before the frame is drawn, or the child left it (`endlessRun.keep`). Called again for the same run, it does nothing. */
   ended(): void;
   /** After a running frame's steps, `steps` of them taken (0 when none was due): the place to refresh the bar. */
   after?(now: number, steps: number): void;
@@ -398,7 +399,17 @@ export function useGameLoop(loop: GameLoop) {
       l.draw(c.alpha, now);
     };
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    const keep = () => {
+      const s = latest.current.clock()?.s;
+      if (s?.cfg?.mode === 'endless' && s.status === 'playing' && (s.score ?? 0) > 0) latest.current.ended();
+    };
+    endlessRun.keep = keep;
+    return () => {
+      cancelAnimationFrame(raf);
+      // (the browser's or the phone's own way back asks nobody)
+      keep();
+      if (endlessRun.keep === keep) endlessRun.keep = () => {};
+    };
   }, []);
 }
 

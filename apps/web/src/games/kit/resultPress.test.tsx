@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { IntroButtons, IntroFrame, ResultLost } from './Overlays';
 import { HeartsRow } from './HeartsRow';
-import { HeartsLeft } from './help';
+import { HeartsLeft, LastHeart } from './help';
 import { SHELL_STRINGS } from './strings';
 
 const t = SHELL_STRINGS.ro;
@@ -63,5 +63,14 @@ describe('the hearts left after a level lost', () => {
     unmount();
     render(lost(() => {}));
     expect(document.querySelector('[data-hearts]')).toBeNull();
+  });
+
+  it('with none left the key leads on: „Mai încearcă” opened the screen that says there are no hearts', () => {
+    const { unmount } = render(<LastHeart.Provider value>{lost(() => {})}</LastHeart.Provider>);
+    expect(screen.getByRole('button', { name: 'Mai departe' })).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Mai încearcă' })).toBeNull();
+    unmount();
+    render(lost(() => {}));
+    expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
   });
 });
