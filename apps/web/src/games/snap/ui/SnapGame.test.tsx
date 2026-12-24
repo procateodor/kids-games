@@ -65,6 +65,17 @@ describe('Snap! on the page', () => {
     expect(board().getAttribute('aria-label')).toContain('5 slips left');
   });
 
+  test('a lost level says what to try next: the line of the last slip', () => {
+    render(<SnapGame mode="adventure" levelId="u4-1" locale="ro" onExit={nop} onFinish={nop} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    go(1800);
+    // the icicle asks for a slow hand; Space held down is not
+    for (let i = 0; i < 6; i++) { fireEvent.keyDown(window, { key: ' ', code: 'Space' }); go(1200); fireEvent.keyUp(window, { key: ' ', code: 'Space' }); go(500); }
+    go(4000);
+    expect(screen.getByText(STRINGS.ro.lost)).toBeTruthy();
+    expect(screen.getAllByText(STRINGS.ro.slip.crumble.line).some((q) => !q.closest('[aria-live]'))).toBe(true);
+  });
+
   test('a pause lets go of what was held', () => {
     render(<SnapGame mode="adventure" levelId="u1-1" locale="en" onExit={nop} onFinish={nop} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));

@@ -12,8 +12,12 @@ export interface Hold { n: number; now: number; still: boolean; bounce: number; 
 export interface Home {
   shadow: number;
   stand?: boolean;
+  /** How high it stands by itself, in sizes, where its pieces do not show it (scene.ts, `tallOf`). */
+  tall?: number;
   rest(i: number): readonly [x: number, y: number, turn: number, long: number];
   draw(g: G, u: number, p: Palette, things: () => void, h: Readonly<Hold>): void;
+  /** The light it throws round it: it lies behind the friends, never over their faces. */
+  light?(g: G, u: number, p: Palette, h: Readonly<Hold>): void;
 }
 export const HOMES: Partial<Record<GoodsId, Home>> = {};
 export const homeOf = (id: GoodsId): Home => HOMES[id] ?? HOMES.plate!;

@@ -139,9 +139,11 @@ export function drawBurst(g: G, x: number, y: number, r: number, age: number, p:
 }
 
 export const WORD_MS = 820;
-/** The word of the break („TROSC!”): its letters pop one after another on a slant, hold, and go. */
-export function drawWord(g: G, text: string, x: number, y: number, size: number, age: number, font: string, p: Palette, still: boolean, minX: number, maxX: number, rim: string): void {
-  if (!text || age < 0 || age > WORD_MS) return;
+/** … when a line gave and the next one waits: its sign comes where the word was. */
+export const WORD_LINE_MS = 520;
+/** The word of the break („TROSC!”): its letters pop one after another on a slant, hold for `life`, and go. */
+export function drawWord(g: G, text: string, x: number, y: number, size: number, age: number, font: string, p: Palette, still: boolean, minX: number, maxX: number, rim: string, life = WORD_MS): void {
+  if (!text || age < 0 || age > life) return;
   const a0 = g.globalAlpha;
   g.save();
   g.font = `900 ${Math.round(size)}px ${font}`;
@@ -152,7 +154,7 @@ export function drawWord(g: G, text: string, x: number, y: number, size: number,
   g.translate(Math.max(minX + half, Math.min(maxX - half, x)), y - (still ? 0 : easeOutCubic(age / WORD_MS) * size * 0.35));
   g.rotate(-0.09);
   g.scale(fit, fit);
-  g.globalAlpha = a0 * clamp01((WORD_MS - age) / 160);
+  g.globalAlpha = a0 * clamp01((life - age) / 140);
   // all the rims first, so no letter's rim lies over its neighbour
   for (let pass = 0; pass < 3; pass++) {
     g.lineWidth = size * (pass === 0 ? 0.42 : 0.24);

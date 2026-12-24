@@ -47,7 +47,7 @@ export interface SnapStrings extends ShellStrings {
   snapped: (thing: string, done: number, of: number) => string;
   row: (n: number) => string;
   combo: (n: number) => string;
-  lost: { title: string; hint: string };
+  lost: string;
   /** Endless over: a kind word of what helps. */
   lostOrders: string;
   stats: ShellStrings['stats'] & { row: string };
@@ -72,7 +72,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     goal: (n, unit) => `Rupe ${roCount(n, 'lucru', 'lucruri')} pentru ${['picnic', 'focul de tabără', 'masa din grădină', 'seara de iarnă', 'cuibul păsărelelor', 'noaptea licuricilor', 'atelier'][unit - 1] ?? 'marele ospăț'}.`,
     goalShort: ['Picnic', 'Foc', 'Grădină', 'Iarnă', 'Cuib', 'Lumini', 'Atelier', 'Ospăț'],
     giant: (thing) => `Uriaș! ${thing}`,
-    slipsAllowed: (n) => `Încap firimituri de la ${roCount(n, 'scăpare', 'scăpări')}.`,
+    slipsAllowed: (n) => (n === 1 ? 'O scăpare se iartă.' : `${roCount(n, 'scăpare', 'scăpări')} se iartă.`),
     starStreak: (n) => `Rupe curat ${roCount(n, 'lucru', 'lucruri')} la rând`,
     starSlips: (n) => (n ? `Fă cel mult ${roCount(n, 'scăpare', 'scăpări')}` : 'Nu face nicio scăpare'),
     controlsTouch: 'Trage de un capăt în jos sau în sus. Ori folosește butonul: o atingere îndoaie puțin, ținut apăsat îndoaie tare.',
@@ -116,7 +116,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     snapped: (thing, done, of) => `${thing}: gata! ${done} din ${of}.`,
     row: (n) => `${n} la rând!`,
     combo: (n) => `Curat x${n}`,
-    lost: { title: 'Prea multe firimituri!', hint: 'Privește semnul de deasupra: fulgerul cere repede, melcul cere încet.' },
+    lost: 'Prea multe firimituri!',
     lostOrders: 'Trei comenzi s-au stricat. Privește semnul înainte să îndoi, nu te grăbește nimeni.',
     stats: { ...shell.ro.stats, row: 'La rând' },
     boost: { ...shell.ro.boost, chance: { name: 'Încă o șansă', about: 'Prima comandă stricată e iertată.' }, slow: { name: 'Răbdare', about: 'La primele zece comenzi, regulile sunt mai blânde.' } },
@@ -134,7 +134,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     goal: (n, unit) => `Snap ${enCount(n, 'thing', 'things')} for the ${['picnic', 'campfire', 'garden table', 'winter evening', 'birds’ nest', 'firefly night', 'workshop'][unit - 1] ?? 'great feast'}.`,
     goalShort: ['Picnic', 'Fire', 'Garden', 'Winter', 'Nest', 'Lights', 'Workshop', 'Feast'],
     giant: (thing) => `A giant! ${thing}`,
-    slipsAllowed: (n) => `There is room for the crumbs of ${enCount(n, 'slip', 'slips')}.`,
+    slipsAllowed: (n) => (n === 1 ? 'One slip is forgiven.' : `${n} slips are forgiven.`),
     starStreak: (n) => `Snap ${enCount(n, 'thing', 'things')} cleanly in a row`,
     starSlips: (n) => (n ? `Slip at most ${enCount(n, 'time', 'times')}` : 'Do not slip once'),
     controlsTouch: 'Pull one end down or up. Or use the key: a tap bends a little, holding it bends hard.',
@@ -178,7 +178,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     snapped: (thing, done, of) => `${thing}: done! ${done} of ${of}.`,
     row: (n) => `${n} in a row!`,
     combo: (n) => `Clean x${n}`,
-    lost: { title: 'Too many crumbs!', hint: 'Look at the sign above: the bolt wants it quick, the snail wants it slow.' },
+    lost: 'Too many crumbs!',
     lostOrders: 'Three orders were spoiled. Look at the sign before you bend, nobody hurries you.',
     stats: { ...shell.en.stats, row: 'In a row' },
     boost: { ...shell.en.boost, chance: { name: 'One more chance', about: 'The first spoiled order is forgiven.' }, slow: { name: 'Patience', about: 'For the first ten orders the rules are kinder.' } },

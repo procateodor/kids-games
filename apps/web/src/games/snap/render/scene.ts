@@ -169,6 +169,13 @@ export function restOf(id: GoodsId, i: number, right: boolean): { x: number; y: 
   return { x, y, turn: turn + (home.stand && !right ? Math.PI : 0), long };
 }
 
+/** How high a place with `n` pieces stands, in its sizes: over that a friend's face is seen. */
+export function tallOf(id: GoodsId, n: number): number {
+  const home = homeOf(id); let most = home.tall ?? 0.7;
+  for (let i = 0; i < Math.min(6, n); i++) { const [, y, turn, long] = home.rest(i); most = Math.max(most, Math.abs(Math.sin(turn)) * long / 2 - y); }
+  return most;
+}
+
 /** One place with what it holds. */
 export function drawGoods(g: G, id: GoodsId, at: Spot, held: readonly Stored[], due: readonly Stored[], p: Palette, h: Hold): void {
   const u = at.u; const home = homeOf(id);
@@ -177,7 +184,6 @@ export function drawGoods(g: G, id: GoodsId, at: Spot, held: readonly Stored[], 
   g.fillStyle = p.shadow;
   g.beginPath(); g.ellipse(u * 0.06, 0.02 * u, u * home.shadow, u * 0.17, 0, 0, TAU); g.fill();
   if (h.bounce > 0) { const k = Math.sin(h.bounce * Math.PI * 2) * h.bounce * 0.09; g.scale(1 + k, 1 - k); }
-  h.n = held.length;
   // (six places and no more are shown waiting: after that they lie over one another)
   home.draw(g, u, p, () => { for (let i = Math.min(5, due.length - 1); i >= held.length; i--) { const w = due[i]!; const r = restOf(id, i, w.right); drawSlot(g, w, r.x * u, r.y * u, lengthOf(w, r.long * u), r.turn, p); } held.forEach((s, i) => { const r = restOf(id, i, s.right); drawPiece(g, s, r.x * u, r.y * u, lengthOf(s, r.long * u), r.turn); }); }, h);
   g.restore();

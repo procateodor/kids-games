@@ -32,11 +32,9 @@ export class SnapSound extends GameSound {
       this.tone(f, 0.2, { type: 'triangle', gain: 0.11, delay: 0.13 }); this.tone(f * 1.5, 0.26, { type: 'sine', gain: 0.07, delay: 0.2 });
     }
   }
-  /** What follows it, in the picture's own time: a piece comes to rest, a friend takes three bites. */
-  after(kind: ThingKind, eaten: boolean, stored: boolean) {
-    if (stored) { if (ICY.has(kind)) this.tone(700, 0.12, { type: 'sine', to: 1250, gain: 0.08, delay: 0.735 }); else this.tone(FOOD.has(kind) ? 420 : 300, 0.06, { type: 'triangle', to: 190, gain: 0.1, delay: 0.735 }); }
-    if (eaten) [0.895, 1.205, 1.515].forEach((delay, i) => { this.tone(520 - i * 40, 0.05, { type: 'triangle', to: 240, gain: 0.07, delay }); this.tone(1500, 0.016, { type: 'square', to: 800, gain: 0.018, delay: delay + 0.02 }); });
-  }
+  /** What follows it, when the picture shows it (so a pause stops it too): a piece comes to rest, a friend takes a bite. */
+  rest(kind: ThingKind) { if (ICY.has(kind)) this.tone(700, 0.12, { type: 'sine', to: 1250, gain: 0.08 }); else this.tone(FOOD.has(kind) ? 420 : 300, 0.06, { type: 'triangle', to: 190, gain: 0.1 }); }
+  bite(n: number) { this.tone(560 - n * 40, 0.05, { type: 'triangle', to: 240, gain: 0.07 }); this.tone(1500, 0.016, { type: 'square', to: 800, gain: 0.018, delay: 0.02 }); }
   come() { this.tone(330, 0.09, { type: 'sine', to: 520, gain: 0.06 }); }
   wear(n: number, kind: ThingKind) { this.creak(kind, 0.7); this.tone(280 + n * 45, 0.07, { type: 'triangle', to: 170 + n * 30, gain: 0.13 }); }
   warn(kind: ThingKind) { this.creak(kind, 0.4); this.tone(360, 0.09, { type: 'sine', to: 300, gain: 0.08 }); this.tone(360, 0.09, { type: 'sine', to: 300, gain: 0.08, delay: 0.13 }); }

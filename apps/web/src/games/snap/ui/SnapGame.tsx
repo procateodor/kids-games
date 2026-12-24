@@ -11,7 +11,7 @@ import { BOOSTS, applyBoosts, configForEndless } from '../engine/endless';
 import { STEP_MS, configFromLevel, createGame, helped, offered, tableOf, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
-import { FOOD, type GameEvent, type GameState } from '../engine/types';
+import type { GameEvent, GameState, SlipKind } from '../engine/types';
 import { readPalette } from '../render/palette';
 import { artHere, fetchArt } from '../render/packs';
 import { SnapRenderer } from '../render/renderer';
@@ -66,7 +66,7 @@ export function SnapGame(props: SnapGameProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { sound, muted, toggleSound } = useGameSound((lvl) => new SnapSound(lvl));
   const still = useStill();
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SnapRenderer(cv, pal), readPalette, (r) => { r.say(t.word); r.setLook(look); });
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SnapRenderer(cv, pal), readPalette, (r) => { r.say(t.word); r.setLook(look); r.heard = (kind, bite) => { if (bite) sound.bite(bite); else sound.rest(kind); }; });
   useEffect(() => { renderer.current?.say(t.word); renderer.current?.setLook(look); }, [renderer, t, look]);
   // the art of this level's goods and place (endless: of all): it comes while the card is read
   const wanted = useMemo(() => { const cfg = level ? configFromLevel(level) : configForEndless('turbo', 1); return { ...cfg, cloth: look !== 'check' }; }, [level, look]);
@@ -88,6 +88,8 @@ export function SnapGame(props: SnapGameProps) {
   useEffect(() => { if (autopilot) void import('../engine/bot').then(({ botMove, newMind }) => { let mind = newMind(); bot.current = { move: (s) => botMove(s, mind), fresh: () => { mind = newMind(); } }; }); }, [autopilot]);
   const spoken = useRef('');
   const [pushed, setPushed] = useState(false);
+  /** The last slip of the run: when a level is lost, its own line says what to try. */
+  const [slipped, setSlipped] = useState<SlipKind>('fray');
 
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
     props, t, sound,
@@ -125,11 +127,10 @@ export function SnapGame(props: SnapGameProps) {
           case 'light': sound.light(); tell(t.light); break;
           case 'wear': sound.wear(e.n, kind); break;
           case 'notyet': sound.notyet(); tell(t.notyet); break;
-          case 'line': sound.snap(kind, true, s.streak + 1, big); sound.after(kind, FOOD.has(kind), !FOOD.has(kind)); tell(t.lineOff(e.left)); { const n = s.thing.lines.find((q) => !q.done && q.order === Math.min(...s.thing.lines.filter((z) => !z.done).map((z) => z.order))); if (n && n.rule !== 'plain') tell(ruleWords(t, n.rule, n.way)); } break;
-          case 'slip': sound.slip(kind, e.kind === 'swing'); io.shout(t.slip[e.kind].brief, 'danger'); tell(t.slip[e.kind].line); if (e.spare) tell(t.shop.chanceUsed); else if (e.spoiled) tell(t.spoiled(leftOf(s))); break;
+          case 'line': sound.snap(kind, true, s.streak + 1, big); tell(t.lineOff(e.left)); { const n = s.thing.lines.find((q) => !q.done && q.order === Math.min(...s.thing.lines.filter((z) => !z.done).map((z) => z.order))); if (n && n.rule !== 'plain') tell(ruleWords(t, n.rule, n.way)); } break;
+          case 'slip': setSlipped(e.kind); sound.slip(kind, e.kind === 'swing'); io.shout(t.slip[e.kind].brief, 'danger'); tell(t.slip[e.kind].line); if (e.spare) tell(t.shop.chanceUsed); else if (e.spoiled) tell(t.spoiled(leftOf(s))); break;
           case 'snap':
             sound.snap(kind, e.clean, e.streak, big);
-            sound.after(kind, FOOD.has(kind), true);
             { const { value, max } = goalProgress(s); tell(t.snapped(t.thing[kind], value, max)); }
             if (e.streak >= 3) { io.shout(t.row(e.streak), 'super'); io.cheer(); }
             break;
@@ -216,7 +217,7 @@ export function SnapGame(props: SnapGameProps) {
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} best={bestScore} still={game.still} goal={hud.goal}
-          lost={{ heading: t.lost.title, hint: level ? t.lost.hint : t.lostOrders, icon: <Cookie aria-hidden /> }}
+          lost={{ heading: t.lost, hint: level ? t.slip[slipped].line : t.lostOrders, icon: <Cookie aria-hidden /> }}
           who={host} boss={level?.boss} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined} extra={{ label: t.stats.row, value: outcome.maxCombo ?? 0, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

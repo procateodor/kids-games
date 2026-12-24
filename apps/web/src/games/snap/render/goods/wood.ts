@@ -2,7 +2,7 @@ import { TAU, noise } from '../../../kit/canvas';
 import type { ThingKind } from '../../engine/types';
 import { ARTS, band, mark, radius, stuff, within, type Body, type G, type Stuff } from '../brush';
 import { FIBRES } from '../fibres';
-import { HOMES, oval, six } from '../homes';
+import { HOMES, oval, six, type Hold } from '../homes';
 import { flame, glow } from '../vessels';
 import type { Palette, Tone } from '../palette';
 import type { Layout } from '../layout';
@@ -206,12 +206,13 @@ ARTS.scoarta = {
 
 /* ---------------- what holds them, and the place ---------------- */
 
+const blaze = ({ n, won, bounce }: Readonly<Hold>): number => Math.min(1, n * 0.13) * (won ? 1.22 : 1) + bounce * 0.1;
 /** The camp's fire: a ring of stones, the wood leaned together, and flames that grow with every piece. */
 HOMES.fire = {
-  shadow: 1.1, rest: six([[-0.36, -0.42, -0.95, 1.05], [0.36, -0.42, 0.95, 1.05], [-0.14, -0.5, -1.3, 1.1], [0.16, -0.5, 1.28, 1.1], [-0.2, -0.24, 0.22, 1.05], [0.22, -0.22, -0.2, 1.05]]),
-  draw(g, u, p, things, { n, now, still, bounce, won }) {
-    const heat = Math.min(1, n * 0.13) * (won ? 1.22 : 1) + bounce * 0.1;
-    if (n) glow(g, 0, -u * 0.5, u * (1 + heat * 1.5), p.flame[0], 0.9 * (still ? 1 : 1 + 0.08 * Math.sin(now / 110)));
+  shadow: 1.1, tall: 1.4, light: (g, u, p, h) => { if (h.n) glow(g, 0, -u * 0.5, u * (1 + blaze(h) * 1.5), p.flame[0], 0.9 * (h.still ? 1 : 1 + 0.08 * Math.sin(h.now / 110))); },
+  rest: six([[-0.36, -0.42, -0.95, 1.05], [0.36, -0.42, 0.95, 1.05], [-0.14, -0.5, -1.3, 1.1], [0.16, -0.5, 1.28, 1.1], [-0.2, -0.24, 0.22, 1.05], [0.22, -0.22, -0.2, 1.05]]),
+  draw(g, u, p, things, h) {
+    const heat = blaze(h); const { n, now, still } = h;
     for (let i = 0; i < 6; i++) { const a = Math.PI + (i + 0.5) * (Math.PI / 6); stone(g, Math.cos(a) * u * 0.92, -u * 0.12 + Math.sin(a) * u * 0.16, u * 0.17, i, p.stone); }
     oval(g, 0, -u * 0.08, u * 0.78, u * 0.18, '#4a3a34'); oval(g, 0, -u * 0.08, u * 0.5, u * 0.1, n ? '#c2461a' : '#6d574c');
     if (n) { flame(g, -u * 0.3, -u * 0.1, u * (0.36 + 0.72 * heat), p, now, still, 1); flame(g, u * 0.32, -u * 0.1, u * (0.32 + 0.66 * heat), p, now, still, 2); }

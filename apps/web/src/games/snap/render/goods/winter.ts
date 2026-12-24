@@ -1,6 +1,6 @@
 import { TAU, noise, clamp01 } from '../../../kit/canvas';
 import { ARTS, band, mark, outline, radius, ring, stuff, within, type Art, type Body, type G, type Strain, type Stuff } from '../brush';
-import { HOMES, oval, six } from '../homes';
+import { HOMES, oval, six, type Hold } from '../homes';
 import { flame, glow, vessel } from '../vessels';
 import { PLACES } from '../scene';
 import { VOICES } from '../../ui/sound';
@@ -226,13 +226,13 @@ ARTS.turta = {
 
 /* ---------------- what holds them, and the place ---------------- */
 
+const lantern = ({ n, won }: Readonly<Hold>): number => Math.min(1, 0.25 + n * 0.16) * (won ? 1.25 : 1);
 /** An ice lantern: a candle on a heap of snow, and the ice set up round it. The more of it, the further it shines. */
 HOMES.lantern = {
-  shadow: 0.84, stand: true,
+  shadow: 0.84, stand: true, light: (g, u, p, h) => { const lit = lantern(h); glow(g, 0, -u * 0.6, u * (0.9 + 1.3 * lit), p.flame[2], lit * (h.still ? 1 : 1 + 0.06 * Math.sin(h.now / 160))); },
   rest: six([[-0.5, -0.56, -1.34, 0.94], [0.5, -0.56, -1.8, 0.94], [-0.2, -0.66, -1.5, 1.02], [0.22, -0.66, -1.64, 1.02], [-0.36, -0.44, -1.36, 0.8], [0.36, -0.44, -1.78, 0.8]]),
-  draw(g, u, p, things, { n, now, still, won }) {
-    const lit = Math.min(1, 0.25 + n * 0.16) * (won ? 1.25 : 1);
-    glow(g, 0, -u * 0.6, u * (0.9 + 1.3 * lit), p.flame[2], lit * (still ? 1 : 1 + 0.06 * Math.sin(now / 160)));
+  draw(g, u, p, things, h) {
+    const lit = lantern(h); const { now, still } = h;
     oval(g, 0, -u * 0.04, u * 0.84, u * 0.2, p.snow.shade); oval(g, 0, -u * 0.09, u * 0.78, u * 0.17, p.snow.face);
     g.fillStyle = p.plate.face; vessel(g, u * 0.13, u * 0.14, -u * 0.52, -u * 0.06, u * 0.03); g.fill(); oval(g, 0, -u * 0.52, u * 0.13, u * 0.04, p.plate.light);
     flame(g, 0, -u * 0.52, u * (0.3 + 0.1 * lit), p, now, still);

@@ -66,11 +66,10 @@ function bug(g: G, x: number, y: number, r: number, flap: number): void {
 
 /** A lamp of clear glass on a wooden foot; the more sticks stand in it, the further it shines. */
 HOMES.lamp = {
-  shadow: 0.74, stand: true,
+  shadow: 0.74, stand: true, tall: 1.5,
+  light: (g, u, _p, { n, now, still, won, bounce }) => { const lit = Math.min(1, n * 0.15) * (won ? 1.3 : 1) + bounce * 0.12; if (n) glow(g, 0, -u * 0.7, u * (0.9 + 1.5 * lit), '#8dffe6', (0.5 + 0.6 * lit) * (still ? 1 : 1 + 0.05 * Math.sin(now / 240))); },
   rest: six([[-0.16, -0.72, -1.72, 0.92], [0.16, -0.72, -1.42, 0.92], [-0.02, -0.76, -1.56, 0.92], [-0.28, -0.68, -1.82, 0.86], [0.28, -0.68, -1.32, 0.86], [0.06, -0.72, -1.62, 0.9]]),
-  draw(g, u, p, things, { n, now, still, won, bounce }) {
-    const lit = Math.min(1, n * 0.15) * (won ? 1.3 : 1) + bounce * 0.12;
-    if (n) glow(g, 0, -u * 0.7, u * (0.9 + 1.5 * lit), '#8dffe6', (0.5 + 0.6 * lit) * (still ? 1 : 1 + 0.05 * Math.sin(now / 240)));
+  draw(g, u, p, things) {
     g.strokeStyle = p.stone.deep; g.lineWidth = u * 0.055; g.beginPath(); g.ellipse(0, -u * 1.38, u * 0.34, u * 0.36, 0, Math.PI, TAU); g.stroke();
     oval(g, 0, -u * 0.05, u * 0.62, u * 0.15, p.wood.deep); oval(g, 0, -u * 0.1, u * 0.62, u * 0.15, p.wood.face); oval(g, -u * 0.12, -u * 0.13, u * 0.36, u * 0.06, p.wood.light);
     const body = () => vessel(g, u * 0.44, u * 0.5, -u * 1.36, -u * 0.12, u * 0.2);

@@ -6,7 +6,7 @@
 export type GoodsId = 'jar' | 'plate' | 'basket' | 'fire' | 'bowl' | 'crate' | 'lantern' | 'mug' | 'nest' | 'lamp' | 'slate' | 'mosaic' | 'pot' | 'cake';
 
 /** Half of each place's width, in its size. */
-const WIDE: Record<GoodsId, number> = { jar: 0.56, plate: 1, basket: 0.96, fire: 1.12, bowl: 0.9, crate: 1.02, lantern: 0.84, mug: 0.66, nest: 0.94, lamp: 0.8, slate: 0.96, mosaic: 1, pot: 0.92, cake: 0.96 };
+export const WIDE: Record<GoodsId, number> = { jar: 0.56, plate: 1, basket: 0.96, fire: 1.12, bowl: 0.9, crate: 1.02, lantern: 0.84, mug: 0.66, nest: 0.94, lamp: 0.8, slate: 0.96, mosaic: 1, pot: 0.92, cake: 0.96 };
 
 export interface Spot { x: number; y: number; u: number }
 export interface Layout {
