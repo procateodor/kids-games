@@ -5,7 +5,7 @@ import type { Difficulty, GameState } from './types';
 export const XP = { base: 10, perStar: 5, endlessDivisor: 10, endlessCap: 50 } as const;
 
 /**
- * Adventure stars, each earned on its own: ★ reach the trail's end; ★ lose at most one shine on the way; ★ get there
+ * Adventure stars, each earned on its own: ★ reach the trail's end; ★ lose no more shine than the trail forgives; ★ get there
  * within the trail's time. A lost run has none.
  */
 export function adventureStars(s: GameState): number {
