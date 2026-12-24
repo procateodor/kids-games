@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeftRight, Hand, Timer } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
-import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine } from '../../kit/Overlays';
+import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
 import type { GameOutcome } from '../../kit/types';
 import type { BoostOffer } from '../../kit/BoostShop';
 import type { Difficulty, LevelDef, Locale, LoseCause } from '../engine/types';
@@ -97,7 +97,7 @@ export function Result({ t, outcome, level, title, best, still, goal, mistakes, 
     );
   }
   return (
-    <ResultEndless who="mimi" t={t} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
+    <ResultEndless who="mimi" t={t} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined} why={endedBy(t.lost, outcome.cause)}
       stars={outcome.stars} score={outcome.score} xp={outcome.xp} newBest={!!outcome.newBest} best={best} still={still}
       onRetry={onRetry} onExit={onExit} />
   );

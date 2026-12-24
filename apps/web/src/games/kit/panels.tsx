@@ -109,7 +109,7 @@ export function StandardResult({ t, outcome, title, news, boss, subtitle, best, 
   if (outcome.mode === 'adventure') {
     return <ResultLost t={t} title={title} heading={lost.heading} icon={lost.icon} hint={lost.hint} who={who} pose={lost.pose ?? 'sad'} score={outcome.score} goal={goal} still={still} more={lost.more} onRetry={onRetry} onExit={onExit} />;
   }
-  return <ResultEndless t={t} subtitle={subtitle} stars={outcome.stars} score={outcome.score} xp={outcome.xp} newBest={!!outcome.newBest} best={best} who={who} still={still} onRetry={onRetry} onExit={onExit} />;
+  return <ResultEndless t={t} subtitle={subtitle} why={outcome.cause && lost.heading} stars={outcome.stars} score={outcome.score} xp={outcome.xp} newBest={!!outcome.newBest} best={best} who={who} still={still} onRetry={onRetry} onExit={onExit} />;
 }
 
 /* ---------------- the bar ---------------- */

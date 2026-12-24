@@ -144,6 +144,9 @@ export function Count({ n }: { n: number }) {
   return <><span aria-hidden>{formatCount(n)}</span><span className="sr-only">{n}</span></>;
 }
 
+/** What ended an endless run: the title of the game's words for that cause (nothing for a run that has none). */
+export const endedBy = (words: Readonly<Record<string, { title: string }>>, cause?: string): string | undefined => (cause ? words[cause]?.title : undefined);
+
 /** The record's line of a start panel („Cel mai bun: 1,5 K”), short for the eye and whole for a screen reader. */
 export function bestLine(t: Pick<ShellStrings, 'best'>, n: number): ReactNode {
   if (Math.abs(n) < 1000) return t.best(n);
@@ -526,6 +529,8 @@ export interface ResultEndlessProps {
   t: ShellStrings;
   /** The small line under the heading: the mode and the difficulty. */
   subtitle?: string;
+  /** What ended the run, in the words of a level lost („S-au terminat încercările!”). */
+  why?: string;
   stars: number;
   score: number;
   xp: number;

@@ -43,7 +43,7 @@ export function Won({ t, title, news, boss = false, stars, score, xp, extra, sti
 }
 
 /** An endless run over: the friend, the three stars landing one by one, the score beside the record and the XP (the friend stays out under 560 px tall, as for a level lost). */
-export function Endless({ t, subtitle, stars, score, xp, newBest, best, who = 'tup', still, onRetry, onExit }: ResultEndlessProps) {
+export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who = 'tup', still, onRetry, onExit }: ResultEndlessProps) {
   const id = useId();
   const again = useFocusOnMount<HTMLButtonElement>();
   const record = Math.max(best, score);
@@ -67,6 +67,7 @@ export function Endless({ t, subtitle, stars, score, xp, newBest, best, who = 't
           <h2 id={id} className={cn('text-display font-black [overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h1),12vw)] max-sm:leading-[1.15] short:text-h2', newBest ? 'text-gold-600 dark:text-gold-500' : 'text-heading')}>
             {newBest ? t.newBest : t.endlessOver}
           </h2>
+          {why && <p className="text-body font-extrabold text-heading short:text-small">{why}</p>}
           {subtitle && <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{subtitle}</p>}
         </div>
         <dl className={STATS}>

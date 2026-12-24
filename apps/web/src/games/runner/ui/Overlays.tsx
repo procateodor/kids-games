@@ -2,7 +2,7 @@ import { useContext, useId, useRef, type KeyboardEvent, type ReactNode } from 'r
 import { Timer, TriangleAlert } from 'lucide-react';
 import { Character, ClockIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import {
-  GoalTile, IntroButtons, IntroFrame, IntroHeader, IntroTip, KeysHint, ResultEndless, ResultLost, ResultWon, StarRows, bestLine,
+  GoalTile, IntroButtons, IntroFrame, IntroHeader, IntroTip, KeysHint, ResultEndless, ResultLost, ResultWon, StarRows, bestLine, endedBy,
 } from '../../kit/Overlays';
 import type { GameOutcome } from '../../kit/types';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from '../../kit/BoostShop';
@@ -145,7 +145,7 @@ export function Result({ t, outcome, level, fruit, title, best, who, still, goal
     );
   }
   return (
-    <ResultEndless who={who} t={t} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
+    <ResultEndless who={who} t={t} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined} why={endedBy(t.lost, outcome.cause)}
       stars={outcome.stars} score={outcome.score} xp={outcome.xp} newBest={!!outcome.newBest} best={best} still={still}
       onRetry={onRetry} onExit={onExit} />
   );
