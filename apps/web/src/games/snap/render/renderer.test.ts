@@ -1,11 +1,12 @@
 import { configForEndless } from '../engine/endless';
-import { createGame, configFromLevel, tick } from '../engine/game';
+import { createGame, configFromLevel, offered, tick } from '../engine/game';
 import { botMove, newMind } from '../engine/bot';
 import { LEVELS, thingsOf } from '../engine/levels';
 import { fetchArt } from './packs';
 import { layoutFor, type GoodsId } from './layout';
 import { readPalette } from './palette';
 import { SnapRenderer } from './renderer';
+import type { Stored } from './scene';
 
 /** A context that takes every call and refuses a number that is not one: a picture drawn at NaN is drawn nowhere. */
 function fakeCanvas(): { canvas: HTMLCanvasElement; calls: () => number } {
@@ -52,6 +53,31 @@ test.each([BENCH, ...LEVELS].flatMap((l): (readonly [string, boolean])[] => (l.i
   expect(s.status).toBe('won');
   for (let i = 0; i < 40; i++) r.draw(s, 1, now += 40);
   expect(calls()).toBeGreaterThan(1000);
+  vi.unstubAllGlobals();
+});
+
+test.each(['u4-8', 'u6-7'])('%s: what is chosen comes to rest in the shape that waits for it', (id) => {
+  vi.stubGlobal('Path2D', class { addPath() {} });
+  const r = new SnapRenderer(fakeCanvas().canvas, readPalette(document.body));
+  r.resize(390, 844, 1); r.reset();
+  const s = createGame(configFromLevel(LEVELS.find((l) => l.id === id)!));
+  const { store } = r as unknown as { store: Map<GoodsId, { held: Stored[]; due: Stored[] }> };
+  const m = newMind();
+  let now = 1000; let seen = 0;
+  for (let n = 0; n < 60 * 60 && s.status === 'playing'; n++) {
+    botMove(s, m);
+    // always the last that lies there: not the order they are written in
+    if (s.phase === 'pick') { s.input.take = offered(s).length - 1; s.input.push = 0; }
+    const waits = new Map([...store].map(([q, st]) => [q, st.due.slice()]));
+    const ev = tick(s);
+    now += 1000 / 60;
+    if (ev.length) r.onEvents(ev, s, now);
+    const had = new Map([...store].map(([q, st]) => [q, st.held.length]));
+    if (n % 3 === 0) r.draw(s, 0.5, now);
+    for (const [q, st] of store) for (let i = had.get(q) ?? 0; i < st.held.length; i++) { seen++; const { kind, right, a, b } = st.held[i]!; expect(waits.get(q)![i], `${q} ${i}`).toMatchObject({ kind, right, a, b }); }
+  }
+  expect(s.status).toBe('won');
+  expect(seen).toBeGreaterThan(6);
   vi.unstubAllGlobals();
 });
 

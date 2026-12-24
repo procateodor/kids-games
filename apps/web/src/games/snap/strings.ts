@@ -65,7 +65,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     ...shell.ro,
     game: 'Trosc!',
     difficulty: {
-      calm: { name: 'Liniștit', about: 'Reguli răbdătoare, și la fiecare comandă mai poți încerca o dată. Ospățul ține cât vrei tu.' },
+      calm: { name: 'Liniștit', about: 'Reguli răbdătoare, iar la primele trei mese mai poți încerca o dată la fiecare comandă.' },
       classic: { name: 'Clasic', about: 'Masă după masă, comandă după comandă. Trei comenzi stricate și ospățul se încheie.' },
       turbo: { name: 'Turbo', about: 'Toate bunătățile deodată, reguli sprintene și mereu ceva de ales.' },
     },
@@ -127,7 +127,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     ...shell.en,
     game: 'Snap!',
     difficulty: {
-      calm: { name: 'Calm', about: 'Patient rules, and a second try at every order. The feast lasts as long as you like.' },
+      calm: { name: 'Calm', about: 'Patient rules, and at the first three tables a second try at every order.' },
       classic: { name: 'Classic', about: 'One feast after another, order after order. Three spoiled orders and the feast is over.' },
       turbo: { name: 'Turbo', about: 'All the goodies at once, nimble rules and always something to choose.' },
     },

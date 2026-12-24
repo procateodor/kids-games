@@ -2,6 +2,7 @@ import { botMove, newMind, type Hand } from './bot';
 import { AFTER_STEPS, ENTER_STEPS, MERCY, POINTS, TUNE, WAVE, configFromLevel, createGame, heldLine, newThing, nextLine, offered, tick } from './game';
 import { applyBoosts, configForEndless } from './endless';
 import { LEVELS, levelById, thingsOf } from './levels';
+import { STRINGS } from '../strings';
 import { adventureStars, outcomeOf } from './scoring';
 import { FOOD, RULES, type GameEvent, type GameState, type Rule, type ThingSpec, type Way } from './types';
 
@@ -369,6 +370,15 @@ describe('endless', () => {
     expect(more).toMatchObject({ spare: 1, patient: 10 });
     expect(rough(more, 60 * 300).filter((e) => e.type === 'slip' && e.spoiled)).toHaveLength(4);
     expect(outcomeOf(s, s.score)).toMatchObject({ won: false, newBest: false, cause: 'crumbs' });
+  });
+  test('where it is calm, an order may be tried again for as many tables as the card says', () => {
+    expect(STRINGS.en.difficulty.calm.about).toContain('three tables');
+    expect(STRINGS.ro.difficulty.calm.about).toContain('trei mese');
+    for (const wave of [1, 3, 4]) {
+      const s = ready('gentle');
+      s.cfg = { ...s.cfg, mode: 'endless', mercy: 2, things: configForEndless('calm', 3).things }; s.wave = wave;
+      expect(play(s, 30, pull(8)).find((e) => e.type === 'slip')).toMatchObject({ spoiled: wave > 3 });
+    }
   });
   test('the same seed lays the same tables', () => {
     expect(configForEndless('calm', 5)).toEqual(configForEndless('calm', 5));

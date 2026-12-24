@@ -4,7 +4,7 @@ import { StillPicture } from '../../kit/scenery';
 import { drawWatcher, type Feeling } from '../../kit/watchers';
 import { NO_BLEED, type Bleed } from '../../kit/run';
 import { ENTER_STEPS, TUNE, answer, linesOf, nextLine, offered, ready, tableOf, tableThings } from '../engine/game';
-import { FOOD, KINDS, type GameEvent, type GameState, type Rule, type Table, type Thing, type ThingKind } from '../engine/types';
+import { FOOD, KINDS, type GameEvent, type GameState, type Rule, type Table, type Thing, type ThingKind, type ThingSpec } from '../engine/types';
 import { Curve } from './curve';
 import { Crumbs, WORD_MS, crumb, drawBurst, drawWord } from './effects';
 import { layoutFor, type GoodsId, type Layout } from './layout';
@@ -49,6 +49,7 @@ export class SnapRenderer {
   private words = Object.fromEntries(KINDS.map((k) => [k, ''])) as Record<ThingKind, string>;
   /** A finger took hold over the crease: the thing is lifted clear of it. */
   private raised = false;
+  private pulled = false;
   readonly friends: [FriendId, FriendId] = ['tup', 'martinel'];
 
   private readonly surface: Surface;
@@ -69,6 +70,8 @@ export class SnapRenderer {
   /** The table that is laid, and its number. */
   private table: Table | null = null;
   private wave = 0;
+  /** What was snapped at it, in the order it was. */
+  private came: ThingSpec[] = [];
   /** What lay there to choose from, when it was chosen and which one it was. */
   private offers: Offer[] = [];
   private chosen = -1;
@@ -124,7 +127,7 @@ export class SnapRenderer {
   reset(): void {
     for (const f of this.fly) f.on = false;
     for (const m of this.meals) m.what = null;
-    this.store.clear(); this.table = null; this.offers = []; this.chosen = -1;
+    this.store.clear(); this.came = []; this.table = null; this.offers = []; this.chosen = -1;
     this.crumbs.clear(); this.party.clear(); this.shake.clear(); this.shown.clear();
     this.seen = this.speed = this.sway = this.swaySpeed = this.shift = this.lift = 0;
     this.snapAt = this.joyAt = this.ouchAt = this.nudgeAt = this.grabAt = -9999;
@@ -174,11 +177,12 @@ export class SnapRenderer {
         case 'snap':
           this.clean = e.clean;
           this.shown.add(s.thing.rule);
+          this.came.push(s.thing.spec);
           this.give(s, e.at, e.side, now, true);
           break;
         case 'wave': this.table = null; break;
         case 'pick': this.chosen = -1; break;
-        case 'enter': this.seen = 0; this.side = 1; this.speed = this.still ? 0 : -3.2; this.nudgeAt = -9999; this.raised = false; break;
+        case 'enter': if (this.table) this.wait(s); this.seen = 0; this.side = 1; this.speed = this.still ? 0 : -3.2; this.nudgeAt = -9999; this.raised = false; break;
         case 'won':
           this.joyAt = now + 60_000;
           for (let i = 0; i < 6; i++) this.party.burst(l.cx + (i - 2.5) * l.half * 0.34, l.back, this.pal.party[i]!, 9, l.half * 2.6, clamp(l.half * 0.022, 3, 7), { angle: -Math.PI / 2, fan: 0.5, gravity: l.half * 4.2, life: 1500, square: true });
@@ -272,6 +276,7 @@ export class SnapRenderer {
     this.place.draw(g, `${this.paint}|${table.unit}|${table.late}|${sf.w}|${sf.h}|${sf.left}|${sf.top}`, sf.fullW, sf.fullH, sf.dpr, sf.left, sf.top, (c) => paintPlace(c, l, p, place, this.look, table.late, sf.left, sf.top, sf.fullW, sf.fullH));
     this.shake.step(dt);
     const t = s.thing;
+    this.pulled = s.input.grip;
     const there = s.phase !== 'after' && s.phase !== 'pick' && s.status !== 'won';
     this.settle(s, t, alpha, dt, now);
     if (place.air) { g.save(); g.beginPath(); g.rect(sf.left, sf.top, sf.fullW, l.back - 3 - sf.top); g.clip(); place.air(g, l, p, now, this.still, ready(s) ? clamp01((now - this.snapAt - 500) / 1600) : 0, table.who); g.restore(); }
@@ -321,7 +326,8 @@ export class SnapRenderer {
     const art = artOf(o.kind); const [pl, pr] = art.past ?? NONE;
     const x0 = o.brokenA ? o.a * o.A : -o.A - pl * o.H; const x1 = o.brokenB ? o.b * o.A : o.A + pr * o.H;
     this.shift += (-(x0 + x1) / 2 - this.shift) * ease;
-    const lift = (this.raised ? 62 : 0) + (t.idle === 0 ? 5 : 0);
+    // it goes along with a hand that pulls one end, so that end stays near the finger
+    const lift = this.raised ? 67 : (t.idle === 0 ? 5 : 0) - (this.pulled ? clamp(this.seen, -1, 1) * this.layout.reach * 0.3 : 0);
     this.lift += (lift - this.lift) * ease;
   }
 
@@ -333,11 +339,18 @@ export class SnapRenderer {
 
   /** A table is laid: its friends, its places, and in each the shapes of the pieces that are due there. */
   private lay(s: GameState, table: Table): void {
-    if (this.wave !== s.wave) { this.store.clear(); this.who = 0; for (const f of this.fly) f.on = false; }
+    if (this.wave !== s.wave) { this.store.clear(); this.came = []; this.who = 0; for (const f of this.fly) f.on = false; }
     this.table = table; this.wave = s.wave;
     const place = placeOf(table.unit); const things = tableThings(s);
     this.wanted = [...new Set(things.map((t) => homeFor(t.kind, place)))];
     this.friends[0] = table.who[0]; this.friends[1] = table.who[1];
+    this.wait(s);
+  }
+
+  /** The shapes that wait in each place, in the order the child has chosen: what was snapped, what lies there now, then the rest. */
+  private wait(s: GameState): void {
+    const place = placeOf(tableOf(s).unit); const { length } = tableThings(s);
+    const things = [...this.came, ...(s.phase === 'enter' || s.phase === 'work' ? [s.thing.spec] : []), ...s.left.map((i) => s.cfg.things[i]!)].slice(0, length);
     for (const id of this.wanted) this.at(id).due = [];
     let who = 0;
     for (const t of things) {
