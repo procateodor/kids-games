@@ -169,7 +169,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     wonBoss: 'Provocare câștigată!',
     endlessOver: 'Joc terminat',
     newBest: 'Record nou!',
-    nearBest: 'Aproape de record!',
+    nearBest: 'Record aproape!',
     stats: { score: 'Scor', xp: 'XP', time: 'Timp', best: 'Record' },
     announce: {
       progress: (score, goal) => `Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -251,7 +251,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     wonBoss: 'Challenge won!',
     endlessOver: 'Game over',
     newBest: 'New best!',
-    nearBest: 'Close to your best!',
+    nearBest: 'Near your best!',
     stats: { score: 'Score', xp: 'XP', time: 'Time', best: 'Best' },
     announce: {
       progress: (score, goal) => `Score ${score}.${goal ? ` ${goal}` : ''}`,

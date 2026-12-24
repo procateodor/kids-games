@@ -35,7 +35,7 @@ describe('a record coming close', () => {
     }
     return heard;
   };
-  const close = ['Aproape de record! info true', 'say Aproape de record!', 'hop'];
+  const close = ['Record aproape! info true', 'say Record aproape!', 'hop'];
   const fallen = ['tune', 'Record nou! gold true', 'say Record nou!', 'hop'];
 
   it('is told once on the way up, and then the record as it falls', () => {
