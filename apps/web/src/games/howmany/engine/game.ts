@@ -16,8 +16,13 @@ export const IN_STEPS = 24;
 export const IN_STEPS_LONG = 72;
 /** The moment after a task is done, before the next. */
 export const OUT_STEPS = 84;
-/** Counting aloud: one number every third of a second. */
-export const TELL_PACE = 20;
+/**
+ * Counting aloud: the host's „let's count together” is heard to its end, then comes one number at a time, slowly enough
+ * to be said and followed. Past ten the full ten goes by quickly and unsaid, and the slow counting goes on from there.
+ */
+export const TELL_LEAD = 84;
+export const TELL_PACE = 38;
+export const TELL_QUICK = 12;
 export const POINTS = { first: 20, later: 10 } as const;
 /** Tasks brought back in one level, at most: a level stays short however it goes. */
 export const MAX_ENCORES = 3;
@@ -35,6 +40,12 @@ export const cardsOpen = (s: GameState): boolean => asking(s) && (current(s).for
 export function tellTotal(t: Task): number {
   return t.kind === 'howmany' || t.kind === 'onemore' || t.kind === 'join' || t.form === 'read' ? t.answer : 0;
 }
+/** The step, from the start of the counting, at which number `n` of `total` is told, and whether it is said aloud. */
+export function tellAt(n: number, total: number): number {
+  const quick = total > 10 ? 9 : 0;
+  return TELL_LEAD + Math.min(n - 1, quick) * TELL_QUICK + Math.max(0, n - 1 - quick) * TELL_PACE;
+}
+export const tellSaid = (n: number, total: number): boolean => total <= 10 || n >= 10;
 /** Whether `what` (its `i`-th) is the thing that wobbled last in this task. */
 export const shook = (s: GameState, what: Target, i = 0): boolean => s.nope === what && s.nopeI === i && s.nopeAt > s.since;
 /** The level's own tasks done: what the bar shows (it fills only when the level is finished; a task brought back does not move it). */
@@ -121,7 +132,9 @@ function wrong(s: GameState, what: Target, i: number, over = 0): void {
   s.misses++;
   if (what === 'card' || what === 'side') s.off[i] = true;
   if (what === 'done') { s.paired = true; s.over = over; }
+  // the counting begins, or, where it was over already, begins again; one still going on is not cut short
   if (s.teach < 0) s.teach = 0;
+  else if (s.told && s.told >= tellTotal(current(s))) { s.teach = 0; s.told = 0; }
   if (s.wrongs >= HINT_AFTER) s.hint = true;
   wobble(s, what, i);
   s.pending.push({ type: 'wrong', hint: s.hint, over });
@@ -230,13 +243,13 @@ export function tick(s: GameState): readonly GameEvent[] {
     const total = tellTotal(current(s));
     if (s.teach >= 0 && s.told < total) {
       s.teach++;
-      if (s.teach % TELL_PACE === 0) {
+      if (s.teach >= tellAt(s.told + 1, total)) {
         s.told++;
         s.rev++;
         const last = s.told === total;
         // once it is counted, a guided task points at the card
         if (last && current(s).guide) s.hint = true;
-        events.push({ type: 'tell', n: s.told, last });
+        events.push({ type: 'tell', n: s.told, last, said: tellSaid(s.told, total) });
       }
     }
   } else if (--s.phaseIn <= 0) {

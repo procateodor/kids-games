@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { HOWMANY_LEVEL_COUNT } from '../count';
 import { configFromLevel } from '../engine/config';
-import { OUT_STEPS, STEP_MS, TELL_PACE, createGame } from '../engine/game';
+import { OUT_STEPS, STEP_MS, createGame, tellAt } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { KINDS, THINGS, type Form, type Task } from '../engine/types';
 import { HOWMANY_GAME_ID, HOWMANY_LAYOUT, HOWMANY_LEVELS, howManyModule } from '../index';
@@ -158,7 +158,7 @@ describe('HowManyGame', () => {
     // a second press on it does nothing
     fireEvent.click(card(wrong));
     // the game counts aloud: every thing gets its number, up to the answer
-    wait(first.answer * TELL_PACE * STEP_MS + 600);
+    wait(tellAt(first.answer, first.answer) * STEP_MS + 600);
     expect(marks()).toEqual(Array.from({ length: first.answer }, (_, i) => i + 1));
     expect(said()).toBe(String(first.answer));
 

@@ -48,7 +48,8 @@ function group(s: HasRng, n: number, what: number, spread: Spread, size = spread
  */
 export function cardsFor(s: HasRng, answer: number, want: number, range: readonly [number, number], sorted: boolean, skip: readonly number[] = []): number[] {
   const near: number[] = [];
-  for (let d = 1; d <= 4 && near.length < want + 1; d++) {
+  // (beside a row that fills most of the range the near ones run out: then further ones, so there is a choice to make)
+  for (let d = 1; d <= range[1] - range[0] && near.length < (d <= 4 ? want + 1 : want - 1); d++) {
     for (const c of [answer + d, answer - d]) if (c >= range[0] && c <= range[1] && c >= 1 && !skip.includes(c)) near.push(c);
   }
   const cards = [answer];

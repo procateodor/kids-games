@@ -11,7 +11,7 @@ import type { GameProps } from '../../kit/types';
 import { useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { STEP_MS, addOne, cardsOpen, createGame, current, done, pickCard, pickSide, putIn, takeBack, tapThing, tick } from '../engine/game';
+import { STEP_MS, addOne, cardsOpen, createGame, current, done, pickCard, pickSide, putIn, takeBack, tapThing, tellTotal, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState } from '../engine/types';
@@ -157,7 +157,7 @@ export function HowManyGame(props: HowManyGameProps) {
             // where the cards follow, the question is asked once everything is counted
             io.say(e.last && task.form === 'countAsk' ? `${e.n}. ${t.ask(task, true)}` : String(e.n), true);
             break;
-          case 'tell': if (e.last) sound.total(e.n); else sound.counted(e.n); io.say(String(e.n), true); break;
+          case 'tell': if (e.last) sound.total(e.n); else sound.counted(e.n); if (e.said) io.say(String(e.n), true); break;
           case 'put': sound.put(); io.say(String(e.n), true); break;
           case 'back': sound.back(); io.say(String(e.n), true); break;
           case 'nope': sound.nope(); break;
@@ -170,7 +170,8 @@ export function HowManyGame(props: HowManyGameProps) {
           case 'wrong':
             sound.almost();
             io.shout(t.short.again, 'info');
-            io.say(`${t.help(task, e.over)} ${t.ask(task, true)}`, true);
+            // where the game counts aloud next, the numbers follow the line: the question is on the bubble still
+            io.say(tellTotal(task) ? t.help(task, e.over) : `${t.help(task, e.over)} ${t.ask(task, true)}`, true);
             break;
           case 'won': sound.win(); break;
           case 'ask': break;

@@ -3,8 +3,8 @@ import { botMove, seen } from './bot';
 import { configFromLevel } from './config';
 import { cardsFor, easier, type Dealer } from './deal';
 import {
-  HINT_AFTER, IN_STEPS, IN_STEPS_LONG, MAX_ENCORES, OUT_STEPS, POINTS, STEP_MS, TELL_PACE,
-  addOne, asking, cardsOpen, createGame, current, done, have, pickCard, pickSide, progress, putIn, shook, takeBack, tapThing, tellTotal, tick,
+  HINT_AFTER, IN_STEPS, IN_STEPS_LONG, MAX_ENCORES, OUT_STEPS, POINTS, STEP_MS, TELL_LEAD, TELL_PACE,
+  addOne, asking, cardsOpen, createGame, current, done, have, pickCard, pickSide, progress, putIn, shook, takeBack, tapThing, tellAt, tellSaid, tellTotal, tick,
 } from './game';
 import { levelById } from './levels';
 import { XP, adventureStars, fewMisses, firstTries, goalProgress, outcomeOf, xpFor } from './scoring';
@@ -168,7 +168,8 @@ describe('number cards', () => {
     // the card that stepped back takes no second press
     expect(pickCard(s, w)).toBe(false);
     expect(s.misses).toBe(1);
-    // counted aloud, one number every third of a second, up to the answer and no further
+    // the host's line is heard out first, then one number at a time is counted aloud, up to the answer and no further
+    expect(run(s, TELL_LEAD - 2).filter((e) => e.type === 'tell')).toEqual([]);
     const tells = run(s, TELL_PACE * (t.answer + 3)).filter((e) => e.type === 'tell');
     expect(tells.map((e) => e.type === 'tell' && e.n)).toEqual(Array.from({ length: t.answer }, (_, i) => i + 1));
     expect(tells.at(-1)).toMatchObject({ last: true });
@@ -178,6 +179,39 @@ describe('number cards', () => {
     expect(s.score).toBe(POINTS.later);
     expect(s.firsts).toBe(0);
     expect(s.done).toBe(1);
+  });
+
+  it('a second wrong card, once the counting is over, has it counted again: the line says „together” and means it', () => {
+    const s = game('u2-2');
+    toAsk(s);
+    while (current(s).cards.length < 3) { solve(s); onward(s); }
+    const { answer } = current(s);
+    pickCard(s, wrongCard(s));
+    run(s, tellAt(answer, answer) + 5);
+    expect(s.told).toBe(answer);
+    pickCard(s, wrongCard(s));
+    expect(run(s, tellAt(answer, answer) + 5).filter((e) => e.type === 'tell')).toHaveLength(answer);
+  });
+
+  it('counts slowly enough to be said and followed; past ten the full ten goes by quickly and unsaid', () => {
+    const at = (total: number): number[] => Array.from({ length: total }, (_, i) => tellAt(i + 1, total));
+    for (const total of [1, 5, 10, 13, 20]) {
+      at(total).forEach((step, i, all) => {
+        // a number that is said has more than half a second to itself
+        if (i && tellSaid(i, total)) expect((step - all[i - 1]!) * STEP_MS, `${total}: ${i}`).toBeGreaterThan(600);
+      });
+      expect(at(total).at(-1)! * STEP_MS, `${total}`).toBeLessThan(10_000);
+      expect(tellSaid(total, total)).toBe(true);
+    }
+  });
+
+  it('beside a row of numbers there is still a choice to make: three cards at least where the level has that many', () => {
+    // 4 5 6 _ in a range to seven: 7 has no free neighbour near, the cards used to be 7 and 3 alone
+    for (let seed = 1; seed <= 40; seed++) {
+      expect(cardsFor({ rng: seed }, 7, 3, [1, 7], true, [4, 5, 6, 7])).toHaveLength(3);
+      expect(cardsFor({ rng: seed }, 15, 4, [10, 15], false, [12, 13, 14, 15])).toHaveLength(3);
+      expect(cardsFor({ rng: seed }, 20, 4, [1, 20], false, [17, 18, 19, 20])).toHaveLength(4);
+    }
   });
 
   it(`after ${HINT_AFTER} wrong tries the right card is pointed at`, () => {
@@ -365,7 +399,7 @@ describe('the first task of a new kind is shown', () => {
     toAsk(s);
     expect(s.teach).toBe(0);
     expect(s.hint).toBe(false);
-    const tells = run(s, TELL_PACE * t.answer).filter((e) => e.type === 'tell');
+    const tells = run(s, tellAt(t.answer, t.answer)).filter((e) => e.type === 'tell');
     expect(tells).toHaveLength(t.answer);
     expect(s.hint).toBe(true);
     // a shown task still counts as the child's own
