@@ -52,6 +52,30 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** The pad's deck: its two squares, and its flag. */
   check: readonly [string, string];
   flag: string;
+  /** A rock's sunlit and shaded sides and its cracks; the moss's light and its underside. */
+  rockLight: string;
+  rockShade: string;
+  rockCrack: string;
+  mossLight: string;
+  mossShade: string;
+  /** The rocket's light and dark sides, the light on a pod, and Țup's cheeks. */
+  rocketLight: string;
+  rocketShade: string;
+  podLight: string;
+  cheek: string;
+  burrLight: string;
+  burrDeep: string;
+  cloudShade: string;
+  /** The folds of land in front (each row takes the next), and what grows there. */
+  folds: readonly string[];
+  bush: string;
+  bushLight: string;
+  tree: string;
+  treeLight: string;
+  trunk: string;
+  /** The cave's mushroom stems and its pools. */
+  stem: string;
+  pool: string;
 }
 
 type Stops = readonly [RGB, RGB, RGB];
@@ -74,7 +98,7 @@ export function readPalette(el: Element): Palette {
   return {
     ...t,
     dusk: [],
-    far: '',
+    far: rgb(dark ? mixRGB(card, mixRGB(brand[700], hue.blue[700], 0.5), 0.22) : mixRGB(mixRGB(brand[100], hue.blue[300], 0.3), WHITE, 0.35)),
     snow: '',
     crystal: '',
     crystalLight: '',
@@ -113,10 +137,33 @@ export function readPalette(el: Element): Palette {
     power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), double: rgb(hue.gold[600]) },
     check: [rgb(dark ? mixRGB(card, WHITE, 0.85) : WHITE), rgb(hue.night[900])],
     flag: rgb(hue.red[500]),
+    rockLight: rgb(mixRGB(rock, WHITE, dark ? 0.12 : 0.38)),
+    rockShade: rgb(dark ? mixRGB(rock, BLACK, 0.2) : mixRGB(rock, ink, 0.14)),
+    rockCrack: rgb(dark ? mixRGB(rock, BLACK, 0.34) : mixRGB(rock, ink, 0.26)),
+    mossLight: rgb(dark ? mixRGB(brand[500], WHITE, 0.05) : mixRGB(brand[300], WHITE, 0.25)),
+    mossShade: rgb(dark ? mixRGB(brand[700], BLACK, 0.2) : brand[700]),
+    rocketLight: rgb(mixRGB(brand[300], WHITE, 0.55)),
+    rocketShade: rgb(mixRGB(brand[300], brand[500], dark ? 0.7 : 0.75)),
+    podLight: rgb(dark ? brand[300] : brand[500]),
+    cheek: '#ff9fc4',
+    burrLight: rgb(mixRGB(hue.purple[500], WHITE, 0.4)),
+    burrDeep: rgb(mixRGB(hue.purple[700], BLACK, dark ? 0.35 : 0.25)),
+    cloudShade: rgb(dark ? mixRGB(card, WHITE, 0.05) : mixRGB(WHITE, hue.blue[300], 0.14)),
+    folds: dark
+      ? [rgb(mixRGB(card, brand[700], 0.42)), rgb(mixRGB(card, brand[700], 0.34)), rgb(mixRGB(card, brand[700], 0.38))]
+      : [rgb(mixRGB(brand[100], brand[300], 0.3)), rgb(mixRGB(brand[100], brand[300], 0.46)), rgb(mixRGB(brand[100], brand[300], 0.38))],
+    bush: rgb(dark ? mixRGB(card, brand[700], 0.56) : mixRGB(brand[300], brand[500], 0.12)),
+    bushLight: rgb(dark ? mixRGB(card, brand[700], 0.72) : mixRGB(brand[300], WHITE, 0.4)),
+    tree: rgb(dark ? mixRGB(card, brand[700], 0.36) : mixRGB(mixRGB(hue.green[500], WHITE, 0.52), brand[300], 0.2)),
+    treeLight: rgb(dark ? mixRGB(card, brand[700], 0.48) : mixRGB(hue.green[500], WHITE, 0.72)),
+    trunk: rgb(dark ? mixRGB(card, hue.orange[700], 0.34) : mixRGB(hue.orange[700], WHITE, 0.5)),
+    stem: rgb(dark ? mixRGB(card, WHITE, 0.6) : mixRGB(WHITE, hue.orange[700], 0.12)),
+    pool: '',
     places: [
       {},
       {
         sky: stone(0.36), far: stone(0.27), hill: stone(0.18), grass: stone(0.07), tuft: stone(0.24),
+        folds: [stone(0.07), stone(0.015), stone(0.045)], pool: stone(-0.1 + (dark ? 0.02 : 0.24)),
         crystal: rgb(mixRGB(cave, hue.blue[300], dark ? 0.4 : 0.6)), crystalLight: rgb(mixRGB(cave, mixRGB(hue.blue[300], WHITE, 0.5), dark ? 0.6 : 0.85)),
         flowers: [rgb(mixRGB(hue.pink[500], WHITE, 0.35)), rgb(mixRGB(hue.blue[300], WHITE, 0.4))],
       },
@@ -124,6 +171,8 @@ export function readPalette(el: Element): Palette {
         sky: rgb(evening[0]), dusk: bands(evening),
         sun: rgb(dark ? mixRGB(card, WHITE, 0.72) : mixRGB(hue.gold[500], WHITE, 0.62)),
         far: rgb(dark ? mixRGB(card, mixRGB(hue.blue[700], hue.purple[700], 0.55), 0.5) : mixRGB(mixRGB(hue.blue[700], hue.purple[700], 0.35), WHITE, 0.55)),
+        cloudShade: deck(dark ? 0.12 : 0.24),
+        puff: rgb(dark ? mixRGB(card, WHITE, 0.4) : mixRGB(WHITE, mixRGB(hue.blue[700], hue.purple[700], 0.4), 0.22)),
         snow: rgb(dark ? mixRGB(card, WHITE, 0.45) : WHITE),
         hill: deck(dark ? 0.1 : 0.28), grass: deck(0), tuft: deck(dark ? 0.05 : 0.14),
       },
