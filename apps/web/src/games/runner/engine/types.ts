@@ -155,6 +155,14 @@ export interface GameState {
   rng: number;
   tick: number;
   timeMs: number;
+  /**
+   * How fast the world moves: 1, eased down to `SLOW_FACTOR` by slow-motion and back up after it. Everything that
+   * moves goes by it, as its words say: the way ahead, the rolling logs and hedgehogs, the runner's own jump and slide
+   * (with the way ahead alone slowed, a jump begun at its usual place came down on the log).
+   */
+  pace: number;
+  /** The world's own clock, by which what moves by itself moves: it runs at `pace`. */
+  flowMs: number;
   /** How far the runner has come, and metres a second now (slow-motion, a puddle and a stumble included). */
   dist: number;
   speed: number;
@@ -192,6 +200,8 @@ export interface GameState {
   spawnDone: boolean;
   /** The place along the path at which the next power-up is due. */
   nextPowerAt: number;
+  /** The kinds of power-up still to come before any comes again. */
+  powersDue: PowerKind[];
   score: number;
   /** Whole metres already counted into the score. */
   paid: number;

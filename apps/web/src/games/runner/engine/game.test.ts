@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { configFromLevel } from './config';
 import {
-  AIR, BEHIND, DEPTH, JUMP_BUFFER_MS, LANE_SPEED, MAGNET_REACH, POINTS, POWER_MS, SAFE_MS, SLIDE_MS, STEP_MS, act, createGame, goalMet, hogX, powerOn,
+  AIR, BEHIND, DEPTH, JUMP_BUFFER_MS, LANE_SPEED, MAGNET_REACH, POINTS, POWER_MS, ROLL_SPEED, SAFE_MS, SLIDE_MS, SLOW_FACTOR, STEP_MS, act, createGame, goalMet, hogX, powerOn,
   sliding, tick,
 } from './game';
 import { LEVELS } from './levels';
@@ -292,5 +292,58 @@ describe('what is behind the runner (D-177)', () => {
     expect(s.obstacles).toHaveLength(1);
     expect(ev.filter((e) => e.type === 'item' || e.type === 'stumble')).toEqual([]);
     expect(BEHIND).toBeGreaterThanOrEqual(14);
+  });
+});
+
+describe('the power-ups of a run', () => {
+  it('each kind comes once before any comes again', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const kinds: string[] = [];
+      const seen = new Set<number>();
+      const s = createGame(cfg({ goal: null, seed, powerUps: ['shield', 'magnet', 'double'], powerEvery: 12 }));
+      while (kinds.length < 6 && s.timeMs < 200_000) { s.safeUntilMs = 1e12; tick(s); for (const it of s.items) if (it.kind === 'power' && !seen.has(it.id)) { seen.add(it.id); kinds.push(it.power!); } }
+      expect(kinds.length).toBeGreaterThanOrEqual(6);
+      for (let i = 0; i + 3 <= 6; i += 3) expect(new Set(kinds.slice(i, i + 3)).size, `seed ${seed}: ${kinds.join(' ')}`).toBe(3);
+    }
+  });
+});
+
+describe('slow-motion', () => {
+  const at = (slow: boolean): GameState => {
+    const s = empty({ speed: { start: 10, max: 10, accel: 0 } });
+    if (slow) { s.power.slow = 1e12; steps(s, 400); }
+    return s;
+  };
+
+  it('a jump and a slide begun at their usual place still clear what they are for', () => {
+    for (const slow of [false, true]) {
+      // half a jump's way before the log, as a child learns it at the path's own speed
+      for (const before of [2, (AIR / 2) * 10]) {
+        const s = at(slow);
+        place(s, 'log', 1, 8, 3);
+        const z = s.obstacles[0]!.z;
+        let asked = false;
+        steps(s, stepsFor(2.5), () => (!asked && z - s.dist <= before ? ((asked = true), 'jump') : null));
+        expect(s.stumbles, `${slow ? 'slow' : 'usual'}, jumping ${before} m before`).toBe(0);
+        expect(s.dist).toBeGreaterThan(z + 1);
+      }
+      const s = at(slow);
+      place(s, 'bough', 1, 9, 3);
+      const z = s.obstacles[0]!.z;
+      let asked = false;
+      steps(s, stepsFor(2.5), () => (!asked && z - s.dist <= 5.5 ? ((asked = true), 'slide') : null));
+      expect(s.stumbles, slow ? 'slow, sliding' : 'usual, sliding').toBe(0);
+    }
+  });
+
+  it('slows a rolling log and a hedgehog as well as the path', () => {
+    const s = at(true);
+    place(s, 'roller', 0, 20);
+    const log = s.obstacles[0]!;
+    const z = log.z;
+    const flow = s.flowMs;
+    steps(s, 60);
+    expect(z - log.z).toBeCloseTo(ROLL_SPEED * SLOW_FACTOR, 1);
+    expect(s.flowMs - flow).toBeCloseTo(1000 * SLOW_FACTOR, 0);
   });
 });

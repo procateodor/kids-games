@@ -1,6 +1,6 @@
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
-import { APEX, BOUGH_Y, ITEM_Y, STEP_MS, hogX, powerLeft, powerOn, safe } from '../engine/game';
+import { APEX, BOUGH_Y, ITEM_Y, flowAt, hogX, powerLeft, powerOn, safe } from '../engine/game';
 import type { Fruit, GameConfig, GameState, Item, Obstacle, RunnerEvent } from '../engine/types';
 import type { RunnerId } from '../who';
 import { FEET, drawFriend, type FriendPose } from './friends';
@@ -356,8 +356,8 @@ export class RunnerRenderer {
     const height = mix(prev.y, s.y, a);
     const duck = mix(prevDuck, s.duck, a);
     const live = s.status === 'playing';
-    // the simulation's own time at this frame, for what moves by the clock (a hedgehog's walk)
-    const simMs = s.timeMs - (1 - a) * STEP_MS;
+    // the world's own clock at this frame, for what moves by it (a hedgehog's walk)
+    const simMs = flowAt(s, a);
 
     // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
     ctx.setTransform(this.dpr, 0, 0, this.dpr, this.bleed.left * this.dpr, this.bleed.top * this.dpr);
