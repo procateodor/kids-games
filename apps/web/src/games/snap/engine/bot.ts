@@ -24,6 +24,9 @@ function pull(t: Thing, n: number, most: number, ease: number): number {
     case 'beat': return t.lit ? 1.05 : Math.min(ramp(1.5), 0.45);
     case 'fro': return Math.min(most, 0.95) * (t.last >= 0 && t.wear > 0 ? -1 : 1);
     case 'spring': return ramp(4, most);
+    case 'pile': return ramp(2.4, most);
+    // with the friend: pulled as it pulls, eased as it rests
+    case 'heave': return t.wind > 0 ? 1.05 : 0;
   }
 }
 
@@ -66,6 +69,7 @@ function keyDown(t: Thing, m: BotMind): boolean {
     case 'fro': { if (t.pushAge >= 0 && Math.abs(t.drive) >= TUNE.fro.at && t.last === t.dir) return false; return t.pushAge >= 0 || Math.abs(t.drive) < 0.35; }
     // up to the mark, then left there
     case 'hold': return Math.abs(t.drive) < t.mark;
+    case 'heave': return t.wind > 0;
     default: return true;
   }
 }

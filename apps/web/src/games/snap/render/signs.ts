@@ -54,6 +54,15 @@ function glyph(g: G, rule: Rule, r: number): void {
       for (let i = 0; i < 4; i++) g.lineTo(-r * 0.8 + (i + 1) * r * 0.32, i % 2 ? -r * 0.5 : r * 0.3);
       g.stroke();
       g.beginPath(); arrow(g, r * 0.72, r * 0.1, 0.2, r * 0.42); g.fill();
+      return;
+    case 'pile':
+      // a bundle with its band
+      for (const y of [-0.5, 0, 0.5]) { g.moveTo(-r * 0.85, y * r); g.lineTo(r * 0.85, y * r); }
+      g.stroke(); g.fillRect(-r * 0.16, -r * 0.85, r * 0.32, r * 1.7);
+      return;
+    case 'heave':
+      // pulled at both ends at once
+      g.moveTo(-r * 0.4, 0); g.lineTo(r * 0.4, 0); g.stroke(); g.beginPath(); arrow(g, -r * 0.55, 0, Math.PI, r * 0.44); arrow(g, r * 0.55, 0, 0, r * 0.44); g.fill();
   }
 }
 
@@ -73,13 +82,13 @@ export function drawChip(g: G, rule: Rule, x: number, y: number, r: number, full
   g.restore();
 }
 
-/** A line's place in the order, as the dots of a die on a small tag; the one whose turn it is is gold. */
+/** A line's place in the order, as the dots of a die on a small tag (0: none on it); the one whose turn it is is gold. */
 export function drawPip(g: G, x: number, y: number, r: number, n: number, now: boolean, p: Palette): void {
   g.fillStyle = now ? p.chipLip : p.ringTrack; g.beginPath(); g.arc(x, y + r * 0.16, r, 0, TAU); g.fill();
   g.fillStyle = now ? p.burst : p.chip; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
   g.fillStyle = p.chipInk; g.globalAlpha = now ? 1 : 0.55;
   g.beginPath();
-  const at: ReadonlyArray<readonly [number, number]> = n === 1 ? [[0, 0]] : n === 2 ? [[-0.36, 0], [0.36, 0]] : n === 3 ? [[-0.42, 0.28], [0.42, 0.28], [0, -0.4]] : [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]];
+  const at: ReadonlyArray<readonly [number, number]> = n < 1 ? [] : n === 1 ? [[0, 0]] : n === 2 ? [[-0.36, 0], [0.36, 0]] : n === 3 ? [[-0.42, 0.28], [0.42, 0.28], [0, -0.4]] : [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]];
   for (const [dx, dy] of at) { g.moveTo(x + (dx + 0.21) * r, y + dy * r); g.arc(x + dx * r, y + dy * r, r * 0.21, 0, TAU); }
   g.fill();
   g.globalAlpha = 1;
@@ -97,6 +106,8 @@ export function showing(rule: Rule, k: number, t: Readonly<Thing>): { bend: numb
     case 'beat': return { bend: t.lit ? 1 : 0.35, key: t.lit };
     case 'fro': return { bend: Math.sin(k * TAU * 2) * 0.8, key: (k * 4) % 1 < 0.55 };
     case 'spring': return { bend: ramp(0.2, 0.55) * 1.35, key: k > 0.2 && k < 0.62 };
+    case 'pile': return { bend: ramp(0.15, 0.75) * 1.3, key: k > 0.15 && k < 0.75 };
+    case 'heave': return { bend: t.wind > 0 ? 0.9 : 0.1, key: t.wind > 0 };
   }
 }
 

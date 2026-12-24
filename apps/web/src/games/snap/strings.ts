@@ -1,7 +1,7 @@
 import { SHELL_STRINGS, enCount, roCount, type ShellStrings } from '../kit/strings';
 import type { FriendId } from '../kit/cast';
 import type { Difficulty, Locale } from '../kit/types';
-import type { Rule, SlipKind, ThingKind, Way } from './engine/types';
+import type { Rule, SlipKind, ThingKind, ThingSpec, Way } from './engine/types';
 
 /** Snap!'s own words, Romanian first, English second, on top of the words every game shares (kit/strings.ts). */
 export interface SnapStrings extends ShellStrings {
@@ -13,6 +13,8 @@ export interface SnapStrings extends ShellStrings {
   /** A giant of its kind. */
   giant: (thing: string) => string;
   slipsAllowed: (n: number) => string;
+  /** A table where no slip is counted. */
+  slipsFree: string;
   starStreak: (n: number) => string;
   starSlips: (n: number) => string;
   controlsTouch: string;
@@ -23,6 +25,8 @@ export interface SnapStrings extends ShellStrings {
   thing: Record<ThingKind, string>;
   /** The rule of a material, in a line a child can hear. */
   rule: Record<Rule, string>;
+  /** Several lines with no dots (whichever the child likes), with a piece to match, with dots to remember; and what is said of the end that does not match. */
+  lines: { any: string; fits: string; veil: string; other: string };
   /** The same rule where its mark wanders, or its light turns back or hops. */
   turn: Partial<Record<Rule, readonly [near: string, far: string]>>;
   /** The sound of each material's break, written out. */
@@ -52,13 +56,16 @@ export interface SnapStrings extends ShellStrings {
   lostOrders: string;
   stats: ShellStrings['stats'] & { row: string };
   looks: { title: string; locked: (stars: number) => string };
-  boardLabel: (p: { table: number; done: number; of: number; thing: string; rule: string; left: number; score: number; paused: boolean }) => string;
+  boardLabel: (p: { table: number; done: number; of: number; thing: string; rule: string; left: number | null; score: number; paused: boolean }) => string;
 }
 
 const shell = SHELL_STRINGS;
 
 /** A rule in its turn, in words. */
 export const ruleWords = (t: SnapStrings, rule: Rule, way: Way): string => (way ? t.turn[rule]?.[way - 1] : undefined) ?? t.rule[rule];
+
+/** How a thing's several lines are to be taken, in words. */
+export const linesWords = (t: SnapStrings, { lines = [], sizes, veil }: ThingSpec): string => (sizes ? t.lines.fits : lines.every((n) => n === lines[0]) ? t.lines.any : veil ? `${t.rule.order} ${t.lines.veil}` : t.rule.order);
 
 export const STRINGS: Record<Locale, SnapStrings> = {
   ro: {
@@ -72,8 +79,9 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     goal: (n, unit) => `Rupe ${roCount(n, 'lucru', 'lucruri')} pentru ${['picnic', 'focul de tabără', 'masa din grădină', 'seara de iarnă', 'cuibul păsărelelor', 'noaptea licuricilor', 'atelier'][unit - 1] ?? 'marele ospăț'}.`,
     goalShort: ['Picnic', 'Foc', 'Grădină', 'Iarnă', 'Cuib', 'Lumini', 'Atelier', 'Ospăț'],
     giant: (thing) => `Uriaș! ${thing}`,
+    slipsFree: 'Aici nu se numără nicio scăpare.',
     slipsAllowed: (n) => (n === 1 ? 'O scăpare se iartă.' : `${roCount(n, 'scăpare', 'scăpări')} se iartă.`),
-    starStreak: (n) => `Rupe curat ${roCount(n, 'lucru', 'lucruri')} la rând`,
+    starStreak: (n) => `Rupe ${n} la rând din prima încercare`,
     starSlips: (n) => (n ? `Fă cel mult ${roCount(n, 'scăpare', 'scăpări')}` : 'Nu face nicio scăpare'),
     controlsTouch: 'Trage de un capăt în jos sau în sus. Ori folosește butonul: o atingere îndoaie puțin, ținut apăsat îndoaie tare.',
     controlsKeys: 'Trage cu mausul de un capăt. Sau Spațiu: o apăsare scurtă îndoaie puțin, ținut apăsat îndoaie tare. Săgețile aleg partea sau bunătatea. P pune pauză.',
@@ -89,7 +97,10 @@ export const STRINGS: Record<Locale, SnapStrings> = {
       beat: 'Împinge când trece licuriciul.',
       fro: 'Îndoaie încoace și încolo.',
       spring: 'Împinge până la capăt, nu te opri.',
+      pile: 'Trage lung: trosnesc una după alta.',
+      heave: 'Trage când trage prietenul: hei-rup!',
     },
+    lines: { any: 'Rupe de unde vrei.', fits: 'Rupe capătul care se potrivește.', veil: 'Ține minte punctele.', other: 'Celălalt capăt se potrivește.' },
     turn: { hold: ['Semnul se plimbă: mergi încet după el.', ''], beat: ['Licuriciul merge și se întoarce: împinge când trece.', 'Licuriciul sare: împinge când se oprește la mijloc.'] },
     word: { grisina: 'CRANȚ!', ciocolata: 'POC!', biscuit: 'CRIȚ!', covrig: 'CRONȚ!', creanga: 'TROSC!', scoarta: 'HÂRȘT!', pastaie: 'PLOC!', morcov: 'RONȚ!', telina: 'SCRONȚ!', turture: 'CLINC!', gheata: 'TRIC!', baston: 'ȚAC!', turta: 'PUF!', verde: 'PÂRR!', nuia: 'PLESC!', lumina: 'DZING!', creta: 'ȚUC!', lut: 'POCNI!', paste: 'ZDRANG!', aluna: 'CRAC!' },
     slip: {
@@ -115,13 +126,13 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     atMarkKey: 'Acum dă drumul!',
     snapped: (thing, done, of) => `${thing}: gata! ${done} din ${of}.`,
     row: (n) => `${n} la rând!`,
-    combo: (n) => `Curat x${n}`,
+    combo: (n) => `Din prima x${n}`,
     lost: 'Prea multe firimituri!',
     lostOrders: 'Trei comenzi s-au stricat. Privește semnul înainte să îndoi, nu te grăbește nimeni.',
     stats: { ...shell.ro.stats, row: 'La rând' },
     boost: { ...shell.ro.boost, chance: { name: 'Încă o șansă', about: 'Prima comandă stricată e iertată.' }, slow: { name: 'Răbdare', about: 'La primele zece comenzi, regulile sunt mai blânde.' } },
     looks: { title: 'Masa ta', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
-    boardLabel: ({ table, done, of, thing, rule, left, score, paused }) => `Trosc!${paused ? ' În pauză.' : ''}${table ? ` Masa ${table}.` : ''} ${done} din ${of}. ${thing} ${rule}${rule && ' '}${roCount(left, 'scăpare rămasă', 'scăpări rămase')}. Scor ${score}.`,
+    boardLabel: ({ table, done, of, thing, rule, left, score, paused }) => `Trosc!${paused ? ' În pauză.' : ''}${table ? ` Masa ${table}.` : ''} ${done} din ${of}. ${thing} ${rule}${rule && ' '}${left === null ? '' : `${roCount(left, 'scăpare rămasă', 'scăpări rămase')}. `}Scor ${score}.`,
   },
   en: {
     ...shell.en,
@@ -134,8 +145,9 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     goal: (n, unit) => `Snap ${enCount(n, 'thing', 'things')} for the ${['picnic', 'campfire', 'garden table', 'winter evening', 'birds’ nest', 'firefly night', 'workshop'][unit - 1] ?? 'great feast'}.`,
     goalShort: ['Picnic', 'Fire', 'Garden', 'Winter', 'Nest', 'Lights', 'Workshop', 'Feast'],
     giant: (thing) => `A giant! ${thing}`,
+    slipsFree: 'No slips are counted here.',
     slipsAllowed: (n) => (n === 1 ? 'One slip is forgiven.' : `${n} slips are forgiven.`),
-    starStreak: (n) => `Snap ${enCount(n, 'thing', 'things')} cleanly in a row`,
+    starStreak: (n) => `Snap ${n} in a row at the first try`,
     starSlips: (n) => (n ? `Slip at most ${enCount(n, 'time', 'times')}` : 'Do not slip once'),
     controlsTouch: 'Pull one end down or up. Or use the key: a tap bends a little, holding it bends hard.',
     controlsKeys: 'Drag one end with the mouse. Or Space: a tap bends a little, holding it bends hard. The arrows choose the side, or the goody. P pauses.',
@@ -151,7 +163,10 @@ export const STRINGS: Record<Locale, SnapStrings> = {
       beat: 'Push when the firefly passes.',
       fro: 'Bend it to and fro.',
       spring: 'Push it all the way, do not stop.',
+      pile: 'One long pull: they go one after another.',
+      heave: 'Pull when your friend pulls: heave-ho!',
     },
+    lines: { any: 'Snap wherever you like.', fits: 'Snap off the end that fits.', veil: 'Remember the dots.', other: 'The other end fits.' },
     turn: { hold: ['The mark wanders: follow it slowly.', ''], beat: ['The firefly goes and comes back: push when it passes.', 'The firefly hops: push when it stops in the middle.'] },
     word: { grisina: 'CRUNCH!', ciocolata: 'POP!', biscuit: 'CRISP!', covrig: 'CRACKLE!', creanga: 'SNAP!', scoarta: 'CRICK!', pastaie: 'PLOP!', morcov: 'CHOMP!', telina: 'SCRUNCH!', turture: 'CLINK!', gheata: 'TINK!', baston: 'CLACK!', turta: 'PUFF!', verde: 'CREAK!', nuia: 'CRACK!', lumina: 'DING!', creta: 'TOCK!', lut: 'CLONK!', paste: 'SPRONG!', aluna: 'CRICK-CRACK!' },
     slip: {
@@ -177,12 +192,12 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     atMarkKey: 'Now let go!',
     snapped: (thing, done, of) => `${thing}: done! ${done} of ${of}.`,
     row: (n) => `${n} in a row!`,
-    combo: (n) => `Clean x${n}`,
+    combo: (n) => `First try x${n}`,
     lost: 'Too many crumbs!',
     lostOrders: 'Three orders were spoiled. Look at the sign before you bend, nobody hurries you.',
     stats: { ...shell.en.stats, row: 'In a row' },
     boost: { ...shell.en.boost, chance: { name: 'One more chance', about: 'The first spoiled order is forgiven.' }, slow: { name: 'Patience', about: 'For the first ten orders the rules are kinder.' } },
     looks: { title: 'Your table', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
-    boardLabel: ({ table, done, of, thing, rule, left, score, paused }) => `Snap!${paused ? ' Paused.' : ''}${table ? ` Table ${table}.` : ''} ${done} of ${of}. ${thing} ${rule}${rule && ' '}${enCount(left, 'slip', 'slips')} left. Score ${score}.`,
+    boardLabel: ({ table, done, of, thing, rule, left, score, paused }) => `Snap!${paused ? ' Paused.' : ''}${table ? ` Table ${table}.` : ''} ${done} of ${of}. ${thing} ${rule}${rule && ' '}${left === null ? '' : `${enCount(left, 'slip', 'slips')} left. `}Score ${score}.`,
   },
 };

@@ -1,5 +1,5 @@
 import { botMove, newMind, type Hand } from './bot';
-import { AFTER_STEPS, ENTER_STEPS, MERCY, POINTS, TUNE, WAVE, configFromLevel, createGame, heldLine, newThing, nextLine, offered, tick } from './game';
+import { AFTER_STEPS, ENTER_STEPS, FREE, MERCY, POINTS, TUNE, WAVE, configFromLevel, createGame, heldLine, newThing, nextLine, offered, tick } from './game';
 import { applyBoosts, configForEndless } from './endless';
 import { LEVELS, levelById, thingsOf } from './levels';
 import { STRINGS } from '../strings';
@@ -10,7 +10,7 @@ const HANDS: readonly Hand[] = ['drag', 'stick', 'key'];
 const KIND: Record<Rule, ThingSpec> = {
   plain: { kind: 'grisina', rule: 'plain' }, brisk: { kind: 'creanga', rule: 'brisk' }, gentle: { kind: 'turture', rule: 'gentle' },
   hold: { kind: 'ciocolata', rule: 'hold' }, order: { kind: 'ciocolata', rule: 'order', lines: [2, 1] }, beat: { kind: 'turture', rule: 'beat' },
-  fro: { kind: 'verde', rule: 'fro' }, spring: { kind: 'nuia', rule: 'spring' },
+  fro: { kind: 'verde', rule: 'fro' }, spring: { kind: 'nuia', rule: 'spring' }, pile: { kind: 'creanga', rule: 'pile' }, heave: { kind: 'morcov', rule: 'heave' },
 };
 /** A game with things of one rule, its first thing ready to be bent. */
 function ready(rule: Rule, n = 2, crumbs = 5, way: Way = 0): GameState {
@@ -48,7 +48,8 @@ describe('every rule, with a finger, a stick and one key', () => {
     const s = ready(rule, 3, 5, way);
     const m = newMind();
     play(s, 60 * 60, () => botMove(s, m, hand));
-    expect(s).toMatchObject({ status: 'won', slips: 0, maxStreak: 3 });
+    // (every line of the ordered ones counts)
+    expect(s).toMatchObject({ status: 'won', slips: 0, maxStreak: rule === 'order' ? 6 : 3 });
   });
 });
 
@@ -62,7 +63,10 @@ describe('plain', () => {
     expect(kinds(play(s, 40, pull(2)))).toContain('snap');
     play(s, AFTER_STEPS + ENTER_STEPS + 4, free);
     const up = play(s, 40, pull(2, -1.6)).find((e) => e.type === 'snap');
-    expect(up).toMatchObject({ side: -1, clean: true, streak: 2, points: POINTS.clean + POINTS.streak });
+    // (the one before was not at the first go, so this is the first in a row)
+    expect(up).toMatchObject({ side: -1, clean: true, first: true, streak: 1, points: POINTS.clean });
+    play(s, AFTER_STEPS + ENTER_STEPS + 4, free);
+    expect(play(s, 40, pull(2)).find((e) => e.type === 'snap')).toMatchObject({ streak: 2, points: POINTS.clean + POINTS.streak });
   });
   test('taps add up; a held key does it in under a second', () => {
     const s = ready('plain');
@@ -149,6 +153,12 @@ describe('a mark that wanders', () => {
     expect(kinds(ev)).toContain('snap');
     expect(still.slips).toBe(0);
   });
+});
+
+test('a mark that wanders is reached sooner by going along with it than by waiting in the middle, and neither slips', () => {
+  const until = (raw: (g: GameState) => number) => { const s = ready('hold', 2, 5, 1); let n = 0; for (; n < 60 * 9 && s.phase === 'work'; n++) { s.input.grip = true; s.input.raw = raw(s); tick(s); } expect(s).toMatchObject({ slips: 0, done: 1 }); return n; };
+  const along = until((g) => g.thing.mark);
+  expect(until(() => TUNE.wander.pose)).toBeGreaterThan(along * 1.3);
 });
 
 describe('order', () => {
@@ -292,6 +302,104 @@ describe('to and fro', () => {
   });
 });
 
+describe('a bundle', () => {
+  test('one long pull breaks it stick by stick, at the first go; let go half way, what broke stays broken and nothing slips', () => {
+    const s = ready('pile', 2);
+    const ev = play(s, 60, pull(2.4));
+    expect(kinds(ev).filter((k) => k === 'wear')).toHaveLength(TUNE.pile.times - 1);
+    expect(ev.find((e) => e.type === 'snap')).toMatchObject({ clean: true, first: true });
+    const half = ready('pile', 2);
+    play(half, 40, pull(2, 0.7)); const broke = half.thing.wear;
+    expect(broke).toBeGreaterThan(0);
+    play(half, 30, free);
+    expect(half.thing.wear).toBe(broke);
+    expect(play(half, 60, pull(2.4)).find((e) => e.type === 'snap')).toMatchObject({ clean: true, first: false });
+  });
+  test('however wildly it is pulled, its cracks are heard one after another', () => {
+    const s = ready('pile', 2);
+    const at: number[] = [];
+    play(s, 60, (n, g) => { pull(40)(n, g); if (n && g.thing.wear > at.length) at.push(n); });
+    at.slice(1).forEach((n, i) => expect(n - at[i]!).toBeGreaterThanOrEqual(TUNE.pile.apart));
+  });
+  test('taps alone break it too', () => { expect(kinds(play(ready('pile', 2), 60 * 6, key((n) => n % 16 < 4)))).toContain('snap'); });
+});
+
+describe('a friend at the other end', () => {
+  test('pulled along with it, two pulls do; held on to all the time, three; neither can slip', () => {
+    const along = ready('heave', 2);
+    const a = play(along, 60 * 6, (_, g) => { g.input.grip = true; g.input.raw = g.phase === 'work' && g.thing.wind > 0 ? 1.1 : 0; });
+    const still = ready('heave', 2);
+    const b = play(still, 60 * 3, pull(1.5, 1.1));
+    // (the child is not yet there at the first)
+    expect(a.find((e) => e.type === 'snap')).toMatchObject({ first: true, clean: true });
+    expect(b.filter((e) => e.type === 'wear').map((e) => e.n)).toContain(2);
+    expect(slips([...a, ...b])).toEqual([]);
+    expect(still.done + (b.some((e) => e.type === 'wear') ? 1 : 0)).toBeGreaterThan(0);
+    // the friend alone does nothing
+    expect(kinds(play(ready('heave', 2), 60 * 5, free))).not.toContain('wear');
+  });
+});
+
+describe('the lines of the new tables', () => {
+  const table = (row: string) => { const s = createGame({ ...configFromLevel(LEVELS[0]!), things: thingsOf(row), crumbs: 5, ease: 1 }); play(s, ENTER_STEPS, free); return s; };
+  const one = (side: -1 | 1) => (n: number, s: GameState) => { pull(2.2)(n, s); s.input.side = side; };
+  test('without dots the child takes whichever end it likes', () => {
+    for (const side of [-1, 1] as const) {
+      const s = table('c111 s');
+      const ev = play(s, 60, one(side));
+      expect(ev.find((e) => e.type === 'line')).toMatchObject({ side });
+      expect(slips(ev)).toEqual([]); expect(kinds(ev)).not.toContain('notyet');
+    }
+  });
+  test('pieces are as long as they are written, and the one a friend asks for is never as long as the one at the other end', () => {
+    const at = newThing(thingsOf('u12/132')[0]!).lines.map((l) => l.at);
+    expect(at[0]).toBeCloseTo(-2 / 3); expect(at[1]).toBeCloseTo(1 / 3);
+    for (const x of LEVELS.flatMap((l) => l.things).filter((q) => q.sizes)) {
+      const { sizes, lines } = x;
+      expect(sizes).toHaveLength(lines!.length + 1);
+      let a = 0; let b = sizes!.length;
+      for (let n = 1; n < lines!.length; n++) {
+        const line = lines!.indexOf(n) + 1;
+        expect(sizes![a]).not.toBe(sizes![b - 1]);
+        if (line === a + 1) a++; else { expect(line).toBe(b - 1); b--; }
+      }
+    }
+  });
+  test('dots to remember are gone while it is bent, there again when it is let be, and at once after the wrong end', () => {
+    const s = table("c231' s");
+    expect(s.thing.veiled).toBe(false);
+    play(s, 20, one(1));
+    expect(s.thing.veiled).toBe(true);
+    play(s, 70, free);
+    expect(s.thing.veiled).toBe(false);
+    play(s, 20, one(-1));
+    expect(s.thing).toMatchObject({ told: true, veiled: false });
+  });
+  test('a table for the joy of it cannot be lost: nothing on it slips, however it is pulled', () => {
+    for (const l of LEVELS.filter((q) => q.crumbs === FREE)) {
+      const s = createGame(configFromLevel(l));
+      play(s, 60 * 90, (n, g) => { const k = n % 50; g.input.take = k ? -1 : 0; g.input.grip = k < 34; g.input.side = n % 100 < 50 ? 1 : -1; g.input.raw = k < 34 ? Math.min(1.6, k * 0.1) * (n % 100 < 50 ? 1 : -1) : 0; });
+      expect(s).toMatchObject({ status: 'won', slips: 0 });
+    }
+  });
+});
+
+test('what is told of as the first go: not let go half way, not turned back; one light may pass', () => {
+  const s = ready('plain', 3);
+  play(s, 20, pull(2, 0.7)); play(s, 30, free);
+  expect(s.thing.first).toBe(false);
+  const b = ready('beat', 2);
+  let past = 0; let was = false;
+  play(b, 60 * 7, (_, g) => { if (was && !g.thing.lit) past++; was = g.thing.lit; if (past === 1) expect(g.thing.first).toBe(true); });
+  expect(past).toBeGreaterThan(1);
+  expect(b.thing.first).toBe(false);
+});
+
+test('from one thing to the next it is well under a second', () => {
+  expect((AFTER_STEPS + ENTER_STEPS) / 60).toBeGreaterThan(0.45);
+  expect((AFTER_STEPS + ENTER_STEPS) / 60).toBeLessThan(0.62);
+});
+
 describe('spring', () => {
   test('pushed right through it gives; let go under strain, or held there too long, it swings back', () => {
     expect(slips(play(ready('spring'), 60, pull(4)))).toEqual([]);
@@ -420,12 +528,12 @@ describe('the levels', () => {
       // a friend who asks, and guests that change from one level to the next
       for (let i = 1; i < 8; i++) { expect(of[i]!.who[0]).toBe(of[0]!.who[0]); expect(of[i]!.who[1]).not.toBe(of[i - 1]!.who[1]); expect(of[i]!.who[1]).not.toBe(of[i]!.who[0]); }
     }
-    for (const l of LEVELS) { expect(l.title.ro && l.title.en).toBeTruthy(); expect(l.things.length).toBeGreaterThanOrEqual(3); expect(l.things.length).toBeLessThanOrEqual(10); expect(l.streak).toBeLessThanOrEqual(l.things.length); }
+    for (const l of LEVELS) { expect(l.title.ro && l.title.en).toBeTruthy(); expect(l.things.length).toBeGreaterThanOrEqual(3); expect(l.things.length).toBeLessThanOrEqual(10); expect(l.streak).toBeLessThanOrEqual(l.things.reduce((n, x) => n + (x.lines?.length ?? 1), 0)); }
   });
   test('what is new (a rule, a turn of one, two rules in one good, a choice) comes with a tip, and one new thing at a time', () => {
     const known = new Set<string>();
     for (const l of LEVELS) {
-      const met = l.things.flatMap((x) => [...(x.lines ? ['order'] : []), ...newThing(x).lines.map((q) => `${q.rule}${q.way}`), ...(x.each ? ['each'] : [])]);
+      const met = l.things.flatMap((x) => [...(x.lines ? ['order'] : []), ...(x.sizes ? ['sizes'] : []), ...(x.veil ? ['veil'] : []), ...(x.lines && new Set(x.lines).size < x.lines.length ? ['any'] : []), ...newThing(x).lines.map((q) => `${q.rule}${q.way}`), ...(x.each ? ['each'] : [])]);
       const now = [...new Set([...met, ...(l.pick > 1 ? [`pick${l.pick}`] : [])])].filter((r) => !known.has(r) && r !== 'plain0');
       expect(now.length, `${l.id} ${now.join()}`).toBeLessThanOrEqual(1);
       if (now.length) expect(l.tip, l.id).toBeTruthy();
@@ -434,7 +542,8 @@ describe('the levels', () => {
   });
   test('sixty-four of them, and the slope goes one way: later units have fewer crumbs to spare and less patient rules', () => {
     expect(LEVELS).toHaveLength(64);
-    const mean = (unit: number, f: (l: (typeof LEVELS)[number]) => number) => LEVELS.filter((l) => l.unit === unit).reduce((n, l) => n + f(l), 0) / 8;
+    // (a table where no slip is counted is a rest on the way, not a step of it)
+    const mean = (unit: number, f: (l: (typeof LEVELS)[number]) => number) => { const of = LEVELS.filter((l) => l.unit === unit && l.crumbs < FREE); return of.reduce((n, l) => n + f(l), 0) / of.length; };
     for (let unit = 2; unit <= 8; unit++) { expect(mean(unit, (l) => l.ease)).toBeLessThan(mean(unit - 1, (l) => l.ease)); expect(mean(unit, (l) => l.crumbs)).toBeLessThanOrEqual(mean(unit - 1, (l) => l.crumbs)); }
   });
 });

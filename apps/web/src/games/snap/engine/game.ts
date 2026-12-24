@@ -3,7 +3,7 @@ import { FOOD, type Ask, type GameConfig, type GameEvent, type GameState, type L
 
 /**
  * Snap!'s rules, one step at a time (60 a second). Every way to play comes down to one force on the thing (`drive`): a
- * finger, a mouse or a stick says it outright, a key or a switch builds it up. So the eight rules are written once
+ * finger, a mouse or a stick says it outright, a key or a switch builds it up. So the ten rules are written once
  * and are the same for everybody.
  */
 export const STEP_MS = 1000 / 60;
@@ -11,8 +11,8 @@ const DT = STEP_MS / 1000;
 const TAU = Math.PI * 2;
 
 /** Steps a thing takes to come to the table, the joy after one gave, and after the last of all. */
-export const ENTER_STEPS = 20;
-export const AFTER_STEPS = 42;
+export const ENTER_STEPS = 14;
+export const AFTER_STEPS = 20;
 export const LAST_STEPS = 64;
 
 /** A tap's nudge, the steps it takes, and how holding gathers pace after that (bends a second, and at most). */
@@ -33,8 +33,16 @@ const PUSH = 0.08;
 /** After a line has given, the steps before the next one feels the hand, and the pace (bends a second) at which a hand is still in its last stroke. */
 const REST_STEPS = 12;
 const STROKE = 0.9;
+/** What is done in one pull, if it is done at the first go. */
+const ONE_GO: ReadonlySet<Rule> = new Set(['plain', 'order', 'brisk', 'gentle', 'spring', 'pile']);
 /** What a stroke that runs on would spoil at once. */
 const CAREFUL: ReadonlySet<Rule> = new Set(['gentle', 'hold', 'beat', 'spring']);
+
+/** Crumbs that are not counted at all: a table for the joy of it. */
+export const FREE = 99;
+/** Steps the dots to remember are shown after a wrong try, and steps a thing is let be until they come back. */
+const PEEK = 80;
+const LET_BE = 55;
 
 /** Slips on one thing after which it gives anyway: nobody stays stuck. */
 export const MERCY = 3;
@@ -53,8 +61,8 @@ export const TUNE = {
   gentle: { from: 0.12, pace: 1.25, fill: 3, ease: 0.9 },
   /** Between the marks for `time`; past `most` it is crushed. The picture shows the pose at `pose`. */
   hold: { low: 0.55, high: 1.08, most: 1.42, time: 1, pose: 0.8 },
-  /** The same with a mark that wanders: about `pose`, `far` to each side, there and back in `period`, `room` to each side of it. */
-  wander: { pose: 0.74, far: 0.24, period: 3.4, room: 0.25, most: 0.62 },
+  /** The same with a mark that wanders: about `pose`, `far` to each side, there and back in `period`, `room` to each side of it. Within `near` of it, going along, the stay fills more than twice as quickly. */
+  wander: { pose: 0.74, far: 0.27, period: 3.4, room: 0.25, near: 0.13, best: 1.25, calm: 0.5, most: 0.62 },
   /** The light crosses once in `period`; it is over the crease for `window`; a push in it to `at` is enough. */
   beat: { period: 2.2, window: 0.8, at: 0.62, stiff: 0.55, most: 1.1 },
   /** A light that hops: where it sits, a while on each. */
@@ -63,11 +71,15 @@ export const TUNE = {
   fro: { at: 0.72, times: 5 },
   /** Past `hump` it pushes back; through `at` it gives; it bears the strain for `time`. */
   spring: { hump: 0.6, at: 1.3, time: 1.4, low: 0.7 },
+  /** A bundle of `times`: the first stick gives at `from`, each other `step` further on; begun again from below `low`, the next gives at `from` again. */
+  pile: { from: 0.45, step: 0.18, times: 5, low: 0.3, apart: 4 },
+  /** The friend pulls for `pull` of each `period`, after `wait`; bent to `at` meanwhile it cracks, twice as far when the child's pull (`with` bends of it) came in the friend's. */
+  heave: { wait: 0.4, period: 1.35, pull: 0.62, at: 0.6, with: 0.3, times: 3 },
 } as const;
 
 export const POINTS = { clean: 100, streak: 20, streakMost: 5, crumbly: 40, line: 30, wish: 50 } as const;
 /** How much care a rule asks: what a friend wishes for is the hardest that lies there. */
-const CARE: Record<Rule, number> = { plain: 0, brisk: 1, hold: 1, fro: 1, order: 1, gentle: 2, beat: 2, spring: 2 };
+const CARE: Record<Rule, number> = { plain: 0, brisk: 1, hold: 1, fro: 1, order: 1, pile: 0, heave: 1, gentle: 2, beat: 2, spring: 2 };
 
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
 
@@ -81,11 +93,13 @@ export function configFromLevel(level: LevelDef, seed = 1): GameConfig {
 /** A level lost before begins with a hand (kit/help.ts): `n` times room for a slip more, and rules a little more patient. */
 export const helped = (cfg: GameConfig, n: number): GameConfig => ({ ...cfg, crumbs: cfg.crumbs + n, ease: cfg.ease + n * 0.1 });
 
-/** The lines a thing has: one in the middle, or several in even pieces, each with its place in the order. */
+/** The lines a thing has: one in the middle, or several in even pieces (or as long as its `sizes` say), each with its place in the order. */
 export function linesOf(spec: ThingSpec): Line[] {
   const order = spec.lines ?? [1];
   const own: Ask = { rule: spec.rule === 'order' ? 'plain' : spec.rule, way: spec.way ?? 0 };
-  return order.map((n, i) => ({ at: ((i + 1) / (order.length + 1)) * 2 - 1, order: n, done: false, ...(spec.each?.[i] ?? own) }));
+  const long = spec.sizes ?? [...order, 1].map(() => 1);
+  const all = long.reduce((n, q) => n + q, 0);
+  return order.map((n, i) => ({ at: (long.slice(0, i + 1).reduce((m, q) => m + q, 0) / all) * 2 - 1, order: n, done: false, ...(spec.each?.[i] ?? own) }));
 }
 
 export function newThing(spec: ThingSpec): Thing {
@@ -94,7 +108,7 @@ export function newThing(spec: ThingSpec): Thing {
   return {
     spec, lines, at, rule: lines[at]!.rule, way: lines[at]!.way, clock: 0, mark: TUNE.hold.pose,
     drive: 0, bend: 0, was: 0, pace: 0, base: 0, lock: false, lockAt: 0, rest: 0, hand: 0, back: false, pushAge: -1, nudge: 0, spent: false, dir: 1, byPush: false,
-    crack: 0, rise: 0, fray: 0, stress: 0, stay: 0, wear: 0, last: 0, light: -1.4, lit: false, litAt: 0, strain: 0, told: false, slips: 0, idle: 0,
+    crack: 0, rise: 0, fray: 0, stress: 0, stay: 0, wear: 0, last: 0, light: -1.4, lit: false, litAt: 0, strain: 0, wind: 0, met: true, veiled: false, peek: 0, first: true, peak: 0, told: false, slips: 0, idle: 0,
   };
 }
 
@@ -143,9 +157,9 @@ function come(s: GameState, at: number): void {
   s.wait = ENTER_STEPS;
 }
 
-/** The line whose turn it is, and the line that a hold on `side` bends. */
+/** The line whose turn it is (of several with the same place, the one in the hand), and the line that a hold on `side` bends. */
 export const nextLine = (t: Thing): number => {
-  let best = -1;
+  let best = t.lines[t.at]?.done === false ? t.at : -1;
   t.lines.forEach((l, i) => { if (!l.done && (best < 0 || l.order < t.lines[best]!.order)) best = i; });
   return best;
 };
@@ -169,6 +183,8 @@ export function answer(t: Thing, drive = t.drive): number {
   const sign = drive < 0 ? -1 : 1;
   if (rule === 'beat' && !t.lit) { const s = TUNE.beat.stiff; return sign * (a <= s ? a : s + (a - s) * 0.3); }
   if (rule === 'spring') { const h = TUNE.spring.hump; return sign * (a <= h ? a : h + (a - h) * 0.4); }
+  if (rule === 'pile') return sign * Math.min(1.05, a * 0.75);
+  if (rule === 'heave') return sign * Math.min(1.05, a * 0.5 + t.wind * (a > 0.1 ? 0.45 : 0.22));
   if (rule === 'hold') { const h = TUNE.hold.low; return sign * (a <= h ? a : h + (a - h) * 0.5); }
   return sign * Math.min(a, 1.05);
 }
@@ -273,6 +289,7 @@ function work(s: GameState, t: Thing): void {
     let to = t.drive + t.dir * add;
     // (the bend back through straight is no work of the child's)
     if (rule === 'beat') to = t.nudge >= 0 ? t.drive + t.dir * PUSH : t.drive;
+    if (rule === 'pile' || rule === 'heave') to = clamp(to, -1.6, 1.6);
     if (rule === 'fro') to = t.drive * t.dir < 0 ? t.drive * 0.7 + t.dir * 0.02 : t.dir * Math.min(1, Math.abs(t.drive) + SWING);
     t.drive = to;
   } else if (gripping) {
@@ -282,7 +299,7 @@ function work(s: GameState, t: Thing): void {
     t.drive += (want - t.drive) * 0.5;
   } else {
     // let go: back towards straight, at once from a finger, slowly after a tap so the next one adds to it
-    const slow = t.byPush && !t.lock && (rule === 'plain' || rule === 'gentle' || rule === 'hold');
+    const slow = t.byPush && !t.lock && (rule === 'plain' || rule === 'gentle' || rule === 'hold' || rule === 'pile');
     const back = slow ? 0.07 * DT : (t.byPush ? 2.6 : 5.5) * DT;
     t.drive = Math.abs(t.drive) <= back ? 0 : t.drive - Math.sign(t.drive) * back;
   }
@@ -292,7 +309,16 @@ function work(s: GameState, t: Thing): void {
   if (rule === 'beat') {
     const lit = shine(t, TUNE.beat.window * ease);
     if (lit && !t.lit) { t.litAt = before; EVENTS.push({ type: 'light' }); }
+    // (the first light may pass while it is looked at)
+    if (!lit && t.lit && ++t.wear > 1) t.first = false;
     t.lit = lit;
+  }
+
+  if (rule === 'heave') {
+    const h = TUNE.heave;
+    const sec = t.clock * DT - h.wait; const p = sec < 0 ? 1 : (sec % h.period) / h.period / h.pull;
+    if (p < 1 && t.wind === 0) { t.litAt = before; t.met = false; EVENTS.push({ type: 'light' }); }
+    t.wind = p < 1 ? Math.max(0.001, Math.sin(p * Math.PI)) : 0;
   }
 
   /* ---- the bend ---- */
@@ -303,15 +329,23 @@ function work(s: GameState, t: Thing): void {
   t.pace += ((a - before) / DT - t.pace) * 0.3;
   creak(t, before, a);
 
+  // dots to remember are gone once it bends, and there again when it is let be
+  if (t.peek > 0) t.peek--;
+  if (t.spec.veil) t.veiled = t.peek === 0 && (a > 0.25 || (t.veiled && t.idle < LET_BE));
+
   /* ---- the rule ---- */
 
   if (wrong) {
     t.crack = Math.max(0, t.crack - DT);
-    if (a >= 0.4 && !t.told) { t.told = true; EVENTS.push({ type: 'notyet' }); }
+    if (a >= 0.4 && !t.told) { t.told = true; t.first = false; t.peek = PEEK; EVENTS.push({ type: 'notyet' }); }
     if (a < 0.2) t.told = false;
     if (a >= 1) slip(s, t, 'wrong');
     return;
   }
+  // let go or turned back half way: the next go is not the first
+  // (what a stroke that took the last line still does to this one is no go of its own)
+  if (t.peak >= 0) t.peak = Math.max(t.peak, a); else if (a < 0.1 && !pushing && !gripping) t.peak = 0;
+  if (a < t.peak - 0.3 && ONE_GO.has(rule)) t.first = false;
   switch (rule) {
     case 'plain':
     case 'order':
@@ -350,7 +384,8 @@ function work(s: GameState, t: Thing): void {
       const w = TUNE.wander;
       const low = t.way ? t.mark - w.room * ease : h.low - (ease - 1) * 0.15;
       const at = a >= low && a <= (t.way ? t.mark + w.room : h.high);
-      if (at) { if (t.stay === 0) EVENTS.push({ type: 'mark' }); t.stay = Math.min(1, t.stay + DT / h.time); } else t.stay = Math.max(0, t.stay - DT * 0.5);
+      // (lost once on the way and found again is still the first go)
+      if (at) { t.last = 1; if (t.stay === 0) EVENTS.push({ type: 'mark' }); t.stay = Math.min(1, t.stay + (t.way ? (Math.abs(a - t.mark) <= w.near * ease ? w.best : w.calm) : 1) * DT / h.time); } else { if (t.last && ++t.wear > 1) t.first = false; t.last = 0; t.stay = Math.max(0, t.stay - DT * 0.5); }
       t.crack = t.stay;
       if (a > (t.way ? t.mark + w.most : h.most)) slip(s, t, 'crush');
       else if (t.stay >= 1) gives(s, t, dir);
@@ -376,6 +411,31 @@ function work(s: GameState, t: Thing): void {
         t.wear++;
         if (t.wear >= of) { t.crack = 1; gives(s, t, dir); } else EVENTS.push({ type: 'wear', n: t.wear, of, side: dir });
       }
+      break;
+    }
+
+    case 'pile': {
+      const p = TUNE.pile;
+      if (a < p.low) t.strain = p.from;
+      // (one crack after another, however quick the hand)
+      if (a >= t.strain && t.clock - t.litAt >= p.apart) { t.strain += p.step; t.litAt = t.clock; t.wear++; if (t.wear < p.times) EVENTS.push({ type: 'wear', n: t.wear, of: p.times, side: dir }); }
+      t.crack = Math.min(1, t.wear / p.times);
+      if (t.wear >= p.times) gives(s, t, dir);
+      break;
+    }
+
+    case 'heave': {
+      const h = TUNE.heave;
+      if (!t.met && t.wind > 0.3 && a >= h.at) {
+        t.met = true;
+        const along = a - t.litAt >= h.with;
+        t.wear += along ? 2 : 1;
+        // (one of its pulls may be only met)
+        if (!along) { if (t.last) t.first = false; t.last = 1; }
+        if (t.wear < h.times) EVENTS.push({ type: 'wear', n: t.wear, of: h.times, side: dir });
+      }
+      t.crack = Math.min(1, t.wear / h.times);
+      if (t.wear >= h.times) gives(s, t, dir);
       break;
     }
 
@@ -436,6 +496,8 @@ function creak(t: Thing, before: number, a: number): void {
 function slip(s: GameState, t: Thing, kind: SlipKind): void {
   const mercy = endless(s) && s.wave > LEARNING ? 1 : s.cfg.mercy;
   t.slips++;
+  t.first = false;
+  t.peek = PEEK;
   s.streak = 0;
   // on an endless table a slip that can be put right costs nothing yet: what counts is the order that is spoiled
   const spoiled = endless(s) && t.slips >= mercy;
@@ -463,14 +525,20 @@ function gives(s: GameState, t: Thing, dir: -1 | 1): void {
   if (t.lines.filter((l) => !l.done).length > 1) lineGives(s, t); else snap(s, t, dir);
 }
 
+/** One more in a row, if it gave at the first go. */
+function inRow(s: GameState, t: Thing): void { s.streak = t.first ? s.streak + 1 : 0; s.maxStreak = Math.max(s.maxStreak, s.streak); }
+
 function lineGives(s: GameState, t: Thing): void {
   const line = t.lines[t.at]!;
   const side = sideOf(t, t.at);
   line.done = true;
+  inRow(s, t);
   s.score += POINTS.line;
-  EVENTS.push({ type: 'line', at: line.at, side, left: t.lines.filter((l) => !l.done).length, points: POINTS.line, bend: t.bend });
+  EVENTS.push({ type: 'line', at: line.at, side, left: t.lines.filter((l) => !l.done).length, points: POINTS.line, bend: t.bend, first: t.first });
   // the next line starts afresh
-  t.drive = t.nudge = t.bend = t.was = t.pace = t.crack = t.rise = t.fray = t.stress = t.stay = t.wear = t.last = t.strain = t.clock = 0;
+  t.drive = t.nudge = t.bend = t.was = t.pace = t.crack = t.rise = t.fray = t.stress = t.stay = t.wear = t.last = t.clock = t.wind = t.strain = t.litAt = 0;
+  t.peak = -1;
+  t.met = t.first = true;
   t.lit = false;
   t.base = s.input.raw;
   t.rest = REST_STEPS;
@@ -486,12 +554,13 @@ function snap(s: GameState, t: Thing, dir: -1 | 1): void {
   s.done++;
   if (s.patient > 0) s.patient--;
   if (FOOD.has(t.spec.kind)) s.eaten++;
-  if (clean) { s.clean++; s.streak++; s.maxStreak = Math.max(s.maxStreak, s.streak); }
-  const points = clean ? POINTS.clean + POINTS.streak * Math.min(POINTS.streakMost, s.streak - 1) : POINTS.crumbly;
+  if (clean) s.clean++;
+  inRow(s, t);
+  const points = clean ? POINTS.clean + POINTS.streak * clamp(s.streak - 1, 0, POINTS.streakMost) : POINTS.crumbly;
   s.score += points;
   t.lines[t.at]!.done = true;
   t.crack = 1;
   s.phase = 'after';
   s.wait = ready(s) ? LAST_STEPS : AFTER_STEPS;
-  EVENTS.push({ type: 'snap', at: t.lines[t.at]!.at, clean, streak: s.streak, points, bend: t.bend || dir * 0.8, pace: Math.abs(t.pace), side: dir });
+  EVENTS.push({ type: 'snap', at: t.lines[t.at]!.at, clean, streak: s.streak, points, bend: t.bend || dir * 0.8, pace: Math.abs(t.pace), side: dir, first: t.first });
 }

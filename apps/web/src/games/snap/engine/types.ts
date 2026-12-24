@@ -13,10 +13,11 @@ export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 /**
  * plain: bent far enough, it gives · brisk: in one go, or it only frays · gentle: slowly, or it crumbles · hold: to
  * the mark, and stay there · order: several lines, one after another · beat: a push while the light is over the
- * crease · fro: to and fro until it is worn · spring: pushed right through, or it swings back.
+ * crease · fro: to and fro until it is worn · spring: pushed right through, or it swings back · pile: a bundle, that
+ * gives stick by stick in one long pull · heave: a friend pulls at the other end, „hei-rup!”, and it gives to both.
  */
-export type Rule = 'plain' | 'brisk' | 'gentle' | 'hold' | 'order' | 'beat' | 'fro' | 'spring';
-export const RULES: readonly Rule[] = ['plain', 'brisk', 'gentle', 'hold', 'order', 'beat', 'fro', 'spring'];
+export type Rule = 'plain' | 'brisk' | 'gentle' | 'hold' | 'order' | 'beat' | 'fro' | 'spring' | 'pile' | 'heave';
+export const RULES: readonly Rule[] = ['plain', 'brisk', 'gentle', 'hold', 'order', 'beat', 'fro', 'spring', 'pile', 'heave'];
 /** A turn of a rule. hold: 1, the mark wanders. beat: 1, the light flies to and fro; 2, it hops from place to place. */
 export type Way = 0 | 1 | 2;
 /** What a line asks: a rule and its turn. */
@@ -38,9 +39,13 @@ export interface ThingSpec {
   kind: ThingKind;
   rule: Rule;
   way?: Way;
-  /** `order`: the lines from left to right, each with its place in the order (1 first), and what each asks where they are not all plain. */
+  /** `order`: the lines from left to right, each with its place in the order (1 first; the same place: whichever the child likes), and what each asks where they are not all plain. */
   lines?: readonly number[];
   each?: readonly Ask[];
+  /** How long its pieces are, from left to right, where they are not alike: no dots then, a friend shows how long a piece it wants. */
+  sizes?: readonly number[];
+  /** Its dots are for remembering: they are gone while it is bent, and come back when it is let be. */
+  veil?: boolean;
   /** A giant of its kind: thicker, longer, and there is some for everybody. */
   big?: boolean;
 }
@@ -112,15 +117,24 @@ export interface Thing {
   stress: number;
   /** hold: how much of the stay is done, 0 to 1. */
   stay: number;
-  /** fro: bends made, and the side of the last. */
+  /** fro: bends made, and the side of the last. pile: sticks that gave. heave: pulls that counted. */
   wear: number;
   last: -1 | 0 | 1;
   /** beat: where the light is, -1 to 1 along the thing (and a little past both ends), whether it is over the crease, and the push as it came. */
   light: number;
   lit: boolean;
   litAt: number;
-  /** spring: seconds under strain. */
+  /** spring: seconds under strain. pile: the bend at which the next stick gives. */
   strain: number;
+  /** heave: how hard the friend pulls now, 0 to 1, and whether this pull of its has counted. */
+  wind: number;
+  met: boolean;
+  /** Dots to remember: whether they are gone, and steps they are shown all the same. */
+  veiled: boolean;
+  peek: number;
+  /** Whether this line is still at its first go (it was not let go or turned back half way, slipped, or its moment missed), and how far it has been bent (below 0: only by the stroke that took the last line). */
+  first: boolean;
+  peak: number;
   /** order: the wrong line was tried and told. */
   told: boolean;
   slips: number;
@@ -144,7 +158,7 @@ export interface GameConfig {
   /** 1 as designed; above 1 every rule is more patient. Endless: how much less with each table, and the least. */
   ease: number;
   grow?: readonly [less: number, least: number];
-  /** The second star: clean snaps in a row. The third: at most so many slips. */
+  /** The second star: lines in a row that gave at the first go. The third: at most so many slips. */
   par: { streak: number; slips: number };
   difficulty?: Difficulty;
   /** Endless: the score each star asks for. */
@@ -195,6 +209,7 @@ export interface GameState {
   /** Of what was snapped, what was shared out and eaten. */
   eaten: number;
   slips: number;
+  /** Lines in a row that gave at the first go. */
   streak: number;
   maxStreak: number;
   score: number;
@@ -219,19 +234,19 @@ export type GameEvent =
   | { type: 'creak'; level: number }
   /** brisk: too slow, it begins to fray. gentle: too quick, it begins to crumble. */
   | { type: 'warn'; rule: Rule }
-  /** hold: it is at the mark. beat: the light is over the crease. */
+  /** hold: it is at the mark. beat: the light is over the crease. heave: the friend begins to pull. */
   | { type: 'mark' }
   | { type: 'light' }
-  /** fro: worn a little more. */
+  /** fro: worn a little more. pile: a stick of the bundle gave. heave: both pulled, and it cracked. */
   | { type: 'wear'; n: number; of: number; side: -1 | 1 }
   /** order: the other line is first. */
   | { type: 'notyet' }
   /** order: a line has given and the piece beyond it is free (`side` its end), `left` more to go. */
-  | { type: 'line'; at: number; side: -1 | 1; left: number; points: number; bend: number }
+  | { type: 'line'; at: number; side: -1 | 1; left: number; points: number; bend: number; first: boolean }
   /** `spoiled`: endless, the order is lost with it (`spare`: forgiven). */
   | { type: 'slip'; kind: SlipKind; left: number; spoiled: boolean; spare: boolean }
-  /** It gave: `clean` without a slip. */
-  | { type: 'snap'; at: number; clean: boolean; streak: number; points: number; bend: number; pace: number; side: -1 | 1 }
+  /** It gave: `clean` without a slip, `first` at the first go. */
+  | { type: 'snap'; at: number; clean: boolean; streak: number; points: number; bend: number; pace: number; side: -1 | 1; first: boolean }
   /** Endless: the table is full, and the next is laid. */
   | { type: 'wave'; wave: number }
   | { type: 'won' }

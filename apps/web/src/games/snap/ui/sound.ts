@@ -36,6 +36,10 @@ export class SnapSound extends GameSound {
   rest(kind: ThingKind) { if (ICY.has(kind)) this.tone(700, 0.12, { type: 'sine', to: 1250, gain: 0.08 }); else this.tone(FOOD.has(kind) ? 420 : 300, 0.06, { type: 'triangle', to: 190, gain: 0.1 }); }
   bite(n: number) { this.tone(560 - n * 40, 0.05, { type: 'triangle', to: 240, gain: 0.07 }); this.tone(1500, 0.016, { type: 'square', to: 800, gain: 0.018, delay: 0.02 }); }
   come() { this.tone(330, 0.09, { type: 'sine', to: 520, gain: 0.06 }); }
+  /** One stick more of a bundle: its break, small, higher with each. */
+  stick(n: number, kind: ThingKind) { this.play(voiceOf(kind).snap, 1.15 + n * 0.07, 0.62); }
+  /** A friend sets to and pulls: hei-rup! */
+  heave() { this.tone(196, 0.13, { type: 'triangle', to: 233, gain: 0.12 }); this.tone(262, 0.24, { type: 'triangle', to: 349, gain: 0.12, delay: 0.15 }); }
   wear(n: number, kind: ThingKind) { this.creak(kind, 0.7); this.tone(280 + n * 45, 0.07, { type: 'triangle', to: 170 + n * 30, gain: 0.13 }); }
   warn(kind: ThingKind) { this.creak(kind, 0.4); this.tone(360, 0.09, { type: 'sine', to: 300, gain: 0.08 }); this.tone(360, 0.09, { type: 'sine', to: 300, gain: 0.08, delay: 0.13 }); }
   light() { this.tone(1319, 0.14, { type: 'sine', gain: 0.07 }); this.tone(1760, 0.16, { type: 'sine', gain: 0.05, delay: 0.05 }); }
