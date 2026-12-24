@@ -39,7 +39,7 @@ export function CampCard({ locale }: { locale: Locale }) {
           </span>
         </div>
         <div className="relative shrink-0">
-          <Art size={64} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, hat: save.gear.hat, sprayer: save.gear.sprayer }, pal); }} />
+          <Art size={64} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, ...save.gear, trim: save.tiers }, pal); }} />
           {waits && <span aria-hidden data-waits className="absolute -top-1 -right-1 grid size-7 place-items-center rounded-full bg-green-700 text-white [&_svg]:size-5 [&_svg]:stroke-[3]"><ChevronsUp /></span>}
         </div>
       </div>

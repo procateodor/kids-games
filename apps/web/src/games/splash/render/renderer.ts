@@ -9,6 +9,7 @@ import { BUSH, POND, WALL, type GameEvent, type GameState, type HeroId, type Mud
 import { blocked, cellAt, gateOf } from '../engine/world';
 import { bubbleShape, drawHero, drawLeaf, drawMudling, drawPick, drawSprite, type HeroPose, type MudPose } from './art';
 import type { Ground, Palette } from './palette';
+import type { PlaceArt } from './places';
 
 type Ctx = CanvasRenderingContext2D;
 type BossArt = (ctx: Ctx, id: number, r: number, p: Readonly<MudPose>, pal: Palette) => void;
@@ -49,7 +50,8 @@ interface Sprite { x: number; y: number; r: number; at: number; side: number }
  * Splash Trail's picture (D-198): a room seen from above and a little from the front, to the screen's edges. The room
  * keeps its one shape on every screen; where it does not fit at a readable size (a phone on its side) the picture
  * follows the hero. Ground first, then what is told on it (rings and lines), the walls, everyone by how far down they
- * stand, then what flies. Few things are on screen at once, so nothing is kept in off-screen pictures.
+ * stand, then what flies. What never moves is kept: the ground round and in the room in one picture made as the room
+ * is entered, its walls and bushes in small ones (`stamp`); the rest is few things and drawn each frame.
  */
 export class SplashRenderer implements StageRenderer<Palette> {
   reducedMotion = false;
@@ -77,7 +79,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
   private readonly sprites: Sprite[] = [];
   private readonly order: Mud[] = [];
   private readonly face = newFace();
-  private readonly mudPose: MudPose = { lx: 0, ly: 0, wind: 0, rest: false, wet: false, now: 0 };
+  private readonly mudPose: MudPose = { lx: 0, ly: 0, wind: 0, rest: false, wet: false, now: 0, act: 0 };
   private readonly heroPose: HeroPose = { aim: -Math.PI / 2, spraying: false, hat: 'cap', sprayer: 'can', face: this.face, now: 0, big: false };
   private hero: HeroId = 'oac';
   private lastDraw = 0;
@@ -86,16 +88,31 @@ export class SplashRenderer implements StageRenderer<Palette> {
   private stick: { x0: number; y0: number; x1: number; y1: number } | null = null;
   private bossArt: BossArt | null = null;
   private bossAsked = false;
+  /** The places' own things (render/places.ts), which come just after the game; plain blocks and tufts until then. */
+  private places: PlaceArt | null = null;
+  private place = 0;
+  /** Where the camera may stand in this room, and the picture of its ground (`fresh` once it is made). */
+  private range = { x0: 0, x1: 0, y0: 0, y1: 0 };
+  private back: HTMLCanvasElement | null = null;
+  private fresh = false;
+  private canCache = true;
+  private readonly stamps = new Map<string, HTMLCanvasElement>();
+  private wonAt = -1e9;
+  private lostAt = -1e9;
+  private jetAt = 0;
   private dash: number[] = [6, 6];
   private readonly none: number[] = [];
 
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
     this.surface = new Surface(canvas);
+    void import('./places').then((m) => { this.places = m.PLACE_ART; this.stale(); }, () => { /* the plain ground does */ });
   }
 
-  setPalette(pal: Palette): void { this.pal = pal; }
+  /** The kept pictures no longer fit (another room, size, theme, or the places' things have come). */
+  private stale(): void { this.fresh = false; this.stamps.clear(); }
+  setPalette(pal: Palette): void { this.pal = pal; this.stale(); }
   /** Who walks, and what it wears. */
-  setCrew(hero: HeroId, hat: string, sprayer: string): void { this.hero = hero; this.heroPose.hat = hat; this.heroPose.sprayer = sprayer; }
+  setCrew(hero: HeroId, hat: string, sprayer: string, boots = 'sandals', pack = 'sack', trim?: HeroPose['trim']): void { this.hero = hero; Object.assign(this.heroPose, { hat, sprayer, boots, pack, trim }); }
   /** The floating stick under a thumb, in the box's pixels (null: none). */
   setStick(x0: number, y0: number, x1: number, y1: number): void { this.stick = { x0, y0, x1, y1 }; }
   clearStick(): void { this.stick = null; }
@@ -117,7 +134,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
     this.shake.clear();
     this.sprites.length = 0;
     this.seenRoom = null;
-    this.sprayAt = this.splatAt = -1e9;
+    this.sprayAt = this.splatAt = this.wonAt = this.lostAt = -1e9;
   }
 
   /** What a step reported, as splashes, sparkles and a small shake. */
@@ -132,7 +149,11 @@ export class SplashRenderer implements StageRenderer<Palette> {
           sparks.burst(this.X(e.x), this.Y(e.y), pal.water.face, e.boss >= 0 ? 18 : 6, u * 3, u * 0.1, { life: 460 });
           if (this.sprites.length >= 14) this.sprites.shift();
           this.sprites.push({ x: e.x, y: e.y, r: Math.max(0.3, e.r), at: now, side: this.sprites.length % 2 ? 1 : -1 });
-          if (e.boss >= 0) this.shake.kick(5);
+          if (e.boss >= 0) {
+            // a big one leaves as one great clean sprite and four small ones, hopping off to both sides
+            for (let i = 0; i < 4; i++) this.sprites.push({ x: e.x + (i - 1.5) * 0.55, y: e.y + 0.3, r: 0.34, at: now + 90 * i, side: i < 2 ? -1.6 : 1.6 });
+            this.shake.kick(5);
+          }
           break;
         case 'land': sparks.burst(this.X(e.x), this.Y(e.y), e.water ? pal.water.face : pal.mud.face, Math.round(4 + e.r * 6), u * (1.5 + e.r), u * 0.09, { life: 380, gravity: u * 5 }); break;
         case 'splat':
@@ -146,6 +167,8 @@ export class SplashRenderer implements StageRenderer<Palette> {
           sparks.burst(this.X(s.x), this.Y(s.y), pal.gold.face, 16, u * 3.5, u * 0.1, { life: 620 });
           break;
         }
+        case 'won': this.wonAt = now; break;
+        case 'lost': this.lostAt = now; break;
         default:
       }
     }
@@ -174,6 +197,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
       const x = fits ? middle : clamp(hx + vw * 0.08, vw / 2 - edge, room.w - vw / 2 + edge * 1.4);
       const y = vh >= room.h + TIGHT - 0.01 ? room.h / 2 : clamp(hy, vh / 2 - edge, room.h - vh / 2 + edge);
       this.whole = fits && vh >= room.h + TIGHT - 0.01;
+      this.reachOf(fits ? x : vw / 2 - edge, fits ? x : room.w - vw / 2 + edge * 1.4, this.whole ? y : vh / 2 - edge, this.whole ? y : room.h - vh / 2 + edge);
       this.cornerPx = fits ? gap : 0;
       return { x, y };
     }
@@ -181,9 +205,16 @@ export class SplashRenderer implements StageRenderer<Palette> {
     const x = fits ? middle : clamp(hx, vw / 2 - edge, room.w - vw / 2 + edge);
     // (a little more of the room ahead of the hero than behind it: the gate is up)
     const y = vh >= room.h + 1.29 ? room.h / 2 : clamp(hy - vh * 0.08, vh / 2 - edge * 1.4, room.h - vh / 2 + edge);
-    this.whole = fits && vh >= room.h + 1.29;
+    const tall = vh >= room.h + 1.29;
+    this.whole = fits && tall;
+    this.reachOf(fits ? x : vw / 2 - edge, fits ? x : room.w - vw / 2 + edge, tall ? y : vh / 2 - edge * 1.4, tall ? y : room.h - vh / 2 + edge);
     this.cornerPx = fits ? Math.max(0, gap) : 0;
     return { x, y };
+  }
+
+  private reachOf(x0: number, x1: number, y0: number, y1: number): void {
+    const g = this.range;
+    g.x0 = Math.min(x0, x1); g.x1 = Math.max(x0, x1); g.y0 = Math.min(y0, y1); g.y1 = Math.max(y0, y1);
   }
 
   draw(s: GameState, alpha: number, now: number): void {
@@ -220,6 +251,8 @@ export class SplashRenderer implements StageRenderer<Palette> {
       this.cx = at.x;
       this.cy = at.y;
       this.seenRoom = room;
+      this.place = s.cfg.mode === 'endless' ? endlessPlace(room.index) : s.cfg.unit;
+      this.stale();
       this.dash = [this.unit * 0.16, this.unit * 0.16];
     } else {
       const at = this.aim(room, hx, hy);
@@ -229,15 +262,17 @@ export class SplashRenderer implements StageRenderer<Palette> {
     }
     const u = this.unit;
     const g = this.ground(s);
-    if (s.bossId && !this.bossArt && !this.bossAsked) {
+    // (asked for as soon as the trail has one, so it is here long before its room)
+    if (!this.bossArt && !this.bossAsked && (s.cfg.rooms ? s.cfg.rooms.some((p) => p.boss >= 0) : true)) {
       this.bossAsked = true;
       void import('./bossArt').then((m) => { this.bossArt = m.drawBoss; }, () => { this.bossAsked = false; });
     }
 
-    sf.fill(g.out);
+    // (the room's kept picture covers the screen, a shake's few pixels past it too)
+    if (!this.fresh) sf.fill(g.out);
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
-    this.outside(ctx, room, g);
+    this.ground0(ctx, room, g);
     this.floor(ctx, s, g, now);
     this.told(ctx, s, now);
     this.blocks(ctx, room, g, false);
@@ -280,7 +315,8 @@ export class SplashRenderer implements StageRenderer<Palette> {
     for (let i = this.sprites.length - 1; i >= 0; i--) {
       const sp = this.sprites[i]!;
       const t = (now - sp.at) / SPRITE_MS;
-      if (t >= 1 || t < 0) { this.sprites.splice(i, 1); continue; }
+      if (t >= 1) { this.sprites.splice(i, 1); continue; }
+      if (t < 0) continue;
       const hop = still ? 0 : Math.abs(Math.sin(t * Math.PI * 2.5)) * u * 0.5;
       const r = sp.r * u * 0.8 * Math.min(1, easeOutBack(Math.min(1, t * 4)));
       ctx.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1;
@@ -336,14 +372,69 @@ export class SplashRenderer implements StageRenderer<Palette> {
     ctx.restore();
   }
 
-  /** Round the room: the place's own ground with a tuft here and there. */
-  private outside(ctx: Ctx, room: Room, g: Ground): void {
-    const sf = this.surface;
+  /** What never moves in a room's picture, from the picture kept of it: made once a room, as large as the camera may look. */
+  private ground0(ctx: Ctx, room: Room, g: Ground): void {
+    const { surface: sf, unit: u, range } = this;
+    const x0 = range.x0 - (sf.w / 2 - sf.left) / u - 0.3;
+    const y0 = range.y0 - (sf.h / 2 - sf.top) / u - 0.3;
+    const w = range.x1 + (sf.right - sf.w / 2) / u + 0.3 - x0;
+    const h = range.y1 + (sf.bottom - sf.h / 2) / u + 0.3 - y0;
+    if (!this.fresh && this.canCache) {
+      try {
+        const cv = this.back ?? document.createElement('canvas');
+        const k = Math.min(sf.dpr, Math.sqrt(5e6 / (w * h * u * u)));
+        cv.width = Math.ceil(w * u * k);
+        cv.height = Math.ceil(h * u * k);
+        const c = cv.getContext('2d');
+        if (!c) throw new Error('no second canvas');
+        c.setTransform(k, 0, 0, k, (-sf.w / 2 + (this.cx - x0) * u) * k, (-sf.h / 2 + (this.cy - y0) * u) * k);
+        c.fillStyle = g.out;
+        c.fillRect(this.X(x0) - 2, this.Y(y0) - 2, w * u + 4, h * u + 4);
+        this.outside(c, room, g, x0, y0, x0 + w, y0 + h);
+        this.base(c, room, g);
+        this.back = cv;
+        this.fresh = true;
+      } catch { this.canCache = false; this.back = null; }
+    }
+    if (this.fresh && this.back) {
+      // (on whole pixels of the screen, so it is as sharp as if it were drawn there)
+      const px = Math.round(this.X(x0) * sf.dpr) / sf.dpr;
+      const py = Math.round(this.Y(y0) * sf.dpr) / sf.dpr;
+      ctx.drawImage(this.back, px, py, w * u, h * u);
+      return;
+    }
+    this.outside(ctx, room, g, x0, y0, x0 + w, y0 + h);
+    this.base(ctx, room, g);
+  }
+
+  /** A small picture kept: a tile's thing, painted once (`paint` works in tiles, the tile's corner at 0, 0) and stamped. */
+  private stamp(ctx: Ctx, key: string, x: number, y: number, paint: (c: Ctx) => void): void {
+    const { unit: u, surface: sf } = this;
+    let cv = this.stamps.get(key);
+    if (!cv && this.canCache) {
+      try {
+        const made = document.createElement('canvas');
+        made.width = made.height = Math.ceil(u * 2 * sf.dpr);
+        const c = made.getContext('2d');
+        if (!c) throw new Error('no second canvas');
+        c.scale(u * sf.dpr, u * sf.dpr);
+        c.translate(0.5, 0.7);
+        paint(c);
+        this.stamps.set(key, cv = made);
+      } catch { this.canCache = false; }
+    }
+    if (cv) { ctx.drawImage(cv, x - u * 0.5, y - u * 0.7, cv.width / sf.dpr, cv.height / sf.dpr); return; }
+    ctx.save(); ctx.translate(x, y); ctx.scale(u, u); paint(ctx); ctx.restore();
+  }
+
+  /** Round the room: the place's own ground, and what grows there (a tuft here and there until its things have come). */
+  private outside(ctx: Ctx, room: Room, g: Ground, x0: number, y0: number, x1: number, y1: number): void {
     const u = this.unit;
-    const c0 = Math.floor(this.worldX(sf.left)) - 1;
-    const c1 = Math.ceil(this.worldX(sf.right)) + 1;
-    const r0 = Math.floor(this.worldY(sf.top)) - 1;
-    const r1 = Math.ceil(this.worldY(sf.bottom)) + 1;
+    const { places, pal } = this;
+    const c0 = Math.floor(x0) - 1;
+    const c1 = Math.ceil(x1) + 1;
+    const r0 = Math.floor(y0) - 1;
+    const r1 = Math.ceil(y1) + 1;
     ctx.fillStyle = g.bush.face;
     for (let r = r0; r <= r1; r++) {
       for (let c = c0; c <= c1; c++) {
@@ -352,6 +443,15 @@ export class SplashRenderer implements StageRenderer<Palette> {
         if (n < 0.62) continue;
         const x = this.X(c + 0.5 + (n - 0.8) * 1.5);
         const y = this.Y(r + 0.5);
+        if (places) {
+          // (quieter than what is in the room, and none so near the fence that it hangs over it)
+          const k = 0.8 + ((n * 977) % 1) * 0.35;
+          if (c > -2 && c < room.w + 1 && r > room.h && r < room.h + 2) continue;
+          ctx.save(); ctx.translate(x, y); ctx.scale(u * k, u * k);
+          places.round(ctx, this.place, g, pal, Math.floor(n * 4801));
+          ctx.restore();
+          continue;
+        }
         ctx.globalAlpha = 0.55;
         ctx.beginPath();
         ctx.arc(x, y, u * (0.16 + (n - 0.62) * 0.5), 0, TAU);
@@ -360,12 +460,17 @@ export class SplashRenderer implements StageRenderer<Palette> {
       }
     }
     ctx.globalAlpha = 1;
+    if (places) {
+      // (a veil of the ground's own colour over all of it)
+      ctx.fillStyle = g.out; ctx.globalAlpha = pal.dark ? 0.45 : 0.15;
+      ctx.fillRect(this.X(x0) - 2, this.Y(y0) - 2, (x1 - x0) * u + 4, (y1 - y0) * u + 4);
+      ctx.globalAlpha = 1;
+    }
   }
 
-  /** The room's floor inside its fence, the gate at its top, ponds and what was left on the ground. */
-  private floor(ctx: Ctx, s: GameState, g: Ground, now: number): void {
-    const { pal, unit: u } = this;
-    const room = s.room;
+  /** The room's floor inside its fence, what lies on it, and its ponds. */
+  private base(ctx: Ctx, room: Room, g: Ground): void {
+    const { pal, places, unit: u } = this;
     const x0 = this.X(0);
     const y0 = this.Y(0);
     const w = room.w * u;
@@ -391,18 +496,15 @@ export class SplashRenderer implements StageRenderer<Palette> {
       }
     }
 
-    // the gate: shut while Mudlings are about, open and beckoning after
-    if (room.wide) this.sideGate(ctx, s, g, now); else this.topGate(ctx, s, g, now);
-
-    // patches of mud and water left on the ground
-    for (const p of s.puddles) {
-      ctx.fillStyle = p.water ? pal.water.light : pal.mudDeep;
-      ctx.globalAlpha = (p.water ? 0.5 : 0.55) * Math.min(1, p.t / 40);
-      ctx.beginPath();
-      ctx.ellipse(this.X(p.x), this.Y(p.y), p.r * u, p.r * u * 0.72, 0, 0, TAU);
-      ctx.fill();
+    if (places) {
+      // a small thing of the place's own on a tile here and there
+      for (let r = 0; r < room.h; r++) for (let c = 0; c < room.w; c++) {
+        if (room.cells[r * room.w + c] || noise(c * 5.7 + r * 31.3 + room.index * 2.3) < 0.86) continue;
+        ctx.save(); ctx.globalAlpha = 0.7; ctx.translate(x0 + (c + 0.5) * u, y0 + (r + 0.5) * u); ctx.scale(u, u);
+        places.floor(ctx, this.place, g, pal);
+        ctx.restore();
+      }
     }
-    ctx.globalAlpha = 1;
 
     // ponds: round where they end, joined where they touch
     for (let pass = 0; pass < 2; pass++) {
@@ -419,6 +521,36 @@ export class SplashRenderer implements StageRenderer<Palette> {
         }
       }
     }
+    if (places) {
+      // a lily pad on the water here and there
+      for (let r = 0; r < room.h; r++) for (let c = 0; c < room.w; c++) {
+        if (room.cells[r * room.w + c] !== POND || noise(c * 3.3 + r * 17.9 + room.index) < 0.6) continue;
+        ctx.save(); ctx.translate(x0 + (c + 0.5) * u, y0 + (r + 0.62) * u); ctx.scale(u * 0.7, u * 0.7);
+        places.round(ctx, 3, g, pal, (r + c) % 2 ? 0 : 4);
+        ctx.restore();
+      }
+    }
+  }
+
+  /** What changes on the ground: the gate, what was left lying, the light on the water. */
+  private floor(ctx: Ctx, s: GameState, g: Ground, now: number): void {
+    const { pal, unit: u } = this;
+    const room = s.room;
+    const x0 = this.X(0);
+    const y0 = this.Y(0);
+    // the gate: shut while Mudlings are about, open and beckoning after
+    if (room.wide) this.sideGate(ctx, s, g, now); else this.topGate(ctx, s, g, now);
+
+    // patches of mud and water left on the ground
+    for (const p of s.puddles) {
+      ctx.fillStyle = p.water ? pal.water.light : pal.mudDeep;
+      ctx.globalAlpha = (p.water ? 0.5 : 0.55) * Math.min(1, p.t / 40);
+      ctx.beginPath();
+      ctx.ellipse(this.X(p.x), this.Y(p.y), p.r * u, p.r * u * 0.72, 0, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
     ctx.strokeStyle = pal.pond.light;
     ctx.lineWidth = u * 0.05;
     ctx.lineCap = 'round';
@@ -520,12 +652,16 @@ export class SplashRenderer implements StageRenderer<Palette> {
     const x0 = this.X(0);
     const y0 = this.Y(0);
     const lip = u * 0.2;
+    const { places, pal, place } = this;
     for (let r = 0; r < room.h; r++) {
       for (let c = 0; c < room.w; c++) {
         const cell = room.cells[r * room.w + c];
         const x = x0 + c * u;
         const y = y0 + r * u;
-        if (cell === WALL && !crowns) {
+        if (cell === WALL && !crowns && places) {
+          const v = Math.floor(noise(c * 3.1 + r * 7.7 + place) * places.walls);
+          this.stamp(ctx, `w${v}`, x, y, (k) => places.wall(k, place, g, pal, v));
+        } else if (cell === WALL && !crowns) {
           ctx.fillStyle = g.wall.edge;
           ctx.beginPath(); ctx.roundRect(x + 1, y, u - 2, u, u * 0.14); ctx.fill();
           ctx.fillStyle = g.wall.face;
@@ -550,6 +686,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
             ctx.globalAlpha = 0.5;
             ctx.beginPath(); ctx.arc(x + u * 0.42, y + u * 0.2, u * 0.1, 0, TAU); ctx.fill();
             ctx.globalAlpha = 1;
+            if (places) this.stamp(ctx, 'b', x, y, (k) => places.bears(k, place, pal));
           }
         }
       }
@@ -667,8 +804,13 @@ export class SplashRenderer implements StageRenderer<Palette> {
       const t = 1 - m.t / Math.max(1, m.total);
       ctx.fillStyle = pal.mudDeep;
       ctx.beginPath(); ctx.ellipse(x, y + r * 0.6, r * (0.5 + t * 0.6), r * (0.2 + t * 0.2), 0, 0, TAU); ctx.fill();
-      scale = 0.15 + 0.85 * t;
+      // (a big one pushes up out of the ground with a wobble at the end)
+      scale = 0.15 + 0.85 * (still ? t : easeOutBack(t));
       ctx.globalAlpha = 0.4 + 0.6 * t;
+      if (big && !still && now - this.jetAt > 90) {
+        this.jetAt = now;
+        this.sparks.burst(x + (noise(now) - 0.5) * r * 1.6, y + r * 0.6, pal.mud.face, 4, u * 3, u * 0.11, { life: 480, gravity: u * 7, angle: -Math.PI / 2, fan: 1.1 });
+      }
     } else if (m.state === 'act' && mv?.act === 'jump') {
       lift = Math.sin(clamp(1 - m.t / FLIGHT, 0, 1) * Math.PI) * u * 1.3;
     }
@@ -684,13 +826,22 @@ export class SplashRenderer implements StageRenderer<Palette> {
     p.ly = (h.y - m.y) / d;
     p.wind = m.state === 'wind' ? clamp(1 - m.t / Math.max(1, m.total), 0.15, 1) : 0;
     p.rest = m.state === 'rest';
-    p.wet = s.step - m.hitAt < 5;
+    const since = s.step - m.hitAt;
+    p.wet = since < 5;
+    // (a move is thrown with the whole body: back while it winds up, forward as it goes, and it settles again)
+    p.act = m.state === 'act' ? 1 : m.state === 'rest' ? clamp(1 - (m.total - m.t) / 12, 0, 1) : 0;
+    if (!still) {
+      const push = p.act * 0.2 - p.wind * 0.16;
+      x += Math.cos(m.aim) * r * push;
+      y += Math.sin(m.aim) * r * push * 0.6;
+    }
+    const give = still || since >= 9 ? 0 : 1 - since / 9;
     p.now = still ? 0 : now + m.id * 137;
     const leaf = !big && m.kind === 'shieldy';
     const up = shielded(m) ? 1 : 0;
     ctx.save();
     ctx.translate(x, y);
-    if (scale !== 1) ctx.scale(scale, scale);
+    if (scale !== 1 || give) { ctx.translate(0, r * 0.8 * (1 - scale)); ctx.scale(scale * (1 + give * 0.12), scale * (1 - give * 0.14)); }
     if (leaf && Math.sin(m.face) < 0) drawLeaf(ctx, r, m.face, up, pal);
     if (big) {
       if (this.bossArt) this.bossArt(ctx, m.boss, r, p, pal);
@@ -703,7 +854,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
     // a move winding up: a mark over its head
     if (m.state === 'wind') {
       ctx.fillStyle = pal.warn;
-      const top = y - r * (big ? 1.5 : 1.9);
+      const top = y - r * (big ? 1.95 : 1.9);
       ctx.beginPath(); ctx.roundRect(x - u * 0.05, top - u * 0.26, u * 0.1, u * 0.2, u * 0.04); ctx.fill();
       ctx.beginPath(); ctx.arc(x, top + u * 0.02, u * 0.055, 0, TAU); ctx.fill();
     }
@@ -749,14 +900,30 @@ export class SplashRenderer implements StageRenderer<Palette> {
     f.mood = s.status === 'lost' ? -1 : hurt ? 2 : s.status === 'won' || s.clear ? 1 : 0;
     f.lookX = clamp(Math.cos(h.face), -1, 1) * 0.8;
     f.lookY = clamp(Math.sin(h.face), -1, 1) * 0.6;
-    f.stretch = still ? 1 : h.moving ? 1 + Math.sin(now / 70) * 0.05 : 1 + Math.sin(now / 420) * 0.015;
+    const hit = (now - this.splatAt) / 260;
+    const won = now - this.wonAt;
+    const over = s.status !== 'playing';
+    f.stretch = still ? 1 : s.status === 'lost' ? 1 - 0.14 * Math.min(1, (now - this.lostAt) / 300) : hit < 1 ? 1 - 0.24 * Math.sin(Math.max(0, hit) * Math.PI) : h.moving ? 1 + Math.sin(now / 70) * 0.05 : 1 + Math.sin(now / 420) * 0.015;
     const p = this.heroPose;
     p.aim = target && !h.moving ? Math.atan2(target.y - h.y, target.x - h.x) : h.face;
     p.spraying = now - this.sprayAt < 90;
     p.now = now;
     p.big = h.tank > 0;
+    let hop = 0;
+    if (!still && s.status === 'won') {
+      // it hops for joy under a fountain of drops
+      hop = Math.abs(Math.sin(won / 150)) * u * 0.55;
+      if (now - this.jetAt > 110) {
+        this.jetAt = now;
+        const c = [pal.water.face, pal.sprite.face, pal.gold.face][Math.floor(now / 110) % 3]!;
+        this.sparks.burst(x, y - fu * 1.4, c, 7, u * 5, u * 0.1, { life: 800, gravity: u * 9, angle: -Math.PI / 2, fan: 1.3 });
+      }
+    } else if (!still && h.moving && !over) hop = Math.abs(Math.sin(now / 90)) * u * 0.07;
+    // (it leans into its walk, and rocks back a little as the sprayer goes)
+    const kick = still || !p.spraying ? 0 : 1 - (now - this.sprayAt) / 90;
     ctx.save();
-    ctx.translate(x, y - (still || !h.moving ? 0 : Math.abs(Math.sin(now / 90)) * u * 0.05));
+    ctx.translate(x - Math.cos(p.aim) * kick * fu * 0.12, y - hop - Math.sin(p.aim) * kick * fu * 0.1);
+    if (!still && h.moving && !over) { ctx.translate(0, fu); ctx.rotate(Math.cos(h.face) * 0.07 + Math.sin(now / 90) * 0.05); ctx.translate(0, -fu); }
     drawHero(ctx, this.hero, fu, p, pal);
     ctx.restore();
     ctx.globalAlpha = 1;

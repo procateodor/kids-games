@@ -1,4 +1,4 @@
-import { TAU } from '../../kit/canvas';
+import { TAU, starPath } from '../../kit/canvas';
 import { leafShape, type MudPose } from './art';
 import type { Palette, Tone } from './palette';
 
@@ -30,6 +30,35 @@ function body(ctx: Ctx, rx: number, ry: number, tone: Tone, wet: boolean): void 
   oval(ctx, 0, 0, rx, ry, wet ? tone.light : tone.face);
 }
 
+/**
+ * Two arms of mud behind the body: they sway at ease, go up over the head as a move winds up (a ball of mud between
+ * them), come down with it, and hang while it rests. What it is about to do is read from far off, with no colour.
+ */
+function arms(ctx: Ctx, r: number, p: Readonly<MudPose>, tone: Tone, pal: Palette, x = 0.92, y = 0.1): void {
+  const up = p.wind ? Math.min(1, p.wind * 1.6) : 0;
+  const act = p.act ?? 0;
+  const sway = p.rest && !act ? 0.1 : Math.sin(p.now / 420) * 0.07;
+  if (up > 0.25) { oval(ctx, 0, -r * (0.92 + up * 0.56), r * 0.3 * up, r * 0.28 * up, pal.mudBall.edge); oval(ctx, -r * 0.03, -r * (0.96 + up * 0.56), r * 0.26 * up, r * 0.24 * up, pal.mudBall.face); }
+  for (const side of [-1, 1]) {
+    const hx = side * r * (x + 0.42 - up * 0.94 + act * 0.12);
+    const hy = r * (y + 0.36 + sway * side - up * 1.7 + act * 0.2);
+    const ex = side * r * (x + 0.34 + up * 0.06);
+    const ey = r * (y + 0.02 - up * 0.62);
+    ctx.strokeStyle = tone.edge; ctx.lineWidth = r * 0.24; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(side * r * (x - 0.2), r * y); ctx.quadraticCurveTo(ex, ey, hx, hy); ctx.stroke();
+    oval(ctx, hx, hy, r * 0.2, r * 0.19, tone.edge);
+    oval(ctx, hx, hy - r * 0.04, r * 0.18, r * 0.16, p.wet ? tone.light : tone.face);
+  }
+}
+/** It is out of breath: three stars turn over its head. */
+function dizzy(ctx: Ctx, r: number, p: Readonly<MudPose>, pal: Palette, top: number): void {
+  if (!p.rest || p.act) return;
+  ctx.fillStyle = pal.gold.face;
+  ctx.beginPath();
+  for (let i = 0; i < 3; i++) { const a = p.now / 420 + (i / 3) * TAU; starPath(ctx, Math.cos(a) * r * 0.6, top * r + Math.sin(a) * r * 0.14, r * 0.13, a); }
+  ctx.fill();
+}
+
 function face(ctx: Ctx, r: number, p: Readonly<MudPose>, pal: Palette, y = -0.15, gap = 0.36, size = 0.17): void {
   for (const side of [-1, 1]) {
     const ex = side * gap * r;
@@ -54,6 +83,7 @@ export function drawBoss(ctx: Ctx, id: number, r: number, p: Readonly<MudPose>, 
   const sway = Math.sin(p.now / 400);
   ctx.save();
   ctx.scale(1 / sq, sq);
+  if (id !== 2) arms(ctx, r, p, tone, pal, id === 6 ? 0.84 : 0.9, id === 3 ? 0.2 : 0.1);
   switch (id) {
     case 0:
       // Old Puddle: a lily leaf for a hat and a dripping beard
@@ -100,7 +130,8 @@ export function drawBoss(ctx: Ctx, id: number, r: number, p: Readonly<MudPose>, 
       for (const side of [-1, 1]) { ctx.fillStyle = tone.edge; ctx.beginPath(); ctx.moveTo(side * r * 0.3, -r * 0.8); ctx.lineTo(side * r * 0.85, -r * 1.15); ctx.lineTo(side * r * 0.8, -r * 0.45); ctx.fill(); }
       body(ctx, r * 1.05, r * 0.9, tone, p.wet);
       face(ctx, r, p, pal, -0.3, 0.4);
-      oval(ctx, 0, r * 0.2, r * 0.36, r * 0.26, tone.light);
+      oval(ctx, 0, r * 0.22, r * 0.36, r * 0.26, tone.edge);
+      oval(ctx, 0, r * 0.18, r * 0.34, r * 0.24, p.wet ? tone.face : tone.light);
       oval(ctx, -r * 0.13, r * 0.2, r * 0.07, r * 0.1, pal.mudDeep);
       oval(ctx, r * 0.13, r * 0.2, r * 0.07, r * 0.1, pal.mudDeep);
       break;
@@ -150,7 +181,7 @@ export function drawBoss(ctx: Ctx, id: number, r: number, p: Readonly<MudPose>, 
       ctx.strokeStyle = tone.edge;
       ctx.lineWidth = r * 0.1;
       ctx.beginPath();
-      for (let i = 0; i <= 40; i++) { const a = p.now / 500 + (i / 40) * TAU * 1.6; const d = r * (0.2 + (i / 40) * 0.7); if (i) ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d * 0.95); else ctx.moveTo(Math.cos(a) * d, Math.sin(a) * d * 0.95); }
+      for (let i = 0; i <= 40; i++) { const a = p.now / 500 + (i / 40) * TAU * 1.35; const d = r * (0.62 + (i / 40) * 0.3); if (i) ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d * 0.95); else ctx.moveTo(Math.cos(a) * d, Math.sin(a) * d * 0.95); }
       ctx.stroke();
       face(ctx, r, p, pal, -0.15);
       break;
@@ -160,11 +191,13 @@ export function drawBoss(ctx: Ctx, id: number, r: number, p: Readonly<MudPose>, 
       body(ctx, r * 1.05, r * 0.95, tone, p.wet);
       ctx.fillStyle = pal.gold.face;
       ctx.beginPath();
-      ctx.moveTo(-r * 0.5, -r * 0.78);
-      for (let i = 0; i < 4; i++) { ctx.lineTo(-r * 0.5 + (i + 0.5) * r * 0.25 - r * 0.125, -r * 1.25); ctx.lineTo(-r * 0.5 + (i + 1) * r * 0.25, -r * 0.92); }
-      ctx.lineTo(r * 0.5, -r * 0.78);
+      ctx.moveTo(-r * 0.5, -r * 0.74);
+      ctx.lineTo(-r * 0.6, -r * 1.22); ctx.lineTo(-r * 0.3, -r * 0.98); ctx.lineTo(0, -r * 1.36); ctx.lineTo(r * 0.3, -r * 0.98); ctx.lineTo(r * 0.6, -r * 1.22); ctx.lineTo(r * 0.5, -r * 0.74);
+      ctx.quadraticCurveTo(0, -r * 0.92, -r * 0.5, -r * 0.74);
       ctx.fill();
+      for (const [dx, dy, c] of [[-0.6, -1.22, pal.heart.face], [0, -1.36, pal.water.face], [0.6, -1.22, pal.heart.face]] as const) oval(ctx, dx * r, dy * r, r * 0.07, r * 0.07, c);
       face(ctx, r, p, pal, -0.2, 0.38, 0.19);
   }
+  dizzy(ctx, r, p, pal, id === 4 ? -1.2 : id === 9 ? -1.4 : -1.15);
   ctx.restore();
 }
