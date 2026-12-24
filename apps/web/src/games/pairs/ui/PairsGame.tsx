@@ -3,7 +3,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { GameStage } from '../../kit/GameStage';
 import {
-  RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { usePad, type PadButton } from '../../kit/gamepad';
@@ -282,14 +282,18 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     setPhase('paused');
   };
+  // a panel's key goes away with its panel: the focus comes to the table, not to the top of the page
+  const toBoard = () => window.setTimeout(() => focusBoard(wrap.current), 0);
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
     begin();
+    toBoard();
   };
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
     begin();
+    toBoard();
   };
 
   /**

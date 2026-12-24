@@ -51,3 +51,18 @@ test('a gamepad: the cross shows the cursor and moves it, A turns the card under
   push(START);
   expect(paused()).toBe(false);
 });
+
+test('after the pause, Continue and Start again leave the focus on the table, not on nothing', () => {
+  start();
+  const press = (name: string) => { const key = screen.getByRole('button', { name }); act(() => { key.focus(); key.click(); }); pass(100); };
+  const table = () => document.querySelector('[data-slot="0"]')!;
+  for (const name of ['Resume', 'Restart']) {
+    push(START);
+    expect(paused()).toBe(true);
+    press(name);
+    expect(paused()).toBe(false);
+    expect(document.body, name).not.toHaveFocus();
+    expect(document.activeElement!.contains(table()), name).toBe(true);
+    pass(4000);
+  }
+});
