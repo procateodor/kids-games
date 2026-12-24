@@ -15,6 +15,8 @@ import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GamesFrame } from './Frame';
 import { GameToolbar, NO_FILTERS, filtersOn, matches, useGameFilters, useGameSort, type GameFilters } from './Filters';
+import { LeagueNews } from './Side';
+import { TodayCard } from './TodayCard';
 import { GAMES_STRINGS } from './strings';
 import { activityOf, hubProgress, orderGames, statusOf, type GameProgress } from './progress';
 
@@ -48,12 +50,14 @@ export function Games() {
   useEffect(() => { useHub.getState().noteActivity(activity, Date.now()); }, [activity]);
   const lastPlayed = (id: string) => (seen[id] !== undefined && activity[id]! > seen[id] ? now : (played[id] ?? 0));
 
-  // every game of the registry (games/registry.ts) with the child's progress in it, those the filters keep, in the order asked for
+  // every game of the registry (games/registry.ts) with the child's progress in it; the list shows those the filters
+  // keep, in the order asked for, and the first card picks the one to play now whatever the list shows
+  const entries = GAMES.map((game, index) => {
+    const progress = hubProgress(data, game);
+    return { game, index, progress, title: game.title[locale], lastPlayed: lastPlayed(game.id) };
+  });
   const games = orderGames(
-    GAMES.map((game, index) => {
-      const progress = hubProgress(data, game);
-      return { game, index, progress, title: game.title[locale], lastPlayed: lastPlayed(game.id) };
-    }).filter(({ game, progress }) => matches({ ...game.facets, status: statusOf(progress), favourite: favourites.includes(game.id) }, filters)),
+    entries.filter(({ game, progress }) => matches({ ...game.facets, status: statusOf(progress), favourite: favourites.includes(game.id) }, filters)),
     sort,
     locale,
   );
@@ -77,6 +81,8 @@ export function Games() {
         <h1 id="games-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{s.title}</h1>
         <p className="max-w-prose text-body-lg text-muted-foreground">{s.hub.lead}</p>
       </header>
+      <LeagueNews data={data} locale={locale} still={still} onlyUp />
+      <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={(id) => useHub.getState().notePlayed(id, Date.now())} />
       <GameToolbar locale={locale} filters={filters} onFilters={setFilters} sort={sort} onSort={setSort}
         shown={games.length} total={GAMES.length} favouritesRef={favouritesKey} />
       <ul ref={listRef} aria-label={s.hub.gamesLabel} className="grid grid-cols-[minmax(0,1fr)] gap-4">

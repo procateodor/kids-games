@@ -59,6 +59,8 @@ export interface GameMeta {
   facets: GameFacets;
   /** Its card on the landing: the scene behind its host (a key of `SCENES` in screens/Landing/scenes.tsx), who stands on it and the picture's tint (full class names, light and dark). */
   landing: { scene: string; host: { who: CharacterId; pose: 'idle' | 'wave' | 'point' | 'think' | 'talk' }; tint: string };
+  /** A gentle game, as its module says (`GameModule.gentle`): its levels open with no hearts left, and the hub offers them then. */
+  gentle?: true;
   /** The key of its page's description in the shell catalogue (`seo.*`), read by scripts/write-static-pages.mjs. */
   seoDescription: string;
   /** The game itself, in its own chunk. */
@@ -390,6 +392,7 @@ export const GAMES: readonly GameMeta[] = [
     facets: { ages: ['3-6'], domains: ['nature'], modes: ['levels'] },
     landing: { scene: 'baia', host: { who: 'tup', pose: 'wave' }, tint: 'bg-blue-50 dark:bg-night-800' },
     seoDescription: 'seo.careDescription',
+    gentle: true,
     load: () => import('./care').then((m) => m.careModule),
   },
   {
@@ -406,6 +409,7 @@ export const GAMES: readonly GameMeta[] = [
     facets: { ages: ['3-6'], domains: ['logic'], modes: ['levels'] },
     landing: { scene: 'camara', host: { who: 'ilinca', pose: 'point' }, tint: 'bg-orange-50 dark:bg-night-800' },
     seoDescription: 'seo.tidyDescription',
+    gentle: true,
     load: () => import('./tidy').then((m) => m.tidyModule),
   },
   {
@@ -502,6 +506,7 @@ export const GAMES: readonly GameMeta[] = [
     facets: { ages: ['3-6'], domains: ['math'], modes: ['levels'] },
     landing: { scene: 'catesunt', host: { who: 'sori', pose: 'wave' }, tint: 'bg-green-50 dark:bg-night-800' },
     seoDescription: 'seo.howManyDescription',
+    gentle: true,
     load: () => import('./howmany').then((m) => m.howManyModule),
   },
   {
@@ -518,6 +523,7 @@ export const GAMES: readonly GameMeta[] = [
     facets: { ages: ['3-6'], domains: ['logic'], modes: ['levels'] },
     landing: { scene: 'bucatele', host: { who: 'nori', pose: 'point' }, tint: 'bg-pink-50 dark:bg-night-800' },
     seoDescription: 'seo.piecesDescription',
+    gentle: true,
     load: () => import('./pieces').then((m) => m.piecesModule),
   },
 ];

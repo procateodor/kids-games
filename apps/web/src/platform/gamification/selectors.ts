@@ -10,7 +10,7 @@ import { LEAGUE_TIERS, standings, weekXp, type LeagueRow, type LeagueTier } from
 import { questViews, type QuestView } from './quests';
 import { gameRecord, levelStatus, nextLevel } from './records';
 import { streakWeek, type StreakDay } from './streak';
-import { addDays, dayKey, startOfDayMs, type Clock } from './time';
+import { addDays, dayKey, daysBetween, startOfDayMs, type Clock } from './time';
 import type { GameSave, GamificationData, LeagueResult, LevelStatus, UnitLayout } from './types';
 
 const at = (d: GamificationData, now: Clock) => normalize(d, now).data;
@@ -40,6 +40,15 @@ export function selectStreak(data: GamificationData, now: Clock): StreakView {
     current: s.current, longest: s.longest, todayDone, atRisk: s.current > 0 && !todayDone,
     freezes: s.freezes, maxFreezes: MAX_STREAK_FREEZES, week: streakWeek(s, now),
   };
+}
+
+/**
+ * How many days since the child last played (0: today), or null when nothing tells (a first visit). The days played are
+ * read as they were left: a streak that has ended keeps its days.
+ */
+export function selectDaysAway(data: GamificationData, now: Clock): number | null {
+  const last = [...data.streak.activeDays, ...Object.keys(data.xp.byDay).filter((k) => data.xp.byDay[k]! > 0)].sort().at(-1);
+  return last === undefined ? null : Math.max(0, daysBetween(last, dayKey(now)));
 }
 
 export interface HeartsView {
@@ -94,6 +103,16 @@ export function selectLeague(data: GamificationData, now: Clock): LeagueView {
     rows, playerRank: rows.find((r) => r.isPlayer)!.rank, playerXp, pending: d.league.pending,
   };
 }
+
+/** The rival just ahead in the week's table, and the XP that passes it now (ties are the player's); null in the first place, or before joining the table. */
+export function nextRival(league: Pick<LeagueView, 'rows' | 'playerRank' | 'playerXp'>): { rival: LeagueRow; xp: number } | null {
+  const rival = league.playerXp > 0 ? league.rows[league.playerRank - 2] : undefined;
+  return rival ? { rival, xp: Math.max(1, rival.xp - league.playerXp) } : null;
+}
+
+/** The rivals a run has just passed, the highest first: those now right under the player, as many as the places climbed. */
+export const passedRivals = (rows: readonly LeagueRow[], rankBefore: number, rankAfter: number): LeagueRow[] =>
+  rows.filter((r) => r.rank > rankAfter && r.rank <= rankBefore);
 
 export const selectLevelStatus = (data: GamificationData, gameId: string, units: readonly UnitLayout[], levelId: string): LevelStatus =>
   levelStatus(gameRecord(data, gameId), units, levelId);

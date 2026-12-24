@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { emptyData } from '@/platform/gamification';
-import { AchievementGrid, LeagueBoard, StatsRow } from './Side';
+import { LEAGUE_TIERS, RIVALS, dailyQuests, dayKey, emptyData, gamificationStrings, selectLeague, useGamificationStore, weekStartKey } from '@/platform/gamification';
+import { MemoryRouter } from 'react-router';
+import { AchievementGrid, LeagueBoard, LeagueNews, QuestList, SidePanel, StatsRow } from './Side';
+import { GamesFrame } from './Frame';
 import { GAMES_STRINGS } from './strings';
 
 describe('the achievements', () => {
@@ -23,6 +25,115 @@ describe('the week’s league', () => {
     const now = Date.now();
     render(<LeagueBoard data={data} now={now} locale="ro" titleId="t" />);
     expect(screen.getByText('Bravo! Ai urcat în Liga de Argint!')).toBeInTheDocument();
+  });
+});
+
+describe('the league, for a child', () => {
+  // a Wednesday afternoon, when the rivals have points
+  const now = new Date(2026, 11, 23, 16).getTime();
+  const last = () => {
+    const data = emptyData();
+    data.league = { weekStart: weekStartKey(now), tier: 1, pending: null };
+    data.xp.byDay = { [dayKey(now)]: 1 };
+    return { data, now };
+  };
+
+  it('shows each rival as the animal it is, and says they are invented', () => {
+    const { data, now } = last();
+    render(<LeagueBoard data={data} now={now} locale="ro" titleId="t" />);
+    const animals = [...document.querySelectorAll('[data-slot=league-table] [data-animal]')].map((e) => e.getAttribute('data-animal'));
+    expect(animals).toEqual(selectLeague(data, now).rows.filter((r) => !r.isPlayer).map((r) => r.animal));
+    expect(screen.getByText('Animalele din ligă sunt prieteni inventați, nu copii adevărați.')).toBeInTheDocument();
+  });
+
+  it('every rival has a face', () => {
+    const seen = new Set<string>();
+    for (let week = 0; week < 60 && seen.size < RIVALS.length; week++) {
+      const data = emptyData();
+      const { unmount } = render(<LeagueBoard data={data} now={now + week * 7 * 86_400_000} locale="en" titleId="t" />);
+      for (const e of document.querySelectorAll('[data-animal]')) seen.add(e.getAttribute('data-animal')!);
+      unmount();
+    }
+    expect(seen).toEqual(new Set(RIVALS.map((r) => r.animal)));
+  });
+
+  it('names the next one up and what passes them, wherever the child stands, and never threatens a drop', () => {
+    for (const locale of ['ro', 'en'] as const) {
+      const { data, now } = last();
+      const league = selectLeague(data, now);
+      const ahead = league.rows[league.playerRank - 2]!;
+      const { unmount } = render(<MemoryRouter><SidePanel data={data} now={now} locale={locale} page="games" /></MemoryRouter>);
+      expect(screen.getByText(new RegExp(gamificationStrings[locale].rival[ahead.id as keyof typeof gamificationStrings.ro.rival]))).toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/coborâre|moves down/);
+      unmount();
+    }
+  });
+
+  it('last week’s end is told once: a step up on the hub too, the rest on the league’s page; the focus goes to the title', () => {
+    const at = (outcome: 'promoted' | 'demoted', toTier: number) => {
+      const data = emptyData();
+      data.league = { weekStart: weekStartKey(Date.now()), tier: toTier, pending: { weekStart: '2026-12-14', rank: outcome === 'promoted' ? 3 : 13, xp: 50, fromTier: 1, toTier, outcome, gems: outcome === 'promoted' ? 50 : 0 } };
+      act(() => useGamificationStore.setState({ data }));
+      return data;
+    };
+    const up = at('promoted', 2);
+    const first = render(<><h1 id="games-title" tabIndex={-1}>t</h1><LeagueNews data={up} locale="ro" still onlyUp /></>);
+    expect(screen.getByRole('heading', { name: 'Bravo! Ai urcat în Liga de Aur!' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Super!' }));
+    expect(useGamificationStore.getState().data.league.pending).toBeNull();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    first.unmount();
+    const down = at('demoted', 0);
+    const hub = render(<LeagueNews data={down} locale="ro" still onlyUp />);
+    expect(hub.container).toBeEmptyDOMElement();
+    hub.unmount();
+    render(<LeagueNews data={down} locale="ro" still />);
+    expect(screen.getByRole('heading')).toHaveTextContent(LEAGUE_TIERS[0] === 'bronze' ? 'Liga de Bronz' : '');
+    expect(document.body.textContent).not.toContain('13'); // the place is left unsaid
+    act(() => useGamificationStore.getState().reset());
+  });
+});
+
+describe('the day', () => {
+  const withQuests = (claimed: number) => {
+    const data = emptyData();
+    const now = Date.now();
+    const quests = dailyQuests(dayKey(now));
+    data.quests = { day: dayKey(now), progress: Object.fromEntries(quests.map((q) => [q.id, q.target])), claimed: quests.slice(0, claimed).map((q) => q.id) };
+    return { data, now };
+  };
+
+  it('all three chests open is a proud end; before that no clock counts down', () => {
+    const some = render(<QuestList {...withQuests(1)} locale="ro" s={GAMES_STRINGS.ro} />);
+    expect(screen.getByText('Mâine vin misiuni noi.')).toBeInTheDocument();
+    some.unmount();
+    render(<QuestList {...withQuests(3)} locale="ro" s={GAMES_STRINGS.ro} />);
+    expect(screen.getByText('Gata cu misiunile de azi! Mâine vin altele noi.')).toBeInTheDocument();
+  });
+
+  it('chests that wait are counted on the quests’ tab', () => {
+    const { data, now } = withQuests(1);
+    const { unmount } = render(<MemoryRouter><GamesFrame titleId="t" page="games" data={data} now={now} locale="ro" still>x</GamesFrame></MemoryRouter>);
+    expect(document.querySelector('[data-slot=tab-bar] [data-count]')).toHaveAttribute('data-count', '2');
+    expect(screen.getByRole('link', { name: 'Misiuni, 2 cufere de deschis' })).toBeInTheDocument();
+    unmount();
+    render(<MemoryRouter><GamesFrame titleId="t" page="games" {...withQuests(3)} locale="ro" still>x</GamesFrame></MemoryRouter>);
+    expect(document.querySelector('[data-slot=tab-bar] [data-count]')).toBeNull();
+  });
+
+  it('the streak’s card speaks of what grows and what is kept, never of what is lost', async () => {
+    const data = emptyData();
+    const yesterday = dayKey(Date.now() - 86_400_000);
+    data.streak = { ...data.streak, current: 6, longest: 9, coveredThrough: yesterday, activeDays: [yesterday] };
+    for (const [locale, name, grows, kept] of [['ro', '6 zile la rând', 'Joacă azi și flacăra ajunge la 7!', 'Recordul tău: 9 zile la rând'], ['en', '6 day streak', 'Play today and the flame grows to 7!', 'Your best: 9 days in a row']] as const) {
+      const { unmount } = render(<StatsRow data={data} now={Date.now()} locale={locale} />);
+      fireEvent.click(screen.getByRole('button', { name }));
+      const card = await screen.findByRole('dialog');
+      expect(card).toHaveTextContent(grows);
+      expect(card).toHaveTextContent(kept);
+      expect(card.textContent).not.toMatch(/pierz|lose/i);
+      unmount();
+    }
   });
 });
 

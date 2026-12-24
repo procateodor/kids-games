@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft } from 'lucide-react';
-import { BoltIcon, Button, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { ArrowLeft, Play as PlaySign } from 'lucide-react';
+import { BoltIcon, Button, Character, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
@@ -16,29 +16,39 @@ import '@/games/kit/guards';
 import { ShopGame } from '@/games/kit/BoostShop';
 import { SHELL_STRINGS } from '@/games/kit/strings';
 import { DEFAULT_DIFFICULTY, type GameOutcome } from '@/games/kit/types';
-import { gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
+import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
-  gamificationActions, gamificationStrings, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLevelStatus,
-  useGamification, useGamificationSync, useNow, type AchievementId, type OutcomeSummary, type Stars,
+  DEFAULT_PRACTICE_MIN_SCORE, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLeague, selectLevelStatus, selectNextLevel, selectQuests,
+  useGamification, useGamificationStore, useGamificationSync, useNow, type AchievementId, type LeagueRow, type OutcomeSummary, type RivalId, type Stars,
 } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
+import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
+import { AnimalFace } from '@/screens/Games/AnimalFace';
+import { notePassed } from '@/screens/Games/passed';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
 import { DEV_TOOLS } from '@/platform/devTools';
 import '@/design/ui.css';
 import { timeLeft } from '@/platform/i18n/duration';
+import { DayDone, type DayNews } from './DayDone';
+import { NEXT_LEVEL } from './next';
 import { usePadWords } from './usePadWords';
 
 /*
  * `/joaca/<slug>/nivel/:levelId` and `/joaca/<slug>/fara-sfarsit/:difficulty` (D-128; any game of the registry since
  * D-143): a game on the whole screen. Every finished run goes to the gamification store (XP, streak, hearts, quests,
  * league), and what it earned shows as pills in the band under the game's bar while the game shows its own result. An adventure level needs a
- * heart; with none left the screen offers an endless run (a good one wins a heart back), a refill for gems, or the
- * wait for the next heart.
+ * heart; with none left the screen offers an endless run (a good one wins a heart back) or, in a game without one,
+ * another game; a refill when the gems are there; and says when the next heart comes. `nivel/urmatorul` is the next level
+ * of the path, whichever it is (the hub's first card). The run that reaches the day's goal is followed, on the way out,
+ * by a moment of its own (DayDone.tsx).
  */
 export function Play({ game, module }: { game: GameMeta; module: GameModule }) {
   const { levelId, difficulty } = useParams();
+  const next = useGamification((d) => (levelId === NEXT_LEVEL ? selectNextLevel(d, game.id, module.layout) : null));
+  // (a finished path has no next level: its page shows what else there is)
+  if (levelId === NEXT_LEVEL) return <Navigate to={next ? playLevelPath(game.slug, next) : gamePath(game.slug)} replace />;
   // a fresh screen per level or difficulty, so the heart check below is made once, on the way in
   return <PlayScreen key={`${levelId ?? ''}/${difficulty ?? ''}`} game={game} module={module} levelId={levelId} difficulty={difficulty} />;
 }
@@ -56,6 +66,19 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   // the last run's XP as the counter and the day's goal take it, for its result card: the card said the game's own part
   // alone („+25”) while the counter rose by 40. It stays after the pills over the board have gone
   const [earnedXp, setEarnedXp] = useState<number | null>(null);
+  const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
+  // the highest rival the last run passed, for its pill
+  const [passed, setPassed] = useState<LeagueRow | null>(null);
+  // the day's goal was reached on this screen: told as the child leaves it, then on to what they had pressed
+  const proud = useRef<Omit<DayNews, 'chests'> | null>(null);
+  const [dayDone, setDayDone] = useState<{ news: DayNews; go(): void } | null>(null);
+  const leave = (go: () => void) => {
+    const news = proud.current;
+    if (!news) { go(); return; }
+    proud.current = null;
+    const chests = selectQuests(data, Date.now()).filter((q) => q.done && !q.claimed).length;
+    setDayDone({ news: { ...news, chests }, go });
+  };
   const level = levelId ? module.levels.find((l) => l.id === levelId) : undefined;
   // the difficulty asked for in the address, when the game has it
   const difficulty = module.endless?.difficulties.find((d) => d.id === asked)?.id;
@@ -92,23 +115,38 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     });
     setSummary(earned);
     setEarnedXp(earned.xp.total);
+    const climbed = passedRivals(selectLeague(useGamificationStore.getState().data, Date.now()).rows, earned.league.rankBefore, earned.league.rankAfter);
+    setPassed(climbed[0] ?? null);
+    notePassed(climbed);
+    if (earned.xp.dailyGoalReached) proud.current = { xp: earned.xp.today, streak: earned.streak.current, passed: null };
+    // (runs after the one that reached the goal, before leaving, add to the news)
+    if (proud.current) proud.current = { xp: earned.xp.today, streak: earned.streak.current, passed: climbed[0] ?? proud.current.passed };
   };
   const next = () => {
     const after = module.levels[module.levels.findIndex((l) => l.id === levelId) + 1];
-    navigate(after ? playLevelPath(game.slug, after.id) : page, { replace: true });
+    leave(() => navigate(after ? playLevelPath(game.slug, after.id) : page, { replace: true }));
   };
+
+  if (dayDone) {
+    return (
+      <div data-ui className="fixed inset-0 bg-background text-foreground">
+        <DayDone news={dayDone.news} locale={locale} still={still} onMore={dayDone.go} onStop={() => navigate(GAMES_PATH)} />
+      </div>
+    );
+  }
 
   return (
     <div data-ui className="fixed inset-0 bg-background text-foreground">
       {!entered && !canPlay ? (
-        <NoHearts locale={locale} nextHeartAt={hearts.nextHeartAt} now={now} gems={data.gems} refillCost={hearts.refillCost}
+        <NoHearts locale={locale} still={still} nextHeartAt={hearts.nextHeartAt} now={now} canRefill={hearts.canBuyRefill} refillCost={hearts.refillCost}
           // a game made of levels only has no endless run to win a heart in (D-193)
           onPractice={module.endless ? () => navigate(playEndlessPath(game.slug, DEFAULT_DIFFICULTY), { replace: true }) : undefined}
-          onBack={() => navigate(page)} />
+          onOther={() => leave(() => navigate(GAMES_PATH))}
+          onBack={() => leave(() => navigate(page))} />
       ) : (
         // what the run earned shows in the game's own band under its bar, after its chips (kit/Hud.tsx); an endless run's
         // start panel has the shop of boosts (D-174), which spends the gems and hands the run what was bought
-        <HudRewards.Provider value={<Rewards summary={summary} locale={locale} onGone={() => setSummary(null)} />}>
+        <HudRewards.Provider value={<Rewards summary={summary} passed={passed} locale={locale} onGone={() => setSummary(null)} />}>
         <PadWords.Provider value={padWords}>
         <NextHelp.Provider value={help}>
         <EarnedXp.Provider value={earnedXp}>
@@ -128,7 +166,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           onOutOfHearts={() => setEntered(false)}
           locale={locale}
           className="size-full"
-          onExit={() => navigate(page)}
+          onExit={() => leave(() => navigate(page))}
           onFinish={finish}
           onNext={level ? next : undefined}
         />
@@ -145,7 +183,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
 
 /* ---------- what a run earned ---------- */
 
-function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; locale: Locale; onGone(): void }) {
+function Rewards({ summary, passed, locale, onGone }: { summary: OutcomeSummary | null; passed: LeagueRow | null; locale: Locale; onGone(): void }) {
   const s = GAMES_STRINGS[locale].rewards;
   const g = gamificationStrings[locale];
   useEffect(() => {
@@ -159,6 +197,7 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
     if (summary.streak.extended) chips.push({ key: 'streak', icon: <FlameIcon />, text: s.streak(summary.streak.current), tone: PILL.orange });
     if (summary.xp.dailyGoalReached) chips.push({ key: 'goal', icon: <TargetIcon />, text: s.goal, tone: PILL.green });
     if (summary.hearts.gained > 0) chips.push({ key: 'heart', icon: <HeartIcon />, text: s.heart, tone: PILL.red });
+    if (passed?.animal) chips.push({ key: 'passed', icon: <AnimalFace animal={passed.animal} />, text: s.passed(g.rival[passed.id as RivalId]), tone: PILL.blue });
     for (const q of summary.quests.filter((q) => q.completed)) chips.push({ key: `q-${q.id}`, icon: <ChestArt fit size={22} />, text: s.quest, tone: PILL.blue });
     // one pill per achievement: a run that passes two of its tiers at once showed its name twice, under one key (D-163)
     const top = new Map<string, number>();
@@ -190,33 +229,39 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
 /* ---------- no hearts left ---------- */
 
 interface NoHeartsProps {
-  locale: Locale; nextHeartAt: number | null; now: number; gems: number; refillCost: number;
-  onPractice?: () => void; onBack(): void;
+  locale: Locale; still: boolean; nextHeartAt: number | null; now: number; canRefill: boolean; refillCost: number;
+  /** An endless run of this game, where a heart can be won; a game without one leads to the others instead. */
+  onPractice?: () => void; onOther(): void; onBack(): void;
 }
 
-function NoHearts({ locale, nextHeartAt, now, gems, refillCost, onPractice, onBack }: NoHeartsProps) {
-  const short = refillCost - gems;
+/**
+ * No hearts for a level: a rest, not a loss. The first key always leads to something to play; the refill shows only when
+ * the gems are there (a grey key with a price nobody could pay stood in the middle), and what is missing is told in the
+ * hearts' own card.
+ */
+function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPractice, onOther, onBack }: NoHeartsProps) {
   const s = GAMES_STRINGS[locale].noHearts;
   const { buyHeartRefill } = gamificationActions();
   return (
     // one column of at most 28rem that may be narrower than its keys' words, less padding on a phone, and the keys'
     // words may wrap: at 320 and 344 px „JOACĂ FĂRĂ SFÂRȘIT” on one line made the panel wider than the screen (D-176).
     // Centred only while it fits (`safe`): taller than the screen, it starts at the top and scrolls. On a phone on its
-    // side the heart goes and the three keys stand side by side, so they are in view without a scroll
+    // side the friend goes and the keys stand side by side, so they are in view without a scroll
     <main className="grid size-full grid-cols-[minmax(0,28rem)] justify-center overflow-auto p-4 [align-content:safe_center] sm:p-6 short:grid-cols-[minmax(0,42rem)] short:p-3">
       <section aria-labelledby="no-hearts-title" className="slab-border grid w-full min-w-0 grid-cols-[minmax(0,1fr)] justify-items-center gap-5 rounded-3xl bg-card p-[20px] text-center [overflow-wrap:anywhere] max-[359px]:gap-3 max-[359px]:p-[14px] sm:p-[32px] short:gap-3 short:p-[20px]">
-        <span className="grid size-24 place-items-center rounded-full bg-red-500/10 max-[359px]:size-16 short:hidden [&_svg]:size-14 max-[359px]:[&_svg]:size-10"><HeartIcon /></span>
+        <Character who="tup" pose="sleep" size={128} motion={!still} className="-my-2 max-[359px]:size-24 short:hidden" />
         <h1 id="no-hearts-title" className="text-h1 font-black text-heading short:text-h2">{s.title}</h1>
-        <p className="text-body text-muted-foreground">{onPractice ? s.lead : s.leadLevels}</p>
-        {nextHeartAt !== null && <p className="text-small font-extrabold text-red-600 dark:text-red-500">{s.wait(timeLeft(nextHeartAt - now, locale))}</p>}
-        {short > 0 && <p className="text-small font-bold text-muted-foreground">{s.short(short)}</p>}
+        <p className="text-body text-foreground">{onPractice ? s.lead(DEFAULT_PRACTICE_MIN_SCORE) : s.leadLevels}</p>
+        {nextHeartAt !== null && <p className="flex items-center justify-center gap-2 text-small font-bold text-muted-foreground [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon />{s.wait(timeLeft(nextHeartAt - now, locale))}</p>}
         <div className={cn('grid w-full grid-cols-[minmax(0,1fr)] gap-3 [&_button]:h-auto [&_button]:min-h-14 [&_button]:py-3 [&_button]:whitespace-normal max-sm:[&_button]:px-[16px] short:[&_button]:px-[12px]',
           // (side by side while the words have room: with enlarged text they go one under another)
-          onPractice ? 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]' : 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]')}>
-          {onPractice && <Button size="lg" block data-pad-main="" onClick={onPractice}>{s.practice}</Button>}
-          <Button size="lg" block variant="secondary" disabled={short > 0} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>
-            {s.refill(refillCost)}
-          </Button>
+          canRefill ? 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]' : 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]')}>
+          <Button size="lg" block data-pad-main="" leading={<PlaySign aria-hidden className="fill-current" />} onClick={onPractice ?? onOther}>{onPractice ? s.practice : s.other}</Button>
+          {canRefill && (
+            <Button size="lg" block variant="secondary" leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>
+              {s.refill(refillCost)}
+            </Button>
+          )}
           <Button size="lg" block variant="ghost" leading={<ArrowLeft aria-hidden />} data-pad-back="" onClick={onBack}>{s.back}</Button>
         </div>
       </section>

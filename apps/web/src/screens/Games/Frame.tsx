@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Gamepad2 } from 'lucide-react';
 import { ChestArt, LeagueEmblem, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { selectLeague, type GamificationData } from '@/platform/gamification';
+import { selectLeague, selectQuests, type GamificationData } from '@/platform/gamification';
 import { SkipLink } from '@/ui/SkipLink';
 import { Bar } from '@/screens/Landing/Landing';
 import { SidePanel, StatsRow, type GamesPage } from './Side';
@@ -90,10 +90,12 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
  *  took a quarter of its 320 to 440 px of height, so there the bar at the top shows them, as on a laptop. */
 function TabBar({ page, data, now, locale, still }: { page: GamesPage; data: GamificationData; now: number; locale: Locale; still: boolean }) {
   const s = GAMES_STRINGS[locale];
-  const items: Array<{ id: GamesPage; to: string; label: string; icon: ReactNode }> = [
+  // chests waiting to be opened are said on their tab: a quest finished in a game was found only by going to look
+  const ready = selectQuests(data, now).filter((q) => q.done && !q.claimed).length;
+  const items: Array<{ id: GamesPage; to: string; label: string; icon: ReactNode; count?: number }> = [
     { id: 'games', to: GAMES_PATH, label: s.nav.games, icon: <Gamepad2 aria-hidden className="size-7 text-green-600" /> },
     { id: 'league', to: LEAGUE_PATH, label: s.nav.league, icon: <LeagueEmblem tier={selectLeague(data, now).tierId} size={26} /> },
-    { id: 'quests', to: QUESTS_PATH, label: s.nav.quests, icon: <ChestArt size={30} aria-hidden /> },
+    { id: 'quests', to: QUESTS_PATH, label: s.nav.quests, icon: <ChestArt size={30} aria-hidden />, count: ready },
   ];
   return (
     <nav aria-label={s.nav.label} data-slot="tab-bar"
@@ -109,8 +111,10 @@ function TabBar({ page, data, now, locale, still }: { page: GamesPage; data: Gam
                   here && 'border-blue-300 bg-info-soft text-info-text hover:bg-info-soft',
                 )}>
                 {/* the tab's sign settles as its page arrives, and sinks a little under the finger (D-180) */}
-                <span className={cn('grid size-8 place-items-center', !still && 'transition-[scale] duration-100 ease-(--ease-press) group-active/tab:scale-90', here && !still && 'animate-settle')}>{it.icon}</span>
-                {it.label}
+                <span className={cn('relative grid size-8 place-items-center', !still && 'transition-[scale] duration-100 ease-(--ease-press) group-active/tab:scale-90', here && !still && 'animate-settle')}>{it.icon}
+                  {!!it.count && <span aria-hidden data-count={it.count} className="absolute -top-1 -right-2.5 max-[19rem]:right-0 grid h-5 min-w-5 place-items-center rounded-full border-2 border-card bg-green-700 px-1 text-[0.6875rem] leading-none font-black tracking-normal text-white tabular-nums">{it.count}</span>}
+                </span>
+                {it.label}{!!it.count && <span className="sr-only">, {s.quests.ready(it.count)}</span>}
               </Link>
             </li>
           );

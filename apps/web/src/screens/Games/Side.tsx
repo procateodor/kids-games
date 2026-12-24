@@ -3,16 +3,18 @@ import { Link } from 'react-router';
 import { Apple, Crown, Flame, Footprints, Ruler, Trophy, Zap } from 'lucide-react';
 import { QUEST_ICON } from './QuestIcons';
 import {
-  AchievementTile, BoltIcon, Button, ChestArt, FlameIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
-  PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
+  AchievementTile, BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
+  PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, StarIcon, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
   flyTo, formatCount,
 } from '@poiana/ui';
 import { useReducedMotionConfig } from 'motion/react';
 import type { Locale } from '@poiana/shared';
 import {
   LEAGUE_TIERS, gamificationActions, gamificationStrings, selectAchievements, selectDailyGoal, selectGems, selectHearts, selectLeague,
-  selectQuests, selectStreak, type AchievementId, type GamificationData, type StreakDay,
+  selectQuests, selectStreak, nextRival, type AchievementId, type GamificationData, type LeagueView, type RivalId, type StreakDay,
 } from '@/platform/gamification';
+import { AnimalFace } from './AnimalFace';
+import { forgetPassed, lastPassed } from './passed';
 import { GAMES_STRINGS, type GamesStrings } from './strings';
 import { timeLeft } from '@/platform/i18n/duration';
 import { LEAGUE_PATH, QUESTS_PATH } from '@/games/paths';
@@ -144,14 +146,17 @@ function StreakPanel({ data, now, locale, s }: Part) {
         <div className="flex items-start justify-between gap-4">
           <div className="grid gap-1">
             <p className="text-h2 font-black leading-tight">{streak.current > 0 ? s.streak.title(streak.current) : s.streak.zero}</p>
-            {streak.current > 0 && <p className="text-small font-bold">{streak.todayDone ? s.streak.safe : s.streak.atRisk}</p>}
+            {streak.current > 0 && <p className="text-small font-bold">{streak.todayDone ? s.streak.safe : s.streak.atRisk(streak.current + 1)}</p>}
+            {/* the longest streak stays the child's, whatever came after it */}
+            {streak.longest > Math.max(1, streak.current) && <p className="text-small font-bold">{s.streak.best(streak.longest)}</p>}
           </div>
           <BandIcon dim={!streak.todayDone}><FlameIcon /></BandIcon>
         </div>
         <StreakWeek card={false} stateLabels={s.dayStates} days={weekDays(streak.week, s)} className="rounded-2xl bg-card p-4 text-foreground" />
       </div>
-      <div className="p-5">
-        <ShopLine icon={<Snowflake />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
+      <div className="grid gap-3 p-5">
+        <p className="text-small text-muted-foreground">{s.streak.freezesAbout}</p>
+        <ShopLine icon={<Shield />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
           buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} gems={gems.gems} full={streak.freezes >= streak.maxFreezes} locale={locale} onBuy={() => buyStreakFreeze()} />
       </div>
     </div>
@@ -179,7 +184,7 @@ function GemsPanel({ data, now, locale, s }: Part) {
       <div className="grid gap-2">
         <ShopLine icon={<HeartIcon />} text={s.hearts.refillTitle} detail={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(until(hearts.nextHeartAt, now, locale))}
           buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} gems={gems.gems} full={hearts.hearts >= hearts.max} locale={locale} onBuy={() => buyHeartRefill()} />
-        <ShopLine icon={<Snowflake />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
+        <ShopLine icon={<Shield />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
           buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} gems={gems.gems} full={streak.freezes >= streak.maxFreezes} locale={locale} onBuy={() => buyStreakFreeze()} />
       </div>
       </div>
@@ -316,39 +321,29 @@ function SeeLink({ to, children }: { to: string; children: ReactNode }) {
 function LeagueCard({ data, now, locale, s }: Part) {
   const g = gamificationStrings[locale];
   const league = selectLeague(data, now);
-  const me = league.rows.find((r) => r.isPlayer);
   const ranked = league.playerXp > 0;
-  const zone = ranked ? me?.zone : undefined;
-  const hint = !ranked ? s.league.unranked
-    : zone === 'promote' ? s.leaguePage.promoteZone
-    : zone === 'demote' ? s.leaguePage.demoteZone : s.leaguePage.middle;
   return (
     <Card title={s.league.title(g.league[league.tierId])} aside={<SeeLink to={LEAGUE_PATH}>{s.leaguePage.see}</SeeLink>}>
       <div className="flex items-center gap-4 max-[19rem]:flex-col max-[19rem]:items-start">
-        <span className="relative shrink-0">
-          <LeagueEmblem tier={league.tierId} size={52} />
-          {zone === 'demote' && (
-            <span aria-hidden className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-card bg-red-500 text-caption font-black text-white">!</span>
-          )}
-        </span>
+        <LeagueEmblem tier={league.tierId} size={52} />
         <div className="grid gap-0.5">
-          <p className="text-body font-extrabold text-heading">
-            {ranked ? (
-              <>{s.leaguePage.placeIs}{' '}
-                <span className={zone === 'promote' ? 'text-success-text' : zone === 'demote' ? 'text-danger-text' : undefined}>{league.playerRank}</span>
-              </>
-            ) : leagueEnds(league.endsAt, now, s, locale)}
-          </p>
-          <p className="text-small text-muted-foreground">{hint}</p>
+          <p className="text-body font-extrabold text-heading">{ranked ? `${s.leaguePage.placeIs} ${league.playerRank}` : leagueEnds(now, s)}</p>
+          <p className="text-small text-muted-foreground">{ranked ? aheadLine(league, locale) : s.league.unranked}</p>
         </div>
       </div>
     </Card>
   );
 }
 
-function leagueEnds(endsAt: number, now: number, s: GamesStrings, locale: Locale) {
-  return s.league.endsIn(until(endsAt, now, locale));
+/** The one just ahead and what passes them, or the first place: always the next step up, never how near the end of the table is. */
+function aheadLine(league: LeagueView, locale: Locale): string {
+  const s = GAMES_STRINGS[locale].leaguePage;
+  const next = nextRival(league);
+  return next ? s.next(next.xp, gamificationStrings[locale].rival[next.rival.id as RivalId]) : s.first;
 }
+
+/** When the week ends, in a child's words: it always ends on Sunday night, so no countdown runs. */
+const leagueEnds = (now: number, s: GamesStrings) => (new Date(now).getDay() === 0 ? s.league.endsToday : s.league.ends);
 
 /* ---------- the day: goal, streak, and the shop ---------- */
 
@@ -389,12 +384,12 @@ function ShopLine({ icon, text, detail, buy, cost, gems, full, locale, onBuy }: 
   );
 }
 
-/** The streak freeze's mark. */
-function Snowflake() {
+/** The mark of a flame's shield (the streak freeze). */
+function Shield() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className="text-blue-500">
-      <path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-      <path d="m9 4 3 2 3-2M9 20l3-2 3 2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d="M12 2.5 20 5v6.5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V5Z" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M12.2 7c.6 2.2 3.3 3.3 3.3 6.3a3.5 3.5 0 0 1-7 0c0-1.7.9-2.5 1.5-3.5.5.5.9.9 1.1 1.4.8-1.2 1.2-2.6 1.1-4.2Z" fill="#fff" />
     </svg>
   );
 }
@@ -405,35 +400,33 @@ function Snowflake() {
  * The league's page: the tiers around this week's (the ones passed in colour, the ones ahead locked), its name as the
  * page's title, the time left, the outcome of last week if it waits to be seen, and the whole table.
  */
-export function LeagueBoard({ data, now, locale, titleId }: SideProps & { titleId: string }) {
+export function LeagueBoard({ data, now, locale, titleId, still = false }: SideProps & { titleId: string; still?: boolean }) {
   const s = GAMES_STRINGS[locale];
   const g = gamificationStrings[locale];
   const league = selectLeague(data, now);
-  const rows = league.rows.map((r) => ({ id: r.id, name: r.isPlayer ? s.league.you : g.rival[r.id as keyof typeof g.rival], xp: r.xp, you: r.isPlayer }));
+  const rows = league.rows.map((r) => ({
+    id: r.id, name: r.isPlayer ? s.league.you : g.rival[r.id as RivalId], xp: r.xp, you: r.isPlayer,
+    // (their faces: a child who cannot read yet met fourteen initials)
+    avatar: r.animal ? <AnimalFace animal={r.animal} /> : <span className="grid size-full place-items-center bg-gold-500/25 [&_svg]:size-8!"><StarIcon /></span>,
+  }));
   const promote = league.rows.filter((r) => r.zone === 'promote').length;
   const demote = league.rows.filter((r) => r.zone === 'demote').length;
-  const { acknowledgeLeagueResult } = gamificationActions();
-  const pending = league.pending;
   const title = s.league.title(g.league[league.tierId]);
   const at = league.tier;
   // seven leagues round this week's, as many as fit: the ones passed, this one, the ones ahead
   const from = Math.max(0, Math.min(at - 3, LEAGUE_TIERS.length - 7));
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       {/* pinned, but not on a phone held sideways, where it took 190 of 320 px and left two places of the table in view */}
-      <header className="sticky top-0 z-10 grid justify-items-center gap-1 border-b-2 max-[19rem]:static max-lg:short:static border-border bg-background pb-4 pt-2 text-center">
+      <header className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1 border-b-2 max-[19rem]:static max-lg:short:static border-border bg-background pb-4 pt-2 text-center">
         <LeagueLadder aria-hidden className="mb-2" tiers={LEAGUE_TIERS.slice(from, from + 7)} current={league.tierId} />
         <h1 id={titleId} tabIndex={-1} className="text-h1 font-black text-heading outline-none">{title}</h1>
         <p className="text-body text-muted-foreground">{promote ? s.leaguePage.moveUp(promote) : s.leaguePage.lead}</p>
-        <p className="text-small font-extrabold text-warning-text">{leagueEnds(league.endsAt, now, s, locale)}</p>
+        <p className="text-small font-bold text-muted-foreground">{leagueEnds(now, s)}</p>
       </header>
-      {pending && (
-        <div className="grid gap-3 rounded-xl bg-muted p-4">
-          <p className="text-body font-extrabold text-heading">{g.leagueOutcome[pending.outcome](g.league[league.tierId])}</p>
-          <Button size="sm" onClick={acknowledgeLeagueResult}>{s.league.ack}</Button>
-        </div>
-      )}
-      {league.playerXp === 0 && <p className="text-center text-small font-bold text-muted-foreground">{s.league.unranked}</p>}
+      <LeagueNews data={data} locale={locale} still={still} focusOnClose={titleId} />
+      <AheadCard league={league} locale={locale} />
+      <p className="text-center text-small text-muted-foreground">{s.leaguePage.invented}</p>
       <LeagueTable
         rows={rows}
         promote={promote}
@@ -444,6 +437,59 @@ export function LeagueBoard({ data, now, locale, titleId }: SideProps & { titleI
         label={title}
       />
     </div>
+  );
+}
+
+/**
+ * The child's own place and the next one up, over the table (the row itself may be fourteen rows down a phone): the
+ * animal just ahead and the XP that passes it. After a run that passed someone, that comes first.
+ */
+function AheadCard({ league, locale }: { league: LeagueView; locale: Locale }) {
+  const s = GAMES_STRINGS[locale];
+  const g = gamificationStrings[locale];
+  const [passed] = useState(lastPassed);
+  useEffect(() => forgetPassed, []);
+  if (league.playerXp === 0) return <p className="text-center text-body font-extrabold text-heading">{s.league.unranked}</p>;
+  const next = nextRival(league);
+  return (
+    <div data-ahead={next?.rival.id ?? 'first'} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-info-soft p-4">
+      <span aria-hidden className="grid size-14 shrink-0 place-items-center [&_svg]:size-full">{next?.rival.animal ? <AnimalFace animal={next.rival.animal} /> : <StarIcon />}</span>
+      <div className="grid min-w-0 flex-1 basis-36 gap-0.5 [overflow-wrap:anywhere]">
+        {passed && <p data-passed="" className="text-body font-extrabold text-success-text">{s.leaguePage.passed(g.rival[passed.id as RivalId])}</p>}
+        <p className="text-body font-extrabold text-heading">{s.leaguePage.placeIs} {league.playerRank}</p>
+        <p className="text-small font-bold text-foreground">{aheadLine(league, locale)}</p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * How last week's league ended, once, until the child has seen it: the league's emblem and the place; a step up with
+ * its gems and confetti. The hub shows only a step up (`onlyUp`): the other news wait on the league's own page.
+ */
+export function LeagueNews({ data, locale, still, onlyUp = false, focusOnClose }: { data: GamificationData; locale: Locale; still: boolean; onlyUp?: boolean; /** Where the focus goes as the card leaves (its key had it). */ focusOnClose?: string }) {
+  const s = GAMES_STRINGS[locale].league;
+  const g = gamificationStrings[locale];
+  const pending = data.league.pending;
+  const up = pending?.outcome === 'promoted';
+  if (!pending || (onlyUp && !up)) return null;
+  const tier = LEAGUE_TIERS[pending.toTier] ?? 'bronze';
+  const close = () => {
+    gamificationActions().acknowledgeLeagueResult();
+    document.getElementById(focusOnClose ?? 'games-title')?.focus({ preventScroll: true });
+  };
+  return (
+    <section data-league-news={pending.outcome} className={cn('relative grid grid-cols-[minmax(0,1fr)] justify-items-center gap-3 rounded-2xl p-5 text-center [overflow-wrap:anywhere]', up ? 'bg-warning-soft' : 'bg-muted')}>
+      {up && !still && <Confetti fire={1} className="top-10 bottom-auto h-0" />}
+      <LeagueEmblem tier={tier} size={72} />
+      <div className="grid gap-1">
+        <h2 className="text-h3 leading-tight font-black text-balance text-heading">{g.leagueOutcome[pending.outcome](g.league[tier])}</h2>
+        {/* (after a step down the place is left unsaid: the week ahead is what counts) */}
+        {pending.outcome !== 'demoted' && <p className="text-small font-bold text-foreground">{s.finished(pending.rank)}</p>}
+      </div>
+      {pending.gems > 0 && <p className="flex items-center gap-2 text-h3 font-black text-heading [&_svg]:size-7"><GemIcon aria-hidden />+{pending.gems}<span className="sr-only"> {s.gems(pending.gems)}</span></p>}
+      <Button className="min-w-[min(10rem,100%)]" onClick={close}>{up ? s.ackUp : s.ack}</Button>
+    </section>
   );
 }
 
@@ -475,10 +521,16 @@ export function QuestList({ data, now, locale, s }: Part) {
     stopFlight.current();
     if (from && to) stopFlight.current = flyTo(from, to, { reduce });
   };
-  const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
+  const allDone = quests.every((q) => q.claimed);
   return (
     <div className="grid gap-3">
-      <p className="text-small font-bold text-muted-foreground">{s.quests.resets(until(midnight.getTime(), now, locale))}</p>
+      {allDone ? (
+        // all three chests open: a proud end, said as one (the list was three greyed rows)
+        <div data-all-done="" className="flex items-center gap-3 rounded-2xl bg-success-soft p-3">
+          <Character who="tup" pose="celebrate" size={64} motion={!reduce} className="-my-1 shrink-0" />
+          <p className="min-w-0 text-body leading-snug font-extrabold text-heading">{s.quests.allDone}</p>
+        </div>
+      ) : <p className="text-small font-bold text-muted-foreground">{s.quests.resets}</p>}
       {/* the quests as rows, a line between them (Duolingo's) */}
       <div ref={list} className="grid divide-y-2 divide-border">
       {quests.map((q) => {

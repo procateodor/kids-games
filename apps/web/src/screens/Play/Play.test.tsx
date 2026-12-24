@@ -1,0 +1,117 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { GameProps } from '@/games/kit/types';
+import { GAMES, type GameModule } from '@/games/registry';
+import { emptyData, useGamificationStore } from '@/platform/gamification';
+import { Play } from './Play';
+
+const game = GAMES[0]!;
+const levels = [1, 2, 3].map((n) => ({ id: `u1-${n}`, unit: 1, index: n, boss: false, title: { ro: `N${n}`, en: `N${n}` }, goal: { ro: '', en: '' } }));
+
+/** A game that ends at a press. */
+function Stub({ levelId, onFinish, onNext, onExit, onOutOfHearts }: GameProps) {
+  const over = (won: boolean) => () => onFinish({ mode: levelId ? 'adventure' : 'endless', levelId: levelId ?? '', won, stars: won ? 3 : 0, score: won ? 60 : 0, durationMs: 1000, xp: won ? 25 : 0 });
+  return <><p>level {levelId}</p><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
+}
+const module = (endless = true): GameModule => ({
+  Game: Stub, levels, units: [], layout: [{ id: 'unit-1', levels: levels.map((l) => l.id) }],
+  ...(endless ? { endless: { about: { ro: '', en: '' }, difficulties: [{ id: 'classic', name: { ro: 'Clasic', en: 'Classic' }, about: { ro: '', en: '' } }] } } : {}),
+});
+function Where() { return <output>{useLocation().pathname}</output>; }
+const at = () => document.querySelector('output')!.textContent;
+const open = (path: string, m = module()) => render(
+  <MemoryRouter initialEntries={[path]}>
+    <Where />
+    <Routes>
+      <Route path="/joaca/sarpele/nivel/:levelId" element={<Play game={game} module={m} />} />
+      <Route path="/joaca/sarpele/fara-sfarsit/:difficulty" element={<Play game={game} module={m} />} />
+      <Route path="*" element={null} />
+    </Routes>
+  </MemoryRouter>,
+);
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+
+beforeEach(() => act(() => useGamificationStore.setState({ data: emptyData() })));
+afterEach(() => act(() => useGamificationStore.getState().reset()));
+
+describe('the next level, by one address', () => {
+  it('opens the first level not yet done', () => {
+    const d = emptyData();
+    d.games.sarpele = { levels: { 'u1-1': { stars: 1, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} };
+    act(() => useGamificationStore.setState({ data: d }));
+    open('/joaca/sarpele/nivel/urmatorul');
+    expect(at()).toBe('/joaca/sarpele/nivel/u1-2');
+    expect(screen.getByText('level u1-2')).toBeInTheDocument();
+  });
+
+  it('goes to the game’s page when every level is done', () => {
+    const d = emptyData();
+    d.games.sarpele = { levels: Object.fromEntries(levels.map((l) => [l.id, { stars: 1, bestScore: 1, completed: true, plays: 1 }])), endlessBest: {} };
+    act(() => useGamificationStore.setState({ data: d }));
+    open('/joaca/sarpele/nivel/urmatorul');
+    expect(at()).toBe('/jocuri/sarpele/');
+  });
+});
+
+describe('the day’s goal reached', () => {
+  it('is told once on the way out, then goes on to the level that was asked for', () => {
+    open('/joaca/sarpele/nivel/u1-1');
+    press('win');
+    expect(screen.queryByRole('heading', { name: 'Ținta de azi e atinsă!' })).toBeNull(); // the game's own result first
+    press('next');
+    expect(screen.getByRole('heading', { name: 'Ținta de azi e atinsă!' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mai departe' })).toHaveFocus();
+    press('Mai departe');
+    expect(at()).toBe('/joaca/sarpele/nivel/u1-2');
+    press('win');
+    press('next'); // the second time that day nothing stands in the way
+    expect(at()).toBe('/joaca/sarpele/nivel/u1-3');
+  });
+
+  it('lets the child stop there, back at the games', () => {
+    open('/joaca/sarpele/nivel/u1-1');
+    press('win');
+    press('exit');
+    press('Gata pe azi');
+    expect(at()).toBe('/jocuri/');
+  });
+
+  it('a run that does not reach it goes straight on', () => {
+    act(() => useGamificationStore.getState().setDailyGoal(50));
+    open('/joaca/sarpele/nivel/u1-1');
+    press('win');
+    press('exit');
+    expect(at()).toBe('/jocuri/sarpele/');
+  });
+});
+
+describe('no hearts left', () => {
+  const none = (gems = 0) => act(() => useGamificationStore.setState({ data: { ...emptyData(), gems, hearts: { count: 0, regenFrom: Date.now() } } }));
+
+  it('leads to a run that wins one back, and offers no refill the child cannot pay', () => {
+    none(40);
+    open('/joaca/sarpele/nivel/u1-1');
+    expect(screen.getByRole('heading', { name: 'Inimile se odihnesc' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Umple inimile/ })).toBeNull();
+    expect(document.querySelector('button:disabled')).toBeNull();
+    press('Joacă fără sfârșit');
+    expect(at()).toBe('/joaca/sarpele/fara-sfarsit/classic');
+    press('win');
+    expect(useGamificationStore.getState().data.hearts.count).toBe(1); // 60 points: the 50 it speaks of are true
+  });
+
+  it('a game with levels only leads to the other games, not to a wait', () => {
+    none();
+    open('/joaca/sarpele/nivel/u1-1', module(false));
+    press('Alege alt joc');
+    expect(at()).toBe('/jocuri/');
+  });
+
+  it('offers the refill when the gems are there', () => {
+    none(400);
+    open('/joaca/sarpele/nivel/u1-1');
+    press(/Umple inimile/);
+    expect(screen.getByText('level u1-1')).toBeInTheDocument();
+  });
+});

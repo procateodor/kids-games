@@ -23,7 +23,7 @@ export function LeaguePage() {
   const now = useNow(30_000);
   return (
     <GamesFrame titleId="league-title" page="league" data={data} now={now} locale={locale} still={still}>
-      <LeagueBoard data={data} now={now} locale={locale} titleId="league-title" />
+      <LeagueBoard data={data} now={now} locale={locale} titleId="league-title" still={still} />
     </GamesFrame>
   );
 }

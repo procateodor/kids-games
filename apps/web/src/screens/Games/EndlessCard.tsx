@@ -5,7 +5,7 @@ import type { Locale } from '@poiana/shared';
 import { DEFAULT_DIFFICULTY, type Difficulty } from '@/games/kit/types';
 import type { GameMeta, GameModule } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
-import { selectEndlessBest, useGamification } from '@/platform/gamification';
+import { DEFAULT_PRACTICE_MIN_SCORE, MAX_HEARTS, selectEndlessBest, useGamification } from '@/platform/gamification';
 import { GAMES_STRINGS } from './strings';
 
 /**
@@ -19,6 +19,9 @@ export function EndlessCard({ game, endless, locale, onPlay, className }: {
   const titleId = useId();
   const [difficulty, setDifficulty] = useState<Difficulty>(DEFAULT_DIFFICULTY);
   const best = useGamification((d) => selectEndlessBest(d, game.id, difficulty));
+  // under the key: a heart to win while some are missing, else the child's own record to pass
+  const missing = useGamification((d) => d.hearts.count < MAX_HEARTS);
+  const line = missing ? s.endless.practice(DEFAULT_PRACTICE_MIN_SCORE) : best > 0 ? s.endless.beat(best) : null;
   const about = endless.difficulties.find((d) => d.id === difficulty)?.about[locale];
   return (
     <section aria-labelledby={titleId} className={cn('slab-border overflow-hidden rounded-2xl bg-card', className)}>
@@ -47,7 +50,7 @@ export function EndlessCard({ game, endless, locale, onPlay, className }: {
         <Button block size="lg" leading={<Play aria-hidden className="fill-current" />} onClick={() => onPlay(difficulty)}>
           {s.endless.play}
         </Button>
-        <p className="text-center text-caption font-bold text-muted-foreground">{s.endless.practice}</p>
+        {line && <p className="text-center text-small font-bold text-heading">{line}</p>}
       </div>
     </section>
   );
