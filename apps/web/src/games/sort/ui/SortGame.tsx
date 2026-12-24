@@ -6,7 +6,7 @@ import { usePad } from '../../kit/gamepad';
 import { placeOf } from '../../kit/place';
 import { hashString } from '../../kit/rng';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -483,7 +483,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
       }
       const ev = tick(r.s);
       if (ev.length) apply(r.s, ev, liftedNow(r.s));
-      if (recordFalls(r, mode, bestScore)) { sound.record(); shout(t.newBest, 'gold', true); say(t.newBest, true); setCheers((n) => n + 1); }
+      tellRecord(r, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { sound.record(); } });
     },
     ended: () => finish(run.current!),
     after: (now, steps) => {
