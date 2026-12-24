@@ -26,7 +26,7 @@ export class SnapSound extends GameSound {
   creak(kind: ThingKind, k: number) { const v = voiceOf(kind); this.play(v.creak, 1 + k * v.rise, 0.7 + k * 0.8); }
   /** The break (a giant's is deeper), and the bright note after a clean one, a step higher with each in a row. */
   snap(kind: ThingKind, clean: boolean, streak: number, big = false) {
-    this.play(voiceOf(kind).snap, big ? 0.72 : 1, 1);
+    this.play(voiceOf(kind).snap, big ? 0.72 : 1, 0.8);
     if (clean) {
       const f = 587 * 2 ** (SCALE[Math.min(SCALE.length - 1, Math.max(0, streak - 1))]! / 12);
       this.tone(f, 0.2, { type: 'triangle', gain: 0.11, delay: 0.13 }); this.tone(f * 1.5, 0.26, { type: 'sine', gain: 0.07, delay: 0.2 });
