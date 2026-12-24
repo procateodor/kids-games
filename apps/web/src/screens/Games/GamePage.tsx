@@ -124,7 +124,7 @@ export function GamePage({ game, module, Camp }: { game: GameMeta; module: GameM
           title={shown.title[locale]}
           tone={shown.tone}
           leading={(
-            <Link to={GAMES_PATH} aria-label={s.game.back} data-pad-back="" className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-black/10 transition-colors hover:bg-black/20 [&_svg]:size-6 [&_svg]:stroke-[3]">
+            <Link to={GAMES_PATH} aria-label={s.game.back} data-pad-back="" className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-black/10 transition-[background-color,scale] duration-150 hover:bg-black/20 active:scale-92 active:duration-75 [&_svg]:size-6 [&_svg]:stroke-[3]">
               <ArrowLeft aria-hidden />
             </Link>
           )}

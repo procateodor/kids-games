@@ -59,7 +59,7 @@ export function CampCard({ locale }: { locale: Locale }) {
           {open ? SHUT[locale] : OPEN[locale]}
         </Button>
         <div id={bodyId}>
-          {open && <Suspense fallback={null}><Camp locale={locale} purse={false} /></Suspense>}
+          {open && <Suspense fallback={null}><div className="animate-in fade-in-0 slide-in-from-top-2 duration-200"><Camp locale={locale} purse={false} /></div></Suspense>}
         </div>
       </div>
     </section>
