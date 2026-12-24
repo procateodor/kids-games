@@ -1,8 +1,10 @@
 import { TAU, clamp01, noise } from '../../../kit/canvas';
 import { CALM_FACE, FRIENDS, drawFriend, type FriendFace } from '../../../kit/cast';
 import { ARTS, band, mark, radius, stuff, within, type Body, type G, type Stuff } from '../brush';
+import { FIBRES } from '../fibres';
 import { HOMES, oval, six } from '../homes';
 import { PLACES } from '../scene';
+import { VOICES } from '../../ui/sound';
 
 /** The great feast: spaghetti by the bundle and hazelnuts in their shells, the pot and the cake, and everybody at the table. */
 
@@ -36,7 +38,7 @@ function ribbon(g: G, o: Body, _s: Stuff, sway: number): void {
   oval(g, 0, -H * 0.06, H * 0.26, H * 0.24, '#ff7a86'); g.restore();
 }
 ARTS.paste = {
-  ink: '#9a6a00', thick: 0.14, turn: 0.95, hinge: [0.06, 0.34], home: 'pot', s: stuff('fff3b0 f7d45a d9a92c a87812 fff0b0 f0cd62 fffbe0 a87812', 'f7d45a fff3b0 d9a92c f7d45a'), shard: 3.4, strands: true, mouth: 0.7,
+  ink: '#9a6a00', thick: 0.14, turn: 0.95, hinge: [0.06, 0.34], home: 'pot', s: stuff('fff3b0 f7d45a d9a92c a87812 fff0b0 f0cd62 fffbe0 a87812', 'f7d45a fff3b0 d9a92c f7d45a'), shard: 3.4, strands: FIBRES, mouth: 0.7,
   r: (u) => 0.86 + 0.26 * (Math.abs(u + 0.18) ** 1.6), tear: [1.6, 0, 7, true], out: 0, skin: pasta, front: ribbon,
 };
 
@@ -57,8 +59,9 @@ function husk(g: G, o: Body): void {
   if (o.a > -0.9) return;
   const { H, curve: c } = o;
   for (const [color, k] of [['#5a9a14', 1], ['#8ccf2f', 0.84]] as const) {
-    g.fillStyle = color; g.beginPath();
-    for (let i = 0; i <= 14; i++) { const t = i / 14; const a = Math.PI * (0.5 + t); const r = H * (i % 2 ? 1.02 : 1.26) * k; c.at(-0.42, 0); const x = c.x + Math.cos(a) * r * 1.02; const y = c.y + Math.sin(a) * r; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+    // five soft lobes, each a leaf of the frill
+    g.fillStyle = color; g.beginPath(); c.at(-0.42, 0); const { x, y } = c;
+    for (let i = 0; i < 5; i++) { const a0 = Math.PI * (0.5 + i / 5); const a1 = a0 + Math.PI / 5; const am = (a0 + a1) / 2; const at = (a: number, r: number) => [x + Math.cos(a) * H * r * k, y + Math.sin(a) * H * r * k] as const; if (!i) g.moveTo(...at(a0, 0.98)); g.bezierCurveTo(...at(a0 + 0.06, 1.34), ...at(am - 0.1, 1.3), ...at(am, 1.42 - 0.1 * (i % 2))); g.bezierCurveTo(...at(am + 0.1, 1.3), ...at(a1 - 0.06, 1.34), ...at(a1, 0.98)); }
     g.closePath(); g.fill();
   }
 }
@@ -133,7 +136,7 @@ PLACES[8] = {
     { seed: 88, season: 'summer', hour: 'dusk', night: true, lake: true, props: [{ what: 'bigtop', side: -1, at: 0.85, tall: 1.2, back: true }, { what: 'lantern', side: 1, at: 0.55, tall: 1, back: true }, { what: 'tree', side: 1, at: 1.7, tall: 1.4, back: true, wide: true }, { what: 'lantern', side: -1, at: 1.9, tall: 0.9, back: true, wide: true }] },
   ],
   // flags on two strings; at the end everybody comes to the table under stars of paper
-  air(g, l, p, now, still, won) {
+  air(g, l, p, now, still, won, who) {
     const f = l.friends[0]; const top = Math.max(2, f.y - f.u * 3.1); const n = Math.max(8, Math.round(l.w / 62)); const x0 = -l.w * 0.5;
     const line = (t: number) => top + Math.sin(((t * 2) % 1) * Math.PI) * f.u * 0.5;
     g.strokeStyle = p.wood.deep; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 40; i++) { const x = l.cx + x0 + (i / 40) * l.w; if (i) g.lineTo(x, line(i / 40)); else g.moveTo(x, line(0)); } g.stroke();
@@ -144,7 +147,13 @@ PLACES[8] = {
       g.globalAlpha = won * (1 - t); g.fillStyle = p.party[i]!; g.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU; g.moveTo(x + Math.cos(a) * r + 3, y + Math.sin(a) * r); g.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, 3, 0, TAU); } g.fill();
     }
     g.globalAlpha = 1;
-    const u = Math.min(f.u * 0.62, l.w / 17); const e = clamp01(won * 1.5);
-    FRIENDS.forEach((who, i) => { const hop = still ? 0 : Math.abs(Math.sin(now / 190 + i * 0.9)) * u * 0.5; drawFriend(g, who, l.cx + (i - 3) * Math.min(u * 2.25, l.w / 7.4), l.back - u * (0.7 - (1 - e) * 2.4) - f.u * 1.05 * e - hop, u, FACE, still ? 0 : now); });
+    // (the two at the table are there already: the others come up behind them, two beside and three over their heads)
+    const u = Math.min(f.u * 0.66, l.w / 13); const e = clamp01(won * 1.5); const step = Math.min(u * 2.7, l.w / 5.3);
+    FRIENDS.filter((q) => !who.includes(q)).forEach((q, i) => { const hop = still ? 0 : Math.abs(Math.sin(now / 190 + i * 0.9)) * u * 0.4; const far = Math.abs(i - 2) > 1; drawFriend(g, q, l.cx + (i - 2) * step * (l.upright || !far ? 1 : 1.25), l.back - u * 0.7 - hop - (far ? f.u * 0.7 : f.u * 2.15) * e + (1 - e) * u * 2.4, u, FACE, still ? 0 : now); });
   },
 };
+
+/* ---------------- their voices ---------------- */
+
+VOICES.paste = { rise: 1.2, creak: [[980, 860, 0.018, 'q', 0.022], [1220, 1040, 0.018, 'q', 0.018, 0.03]], snap: [[2300, 900, 0.018, 'q', 0.07], [380, 160, 0.07, 't', 0.2], [2000, 800, 0.016, 'q', 0.055, 0.022], [2500, 1000, 0.016, 'q', 0.05, 0.04], [1800, 740, 0.016, 'q', 0.045, 0.062], [2200, 900, 0.016, 'q', 0.035, 0.088], [1600, 700, 0.016, 'q', 0.025, 0.12]] };
+VOICES.aluna = { rise: 0.8, creak: [[520, 400, 0.03, 't', 0.08], [1300, 900, 0.014, 'q', 0.022, 0.012]], snap: [[2400, 420, 0.026, 'q', 0.1], [700, 170, 0.07, 't', 0.32], [1700, 600, 0.02, 'q', 0.05, 0.05], [420, 200, 0.06, 't', 0.12, 0.09]] };

@@ -6,7 +6,8 @@ import { fetchArt } from '../render/packs';
 import { SNAP_LEVEL_COUNT } from '../count';
 import { snapModule } from '..';
 import { Hands } from './hands';
-import { SnapGame } from './SnapGame';
+import { PAD_KEY } from '../../kit/TouchPad';
+import { KEY, SnapGame } from './SnapGame';
 
 // (the first place's art is there, as it is once its card has been read)
 beforeAll(async () => { HTMLCanvasElement.prototype.getContext = () => null; await fetchArt({ ...configFromLevel(LEVELS[0]!), cloth: false }); });
@@ -68,6 +69,8 @@ describe('Snap! on the page', () => {
     expect(board().getAttribute('aria-label')).toContain('0 of 4');
   });
 });
+
+test('the board’s own key is as big as the kit’s', () => { expect(KEY).toBe(PAD_KEY); });
 
 describe('the hands', () => {
   const input = () => ({ grip: false, raw: 0, push: 0 as -1 | 0 | 1, auto: true, side: 0 as -1 | 0 | 1, take: -1 });

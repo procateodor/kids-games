@@ -4,6 +4,7 @@ import { HOMES, oval } from '../homes';
 import type { Layout } from '../layout';
 import type { Palette } from '../palette';
 import { PLACES, check } from '../scene';
+import { VOICES } from '../../ui/sound';
 
 /** The workshop: chalk and dried clay, the board that is drawn on with one, the mosaic that is laid with the other. */
 
@@ -146,3 +147,8 @@ PLACES[7] = {
     }
   },
 };
+
+/* ---------------- their voices ---------------- */
+
+VOICES.creta = { rise: 0.6, creak: [[1500, 1650, 0.028, 't', 0.045], [600, 480, 0.02, 't', 0.05]], snap: [[2100, 520, 0.022, 'q', 0.075], [980, 260, 0.05, 't', 0.27], [1500, 800, 0.016, 'q', 0.028, 0.05], [1300, 700, 0.016, 'q', 0.018, 0.09]] };
+VOICES.lut = { rise: 0.7, creak: [[340, 270, 0.045, 't', 0.08], [700, 520, 0.018, 'q', 0.016]], snap: [[1250, 240, 0.035, 'q', 0.09], [540, 170, 0.1, 't', 0.3], [310, 120, 0.12, 't', 0.18, 0.01], [900, 420, 0.03, 't', 0.08, 0.06], [760, 380, 0.03, 't', 0.06, 0.11]] };

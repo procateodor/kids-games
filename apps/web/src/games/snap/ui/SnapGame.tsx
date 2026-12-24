@@ -1,14 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType, type PointerEvent } from 'react';
 import { ChevronsDown, Cookie, HandHeart } from 'lucide-react';
 import { Button, TargetIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
-import { PAD_KEY } from '../../kit/TouchPad';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
-import { botMove, newMind } from '../engine/bot';
 import { BOOSTS, applyBoosts, configForEndless } from '../engine/endless';
 import { STEP_MS, configFromLevel, createGame, helped, offered, tableOf, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
@@ -18,13 +16,16 @@ import { readPalette } from '../render/palette';
 import { artHere, fetchArt } from '../render/packs';
 import { SnapRenderer } from '../render/renderer';
 import { LOOKS, type LookId } from '../looks';
-import { Swatch } from '../Swatch';
 import { STRINGS, ruleWords, type SnapStrings } from '../strings';
 import { Hands, pushKey, readTriggers } from './hands';
 import { SnapSound } from './sound';
 
 export type SnapGameProps = GameProps;
 
+/** The pictures on the keys that choose a cloth: they come after the card. */
+const Swatch = lazy(async (): Promise<{ default: ComponentType<{ id: LookId }> }> => import('../Swatch').then((m) => ({ default: m.Swatch }), () => ({ default: () => null })));
+/** The kit's key over the board (`PAD_KEY`, a test holds them equal), written here so that its four arrows are not fetched with it. */
+export const KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
 const NOTHING: readonly GameEvent[] = [];
 const KEY_CAPS = [['Space'], ['←', '→'], ['↑', '↓']] as const;
 
@@ -66,7 +67,7 @@ export function SnapGame(props: SnapGameProps) {
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SnapRenderer(cv, pal), readPalette, (r) => { r.say(t.word); r.setLook(look); });
   useEffect(() => { renderer.current?.say(t.word); renderer.current?.setLook(look); }, [renderer, t, look]);
   // the art of this level's goods and place (endless: of all): it comes while the card is read
-  const wanted = useMemo(() => { const { things, tables } = level ? configFromLevel(level) : configForEndless('turbo', 1); return { things, tables, cloth: look !== 'check' }; }, [level, look]);
+  const wanted = useMemo(() => { const cfg = level ? configFromLevel(level) : configForEndless('turbo', 1); return { ...cfg, cloth: look !== 'check' }; }, [level, look]);
   const ready = useRef(artHere(wanted));
   useEffect(() => {
     let on = true;
@@ -75,7 +76,10 @@ export function SnapGame(props: SnapGameProps) {
     return () => { on = false; };
   }, [wanted, renderer]);
   const hands = useRef(new Hands());
-  const mind = useRef(newMind());
+  // the autopilot of the dev tools is fetched when it is asked for
+  const bot = useRef<{ move(s: GameState): void; fresh(): void } | null>(null);
+  const { autopilot } = props;
+  useEffect(() => { if (autopilot) void import('../engine/bot').then(({ botMove, newMind }) => { let mind = newMind(); bot.current = { move: (s) => botMove(s, mind), fresh: () => { mind = newMind(); } }; }); }, [autopilot]);
   const spoken = useRef('');
   const [pushed, setPushed] = useState(false);
 
@@ -87,14 +91,14 @@ export function SnapGame(props: SnapGameProps) {
     // (a level's help is already in its rules, `helped`: the kit only says so)
     boosts: { kinds: BOOSTS, apply: (s, kinds) => { if (isEndless(s)) applyBoosts(s, kinds); } },
     before: (s, pad) => { const r = renderer.current; hands.current.write(s.input, r?.layout.reach ?? 90, pad, pad ? readTriggers() : 0); r?.raise(hands.current.near); },
-    bot: (s) => botMove(s, mind.current),
+    bot: (s) => bot.current?.move(s),
     outcome: outcomeOf,
     emptyHud: EMPTY_STANDARD_HUD,
     readHud: (s) => readHud(s, t),
     sameHud: sameStandardHud,
     settleHud: settledStandardHud,
     describe: (s, paused) => describe(s, t, paused),
-    onRun: () => { hands.current.clear(); mind.current = newMind(); renderer.current?.reset(); },
+    onRun: () => { hands.current.clear(); bot.current?.fresh(); renderer.current?.reset(); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, s, now);
       // what a screen reader hears of this step, in one line
@@ -180,7 +184,7 @@ export function SnapGame(props: SnapGameProps) {
       {open && (
         // the one key: tapped it bends a little, held it bends hard, for a hand that cannot drag, a switch or a screen reader
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-[max(10px,env(safe-area-inset-bottom))] landscape:justify-end landscape:pr-[max(14px,env(safe-area-inset-right))]">
-          <Button type="button" variant="neutral" size="icon-lg" data-push="" data-down={pushed || undefined} aria-label={t.push} className={cn(PAD_KEY, 'pointer-events-auto relative touch-none')}
+          <Button type="button" variant="neutral" size="icon-lg" data-push="" data-down={pushed || undefined} aria-label={t.push} className={cn(KEY, 'pointer-events-auto relative touch-none')}
             onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* gone already */ } push(true); }}
             onPointerUp={() => push(false)} onPointerCancel={() => push(false)} onLostPointerCapture={() => push(false)}
             onClick={(e) => { if (e.detail === 0) hands.current.click(); }} onContextMenu={(e) => e.preventDefault()}>
@@ -196,9 +200,9 @@ export function SnapGame(props: SnapGameProps) {
             ...(level.pick > 1 ? [{ icon: <HandHeart aria-hidden />, text: t.pickRule }] : []),
           ] : undefined} who={host}
           about={t.difficulty[difficulty].about} best={bestScore} boosts={game.offers}
-          extra={(
-            <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
-              swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
+          extra={level?.unit !== 2 && (
+            <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars} locked={t.looks.locked} onPick={looks.pick}
+              swatch={(id) => <Suspense fallback={null}><Swatch id={id as LookId} /></Suspense>} />
           )}
           stars={starRules} coarse={game.coarse} controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           onStart={game.start} onExit={onExit} />

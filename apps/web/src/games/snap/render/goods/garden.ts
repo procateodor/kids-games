@@ -1,8 +1,10 @@
 import { TAU, clamp01, noise } from '../../../kit/canvas';
 import { ARTS, band, girth, mark, radius, ring, stuff, within, type Body, type G, type Stuff } from '../brush';
+import { FIBRES } from '../fibres';
 import { HOMES, oval, six } from '../homes';
 import { PLACES } from '../scene';
 import { butterfly } from './meadow';
+import { VOICES } from '../../ui/sound';
 
 /** Out of the garden: the pea pod, the carrot and the celery. */
 
@@ -147,7 +149,7 @@ ARTS.morcov = {
 };
 ARTS.telina = {
   thick: 0.165, past: [0, 2.2], turn: 0.7, hinge: [0.12, 0.6], home: 'crate', s: stuff('d6ee8c a9d44a 84b32c 5c8a18 f3fbd0 cfe695 ffffff 5c8a18', 'a9d44a f3fbd0 84b32c d6ee8c'), shard: 2,
-  r: (u) => 1.02 - 0.2 * (u + 1) + 0.12 * Math.exp(-(((u + 1) * 5) ** 2)), tear: [0.5, 0.2, 5, true], out: 0.3, mouth: 0.8, strands: true, skin: celery,
+  r: (u) => 1.02 - 0.2 * (u + 1) + 0.12 * Math.exp(-(((u + 1) * 5) ** 2)), tear: [0.5, 0.2, 5, true], out: 0.3, mouth: 0.8, strands: FIBRES, skin: celery,
   back: (g, o, s, sway) => celeryEnds(g, o, s, sway, false), front: (g, o, s, sway) => celeryEnds(g, o, s, sway, true),
   // its strings hang out of the break
   core: (g, o, place, s, r) => { g.strokeStyle = s.light; g.lineWidth = Math.max(1.2, o.H * 0.08); g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 5; i++) { const q = -0.7 + i * 0.35; const a = place(q, 0); const x = a.x; const y = a.y; const b = place(q * 1.05, 1.2 + 2.4 * noise(o.seed + i)); g.moveTo(x, y); g.quadraticCurveTo(b.x, y, b.x, b.y + r * 0.24); } g.stroke(); },
@@ -196,3 +198,9 @@ PLACES[3] = {
   ],
   air: (g, l, p, now, still) => { butterfly(g, l, now, still, p.party[4]!, 0); butterfly(g, l, now, still, p.party[3]!, 1); },
 };
+
+/* ---------------- their voices ---------------- */
+
+VOICES.pastaie = { rise: 0.8, creak: [[330, 460, 0.045, 's', 0.07]], snap: [[260, 880, 0.07, 's', 0.26], [1500, 700, 0.02, 'q', 0.045], [620, 1250, 0.045, 's', 0.13, 0.08], [700, 1420, 0.045, 's', 0.11, 0.15], [780, 1600, 0.045, 's', 0.09, 0.22]] };
+VOICES.morcov = { rise: 0.7, creak: [[380, 280, 0.04, 't', 0.08], [900, 640, 0.016, 'q', 0.02]], snap: [[1150, 180, 0.04, 'q', 0.1], [470, 95, 0.11, 't', 0.32], [820, 260, 0.03, 'q', 0.055, 0.04], [640, 220, 0.03, 'q', 0.035, 0.08]] };
+VOICES.telina = { rise: 0.7, creak: [[700, 520, 0.025, 'q', 0.022], [760, 540, 0.025, 'q', 0.02, 0.035]], snap: [[1600, 360, 0.03, 'q', 0.08], [380, 120, 0.09, 't', 0.25], [1350, 420, 0.024, 'q', 0.06, 0.04], [1150, 380, 0.024, 'q', 0.05, 0.075], [950, 340, 0.024, 'q', 0.04, 0.11], [800, 300, 0.024, 'q', 0.03, 0.15]] };

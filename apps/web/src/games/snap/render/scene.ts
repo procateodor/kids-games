@@ -1,5 +1,6 @@
 import { TAU, clamp01 } from '../../kit/canvas';
 import { paintScenery, type SceneSpec } from '../../kit/scenery';
+import type { FriendId } from '../../kit/cast';
 import type { ThingKind, ThingSpec } from '../engine/types';
 import { artOf, drawThing, outline, type Body, type G } from './brush';
 import { Curve } from './curve';
@@ -30,15 +31,17 @@ export interface Place {
   hue: ClothHue;
   /** No table: the ground itself, painted by the place. */
   ground?(g: G, l: Layout, p: Palette, x0: number, x1: number, bottom: number): void;
+  /** Never a cloth here (there is a fire). */
+  bare?: boolean;
   /** Where pieces go here, when not to their own place (`all`: whatever is not named). */
   homes?: Partial<Record<ThingKind | 'all', GoodsId>>;
   /** Over the scenery and behind the friends, each frame: a butterfly, snow, the northern lights at the end. */
-  air?(g: G, l: Layout, p: Palette, now: number, still: boolean, won: number): void;
+  air?(g: G, l: Layout, p: Palette, now: number, still: boolean, won: number, who: readonly FriendId[]): void;
 }
 export const PLACES: Partial<Record<number, Place>> = {};
 /** A meadow and a plain checked cloth, for a place whose art cannot be had. */
 const PLAIN: Place = { cover: check, hue: 'red', scenes: [{ seed: 11, season: 'summer', hour: 'day', props: [] }, { seed: 14, season: 'summer', hour: 'warm', props: [] }] };
-/** The cloths a child has won (covers.ts), by look: they lie on every table, but not on the bare ground. */
+/** The cloths a child has won (covers.ts), by look: they lie on every table, but not by the fire. */
 export const LOOKS: Partial<Record<string, Pick<Place, 'cover' | 'hue'>>> = {};
 export const placeOf = (unit: number): Place => PLACES[unit] ?? PLAIN;
 /** Where a thing's pieces go: at some tables elsewhere than by themselves. */
@@ -55,7 +58,7 @@ export function paintPlace(g: G, l: Layout, p: Palette, place: Place, look: stri
 }
 
 function table(g: G, l: Layout, p: Palette, place: Place, look: string, x0: number, x1: number, bottom: number): void {
-  if (place.ground) { place.ground(g, l, p, x0, x1, bottom); return; }
+  if (place.ground && (place.bare || !LOOKS[look])) { place.ground(g, l, p, x0, x1, bottom); return; }
   const { cover, hue } = LOOKS[look] ?? place;
   const { back, front, cx } = l;
   const deep = front - back;
@@ -146,6 +149,14 @@ export function drawWholeThing(g: G, spec: Pick<ThingSpec, 'kind' | 'lines' | 'b
   const A = half / (1 + (art.thick * (pl + pr)) / 2);
   drawPiece(g, { kind: spec.kind, right: false, seed: 5 + (spec.lines?.length ?? 0) * 3, lines, a: from, b: 1, fat: spec.big ? 1.25 : 1 }, x + ((pl - pr) * art.thick * A) / 2, y, A, turn);
 }
+
+/** One of several that lie there to choose from: where, and how it is drawn. */
+export interface Offer { spec: ThingSpec; lines: readonly number[]; x: number; y: number; half: number }
+/** How a choice is laid out: the bare things with a bar under the marked one, until its cards are here (choice.ts). */
+export const CHOICE: { card(g: G, o: Readonly<Offer>, mark: boolean, bob: number, p: Palette): void; wish(g: G, l: Layout, who: 0 | 1, o: Readonly<Offer>, p: Palette): void } = {
+  card(g, o, mark, bob, p) { drawWholeThing(g, o.spec, o.lines, o.x, o.y + bob, o.half); if (mark) { g.fillStyle = p.chipLip; g.fillRect(o.x - o.half, o.y + o.half * 0.8, o.half * 2, 6); } },
+  wish() { /* it is said in words */ },
+};
 
 /** Where the `i`th piece of a place comes to rest: its middle in sizes from the foot, its turn and its length. */
 export function restOf(id: GoodsId, i: number, right: boolean): { x: number; y: number; turn: number; long: number } {

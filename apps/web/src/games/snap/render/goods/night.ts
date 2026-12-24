@@ -1,8 +1,10 @@
 import { TAU, clamp, clamp01, lerp, noise } from '../../../kit/canvas';
 import type { Thing } from '../../engine/types';
 import { ARTS, LIGHT, band, outline, stuff, type Body, type G, type Stuff } from '../brush';
-import { HOMES, glow, oval, six, vessel } from '../homes';
+import { HOMES, oval, six } from '../homes';
+import { glow, vessel } from '../vessels';
 import { PLACES } from '../scene';
+import { VOICES } from '../../ui/sound';
 
 /** The fireflies' night: the light sticks, that shine once they are snapped, the firefly, and the lamp they fill. */
 
@@ -102,7 +104,7 @@ PLACES[6] = {
   ],
   // fireflies wander over the grass; when the lamp is full they come together and make a heart
   air(g, l, _p, now, still, won) {
-    const n = 22; const e = won * won * (3 - 2 * won); const R = Math.min(l.half * 0.42, l.friends[0].u * 1.5); const cy = l.friends[0].y - l.friends[0].u * 1.3;
+    const n = 22; const e = won * won * (3 - 2 * won); const R = Math.min(l.half * 0.42, l.friends[0].u * 1.5); const cy = l.friends[0].y - l.friends[0].u * 1.9;
     for (let i = 0; i < n; i++) {
       const t = still ? 0 : now / 1000; const w = l.w * 0.5;
       const fx = l.cx + (noise(i * 3) * 2 - 1) * w + Math.sin(t * (0.3 + noise(i) * 0.4) + i) * l.half * 0.2; const fy = l.back * (0.3 + 0.6 * noise(i * 3 + 1)) + Math.sin(t * (0.5 + noise(i + 7) * 0.5) + i * 2) * l.half * 0.08;
@@ -115,3 +117,7 @@ PLACES[6] = {
     g.globalAlpha = 1;
   },
 };
+
+/* ---------------- their voices ---------------- */
+
+VOICES.lumina = { rise: 0.6, creak: [[900, 1150, 0.05, 's', 0.05]], snap: [[2200, 700, 0.02, 'q', 0.05], [480, 200, 0.06, 't', 0.2], [1047, 1047, 0.3, 's', 0.1, 0.02], [1568, 1568, 0.3, 's', 0.08, 0.07], [2093, 2093, 0.34, 's', 0.06, 0.13], [2637, 2637, 0.3, 's', 0.035, 0.2]] };

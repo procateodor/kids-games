@@ -7,7 +7,7 @@ import { PLACES, check } from '../scene';
 
 /** The nest's place: the grass under the trees in blossom, the nest the twigs are for, and who lives in it. */
 
-HOMES.nest = { shadow: 0.9, rest: six([[-0.34, -0.36, 0.34, 1], [0.34, -0.39, -0.36, 1], [0, -0.3, 0.06, 1], [-0.24, -0.24, -0.2, 1], [0.24, -0.22, 0.22, 1], [0.02, -0.14, -0.05, 1]]), draw: nest };
+HOMES.nest = { shadow: 0.9, rest: six([[-0.36, -0.28, 0.3, 0.92], [0.36, -0.3, -0.32, 0.92], [0, -0.24, 0.06, 0.92], [-0.26, -0.16, -0.16, 0.9], [0.26, -0.14, 0.18, 0.9], [0.02, -0.06, -0.05, 0.9]]), draw: nest };
 function nest(g: G, u: number, p: Palette, things: () => void, { n, now, still, bounce, won }: Readonly<Hold>): void {
   const straw = (c: string, seed: number, many: number, ry: number, y: number) => {
     g.strokeStyle = c; g.lineWidth = Math.max(1.5, u * 0.055); g.lineCap = 'round';
@@ -23,11 +23,13 @@ function nest(g: G, u: number, p: Palette, things: () => void, { n, now, still, 
   const w: Tone = p.wood;
   oval(g, 0, -u * 0.36, u * 0.78, u * 0.22, w.deep);
   // the hollow: the bird that waits, its eggs once there is enough to lay them on, and at the end what comes out of them
-  if (!won) bird(g, u, now, still, bounce);
-  if (n > 3 || won) for (const [i, x] of [[0, -0.3], [1, 0.02], [2, 0.34]] as const) { if (won) chick(g, x * u, -u * 0.5, u * 0.2, i, now, still); else { oval(g, x * u, -u * 0.44, u * 0.13, u * 0.17, '#9fd8f2'); oval(g, x * u - u * 0.04, -u * 0.5, u * 0.045, u * 0.06, '#ffffff'); g.fillStyle = '#6a9dbb'; g.beginPath(); for (let k = 0; k < 4; k++) { const a = noise(i * 5 + k) * u * 0.14 - u * 0.07; const b = noise(i * 7 + k) * u * 0.2 - u * 0.54; g.moveTo(x * u + a + u * 0.014, b); g.arc(x * u + a, b, u * 0.014, 0, TAU); } g.fill(); } }
+  if (!won) bird(g, u, Math.min(n, 6) * 0.04, now, still, bounce);
+  if (n > 3 && !won) for (const [i, x] of [[0, -0.3], [1, 0.02], [2, 0.34]] as const) { oval(g, x * u, -u * 0.44, u * 0.13, u * 0.17, '#9fd8f2'); oval(g, x * u - u * 0.04, -u * 0.5, u * 0.045, u * 0.06, '#ffffff'); g.fillStyle = '#6a9dbb'; g.beginPath(); for (let k = 0; k < 4; k++) { const a = noise(i * 5 + k) * u * 0.14 - u * 0.07; const b = noise(i * 7 + k) * u * 0.2 - u * 0.54; g.moveTo(x * u + a + u * 0.014, b); g.arc(x * u + a, b, u * 0.014, 0, TAU); } g.fill(); }
   g.fillStyle = w.shade; g.beginPath(); g.ellipse(0, -u * 0.34, u * 0.84, u * 0.36, 0, 0, Math.PI); g.fill();
   straw(w.deep, 3, 11, 0.3, -0.33); straw(w.face, 9, 12, 0.25, -0.35); straw(w.light, 21, 9, 0.17, -0.35);
   things();
+  // (they look out over whatever was laid there)
+  if (won) for (const [i, x] of [[0, -0.36], [2, 0.36], [1, 0]] as const) chick(g, x * u, -u * (i === 1 ? 0.44 : 0.5), u * 0.23, i, now, still);
 }
 /** A chick that asks for its supper, its beak open; `i` keeps the three from peeping together. */
 function chick(g: G, x: number, y: number, r: number, i: number, now: number, still: boolean): void {
@@ -40,10 +42,10 @@ function chick(g: G, x: number, y: number, r: number, i: number, now: number, st
   g.fillStyle = '#1d1a22'; g.beginPath(); for (const k of [-1, 1]) { g.moveTo(x + k * r * 0.45 + r * 0.12, cy - r * 0.18); g.arc(x + k * r * 0.45, cy - r * 0.18, r * 0.12, 0, TAU); } g.fill();
 }
 /** The bluebird: she watches from the edge and hops at every twig. */
-function bird(g: G, u: number, now: number, still: boolean, bounce: number): void {
+function bird(g: G, u: number, up: number, now: number, still: boolean, bounce: number): void {
   const hop = still ? 0 : Math.abs(Math.sin(bounce * Math.PI * 2)) * bounce * 0.3 + Math.max(0, Math.sin(now / 620)) * 0.02;
   g.save();
-  g.translate(u * 0.05, -u * (0.62 + hop));
+  g.translate(u * 0.05, -u * (0.62 + up + hop));
   g.fillStyle = '#1482b8'; g.beginPath(); g.moveTo(u * 0.3, -u * 0.02); g.lineTo(u * 0.62, -u * 0.2); g.lineTo(u * 0.56, u * 0.02); g.closePath(); g.fill();
   oval(g, 0, 0, u * 0.36, u * 0.33, '#1cb0f6'); oval(g, -u * 0.09, u * 0.12, u * 0.22, u * 0.19, '#d7f1fd'); oval(g, u * 0.14, u * 0.05, u * 0.17, u * 0.11, '#1482b8', 0.4 - bounce * 0.8);
   g.fillStyle = '#ff9600'; g.beginPath(); g.moveTo(-u * 0.33, -u * 0.08); g.lineTo(-u * 0.52, -u * 0.02); g.lineTo(-u * 0.32, u * 0.05); g.closePath(); g.fill();
@@ -70,7 +72,7 @@ function grass(g: G, l: Layout, p: Palette, x0: number, x1: number, bottom: numb
 }
 PLACES[5] = {
   cover: check, hue: 'green', ground: grass,
-  homes: { covrig: 'basket', grisina: 'basket', biscuit: 'basket' },
+  homes: { creanga: 'nest', scoarta: 'nest', covrig: 'basket', grisina: 'basket', biscuit: 'basket' },
   scenes: [
     { seed: 52, season: 'spring', hour: 'day', mountains: true, props: [{ what: 'birch', side: -1, at: 0.5, tall: 1.6, back: true }, { what: 'treehouse', side: 1, at: 0.75, tall: 1.6, back: true }, { what: 'bush', side: -1, at: 1.6, tall: 0.6, back: true, wide: true }, { what: 'birch', side: 1, at: 1.9, tall: 1.2, back: true, wide: true }] },
     { seed: 57, season: 'spring', hour: 'warm', lake: true, props: [{ what: 'apple', side: 1, at: 0.6, tall: 1.6, back: true }, { what: 'birch', side: -1, at: 0.55, tall: 1.4, back: true }, { what: 'mailbox', side: 1, at: 1.6, tall: 0.6, back: true, wide: true }, { what: 'hive', side: -1, at: 1.6, tall: 0.7, back: true, wide: true }] },

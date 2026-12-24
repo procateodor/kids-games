@@ -116,9 +116,9 @@ function next(s: GameState): void {
   if (on.length < 2) { come(s, 0); return; }
   s.phase = 'pick'; s.eye = 0; s.armed = false;
   s.asks = s.index % 2 ? 1 : 0;
-  // (now and then nobody wishes for anything)
+  // (now and then nobody wishes for anything, but not the first time)
   let best = -1;
-  if (rand(s) < 0.8) on.forEach((t, i) => { if (best < 0 || care(t) > care(on[best]!)) best = i; });
+  if (rand(s) < 0.8 || !s.done) on.forEach((t, i) => { if (best < 0 || care(t) > care(on[best]!)) best = i; });
   s.wish = best;
 }
 function come(s: GameState, at: number): void {

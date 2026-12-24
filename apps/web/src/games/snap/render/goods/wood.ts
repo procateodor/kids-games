@@ -1,10 +1,13 @@
 import { TAU, noise } from '../../../kit/canvas';
 import type { ThingKind } from '../../engine/types';
 import { ARTS, band, mark, radius, stuff, within, type Body, type G, type Stuff } from '../brush';
-import { HOMES, flame, glow, oval, six } from '../homes';
+import { FIBRES } from '../fibres';
+import { HOMES, oval, six } from '../homes';
+import { flame, glow } from '../vessels';
 import type { Palette, Tone } from '../palette';
 import type { Layout } from '../layout';
 import { PLACES, check } from '../scene';
+import { VOICES } from '../../ui/sound';
 
 /** Out of the wood: the dry twig, the birch's bark, the green twig and the willow switch. */
 
@@ -177,7 +180,7 @@ function barkFront(g: G, o: Body, s: Stuff, sway: number): void {
   g.restore();
 }
 
-const twig = { home: 'nest', tear: [1.5, 0, 4, true], out: 0, mouth: 0.85, strands: true, shard: 3, skin: wood } as const;
+const twig = { home: 'nest', tear: [1.5, 0, 4, true], out: 0, mouth: 0.85, strands: FIBRES, shard: 3, skin: wood } as const;
 const knots = (u: number, l: readonly (readonly [number, number])[]) => l.reduce((n, [at, w]) => n + Math.exp(-(((u - at) * w) ** 2)), 0);
 const end = (u: number, k: number) => { const d = 1 - Math.abs(u); return d < 0.02 ? k * (1 - d / 0.02) : 0; };
 ARTS.creanga = {
@@ -240,7 +243,7 @@ export function earth(g: G, l: Layout, p: Palette, x0: number, x1: number, botto
 }
 
 PLACES[2] = {
-  cover: check, hue: 'gold', ground: earth,
+  cover: check, hue: 'gold', ground: earth, bare: true,
   scenes: [
     { seed: 41, season: 'autumn', hour: 'dusk', mountains: true, props: [{ what: 'tent', side: 1, at: 0.75, tall: 1, back: true }, { what: 'pine', side: -1, at: 0.5, tall: 1.6, back: true }, { what: 'pine', side: 1, at: 1.9, tall: 1.4, back: true, wide: true }, { what: 'mushroom', side: -1, at: 1.5, tall: 0.45, back: true, wide: true }] },
     { seed: 44, season: 'autumn', hour: 'dusk', night: true, lake: true, props: [{ what: 'tent', side: -1, at: 0.75, tall: 1, back: true }, { what: 'pine', side: 1, at: 0.5, tall: 1.6, back: true }, { what: 'lantern', side: -1, at: 1.7, tall: 0.8, back: true, wide: true }, { what: 'pine', side: 1, at: 1.7, tall: 1.2, back: true, wide: true }] },
@@ -254,3 +257,10 @@ PLACES[2] = {
     }
   },
 };
+
+/* ---------------- their voices ---------------- */
+
+VOICES.creanga = { rise: 1.4, creak: [[150, 118, 0.075, 'w', 0.045], [620, 420, 0.025, 'q', 0.022, 0.02]], snap: [[1500, 210, 0.04, 'q', 0.1], [760, 110, 0.075, 'w', 0.09], [230, 80, 0.12, 't', 0.28], [1950, 500, 0.024, 'q', 0.06, 0.05], [980, 300, 0.03, 'q', 0.04, 0.09]] };
+VOICES.scoarta = { rise: 0.8, creak: [[240, 190, 0.05, 'w', 0.035], [310, 240, 0.05, 'w', 0.028, 0.04]], snap: [[420, 190, 0.05, 'w', 0.09], [560, 230, 0.05, 'w', 0.085, 0.035], [740, 260, 0.05, 'w', 0.075, 0.07], [980, 300, 0.05, 'w', 0.06, 0.105], [300, 110, 0.12, 't', 0.24, 0.03]] };
+VOICES.verde = { rise: 0.7, creak: [[700, 520, 0.025, 'q', 0.022], [760, 540, 0.025, 'q', 0.02, 0.035]], snap: [[1600, 360, 0.03, 'q', 0.08], [380, 120, 0.09, 't', 0.25], [1350, 420, 0.024, 'q', 0.06, 0.04], [1150, 380, 0.024, 'q', 0.05, 0.075], [950, 340, 0.024, 'q', 0.04, 0.11], [800, 300, 0.024, 'q', 0.03, 0.15]] };
+VOICES.nuia = VOICES.creanga;

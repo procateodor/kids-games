@@ -1,8 +1,10 @@
 import { TAU, noise } from '../../../kit/canvas';
-import { HOMES, oval, six, vessel, wicker } from '../homes';
+import { HOMES, oval, six } from '../homes';
+import { vessel, wicker } from '../vessels';
 import type { Layout } from '../layout';
 import { PLACES, check } from '../scene';
 import { ARTS, band, mark, outline, radius, ring, stuff, within, type Body, type G, type Stuff } from '../brush';
+import { VOICES } from '../../ui/sound';
 
 /** The first picnic's goods: the breadstick, the chocolate, the biscuit, the salty pretzel stick. */
 
@@ -287,3 +289,10 @@ PLACES[1] = {
   ],
   air: (g, l, p, now, still) => { butterfly(g, l, now, still, p.party[0]!, 0); butterfly(g, l, now, still, p.party[1]!, 1); },
 };
+
+/* ---------------- their voices ---------------- */
+
+VOICES.grisina = { rise: 0.9, creak: [[1150, 700, 0.022, 'q', 0.03]], snap: [[2700, 600, 0.03, 'q', 0.09], [1750, 380, 0.045, 'q', 0.08, 0.006], [330, 130, 0.09, 't', 0.24], [2300, 1100, 0.018, 'q', 0.034, 0.045], [2040, 1100, 0.018, 'q', 0.028, 0.075], [1780, 1000, 0.018, 'q', 0.022, 0.115], [1520, 900, 0.018, 'q', 0.016, 0.15]] };
+VOICES.covrig = { rise: 1, creak: [[1700, 1100, 0.016, 'q', 0.03], [900, 700, 0.02, 't', 0.05, 0.01]], snap: [[3100, 900, 0.022, 'q', 0.08], [1300, 300, 0.05, 'q', 0.08], [410, 160, 0.08, 't', 0.24], [2700, 1300, 0.014, 'q', 0.045, 0.035], [1900, 800, 0.02, 'q', 0.045, 0.06], [2900, 1700, 0.012, 'q', 0.024, 0.1], [2500, 1500, 0.012, 'q', 0.018, 0.14]] };
+VOICES.biscuit = { rise: 0.6, creak: [[820, 560, 0.026, 'q', 0.026], [420, 330, 0.03, 't', 0.05]], snap: [[1900, 420, 0.03, 'q', 0.075], [620, 150, 0.075, 't', 0.27], [1250, 500, 0.022, 'q', 0.045, 0.03], [990, 420, 0.024, 'q', 0.034, 0.07], [760, 340, 0.03, 'q', 0.02, 0.12]] };
+VOICES.ciocolata = { rise: 0.85, creak: [[230, 180, 0.06, 't', 0.09]], snap: [[520, 120, 0.08, 't', 0.32], [1400, 300, 0.026, 'q', 0.07], [880, 300, 0.035, 't', 0.1, 0.012]] };

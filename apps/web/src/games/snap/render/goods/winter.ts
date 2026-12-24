@@ -1,7 +1,9 @@
-import { TAU, noise } from '../../../kit/canvas';
-import { ARTS, band, mark, outline, radius, ring, stuff, within, type Art, type Body, type G, type Stuff } from '../brush';
-import { HOMES, flame, glow, oval, six, vessel } from '../homes';
+import { TAU, noise, clamp01 } from '../../../kit/canvas';
+import { ARTS, band, mark, outline, radius, ring, stuff, within, type Art, type Body, type G, type Strain, type Stuff } from '../brush';
+import { HOMES, oval, six } from '../homes';
+import { flame, glow, vessel } from '../vessels';
 import { PLACES } from '../scene';
+import { VOICES } from '../../ui/sound';
 
 /** In the snow: the icicle, the pond's thin ice, the candy cane and the gingerbread. */
 
@@ -176,6 +178,24 @@ function ginger(g: G, o: Body, s: Stuff): void {
   }
 }
 
+/** Ice whitens inside where it is about to part. */
+function whiten(g: G, o: Body, k: Readonly<Strain>): void {
+  if (k.crack <= 0.02) return;
+  const { A, seed } = o; const H = Math.min(o.H, A * 0.26);
+  for (let i = 0; i < 5; i++) {
+    const grown = clamp01(k.crack * 1.5 - i * 0.14);
+    if (grown <= 0) continue;
+    const way = i % 2 ? 1 : -1;
+    const u = k.crease + (way * H * (0.05 + i * 0.09)) / A;
+    const c = o.curve;
+    g.fillStyle = i % 3 ? 'rgb(255 255 255 / 0.62)' : 'rgb(214 243 255 / 0.8)';
+    g.beginPath();
+    c.at(u, -k.dir * radius(o, u)); g.moveTo(c.x, c.y);
+    c.at(u + (way * H * (0.35 + 0.5 * noise(seed + i)) * grown) / A, (noise(seed + i + 5) - 0.6) * k.dir * H * 0.9); g.lineTo(c.x, c.y);
+    c.at(u + (way * H * 0.12 * grown) / A, -k.dir * radius(o, u) * (1 - 1.7 * grown)); g.lineTo(c.x, c.y);
+    g.fill();
+  }
+}
 /** Three flat faces of ice, each catching the light its own way. */
 const facets: NonNullable<Art['core']> = (g, _o, place, s) => {
   for (const [q0, q1, far, color] of [[-0.95, -0.2, 0.8, s.insideLight], [-0.25, 0.5, 1, s.face], [0.45, 0.95, 0.7, s.shade]] as const) {
@@ -184,12 +204,12 @@ const facets: NonNullable<Art['core']> = (g, _o, place, s) => {
   }
 };
 ARTS.turture = {
-  ink: '#1f78ad',   thick: 0.2, turn: 0.38, hinge: [0.25, 0.86], home: 'lantern', s: stuff('e9f9ff a5def8 6dbfe8 3a93c8 f4fcff c2e8fa ffffff ffffff', 'e9f9ff a5def8 ffffff 6dbfe8'), shard: 1.9, cracks: 'ice',
+  ink: '#1f78ad',   thick: 0.2, turn: 0.38, hinge: [0.25, 0.86], home: 'lantern', s: stuff('e9f9ff a5def8 6dbfe8 3a93c8 f4fcff c2e8fa ffffff ffffff', 'e9f9ff a5def8 ffffff 6dbfe8'), shard: 1.9, cracks: 'ice', whiten,
   r: (u, seed) => { const t = (u + 1) / 2; return (1.02 - 0.8 * t ** 1.3) * (1 + 0.085 * Math.sin(u * 14.6 + seed) + 0.03 * Math.sin(u * 31)); }, soft: 0.3,
   tear: [1.05, 0, 2], out: 0.42, core: facets, skin: ice, front: snow,
 };
 ARTS.gheata = {
-  ink: '#1f78ad',   thick: 0.3, turn: 0.32, hinge: [0.45, 0.95], home: 'lantern', s: stuff('f2fcff c4ebfb 9ad6f2 4fa3d1 e2f7ff b4e2f7 ffffff ffffff', 'e9f9ff c4ebfb ffffff 9ad6f2'), shard: 2.2, cracks: 'ice', mouth: 0.34,
+  ink: '#1f78ad',   thick: 0.3, turn: 0.32, hinge: [0.45, 0.95], home: 'lantern', s: stuff('f2fcff c4ebfb 9ad6f2 4fa3d1 e2f7ff b4e2f7 ffffff ffffff', 'e9f9ff c4ebfb ffffff 9ad6f2'), shard: 2.2, cracks: 'ice', whiten, mouth: 0.34,
   r: (u, seed) => { const p = (u + 1) * 4.5; const i = Math.floor(p); const a = 0.78 + 0.24 * noise(seed + i + (i % 2) * 7); const b = 0.78 + 0.24 * noise(seed + i + 1 + ((i + 1) % 2) * 7); return (a + (b - a) * (p - i)) * Math.min(1, 0.5 + (1 - Math.abs(u)) * 7); },
   tear: [0.9, 0, 3], out: 0.12, skin: plate, lip: 0.12,
 };
@@ -274,3 +294,10 @@ PLACES[4] = {
     g.globalAlpha = 0.85; g.fill(); g.globalAlpha = 1;
   },
 };
+
+/* ---------------- their voices ---------------- */
+
+VOICES.turture = { rise: 0.7, creak: [[1650, 1800, 0.07, 's', 0.05]], snap: [[3600, 1400, 0.02, 'q', 0.05], [520, 220, 0.05, 't', 0.14], [2093, 2093, 0.34, 's', 0.13], [2794, 2794, 0.28, 's', 0.08, 0.012], [3322, 3322, 0.2, 's', 0.05, 0.05], [2489, 2489, 0.2, 's', 0.045, 0.11], [3136, 3136, 0.16, 's', 0.035, 0.17]] };
+VOICES.gheata = { rise: 0.6, creak: [[2300, 2600, 0.05, 's', 0.035], [2900, 2500, 0.03, 's', 0.025, 0.03]], snap: [[4200, 1900, 0.018, 'q', 0.045], [700, 300, 0.05, 't', 0.13], [2637, 2637, 0.24, 's', 0.11], [3520, 3520, 0.18, 's', 0.07, 0.03], [3951, 3951, 0.16, 's', 0.05, 0.08], [3136, 3136, 0.16, 's', 0.05, 0.13], [4186, 4186, 0.12, 's', 0.03, 0.19]] };
+VOICES.baston = { rise: 0.5, creak: [[1250, 1180, 0.03, 't', 0.05]], snap: [[2400, 700, 0.022, 'q', 0.08], [900, 260, 0.05, 't', 0.24], [1568, 1568, 0.16, 's', 0.09, 0.01], [2349, 2349, 0.12, 's', 0.05, 0.03]] };
+VOICES.turta = { rise: 0.6, creak: [[260, 210, 0.05, 't', 0.08]], snap: [[360, 110, 0.12, 't', 0.32], [900, 280, 0.03, 'q', 0.04], [620, 250, 0.035, 'q', 0.03, 0.04], [480, 200, 0.05, 't', 0.08, 0.07]] };

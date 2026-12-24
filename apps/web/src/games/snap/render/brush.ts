@@ -38,6 +38,12 @@ export interface Body {
 /** What the bend does to a whole thing: where, how far the cracks have run, which way (1 the ends go down), and the rules' own signs, each 0 to 1. */
 export interface Strain { crease: number; crack: number; bend: number; dir: -1 | 1; fray: number; stress: number; wear: number }
 
+/** What grows in strands: its broken ends, those that hold across the gap, and the tuft that stands up when it is bent too slowly. */
+export interface Fibres {
+  ends(g: G, o: Body, at: number, end: 1 | -1, s: Stuff, r: number): void;
+  gap(g: G, o: Body, k: Readonly<Strain>, s: Stuff, open: number, wide: number, r: number): void;
+  tuft(g: G, o: Body, k: Readonly<Strain>, s: Stuff): void;
+}
 export interface Art {
   /** Half a thing's thickness to half its length; how far each half turns when it gives (radians); how much of the bend is at the crease: at rest and at the last. */
   thick: number;
@@ -55,7 +61,7 @@ export interface Art {
   soft?: number;
   /** The broken edge: how far it juts (in `H`), its fine teeth, how many steps across, and whether it steps or slopes. */
   tear: readonly [wild: number, fine: number, cells: number, step?: boolean];
-  /** How far the inside shows past the edge, in `H` (0: splinters along the grain). */
+  /** How far the inside shows past the edge, in `H` (0: `strands` along the grain). */
   out: number;
   /** What is drawn on the inside of a broken end, the places given by `at(q, k)`: `q` across, `k` out from the edge. */
   core?(g: G, o: Body, place: (q: number, k: number) => { x: number; y: number; turn: number }, s: Stuff, r: number): void;
@@ -65,11 +71,12 @@ export interface Art {
   back?(g: G, o: Body, s: Stuff, sway: number): void;
   skin(g: G, o: Body, s: Stuff): void;
   front?(g: G, o: Body, s: Stuff, sway: number): void;
-  /** `ice` whitens first; `tile` cracks only between its tiles. */
+  /** What the skin does before it cracks (ice whitens); `tile` cracks only between its tiles. */
+  whiten?(g: G, o: Body, k: Readonly<Strain>): void;
   cracks?: 'ice' | 'tile';
-  /** How wide the mouth opens on the stretched side, in `H`, and whether strands hold across it. */
+  /** How wide the mouth opens on the stretched side, in `H`, and the fibres that hold across it (fibres.ts). */
   mouth?: number;
-  strands?: boolean;
+  strands?: Fibres;
   /** The rim of its word, where `s.deep` is too pale to read on. */
   ink?: string;
   /** Its crumbs: how long a flake is, or `round` ones (peas). */
@@ -100,7 +107,7 @@ export function radius(o: Body, u: number): number {
 }
 
 /** How ragged the broken edge is, `q` -1 to 1 across it: pixels along the thing, the same for both halves. */
-function jag(o: Body, at: number, q: number): number {
+export function jag(o: Body, at: number, q: number): number {
   const [wild, fine, cells, step] = artOf(o.kind).tear;
   const n = (k: number) => noise(((at * 97) | 0) + o.seed * 31 + k) - 0.5;
   const p = ((q + 1) / 2) * cells;
@@ -148,46 +155,25 @@ function inside(g: G, o: Body, at: number, end: 1 | -1, s: Stuff): void {
   const { H, A, curve: c } = o;
   const t = artOf(o.kind);
   const r = radius(o, at);
-  if (!t.out) { splinters(g, o, at, end, s, r); return; }
+  if (!t.out) { t.strands?.ends(g, o, at, end, s, r); return; }
   const out = end * H * t.out;
-  const root = -end * H * 0.8;
+  const root = -end * Math.min(H, A * 0.16) * 0.8;
+  const rr = Math.min(r, radius(o, at + root / A));
   const shape = (scale: number, low: number) => {
     g.beginPath();
-    c.at(at + root / A, -r * scale + low); g.moveTo(c.x, c.y);
+    c.at(at + root / A, -rr * scale + low); g.moveTo(c.x, c.y);
     for (let i = 0; i <= TEETH; i++) {
       const q = (i / TEETH) * 2 - 1;
       const past = out * scale * Math.sqrt(Math.max(0, 1 - q * q)) * (0.62 + 0.6 * noise(o.seed * 7 + Math.round((q + 1) * 5) + 90));
       c.at(at + (jag(o, at, q) + past) / A, q * r * scale + low);
       g.lineTo(c.x, c.y);
     }
-    c.at(at + root / A, r * scale + low); g.lineTo(c.x, c.y);
+    c.at(at + root / A, rr * scale + low); g.lineTo(c.x, c.y);
     g.closePath();
   };
   shape(1, 0); g.fillStyle = s.insideShade; g.fill();
   shape(0.84, -r * 0.13); g.fillStyle = s.inside; g.fill();
   t.core?.(g, o, (q, k) => c.at(at + (jag(o, at, q) + out * k) / A, q * r), s, r);
-}
-
-/** Wood's broken end: splinters of several lengths along the grain, the pale ones in front. */
-export function splinters(g: G, o: Body, at: number, end: 1 | -1, s: Stuff, r: number): void {
-  const { H, A, curve: c } = o;
-  for (let pass = 0; pass < 3; pass++) {
-    g.fillStyle = pass === 0 ? s.insideShade : pass === 1 ? s.inside : s.insideLight;
-    g.beginPath();
-    const n = 7 - pass;
-    for (let i = 0; i < n; i++) {
-      const k = o.seed * 13 + pass * 20 + i + (end > 0 ? 50 : 0);
-      const q = ((i + 0.5) / n) * 1.86 - 0.93;
-      const wide = (r / n) * (pass === 2 ? 0.45 : 1.25);
-      const long = end * H * (pass === 0 ? 0.7 : 0.45) * (0.7 + 1.9 * noise(k) * (1 - 0.5 * Math.abs(q)));
-      const from = (jag(o, at, q) * 0.5 - end * H * 0.9) / A;
-      c.at(at + from, q * r - wide); g.moveTo(c.x, c.y);
-      c.at(at + (jag(o, at, q) * 0.4 + long) / A, q * r * 1.04 + (noise(k + 7) - 0.5) * r * 0.3); g.lineTo(c.x, c.y);
-      c.at(at + from, q * r + wide); g.lineTo(c.x, c.y);
-      g.closePath();
-    }
-    g.fill();
-  }
 }
 
 /** Where the light falls across the thing at a turn: from up and a little to the left, whatever way that part leans. */
@@ -275,27 +261,14 @@ function grooves(g: G, o: Body, s: Stuff): void {
 
 /** Fine cracks in the skin, inside its outline: from the crease outwards as it bends, all over when it is hurried. */
 function skinCracks(g: G, o: Body, k: Readonly<Strain>, s: Stuff): void {
-  const { H, A, seed } = o;
+  const { A, seed } = o;
+  // (a round thing's cracks are no bolder than a long one's)
+  const H = Math.min(o.H, A * 0.26);
   const kind = artOf(o.kind).cracks;
   const pale = kind === 'ice';
   g.lineCap = 'round'; g.lineJoin = 'round';
   const reach = Math.max(k.crack, k.stress * 0.8);
-  if (pale && k.crack > 0.02) {
-    // ice whitens inside where it is about to part
-    for (let i = 0; i < 5; i++) {
-      const grown = clamp01(k.crack * 1.5 - i * 0.14);
-      if (grown <= 0) continue;
-      const way = i % 2 ? 1 : -1;
-      const u = k.crease + (way * H * (0.05 + i * 0.09)) / A;
-      const c = o.curve;
-      g.fillStyle = i % 3 ? 'rgb(255 255 255 / 0.62)' : 'rgb(214 243 255 / 0.8)';
-      g.beginPath();
-      c.at(u, -k.dir * radius(o, u)); g.moveTo(c.x, c.y);
-      c.at(u + (way * H * (0.35 + 0.5 * noise(seed + i)) * grown) / A, (noise(seed + i + 5) - 0.6) * k.dir * H * 0.9); g.lineTo(c.x, c.y);
-      c.at(u + (way * H * 0.12 * grown) / A, -k.dir * radius(o, u) * (1 - 1.7 * grown)); g.lineTo(c.x, c.y);
-      g.fill();
-    }
-  }
+  artOf(o.kind).whiten?.(g, o, k);
   for (let pass = 0; pass < 2; pass++) {
     g.strokeStyle = pass ? (pale ? '#ffffff' : s.deep) : (pale ? s.deep : s.light);
     g.globalAlpha = pass ? 1 : pale ? 0.5 : 0.65;
@@ -348,7 +321,6 @@ function opening(g: G, o: Body, k: Readonly<Strain>, s: Stuff): void {
   const { H, A, seed, curve: c } = o;
   const t = artOf(o.kind);
   const tile = t.cracks === 'tile';
-  const woody = !!t.strands;
   const open = clamp01((k.crack - 0.22) / 0.78) * clamp01(Math.abs(k.bend) * 1.3 + 0.1);
   const up = -k.dir;
   if (open > 0) {
@@ -365,36 +337,7 @@ function opening(g: G, o: Body, k: Readonly<Strain>, s: Stuff): void {
     mouth(wide * 1.25 + H * 0.06, deep - H * 0.08); g.fillStyle = t.cracks === 'ice' ? s.shade : s.deep; g.fill();
     mouth(wide, deep + r * 0.1); g.fillStyle = tile ? s.inside : s.insideShade; g.fill();
     if (!tile) { mouth(wide * 0.55, deep + r * 0.45); g.fillStyle = s.inside; g.fill(); }
-    if (woody) {
-      // strands across the gap, letting go one by one
-      g.strokeStyle = s.insideLight; g.lineWidth = Math.max(1.2, H * 0.1); g.lineCap = 'round';
-      g.beginPath();
-      for (let i = 0; i < 5; i++) {
-        if (open * 6 > i + 2.2) continue;
-        const v = r * (0.92 - i * 0.24);
-        c.at(k.crease - (wide * (0.62 - i * 0.05)) / A, up * v); g.moveTo(c.x, c.y);
-        const x0 = c.x; const y0 = c.y;
-        c.at(k.crease + (wide * (0.62 - i * 0.05)) / A, up * v);
-        g.quadraticCurveTo((x0 + c.x) / 2, (y0 + c.y) / 2 + up * H * -0.12, c.x, c.y);
-      }
-      g.stroke();
-    }
+    t.strands?.gap(g, o, k, s, open, wide, r);
   }
-  if (k.fray > 0 && woody) {
-    // too slow: the fibres part and stand up in a tuft instead of giving
-    const r = radius(o, k.crease);
-    for (let pass = 0; pass < 2; pass++) {
-      g.strokeStyle = pass ? s.inside : s.insideShade; g.lineCap = 'round'; g.lineWidth = Math.max(1.4, H * (pass ? 0.1 : 0.15));
-      g.beginPath();
-      for (let i = 0; i < 9; i++) {
-        const f = (i - 4) / 4;
-        const long = H * (0.5 + 1.1 * noise(seed + i + 300)) * k.fray;
-        c.at(k.crease + (f * H * 0.9) / A, up * r * 0.8); g.moveTo(c.x, c.y);
-        const x0 = c.x; const y0 = c.y;
-        c.at(k.crease + (f * H * 0.9 + f * long * 1.1) / A, up * (r * 0.9 + long));
-        g.quadraticCurveTo(x0, (y0 + c.y) / 2, c.x + (pass ? 0 : 1), c.y);
-      }
-      g.stroke();
-    }
-  }
+  if (k.fray > 0) t.strands?.tuft(g, o, k, s);
 }

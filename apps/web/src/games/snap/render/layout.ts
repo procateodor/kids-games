@@ -66,7 +66,7 @@ export function layoutFor(w: number, h: number): Layout {
   const across = (ids: readonly GoodsId[]) => ids.reduce((n, q) => n + WIDE[q] * 2, 0) + GAP * (ids.length - 1);
   return {
     w, h, cx, cy, half, reach: clamp(half * 0.5, 62, 125), back, front, friends, upright, low,
-    offers: (n) => { const h = half * (n > 2 ? 0.31 : 0.42); const step = half * (n > 2 ? 0.75 : 1.02); return Array.from({ length: n }, (_, i) => ({ x: cx + (i - (n - 1) / 2) * step, y: cy + (low ? 8 : 0), half: h })); },
+    offers: (n) => { const h = half * (n > 2 ? 0.295 : 0.4); const step = half * (n > 2 ? 0.75 : 1.02); return Array.from({ length: n }, (_, i) => ({ x: cx + (i - (n - 1) / 2) * step, y: cy + (low ? 8 : 0), half: h })); },
     goods: (ids, id) => {
       // one row; or, where the table is deep and there is much on it, two
       const most = Math.min(half * 0.66, low ? 66 : 136);

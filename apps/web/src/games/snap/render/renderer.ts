@@ -4,13 +4,13 @@ import { StillPicture } from '../../kit/scenery';
 import { drawWatcher, type Feeling } from '../../kit/watchers';
 import { NO_BLEED, type Bleed } from '../../kit/run';
 import { ENTER_STEPS, TUNE, answer, linesOf, nextLine, offered, ready, tableOf, tableThings } from '../engine/game';
-import { FOOD, KINDS, type GameEvent, type GameState, type Rule, type Table, type Thing, type ThingKind, type ThingSpec } from '../engine/types';
+import { FOOD, KINDS, type GameEvent, type GameState, type Rule, type Table, type Thing, type ThingKind } from '../engine/types';
 import { Curve } from './curve';
 import { Crumbs, WORD_MS, crumb, drawBurst, drawWord } from './effects';
 import { layoutFor, type GoodsId, type Layout } from './layout';
 import { type Hold } from './homes';
 import type { Palette } from './palette';
-import { drawGoods, drawPiece, drawWholeThing, homeFor, lengthOf, paintPlace, placeOf, restOf, thingShadow, wear, type Stored } from './scene';
+import { CHOICE, drawGoods, drawPiece, homeFor, lengthOf, paintPlace, placeOf, restOf, thingShadow, wear, type Offer, type Stored } from './scene';
 import { drawChip, drawHand, drawPip, showing } from './signs';
 import { LIGHT, artOf, drawThing, outline, radius, type Body, type Strain } from './brush';
 
@@ -33,8 +33,6 @@ interface Flying {
 }
 /** A place on the table: what it holds, what is due there, how many pieces have set out for it, and when the last came. */
 interface Store { held: Stored[]; due: Stored[]; coming: number; landed: number }
-/** One of several that lay there to choose from: where, and how it is drawn. */
-interface Offer { spec: ThingSpec; lines: readonly number[]; x: number; y: number; half: number }
 interface Meal { what: Stored | null; at: number; bites: number }
 
 /** How the hand that shows the way is held: a finger's, or the one key's. */
@@ -276,7 +274,7 @@ export class SnapRenderer {
     const t = s.thing;
     const there = s.phase !== 'after' && s.phase !== 'pick' && s.status !== 'won';
     this.settle(s, t, alpha, dt, now);
-    if (place.air) { g.save(); g.beginPath(); g.rect(sf.left, sf.top, sf.fullW, l.back - 3 - sf.top); g.clip(); place.air(g, l, p, now, this.still, ready(s) ? clamp01((now - this.snapAt - 500) / 1600) : 0); g.restore(); }
+    if (place.air) { g.save(); g.beginPath(); g.rect(sf.left, sf.top, sf.fullW, l.back - 3 - sf.top); g.clip(); place.air(g, l, p, now, this.still, ready(s) ? clamp01((now - this.snapAt - 500) / 1600) : 0, table.who); g.restore(); }
     this.drawFriends(g, s, now);
     g.save();
     g.translate(this.shake.x, this.shake.y);
@@ -354,35 +352,17 @@ export class SnapRenderer {
     }
   }
 
-  /** What lies there to choose from, each on its own mat with its sign, and a friend's wish in a small cloud; then, for a moment, those that were not chosen. */
+  /** What lies there to choose from; then, for a moment, those that were not chosen. */
   private drawOffers(g: G, s: GameState, now: number): void {
     const { layout: l, pal: p } = this;
     const on = s.phase === 'pick';
     if (on) { const ids = offered(s); const at = l.offers(ids.length); this.offers = ids.map((id, i) => ({ spec: s.cfg.things[id]!, lines: linesOf(s.cfg.things[id]!).map((q) => q.at), ...at[i]! })); this.chosen = -1; } else if (this.chosen < 0 || now - this.chosenAt > 220) return;
     const gone = on ? 0 : clamp01((now - this.chosenAt) / 200);
-    this.offers.forEach((o, i) => {
-      if (i === this.chosen) return;
-      const r = o.half; const high = Math.max(56, r * 1.3); const wide = Math.max(26, r * 1.18);
-      const mark = on && s.eye === i && this.by === 'keys';
-      const bob = this.still || !on ? 0 : Math.sin(now / 420 + i * 1.7) * 2.5;
-      g.save();
-      g.globalAlpha = 1 - gone; g.translate(o.x, o.y);
-      slab(g, -wide, -high, wide * 2, high * 2, Math.min(22, r * 0.3), mark ? p.burstHot : p.chip, mark ? p.chipLip : p.ringTrack, 5);
-      if (mark) { g.strokeStyle = p.chipLip; g.lineWidth = 4; g.beginPath(); g.roundRect(-wide, -high, wide * 2, high * 2, Math.min(22, r * 0.3)); g.stroke(); }
-      const asks = linesOf(o.spec).sort((m, n) => m.order - n.order); const cr = clamp(r * 0.24, 12, 22);
-      drawWholeThing(g, o.spec, o.lines, 0, high * 0.26 + bob, r, 0);
-      // its signs, in the order they will come
-      const step = cr * 2.2;
-      asks.forEach((q, k) => drawChip(g, q.rule, (k - (asks.length - 1) / 2) * step, -high * 0.56, cr, -1, 0, p));
-      g.restore();
-    });
-    if (!on || s.wish < 0) return;
-    const f = l.friends[s.asks]!; const side = s.asks ? -1 : 1; const r = Math.max(26, f.u * 0.86);
-    const x = f.x + side * (f.u * 0.95 + r * 0.8); const y = Math.max(r + 6, f.y - f.u * 1.05);
-    g.fillStyle = p.chipLip; g.globalAlpha = 0.35; cloud(g, x, y + 3, r); g.globalAlpha = 1; g.fillStyle = p.chip; cloud(g, x, y, r);
-    g.beginPath(); g.arc(x - side * r * 0.95, y + r * 0.72, r * 0.17, 0, TAU); g.arc(x - side * r * 1.22, y + r * 0.95, r * 0.1, 0, TAU); g.fill();
+    g.save(); g.globalAlpha = 1 - gone;
+    this.offers.forEach((o, i) => { if (i !== this.chosen) CHOICE.card(g, o, on && s.eye === i && this.by === 'keys', this.still || !on ? 0 : Math.sin(now / 420 + i * 1.7) * 2.5, p); });
+    g.restore();
     const w = this.offers[s.wish];
-    if (w) drawWholeThing(g, w.spec, w.lines, x, y, r * 0.8, -0.3);
+    if (on && w) CHOICE.wish(g, l, s.asks, w, p);
   }
 
   private drawFriends(g: G, s: GameState, now: number): void {
@@ -652,13 +632,6 @@ export class SnapRenderer {
     }
     g.restore();
   }
-}
-
-/** A thought's cloud about (x, y). */
-function cloud(g: G, x: number, y: number, r: number): void {
-  g.beginPath();
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; const q = r * (0.52 + 0.06 * (i % 2)); const px = x + Math.cos(a) * r * 0.66; const py = y + Math.sin(a) * r * 0.42; g.moveTo(px + q, py); g.arc(px, py, q, 0, TAU); }
-  g.fill();
 }
 
 /** The colour of each friend's paws, a shade under its body (kit/cast.ts). */
