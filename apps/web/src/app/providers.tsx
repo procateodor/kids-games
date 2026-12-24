@@ -34,10 +34,10 @@ export function SettingsEffects({ children }: { children: ReactNode }) {
   useEffect(() => { audio.configure({ muted, sfxVolume, voiceVolume, voiceEnabled, locale }); }, [muted, sfxVolume, voiceVolume, voiceEnabled, locale]);
   useEffect(() => { if (import.meta.env.PROD) warmVoicePackWhenIdle(locale); }, [locale]);
   useEffect(() => {
-    // The safety net of doc 09 §7: any gesture unlocks audio until it first succeeds. The shared effects load on that
-    // first gesture, not while the page starts: creating the audio context blocks the main thread (D-101).
-    let shared = false;
-    const unlock = () => { if (!shared) { shared = true; void audio.preloadShared(); } void audio.unlock().then((ok) => { if (ok) { window.removeEventListener('pointerup', unlock, true); window.removeEventListener('keydown', unlock, true); } }); };
+    // The safety net of doc 09 §7: any gesture unlocks audio until it first succeeds (not while the page starts: creating
+    // the audio context blocks the main thread, D-101). No shared effect is loaded here: the settings' sample is the only
+    // one ever played, and it loads its own; the games make their sounds without files.
+    const unlock = () => { void audio.unlock().then((ok) => { if (ok) { window.removeEventListener('pointerup', unlock, true); window.removeEventListener('keydown', unlock, true); } }); };
     window.addEventListener('pointerup', unlock, true);
     window.addEventListener('keydown', unlock, true);
     // Ambient loops pause while the tab is hidden (doc 08 §8); GameHost also pauses them in low-performance mode.

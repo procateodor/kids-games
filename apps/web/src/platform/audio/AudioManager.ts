@@ -149,7 +149,7 @@ class AudioManagerImpl {
   /** The settings sheet's samples on slider release (doc 09 §10): loads the line if needed, then speaks it. */
   async sample(kind: 'sfx' | 'voice'): Promise<void> {
     await this.unlock();
-    if (kind === 'sfx') { await this.preloadShared(); return this.playSfx('sfx.tap'); }
+    if (kind === 'sfx') { await this.preloadShared(['sfx.tap']); return this.playSfx('sfx.tap'); }
     const id = 'shared.success.1';
     const e = manifest.voice[this.settings.locale]?.[id];
     if (e && !e.stale) await this.load(this.voice, id, e.file);
@@ -267,8 +267,8 @@ class AudioManagerImpl {
     });
   }
 
-  async preloadShared(): Promise<void> {
-    await Promise.all(SHARED_SFX.filter((id) => manifest.sfx[id]).map((id) => this.load(this.sfx, id, manifest.sfx[id]!.file)));
+  async preloadShared(ids: readonly SharedSfxId[] = SHARED_SFX): Promise<void> {
+    await Promise.all(ids.filter((id) => manifest.sfx[id]).map((id) => this.load(this.sfx, id, manifest.sfx[id]!.file)));
   }
 
   async preloadEngine(engineId: string, names: string[]): Promise<void> {

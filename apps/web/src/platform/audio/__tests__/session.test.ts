@@ -89,6 +89,37 @@ describe('AudioSleeper', () => {
   });
 });
 
+describe('a context the device has stopped (a call, another app)', () => {
+  it.each(['interrupted', 'suspended'])('%s: the next sound wakes it, as it has run before', async (state) => {
+    const ctx = new FakeContext();
+    const s = new AudioSleeper(() => ctx as unknown as AudioContext);
+    s.awake(100);
+    ctx.state = state as AudioContextState;
+    expect(s.asleep).toBe(true);
+    s.awake(100);
+    expect(ctx.resume).toHaveBeenCalledOnce();
+  });
+
+  it('one that never ran is left for a gesture to start', () => {
+    const ctx = new FakeContext();
+    ctx.state = 'suspended';
+    const s = new AudioSleeper(() => ctx as unknown as AudioContext);
+    s.awake(100);
+    expect(s.asleep).toBe(false);
+    expect(ctx.resume).not.toHaveBeenCalled();
+  });
+
+  it('a sound asked for while the context is on its way to sleep still wakes it', () => {
+    const ctx = new FakeContext();
+    ctx.suspend = vi.fn(async () => {});
+    const s = new AudioSleeper(() => ctx as unknown as AudioContext);
+    s.awake();
+    s.sleep();
+    s.awake(100);
+    expect(ctx.resume).toHaveBeenCalledOnce();
+  });
+});
+
 describe('setAmbientSession', () => {
   it("makes the page's audio session ambient, and is harmless where there is none", () => {
     expect(() => setAmbientSession()).not.toThrow();
