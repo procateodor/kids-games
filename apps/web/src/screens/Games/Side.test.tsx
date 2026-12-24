@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { LEAGUE_TIERS, RIVALS, dailyQuests, dayKey, emptyData, gamificationStrings, selectLeague, useGamificationStore, weekStartKey } from '@/platform/gamification';
 import { MemoryRouter } from 'react-router';
@@ -179,6 +179,23 @@ describe('the day', () => {
     some.unmount();
     render(<QuestList {...withQuests(3)} locale="ro" s={GAMES_STRINGS.ro} />);
     expect(screen.getByText('Gata cu misiunile de azi! Mâine vin altele noi.')).toBeInTheDocument();
+  });
+
+  it('a chest closed, the focus goes on to the next chest’s key, and after the last to the quest just done', async () => {
+    const { data } = withQuests(1);
+    act(() => useGamificationStore.setState({ data }));
+    const List = () => <QuestList data={useGamificationStore((s) => s.data)} now={Date.now()} locale="ro" s={GAMES_STRINGS.ro} />;
+    render(<List />);
+    const open = async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Ia cufărul' })[0]!);
+      fireEvent.click(await screen.findByRole('button', { name: 'Continuă' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    };
+    await open();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Ia cufărul' })).toHaveFocus());
+    await open();
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-quest', Object.keys(data.quests.progress)[2]));
+    act(() => useGamificationStore.getState().reset());
   });
 
   it('chests that wait are counted on the quests’ tab', () => {

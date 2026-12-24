@@ -581,6 +581,8 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
           <DailyQuestCard
             key={q.id}
             data-quest={q.id}
+            tabIndex={-1}
+            className="outline-none"
             icon={QUEST_ICON[q.kind]}
             title={g.quest[q.kind](q.target)}
             value={Math.floor(Math.min(q.progress, q.target) / scale)}
@@ -609,6 +611,12 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
         rewards={[{ icon: <GemIcon aria-hidden />, amount: `+${chest.gems}`, label: s.chest.gems }]}
         continueLabel={s.chest.continue}
         closeLabel={s.chest.close}
+        // the key that opened the chest has gone with it, and the focus was lost to the page's top: it goes to the next
+        // chest's key, or to the quest just done
+        onCloseAutoFocus={(e) => {
+          const next = list.current?.querySelector<HTMLElement>('[data-status="ready"] button') ?? list.current?.querySelector<HTMLElement>(`[data-quest="${CSS.escape(chest.id)}"]`);
+          if (next) { e.preventDefault(); next.focus({ preventScroll: true }); }
+        }}
       />
     </div>
   );

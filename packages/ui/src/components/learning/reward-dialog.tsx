@@ -24,16 +24,18 @@ export interface RewardDialogProps {
   rewards: RewardDialogItem[];
   continueLabel?: string;
   closeLabel?: string;
+  /** Where the focus goes as it closes, when what opened it has gone (a claimed chest's key): `preventDefault`, then focus. */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 /**
  * What a chest held (D-128): a dialog in which the chest opens by itself, a little confetti flies and the rewards pop
  * out of it, then one CONTINUE key. Under reduced motion the chest is simply open and nothing flies.
  */
-export function RewardDialog({ open, onOpenChange, title, description, rewards, continueLabel = 'Continuă', closeLabel = 'Închide' }: RewardDialogProps) {
+export function RewardDialog({ open, onOpenChange, title, description, rewards, continueLabel = 'Continuă', closeLabel = 'Închide', onCloseAutoFocus }: RewardDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="sm" closeLabel={closeLabel} data-slot="reward-dialog" className="items-center text-center">
+      <DialogContent size="sm" closeLabel={closeLabel} data-slot="reward-dialog" onCloseAutoFocus={onCloseAutoFocus} className="items-center text-center">
         <OpeningChest rewards={rewards} />
         <DialogHeader className="px-0">
           <DialogTitle>{title}</DialogTitle>

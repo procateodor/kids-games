@@ -75,6 +75,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
   // the highest rival the last run passed, for its pill
   const [passed, setPassed] = useState<LeagueRow | null>(null);
+  // the first day of all: the rival waits for the pages that show the league, not told on the card of a first win
+  const [dayOne, setDayOne] = useState(false);
   // the day's goal was reached on this screen: told as the child leaves it, then on to what they had pressed
   const proud = useRef<Omit<DayNews, 'chests'> | null>(waitingNews());
   const firstDay = useRef(waitingNews() !== null);
@@ -133,9 +135,11 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     const climbed = passedRivals(selectLeague(useGamificationStore.getState().data, Date.now()).rows, earned.league.rankBefore, earned.league.rankAfter);
     setPassed(climbed[0] ?? null);
     notePassed(climbed);
+    const newcomer = data.xp.total + earned.xp.total === earned.xp.today;
+    setDayOne(newcomer);
     // the first day of all: the first win reached a goal nobody had told the child of, and its screen stood between them
     // and their second level. That day it waits until they leave the game
-    if (earned.xp.dailyGoalReached) firstDay.current = data.xp.total + earned.xp.total === earned.xp.today;
+    if (earned.xp.dailyGoalReached) firstDay.current = newcomer;
     if (earned.xp.dailyGoalReached) proud.current = { xp: earned.xp.today, streak: earned.streak.current, passed: null };
     // (runs after the one that reached the goal, before leaving, add to the news)
     if (proud.current) proud.current = { xp: earned.xp.today, streak: earned.streak.current, passed: climbed[0] ?? proud.current.passed };
@@ -174,7 +178,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <NextHelp.Provider value={help}>
         <EarnedXp.Provider value={earnedXp}>
         <HeartWon.Provider value={heartWon}>
-        <RivalPassed.Provider value={passed?.animal ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
+        <RivalPassed.Provider value={passed?.animal && !dayOne ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
         <BackToPath.Provider value={backToPath}>
         <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
         <ShopGame.Provider value={mode === 'endless' ? game.id : null}>
