@@ -442,6 +442,7 @@ export class JetRenderer {
 
   /** The first key (kit/firstKeys.ts): the thruster that turns the car towards the opening, drawn where nothing more is met. */
   first(keys: FirstKeys, s: GameState, now: number) {
+    if (!keys.on) return;
     let way: Way | null = null;
     let next: GameState['gates'][number] | null = null;
     for (const g of s.gates) if (!g.passed && (!next || g.x < next.x)) next = g;
@@ -451,9 +452,10 @@ export class JetRenderer {
       else if (s.y > next.hi - PLAYER.wid / 2) way = 'right';
     }
     const size = clamp(this.cell * 0.9, 44, 64);
-    // (a finger on its side of the board, level with the car so the on-screen key does not hide it; a key behind the car)
+    // (a finger on its side of the road, level with the car so the on-screen key does not hide it; a key behind the car)
     const touch = keys.by === 'touch';
-    const x = touch ? this.cssW * (way === 'left' ? 0.17 : 0.83) : this.sy(this.across);
+    const beside = way === 'left' ? Math.max(this.cssW * 0.17, this.roadTop - size) : Math.min(this.cssW * 0.83, this.cssW - this.roadTop + size);
+    const x = touch ? beside : this.sy(this.across);
     const y = this.cssH - this.sx(this.cam);
     keys.draw(this.ctx, way, x, touch ? y : Math.min(y + this.cell * PLAYER.len / 2 + size * 0.8, this.cssH - size * 0.7), size, now, this.reducedMotion);
   }

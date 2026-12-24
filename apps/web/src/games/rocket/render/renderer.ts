@@ -482,6 +482,7 @@ export class RocketRenderer {
 
   /** The first key (kit/firstKeys.ts): both thrusters, while the rocket lies under the way through; drawn on the meadow, where nothing is met. */
   first(keys: FirstKeys, s: GameState, now: number) {
+    if (!keys.on) return;
     const low = s.status === 'playing' && s.y > guideY(s, s.x + 3) + 0.3;
     const size = clamp(this.cell * 0.9, 44, 64);
     const touch = keys.by === 'touch';

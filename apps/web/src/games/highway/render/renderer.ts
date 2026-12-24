@@ -478,8 +478,9 @@ export class HighwayRenderer {
   /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the car. */
   record(_now: number): void { this.burst(this.cam, this.across, this.pal.gold, 28, 6, 0.14); }
 
-  /** The first key (kit/firstKeys.ts): out of the lane where a car is near, drawn behind the player's car, where nothing comes. */
+  /** The first key (kit/firstKeys.ts): out of the lane where a car is near, or to a carrot in the next one, drawn behind the player's car, where nothing comes. */
   first(keys: FirstKeys, s: GameState, now: number) {
+    if (!keys.on) return;
     const near = (lane: number) => {
       let best = Infinity;
       for (const v of s.vehicles) if (!v.passed && Math.abs(v.y - lane) < 0.85) best = Math.min(best, v.x - s.dist);
@@ -491,6 +492,13 @@ export class HighwayRenderer {
       const left = s.lane > 0 ? near(s.lane - 1) : 0;
       const right = s.lane < s.cfg.lanes - 1 ? near(s.lane + 1) : 0;
       if (Math.max(left, right) > here + 1) way = left > right ? 'left' : 'right';
+    } else if (s.status === 'playing') {
+      // nothing in the way: to the carrot that lies in the next lane, when that lane is free
+      let far = 6.5;
+      for (const it of s.items) {
+        const side = Math.round(it.y) - s.lane; const d = it.x - s.dist;
+        if (d > 0.5 && d < far && (side === 0 || (Math.abs(side) === 1 && near(s.lane + side) > 4))) { far = d; way = side < 0 ? 'left' : side > 0 ? 'right' : null; }
+      }
     }
     const size = clamp(this.cell * 0.9, 44, 64);
     keys.draw(this.ctx, way, this.sy(this.across), Math.min(this.cssH - this.sx(this.cam - PLAYER.len / 2) + size * 0.8, this.cssH - size * 0.7), size, now, this.reducedMotion);

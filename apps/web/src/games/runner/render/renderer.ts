@@ -89,6 +89,10 @@ interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; 
 /** A number beside the runner: `side` −1 left, 1 right; it keeps its place from the runner. */
 interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
 
+/** A bush and a rock of the path as small pictures, eight looks of each. */
+const BUSH = (g: CanvasRenderingContext2D, pal: Palette, r: number, kind: number) => drawBush(g, pal, 0, 0, r, (kind + 0.5) / 8);
+const ROCK = (g: CanvasRenderingContext2D, pal: Palette, r: number, kind: number) => drawRock(g, pal, 0, 0, r, (kind + 0.5) / 8);
+
 export class RunnerRenderer {
   reducedMotion = false;
   /** Before the start the friend faces the child and waves; once the run begins its back is to the child. */
@@ -439,8 +443,9 @@ export class RunnerRenderer {
   /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the runner. */
   record(_now: number): void { this.burst(this.runnerX, this.runnerY, this.pal.gold, 28, 6, 0.12); }
 
-  /** The first key (kit/firstKeys.ts): out of a lane that is filled ahead, drawn behind the runner, where nothing comes. */
+  /** The first key (kit/firstKeys.ts): out of a lane that is filled ahead, or to what lies in the next one, drawn behind the runner, where nothing comes. */
   first(keys: FirstKeys, s: GameState, now: number) {
+    if (!keys.on) return;
     let next: Obstacle | null = null;
     for (const o of s.obstacles) if (!o.passed && o.lane === s.lane && (o.kind === 'bush' || o.kind === 'rock') && (!next || o.z < next.z)) next = o;
     let way: Way | null = null;
@@ -451,6 +456,16 @@ export class RunnerRenderer {
       // (of two that are open, the one with more to gather)
       for (const it of s.items) if (Math.abs(it.z - next.z) < 6) { if (left > 0 && it.x < s.lane) left++; if (right > 0 && it.x > s.lane) right++; }
       if (Math.max(left, right) > 0) way = left > right ? 'left' : 'right';
+    } else if (s.status === 'playing') {
+      // nothing in the way: to what lies in the next lane, when nothing stands there
+      let far = 9;
+      for (const it of s.items) {
+        const side = Math.round(it.x) - s.lane; const d = it.z - s.dist;
+        if (d <= 1 || d >= far || Math.abs(side) > 1) continue;
+        let free = true;
+        if (side) for (const o of s.obstacles) if (o.lane === s.lane + side && o.z > s.dist - 1 && o.z < it.z + 1) free = false;
+        if (free) { far = d; way = side < 0 ? 'left' : side > 0 ? 'right' : null; }
+      }
     }
     const size = clamp(this.cell * 0.5, 44, 64);
     keys.draw(this.ctx, way, this.laneX(s.x), Math.min(this.runY + size, this.y1 - size * 0.7), size, now, this.reducedMotion);
@@ -524,8 +539,9 @@ export class RunnerRenderer {
         ctx.beginPath(); ctx.ellipse(x - L / 2, y, cell * 0.08, cell * 0.05, 0, 0, TAU); ctx.ellipse(x + L / 2, y, cell * 0.08, cell * 0.05, 0, 0, TAU); ctx.fill();
         break;
       }
-      case 'bush': drawBush(ctx, pal, x, y, cell * 0.34, n); break;
-      case 'rock': drawRock(ctx, pal, x, y, cell * 0.33, n); break;
+      // (these two never change as they come: copied, like the plants, not drawn anew every frame)
+      case 'bush': this.plants.draw(ctx, 20, BUSH, Math.floor(n * 8), x, y, 0.34, 0.34, 0, 1.5); break;
+      case 'rock': this.plants.draw(ctx, 21, ROCK, Math.floor(n * 8), x, y, 0.33, 0.33, 0, 1.5); break;
       case 'puddle': drawPuddle(ctx, pal, x, y, cell * 0.4, n, this.reducedMotion ? null : now); break;
       case 'hog': {
         const hx = hogX(o, simMs);

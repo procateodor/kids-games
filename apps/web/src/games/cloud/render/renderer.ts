@@ -424,6 +424,7 @@ export class CloudRenderer {
 
   /** The first key (kit/firstKeys.ts): a puff, when he has sunk under the way through; drawn on the meadow, where nothing is met. */
   first(keys: FirstKeys, s: GameState, now: number) {
+    if (!keys.on) return;
     let next: GameState['gates'][number] | null = null;
     for (const g of s.gates) if (!g.passed && (!next || g.x < next.x)) next = g;
     const low = s.status === 'playing' && s.y > (next ? (next.lo + next.hi) / 2 : SKY / 2);

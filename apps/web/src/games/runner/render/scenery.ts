@@ -39,14 +39,14 @@ export class Plants {
     this.made.clear();
   }
 
-  /** One plant at (x, y), its size one of four between `lo` and `hi` lanes (`share` from 0 to 1 says which). */
-  draw(ctx: Ctx, what: number, paint: Paint, kind: number, x: number, y: number, lo: number, hi: number, share: number) {
+  /** One plant at (x, y), its size one of four between `lo` and `hi` lanes (`share` from 0 to 1 says which); `wide`: its half width in `r`. */
+  draw(ctx: Ctx, what: number, paint: Paint, kind: number, x: number, y: number, lo: number, hi: number, share: number, wide = 1.28) {
     const size = Math.floor(share * 4);
     const r = this.cell * (lo + ((hi - lo) * size) / 3);
     const key = (what * 8 + kind) * 4 + size;
     // room for the widest (a mushroom's neighbours, a fern) and the tallest (a fir)
     const up = r * (paint === fir ? 2.75 : 1.25);
-    const half = r * (paint === mushrooms ? 2.3 : paint === stump ? 1.7 : 1.28);
+    const half = r * (paint === mushrooms ? 2.3 : paint === stump ? 1.7 : wide);
     const w = Math.ceil(half * 2 * this.dpr);
     const h = Math.ceil((up + r * 1.4) * this.dpr);
     let c = this.made.get(key);

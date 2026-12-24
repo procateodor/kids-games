@@ -449,6 +449,7 @@ export class SnakeRenderer {
 
   /** The first key (kit/firstKeys.ts): towards the apple that lies to one side, drawn on the other side of the head. */
   first(keys: FirstKeys, s: GameState, now: number) {
+    if (!keys.on) return;
     const head = s.snake[0]!;
     const w = s.cfg.w;
     const apple = s.items[0];

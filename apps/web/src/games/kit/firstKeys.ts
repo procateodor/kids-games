@@ -23,7 +23,8 @@ const CYCLE_MS = 1500;
 export class FirstKeys {
   /** What was last played with; before that, what this screen is played with. */
   by: 'touch' | 'keys' | 'pad' = 'keys';
-  private on = false;
+  /** Whether there is anything to show in this run at all: a game looks no further when not. */
+  on = false;
   private done = false;
   private need: Way | null = null;
   private since = 0;

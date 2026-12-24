@@ -449,6 +449,7 @@ export class HillsRenderer {
 
   /** The first key (kit/firstKeys.ts): the gas, while the car stands; drawn in the earth, where nothing is met. */
   first(keys: FirstKeys, s: GameState, now: number) {
+    if (!keys.on) return;
     const size = clamp(this.cell * 0.9, 44, 64);
     const x = keys.by === 'touch' ? this.cssW * 0.75 : this.sx(s.x);
     keys.draw(this.ctx, s.status === 'playing' && s.vx < 1 ? 'right' : null, x, Math.min(this.sy(groundAt(s.land, this.cam + x / this.cell)) + size * 0.9, this.y1 - size * 0.7), size, now, this.reducedMotion);
