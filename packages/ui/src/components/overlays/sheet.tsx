@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Drawer as DrawerPrimitive } from 'vaul';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
-import { OpenerMark, closeKeyClass, useMediaQuery, useOpener } from './internal';
+import { OpenerMark, closeKeyClass, composeRefs, useMediaQuery, useOpener } from './internal';
 
 /**
  * Sheet (D-125): a panel that slides in from an edge, on vaul. `side="auto"` (the default) slides up from the bottom on
@@ -69,15 +69,24 @@ export interface SheetContentProps extends React.ComponentPropsWithoutRef<typeof
 
 /** The sliding panel over a backdrop. */
 export const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(function SheetContent(
-  { className, children, showClose = true, closeLabel = 'Închide', onCloseAutoFocus, ...props },
+  { className, children, showClose = true, closeLabel = 'Închide', onOpenAutoFocus, onCloseAutoFocus, ...props },
   ref,
 ) {
+  const local = React.useRef<HTMLDivElement>(null);
   const { opener, restore } = useOpener(onCloseAutoFocus);
   const direction = React.useContext(SheetContext);
   return (
     <DrawerPrimitive.Portal>
       <DrawerPrimitive.Overlay data-slot="sheet-overlay" className={cn('fixed inset-0 z-50 bg-overlay', overlayMotion)} />
-      <DrawerPrimitive.Content ref={ref} data-slot="sheet-content" data-side={direction}
+      <DrawerPrimitive.Content ref={composeRefs(ref, local)} data-slot="sheet-content" data-side={direction}
+        onOpenAutoFocus={(e) => {
+          onOpenAutoFocus?.(e);
+          if (e.defaultPrevented) return;
+          // the panel itself, as a dialog's: vaul leaves the focus on the page behind, so a screen reader was not told the
+          // sheet had opened and Tab started from nowhere
+          e.preventDefault();
+          local.current?.focus({ preventScroll: true });
+        }}
         onCloseAutoFocus={restore}
         className={cn('fixed z-50', sheetPanelClass, panelBySide[direction], motionBySide[direction], direction !== 'bottom' && 'pt-5', className)} {...props}>
         <OpenerMark openerRef={opener} />

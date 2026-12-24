@@ -33,6 +33,11 @@ describe('the settings panel', () => {
     expect(useHub.getState().favourites).toEqual(['sarpele']);
   });
 
+  it('takes the focus as it opens (it stayed on the page behind)', async () => {
+    await open();
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus());
+  });
+
   it('a volume saved before is shown as the step it was picked as, and a new device as the middle one', async () => {
     const { useSettings } = await import('@/platform/settings/settingsStore');
     for (const [saved, step] of [[0.4, 0], [0.8, 1], [1, 2], [0.3, 0], [0.6, 1]] as const) {

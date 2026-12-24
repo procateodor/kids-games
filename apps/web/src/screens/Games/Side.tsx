@@ -100,10 +100,12 @@ function StatMenu({ label, pill, tone, children }: { label: string; pill: ReactN
         {/* a counter is a key: it sinks a little under the finger and springs back (D-180); the key's own box stays put */}
         <span className="grid place-items-center transition-[scale] duration-150 ease-(--ease-spring) group-active/stat:scale-92 group-active/stat:duration-75 motion-reduce:transition-none">{pill}</span>
       </PopoverTrigger>
-      <PopoverContent arrowClassName={CARD_TONE[tone].arrow} align="end" collisionPadding={12} className="w-[22rem] max-w-[calc(100vw-1.5rem)] border-0 p-0"
+      <PopoverContent aria-label={label} arrowClassName={CARD_TONE[tone].arrow} align="end" collisionPadding={12} className="w-[22rem] max-w-[calc(100vw-1.5rem)] border-0 p-0"
         onPointerEnter={(e) => { if (mouse(e)) window.clearTimeout(timer.current); }}
         onPointerLeave={(e) => { if (mouse(e)) later(false, 220); }}
-        onOpenAutoFocus={(e) => e.preventDefault()}
+        // (opened by a key or a tap, the card takes the focus, so Tab goes on to its shop's keys: from the counter it went on
+        // to the page, and the card at the end of the page could not be reached)
+        onOpenAutoFocus={(e) => { e.preventDefault(); if (!hovered.current) (e.currentTarget as HTMLElement).focus({ preventScroll: true }); }}
         onCloseAutoFocus={(e) => { if (hovered.current) e.preventDefault(); }}>
         {/* the card's corners clip its band (the arrow stays outside, pointing at the counter in the band's colour). The
             card's line is an inset shadow in the band's own colour: over the band it disappears into it, and round the

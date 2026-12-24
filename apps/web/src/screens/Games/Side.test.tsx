@@ -43,6 +43,14 @@ describe('the counters', () => {
     for (const name of ['25 de zile la rând', '120 de pietre prețioase']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
   });
 
+  it('hand the focus to their card when opened with a key, so its shop is a Tab away', async () => {
+    render(<StatsRow data={of(1, 500)} now={Date.now()} locale="ro" />);
+    fireEvent.click(screen.getByRole('button', { name: '500 de pietre prețioase' }));
+    const card = await screen.findByRole('dialog');
+    expect(card).toHaveFocus();
+    expect(card.querySelector('button:not(:disabled)')).not.toBeNull();
+  });
+
   it('say how many gems are missing beside a key greyed for want of them', async () => {
     render(<StatsRow data={of(1, 5)} now={Date.now()} locale="ro" />);
     fireEvent.click(screen.getByRole('button', { name: '5 pietre prețioase' }));
