@@ -101,6 +101,16 @@ describe('endless', () => {
     }
   }, 30_000);
 
+  it('ends a drive nobody steers, on every level and at the calm pace, with the two bumps they forgive', () => {
+    const roads = [...LEVELS.map((l) => configFromLevel(l)), ...Array.from({ length: 20 }, (_, seed) => configForEndless('calm', seed))];
+    for (const cfg of roads) {
+      const s = createGame(cfg);
+      s.spare = 2;
+      while (s.status === 'playing' && s.timeMs < 120_000) tick(s);
+      expect(s.status, `${cfg.levelId} #${cfg.seed}`).toBe('lost');
+    }
+  }, 30_000);
+
   it('ends a run nobody steers', () => {
     for (const d of ['calm', 'classic', 'turbo'] as const) expect(drive(configForEndless(d, 5), () => NONE).status).toBe('lost');
   });

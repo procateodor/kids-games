@@ -170,6 +170,9 @@ export interface GameState {
   nextGateX: number;
   prevGateX: number;
   prevMid: number;
+  /** Whether the last gate let the middle of the road through, and to which side the next one that must not will stand. */
+  middleOpen: boolean;
+  asideTo: 1 | -1;
   /** No more gates: the finish is near. */
   spawnDone: boolean;
   /** Driving distance at which the next power-up is due. */

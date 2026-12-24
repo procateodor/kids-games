@@ -60,7 +60,7 @@ export function createGame(cfg: GameConfig): GameState {
     rng: cfg.seed | 0, tick: 0, timeMs: 0, pace: 1, flowMs: 0,
     dist: 0, speed: cfg.speed.start, y: mid, vy: 0, a: 0, w: 0, left: false, right: false,
     gates: [], rocks: [], items: [], nextId: 1,
-    nextGateX: FIRST_GATE, prevGateX: 0, prevMid: mid, spawnDone: false,
+    nextGateX: FIRST_GATE, prevGateX: 0, prevMid: mid, middleOpen: false, asideTo: 1, spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.6,
     score: 0, berries: 0, passed: 0, hurt: 0, kerbs: 0, powerUpsUsed: 0, powersDue: [],
     combo: 0, maxCombo: 0, comboUntilMs: 0,
@@ -150,9 +150,16 @@ function spawnGate(s: GameState) {
   const x = s.nextGateX;
   const gap = gapNow(s);
   const [from, to] = course.open;
-  const open = Math.max(cfg.openMin, (from + rand(s) * (to - from)) * (0.55 + 0.45 * tight(s)));
-  const half = open / 2;
+  const asked = Math.max(cfg.openMin, (from + rand(s) * (to - from)) * (0.55 + 0.45 * tight(s)));
   const slides = rand(s) < course.sliders;
+  // The middle of the road, where a car nobody steers stays, never leads through two gates running: after one that let
+  // it through comes one that does not, now on one side, now on the other. (Every opening of a narrow road could take
+  // in the middle, and with its two chances such a car won „Căpșuni” by itself.) On a narrow road that opening is a
+  // little less wide, or it could not stand clear of the middle.
+  const clearOf = (half: number) => half - HALF + FORGIVE + 0.06;
+  const aside = s.middleOpen && !slides;
+  const open = aside ? Math.min(asked, width / 2 - 0.15 + HALF - FORGIVE - 0.06) : asked;
+  const half = open / 2;
   // a sliding opening keeps clear of the kerbs through its whole swing, and swings no wider than a third of its own width
   const amp = slides ? Math.max(0, Math.min(0.7, open * 0.33, (width - open) / 2 - 0.15)) : 0;
   // (what a sliding opening may be further away by comes off the reach)
@@ -165,7 +172,10 @@ function spawnGate(s: GameState) {
   const side = rand(s) < 0.5 ? -1 : 1;
   const one = clamp(s.prevMid + side * far, room, width - room);
   const other = clamp(s.prevMid - side * far, room, width - room);
-  const mid = Math.abs(one - s.prevMid) >= Math.abs(other - s.prevMid) - 0.01 ? one : other;
+  let mid = Math.abs(one - s.prevMid) >= Math.abs(other - s.prevMid) - 0.01 ? one : other;
+  if (aside && Math.abs(mid - width / 2) < clearOf(half)) mid = clamp(width / 2 + s.asideTo * clearOf(half), s.prevMid - reach, s.prevMid + reach);
+  s.middleOpen = Math.abs(mid - width / 2) - amp < clearOf(half) - 0.001;
+  if (!s.middleOpen) s.asideTo = mid > width / 2 ? -1 : 1;
   const gate: Gate = { id: s.nextId++, x, mid, open, amp, rate: 0.9 + rand(s) * 0.4, phase: rand(s) * Math.PI * 2, lo: mid - half, hi: mid + half, passed: false };
   s.gates.push(gate);
 
