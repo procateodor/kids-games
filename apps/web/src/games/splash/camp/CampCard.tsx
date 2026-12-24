@@ -48,7 +48,7 @@ export function CampCard({ locale }: { locale: Locale }) {
           {t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b>. {t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}. {t.intro.campAbout}.
           {waits && <b className="block text-success-text">{WAITS[locale]}</b>}
         </p>
-        <Button type="button" block size="lg" variant="secondary" aria-expanded={open} aria-controls={bodyId}
+        <Button type="button" block size="lg" variant="secondary" className="max-[359px]:px-3 max-[359px]:tracking-normal" aria-expanded={open} aria-controls={bodyId}
           trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => { looked = save.cleared; setOpen((o) => !o); }}>
           {open ? SHUT[locale] : OPEN[locale]}
         </Button>

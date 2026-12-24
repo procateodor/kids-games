@@ -46,12 +46,12 @@ export function CampCard({ locale }: { locale: Locale }) {
           {waits && <span aria-hidden data-waits className="absolute -top-1 -right-1 grid size-7 place-items-center rounded-full bg-green-700 text-white [&_svg]:size-5 [&_svg]:stroke-[3]"><ChevronsUp /></span>}
         </div>
       </div>
-      <div className="grid gap-3 p-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">
           {t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b> · {t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b>. {t.intro.campAbout}.
           {waits && <b className="block text-success-text">{WAITS[locale]}</b>}
         </p>
-        <Button type="button" block size="lg" variant="secondary" aria-expanded={open} aria-controls={bodyId}
+        <Button type="button" block size="lg" variant="secondary" className="max-[359px]:px-3 max-[359px]:tracking-normal" aria-expanded={open} aria-controls={bodyId}
           trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => { looked = save.cleared; setOpen((o) => !o); }}>
           {open ? SHUT[locale] : OPEN[locale]}
         </Button>

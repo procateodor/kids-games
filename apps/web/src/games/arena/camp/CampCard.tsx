@@ -44,12 +44,12 @@ export function CampCard({ locale }: { locale: Locale }) {
           {waits && <span aria-hidden data-waits className="absolute -top-1 -right-1 grid size-7 place-items-center rounded-full bg-green-700 text-white [&_svg]:size-5 [&_svg]:stroke-[3]"><ChevronsUp /></span>}
         </div>
       </div>
-      <div className="grid gap-3 p-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">
           {t.intro.champion}: <b className="text-foreground">{nickname(save.nick[0], save.nick[1])[locale]}</b> · {t.intro.level(levelOfSave(save))}. {t.intro.campAbout}
-          {(points > 0 || waits) && <b className="text-success-text"> {points > 0 ? t.intro.points(points) : WAITS[locale]}</b>}
+          {(points > 0 || waits) && <b className="block text-success-text">{points > 0 ? t.intro.points(points) : WAITS[locale]}</b>}
         </p>
-        <Button type="button" block size="lg" variant="secondary" aria-expanded={open} aria-controls={bodyId}
+        <Button type="button" block size="lg" variant="secondary" className="max-[359px]:px-3 max-[359px]:tracking-normal" aria-expanded={open} aria-controls={bodyId}
           trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => { looked = save.cleared; setOpen((o) => !o); }}>
           {open ? SHUT[locale] : OPEN[locale]}
         </Button>

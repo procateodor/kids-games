@@ -70,7 +70,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
         </p>
       )}
       <SegmentedControl size="lg" block value={tab} onValueChange={(v) => { if (v) setTab(v as Tab); }} aria-label={t.tabs.label}>
-        {(['hero', 'gear', 'talents', 'shop'] as const).map((id) => <SegmentedControlItem key={id} value={id} className="min-w-0 px-0.5 text-caption max-[359px]:tracking-tighter sm:px-1 sm:text-small">{t.tabs[id]}</SegmentedControlItem>)}
+        {(['hero', 'gear', 'talents', 'shop'] as const).map((id) => <SegmentedControlItem key={id} value={id} className="min-w-0 flex-auto px-0.5 text-caption max-[359px]:tracking-tighter sm:px-1 sm:text-small">{t.tabs[id]}</SegmentedControlItem>)}
       </SegmentedControl>
 
       {tab === 'hero' && (
