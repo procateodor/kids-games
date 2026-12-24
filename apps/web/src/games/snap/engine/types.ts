@@ -88,9 +88,13 @@ export interface Thing {
   pace: number;
   /** The finger's reading that counts as straight. */
   base: number;
-  /** After a slip the hold is lost until the player lets go or turns back. */
+  /** After a slip the hold is lost until the player lets go or turns back (from the farthest it went, `lockAt`). */
   lock: boolean;
   lockAt: number;
+  /** After a slip or a line: steps the finger's pull does not count yet, where it was a step ago, and whether its way back to where it took hold is no pull either. */
+  rest: number;
+  hand: number;
+  back: boolean;
   /** Steps a push has lasted (-1: none), whether it is used up, and the side it bends to. */
   pushAge: number;
   /** Steps of a tap's nudge still to come. */

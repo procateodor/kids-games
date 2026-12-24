@@ -400,7 +400,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   (creak, fibres, the mark). Eight rules, each with a sign, a word and a sound: plainly, briskly, gently, hold at
   the mark, several lines in turn, push when the light is over the line, to and fro, right through at one go. Later
   the child also chooses which thing to snap first. A slip drops crumbs; a level
-  forgives a few; a good that slipped twice is made gentler.
+  forgives a few; a good that slipped is gentler the next time.
 - **Learning path**: 64 levels in 8 places (the meadow, the wood, the garden, winter, the nest, the night, the
   workshop, the feasts), each with its own table, a friend who asks and a picture that fills. One idea a level, then
   mixes, then a feast with a giant. Stars: finishing, clean snaps in a row, few slips.

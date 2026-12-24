@@ -189,7 +189,55 @@ describe('order', () => {
   });
 });
 
+describe('one stroke is one try', () => {
+  /** A game with one thing from a level's row, ready to be bent. */
+  const with1 = (row: string) => { const s = createGame({ ...configFromLevel(LEVELS[0]!), things: thingsOf(row), ease: 0.9 }); for (let i = 0; i < ENTER_STEPS; i++) tick(s); return s; };
+  test('a yank that runs on after the slip is not a second slip; turned back and eased down again, it gives', () => {
+    const s = ready('gentle');
+    expect(slips(play(s, 90, pull(6, 2.6)))).toEqual(['crumble']);
+    // back up to where it was taken, without letting go: that bends nothing the other way
+    const back = play(s, 40, (_, g) => { g.input.raw = Math.max(0, g.input.raw - 0.1); expect(g.thing.drive).toBeGreaterThan(-0.05); });
+    expect(slips(back)).toEqual([]);
+    expect(play(s, 130, (n, g) => { g.input.raw = (n * 0.85) / 60; }).find((e) => e.type === 'snap')).toMatchObject({ clean: false });
+    expect(s.slips).toBe(1);
+  });
+  test.each(['d2~1!', 'd2_1!', 'd2*1!', 'd2^1!'])('%s: the quick stroke that took the first line spoils nothing of the second, with a finger or the key', (row) => {
+    for (const hand of ['finger', 'key'] as const) {
+      const s = with1(row); s.input.side = 1;
+      // it goes on for a third of a second after the line gave, and then back, or lets go
+      let after = 0;
+      const ev = play(s, 90, (n, g) => {
+        if (g.thing.lines[1]!.done) after++;
+        if (hand === 'finger') { g.input.grip = true; g.input.raw = after < 20 ? n * 0.08 : Math.max(0, g.input.raw - 0.08); } else { g.input.side = 0; g.input.push = after < 20 ? 1 : 0; }
+      });
+      expect(kinds(ev)).toContain('line');
+      expect(slips(ev)).toEqual([]);
+    }
+  });
+  test('what slipped is more patient the next time', () => {
+    const s = ready('gentle', 2, 5);
+    const v = TUNE.gentle.pace * 1.55;
+    expect(slips(play(s, 60, pull(v)))).toEqual(['crumble']);
+    play(s, 60, free);
+    expect(slips(play(s, 60, pull(v)))).toEqual([]);
+  });
+});
+
 describe('beat', () => {
+  test('one press is one whole push: in the light it gives, out of it, held or not, it slips; the firefly that turns back begins on its way', () => {
+    const s = ready('beat');
+    const press = (from: number) => (n: number, g: GameState) => { g.input.push = n >= from && n < from + 4 ? 1 : 0; };
+    expect(slips(play(s, 30, press(0)))).toEqual(['early']);
+    let at = -1;
+    // (seen, and pressed a third of a second later)
+    const ev = play(s, 400, (n, g) => { if (g.thing.lit && at < 0) at = n; g.input.push = at >= 0 && n >= at + 20 && n < at + 24 ? 1 : 0; });
+    expect(kinds(ev)).toContain('snap');
+    expect(slips(ev)).toEqual([]);
+    const turn = ready('beat', 2, 5, 1);
+    tick(turn);
+    expect(turn.thing.lit).toBe(false);
+    expect(turn.thing.light).toBeLessThan(-1);
+  });
   test('a push in the light gives, out of it the thing is stiff and then slips', () => {
     const s = ready('beat');
     expect(s.thing.lit).toBe(false);

@@ -26,9 +26,20 @@ const HOLD_CALM = 0.8;
 /** To and fro, one press is one whole swing, however short: these steps, and as many bends in each. */
 const SWING_STEPS = 16;
 const SWING = 0.085;
+/** While the firefly flies, one press is one whole push, as a finger's is: in its light it gives, long before or after it slips. */
+const PUSH_STEPS = 14;
+const PUSH = 0.08;
+
+/** After a line has given, the steps before the next one feels the hand, and the pace (bends a second) at which a hand is still in its last stroke. */
+const REST_STEPS = 12;
+const STROKE = 0.9;
+/** What a stroke that runs on would spoil at once. */
+const CAREFUL: ReadonlySet<Rule> = new Set(['gentle', 'hold', 'beat', 'spring']);
 
 /** Slips on one thing after which it gives anyway: nobody stays stuck. */
 export const MERCY = 3;
+/** How much more patient a thing's rules are for each slip on it. */
+const KINDER = 0.15;
 /** Endless: things to a table. */
 export const WAVE = 7;
 /** Endless and calm: the tables at which a first slip can still be put right. */
@@ -82,7 +93,7 @@ export function newThing(spec: ThingSpec): Thing {
   const at = lines.findIndex((l) => l.order === 1);
   return {
     spec, lines, at, rule: lines[at]!.rule, way: lines[at]!.way, clock: 0, mark: TUNE.hold.pose,
-    drive: 0, bend: 0, was: 0, pace: 0, base: 0, lock: false, lockAt: 0, pushAge: -1, nudge: 0, spent: false, dir: 1, byPush: false,
+    drive: 0, bend: 0, was: 0, pace: 0, base: 0, lock: false, lockAt: 0, rest: 0, hand: 0, back: false, pushAge: -1, nudge: 0, spent: false, dir: 1, byPush: false,
     crack: 0, rise: 0, fray: 0, stress: 0, stay: 0, wear: 0, last: 0, light: -1.4, lit: false, litAt: 0, strain: 0, told: false, slips: 0, idle: 0,
   };
 }
@@ -213,7 +224,8 @@ function pick(s: GameState): void {
 
 function work(s: GameState, t: Thing): void {
   const { input: i } = s;
-  const ease = easeOf(s);
+  // what has slipped is more patient the next time
+  const ease = easeOf(s) + t.slips * KINDER;
   t.was = t.bend;
   t.clock++;
   // several lines: the half in the hand is chosen as it is taken, and does not change in the middle of a bend
@@ -226,9 +238,19 @@ function work(s: GameState, t: Thing): void {
   /* ---- the force ---- */
 
   if (t.lock) {
-    // the hold slipped: it comes back when the finger lets go, or turns back a good way
-    if (!i.grip || Math.abs(i.raw - t.lockAt) > 0.4) { t.lock = false; t.base = i.grip ? i.raw : 0; }
+    // the hold slipped: it comes back when the finger lets go, or turns back a good way (going on in the same stroke is no new try)
+    const far = Math.sign(t.lockAt - t.base) * (i.raw - t.lockAt);
+    if (far > 0) t.lockAt = i.raw;
+    if (!i.grip || far < -0.4) { t.lock = false; t.base = i.raw; t.back = true; }
   }
+  if (!i.grip) { t.rest = 0; t.back = false; } else if (!t.lock) {
+    const pace = Math.abs(i.raw - t.hand) / DT;
+    // a line has just given: the hand is still going, and what comes next has not begun
+    if (t.rest > 0) { t.base = i.raw; if (--t.rest === 0 && (wrong || CAREFUL.has(rule)) && pace > STROKE) t.rest = 1; }
+    // the way back to where the finger took hold only lets go: it does not bend the thing the other way
+    if (t.back) { if (t.base * (t.base - i.raw) > 0) t.base = t.base * i.raw > 0 ? i.raw : 0; if (t.base === 0 || Math.abs(t.drive) > 0.3) t.back = false; }
+  }
+  t.hand = i.raw;
   if (!i.push) { t.spent = false; t.pushAge = -1; }
   // (a tap is whole however short it was: its nudge runs to its end)
   const pushing = (i.push !== 0 && !t.spent) || (t.nudge > 0 && !i.grip);
@@ -240,7 +262,7 @@ function work(s: GameState, t: Thing): void {
   if (pushing) {
     if (t.pushAge < 0 && i.push !== 0) {
       t.pushAge = 0;
-      t.nudge = rule === 'fro' ? SWING_STEPS : NUDGE_STEPS;
+      t.nudge = rule === 'fro' ? SWING_STEPS : rule === 'beat' && !wrong ? PUSH_STEPS : NUDGE_STEPS;
       t.dir = i.auto && rule === 'fro' && t.last !== 0 ? (-t.last as -1 | 1) : (i.push as -1 | 1);
     }
     if (t.pushAge >= 0) t.pushAge++;
@@ -250,6 +272,7 @@ function work(s: GameState, t: Thing): void {
     // (a thing that wants to be held stays where the key has bent it once that is let go: the key's skill is to stop at the mark)
     let to = t.drive + t.dir * add;
     // (the bend back through straight is no work of the child's)
+    if (rule === 'beat') to = t.nudge >= 0 ? t.drive + t.dir * PUSH : t.drive;
     if (rule === 'fro') to = t.drive * t.dir < 0 ? t.drive * 0.7 + t.dir * 0.02 : t.dir * Math.min(1, Math.abs(t.drive) + SWING);
     t.drive = to;
   } else if (gripping) {
@@ -392,7 +415,7 @@ function shine(t: Thing, window: number): boolean {
     return to === 0 && into > 0.1 && into < Math.min(sit, 0.1 + window);
   }
   const span = 2.8 / period;
-  if (t.way === 1) { const p = (sec * span + 1.2) % 5.2; t.light = (p < 2.6 ? p : 5.2 - p) - 1.3; } else t.light = ((sec * span) % 2.8) - 1.4;
+  if (t.way === 1) { const p = (sec * span) % 5.2; t.light = (p < 2.6 ? p : 5.2 - p) - 1.3; } else t.light = ((sec * span) % 2.8) - 1.4;
   return Math.abs(t.light) <= (window * span) / 2;
 }
 
@@ -450,9 +473,12 @@ function lineGives(s: GameState, t: Thing): void {
   t.drive = t.nudge = t.bend = t.was = t.pace = t.crack = t.rise = t.fray = t.stress = t.stay = t.wear = t.last = t.strain = t.clock = 0;
   t.lit = false;
   t.base = s.input.raw;
+  t.rest = REST_STEPS;
   aim(t, s.input.side);
-  // a key kept down goes on to the next line, at the pace of a hold that has just begun
+  t.back = t.at !== nextLine(t) || (t.rule !== 'plain' && t.rule !== 'fro');
+  // a key kept down goes on to the next line, at the pace of a hold that has just begun; not to one that wants care
   if (t.pushAge > HOLD_FROM) t.pushAge = HOLD_FROM;
+  if (t.at !== nextLine(t) || CAREFUL.has(t.rule)) t.spent = s.input.push !== 0;
 }
 
 function snap(s: GameState, t: Thing, dir: -1 | 1): void {
