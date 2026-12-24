@@ -28,7 +28,7 @@ export const LEVELS: readonly LevelDef[] = [
     tip: { ro: 'Cuvintele se ajută: unde se întâlnesc, litera e aceeași.', en: 'Words help each other: where they meet, the letter is the same.' },
     board: {
       ro: { letters: 'castel', put: [['castel', 1, 3], ['ceas', 2, 1], ['stea', 5, 1, 1], ['cal', 1, 3, 1], ['sac', 3, 3, 1], ['lac', 1, 5]] },
-      en: { letters: 'planet', put: [['planet', 1, 5], ['plate', 3, 3], ['plant', 3, 3, 1], ['ant', 6, 1, 1], ['pen', 1, 5, 1], ['net', 1, 7]] },
+      en: { letters: 'planet', put: [['planet', 1, 3], ['plant', 3, 1, 1], ['pan', 1, 3, 1], ['ant', 6, 1, 1], ['tap', 1, 1], ['net', 1, 5]] },
     },
     leaves: 10, misses: 5, more: 2, patience: 12, given: 0,
   },

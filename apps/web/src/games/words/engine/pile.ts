@@ -13,9 +13,9 @@ const ROUNDS = 5;
 /** How much of a hit comes back, and how hard one must be to bounce or to be heard. */
 const BOUNCE = 0.24;
 const HARD = 2.2;
-/** Under this speed a stone that touches something is still. */
+/** Under this speed a stone that lies on something is still. */
 const CALM = 0.3;
-/** Slower than this, a stone that touches others is held back more and more: a heap that has fallen lies down, it does not creep. */
+/** Slower than this, a stone that lies is held back more and more: a heap that has fallen lies down, it does not creep. */
 const SLOW = 2.4;
 /** No stone moves faster than this, whatever pushes it: two that came to overlap part, they do not fly off. */
 const FAST = 15;
@@ -23,6 +23,11 @@ const FAST = 15;
 export const SLEEP = 10;
 /** How far apart two stones may lie and still be neighbours: a little more than touching. */
 export const NEAR = 1.2;
+
+/** What holds a stone: something under it, on its left and on its right. With all three it lies; with fewer it rolls off, however many it touches. */
+const UNDER = 1; const LEFT = 2; const RIGHT = 4; const LYING = 7;
+/** Held by a stone that lies towards (nx, ny): one straight under it holds it on both sides. */
+const heldBy = (nx: number, ny: number): number => (ny > 0.12 ? UNDER | (nx < 0.12 ? LEFT : 0) | (nx > -0.12 ? RIGHT : 0) : 0);
 
 type Heap = Pick<GameState, 'stones' | 'w' | 'rest'>;
 const hits: { id: number; force: number }[] = [];
@@ -35,7 +40,7 @@ export function fall(s: Heap): readonly { id: number; force: number }[] {
   if (s.rest >= SLEEP) return hits;
   const n = b.length;
   for (let q = 0; q < SUB; q++) {
-    for (let i = 0; i < n; i++) { const a = b[i]!; a.vy += GRAVITY * H; ox[i] = a.x; oy[i] = a.y; a.x += a.vx * H; a.y += a.vy * H; touch[i] = 0; }
+    for (let i = 0; i < n; i++) { const a = b[i]!; a.vy += GRAVITY * H; ox[i] = a.x; oy[i] = a.y; a.x += a.vx * H; a.y += a.vy * H; held[i] = 0; }
     for (let k = 0; k < ROUNDS; k++) {
       for (let i = 0; i < n; i++) {
         const a = b[i]!;
@@ -55,14 +60,14 @@ export function fall(s: Heap): readonly { id: number; force: number }[] {
           const low = ny > 0.3 ? 0.62 : ny < -0.3 ? 0.38 : 0.5;
           const gap = min - d;
           a.x -= nx * gap * low; a.y -= ny * gap * low; c.x += nx * gap * (1 - low); c.y += ny * gap * (1 - low);
-          touch[i]!++; touch[j]!++;
+          held[i]! |= heldBy(nx, ny); held[j]! |= heldBy(-nx, -ny);
         }
       }
       for (let i = 0; i < n; i++) {
         const a = b[i]!;
-        if (a.x < a.r) { if (!k && a.vx < -HARD) kx[i]! -= a.vx * BOUNCE; a.x = a.r; touch[i]!++; }
-        if (a.x > s.w - a.r) { if (!k && a.vx > HARD) kx[i]! -= a.vx * BOUNCE; a.x = s.w - a.r; touch[i]!++; }
-        if (a.y > -a.r) { if (!k && a.vy > HARD) { ky[i]! -= a.vy * BOUNCE; hits.push({ id: a.id, force: a.vy }); } a.y = -a.r; touch[i]!++; }
+        if (a.x < a.r) { if (!k && a.vx < -HARD) kx[i]! -= a.vx * BOUNCE; a.x = a.r; held[i]! |= LEFT; }
+        if (a.x > s.w - a.r) { if (!k && a.vx > HARD) kx[i]! -= a.vx * BOUNCE; a.x = s.w - a.r; held[i]! |= RIGHT; }
+        if (a.y > -a.r) { if (!k && a.vy > HARD) { ky[i]! -= a.vy * BOUNCE; hits.push({ id: a.id, force: a.vy }); } a.y = -a.r; held[i]! |= LYING; }
       }
     }
     for (let i = 0; i < n; i++) {
@@ -70,7 +75,7 @@ export function fall(s: Heap): readonly { id: number; force: number }[] {
       a.vx = (a.x - ox[i]!) / H; a.vy = (a.y - oy[i]!) / H;
       const top = Math.hypot(a.vx, a.vy);
       if (top > FAST) { a.vx *= FAST / top; a.vy *= FAST / top; }
-      if (touch[i]) {
+      if ((held[i]! & LYING) === LYING) {
         const v = Math.hypot(a.vx, a.vy);
         const hold = v < SLOW ? 0.9 + 0.088 * (v / SLOW) : 0.988;
         a.vx *= hold; a.vy *= hold;
@@ -87,7 +92,7 @@ export function fall(s: Heap): readonly { id: number; force: number }[] {
 }
 const MAX = 64;
 const ox = new Float64Array(MAX); const oy = new Float64Array(MAX); const kx = new Float64Array(MAX); const ky = new Float64Array(MAX);
-const touch = new Uint16Array(MAX);
+const held = new Uint8Array(MAX);
 
 /** Whether a line may go straight from one stone to the other. */
 export const near = (a: Stone, b: Stone): boolean => Math.hypot(a.x - b.x, a.y - b.y) < (a.r + b.r) * NEAR;

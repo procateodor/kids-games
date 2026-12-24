@@ -44,3 +44,15 @@ export const isVowel = (ch: string): boolean => VOWELS.has(ch);
 /** The plain letter under a diacritic, for a keyboard that has none. */
 const PLAIN: Record<string, string> = { ă: 'a', â: 'a', î: 'i', ș: 's', ş: 's', ț: 't', ţ: 't' };
 export const plain = (ch: string): string => PLAIN[ch] ?? ch;
+
+/** Every word that these letters make, each letter used once. */
+export function wordsUsable(lex: Lexicon, letters: string, least = 3): string[] {
+  const out: string[] = []; const left = new Map<string, number>();
+  for (const c of letters) left.set(c, (left.get(c) ?? 0) + 1);
+  const go = (at: Node, n: number) => {
+    if (at.end && n >= least) out.push(at.word);
+    for (const [c, k] of left) { const q = k ? at.next.get(c) : undefined; if (q) { left.set(c, k - 1); go(q, n + 1); left.set(c, k); } }
+  };
+  go(lex.root, 0);
+  return out;
+}

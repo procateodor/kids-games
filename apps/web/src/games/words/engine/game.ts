@@ -240,7 +240,7 @@ export function shuffle(s: GameState): void {
 /* ---------------- the crate ---------------- */
 
 /** How high above the floor the crate's rim is, for so many stones in a crate `w` wide. */
-export const rimOf = (stones: number, w: number): number => Math.max(3.2, (stones * 0.93) / w + 0.9);
+export const rimOf = (stones: number, w: number): number => Math.max(3.2, (stones * 0.93) / w + 1.2);
 /** A new stone over the crate, a little to one side of the one before. Some are a little larger than others: a real heap is never a grid. */
 function dropped(s: GameState, i: number): Stone {
   const a = stoneOf(s, '', 0);
