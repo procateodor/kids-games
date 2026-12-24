@@ -1,10 +1,12 @@
 import { TAU, clamp01 } from '../../kit/canvas';
 import { paintScenery, type SceneSpec } from '../../kit/scenery';
 import type { FriendId } from '../../kit/cast';
+import { linesOf } from '../engine/game';
 import type { ThingKind, ThingSpec } from '../engine/types';
 import { artOf, drawThing, outline, type Body, type G } from './brush';
 import { Curve } from './curve';
 import { homeOf, type Hold } from './homes';
+import { drawChip } from './signs';
 import type { GoodsId, Layout, Spot } from './layout';
 import type { Cloth, ClothHue, Palette } from './palette';
 
@@ -152,9 +154,11 @@ export function drawWholeThing(g: G, spec: Pick<ThingSpec, 'kind' | 'lines' | 'b
 
 /** One of several that lie there to choose from: where, and how it is drawn. */
 export interface Offer { spec: ThingSpec; lines: readonly number[]; x: number; y: number; half: number }
-/** How a choice is laid out: the bare things with a bar under the marked one, until its cards are here (choice.ts). */
+/** How a choice is laid out: the bare things, each under its first sign, with a bar under the marked one, until its cards are here (choice.ts). */
 export const CHOICE: { card(g: G, o: Readonly<Offer>, mark: boolean, bob: number, p: Palette): void; wish(g: G, l: Layout, who: 0 | 1, o: Readonly<Offer>, p: Palette): void } = {
-  card(g, o, mark, bob, p) { drawWholeThing(g, o.spec, o.lines, o.x, o.y + bob, o.half); if (mark) { g.fillStyle = p.chipLip; g.fillRect(o.x - o.half, o.y + o.half * 0.8, o.half * 2, 6); } },
+  card(g, o, mark, bob, p) {
+    drawWholeThing(g, o.spec, o.lines, o.x, o.y + bob, o.half); drawChip(g, linesOf(o.spec).find((q) => q.order === 1)!.rule, o.x, o.y - o.half * 0.7, 20, -1, 0, p);
+    if (mark) { g.fillStyle = p.chipLip; g.fillRect(o.x - o.half, o.y + o.half * 0.8, o.half * 2, 6); } },
   wish() { /* it is said in words */ },
 };
 

@@ -36,13 +36,16 @@ const past = (v: number): number => Math.max(0, (Math.abs(v) - DEAD_ZONE) / (1 -
 export class Hands {
   private grips: Grip[] = [];
   private keys: string[] = [];
+  /** Keys that went down since the last step, and those let go before it: even the shortest press counts for one. */
+  private fresh: string[] = [];
+  private gone: string[] = [];
   private button = false;
   /** Steps a click without a press (a screen reader's, a switch's) still counts as a tap. */
   private tap = 0;
   /** One of several things was touched (its place), for one step. */
   private take = -1;
 
-  clear(): void { this.grips = []; this.keys = []; this.button = false; this.tap = 0; this.take = -1; }
+  clear(): void { this.grips = []; this.keys = []; this.fresh = []; this.gone = []; this.button = false; this.tap = 0; this.take = -1; }
   get holding(): boolean { return this.grips.length > 0; }
 
   /** A finger takes hold at (x, y); `cx` is the thing's middle. A third finger, or a palm, is not a hand. */
@@ -61,8 +64,8 @@ export class Hands {
   /** Whether a finger lies over the crease, so the thing must be lifted clear of it. */
   get near(): boolean { return this.grips.some((g) => g.near); }
 
-  keyDown(name: string): void { if (!this.keys.includes(name)) this.keys.push(name); }
-  keyUp(name: string): void { this.keys = this.keys.filter((k) => k !== name); }
+  keyDown(name: string): void { if (!this.keys.includes(name)) this.keys.push(name); this.fresh.push(name); this.gone = this.gone.filter((k) => k !== name); }
+  keyUp(name: string): void { if (this.fresh.includes(name)) this.gone.push(name); else this.keys = this.keys.filter((k) => k !== name); }
   press(on: boolean): void { this.button = on; }
   click(): void { this.tap = 6; }
   pick(at: number): void { this.take = at; }
@@ -83,7 +86,9 @@ export class Hands {
       return;
     }
     const key = this.keys.length ? PUSH_KEYS[this.keys[this.keys.length - 1]!] : undefined;
-    if (key) { i.push = key.push; i.side = key.side; i.auto = key.auto; return; }
+    if (key) { i.push = key.push; i.side = key.side; i.auto = key.auto; }
+    this.fresh = []; if (this.gone.length) { this.keys = this.keys.filter((k) => !this.gone.includes(k)); this.gone = []; }
+    if (key) return;
     if (this.button || this.tap > 0 || pad?.a || pad?.b) { if (this.tap > 0) this.tap--; i.push = 1; return; }
     if (trigger) { i.grip = true; i.raw = trigger * STICK; return; }
     if (pad && (pad.x || pad.y)) {

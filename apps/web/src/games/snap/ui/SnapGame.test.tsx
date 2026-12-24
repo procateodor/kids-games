@@ -87,6 +87,12 @@ describe('the hands', () => {
     h.clear(); h.write(i, 100, null, 0);
     expect(i).toMatchObject({ grip: false, raw: 0, push: 0 });
   });
+  test('the shortest press of a key counts for one step', () => {
+    const h = new Hands(); const i = input();
+    h.keyDown(' '); h.keyUp(' ');
+    h.write(i, 100, null, 0); expect(i.push).toBe(1);
+    h.write(i, 100, null, 0); expect(i.push).toBe(0);
+  });
   test('a stick pushed right down is a whole pull, one to the side bends that half; A is the key; a trigger a pull', () => {
     const h = new Hands(); const i = input();
     const pad = { x: 0, y: 1, a: false, b: false, start: false };

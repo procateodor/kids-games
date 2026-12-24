@@ -171,7 +171,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   const t = s.thing;
   const i = s.input;
   if (s.phase === 'work') { work(s, t); return EVENTS; }
-  if (s.phase === 'pick') { pick(s); return EVENTS; }
+  if (s.phase === 'pick') { if (s.step === 1) EVENTS.push({ type: 'pick', n: offered(s).length }); pick(s); return EVENTS; }
   // between two things: a finger that stays down goes on from where it is; a key kept down is let go and pressed again
   t.was = t.bend;
   t.base = i.grip ? i.raw : 0;
