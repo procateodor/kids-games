@@ -604,15 +604,15 @@ export class SnapRenderer {
     const open = t.lines.filter((q) => !q.done);
     let corner: readonly [number, number] | null = null;
     // (while the word of the last break is there, the next sign, or the piece that is asked for, waits for its place)
-    const after = clamp01((now - this.snapAt - this.snapLife + 120) / 140);
+    const after = clamp01((now - this.snapAt - this.snapLife) / 140);
     if (t.spec.sizes && open.length > 1) {
       // the piece that is asked for, as long as it is
       const right = this.handAt(t) > 0; const at = t.lines[next]!.at;
-      // (as long as it is; on a low screen only half as thick, so that there is room for it)
-      const thin = l.low ? 0.5 : 0.9;
+      // (as long as it is; only as thick as there is room for over the thing: the cloud never lies on it)
+      const foot = l.cy - o.H - (l.low ? 10 : 22); const thin = clamp(((foot - 6) / 2.48 - 6) / 1.1 / o.H, 0.3, 0.9);
       const w = this.asked; w.kind = o.kind; w.right = right; w.seed = o.seed; w.lines = o.lines; w.a = right ? at : o.a; w.b = right ? o.b : at; w.fat = (thin * o.H) / (o.A * artOf(o.kind).thick);
       g.save(); g.globalAlpha = after;
-      corner = IDEAS.want(g, w, cx + ((o.a + o.b) / 2) * o.A, l.cy - o.H - (l.low ? 10 : 22), o.A, o.H * thin, p);
+      corner = IDEAS.want(g, w, cx + ((o.a + o.b) / 2) * o.A, foot, o.A, o.H * thin, p);
       g.restore();
     }
     if (many && !t.spec.sizes) {
@@ -640,7 +640,8 @@ export class SnapRenderer {
       const up = Math.max(o.H + cr + (l.low ? 14 : 26 + l.half * 0.08), cr + 16 - top) + (rule === 'beat' ? o.H * 1.9 : 0);
       // with several lines it stands over the dots of the line whose turn it is
       const over = many && nextLineNow ? o.curve.at(nextLineNow.at, -(o.H + clamp(l.half * 0.1, 15, 26) + 7)) : null;
-      const chipX = corner ? corner[0] : over ? cx + over.x : cx + k.crease * o.A; const chipY = corner ? corner[1] : over ? cy + over.y - pip - cr - 6 - (rule === 'beat' ? o.H * 1.2 : 0) : cy - up;
+      // (and never up in the haze under the bar of the screen)
+      const chipX = corner ? corner[0] : over ? cx + over.x : cx + k.crease * o.A; const chipY = Math.max(cr + (l.low ? 2 : 30), corner ? corner[1] : over ? cy + over.y - pip - cr - 6 - (rule === 'beat' ? o.H * 1.2 : 0) : cy - up);
       g.save(); g.globalAlpha = after;
       const jig = this.still ? 0 : alarm > 0.35 ? Math.sin(now / 22) * 2.4 : lit ? Math.sin(now / 60) * 2 : 0;
       drawChip(g, asked, chipX + jig, chipY, cr * (lit ? 1.12 : 1) * lerp(0.9, 1, pop), full, alarm, p);

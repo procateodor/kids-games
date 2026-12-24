@@ -6,6 +6,7 @@ import type * as Watchers from '../../kit/watchers';
 import type * as Brush from './brush';
 import type { Body } from './brush';
 import { BREAK } from './effects';
+import { IDEAS } from './scene';
 import { fetchArt } from './packs';
 import { readPalette } from './palette';
 import { SnapRenderer } from './renderer';
@@ -14,7 +15,9 @@ import type * as Signs from './signs';
 /** What one frame showed: the word and the signs with how clearly they are seen, the friends, and the large round things drawn after them. */
 interface Shot { word: number; chip: number; friends: { x: number; y: number; u: number }[]; over: { x: number; y: number; rx: number; ry: number }[] }
 const { shot, reach } = vi.hoisted(() => ({ shot: { word: 0, chip: 0, friends: [], over: [] } as Shot, reach: { flying: false, on: false, x0: 0, x1: 0 } }));
-vi.mock('./signs', async (real) => ({ ...await real<typeof Signs>(), drawChip: (g: CanvasRenderingContext2D) => { shot.chip = Math.max(shot.chip, g.globalAlpha); } }));
+/** The highest a sign's edge has come. */
+const high = vi.hoisted(() => ({ chip: Infinity }));
+vi.mock('./signs', async (real) => ({ ...await real<typeof Signs>(), drawChip: (g: CanvasRenderingContext2D, _rule: unknown, _x: number, y: number, r: number) => { shot.chip = Math.max(shot.chip, g.globalAlpha); high.chip = Math.min(high.chip, y - r); } }));
 // the ends of what flies, as wide as the thing is there
 vi.mock('./brush', async (real) => {
   const own = await real<typeof Brush>();
@@ -119,4 +122,19 @@ test.each(['u1-1', 'u2-1', 'u4-1', 'u6-1'].flatMap((id) => [[id, 390, 734], [id,
     for (const o of last!.over) if (o.rx > f.u * 1.2) expect(Math.abs(o.x - f.x) < o.rx && Math.abs(o.y - f.y) < o.ry, `a round thing of ${Math.round(o.rx)} over ${Math.round(f.x)}`).toBe(false);
     if (id === 'u4-1') for (const q of wanted) { const at = l.goods(wanted, q); if (Math.abs(at.x - f.x) < at.u * 0.5 && store.get(q)!.held.length > 1) expect(f.y).toBeLessThan(at.y - at.u); }
   }
+});
+
+test.each([[1280, 660], [568, 262], [390, 734]] as const)('at %sx%s the cloud with the piece that is asked for never lies on the thing itself', (w, h) => {
+  let seen = 0; let low = -Infinity; const { want } = IDEAS; let lay: SnapRenderer['layout'] | undefined;
+  // (the cloud's lowest puff, from its middle: how high the piece in it is drawn)
+  IDEAS.want = (g, piece, x, foot, A, H, p) => { const high = H * 1.1 + 6; seen++; low = Math.max(low, Math.max(high * 1.24 + 3, foot - high * 1.24) + high * 1.24 - foot); return want(g, piece, x, foot, A, H, p); };
+  try { lay = watch('u4-3', w, h, () => {}).layout; } finally { IDEAS.want = want; }
+  expect(seen).toBeGreaterThan(40);
+  expect(low).toBeLessThan(lay.low ? 10 : 12);
+});
+
+test('the sign over a line that waits for the firefly stays under the haze of the bar', () => {
+  high.chip = Infinity;
+  watch('u6-5', 1280, 656, () => {});
+  expect(high.chip).toBeGreaterThan(25);
 });

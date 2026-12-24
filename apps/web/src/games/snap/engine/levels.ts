@@ -75,7 +75,7 @@ const UNITS: ReadonlyArray<readonly [FriendId, readonly Row[]]> = [
   ]],
   ['sori', [
     ['v t k= v c123 t v', 'Crengi care seamănă', 'Twigs That Look Alike', 1, 0.9, 7, 0, 'Crengile seamănă, dar cea uscată cere repede, iar cea verde încoace și încolo.', 'The twigs look alike, but the dry one wants it quick and the green one to and fro.'],
-    ['n v b12 n k= t n', 'Nuiaua de salcie', 'The Willow Switch', 1, 0.92, 6, 0, 'Nuiaua sare înapoi: împinge până la capăt, fără să te oprești.', 'The switch springs back: push it all the way without stopping.'],
+    ['n v b12 n k= t n', 'Nuiaua de salcie', 'The Willow Twig', 1, 0.92, 6, 0, 'Nuiaua sare înapoi: împinge până la capăt, fără să te oprești.', 'The willow springs back: push it all the way without stopping.'],
     ['t# n v t# b21 n t#', 'Snopul', 'The Bundle', 1, 0.95, 7, 0, 'Un snop întreg: trage lung și trosnesc toate, una după alta.', 'A whole bundle: one long pull and they all go, one after another.'],
     ['?2 v n t k= n v t', 'Ce vrea pasărea', 'What the Bird Wants', 1, 0.88, 5, 0],
     ['t# c111 v t# b1111 v1<1< t#', 'De unde vrei', 'Wherever You Like', FREE, 1, 6, 0, 'Fără puncte și fără scăpări: rupe de unde vrei!', 'No dots and no slips to count: snap wherever you like!'],

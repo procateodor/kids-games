@@ -153,7 +153,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     controlsKeys: 'Drag one end with the mouse. Or Space: a tap bends a little, holding it bends hard. The arrows choose the side, or the goody. P pauses.',
     push: 'Bend: tap for a little, hold for a lot',
     slipsLeft: 'slips left',
-    thing: { grisina: 'The breadstick', ciocolata: 'The chocolate', biscuit: 'The biscuit', covrig: 'The pretzel stick', creanga: 'The dry twig', scoarta: 'The birch bark', pastaie: 'The pea pod', morcov: 'The carrot', telina: 'The celery', turture: 'The icicle', gheata: 'The thin ice', baston: 'The candy cane', turta: 'The gingerbread', verde: 'The green twig', nuia: 'The willow switch', lumina: 'The light stick', creta: 'The chalk', lut: 'The clay tile', paste: 'The spaghetti', aluna: 'The hazelnut' },
+    thing: { grisina: 'The breadstick', ciocolata: 'The chocolate', biscuit: 'The biscuit', covrig: 'The pretzel stick', creanga: 'The dry twig', scoarta: 'The birch bark', pastaie: 'The pea pod', morcov: 'The carrot', telina: 'The celery', turture: 'The icicle', gheata: 'The thin ice', baston: 'The candy cane', turta: 'The gingerbread', verde: 'The green twig', nuia: 'The willow twig', lumina: 'The light stick', creta: 'The chalk', lut: 'The clay tile', paste: 'The spaghetti', aluna: 'The hazelnut' },
     rule: {
       plain: 'Bend it until it snaps.',
       brisk: 'All in one go!',
