@@ -143,7 +143,7 @@ the older one 92–100% of all of them. The help after two losses comes on top.
 
 **How long an endless run lasts** (D-208) for the same small child at the calm pace: about a minute in Șarpele, a minute and a half to two in Bolidul
 and Norișor, two or more in Livada and two and a half or more in the nine others measured (the runs were stopped at four minutes); in Peticele, which has no clock, it
-places 130 patches or more in three runs of four. The large games were measured later (D-210), the middle run in seconds at the calm, classic and
+places about 137 patches (the older one 371) before the plot is full, since calm there comes to an end too (D-211). The large games were measured later (D-210), the middle run in seconds at the calm, classic and
 turbo pace: Paznicii 200, 100 and 65; Poteca Stropilor 146, 64 and 51; Eroii 242, 241 and 210.
 
 **Being stuck in the large games** (D-210): a simulated child who never opens the camp used to lose most of Turnirul even after 15 tries a match.
@@ -151,7 +151,8 @@ With the gear now lent after losses it needs on average at most about 5 tries a 
 on five late stages of Paznicii the unluckiest runs still need 10 to 12.
 
 **How loud the games are** (D-207) was measured in the browser over 24 seconds of play each: no game clips (the highest peak is 0.39
-of 1), and their loud moments lie within a factor of about 2.3 of each other. Nobody has listened to them.
+of 1), and their loud moments lie within a factor of about 2.3 of each other. Nobody has listened to them. All cues now share one ceiling and lie where a phone's
+loudspeaker can play them (D-211).
 
 **What „Completed” does not say**: that a game was tried with children, on a real phone or tablet, with a physical
 controller or with a screen reader, or that anyone has listened to its sound. None of that has been done yet, for any
