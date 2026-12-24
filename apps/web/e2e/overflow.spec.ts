@@ -116,6 +116,29 @@ for (const locale of ['ro', 'en'] as const) {
           return [r.left + 12, r.right - 12].every((x) => el.contains(document.elementFromPoint(x, r.top + r.height / 2)));
         })).toBe(true);
       });
+      test('the small keys take a finger over 44 px, their foot included', async ({ page }) => {
+        for (const path of ['/jocuri/', '/jocuri/turnirul/']) {
+          await page.goto(path);
+          await expect(page.locator('main h1').first()).toBeVisible();
+          const camp = page.locator('[data-camp-card] button[aria-expanded]').first();
+          if (await camp.count()) { await camp.click(); await page.waitForTimeout(800); }
+          const { seen, short } = await page.evaluate(() => {
+            const keys = [...document.querySelectorAll<HTMLElement>('[data-slot="button"]')]
+              .filter((el) => el.offsetHeight === 40 && !el.matches(':disabled') && el.checkVisibility());
+            const missed: string[] = [];
+            for (const el of keys) {
+              el.scrollIntoView({ block: 'center', behavior: 'instant' });
+              const r = el.getBoundingClientRect();
+              const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+              const points = [[x, r.top + 1], [x, r.top + 43], [x - 21, y], [x + 21, y]] as const;
+              if (!points.every(([a, b]) => el.contains(document.elementFromPoint(a, b)))) missed.push(el.getAttribute('aria-label') ?? el.textContent ?? '');
+            }
+            return { seen: keys.length, short: missed };
+          });
+          expect(seen, path).toBeGreaterThan(0);
+          expect(short, path).toEqual([]);
+        }
+      });
       test('the settings and the question before deleting', async ({ page }) => {
         await page.goto('/jocuri/');
         await page.getByTestId('header-settings').click();

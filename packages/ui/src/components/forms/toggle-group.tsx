@@ -3,6 +3,7 @@ import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '../../lib/cn';
+import { SMALL_TARGET } from '../button';
 import { useFieldControl } from './field';
 import { useControllable } from './utils';
 
@@ -117,10 +118,10 @@ export const toggleItemVariants = cva(
     variants: {
       size: {
         // the button's corners for the same height (D-127)
-        sm: 'h-10 rounded-lg px-3 text-caption [&_svg]:size-4',
+        sm: `h-10 rounded-lg px-3 text-caption [&_svg]:size-4 ${SMALL_TARGET}`,
         md: 'h-12 rounded-lg px-4 text-small [&_svg]:size-5',
         lg: 'h-14 rounded-xl px-5 text-body [&_svg]:size-6',
-        'icon-sm': 'size-10 rounded-lg p-0 [&_svg]:size-5',
+        'icon-sm': `size-10 rounded-lg p-0 [&_svg]:size-5 ${SMALL_TARGET} after:-inset-x-1`,
         icon: 'size-12 rounded-lg p-0 [&_svg]:size-6',
         'icon-lg': 'size-14 rounded-xl p-0 [&_svg]:size-7',
       },
