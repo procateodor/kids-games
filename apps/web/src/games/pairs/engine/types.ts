@@ -31,8 +31,22 @@ export const friendOf = (f: FaceId): FriendId => (isFriend(f) ? f : FRIENDS.find
 /** What makes a pair on a board: two cards the same, or a friend and their thing. */
 export type PairKind = 'same' | 'belong';
 
+/**
+ * How the partners lie to each other, where a board has a rule for it (told before the start): one in each half of the
+ * table (a friend's thing always in the other half from the friends); side by side; the table folded in the middle like
+ * a mirror; the second half laid out just as the first.
+ */
+export type Lay = 'halves' | 'near' | 'mirror' | 'copy';
+
 /** One board: how many pairs, what makes a pair, and how long every card is shown before the first turn (0: not at all). */
-export interface BoardSpec { pairs: number; kind: PairKind; peekMs: number }
+export interface BoardSpec {
+  pairs: number;
+  kind: PairKind;
+  peekMs: number;
+  lay?: Lay;
+  /** The peek goes along the table, one line of cards after another, and not over all of it at once. */
+  wave?: boolean;
+}
 
 /** What ends a run that is not won: the tries ran out, the clock did, or (calm endless) the mistakes allowed were made. */
 export type LoseCause = 'turns' | 'time' | 'mistakes';
@@ -147,6 +161,8 @@ export interface GameState {
 export type PairsEvent =
   /** A new board is on the table (endless; the first is there from the start). */
   | { type: 'deal'; board: number }
+  /** A peek that goes along the table shows its next line. */
+  | { type: 'peekLine'; line: number }
   /** The peek is over: every card lies face down. */
   | { type: 'peekEnd' }
   | { type: 'up'; id: number }
