@@ -56,6 +56,8 @@ export function useStrayPress(result: boolean): (e: MouseEvent) => void {
   useLayoutEffect(() => { shown.current = { at: performance.now(), before: presses.last }; }, []);
   return useCallback((e: MouseEvent) => {
     const now = performance.now();
+    // a clock that went back says nothing about the press: the panel answers
+    if (now < shown.current.at) return;
     // (a click with no press before it is a controller's: a result does not take one at once)
     const unseen = result && now - presses.last > UNSEEN_MS && now - shown.current.at < SETTLE_MS;
     if (!unseen && !isStray(presses, shown.current.at, shown.current.before, now, result)) return;
