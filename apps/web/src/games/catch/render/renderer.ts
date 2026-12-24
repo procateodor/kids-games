@@ -200,7 +200,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
       } else if (e.type === 'more') {
         this.moreAt = now;
         this.cheerAt = now;
-        this.points.say(this.x0 + this.fw / 2, this.sy(5) - u * 1.9, `+${MORE_SEC} s`, pal.golden, now);
+        this.points.say(this.x0 + this.fw / 2, this.sy(5) - u * (this.reducedMotion ? 2.5 : 1.9), `+${MORE_SEC} s`, pal.golden, now);
       } else if (e.type === 'won') {
         this.cheerAt = this.wonAt = now;
         // the harvest jumps up out of the basket for joy
