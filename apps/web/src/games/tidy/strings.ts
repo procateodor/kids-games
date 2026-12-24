@@ -61,13 +61,16 @@ const EN_SIZES = ['small', 'medium', 'large'];
 const EN_TOY = ['ball', 'block', 'triangle', 'star', 'heart'];
 const EN_FOOD = ['apple', 'carrot', 'strawberry', 'acorn'];
 
+/** „un loc”, „două locuri”, „3 locuri”: a label is read aloud, and a voice says „doi” for a bare 2. */
+const roRoom = (n: number): string => (n === 1 ? 'un loc' : n === 2 ? 'două locuri' : roCount(n, 'loc', 'locuri'));
+
 function roSign(r: Rule): string {
   if (r.other) return 'ce nu se potrivește nicăieri';
   const noun = r.shape >= 0 ? RO_SHAPES[r.shape]! : r.food >= 0 ? RO_FOODS[r.food]! : r.hue >= 0 || r.size >= 0 ? 'cele' : '';
   const words = [r.hue >= 0 ? RO_HUES[r.hue]! : '', r.size >= 0 ? RO_SIZES[r.size]! : ''].filter(Boolean);
-  if (!noun) return `orice, ${roCount(r.count, 'loc', 'locuri')}`;
+  if (!noun) return `orice, ${roRoom(r.count)}`;
   const what = `${noun} ${words.join(noun === 'cele' ? ' și ' : ' ')}`.trim();
-  return r.count ? `${what}, ${roCount(r.count, 'loc', 'locuri')}` : what;
+  return r.count ? `${what}, ${roRoom(r.count)}` : what;
 }
 function enSign(r: Rule): string {
   if (r.other) return 'whatever fits no label';
@@ -93,7 +96,7 @@ export const STRINGS: Record<Locale, TidyStrings> = {
     goal: (n) => `Pune la locul lor ${roCount(n, 'lucru', 'lucruri')}.`,
     goalShort: 'Lucruri',
     rounds: (n) => `${roCount(n, 'rundă', 'runde')}, fiecare cu etichete noi.`,
-    onShelf: 'Lucrurile vin pe raft. Ce nu iei mai vine o dată.',
+    onShelf: 'Lucrurile vin pe raft. Ce nu iei mai vine o dată, dar se numără ca greșeală.',
     hasGold: 'Lucrurile aurii: de trei ori mai multe puncte.',
     starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
     starMisses: (n) => (n === 0 ? 'Nicio greșeală' : n === 1 ? 'Cel mult o greșeală' : `Cel mult ${n} greșeli`),
@@ -103,8 +106,8 @@ export const STRINGS: Record<Locale, TidyStrings> = {
     thing: roThing,
     short: { clean: 'Rundă curată!', labels: 'Etichete noi!', full: 'E plin!', look: 'Uite unde!', golden: 'Auriu!' },
     lifted: (thing) => `În mână: ${thing}.`,
-    sorted: (left) => (left === 0 ? 'Bine! Totul e la locul lui.' : left === 1 ? 'Bine! A mai rămas un lucru.' : `Bine! Au mai rămas ${roCount(left, 'lucru', 'lucruri')}.`),
-    wrong: (thing, sign, full) => (full ? `Borcanul pentru ${sign} e plin. Numără punctele și caută altul.` : `Nu acolo: ${thing} nu merge la ${sign}. Încearcă alt borcan.`),
+    sorted: (left) => (left === 0 ? 'Bine! Totul e la locul lui.' : left === 1 ? 'Bine! A mai rămas un lucru.' : left === 2 ? 'Bine! Au mai rămas două lucruri.' : `Bine! Au mai rămas ${roCount(left, 'lucru', 'lucruri')}.`),
+    wrong: (thing, sign, full) => (full ? 'Borcanul acesta e plin. Numără punctele și caută altul.' : `Nu acolo: eticheta cere ${sign}, iar tu ai ${thing}. Încearcă alt borcan.`),
     hinted: (n) => `Uite unde merge: borcanul ${n} luminează.`,
     lap: 'Un lucru a ajuns la capătul raftului și mai vine o dată.',
     roundDone: (clean) => (clean ? 'Rundă curată, fără nicio greșeală!' : 'Runda e gata.'),
@@ -123,7 +126,7 @@ export const STRINGS: Record<Locale, TidyStrings> = {
     goal: (n) => `Put ${enCount(n, 'thing', 'things')} away where they belong.`,
     goalShort: 'Things',
     rounds: (n) => `${enCount(n, 'round', 'rounds')}, each with new labels.`,
-    onShelf: 'Things ride the shelf. What you miss comes round again.',
+    onShelf: 'Things ride the shelf. What you miss comes round again, but counts as a slip.',
     hasGold: 'Golden things: three times the points.',
     starScore: (score) => `Score ${enCount(score, 'point', 'points')}`,
     starMisses: (n) => (n === 0 ? 'Not a single slip' : n === 1 ? 'One slip at most' : `${n} slips at most`),
@@ -134,7 +137,7 @@ export const STRINGS: Record<Locale, TidyStrings> = {
     short: { clean: 'Clean round!', labels: 'New labels!', full: 'Full!', look: 'Look here!', golden: 'Golden!' },
     lifted: (thing) => `In hand: ${thing}.`,
     sorted: (left) => (left === 0 ? 'Good! Everything is in its place.' : `Good! ${enCount(left, 'thing', 'things')} left.`),
-    wrong: (thing, sign, full) => (full ? `The jar for ${sign} is full. Count the dots and find another.` : `Not there: ${thing} does not go with ${sign}. Try another jar.`),
+    wrong: (thing, sign, full) => (full ? 'This jar is full. Count the dots and find another.' : `Not there: the label asks for ${sign}, and you have ${thing}. Try another jar.`),
     hinted: (n) => `Look where it goes: jar ${n} is glowing.`,
     lap: 'A thing reached the end of the shelf and comes round again.',
     roundDone: (clean) => (clean ? 'A clean round, not a single slip!' : 'The round is done.'),
