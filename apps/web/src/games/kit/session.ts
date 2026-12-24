@@ -303,7 +303,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
       if (recordFalls(r, l.props.mode, l.props.bestScore)) {
         l.sound.record();
         l.onRecord?.(now);
-        ioRef.current.shout(l.t.newBest, 'gold');
+        shout(l.t.newBest, 'gold', true);
         ioRef.current.say(l.t.newBest, true);
         ioRef.current.cheer();
       }

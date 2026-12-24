@@ -457,14 +457,29 @@ export function useAnnouncer(): { said: string; say(text: string, force?: boolea
 
 export interface CalloutState { text: string; tone: CalloutTone; id: number }
 
-/** A short message over the board that goes away by itself after 1.3 s (see `Callout`). */
-export function useCallout(): { callout: CalloutState | null; shout(text: string, tone: CalloutTone): void; clear(): void } {
+const CALLOUT_MS = 1300;
+
+/**
+ * A short message over the board that goes away by itself after 1.3 s (see `Callout`). The newest replaces the one
+ * before, but a message told to `hold` (a record) keeps its time: only a warning may take its place.
+ */
+export function useCallout(): { callout: CalloutState | null; shout(text: string, tone: CalloutTone, hold?: boolean): void; clear(): void } {
   const [callout, setCallout] = useState<CalloutState | null>(null);
   const id = useRef(0);
+  const held = useRef(0);
   useEffect(() => {
     if (!callout) return;
-    const timer = window.setTimeout(() => setCallout(null), 1300);
+    const timer = window.setTimeout(() => setCallout(null), CALLOUT_MS);
     return () => window.clearTimeout(timer);
   }, [callout]);
-  return { callout, shout: (text, tone) => setCallout({ text, tone, id: ++id.current }), clear: () => setCallout(null) };
+  return {
+    callout,
+    shout: (text, tone, hold = false) => {
+      const now = performance.now();
+      if (now < held.current && tone !== 'danger') return;
+      held.current = hold ? now + CALLOUT_MS : 0;
+      setCallout({ text, tone, id: ++id.current });
+    },
+    clear: () => { held.current = 0; setCallout(null); },
+  };
 }

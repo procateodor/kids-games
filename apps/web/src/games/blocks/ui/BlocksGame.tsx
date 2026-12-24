@@ -280,7 +280,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     }
     // endless: the record is told as it falls, not only on the result once the run is over
     if (recordFalls(run.current!, mode, bestScore)) {
-      renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold'); words.push(t.newBest);
+      renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold', true); words.push(t.newBest);
       setCheers((n) => n + 1);
     }
     const g = goalLine(s);

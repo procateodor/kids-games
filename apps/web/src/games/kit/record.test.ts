@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { newClock, recordFalls } from './run';
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { newClock, recordFalls, useCallout } from './run';
 
 describe('the record of an endless run', () => {
   const run = (score: number, status = 'playing') => ({ ...newClock(), s: { score, status } });
@@ -18,5 +19,26 @@ describe('the record of an endless run', () => {
     expect(recordFalls(run(50), 'endless')).toBe(false);
     expect(recordFalls(run(50), 'adventure', 10)).toBe(false);
     expect(recordFalls(run(50, 'lost'), 'endless', 10)).toBe(false);
+  });
+});
+
+describe('the message that tells it', () => {
+  afterEach(() => { vi.useRealTimers(); });
+  it('keeps its time against the messages after it, but not against a warning', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useCallout());
+    const text = () => result.current.callout?.text;
+    act(() => result.current.shout('record', 'gold', true));
+    act(() => { vi.advanceTimersByTime(300); result.current.shout('soap bubbles', 'super'); });
+    expect(text()).toBe('record');
+    act(() => result.current.shout('careful', 'danger'));
+    expect(text()).toBe('careful');
+    act(() => result.current.shout('soap bubbles', 'super'));
+    expect(text()).toBe('soap bubbles');
+    act(() => result.current.shout('record', 'gold', true));
+    act(() => { vi.advanceTimersByTime(1300); });
+    expect(text()).toBeUndefined();
+    act(() => result.current.shout('soap bubbles', 'super'));
+    expect(text()).toBe('soap bubbles');
   });
 });
