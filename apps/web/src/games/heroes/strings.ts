@@ -40,7 +40,7 @@ export interface HeroesStrings extends ShellStrings {
   bonus: { trio: string; full: string; rainbow: string };
   /** Called out beside the bar: short. */
   call: {
-    ready: string; rest: (name: string) => string; up: (name: string) => string; tell: string; tellGreat: string; hush: string; caught: string; weak: string; mirror: string;
+    won: string; ready: string; rest: (name: string) => string; up: (name: string) => string; tell: string; tellGreat: string; hush: string; caught: string; weak: string; mirror: string;
     floor: (n: number) => string; breather: string; go: string;
   };
   /** Said to a screen reader: whole sentences. */
@@ -64,7 +64,7 @@ export interface HeroesStrings extends ShellStrings {
   intro: {
     rivals: string; team: string; power: string; recommended: string; weak: string; camp: string; campAbout: string; coins: (n: number) => string; tower: string;
   };
-  gave: { coins: (n: number) => string; badge: (hero: string, n: number) => string; joined: (hero: string) => string; choice: string; sparks: (n: number) => string; /** The road lifted the team to a level (engine/save.ts, `roadLevel`). */ level: (n: number) => string };
+  gave: { coins: (n: number) => string };
   stats: ShellStrings['stats'] & { coins: string };
   boardLabel: (p: {
     stage: 'place' | 'match'; heroes: ReadonlyArray<{ name: string; column: string; row: string; pep: number; spark: number; resting: boolean }>;
@@ -115,7 +115,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     },
     bonus: { trio: 'Trei dintr-o familie: +12% voie bună', full: 'Cinci dintr-o familie: +20% voie bună, +12% veselie', rainbow: 'Câte unul din fiecare familie: +10% veselie și scântei' },
     call: {
-      ready: 'Scânteie gata!', rest: (name) => `${name} se odihnește`, up: (name) => `${name} s-a ridicat`, tell: 'Se umflă!', tellGreat: 'Vine una mare!', hush: 'L-ai oprit!', caught: 'Bine prins!', weak: 'În gol!', mirror: 'Oglindă!',
+      won: 'Toți râd!', ready: 'Scânteie gata!', rest: (name) => `${name} se odihnește`, up: (name) => `${name} s-a ridicat`, tell: 'Se umflă!', tellGreat: 'Vine una mare!', hush: 'L-ai oprit!', caught: 'Bine prins!', weak: 'În gol!', mirror: 'Oglindă!',
       floor: (n) => `Etajul ${n}`, breather: 'Popas!', go: 'Hai!',
     },
     say: {
@@ -163,10 +163,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
       rivals: 'Mofturoșii de aici', team: 'Echipa ta', power: 'Puterea echipei', recommended: 'recomandat', weak: 'Echipa e sub puterea recomandată.',
       camp: 'Tabăra', campAbout: 'Echipa, echipamentul și magazinul', coins: (n) => roCount(n, 'bănuț', 'bănuți'), tower: 'Urci cu echipa ta, etaj după etaj. Voia bună rămâne de la un etaj la altul.',
     },
-    gave: {
-      coins: (n) => `+${roCount(n, 'bănuț', 'bănuți')}`, badge: (hero, n) => (n > 1 ? `${n} insigne pentru ${hero}` : `o insignă pentru ${hero}`), joined: (hero) => `${hero} vine în echipă!`,
-      choice: 'Tabăra îți oferă un erou la alegere!', sparks: (n) => roCount(n, 'punct de talent', 'puncte de talent'), level: (n) => `Echipa a ajuns pe drum la nivelul ${n}!`,
-    },
+    gave: { coins: (n) => `+${roCount(n, 'bănuț', 'bănuți')}` },
     stats: { ...shell.ro.stats, coins: 'Bănuți' },
     boardLabel: ({ stage, heroes, rivals, ready, clock, floor, auto, paused }) => {
       const team = heroes.map((h) => `${h.name} ${h.column}, ${h.row}${stage === 'match' ? (h.resting ? ', se odihnește' : `, voie bună ${h.pep}%, scânteie ${h.spark}%`) : ''}`).join('; ');
@@ -213,7 +210,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     },
     bonus: { trio: 'Three of one family: +12% pep', full: 'Five of one family: +20% pep, +12% cheer', rainbow: 'One of each family: +10% cheer and spark' },
     call: {
-      ready: 'Spark ready!', rest: (name) => `${name} is resting`, up: (name) => `${name} is up`, tell: 'Puffing up!', tellGreat: 'A big one!', hush: 'Stopped it!', caught: 'Well caught!', weak: 'Into nothing!', mirror: 'Mirror!',
+      won: 'Everyone laughs!', ready: 'Spark ready!', rest: (name) => `${name} is resting`, up: (name) => `${name} is up`, tell: 'Puffing up!', tellGreat: 'A big one!', hush: 'Stopped it!', caught: 'Well caught!', weak: 'Into nothing!', mirror: 'Mirror!',
       floor: (n) => `Floor ${n}`, breather: 'A rest!', go: 'Go!',
     },
     say: {
@@ -261,10 +258,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
       rivals: 'The Grumps here', team: 'Your team', power: 'Team power', recommended: 'recommended', weak: 'The team is under the recommended power.',
       camp: 'The camp', campAbout: 'Team, gear and shop', coins: (n) => enCount(n, 'coin', 'coins'), tower: 'You climb with your own team, floor after floor. Pep carries over from one floor to the next.',
     },
-    gave: {
-      coins: (n) => `+${enCount(n, 'coin', 'coins')}`, badge: (hero, n) => (n > 1 ? `${n} badges for ${hero}` : `a badge for ${hero}`), joined: (hero) => `${hero} joins the team!`,
-      choice: 'The camp offers you a hero of your choice!', sparks: (n) => enCount(n, 'talent point', 'talent points'), level: (n) => `The road has brought the team to level ${n}!`,
-    },
+    gave: { coins: (n) => `+${enCount(n, 'coin', 'coins')}` },
     stats: { ...shell.en.stats, coins: 'Coins' },
     boardLabel: ({ stage, heroes, rivals, ready, clock, floor, auto, paused }) => {
       const team = heroes.map((h) => `${h.name} ${h.column}, ${h.row}${stage === 'match' ? (h.resting ? ', resting' : `, pep ${h.pep}%, spark ${h.spark}%`) : ''}`).join('; ');
