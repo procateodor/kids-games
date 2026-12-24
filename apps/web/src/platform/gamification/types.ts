@@ -50,7 +50,7 @@ export interface LeagueResult {
   xp: number;
   fromTier: number;
   toTier: number;
-  outcome: 'promoted' | 'demoted' | 'stayed';
+  outcome: 'promoted' | 'stayed';
   gems: number;
 }
 

@@ -23,7 +23,7 @@ export interface GamificationStrings {
   you: string;
   xpBonus: Record<XpBonusKind, string>;
   gemSource: Record<GemGain['source'], string>;
-  leagueOutcome: { promoted: (tier: string) => string; demoted: (tier: string) => string; stayed: (tier: string) => string };
+  leagueOutcome: { promoted: (tier: string) => string; stayed: (tier: string) => string };
   hearts: { full: string; next: (minutes: number) => string; locked: string };
   streak: { days: (n: number) => string; freeze: string };
   dailyGoal: (goal: number) => string;
@@ -55,7 +55,7 @@ const ro: GamificationStrings = {
     emerald: 'Smarald', amethyst: 'Ametist', pearl: 'Perlă', obsidian: 'Obsidian', diamond: 'Diamant',
   },
   leagueName: (t) => `Liga de ${ro.league[t]}`,
-  zone: { promote: 'Urci în liga următoare', safe: 'Rămâi în ligă', demote: 'Cobori o ligă' },
+  zone: { promote: 'Urci în liga următoare', safe: 'Rămâi în ligă' },
   rival: {
     'vulpita-fulger': 'Vulpița Fulger',
     'melcul-turbo': 'Melcul Turbo',
@@ -87,8 +87,7 @@ const ro: GamificationStrings = {
   gemSource: { level: 'Nivel terminat', streakMilestone: 'Serie de zile', achievement: 'Realizare nouă', quest: 'Cufăr', league: 'Ai urcat în ligă' },
   leagueOutcome: {
     promoted: (t) => `Bravo! Ai urcat în Liga de ${t}!`,
-    demoted: (t) => `Săptămâna asta continui în Liga de ${t}. Poți urca din nou!`,
-    stayed: (t) => `Rămâi în Liga de ${t}.`,
+    stayed: (t) => `Rămâi în Liga de ${t}. Începe o săptămână nouă!`,
   },
   hearts: { full: 'Inimi pline', next: (m) => `Următoarea inimă în ${m} min`, locked: 'Nu mai ai inimi. Exersează în modul fără sfârșit sau așteaptă puțin.' },
   streak: { days: (n) => (n === 1 ? '1 zi' : `${roDe(n)} zile`), freeze: 'Scut pentru serie' },
@@ -121,7 +120,7 @@ const en: GamificationStrings = {
     emerald: 'Emerald', amethyst: 'Amethyst', pearl: 'Pearl', obsidian: 'Obsidian', diamond: 'Diamond',
   },
   leagueName: (t) => `${en.league[t]} League`,
-  zone: { promote: 'Promotion zone', safe: 'Safe zone', demote: 'Demotion zone' },
+  zone: { promote: 'Promotion zone', safe: 'You stay in the league' },
   rival: {
     'vulpita-fulger': 'Lightning Fox',
     'melcul-turbo': 'Turbo Snail',
@@ -153,8 +152,7 @@ const en: GamificationStrings = {
   gemSource: { level: 'Level finished', streakMilestone: 'Streak milestone', achievement: 'New achievement', quest: 'Chest', league: 'League promotion' },
   leagueOutcome: {
     promoted: (t) => `Well done! You moved up to the ${t} League!`,
-    demoted: (t) => `This week you play in the ${t} League. You can climb back up!`,
-    stayed: (t) => `You stay in the ${t} League.`,
+    stayed: (t) => `You stay in the ${t} League. A new week begins!`,
   },
   hearts: { full: 'Hearts full', next: (m) => `Next heart in ${m} min`, locked: 'Out of hearts. Practise in endless mode or wait a little.' },
   streak: { days: (n) => (n === 1 ? '1 day' : `${n} days`), freeze: 'Streak shield' },

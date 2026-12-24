@@ -71,9 +71,23 @@ export const QUESTS_PER_DAY = 3;
 /** League. */
 export const LEAGUE_SIZE = 15;
 export const LEAGUE_PROMOTE = 5;
-export const LEAGUE_DEMOTE = 5;
-/** A rival's weekly XP at the lowest tier is drawn from this range; each tier up multiplies it. */
-export const RIVAL_WEEK_XP = { min: 20, max: 260, tierFactor: 1.22 } as const;
+/**
+ * The rivals' week, measured against the child's own (D-213). The best of them ends at `best` times the child's usual
+ * week (from an easier week to a harder one, set by the calendar), the others spread evenly down to `least` of the best.
+ */
+export const RIVAL_WEEK = {
+  best: [0.78, 2.1],
+  least: 0.12,
+  /** The usual week of someone with no week behind them yet, and the smallest there is, in XP. */
+  newcomer: 120,
+  smallest: 40,
+  /** For each week away the usual week counts this much less. */
+  rest: 0.9,
+} as const;
+/** The first week with rivals like these: the Monday after the release. The week it finds in progress keeps the table it began with. */
+export const MATCHED_FROM = '2026-12-28';
+/** The rivals of the weeks before: the same for everyone, stronger with each tier. */
+export const RIVAL_WEEK_XP_BEFORE = { min: 20, max: 260, tierFactor: 1.22 } as const;
 
 /** How many days of per-day XP and streak days are kept. */
 export const KEEP_DAYS = 35;

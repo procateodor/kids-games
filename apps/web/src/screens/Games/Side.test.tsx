@@ -99,8 +99,20 @@ describe('the league, for a child', () => {
     }
   });
 
+  it('nobody moves down, and the last league says that it is the last', () => {
+    for (const [tier, locale, says] of [[1, 'ro', 'Primii 5 urcă în liga următoare'], [9, 'ro', 'Ai ajuns în cea mai înaltă ligă!'], [9, 'en', 'You reached the highest league!']] as const) {
+      const { data } = last();
+      data.league.tier = tier;
+      const { unmount } = render(<LeagueBoard data={data} now={now} locale={locale} titleId="t" />);
+      expect(screen.getByText(says)).toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/coboar|cobor|demotion|move down/i);
+      expect(document.querySelector('[data-slot=league-table] .text-danger-text')).toBeNull();
+      unmount();
+    }
+  });
+
   it('last week’s end is told once: a step up on the hub too, the rest on the league’s page; the focus goes to the title', () => {
-    const at = (outcome: 'promoted' | 'demoted', toTier: number) => {
+    const at = (outcome: 'promoted' | 'stayed', toTier: number) => {
       const data = emptyData();
       data.league = { weekStart: weekStartKey(Date.now()), tier: toTier, pending: { weekStart: '2026-12-14', rank: outcome === 'promoted' ? 3 : 13, xp: 50, fromTier: 1, toTier, outcome, gems: outcome === 'promoted' ? 50 : 0 } };
       act(() => useGamificationStore.setState({ data }));
@@ -113,13 +125,14 @@ describe('the league, for a child', () => {
     expect(useGamificationStore.getState().data.league.pending).toBeNull();
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
     first.unmount();
-    const down = at('demoted', 0);
+    const down = at('stayed', 0);
     const hub = render(<LeagueNews data={down} locale="ro" still onlyUp />);
     expect(hub.container).toBeEmptyDOMElement();
     hub.unmount();
     render(<LeagueNews data={down} locale="ro" still />);
     expect(screen.getByRole('heading')).toHaveTextContent(LEAGUE_TIERS[0] === 'bronze' ? 'Liga de Bronz' : '');
-    expect(document.body.textContent).not.toContain('13'); // the place is left unsaid
+    expect(document.body.textContent).not.toContain('13'); // among the last five the place is left unsaid
+    expect(document.body.textContent).toContain('Începe o săptămână nouă!');
     act(() => useGamificationStore.getState().reset());
   });
 });

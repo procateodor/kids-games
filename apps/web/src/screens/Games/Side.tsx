@@ -435,7 +435,6 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
     avatar: r.animal ? <AnimalFace animal={r.animal} /> : <span className="grid size-full place-items-center bg-gold-500/25 [&_svg]:size-8!"><StarIcon /></span>,
   }));
   const promote = league.rows.filter((r) => r.zone === 'promote').length;
-  const demote = league.rows.filter((r) => r.zone === 'demote').length;
   const title = s.league.title(g.league[league.tierId]);
   const at = league.tier;
   // seven leagues round this week's, as many as fit: the ones passed, this one, the ones ahead
@@ -446,18 +445,16 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
       <header className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1 border-b-2 max-[19rem]:static max-lg:short:static border-border bg-background pb-4 pt-2 text-center">
         <LeagueLadder aria-hidden className="mb-2" tiers={LEAGUE_TIERS.slice(from, from + 7)} current={league.tierId} />
         <h1 id={titleId} tabIndex={-1} className="text-h1 font-black text-heading outline-none">{title}</h1>
-        <p className="text-body text-muted-foreground">{promote ? s.leaguePage.moveUp(promote) : s.leaguePage.lead}</p>
+        <p className="text-body text-muted-foreground">{promote ? s.leaguePage.moveUp(promote) : s.leaguePage.top}</p>
         <p className="text-small font-bold text-muted-foreground">{leagueEnds(now, s)}</p>
       </header>
       <LeagueNews data={data} locale={locale} still={still} focusOnClose={titleId} />
       <AheadCard league={league} locale={locale} />
-      <p className="text-center text-small text-muted-foreground">{s.leaguePage.invented}</p>
+      <p className="text-center text-small text-muted-foreground">{s.leaguePage.invented}{league.matched && ` ${s.leaguePage.matched}`}</p>
       <LeagueTable
         rows={rows}
         promote={promote}
-        demote={demote}
         promoteLabel={s.league.promote}
-        demoteLabel={s.league.demote}
         xpText={(xp) => `${formatCount(xp, locale)} XP`}
         label={title}
       />
@@ -509,8 +506,8 @@ export function LeagueNews({ data, locale, still, onlyUp = false, focusOnClose }
       <LeagueEmblem tier={tier} size={72} />
       <div className="grid gap-1">
         <h2 className="text-h3 leading-tight font-black text-balance text-heading">{g.leagueOutcome[pending.outcome](g.league[tier])}</h2>
-        {/* (after a step down the place is left unsaid: the week ahead is what counts) */}
-        {pending.outcome !== 'demoted' && <p className="text-small font-bold text-foreground">{s.finished(pending.rank)}</p>}
+        {/* (among the last five the place is left unsaid: the week ahead is what counts) */}
+        {pending.rank <= 10 && <p className="text-small font-bold text-foreground">{s.finished(pending.rank)}</p>}
       </div>
       {pending.gems > 0 && <p className="flex items-center gap-2 text-h3 font-black text-heading [&_svg]:size-7"><GemIcon aria-hidden />+{pending.gems}<span className="sr-only"> {s.gems(pending.gems)}</span></p>}
       <Button className="min-w-[min(10rem,100%)]" onClick={close}>{up ? s.ackUp : s.ack}</Button>

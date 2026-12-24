@@ -59,7 +59,7 @@ export interface GamesStrings {
   goal: { title: string; done: string; left: (n: number) => string; change: string; earn: (n: number) => string };
   streak: { title: (n: number) => string; zero: string; atRisk: (next: number) => string; safe: string; best: (n: number) => string; freezes: string; freezesAbout: string; freezesCount: (n: number, max: number) => string };
   hearts: { title: string; /** The refill's name on its line (the wait or „full” goes under it). */ refillTitle: string; full: string; next: (left: string) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
-  league: { title: (tier: string) => string; ends: string; endsToday: string; promote: string; demote: string; you: string; unranked: string; ack: string; ackUp: string; finished: (place: number) => string; gems: (n: number) => string };
+  league: { title: (tier: string) => string; ends: string; endsToday: string; promote: string; you: string; unranked: string; ack: string; ackUp: string; finished: (place: number) => string; gems: (n: number) => string };
   quests: { title: string; claim: string; claimed: string; resets: string; /** The key to the game a quest is done in. */ play: (game: string) => string; /** All three chests open. */ allDone: string; ready: (n: number) => string };
   /** The counters' popovers (hover, tap or Enter on a counter). */
   pop: { gemsTitle: string; gemsHave: (n: number) => string; gemsEarn: string; heartsTitle: string; heartsHave: (n: number, max: number) => string; heartsAbout: string; xpTitle: string; xpToday: (n: number) => string };
@@ -67,9 +67,9 @@ export interface GamesStrings {
   nav: { label: string; games: string; league: string; quests: string };
   /** The league's own page and its short card on the other pages. */
   leaguePage: {
-    lead: string; tiers: string; see: string;
+    tiers: string; see: string;
     /** Who is just ahead and what passes them; the first place; who was passed since the last look; and who they all are. */
-    next: (xp: number, name: string) => string; first: string; /** In the first place the child's own last week is what is left to pass. */ lastWeek: (xp: number) => string; lastWeekPassed: string; passed: (name: string) => string; invented: string;
+    next: (xp: number, name: string) => string; first: string; /** In the first place the child's own last week is what is left to pass. */ lastWeek: (xp: number) => string; lastWeekPassed: string; passed: (name: string) => string; invented: string; /** Why the table is a fair one. */ matched: string; /** The last league: nobody moves up from it, nor down. */ top: string;
     /** „Ești pe locul” before the place, which is drawn in its zone's colour. */
     placeIs: string;
     /** How many move up, under the league's name. */
@@ -187,7 +187,6 @@ const ro: GamesStrings = {
     title: (tier) => `Liga ${tier}`,
     ends: 'Se termină duminică seara', endsToday: 'Se termină în seara asta',
     promote: 'Urcă în liga următoare',
-    demote: 'Coboară în liga dinainte',
     you: 'Tu',
     unranked: 'Termină un nivel și intri în clasament.',
     ack: 'Bine!', ackUp: 'Super!', finished: (n) => `Săptămâna trecută ai terminat pe locul ${n}.`, gems: (n) => roCount(n, 'piatră prețioasă', 'pietre prețioase'),
@@ -206,7 +205,6 @@ const ro: GamesStrings = {
   },
   nav: { label: 'Jocuri, clasament și misiuni', games: 'Jocuri', league: 'Clasament', quests: 'Misiuni' },
   leaguePage: {
-    lead: 'Fiecare nivel îți aduce XP. Cu XP urci în clasament.',
     tiers: 'Ligile',
     see: 'Vezi liga',
     next: (xp, name) => `Încă ${roDe(xp)} XP și treci de ${name}.`,
@@ -215,6 +213,8 @@ const ro: GamesStrings = {
     lastWeekPassed: 'Ai trecut și de săptămâna ta trecută!',
     passed: (name) => `Ai trecut de ${name}!`,
     invented: 'Animalele din ligă sunt prieteni inventați, nu copii adevărați.',
+    matched: 'Strâng cam atâta XP cât strângi și tu.',
+    top: 'Ai ajuns în cea mai înaltă ligă!',
     placeIs: 'Ești pe locul',
     moveUp: (n) => `Primii ${n} urcă în liga următoare`,
   },
@@ -351,8 +351,7 @@ const en: GamesStrings = {
   league: {
     title: (tier) => `${tier} League`,
     ends: 'Ends on Sunday evening', endsToday: 'Ends this evening',
-    promote: 'Promotion zone',
-    demote: 'Demotion zone',
+    promote: 'Moves up to the next league',
     you: 'You',
     unranked: 'Finish a level to join the table.',
     ack: 'OK!', ackUp: 'Great!', finished: (n) => `Last week you finished in place ${n}.`, gems: (n) => enCount(n, 'gem', 'gems'),
@@ -371,7 +370,6 @@ const en: GamesStrings = {
   },
   nav: { label: 'Games, leaderboard and quests', games: 'Games', league: 'Leaderboard', quests: 'Quests' },
   leaguePage: {
-    lead: 'Every level brings XP. XP lifts you up the table.',
     tiers: 'The leagues',
     see: 'See league',
     next: (xp, name) => `${xp} XP more and you pass ${name}.`,
@@ -380,6 +378,8 @@ const en: GamesStrings = {
     lastWeekPassed: 'You beat your own last week too!',
     passed: (name) => `You passed ${name}!`,
     invented: 'The animals in the league are made-up friends, not real children.',
+    matched: 'They earn about as much XP as you do.',
+    top: 'You reached the highest league!',
     placeIs: "You're ranked",
     moveUp: (n) => `The top ${n} move up to the next league`,
   },

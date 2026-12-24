@@ -686,7 +686,7 @@ function League() {
     .sort((a, b) => b.xp - a.xp);
   return (
     <Section id="learning-league" title="League"
-      description="The weekly league: an emblem per tier (the current one in its own outline with its sign, those passed plain, those ahead locked), the ladder (still, all there from the start), then the table, best first: medals for the first three, places numbered in their zone's colour, each zone marked by its words between arrows, the player's row tinted in its zone's colour and moving with a spring when its rank changes.">
+      description="The weekly league: an emblem per tier (the current one in its own outline with its sign, those passed plain, those ahead locked), the ladder (still, all there from the start), then the table, best first: medals for the first three, the places that move up numbered in green and marked by words between arrows (nobody moves down), the player's row tinted and moving with a spring when its rank changes.">
       <Demo label="LeagueEmblem: the ten tiers as the current league (own shape and sign, two still bands of light), then passed (plain) and ahead (locked)" className="flex flex-wrap items-end gap-3">
         {LEAGUE_TIERS.map((t) => <LeagueEmblem key={t} tier={t} size={56} />)}
         <LeagueEmblem tier="gold" size={40} look="plain" />
@@ -697,7 +697,7 @@ function League() {
         <Button variant="neutral" size="sm" className="justify-self-center" leading={<RotateCcw aria-hidden />} onClick={() => setLadder((n) => n + 1)}>Din nou</Button>
       </Demo>
       <Demo label="LeagueTable: try it" stage="muted" className="grid max-w-md gap-3">
-        <LeagueTable rows={rows} promote={3} demote={3} />
+        <LeagueTable rows={rows} promote={3} />
         <div className="flex gap-3">
           <Button variant="gold" size="sm" onClick={() => setYouXp((x) => x + 60)}>+60 XP</Button>
           <Button variant="neutral" size="sm" leading={<RotateCcw aria-hidden />} onClick={() => setYouXp(212)}>Din nou</Button>

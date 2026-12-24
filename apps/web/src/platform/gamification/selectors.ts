@@ -3,10 +3,10 @@
  * is right even before the store has been synced (hearts back, a new day, a new week).
  */
 import { achievementViews, type AchievementView } from './achievements';
-import { BOOST_PRICES, HEART_REFILL_COST, MAX_HEARTS, MAX_STREAK_FREEZES, STREAK_FREEZE_COST, isBoostKind, type BoostKind } from './constants';
+import { BOOST_PRICES, HEART_REFILL_COST, MATCHED_FROM, MAX_HEARTS, MAX_STREAK_FREEZES, STREAK_FREEZE_COST, isBoostKind, type BoostKind } from './constants';
 import { normalize } from './engine';
 import { fullHeartsAt, nextHeartAt } from './hearts';
-import { LEAGUE_TIERS, standings, weekXp, type LeagueRow, type LeagueTier } from './league';
+import { LEAGUE_TIERS, standings, usualWeek, weekXp, type LeagueRow, type LeagueTier } from './league';
 import { questViews, type QuestView } from './quests';
 import { gameRecord, levelStatus, nextLevel } from './records';
 import { streakWeek, type StreakDay } from './streak';
@@ -93,6 +93,8 @@ export interface LeagueView {
   playerXp: number;
   /** The child's own XP of the week before (0 when they did not play). */
   lastWeekXp: number;
+  /** The rivals are measured against the child's own weeks (not in a first week). */
+  matched: boolean;
   /** The last week's result, until acknowledged. */
   pending: LeagueResult | null;
 }
@@ -100,10 +102,11 @@ export function selectLeague(data: GamificationData, now: Clock): LeagueView {
   const d = at(data, now);
   const weekStart = d.league.weekStart!;
   const playerXp = weekXp(d, weekStart);
-  const rows = standings(weekStart, d.league.tier, playerXp, now);
+  const rows = standings(d, weekStart, now);
   return {
     tier: d.league.tier, tierId: LEAGUE_TIERS[d.league.tier]!, weekStart, endsAt: startOfDayMs(addDays(weekStart, 7)),
-    rows, playerRank: rows.find((r) => r.isPlayer)!.rank, playerXp, lastWeekXp: weekXp(d, addDays(weekStart, -7)), pending: d.league.pending,
+    rows, playerRank: rows.find((r) => r.isPlayer)!.rank, playerXp, lastWeekXp: weekXp(d, addDays(weekStart, -7)),
+    matched: weekStart >= MATCHED_FROM && usualWeek(d, weekStart) !== null, pending: d.league.pending,
   };
 }
 

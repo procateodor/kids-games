@@ -179,10 +179,10 @@ test('the tabs in the bar lead to the league and to the quests, each a page of i
   await expect(page.getByRole('heading', { name: 'Realizări', level: 2 })).toBeVisible();
 });
 
-test('Bronze has no way down; from Silver the bottom of the table is marked as the zone that moves down', async ({ page }) => {
+test('no league has a way down: from Silver up too only the zone that moves up is marked', async ({ page }) => {
   await page.goto('/jocuri/clasament/');
   await expect(page.getByRole('heading', { name: 'Liga Bronz', level: 1 })).toBeVisible();
-  await expect(page.getByText('Coboară în liga dinainte', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/coboar/i)).toHaveCount(0);
   await page.evaluate(() => {
     const key = 'poiana.gamification.v1';
     const saved = JSON.parse(localStorage.getItem(key)!);
@@ -191,7 +191,9 @@ test('Bronze has no way down; from Silver the bottom of the table is marked as t
   });
   await page.reload();
   await expect(page.getByRole('heading', { name: /^Liga (de )?Argint/, level: 1 })).toBeVisible();
-  await expect(page.getByText('Coboară în liga dinainte', { exact: true })).toBeVisible();
+  await expect(page.getByText('Urcă în liga următoare', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-slot="league-table"] li')).toHaveCount(16); // 15 places and one mark
+  await expect(page.getByText(/coboar/i)).toHaveCount(0);
 });
 
 test('a claimed quest chest opens a dialog that says what it held', async ({ page }) => {
