@@ -70,7 +70,8 @@ describe('BlocksGame', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
     expect(screen.getAllByText('3 ajutoare!').length).toBeGreaterThan(0);
-    expect(screen.getByText('Curățenie ×2')).toBeInTheDocument();
+    // (a pill of a word and its number: the word gives way where the bar is full, so they are two pieces of text)
+    expect(screen.getAllByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'Curățenie ×2').length).toBeGreaterThan(0);
     vi.useRealTimers();
   });
 
