@@ -70,7 +70,13 @@ export interface Show {
   landed(): boolean;
   confetti(sparks: Particles, pal: Palette, S: number): void;
 }
-export interface Life { Show: new () => Show; worn(ctx: Ctx, slot: number, tier: number, x: number, feet: number, size: number, pal: Palette): void; dress: Dress }
+export interface Life {
+  Show: new () => Show;
+  /** A special's banner between `left` and `right`, `k` of the way through its second (-1: it stands still). */
+  banner(ctx: Ctx, id: HeroId, name: string, left: number, right: number, y: number, h: number, k: number, font: string, now: number, pal: Palette): void;
+  worn(ctx: Ctx, slot: number, tier: number, x: number, feet: number, size: number, pal: Palette): void;
+  dress: Dress;
+}
 export let life: Life | null = null;
 export function registerLife(more: Life): void { life = more; came(); }
 let lifeAsked: Promise<unknown> | null = null;

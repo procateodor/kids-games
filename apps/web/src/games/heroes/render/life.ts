@@ -1,7 +1,9 @@
 import { TAU, clamp, noise, starPath, type Particles } from '../../kit/canvas';
 import { GONE_STEPS } from '../engine/game';
-import type { GameState, Unit } from '../engine/types';
-import { blob, dot, oval, registerLife, type Ctx, type Pose, type Show } from './art';
+import type { FriendFace } from '../../kit/cast';
+import { HEROES } from '../engine/data';
+import type { GameState, HeroId, Unit } from '../engine/types';
+import { blob, dot, drawHero, oval, registerLife, type Ctx, type Pose, type Show } from './art';
 import type { Dress } from './backdrop';
 import { drawGear } from './gearArt';
 import type { Palette } from './palette';
@@ -10,7 +12,7 @@ import type { Palette } from './palette';
  * What makes the lands and the team look lived in (D-197), a file apart fetched as a match is made ready: what grows
  * and lies on each land's ground, the clouds of its sky and a few things far off (drawn once into the kept backdrop),
  * the camp's gear on the heroes who carry it, and how everyone moves beyond their places (a move begun, a hit felt, the
- * Grumps coming on and going, the stage's end). Quiet beside what matters for play; without it the lands are plain,
+ * Grumps coming on and going, the stage's end), and a special's banner. Quiet beside what matters for play; without it the lands are plain,
  * the heroes empty-handed and everyone only walks and stands: nothing of the match is missing.
  */
 
@@ -192,4 +194,26 @@ class Motion implements Show {
   }
 }
 
-registerLife({ worn, dress, Show: Motion });
+/** A special's banner: the hero's portrait and the special's name, for a second, at the top of the field. */
+function banner(ctx: Ctx, id: HeroId, name: string, left: number, right: number, y: number, h: number, k: number, font: string, now: number, pal: Palette): void {
+  ctx.font = `900 ${Math.round(Math.max(15, h * 0.4))}px ${font}`;
+  const w = Math.min(right - left - 16, h * 1.5 + ctx.measureText(name).width + h * 0.5);
+  const slide = k < 0 ? 0 : k < 0.12 ? 1 - k / 0.12 : k > 0.88 ? (k - 0.88) / 0.12 : 0;
+  const x = left + (right - left - w) / 2 - slide * right * 0.3;
+  ctx.globalAlpha = 1 - slide;
+  const tone = pal.fam[HEROES[id].fam]!;
+  ctx.fillStyle = tone.edge; ctx.beginPath(); ctx.roundRect(x, y + 4, w, h, h / 2); ctx.fill();
+  ctx.fillStyle = tone.face; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+  ctx.fillStyle = pal.white; ctx.beginPath(); ctx.arc(x + h / 2, y + h / 2, h * 0.42, 0, TAU); ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x + h / 2, y + h / 2, h * 0.42, 0, TAU); ctx.clip();
+  drawHero(ctx, id, x + h / 2, y + h * 1.02, h * 0.9, GLAD, now, pal);
+  ctx.restore();
+  ctx.fillStyle = pal.white;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(name, x + h * 1.15, y + h / 2 + 1, w - h * 1.4);
+  ctx.globalAlpha = 1;
+}
+const GLAD: FriendFace = { blink: 0, mood: 1, lookX: 0, lookY: 0, stretch: 1 };
+
+registerLife({ worn, dress, banner, Show: Motion });

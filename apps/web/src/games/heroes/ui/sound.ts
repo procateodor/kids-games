@@ -20,7 +20,6 @@ export class HeroesSound extends GameSound {
   go() { [392, 523, 659].forEach((f, i) => this.tone(f, 0.1, { type: 'triangle', delay: i * 0.07, gain: 0.13 })); }
   ready() { [784, 1175].forEach((f, i) => this.tone(f, 0.1, { type: 'sine', delay: i * 0.08, gain: 0.12 })); }
   special() { [523, 784, 1047, 1568].forEach((f, i) => this.tone(f, 0.11, { type: 'triangle', delay: i * 0.05, gain: 0.13 })); }
-  restore() { this.tone(880, 0.12, { type: 'sine', to: 1320, gain: 0.06 }); }
   giggle(big: boolean) {
     const now = performance.now();
     if (!big && now - this.lastGiggle < 120) return;

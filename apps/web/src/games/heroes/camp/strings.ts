@@ -9,6 +9,15 @@ import type { HeroId, Role } from '../engine/types';
  */
 const t = (ro: string, en: string): Text => ({ ro, en });
 
+/** What each hero is, in a word or two. */
+export const HERO_WHAT: Record<HeroId, Text> = {
+  tup: t('iepurașul', 'the rabbit'), martinel: t('ursulețul', 'the bear'), ilinca: t('omida', 'the caterpillar'), zuzu: t('albina cu fluier de miere', 'the bee with a honey flute'),
+  oac: t('broscuțul', 'the frog'), ghimpi: t('ariciul', 'the hedgehog'), mimi: t('inimioara', 'the little heart'), roni: t('veverița cu confeti', 'the squirrel with confetti'),
+  tibi: t('cârtița cu zmeu', 'the mole with a kite'), lulu: t('vidra jongler', 'the juggling otter'), ula: t('bufnița cu ghicitori', 'the owl with riddles'), nori: t('norișorul', 'the little cloud'),
+  sori: t('soarele', 'the sun'), libi: t('libelula', 'the dragonfly'), testi: t('broasca țestoasă', 'the turtle'), cioc: t('ciocănitoarea', 'the woodpecker'),
+  bubu: t('melcul cu tobă', 'the snail with a drum'), rica: t('rândunica', 'the swallow'), pufi: t('pârșul cu ceainic', 'the dormouse with a teapot'), lici: t('licuriciul cu felinar', 'the firefly with a lantern'),
+};
+
 /** What a hero of each role does by itself, move after move. */
 export const ROLE_MOVE: Record<Role, Text> = {
   guard: t('Stă în față și îi înveselește pe cei de lângă el. Mofturoșii se bosumflă întâi la el, iar el simte doar patru cincimi.', 'Stands in front and cheers whoever is next to it. Grumps sulk at it first, and it feels only four fifths.'),

@@ -6,11 +6,9 @@ import type { Locale } from '../../kit/types';
 import { HEROES, HERO_IDS, JOINS, MAX_LEVEL, MAX_STARS, MAX_TIER, PER_TIER, POOL, ROLES, STARS_PER_CHOICE, TALENT_PRICES, heroPower, heroStats, talentTier } from '../engine/data';
 import { teamWaits } from '../engine/advice';
 import { LEVELS, stageNumber } from '../engine/levels';
-import { FAMILY_NAMES, HERO_NAMES, HERO_WHAT, ROLE_NAMES, SPECIAL_NAMES, UNIT_NAMES } from '../engine/names';
-import {
-  buyGear, buyLevel, buyTalent, chooseHero, choicesDue, clearedCount, gearPrice, hasTalent, nextChoiceAt, nextLevelPrice, offer, ownedIds, owns, raiseStar, readSave, roadLevel, starPrice,
-  starsOf, talentOpen, teamOf, totalStars, type Save,
-} from '../engine/save';
+import { FAMILY_NAMES, HERO_NAMES, ROLE_NAMES, SPECIAL_NAMES, UNIT_NAMES } from '../engine/names';
+import { buyGear, buyLevel, choicesDue, clearedCount, gearPrice, hasTalent, nextLevelPrice, ownedIds, owns, raiseStar, readSave, roadLevel, starPrice, starsOf, talentOpen, teamOf, totalStars, type Save } from '../engine/save';
+import { buyTalent, chooseHero, nextChoiceAt, offer } from '../engine/shop';
 import type { HeroId } from '../engine/types';
 import { isFriend } from '../render/art';
 import { drawGear } from '../render/gearArt';
@@ -18,7 +16,7 @@ import { STRINGS } from '../strings';
 import { Art, HeroArt } from '../ui/Art';
 import { FAM_TEXT, FamSign, FamilyWheel } from '../ui/Family';
 import { Mirror } from './Mirror';
-import { CAMP, GEAR_NAMES, ROLES_PLURAL, ROLE_MOVE, SPECIAL_ABOUT, TALENTS, TALENT_PATHS, TIER_NAMES, TRAIT_ABOUT, TRICK_MOVE, type CampStrings } from './strings';
+import { HERO_WHAT, CAMP, GEAR_NAMES, ROLES_PLURAL, ROLE_MOVE, SPECIAL_ABOUT, TALENTS, TALENT_PATHS, TIER_NAMES, TRAIT_ABOUT, TRICK_MOVE, type CampStrings } from './strings';
 
 const GAME_ID = 'eroii';
 type Tab = 'team' | 'gear' | 'shop';

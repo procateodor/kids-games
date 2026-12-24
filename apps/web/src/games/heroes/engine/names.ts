@@ -14,14 +14,6 @@ export const HERO_NAMES: Record<HeroId, Text> = {
   roni: t('Roni'), tibi: t('Tibi'), lulu: t('Lulu'), ula: t('Ula'), nori: t('Nori'), sori: t('Sori'), libi: t('Libi'), testi: t('Țesti', 'Shelly'),
   cioc: t('Cioc', 'Tok'), bubu: t('Bubu'), rica: t('Rica'), pufi: t('Pufi', 'Dozy'), lici: t('Lici', 'Glim'),
 };
-/** What each hero is, in a word or two. */
-export const HERO_WHAT: Record<HeroId, Text> = {
-  tup: t('iepurașul', 'the rabbit'), martinel: t('ursulețul', 'the bear'), ilinca: t('omida', 'the caterpillar'), zuzu: t('albina cu fluier de miere', 'the bee with a honey flute'),
-  oac: t('broscuțul', 'the frog'), ghimpi: t('ariciul', 'the hedgehog'), mimi: t('inimioara', 'the little heart'), roni: t('veverița cu confeti', 'the squirrel with confetti'),
-  tibi: t('cârtița cu zmeu', 'the mole with a kite'), lulu: t('vidra jongler', 'the juggling otter'), ula: t('bufnița cu ghicitori', 'the owl with riddles'), nori: t('norișorul', 'the little cloud'),
-  sori: t('soarele', 'the sun'), libi: t('libelula', 'the dragonfly'), testi: t('broasca țestoasă', 'the turtle'), cioc: t('ciocănitoarea', 'the woodpecker'),
-  bubu: t('melcul cu tobă', 'the snail with a drum'), rica: t('rândunica', 'the swallow'), pufi: t('pârșul cu ceainic', 'the dormouse with a teapot'), lici: t('licuriciul cu felinar', 'the firefly with a lantern'),
-};
 export const SPECIAL_NAMES: Record<HeroId, Text> = {
   tup: t('Salt-tumbă', 'Bunny Bounce'), martinel: t('Îmbrățișare de urs', 'Bear Hug'), ilinca: t('Frunza cu rouă', 'Dewy Leaf'), zuzu: t('Cântec de miere', 'Honey Tune'),
   oac: t('Marele pleosc', 'Big Splash'), ghimpi: t('Ghemul', 'Curl Up'), mimi: t('Inimioare', 'Little Hearts'), roni: t('Ploaie de confeti', 'Confetti Rain'),

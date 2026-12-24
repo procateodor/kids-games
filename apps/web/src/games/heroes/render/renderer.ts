@@ -68,7 +68,6 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   private show: Show | null = null;
   private bannerAt = -1e9;
   private bannerHero: HeroId = 'tup';
-  private bannerFam = 0;
   private names: Partial<Record<HeroId, string>> = {};
   private back: HTMLCanvasElement | null = null;
   private backKey = '';
@@ -194,7 +193,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
           const x = this.px(e.x, e.y); const y = this.py(e.y) - S * 0.5;
           // (into nothing: no banner, a small grey puff)
           if (e.weak) { this.ring(x, y, S * 0.8, pal.white, now, 380); sparks.burst(x, y, pal.white, 5, S * 1.6, S * 0.07, { life: 380 }); break; }
-          this.bannerAt = now; this.bannerHero = e.hero; this.bannerFam = e.fam;
+          this.bannerAt = now; this.bannerHero = e.hero;
           this.ring(x, y, S * 1.6, pal.gold.face, now, 520);
           for (let i = 0; i < 3; i++) sparks.burst(x, y, i ? pal.fam[e.fam]!.face : pal.gold.face, 8, S * 4, S * 0.09, { life: 620, square: i === 1, gravity: i === 1 ? S * 3 : 0 });
           break;
@@ -524,36 +523,11 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     sparks.draw(ctx, dt);
     this.pops.draw(ctx, now, Math.max(13, S * 0.36), this.font, pal.board, this.reducedMotion, this.roomL + 16, this.surface.w - 16);
     ctx.restore();
-    this.banner(ctx, now);
-  }
-
-  /** A special's banner: the hero's portrait and the special's name, for a second, at the top of the field. */
-  private banner(ctx: Ctx, now: number): void {
     const k = (now - this.bannerAt) / BANNER_MS;
-    if (k < 0 || k >= 1) return;
-    const { pal, size: S, surface: sf } = this;
-    const name = this.names[this.bannerHero] ?? '';
-    const h = this.bannerH;
-    ctx.font = `900 ${Math.round(Math.max(15, h * 0.4))}px ${this.font}`;
-    const w = Math.min(sf.w - this.roomL - 16, h * 1.5 + ctx.measureText(name).width + h * 0.5);
-    const slide = this.reducedMotion ? 0 : (k < 0.12 ? 1 - k / 0.12 : k > 0.88 ? (k - 0.88) / 0.12 : 0);
-    const x = this.roomL + (sf.w - this.roomL - w) / 2 - slide * sf.w * 0.3;
-    // (clear of the top row's heads and bars)
-    const y = clamp(this.rows[0] - S * OVERHEAD - h - 4, 2, sf.h * 0.12);
-    ctx.globalAlpha = 1 - slide;
-    const tone = pal.fam[this.bannerFam]!;
-    ctx.fillStyle = tone.edge; ctx.beginPath(); ctx.roundRect(x, y + 4, w, h, h / 2); ctx.fill();
-    ctx.fillStyle = tone.face; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
-    ctx.fillStyle = pal.white; ctx.beginPath(); ctx.arc(x + h / 2, y + h / 2, h * 0.42, 0, TAU); ctx.fill();
-    ctx.save();
-    ctx.beginPath(); ctx.arc(x + h / 2, y + h / 2, h * 0.42, 0, TAU); ctx.clip();
-    const f = this.faces[8]!;
-    f.blink = 0; f.mood = 1; f.lookX = 0; f.lookY = 0; f.stretch = 1;
-    drawHero(ctx, this.bannerHero, x + h / 2, y + h * 1.02, h * 0.9, f, now, pal);
-    ctx.restore();
-    ctx.fillStyle = pal.white;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(name, x + h * 1.15, y + h / 2 + 1, w - h * 1.4);
-    ctx.globalAlpha = 1;
+    if (life && k >= 0 && k < 1) {
+      // (clear of the top row's heads and bars)
+      const y = clamp(this.rows[0] - S * OVERHEAD - this.bannerH - 4, 2, this.surface.h * 0.12);
+      life.banner(ctx, this.bannerHero, this.names[this.bannerHero] ?? '', this.roomL, this.surface.w, y, this.bannerH, this.reducedMotion ? -1 : k, this.font, now, pal);
+    }
   }
 }
