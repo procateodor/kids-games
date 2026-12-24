@@ -1,5 +1,5 @@
 import { randInt } from '../../kit/rng';
-import { AFTER_K, AFTER_STEPS, BACK_KINDS, BIG_TELL, BOSSES, GREAT_HUFF, GRUMPS, GRUMP_IDS, HEROES, HINT_AFTER, HEART, HEART_BOSS, HUFF, HUFF_BIG, HUFF_BOSS, HUFF_GREAT, MIDDLING, OPEN_K, OPEN_STEPS, TAKE_HEART, ROLES, T, TELL_MIN, THRILL, WASTED_K, bigMove, cheersBest, heroPower, heroStats } from './data';
+import { AFTER_K, AFTER_STEPS, BACK_KINDS, BIG_TELL, BOSSES, GREAT_HUFF, GRUMPS, GRUMP_IDS, HEROES, HINT_AFTER, HEART, HEART_BOSS, HUFF, HUFF_BIG, HUFF_BOSS, HUFF_GREAT, MIDDLING, OPEN_K, OPEN_STEPS, TAKE_HEART, TEAM_SIZE, ROLES, T, TELL_MIN, THRILL, WASTED_K, bigMove, cheersBest, freeCell, heroPower, heroStats } from './data';
 import type { Caught, Family, GameConfig, GameEvent, GameState, GrumpId, HeroId, Op, RivalSpec, Role, Unit, Who } from './types';
 
 /**
@@ -17,7 +17,6 @@ export const FIELD = { w: 12, lanes: 3 } as const;
 /** Where the columns stand: the heroes' from the back to the front, the rivals' from their front to their back. */
 export const HERO_X = [1.2, 2.6, 4] as const;
 export const RIVAL_X = [8, 9.4, 10.8] as const;
-export const TEAM_SIZE = 5;
 /** A row counts for this much of a step across when distances are measured. */
 const LANE_K = 0.8;
 /** The steps between a move's start and its landing. */
@@ -187,13 +186,7 @@ export function bestTeam(s: GameState): void {
     picked.push(pool.splice(i, 1)[0]!);
   }
   s.grid.fill('');
-  const lanes = [1, 0, 2];
-  const used = [0, 0, 0];
-  const WANT: Record<Role, readonly number[]> = { guard: [2, 1, 0], cheer: [2, 1, 0], trick: [1, 0, 2], toss: [0, 1, 2], help: [0, 1, 2] };
-  for (const p of picked) {
-    const col = WANT[p.role].find((c) => used[c]! < 3)!;
-    s.grid[cellIndex(col, lanes[used[col]!++]!)] = p.id;
-  }
+  for (const p of picked) s.grid[freeCell(s.grid, p.id)] = p.id;
 }
 
 /** „Go!”: the heroes on the grid step on to the field and the match begins. False with nobody on the grid. */

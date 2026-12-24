@@ -20,13 +20,15 @@ export interface HeroesStrings extends ShellStrings {
   controlsKeys: string;
   controlsTouch: string;
   floor: (n: number) => string;
+  /** The clock while the third star can still be won: what it counts, for a screen reader. */
+  starLeft: (sec: number) => string;
   columns: readonly [string, string, string];
   rows: readonly [string, string, string];
   place: {
     title: string; hint: string; picked: (name: string) => string; best: string; go: string; bench: string; grid: string; empty: string; take: string;
     cell: (column: string, row: string, who: string) => string; /** What a hero's key says after its name and role (which are its own words). */
     chip: (family: string) => string;
-    count: (n: number) => string; full: string; none: string; /** Where the waiting heroes would be, when everyone is on the grid. */ allIn: string;
+    count: (n: number) => string; /** The free places on the grid that a waiting hero could take. */ room: (n: number) => string; full: string; none: string; /** Where the waiting heroes would be, when everyone is on the grid. */ allIn: string;
   };
   match: {
     portraits: string; portrait: (name: string, special: string, spark: number, state: 'ready' | 'filling' | 'resting' | 'dazed', moment: 'good' | 'weak' | '') => string;
@@ -82,8 +84,9 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
       classic: { name: 'Clasic', about: 'Turnul norilor: fiecare etaj e mai puternic, iar voia bună rămâne cum era. Popas la fiecare al cincilea etaj.' },
       turbo: { name: 'Turbo', about: 'Etaje tari de la început și popasuri scurte. Pentru echipe care își cunosc scânteile.' },
     },
-    goal: (n) => `Înveselește ${n === 1 ? 'Mofturosul' : `cei ${n} Mofturoși`}.`,
-    goalBoss: (name) => `Înveselește-l pe ${name}.`,
+    goal: (n) => `Înveselește-${n === 1 ? 'l pe Mofturos' : `i pe cei ${n} Mofturoși`}.`,
+    // (two of the big Grumps are „ea”: Vâltoare and Luna Morocănoasă)
+    goalBoss: (name) => `Înveselește-${/^(Vâlt|Luna)/.test(name) ? 'o' : 'l'} pe ${name}.`,
     goalBadge: (hero) => `Prima victorie: o insignă pentru ${hero}. Trei stele: încă una.`,
     goalJoins: (hero) => `După victorie, ${hero} vine în echipă.`,
     goalShort: 'Mofturoși',
@@ -91,6 +94,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     controlsKeys: 'Săgețile și Enter așază echipa (B: cea mai bună echipă). În meci, 1–5 sau Space aprind scânteile, A e auto, S e viteza.',
     controlsTouch: 'Trage eroii pe grilă sau atinge eroul, apoi locul. În meci, atinge portretul care strălucește.',
     floor: (n) => `Etajul ${n}`,
+    starLeft: (n) => `Timp pentru a treia stea: ${n}`,
     columns: ['în spate', 'la mijloc', 'în față'],
     rows: ['sus', 'la mijloc', 'jos'],
     place: {
@@ -98,7 +102,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
       bench: 'Eroii tăi', grid: 'Grila echipei: în stânga e spatele, în dreapta e fața', empty: 'liber', take: 'Ia de pe grilă',
       cell: (column, row, who) => `${column}, ${row}: ${who}`,
       chip: (family) => `familia ${family}`,
-      count: (n) => `${n} din 5`, full: 'Echipa e plină: cinci eroi. Atinge un erou de pe grilă ca să-l schimbi.', none: 'Pune măcar un erou pe grilă.', allIn: 'Toți eroii tăi sunt pe grilă.',
+      count: (n) => `${n} din 5`, room: (n) => `Mai ai loc în echipă: pune încă ${n === 1 ? 'un erou' : `${n} eroi`} pe grilă.`, full: 'Echipa e plină: cinci eroi. Atinge un erou de pe grilă ca să-l schimbi.', none: 'Pune măcar un erou pe grilă.', allIn: 'Toți eroii tăi sunt pe grilă.',
     },
     match: {
       portraits: 'Scânteile echipei',
@@ -119,19 +123,19 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
       removed: (name) => `${name} a ieșit de pe grilă.`,
       best: (names) => `Cea mai bună echipă: ${names}.`,
       go: (n) => `Meciul începe cu ${roCount(n, 'erou', 'eroi')}. Se joacă singur: tu aprinzi scânteile.`,
-      ready: (name, special, key) => `Scânteia lui ${name} e gata: ${special}. Tasta ${key}.`,
+      ready: (name, special, key) => `${name} are scânteia gata: ${special}. Tasta ${key}.`,
       special: (name, special) => `${name}: ${special}!`,
       rest: (name) => `${name} a rămas fără voie bună și se așază să se odihnească puțin.`,
       up: (name) => `${name} s-a odihnit și se ridică.`,
       tell: (boss, great) => `${boss} se umflă: urmează ${great ? 'o bosumflare mare' : 'ceva mare'}. Un scut ridicat acum oprește jumătate, o șotie îl oprește de tot.`,
       pattern: (boss, soft, heart) => `${boss} s-a bosumflat la toată echipa${soft ? ', dar scutul a oprit jumătate' : ''}.${heart ? ' Mofturoșii au prins curaj: au mai multă bosumflare.' : ''}`,
-      hush: (boss) => `${boss} a fost zăpăcit la timp și a uitat ce voia să facă.`,
+      hush: (boss) => `Șotia a venit la timp: ${boss} a uitat ce voia să facă.`,
       caught: {
-        soft: (hero) => `Bine prins! Scutul lui ${hero} s-a ridicat la timp: bosumflarea va fi pe jumătate.`,
+        soft: (hero) => `Bine prins! ${hero} a ridicat scutul la timp: bosumflarea va fi pe jumătate.`,
         stop: (hero) => `Bine prins! ${hero} a pornit șotia la timp: bosumflarea nu mai vine.`,
         after: (hero) => `Bine prins! ${hero} dă voie bună imediat după bosumflare: de o dată și jumătate mai multă.`,
       },
-      weak: (hero) => `Scânteia lui ${hero} a pornit în gol: a făcut doar pe jumătate.`,
+      weak: (hero) => `${hero} a pornit scânteia în gol: a făcut doar pe jumătate.`,
       mirror: (kind) => `O oglindă a copiat ${kind === 'cheer' ? 'veselia' : kind === 'restore' ? 'voia bună' : kind === 'shield' ? 'scutul' : 'șotia'}.`,
       gone: (name, left) => (left > 0 ? `${name} râde și pleacă dansând. Au mai rămas ${left}.` : `${name} râde și pleacă dansând.`),
       floor: (n, rest) => (rest ? `Etajul ${n} e gata. Popas: echipa își recapătă din voia bună.` : `Etajul ${n} e gata. Urmează etajul ${n + 1}.`),
@@ -147,7 +151,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     },
     advice: {
       hero: 'Tabăra îți oferă un erou la alegere: ia-l în echipă.',
-      star: (hero, to, badges, have) => `Ridică prietenia lui ${hero} la ${to} stele: ${roCount(badges, 'insignă', 'insigne')}, ai ${have}.`,
+      star: (hero, to, badges, have) => `Ridică prietenia cu ${hero} la ${to} stele: ${roCount(badges, 'insignă', 'insigne')}, ai ${have}.`,
       talent: (points, have) => `Ia un talent din magazinul taberei: ${roCount(points, 'punct de talent', 'puncte de talent')}, ai ${have}.`,
       level: (to, coins, have) => `Urcă echipa la nivelul ${to}: ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
       gear: (role, coins, have) => `Ia echipament mai bun pentru ${role}: ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
@@ -188,6 +192,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     controlsKeys: 'Arrows and Enter place the team (B: best team). In the match, 1–5 or Space release the specials, A is auto, S is the speed.',
     controlsTouch: 'Drag heroes onto the grid, or tap a hero and then a spot. In the match, tap the portrait that glows.',
     floor: (n) => `Floor ${n}`,
+    starLeft: (n) => `Time for the third star: ${n}`,
     columns: ['at the back', 'in the middle', 'in front'],
     rows: ['top row', 'middle row', 'bottom row'],
     place: {
@@ -195,7 +200,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
       bench: 'Your heroes', grid: 'The team grid: the back is on the left, the front on the right', empty: 'free', take: 'Take off the grid',
       cell: (column, row, who) => `${column}, ${row}: ${who}`,
       chip: (family) => `${family} family`,
-      count: (n) => `${n} of 5`, full: 'The team is full: five heroes. Tap a hero on the grid to swap.', none: 'Put at least one hero on the grid.', allIn: 'All your heroes are on the grid.',
+      count: (n) => `${n} of 5`, room: (n) => `There is room in the team: put ${n === 1 ? 'one more hero' : `${n} more heroes`} on the grid.`, full: 'The team is full: five heroes. Tap a hero on the grid to swap.', none: 'Put at least one hero on the grid.', allIn: 'All your heroes are on the grid.',
     },
     match: {
       portraits: 'The team’s specials',

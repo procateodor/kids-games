@@ -29,7 +29,8 @@ export class HeroesSound extends GameSound {
   }
   yawn() { this.tone(440, 0.4, { type: 'sine', to: 220, gain: 0.12 }); }
   up() { this.tone(330, 0.2, { type: 'sine', to: 660, gain: 0.1 }); }
-  tell() { this.tone(180, 0.3, { type: 'sine', to: 300, gain: 0.12 }); }
+  /** A Grump puffs up before its big move: where a phone's loudspeaker carries it, and rounder than `up`, so a warning is not taken for good news. */
+  tell() { this.tone(330, 0.3, { type: 'triangle', to: 520, gain: 0.1 }); }
   /** A moment well caught: a bright rising pair. A special into nothing: one soft low note. */
   caught() { [784, 1047, 1568].forEach((f, i) => this.tone(f, 0.09, { type: 'triangle', delay: i * 0.06, gain: 0.13 })); }
   weak() { this.tone(330, 0.12, { type: 'sine', to: 262, gain: 0.08 }); }

@@ -1,4 +1,4 @@
-import { HEROES, ROLES, TALENT_COUNT, TALENT_PRICES, heroPower, talentTier, teamPower } from './data';
+import { HEROES, ROLES, TEAM_SIZE, TALENT_COUNT, TALENT_PRICES, heroPower, talentTier, teamPower } from './data';
 import { LEVELS } from './levels';
 import { REPLAY_SHARE, buyGear, buyLevel, choicesDue, gearPrice, nextLevelPrice, ownedIds, raiseStar, starPrice, starsOf, talentOpen, teamOf, type Save } from './save';
 import type { HeroId, Role } from './types';
@@ -6,13 +6,14 @@ import type { HeroId, Role } from './types';
 /**
  * What the camp would say to a team that is not strong enough yet (D-197): the one thing that costs the least and
  * helps the most, worked out from the save alone. What costs no coins comes first (a hero the camp owes a choice of,
- * a star of friendship the badges already pay for, a talent the points already pay for); then, of what the coins
+ * places left free on the grid while heroes wait beside it, a star of friendship the badges already pay for, a talent the points already pay for); then, of what the coins
  * can pay now, whatever lifts the team's power most for its price (a team level, or the gear of a role that plays).
  * When nothing can be paid for, it names the stage already won that gives the most coins when played again, and
  * what those coins are being kept for.
  */
 export type Advice =
   | { kind: 'hero' }
+  | { kind: 'seat'; n: number }
   | { kind: 'star'; hero: HeroId; to: number; price: number; have: number }
   | { kind: 'talent'; price: number; have: number }
   | { kind: 'level'; to: number; price: number; have: number }
@@ -30,6 +31,9 @@ function playing(save: Save): HeroId[] {
 
 export function advise(save: Save): Advice {
   if (choicesDue(save) > 0) return { kind: 'hero' };
+  const on = save.lineup.filter(Boolean).length;
+  const seats = Math.min(TEAM_SIZE - on, ownedIds(save).length - on);
+  if (on && seats > 0) return { kind: 'seat', n: seats };
   const ids = playing(save);
   const power = (s: Save): number => teamPower(teamOf(s), ids);
   const now = power(save);

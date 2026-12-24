@@ -1,5 +1,5 @@
 import { POOL, STARS_PER_CHOICE, TALENT_COUNT, TALENT_PRICES, talentTier } from './data';
-import { choicesDue, owns, talentOpen, type Save } from './save';
+import { choicesDue, join, owns, talentOpen, type Save } from './save';
 import type { HeroId } from './types';
 
 /**
@@ -24,5 +24,5 @@ export function buyTalent(save: Save, i: number): Save | null {
 /** Takes one of the heroes on offer, when a choice is due. */
 export function chooseHero(save: Save, id: HeroId): Save | null {
   if (choicesDue(save) < 1 || !offer(save).includes(id)) return null;
-  return { ...save, heroes: { ...save.heroes, [id]: 1 } };
+  return join(save, id);
 }

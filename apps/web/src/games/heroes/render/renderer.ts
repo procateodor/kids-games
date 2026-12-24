@@ -24,7 +24,7 @@ const OVERHEAD = 1.5;
  * Heroes who cheer the same Grump come to stand almost in one place, and whoever is nearer would hide the one behind
  * (worst on a phone held sideways, where the rows are close). So the picture staggers them sideways: a hero whom
  * someone nearer would cover steps aside toward its own end of the field until its face is clear, so three at one
- * Grump stand in a slanting line. `STAGGER` is how much of two bodies' width is kept between them, `STAGGER_MOST`
+ * Grump stand in a slanting line. A Grump that another would cover steps the other way, half as far. `STAGGER` is how much of two bodies' width is kept between them, `STAGGER_MOST`
  * how far (in bodies) anyone steps.
  */
 export const STAGGER = 0.85;
@@ -63,6 +63,9 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   private readonly order: Unit[] = [];
   /** Where each one of `order` is drawn, across. */
   private readonly at: number[] = [];
+  /** How far each one's bar stands over its own place (by its number), and where this picture's bars are: across, down and how wide, by turns. */
+  private readonly lift = new Float32Array(64);
+  readonly bars: number[] = [];
   private lastDraw = 0;
   /** How everyone moves beyond their places (render/life.ts): null until it has come, when they only stand and walk. */
   private show: Show | null = null;
@@ -270,6 +273,24 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     famSign(ctx, fam as 0, x - w / 2 - S * 0.13, y + h / 2, Math.max(5, S * 0.13), pal);
   }
 
+  /**
+   * Where a bar goes that would lie over one of a nearer row: just above it. Asked from the front row to the back; it
+   * glides there and back, so no bar jumps.
+   */
+  clear(id: number, x: number, top: number, w: number, dt: number): number {
+    const { bars, lift, size: S } = this;
+    let y = top;
+    for (let round = 0; round < 4; round++) {
+      let hit = false;
+      for (let i = 0; i < bars.length; i += 3) if (Math.abs(bars[i]! - x) < (bars[i + 2]! + w) / 2 + S * 0.12 && Math.abs(bars[i + 1]! - y) < S * 0.2) { y = bars[i + 1]! - S * 0.21; hit = true; }
+      if (!hit) break;
+    }
+    bars.push(x, y, w);
+    const k = id % 64;
+    lift[k] = lift[k]! + (top - y - lift[k]!) * Math.min(1, dt * 9);
+    return top - lift[k]!;
+  }
+
   private clouds(ctx: Ctx, u: Unit, x: number, top: number, now: number): void {
     const { pal, size: S } = this;
     const r = S * 0.09;
@@ -289,9 +310,9 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   }
 
   /**
-   * Where each one of `order` is drawn (`at`, by its place in the order): its own place, and for a hero whom those
-   * drawn after it (nearer rows) would cover, a step aside to the left. From the front to the back, so whoever
-   * stepped aside is where the one behind it sees it. Smooth in the places: nobody jumps.
+   * Where each one of `order` is drawn (`at`, by its place in the order): its own place, and for one whom those
+   * drawn after it (nearer rows) would cover, a step aside: a hero to the left, a Grump to the right. From the front to
+   * the back, so whoever stepped aside is where the one behind it sees it. Smooth in the places: nobody jumps.
    */
   stagger(order: readonly Unit[], alpha: number): readonly number[] {
     const { at, size: S } = this;
@@ -301,10 +322,12 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       at[i] = this.ux(lerp(u.px, u.x, alpha), lerp(u.py, u.y, alpha), u.side, u.boss >= 0);
     }
     const least = this.roomL + S * 0.45;
+    const most = this.surface.w - S * 0.6;
     for (let i = order.length - 2; i >= 0; i--) {
       const u = order[i]!;
-      if (u.side !== 0 || !u.alive) continue;
+      if (!u.alive || u.boss >= 0) continue;
       const own = at[i]!;
+      const way = u.side ? 1 : -1;
       const y = lerp(u.py, u.y, alpha) * this.gap;
       // (a few rounds: whoever steps clear of one may now stand behind the next)
       for (let round = 0; round < 3; round++) {
@@ -314,16 +337,16 @@ export class HeroesRenderer implements StageRenderer<Palette> {
           if (o.side === 1 && (!o.alive || o.hideT > 0)) continue;
           // how much of the hero the other covers: across, by their widths; down, by how much nearer it stands
           const reach = S * STAGGER * (o.side === 0 ? 0.8 : o.boss >= 0 ? 1.45 : o.grump === 'mini' ? 0.74 : 0.95);
-          const dx = at[i]! - at[j]!;
+          const dx = (at[i]! - at[j]!) * way;
           const kx = 1 - Math.abs(dx) / reach;
           const ky = 1 - (lerp(o.py, o.y, alpha) * this.gap - y) / (S * (o.boss >= 0 ? 1.6 : 1));
           if (kx <= 0.02 || ky <= 0) continue;
-          at[i] = at[i]! - (reach + dx) * Math.min(1, kx * 3) * Math.min(1, ky * 2);
+          at[i] = at[i]! + way * (reach - dx) * Math.min(1, kx * 3) * Math.min(1, ky * 2);
           moved = true;
         }
         if (!moved) break;
       }
-      at[i] = Math.max(Math.min(least, own), own - STAGGER_MOST * S, at[i]!);
+      at[i] = u.side ? Math.min(Math.max(most, own), own + 0.5 * STAGGER_MOST * S, at[i]!) : Math.max(Math.min(least, own), own - STAGGER_MOST * S, at[i]!);
     }
     return at;
   }
@@ -482,14 +505,15 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     }
     // the bars and the little signs over the heads, above everyone (while the match is on: once it is over the picture is only who is there)
     if (s.stage === 'match' && s.status === 'playing') {
-      for (let i = 0; i < order.length; i++) {
+      this.bars.length = 0;
+      for (let i = order.length - 1; i >= 0; i--) {
         const u = order[i]!;
         if (!u.alive) continue;
         const x = this.at[i]!;
         const feet = this.py(lerp(u.py, u.y, alpha));
         const tall = u.side === 1 ? (S / 1.8) * (u.boss >= 0 ? 1.9 : u.grump === 'mini' ? 0.62 : 1) * 1.9 : S * 1.16;
-        const top = feet - tall - S * 0.26;
         const w = S * (u.boss >= 0 ? 1.7 : 0.86);
+        const top = u.hideT > 0 ? feet - tall - S * 0.26 : this.clear(u.id, x, feet - tall - S * 0.26, w, dt);
         const share = clamp(u.hp / u.max, 0, 1);
         if (u.hideT <= 0) this.bar(ctx, x, top, w, share, u.side ? pal.sulkBar : share < 0.35 ? pal.pepLow : pal.pep, u.shield / u.max, u.fam, u.side ? -1 : u.spark / 100);
         this.clouds(ctx, u, x, top, now);

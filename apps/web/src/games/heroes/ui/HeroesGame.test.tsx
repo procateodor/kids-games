@@ -16,6 +16,7 @@ import { PlaceBoard } from './PlaceBoard';
 beforeAll(async () => {
   // (the camp's dialog is fetched when first opened: on a busy machine that alone can outlast a test's patience)
   await import('./CampDialog');
+  await import('./Portraits');
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 });
 beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });
@@ -39,7 +40,7 @@ describe('HeroesGame', () => {
     const onExit = vi.fn();
     render(<HeroesGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
     expect(screen.getByRole('dialog', { name: 'Primii Mofturoși' })).toBeInTheDocument();
-    expect(screen.getByText('Înveselește cei 2 Mofturoși.')).toBeInTheDocument();
+    expect(screen.getByText('Înveselește-i pe cei 2 Mofturoși.')).toBeInTheDocument();
     expect(screen.getByText('Prima victorie: o insignă pentru Țup. Trei stele: încă una.')).toBeInTheDocument();
     expect(screen.getByText('Nimeni nu se așază să se odihnească')).toBeInTheDocument();
     expect(screen.getByText(/^Termină în cel mult \d+ de secunde$/)).toBeInTheDocument();
@@ -55,11 +56,11 @@ describe('HeroesGame', () => {
     fireEvent.click(start);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     countDown();
-    // the clock is shown from the start, and does not run while the team is placed
-    expect(screen.getByRole('timer')).toHaveTextContent('150');
+    // the clock is shown from the start (the third star's time while it lasts), and does not run while the team is placed
+    expect(screen.getByRole('timer', { name: 'Timp pentru a treia stea: 50' })).toHaveTextContent('50');
     expect(screen.getByRole('heading', { name: /^Așază echipa · 3 din 5$/ })).toBeInTheDocument();
     wait(1500);
-    expect(screen.getByRole('timer')).toHaveTextContent('150');
+    expect(screen.getByRole('timer')).toHaveTextContent('50');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByRole('dialog', { name: 'Pauză' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continuă' })).toHaveFocus();
@@ -70,7 +71,7 @@ describe('HeroesGame', () => {
     expect(document.querySelector('[data-place]')).toBeNull();
     expect(portraits()).toHaveLength(3);
     wait(2000);
-    expect(Number(screen.getByRole('timer').textContent)).toBeLessThan(150);
+    expect(Number(screen.getByRole('timer').textContent)).toBeLessThan(50);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(board()).toMatch(/^Meci, în pauză\. Timp: \d+ de secunde\. Echipa ta, în stânga: Țup în față, sus, voie bună \d+%, scânteie \d+%; Martinel în față, la mijloc, /);
     fireEvent.click(screen.getByRole('button', { name: 'Ieși' }));
@@ -523,7 +524,7 @@ describe('Heroes of the Meadow for the registry', () => {
     expect(HEROES_LEVELS).toHaveLength(HEROES_LEVEL_COUNT);
     expect(HEROES_LAYOUT.map((u) => u.levels.length)).toEqual(Array.from({ length: 12 }, () => 8));
     expect(HEROES_LEVELS[0]!.goal).toEqual({
-      ro: 'Înveselește cei 2 Mofturoși. Prima victorie: o insignă pentru Țup. Trei stele: încă una.',
+      ro: 'Înveselește-i pe cei 2 Mofturoși. Prima victorie: o insignă pentru Țup. Trei stele: încă una.',
       en: 'Cheer up all 2 Grumps. First win: a badge for Țup. Three stars: one more.',
     });
     expect(HEROES_LEVELS.filter((l) => l.boss).map((l) => l.id)).toEqual(Array.from({ length: 12 }, (_, i) => `u${i + 1}-8`));

@@ -98,6 +98,20 @@ describe('what a stage gives', () => {
     expect(owns(readSave(r.save), 'zuzu')).toBe(true);
   });
 
+  it('a hero who joins takes a free place on a grid with room, and leaves a full or untouched one as it is', () => {
+    const three: Save = { ...EMPTY_SAVE, lineup: ['', '', 'tup', '', '', 'martinel', 'ilinca', '', ''] };
+    const boss = applyRewards(three, { stage: 8, won: true, stars: 1 }).save;
+    expect(boss.lineup.filter(Boolean)).toHaveLength(4);
+    expect(boss.lineup).toContain('zuzu');
+    // those already placed did not move
+    three.lineup.forEach((id, i) => { if (id) expect(boss.lineup[i]).toBe(id); });
+    const picked = chooseHero({ ...three, stars: '3333' }, 'testi')!;
+    expect(picked.lineup).toContain('testi');
+    const full: Save = { ...boss, stars: '3333', lineup: ['ilinca', '', 'tup', '', 'zuzu', 'martinel', '', '', 'oac'], heroes: { ...boss.heroes, oac: 1 } };
+    expect(chooseHero(full, 'testi')!.lineup).toEqual(full.lineup);
+    expect(applyRewards(EMPTY_SAVE, { stage: 8, won: true, stars: 1 }).save.lineup).toEqual(EMPTY_SAVE.lineup);
+  });
+
   it('every twelve stars the camp offers a choice of three named heroes, never a draw', () => {
     let s: Save = EMPTY_SAVE;
     expect(choicesDue(s)).toBe(0);
