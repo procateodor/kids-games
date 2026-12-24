@@ -301,7 +301,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
       }
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s); handle(ev, r.s); }
-      if (recordFalls(run.current!, mode, bestScore)) { renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold'); say(t.newBest, true); setCheers((n) => n + 1); }
+      if (recordFalls(run.current!, mode, bestScore)) { renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold', true); say(t.newBest, true); setCheers((n) => n + 1); }
     },
     ended: () => finish(run.current!),
     after: (now, steps) => {
