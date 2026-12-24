@@ -614,7 +614,10 @@ export class SnakeRenderer {
     const hy = py[0]!;
     // the head faces the way it is travelling (the step it is on), not towards the piece behind it: mid-turn that piece
     // is still short of the corner, and aiming along the line between them tilted the head 45° through every turn
-    const target = Math.atan2(DY[s.dir]!, DX[s.dir]!);
+    // (a turn that waits for its cell shows at once: the head leans that way, up to a quarter of a second before it goes)
+    const next = s.queue[0];
+    const lean = next === undefined || s.status !== 'playing' ? 0 : Math.sign(DX[s.dir]! * DY[next]! - DY[s.dir]! * DX[next]!) * 0.42;
+    const target = Math.atan2(DY[s.dir]!, DX[s.dir]!) + lean;
     if (!this.headAngleSet) { this.headAngle = target; this.headAngleSet = true; }
     let diff = target - this.headAngle;
     while (diff > Math.PI) diff -= TAU;
