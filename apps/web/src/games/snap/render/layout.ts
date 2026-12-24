@@ -33,7 +33,7 @@ export function layoutFor(w: number, h: number): Layout {
   const cx = w / 2;
   const u = upright ? Math.min(w * 0.125, h * 0.066, 76) : Math.min(h * 0.125, w * 0.06, 76);
   const half = upright ? Math.min(w * 0.42, h * 0.27, 330) : Math.min(w * 0.5 - u * 4.4, h * 0.64, 340);
-  const cy = upright ? Math.max(h * 0.43, u * 3.4 + half * 0.62) : h * (h < 420 ? 0.37 : 0.42);
+  const cy = upright ? Math.max(h * 0.43, 104 + u * 2.9 + half * 0.5) : h * (h < 420 ? 0.37 : 0.42);
   const back = upright ? Math.min(h * 0.78, cy + half * 0.74) : h * (h < 420 ? 0.68 : 0.7);
   const front = upright ? Math.min(h - 76, back + Math.max(54, h * 0.13)) : h * (h < 420 ? 0.93 : 0.9);
   const size = Math.min((front - back) * 0.8, half * 0.42, 112);

@@ -46,6 +46,7 @@ export function SnapGame(props: SnapGameProps) {
   useEffect(() => { renderer.current?.say(t.word); }, [renderer, t]);
   const hands = useRef(new Hands());
   const mind = useRef(newMind());
+  const spoken = useRef('');
   const [pushed, setPushed] = useState(false);
 
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
@@ -91,7 +92,8 @@ export function SnapGame(props: SnapGameProps) {
           default: break;
         }
       }
-      if (words) io.say(words, true);
+      // the same line twice running is a new one to a screen reader only if its text differs: it ends in a space then
+      if (words) { spoken.current = words === spoken.current ? `${words}\u00a0` : words; io.say(spoken.current, true); }
     },
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
     onKeyDown: (e) => {

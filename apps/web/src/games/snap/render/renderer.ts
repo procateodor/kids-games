@@ -166,9 +166,12 @@ export class SnapRenderer {
     const l = this.layout;
     const t = s.thing;
     const kind = t.spec.kind;
-    const [x, y] = this.creasePlace(s);
+    // the thing as it was an instant before: whole up to this line, in the bend that was last seen
     const o = this.body;
+    this.pose(t, this.seen, at);
     const { a, b } = o;
+    const c0 = o.curve.at(at, -this.strain.dir * radius(o, at) * 0.6);
+    const x = l.cx + this.shift + c0.x; const y = l.cy - this.lift + c0.y;
     this.snapAt = now; this.snapX = x; this.snapY = y; this.snapWord = all || kind === 'ciocolata' ? this.words[kind] : '';
     this.joyAt = now;
     const force = clamp(0.8 + (s.input.push || s.input.grip ? 0.25 : 0), 0.8, 1.2);
@@ -203,15 +206,15 @@ export class SnapRenderer {
 
   /* ---------------- a frame ---------------- */
 
-  /** Bends the spine to `bend` and sets what is left of the thing to be drawn. */
-  private pose(t: Thing, bend: number): void {
+  /** Bends the spine to `bend` and sets what is left of the thing to be drawn (with `giving`, before that line gave). */
+  private pose(t: Thing, bend: number, giving?: number): void {
     const { body: o, strain: k, layout: l } = this;
     const shape = SHAPE[t.spec.kind];
     o.kind = t.spec.kind; o.A = l.half; o.H = l.half * shape.thick;
     o.seed = 5 + (t.spec.lines?.length ?? 0) * 3;
     o.lines = t.lines.map((q) => q.at);
     o.a = -1; o.b = 1;
-    const line = t.lines[Math.max(0, t.at)]!;
+    const line = t.lines.find((q) => q.at === giving) ?? t.lines[Math.max(0, t.at)]!;
     for (const q of t.lines) if (q.done && q !== line) { if (q.at < line.at) o.a = Math.max(o.a, q.at); else o.b = Math.min(o.b, q.at); }
     o.brokenA = o.a > -1; o.brokenB = o.b < 1;
     k.crease = line.at; k.crack = t.crack; k.bend = bend; k.dir = bend < 0 ? -1 : 1;

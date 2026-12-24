@@ -163,6 +163,16 @@ describe('beat', () => {
     expect(kinds(wait)).toContain('snap');
     expect(slips(wait)).toEqual([]);
   });
+  test('a finger that rests bent when the light has gone is given room for the next push', () => {
+    const s = ready('beat');
+    // it comes in just after a light, bent right down, and rests there
+    play(s, 60 * 6, (_, g) => { g.input.grip = true; g.input.raw = g.thing.light > 0.8 || g.input.raw ? 1.05 : 0; });
+    expect(s.done).toBe(0);
+    expect(s.slips).toBe(0);
+    expect(Math.abs(s.thing.drive)).toBeLessThan(0.6);
+    const ev = play(s, 60 * 3, (_, g) => { g.input.raw = g.thing.lit ? 1.6 : 1.05; });
+    expect(ev.find((e) => e.type === 'snap')).toMatchObject({ clean: true });
+  });
   test('held still, the light passes and nothing happens', () => {
     const s = ready('beat');
     const ev = play(s, 60 * 6, pull(2, 0.7));
@@ -173,6 +183,12 @@ describe('beat', () => {
 });
 
 describe('to and fro', () => {
+  test('short taps alone wear it through, a swing for each', () => {
+    const s = ready('fro');
+    const ev = play(s, 60 * 6, key((n) => n % 36 < 3));
+    expect(ev.find((e) => e.type === 'snap')).toMatchObject({ clean: true });
+    expect(ev.filter((e) => e.type === 'wear').slice(0, 4).map((e) => (e.type === 'wear' ? e.side : 0))).toEqual([1, -1, 1, -1]);
+  });
   test('one way alone never wears it; there and back does, and it cannot slip', () => {
     const s = ready('fro');
     play(s, 200, pull(3));

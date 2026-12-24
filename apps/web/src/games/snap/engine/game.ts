@@ -19,6 +19,9 @@ const NUDGE_STEPS = 7;
 const HOLD_FROM = 11;
 const HOLD_GAIN = 20;
 const HOLD_MOST = 3.6;
+/** To and fro, one press is one whole swing, however short: these steps, and as many bends in each. */
+const SWING_STEPS = 16;
+const SWING = 0.085;
 
 /** Slips on one thing after which it gives anyway: nobody stays stuck. */
 export const MERCY = 3;
@@ -156,7 +159,7 @@ function work(s: GameState, t: Thing): void {
   if (pushing) {
     if (t.pushAge < 0 && i.push !== 0) {
       t.pushAge = 0;
-      t.nudge = NUDGE_STEPS;
+      t.nudge = rule === 'fro' ? SWING_STEPS : NUDGE_STEPS;
       t.dir = i.auto && rule === 'fro' && t.last !== 0 ? (-t.last as -1 | 1) : (i.push as -1 | 1);
     }
     if (t.pushAge >= 0) t.pushAge++;
@@ -167,7 +170,7 @@ function work(s: GameState, t: Thing): void {
     // held with a key, a thing that wants to be held stops at its mark by itself: the key's skill is not to let go
     if (rule === 'hold') to = clamp(to, -TUNE.hold.pose, TUNE.hold.pose);
     // (the bend back through straight is no work of the child's)
-    if (rule === 'fro' && t.drive * t.dir < 0) to = t.drive * 0.7 + t.dir * 0.02;
+    if (rule === 'fro') to = t.drive * t.dir < 0 ? t.drive * 0.7 + t.dir * 0.02 : t.dir * Math.min(1, Math.abs(t.drive) + SWING);
     t.drive = to;
   } else if (gripping) {
     t.byPush = false;
@@ -267,6 +270,8 @@ function work(s: GameState, t: Thing): void {
       run(t, t.lit ? a : Math.min(a, b.stiff) * 0.8);
       if (t.lit) { if (a >= b.at && a > t.litAt + 0.08) snap(s, t, dir); }
       else if (a >= b.most) slip(s, t, 'early');
+      // a finger that rests bent when the light has gone is pushed back a little, so there is a push left for the next light
+      else if (gripping && a > b.stiff * 0.8) t.base += (i.raw - t.base) * DT * 1.6;
       break;
     }
 

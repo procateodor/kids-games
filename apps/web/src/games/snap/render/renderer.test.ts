@@ -1,0 +1,66 @@
+import { createGame, configFromLevel, tick } from '../engine/game';
+import { botMove, newMind } from '../engine/bot';
+import { LEVELS } from '../engine/levels';
+import { layoutFor, type GoodsId } from './layout';
+import { readPalette } from './palette';
+import { SnapRenderer } from './renderer';
+
+/** A context that takes every call and refuses a number that is not one: a picture drawn at NaN is drawn nowhere. */
+function fakeCanvas(): { canvas: HTMLCanvasElement; calls: () => number } {
+  let calls = 0;
+  const g: Record<string | symbol, unknown> = {};
+  const ctx = new Proxy(g, {
+    get: (o, k) => {
+      if (k in o) return o[k];
+      if (k === 'measureText') return (s: string) => ({ width: s.length * 10 });
+      if (String(k).startsWith('create')) return () => ({ addColorStop: () => {} });
+      return (...a: unknown[]) => { calls++; for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) throw new Error(`${String(k)}(${a.join()})`); };
+    },
+    set: (o, k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) throw new Error(`${String(k)} = ${v}`); o[k] = v; return true; },
+  });
+  const canvas = document.createElement('canvas');
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+  return { canvas, calls: () => calls };
+}
+
+afterEach(() => { vi.restoreAllMocks(); });
+
+test.each(LEVELS.flatMap((l) => [[l.id, false], [l.id, true]] as const))('%s is drawn whole from the first step to the end (reduced motion: %s)', (id, still) => {
+  vi.stubGlobal('Path2D', class { addPath() {} });
+  const { canvas, calls } = fakeCanvas();
+  const r = new SnapRenderer(canvas, readPalette(document.body));
+  r.reducedMotion = still;
+  r.resize(390, 844, 1);
+  const s = createGame(configFromLevel(LEVELS.find((l) => l.id === id)!));
+  r.reset();
+  const m = newMind();
+  let now = 1000;
+  // nobody plays at first: the hand shows the way; then the bot does
+  for (let n = 0; n < 60 * 60 && s.status === 'playing'; n++) {
+    if (n > 150) botMove(s, m);
+    const ev = tick(s);
+    now += 1000 / 60;
+    if (ev.length) r.onEvents(ev, s, now);
+    if (n % 3 === 0) r.draw(s, 0.5, now);
+  }
+  expect(s.status).toBe('won');
+  for (let i = 0; i < 40; i++) r.draw(s, 1, now += 40);
+  expect(calls()).toBeGreaterThan(1000);
+  vi.unstubAllGlobals();
+});
+
+test('on every screen the thing, the friends and the goods are in the picture, and clear of the bar', () => {
+  const all: GoodsId[] = ['jar', 'plate', 'nest', 'jug'];
+  for (const [w, h] of [[320, 568], [390, 844], [568, 320], [667, 375], [844, 390], [768, 1024], [820, 1180], [1280, 800], [1920, 1080]] as const) {
+    const l = layoutFor(w, h);
+    expect(l.half).toBeGreaterThan(100);
+    expect(l.cx - l.half).toBeGreaterThanOrEqual(0);
+    expect(l.cy - l.half * 0.27).toBeGreaterThan(h < 470 ? 50 : 100);
+    expect(l.back).toBeLessThan(l.front);
+    expect(l.front).toBeLessThan(h);
+    for (const f of l.friends) { expect(f.x - f.u * 0.9).toBeGreaterThanOrEqual(0); expect(f.x + f.u * 0.9).toBeLessThanOrEqual(w); expect(f.y - f.u * 2).toBeGreaterThan(l.upright ? 90 : 0); }
+    for (const id of all) { const q = l.goods(all, id); expect(q.x - q.u).toBeGreaterThan(-q.u * 0.6); expect(q.x + q.u * 0.6).toBeLessThan(w + 1); }
+    // a whole pull fits under the finger that starts at the thing
+    expect(l.cy + l.reach * 1.1).toBeLessThan(h);
+  }
+});
