@@ -3,6 +3,7 @@ import { configFromLevel, parScore, perfectScore, sunSeconds, toolsOf, worksOf }
 import {
   ARRIVE_STEPS, COMBO_STEP, GLAD_STEPS, MAX_MULT, MAX_SPOTS, POINTS, REACH, SIZE, SLOTS, act, createGame, cycleTool, feed, hintFood, hintTool, holdRing, leave,
   lowest, moveRing, multiplier, needOf, pickTool, pointAt, press, spotDone, spotOpen, spotsLeft, tick, toolFits, trayTools,
+  spotsSeen, standing,
 } from './game';
 import { adventureStars, enoughScore, fewMisses, goalProgress, inTime, outcomeOf, secondStar, xpFor } from './scoring';
 import { CAST, FOODS, STAGE, TOOLS, type FriendPlan, type GameEvent, type GameState, type LevelDef, type Spot, type Tool } from './types';
@@ -389,6 +390,21 @@ describe('hidden spots and the puddle party', () => {
     const rest = bathe(s);
     expect(of(rest, 'reveal')).toHaveLength(0);
     expect(s.spotsDone).toBe(3);
+  });
+
+  it('the friend comes with the spots that show: what hides is told by the rinse, not before', () => {
+    const s = game({ friends: [{ who: 'tup', mud: 3, hidden: 2, leaves: 1 }] });
+    const came = [...tick(s)].find((e) => e.type === 'arrive');
+    expect(came).toMatchObject({ spots: 4 });
+    expect([spotsSeen(s), spotsLeft(s)]).toEqual([4, 6]);
+  });
+
+  it('a friend leaves as it is: foamy or rinsed where the level stops there, clean, or clean and fed', () => {
+    const how = (over: Parameters<typeof game>[0]) => standing(game(over));
+    expect(how({ friends: [{ mud: 3 }], last: 1 })).toBe('foam');
+    expect(how({ friends: [{ mud: 3 }], first: 1, last: 2 })).toBe('rinsed');
+    expect(how({ friends: [{ mud: 3 }] })).toBe('clean');
+    expect(how({ friends: [{ mud: 3, wants: 1, choices: 2 }] })).toBe('full');
   });
 
   it('with nothing else to wash, the hidden spots show by themselves', () => {

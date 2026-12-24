@@ -1,5 +1,5 @@
 import { randInt } from '../../kit/rng';
-import { CAST, FOODS, STAGE, TOOLS, type Bubble, type Food, type Friend, type FriendPlan, type GameConfig, type GameEvent, type GameState, type Spot, type Tool, type Who } from './types';
+import { CAST, FOODS, STAGE, TOOLS, type Bubble, type Food, type Friend, type FriendPlan, type GameConfig, type GameEvent, type GameState, type Spot, type Standing, type Tool, type Who } from './types';
 
 /** The simulation's fixed step: 60 a second. */
 export const STEP_MS = 1000 / 60;
@@ -54,6 +54,13 @@ export function spotsLeft(s: GameState): number {
   for (const sp of s.friend.spots) if (!spotDone(s, sp)) n++;
   return n;
 }
+
+/** Spots still to clean that show: what a hidden one is told by is the rinse, not the count before it. */
+export const spotsSeen = (s: GameState): number => s.friend.spots.reduce((n, sp) => n + (spotOpen(s, sp) ? 1 : 0), 0);
+
+/** How the friend in the tub stands once it is looked after: a level may stop at the foam or the rinse, or ask for no treat. */
+export const standing = (s: GameState): Standing =>
+  s.friend.wants.length ? 'full' : s.cfg.last === STAGE.foam ? 'foam' : s.cfg.last === STAGE.wet ? 'rinsed' : 'clean';
 
 /** The first tool, in the bath's order, that some open spot needs (null: nothing to wash). */
 export function lowest(s: GameState): Tool | null {
@@ -426,7 +433,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   const fr = s.friend;
   if (s.fresh) {
     s.fresh = false;
-    events.push({ type: 'arrive', who: fr.who, party: fr.party, index: s.index, spots: fr.spots.length });
+    events.push({ type: 'arrive', who: fr.who, party: fr.party, index: s.index, spots: spotsSeen(s) });
   }
   if (inp.picked) { inp.picked = false; events.push({ type: 'tool', tool: s.tool, auto: false }); }
   if (s.sunLeft > 0 && --s.sunLeft === 0) events.push({ type: 'sunset' });
