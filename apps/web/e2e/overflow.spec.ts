@@ -265,6 +265,25 @@ for (const locale of ['ro', 'en'] as const) {
  * WCAG 1.4.4 on a phone: the browser's text set twice as large (32 px). The settings key ran off the bar, the third tab off
  * the screen, and the numbers out of their tiles.
  */
+// The first level's card, as the page opens and before it is scrolled: it opened upwards on these screens, and the unit's
+// header, which rests just over the first level, lay over its title.
+for (const [w, h] of [[1280, 800], [1024, 768], [768, 1024]] as const) {
+  test(`the first level’s card is read whole, ${w}×${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await seed(page, 'ro');
+    for (const path of ['/jocuri/autostrada/', '/jocuri/eroii/']) {
+      await page.goto(path);
+      await page.locator('[data-node-state="current"]').first().click();
+      const card = page.locator('[data-slot="level-card"]');
+      await expect(card).toBeVisible();
+      await expect.poll(() => card.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.top + 14, r.bottom - 14].every((y) => el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+      })).toBe(true);
+    }
+  });
+}
+
 for (const [w, h] of [[320, 568], [390, 844], [844, 390]] as const) {
   test.describe(`text twice as large, ${w}×${h}`, () => {
     test.use({ viewport: { width: w, height: h } });

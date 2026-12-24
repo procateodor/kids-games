@@ -460,7 +460,9 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
                     data-slot="level-card"
                     side="bottom"
                     sideOffset={10}
-                    collisionPadding={{ top: 12 + pinnedTop, right: 12, bottom: 12 + pinnedBottom, left: 12 }}
+                    // a unit's first level always opens downwards, whatever room there is (the page glides, showWhole): over
+                    // it lies the unit's header, which covered the card's words on a laptop before the page was scrolled
+                    collisionPadding={{ top: 12 + pinnedTop, right: 12, bottom: i === 0 ? -9999 : 12 + pinnedBottom, left: 12 }}
                     // over the path, under whatever a page pins over it (a pinned header, a tab bar: z-20 and up): the
                     // card belongs to its level and scrolls away under them with it (D-161; it lay over everything)
                     className="z-10 outline-none data-[state=open]:animate-float-in data-[state=closed]:animate-float-out"
