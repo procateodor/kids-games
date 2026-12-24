@@ -406,7 +406,11 @@ export class CareRenderer implements StageRenderer<Palette> {
     if (this.look === 'pond') {
       ctx.save();
       ctx.translate(sf.left, sf.top);
-      paintScenery(ctx, sf.fullW, sf.fullH, this.shore(), pal.scenery, { horizon: cy + 0.1 * u - sf.top });
+      paintScenery(ctx, sf.fullW, sf.fullH, this.shore(), pal.scenery, {
+        horizon: cy + 0.1 * u - sf.top,
+        // (nothing half behind the tray, where it stands at the side)
+        taken: (_left, _top, right) => !this.row && right > this.aw - sf.left,
+      });
       ctx.restore();
       return;
     }
