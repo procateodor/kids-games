@@ -2,7 +2,7 @@ import { useContext, useEffect, useId, useLayoutEffect, useRef, type ReactNode, 
 import { focusStops } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
 import { Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
-import { Badge, BoltIcon, Button, Card, Character, Confetti, HeartIcon, Kbd, LevelCompleteCard, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
+import { Badge, BoltIcon, Button, Card, Character, Confetti, Kbd, LevelCompleteCard, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
 import { HeartsLeft, NextHelp } from './help';
 import { PILL } from './pills';
@@ -417,30 +417,6 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
 /** The tiles of a result's numbers: side by side, and one under another where enlarged text needs the width. */
 const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))] gap-3';
 
-/**
- * The hearts left after a level lost. A level lost costs one, and nothing said so where it happened: on a phone the bar
- * has no room for them, and the first a child knew was the screen that says there are none. The one just lost fades to
- * grey as the panel settles. The play screen gives the count (`HeartsLeft`); a game that costs none shows none.
- */
-function HeartsRow({ t, still }: { t: ShellStrings; still: boolean }) {
-  const left = useContext(HeartsLeft);
-  if (!left) return null;
-  return (
-    <span role="img" aria-label={t.heartsLeft(left.count)} data-hearts={left.count} className="inline-flex items-center gap-0.5">
-      {Array.from({ length: left.max }, (_, i) => (
-        <span key={i} className="relative grid size-5 [&_svg]:size-5">
-          <HeartIcon className={cn('col-start-1 row-start-1', i >= left.count && 'opacity-30 grayscale')} />
-          {i === left.count && !still && (
-            <motion.span className="col-start-1 row-start-1" initial={{ opacity: 1, scale: 1 }} animate={{ opacity: 0, scale: [1, 1.35, 0.7] }} transition={{ duration: 0.45, delay: 0.55, ease: 'easeOut' }}>
-              <HeartIcon />
-            </motion.span>
-          )}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /** One number of a result: its name over the value. */
 export function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -530,6 +506,7 @@ export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 
   const id = useId();
   const retry = useFocusOnMount<HTMLButtonElement>();
   const help = useContext(NextHelp);
+  const hearts = useContext(HeartsLeft);
   return (
     <Panel labelledBy={id} sudden="result">
       <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3 [@media(max-height:340px)]:gap-2', CARD)}>
@@ -538,7 +515,7 @@ export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 
           <h2 id={id} className={cn(TITLE, 'flex items-center justify-center gap-2 [&_svg]:size-8 [&_svg]:shrink-0 [&_svg]:text-danger-text max-sm:[&_svg]:size-7')}>{icon}{heading}</h2>
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
             <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase [@media(max-height:340px)]:sr-only">{title}</p>
-            <HeartsRow t={t} still={still} />
+            {hearts}
           </div>
           <p className="text-body text-muted-foreground max-sm:text-small short:text-small">{hint}</p>
           {help > 0 && <p className="text-body font-extrabold text-success-text max-sm:text-small short:text-small">{t.easier.next}</p>}

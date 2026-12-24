@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { SayAgain, roSpoken, useVoice } from './voice';
+import { roSpoken } from './strings';
+import { SayAgain, useVoice } from './voice';
 
 const spoken: Array<{ text: string; lang: string }> = [];
 const cancel = vi.fn();

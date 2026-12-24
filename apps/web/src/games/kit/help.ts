@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, type ReactNode } from 'react';
 import type { BoostKind } from '@/platform/gamification';
 
 /**
@@ -28,5 +28,5 @@ export const chances = (help: number): BoostKind[] => Array<BoostKind>(help).fil
 /** The help the next run would begin with, for the panel of a level lost (kit/Overlays.tsx). */
 export const NextHelp = createContext(0);
 
-/** The hearts there are now and the most there can be, for the same panel; null where a level costs none. */
-export const HeartsLeft = createContext<{ count: number; max: number } | null>(null);
+/** The hearts left, for the same panel (`HeartsRow`, drawn by the play screen); null where a level costs none. */
+export const HeartsLeft = createContext<ReactNode>(null);

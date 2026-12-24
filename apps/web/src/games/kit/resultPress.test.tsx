@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { IntroButtons, IntroFrame, ResultLost } from './Overlays';
+import { HeartsRow } from './HeartsRow';
 import { HeartsLeft } from './help';
 import { SHELL_STRINGS } from './strings';
 
@@ -57,7 +58,7 @@ describe('a result does not take the presses meant for the game', () => {
 
 describe('the hearts left after a level lost', () => {
   it('are shown and read out where a level costs one, and not where it costs none', () => {
-    const { unmount } = render(<HeartsLeft.Provider value={{ count: 1, max: 5 }}>{lost(() => {})}</HeartsLeft.Provider>);
+    const { unmount } = render(<HeartsLeft.Provider value={<HeartsRow count={1} max={5} label={t.heartsLeft(1)} />}>{lost(() => {})}</HeartsLeft.Provider>);
     expect(screen.getByRole('img', { name: 'Ți-a rămas o inimă' }).children).toHaveLength(5);
     unmount();
     render(lost(() => {}));

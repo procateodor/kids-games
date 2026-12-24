@@ -6,9 +6,13 @@ import { ArrowLeft } from 'lucide-react';
 import { BoltIcon, Button, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
+import { HeartsRow } from '@/games/kit/HeartsRow';
 import { HeartsLeft, NextHelp, helpFor, noteResult } from '@/games/kit/help';
 import { PILL } from '@/games/kit/pills';
+// (it listens from here on: a second tap while the game's own code is still loading is known to be one)
+import '@/games/kit/strayPress';
 import { ShopGame } from '@/games/kit/BoostShop';
+import { SHELL_STRINGS } from '@/games/kit/strings';
 import { DEFAULT_DIFFICULTY, type GameOutcome } from '@/games/kit/types';
 import { gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
@@ -97,7 +101,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         // start panel has the shop of boosts (D-174), which spends the gems and hands the run what was bought
         <HudRewards.Provider value={<Rewards summary={summary} locale={locale} onGone={() => setSummary(null)} />}>
         <NextHelp.Provider value={help}>
-        <HeartsLeft.Provider value={level && !module.gentle ? { count: hearts.hearts, max: hearts.max } : null}>
+        <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
         <ShopGame.Provider value={mode === 'endless' ? game.id : null}>
         <module.Game
           // `?bot=1` lets the built-in bot steer, in a dev-tools build only (as `?fps=1`): to see a whole run end to end
