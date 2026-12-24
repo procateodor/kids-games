@@ -281,7 +281,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **References**: the care-for-a-friend form from games for the youngest; the form only.
 - **Core mechanics**: four tools in order (sponge, watering can, towel, brush), spots that turn from mud to foam to
   drops to clean, a treat to pick at the end, soap bubbles, dried mud, hidden spots, a puddle party.
-- **Learning path**: 64 baths in 8 units; units 5–8 are grown from a few numbers per unit. Gentle: no bath can be
+- **Learning path**: 64 baths in 8 units; in units 5–8 every bath is a small story of its own, written by hand (D-212). Gentle: no bath can be
   lost. The bot three-stars all 64; a small-hands player finishes all 64.
 - **Infinite mode**: none, by design (D-193): one long path instead.
 - **Controls**: tap a tool and rub or tap the spots, or drag the tool from the tray; keys 1–4, arrows, Space; a
@@ -296,7 +296,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **References**: sorting by colour and size from games for the youngest; the form only.
 - **Core mechanics**: things into containers by the rule on a picture label (colour, shape, size, kind, two
   attributes, a count, the odd one out); a table, and a moving shelf from unit 3; golden things; a row multiplier.
-- **Learning path**: 64 rounds in 8 units; units 5–8 are grown from a few numbers per unit. Gentle: no round can be
+- **Learning path**: 64 rounds in 8 units; in units 5–8 every level has an idea of its own, written by hand (D-212). Gentle: no round can be
   lost. The bot three-stars all 64; a small-hands player finishes all 64.
 - **Infinite mode**: none, by design (D-193).
 - **Controls**: drag, or tap a thing and then a container; arrows, Space and 1–4; a controller.
