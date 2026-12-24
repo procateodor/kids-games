@@ -182,6 +182,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           break;
         case 'poison': sound.poison(); shout(t.poisoned, 'super'); say(t.poisoned, true); break;
         case 'power': sound.power(e.power); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'powerEnd': sound.fade(); break;
         case 'shieldBreak': {
           const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;

@@ -149,6 +149,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
           // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
           break;
         case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'powerEnd': sound.fade(); break;
         case 'shieldBreak': {
           const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;

@@ -169,6 +169,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
           gathered = true;
           break;
         case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'powerEnd': sound.fade(); break;
         case 'shieldBreak': sound.shield(); shout(t.shieldBroke, 'info'); say(t.shieldBroke, true); break;
         case 'stumble':
           if (s.status === 'playing') { sound.stumble(); shout(t.stumbled(s.lives), 'danger'); say(t.stumbled(s.lives), true); } else sound.crash();
