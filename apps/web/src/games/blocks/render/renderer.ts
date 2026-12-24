@@ -14,9 +14,9 @@ import type { Palette } from './palette';
  * changes size or the theme changes) and stamped from there, so a frame is a few dozen stamps and nothing is built
  * while it is drawn.
  *
- * Nothing moves by itself while it is played, so a frame is drawn only when something has changed (`View.rev`) or while something
- * is still moving (a patch settling, a bed in bloom, a patch gliding back): a garden that is being looked at costs
- * nothing.
+ * A frame is drawn only when something has changed (`View.rev`) or while something is still moving (a patch settling, a
+ * bed in bloom, a patch gliding back, a patch of the tray hopping once after some quiet seconds): a garden that is being
+ * looked at costs next to nothing.
  */
 
 /** What the screen holds beside the engine's state: the patch in hand and where it would go. The play component owns it and raises `rev` whenever it changes it. */
@@ -61,6 +61,10 @@ const RUN_MS = 420;
 const RESCUE_MS = 900;
 const FLOWER_MS = 420;
 const PARTY_MS = 6000;
+/** Nobody playing: a patch of the tray hops once; or, for a first garden, it goes to a place where it fits, waits and fades. */
+const HOP_MS = 520;
+const SHOW_MS = 2600;
+const SHOW_GO = 0.42;
 const LOSS_MS = 700;
 /** Full screen (D-177): the lawn round the garden is laid out on a lattice of this many CSS pixels, from the screen's top left corner. */
 const LAWN_CELL = 74;
@@ -137,6 +141,9 @@ export class BlocksRenderer {
   private lostAt = -1e9;
   /** A garden left bare: flowers open over all of it, from the middle out. */
   private sweptAt = -1e9;
+  /** The tray's patch that hops, and the patch shown going to its place (`gx`, `gy` in cells). */
+  private readonly hop = { at: -1e9, slot: 0 };
+  private readonly shown = { at: -1e9, slot: 0, gx: 0, gy: 0 };
 
   constructor(private readonly canvas: HTMLCanvasElement, palette: Palette) {
     const ctx = canvas.getContext('2d', { desynchronized: true });
@@ -183,7 +190,7 @@ export class BlocksRenderer {
     this.seen.fill(0);
     this.dealtAt.fill(-1e9);
     this.busyUntil = 0;
-    this.run.at = this.rescueAt = this.wonAt = this.lostAt = this.sweptAt = -1e9;
+    this.run.at = this.rescueAt = this.wonAt = this.lostAt = this.sweptAt = this.hop.at = this.shown.at = -1e9;
     this.tilt = 0;
     this.dirty = true;
   }
@@ -644,6 +651,30 @@ export class BlocksRenderer {
     this.busy(now + POPUP_MS);
   }
 
+  /** The record falls: a fountain of golden petals from the plot's lower corners. */
+  record(now: number) {
+    if (this.reducedMotion) return;
+    this.lastNow = now;
+    for (let i = 0; i < 28; i++) this.puff(i % 2 ? N - 0.6 : 0.6, N - 0.5, i * 14, i % 4 === 1 ? this.pal.petal : this.pal.heart, 2.4);
+  }
+
+  /** Nobody has played for a while: a patch of the tray hops once. */
+  hopPatch(slot: number, now: number) {
+    if (this.reducedMotion) return;
+    this.hop.at = now; this.hop.slot = slot;
+    this.busy(now + HOP_MS);
+  }
+
+  /** A first garden, and nobody plays: the patch in `slot` is seen going to a place where it fits (with reduced motion it only shows there). */
+  showMove(slot: number, gx: number, gy: number, now: number) {
+    const q = this.shown;
+    q.at = now; q.slot = slot; q.gx = gx; q.gy = gy;
+    this.busy(now + SHOW_MS);
+  }
+
+  /** The child plays: what was being shown goes at once. */
+  hush() { this.shown.at = this.hop.at = -1e9; }
+
   /** A patch let go where it does not fit: it glides from where it was (its top left corner in pixels, a cell `scale` pixels) back to its place of the tray. */
   glideBack(slot: number, shape: number, x: number, y: number, scale: number, now: number) {
     this.dirty = true;
@@ -896,8 +927,10 @@ export class BlocksRenderer {
       } else if (stuck) ctx.globalAlpha *= lost >= 0 ? 1 - 0.62 * clamp01(lost * 1.6 - 0.6) : 0.38;
       else if (!this.fitsAnywhere(s, shape)) ctx.globalAlpha *= 0.38;
       // (at a loss it shakes its head before it dims: there is no room for it; one lifted by the keys bobs up)
+      const up = (now - this.hop.at) / HOP_MS;
+      const hop = this.hop.slot === i && up > 0 && up < 1 ? Math.abs(Math.sin(up * Math.PI * 2)) * (1 - up * 0.6) * size * 0.3 : 0;
       const no = lost >= 0 && lost < 1 ? Math.sin(lost * Math.PI * 6) * (1 - lost) * size * 0.28 : 0;
-      this.patch(shape, box.x + (box.w - shape.w * size) / 2 + no, box.y + (box.h - shape.h * size) / 2, size);
+      this.patch(shape, box.x + (box.w - shape.w * size) / 2 + no, box.y + (box.h - shape.h * size) / 2 - hop, size);
       ctx.globalAlpha = 1;
     }
     // a seedling that came to help: rings and sparks round its place
@@ -920,6 +953,35 @@ export class BlocksRenderer {
         const fs = cell * 0.5 * Math.sin(help * Math.PI);
         ctx.drawImage(this.flower, mx + Math.cos(a) * box.w * 0.4 - fs / 2, my + Math.sin(a) * box.h * 0.4 - fs / 2, fs, fs);
       }
+    }
+
+    // how it is played, shown to a child who has not begun: a patch goes from the tray to its place, waits and fades
+    const show = (now - this.shown.at) / SHOW_MS;
+    const showing = show >= 0 && show < 1 ? s.tray[this.shown.slot] : null;
+    if (showing) {
+      const shape = SHAPES[showing.shape]!;
+      const box = l.slots[this.shown.slot]!;
+      const go = moving ? clamp01((show - 0.06) / SHOW_GO) : 1;
+      const k = go * go * (3 - 2 * go);
+      const small = trayCellFor(l, shape);
+      const size = small + (cell - small) * k;
+      const x = box.x + (box.w - shape.w * small) / 2;
+      const y = box.y + (box.h - shape.h * small) / 2;
+      const px = x + (plotX + this.shown.gx * cell - x) * k;
+      const py = y + (plotY + this.shown.gy * cell - y) * k;
+      const seen = clamp01(show * 12) * clamp01((1 - show) * 5);
+      ctx.globalAlpha = 0.72 * seen;
+      this.patch(shape, px, py, size);
+      if (go === 1) {
+        ctx.globalAlpha = seen;
+        ctx.strokeStyle = pal.ring;
+        ctx.lineWidth = Math.max(2, cell * 0.07);
+        const inset = cell * 0.06;
+        ctx.beginPath();
+        for (let i = 0; i < shape.cells.length; i++) { const c = shape.cells[i]!; ctx.roundRect(px + c[0] * cell + inset, py + c[1] * cell + inset, cell - inset * 2, cell - inset * 2, cell * 0.2); }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
     }
 
     // patches gliding back to the tray

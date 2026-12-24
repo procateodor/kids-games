@@ -3,6 +3,7 @@ import { BUBBLES_LEVEL_COUNT } from '../count';
 import { BUBBLES_GAME_ID, BUBBLES_LAYOUT, BUBBLES_LEVELS, bubblesModule } from '../index';
 import { STRINGS } from '../strings';
 import { BubblesGame } from './BubblesGame';
+import { BubblesSound } from './sound';
 import { aimBeforeLift } from './lift';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -212,4 +213,22 @@ describe('a finger that lifts', () => {
     expect(aimBeforeLift(trail.slice(0, 1), 100, 200, 60)).toBeNull();
     expect(aimBeforeLift(trail, 220, 190, 990)).toBeNull();
   });
+});
+
+describe('the record of an endless run', () => {
+  const play = (bestScore: number) => {
+    vi.useFakeTimers();
+    const record = vi.spyOn(BubblesSound.prototype, 'record');
+    const onFinish = vi.fn();
+    render(<BubblesGame mode="endless" difficulty="calm" seed={5} locale="ro" bestScore={bestScore} autopilot onExit={() => {}} onFinish={onFinish} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    let told = false;
+    for (let t = 0; t < 24_000 && !onFinish.mock.calls.length; t += 250) { act(() => { vi.advanceTimersByTime(250); }); told ||= !!screen.queryAllByText('Record nou!').length; }
+    const times = record.mock.calls.length;
+    record.mockRestore();
+    vi.useRealTimers();
+    return { told, times, over: onFinish.mock.calls.length };
+  };
+  test('is told as it falls, once', () => { expect(play(15)).toEqual({ told: true, times: 1, over: 0 }); });
+  test('is not told in a first run, which has none to beat', () => { expect(play(0)).toEqual({ told: false, times: 0, over: 0 }); });
 });

@@ -126,9 +126,16 @@ export function neighbour(s: GameState, i: number, dx: number, dy: number): numb
   return y * s.w + x;
 }
 
-/** Asks for two neighbours to be swapped. Taken at the next step, if the crate is at rest; false when it cannot be asked. */
+/** Whether a piece stays where it is seen: it is not being picked and is not falling. */
+const stays = (s: GameState, i: number): boolean => !s.clearing[i] && !s.drop[i];
+/**
+ * Asks for two neighbours to be swapped. Taken at the next step if the crate is at rest, or as soon as it is (a chain can
+ * run for seconds, and a drag made meanwhile was lost without a word); the last one asked for counts. False when it
+ * cannot be asked.
+ */
 export function swap(s: GameState, a: number, b: number): boolean {
-  if (!atRest(s) || !adjacent(s, a, b) || !movable(s.kind[a]!) || !movable(s.kind[b]!)) return false;
+  if (s.status !== 'playing' || s.phase === 'bump' || s.phase === 'shuffle' || s.phase === 'bonus' || (s.phase === 'idle' && s.want.a >= 0)) return false;
+  if (!adjacent(s, a, b) || !movable(s.kind[a]!) || !movable(s.kind[b]!) || !stays(s, a) || !stays(s, b)) return false;
   s.want.a = a;
   s.want.b = b;
   s.sel = -1;
@@ -193,6 +200,12 @@ function setPhase(s: GameState, phase: Phase, len: number): void {
   s.phaseLen = len;
 }
 
+/** A swap asked for while the crate moved is dropped when one of its pieces is picked or falls: the child meant another board. */
+function keepWant(s: GameState): void {
+  const { a, b } = s.want;
+  if (a >= 0 && !(stays(s, a) && stays(s, b))) s.want.a = s.want.b = -1;
+}
+
 /** The swap asked for: played if it is a move, bumped back (at no cost) if it is not. */
 function take(s: GameState): void {
   const { a, b } = s.want;
@@ -253,6 +266,7 @@ function startClear(s: GameState, first: boolean): boolean {
     back = Math.min(back, s.movesCap - s.moves);
     if (back > 0) { s.moves += back; events.push({ type: 'moves', n: back }); }
   }
+  keepWant(s);
   setPhase(s, 'clear', STEPS.clear);
   return true;
 }
@@ -264,6 +278,7 @@ function endClear(s: GameState): void {
   s.clearing.fill(0);
   applyGravity(s, s.drop);
   refill(s, s, s.kinds, s.drop);
+  keepWant(s);
   let far = 0;
   for (let i = 0; i < s.drop.length; i++) if (s.drop[i]! > far) far = s.drop[i]!;
   setPhase(s, 'fall', Math.min(STEPS.fallMax, STEPS.fall + far * STEPS.fallRow));
@@ -320,6 +335,7 @@ function settle(s: GameState): void {
   s.idle = 0;
   if (hasMove(s)) setPhase(s, 'idle', 0);
   else {
+    s.want.a = s.want.b = -1;
     events.push({ type: 'shuffle' });
     setPhase(s, 'shuffle', STEPS.shuffle);
   }

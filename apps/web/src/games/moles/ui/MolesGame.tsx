@@ -173,6 +173,7 @@ export function MolesGame(props: MolesGameProps) {
         }
       }
     },
+    onRecord: (now) => renderer.current?.record(now),
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
     onKeyDown: (e, s, phase) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;

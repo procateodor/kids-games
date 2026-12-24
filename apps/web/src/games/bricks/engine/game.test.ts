@@ -166,6 +166,22 @@ describe('the wall', () => {
     expect(ev.some((e) => e.type === 'brick' && e.broke)).toBe(true);
   });
 
+  it('on a level the last few blocks are aimed at after one ball that missed; more blocks or an endless run wait longer', () => {
+    const after = (wall: string[], mode: 'adventure' | 'endless') => {
+      const s = createGame({ ...level(wall), mode });
+      s.serveIn = 1e9;
+      s.quiet = 3 * 60;
+      fly(s, 8, PADDLE.y - 0.5, 0.0001, 1);
+      aimAt(s, 8);
+      run(s, (_s, e) => e.some((x) => x.type === 'paddle'), 60);
+      // (left alone, a ball that lands on the paddle's middle goes almost straight up)
+      return Math.abs(s.balls[0]!.dx) > 0.2;
+    };
+    expect(after(['aaa.......'], 'adventure')).toBe(true);
+    expect(after(['aaaa......'], 'adventure')).toBe(false);
+    expect(after(['aaa.......'], 'endless')).toBe(false);
+  });
+
   it('finds the way round a stone that hides the last block', () => {
     // straight up from the middle, the stones lie in the line to the block over them
     for (let x = 1; x < 10; x++) {

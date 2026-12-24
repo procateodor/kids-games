@@ -235,6 +235,9 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
   const tight = room === 'tight';
   const full = chips.length > 2;
   const pace = title.split(' · ')[1];
+  // a run that has passed the record takes it along
+  const score = chips.find((c) => c.id === 'score')?.value;
+  const top = best && typeof score === 'number' ? Math.max(best, score) : best;
   return (
     // a phone on its side has no height to spare: the band stands at the end of the bar's own line there (D-153)
     // (one column that may be narrower than what is in it: the band's callout does not widen the bar past the screen)
@@ -266,9 +269,9 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
                   (the line wrapped into four lines and pushed the bar's keys down, D-165) */}
               <p className={cn('flex min-w-0 items-center gap-1.5 whitespace-nowrap text-small font-extrabold text-heading [&_svg]:size-5 [&_svg]:shrink-0', crowded && 'shrink-0 short:shrink')}>
                 {/* on a phone, either way up, the trophy says „record” and the bare number follows; the words are read out all the same */}
-                {/* the record does not tick during the run: short from a thousand up („1,5 K”, D-176), whole when read out */}
-                <TrophyIcon /><span className="min-w-0 truncate max-sm:hidden short:hidden"><span aria-hidden>{t.best(formatCount(best ?? 0))}</span><span className="sr-only">{t.best(best ?? 0)}</span></span>
-                <span className="shrink-0 tabular-nums sm:hidden short:inline"><span aria-hidden>{formatCount(best ?? 0)}</span><span className="sr-only">{t.best(best ?? 0)}</span></span>
+                {/* the record stands still for most of a run: short from a thousand up („1,5 K”, D-176), whole when read out */}
+                <TrophyIcon /><span className="min-w-0 truncate max-sm:hidden short:hidden"><span aria-hidden>{t.best(formatCount(top ?? 0))}</span><span className="sr-only">{t.best(top ?? 0)}</span></span>
+                <span className="shrink-0 tabular-nums sm:hidden short:inline"><span aria-hidden>{formatCount(top ?? 0)}</span><span className="sr-only">{t.best(top ?? 0)}</span></span>
                 {detail !== undefined && <><span aria-hidden className="mx-1 shrink-0 text-muted-foreground">·</span><span className="min-w-0 shrink-[100] truncate">{detail}</span></>}
               </p>
             </div>

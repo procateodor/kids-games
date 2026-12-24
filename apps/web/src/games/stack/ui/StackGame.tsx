@@ -188,6 +188,7 @@ export function StackGame(props: StackGameProps) {
       }
       if (words) io.say(words, force);
     },
+    onRecord: (now) => renderer.current?.record(now),
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
     onKeyDown: (e, s, phase) => {
       if (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'ArrowDown') return false;

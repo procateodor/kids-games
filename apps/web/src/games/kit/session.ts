@@ -8,7 +8,7 @@ import { chances } from './help';
 import { headingFont } from './palette';
 import { hashString } from './rng';
 import {
-  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, usePauseOnLeave,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, usePauseOnLeave,
   type Bleed, type CalloutState, type LoopClock,
 } from './run';
 import type { GameSound } from './sound';
@@ -27,8 +27,8 @@ import { useCoarsePointer } from './useCoarsePointer';
  */
 
 export type RunStatus = 'playing' | 'won' | 'lost';
-/** What a session needs of a game's state: whether the run is still going. */
-export interface Runnable { status: RunStatus }
+/** What a session needs of a game's state: whether the run is still going, and its points where it has an endless mode. */
+export interface Runnable { status: RunStatus; score?: number }
 
 /** What a game may say or do from inside a session's callbacks. */
 export interface SessionIO {
@@ -71,6 +71,8 @@ export interface SessionSpec<S extends Runnable, E, H> {
   onRun?(s: S): void;
   /** What the last step reported: the game's sounds, callouts and sparks. */
   onEvents?(events: readonly E[], s: S, now: number, io: SessionIO): void;
+  /** Endless: the record has just been passed. The session tells it (its tune, the pill, the friend's cheer); the picture adds its sparks. */
+  onRecord?(now: number): void;
   draw(s: S, alpha: number, now: number): void;
   /**
    * A key went down while the board is live (playing, or the countdown before it). Return true when the key was the
@@ -298,6 +300,13 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
       if (l.props.autopilot) l.bot?.(r.s);
       const ev = l.tick(r.s);
       if (ev.length) l.onEvents?.(ev, r.s, now, ioRef.current);
+      if (recordFalls(r, l.props.mode, l.props.bestScore)) {
+        l.sound.record();
+        l.onRecord?.(now);
+        ioRef.current.shout(l.t.newBest, 'gold');
+        ioRef.current.say(l.t.newBest, true);
+        ioRef.current.cheer();
+      }
     },
     ended: () => api.current.finish(run.current!),
     after: (now, steps) => {

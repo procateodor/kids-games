@@ -161,8 +161,8 @@ export function BricksGame(props: BricksGameProps) {
           case 'lost': sound.lose(); break;
         }
       }
-      void s;
     },
+    onRecord: (now) => renderer.current?.record(now),
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
     onKeyDown: (e, s) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;

@@ -151,7 +151,7 @@ export function CatchGame(props: CatchGameProps) {
     describe: (s, paused) => describe(s, paused, t),
     boosts: { kinds: BOOSTS, apply: applyBoosts },
     onRun: () => renderer.current?.reset(),
-    onEvents: (events, _s, now, io) => {
+    onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);
       for (const e of events) {
         switch (e.type) {
@@ -185,6 +185,7 @@ export function CatchGame(props: CatchGameProps) {
         }
       }
     },
+    onRecord: (now) => renderer.current?.record(now),
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
     // the keys that move the basket are the game's: the page does not scroll under them
     onKeyDown: (e) => {

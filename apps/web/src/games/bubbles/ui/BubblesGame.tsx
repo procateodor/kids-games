@@ -184,6 +184,7 @@ export function BubblesGame(props: BubblesGameProps) {
         if (e.type === 'land' && s.cfg.shots && s.status === 'playing' && (s.shotsLeft === 3 || s.shotsLeft === 1) && !spoke) tell(t.call.low(s.shotsLeft), t.shotsLow(s.shotsLeft), 'danger');
       }
     },
+    onRecord: (now) => renderer.current?.record(now),
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
     onKeyDown: (e, s, phase) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;

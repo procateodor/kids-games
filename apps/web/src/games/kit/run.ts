@@ -21,8 +21,17 @@ export const GO_MS = 350;
 export const RESULT_DELAY_MS = { won: 1200, lost: 1100 } as const;
 
 /** The loop's clock for one run: time owed to the simulation, the last frame's time (0 = not running), and how far between two steps the frame is. */
-export interface LoopClock { acc: number; last: number; alpha: number }
+export interface LoopClock { acc: number; last: number; alpha: number; /** The run has passed the record, and it was told (`recordFalls`). */ told?: boolean }
 export const newClock = (): LoopClock => ({ acc: 0, last: 0, alpha: 1 });
+
+/**
+ * Whether an endless run has just passed the record: true once in a run, at that very step, so a game tells it as it
+ * falls and not only on the result (D-212). A first run has no record to beat.
+ */
+export function recordFalls(run: LoopClock & { s: { status: string; score?: number } }, mode: string, best = 0): boolean {
+  if (run.told || mode !== 'endless' || best <= 0 || run.s.status !== 'playing' || !((run.s.score ?? 0) > best)) return false;
+  return (run.told = true);
+}
 
 export interface GameLoop {
   /** The current run's clock; null before a run exists (nothing steps, nothing is drawn). */
