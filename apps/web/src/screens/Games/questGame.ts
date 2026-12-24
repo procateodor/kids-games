@@ -6,10 +6,10 @@ import type { QuestKind } from '@/platform/gamification';
  * once („Fă un combo x5” never said where). The others (XP, levels, minutes) are done anywhere and name no game.
  */
 export const QUEST_GAMES: Partial<Record<QuestKind, readonly string[]>> = {
-  food: ['sarpele', 'culesul', 'goana', 'autostrada'],
+  food: ['sarpele', 'culesul', 'goana', 'autostrada', 'trosc'],
   // (not the snake: its short run meets one power or none, these meet three and more)
   powerUps: ['culesul', 'autostrada', 'zidul', 'goana'],
-  combo: ['sarpele', 'goana', 'autostrada', 'cartitele'],
+  combo: ['sarpele', 'goana', 'autostrada', 'cartitele', 'trosc'],
   length: ['sarpele'],
 };
 

@@ -33,6 +33,7 @@ import { SPLASH_LEVEL_COUNT } from './splash/count';
 import { HEROES_LEVEL_COUNT } from './heroes/count';
 import { HOWMANY_LEVEL_COUNT } from './howmany/count';
 import { PIECES_LEVEL_COUNT } from './pieces/count';
+import { SNAP_LEVEL_COUNT } from './snap/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -525,6 +526,22 @@ export const GAMES: readonly GameMeta[] = [
     seoDescription: 'seo.piecesDescription',
     gentle: true,
     load: () => import('./pieces').then((m) => m.piecesModule),
+  },
+  {
+    // Snap!: things to share are bent until they give, each in its own way (gently, briskly, at the mark, with the light); 64 levels in eight places, and an endless run of orders
+    id: 'trosc',
+    slug: 'trosc',
+    title: { ro: 'Trosc!', en: 'Snap!' },
+    tagline: {
+      ro: 'Îndoaie, simte cum cedează și trosc! Rupe grisine, ciocolată și vreascuri, fiecare în felul ei, și împarte-le cu prietenii.',
+      en: 'Bend, feel it give, and snap! Break breadsticks, chocolate and twigs, each in its own way, and share them with your friends.',
+    },
+    keywords: ['trosc', 'snap', 'rupe', 'rupere', 'break', 'indoaie', 'bend', 'crac', 'crack', 'trosneste', 'crunch', 'crocant', 'crunchy', 'grisina', 'grisine', 'breadstick', 'ciocolata', 'chocolate', 'biscuit', 'biscuiti', 'cookie', 'covrig', 'pretzel', 'vreascuri', 'twigs', 'turturi', 'icicles', 'imparte', 'share', 'mancare', 'food', 'prieteni', 'friends', 'indemanare', 'skill', 'rabdare', 'patience', 'tup'],
+    levelCount: SNAP_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
+    landing: { scene: 'trosc', host: { who: 'tup', pose: 'wave' }, tint: 'bg-orange-50 dark:bg-night-800' },
+    seoDescription: 'seo.snapDescription',
+    load: () => import('./snap').then((m) => m.snapModule),
   },
 ];
 

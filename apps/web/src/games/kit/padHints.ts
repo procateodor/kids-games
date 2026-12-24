@@ -32,6 +32,7 @@ export const PAD_HINTS: Readonly<Record<string, Line>> = {
   stropii: { ro: 'Stick-ul sau crucea te duce prin cameră. Când stai pe loc, stropești singur. {a} alege abilitatea. {s}: pauză.', en: 'The stick or the D-pad walks you through the room. Stand still and you spray by yourself. {a} chooses a skill. {s}: pause.' },
   eroii: { ro: 'Crucea și {a} așază echipa, {b}: cea mai bună echipă. În meci, {a} aprinde scânteia.', en: 'The D-pad and {a} place the team, {b}: best team. In the match, {a} releases a special.' },
   catesunt: { ro: 'Crucea mută cercul, {a} alege, {b} ia înapoi. {s}: pauză.', en: 'The D-pad moves the ring, {a} chooses, {b} takes back. {s}: pause.' },
+  trosc: { ro: 'Stick-ul îndoaie, în jos sau în sus. Ori {a}: scurt puțin, ținut apăsat tare. {s}: pauză.', en: 'The stick bends it, down or up. Or {a}: a tap a little, holding it hard. {s}: pause.' },
   bucatele: { ro: 'Crucea mută cercul, {a} ia și pune bucățica, {b} o întoarce. {s}: pauză.', en: 'The D-pad moves the ring, {a} takes and puts a piece, {b} turns it. {s}: pause.' },
 };
 
