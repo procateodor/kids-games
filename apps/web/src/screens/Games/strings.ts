@@ -171,7 +171,7 @@ const ro: GamesStrings = {
     practice: (n) => `La ${roDe(n)} puncte primești o inimă înapoi.`,
     beat: (n) => `Poți trece de ${formatCount(n, 'ro')}?`,
   },
-  goal: { title: 'Ținta zilei', done: 'Ținta de azi e atinsă!', left: (n) => `Încă ${n} XP până la țintă`, change: 'Schimbă ținta', earn: (n) => `Câștigă ${n} XP` },
+  goal: { title: 'Ținta zilei', done: 'Ținta de azi e atinsă!', left: (n) => `Încă ${roDe(n)} XP până la țintă`, change: 'Schimbă ținta', earn: (n) => `Câștigă ${roDe(n)} XP` },
   streak: {
     title: (n) => (n === 1 ? 'O zi la rând' : `${roCount(n, 'zi', 'zile')} la rând`),
     zero: 'Joacă azi și aprinzi flacăra.',

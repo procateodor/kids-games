@@ -214,10 +214,10 @@ describe('the day', () => {
     render(<Counters />);
     fireEvent.click(screen.getByRole('button', { name: '0 puncte XP azi' }));
     const card = await screen.findByRole('dialog');
-    expect(card).toHaveTextContent('Câștigă 20 XP');
+    expect(card).toHaveTextContent('Câștigă 20 de XP');
     fireEvent.click(screen.getByRole('radio', { name: '50 XP' }));
     expect(useGamificationStore.getState().data.dailyGoal).toBe(50);
-    expect(card).toHaveTextContent('Câștigă 50 XP');
+    expect(card).toHaveTextContent('Câștigă 50 de XP');
     act(() => useGamificationStore.getState().reset());
   });
 

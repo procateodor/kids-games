@@ -240,7 +240,7 @@ function HeartsPanel({ data, now, locale, s }: Part) {
   );
 }
 
-/** Today's goal as a quest row (Duolingo's): the bolt, „Câștigă 20 XP”, and the bar that ends before its chest. */
+/** Today's goal as a quest row (Duolingo's): the bolt, „Câștigă 20 de XP”, and the bar that ends before its chest. */
 function GoalRow({ data, now, s, note = true }: Part & { note?: boolean }) {
   const goal = selectDailyGoal(data, now);
   return (
