@@ -15,6 +15,8 @@ export interface Palette extends ThemePalette {
   check: string;
   checkDeep: string;
   hem: string;
+  /** The shade on the cloth where it falls. */
+  clothShade: string;
   plate: Tone;
   glass: string;
   glassEdge: string;
@@ -45,21 +47,24 @@ export function readPalette(el: Element): Palette {
   // by night the table is in the evening's shade: its colours sink a little into the card's dark
   const lit = (c: RGB, sink = 0.36): RGB => (dark ? mixRGB(c, card, sink) : c);
   const tone = (c: RGB): Tone => ({ light: rgb(lit(mixRGB(c, WHITE, 0.4))), face: rgb(lit(c)), shade: rgb(lit(mixRGB(c, BLACK, 0.16))), deep: rgb(lit(mixRGB(c, BLACK, 0.34))) });
+  // (the cloth's shade is a warm one: red and white mixed into the card's blue turned grey)
+  const dusk = (c: RGB, sink: number): RGB => (dark ? mixRGB(c, [74, 34, 66], sink) : c);
   const wood: RGB = [214, 146, 78];
   const red: RGB = mixRGB(hue.red[500], WHITE, 0.12);
   return {
     ...t,
     scenery: readSceneryPalette(el),
     wood: tone(wood),
-    cloth: rgb(lit([255, 250, 240], 0.45)),
-    check: rgb(lit(mixRGB(red, WHITE, 0.52), 0.5)),
-    checkDeep: rgb(lit(mixRGB(red, WHITE, 0.16), 0.5)),
-    hem: rgb(lit(mixRGB(red, BLACK, 0.22), 0.4)),
+    cloth: rgb(dusk([255, 250, 240], 0.3)),
+    check: rgb(dusk(mixRGB(red, WHITE, 0.52), 0.34)),
+    checkDeep: rgb(dusk(mixRGB(red, WHITE, 0.16), 0.32)),
+    clothShade: dark ? 'rgb(20 8 24 / 0.3)' : 'rgb(196 62 40 / 0.17)',
+    hem: rgb(dusk(mixRGB(red, BLACK, 0.22), 0.3)),
     plate: { light: rgb(lit([255, 255, 255], 0.16)), face: rgb(lit([235, 244, 250], 0.2)), shade: rgb(lit([198, 217, 230], 0.26)), deep: rgb(lit([150, 178, 198], 0.3)) },
     glass: rgb(lit([208, 236, 250], 0.2), 0.5),
     glassEdge: rgb(lit([120, 178, 208], 0.2)),
     shine: rgb(WHITE, 0.75),
-    lemonade: tone(mixRGB(hue.gold[500], WHITE, 0.3)),
+    lemonade: ((c: RGB): Tone => ({ light: rgb(lit(mixRGB(c, WHITE, 0.4), 0.14)), face: rgb(lit(c, 0.16)), shade: rgb(lit(mixRGB(c, BLACK, 0.16), 0.16)), deep: rgb(lit(mixRGB(c, BLACK, 0.34), 0.16)) }))(mixRGB(hue.gold[500], WHITE, 0.3)),
     stone: tone([150, 158, 172]),
     flame: [rgb(hue.orange[500]), rgb(hue.gold[500]), rgb(mixRGB(hue.gold[500], WHITE, 0.65))],
     shadow: dark ? 'rgb(0 0 0 / 0.34)' : 'rgb(64 38 14 / 0.2)',

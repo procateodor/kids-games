@@ -60,8 +60,8 @@ function table(g: G, l: Layout, p: Palette, x0: number, x1: number, bottom: numb
   };
   checks(front, front + cell * 4, 4, 0);
   // the fall is in its own shade, with folds
-  g.fillStyle = p.shadow; g.fillRect(x0, front, x1 - x0, fall + cell);
-  g.globalAlpha = 0.45;
+  g.fillStyle = p.clothShade; g.fillRect(x0, front, x1 - x0, fall + cell);
+  g.globalAlpha = 0.6;
   g.beginPath();
   for (let i = -many; i < many; i++) { const x = cx + (i + 0.5) * cell * 2; g.moveTo(x, front); g.lineTo(x + cell * 0.36, front + fall + cell); g.lineTo(x - cell * 0.36, front + fall + cell); g.closePath(); }
   g.fill();

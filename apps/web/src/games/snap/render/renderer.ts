@@ -86,6 +86,7 @@ export class SnapRenderer {
   private mateTurn = 0;
   private readonly shown = new Set<Rule>();
   private who = 0;
+  private demo = 0;
 
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
     this.surface = new Surface(canvas);
@@ -185,9 +186,9 @@ export class SnapRenderer {
       const id = GOES_TO[kind];
       f.on = true; f.born = now; f.A = o.A;
       f.what = { kind, right: way > 0, seed: o.seed, lines: o.lines, a: pa, b: pb };
-      f.x = l.cx + this.shift + c.x + way * o.H * 0.16; f.y = l.cy - this.lift + c.y; f.turn = c.turn;
-      f.vx = way * l.half * (0.42 + 0.3 * noise(o.seed + mid * 50)) * force; f.vy = -l.half * (0.75 + 0.35 * noise(o.seed + mid * 90 + 3)) - (dir > 0 ? 0 : l.half * 0.2);
-      f.vr = -way * dir * (2.1 + noise(o.seed + mid * 70) * 1.1); f.curl = dir * SHAPE[kind].turn * 0.4;
+      f.x = l.cx + this.shift + c.x + way * o.H * 0.3; f.y = l.cy - this.lift + c.y; f.turn = c.turn;
+      f.vx = way * l.half * (0.72 + 0.4 * noise(o.seed + mid * 50)) * force; f.vy = -l.half * (1.15 + 0.4 * noise(o.seed + mid * 90 + 3)) - (dir > 0 ? 0 : l.half * 0.2);
+      f.vr = -way * dir * (3 + noise(o.seed + mid * 70) * 1.8); f.curl = dir * SHAPE[kind].turn * 0.4;
       f.who = who; f.id = id;
       f.slot = who < 0 ? this.coming[id]++ : 0;
     };
@@ -239,14 +240,16 @@ export class SnapRenderer {
     this.crumbs.draw(g, dt);
     g.restore();
     const since = now - this.snapAt;
-    if (since < WORD_MS) drawWord(g, this.clean ? this.snapWord : '', this.snapX, this.snapY - l.half * 0.5, clamp(l.half * 0.3, 40, 92), since - HOLD_MS * 0.5, this.font, p, this.still, sf.left, sf.right);
+    if (since < WORD_MS) drawWord(g, this.clean ? this.snapWord : '', l.cx, l.upright || l.low ? l.cy + l.half * 0.55 : this.snapY - l.half * 0.46, clamp(l.half * 0.3, 40, 92), since - HOLD_MS * 0.5, this.font, p, this.still, sf.left, sf.right);
     if (there && s.phase === 'work') this.drawSigns(g, s, t, now);
   }
 
   /** The bend that is seen, the leaves' swing, the lift: eased by the clock, never by the frame. */
   private settle(s: GameState, t: Thing, alpha: number, dt: number, now: number): void {
     const held = t.idle === 0 && s.phase === 'work' && now - this.ouchAt > 220;
-    const to = lerp(t.was, t.bend, alpha);
+    // (while the hand shows the way, the thing gives a little with it)
+    const to = lerp(t.was, t.bend, alpha) + (this.still ? 0 : this.demo * 0.16);
+    this.demo = 0;
     const before = this.seen;
     if (this.still) { this.seen = to; this.speed = 0; } else if (held) {
       this.seen += (to - this.seen) * (1 - Math.exp(-dt * 60));
@@ -279,9 +282,22 @@ export class SnapRenderer {
       f.now = now; f.still = this.still; f.joy = eating ? 0.35 : joy;
       f.gasp = !eating && (strain > 0.74 && joy < 0.1 || now - this.ouchAt < 420);
       drawWatcher(g, this.friends[i]!, at.x, at.y, at.u, i, f, (l.cx - at.x) / (l.half * 0.7), l.upright ? 0.9 : (l.cy - at.y) / l.half, this.pal.shadow);
-      if (eating) this.drawMeal(g, meal, at.x, at.y, at.u, i, now);
+      if (eating) this.drawMeal(g, meal, at.x, at.y, at.u, i, now); else if (joy > 0) this.drawCheer(g, at.x, at.y, at.u, i, joy, now);
     }
     g.restore();
+  }
+
+  /** Both paws up and waving: the friend's joy, seen from afar as well. */
+  private drawCheer(g: G, x: number, y: number, u: number, i: number, joy: number, now: number): void {
+    const up = this.still ? 1 : Math.min(1, joy * 3);
+    g.fillStyle = PAW[this.friends[i]!];
+    g.beginPath();
+    for (const k of [-1, 1]) {
+      const wave = this.still ? 0 : Math.sin(now / 70 + i * 2 + (k > 0 ? 1.4 : 0)) * 0.13;
+      const px = x + k * u * (0.98 + wave * 0.6); const py = y + u * (0.35 - up * 0.72) - Math.abs(wave) * u * 0.4;
+      g.moveTo(px + u * 0.18, py); g.ellipse(px, py, u * 0.17, u * 0.25, k * 0.5, 0, TAU);
+    }
+    g.fill();
   }
 
   /** A friend with a piece in its paws: it goes in three bites. */
@@ -316,7 +332,7 @@ export class SnapRenderer {
     if (s.phase !== 'after') { const c = this.body.curve; const x0 = c.at(this.body.a, 0).x; const x1 = c.at(this.body.b, 0).x; thingShadow(g, l, p, (x1 - x0) / 2, this.lift / 60); }
     for (let i = 0; i < wanted.length; i++) {
       const id = wanted[i]!;
-      const at = l.goods(wanted.length, i);
+      const at = l.goods(wanted, id);
       const since = now - this.landed[id];
       const hop = show ? Math.abs(Math.sin(now / 190 + i)) * at.u * 0.07 : 0;
       drawGoods(g, id, { x: at.x, y: at.y - hop, u: at.u }, this.store[id], p, this.still ? 0 : clamp01(1 - since / 380), now, this.still);
@@ -396,8 +412,7 @@ export class SnapRenderer {
       if (!f.on) continue;
       const age = now - f.born;
       const span = f.what.b - f.what.a;
-      const place = this.wanted.indexOf(f.id);
-      const goods = l.goods(this.wanted.length, Math.max(0, place));
+      const goods = l.goods(this.wanted, f.id);
       const rest = f.who < 0 ? restOf(f.id, f.slot) : null;
       const mate = f.who < 0 ? null : l.friends[f.who]!;
       const tx = rest ? goods.x + rest.x * goods.u : mate!.x;
@@ -405,7 +420,7 @@ export class SnapRenderer {
       const tA = rest ? (rest.long * goods.u) / span : (mate!.u * 1.5) / span;
       const tTurn = rest ? (f.id === 'jar' ? rest.turn + (f.what.right ? 0 : Math.PI) : rest.turn) : f.what.right ? 0.12 : -0.12;
       const T = this.still ? 0 : clamp(age - HOLD_MS, 0, THROW_MS) / 1000;
-      const G2 = l.half * 5.2;
+      const G2 = l.half * 7;
       let x = f.x + f.vx * T; let y = f.y + f.vy * T + (G2 * T * T) / 2;
       let turn = f.turn + f.vr * T; let A = f.A;
       const k = clamp01((age - (this.still ? 40 : HOLD_MS + THROW_MS)) / CARRY_MS);
@@ -436,7 +451,7 @@ export class SnapRenderer {
     if (f.who >= 0) { const m = this.meals[f.who]!; m.what = f.what; m.at = now; m.bites = 0; return; }
     this.store[f.id].push(f.what);
     this.landed[f.id] = now;
-    const at = this.layout.goods(this.wanted.length, Math.max(0, this.wanted.indexOf(f.id)));
+    const at = this.layout.goods(this.wanted, f.id);
     if (f.id !== 'jug') this.crumbs.burst(f.what.kind, at.x, at.y - at.u * 0.7, 4, at.u * 0.05, 90, at.y - 2, at.y + at.u * 0.2);
   }
 
@@ -476,13 +491,13 @@ export class SnapRenderer {
     }
     // the chip, high over the crease, clear of the bend
     if (rule !== 'order') {
-      const cr = clamp(l.half * 0.11, 19, 32);
+      const cr = clamp(l.half * 0.135, 21, 38);
       const alarm = Math.max(t.stress, t.fray * 0.8, rule === 'spring' ? clamp01(t.strain / TUNE.spring.time) : 0);
       const full = rule === 'hold' ? t.stay : rule === 'fro' ? t.crack : rule === 'gentle' ? clamp01(Math.abs(t.drive)) : -1;
       const pop = easeOutCubic(clamp01((now - this.snapAt) / 1200));
       const up = o.H + cr + (rule === 'beat' ? o.H * 1.9 : 24) + l.half * 0.17;
       const jig = this.still ? 0 : alarm > 0.35 ? Math.sin(now / 22) * 2.4 : lit ? Math.sin(now / 60) * 2 : 0;
-      drawChip(g, rule, cx + k.crease * o.A + jig, cy - up, cr * (lit ? 1.12 : 1) * lerp(0.9, 1, pop), full, alarm, p);
+      drawChip(g, rule, cx + k.crease * o.A + jig, l.low ? cy + o.H + cr + 20 : cy - up, cr * (lit ? 1.12 : 1) * lerp(0.9, 1, pop), full, alarm, p);
     }
     // nobody has touched it for a while (at once, for a rule that has not been done yet): the way is shown
     const patience = this.shown.has(rule) ? 260 : 34;
@@ -496,6 +511,7 @@ export class SnapRenderer {
     const round = rule === 'gentle' ? 3.4 : 2.3;
     const k = this.still ? 0.45 : (sec % round) / round;
     const show = showing(rule, k, t);
+    this.demo = show.bend * clamp01(sec * 2);
     const fade = clamp01(sec * 4) * (this.still || rule === 'beat' ? 1 : clamp01((1 - k) * 9) * clamp01(k * 12 + 0.2));
     const cx = l.cx + this.shift; const cy = l.cy - this.lift;
     const line = t.lines[next]!;
@@ -505,7 +521,7 @@ export class SnapRenderer {
     g.globalAlpha = fade;
     if (this.by === 'keys') {
       const size = clamp(l.half * 0.17, 38, 58);
-      const x = cx; const y = cy + o.H + size * 0.95 + 14;
+      const x = l.low ? cx + size * 2.4 : cx; const y = cy + o.H + size * 0.95 + 14;
       const lip = size * 0.14; const down = show.key ? lip * 0.85 : 0;
       slab(g, x - size * 1.25, y - size / 2 + down, size * 2.5, size, size * 0.26, '#ffffff', '#8fa3b5', lip - down);
       g.strokeStyle = '#1568a0'; g.lineWidth = size * 0.09; g.lineCap = g.lineJoin = 'round';

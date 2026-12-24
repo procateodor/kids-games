@@ -1,4 +1,4 @@
-import { Dice, TAU, clamp01, easeOutBack, easeOutCubic } from '../../kit/canvas';
+import { Dice, TAU, clamp01, easeInOut, easeOutBack, easeOutCubic } from '../../kit/canvas';
 import type { ThingKind } from '../engine/types';
 import { STUFF, type Palette } from './palette';
 
@@ -110,9 +110,10 @@ export function drawBurst(g: G, x: number, y: number, r: number, age: number, p:
     g.closePath(); g.fill();
   };
   const a0 = g.globalAlpha;
-  const grow = still ? 0.8 : 0.45 + 0.55 * easeOutCubic(clamp01(age / 110));
-  g.globalAlpha = a0 * clamp01((330 - age) / 170);
-  if (age < 330) { star(r * grow, 0.52, 0.2, p.burst); star(r * grow * 0.72, 0.56, 0.36, p.burstHot); }
+  // it closes again instead of fading: yellow seen through on the green meadow would be a third colour
+  const grow = still ? 0.8 : (0.45 + 0.55 * easeOutCubic(clamp01(age / 90))) * (1 - easeInOut(clamp01((age - 130) / 170)));
+  if (still) g.globalAlpha = a0 * clamp01((330 - age) / 170);
+  if (age < 300) { star(r * grow, 0.52, 0.2, p.burst); star(r * grow * 0.72, 0.56, 0.36, p.burstHot); }
   if (!still) {
     const k = clamp01((age - 30) / 390);
     if (k > 0 && k < 1) {
