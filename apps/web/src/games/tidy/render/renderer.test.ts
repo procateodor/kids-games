@@ -285,3 +285,48 @@ describe('The Pantry’s picture', () => {
     expect([...kinds].some((k) => k.split('+').filter((x) => x !== 'count').length === 2)).toBe(true);
   });
 });
+
+describe('the hand for a child who cannot read', () => {
+  const frames = (r: TidyRenderer, s: GameState, sec: number, from: number) => { for (let i = 0; i < sec * 25; i++) r.draw(s, 1, from + i * 40); return from + sec * 1000; };
+  /** How often the hand was drawn: fills of its own outline (none is made before it first shows). */
+  const hands = (r: TidyRenderer, calls: Array<[string, unknown[]]>) => {
+    const { handPath } = r as unknown as { handPath: Path2D | null };
+    return handPath ? calls.filter(([k, a]) => k === 'fill' && a[0] === handPath).length : 0;
+  };
+  const start = (id: string) => { const m = make(); m.r.resize(390, 700, 1); const s = game(id); m.r.draw(s, 1, 0); m.calls.length = 0; return { ...m, s }; };
+
+  it('goes from a thing to its container on the first things of the first level, and leaves once it is understood', () => {
+    const { r, calls, bad, s } = start('u1-1');
+    let now = frames(r, s, 0.8, 40);
+    expect(hands(r, calls)).toBe(0);
+    now = frames(r, s, 1, now);
+    expect(hands(r, calls)).toBeGreaterThan(0);
+    for (let i = 0; i < 2; i++) { const t = s.things[0]!; lift(s, t.id); dropInto(s, rightBin(s, t)); r.onEvents(tick(s), s, now); }
+    calls.length = 0;
+    frames(r, s, 4, now);
+    expect(hands(r, calls)).toBe(0);
+    expect(bad).toEqual([]);
+  });
+
+  it('later waits for nine seconds of nothing, or for a tap on a container with an empty hand', () => {
+    const { r, calls, s } = start('u2-3');
+    const now = frames(r, s, 8, 40);
+    expect(hands(r, calls)).toBe(0);
+    frames(r, s, 2, now);
+    expect(hands(r, calls)).toBeGreaterThan(0);
+    const other = start('u2-3');
+    other.r.showHand();
+    other.r.draw(other.s, 1, 40);
+    expect(hands(other.r, other.calls)).toBeGreaterThan(0);
+  });
+
+  it('stays away from the keys’ ring and from a finger that drags', () => {
+    const { r, calls, s } = start('u1-1');
+    s.keys = true;
+    const now = frames(r, s, 3, 40);
+    s.keys = false;
+    r.dragTo(100, 100);
+    frames(r, s, 3, now);
+    expect(hands(r, calls)).toBe(0);
+  });
+});

@@ -5,7 +5,7 @@ import type { Bleed } from '../../kit/run';
 import { StillPicture, paintView, paintWallpaper, signPath, type RoomSpec } from '../../kit/scenery';
 import type { StageRenderer } from '../../kit/session';
 import { SPACING } from '../engine/deal';
-import { SWAP_AT, TURN_STEPS, cursorThing, heldThing, hintBin, inReach, thingById } from '../engine/game';
+import { HINT_AFTER, SWAP_AT, TURN_STEPS, cursorThing, heldThing, hintBin, inReach, rightBin, thingById } from '../engine/game';
 import { FOODS, type Bin, type GameEvent, type GameState, type Rule, type Thing } from '../engine/types';
 import type { LookId } from '../looks';
 import { roomOf } from '../rooms';
@@ -24,6 +24,13 @@ const BACK = 1;
 const DOWN = 2;
 /** Where the first six things put into a container show, in container widths across and rows up. */
 const HEAP: ReadonlyArray<readonly [number, number]> = [[-0.25, 0], [0.25, 0], [0, 0], [-0.13, 1], [0.13, 1], [0, 2]];
+
+/** The hand that shows the way (as in Câte sunt? and Bucățele), its fingertip at (18, 5); how long it waits (seconds) for a child who does nothing, at the very start and later; and how long one showing takes. */
+const HAND = 'M14 5a4 4 0 0 1 8 0v15l10 2.5c3 .8 5 3.5 4.6 6.6l-1.3 9.6A8 8 0 0 1 27.4 46H17a8 8 0 0 1-6.6-3.5L4 33c-1.5-2.2-.8-5 1.4-6.2 1.7-.9 3.8-.6 5.1.8L14 31Z';
+const HAND_WAIT = [1, 9] as const;
+const HAND_SEC = 2.4;
+/** The first things of the first level are shown the whole way: from the table into their container. */
+const SHOWN = 2;
 
 /** The four corners of the cloth: at its right, at its bottom. */
 const CORNERS = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
@@ -64,6 +71,10 @@ export class TidyRenderer implements StageRenderer<Palette> {
   /** Where the thing in hand is drawn: it eases to the finger, to the chosen container or to just over its place. */
   private readonly hand = { id: -1, x: 0, y: 0, r: 30 };
   private lastDraw = 0;
+  /** How long nothing has been done (seconds), and what it was that was done last. */
+  private waited = 0;
+  private stamp = -1;
+  private handPath: Path2D | null = null;
   private cheerAt = -1e9;
   private gaspAt = -1e9;
   private dealAt = -1e9;
@@ -132,6 +143,8 @@ export class TidyRenderer implements StageRenderer<Palette> {
     this.drag.on = false;
     this.hand.id = -1;
     this.layKey = -1;
+    this.waited = 0;
+    this.stamp = -1;
   }
 
   /* ---------------- the layout ---------------- */
@@ -365,6 +378,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
     for (let i = 0; i < s.bins.length; i++) this.bin(ctx, s, i, sunk, open, hint === i, now, hint >= 0);
     this.flying(ctx, s, now);
     this.held(ctx, s, alpha, now, dt);
+    this.guide(ctx, s, alpha, dt);
     ctx.restore();
     this.sparks.draw(ctx, dt);
     this.pops.draw(ctx, now, clamp(this.cell * 0.36, 18, 40), this.font, this.pal.cloth, this.reducedMotion, 0, sf.w);
@@ -683,6 +697,62 @@ export class TidyRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); ctx.arc(hand.x, hand.y, r * 1.16 + this.cell * 0.1, 0, TAU); ctx.stroke();
     }
     this.thing(ctx, t, hand.x, hand.y, r * 1.16, now, false);
+  }
+
+  /** A container was tapped with nothing in hand: the hand shows at once what to take. */
+  showHand(): void { this.waited = HAND_WAIT[1]; }
+
+  /**
+   * The hand, for a child who cannot read what to do. On the first things of the first level, and for a thing put wrong
+   * twice, it goes from the thing to its container; for whoever has done nothing for a while it only points at a thing
+   * to take: where that goes is the child's to find.
+   */
+  private guide(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, dt: number): void {
+    const stamp = s.sorted * 10_000 + s.held;
+    if (stamp !== this.stamp) { this.stamp = stamp; this.waited = 0; }
+    if (s.phase !== 'play' || s.status !== 'playing' || s.keys || this.drag.on) { this.waited = 0; return; }
+    this.waited += dt;
+    const first = s.cfg.levelId === 'u1-1' && s.sorted < SHOWN;
+    const since = this.waited - HAND_WAIT[first ? 0 : 1];
+    if (since < 0) return;
+    const held = heldThing(s);
+    const t = held ?? thingById(s, s.astray) ?? cursorThing(s);
+    if (!t || !inReach(s, t)) return;
+    const bin = first || t.wrongs >= HINT_AFTER ? rightBin(s, t) : -1;
+    if (held && bin < 0) return;
+    this.place(s, t, alpha);
+    let x = this.px;
+    let y = this.py;
+    let seen = 1;
+    const k = (since % HAND_SEC) / HAND_SEC;
+    if (bin >= 0) {
+      const bx = this.binCx(bin);
+      const by = this.binBase - this.binH * this.binScale(s.bins[bin]) * 0.55;
+      const go = held ? 1 : this.reducedMotion ? 0 : easeInOut(clamp01((k - 0.22) / 0.46));
+      x = lerp(x, bx, go);
+      y = lerp(y, by, go);
+      if (!held && !this.reducedMotion) seen = Math.min(1, k / 0.12, (1 - k) / 0.12);
+    }
+    const size = clamp(this.cell * 0.5, 40, 64);
+    // (in place it nods: a finger that taps)
+    if ((held || bin < 0) && !this.reducedMotion) y += Math.max(0, Math.sin(k * TAU * 2)) * size * 0.12;
+    this.handPath ??= new Path2D(HAND);
+    ctx.save();
+    ctx.globalAlpha = seen;
+    ctx.translate(x, y);
+    ctx.rotate(-0.2);
+    ctx.scale(size / 48, size / 48);
+    ctx.translate(-18, -3);
+    // (a white edge: it must be seen over a yellow thing too)
+    ctx.strokeStyle = this.pal.white;
+    ctx.lineWidth = 6;
+    ctx.lineJoin = 'round';
+    ctx.stroke(this.handPath);
+    ctx.fillStyle = this.pal.gold.edge;
+    ctx.translate(0, 2); ctx.fill(this.handPath); ctx.translate(0, -2);
+    ctx.fillStyle = this.pal.gold.face;
+    ctx.fill(this.handPath);
+    ctx.restore();
   }
 
   /* ---------------- the things ---------------- */

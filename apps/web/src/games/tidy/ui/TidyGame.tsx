@@ -215,6 +215,7 @@ export function TidyGame(props: TidyGameProps) {
     }
     fingers.current.lift(e);
     if (had >= 0) putDown(s);
+    else if (bin >= 0) r.showHand();
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const f = fingers.current.move(e);
