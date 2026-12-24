@@ -9,3 +9,12 @@ import type { Page } from '@playwright/test';
 export const returningVisit = (page: Page) => page.addInitScript(() => {
   if (!localStorage.getItem('poiana.offline.v1')) localStorage.setItem('poiana.offline.v1', 'e2e');
 });
+
+/**
+ * A child who has played before: one run in the record. Until the first run the games' pages are a single column, with
+ * no counters, league, goal or quests beside it; specs that look at whole pages use this, so those are looked at too.
+ */
+export const playedBefore = (page: Page) => page.addInitScript(() => {
+  const key = 'poiana.gamification.v1';
+  if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ state: { data: { stats: { bestLength: 5, bestCombo: 0, foodTotal: 3, powerUpsTotal: 0, playMs: 30_000, runs: 1, wins: 0 } } }, version: 2 }));
+});

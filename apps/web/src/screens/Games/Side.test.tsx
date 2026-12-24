@@ -220,14 +220,14 @@ describe('the day', () => {
   });
 });
 
-describe('the counters on a phone', () => {
+describe('the counters of a new child', () => {
   const frame = (data = emptyData()) => render(<MemoryRouter><GamesFrame titleId="t" page="games" data={data} now={Date.now()} locale="ro" still>{null}</GamesFrame></MemoryRouter>);
-  // (the laptop's column has its own row of them)
-  const rows = () => screen.getAllByRole('button', { name: /inimi$/ }).length;
+  // (a phone's row and the laptop's column's)
+  const rows = () => screen.queryAllByRole('button', { name: /inimi$/ }).length;
 
   it('come with the first run: nothing stands over the first key of a new child', () => {
     const { unmount } = frame();
-    expect(rows()).toBe(1);
+    expect(rows()).toBe(0);
     unmount();
     const data = emptyData();
     data.stats.runs = 1;

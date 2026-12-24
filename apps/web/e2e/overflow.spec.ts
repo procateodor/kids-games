@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { controlsPastPadding, textOverflows } from './support/overflow';
+import { playedBefore } from './support/visit';
 
 /**
  * doc 14 §8.3: no text overflows in English or in the pseudo-locale (accented, bracketed, about 40 % longer, over
@@ -27,6 +28,7 @@ for (const [label, locale, q] of [['English', 'en', ''], ['pseudo', 'ro', '?pseu
       for (const path of SHELL) {
         test(`shell ${path}`, async ({ page }) => {
           await seed(page, locale);
+          await playedBefore(page);
           await page.goto(path + q);
           await expect(page.locator('main h1').first()).toBeVisible();
           await page.waitForTimeout(400);
@@ -54,6 +56,7 @@ test.describe('Romanian at 200 % zoom (960×540)', () => {
   for (const path of SHELL) {
     test(`shell ${path}`, async ({ page }) => {
       await seed(page, 'ro');
+      await playedBefore(page);
       await page.goto(path);
       await expect(page.locator('main h1').first()).toBeVisible();
       await page.waitForTimeout(400);
@@ -114,6 +117,53 @@ test('the way in and the first game’s key are on a phone’s first screen', as
       });
       expect(under, `${path} at ${w}×${h}`).toBeLessThanOrEqual(0);
     }
+  }
+});
+
+/** With text twice as large a laptop is a short screen: the tabs lay over the key of the hub's first card. */
+test('the first game’s key is on a laptop’s first screen with text at 200 %', async ({ browser }) => {
+  const big = await browser.browserType().launch({ ...test.info().project.use.launchOptions, args: ['--blink-settings=defaultFontSize=32'] });
+  try {
+    const page = await big.newPage({ viewport: { width: 1280, height: 800 }, baseURL: test.info().project.use.baseURL });
+    await page.goto('/jocuri/');
+    const key = page.locator('[data-today] a').first();
+    await expect(key).toBeVisible();
+    expect(await key.evaluate((el) => Math.round(el.getBoundingClientRect().bottom - document.querySelector('[data-slot=tab-bar]')!.getBoundingClientRect().top))).toBeLessThanOrEqual(0);
+  } finally { await big.close(); }
+});
+
+/** The filters' two keys stay where they are while the count of games changes: at 360 px one hopped from the other's side to under it. */
+test('the keys of the filters’ drawer do not move as the choice changes', async ({ page }) => {
+  await seed(page, 'ro');
+  for (const w of [320, 360, 390, 414]) {
+    await page.setViewportSize({ width: w, height: 740 });
+    await page.goto('/jocuri/');
+    await page.getByRole('button', { name: 'Filtre' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Filtre' });
+    const keys = drawer.getByRole('button', { name: /^Arată|^Șterge tot/ });
+    await expect(keys).toHaveCount(2);
+    await page.waitForTimeout(500);
+    const at = () => keys.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top / 10)].join(); }));
+    const before = await at();
+    for (const name of ['Terminate', 'Natură']) {
+      await drawer.getByRole('checkbox', { name }).click();
+      await page.waitForTimeout(150);
+      expect(await at(), `${w} px, ${name}`).toEqual(before);
+    }
+  }
+});
+
+/** After an endless run on a phone the page stands at the endless card, at the pace just played: it went down the path instead. */
+test('leaving an endless run on a phone, its card is on the screen', async ({ page }) => {
+  await seed(page, 'ro');
+  for (const [w, h] of [[320, 568], [390, 844], [568, 320]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/joaca/perechile/fara-sfarsit/turbo');
+    await page.getByRole('button', { name: /^Ieși/ }).last().click();
+    await expect(page).toHaveURL(/\/jocuri\/perechile\/$/);
+    const card = page.locator('[data-endless-card]').filter({ visible: true }).first();
+    await expect(card.getByRole('button', { name: 'Joacă' })).toBeInViewport({ ratio: 1 });
+    await expect(card.getByRole('radio', { name: 'Turbo' })).toBeChecked();
   }
 });
 
@@ -338,6 +388,7 @@ for (const [w, h] of [[320, 568], [390, 844], [844, 390]] as const) {
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
       await seed(page, 'ro');
+      await playedBefore(page);
       for (const path of ['/', '/jocuri/', '/jocuri/sarpele/', '/jocuri/clasament/', '/jocuri/misiuni/', '/nu-exista']) {
         await test.step(path, async () => {
           await page.goto(path);

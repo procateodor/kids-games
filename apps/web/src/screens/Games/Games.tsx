@@ -79,8 +79,9 @@ export function Games() {
     <GamesFrame titleId="games-title" page="games" data={data} now={now} locale={locale} still={still}>
       <header className="grid gap-2">
         <h1 id="games-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{s.title}</h1>
-        {/* (not on a phone held sideways, where the first card's key stood under the fold) */}
-        <p className="max-w-prose text-body-lg text-muted-foreground short:hidden">{s.hub.lead}</p>
+        {/* (not on a phone held sideways, where the first card's key stood under the fold; nor with text twice as large on a laptop, where the
+            tabs lay over that key: `em` here is the reader's own size) */}
+        <p className="max-w-prose text-body-lg text-muted-foreground short:hidden [@media(orientation:landscape)_and_(max-height:27em)]:hidden">{s.hub.lead}</p>
       </header>
       <LeagueNews data={data} locale={locale} still={still} onlyUp />
       <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={(id) => useHub.getState().notePlayed(id, Date.now())} />
