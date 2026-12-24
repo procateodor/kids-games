@@ -6,6 +6,7 @@ import { DX, DY, type GameConfig, type GameState, type Item, type SnakeEvent } f
 import { BodyPath, drawGuard, drawHead, drawPortal, starPath, type HeadLook } from './actors';
 import { paintHedge, paintLawn, paintMeadow, paintWalls, paintWrapMarks, type FieldBox } from './field';
 import { mixRGB, rgb, type Palette } from './palette';
+import type { FirstKeys, Way } from '../../kit/firstKeys';
 
 /**
  * The Canvas 2D board. It draws a state between two ticks (`alpha` 0..1 from the previous body to the current one), so
@@ -58,6 +59,7 @@ interface Ring { on: boolean; x: number; y: number; r0: number; r1: number; born
 
 const easeOutBack = (t: number) => { const c = 1.7; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 /**
  * The way out of the cell `from` that leads into `to`, one step on: straight, through a portal's near door, or round the
@@ -430,6 +432,23 @@ export class SnakeRenderer {
     // what was just eaten pops over the head that ate it
     this.pops.draw(this.ctx, now);
     this.drawEffects(now, dt);
+  }
+
+  /** The first key (kit/firstKeys.ts): towards the apple that lies to one side, drawn on the other side of the head. */
+  first(keys: FirstKeys, s: GameState, now: number) {
+    const head = s.snake[0]!;
+    const w = s.cfg.w;
+    const apple = s.items[0];
+    let way: Way | null = null;
+    if (apple && s.status === 'playing') {
+      const dx = (apple.cell % w) - (head % w);
+      const dy = Math.floor(apple.cell / w) - Math.floor(head / w);
+      if (DX[s.dir]) way = dy > 0 ? 'down' : dy < 0 ? 'up' : null;
+      else way = dx > 0 ? 'right' : dx < 0 ? 'left' : null;
+    }
+    const size = clamp(this.cell * 1.3, 44, 64);
+    const off = this.cell + size;
+    keys.draw(this.ctx, way, this.cx(head) + (way === 'left' ? off : way === 'right' ? -off : 0), this.cy(head) + (way === 'up' ? off : way === 'down' ? -off : 0), size, now, this.reducedMotion);
   }
 
   private drawPortals(now: number) {

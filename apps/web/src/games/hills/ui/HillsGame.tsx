@@ -13,6 +13,7 @@ import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
+import { useFirstKeys } from '../../kit/firstKeys';
 import { botDrive } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { BOOSTS, START_X, STEP_MS, applyBoosts, createGame, powerLeft, setPedal, tick } from '../engine/game';
@@ -62,6 +63,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
+  const first = useFirstKeys('dealuri', levelId, coarse, autopilot, true);
 
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
@@ -126,6 +128,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     if (level) applyBoosts(s, chances(CHANCES + help));
     run.current = { s, ...newClock(), done: false, prev: { x: s.x, y: s.y, a: s.a } };
     renderer.current?.setConfig(cfg);
+    first.start();
     setHud(readHud(s));
     setBoardLabel(describe(s));
     setOutcome(null);
@@ -149,6 +152,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   /** After anything is pressed or let go: the on-screen pedals show it (the loop hands it to the car each step). */
   const pressed = () => {
     const w = wanted();
+    if (w > 0) first.keys.did('right');
     setDown((d) => (d === w ? d : w));
   };
   const letGo = () => {
@@ -296,7 +300,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); },
+    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
   });
 
   // 3, 2, 1, go
@@ -346,7 +350,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     hold: (pad) => {
       const pedal = !pad ? null : pad.b || pad.x < -0.5 || pad.y > 0.5 ? 'brake' : pad.a || pad.x > 0.5 || pad.y < -0.5 ? 'gas' : null;
       if (held.current.pad === pedal) return;
-      if (pedal) sound.unlock();
+      if (pedal) { first.keys.pad(); sound.unlock(); }
       held.current.pad = pedal;
       pressed();
     },

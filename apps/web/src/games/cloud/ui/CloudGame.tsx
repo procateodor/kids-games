@@ -13,6 +13,7 @@ import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
+import { useFirstKeys } from '../../kit/firstKeys';
 import { botPuff } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { BOOSTS, SKY, STEP_MS, applyBoosts, createGame, powerLeft, puff, tick } from '../engine/game';
@@ -56,6 +57,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
+  const first = useFirstKeys('norisor', levelId, coarse, autopilot, true);
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
   const [hud, setHud] = useState<HudState>(EMPTY_HUD);
@@ -119,6 +121,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     applyBoosts(s, chances(forgiven));
     run.current = { s, ...newClock(), done: false, prev: { x: s.dist, y: s.y, a: 0 } };
     renderer.current?.setConfig(cfg);
+    first.start();
     setHud(readHud(s));
     setBoardLabel(describe(s));
     setOutcome(null);
@@ -211,6 +214,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     if (phaseRef.current !== 'playing' || !run.current) return;
     sound.unlock();
     puff(run.current.s);
+    first.keys.did('up');
   };
 
   // the key listener and the effect below live longer than a render and call the latest of these
@@ -258,7 +262,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); },
+    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
   });
 
   // 3, 2, 1, go
@@ -295,7 +299,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   }, []);
 
   // a gamepad: A, or the stick or the cross pushed up, puffs
-  usePad({ phase: () => phaseRef.current, pause, resume, press: (b) => { if (b === 'a' || b === 'up') lift(); } });
+  usePad({ phase: () => phaseRef.current, pause, resume, press: (b) => { if (b === 'a' || b === 'up') { first.keys.pad(); lift(); } } });
 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());

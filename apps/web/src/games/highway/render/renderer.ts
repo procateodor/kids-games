@@ -10,6 +10,7 @@ import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
 import { drawMotorway, drawTown, noise, type View } from './scenery';
 import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
+import type { FirstKeys, Way } from '../../kit/firstKeys';
 
 /**
  * The Highway's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -450,6 +451,24 @@ export class HighwayRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** The first key (kit/firstKeys.ts): out of the lane where a car is near, drawn behind the player's car, where nothing comes. */
+  first(keys: FirstKeys, s: GameState, now: number) {
+    const near = (lane: number) => {
+      let best = Infinity;
+      for (const v of s.vehicles) if (!v.passed && Math.abs(v.y - lane) < 0.85) best = Math.min(best, v.x - s.dist);
+      return best;
+    };
+    let way: Way | null = null;
+    const here = near(s.lane);
+    if (s.status === 'playing' && here < s.speed * (1 - s.cfg.ratio) * 3.5) {
+      const left = s.lane > 0 ? near(s.lane - 1) : 0;
+      const right = s.lane < s.cfg.lanes - 1 ? near(s.lane + 1) : 0;
+      if (Math.max(left, right) > here + 1) way = left > right ? 'left' : 'right';
+    }
+    const size = clamp(this.cell * 0.9, 44, 64);
+    keys.draw(this.ctx, way, this.sy(this.across), Math.min(this.cssH - this.sx(this.cam - PLAYER.len / 2) + size * 0.8, this.cssH - size * 0.7), size, now, this.reducedMotion);
   }
 
   /** The points: beside the car and drifting back down the road and outwards, the right way up (D-170). */

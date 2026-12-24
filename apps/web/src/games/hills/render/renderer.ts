@@ -8,6 +8,7 @@ import { drawBody, drawWheel, type CarLook } from './car';
 import type { Palette } from './palette';
 import { Stamps, drawBehind } from './scenery';
 import { Trail } from '../../kit/trail';
+import type { FirstKeys } from '../../kit/firstKeys';
 
 /**
  * The Hills' picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -423,6 +424,13 @@ export class HillsRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** The first key (kit/firstKeys.ts): the gas, while the car stands; drawn in the earth, where nothing is met. */
+  first(keys: FirstKeys, s: GameState, now: number) {
+    const size = clamp(this.cell * 0.9, 44, 64);
+    const x = keys.by === 'touch' ? this.cssW * 0.75 : this.sx(s.x);
+    keys.draw(this.ctx, s.status === 'playing' && s.vx < 1 ? 'right' : null, x, Math.min(this.sy(groundAt(s.land, this.cam + x / this.cell)) + size * 0.9, this.y1 - size * 0.7), size, now, this.reducedMotion);
   }
 
   /** The sky grows lighter towards the hills: thin flat bands, which cost far less than a gradient the size of the screen. */

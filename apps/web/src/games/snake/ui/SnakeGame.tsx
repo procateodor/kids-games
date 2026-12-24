@@ -13,6 +13,7 @@ import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad, type PadButton } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
+import { useFirstKeys } from '../../kit/firstKeys';
 import { readKeyRoom, useKeyRoom } from '../../kit/overKeys';
 import { configForEndless, configFromLevel, transposeConfig } from '../engine/config';
 import { botDirection } from '../engine/bot';
@@ -38,6 +39,7 @@ interface Run extends LoopClock { s: GameState; prev: number[]; done: boolean }
 const KEY_DIR: Record<string, Dir> = {
   ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3,
 };
+const WAYS = ['up', 'right', 'down', 'left'] as const;
 const PAD_DIR: Partial<Record<PadButton, Dir>> = { up: 0, right: 1, down: 2, left: 3 };
 
 /**
@@ -65,6 +67,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
+  const first = useFirstKeys('sarpele', levelId, coarse, autopilot);
   const coarseRef = useRef(coarse);
   coarseRef.current = coarse;
 
@@ -146,6 +149,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     if (level) applyBoosts(s, chances(CHANCES + help));
     run.current = { s, prev: s.snake.slice(), ...newClock(), done: false };
     renderer.current?.setConfig(cfg);
+    first.start();
     setHud(readHud(s));
     setBoardLabel(describe(s));
     setOutcome(null);
@@ -249,7 +253,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   };
   const turn = (d: Dir) => {
     const ph = phaseRef.current;
-    if ((ph === 'playing' || ph === 'countdown') && run.current) queueTurn(run.current.s, d);
+    if ((ph === 'playing' || ph === 'countdown') && run.current) { queueTurn(run.current.s, d); first.keys.did(WAYS[d]); }
   };
 
   // the key listener and the effect below live longer than a render and call the latest of these
@@ -301,7 +305,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { const r = run.current!; renderer.current?.draw(r.s, r.prev, alpha, now); },
+    draw: (alpha, now) => { const r = run.current!; renderer.current?.draw(r.s, r.prev, alpha, now); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, r.s, now); },
   });
 
   // 3, 2, 1, go
@@ -342,6 +346,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     press: (b) => {
       const d = PAD_DIR[b];
       if (d === undefined) return;
+      first.keys.pad();
       sound.unlock();
       turn(d);
     },

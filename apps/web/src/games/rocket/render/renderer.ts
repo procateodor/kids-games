@@ -9,6 +9,7 @@ import type { Palette } from './palette';
 import { drawBurr, drawRocket, drawRocks, type RockBox, type RocketLook } from './actors';
 import { drawFarTrees, drawGround, drawStars, drawSun, type Seen } from './sky';
 import { Trail } from '../../kit/trail';
+import type { FirstKeys } from '../../kit/firstKeys';
 
 /**
  * The Rocket's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -452,6 +453,14 @@ export class RocketRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** The first key (kit/firstKeys.ts): both thrusters, while the rocket lies under the way through; drawn on the meadow, where nothing is met. */
+  first(keys: FirstKeys, s: GameState, now: number) {
+    const low = s.status === 'playing' && s.y > guideY(s, s.x + 3) + 0.3;
+    const size = clamp(this.cell * 0.9, 44, 64);
+    const touch = keys.by === 'touch';
+    keys.draw(this.ctx, low ? 'both' : null, touch ? this.cssW / 2 : Math.max(size * 0.6, this.sx(s.x) - this.cell * 0.9 - size * 0.6), Math.min(this.sy(WORLD_H) + size * 0.9, this.y1 - size * 0.7), size, now, this.reducedMotion, this.cssW * 0.34);
   }
 
   /** Far away: the sun (the moon at night), clouds that drift by slowly, and hills behind the grass (peaks behind the clouds, up there). */

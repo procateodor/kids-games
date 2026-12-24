@@ -10,6 +10,7 @@ import { TAU, clamp, clamp01, easeOutBack, noise } from '../../kit/canvas';
 import { drawBough, drawBush, drawButterflies, drawFinish, drawHog, drawLog, drawPathBits, drawPuddle, drawRock, star } from './props';
 import { drawDapples, drawForest, drawGrove, drawMeadow, Plants, type View } from './scenery';
 import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
+import type { FirstKeys, Way } from '../../kit/firstKeys';
 
 /**
  * The Dash's picture (D-167, in place of D-165's 3D one): Canvas 2D, flat as the cast and the icons are, the sibling
@@ -415,6 +416,23 @@ export class RunnerRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** The first key (kit/firstKeys.ts): out of a lane that is filled ahead, drawn behind the runner, where nothing comes. */
+  first(keys: FirstKeys, s: GameState, now: number) {
+    let next: Obstacle | null = null;
+    for (const o of s.obstacles) if (!o.passed && o.lane === s.lane && (o.kind === 'bush' || o.kind === 'rock') && (!next || o.z < next.z)) next = o;
+    let way: Way | null = null;
+    if (next && s.status === 'playing' && next.z - s.dist < s.speed * 3) {
+      let left = s.lane > 0 ? 1 : -1;
+      let right = s.lane < 2 ? 1 : -1;
+      for (const o of s.obstacles) if (o.row === next.row) { if (o.lane === s.lane - 1) left = -1; if (o.lane === s.lane + 1) right = -1; }
+      // (of two that are open, the one with more to gather)
+      for (const it of s.items) if (Math.abs(it.z - next.z) < 6) { if (left > 0 && it.x < s.lane) left++; if (right > 0 && it.x > s.lane) right++; }
+      if (Math.max(left, right) > 0) way = left > right ? 'left' : 'right';
+    }
+    const size = clamp(this.cell * 0.5, 44, 64);
+    keys.draw(this.ctx, way, this.laneX(s.x), Math.min(this.runY + size, this.y1 - size * 0.7), size, now, this.reducedMotion);
   }
 
   /** What grows beside the path: the glade, the grove or the forest (render/scenery.ts). */

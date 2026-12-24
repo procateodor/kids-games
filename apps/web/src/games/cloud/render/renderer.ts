@@ -9,6 +9,7 @@ import type { Palette } from './palette';
 import { Foliage, drawGate, drawNori, drawStorm, type NoriLook } from './actors';
 import { drawFarTrees, drawGround, drawHills, drawHouse, drawStars, drawSun, type Seen } from './sky';
 import { Trail } from '../../kit/trail';
+import type { FirstKeys } from '../../kit/firstKeys';
 
 /**
  * The Little Cloud's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -395,6 +396,16 @@ export class CloudRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** The first key (kit/firstKeys.ts): a puff, when he has sunk under the way through; drawn on the meadow, where nothing is met. */
+  first(keys: FirstKeys, s: GameState, now: number) {
+    let next: GameState['gates'][number] | null = null;
+    for (const g of s.gates) if (!g.passed && (!next || g.x < next.x)) next = g;
+    const low = s.status === 'playing' && s.y > (next ? (next.lo + next.hi) / 2 : SKY / 2);
+    const size = clamp(this.cell * 0.9, 44, 64);
+    const ground = this.sy(SKY);
+    keys.draw(this.ctx, low ? 'up' : null, Math.max(size * 0.6, this.sx(this.cam - NORI_R) - size * 0.6), Math.min(ground + size * 0.8, this.y1 - size * 0.7), size, now, this.reducedMotion);
   }
 
   /** What is far away: the sun (the moon at night), hills on the horizon and slow clouds. None of it can be touched. `t` is seconds (0 with reduced motion). */

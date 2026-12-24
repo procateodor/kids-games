@@ -14,7 +14,7 @@ vi.mock('../render/renderer', () => ({
   HighwayRenderer: class {
     cell = 40;
     laneAt() { return 150; }
-    setClear() {} setPalette() {} setConfig() {} resize() {} onEvents() {} draw() {}
+    setClear() {} setPalette() {} setConfig() {} resize() {} onEvents() {} draw() {} first() {}
   },
   roadTakesKeys: () => false,
 }));

@@ -13,6 +13,7 @@ import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
+import { useFirstKeys } from '../../kit/firstKeys';
 import { botThrust } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { BOOSTS, STEP_MS, applyBoosts, createGame, powerLeft, setThrust, tick } from '../engine/game';
@@ -63,6 +64,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
+  const first = useFirstKeys('bolidul', levelId, coarse, autopilot, true);
   const [firing, setFiring] = useState({ left: false, right: false });
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
@@ -129,6 +131,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     applyBoosts(s, chances(forgiven));
     run.current = { s, ...newClock(), done: false, prev: { x: s.dist, y: s.y, a: s.a } };
     renderer.current?.setConfig(cfg);
+    first.start();
     setHud(readHud(s));
     setBoardLabel(describe(s));
     setOutcome(null);
@@ -231,6 +234,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
   /** After anything is pressed or let go: the on-screen keys show it (the loop hands it to the car each step). */
   const pressed = () => {
     const w = wanted();
+    if (w.left !== w.right) first.keys.did(w.left ? 'left' : 'right');
     setFiring((f) => {
       if (f.left === w.left && f.right === w.right) return f;
       if ((w.left && !f.left) || (w.right && !f.right)) sound.thrust(w.left && w.right ? 'both' : w.left && !f.left ? 'left' : 'right');
@@ -296,7 +300,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); },
+    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
   });
 
   // 3, 2, 1, go
@@ -346,7 +350,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     hold: (pad) => {
       const fire = !pad ? null : pad.a || pad.y < -0.5 ? 'both' : pad.x < -0.5 ? 'left' : pad.x > 0.5 ? 'right' : null;
       if (held.current.pad === fire) return;
-      if (fire) sound.unlock();
+      if (fire) { first.keys.pad(); sound.unlock(); }
       held.current.pad = fire;
       pressed();
     },
