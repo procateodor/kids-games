@@ -13,6 +13,10 @@ export interface Palette extends ThemePalette {
   race: Race;
   /** The flat shadow under what stands beside the road. */
   shade: string;
+  /** The bands painted along the road's sides, and what is painted large on it; a gate's lamp once passed; the drop of a near miss. */
+  lane: Record<Place, readonly [string, string]>;
+  lampGo: string;
+  drop: string;
   /** Tufts, bushes and trees on the verge, dark to light. */
   bush: string;
   bushLight: string;
@@ -90,6 +94,13 @@ export function readPalette(el: Element): Palette {
     grass: rgb(grass),
     ground: { 1: rgb(grass), 2: rgb(sand), 3: rgb(dark ? grass : mixRGB(brand[100], brand[300], 0.14)) },
     roads: { 1: rgb(road), 2: rgb(mixRGB(road, hue.orange[700], dark ? 0.05 : 0.09)), 3: rgb(road) },
+    lane: {
+      1: [rgb(mixRGB(road, hue.blue[500], dark ? 0.2 : 0.17)), rgb(mixRGB(road, hue.gold[500], dark ? 0.2 : 0.34))],
+      2: [rgb(mixRGB(road, hue.orange[700], dark ? 0.1 : 0.16)), rgb(mixRGB(road, hue.orange[700], dark ? 0.1 : 0.16))],
+      3: [rgb(mixRGB(road, hue.red[500], dark ? 0.2 : 0.16)), rgb(mixRGB(road, hue.blue[500], dark ? 0.2 : 0.17))],
+    },
+    lampGo: rgb(hue.green[500]),
+    drop: rgb(hue.blue[500]),
     shade: dark ? 'rgb(0 0 0 / 0.22)' : 'rgb(50 50 20 / 0.13)',
     track: {
       apron: rgb(dark ? mixRGB(card, WHITE, 0.15) : mixRGB(card, t.ink, 0.1)),

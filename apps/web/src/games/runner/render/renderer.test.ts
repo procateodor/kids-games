@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { NO_BLEED, type Bleed } from '../../kit/run';
 import { LEVELS } from '../engine/levels';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { createGame } from '../engine/game';
+import { HIT_ACROSS, createGame } from '../engine/game';
+import type { Obstacle } from '../engine/types';
+import { DANDELIONS, clockAt, clockLane } from './glade';
 import { readPalette } from './palette';
 import { KEY_SIDE, clearOfKeys, keyRoom } from '../../kit/overKeys';
 import { RunnerRenderer, pathLayout, pathTakesKeys } from './renderer';
@@ -159,5 +161,42 @@ describe('the places (D-205)', () => {
   it('gives an endless run the place of its difficulty', () => {
     const kinds = (['calm', 'classic', 'turbo'] as const).map((d) => JSON.stringify(frame(configForEndless(d, 7), false, 1280, 680).map(([k]) => k)));
     expect(new Set(kinds).size).toBe(3);
+  });
+});
+
+describe('what the picture notes and the rules do not', () => {
+  const cfg = configFromLevel(LEVELS[0]!, 7);
+  const make = () => {
+    const r = new RunnerRenderer(fakeCanvas().canvas, readPalette(document.body));
+    r.setConfig(cfg);
+    r.resize(390, 560, 2);
+    const heard: string[] = [];
+    r.onNear = () => { heard.push('near'); };
+    r.onClock = (i) => { heard.push(`clock ${i}`); };
+    const s = createGame(cfg);
+    s.items = []; s.obstacles = [];
+    return { r, s, heard };
+  };
+  const rock = (z: number): Obstacle => ({ id: 1, row: 1, lead: true, kind: 'rock', lane: 1, span: 1, z, pz: z, depth: 0.9, phase: 0, rate: 0, passed: false, hit: false });
+
+  it('marks a rock passed by a hair once, and one passed in the next lane not at all', () => {
+    for (const [x, want] of [[1 + HIT_ACROSS + 0.04, 1], [2, 0]] as const) {
+      const { r, s, heard } = make();
+      s.obstacles = [rock(60)]; s.x = x;
+      for (let i = 0; i < 80; i++) { s.dist = 55 + i * 0.13; r.draw(s, 1, 2000 + i * 16, { x, y: 0, a: s.dist }, 0); }
+      expect(heard).toEqual(Array(want).fill('near'));
+      expect([s.score, s.status]).toEqual([0, 'playing']);
+    }
+  });
+
+  it('gives each dandelion of the start one note, and no points', () => {
+    const { r, s, heard } = make();
+    for (let i = 0; i < 260; i++) {
+      s.dist = i * 0.1;
+      s.x = clockLane(Math.min(DANDELIONS - 1, Math.max(0, Math.round((s.dist - clockAt(0)) / 3.1))));
+      r.draw(s, 1, 2000 + i * 16, { x: s.x, y: 0, a: s.dist }, 0);
+    }
+    expect(heard).toEqual(Array.from({ length: DANDELIONS }, (_, i) => `clock ${i}`));
+    expect(s.score).toBe(0);
   });
 });

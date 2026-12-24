@@ -8,6 +8,25 @@ import type { Palette } from './palette';
 type G = CanvasRenderingContext2D;
 
 /** One rock on the canvas: its box in pixels (a rooted one runs on past the screen or into the ground) and where it is rooted. */
+/**
+ * A near miss (a friendly sign, worth nothing): three short strokes where the danger was, at the angle `a` from the
+ * rocket, and the drop of a "phew" that is left behind. `t` runs 0 to 1.
+ */
+export function drawPhew(ctx: CanvasRenderingContext2D, pal: Palette, a: number, half: number, r: number, t: number, still: boolean) {
+  const go = still ? 0.6 : 1 - (1 - t) * (1 - t);
+  ctx.globalAlpha = Math.min(1, (1 - t) * 3);
+  ctx.strokeStyle = pal.burrSpike; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2.5, r * 0.2);
+  ctx.beginPath();
+  for (let i = -1; i <= 1; i++) { const b = a + i * 0.42; const d = half + r * (0.1 + go * 0.45); const l = r * (i ? 0.36 : 0.52); ctx.moveTo(Math.cos(b) * d, Math.sin(b) * d); ctx.lineTo(Math.cos(b) * (d + l), Math.sin(b) * (d + l)); }
+  ctx.stroke();
+  // (behind the rocket, never ahead of it)
+  const x = -(half * 0.75 + go * r * 1.2); const y = -r * 0.8 - Math.sin(Math.min(1, go * 1.15) * Math.PI * 0.8) * r * 0.75; const d = r * 0.32;
+  ctx.fillStyle = pal.drop; ctx.strokeStyle = pal.white;
+  ctx.beginPath(); ctx.moveTo(x, y - d * 1.9); ctx.quadraticCurveTo(x + d * 1.1, y - d * 0.5, x + d, y); ctx.arc(x, y, d, 0, Math.PI); ctx.quadraticCurveTo(x - d * 1.1, y - d * 0.5, x, y - d * 1.9);
+  ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.stroke(); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
 export interface RockBox { id: number; x: number; y: number; w: number; h: number; root: Rock['rooted'] }
 
 /** The rocks' faces, light and shaded sides, courses, stones and moss; every pass is one path over all of them. */

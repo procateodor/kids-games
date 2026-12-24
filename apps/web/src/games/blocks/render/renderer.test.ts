@@ -60,12 +60,12 @@ describe('the garden is dug into the lawn, not laid on it as cards (D-178)', () 
 describe('a garden nobody plays in', () => {
   afterEach(() => { vi.restoreAllMocks(); });
   /** How many things a frame at `now` draws. */
-  const garden = (still: boolean) => {
+  const garden = (still: boolean, full = false) => {
     const log: Array<[string, unknown[]]> = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => recorder(log)) as never);
     const r = new BlocksRenderer(document.createElement('canvas'), readPalette(document.body));
     r.reducedMotion = still;
-    r.resize(390, 640, 1);
+    r.resize(390, 640, 1, full ? { top: 120, right: 0, bottom: 84, left: 0 } : undefined);
     const s = createGame(configFromLevel(levelById('u1-1')!));
     const v = newView();
     const drawn = (now: number) => { const before = log.length; r.draw(s, v, now); return log.length - before; };
@@ -92,5 +92,13 @@ describe('a garden nobody plays in', () => {
     const { r, drawn } = garden(true);
     r.hopPatch(0, 4000);
     expect(drawn(4100)).toBe(0);
+  });
+
+  it('full screen, with Ilinca by it: she blinks and a butterfly comes by, between them nothing is drawn; with reduced motion nothing ever moves', () => {
+    const count = (still: boolean) => { const { drawn } = garden(still, true); let n = 0; for (let t = 3000; t < 45_000; t += 50) if (drawn(t) > 0) n++; return n; };
+    // (a visit of about 8 seconds in 21, and a blink every three and a half)
+    expect(count(false)).toBeGreaterThan(100);
+    expect(count(false)).toBeLessThan(520);
+    expect(count(true)).toBe(0);
   });
 });

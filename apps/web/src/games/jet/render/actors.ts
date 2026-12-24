@@ -18,6 +18,25 @@ export function drawSurface(ctx: G, pal: Palette, r: Road, place: Place) {
   const { u0, u1, top, high, zero, cell } = r;
   const first = (step: number) => Math.floor((u0 - zero) / (step * cell)) - 1;
   const at = (k: number, step: number, more = 0) => zero + (k * step + more) * cell;
+  // bands painted along both sides, in two colours by turns (the stony road has none: its sides are sand)
+  if (place !== 2) {
+    const wide = cell * 0.3;
+    for (let c = 0; c < 2; c++) {
+      ctx.fillStyle = pal.lane[place][c]!;
+      ctx.beginPath();
+      for (let k = first(9); at(k, 9) < u1 + cell; k++) if ((k & 1) === c) { const x = at(k, 9); const w = 9 * cell + 0.5; ctx.rect(x, top, w, wide); ctx.rect(x, top + high - wide, w, wide); }
+      ctx.fill();
+    }
+  }
+  // the start: a white line before the car's nose, and the box it waits in
+  if (at(0, 1, 2) > u0) {
+    ctx.fillStyle = pal.mark;
+    ctx.beginPath();
+    ctx.rect(at(0, 1, 0.95), top + cell * 0.3, cell * 0.16, high - cell * 0.6);
+    const mid = top + high / 2; const half = cell * 0.62; const line = Math.max(2, cell * 0.06);
+    ctx.rect(at(0, 1, -0.8), mid - half, cell * 1.75, line); ctx.rect(at(0, 1, -0.8), mid + half - line, cell * 1.75, line); ctx.rect(at(0, 1, -0.8), mid - half, line, half * 2);
+    ctx.fill();
+  }
   if (place === 3) {
     // two darker lines where everyone drives, wandering a little
     ctx.strokeStyle = pal.roadWorn;
@@ -45,14 +64,18 @@ export function drawSurface(ctx: G, pal: Palette, r: Road, place: Place) {
     return;
   }
   if (place === 1) {
-    // mended patches, a shade off the road's own
-    ctx.fillStyle = pal.roadWorn;
+    // the lines two wheels left swinging from side to side, trying the engines out
+    ctx.strokeStyle = pal.roadWorn;
+    ctx.lineWidth = cell * 0.17;
+    ctx.lineJoin = 'round';
     ctx.beginPath();
-    for (let k = first(4.3); at(k, 4.3) < u1 + cell * 2; k++) {
-      if (noise(k * 7 + 90) < 0.35) continue;
-      ctx.roundRect(at(k, 4.3, noise(k * 7 + 91) * 2), top + high * (0.1 + noise(k * 7 + 92) * 0.6), cell * (0.6 + noise(k * 7 + 93) * 0.7), cell * (0.6 + noise(k * 7 + 94) * 0.8), cell * 0.08);
+    for (let side = -1; side <= 1; side += 2) for (let k = first(0.8); ; k++) {
+      const x = at(k, 0.8);
+      const y = top + high * (0.5 + Math.sin(k * 0.29) * 0.2 + Math.sin(k * 0.11 + 1) * 0.08) + side * cell * 0.24;
+      if (k === first(0.8)) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      if (x > u1 + cell) break;
     }
-    ctx.fill();
+    ctx.stroke();
     // arrows that show the way, in each half by turns
     ctx.fillStyle = pal.mark;
     ctx.globalAlpha = 0.6;
@@ -89,7 +112,7 @@ export function drawSurface(ctx: G, pal: Palette, r: Road, place: Place) {
 }
 
 /** A barrier across the road from `y0`, `len` long: its shadow, its two-coloured plank with a lit edge, a foot under each end and a lamp in its middle. */
-export function drawBar(ctx: G, pal: Palette, x: number, y0: number, len: number, thick: number, from: number, glow: number) {
+export function drawBar(ctx: G, pal: Palette, x: number, y0: number, len: number, thick: number, from: number, glow: number, lamp = pal.lampWarn) {
   ctx.fillStyle = pal.roadShade;
   ctx.beginPath(); ctx.roundRect(x - thick * 0.5 - thick * 0.42, y0 + thick * 0.1, thick, len, thick * 0.3); ctx.fill();
   ctx.fillStyle = pal.wheel;
@@ -117,7 +140,7 @@ export function drawBar(ctx: G, pal: Palette, x: number, y0: number, len: number
   const ly = y0 + len / 2;
   ctx.fillStyle = pal.wheel;
   ctx.beginPath(); ctx.arc(x, ly, thick * 0.46, 0, TAU); ctx.fill();
-  ctx.fillStyle = pal.lampWarn;
+  ctx.fillStyle = lamp;
   if (glow > 0) { ctx.globalAlpha = 0.28 * glow; ctx.beginPath(); ctx.arc(x, ly, thick * 0.95, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.beginPath(); ctx.arc(x, ly, thick * 0.32, 0, TAU); ctx.fill();
   ctx.fillStyle = pal.barrierLight;
@@ -153,6 +176,26 @@ export function drawRock(ctx: G, pal: Palette, x: number, y: number, R: number, 
   ctx.beginPath(); dot(ctx, x - R * 0.72, y + R * 0.78, R * 0.18); dot(ctx, x - R * 0.98, y + R * 0.52, R * 0.1); ctx.fill();
   ctx.fillStyle = pal.bush;
   ctx.beginPath(); dot(ctx, x - R * 0.5, y - R * 0.5, R * 0.17); dot(ctx, x - R * 0.3, y - R * 0.66, R * 0.13); dot(ctx, x - R * 0.62, y - R * 0.28, R * 0.1); ctx.fill();
+}
+
+/**
+ * A near miss (a friendly sign, worth nothing): three short strokes on the side that was close, and the drop of a "phew"
+ * that flies off the other way. `t` runs 0 to 1; `side` is where the danger was, −1 left, 1 right; the right way up.
+ */
+export function drawPhew(ctx: G, pal: Palette, side: number, half: number, r: number, t: number, still: boolean) {
+  const go = still ? 0.6 : 1 - (1 - t) * (1 - t);
+  ctx.globalAlpha = Math.min(1, (1 - t) * 3);
+  ctx.strokeStyle = pal.barrierLight;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(2.5, r * 0.2);
+  ctx.beginPath();
+  for (let i = -1; i <= 1; i++) { const a = i * 0.55; const d = half + r * (0.15 + go * 0.45); const l = r * (i ? 0.4 : 0.58); ctx.moveTo(side * (d + (Math.cos(a) - 1) * r), Math.sin(a) * d); ctx.lineTo(side * (d + (Math.cos(a) - 1) * r + Math.cos(a) * l), Math.sin(a) * (d + l)); }
+  ctx.stroke();
+  const x = -side * (half * 0.6 + go * r * 1.3); const y = -r * 0.9 - Math.sin(Math.min(1, go * 1.15) * Math.PI * 0.8) * r * 0.75; const d = r * 0.3;
+  ctx.fillStyle = pal.drop;
+  ctx.beginPath(); ctx.moveTo(x, y - d * 1.9); ctx.quadraticCurveTo(x + d * 1.1, y - d * 0.5, x + d, y); ctx.arc(x, y, d, 0, Math.PI); ctx.quadraticCurveTo(x - d * 1.1, y - d * 0.5, x, y - d * 1.9);
+  ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.stroke(); ctx.fill();
+  ctx.globalAlpha = 1;
 }
 
 export interface CarLook { left: boolean; right: boolean; /** The flames' length (about 1). */ flick: number; /** The front wheels' turn (radians). */ steer: number; dizzy: boolean; glad: boolean; /** How far the bear leans across. */ lean: number }

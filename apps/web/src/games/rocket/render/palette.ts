@@ -73,10 +73,16 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   tree: string;
   treeLight: string;
   trunk: string;
+  /** What stands under the flight (render/village.ts): softer than anything that is played with. */
+  village: Village;
+  /** The drop of a near miss. */
+  drop: string;
   /** The cave's mushroom stems and its pools. */
   stem: string;
   pool: string;
 }
+
+export interface Village { shade: string; wall: string; roofs: readonly [string, string]; wood: string; pane: string; sail: string; path: string; bank: string; water: string; ripple: string; wool: string }
 
 type Stops = readonly [RGB, RGB, RGB];
 /** Even steps from the first colour through the second to the third, too small to be seen one by one. */
@@ -95,9 +101,18 @@ export function readPalette(el: Element): Palette {
   const evening: Stops = dark
     ? [mixRGB(card, hue.blue[700], 0.3), mixRGB(card, hue.purple[700], 0.26), mixRGB(card, hue.pink[500], 0.3)]
     : [mixRGB(hue.blue[300], WHITE, 0.25), mixRGB(hue.blue[300], WHITE, 0.7), mixRGB(mixRGB(hue.pink[500], hue.orange[500], 0.4), WHITE, 0.72)];
+  const soft = (c: RGB, day: number, night: number) => rgb(dark ? mixRGB(card, c, night) : mixRGB(c, WHITE, day));
   return {
     ...t,
     dusk: [],
+    drop: rgb(hue.blue[500]),
+    village: {
+      shade: dark ? 'rgb(0 0 0 / 0.2)' : 'rgb(40 80 20 / 0.14)',
+      wall: soft(mixRGB(WHITE, hue.gold[500], 0.1), 0, 0.5), roofs: [soft(hue.red[500], 0.34, 0.42), soft(hue.blue[500], 0.38, 0.42)],
+      wood: soft(mixRGB(hue.orange[700], hue.night[900], 0.18), 0.34, 0.45), pane: rgb(dark ? mixRGB(card, hue.gold[500], 0.75) : mixRGB(hue.blue[300], WHITE, 0.25)),
+      sail: soft(mixRGB(WHITE, hue.gold[500], 0.25), 0, 0.6), path: rgb(dark ? mixRGB(card, hue.gold[600], 0.24) : mixRGB(mixRGB(hue.gold[500], hue.orange[500], 0.3), WHITE, 0.66)),
+      bank: soft(brand[500], 0.42, 0.3), water: soft(hue.blue[300], 0.3, 0.32), ripple: soft(WHITE, 0, 0.45), wool: soft(WHITE, 0, 0.62),
+    },
     far: rgb(dark ? mixRGB(card, mixRGB(brand[700], hue.blue[700], 0.5), 0.22) : mixRGB(mixRGB(brand[100], hue.blue[300], 0.3), WHITE, 0.35)),
     snow: '',
     crystal: '',

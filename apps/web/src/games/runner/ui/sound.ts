@@ -22,6 +22,10 @@ export class RunnerSound extends GameSound {
   slide() { this.tone(240, 0.16, { type: 'sawtooth', to: 140, gain: 0.03 }); }
   lane() { this.tone(520, 0.04, { type: 'sine', gain: 0.05 }); }
   splash() { this.tone(420, 0.16, { type: 'sine', to: 160, gain: 0.1 }); this.tone(900, 0.08, { type: 'triangle', to: 500, gain: 0.04, delay: 0.03 }); }
+  /** Past something by a hair: a small breath let out, falling. */
+  near() { this.tone(900, 0.13, { type: 'sine', to: 560, gain: 0.07, delay: 0.03 }); }
+  /** Through a dandelion at the start: a puff, a step up from the last. */
+  clock(i: number) { this.tone([523, 587, 659, 784, 880, 1047][i % 6]!, 0.14, { type: 'sine', gain: 0.075 }); }
   /** A bump that is not the end. */
   stumble() { this.tone(260, 0.2, { type: 'triangle', to: 120, gain: 0.095 }); this.tap(0.05); }
 }

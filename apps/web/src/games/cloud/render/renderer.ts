@@ -6,7 +6,7 @@ import { inPlace, placeOf, type Place } from '../../kit/place';
 import { GATE_LEN, NORI_R, SKY, flowAt, powerLeft, powerOn, openingAt } from '../engine/game';
 import type { CloudEvent, GameConfig, GameState, Gate, Item, Storm } from '../engine/types';
 import type { Palette } from './palette';
-import { Foliage, drawGate, drawNori, drawStorm, type NoriLook } from './actors';
+import { Foliage, drawGate, drawNori, drawPhew, drawStorm, type NoriLook } from './actors';
 import { drawFarTrees, drawGround, drawHills, drawHouse, drawStars, drawSun, type Seen } from './sky';
 import { Trail } from '../../kit/trail';
 import type { FirstKeys } from '../../kit/firstKeys';
@@ -91,6 +91,13 @@ export class CloudRenderer {
   private readonly look: NoriLook = { mood: 'calm', blink: 0, lag: 0 };
   private readonly foliage = new Foliage();
   private readonly seen: Seen = { x0: 0, x1: 0, y0: 0, y1: 0, cell: 1, t: 0 };
+  /** A near miss: a small sign beside Nori and a soft sound (`onNear`), worth nothing. The least room there was to the gate or the storm he is passing, and where it was. */
+  onNear: (() => void) | null = null;
+  private nearAt = -1e9;
+  private nearFrom = 0;
+  private beside = false;
+  private closest = 1;
+  private closeFrom = 0;
   private seed = 1;
   /** The camera's place along the sky at this frame. */
   private cam = 0;
@@ -129,7 +136,8 @@ export class CloudRenderer {
     this.pops.clear();
     this.shake = 0;
     this.lag = 0;
-    this.bumpAt = this.hurtAt = this.crashAt = -1e9;
+    this.bumpAt = this.hurtAt = this.crashAt = this.nearAt = -1e9;
+    this.beside = false;
     this.layout();
   }
 
@@ -371,6 +379,14 @@ export class CloudRenderer {
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, now);
     this.drawNori(s, height, now, dt);
+    if (live) this.watch(s, at, now);
+    const near = (now - this.nearAt) / 700;
+    if (near >= 0 && near < 1) {
+      ctx.save();
+      ctx.translate(this.sx(this.cam), this.sy(height));
+      drawPhew(ctx, pal, this.nearFrom, NORI_R * cell * 1.45, cell * 0.44, near, this.reducedMotion);
+      ctx.restore();
+    }
 
     // sparks
     for (const p of this.particles) {
@@ -404,6 +420,32 @@ export class CloudRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** Keeps the least room there was to the gate or the storm beside him; once it is behind, a close one is a near miss (the rules know nothing of it). */
+  private watch(s: GameState, flow: number, now: number) {
+    let beside = false;
+    const note = (room: number, from: number) => {
+      if (!this.beside) { this.closest = 1; this.beside = true; }
+      beside = true;
+      if (room < this.closest) { this.closest = room; this.closeFrom = from; }
+    };
+    for (const g of s.gates) {
+      if (Math.abs(g.x - s.dist) >= GATE_LEN / 2 + NORI_R) continue;
+      const { lo, hi } = g.amp ? openingAt(g, flow) : g;
+      const over = s.y - NORI_R - lo; const under = hi - s.y - NORI_R;
+      note(Math.min(over, under), over < under ? -Math.PI / 2 : Math.PI / 2);
+    }
+    for (const r of s.storms) {
+      const dx = r.x - s.dist; const dy = r.y - s.y;
+      const room = Math.hypot(dx, dy) - NORI_R - r.r;
+      if (room < 0.6) note(room, Math.atan2(dy, dx));
+    }
+    if (beside || !this.beside) return;
+    this.beside = false;
+    if (this.closest > 0.12 || now - this.nearAt < 1500 || now - this.hurtAt < 1400) return;
+    this.nearAt = now; this.nearFrom = this.closeFrom;
+    this.onNear?.();
   }
 
   /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */

@@ -1,6 +1,7 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
 import type { PlacedPalette } from '../../kit/place';
 import type { GiftKind } from '../engine/types';
+import type { BirdColours } from './birds';
 
 /** A flat thing's three tones: its face, the darker lip under it and a light for its sheen. */
 export interface Tone { face: string; edge: string; light: string }
@@ -11,6 +12,10 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** The lighter rows the burrows and the carrots stand in. */
   soilRow: string;
   pebble: string;
+  /** The grass of the paths between the beds: its ground, its darker rounds, its tufts. */
+  lane: readonly [string, string, string];
+  /** The sparrows on the fence. */
+  bird: BirdColours;
   /** The furrow between two rows of burrows, and what grows in it: its leaves and what it bears. */
   furrow: string;
   crop: Tone;
@@ -62,13 +67,15 @@ export function readPalette(el: Element): Palette {
   const t = readThemePalette(el);
   const { card, hue, brand, dark, ink } = t;
   const earth: RGB = mixRGB(hue.orange[700], hue.night[900], 0.34);
-  const soil: RGB = dark ? mixRGB(card, earth, 0.4) : mixRGB(earth, WHITE, 0.5);
+  const soil: RGB = dark ? mixRGB(card, earth, 0.4) : mixRGB(mixRGB(hue.orange[700], hue.night[900], 0.2), WHITE, 0.46);
   const mole: RGB = dark ? mixRGB(earth, WHITE, 0.14) : mixRGB(earth, hue.night[900], 0.12);
   // each unit's garden has its own soil, hedge and crop: lettuces in spring, tulips in summer, pumpkins in autumn
-  const garden = (tint: RGB, share: number, leaf: RGB, bears: RGB, plank: RGB) => {
+  const garden = (tint: RGB, share: number, leaf: RGB, bears: RGB, plank: RGB, meadow: RGB) => {
     const bed = mixRGB(soil, tint, share);
     const g = (c: RGB, deep: number) => rgb(dark ? mixRGB(card, c, deep) : c);
+    const lane = dark ? mixRGB(card, meadow, 0.26) : mixRGB(meadow, WHITE, 0.4);
     return {
+      lane: [rgb(lane), rgb(mixRGB(lane, meadow, dark ? 0.12 : 0.4)), rgb(mixRGB(lane, dark ? meadow : leaf, dark ? 0.4 : 0.5))] as [string, string, string],
       soil: rgb(bed),
       soilRow: rgb(mixRGB(bed, WHITE, dark ? 0.06 : 0.16)),
       pebble: rgb(mixRGB(bed, BLACK, dark ? 0.2 : 0.1)),
@@ -84,12 +91,13 @@ export function readPalette(el: Element): Palette {
   };
   return {
     ...t,
-    ...garden(hue.green[500], 0, mixRGB(hue.green[500], hue.green[700], 0.3), mixRGB(hue.green[500], WHITE, 0.45), mixRGB(hue.gold[500], WHITE, 0.84)),
+    ...garden(hue.green[500], 0, mixRGB(hue.green[500], hue.green[700], 0.3), mixRGB(hue.green[500], WHITE, 0.45), mixRGB(hue.gold[500], WHITE, 0.84), brand[300]),
     places: [
       {},
-      garden(hue.orange[500], 0.12, mixRGB(hue.green[700], hue.green[500], 0.35), hue.pink[500], mixRGB(hue.blue[300], WHITE, 0.72)),
-      garden(hue.purple[700], 0.13, mixRGB(hue.green[700], hue.gold[600], 0.3), hue.orange[500], mixRGB(hue.orange[700], WHITE, 0.52)),
+      garden(hue.orange[500], 0.12, mixRGB(hue.green[700], hue.green[500], 0.35), hue.pink[500], mixRGB(hue.blue[300], WHITE, 0.72), mixRGB(hue.green[500], hue.green[700], 0.3)),
+      garden(hue.gold[600], 0.16, mixRGB(hue.green[700], hue.gold[600], 0.3), hue.orange[500], mixRGB(hue.orange[700], WHITE, 0.52), mixRGB(hue.gold[500], hue.green[700], 0.52)),
     ],
+    bird: { body: rgb(dark ? mixRGB(card, hue.orange[700], 0.6) : mixRGB(hue.orange[700], WHITE, 0.14)), wing: rgb(mixRGB(earth, dark ? WHITE : BLACK, 0.12)), belly: rgb(mixRGB(hue.gold[500], WHITE, 0.72)), beak: rgb(hue.gold[500]), eye: rgb(hue.night[900]) },
     hole: rgb(dark ? mixRGB(hue.night[900], BLACK, 0.45) : mixRGB(earth, hue.night[900], 0.62)),
     crumb: rgb(dark ? mixRGB(soil, WHITE, 0.3) : mixRGB(earth, WHITE, 0.12)),
     mole: tone(mole, dark),

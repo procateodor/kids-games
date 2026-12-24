@@ -86,12 +86,12 @@ export function drawGround(ctx: G, pal: Palette, b: Seen, place: Place, ground: 
     // the light along the fold's edge
     ctx.fillStyle = pal.tuft;
     if (!row) ctx.fillRect(x0 - slack, ground, x1 - x0 + slack * 2, Math.max(1.5, cell * 0.07));
-    if (place === 2) growCave(ctx, pal, b, row, (x) => wave(row, x), room); else growMeadow(ctx, pal, b, row, (x) => wave(row, x), room);
+    if (place === 2) growCave(ctx, pal, b, row, (x) => wave(row, x), room); else growMeadow(ctx, pal, b, row, (x) => wave(row, x), room, row === 2 && b.y1 - ground > cell * 3.6);
   }
 }
 
 const STEP = 1.45;
-function growMeadow(ctx: G, pal: Palette, b: Seen, row: number, top: (x: number) => number, deep: (x: number) => number) {
+function growMeadow(ctx: G, pal: Palette, b: Seen, row: number, top: (x: number) => number, deep: (x: number) => number, lane: boolean) {
   const { cell } = b;
   const first = Math.floor((b.cam + b.x0 / cell) / STEP) - 1;
   const sway = (k: number) => (b.still ? 0 : Math.sin(b.now / 640 + k * 0.9) * 0.14);
@@ -103,8 +103,8 @@ function growMeadow(ctx: G, pal: Palette, b: Seen, row: number, top: (x: number)
       f(x, top(x) + deep(x) * (0.32 + noise(key + 2) * 0.62), cell * (0.22 + noise(key + 3) * 0.16), noise(key + 1), key, k);
     }
   };
-  // bushes on the fold's edge
-  for (let pass = 0; pass < 2; pass++) {
+  // bushes on the fold's edge (none where the village's lane goes, render/village.ts)
+  for (let pass = lane ? 2 : 0; pass < 2; pass++) {
     ctx.fillStyle = pass ? pal.bushLight : pal.bush;
     ctx.beginPath();
     for (let k = Math.floor(first / 2); ; k++) {

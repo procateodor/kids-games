@@ -6,8 +6,8 @@ import type { GameConfig, GameState, Gate, Item, JetEvent } from '../engine/type
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
-import { drawBar, drawCone, drawPlayerCar, drawRock, drawSurface, star, type CarLook, type Road } from './actors';
-import { Roadside, type View } from './scenery';
+import { drawBar, drawCone, drawPhew, drawPlayerCar, drawRock, drawSurface, star, type CarLook, type Road } from './actors';
+import { Roadside, drawLife, type Mood, type View } from './scenery';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
 
@@ -63,9 +63,20 @@ export class JetRenderer {
   private place: Place = 1;
   /** How far a long run has come (kit/milestone.ts). */
   readonly marks = new Milestones(400);
-  /** The place beside the road, painted a stretch at a time. */
+  /** The place beside the road, painted a stretch at a time; those who watch are drawn over it. */
   private readonly side = new Roadside();
+  private readonly mood: Mood = { now: 0, still: false, car: 0, cheer: 0, gasp: false, won: false };
   private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, zero: 0, cell: 0 };
+  /** The gates just passed: they swing after the car (by their place, and when). */
+  private readonly passed = [{ x: -1e9, at: -1e9 }, { x: -1e9, at: -1e9 }, { x: -1e9, at: -1e9 }];
+  private passes = 0;
+  /** A near miss: a small sign beside the car and a soft sound (`onNear`), worth nothing. The least room there was to the gate or the rock being passed, on which side, and which one. */
+  onNear: (() => void) | null = null;
+  private nearAt = -1e9;
+  private nearSide = 1;
+  private closeTo = '';
+  private closest = 1;
+  private closeSide = 1;
   private cssW = 0;
   private cssH = 0;
   /** The road's own frame: how long it is on the screen and how far across, whichever way it lies. */
@@ -140,7 +151,9 @@ export class JetRenderer {
     this.pops.clear();
     this.shake = 0;
     this.steer = 0;
-    this.bumpAt = this.hurtAt = this.crashAt = -1e9;
+    this.bumpAt = this.hurtAt = this.crashAt = this.nearAt = -1e9;
+    this.closeTo = '';
+    for (const g of this.passed) g.at = -1e9;
     this.tilt = 0;
     this.layout();
   }
@@ -271,6 +284,11 @@ export class JetRenderer {
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.2);
           this.burst(e.x, e.y, pal.power.shield, 20, 5, 0.12);
           break;
+        case 'gate': {
+          const g = this.passed[this.passes++ % this.passed.length]!;
+          g.x = e.x; g.at = now;
+          break;
+        }
         case 'crash':
           this.crashAt = now;
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.34);
@@ -299,6 +317,13 @@ export class JetRenderer {
     this.cam = prev ? mix(prev.x, s.dist, share) : s.dist;
     this.across = prev ? mix(prev.y, s.y, share) : s.y;
     this.tilt = prev ? mix(prev.a, s.a, share) : s.a;
+
+    if (live) this.watch(s, share, now);
+    const { mood } = this;
+    mood.now = now; mood.still = this.reducedMotion; mood.car = this.cssH - cell * this.at; mood.won = s.status === 'won';
+    mood.gasp = s.status === 'lost' || now - this.hurtAt < 900;
+    mood.cheer = 0;
+    for (const g of this.passed) mood.cheer = Math.max(mood.cheer, clamp01(1 - (now - g.at) / 1100));
 
     // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
     const { bleed } = this;
@@ -411,6 +436,14 @@ export class JetRenderer {
       ctx.restore();
     }
 
+    const near = (now - this.nearAt) / 700;
+    if (near >= 0 && near < 1) {
+      ctx.save();
+      ctx.translate(this.sx(this.cam), this.sy(this.across));
+      this.level();
+      drawPhew(ctx, pal, this.nearSide, PLAYER.wid * cell * 0.5, cell * 0.42, near, this.reducedMotion);
+      ctx.restore();
+    }
     this.drawPopups(now);
     ctx.restore();
 
@@ -420,6 +453,35 @@ export class JetRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** Keeps the least room there was to the gate or the rock beside the car; once it is behind, a close one is a near miss (the rules know nothing of it). */
+  private watch(s: GameState, share: number, now: number) {
+    const cfg = this.cfg!;
+    let beside = '';
+    const note = (id: string, left: number, right: number) => {
+      beside = id;
+      if (this.closeTo !== id) { this.closeTo = id; this.closest = 1; }
+      const room = Math.min(left, right);
+      if (room < this.closest) { this.closest = room; this.closeSide = left < right ? -1 : 1; }
+    };
+    const half = PLAYER.wid / 2;
+    for (const g of s.gates) {
+      if (Math.abs(g.x - s.dist) >= (GATE_LEN + PLAYER.len) / 2) continue;
+      const { lo, hi } = g.amp ? openingAt(g, flowAt(s, share), cfg.width) : g;
+      // (an opening that begins at the kerb has nothing to miss on that side)
+      note(`g${g.id}`, lo > 0.05 ? s.y - half - lo : 9, cfg.width - hi > 0.05 ? hi - s.y - half : 9);
+    }
+    for (const r of s.rocks) {
+      if (Math.abs(r.x - s.dist) >= r.r + PLAYER.len / 2) continue;
+      const room = Math.abs(r.y - s.y) - r.r - half;
+      note(`r${r.id}`, r.y < s.y ? room : 9, r.y < s.y ? 9 : room);
+    }
+    if (beside || !this.closeTo) return;
+    this.closeTo = '';
+    if (this.closest > 0.17 || now - this.nearAt < 1500 || now - this.hurtAt < 600) return;
+    this.nearAt = now; this.nearSide = this.closeSide;
+    this.onNear?.();
   }
 
   /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */
@@ -507,6 +569,7 @@ export class JetRenderer {
     ctx.save();
     ctx.rotate(Math.PI / 2); ctx.translate(0, -this.cssH);
     this.side.draw(ctx, this.pal, v, this.place, this.dpr);
+    drawLife(ctx, this.pal, v, this.place, this.mood);
     ctx.restore();
   }
 
@@ -541,10 +604,21 @@ export class JetRenderer {
     const thick = GATE_LEN * cell * 0.62;
     // the lamps on it breathe slowly
     const glow = this.reducedMotion ? 0.6 : 0.5 + 0.5 * Math.sin(now / 480 + g.id);
-    if (lo > 0.05) drawBar(ctx, pal, x, this.sy(0), lo * cell, thick, this.sy(0), glow);
-    if (width - hi > 0.05) drawBar(ctx, pal, x, this.sy(hi), (width - hi) * cell, thick, this.sy(0), glow);
-    drawCone(ctx, pal, x, this.sy(lo), cell * 0.2);
-    drawCone(ctx, pal, x, this.sy(hi), cell * 0.2);
+    // once the car is through, its lamps are green, and the wind of the car swings both arms after it, each about its kerb
+    let since = g.passed ? 1e9 : -1;
+    if (g.passed) for (const p of this.passed) if (p.x === g.x) since = now - p.at;
+    const lamp = since >= 0 ? pal.lampGo : pal.lampWarn;
+    const swing = since < 0 || since > 1200 || this.reducedMotion ? 0 : Math.sin(since / 95) * Math.exp(-since / 330) * 0.13;
+    const cone = cell * 0.2 * (1 + Math.abs(swing) * 1.6);
+    for (let side = 0; side < 2; side++) {
+      const from = side ? hi : 0; const long = side ? width - hi : lo;
+      const kerb = this.sy(side ? width : 0);
+      ctx.save();
+      if (swing) { ctx.translate(x, kerb); ctx.rotate(side ? swing : -swing); ctx.translate(-x, -kerb); }
+      if (long > 0.05) drawBar(ctx, pal, x, this.sy(from), long * cell, thick, this.sy(0), glow, lamp);
+      drawCone(ctx, pal, x, this.sy(side ? hi : lo), cone);
+      ctx.restore();
+    }
   }
 
   private drawPlayer(s: GameState, now: number, dt: number) {

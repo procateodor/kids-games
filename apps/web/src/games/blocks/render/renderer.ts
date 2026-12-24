@@ -1,5 +1,7 @@
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import { NO_BLEED, type Bleed } from '../../kit/run';
+import { blinkAt, drawFriend, newFace } from '../../kit/cast';
+import { fence, planting, type Keep } from './garden';
 import { FULL, N } from '../engine/plot';
 import { SHAPES } from '../engine/shapes';
 import { FREE, WEED, type BlocksEvent, type GameState, type Shape } from '../engine/types';
@@ -66,6 +68,13 @@ const HOP_MS = 520;
 const SHOW_MS = 2600;
 const SHOW_GO = 0.42;
 const LOSS_MS = 700;
+/** What is picked flies to the basket; Ilinca hops for it; the watering can tips for what is planted; now and then a butterfly comes by. */
+const FLY_MS = 560;
+const BUMP_MS = 300;
+const HOP_FOR_MS = 460;
+const POUR_MS = 760;
+const VISIT_MS = 8200;
+const VISIT_EVERY_MS = 21000;
 /** Full screen (D-177): the lawn round the garden is laid out on a lattice of this many CSS pixels, from the screen's top left corner. */
 const LAWN_CELL = 74;
 /** A tuft's three blades: how far each leans and how tall it is, in CSS pixels. */
@@ -85,6 +94,7 @@ const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 
 interface Bloom { on: boolean; x: number; y: number; cell: number; from: number }
 interface Petal { on: boolean; color: string; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number }
 interface Popup { on: boolean; x: number; y: number; text: string; born: number; big: boolean }
+interface Fly { on: boolean; kind: number; x: number; y: number; from: number }
 interface Glide { on: boolean; shape: number; x: number; y: number; scale: number; slot: number; from: number }
 
 export class BlocksRenderer {
@@ -128,6 +138,19 @@ export class BlocksRenderer {
   /** When the tray's patches were dealt, by their ids: a patch not seen before grows in. */
   private readonly seen: number[] = [0, 0, 0];
   private readonly dealtAt: number[] = [-1e9, -1e9, -1e9];
+  private readonly flies: Fly[] = Array.from({ length: 10 }, () => ({ on: false, kind: 1, x: 0, y: 0, from: 0 }));
+  /** Who and what stand round the garden, in the box's pixels (`r` or `u` 0: no room for it): Ilinca at her feet, the basket and the can at their foot; the last two each a picture of their own. */
+  private readonly friend = { x: 0, y: 0, u: 0, peeks: false };
+  private readonly crate = { x: 0, y: 0, r: 0 };
+  private readonly pail = { x: 0, y: 0, r: 0 };
+  private crateArt: HTMLCanvasElement | null = null;
+  private pailArt: HTMLCanvasElement | null = null;
+  private readonly face = newFace();
+  private bumpAt = -1e9;
+  private cheerAt = -1e9;
+  private cheers = 1;
+  private pourAt = -1e9;
+  private visitAt = 0;
   private holdId = -1;
   private heldAt = 0;
   /** The patch in hand leans after the hand: how far, and where it was. */
@@ -187,6 +210,8 @@ export class BlocksRenderer {
     for (const p of this.petals) p.on = false;
     for (const p of this.popups) p.on = false;
     for (const g of this.glides) g.on = false;
+    for (const f of this.flies) f.on = false;
+    this.bumpAt = this.cheerAt = this.pourAt = -1e9;
     this.seen.fill(0);
     this.dealtAt.fill(-1e9);
     this.busyUntil = 0;
@@ -308,6 +333,7 @@ export class BlocksRenderer {
       ctx.fill();
       this.ground = c;
     }
+    this.settle();
     this.lawn = this.bleeds ? this.paintLawn() : null;
   }
 
@@ -394,7 +420,13 @@ export class BlocksRenderer {
     const keep = [
       [ax + l.slab.x - clear, ay + l.slab.y - clear, ax + l.slab.x + l.slab.w + clear, ay + l.slab.y + l.slab.h + clear],
       [ax + l.slots[0].x - clear, ay + l.slots[0].y - clear, ax + last.x + last.w + clear, ay + last.y + last.h + clear],
-    ] as const;
+    ] as Keep[];
+    const back = ay + l.slab.y;
+    if (back > 50) fence(g, pal, this.place, fullW, back - 6, Math.min(46, back * 0.24));
+    const { friend, crate, pail } = this;
+    if (friend.u) keep.push([ax + friend.x - friend.u * 1.7, ay + friend.y - friend.u * 2.8, ax + friend.x + friend.u * 1.9, ay + friend.y + 6]);
+    for (const b of [crate, pail]) if (b.r) keep.push([ax + b.x - b.r * 1.5, ay + b.y - b.r * 1.7, ax + b.x + b.r * 1.5, ay + b.y + b.r * 0.4]);
+    planting(g, pal, this.place, fullW, fullH, back, keep);
     const cols = Math.ceil(fullW / LAWN_CELL) + 1;
     const rows = Math.ceil(fullH / LAWN_CELL) + 1;
     for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) {
@@ -434,14 +466,157 @@ export class BlocksRenderer {
         g.beginPath(); g.arc(x, y, 2.9 * k, 0, TAU); g.fill();
       }
     }
-    // where the screen is wide enough: the watering can on one side, the basket on the other
-    const left = ax + l.slab.x;
-    const right = fullW - (ax + last.x + last.w);
-    if (!l.under && Math.min(left, right) > 76) {
-      this.can(g, left * 0.52, ay + l.h - 26, Math.min(52, left * 0.3));
-      this.basket(g, fullW - right * 0.48, ay + l.h - 26, Math.min(52, right * 0.32));
-    }
+    // (the shade that each who stands here casts on the grass)
+    g.fillStyle = pal.lawnPatch;
+    g.beginPath();
+    if (friend.u && !friend.peeks) { g.ellipse(ax + friend.x + friend.u * 0.2, ay + friend.y + friend.u * 0.02, friend.u * 1.5, friend.u * 0.26, 0, 0, TAU); g.closePath(); }
+    for (const b of [crate, pail]) if (b.r) { g.moveTo(ax + b.x + b.r * 1.22, ay + b.y); g.ellipse(ax + b.x, ay + b.y + b.r * 0.02, b.r * 1.22, b.r * 0.22, 0, 0, TAU); }
+    g.fill();
     return c;
+  }
+
+  /**
+   * Where Ilinca, the basket and the can stand (full screen only): beside the garden where the screen is wide, on the
+   * strip behind it on a phone held upright, and where even that is thin she looks over the garden's back edge.
+   */
+  private settle() {
+    const { friend, crate, pail, bleed } = this;
+    const l = this.layout;
+    friend.u = crate.r = pail.r = 0;
+    friend.peeks = false;
+    this.crateArt = this.pailArt = null;
+    if (!this.bleeds) return;
+    const last = l.slots[2];
+    const left = bleed.left + l.slab.x;
+    const right = l.w + bleed.right - (last.x + last.w);
+    if (!l.under && Math.min(left, right) > 76) {
+      pail.x = left * 0.48 - bleed.left; pail.y = l.h - 26; pail.r = Math.min(52, left * 0.3);
+      crate.x = l.w + bleed.right - right * 0.48; crate.y = l.h - 26; crate.r = Math.min(56, right * 0.34);
+      friend.u = Math.min(44, left * 0.21, (l.h - 26) * 0.13); friend.x = left * 0.46 - bleed.left; friend.y = pail.y - pail.r * 1.35 - friend.u * 0.5;
+    } else {
+      friend.u = Math.max(17, Math.min(30, l.slab.y * 0.29, l.slab.w * 0.075));
+      friend.x = l.slab.x + l.slab.w * 0.8;
+      friend.peeks = friend.u * 2.5 > l.slab.y;
+      if (friend.peeks) friend.u = Math.max(18, Math.min(30, (l.slab.y + bleed.top) * 0.24));
+      friend.y = friend.peeks ? l.slab.y + friend.u * 0.72 : l.slab.y - 5;
+      if (!friend.peeks) { crate.x = l.slab.x + l.slab.w * 0.17; crate.y = l.slab.y - 6; crate.r = Math.min(36, friend.u * 1.3); }
+    }
+    const art = (r: number, paint: (g: CanvasRenderingContext2D) => void) => {
+      const made = r ? this.sheet(r * 3, r * 2) : null;
+      if (!made) return null;
+      paint(made[1]);
+      return made[0];
+    };
+    this.crateArt = art(crate.r, (g) => this.basket(g, crate.r * 1.5, crate.r * 1.8, crate.r));
+    this.pailArt = art(pail.r, (g) => { g.translate(pail.r * 3, 0); g.scale(-1, 1); this.can(g, pail.r * 1.5, pail.r * 1.8, pail.r); });
+  }
+
+  /** Ilinca, the basket and the can as they are at this moment. She looks at what is in hand, stands on her toes when a bed is about to be done, and hops when it is. */
+  private bystanders(s: GameState, view: View, now: number) {
+    const { ctx, friend, crate, pail, face } = this;
+    const still = this.reducedMotion;
+    if (this.pailArt) {
+      const t = (now - this.pourAt) / POUR_MS;
+      const tip = t > 0 && t < 1 ? Math.sin(Math.min(1, t * 1.25) * Math.PI) : 0;
+      ctx.save();
+      ctx.translate(pail.x + pail.r * 0.3, pail.y); ctx.rotate(tip * 0.42);
+      ctx.drawImage(this.pailArt, -pail.r * 1.8, -pail.r * 1.8, pail.r * 3, pail.r * 2);
+      ctx.restore();
+      if (tip > 0.35) {
+        ctx.fillStyle = this.pal.face[2]!;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const f = (t * 3.2 + i * 0.2) % 1;
+          const dx = pail.x + pail.r * (1.5 + i * 0.05 + f * 0.16);
+          const dy = pail.y - pail.r * (0.72 - f * 0.78);
+          ctx.moveTo(dx, dy - pail.r * 0.1); ctx.quadraticCurveTo(dx + pail.r * 0.09, dy + pail.r * 0.07, dx, dy + pail.r * 0.07); ctx.quadraticCurveTo(dx - pail.r * 0.09, dy + pail.r * 0.07, dx, dy - pail.r * 0.1);
+        }
+        ctx.fill();
+      }
+    }
+    if (this.crateArt) {
+      const t = (now - this.bumpAt) / BUMP_MS;
+      const k = t >= 0 && t < 1 ? Math.sin(t * Math.PI * 2) * (1 - t) * 0.16 : 0;
+      const w = crate.r * 3 * (1 + k * 0.6);
+      const h = crate.r * 2 * (1 - k);
+      ctx.drawImage(this.crateArt, crate.x - w / 2, crate.y - h * 0.9, w, h);
+    }
+    if (!friend.u) return;
+    const { u } = friend;
+    const l = this.layout;
+    let hop = 0;
+    face.mood = 0.4; face.stretch = 1; face.lookX = face.lookY = 0;
+    face.blink = still ? 0 : blinkAt(now, 0.7);
+    const seeX = view.carried ? view.px : view.slot >= 0 && view.gx >= 0 ? l.plotX + (view.gx + 1) * l.cell : l.plotX + (this.lastX + 0.5) * l.cell;
+    const seeY = view.carried ? view.py : view.slot >= 0 && view.gx >= 0 ? l.plotY + (view.gy + 1) * l.cell : l.plotY + (this.lastY + 0.5) * l.cell;
+    if (view.slot >= 0 || now - this.pourAt < POUR_MS) {
+      const d = Math.max(1, Math.hypot(seeX - friend.x, seeY - friend.y));
+      face.lookX = (seeX - friend.x) / d; face.lookY = (seeY - friend.y) / d;
+    }
+    const cheer = (now - this.cheerAt) / HOP_FOR_MS;
+    if (s.status === 'lost') { face.mood = -0.7; face.lookY = 0.8; face.stretch = 0.95; }
+    else if (s.status === 'won' || (cheer >= 0 && cheer < this.cheers + 0.6)) {
+      face.mood = 1;
+      const t = s.status === 'won' ? (now - this.wonAt) / 520 : cheer;
+      if (!still && (s.status === 'won' ? now - this.wonAt < PARTY_MS : t < this.cheers)) { const p = t % 1; hop = Math.sin(p * Math.PI); face.stretch = 1 + 0.13 * Math.sin(p * Math.PI) - 0.12 * Math.max(0, 1 - Math.min(p, 1 - p) * 7); }
+    } else if (view.slot >= 0 && view.fits && view.lit) { face.mood = 2; face.stretch = still ? 1 : 1.09; }
+    else if (!still && now - this.pourAt < SETTLE_MS) { const t = (now - this.pourAt) / SETTLE_MS; face.stretch = 1 - 0.1 * Math.sin(t * Math.PI); face.mood = 1; }
+    if (friend.peeks) { ctx.save(); ctx.beginPath(); ctx.rect(friend.x - u * 3, l.slab.y - u * 6, u * 6, u * 6 + l.cell * 0.06); ctx.clip(); }
+    drawFriend(ctx, 'ilinca', friend.x, friend.y - u - hop * u * 0.62, u, face, 0);
+    if (friend.peeks) ctx.restore();
+  }
+
+  /** Keeps the calm life going: she blinks, and a butterfly crosses the garden's back now and then. Between them nothing is drawn. */
+  private ambient(now: number) {
+    if (this.reducedMotion || !this.friend.u) return;
+    if (blinkAt(now, 0.7) || blinkAt(now - 40, 0.7)) this.busy(now + 20);
+    if (!this.visitAt) this.visitAt = now + 6000;
+    if (now > this.visitAt + VISIT_MS) this.visitAt = now + VISIT_EVERY_MS - VISIT_MS;
+    if (now >= this.visitAt) this.busy(now + 20);
+  }
+
+  private butterfly(now: number) {
+    const t = (now - this.visitAt) / VISIT_MS;
+    if (this.reducedMotion || t <= 0 || t >= 1) return;
+    const { ctx, pal, bleed } = this;
+    const l = this.layout;
+    const w = l.w + bleed.left + bleed.right + 60;
+    const x = -bleed.left - 30 + w * (t + Math.sin(t * 19) * 0.016);
+    const r = Math.max(6, Math.min(12, l.cell * 0.17));
+    const y = l.slab.y - r * 2.6 + Math.sin(t * 27) * r * 1.5 + Math.sin(t * 71) * r * 0.5;
+    const open = 0.3 + 0.7 * Math.abs(Math.sin(now / 85));
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(0.35 + Math.cos(t * 27) * 0.25);
+    ctx.fillStyle = pal.wing;
+    ctx.beginPath();
+    for (const s of [-1, 1]) { ctx.ellipse(s * r * 0.55 * open, -r * 0.4, r * 0.62 * open, r * 0.66, s * 0.4, 0, TAU); ctx.closePath(); ctx.ellipse(s * r * 0.42 * open, r * 0.42, r * 0.44 * open, r * 0.44, 0, 0, TAU); ctx.closePath(); }
+    ctx.fill();
+    ctx.fillStyle = pal.pupil;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.14, r * 0.72, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  /** What was picked, on its way to the basket (or to her, where there is none). */
+  private harvest(now: number) {
+    const { ctx, crate, friend } = this;
+    const { cell, plotX, plotY } = this.layout;
+    const tx = crate.r ? crate.x : friend.x - friend.u * 0.2;
+    const ty = crate.r ? crate.y - crate.r * 0.8 : friend.y - friend.u * 0.9;
+    for (const f of this.flies) {
+      if (!f.on) continue;
+      const t = (now - f.from) / FLY_MS;
+      if (t < 0) continue;
+      if (t >= 1) { f.on = false; this.bumpAt = now; this.busy(now + BUMP_MS); continue; }
+      const k = t * t * (1.6 - 0.6 * t);
+      const x0 = plotX + (f.x + 0.5) * cell;
+      const y0 = plotY + (f.y + 0.5) * cell;
+      const size = cell * (0.62 - (crate.r ? 0.26 : 0.42) * k);
+      ctx.save();
+      ctx.translate(x0 + (tx - x0) * k, y0 + (ty - y0) * k - Math.sin(t * Math.PI) * cell * 1.1);
+      ctx.rotate((tx > x0 ? 1 : -1) * k * 2.4);
+      this.stamp(f.kind, -size / 2, -size / 2, size);
+      ctx.restore();
+    }
   }
 
   /** A tuft added to the path: three blades from one foot. */
@@ -491,8 +666,6 @@ export class BlocksRenderer {
   private can(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
     const { pal } = this;
     const face = pal.face[2]!;
-    g.fillStyle = pal.lawnPatch;
-    g.beginPath(); g.ellipse(x, y + r * 0.02, r * 1.25, r * 0.22, 0, 0, TAU); g.fill();
     g.lineCap = 'round';
     g.lineJoin = 'round';
     g.strokeStyle = pal.lip[2]!;
@@ -520,8 +693,6 @@ export class BlocksRenderer {
   /** A basket with what the garden has given, `r` about half its width, standing on (x, y). */
   private basket(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
     const { pal } = this;
-    g.fillStyle = pal.lawnPatch;
-    g.beginPath(); g.ellipse(x, y + r * 0.02, r * 1.2, r * 0.22, 0, 0, TAU); g.fill();
     // a tomato, a carrot and an aubergine over the rim
     g.fillStyle = pal.face[1]!;
     g.beginPath(); g.ellipse(x + r * 0.02, y - r * 1.2, r * 0.32, r * 0.13, Math.PI / 2, 0, TAU); g.ellipse(x + r * 0.2, y - r * 1.12, r * 0.3, r * 0.12, -0.9, 0, TAU); g.fill();
@@ -566,6 +737,7 @@ export class BlocksRenderer {
             this.puff(e.x + cx + 0.15 + this.rand() * 0.7, e.y + cy + 0.85, 0, this.pal.crumb, 0.7);
           }
           this.busy(now + SETTLE_MS);
+          if (!this.reducedMotion && this.friend.u) { this.pourAt = now; this.busy(now + POUR_MS + 40); }
           break;
         }
         case 'pick': {
@@ -590,10 +762,13 @@ export class BlocksRenderer {
             const many = Math.min(3, Math.max(e.beds, e.chain));
             for (let k = 0; k < many; k++) if ((i + k) % 2 === 0) this.puff(c.x + 0.5, c.y + 0.5, b.from + BLOOM_MS * 0.3 - now, k % 2 ? this.pal.heart : this.pal.petal, 1 + k * 0.2);
           }
+          this.cheer(now, big ? 2 : 1);
+          this.gather(e.cells);
           this.popup(sx / e.cells.length + 0.5, sy / e.cells.length + 0.5, `+${e.points}`, now, big);
           break;
         }
         case 'sweep':
+          this.cheer(now, 3);
           this.popup(N / 2, N / 2 - 1.2, `+${e.points}`, now + 1, true);
           if (!this.reducedMotion) { this.sweptAt = now + 260; this.busy(this.sweptAt + 1500); }
           break;
@@ -629,6 +804,27 @@ export class BlocksRenderer {
         }
         default:
       }
+    }
+  }
+
+  private cheer(now: number, times: number) {
+    if (!this.friend.u) return;
+    this.cheerAt = now; this.cheers = times;
+    this.busy(now + HOP_FOR_MS * (times + 0.6) + 40);
+  }
+
+  /** Some of a pick's cells go to the basket as their flowers close (one in two, as many as there is room for; a weed does not). */
+  private gather(cells: ReadonlyArray<{ x: number; y: number; cell: number }>) {
+    if (this.reducedMotion || !this.friend.u) return;
+    let free = 0;
+    for (let i = 0; i < cells.length; i += 2) {
+      const c = cells[i]!;
+      if (c.cell === WEED) continue;
+      while (free < this.flies.length && this.flies[free]!.on) free++;
+      const f = this.flies[free];
+      if (!f) return;
+      f.on = true; f.kind = c.cell; f.x = c.x; f.y = c.y; f.from = this.blooms[c.y * N + c.x]!.from + BLOOM_MS * 0.55 + i * 14;
+      this.busy(f.from + FLY_MS + BUMP_MS);
     }
   }
 
@@ -737,6 +933,7 @@ export class BlocksRenderer {
       if (id && !this.reducedMotion && s.placed > 0) { this.dealtAt[i] = now + i * DEAL_STAGGER_MS; this.busy(this.dealtAt[i]! + DEAL_MS); }
       this.dirty = true;
     }
+    this.ambient(now);
     if (!this.dirty && view.rev === this.lastRev && now > this.busyUntil) { this.lastNow = now; return; }
     const dt = Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000));
     const before = this.lastNow;
@@ -759,6 +956,7 @@ export class BlocksRenderer {
     // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
     ctx.setTransform(this.dpr, 0, 0, this.dpr, ax * this.dpr, ay * this.dpr);
     if (!this.lawn) ctx.clearRect(-ax, -ay, l.w + ax + this.bleed.right, l.h + ay + this.bleed.bottom);
+    this.bystanders(s, view, now);
     if (this.ground) ctx.drawImage(this.ground, slab.x, slab.y, slab.w, slab.h);
 
     const moving = !this.reducedMotion;
@@ -1025,6 +1223,8 @@ export class BlocksRenderer {
       ctx.restore();
     } else { this.tilt = 0; this.handX = view.px; }
 
+    this.harvest(now);
+    this.butterfly(now);
     // petals
     for (const p of this.petals) {
       if (!p.on) continue;
