@@ -37,6 +37,14 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   tuft: string;
   flowers: readonly string[];
   flowerHeart: string;
+  /** What stands on the lawn round the garden: leaves (their dark and their light side), a stone (the same), the down of a dandelion. */
+  leaf: readonly [string, string];
+  rock: readonly [string, string];
+  /** The fence's rails: their light and their dark. */
+  rail: readonly [string, string];
+  down: string;
+  /** Ilinca's visitor: a butterfly's wings. */
+  wing: string;
   /** The basket on the grass: its rim and weave, and its side. */
   wicker: readonly [string, string];
 }
@@ -66,12 +74,15 @@ export function readPalette(el: Element): Palette {
   const lawnOf = (tint: RGB, by: number, flowers: readonly RGB[], base: Record<100 | 300 | 700, RGB> = green) => {
     // (at night a warm lawn would be as brown as the earth in it)
     const share = dark ? by * 0.35 : by;
-    const lawn = dark ? mixRGB(card, mixRGB(base[700], tint, share), 0.18) : mixRGB(mixRGB(base[100], tint, share * 0.5), WHITE, 0.34);
     const deep = mixRGB(base[300], tint, share);
+    const lawn = dark ? mixRGB(card, mixRGB(base[700], tint, share), 0.18) : mixRGB(mixRGB(base[100], tint, share * 0.4), deep, 0.13);
     return {
       lawn: rgb(lawn),
       lawnPatch: rgb(dark ? mixRGB(card, mixRGB(base[700], tint, share), 0.28) : mixRGB(lawn, deep, 0.2)),
       tuft: rgb(dark ? mixRGB(card, mixRGB(base[700], tint, share), 0.55) : mixRGB(lawn, deep, 0.62)),
+      leaf: (dark ? [rgb(mixRGB(card, mixRGB(base[700], tint, share * 0.5), 0.46)), rgb(mixRGB(card, mixRGB(base[700], tint, share * 0.5), 0.66))]
+        : [rgb(mixRGB(mixRGB(base[300], base[700], 0.45), tint, share * 0.4)), rgb(mixRGB(base[300], tint, share * 0.4))]) as [string, string],
+      rail: [rgb(mixRGB(lawn, hue.orange[700], dark ? 0.34 : 0.42)), rgb(mixRGB(lawn, hue.orange[700], dark ? 0.22 : 0.62))] as [string, string],
       // the tray's places are worn rounds of the lawn, a little towards the soil: where a patch waits, not a card on the grass
       worn: rgb(mixRGB(lawn, soil, dark ? 0.62 : 0.36)),
       flowers: flowers.map((f) => rgb(dark ? mixRGB(f, card, 0.45) : f)),
@@ -102,6 +113,9 @@ export function readPalette(el: Element): Palette {
     points: rgb(dark ? hue.gold[500] : hue.gold[600]),
     pointsEdge: rgb(card),
     wicker: [rgb(dim(mixRGB(hue.orange[700], hue.gold[500], 0.55))), rgb(dim(mixRGB(hue.orange[700], hue.gold[500], 0.22)))],
+    rock: dark ? [rgb(mixRGB(card, ink, 0.26)), rgb(mixRGB(card, ink, 0.38))] : [rgb(mixRGB(hue.night[900], WHITE, 0.6)), rgb(mixRGB(hue.night[900], WHITE, 0.74))],
+    down: rgb(dark ? mixRGB(card, ink, 0.6) : WHITE),
+    wing: rgb(dark ? mixRGB(hue.pink[500], card, 0.2) : hue.pink[500]),
     flowerHeart: rgb(dark ? mixRGB(hue.gold[500], card, 0.45) : mixRGB(hue.gold[500], WHITE, 0.2)),
   };
 }
