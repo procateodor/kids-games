@@ -126,8 +126,8 @@ export function PiecesGame(props: PiecesGameProps) {
 
   const still = useStill();
   const look = looks.look as LookId;
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new PiecesRenderer(cv, pal), readPalette, (r) => r.setLook(look));
-  useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new PiecesRenderer(cv, pal), readPalette, (r) => { r.setLook(look); r.setUnit(level.unit); });
+  useEffect(() => { renderer.current?.setLook(look); renderer.current?.setUnit(level.unit); }, [renderer, look, level.unit]);
 
   const lineOf = (s: GameState): string => (s.round > 0 ? t.practice : t.ask(s.outline, s.turning));
   const pieceName = (s: GameState, id: number): string => { const p = s.pieces[id]!; return t.label.piece(t.shape(p.shape), t.hue(p.hue), ''); };

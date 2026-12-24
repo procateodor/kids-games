@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Bleed } from '../../kit/run';
 import { LOOKS, type LookId } from '../looks';
 import { readPalette } from './palette';
@@ -31,6 +31,10 @@ const make = () => { const f = fakeCanvas(); return { r: new PiecesRenderer(f.ca
 const BOXES = [[390, 700], [844, 300], [320, 470], [568, 230], [667, 290], [768, 900], [1280, 700]] as const;
 
 describe('Bits and Pieces’ backdrop', () => {
+  // jsdom has no Path2D; what stands on the land is drawn with it
+  beforeAll(() => { vi.stubGlobal('Path2D', class {}); });
+  afterAll(() => { vi.unstubAllGlobals(); });
+
   it('needs a 2D canvas, and says so where there is none', () => {
     const canvas = { getContext: () => null } as unknown as HTMLCanvasElement;
     expect(() => new PiecesRenderer(canvas, readPalette(document.body))).toThrow(/2D canvas/);
@@ -75,6 +79,18 @@ describe('Bits and Pieces’ backdrop', () => {
     r.reducedMotion = true;
     r.draw();
     expect(r.paints).toBe(4);
+  });
+
+  it('paints another chapter\'s land when the chapter changes, once', () => {
+    const { r } = make();
+    r.resize(390, 700, 2, BLEED);
+    r.draw();
+    r.setUnit(1);
+    r.draw();
+    expect(r.paints).toBe(1);
+    r.setUnit(4);
+    r.draw(); r.draw();
+    expect(r.paints).toBe(2);
   });
 
   it('gives each of the four tables a ground of its own', () => {
