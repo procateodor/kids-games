@@ -8,6 +8,8 @@ import type { Family, GrumpId, HeroId, Op, Role, SpecialKind, TeamConfig } from 
 
 export const ROLES: readonly Role[] = ['guard', 'cheer', 'toss', 'help', 'trick'];
 export const FAMILY_COUNT = 4;
+/** The most heroes on the grid. */
+export const TEAM_SIZE = 5;
 /** The family a family cheers a quarter better: the meadow the pond, the pond the forest, the forest the sky, the sky the meadow. */
 export const cheersBest = (f: Family): Family => ((f + 1) % FAMILY_COUNT) as Family;
 
@@ -59,6 +61,13 @@ export const HEROES: Record<HeroId, HeroDef> = {
 };
 export const HERO_IDS = Object.keys(HEROES) as HeroId[];
 export const isHero = (id: unknown): id is HeroId => typeof id === 'string' && Object.hasOwn(HEROES, id);
+
+/** The columns a role likes to stand in, the best first (0 the back, 2 the front), and the first free cell for a hero there (-1: none). */
+const COLUMNS: Record<Role, readonly number[]> = { guard: [2, 1, 0], cheer: [2, 1, 0], trick: [1, 0, 2], toss: [0, 1, 2], help: [0, 1, 2] };
+export function freeCell(grid: readonly string[], id: HeroId): number {
+  for (const col of COLUMNS[HEROES[id].role]) for (const lane of [1, 0, 2]) if (!grid[lane * 3 + col]) return lane * 3 + col;
+  return -1;
+}
 
 /** Who starts, who joins after each land's boss (the first ten lands), and the seven the camp offers three at a time. */
 export const STARTERS: readonly HeroId[] = ['tup', 'martinel', 'ilinca'];

@@ -43,6 +43,14 @@ describe('what the camp would do next', () => {
     expect(advise(save({ coins: 100_000, sparks: 4 }))).toEqual({ kind: 'talent', price: 4, have: 4 });
   });
 
+  it('names the free places on the grid before what costs anything, while somebody waits beside it', () => {
+    const three = ['tup', 'ilinca', 'martinel', '', '', '', '', '', ''] as const;
+    expect(advise(save({ coins: 100_000, heroes: { ...EMPTY_SAVE.heroes, zuzu: 1 }, lineup: [...three] }))).toEqual({ kind: 'seat', n: 1 });
+    // everyone is on it, or the grid was never touched (the best team is placed then): nothing to say
+    expect(advise(save({ lineup: [...three] })).kind).toBe('none');
+    expect(advise(save({ heroes: { ...EMPTY_SAVE.heroes, zuzu: 1 } })).kind).toBe('none');
+  });
+
   it('with nothing in reach names the stage already won that gives the most coins when played again, and what the coins are kept for', () => {
     const a = advise(save({ level: 13, coins: 30, stars: won(11) }));
     const most = Math.max(...LEVELS.slice(0, 11).map((l) => Math.round(l.coins * REPLAY_SHARE)));

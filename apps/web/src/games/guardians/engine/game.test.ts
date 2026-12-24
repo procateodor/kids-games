@@ -227,6 +227,30 @@ describe('the clouds', () => {
     expect(e.hp).toBe(e.hp0);
   });
 
+  it('a game that has eased eases the mirror’s flakes and the gloomer’s sulk too', () => {
+    const flakes = (ease: number): number => {
+      const s = settled([formWave('rows', 'still', ['mirror'])]);
+      const e = s.enemies.find((o) => o.on)!;
+      e.aux = 0; e.fireIn = 0; s.ease = ease;
+      steerTo(s, e.x);
+      return run(s, MIRROR.lifts - 5).filter((x) => x.type === 'block' && x.how === 'mirror').length;
+    };
+    expect(flakes(0)).toBeGreaterThanOrEqual(3);
+    expect(flakes(2)).toBeLessThan(flakes(0));
+    const healed = (ease: number): number => {
+      const s = settled([formWave('rows', 'still', ['gloomer', 'grump'])]);
+      const [a, b] = s.enemies.filter((o) => o.on);
+      const gloom = a!.kind === 'gloomer' ? a! : b!;
+      const grump = a!.kind === 'gloomer' ? b! : a!;
+      gloom.aux = 0; grump.hp = 1; s.ease = ease;
+      steerTo(s, 0.6);
+      run(s, 150);
+      return grump.hp;
+    };
+    expect(healed(0)).toBeGreaterThan(1);
+    expect(healed(2)).toBe(1);
+  });
+
   it('frost has to melt before a frosty cloud giggles', () => {
     const s = settled([formWave('rows', 'still', ['frosty'])]);
     const e = s.enemies.find((o) => o.on)!;

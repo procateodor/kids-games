@@ -126,6 +126,47 @@ describe('the field’s shape', () => {
     expect(seen).toBeGreaterThanOrEqual(2);
   });
 
+  it('a Grump another would cover steps aside to the right, as heroes do to the left; a boss stays', () => {
+    let seen = 0;
+    for (const [name, w, h, room] of SCREENS) {
+      const { r } = make();
+      r.resize(w, h, 2, BLEED);
+      r.setRooms(0, room);
+      const s = createGame(configFromLevel(LEVELS[1]!));
+      ready(s);
+      const [back, front] = s.units.filter((u) => u.side === 1);
+      const put = (u: (typeof s.units)[number], x: number, y: number) => { u.x = x; u.px = x; u.y = y; u.py = y; };
+      put(back!, 7, 1); put(front!, 7, 1.3);
+      const own = [...r.stagger([back!], 1)][0]!;
+      const at = [...r.stagger([back!, front!], 1)];
+      expect(at[0], name).toBeGreaterThanOrEqual(own);
+      expect(at[0]! - own, name).toBeLessThanOrEqual(r.size);
+      expect(at[1], name).toBe([...r.stagger([front!], 1)][0]);
+      if ((r.rows[1] - r.rows[0]) * 0.3 < r.size * 0.5) { seen++; expect(at[0]! - at[1]!, name).toBeGreaterThanOrEqual(r.size * 0.3); }
+      back!.boss = 0;
+      expect([...r.stagger([back!, front!], 1)][0], name).toBe([...r.stagger([back!], 1)][0]);
+    }
+    expect(seen).toBeGreaterThanOrEqual(2);
+  });
+
+  it('bars of a crowd do not lie over one another: the one behind glides to just above the nearer one, and back', () => {
+    const { r } = make();
+    r.resize(390, 724, 2, BLEED);
+    r.setRooms(0, 132);
+    const S = r.size;
+    const frame = (x: number) => { r.bars.length = 0; return [r.clear(1, 200, 300, S * 0.86, 0.05), r.clear(2, x, 296, S * 0.86, 0.05)] as const; };
+    const first = frame(204);
+    for (let i = 0; i < 60; i++) frame(204);
+    const [near, behind] = frame(204);
+    expect(near).toBeCloseTo(300, 3);
+    expect(near - behind).toBeGreaterThanOrEqual(S * 0.2);
+    // (not in one jump)
+    expect(296 - first[1]).toBeLessThan((296 - behind) * 0.6);
+    // clear of each other: back at its own height
+    for (let i = 0; i < 60; i++) frame(200 + S * 2);
+    expect(frame(200 + S * 2)[1]).toBeCloseTo(296, 1);
+  });
+
   it('keeps the field beside the grid’s card on a wide screen, and above it on an upright one', () => {
     const wide = make();
     wide.r.resize(844, 334, 2, BLEED);

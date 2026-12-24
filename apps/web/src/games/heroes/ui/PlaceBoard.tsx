@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { Button, cn } from '@poiana/ui';
 import type { Locale } from '../../kit/types';
-import { HEROES } from '../engine/data';
-import { TEAM_SIZE } from '../engine/game';
+import { HEROES, TEAM_SIZE } from '../engine/data';
 import { FAMILY_NAMES, HERO_NAMES, ROLE_NAMES } from '../engine/names';
 import type { HeroId } from '../engine/types';
 import type { HeroesStrings } from '../strings';
@@ -53,6 +52,8 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
     ro.observe(el);
     return () => ro.disconnect();
   }, [waits, side, tight]);
+  // the places left free that somebody on the bench could take
+  const room = count ? Math.min(TEAM_SIZE - count, waits) : 0;
   const down = (id: HeroId, from: number) => (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button > 0) return;
     drag.current = { id, pointer: e.pointerId, x: e.clientX, y: e.clientY, far: false, from };
@@ -138,8 +139,9 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
     <div className="flex items-center gap-2">
       <div className="min-w-0 flex-1">
         <h2 className="text-body leading-tight font-black text-heading"><span className={cn(side && '[@media(max-width:700px)]:sr-only')}>{t.place.title} ·</span>{' '}<span className="font-extrabold whitespace-nowrap text-muted-foreground tabular-nums">{t.place.count(count)}</span></h2>
-        <p data-place-hint className={cn('text-caption leading-tight font-bold text-muted-foreground [@media(orientation:portrait)_and_(max-height:700px)]:hidden', side && 'short:hidden')}>
-          {picked ? t.place.picked(HERO_NAMES[picked][locale]) : count >= TEAM_SIZE ? t.place.full : t.place.hint}
+        {/* (on the smallest screens only what a child would miss: a place left free while a hero waits) */}
+        <p data-place-hint className={cn('text-caption leading-tight font-bold', room && !picked ? 'text-info-text' : ['text-muted-foreground [@media(orientation:portrait)_and_(max-height:700px)]:hidden', side && 'short:hidden'])}>
+          {picked ? t.place.picked(HERO_NAMES[picked][locale]) : count >= TEAM_SIZE ? t.place.full : room ? t.place.room(room) : t.place.hint}
         </p>
       </div>
       <FamilyWheel locale={locale} title={t.wheel.title} cheers={t.wheel.cheers} className="size-12 short:size-9 [@media(orientation:portrait)_and_(max-height:700px)]:size-9" />

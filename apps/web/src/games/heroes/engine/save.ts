@@ -1,4 +1,4 @@
-import { GEAR_PRICES, HERO_IDS, JOINS, MAX_LEVEL, MAX_STARS, MAX_TIER, POOL, ROLES, STARS_PER_CHOICE, STARTERS, STAR_BADGES, TALENT_COUNT, isHero, levelPrice, talentTier } from './data';
+import { GEAR_PRICES, HERO_IDS, JOINS, MAX_LEVEL, MAX_STARS, MAX_TIER, POOL, ROLES, STARS_PER_CHOICE, STARTERS, STAR_BADGES, TALENT_COUNT, TEAM_SIZE, freeCell, isHero, levelPrice, talentTier } from './data';
 import { LEVELS, STAGES } from './levels';
 import type { HeroId, TeamConfig } from './types';
 
@@ -122,6 +122,18 @@ export const GENTLER = 0.15;
 export const GENTLE_MOST = 5;
 export const gentle = (save: Pick<Save, 'lostAt' | 'lostN'>, stage: number): number => (stage > 0 && save.lostAt === stage ? 1 - GENTLER * Math.min(GENTLE_MOST, save.lostN) : 1);
 
+/**
+ * The save with a new friend in the team: a grid the child left with fewer than five on it keeps a place for whoever
+ * joins (its role's own column), so nobody is won and then forgotten on the bench. A full grid stays as it is, and so
+ * does one never touched (the „best team” is put there anyway).
+ */
+export function join(save: Save, id: HeroId): Save {
+  const lineup = [...save.lineup];
+  const n = lineup.filter(Boolean).length;
+  if (n > 0 && n < TEAM_SIZE && !lineup.includes(id)) lineup[freeCell(lineup, id)] = id;
+  return { ...save, heroes: { ...save.heroes, [id]: 1 }, lineup };
+}
+
 /** A finished run as the rewards see it: which stage (0: the Cloud Tower), whether it was won, its stars, and the floors climbed (the tower). */
 export interface StageResult {
   stage: number; won: boolean; stars: number; floors?: number;
@@ -162,10 +174,9 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
     if (won.badges) won.badge = def.badge;
     const list = save.stars.padEnd(STAGES, '0').split('');
     list[stage - 1] = String(Math.max(had, got));
-    const heroes = { ...save.heroes };
-    if (won.first && def.joins && !heroes[def.joins]) { heroes[def.joins] = 1; won.joined = def.joins; }
     const badges = won.badges ? { ...save.badges, [def.badge]: Math.min(99, (save.badges[def.badge] ?? 0) + won.badges) } : save.badges;
-    next = { ...save, stars: list.join('').replace(/0+$/, ''), heroes, badges, ...(save.lostAt === stage ? { lostAt: 0, lostN: 0 } : {}) };
+    next = { ...save, stars: list.join('').replace(/0+$/, ''), badges, ...(save.lostAt === stage ? { lostAt: 0, lostN: 0 } : {}) };
+    if (won.first && def.joins && !owns(save, def.joins)) { next = join(next, def.joins); won.joined = def.joins; }
     const road = roadLevel(clearedCount(next));
     if (road > next.level) { next.level = road; won.level = road; }
     won.choice = choicesDue(next) > choicesDue(save);
