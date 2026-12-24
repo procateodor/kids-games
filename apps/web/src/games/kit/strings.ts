@@ -54,6 +54,7 @@ export interface ShellStrings {
     timeLeft: string;
     pause: string;
     exit: string;
+    hearts: (n: number) => string;
     soundOn: string;
     soundOff: string;
     progress: string;
@@ -137,6 +138,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       timeLeft: 'Timp rămas',
       pause: 'Pauză',
       exit: 'Ieși din joc',
+      hearts: (n) => roCount(n, 'inimă', 'inimi'),
       soundOn: 'Pornește sunetul',
       soundOff: 'Oprește sunetul',
       progress: 'Progresul nivelului',
@@ -214,6 +216,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       timeLeft: 'Time left',
       pause: 'Pause',
       exit: 'Leave the game',
+      hearts: (n) => enCount(n, 'heart', 'hearts'),
       soundOn: 'Turn sound on',
       soundOff: 'Turn sound off',
       progress: 'Level progress',
