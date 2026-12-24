@@ -1,0 +1,76 @@
+import { useEffect, useId, useRef } from 'react';
+import { motion } from 'motion/react';
+import { RotateCcw } from 'lucide-react';
+import { BoltIcon, Button, Card, Character, Confetti, LevelCompleteCard, StarIcon, cn } from '@poiana/ui';
+import { CARD, Count, KEY, KEY_ROW, Panel, STATS, Stat, useFocusOnMount, type ResultEndlessProps, type ResultWonProps } from './Overlays';
+
+/** A level won: the library's level-complete card (stars, the score, the XP and one number of the game's own). */
+export function Won({ t, title, news, boss = false, stars, score, xp, extra, still, hasNext, onNext, onRetry }: ResultWonProps) {
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.querySelector('button')?.focus({ preventScroll: true }); }, []);
+  return (
+    <Panel labelledBy={id} sudden="result">
+      <Card ref={box} padding="lg" className={CARD}>
+        <span id={id} className="sr-only">{boss ? t.wonBoss : t.won} {title}{news && `. ${news}`}</span>
+        <LevelCompleteCard
+          title={boss ? t.wonBoss : t.won}
+          subtitle={news ? <>{title}<b className="block text-foreground">{news}</b></> : title}
+          stars={stars}
+          starsLabel={t.starsOf}
+          celebrate={!still}
+          // (enlarged text: the title, the stars and the tiles keep to the card instead of running out past it)
+          className={cn('grid-cols-[minmax(0,1fr)] short:[&_h2]:text-h1 [&_h2]:text-[length:min(var(--text-display),12vw)]', '[&_[role=img]]:max-w-full [&_[role=img]>span]:min-w-0 [&_[role=img]_svg]:max-w-full', '[&_.grid-cols-3]:grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))]', '[&_button]:h-auto [&_button]:min-h-[56px] [&_button]:py-1 [&_button]:leading-tight [&_button]:whitespace-normal short:[&_button]:min-h-[48px] short:[&_button]:px-3')}
+          stats={[
+            { label: t.stats.score, value: <Count n={score} />, tone: 'gold' },
+            { label: t.stats.xp, value: <>+<Count n={xp} /></>, icon: <BoltIcon />, tone: 'purple' },
+            ...(extra ? [extra] : []),
+          ]}
+          onContinue={onNext}
+          continueLabel={hasNext ? t.next : t.backToMap}
+          onReplay={onRetry}
+          replayLabel={t.playAgain}
+        />
+      </Card>
+    </Panel>
+  );
+}
+
+/** An endless run over: the friend, the three stars landing one by one, the score beside the record and the XP (the friend stays out under 560 px tall, as for a level lost). */
+export function Endless({ t, subtitle, stars, score, xp, newBest, best, who = 'tup', still, onRetry, onExit }: ResultEndlessProps) {
+  const id = useId();
+  const again = useFocusOnMount<HTMLButtonElement>();
+  const record = Math.max(best, score);
+  return (
+    <Panel labelledBy={id} sudden="result">
+      <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
+        {newBest && !still && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
+        <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
+        <div className="flex max-w-full items-end gap-2" role="img" aria-label={t.starsOf(stars)}>
+          {[0, 1, 2].map((i) => (
+            <motion.span key={i} initial={still ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }}
+              transition={still ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 17, delay: 0.15 + i * 0.15 }}
+              className={cn('min-w-0', i === 1 && '-translate-y-2')}>
+              <StarIcon empty={i >= stars} className={cn('max-w-full', i === 1 ? 'size-16 max-sm:size-14 short:size-12' : 'size-12 max-sm:size-10 short:size-9')} />
+            </motion.span>
+          ))}
+        </div>
+        <div className="grid gap-1">
+          <h2 id={id} className={cn('text-display font-black [overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h1),12vw)] max-sm:leading-[1.15] short:text-h2', newBest ? 'text-gold-600 dark:text-gold-500' : 'text-heading')}>
+            {newBest ? t.newBest : t.endlessOver}
+          </h2>
+          {subtitle && <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{subtitle}</p>}
+        </div>
+        <dl className={STATS}>
+          <Stat label={t.stats.score} value={<Count n={score} />} />
+          <Stat label={t.stats.best} value={<Count n={record} />} />
+          <Stat label={t.stats.xp} value={<>+<Count n={xp} /></>} />
+        </dl>
+        <div className={KEY_ROW}>
+          <Button ref={again} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>
+          <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.exit}</Button>
+        </div>
+      </Card>
+    </Panel>
+  );
+}

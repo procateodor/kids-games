@@ -8,7 +8,7 @@ import {
   Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, Switch, THEMES, cn, isThemeId,
 } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { resolveTheme } from '@/platform/settings/theme';
+import { resolveTheme, type ThemeSetting } from '@/platform/settings/theme';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { useOfflineStore } from '@/platform/offline/sw-register';
 import { diagnosticsRequested } from '@/platform/perf/perf';
@@ -64,7 +64,13 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
   const navigate = useNavigate();
   const offline = useOfflineStore((o) => o.state);
   const noVoice = !useCanSpeak(s.locale);
-  const dark = resolveTheme(s.theme) === 'dark';
+  const theme = resolveTheme(s.theme);
+  // (switching high contrast off gives back the look it was switched on from)
+  const [lookBefore, setLookBefore] = useState<ThemeSetting>('light');
+  const setContrast = (on: boolean) => {
+    if (on) setLookBefore(theme === 'dark' ? 'dark' : 'light');
+    s.set('theme', on ? 'contrast' : lookBefore);
+  };
   // the adult area: the platform build only, never in classroom mode (doc 21 T21)
   const adults = import.meta.env.VITE_PLATFORM === 'on' && !s.classroomMode;
   const reset = s.activeClassId === 'local';
@@ -97,7 +103,8 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
                     label={<span className="flex items-center gap-3 max-[19rem]:gap-1.5"><Swatches colors={th.swatches} />{th.name}</span>} />
                 ))}
               </RadioGroup>
-              <Switch rowClassName={ROW} label={t('welcome.themeDark')} checked={dark} onCheckedChange={(v) => s.set('theme', v ? 'dark' : 'light')} />
+              <Switch rowClassName={ROW} label={t('welcome.themeDark')} checked={theme === 'dark'} onCheckedChange={(v) => s.set('theme', v ? 'dark' : 'light')} />
+              <Switch rowClassName={ROW} label={t('welcome.themeContrast')} description={t('welcome.themeContrastHelper')} checked={theme === 'contrast'} onCheckedChange={setContrast} />
             </Group>
             {/* class mode is for a classroom's big screen: offered from a laptop up (D-153); a smaller screen that already has it on keeps the switch, to turn it off */}
             <Group icon={<School />} tone="bg-blue-500" label={t('settings.groupClass')} className={s.classroomMode ? undefined : 'max-lg:hidden'}>

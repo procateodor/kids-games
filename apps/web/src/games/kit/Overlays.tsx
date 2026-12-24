@@ -1,11 +1,12 @@
-import { useContext, useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { focusStops } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
 import { Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
-import { Badge, BoltIcon, Button, Card, Character, Confetti, Kbd, LevelCompleteCard, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
+import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
 import { HeartsLeft, NextHelp } from './help';
 import { PILL } from './pills';
+import type * as Results from './Results';
 import { BIG_SCREEN } from './screen';
 import { useStrayPress } from './strayPress';
 import type { ShellStrings } from './strings';
@@ -28,13 +29,13 @@ import type { ShellStrings } from './strings';
  * A key of a panel: the large size from a tablet up, the medium one (48 px) on a phone. With the reader's text enlarged
  * its words wrap and the key grows, where they ran out past its sides.
  */
-const KEY = 'h-auto min-h-[56px] py-1 leading-tight whitespace-normal max-sm:min-h-[48px] max-sm:rounded-lg max-sm:px-[min(1.25rem,6%)] max-sm:text-[length:min(var(--text-button),8vw)] max-sm:leading-tight max-sm:[&_svg]:size-[min(1.25rem,8vw)] short:min-h-[48px] short:rounded-lg short:px-[min(1.25rem,6%)] short:text-button short:leading-tight short:[&_svg]:size-5';
+export const KEY = 'h-auto min-h-[56px] py-1 leading-tight whitespace-normal max-sm:min-h-[48px] max-sm:rounded-lg max-sm:px-[min(1.25rem,6%)] max-sm:text-[length:min(var(--text-button),8vw)] max-sm:leading-tight max-sm:[&_svg]:size-[min(1.25rem,8vw)] short:min-h-[48px] short:rounded-lg short:px-[min(1.25rem,6%)] short:text-button short:leading-tight short:[&_svg]:size-5';
 /** Keys side by side on a phone on its side; one goes under the others where enlarged text needs it. */
-const KEY_ROW = 'grid w-full grid-cols-[minmax(0,1fr)] gap-2 short:flex short:flex-wrap short:[&>button]:flex-auto';
+export const KEY_ROW = 'grid w-full grid-cols-[minmax(0,1fr)] gap-2 short:flex short:flex-wrap short:[&>button]:flex-auto';
 /** A panel's title: on a phone it never grows past what its longest word has room for. */
 const TITLE = 'text-h1 font-black text-heading [overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h2),10vw)] max-sm:leading-[1.2] short:text-h2';
 /** A panel's card: its padding and the gap between its rows. */
-const CARD = 'grid-cols-[minmax(0,1fr)] shadow-[0_8px_0_var(--card-edge)] max-sm:p-4 short:p-3';
+export const CARD = 'grid-cols-[minmax(0,1fr)] shadow-[0_8px_0_var(--card-edge)] max-sm:p-4 short:p-3';
 
 /**
  * Tab goes round inside the panel (D-209): it used to walk out onto the bar's keys and the board's, which the panel
@@ -416,7 +417,7 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
 /* ---------------- the end of a run ---------------- */
 
 /** The tiles of a result's numbers: side by side, and one under another where enlarged text needs the width. */
-const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))] gap-3';
+export const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))] gap-3';
 
 /** One number of a result: its name over the value. */
 export function Stat({ label, value }: { label: string; value: ReactNode }) {
@@ -446,38 +447,6 @@ export interface ResultWonProps {
   hasNext: boolean;
   onNext(): void;
   onRetry(): void;
-}
-
-/** A level won: the library's level-complete card (stars, the score, the XP and one number of the game's own). */
-export function ResultWon({ t, title, news, boss = false, stars, score, xp, extra, still, hasNext, onNext, onRetry }: ResultWonProps) {
-  const id = useId();
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { box.current?.querySelector('button')?.focus({ preventScroll: true }); }, []);
-  return (
-    <Panel labelledBy={id} sudden="result">
-      <Card ref={box} padding="lg" className={CARD}>
-        <span id={id} className="sr-only">{boss ? t.wonBoss : t.won} {title}{news && `. ${news}`}</span>
-        <LevelCompleteCard
-          title={boss ? t.wonBoss : t.won}
-          subtitle={news ? <>{title}<b className="block text-foreground">{news}</b></> : title}
-          stars={stars}
-          starsLabel={t.starsOf}
-          celebrate={!still}
-          // (enlarged text: the title, the stars and the tiles keep to the card instead of running out past it)
-          className={cn('grid-cols-[minmax(0,1fr)] short:[&_h2]:text-h1 [&_h2]:text-[length:min(var(--text-display),12vw)]', '[&_[role=img]]:max-w-full [&_[role=img]>span]:min-w-0 [&_[role=img]_svg]:max-w-full', '[&_.grid-cols-3]:grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))]', '[&_button]:h-auto [&_button]:min-h-[56px] [&_button]:py-1 [&_button]:leading-tight [&_button]:whitespace-normal short:[&_button]:min-h-[48px] short:[&_button]:px-3')}
-          stats={[
-            { label: t.stats.score, value: <Count n={score} />, tone: 'gold' },
-            { label: t.stats.xp, value: <>+<Count n={xp} /></>, icon: <BoltIcon />, tone: 'purple' },
-            ...(extra ? [extra] : []),
-          ]}
-          onContinue={onNext}
-          continueLabel={hasNext ? t.next : t.backToMap}
-          onReplay={onRetry}
-          replayLabel={t.playAgain}
-        />
-      </Card>
-    </Panel>
-  );
 }
 
 export interface ResultLostProps {
@@ -556,41 +525,63 @@ export interface ResultEndlessProps {
   onExit(): void;
 }
 
-/** An endless run over: the friend, the three stars landing one by one, the score beside the record and the XP (the friend stays out under 560 px tall, as for a level lost). */
-export function ResultEndless({ t, subtitle, stars, score, xp, newBest, best, who = 'tup', still, onRetry, onExit }: ResultEndlessProps) {
+/**
+ * The two cards that end a run well live in a file of their own (Results.tsx), asked for as a game loads: they are first
+ * needed a whole run later, and each game's weight is counted (D-212). Should the file not come, or take too long, a
+ * plain card with the same words and keys stands in, so no one is left before an empty board.
+ */
+let results: typeof Results | null = null;
+export const resultsAsked: Promise<void> = import('./Results').then((m) => { results = m; }, () => {});
+const PLAIN_AFTER_MS = 2500;
+
+function useResults(): typeof results | 'plain' {
+  const [plain, setPlain] = useState(false);
+  const [, came] = useState(false);
+  useEffect(() => {
+    if (results) return;
+    let here = true;
+    const settle = () => { if (here) { if (results) came(true); else setPlain(true); } };
+    const id = window.setTimeout(settle, PLAIN_AFTER_MS);
+    void resultsAsked.then(settle);
+    return () => { here = false; window.clearTimeout(id); };
+  }, []);
+  return results ?? (plain ? 'plain' : null);
+}
+
+function PlainResult({ heading, children }: { heading: string; children: ReactNode }) {
   const id = useId();
-  const again = useFocusOnMount<HTMLButtonElement>();
-  const record = Math.max(best, score);
   return (
     <Panel labelledBy={id} sudden="result">
-      <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
-        {newBest && !still && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
-        <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
-        <div className="flex max-w-full items-end gap-2" role="img" aria-label={t.starsOf(stars)}>
-          {[0, 1, 2].map((i) => (
-            <motion.span key={i} initial={still ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }}
-              transition={still ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 17, delay: 0.15 + i * 0.15 }}
-              className={cn('min-w-0', i === 1 && '-translate-y-2')}>
-              <StarIcon empty={i >= stars} className={cn('max-w-full', i === 1 ? 'size-16 max-sm:size-14 short:size-12' : 'size-12 max-sm:size-10 short:size-9')} />
-            </motion.span>
-          ))}
-        </div>
-        <div className="grid gap-1">
-          <h2 id={id} className={cn('text-display font-black [overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h1),12vw)] max-sm:leading-[1.15] short:text-h2', newBest ? 'text-gold-600 dark:text-gold-500' : 'text-heading')}>
-            {newBest ? t.newBest : t.endlessOver}
-          </h2>
-          {subtitle && <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{subtitle}</p>}
-        </div>
-        <dl className={STATS}>
-          <Stat label={t.stats.score} value={<Count n={score} />} />
-          <Stat label={t.stats.best} value={<Count n={record} />} />
-          <Stat label={t.stats.xp} value={<>+<Count n={xp} /></>} />
-        </dl>
-        <div className={KEY_ROW}>
-          <Button ref={again} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>
-          <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.exit}</Button>
-        </div>
+      <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center', CARD)}>
+        <h2 id={id} className={TITLE}>{heading}</h2>
+        <div className={KEY_ROW}>{children}</div>
       </Card>
     </Panel>
+  );
+}
+
+/** A level won. */
+export function ResultWon(props: ResultWonProps) {
+  const card = useResults();
+  const { t, boss, stars, hasNext, onNext, onRetry } = props;
+  if (card !== 'plain') return card && <card.Won {...props} />;
+  return (
+    <PlainResult heading={`${boss ? t.wonBoss : t.won} ${t.starsOf(stars)}`}>
+      <Button size="lg" className={KEY} onClick={onNext}>{hasNext ? t.next : t.backToMap}</Button>
+      <Button size="lg" variant="quiet" className={KEY} onClick={onRetry}>{t.playAgain}</Button>
+    </PlainResult>
+  );
+}
+
+/** An endless run over. */
+export function ResultEndless(props: ResultEndlessProps) {
+  const card = useResults();
+  const { t, newBest, onRetry, onExit } = props;
+  if (card !== 'plain') return card && <card.Endless {...props} />;
+  return (
+    <PlainResult heading={newBest ? t.newBest : t.endlessOver}>
+      <Button size="lg" className={KEY} onClick={onRetry}>{t.playAgain}</Button>
+      <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.exit}</Button>
+    </PlainResult>
   );
 }

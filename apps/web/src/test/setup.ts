@@ -11,6 +11,9 @@ await loadVoiceScript('ro');
 // ending while the chunk is still loading (an unhandled rejection once jsdom is torn down) and lets snapshots see them.
 await (await import('@/ui/stickers')).motifsReady;   // English stays unloaded: platform.test.ts checks it arrives on demand
 
+// The cards that end a run well are a dynamic import as well (games/kit/Overlays.tsx).
+await (await import('@/games/kit/Overlays')).resultsAsked;
+
 // jsdom lacks these; components only need them to exist.
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 // (Motion's useInView, used by the characters to rest off screen, needs one to exist; nothing here ever scrolls)

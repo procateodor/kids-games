@@ -38,6 +38,26 @@ describe('the settings panel', () => {
     await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus());
   });
 
+  it('high contrast can be switched on here, and off again to the look there was', async () => {
+    const { useSettings } = await import('@/platform/settings/settingsStore');
+    const before = useSettings.getState().theme;
+    const contrast = () => screen.getByRole('switch', { name: 'Contrast mare' });
+    const dark = () => screen.getByRole('switch', { name: 'Temă întunecată' });
+    useSettings.setState({ theme: 'dark' });
+    await open();
+    expect(contrast()).not.toBeChecked();
+    fireEvent.click(contrast());
+    expect(useSettings.getState().theme).toBe('contrast');
+    expect(contrast()).toBeChecked();
+    expect(dark()).not.toBeChecked();
+    fireEvent.click(contrast());
+    expect(useSettings.getState().theme).toBe('dark');
+    fireEvent.click(contrast());
+    fireEvent.click(dark());
+    expect(useSettings.getState().theme).toBe('dark');
+    useSettings.setState({ theme: before });
+  });
+
   it('a volume saved before is shown as the step it was picked as, and a new device as the middle one', async () => {
     const { useSettings } = await import('@/platform/settings/settingsStore');
     for (const [saved, step] of [[0.4, 0], [0.8, 1], [1, 2], [0.3, 0], [0.6, 1]] as const) {
