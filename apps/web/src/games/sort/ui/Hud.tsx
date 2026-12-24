@@ -59,7 +59,7 @@ function Target({ stars, moves, made, label }: { stars: number; moves: number; m
 function Reading({ label, value }: { label: string; value: number }) {
   return (
     <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-small font-black text-heading tabular-nums">
-      <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{label}</span>{value}
+      <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase group-data-signs/band:sr-only">{label}</span>{value}
     </span>
   );
 }
