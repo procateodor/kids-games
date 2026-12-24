@@ -3,6 +3,7 @@ import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '../../lib/cn';
+import { SMALL_TARGET } from '../button';
 import { useFieldControl } from './field';
 import { useControllable } from './utils';
 
@@ -80,8 +81,9 @@ export const SegmentedControlItem = React.forwardRef<HTMLButtonElement, Segmente
       className={cn(
         // pb-1 keeps the label centred on the chosen slab's face (above its 4 px foot)
         'relative isolate inline-flex flex-1 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-md pb-1 pt-0.5 font-extrabold text-muted-foreground transition-[color,background-color] duration-150',
-        // the tap target reaches the track's edges (6 px above and below the item), so the small size is still 44 px tall
-        'after:absolute after:inset-x-0 after:-inset-y-1.5',
+        // the tap target reaches the track's edges (6 px above and below the item), so the small size is still 44 px tall, and
+        // half the gap to the next segment, so a tap between two is never lost and „RO” is 44 px wide
+        'after:absolute after:-inset-x-0.5 after:-inset-y-1.5',
         'hover:text-foreground hover:not-data-[state=on]:bg-card/50 data-[state=on]:text-info-text',
         'disabled:cursor-not-allowed disabled:text-disabled-foreground disabled:data-[state=on]:text-disabled-foreground disabled:hover:bg-transparent',
         // the track (2 px border, 4 px padding) comes to the control height of its size (D-127)
@@ -116,10 +118,10 @@ export const toggleItemVariants = cva(
     variants: {
       size: {
         // the button's corners for the same height (D-127)
-        sm: 'h-10 rounded-lg px-3 text-caption [&_svg]:size-4',
+        sm: `h-10 rounded-lg px-3 text-caption [&_svg]:size-4 ${SMALL_TARGET}`,
         md: 'h-12 rounded-lg px-4 text-small [&_svg]:size-5',
         lg: 'h-14 rounded-xl px-5 text-body [&_svg]:size-6',
-        'icon-sm': 'size-10 rounded-lg p-0 [&_svg]:size-5',
+        'icon-sm': `size-10 rounded-lg p-0 [&_svg]:size-5 ${SMALL_TARGET} after:-inset-x-1`,
         icon: 'size-12 rounded-lg p-0 [&_svg]:size-6',
         'icon-lg': 'size-14 rounded-xl p-0 [&_svg]:size-7',
       },

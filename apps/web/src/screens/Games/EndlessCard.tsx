@@ -37,10 +37,10 @@ export function EndlessCard({ game, endless, locale, onPlay, className }: {
       <div className="grid gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">{endless.about[locale]}</p>
         {/* a child picks the difficulty: the control is a child's target, 56 px tall (D-176; the small one was 40) */}
-        <SegmentedControl size="lg" block value={difficulty} onValueChange={(v) => setDifficulty(v as Difficulty)} aria-label={s.endless.title}>
+        <SegmentedControl size="lg" block className="max-[19rem]:flex-col" value={difficulty} onValueChange={(v) => setDifficulty(v as Difficulty)} aria-label={s.endless.title}>
           {endless.difficulties.map((d) => (
             // (the segments share the width: a narrow padding, so three names fit a 320 px phone's card side by side)
-            <SegmentedControlItem key={d.id} value={d.id} className="px-2">{d.name[locale]}</SegmentedControlItem>
+            <SegmentedControlItem key={d.id} value={d.id} className="px-2 max-[19rem]:flex-none">{d.name[locale]}</SegmentedControlItem>
           ))}
         </SegmentedControl>
         <p className="text-small text-muted-foreground">{about}</p>

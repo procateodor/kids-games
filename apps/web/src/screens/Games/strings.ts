@@ -1,5 +1,5 @@
 import type { Locale } from '@poiana/shared';
-import type { PathLabels } from '@poiana/ui';
+import type { AchievementLabels, PathLabels } from '@poiana/ui';
 import { roCount } from '@/games/kit/strings';
 import type { GameSort } from './progress';
 
@@ -12,7 +12,7 @@ export interface GamesStrings {
     lead: string; gamesLabel: string; start: string; continue: string;
     levels: (done: number, total: number) => string; levelCount: (n: number) => string; stars: (n: number, max: number) => string; best: (n: number) => string;
     soonTitle: string; soonLead: string;
-    /** A card's heart key, read with its pressed state (D-168). */
+    /** A card's bookmark key, read with its pressed state (D-168). */
     favourite: (title: string) => string;
   };
   /** The hub's filters (D-168): the ages, the progress, the domain and the way to play in the drawer, the favourites beside it. */
@@ -61,7 +61,7 @@ export interface GamesStrings {
   };
   /** The quests' own page: today's quests and the achievements. */
   questsPage: { title: string; lead: string; seeAll: string };
-  achievements: { title: string; tier: (t: number, n: number) => string };
+  achievements: { title: string; tier: (t: number, n: number) => string; labels: AchievementLabels };
   noHearts: { title: string; lead: string; leadLevels: string; practice: string; refill: (cost: number) => string; wait: (left: string) => string; back: string };
   rewards: { xp: (n: number) => string; streak: (n: number) => string; goal: string; heart: string; quest: string; achievement: string; promoted: (tier: string) => string };
   days: Array<{ label: string; name: string }>;
@@ -92,7 +92,7 @@ const ro: GamesStrings = {
     title: 'Filtre', close: 'Închide', clearAll: 'Șterge tot', show: (n) => `Arată ${roCount(n, 'joc', 'jocuri')}`,
     status: 'Progres', statuses: { new: 'Neîncepute', progress: 'În curs', done: 'Terminate' }, mode: 'Mod de joc', modes: { levels: 'Cu niveluri', endless: 'Fără sfârșit' },
     favourites: 'Favorite', favouritesOnly: 'Doar jocurile favorite',
-    noFavourites: 'Încă nu ai jocuri favorite', noFavouritesLead: 'Apasă inima de pe un joc și îl găsești aici.', showAll: 'Arată toate jocurile',
+    noFavourites: 'Încă nu ai jocuri favorite', noFavouritesLead: 'Apasă semnul de carte de pe un joc și îl găsești aici.', showAll: 'Arată toate jocurile',
     count: (n, total) => (n === total ? roCount(n, 'joc', 'jocuri') : `${n} din ${roCount(total, 'joc', 'jocuri')}`),
   },
   sort: {
@@ -113,7 +113,7 @@ const ro: GamesStrings = {
   boss: 'Provocarea unității',
   path: {
     start: 'Start', open: 'Deschide', replay: 'Joacă din nou', locked: 'Blocat',
-    lockedHint: 'Termină nivelurile de dinainte și se deschide și acesta.', chestDetail: 'O surpriză te așteaptă', aim: 'Țintește 3 stele',
+    lockedHint: 'Termină nivelurile de dinainte și se deschide și acesta.', chestDetail: 'O surpriză te așteaptă', aim: 'Țintește 3 stele', stars: (n) => `${n} din 3 stele`,
     states: { locked: 'blocat', available: 'deschis', current: 'urmează acum', completed: 'terminat', perfect: 'terminat cu trei stele' },
   },
   endless: {
@@ -149,14 +149,14 @@ const ro: GamesStrings = {
     ack: 'Am înțeles',
   },
   quests: { title: 'Misiunile zilei', claim: 'Ia cufărul', claimed: 'Primit', resets: (left) => `Misiuni noi în ${left}` },
-  achievements: { title: 'Realizări', tier: (t, n) => `Treapta ${t} din ${n}` },
+  achievements: { title: 'Realizări', tier: (t, n) => `Treapta ${t} din ${n}`, labels: { locked: 'Blocat', tiers: { bronze: 'Bronz', silver: 'Argint', gold: 'Aur', legendary: 'Legendar' } } },
   pop: {
     gemsTitle: 'Pietre prețioase',
     gemsHave: (n) => `Ai ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`,
     gemsEarn: 'Le câștigi din cuferele misiunilor și din clasament.',
     heartsTitle: 'Inimi',
     heartsHave: (n, max) => `${n} din ${max} inimi`,
-    heartsAbout: 'O inimă te apără când te lovești. Un joc bun îți aduce una înapoi.',
+    heartsAbout: 'Un nivel pierdut costă o inimă. Un joc bun fără sfârșit îți aduce una înapoi.',
     xpTitle: 'Puncte XP',
     xpToday: (n) => `${n} XP azi`,
   },
@@ -221,7 +221,7 @@ const en: GamesStrings = {
     title: 'Filters', close: 'Close', clearAll: 'Clear all', show: (n) => `Show ${n} ${n === 1 ? 'game' : 'games'}`,
     status: 'Progress', statuses: { new: 'Not started', progress: 'In progress', done: 'Finished' }, mode: 'Way to play', modes: { levels: 'With levels', endless: 'Endless' },
     favourites: 'Favourites', favouritesOnly: 'Only favourites',
-    noFavourites: 'No favourite games yet', noFavouritesLead: 'Tap the heart on a game and you’ll find it here.', showAll: 'Show all games',
+    noFavourites: 'No favourite games yet', noFavouritesLead: 'Tap the bookmark on a game and you’ll find it here.', showAll: 'Show all games',
     count: (n, total) => (n === total ? `${n} ${n === 1 ? 'game' : 'games'}` : `${n} of ${total} games`),
   },
   sort: {
@@ -242,7 +242,7 @@ const en: GamesStrings = {
   boss: 'The unit’s challenge',
   path: {
     start: 'Start', open: 'Open', replay: 'Play again', locked: 'Locked',
-    lockedHint: 'Finish the levels before it and this one opens too.', chestDetail: 'A surprise is waiting', aim: 'Go for 3 stars',
+    lockedHint: 'Finish the levels before it and this one opens too.', chestDetail: 'A surprise is waiting', aim: 'Go for 3 stars', stars: (n) => `${n} of 3 stars`,
     states: { locked: 'locked', available: 'open', current: 'up next', completed: 'done', perfect: 'done with three stars' },
   },
   endless: {
@@ -278,14 +278,14 @@ const en: GamesStrings = {
     ack: 'Got it',
   },
   quests: { title: 'Daily quests', claim: 'Open the chest', claimed: 'Claimed', resets: (left) => `New quests in ${left}` },
-  achievements: { title: 'Achievements', tier: (t, n) => `Level ${t} of ${n}` },
+  achievements: { title: 'Achievements', tier: (t, n) => `Level ${t} of ${n}`, labels: { locked: 'Locked', tiers: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', legendary: 'Legendary' } } },
   pop: {
     gemsTitle: 'Gems',
     gemsHave: (n) => `You have ${n} ${n === 1 ? 'gem' : 'gems'}.`,
     gemsEarn: 'You earn them from quest chests and the leaderboard.',
     heartsTitle: 'Hearts',
     heartsHave: (n, max) => `${n} of ${max} hearts`,
-    heartsAbout: 'A heart protects you when you bump. A good game brings one back.',
+    heartsAbout: 'A lost level costs a heart. A good Endless run brings one back.',
     xpTitle: 'XP',
     xpToday: (n) => `${n} XP today`,
   },

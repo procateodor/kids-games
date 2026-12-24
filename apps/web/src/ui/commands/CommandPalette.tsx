@@ -27,7 +27,7 @@ interface Entry { id: string; label: string; icon: ReactNode; tone: string; keyw
  * every page. The games, the pages and the settings changed often, filtered as one types (diacritics ignored), with the
  * arrow keys and Enter. In the library's look (`CommandDialog`); opened by CommandHost.
  */
-export default function CommandPalette({ onClose }: { onClose(): void }) {
+export default function CommandPalette({ open, onClose, onLeave }: { open: boolean; onClose(): void; /** Closed by going to another page. */ onLeave(): void }) {
   const { t } = useTranslation('shell');
   const navigate = useNavigate();
   const set = useSettings((s) => s.set);
@@ -35,7 +35,7 @@ export default function CommandPalette({ onClose }: { onClose(): void }) {
   const locale = useSettings((s) => s.locale) as Locale;
 
   const groups = useMemo(() => {
-    const go = (to: string) => () => { navigate(to); onClose(); };
+    const go = (to: string) => () => { navigate(to); onLeave(); };
     // every game of the registry (D-143), found by its name in either language and by its own keywords
     const games: Entry[] = GAMES.map((g) => ({
       id: `g-${g.id}`, label: g.title[locale], icon: <GameIcon id={g.id} className="size-8!" />, tone: '', keywords: [...g.keywords, g.title.ro, g.title.en], run: go(gamePath(g.slug)),
@@ -67,10 +67,10 @@ export default function CommandPalette({ onClose }: { onClose(): void }) {
       { heading: t('commands.groups.pages'), entries: pages },
       { heading: t('commands.groups.settings'), entries: settings },
     ];
-  }, [t, navigate, onClose, set, classroom, locale]);
+  }, [t, navigate, onClose, onLeave, set, classroom, locale]);
 
   return (
-    <CommandDialog open onOpenChange={(o) => { if (!o) onClose(); }} title={t('commands.title')} description={t('commands.placeholder')}
+    <CommandDialog open={open} onOpenChange={(o) => { if (!o) onClose(); }} title={t('commands.title')} description={t('commands.placeholder')}
       commandProps={{ label: t('commands.title'), filter }}>
       <CommandInput autoFocus placeholder={t('commands.placeholder')} />
       {/* never taller than the screen leaves it: on a phone held sideways the list is short and scrolls (D-154) */}
@@ -79,9 +79,9 @@ export default function CommandPalette({ onClose }: { onClose(): void }) {
         {groups.map((g) => (
           <CommandGroup key={g.heading} heading={g.heading}>
             {g.entries.map((e) => (
-              <CommandItem key={e.id} value={`${e.label} ${e.id}`} keywords={e.keywords} onSelect={e.run}>
-                <span aria-hidden className={cn('grid size-8 shrink-0 place-items-center rounded-lg text-white [&_svg]:size-4', e.tone)}>{e.icon}</span>
-                <span className="min-w-0 truncate">{e.label}</span>
+              <CommandItem key={e.id} value={`${e.label} ${e.id}`} keywords={e.keywords} onSelect={e.run} className="max-[19rem]:gap-2 max-[19rem]:px-1.5">
+                <span aria-hidden className={cn('grid size-8 max-[19rem]:size-6 shrink-0 place-items-center rounded-lg text-white [&_svg]:size-4', e.tone)}>{e.icon}</span>
+                <span className="min-w-0 truncate max-[19rem]:whitespace-normal">{e.label}</span>
               </CommandItem>
             ))}
           </CommandGroup>

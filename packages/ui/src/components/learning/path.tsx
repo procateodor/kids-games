@@ -4,7 +4,7 @@ import { motion, useReducedMotion, useReducedMotionConfig, type Transition } fro
 import { Check, Crown, Dumbbell, Lock, NotebookText, Star, Trophy } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
-import { ChestArt } from './art';
+import { ChestArt, STICKER_BORDER, StarIcon } from './art';
 import { INSTANT, SPRING_POP, SPRING_SOFT, TONE_FACE, TONE_KEY_SURFACE, TONE_ON_WHITE_KEY, TONE_STROKE, TONE_SURFACE, TONE_TEXT, type Tone } from './tones';
 
 /* ---------- PathNode ---------- */
@@ -29,12 +29,15 @@ export interface PathLabels {
   chestDetail: string;
   /** A finished level without every star: the second key, to go for them all. */
   aim: string;
+  /** The stars won on a finished level, read out („2 din 3 stele”); they are drawn in its card. */
+  stars: (won: number) => string;
   /** What a screen reader hears after a node's title. */
   states: Record<PathNodeState, string>;
 }
 export const RO_PATH_LABELS: PathLabels = {
   start: 'Start', open: 'Deschide', replay: 'Joacă din nou', locked: 'Blocat',
   lockedHint: 'Termină nivelurile de dinainte și se deschide și acesta.', chestDetail: 'O surpriză te așteaptă', aim: 'Țintește 3 stele',
+  stars: (n) => `${n} din 3 stele`,
   states: { locked: 'blocat', available: 'deschis', current: 'urmează acum', completed: 'terminat', perfect: 'terminat perfect' },
 };
 
@@ -221,15 +224,15 @@ export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guideb
   const Title = compact ? 'p' : 'h2';
   return (
     <header data-slot="unit-banner" data-bright-surface={bright ? '' : undefined}
-      className={cn('mb-1 flex items-center justify-between gap-4 max-sm:gap-2', compact ? 'rounded-3xl p-4 max-sm:px-3' : 'rounded-2xl px-5 py-4 max-sm:px-4', bright ? TONE_KEY_SURFACE[tone] : TONE_SURFACE[tone], className)} {...props}>
+      className={cn('mb-1 flex items-center justify-between gap-4 max-sm:gap-2 max-[19rem]:gap-1', compact ? 'rounded-3xl p-4 max-sm:px-3 max-[19rem]:px-1.5' : 'rounded-2xl px-5 py-4 max-sm:px-4', bright ? TONE_KEY_SURFACE[tone] : TONE_SURFACE[tone], className)} {...props}>
       {/* the way back (or any `leading`) stands before the words, beside both lines */}
-      <div className="flex min-w-0 items-center gap-3 max-sm:gap-2.5">
+      <div className="flex min-w-0 items-center gap-3 max-sm:gap-2.5 max-[19rem]:gap-1">
         {leading}
         <div className="grid min-w-0 justify-items-start gap-0.5">
           {/* on the keys' bright colour the eyebrow is plain light words (as Duolingo's); elsewhere it sits on a darker chip */}
-          <p className={cn('max-w-full truncate text-caption font-extrabold uppercase tracking-[0.08em] max-[359px]:line-clamp-2 max-[359px]:leading-tight max-[359px]:tracking-normal max-[359px]:whitespace-normal',
+          <p className={cn('max-w-full truncate text-caption font-extrabold uppercase tracking-[0.08em] max-sm:line-clamp-2 max-sm:leading-tight max-sm:tracking-[0.02em] max-sm:whitespace-normal max-[19rem]:line-clamp-none max-[19rem]:text-[0.5rem]',
             bright ? 'opacity-80' : cn('rounded-full px-2.5 py-0.5', tone === 'gold' ? 'bg-white/45' : 'bg-black/25'))}>{eyebrow}</p>
-          <Title className={cn('max-w-full font-black text-current', compact ? 'truncate text-h3 max-[359px]:line-clamp-2 max-[359px]:text-body max-[359px]:leading-tight max-[359px]:whitespace-normal' : 'truncate text-h2')}>{title}</Title>
+          <Title className={cn('max-w-full font-black text-current', compact ? 'truncate text-h3 max-sm:line-clamp-2 max-sm:leading-tight max-sm:whitespace-normal max-[359px]:text-body max-[19rem]:line-clamp-none max-[19rem]:text-[0.625rem]' : 'truncate text-h2')}>{title}</Title>
         </div>
       </div>
       {onGuidebook && (
@@ -237,7 +240,7 @@ export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guideb
           type="button"
           onClick={onGuidebook}
           className={cn(
-            'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 px-4 max-sm:px-3 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate,border-bottom-width] duration-150 active:translate-y-0.5 active:border-b-2 [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
+            'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 px-4 max-sm:px-3 max-[19rem]:px-1.5 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate,border-bottom-width] duration-150 active:translate-y-0.5 active:border-b-2 [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
             tone === 'gold' ? 'border-gold-800/30 hover:bg-white/25' : 'border-black/20 hover:bg-black/10',
           )}
         >
@@ -258,6 +261,8 @@ export interface LessonPopoverProps {
   tone?: Tone;
   state: PathNodeState;
   kind?: PathNodeKind;
+  /** The stars won on it (0 to 3): a finished level's card shows them, so a child who cannot read sees what is left to win. */
+  stars?: number;
   onStart?: () => void;
   startLabel?: string;
   labels?: PathLabels;
@@ -268,7 +273,7 @@ export interface LessonPopoverProps {
  * 5”), and a white key (Start, or Joacă din nou on a level done); a level done without every star adds a gold key to go
  * for them. A locked level: a plain card with a word on how it opens. A perfect level's card is gold.
  */
-export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'lesson', onStart, startLabel, labels = RO_PATH_LABELS }: LessonPopoverProps) {
+export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'lesson', stars, onStart, startLabel, labels = RO_PATH_LABELS }: LessonPopoverProps) {
   const locked = state === 'locked';
   const done = state === 'completed' || state === 'perfect';
   const surface: Tone = state === 'perfect' ? 'gold' : tone;
@@ -278,7 +283,16 @@ export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'le
     // tighter on a phone held sideways, so it fits the band between a pinned header and the tab bar (D-176)
     <div data-bright-surface={locked ? undefined : ''} className={cn('grid w-[min(20rem,calc(100vw-1.5rem))] gap-4 rounded-2xl p-5 [@media(max-height:520px)_and_(orientation:landscape)]:gap-3 [@media(max-height:520px)_and_(orientation:landscape)]:p-4', locked ? 'slab-border bg-card text-foreground' : POP_SURFACE[surface])}>
       <div className="grid gap-1">
-        <p className={cn('text-h3 font-black', locked ? 'text-heading' : 'text-current')}>{title}</p>
+        <div className="flex items-start justify-between gap-3">
+          <p className={cn('min-w-0 text-h3 font-black', locked ? 'text-heading' : 'text-current')}>{title}</p>
+          {done && stars !== undefined && (
+            // (a star not won yet is a hollow in the card's own colour: the grey one was lost on the bright cards)
+            <span data-slot="level-stars" className={cn('flex shrink-0 gap-0.5 [--track:rgb(0_0_0/0.2)] [&_svg]:size-6', STICKER_BORDER)}>
+              {[1, 2, 3].map((n) => <StarIcon key={n} aria-hidden empty={n > stars} />)}
+              <span className="sr-only">{labels.stars(stars)}</span>
+            </span>
+          )}
+        </div>
         <p className={cn('text-body', locked ? 'text-small text-muted-foreground' : 'opacity-90')}>{locked ? labels.lockedHint : detail}</p>
       </div>
       {locked ? (
@@ -303,6 +317,8 @@ export interface PathItem {
   state: PathNodeState;
   title: string;
   crown?: boolean;
+  /** The stars won on a finished level (0 to 3), shown in its card. */
+  stars?: number;
   /** 0..1 for the current node's ring. */
   progress?: number;
   /** The level became done since the path was last shown: its sign pops in once, as the path appears. */
@@ -334,6 +350,22 @@ export interface LearningPathProps extends React.HTMLAttributes<HTMLDivElement> 
    * phone held sideways) it opens where it is seen whole instead of under the header (D-176).
    */
   pinnedTop?: number;
+  /** How tall whatever a page pins under the path is (px; a phone's tab bar): a level's card keeps clear of it too. */
+  pinnedBottom?: number;
+}
+
+/**
+ * Where a level's card fits neither under its level nor over it (a small phone, or one held sideways), its START key lay
+ * under the tab bar or off the screen, and a child had to guess to scroll. The page glides just enough to show it whole:
+ * the card counts first, then as much of its level as there is room for.
+ */
+function showWhole(card: HTMLElement, top: number, bottom: number, still: boolean) {
+  const r = card.getBoundingClientRect();
+  if (!r.height) return;
+  const under = r.bottom - (window.innerHeight - bottom);
+  const over = r.top - top;
+  const by = under > 0 ? Math.min(under, over) : Math.min(over, 0);
+  if (Math.abs(by) > 1) window.scrollBy({ top: by, behavior: still ? 'auto' : 'smooth' });
 }
 
 /** An S-shaped stretch of track from one level's middle to the next. */
@@ -373,17 +405,31 @@ const POP_SURFACE: Record<Tone, string> = {
   gold: 'bg-gold-500 text-gold-800', purple: 'bg-purple-500 text-white', streak: 'bg-orange-500 text-white',
 };
 const ARROW: Record<Tone, string> = { brand: 'fill-brand-500', green: 'fill-green-500', blue: 'fill-blue-500', gold: 'fill-gold-500', purple: 'fill-purple-500', streak: 'fill-orange-500' };
-/** How far each level stands from the middle, in px at the browser's own size (applied in rem, D-176). */
+/** How far each level stands from the middle, in px at the browser's own size (applied in rem, D-176); never so far that
+ *  it leaves the screen (large text on a phone put the outer levels past its edges). */
 const ZIGZAG = [0, 44, 70, 44, 0, -44, -70, -44];
+const aside = (px: number) => (px === 0 ? '0' : `calc(${Math.sign(px)} * min(${Math.abs(px) / 16}rem, max(0px, 50vw - 3.25rem)))`);
 
 /**
  * The learning path: the unit banner, then a zig-zag column of nodes. Tapping a node opens its popover (title,
  * "Nivelul 3 din 5", START); the current node's ring breathes under its START bubble.
  */
-export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i, n) => `Nivelul ${i} din ${n}`, labels = RO_PATH_LABELS, bannerClassName, header = 'banner', trail = false, pinnedTop = 0, className, ...props }: LearningPathProps) {
+export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i, n) => `Nivelul ${i} din ${n}`, labels = RO_PATH_LABELS, bannerClassName, header = 'banner', trail = false, pinnedTop = 0, pinnedBottom = 0, className, ...props }: LearningPathProps) {
   const tone = unit.tone ?? 'brand';
   const list = React.useRef<HTMLOListElement>(null);
   const [open, setOpen] = React.useState<string | null>(null);
+  const card = React.useRef<HTMLDivElement>(null);
+  const still = !!useReducedMotionConfig();
+  React.useEffect(() => {
+    if (!open) return;
+    // once it has been placed beside its level (the popper measures it over the first frames)
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => { if (card.current) showWhole(card.current, 12 + pinnedTop, 12 + pinnedBottom, still); });
+    });
+    return () => cancelAnimationFrame(frame);
+    // as a card opens, not when the page's measures change under an open one
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   const lessons = items.filter((it) => (it.kind ?? 'lesson') !== 'chest');
   return (
     <div data-slot="learning-path" className={cn('grid gap-6', className)} {...props}>
@@ -402,7 +448,7 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
           const kind = it.kind ?? 'lesson';
           const index = lessons.indexOf(it) + 1;
           return (
-            <li key={it.id} data-path-id={it.id} className={cn('grid place-items-center', it.state === 'current' && 'mt-12')} style={{ translate: `${(ZIGZAG[i % ZIGZAG.length] ?? 0) / 16}rem 0` }}>
+            <li key={it.id} data-path-id={it.id} className={cn('grid place-items-center', it.state === 'current' && 'mt-12')} style={{ translate: `${aside(ZIGZAG[i % ZIGZAG.length] ?? 0)} 0` }}>
               <PopoverPrimitive.Root open={open === it.id} onOpenChange={(o) => setOpen(o ? it.id : null)}>
                 <PopoverPrimitive.Trigger asChild>
                   <PathNode kind={kind} state={it.state} tone={tone} label={it.title} crown={it.crown} progress={it.progress} justDone={it.justDone}
@@ -410,9 +456,11 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
                 </PopoverPrimitive.Trigger>
                 <PopoverPrimitive.Portal>
                   <PopoverPrimitive.Content
+                    ref={card}
+                    data-slot="level-card"
                     side="bottom"
                     sideOffset={10}
-                    collisionPadding={{ top: 12 + pinnedTop, right: 12, bottom: 12, left: 12 }}
+                    collisionPadding={{ top: 12 + pinnedTop, right: 12, bottom: 12 + pinnedBottom, left: 12 }}
                     // over the path, under whatever a page pins over it (a pinned header, a tab bar: z-20 and up): the
                     // card belongs to its level and scrolls away under them with it (D-161; it lay over everything)
                     className="z-10 outline-none data-[state=open]:animate-float-in data-[state=closed]:animate-float-out"
@@ -430,6 +478,7 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
                       tone={tone}
                       state={it.state}
                       kind={kind}
+                      stars={it.stars}
                       labels={labels}
                       onStart={() => { setOpen(null); onStart?.(it.id); }}
                     />

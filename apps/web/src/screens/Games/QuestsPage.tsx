@@ -37,9 +37,9 @@ export function QuestsPage() {
         <h2 id="daily-title" className="text-h2 font-black text-heading">{s.quests.title}</h2>
         <div className="slab-border rounded-2xl bg-card px-5 py-4"><QuestList data={data} now={now} locale={locale} s={s} /></div>
       </section>
-      <section aria-labelledby="badges-title" className="grid gap-3">
+      <section aria-labelledby="badges-title" className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <h2 id="badges-title" className="text-h2 font-black text-heading">{s.achievements.title}</h2>
-        <AchievementGrid data={data} locale={locale} s={s} className="sm:grid-cols-2" />
+        <AchievementGrid data={data} locale={locale} s={s} className="grid-cols-[minmax(0,1fr)] sm:grid-cols-2" />
       </section>
     </GamesFrame>
   );
