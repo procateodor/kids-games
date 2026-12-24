@@ -1,4 +1,4 @@
-import type { GameOutcome } from '../../kit/types';
+import { starsFor, type GameOutcome, type RulesKept } from '../../kit/types';
 import type { GameState } from './types';
 
 /** XP for the platform: 10 for a match won and 5 per star (as the other games'). */
@@ -12,8 +12,10 @@ export function adventureStars(s: GameState): number {
   if (s.status !== 'won') return 0;
   // a match the referee had to call is a win, and one star
   if (s.out?.cause === 'call') return 1;
-  return 1 + (s.steady ? 1 : 0) + (inTime(s) ? 1 : 0);
+  return starsFor(rulesKept(s));
 }
+/** The rules of the second and the third star the match kept (a match the referee called was not won within its turns); the result's card names the first one missed. */
+export const rulesKept = (s: GameState): RulesKept => [s.steady, s.out?.cause !== 'call' && inTime(s)];
 export const inTime = (s: GameState): boolean => s.turns <= s.cfg.par;
 
 export const xpFor = (s: GameState, stars: number): number => (s.status === 'won' ? XP.base + XP.perStar * stars : 0);
@@ -41,6 +43,7 @@ export function outcomeOf(s: GameState): GameOutcome {
     durationMs: Math.round(s.timeMs),
     powerUpsUsed: 0,
     xp: xpFor(s, stars),
+    ...(s.status === 'won' ? { kept: rulesKept(s) } : {}),
     ...(s.status === 'lost' && s.out ? { cause: s.out.cause } : {}),
   };
 }

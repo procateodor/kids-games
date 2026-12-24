@@ -546,6 +546,8 @@ export function SplashGame(props: SplashGameProps) {
   const pick = (i: number) => { const s = game.state(); if (s && game.live()) choose(s, i); };
   const state = game.state();
   const met = level ? level.cast ?? PLACE_KINDS[level.place]!.filter((k) => level.kinds.includes(k)) : [];
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = level ? [t.starFinish, t.starShine, t.starTime(level.par)] : undefined;
   return (
     <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={introLabel ?? game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
@@ -573,7 +575,7 @@ export function SplashGame(props: SplashGameProps) {
             { icon: <TargetIcon />, text: t.goal(level.rooms.length) },
             ...(level.boss ? [{ icon: <TrophyIcon />, text: t.goalBoss(BOSS_NAMES[level.place]![locale]) }] : []),
           ] : undefined}
-          stars={level ? [t.starFinish, t.starShine, t.starTime(level.par)] : undefined}
+          stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           extra={<Crew t={t} locale={locale} save={save} kinds={met} onCamp={openCamp} />}
@@ -582,7 +584,7 @@ export function SplashGame(props: SplashGameProps) {
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
         // (what a first finish brought, or what comes next, is said in the result itself, after the trail's name)
-        <StandardResult t={t} outcome={outcome} title={title} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="oac"
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="oac"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost.title, hint: [t.lost.hint, ...(level ? [t.lost.help] : []), ...(gave > 0 ? [t.gave(gave)] : [])].join(' '), icon: <Bath aria-hidden />,
             // (with drops for a tier or a talent, the camp opens right here; its key stays once it has been used, as the focus comes back to it)

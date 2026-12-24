@@ -224,6 +224,8 @@ export function BricksGame(props: BricksGameProps) {
 
   const { phase, hud, outcome } = game;
   const total = hud.goal?.max ?? 0;
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = level ? [t.starFinish, t.starScore(game.state()?.cfg.par.score ?? 0), t.starDrops(level.drops ?? 0)] : undefined;
   return (
     <GameStage gameId="zidul" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
@@ -240,7 +242,7 @@ export function BricksGame(props: BricksGameProps) {
             { icon: <TargetIcon />, text: t.goal(total) },
             ...(level.sinkSec ? [{ icon: <ClockIcon />, text: t.sinks(level.sinkSec) }] : []),
           ] : undefined}
-          stars={level ? [t.starFinish, t.starScore(game.state()?.cfg.par.score ?? 0), t.starDrops(level.drops ?? 0)] : undefined}
+          stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(
@@ -251,7 +253,7 @@ export function BricksGame(props: BricksGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost[outcome.cause === 'wall' ? 'wall' : 'balls'].title, hint: t.lost[outcome.cause === 'wall' ? 'wall' : 'balls'].hint, icon: LOST_ICON[outcome.cause === 'wall' ? 'wall' : 'balls'] }}
           extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}

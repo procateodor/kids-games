@@ -688,8 +688,8 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
           baskets={s.kinds} limits={s.limits} title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}
-      {phase === 'over' && outcome && (
-        <Result t={t} outcome={outcome} level={level} title={title} best={bestScore} still={still} goal={hud.goal} moves={hud.moves}
+      {phase === 'over' && outcome && s && (
+        <Result t={t} outcome={outcome} level={level} limits={s.limits} title={title} best={bestScore} still={still} goal={hud.goal} moves={hud.moves}
           hasNext={!!onNext} onNext={next} onRetry={restart} onExit={onExit} />
       )}
     </GameStage>

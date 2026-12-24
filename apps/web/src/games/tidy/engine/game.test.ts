@@ -390,7 +390,7 @@ describe('from round to round', () => {
     expect([enoughScore(s), fewMisses(s), adventureStars(s)]).toEqual([true, true, 3]);
     expect(outcomeOf(s)).toEqual({
       mode: 'adventure', levelId: 'test', won: true, stars: 3, score: 250, foodEaten: 6, maxLength: 0, maxCombo: 6,
-      durationMs: Math.round(s.timeMs), powerUpsUsed: 0, xp: XP.base + 3 * XP.perStar,
+      durationMs: Math.round(s.timeMs), powerUpsUsed: 0, xp: XP.base + 3 * XP.perStar, kept: [true, true],
     });
   });
 

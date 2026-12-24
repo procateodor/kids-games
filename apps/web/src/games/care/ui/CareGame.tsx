@@ -245,6 +245,8 @@ export function CareGame(props: CareGameProps) {
   const treats = level.friends.some((f) => (f.wants ?? 0) > 0);
   // for those who cannot read yet, the lines a screen reader is given are said aloud (D-207)
   useVoice(game.said, phase === 'playing' || phase === 'over', locale);
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = [t.starFinish, plan.sunSec ? t.starSun : t.starScore(plan.par.score), t.starMisses(plan.par.misses)];
   return (
     <GameStage gameId="baia" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
@@ -262,7 +264,7 @@ export function CareGame(props: CareGameProps) {
             ...(treats ? [{ icon: <Carrot aria-hidden />, text: t.treats }] : []),
             ...(plan.sunSec ? [{ icon: <Sunset aria-hidden />, text: t.sun(plan.sunSec) }] : []),
           ]}
-          stars={[t.starFinish, plan.sunSec ? t.starSun : t.starScore(plan.par.score), t.starMisses(plan.par.misses)]}
+          stars={starRules}
           coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           extra={(
@@ -273,7 +275,7 @@ export function CareGame(props: CareGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level.boss} best={bestScore} still={game.still} goal={hud.goal}
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level.boss} best={bestScore} still={game.still} goal={hud.goal}
           lost={{ heading: t.never.title, hint: t.never.hint, icon: <Droplets aria-hidden /> }}
           extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />

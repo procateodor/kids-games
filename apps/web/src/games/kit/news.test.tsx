@@ -22,6 +22,31 @@ describe('the card of a level won', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleName(/First steps$/);
   });
 
+  const rules = ['Finish the level', 'Gather 20 carrots', '180 points without a bump'];
+  const starred = (kept: readonly [boolean, boolean], news?: string, locale: 'ro' | 'en' = 'en') => render(
+    <ResultWon t={SHELL_STRINGS[locale]} title="First steps" news={news} stars={1 + kept.filter(Boolean).length} rules={rules} kept={kept} score={120} xp={25} still hasNext onNext={vi.fn()} onRetry={vi.fn()} />,
+  );
+
+  it.each([[[false, false], 1], [[false, true], 1], [[true, false], 2]] as const)('names the first star missed by its rule (kept %j)', (kept, at) => {
+    starred(kept);
+    expect(screen.getByText(rules[at]!)).toBeInTheDocument();
+    for (const [i, r] of rules.entries()) if (i !== at) expect(screen.queryByText(r)).toBeNull();
+    // read out as sentences, once: the name of the dialog is the line itself
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(`Level complete! First steps. Star still to win: ${rules[at]!}`);
+    expect(document.body.textContent!.split(rules[at]!)).toHaveLength(2);
+  });
+
+  it('has no such line with three stars, nor from a game that tells none', () => {
+    starred([true, true]);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(/First steps$/);
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('Star still to win');
+  });
+
+  it('keeps the news over it, and says both', () => {
+    starred([true, false], 'New hat!', 'ro');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(/First steps\. New hat! Stea de câștigat: 180 points without a bump$/);
+  });
+
   it('tells all the XP the run brought, as the counter takes it, where the play screen keeps count', () => {
     render(
       <EarnedXp.Provider value={40}>

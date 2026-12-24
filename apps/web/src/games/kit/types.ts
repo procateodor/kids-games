@@ -20,6 +20,11 @@ export const isDifficulty = (d: string | undefined): d is Difficulty => d === 'c
 /** Where a game is between its first screen and its result. */
 export type Phase = 'intro' | 'countdown' | 'playing' | 'paused' | 'over';
 
+/** Whether a level won kept the rule of its second and of its third star, in the start panel's order. */
+export type RulesKept = readonly [boolean, boolean];
+/** The stars of a level won: one for the win, one for each rule kept. */
+export const starsFor = (kept: RulesKept): number => 1 + Number(kept[0]) + Number(kept[1]);
+
 /**
  * What a finished run reports to the play screen: the fields of the platform's `Outcome` a game fills (the screen adds
  * the game's id). The counters come from Snake; the quests and achievements read them, so a game that has no such
@@ -44,6 +49,8 @@ export interface GameOutcome {
   newBest?: boolean;
   /** What ended a lost run, in the game's own words. */
   cause?: string;
+  /** Adventure, a level won: the star rules it kept, for the result's card alone (it names the first one missed); never stored. */
+  kept?: RulesKept;
 }
 
 /** What the play screen (or a dev page) hands a game. `O` is the game's own outcome, when it reports more. */

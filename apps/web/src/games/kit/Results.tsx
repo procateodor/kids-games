@@ -9,24 +9,42 @@ import { EarnedXp } from './help';
 const useThrown = (thrown: boolean) => useDeferredValue(thrown, false);
 
 /** A level won: the library's level-complete card (stars, the score, the XP and one number of the game's own). */
-export function Won({ t, title, news, boss = false, stars, score, xp, extra, still, hasNext, onNext, onRetry }: ResultWonProps) {
+export function Won({ t, title, news, boss = false, stars, rules, kept, score, xp, extra, still, hasNext, onNext, onRetry }: ResultWonProps) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const celebrate = useThrown(!still);
   const earned = useContext(EarnedXp) ?? xp;
+  // the first star missed, by its rule: in the start panel's words, so a child need not remember them
+  const at = kept ? kept.indexOf(false) + 1 : 0;
+  const missed = at > 0 ? rules?.[at] : undefined;
+  const told = `${title}${news ? `. ${news}` : ''}`;
   useEffect(() => { box.current?.querySelector('button')?.focus({ preventScroll: true }); }, []);
   return (
-    <Panel labelledBy={id} sudden="result">
+    <Panel labelledBy={missed ? `${id} ${id}star` : id} sudden="result">
       <Card ref={box} padding="lg" className={CARD}>
-        <span id={id} className="sr-only">{boss ? t.wonBoss : t.won} {title}{news && `. ${news}`}</span>
+        <span id={id} className="sr-only">{boss ? t.wonBoss : t.won} {told}{missed && !/[.!?…]$/.test(told) && '.'}</span>
         <LevelCompleteCard
           title={boss ? t.wonBoss : t.won}
-          subtitle={news ? <>{title}<b className="block text-foreground">{news}</b></> : title}
+          subtitle={news || missed ? (
+            <>
+              {/* (beside news on a phone on its side there is no room for the name: the bar over the board has it) */}
+              {news ? <span className="short:hidden">{title}</span> : title}
+              {news && <b className="block text-foreground short:text-small">{news}</b>}
+              {missed && (
+                <span id={`${id}star`} className="mt-1 flex items-start justify-center gap-1.5 text-small font-bold">
+                  <span aria-hidden className="flex h-[1lh] shrink-0 items-center"><StarIcon empty className="size-5" /></span>
+                  <span className="min-w-0 text-left"><span className="sr-only">{t.starToWin}</span>{' '}{missed}</span>
+                </span>
+              )}
+            </>
+          ) : title}
           stars={stars}
           starsLabel={t.starsOf}
           celebrate={celebrate}
-          // (enlarged text: the title, the stars and the tiles keep to the card instead of running out past it)
-          className={cn('grid-cols-[minmax(0,1fr)] short:[&_h2]:text-h1 [&_h2]:text-[length:min(var(--text-display),12vw)]', '[&_[role=img]]:max-w-full [&_[role=img]>span]:min-w-0 [&_[role=img]_svg]:max-w-full', '[&_.grid-cols-3]:grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))]', '[&_button]:h-auto [&_button]:min-h-[56px] [&_button]:py-1 [&_button]:leading-tight [&_button]:whitespace-normal short:[&_button]:min-h-[48px] short:[&_button]:px-3')}
+          // (enlarged text: the title, the stars and the tiles keep to the card instead of running out past it; and with a
+          // line of news and a star's rule under the name it still fits a small phone without a scroll: the rows close up
+          // there, and on the smallest and on a phone on its side the title, the keys and the stars are smaller too)
+          className={cn('grid-cols-[minmax(0,1fr)] max-sm:gap-3 short:gap-2 short:[&_h2]:text-h2 [@media(max-width:639.98px)_and_(max-height:600px)]:[&_h2]:text-[length:min(var(--text-h2),8vw)] [@media(max-width:639.98px)_and_(max-height:600px)]:[&_button]:min-h-[48px] short:[&_[role=img]_svg]:size-9 short:[&_[role=img]>span:nth-child(2)_svg]:size-12 [&_h2]:text-[length:min(var(--text-display),12vw)]', '[&_[role=img]]:max-w-full [&_[role=img]>span]:min-w-0 [&_[role=img]_svg]:max-w-full', '[&_.grid-cols-3]:grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))]', '[&_button]:h-auto [&_button]:min-h-[56px] [&_button]:py-1 [&_button]:leading-tight [&_button]:whitespace-normal short:[&_button]:min-h-[48px] short:[&_button]:px-3')}
           stats={[
             { label: t.stats.score, value: <Count n={score} />, tone: 'gold' },
             { label: t.stats.xp, value: <>+<Count n={earned} /></>, icon: <BoltIcon />, tone: 'purple' },

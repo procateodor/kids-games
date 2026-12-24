@@ -237,6 +237,8 @@ export function CatchGame(props: CatchGameProps) {
 
   const { phase, hud, outcome } = game;
   const cause: LostCause = outcome?.cause === 'time' ? 'time' : 'slips';
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = level ? [t.starFinish, t.starScore(parScore(level)), t.starClean(level.slips, hasRotten(level.rules))] : undefined;
   return (
     <GameStage gameId="culesul" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
@@ -254,7 +256,7 @@ export function CatchGame(props: CatchGameProps) {
             ...(level.clockSec ? [{ icon: <ClockIcon />, text: t.timeLimit(level.clockSec) }] : []),
             ...(level.rules.maxSlips > 0 ? [{ icon: <CircleSlash aria-hidden />, text: t.slipsRule(level.rules.maxSlips, level.rules.strict) }] : []),
           ] : undefined}
-          stars={level ? [t.starFinish, t.starScore(parScore(level)), t.starClean(level.slips, hasRotten(level.rules))] : undefined}
+          stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(
@@ -265,7 +267,7 @@ export function CatchGame(props: CatchGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, icon: LOST_ICON[cause] }}
           extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}

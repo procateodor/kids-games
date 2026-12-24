@@ -33,6 +33,9 @@ interface IntroProps {
   title: string;
 }
 
+/** What each star asks: on the start panel, and on the result's card for the first one missed. */
+const starRules = (t: HillsStrings, level: LevelDef) => [t.starFinish, level.par.score ? t.starScore(level.par.score) : t.starAcorns(level.par.acorns), t.starTime(level.par.seconds)];
+
 /** Before the start: the drive with its goal, its time limit, its tip and its star rules; in endless the difficulty and the best score. */
 export function Intro({ t, chances, locale, level, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
   return (
@@ -50,7 +53,7 @@ export function Intro({ t, chances, locale, level, difficulty, best, coarse, boo
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
       ]}
       tip={level?.tip?.[locale]}
-      stars={level ? [t.starFinish, level.par.score ? t.starScore(level.par.score) : t.starAcorns(level.par.acorns), t.starTime(level.par.seconds)] : undefined}
+      stars={level && starRules(t, level)}
       coarse={coarse}
       controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
       boosts={boosts}
@@ -93,7 +96,7 @@ interface ResultProps {
 export function Result({ t, outcome, level, title, best, still, goal, hasNext, onNext, onRetry, onExit }: ResultProps) {
   if (outcome.mode === 'adventure' && outcome.won) {
     return (
-      <ResultWon t={t} title={title} boss={!!level?.boss} stars={outcome.stars} score={outcome.score} xp={outcome.xp}
+      <ResultWon t={t} title={title} boss={!!level?.boss} stars={outcome.stars} rules={level && starRules(t, level)} kept={outcome.kept} score={outcome.score} xp={outcome.xp}
         extra={{ label: t.stats.acorns, value: outcome.foodEaten ?? 0, tone: 'green' }}
         still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />
     );

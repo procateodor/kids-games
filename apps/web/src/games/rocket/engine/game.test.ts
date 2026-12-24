@@ -382,7 +382,7 @@ describe('the score sheet', () => {
   it('reports a flight in the platform’s terms', () => {
     const s = emptySky({ par: { fireflies: 2, seconds: 0 } });
     Object.assign(s, { status: 'won', score: 340, fireflies: 12, maxCombo: 4, powerUpsUsed: 2, timeMs: 31000 });
-    expect(outcomeOf(s)).toEqual({ mode: 'adventure', levelId: 'test', won: true, stars: 3, score: 340, foodEaten: 12, maxLength: 0, maxCombo: 4, durationMs: 31000, powerUpsUsed: 2, xp: 25 });
+    expect(outcomeOf(s)).toEqual({ mode: 'adventure', levelId: 'test', won: true, stars: 3, score: 340, foodEaten: 12, maxLength: 0, maxCombo: 4, durationMs: 31000, powerUpsUsed: 2, xp: 25, kept: [true, true] });
     const lost = emptySky();
     Object.assign(lost, { status: 'lost', cause: 'burr', score: 80 });
     expect(outcomeOf(lost)).toMatchObject({ won: false, stars: 0, xp: 0, cause: 'burr' });

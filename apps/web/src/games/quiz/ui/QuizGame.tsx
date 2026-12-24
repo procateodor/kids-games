@@ -315,6 +315,8 @@ function Round(props: QuizGameProps & { bank: Bank }) {
   // the question and its answers are read aloud where a voice can, then what is said of them (D-207)
   const asking = s && s.phase === 'ask' && !thinking(s) && s.hint < 0 ? askedAloud(s) : '';
   const voice = useVoice(spoken(asking || game.said, locale), phase === 'playing' || phase === 'over', locale);
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = [t.starWin(level.need, level.questions), t.starAll(level.questions), t.starNoHelp];
   return (
     <GameStage gameId="istetii" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       hud={(
@@ -337,7 +339,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
             { icon: <Hourglass aria-hidden />, text: t.noClock },
             ...(helps ? [{ icon: <LifeBuoy aria-hidden />, text: helps }] : []),
           ]}
-          stars={[t.starWin(level.need, level.questions), t.starAll(level.questions), t.starNoHelp]}
+          stars={starRules}
           coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys(level.lifelines.length), caps: KEY_CAPS }}
           extra={(
@@ -348,7 +350,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} news={news?.line} boss={level.boss} best={bestScore} still={game.still} who={cast.host}
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level.boss} best={bestScore} still={game.still} who={cast.host}
           goal={{ value: outcome.foodEaten ?? 0, max: level.questions, label: t.stats.right }}
           lost={{ heading: t.lost.heading, hint: t.lost.hint(outcome.foodEaten ?? 0, level.need), icon: <Heart aria-hidden />, pose: 'think' }}
           extra={news?.tile ?? { label: t.stats.right, value: `${outcome.foodEaten ?? 0}/${level.questions}`, tone: 'green' }}

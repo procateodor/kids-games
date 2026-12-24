@@ -11,6 +11,7 @@ import type * as Results from './Results';
 import { BIG_SCREEN } from './screen';
 import { useStrayPress } from './strayPress';
 import type { ShellStrings } from './strings';
+import type { RulesKept } from './types';
 
 /*
  * The panels over a game's board (D-143; drawn in D-132), shared by every game: the frame, the start panel and its
@@ -456,6 +457,9 @@ export interface ResultWonProps {
   /** The level was a unit's challenge. */
   boss?: boolean;
   stars: number;
+  /** What each star asks, as the start panel has it (the same list), and which of the last two the run kept: the card names the first one missed. */
+  rules?: string[];
+  kept?: RulesKept;
   score: number;
   xp: number;
   /** A third number after the score and the XP (the card shows three). */

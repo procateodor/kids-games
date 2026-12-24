@@ -291,6 +291,8 @@ export function BubblesGame(props: BubblesGameProps) {
     tone: hud.shots <= (level ? 3 : 1) ? 'alert' : 'plain',
   }];
   const cause: LostCause = outcome?.cause === 'line' ? 'line' : 'shots';
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = level ? [t.starFinish, t.starScore(cfg?.par.score ?? 0), t.starShots(cfg?.par.shots ?? 0)] : undefined;
   return (
     <GameStage gameId="bulele" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
@@ -308,7 +310,7 @@ export function BubblesGame(props: BubblesGameProps) {
             { icon: <Circle aria-hidden />, text: t.shotsLine(level.shots) },
             ...(level.sinkEvery ? [{ icon: <ArrowDownToLine aria-hidden />, text: t.sinks(level.sinkEvery) }] : []),
           ] : undefined}
-          stars={level ? [t.starFinish, t.starScore(cfg?.par.score ?? 0), t.starShots(cfg?.par.shots ?? 0)] : undefined}
+          stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(
@@ -319,7 +321,7 @@ export function BubblesGame(props: BubblesGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, icon: LOST_ICON[cause] }}
           extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}

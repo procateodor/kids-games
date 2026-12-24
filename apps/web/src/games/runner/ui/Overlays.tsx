@@ -73,6 +73,9 @@ interface IntroProps {
   title: string;
 }
 
+/** What each star asks: on the start panel, and on the result's card for the first one missed. */
+const starRules = (t: RunnerStrings, level: LevelDef, fruit: Fruit) => [t.starFinish, level.par.seconds ? t.starTime(level.par.seconds) : t.starItems(level.par.items, fruit), t.starScore(level.par.score)];
+
 /**
  * Before the start: the path with its goal, its time limit, its tip and its star rules (in endless the difficulty and
  * the best score), and who runs. The kit's start panel, part by part, with the choice of the runner under its head.
@@ -98,7 +101,7 @@ export function Intro({ t, locale, level, fruit, difficulty, best, coarse, who, 
         {tip && <IntroTip>{tip}</IntroTip>}
       </div>
       <div className="grid gap-5 max-sm:gap-3 short:gap-2">
-        {level && <StarRows title={t.starsTitle} lines={[t.starFinish, level.par.seconds ? t.starTime(level.par.seconds) : t.starItems(level.par.items, fruit), t.starScore(level.par.score)]} />}
+        {level && <StarRows title={t.starsTitle} lines={starRules(t, level, fruit)} />}
         {shop && <BoostShop t={t} offers={boosts!} />}
         <KeysHint coarse={coarse} touch={t.controlsTouch} keys={t.controlsKeys} caps={KEY_CAPS} />
       </div>
@@ -131,7 +134,7 @@ interface ResultProps {
 export function Result({ t, outcome, level, fruit, title, best, who, still, goal, hasNext, onNext, onRetry, onExit }: ResultProps) {
   if (outcome.mode === 'adventure' && outcome.won) {
     return (
-      <ResultWon t={t} title={title} boss={!!level?.boss} stars={outcome.stars} score={outcome.score} xp={outcome.xp}
+      <ResultWon t={t} title={title} boss={!!level?.boss} stars={outcome.stars} rules={level && starRules(t, level, fruit)} kept={outcome.kept} score={outcome.score} xp={outcome.xp}
         extra={{ label: t.fruit[fruit], value: outcome.foodEaten ?? 0, tone: 'green' }}
         still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />
     );

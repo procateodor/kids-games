@@ -260,6 +260,8 @@ export function TidyGame(props: TidyGameProps) {
   const gold = level.rounds.some((d) => d.golden);
   // for those who cannot read yet, the lines a screen reader is given are said aloud (D-207)
   useVoice(game.said, phase === 'playing' || phase === 'over', locale);
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = [t.starFinish, t.starScore(plan.par.score), t.starMisses(plan.par.misses)];
   return (
     <GameStage gameId="camara" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp: (e) => release(e, false), onPointerCancel: (e) => release(e, true) }}
@@ -278,7 +280,7 @@ export function TidyGame(props: TidyGameProps) {
             ...(shelf ? [{ icon: <MoveRight aria-hidden />, text: t.onShelf }] : []),
             ...(gold ? [{ icon: <Sparkles aria-hidden />, text: t.hasGold }] : []),
           ]}
-          stars={[t.starFinish, t.starScore(plan.par.score), t.starMisses(plan.par.misses)]}
+          stars={starRules}
           coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           extra={(
@@ -289,7 +291,7 @@ export function TidyGame(props: TidyGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level.boss} best={bestScore} still={game.still} goal={hud.goal} who={who}
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level.boss} best={bestScore} still={game.still} goal={hud.goal} who={who}
           lost={{ heading: t.never.title, hint: t.never.hint, icon: <Tags aria-hidden /> }}
           extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />

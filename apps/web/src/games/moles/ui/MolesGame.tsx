@@ -239,6 +239,8 @@ export function MolesGame(props: MolesGameProps) {
   const [cols, rows] = level ? level.grid : ENDLESS[difficulty].grid;
   const caps = KEY_ROWS.slice(0, rows).map((row) => row.slice(0, cols).toUpperCase().split(''));
   const cause: LostCause = outcome?.cause === 'friends' ? 'friends' : outcome?.cause === 'time' ? 'time' : 'carrots';
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = level ? [t.starFinish, t.starScore(cfg?.par.score ?? 0), t.starMistakes(level.mistakes, friends)] : undefined;
   return (
     <GameStage gameId="cartitele" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown }}
@@ -256,7 +258,7 @@ export function MolesGame(props: MolesGameProps) {
             { icon: <ClockIcon />, text: t.timeLimit(level.plan.sec) },
             ...(friends ? [{ icon: <Hand aria-hidden />, text: t.friendsRule(OOPS) }] : []),
           ] : undefined}
-          stars={level ? [t.starFinish, t.starScore(cfg?.par.score ?? 0), t.starMistakes(level.mistakes, friends)] : undefined}
+          stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps }} boosts={game.offers}
           extra={(
@@ -267,7 +269,7 @@ export function MolesGame(props: MolesGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="ilinca"
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="ilinca"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, icon: LOST_ICON[cause] }}
           extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}

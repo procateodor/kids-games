@@ -1,4 +1,4 @@
-import type { GameOutcome } from '../../kit/types';
+import { starsFor, type GameOutcome, type RulesKept } from '../../kit/types';
 import type { GameState } from './types';
 
 /** XP: 10 for a finished level and 5 per star (as the other games'). */
@@ -10,8 +10,10 @@ export const XP = { base: 10, perStar: 5 } as const;
  */
 export function adventureStars(s: GameState): number {
   if (s.status !== 'won') return 0;
-  return 1 + (enoughScore(s) ? 1 : 0) + (fewMisses(s) ? 1 : 0);
+  return starsFor(rulesKept(s));
 }
+/** The rules of the second and the third star the run kept; the result's card names the first one missed. */
+export const rulesKept = (s: GameState): RulesKept => [enoughScore(s), fewMisses(s)];
 export const enoughScore = (s: GameState): boolean => s.score >= s.cfg.par.score;
 export const fewMisses = (s: GameState): boolean => s.misses <= s.cfg.par.misses;
 
@@ -33,6 +35,7 @@ export function outcomeOf(s: GameState): GameOutcome {
     durationMs: Math.round(s.timeMs),
     powerUpsUsed: s.golden,
     xp: xpFor(s, stars),
+    ...(s.status === 'won' ? { kept: rulesKept(s) } : {}),
   };
 }
 

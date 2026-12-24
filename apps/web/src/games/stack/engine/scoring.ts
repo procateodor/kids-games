@@ -1,4 +1,4 @@
-import type { GameOutcome } from '../../kit/types';
+import { starsFor, type GameOutcome, type RulesKept } from '../../kit/types';
 import { height } from './game';
 import type { Difficulty, GameState } from './types';
 
@@ -12,8 +12,10 @@ export const XP = { base: 10, perStar: 5, endlessDivisor: 10, endlessCap: 50 } a
  */
 export function adventureStars(s: GameState): number {
   if (s.status !== 'won') return 0;
-  return 1 + (skilled(s) ? 1 : 0) + (fewSlips(s) ? 1 : 0);
+  return starsFor(rulesKept(s));
 }
+/** The rules of the second and the third star the run kept; the result's card names the first one missed. */
+export const rulesKept = (s: GameState): RulesKept => [skilled(s), fewSlips(s)];
 export const skilled = (s: GameState): boolean => (s.cfg.par.kind === 'streak' ? s.maxStreak : s.score) >= s.cfg.par.n;
 export const fewSlips = (s: GameState): boolean => s.slips <= s.cfg.par.slips;
 
@@ -46,7 +48,7 @@ export function outcomeOf(s: GameState, bestScore = 0): GameOutcome {
     durationMs: Math.round(s.timeMs),
     powerUpsUsed: s.powerUpsUsed,
     xp: xpFor(s, stars),
-    ...(endless ? { difficulty: s.cfg.difficulty as Difficulty, newBest } : {}),
+    ...(endless ? { difficulty: s.cfg.difficulty as Difficulty, newBest } : s.status === 'won' ? { kept: rulesKept(s) } : {}),
     ...(s.status === 'lost' && s.cause ? { cause: s.cause } : {}),
   };
 }

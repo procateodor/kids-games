@@ -43,6 +43,8 @@ export interface ShellStrings {
   starsTitle: string;
   /** The stars won, read out. */
   starsOf(n: number): string;
+  /** Before the rule of a star missed, on the card of a level won: for a screen reader, as the empty star is for the eye. */
+  starToWin: string;
   starFinish: string;
   starTime: (sec: number) => string;
   start: string;
@@ -128,6 +130,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     },
     starsTitle: 'Stele',
     starsOf: (n) => `${n} din 3 stele`,
+    starToWin: 'Stea de câștigat:',
     starFinish: 'Termină nivelul',
     starTime: (sec) => `Termină în cel mult ${roCount(sec, 'secundă', 'secunde')}`,
     start: 'Start',
@@ -206,6 +209,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     },
     starsTitle: 'Stars',
     starsOf: (n) => `${n} of 3 stars`,
+    starToWin: 'Star still to win:',
     starFinish: 'Finish the level',
     starTime: (sec) => `Finish within ${enCount(sec, 'second', 'seconds')}`,
     start: 'Start',

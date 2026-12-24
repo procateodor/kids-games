@@ -279,6 +279,8 @@ export function HowManyGame(props: HowManyGameProps) {
 
   // for those who cannot read yet, the lines a screen reader is given are said aloud (D-207)
   const voice = useVoice(game.said, phase === 'playing' || phase === 'over', locale);
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = [t.starFinish, t.starMisses(plan.par.misses), t.starFirst(plan.par.first, plan.tasks)];
   return (
     <GameStage gameId="catesunt" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       hud={(
@@ -296,7 +298,7 @@ export function HowManyGame(props: HowManyGameProps) {
             { icon: <TargetIcon />, text: t.goal(plan.tasks, level.lo, level.hi) },
             { icon: <Hourglass aria-hidden />, text: t.noClock },
           ]}
-          stars={[t.starFinish, t.starMisses(plan.par.misses), t.starFirst(plan.par.first, plan.tasks)]}
+          stars={starRules}
           coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           extra={(
@@ -307,7 +309,7 @@ export function HowManyGame(props: HowManyGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level.boss} best={bestScore} still={game.still} goal={hud.goal} who={host}
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level.boss} best={bestScore} still={game.still} goal={hud.goal} who={host}
           lost={{ heading: t.never.title, hint: t.never.hint, icon: <Sparkles aria-hidden /> }}
           extra={{ label: t.stats.first, value: `${outcome.foodEaten ?? 0}/${plan.tasks}`, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />

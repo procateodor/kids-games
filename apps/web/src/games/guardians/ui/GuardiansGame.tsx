@@ -385,6 +385,8 @@ export function GuardiansGame(props: GuardiansGameProps) {
   const introLabel = waiting ? describe(waiting, false) : null;
   const openCamp = () => { setCampSeen(true); setCamp(true); };
   const start = () => { const s = game.state(); if (s) equip(s, flies(readGameSave(GAME_ID, readSave))); game.start(); };
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = level ? [t.starFinish, t.starBumps, t.starScore(level.par)] : undefined;
   return (
     <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={introLabel ?? game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
@@ -412,7 +414,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
             { icon: <TargetIcon />, text: t.goal(waves) },
             ...(level.boss ? [{ icon: <TrophyIcon />, text: t.goalBoss(BOSS_NAMES[level.sky]![locale]) }] : []),
           ] : undefined}
-          stars={level ? [t.starFinish, t.starBumps, t.starScore(level.par)] : undefined}
+          stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={<Crew t={t} locale={locale} save={save} paint={paint} clouds={level ? level.clouds.filter((k) => k !== 'boss') as never : []} onCamp={openCamp} />}
@@ -420,7 +422,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="sori"
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="sori"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost.title, hint: partWaits(save) ? `${t.partWaits(save.drops)} ${t.lost.hint}` : gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, icon: <House aria-hidden />,
             // (with drops for a part, the hangar opens right here; its key stays once it has been used, as the focus comes back to it)

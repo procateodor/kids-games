@@ -492,6 +492,8 @@ export function HeroesGame(props: HeroesGameProps) {
     t.lost.cause[cause], adviceText(advise(save), t, locale) || t.lost.again,
     level && gentle(save, stageNumber(level.id)) < 1 ? t.lost.gentler : '', gave && gave.coins > 0 ? `${t.gave.coins(gave.coins)}.` : '',
   ].filter(Boolean).join(' ');
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = level ? [t.starFinish, t.starAllUp, t.starTime(level.parSec)] : undefined;
   return (
     <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={label} said={game.said}
       hud={(
@@ -516,7 +518,7 @@ export function HeroesGame(props: HeroesGameProps) {
             { icon: <Award aria-hidden />, text: t.goalBadge(HERO_NAMES[level.badge][locale]) },
             ...(level.joins ? [{ icon: <UserPlus aria-hidden />, text: t.goalJoins(HERO_NAMES[level.joins][locale]) }] : []),
           ] : undefined}
-          stars={level ? [t.starFinish, t.starAllUp, t.starTime(level.parSec)] : undefined}
+          stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           extra={state ? <Lineup t={t} locale={locale} save={save} level={level} grid={state.grid} power={Math.round(teamPower(teamOf(save), state.grid))} onCamp={openCamp} /> : undefined}
@@ -524,7 +526,7 @@ export function HeroesGame(props: HeroesGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost.title, hint: outcome.won ? '' : lostHint(), icon: <Moon aria-hidden />, pose: 'think', more: { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } }}
           extra={news?.tile ?? { label: t.stats.coins, value: `+${gave?.coins ?? 0}`, icon: <Coins aria-hidden />, tone: 'gold' }}

@@ -372,6 +372,8 @@ export function ArenaGame(props: ArenaGameProps) {
   const cause = outcome?.cause === 'flag' ? 'flag' : outcome?.cause === 'call' ? 'call' : 'pond';
   const support = Math.min(3, supportFor(save, level.stage)) * SUPPORT;
 
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = [t.starFinish, t.starSteady, t.starTurns(level.par)];
   return (
     <GameStage gameId={GAME_ID} bleed className={cn(CLEAR_BARS, className)} wrapRef={wrap} canvasRef={canvas} boardLabel={label} said={game.said}
       boardProps={{ onPointerDown: () => { sound.unlock(); setByKeys(false); } }}
@@ -394,7 +396,7 @@ export function ArenaGame(props: ArenaGameProps) {
             ...(sig ? [{ icon: <TrophyIcon />, text: t.goalBoss(sig.sig[locale], sig.sigAbout[locale]) }] : []),
             { icon: <ClockIcon />, text: t.goalLength(limitOf(level.par)) },
           ]}
-          stars={[t.starFinish, t.starSteady, t.starTurns(level.par)]}
+          stars={starRules}
           best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           extra={<Corners t={t} locale={locale} save={save} level={level} onCamp={openCamp} />}
@@ -402,7 +404,7 @@ export function ArenaGame(props: ArenaGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} news={news?.line} boss={level.boss} best={bestScore} still={game.still} goal={null} who="tup"
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level.boss} best={bestScore} still={game.still} goal={null} who="tup"
           lost={{
             heading: t.lost[cause].title,
             hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support, lends(save, level.stage)) : ''} ${campWaits(save) ? t.lostMore.camp(pointsLeft(save)) : ''}`.replace(/\s+/g, ' ').trim(),

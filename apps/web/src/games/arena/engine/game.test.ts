@@ -417,7 +417,8 @@ describe('the referee’s call', () => {
     expect(won.steady).toBe(true);
     expect(won.turns).toBeLessThanOrEqual(won.cfg.par);
     expect(adventureStars(won)).toBe(1);
-    expect(outcomeOf(won)).toMatchObject({ won: true, stars: 1 });
+    // (steady as it was, the card has a rule to name: the match was not won within its turns)
+    expect(outcomeOf(won)).toMatchObject({ won: true, stars: 1, kept: [true, false] });
     const lost = run(config({ limit: 4 }), ['back', 'rest'], tame).s;
     expect(lost.status).toBe('lost');
     expect(lost.call).toBe('ground');

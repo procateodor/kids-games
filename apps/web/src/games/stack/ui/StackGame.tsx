@@ -216,6 +216,8 @@ export function StackGame(props: StackGameProps) {
 
   const { phase, hud, outcome } = game;
   const cause: LostCause = outcome?.cause === 'lean' ? 'lean' : 'slips';
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = rules ? [t.starFinish, rules.par.kind === 'score' ? t.starScore(rules.par.n) : t.starStreak(rules.par.n), t.starSlips(rules.par.slips)] : undefined;
   return (
     <GameStage gameId="turnul" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown }}
@@ -232,7 +234,7 @@ export function StackGame(props: StackGameProps) {
             { icon: <TargetIcon />, text: t.goal[level.goal[0]](level.goal[1]) },
             { icon: <Hammer aria-hidden />, text: t.slipsAllowed(rules.lives, rules.balance) },
           ] : undefined}
-          stars={rules ? [t.starFinish, rules.par.kind === 'score' ? t.starScore(rules.par.n) : t.starStreak(rules.par.n), t.starSlips(rules.par.slips)] : undefined}
+          stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(
@@ -243,7 +245,7 @@ export function StackGame(props: StackGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, icon: <CircleSlash aria-hidden /> }}
           extra={{ label: t.stats.streak, value: outcome.maxCombo ?? 0, tone: 'gold' }}

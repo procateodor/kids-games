@@ -32,6 +32,9 @@ interface IntroProps {
   title: string;
 }
 
+/** What each star asks: on the start panel, and on the result's card for the first one missed. */
+const starRules = (t: BlocksStrings, level: LevelDef) => [t.starFinish, t.starPatches(level.par.patches), level.par.chain !== undefined ? t.starChain(level.par.chain) : t.starScore(level.par.score ?? 0)];
+
 /** Before the start: the plot with its goal, the patches it allows, its tip and its star rules; in endless the difficulty and the best score. */
 export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
   return (
@@ -48,7 +51,7 @@ export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onSt
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
       ]}
       tip={level?.tip?.[locale]}
-      stars={level ? [t.starFinish, t.starPatches(level.par.patches), level.par.chain !== undefined ? t.starChain(level.par.chain) : t.starScore(level.par.score ?? 0)] : undefined}
+      stars={level && starRules(t, level)}
       coarse={coarse}
       who="ilinca"
       controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
@@ -82,7 +85,7 @@ interface ResultProps {
 export function Result({ t, outcome, level, title, best, beds, still, goal, hasNext, onNext, onRetry, onExit }: ResultProps) {
   if (outcome.mode === 'adventure' && outcome.won) {
     return (
-      <ResultWon t={t} title={title} boss={!!level?.boss} stars={outcome.stars} score={outcome.score} xp={outcome.xp}
+      <ResultWon t={t} title={title} boss={!!level?.boss} stars={outcome.stars} rules={level && starRules(t, level)} kept={outcome.kept} score={outcome.score} xp={outcome.xp}
         extra={{ label: t.stats.beds, value: beds, tone: 'green' }}
         still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />
     );

@@ -272,6 +272,8 @@ export function MatchGame(props: MatchGameProps) {
     id: 'moves', icon: <ArrowLeftRight aria-hidden />, value: hud.moves, digits: 2, ariaLabel: t.moves(hud.moves),
     tone: phase === 'playing' && hud.moves <= 3 ? 'alert' : 'plain',
   };
+  // what each star asks: on the start panel, and on the result's card for the first one missed
+  const starRules = level ? [t.starFinish, t.starScore(level.par.score), t.starMoves(level.par.moves)] : undefined;
   return (
     <GameStage gameId="livada" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
@@ -288,7 +290,7 @@ export function MatchGame(props: MatchGameProps) {
             ...level.goals.map((g) => ({ icon: goalIcon(g), text: t.goal(g) })),
             { icon: <ArrowLeftRight aria-hidden />, text: t.movesLine(level.moves) },
           ] : undefined}
-          stars={level ? [t.starFinish, t.starScore(level.par.score), t.starMoves(level.par.moves)] : undefined}
+          stars={starRules}
           about={`${t.difficulty[difficulty].about} ${t.basketLine}`} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(
@@ -299,7 +301,7 @@ export function MatchGame(props: MatchGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="mimi"
+        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="mimi"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost.title, hint: t.lost.hint, icon: <CircleSlash aria-hidden /> }}
           extra={{ label: t.stats.combo, value: `×${Math.max(1, Math.min(MAX_MULT, outcome.maxCombo ?? 1))}`, tone: 'gold' }}

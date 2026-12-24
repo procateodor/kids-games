@@ -34,6 +34,9 @@ interface IntroProps {
   title: string;
 }
 
+/** What each star asks: on the start panel, and on the result's card for the first one missed. */
+const starRules = (t: SortStrings, limits: Limits) => [t.starFill, t.starMoves(limits.two), t.starBest(limits.three)];
+
 /** Before the start: the puzzle with its goal, its limits, its tip and its star rules; in endless the difficulty and the best score. */
 export function Intro({ t, locale, level, difficulty, baskets, limits, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
   return (
@@ -51,7 +54,7 @@ export function Intro({ t, locale, level, difficulty, baskets, limits, best, coa
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
       ]}
       tip={level?.tip?.[locale]}
-      stars={level ? [t.starFill, t.starMoves(limits.two), t.starBest(limits.three)] : undefined}
+      stars={level && starRules(t, limits)}
       coarse={coarse}
       who="oac"
       controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
@@ -71,6 +74,7 @@ interface ResultProps {
   t: SortStrings;
   outcome: GameOutcome;
   level?: LevelDef;
+  limits: Limits;
   title: string;
   best: number;
   still: boolean;
@@ -82,10 +86,10 @@ interface ResultProps {
   onExit(): void;
 }
 
-export function Result({ t, outcome, level, title, best, still, goal, moves, hasNext, onNext, onRetry, onExit }: ResultProps) {
+export function Result({ t, outcome, level, limits, title, best, still, goal, moves, hasNext, onNext, onRetry, onExit }: ResultProps) {
   if (outcome.mode === 'adventure' && outcome.won) {
     return (
-      <ResultWon t={t} title={title} boss={!!level?.boss} stars={outcome.stars} score={outcome.score} xp={outcome.xp}
+      <ResultWon t={t} title={title} boss={!!level?.boss} stars={outcome.stars} rules={level && starRules(t, limits)} kept={outcome.kept} score={outcome.score} xp={outcome.xp}
         extra={{ label: t.stats.moves, value: moves, tone: 'green' }}
         still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />
     );
