@@ -87,6 +87,8 @@ export const THUD_SPEED = 3.4;
 const THUD_GAP_MS = 260;
 /** A jump counts when the whole car was in the air this long and came down on a wheel. */
 export const JUMP_MS = 450;
+/** Where jumps are what the level asks for, every hop off a ramp that can be seen is one: at 450 ms a car at full gas flew off nearly three ramps for each jump counted, and a careful one never finished. */
+export const ASKED_JUMP_MS = 280;
 /** The drive is lost after this long on the roof, or this long standing still on its nose, its tail or its belly. */
 export const ROOF_MS = 600;
 export const STUCK_MS = 1500;
@@ -579,7 +581,7 @@ export function tick(s: GameState): HillsEvent[] {
   if (!s.g0 && !s.g1 && !s.hull) {
     s.airMs += STEP_MS;
   } else {
-    if (flying && s.airMs >= JUMP_MS && (s.g0 || s.g1) && !s.roof && !upsideDown(s)) {
+    if (flying && s.airMs >= (cfg.goal?.kind === 'jumps' ? ASKED_JUMP_MS : JUMP_MS) && (s.g0 || s.g1) && !s.roof && !upsideDown(s)) {
       s.jumps++;
       s.score += POINTS.jump;
       ev.push({ type: 'jump', x: s.x, y: s.y, points: POINTS.jump, airMs: s.airMs });

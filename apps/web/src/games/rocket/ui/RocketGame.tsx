@@ -5,7 +5,7 @@ import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, isPauseKey, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, RESULT_DELAY_MS, isPauseKey, isTyping, newClock, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
   keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -288,7 +288,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.far - START_X, now)) sound.mark();
-      if (recordFalls(run.current!, mode, bestScore)) { renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold', true); say(t.newBest, true); setCheers((n) => n + 1); }
+      tellRecord(run.current!, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { renderer.current?.record(now); sound.record(); } });
     },
     ended: () => finish(run.current!),
     after: (now, steps) => {

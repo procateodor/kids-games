@@ -6,8 +6,9 @@ import type { Difficulty, GameState } from './types';
 export const XP = { base: 10, perStar: 5, endlessDivisor: 10, endlessCap: 50 } as const;
 
 /**
- * Adventure stars, each earned on its own: ★ finish the level; ★ gather the par's acorns (or make its points, where gathering is the goal); ★ finish within the par's
- * time. A lost drive has none.
+ * Adventure stars, each earned on its own: ★ finish the level; ★ make the par's points, or, where the goal is itself points or jumps, never
+ * turn over (the acorns hang where the car passes, so their number was the same for everyone who finished; points come
+ * from a row of them kept unbroken, which is steady driving); ★ finish within the par's time. A lost drive has none.
  */
 export function adventureStars(s: GameState): number {
   if (s.status !== 'won') return 0;
@@ -15,7 +16,7 @@ export function adventureStars(s: GameState): number {
 }
 /** The rules of the second and the third star the run kept; the result's card names the first one missed. */
 export const rulesKept = (s: GameState): RulesKept => [secondStar(s), inTime(s)];
-export const secondStar = (s: GameState) => (s.cfg.par.score ? s.score >= s.cfg.par.score : s.acorns >= s.cfg.par.acorns);
+export const secondStar = (s: GameState) => (s.cfg.par.score ? s.score >= s.cfg.par.score : s.hurt === 0);
 export const inTime = (s: GameState) => s.timeMs <= s.cfg.par.seconds * 1000;
 
 /** Endless stars: one per score threshold passed. */

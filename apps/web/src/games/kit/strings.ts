@@ -87,6 +87,8 @@ export interface ShellStrings {
   wonBoss: string;
   endlessOver: string;
   newBest: string;
+  /** Endless: the run has come close to the best so far (said once, while it can still be passed). */
+  nearBest: string;
   stats: { score: string; xp: string; time: string; best: string };
   announce: {
     progress: (score: number, goal: string | null) => string;
@@ -180,6 +182,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     wonBoss: 'Provocare câștigată!',
     endlessOver: 'Joc terminat',
     newBest: 'Record nou!',
+    nearBest: 'Record aproape!',
     stats: { score: 'Scor', xp: 'XP', time: 'Timp', best: 'Record' },
     announce: {
       progress: (score, goal) => `Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -268,6 +271,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     wonBoss: 'Challenge won!',
     endlessOver: 'Game over',
     newBest: 'New best!',
+    nearBest: 'Near your best!',
     stats: { score: 'Score', xp: 'XP', time: 'Time', best: 'Best' },
     announce: {
       progress: (score, goal) => `Score ${score}.${goal ? ` ${goal}` : ''}`,

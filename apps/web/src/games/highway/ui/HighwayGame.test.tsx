@@ -15,7 +15,7 @@ describe('HighwayGame', () => {
     render(<HighwayGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
     expect(screen.getByRole('dialog', { name: 'Pornim!' })).toBeInTheDocument();
     expect(screen.getByText('Condu 120 de metri, până la linia de sosire.')).toBeInTheDocument();
-    expect(screen.getByText('Adună 6 morcovi')).toBeInTheDocument();
+    expect(screen.getByText('Adună 7 morcovi')).toBeInTheDocument();
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toHaveFocus();
     fireEvent.click(start);

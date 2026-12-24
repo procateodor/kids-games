@@ -3,7 +3,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { GameStage } from '../../kit/GameStage';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, tellRecord, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { usePad, type PadButton } from '../../kit/gamepad';
@@ -377,7 +377,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       }
       const ev = tick(r.s);
       if (ev.length) handle(ev, r);
-      if (recordFalls(r, mode, bestScore)) { sound.record(); shout(t.newBest, 'gold', true); say(t.newBest, true); setCheers((n) => n + 1); }
+      tellRecord(r, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { sound.record(); } });
     },
     ended: () => finish(run.current!),
     after: (now, steps) => {

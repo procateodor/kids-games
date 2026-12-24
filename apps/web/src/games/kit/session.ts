@@ -8,7 +8,7 @@ import { chances } from './help';
 import { headingFont } from './palette';
 import { hashString } from './rng';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, usePauseOnLeave,
+  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, usePauseOnLeave,
   type Bleed, type CalloutState, type LoopClock,
 } from './run';
 import type { GameSound } from './sound';
@@ -302,13 +302,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
       if (l.props.autopilot) l.bot?.(r.s);
       const ev = l.tick(r.s);
       if (ev.length) l.onEvents?.(ev, r.s, now, ioRef.current);
-      if (recordFalls(r, l.props.mode, l.props.bestScore)) {
-        l.sound.record();
-        l.onRecord?.(now);
-        shout(l.t.newBest, 'gold', true);
-        ioRef.current.say(l.t.newBest, true);
-        ioRef.current.cheer();
-      }
+      tellRecord(r, l.props.mode, l.props.bestScore, l.t, { shout, say, cheer: ioRef.current.cheer, falls: () => { l.sound.record(); l.onRecord?.(now); } });
     },
     ended: () => api.current.finish(run.current!),
     after: (now, steps) => {
