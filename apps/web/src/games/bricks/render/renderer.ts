@@ -99,6 +99,13 @@ export class BricksRenderer implements StageRenderer<Palette> {
 
   /** The theme's palette, and the place the run is in: `pal` is the one in the light of the other (D-205). */
   private base: Palette;
+  /** What never moves, painted once for its size, place and theme: the meadow with the field in its arch, and the arch once more by itself, to lay over the clouds. Null where there is no second canvas to paint on. */
+  private stale = true;
+  private meadow: HTMLCanvasElement | null = null;
+  private field: HTMLCanvasElement | null = null;
+  /** The field's picture lies on whole pixels of the screen: from this one (a picture stamped between pixels is filtered, four times the work). */
+  private fieldPx = 0;
+  private fieldPy = 0;
   private place: Place = 1;
 
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
@@ -109,11 +116,12 @@ export class BricksRenderer implements StageRenderer<Palette> {
   /** The paddle the child plays with (looks.ts). */
   setLook(look: LookId): void { this.look = look; }
 
-  setPalette(pal: Palette, font: string): void { this.base = pal; this.pal = inPlace(pal, this.place); this.font = font; }
+  setPalette(pal: Palette, font: string): void { this.base = pal; this.pal = inPlace(pal, this.place); this.font = font; this.stale = true; }
 
   resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
     const sf = this.surface;
     sf.resize(width, height, dpr, bleed);
+    this.stale = true;
     this.unit = Math.max(8, Math.min(sf.w / (FIELD.w + 0.5), sf.h / (FIELD.h + 0.3)));
     const u = this.unit;
     const ux = this.unitX = u * (sf.h < LOW ? clamp((sf.w * 0.8) / (FIELD.w * u), 1, 1.5) : 1);
@@ -190,7 +198,8 @@ export class BricksRenderer implements StageRenderer<Palette> {
         this.tail = null;
         this.sparks.burst(x0 + e.x * ux, y0 + e.y * u, pal.looks[this.look].light, 4, u * 3, u * 0.06, { angle: -Math.PI / 2, fan: 1, life: 260 });
       } else if (e.type === 'wall') {
-        this.sparks.burst(x0 + e.x * ux, y0 + e.y * u, pal.white, 2, u * 2, u * 0.05, { life: 200 });
+        // a leaf or two is knocked off the vine it hit
+        this.sparks.burst(x0 + e.x * ux, y0 + e.y * u, pal.vine.face, 3, u * 3, u * 0.07, { life: 460, gravity: u * 9, square: true });
       } else if (e.type === 'caught') {
         const x = x0 + e.x * ux;
         const y = y0 + e.y * u;
@@ -242,7 +251,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
 
   draw(s: GameState, alpha: number, now: number): void {
     const place = placeOf(s.cfg);
-    if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }
+    if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); this.stale = true; }
     const { surface: sf, pal } = this;
     const ctx = sf.begin();
     const u = this.unit;
@@ -260,7 +269,6 @@ export class BricksRenderer implements StageRenderer<Palette> {
     ctx.save();
     ctx.translate(this.x0 + this.shake.x, this.y0 + this.shake.y);
 
-    this.floor(ctx);
     if (s.status === 'won') this.rainbow(ctx, now);
 
     // the line the wall must not reach
@@ -291,28 +299,36 @@ export class BricksRenderer implements StageRenderer<Palette> {
   /* ---------------- the sky, the meadow and the friends ---------------- */
 
   private backdrop(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
-    const { surface: sf, pal, unit: u } = this;
-    sf.fill(pal.sky);
+    const { surface: sf, unit: u } = this;
     const room = this.x0 - sf.left;
-    // the meadow: hills, then two rolling bands of grass along the screen's bottom
-    const ground = this.y0 + FIELD.h * u - u * 0.9;
-    this.sky(ctx, room, now);
-    this.hills(ctx, ground);
-    ctx.fillStyle = pal.grassDark;
+    if (this.stale) this.paint(room);
+    if (this.meadow) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(this.meadow, 0, 0);
+      ctx.restore();
+    } else { this.behind(ctx, room); this.inField(ctx, () => this.floor(ctx)); }
+    // the clouds pass behind the field: only round it, and then its arch again over them
+    const w = FIELD.w * this.unitX;
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(sf.left, sf.bottom);
-    ctx.lineTo(sf.left, ground + u * 0.3);
-    for (let x = sf.left; x <= sf.right + u; x += u) ctx.lineTo(x, ground + u * 0.3 - Math.sin((x - this.x0) / (u * 2.6)) * u * 0.28);
-    ctx.lineTo(sf.right, sf.bottom);
-    ctx.fill();
-    ctx.fillStyle = pal.grass;
-    ctx.beginPath();
-    ctx.moveTo(sf.left, sf.bottom);
-    ctx.lineTo(sf.left, ground + u * 0.75);
-    for (let x = sf.left; x <= sf.right + u; x += u) ctx.lineTo(x, ground + u * 0.75 + Math.sin((x - this.x0) / (u * 3.4) + 1) * u * 0.2);
-    ctx.lineTo(sf.right, sf.bottom);
-    ctx.fill();
-    this.flowers(ctx, ground + u * 1.35);
+    ctx.rect(sf.left, sf.top, sf.fullW, this.y0 - sf.top);
+    ctx.rect(sf.left, this.y0, room, FIELD.h * u);
+    ctx.rect(this.x0 + w, this.y0, sf.right - this.x0 - w, FIELD.h * u);
+    ctx.clip();
+    this.clouds(ctx, room, now);
+    ctx.restore();
+    if (this.field) {
+      const f = this.field;
+      const side = Math.ceil(u * sf.dpr);
+      const strip = (x: number, y: number, sw: number, sh: number) => { if (sw > 0 && sh > 0) ctx.drawImage(f, x, y, sw, sh, this.fieldPx + x, this.fieldPy + y, sw, sh); };
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      strip(0, 0, f.width, side);
+      strip(0, side, side, f.height - side);
+      strip(f.width - side, side, side, f.height - side);
+      ctx.restore();
+    }
 
     // two friends on the grass: beside the field where the screen is wide, under it where the screen is tall
     const under = this.below > u * 3.2;
@@ -349,8 +365,63 @@ export class BricksRenderer implements StageRenderer<Palette> {
     }
   }
 
-  /** The sun (the moon and a few stars in the evening) and the clouds, which drift behind the field. */
-  private sky(ctx: CanvasRenderingContext2D, room: number, now: number): void {
+  /** Draws in the field's own corner. */
+  private inField(ctx: CanvasRenderingContext2D, draw: () => void): void {
+    ctx.save();
+    ctx.translate(this.x0, this.y0);
+    draw();
+    ctx.restore();
+  }
+
+  /** Paints the two pictures of what never moves. */
+  private paint(room: number): void {
+    this.stale = false;
+    const { surface: sf, unit: u } = this;
+    const sheet = (w: number, h: number, left: number, top: number, draw: (g: CanvasRenderingContext2D) => void) => {
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * sf.dpr));
+      c.height = Math.max(1, Math.round(h * sf.dpr));
+      const g = c.getContext('2d');
+      if (!g) return null;
+      g.setTransform(sf.dpr, 0, 0, sf.dpr, left * sf.dpr, top * sf.dpr);
+      draw(g);
+      return c;
+    };
+    this.meadow = sheet(sf.fullW, sf.fullH, sf.bleed.left, sf.bleed.top, (g) => { this.behind(g, room); this.inField(g, () => this.floor(g)); });
+    const x = (sf.bleed.left + this.x0) * sf.dpr;
+    const y = (sf.bleed.top + this.y0) * sf.dpr;
+    this.fieldPx = Math.floor(x - u * sf.dpr);
+    this.fieldPy = Math.floor(y - u * sf.dpr);
+    this.field = sheet(FIELD.w * this.unitX + u * 2 + 1, FIELD.h * u + u * 2 + 1, (x - this.fieldPx) / sf.dpr, (y - this.fieldPy) / sf.dpr, (g) => this.floor(g));
+  }
+
+  /** The meadow: sky, hills, then two rolling bands of grass along the screen's bottom, and the frog's pond where the friends stand under the field. */
+  private behind(ctx: CanvasRenderingContext2D, room: number): void {
+    const { surface: sf, pal, unit: u } = this;
+    ctx.fillStyle = pal.sky;
+    ctx.fillRect(sf.left, sf.top, sf.fullW, sf.fullH);
+    const ground = this.y0 + FIELD.h * u - u * 0.9;
+    this.sky(ctx, room);
+    this.hills(ctx, ground);
+    ctx.fillStyle = pal.grassDark;
+    ctx.beginPath();
+    ctx.moveTo(sf.left, sf.bottom);
+    ctx.lineTo(sf.left, ground + u * 0.3);
+    for (let x = sf.left; x <= sf.right + u; x += u) ctx.lineTo(x, ground + u * 0.3 - Math.sin((x - this.x0) / (u * 2.6)) * u * 0.28);
+    ctx.lineTo(sf.right, sf.bottom);
+    ctx.fill();
+    ctx.fillStyle = pal.grass;
+    ctx.beginPath();
+    ctx.moveTo(sf.left, sf.bottom);
+    ctx.lineTo(sf.left, ground + u * 0.75);
+    for (let x = sf.left; x <= sf.right + u; x += u) ctx.lineTo(x, ground + u * 0.75 + Math.sin((x - this.x0) / (u * 3.4) + 1) * u * 0.2);
+    ctx.lineTo(sf.right, sf.bottom);
+    ctx.fill();
+    this.flowers(ctx, ground + u * 1.35);
+  }
+
+  /** The sun (the moon and a few stars in the evening). */
+  private sky(ctx: CanvasRenderingContext2D, room: number): void {
     const { surface: sf, pal, unit: u } = this;
     const wide = room > u * 2.6;
     const x = wide ? sf.right - room * 0.42 : sf.right - u * 1.7;
@@ -372,6 +443,12 @@ export class BricksRenderer implements StageRenderer<Palette> {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+  }
+
+  /** The clouds, which drift behind the field. */
+  private clouds(ctx: CanvasRenderingContext2D, room: number, now: number): void {
+    const { surface: sf, pal, unit: u } = this;
+    const wide = room > u * 2.6;
     ctx.fillStyle = pal.cloud;
     ctx.beginPath();
     const span = sf.fullW + u * 5;
@@ -475,16 +552,24 @@ export class BricksRenderer implements StageRenderer<Palette> {
     ctx.beginPath(); ctx.moveTo(x + rx * 0.76, y + ry * 0.3); ctx.ellipse(x + rx * 0.76, y + ry * 0.3, rx * 0.14, ry * 0.1, 0, -0.5, TAU - 1.1); ctx.closePath(); ctx.fill();
   }
 
-  /** The field: a panel with an edge (what the ball bounces off) and, faintly, the chapter's own sky. */
+  /** The field: the chapter's sky seen through a garden arch (what the ball bounces off), its two posts in the grass and nothing between them below, where a ball can get away. */
   private floor(ctx: CanvasRenderingContext2D): void {
     const { pal, unit: u } = this;
     const w = FIELD.w * this.unitX;
     const h = FIELD.h * u;
-    const edge = Math.max(2, u * 0.08);
-    ctx.fillStyle = pal.fieldEdge;
-    ctx.beginPath(); ctx.roundRect(-edge, -edge, w + edge * 2, h + edge * 2.6, u * 0.35 + edge); ctx.fill();
+    const round = u * 0.35;
     ctx.fillStyle = pal.field;
-    ctx.beginPath(); ctx.roundRect(0, 0, w, h, u * 0.35); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(0, 0, w, h, [round, round, 0, 0]); ctx.fill();
+    // pale hills a long way off along its foot
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(0, 0, w, h, [round, round, 0, 0]); ctx.clip();
+    for (const near of [false, true]) {
+      ctx.fillStyle = near ? pal.fieldNear : pal.fieldFar;
+      ctx.beginPath(); ctx.moveTo(0, h);
+      for (let k = 0; k <= 40; k++) { const t = k / 40; ctx.lineTo(t * w, h - u * (near ? 0.75 + 0.45 * Math.sin(t * 7.2 + 0.6) : 1.95 + 0.8 * Math.sin(t * 5.1 + 2.4) + 0.25 * Math.sin(t * 11))); }
+      ctx.lineTo(w, h); ctx.fill();
+    }
+    ctx.restore();
     // below the wall: clouds in the morning, a big sun going down, a moon and stars
     ctx.fillStyle = pal.fieldLine;
     ctx.beginPath();
@@ -512,6 +597,64 @@ export class BricksRenderer implements StageRenderer<Palette> {
       ctx.closePath();
       for (const [sx, sy, k] of [[0.16, 0.56, 0.22], [0.3, 0.76, 0.16], [0.76, 0.52, 0.18], [0.84, 0.72, 0.26], [0.62, 0.8, 0.14]] as const) starPath(ctx, sx * w, sy * h, u * k);
     }
+    ctx.fill();
+    this.arch(ctx, w, h);
+  }
+
+  /** The arch round the field: two wooden posts and a beam, all outside the line the ball keeps to, with a vine on them; grass at their feet. */
+  private arch(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+    const { pal, unit: u } = this;
+    const t = u * 0.2;
+    const foot = h + u * 0.18;
+    const frame = (dx: number, color: string, thick: number) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = thick;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-t / 2 + dx, foot); ctx.lineTo(-t / 2 + dx, u * 0.35); ctx.arcTo(-t / 2 + dx, -t / 2 + dx, u * 0.35, -t / 2 + dx, u * 0.4); ctx.lineTo(w - u * 0.35, -t / 2 + dx);
+      ctx.arcTo(w + t / 2 - dx, -t / 2 + dx, w + t / 2 - dx, u * 0.35, u * 0.4); ctx.lineTo(w + t / 2 - dx, foot);
+      ctx.stroke();
+    };
+    frame(0, pal.post.edge, t);
+    frame(-t * 0.16, pal.post.face, t * 0.62);
+    // the vine: pairs of leaves up the posts and along the beam, thicker in the corners, a flower here and there (none of it reaches into the field)
+    const leaf = (x: number, y: number, k: number, turn: number) => { ctx.moveTo(x, y); ctx.ellipse(x + Math.cos(turn) * k * 0.6, y + Math.sin(turn) * k * 0.6, k * 0.62, k * 0.34, turn, 0, TAU); };
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? pal.vine.face : pal.vine.edge;
+      ctx.beginPath();
+      for (const side of [-1, 1]) {
+        const x = side < 0 ? -t / 2 : w + t / 2;
+        for (let i = 0; i < 15; i++) {
+          if (noise(i * 11 + side * 5 + 610) < (i < 4 ? 0 : 0.35)) continue;
+          const k = u * (0.2 - i * 0.004) * (0.8 + noise(i * 11 + side + 620) * 0.4);
+          leaf(x + side * u * 0.02, u * 0.1 + i * u * 0.78 + pass * u * 0.2, k, side < 0 ? Math.PI + (pass ? 0.7 : -0.6) : pass ? -0.7 : 0.6);
+        }
+      }
+      for (let i = 0; i < 22; i++) {
+        const d = Math.abs(i - 10.5) / 10.5;
+        if (noise(i * 7 + 640) > 0.3 + d * 0.8) continue;
+        leaf(((i + 0.5) / 22) * w + pass * u * 0.16, -t * 0.7, u * (0.15 + d * 0.09), -Math.PI / 2 + (pass ? 0.7 : -0.7));
+      }
+      ctx.fill();
+    }
+    for (let i = 0; i < 9; i++) {
+      const x = i < 3 ? w * (0.02 + i * 0.075) : i < 6 ? w * (0.98 - (i - 3) * 0.075) : i === 6 ? -t * 0.8 : w + t * 0.8;
+      const y = i < 6 ? -t * (0.9 + noise(i + 660) * 0.8) : u * (i === 8 ? 5.3 : 2.6);
+      const k = u * 0.075;
+      ctx.fillStyle = pal.flowers[i % 3]!;
+      ctx.beginPath();
+      for (let p = 0; p < 5; p++) { const a = (p / 5) * TAU; const px = x + Math.cos(a) * k * 1.2; const py = y + Math.sin(a) * k * 1.2; ctx.moveTo(px + k, py); ctx.arc(px, py, k, 0, TAU); }
+      ctx.fill();
+      ctx.fillStyle = pal.heart;
+      ctx.beginPath(); ctx.arc(x, y, k * 0.8, 0, TAU); ctx.fill();
+    }
+    // the grass it stands in
+    ctx.fillStyle = pal.grass;
+    ctx.beginPath();
+    ctx.moveTo(-u * 0.25, foot + u * 0.1);
+    for (let i = 0; i <= 34; i++) { const x = -u * 0.25 + (i / 34) * (w + u * 0.5); ctx.lineTo(x, h + u * 0.02); ctx.lineTo(x + u * 0.1, h - u * (0.08 + noise(i + 680) * 0.16)); ctx.lineTo(x + u * 0.2, h + u * 0.02); }
+    ctx.lineTo(w + u * 0.25, foot + u * 0.1);
     ctx.fill();
   }
 
@@ -823,8 +966,10 @@ export class BricksRenderer implements StageRenderer<Palette> {
     const dip = still ? 0 : clamp01(1 - since / 140) * lip * 0.8;
     const y = PADDLE.y * u + dip;
     // its shadow on the floor
-    ctx.fillStyle = pal.fieldLine;
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = pal.post.edge;
     ctx.beginPath(); ctx.roundRect(x - w / 2 + u * 0.06, PADDLE.y * u + h + lip + u * 0.08, w - u * 0.12, u * 0.1, u * 0.05); ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.save();
     if (!still && since < 260) {
       // it tips where it was hit and swings back level

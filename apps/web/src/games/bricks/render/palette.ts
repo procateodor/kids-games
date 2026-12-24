@@ -43,6 +43,11 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   power: Record<PowerKind | 'coin', Tone>;
   net: string;
   danger: string;
+  /** The arch round the field: its wood, the vine on it; and the far hills seen through it. */
+  post: Tone;
+  vine: Tone;
+  fieldFar: string;
+  fieldNear: string;
   white: string;
   inkText: string;
   flash: RGB;
@@ -71,7 +76,8 @@ export function readPalette(el: Element): Palette {
       tree: { face: by(leaf, 0.3, 0.42), edge: by(leaf, 0.14, 0.3), light: by(leaf, 0.44, 0.52) }, trunk: by(hue.orange[700], 0.35, 0.4),
     };
   };
-  const light = (c: RGB, sky: number) => ({
+  const light = (c: RGB, sky: number, meadow: RGB) => ({
+    fieldFar: rgb(dark ? mixRGB(card, mixRGB(c, meadow, 0.5), 0.14) : mixRGB(mixRGB(c, WHITE, 0.85), meadow, 0.1)), fieldNear: rgb(dark ? mixRGB(card, meadow, 0.17) : mixRGB(mixRGB(c, WHITE, 0.85), meadow, 0.24)),
     sky: rgb(dark ? mixRGB(mixRGB(card, hue.night[900], 0.55), c, 0.14) : mixRGB(c, WHITE, sky)),
     field: rgb(dark ? mixRGB(card, c, 0.09) : mixRGB(c, WHITE, 0.89)), fieldLine: rgb(dark ? mixRGB(card, mixRGB(c, WHITE, 0.5), 0.09) : mixRGB(c, WHITE, 0.76)),
     fieldEdge: rgb(dark ? mixRGB(card, mixRGB(c, WHITE, 0.4), 0.3) : mixRGB(c, WHITE, 0.34)),
@@ -82,9 +88,10 @@ export function readPalette(el: Element): Palette {
     ...land(hue.green[500], 0),
     places: [
       {},
-      { ...light(mixRGB(hue.gold[500], hue.orange[500], 0.35), 0.66), ...land(hue.gold[500], 0.34, green), sun: rgb(dark ? mixRGB(card, moon, 0.8) : mixRGB(hue.orange[500], hue.gold[500], 0.5)), sunRim: rgb(hue.orange[500], dark ? 0.12 : 0.3) },
-      { ...light(mixRGB(hue.purple[500], hue.blue[500], 0.3), 0.6), ...land(mixRGB(hue.blue[700], hue.purple[700], 0.35), 0.3), sun: rgb(dark ? mixRGB(card, moon, 0.8) : moon), sunRim: rgb(WHITE, dark ? 0.1 : 0.5) },
+      { ...light(mixRGB(hue.gold[500], hue.orange[500], 0.35), 0.66, hue.green[500]), ...land(hue.gold[500], 0.34, green), sun: rgb(dark ? mixRGB(card, moon, 0.8) : mixRGB(hue.orange[500], hue.gold[500], 0.5)), sunRim: rgb(hue.orange[500], dark ? 0.12 : 0.3) },
+      { ...light(mixRGB(hue.purple[500], hue.blue[500], 0.3), 0.6, mixRGB(hue.blue[700], hue.purple[500], 0.3)), ...land(mixRGB(hue.blue[700], hue.purple[700], 0.35), 0.3), sun: rgb(dark ? mixRGB(card, moon, 0.8) : moon), sunRim: rgb(WHITE, dark ? 0.1 : 0.5) },
     ],
+    ...light(hue.blue[300], 0.72, brand[500]),
     sky: rgb(dark ? mixRGB(card, hue.night[900], 0.55) : mixRGB(hue.blue[300], WHITE, 0.72)),
     field: rgb(dark ? mixRGB(card, hue.blue[700], 0.12) : mixRGB(hue.blue[300], WHITE, 0.88)),
     fieldLine: rgb(dark ? mixRGB(card, mixRGB(hue.blue[300], WHITE, 0.4), 0.09) : mixRGB(hue.blue[300], WHITE, 0.74)),
@@ -113,6 +120,8 @@ export function readPalette(el: Element): Palette {
     },
     power: { wide: tone(hue.green[500], dark), multi: tone(hue.orange[500], dark), slow: tone(hue.purple[500], dark), net: tone(hue.blue[500], dark), coin: tone(hue.gold[500], dark) },
     net: rgb(hue.blue[500]),
+    post: tone(dark ? mixRGB(card, wood, 0.55) : mixRGB(wood, WHITE, 0.28), dark),
+    vine: tone(dark ? mixRGB(card, hue.green[500], 0.62) : mixRGB(hue.green[500], hue.green[700], 0.35), dark),
     danger: rgb(hue.red[500]),
     white: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE),
     inkText: rgb(dark ? mixRGB(card, WHITE, 0.9) : mixRGB(hue.night[900], ink, 0.4)),
