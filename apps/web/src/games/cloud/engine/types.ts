@@ -136,6 +136,14 @@ export interface GameState {
   rng: number;
   tick: number;
   timeMs: number;
+  /**
+   * How fast the world moves: 1, eased down to `SLOW_FACTOR` by slow-motion and back up after it. Everything that
+   * moves goes by it, as its words say: the way ahead, the swaying trees, Nori's climb and fall
+   * (eased, so that a flight begun under it is not pulled down when it ends).
+   */
+  pace: number;
+  /** The world's own clock, by which what moves by itself moves: it runs at `pace`. */
+  flowMs: number;
   /** Nori's place along the sky, in cells. */
   dist: number;
   /** Cells a second now (slow-motion included). */
@@ -161,6 +169,8 @@ export interface GameState {
   spawnDone: boolean;
   /** Distance at which the next power-up is due. */
   nextPowerAt: number;
+  /** The kinds of power-up still to come before any comes again. */
+  powersDue: PowerKind[];
   score: number;
   drops: number;
   passed: number;

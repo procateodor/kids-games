@@ -80,7 +80,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Pe sub creangă', en: 'Under the Bough' }, tip: { ro: 'O creangă joasă nu se sare: alunecă pe sub ea (săgeata jos sau trage cu degetul în jos).', en: 'A low bough cannot be jumped: slide under it (the down arrow, or swipe down).' },
       goal: m(300), speed: [7.4, 8], every: [1.7, 2.2], rows: { side: 2, bough: 3, logs: 1 }, par: [2100, 51] },
     { title: { ro: 'Bălți', en: 'Puddles' }, tip: { ro: 'Bălțile te încetinesc și îți rup șirul. Ocolește-le sau sari peste ele.', en: 'Puddles slow you down and break your streak. Go round them or jump over.' },
-      goal: m(320), time: 52, speed: [7.5, 8.2], every: [1.6, 2.1], rows: { puddles: 4, side: 2, logs: 1, bough: 1 }, par: [2300, 53] },
+      goal: m(320), speed: [7.5, 8.2], every: [1.6, 2.1], rows: { puddles: 4, side: 2, logs: 1, bough: 1 }, par: [2300, 53] },
     { title: { ro: 'Magnetul', en: 'The Magnet' }, tip: { ro: 'Magnetul trage spre tine fructele de pe toate benzile.', en: 'The magnet pulls the berries of every lane to you.' },
       goal: gather(120), speed: [7.6, 8.4], every: [1.6, 2], rows: { side: 2, pair: 2, logs: 2, bough: 2 }, items: 0.95, golden: 0.08, powers: ['magnet'], powerEvery: 100, par: [4400, 66] },
     { title: { ro: 'Sus sau jos', en: 'Up or Down' }, tip: { ro: 'Un buștean pe o bandă, o creangă pe alta: alegi tu dacă sari sau aluneci.', en: 'A log in one lane, a bough over another: you choose whether to jump or to slide.' },
@@ -107,10 +107,10 @@ export const LEVELS: readonly LevelDef[] = [
       goal: clean(380), speed: [8.8, 9.8], every: [1.4, 1.8], rows: { side: 2, pair: 2, logs: 2, bough: 2, pick: 2, puddles: 1, roller: 2, hog: 2 }, par: [3600, 76] },
     { title: { ro: 'Ghinde de aur', en: 'Golden Acorns' },
       goal: gather(170), speed: [9.2, 10.4], every: [1.3, 1.7], rows: { side: 2, pair: 2, logs: 2, bough: 2, hop: 1, duck: 1, roller: 1, hog: 1 }, items: 1, golden: 0.2, powers: ['magnet', 'double'], powerEvery: 110, par: [8050, 75] },
-    { title: { ro: 'Contra timp', en: 'Against the Clock' }, tip: { ro: 'Ajunge la capăt înainte să se termine timpul: bălțile și poticnelile te costă secunde.', en: 'Reach the end before the time runs out: puddles and stumbles cost you seconds.' },
-      goal: m(520), time: 60, speed: [10, 11.5], every: [1.25, 1.6], rows: { side: 2, pair: 2, logs: 2, bough: 2, puddles: 3, roller: 2 }, powers: ['shield'], powerEvery: 170, par: [4350, 88] },
+    { title: { ro: 'Contra timp', en: 'Against the Clock' }, tip: { ro: 'Adună ghindele înainte să se termine timpul. Bălțile și poticnelile te costă secunde.', en: 'Gather the acorns before the time runs out. Puddles and stumbles cost you seconds.' },
+      goal: gather(118), time: 60, speed: [10, 11.5], every: [1.25, 1.6], rows: { side: 2, pair: 2, logs: 2, bough: 2, puddles: 3, roller: 2 }, powers: ['shield'], powerEvery: 170, par: [3800, 53] },
     { title: { ro: 'Marea goană', en: 'The Great Dash' },
-      goal: m(700), speed: [9.6, 12], every: [1.15, 1.6], rows: { side: 2, pair: 3, logs: 2, hop: 2, bough: 2, duck: 2, pick: 3, puddles: 2, roller: 3, hog: 3 }, golden: 0.1, powers: ['shield', 'magnet', 'slow', 'double'], powerEvery: 130, par: [10750, 147] },
+      goal: m(700), speed: [9.6, 12], every: [1.15, 1.6], rows: { side: 2, pair: 3, logs: 2, hop: 2, bough: 2, duck: 2, pick: 3, puddles: 2, roller: 3, hog: 3 }, golden: 0.1, powers: ['shield', 'magnet', 'slow', 'double'], powerEvery: 130, par: [10400, 147] },
   ]),
 ];
 

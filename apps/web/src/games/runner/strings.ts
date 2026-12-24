@@ -75,7 +75,7 @@ export const STRINGS: Record<Locale, RunnerStrings> = {
     hud: { ...shell.ro.hud, powers: 'Puteri active', chances: (n) => `Șanse rămase: ${n}` },
     lost: {
       obstacle: { title: 'Buf! Te-ai împiedicat.', hint: 'Tufișurile și pietrele se ocolesc: schimbă banda din timp. Peste bușteni sari, iar pe sub crengi aluneci.' },
-      time: { title: 'A expirat timpul!', hint: 'Bălțile și poticnelile te încetinesc. Ocolește-le și ține goana.' },
+      time: { title: 'A expirat timpul!', hint: 'Urmează șirul de ghinde, din bandă în bandă. Bălțile și poticnelile te încetinesc.' },
     },
     power: {
       shield: { name: 'Scut', about: 'Te apără de o lovitură.' },
@@ -122,7 +122,7 @@ export const STRINGS: Record<Locale, RunnerStrings> = {
     hud: { ...shell.en.hud, powers: 'Active power-ups', chances: (n) => `Chances left: ${n}` },
     lost: {
       obstacle: { title: 'Bonk! You stumbled.', hint: 'Bushes and rocks you go round: change lane early. Logs you jump over, and boughs you slide under.' },
-      time: { title: 'Time’s up!', hint: 'Puddles and stumbles slow you down. Go round them and keep the pace.' },
+      time: { title: 'Time’s up!', hint: 'Follow the line of acorns, from lane to lane. Puddles and stumbles slow you down.' },
     },
     power: {
       shield: { name: 'Shield', about: 'Saves you from one knock.' },

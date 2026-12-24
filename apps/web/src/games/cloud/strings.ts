@@ -56,7 +56,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     hud: { ...shell.ro.hud, drops: 'Picături', powers: 'Puteri active' },
     lost: {
       obstacle: { title: 'Buf! Un obstacol.', hint: 'Fiecare atingere îl urcă pe Nori cam cât e el de înalt. Atinge rar ca să cobori și des ca să urci, și privește la deschiderea care vine.' },
-      time: { title: 'A expirat timpul!', hint: 'Urmează șirul de picături: te duc pe drumul cel mai scurt printre copaci.' },
+      time: { title: 'A expirat timpul!', hint: 'Urmează șirul de picături: una după alta aduc mai multe puncte.' },
     },
     stats: { ...shell.ro.stats, drops: 'Picături' },
     power: {
@@ -97,7 +97,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     hud: { ...shell.en.hud, drops: 'Raindrops', powers: 'Active power-ups' },
     lost: {
       obstacle: { title: 'Bonk! An obstacle.', hint: 'Every tap lifts Nori by about his own height. Tap slowly to sink and quickly to climb, and watch the opening that is coming.' },
-      time: { title: 'Time’s up!', hint: 'Follow the line of raindrops: they take you the shortest way between the trees.' },
+      time: { title: 'Time’s up!', hint: 'Follow the line of raindrops: one after another they bring more points.' },
     },
     stats: { ...shell.en.stats, drops: 'Raindrops' },
     power: {

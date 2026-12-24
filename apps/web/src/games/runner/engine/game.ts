@@ -86,7 +86,7 @@ export const jumpHeight = (t: number): number => Math.max(0, JUMP_V * t - 0.5 * 
  */
 export const speedAt = (cfg: GameConfig, z: number): number => Math.min(cfg.speed.max, cfg.speed.start + cfg.speed.accel * (z / 100));
 
-/** Where a hedgehog is across the path at `timeMs`: it walks from the left lane to the right one and back. */
+/** Where a hedgehog is across the path at `timeMs` of the world's own clock (`flowMs`): it walks from the left lane to the right one and back. */
 export function hogX(o: Obstacle, timeMs: number): number {
   const u = (((o.phase + (o.rate * timeMs) / 4000) % 1) + 1) % 1;
   return u < 0.5 ? 4 * u : 4 * (1 - u);
@@ -95,14 +95,14 @@ export function hogX(o: Obstacle, timeMs: number): number {
 export function createGame(cfg: GameConfig): GameState {
   return {
     cfg, status: 'playing', cause: null,
-    rng: cfg.seed | 0, tick: 0, timeMs: 0,
+    rng: cfg.seed | 0, tick: 0, timeMs: 0, pace: 1, flowMs: 0,
     dist: 0, speed: cfg.speed.start,
     lane: 1, x: 1, y: 0, vy: 0, slideUntilMs: 0, duck: 0, jumpAskedMs: -1, slideOnLand: false, queue: [],
     jumpedMs: -1e9, landedMs: -1e9, turnedMs: -1e9, turnDir: 0,
     obstacles: [], items: [], nextId: 1,
     nextRowZ: FIRST_ROW, rowCount: 0, way: 1, open: [0, 0, 0], spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.5,
-    score: 0, paid: 0, fruits: 0, rows: 0, hitRow: 0, lives: cfg.lives, bonusLives: 0, stumbles: 0, powerUpsUsed: 0,
+    score: 0, paid: 0, fruits: 0, rows: 0, hitRow: 0, lives: cfg.lives, bonusLives: 0, stumbles: 0, powerUpsUsed: 0, powersDue: [],
     streak: 0, combo: 1, maxCombo: 1, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, slow: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
@@ -141,10 +141,18 @@ export function powerLeft(s: GameState, p: PowerKind): number {
   if (!powerOn(s, p)) return 0;
   return (s.power[p] - s.timeMs) / Math.max(1, s.power[p] - s.powerFrom[p]);
 }
+/** The world's own clock at a frame, `share` of the way from the last step to this one (for the picture between two steps). */
+export const flowAt = (s: GameState, share: number) => s.flowMs - (1 - share) * STEP_MS * s.pace;
 export const sliding = (s: GameState) => s.slideUntilMs > s.timeMs;
 export const safe = (s: GameState) => s.timeMs < s.safeUntilMs;
 
 /* ---------------- the path ---------------- */
+
+/** The next power-up: each kind the run has comes once before any comes again (left to chance, a road with a shield and a magnet showed four magnets). */
+function nextPower(s: GameState): PowerKind {
+  if (!s.powersDue.length) s.powersDue = [...s.cfg.powerUps];
+  return s.powersDue.splice(randInt(s, s.powersDue.length), 1)[0]!;
+}
 
 /** Seconds of running between the row at `z` and the next (endless: less and less, down to `everyMin`). */
 function restAfter(s: GameState, z: number): number {
@@ -290,7 +298,7 @@ function spawnRow(s: GameState) {
 
   // a power-up when one is due, half-way from the row before, on the way through
   if (z >= s.nextPowerAt && cfg.powerUps.length) {
-    const power = cfg.powerUps[randInt(s, cfg.powerUps.length)]!;
+    const power = nextPower(s);
     drop(s, 'power', way, ITEM_Y + 0.15, z - Math.min(9, v * 0.8), power);
     s.nextPowerAt = z + cfg.powerEvery * (0.8 + rand(s) * 0.4);
   }
@@ -328,6 +336,15 @@ export function tick(s: GameState): RunnerEvent[] {
   for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
     if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
   }
+  const was = s.pace;
+  s.pace += ((powerOn(s, 'slow') ? SLOW_FACTOR : 1) - was) * Math.min(1, DT * 3);
+  const slow = s.pace;
+  s.speed *= slow / was;
+  const flow = DT * slow;
+  s.flowMs += STEP_MS * slow;
+  // (the next thing to gather is as far away as ever and longer on its way: the streak waits for it)
+  if (s.streak) s.comboUntilMs += STEP_MS * (1 - slow);
+  if (s.slideUntilMs) s.slideUntilMs += STEP_MS * (1 - slow);
   if (s.streak && s.timeMs > s.comboUntilMs) { s.streak = 0; if (s.combo > 1) ev.push({ type: 'comboEnd' }); s.combo = 1; }
 
   // What was asked, in order. A lane change takes hold at once and may follow another before the first is done; a
@@ -351,15 +368,15 @@ export function tick(s: GameState): RunnerEvent[] {
 
   // up and down
   if (s.y > 0 || s.vy > 0) {
-    s.vy -= GRAVITY * DT;
-    s.y += s.vy * DT;
+    s.vy -= GRAVITY * flow;
+    s.y += s.vy * flow;
     if (s.y <= 0) {
       s.y = 0;
       s.vy = 0;
       s.landedMs = s.timeMs;
       ev.push({ type: 'land' });
       // what was asked for in the air a moment ago is done now
-      if (s.jumpAskedMs >= 0 && s.timeMs - s.jumpAskedMs <= JUMP_BUFFER_MS) startJump(s, ev);
+      if (s.jumpAskedMs >= 0 && s.timeMs - s.jumpAskedMs <= JUMP_BUFFER_MS / slow) startJump(s, ev);
       else if (s.slideOnLand) startSlide(s, ev);
       s.jumpAskedMs = -1;
       s.slideOnLand = false;
@@ -369,7 +386,7 @@ export function tick(s: GameState): RunnerEvent[] {
   s.duck = clamp(s.duck + (s.slideUntilMs ? DUCK_RATE : -DUCK_RATE) * DT, 0, 1);
 
   // along the path: the speed eases towards what the path asks for
-  const want = speedAt(cfg, s.dist) * (powerOn(s, 'slow') ? SLOW_FACTOR : 1) * (s.timeMs < s.soggyUntilMs ? SOGGY_FACTOR : 1);
+  const want = speedAt(cfg, s.dist) * slow * (s.timeMs < s.soggyUntilMs ? SOGGY_FACTOR : 1);
   s.speed += (want - s.speed) * Math.min(1, DT * 3);
   s.dist += s.speed * DT;
   const metres = Math.floor(s.dist);
@@ -422,7 +439,7 @@ export function tick(s: GameState): RunnerEvent[] {
   for (let i = s.obstacles.length - 1; i >= 0; i--) {
     const o = s.obstacles[i]!;
     o.pz = o.z;
-    if (o.kind === 'roller' && !o.passed && o.z - s.dist < ROLL_FROM) o.z -= ROLL_SPEED * DT;
+    if (o.kind === 'roller' && !o.passed && o.z - s.dist < ROLL_FROM) o.z -= ROLL_SPEED * flow;
     const dz = o.z - s.dist;
     if (dz < -BEHIND) { s.obstacles.splice(i, 1); continue; }
     if (o.passed) continue;
@@ -437,7 +454,7 @@ export function tick(s: GameState): RunnerEvent[] {
       continue;
     }
     if (o.hit || dz > half) continue;
-    const ox = o.kind === 'hog' ? hogX(o, s.timeMs) : o.lane;
+    const ox = o.kind === 'hog' ? hogX(o, s.flowMs) : o.lane;
     if (o.span === 1 && Math.abs(s.x - ox) >= (o.kind === 'hog' ? HOG_ACROSS : HIT_ACROSS)) continue;
     let touch = true;
     if (o.kind === 'log' || o.kind === 'roller') touch = s.y < LOG_H - FORGIVE_Y;

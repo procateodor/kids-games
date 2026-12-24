@@ -71,14 +71,28 @@ describe('the adventure', () => {
     expect(s.hurt).toBe(0);
     expect(adventureStars(s)).toBe(3);
     // where gathering is the goal, the second star is a time instead, with room for a miss now and then (D-205: it repeated the goal, a star for nothing)
-    if (def.goal.kind === 'drops') { expect(def.par.drops).toBe(0); expect(s.timeMs).toBeLessThanOrEqual((def.par.seconds * 1000) / 1.25); }
+    const time = def.goal.kind === 'drops' || def.goal.kind === 'score'; // (points are made of what is gathered: nobody who reached them ever missed the count)
+    if (time) { expect(def.par.drops).toBe(0); expect(s.timeMs).toBeLessThanOrEqual((def.par.seconds * 1000) / 1.25); }
+    if (time && def.timeLimitSec) expect(def.par.seconds).toBeLessThanOrEqual(def.timeLimitSec * 0.9);
     // the stars leave a child room: the second asks for seven tenths of what the bot gathers, the third for six tenths of its score
-    if (def.goal.kind !== 'drops') expect(s.drops).toBeGreaterThanOrEqual(Math.ceil(def.par.drops * 1.3));
+    if (!time) expect(s.drops).toBeGreaterThanOrEqual(Math.ceil(def.par.drops * 1.3));
     if (def.goal.kind !== 'score') expect(s.score).toBeGreaterThanOrEqual(def.par.score * 1.5);
     // a sky is a minute or so, never a slog
     expect(s.timeMs).toBeLessThan(90_000);
     if (def.timeLimitSec) expect(s.timeMs).toBeLessThan(def.timeLimitSec * 1000 * 0.8);
     for (const seed of [11, 22, 33]) expect(fly(configFromLevel(def, seed)).status, `seed ${seed}`).toBe('won');
+  });
+});
+
+describe('the clock', () => {
+  it('is only where it can run out: the pace is not the child\'s to set, so a clock belongs to gathering and points', () => {
+    const timed = LEVELS.filter((l) => l.timeLimitSec);
+    expect(timed.length).toBeGreaterThan(0);
+    for (const def of timed) {
+      const s = createGame(configFromLevel(def));
+      while (s.status === 'playing') { if (botPuff(s)) puff(s); s.items = s.items.filter((it) => it.id % 3 === 0); tick(s); }
+      expect(s.cause, def.id).toBe('time');
+    }
   });
 });
 

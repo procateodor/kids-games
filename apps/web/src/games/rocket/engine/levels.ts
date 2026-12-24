@@ -22,7 +22,7 @@ interface Row {
   powers?: PowerKind[];
   every?: number;
   /** Fireflies for the second star. */
-  /** The second star: the fireflies to catch or, on a flight whose goal is to catch them, the seconds to finish in. */
+  /** The second star: the fireflies to catch or, on a flight whose goal is to catch them or to make points, which gives them too, the seconds to finish in. */
   par: number;
 }
 
@@ -38,7 +38,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     ...(r.time ? { timeLimitSec: r.time } : {}),
     course: r.course,
     ...(r.powers ? { powerUps: r.powers, powerEvery: r.every ?? 60 } : {}),
-    par: r.goal.kind === 'fireflies' ? { fireflies: 0, seconds: r.par } : { fireflies: r.par, seconds: 0 },
+    par: r.goal.kind === 'fireflies' || r.goal.kind === 'score' ? { fireflies: 0, seconds: r.par } : { fireflies: r.par, seconds: 0 },
   }));
 }
 
@@ -73,7 +73,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Scaieți săltăreți', en: 'Bobbing Burrs' }, tip: { ro: 'Unii scaieți se mișcă în sus și în jos. Rămâi pe linia licuricilor.', en: 'Some burrs bob up and down. Stay on the line of fireflies.' },
       goal: { kind: 'pad', cells: 90 }, course: { gap: 8.5, open: 4, shapes: ['both', 'float'], fireflies: 2.5, burrs: 1, movers: 0.7 }, par: 18 },
     { title: { ro: 'Magnetul', en: 'The Magnet' }, tip: { ro: 'Magnetul trage licuricii spre tine.', en: 'The magnet pulls the fireflies to you.' },
-      goal: { kind: 'score', score: 1200 }, course: { gap: 8.5, open: 4, shapes: ['both', 'floor'], fireflies: 3.5, burrs: 0.4 }, powers: ['magnet'], every: 35, par: 15 },
+      goal: { kind: 'score', score: 1200 }, course: { gap: 8.5, open: 4, shapes: ['both', 'floor'], fireflies: 3.5, burrs: 0.4 }, powers: ['magnet'], every: 35, par: 60 },
     { title: { ro: 'Grăbit', en: 'In a Hurry' },
       goal: { kind: 'pad', cells: 90 }, time: 80, course: { gap: 8.5, open: 3.8, shapes: ['both', 'float'], fireflies: 2.5, burrs: 0.6, movers: 0.3 }, par: 18 },
     { title: { ro: 'Inima peșterii', en: 'The Heart of the Cave' },
@@ -83,7 +83,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Curenți de aer', en: 'Air Currents' }, tip: { ro: 'Vântul te împinge în sus sau în jos. Ține racheta pe linia licuricilor.', en: 'The wind pushes you up or down. Keep the rocket on the line of fireflies.' },
       goal: { kind: 'pad', cells: 80 }, course: { gap: 9, open: 4.2, shapes: ['floor', 'float', 'both'], fireflies: 2.5, wind: 0.6 }, par: 15 },
     { title: { ro: 'Puncte duble', en: 'Double Points' }, tip: { ro: 'Cu ×2 fiecare licurici valorează dublu.', en: 'With ×2 every firefly counts twice.' },
-      goal: { kind: 'score', score: 1800 }, course: { gap: 8.5, open: 4, shapes: ['both', 'float'], fireflies: 3.4, rings: 0.3, burrs: 0.5, wind: 0.25 }, powers: ['double'], every: 35, par: 18 },
+      goal: { kind: 'score', score: 1800 }, course: { gap: 8.5, open: 4, shapes: ['both', 'float'], fireflies: 3.4, rings: 0.3, burrs: 0.5, wind: 0.25 }, powers: ['double'], every: 35, par: 62 },
     { title: { ro: 'Furtuna de scaieți', en: 'Burr Storm' },
       goal: { kind: 'pad', cells: 100 }, course: { gap: 8.5, open: 3.8, shapes: ['both', 'float'], fireflies: 2.5, burrs: 1.5, movers: 0.5 }, powers: ['shield'], every: 45, par: 17 },
     { title: { ro: 'Cercuri în vânt', en: 'Rings in the Wind' },
@@ -93,7 +93,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Vânătoarea de licurici', en: 'Firefly Hunt' },
       goal: { kind: 'fireflies', count: 40 }, course: { gap: 8, open: 3.6, shapes: ['both', 'float'], fireflies: 3.4, burrs: 0.8, movers: 0.5, wind: 0.2 }, powers: ['magnet', 'double'], every: 40, par: 85 },
     { title: { ro: 'Ultimul minut', en: 'The Last Minute' },
-      goal: { kind: 'score', score: 1000 }, time: 75, course: { gap: 8, open: 3.6, shapes: ['both', 'float'], fireflies: 3.4, rings: 0.4, burrs: 0.6, movers: 0.4, wind: 0.2 }, powers: ['double', 'magnet'], every: 30, par: 16 },
+      goal: { kind: 'score', score: 1000 }, time: 75, course: { gap: 8, open: 3.6, shapes: ['both', 'float'], fireflies: 3.4, rings: 0.4, burrs: 0.6, movers: 0.4, wind: 0.2 }, powers: ['double', 'magnet'], every: 30, par: 60 },
     { title: { ro: 'Până la lună', en: 'To the Moon' },
       goal: { kind: 'pad', cells: 160 }, course: { gap: 8, open: 3.4, shapes: ['both', 'both', 'float'], fireflies: 2.8, rings: 0.35, burrs: 1, movers: 0.5, wind: 0.3 }, powers: ['shield', 'magnet', 'double'], every: 50, par: 36 },
   ]),

@@ -406,3 +406,16 @@ describe('the score sheet', () => {
     expect(goalProgress(flies)).toEqual({ value: 14, max: 14 });
   });
 });
+
+describe('the power-ups of a run', () => {
+  it('each kind comes once before any comes again', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const kinds: string[] = [];
+      const seen = new Set<number>();
+      const s = createGame(cfgOf({ seed, powerUps: ['shield', 'magnet', 'double'], powerEvery: 12 }));
+      while (kinds.length < 6 && s.tick < 5000) { s.rocks = []; s.burrs = []; s.x += 0.3; s.y = 5; tick(s); for (const it of s.items) if (it.kind === 'power' && !seen.has(it.id)) { seen.add(it.id); kinds.push(it.power!); } }
+      expect(kinds.length).toBeGreaterThanOrEqual(6);
+      for (let i = 0; i + 3 <= 6; i += 3) expect(new Set(kinds.slice(i, i + 3)).size, `seed ${seed}: ${kinds.join(' ')}`).toBe(3);
+    }
+  });
+});

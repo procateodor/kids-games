@@ -7,10 +7,10 @@ type Need = 'free' | 'jump' | 'slide' | 'puddle' | 'filled';
 const NEEDS: Need[] = ['free', 'free', 'free'];
 const WORTH = [0, 0, 0];
 
-/** Seconds until the runner reaches `o` at the speed it has now (a rolling log comes to meet it). */
+/** Seconds of the world's own clock until the runner reaches `o` at the speed it has now (a rolling log comes to meet it). */
 function eta(s: GameState, o: Obstacle): number {
   const dz = o.z - s.dist;
-  return dz / (s.speed + (o.kind === 'roller' && dz < ROLL_FROM ? ROLL_SPEED : 0));
+  return dz / (s.speed / s.pace + (o.kind === 'roller' && dz < ROLL_FROM ? ROLL_SPEED : 0));
 }
 
 /**
@@ -66,7 +66,7 @@ export function botActs(s: GameState, out: Action[]): Action[] {
   else if (need === 'slide' && near <= 0.2 && near > -0.05 && s.slideUntilMs - s.timeMs < 350) out.push('slide');
   else if (hog && !hog.passed && grounded) {
     const t = eta(s, hog);
-    if (t <= AIR / 2 && t > -0.05 && Math.abs(hogX(hog, s.timeMs + t * 1000) - s.lane) < HOG_ACROSS + 0.45) out.push('jump');
+    if (t <= AIR / 2 && t > -0.05 && Math.abs(hogX(hog, s.flowMs + t * 1000) - s.lane) < HOG_ACROSS + 0.45) out.push('jump');
   }
   return out;
 }

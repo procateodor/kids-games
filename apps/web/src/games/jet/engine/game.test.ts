@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { configFromLevel } from './config';
-import { BOOST, GATE_LEN, NOSE_MAX, PLAYER, POWER_MS, SAFE_MS, STEP_MS, createGame, openingAt, setThrust, tick } from './game';
+import { BOOST, GATE_LEN, COMBO_MS, NOSE_MAX, PLAYER, POWER_MS, SAFE_MS, SLOW_FACTOR, STEP_MS, createGame, openingAt, setThrust, tick } from './game';
 import { LEVELS } from './levels';
 import { adventureStars, goalProgress, outcomeOf } from './scoring';
 import type { GameConfig, GameState, JetEvent } from './types';
@@ -176,5 +176,70 @@ describe('strawberries, the goal and the report', () => {
       return [s.dist, s.y, s.score, s.status, s.gates.length, s.timeMs / STEP_MS];
     };
     expect(run()).toEqual(run());
+  });
+});
+
+describe('the power-ups of a run', () => {
+  it('each kind comes once before any comes again', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const kinds: string[] = [];
+      const seen = new Set<number>();
+      const s = createGame(cfg({ goal: null, seed, powerUps: ['shield', 'magnet', 'double'], powerEvery: 12 }));
+      while (kinds.length < 6 && s.timeMs < 200_000) { s.safeUntilMs = 1e12; tick(s); for (const it of s.items) if (it.kind === 'power' && !seen.has(it.id)) { seen.add(it.id); kinds.push(it.power!); } }
+      expect(kinds.length).toBeGreaterThanOrEqual(6);
+      for (let i = 0; i + 3 <= 6; i += 3) expect(new Set(kinds.slice(i, i + 3)).size, `seed ${seed}: ${kinds.join(' ')}`).toBe(3);
+    }
+  });
+});
+
+describe('slow-motion', () => {
+  /** An empty road with slow-motion on and settled. */
+  const slowed = (over: Partial<GameConfig> = {}): GameState => {
+    const s = empty({ width: 60, speed: { start: 5, max: 5, accel: 0 }, ...over });
+    s.y = 20;
+    s.power.slow = 1e12;
+    steps(s, 300);
+    return s;
+  };
+  const plain = (): GameState => { const s = empty({ width: 60, speed: { start: 5, max: 5, accel: 0 } }); s.y = 20; return s; };
+
+  it('slows a sliding gate as well as the road', () => {
+    const slide = (s: GameState) => {
+      s.gates.push({ id: 1, x: s.dist + 60, mid: 20, open: 2, amp: 0.7, rate: 1, phase: 0, lo: 19, hi: 21, passed: false });
+      tick(s);
+      const from = s.gates[0]!.lo;
+      steps(s, 12);
+      return Math.abs(s.gates[0]!.lo - from);
+    };
+    const usual = plain();
+    const slow = slowed();
+    // (both watched from the middle of a swing, where the gate slides at its fastest)
+    usual.timeMs = 0; slow.gates.length = 0;
+    const a = slide(usual);
+    const b = slide(Object.assign(slow, { flowMs: 0, timeMs: 0 }));
+    expect(b / a).toBeCloseTo(SLOW_FACTOR, 1);
+  });
+
+  it('a tap turns the car as far to the metre as ever: slow-motion is no harder to steer', () => {
+    /** How far across a tap that lasts `cells` of road takes the car over the next eight cells. */
+    const tapOver = (s: GameState, cells: number) => {
+      const x0 = s.dist;
+      const y0 = s.y;
+      while (s.dist < x0 + 8) { setThrust(s, s.dist < x0 + cells, false); tick(s); }
+      return s.y - y0;
+    };
+    const usual = tapOver(plain(), 1);
+    expect(usual).toBeGreaterThan(0.5);
+    expect(tapOver(slowed(), 1) / usual).toBeCloseTo(1, 1);
+  });
+
+  it('keeps a combo for as many cells of road as ever', () => {
+    // two strawberries a little nearer than a combo lasts at the road's own speed
+    const apart = (5 * COMBO_MS * 0.8) / 1000;
+    const s = slowed();
+    for (const d of [2, 2 + apart]) s.items.push({ id: s.nextId++, kind: 'berry', x: s.dist + d, y: s.y, bornMs: 0 });
+    steps(s, 400);
+    expect(s.berries).toBe(2);
+    expect(s.maxCombo).toBe(2);
   });
 });

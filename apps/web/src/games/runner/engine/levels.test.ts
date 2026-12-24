@@ -125,7 +125,9 @@ describe('the adventure', () => {
     expect(adventureStars(s)).toBe(3);
     // the stars leave a child room: they ask for about seven tenths of what the bot gathers and scores
     if (def.goal.kind !== 'items') expect(s.fruits).toBeGreaterThanOrEqual(Math.ceil(def.par.items * 1.3));
-    else expect(s.timeMs * 1.3).toBeLessThanOrEqual(def.par.seconds * 1000);
+    else expect(s.timeMs * (def.timeLimitSec ? 1.15 : 1.3)).toBeLessThanOrEqual(def.par.seconds * 1000);
+    // (against a clock the star's time lies well inside it, or the clock would give the star to all who finish)
+    if (def.timeLimitSec) expect(def.par.seconds).toBeLessThanOrEqual(def.timeLimitSec * 0.9);
     // (the second star is never given by the first: a path to gather asks for a time, any other for things gathered)
     expect(def.goal.kind === 'items' ? def.par.seconds : def.par.items).toBeGreaterThan(0);
     expect(s.score).toBeGreaterThanOrEqual(def.par.score * 1.3);
@@ -146,6 +148,24 @@ describe('the adventure', () => {
       // (the time allows the bot's run and a little more, not a run at puddle pace)
       const pace = run(configFromLevel(def)).timeMs / 1000;
       expect(def.timeLimitSec!, def.id).toBeLessThan(pace * 1.35);
+    }
+  });
+
+  it('a clock is only where it can run out: on a path to gather, for a runner who leaves half of it', () => {
+    // (the runner's pace is the path's own: puddles and stumbles never cost a run to the finish more than three seconds)
+    const timed = LEVELS.filter((l) => l.timeLimitSec);
+    expect(timed.length).toBeGreaterThan(0);
+    for (const def of timed) {
+      expect(def.goal.kind, def.id).toBe('items');
+      const s = createGame(configFromLevel(def));
+      const out: Action[] = [];
+      while (s.status === 'playing') {
+        out.length = 0;
+        for (const a of botActs(s, out)) act(s, a);
+        s.items = s.items.filter((it) => it.kind === 'power' || it.id % 2 === 0);
+        tick(s);
+      }
+      expect(s.cause, def.id).toBe('time');
     }
   });
 });

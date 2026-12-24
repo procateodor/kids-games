@@ -65,9 +65,11 @@ describe('the adventure', () => {
     expect(s.hurt).toBe(0);
     expect(adventureStars(s)).toBe(3);
     // where gathering is the goal, the second star is a time instead, with room for a miss now and then (D-205: it repeated the goal, a star for nothing)
-    if (def.goal.kind === 'fireflies') { expect(def.par.fireflies).toBe(0); expect(s.timeMs).toBeLessThanOrEqual((def.par.seconds * 1000) / 1.25); }
+    const time = def.goal.kind === 'fireflies' || def.goal.kind === 'score'; // (points are made of what is gathered: nobody who reached them ever missed the count)
+    if (time) { expect(def.par.fireflies).toBe(0); expect(s.timeMs).toBeLessThanOrEqual((def.par.seconds * 1000) / 1.25); }
+    if (time && def.timeLimitSec) expect(def.par.seconds).toBeLessThanOrEqual(def.timeLimitSec * 0.9);
     // the second star does not ask for every firefly: a child may miss a third of them
-    if (def.goal.kind !== 'fireflies') expect(s.fireflies).toBeGreaterThanOrEqual(Math.ceil(def.par.fireflies * 1.4));
+    if (!time) expect(s.fireflies).toBeGreaterThanOrEqual(Math.ceil(def.par.fireflies * 1.4));
     if (def.goal.kind === 'pad') expect(s.softLanding).toBe(true);
     // a flight is a minute or so, never a slog
     // a flight is a minute or so, never a slog (a unit's last flight is its longest; the careful pilot of D-154 takes longer)

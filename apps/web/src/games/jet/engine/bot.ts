@@ -18,7 +18,7 @@ export function botThrust(s: GameState): { left: boolean; right: boolean } {
   if (next) {
     const away = Math.max(0, next.x - s.dist);
     const eta = away / Math.max(1, s.speed);
-    const o = next.amp ? openingAt(next, s.timeMs + eta * 1000, width) : next;
+    const o = next.amp ? openingAt(next, s.flowMs + eta * 1000 * s.pace, width) : next;
     const mid = (o.lo + o.hi) / 2;
     // the last gate behind the car gives the line's start; with none, the car's own place does
     const prev = s.gates.findLast((g) => g.passed);

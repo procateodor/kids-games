@@ -23,7 +23,7 @@ interface Row {
   golden?: number;
   powers?: PowerKind[];
   every?: number;
-  /** The score for the third star, and for the second the carrots to gather (or, on a level whose goal is to gather them, the seconds to finish in). */
+  /** The score for the third star, and for the second the carrots to gather (or, on a level whose goal is to gather them or to make points, which gives them too, the seconds to finish in). */
   par: [score: number, carrotsOrSeconds: number];
 }
 
@@ -45,7 +45,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     carrots: r.carrots,
     ...(r.golden ? { goldenChance: r.golden } : {}),
     ...(r.powers ? { powerUps: r.powers, powerEvery: r.every ?? 80 } : {}),
-    par: r.goal.kind === 'carrots' ? { score: r.par[0], carrots: 0, seconds: r.par[1] } : { score: r.par[0], carrots: r.par[1], seconds: 0 },
+    par: r.goal.kind === 'carrots' || r.goal.kind === 'score' ? { score: r.par[0], carrots: 0, seconds: r.par[1] } : { score: r.par[0], carrots: r.par[1], seconds: 0 },
   }));
 }
 
@@ -78,11 +78,11 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Coloana', en: 'The Convoy' },
       goal: { kind: 'distance', cells: 260 }, speed: [6.5, 7.5], traffic: { gap: 9.5, block: [2, 3], trucks: 0.4 }, carrots: 0.7, par: [330, 9] },
     { title: { ro: 'Ora de vârf', en: 'Rush Hour' },
-      goal: { kind: 'score', score: 2400 }, speed: [7, 8, 0.05], traffic: { gap: 9, block: [2, 3], trucks: 0.25, movers: 0.2 }, carrots: 0.8, golden: 0.08, par: [2400, 17] },
+      goal: { kind: 'score', score: 2400 }, speed: [7, 8, 0.05], traffic: { gap: 9, block: [2, 3], trucks: 0.25, movers: 0.2 }, carrots: 0.8, golden: 0.08, par: [2400, 38] },
     { title: { ro: 'Punctaj dublu', en: 'Double Points' }, tip: { ro: 'Cu ×2 fiecare morcov valorează dublu.', en: 'With ×2 every carrot counts twice.' },
-      goal: { kind: 'score', score: 4500 }, time: 75, speed: [7, 8], traffic: { gap: 9, block: [1, 3], trucks: 0.2 }, carrots: 0.85, golden: 0.08, powers: ['double', 'magnet'], every: 50, par: [4500, 14] },
+      goal: { kind: 'score', score: 4500 }, time: 75, speed: [7, 8], traffic: { gap: 9, block: [1, 3], trucks: 0.2 }, carrots: 0.85, golden: 0.08, powers: ['double', 'magnet'], every: 50, par: [4500, 48] },
     { title: { ro: 'Grăbit', en: 'In a Hurry' },
-      goal: { kind: 'pass', count: 26 }, time: 70, speed: [7.5, 9, 0.06], traffic: { gap: 8.5, block: [2, 3], trucks: 0.2, movers: 0.15 }, carrots: 0.7, par: [360, 9] },
+      goal: { kind: 'pass', count: 26 }, speed: [7.5, 9, 0.06], traffic: { gap: 8.5, block: [2, 3], trucks: 0.2, movers: 0.15 }, carrots: 0.7, par: [360, 9] },
     { title: { ro: 'Traversarea', en: 'Crossing Town' },
       goal: { kind: 'distance', cells: 460 }, speed: [7, 9, 0.05], traffic: { gap: 8.5, block: [2, 3], trucks: 0.35, movers: 0.25 }, carrots: 0.75, golden: 0.08, powers: ['shield', 'magnet'], every: 90, par: [1920, 27] },
   ]),
@@ -96,11 +96,11 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Slalom', en: 'Slalom' },
       goal: { kind: 'pass', count: 40 }, speed: [9, 10.5, 0.05], traffic: { gap: 8.5, block: [2, 3], movers: 0.35 }, carrots: 0.7, par: [630, 16] },
     { title: { ro: 'Vânătoarea de aur', en: 'Gold Hunt' }, tip: { ro: 'Un morcov auriu valorează cât cinci.', en: 'A golden carrot is worth five.' },
-      goal: { kind: 'score', score: 3000 }, speed: [9, 10.5], traffic: { gap: 8.5, block: [2, 3], trucks: 0.3 }, carrots: 0.85, golden: 0.25, powers: ['double'], every: 60, par: [3000, 10] },
+      goal: { kind: 'score', score: 3000 }, speed: [9, 10.5], traffic: { gap: 8.5, block: [2, 3], trucks: 0.3 }, carrots: 0.85, golden: 0.25, powers: ['double'], every: 60, par: [3000, 32] },
     { title: { ro: 'Viteză', en: 'Speed' },
       goal: { kind: 'distance', cells: 420 }, speed: [10, 12.5, 0.08], traffic: { gap: 8.5, block: [2, 4], trucks: 0.3 }, carrots: 0.7, powers: ['shield'], every: 110, par: [810, 19] },
     { title: { ro: 'Ultimul minut', en: 'The Last Minute' },
-      goal: { kind: 'score', score: 5600 }, time: 60, speed: [10, 12, 0.06], traffic: { gap: 8.5, block: [2, 3], trucks: 0.25, movers: 0.2 }, carrots: 0.9, golden: 0.12, powers: ['double', 'magnet'], every: 55, par: [5600, 24] },
+      goal: { kind: 'score', score: 5600 }, time: 60, speed: [10, 12, 0.06], traffic: { gap: 8.5, block: [2, 3], trucks: 0.25, movers: 0.2 }, carrots: 0.9, golden: 0.12, powers: ['double', 'magnet'], every: 55, par: [5600, 45] },
     { title: { ro: 'Marea autostradă', en: 'The Great Motorway' },
       goal: { kind: 'distance', cells: 640 }, speed: [9, 13, 0.07], traffic: { gap: 8.5, block: [2, 4], trucks: 0.4, movers: 0.3 }, carrots: 0.75, golden: 0.1, powers: ['shield', 'magnet', 'slow', 'double'], every: 80, par: [2480, 36] },
   ]),

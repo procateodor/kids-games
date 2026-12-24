@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { configFromLevel } from './config';
-import { GRASS_BOUNCE, NORI_R, POWER_MS, PUFF, SINK_MAX, SKY, STEP_MS, createGame, openingAt, puff, tick } from './game';
+import { COMBO_MS, GRASS_BOUNCE, NORI_R, POWER_MS, PUFF, SINK_MAX, SKY, SLOW_FACTOR, STEP_MS, createGame, openingAt, puff, tick } from './game';
 import { LEVELS } from './levels';
 import { adventureStars, goalProgress, outcomeOf } from './scoring';
 import type { CloudEvent, GameConfig, GameState } from './types';
@@ -167,5 +167,60 @@ describe('raindrops, the goal and the report', () => {
       return [s.dist, s.y, s.score, s.status, s.gates.length, s.timeMs / STEP_MS];
     };
     expect(run()).toEqual(run());
+  });
+});
+
+describe('the power-ups of a run', () => {
+  it('each kind comes once before any comes again', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const kinds: string[] = [];
+      const seen = new Set<number>();
+      const s = createGame(cfg({ goal: null, seed, powerUps: ['shield', 'magnet', 'double'], powerEvery: 12 }));
+      while (kinds.length < 6 && s.timeMs < 200_000) { s.safeUntilMs = 1e12; if (s.tick % 40 === 0) puff(s); tick(s); for (const it of s.items) if (it.kind === 'power' && !seen.has(it.id)) { seen.add(it.id); kinds.push(it.power!); } }
+      expect(kinds.length).toBeGreaterThanOrEqual(6);
+      for (let i = 0; i + 3 <= 6; i += 3) expect(new Set(kinds.slice(i, i + 3)).size, `seed ${seed}: ${kinds.join(' ')}`).toBe(3);
+    }
+  });
+});
+
+describe('slow-motion', () => {
+  const level = (): GameState => empty({ speed: { start: 4, max: 4, accel: 0 } });
+  const slowed = (): GameState => { const s = level(); s.power.slow = 1e12; steps(s, 300, (i) => i % 60 === 0); s.y = SKY / 2; s.vy = 0; return s; };
+
+  it('slows a swaying tree as well as the way ahead', () => {
+    const sway = (s: GameState) => {
+      s.flowMs = 0;
+      s.gates.push({ id: 1, x: s.dist + 60, mid: SKY / 2, open: 3, amp: 0.5, rate: 1, phase: 0, lo: 3, hi: 6, passed: false });
+      tick(s);
+      const from = s.gates[0]!.lo;
+      steps(s, 12);
+      return Math.abs(s.gates[0]!.lo - from);
+    };
+    expect(sway(slowed()) / sway(level())).toBeCloseTo(SLOW_FACTOR, 1);
+  });
+
+  it('a flight begun as it ends keeps its shape: he is as high as ever at each cell of the way', () => {
+    /** His height where the way has gone `cells` on, after one puff now. */
+    const flight = (s: GameState, cells: number) => {
+      s.y = SKY / 2; s.vy = 0;
+      const x0 = s.dist;
+      puff(s);
+      while (s.dist < x0 + cells) tick(s);
+      return s.y;
+    };
+    for (const cells of [1.5, 2.5, 3.5]) {
+      const ending = slowed();
+      ending.power.slow = ending.timeMs + 1;
+      expect(Math.abs(flight(ending, cells) - flight(level(), cells)), `${cells} cells on`).toBeLessThan(0.15);
+    }
+  });
+
+  it('keeps a combo for as many cells of sky as ever', () => {
+    const apart = (4 * COMBO_MS * 0.8) / 1000;
+    const s = slowed();
+    for (const d of [2, 2 + apart]) s.items.push({ id: s.nextId++, kind: 'drop', x: s.dist + d, y: SKY / 2, bornMs: 0 });
+    for (let i = 0; i < 300; i++) { s.y = SKY / 2; s.vy = 0; tick(s); }
+    expect(s.drops).toBe(2);
+    expect(s.maxCombo).toBe(2);
   });
 });

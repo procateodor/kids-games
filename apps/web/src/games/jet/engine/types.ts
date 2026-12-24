@@ -141,6 +141,14 @@ export interface GameState {
   rng: number;
   tick: number;
   timeMs: number;
+  /**
+   * How fast the world moves: 1, eased down to `SLOW_FACTOR` by slow-motion and back up after it. Everything that
+   * moves goes by it, as its words say: the road, the sliding gates and the car's own turns
+   * (with the road alone slowed a tap turned the car nearly twice as far to the metre, and slow-motion was the harder drive).
+   */
+  pace: number;
+  /** The world's own clock, by which what moves by itself moves: it runs at `pace`. */
+  flowMs: number;
   /** The car's place along the road, in cells. */
   dist: number;
   /** Cells a second now (slow-motion and the push of both thrusters included). */
@@ -162,10 +170,15 @@ export interface GameState {
   nextGateX: number;
   prevGateX: number;
   prevMid: number;
+  /** Whether the last gate let the middle of the road through, and to which side the next one that must not will stand. */
+  middleOpen: boolean;
+  asideTo: 1 | -1;
   /** No more gates: the finish is near. */
   spawnDone: boolean;
   /** Driving distance at which the next power-up is due. */
   nextPowerAt: number;
+  /** The kinds of power-up still to come before any comes again. */
+  powersDue: PowerKind[];
   score: number;
   berries: number;
   passed: number;

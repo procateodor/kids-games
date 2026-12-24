@@ -562,3 +562,29 @@ describe('determinism', () => {
     expect(play(11)).not.toBe(play(12));
   });
 });
+
+describe('the power-ups of a run', () => {
+  test('each kind comes once before any comes again, and slow-motion keeps a combo for as many cells as ever', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const s = game({ powerUps: ['shield', 'magnet', 'double'], powerEveryMs: 1000, wrap: true }, seed);
+      const kinds: string[] = [];
+      const seen = new Set<number>();
+      while (kinds.length < 6 && s.tick < 5000) {
+        for (const it of s.items) if (it.kind === 'power' && !seen.has(it.id)) { seen.add(it.id); kinds.push(it.power!); }
+        tick(s);
+      }
+      for (const i of [0, 3]) expect(new Set(kinds.slice(i, i + 3)).size, `seed ${seed}: ${kinds.join(' ')}`).toBe(3);
+    }
+    // two apples ten cells apart: two seconds at 200 ms a cell, inside a combo; three and a bit under slow-motion
+    const s = game({ speed: { startMs: 200, minMs: 200, perLenMs: 0 }, wrap: true });
+    s.power.slow = 1e12;
+    const [x, y] = head(s) as [number, number];
+    place(s, 'apple', (x + 1) % 10, y);
+    tick(s);
+    s.items = [];
+    place(s, 'apple', x, y);
+    for (let i = 0; i < 11 && s.foodEaten < 2; i++) { if (s.snake.length > 9) s.snake.length = 3; tick(s); s.items = s.items.filter((it) => it.cell === at(s, x, y)); }
+    expect(s.foodEaten).toBe(2);
+    expect(s.score).toBe(30);
+  });
+});

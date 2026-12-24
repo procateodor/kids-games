@@ -47,7 +47,7 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
       }
     },
     goalShort: (g) => ({ eat: 'Mere', length: 'Lungime', gems: 'Cristale', score: 'Puncte' })[g.kind],
-    starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără să fii lovit`,
+    starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără să pățești nimic`,
     controlsKeys: 'Săgeți sau WASD ca să întorci, Spațiu pentru pauză.',
     controlsTouch: 'Glisează pe tablă sau folosește butoanele de jos.',
     hud: { ...shell.ro.hud, length: 'Lungime', combo: 'Combo', powers: 'Puteri active' },

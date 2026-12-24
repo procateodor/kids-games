@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { configForEndless, configFromLevel } from './config';
-import { COMBO_MS, FIRST_WAVE, LANE_SPEED, PLAYER, POINTS, POWER_MS, SAFE_MS, STEP_MS, createGame, goalMet, powerLeft, powerOn, steer, tick } from './game';
+import { COMBO_MS, FIRST_WAVE, LANE_SPEED, PLAYER, POINTS, POWER_MS, SAFE_MS, SLOW_FACTOR, STEP_MS, createGame, goalMet, powerLeft, powerOn, steer, tick } from './game';
 import { adventureStars, endlessStars, goalProgress, outcomeOf, xpFor } from './scoring';
 import type { GameConfig, GameState, HighwayEvent, Item, LevelDef, Vehicle } from './types';
 
@@ -303,5 +303,41 @@ describe('goals, stars and the report', () => {
   it('keeps the car\'s size in step with its lane: two cars never fit side by side in one', () => {
     expect(PLAYER.wid).toBeLessThan(1);
     expect(PLAYER.wid * 2).toBeGreaterThan(1);
+  });
+});
+
+describe('the power-ups of a run', () => {
+  it('each kind comes once before any comes again', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const kinds: string[] = [];
+      const seen = new Set<number>();
+      const s = createGame({ ...configFromLevel(LEVEL, seed), goal: null, speed: { start: 5, max: 5, accel: 0 }, powerUps: ['shield', 'magnet', 'double'], powerEvery: 12 });
+      while (kinds.length < 6 && s.timeMs < 200_000) { s.safeUntilMs = 1e12; tick(s); for (const it of s.items) if (it.kind === 'power' && !seen.has(it.id)) { seen.add(it.id); kinds.push(it.power!); } }
+      expect(kinds.length).toBeGreaterThanOrEqual(6);
+      for (let i = 0; i + 3 <= 6; i += 3) expect(new Set(kinds.slice(i, i + 3)).size, `seed ${seed}: ${kinds.join(' ')}`).toBe(3);
+    }
+  });
+});
+
+describe('slow-motion', () => {
+  it('slows a car that changes lane as well as the road, and keeps a combo as many cells as ever', () => {
+    const across = (slow: boolean) => {
+      const s = empty();
+      if (slow) { s.power.slow = 1e12; run(s, seconds(4)); }
+      const v = car(s, s.dist + 6, 0, { kind: 'mover', to: 1 });
+      run(s, 12);
+      return v.y;
+    };
+    expect(across(true) / across(false)).toBeCloseTo(SLOW_FACTOR, 1);
+
+    const s = empty();
+    s.power.slow = 1e12;
+    run(s, seconds(4));
+    // (what lies on the road drifts on at half the car's speed)
+    const apart = (5 * 0.5 * COMBO_MS * 0.8) / 1000;
+    for (const d of [2, 2 + apart]) item(s, s.dist + d, 1);
+    run(s, seconds(6));
+    expect(s.carrots).toBe(2);
+    expect(s.maxCombo).toBe(2);
   });
 });

@@ -57,7 +57,7 @@ export function createGame(cfg: GameConfig): GameState {
     trailNext: 0,
     maxLength: cfg.startLength,
     hurt: 0,
-    powerUpsUsed: 0,
+    powerUpsUsed: 0, powersDue: [],
     combo: 0,
     comboUntilMs: 0,
     power: { slow: 0, ghost: 0, magnet: 0, shield: 0, double: 0 },
@@ -256,7 +256,7 @@ export function tick(s: GameState): SnakeEvent[] {
   if (s.power.magnet) pull(s, ev);
 
   if (s.cfg.powerUps.length && t >= s.nextPowerMs && !s.items.some((it) => it.kind === 'power')) {
-    const kind = s.cfg.powerUps[randInt(s, s.cfg.powerUps.length)]!;
+    const kind = nextPower(s);
     if (spawnItem(s, 'power', ev, kind)) s.nextPowerMs = NEVER;
   }
   return advance(s, ev);
@@ -265,6 +265,8 @@ export function tick(s: GameState): SnakeEvent[] {
 /** Ends the tick: the clock, the length record, the goal and the time limit, the next step's length. */
 function advance(s: GameState, ev: SnakeEvent[]): SnakeEvent[] {
   s.timeMs += s.stepMs;
+  // under slow-motion the next apple is as many cells away as ever and longer on its way: the combo waits for it
+  if (s.power.slow && s.combo) s.comboUntilMs += s.stepMs * (1 - 1 / SLOW_FACTOR);
   s.tick++;
   if (s.snake.length > s.maxLength) s.maxLength = s.snake.length;
   if (goalMet(s)) {
@@ -349,6 +351,12 @@ function eat(s: GameState, index: number, ev: SnakeEvent[]) {
       break;
     }
   }
+}
+
+/** The next power-up: each kind the run has comes once before any comes again (left to chance, a road with a shield and a magnet showed four magnets). */
+function nextPower(s: GameState): PowerKind {
+  if (!s.powersDue.length) s.powersDue = [...s.cfg.powerUps];
+  return s.powersDue.splice(randInt(s, s.powersDue.length), 1)[0]!;
 }
 
 /** Puts the trail's next gem on the board (its cell is reserved, so nothing else can be there). */

@@ -3,7 +3,7 @@ import { TAU, noise } from '../../kit/canvas';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
-import { GATE_LEN, NORI_R, SKY, STEP_MS, powerLeft, powerOn, openingAt } from '../engine/game';
+import { GATE_LEN, NORI_R, SKY, flowAt, powerLeft, powerOn, openingAt } from '../engine/game';
 import type { CloudEvent, GameConfig, GameState, Gate, Item, Storm } from '../engine/types';
 import type { Palette } from './palette';
 import { Foliage, drawGate, drawNori, drawStorm, type NoriLook } from './actors';
@@ -356,7 +356,7 @@ export class CloudRenderer {
     }
 
     // a sliding opening is drawn where it is at this frame's own moment, between two steps
-    const at = s.timeMs - (1 - share) * STEP_MS;
+    const at = flowAt(s, share);
     for (const g of s.gates) this.drawGate(g, ground, at);
     for (const st of s.storms) this.drawStorm(st, height);
     this.trail.note(s.tick, s.items);

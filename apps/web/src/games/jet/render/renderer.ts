@@ -1,7 +1,7 @@
 import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
-import { GATE_LEN, PLAYER, STEP_MS, powerLeft, powerOn, openingAt } from '../engine/game';
+import { GATE_LEN, PLAYER, flowAt, powerLeft, powerOn, openingAt } from '../engine/game';
 import type { GameConfig, GameState, Gate, Item, JetEvent } from '../engine/types';
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
@@ -368,7 +368,7 @@ export class JetRenderer {
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, now);
     // a sliding opening is drawn where it is at this frame's own moment, between two steps
-    const at = s.timeMs - (1 - share) * STEP_MS;
+    const at = flowAt(s, share);
     for (const g of s.gates) this.drawGate(g, cfg.width, at, now);
     this.drawPlayer(s, now, dt);
 
