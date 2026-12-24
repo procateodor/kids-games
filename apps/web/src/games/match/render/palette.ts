@@ -48,7 +48,6 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   done: string;
   gold: string;
   white: string;
-  inkText: string;
 }
 
 const tone = (c: RGB, dark: boolean): Tone => ({ face: rgb(c), edge: rgb(mixRGB(c, BLACK, dark ? 0.38 : 0.26)), light: rgb(mixRGB(c, WHITE, 0.45)) });
@@ -128,6 +127,5 @@ export function readPalette(el: Element): Palette {
     done: rgb(hue.green[500]),
     gold: rgb(hue.gold[500]),
     white: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE),
-    inkText: rgb(dark ? mixRGB(card, WHITE, 0.9) : mixRGB(hue.night[900], ink, 0.4)),
   };
 }

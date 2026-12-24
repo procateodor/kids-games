@@ -36,8 +36,15 @@ const LOST_ICON: Record<LostCause, React.ReactNode> = { carrots: <Carrot aria-hi
 /** A look's small picture on its key in the start panel: a mole's head and what it wears. */
 function Swatch({ id }: { id: LookId }) {
   return (
-    <svg viewBox="0 0 36 36" aria-hidden>
-      <path d="M7 34 V20 a11 11 0 0 1 22 0 V34Z" fill="#7C4A1C" />
+    <svg viewBox="0 3 36 36" aria-hidden>
+      <ellipse cx="18" cy="31.6" rx="16" ry="5.4" fill="#9C8468" />
+      <ellipse cx="18" cy="30.6" rx="16" ry="5.2" fill="#D9C2A8" />
+      <path d="M7 31.5 V20 a11 11 0 0 1 22 0 V31.5 a11 2.6 0 0 1 -22 0Z" fill="#7C4A1C" />
+      <ellipse cx="10.4" cy="23.6" rx="1.9" ry="1.3" fill="#FF6FB5" opacity="0.5" />
+      <ellipse cx="25.6" cy="23.6" rx="1.9" ry="1.3" fill="#FF6FB5" opacity="0.5" />
+      <ellipse cx="9" cy="31.3" rx="2.8" ry="1.9" fill="#FFA0D0" />
+      <ellipse cx="27" cy="31.3" rx="2.8" ry="1.9" fill="#FFA0D0" />
+      {id === 'plain' && <path d="M17 9.8c-.4-1.6-1.1-2.3-2-2.6M18 9.6V6.4M19 9.8c.4-1.6 1.1-2.3 2-2.6" fill="none" stroke="#5A3412" strokeWidth="1.2" strokeLinecap="round" />}
       <ellipse cx="18" cy="25" rx="5.6" ry="4" fill="#D2B193" />
       <rect x="15.8" y="25" width="4.4" height="3.8" rx="0.8" fill="#FFFFFF" />
       <ellipse cx="18" cy="23.4" rx="2.6" ry="1.9" fill="#FF6FB5" />
@@ -160,7 +167,7 @@ export function MolesGame(props: MolesGameProps) {
           case 'grown': sound.grown(); io.shout(t.grown, 'super'); io.say(t.grown, true); io.cheer(); break;
           case 'wave': sound.next(); io.shout(t.wave(e.wave), 'info'); io.say(t.wave(e.wave), true); break;
           case 'goal': sound.goal(); io.shout(t.goalMet, 'gold'); io.say(t.goalMet, true); io.cheer(); break;
-          case 'more': sound.goal(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
+          case 'more': sound.more(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
           case 'won': sound.win(); break;
           case 'lost': sound.lose(); break;
         }

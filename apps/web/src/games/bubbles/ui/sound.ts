@@ -20,5 +20,7 @@ export class BubblesSound extends GameSound {
   swap() { this.tone(500, 0.05, { type: 'sine', to: 700, gain: 0.08 }); }
   warn() { [330, 330].forEach((f, i) => this.tone(f, 0.08, { type: 'square', delay: i * 0.14, gain: 0.05 })); }
   sink() { this.tone(140, 0.14, { type: 'sine', to: 100, gain: 0.12 }); }
+  /** More bubbles: one after another they rise to the frog, each a note higher, with a ring at the end. */
+  more() { for (let i = 0; i < 8; i++) this.tone(262 * Math.pow(2, SCALE[i]! / 12), 0.09, { type: 'sine', to: 300 * Math.pow(2, SCALE[i]! / 12), delay: 0.3 + i * 0.075, gain: 0.12 }); this.tone(1047, 0.3, { type: 'triangle', delay: 0.95, gain: 0.12 }); }
   clear() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: i * 0.08, gain: 0.16 })); }
 }

@@ -20,6 +20,8 @@ export class BricksSound extends GameSound {
   coin() { [988, 1319].forEach((f, i) => this.tone(f, 0.1, { type: 'triangle', delay: i * 0.07, gain: 0.16 })); }
   gift() { [440, 660, 990].forEach((f, i) => this.tone(f, 0.11, { type: 'square', delay: i * 0.05, gain: 0.07 })); }
   net() { this.tone(700, 0.2, { type: 'triangle', to: 1100, gain: 0.14 }); }
+  /** Balloons take the wall back up. */
+  lift() { [330, 440, 587, 784].forEach((f, i) => this.tone(f, 0.18, { type: 'sine', to: f * 1.18, delay: i * 0.1, gain: 0.13 })); }
   drop() { this.tone(330, 0.3, { type: 'sine', to: 120, gain: 0.18 }); }
   wave() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: i * 0.08, gain: 0.16 })); }
   sink() { this.tone(140, 0.12, { type: 'sine', to: 100, gain: 0.12 }); }

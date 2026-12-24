@@ -1,10 +1,10 @@
-import { Dice, Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutBack, easeOutCubic, lerp, noise, starPath } from '../../kit/canvas';
+import { Dice, Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeInOut, easeOutBack, easeOutCubic, lerp, noise, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectibleSprites, collectiblePalette, flap, glint } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
-import { COLS, FIELD, FLY, LIMIT_ROW, LINE_Y, NEXT, R, RAINBOW, ROWS, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, cellX, isColor, lowestRow, missLimit, newTrace, pathPoint, previewOf, rowLen, trace } from '../engine/game';
+import { COLS, FIELD, FLY, LIMIT_ROW, LINE_Y, MAX_COMBO, MORE_SHOTS, NEXT, R, RAINBOW, ROWS, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, cellX, isColor, lowestRow, missLimit, newTrace, pathPoint, previewOf, rowLen, trace } from '../engine/game';
 import type { GameEvent, GameState, Kind } from '../engine/types';
 import type { LookId } from '../looks';
 import type { Palette, Tone } from './palette';
@@ -12,7 +12,7 @@ import type { Palette, Tone } from './palette';
 /** A bubble that is popping or falling, a firefly flying off, a ring on the water: all kept in pools made once. */
 interface Gone { on: boolean; x: number; y: number; vx: number; vy: number; kind: Kind; at: number; lit: boolean }
 const pool = (n: number): Gone[] => Array.from({ length: n }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, kind: 0, at: 0, lit: false }));
-const POP_MS = 190;
+const POP_MS = 240;
 const FREE_MS = 1300;
 const RING_MS = 420;
 /** The frog's size (a friend's unit, in bubbles), where he sits and where his pad floats. */
@@ -20,6 +20,16 @@ const FROG = { u: 0.55, y: 12.45, pad: 13.02 } as const;
 /** Where a bubble that fell meets the water. */
 const WATER_Y = FIELD.h - 0.3;
 const NO_DASH: number[] = [];
+/** How far a touch is felt in the cluster (bubbles) and for how long; the ring of a good shot; the swell that lifts a chance's rows. */
+const JOLT = { far: 3.4, ms: 420 } as const;
+const BLAST_MS = 460;
+const SWELL_MS = 1000;
+/** A chance's new bubbles: one after another they rise out of the pond to Oac. */
+const MORE = { gap: 75, ms: 560 } as const;
+/** A new cluster comes down once the last one has popped. */
+const ARRIVE = { wait: 260, ms: 520 } as const;
+/** At a win what still hangs pops from the bottom up, and Oac blows bubbles that rise and pop, over and over. */
+const JOY = { wait: 380, row: 70, gap: 260, ms: 1900 } as const;
 /** How long the sparks of a touch and of a pop live (made once: a frame makes nothing). */
 const QUICK = { life: 230 };
 const POP = { life: 400 };
@@ -52,6 +62,16 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private blowAt = -1e9;
   private cheerAt = -1e9;
   private missAt = -1e9;
+  private wonAt = -1e9;
+  private lostAt = -1e9;
+  private moreAt = -1e9;
+  private swellAt = -1e9;
+  private clearedAt = -1e9;
+  /** The last touch on the cluster (the bubbles round it give and spring back) and the last good shot. */
+  private readonly jolt = { at: -1e9, x: 0, y: 0, k: 1 };
+  private readonly blast = { at: -1e9, x: 0, y: 0, combo: 0 };
+  /** Good shots in a row as last drawn: they circle the bubble on Oac, and scatter when the row ends. */
+  private combo = 0;
   /** The shot's way as last worked out, and what it was worked out for. */
   private readonly way = newTrace();
   private wayAim = NaN;
@@ -121,7 +141,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     this.points.clear();
     this.shake.clear();
     for (const list of [this.popping, this.falling, this.freed, this.rings]) for (const g of list) g.on = false;
-    this.blowAt = this.cheerAt = this.missAt = -1e9;
+    this.blowAt = this.cheerAt = this.missAt = this.wonAt = this.lostAt = this.moreAt = this.swellAt = this.clearedAt = this.jolt.at = this.blast.at = -1e9;
+    this.combo = 0;
     this.wayRev = -1;
   }
 
@@ -141,24 +162,42 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   onEvents(events: readonly GameEvent[], now: number): void {
     const { unit: u, x0, y0, pal } = this;
     const still = this.reducedMotion;
+    // a chance that clears the lowest rows comes right after them; one that brings more bubbles does not
+    const chance = events.findIndex((e) => e.type === 'chance');
+    const before = events[chance - 1]?.type;
+    const swell = before === 'pop' || before === 'drop' || before === 'fly';
+    const wait = still ? 0 : swell ? 280 : 0;
     for (const e of events) {
-      if (e.type === 'pop') this.take(this.popping, e.x, e.y, e.kind, now + (still ? 0 : Math.min(e.i, 18) * 22));
+      if (e.type === 'pop') this.take(this.popping, e.x, e.y, e.kind, now + wait + (still ? 0 : Math.min(e.i, 18) * 30));
       else if (e.type === 'drop') {
-        const g = this.take(this.falling, e.x, e.y, e.kind, now + (still ? 0 : Math.min(e.i, 18) * 16));
+        // (what hung on them holds on for a moment, trembles, and lets go)
+        const g = this.take(this.falling, e.x, e.y, e.kind, now + wait + (still ? 0 : 120 + Math.min(e.i, 18) * 24));
         g.vx = this.dice.spread() * 1.6;
         g.vy = -1.5 - this.dice.next() * 2;
       } else if (e.type === 'fly') this.take(this.freed, e.x, e.y, FLY, now + 120);
-      else if (e.type === 'shoot') this.blowAt = now;
+      else if (e.type === 'shoot') { this.blowAt = now; if (!still) this.take(this.rings, SHOOT.x, FROG.pad + 0.12, 0, now).vx = 2.1; }
       else if (e.type === 'bounce') this.sparks.burst(x0 + (e.x < FIELD.w / 2 ? 0 : FIELD.w) * u, y0 + e.y * u, pal.white, 4, u * 3, u * 0.07, QUICK);
-      else if (e.type === 'land') this.sparks.burst(x0 + e.x * u, y0 + e.y * u, this.tone(e.kind).light, 3, u * 2.4, u * 0.06, QUICK);
-      else if (e.type === 'burst') {
+      else if (e.type === 'land') {
+        this.sparks.burst(x0 + e.x * u, y0 + e.y * u, this.tone(e.kind).light, 3, u * 2.4, u * 0.06, QUICK);
+        this.jolt.at = now; this.jolt.x = e.x; this.jolt.y = e.y; this.jolt.k = 1;
+      } else if (e.type === 'burst') {
+        this.jolt.k = 1.3 + Math.min(MAX_COMBO, e.combo) * 0.15;
+        this.blast.at = now; this.blast.x = e.x; this.blast.y = e.y; this.blast.combo = e.combo;
         this.points.add(x0 + e.x * u, y0 + (e.y - 0.7) * u, e.points, e.combo >= 3 ? pal.gold : pal.inkText, now, e.combo >= 3 || e.dropped >= 4, u * 2);
         if (e.combo >= 2 || e.dropped >= 3 || e.flies) this.cheerAt = now;
-      } else if (e.type === 'miss') this.missAt = now;
+      } else if (e.type === 'miss') {
+        this.missAt = now;
+        if (this.combo > 1) this.sparks.burst(x0 + SHOOT.x * u, y0 + SHOOT.y * u, pal.gold, this.combo * 2, u * 3.4, u * 0.08, POP);
+      }
       else if (e.type === 'sink') this.shake.kick(u * (e.danger ? 0.2 : 0.1));
-      else if (e.type === 'lost') { this.missAt = now; this.shake.kick(u * 0.25); }
-      else if (e.type === 'won' || e.type === 'cleared' || e.type === 'chance') {
+      else if (e.type === 'lost') { this.missAt = this.lostAt = now; this.shake.kick(u * 0.12); }
+      else if (e.type === 'chance') {
         this.cheerAt = now;
+        if (swell) this.swellAt = now;
+        else { this.moreAt = now; this.points.say(x0 + SHOOT.x * u, y0 + (SHOOT.y - 1.4) * u, `+${MORE_SHOTS}`, pal.inkText, now); }
+      } else if (e.type === 'won' || e.type === 'cleared') {
+        this.cheerAt = now;
+        if (e.type === 'won') this.wonAt = now; else this.clearedAt = now;
         for (let k = 1; k <= 6; k++) this.sparks.burst(x0 + (k * 1.43) * u, y0 + 3 * u, pal.hues[k]!.face, 7, u * 7, u * 0.11, this.party);
       }
     }
@@ -172,6 +211,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     const u = this.unit;
     const still = this.reducedMotion;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
+    const last = this.lastDraw;
     this.lastDraw = now;
     this.sparks.reduced = still;
     this.shake.reduced = still;
@@ -183,7 +223,10 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     ctx.translate(this.x0 + this.shake.x, this.y0 + this.shake.y);
     // the cluster eases the last of its way down when the ceiling moves or a row comes in
     const slid = still ? 1 : clamp01(((s.step - s.sunkAt + alpha) * STEP_MS) / 280);
-    const dy = (easeOutCubic(slid) - 1) * ROW_H * u;
+    let dy = (easeOutBack(slid) - 1) * ROW_H * u;
+    // a whole new cluster comes down from over the log
+    const fresh = still ? 1 : (now - this.clearedAt - ARRIVE.wait) / ARRIVE.ms;
+    if (fresh < 1) dy = (easeOutCubic(clamp01(fresh)) - 1) * (lowestRow(s.grid) + 2) * ROW_H * u;
     const low = lowestRow(s.grid) + s.ceiling;
     const endless = s.cfg.mode === 'endless';
 
@@ -200,13 +243,14 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       ctx.globalAlpha = 1;
     }
 
-    this.log(ctx, s, dy, now);
+    this.log(ctx, s, fresh < 1 ? 0 : dy, now);
     if (s.status === 'playing') this.aimLine(ctx, s, now);
-    this.cluster(ctx, s, dy, now);
-    if (s.shot.on) {
-      pathPoint(s.shot.pts, s.shot.n, lerp(s.shot.pat, s.shot.at, alpha), this.pt);
-      this.bubble(ctx, s.shot.kind, this.pt.x * u, this.pt.y * u, R * u, now, 0);
-    }
+    if (fresh < 1) { ctx.save(); ctx.beginPath(); ctx.rect(-u, -u * 0.1, (FIELD.w + 2) * u, FIELD.h * u); ctx.clip(); }
+    this.cluster(ctx, s, dy, now, last);
+    if (fresh < 1) ctx.restore();
+    if (now - this.swellAt < SWELL_MS && !still) this.swell(ctx, now);
+    this.ripple(ctx, now);
+    if (s.shot.on) this.flight(ctx, s, alpha, now);
     this.gone(ctx, now, dt);
     this.frog(ctx, s, alpha, now);
     ctx.restore();
@@ -506,15 +550,111 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     }
   }
 
-  private cluster(ctx: CanvasRenderingContext2D, s: GameState, dy: number, now: number): void {
-    const u = this.unit;
+  private cluster(ctx: CanvasRenderingContext2D, s: GameState, dy: number, now: number, last: number): void {
+    const { unit: u, jolt } = this;
+    const still = this.reducedMotion;
+    const t = still ? 1 : clamp01((now - jolt.at) / JOLT.ms);
+    const e = t < 1 ? Math.sin(t * Math.PI * 3) * (1 - t) * (1 - t) * jolt.k : 0;
+    const won = s.status === 'won';
+    // a lost round lets the cluster hang a little lower, and it sways there
+    const lost = s.status === 'lost' && !still ? now - this.lostAt : -1;
+    const sag = lost >= 0 ? easeInOut(clamp01(lost / 700)) : 0;
+    const deep = won ? lowestRow(s.grid) : 0;
     for (let r = 0; r < ROWS; r++) {
-      const y = (R + (r + s.ceiling) * ROW_H) * u + dy;
+      const cy = R + (r + s.ceiling) * ROW_H;
+      const y = cy * u + dy + sag * (r + 1) * u * 0.02;
+      const sway = sag ? Math.sin(now / 620 + r * 0.4) * sag * (r + 1) * u * 0.008 : 0;
       for (let c = 0, n = rowLen(s.parity, r); c < n; c++) {
         const k = s.grid[r * COLS + c]!;
-        if (k) this.bubble(ctx, k, cellX(s, r, c) * u, y, R * u, now, r * COLS + c);
+        if (!k) continue;
+        const cx = cellX(s, r, c);
+        if (won) {
+          const at = this.wonAt + (still ? 0 : JOY.wait + (deep - r) * JOY.row + c * 16);
+          if (now >= at) { if (last < at) this.take(this.popping, cx, cy, k, now); continue; }
+        }
+        let ox = sway;
+        let oy = 0;
+        let grow = 1;
+        if (e) {
+          const dx = cx - jolt.x;
+          const ly = cy - jolt.y;
+          const d = Math.hypot(dx, ly);
+          if (d < 0.3) grow = 1 - e * 0.16;
+          else if (d < JOLT.far) { const w = ((1 - d / JOLT.far) * e * 0.2 * u) / d; ox += dx * w; oy += ly * w; }
+        }
+        this.bubble(ctx, k, cx * u + ox, y + oy, R * u * grow, now, r * COLS + c);
       }
     }
+  }
+
+  /** The shot on its way: drawn out along it, with the small bubbles it leaves behind (golden ones in a row of good shots). */
+  private flight(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
+    const { unit: u, pal, pt } = this;
+    const at = lerp(s.shot.pat, s.shot.at, alpha);
+    const { pts, n, kind } = s.shot;
+    if (this.reducedMotion) { pathPoint(pts, n, at, pt); this.bubble(ctx, kind, pt.x * u, pt.y * u, R * u, now, 0); return; }
+    const hot = s.combo >= 2;
+    const t = this.tone(kind);
+    ctx.fillStyle = hot ? pal.gold : t.face;
+    for (let i = 1; i <= (hot ? 7 : 5); i++) {
+      const d = at - i * 0.42;
+      if (d < 0.5) break;
+      pathPoint(pts, n, d, pt);
+      ctx.globalAlpha = 0.5 - i * 0.055;
+      ctx.beginPath(); ctx.arc((pt.x + Math.sin(d * 5) * 0.06 * i) * u, pt.y * u, u * (0.27 - i * 0.03), 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    pathPoint(pts, n, Math.max(0, at - 0.2), pt);
+    const bx = pt.x, by = pt.y;
+    pathPoint(pts, n, at, pt);
+    const a = Math.atan2(pt.y - by, pt.x - bx);
+    const k = 0.13 * clamp01(at / 1.2);
+    ctx.save();
+    ctx.translate(pt.x * u, pt.y * u);
+    ctx.rotate(a); ctx.scale(1 + k, 1 - k); ctx.rotate(-a);
+    this.bubble(ctx, kind, 0, 0, R * u, now, 0);
+    ctx.restore();
+  }
+
+  /** The ring that opens from a good shot, wider with every one in a row and golden from the third. */
+  private ripple(ctx: CanvasRenderingContext2D, now: number): void {
+    const { unit: u, pal, blast: b } = this;
+    const age = (now - b.at) / BLAST_MS;
+    if (age < 0 || age >= 1 || this.reducedMotion) return;
+    const c = Math.min(MAX_COMBO, b.combo);
+    for (let i = 0; i < (c >= 4 ? 2 : 1); i++) {
+      ctx.globalAlpha = 0.85 * (1 - age);
+      ctx.strokeStyle = c >= 3 ? pal.gold : pal.white;
+      ctx.lineWidth = Math.max(1.5, u * (0.1 + c * 0.03) * (1 - age));
+      ctx.beginPath(); ctx.arc(b.x * u, b.y * u, u * (0.5 + (0.9 + c * 0.42) * easeOutCubic(age) * (1 - i * 0.35)), 0, TAU); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** A chance at the line: the pond swells up to the lowest rows, takes them with it and ebbs away. */
+  private swell(ctx: CanvasRenderingContext2D, now: number): void {
+    const { unit: u, pal } = this;
+    const t = (now - this.swellAt) / SWELL_MS;
+    const up = t < 0.34 ? easeOutCubic(t / 0.34) : 1 - easeInOut((t - 0.34) / 0.66);
+    const y = lerp(FIELD.h, LINE_Y - 2.6, up) * u;
+    const left = -u * 0.15;
+    const right = (FIELD.w + 0.15) * u;
+    ctx.beginPath();
+    ctx.moveTo(left, FIELD.h * u);
+    for (let i = 0; i <= 20; i++) ctx.lineTo(lerp(left, right, i / 20), y + Math.sin(i * 0.95 + now / 110) * u * 0.18);
+    ctx.lineTo(right, FIELD.h * u);
+    ctx.closePath();
+    ctx.globalAlpha = 0.7;
+    ctx.fillStyle = pal.water;
+    ctx.fill();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = pal.white;
+    ctx.lineWidth = u * 0.12;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i = 0; i <= 20; i++) ctx.lineTo(lerp(left, right, i / 20), y + Math.sin(i * 0.95 + now / 110) * u * 0.18);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 
   /** The dotted line of the shot's way: all of it with the place it lands in, up to the first wall, or only its
@@ -567,21 +707,30 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     const { unit: u, x0, y0, pal } = this;
     const still = this.reducedMotion;
     const r = R * u;
-    // pops: a quick swell and gone, with sparks in the bubble's colour
+    // pops: the bubble swells, its skin opens into a ring and drops of its colour fly off
     for (const g of this.popping) {
       if (!g.on) continue;
       const age = (now - g.at) / POP_MS;
-      if (age < 0) { this.bubble(ctx, g.kind, g.x * u, g.y * u, r, now, 0); continue; }
+      if (age < 0) {
+        const near = still ? 0 : clamp01(1 + (now - g.at) / 70);
+        this.bubble(ctx, g.kind, g.x * u, g.y * u, r * (1 + 0.14 * near), now, 0);
+        continue;
+      }
+      const t = this.tone(g.kind);
       if (!g.lit) {
         g.lit = true;
-        const t = this.tone(g.kind);
-        this.sparks.burst(x0 + g.x * u, y0 + g.y * u, t.face, 5, u * 4.6, u * 0.1, POP);
+        this.sparks.burst(x0 + g.x * u, y0 + g.y * u, t.face, 6, u * 4.8, u * 0.11, POP);
         this.sparks.burst(x0 + g.x * u, y0 + g.y * u, t.light, 3, u * 3.4, u * 0.07, POP);
       }
       if (age >= 1) { g.on = false; continue; }
+      const k = easeOutCubic(age);
       ctx.globalAlpha = 1 - age;
-      this.bubble(ctx, g.kind === FLY ? 0 : g.kind, g.x * u, g.y * u, r * (still ? 1 : 1 + 0.42 * easeOutCubic(age)), now, 0);
-      if (g.kind === FLY) { ctx.fillStyle = pal.clear.face; ctx.beginPath(); ctx.arc(g.x * u, g.y * u, r * (1 + 0.42 * age), 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = g.kind === FLY ? pal.clear.edge : t.face;
+      ctx.lineWidth = Math.max(1.5, r * 0.5 * (1 - k));
+      ctx.beginPath(); ctx.arc(g.x * u, g.y * u, r * (still ? 0.8 : 0.72 + 0.62 * k), 0, TAU); ctx.stroke();
+      ctx.strokeStyle = pal.white;
+      ctx.lineWidth = Math.max(1, r * 0.14 * (1 - age));
+      ctx.beginPath(); ctx.arc(g.x * u, g.y * u, r * (still ? 0.6 : 0.4 + 0.66 * k), 0, TAU); ctx.stroke();
       ctx.globalAlpha = 1;
     }
     // drops: down with their own weight and into the water with a plop
@@ -594,11 +743,18 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       }
       if (g.y >= WATER_Y) {
         g.on = false;
-        this.take(this.rings, g.x, WATER_Y, 0, now);
+        this.take(this.rings, g.x, WATER_Y, 0, now).vx = 1;
         this.sparks.burst(x0 + g.x * u, y0 + WATER_Y * u, pal.white, 4, u * 4, u * 0.07, this.plop);
         continue;
       }
-      this.bubble(ctx, g.kind === FLY ? 0 : g.kind, g.x * u, g.y * u, r, now, 0);
+      // (long as it falls, and trembling while it still holds on)
+      const v = still ? 0 : clamp01(g.vy / 26) * 0.16;
+      const hold = still || now >= g.at ? 0 : Math.sin(now / 16 + g.x) * u * 0.05;
+      ctx.save();
+      ctx.translate(g.x * u + hold, g.y * u);
+      if (v > 0) ctx.scale(1 - v, 1 + v);
+      this.bubble(ctx, g.kind === FLY ? 0 : g.kind, 0, 0, r, now, 0);
+      ctx.restore();
       if (g.kind === FLY) { ctx.globalAlpha = 0.5; ctx.fillStyle = pal.clear.face; ctx.beginPath(); ctx.arc(g.x * u, g.y * u, r * 0.94, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
     }
     // the rings where they went under
@@ -609,7 +765,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       const age = (now - g.at) / RING_MS;
       if (age >= 1) { g.on = false; continue; }
       ctx.globalAlpha = 0.7 * (1 - age);
-      ctx.beginPath(); ctx.ellipse(g.x * u, g.y * u, u * (0.3 + 0.6 * age), u * (0.1 + 0.2 * age), 0, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(g.x * u, g.y * u, u * g.vx * (0.3 + 0.6 * age), u * g.vx * (0.1 + 0.2 * age), 0, 0, TAU); ctx.stroke();
     }
     ctx.globalAlpha = 1;
     // the fireflies set free: up and away in a wavy line
@@ -621,6 +777,14 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       const x = (g.x + (still ? 0 : Math.sin(age * 9 + g.x) * 0.5)) * u;
       const y = (g.y - age * (still ? 0.6 : 4.5)) * u;
       ctx.globalAlpha = clamp01((1 - age) * 3);
+      if (!still) {
+        // the light it leaves behind as it winds its way up
+        ctx.fillStyle = pal.gold;
+        for (let i = 1; i <= 5; i++) {
+          const b = age - i * 0.035;
+          if (b > 0) glint(ctx, (g.x + Math.sin(b * 9 + g.x) * 0.5) * u, (g.y - b * 4.5) * u, u * 0.15 * (1 - i * 0.15));
+        }
+      }
       this.sprites.drawFirefly(ctx, 'plain', x, y, u * 0.3 * (1 + 0.3 * Math.sin(age * Math.PI)), flap(now, 3, still), 1);
       ctx.fillStyle = pal.gold;
       glint(ctx, x + u * 0.42, y - u * 0.36, u * 0.16 * (1 - age));
@@ -635,7 +799,18 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     const still = this.reducedMotion;
     const t = pal.looks[this.look];
     const cx = SHOOT.x * u;
-    const padY = FROG.pad * u;
+    // the leaf rides on the water, and goes down a little under him as he blows
+    const blow = clamp01((now - this.blowAt) / 300);
+    const dip = still ? 0 : Math.sin(now / 950) * 0.025 + Math.sin(blow * Math.PI) * 0.09;
+    const padY = (FROG.pad + dip) * u;
+    const won = s.status === 'won' && !still ? now - this.wonAt : -1;
+    if (won >= 0) {
+      // water lilies open round him
+      for (let i = 0; i < 4; i++) {
+        const k = easeOutBack(clamp01((won - 200 - i * 130) / 420));
+        if (k > 0.02) this.lotus(ctx, cx + (i - 1.5) * u * 2.35, padY + u * (i % 3 ? 0.62 : 0.3), u * 0.5 * k);
+      }
+    }
 
     // what he sits on, and the small leaf the next bubble waits on
     if (this.look === 'shell') {
@@ -663,26 +838,40 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     this.pad(ctx, NEXT.x * u, (NEXT.y + 0.5) * u, u * 0.72, t, 0.6);
 
     // Oac: his eyes follow the aim, his cheeks puff as he blows, a hop when it goes well
-    const blow = clamp01((now - this.blowAt) / 300);
+    // (he leans with the aim, watches the shot fly, and holds his breath while the cluster hangs close)
     const cheer = clamp01(1 - (now - this.cheerAt) / 800);
-    const hop = still ? 0 : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
+    const hop = still ? 0 : won >= 0 ? Math.abs(Math.sin((won / 480) * Math.PI)) : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
+    const near = lowestRow(s.grid) + s.ceiling >= LIMIT_ROW - 2;
+    let look = Math.sin(s.aim);
+    if (s.shot.on) { pathPoint(s.shot.pts, s.shot.n, s.shot.at, this.pt); look = (this.pt.x - SHOOT.x) / Math.max(1.5, Math.hypot(this.pt.x - SHOOT.x, this.pt.y - SHOOT.y)); }
     face.blink = blinkAt(now);
-    face.lookX = clamp(Math.sin(s.aim) * 1.4, -1, 1);
-    face.lookY = -0.8;
-    face.mood = s.status === 'lost' ? -1 : s.status === 'won' || cheer > 0 ? 1 : blow < 0.5 ? 2 : now - this.missAt < 700 ? -0.5 : 0.3;
-    face.stretch = still ? 1 : 1 - 0.2 * Math.sin(blow * Math.PI) + hop * 0.1;
-    drawFriend(ctx, 'oac', cx, (FROG.y - hop * 0.3) * u, FROG.u * u, face, 0);
+    face.lookX = s.status === 'playing' ? clamp(look * 1.4, -1, 1) : 0;
+    face.lookY = s.status === 'playing' ? -0.8 : -0.3;
+    face.mood = s.status === 'lost' ? 0 : s.status === 'won' || cheer > 0 ? 1 : blow < 0.5 ? 2 : now - this.missAt < 500 ? -0.3 : near ? 2 : 0.3;
+    face.stretch = still ? 1 : 1 - 0.24 * Math.sin(blow * Math.PI) + hop * 0.12;
+    ctx.save();
+    ctx.translate(cx, (FROG.pad + dip) * u);
+    if (!still && s.status === 'playing') ctx.rotate(Math.sin(s.aim) * 0.13);
+    drawFriend(ctx, 'oac', 0, (FROG.y - FROG.pad - hop * 0.45) * u, FROG.u * u, face, 0);
+    ctx.restore();
+    this.combo = s.combo;
 
+    if (won >= 0) this.joy(ctx, won, now);
+    else if (s.status === 'lost' && !still) this.sigh(ctx, now - this.lostAt, now);
     if (s.status !== 'playing') return;
+    if (!still) this.refill(ctx, now);
     // the bubble he blows next, over his head, and the one that waits: they change places on a swap and move up after a shot
     const swapped = still ? 1 : clamp01(((s.step - s.swappedAt + alpha) * STEP_MS) / 170);
     const loaded = still ? 1 : clamp01(((s.step - s.firedAt + alpha) * STEP_MS) / 200);
     const k = easeOutCubic(Math.min(swapped, loaded));
     const bob = still ? 0 : Math.sin(now / 420) * 0.04;
-    this.bubble(ctx, s.cur, lerp(NEXT.x, SHOOT.x, k) * u, (lerp(NEXT.y, SHOOT.y, k) + bob) * u, lerp(0.4, R, k) * u, now, 1);
+    // (they pass each other in an arc, one over and one under)
+    const arc = Math.sin(k * Math.PI) * 0.5;
+    this.row(ctx, s, now, bob);
+    this.bubble(ctx, s.cur, lerp(NEXT.x, SHOOT.x, k) * u, (lerp(NEXT.y, SHOOT.y, k) + bob - arc) * u, lerp(0.4, R, k) * u, now, 1);
     if (swapped < 1) {
       const j = easeOutCubic(swapped);
-      this.bubble(ctx, s.next, lerp(SHOOT.x, NEXT.x, j) * u, lerp(SHOOT.y, NEXT.y, j) * u, lerp(R, 0.4, j) * u, now, 2);
+      this.bubble(ctx, s.next, lerp(SHOOT.x, NEXT.x, j) * u, (lerp(SHOOT.y, NEXT.y, j) + arc) * u, lerp(R, 0.4, j) * u, now, 2);
     } else this.bubble(ctx, s.next, NEXT.x * u, NEXT.y * u, 0.4 * u * Math.max(0.05, easeOutBack(loaded)), now, 2);
     // two small arrows say the two can change places
     ctx.strokeStyle = pal.aim;
@@ -698,6 +887,74 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     ctx.moveTo(ax + u * 0.19, ay + u * 0.06); ctx.arc(ax, ay, u * 0.2, Math.PI * 0.1, Math.PI * 0.9);
     ctx.moveTo(ax - u * 0.2, ay + u * 0.18); ctx.lineTo(ax - u * 0.19, ay + u * 0.05); ctx.lineTo(ax - u * 0.06, ay + u * 0.1);
     ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /** Good shots in a row: a small bubble for each circles the one on Oac; double points give it a golden rim, which flickers for its last shots. */
+  private row(ctx: CanvasRenderingContext2D, s: GameState, now: number, bob: number): void {
+    const { unit: u, pal } = this;
+    const still = this.reducedMotion;
+    const x = SHOOT.x * u;
+    const y = (SHOOT.y + bob) * u;
+    if (s.boost.double > 3 || (s.boost.double > 0 && (still || (now / 240) % 2 < 1.3))) {
+      ctx.strokeStyle = pal.gold;
+      ctx.lineWidth = Math.max(2, u * 0.1);
+      ctx.beginPath(); ctx.arc(x, y, u * 0.6, 0, TAU); ctx.stroke();
+    }
+    const n = Math.min(MAX_COMBO, s.combo);
+    if (n < 2) return;
+    const t = pal.looks.gold;
+    for (let i = 0; i < n; i++) {
+      const a = (still ? -Math.PI / 2 : now / 620) + (i * TAU) / n;
+      disc(ctx, x + Math.cos(a) * u * 0.8, y + Math.sin(a) * u * 0.8, u * 0.12, t.face, t.edge, Math.max(1, u * 0.03), t.light);
+    }
+  }
+
+  /** More bubbles: they rise out of the pond one after another, each into Oac's cheeks. */
+  private refill(ctx: CanvasRenderingContext2D, now: number): void {
+    const { unit: u } = this;
+    const age = now - this.moreAt;
+    if (age > MORE.gap * MORE_SHOTS + MORE.ms) return;
+    for (let i = 0; i < MORE_SHOTS; i++) {
+      const t = (age - i * MORE.gap) / MORE.ms;
+      if (t <= 0 || t >= 1) continue;
+      const k = easeInOut(t);
+      const from = SHOOT.x + (i % 2 ? 1 : -1) * (1.4 + (i >> 1) * 0.9);
+      this.bubble(ctx, (i % 6) + 1, (lerp(from, SHOOT.x, k) + Math.sin(t * 7 + i) * 0.12) * u, (lerp(FIELD.h + 1.2, FROG.y + 0.1, k) - Math.sin(t * Math.PI) * 1.5) * u, u * 0.42 * (1 - 0.6 * k * k) * easeOutBack(clamp01(t * 4)), now, 0);
+    }
+  }
+
+  /** A win: he blows bubble after bubble; they sway up, swell and pop. */
+  private joy(ctx: CanvasRenderingContext2D, age: number, now: number): void {
+    const { unit: u } = this;
+    const first = Math.max(0, Math.ceil((age - 260 - JOY.ms) / JOY.gap));
+    for (let i = first; i * JOY.gap < age - 260; i++) {
+      const t = (age - 260 - i * JOY.gap) / JOY.ms;
+      if (t >= 1) continue;
+      const kind = (i % 6) + 1;
+      const x = SHOOT.x + (noise(i * 7 + 3) - 0.5) * 8.4 * easeOutCubic(t) + Math.sin(t * 8 + i) * 0.18;
+      const y = lerp(FROG.y - 0.4, 2 + noise(i * 5 + 1) * 5, easeOutCubic(t));
+      if (t > 0.93) {
+        const b = (t - 0.93) / 0.07;
+        ctx.strokeStyle = this.pal.hues[kind]!.face;
+        ctx.globalAlpha = 1 - b;
+        ctx.lineWidth = Math.max(1.5, u * 0.16 * (1 - b));
+        ctx.beginPath(); ctx.arc(x * u, y * u, u * (0.5 + 0.3 * b), 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 1;
+      } else this.bubble(ctx, kind, x * u, y * u, u * lerp(0.12, 0.5, easeOutCubic(clamp01(t * 2))), now, 0);
+    }
+  }
+
+  /** A loss: he blows one small clear bubble after another, just because he likes to. */
+  private sigh(ctx: CanvasRenderingContext2D, age: number, now: number): void {
+    const { unit: u, pal } = this;
+    const t = ((age - 500) % 2200) / 2200;
+    if (age < 500 || t > 0.86) return;
+    const r = u * 0.34 * easeOutCubic(clamp01(t * 2.4));
+    const x = (SHOOT.x + 0.35 + Math.sin(now / 420) * 0.12) * u;
+    const y = (FROG.y + 0.05 - 2.6 * easeInOut(t)) * u;
+    ctx.globalAlpha = 0.75 * clamp01((0.86 - t) * 9);
+    disc(ctx, x, y, r, pal.clear.face, pal.clear.edge, Math.max(1, r * 0.12), pal.white);
     ctx.globalAlpha = 1;
   }
 }
