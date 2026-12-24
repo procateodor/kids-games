@@ -400,7 +400,12 @@ export class SplashRenderer implements StageRenderer<Palette> {
       // (on whole pixels of the screen, so it is as sharp as if it were drawn there)
       const px = Math.round(this.X(x0) * sf.dpr) / sf.dpr;
       const py = Math.round(this.Y(y0) * sf.dpr) / sf.dpr;
-      ctx.drawImage(this.back, px, py, w * u, h * u);
+      // (pixel for pixel, with nothing to work out between them; only a room too large to keep at full size is stretched)
+      const cv = this.back;
+      const full = cv.width >= w * u * sf.dpr;
+      ctx.imageSmoothingEnabled = !full;
+      ctx.drawImage(cv, px, py, full ? cv.width / sf.dpr : w * u, full ? cv.height / sf.dpr : h * u);
+      ctx.imageSmoothingEnabled = true;
       return;
     }
     this.outside(ctx, room, g, x0, y0, x0 + w, y0 + h);
