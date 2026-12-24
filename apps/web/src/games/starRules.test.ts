@@ -115,5 +115,16 @@ describe('the stars of a level won are one, and one for each rule kept', () => {
     expect(wins).toBeGreaterThanOrEqual(4);
   });
 
+  // (since the pars were set from children's runs, a clean run that misses only its score no longer comes by chance)
+  it.each(['bubbles', 'catch', 'moles', 'tidy'])('%s: a clean run short of its score has two stars, and the card can say which rule was missed', async (dir) => {
+    const e = await engine(dir);
+    const cfg = configOf(dir, e, (e.levels.LEVELS as Level[])[0]!, 1) as { par: { score: number } };
+    const s = e.f('createGame')({ ...cfg, par: { ...cfg.par, score: 1e9 } }) as State;
+    for (let n = 0; n < LONGEST && s.status === 'playing'; n++) { (HANDS[dir] ?? byBot)(e, s, () => false, n); e.f(e.game.tick ? 'tick' : 'advance')(s); }
+    const o = (e.scoring.outcomeOf as Fn)(s) as GameOutcome;
+    expect([o.won, o.stars, String(o.kept)]).toEqual([true, 2, 'false,true']);
+    seen.add(String(o.kept));
+  });
+
   it('every mix of rules kept and missed came up', () => { expect([...seen].sort()).toEqual(['false,false', 'false,true', 'true,false', 'true,true']); });
 });
