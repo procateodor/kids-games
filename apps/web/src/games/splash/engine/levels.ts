@@ -78,7 +78,7 @@ const TRAILS: ReadonlyArray<readonly Way[]> = [
     W('Pontonul', 'The Jetty', '7472', ['shieldy', 'pic'], 'rows'),
     W('Nuferii', 'The Water Lilies', '20492', ['shieldy', 'twosie', 'pic'], 'water', T('Băltoacele curate îi încetinesc pe Noroieți, dar nu și pe tine. Stai în spatele lor.', 'Clean puddles slow the Mudlings, but not you. Stand behind them.')),
     W('Pietrele ude', 'The Wet Stones', '18151', ['pic', 'leapy']),
-    W('Barca veche', 'The Old Boat', '749*20', ['squirt', 'shieldy']),
+    W('Barca veche', 'The Old Boat', '749*20', ['shieldy', 'squirt']),
     W('Trestiile de la mal', 'The Shore Rushes', '636363', ['clump', 'leapy']),
   ],
   [

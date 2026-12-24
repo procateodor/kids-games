@@ -484,7 +484,8 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **Core mechanics**: walk to dodge, stand to spray; told moves (pose, mark, ring/line/lane); one shine per splat;
   a bar that fills from washing and then offers three open skill cards; 4–6 rooms a trail at first; a big Mudling with 2–3
   patterns at the end of each place.
-- **Learning path**: 80 trails in 10 places; each of 20 Mudling kinds arrives alone with a one-line tip; skills
+- **Learning path**: 80 trails in 10 places; each of 20 Mudling kinds arrives alone with a one-line tip; the trails
+  between have rooms and two or three kinds of their own, some with rows, puddles, mud or a choice of two gifts (D-212); skills
   start at trail 4. The sharp bot finishes all 80 at the first try; a slow, wobbly player finishes 80 of 80. A trail
   lost begins gentler the next time (a soap bubble, more shine and water, slower Mudlings; two steps at most).
 - **Infinite mode**: the long trail (calm, classic, turbo): a skill every second room, a big Mudling every tenth.
