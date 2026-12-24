@@ -103,6 +103,10 @@ export interface StandardResultProps {
   onExit(): void;
 }
 
+/** The card's rules after a run that was given more moves: what it spared was not its own, and the last rule says so. */
+export const cardRules = (t: ShellStrings, rules: string[] | undefined, helped = false): string[] | undefined =>
+  helped && rules ? rules.map((r, i) => (i === 2 ? t.starUnhelped(r) : r)) : rules;
+
 /** The end of a run: a level won, a level lost, or an endless run over. */
 export function StandardResult({ t, outcome, title, news, rules, boss, subtitle, best, still, goal, lost, extra, who, hasNext, onNext, onRetry, onExit }: StandardResultProps) {
   if (outcome.mode === 'adventure' && outcome.won) {

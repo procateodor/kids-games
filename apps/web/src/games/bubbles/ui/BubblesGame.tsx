@@ -5,7 +5,7 @@ import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import type { HudChip } from '../../kit/Hud';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
-import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
+import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, cardRules, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
@@ -321,7 +321,7 @@ export function BubblesGame(props: BubblesGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
+        <StandardResult t={t} outcome={outcome} title={title} rules={cardRules(t, starRules, game.state()?.refilled)} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, icon: LOST_ICON[cause] }}
           extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}

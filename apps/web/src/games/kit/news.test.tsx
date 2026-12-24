@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { EarnedXp } from './help';
 import { ResultWon, endedBy } from './Overlays';
-import { StandardResult } from './panels';
+import { StandardResult, cardRules } from './panels';
 import { SHELL_STRINGS } from './strings';
 
 describe('the card of a level won', () => {
@@ -40,6 +40,12 @@ describe('the card of a level won', () => {
     starred([true, true]);
     expect(screen.getByRole('dialog')).toHaveAccessibleName(/First steps$/);
     expect(screen.getByRole('dialog')).not.toHaveTextContent('Star still to win');
+  });
+
+  it('says that the moves to spare must be the child’s own, after a run that was given more', () => {
+    expect(cardRules(SHELL_STRINGS.ro, rules)).toBe(rules);
+    expect(cardRules(SHELL_STRINGS.ro, rules, true)).toEqual([rules[0], rules[1], '180 points without a bump, fără ajutor']);
+    expect(cardRules(SHELL_STRINGS.en, undefined, true)).toBeUndefined();
   });
 
   it('keeps the news over it, and says both', () => {

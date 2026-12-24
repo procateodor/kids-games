@@ -45,6 +45,8 @@ export interface ShellStrings {
   starsOf(n: number): string;
   /** Before the rule of a star missed, on the card of a level won: for a screen reader, as the empty star is for the eye. */
   starToWin: string;
+  /** A star's rule on that card, where the run was given more moves (what it spared is then not its own): the rule and what it leaves out. */
+  starUnhelped: (rule: string) => string;
   starFinish: string;
   starTime: (sec: number) => string;
   start: string;
@@ -131,6 +133,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     starsTitle: 'Stele',
     starsOf: (n) => `${n} din 3 stele`,
     starToWin: 'Stea de câștigat:',
+    starUnhelped: (rule) => `${rule}, fără ajutor`,
     starFinish: 'Termină nivelul',
     starTime: (sec) => `Termină în cel mult ${roCount(sec, 'secundă', 'secunde')}`,
     start: 'Start',
@@ -210,6 +213,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     starsTitle: 'Stars',
     starsOf: (n) => `${n} of 3 stars`,
     starToWin: 'Star still to win:',
+    starUnhelped: (rule) => `${rule}, without help`,
     starFinish: 'Finish the level',
     starTime: (sec) => `Finish within ${enCount(sec, 'second', 'seconds')}`,
     start: 'Start',
