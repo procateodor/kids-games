@@ -59,6 +59,7 @@ export function createGame(cfg: GameConfig): GameState {
     hurt: 0,
     powerUpsUsed: 0, powersDue: [],
     combo: 0,
+    maxCombo: 0,
     comboUntilMs: 0,
     power: { slow: 0, ghost: 0, magnet: 0, shield: 0, double: 0 },
     powerFrom: { slow: 0, ghost: 0, magnet: 0, shield: 0, double: 0 },
@@ -294,6 +295,7 @@ export function goalMet(s: GameState): boolean {
 
 function multiplierFor(s: GameState): number {
   s.combo = s.combo > 0 ? s.combo + 1 : 1;
+  s.maxCombo = Math.max(s.maxCombo, s.combo);
   s.comboUntilMs = s.timeMs + COMBO_MS;
   return Math.min(MAX_MULTIPLIER, s.combo);
 }

@@ -498,7 +498,7 @@ describe('the goals', () => {
     s.maxStreak = 3;
     expect(adventureStars(s)).toBe(3);
     expect(xpFor(s, 3)).toBe(25);
-    expect(outcomeOf(s)).toMatchObject({ mode: 'adventure', won: true, stars: 3, score: 60, xp: 25, foodEaten: 3, maxLength: 3, maxCombo: 3 });
+    expect(outcomeOf(s)).toMatchObject({ mode: 'adventure', won: true, stars: 3, score: 60, xp: 25, foodEaten: 3, maxLength: 0, maxCombo: 3 });
     expect(outcomeOf(s).cause).toBeUndefined();
   });
 });

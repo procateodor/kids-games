@@ -179,6 +179,8 @@ export interface GameState {
   powerUpsUsed: number;
   /** 0 when no combo is running; otherwise the multiplier of the next bite is `min(5, combo + 1)`. */
   combo: number;
+  /** The longest combo of the run, for the quests. */
+  maxCombo: number;
   comboUntilMs: number;
   /** When each timed power-up ends (sim ms); 0 = off. */
   power: Record<TimedPower, number>;

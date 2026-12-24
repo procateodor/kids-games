@@ -7,7 +7,7 @@ import { BoltIcon, Button, Character, ChestArt, FlameIcon, GemIcon, HeartIcon, S
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
-import { EarnedXp, HeartsLeft, NextHelp, helpFor, noteResult } from '@/games/kit/help';
+import { EarnedXp, HeartWon, HeartsLeft, NextHelp, helpFor, noteResult } from '@/games/kit/help';
 import { PadWords } from '@/games/kit/padWords';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
@@ -66,6 +66,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   // the last run's XP as the counter and the day's goal take it, for its result card: the card said the game's own part
   // alone („+25”) while the counter rose by 40. It stays after the pills over the board have gone
   const [earnedXp, setEarnedXp] = useState<number | null>(null);
+  // a heart the run won back: a child with none played for it, and only a pill in the bar behind the card told
+  const [heartWon, setHeartWon] = useState(false);
   const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
   // the highest rival the last run passed, for its pill
   const [passed, setPassed] = useState<LeagueRow | null>(null);
@@ -115,6 +117,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     });
     setSummary(earned);
     setEarnedXp(earned.xp.total);
+    setHeartWon(earned.hearts.gained > 0);
     const climbed = passedRivals(selectLeague(useGamificationStore.getState().data, Date.now()).rows, earned.league.rankBefore, earned.league.rankAfter);
     setPassed(climbed[0] ?? null);
     notePassed(climbed);
@@ -150,6 +153,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <PadWords.Provider value={padWords}>
         <NextHelp.Provider value={help}>
         <EarnedXp.Provider value={earnedXp}>
+        <HeartWon.Provider value={heartWon}>
         <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
         <ShopGame.Provider value={mode === 'endless' ? game.id : null}>
         <module.Game
@@ -172,6 +176,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         />
         </ShopGame.Provider>
         </HeartsLeft.Provider>
+        </HeartWon.Provider>
         </EarnedXp.Provider>
         </NextHelp.Provider>
         </PadWords.Provider>

@@ -1,3 +1,4 @@
+import { useHub } from '@/platform/hub/hubStore';
 import { useTranslation } from 'react-i18next';
 import { ChestArt } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
@@ -23,6 +24,7 @@ export function QuestsPage() {
   const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
   const data = useGamification((d) => d);
   const now = useNow(30_000);
+  const played = useHub((h) => h.played);
   const s = GAMES_STRINGS[locale];
   return (
     <GamesFrame titleId="quests-title" page="quests" data={data} now={now} locale={locale} still={still}>
@@ -35,7 +37,7 @@ export function QuestsPage() {
       </header>
       <section aria-labelledby="daily-title" className="grid gap-3">
         <h2 id="daily-title" className="text-h2 font-black text-heading">{s.quests.title}</h2>
-        <div className="slab-border rounded-2xl bg-card px-5 py-4 max-[19rem]:px-3"><QuestList data={data} now={now} locale={locale} s={s} /></div>
+        <div className="slab-border rounded-2xl bg-card px-5 py-4 max-[19rem]:px-3"><QuestList data={data} now={now} locale={locale} s={s} played={played} /></div>
       </section>
       <section aria-labelledby="badges-title" className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <h2 id="badges-title" className="text-h2 font-black text-heading">{s.achievements.title}</h2>

@@ -74,6 +74,8 @@ export interface ShellStrings {
   playAgain: string;
   backToMap: string;
   won: string;
+  /** An endless run that won a heart back, on its card. */
+  heartWon: string;
   /** The hearts left after a level lost, read out beside their row. */
   heartsLeft: (n: number) => string;
   wonBoss: string;
@@ -160,6 +162,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     playAgain: 'Joacă din nou',
     backToMap: 'Înapoi la hartă',
     won: 'Nivel terminat!',
+    heartWon: 'Ai câștigat o inimă!',
     heartsLeft: (n) => (n === 0 ? 'Nu mai ai inimi' : n === 1 ? 'Ți-a rămas o inimă' : `Ți-au rămas ${roCount(n, 'inimă', 'inimi')}`),
     wonBoss: 'Provocare câștigată!',
     endlessOver: 'Joc terminat',
@@ -240,6 +243,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     playAgain: 'Play again',
     backToMap: 'Back to the map',
     won: 'Level complete!',
+    heartWon: 'You won a heart!',
     heartsLeft: (n) => (n === 0 ? 'No hearts left' : `${enCount(n, 'heart', 'hearts')} left`),
     wonBoss: 'Challenge won!',
     endlessOver: 'Game over',

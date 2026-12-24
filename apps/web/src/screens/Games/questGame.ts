@@ -1,0 +1,21 @@
+import { GAMES, type GameMeta } from '@/games/registry';
+import type { QuestKind } from '@/platform/gamification';
+
+/**
+ * The quests that not every game can answer, and games of the endless mode where a child meets what they ask for at
+ * once („Fă un combo x5” never said where). The others (XP, levels, minutes) are done anywhere and name no game.
+ */
+export const QUEST_GAMES: Partial<Record<QuestKind, readonly string[]>> = {
+  food: ['sarpele', 'culesul', 'goana', 'autostrada'],
+  powerUps: ['sarpele', 'goana', 'autostrada', 'zidul'],
+  combo: ['sarpele', 'goana', 'autostrada', 'cartitele'],
+  length: ['sarpele'],
+};
+
+/** The game to do a quest in: of those that answer it, the one this child played last, else the first. */
+export function questGame(kind: QuestKind, played: Readonly<Record<string, number>>): GameMeta | null {
+  const ids = QUEST_GAMES[kind];
+  if (!ids) return null;
+  const id = ids.reduce((a, b) => ((played[b] ?? 0) > (played[a] ?? 0) ? b : a));
+  return GAMES.find((g) => g.id === id) ?? null;
+}

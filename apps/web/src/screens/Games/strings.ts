@@ -58,7 +58,7 @@ export interface GamesStrings {
   streak: { title: (n: number) => string; zero: string; atRisk: (next: number) => string; safe: string; best: (n: number) => string; freezes: string; freezesAbout: string; freezesCount: (n: number, max: number) => string };
   hearts: { title: string; /** The refill's name on its line (the wait or „full” goes under it). */ refillTitle: string; full: string; next: (left: string) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
   league: { title: (tier: string) => string; ends: string; endsToday: string; promote: string; demote: string; you: string; unranked: string; ack: string; ackUp: string; finished: (place: number) => string; gems: (n: number) => string };
-  quests: { title: string; claim: string; claimed: string; resets: string; /** All three chests open. */ allDone: string; ready: (n: number) => string };
+  quests: { title: string; claim: string; claimed: string; resets: string; /** The key to the game a quest is done in. */ play: (game: string) => string; /** All three chests open. */ allDone: string; ready: (n: number) => string };
   /** The counters' popovers (hover, tap or Enter on a counter). */
   pop: { gemsTitle: string; gemsHave: (n: number) => string; gemsEarn: string; heartsTitle: string; heartsHave: (n: number, max: number) => string; heartsAbout: string; xpTitle: string; xpToday: (n: number) => string };
   /** The games' sections, one page each (a side list on a laptop, a bar at the bottom on a phone). */
@@ -187,7 +187,7 @@ const ro: GamesStrings = {
     unranked: 'Termină un nivel și intri în clasament.',
     ack: 'Bine!', ackUp: 'Super!', finished: (n) => `Săptămâna trecută ai terminat pe locul ${n}.`, gems: (n) => roCount(n, 'piatră prețioasă', 'pietre prețioase'),
   },
-  quests: { title: 'Misiunile zilei', claim: 'Ia cufărul', claimed: 'Primit', resets: 'Mâine vin misiuni noi.', allDone: 'Gata cu misiunile de azi! Mâine vin altele noi.', ready: (n) => (n === 1 ? 'un cufăr de deschis' : `${n} cufere de deschis`) },
+  quests: { title: 'Misiunile zilei', claim: 'Ia cufărul', claimed: 'Primit', resets: 'Mâine vin misiuni noi.', play: (game) => `Joacă ${game}`, allDone: 'Gata cu misiunile de azi! Mâine vin altele noi.', ready: (n) => (n === 1 ? 'un cufăr de deschis' : `${n} cufere de deschis`) },
   achievements: { title: 'Realizări', tier: (t, n) => `Treapta ${t} din ${n}`, labels: { locked: 'Blocat', tiers: { bronze: 'Bronz', silver: 'Argint', gold: 'Aur', legendary: 'Legendar' } } },
   pop: {
     gemsTitle: 'Pietre prețioase',
@@ -344,7 +344,7 @@ const en: GamesStrings = {
     unranked: 'Finish a level to join the table.',
     ack: 'OK!', ackUp: 'Great!', finished: (n) => `Last week you finished in place ${n}.`, gems: (n) => enCount(n, 'gem', 'gems'),
   },
-  quests: { title: 'Daily quests', claim: 'Open the chest', claimed: 'Claimed', resets: 'New quests come tomorrow.', allDone: 'Today’s quests are done! New ones come tomorrow.', ready: (n) => (n === 1 ? 'a chest to open' : `${n} chests to open`) },
+  quests: { title: 'Daily quests', claim: 'Open the chest', claimed: 'Claimed', resets: 'New quests come tomorrow.', play: (game) => `Play ${game}`, allDone: 'Today’s quests are done! New ones come tomorrow.', ready: (n) => (n === 1 ? 'a chest to open' : `${n} chests to open`) },
   achievements: { title: 'Achievements', tier: (t, n) => `Level ${t} of ${n}`, labels: { locked: 'Locked', tiers: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', legendary: 'Legendary' } } },
   pop: {
     gemsTitle: 'Gems',

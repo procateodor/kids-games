@@ -17,7 +17,10 @@ import { AnimalFace } from './AnimalFace';
 import { forgetPassed, lastPassed } from './passed';
 import { GAMES_STRINGS, type GamesStrings } from './strings';
 import { timeLeft } from '@/platform/i18n/duration';
-import { LEAGUE_PATH, QUESTS_PATH } from '@/games/paths';
+import { LEAGUE_PATH, QUESTS_PATH, playEndlessPath } from '@/games/paths';
+import { GameIcon } from '@/games/icons';
+import { DEFAULT_DIFFICULTY } from '@/games/kit/types';
+import { questGame } from './questGame';
 
 /*
  * The games' gamification (D-128), laid out as Duolingo lays out its own: each big part has a page (the games, the
@@ -497,7 +500,8 @@ export function LeagueNews({ data, locale, still, onlyUp = false, focusOnClose }
 
 
 /** Today's three quests, when new ones come, and the dialog a claimed chest opens. */
-export function QuestList({ data, now, locale, s }: Part) {
+/** Today's quests. On their own page (`played`: when each game was last played) those that not every game answers lead to one that does. */
+export function QuestList({ data, now, locale, s, played }: Part & { played?: Readonly<Record<string, number>> }) {
   const g = gamificationStrings[locale];
   const quests = selectQuests(data, now);
   const { claimQuest } = gamificationActions();
@@ -536,6 +540,7 @@ export function QuestList({ data, now, locale, s }: Part) {
       {quests.map((q) => {
         // time is counted in minutes on the bar, as the title says
         const scale = q.kind === 'playMs' ? MIN : 1;
+        const game = played && questGame(q.kind, played);
         return (
           <DailyQuestCard
             key={q.id}
@@ -546,6 +551,14 @@ export function QuestList({ data, now, locale, s }: Part) {
             max={Math.round(q.target / scale)}
             status={q.claimed ? 'claimed' : q.done ? 'ready' : 'in-progress'}
             onClaim={() => claim(q.id)}
+            action={game && (
+              <Button asChild variant="quiet" className="h-auto min-h-11 max-w-full justify-self-start py-1.5 whitespace-normal">
+                <Link to={playEndlessPath(game.slug, DEFAULT_DIFFICULTY)} data-quest-game={game.id}>
+                  <span aria-hidden className="grid size-7 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span>
+                  {s.quests.play(game.title[locale])}
+                </Link>
+              </Button>
+            )}
             claimLabel={s.quests.claim}
             claimedLabel={s.quests.claimed}
           />

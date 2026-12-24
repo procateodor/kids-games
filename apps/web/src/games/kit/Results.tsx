@@ -1,9 +1,9 @@
 import { useContext, useDeferredValue, useEffect, useId, useRef } from 'react';
 import { motion } from 'motion/react';
 import { RotateCcw } from 'lucide-react';
-import { BoltIcon, Button, Card, Character, Confetti, LevelCompleteCard, StarIcon, cn } from '@poiana/ui';
+import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, cn } from '@poiana/ui';
 import { CARD, Count, KEY, KEY_ROW, Panel, STATS, Stat, useFocusOnMount, type ResultEndlessProps, type ResultWonProps } from './Overlays';
-import { EarnedXp } from './help';
+import { EarnedXp, HeartWon } from './help';
 
 /** The confetti is thrown once the panel has been painted, so a slow device shows the panel sooner. */
 const useThrown = (thrown: boolean) => useDeferredValue(thrown, false);
@@ -66,6 +66,7 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
   const again = useFocusOnMount<HTMLButtonElement>();
   const record = Math.max(best, score);
   const earned = useContext(EarnedXp) ?? xp;
+  const heart = useContext(HeartWon);
   const celebrate = useThrown(newBest && !still);
   return (
     <Panel labelledBy={id} sudden="result">
@@ -86,7 +87,9 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
             {newBest ? t.newBest : t.endlessOver}
           </h2>
           {why && <p className="text-body font-extrabold text-heading short:text-small">{why}</p>}
-          {subtitle && <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{subtitle}</p>}
+          {/* (beside a heart won, a phone on its side has no room for the mode: the bar over the board has it) */}
+          {subtitle && <p className={cn('text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase', heart && 'short:hidden')}>{subtitle}</p>}
+          {heart && <p className="flex items-center justify-center gap-2 text-body font-extrabold text-heading short:text-small [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon aria-hidden />{t.heartWon}</p>}
         </div>
         <dl className={STATS}>
           <Stat label={t.stats.score} value={<Count n={score} />} />

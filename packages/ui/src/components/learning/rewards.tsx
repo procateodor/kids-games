@@ -88,6 +88,8 @@ export interface DailyQuestCardProps extends Omit<React.HTMLAttributes<HTMLDivEl
   onClaim?: () => void;
   claimLabel?: string;
   claimedLabel?: string;
+  /** Under the bar while the quest is under way: the way to where it is done (a link as a key). */
+  action?: React.ReactNode;
 }
 
 /**
@@ -95,7 +97,7 @@ export interface DailyQuestCardProps extends Omit<React.HTMLAttributes<HTMLDivEl
  * the reward chest (the bar's goal is the chest). Ready: the chest wiggles and a claim key comes under the row; claimed:
  * the chest is open with a check. Rows sit in a card, one under another, with a line between.
  */
-export function DailyQuestCard({ icon, title, value, max, status: statusProp, onClaim, claimLabel = 'Ia recompensa', claimedLabel = 'Primită', className, ...props }: DailyQuestCardProps) {
+export function DailyQuestCard({ icon, title, value, max, status: statusProp, onClaim, claimLabel = 'Ia recompensa', claimedLabel = 'Primită', action, className, ...props }: DailyQuestCardProps) {
   const status: QuestStatus = statusProp ?? (value >= max ? 'ready' : 'in-progress');
   return (
     <div data-slot="daily-quest" data-status={status} className={cn('grid gap-3 py-3', className)} {...props}>
@@ -114,6 +116,7 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
               )}
             </span>
           } />
+          {status === 'in-progress' && action}
         </div>
       </div>
       {status === 'ready' && onClaim && (

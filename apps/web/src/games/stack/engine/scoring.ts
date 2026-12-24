@@ -43,7 +43,7 @@ export function outcomeOf(s: GameState, bestScore = 0): GameOutcome {
     score: s.score,
     // the platform's counters, in this game's terms: the floors laid are the food, the highest floor is the length
     foodEaten: s.built,
-    maxLength: s.best,
+    maxLength: 0, // (a snake's length, D-128: a tower must not finish „Crește șarpele”)
     maxCombo: s.maxStreak,
     durationMs: Math.round(s.timeMs),
     powerUpsUsed: s.powerUpsUsed,

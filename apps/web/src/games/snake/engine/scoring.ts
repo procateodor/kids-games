@@ -42,6 +42,7 @@ export function outcomeOf(s: GameState, bestScore = 0): SnakeOutcome {
     score: s.score,
     foodEaten: s.foodEaten,
     maxLength: s.maxLength,
+    maxCombo: s.maxCombo,
     durationMs: s.timeMs,
     powerUpsUsed: s.powerUpsUsed,
     xp: xpFor(s, stars),

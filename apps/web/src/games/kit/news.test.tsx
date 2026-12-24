@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { EarnedXp } from './help';
+import { EarnedXp, HeartWon } from './help';
 import { ResultWon, endedBy } from './Overlays';
 import { StandardResult, cardRules } from './panels';
 import { SHELL_STRINGS } from './strings';
@@ -80,5 +80,18 @@ describe('the card of an endless run', () => {
     expect(screen.getByRole('dialog')).not.toHaveTextContent('Out of tries!');
     expect(endedBy({ wall: { title: 'Bonk!' } }, 'wall')).toBe('Bonk!');
     expect(endedBy({ wall: { title: 'Bonk!' } })).toBeUndefined();
+  });
+
+  it('says so when the run won a heart back, and only then', () => {
+    card();
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('You won a heart!');
+    document.body.innerHTML = '';
+    render(
+      <HeartWon.Provider value>
+        <StandardResult t={SHELL_STRINGS.en} outcome={{ mode: 'endless', won: false, stars: 1, score: 90, xp: 5, durationMs: 1000 } as never} title="Endless" best={200} still goal={null}
+          lost={{ heading: '', hint: '', icon: null }} hasNext={false} onNext={vi.fn()} onRetry={vi.fn()} onExit={vi.fn()} />
+      </HeartWon.Provider>,
+    );
+    expect(screen.getByRole('dialog')).toHaveTextContent('You won a heart!');
   });
 });

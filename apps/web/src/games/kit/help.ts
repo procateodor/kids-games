@@ -33,3 +33,6 @@ export const HeartsLeft = createContext<ReactNode>(null);
 
 /** All the XP the run just ended brought, the first win's and the three stars' extra with it, for the cards that end a run well; null where nothing keeps count (then the game's own number shows). */
 export const EarnedXp = createContext<number | null>(null);
+
+/** Whether the endless run just ended won a heart back, for its card. */
+export const HeartWon = createContext(false);

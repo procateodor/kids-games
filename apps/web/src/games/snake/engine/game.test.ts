@@ -293,6 +293,7 @@ describe('food, combo and poison', () => {
     const ev = run(s, Math.ceil(COMBO_MS / 100) + 2);
     expect(ev).toContainEqual({ type: 'comboEnd' });
     expect(s.combo).toBe(0);
+    expect(s.maxCombo).toBe(3);
   });
 
   test('poison cuts two segments, costs 20 points, breaks the combo and counts as hurt', () => {
@@ -520,6 +521,9 @@ describe('goals and stars', () => {
     expect(endlessStars(s)).toBe(2);
     expect(outcomeOf(s, 500)).toMatchObject({ mode: 'endless', levelId: 'endless-classic', won: false, newBest: false, xp: 42, difficulty: 'classic', cause: 'self' });
     expect(outcomeOf(s, 100)).toMatchObject({ won: true, newBest: true });
+    // the longest combo is told, for the quests (it never was: „Fă un combo x5” could not be done here)
+    s.maxCombo = 5;
+    expect(outcomeOf(s, 100).maxCombo).toBe(5);
     s.score = 5000;
     expect(outcomeOf(s).xp).toBe(50);
   });
