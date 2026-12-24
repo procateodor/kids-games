@@ -449,7 +449,9 @@ describe('what falls', () => {
       const s = game([formWave('rows', motion, kinds('zigzag', 8), { dive: 120 })]);
       let most = 0;
       let dived = false;
-      run(s, 1400, (g) => { for (const e of g.enemies) if (e.st !== 'happy') e.hp = 99; g.rocket.bubbles = 9; }, () => {
+      run(s, 1400, undefined, () => {
+        s.rocket.bubbles = 9;
+        for (const e of s.enemies) if (e.st !== 'happy') e.hp = 99;
         for (const e of s.enemies) if (e.on && (e.st === 'form' || e.st === 'tell')) { most = Math.max(most, Math.hypot(e.x - e.px, e.y - e.py)); dived ||= e.st === 'tell'; }
       });
       expect(dived).toBe(true);

@@ -126,6 +126,46 @@ describe('the field’s shape', () => {
     expect(seen).toBeGreaterThanOrEqual(2);
   });
 
+  it('what a hero throws leaves the hero that is seen and arrives, at the body that is seen, as its move lands; whoever is pushed glides', () => {
+    const { r, calls } = make();
+    r.resize(390, 724, 1);
+    r.setRooms(0, 132);
+    const s = createGame(configFromLevel(LEVELS[2]!, { ...teamOf(EMPTY_SAVE), roster: [{ id: 'tup', stars: 1 }, { id: 'martinel', stars: 1 }, { id: 'zuzu', stars: 1 }, { id: 'lulu', stars: 1 }] }));
+    ready(s);
+    /** The thing in the air in the last picture, if there is one: across. */
+    let ball: number | null = null;
+    let from = 0;
+    let landed = 0;
+    let at = 1000;
+    for (let i = 0; i < 1500 && landed < 6 && s.status === 'playing'; i++) {
+      const moves = tick(s).filter((e) => e.type === 'move' && e.role === 'toss').map((e) => ({ ...e }));
+      for (const e of moves) if (e.type === 'move') {
+        landed++;
+        expect(ball, 'in the air before its move lands').not.toBeNull();
+        expect(Math.abs(ball! - r.spot(e.tx, e.ty, e.to))).toBeLessThan(r.size * 0.2);
+        expect(Math.abs(from - r.spot(e.x, e.y, e.from))).toBeLessThan(r.size * 0.4);
+      }
+      calls.length = 0;
+      r.draw(s, 1, at += 17);
+      const now = calls.filter(([k, a]) => k === 'arc' && Math.abs(a[2]! - r.size * 0.1) < 1e-9);
+      if (now.length && ball === null) from = now[0]![1][0]!;
+      ball = now.length ? now[0]![1][0]! : null;
+    }
+    expect(landed).toBeGreaterThanOrEqual(3);
+    // a gust: three steps of the field at once
+    const u = s.units.find((o) => o.side === 1 && o.alive)!;
+    const before = r.spot(u.x, u.y, u.id);
+    u.x = u.px = Math.max(1, u.x - 3);
+    let was = before;
+    for (let i = 0; i < 60; i++) {
+      r.draw(s, 1, at += 17);
+      const x = r.spot(u.x, u.y, u.id);
+      expect(Math.abs(x - was)).toBeLessThan(r.size * 0.5);
+      was = x;
+    }
+    expect(Math.abs(was - before)).toBeGreaterThan(r.size);
+  });
+
   it('while the team is being placed three Grumps in one row stand in three columns, beside the card on a phone held sideways too', () => {
     const { r } = make();
     r.resize(844, 390, 2, BLEED);
