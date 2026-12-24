@@ -9,12 +9,6 @@ import { focusStops } from './focus';
  *   data-pad-side   a small key on a card's corner: going down a list passes it, a push to the side reaches it.
  */
 
-/** The page's focus ring for a controller (D-133): lit by a push, out again when the focus is on nothing. A ring that Tab lit is left alone. */
-export function padRing(on: boolean): void {
-  const mark = document.documentElement.dataset;
-  if (on) mark.focusRing ??= 'pad'; else if (mark.focusRing === 'pad') delete mark.focusRing;
-}
-
 const seen = (el: Element): boolean => !el.closest('[aria-hidden="true"]') && (el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true);
 /** The keys of a page or a panel that can be reached now, in order. */
 export const keysOf = (scope: Element): HTMLElement[] => focusStops(scope).filter(seen);

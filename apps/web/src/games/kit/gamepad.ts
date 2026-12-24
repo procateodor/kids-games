@@ -8,8 +8,6 @@
  */
 
 import { useEffect, useRef } from 'react';
-import { topPanel } from './focus';
-import { firstKey, goTo, keysOf, mainKey, padRing, placeIn, steer, stepBack } from './steer';
 import { notePress } from './strayPress';
 import type { Phase } from './types';
 
@@ -76,6 +74,17 @@ export function padPressed(pad: Pad, was: Record<PadButton, boolean>): readonly 
   return PRESSED;
 }
 
+/** What the controller calls itself, or null with none: its make says what is printed on its keys (kit/padHints.ts). */
+export function padName(): string | null {
+  try { return navigator.getGamepads?.().find((p) => p?.connected)?.id ?? null; } catch { return null; }
+}
+
+/** The page's focus ring for a controller (D-133): lit by a push, out again when the focus is on nothing. A ring that Tab lit is left alone. */
+export function padRing(on: boolean): void {
+  const mark = document.documentElement.dataset;
+  if (on) mark.focusRing ??= 'pad'; else if (mark.focusRing === 'pad') delete mark.focusRing;
+}
+
 /** The keys that are up: what a reader of the pad begins from. */
 export const NO_KEYS: Readonly<Record<PadButton, boolean>> = { a: false, b: false, start: false, left: false, right: false, up: false, down: false };
 export const WAYS: Partial<Record<PadButton, readonly [number, number]>> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
@@ -85,39 +94,19 @@ export const aslant = (pad: Pad, b: PadButton): boolean => {
   return !!way && (way[0] ? Math.abs(pad.y) > Math.abs(pad.x) : Math.abs(pad.x) >= Math.abs(pad.y));
 };
 
-/**
- * A pad's key on a panel: a push goes to the nearest key that way (round and round on a game's own panels), A presses
- * the one that has the focus, Start the panel's main key. B closes a window of the app over the game (a camp), and on
- * the start panel it leaves the game, whose key is its last; a result is not left by a key that was meant for the play.
- *
- * A push also lights the page's focus ring, as nothing else told that „De la capăt” had the focus and no longer
- * „Continuă”; any other key puts it out, so no ring comes up by itself on the next panel (D-133).
- */
-function onPanel(b: PadButton, intro: boolean): void {
-  const panel = topPanel();
+/** The part that moves about a panel (kit/padPanel.ts): fetched with the first controller, so a game does not carry it. */
+let panels: typeof import('./padPanel') | null = null;
+export const loadPanels = async (): Promise<typeof import('./padPanel')> => (panels ??= await import('./padPanel'));
+const onPanel = (b: PadButton, intro: boolean): void => {
   const at = document.activeElement;
-  const own = !!panel?.closest('[data-game]') || !panel?.closest('[data-slot]');
-  const way = WAYS[b];
+  // A presses what has the focus and waits for nothing. (A window of the app over the game keeps the ring: the focus stays among its keys.)
   if (b === 'a' && (at instanceof HTMLButtonElement || at instanceof HTMLAnchorElement)) {
-    // (a window of the app over the game keeps the ring: the focus stays among its keys)
-    if (own) padRing(false);
+    if (!at.closest('[role="dialog"][data-slot]')) padRing(false);
     at.click();
     return;
   }
-  if (!panel) return;
-  if (way || b === 'a') {
-    padRing(true);
-    const first = placeIn(panel) ? undefined : firstKey(panel);
-    if (first) goTo(first, panel);
-    else if (way) steer(panel, way[0], way[1], { round: own });
-    return;
-  }
-  // (out of a camp and back on the key that opened it: the ring stays, to show that)
-  if (b === 'b' && !own) { stepBack(panel); return; }
-  padRing(false);
-  if (b === 'start') mainKey(panel)?.click();
-  else if (intro) keysOf(panel).at(-1)?.click();
-}
+  if (panels) panels.onPanel(b, intro); else void loadPanels().then((m) => m.onPanel(b, intro), () => undefined);
+};
 
 /** What a play component tells `usePad`; the functions are read fresh each time, so they may close over a render. */
 export interface PadUse {
@@ -166,7 +155,7 @@ export function usePad(use: PadUse): void {
         if (!aslant(pad, b)) onPanel(b, ph === 'intro');
       }
     };
-    const on = () => { if (!raf) raf = requestAnimationFrame(poll); };
+    const on = () => { void loadPanels().catch(() => undefined); if (!raf) raf = requestAnimationFrame(poll); };
     const off = () => { if (!readPad()) { cancelAnimationFrame(raf); raf = 0; latest.current.hold?.(null); } };
     window.addEventListener('gamepadconnected', on);
     window.addEventListener('gamepaddisconnected', off);

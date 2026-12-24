@@ -1,6 +1,6 @@
 import { focusStops, topPanel } from '@/games/kit/focus';
-import { NO_KEYS, WAYS, aslant, padPressed, readPad, type PadButton } from '@/games/kit/gamepad';
-import { firstKey, goTo, keysOf, mainKey, padRing, placeIn, stepBack, steer } from '@/games/kit/steer';
+import { NO_KEYS, WAYS, aslant, padPressed, padRing, readPad, type PadButton } from '@/games/kit/gamepad';
+import { firstKey, goTo, keysOf, mainKey, placeIn, stepBack, steer } from '@/games/kit/steer';
 
 /*
  * A game controller on the app's own pages: the hub, a game's page with its path, the league, the quests, the settings.

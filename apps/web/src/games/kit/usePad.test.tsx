@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { act, render, screen } from '@testing-library/react';
-import { usePad, type Pad, type PadUse } from './gamepad';
+import { loadPanels, usePad, type Pad, type PadUse } from './gamepad';
 import { ResultLost } from './Overlays';
 import { SHELL_STRINGS } from './strings';
 import type { Phase } from './types';
@@ -20,6 +20,9 @@ function Game() {
   usePad(use);
   return <button type="button" onClick={clicked}>Go</button>;
 }
+
+// (fetched with the first controller; here it is there from the start, so a press is answered in its own frame)
+beforeAll(async () => { await loadPanels(); });
 
 describe('usePad', () => {
   beforeEach(() => {
