@@ -9,6 +9,7 @@ import { teamWaits } from '../engine/advice';
 import { choicesDue, clearedCount, ownedIds, readSave, totalStars } from '../engine/save';
 import { STRINGS } from '../strings';
 import { HeroArt } from '../ui/Art';
+import { newsOf } from '../ui/news';
 
 const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
 
@@ -33,6 +34,9 @@ export function CampCard({ locale }: { locale: Locale }) {
   const [save] = useGameSave('eroii', readSave);
   const [open, setOpen] = useState(false);
   const waits = !open && looked !== clearedCount(save) && !!teamWaits(save);
+  // closed, with nothing waiting in it, it says what the path brings next, as the card of a win does
+  const next = open || waits || choicesDue(save) > 0 || !clearedCount(save) ? undefined
+    : newsOf(save, { coins: 0, sparks: 0, first: false, badges: 0, badge: '', joined: '', choice: false, level: 0 }, locale)?.line;
   const titleId = useId();
   const bodyId = useId();
   const owned = ownedIds(save);
@@ -54,7 +58,8 @@ export function CampCard({ locale }: { locale: Locale }) {
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">
-          {LINE[locale](owned.length, HERO_IDS.length, save.level, totalStars(save))} {t.intro.campAbout}.
+          {LINE[locale](owned.length, HERO_IDS.length, save.level, totalStars(save))} {!next && `${t.intro.campAbout}.`}
+          {next && <b data-camp-next="" className="block text-foreground">{next}</b>}
           {(waits || choicesDue(save) > 0) && <b className="block text-success-text">{choicesDue(save) > 0 ? CHOICE[locale] : WAITS[locale]}</b>}
         </p>
         <Button type="button" block size="lg" variant="secondary" aria-expanded={open} aria-controls={bodyId} data-pad-back={open ? '' : undefined}

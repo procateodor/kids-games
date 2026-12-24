@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { use } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RivalPassed } from '@/games/kit/help';
 import type { GameProps } from '@/games/kit/types';
 import { GAMES, type GameModule } from '@/games/registry';
 import { emptyData, useGamificationStore } from '@/platform/gamification';
@@ -12,13 +14,13 @@ const levels = [1, 2, 3].map((n) => ({ id: `u1-${n}`, unit: 1, index: n, boss: f
 /** A game that ends at a press. */
 function Stub({ levelId, onFinish, onNext, onExit, onOutOfHearts }: GameProps) {
   const over = (won: boolean) => () => onFinish({ mode: levelId ? 'adventure' : 'endless', levelId: levelId ?? '', won, stars: won ? 3 : 0, score: won ? 60 : 0, durationMs: 1000, xp: won ? 25 : 0 });
-  return <><p>level {levelId}</p><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
+  return <><p>level {levelId}</p><p data-rival="">{use(RivalPassed)}</p><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
 }
 const module = (endless = true): GameModule => ({
   Game: Stub, levels, units: [], layout: [{ id: 'unit-1', levels: levels.map((l) => l.id) }],
   ...(endless ? { endless: { about: { ro: '', en: '' }, difficulties: [{ id: 'classic', name: { ro: 'Clasic', en: 'Classic' }, about: { ro: '', en: '' } }] } } : {}),
 });
-function Where() { return <output>{useLocation().pathname}</output>; }
+function Where() { const l = useLocation(); return <output data-state={JSON.stringify(l.state)}>{l.pathname}</output>; }
 const at = () => document.querySelector('output')!.textContent;
 const open = (path: string, m = module()) => render(
   <MemoryRouter initialEntries={[path]}>
@@ -105,6 +107,18 @@ describe('the day’s goal reached', () => {
   });
 });
 
+describe('a rival passed, on the result', () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 10, 12) }); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it.each([[90, /^Ai trecut de .+!$/], [0, /^$/]])('with %i XP from before today: a child who has met the league is told, one on the first day of all is not', (total, line) => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total, byDay: {} } } }));
+    open('/joaca/sarpele/nivel/u1-1');
+    press('win');
+    expect(document.querySelector('[data-rival]')!.textContent).toMatch(line);
+  });
+});
+
 describe('no hearts left', () => {
   const none = (gems = 0) => act(() => useGamificationStore.setState({ data: { ...emptyData(), gems, hearts: { count: 0, regenFrom: Date.now() } } }));
 
@@ -132,5 +146,18 @@ describe('no hearts left', () => {
     open('/joaca/sarpele/nivel/u1-1');
     press(/Umple inimile/);
     expect(screen.getByText('level u1-1')).toBeInTheDocument();
+  });
+});
+
+describe('leaving an endless run', () => {
+  it('tells the game’s page which pace it was, so its endless card is in view there; a level leaves nothing', () => {
+    const state = () => document.querySelector('output')!.getAttribute('data-state');
+    const { unmount } = open('/joaca/sarpele/fara-sfarsit/classic');
+    press('exit');
+    expect([at(), state()]).toEqual(['/jocuri/sarpele/', '{"endless":"classic"}']);
+    unmount();
+    open('/joaca/sarpele/nivel/u1-1');
+    press('exit');
+    expect([at(), state()]).toEqual(['/jocuri/sarpele/', 'null']);
   });
 });

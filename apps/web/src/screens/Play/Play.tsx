@@ -7,7 +7,7 @@ import { BoltIcon, Button, Character, ChestArt, FlameIcon, GemIcon, HeartIcon, S
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
-import { EarnedXp, HeartWon, HeartsLeft, NextHelp, helpFor, noteResult } from '@/games/kit/help';
+import { BackToPath, EarnedXp, HeartWon, HeartsLeft, RivalPassed, NextHelp, helpFor, noteResult } from '@/games/kit/help';
 import { PadWords } from '@/games/kit/padWords';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
@@ -75,6 +75,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
   // the highest rival the last run passed, for its pill
   const [passed, setPassed] = useState<LeagueRow | null>(null);
+  // the first day of all: the rival waits for the pages that show the league, not told on the card of a first win
+  const [dayOne, setDayOne] = useState(false);
   // the day's goal was reached on this screen: told as the child leaves it, then on to what they had pressed
   const proud = useRef<Omit<DayNews, 'chests'> | null>(waitingNews());
   const firstDay = useRef(waitingNews() !== null);
@@ -91,6 +93,12 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   // the difficulty asked for in the address, when the game has it
   const difficulty = module.endless?.difficulties.find((d) => d.id === asked)?.id;
   const page = gamePath(game.slug);
+  // back from an endless run, its card on the game's page is in view, at the pace just played (the page went to the path)
+  const onExit = () => leave(() => navigate(page, { state: difficulty ? { endless: difficulty } : null }));
+  // the same way out for the card of a level won, handed to it past the game
+  const exit = useRef(onExit);
+  useEffect(() => { exit.current = onExit; });
+  const [backToPath] = useState(() => () => exit.current());
   const [entered, setEntered] = useState(false);
   // the tab is named after the game being played (and the level, in adventure), not after the games page
   const gameTitle = t('seo.game', { title: game.title[locale] });
@@ -127,9 +135,11 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     const climbed = passedRivals(selectLeague(useGamificationStore.getState().data, Date.now()).rows, earned.league.rankBefore, earned.league.rankAfter);
     setPassed(climbed[0] ?? null);
     notePassed(climbed);
+    const newcomer = data.xp.total + earned.xp.total === earned.xp.today;
+    setDayOne(newcomer);
     // the first day of all: the first win reached a goal nobody had told the child of, and its screen stood between them
     // and their second level. That day it waits until they leave the game
-    if (earned.xp.dailyGoalReached) firstDay.current = data.xp.total + earned.xp.total === earned.xp.today;
+    if (earned.xp.dailyGoalReached) firstDay.current = newcomer;
     if (earned.xp.dailyGoalReached) proud.current = { xp: earned.xp.today, streak: earned.streak.current, passed: null };
     // (runs after the one that reached the goal, before leaving, add to the news)
     if (proud.current) proud.current = { xp: earned.xp.today, streak: earned.streak.current, passed: climbed[0] ?? proud.current.passed };
@@ -168,6 +178,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <NextHelp.Provider value={help}>
         <EarnedXp.Provider value={earnedXp}>
         <HeartWon.Provider value={heartWon}>
+        <RivalPassed.Provider value={passed?.animal && !dayOne ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
+        <BackToPath.Provider value={backToPath}>
         <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
         <ShopGame.Provider value={mode === 'endless' ? game.id : null}>
         <module.Game
@@ -184,12 +196,14 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           onOutOfHearts={() => setEntered(false)}
           locale={locale}
           className="size-full"
-          onExit={() => leave(() => navigate(page))}
+          onExit={onExit}
           onFinish={finish}
           onNext={level ? next : undefined}
         />
         </ShopGame.Provider>
         </HeartsLeft.Provider>
+        </BackToPath.Provider>
+        </RivalPassed.Provider>
         </HeartWon.Provider>
         </EarnedXp.Provider>
         </NextHelp.Provider>

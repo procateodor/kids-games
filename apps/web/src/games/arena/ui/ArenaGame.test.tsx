@@ -248,7 +248,7 @@ describe('ArenaGame', () => {
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false, stars: 0 });
     act(() => { vi.advanceTimersByTime(2500); });
     expect(screen.getByText(/^(Pleoșc! Ai ajuns în iaz|Ai fluturat steagul alb)$/)).toBeInTheDocument();
-    expect(screen.getByText((words) => words.endsWith(`Data viitoare publicul te susține (+8% la fiecare șansă) și îți împrumută putere.${camp}`))).toBeInTheDocument();
+    expect(screen.getByText((words) => words.endsWith(`Data viitoare publicul te susține (+15% la fiecare șansă) și îți împrumută putere.${camp}`))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
     const save = kept();
     expect(save.coins).toBe(coins);

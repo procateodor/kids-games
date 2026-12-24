@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { playedBefore } from './support/visit';
 
 /**
  * doc 14 §8.3: in English, no Romanian text shows (or is read to a screen reader) outside an element marked
@@ -77,6 +78,7 @@ test('the catalogue net is not empty', () => { expect(RO.length).toBeGreaterThan
 for (const path of ['/', '/jocuri', '/jocuri/sarpele/', '/jocuri/autostrada/', '/jocuri/racheta/', '/jocuri/dealuri/', '/jocuri/bolidul/', '/jocuri/norisor/', '/jocuri/perechile/', '/jocuri/goana/', '/jocuri/peticele/', '/jocuri/cosurile/', '/jocuri/zidul/', '/jocuri/cartitele/', '/jocuri/culesul/', '/jocuri/livada/', '/jocuri/turnul/', '/jocuri/bulele/', '/jocuri/baia/', '/jocuri/camara/', '/jocuri/istetii/', '/jocuri/paznicii/', '/jocuri/turnirul/', '/jocuri/stropii/', '/jocuri/eroii/', '/jocuri/catesunt/', '/jocuri/bucatele/', '/jocuri/clasament/', '/jocuri/misiuni/', '/nu-exista']) {
   test(`English ${path}`, async ({ page }) => {
     await seed(page);
+    await playedBefore(page);
     await page.goto(path);
     await expect(page.locator('h1').first()).toBeVisible();
     await page.waitForTimeout(500);

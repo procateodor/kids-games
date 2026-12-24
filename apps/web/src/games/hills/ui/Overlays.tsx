@@ -23,6 +23,8 @@ interface IntroProps {
   t: HillsStrings;
   locale: Locale;
   level?: LevelDef;
+  /** The seconds this try has, where there is a clock: the level's, and what help adds to them. */
+  seconds?: number;
   difficulty?: Difficulty;
   best?: number;
   coarse: boolean;
@@ -37,7 +39,7 @@ interface IntroProps {
 const starRules = (t: HillsStrings, level: LevelDef) => [t.starFinish, level.par.score ? t.starScore(level.par.score) : t.starUpright, t.starTime(level.par.seconds)];
 
 /** Before the start: the drive with its goal, its time limit, its tip and its star rules; in endless the difficulty and the best score. */
-export function Intro({ t, chances, locale, level, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
+export function Intro({ t, chances, locale, level, seconds, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
   return (
     <GameIntro
       t={t}
@@ -46,7 +48,7 @@ export function Intro({ t, chances, locale, level, difficulty, best, coarse, boo
       title={title}
       goals={level ? [
         { icon: <TargetIcon />, text: t.goal(level.goal) },
-        ...(level.timeLimitSec ? [{ icon: <ClockIcon />, text: t.timeLimit(level.timeLimitSec) }] : []),
+        ...(seconds ? [{ icon: <ClockIcon />, text: t.timeLimit(seconds) }] : []),
         { icon: <BoostIcon kind="chance" />, text: t.easier.start(chances) },
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },

@@ -21,6 +21,8 @@ interface IntroProps {
   t: RocketStrings;
   locale: Locale;
   level?: LevelDef;
+  /** The seconds this try has, where there is a clock: the level's, and what help adds to them. */
+  seconds?: number;
   difficulty?: Difficulty;
   best?: number;
   coarse: boolean;
@@ -35,7 +37,7 @@ interface IntroProps {
 const starRules = (t: RocketStrings, level: LevelDef) => [t.starFinish, level.par.seconds ? t.starTime(level.par.seconds) : t.starFireflies(level.par.fireflies), t.starClean];
 
 /** Before the start: the flight with its goal, its time limit, its tip and its star rules; in endless the difficulty and the best score. */
-export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
+export function Intro({ t, locale, level, seconds, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
   return (
     <GameIntro
       t={t}
@@ -44,7 +46,7 @@ export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onSt
       title={title}
       goals={level ? [
         { icon: <TargetIcon />, text: t.goal(level.goal) },
-        ...(level.timeLimitSec ? [{ icon: <ClockIcon />, text: t.timeLimit(level.timeLimitSec) }] : []),
+        ...(seconds ? [{ icon: <ClockIcon />, text: t.timeLimit(seconds) }] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },

@@ -36,3 +36,9 @@ export const EarnedXp = createContext<number | null>(null);
 
 /** Whether the endless run just ended won a heart back, for its card. */
 export const HeartWon = createContext(false);
+
+/** A rival the run just ended passed in the league, as a line with their face (the play screen draws it), for the cards that end a run well. */
+export const RivalPassed = createContext<ReactNode>(null);
+
+/** The way from a level won back to the path, for its card; null where nothing keeps one. */
+export const BackToPath = createContext<(() => void) | null>(null);

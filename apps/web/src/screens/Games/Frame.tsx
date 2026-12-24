@@ -55,34 +55,45 @@ function useStickyTop(ref: RefObject<HTMLElement | null>): number {
  */
 export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, children }: FrameProps) {
   const { t } = useTranslation('shell');
-  const aside = useRef<HTMLElement>(null);
-  const stickyTop = useStickyTop(aside);
+  // before the first run of all: a new child met „0 0 5 0” (four signs that mean nothing yet), a league, a goal and
+  // three quests round the one thing to press. They come with the first run; until then the page is one calm column
+  const fresh = data.stats.runs === 0 && data.xp.total === 0;
   return (
     <div data-ui className="min-h-dvh bg-background text-foreground">
       <SkipLink target={titleId}>{t('welcome.skip')}</SkipLink>
       <Bar still={still} />
       {/* on a phone the four spread across the screen; from a small tablet up they keep together at the left, under the
           logo, as the page's words do (spread over 800 px they read as four strays, D-176) */}
-      {/* (not before the first run: a new child met „0 0 5 0”, four signs that mean nothing yet, over the one thing to press) */}
-      {(data.stats.runs > 0 || data.xp.total > 0) && <StatsRow data={data} now={now} locale={locale}
+      {!fresh && <StatsRow data={data} now={now} locale={locale}
         className="mx-auto min-h-16 max-w-6xl bg-background px-4 sm:justify-start sm:gap-4 sm:px-5 lg:hidden" />}
-      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 max-lg:short:pt-2 max-lg:short:pb-12 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
+      <div className={cn('mx-auto grid grid-cols-[minmax(0,1fr)] gap-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 max-lg:short:pt-2 [@media(orientation:landscape)_and_(max-height:27em)]:pt-2 max-lg:short:pb-12 sm:px-5 lg:pb-20',
+        fresh ? 'max-w-3xl' : 'max-w-6xl lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16')}>
         {/* the page's sections, then the column's cards, rise into place one after another as the page first appears
             (D-180), once: a scroll or a new number never plays it again; with motion off they are simply there */}
-        <main className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 max-lg:short:gap-4', !still && 'rise-stagger')}>{children}</main>
-        {/* from a laptop up the right column stays in view while the page scrolls (D-133, D-135): pinned by its top when
-            it fits the screen, by its bottom when it is taller (it scrolls with the page until its last card is in view) */}
-        {/* under the page on a tablet, its cards two by two (a card alone at the end takes the row), not stretched to 700 px
-            each (D-176); a game's page has only today's goal there, so it keeps one column */}
-        <aside ref={aside} style={{ top: stickyTop }}
-          className={cn('grid content-start gap-6 lg:sticky lg:self-start', !asideTop && 'md:max-lg:grid-cols-2 md:max-lg:[&>section:last-child:nth-of-type(odd)]:col-span-2', !still && 'rise-stagger')}>
-          <StatsRow data={data} now={now} locale={locale} className="hidden lg:flex" />
-          {asideTop}
-          <SidePanel data={data} now={now} locale={locale} page={page} brief={!!asideTop} />
-        </aside>
+        <main className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 max-lg:short:gap-4 [@media(orientation:landscape)_and_(max-height:27em)]:gap-4', !still && 'rise-stagger')}>{children}</main>
+        {!fresh && <Aside data={data} now={now} locale={locale} page={page} top={asideTop} still={still} />}
       </div>
       <TabBar page={page} data={data} now={now} locale={locale} still={still} />
     </div>
+  );
+}
+
+/**
+ * The right-hand column. From a laptop up it stays in view while the page scrolls (D-133, D-135): pinned by its top when
+ * it fits the screen, by its bottom when it is taller (it scrolls with the page until its last card is in view). On a
+ * tablet it stands under the page, its cards two by two (a card alone at the end takes the row), not stretched to 700 px
+ * each (D-176); a game's page has only today's goal there, so it keeps one column.
+ */
+function Aside({ data, now, locale, page, top, still }: { data: GamificationData; now: number; locale: Locale; page: GamesPage; top?: ReactNode; still: boolean }) {
+  const aside = useRef<HTMLElement>(null);
+  const stickyTop = useStickyTop(aside);
+  return (
+    <aside ref={aside} style={{ top: stickyTop }}
+      className={cn('grid content-start gap-6 lg:sticky lg:self-start', !top && 'md:max-lg:grid-cols-2 md:max-lg:[&>section:last-child:nth-of-type(odd)]:col-span-2', !still && 'rise-stagger')}>
+      <StatsRow data={data} now={now} locale={locale} className="hidden lg:flex" />
+      {top}
+      <SidePanel data={data} now={now} locale={locale} page={page} brief={!!top} />
+    </aside>
   );
 }
 

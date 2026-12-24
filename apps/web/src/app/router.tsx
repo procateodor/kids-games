@@ -88,7 +88,8 @@ function Root() {
       <UpdateToast />
       <StorageNotice />
       <Outlet />
-      <ToastHost />
+      {/* (a notice waits for the way out of a game: the first „Poiana merge acum și fără internet” came down over its pause key) */}
+      <ToastHost paused={pathname.startsWith('/joaca/')} />
       {/* (Ctrl+K opened the search over a running game) */}
       <CommandHost disabled={pathname.startsWith('/joaca/')} />
       {showFps && FpsMeter && <Suspense fallback={null}><FpsMeter /></Suspense>}

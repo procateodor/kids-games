@@ -42,7 +42,7 @@ describe('SplashGame', () => {
     render(<SplashGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
     expect(screen.getByRole('dialog', { name: 'Primii pași' })).toBeInTheDocument();
     expect(screen.getByText('Spală Noroieții din 6 camere.')).toBeInTheDocument();
-    expect(screen.getByText('Pierde cel mult o strălucire')).toBeInTheDocument();
+    expect(screen.getByText('Pierde cel mult 2 străluciri')).toBeInTheDocument();
     expect(screen.getByText('Oac')).toBeInTheDocument();
     expect(screen.getByText('Noroieții de aici')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tabăra' })).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe('SplashGame', () => {
     const first = render(<SplashGame mode="adventure" levelId="u3-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(/ waits in the last room\.$/)).toBeInTheDocument();
-    expect(screen.getByText('Lose at most one shine')).toBeInTheDocument();
+    expect(screen.getByText('Lose at most 4 shine')).toBeInTheDocument();
     first.unmount();
     render(<SplashGame mode="endless" difficulty="calm" bestScore={420} locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Endless · Calm' })).toBeInTheDocument();

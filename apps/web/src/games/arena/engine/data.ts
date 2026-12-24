@@ -31,6 +31,8 @@ export const EDGE = 80;
 export const FLUSTER = 25;
 export const SUPPORT = 8;
 export const MAX_SUPPORT = 3;
+/** What the crowd adds in all, in percent: nearly twice as much against a league's champion, who stopped a small child even with all of it (simulated). */
+export const supportOf = (tries: number, boss: boolean): number => Math.min(MAX_SUPPORT, tries) * (boss ? 15 : SUPPORT);
 
 export const MOVES: Record<Exclude<MoveId, 'sig'>, MoveSpec> = {
   fwd: { kind: 'walk', cost: 0, range: [2, 9], steps: 1 },

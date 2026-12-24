@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { HILLS_LAYOUT, HILLS_LEVELS, hillsModule } from '../index';
+import { LEVELS } from '../engine/levels';
+import { STRINGS } from '../strings';
 import { HillsGame } from './HillsGame';
 
 // jsdom has no 2D canvas: the land stays blank and the rest of the game still works
@@ -53,6 +55,13 @@ describe('HillsGame', () => {
     expect(screen.getByRole('dialog', { name: 'Endless · Turbo' })).toBeInTheDocument();
     expect(screen.getAllByText('Best: 420').length).toBeGreaterThan(0);
     expect(screen.getByText('Steep slopes, long jumps and speed arrows.')).toBeInTheDocument();
+  });
+
+  test('with help, a drive against the clock says the time it really has', () => {
+    const timed = LEVELS.find((l) => l.timeLimitSec)!;
+    render(<HillsGame mode="adventure" levelId={timed.id} locale="ro" help={2} onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByRole('dialog')).toHaveTextContent(STRINGS.ro.timeLimit(timed.timeLimitSec! + 20));
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(STRINGS.ro.timeLimit(timed.timeLimitSec!));
   });
 
   test('an unknown level is an error, not blank land', () => {

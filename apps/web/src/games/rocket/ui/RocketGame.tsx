@@ -10,13 +10,12 @@ import {
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
-import { chances } from '../../kit/help';
 import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botFly } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, START_X, STEP_MS, applyBoosts, createGame, powerLeft, setThrust, tick } from '../engine/game';
+import { BOOSTS, HELP_TIME_MS, START_X, STEP_MS, applyBoosts, createGame, helped, powerLeft, setThrust, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { ALL_POWERS, type GameState, type RocketEvent } from '../engine/types';
@@ -125,7 +124,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
-    if (level && help) applyBoosts(s, chances(help));
+    if (level) helped(s, help);
     run.current = { s, ...newClock(), done: false, prev: { x: s.x, y: s.y, a: s.tilt } };
     renderer.current?.setConfig(cfg);
     first.start();
@@ -134,7 +133,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     setOutcome(null);
     setWon(false);
     clearCallout();
-    boostCall.current = level && help ? t.easier.given(help) : '';
+    boostCall.current = level && help ? (level.timeLimitSec ? t.moreTime : t.easier.given(help)) : '';
   };
 
   /* ---------- the thrusters: what is held, and what that fires ---------- */
@@ -311,7 +310,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     onDone: () => {
       if (run.current) run.current.last = 0;
       setPhase('playing');
-      if (boostCall.current) { shout(boostCall.current, 'super'); say(boostCall.current, true); boostCall.current = ''; }
+      if (boostCall.current) { shout(boostCall.current, 'super'); say(level?.timeLimitSec && help ? `${boostCall.current} ${t.easier.given(help)}` : boostCall.current, true); boostCall.current = ''; }
     },
   });
 
@@ -404,7 +403,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
       {coarse && canPause && <Thrusters t={t} firing={firing} onHold={hold} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
-        <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
+        <Intro t={t} locale={locale} level={level} seconds={level?.timeLimitSec && level.timeLimitSec + (help * HELP_TIME_MS) / 1000} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
           title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}

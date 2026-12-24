@@ -14,7 +14,7 @@ export interface SplashStrings extends ShellStrings {
   goal: (rooms: number) => string;
   goalBoss: (name: string) => string;
   goalShort: string;
-  starShine: string;
+  starShine: (n: number) => string;
   controlsKeys: string;
   controlsTouch: string;
   shine: string;
@@ -52,7 +52,7 @@ export const STRINGS: Record<Locale, SplashStrings> = {
     goal: (n) => `Spală Noroieții din ${roCount(n, 'cameră', 'camere')}.`,
     goalBoss: (name) => `În ultima cameră te așteaptă ${name}.`,
     goalShort: 'Camere',
-    starShine: 'Pierde cel mult o strălucire',
+    starShine: (n) => `Pierde cel mult ${roCount(n, 'strălucire', 'străluciri')}`,
     controlsKeys: 'Săgețile (sau W, A, S, D) ori mouse-ul ținut apăsat te duc prin cameră. Când stai pe loc, stropitoarea pornește singură. Abilitățile se aleg cu 1, 2, 3 sau cu Tab și Enter. P pune pauză.',
     controlsTouch: 'Ține degetul oriunde pe ecran și trage: eroul merge încotro tragi. Ridică degetul și stă pe loc: atunci stropește singur.',
     shine: 'străluciri',
@@ -101,7 +101,7 @@ export const STRINGS: Record<Locale, SplashStrings> = {
     goal: (n) => `Wash the Mudlings of ${enCount(n, 'room', 'rooms')}.`,
     goalBoss: (name) => `${name} waits in the last room.`,
     goalShort: 'Rooms',
-    starShine: 'Lose at most one shine',
+    starShine: (n) => `Lose at most ${n} shine`,
     controlsKeys: 'The arrow keys (or W, A, S, D) or a held mouse button walk you through the room. Stand still and the sprayer starts by itself. Choose skills with 1, 2, 3 or with Tab and Enter. P pauses.',
     controlsTouch: 'Hold a finger anywhere on the screen and drag: the hero walks the way you drag. Lift the finger and it stands still: then it sprays by itself.',
     shine: 'shine',

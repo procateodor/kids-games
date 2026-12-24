@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { LEAGUE_TIERS, RIVALS, dailyQuests, dayKey, emptyData, gamificationStrings, selectLeague, useGamificationStore, weekStartKey } from '@/platform/gamification';
 import { MemoryRouter } from 'react-router';
@@ -181,6 +181,23 @@ describe('the day', () => {
     expect(screen.getByText('Gata cu misiunile de azi! Mâine vin altele noi.')).toBeInTheDocument();
   });
 
+  it('a chest closed, the focus goes on to the next chest’s key, and after the last to the quest just done', async () => {
+    const { data } = withQuests(1);
+    act(() => useGamificationStore.setState({ data }));
+    const List = () => <QuestList data={useGamificationStore((s) => s.data)} now={Date.now()} locale="ro" s={GAMES_STRINGS.ro} />;
+    render(<List />);
+    const open = async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Ia cufărul' })[0]!);
+      fireEvent.click(await screen.findByRole('button', { name: 'Continuă' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    };
+    await open();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Ia cufărul' })).toHaveFocus());
+    await open();
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-quest', Object.keys(data.quests.progress)[2]));
+    act(() => useGamificationStore.getState().reset());
+  });
+
   it('chests that wait are counted on the quests’ tab', () => {
     const { data, now } = withQuests(1);
     const { unmount } = render(<MemoryRouter><GamesFrame titleId="t" page="games" data={data} now={now} locale="ro" still>x</GamesFrame></MemoryRouter>);
@@ -220,14 +237,14 @@ describe('the day', () => {
   });
 });
 
-describe('the counters on a phone', () => {
+describe('the counters of a new child', () => {
   const frame = (data = emptyData()) => render(<MemoryRouter><GamesFrame titleId="t" page="games" data={data} now={Date.now()} locale="ro" still>{null}</GamesFrame></MemoryRouter>);
-  // (the laptop's column has its own row of them)
-  const rows = () => screen.getAllByRole('button', { name: /inimi$/ }).length;
+  // (a phone's row and the laptop's column's)
+  const rows = () => screen.queryAllByRole('button', { name: /inimi$/ }).length;
 
   it('come with the first run: nothing stands over the first key of a new child', () => {
     const { unmount } = frame();
-    expect(rows()).toBe(1);
+    expect(rows()).toBe(0);
     unmount();
     const data = emptyData();
     data.stats.runs = 1;

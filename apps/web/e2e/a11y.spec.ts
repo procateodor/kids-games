@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
-import { returningVisit } from './support/visit';
+import { playedBefore, returningVisit } from './support/visit';
 
 /**
  * doc 11 §C.9 and doc 14 §3: axe on every shell screen, in each colour theme. Desktop only: the touch projects run the
@@ -50,6 +50,7 @@ for (const theme of ['light', 'dark', 'contrast'] as const) {
   for (const [name, url, ready] of SCREENS) {
     test(`axe: ${name} (${theme})`, async ({ page }) => {
       await returningVisit(page);
+      await playedBefore(page);
       await seed(page, { theme, welcomed: url !== '/' });
       await page.goto(url);
       await ready(page);
@@ -57,6 +58,18 @@ for (const theme of ['light', 'dark', 'contrast'] as const) {
       expect(await axe(page)).toEqual([]);
     });
   }
+}
+
+// before the first run the page is a column of its own shape, with nothing beside it
+for (const theme of ['light', 'dark', 'contrast'] as const) {
+  test(`axe: games, the first day (${theme})`, async ({ page }) => {
+    await returningVisit(page);
+    await seed(page, { theme, welcomed: true });
+    await page.goto('/jocuri');
+    await expect(page.getByRole('heading', { name: 'Bun venit! Hai să ne jucăm!' })).toBeVisible();
+    await expect(page.getByRole('complementary')).toHaveCount(0);
+    expect(await axe(page)).toEqual([]);
+  });
 }
 
 // The first visit's „ready offline” notice, scanned once it has slid in (a returning visit never shows it, above). The

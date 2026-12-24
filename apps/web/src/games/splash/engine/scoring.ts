@@ -5,7 +5,7 @@ import type { Difficulty, GameState } from './types';
 export const XP = { base: 10, perStar: 5, endlessDivisor: 10, endlessCap: 50 } as const;
 
 /**
- * Adventure stars, each earned on its own: ★ reach the trail's end; ★ lose at most one shine on the way; ★ get there
+ * Adventure stars, each earned on its own: ★ reach the trail's end; ★ lose no more shine than the trail forgives; ★ get there
  * within the trail's time. A lost run has none.
  */
 export function adventureStars(s: GameState): number {
@@ -14,7 +14,7 @@ export function adventureStars(s: GameState): number {
 }
 /** The rules of the second and the third star the run kept; the result's card names the first one missed. */
 export const rulesKept = (s: GameState): RulesKept => [fewSplats(s), inTime(s)];
-export const fewSplats = (s: GameState): boolean => s.splats <= 1;
+export const fewSplats = (s: GameState): boolean => s.splats <= s.cfg.splats;
 export const inTime = (s: GameState): boolean => s.timeMs <= s.cfg.par * 1000;
 
 /** Endless stars: one per score threshold passed. */

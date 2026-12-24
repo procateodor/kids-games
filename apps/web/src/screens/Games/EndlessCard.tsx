@@ -12,19 +12,20 @@ import { GAMES_STRINGS } from './strings';
  * A game's endless mode, as a card of the right-hand panel (on a phone, over the path): a light green band with its name,
  * the record and the game's picture beside them, then what it is, the difficulty (and what it changes) and PLAY across it.
  */
-export function EndlessCard({ game, endless, locale, onPlay, className }: {
-  game: GameMeta; endless: NonNullable<GameModule['endless']>; locale: Locale; onPlay(d: Difficulty): void; className?: string;
+export function EndlessCard({ game, endless, locale, onPlay, pace = DEFAULT_DIFFICULTY, className }: {
+  game: GameMeta; endless: NonNullable<GameModule['endless']>; locale: Locale; onPlay(d: Difficulty): void;
+  /** The pace it opens with: the one just played, on the way back from a run. */ pace?: Difficulty; className?: string;
 }) {
   const s = GAMES_STRINGS[locale];
   const titleId = useId();
-  const [difficulty, setDifficulty] = useState<Difficulty>(DEFAULT_DIFFICULTY);
+  const [difficulty, setDifficulty] = useState<Difficulty>(pace);
   const best = useGamification((d) => selectEndlessBest(d, game.id, difficulty));
   // under the key: a heart to win while some are missing, else the child's own record to pass
   const missing = useGamification((d) => d.hearts.count < MAX_HEARTS);
   const line = missing ? s.endless.practice(DEFAULT_PRACTICE_MIN_SCORE) : best > 0 ? s.endless.beat(best) : null;
   const about = endless.difficulties.find((d) => d.id === difficulty)?.about[locale];
   return (
-    <section aria-labelledby={titleId} className={cn('slab-border overflow-hidden rounded-2xl bg-card', className)}>
+    <section aria-labelledby={titleId} data-endless-card="" className={cn('slab-border overflow-hidden rounded-2xl bg-card', className)}>
       <div className="flex items-center justify-between gap-3 bg-success-soft py-3 pl-5 pr-3">
         <div className="grid gap-1.5">
           <h2 id={titleId} className="flex items-center gap-2 text-h3 font-black text-success-text [&_svg]:size-6 [&_svg]:stroke-[3]">

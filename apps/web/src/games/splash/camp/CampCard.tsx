@@ -9,6 +9,7 @@ import { SLOTS, campWaits, readSave } from '../engine/save';
 import { HERO_AT_EASE, drawHero } from '../render/art';
 import { STRINGS } from '../strings';
 import { Art } from '../ui/Art';
+import { newsOf } from '../ui/news';
 
 const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
 
@@ -28,6 +29,8 @@ export function CampCard({ locale }: { locale: Locale }) {
   const [save] = useGameSave('stropii', readSave);
   const [open, setOpen] = useState(false);
   const waits = !open && !!campWaits(save) && looked !== save.cleared;
+  // closed, with nothing waiting in it, it says what the path brings next, as the card of a win does
+  const next = open || waits || !save.cleared ? undefined : newsOf(save, save, { gathered: 0, first: 0, stars: 0, total: 0, items: [], heroes: [] }, locale)?.line;
   const titleId = useId();
   const bodyId = useId();
   return (
@@ -48,7 +51,8 @@ export function CampCard({ locale }: { locale: Locale }) {
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">
-          {t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b>. {t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}. {t.intro.campAbout}.
+          {t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b>. {t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}. {!next && `${t.intro.campAbout}.`}
+          {next && <b data-camp-next="" className="block text-foreground">{next}</b>}
           {waits && <b className="block text-success-text">{WAITS[locale]}</b>}
         </p>
         <Button type="button" block size="lg" variant="secondary" className="max-[359px]:px-3 max-[359px]:tracking-normal" aria-expanded={open} aria-controls={bodyId} data-pad-back={open ? '' : undefined}

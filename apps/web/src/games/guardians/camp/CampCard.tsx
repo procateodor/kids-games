@@ -11,6 +11,7 @@ import { STRINGS } from '../strings';
 import { LOOKS, type PaintId } from '../looks';
 import { drawRocket } from '../render/art';
 import { Art } from '../ui/Art';
+import { newsOf } from '../ui/news';
 
 const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
 
@@ -31,6 +32,8 @@ export function CampCard({ locale }: { locale: Locale }) {
   const paint = useLook('paznicii', LOOKS).look as PaintId;
   const [open, setOpen] = useState(false);
   const waits = !open && partWaits(save) && looked !== save.cleared;
+  // closed, with nothing waiting in it, it says what the path brings next, as the card of a win does
+  const next = open || waits || !save.cleared ? undefined : newsOf(save, save, '', 0, locale)?.line;
   const titleId = useId();
   const bodyId = useId();
   return (
@@ -51,7 +54,8 @@ export function CampCard({ locale }: { locale: Locale }) {
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">
-          {t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b> · {t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b>. {t.intro.campAbout}.
+          {t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b> · {t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b>. {!next && `${t.intro.campAbout}.`}
+          {next && <b data-camp-next="" className="block text-foreground">{next}</b>}
           {waits && <b className="block text-success-text">{WAITS[locale]}</b>}
         </p>
         <Button type="button" block size="lg" variant="secondary" className="max-[359px]:px-3 max-[359px]:tracking-normal" aria-expanded={open} aria-controls={bodyId} data-pad-back={open ? '' : undefined}
