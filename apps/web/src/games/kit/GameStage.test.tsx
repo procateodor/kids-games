@@ -54,6 +54,45 @@ describe('GameStage and the on-screen keys (D-169)', () => {
   });
 });
 
+describe('a tap on a key beside a hand that rests on the board', () => {
+  const touch = (pointerId: number, x: number) => ({ pointerId, pointerType: 'touch', isPrimary: pointerId === 1, clientX: x, clientY: 9 });
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const setup = () => {
+    const onClick = vi.fn();
+    render(<Stage over={<button type="button" onClick={onClick}>4</button>} />);
+    const key = screen.getByRole('button', { name: '4' });
+    const tap = (id: number, to = 50) => { fireEvent.pointerDown(key, touch(id, 50)); fireEvent.pointerUp(key, touch(id, to)); };
+    const rest = () => fireEvent.pointerDown(screen.getByRole('img', { name: 'Tabla' }), touch(1, 5));
+    const wait = () => act(() => { vi.advanceTimersByTime(100); });
+    return { onClick, key, tap, rest, wait };
+  };
+
+  test('presses the key once, as a pointer’s click, though the browser sends none', () => {
+    const { onClick, key, tap, rest, wait } = setup();
+    rest();
+    tap(2);
+    wait();
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick.mock.calls[0]![0].detail).toBe(1);
+    // a browser that does send one is not answered twice
+    tap(3);
+    fireEvent.click(key, { detail: 1 });
+    wait();
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  test('a finger alone is left to the browser, and a finger that slid is no tap', () => {
+    const { onClick, tap, rest, wait } = setup();
+    tap(1);
+    wait();
+    rest();
+    tap(2, 90);
+    wait();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
 describe('a pinch on a laptop’s trackpad', () => {
   test('does not zoom the page over the board in play; over a panel it does, and a plain wheel is let through', () => {
     render(<Stage over={<PauseMenu t={t} onResume={() => {}} onRestart={() => {}} onExit={() => {}} />} />);

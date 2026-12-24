@@ -1,5 +1,6 @@
 import { useEffect, type HTMLAttributes, type ReactNode, type RefObject } from 'react';
 import { cn } from '@poiana/ui';
+import { tapsBeside } from './fingers';
 
 export interface GameStageProps {
   /** The game's id, on the root as `data-game` (tests and styles find the game by it). */
@@ -64,8 +65,10 @@ export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLab
   useEffect(() => {
     const el = wrapRef.current?.closest<HTMLElement>('[data-game]');
     const onWheel = (e: WheelEvent) => { if (e.ctrlKey && !(e.target as Element).closest('[role=dialog]')) e.preventDefault(); };
-    el?.addEventListener('wheel', onWheel, { passive: false });
-    return () => el?.removeEventListener('wheel', onWheel);
+    if (!el) return undefined;
+    el.addEventListener('wheel', onWheel, { passive: false });
+    const stop = tapsBeside(el);
+    return () => { el.removeEventListener('wheel', onWheel); stop(); };
   }, [wrapRef]);
   const split = controlsAt === 'split' && !!controls;
   const over = controlsAt === 'over' && !!controls;
