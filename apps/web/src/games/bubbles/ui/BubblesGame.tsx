@@ -11,7 +11,7 @@ import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, ty
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, BOOST_SHOTS, STEP_MS, aimToward, applyBoosts, createGame, fire, missLimit, multiplier, nudge, swap, tick, turn } from '../engine/game';
+import { BOOSTS, BOOST_SHOTS, STEP_MS, aimAt, aimToward, applyBoosts, createGame, fire, missLimit, multiplier, nudge, swap, tick, turn } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
@@ -19,6 +19,7 @@ import { LOOKS, type LookId } from '../looks';
 import { readPalette } from '../render/palette';
 import { BubblesRenderer } from '../render/renderer';
 import { STRINGS, type BubblesStrings } from '../strings';
+import { aimBeforeLift, type Aimed } from './lift';
 import { BubblesSound } from './sound';
 
 export type BubblesGameProps = GameProps;
@@ -80,6 +81,9 @@ function Swatch({ id }: { id: LookId }) {
     </svg>
   );
 }
+
+/** A finger down this long without moving is a hand at rest, not one that aims. */
+const RESTING_MS = 1000;
 
 /** The bar's reading: the kit's, and the count beside the score (shots left; in endless, misses until a new row). */
 type Hud = StandardHudState & { shots: number | null };
@@ -222,25 +226,49 @@ export function BubblesGame(props: BubblesGameProps) {
     const p = r.fieldPoint(at.x, at.y);
     aimToward(s, p.x, p.y);
   };
+  // where the aim stood as the finger moved (ui/lift.ts)
+  const trail = useRef<Aimed[]>([]);
+  const remember = (e: PointerEvent) => {
+    const s = game.state();
+    if (!s || e.pointerType !== 'touch') return;
+    trail.current.push({ x: e.clientX, y: e.clientY, at: e.timeStamp, aim: s.aim });
+    if (trail.current.length > 40) trail.current.shift();
+  };
+  // since when the finger that has the game has been down
+  const since = useRef(0);
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
     capture(e);
     if (!fingers.current.press(e)) return;
+    since.current = e.timeStamp;
+    trail.current.length = 0;
     sound.unlock();
     const s = game.state();
     const at = boardPoint(e);
     if (s && game.live() && renderer.current?.onNext(at.x, at.y)) { fingers.current.lift(e); swap(s); return; }
     aim(e);
+    remember(e);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     // (the mouse aims without a press; a finger only when it has the game)
     const over = e.pointerType === 'mouse' && (e.target === e.currentTarget || e.target === canvas.current);
-    if (fingers.current.move(e) || over) aim(e);
+    if (fingers.current.move(e) || over) { aim(e); remember(e); }
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const s = game.state();
+    // a hand that has rested on the glass for a while does not stop the other one's taps
+    if (fingers.current.tapped(e) && e.timeStamp - since.current > RESTING_MS) {
+      fingers.current.lift(e);
+      const at = boardPoint(e);
+      if (!s || !game.live()) return;
+      if (renderer.current?.onNext(at.x, at.y)) swap(s);
+      else { aim(e); fire(s); }
+      return;
+    }
     if (!fingers.current.lift(e)) return;
     aim(e);
-    const s = game.state();
+    const steady = aimBeforeLift(trail.current, e.clientX, e.clientY, e.timeStamp);
+    if (s && steady !== null) aimAt(s, steady);
     if (s && game.live()) fire(s);
   };
   const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); };

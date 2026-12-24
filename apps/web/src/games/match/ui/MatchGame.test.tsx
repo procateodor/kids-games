@@ -21,11 +21,11 @@ describe('MatchGame', () => {
     const onExit = vi.fn();
     render(<MatchGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
     expect(screen.getByRole('dialog', { name: 'Trei la rând' })).toBeInTheDocument();
-    expect(screen.getByText('Fă 120 de puncte.')).toBeInTheDocument();
+    expect(screen.getByText('Fă 300 de puncte.')).toBeInTheDocument();
     expect(screen.getByText('Ai 12 mutări. Nu e niciun ceas: gândește-te în voie.')).toBeInTheDocument();
     expect(screen.getByText('Fă 450 de puncte')).toBeInTheDocument();
     expect(screen.getByText('Termină cu cel puțin 4 mutări rămase')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Livada. Ladă de 6 pe 6. 12 mutări. Țintă: puncte: 0 din 120. Scor 0.' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Livada. Ladă de 6 pe 6. 12 mutări. Țintă: puncte: 0 din 300. Scor 0.' })).toBeInTheDocument();
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toHaveFocus();
     fireEvent.click(start);
@@ -168,7 +168,7 @@ describe('the Orchard for the registry', () => {
     expect(MATCH_LEVELS).toHaveLength(MATCH_LEVEL_COUNT);
     expect(MATCH_LAYOUT.map((u) => u.levels.length)).toEqual([8, 8, 8]);
     expect(MATCH_LAYOUT[2]!.levels[7]).toBe('u3-8');
-    expect(MATCH_LEVELS[0]!.goal).toEqual({ ro: 'Fă 120 de puncte.', en: 'Score 120 points.' });
+    expect(MATCH_LEVELS[0]!.goal).toEqual({ ro: 'Fă 300 de puncte.', en: 'Score 300 points.' });
     expect(MATCH_LEVELS[6]!.goal.en).toBe('Pick 8 apples. Pick 8 strawberries.');
     expect(MATCH_LEVELS.filter((l) => l.boss).map((l) => l.id)).toEqual(['u1-8', 'u2-8', 'u3-8']);
     expect(matchModule.units).toHaveLength(3);

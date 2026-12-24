@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BOOST_PRICES } from '@/platform/gamification/constants';
 import { SHARP, SMALL, botMove } from './bot';
 import { CARROTS, ENDLESS, OOPS, configForEndless, configFromLevel, hasFriends, parScore } from './config';
-import {
+import { RISE_STEPS,
   BOOSTS, BOOST_STEPS, BREATH_STEPS, DOWN_STEPS, FENCE, GIGGLE_STEPS, MAX_COMBO, MORE_SEC, POINTS, POWER_STEPS, SCARE_STEPS, STAY, STEP_MS, WAIT_STEPS, applyBoosts, capNow,
   createGame, eased, gapNow, goalReached, holeForKey, isGift, isMole, keyOf, moveCursor, multiplier, stayNow, tapAt, tapCursor, tick, timeLeft, totalSteps,
 } from './game';
@@ -24,9 +24,9 @@ function garden(goal: Goal = { kind: 'count', n: 3 }, over: Partial<GameConfig> 
   s.script = [];
   return s;
 }
-/** Something already out of a burrow. */
+/** Something already out of a burrow (a friend far enough out to be known). */
 function put(s: GameState, i: number, kind: Kind, len = UP): void {
-  Object.assign(s.holes[i]!, { kind, phase: 'up', t: 0, len, hp: kind === 'helmet' ? 2 : 1, who: 0, stage: 0, safe: false, how: 'left', hitAt: -1000 });
+  Object.assign(s.holes[i]!, { kind, phase: 'up', t: kind === 'friend' ? RISE_STEPS : 0, len, hp: kind === 'helmet' ? 2 : 1, who: 0, stage: 0, safe: false, how: 'left', hitAt: -1000 });
 }
 /** Steps until `done` (or `max`), gathering what happened. */
 function run(s: GameState, max: number, done?: (ev: readonly GameEvent[]) => boolean): GameEvent[] {
@@ -160,6 +160,21 @@ describe('a tap', () => {
     expect(of(last, 'lost')[0]!.cause).toBe('friends');
     expect(s.status).toBe('lost');
     expect(tick(s)).toHaveLength(0);
+  });
+});
+
+describe('a tap as something comes out', () => {
+  it('on a friend still on the way out is no mistake: the finger was coming down before anyone could see who it was', () => {
+    const s = garden();
+    put(s, 0, 'mole'); tapNow(s, 0);
+    put(s, 1, 'friend'); s.holes[1]!.t = 0;
+    const ev = tapNow(s, 1);
+    expect(of(ev, 'puff')).toHaveLength(1);
+    expect(of(ev, 'oops')).toHaveLength(0);
+    expect([s.oops, s.mistakes, s.combo]).toEqual([0, 0, 1]);
+    // a moment later it is out, and a tap is a tap
+    run(s, RISE_STEPS);
+    expect(of(tapNow(s, 1), 'oops')).toHaveLength(1);
   });
 });
 

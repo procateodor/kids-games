@@ -14,7 +14,7 @@ import { boostOffers } from '../../kit/BoostShop';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botMove, type Move } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, STEP_MS, advance, applyBoosts, canPlace, createGame, patchesLeft, place } from '../engine/game';
+import { BOOSTS, STEP_MS, advance, applyBoosts, applyHelp, canPlace, createGame, patchesLeft, place } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { N, fits, taken, wouldPick } from '../engine/plot';
 import { goalProgress, outcomeOf } from '../engine/scoring';
@@ -130,7 +130,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
       goal: g ? { ...g, label: goalLabel } : null,
       chain: s.chain,
       left: patchesLeft(s),
-      rescues: (['seedling', 'clearing'] as const).filter((k) => s.rescues[k] > 0),
+      rescues: { ...s.rescues },
     };
   };
   const goalLine = (s: GameState) => {
@@ -147,11 +147,11 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const newRun = (n: number) => {
     // a level deals the same patches on every try (its own seed); an endless run differs each time
     const cfg = level ? configFromLevel(level, seed) : configForEndless(difficulty, seed ?? (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
-    // a level lost before begins with a rescue, then with both, and with more patches where they are counted (kit/help.ts, D-206)
-    const rescues = level && help ? BOOSTS.slice(0, help) : [];
-    if (rescues.length && cfg.budget) cfg.budget += help * HELP_PATCHES;
+    // a level lost before begins with a rescue, then two, then three, and with more patches where they are counted (kit/help.ts, D-206)
+    const helps = level ? help : 0;
+    if (cfg.budget) cfg.budget += helps * HELP_PATCHES;
     const s = createGame(cfg);
-    applyBoosts(s, rescues);
+    if (helps) applyHelp(s, helps);
     const view = newView();
     view.keys = !coarseRef.current;
     run.current = { s, ...newClock(), done: false, view, pending: null, botWait: 0, keyAt: null, hudDirty: false };
@@ -162,7 +162,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     setOutcome(null);
     setWon(false);
     clearCallout();
-    boostCall.current = rescues.length > 1 ? t.easier.both : rescues.length ? t.shop.boostsOn(rescues.map((k) => t.boost[k].name)) : '';
+    boostCall.current = helps > 1 ? t.helps(helps) : helps ? t.shop.boostsOn([t.boost.seedling.name]) : '';
   };
 
   /* ---------- the patch in hand ---------- */

@@ -422,6 +422,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   }
 
   // what falls: into the basket, or on to the grass
+  // (a rotten fruit counts only over the basket as it is drawn: one that falls past its edge fell past)
   const reach = b.w / 2 + BASKET.pad;
   const magnet = s.power.magnet > 0;
   for (let i = s.items.length - 1; i >= 0 && s.status === 'playing'; i--) {
@@ -436,7 +437,7 @@ export function tick(s: GameState): readonly GameEvent[] {
       it.x += clamp(b.x - it.x, -pull, pull);
     }
     it.x = clamp(it.x, SIDE, FIELD.w - SIDE);
-    if (it.y >= RIM_Y - 0.15 && it.y <= RIM_Y + BASKET.depth && Math.abs(it.x - b.x) <= reach) {
+    if (it.y >= RIM_Y - 0.15 && it.y <= RIM_Y + BASKET.depth && Math.abs(it.x - b.x) <= (it.variant === 'rotten' ? b.w / 2 : reach)) {
       s.items.splice(i, 1);
       take(s, it);
     } else if (it.y >= GROUND_Y - 0.2) {

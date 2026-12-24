@@ -2,8 +2,8 @@ import { hashString } from '../../kit/rng';
 import { HINT_STEPS } from './game';
 import type { Difficulty, GameConfig, LevelDef } from './types';
 
-/** A level's run. Its seed comes from its id, so a level deals the same crate every time. */
-export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameConfig {
+/** A level's run. Its seed comes from its id (or is the one it names), so a level deals the same crate every time. */
+export function configFromLevel(def: LevelDef, seed = def.seed ?? hashString(def.id)): GameConfig {
   return {
     mode: 'adventure',
     levelId: def.id,

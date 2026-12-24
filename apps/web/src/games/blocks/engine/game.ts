@@ -270,6 +270,15 @@ export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
 }
 
 /**
+ * The hand after losing (D-206), a step more after each loss: a seedling, then a row cleared as well, then a second row.
+ * (With one of each at most, the third step of help was the second over again on a level that counts no patches.)
+ */
+export function applyHelp(s: GameState, help: number): void {
+  s.rescues.seedling = help > 0 ? 1 : 0;
+  s.rescues.clearing = Math.max(0, help - 1);
+}
+
+/**
  * Nothing offered fits: a rescue held, if there is one (D-174). The seedling first, which is the smaller help: a single
  * cell in an empty place of the tray (in place of the largest patch where none is empty), and it fits wherever any
  * ground is free. Then the clearing: the row with the most planted on it is cleared, for no points, its weeds pulled

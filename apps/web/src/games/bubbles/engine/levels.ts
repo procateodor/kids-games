@@ -8,7 +8,7 @@ import type { Goal, LevelDef, Preview, Text } from './types';
  *
  * A cluster is drawn in signs, a row a line: 10 signs in the long rows, 9 in the short ones between them (written
  * half a bubble in). `.` nothing, a–f a colour (red heart, blue drop, yellow star, green leaf, purple ring, orange
- * dot), R a rainbow bubble, S a stone, B a splash bubble, F a firefly's bubble.
+ * moon), R a rainbow bubble, S a stone, B a splash bubble, F a firefly's bubble.
  */
 export const UNITS: ReadonlyArray<{ unit: 1 | 2 | 3; title: Text; about: Text }> = [
   { unit: 1, title: { ro: 'Primele bule', en: 'First Bubbles' }, about: { ro: 'Țintește, potrivește trei și privește-le cum pocnesc.', en: 'Aim, match three and watch them pop.' } },
@@ -75,39 +75,39 @@ export const LEVELS: readonly LevelDef[] = [
   ]),
   ...unit(2, [
     { title: { ro: 'Patru culori', en: 'Four Colours' }, tip: { ro: 'A apărut frunza verde. Uită-te ce bulă urmează și gândește cu un pas înainte.', en: 'The green leaf joins in. Look at the bubble that comes next and think one step ahead.' },
-      rows: ['aabbccddaa', ' cddaabbcc', 'aabbccddaa', ' c.d.a.b.c'], shots: 60, spare: 40, par: 1900 },
+      rows: ['aabbccddaa', ' cddaabbcc', 'aabbccddaa', ' c.d.a.b.c'], shots: 75, spare: 55, par: 2050 },
     { title: { ro: 'Bula-curcubeu', en: 'The Rainbow Bubble' }, tip: { ro: 'Bula-curcubeu ține loc de orice culoare: pune-o lângă două la fel.', en: 'The rainbow bubble stands for any colour: put it next to two alike.' },
       rows: ['.aa.bb.cc.', ' .dd.R.dd.', '..c.aa.b..'], rainbow: 3, shots: 20, spare: 13, par: 550 },
     { title: { ro: 'Cinci culori', en: 'Five Colours' }, tip: { ro: 'Inelul mov e a cincea culoare. Schimbă bula când cea din față nu are pereche.', en: 'The purple ring is the fifth colour. Swap when the bubble in front has no match.' },
-      rows: ['aabbccddee', ' cddeeaabb', 'ee.abb.cdd', ' b...d...a'], shots: 70, spare: 50, par: 1600 },
+      rows: ['aabbccddee', ' cddeeaabb', 'ee.abb.cdd', ' b...d...a'], shots: 85, spare: 65, par: 1750 },
     { title: { ro: 'Pietrele', en: 'The Stones' }, tip: { ro: 'Pietrele nu pocnesc. Cad doar când pocnești bulele de care atârnă.', en: 'Stones never pop. They only fall when you pop the bubbles they hang from.' },
-      rows: ['aabbccddee', ' S.S.S.S.S', 'eeaabbccdd', ' c.d.e.a.b'], shots: 60, spare: 45, par: 1700 },
+      rows: ['aabbccddee', ' S.S.S.S.S', 'eeaabbccdd', ' c.d.e.a.b'], shots: 75, spare: 60, par: 1850 },
     { title: { ro: 'Pe după pietre', en: 'Round the Stones' }, tip: { ro: 'Nu ajungi direct la bulele de sus: trimite bula din perete, pe deasupra pietrelor.', en: 'You cannot reach the top bubbles straight on: send the bubble off the wall, over the stones.' },
       rows: ['...aabb...', ' ...acb...', '...aabb...', ' ...acb...', '...SSSS...', ' .bb...dd.'], preview: 'full', shots: 22, spare: 13, par: 500 },
     { title: { ro: 'Bula cu stropi', en: 'The Splash Bubble' }, tip: { ro: 'Bula cu stropi pocnește tot ce o atinge: toate bulele din jurul ei.', en: 'The splash bubble pops everything it touches: all the bubbles round it.' },
-      rows: ['aabcddcbaa', ' aBbcdcbBa', 'aab.cc.baa'], splash: 4, shots: 28, spare: 18, par: 850 },
+      rows: ['aabcddcbaa', ' aBbcdcbBa', 'aab.cc.baa'], splash: 4, shots: 38, spare: 28, par: 950 },
     { title: { ro: 'Roiul', en: 'The Swarm' }, tip: { ro: 'Nu trebuie să golești tot: eliberează licuricii cu cât mai puține bule.', en: 'No need to clear it all: free the fireflies with as few bubbles as you can.' },
-      rows: ['aabbccddee', ' F.F.F.F.F', 'eeddaabbcc'], goal: { kind: 'flies', n: 4 }, shots: 18, spare: 12, par: 800 },
+      rows: ['aabbccddee', ' F.F.F.F.F', 'eeddaabbcc'], goal: { kind: 'flies', n: 4 }, shots: 23, spare: 17, par: 850 },
     { title: { ro: 'Comoara iazului', en: 'The Pond’s Treasure' }, tip: { ro: 'Curcubeu, pietre, stropi și licurici la un loc. Caută bulele care țin ciorchinele.', en: 'Rainbows, stones, splashes and fireflies together. Look for the bubbles that hold the bunch up.' },
       rows: ['bbccddeeaa', ' dSeabbbSc', 'aabbccddee', ' cdFeBaFbb', 'eeaaRRccdd', ' b.cd.ee.a'], rainbow: 5, shots: 96, spare: 72, par: 2400 },
   ]),
   ...unit(3, [
-    { title: { ro: 'Șase culori', en: 'Six Colours' }, tip: { ro: 'Bulina portocalie e a șasea culoare. Cu atâtea culori, schimbul de bule te scapă des.', en: 'The orange dot is the sixth colour. With so many colours, swapping saves you often.' },
-      rows: ['aabbccddee', ' cddeeffaa', 'ee.faa.bcc', ' a...c...e'], preview: 'bounce', shots: 80, spare: 60, par: 1900 },
+    { title: { ro: 'Șase culori', en: 'Six Colours' }, tip: { ro: 'Luna portocalie e a șasea culoare. Cu atâtea culori, schimbul de bule te scapă des.', en: 'The orange moon is the sixth colour. With so many colours, swapping saves you often.' },
+      rows: ['aabbccddee', ' cddeeffaa', 'ee.faa.bcc', ' a...c...e'], preview: 'bounce', shots: 100, spare: 80, par: 2100 },
     { title: { ro: 'Linia scurtă', en: 'The Short Line' }, tip: { ro: 'De acum linia arată doar începutul drumului. Închipuie-ți restul înainte să sufli.', en: 'From now on the line shows only the start of the way. Picture the rest before you blow.' },
-      rows: ['ccddeeffaa', ' abbccddee', 'ee.faa.bcc', ' .d.....f.'], shots: 90, spare: 66, par: 2000 },
+      rows: ['ccddeeffaa', ' abbccddee', 'ee.faa.bcc', ' .d.....f.'], shots: 100, spare: 76, par: 2100 },
     { title: { ro: 'Tavanul coboară', en: 'The Ceiling Comes Down' }, tip: { ro: 'La câteva bule suflate tavanul coboară un rând. Când tremură, urmează să coboare.', en: 'Every few bubbles the ceiling comes down a row. When it trembles, it is about to.' },
-      rows: ['aabbccddee', ' cddeeffaa', 'eeffaabbcc', ' abb.c.dee'], sink: 8, shots: 56, spare: 32, par: 2100 },
+      rows: ['aabbccddee', ' cddeeffaa', 'eeffaabbcc', ' abb.c.dee'], sink: 9, shots: 61, spare: 37, par: 2150 },
     { title: { ro: 'Licurici grăbiți', en: 'Fireflies in a Hurry' },
-      rows: ['aabbccddee', ' cFdeeFfaa', 'eeffaabbcc', ' aFbccdFee', 'cc.dFee.aa'], goal: { kind: 'flies', n: 4 }, sink: 6, shots: 26, spare: 6, par: 600 },
+      rows: ['aabbccddee', ' cFdeeFfaa', 'eeffaabbcc', ' aFbccdFee', 'cc.dFee.aa'], goal: { kind: 'flies', n: 4 }, sink: 6, shots: 31, spare: 11, par: 650 },
     { title: { ro: 'Ciorchinele uriaș', en: 'The Giant Bunch' }, tip: { ro: 'Culorile se țin în șiruri lungi: o bulă bine pusă pocnește un șir întreg.', en: 'The colours run in long strings: one well-placed bubble pops a whole string.' },
       rows: ['aabbccddee', ' cddeeffaa', 'eeffaabbcc', ' abbccddee', 'ccddeeffaa', ' effaabbcc', 'aa.bb..dd.'], sink: 12, rainbow: 6, shots: 70, spare: 34, par: 3800 },
     { title: { ro: 'Pietre sub tavan', en: 'Stones under the Ceiling' },
-      rows: ['ccddeeffaa', ' abbccddee', 'eeffaabbcc', ' cSdeefSaa', 'aab....dee'], sink: 12, rainbow: 6, shots: 70, spare: 36, par: 2400 },
+      rows: ['ccddeeffaa', ' abbccddee', 'eeffaabbcc', ' cSdeefSaa', 'aab....dee'], sink: 12, rainbow: 6, shots: 80, spare: 46, par: 2500 },
     { title: { ro: 'De toate', en: 'A Bit of Everything' },
       rows: ['aabbccddee', ' cBdeeffBa', 'eeffRRbbcc', ' aFbccdFee', 'ccddeeffaa', ' e.fa.bb.c'], sink: 7, rainbow: 5, splash: 7, shots: 60, spare: 36, par: 1500 },
     { title: { ro: 'Adâncul iazului', en: 'The Deep of the Pond' }, tip: { ro: 'Cel mai mare ciorchine din iaz. Începe de jos și nu lăsa tavanul să te prindă.', en: 'The biggest bunch in the pond. Start from below and do not let the ceiling catch you.' },
-      rows: ['aabbccddee', ' cFdeeffSa', 'eeffaabbcc', ' aSbcFddee', 'ccddeeffaa', ' efBaabbFc', 'aabbccddee', ' c.d.e.f.a'], sink: 9, rainbow: 6, splash: 9, shots: 72, spare: 44, par: 3800 },
+      rows: ['aabbccddee', ' cFdeeffSa', 'eeffaabbcc', ' aSbcFddee', 'ccddeeffaa', ' efBaabbFc', 'aabbccddee', ' c.d.e.f.a'], sink: 10, rainbow: 6, splash: 9, shots: 82, spare: 54, par: 3900 },
   ]),
 ];
 

@@ -5,10 +5,10 @@ import { botMove, botPlan, type Move } from './bot';
 import { ENDLESS, configForEndless, configFromLevel, readPlot } from './config';
 import { advance, createGame, place } from './game';
 import { LEVELS, UNITS, levelById, weedsOf } from './levels';
-import { N, fits } from './plot';
+import { N, bits, fits, wouldPick } from './plot';
 import { adventureStars, endlessStars } from './scoring';
 import { SHAPES } from './shapes';
-import type { GameConfig, GameState } from './types';
+import { WEED, type GameConfig, type GameState, type LevelDef } from './types';
 
 /** A run played by `choose` one patch at a time, for at most `cap` patches. */
 function play(cfg: GameConfig, choose: (s: GameState) => Move | null, cap = 400): GameState {
@@ -53,6 +53,35 @@ const atRandom = (r: HasRng) => (s: GameState): Move | null => {
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(s.rows, shape, x, y)) all.push({ slot, x, y });
   }
   return all.length ? all[Math.floor(rand(r) * all.length)]! : null;
+};
+
+/**
+ * A child who looks at one patch at a time: the place that completes a bed or lies snug against what is there (weeds'
+ * rows and columns a little dearer), by a wavering eye, and one time in seven anywhere at all.
+ */
+const oneAtATime = (r: HasRng) => (s: GameState): Move | null => {
+  if (rand(r) < 0.15) return atRandom(r)(s);
+  let best: Move | null = null;
+  let most = -Infinity;
+  for (let slot = 0; slot < s.tray.length; slot++) {
+    const p = s.tray[slot];
+    if (!p) continue;
+    const shape = SHAPES[p.shape]!;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (!fits(s.rows, shape, x, y)) continue;
+      let v = shape.size * 1.5 + bits(wouldPick(s.rows, shape, x, y)) * 30 + rand(r) * 6;
+      for (const [cx, cy] of shape.cells) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const nx = x + cx + dx;
+          const ny = y + cy + dy;
+          if (nx < 0 || ny < 0 || nx >= N || ny >= N || s.rows[ny]! & (1 << nx)) v++;
+        }
+        for (let i = 0; i < N; i++) v += 2 * (Number(s.cells[(y + cy) * N + i] === WEED) + Number(s.cells[i * N + x + cx] === WEED));
+      }
+      if (v > most) { most = v; best = { slot, x, y }; }
+    }
+  }
+  return best;
 };
 
 /** The seeds the bot is tried on besides each level's own (the one a child always plays). */
@@ -148,6 +177,22 @@ describe('the adventure', () => {
     expect(threeStars).toBeLessThanOrEqual(3);
   });
 
+  it('a level deals itself no worse than chance would, to a child who looks at one patch at a time', () => {
+    // each level deals the same patches on every try, so a seed that deals badly is a wall however often one tries
+    // (D-210: The Ruffled Garden, The Nest of Weeds and Weeds Everywhere were won a quarter less often than on other seeds)
+    const wins = (def: LevelDef, seed?: number) => {
+      let won = 0;
+      for (let k = 0; k < 40; k++) if (play(configFromLevel(def, seed), oneAtATime({ rng: k * 31 + 7 })).status === 'won') won++;
+      return won / 40;
+    };
+    for (const def of LEVELS) {
+      const others = [11, 12, 13, 14, 15].map((seed) => wins(def, seed)).sort((a, b) => a - b);
+      const own = wins(def);
+      expect(own, `${def.id} beside ${others.join(' ')}`).toBeGreaterThanOrEqual(others[2]! - 0.1);
+      expect(own, def.id).toBeGreaterThanOrEqual(0.4);
+    }
+  }, 30_000);
+
   it('the bot thinks quickly enough for a step of the loop', () => {
     // the quickest of three rounds of ten moves. The bot drives only the autopilot (`?bot=1`) and these tests, never a
     // child's game; this guards that a level's run in the tests stays quick. Alone it takes under 40 ms a move, beside
@@ -176,6 +221,12 @@ describe('endless', () => {
       expect(at[1]).toBeLessThan(at[2]);
     }
     expect(ENDLESS.turbo.starsAt![2]).toBeGreaterThanOrEqual(ENDLESS.calm.starsAt![2]);
+  });
+
+  it('calm grows very slowly, so that the run of a child who looks at one patch at a time comes to an end', () => {
+    const runs = Array.from({ length: 21 }, (_, k) => play(configForEndless('calm', k * 77 + 5), oneAtATime({ rng: k * 31 + 7 }), 2000).placed).sort((a, b) => a - b);
+    expect(runs[10]).toBeGreaterThan(60);
+    expect(runs.at(-1)).toBeLessThan(600);
   });
 
   it.each(['calm', 'classic', 'turbo'] as const)('%s: the bot plants on and on and earns all three stars; a gardener who does not think, or presses at random, does not', (d) => {

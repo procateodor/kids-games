@@ -127,9 +127,9 @@ describe('the adventure', () => {
     for (let n = 0; n < 60 * 3 && hinted < 0; n++) if (tick(s).some((e) => e.type === 'hint')) hinted = n;
     expect(hinted).toBeGreaterThan(0);
     expect(hinted).toBeLessThan(60 * 2);
+    // the move the crate is drawn with: three apples in the middle row, as the tip says
+    expect([s.hintA, s.hintB]).toEqual([2 * 6 + 3, 2 * 6 + 4]);
     expect(canSwap(s, s.hintA, s.hintB)).toBe(true);
-    // the move the crate is drawn with: three apples in the middle row
-    expect(canSwap(s, 2 * 6 + 3, 2 * 6 + 4)).toBe(true);
   });
 
   it('can be finished with three stars, every crate, by the bot', () => {
@@ -149,6 +149,13 @@ describe('the adventure', () => {
         const s = playAnyMove(configFromLevel(l), { rng: 500 + p * 31 });
         expect(s.status, `${l.id} player ${p}`).toBe('won');
       }
+    }
+  });
+
+  it('is never over in one swap: the best a child can see takes two or more in every crate of unit 1', () => {
+    // (the first crate was done by its own chains after a single swap, before a child had learnt one)
+    for (const l of LEVELS.filter((x) => x.unit === 1)) {
+      expect(play(configFromLevel(l)).movesMade, l.id).toBeGreaterThanOrEqual(2);
     }
   });
 
