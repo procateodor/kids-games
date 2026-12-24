@@ -9,6 +9,7 @@ const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 const note = (n: number): number => 392 * Math.pow(2, SCALE[Math.min(SCALE.length - 1, Math.max(0, n))]! / 12);
 
 export class MatchSound extends GameSound {
+  take() { this.tone(520, 0.05, { type: 'sine', to: 620, gain: 0.07 }); }
   swap() { this.tone(420, 0.07, { type: 'sine', to: 560, gain: 0.1 }); }
   nope() { this.tone(330, 0.09, { type: 'triangle', to: 233, gain: 0.095 }); }
   pick(cascade: number) {
@@ -31,4 +32,6 @@ export class MatchSound extends GameSound {
   shuffle() { [440, 392, 494, 440].forEach((f, i) => this.tone(f, 0.09, { type: 'sine', delay: i * 0.08, gain: 0.1 })); }
   hint() { this.tone(880, 0.12, { type: 'sine', to: 1047, gain: 0.06 }); }
   low() { this.tone(330, 0.14, { type: 'sine', to: 294, gain: 0.1 }); }
+  /** The record falls in the middle of a run: three short notes and a long high one, as a trumpet would. */
+  record() { [784, 784, 784].forEach((f, i) => this.tone(f, 0.08, { type: 'triangle', delay: 0.06 + i * 0.11, gain: 0.14 })); this.tone(1175, 0.4, { type: 'triangle', delay: 0.42, gain: 0.16 }); }
 }

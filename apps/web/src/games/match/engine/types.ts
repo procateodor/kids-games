@@ -136,7 +136,7 @@ export interface GameState extends Board {
   /** Steps taken, and the time played in ms. */
   step: number;
   timeMs: number;
-  /** What the crate is doing, how far along (in steps) and for how long. Input is taken only when `idle`. */
+  /** What the crate is doing, how far along (in steps) and for how long. A swap asked for before it is `idle` is played as soon as it is. */
   phase: Phase;
   phaseStep: number;
   phaseLen: number;
@@ -151,7 +151,7 @@ export interface GameState extends Board {
   drop: number[];
   /** The clearing this is in the chain a move set going (1 the first): the multiplier, at most 5. */
   cascade: number;
-  /** The swap asked for and not yet taken (-1: none). */
+  /** The swap asked for and not yet taken (-1: none): taken when the crate is at rest, forgotten if one of the two is picked or falls first. */
   want: { a: number; b: number };
   /** The keyboard's and the gamepad's cursor, whether it shows, and the piece picked up (-1: none). */
   cursor: number;

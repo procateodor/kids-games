@@ -660,6 +660,35 @@ describe('a run: the four ways to play', () => {
   });
 });
 
+describe('a swap asked for while the crate still moves', () => {
+  // two moves far apart: the lower one picks three on the bottom row, the upper one lies in columns nothing falls in
+  const TWO = quiet(8, 5, { 0: 'aabacded', 4: 'dcedaaba' });
+  const at8 = (col: number, row: number) => row * 8 + col;
+  it('is played as soon as the crate is at rest', () => {
+    const s = game(TWO);
+    expect(swap(s, at8(6, 4), at8(7, 4))).toBe(true);
+    while (s.phase !== 'clear') tick(s);
+    expect(swap(s, at8(2, 0), at8(3, 0))).toBe(true);
+    expect(s.movesMade).toBe(1);
+    const events = run(s);
+    expect(types(events).filter((e) => e === 'swap')).toEqual(['swap']);
+    expect(s.movesMade).toBe(2);
+    expect(s.want.a).toBe(-1);
+  });
+  it('is not asked with a piece being picked or falling, and is forgotten when one of its pieces falls', () => {
+    const s = game(TWO);
+    swap(s, at8(6, 4), at8(7, 4));
+    while (s.phase !== 'clear') tick(s);
+    expect(swap(s, at8(4, 4), at8(3, 4))).toBe(false);
+    expect(swap(s, at8(5, 1), at8(5, 2))).toBe(true);
+    for (let n = 0; n < STEPS.clear; n++) tick(s);
+    expect(s.want.a).toBe(-1);
+    expect(swap(s, at8(5, 1), at8(5, 2))).toBe(false);
+    run(s);
+    expect(s.movesMade).toBe(1);
+  });
+});
+
 describe('a run without end', () => {
   it('is dealt from the seed: the same run twice, another from another seed', () => {
     const play = (seed: number) => {
