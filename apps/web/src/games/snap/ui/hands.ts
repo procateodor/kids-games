@@ -24,12 +24,12 @@ export const PUSH_KEYS: Record<string, { push: 1 | -1; side: -1 | 0 | 1; auto: b
 /** The key's name in that table (letters by their place on the keyboard, so other layouts keep the shape of the four). */
 export const pushKey = (e: { key: string; code: string }): string | null => (e.key in PUSH_KEYS ? e.key : e.code in PUSH_KEYS ? e.code : null);
 
-/** How far the two triggers are pressed, 0 to 1 (the kit's pad has no name for them). */
+/** The two triggers (the kit's pad has no name for them) as one pull: the right one bends the ends down (to 1), the left one up (to -1). */
 export function readTriggers(): number {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return 0;
   let most = 0;
-  try { for (const g of navigator.getGamepads()) if (g?.connected) most = Math.max(most, g.buttons[6]?.value ?? 0, g.buttons[7]?.value ?? 0); } catch { return 0; }
-  return most < 0.06 ? 0 : (most - 0.06) / 0.94;
+  try { for (const g of navigator.getGamepads()) if (g?.connected) { const v = (g.buttons[7]?.value ?? 0) - (g.buttons[6]?.value ?? 0); if (Math.abs(v) > Math.abs(most)) most = v; } } catch { return 0; }
+  return Math.abs(most) < 0.06 ? 0 : (Math.sign(most) * (Math.abs(most) - 0.06)) / 0.94;
 }
 const past = (v: number): number => Math.max(0, (Math.abs(v) - DEAD_ZONE) / (1 - DEAD_ZONE));
 
@@ -82,7 +82,7 @@ export class Hands {
     const key = this.keys.length ? PUSH_KEYS[this.keys[this.keys.length - 1]!] : undefined;
     if (key) { i.push = key.push; i.side = key.side; i.auto = key.auto; return; }
     if (this.button || this.tap > 0 || pad?.a || pad?.b) { if (this.tap > 0) this.tap--; i.push = 1; return; }
-    if (trigger > 0) { i.grip = true; i.raw = trigger * STICK; return; }
+    if (trigger) { i.grip = true; i.raw = trigger * STICK; return; }
     if (pad && (pad.x || pad.y)) {
       i.grip = true;
       // up and down bend it; to one side bends that half

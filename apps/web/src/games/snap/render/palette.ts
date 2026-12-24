@@ -39,6 +39,8 @@ export interface Palette extends ThemePalette {
   ok: string;
   danger: string;
   hint: string;
+  /** The paper that flies when the picnic is ready. */
+  party: readonly string[];
 }
 
 export function readPalette(el: Element): Palette {
@@ -80,6 +82,7 @@ export function readPalette(el: Element): Palette {
     ok: rgb(hue.green[500]),
     danger: rgb(hue.red[500]),
     hint: rgb(dark ? mixRGB(ink, WHITE, 0.4) : WHITE, 0.9),
+    party: [hue.red[500], hue.gold[500], hue.blue[500], hue.purple[500], hue.orange[500], hue.green[500]].map((c) => rgb(c)),
   };
 }
 

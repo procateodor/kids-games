@@ -79,6 +79,7 @@ describe('the hands', () => {
     h.write(i, 100, { ...pad, x: -1, y: 0 }, 0); expect(i).toMatchObject({ side: -1, grip: true });
     h.write(i, 100, { ...pad, y: 0, a: true }, 0); expect(i).toMatchObject({ push: 1, grip: false });
     h.write(i, 100, { ...pad, y: 0 }, 1); expect(i.raw).toBeCloseTo(1.5);
+    h.write(i, 100, { ...pad, y: 0 }, -0.5); expect(i.raw).toBeCloseTo(-0.75);
   });
 });
 

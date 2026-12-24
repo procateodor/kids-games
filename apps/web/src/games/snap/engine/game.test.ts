@@ -170,8 +170,9 @@ describe('beat', () => {
     expect(s.done).toBe(0);
     expect(s.slips).toBe(0);
     expect(Math.abs(s.thing.drive)).toBeLessThan(0.6);
-    const ev = play(s, 60 * 3, (_, g) => { g.input.raw = g.thing.lit ? 1.6 : 1.05; });
-    expect(ev.find((e) => e.type === 'snap')).toMatchObject({ clean: true });
+    // pushed on from there it gives; eased back first and pushed again, it gives as well
+    for (const back of [1.05, 0.3]) { const at = s.done; play(s, 60 * 6, (_, g) => { g.input.raw = g.done > at ? 0 : g.thing.lit ? 1.6 - (1.05 - back) : back; }); expect(s.done).toBeGreaterThan(at); }
+    expect(s.slips).toBe(0);
   });
   test('held still, the light passes and nothing happens', () => {
     const s = ready('beat');

@@ -1,4 +1,4 @@
-import { Shake, Surface, clamp, clamp01, easeInOut, easeOutBack, easeOutCubic, lerp, noise, slab, TAU } from '../../kit/canvas';
+import { Particles, Shake, Surface, clamp, clamp01, easeInOut, easeOutBack, easeOutCubic, lerp, noise, slab, TAU } from '../../kit/canvas';
 import type { FriendId } from '../../kit/cast';
 import { StillPicture } from '../../kit/scenery';
 import { drawWatcher, type Feeling } from '../../kit/watchers';
@@ -51,6 +51,7 @@ export class SnapRenderer {
   private readonly place = new StillPicture();
   private readonly crumbs = new Crumbs();
   private readonly shake = new Shake();
+  private readonly party = new Particles(64);
   private readonly curve = new Curve();
   private readonly ghost = new Curve();
   private readonly fly: Flying[] = Array.from({ length: 8 }, () => ({ on: false, born: 0, what: { kind: 'grisina', right: false, seed: 1, lines: [0], a: -1, b: 1 }, A: 1, x: 0, y: 0, turn: 0, vx: 0, vy: 0, vr: 0, curl: 0, who: -1, id: 'jar', slot: 0 }));
@@ -92,7 +93,7 @@ export class SnapRenderer {
     this.surface = new Surface(canvas);
   }
 
-  set reducedMotion(on: boolean) { this.still = on; this.shake.reduced = on; this.crumbs.still = on; }
+  set reducedMotion(on: boolean) { this.still = on; this.shake.reduced = on; this.crumbs.still = on; this.party.reduced = on; }
   get reducedMotion(): boolean { return this.still; }
   setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.paint++; }
   resize(w: number, h: number, dpr: number, bleed: Bleed = NO_BLEED): void {
@@ -105,7 +106,7 @@ export class SnapRenderer {
     for (const m of this.meals) m.what = null;
     for (const id of ['jar', 'plate', 'jug', 'nest'] as const) { this.store[id].length = 0; this.coming[id] = 0; this.landed[id] = -9999; }
     if (friends) { this.friends[0] = friends[0]; this.friends[1] = friends[1]; }
-    this.crumbs.clear(); this.shake.clear(); this.shown.clear();
+    this.crumbs.clear(); this.party.clear(); this.shake.clear(); this.shown.clear();
     this.seen = this.speed = this.sway = this.swaySpeed = this.shift = this.lift = 0;
     this.snapAt = this.joyAt = this.ouchAt = this.nudgeAt = this.grabAt = -9999;
     this.who = 0; this.last = 0; this.raised = false;
@@ -147,7 +148,10 @@ export class SnapRenderer {
           this.give(s, e.at, e.side, now, true);
           break;
         case 'enter': this.seen = 0; this.speed = this.still ? 0 : -3.2; this.shift = 0; this.nudgeAt = -9999; this.raised = false; break;
-        case 'won': this.joyAt = now + 60_000; break;
+        case 'won':
+          this.joyAt = now + 60_000;
+          for (let i = 0; i < 6; i++) this.party.burst(l.cx + (i - 2.5) * l.half * 0.34, l.back, this.pal.party[i]!, 9, l.half * 2.6, clamp(l.half * 0.022, 3, 7), { angle: -Math.PI / 2, fan: 0.5, gravity: l.half * 4.2, life: 1500, square: true });
+          break;
         default: break;
       }
     }
@@ -241,6 +245,7 @@ export class SnapRenderer {
     this.drawFlying(g, now);
     this.crumbs.drawDust(g, dt);
     this.crumbs.draw(g, dt);
+    this.party.draw(g, dt);
     g.restore();
     const since = now - this.snapAt;
     if (since < WORD_MS) drawWord(g, this.clean ? this.snapWord : '', l.cx, l.upright || l.low ? l.cy + l.half * 0.55 : this.snapY - l.half * 0.46, clamp(l.half * 0.3, 40, 92), since - HOLD_MS * 0.5, this.font, p, this.still, sf.left, sf.right);
@@ -278,8 +283,13 @@ export class SnapRenderer {
     const joy = s.status === 'won' ? 1 : clamp01(1 - (now - this.joyAt) / 1100);
     g.save();
     g.beginPath(); g.rect(sf.left, sf.top, sf.fullW, l.back - 2 - sf.top); g.clip();
+    // when the last has given, the friends come to the table: the picnic is ready
+    const home = s.done >= s.cfg.things.length ? clamp01((now - this.snapAt - 560) / (this.still ? 1 : 620)) : 0;
+    const e = easeInOut(home);
     for (let i = 0; i < 2; i++) {
-      const at = l.friends[i]!;
+      const own = l.friends[i]!;
+      const u = own.u * lerp(1, l.upright ? 1.12 : 1.04, e);
+      const at = { x: lerp(own.x, l.cx + (i ? 1 : -1) * l.half * (l.upright ? 0.44 : 0.5), e), y: lerp(own.y, l.back - u * 0.78, e) - Math.sin(home * Math.PI) * own.u * (this.still ? 0 : 1.3), u };
       const meal = this.meals[i]!;
       const eating = meal.what !== null;
       f.now = now; f.still = this.still; f.joy = eating ? 0.35 : joy;

@@ -270,8 +270,8 @@ function work(s: GameState, t: Thing): void {
       run(t, t.lit ? a : Math.min(a, b.stiff) * 0.8);
       if (t.lit) { if (a >= b.at && a > t.litAt + 0.08) snap(s, t, dir); }
       else if (a >= b.most) slip(s, t, 'early');
-      // a finger that rests bent when the light has gone is pushed back a little, so there is a push left for the next light
-      else if (gripping && a > b.stiff * 0.8) t.base += (i.raw - t.base) * DT * 1.6;
+      // between two lights a finger that rests, wherever it is, comes to hold the thing only a little bent: there is always a push left for the next
+      else if (gripping) { const rest = b.stiff * 0.8; t.base += (i.raw - clamp(i.raw, -rest, rest) - t.base) * DT * 3; }
       break;
     }
 

@@ -27,25 +27,25 @@ function pull(t: Thing, n: number, most: number, ease: number): number {
   }
 }
 
-export interface BotMind { index: number; n: number; from: number; at: number; tap: number }
-export const newMind = (): BotMind => ({ index: -1, n: 0, from: 0, at: 0, tap: 0 });
+export interface BotMind { index: number; n: number; from: number; at: number; tap: number; raw: number }
+export const newMind = (): BotMind => ({ index: -1, n: 0, from: 0, at: 0, tap: 0, raw: 0 });
 
 export function botMove(s: GameState, m: BotMind, hand: Hand = 'drag'): void {
   const i = s.input;
   const t = s.thing;
-  if (m.index !== s.index || s.phase !== 'work') { m.index = s.index; m.n = -LOOK; m.at = -1; i.grip = false; i.raw = 0; i.push = 0; i.auto = true; i.side = 0; return; }
+  if (m.index !== s.index || s.phase !== 'work') { m.index = s.index; m.n = -LOOK; m.at = -1; m.raw = 0; i.grip = false; i.raw = 0; i.push = 0; i.auto = true; i.side = 0; return; }
   m.n++;
   if (m.n < 0) return;
   // a new line, or the hold lost: let go for a moment, then take hold again
   const line = nextLine(t);
-  if (line !== m.at || (t.lock && i.grip)) { m.at = line; m.n = t.lock ? -10 : -6; i.grip = false; i.push = 0; i.raw = 0; m.tap = 0; return; }
+  if (line !== m.at || (t.lock && i.grip)) { m.at = line; m.n = t.lock ? -10 : -6; i.grip = false; i.push = 0; i.raw = 0; m.tap = 0; m.raw = 0; return; }
   if (hand === 'key') { i.push = keyDown(t, m) ? 1 : 0; return; }
   const most = hand === 'stick' ? 1.5 : 1.6;
   let raw = pull(t, m.n, most, s.cfg.ease);
-  if (t.spec.rule === 'fro') raw = i.raw + Math.sign(raw - i.raw) * Math.min(Math.abs(raw - i.raw), 0.12);
+  if (t.spec.rule === 'fro') raw = m.raw + Math.sign(raw - m.raw) * Math.min(Math.abs(raw - m.raw), 0.12);
   i.side = t.lines.length > 1 && t.lines.findIndex((l) => !l.done) === line ? -1 : 1;
   i.grip = true;
-  i.raw = Math.max(-most, Math.min(most, raw));
+  i.raw = m.raw = Math.max(-most, Math.min(most, raw));
 }
 
 /** Whether the one key is down now: held for what wants a push, tapped (down for 5 steps in 24) for what wants care. */
