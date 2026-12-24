@@ -1,20 +1,42 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Play } from 'lucide-react';
-import { Button, Character, cn, type Pose } from '@poiana/ui';
+import { ChevronRight, Play } from 'lucide-react';
+import { Button, Character, ChestArt, cn, type Pose } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GameIcon } from '@/games/icons';
 import { DEFAULT_DIFFICULTY } from '@/games/kit/types';
+import { QUESTS_PATH } from '@/games/paths';
 import { playEndlessPath, type GameMeta } from '@/games/registry';
-import { DEFAULT_PRACTICE_MIN_SCORE, gamificationStrings, selectDailyGoal, type GamificationData, type RivalId } from '@/platform/gamification';
+import { DEFAULT_PRACTICE_MIN_SCORE, gamificationStrings, selectDailyGoal, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
 import { playNextPath } from '@/screens/Play/next';
 import { AnimalFace } from './AnimalFace';
 import { forgetPassed, lastPassed } from './passed';
 import type { HubEntry } from './progress';
+import { QUEST_ICON } from './QuestIcons';
 import { GAMES_STRINGS } from './strings';
 import { todayOf, type TodayMood } from './today';
 
 const POSE: Record<TodayMood, Pose> = { first: 'wave', back: 'wave', rest: 'sleep', done: 'celebrate', new: 'point', go: 'cheer' };
+
+/**
+ * What is new today: the first of the day's quests still to do, or the chests that wait. The card was the same every day
+ * but for the level's number, and on a phone the quests are a page away (from a laptop up they stand beside it).
+ */
+function TodayQuest({ data, now, locale }: { data: GamificationData; now: number; locale: Locale }) {
+  const s = GAMES_STRINGS[locale];
+  const quests = selectQuests(data, now);
+  const chests = quests.filter((q) => q.done && !q.claimed).length;
+  const next = quests.find((q) => !q.done);
+  if (!chests && !next) return null;
+  return (
+    <Link to={QUESTS_PATH} data-today-quest={chests ? 'chest' : next!.id}
+      className="-my-1 flex min-h-11 items-center gap-3 rounded-xl text-small font-extrabold text-heading no-underline hover:opacity-75 max-[19rem]:gap-2 lg:hidden">
+      <span aria-hidden className="grid w-12 shrink-0 place-items-center max-[19rem]:w-7 [&>svg]:size-7">{chests ? <ChestArt fit size={32} /> : QUEST_ICON[next!.kind]}</span>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{chests ? s.dayDone.chests(chests) : s.today.quest(gamificationStrings[locale].quest[next!.kind](next!.target))}</span>
+      <ChevronRight aria-hidden className="size-5 shrink-0 max-[19rem]:hidden" />
+    </Link>
+  );
+}
 
 /**
  * The hub's first card: what to play now (`today.ts`), one tap away. Țup and a line for the moment, the game's picture
@@ -63,6 +85,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
           </Link>
         </Button>
       </div>
+      {mood !== 'first' && mood !== 'rest' && <TodayQuest data={data} now={now} locale={locale} />}
     </section>
   );
 }

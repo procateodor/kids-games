@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GAMES } from '@/games/registry';
-import { dayKey, emptyData, useGamificationStore, type GamificationData, type LeagueRow } from '@/platform/gamification';
+import { dailyQuests, dayKey, emptyData, gamificationStrings, useGamificationStore, type GamificationData, type LeagueRow } from '@/platform/gamification';
 import { EndlessCard } from './EndlessCard';
 import { TodayCard } from './TodayCard';
 import { notePassed } from './passed';
@@ -38,6 +38,28 @@ describe('the hub’s first card', () => {
     show(played(25)).unmount();
     show(played(25), 'en');
     expect(screen.getByText('You can stop here or play some more, as you like.')).toBeInTheDocument();
+  });
+
+  it('names one of today’s quests, or the chests that wait; none on a first visit, nor once all are claimed', () => {
+    const row = () => document.querySelector('[data-today-quest]');
+    const quests = dailyQuests(dayKey(NOW));
+    const at = (done: number, claimed: number) => ({ ...played(), quests: { day: dayKey(NOW),
+      progress: Object.fromEntries(quests.slice(0, done).map((q) => [q.id, q.target])), claimed: quests.slice(0, claimed).map((q) => q.id) } });
+    let view = show(at(0, 0));
+    expect(row()).toHaveTextContent(`Misiune: ${gamificationStrings.ro.quest[quests[0]!.kind](quests[0]!.target)}`);
+    expect(row()).toHaveAttribute('href', expect.stringContaining('/jocuri/misiuni'));
+    view.unmount();
+    view = show(at(1, 1), 'en');
+    expect(row()).toHaveTextContent(`Quest: ${gamificationStrings.en.quest[quests[1]!.kind](quests[1]!.target)}`);
+    view.unmount();
+    view = show(at(1, 0));
+    expect(row()).toHaveTextContent('Ai un cufăr de deschis la Misiuni');
+    view.unmount();
+    view = show(at(3, 3));
+    expect(row()).toBeNull();
+    view.unmount();
+    show(emptyData());
+    expect(row()).toBeNull();
   });
 
   it('tells once of the rival the last run passed', () => {

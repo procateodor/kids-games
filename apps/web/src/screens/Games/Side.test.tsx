@@ -69,6 +69,20 @@ describe('the league, for a child', () => {
     }
   });
 
+  it('from the first place the next step is the child’s own last week', () => {
+    const at = (before: number) => {
+      const data = emptyData();
+      data.league = { weekStart: weekStartKey(now), tier: 0, pending: null };
+      data.xp.byDay = { [dayKey(now)]: 2000, ...(before ? { [dayKey(now - 7 * 86_400_000)]: before } : {}) };
+      return data;
+    };
+    for (const [before, text] of [[2100, 'Bravo! Ești în fruntea clasamentului. Încă 101 XP și treci și de săptămâna ta trecută.'], [1500, 'Bravo! Ești în fruntea clasamentului. Ai trecut și de săptămâna ta trecută!'], [9000, 'Bravo! Ești în fruntea clasamentului.'], [0, 'Bravo! Ești în fruntea clasamentului.']] as const) {
+      const { unmount } = render(<LeagueBoard data={at(before)} now={now} locale="ro" titleId="t" />);
+      expect(screen.getByText(text)).toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it('last week’s end is told once: a step up on the hub too, the rest on the league’s page; the focus goes to the title', () => {
     const at = (outcome: 'promoted' | 'demoted', toTier: number) => {
       const data = emptyData();
@@ -119,6 +133,19 @@ describe('the day', () => {
     unmount();
     render(<MemoryRouter><GamesFrame titleId="t" page="games" {...withQuests(3)} locale="ro" still>x</GamesFrame></MemoryRouter>);
     expect(document.querySelector('[data-slot=tab-bar] [data-count]')).toBeNull();
+  });
+
+  it('the goal is the child’s to pick, on the XP’s card', async () => {
+    act(() => useGamificationStore.getState().reset());
+    const Counters = () => <StatsRow data={useGamificationStore((s) => s.data)} now={Date.now()} locale="ro" />;
+    render(<Counters />);
+    fireEvent.click(screen.getByRole('button', { name: '0 puncte XP azi' }));
+    const card = await screen.findByRole('dialog');
+    expect(card).toHaveTextContent('Câștigă 20 XP');
+    fireEvent.click(screen.getByRole('radio', { name: '50 XP' }));
+    expect(useGamificationStore.getState().data.dailyGoal).toBe(50);
+    expect(card).toHaveTextContent('Câștigă 50 XP');
+    act(() => useGamificationStore.getState().reset());
   });
 
   it('the streak’s card speaks of what grows and what is kept, never of what is lost', async () => {

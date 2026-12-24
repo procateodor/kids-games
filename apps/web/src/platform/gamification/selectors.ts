@@ -91,6 +91,8 @@ export interface LeagueView {
   rows: LeagueRow[];
   playerRank: number;
   playerXp: number;
+  /** The child's own XP of the week before (0 when they did not play). */
+  lastWeekXp: number;
   /** The last week's result, until acknowledged. */
   pending: LeagueResult | null;
 }
@@ -101,7 +103,7 @@ export function selectLeague(data: GamificationData, now: Clock): LeagueView {
   const rows = standings(weekStart, d.league.tier, playerXp, now);
   return {
     tier: d.league.tier, tierId: LEAGUE_TIERS[d.league.tier]!, weekStart, endsAt: startOfDayMs(addDays(weekStart, 7)),
-    rows, playerRank: rows.find((r) => r.isPlayer)!.rank, playerXp, pending: d.league.pending,
+    rows, playerRank: rows.find((r) => r.isPlayer)!.rank, playerXp, lastWeekXp: weekXp(d, addDays(weekStart, -7)), pending: d.league.pending,
   };
 }
 

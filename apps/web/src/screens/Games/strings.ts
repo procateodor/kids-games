@@ -22,6 +22,8 @@ export interface GamesStrings {
     titles: Record<'first' | 'back' | 'rest' | 'done' | 'new' | 'go', string>;
     first: (game: string) => string; back: string; rest: (points: number) => string; done: string; new: string; goal: (xp: number) => string;
     level: (n: number, total: number) => string; endless: string; best: (n: number) => string; play: string;
+    /** One of the day's quests, still to do. */
+    quest: (title: string) => string;
   };
   /** The day's goal reached, on the way out of a run: a proud moment, and a good place to stop. */
   dayDone: { title: string; xp: (n: number) => string; chests: (n: number) => string; lead: string; more: string; stop: string };
@@ -67,7 +69,7 @@ export interface GamesStrings {
   leaguePage: {
     lead: string; tiers: string; see: string;
     /** Who is just ahead and what passes them; the first place; who was passed since the last look; and who they all are. */
-    next: (xp: number, name: string) => string; first: string; passed: (name: string) => string; invented: string;
+    next: (xp: number, name: string) => string; first: string; /** In the first place the child's own last week is what is left to pass. */ lastWeek: (xp: number) => string; lastWeekPassed: string; passed: (name: string) => string; invented: string;
     /** „Ești pe locul” before the place, which is drawn in its zone's colour. */
     placeIs: string;
     /** How many move up, under the league's name. */
@@ -111,6 +113,7 @@ const ro: GamesStrings = {
     endless: 'Fără sfârșit',
     best: (n) => `Poți trece de ${formatCount(n, 'ro')}?`,
     play: 'Joacă',
+    quest: (title) => `Misiune: ${title}`,
   },
   dayDone: {
     title: 'Ținta de azi e atinsă!',
@@ -206,6 +209,8 @@ const ro: GamesStrings = {
     see: 'Vezi liga',
     next: (xp, name) => `Încă ${roDe(xp)} XP și treci de ${name}.`,
     first: 'Bravo! Ești în fruntea clasamentului.',
+    lastWeek: (xp) => `Încă ${roDe(xp)} XP și treci și de săptămâna ta trecută.`,
+    lastWeekPassed: 'Ai trecut și de săptămâna ta trecută!',
     passed: (name) => `Ai trecut de ${name}!`,
     invented: 'Animalele din ligă sunt prieteni inventați, nu copii adevărați.',
     placeIs: 'Ești pe locul',
@@ -268,6 +273,7 @@ const en: GamesStrings = {
     endless: 'Endless',
     best: (n) => `Can you pass ${formatCount(n, 'en')}?`,
     play: 'Play',
+    quest: (title) => `Quest: ${title}`,
   },
   dayDone: {
     title: 'Today’s goal reached!',
@@ -363,6 +369,8 @@ const en: GamesStrings = {
     see: 'See league',
     next: (xp, name) => `${xp} XP more and you pass ${name}.`,
     first: 'Well done! You’re at the top of the table.',
+    lastWeek: (xp) => `${xp} XP more and you beat your own last week too.`,
+    lastWeekPassed: 'You beat your own last week too!',
     passed: (name) => `You passed ${name}!`,
     invented: 'The animals in the league are made-up friends, not real children.',
     placeIs: "You're ranked",

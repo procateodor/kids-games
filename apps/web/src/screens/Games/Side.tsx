@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Apple, Crown, Flame, Footprints, Ruler, Trophy, Zap } from 'lucide-react';
 import { QUEST_ICON } from './QuestIcons';
 import {
   AchievementTile, BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
-  PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, StarIcon, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
+  PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, SegmentedControl, SegmentedControlItem, StarIcon, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
   flyTo, formatCount,
 } from '@poiana/ui';
 import { useReducedMotionConfig } from 'motion/react';
 import type { Locale } from '@poiana/shared';
 import {
-  LEAGUE_TIERS, gamificationActions, gamificationStrings, selectAchievements, selectDailyGoal, selectGems, selectHearts, selectLeague,
+  DAILY_GOALS, LEAGUE_TIERS, gamificationActions, gamificationStrings, selectAchievements, selectDailyGoal, selectGems, selectHearts, selectLeague,
   selectQuests, selectStreak, nextRival, type AchievementId, type GamificationData, type LeagueView, type RivalId, type StreakDay,
 } from '@/platform/gamification';
 import { AnimalFace } from './AnimalFace';
@@ -268,7 +268,21 @@ function XpPanel(p: Part) {
       <div className="grid gap-3 p-5">
         <p className="text-h3 font-black text-heading">{p.s.goal.title}</p>
         <GoalRow {...p} note={false} />
+        <GoalPicker goal={goal.goal} label={p.s.goal.change} />
       </div>
+    </div>
+  );
+}
+
+/** The goal is the child's to pick, of the four there are (it stood at 20 XP, a single level, with no way to change it). */
+function GoalPicker({ goal, label }: { goal: number; label: string }) {
+  const id = useId();
+  return (
+    <div className="grid gap-2">
+      <p id={id} className="text-small font-bold text-muted-foreground">{label}</p>
+      <SegmentedControl size="sm" block aria-labelledby={id} value={String(goal)} onValueChange={(v) => gamificationActions().setDailyGoal(Number(v))}>
+        {DAILY_GOALS.map((n) => <SegmentedControlItem key={n} value={String(n)} aria-label={`${n} XP`} className="min-w-0 px-0 tabular-nums">{n}</SegmentedControlItem>)}
+      </SegmentedControl>
     </div>
   );
 }
@@ -338,11 +352,18 @@ function LeagueCard({ data, now, locale, s }: Part) {
   );
 }
 
-/** The one just ahead and what passes them, or the first place: always the next step up, never how near the end of the table is. */
+/**
+ * The one just ahead and what passes them: always the next step up, never how near the end of the table is. From the
+ * first place (where a child who plays every day stands all week) the next step is their own last week, once half of it
+ * is there: on a Monday it is too far to be a step.
+ */
 function aheadLine(league: LeagueView, locale: Locale): string {
   const s = GAMES_STRINGS[locale].leaguePage;
   const next = nextRival(league);
-  return next ? s.next(next.xp, gamificationStrings[locale].rival[next.rival.id as RivalId]) : s.first;
+  if (next) return s.next(next.xp, gamificationStrings[locale].rival[next.rival.id as RivalId]);
+  if (league.lastWeekXp === 0 || league.playerXp * 2 < league.lastWeekXp) return s.first;
+  const left = league.lastWeekXp - league.playerXp;
+  return `${s.first} ${left >= 0 ? s.lastWeek(left + 1) : s.lastWeekPassed}`;
 }
 
 /** When the week ends, in a child's words: it always ends on Sunday night, so no countdown runs. */
