@@ -31,6 +31,10 @@ export function normalizeStreak(s: Streak, now: Clock): { streak: Streak; freeze
 export function extendStreak(s: Streak, now: Clock): { streak: Streak; extended: boolean; milestone: number | null } {
   const today = dayKey(now);
   if (s.coveredThrough === today) return { streak: s, extended: false, milestone: null };
+  // a clock put back: the days counted stay the child's (playing started the streak again from 1), and it goes on from today
+  if (s.coveredThrough && daysBetween(today, s.coveredThrough) > 0) {
+    return { streak: { ...s, coveredThrough: today, activeDays: recent([...s.activeDays.filter((d) => d !== today), today], today) }, extended: false, milestone: null };
+  }
   const current = s.coveredThrough === addDays(today, -1) ? s.current + 1 : 1;
   const milestone = STREAK_MILESTONES.find((m) => current >= m && !s.milestones.includes(m)) ?? null;
   return {

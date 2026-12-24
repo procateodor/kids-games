@@ -88,6 +88,15 @@ describe('streak', () => {
     expect(normalize(d, at('2026-12-09T10:00')).data.streak.current).toBe(1);
   });
 
+  it('playing with the clock set back keeps the streak, and it grows again the day after', () => {
+    let d = emptyData();
+    for (const day of ['10', '11', '12', '13']) d = play(d, `2026-12-${day}T10:00`);
+    expect(selectStreak(d, at('2026-12-12T18:00'))).toMatchObject({ current: 4, todayDone: true, atRisk: false });
+    const back = applyOutcome(d, run(), at('2026-12-12T18:00'));
+    expect(back.summary.streak).toMatchObject({ current: 4, extended: false });
+    expect(applyOutcome(back.data, run(), at('2026-12-13T10:00')).summary.streak).toMatchObject({ current: 5, extended: true });
+  });
+
   it('pays each milestone once (7 days: 50 gems)', () => {
     let d = emptyData();
     for (let day = 1; day <= 6; day++) d = play(d, `2026-12-0${day}T10:00`);

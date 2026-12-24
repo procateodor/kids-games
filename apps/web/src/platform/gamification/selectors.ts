@@ -35,7 +35,8 @@ export interface StreakView {
 }
 export function selectStreak(data: GamificationData, now: Clock): StreakView {
   const s = at(data, now).streak;
-  const todayDone = s.coveredThrough === dayKey(now);
+  // (a clock put back: the day covered is ahead of today, and today adds nothing to it)
+  const todayDone = s.coveredThrough !== null && daysBetween(dayKey(now), s.coveredThrough) >= 0;
   return {
     current: s.current, longest: s.longest, todayDone, atRisk: s.current > 0 && !todayDone,
     freezes: s.freezes, maxFreezes: MAX_STREAK_FREEZES, week: streakWeek(s, now),
