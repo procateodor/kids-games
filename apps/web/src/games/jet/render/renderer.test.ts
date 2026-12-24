@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NO_BLEED, type Bleed } from '../../kit/run';
 import { LEVELS } from '../engine/levels';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -19,6 +19,39 @@ function fakeCanvas() {
 /** What the play is laid out by: none of it may follow the margin (D-177). */
 const layout = (r: JetRenderer) => ['cell', 'lw', 'lh', 'roadTop', 'at'].map((k) => Reflect.get(r, k) as number);
 const BLEED: Bleed = { top: 92, right: 0, bottom: 104, left: 0 };
+
+/** The second canvases a picture is kept on get a 2D context too (it notes the names of its calls in `kept`). */
+function keepPictures() {
+  const kept: string[] = [];
+  const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => new Proxy({} as Record<string | symbol, unknown>, {
+    get: (t, k) => (k in t ? t[k] : () => { kept.push(String(k)); }),
+    set: (t, k, v) => { t[k] = v; return true; },
+  }) as never);
+  return { kept, stop: () => spy.mockRestore() };
+}
+
+it('paints the roadside a stretch at a time, and only the stretch that comes', () => {
+  const pictures = keepPictures();
+  const { canvas } = fakeCanvas();
+  const r = new JetRenderer(canvas, readPalette(document.body));
+  const cfg = configForEndless('classic', 3);
+  r.setConfig(cfg);
+  r.resize(1280, 690, 1, BLEED);
+  const s = createGame(cfg);
+  const paints = () => { const n = pictures.kept.filter((k) => k === 'fillRect').length; pictures.kept.length = 0; return n; };
+  r.draw(s, 1, 16);
+  // a screen is three stretches, or four where it begins inside one
+  expect(paints()).toBeLessThanOrEqual(4);
+  r.draw(s, 1, 32);
+  expect(paints()).toBe(0);
+  // two screens of road, a tenth of a cell at a time: about six new stretches, never two in one frame
+  const cells = (2 * (690 + 92 + 104)) / (Reflect.get(r, 'cell') as number);
+  let all = 0;
+  for (let d = 0; d < cells; d += 0.1) { s.dist += 0.1; r.draw(s, 1, 48 + d); const n = paints(); expect(n).toBeLessThanOrEqual(1); all += n; }
+  expect(all).toBeGreaterThanOrEqual(5);
+  expect(all).toBeLessThanOrEqual(7);
+  pictures.stop();
+});
 
 describe('the Jet Car drawn full screen (D-177)', () => {
   const cfg = configFromLevel(LEVELS[0]!, 7);

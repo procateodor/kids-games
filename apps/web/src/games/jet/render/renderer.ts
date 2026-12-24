@@ -7,7 +7,7 @@ import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
 import { drawBar, drawCone, drawPlayerCar, drawRock, drawSurface, star, type CarLook, type Road } from './actors';
-import { drawPlace, type View } from './scenery';
+import { Roadside, type View } from './scenery';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
 
@@ -63,6 +63,8 @@ export class JetRenderer {
   private place: Place = 1;
   /** How far a long run has come (kit/milestone.ts). */
   readonly marks = new Milestones(400);
+  /** The place beside the road, painted a stretch at a time. */
+  private readonly side = new Roadside();
   private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, zero: 0, cell: 0 };
   private cssW = 0;
   private cssH = 0;
@@ -504,7 +506,7 @@ export class JetRenderer {
     v.left = top; v.right = top + roadH; v.zero = this.cssH - this.sx(0); v.cell = this.cell;
     ctx.save();
     ctx.rotate(Math.PI / 2); ctx.translate(0, -this.cssH);
-    drawPlace(ctx, this.pal, v, this.place);
+    this.side.draw(ctx, this.pal, v, this.place, this.dpr);
     ctx.restore();
   }
 

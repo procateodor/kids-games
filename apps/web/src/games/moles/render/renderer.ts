@@ -2,6 +2,7 @@ import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeIn
 import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
+import { StillPicture } from '../../kit/scenery';
 import type { StageRenderer } from '../../kit/session';
 import { drawPowerToken } from '../../kit/token';
 import { MAX_COMBO, MORE_SEC, RISE_STEPS, isGift, keyOf } from '../engine/game';
@@ -38,6 +39,8 @@ export class MolesRenderer implements StageRenderer<Palette> {
   reducedMotion = false;
   private look: LookId = 'plain';
   private readonly surface: Surface;
+  /** The garden behind the burrows, painted once for a size, a place and a grid (its plants are some 1,400 curves). */
+  private readonly garden = new StillPicture();
   private font = 'system-ui, sans-serif';
   private keyFont = '';
   private keySize = 0;
@@ -100,7 +103,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
   showKeys(on: boolean): void { this.keys = on; }
   showCursor(on: boolean): void { this.cursorOn = on; }
 
-  setPalette(pal: Palette, font: string): void { this.base = pal; this.pal = inPlace(pal, this.place); this.font = font; this.keySize = 0; }
+  setPalette(pal: Palette, font: string): void { this.base = pal; this.pal = inPlace(pal, this.place); this.font = font; this.keySize = 0; this.garden.forget(); }
 
   resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
     this.surface.resize(width, height, dpr, bleed);
@@ -424,8 +427,28 @@ export class MolesRenderer implements StageRenderer<Palette> {
   /* ---------------- the bed, the fence and who watches ---------------- */
 
   private backdrop(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+    const { surface: sf, rx } = this;
+    this.garden.draw(ctx, `${this.place} ${this.cols} ${this.rows} ${sf.w} ${sf.h} ${sf.left} ${sf.top}`, sf.fullW, sf.fullH, sf.dpr, sf.left, sf.top, this.grounds);
+    // Ilinca, whose garden it is, where the screen is wide
+    const room = this.gx - sf.left;
+    if (room < 96) return;
+    const u = Math.min(room * 0.26, rx * 0.95);
+    const f = this.host;
+    const cheer = clamp01(1 - (now - this.cheerAt) / 900);
+    f.blink = blinkAt(now);
+    f.mood = now - this.gaspAt < 900 ? 2 : cheer > 0 || s.status === 'won' ? 1 : s.status === 'lost' ? 0.1 : 0.4;
+    f.lookX = 0.7;
+    f.lookY = 0;
+    const hop = this.reducedMotion ? 0 : s.status === 'won' ? Math.abs(Math.sin(((now - this.wonAt) / 460) * Math.PI)) : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
+    f.stretch = 1 + hop * 0.1;
+    drawFriend(ctx, 'ilinca', this.gx - room * 0.5, this.stripY - u * 1.3 - hop * u * 0.5, u, f, this.reducedMotion ? 0 : now);
+  }
+
+  /** What stands still: the soil, the beds, what grows in them and between them, the hedge and the fence. */
+  private readonly grounds = (ctx: CanvasRenderingContext2D): void => {
     const { surface: sf, pal, rx } = this;
-    sf.fill(pal.soil);
+    ctx.fillStyle = pal.soil;
+    ctx.fillRect(sf.left, sf.top, sf.fullW, sf.fullH);
     // the beds the burrows stand in, across the whole screen, their edges raked in waves
     ctx.fillStyle = pal.soilRow;
     ctx.beginPath();
@@ -466,7 +489,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); ctx.roundRect(x - pw / 2, foot - ph, pw, ph, [pw * 0.5, pw * 0.5, 2, 2]); ctx.fill();
     }
 
-    // the garden's biggest plants down its sides and Ilinca, whose garden it is, where the screen is wide
+    // the garden's biggest plants down its sides, where the screen is wide
     const room = this.gx - sf.left;
     if (room < 96) return;
     const u = Math.min(room * 0.26, rx * 0.95);
@@ -483,16 +506,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
         ctx.fill();
       }
     }
-    const f = this.host;
-    const cheer = clamp01(1 - (now - this.cheerAt) / 900);
-    f.blink = blinkAt(now);
-    f.mood = now - this.gaspAt < 900 ? 2 : cheer > 0 || s.status === 'won' ? 1 : s.status === 'lost' ? 0.1 : 0.4;
-    f.lookX = 0.7;
-    f.lookY = 0;
-    const hop = this.reducedMotion ? 0 : s.status === 'won' ? Math.abs(Math.sin(((now - this.wonAt) / 460) * Math.PI)) : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
-    f.stretch = 1 + hop * 0.1;
-    drawFriend(ctx, 'ilinca', this.gx - room * 0.5, this.stripY - u * 1.3 - hop * u * 0.5, u, f, this.reducedMotion ? 0 : now);
-  }
+  };
 
   /** A bed's outline, added to the path: a band across the screen with waves along both edges. */
   private bed(ctx: CanvasRenderingContext2D, top: number, h: number, seed: number): void {

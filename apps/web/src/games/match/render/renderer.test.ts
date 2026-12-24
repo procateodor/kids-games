@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -22,6 +22,34 @@ function fakeCanvas() {
 const BLEED: Bleed = { top: 92, right: 0, bottom: 104, left: 0 };
 const make = () => { const f = fakeCanvas(); return { r: new MatchRenderer(f.canvas, readPalette(document.body)), ...f }; };
 const level = (id: string) => createGame(configFromLevel(levelById(id)!));
+
+/** The second canvases a picture is kept on get a 2D context too (it notes the names of its calls in `kept`). */
+function keepPictures() {
+  const kept: string[] = [];
+  const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => new Proxy({} as Record<string | symbol, unknown>, {
+    get: (t, k) => (k in t ? t[k] : () => { kept.push(String(k)); }),
+    set: (t, k, v) => { t[k] = v; return true; },
+  }) as never);
+  return { kept, stop: () => spy.mockRestore() };
+}
+
+it('paints the orchard once, and anew only for another size or theme', () => {
+  const pictures = keepPictures();
+  const { r } = make();
+  const s = level('u1-1');
+  r.resize(1280, 690, 1, BLEED);
+  r.draw(s, 1, 16);
+  const paints = () => { const n = pictures.kept.filter((k) => k === 'fillRect').length; pictures.kept.length = 0; return n; };
+  expect(paints()).toBeGreaterThan(0);
+  for (let i = 2; i < 30; i++) r.draw(s, 1, i * 16);
+  expect(paints()).toBe(0);
+  for (const change of [() => r.resize(900, 690, 1, BLEED), () => r.setPalette(readPalette(document.body), 'sans-serif')]) {
+    change();
+    r.draw(s, 1, 500);
+    expect(paints()).toBeGreaterThan(0);
+  }
+  pictures.stop();
+});
 
 describe('the Orchard’s picture', () => {
   it('has a light of its own in each chapter, by day and by night, and keeps it when the theme changes (D-205)', () => {

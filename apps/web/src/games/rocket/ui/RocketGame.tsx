@@ -5,7 +5,7 @@ import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, isPauseKey, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, RESULT_DELAY_MS, isPauseKey, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
   keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -293,7 +293,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     after: (now, steps) => {
       const r = run.current!;
       if ((r.s.left || r.s.right) && now - lastHum.current > HUM_MS) { lastHum.current = now; sound.thrust(r.s.left && r.s.right); }
-      if (steps && now - lastHud.current > 60) {
+      if (steps && now - lastHud.current > hudEvery()) {
         lastHud.current = now;
         const next = readHud(r.s);
         setHud((h) => (sameHud(h, next) ? h : next));

@@ -1,8 +1,9 @@
-import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { Fragment, createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
 import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
 import { PILL } from './pills';
+import { useRestful } from './run';
 import { BIG_SCREEN, SHORT_SCREEN } from './screen';
 import type { ShellStrings } from './strings';
 
@@ -222,6 +223,18 @@ function useBandFit() {
   return ref;
 }
 
+/**
+ * The friend in the bar, drawn again only when something of his changes: the bar follows a score that runs, up to
+ * sixteen times a second, and his fifteen moving parts were gone through each time.
+ */
+const Friend = memo(function Friend({ who, won, cheers, still, tight }: { who: CharacterId; won: boolean; cheers: number; still: boolean; tight: boolean }) {
+  const rest = useRestful();
+  return (
+    <Character who={who} size={48} pose={won ? 'celebrate' : 'idle'} react={cheers} motion={!still && (!rest || won)} shadow={false}
+      className={cn('-my-2 shrink-0 max-md:hidden', tight && 'hidden')} />
+  );
+});
+
 /** The band under the bar: the game's pills, what the run earned, and the message of the moment. */
 function Band({ children }: { children: ReactNode }) {
   return (
@@ -241,6 +254,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
   const crowded = room === 'crowded';
   const tight = room === 'tight';
   const full = chips.length > 2;
+  const rest = useRestful();
   const pace = title.split(' · ')[1];
   // a run that has passed the record takes it along
   const score = chips.find((c) => c.id === 'score')?.value;
@@ -256,15 +270,18 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         </Button>
         <div data-hud-progress="" className={cn('min-w-0 flex-1 slim:group-has-[[data-callout]]/hud:invisible', crowded && 'order-last basis-full px-1 short:order-none short:basis-auto short:px-0')}>
           {progress ? (
-            <ProgressBar value={progress.value} max={progress.max} size="md" aria-label={t.hud.progress}
-              // (on a phone on its side a long name takes two lines, which the bar's height has room for)
-              label={<span data-hud-name="" className={cn('block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase short:line-clamp-2 short:leading-[1.1] short:whitespace-normal', tight && 'text-[0.7rem] tracking-tight')}>{title}</span>}
-              valueLabel={(
-                // (room for the count's digits from the start, so the line never changes as it grows)
-                <span data-hud-count="" className="whitespace-nowrap text-heading max-sm:sr-only">
-                  <span className={cn('slim:sr-only', tight && 'sr-only')}>{progress.label} </span><span className="inline-block text-right" style={{ minWidth: `${String(progress.max).length}ch` }}>{progress.value}</span> / {progress.max}
-                </span>
-              )} />
+            // (the fill's spring lays the bar out again every frame: on a device that cannot keep up it goes straight to its place)
+            <MotionConfig reducedMotion={still || rest ? 'always' : 'never'}>
+              <ProgressBar value={progress.value} max={progress.max} size="md" aria-label={t.hud.progress}
+                // (on a phone on its side a long name takes two lines, which the bar's height has room for)
+                label={<span data-hud-name="" className={cn('block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase short:line-clamp-2 short:leading-[1.1] short:whitespace-normal', tight && 'text-[0.7rem] tracking-tight')}>{title}</span>}
+                valueLabel={(
+                  // (room for the count's digits from the start, so the line never changes as it grows)
+                  <span data-hud-count="" className="whitespace-nowrap text-heading max-sm:sr-only">
+                    <span className={cn('slim:sr-only', tight && 'sr-only')}>{progress.label} </span><span className="inline-block text-right" style={{ minWidth: `${String(progress.max).length}ch` }}>{progress.value}</span> / {progress.max}
+                  </span>
+                )} />
+            </MotionConfig>
           ) : (
             // (on its own row on a phone: the pace at one end, the record and the count at the other; between the keys both were cut, „Căpșun…”, D-208)
             <div className={cn('grid min-w-0 gap-0.5', crowded && 'flex items-center justify-between gap-3 short:grid short:gap-0.5')}>
@@ -285,8 +302,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           )}
         </div>
         {buddy && (
-          <Character who={buddy.who ?? 'tup'} size={48} pose={buddy.won ? 'celebrate' : 'idle'} react={buddy.cheers} motion={!still} shadow={false}
-            className={cn('-my-2 shrink-0 max-md:hidden', tight && 'hidden')} />
+          <Friend who={buddy.who ?? 'tup'} won={buddy.won} cheers={buddy.cheers} still={still} tight={tight} />
         )}
         <div className={cn('flex shrink-0 items-center gap-[6px] sm:gap-[8px]', crowded && 'ml-auto max-w-full flex-wrap justify-end short:ml-0 short:flex-nowrap')}>
           {chips.map((c) => (

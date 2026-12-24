@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { createGovernor, mix } from './run';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createGovernor, giveWay, mix, pixelShare, resetGivingWay } from './run';
 
 /** Feeds `n` frames, each `gap(i)` ms after the one before; the shares it asked for along the way. */
 function feed(g: ReturnType<typeof createGovernor>, n: number, gap: (i: number) => number): number[] {
@@ -62,5 +62,42 @@ describe('the governor of the board\'s pixels (D-156)', () => {
 
   it('takes a 50 Hz screen for what it is', () => {
     expect(drive(3000, () => 20)).toEqual([]);
+  });
+
+  it('hears a device whose frames all take over an eighth of a second, the one that needs it most', () => {
+    // (every one of them was taken for a pause, and nothing was ever done)
+    const g = createGovernor();
+    let share = 1;
+    let ms = 0;
+    while (share > 0.5 && ms < 20000) { const gap = 60 + 110 * share * share; const next = g.frame(gap); ms += gap; if (next !== null) share = next; }
+    expect(share).toBe(0.5);
+    expect(ms).toBeLessThan(9000);
+  });
+
+  it('still passes over one long gap among quick frames', () => {
+    expect(feed(createGovernor(), 3000, (i) => (i % 150 === 149 ? 300 : 16.7))).toEqual([]);
+  });
+});
+
+describe('giving way: the bar rests first, then the board has fewer pixels, and both are remembered', () => {
+  beforeEach(resetGivingWay);
+  const run = (game: string, n: number, gap: (i: number) => number) => { const out: number[] = []; for (let i = 0; i < n; i++) { const s = giveWay(game, gap(i)); if (s !== null) out.push(s); } return out; };
+
+  it('touches no pixel where resting the bar was enough', () => {
+    // slow until the friend in the bar stands still, then in time
+    let rested = 0;
+    for (let i = 0; i < 40; i++) expect(giveWay('a', 33)).toBeNull();
+    for (let i = 0; i < 1000; i++) if (giveWay('a', 16.7) !== null) rested++;
+    expect(rested).toBe(0);
+    expect(pixelShare('a')).toBe(1);
+  });
+
+  it('lowers the pixels where frames still come late, for that game alone, and starts there the next time', () => {
+    expect(run('a', 400, (i) => (i < 80 ? 33 : 18))).toEqual([0.7]);
+    expect(pixelShare('a')).toBe(0.7);
+    expect(pixelShare('b')).toBe(1);
+    // the next level: nothing is tried anew, nothing goes back
+    expect(run('a', 2000, () => 18)).toEqual([]);
+    expect(pixelShare('a')).toBe(0.7);
   });
 });
