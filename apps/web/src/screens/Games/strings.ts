@@ -35,6 +35,8 @@ export interface GamesStrings {
   game: { back: string; lead: string; /** For a game made of levels only (D-193). */ leadLevels: string; progress: string; levels: string; stars: string; best: string; guide: string; guideLevels: string; top: string };
   /** The dialog a claimed chest opens. */
   chest: { title: string; got: (gems: number) => string; gems: string; continue: string; close: string };
+  /** What a key greyed for want of gems says. */
+  short: (gems: number) => string;
   /** The counters, read out. */
   stats: Record<'streak' | 'gems' | 'hearts' | 'xp', (n: number) => string>;
   unit: (n: number) => string;
@@ -108,6 +110,7 @@ const ro: GamesStrings = {
   },
   game: { back: 'Toate jocurile', lead: 'Urcă pe potecă nivel cu nivel sau joacă fără sfârșit și bate-ți recordul.', leadLevels: 'Urcă pe potecă nivel cu nivel și adună toate stelele.', progress: 'Progresul tău', levels: 'Niveluri', stars: 'Stele', best: 'Record', guide: 'Ghid', guideLevels: 'Nivelurile unității', top: 'Înapoi sus' },
   chest: { title: 'Cufărul s-a deschis!', got: (n) => `Ai primit ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`, gems: 'pietre prețioase', continue: 'Continuă', close: 'Închide' },
+  short: (n) => `Îți mai trebuie ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}`,
   stats: { streak: (n) => (n === 1 ? 'O zi la rând' : `${roCount(n, 'zi', 'zile')} la rând`), gems: (n) => roCount(n, 'piatră prețioasă', 'pietre prețioase'), hearts: (n) => roCount(n, 'inimă', 'inimi'), xp: (n) => `${roCount(n, 'punct', 'puncte')} XP azi` },
   unit: (n) => `Unitatea ${n}`,
   level: (i, n) => `Nivelul ${i} din ${n}`,
@@ -238,6 +241,7 @@ const en: GamesStrings = {
   },
   game: { back: 'All games', lead: 'Climb the path level by level, or play Endless and beat your best.', leadLevels: 'Climb the path level by level and gather every star.', progress: 'Your progress', levels: 'Levels', stars: 'Stars', best: 'Best', guide: 'Guide', guideLevels: "The unit's levels", top: 'Back to top' },
   chest: { title: 'The chest is open!', got: (n) => `You got ${n} ${n === 1 ? 'gem' : 'gems'}.`, gems: 'gems', continue: 'Continue', close: 'Close' },
+  short: (n) => `You need ${enCount(n, 'more gem', 'more gems')}`,
   stats: { streak: (n) => `${n} day streak`, gems: (n) => enCount(n, 'gem', 'gems'), hearts: (n) => enCount(n, 'heart', 'hearts'), xp: (n) => `${n} XP today` },
   unit: (n) => `Unit ${n}`,
   level: (i, n) => `Level ${i} of ${n}`,

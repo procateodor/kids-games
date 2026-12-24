@@ -14,7 +14,6 @@ import {
   selectQuests, selectStreak, type AchievementId, type GamificationData, type StreakDay,
 } from '@/platform/gamification';
 import { GAMES_STRINGS, type GamesStrings } from './strings';
-import { SHELL_STRINGS } from '@/games/kit/strings';
 import { timeLeft } from '@/platform/i18n/duration';
 import { LEAGUE_PATH, QUESTS_PATH } from '@/games/paths';
 
@@ -118,7 +117,7 @@ function StatMenu({ label, pill, tone, children }: { label: string; pill: ReactN
 
 /** A counter's own icon, big, on its card's coloured band (the same sticker as the counter, with its white border). */
 function BandIcon({ children, dim = false }: { children: ReactNode; dim?: boolean }) {
-  return <span aria-hidden className={cn('grid shrink-0 place-items-center [&_svg]:size-16', STICKER_BORDER, dim && 'opacity-70 grayscale')}>{children}</span>;
+  return <span aria-hidden className={cn('grid shrink-0 place-items-center max-[19rem]:hidden [&_svg]:size-16', STICKER_BORDER, dim && 'opacity-70 grayscale')}>{children}</span>;
 }
 
 /** The streak's card: an orange band with the streak, a word about it and a big flame, the week on white, then the freezes. */
@@ -368,7 +367,7 @@ function ShopLine({ icon, text, detail, buy, cost, gems, full, locale, onBuy }: 
       <p className="grid min-w-0 flex-1 leading-snug">
         <span className="text-small font-extrabold text-heading">{text}</span>
         <span className="text-small font-bold text-muted-foreground">{detail}</span>
-        {short && <span className="text-small font-bold text-muted-foreground">{SHELL_STRINGS[locale].shop.short(cost - gems)}</span>}
+        {short && <span className="text-small font-bold text-muted-foreground">{GAMES_STRINGS[locale].short(cost - gems)}</span>}
       </p>
       <Button size="sm" variant="secondary" className="max-[19rem]:w-full" disabled={full || short} aria-label={buy} title={buy} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={onBuy}>
         {cost}
