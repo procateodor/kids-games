@@ -10,7 +10,7 @@ const FOLDERS = {
   sarpele: 'snake', autostrada: 'highway', racheta: 'rocket', dealuri: 'hills', bolidul: 'jet', norisor: 'cloud', perechile: 'pairs',
   goana: 'runner', peticele: 'blocks', cosurile: 'sort', zidul: 'bricks', cartitele: 'moles', culesul: 'catch', livada: 'match',
   turnul: 'stack', bulele: 'bubbles', baia: 'care', camara: 'tidy', istetii: 'quiz', paznicii: 'guardians', turnirul: 'arena',
-  stropii: 'splash', eroii: 'heroes', catesunt: 'howmany', bucatele: 'pieces',
+  stropii: 'splash', eroii: 'heroes', catesunt: 'howmany', bucatele: 'pieces', trosc: 'snap',
 };
 
 describe('the start panel\'s line for a controller', () => {
