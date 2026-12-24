@@ -405,9 +405,10 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
   return (
     <motion.span key={id} aria-hidden data-callout initial={{ x: 16, opacity: 0, scale: 0.8 }} animate={{ x: 0, opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.16, ease: 'easeOut' } }} transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-      // (on a phone on its side a long one takes two smaller lines: there is only the bar's end for it, D-204)
-      className={cn('inline-flex h-9 max-w-full min-w-0 items-center rounded-full px-3.5 text-small font-black tracking-wide uppercase short:h-auto short:min-h-9 short:rounded-2xl short:px-3 short:py-1', paint)}>
-      <span className={cn('min-w-0 truncate', text.length > 12 && 'short:text-center short:text-caption short:leading-[1.15] short:tracking-normal short:whitespace-normal')}>{text}</span>
+      // (on a phone on its side a long one takes two smaller lines: there is only the bar's end for it, D-204; and enlarged
+      // text grows only as far as that place holds a word: it lay over the readings)
+      className={cn('inline-flex h-9 max-w-full min-w-0 items-center rounded-full px-3.5 text-small font-black tracking-wide uppercase short:h-auto short:min-h-9 short:rounded-2xl short:px-[min(0.75rem,1.6vw)] short:py-1 short:text-[length:min(var(--text-small),2.4vw)] short:tracking-normal short:leading-[1.15]', paint)}>
+      <span className={cn('min-w-0 truncate', text.length > 12 && 'short:text-center short:text-[length:min(var(--text-caption),2.3vw)] short:leading-[1.15] short:tracking-normal short:whitespace-normal')}>{text}</span>
     </motion.span>
   );
 }

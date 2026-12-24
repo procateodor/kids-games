@@ -225,7 +225,7 @@ function useBandFit() {
 /** The band under the bar: the game's pills, what the run earned, and the message of the moment. */
 function Band({ children }: { children: ReactNode }) {
   return (
-    <div ref={useBandFit()} data-band="" className="group/band -mx-2 -my-1.5 flex h-14 items-center short:w-[clamp(168px,calc(27vw-30px),260px)] short:shrink-0 short:justify-end slim:pointer-events-none slim:absolute slim:top-1 slim:left-16 slim:z-10 slim:h-11 slim:w-40 slim:justify-start">
+    <div ref={useBandFit()} data-band="" className="group/band -mx-2 -my-1.5 flex h-14 items-center short:w-[clamp(168px,calc(27vw-30px),260px)] short:shrink-0 short:justify-end slim:pointer-events-none slim:absolute slim:top-1 slim:left-16 slim:z-10 slim:m-0 slim:h-11 slim:w-[min(10rem,30vw)] slim:justify-start">
       {children}
     </div>
   );
