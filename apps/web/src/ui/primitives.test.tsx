@@ -145,5 +145,7 @@ describe('Toast', () => {
     fireEvent.click(within(pill).getByRole('button'));
     expect(onDismiss).toHaveBeenCalledOnce();
     await waitFor(() => expect(useToasts.getState().queue).toEqual([]));
+    // and it leaves the page: ending while sonner's exit timer still ran threw „window is not defined” on a slow machine
+    await waitFor(() => expect(document.querySelector('[data-testid="toast"]')).toBeNull());
   });
 });
