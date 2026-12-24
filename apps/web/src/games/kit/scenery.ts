@@ -48,8 +48,9 @@ export function readSceneryPalette(el: Element): SceneryPalette {
     white: soft(WHITE, 0, 0.4), pink: soft(hue.pink[500], 0.4, 0.45), gold: soft(hue.gold[500], 0.28, 0.5), blue: soft(hue.blue[500], 0.42, 0.42),
     purple: soft(hue.purple[500], 0.4, 0.42), orange: soft(hue.orange[500], 0.4, 0.44), red: soft(hue.red[500], 0.4, 0.44), green: soft(hue.green[500], 0.4, 0.4), dark: soft(mixRGB(deepWood, hue.night[900], 0.45), 0.4, 0.14),
   });
-  const land = (far: RGB, near: RGB, tuft: RGB): readonly [string, string, string, string] =>
-    [soft(far, 0.66, 0.15), soft(mixRGB(far, near, 0.5), 0.56, 0.2), soft(near, 0.5, 0.25), soft(tuft, 0.3, 0.42)];
+  // (gold is a loud colour over half a screen: the autumn's ground is paler than the others')
+  const land = (far: RGB, near: RGB, tuft: RGB, pale = 0.5): readonly [string, string, string, string] =>
+    [soft(far, 0.66, 0.15), soft(mixRGB(far, near, 0.5), 0.56, 0.2), soft(near, pale, 0.25), soft(tuft, 0.3, 0.42)];
   const mint: RGB = mixRGB(hue.green[500], hue.blue[300], 0.45);
   const snow: RGB = mixRGB(hue.blue[300], WHITE, 0.4);
   return {
@@ -69,7 +70,7 @@ export function readSceneryPalette(el: Element): SceneryPalette {
     land: {
       spring: land(brand[300], brand[300], brand[500]),
       summer: land(mixRGB(brand[500], hue.blue[300], 0.25), brand[500], brand[700]),
-      autumn: dark ? land(hue.orange[700], mixRGB(hue.orange[700], hue.purple[700], 0.2), hue.orange[500]) : land(hue.orange[500], hue.gold[500], hue.orange[700]),
+      autumn: dark ? land(hue.orange[700], mixRGB(hue.orange[700], hue.purple[700], 0.2), hue.orange[500]) : land(hue.orange[500], hue.gold[500], hue.orange[700], 0.66),
       winter: land(hue.blue[300], mixRGB(hue.blue[300], WHITE, 0.45), hue.blue[500]),
     },
     peak: [soft(mixRGB(hue.blue[500], hue.purple[500], 0.5), 0.66, 0.2), soft(WHITE, 0, 0.3)],
@@ -230,8 +231,15 @@ const PROPS = {
 } satisfies Record<string, (b: Brush) => void>;
 export type PropName = keyof typeof PROPS;
 
+export interface SceneryOptions {
+  /** Where the land begins, in CSS pixels from the top: for a game whose things stand on the ground all over the screen. Left out, the land is a strip at the foot. */
+  horizon?: number;
+  /** What the game keeps for itself: no tuft and no thing of the near ground is put where this says so. */
+  taken?: (left: number, top: number, right: number, bottom: number) => boolean;
+}
+
 /** Paints a chapter's place over `W` × `H` CSS pixels of a context already scaled to them. */
-export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number, spec: SceneSpec, pal: SceneryPalette): void {
+export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number, spec: SceneSpec, pal: SceneryPalette, { horizon, taken }: SceneryOptions = {}): void {
   const inks = pal.inks[spec.season];
   const [far, mid, near, tuft] = pal.land[spec.season];
   // the height of a thing at `tall` 1: what the strip under the table has room for, more where the sides are free
@@ -239,7 +247,7 @@ export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number
   const turn = noise(sd) * 6;
   const u = Math.max(64, Math.min(W * 0.2, H * 0.17, 190));
   const foot = H - Math.max(26, u * 0.42);
-  const line = foot - u * 0.34;
+  const line = horizon ?? foot - u * 0.34;
   /** A hill's long soft crest from side to side, and all below it. */
   const hill = (color: string, y: number, high: number, wave: number, phase: number) => {
     ctx.fillStyle = color;
@@ -252,8 +260,10 @@ export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number
     // (what only a wide screen has room for stays off a phone)
     if (p.wide && W < u * 6) return;
     const k = (u * p.tall) / 100;
+    const x = p.side < 0 ? p.at * u : W - p.at * u;
+    if (!p.back && taken?.(x - k * 46, y - k * 100, x + k * 46, y)) return;
     ctx.save();
-    ctx.translate(p.side < 0 ? p.at * u : W - p.at * u, y - (p.up ?? 0) * u);
+    ctx.translate(x, y - (p.up ?? 0) * u);
     ctx.scale(k * -p.side, k);
     PROPS[p.what](b);
     ctx.restore();
@@ -330,10 +340,12 @@ export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number
     // short grass at fixed places of the near ground
     ctx.fillStyle = tuft;
     ctx.beginPath();
-    for (let i = 0; i < W / 46; i++) {
+    const many = (W / 46) * Math.max(1, (H - line) / (u * 2.4));
+    for (let i = 0; i < many; i++) {
       const x = noise(i * 7 + 3) * W;
       const y = line + u * 0.34 + noise(i * 7 + 4) * (H - line - u * 0.34);
       const k = 0.6 + noise(i * 7 + 5) * 0.4;
+      if (taken?.(x - 10, y - 16, x + 10, y)) continue;
       for (const [lean, tall] of [[-7, 11], [0, 16], [7, 12]] as const) {
         ctx.moveTo(x + (lean * 0.5 - 3) * k, y);
         ctx.quadraticCurveTo(x + (lean * 0.7 - 2) * k, y - tall * 0.6 * k, x + lean * k, y - tall * k);

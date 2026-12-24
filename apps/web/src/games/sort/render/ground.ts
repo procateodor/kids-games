@@ -1,50 +1,29 @@
 import { NO_BLEED, type Bleed } from '../../kit/run';
-import { WHITE, mixRGB, readThemePalette, rgb } from '../../kit/palette';
+import type { Place } from '../../kit/place';
+import { paintScenery, readSceneryPalette, type SceneSpec, type SceneryPalette } from '../../kit/scenery';
 import type { Layout } from './layout';
 
 /*
  * The ground the baskets stand on (D-177), drawn on the stage's canvas, which lies under the baskets (they are DOM,
- * Board.tsx) and, full screen, under the bar and the keys too: a meadow to the screen's edges, flat as the cast is. The
- * baskets stand on the meadow itself, each on a darker round of grass at its foot (D-178: the picnic cloth under them
- * read as a card on the world, and the owner wants no card round where the game is played). Nothing here moves and
- * nothing takes a touch: the picture is painted when the screen's size, the baskets' places or the theme change, never
- * once a frame.
+ * Board.tsx) and, full screen, under the bar and the keys too: the chapter's place to the screen's edges, flat as the
+ * cast is. The baskets stand on the grass itself, each on a darker round of it at its foot (D-178: the picnic cloth
+ * under them read as a card on the world, and the owner wants no card round where the game is played). Nothing here
+ * moves and nothing takes a touch: the place is painted off the screen when its size, the baskets' places, the theme or
+ * the chapter change, and copied from there; never once a frame.
  */
 
 const TAU = Math.PI * 2;
-/** The meadow is laid out on a lattice of this many CSS pixels, from the screen's top left corner. */
-const CELL = 92;
-/** A tuft's three blades: how far each leans and how tall it is, in CSS pixels. */
-const TUFT = [[-7, 11], [0, 16], [7, 12]] as const;
 
-/** A whole number scrambled into [0, 1): what grows in a cell of the meadow comes from the cell's own place. */
-function noise(n: number): number {
-  let h = Math.imul(n | 0, 0x9e3779b1);
-  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
-  return (h >>> 0) / 4294967296;
-}
+/** A chapter's place: the orchard's edge, the farm yard, the evening fair. Nothing in them is one of the treats. */
+const PLACES: Readonly<Record<Place, SceneSpec>> = {
+  1: { seed: 31, season: 'spring', hour: 'day', props: [{ what: 'house', side: 1, at: 0.7, tall: 0.75, back: true }, { what: 'tree', side: -1, at: 0.55, tall: 0.95, back: true }, { what: 'birch', side: -1, at: 1.5, tall: 0.7, back: true }, { what: 'fence', side: 1, at: 1.8, tall: 0.4, back: true, wide: true }, { what: 'bush', side: -1, at: 0.7, tall: 0.55, wide: true }, { what: 'mushroom', side: 1, at: 0.65, tall: 0.7, wide: true }] },
+  2: { seed: 36, season: 'autumn', hour: 'warm', props: [{ what: 'barn', side: -1, at: 0.65, tall: 0.95, back: true }, { what: 'windmill', side: 1, at: 0.6, tall: 1, back: true }, { what: 'fence', side: 1, at: 1.7, tall: 0.4, back: true }, { what: 'hay', side: -1, at: 0.7, tall: 0.6, wide: true }, { what: 'well', side: 1, at: 0.7, tall: 0.9, wide: true }] },
+  3: { seed: 33, season: 'summer', hour: 'dusk', props: [{ what: 'bigtop', side: 1, at: 0.75, tall: 1, back: true }, { what: 'balloon', side: -1, at: 1.55, tall: 0.65, up: 0.75, back: true }, { what: 'stall', side: -1, at: 0.6, tall: 0.75, back: true }, { what: 'lantern', side: -1, at: 0.4, tall: 1, wide: true }] },
+};
 
-export interface GroundPalette {
-  meadow: string;
-  patch: string;
-  tuft: string;
-  flowers: readonly string[];
-  heart: string;
-}
-
+export type GroundPalette = SceneryPalette;
 /** Reads the ground's colours from `el`'s computed custom properties, so it follows the brand theme and the night theme. */
-export function readGroundPalette(el: Element): GroundPalette {
-  const { card, hue, brand, dark } = readThemePalette(el);
-  return {
-    meadow: rgb(dark ? mixRGB(card, brand[700], 0.16) : mixRGB(brand[100], WHITE, 0.45)),
-    patch: rgb(dark ? mixRGB(card, brand[700], 0.26) : mixRGB(brand[100], brand[300], 0.1)),
-    tuft: rgb(dark ? mixRGB(card, brand[700], 0.5) : mixRGB(brand[100], brand[300], 0.55)),
-    flowers: dark
-      ? [rgb(mixRGB(hue.pink[500], card, 0.5)), rgb(mixRGB(WHITE, card, 0.5))]
-      : [rgb(mixRGB(hue.pink[500], WHITE, 0.45)), rgb(WHITE)],
-    heart: rgb(dark ? mixRGB(hue.gold[500], card, 0.45) : mixRGB(hue.gold[500], WHITE, 0.2)),
-  };
-}
+export const readGroundPalette = readSceneryPalette;
 
 export class GroundRenderer {
   private readonly ctx: CanvasRenderingContext2D;
@@ -56,8 +35,10 @@ export class GroundRenderer {
   private bleed: Bleed = NO_BLEED;
   /** The meadow's clearings, four numbers a basket (`clearings`). */
   private keep = new Float64Array(0);
+  /** The place as painted, off the screen. */
+  private readonly picture = document.createElement('canvas');
 
-  constructor(private readonly canvas: HTMLCanvasElement, palette: GroundPalette) {
+  constructor(private readonly canvas: HTMLCanvasElement, palette: GroundPalette, private place: Place = 1) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Baskets: no 2D canvas');
     this.ctx = ctx;
@@ -66,6 +47,12 @@ export class GroundRenderer {
 
   setPalette(palette: GroundPalette): void {
     this.pal = palette;
+    this.paint();
+  }
+
+  setPlace(place: Place): void {
+    if (place === this.place) return;
+    this.place = place;
     this.paint();
   }
 
@@ -115,82 +102,46 @@ export class GroundRenderer {
   }
   private paint(): void {
     if (!this.cssW) return;
-    const { ctx, pal } = this;
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.fillStyle = pal.meadow;
-    ctx.fillRect(0, 0, this.cssW, this.cssH);
+    const { ctx, pal, picture, cssW: W, cssH: H } = this;
+    const scene = PLACES[this.place];
+    const l = this.layout;
     const n = this.clearings();
     const keep = this.keep;
-    const cols = Math.ceil(this.cssW / CELL) + 1;
-    const rows = Math.ceil(this.cssH / CELL) + 1;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const id = r * 7919 + c * 104729;
-      const what = noise(id);
-      if (what >= 0.7) continue;
-      const x = (c + 0.2 + noise(id + 1) * 0.6) * CELL;
-      const y = (r + 0.2 + noise(id + 2) * 0.6) * CELL;
-      const big = what < 0.24 ? 1.5 * (22 + noise(id + 3) * 18) : 14;
-      // nothing grows on a basket's place or close to it
-      let near = false;
-      for (let i = 0; i < n && !near; i++) near = x + big > keep[i * 4]! && x - big < keep[i * 4 + 2]! && y + big > keep[i * 4 + 1]! && y - big < keep[i * 4 + 3]!;
-      if (near) continue;
-      if (what < 0.24) this.patch(x, y, 22 + noise(id + 3) * 18);
-      else if (what < 0.58) this.tuft(x, y, 0.8 + noise(id + 3) * 0.5);
-      else this.flower(x, y, pal.flowers[Math.floor(noise(id + 3) * pal.flowers.length)]!, 0.7 + noise(id + 4) * 0.3);
+    picture.width = this.canvas.width;
+    picture.height = this.canvas.height;
+    const off = picture.getContext('2d');
+    if (off) {
+      off.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      // the land begins behind the first row of baskets, a little under their rims: every basket has grass under its foot
+      const first = l?.baskets[0];
+      const horizon = first && l ? Math.min(H * 0.62, this.bleed.top + first.y + l.basketH * (l.rows > 1 ? 0.12 : 0.34)) : H * 0.4;
+      paintScenery(off, W, H, scene, pal, {
+        horizon,
+        // nothing grows on a basket's place or close to it: nothing there may look like something to play
+        taken: (left, top, right, bottom) => {
+          for (let i = 0; i < n; i++) if (right > keep[i * 4]! && left < keep[i * 4 + 2]! && bottom > keep[i * 4 + 1]! && top < keep[i * 4 + 3]!) return true;
+          return false;
+        },
+      });
     }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(picture, 0, 0);
     // each basket stands on a darker round of grass at its foot: flat, no lip and no shadow, so the baskets are set in
     // the meadow rather than floating over it
-    const l = this.layout;
-    if (l) {
-      ctx.fillStyle = pal.patch;
-      ctx.beginPath();
-      for (const b of l.baskets) {
-        const x = this.bleed.left + b.x + l.basketW / 2;
-        const y = this.bleed.top + b.y + l.basketH - l.cell * 0.04;
-        const rx = l.basketW * 0.58;
-        const ry = Math.max(4, l.cell * 0.2);
-        ctx.moveTo(x + rx, y);
-        ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
-      }
-      ctx.fill();
-    }
-  }
-
-  /** A darker round of grass. */
-  private patch(x: number, y: number, r: number): void {
-    const { ctx } = this;
-    ctx.fillStyle = this.pal.patch;
-    ctx.beginPath(); ctx.ellipse(x, y, r * 1.5, r * 0.62, 0, 0, TAU); ctx.fill();
-  }
-
-  /** A tuft: three blades from one foot, one shape. */
-  private tuft(x: number, y: number, k: number): void {
-    const { ctx } = this;
-    ctx.fillStyle = this.pal.tuft;
+    if (!l) return;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.fillStyle = pal.land[scene.season][3];
+    ctx.globalAlpha = 0.4;
     ctx.beginPath();
-    for (const [lean, tall] of TUFT) {
-      ctx.moveTo(x + (lean * 0.5 - 3) * k, y);
-      ctx.quadraticCurveTo(x + (lean * 0.7 - 2) * k, y - tall * 0.6 * k, x + lean * k, y - tall * k);
-      ctx.quadraticCurveTo(x + (lean * 0.7 + 2.4) * k, y - tall * 0.5 * k, x + (lean * 0.5 + 3) * k, y);
-      ctx.closePath();
+    for (const b of l.baskets) {
+      const x = this.bleed.left + b.x + l.basketW / 2;
+      const y = this.bleed.top + b.y + l.basketH - l.cell * 0.04;
+      const rx = l.basketW * 0.58;
+      const ry = Math.max(4, l.cell * 0.2);
+      ctx.moveTo(x + rx, y);
+      ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
     }
     ctx.fill();
-  }
-
-  /** A small flower: five round petals about a middle. */
-  private flower(x: number, y: number, petal: string, k: number): void {
-    const { ctx } = this;
-    ctx.fillStyle = petal;
-    ctx.beginPath();
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * TAU - Math.PI / 2;
-      const px = x + Math.cos(a) * 5.2 * k;
-      const py = y + Math.sin(a) * 5.2 * k;
-      ctx.moveTo(px + 3.9 * k, py);
-      ctx.arc(px, py, 3.9 * k, 0, TAU);
-    }
-    ctx.fill();
-    ctx.fillStyle = this.pal.heart;
-    ctx.beginPath(); ctx.arc(x, y, 2.9 * k, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
   }
 }

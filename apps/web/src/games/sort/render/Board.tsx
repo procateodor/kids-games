@@ -68,10 +68,44 @@ const STRAW = '[--straw:#f7e6c8] [--straw-edge:#dcb682] [--straw-lip:#b98d55] da
  * the cloth) grows into its place, and a basket that refused a press has a red edge that fades. They are the game's
  * own, so they are declared here and not in the app's stylesheet.
  */
-const KEYFRAMES = '@keyframes cos-treat-in{from{scale:.5;opacity:.2}}@keyframes cos-basket-no{from{border-color:var(--color-red-500)}}';
+const KEYFRAMES = '@keyframes cos-treat-in{from{scale:.5;opacity:.2}}@keyframes cos-basket-no{from{stroke:var(--color-red-500)}}';
 
-/** Where the weave's bands cross a basket's body, from its top. */
-const WEAVE = ['14%', '34%', '54%', '74%'];
+/** The weave: straws laid as bricks are, each row half a straw along from the last. On the basket's box of 124 × 378. */
+const WEAVE = Array.from({ length: 13 }, (_, row) => {
+  const y = 34 + row * 22;
+  // (a straw's round ends and the body's taper are both kept inside the edge)
+  const left = 15 + row * 0.45;
+  const right = 124 - left;
+  return Array.from({ length: 5 }, (_, i) => {
+    const from = Math.max(left, (row % 2 ? -11 : 6) + i * 34);
+    const to = Math.min(right, (row % 2 ? 11 : 28) + i * 34);
+    return to - from > 3 ? `M${from} ${y}H${to}` : '';
+  }).join('');
+}).join('');
+const BODY = 'M5 14H119L112 330C111 358 99 372 80 372H44C25 372 13 358 12 330Z';
+
+/**
+ * A basket's drawing. The weave is a pale tone on the straw, well under the things that lie before it: it says basket
+ * and never competes with what the child sorts.
+ */
+const Basket = memo(function Basket({ bad }: { bad: boolean }) {
+  return (
+    <svg viewBox="0 0 124 378" preserveAspectRatio="none" aria-hidden focusable="false" className="absolute inset-0 size-full overflow-visible">
+      <g fill="none" stroke="var(--straw-lip)" strokeWidth="7" strokeLinecap="round">
+        <path d="M6 40C-12 38-12 66 7 68M118 40C136 38 136 66 117 68" />
+      </g>
+      <path d={BODY} transform="translate(0 7)" fill="var(--straw-lip)" />
+      <path d={BODY} fill="var(--straw)" stroke="var(--straw-edge)" strokeWidth="5" className={cn(bad && 'animate-[cos-basket-no_560ms_ease-out]')} />
+      <path d={WEAVE} fill="none" stroke="var(--straw-edge)" strokeWidth="11" strokeLinecap="round" opacity="0.3" />
+      <path d="M13 326H111C111 356 99 370 80 370H44C25 370 13 356 13 326Z" fill="var(--straw-edge)" opacity="0.75" />
+      <path d="M26 346l10-10 10 10 10-10 10 10 10-10 10 10 10-10 6 6" fill="none" stroke="var(--straw)" strokeWidth="4.500" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
+      {/* the rim, a plait: pale stitches on the darker straw */}
+      <rect x="-6" y="6" width="136" height="22" rx="11" fill="var(--straw-lip)" />
+      <rect x="-6" y="0" width="136" height="22" rx="11" fill="var(--straw-edge)" />
+      <path d="M8 16l8-10M26 16l8-10M44 16l8-10M62 16l8-10M80 16l8-10M98 16l8-10M114 16l6-8" stroke="var(--straw)" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+    </svg>
+  );
+});
 
 /** One thing: its box, and its drawing (the napkin while it is hidden). The view moves it. */
 const Piece = memo(function Piece({ id, kind, hidden, size, view, still }: { id: number; kind: number; hidden: boolean; size: number; view: BoardView; still: boolean }) {
@@ -98,6 +132,16 @@ export function Board({ t, snap, layout, view, still, cursor, keys, denied, chee
     if (!el || typeof el.animate !== 'function') return;
     el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(0)' }], { duration: 280, easing: 'ease-out' });
   }, [denied, still]);
+
+  // a basket done: it gives under its last thing and springs back; the last of them sets off a hop from basket to basket
+  useEffect(() => {
+    if (fresh === null || still) return;
+    const hop = (el: HTMLSpanElement | null, delay: number) => {
+      if (!el || typeof el.animate !== 'function') return;
+      el.animate([{ transform: 'scale(1)' }, { transform: 'translateY(2%) scale(1.06, 0.95)' }, { transform: 'translateY(-3%) scale(0.97, 1.04)' }, { transform: 'scale(1)' }], { duration: 420, delay, easing: 'ease-out' });
+    };
+    if (party) arts.current.forEach((el, i) => hop(el, Math.abs(i - fresh) * 60)); else hop(arts.current[fresh] ?? null, 0);
+  }, [fresh, party, still]);
 
   if (!layout) return null;
   const { cell, basketW, basketH, headroom, reach } = layout;
@@ -153,15 +197,8 @@ export function Board({ t, snap, layout, view, still, cursor, keys, denied, chee
             onPointerDown={(e) => onDown(i, e)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
             onClick={click(i)} onKeyUp={keyUp} onFocus={(e) => onFocusBasket(i, e)} onContextMenu={(e) => e.preventDefault()}>
             <span ref={(el) => { arts.current[i] = el; }} className="absolute block" style={{ left: reach, top: headroom, width: basketW, height: basketH, ...paint }}>
-              {/* the basket: its back, its woven foot and the rim over them, with the darker lip under the whole */}
-              <span key={bad ? `bad-${denied.n}` : 'ok'} className={cn('absolute inset-x-0 top-[3%] bottom-0 overflow-hidden rounded-t-[16%] rounded-b-[30%] border-[3px] border-(--straw-edge) bg-(--straw) shadow-[0_5px_0_var(--straw-lip)]',
-                bad && 'animate-[cos-basket-no_560ms_ease-out]')}>
-                {/* the weave: flat bands of the darker straw across the body, so it reads as a basket and not a jar */}
-                {WEAVE.map((top) => <span key={top} className="absolute inset-x-0 h-[4.5%] bg-(--straw-edge) opacity-35" style={{ top }} />)}
-                <span className="absolute inset-x-0 bottom-0 h-[15%] bg-(--straw-edge) opacity-55" />
-                <span className="absolute inset-x-0 bottom-[15%] h-[3px] bg-(--straw-edge)" />
-              </span>
-              <span className="absolute -inset-x-[5%] top-0 h-[6.5%] min-h-3 rounded-full bg-(--straw-edge) shadow-[0_3px_0_var(--straw-lip)]" />
+              {/* the basket: two small handles, its woven body, a braided foot, and the rim over them */}
+              <Basket key={bad ? `bad-${denied.n}` : 'ok'} bad={bad} />
               {done && (
                 <span className="absolute -top-[2%] -right-[9%] grid aspect-square w-[34%] max-w-8 place-items-center rounded-full border-[3px] border-(--straw-edge) bg-card text-heading [&_svg]:size-[64%] [&_svg]:stroke-[4]">
                   <Check aria-hidden />
