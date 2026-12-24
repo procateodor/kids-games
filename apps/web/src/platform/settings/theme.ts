@@ -23,7 +23,8 @@ export function applyTheme(setting: ThemeSetting): Theme {
   const dark = theme === 'dark';
   const set = () => {
     root.setAttribute('data-theme', theme);
-    // @poiana/ui keys its dark mode on the class (D-127); high contrast has no library twin yet and stays light there
+    // @poiana/ui keys its dark mode on the class (D-127); high contrast is its light mode with other values, set on the
+    // attribute (design/ui.css), and black boards in the games (`contrastMix` below)
     root.classList.toggle('dark', dark);
   };
   // (the first call finds the theme already set, by theme-init.js before first paint)
@@ -47,4 +48,42 @@ export function watchSystemTheme(setting: ThemeSetting): () => void {
   const on = () => applyTheme('system');
   queries.forEach((q) => q.addEventListener?.('change', on));
   return () => queries.forEach((q) => q.removeEventListener?.('change', on));
+}
+
+type Colour = readonly [number, number, number];
+
+/**
+ * The ground of every game's board in the high-contrast theme, and the night hue by which the games darken their things
+ * there: black, but known by identity, so no other theme's colour is touched by `contrastMix`. (They live here, not in
+ * games/kit/palette.ts, because this file is loaded anyway and every game's own size is counted.)
+ */
+export const CONTRAST_GROUND: Colour = [0, 0, 0];
+const CONTRAST_NIGHT: Colour = [0, 0, 0];
+
+/**
+ * What a board reads in the high-contrast theme in place of the page's own properties, else null. It is each game's night
+ * look on a black ground: its bright things (the one who plays, what to gather, what to avoid) stand out there without an
+ * outline, where on a pale ground lime, gold and pink stay under 2:1. The orange is the games' wood, which must not be as
+ * dark as the path it lies on.
+ */
+export const contrastColours = (): Record<string, Colour> | null => (document.documentElement.dataset.theme !== 'contrast' ? null : {
+  '--card': CONTRAST_GROUND, '--foreground': [255, 255, 255], '--color-night-900': CONTRAST_NIGHT, '--color-orange-700': [255, 190, 125],
+});
+
+/**
+ * A colour `t` of the way from `a` to `b` when either is the high-contrast ground, else null. From the ground the way is
+ * bent: the games paint their scenery a short step from it, which gets shorter, and what stands in the way (a rock, a
+ * storm) a long one, which gets longer, so the two part. Into the ground a colour sinks towards under black, so that one
+ * half way in (the night look's own way with a scene) lands near black, not at mid grey.
+ */
+export function contrastMix(a: Colour, b: Colour, t: number): Colour | null {
+  const from = a === CONTRAST_GROUND || a === CONTRAST_NIGHT;
+  const night = b === CONTRAST_NIGHT;
+  if (!from && !night && b !== CONTRAST_GROUND) return null;
+  if (from && night) return CONTRAST_GROUND;
+  // (greys are things sooner than colours are: a rock is a third of the way to white)
+  const half = from && Math.min(...b) === 255 ? 0.3 : 0.5;
+  const step = from || night ? 1 / (1 + (((1 - t) * half) / (t * (1 - half))) ** 2) : t;
+  const mix = (i: 0 | 1 | 2) => (from ? b[i] * step : Math.max(0, a[i] - (a[i] + 160) * step));
+  return [mix(0), mix(1), mix(2)];
 }

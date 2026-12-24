@@ -149,3 +149,84 @@ html[data-fluid][data-classroom='true'] { font-size: clamp(125%, var(--fluid-roo
     background-color: color-mix(in oklab, var(--foreground) 5%, transparent);
   }
 }
+
+/*
+ * The high-contrast theme for everything built with the library: the light theme with black text, black lines round
+ * controls and cards, no greys to read and nothing see-through behind words. Only the library's own custom properties
+ * change, in one place; the ramps (`--color-*`) stay as they are, because pictures and the games' boards are painted
+ * with them (a board's own answer to this theme is `contrastMix`, platform/settings/theme.ts). `games/kit/contrast.test.ts` keeps the ratios of both.
+ * Unlayered and after the themes, so it holds in all five.
+ */
+:root[data-theme='contrast'],
+:root[data-theme='contrast'] [data-brand] {
+  --background: #ffffff;
+  --pattern: none;
+  --foreground: #000000;
+  --heading: #000000;
+  --muted: #eeeeee;
+  --muted-foreground: #333333;
+  --subtle: #333333;
+  --card-edge: #000000;
+  --border: #000000;
+  --line-strong: #000000;
+  --input: #ffffff;
+  /* 3:1 and more on white and on a board's black alike */
+  --ring: #1466d8;
+  --link: #004a80;
+  --overlay: rgb(0 0 0 / 0.8);
+  --disabled: #dddddd;
+  --disabled-foreground: #595959;
+  --track: #595959;
+  --success-text: #234700;
+  --danger-text: #8a0f0f;
+  --info-text: #003f66;
+  --warning-text: #6b2f00;
+  --super-text: #4f2475;
+  --neutral-edge: #000000;
+  --neutral-label: #004a80;
+  --neutral-hover: #eeeeee;
+}
+:root[data-theme='contrast'] {
+  /* the hues text is set in, deep enough to read */
+  :is(.text-gold-600, .text-gold-700, .text-orange-600, .text-orange-700) { color: #7a3a00; }
+  :is(.text-green-600, .text-green-700) { color: #2f5c00; }
+  :is(.text-brand-600, .text-brand-700, .text-brand-800) { color: color-mix(in srgb, var(--color-brand-800) 70%, #000000); }
+  :is(.text-blue-600, .text-blue-700) { color: #004a80; }
+  :is(.text-red-600, .text-red-700) { color: #8a0f0f; }
+  :is(.text-purple-600, .text-purple-700) { color: #4f2475; }
+  .text-pink-600 { color: #851452; }
+  /* what is chosen: its line */
+  :is(.border-blue-300, .border-blue-500, [role='radio'][data-state='checked']) { border-color: #004a80; }
+  /* a bright key gets a black line all round (the neutral ones have their border) */
+  .pressable:not(.face-neutral, .face-quiet, :disabled, [aria-disabled='true'], [data-disabled]) {
+    --edge: #000000;
+    box-shadow: 0 0 0 2px var(--edge), 0 var(--depth) 0 2px var(--edge);
+    &:active, &[data-pressed='true'] { box-shadow: 0 0 0 2px var(--edge); }
+  }
+  /* a bar's words lie on it, so it is white in a black line, and a black line ends its fill */
+  :is([data-slot='goal-bar'], [data-slot='progress-bar']) .bg-track { background-color: #ffffff; outline: 2px solid #000000; outline-offset: -2px; }
+  [data-slot='progress-fill'] { border-right: 2px solid #000000; }
+  [data-slot='goal-bar'] .font-black { color: #000000; }
+  /* the bookmark's tab grows out of the card's line, which is black here */
+  [data-favourite][aria-pressed='false'] { --tab: var(--disabled); }
+  [data-favourite] [data-mark] { opacity: 1; }
+  /* what let the board through behind words */
+  :is(.bg-card\/90, .bg-card\/80) { background-color: var(--card); }
+  [class*='backdrop-blur'] { backdrop-filter: none; }
+  [data-over='rest'], [data-move] { opacity: 1; }
+  [data-move].opacity-45 { --neutral-face: var(--disabled); }
+  [data-scrim] { background-color: var(--overlay); }
+  [data-hud-fade]::before { bottom: 0; background: var(--background); }
+}
+
+/* A key over a board (games/kit/TouchPad.tsx) is solid there. Its own rule is an important utility, which only an important
+   rule of an earlier layer outdoes. */
+@layer base {
+  :root[data-theme='contrast'] [class*='var(--neutral-face)_62%'] { background-color: var(--neutral-face) !important; }
+}
+
+/* A system's own forced colours take a key's face and shadow away: a line says that it is a key */
+@media (forced-colors: active) {
+  .pressable:not(.face-neutral, .face-quiet) { border: 2px solid ButtonText; }
+  [data-slot='progress-fill'] { background-color: Highlight; forced-color-adjust: none; }
+}

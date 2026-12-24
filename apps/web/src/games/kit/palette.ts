@@ -3,6 +3,7 @@
  * five brand themes and dark mode (D-143: the part every game shares; each game builds its own colours on top). Reward
  * hues (gold, red, purple) are the same in every theme, like the rest of the library's reward tones.
  */
+import { contrastColours, contrastMix } from '@/platform/settings/theme';
 
 export type RGB = readonly [number, number, number];
 
@@ -74,7 +75,7 @@ export function parseColor(text: string): RGB | null {
 }
 
 export const rgb = (c: RGB, a = 1) => (a >= 1 ? `rgb(${c[0] | 0} ${c[1] | 0} ${c[2] | 0})` : `rgb(${c[0] | 0} ${c[1] | 0} ${c[2] | 0} / ${a})`);
-export const mixRGB = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const mixRGB = (a: RGB, b: RGB, t: number): RGB => contrastMix(a, b, t) ?? [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 export const WHITE: RGB = [255, 255, 255];
 export const BLACK: RGB = [0, 0, 0];
 export const luminance = (c: RGB) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
@@ -82,7 +83,8 @@ export const luminance = (c: RGB) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c
 /** Reads the theme's colours from `el`'s computed custom properties (a colour the browser cannot give falls back to Poiana's). */
 export function readThemePalette(el: Element): ThemePalette {
   const cs = getComputedStyle(el);
-  const get = (name: string): RGB => parseColor(cs.getPropertyValue(name)) ?? parseColor(FALLBACK[name] ?? '#888888')!;
+  const own = contrastColours();
+  const get = (name: string): RGB => own?.[name] ?? parseColor(cs.getPropertyValue(name)) ?? parseColor(FALLBACK[name] ?? '#888888')!;
   const card = get('--card');
   const fg = get('--foreground');
   const dark = luminance(card) < 0.4;
