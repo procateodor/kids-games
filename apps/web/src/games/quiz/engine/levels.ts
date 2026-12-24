@@ -1,7 +1,8 @@
 /**
  * Bright Sparks' path (D-196): 96 rounds in twelve units of eight, all built by one function from a unit's plan. A
  * unit has four ideas. Its first four rounds take them one at a time, the fifth and sixth two at a time, the seventh
- * all four, and the eighth is the big round: all four, ten questions instead of seven. A round's fixed part is its
+ * is an outing: two or three of them with guests from the units before, around a small story of its own (the first unit's
+ * climbs like stairs instead), and the eighth is the big round: all four, ten questions instead of seven. A round's fixed part is its
  * ideas, its size and how hard its generated questions are asked (the grade, rising through the unit); which
  * questions come is the seed's doing, so a round played again is not the same round (questions/draw.ts).
  *
@@ -27,9 +28,10 @@ export interface UnitPlan {
   title: Text;
   about: Text;
   ideas: readonly [IdeaPlan, IdeaPlan, IdeaPlan, IdeaPlan];
-  /** The names of the fifth and sixth rounds (ideas one and two, three and four), the seventh (all) and the big round. */
+  /** The names of the fifth and sixth rounds (ideas one and two, three and four) and of the big round. */
   pairs: readonly [Text, Text];
-  mix: Text;
+  /** The seventh round: what it is about, and its four ideas (some of the unit's own, some from the units before). */
+  outing: { name: Text; tip: Text; ideas: ReadonlyArray<readonly string[]>; climb?: true };
   big: Text;
   /** How hard the generated questions are asked, from the unit's first round to its last (1–8). */
   grade: readonly [number, number];
@@ -42,6 +44,10 @@ const BODY = ['bod-senses', 'bod-body', 'bod-health', 'bod-safety'] as const;
 const WEATHER = ['wea-weather', 'wea-water', 'wea-materials', 'wea-science'] as const;
 const SKY = ['sky-day', 'sky-space', 'ear-earth', 'ear-romania'] as const;
 export const SUBJECTS: readonly string[] = [...ANIMALS, ...PLANTS, ...BODY, ...WEATHER, 'tim-measures', ...SKY, 'foo-food', 'art-music', 'art-colours'];
+
+/** What the last unit draws on from all the ones before. */
+const SUMS = ['add', 'sub', 'times', 'share', 'double', 'halve', 'seq', 'clock', 'month', 'day'] as const;
+const WORLD: readonly string[] = [...ANIMALS, ...PLANTS, ...BODY, ...WEATHER, 'tim-measures', ...SKY];
 
 export const PLANS: readonly UnitPlan[] = [
   {
@@ -59,7 +65,9 @@ export const PLANS: readonly UnitPlan[] = [
         tip: { ro: 'Nou: „Părerea unui prieten”. Prietenul arată un răspuns și are dreptate de 4 ori din 5, nu mereu.', en: 'New: "A friend\'s hint". The friend points at an answer and is right 4 times in 5, not always.' } },
     ],
     pairs: [{ ro: 'Numărăm și comparăm grupuri', en: 'Counting and Comparing Groups' }, { ro: 'Numere mari, mici și vecine', en: 'Big, Small and Neighbour Numbers' }],
-    mix: { ro: 'Numere amestecate', en: 'Numbers All Mixed' },
+    outing: { name: { ro: 'Scara numerelor', en: 'The Number Stairs' }, climb: true,
+      tip: { ro: 'Întrebările urcă treaptă cu treaptă: întâi numere mici, apoi tot mai mari.', en: 'The questions go up stair by stair: small numbers first, then bigger and bigger ones.' },
+      ideas: [['count'], ['most'], ['bigger'], ['next']] },
     big: { ro: 'Marea rundă a numerelor', en: 'The Big Numbers Round' },
     grade: [1, 3],
   },
@@ -75,7 +83,9 @@ export const PLANS: readonly UnitPlan[] = [
       { name: { ro: 'Cum sunt animalele', en: 'What Animals Are Like' }, sources: ['ani-body'] },
     ],
     pairs: [{ ro: 'Pui și hrană', en: 'Babies and Food' }, { ro: 'Case și feluri de animale', en: 'Homes and Kinds of Animals' }],
-    mix: { ro: 'Animale de peste tot', en: 'Animals Everywhere' },
+    outing: { name: { ro: 'Numărăm la fermă', en: 'Counting on the Farm' },
+      tip: { ro: 'La fermă te așteaptă și animalele, și numerele: când răspunzi despre ele, când numeri.', en: 'Animals and numbers are both waiting on the farm: one question is about them, the next one is for counting.' },
+      ideas: [['ani-home'], ['ani-food'], ['count'], ['most']] },
     big: { ro: 'Marea rundă a animalelor', en: 'The Big Animal Round' },
     grade: [1, 1],
   },
@@ -94,7 +104,9 @@ export const PLANS: readonly UnitPlan[] = [
         tip: { ro: 'Găsește ce au trei cuvinte în comun. Al patrulea e intrusul.', en: 'Find what three of the words share. The fourth is the odd one out.' } },
     ],
     pairs: [{ ro: 'Forme și șiruri', en: 'Shapes and Rows' }, { ro: 'Panglici și intruși', en: 'Ribbons and Odd Ones Out' }],
-    mix: { ro: 'Forme amestecate', en: 'Shapes All Mixed' },
+    outing: { name: { ro: 'Micii detectivi', en: 'Little Detectives' },
+      tip: { ro: 'Un detectiv se uită bine: câte colțuri are, ce urmează, cine nu se potrivește și ce animal e.', en: 'A detective looks closely: how many corners, what comes next, who does not belong and which animal it is.' },
+      ideas: [['shape'], ['pattern'], ['odd'], ['ani-body']] },
     big: { ro: 'Marea rundă a formelor', en: 'The Big Shapes Round' },
     grade: [2, 6],
   },
@@ -109,7 +121,9 @@ export const PLANS: readonly UnitPlan[] = [
       { name: { ro: 'În grădină și în livadă', en: 'In the Garden and the Orchard' }, sources: ['pla-garden'] },
     ],
     pairs: [{ ro: 'Părți și creștere', en: 'Parts and Growing' }, { ro: 'Anotimpuri și grădini', en: 'Seasons and Gardens' }],
-    mix: { ro: 'Plante de tot felul', en: 'All Sorts of Plants' },
+    outing: { name: { ro: 'Ospăț în livadă', en: 'A Feast in the Orchard' },
+      tip: { ro: 'Ce s-a copt, în ce anotimp și cine vine să mănânce?', en: 'What is ripe, in which season, and who comes to eat?' },
+      ideas: [['pla-garden'], ['pla-seasons'], ['ani-food'], ['pla-grow']] },
     big: { ro: 'Marea rundă a plantelor', en: 'The Big Plant Round' },
     grade: [1, 1],
   },
@@ -128,7 +142,9 @@ export const PLANS: readonly UnitPlan[] = [
         tip: { ro: 'Numără înapoi de la primul număr.', en: 'Count back from the first number.' } },
     ],
     pairs: [{ ro: 'Plus și minus cu desene', en: 'Plus and Minus with Pictures' }, { ro: 'Plus și minus cu numere', en: 'Plus and Minus with Numbers' }],
-    mix: { ro: 'Socoteli amestecate', en: 'Sums All Mixed' },
+    outing: { name: { ro: 'La piață', en: 'At the Market' },
+      tip: { ro: 'Alegem legume și fructe, apoi socotim: câte am pus în coș și câte au rămas.', en: 'We choose vegetables and fruit, then work it out: how many are in the basket and how many are left.' },
+      ideas: [['pla-garden'], ['addpic'], ['subpic'], ['most']] },
     big: { ro: 'Marea rundă a socotelilor', en: 'The Big Sums Round' },
     grade: [2, 6],
   },
@@ -143,7 +159,9 @@ export const PLANS: readonly UnitPlan[] = [
       { name: { ro: 'În siguranță', en: 'Staying Safe' }, sources: ['bod-safety'] },
     ],
     pairs: [{ ro: 'Simțuri și corp', en: 'Senses and Body' }, { ro: 'Sănătate și siguranță', en: 'Health and Safety' }],
-    mix: { ro: 'Totul despre mine', en: 'All About Me' },
+    outing: { name: { ro: 'Oameni și animale', en: 'People and Animals' },
+      tip: { ro: 'Tu ai doi ochi, două mâini și un nas. Dar animalele?', en: 'You have two eyes, two hands and a nose. What about the animals?' },
+      ideas: [['bod-body'], ['bod-senses'], ['ani-body'], ['ani-young']] },
     big: { ro: 'Marea rundă a corpului', en: 'The Big Body Round' },
     grade: [1, 1],
   },
@@ -162,7 +180,9 @@ export const PLANS: readonly UnitPlan[] = [
         tip: { ro: 'Două cuvinte rimează când se termină la fel: casă, masă.', en: 'Two words rhyme when they end with the same sound: cat, hat.' } },
     ],
     pairs: [{ ro: 'Litere și silabe', en: 'Letters and Syllables' }, { ro: 'Opuse și rime', en: 'Opposites and Rhymes' }],
-    mix: { ro: 'Cuvinte amestecate', en: 'Words All Mixed' },
+    outing: { name: { ro: 'De-a cuvintele', en: 'Playing with Words' },
+      tip: { ro: 'Un cuvânt rimează, altul e pe dos, iar altul nu are ce căuta lângă celelalte.', en: 'One word rhymes, another means the opposite, and another does not belong with the rest.' },
+      ideas: [['letter', 'first'], ['opp'], ['rhyme'], ['odd']] },
     big: { ro: 'Marea rundă a cuvintelor', en: 'The Big Word Round' },
     grade: [2, 6],
   },
@@ -177,7 +197,9 @@ export const PLANS: readonly UnitPlan[] = [
       { name: { ro: 'Mici experimente', en: 'Little Experiments' }, sources: ['wea-science'] },
     ],
     pairs: [{ ro: 'Nori și picături', en: 'Clouds and Drops' }, { ro: 'Materiale și experimente', en: 'Materials and Experiments' }],
-    mix: { ro: 'Știință de fiecare zi', en: 'Everyday Science' },
+    outing: { name: { ro: 'O zi de ploaie', en: 'A Rainy Day' },
+      tip: { ro: 'De unde vine ploaia, în ce anotimp suntem și cum ajungi acasă în siguranță?', en: 'Where does the rain come from, which season is it, and how do you get home safely?' },
+      ideas: [['wea-weather'], ['wea-water'], ['pla-seasons'], ['bod-safety']] },
     big: { ro: 'Marea rundă a vremii', en: 'The Big Weather Round' },
     grade: [1, 1],
   },
@@ -196,7 +218,9 @@ export const PLANS: readonly UnitPlan[] = [
         tip: { ro: 'Fiecare lucru se măsoară cu unealta lui: lungimea cu rigla, timpul cu ceasul.', en: 'Each thing is measured with its own tool: length with a ruler, time with a clock.' } },
     ],
     pairs: [{ ro: 'Ceasul și zilele', en: 'The Clock and the Days' }, { ro: 'Luni și măsuri', en: 'Months and Measures' }],
-    mix: { ro: 'Timpul, amestecat', en: 'Time, All Mixed' },
+    outing: { name: { ro: 'Un an întreg', en: 'A Whole Year' },
+      tip: { ro: 'Ore, zile, luni și anotimpuri: așa trece un an.', en: 'Hours, days, months and seasons: that is how a year goes by.' },
+      ideas: [['clock'], ['day'], ['month'], ['pla-seasons']] },
     big: { ro: 'Marea rundă a timpului', en: 'The Big Time Round' },
     grade: [2, 6],
   },
@@ -211,7 +235,9 @@ export const PLANS: readonly UnitPlan[] = [
       { name: { ro: 'România', en: 'Romania' }, sources: ['ear-romania'] },
     ],
     pairs: [{ ro: 'Soare, Lună și stele', en: 'Sun, Moon and Stars' }, { ro: 'Pământul și România', en: 'The Earth and Romania' }],
-    mix: { ro: 'De la munte la stele', en: 'From the Mountains to the Stars' },
+    outing: { name: { ro: 'Călătorie în jurul lumii', en: 'A Trip Around the World' },
+      tip: { ro: 'Munți, ape și continente, cu un popas acasă. Cine trăiește acolo și ce vreme e?', en: 'Mountains, waters and continents, with a stop at home. Who lives there and what is the weather like?' },
+      ideas: [['ear-earth'], ['ear-romania'], ['ani-home'], ['wea-weather']] },
     big: { ro: 'Marea rundă a cerului', en: 'The Big Sky Round' },
     grade: [1, 1],
   },
@@ -230,7 +256,9 @@ export const PLANS: readonly UnitPlan[] = [
         tip: { ro: 'Împarte pe rând, câte unul la fiecare, până se termină.', en: 'Share them out one at a time until none are left.' } },
     ],
     pairs: [{ ro: 'Dubluri și șiruri', en: 'Doubles and Rows' }, { ro: 'Înmulțim și împărțim', en: 'Multiplying and Sharing Out' }],
-    mix: { ro: 'Înmulțiri amestecate', en: 'Times All Mixed' },
+    outing: { name: { ro: 'Toate cele patru semne', en: 'All Four Signs' },
+      tip: { ro: 'Uită-te întâi la semn: el îți spune dacă aduni, scazi, înmulțești sau împarți.', en: 'Look at the sign first: it tells you whether to add, take away, multiply or share.' },
+      ideas: [['add'], ['sub'], ['times'], ['share']] },
     big: { ro: 'Marea rundă a înmulțirii', en: 'The Big Times Round' },
     grade: [3, 8],
   },
@@ -241,11 +269,13 @@ export const PLANS: readonly UnitPlan[] = [
     ideas: [
       { name: { ro: 'De unde vine mâncarea', en: 'Where Food Comes From' }, sources: ['foo-food'] },
       { name: { ro: 'Muzică și culori', en: 'Music and Colours' }, sources: ['art-music', 'art-colours'] },
-      { name: { ro: 'Numere de tot felul', en: 'All Sorts of Numbers' }, sources: ['add', 'sub', 'times', 'share', 'double', 'halve', 'seq', 'clock', 'month', 'day'] },
-      { name: { ro: 'Lumea din jur', en: 'The World Around Us' }, sources: [...ANIMALS, ...PLANTS, ...BODY, ...WEATHER, 'tim-measures', ...SKY] },
+      { name: { ro: 'Numere de tot felul', en: 'All Sorts of Numbers' }, sources: SUMS },
+      { name: { ro: 'Lumea din jur', en: 'The World Around Us' }, sources: WORLD },
     ],
     pairs: [{ ro: 'Mâncare, muzică și culori', en: 'Food, Music and Colours' }, { ro: 'Numere și lumea din jur', en: 'Numbers and the World' }],
-    mix: { ro: 'Chiar de toate', en: 'A Bit of Everything' },
+    outing: { name: { ro: 'Chiar de toate', en: 'A Bit of Everything' },
+      tip: { ro: 'Se întorc și cuvintele, și formele: câte ceva din fiecare unitate.', en: 'The words and the shapes are back too: a little from every unit.' },
+      ideas: [['rhyme', 'opp', 'syll', 'alpha', 'first'], ['shape', 'pattern', 'odd', 'ribbons'], SUMS, WORLD] },
     big: { ro: 'Marea rundă a isteților', en: "The Bright Sparks' big round" },
     grade: [5, 8],
   },
@@ -261,9 +291,10 @@ function helps(unit: number, index: number): readonly Lifeline[] {
 export function grown(plan: UnitPlan, index: number): LevelDef {
   const [a, b, c, d] = plan.ideas;
   const big = index === 8;
+  const out = index === 7 ? plan.outing : undefined;
   const which: readonly IdeaPlan[] = index <= 4 ? [plan.ideas[index - 1]!] : index === 5 ? [a, b] : index === 6 ? [c, d] : [a, b, c, d];
-  const title = index <= 4 ? which[0]!.name : index === 5 ? plan.pairs[0] : index === 6 ? plan.pairs[1] : big ? plan.big : plan.mix;
-  const tip = index <= 4 ? which[0]!.tip : undefined;
+  const title = index <= 4 ? which[0]!.name : index === 5 ? plan.pairs[0] : index === 6 ? plan.pairs[1] : big ? plan.big : plan.outing.name;
+  const tip = index <= 4 ? which[0]!.tip : out?.tip;
   const [from, to] = plan.grade;
   return {
     id: `u${plan.unit}-${index}`,
@@ -272,7 +303,8 @@ export function grown(plan: UnitPlan, index: number): LevelDef {
     ...(big ? { boss: true } : {}),
     title,
     ...(tip ? { tip } : {}),
-    ideas: which.map((i) => i.sources),
+    ideas: out ? out.ideas : which.map((i) => i.sources),
+    ...(out?.climb ? { climb: true } : {}),
     grade: Math.round(from + ((to - from) * (index - 1)) / 7),
     questions: big ? BIG_ROUND.questions : ROUND.questions,
     need: big ? BIG_ROUND.need : ROUND.need,
