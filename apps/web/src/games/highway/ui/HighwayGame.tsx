@@ -314,17 +314,17 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   usePauseOnLeave(() => pause());
 
   // The board under a finger: a swipe across the road (left or right) is a lane each time the finger has travelled
-  // far enough; a tap (no travel) is a lane towards where it landed, on one side of the car or the other. The
+  // far enough, and the same way again needs a longer stroke, so a quick flick is one lane, never two (as in Goana); a tap (no travel) is a lane towards where it landed, on one side of the car or the other. The
   // youngest tap where they want to go. `y` is the finger's place across the road.
   const across = (e: PointerEvent<HTMLDivElement>) => e.clientX;
   // (each finger is followed on its own, so two thumbs that tap in turn, one down before the other is up, both count)
-  const touches = useRef(new Map<number, { y: number; swiped: boolean }>());
+  const touches = useRef(new Map<number, { y: number; swiped: boolean; last: number }>());
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // a press on a panel's key is that key's: only the picture's own (full screen it lets touches through to the box
     // itself, D-177)
     if (e.target !== e.currentTarget && e.target !== canvas.current) return;
-    touches.current.set(e.pointerId, { y: across(e), swiped: false });
+    touches.current.set(e.pointerId, { y: across(e), swiped: false, last: 0 });
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -333,10 +333,12 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     const dy = across(e) - tc.y;
     // about a third of a lane, between 12 and 28 px: a flick is enough, a wobble is not
     const min = Math.min(28, Math.max(12, (renderer.current?.cell ?? 40) * 0.34));
-    if (Math.abs(dy) < min) return;
+    const way = dy > 0 ? 1 : -1;
+    if (Math.abs(dy) < (way === tc.last ? Math.max(56, min * 2.6) : min)) return;
     sound.unlock();
-    turn(dy > 0 ? 1 : -1);
+    turn(way);
     tc.y = across(e);
+    tc.last = way;
     // (this finger drives: any other that is down only rests there, and is no tap when it lifts)
     for (const other of touches.current.values()) other.swiped = true;
   };

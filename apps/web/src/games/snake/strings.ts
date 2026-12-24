@@ -49,7 +49,7 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
     goalShort: (g) => ({ eat: 'Mere', length: 'Lungime', gems: 'Cristale', score: 'Puncte' })[g.kind],
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără să pățești nimic`,
     controlsKeys: 'Săgeți sau WASD ca să întorci, Spațiu pentru pauză.',
-    controlsTouch: 'Glisează pe tablă sau folosește butoanele de jos.',
+    controlsTouch: 'Glisează pe tablă sau folosește săgețile de pe ecran.',
     hud: { ...shell.ro.hud, length: 'Lungime', combo: 'Combo', powers: 'Puteri active' },
     lost: {
       wall: { title: 'Bum! Un zid.', hint: 'Întoarce puțin mai devreme. Ai o clipă de răgaz înainte de zid.' },
@@ -92,7 +92,7 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
     goalShort: (g) => ({ eat: 'Apples', length: 'Length', gems: 'Gems', score: 'Points' })[g.kind],
     starScore: (score) => `${enCount(score, 'point', 'points')} without getting hurt`,
     controlsKeys: 'Arrow keys or WASD to turn, Space to pause.',
-    controlsTouch: 'Swipe on the board or use the buttons below.',
+    controlsTouch: 'Swipe on the board or use the arrows on the screen.',
     hud: { ...shell.en.hud, length: 'Length', combo: 'Combo', powers: 'Active power-ups' },
     lost: {
       wall: { title: 'Bonk! A wall.', hint: 'Turn a little earlier. You get a split second of grace before a wall.' },

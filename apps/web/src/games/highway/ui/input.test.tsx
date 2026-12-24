@@ -59,6 +59,21 @@ test('two thumbs that tap in turn, one down before the other is up, are two lane
   expect(asked()).toEqual([-1, 1]);
 });
 
+test('a quick flick is one lane, a long stroke two, and the way back needs no more than the first', () => {
+  start();
+  const board = screen.getByRole('img', { name: /^The road/ }).parentElement!.querySelector('.touch-none')!;
+  const stroke = (...xs: number[]) => {
+    vi.mocked(steer).mockClear();
+    fireEvent.pointerDown(board, { pointerId: 1, clientX: xs[0] });
+    for (const x of xs) fireEvent.pointerMove(board, { pointerId: 1, clientX: x });
+    fireEvent.pointerUp(board, { pointerId: 1, clientX: xs.at(-1) });
+    return asked();
+  };
+  expect(stroke(100, 110, 120, 130, 140, 150, 160)).toEqual([1]);
+  expect(stroke(100, 120, 140, 160, 180, 200)).toEqual([1, 1]);
+  expect(stroke(160, 140, 120, 140)).toEqual([-1, 1]);
+});
+
 test('a gamepad: the cross changes lane, one lane a push; start pauses', () => {
   const pad = plug();
   start();
