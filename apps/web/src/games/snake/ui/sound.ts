@@ -17,14 +17,14 @@ export class SnakeSound extends GameSound {
     [660, 880, 1320].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.06, gain: 0.16 }));
   }
   gem() {
-    [988, 1319].forEach((f, i) => this.tone(f, 0.14, { type: 'sine', delay: i * 0.07, gain: 0.18 }));
+    [988, 1319].forEach((f, i) => this.tone(f, 0.14, { type: 'sine', delay: i * 0.07, gain: 0.14 }));
   }
-  poison() { this.tone(300, 0.3, { type: 'sawtooth', to: 110, gain: 0.1 }); }
-  power(kind: PowerKind) {
-    const up = kind === 'shrink' ? [700, 500] : [440, 660, 990];
-    up.forEach((f, i) => this.tone(f, 0.11, { type: 'square', delay: i * 0.05, gain: 0.07 }));
+  /** Two round notes that sink: „bleah”, never a buzzer. */
+  poison() { this.tone(415, 0.15, { type: 'triangle', to: 330, gain: 0.08 }); this.tone(294, 0.2, { type: 'triangle', to: 196, delay: 0.13, gain: 0.09 }); }
+  override power(kind?: PowerKind) {
+    super.power();
+    if (kind === 'shrink') this.tone(700, 0.2, { type: 'sine', to: 350, delay: 0.16, gain: 0.05 });
   }
-  shield() { this.tone(900, 0.25, { type: 'triangle', to: 300, gain: 0.18 }); this.tone(1400, 0.15, { type: 'sine', to: 600, gain: 0.08 }); }
-  bump() { this.tone(160, 0.07, { type: 'sine', to: 110, gain: 0.12 }); }
+  bump() { this.tone(160, 0.07, { type: 'sine', to: 110, gain: 0.11 }); this.tap(0.06); }
   portal() { this.tone(300, 0.22, { type: 'sine', to: 1200, gain: 0.12 }); }
 }

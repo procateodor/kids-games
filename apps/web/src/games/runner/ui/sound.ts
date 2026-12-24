@@ -8,22 +8,20 @@ import { GameSound } from '../../kit/sound';
 export class RunnerSound extends GameSound {
   item(multiplier: number) {
     const base = 520 * Math.pow(1.122, Math.min(8, multiplier - 1) * 2);
-    this.tone(base, 0.08, { type: 'triangle', to: base * 1.5, gain: 0.16 });
+    // two quick steps up
+    this.tone(base, 0.05, { type: 'triangle', gain: 0.12 });
+    this.tone(base * 1.335, 0.08, { type: 'triangle', delay: 0.045, gain: 0.13 });
   }
   golden() {
     [660, 880, 1320].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.06, gain: 0.16 }));
   }
-  power() {
-    [440, 660, 990].forEach((f, i) => this.tone(f, 0.11, { type: 'square', delay: i * 0.05, gain: 0.07 }));
-  }
-  shield() { this.tone(900, 0.25, { type: 'triangle', to: 300, gain: 0.18 }); this.tone(1400, 0.15, { type: 'sine', to: 600, gain: 0.08 }); }
   /** Up, with a little spring. */
   jump() { this.tone(300, 0.12, { type: 'sine', to: 620, gain: 0.08 }); }
-  land() { this.tone(150, 0.06, { type: 'triangle', to: 100, gain: 0.07 }); }
+  land() { this.tone(150, 0.06, { type: 'triangle', to: 100, gain: 0.065 }); this.tap(0.025); }
   /** A short brush along the ground. */
   slide() { this.tone(240, 0.16, { type: 'sawtooth', to: 140, gain: 0.03 }); }
   lane() { this.tone(520, 0.04, { type: 'sine', gain: 0.05 }); }
   splash() { this.tone(420, 0.16, { type: 'sine', to: 160, gain: 0.1 }); this.tone(900, 0.08, { type: 'triangle', to: 500, gain: 0.04, delay: 0.03 }); }
   /** A bump that is not the end. */
-  stumble() { this.tone(200, 0.22, { type: 'sawtooth', to: 80, gain: 0.1 }); }
+  stumble() { this.tone(260, 0.2, { type: 'triangle', to: 120, gain: 0.095 }); this.tap(0.05); }
 }

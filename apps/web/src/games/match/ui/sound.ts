@@ -10,7 +10,7 @@ const note = (n: number): number => 392 * Math.pow(2, SCALE[Math.min(SCALE.lengt
 
 export class MatchSound extends GameSound {
   swap() { this.tone(420, 0.07, { type: 'sine', to: 560, gain: 0.1 }); }
-  nope() { this.tone(260, 0.09, { type: 'sine', to: 200, gain: 0.09 }); }
+  nope() { this.tone(330, 0.09, { type: 'triangle', to: 233, gain: 0.095 }); }
   pick(cascade: number) {
     const f = note(cascade - 1);
     this.tone(f, 0.11, { type: 'triangle', to: f * 1.2, gain: 0.2 });
