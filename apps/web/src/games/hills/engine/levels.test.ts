@@ -126,7 +126,7 @@ describe('what a child meets', () => {
   });
 
   /** Hands of a child: `late` steps behind, off the gas a share of the time, and now and then stuck on a pedal for half a second. */
-  const child = (most: number, late: number, rests: number, stuckASecond: number, seed: number) => {
+  const child = ([most, late, rests, stuckASecond]: readonly [number, number, number, number], seed: number) => {
     const dice = { rng: seed * 7919 };
     const hand = steady(most, late, rests, 45, dice);
     let stuck = 0;
@@ -141,7 +141,7 @@ describe('what a child meets', () => {
       const s = createGame(configFromLevel(l));
       applyBoosts(s, chances(1 + help));
       steadyCar(s, help);
-      const hand = child(...HANDS[who], i);
+      const hand = child(HANDS[who], i);
       while (s.status === 'playing' && s.timeMs < 180_000) { setPedal(s, hand(s)); tick(s); }
       if (s.status === 'won') { won++; if (secondStar(s)) second++; }
     }
