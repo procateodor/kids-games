@@ -13,7 +13,9 @@ import { HeroesGame } from './HeroesGame';
 import { PlaceBoard } from './PlaceBoard';
 
 // jsdom has no 2D canvas: the land stays blank and the rest of the game still works
-beforeAll(() => {
+beforeAll(async () => {
+  // (the camp's dialog is fetched when first opened: on a busy machine that alone can outlast a test's patience)
+  await import('./CampDialog');
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 });
 beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });

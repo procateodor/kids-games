@@ -262,7 +262,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     }
     if (!this.bossAsked && (this.bossDue || s.boss)) {
       this.bossAsked = true;
-      void import('./bossArt').then((m) => { this.bossArt = m; this.cache.clear(); }, () => { this.bossAsked = false; });
+      void import('./bossArt').then((m) => { this.bossArt = m; this.cache.clear(); }, () => { setTimeout(() => { this.bossAsked = false; }, 10_000); }); // (asked again in a while, not at the next frame)
     }
     if (!this.farAsked) { this.farAsked = true; void wantFarSkies(); }
     // what the later skies' clouds wear has come: their small pictures are made again

@@ -265,7 +265,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
     // (asked for as soon as the trail has one, so it is here long before its room)
     if (!this.bossArt && !this.bossAsked && (s.cfg.rooms ? s.cfg.rooms.some((p) => p.boss >= 0) : true)) {
       this.bossAsked = true;
-      void import('./bossArt').then((m) => { this.bossArt = m.drawBoss; }, () => { this.bossAsked = false; });
+      void import('./bossArt').then((m) => { this.bossArt = m.drawBoss; }, () => { setTimeout(() => { this.bossAsked = false; }, 10_000); }); // (asked again in a while, not at the next frame)
     }
 
     // (the room's kept picture covers the screen, a shake's few pixels past it too)

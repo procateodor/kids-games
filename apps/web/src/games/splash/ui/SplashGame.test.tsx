@@ -9,7 +9,9 @@ import { SPLASH_LAYOUT, SPLASH_LEVELS, splashModule } from '../index';
 import { SplashGame } from './SplashGame';
 
 // jsdom has no 2D canvas: the room stays blank and the rest of the game still works
-beforeAll(() => {
+beforeAll(async () => {
+  // (the camp's dialog is fetched when first opened: on a busy machine that alone can outlast a test's patience)
+  await import('./CampDialog');
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 });
 beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });
