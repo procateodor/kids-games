@@ -107,6 +107,8 @@ export function StackGame(props: StackGameProps) {
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // this run has passed the record
+  const beaten = useRef(false);
   const { sound, muted, toggleSound } = useGameSound((lvl) => new StackSound(lvl));
   const looks = useLook('turnul', LOOKS);
 
@@ -128,7 +130,7 @@ export function StackGame(props: StackGameProps) {
     settleHud: settledStandardHud,
     describe: (s, paused) => describe(s, t, paused),
     boosts: { kinds: BOOSTS, apply: applyBoosts },
-    onRun: () => renderer.current?.reset(),
+    onRun: () => { beaten.current = false; renderer.current?.reset(); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now, s);
       // what a screen reader hears of this step, in one line
@@ -186,6 +188,11 @@ export function StackGame(props: StackGameProps) {
           case 'lost': sound.lose(); break;
         }
       }
+      // endless: the record is told as it falls, not only on the result once the run is over
+      if (mode === 'endless' && bestScore > 0 && s.score > bestScore && s.status === 'playing' && !beaten.current) {
+        beaten.current = true;
+        renderer.current?.record(now); sound.record(); io.shout(t.newBest, 'gold'); tell(t.newBest); io.cheer();
+      }
       if (words) io.say(words, force);
     },
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
@@ -219,7 +226,7 @@ export function StackGame(props: StackGameProps) {
     <GameStage gameId="turnul" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown }}
       hud={(
-        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
+        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore && Math.max(bestScore, hud.score)} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'martinel' }}
           combo={t.combo} lives={{ icon: <Hammer aria-hidden />, label: t.tries }} powers={powers} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />

@@ -219,6 +219,8 @@ export class BricksRenderer implements StageRenderer<Palette> {
       } else if (e.type === 'won' || e.type === 'wave') {
         this.cheerAt = now;
         if (e.type === 'won') this.wonAt = now; else { this.enterAt = now; this.lowRow = -1; }
+        // (a number of its own, not added to the last block's)
+        if (e.type === 'wave') this.pops.add(x0 + (FIELD.w / 2) * ux, y0 + FIELD.h * 0.55 * u, e.bonus, pal.gold.face, now, true, 0);
         this.party = e.type === 'won' ? 3 : 1;
         this.confetti();
       }
@@ -229,6 +231,13 @@ export class BricksRenderer implements StageRenderer<Palette> {
     const { unit: u, unitX: ux, x0, y0, pal } = this;
     this.party--;
     for (let i = 0; i < 6; i++) this.sparks.burst(x0 + (1 + i * 1.6) * ux, y0 + (3 + (this.party & 1) * 2) * u, pal.hues[i]!.face, 6, u * 7, u * 0.12, { gravity: u * 14, life: 900, square: true });
+  }
+
+  /** The record falls: a fountain of gold from each lower corner of the board. */
+  record(now: number): void {
+    const { unit: u, unitX: ux, x0, y0, pal } = this;
+    this.cheerAt = now;
+    for (const side of [-1, 1]) this.sparks.burst(side < 0 ? x0 + u * 0.4 : x0 + (FIELD.w - 0.4) * ux, y0 + FIELD.h * u, pal.gold.face, 16, u * 16, u * 0.12, { gravity: u * 14, angle: -Math.PI / 2 - side * 0.28, fan: 0.26, life: 1300, square: true });
   }
 
   draw(s: GameState, alpha: number, now: number): void {

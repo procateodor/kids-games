@@ -215,6 +215,13 @@ export class CatchRenderer implements StageRenderer<Palette> {
     }
   }
 
+  /** The record falls: a fountain of gold from each lower corner of the board. */
+  record(now: number): void {
+    const { u, pal } = this;
+    this.cheerAt = now;
+    for (const side of [-1, 1]) this.sparks.burst(side < 0 ? this.x0 + u * 0.4 : this.x0 + this.fw - u * 0.4, this.ground, pal.golden, 16, u * 16, u * 0.12, { gravity: u * 14, angle: -Math.PI / 2 - side * 0.28, fan: 0.26, life: 1300, square: true });
+  }
+
   draw(s: GameState, alpha: number, now: number): void {
     if (s.cfg !== this.cfg) {
       this.cfg = s.cfg;
