@@ -8,7 +8,7 @@ import { LEVELS, UNITS, levelById, weedsOf } from './levels';
 import { N, bits, fits, wouldPick } from './plot';
 import { adventureStars, endlessStars } from './scoring';
 import { SHAPES } from './shapes';
-import { WEED, type GameConfig, type GameState, type LevelDef } from './types';
+import { WEED, type GameConfig, type GameState } from './types';
 
 /** A run played by `choose` one patch at a time, for at most `cap` patches. */
 function play(cfg: GameConfig, choose: (s: GameState) => Move | null, cap = 400): GameState {
