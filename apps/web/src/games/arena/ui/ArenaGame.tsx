@@ -21,12 +21,17 @@ import { ArenaRenderer } from '../render/renderer';
 import { STRINGS, type ArenaStrings } from '../strings';
 import { Art } from './Art';
 import { MoveTray, type TrayKey } from './MoveTray';
+import type { News, newsOf as NewsOf } from './news';
 import { ArenaSound } from './sound';
 import { LOW_AND_WIDE, ROOF, SMALL_UPRIGHT, useMedia } from './useMedia';
 
 export type ArenaGameProps = GameProps;
 
 export const GAME_ID = 'turnirul';
+
+/** What a win has to tell (ui/news.tsx), asked for as the game's file comes: it is first needed at the end of a run. */
+let newsOf: typeof NewsOf | null = null;
+void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
 
 /** The camp's screens and the champion's maker in their dialog, fetched when first opened (they are not part of a match). */
 const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
@@ -124,6 +129,7 @@ export function ArenaGame(props: ArenaGameProps) {
   // (the dialog is fetched at the first press and stays for the next)
   const [campSeen, setCampSeen] = useState(false);
   const [gave, setGave] = useState<Rewards>(NO_REWARDS);
+  const [news, setNews] = useState<News | null>(null);
   const [line, setLine] = useState('');
   // (what the line says now, for the events' handler, which is made once)
   const shown = useRef('');
@@ -176,7 +182,7 @@ export function ArenaGame(props: ArenaGameProps) {
     sameHud: (a, b) => a.rev === b.rev && sameStandardHud(a, b),
     settleHud: (h) => ({ ...h, ...settledStandardHud(h) }),
     describe,
-    onRun: (s) => { renderer.current?.reset(); setGave(NO_REWARDS); sigFirst.current = false; setLine(opening(s)); },
+    onRun: (s) => { renderer.current?.reset(); setGave(NO_REWARDS); setNews(null); sigFirst.current = false; setLine(opening(s)); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);
       for (const e of events) {
@@ -249,6 +255,9 @@ export function ArenaGame(props: ArenaGameProps) {
               sound.win();
               io.say(`${t.wonSay(r.won.coins, r.won.xp)}${r.won.levels > 0 ? ` ${t.levelSay(levelOfSave(r.save), r.won.points)}` : ''}`, true);
               if (r.won.levels > 0) { sound.levelUp(); io.shout(t.call.level(levelOfSave(r.save)), 'gold'); }
+              const fresh = newsOf?.(kept, r.save, r.won, locale);
+              setNews(fresh ?? null);
+              if (fresh?.call) { if (!r.won.levels) sound.fresh(); io.shout(fresh.call, 'gold'); }
             } else sound.lose();
             break;
           }
@@ -392,7 +401,7 @@ export function ArenaGame(props: ArenaGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level.boss} best={bestScore} still={game.still} goal={null} who="tup"
+        <StandardResult t={t} outcome={outcome} title={news ? `${title} · ${news.line}` : title} boss={level.boss} best={bestScore} still={game.still} goal={null} who="tup"
           lost={{
             heading: t.lost[cause].title,
             hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support, lends(save, level.stage)) : ''} ${campWaits(save) ? t.lostMore.camp(pointsLeft(save)) : ''}`.replace(/\s+/g, ' ').trim(),
@@ -400,7 +409,7 @@ export function ArenaGame(props: ArenaGameProps) {
             // (with something waiting there, the camp opens right here; its key stays once it has been used, as the focus comes back to it)
             more: campWaits(save) || campSeen ? { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } : undefined,
           }}
-          extra={{ label: t.stats.coins, value: `+${gave.coins}`, icon: <Coins aria-hidden />, tone: 'gold' }}
+          extra={news?.tile ?? { label: t.stats.coins, value: `+${gave.coins}`, icon: <Coins aria-hidden />, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
       {campSeen && (

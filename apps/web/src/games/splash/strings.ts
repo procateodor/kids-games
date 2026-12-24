@@ -34,8 +34,6 @@ export interface SplashStrings extends ShellStrings {
   lost: { title: string; hint: string; help: string };
   intro: { hero: string; wears: string; met: string; camp: string; campAbout: string; drops: (n: number) => string };
   gave: (drops: number) => string;
-  gift: (name: string) => string;
-  friend: (name: string) => string;
   stats: ShellStrings['stats'] & { drops: string };
   boardLabel: (p: { room: number; rooms: number; left: number; shine: number; max: number; clear: boolean; wide: boolean; boss: string; skills: number; score: number; paused: boolean; choosing: boolean }) => string;
 }
@@ -87,8 +85,6 @@ export const STRINGS: Record<Locale, SplashStrings> = {
     lost: { title: 'La baie!', hint: 'Cercurile și liniile roșii arată unde ajunge noroiul: ieși din ele, apoi stai ca să stropești.', help: 'Data viitoare pornești cu un balon de săpun și mai multă apă, iar Noroieții merg mai încet.' },
     intro: { hero: 'Eroul', wears: 'Poartă', met: 'Noroieții de aici', camp: 'Tabăra', campAbout: 'Eroi, echipament, talente și prăvălia', drops: (n) => roCount(n, 'strop', 'stropi') },
     gave: (n) => `Ai adus în tabără ${roCount(n, 'strop', 'stropi')}.`,
-    gift: (name) => `Ai primit: ${name}.`,
-    friend: (name) => `${name} vine cu tine de acum.`,
     stats: { ...shell.ro.stats, drops: 'Stropi' },
     boardLabel: ({ room, rooms, left, shine, max, clear, wide, boss, skills, score, paused, choosing }) =>
       `${paused ? 'Pauză. ' : ''}${choosing ? 'Alegi o abilitate. ' : ''}Camera jocului, văzută de sus. ${rooms ? `Camera ${room} din ${rooms}` : `Camera ${room}`}: ${clear ? `curată, poarta ${wide ? 'din dreapta' : 'de sus'} e deschisă` : boss ? `${boss} și ${left === 1 ? 'nimeni altcineva' : `încă ${roCount(left - 1, 'Noroieț', 'Noroieți')}`}` : left === 1 ? 'a rămas un Noroieț' : `au rămas ${roCount(left, 'Noroieț', 'Noroieți')}`}. ${shine} din ${roCount(max, 'strălucire', 'străluciri')}. ${roCount(skills, 'abilitate', 'abilități')}. ${roCount(score, 'punct', 'puncte')}.`,
@@ -136,8 +132,6 @@ export const STRINGS: Record<Locale, SplashStrings> = {
     lost: { title: 'Bath time!', hint: 'Red rings and lines show where the mud will land: step out of them, then stand to spray.', help: 'Next time you start with a soap bubble and more water, and the Mudlings go slower.' },
     intro: { hero: 'Hero', wears: 'Wears', met: 'The Mudlings here', camp: 'Camp', campAbout: 'Heroes, gear, talents and the shop', drops: (n) => enCount(n, 'drop', 'drops') },
     gave: (n) => `You brought ${enCount(n, 'drop', 'drops')} to the camp.`,
-    gift: (name) => `You got: ${name}.`,
-    friend: (name) => `${name} comes along from now on.`,
     stats: { ...shell.en.stats, drops: 'Drops' },
     boardLabel: ({ room, rooms, left, shine, max, clear, wide, boss, skills, score, paused, choosing }) =>
       `${paused ? 'Paused. ' : ''}${choosing ? 'Choosing a skill. ' : ''}The game's room, seen from above. ${rooms ? `Room ${room} of ${rooms}` : `Room ${room}`}: ${clear ? `clean, the gate ${wide ? 'on the right' : 'at the top'} is open` : boss ? `${boss} and ${left === 1 ? 'nobody else' : `${enCount(left - 1, 'more Mudling', 'more Mudlings')}`}` : left === 1 ? 'one Mudling left' : `${enCount(left, 'Mudling', 'Mudlings')} left`}. ${shine} of ${max} shine. ${enCount(skills, 'skill', 'skills')}. ${enCount(score, 'point', 'points')}.`,

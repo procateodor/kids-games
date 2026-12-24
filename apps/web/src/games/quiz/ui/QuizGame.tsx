@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Heart, Hourglass, LifeBuoy } from 'lucide-react';
 import { Confetti, TargetIcon, cn } from '@poiana/ui';
 import { gamificationActions } from '@/platform/gamification';
@@ -26,9 +26,15 @@ import { drawRound, keysOf, readSave } from '../questions/draw';
 import { spoken } from '../questions/words';
 import { LETTERS, STRINGS, WHO, type QuizStrings } from '../strings';
 import { Board } from './Board';
+import type { News, newsOf as NewsOf } from './news';
 import { QuizSound } from './sound';
+import { Swatch } from './Swatch';
 
 export type QuizGameProps = GameProps;
+
+/** What a win has to tell (ui/news.tsx), asked for as the game's file comes: it is first needed at the end of a run. */
+let newsOf: typeof NewsOf | null = null;
+void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
 
 /** The keys that pick an answer, move among the keys on the table and press, as the start panel shows them. */
 const KEY_CAPS = [['1', '2', '3', '4'], ['←', '↑', '↓', '→'], ['Enter']] as const;
@@ -66,25 +72,6 @@ export async function readyBank(locale: Locale): Promise<Bank> {
   const bank = await loadBank(locale);
   BANKS.set(locale, bank);
   return bank;
-}
-
-/** A small picture of each look for its key in the start panel: the card's ground, its edge and its ink. */
-const SWATCH: Record<LookId, { ground: string; edge: string; ink: string; extra?: ReactNode }> = {
-  paper: { ground: '#FFFFFF', edge: '#D7DBE0', ink: '#3C4A57' },
-  chalk: { ground: '#24523B', edge: '#8A5A2B', ink: '#FFFFFF' },
-  sky: { ground: '#DDF4FF', edge: '#84D8FF', ink: '#1482B8', extra: <path d="M8 13.5a2.5 2.5 0 0 1 .3-5 3.3 3.3 0 0 1 6.3-.6 2.9 2.9 0 0 1-.1 5.6Z" fill="#FFFFFF" /> },
-  gold: { ground: '#FFFFFF', edge: '#FFC800', ink: '#CD7900', extra: <path d="M26 6.5c.5 2.2 1.3 3 3.5 3.5-2.2.5-3 1.3-3.5 3.5-.5-2.2-1.3-3-3.5-3.5 2.2-.5 3-1.3 3.5-3.5Z" fill="#FFC800" /> },
-};
-function Swatch({ id }: { id: LookId }) {
-  const c = SWATCH[id];
-  return (
-    <svg viewBox="0 0 36 36" aria-hidden>
-      <rect x="4" y="7" width="28" height="24" rx="6" fill={c.edge} />
-      <rect x="4" y="5" width="28" height="23" rx="6" fill={c.ground} stroke={c.edge} strokeWidth="1.6" />
-      {c.extra}
-      <path d="M9 19.5h18M9 24h11" stroke={c.ink} strokeWidth="2.4" strokeLinecap="round" />
-    </svg>
-  );
 }
 
 const AXIS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -173,6 +160,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
   const session = useRef<Session<GameState, QuizHud> | null>(null);
   /** A perfect round throws confetti (the piece itself stays away under reduced motion). */
   const [confetti, setConfetti] = useState(0);
+  const [news, setNews] = useState<News | null>(null);
   /**
    * Whether the focus is being moved with the arrows or a gamepad. The app draws its focus ring only after Tab; here
    * the arrows are a way to play, so the table shows its own ring round the key in focus until a finger or a mouse
@@ -207,6 +195,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
     describe: (s, paused) => t.boardLabel({
       n: Math.min(s.index + 1, s.cfg.questions.length), total: s.cfg.questions.length, right: s.right, score: s.score, review: s.phase === 'review', paused,
     }),
+    onRun: () => setNews(null),
     onEvents: (events, s, _now, io) => {
       for (const e of events) {
         const q = current(s);
@@ -235,6 +224,11 @@ function Round(props: QuizGameProps & { bank: Bank }) {
             lately.current = null;
             sound.won(e.perfect);
             if (e.perfect) { io.shout(t.short.perfect, 'gold'); setConfetti((n) => n + 1); }
+            {
+              const fresh = newsOf?.(level.id, outcomeOf(s).stars, locale);
+              setNews(fresh ?? null);
+              if (fresh?.call) { sound.fresh(); io.shout(fresh.call, 'gold'); }
+            }
             break;
           case 'lost': lately.current = { level: level.id, missed: missed(s) }; sound.again(); break;
         }
@@ -350,10 +344,10 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level.boss} best={bestScore} still={game.still} who={cast.host}
+        <StandardResult t={t} outcome={outcome} title={news ? `${title} · ${news.line}` : title} boss={level.boss} best={bestScore} still={game.still} who={cast.host}
           goal={{ value: outcome.foodEaten ?? 0, max: level.questions, label: t.stats.right }}
           lost={{ heading: t.lost.heading, hint: t.lost.hint(outcome.foodEaten ?? 0, level.need), icon: <Heart aria-hidden />, pose: 'think' }}
-          extra={{ label: t.stats.right, value: `${outcome.foodEaten ?? 0}/${level.questions}`, tone: 'green' }}
+          extra={news?.tile ?? { label: t.stats.right, value: `${outcome.foodEaten ?? 0}/${level.questions}`, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

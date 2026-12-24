@@ -23,5 +23,7 @@ export class ArenaSound extends GameSound {
   soon() { [988, 988].forEach((f, i) => this.tone(f, 0.06, { type: 'triangle', delay: i * 0.14, gain: 0.07 })); }
   /** The referee's whistle: a long trill and a short one. */
   whistle() { this.tone(1760, 0.34, { type: 'sine', to: 1820, gain: 0.09 }); this.tone(1760, 0.16, { type: 'sine', to: 1700, gain: 0.09, delay: 0.42 }); }
-  levelUp() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.07, gain: 0.14 })); }
+  levelUp() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: 0.6 + i * 0.07, gain: 0.14 })); }
+  /** Something new for the child (a friend, a piece of gear, a look): a small bright run of bells, once the winning tune has had its say. */
+  fresh() { [1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f, 0.2, { type: 'sine', delay: 0.62 + i * 0.09, gain: 0.12 })); }
 }

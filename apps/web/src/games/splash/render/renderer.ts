@@ -73,7 +73,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
   private cx = 5;
   private cy = 6;
   private seenRoom: Room | null = null;
-  private readonly surface: Surface;
+  readonly surface: Surface;
   private readonly sparks = new Particles(160);
   private readonly shake = new Shake();
   private readonly sprites: Sprite[] = [];
@@ -126,8 +126,8 @@ export class SplashRenderer implements StageRenderer<Palette> {
   /** A place of the box (CSS pixels from its corner) in the room's tiles. */
   worldX(px: number): number { return this.cx + (px - this.surface.w / 2) / this.unit; }
   worldY(py: number): number { return this.cy + (py - this.surface.h / 2) / this.unit; }
-  private X(x: number): number { return this.surface.w / 2 + (x - this.cx) * this.unit; }
-  private Y(y: number): number { return this.surface.h / 2 + (y - this.cy) * this.unit; }
+  X(x: number): number { return this.surface.w / 2 + (x - this.cx) * this.unit; }
+  Y(y: number): number { return this.surface.h / 2 + (y - this.cy) * this.unit; }
 
   reset(): void {
     this.sparks.clear();
@@ -152,6 +152,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
           if (e.boss >= 0) {
             // a big one leaves as one great clean sprite and four small ones, hopping off to both sides
             for (let i = 0; i < 4; i++) this.sprites.push({ x: e.x + (i - 1.5) * 0.55, y: e.y + 0.3, r: 0.34, at: now + 90 * i, side: i < 2 ? -1.6 : 1.6 });
+            for (let i = 0; i < 6; i++) sparks.burst(this.X(e.x), this.Y(e.y), pal.rainbow[i]!, 8, u * 6, u * 0.16, { life: 1100, gravity: u * 5, square: true });
             this.shake.kick(5);
           }
           break;

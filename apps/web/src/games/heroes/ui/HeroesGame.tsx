@@ -26,12 +26,17 @@ import { FamSign, FamilyWheel } from './Family';
 import { focused, moveFocus } from './nav';
 import { PlaceBoard } from './PlaceBoard';
 import type { Portraits as PortraitsPart, Slot } from './Portraits';
+import type { News, newsOf as NewsOf } from './news';
 import { HeroesSound } from './sound';
 import { UPRIGHT, useMedia } from './useMedia';
 
 export type HeroesGameProps = GameProps;
 
 export const GAME_ID = 'eroii';
+
+/** What a win has to tell (ui/news.tsx), asked for as the game's file comes: it is first needed at the end of a run. */
+let newsOf: typeof NewsOf | null = null;
+void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
 
 /** The portraits of a match, asked for as the game's file comes: they are first shown well after the start (the 3-2-1, then the grid). */
 let Portraits: typeof PortraitsPart | null = null;
@@ -186,6 +191,7 @@ export function HeroesGame(props: HeroesGameProps) {
   // (the dialog is fetched at the first press and stays for the next)
   const [campSeen, setCampSeen] = useState(false);
   const [gave, setGave] = useState<Rewards | null>(null);
+  const [news, setNews] = useState<News | null>(null);
   const [picked, setPicked] = useState<HeroId | null>(null);
   const [byKeys, setByKeys] = useState(false);
   const session = useRef<Session<GameState, HudState> | null>(null);
@@ -239,7 +245,7 @@ export function HeroesGame(props: HeroesGameProps) {
     sameHud,
     settleHud: (h) => ({ ...h, ...settledStandardHud(h), slots: [], rev: 'over' }),
     describe,
-    onRun: () => { renderer.current?.reset(); hold.current = 0; setGave(null); setPicked(null); },
+    onRun: () => { renderer.current?.reset(); hold.current = 0; setGave(null); setNews(null); setPicked(null); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);
       const teller = (e: { boss: number; grump: GrumpId }): string => (e.boss >= 0 ? BOSS_NAMES[e.boss]![locale] : GRUMP_NAMES[e.grump][locale]);
@@ -283,7 +289,13 @@ export function HeroesGame(props: HeroesGameProps) {
             let gone = s.cheered;
             for (const u of s.units) if (u.side === 1 && u.alive && u.max > 0) gone += 1 - Math.max(0, u.hp) / u.max;
             const result = { stage: level ? stageNumber(level.id) : 0, won: e.type === 'won', stars: adventureStars(s), floors: Math.max(0, s.floor - 1), share: s.total > 0 ? gone / s.total : 0 };
-            setGave(applyRewards(readGameSave(GAME_ID, readSave), result).won);
+            const after = applyRewards(readGameSave(GAME_ID, readSave), result);
+            setGave(after.won);
+            const fresh = level && result.won ? newsOf?.(after.save, after.won, locale) : null;
+            setNews(fresh ?? null);
+            // (a word of the match still beside the bar makes room for the win)
+            if (result.won) io.shout(fresh?.call ?? t.call.won, 'gold');
+            if (fresh?.call) sound.fresh();
             setSave((prev) => applyRewards(prev, result).save);
             break;
           }
@@ -479,10 +491,6 @@ export function HeroesGame(props: HeroesGameProps) {
     t.lost.cause[cause], adviceText(advise(save), t, locale) || t.lost.again,
     level && gentle(save, stageNumber(level.id)) < 1 ? t.lost.gentler : '', gave && gave.coins > 0 ? `${t.gave.coins(gave.coins)}.` : '',
   ].filter(Boolean).join(' ');
-  const news = gave && [
-    gave.joined ? t.gave.joined(HERO_NAMES[gave.joined][locale]) : gave.choice ? t.gave.choice : gave.badge && !gave.level ? t.gave.badge(HERO_NAMES[gave.badge][locale], gave.badges) : '',
-    gave.level ? t.gave.level(gave.level) : '',
-  ].filter(Boolean).join(' ');
   return (
     <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={label} said={game.said}
       hud={(
@@ -515,10 +523,10 @@ export function HeroesGame(props: HeroesGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={news && outcome.won ? `${title} · ${news}` : title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
+        <StandardResult t={t} outcome={outcome} title={news ? `${title} · ${news.line}` : title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost.title, hint: outcome.won ? '' : lostHint(), icon: <Moon aria-hidden />, pose: 'think', more: { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } }}
-          extra={{ label: t.stats.coins, value: `+${gave?.coins ?? 0}`, icon: <Coins aria-hidden />, tone: 'gold' }}
+          extra={news?.tile ?? { label: t.stats.coins, value: `+${gave?.coins ?? 0}`, icon: <Coins aria-hidden />, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
       {campSeen && (

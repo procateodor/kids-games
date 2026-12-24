@@ -24,11 +24,17 @@ import { readPalette } from '../render/palette';
 import { CORNER, SplashRenderer } from '../render/renderer';
 import { STRINGS, type SplashStrings } from '../strings';
 import { Art } from './Art';
+import type { firstHint as FirstHint } from './first';
+import type { News, newsOf as NewsOf } from './news';
 import { SplashSound } from './sound';
 
 export type SplashGameProps = GameProps;
 
 export const GAME_ID = 'stropii';
+
+/** What a win has to tell (ui/news.tsx), asked for as the game's file comes: it is first needed at the end of a run. */
+let newsOf: typeof NewsOf | null = null;
+void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
 
 /** The camp's screens in their dialog, fetched when the camp is first opened (they are not part of playing). */
 const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
@@ -230,7 +236,7 @@ export function SplashGame(props: SplashGameProps) {
   // (the dialog is fetched at the first press and stays for the next)
   const [campSeen, setCampSeen] = useState(false);
   const [gave, setGave] = useState(0);
-  const [gifts, setGifts] = useState<string[]>([]);
+  const [news, setNews] = useState<News | null>(null);
   const [cards, setCards] = useState<readonly SkillId[] | null>(null);
   const session = useRef<Session<GameState, HudState> | null>(null);
   const bot = useRef<((s: GameState) => void) | null>(null);
@@ -304,7 +310,7 @@ export function SplashGame(props: SplashGameProps) {
     sameHud,
     settleHud: (h) => ({ ...h, ...settledStandardHud(h), tank: 0, bubble: 0 }),
     describe,
-    onRun: () => { renderer.current?.reset(); renderer.current?.clearStick(); setGave(0); setGifts([]); setCards(null); },
+    onRun: () => { renderer.current?.reset(); renderer.current?.clearStick(); setGave(0); setNews(null); setCards(null); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);
       for (const e of events) {
@@ -363,9 +369,12 @@ export function SplashGame(props: SplashGameProps) {
             setCards(null);
             // what the run gathered goes home to the camp, won or not; a first finish and new stars give more
             const result = { stage: level ? stageNumber(level.id) : 0, won: e.type === 'won', stars: adventureStars(s), coins: coinsOf(s) };
-            const got = applyRewards(readGameSave(GAME_ID, readSave), result).won;
-            setGave(got.total);
-            setGifts([...got.items.map((id) => t.gift(ITEM_NAMES[id][locale])), ...got.heroes.map((id) => t.friend(HERO_NAMES[id][locale]))]);
+            const kept = readGameSave(GAME_ID, readSave);
+            const after = applyRewards(kept, result);
+            setGave(after.won.total);
+            const fresh = level && result.won ? newsOf?.(kept, after.save, after.won, locale) : null;
+            setNews(fresh ?? null);
+            if (fresh?.call) { sound.fresh(); io.shout(fresh.call, 'gold'); }
             setSave((prev) => applyRewards(prev, result).save);
             break;
           }
@@ -377,6 +386,7 @@ export function SplashGame(props: SplashGameProps) {
       const r = renderer.current;
       if (!r) return;
       r.draw(s, alpha, now);
+      if (session.current?.live()) hint.current?.draw(r, s, now);
       // (the hero's size on this screen, for the checks that measure it)
       if (r.unit !== seenUnit.current && canvas.current) {
         seenUnit.current = r.unit;
@@ -410,6 +420,16 @@ export function SplashGame(props: SplashGameProps) {
     },
   });
   session.current = game;
+
+  /** The first trail, until it is won: a finger or a key shows how to steer (a file apart, only for it). */
+  const hint = useRef<ReturnType<typeof FirstHint> | null>(null);
+  const guide = levelId === 'u1-1' && !props.autopilot;
+  useEffect(() => {
+    if (!guide) return;
+    let on = true;
+    void import('./first').then((m) => { if (on) hint.current = m.firstHint(game.coarse); }, () => {});
+    return () => { on = false; hint.current?.stop(); hint.current = null; };
+  }, [guide, game.coarse]);
 
   // the run waiting behind the start panel takes the hero as the camp has it now
   const endless = mode === 'endless';
@@ -548,13 +568,13 @@ export function SplashGame(props: SplashGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        // (what a first finish brought is said in the result itself, after the trail's name)
-        <StandardResult t={t} outcome={outcome} title={gifts.length ? `${title}. ${gifts.join(' ')}` : title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="oac"
+        // (what a first finish brought, or what comes next, is said in the result itself, after the trail's name)
+        <StandardResult t={t} outcome={outcome} title={news ? `${title} · ${news.line}` : title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="oac"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost.title, hint: [t.lost.hint, ...(level ? [t.lost.help] : []), ...(gave > 0 ? [t.gave(gave)] : [])].join(' '), icon: <Bath aria-hidden />,
             // (with drops for a tier or a talent, the camp opens right here; its key stays once it has been used, as the focus comes back to it)
             more: campWaits(save) || campSeen ? { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } : undefined }}
-          extra={{ label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
+          extra={news?.tile ?? { label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
       {campSeen && (
