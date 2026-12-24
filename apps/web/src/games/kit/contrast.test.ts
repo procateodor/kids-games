@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CONTRAST_GROUND as DEEP } from '@/platform/settings/theme';
+import { PAINT } from '../pieces/ui/art';
+import { KIND_COLOR } from '../sort/render/things';
 import { WHITE, luminance, mixRGB, parseColor, readThemePalette, rgb, type RGB } from './palette';
 
 /*
@@ -46,9 +48,43 @@ describe('the pages', () => {
   });
 
   it('sets the hues in deep shades', () => {
-    const hues = [...css.matchAll(/^ {2}(?::is\()?\.text-[^{]*\{ color: (#\w+); \}/gm)];
+    const hues = [...css.slice(0, css.indexOf('[data-area] >')).matchAll(/^ {2}(?::is\()?\.text-[^{]*\{ color: (#\w+); \}/gm)];
     expect(hues.length).toBeGreaterThan(4);
     for (const [line, c] of hues) expect(ratio(parseColor(c!)!, [255, 255, 255]), line).toBeGreaterThanOrEqual(7);
+  });
+});
+
+describe('the panels of the games drawn in the page', () => {
+  const css = readFileSync('src/design/ui.css', 'utf8');
+  const block = /\[data-card\]\[data-slot\]\n\) \{([\s\S]*?)\n\}/.exec(css)![1]!;
+  const v = (name: string): RGB => parseColor(new RegExp(`\\n  --${name}: ([^;]+);`).exec(block)![1]!)!;
+  const source = (path: string) => readFileSync(`src/games/${path}`, 'utf8');
+
+  it('are black in a light line, their words at 7:1 on every tint', () => {
+    expect(v('card')).toEqual([0, 0, 0]);
+    for (const line of ['card-edge', 'border', 'line-strong']) expect(ratio(v(line), v('card')), line).toBeGreaterThanOrEqual(7);
+    for (const [text, ground] of [['heading', 'card'], ['foreground', 'muted'], ['muted-foreground', 'muted'], ['info-text', 'info-soft'], ['success-text', 'success-soft'], ['warning-text', 'warning-soft']] as const) {
+      expect(ratio(v(text), v(ground)), text).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it('let every piece, and the line of its place, stand out at 3:1, also on the tint under the one in hand', () => {
+    for (const [hue, [body]] of Object.entries(PAINT)) for (const ground of ['card', 'info-soft']) expect(ratio(parseColor(body)!, v(ground)), `${hue} on ${ground}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it('let every thing to count stand out at 3:1 on all they are laid on', () => {
+    const bodies = [...source('howmany/ui/art.tsx').matchAll(/\[+'(#\w{6})', '#\w{6}', '#\w{6}'\]/g)].map((m) => m[1]!);
+    expect(bodies.length).toBe(24);
+    for (const c of bodies) for (const ground of ['card', 'muted', 'info-soft', 'success-soft', 'warning-soft']) expect(ratio(parseColor(c)!, v(ground)), `${c} on ${ground}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it('and every treat in a basket, whose inside is dark there', () => {
+    const board = source('sort/render/Board.tsx');
+    const straw = (part: string) => parseColor(new RegExp(`theme=contrast\\]_&\\]:\\[--${part}:(#\\w+)\\]`).exec(board)![1]!)!;
+    // (the weave over the straw: the palest a treat lies on)
+    const weave = mixRGB(straw('straw'), straw('straw-edge'), 0.12);
+    for (const c of KIND_COLOR) expect(ratio(parseColor(c)!, weave), c).toBeGreaterThanOrEqual(3);
+    expect(ratio(straw('straw-edge'), weave)).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -94,7 +130,7 @@ const PAIRS: Record<string, readonly [things: string, grounds: string]> = {
   stack: ['wood.*.face hues.*.face log.face gift.face gold.face', 'sky.* hill'],
   bricks: ['hues.*.face ball.face looks.*.face stone.face gift.face power.*.face', 'field'],
   bubbles: ['hues.1.face hues.2.face hues.3.face hues.4.face hues.5.face hues.6.face stone.face', 'field water'],
-  blocks: ['face.1 face.2 face.3 face.4 face.5 face.6 face.7', 'soil lawn'],
+  blocks: ['face.1 face.2 face.3 face.4 face.5 face.6 face.7 face.8', 'soil lawn'],
   tidy: ['hues.*.face lid.face', 'cloth wall'],
   'tidy ': ['grey.face', 'label'],
   care: ['places.*.tub.face hue.pink.500 drop.face foam', 'places.wood.wall places.tiles.wall places.gold.wall'],
@@ -111,9 +147,7 @@ const colours = (from: unknown, [key, ...rest]: string[], name = ''): Array<[str
   return key === '*' ? Object.keys(o).flatMap((k) => colours(o[k], rest, `${name}.${k}`)) : colours(o[key], rest, `${name}.${key}`);
 };
 
-describe.each(BRANDS)('what is played with stands out on the black boards (%s)', (brand, ramp) => {
-  // (the notebook's violet stands for blue, and it is the darkest of the five: a patch of it is 2.6:1 on the soil)
-  const least = brand === 'caiet' ? 2.6 : 3;
+describe.each(BRANDS)('what is played with stands out on the black boards (%s)', (_, ramp) => {
   it.each(Object.entries(PAIRS))('%s', (game, [things, grounds]) => {
     root.dataset.theme = 'contrast';
     wear(ramp);
@@ -122,7 +156,7 @@ describe.each(BRANDS)('what is played with stands out on the black boards (%s)',
     const weak = looks.flatMap((look) => grounds.split(' ').flatMap((g) => colours(look, g.split('.')))
       .flatMap(([ground, b]) => things.split(' ').flatMap((t) => colours(look, t.split('.')))
         .map(([thing, a]) => [thing, ground, ratio(a, b)] as const)))
-      .filter(([, , r]) => r < least).map(([thing, ground, r]) => `${thing} on ${ground}: ${r.toFixed(2)}`);
+      .filter(([, , r]) => r < 3).map(([thing, ground, r]) => `${thing} on ${ground}: ${r.toFixed(2)}`);
     expect([...new Set(weak)]).toEqual([]);
   });
 

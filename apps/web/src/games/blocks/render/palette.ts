@@ -1,4 +1,5 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import { contrastLift } from '@/platform/settings/theme';
 import type { PlacedPalette } from '../../kit/place';
 
 /** The garden's colours: the theme's own (kit) and what Patches mixes from them. */
@@ -87,7 +88,7 @@ export function readPalette(el: Element): Palette {
     soil: rgb(soil),
     crumb: rgb(mixRGB(soil, dark ? WHITE : BLACK, dark ? 0.2 : 0.18)),
     soilDeep: rgb(mixRGB(soil, BLACK, dark ? 0.24 : 0.13)),
-    face: ['', ...hues.map(([f]) => rgb(dim(f))), rgb(weed)],
+    face: ['', ...hues.map(([f]) => rgb(contrastLift(dim(f), soil))), rgb(contrastLift(weed, soil))],
     lip: ['', ...hues.map(([, l]) => rgb(dim(l))), rgb(mixRGB(weed, BLACK, 0.35))],
     sprout: ['', ...hues.map(([f]) => rgb(mixRGB(f, WHITE, 0.62))), rgb(mixRGB(weed, hue.green[500], dark ? 0.62 : 0.45))],
     gloss: ['', ...hues.map(([f]) => rgb(mixRGB(f, WHITE, dark ? 0.26 : 0.36))), rgb(mixRGB(weed, WHITE, 0.14))],

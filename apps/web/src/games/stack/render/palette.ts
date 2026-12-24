@@ -113,7 +113,7 @@ export function readPalette(el: Element): Palette {
       birch: tone(dark ? mixRGB(card, WHITE, 0.72) : mixRGB(WHITE, hue.gold[500], 0.1), dark),
       gold: tone(amber, dark),
     },
-    hues: [tone(hue.red[500], dark), tone(hue.orange[500], dark), tone(yellow, dark), tone(hue.green[500], dark), tone(hue.blue[500], dark), tone(hue.purple[500], dark)],
+    hues: [tone(hue.red[500], dark), tone(hue.orange[500], dark), tone(yellow, dark), tone(hue.green[500], dark), tone(contrastLift(hue.blue[500], golden), dark), tone(hue.purple[500], dark)],
     grain: rgb(mixRGB(hue.night[900], bark, 0.5)),
     log: tone(contrastLift(mixRGB(bark, hue.orange[700], 0.25), golden), dark),
     logEnd: rgb(mixRGB(pine, WHITE, 0.35)),

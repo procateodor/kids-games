@@ -60,8 +60,9 @@ export interface BoardProps {
   onFocusBasket(basket: number, e: FocusEvent<HTMLButtonElement>): void;
 }
 
-/** A basket's straw, its edge and the darker lip under it: light, and the night theme's. */
-const STRAW = '[--straw:#f7e6c8] [--straw-edge:#dcb682] [--straw-lip:#b98d55] dark:[--straw:#3b3226] dark:[--straw-edge:#8a6c45] dark:[--straw-lip:#221b13]';
+/** A basket's straw, its edge, the darker lip under it and how much its weave shows: light, the night theme's, and high contrast's, dark inside so that every treat stands out in it. */
+const STRAW = '[--straw:#f7e6c8] [--straw-edge:#dcb682] [--straw-lip:#b98d55] [--weave:0.3] [--band:0.75] dark:[--straw:#3b3226] dark:[--straw-edge:#8a6c45] dark:[--straw-lip:#221b13]'
+  + ' [[data-theme=contrast]_&]:[--straw:#140d04] [[data-theme=contrast]_&]:[--straw-edge:#d9a866] [[data-theme=contrast]_&]:[--straw-lip:#7a5730] [[data-theme=contrast]_&]:[--weave:0.12] [[data-theme=contrast]_&]:[--band:0.25]';
 
 /**
  * The two small animations of the board that are not a thing's way: a thing coming into sight (dealt, or out from under
@@ -96,8 +97,8 @@ const Basket = memo(function Basket({ bad }: { bad: boolean }) {
       </g>
       <path d={BODY} transform="translate(0 7)" fill="var(--straw-lip)" />
       <path d={BODY} fill="var(--straw)" stroke="var(--straw-edge)" strokeWidth="5" className={cn(bad && 'animate-[cos-basket-no_560ms_ease-out]')} />
-      <path d={WEAVE} fill="none" stroke="var(--straw-edge)" strokeWidth="11" strokeLinecap="round" opacity="0.3" />
-      <path d="M13 326H111C111 356 99 370 80 370H44C25 370 13 356 13 326Z" fill="var(--straw-edge)" opacity="0.75" />
+      <path d={WEAVE} fill="none" stroke="var(--straw-edge)" strokeWidth="11" strokeLinecap="round" opacity="var(--weave)" />
+      <path d="M13 326H111C111 356 99 370 80 370H44C25 370 13 356 13 326Z" fill="var(--straw-edge)" opacity="var(--band)" />
       <path d="M26 346l10-10 10 10 10-10 10 10 10-10 10 10 10-10 6 6" fill="none" stroke="var(--straw)" strokeWidth="4.500" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
       {/* the rim, a plait: pale stitches on the darker straw */}
       <rect x="-6" y="6" width="136" height="22" rx="11" fill="var(--straw-lip)" />

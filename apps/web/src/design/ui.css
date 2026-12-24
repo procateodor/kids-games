@@ -219,6 +219,39 @@ html[data-fluid][data-classroom='true'] { font-size: clamp(125%, var(--fluid-roo
   [data-hud-fade]::before { bottom: 0; background: var(--background); }
 }
 
+/*
+ * The panels of the games drawn in the page (pieces, howmany, pairs; the baskets of sort have theirs in its Board.tsx): black
+ * like every other board, in a white line. What lies on them is yellow, lime, sky and pink, which stay under 3:1 on white. A
+ * panel's own part of the page takes the dark values, so its words, beds and marks follow; the keys round it stay white.
+ */
+:root[data-theme='contrast'] :is(
+  [data-area] > :is([data-card], [data-tray], [data-outline], [data-shadow], [data-pieces]),
+  [data-scene], [data-answers] [data-basket], [data-tally='0'], [data-card][data-slot]
+) {
+  --card: #000000;
+  --foreground: #ffffff;
+  --heading: #ffffff;
+  --muted: #2b2b2b;
+  --muted-foreground: #e0e0e0;
+  --card-edge: #ffffff;
+  --border: #ffffff;
+  --line-strong: #ffffff;
+  --info-soft: #00304f;
+  --info-text: #b5e3ff;
+  --success-soft: #143300;
+  --success-text: #c8f5a0;
+  --warning-soft: #331a00;
+  --warning-text: #ffdcaa;
+  /* (drawings name the colour itself, which is worked out at the root) */
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  .border-blue-500 { border-color: #63c9f9; }
+  .text-green-600 { color: #79d634; }
+  /* a box of ten: its places */
+  [data-cell] { background-color: #1a1206; }
+}
+
 /* A key over a board (games/kit/TouchPad.tsx) is solid there. Its own rule is an important utility, which only an important
    rule of an earlier layer outdoes. */
 @layer base {
