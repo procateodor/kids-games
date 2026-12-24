@@ -12,7 +12,7 @@ import { SIG_PACE, SUPPORT, specOf } from '../engine/data';
 import { STEP_MS, chanceOf, choose, createGame, endsBy, equip, tick, whyNot } from '../engine/game';
 import { LEVELS, configFromLevel, levelById, limitOf, type LevelDef } from '../engine/levels';
 import { CHAMPIONS, PERSONALITY_ABOUT, PERSONALITY_NAMES, nickname, quoted } from '../engine/names';
-import { applyRewards, campWaits, cornerFor, cornerOf, levelOfSave, pointsLeft, readSave, supportFor, type Rewards, type Save } from '../engine/save';
+import { applyRewards, campWaits, cornerFor, cornerOf, lends, levelOfSave, pointsLeft, readSave, supportFor, type Rewards, type Save } from '../engine/save';
 import { adventureStars, goalProgress, outcomeOf, scoreOf } from '../engine/scoring';
 import type { GameEvent, GameState, MoveId } from '../engine/types';
 import { drawPortrait } from '../render/art';
@@ -78,22 +78,22 @@ function Corners({ t, locale, save, level, onCamp }: { t: ArenaStrings; locale: 
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2" data-corners>
       {/* (on the narrowest phones the camp's key takes a line of its own) */}
       <div className="flex flex-wrap items-center gap-2">
-        <Art size={56} className="rounded-xl bg-success-soft" draw={(ctx, size, pal) => drawPortrait(ctx, mine, size, pal)} />
-        <p className="min-w-20 flex-1 text-small leading-snug font-bold text-muted-foreground">
-          <span className="block truncate"><b className="text-foreground">{save.made ? nickname(save.nick[0], save.nick[1])[locale] : t.intro.champion}</b></span>
+        <Art size={56} className="rounded-xl bg-success-soft max-sm:size-[44px]! short:hidden" draw={(ctx, size, pal) => drawPortrait(ctx, mine, size, pal)} />
+        <p className="min-w-20 flex-1 text-small leading-snug font-bold text-muted-foreground max-sm:leading-tight">
+          <span className="block"><b className="text-foreground">{save.made ? nickname(save.nick[0], save.nick[1])[locale] : t.intro.champion}</b></span>
           <span className="block">{t.intro.level(levelOfSave(save))} · {t.intro.coins(save.coins)}</span>
           {points > 0 && <span className="block text-success-text">{t.intro.points(points)}</span>}
         </p>
         <Button type="button" variant="secondary" size="sm" leading={campWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
       </div>
       <div className="flex items-center gap-2 short:hidden">
-        <Art size={56} className="rounded-xl bg-muted" draw={(ctx, size, pal) => { ctx.scale(-1, 1); drawPortrait(ctx, level.rival.look, size, pal); }} />
-        <p className="min-w-0 flex-1 text-small leading-snug font-bold text-muted-foreground">
+        <Art size={56} className="rounded-xl bg-muted max-sm:size-[44px]!" draw={(ctx, size, pal) => { ctx.scale(-1, 1); drawPortrait(ctx, level.rival.look, size, pal); }} />
+        <p className="min-w-0 flex-1 text-small leading-snug font-bold text-muted-foreground max-sm:text-caption max-sm:leading-tight">
           <span className="block text-foreground">{t.intro.rival(level.rival.name[locale], PERSONALITY_NAMES[level.rival.personality][locale])}</span>
           <span className="block">{PERSONALITY_ABOUT[level.rival.personality][locale]}</span>
         </p>
       </div>
-      {support > 0 && <p className="text-small font-bold text-success-text" data-support>{t.intro.support(support * SUPPORT)}</p>}
+      {support > 0 && <p className="text-small font-bold text-success-text" data-support>{t.intro.support(support * SUPPORT, lends(save, level.stage))}</p>}
     </div>
   );
 }
@@ -380,8 +380,8 @@ export function ArenaGame(props: ArenaGameProps) {
       {phase === 'intro' && (
         <StandardIntro t={t} locale={locale} title={title} level={level} who="tup"
           goals={[
-            { icon: <TargetIcon />, text: t.goal(rival) },
-            ...(sig ? [{ icon: <TrophyIcon />, text: t.goalBoss(rival, sig.sig[locale], sig.sigAbout[locale]) }] : []),
+            { icon: <TargetIcon />, text: t.goal() },
+            ...(sig ? [{ icon: <TrophyIcon />, text: t.goalBoss(sig.sig[locale], sig.sigAbout[locale]) }] : []),
             { icon: <ClockIcon />, text: t.goalLength(limitOf(level.par)) },
           ]}
           stars={[t.starFinish, t.starSteady, t.starTurns(level.par)]}
@@ -395,7 +395,7 @@ export function ArenaGame(props: ArenaGameProps) {
         <StandardResult t={t} outcome={outcome} title={title} boss={level.boss} best={bestScore} still={game.still} goal={null} who="tup"
           lost={{
             heading: t.lost[cause].title,
-            hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support) : ''} ${campWaits(save) ? t.lostMore.camp(pointsLeft(save)) : ''}`.replace(/\s+/g, ' ').trim(),
+            hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support, lends(save, level.stage)) : ''} ${campWaits(save) ? t.lostMore.camp(pointsLeft(save)) : ''}`.replace(/\s+/g, ' ').trim(),
             icon: cause === 'flag' ? <Flag aria-hidden /> : cause === 'call' ? <Megaphone aria-hidden /> : <Waves aria-hidden />, pose: 'cheer',
             // (with something waiting there, the camp opens right here; its key stays once it has been used, as the focus comes back to it)
             more: campWaits(save) || campSeen ? { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } : undefined,

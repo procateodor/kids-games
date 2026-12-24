@@ -1,7 +1,8 @@
 import { makeBot } from './bot';
 import { configFromLevel, type Shape } from './config';
 import { createGame, tick } from './game';
-import { BRANCHES, ITEM_IDS, ITEMS, SLOTS, TREE, applyRewards, buyItem, buyTalent, buyTier, loadoutOf, owns, talentPrice, tierPrice, wear, type ItemId, type Save, type Slot } from './save';
+import { BRANCHES, ITEM_IDS, ITEMS, SLOTS, TREE, applyRewards, loadoutOf, owns, tierPrice, type ItemId, type Save, type Slot } from './save';
+import { buyItem, buyTalent, buyTier, talentPrice, wear } from './shop';
 import { adventureStars, coinsOf } from './scoring';
 import type { GameState, LevelDef, Loadout } from './types';
 

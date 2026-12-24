@@ -6,7 +6,8 @@ import type { Locale } from '../../kit/types';
 import { GEAR, HATS, MAX_LEVEL, SLOT_IDS, TIERS, maxBalance, maxBreath, xpForLevel, type GearItem } from '../engine/data';
 import { LEVELS } from '../engine/levels';
 import { CHAMPIONS, LEAGUES, nickname, quoted } from '../engine/names';
-import { buyGear, buyHat, campWaits, cornerOf, fullStats, leagueOf, levelOfSave, ownStats, owns, placePoint, pointsLeft, readSave, redoPoints, redoPrice, starsOf, suggestPoints, wearGear, wearHat, whyNotBuy, whyNotHat, type Save } from '../engine/save';
+import { campWaits, cornerOf, fullStats, leagueOf, levelOfSave, ownStats, owns, placePoint, pointsLeft, readSave, starsOf, suggestPoints, whyNotBuy, type Save } from '../engine/save';
+import { buyGear, buyHat, redoPoints, redoPrice, wearGear, wearHat, whyNotHat } from '../engine/shop';
 import { STAT_IDS } from '../engine/types';
 import { drawGear, drawHat, drawPortrait } from '../render/art';
 import { Art } from '../ui/Art';
@@ -48,11 +49,11 @@ function Champion({ t, locale, save, set, say }: { t: CampStrings; locale: Local
   const price = redoPrice(save);
   const top = Math.max(12, ...full);
   return (
-    <div className="grid gap-3">
-      <div className={cn(ROW, 'bg-info-soft')}>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <div className={cn(ROW, 'flex-wrap bg-info-soft')}>
         <Art size={88} draw={(ctx, size, pal) => drawPortrait(ctx, cornerOf(save).look, size, pal)} />
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-body font-black text-heading">{nickname(save.nick[0], save.nick[1])[locale]}</h3>
+        <div className="min-w-0 flex-1 basis-28">
+          <h3 className="text-body font-black text-heading">{nickname(save.nick[0], save.nick[1])[locale]}</h3>
           <p className="text-small font-bold text-muted-foreground">{t.level(level)} · {t.balance(maxBalance(full))} · {t.breath(maxBreath(full))}</p>
           <p className="text-caption font-bold text-muted-foreground">{level >= MAX_LEVEL ? t.top : t.xp(save.xp - from, to - from)}</p>
           {level < MAX_LEVEL && (
@@ -61,7 +62,7 @@ function Champion({ t, locale, save, set, say }: { t: CampStrings; locale: Local
         </div>
       </div>
       <p className={cn('text-small font-extrabold', left > 0 ? 'text-success-text' : 'text-muted-foreground')} data-points>{left > 0 ? t.points(left) : t.noPoints}</p>
-      <ul className="grid gap-1.5 sm:grid-cols-2">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5 sm:grid-cols-2">
         {STAT_IDS.map((id, i) => (
           <li key={id} className={cn(ROW, 'gap-2 py-2')} data-stat={id}>
             <div className="min-w-0 flex-1">
@@ -79,15 +80,15 @@ function Champion({ t, locale, save, set, say }: { t: CampStrings; locale: Local
           </li>
         ))}
       </ul>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div className="grid content-start gap-1">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-1">
           <Button type="button" variant="primary" block disabled={left <= 0} onClick={() => { set(suggestPoints(save)); say(t.noPoints); }}>{t.suggest}</Button>
           <p className="text-caption font-bold text-muted-foreground">{t.suggestAbout}</p>
         </div>
-        <div className="grid content-start gap-1">
+        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-1">
           <Button type="button" variant="neutral" block className="h-auto min-h-12 py-1 whitespace-normal" disabled={price <= 0 || save.coins < price}
             onClick={() => { const next = redoPoints(save); if (next) { set(next); say(t.redone); } }}>{t.redo(price || 15)}</Button>
-          <p className="text-caption font-bold text-muted-foreground">{t.redoAbout}</p>
+          <p className="text-caption font-bold text-muted-foreground">{price > save.coins ? t.why.coins(price - save.coins) : t.redoAbout}</p>
         </div>
       </div>
       <Button type="button" variant="neutral" block aria-expanded={look} onClick={() => setLookOpen((o) => !o)}>{look ? t.look.shut : t.look.open}</Button>
@@ -99,7 +100,7 @@ function Champion({ t, locale, save, set, say }: { t: CampStrings; locale: Local
 /** The gear: the six slots, what is worn in each and what else is owned to put on. */
 function Gear({ t, save, set, say }: { t: CampStrings; save: Save; set(next: Save): void; say(text: string): void }) {
   return (
-    <ul className="grid gap-2">
+    <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
       {SLOT_IDS.map((slot, i) => {
         const worn = save.wear[i] ?? -1;
         const mine = GEAR.filter((g) => g.slot === i && owns(save, g.id));
@@ -160,7 +161,7 @@ function HatShelf({ t, locale, save, set, say }: { t: CampStrings; locale: Local
   return (
     <>
       <p className="text-small font-bold text-muted-foreground" data-hats>{t.hats.about}</p>
-      <ul className="grid gap-1.5">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
         {shelf.map((h) => {
           const why = whyNotHat(save, h);
           const name = t.hats.name[h.id - 1]!;
@@ -196,7 +197,7 @@ function Shop({ t, locale, save, set, say }: { t: CampStrings; locale: Locale; s
   const [slot, setSlot] = useState(0);
   const shelf = GEAR.filter((g) => g.slot === slot && g.league <= league + 2);
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <p className="text-small font-bold text-muted-foreground">{t.shopAbout}</p>
       <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-7" role="group" aria-label={t.tabs.shop}>
         {SLOT_IDS.map((id, i) => (
@@ -212,7 +213,7 @@ function Shop({ t, locale, save, set, say }: { t: CampStrings; locale: Locale; s
           <span className="max-w-full truncate">{t.hats.slot}</span>
         </button>
       </div>
-      {slot === HAT_SLOT ? <HatShelf t={t} locale={locale} save={save} set={set} say={say} /> : <ul className="grid gap-1.5">
+      {slot === HAT_SLOT ? <HatShelf t={t} locale={locale} save={save} set={set} say={say} /> : <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
         {shelf.map((g) => {
           const why = whyNotBuy(save, g);
           const name = t.item(SLOT_IDS[g.slot]!, g.tier);
@@ -249,10 +250,10 @@ function Trophies({ t, locale, save }: { t: CampStrings; locale: Locale; save: S
   const won = Math.floor(save.cleared / 8);
   const all = save.cleared >= 96;
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <p className="inline-flex items-center gap-2 text-small font-extrabold text-heading [&_svg]:size-5"><TrophyIcon /> {t.trophies.won(won)}</p>
       {all && <p className="rounded-2xl bg-warning-soft p-3 text-small font-extrabold text-warning-text" data-road>{t.trophies.all}</p>}
-      <ol className="grid gap-1.5 sm:grid-cols-2">
+      <ol className="grid grid-cols-[minmax(0,1fr)] gap-1.5 sm:grid-cols-2">
         {LEAGUES.map((league, i) => {
           const first = i * 8 + 1;
           const reached = save.cleared >= i * 8;
@@ -319,13 +320,13 @@ export function Camp({ locale, purse = true, first }: { locale: Locale; purse?: 
   };
   const left = pointsLeft(save);
   return (
-    <div className="grid gap-3" data-camp={tab}>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 break-words" data-camp={tab}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SegmentedControl value={tab} onValueChange={(v) => { if (v) setTab(v as Tab); }} aria-label={t.tabs.label} className="max-w-full flex-wrap">
-          <SegmentedControlItem value="champion">{t.tabs.champion}{left > 0 && <span className="ml-1 rounded-full bg-green-500 px-1.5 text-caption font-black text-white tabular-nums" aria-hidden>{left}</span>}</SegmentedControlItem>
-          <SegmentedControlItem value="gear">{t.tabs.gear}</SegmentedControlItem>
-          <SegmentedControlItem value="shop">{t.tabs.shop}</SegmentedControlItem>
-          <SegmentedControlItem value="trophies">{t.tabs.trophies}</SegmentedControlItem>
+          <SegmentedControlItem value="champion" className="max-sm:flex-auto max-sm:px-2">{t.tabs.champion}{left > 0 && <span className="ml-1 rounded-full bg-green-500 px-1.5 text-caption font-black text-white tabular-nums" aria-hidden>{left}</span>}</SegmentedControlItem>
+          <SegmentedControlItem value="gear" className="max-sm:flex-auto max-sm:px-2">{t.tabs.gear}</SegmentedControlItem>
+          <SegmentedControlItem value="shop" className="max-sm:flex-auto max-sm:px-2">{t.tabs.shop}</SegmentedControlItem>
+          <SegmentedControlItem value="trophies" className="max-sm:flex-auto max-sm:px-2">{t.tabs.trophies}</SegmentedControlItem>
         </SegmentedControl>
         {purse && <Purse t={t} save={save} />}
       </div>

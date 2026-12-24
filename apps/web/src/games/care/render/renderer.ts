@@ -2,10 +2,12 @@ import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOu
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectibleSprites, collectiblePalette } from '../../kit/collectibles';
 import type { Bleed } from '../../kit/run';
+import { StillPicture, paintGarland, paintScenery, paintView, paintWallpaper, type RoomSpec, type SceneSpec } from '../../kit/scenery';
 import type { StageRenderer } from '../../kit/session';
 import { ARRIVE_STEPS, GLAD_STEPS, STEP_MS, hintFood, hintTool, needOf, spotDone, spotOpen, trayTools } from '../engine/game';
 import { STAGE, type Food, type GameEvent, type GameState, type Spot, type Tool } from '../engine/types';
 import type { LookId } from '../looks';
+import { roomOf } from '../rooms';
 import type { Palette, Place, Tone } from './palette';
 
 /** What lies under a point of the board: a tool or a treat on the tray, the tray's own wood, or the wash place. */
@@ -157,6 +159,12 @@ export class CareRenderer implements StageRenderer<Palette> {
   private sx = 0;
   private sy = 0;
   private look: LookId = 'wood';
+  private unitNo = 1;
+  private chapter: RoomSpec = roomOf(1);
+  /** The room behind the play, painted once and copied into each frame. */
+  private readonly still = new StillPicture();
+  /** What hangs on the wall, four numbers each: left, right, top, bottom. */
+  private readonly hung: number[] = [];
   private readonly surface: Surface;
   private font = 'system-ui, sans-serif';
   private readonly sparks = new Particles(150);
@@ -173,6 +181,8 @@ export class CareRenderer implements StageRenderer<Palette> {
   private nopeAt = -1e9;
   private ohAt = -1e9;
   private wetAt = -1e9;
+  /** When a tool last worked on a spot. */
+  private rubAt = -1e9;
   private toolAt = -1e9;
   private askAt = -1e9;
   private refuseAt = -1e9;
@@ -192,7 +202,11 @@ export class CareRenderer implements StageRenderer<Palette> {
   /** The wash place the child plays in (looks.ts). */
   setLook(look: LookId): void { this.look = look; }
 
+  /** The chapter being played: whose room it is (rooms.ts). */
+  setUnit(unit: number): void { this.unitNo = unit; this.chapter = roomOf(unit); }
+
   setPalette(pal: Palette, font: string): void {
+    this.still.forget();
     this.pal = pal;
     this.font = font;
     this.sprites.setPalette(collectiblePalette(pal, font));
@@ -270,7 +284,7 @@ export class CareRenderer implements StageRenderer<Palette> {
     this.shake.clear();
     for (const h of this.hearts) h.on = false;
     this.fly.on = false;
-    this.nopeAt = this.ohAt = this.wetAt = this.toolAt = this.askAt = this.refuseAt = this.sunsetAt = this.hereAt = -1e9;
+    this.nopeAt = this.ohAt = this.wetAt = this.rubAt = this.toolAt = this.askAt = this.refuseAt = this.sunsetAt = this.hereAt = -1e9;
   }
 
   /** What a step reported, as sparks, numbers, hearts and a small shake. */
@@ -287,6 +301,7 @@ export class CareRenderer implements StageRenderer<Palette> {
         else this.sparks.burst(x, y, pal.drop.face, 7, u * 2.2, u * 0.045, { gravity: u * 9, life: 480 });
         this.pops.add(x, y - u * 0.3, e.points, e.combo >= 8 ? pal.sun.face : pal.inkText, now, e.combo >= 12, u * 0.9);
       } else if (e.type === 'work') {
+        this.rubAt = now;
         if (e.tool === 'shower') { if (now - this.wetAt > 1600) this.ohAt = now; this.wetAt = now; }
       } else if (e.type === 'reveal') {
         for (const sp of s.friend.spots) if (sp.at === s.step && sp.stage === s.cfg.first) this.sparks.burst(cx + sp.x * u, cy + sp.y * u, pal.mud.face, 6, u * 1.8, u * 0.05, { gravity: u * 6, life: 520 });
@@ -357,12 +372,51 @@ export class CareRenderer implements StageRenderer<Palette> {
 
   /* ---------------- the wash place ---------------- */
 
+  /** What stands still in the room is one picture (`room`); the stars and the light on the water, which move, are drawn with it. */
   private backdrop(ctx: CanvasRenderingContext2D, now: number): void {
-    const { surface: sf, pal, unit: u, cx, cy } = this;
+    const { surface: sf, pal, unit: u, cy } = this;
+    const P = pal.places[this.look];
+    const key = `${this.look}:${this.unitNo}:${sf.w}:${sf.h}:${sf.left}:${sf.top}`;
+    this.still.draw(ctx, key, sf.fullW, sf.fullH, sf.dpr, sf.left, sf.top, this.room);
+    if (this.look === 'pond') this.pond(ctx, now, P);
+    if (this.look !== 'gold') return;
+    // the golden tub's night wall: stars that twinkle in turn, none over the window, the shelf or the string of cut-outs
+    ctx.fillStyle = pal.spark;
+    const floorY = cy + 1.34 * u;
+    for (let i = 0; i < 16; i++) {
+      const x = sf.left + noise(i * 3 + 1) * sf.fullW;
+      const y = sf.top + noise(i * 3 + 2) * (floorY - sf.top - u * 0.4);
+      const m = u * 0.16;
+      let free = true;
+      for (let k = 0; k < this.hung.length; k += 4) if (x > this.hung[k]! - m && x < this.hung[k + 1]! + m && y > this.hung[k + 2]! - m && y < this.hung[k + 3]! + m) free = false;
+      if (!free) continue;
+      ctx.globalAlpha = 0.35 + 0.5 * (this.reducedMotion ? 0.8 : 0.6 + 0.4 * Math.sin(now / 700 + i * 2.1));
+      ctx.beginPath();
+      starPath(ctx, x, y, u * (0.07 + noise(i * 3 + 3) * 0.08));
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** The room as it stands: the wall in the chapter's colour with its paper, the window, the shelf, the string of cut-outs, the floor. */
+  private readonly room = (ctx: CanvasRenderingContext2D): void => {
+    const { surface: sf, pal, unit: u, cx, cy, chapter } = this;
     const P = pal.places[this.look];
     const floorY = cy + 1.34 * u;
-    if (this.look === 'pond') { this.pond(ctx, now, P); return; }
-    sf.fill(P.wall);
+    if (this.look === 'pond') {
+      ctx.save();
+      ctx.translate(sf.left, sf.top);
+      paintScenery(ctx, sf.fullW, sf.fullH, this.shore(), pal.scenery, {
+        horizon: cy + 0.1 * u - sf.top,
+        // (nothing half behind the tray, where it stands at the side)
+        taken: (_left, _top, right) => !this.row && right > this.aw - sf.left,
+      });
+      ctx.restore();
+      return;
+    }
+    ctx.fillStyle = P.wall;
+    ctx.fillRect(sf.left, sf.top, sf.fullW, sf.fullH);
+    paintWallpaper(ctx, chapter, pal.scenery, sf.left, sf.top, sf.right, floorY, u * (this.look === 'tiles' ? 1.24 : 0.8), this.look === 'gold' ? 0.5 : 1);
     ctx.fillStyle = P.wallLine;
     if (this.look === 'tiles') {
       const t = u * 0.62;
@@ -371,19 +425,17 @@ export class CareRenderer implements StageRenderer<Palette> {
     } else if (this.look === 'wood') {
       const t = u * 0.8;
       for (let y = floorY - t; y > sf.top; y -= t) ctx.fillRect(sf.left, y - 1.5, sf.fullW, 3);
-    } else {
-      // the golden tub's night wall: stars that twinkle in turn
-      ctx.fillStyle = pal.spark;
-      for (let i = 0; i < 16; i++) {
-        const k = this.reducedMotion ? 0.8 : 0.6 + 0.4 * Math.sin(now / 700 + i * 2.1);
-        ctx.globalAlpha = 0.35 + 0.5 * k;
-        ctx.beginPath();
-        starPath(ctx, sf.left + noise(i * 3 + 1) * sf.fullW, sf.top + noise(i * 3 + 2) * (floorY - sf.top - u * 0.4), u * (0.07 + noise(i * 3 + 3) * 0.08));
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
     }
+    this.hung.length = 0;
     this.window(ctx);
+    // the string of cut-outs: over the window, or beside it where the window hangs as high
+    const gy = this.ah < 420 ? 28 : 36;
+    const gr = clamp(u * 0.13, 9, 20);
+    const beside = this.hung.length > 0 && this.hung[2]! < gy + gr * 3.6;
+    const from = beside ? this.hung[1]! + gr : sf.left;
+    const to = this.row ? sf.right : this.aw;
+    if (to - from > gr * 7) paintGarland(ctx, chapter, pal.scenery, from, to, gy, gr);
+    this.hung.push(from, to, gy, gy + gr * 3.6);
     this.shelf(ctx);
     ctx.fillStyle = P.floor;
     ctx.fillRect(sf.left, floorY, sf.fullW, sf.bottom - floorY);
@@ -394,48 +446,36 @@ export class CareRenderer implements StageRenderer<Palette> {
       for (let x = cx - Math.ceil((cx - sf.left) / t) * t - t / 2; x < sf.right; x += t) ctx.fillRect(x - 1.5, floorY, 3, sf.bottom - floorY);
       if (this.look === 'tiles') for (let y = floorY + t * 0.6; y < sf.bottom; y += t * 0.6) ctx.fillRect(sf.left, y - 1.5, sf.fullW, 3);
     }
+  };
+
+  /** The pond's far bank: what the chapter sees from its window, all of it on the hill behind the water. */
+  private shore(): SceneSpec {
+    const v = this.chapter.view;
+    return { ...v, lake: true, props: v.props.filter((p) => p.what !== 'boat' && p.what !== 'reeds').map((p) => ({ ...p, back: true, tall: p.tall * 0.8, at: p.at * 0.9 })) };
   }
 
-  /** A window to the meadow, left of the friend: as wide as the room there allows. */
+  /**
+   * A window left of the friend, as wide as the room there allows; on an upright phone, where the friend is as wide as
+   * the screen, it hangs higher, over the friend's shoulder.
+   */
   private window(ctx: CanvasRenderingContext2D): void {
     const { pal, unit: u, cx, cy } = this;
     const f = Math.max(3, u * 0.07);
     // between the screen's edge and the friend, its frame whole
     const edge = this.surface.left + f + 8;
-    const w = Math.min(1.5 * u, cx - 1.05 * u - 10 - edge);
+    const beside = Math.min(1.5 * u, cx - 1.05 * u - 10 - edge);
+    const over = Math.min(1.2 * u, cx - 0.72 * u - edge);
+    const high = this.row && over > beside * 1.2;
+    const w = high ? over : beside;
     if (w < 40) return;
     const h = w * 0.82;
-    const x = Math.max(edge, cx - 2.5 * u - w / 2);
-    const y = cy - 1.95 * u;
+    const x = high ? edge : Math.max(edge, cx - 2.5 * u - w / 2);
+    // (never as high as the day's bar, `sun`)
+    const y = Math.max(28 + f, cy - (high ? 1.12 * u + h : 1.95 * u));
+    this.hung.push(x - f, x + w + f, y - f, y + h + f);
     slab(ctx, x - f, y - f, w + f * 2, h + f * 2, f * 1.6, pal.wood.face, pal.wood.edge, f * 0.8);
-    ctx.save();
-    ctx.beginPath(); ctx.roundRect(x, y, w, h, f); ctx.clip();
     // at night (the golden tub's, or the dark theme's) the moon is out, with a few stars
-    const night = this.look === 'gold' || pal.dark;
-    ctx.fillStyle = night ? pal.nightSky : pal.sky;
-    ctx.fillRect(x, y, w, h);
-    const mx = x + w * 0.76;
-    const my = y + h * 0.27;
-    if (night) {
-      ctx.fillStyle = pal.moon;
-      ctx.beginPath();
-      ctx.arc(mx, my, w * 0.12, Math.PI * 0.35, Math.PI * 1.65);
-      ctx.arc(mx + w * 0.075, my, w * 0.107, Math.PI * 1.5, Math.PI * 0.5, true);
-      ctx.fill();
-      ctx.beginPath();
-      oval(ctx, x + w * 0.14, y + h * 0.18, w * 0.014, w * 0.014); oval(ctx, x + w * 0.34, y + h * 0.34, w * 0.018, w * 0.018); oval(ctx, x + w * 0.6, y + h * 0.13, w * 0.012, w * 0.012);
-      ctx.fill();
-    } else {
-      ctx.fillStyle = pal.sun.face;
-      ctx.beginPath(); ctx.arc(mx, my, w * 0.12, 0, TAU); ctx.fill();
-      ctx.fillStyle = pal.foam;
-      ctx.beginPath(); oval(ctx, x + w * 0.17, y + h * 0.3, w * 0.075, w * 0.06); oval(ctx, x + w * 0.27, y + h * 0.26, w * 0.09, w * 0.08); oval(ctx, x + w * 0.36, y + h * 0.31, w * 0.065, w * 0.05); ctx.fill();
-    }
-    ctx.fillStyle = pal.hillFar;
-    ctx.beginPath(); ctx.ellipse(x + w * 0.2, y + h * 1.02, w * 0.6, h * 0.42, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = pal.hill;
-    ctx.beginPath(); ctx.ellipse(x + w * 0.8, y + h * 1.06, w * 0.7, h * 0.36, 0, 0, TAU); ctx.fill();
-    ctx.restore();
+    paintView(ctx, this.chapter, pal.scenery, x, y, w, h, this.look === 'gold' || pal.dark);
     ctx.fillStyle = pal.wood.face;
     ctx.fillRect(x + w / 2 - f / 2, y, f, h);
     ctx.fillRect(x, y + h / 2 - f / 2, w, f);
@@ -452,6 +492,7 @@ export class CareRenderer implements StageRenderer<Palette> {
     const y = cy - 0.1 * this.unit;
     const w = 1.9 * u;
     const lip = Math.max(2, u * 0.05);
+    this.hung.push(x, x + w, y - u * 0.8, y + u * 0.2);
     // the soap in its dish, with two bubbles
     slab(ctx, x + u * 0.12, y - u * 0.27, u * 0.42, u * 0.2, u * 0.09, pal.soap.face, pal.soap.edge, u * 0.03);
     ctx.fillStyle = pal.soap.light;
@@ -486,18 +527,11 @@ export class CareRenderer implements StageRenderer<Palette> {
     slab(ctx, x, y, w, Math.max(5, u * 0.12), 3, pal.wood.face, pal.wood.edge, lip);
   }
 
-  /** The lily pond: the sky, the far bank, the water with its pads, and the big pad the friend sits on. */
+  /** The lily pond, over its far bank and its water (`room`): the light that moves, the pads, and the big pad the friend sits on. */
   private pond(ctx: CanvasRenderingContext2D, now: number, P: Place): void {
     const { surface: sf, pal, unit: u, cx, cy } = this;
     const still = this.reducedMotion;
     const shore = cy + 0.15 * u;
-    sf.fill(P.wall);
-    ctx.fillStyle = pal.hillFar;
-    ctx.beginPath(); oval(ctx, cx - 2.2 * u, shore, 3.4 * u, 0.95 * u); oval(ctx, cx + 3 * u, shore, 3.2 * u, 0.7 * u); ctx.fill();
-    ctx.fillStyle = pal.hill;
-    ctx.fillRect(sf.left, shore - u * 0.12, sf.fullW, u * 0.3);
-    ctx.fillStyle = P.floor;
-    ctx.fillRect(sf.left, shore, sf.fullW, sf.bottom - shore);
     // light on the water
     ctx.fillStyle = pal.waterLight;
     ctx.globalAlpha = 0.5;
@@ -654,15 +688,18 @@ export class CareRenderer implements StageRenderer<Palette> {
     const wag = still ? 0 : Math.sin((now - this.nopeAt) / 38) * nope * u * 0.07;
     let clean = 0;
     for (const sp of fr.spots) if (spotDone(s, sp)) clean++;
+    // rubbed, it smiles and sways a little with the hand
+    const rub = clamp01(1 - (now - this.rubAt) / 420);
     f.blink = blinkAt(now);
-    f.mood = s.phase === 'glad' ? 1 : nope > 0 ? -0.25 : now - this.ohAt < 650 ? 2 : 0.15 + 0.6 * (clean / Math.max(1, fr.spots.length));
+    f.mood = s.phase === 'glad' ? 1 : nope > 0 ? -0.25 : now - this.ohAt < 650 ? 2 : rub > 0 ? 0.9 : 0.15 + 0.6 * (clean / Math.max(1, fr.spots.length));
     const seen = s.input.seen && s.phase === 'wash';
     f.lookX = seen ? clamp(lerp(s.hand.px, s.hand.x, alpha) / 1.1, -1, 1) : 0;
     f.lookY = seen ? clamp((lerp(s.hand.py, s.hand.y, alpha) + 0.3) / 1.1, -1, 1) : 0;
+    const sway = still ? 0 : Math.sin(now / 150) * rub * 0.022;
     f.stretch = 1 + hop * 0.35;
     ctx.save();
     ctx.globalAlpha = fade;
-    ctx.translate(cx + dx + wag + this.shake.x, cy - hop * u + this.shake.y);
+    ctx.translate(cx + dx + wag + this.shake.x + Math.sin(sway) * 1.1 * u, cy - hop * u + this.shake.y);
     drawFriend(ctx, fr.who, 0, 0, u, f, still ? 0 : now);
     for (let i = 0; i < fr.spots.length; i++) this.spot(ctx, s, fr.spots[i]!, i, alpha, now);
     const here = (now - this.hereAt) / 1100;

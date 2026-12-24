@@ -12,8 +12,8 @@ export interface NudgeSaid { mine: boolean; who: string; move: string; ok: boole
  */
 export interface ArenaStrings extends ShellStrings {
   game: string;
-  goal: (rival: string) => string;
-  goalBoss: (rival: string, sig: string, about: string) => string;
+  goal: () => string;
+  goalBoss: (sig: string, about: string) => string;
   /** The match's length and what the referee does when the turns run out. */
   goalLength: (turns: number) => string;
   goalShort: string;
@@ -35,7 +35,8 @@ export interface ArenaStrings extends ShellStrings {
   turn: { you: string; acting: string; rival: string };
   intro: {
     champion: string; level: (n: number) => string; coins: (n: number) => string; camp: string; campAbout: string; points: (n: number) => string;
-    rival: (name: string, manner: string) => string; support: (pct: number) => string; make: string;
+    rival: (name: string, manner: string) => string; /** (`lent`: the champion is lent strength for this match as well, engine/save.ts) */
+    support: (pct: number, lent: boolean) => string; make: string;
   };
   maker: { title: string; about: string; done: string };
   line: {
@@ -55,7 +56,7 @@ export interface ArenaStrings extends ShellStrings {
   };
   call: { hit: string; miss: string; splash: string; flag: string; wobbly: string; blocked: string; level: (n: number) => string; cheer: string; soon: (left: number) => string; whistle: string };
   lost: Record<Cause, { title: string; hint: string }>;
-  lostMore: { support: (pct: number) => string; camp: (points: number) => string };
+  lostMore: { support: (pct: number, lent: boolean) => string; camp: (points: number) => string };
   wonSay: (coins: number, xp: number) => string;
   levelSay: (level: number, points: number) => string;
   stats: ShellStrings['stats'] & { coins: string };
@@ -72,9 +73,10 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
     unit: (n) => `Liga ${n}`,
     level: (n) => `Meciul ${n}`,
     game: 'Turnirul',
-    goal: (rival) => `Scoate-l pe ${rival} de pe buștean sau ia-i tot suflul când se clatină: ridică steagul alb.`,
-    goalBoss: (rival, sig, about) => `${rival} e campionul ligii. Mișcarea lui: ${sig} (${about}).`,
-    goalLength: (n) => `Cel mult ${roCount(n, 'tură', 'ture')} de fiecare. Apoi arbitrul fluieră: câștigă cine stă mai în față pe buștean.`,
+    // (no name here: „împinge-l pe” does not fit every rival, and the rival stands right beside with its own)
+    goal: () => 'Împinge rivalul de pe buștean sau obosește-l până ridică steagul alb.',
+    goalBoss: (sig, about) => `Mișcarea campionului: ${sig} (${about}).`,
+    goalLength: (n) => `Cel mult ${roCount(n, 'tură', 'ture')}, apoi câștigă cine stă mai în față.`,
     goalShort: 'Ture',
     starSteady: 'Nu lăsa echilibrul să scadă sub o treime',
     starTurns: (n) => `Câștigă în cel mult ${roCount(n, 'tură', 'ture')}`,
@@ -103,7 +105,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       champion: 'Campionul tău', level: (n) => `nivelul ${n}`, coins: (n) => roCount(n, 'bănuț', 'bănuți'), camp: 'Tabăra', campAbout: 'Campionul, echipamentul, prăvălia și trofeele',
       points: (n) => `${roCount(n, 'punct', 'puncte')} de pus`,
       rival: (name, manner) => `Rival: ${name}, ${manner}`,
-      support: (pct) => `Publicul te susține: +${pct}% la fiecare șansă.`,
+      support: (pct, lent) => `Publicul te susține (+${pct}% la fiecare șansă)${lent ? ' și îți împrumută putere' : ''}.`,
       make: 'Fă-ți campionul',
     },
     maker: { title: 'Fă-ți campionul', about: 'Alege un animal, culorile, modelul și o poreclă. Le poți schimba oricând în tabără.', done: 'Gata, la buștean!' },
@@ -139,7 +141,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       flag: { title: 'Ai fluturat steagul alb', hint: 'Când te clatini, păstrează măcar 4 suflu: odihnește-te sau proptește-te din timp.' },
       call: { title: 'Fluier final: rivalul stătea mai bine', hint: 'Când se termină turele, câștigă cine stă mai în față pe buștean, apoi cine are mai mult echilibru. Împinge rivalul înapoi și nu ceda teren spre final.' },
     },
-    lostMore: { support: (pct) => `La următoarea încercare publicul te susține: +${pct}% la fiecare șansă.`, camp: (n) => (n > 0 ? `În tabără ai ${roCount(n, 'punct', 'puncte')} de pus, ca să fii mai puternic.` : 'În tabără poți lua echipament mai bun.') },
+    lostMore: { support: (pct, lent) => `Data viitoare publicul te susține (+${pct}% la fiecare șansă)${lent ? ' și îți împrumută putere' : ''}.`, camp: (n) => (n > 0 ? `În tabără ai ${roCount(n, 'punct', 'puncte')} de pus, ca să fii mai puternic.` : 'În tabără poți lua echipament mai bun.') },
     wonSay: (coins, xp) => `Ai câștigat ${roCount(coins, 'bănuț', 'bănuți')} și ${xp} experiență.`,
     levelSay: (level, points) => `Campionul tău a ajuns la nivelul ${level}: ai ${roCount(points, 'punct', 'puncte')} de pus în tabără.`,
     stats: { ...shell.ro.stats, coins: 'Bănuți' },
@@ -156,9 +158,9 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
     unit: (n) => `League ${n}`,
     level: (n) => `Match ${n}`,
     game: 'The Tournament',
-    goal: (rival) => `Nudge ${rival} off the log, or take the last of its breath while it wobbles: it waves the white flag.`,
-    goalBoss: (rival, sig, about) => `${rival} is the league's champion. Its own move: ${sig} (${about}).`,
-    goalLength: (n) => `At most ${enCount(n, 'turn', 'turns')} each. Then the referee blows the whistle: whoever stands farther forward on the log wins.`,
+    goal: () => 'Push your rival off the log, or tire it out until it waves the white flag.',
+    goalBoss: (sig, about) => `The champion's own move: ${sig} (${about}).`,
+    goalLength: (n) => `At most ${enCount(n, 'turn', 'turns')}, then whoever stands farther forward wins.`,
     goalShort: 'Turns',
     starSteady: 'Never let your balance fall under a third',
     starTurns: (n) => `Win within ${enCount(n, 'turn', 'turns')}`,
@@ -187,7 +189,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       champion: 'Your champion', level: (n) => `level ${n}`, coins: (n) => enCount(n, 'coin', 'coins'), camp: 'Camp', campAbout: 'Your champion, the gear, the shop and the trophies',
       points: (n) => `${enCount(n, 'point', 'points')} to place`,
       rival: (name, manner) => `Rival: ${name}, ${manner}`,
-      support: (pct) => `The crowd is behind you: +${pct}% on every chance.`,
+      support: (pct, lent) => `The crowd is behind you (+${pct}% on every chance)${lent ? ' and lends you strength' : ''}.`,
       make: 'Make your champion',
     },
     maker: { title: 'Make your champion', about: 'Choose an animal, its colours, a pattern and a nickname. You can change them in the camp at any time.', done: 'Ready, to the log!' },
@@ -224,7 +226,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
       flag: { title: 'You waved the white flag', hint: 'When you wobble, keep at least 4 breath: rest or brace in good time.' },
       call: { title: 'Final whistle: your rival stood better', hint: 'When the turns run out, whoever stands farther forward on the log wins, then whoever has more balance. Push your rival back and give no ground near the end.' },
     },
-    lostMore: { support: (pct) => `On your next try the crowd is behind you: +${pct}% on every chance.`, camp: (n) => (n > 0 ? `You have ${enCount(n, 'point', 'points')} to place in the camp, to grow stronger.` : 'In the camp you can get better gear.') },
+    lostMore: { support: (pct, lent) => `Next time the crowd is behind you (+${pct}% on every chance)${lent ? ' and lends you strength' : ''}.`, camp: (n) => (n > 0 ? `You have ${enCount(n, 'point', 'points')} to place in the camp, to grow stronger.` : 'In the camp you can get better gear.') },
     wonSay: (coins, xp) => `You won ${enCount(coins, 'coin', 'coins')} and ${xp} experience.`,
     levelSay: (level, points) => `Your champion reached level ${level}: you have ${enCount(points, 'point', 'points')} to place in the camp.`,
     stats: { ...shell.en.stats, coins: 'Coins' },

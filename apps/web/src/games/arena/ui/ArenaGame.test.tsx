@@ -51,7 +51,7 @@ describe('ArenaGame', () => {
     render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={() => {}} hearts={4} />);
     const panel = screen.getByRole('dialog', { name: 'Primii pași' });
     expect(within(panel).getByText(/^Liga 1/)).toBeInTheDocument();
-    expect(within(panel).getByText(/^Scoate-l pe .+ de pe buștean sau ia-i tot suflul când se clatină: ridică steagul alb\.$/)).toBeInTheDocument();
+    expect(within(panel).getByText(/^Împinge rivalul de pe buștean sau obosește-l până ridică steagul alb\.$/)).toBeInTheDocument();
     expect(within(panel).getByText('Nu lăsa echilibrul să scadă sub o treime')).toBeInTheDocument();
     expect(within(panel).getByText(/^Câștigă în cel mult \d+ ture$/)).toBeInTheDocument();
     expect(within(panel).getByText(/^Rival: /)).toBeInTheDocument();
@@ -238,7 +238,7 @@ describe('ArenaGame', () => {
     const onFinish = vi.fn();
     // a brand-new champion against the last league's champion, only ever resting
     render(<ArenaGame mode="adventure" levelId="u12-8" locale="ro" seed={2} onExit={() => {}} onFinish={onFinish} />);
-    expect(screen.getByText(/e campionul ligii\. Mișcarea lui: /)).toBeInTheDocument();
+    expect(screen.getByText(/^Mișcarea campionului: /)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
     for (let i = 0; i < 1200 && !onFinish.mock.calls.length; i++) {
@@ -248,7 +248,7 @@ describe('ArenaGame', () => {
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false, stars: 0 });
     act(() => { vi.advanceTimersByTime(2500); });
     expect(screen.getByText(/^(Pleoșc! Ai ajuns în iaz|Ai fluturat steagul alb)$/)).toBeInTheDocument();
-    expect(screen.getByText((words) => words.endsWith(`La următoarea încercare publicul te susține: +8% la fiecare șansă.${camp}`))).toBeInTheDocument();
+    expect(screen.getByText((words) => words.endsWith(`Data viitoare publicul te susține (+8% la fiecare șansă) și îți împrumută putere.${camp}`))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
     const save = kept();
     expect(save.coins).toBe(coins);
@@ -319,8 +319,8 @@ describe('the referee’s call', () => {
     const level = LEVELS[0]!;
     const onFinish = vi.fn();
     render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" seed={11} onExit={() => {}} onFinish={onFinish} />);
-    // the start panel says how long a match is and what happens then (the real length here: three times the par)
-    expect(screen.getByText(new RegExp(`^Cel mult ${limitOf(level.par)} de ture de fiecare\\. Apoi arbitrul fluieră: câștigă cine stă mai în față pe buștean\\.$`))).toBeInTheDocument();
+    // the start panel says how long a match is and what happens then (the real length here)
+    expect(screen.getByText(new RegExp(`^Cel mult ${limitOf(level.par)} de ture, apoi câștigă cine stă mai în față\\.$`))).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
     expect(board()).toMatch(/Tura 1 din 4\./);

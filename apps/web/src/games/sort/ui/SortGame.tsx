@@ -3,6 +3,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { GameStage } from '../../kit/GameStage';
 import { usePad } from '../../kit/gamepad';
+import { placeOf } from '../../kit/place';
 import { hashString } from '../../kit/rng';
 import {
   RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
@@ -116,6 +117,10 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   cursorRef.current = cursor;
   const layoutRef = useRef<Layout | null>(null);
   const ground = useRef<GroundRenderer | null>(null);
+  const place = placeOf({ levelId, difficulty });
+  const placeRef = useRef(place);
+  placeRef.current = place;
+  useEffect(() => { ground.current?.setPlace(place); }, [place]);
   const size = useRef({ w: 0, h: 0 });
   const keyEls = useRef<Array<HTMLButtonElement | null>>([]);
   const [view] = useState(() => new BoardView());
@@ -443,7 +448,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   useBoard(wrap, canvas, (cv, el) => {
     // (a canvas that cannot draw leaves the ground out; the baskets are placed all the same)
     let g: GroundRenderer | null = null;
-    try { g = new GroundRenderer(cv, readGroundPalette(el)); } catch { /* no 2D canvas */ }
+    try { g = new GroundRenderer(cv, readGroundPalette(el), placeRef.current); } catch { /* no 2D canvas */ }
     ground.current = g;
     g?.setLayout(layoutRef.current);
     return {

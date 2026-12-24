@@ -1,4 +1,4 @@
-import type { ItemId, Slot } from './save';
+import type { ItemId } from './save';
 import type { HeroId, KindId, SkillId, Text } from './types';
 
 /**
@@ -64,7 +64,6 @@ export const SKILL_LINES: Record<SkillId, Text> = {
 
 export const HERO_NAMES: Record<HeroId, Text> = { oac: T('Oac', 'Oac'), tup: T('Țup', 'Țup'), mimi: T('Mimi', 'Mimi'), nori: T('Nori', 'Nori') };
 
-export const SLOT_NAMES: Record<Slot, Text> = { sprayer: T('Stropitoare', 'Sprayer'), hat: T('Pălărie', 'Hat'), boots: T('Încălțări', 'Boots'), pack: T('Rucsac', 'Backpack') };
 export const ITEM_NAMES: Record<ItemId, Text> = {
   can: T('Stropitoarea veche', 'The Old Can'), fan: T('Evantaiul', 'The Fan'), long: T('Furtunul lung', 'The Long Hose'), quick: T('Țâșnitoarea iute', 'The Quick Squirter'), bubbler: T('Bulbucătorul', 'The Bubbler'),
   cap: T('Șapca', 'The Cap'), straw: T('Pălăria de soare', 'The Sun Hat'), rain: T('Gluga de ploaie', 'The Rain Hood'), crown: T('Coronița de flori', 'The Flower Crown'),

@@ -3,7 +3,8 @@
  * the bank of facts, so the same numbers always deal the same round, and another seed deals another.
  *
  * The round's places are shared evenly among the level's ideas. No question comes twice in a round, and none of the
- * round before (`avoid`) comes back while there is another to ask. Should the bank of facts be missing (it is fetched
+ * round before (`avoid`) comes back while there is another to ask, but for a few of those missed in a round just lost
+ * (`again`), so that what a child has just learned helps it on the next try. Should the bank of facts be missing (it is fetched
  * apart, and a fetch can fail), the generated questions fill its places: a round can always be played.
  */
 import { randInt, type HasRng } from '../../kit/rng';
@@ -18,7 +19,12 @@ export interface DrawOptions {
   bank: Bank;
   /** The keys of the round played just before: not asked again while others are left. */
   avoid?: ReadonlySet<string>;
+  /** The questions missed in a round just lost: a few of them come back, whatever `avoid` says. */
+  again?: readonly Question[];
 }
+
+/** How many of the missed questions come back on the next try: the facts were just read, and knowing them now counts. */
+export const BACK = 3;
 
 /** How often a maker is asked again for a question not yet seen, before a seen one of the round before is let in. */
 const TRIES = 40;
@@ -26,6 +32,12 @@ const TRIES = 40;
 const SPARE: readonly string[] = ['count', 'add', 'sub', 'seq', 'shape', 'pattern', 'odd', 'day', 'month', 'opp'];
 
 const fromFact = (r: HasRng, fact: Fact, idea: string): Question => deal(r, { key: fact.id, idea, text: fact.q, why: fact.why }, fact.right, fact.wrong);
+
+/** A question's answers in another order. */
+function anew(r: HasRng, q: Question): Pick<Question, 'options' | 'right'> {
+  const options = shuffle(r, [...q.options]);
+  return { options, right: options.indexOf(q.options[q.right]!) };
+}
 
 function generated(r: HasRng, source: string, grade: number, L: Locale, used: ReadonlySet<string>, avoid: ReadonlySet<string>): Question | null {
   const make = MAKERS[source];
@@ -68,11 +80,15 @@ export function drawRound(level: LevelDef, o: DrawOptions): Question[] {
     return true;
   };
 
-  // The places, idea by idea in turn, starting from a seeded one so that the odd place moves about.
+  // What was missed comes back first, its answers dealt anew.
+  for (const q of shuffle(r, [...(o.again ?? [])]).slice(0, BACK)) take({ ...q, ...anew(r, q) });
+  const back = out.length;
+
+  // The other places, idea by idea in turn, starting from a seeded one so that the odd place moves about.
   const ideas = level.ideas;
   const start = randInt(r, ideas.length);
   const turns = ideas.map((sources) => ({ sources: shuffle(r, [...sources]), at: 0 }));
-  for (let i = 0; i < level.questions; i++) {
+  for (let i = 0; i < level.questions - back; i++) {
     const idea = turns[(start + i) % turns.length]!;
     let done = false;
     for (let k = 0; k < idea.sources.length && !done; k++) done = take(one(r, idea.sources[(idea.at + k) % idea.sources.length]!, level, o, used, avoid));

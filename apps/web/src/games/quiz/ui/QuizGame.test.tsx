@@ -85,6 +85,35 @@ describe('QuizGame', () => {
     vi.useRealTimers();
   });
 
+  test('after a lost round three of the questions missed come back on the next try, and no others of it', async () => {
+    const facts = (await readyBank('en')).get('ani-food')!;
+    vi.useFakeTimers();
+    render(<QuizGame mode="adventure" levelId="u2-2" locale="en" onExit={() => {}} onFinish={() => {}} hearts={3} />);
+    /** Plays the round with every answer wrong; the questions it asked. */
+    const loseAll = () => {
+      countDown();
+      const asked: string[] = [];
+      for (let i = 0; i < 7; i++) {
+        const fact = facts.find((f) => heading().textContent!.includes(f.q))!;
+        asked.push(fact.id);
+        fireEvent.click(answers().find((a) => !a.textContent!.includes(fact.right))!);
+        wait(AFTER);
+        fireEvent.click(onward());
+        wait(200);
+      }
+      wait(AFTER);
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+      wait(3200);
+      return asked;
+    };
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    const first = loseAll();
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.en.retry }));
+    const second = loseAll();
+    expect(second.filter((id) => first.includes(id))).toHaveLength(3);
+    vi.useRealTimers();
+  });
+
   test('a big round and its helps are told, in English too', async () => {
     await readyBank('en');
     render(<QuizGame mode="adventure" levelId="u4-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
@@ -309,11 +338,11 @@ describe('a round played through', () => {
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false, stars: 0, xp: 0, foodEaten: 4, cause: 'few' });
     act(() => { vi.advanceTimersByTime(2500); });
     expect(screen.getByText('Almost!')).toBeInTheDocument();
-    expect(screen.getByText('You have 4 right answers; the round needs 5. Try again? The questions will be different.')).toBeInTheDocument();
+    expect(screen.getByText('You have 4 right answers; the round needs 5. Try again? Three questions come back, and now you know their answers. The others are new.')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/wrong|failed|lost/i);
     // with nothing right the count is not rubbed in
-    expect(STRINGS.en.lost.hint(0, 5)).toBe('This round was a hard one; the round needs 5. Try again? The questions will be different.');
-    expect(STRINGS.ro.lost.hint(0, 5)).toBe('Runda asta a fost grea; pentru rundă îți trebuie 5. Mai încerci? Întrebările vor fi altele.');
+    expect(STRINGS.en.lost.hint(0, 5)).toBe('This round was a hard one; the round needs 5. Try again? Three questions come back, and now you know their answers. The others are new.');
+    expect(STRINGS.ro.lost.hint(0, 5)).toBe('Runda asta a fost grea; pentru rundă îți trebuie 5. Mai încerci? Trei întrebări se întorc, iar acum le știi răspunsul. Celelalte sunt noi.');
     expect(STRINGS.ro.lost.hint(1, 5)).toMatch(/^Ai un răspuns corect; /);
     // another try starts a round again (the result takes no press in its first moments: kit/strayPress.ts)
     act(() => { vi.advanceTimersByTime(400); });

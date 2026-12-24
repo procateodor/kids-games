@@ -56,8 +56,8 @@ const TABLE: readonly { animals: readonly number[]; champ: readonly [number, num
   { animals: [3, 7, 4, 10], champ: [3, 5, 8, 'tricky'] },
   { animals: [11, 1, 3, 5], champ: [11, 4, 9, 'bold'] },
 ];
-/** The turns the third star allows, by the rival's manner: the careful and the tricky make a match longer. */
-const PAR: Record<Personality, number> = { careful: 18, bold: 14, tricky: 16, showy: 14 };
+/** The turns the third star allows, by the rival's manner: the careful and the tricky make a match longer. Most wins are within them, but not nearly all: a star nobody misses says nothing. */
+const PAR: Record<Personality, number> = { careful: 17, bold: 10, tricky: 13, showy: 10 };
 const MANNERS: readonly Personality[] = ['careful', 'bold', 'tricky', 'showy'];
 /** How a manner spreads a rival's stats: strength, agility, skill, guard, stamina, charm. */
 const SPREAD: Record<Personality, readonly number[]> = {
@@ -136,8 +136,8 @@ export const LEVELS: readonly LevelDef[] = build();
 export const UNITS: ReadonlyArray<{ unit: number; title: Text; about: Text }> = LEAGUES.map((l, i) => ({ unit: i + 1, title: l.title, about: l.about }));
 
 const BY_ID = new Map(LEVELS.map((l) => [l.id, l] as const));
-/** A match's length in turns each: three times the turns its third star allows. Then the referee calls it. */
-export const limitOf = (par: number): number => CALL_AFTER * par;
+/** A match's length in turns each: twice the turns its third star allows and twenty more. Then the referee calls it. */
+export const limitOf = (par: number): number => 2 * par + CALL_AFTER;
 export const levelById = (id: string): LevelDef | undefined => BY_ID.get(id);
 
 /** The run's configuration for a match: the level's rival, the child's champion as the camp has it, the crowd's support. */

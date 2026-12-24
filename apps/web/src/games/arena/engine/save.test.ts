@@ -3,9 +3,9 @@ import { GEAR, GEAR_COUNT, HATS, stagePrize, stageXp, xpForLevel } from './data'
 import { LEVELS } from './levels';
 import { nickname } from './names';
 import {
-  EMPTY_SAVE, applyRewards, buyGear, buyHat, campWaits, cornerFor, cornerOf, fullStats, lent, levelOfSave, ownStats, placePoint, pointsLeft, readSave, redoPoints, redoPrice, setLook,
-  starsOf, suggestPoints, supportFor, wearGear, wearHat, whyNotBuy, whyNotHat, type Save,
+  EMPTY_SAVE, applyRewards, campWaits, cornerFor, cornerOf, fullStats, lends, lent, levelOfSave, ownStats, placePoint, pointsLeft, readSave, starsOf, suggestPoints, supportFor, whyNotBuy, type Save,
 } from './save';
+import { buyGear, buyHat, redoPoints, redoPrice, setLook, wearGear, wearHat, whyNotHat } from './shop';
 import { carelessPicker, playMatch } from './sim';
 
 describe('reading a save', () => {
@@ -86,6 +86,11 @@ describe('what a match gives', () => {
     }
     expect({ ...s, sup: rich.sup }).toEqual(rich);
     expect(supportFor(s, 5)).toBe(0);
+    // (a step less of it goes along to the next match; what one lost try brought ends with the match)
+    const on = applyRewards(s, { stage: 4, boss: false, won: true, stars: 1 }).save;
+    expect([supportFor(on, 5), supportFor(applyRewards(on, { stage: 5, boss: false, won: true, stars: 1 }).save, 6)]).toEqual([2, 1]);
+    expect(applyRewards({ ...rich, sup: [4, 1] }, { stage: 4, boss: false, won: true, stars: 1 }).save.sup).toEqual([0, 0]);
+    expect(applyRewards({ ...rich, sup: [96, 3] }, { stage: 96, boss: true, won: true, stars: 1 }).save.sup).toEqual([0, 0]);
     expect(supportFor(applyRewards(s, { stage: 4, boss: false, won: true, stars: 1 }).save, 4)).toBe(0);
   });
 
@@ -206,6 +211,8 @@ describe('nobody is stuck', () => {
     expect(cornerFor(bare, 96).look).toEqual(cornerOf(bare).look);
     expect(cornerFor(bare, 96).stats).not.toEqual(cornerOf(bare).stats);
     expect(cornerFor(bare, 95)).toEqual(cornerOf(bare));
+    // (the screen says a champion is lent something only when it is)
+    expect([lends(own, 96), lends(bare, 96), lends(bare, 95)]).toEqual([false, true, false]);
   });
   it('the sign that something waits says which screen: points to place first, then gear better than what is worn', () => {
     expect(campWaits(EMPTY_SAVE)).toBeNull();

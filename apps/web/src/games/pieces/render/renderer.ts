@@ -1,5 +1,7 @@
 import { NO_BLEED, type Bleed } from '../../kit/run';
+import { overTheCards, paintScenery } from '../../kit/scenery';
 import type { LookId } from '../looks';
+import { placeOf } from '../places';
 import type { Palette } from './palette';
 
 const TAU = Math.PI * 2;
@@ -19,7 +21,8 @@ function noise(n: number): number {
  * (ui/Board.tsx), with real keys; nothing here moves, so the picture is painted once for a size, a theme and a look,
  * not once a frame, and nothing is left running behind a panel. Full screen (D-177) it runs on past the board's box
  * to the screen's edges; its lattice starts at the screen's corner, so a box that changes size uncovers more of the
- * same table and never rearranges it.
+ * same table and never rearranges it. Under the look's marks lies the land of the chapter (places.ts), with what stands
+ * there at the two sides.
  */
 export class PiecesRenderer {
   /** Under reduced motion nothing changes: the backdrop never moves anyway. */
@@ -29,6 +32,8 @@ export class PiecesRenderer {
   private readonly ctx: CanvasRenderingContext2D;
   private pal: Palette;
   private look: LookId = 'paper';
+  private unit = 1;
+  private horizon: number | undefined;
   private cssW = 0;
   private cssH = 0;
   private dpr = 1;
@@ -52,6 +57,13 @@ export class PiecesRenderer {
     this.dirty = true;
   }
 
+  /** The chapter being played: whose land lies round the table. */
+  setUnit(unit: number): void {
+    if (unit === this.unit) return;
+    this.unit = unit;
+    this.dirty = true;
+  }
+
   resize(width: number, height: number, dpr: number, bleed: Bleed = NO_BLEED): void {
     // the canvas is the whole screen when it bleeds: its store covers it all
     const fullW = Math.max(1, width + bleed.left + bleed.right);
@@ -66,6 +78,7 @@ export class PiecesRenderer {
     if (this.canvas.height !== h) this.canvas.height = h;
     this.cssW = fullW;
     this.cssH = fullH;
+    this.horizon = overTheCards(fullW, fullH, bleed, fullH > 700 ? 60 : 36);
     this.dirty = true;
   }
 
@@ -93,6 +106,7 @@ export class PiecesRenderer {
         this.mark(x, y, k, what < 0.4);
       }
     }
+    paintScenery(ctx, this.cssW, this.cssH, placeOf(this.look, this.unit), this.pal.scenery, { landOnly: true, horizon: this.horizon });
   }
 
   /** The look's own small mark: a dot or a small square on the paper, a tuft, a wave, a star. */

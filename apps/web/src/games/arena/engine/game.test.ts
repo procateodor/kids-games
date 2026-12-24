@@ -302,10 +302,10 @@ describe('the referee’s call', () => {
   /** A rival that can only step, rest or brace, and never comes forward by plan. */
   const tame = (s: GameState): void => { s.side[1].breath = 0; s.side[1].maxBreath = 0; };
 
-  it('every match has a length: three times its par, the same number for both', () => {
+  it('every match has a length: twice its par and twenty turns more, the same number for both', () => {
     for (const level of LEVELS) {
-      expect(limitOf(level.par)).toBe(3 * level.par);
-      expect(configFromLevel(level, cornerOf(EMPTY_SAVE), 1).limit).toBe(3 * level.par);
+      expect(limitOf(level.par)).toBe(2 * level.par + 20);
+      expect(configFromLevel(level, cornerOf(EMPTY_SAVE), 1).limit).toBe(2 * level.par + 20);
     }
     const s = createGame(config({ limit: 5 }));
     expect(turnsLeft(s)).toBe(5);

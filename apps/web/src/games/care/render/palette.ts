@@ -1,4 +1,5 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import { readSceneryPalette, type SceneryPalette } from '../../kit/scenery';
 import type { Tool } from '../engine/types';
 import type { LookId } from '../looks';
 
@@ -11,6 +12,8 @@ export interface Place { wall: string; wallLine: string; floor: string; floorLin
 /** Bath Time's colours: the theme's own (kit) and what the game mixes from them. */
 export interface Palette extends ThemePalette {
   places: Record<LookId, Place>;
+  /** Out of the window and round the pond, and the chapter's paper on the wall (kit/scenery.ts). */
+  scenery: SceneryPalette;
   /** Out of the window, and all round the pond. */
   sky: string;
   hill: string;
@@ -83,6 +86,7 @@ export function readPalette(el: Element): Palette {
   const goldWall = dark ? mixRGB(night, card, 0.35) : mixRGB(hue.purple[700], hue.night[900], 0.35);
   return {
     ...t,
+    scenery: readSceneryPalette(el),
     places: {
       wood: place(woodWall, dark ? mixRGB(card, wood, 0.3) : mixRGB(wood, WHITE, 0.45), wood, mixRGB(wood, BLACK, 0.4)),
       tiles: place(tileWall, dark ? mixRGB(card, hue.blue[700], 0.3) : mixRGB(hue.blue[500], WHITE, 0.55), dark ? mixRGB(card, WHITE, 0.82) : WHITE, hue.blue[500]),

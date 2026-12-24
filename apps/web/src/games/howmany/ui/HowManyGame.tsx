@@ -16,7 +16,8 @@ import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
-import { GroundRenderer, readGroundPalette } from '../../kit/ground';
+import { placeOf } from '../places';
+import { SceneryRenderer, overTheCards, readSceneryPalette } from '../../kit/scenery';
 import { STRINGS, type HowManyStrings } from '../strings';
 import { Board, type BoardActions } from './Board';
 import { HowManySound } from './sound';
@@ -92,7 +93,7 @@ function moveFocus(root: HTMLElement | null, dx: number, dy: number): void {
 
 /**
  * How Many? („Câte sunt?”, D-202): the kit's session (kit/session.ts) run on this game's engine, words and sounds.
- * The table is the page's own elements (ui/Board.tsx) over a meadow painted once on the canvas (kit/ground.ts).
+ * The table is the page's own elements (ui/Board.tsx) over the chapter's place, painted once (kit/scenery.ts).
  * A game of levels only, and a gentle one (D-193): there is no clock and no level can be lost. Everything is a tap;
  * at the basket a thing may be dragged as well. The arrows, Tab or a gamepad's cross walk a visible focus over the
  * same keys, Enter, Space or A press, and a digit picks the card that shows it.
@@ -121,8 +122,15 @@ export function HowManyGame(props: HowManyGameProps) {
 
   const still = useStill();
   const look = looks.look as LookId;
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GroundRenderer(cv, pal), readGroundPalette, (r) => r.setLook(look));
-  useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
+  const place = placeOf(look, level.unit);
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => {
+    const r = new SceneryRenderer(cv, pal, place);
+    r.horizonAt = (w, h, bleed) => overTheCards(w, h, bleed);
+    // on a tablet held upright the table fills the sky
+    r.sunlessAt = (w, h) => w >= 600 && h > w;
+    return r;
+  }, readSceneryPalette, (r) => r.setScene(place));
+  useEffect(() => { renderer.current?.setScene(place); }, [renderer, place]);
 
   const game = useGameSession<GameState, GameEvent, HowManyHud>({
     props, t, sound,

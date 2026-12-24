@@ -3,11 +3,9 @@ import { ArrowRight, Check, Droplet, Lock } from 'lucide-react';
 import { Button, Character, SegmentedControl, SegmentedControlItem, cn } from '@poiana/ui';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
-import { HERO_NAMES, ITEM_NAMES, SLOT_NAMES } from '../engine/names';
-import {
-  BRANCHES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, MAX_TIER, SLOTS, TREE, buyItem, buyTalent, buyTier, campWaits, hasTalent, heroOpen, owns, pickHero, readSave, talentNext, talentPrice,
-  tierPrice, wear, type ItemId, type Save,
-} from '../engine/save';
+import { HERO_NAMES, ITEM_NAMES } from '../engine/names';
+import { BRANCHES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, MAX_TIER, SLOTS, TREE, campWaits, hasTalent, heroOpen, owns, readSave, tierPrice, type ItemId, type Save } from '../engine/save';
+import { SLOT_NAMES, buyItem, buyTalent, buyTier, pickHero, talentNext, talentPrice, wear } from '../engine/shop';
 import { Art } from '../ui/Art';
 import { Mirror } from './Mirror';
 import { drawItem } from './itemArt';
@@ -68,14 +66,14 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
   };
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3" data-camp>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 break-words" data-camp>
       {purse && (
         <p className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-info-soft px-3 py-1 text-small font-extrabold tabular-nums text-info-text [&_svg]:size-4 [&_svg]:fill-current">
           <Droplet aria-hidden /> {t.drops(save.coins)}
         </p>
       )}
-      <SegmentedControl size="lg" block value={tab} onValueChange={(v) => { if (v) setTab(v as Tab); }} aria-label={t.tabs.label}>
-        {(['hero', 'gear', 'talents', 'shop'] as const).map((id) => <SegmentedControlItem key={id} value={id} className="min-w-0 flex-auto px-0.5 text-caption max-[359px]:tracking-tighter sm:px-1 sm:text-small">{t.tabs[id]}</SegmentedControlItem>)}
+      <SegmentedControl size="lg" block className="flex-wrap" value={tab} onValueChange={(v) => { if (v) setTab(v as Tab); }} aria-label={t.tabs.label}>
+        {(['hero', 'gear', 'talents', 'shop'] as const).map((id) => <SegmentedControlItem key={id} value={id} className="min-w-fit flex-auto px-0.5 text-caption max-[359px]:tracking-tighter sm:px-1 sm:text-small">{t.tabs[id]}</SegmentedControlItem>)}
       </SegmentedControl>
 
       {tab === 'hero' && (
@@ -214,10 +212,10 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
               );
             })}
           </ul>
-          <section className="grid gap-1" aria-label={t.pathTitle}>
+          <section className="grid grid-cols-[minmax(0,1fr)] gap-1" aria-label={t.pathTitle}>
             <h3 className="text-body font-black text-heading">{t.pathTitle}</h3>
             <p className="text-small font-bold text-muted-foreground">{t.pathAbout}</p>
-            <ul className="grid gap-1 sm:grid-cols-2">
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-1 sm:grid-cols-2">
               {ITEM_IDS.filter((id) => ITEMS[id].stage !== undefined).sort((a, b) => ITEMS[a].stage! - ITEMS[b].stage!).map((id) => (
                 <li key={id} className="flex items-center gap-2 text-small font-bold text-foreground">
                   {itemArt(id, 32)}

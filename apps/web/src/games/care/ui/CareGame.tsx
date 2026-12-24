@@ -96,8 +96,8 @@ export function CareGame(props: CareGameProps) {
 
   const still = useStill();
   const look = looks.look as LookId;
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new CareRenderer(cv, pal), readPalette, (r) => r.setLook(look));
-  useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new CareRenderer(cv, pal), readPalette, (r) => { r.setLook(look); r.setUnit(level.unit); });
+  useEffect(() => { renderer.current?.setLook(look); renderer.current?.setUnit(level.unit); }, [renderer, look, level.unit]);
 
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
     props, t, sound,

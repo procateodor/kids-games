@@ -5,7 +5,7 @@ import { QUIZ_LAYOUT, QUIZ_LEVELS, quizModule } from '../index';
 import { EMPTY_BANK, indexBank, type Bank } from '../questions/bank';
 import { FACTS as EN } from '../questions/bank.en';
 import { FACTS as RO } from '../questions/bank.ro';
-import { drawRound, keysOf, readSave } from '../questions/draw';
+import { BACK, drawRound, keysOf, readSave } from '../questions/draw';
 import { MAKERS } from '../questions/gen';
 import { botMove } from './bot';
 import { configFromLevel } from './config';
@@ -161,6 +161,30 @@ describe('a round\'s questions', () => {
         expect(keysOf(qs).size).toBe(l.questions);
         before = keysOf(qs);
       }
+    }
+  });
+
+  it('bring back three of the questions missed in a round just lost, their answers dealt anew, and no other of that round', { timeout: 60_000 }, () => {
+    for (const L of LOCALES) {
+      let moved = 0;
+      for (const l of LEVELS) for (const seed of [5, 6]) {
+        const before = deal(l, L, seed);
+        const missed = before.slice(0, l.questions - l.need + 1);
+        const qs = drawRound(l, { locale: L, seed: seed + 50, bank: BANKS[L], avoid: keysOf(before), again: missed });
+        const back = qs.filter((q) => keysOf(before).has(q.key));
+        const where = `${L} ${l.id} seed ${seed}`;
+        expect(qs, where).toHaveLength(l.questions);
+        expect(keysOf(qs).size, where).toBe(l.questions);
+        expect(back, where).toHaveLength(BACK);
+        for (const q of back) {
+          const was = missed.find((m) => m.key === q.key)!;
+          expect(was, where).toBeDefined();
+          expect([...q.options].sort(), where).toEqual([...was.options].sort());
+          expect(q.options[q.right], where).toBe(was.options[was.right]);
+          if (q.options.join() !== was.options.join()) moved++;
+        }
+      }
+      expect(moved).toBeGreaterThan(0);
     }
   });
 

@@ -2,11 +2,13 @@ import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, easeInOut, e
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectibleSprites, drawGlints } from '../../kit/collectibles';
 import type { Bleed } from '../../kit/run';
+import { StillPicture, paintView, paintWallpaper, signPath, type RoomSpec } from '../../kit/scenery';
 import type { StageRenderer } from '../../kit/session';
 import { SPACING } from '../engine/deal';
 import { SWAP_AT, TURN_STEPS, cursorThing, heldThing, hintBin, inReach, thingById } from '../engine/game';
 import { FOODS, type Bin, type GameEvent, type GameState, type Rule, type Thing } from '../engine/types';
 import type { LookId } from '../looks';
+import { roomOf } from '../rooms';
 import type { Palette, Tone } from './palette';
 
 /** A thing's size on the table by its size (small, medium, large), a container's by the size it asks for, and a sign's picture. */
@@ -23,6 +25,8 @@ const DOWN = 2;
 /** Where the first six things put into a container show, in container widths across and rows up. */
 const HEAP: ReadonlyArray<readonly [number, number]> = [[-0.25, 0], [0.25, 0], [0, 0], [-0.13, 1], [0.13, 1], [0, 2]];
 
+/** The four corners of the cloth: at its right, at its bottom. */
+const CORNERS = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
 /** How many kinds of things stand on the wall's shelf (see `decor`). */
 const DECOR = 6;
 
@@ -43,6 +47,10 @@ export class TidyRenderer implements StageRenderer<Palette> {
   cols = 4;
   cell = 80;
   private look: LookId = 'jars';
+  private unitNo = 1;
+  private chapter: RoomSpec = roomOf(1);
+  /** The wall and the table, painted once and copied into each frame. */
+  private readonly still = new StillPicture();
   private readonly surface: Surface;
   private readonly sprites: CollectibleSprites;
   private font = 'system-ui, sans-serif';
@@ -97,7 +105,11 @@ export class TidyRenderer implements StageRenderer<Palette> {
   /** The containers the child tidies into (looks.ts). */
   setLook(look: LookId): void { this.look = look; }
 
+  /** The chapter being played: whose pantry it is (rooms.ts). */
+  setUnit(unit: number): void { this.unitNo = unit; this.chapter = roomOf(unit); }
+
   setPalette(pal: Palette, font: string): void {
+    this.still.forget();
     this.pal = pal;
     this.font = font;
     this.sprites.setPalette(pal.fruit);
@@ -336,7 +348,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
     this.shake.step(dt);
     this.lay(s);
 
-    this.backdrop(ctx);
+    this.still.draw(ctx, `${this.unitNo}:${this.layKey}:${sf.w}:${sf.h}:${sf.left}:${sf.top}`, sf.fullW, sf.fullH, sf.dpr, sf.left, sf.top, this.backdrop);
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
     this.cloth(ctx, s);
@@ -359,13 +371,15 @@ export class TidyRenderer implements StageRenderer<Palette> {
   }
 
   /** The wall with its window and shelf, and the table from under it to the screen's bottom. */
-  private backdrop(ctx: CanvasRenderingContext2D): void {
-    const { surface: sf, pal, wallH, pad } = this;
-    sf.fill(pal.wall);
+  private readonly backdrop = (ctx: CanvasRenderingContext2D): void => {
+    const { surface: sf, pal, wallH, pad, chapter } = this;
+    ctx.fillStyle = pal.wall;
+    ctx.fillRect(sf.left, sf.top, sf.fullW, sf.fullH);
     const low = wallH * 0.18;
+    paintWallpaper(ctx, chapter, pal.scenery, sf.left, sf.top, sf.right, wallH - low, clamp(wallH * 0.42, 32, 60));
     ctx.fillStyle = pal.wallLow;
     ctx.fillRect(sf.left, wallH - low, sf.fullW, low);
-    // the window, on the left: the sky, a hill, the sun low over it (winter is coming)
+    // the window, on the left: the chapter's season outside (winter is coming)
     const wh = wallH * 0.66;
     if (wh >= 30) {
       const ww = Math.min(wh * 1.5, sf.w * 0.3);
@@ -373,12 +387,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
       const y = wallH * 0.1;
       const bar = Math.max(2.5, wh * 0.07);
       slab(ctx, x - bar, y - bar, ww + bar * 2, wh + bar * 2, bar * 1.4, pal.window.face, pal.window.edge, bar * 0.6);
-      ctx.save();
-      ctx.beginPath(); ctx.roundRect(x, y, ww, wh, bar * 0.6); ctx.clip();
-      ctx.fillStyle = pal.sky; ctx.fillRect(x, y, ww, wh);
-      ctx.fillStyle = pal.sun; ctx.beginPath(); ctx.arc(x + ww * 0.72, y + wh * 0.42, wh * 0.16, 0, TAU); ctx.fill();
-      ctx.fillStyle = pal.hill; ctx.beginPath(); ctx.ellipse(x + ww * 0.3, y + wh * 1.08, ww * 0.62, wh * 0.52, 0, 0, TAU); ctx.fill();
-      ctx.restore();
+      paintView(ctx, chapter, pal.scenery, x, y, ww, wh, pal.dark);
       ctx.fillStyle = pal.window.face;
       ctx.fillRect(x + ww / 2 - bar / 2, y, bar, wh);
       ctx.fillRect(x, y + wh / 2 - bar / 2, ww, bar);
@@ -394,7 +403,8 @@ export class TidyRenderer implements StageRenderer<Palette> {
       const until = this.wide ? sx1 - ph : this.ilX - u * 1.9;
       // things of a real pantry in little groups, with air between the groups
       for (let k = 0, x = sx0 + ph * 0.8; x < until; k++) {
-        this.decor(ctx, k % DECOR, x, sy, ph, pal.decor[(k * 3) % pal.decor.length]!);
+        const n = k + this.unitNo * 2 - 2;
+        this.decor(ctx, n % DECOR, x, sy, ph, pal.decor[(n * 3) % pal.decor.length]!);
         x += ph * (k % 2 ? (this.wide ? 3.2 : 2.1) : 1.15);
       }
       slab(ctx, sx0, sy, sx1 - sx0, th, th / 2, pal.plank.face, pal.plank.edge, Math.max(1.5, th * 0.5));
@@ -428,7 +438,12 @@ export class TidyRenderer implements StageRenderer<Palette> {
       }
     }
     ctx.stroke();
-  }
+    // the chapter's colour lies thinly over the wood as well
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = pal.scenery.inks.summer[chapter.wash];
+    ctx.fillRect(sf.left, wallH, sf.fullW, sf.bottom - wallH);
+    ctx.globalAlpha = 1;
+  };
 
   /** One thing on the wall's shelf, standing on `y` with its middle at `x`, about `h` high: a jar, a plant, bowls, a teapot, a mug, a sack. */
   private decor(ctx: CanvasRenderingContext2D, kind: number, x: number, y: number, h: number, color: string): void {
@@ -502,6 +517,12 @@ export class TidyRenderer implements StageRenderer<Palette> {
     ctx.setLineDash(this.dash);
     ctx.beginPath(); ctx.roundRect(x + in1, y + in1, w - 2 * in1, h - 2 * in1, cell * 0.07); ctx.stroke();
     ctx.setLineDash(this.solid);
+    // the chapter's sign, embroidered in the hem's corners: small and pale, on the stitches, where nothing ever lies
+    ctx.fillStyle = pal.clothHem;
+    ctx.beginPath();
+    const q = Math.max(4, cell * 0.085);
+    for (const [ax, ay] of CORNERS) signPath(ctx, this.chapter.sign, ax ? x + w - in1 : x + in1, ay ? y + h - in1 : y + in1, q);
+    ctx.fill();
   }
 
   private ilinca(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {

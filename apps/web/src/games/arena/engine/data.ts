@@ -69,8 +69,8 @@ export const SIGNATURES: readonly MoveSpec[] = [
 export const SIG_EVERY = 4;
 /** A signature move is shown this much longer than a plain one, so what it is can be seen. */
 export const SIG_PACE = 1.7;
-/** The referee's call: a match is as long as this many times its par, in turns each; it is announced with this many turns left, and at the last. */
-export const CALL_AFTER = 3;
+/** The referee's call: a match is as long as twice its par and this many turns more, in turns each; it is announced with this many turns left, and at the last. */
+export const CALL_AFTER = 20;
 export const CALL_SOON = 3;
 
 export const specOf = (move: MoveId, sig: number): MoveSpec => (move === 'sig' ? SIGNATURES[sig]! : MOVES[move]);
