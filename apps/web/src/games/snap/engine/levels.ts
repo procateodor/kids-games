@@ -41,7 +41,7 @@ const UNITS: ReadonlyArray<readonly [FriendId, readonly Row[]]> = [
     ['c12 b21 g c321 b132 G1342', 'Grisina uriașă', 'The Giant Breadstick', 1, 1.2, 5, 0, 'La urmă vine o grisină uriașă, câte o bucată pentru fiecare.', 'A giant breadstick comes last, with a piece for everybody.'],
   ]],
   ['martinel', [
-    ['t c21 t s t c12', 'Vreascuri uscate', 'Dry Twigs', 2, 1.05, 4, 0, 'Fulgerul cere repede: rupe creanga dintr-odată, altfel se zdrențuiește.', 'The bolt wants it quick: snap the twig in one go, or it frays.'],
+    ['t c21 t s t c12', 'Vreascuri uscate', 'Dry Twigs', 2, 1.05, 5, 0, 'Fulgerul cere repede: rupe creanga dintr-odată, altfel se zdrențuiește.', 'The bolt wants it quick: snap the twig in one go, or it frays.'],
     ['t c12 t c321 t t', 'Focul așteaptă', 'The Fire Waits', 2, 1.05, 4, 0, 'Tu aduci vreascurile. Focul îl aprinde un om mare.', 'You bring the twigs. A grown-up lights the fire.'],
     ['k c21 k t b12 k', 'Coajă de mesteacăn', 'Birch Bark', 2, 1, 5, 0, 'Lăbuța cere răbdare: îndoaie până la semn și ține așa.', 'The paw wants patience: bend it to the mark and hold it there.'],
     ['t k c21 k t t', 'Repede și cu răbdare', 'Quick and Patient', 2, 1.05, 4, 0],
@@ -53,7 +53,7 @@ const UNITS: ReadonlyArray<readonly [FriendId, readonly Row[]]> = [
   ['ilinca', [
     ['p m b21 p c12 m p', 'Mazăre dulce', 'Sweet Peas', 1, 0.95, 6, 0, 'Ține păstaia la semn până sar boabele.', 'Hold the pod at the mark until the peas pop out.'],
     ['m p= b321 p m p=', 'Morcovi din strat', 'Fresh Carrots', 2, 0.95, 5, 0],
-    ['l m b12 l p c231 l', 'Țelina cu ațe', 'Stringy Celery', 2, 0.95, 5, 0, 'Ațele țin strâns: îndoaie încoace și încolo până cedează.', 'The strings hold tight: bend it to and fro until they give.'],
+    ['l m b12 l p c231 l', 'Țelina cu ațe', 'Stringy Celery', 2, 0.95, 6, 0, 'Ațele țin strâns: îndoaie încoace și încolo până cedează.', 'The strings hold tight: bend it to and fro until they give.'],
     ['p= l m b21 l c12 m p', 'Coșul Ilincăi', 'Ilinca’s Basket', 1, 0.9, 7, 0],
     ['l1!2< p m l2<1! m', 'Două semne', 'Two Signs', 1, 1, 4, 0, 'Aceeași țelină, două semne: fiecare linie vrea altceva.', 'One stick of celery, two signs: each line wants something else.'],
     ['m l b231 p= l1<2! m', 'Supa de vară', 'Summer Soup', 1, 0.95, 5, 0],
@@ -73,7 +73,7 @@ const UNITS: ReadonlyArray<readonly [FriendId, readonly Row[]]> = [
   ['sori', [
     ['v t b21 v c123 t v', 'Crengi care seamănă', 'Twigs That Look Alike', 1, 0.9, 5, 0, 'Crengile seamănă, dar cea uscată cere repede, iar cea verde încoace și încolo.', 'The twigs look alike, but the dry one wants it quick and the green one to and fro.'],
     ['n v b12 n c321 t n', 'Nuiaua de salcie', 'The Willow Switch', 1, 0.92, 6, 0, 'Nuiaua sare înapoi: împinge până la capăt, fără să te oprești.', 'The switch springs back: push it all the way without stopping.'],
-    ['t n v b21 t n v', 'Paie pentru cuib', 'Straw for the Nest', 1, 0.95, 5, 0],
+    ['t n v b21 t n v', 'Paie pentru cuib', 'Straw for the Nest', 1, 0.95, 6, 0],
     ['?2 v n t s n v t', 'Ce vrea pasărea', 'What the Bird Wants', 1, 0.88, 6, 0],
     ['v1<2! n t v2!1< n', 'Creanga cu două semne', 'The Twig with Two Signs', 1, 0.9, 4, 0],
     ['?3 n t v1<2! k= n v t', 'Trei deodată', 'Three at Once', 1, 0.86, 6, 0, 'Acum sunt trei: începe cu ce știi cel mai bine.', 'Now there are three: begin with the one you know best.'],
@@ -81,8 +81,8 @@ const UNITS: ReadonlyArray<readonly [FriendId, readonly Row[]]> = [
     ['?2 n v t k= v1!2< n t V2<3!1_', 'Creanga cea mare', 'The Great Branch', 1, 0.85, 7, 0],
   ]],
   ['oac', [
-    ['x c21 x b123 x s', 'Bețe care luminează', 'Sticks That Shine', 1, 0.88, 4, 0, 'Așteaptă licuriciul: împinge când trece peste linie.', 'Wait for the firefly: push when it passes over the line.'],
-    ['x c1_2 x d u1~2! x c21', 'Lumini în iarbă', 'Lights in the Grass', 1, 0.95, 5, 0],
+    ['x c21 x b123 x s', 'Bețe care luminează', 'Sticks That Shine', 1, 0.88, 5, 0, 'Așteaptă licuriciul: împinge când trece peste linie.', 'Wait for the firefly: push when it passes over the line.'],
+    ['x c1_2 x d u1~2! x c21', 'Lumini în iarbă', 'Lights in the Grass', 1, 0.95, 6, 0],
     ['x& d c21 x& d x&', 'Încoace și încolo', 'Back and Forth', 1, 0.88, 5, 0, 'Licuriciul se întoarce: vine din amândouă părțile.', 'The firefly turns back: it comes from both sides.'],
     ['?2 x d x& c2!1_ x u1~2!', 'Felinare pe sfoară', 'Lanterns on a String', 1, 0.9, 5, 0],
     ['x: c12* x: d u2~1! x:', 'Licuriciul sare', 'The Firefly Hops', 1, 0.86, 5, 0, 'Acum sare din loc în loc: așteaptă să se așeze la linie.', 'Now it hops from place to place: wait until it sits at the line.'],
