@@ -24,6 +24,8 @@ export class MatchSound extends GameSound {
   leaf() { this.tone(900, 0.08, { type: 'sine', to: 1300, gain: 0.08 }); }
   crate() { this.tone(210, 0.1, { type: 'square', to: 120, gain: 0.09 }); }
   goal() { [784, 1047, 1319].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: i * 0.07, gain: 0.15 })); }
+  /** The chance's moves: five of them thrown up one after another, then all there. */
+  more() { [523, 587, 659, 784, 880].forEach((f, i) => this.tone(f, 0.08, { type: 'triangle', to: f * 1.3, delay: i * 0.11, gain: 0.12 })); this.tone(1047, 0.3, { type: 'triangle', delay: 0.7, gain: 0.13 }); }
   moveBack() { [660, 990].forEach((f, i) => this.tone(f, 0.09, { type: 'sine', delay: i * 0.06, gain: 0.12 })); }
   bonus(left: number) { const f = note(10 - Math.min(10, left)); this.tone(f, 0.07, { type: 'triangle', gain: 0.13 }); }
   shuffle() { [440, 392, 494, 440].forEach((f, i) => this.tone(f, 0.09, { type: 'sine', delay: i * 0.08, gain: 0.1 })); }

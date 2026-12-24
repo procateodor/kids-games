@@ -27,7 +27,7 @@ describe('the command palette (D-117)', () => {
   it('opens on Ctrl+K, finds a setting without its diacritics and applies it on Enter', async () => {
     await renderAt();
     shortcut();
-    const input = await screen.findByPlaceholderText('Un joc, un nivel, o pagină sau o setare…', {}, { timeout: 8000 });   // the first open loads the palette's chunk
+    const input = await screen.findByPlaceholderText('Un joc, o pagină sau o setare…', {}, { timeout: 8000 });   // the first open loads the palette's chunk
     await userEvent.type(input, 'intunecat');
     expect((await screen.findAllByRole('option'))[0]).toHaveAccessibleName(/^Aspect întunecat/);
     await userEvent.keyboard('{Enter}');

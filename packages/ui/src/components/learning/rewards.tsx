@@ -231,6 +231,10 @@ const GLIDE = 'transition-[translate] duration-500 ease-(--ease-out) motion-redu
 
 const TIER_NAME: Record<BadgeTier, string> = { bronze: 'Bronz', silver: 'Argint', gold: 'Aur', legendary: 'Legendar' };
 
+/** The words on an achievement's bar, in another language (Romanian by default). */
+export interface AchievementLabels { locked: string; tiers: Record<BadgeTier, string> }
+const RO_ACHIEVEMENT_LABELS: AchievementLabels = { locked: 'Blocat', tiers: TIER_NAME };
+
 export interface AchievementTileProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   title: React.ReactNode;
   description?: React.ReactNode;
@@ -242,16 +246,17 @@ export interface AchievementTileProps extends Omit<React.HTMLAttributes<HTMLDivE
   level?: number;
   /** Progress to the next tier. */
   progress?: { value: number; max: number };
+  labels?: AchievementLabels;
   /** Play the unlock: the badge pops and shines, a "NOU!" tag appears. */
   justUnlocked?: boolean;
 }
 
 /** An achievement: an SVG badge in its tier (bronze, silver, gold, legendary purple; grey with a lock when locked), its title and the way to the next tier. */
-export function AchievementTile({ title, description, tier = 'gold', icon, locked = false, level: _level, progress, justUnlocked = false, className, ...props }: AchievementTileProps) {
+export function AchievementTile({ title, description, tier = 'gold', icon, locked = false, level: _level, progress, labels = RO_ACHIEVEMENT_LABELS, justUnlocked = false, className, ...props }: AchievementTileProps) {
   const reduce = useReducedMotion();
   const pop = justUnlocked && !locked && !reduce;
   return (
-    <div data-slot="achievement" className={cn('slab-border flex items-center gap-4 rounded-2xl bg-card p-4', className)} {...props}>
+    <div data-slot="achievement" className={cn('slab-border flex items-center gap-4 rounded-2xl bg-card p-4 max-[19rem]:gap-2 max-[19rem]:p-3', className)} {...props}>
       <motion.div
         className="relative overflow-visible"
         initial={pop ? { scale: 0.3, rotate: -14, opacity: 0 } : false}
@@ -273,7 +278,7 @@ export function AchievementTile({ title, description, tier = 'gold', icon, locke
         {description && <p className="text-small text-muted-foreground">{description}</p>}
         {progress && (
           <ProgressBar className="mt-1" size="sm" tone="gold" value={progress.value} max={progress.max} celebrate={false}
-            label={<span className="text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground">{locked ? 'Blocat' : TIER_NAME[tier]}</span>}
+            label={<span className="text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground">{locked ? labels.locked : labels.tiers[tier]}</span>}
             valueLabel={`${progress.value} / ${progress.max}`} />
         )}
       </div>

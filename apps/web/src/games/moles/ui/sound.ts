@@ -26,5 +26,7 @@ export class MolesSound extends GameSound {
   gift() { [440, 660, 990].forEach((f, i) => this.tone(f, 0.11, { type: 'square', delay: i * 0.05, gain: 0.07 })); }
   grown() { [659, 880].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.08, gain: 0.15 })); }
   next() { [523, 659, 784].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.07, gain: 0.13 })); }
+  /** More time: a clock wound back, tick by tick, and its bell. */
+  more() { [392, 440, 494, 587].forEach((f, i) => this.tone(f, 0.05, { type: 'triangle', delay: i * 0.09, gain: 0.12 })); this.tone(1175, 0.35, { type: 'sine', delay: 0.4, gain: 0.14 }); }
   goal() { [784, 1047].forEach((f, i) => this.tone(f, 0.16, { type: 'triangle', delay: i * 0.09, gain: 0.16 })); }
 }

@@ -7,6 +7,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   soil: string;
   /** The shaded edge of the earth at the back of a cell, and its crumbs. */
   soilDeep: string;
+  /** The earth that flies as a patch is planted. */
+  crumb: string;
   /** A cell's slab by what it holds (index 1 to 7 the seedlings, 8 the weed): its face, its lip, and the sprout drawn on it. */
   face: readonly string[];
   lip: readonly string[];
@@ -23,6 +25,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** The beds a patch would complete, lit before it is planted; and the outline of a place it does not fit. */
   lit: string;
   blocked: string;
+  /** What the patch in hand casts on the garden under it. */
+  shadow: string;
   /** The points that rise from a pick. */
   points: string;
   pointsEdge: string;
@@ -81,6 +85,7 @@ export function readPalette(el: Element): Palette {
       lawnOf(hue.gold[500], 0.5, [hue.red[500], hue.orange[500], mixRGB(hue.purple[500], WHITE, 0.2)]),
     ],
     soil: rgb(soil),
+    crumb: rgb(mixRGB(soil, dark ? WHITE : BLACK, dark ? 0.2 : 0.18)),
     soilDeep: rgb(mixRGB(soil, BLACK, dark ? 0.24 : 0.13)),
     face: ['', ...hues.map(([f]) => rgb(dim(f))), rgb(weed)],
     lip: ['', ...hues.map(([, l]) => rgb(dim(l))), rgb(mixRGB(weed, BLACK, 0.35))],
@@ -92,6 +97,7 @@ export function readPalette(el: Element): Palette {
     hint: rgb(mixRGB(card, ink, 0.5)),
     lit: rgb(dark ? WHITE : WHITE, dark ? 0.32 : 0.5),
     blocked: rgb(hue.red[500]),
+    shadow: rgb(BLACK, dark ? 0.3 : 0.15),
     points: rgb(dark ? hue.gold[500] : hue.gold[600]),
     pointsEdge: rgb(card),
     wicker: [rgb(dim(mixRGB(hue.orange[700], hue.gold[500], 0.55))), rgb(dim(mixRGB(hue.orange[700], hue.gold[500], 0.22)))],

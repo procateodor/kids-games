@@ -100,6 +100,6 @@ export function unitItems(data: GamificationData, game: GameMeta, module: GameMo
     const state: PathNodeState = status === 'locked' ? 'locked'
       : status === 'completed' ? (stars >= 3 ? 'perfect' : 'completed')
       : l.id === next ? 'current' : 'available';
-    return { id: l.id, kind: l.boss ? 'boss' : 'lesson', state, title: l.title[locale] };
+    return { id: l.id, kind: l.boss ? 'boss' : 'lesson', state, title: l.title[locale], ...(status === 'completed' ? { stars } : {}) };
   });
 }

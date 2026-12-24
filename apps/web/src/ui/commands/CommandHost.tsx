@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 
 // cmdk and the palette's lists come in a chunk of their own, on first open (D-117).
 const CommandPalette = lazy(() => import('./CommandPalette'));
@@ -25,6 +25,12 @@ export function CommandHost({ disabled = false }: { disabled?: boolean }) {
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(OPEN, onOpen); };
   }, [disabled]);
   useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
-  if (!open) return null;
-  return <Suspense fallback={null}><CommandPalette onClose={() => setOpen(false)} /></Suspense>;
+  // it stays once opened, so it can sink away as it closes (it vanished at once); going to another page takes it at once,
+  // so the focus it hands back never lands after the new page has taken it
+  const [kept, setKept] = useState(false);
+  if (open && !kept) setKept(true);
+  const close = useCallback(() => setOpen(false), []);
+  const leave = useCallback(() => { setOpen(false); setKept(false); }, []);
+  if (disabled || !(open || kept)) return null;
+  return <Suspense fallback={null}><CommandPalette open={open} onClose={close} onLeave={leave} /></Suspense>;
 }

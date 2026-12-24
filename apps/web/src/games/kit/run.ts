@@ -17,8 +17,8 @@ export const MAX_STEPS_PER_FRAME = 4;
 /** How long each of 3, 2, 1 shows, and how long the last word („Hai!”) does. */
 export const COUNT_MS = 600;
 export const GO_MS = 350;
-/** The pause between the end of a run and its result panel: shorter after a win, longer so a crash can be seen. */
-export const RESULT_DELAY_MS = { won: 700, lost: 1100 } as const;
+/** The pause between the end of a run and its result panel: long enough for the board's own win (D-210) or crash to be seen. */
+export const RESULT_DELAY_MS = { won: 1200, lost: 1100 } as const;
 
 /** The loop's clock for one run: time owed to the simulation, the last frame's time (0 = not running), and how far between two steps the frame is. */
 export interface LoopClock { acc: number; last: number; alpha: number }

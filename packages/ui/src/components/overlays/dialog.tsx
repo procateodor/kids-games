@@ -26,9 +26,10 @@ export const DialogOverlay = React.forwardRef<HTMLDivElement, React.ComponentPro
   },
 );
 
-/** The panel's look, shared by the live dialog, the alert dialog and the static preview. */
+/** The panel's look, shared by the live dialog, the alert dialog and the static preview. (With the text set about twice
+ *  as large it can be taller than a phone: then the whole panel scrolls, so its keys are never past its foot.) */
 export const dialogPanelVariants = cva(
-  'relative flex max-h-[min(calc(100dvh-2rem),42rem)] w-[calc(100%-2rem)] flex-col gap-4 rounded-3xl slab-border bg-card p-5 text-foreground outline-none sm:gap-5 sm:p-7',
+  'relative flex max-h-[min(calc(100dvh-2rem),42rem)] w-[calc(100%-2rem)] flex-col gap-4 rounded-3xl slab-border bg-card p-5 text-foreground outline-none sm:gap-5 sm:p-7 [@media(max-width:19rem),(max-height:19rem)]:overflow-y-auto',
   {
     variants: {
       size: { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-2xl' },
@@ -149,7 +150,7 @@ export function DialogBody({ className, ...props }: React.HTMLAttributes<HTMLDiv
 export function DialogFooter({ className, layout = 'stack', ...props }: React.HTMLAttributes<HTMLDivElement> & { layout?: 'stack' | 'row' }) {
   return (
     <div data-slot="dialog-footer"
-      className={cn('grid gap-3 [&>*]:w-full', layout === 'row' && 'sm:flex sm:flex-row-reverse sm:[&>*]:w-auto sm:[&>*]:flex-1', className)}
+      className={cn('grid grid-cols-1 gap-3 [&>*]:w-full', layout === 'row' && 'sm:flex sm:flex-row-reverse sm:[&>*]:w-auto sm:[&>*]:flex-1', className)}
       {...props} />
   );
 }

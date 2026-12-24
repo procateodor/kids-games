@@ -1,10 +1,10 @@
-import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, easeInOut, easeOutCubic, noise, slab, starPath } from '../../kit/canvas';
+import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, easeInOut, easeOutBack, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
-import { CollectibleSprites } from '../../kit/collectibles';
+import { CollectibleSprites, glint } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
-import { goalCount } from '../engine/game';
+import { BOOST, goalCount } from '../engine/game';
 import { BIG, BURST, COL, CRATE, HOLE, KINDS, RAINBOW, ROW, type GameEvent, type GameState, type Goal } from '../engine/types';
 import type { LookId } from '../looks';
 import type { Palette } from './palette';
@@ -15,15 +15,25 @@ const LIP = 0.13;
 /** Numbers as text, made once (the goals' tokens count down every frame). */
 const NUM: string[] = Array.from({ length: 100 }, (_, n) => String(n));
 
-/** A falling piece gathers speed and lands; `still` (reduced motion) eases in with no bounce. */
-const fallEase = (t: number, still: boolean): number => (still ? easeOutCubic(t) : t < 0.8 ? (t / 0.8) * (t / 0.8) : 1);
-
 /** A tree's crown as three lobes [x, y, radius] and the fruit in it [x, y], in its own size from its foot. */
 const CROWN = [[-0.52, -1.62, 0.62], [0.54, -1.58, 0.6], [0, -2.12, 0.74]] as const;
 const APPLES = [[-0.62, -1.5], [0.1, -1.62], [0.64, -1.44], [-0.2, -2.2], [0.36, -2.3]] as const;
 
 /** The double arrow's outline: along it (±2 a tip, ±1 where a head ends) and across it (±2 a head's corner, ±1 the band's side). */
 const ARROW = [[-2, 0], [-1, -2], [-1, -1], [1, -1], [1, -2], [2, 0], [1, 2], [1, 1], [-1, 1], [-1, 2]] as const;
+
+/** A picked piece waits its turn (the nearer the first, so a pick runs through the crate), then pops; the ring it leaves; a piece's give as it lands. */
+const POP_MS = 150;
+const RING_MS = 280;
+const LAND_MS = 190;
+const LATEST = 95;
+const CELLS = 128;
+/** What flies over the picture: a kind of fruit (0 to 5), or one of these. */
+const FLY_LEAF = 10;
+const FLY_CRATE = 11;
+const FLY_STAR = 12;
+const FLY_MOVE = 13;
+interface Flight { on: boolean; what: number; x0: number; y0: number; x1: number; y1: number; goal: number; n: number; born: number; dur: number; bend: number }
 
 interface Blast { on: boolean; fx: number; i: number; born: number }
 
@@ -54,7 +64,30 @@ export class MatchRenderer implements StageRenderer<Palette> {
   private readonly shake = new Shake();
   private readonly blasts: Blast[] = Array.from({ length: 8 }, () => ({ on: false, fx: 0, i: 0, born: 0 }));
   /** The leaves as last drawn, so one picked up is seen to go. */
-  private readonly leafWas = new Uint8Array(128);
+  private readonly leafWas = new Uint8Array(CELLS);
+  /** When each cell's piece pops, of which kind it was and the special it runs into (-1: none); when a crate was hit, a leaf laid. */
+  private readonly popAt = new Float64Array(CELLS).fill(-1e9);
+  private readonly popKind = new Uint8Array(CELLS);
+  private readonly pull = new Int16Array(CELLS).fill(-1);
+  private readonly hitAt = new Float64Array(CELLS).fill(-1e9);
+  private readonly leafAt = new Float64Array(CELLS).fill(-1e9);
+  /** Which pieces are in the air, and when each came down. */
+  private readonly air = new Uint8Array(CELLS);
+  private readonly landAt = new Float64Array(CELLS).fill(-1e9);
+  private readonly flights: Flight[] = Array.from({ length: 32 }, () => ({ on: false, what: 0, x0: 0, y0: 0, x1: 0, y1: 0, goal: -1, n: 0, born: 0, dur: 1, bend: 0 }));
+  /** A special just made: where and when it shows. */
+  private readonly made = Array.from({ length: 3 }, () => ({ at: -1e9, i: 0 }));
+  /** The goals' tokens: where each sign stands, when one last took something in, and when it was met (0: not yet). */
+  private readonly tokX = [0, 0, 0, 0];
+  private readonly tokY = [0, 0, 0, 0];
+  private readonly tokAt = [-1e9, -1e9, -1e9, -1e9];
+  private readonly doneAt = [0, 0, 0, 0];
+  private mimiX = 0;
+  private mimiY = 0;
+  private wonAt = -1e9;
+  private lostAt = -1e9;
+  private curX = -1;
+  private curY = -1;
   private readonly face = newFace();
   private lastDraw = 0;
   private cheerAt = -1e9;
@@ -138,9 +171,53 @@ export class MatchRenderer implements StageRenderer<Palette> {
     this.pops.clear();
     this.shake.clear();
     for (const b of this.blasts) b.on = false;
-    this.cheerAt = -1e9;
+    for (const f of this.flights) f.on = false;
+    for (const m of this.made) m.at = -1e9;
+    this.cheerAt = this.wonAt = this.lostAt = -1e9;
+    this.popAt.fill(-1e9); this.hitAt.fill(-1e9); this.leafAt.fill(-1e9); this.landAt.fill(-1e9);
+    this.air.fill(0); this.pull.fill(-1);
+    this.tokAt.fill(-1e9); this.doneAt.fill(0);
+    this.curX = this.curY = -1;
     this.scoreLeft = -1;
     this.leafWas.fill(0);
+    if (s) for (let i = 0; i < s.leaf.length; i++) this.leafWas[i] = s.leaf[i]!;
+  }
+
+  private fly(what: number, x0: number, y0: number, goal: number, n: number, born: number, dur: number, x1 = 0, y1 = 0): void {
+    if (this.reducedMotion) return;
+    for (const f of this.flights) {
+      if (f.on) continue;
+      f.on = true; f.what = what; f.x0 = x0; f.y0 = y0; f.x1 = x1; f.y1 = y1; f.goal = goal; f.n = n; f.born = born; f.dur = dur;
+      f.bend = (noise(born * 0.37 + x0) - 0.5) * 2;
+      return;
+    }
+  }
+
+  /** The pieces a clearing picks: when each pops (along a line, out from a burst, or away from the match), what it runs into, and which goal it flies to. */
+  private pick(events: readonly GameEvent[], s: GameState, at: number, points: number, now: number): void {
+    const { cols } = this;
+    const far = (a: number, b: number) => Math.hypot((a % cols) - (b % cols), Math.floor(a / cols) - Math.floor(b / cols));
+    for (let i = 0; i < s.clearing.length; i++) {
+      if (!s.clearing[i]) continue;
+      const k = s.kind[i]!;
+      let wait = Math.min(LATEST, far(i, at) * 24);
+      for (const e of events) {
+        if (e.type !== 'blast') continue;
+        const line = (e.fx === ROW && Math.floor(i / cols) === Math.floor(e.i / cols)) || (e.fx === COL && i % cols === e.i % cols);
+        wait = Math.min(wait, far(i, e.i) * (line ? 15 : 22));
+      }
+      this.popAt[i] = now + (this.reducedMotion ? 0 : wait);
+      this.popKind[i] = k === RAINBOW || k < 0 || k > 5 ? i % 6 : k;
+      this.pull[i] = -1;
+      for (const e of events) if (e.type === 'made' && s.kind[e.i] === k && i !== e.i && far(i, e.i) <= 2.3) this.pull[i] = e.i;
+      for (let g = 0; g < s.cfg.goals.length; g++) {
+        const goal = s.cfg.goals[g]!;
+        if (this.doneAt[g]) continue;
+        if (goal.type === 'pick' && goal.kind === k) this.fly(k, this.cx(i), this.cy(i), g, 1, this.popAt[i]!, 460);
+        else if (goal.type === 'leaves' && s.leaf[i]) this.fly(FLY_LEAF, this.cx(i), this.cy(i), g, 1, now + 230, 480);
+        else if (goal.type === 'score' && i === at) this.fly(FLY_STAR, this.cx(i), this.cy(i), g, points, now + 60, 460);
+      }
+    }
   }
 
   /** What a step reported, as sparks, numbers, flashes and a shake. */
@@ -149,15 +226,8 @@ export class MatchRenderer implements StageRenderer<Palette> {
     this.setBoard(s.w, s.h);
     for (const e of events) {
       if (e.type === 'clear') {
-        // each piece picked pops into sparks of its own colour
-        for (let i = 0; i < s.clearing.length; i++) {
-          if (!s.clearing[i]) continue;
-          const k = s.kind[i]!;
-          const t = pal.kinds[k === RAINBOW ? (i % 6) : k] ?? pal.kinds[0]!;
-          this.sparks.burst(this.cx(i), this.cy(i), t.face, 3, u * 3.4, u * 0.085, { life: 420 });
-          this.sparks.burst(this.cx(i), this.cy(i), t.light, 1, u * 2.6, u * 0.06, { life: 340 });
-        }
-        this.pops.add(this.cx(e.at), this.cy(e.at) - u * 0.2, e.points, e.cascade >= 2 ? pal.gold : pal.inkText, now, e.cascade >= 3, u * 1.5);
+        this.pick(events, s, e.at, e.points, now);
+        this.pops.add(this.cx(e.at), this.cy(e.at) - u * 0.2, e.points, e.cascade >= 2 ? pal.gold : pal.markEdge, now, e.cascade >= 3, u * 1.5);
         this.lookAt = this.cx(e.at);
         if (e.cascade >= 2) this.cheerAt = now;
       } else if (e.type === 'blast') {
@@ -168,8 +238,13 @@ export class MatchRenderer implements StageRenderer<Palette> {
         }
       } else if (e.type === 'made') {
         this.cheerAt = now;
+        let m = this.made[0]!;
+        for (const o of this.made) if (o.at < m.at) m = o;
+        m.at = now; m.i = e.i;
         this.sparks.burst(this.cx(e.i), this.cy(e.i), pal.gold, 8, u * 4, u * 0.09, { life: 520 });
       } else if (e.type === 'crate') {
+        this.hitAt[e.i] = now;
+        for (let g = 0; g < s.cfg.goals.length; g++) if (s.cfg.goals[g]!.type === 'crates' && !this.doneAt[g]) this.fly(FLY_CRATE, this.cx(e.i), this.cy(e.i), g, 1, now + 60, 480);
         this.sparks.burst(this.cx(e.i), this.cy(e.i), pal.box.face, 7, u * 4.5, u * 0.11, { gravity: u * 20, life: 560, square: true });
         this.sparks.burst(this.cx(e.i), this.cy(e.i), pal.boxBand, 3, u * 4, u * 0.08, { gravity: u * 20, life: 480, square: true });
       } else if (e.type === 'nope') {
@@ -180,12 +255,28 @@ export class MatchRenderer implements StageRenderer<Palette> {
         const x = this.x0 + ((e.left * 3 + 1) % this.cols + 0.5) * u;
         this.sparks.burst(x, this.y0 + u * 0.5, pal.gold, 6, u * 4, u * 0.09, { life: 420 });
         this.pops.add(x, this.y0 + u * 0.5, e.points, pal.gold, now, false, u * 0.6);
-      } else if (e.type === 'won') {
+        // (the spare move comes down from the counter)
+        this.fly(FLY_MOVE, this.surface.w / 2, -30, -1, 0, now, 260, x, this.y0 + u * 0.5);
+      } else if (e.type === 'moves') {
+        for (let k = 0; k < Math.min(3, e.n); k++) this.fly(FLY_MOVE, this.lookAt, this.y0 + this.rows * u * 0.5, -1, 0, now + k * 110, 620, this.surface.w / 2, -30);
+      } else if (e.type === 'chance') {
+        // Mimi throws the new moves up to the counter, one after another
         this.cheerAt = now;
-        for (let k = 0; k < 6; k++) {
-          this.sparks.burst(this.x0 + ((k + 0.5) / 6) * this.cols * u, this.y0 + u, pal.kinds[k]!.face, 7, u * 7, u * 0.11, { gravity: u * 14, life: 900, square: true });
-        }
+        this.pops.say(this.x0 + (this.cols * u) / 2, this.y0 + this.rows * u * 0.55, `+${BOOST.chance}`, pal.markEdge, now);
+        for (let k = 0; k < BOOST.chance; k++) this.fly(FLY_MOVE, this.mimiX, this.mimiY, -1, 0, now + k * 110, 820, this.surface.w / 2, -30);
+      } else if (e.type === 'stage') this.cheerAt = now;
+      else if (e.type === 'lost') this.lostAt = now;
+      else if (e.type === 'won') {
+        this.cheerAt = this.wonAt = now;
+        this.confetti();
       }
+    }
+  }
+
+  private confetti(): void {
+    const { unit: u, pal } = this;
+    for (let k = 0; k < 6; k++) {
+      this.sparks.burst(this.x0 + ((k + 0.5) / 6) * this.cols * u, this.y0 + u, pal.kinds[k]!.face, 7, u * 7, u * 0.11, { gravity: u * 14, life: 900, square: true });
     }
   }
 
@@ -197,6 +288,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
     const ctx = sf.begin();
     const u = this.unit;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
+    const last = this.lastDraw;
     this.lastDraw = now;
     this.sparks.reduced = this.reducedMotion;
     this.shake.reduced = this.reducedMotion;
@@ -204,15 +296,18 @@ export class MatchRenderer implements StageRenderer<Palette> {
 
     this.backdrop(ctx);
     this.mimi(ctx, s, now);
-    this.tokens(ctx, s);
+    this.tokens(ctx, s, now);
+    this.popSparks(s, last, now);
+    if (s.status === 'won') for (let k = 1; k < 3; k++) if (last < this.wonAt + k * 480 && now >= this.wonAt + k * 480) this.confetti();
 
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
-    this.crate(ctx, s);
+    this.crate(ctx, s, now);
     this.pieces(ctx, s, alpha, now);
     this.flashes(ctx, now);
-    this.rings(ctx, s, now);
+    this.rings(ctx, s, now, dt);
     ctx.restore();
+    this.flying(ctx, now);
 
     this.sparks.draw(ctx, dt);
     this.pops.draw(ctx, now, clamp(u * 0.46, 14, 30), this.font, pal.white, this.reducedMotion, this.x0, this.x0 + this.cols * u);
@@ -358,21 +453,23 @@ export class MatchRenderer implements StageRenderer<Palette> {
     const size = atSide ? beside : under;
     const x = atSide ? right + sideRoom * 0.5 : sf.w * 0.5;
     const feet = atSide ? bottom - u * 0.1 : bottom + Math.min(underRoom * 0.8, size * 2.9);
+    this.mimiX = x; this.mimiY = feet - size;
     if (size < 14) return;
     const f = this.face;
     const cheer = clamp01(1 - (now - this.cheerAt) / 900);
     f.blink = blinkAt(now, 0.6);
-    f.mood = s.status === 'lost' ? -1 : cheer > 0 || s.status === 'won' ? 1 : 0.3;
+    // (with the last moves she holds her breath while the pieces fall)
+    f.mood = s.status === 'lost' ? 0 : cheer > 0 || s.status === 'won' ? 1 : s.cfg.moves && s.moves <= 3 && s.phase !== 'idle' ? 2 : 0.3;
     f.lookX = clamp((this.lookAt - x) / (u * (atSide ? 5 : 3)), -1, 1);
     f.lookY = atSide ? 0 : -0.8;
-    const hop = this.reducedMotion ? 0 : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
+    const hop = this.reducedMotion ? 0 : s.status === 'won' ? Math.abs(Math.sin(((now - this.wonAt) / 460) * Math.PI)) : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
     f.stretch = 1 + hop * 0.1;
     drawFriend(ctx, 'mimi', x, feet - size - hop * size * 0.5, size, f, this.reducedMotion ? 0 : now);
   }
 
   /* ---------------- the goals ---------------- */
 
-  private tokens(ctx: CanvasRenderingContext2D, s: GameState): void {
+  private tokens(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const { surface: sf, pal, unit: u } = this;
     const goals = s.cfg.goals;
     const n = goals.length || (s.leavesLeft > 0 ? 1 : 0);
@@ -395,7 +492,22 @@ export class MatchRenderer implements StageRenderer<Palette> {
       const y = this.wide ? top + k * (h + lip + 10) : top - h - lip - 6;
       const g = goals[k];
       const c = g ? goalCount(s, g) : null;
-      const left = c ? c.max - c.value : s.leavesLeft;
+      // what is still on its way to the token is not counted yet
+      let coming = 0;
+      for (const f of this.flights) if (f.on && f.goal === k) coming += f.n;
+      const raw = !g ? 0 : g.type === 'score' ? s.score : g.type === 'pick' ? s.picked[g.kind]! : g.type === 'crates' ? s.cratesBroken : s.leavesTotal - s.leavesLeft;
+      const left = c ? c.max - Math.min(c.max, Math.max(0, raw - coming)) : s.leavesLeft;
+      this.tokX[k] = x + h * 0.55; this.tokY[k] = y + h * 0.5;
+      if (g && left <= 0 && !this.doneAt[k]) {
+        this.doneAt[k] = now;
+        if (s.step > 0) this.sparks.burst(x + w / 2, y + h / 2, pal.gold, 12, h * 5, h * 0.12, { life: 620 });
+      }
+      // it gives as something lands in it, and jumps when it is full
+      const since = clamp01((now - this.tokAt[k]!) / 260);
+      const full = this.doneAt[k] ? clamp01((now - this.doneAt[k]!) / 520) : 1;
+      const grow = this.reducedMotion ? 1 : 1 + Math.sin(since * Math.PI) * 0.1 + Math.sin(full * Math.PI) * 0.22;
+      ctx.save();
+      ctx.translate(x + w / 2, y + h / 2); ctx.scale(grow, grow); ctx.translate(-x - w / 2, -y - h / 2);
       slab(ctx, x, y, w, h, h * 0.3, pal.token, pal.tokenEdge, lip);
       this.goalSign(ctx, g ?? null, x + h * 0.55, y + h * 0.5, h * 0.3);
       if (left <= 0) {
@@ -404,9 +516,14 @@ export class MatchRenderer implements StageRenderer<Palette> {
         ctx.lineWidth = Math.max(3, h * 0.12);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+        // (drawn in one stroke as the goal is met)
+        const p = this.reducedMotion ? 1 : clamp01((now - this.doneAt[k]! - 60) / 260);
         ctx.beginPath();
-        ctx.moveTo(x + w * 0.56, y + h * 0.52); ctx.lineTo(x + w * 0.67, y + h * 0.68); ctx.lineTo(x + w * 0.84, y + h * 0.32);
-        ctx.stroke();
+        ctx.moveTo(x + w * 0.56, y + h * 0.52);
+        ctx.lineTo(x + w * lerp(0.56, 0.67, clamp01(p * 3)), y + h * lerp(0.52, 0.68, clamp01(p * 3)));
+        if (p > 1 / 3) ctx.lineTo(x + w * lerp(0.67, 0.84, (p - 1 / 3) * 1.5), y + h * lerp(0.68, 0.32, (p - 1 / 3) * 1.5));
+        if (p > 0) ctx.stroke();
+        ctx.restore();
         continue;
       }
       let text = NUM[left];
@@ -419,6 +536,50 @@ export class MatchRenderer implements StageRenderer<Palette> {
       ctx.textBaseline = 'middle';
       ctx.fillStyle = pal.tokenText;
       ctx.fillText(text, x + w * 0.5 + h * 0.5, y + h * 0.54, w - h * 1.1);
+      ctx.restore();
+    }
+  }
+
+  /** The sparks of each piece as its turn to pop comes. */
+  private popSparks(s: GameState, last: number, now: number): void {
+    const { unit: u, pal } = this;
+    for (let i = 0; i < s.kind.length; i++) {
+      const at = this.popAt[i]!;
+      if (at > now || at <= last) continue;
+      const t = pal.kinds[this.popKind[i]!]!;
+      this.sparks.burst(this.cx(i), this.cy(i), t.face, 3, u * 3.6, u * 0.09, { life: 420 });
+      this.sparks.burst(this.cx(i), this.cy(i), t.light, 1, u * 2.6, u * 0.06, { life: 340 });
+    }
+  }
+
+  /** What is on its way: fruit to its token, a leaf, a little crate, a star; and moves, golden apples to and from the counter. */
+  private flying(ctx: CanvasRenderingContext2D, now: number): void {
+    const { unit: u, pal } = this;
+    for (const f of this.flights) {
+      if (!f.on || now < f.born) continue;
+      const t = (now - f.born) / f.dur;
+      const x1 = f.goal < 0 ? f.x1 : this.tokX[f.goal]!;
+      const y1 = f.goal < 0 ? f.y1 : this.tokY[f.goal]!;
+      if (t >= 1) {
+        f.on = false;
+        if (f.goal >= 0) this.tokAt[f.goal] = now;
+        this.sparks.burst(x1, y1, f.what < 6 ? pal.kinds[f.what]!.light : pal.gold, 3, u * 2.4, u * 0.06, { life: 300 });
+        continue;
+      }
+      // it backs off a little, then goes, in an arc of its own
+      const k = t * t * (1.8 * t - 0.8);
+      const arc = Math.sin(t * Math.PI) * f.bend * u * 0.9;
+      const x = lerp(f.x0, x1, k) + arc;
+      const y = lerp(f.y0, y1, k);
+      const r = u * (f.goal < 0 ? 0.3 : lerp(0.36, 0.24, t));
+      if (f.what < 6) this.sprites.draw(ctx, KINDS[f.what]!, 'plain', x, y, r);
+      else if (f.what === FLY_LEAF) this.leaf(ctx, x, y, r);
+      else if (f.what === FLY_CRATE) this.box(ctx, x - r, y - r, r * 2);
+      else if (f.what === FLY_MOVE) {
+        this.sprites.draw(ctx, 'apple', 'golden', x, y, r * easeOutBack(clamp01(t * 5)));
+        ctx.fillStyle = pal.white;
+        glint(ctx, x + r * 0.7, y - r * 0.7, r * 0.4);
+      } else { ctx.fillStyle = pal.gold; ctx.beginPath(); starPath(ctx, x, y, r, t * 4); ctx.fill(); }
     }
   }
 
@@ -435,7 +596,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
 
   /* ---------------- the crate ---------------- */
 
-  private crate(ctx: CanvasRenderingContext2D, s: GameState): void {
+  private crate(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const { pal, unit: u, cols } = this;
     const look = pal.looks[this.look];
     const pad = PAD * u;
@@ -478,13 +639,28 @@ export class MatchRenderer implements StageRenderer<Palette> {
         this.sparks.burst(this.cx(i), this.cy(i), pal.leaf.face, 5, u * 3.6, u * 0.1, { life: 560 });
         this.sparks.burst(this.cx(i), this.cy(i), pal.leaf.light, 2, u * 2.8, u * 0.07, { life: 460 });
       }
+      if (!this.leafWas[i] && s.leaf[i] && s.step > 0) this.leafAt[i] = now + noise(i + 17) * 260;
       this.leafWas[i] = s.leaf[i]!;
       if (s.leaf[i]) {
+        // (one laid during play sails down into its cell)
+        const k = this.reducedMotion ? 1 : clamp01((now - this.leafAt[i]!) / 460);
         ctx.fillStyle = pal.leafTile;
+        ctx.globalAlpha = k;
         ctx.beginPath(); ctx.roundRect(this.cx(i) - u / 2 + gap, this.cy(i) - u / 2 + gap, u - gap * 2, u - gap * 2, u * 0.2); ctx.fill();
-        this.leaf(ctx, this.cx(i), this.cy(i), u * 0.42);
+        this.leaf(ctx, this.cx(i) + Math.sin(k * 7) * (1 - k) * u * 0.5, this.cy(i) - (1 - easeOutCubic(k)) * u * 1.4, u * 0.42);
+        ctx.globalAlpha = 1;
       }
-      if (s.kind[i] === CRATE) this.box(ctx, this.cx(i) - u * 0.43, this.cy(i) - u * 0.45, u * 0.86);
+      if (s.kind[i] === CRATE) {
+        // (hit, it jumps and comes apart)
+        const hit = (now - this.hitAt[i]!) / 250;
+        if (hit >= 0 && hit < 1 && !this.reducedMotion) {
+          ctx.save();
+          ctx.globalAlpha = 1 - hit * hit;
+          ctx.translate(this.cx(i), this.cy(i)); ctx.rotate((noise(i) - 0.5) * hit); ctx.scale(1 + hit * 0.25, 1 + hit * 0.25);
+          this.box(ctx, -u * 0.43, -u * 0.45, u * 0.86);
+          ctx.restore();
+        } else this.box(ctx, this.cx(i) - u * 0.43, this.cy(i) - u * 0.45, u * 0.86);
+      }
     }
   }
 
@@ -561,15 +737,26 @@ export class MatchRenderer implements StageRenderer<Palette> {
     const still = this.reducedMotion;
     const t = s.phaseLen > 0 ? clamp01((s.phaseStep + alpha) / s.phaseLen) : 1;
     const falling = s.phase === 'fall';
-    const fall = falling ? fallEase(t, still) : 1;
-    // a small bounce as the pieces land
-    const bounce = falling && !still && t > 0.8 ? Math.sin(((t - 0.8) / 0.2) * Math.PI) * u * 0.07 : 0;
+    const fall = falling ? easeOutCubic(t) : 1;
+    // all fall with the same weight: those with a short way land first, the last one as four fifths of the fall are over
+    let far = 0;
+    if (falling) for (let i = 0; i < s.drop.length; i++) if (s.drop[i]! > far) far = s.drop[i]!;
+    const gone = far * (t / 0.8) * (t / 0.8);
     // a swap slides both ways; a swap that is no move goes a third of the way and comes back
     const slide = s.phase === 'swap' ? 1 - (still ? t : easeInOut(t)) : s.phase === 'bump' ? Math.sin(t * Math.PI) * 0.3 * (still ? 0.5 : 1) : 0;
     // the hint: the two pieces lean towards each other for a moment, again and again
     const beat = (now % 1500) / 420;
     const lean = s.hintA >= 0 && s.phase === 'idle' && !still && beat < 1 ? Math.sin(beat * Math.PI * 2) * 0.09 : 0;
     const mix = s.phase === 'shuffle' ? Math.abs(1 - 2 * t) : 1;
+    const swirl = s.phase === 'shuffle' && !still;
+    const mx = this.x0 + (cols * u) / 2;
+    const my = this.y0 + (this.rows * u) / 2;
+    // idle life: now and then one piece gives a hop
+    const turn = Math.floor(now / 2300);
+    const hopT = (now % 2300) / 520;
+    const hopper = !still && s.status === 'playing' && s.phase === 'idle' && s.hintA < 0 && hopT < 1 ? Math.floor(noise(turn) * s.kind.length) : -1;
+    const won = s.status === 'won' && !still ? now - this.wonAt : -1;
+    const lost = s.status === 'lost' && !still ? clamp01((now - this.lostAt) / 900) : 0;
     if (falling) {
       // what drops in comes from behind the crate's upper edge
       ctx.save();
@@ -586,48 +773,95 @@ export class MatchRenderer implements StageRenderer<Palette> {
         if (k < 0 || k === CRATE || (picked > 0) !== (pass === 1)) continue;
         let x = this.cx(i);
         let y = this.cy(i);
-        let scale = mix;
-        if (falling && s.drop[i]) y -= s.drop[i]! * u * (1 - fall) + bounce;
+        let sx = 1;
+        let sy = 1;
+        let rot = 0;
+        if (swirl) {
+          // the whole crate is stirred: in to the middle and out again
+          const a = (1 - mix) * 2.4 * (t < 0.5 ? 1 : -1);
+          const d = 0.25 + 0.75 * mix;
+          const dx = (x - mx) * d;
+          const dy = (y - my) * d;
+          x = mx + dx * Math.cos(a) - dy * Math.sin(a);
+          y = my + dx * Math.sin(a) + dy * Math.cos(a);
+          sx = sy = 0.55 + 0.45 * mix;
+          rot = a;
+        } else sx = sy = mix;
+        if (falling && s.drop[i]) {
+          if (still) y -= s.drop[i]! * u * (1 - fall);
+          else {
+            const over = s.drop[i]! - gone;
+            if (over > 0) { this.air[i] = 1; y -= over * u; sy = 1 + Math.min(0.12, t * 0.16); sx = 2 - sy; }
+          }
+        }
+        if (this.air[i] && !(falling && s.drop[i]! - gone > 0)) { this.air[i] = 0; this.landAt[i] = now; }
+        const since = (now - this.landAt[i]!) / LAND_MS;
+        if (since < 1 && !still && !this.air[i] && !slide) {
+          // it gives as it lands, its foot where it stands
+          const e = Math.sin(since * Math.PI * 1.5) * (1 - since);
+          sx = 1 + 0.17 * e; sy = 1 - 0.24 * e;
+          y += u * 0.35 * 0.24 * e;
+        }
+        if (i === hopper) { const e = Math.sin(hopT * Math.PI); y -= e * u * 0.12; rot = Math.sin(hopT * Math.PI * 4) * 0.14 * (1 - hopT); sy = 1 + 0.06 * e; }
+        if (i === s.sel && !still) { sx = sy = 1.08; rot = Math.sin(now / 170) * 0.06; }
+        if (won >= 0) {
+          // the whole crate hops in a wave that runs across it
+          const w = won / 260 - ((i % cols) + Math.floor(i / cols)) * 0.5;
+          if (w > 0) { const e = Math.max(0, Math.sin(w)); y -= e * u * 0.2; rot = Math.sin(w * 0.5) * 0.12; }
+        } else if (lost) rot = Math.sin(now / 800 + i * 1.7) * 0.07 * lost;
         if (slide && (i === s.swapA || i === s.swapB)) {
           const o = i === s.swapA ? s.swapB : s.swapA;
           x += (this.cx(o) - x) * slide;
           y += (this.cy(o) - y) * slide;
+          // (one passes over the other)
+          if (!still) sx = sy = 1 + Math.sin(slide * Math.PI) * (i === s.swapA ? -0.14 : 0.16);
         } else if (lean && (i === s.hintA || i === s.hintB)) {
           const o = i === s.hintA ? s.hintB : s.hintA;
           x += (this.cx(o) - x) * lean;
           y += (this.cy(o) - y) * lean;
         }
         if (picked === 1) {
-          // a pop: it grows and fades (it only fades, sooner, under reduced motion)
-          scale = still ? 1 : 1 + 0.4 * easeOutCubic(t);
-          ctx.globalAlpha = a0 * clamp01(still ? 1 - t * 2 : 1.5 - t * 1.5);
-        } else if (picked === 2 && !still) scale = 1 + Math.sin(t * Math.PI) * 0.22;
-        if (still && s.phase === 'shuffle') { scale = 1; ctx.globalAlpha = a0 * mix; }
-        this.piece(ctx, k, s.special[i]!, x, y, scale, now, i);
+          // a pop, when its turn comes: it swells and is gone, or runs into the special it makes (it only fades under reduced motion)
+          const q = (now - this.popAt[i]!) / POP_MS;
+          const into = this.pull[i]!;
+          if (still) ctx.globalAlpha = a0 * clamp01(1 - t * 2);
+          else if (q >= 1) continue;
+          else if (q > 0 && into >= 0) {
+            const e = q * q;
+            x = lerp(x, this.cx(into), e); y = lerp(y, this.cy(into), e);
+            sx = sy = 1 - 0.45 * e;
+          } else if (q > 0) {
+            sx = sy = q < 0.35 ? 1 + 0.26 * (q / 0.35) : 1.26 * (1 - ((q - 0.35) / 0.65) ** 2);
+            rot = (noise(i + 3) - 0.5) * q;
+          }
+        } else if (picked === 2 && !still) { sx = sy = 1 + Math.sin(t * Math.PI) * 0.26; rot = Math.sin(t * Math.PI * 4) * 0.08; }
+        if (still && s.phase === 'shuffle') { sx = sy = 1; ctx.globalAlpha = a0 * mix; }
+        this.piece(ctx, k, s.special[i]!, x, y, sx, sy, rot, now, i);
         ctx.globalAlpha = a0;
       }
     }
     if (falling) ctx.restore();
   }
 
-  private piece(ctx: CanvasRenderingContext2D, k: number, special: number, x: number, y: number, scale: number, now: number, i: number): void {
+  private piece(ctx: CanvasRenderingContext2D, k: number, special: number, x: number, y: number, sx: number, sy: number, rot: number, now: number, i: number): void {
     const u = this.unit;
-    if (scale <= 0.02) return;
-    const scaled = scale !== 1;
-    if (scaled) { ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale); x = 0; y = 0; }
+    if (sx <= 0.02 || sy <= 0.02) return;
+    const scaled = sx !== 1 || sy !== 1 || rot !== 0;
+    if (scaled) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(sx, sy); x = 0; y = 0; }
     if (k === RAINBOW) this.rainbow(ctx, x, y, now);
     else {
       if (special === BURST) this.burstMark(ctx, x, y, now, i);
       this.sprites.draw(ctx, KINDS[k]!, 'plain', x, y, u * 0.35);
-      if (special === ROW || special === COL) this.arrow(ctx, x, y, special === COL);
+      if (special === ROW || special === COL) this.arrow(ctx, x, y, special === COL, this.reducedMotion ? 0 : Math.max(0, Math.sin(now / 260 + i)));
     }
     if (scaled) ctx.restore();
   }
 
   /** The line piece's mark: a white band with an arrow head at each end, across or down, in a dark outline (the wells are nearly white). */
-  private arrow(ctx: CanvasRenderingContext2D, x: number, y: number, down: boolean): void {
+  private arrow(ctx: CanvasRenderingContext2D, x: number, y: number, down: boolean, beat: number): void {
     const { pal, unit: u } = this;
-    const half = u * 0.4;
+    // (its heads reach out and back)
+    const half = u * (0.385 + 0.045 * beat);
     const head = u * 0.15;
     const thick = u * 0.055;
     ctx.beginPath();
@@ -689,7 +923,34 @@ export class MatchRenderer implements StageRenderer<Palette> {
 
   private flashes(ctx: CanvasRenderingContext2D, now: number): void {
     const { pal, unit: u, cols, rows } = this;
-    const life = this.reducedMotion ? 160 : 300;
+    const still = this.reducedMotion;
+    // the ring each piece leaves as it pops
+    if (!still) {
+      ctx.strokeStyle = pal.mark;
+      for (let i = 0; i < cols * rows; i++) {
+        const q = (now - this.popAt[i]! - 50) / RING_MS;
+        if (q <= 0 || q >= 1 || this.pull[i]! >= 0) continue;
+        ctx.globalAlpha = 0.9 * (1 - q);
+        ctx.lineWidth = Math.max(1, u * 0.1 * (1 - q));
+        ctx.beginPath(); ctx.arc(this.cx(i), this.cy(i), u * (0.26 + 0.28 * easeOutCubic(q)), 0, TAU); ctx.stroke();
+      }
+    }
+    // a special just made shines
+    for (const m of this.made) {
+      const q = (now - m.at - 150) / 520;
+      if (q <= 0 || q >= 1) continue;
+      const x = this.cx(m.i);
+      const y = this.cy(m.i);
+      ctx.globalAlpha = 1 - q;
+      ctx.strokeStyle = pal.gold;
+      ctx.lineWidth = Math.max(1.5, u * 0.12 * (1 - q));
+      const k = still ? 0.5 : easeOutCubic(q);
+      ctx.beginPath(); ctx.arc(x, y, u * (0.4 + 0.5 * k), 0, TAU); ctx.stroke();
+      ctx.fillStyle = pal.gold;
+      for (let n = 0; n < 6; n++) glint(ctx, x + Math.cos((n / 6) * TAU + 0.5) * u * (0.45 + 0.55 * k), y + Math.sin((n / 6) * TAU + 0.5) * u * (0.45 + 0.55 * k), u * 0.2 * (1 - q));
+    }
+    ctx.globalAlpha = 1;
+    const life = still ? 160 : 340;
     for (const b of this.blasts) {
       if (!b.on) continue;
       const t = (now - b.born) / life;
@@ -697,29 +958,64 @@ export class MatchRenderer implements StageRenderer<Palette> {
       const x = this.cx(b.i);
       const y = this.cy(b.i);
       ctx.fillStyle = pal.mark;
-      ctx.globalAlpha = 0.75 * (1 - t);
-      ctx.beginPath();
-      if (b.fx === ROW) {
-        const h = u * (0.6 - 0.4 * t);
-        ctx.roundRect(this.x0, y - h / 2, cols * u, h, h / 2);
-      } else if (b.fx === COL) {
-        const w = u * (0.6 - 0.4 * t);
-        ctx.roundRect(x - w / 2, this.y0, w, rows * u, w / 2);
+      if (b.fx === ROW || b.fx === COL) {
+        // two darts shoot out along the line to the crate's sides, each with its tail
+        ctx.save();
+        ctx.beginPath(); ctx.rect(this.x0, this.y0, cols * u, rows * u); ctx.clip();
+        ctx.translate(x, y);
+        if (b.fx === COL) ctx.rotate(Math.PI / 2);
+        const to = still ? cols * u : t * 1.7 * Math.max(cols, rows) * u;
+        for (let pass = 0; pass < 2; pass++) {
+          ctx.fillStyle = pass ? pal.mark : pal.gold;
+          ctx.globalAlpha = (pass ? 0.95 : 0.7) * (1 - t * t);
+          const w = u * (pass ? 0.15 : 0.3) * (1 - 0.4 * t);
+          const tail = Math.max(0, to - u * 3.4);
+          ctx.beginPath();
+          for (let side = -1; side <= 1; side += 2) { ctx.moveTo(side * (to + u * 0.35), 0); ctx.lineTo(side * to, -w); ctx.lineTo(side * tail, 0); ctx.lineTo(side * to, w); ctx.closePath(); }
+          ctx.fill();
+        }
+        ctx.restore();
       } else if (b.fx === BURST || b.fx === BIG) {
-        const r = u * (b.fx === BIG ? 2.5 : 1.5) * (this.reducedMotion ? 1 : 0.5 + 0.5 * easeOutCubic(t));
-        ctx.roundRect(x - r, y - r, r * 2, r * 2, u * 0.3);
+        // a flash in the middle and a ring that runs out over the cells it takes
+        const far = u * (b.fx === BIG ? 2.6 : 1.6);
+        const r = far * (still ? 1 : 0.25 + 0.75 * easeOutCubic(t));
+        ctx.globalAlpha = 0.6 * (1 - t) * (1 - t);
+        ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+        for (let ring = 0; ring < (b.fx === BIG ? 2 : 1); ring++) {
+          ctx.globalAlpha = 0.95 * (1 - t);
+          ctx.strokeStyle = ring ? pal.mark : pal.burst.face;
+          ctx.lineWidth = Math.max(2, u * 0.26 * (1 - t));
+          ctx.beginPath(); ctx.arc(x, y, r * (1 - ring * 0.35), 0, TAU); ctx.stroke();
+        }
+      } else if (!still) {
+        // the rainbow reaches for every piece it takes
+        ctx.lineCap = 'round';
+        for (let i = 0; i < cols * rows; i++) {
+          const at = this.popAt[i]!;
+          if (at < b.born || i === b.i) continue;
+          const k = clamp01((now - b.born + 30) / (at - b.born + 60));
+          ctx.globalAlpha = 0.85 * (1 - t);
+          ctx.strokeStyle = pal.kinds[(i + b.i) % 6]!.face;
+          ctx.lineWidth = u * 0.13 * (1 - t);
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lerp(x, this.cx(i), k), lerp(y, this.cy(i), k)); ctx.stroke();
+        }
+        ctx.globalAlpha = 0.8 * (1 - t);
+        ctx.beginPath(); ctx.arc(x, y, u * (0.4 + 0.5 * easeOutCubic(t)), 0, TAU); ctx.fill();
       } else {
         ctx.globalAlpha = 0.3 * (1 - t);
-        ctx.roundRect(this.x0, this.y0, cols * u, rows * u, u * 0.2);
+        ctx.beginPath(); ctx.roundRect(this.x0, this.y0, cols * u, rows * u, u * 0.2); ctx.fill();
       }
-      ctx.fill();
       ctx.globalAlpha = 1;
     }
   }
 
-  private rings(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+  private rings(ctx: CanvasRenderingContext2D, s: GameState, now: number, dt: number): void {
     const { pal, unit: u } = this;
     if (s.status !== 'playing') return;
+    // (the cursor slides from cell to cell)
+    const near = this.reducedMotion || !s.cursorOn || this.curX < 0 ? 1 : 1 - Math.exp(-dt * 28);
+    this.curX = lerp(this.curX, this.cx(s.cursor), near);
+    this.curY = lerp(this.curY, this.cy(s.cursor), near);
     const breath = this.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 220);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -744,8 +1040,8 @@ export class MatchRenderer implements StageRenderer<Palette> {
       }
       if (s.cursorOn && s.cursor !== s.sel) {
         // the cursor: four corners
-        const x = this.cx(s.cursor);
-        const y = this.cy(s.cursor);
+        const x = this.curX;
+        const y = this.curY;
         const half = u * 0.45;
         const arm = u * 0.2;
         ctx.beginPath();

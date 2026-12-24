@@ -72,7 +72,7 @@ export const AlertDialogDescription = React.forwardRef<HTMLParagraphElement, Rea
 /** The two keys: stacked and full width on a phone; side by side from a tablet up, the confirming one at the right
  *  (two labels too long for one row wrap onto two, the confirming one on top). */
 export function AlertDialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="alert-dialog-footer" className={cn('grid gap-2 [&>*]:w-full sm:flex sm:flex-row-reverse sm:flex-wrap sm:gap-3 sm:[&>*]:flex-1 sm:[&>*]:px-5', className)} {...props} />;
+  return <div data-slot="alert-dialog-footer" className={cn('grid grid-cols-1 gap-2 [&>*]:w-full sm:flex sm:flex-row-reverse sm:flex-wrap sm:gap-3 sm:[&>*]:flex-1 sm:[&>*]:px-5', className)} {...props} />;
 }
 
 /** A phone's keys are the medium size (48 px), whatever size is asked for the wider panel. */

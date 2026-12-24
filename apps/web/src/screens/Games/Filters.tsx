@@ -146,7 +146,7 @@ function AgeFace({ age, size }: { age: AgeBand; size: number }) {
 }
 
 const groupHeading = 'px-1 text-small font-extrabold uppercase tracking-[0.08em] text-muted-foreground';
-const groupCard = 'grid overflow-hidden rounded-2xl border-2 border-border py-1';
+const groupCard = 'grid grid-cols-1 overflow-hidden rounded-2xl border-2 border-border py-1';
 const rowLook = 'min-h-13 flex-row-reverse items-center justify-between gap-3 px-4 py-1.5';
 const disc = 'grid size-9 shrink-0 place-items-center overflow-hidden rounded-full [&_svg]:size-5';
 
@@ -158,7 +158,7 @@ function Group<K extends AgeBand | Domain | Status | Mode>({ label, value, optio
   // kept in the options' own order, whatever order they were ticked in (so the address is stable)
   const toggle = (k: K, on: boolean) => onChange(options.filter((o) => (o === k ? on : value.includes(o))));
   return (
-    <section className="grid gap-2">
+    <section className="grid grid-cols-1 gap-2">
       <h3 id={id} className={groupHeading}>{label}</h3>
       <div role="group" aria-labelledby={id} className={groupCard}>
         {options.map((k) => (
@@ -185,7 +185,7 @@ function SortMenu({ locale, value, onChange }: { locale: Locale; value: GameSort
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         {/* (on a phone its padding and gaps are a little tighter: „PROGRESS” was cut on a 320 px phone, D-176) */}
-        <Button variant="quiet" className="min-w-0 max-sm:flex-1 max-sm:justify-start max-sm:gap-1.5 max-sm:px-3" leading={<ArrowDownUp aria-hidden />}
+        <Button variant="quiet" className="min-w-0 max-sm:flex-1 max-sm:justify-start max-sm:gap-1.5 max-sm:px-3 max-[19rem]:order-last max-[19rem]:basis-full" leading={<ArrowDownUp aria-hidden />}
           trailing={<ChevronDown aria-hidden className="max-sm:ml-auto" />}>
           <span className="sr-only">{s.label}: </span>
           <span className="truncate">{s.short[value]}</span>
@@ -193,7 +193,7 @@ function SortMenu({ locale, value, onChange }: { locale: Locale; value: GameSort
       </PopoverTrigger>
       {/* never taller than the room the screen has (a phone held low, 320 × 480): the card scrolls instead */}
       <PopoverContent align="start" arrow={false} collisionPadding={8} aria-labelledby="sort-title"
-        className="grid max-h-(--radix-popover-content-available-height) w-[min(21rem,calc(100vw-2rem))] gap-2 overflow-y-auto overscroll-contain p-3">
+        className="grid max-h-(--radix-popover-content-available-height) grid-cols-[minmax(0,1fr)] w-[min(21rem,calc(100vw-2rem))] gap-2 overflow-y-auto overscroll-contain p-3">
         <h2 id="sort-title" className={cn(groupHeading, 'pt-1')}>{s.menu}</h2>
         <RadioGroup aria-labelledby="sort-title" value={value} onValueChange={(v) => onChange(v as GameSort)} className="gap-0"
           onKeyDown={(e) => { arrowed.current = e.key.startsWith('Arrow'); }}>
@@ -201,7 +201,7 @@ function SortMenu({ locale, value, onChange }: { locale: Locale; value: GameSort
             <RadioGroupItem key={k} value={k} rowClassName={cn(rowLook, 'min-h-14 rounded-xl px-2 hover:bg-muted')}
               onClick={() => { if (!arrowed.current) setOpen(false); arrowed.current = false; }}
               label={<span className="flex items-center gap-3"><span aria-hidden className={cn(disc, SORT_LOOK[k])}>{SORT_ICON[k]}</span>{s.names[k]}</span>}
-              description={<span className="block pl-12">{s.about[k]}</span>} />
+              description={<span className="block pl-12 max-[19rem]:pl-0">{s.about[k]}</span>} />
           ))}
         </RadioGroup>
       </PopoverContent>
@@ -248,7 +248,7 @@ export function GameToolbar({ locale, filters, onFilters, sort, onSort, shown, t
   const on = filtersOn(filters);
   return (
     // the keys are one control height and stand on one line (the row aligns their tops: a slab's foot is a margin under it)
-    <div className="flex min-w-0 items-start gap-2">
+    <div className="flex min-w-0 items-start gap-2 max-[19rem]:flex-wrap">
       {/* how many are shown: a polite live region, seen on a laptop only */}
       <p aria-live="polite" className="mr-auto self-center text-body font-extrabold text-muted-foreground max-sm:sr-only">{s.count(shown, total)}</p>
       <FavouritesKey ref={favouritesRef} locale={locale} on={filters.favourites} onChange={(favourites) => onFilters({ ...filters, favourites })} />
@@ -258,7 +258,7 @@ export function GameToolbar({ locale, filters, onFilters, sort, onSort, shown, t
         <span className="max-sm:sr-only">{s.title}</span>
         {on > 0 && ' '}
         {on > 0 && (
-          <span className="grid size-6 place-items-center rounded-full bg-info-text text-caption font-black text-white max-sm:absolute max-sm:-top-2 max-sm:-right-2 dark:text-night-950">{on}</span>
+          <span data-slot="filter-count" className="grid size-6 place-items-center rounded-full bg-info-text text-caption font-black text-white max-sm:absolute max-sm:-top-2 max-sm:-right-2 dark:text-night-950">{on}</span>
         )}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
@@ -273,9 +273,10 @@ export function GameToolbar({ locale, filters, onFilters, sort, onSort, shown, t
             <Group label={s.mode} value={filters.mode} options={MODES} names={s.modes} onChange={(mode) => onFilters({ ...filters, mode })} />
           </SheetBody>
           {/* the way out: how many games the choice leaves, and clearing the drawer's filters beside it */}
-          {/* side by side where both fit; one under the other on the narrowest phones (D-153) */}
-          <SheetFooter className="grid gap-2 min-[360px]:grid-cols-[1fr_auto]">
-            <Button block onClick={() => setOpen(false)}>{s.show(shown)}</Button>
+          {/* side by side where both fit; one under the other where they do not (D-153): measured by the words themselves,
+              not by the screen's width („Arată 22 de jocuri” pushed „Șterge tot” past the drawer's edge at 390 px) */}
+          <SheetFooter className="flex flex-wrap gap-2 [&>*]:w-auto [&>*]:flex-auto max-sm:[&>*]:px-3.5">
+            <Button className="grow-[3]!" onClick={() => setOpen(false)}>{s.show(shown)}</Button>
             <Button variant="quiet" disabled={on === 0} onClick={() => onFilters({ ...NO_FILTERS, favourites: filters.favourites })}>{s.clearAll}</Button>
           </SheetFooter>
         </SheetContent>

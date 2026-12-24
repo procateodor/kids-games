@@ -1,9 +1,9 @@
-import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, lerp, noise, slab, starPath } from '../../kit/canvas';
+import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeInOut, easeOutBack, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
-import { FIELD, FLOOR_H, HOVER, LEANING, STEP_MS, TIMING } from '../engine/game';
+import { FIELD, FLOOR_H, HOVER, LEANING, MAX_MULT, STEP_MS, TIMING } from '../engine/game';
 import type { FloorKind, GameEvent, GameState } from '../engine/types';
 import type { LookId } from '../looks';
 import { SKY_STEPS, type Palette, type Tone } from './palette';
@@ -20,6 +20,10 @@ const CROWN = [[-0.5, 0.16, 0.6], [0.52, 0.2, 0.58], [0, -0.28, 0.76]] as const;
 /** What there is to see on the way up, one thing every `SIGHT_STEP` units: by day below, among the stars above. */
 const SIGHTS = ['birds', 'kite', 'balloon', 'birds', 'balloon', 'planet', 'comet', 'ringed'] as const;
 const SIGHT_STEP = 4.4;
+/** The floors that slid off: how long they lean before they go, how fast they fall (units a second squared), how long they are seen. */
+const SLIDE = { lean: 330, fall: 15, life: 1700 } as const;
+/** How long the friend takes to float down under a leaf when the floor went from under him. */
+const FLOAT_MS = 1250;
 
 /**
  * The Tower's picture: the field (10 units wide) centred in the board's box, the sky and the meadow on to the screen's
@@ -54,6 +58,21 @@ export class StackRenderer implements StageRenderer<Palette> {
   private cheerAt = -1e9;
   private gaspAt = -1e9;
   private startAt = -1;
+  private wonAt = -1e9;
+  /** When the last plank landed, was cut, or missed (by the clock: the steps stand still once the run is over). */
+  private landAt = -1e9;
+  private cutAt = -1e9;
+  private missAt = -1e9;
+  private party = 0;
+  /** When the tower's top went over, and where the friend stood on it. */
+  private toppleAt = -1e9;
+  /** (and how many floors were left under it) */
+  private left = 1;
+  private fromX = 0;
+  private fromH = 0;
+  /** Where a plank that fell will thud on the meadow, and when. */
+  private thudAt = 0;
+  private thudX = 0;
   private readonly riderFace = newFace();
   private readonly bearFace = newFace();
 
@@ -94,8 +113,9 @@ export class StackRenderer implements StageRenderer<Palette> {
     this.sparks.clear();
     this.pops.clear();
     this.shake.clear();
-    this.hopAt = this.cheerAt = this.gaspAt = -1e9;
+    this.hopAt = this.cheerAt = this.gaspAt = this.wonAt = this.toppleAt = this.landAt = this.cutAt = this.missAt = -1e9;
     this.startAt = -1;
+    this.party = this.thudAt = 0;
     this.snap = true;
     this.bubble = 0;
   }
@@ -113,16 +133,20 @@ export class StackRenderer implements StageRenderer<Palette> {
       } else if (e.type === 'land') {
         const x = this.sx(e.x);
         const y = this.sy((e.floor + 1) * FLOOR_H);
+        this.landAt = now;
         const wood = this.tone(e.kind, (e.floor - 1) % 6);
         if (e.cut > 0.02) {
+          this.cutAt = now;
           // sawdust where the saw went through
           const at = this.sx(s.cut.x - (s.cut.side * s.cut.w) / 2);
           this.sparks.burst(at, y + u * 0.2, wood.light, 7, u * 4, u * 0.08, { gravity: u * 20, life: 480, square: true, angle: -Math.PI / 2, fan: 1.2 });
         }
+        // the thud puffs out dust at both ends; a perfect one light, and more of it (and golden) the longer the row of them
+        const n = e.perfect ? 4 + Math.min(MAX_MULT, e.streak) : 3;
+        const puff = !e.perfect ? pal.cloud : e.streak >= 3 ? pal.gold.face : pal.white;
+        for (const side of [-1, 1]) this.sparks.burst(x + (side * e.w * u) / 2, y + u * 0.45, puff, n, u * (e.perfect ? 4 : 2.2), u * 0.08, { angle: side > 0 ? -0.25 : Math.PI + 0.25, fan: 0.8, gravity: u * 3, life: 420 });
         if (e.perfect) {
           this.cheerAt = now;
-          this.sparks.burst(x - (e.w * u) / 2, y + u * 0.2, pal.white, 5, u * 4, u * 0.08, { angle: Math.PI, fan: 0.9, life: 420 });
-          this.sparks.burst(x + (e.w * u) / 2, y + u * 0.2, pal.white, 5, u * 4, u * 0.08, { angle: 0, fan: 0.9, life: 420 });
           if (e.grew) this.sparks.burst(x, y, pal.gold.face, 8, u * 5, u * 0.09, { life: 520 });
         }
         if (e.star) this.sparks.burst(x, y - u * 0.4, pal.gold.face, 12, u * 6, u * 0.1, { life: 620 });
@@ -132,20 +156,35 @@ export class StackRenderer implements StageRenderer<Palette> {
       } else if (e.type === 'miss') {
         this.gaspAt = now;
         this.shake.kick(u * 0.2);
+        this.missAt = now;
+        this.thud(now, e.x, s.floors.length, 22, 0);
       } else if (e.type === 'caught') {
         this.sparks.burst(this.sx(e.x), this.sy(s.floors.length * FLOOR_H), pal.rope, 8, u * 4, u * 0.08, { life: 420 });
       } else if (e.type === 'topple') {
-        this.gaspAt = now;
-        this.shake.kick(u * 0.28);
+        this.gaspAt = this.toppleAt = now;
+        this.left = s.floors.length;
+        const last = s.fallen[s.fallen.length - 1]!;
+        this.fromX = last.x;
+        this.fromH = (s.floors.length + s.fallen.length) * FLOOR_H;
+        this.shake.kick(u * 0.22);
+        this.thud(now, last.x + e.dir * 3, s.floors.length, SLIDE.fall, SLIDE.lean + 60);
         this.sparks.burst(this.sx(s.floors[s.floors.length - 1]!.x), this.sy(s.floors.length * FLOOR_H), pal.wood.pine.light, 10, u * 4, u * 0.09, { gravity: u * 12, life: 620, square: true });
       } else if (e.type === 'marker') {
         this.sparks.burst(this.sx(FIELD.w - 0.75), this.sy((e.floor + 0.5) * FLOOR_H), pal.gold.face, 6, u * 3, u * 0.07, { life: 420 });
       } else if (e.type === 'milestone' || e.type === 'won') {
         this.cheerAt = now;
-        const y = this.sy(s.floors.length * FLOOR_H) - u * 1.5;
-        for (let i = 0; i < 6; i++) this.sparks.burst(this.sx(1.4 + i * 1.44), y, pal.hues[i]!.face, 6, u * 7, u * 0.12, { gravity: u * 14, life: 950, square: true });
+        if (e.type === 'won') { this.wonAt = now; this.party = 4; } else {
+          const y = this.sy(s.floors.length * FLOOR_H) - u * 1.5;
+          for (let i = 0; i < 6; i++) this.sparks.burst(this.sx(1.4 + i * 1.44), y, pal.hues[i]!.face, 6, u * 7, u * 0.12, { gravity: u * 14, life: 950, square: true });
+        }
       }
     }
+  }
+
+  /** A plank fell from `floors` up: dust will rise where and when it comes down on the meadow. */
+  private thud(now: number, x: number, floors: number, fall: number, wait: number): void {
+    this.thudX = x;
+    this.thudAt = now + wait + Math.sqrt((floors * FLOOR_H) / fall) * 1000;
   }
 
   draw(s: GameState, alpha: number, now: number): void {
@@ -182,13 +221,24 @@ export class StackRenderer implements StageRenderer<Palette> {
     ctx.translate(this.shake.x, this.shake.y);
     this.markers(ctx, s);
     this.tower(ctx, s, now);
-    this.loose(ctx, s, alpha);
+    this.loose(ctx, s, alpha, now);
     this.mover(ctx, s, alpha, now);
     this.riding(ctx, s, now);
     ctx.restore();
 
     this.windSigns(ctx, s, now);
     if (s.cfg.balance) this.level(ctx, s);
+    if (this.thudAt && now >= this.thudAt) {
+      this.thudAt = 0;
+      this.sparks.burst(this.sx(this.thudX), this.sy(0) + u * 0.25, pal.cloud, 9, u * 2.8, u * 0.13, { angle: -Math.PI / 2, fan: 1.5, gravity: u * 5, life: 520 });
+    }
+    // the tower is finished: rounds of confetti open over it, one after another
+    if (this.party > 0 && now - this.wonAt >= (4 - this.party) * 230) {
+      const k = 4 - this.party--;
+      const x = this.sx(FIELD.mid + [0, -2.7, 2.7, 0][k]!);
+      const y = this.sy(n * FLOOR_H) - u * [2.6, 3.3, 3.6, 4.4][k]!;
+      for (let i = 0; i < 4; i++) this.sparks.burst(x, y, pal.hues[(k * 2 + i) % 6]!.face, 7, u * (5 + i), u * 0.12, { gravity: u * 7, life: 900, square: i % 2 === 0 });
+    }
     this.sparks.draw(ctx, dt);
     this.pops.draw(ctx, now, clamp(u * 0.52, 14, 28), this.font, pal.popRim, still, this.x0, this.x0 + FIELD.w * u);
   }
@@ -239,7 +289,7 @@ export class StackRenderer implements StageRenderer<Palette> {
     for (let k = first; k <= last; k++) {
       const size = u * (0.55 + noise(k + 9) * 0.5);
       const span = sf.fullW + size * 6;
-      const drift = still ? 0 : now * 0.004 * u * (0.4 + noise(k));
+      const drift = still ? 0 : now * 0.0004 * u * (0.4 + noise(k));
       const x = sf.left - size * 3 + ((noise(k * 7 + 3) * span + drift) % span);
       const y = this.ground - (4.2 + k * 3.1 - far) * u;
       ctx.beginPath();
@@ -302,11 +352,13 @@ export class StackRenderer implements StageRenderer<Palette> {
     const wave = still || since > 2400 ? 0 : Math.abs(Math.sin(since / 190)) * (1 - since / 2400);
     const f = this.bearFace;
     f.blink = blinkAt(now, 0.8);
-    f.mood = s.status === 'lost' ? -0.4 : 1;
+    const glad = still || s.status !== 'won' ? 0 : Math.abs(Math.sin(((now - this.wonAt) / 460) * Math.PI));
+    const oh = now - this.gaspAt < 900;
+    f.mood = oh ? 2 : s.status === 'lost' ? 0.3 : now - this.cheerAt < 900 || s.status === 'won' ? 1 : 0.6;
     f.lookX = clamp((s.mover.x - 1) / 6, -1, 1);
     f.lookY = -0.8;
-    f.stretch = 1 + wave * 0.08;
-    drawFriend(ctx, 'martinel', bx, floor - size - wave * size * 0.35, size, f, 0);
+    f.stretch = 1 + wave * 0.08 + glad * 0.08;
+    drawFriend(ctx, 'martinel', bx, floor - size - Math.max(wave * 0.35, glad * 0.7) * size, size, f, still ? 0 : now);
   }
 
   /** Tufts and small flowers in the grass from `from` down to the screen's edge, a path for each colour. */
@@ -605,13 +657,15 @@ export class StackRenderer implements StageRenderer<Palette> {
     const sway = still ? 0 : u * 0.014 * s.lean * Math.sin(now / 620);
     const lip = Math.max(2, u * 0.14);
     const h = FLOOR_H * u - lip;
+    const hit = now - this.landAt;
+    const run = s.streak >= 2 ? Math.min(s.streak, 8) : 0;
     const from = Math.max(0, Math.floor(this.cam / FLOOR_H - (sf.bottom - this.ground) / (FLOOR_H * u)) - 1);
     for (let i = from; i < n; i++) {
       const f = floors[i]!;
       const y = this.sy((i + 1) * FLOOR_H);
       const cx = this.sx(f.x) + (i > anchor ? (i - anchor) * sway : 0);
       const w = f.w * u;
-      const since = (s.step - f.at) * STEP_MS;
+      const since = i === n - 1 ? hit : (s.step - f.at) * STEP_MS;
       if (f.anchor && i > 0) {
         // a platform's braces, where it reaches past the plank under it
         const under = floors[i - 1]!;
@@ -623,8 +677,20 @@ export class StackRenderer implements StageRenderer<Palette> {
         if (cx + w / 2 > ur + u * 0.3) { ctx.moveTo(ur, y + h * 0.9); ctx.lineTo(ur + Math.min(u * 0.8, cx + w / 2 - ur), y + h * 0.9); ctx.lineTo(ur, y + h + lip + u * 0.5); ctx.closePath(); }
         ctx.fill();
       }
-      const dip = !still && i === n - 1 && since < 130 ? lip * 0.7 * (1 - since / 130) : 0;
-      this.plank(ctx, f.kind, f.hue, cx, y, w, i, dip);
+      // the thud runs down the tower: each floor gives a little after the one above it, and comes back
+      const beat = (hit - (n - 1 - i) * 26) / 170;
+      const dip = still || beat < 0 || beat > 1 ? 0 : lip * 0.75 * Math.sin((1 - beat) * Math.PI * 0.5) * (1 - beat) * Math.max(0.15, 1 - (n - 1 - i) * 0.14);
+      // (the plank just laid is flattened a hair as it lands)
+      const flat = i === n - 1 ? dip * 0.5 : 0;
+      this.plank(ctx, f.kind, f.hue, cx, y, w + flat, i, dip);
+      if (i >= n - run && s.status !== 'lost') {
+        // the row of perfect floors is edged in gold, brighter with each one laid
+        ctx.strokeStyle = pal.gold.face;
+        ctx.globalAlpha = Math.min(1, 0.35 + run * 0.13) * (still ? 1 : 0.8 + 0.2 * Math.sin(now / 260 - i * 0.9));
+        ctx.lineWidth = Math.max(2, u * 0.075);
+        ctx.beginPath(); ctx.roundRect(cx - w / 2, y + dip, w, h, f.kind === 'log' ? h / 2 : Math.min(u * 0.11, w / 2)); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
       if (f.star && w > u * 0.7) {
         ctx.fillStyle = pal.gold.face;
         ctx.beginPath(); starPath(ctx, cx, y + dip + h / 2, h * 0.36); ctx.fill();
@@ -632,13 +698,13 @@ export class StackRenderer implements StageRenderer<Palette> {
       if (f.perfect && since < 420) {
         // a perfect drop: the plank flashes white and a rim rings out from it
         const k = since / 420;
-        const grow = still ? 0 : k * u * 0.4;
+        const grow = still ? 0 : k * u * (0.3 + 0.1 * Math.min(MAX_MULT, s.streak));
         if (since < 150) {
           ctx.fillStyle = pal.white;
           ctx.globalAlpha = 0.55 * (1 - since / 150);
           ctx.beginPath(); ctx.roundRect(cx - w / 2, y, w, h, u * 0.11); ctx.fill();
         }
-        ctx.strokeStyle = pal.white;
+        ctx.strokeStyle = i === n - 1 && s.streak >= 3 ? pal.gold.face : pal.white;
         ctx.globalAlpha = 0.9 * (1 - k);
         ctx.lineWidth = Math.max(2, u * 0.08);
         ctx.beginPath(); ctx.roundRect(cx - w / 2 - grow, y - grow, w + grow * 2, h + lip + grow * 2, u * 0.11 + grow); ctx.stroke();
@@ -648,64 +714,84 @@ export class StackRenderer implements StageRenderer<Palette> {
   }
 
   /** What has come loose: the piece the saw took, a plank that missed, the floors that slid off. */
-  private loose(ctx: CanvasRenderingContext2D, s: GameState, alpha: number): void {
+  private loose(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
     const u = this.unit;
     const still = this.reducedMotion;
     const lip = Math.max(2, u * 0.14);
     const h = FLOOR_H * u - lip;
 
-    // the offcut tumbles away from the tower's side and fades
+    // the offcut tumbles off the tower's side and drops on the meadow
     const c = s.cut;
-    const ce = s.step - c.at + alpha;
-    if (ce < 46) {
-      const t = ce / 60;
-      ctx.save();
-      ctx.globalAlpha = clamp01(1 - ce / 46);
-      ctx.translate(this.sx(c.x) + (still ? 0 : c.side * t * u * 2.2), this.sy((c.floor + 1) * FLOOR_H) + h / 2 + (still ? 0 : t * t * u * 16));
-      if (!still) ctx.rotate(c.side * t * 5);
-      this.plank(ctx, 'plain', c.hue, 0, -h / 2, c.w * u, c.floor);
-      ctx.restore();
-    }
+    const ct = now - this.cutAt;
+    if (ct >= 0 && ct < 800) this.tumble(ctx, 'plain', c.hue, c.floor, c.x, (c.floor + 0.5) * FLOOR_H, c.w, c.side, ct / 1000, 16, 2.2, 1, (800 - ct) / 250);
 
-    // a plank that missed falls past the tower; one the rope caught swings back up
+    // a plank that missed falls past the tower and lies in the grass; one the rope caught swings back up
     const m = s.missed;
+    const mt = now - this.missAt;
+    if (mt >= 0 && mt < 1000) this.tumble(ctx, m.kind, s.floors.length % 6, s.floors.length, m.x, (s.floors.length + 0.5) * FLOOR_H, m.w, m.side, mt / 1000, 22, 1.5, 1, (1000 - mt) / 300);
     const me = s.step - m.at + alpha;
-    if (s.phase === 'miss' && me >= 0) {
+    if (s.phase === 'miss' && me >= 0 && m.caught) {
       const landY = this.sy((s.floors.length + 1) * FLOOR_H);
-      const t = me / 60;
       const x = this.sx(m.x);
       ctx.save();
-      if (m.caught) {
-        const k = clamp01(me / TIMING.caught);
-        const y = landY + (still ? 0 : Math.sin(k * Math.PI) * u * 0.7) - k * HOVER * u;
-        this.ropes(ctx, x, y, m.w * u);
-        ctx.translate(x, y + h / 2);
-        if (!still) ctx.rotate(Math.sin(k * Math.PI * 3) * 0.08 * (1 - k));
-      } else {
-        ctx.globalAlpha = clamp01(1.4 - me / (TIMING.miss * 0.75));
-        ctx.translate(x + (still ? 0 : m.side * t * u * 1.5), landY + h / 2 + (still ? 0 : t * t * u * 22));
-        if (!still) ctx.rotate(m.side * t * 3.2);
-      }
+      const k = clamp01(me / TIMING.caught);
+      const y = landY + (still ? 0 : Math.sin(k * Math.PI) * u * 0.7) - k * HOVER * u;
+      this.ropes(ctx, x, y, m.w * u);
+      ctx.translate(x, y + h / 2);
+      if (!still) ctx.rotate(Math.sin(k * Math.PI * 3) * 0.08 * (1 - k));
       this.plank(ctx, m.kind, s.floors.length % 6, 0, -h / 2, m.w * u, s.floors.length);
       ctx.restore();
     }
+    this.slid(ctx, s, now);
+  }
 
-    // the floors that slid off: a wobble first, then they go over the side one after another, softly
-    const fe = s.step - s.fallenAt + alpha;
-    if (fe < TIMING.topple && s.fallen.length) {
-      const base = s.floors.length;
-      const go = Math.max(0, fe - 20) / 60;
-      for (let i = 0; i < s.fallen.length; i++) {
-        const f = s.fallen[i]!;
-        const lag = Math.max(0, go - i * 0.04);
-        ctx.save();
-        ctx.globalAlpha = clamp01(1.6 - (fe / TIMING.topple) * 1.7);
-        const wobble = still || fe >= 20 ? 0 : Math.sin(fe * 0.85) * u * 0.05 * (i + 1);
-        ctx.translate(this.sx(f.x) + wobble + (still ? 0 : s.fallenDir * lag * lag * u * (9 + i)), this.sy((base + i + 1) * FLOOR_H) + h / 2 + (still ? 0 : lag * lag * u * 14));
-        if (!still) ctx.rotate(s.fallenDir * lag * lag * (2.4 + i * 0.3));
-        this.plank(ctx, f.kind, f.hue, 0, -h / 2, f.w * u, base + i);
-        ctx.restore();
-      }
+  /**
+   * A piece of wood `t` seconds after it came loose at (`x`, `h` above the ground): it falls to `dir`'s side at `fall`
+   * units a second squared, turns over so that it comes down flat, hops once and lies there. Reduced motion fades it in place.
+   */
+  private tumble(ctx: CanvasRenderingContext2D, kind: FloorKind, hue: number, n: number, x: number, h: number, w: number, dir: number, t: number, fall: number, drift: number, turns: number, alpha: number, rest = FLOOR_H * 0.2, from = 0): void {
+    const u = this.unit;
+    const still = this.reducedMotion;
+    const down = Math.sqrt(Math.max(0.02, (h - rest) / fall));
+    const k = still ? 0 : Math.min(1, t / down);
+    const after = still ? 0 : t - down;
+    const hop = after > 0 && after < 0.24 ? Math.sin((after / 0.24) * Math.PI) * 0.2 : 0;
+    ctx.save();
+    ctx.globalAlpha = clamp01(alpha);
+    ctx.translate(this.sx(x + (still ? 0 : dir * drift * (k * down + Math.max(0, after) * 0.35))), this.sy(h - (still ? 0 : fall * Math.min(t, down) ** 2) + hop));
+    ctx.rotate(from + (dir * Math.PI * turns - from) * k * (0.35 + 0.65 * k));
+    this.plank(ctx, kind, hue, 0, (Math.max(2, u * 0.14) - FLOOR_H * u) / 2, w * u, n);
+    ctx.restore();
+  }
+
+  /** The floors that slid off: they lean over together about the edge that gave way, go over it one by one and land flat on the meadow. */
+  private slid(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+    const u = this.unit;
+    const age = now - this.toppleAt;
+    if (age < 0 || age >= SLIDE.life || !s.fallen.length) return;
+    const base = this.left;
+    const under = s.floors[base - 1] ?? s.floors[0]!;
+    const dir = s.fallenDir;
+    if (this.reducedMotion) {
+      ctx.globalAlpha = clamp01(1 - age / 700);
+      for (let i = 0; i < s.fallen.length; i++) { const f = s.fallen[i]!; this.plank(ctx, f.kind, f.hue, this.sx(f.x), this.sy((base + i + 1) * FLOOR_H), f.w * u, base + i); }
+      ctx.globalAlpha = 1;
+      return;
+    }
+    const lean = dir * 0.2 * Math.pow(clamp01(age / SLIDE.lean), 2);
+    const px = under.x + (dir * under.w) / 2;
+    const ph = base * FLOOR_H;
+    const cos = Math.cos(lean);
+    const sin = Math.sin(lean);
+    for (let i = 0; i < s.fallen.length; i++) {
+      const f = s.fallen[i]!;
+      // where the lean carries it: a turn about the edge
+      const dx = f.x - px;
+      const dh = (i + 0.5) * FLOOR_H;
+      const x0 = px + dx * cos + dh * sin;
+      const h0 = ph + dh * cos - dx * sin;
+      const t = Math.max(0, (age - SLIDE.lean - (s.fallen.length - 1 - i) * 28) / 1000);
+      this.tumble(ctx, f.kind, f.hue, base + i, x0, h0, f.w, dir, t, SLIDE.fall, 3.6 + (i % 4) * 0.9, 1, (SLIDE.life - age) / 350, FLOOR_H * (0.3 + (i % 3) * 0.55), lean);
     }
   }
 
@@ -772,18 +858,103 @@ export class StackRenderer implements StageRenderer<Palette> {
   private riding(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const u = this.unit;
     const still = this.reducedMotion;
-    const size = u * 0.4;
+    const size = u * 0.42;
+    const won = s.status === 'won';
+    if (won) this.flag(ctx, now);
     const k = (now - this.hopAt) / 300;
-    const hop = still || k >= 1 || k < 0 ? 0 : Math.sin(k * Math.PI) * u * 0.42;
-    const squash = still ? 0 : Math.sin(clamp01((now - this.hopAt - 280) / 200) * Math.PI);
     const cheer = clamp01(1 - (now - this.cheerAt) / 900);
+    let hop = still || k >= 1 || k < 0 ? 0 : Math.sin(k * Math.PI) * u * 0.42;
+    const squash = still ? 0 : Math.sin(clamp01((now - this.hopAt - 280) / 200) * Math.PI);
+    // (a second little hop of joy when a row of perfect floors goes on; at the top he goes on hopping)
+    if (!still && won) hop = Math.abs(Math.sin(((now - this.wonAt) / 420) * Math.PI)) * u * 0.6;
+    else if (!still && hop <= 0 && s.streak >= 3 && cheer > 0 && cheer < 0.75) hop = Math.abs(Math.sin((cheer / 0.75) * Math.PI)) * u * 0.22;
     const f = this.riderFace;
+    const lean = s.cfg.balance && s.status === 'playing' ? s.lean : 0;
+    const afraid = Math.abs(lean) > 0.7;
     f.blink = blinkAt(now, 0);
-    f.mood = now - this.gaspAt < 1100 ? 2 : s.status === 'lost' ? -1 : cheer > 0 || s.status === 'won' ? 1 : 0.4;
-    f.lookX = s.phase === 'moving' ? clamp((s.mover.x - this.riderX) / 3, -1, 1) : 0;
-    f.lookY = s.phase === 'moving' ? -0.7 : 0;
+    f.mood = won ? 1 : now - this.gaspAt < 1100 || afraid ? 2 : s.status === 'lost' ? 0.1 : cheer > 0 ? 1 : 0.4;
+    f.lookX = afraid ? Math.sign(lean) : s.phase === 'moving' ? clamp((s.mover.x - this.riderX) / 3, -1, 1) : 0;
+    f.lookY = afraid ? 0.8 : s.phase === 'moving' ? -0.7 : 0;
     f.stretch = 1 - squash * 0.16 + (hop > 0 ? 0.06 : 0);
-    drawFriend(ctx, this.rider, this.sx(this.riderX), this.sy(this.riderH) - size * 1.06 - hop, size, f, still ? 0 : now);
+    let x = this.sx(this.riderX);
+    let y = this.sy(this.riderH) - size * 1.06 - hop;
+    // the floor went from under him: he floats down to what still stands under a leaf
+    const t = (now - this.toppleAt) / FLOAT_MS;
+    if (t >= 0 && t < 1 && !still) {
+      const e = easeInOut(clamp01((t - 0.16) / 0.84));
+      const swing = Math.sin(t * 9) * (1 - t);
+      const open = easeOutBack(clamp01((t - 0.1) / 0.16)) * (t > 0.94 ? (1 - t) / 0.06 : 1);
+      x = this.sx(lerp(this.fromX, this.riderX, e) + swing * 0.35);
+      y = this.sy(lerp(this.fromH, this.riderH, e)) - size * 1.06 - Math.sin(clamp01(t / 0.3) * Math.PI) * u * 0.3;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(swing * 0.16);
+      if (open > 0.02) this.parasol(ctx, size, open);
+      drawFriend(ctx, this.rider, 0, 0, size, f, now);
+      ctx.restore();
+      return;
+    }
+    // he leans against the tower's lean to keep his feet
+    const tip = still ? 0 : -lean * 0.24 + (afraid ? Math.sin(now / 90) * 0.05 : 0);
+    ctx.save();
+    ctx.translate(x, y + size);
+    ctx.rotate(tip);
+    drawFriend(ctx, this.rider, 0, -size, size, f, still ? 0 : now);
+    ctx.restore();
+  }
+
+  /** The leaf held over the friend who floats: its stalk, its dome and the ribs. */
+  private parasol(ctx: CanvasRenderingContext2D, size: number, open: number): void {
+    const { pal } = this;
+    const r = size * 1.75 * open;
+    const top = -size * 1.35;
+    ctx.strokeStyle = pal.tree.edge;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(2, size * 0.14);
+    ctx.beginPath(); ctx.moveTo(size * 0.75, size * 0.2); ctx.lineTo(size * 0.3, top); ctx.stroke();
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? pal.leaf : pal.tree.edge;
+      ctx.beginPath(); ctx.ellipse(0, top + (pass ? 0 : size * 0.13), r, r * 0.6, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = pal.tree.light;
+    ctx.lineWidth = Math.max(1.5, size * 0.08);
+    ctx.beginPath();
+    ctx.moveTo(0, top - r * 0.54); ctx.lineTo(0, top - r * 0.04);
+    for (const w of [-1, 1]) { ctx.moveTo(w * r * 0.5, top - r * 0.4); ctx.lineTo(w * r * 0.34, top - r * 0.04); }
+    ctx.stroke();
+  }
+
+  /** The finished tower's flag: it runs up its pole beside the friend and waves. */
+  private flag(ctx: CanvasRenderingContext2D, now: number): void {
+    const { unit: u, pal } = this;
+    const still = this.reducedMotion;
+    const t = still ? 1 : clamp01((now - this.wonAt) / 420);
+    const x = this.sx(this.riderX) + u * 0.75;
+    const foot = this.sy(this.riderH);
+    const tall = u * 2.3 * easeOutBack(clamp01(t * 1.6));
+    ctx.strokeStyle = pal.trunk;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(3, u * 0.12);
+    ctx.beginPath(); ctx.moveTo(x, foot); ctx.lineTo(x, foot - tall); ctx.stroke();
+    ctx.fillStyle = pal.gold.face;
+    ctx.beginPath(); ctx.arc(x, foot - tall, u * 0.13, 0, TAU); ctx.fill();
+    const y = foot - tall + u * 0.16 + (1 - t) * tall * 0.6;
+    const w = u * 1.35 * (0.3 + 0.7 * t);
+    const h = u * 0.85;
+    const wave = (k: number) => (still ? 0 : Math.sin(now / 130 - k * 4.4) * u * 0.1 * k);
+    for (let pass = 0; pass < 2; pass++) {
+      const dy = pass ? 0 : u * 0.08;
+      ctx.fillStyle = pass ? pal.hues[0]!.face : pal.hues[0]!.edge;
+      ctx.beginPath();
+      ctx.moveTo(x, y + dy);
+      ctx.quadraticCurveTo(x + w * 0.5, y + dy + wave(0.5) * 2, x + w, y + dy + wave(1));
+      ctx.lineTo(x + w * 0.8, y + dy + h / 2 + wave(0.8));
+      ctx.lineTo(x + w, y + dy + h + wave(1));
+      ctx.quadraticCurveTo(x + w * 0.5, y + dy + h + wave(0.5) * 2, x, y + dy + h);
+      ctx.fill();
+    }
+    ctx.fillStyle = pal.gold.face;
+    ctx.beginPath(); starPath(ctx, x + w * 0.4, y + h / 2 + wave(0.4), h * 0.28); ctx.fill();
   }
 
   /* ---------------- the wind, and the spirit level ---------------- */

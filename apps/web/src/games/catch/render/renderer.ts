@@ -1,11 +1,11 @@
-import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutBack, lerp, noise, slab, starPath } from '../../kit/canvas';
+import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeInOut, easeOutBack, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectibleSprites, collectiblePalette, drawGlints, drawRays } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { drawPowerToken } from '../../kit/token';
-import { FIELD, GROUND_Y, HANG_Y, RIM_Y, STEP_MS, stepsToRim } from '../engine/game';
+import { BASKET, FIELD, GROUND_Y, HANG_Y, MORE_SEC, RIM_Y, STEP_MS, multiplier, stepsToRim } from '../engine/game';
 import type { GameConfig, GameEvent, GameState, Item, PowerKind } from '../engine/types';
 import type { LookId } from '../looks';
 import type { BasketTone, Palette } from './palette';
@@ -15,6 +15,15 @@ const FRUIT_R = 0.42;
 const TREE = { first: 1.7, every: 3.3 } as const;
 /** How long a caught fruit takes to sink into the basket. */
 const SINK_MS = 190;
+/** A timed power flickers for its last steps, so its end is no surprise. */
+const ENDING = 110;
+/** How long the clock that was given more time stays on the sky. */
+const MORE_MS = 1500;
+const lit = (left: number): boolean => left > ENDING || (left >> 3) % 2 === 0;
+
+/** A fruit out of the game that still moves: missed and hopping on the grass, off the umbrella, up out of the basket at the end. */
+interface Loose { on: boolean; x: number; y: number; vx: number; vy: number; turn: number; kind: Item['kind']; look: 'plain' | 'golden' | 'poison'; at: number; life: number }
+
 /** Martinel's paws on the basket's rim: his own brown (kit/cast.ts; the cast's colours do not follow the theme). */
 const PAW = '#aa572a';
 
@@ -44,8 +53,12 @@ export class CatchRenderer implements StageRenderer<Palette> {
   private readonly sprites: CollectibleSprites;
   /** The fruit just caught, sinking into the basket and going along with it: `x` from the basket's middle. */
   private readonly sinking = Array.from({ length: 6 }, () => ({ on: false, x: 0, kind: 'apple' as Item['kind'], golden: false, at: 0 }));
-  /** Where the basket was drawn last. */
+  private readonly loose: Loose[] = Array.from({ length: 14 }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, turn: 0, kind: 'apple', look: 'plain', at: 0, life: 1 }));
+  /** Where the basket was drawn last, how fast it goes (a field a second), and how far it leans into its run. */
   private bx = 0;
+  private lastX = -1;
+  private run = 0;
+  private lean = 0;
   private readonly sparks = new Particles(140);
   private readonly points = new ScorePops(6);
   private readonly shake = new Shake();
@@ -56,8 +69,15 @@ export class CatchRenderer implements StageRenderer<Palette> {
   private cheerAt = -1e9;
   private gaspAt = -1e9;
   private shieldAt = -1e9;
-  /** The basket's width as drawn: it grows and shrinks to its real one. */
+  private goalAt = -1e9;
+  private moreAt = -1e9;
+  private wonAt = -1e9;
+  /** When the umbrella opened. */
+  private openAt = -1e9;
+  private hadShield = false;
+  /** The basket's width as drawn: it springs to its real one. */
   private shownW = 0;
+  private wideV = 0;
 
   /** The run whose place is drawn, that place, and the theme's palette as it is there. */
   private cfg: GameConfig | null = null;
@@ -112,9 +132,19 @@ export class CatchRenderer implements StageRenderer<Palette> {
     this.sparks.clear();
     this.points.clear();
     for (const g of this.sinking) g.on = false;
+    for (const g of this.loose) g.on = false;
     this.shake.clear();
-    this.catchAt = this.cheerAt = this.gaspAt = this.shieldAt = -1e9;
-    this.shownW = 0;
+    this.catchAt = this.cheerAt = this.gaspAt = this.shieldAt = this.goalAt = this.moreAt = this.wonAt = this.openAt = -1e9;
+    this.hadShield = false;
+    this.shownW = this.wideV = this.run = this.lean = 0;
+    this.lastX = -1;
+  }
+
+  /** A fruit let loose at (x, y) in pixels, its speeds in the drawing unit a second. */
+  private fling(x: number, y: number, vx: number, vy: number, kind: Item['kind'], look: Loose['look'], at: number, life: number): void {
+    let g = this.loose[0]!;
+    for (const o of this.loose) { if (!o.on) { g = o; break; } if (o.at < g.at) g = o; }
+    g.on = true; g.x = x; g.y = y; g.vx = vx; g.vy = vy; g.turn = 0; g.kind = kind; g.look = look; g.at = at; g.life = life;
   }
 
   /** What a step reported, as sparks, numbers, a squash and a shake. */
@@ -131,7 +161,8 @@ export class CatchRenderer implements StageRenderer<Palette> {
         for (const o of this.sinking) { if (!o.on) { g = o; break; } if (o.at < g.at) g = o; }
         const reach = Math.max(0, this.shownW * 0.5 - FRUIT_R * u);
         g.on = true; g.x = clamp(x - this.bx, -reach, reach); g.kind = e.kind; g.golden = e.golden; g.at = now;
-        this.sparks.burst(x, this.rim, e.golden ? pal.golden : pal.fruit[e.kind], e.golden ? 12 : 6, u * 5, u * 0.1, { angle: -Math.PI / 2, fan: 1.1, gravity: u * 14, life: 520 });
+        // (the longer the run of fruit, the more jumps out with each)
+        this.sparks.burst(x, this.rim, e.golden ? pal.golden : pal.fruit[e.kind], e.golden ? 12 : 5 + Math.min(5, e.combo >> 1), u * 5, u * 0.1, { angle: -Math.PI / 2, fan: 1.1, gravity: u * 14, life: 520 });
         const hot = e.golden || e.combo >= 6;
         this.points.add(x, this.rim - u * 1.1, e.points, hot ? pal.golden : pal.inkText, now, hot, u * 1.6);
         if (e.golden || (e.counted && e.combo % 5 === 0)) this.cheerAt = now;
@@ -146,7 +177,8 @@ export class CatchRenderer implements StageRenderer<Palette> {
         const x = this.sx(e.x);
         if (e.shielded) {
           this.shieldAt = now;
-          this.sparks.burst(x, this.rim - u * 1.4, pal.umbrella.face, 10, u * 5, u * 0.11, { gravity: u * 10, life: 640, square: true });
+          this.fling(x, this.rim - u * 2.2, x < this.x0 + this.fw / 2 ? 4 : -4, -9, 'apple', 'poison', now, 760);
+          this.sparks.burst(x, this.rim - u * 1.8, pal.umbrella.face, 10, u * 5, u * 0.11, { gravity: u * 10, life: 640, square: true });
         } else {
           this.gaspAt = now;
           this.catchAt = now;
@@ -156,13 +188,25 @@ export class CatchRenderer implements StageRenderer<Palette> {
       } else if (e.type === 'miss') {
         this.gaspAt = now - 350;
         if (e.counted) this.shake.kick(u * 0.14);
-        this.sparks.burst(this.sx(e.x), this.ground, pal.fruit[e.kind], 7, u * 3.5, u * 0.1, { angle: -Math.PI / 2, fan: 1.2, gravity: u * 18, life: 480, square: true });
+        // it hops on the grass and rolls off, away from the basket
+        this.fling(this.sx(e.x), this.ground - u * 0.3, this.sx(e.x) < this.bx ? -1.6 : 1.6, -5.2, e.kind, 'plain', now, 720);
+        this.sparks.burst(this.sx(e.x), this.ground, pal.grassDark, 5, u * 3, u * 0.08, { angle: -Math.PI / 2, fan: 1.2, gravity: u * 16, life: 380, square: true });
       } else if (e.type === 'gone') {
         if (e.variant === 'rotten') this.sparks.burst(this.sx(e.x), this.ground, pal.rotten, 4, u * 2.5, u * 0.08, { angle: -Math.PI / 2, fan: 1.2, gravity: u * 16, life: 380, square: true });
       } else if (e.type === 'goal' || e.type === 'wave') {
         this.cheerAt = now;
-      } else if (e.type === 'won') {
+        if (e.type === 'goal') this.goalAt = now;
+        this.sparks.burst(this.bx, this.rim - u * 0.6, pal.golden, 14, u * 7, u * 0.11, { angle: -Math.PI / 2, fan: 1.5, gravity: u * 9, life: 760 });
+      } else if (e.type === 'more') {
+        this.moreAt = now;
         this.cheerAt = now;
+        this.points.say(this.x0 + this.fw / 2, this.sy(5) - u * (this.reducedMotion ? 2.5 : 1.9), `+${MORE_SEC} s`, pal.golden, now);
+      } else if (e.type === 'won') {
+        this.cheerAt = this.wonAt = now;
+        // the harvest jumps up out of the basket for joy
+        const kinds = this.cfg?.rules.kinds ?? ['apple'];
+        const wanted = this.cfg?.goal?.type === 'kind' ? this.cfg.goal.kind : undefined;
+        if (!this.reducedMotion) for (let i = 0; i < 9; i++) this.fling(this.bx + (i % 3 - 1) * u * 0.4, this.rim, ((i * 5) % 9 - 4) * 1.15, -14.5 - (i % 3) * 2.2, wanted ?? kinds[i % kinds.length]!, i % 4 === 1 ? 'golden' : 'plain', now + 60 + i * 65, 1250);
         const colors = pal.fruit;
         for (let i = 0; i < 6; i++) this.sparks.burst(this.sx(0.8 + i * 1.7), this.sy(3.2), i % 3 === 0 ? pal.golden : i % 3 === 1 ? colors.apple : pal.leaf.light, 7, u * 7, u * 0.12, { gravity: u * 14, life: 900, square: true });
       } else if (e.type === 'lost') {
@@ -193,10 +237,33 @@ export class CatchRenderer implements StageRenderer<Palette> {
     const bx = this.sx(lerp(s.basket.px, s.basket.x, alpha));
     // the basket's width comes to its real one over a moment
     const full = s.basket.w * this.ux;
-    this.shownW = this.reducedMotion || this.shownW <= 0 ? full : this.shownW + (full - this.shownW) * Math.min(1, dt * 12);
+    if (this.reducedMotion || this.shownW <= 0) { this.shownW = full; this.wideV = 0; } else {
+      this.wideV += ((full - this.shownW) * 420 - this.wideV * 24) * dt;
+      this.shownW += this.wideV * dt;
+    }
+    // he leans into his run, and the other way for a moment as he stops; quick turns kick up grass
+    if (this.lastX >= 0 && dt > 0 && !this.reducedMotion) {
+      const v = clamp((bx - this.lastX) / dt / (this.ux * BASKET.speed), -1, 1);
+      if (Math.abs(v - this.run) > 0.7 && Math.abs(v) > 0.4) this.sparks.burst(bx - Math.sign(v) * this.shownW * 0.3, this.ground, pal.grassDark, 3, u * 2.4, u * 0.08, { angle: -Math.PI / 2 - Math.sign(v) * 0.7, fan: 0.5, gravity: u * 14, life: 320, square: true });
+      this.run = v;
+      this.lean += (v * 0.11 * Math.min(1, (u * 2.6) / this.shownW) - this.lean) * Math.min(1, dt * 14);
+    }
+    this.lastX = bx;
+    this.scattered(ctx, now, dt);
+    // after the last fruit the two go on hopping
+    const won = s.status === 'won' && !this.reducedMotion ? Math.abs(Math.sin(((now - this.wonAt) / 480) * Math.PI)) : 0;
+    ctx.save();
+    ctx.translate(bx, this.ground - won * u * 0.55);
+    ctx.rotate(this.lean);
+    ctx.translate(-bx, -this.ground);
     this.friend(ctx, s, bx, now);
+    ctx.restore();
     this.items(ctx, s, alpha, now);
     this.bx = bx;
+    ctx.save();
+    ctx.translate(bx, this.ground - won * u * 0.55);
+    ctx.rotate(this.lean);
+    ctx.translate(-bx, -this.ground);
     // a fruit just caught goes in behind the basket's front
     for (const g of this.sinking) {
       if (!g.on) continue;
@@ -208,9 +275,72 @@ export class CatchRenderer implements StageRenderer<Palette> {
     }
     this.basket(ctx, s, bx, now);
     ctx.restore();
+    if (now - this.moreAt < MORE_MS) this.clock(ctx, now - this.moreAt);
+    ctx.restore();
 
     this.sparks.draw(ctx, dt);
     this.points.draw(ctx, now, clamp(u * 0.5, 13, 26), this.font, pal.popEdge, this.reducedMotion, this.x0, this.x0 + this.fw);
+  }
+
+  /** The fruit out of the game: they fly, hop on the grass and fade (with reduced motion they lie where they fell). */
+  private scattered(ctx: CanvasRenderingContext2D, now: number, dt: number): void {
+    const { u } = this;
+    for (const g of this.loose) {
+      if (!g.on || now < g.at) continue;
+      const t = (now - g.at) / g.life;
+      if (t >= 1) { g.on = false; continue; }
+      const r = FRUIT_R * u * 0.94;
+      let flat = 0;
+      if (!this.reducedMotion) {
+        g.vy += 30 * dt;
+        g.x += g.vx * u * dt;
+        g.y += g.vy * u * dt;
+        g.turn += g.vx * dt * 1.6;
+        const floor = this.ground - r * 0.5;
+        if (g.y > floor && g.vy > 0) { g.y = floor; g.vy *= -0.42; g.vx *= 0.7; }
+        flat = clamp01(1 - (floor - g.y) / (r * 0.5)) * 0.14;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1 - t) * 3);
+      ctx.translate(g.x, g.y);
+      ctx.scale(1 + flat, 1 - flat);
+      ctx.rotate(g.turn);
+      this.sprites.draw(ctx, g.kind, g.look, 0, 0, r);
+      ctx.restore();
+    }
+  }
+
+  /** More time: a round clock comes up on the sky, its hand runs back and the time won fills in behind it. */
+  private clock(ctx: CanvasRenderingContext2D, age: number): void {
+    const { u, pal } = this;
+    const still = this.reducedMotion;
+    const t = age / MORE_MS;
+    const r = u * 1.35 * (still ? 1 : easeOutBack(clamp01(t * 5)) * (1 - 0.3 * clamp01((t - 0.85) / 0.15)));
+    const back = still ? 1 : easeInOut(clamp01((t - 0.18) / 0.45));
+    if (r <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = 1 - clamp01((t - 0.85) / 0.15);
+    ctx.translate(this.x0 + this.fw / 2, this.sy(5));
+    ctx.fillStyle = pal.power.slow.edge;
+    ctx.beginPath(); ctx.roundRect(-r * 0.16, -r * 1.36, r * 0.32, r * 0.4, r * 0.08); ctx.fill();
+    disc(ctx, 0, 0, r * 1.14, pal.power.slow.face, pal.power.slow.edge, Math.max(2, r * 0.1), pal.power.slow.light);
+    ctx.fillStyle = pal.white;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.88, 0, TAU); ctx.fill();
+    const top = -Math.PI / 2;
+    ctx.fillStyle = pal.golden;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r * 0.88, top - back * Math.PI * 1.25, top); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = pal.power.slow.edge;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(2, r * 0.07);
+    ctx.beginPath();
+    for (let i = 0; i < 12; i += 3) { const a = (i / 12) * TAU; ctx.moveTo(Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74); ctx.lineTo(Math.cos(a) * r * 0.66, Math.sin(a) * r * 0.66); }
+    ctx.stroke();
+    ctx.lineWidth = Math.max(3, r * 0.13);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r * 0.42);
+    const a = top - back * Math.PI * 1.25;
+    ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r * 0.64, Math.sin(a) * r * 0.64);
+    ctx.stroke();
+    ctx.restore();
   }
 
   /* ---------------- the orchard ---------------- */
@@ -532,6 +662,26 @@ export class CatchRenderer implements StageRenderer<Palette> {
     const { u, pal } = this;
     const still = this.reducedMotion;
     const whole = Math.max(1, s.cfg.rules.hang * 60);
+    const slow = s.power.slow > 0 && lit(s.power.slow);
+    if (s.power.magnet > 0 && lit(s.power.magnet)) {
+      // the magnet's hold: a dotted line from the basket to each fruit it draws, that runs down to it
+      ctx.strokeStyle = pal.power.magnet.face;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(2, u * 0.09);
+      ctx.globalAlpha = 0.55;
+      ctx.setLineDash([0.01, u * 0.3]);
+      ctx.lineDashOffset = still ? 0 : (-now / 1000) * u * 2.4;
+      ctx.beginPath();
+      for (const it of s.items) {
+        const x = this.sx(it.x);
+        if (it.hang > 0 || it.variant === 'rotten' || it.y < 4 || it.y > RIM_Y || Math.abs(x - this.bx) < u * 0.6) continue;
+        const y = this.sy(it.y);
+        ctx.moveTo(x, y); ctx.quadraticCurveTo(x, lerp(y, this.rim, 0.6), this.bx, this.rim);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
     for (const it of s.items) {
       const x = this.sx(lerp(it.px, it.x, alpha));
       const y = this.sy(lerp(it.py, it.y, alpha));
@@ -548,7 +698,23 @@ export class CatchRenderer implements StageRenderer<Palette> {
         ctx.translate(0, r);
       } else {
         ctx.translate(x, y);
-        if (!still) ctx.rotate(Math.sin(now / 260 + it.id * 1.7) * 0.14);
+        if (!still) {
+          // the faster it falls the longer it is drawn; it leaves the branch with a little stretch
+          const k = Math.min(0.09, it.speed * 0.014);
+          ctx.scale(1 - k * 0.6, 1 + k);
+          ctx.rotate(Math.sin(now / 260 + it.id * 1.7) * 0.14);
+        }
+        if (slow) {
+          // slow time: each thing comes down in a bubble of it
+          ctx.globalAlpha = 0.2;
+          ctx.fillStyle = pal.power.slow.face;
+          ctx.beginPath(); ctx.arc(0, 0, r * (1.42 + (still ? 0 : 0.08 * Math.sin(now / 210 + it.id))), 0, TAU); ctx.fill();
+          ctx.globalAlpha = 0.7;
+          ctx.strokeStyle = pal.power.slow.light;
+          ctx.lineWidth = Math.max(1.5, r * 0.09);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
       }
       if (it.power) this.token(ctx, it.power, r * 0.95);
       else {
@@ -598,8 +764,10 @@ export class CatchRenderer implements StageRenderer<Palette> {
     const fu = u * 0.85;
     const cheer = clamp01(1 - (now - this.cheerAt) / 800);
     const gasp = now - this.gaspAt < 900 && now >= this.gaspAt;
-    const hop = still ? 0 : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
-    const cy = this.rim - fu * 0.72 - hop * fu * 0.35;
+    const hop = still || s.status === 'won' ? 0 : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
+    // his steps show as he runs
+    const bob = still ? 0 : Math.abs(Math.sin(bx / (u * 0.55))) * Math.min(1, Math.abs(this.run) * 1.6) * 0.09;
+    const cy = this.rim - fu * (0.72 + bob) - hop * fu * 0.35;
 
     // he watches the thing that will land next
     let next: Item | null = null;
@@ -610,16 +778,22 @@ export class CatchRenderer implements StageRenderer<Palette> {
       if (t < soonest) { soonest = t; next = it; }
     }
     face.blink = blinkAt(now);
-    face.mood = gasp ? 2 : cheer > 0 || s.status === 'won' ? 1 : s.status === 'lost' ? -1 : 0.35;
+    // a good fruit nearly down and still out of reach: he holds his breath
+    const far = next !== null && next.variant !== 'rotten' && soonest < 34 && s.status === 'playing' && Math.abs(this.sx(next.x) - bx) > this.shownW * 0.5 + u * 0.9;
+    face.mood = s.status === 'won' ? 1 : gasp || far ? 2 : cheer > 0 ? 1 : s.status === 'lost' ? -0.2 : s.combo >= 6 ? 0.75 : 0.35;
     face.lookX = next ? clamp((this.sx(next.x) - bx) / (u * 3), -1, 1) : 0;
     face.lookY = next ? clamp((this.sy(next.y) - cy) / (u * 5), -1, 0.2) : 0;
-    face.stretch = 1 + hop * 0.08;
+    face.stretch = still ? 1 : 1 + hop * 0.1 - clamp01(1 - (now - this.catchAt) / 150) * 0.07;
 
     // the leaf umbrella over his head while it holds, and for a blink after it has saved him
-    const saved = clamp01(1 - (now - this.shieldAt) / 260);
+    const saved = clamp01(1 - (now - this.shieldAt) / 380);
+    if (s.shield > 0 && !this.hadShield) this.openAt = now;
+    this.hadShield = s.shield > 0;
     if (s.shield > 0 || saved > 0) {
-      const top = cy - fu * 1.55;
-      const r = fu * 1.5;
+      // (it opens with a spring, gives as it saves him and flies up)
+      const open = still ? 1 : easeOutBack(clamp01((now - this.openAt) / 300));
+      const top = cy - fu * 1.55 - (still || s.shield > 0 || saved <= 0 ? 0 : (easeOutCubic(1 - saved) * 1.6 - Math.sin(saved * Math.PI) * 0.25) * fu);
+      const r = Math.max(0, fu * 1.5 * open);
       const lip = Math.max(2, fu * 0.12);
       ctx.globalAlpha = s.shield > 0 ? 1 : saved;
       ctx.strokeStyle = pal.stick;
@@ -643,6 +817,9 @@ export class CatchRenderer implements StageRenderer<Palette> {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
+    // a goal met, or the harvest won: a round of light behind him
+    const glad = s.status === 'won' ? clamp01((now - this.wonAt) / 200) : Math.min(clamp01((now - this.goalAt) / 150), clamp01((1500 - now + this.goalAt) / 300));
+    if (glad > 0) drawRays(ctx, bx, cy, fu * 1.5 * glad, now, still, pal.golden);
     drawFriend(ctx, 'martinel', bx, cy, fu, face, still ? 0 : now);
   }
 
@@ -650,13 +827,16 @@ export class CatchRenderer implements StageRenderer<Palette> {
     const { u, pal, bh } = this;
     const t: BasketTone = pal.looks[this.look];
     const w = this.shownW;
-    const squash = this.reducedMotion ? 0 : clamp01(1 - (now - this.catchAt) / 170);
+    // it gives under the fruit and springs back a little past its shape
+    const since = (now - this.catchAt) / 340;
+    const squash = this.reducedMotion || since > 1 ? 0 : Math.cos(since * Math.PI * 2.2) * (1 - since) * (1 - since);
+    const mult = multiplier(s);
     const lip = Math.max(2, u * 0.11);
     const rimH = Math.max(5, u * 0.24);
     const r = FRUIT_R * u * 0.82;
 
     // the magnet's pull: two arcs over the basket
-    if (s.power.magnet > 0) {
+    if (s.power.magnet > 0 && lit(s.power.magnet)) {
       ctx.strokeStyle = pal.power.magnet.face;
       ctx.lineCap = 'round';
       ctx.lineWidth = Math.max(2, u * 0.08);
@@ -677,7 +857,9 @@ export class CatchRenderer implements StageRenderer<Palette> {
     const wanted = s.cfg.goal?.type === 'kind' ? s.cfg.goal.kind : undefined;
     const n = Math.min(Math.max(1, Math.floor((w - r) / (r * 1.5))), Math.ceil(s.caught / 2), 7);
     for (let i = 0; i < n; i++) {
-      this.sprites.draw(ctx, wanted ?? kinds[i % kinds.length] ?? 'apple', 'plain', (i - (n - 1) / 2) * r * 1.5, -bh + r * (0.55 - (i % 2) * 0.2), r);
+      // (they hop as another lands on them)
+      const hop = squash > 0 ? squash * r * (0.25 + (i % 3) * 0.12) : 0;
+      this.sprites.draw(ctx, wanted ?? kinds[i % kinds.length] ?? 'apple', 'plain', (i - (n - 1) / 2) * r * 1.5, -bh + r * (0.55 - (i % 2) * 0.2) - hop, r);
     }
 
     // the body, narrower at its foot, on its lip
@@ -742,6 +924,21 @@ export class CatchRenderer implements StageRenderer<Palette> {
     ctx.globalAlpha = 0.6;
     ctx.beginPath(); ctx.roundRect(-w * 0.4, -bh - rimH * 0.28, w * 0.34, Math.max(1.5, rimH * 0.22), rimH * 0.11); ctx.fill();
     ctx.globalAlpha = 1;
+    // the run of fruit gilds the rim, from its middle out to both ends as the multiplier grows
+    if (mult > 1) {
+      const long = (w + u * 0.14) * ((mult - 1) / 4);
+      ctx.fillStyle = pal.golden;
+      ctx.beginPath(); ctx.roundRect(-long / 2, -bh - rimH * 0.45, long, rimH * 0.72, rimH * 0.36); ctx.fill();
+      if (mult >= 4) drawGlints(ctx, 0, -bh, w * 0.5, now, 3, this.reducedMotion, pal.white);
+    }
+    if (s.power.wide > 0) {
+      // the wider basket's light round its rim
+      ctx.strokeStyle = pal.power.wide.face;
+      ctx.globalAlpha = lit(s.power.wide) ? 0.85 : 0.2;
+      ctx.lineWidth = Math.max(2, u * 0.08);
+      ctx.beginPath(); ctx.roundRect(-w / 2 - u * 0.17, -bh - rimH * 0.45 - u * 0.1, w + u * 0.34, rimH * 1.28 + u * 0.2, rimH); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     const paw = Math.min(u * 0.85 * 0.84, w / 2 - u * 0.2);
     ctx.fillStyle = PAW;
     ctx.beginPath();

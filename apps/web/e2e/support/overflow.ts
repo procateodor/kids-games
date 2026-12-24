@@ -13,7 +13,8 @@ export function textOverflows(page: Page, exempt: string[] = []): Promise<string
       const cls = typeof el.className === 'string' ? el.className.split(' ')[0] : '';
       return `${el.tagName.toLowerCase()}${id ? `[${id}]` : ''}${cls ? `.${cls}` : ''} „${(el.textContent ?? '').trim().slice(0, 40)}”`;
     };
-    if (document.documentElement.scrollWidth > window.innerWidth + 1) out.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${window.innerWidth}`);
+    // (the root's own width, not the window's: a phone's window widens with whatever sticks out)
+    if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) out.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${document.documentElement.clientWidth}`);
     const hidden = (el: Element) => {
       for (let e: Element | null = el; e; e = e.parentElement) {
         const cs = getComputedStyle(e);
@@ -51,4 +52,26 @@ export function textOverflows(page: Page, exempt: string[] = []): Promise<string
     }
     return [...new Set(out)];
   }, exempt);
+}
+
+/**
+ * Controls that run past the padding of the box that holds them while still inside the screen: „Șterge tot” touched the
+ * edge of the filters' drawer on a phone, and nothing was cut, so `textOverflows` could not see it.
+ */
+export function controlsPastPadding(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('button, a[href], input')) {
+      const parent = el.parentElement!;
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const box = getComputedStyle(parent);
+      if (r.width <= 1 || r.height <= 1 || cs.position === 'absolute' || cs.position === 'fixed' || cs.visibility === 'hidden') continue;
+      // placed past the edge on purpose, or in a strip that scrolls
+      if (parseFloat(cs.marginRight) < 0 || ['inline', 'contents'].includes(box.display) || ['auto', 'scroll'].includes(box.overflowX)) continue;
+      const edge = parent.getBoundingClientRect().right - parseFloat(box.paddingRight) - parseFloat(box.borderRightWidth);
+      if (r.right > edge + 1.5) out.push(`past its box: ${el.tagName.toLowerCase()} „${(el.textContent ?? '').trim().slice(0, 40)}” (${Math.round(r.right)} > ${Math.round(edge)})`);
+    }
+    return [...new Set(out)];
+  });
 }

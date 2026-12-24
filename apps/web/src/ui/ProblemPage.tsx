@@ -26,7 +26,7 @@ export function ProblemPage({ title, lead, pose, alert = false, actions }: {
     <div data-ui className="grid min-h-dvh grid-rows-[auto_1fr] bg-background text-foreground">
       <header className="mx-auto flex h-[calc(4rem+env(safe-area-inset-top))] w-full max-w-6xl items-center px-4 pt-[env(safe-area-inset-top)] sm:px-5">
         {/* a plain link, not the router's: after a crash the app's state may be what broke */}
-        <a href={HOME} className="inline-flex rounded-xl outline-none">
+        <a href={HOME} className="inline-flex min-h-11 items-center rounded-xl">
           <Logo />
         </a>
       </header>
