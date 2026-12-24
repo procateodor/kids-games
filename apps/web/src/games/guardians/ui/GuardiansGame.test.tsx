@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useGamificationStore } from '@/platform/gamification';
 import { readGameSave } from '../../kit/save';
 import { Camp } from '../camp/Camp';
@@ -129,8 +129,15 @@ describe('GuardiansGame', () => {
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false });
     wait(2500);
     expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
+    // (the words say it too, before what to look out for)
+    expect(screen.getByText(/^Ai 2\d\d de stropi: în hangar îți poți face racheta mai bună\. Privește ce cade/)).toBeInTheDocument();
     vi.useRealTimers();
-    fireEvent.click(screen.getByRole('button', { name: 'Hangarul' }));
+    // (a result takes no press in its first moments, kit/strayPress.ts, and it came up on the clock of the test: the real
+    // one may read just as much, by chance, so the press is made again until it is taken)
+    await waitFor(() => {
+      if (!screen.queryByRole('dialog', { name: 'Hangarul' })) fireEvent.click(screen.getByRole('button', { name: 'Hangarul' }));
+      expect(screen.getByRole('dialog', { name: 'Hangarul' })).toBeInTheDocument();
+    }, { timeout: 5000 });
     fireEvent.click(await screen.findByRole('button', { name: 'Cumpără Carcasa: 60 de stropi' }));
     expect(Object.values(kept().parts).reduce((a, b) => a + b, 0)).toBe(1);
   }, 60_000);

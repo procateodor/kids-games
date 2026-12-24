@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BEAM_KINDS, type CloudKind } from './types';
 import { BOSSES, CLOUDS, SKIES, beamsOfSky } from './data';
 import { BEAM_NAMES, BOSS_NAMES, CLOUD_NAMES, CLOUD_TIPS, SHAPE_NAMES, SKY_NAMES } from './names';
-import { LEVELS, UNITS, UNIT_COUNT, levelById, parScore, stageNumber } from './levels';
+import { LEVELS, UNITS, UNIT_COUNT, levelById, PAR_K, parScore, stageNumber } from './levels';
 import { FORM, baseSlots, endlessSky, endlessWave, formWave, mixKinds, skyWave, slotAt, stageNumbers, twistWave, waveGifts } from './waves';
 
 const SHAPES = Object.keys(SHAPE_NAMES) as Array<keyof typeof SHAPE_NAMES>;
@@ -44,7 +44,8 @@ describe('the journey', () => {
     for (const l of LEVELS) {
       expect(l.waves.length, l.id).toBeGreaterThanOrEqual(l.boss ? 3 : 4);
       expect(l.waves.length, l.id).toBeLessThanOrEqual(8);
-      expect(l.par, l.id).toBe(parScore(l.waves));
+      expect(l.par, l.id).toBe(parScore(l.waves, PAR_K[l.unit - 1]![l.index - 1]! / 100));
+      expect(l.par, l.id).toBeGreaterThanOrEqual(parScore(l.waves));
       expect(l.par % 10).toBe(0);
       for (const w of l.waves) {
         if (w.type === 'form') { expect(w.kinds.length, l.id).toBeGreaterThan(0); expect(w.kinds.length, l.id).toBeLessThanOrEqual(26); }

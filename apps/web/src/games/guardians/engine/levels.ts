@@ -17,7 +17,28 @@ export const UNITS: ReadonlyArray<{ unit: number; title: Text; about: Text }> = 
 const P = (n: number): CloudKind[] => Array.from({ length: n }, () => 'pouter');
 const mixed = (signs: string): CloudKind[] => [...signs].map((c) => (c === 'h' ? 'hailer' : 'pouter'));
 
-/** What a stage is worth with a little combo: the third star asks for this. */
+/**
+ * How much more than a little combo's worth the third star asks for, in percent, a row for each sky (D-211, no star for
+ * nothing: before, nearly every win had it). Measured, stage by stage: a careful middling player reaches it in about
+ * three wins of four, one who steers without looking seldom (oftener in the gentle first sky), and a good one can
+ * without the hangar's best parts. A stage whose waves change wants its number measured again; `campaign.test.ts` holds the balance.
+ */
+export const PAR_K: ReadonlyArray<readonly number[]> = [
+  [111, 102, 124, 125, 104, 122, 139, 121],
+  [125, 151, 140, 155, 158, 130, 148, 155],
+  [200, 172, 165, 172, 185, 184, 147, 131],
+  [114, 135, 127, 128, 126, 118, 115, 134],
+  [163, 197, 152, 156, 153, 138, 132, 141],
+  [128, 136, 118, 128, 118, 127, 123, 114],
+  [114, 138, 125, 118, 119, 106, 128, 134],
+  [127, 140, 133, 148, 137, 130, 136, 134],
+  [146, 193, 137, 137, 139, 154, 148, 142],
+  [135, 130, 152, 132, 129, 130, 129, 128],
+  [121, 100, 103, 111, 101, 115, 100, 138],
+  [156, 142, 156, 130, 131, 125, 146, 124],
+];
+
+/** What a stage is worth with a little combo, times `pointsK`: the third star asks for this. */
 export function parScore(waves: readonly WaveSpec[], pointsK = 1): number {
   let sum = 0;
   waves.forEach((w, i) => {
@@ -163,7 +184,7 @@ function stage(unit: number, index: number): LevelDef {
     sky, waves: row.waves, hp: num.hp, pace: num.pace,
     // the fan of sparks waits for the stage that teaches it
     beams: unit === 1 && index < 7 ? ['sun'] : beamsOfSky(sky),
-    par: parScore(row.waves), clouds,
+    par: parScore(row.waves, PAR_K[sky]![index - 1]! / 100), clouds,
   };
 }
 

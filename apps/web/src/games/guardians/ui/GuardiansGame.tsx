@@ -396,7 +396,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="sori"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost.title, hint: gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, icon: <House aria-hidden />,
+          lost={{ heading: t.lost.title, hint: partWaits(save) ? `${t.partWaits(save.drops)} ${t.lost.hint}` : gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, icon: <House aria-hidden />,
             // (with drops for a part, the hangar opens right here; its key stays once it has been used, as the focus comes back to it)
             more: partWaits(save) || campSeen ? { label: t.intro.camp, leading: <Rocket aria-hidden />, onPress: openCamp } : undefined }}
           extra={{ label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
