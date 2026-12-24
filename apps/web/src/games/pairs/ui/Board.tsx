@@ -2,7 +2,9 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent,
 import { cn } from '@poiana/ui';
 import { cellOf, type Grid } from '../engine/layout';
 import { friendOf, isFriend, type FaceId, type PairKind } from '../engine/types';
+import type { Place } from '../../kit/place';
 import type { PairsStrings } from '../strings';
+import { Back, Sparks, backOf } from './Back';
 import { FRIEND_COLOR, Face } from './faces';
 
 /*
@@ -41,18 +43,6 @@ const SLIDE = `transform ${SLIDE_MS}ms cubic-bezier(0.45, 0, 0.25, 1)`;
 const play = (el: HTMLElement | null, frames: Keyframe[], options: KeyframeAnimationOptions): Animation | null =>
   (el && typeof el.animate === 'function' ? el.animate(frames, options) : null);
 
-/** The back of every card: a meadow flower, four petals about a middle. */
-function Back() {
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden focusable="false" className="size-[46%]">
-      <g fill="var(--color-brand-300)">
-        <circle cx="24" cy="12.500" r="8.500" /><circle cx="35.500" cy="24" r="8.500" /><circle cx="24" cy="35.500" r="8.500" /><circle cx="12.500" cy="24" r="8.500" />
-      </g>
-      <circle cx="24" cy="24" r="6.500" fill="var(--color-brand-100)" />
-    </svg>
-  );
-}
-
 interface CardProps {
   card: CardView;
   /** Shown face up now (a card that is up lies down while the board is covered: before the start, in a pause). */
@@ -71,6 +61,10 @@ interface CardProps {
   cursor: boolean;
   tabbable: boolean;
   still: boolean;
+  /** Which chapter's back it has. */
+  place: Place;
+  /** The board is finished: how long after the last pair this card hops, in milliseconds (null while it is not). */
+  wave: number | null;
   /** Its turn in the deal, for the cards' arrival one after another. */
   order: number;
   /** `click`: the press came as a click with no pointer behind it (a screen reader, a switch), not as a pointer going down. */
@@ -80,7 +74,7 @@ interface CardProps {
 /** How long the friends on a pair just found stay lively: a hop and a cheer, then they keep still again. */
 const PARTY_MS = 1500;
 
-const Card = memo(function Card({ card, shown, label, x, y, w, h, belong, marked, sliding, cursor, tabbable, still, order, onPress }: CardProps) {
+const Card = memo(function Card({ card, shown, label, x, y, w, h, belong, marked, sliding, cursor, tabbable, still, place: where, wave, order, onPress }: CardProps) {
   const lift = useRef<HTMLSpanElement>(null);
   const seen = useRef({ cheer: card.cheer, wrong: card.wrong });
   const [party, setParty] = useState(false);
@@ -106,6 +100,13 @@ const Card = memo(function Card({ card, shown, label, x, y, w, h, belong, marked
     }
     if (card.wrong !== was.wrong) play(lift.current, [{ transform: 'rotate(0)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(0)' }], { duration: 380, delay: 260, easing: 'ease-in-out' });
   }, [card.cheer, card.wrong, still]);
+
+  // the last pair found: a hop goes through the whole board, out from that pair
+  useEffect(() => {
+    if (wave === null || still) return;
+    const hop = play(lift.current, [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-14%) scale(1.04)' }, { transform: 'translateY(0) scale(0.98)' }, { transform: 'translateY(0) scale(1)' }], { duration: 440, delay: wave, easing: 'ease-out' });
+    return () => hop?.cancel();
+  }, [wave, still]);
 
   // about to trade places: the card lifts and rocks until it goes
   useEffect(() => {
@@ -157,10 +158,11 @@ const Card = memo(function Card({ card, shown, label, x, y, w, h, belong, marked
       aria-label={label} aria-disabled={card.matched || undefined} tabIndex={tabbable ? 0 : -1}
       className="absolute top-0 left-0 block touch-none appearance-none rounded-[18%] border-0 bg-transparent p-0 select-none [-webkit-tap-highlight-color:transparent]"
       style={place} onPointerDown={down} onClick={click} onContextMenu={(e) => e.preventDefault()}>
+      <Sparks fire={card.cheer} still={still} size={w} />
       <span ref={lift} className="block size-full" style={{ transformStyle: 'preserve-3d' }}>
         <span className="relative block size-full" style={{ transformStyle: 'preserve-3d', transform: shown ? 'rotateY(180deg)' : 'rotateY(0deg)', transition: still ? 'none' : FLIP }}>
-          <span className="absolute inset-0 grid place-items-center rounded-[18%] bg-brand-500 shadow-[0_5px_0_var(--color-brand-700)]" style={{ backfaceVisibility: 'hidden' }}>
-            <Back />
+          <span className={cn('absolute inset-0 grid place-items-center rounded-[18%]', backOf(where))} style={{ backfaceVisibility: 'hidden' }}>
+            <Back place={where} />
           </span>
           <span
             className={cn('absolute inset-0 grid place-items-center overflow-hidden rounded-[18%] border-[3px] bg-card',
@@ -184,6 +186,7 @@ const Card = memo(function Card({ card, shown, label, x, y, w, h, belong, marked
 
 export interface BoardProps {
   t: PairsStrings;
+  place: Place;
   pairs: number;
   kind: PairKind;
   cards: readonly CardView[];
@@ -202,7 +205,17 @@ export interface BoardProps {
 }
 
 /** The table: every card at its place, as a group of buttons. */
-export function Board({ t, pairs, kind, cards, grid, covered, idle, still, trade, cursor, tabSlot, onPress }: BoardProps) {
+export function Board({ t, place, pairs, kind, cards, grid, covered, idle, still, trade, cursor, tabSlot, onPress }: BoardProps) {
+  // the pair found last is the one the hop starts from, once every card has found its own
+  const last = useRef<number[]>([]);
+  const seen = useRef<Record<number, number>>({});
+  const now = cards.filter((c) => c.matched && !seen.current[c.id]).map((c) => c.slot);
+  if (now.length) last.current = now;
+  for (const card of cards) {
+    seen.current[card.id] = card.matched ? 1 : 0;
+  }
+  const done = cards.length > 0 && cards.every((c) => c.matched);
+  const from = cellOf(last.current[last.current.length - 1] ?? 0, pairs, grid);
   return (
     <div role="group" aria-label={t.table} data-board inert={idle} className="absolute inset-0">
       {cards.map((card) => {
@@ -214,7 +227,8 @@ export function Board({ t, pairs, kind, cards, grid, covered, idle, still, trade
             label={t.card({ row: row + 1, col: col + 1, face: shown ? t.face[card.face] : null, matched: card.matched })}
             x={grid.x0 + col * (grid.cardW + grid.gap)} y={grid.y0 + row * (grid.cardH + grid.gap)} w={grid.cardW} h={grid.cardH}
             belong={kind === 'belong'} marked={marked} sliding={marked && !!trade?.sliding}
-            cursor={cursor === card.slot} tabbable={tabSlot === card.slot} still={still} order={card.slot} onPress={onPress} />
+            cursor={cursor === card.slot} tabbable={tabSlot === card.slot} still={still} place={place}
+            wave={done && !last.current.includes(card.slot) ? 260 + Math.round(Math.hypot(col - from.col, row - from.row) * 50) : null} order={card.slot} onPress={onPress} />
         );
       })}
     </div>

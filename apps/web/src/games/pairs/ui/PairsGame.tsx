@@ -7,6 +7,8 @@ import {
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { usePad, type PadButton } from '../../kit/gamepad';
+import { placeOf as chapterOf } from '../../kit/place';
+import { SceneryRenderer, readSceneryPalette } from '../../kit/scenery';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
@@ -17,8 +19,7 @@ import { cellOf, fitGrid, stepFrom, type Grid } from '../engine/layout';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { isFriend, type BoardSpec, type GameState, type PairsEvent } from '../engine/types';
-import { readPalette } from '../render/palette';
-import { MeadowRenderer } from '../render/renderer';
+import { sceneOf } from '../places';
 import { STRINGS } from '../strings';
 import { Board, SLIDE_MS, type CardView } from './Board';
 import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
@@ -76,6 +77,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   if (mode === 'adventure' && !level) throw new Error(`Pairs: unknown level "${levelId}"`);
   const title = level ? level.title[locale] : `${t.modes.endless} · ${t.difficulty[difficulty].name}`;
 
+  const place = chapterOf({ levelId, difficulty });
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
@@ -98,7 +100,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pauseKey = useRef<HTMLButtonElement>(null);
-  const renderer = useRef<MeadowRenderer | null>(null);
+  const renderer = useRef<SceneryRenderer | null>(null);
   const run = useRef<Run | null>(null);
   const phaseRef = useRef<Phase>('intro');
   phaseRef.current = phase;
@@ -335,14 +337,16 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   useEffect(() => { api.current.newRun(attempt); }, [attempt, mode, levelId, difficulty, seed]);
   useEffect(() => () => window.clearTimeout(tradeTimer.current), []);
 
-  /* ---------- the meadow: canvas, palette, size ---------- */
+  /* ---------- the chapter's place: canvas, palette, size ---------- */
 
   useBoard(wrap, canvas, (cv, el) => {
-    let r: MeadowRenderer;
-    try { r = new MeadowRenderer(cv, readPalette(el)); } catch { return null; }
+    let r: SceneryRenderer;
+    try { r = new SceneryRenderer(cv, readSceneryPalette(el), sceneOf(place)); } catch { return null; }
     renderer.current = r;
-    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme: () => r.setPalette(readPalette(el)), dispose: () => { renderer.current = null; } };
+    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme: () => r.setPalette(readSceneryPalette(el)), dispose: () => { renderer.current = null; } };
   });
+
+  useEffect(() => { renderer.current?.setScene(sceneOf(place)); }, [place]);
 
   /* ---------- the loop: time in fixed steps (the cards themselves are moved by the browser) ---------- */
 
@@ -461,7 +465,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
       >
-      <Board key={table.key} t={t} pairs={table.spec.pairs} kind={table.spec.kind} cards={table.cards} grid={grid} covered={!live} idle={phase !== 'playing'} still={still}
+      <Board key={table.key} t={t} place={place} pairs={table.spec.pairs} kind={table.spec.kind} cards={table.cards} grid={grid} covered={!live} idle={phase !== 'playing'} still={still}
         trade={trade} cursor={keys && phase === 'playing' ? Math.min(cursor, table.cards.length - 1) : null} tabSlot={Math.min(cursor, Math.max(0, table.cards.length - 1))}
         onPress={onCardPress} />
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
