@@ -4,14 +4,13 @@ import { ChevronRight, Play } from 'lucide-react';
 import { Button, Character, ChestArt, cn, type Pose } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GameIcon } from '@/games/icons';
-import { DEFAULT_DIFFICULTY } from '@/games/kit/types';
 import { QUESTS_PATH } from '@/games/paths';
 import { playEndlessPath, type GameMeta } from '@/games/registry';
 import { DEFAULT_PRACTICE_MIN_SCORE, gamificationStrings, selectDailyGoal, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
 import { playNextPath } from '@/screens/Play/next';
 import { AnimalFace } from './AnimalFace';
 import { forgetPassed, lastPassed } from './passed';
-import type { HubEntry } from './progress';
+import { ownPace, type HubEntry } from './progress';
 import { QUEST_ICON } from './QuestIcons';
 import { GAMES_STRINGS } from './strings';
 import { todayOf, type TodayMood } from './today';
@@ -79,7 +78,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
           </span>
         </span>
         <Button asChild size="lg" className="min-w-40 max-sm:portrait:w-full max-[19rem]:min-w-0 max-[19rem]:shrink max-[19rem]:px-2">
-          <Link to={mode === 'level' ? playNextPath(game.slug) : playEndlessPath(game.slug, DEFAULT_DIFFICULTY)} data-pad-start=""
+          <Link to={mode === 'level' ? playNextPath(game.slug) : playEndlessPath(game.slug, ownPace(data, game.id))} data-pad-start=""
             aria-label={`${s.play} ${title}, ${what}`} onClick={() => onOpen(game.id)}>
             <Play aria-hidden className="fill-current" />{s.play}
           </Link>

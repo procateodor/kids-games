@@ -1,6 +1,6 @@
 import type { PathItem, PathNodeState } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { DIFFICULTIES } from '@/games/kit/types';
+import { DIFFICULTIES, type Difficulty } from '@/games/kit/types';
 import type { GameMeta, GameModule, LevelSummary } from '@/games/registry';
 import type { HubSort } from '@/platform/hub/hubStore';
 import {
@@ -18,6 +18,17 @@ export function hubProgress(data: GamificationData, game: GameMeta): GameProgres
   const { done, stars } = selectGameTotals(data, game.id);
   const best = Math.max(...DIFFICULTIES.map((d) => selectEndlessBest(data, game.id, d)));
   return { done, total: game.levelCount, stars, maxStars: game.levelCount * 3, best };
+}
+
+/**
+ * The pace of an endless run the app itself sends a child to (with no hearts, or with every level done): the one their
+ * best score was made at, since the card asks them to pass that very score; before a first run, the calm one. It was
+ * always the classic pace: a child who had just lost five times on Șarpele's walls met walls and a growing speed.
+ */
+export function ownPace(data: GamificationData, gameId: string): Difficulty {
+  const best = (d: Difficulty) => selectEndlessBest(data, gameId, d);
+  const top = DIFFICULTIES.reduce((a, b) => (best(b) > best(a) ? b : a));
+  return best(top) > 0 ? top : 'calm';
 }
 
 /** How far the child is in a game: not started, started (a level or an endless run), every level done. */

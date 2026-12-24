@@ -18,7 +18,7 @@ function Stub({ levelId, onFinish, onNext, onExit, onOutOfHearts }: GameProps) {
 }
 const module = (endless = true): GameModule => ({
   Game: Stub, levels, units: [], layout: [{ id: 'unit-1', levels: levels.map((l) => l.id) }],
-  ...(endless ? { endless: { about: { ro: '', en: '' }, difficulties: [{ id: 'classic', name: { ro: 'Clasic', en: 'Classic' }, about: { ro: '', en: '' } }] } } : {}),
+  ...(endless ? { endless: { about: { ro: '', en: '' }, difficulties: [{ id: 'calm', name: { ro: 'Liniștit', en: 'Calm' }, about: { ro: '', en: '' } }, { id: 'classic', name: { ro: 'Clasic', en: 'Classic' }, about: { ro: '', en: '' } }] } } : {}),
 });
 function Where() { const l = useLocation(); return <output data-state={JSON.stringify(l.state)}>{l.pathname}</output>; }
 const at = () => document.querySelector('output')!.textContent;
@@ -129,7 +129,8 @@ describe('no hearts left', () => {
     expect(screen.queryByRole('button', { name: /Umple inimile/ })).toBeNull();
     expect(document.querySelector('button:disabled')).toBeNull();
     press('Joacă fără sfârșit');
-    expect(at()).toBe('/joaca/sarpele/fara-sfarsit/classic');
+    // (the calm pace, for a child who has just lost and has no best score yet)
+    expect(at()).toBe('/joaca/sarpele/fara-sfarsit/calm');
     press('win');
     expect(useGamificationStore.getState().data.hearts.count).toBe(1); // 60 points: the 50 it speaks of are true
   });

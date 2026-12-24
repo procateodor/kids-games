@@ -15,7 +15,7 @@ import '@/games/kit/strayPress';
 import '@/games/kit/guards';
 import { ShopGame } from '@/games/kit/BoostShop';
 import { SHELL_STRINGS } from '@/games/kit/strings';
-import { DEFAULT_DIFFICULTY, type GameOutcome } from '@/games/kit/types';
+import type { GameOutcome } from '@/games/kit/types';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
   DEFAULT_PRACTICE_MIN_SCORE, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLeague, selectLevelStatus, selectNextLevel, selectQuests,
@@ -27,6 +27,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { AnimalFace } from '@/screens/Games/AnimalFace';
 import { notePassed } from '@/screens/Games/passed';
+import { ownPace } from '@/screens/Games/progress';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
 import { DEV_TOOLS } from '@/platform/devTools';
 import '@/design/ui.css';
@@ -167,7 +168,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
       {!entered && !canPlay ? (
         <NoHearts locale={locale} still={still} nextHeartAt={hearts.nextHeartAt} now={now} canRefill={hearts.canBuyRefill} refillCost={hearts.refillCost}
           // a game made of levels only has no endless run to win a heart in (D-193)
-          onPractice={module.endless ? () => navigate(playEndlessPath(game.slug, DEFAULT_DIFFICULTY), { replace: true }) : undefined}
+          onPractice={module.endless ? () => navigate(playEndlessPath(game.slug, ownPace(data, game.id)), { replace: true }) : undefined}
           onOther={() => leave(() => navigate(GAMES_PATH))}
           onBack={() => leave(() => navigate(page))} />
       ) : (
