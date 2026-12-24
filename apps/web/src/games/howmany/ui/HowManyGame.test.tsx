@@ -60,7 +60,7 @@ describe('HowManyGame', () => {
     const first = dealt('u2-5', 3)[0]!;
     render(<HowManyGame mode="adventure" levelId="u2-5" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} seed={3} />);
     expect(document.querySelector(`[data-game="${HOWMANY_GAME_ID}"]`)).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: 'Coșul până la cinci' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Coșul cu trepte' })).toBeInTheDocument();
     expect(screen.getByText('5 pași cu numere de la 2 la 5.')).toBeInTheDocument();
     expect(screen.getByText('Nu e niciun ceas și nimic nu se pierde: numără în voie.')).toBeInTheDocument();
     expect(screen.getByText(levelById('u2-5')!.tip!.ro)).toBeInTheDocument();
@@ -278,6 +278,39 @@ describe('HowManyGame', () => {
     expect(boardLabel()).toMatch(/Scor 10\.$/);
   });
 
+  test('find the number: a card asks, and the group that has as many is the answer', () => {
+    vi.useFakeTimers();
+    const first = dealt('u4-2', 4)[0]!;
+    render(<HowManyGame mode="adventure" levelId="u4-2" locale="ro" onExit={() => {}} onFinish={() => {}} seed={4} />);
+    begin();
+    const sides = () => all('button[data-side]');
+    expect(sides()).toHaveLength(2);
+    expect(document.querySelector('[data-answers="asked"]')!.textContent).toContain(String(first.n));
+    expect(line()).toBe(`Pasul 1 din 5. ${STRINGS.ro.ask(first, false)}`);
+    fireEvent.click(sides()[1 - first.answer]!);
+    wait(100);
+    expect(sides()[1 - first.answer]!).toBeDisabled();
+    fireEvent.click(sides()[first.answer]!);
+    wait(100);
+    expect(line()).toBe(`Pasul 1 din 5. ${STRINGS.ro.yes(first)}`);
+  });
+
+  test('the empty places: after a wrong card it is they that are counted aloud, one by one', () => {
+    vi.useFakeTimers();
+    const seed = seedFor('u6-4', (t) => t.answer === 3);
+    const first = dealt('u6-4', seed)[0]!;
+    render(<HowManyGame mode="adventure" levelId="u6-4" locale="ro" onExit={() => {}} onFinish={() => {}} seed={seed} />);
+    begin();
+    fireEvent.click(card(first.cards.find((c) => c !== 3)!));
+    wait(100);
+    expect(line()).toBe('Pasul 1 din 6. Hai să numărăm locurile goale. Câte locuri goale sunt?');
+    wait(tellAt(3, 3) * STEP_MS + 600);
+    expect(marks()).toEqual([1, 2, 3]);
+    fireEvent.click(card(3));
+    wait(100);
+    expect(line()).toBe('Pasul 1 din 6. Da! Trei locuri goale.');
+  });
+
   test('more or fewer: the two groups are two large keys; the other one steps back and both are counted', () => {
     vi.useFakeTimers();
     const first = dealt('u3-1', 9)[0]!;
@@ -473,10 +506,10 @@ describe('How Many?’s words', () => {
   });
 
   test('ask, help and praise for every kind of task', () => {
-    const forms: Form[] = ['count', 'countAsk', 'howmany', 'give', 'more', 'fewer', 'moreNum', 'fewerNum', 'onemore', 'oneless', 'next', 'between', 'read', 'fill', 'join', 'sum'];
+    const forms: Form[] = ['count', 'countAsk', 'howmany', 'give', 'more', 'fewer', 'moreNum', 'fewerNum', 'find', 'onemore', 'oneless', 'next', 'between', 'read', 'fill', 'empty', 'join', 'sum'];
     const two = dealt('u3-1', 1)[0]!;
     for (const form of forms) {
-      const t = task(form, { groups: two.groups, answer: form === 'more' || form === 'fewer' || form === 'moreNum' || form === 'fewerNum' ? 0 : 2, n: 2, cards: [3, 5], hole: 1 });
+      const t = task(form, { groups: two.groups, answer: form === 'more' || form === 'fewer' || form === 'moreNum' || form === 'fewerNum' || form === 'find' ? 0 : 2, n: 2, cards: [3, 5], hole: 1 });
       for (const s of [ro, en]) {
         for (const text of [s.ask(t, false), s.ask(t, true), s.yes(t), s.help(t, 1), s.help(t, -1)]) {
           expect(text.length, form).toBeGreaterThan(5);
@@ -504,6 +537,12 @@ describe('How Many?’s words', () => {
     expect(ro.yes(task('read', { n: 20, what: 5 }))).toBe('Da! Douăzeci de frunze în cutie.');
     expect(ro.yes(task('howmany', { n: 1, what: 4 }))).toBe('Da! O rățușcă.');
     expect(en.yes(task('count', { n: 1, what: 1 }))).toBe('There is one acorn.');
+    expect(ro.ask(task('find', { n: 20, what: 0 }), false)).toBe('Unde sunt douăzeci?');
+    expect(ro.yes(task('find', { n: 2, what: 0 }))).toBe('Da! Aici sunt două mere.');
+    expect(ro.yes(task('empty', { n: 2 }))).toBe('Da! Două locuri goale.');
+    expect(en.yes(task('empty', { n: 1 }))).toBe('Yes! One empty place.');
+    expect(ro.ask(task('give', { n: 4, what: 3, echo: true }), false)).toBe('Acum pune tot atâtea ciuperci în coș.');
+    expect(en.ask(task('fill', { n: 4, what: 3, echo: true }), false)).toBe('Now put just as many mushrooms in the box.');
     expect(ro.label.heap(3)).toBe('Grămada: mai pune o ciupercă în cutie');
   });
 

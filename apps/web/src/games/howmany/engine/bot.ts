@@ -13,6 +13,8 @@ export function seen(t: Task): number {
   const g = t.groups;
   switch (t.form) {
     case 'count': case 'countAsk': case 'howmany': case 'read': return g[0]!.n;
+    case 'empty': return t.boxes * 10 - g[0]!.n;
+    case 'find': return g[0]!.n === t.n ? 0 : 1;
     case 'onemore': return g[0]!.n + 1;
     case 'oneless': return g[0]!.n - 1;
     case 'join': case 'sum': return g[0]!.n + g[1]!.n;

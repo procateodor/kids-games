@@ -2,7 +2,7 @@ import type { Lay } from '../engine/types';
 
 /**
  * Where a group's things stand in a box of any size (pure numbers, no DOM): in rows of five, as the dots of a die,
- * or scattered. Whatever the arrangement, no two things ever touch: each has a square of its own with a gap round
+ * or scattered; two by two, in a heap, in a ring or along a path. Whatever the arrangement, no two things ever touch: each has a square of its own with a gap round
  * it, so a small finger meets one thing at a time. The places come back in reading order (left to right, top to
  * bottom), which is the order the game counts aloud in.
  */
@@ -56,6 +56,64 @@ function rows(n: number, w: number, h: number, min: number, max: number, gap: nu
   return Array.from({ length: n }, (_, i) => ({ x: x0 + (i % per) * (size + gap) + size / 2, y: y0 + Math.floor(i / per) * (size + gap) + size / 2, size }));
 }
 
+/** Two by two: half a thing's room between one pair and the next, as many pairs in a row as makes them largest. */
+function pairs(n: number, w: number, h: number, min: number, max: number, gap: number): Spot[] | null {
+  const all = Math.ceil(n / 2);
+  let best = { size: 0, per: 1 };
+  for (let per = 1; per <= all; per++) {
+    const down = Math.ceil(all / per);
+    const size = Math.floor(Math.min(max, (w - (2 * per - 1) * gap) / (2 * per + (per - 1) / 2), (h - (down - 1) * gap) / (down + (down - 1) / 2)));
+    if (size > best.size) best = { size, per };
+  }
+  const { size, per } = best;
+  if (size < min) return null;
+  const down = Math.ceil(all / per);
+  const apart = size / 2 + gap;
+  const x0 = (w - per * (2 * size + gap) - (per - 1) * apart) / 2;
+  const y0 = (h - down * size - (down - 1) * apart) / 2;
+  return Array.from({ length: n }, (_, i) => {
+    const k = Math.floor(i / 2);
+    return { x: x0 + (k % per) * (2 * size + gap + apart) + (i % 2) * (size + gap) + size / 2, y: y0 + Math.floor(k / per) * (size + apart) + size / 2, size };
+  });
+}
+
+/** A heap: each row one fewer than the row under it, what is left over on the top. */
+function heap(n: number, w: number, h: number, min: number, max: number, gap: number): Spot[] | null {
+  let foot = 1;
+  while ((foot * (foot + 1)) / 2 < n) foot++;
+  const tiers: number[] = [];
+  for (let left = n, k = foot; left > 0; k--) { tiers.unshift(Math.min(k, left)); left -= k; }
+  const size = Math.floor(Math.min(max, (w - gap * (foot - 1)) / foot, (h - gap * (tiers.length - 1)) / tiers.length));
+  if (size < min) return null;
+  const y0 = (h - (tiers.length * size + (tiers.length - 1) * gap)) / 2;
+  return tiers.flatMap((c, row) => Array.from({ length: c }, (_, i) => ({ x: w / 2 + (i - (c - 1) / 2) * (size + gap), y: y0 + row * (size + gap) + size / 2, size })));
+}
+
+/** A ring, from the top round the way a clock goes; as large as leaves no two touching. */
+function ring(n: number, w: number, h: number, min: number, max: number, gap: number): Spot[] | null {
+  if (n < 3) return null;
+  for (let size = Math.floor(max); size >= min; size -= 2) {
+    const rx = Math.min((w - size) / 2, h * 0.8);
+    const ry = Math.min((h - size) / 2, w * 0.8);
+    if (rx <= 0 || ry <= 0) continue;
+    const at = Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI; return { x: w / 2 + Math.sin(a) * rx, y: h / 2 - Math.cos(a) * ry, size }; });
+    if (at.every((a, i) => at.every((b, j) => j <= i || !tooClose(a, b, gap)))) return at;
+  }
+  return null;
+}
+
+/** Along a path: one behind another from the left, up a little and down a little, more so the closer they come. */
+function path(n: number, w: number, h: number, min: number, max: number, gap: number): Spot[] | null {
+  for (let size = Math.floor(max); size >= min; size -= 2) {
+    const step = n > 1 ? Math.min(size * 1.35, (w - size) / (n - 1)) : 0;
+    const sway = step >= size + gap ? size * 0.25 : (size + gap) / 2;
+    if (step < 0 || sway > (h - size) / 2) continue;
+    const at = Array.from({ length: n }, (_, i) => ({ x: w / 2 + (i - (n - 1) / 2) * step, y: h / 2 + (i % 2 ? sway : -sway), size }));
+    if (at.every((a, i) => at.every((b, j) => j <= i || !tooClose(a, b, gap)))) return at;
+  }
+  return null;
+}
+
 /**
  * The places of `n` things in a box `w` by `h`. `min` and `max` bound a thing's square (a thing to touch asks for
  * `TOUCH` at least; one only looked at may be smaller); where even `min` does not fit, the things are as large as
@@ -96,7 +154,9 @@ export function spots(lay: Lay, n: number, w: number, h: number, seed: number, m
       }));
     }
   }
-  return rows(n, w, h, min, max, gap);
+  // (where a level's own way of lying would make them too small, they stand in rows like the others)
+  const own = lay === 'pairs' ? pairs : lay === 'heap' ? heap : lay === 'ring' ? ring : lay === 'path' ? path : null;
+  return own?.(n, w, h, min, max, gap) ?? rows(n, w, h, min, max, gap);
 }
 
 /** Whether two places overlap or stand closer than `gap` (the tests hold every arrangement to it). */
