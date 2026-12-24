@@ -1,7 +1,8 @@
-import { TAU, starPath } from '../../kit/canvas';
+import { TAU, starPath, type Particles } from '../../kit/canvas';
 import { CAST_INK, FRIENDS, drawFriend, type FriendFace, type FriendId } from '../../kit/cast';
 import { HEROES } from '../engine/data';
-import type { Family, GrumpId, HeroId } from '../engine/types';
+import type { Family, GameState, GrumpId, HeroId, Unit } from '../engine/types';
+import type { Dress } from './backdrop';
 import type { Palette, Tint, Tone } from './palette';
 
 /**
@@ -31,36 +32,6 @@ export function pair(ctx: Ctx, color: string, x: number, y: number, rx: number, 
   ctx.fill();
 }
 
-/** The eyes and the mouth of a new hero, the way the cast's are drawn: `x` half the gap between the eyes, `y` their height, `r` their size. */
-export function face(ctx: Ctx, u: number, f: Readonly<FriendFace>, x: number, y: number, r: number, mouthY: number, cheeks = true): void {
-  const ex = f.lookX * r * 0.35 * u;
-  const ey = f.lookY * r * 0.35 * u;
-  const open = Math.max(0.12, 1 - f.blink);
-  ctx.fillStyle = CAST_INK;
-  ctx.beginPath();
-  oval(ctx, -x * u + ex, y * u + ey, r * u, r * u * open);
-  oval(ctx, x * u + ex, y * u + ey, r * u, r * u * open);
-  ctx.fill();
-  if (open > 0.6) {
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    dot(ctx, -x * u + ex + r * 0.3 * u, y * u + ey - r * 0.3 * u, r * 0.34 * u);
-    dot(ctx, x * u + ex + r * 0.3 * u, y * u + ey - r * 0.3 * u, r * 0.34 * u);
-    ctx.fill();
-  }
-  if (cheeks) pair(ctx, '#ff9fc4', (x + r * 1.7) * u, (y + r * 1.9) * u, r * 1.05 * u, r * 0.7 * u);
-  const w = r * 1.5 * u;
-  ctx.strokeStyle = CAST_INK;
-  ctx.lineWidth = Math.max(1.5, r * 0.42 * u);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  if (f.mood >= 1.5) { ctx.fillStyle = CAST_INK; oval(ctx, 0, mouthY * u, w * 0.42, w * 0.5); ctx.fill(); return; }
-  const bend = (0.35 + 0.65 * Math.max(-1, Math.min(1, f.mood))) * w * 0.8;
-  ctx.moveTo(-w, mouthY * u);
-  ctx.quadraticCurveTo(0, mouthY * u + bend, w, mouthY * u);
-  ctx.stroke();
-}
-
 /* ---------------- what comes later ---------------- */
 
 export type HeroPainter = (ctx: Ctx, id: HeroId, u: number, f: Readonly<FriendFace>, now: number) => void;
@@ -86,6 +57,25 @@ let farAsked: Promise<unknown> | null = null;
 export const wantHeroArt = (): Promise<unknown> => (heroesAsked ??= import('./artHeroes').then((m) => registerHeroArt(m.paintHero)).catch(() => { heroesAsked = null; }));
 /** Fetches the later Grumps' looks, the bosses and the later lands' backdrops (once). */
 export const wantFarArt = (): Promise<unknown> => (farAsked ??= import('./artFar').then((m) => m.register()).catch(() => { farAsked = null; }));
+/** The camp's gear on whoever carries it, and what the lands' ground and sky are dressed with (render/life.ts). */
+/** Where one of the picture's bodies is drawn beside its own place (`dx` across, `dy` up, in pixels), its squash, and its mood if it has one of its own just now. */
+export interface Pose { dx: number; dy: number; k: number; mood: number | null }
+/** Everyone's motion: how a move is begun, a hit felt, the Grumps come on and go, and the stage's end. */
+export interface Show {
+  frame(s: GameState, dt: number, now: number, calm: boolean): void;
+  hero(u: Unit, at: number, slot: number, S: number): Pose;
+  grump(u: Unit, at: number, S: number): Pose;
+  reset(): void; come(): void; end(won: boolean, x: number, y: number, now: number): void; cheer(x: number, y: number, now: number): void;
+  /** Once, as a boss's first jump lands. */
+  landed(): boolean;
+  confetti(sparks: Particles, pal: Palette, S: number): void;
+}
+export interface Life { Show: new () => Show; worn(ctx: Ctx, slot: number, tier: number, x: number, feet: number, size: number, pal: Palette): void; dress: Dress }
+export let life: Life | null = null;
+export function registerLife(more: Life): void { life = more; came(); }
+let lifeAsked: Promise<unknown> | null = null;
+/** Fetches them (once). */
+export const wantLife = (): Promise<unknown> => (lifeAsked ??= import('./life').catch(() => { lifeAsked = null; }));
 export const isFriend = (id: HeroId): id is FriendId => (FRIENDS as readonly string[]).includes(id);
 /** Whether a hero's own picture is here already. */
 export const hasHeroArt = (id: HeroId): boolean => isFriend(id) || !!heroArt;
@@ -109,7 +99,7 @@ export function drawHero(ctx: Ctx, id: HeroId, x: number, feetY: number, size: n
     const tone = pal.fam[HEROES[id].fam]!;
     ctx.fillStyle = tone.face;
     ctx.beginPath(); ctx.roundRect(-0.9 * u, -1 * u, 1.8 * u, 1.95 * u, 0.86 * u); ctx.fill();
-    face(ctx, u, f, 0.32, -0.25, 0.11, 0.15);
+    grumpFace(ctx, u, 1, pal, -0.2 * u, f.blink);
   }
   ctx.restore();
 }
@@ -213,20 +203,9 @@ export function drawGrump(ctx: Ctx, kind: GrumpId, r: number, mood: Mood, pal: P
   look.over?.(ctx, r, mood, pal, t, tone);
 }
 
-/** A boss: its own picture once it has come, a big Grumbler with a crown until then. */
+/** A boss: its own picture once it has come, a big Grumbler until then. */
 export function drawBoss(ctx: Ctx, id: number, r: number, mood: Mood, pal: Palette, t: number): void {
-  if (bossArt) { bossArt(ctx, id, r, mood, pal, t); return; }
-  drawGrump(ctx, 'mof', r, mood, pal, t);
-  crown(ctx, 0, -0.98 * r, 0.42 * r, pal);
-}
-export function crown(ctx: Ctx, x: number, y: number, w: number, pal: Palette): void {
-  ctx.fillStyle = pal.gold.face;
-  ctx.beginPath();
-  ctx.moveTo(x - w, y); ctx.lineTo(x - w, y - w * 0.9); ctx.lineTo(x - w * 0.45, y - w * 0.4); ctx.lineTo(x, y - w * 1.05); ctx.lineTo(x + w * 0.45, y - w * 0.4); ctx.lineTo(x + w, y - w * 0.9); ctx.lineTo(x + w, y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = pal.gold.edge;
-  ctx.fillRect(x - w, y - w * 0.16, w * 2, w * 0.2);
+  if (bossArt) bossArt(ctx, id, r, mood, pal, t); else drawGrump(ctx, 'mof', r, mood, pal, t);
 }
 
 /* ---------------- small signs ---------------- */

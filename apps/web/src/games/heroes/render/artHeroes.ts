@@ -1,7 +1,7 @@
 import { TAU } from '../../kit/canvas';
 import { CAST_INK, type FriendFace } from '../../kit/cast';
 import type { HeroId } from '../engine/types';
-import { blob, dot, face, oval, pair, type Ctx } from './art';
+import { blob, dot, oval, pair, type Ctx } from './art';
 
 /**
  * The thirteen new woodland heroes (D-197), drawn the way the seven friends are (kit/cast.ts): a few flat round shapes
@@ -9,6 +9,36 @@ import { blob, dot, face, oval, pair, type Ctx } from './art';
  * to each side, and carries the thing it is known by. A file apart: it comes when the first of them joins.
  */
 type F = Readonly<FriendFace>;
+
+/** The eyes and the mouth of a new hero, the way the cast's are drawn: `x` half the gap between the eyes, `y` their height, `r` their size. */
+function face(ctx: Ctx, u: number, f: Readonly<FriendFace>, x: number, y: number, r: number, mouthY: number, cheeks = true): void {
+  const ex = f.lookX * r * 0.35 * u;
+  const ey = f.lookY * r * 0.35 * u;
+  const open = Math.max(0.12, 1 - f.blink);
+  ctx.fillStyle = CAST_INK;
+  ctx.beginPath();
+  oval(ctx, -x * u + ex, y * u + ey, r * u, r * u * open);
+  oval(ctx, x * u + ex, y * u + ey, r * u, r * u * open);
+  ctx.fill();
+  if (open > 0.6) {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    dot(ctx, -x * u + ex + r * 0.3 * u, y * u + ey - r * 0.3 * u, r * 0.34 * u);
+    dot(ctx, x * u + ex + r * 0.3 * u, y * u + ey - r * 0.3 * u, r * 0.34 * u);
+    ctx.fill();
+  }
+  if (cheeks) pair(ctx, '#ff9fc4', (x + r * 1.7) * u, (y + r * 1.9) * u, r * 1.05 * u, r * 0.7 * u);
+  const w = r * 1.5 * u;
+  ctx.strokeStyle = CAST_INK;
+  ctx.lineWidth = Math.max(1.5, r * 0.42 * u);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  if (f.mood >= 1.5) { ctx.fillStyle = CAST_INK; oval(ctx, 0, mouthY * u, w * 0.42, w * 0.5); ctx.fill(); return; }
+  const bend = (0.35 + 0.65 * Math.max(-1, Math.min(1, f.mood))) * w * 0.8;
+  ctx.moveTo(-w, mouthY * u);
+  ctx.quadraticCurveTo(0, mouthY * u + bend, w, mouthY * u);
+  ctx.stroke();
+}
 const fill = (ctx: Ctx, color: string): void => { ctx.fillStyle = color; ctx.beginPath(); };
 const body = (ctx: Ctx, color: string, u: number, w = 0.88, top = -1, h = 1.95, round = 0.86): void => { fill(ctx, color); ctx.roundRect(-w * u, top * u, 2 * w * u, h * u, round * u); ctx.fill(); };
 const line = (ctx: Ctx, color: string, w: number): void => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); };
@@ -132,9 +162,10 @@ function testi(ctx: Ctx, u: number, f: F) {
   pair(ctx, '#7fc24a', 0.62 * u, 0.94 * u, 0.28 * u, 0.16 * u);
   // the head above the shell
   blob(ctx, '#9bd65a', 0, -0.72 * u, 0.56 * u, 0.5 * u);
-  fill(ctx, '#3f8f3a'); ctx.roundRect(-1 * u, -0.34 * u, 2 * u, 1.3 * u, 0.62 * u); ctx.fill();
-  fill(ctx, '#57ad4c'); ctx.roundRect(-0.84 * u, -0.22 * u, 1.68 * u, 1.02 * u, 0.5 * u); ctx.fill();
-  fill(ctx, '#3f8f3a');
+  // (a warm brown shell: a green one was lost on the grass)
+  fill(ctx, '#8f5a2c'); ctx.roundRect(-1 * u, -0.34 * u, 2 * u, 1.3 * u, 0.62 * u); ctx.fill();
+  fill(ctx, '#d29a56'); ctx.roundRect(-0.84 * u, -0.22 * u, 1.68 * u, 1.02 * u, 0.5 * u); ctx.fill();
+  fill(ctx, '#a96f38');
   for (const [x, y] of [[0, 0.3], [-0.5, 0.06], [0.5, 0.06], [-0.44, 0.56], [0.44, 0.56]] as const) dot(ctx, x * u, y * u, 0.15 * u);
   ctx.fill();
   face(ctx, u, f, 0.26, -0.8, 0.09, -0.56);
