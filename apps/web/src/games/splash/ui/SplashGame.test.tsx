@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useGamificationStore } from '@/platform/gamification';
 import { readGameSave } from '../../kit/save';
 import { Camp } from '../camp/Camp';
@@ -229,7 +229,12 @@ describe('SplashGame', () => {
     wait(2500);
     expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
     vi.useRealTimers();
-    fireEvent.click(screen.getByRole('button', { name: 'Tabăra' }));
+    // (a result takes no press in its first moments, kit/strayPress.ts, and it came up on the clock of the test: the real
+    // one may read just as much, by chance, so the press is made again until it is taken)
+    await waitFor(() => {
+      if (!screen.queryByRole('dialog', { name: 'Tabăra' })) fireEvent.click(screen.getByRole('button', { name: 'Tabăra' }));
+      expect(screen.getByRole('dialog', { name: 'Tabăra' })).toBeInTheDocument();
+    }, { timeout: 5000 });
     expect(await screen.findByRole('radio', { name: 'Echipament' })).toBeChecked();
   }, 60_000);
 

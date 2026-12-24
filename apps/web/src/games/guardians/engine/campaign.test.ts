@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { rand } from '../../kit/rng';
 import { makeBot } from './bot';
+import { steerTo } from './game';
 import { LEVELS } from './levels';
 import { EMPTY_SAVE, loadoutOf, type Save } from './save';
-import { adventureStars } from './scoring';
+import { adventureStars, enoughScore } from './scoring';
 import { after, playStage, tiers } from './sim';
+import type { GameState } from './types';
 
 /**
  * The balance, played (D-200). Three players go through the whole journey, each from an empty save and with its own
@@ -77,4 +80,26 @@ describe('the journey, played from an empty save', () => {
     expect(slowStars.slice(0, 16).filter((n) => n < 1)).toEqual([]);
     expect(slowStars.filter((n) => n >= 1).length).toBeGreaterThanOrEqual(86);
   });
+
+  it('the score star is no gift: a careful middling player has it on most wins, not all, and one who steers without looking seldom', () => {
+    const shares = { middling: [0, 0], blind: [0, 0] };
+    LEVELS.forEach((def, i) => {
+      // two stages of each sky, others in the next one, with the rocket of two stages ago
+      if (i % 4 !== def.unit % 4) return;
+      const loadout = loadoutOf(before[Math.max(0, i - 2)]!);
+      for (let k = 0; k < 6; k++) {
+        const rnd = { rng: k * 7919 + 3 };
+        let step = 0, x = 5, y = 12;
+        const blind = (s: GameState): void => { if (step++ % 50 === 0) { x = 1 + rand(rnd) * 8; y = 11 + rand(rnd) * 3; } steerTo(s, x, y); };
+        for (const [who, bot] of [['middling', makeBot({ every: 16 + k, wobble: 0.2 + k * 0.03 })], ['blind', blind]] as const) {
+          const s = playStage(def, loadout, bot);
+          if (s.status === 'won') { shares[who][0]! += enoughScore(s) ? 1 : 0; shares[who][1]!++; }
+        }
+      }
+    });
+    const of = ([had, wins]: number[]): number => had! / wins!;
+    expect(of(shares.middling), JSON.stringify(shares)).toBeGreaterThan(0.6);
+    expect(of(shares.middling), JSON.stringify(shares)).toBeLessThan(0.88);
+    expect(of(shares.blind), JSON.stringify(shares)).toBeLessThan(0.35);
+  }, 120_000);
 });
