@@ -20,6 +20,11 @@ describe('the game a quest leads to', () => {
     }
   });
 
+  it('for powers it never leads to the snake, whose short run meets hardly one', () => {
+    expect(questGame('powerUps', { sarpele: 9 })?.id).toBe('culesul');
+    expect(questGame('powerUps', { sarpele: 9, zidul: 3 })?.id).toBe('zidul');
+  });
+
   it('its games are there and open without hearts', async () => {
     for (const id of new Set(Object.values(QUEST_GAMES).flat())) {
       const game = GAMES.find((g) => g.id === id)!;

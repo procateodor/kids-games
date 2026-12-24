@@ -7,7 +7,8 @@ import type { QuestKind } from '@/platform/gamification';
  */
 export const QUEST_GAMES: Partial<Record<QuestKind, readonly string[]>> = {
   food: ['sarpele', 'culesul', 'goana', 'autostrada'],
-  powerUps: ['sarpele', 'goana', 'autostrada', 'zidul'],
+  // (not the snake: its short run meets one power or none, these meet three and more)
+  powerUps: ['culesul', 'autostrada', 'zidul', 'goana'],
   combo: ['sarpele', 'goana', 'autostrada', 'cartitele'],
   length: ['sarpele'],
 };
