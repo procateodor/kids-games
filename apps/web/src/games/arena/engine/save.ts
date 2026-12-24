@@ -1,6 +1,6 @@
 import {
   ANIMAL_IDS, CHARM_SHARE, GEAR, GEAR_COUNT, HATS, MAX_SUPPORT, PALETTES, PATTERNS, POINTS_PER_LEVEL, REPLAY_PRIZE, REPLAY_XP, SLOT_IDS, STAR_SHARE, TIERS,
-  animalStats, levelOf, stagePrize, stageXp, withGear, type GearItem, type HatItem,
+  animalStats, levelOf, stagePrize, stageXp, withGear, type GearItem,
 } from './data';
 import { NICKS } from './names';
 import { CHA, type Corner, type Stats } from './types';
@@ -127,12 +127,7 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
   return { save: next, won: { coins, xp, levels, points: levels * POINTS_PER_LEVEL, first } };
 }
 
-/* ---------------- the camp: the champion's look, its points, the shop ---------------- */
-
-/** The champion's look, chosen from what there is (numbers out of range are brought back in). */
-export function setLook(save: Save, look: Partial<Pick<Save, 'animal' | 'palette' | 'pattern' | 'nick'>>): Save {
-  return readSave({ ...save, ...look, made: true });
-}
+/* ---------------- the points, and what there is to buy (the buying itself is in shop.ts, which loads with the camp) ---------------- */
 
 /** A point placed in a stat; the save as it was when there is none left. */
 export function placePoint(save: Save, stat: number): Save {
@@ -168,16 +163,11 @@ export function lent(save: Save, stage: number): Save {
   return suggestPoints({ ...save, wear: save.wear.map((worn) => Math.max(worn, tier)) }, n > 1 ? 0 : pointsLeft(save) >> 1);
 }
 
+/** Whether a champion goes into a match with more than its own: the screen says so, in a line. */
+export const lends = (save: Save, stage: number): boolean => { const own = fullStats(save); return fullStats(lent(save, stage)).some((n, i) => n > own[i]!); };
+
 /** The champion as it goes into a match: with what it is lent there, and in its own clothes. */
 export const cornerFor = (save: Save, stage: number): Corner => ({ ...cornerOf(lent(save, stage)), look: cornerOf(save).look });
-
-/** Taking every point back to place again costs a few coins, more for a higher level. */
-export const redoPrice = (save: Save): number => (save.pts.some((n) => n > 0) ? 10 + 5 * levelOfSave(save) : 0);
-export function redoPoints(save: Save): Save | null {
-  const price = redoPrice(save);
-  if (price <= 0 || save.coins < price) return null;
-  return { ...save, coins: save.coins - price, pts: [0, 0, 0, 0, 0, 0] };
-}
 
 /** Why a thing cannot be bought now, or null when it can. */
 export function whyNotBuy(save: Save, item: GearItem): 'owned' | 'league' | 'level' | 'coins' | null {
@@ -191,39 +181,3 @@ export function whyNotBuy(save: Save, item: GearItem): 'owned' | 'league' | 'lev
 /** What waits in the camp, as its screen: points to place, or gear better than what is worn that the coins would pay for. */
 export const campWaits = (save: Save): 'champion' | 'shop' | null =>
   pointsLeft(save) > 0 ? 'champion' : GEAR.some((g) => g.tier > (save.wear[g.slot] ?? -1) && !whyNotBuy(save, g)) ? 'shop' : null;
-
-/** The save with a thing bought and put on; null when it cannot be bought. */
-export function buyGear(save: Save, id: number): Save | null {
-  const item = GEAR[id];
-  if (!item || whyNotBuy(save, item)) return null;
-  const own = save.own.padEnd(GEAR_COUNT, '0').split('');
-  own[id] = '1';
-  const wear = save.wear.slice();
-  wear[item.slot] = item.tier;
-  return { ...save, coins: save.coins - item.price, own: own.join(''), wear };
-}
-
-/** Why a hat cannot be bought now, or null when it can: its champion is still to be beaten, or the coins are short. */
-export function whyNotHat(save: Save, hat: HatItem): 'owned' | 'champion' | 'coins' | null {
-  if (save.hats[hat.id - 1] === '1') return 'owned';
-  if (save.cleared < hat.league * 8) return 'champion';
-  return hat.price > save.coins ? 'coins' : null;
-}
-/** The save with a hat bought and put on; null when it cannot be bought. */
-export function buyHat(save: Save, id: number): Save | null {
-  const item = HATS[id - 1];
-  if (!item || whyNotHat(save, item)) return null;
-  const hats = save.hats.padEnd(HATS.length, '0').split('');
-  hats[id - 1] = '1';
-  return { ...save, coins: save.coins - item.price, hats: hats.join(''), hat: id };
-}
-/** A hat owned put on, or taken off with 0. */
-export const wearHat = (save: Save, id: number): Save => (id === 0 || save.hats[id - 1] === '1' ? { ...save, hat: id } : save);
-
-/** A thing owned put on (or the slot left bare with -1). */
-export function wearGear(save: Save, slot: number, tier: number): Save {
-  if (slot < 0 || slot >= SLOT_IDS.length || (tier >= 0 && !owns(save, slot * TIERS + tier))) return save;
-  const wear = save.wear.slice();
-  wear[slot] = tier < 0 ? -1 : tier;
-  return { ...save, wear };
-}

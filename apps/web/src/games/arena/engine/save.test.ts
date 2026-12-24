@@ -3,9 +3,9 @@ import { GEAR, GEAR_COUNT, HATS, stagePrize, stageXp, xpForLevel } from './data'
 import { LEVELS } from './levels';
 import { nickname } from './names';
 import {
-  EMPTY_SAVE, applyRewards, buyGear, buyHat, campWaits, cornerFor, cornerOf, fullStats, lent, levelOfSave, ownStats, placePoint, pointsLeft, readSave, redoPoints, redoPrice, setLook,
-  starsOf, suggestPoints, supportFor, wearGear, wearHat, whyNotBuy, whyNotHat, type Save,
+  EMPTY_SAVE, applyRewards, campWaits, cornerFor, cornerOf, fullStats, lends, lent, levelOfSave, ownStats, placePoint, pointsLeft, readSave, starsOf, suggestPoints, supportFor, whyNotBuy, type Save,
 } from './save';
+import { buyGear, buyHat, redoPoints, redoPrice, setLook, wearGear, wearHat, whyNotHat } from './shop';
 import { carelessPicker, playMatch } from './sim';
 
 describe('reading a save', () => {
@@ -206,6 +206,8 @@ describe('nobody is stuck', () => {
     expect(cornerFor(bare, 96).look).toEqual(cornerOf(bare).look);
     expect(cornerFor(bare, 96).stats).not.toEqual(cornerOf(bare).stats);
     expect(cornerFor(bare, 95)).toEqual(cornerOf(bare));
+    // (the screen says a champion is lent something only when it is)
+    expect([lends(own, 96), lends(bare, 96), lends(bare, 95)]).toEqual([false, true, false]);
   });
   it('the sign that something waits says which screen: points to place first, then gear better than what is worn', () => {
     expect(campWaits(EMPTY_SAVE)).toBeNull();

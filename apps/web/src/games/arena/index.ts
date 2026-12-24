@@ -7,7 +7,7 @@ import type { UnitLayout } from '@/platform/gamification';
 import type { GameModule, LevelSummary } from '../registry';
 import type { Locale, Text } from '../kit/types';
 import { LEVELS, UNITS } from './engine/levels';
-import { CHAMPIONS } from './engine/names';
+import { CHAMPIONS, PERSONALITY_NAMES } from './engine/names';
 import { STRINGS } from './strings';
 import { ArenaGame } from './ui/ArenaGame';
 
@@ -26,7 +26,8 @@ export const ARENA_LEVELS: readonly LevelSummary[] = LEVELS.map((l) => ({
   title: l.title,
   goal: both((loc) => {
     const sig = l.rival.sig >= 0 ? CHAMPIONS[l.rival.sig]! : null;
-    return sig ? STRINGS[loc].goalBoss(l.rival.name[loc], sig.sig[loc], sig.sigAbout[loc]) : STRINGS[loc].goal(l.rival.name[loc]);
+    const t = STRINGS[loc];
+    return `${t.intro.rival(l.rival.name[loc], PERSONALITY_NAMES[l.rival.personality][loc])}. ${sig ? t.goalBoss(sig.sig[loc], sig.sigAbout[loc]) : t.goal()}`;
   }),
 }));
 

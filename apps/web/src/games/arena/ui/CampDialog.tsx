@@ -16,8 +16,8 @@ export function CampDialog({ mode, open, onOpenChange, locale, title, about, don
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+        <DialogHeader className="grid-cols-[minmax(0,1fr)] px-[min(1.5rem,10%)]">
+          <DialogTitle className="[overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h2),9vw)]">{title}</DialogTitle>
           <DialogDescription>{about}</DialogDescription>
         </DialogHeader>
         <DialogBody>
@@ -25,7 +25,7 @@ export function CampDialog({ mode, open, onOpenChange, locale, title, about, don
         </DialogBody>
         {mode === 'maker' && (
           <DialogFooter>
-            <Button type="button" size="lg" block onClick={() => { setSave((prev) => ({ ...prev, made: true })); onDone(); }}>{done}</Button>
+            <Button type="button" size="lg" block className="h-auto min-h-14 py-2 leading-tight whitespace-normal" onClick={() => { setSave((prev) => ({ ...prev, made: true })); onDone(); }}>{done}</Button>
           </DialogFooter>
         )}
       </DialogContent>

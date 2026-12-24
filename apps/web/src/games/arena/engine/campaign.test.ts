@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { hashString } from '../../kit/rng';
 import { GEAR, HATS, power } from './data';
 import { LEVELS } from './levels';
-import { EMPTY_SAVE, applyRewards, levelOfSave, whyNotBuy, whyNotHat, type Save } from './save';
+import { EMPTY_SAVE, applyRewards, levelOfSave, whyNotBuy, type Save } from './save';
+import { whyNotHat } from './shop';
 import { adventureStars } from './scoring';
 import { after, carelessPicker, patientPicker, playMatch as playOne, powerOf } from './sim';
 

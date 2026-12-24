@@ -5,7 +5,7 @@ import { GameSound } from '../../kit/sound';
  * for a miss, a splash, the crowd's little cheer, a breath caught.
  */
 export class ArenaSound extends GameSound {
-  step() { this.tone(300, 0.05, { type: 'triangle', to: 240, gain: 0.07 }); }
+  step() { this.tone(420, 0.05, { type: 'triangle', to: 320, gain: 0.055 }); }
   hop() { this.tone(330, 0.14, { type: 'sine', to: 620, gain: 0.1 }); }
   /** A nudge landing: deeper and longer the bigger it is (1 a tap, 3 a shove). */
   bop(size: number, delay = 0) { this.tone(520 - size * 90, 0.07 + size * 0.03, { type: 'sine', to: 200 - size * 20, gain: 0.12 + size * 0.03, delay }); }
