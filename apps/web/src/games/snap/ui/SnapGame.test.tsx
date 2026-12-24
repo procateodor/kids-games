@@ -79,6 +79,22 @@ describe('Snap! on the page', () => {
   });
 });
 
+test('pictures that never come do not hold a level up: it is played plain', async () => {
+  vi.useFakeTimers();
+  const packs = await import('../render/packs');
+  const never = vi.spyOn(packs, 'fetchArt').mockReturnValue(new Promise(() => {}));
+  render(<SnapGame mode="adventure" levelId="u8-1" locale="en" onExit={nop} onFinish={nop} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  go(8000);
+  fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+  go(1500);
+  fireEvent.keyUp(window, { key: ' ', code: 'Space' });
+  go(1500);
+  expect(never).toHaveBeenCalled();
+  expect(board().getAttribute('aria-label')).toContain('1 of 6');
+  vi.useRealTimers(); never.mockRestore();
+});
+
 test('the board’s own key is as big as the kit’s', () => { expect(KEY).toBe(PAD_KEY); });
 
 describe('the hands', () => {

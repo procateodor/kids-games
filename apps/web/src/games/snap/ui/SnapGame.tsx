@@ -26,6 +26,8 @@ export type SnapGameProps = GameProps;
 const Swatch = lazy(async (): Promise<{ default: ComponentType<{ id: LookId }> }> => import('../Swatch').then((m) => ({ default: m.Swatch }), () => ({ default: () => null })));
 /** The kit's key over the board (`PAD_KEY`, a test holds them equal), written here so that its four arrows are not fetched with it. */
 export const KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
+/** How long a level waits for its pictures, from when its card opens. */
+const ART_WAIT_MS = 6000;
 const NOTHING: readonly GameEvent[] = [];
 const KEY_CAPS = [['Space'], ['←', '→'], ['↑', '↓']] as const;
 
@@ -72,8 +74,12 @@ export function SnapGame(props: SnapGameProps) {
   useEffect(() => {
     let on = true;
     ready.current = artHere(wanted);
-    if (!ready.current) void fetchArt(wanted).then(() => { if (on) { ready.current = true; renderer.current?.refresh(); } });
-    return () => { on = false; };
+    if (ready.current) return;
+    const go = () => { if (on) { ready.current = true; renderer.current?.refresh(); } };
+    void fetchArt(wanted).then(go);
+    // a net that neither brings it nor says no does not hold the game up: it is played plain until it comes
+    const late = window.setTimeout(go, ART_WAIT_MS);
+    return () => { on = false; window.clearTimeout(late); };
   }, [wanted, renderer]);
   const hands = useRef(new Hands());
   // the autopilot of the dev tools is fetched when it is asked for
