@@ -452,6 +452,9 @@ export class SceneryRenderer {
   paints = 0;
   /** Where the land begins, for a table that covers the foot of the screen (`SceneryOptions.horizon`). Set before the first `resize`. */
   horizonAt: ((width: number, height: number, bleed: Bleed) => number | undefined) | null = null;
+  /** What the table covers (`SceneryOptions.taken`), asked anew at each painting: a house stands whole beside it, or not at all. */
+  takenAt: ((width: number, height: number, bleed: Bleed) => SceneryOptions['taken']) | null = null;
+  private bleed: Bleed = NO_BLEED;
   private horizon: number | undefined;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly picture = document.createElement('canvas');
@@ -479,6 +482,7 @@ export class SceneryRenderer {
     this.dpr = Math.max(0.5, Math.min(2, dpr, Math.sqrt(4_200_000 / (fullW * fullH))));
     const w = Math.max(1, Math.round(fullW * this.dpr));
     const h = Math.max(1, Math.round(fullH * this.dpr));
+    this.bleed = bleed;
     const horizon = this.horizonAt?.(fullW, fullH, bleed);
     if (horizon !== this.horizon) { this.horizon = horizon; this.stale = true; }
     if (this.canvas.width === w && this.canvas.height === h && this.cssW === fullW && this.cssH === fullH) return;
@@ -499,7 +503,7 @@ export class SceneryRenderer {
       const off = picture.getContext('2d');
       if (!off) return;
       off.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      paintScenery(off, this.cssW, this.cssH, this.spec, this.pal, { horizon: this.horizon, sunless: this.sunlessAt?.(this.cssW, this.cssH) });
+      paintScenery(off, this.cssW, this.cssH, this.spec, this.pal, { horizon: this.horizon, sunless: this.sunlessAt?.(this.cssW, this.cssH), taken: this.takenAt?.(this.cssW, this.cssH, this.bleed) });
       this.paints++;
     }
     this.stale = this.blank = false;

@@ -51,6 +51,21 @@ describe('a chapter\'s place', () => {
     expect(r.paints).toBe(4);
   });
 
+  it('stands a thing beside the table a game says it has, whole; a game that says nothing has the place as it was', () => {
+    const pal = readSceneryPalette(document.body);
+    const spec: SceneSpec = { seed: 3, season: 'summer', hour: 'day', props: [{ what: 'house', side: 1, at: 2, tall: 1 }] };
+    const drawn = (left: number | null): number => {
+      const r = new SceneryRenderer(document.createElement('canvas'), pal, spec);
+      if (left !== null) r.takenAt = (w, h, bleed) => { expect([w, h, bleed.top]).toEqual([1280, 800, 90]); return (l, _t, rt) => rt > left && l < w - left; };
+      r.resize(1280, 710, 1, { top: 90, right: 0, bottom: 0, left: 0 });
+      r.draw();
+      return all.at(-1)!.calls.filter((c) => c === 'translate').length;
+    };
+    expect(drawn(null)).toBe(1);
+    expect(drawn(200)).toBe(1);
+    expect(drawn(20)).toBe(0);
+  });
+
   it('keeps what is only for a wide screen off a phone', () => {
     const pal = readSceneryPalette(document.body);
     const on = (w: number, h: number) => { const { ctx, calls } = recorder(); paintScenery(ctx, w, h, HILLS, pal); return calls.filter((c) => c === 'translate').length; };
