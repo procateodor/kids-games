@@ -34,6 +34,20 @@ describe('the hub’s first card', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', expect.stringContaining('/joaca/sarpele/fara-sfarsit/'));
   });
 
+  it('that run is at the pace of the best score the card names; a calm one before any', () => {
+    const resting = (endlessBest: Record<string, number>): GamificationData => {
+      const d = { ...played(), hearts: { count: 0, regenFrom: NOW } };
+      d.games.sarpele!.endlessBest = endlessBest;
+      return d;
+    };
+    for (const [best, pace] of [[{ classic: 180, calm: 420 }, 'calm'], [{ classic: 420, calm: 180 }, 'classic'], [{}, 'calm']] as const) {
+      const { unmount } = show(resting({ ...best }));
+      expect(screen.getByRole('link')).toHaveAttribute('href', `/joaca/sarpele/fara-sfarsit/${pace}`);
+      if ('classic' in best) expect(screen.getByText('Poți trece de 420?')).toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it('after the day’s goal it says stopping is fine too, in both languages', () => {
     show(played(25)).unmount();
     show(played(25), 'en');

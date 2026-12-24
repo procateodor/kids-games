@@ -48,7 +48,7 @@ export function EndlessCard({ game, endless, locale, onPlay, pace = DEFAULT_DIFF
           ))}
         </SegmentedControl>
         <p className="text-small text-muted-foreground">{about}</p>
-        <Button block size="lg" leading={<Play aria-hidden className="fill-current" />} onClick={() => onPlay(difficulty)}>
+        <Button block size="lg" data-endless-play="" leading={<Play aria-hidden className="fill-current" />} onClick={() => onPlay(difficulty)}>
           {s.endless.play}
         </Button>
         {line && <p className="text-center text-small font-bold text-heading">{line}</p>}
