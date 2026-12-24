@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GroundRenderer, readGroundPalette } from './ground';
+import { GroundRenderer, fairFlags, readGroundPalette } from './ground';
 import { layoutFor } from './layout';
 
 /** A canvas whose 2D context writes down every call it is given, with its arguments (jsdom has no 2D context). */
@@ -23,5 +23,20 @@ describe('the baskets stand on the meadow (D-178)', () => {
     // one round of grass at the foot of each basket, under its middle
     const feet = log.filter(([n, a]) => n === 'ellipse' && (a[2] as number) === l.basketW * 0.58);
     expect(feet.map(([, a]) => a[0])).toEqual(l.baskets.map((b) => 30 + b.x + l.basketW / 2));
+  });
+});
+
+describe('the fair’s flags', () => {
+  it('hang from side to side of any screen and never lower than they may', () => {
+    const pal = readGroundPalette(document.body);
+    for (const w of [320, 390, 820, 1280, 1920]) {
+      const log: Array<[string, unknown[]]> = [];
+      fairFlags(recordingCanvas(log).getContext('2d')!, w, 200, pal);
+      const at = log.filter(([n]) => n === 'lineTo' || n === 'moveTo').map(([, a]) => a as number[]);
+      expect(Math.min(...at.map((p) => p[0]!))).toBe(0);
+      expect(Math.max(...at.map((p) => p[0]!))).toBeCloseTo(w);
+      expect(Math.max(...at.map((p) => p[1]!))).toBeLessThanOrEqual(200);
+      expect(Math.min(...at.map((p) => p[1]!))).toBeGreaterThan(200 - 50);
+    }
   });
 });
