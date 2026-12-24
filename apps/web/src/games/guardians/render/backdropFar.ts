@@ -52,7 +52,7 @@ function way(ctx: Ctx, sc: Scene): void {
     const wide = u * 0.34;
     const to = from + sweep * life.done;
     if (life.done > 0) {
-      ctx.lineCap = 'butt'; ctx.lineWidth = wide + 0.5; ctx.globalAlpha = pal.dark ? 0.26 : 0.38;
+      ctx.lineCap = 'round'; ctx.lineWidth = wide + 0.5; ctx.globalAlpha = pal.dark ? 0.26 : 0.38;
       for (let i = 0; i < 6; i++) { ctx.strokeStyle = pal.rainbow[i]!; ctx.beginPath(); ctx.arc(x, y, R - i * wide, from, to); ctx.stroke(); }
       if (life.grows) { ctx.globalAlpha = 0.9; ctx.fillStyle = sk.drift; for (let i = 0; i < 3; i++) { ctx.beginPath(); starPath(ctx, x + Math.cos(to) * (R - i * wide * 2.2), y + Math.sin(to) * (R - i * wide * 2.2), u * (0.2 - i * 0.04), sc.time * 2 + i); ctx.fill(); } }
       ctx.globalAlpha = 1;
