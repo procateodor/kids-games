@@ -34,7 +34,7 @@ export function setSig(r: Rig, sig: number, p: number, now: number): Rig {
   if (p >= 0.84) { if (FROM_AFAR.includes(sig)) r.walk = p * 3; return r; }
   switch (sig) {
     case 0: // flapping for all it is worth, it leaves the log
-      r.dy = -0.6 * hill(p, 0.04, 0.78); r.lean = 0.3 * hill(p, 0.3, 0.7); r.squash = 1 + 0.07 * sin(p * 60); r.reach = 0.5 * hill(p, 0.36, 0.64); r.arm = -0.5; r.eyes = 2; r.mouth = 2;
+      r.dy = -0.6 * hill(p, 0.04, 0.78); r.lean = 0.3 * hill(p, 0.3, 0.7); r.squash = 1 + 0.07 * sin(p * 60); r.reach = -0.5 * hill(p, 0.04, 0.78); r.arm = 0.15; r.eyes = 2; r.mouth = 2;
       break;
     case 1: // shakes the noodle overhead like a sack, and puffs it out
       if (p < 0.4) { r.up = span(p, 0, 0.1); r.arm = 0.5 * sin(p * 55); r.dy = -0.12 * Math.abs(sin(p * 40)); r.eyes = 1; r.mouth = 2; } else { r.arm = lerp(0.1, 0.35, span(p, 0.4, 0.5)); r.reach = 0.9 * hill(p, 0.36, 0.84); r.lean = 0.25 * hill(p, 0.36, 0.84); r.mouth = 1; }
@@ -53,14 +53,14 @@ export function setSig(r: Rig, sig: number, p: number, now: number): Rig {
       break;
     case 6: { // one, two: high and low, before you can count them
       const one = hill(p, 0.2, 0.42); const two = hill(p, 0.44, 0.66);
-      r.reach = 0.75 * (one + two); r.arm = p < 0.43 ? -0.55 : 0.4; r.dx = 0.24 * (one + two); r.dy = -0.34 * Math.abs(sin(p * 14)); r.eyes = 1; r.mouth = 2; r.walk = p * 5;
+      r.reach = -0.8 + 0.8 * (one + two); r.arm = p < 0.43 ? -0.55 : 0.4; r.dx = 0.24 * (one + two); r.dy = -0.34 * Math.abs(sin(p * 14)); r.eyes = 1; r.mouth = 2; r.walk = p * 5;
       break;
     }
     case 7: // the noodle dips into the pond and comes up full of water
       if (p < 0.32) { const k = span(p, 0, 0.2); r.lean = 0.42 * k; r.arm = lerp(-1.05, 1.25, k); r.reach = 0.3 * k; r.squash = 1 - 0.16 * k; r.eyes = 1; } else { const k = span(p, 0.32, 0.44); r.lean = lerp(0.42, -0.14, k) * (1 - span(p, 0.6, 0.84)); r.arm = lerp(1.25, -1.15, k); r.reach = 0.35 * (1 - span(p, 0.6, 0.84)); r.up = 0.3 * hill(p, 0.32, 0.84); r.eyes = 1; r.mouth = 2; }
       break;
     case 8: // draws itself up and looks: only its eyes move, and they are very large
-      r.squash = 1 + 0.15 * hill(p, 0.02, 0.84); r.eyes = 3; r.arm = -1.5; r.lean = -0.04;
+      r.squash = 1 + 0.15 * hill(p, 0.02, 0.84); r.eyes = 3; r.arm = -1.5; r.reach = 0.3; r.lean = -0.04;
       break;
     case 9: // breathes in until it is a balloon, and lets it all go
       r.size = p < 0.36 ? 1 + 0.36 * easeInOut(span(p, 0, 0.34)) : lerp(1.36, 1, span(p, 0.36, 0.72)); r.lean = p < 0.36 ? -0.12 : 0.16 * hill(p, 0.36, 0.84); r.mouth = p < 0.36 ? 0 : 1; r.eyes = p < 0.36 ? 2 : 1; r.squash = p < 0.36 ? 1 : 0.95 + 0.04 * sin(p * 70);
@@ -134,7 +134,7 @@ export function drawSig(ctx: Ctx, sig: number, p: number, rig: Rig, x: number, o
       break;
     }
     case 5: // the bump: a star of short lines where the two bellies meet
-      bump(ctx, (bx + ox) / 2, y - 1.1 * u, u * 1.25, span(p, 0.46, 0.7), pal.star);
+      bump(ctx, lerp(ox, bx, 0.3), y - 0.7 * u, u * 0.95, span(p, 0.46, 0.7), pal.star);
       break;
     case 6: // one star high, one star low
       bump(ctx, ox - dir * 0.4 * u, y - 2.1 * u, u * 0.7, span(p, 0.28, 0.46), pal.star);
