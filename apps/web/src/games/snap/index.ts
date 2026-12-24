@@ -10,6 +10,7 @@ export const SNAP_LEVELS: readonly LevelSummary[] = LEVELS.map((l) => ({ id: l.i
 
 export const snapModule: GameModule = {
   Game: SnapGame,
+  eases: true,
   levels: SNAP_LEVELS,
   units: ([
     [{ ro: 'Picnicul din poiană', en: 'The Meadow Picnic' }, { ro: 'Îndoaie, trosc, împarte!', en: 'Bend, snap, share!' }, 'green', 'tup', 'martinel'],

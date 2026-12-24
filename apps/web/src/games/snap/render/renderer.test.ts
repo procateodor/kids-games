@@ -54,17 +54,18 @@ test.each([BENCH, ...LEVELS].flatMap((l): (readonly [string, boolean])[] => (l.i
   vi.unstubAllGlobals();
 });
 
+/** (the board's box: the screen without the bar) */
 test('on every screen the thing, the friends and the goods are in the picture, and clear of the bar', () => {
   const all: GoodsId[] = ['jar', 'plate', 'basket'];
-  for (const [w, h] of [[320, 568], [390, 844], [568, 320], [667, 375], [844, 390], [768, 1024], [820, 1180], [1280, 800], [1920, 1080]] as const) {
+  for (const [w, h] of [[320, 458], [360, 530], [390, 734], [568, 270], [667, 321], [844, 336], [768, 966], [820, 1122], [1024, 710], [1280, 742], [1920, 1022]] as const) {
     const l = layoutFor(w, h);
     expect(l.half).toBeGreaterThan(100);
     expect(l.cx - l.half).toBeGreaterThanOrEqual(0);
-    expect(l.cy - l.half * 0.27).toBeGreaterThan(h < 470 ? 50 : 100);
+    expect(l.cy - l.half * 0.35).toBeGreaterThan(40);
     expect(l.back).toBeLessThan(l.front);
     expect(l.front).toBeLessThan(h);
-    for (const f of l.friends) { expect(f.x - f.u * 0.9).toBeGreaterThanOrEqual(0); expect(f.x + f.u * 0.9).toBeLessThanOrEqual(w); expect(f.y - f.u * 2).toBeGreaterThan(l.upright ? 90 : 0); }
-    for (const id of all) { const q = l.goods(all, id); expect(q.x - q.u).toBeGreaterThan(-q.u * 0.6); expect(q.x + q.u * 0.6).toBeLessThan(w + 1); }
+    for (const f of l.friends) { expect(f.x - f.u * 0.9).toBeGreaterThanOrEqual(0); expect(f.x + f.u * 0.9).toBeLessThanOrEqual(w); expect(f.y - f.u * 2).toBeGreaterThanOrEqual(0); }
+    for (const id of all) { const q = l.goods(all, id); expect(q.x - q.u).toBeGreaterThan(-q.u * 0.6); expect(q.x + q.u * 0.6).toBeLessThan(w + 1); expect(q.u).toBeGreaterThan(30); expect(q.y).toBeLessThanOrEqual(l.front); }
     // a whole pull fits under the finger that starts at the thing
     expect(l.cy + l.reach * 1.1).toBeLessThan(h);
   }

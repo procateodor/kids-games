@@ -27,7 +27,8 @@ export interface Layout {
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
 
 /**
- * Where everything stands, from the board's box alone. Upright (a phone, a tablet), from the bar down: the friends at
+ * Where everything stands, from the board's box alone (the bar is above it: y 0 is just under it). Upright (a phone, a
+ * tablet), from the top down: the friends at
  * the two sides with room for the break's word between them, the thing, and a deep table with what is ready so far;
  * what height is left is shared among them. On its side a friend stands at each end of the thing. The thing never
  * reaches the friends' faces or hides the goods when it bends.
@@ -41,12 +42,12 @@ export function layoutFor(w: number, h: number): Layout {
   const half = upright ? Math.min(w * 0.43, h * 0.27, 340) : Math.min(cx - u * 4.2, h * 0.62, 350);
   let friendY = 0; let cy = 0; let back = 0; let front = 0;
   if (upright) {
-    const top = w < 640 ? 108 : 78;
-    const deep = clamp(h * 0.27, 96, 330);
-    const spare = Math.max(0, h - 92 - (top + u * 3 + half * 0.86 + deep));
-    friendY = top + u * 2 + spare * 0.14;
-    cy = friendY + u + half * 0.44 + spare * 0.12;
-    back = cy + half * 0.42 + spare * 0.06;
+    const top = clamp(h * 0.02, 4, 26);
+    const deep = clamp(h * 0.32, 96, 360);
+    const spare = Math.max(0, h - 92 - (top + u * 3 + half * 0.9 + deep));
+    friendY = top + u * 2 + spare * 0.22;
+    cy = friendY + u + half * 0.46 + spare * 0.14;
+    back = cy + half * 0.42 + spare * 0.08;
     front = Math.min(h - 84, back + deep + spare * 0.5);
   } else {
     cy = h * (low ? 0.47 : 0.45);

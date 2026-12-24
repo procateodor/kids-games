@@ -43,6 +43,14 @@ describe('Snap! on the page', () => {
     expect(board().getAttribute('aria-label')).toContain('2 of 6');
   });
 
+  test('a level lost twice begins with more room for crumbs, and says so', () => {
+    expect(snapModule.eases).toBe(true);
+    render(<SnapGame mode="adventure" levelId="u1-1" locale="en" help={2} onExit={nop} onFinish={nop} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    go(1800);
+    expect(board().getAttribute('aria-label')).toContain('8 slips left');
+  });
+
   test('a pause lets go of what was held', () => {
     render(<SnapGame mode="adventure" levelId="u1-1" locale="en" onExit={nop} onFinish={nop} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
