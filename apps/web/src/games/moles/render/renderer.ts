@@ -7,6 +7,7 @@ import { drawPowerToken } from '../../kit/token';
 import { MAX_COMBO, MORE_SEC, RISE_STEPS, isGift, keyOf } from '../engine/game';
 import { FRIENDS, type GameEvent, type GameState, type GiftKind, type Hole } from '../engine/types';
 import type { LookId } from '../looks';
+import { sparrow } from './birds';
 import type { Palette, Tone } from './palette';
 
 const WHO: readonly FriendId[] = FRIENDS;
@@ -86,6 +87,9 @@ export class MolesRenderer implements StageRenderer<Palette> {
 
   /** The theme's palette, and the garden the run is in: `pal` is the one with the other's soil, hedge and crop (D-205). */
   private base: Palette;
+  /** All of the garden that never moves, painted once for its size, place and theme; null: to be painted, or no second canvas to paint it on. */
+  private still: HTMLCanvasElement | null = null;
+  private stale = true;
   private place: Place = 1;
 
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
@@ -100,7 +104,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
   showKeys(on: boolean): void { this.keys = on; }
   showCursor(on: boolean): void { this.cursorOn = on; }
 
-  setPalette(pal: Palette, font: string): void { this.base = pal; this.pal = inPlace(pal, this.place); this.font = font; this.keySize = 0; }
+  setPalette(pal: Palette, font: string): void { this.base = pal; this.pal = inPlace(pal, this.place); this.font = font; this.keySize = 0; this.stale = true; }
 
   resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
     this.surface.resize(width, height, dpr, bleed);
@@ -116,6 +120,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
   }
 
   private layout(): void {
+    this.stale = true;
     const { w, h } = this.surface;
     this.fenceY = clamp(h * 0.05, 10, 26);
     this.stripH = clamp(h * 0.15, 40, 84);
@@ -256,7 +261,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
 
   draw(s: GameState, alpha: number, now: number): void {
     const place = placeOf(s.cfg);
-    if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }
+    if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); this.stale = true; }
     const { surface: sf, pal } = this;
     this.setGrid(s.cfg.grid.cols, s.cfg.grid.rows);
     const ctx = sf.begin();
@@ -425,20 +430,128 @@ export class MolesRenderer implements StageRenderer<Palette> {
 
   private backdrop(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const { surface: sf, pal, rx } = this;
-    sf.fill(pal.soil);
-    // the beds the burrows stand in, across the whole screen, their edges raked in waves
-    ctx.fillStyle = pal.soilRow;
-    ctx.beginPath();
-    for (let r = 0; r < this.rows; r++) this.bed(ctx, this.holeY(r * this.cols) - rx * 0.36, rx * 0.98, r * 1.7);
-    this.bed(ctx, this.stripY + this.stripH * 0.26, this.stripH * 0.58, 5);
-    ctx.fill();
-    // pebbles, where their number says
+    if (this.stale) {
+      this.stale = false;
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(sf.fullW * sf.dpr));
+      c.height = Math.max(1, Math.round(sf.fullH * sf.dpr));
+      const g = c.getContext('2d');
+      if (g) { g.setTransform(sf.dpr, 0, 0, sf.dpr, sf.bleed.left * sf.dpr, sf.bleed.top * sf.dpr); this.garden(g); }
+      this.still = g ? c : null;
+    }
+    if (this.still) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(this.still, 0, 0);
+      ctx.restore();
+    } else this.garden(ctx);
+
+    // Ilinca, whose garden it is: beside the beds where the screen is wide, else in front of the fence
+    const still = this.reducedMotion;
+    const room = this.gx - sf.left;
+    const wide = room >= 96;
+    const { pw, ph, foot, pitch, first } = this.fence();
+    const gasp = now - this.gaspAt;
+    const f = this.host;
+    const cheer = clamp01(1 - (now - this.cheerAt) / 900);
+    f.blink = blinkAt(now);
+    f.mood = gasp < 900 ? 2 : cheer > 0 || s.status === 'won' ? 1 : s.status === 'lost' ? 0.1 : 0.4;
+    const hop = still ? 0 : s.status === 'won' ? Math.abs(Math.sin(((now - this.wonAt) / 460) * Math.PI)) : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
+    f.stretch = 1 + hop * 0.1;
+    const u = wide ? Math.min(room * 0.26, rx * 0.95) : pw * 1.45;
+    const x = wide ? this.gx - room * 0.5 : sf.w * 0.6;
+    // (she looks to whoever is out)
+    f.lookX = 0.7; f.lookY = wide ? 0 : 0.8;
+    let nearest = -1;
+    for (let i = 0; i < s.holes.length; i++) { const h = s.holes[i]!; if (h.kind !== null && h.phase === 'up' && (nearest < 0 || h.t < s.holes[nearest]!.t)) nearest = i; }
+    if (nearest >= 0) {
+      const dx = this.holeX(nearest) - x;
+      const dy = this.holeY(nearest) - (wide ? this.stripY - u * 1.3 : foot - u);
+      const d = Math.max(1, Math.hypot(dx, dy));
+      f.lookX = dx / d; f.lookY = dy / d;
+    }
+    const feet = wide ? this.stripY - u * 0.3 : foot + pw * 0.45;
+    ctx.fillStyle = pal.lane[1];
+    ctx.beginPath(); oval(ctx, x + u * 0.25, feet, u * 1.5, u * 0.26); ctx.fill();
+    drawFriend(ctx, 'ilinca', x, feet - u - hop * u * 0.5, u, f, still ? 0 : now);
+    // the sparrows, each on a picket of its own
+    for (let n = 0; n < 2; n++) {
+      const at = first + Math.round(((n ? 0.86 : 0.3) * sf.w - first) / pitch) * pitch;
+      const scare = gasp / 1100 - n * 0.06;
+      const up = still || scare <= 0 || scare >= 1 ? 0 : Math.sin(scare * Math.PI);
+      const joy = still ? 0 : Math.abs(Math.sin(cheer * Math.PI * 2 + n)) * cheer;
+      sparrow(ctx, pal.bird, at, foot - ph + 2, pw * 0.62, n ? -1 : 1, joy, up, now + n * 700, n, still);
+    }
+  }
+
+  /** The fence's measures: a picket's width and height, its foot, the pitch, and the first picket's middle at the screen's left. */
+  private fence() {
+    const { surface: sf } = this;
+    const m = this.fenceBox;
+    m.pw = clamp(sf.w / 26, 11, 24);
+    m.ph = m.pw * 2.5;
+    m.foot = this.fenceY;
+    m.pitch = m.pw * 1.5;
+    m.first = sf.w / 2 - Math.ceil((sf.w / 2 - sf.left) / m.pitch) * m.pitch;
+    return m;
+  }
+  private readonly fenceBox = { pw: 1, ph: 1, foot: 0, pitch: 1, first: 0 };
+
+  /** The rails and the pickets from the picket at `from` to `to`. */
+  private pickets(ctx: CanvasRenderingContext2D, from: number, to: number): void {
+    const { pal } = this;
+    const { pw, ph, foot, pitch } = this.fence();
+    ctx.fillStyle = pal.fence.edge;
+    ctx.fillRect(from, foot - ph * 0.78, to - from, pw * 0.3);
+    ctx.fillRect(from, foot - ph * 0.36, to - from, pw * 0.3);
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? pal.fence.face : pal.fence.edge;
+      ctx.beginPath();
+      for (let x = from; x < to; x += pitch) ctx.roundRect(x - pw / 2, foot - ph + (pass ? 0 : 3), pw, ph, [pw * 0.5, pw * 0.5, 2, 2]);
+      ctx.fill();
+    }
+  }
+
+  /** What never moves: grass between beds of dug earth, the crops, the hedge and the fence. */
+  private garden(ctx: CanvasRenderingContext2D): void {
+    const { surface: sf, pal, rx } = this;
+    ctx.fillStyle = pal.lane[0];
+    ctx.fillRect(sf.left, sf.top, sf.fullW, sf.fullH);
+    // the grass of the paths: darker rounds, tufts and small flowers, where their number says
+    const deep = sf.bottom - this.fenceY;
+    const many = Math.min(150, Math.round((sf.fullW * deep) / 7000));
+    for (let pass = 0; pass < 3; pass++) {
+      ctx.fillStyle = pass === 0 ? pal.lane[1] : pass === 1 ? pal.lane[2] : pal.bloom.light;
+      ctx.beginPath();
+      for (let n = 0; n < many; n++) {
+        const x = sf.left + noise(n * 5 + 401) * sf.fullW;
+        const y = this.fenceY + noise(n * 5 + 402) * deep;
+        const kind = noise(n * 5 + 403);
+        const k = 0.8 + noise(n * 5 + 404) * 0.7;
+        if (pass === 0 && kind < 0.3) oval(ctx, x, y, 26 * k, 8 * k);
+        else if (pass === 1 && kind >= 0.3 && kind < 0.75) for (let b = -1; b <= 1; b++) { ctx.moveTo(x + b * 3 * k - 1.8, y); ctx.lineTo(x + b * 6 * k, y - (b ? 7 : 10) * k); ctx.lineTo(x + b * 3 * k + 1.8, y); }
+        else if (pass === 2 && kind >= 0.75) for (let p = 0; p < 5; p++) oval(ctx, x + Math.cos((p / 5) * TAU) * 3.4 * k, y + Math.sin((p / 5) * TAU) * 3.4 * k, 2.1 * k, 2.1 * k);
+      }
+      ctx.fill();
+    }
+    // the beds the burrows stand in, across the whole screen, their edges raked in waves over a darker lip
+    const lip = Math.max(3, rx * 0.09);
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? pal.soilRow : pal.furrow;
+      ctx.beginPath();
+      const d = pass ? 0 : lip;
+      for (let r = 0; r < this.rows; r++) this.bed(ctx, this.holeY(r * this.cols) - rx * 0.58 + d, rx * 1.34, r * 1.7);
+      this.bed(ctx, this.stripY + this.stripH * 0.22 + d, this.stripH * 0.66, 5);
+      ctx.fill();
+    }
+    // pebbles and clods in them
     ctx.fillStyle = pal.pebble;
     ctx.beginPath();
-    for (let n = 0; n < 26; n++) {
-      const x = sf.left + noise(n * 3 + 1) * sf.fullW;
-      const y = this.fenceY + noise(n * 3 + 2) * (sf.bottom - this.fenceY);
-      oval(ctx, x, y, 2 + noise(n * 3) * 3, 1.5 + noise(n * 3) * 1.6);
+    for (let n = 0; n < 12 * (this.rows + 1); n++) {
+      const r = n % (this.rows + 1);
+      const mid = r < this.rows ? this.holeY(r * this.cols) + rx * 0.08 : this.stripY + this.stripH * 0.55;
+      const half = r < this.rows ? rx * 0.52 : this.stripH * 0.24;
+      oval(ctx, sf.left + noise(n * 3 + 1) * sf.fullW, mid + (noise(n * 3 + 2) * 2 - 1) * half, 2 + noise(n * 3) * 3, 1.5 + noise(n * 3) * 1.6);
     }
     ctx.fill();
 
@@ -446,27 +559,15 @@ export class MolesRenderer implements StageRenderer<Palette> {
     if (this.cellW - rx * 2 > rx * 0.6) for (let r = 0; r < this.rows; r++) this.between(ctx, r);
 
     // the grass behind the garden, a hedge in bloom and the fence along it
-    const pw = clamp(sf.w / 26, 11, 24);
-    const ph = pw * 2.5;
-    const foot = this.fenceY;
+    const { pw, ph, foot, first } = this.fence();
     ctx.fillStyle = pal.grassDark;
     ctx.fillRect(sf.left, sf.top, sf.fullW, foot - ph * 0.3 - sf.top);
     ctx.fillStyle = pal.grass;
     ctx.fillRect(sf.left, sf.top, sf.fullW, foot - ph * 0.55 - sf.top);
     this.hedge(ctx, foot - ph * 0.5, pw);
-    ctx.fillStyle = pal.fence.edge;
-    ctx.fillRect(sf.left, foot - ph * 0.78, sf.fullW, pw * 0.3);
-    ctx.fillRect(sf.left, foot - ph * 0.36, sf.fullW, pw * 0.3);
-    const pitch = pw * 1.5;
-    const first = sf.w / 2 - Math.ceil((sf.w / 2 - sf.left) / pitch) * pitch;
-    for (let x = first; x < sf.right + pw; x += pitch) {
-      ctx.fillStyle = pal.fence.edge;
-      ctx.beginPath(); ctx.roundRect(x - pw / 2, foot - ph + 3, pw, ph, [pw * 0.5, pw * 0.5, 2, 2]); ctx.fill();
-      ctx.fillStyle = pal.fence.face;
-      ctx.beginPath(); ctx.roundRect(x - pw / 2, foot - ph, pw, ph, [pw * 0.5, pw * 0.5, 2, 2]); ctx.fill();
-    }
+    this.pickets(ctx, first, sf.right + pw);
 
-    // the garden's biggest plants down its sides and Ilinca, whose garden it is, where the screen is wide
+    // the garden's biggest plants down its sides, where the screen is wide
     const room = this.gx - sf.left;
     if (room < 96) return;
     const u = Math.min(room * 0.26, rx * 0.95);
@@ -483,15 +584,6 @@ export class MolesRenderer implements StageRenderer<Palette> {
         ctx.fill();
       }
     }
-    const f = this.host;
-    const cheer = clamp01(1 - (now - this.cheerAt) / 900);
-    f.blink = blinkAt(now);
-    f.mood = now - this.gaspAt < 900 ? 2 : cheer > 0 || s.status === 'won' ? 1 : s.status === 'lost' ? 0.1 : 0.4;
-    f.lookX = 0.7;
-    f.lookY = 0;
-    const hop = this.reducedMotion ? 0 : s.status === 'won' ? Math.abs(Math.sin(((now - this.wonAt) / 460) * Math.PI)) : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
-    f.stretch = 1 + hop * 0.1;
-    drawFriend(ctx, 'ilinca', this.gx - room * 0.5, this.stripY - u * 1.3 - hop * u * 0.5, u, f, this.reducedMotion ? 0 : now);
   }
 
   /** A bed's outline, added to the path: a band across the screen with waves along both edges. */
