@@ -82,7 +82,7 @@ interface ResultProps {
 export function Result({ t, outcome, level, title, best, still, goal, hasNext, onNext, onRetry, onExit }: ResultProps) {
   if (outcome.mode === 'adventure' && outcome.won) {
     return (
-      <ResultWon t={t} title={title} boss={!!level?.boss} stars={outcome.stars} rules={level && starRules(t, level)} kept={outcome.kept} score={outcome.score} xp={outcome.xp}
+      <ResultWon t={t} title={title} boss={!!level?.boss} stars={outcome.stars} rules={level && starRules(t, level)} kept={outcome.kept} score={outcome.score} xp={outcome.xp} ms={outcome.durationMs}
         extra={{ label: t.stats.carrots, value: outcome.foodEaten ?? 0, tone: 'green' }}
         still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />
     );

@@ -51,6 +51,7 @@ export interface QuizStrings extends ShellStrings {
   /** What a screen reader is told. */
   saidRight: (points: number, why: string) => string;
   saidAlmost: (answer: string, why: string) => string;
+  saidSpared: (answer: string) => string;
   saidHalf: (letters: readonly string[]) => string;
   saidHint: (who: string, letter: string, answer: string) => string;
   /** The facts that were new, seen once more before the result. */
@@ -113,6 +114,7 @@ export const STRINGS: Record<Locale, QuizStrings> = {
     hintHonest: 'Un prieten are dreptate de 4 ori din 5, nu de fiecare dată.',
     saidRight: (points, why) => `Corect! ${roCount(points, 'punct', 'puncte')}. ${why}`,
     saidAlmost: (a, why) => `Aproape! Răspunsul corect: ${a}. ${why}`,
+    saidSpared: (a) => `Nu e „${a}”. Mai alege o dată!`,
     saidHalf: (letters) => `Două răspunsuri greșite au fost scoase. Au rămas ${list(letters, 'și')}.`,
     saidHint: (who, letter, a) => `${who} crede că e ${letter}: ${a}. Un prieten are dreptate de 4 ori din 5, nu de fiecare dată.`,
     review: {
@@ -174,6 +176,7 @@ export const STRINGS: Record<Locale, QuizStrings> = {
     hintHonest: 'A friend is right 4 times out of 5, not every time.',
     saidRight: (points, why) => `Correct! ${enCount(points, 'point', 'points')}. ${why}`,
     saidAlmost: (a, why) => `Almost! The right answer: ${a}. ${why}`,
+    saidSpared: (a) => `Not "${a}". Choose once more!`,
     saidHalf: (letters) => `Two wrong answers were taken away. ${list(letters, 'and')} are left.`,
     saidHint: (who, letter, a) => `${who} thinks it is ${letter}: ${a}. A friend is right 4 times out of 5, not every time.`,
     review: {

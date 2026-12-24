@@ -63,9 +63,9 @@ describe('the adventure', () => {
     // where gathering is the goal, the second star is a time instead, with room for a miss now and then (D-205: it repeated the goal, a star for nothing)
     const time = def.goal.kind === 'carrots' || def.goal.kind === 'score'; // (points are made of what is gathered: nobody who reached them ever missed the count)
     if (time) { expect(def.par.carrots).toBe(0); expect(s.timeMs).toBeLessThanOrEqual((def.par.seconds * 1000) / 1.25); }
-    // the counts leave room for a miss now and then too
-    if (!time) expect(s.carrots).toBeGreaterThanOrEqual(def.par.carrots * 1.3);
-    if (def.goal.kind !== 'score') expect(s.score).toBeGreaterThanOrEqual(def.par.score * 1.4);
+    // the counts leave room for a miss now and then too, less of it after the first unit
+    if (!time) expect(s.carrots).toBeGreaterThanOrEqual(def.par.carrots * (def.unit === 1 ? 1.3 : 1.1));
+    if (def.goal.kind !== 'score') expect(s.score).toBeGreaterThanOrEqual(def.par.score * (def.unit === 1 ? 1.4 : 1.25));
     if (time && def.timeLimitSec) expect(def.par.seconds).toBeLessThanOrEqual(def.timeLimitSec * 0.9);
     // a road is a minute or so, never a slog
     expect(s.timeMs).toBeLessThan(90_000);

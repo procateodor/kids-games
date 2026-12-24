@@ -21,6 +21,8 @@ export interface HillsStrings extends ShellStrings {
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
   jump: string;
+  /** A run that begins with help: the car stands steadier (beside the chances, which the bar shows). */
+  steadier: string;
   combo: (m: number) => string;
   pedals: { label: string; gas: string; brake: string };
   boardLabel: (p: { metres: number; score: number; goal: string | null; paused: boolean }) => string;
@@ -66,6 +68,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     },
     shieldBroke: 'Scutul te-a pus pe roți!',
     jump: 'Săritură!',
+    steadier: 'Mașina e mai stabilă!',
     combo: (m) => `Combo x${m}`,
     pedals: { label: 'Pedalele mașinii', gas: 'Gaz', brake: 'Frână' },
     boardLabel: ({ metres, score, goal, paused }) =>
@@ -108,6 +111,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     },
     shieldBroke: 'The shield put you back on your wheels!',
     jump: 'Jump!',
+    steadier: 'A steadier car!',
     combo: (m) => `Combo x${m}`,
     pedals: { label: 'The car’s pedals', gas: 'Gas', brake: 'Brake' },
     boardLabel: ({ metres, score, goal, paused }) =>

@@ -120,6 +120,9 @@ export interface GameState {
   /** The helps still unused, and how many were used. */
   left: Lifeline[];
   used: number;
+  /** Wrong answers still forgiven (the help after a round was lost twice, kit/help.ts), and how many were. */
+  spare: number;
+  spared: number;
   /** The points the last right answer gave. */
   gained: number;
   /** What the player asked for, until the next step takes it. */
@@ -130,6 +133,8 @@ export interface GameState {
 
 export type GameEvent =
   | { type: 'answered'; right: boolean; option: number; points: number; streak: number }
+  /** A wrong answer was forgiven: it goes from the table and the question waits. */
+  | { type: 'spared'; option: number }
   | { type: 'half' }
   /** The friend was asked and thinks; then points. */
   | { type: 'asked' }

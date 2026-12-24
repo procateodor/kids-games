@@ -111,7 +111,7 @@ export function StandardResult({ t, outcome, title, news, rules, boss, subtitle,
   // what the stars brought in a game with looks, unless the game tells its own news
   const look = useNewLook(outcome.mode === 'adventure' && outcome.won, t);
   if (outcome.mode === 'adventure' && outcome.won) {
-    return <ResultWon t={t} title={title} news={news ?? look?.line} boss={!!boss} stars={outcome.stars} rules={rules} kept={outcome.kept} score={outcome.score} xp={outcome.xp} extra={(news === undefined && look?.tile) || extra} still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />;
+    return <ResultWon t={t} title={title} news={news ?? look?.line} boss={!!boss} stars={outcome.stars} rules={rules} kept={outcome.kept} score={outcome.score} xp={outcome.xp} ms={outcome.durationMs} extra={(news === undefined && look?.tile) || extra} still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />;
   }
   if (outcome.mode === 'adventure') {
     return <ResultLost t={t} title={title} heading={lost.heading} icon={lost.icon} hint={lost.hint} who={who} pose={lost.pose ?? 'sad'} score={outcome.score} goal={goal} still={still} more={lost.more} onRetry={onRetry} onExit={onExit} />;

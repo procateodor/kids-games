@@ -143,6 +143,8 @@ export interface Body {
   roof: boolean;
   /** The hardest knock of the last step: the speed something met the land at. */
   hit: number;
+  /** How much steadier the car stands: 0 (or none) as it is, up to 3 after a level was lost again and again. */
+  calm?: number;
 }
 
 export type Status = 'playing' | 'won' | 'lost';
