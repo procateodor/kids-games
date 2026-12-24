@@ -58,6 +58,23 @@ describe('a chapter\'s place', () => {
     expect(on(1280, 800)).toBe(2);
   });
 
+  it('moves what would stand on the play to free ground, and leaves it out where there is none', () => {
+    const pal = readSceneryPalette(document.body);
+    const at = (taken: (l: number, t: number, r: number, b: number) => boolean) => {
+      const spots: number[][] = [];
+      const { ctx } = recorder();
+      ctx.translate = (x: number, y: number) => { spots.push([x, y]); };
+      paintScenery(ctx, 820, 1180, { seed: 3, season: 'summer', hour: 'day', props: [{ what: 'house', side: 1, at: 0.7, tall: 1, back: true }, { what: 'bush', side: -1, at: 0.6, tall: 0.5 }] }, pal, { horizon: 500, taken });
+      return spots;
+    };
+    // a board over the horizon from side to side: both stand under it, apart
+    const under = at((_l, t, _r, b) => b > 300 && t < 800);
+    expect(under).toHaveLength(2);
+    for (const [, y] of under) expect(y).toBeGreaterThan(800);
+    expect(Math.abs(under[0]![0]! - under[1]![0]!)).toBeGreaterThan(80);
+    expect(at(() => true)).toHaveLength(0);
+  });
+
   it('paints a room once for its key and its size, and copies it into every frame', () => {
     const screen = recorder();
     const still = new StillPicture();

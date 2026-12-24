@@ -126,6 +126,8 @@ export function HowManyGame(props: HowManyGameProps) {
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => {
     const r = new SceneryRenderer(cv, pal, place);
     r.horizonAt = (w, h, bleed) => overTheCards(w, h, bleed);
+    // on a tablet held upright the table fills the sky
+    r.sunlessAt = (w, h) => w >= 600 && h > w;
     return r;
   }, readSceneryPalette, (r) => r.setScene(place));
   useEffect(() => { renderer.current?.setScene(place); }, [renderer, place]);

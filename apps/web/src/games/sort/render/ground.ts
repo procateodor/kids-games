@@ -119,6 +119,8 @@ export class GroundRenderer {
         horizon,
         // nothing grows on a basket's place or close to it: nothing there may look like something to play
         taken: (left, top, right, bottom) => {
+          // (nor among the keys: under the baskets, or beside them on a screen held sideways; nor behind the bar)
+          if ((this.bleed.right > 40 && right > W - this.bleed.right) || (this.bleed.bottom > 40 && bottom > H - this.bleed.bottom) || bottom < this.bleed.top + 20) return true;
           for (let i = 0; i < n; i++) if (right > keep[i * 4]! && left < keep[i * 4 + 2]! && bottom > keep[i * 4 + 1]! && top < keep[i * 4 + 3]!) return true;
           return false;
         },

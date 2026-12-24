@@ -247,21 +247,28 @@ export interface SceneryOptions {
   taken?: (left: number, top: number, right: number, bottom: number) => boolean;
   /** The sky is the caller's own and stays: only the land and what stands on it is painted. */
   landOnly?: boolean;
+  /** No sun and no moon. */
+  sunless?: boolean;
 }
 
 /** The sky, the sun (or the moon and a few stars) and the clouds. `u` is the height of a thing at `tall` 1. */
-function paintSky(ctx: CanvasRenderingContext2D, W: number, H: number, spec: SceneSpec, pal: SceneryPalette, u: number): void {
+function paintSky(ctx: CanvasRenderingContext2D, W: number, H: number, spec: SceneSpec, pal: SceneryPalette, u: number, taken?: SceneryOptions['taken'], sunless = false): void {
   const sd = spec.seed * 97;
   ctx.fillStyle = pal.sky[spec.hour];
   ctx.fillRect(0, 0, W, H);
   const sunLeft = noise(sd + 1) < 0.5;
   // the sun (a crescent moon at dusk and in the night theme, with a few stars) and a few clouds, high up
-  const sx = W * (sunLeft ? 0.16 : 0.84);
+  const side = W * (sunLeft ? 0.16 : 0.84);
   const sy = Math.max(110, H * 0.17);
-  ctx.fillStyle = pal.glow[spec.hour];
-  ctx.beginPath(); ctx.arc(sx, sy, u * 0.3, 0, TAU); ctx.fill();
+  // (over what is played it would be a halo or one more thing there: it moves along the sky, or stays away)
+  const free = (x: number) => !taken?.(x - u * 0.3, sy - u * 0.3, x + u * 0.3, sy + u * 0.3);
+  const sx = sunless ? undefined : [side, W - side, W / 2].find(free);
   const night = pal.dark || spec.hour === 'dusk';
-  if (night) { ctx.fillStyle = pal.sky[spec.hour]; ctx.beginPath(); ctx.arc(sx - u * 0.13, sy - u * 0.05, u * 0.25, 0, TAU); ctx.fill(); }
+  if (sx !== undefined) {
+    ctx.fillStyle = pal.glow[spec.hour];
+    ctx.beginPath(); ctx.arc(sx, sy, u * 0.3, 0, TAU); ctx.fill();
+    if (night) { ctx.fillStyle = pal.sky[spec.hour]; ctx.beginPath(); ctx.arc(sx - u * 0.13, sy - u * 0.05, u * 0.25, 0, TAU); ctx.fill(); }
+  }
   if (night) {
     ctx.fillStyle = pal.glow.dusk;
     ctx.beginPath();
@@ -275,7 +282,7 @@ function paintSky(ctx: CanvasRenderingContext2D, W: number, H: number, spec: Sce
     const y = H * (0.2 + noise(sd + i * 3 + 8) * 0.34);
     const r = u * (0.12 + noise(sd + i * 3 + 9) * 0.12);
     // (the sun is never behind one)
-    if (Math.abs(x - sx) < r * 2.2 + u * 0.36 && Math.abs(y - sy) < r + u * 0.4) continue;
+    if (sx !== undefined && Math.abs(x - sx) < r * 2.2 + u * 0.36 && Math.abs(y - sy) < r + u * 0.4) continue;
     ctx.beginPath();
     ctx.ellipse(x, y, r * 2.2, r * 0.62, 0, 0, TAU);
     ctx.moveTo(x + r * 0.2, y - r * 0.45); ctx.arc(x - r * 0.6, y - r * 0.45, r * 0.8, 0, TAU);
@@ -285,7 +292,7 @@ function paintSky(ctx: CanvasRenderingContext2D, W: number, H: number, spec: Sce
 }
 
 /** Paints a chapter's place over `W` × `H` CSS pixels of a context already scaled to them. */
-export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number, spec: SceneSpec, palette: SceneryPalette, { horizon, taken, landOnly }: SceneryOptions = {}): void {
+export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number, spec: SceneSpec, palette: SceneryPalette, { horizon, taken, landOnly, sunless }: SceneryOptions = {}): void {
   const pal = (spec.night && palette.night) || palette;
   const inks = pal.inks[spec.season];
   const [far, mid, near, tuft] = pal.land[spec.season];
@@ -303,20 +310,47 @@ export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number
     ctx.lineTo(W + 12, H); ctx.fill();
   };
   const b = brushOf(ctx, inks);
-  const stand = (p: Prop, y: number) => {
+  // where things already stand, four numbers each
+  const stood: number[] = [];
+  const moved: Array<[number, () => void]> = [];
+  const open = (left: number, top: number, right: number, bottom: number) => {
+    if (left < 4 || right > W - 4 || taken?.(left, top, right, bottom)) return false;
+    for (let i = 0; i < stood.length; i += 4) if (right > stood[i]! && left < stood[i + 1]! && bottom > stood[i + 2]! && top < stood[i + 3]!) return false;
+    return true;
+  };
+  const stand = (p: Prop, ground: number) => {
     // (what only a wide screen has room for stays off a phone)
     if (p.wide && W < u * 6) return;
     const k = (u * p.tall) / 100;
-    const x = p.side < 0 ? p.at * u : W - p.at * u;
-    if (!p.back && taken?.(x - k * 46, y - k * 100, x + k * 46, y)) return;
-    ctx.save();
-    ctx.translate(x, y - (p.up ?? 0) * u);
-    ctx.scale(k * -p.side, k);
-    PROPS[p.what](b);
-    ctx.restore();
+    const up = (p.up ?? 0) * u;
+    const half = k * 46;
+    let x = p.side < 0 ? p.at * u : W - p.at * u;
+    let y = ground;
+    // in front, not on what is played; behind it, only what rises well over it: a roof's edge between two things is clutter
+    if (taken?.(x - half, y - up - k * 100, x + half, p.back ? y - up - k * 88 : y)) {
+      // then the nearest free piece of ground from there, its own side first; with none, it stays away
+      let best = Infinity;
+      const [hx, hy] = [x, y];
+      for (let gy = ground; gy <= (up || spec.lake ? ground : H - 6); gy += u * 0.2) for (let gx = half + 6; gx < W - half; gx += u * 0.2) {
+        const far = Math.abs(gx - hx) + Math.abs(gy - hy) * 1.5 + ((gx > W / 2) === p.side > 0 ? 0 : W * 0.3);
+        if (far < best && open(gx - half, gy - up - k * 100, gx + half, gy)) { best = far; x = gx; y = gy; }
+      }
+      if (best === Infinity) return;
+    }
+    stood.push(x - half, x + half, y - up - k * 100, y);
+    const draw = () => {
+      ctx.save();
+      ctx.translate(x, y - up);
+      ctx.scale(k * -p.side, k);
+      PROPS[p.what](b);
+      ctx.restore();
+    };
+    // (moved down onto the near ground, it is drawn after that ground)
+    if (p.back && y > ground) moved.push([y, draw]);
+    else draw();
   };
 
-  if (!landOnly) paintSky(ctx, W, H, spec, pal, u);
+  if (!landOnly) paintSky(ctx, W, H, spec, pal, u, taken, sunless);
   if (spec.mountains) {
     const p = u * 1.5;
     for (let x = -p * 0.4, i = 0; x < W + p; x += p * 0.95, i++) {
@@ -383,6 +417,7 @@ export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number
     }
     ctx.fill();
   }
+  for (const [, draw] of moved.sort((a, z) => a[0] - z[0])) draw();
   for (const p of spec.props) if (!p.back) stand(p, spec.lake && p.what === 'reeds' ? H + 4 : foot);
   if (spec.night) {
     // fireflies over the grass: a glow and its heart
@@ -409,6 +444,8 @@ export const overTheCards = (width: number, height: number, bleed: Bleed, below 
 
 /** The place as a board's renderer (kit/session.ts): it paints once, off the screen, and copies that until the size, the theme or the chapter changes. */
 export class SceneryRenderer {
+  /** True where the table covers the sky: a sun there would show as a slice at its edge. Set before the first `resize`. */
+  sunlessAt: ((width: number, height: number) => boolean) | null = null;
   /** Under reduced motion nothing changes: the place never moves anyway. */
   reducedMotion = false;
   /** How many times the place was painted (the tests hold it to once per change). */
@@ -462,7 +499,7 @@ export class SceneryRenderer {
       const off = picture.getContext('2d');
       if (!off) return;
       off.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      paintScenery(off, this.cssW, this.cssH, this.spec, this.pal, { horizon: this.horizon });
+      paintScenery(off, this.cssW, this.cssH, this.spec, this.pal, { horizon: this.horizon, sunless: this.sunlessAt?.(this.cssW, this.cssH) });
       this.paints++;
     }
     this.stale = this.blank = false;
