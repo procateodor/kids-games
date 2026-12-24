@@ -11,6 +11,7 @@ import { HeartsLeft, NextHelp, helpFor, noteResult } from '@/games/kit/help';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
 import '@/games/kit/strayPress';
+import '@/games/kit/guards';
 import { ShopGame } from '@/games/kit/BoostShop';
 import { SHELL_STRINGS } from '@/games/kit/strings';
 import { DEFAULT_DIFFICULTY, type GameOutcome } from '@/games/kit/types';

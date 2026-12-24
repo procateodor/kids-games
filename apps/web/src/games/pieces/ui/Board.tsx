@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { SayAgain, type Voice } from '../../kit/voice';
-import { HAND_AFTER, glows, shown, targetOf, turnsLeft, pointed } from '../engine/game';
+import { HAND_AFTER, aim, glows, shown, targetOf, turnsLeft, pointed } from '../engine/game';
 import { boxOf, keyOf, pathOf } from '../engine/shapes';
 import type { Alive, GameState, Piece, Slot } from '../engine/types';
 import type { PiecesStrings } from '../strings';
@@ -288,7 +288,12 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
       skipClick.current = true;
       const at = lifted(e, p);
       letGoAt.current = at;
-      const where = toPicture(l, at.x, at.y);
+      // a small child points with the finger, not with the piece above it: the finger's own place counts where the
+      // piece's fits nothing (the piece hangs up to 84 px above, past the reach of a small outline)
+      const b = area.current?.getBoundingClientRect();
+      const shown = toPicture(l, at.x, at.y);
+      const finger = toPicture(l, e.clientX - (b?.left ?? 0), e.clientY - (b?.top ?? 0));
+      const where = aim(s, p, shown.x, shown.y).fit < 0 && aim(s, p, finger.x, finger.y).fit >= 0 ? finger : shown;
       on.drop(p.id, where.x, where.y);
     },
     onPointerCancel: (e: PointerEvent<HTMLButtonElement>) => {

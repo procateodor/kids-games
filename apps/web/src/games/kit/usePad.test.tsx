@@ -26,6 +26,7 @@ describe('usePad', () => {
     vi.clearAllMocks();
     pad = null;
     phase = 'playing';
+    delete document.documentElement.dataset.focusRing;
     Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] });
   });
   afterEach(() => { Reflect.deleteProperty(navigator, 'getGamepads'); vi.useRealTimers(); });
@@ -102,6 +103,28 @@ describe('usePad', () => {
     push([LEFT]); // round and round
     expect(screen.getByText('Leave')).toHaveFocus();
     expect(use.press).not.toHaveBeenCalled();
+  });
+
+  test('a push on a panel lights the focus ring, and A or start puts it out again', () => {
+    phase = 'paused';
+    const ring = () => document.documentElement.dataset.focusRing;
+    down();
+    render(<><Game /><div role="dialog"><button>Continue</button><button>Leave</button></div></>);
+    const push = (keys: number[], axes = [0, 0]) => { down(keys, axes); frames(); down(); frames(); };
+    expect(ring()).toBeUndefined();
+    push([], [0, 1]);
+    expect(ring()).toBe('pad');
+    push([A]);
+    expect(ring()).toBeUndefined();
+    push([LEFT]);
+    expect(ring()).toBe('pad');
+    push([START]);
+    expect(ring()).toBeUndefined();
+    // one that Tab lit stays
+    document.documentElement.dataset.focusRing = '';
+    push([LEFT]);
+    push([A]);
+    expect(ring()).toBe('');
   });
 
   test('a stick that trembles at the edge pushes once; let go and pushed again, it pushes again', () => {

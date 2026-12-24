@@ -50,15 +50,15 @@ function begin(): void {
   until(() => board()?.dataset.phase === 'play');
   wait(100);
 }
-const pointer = (x: number, y: number) => ({ pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: y });
+const pointer = (x: number, y: number, pointerType = 'mouse') => ({ pointerId: 1, pointerType, button: 0, clientX: x, clientY: y });
 /** Drags a piece to a point of the board, with the click a browser sends after it. */
-function drag(id: number, x: number, y: number): void {
+function drag(id: number, x: number, y: number, type = 'mouse'): void {
   const el = piece(id);
-  fireEvent.pointerDown(el, pointer(5, 5));
-  fireEvent.pointerMove(el, pointer(40, 40));
+  fireEvent.pointerDown(el, pointer(5, 5, type));
+  fireEvent.pointerMove(el, pointer(40, 40, type));
   expect(board().querySelector('[data-ghost]')).not.toBeNull();
-  fireEvent.pointerMove(el, pointer(x, y));
-  fireEvent.pointerUp(el, pointer(x, y));
+  fireEvent.pointerMove(el, pointer(x, y, type));
+  fireEvent.pointerUp(el, pointer(x, y, type));
   fireEvent.click(el, { detail: 1 });
   wait(100);
   expect(board().querySelector('[data-ghost]')).toBeNull();
@@ -121,6 +121,24 @@ describe('PiecesGame', () => {
     fireEvent.click(piece(other.id), { detail: 1 });
     wait(100);
     expect(piece(other.id)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('a finger let go on a small outline puts the piece in, though the piece hangs above the finger', () => {
+    const s = dealt('u1-2', 2);
+    show('u1-2', 2);
+    begin();
+    const l = layout({ w: 360, h: 560 }, s.picture, [...s.pieces].sort((a, b) => a.cell - b.cell), s.turning);
+    const p = s.pieces.reduce((a, b) => (boxOf(a).h < boxOf(b).h ? a : b));
+    const home = s.picture.slots[targetOf(s, p)]!;
+    const { x, y } = toBoard(l, home.x, home.y);
+    // the finger on the outline; then, for the other piece, the piece as it is shown on the outline
+    drag(p.id, x, y, 'touch');
+    expect(at(p.id)).toBe(targetOf(s, p));
+    const q = s.pieces.find((o) => o.id !== p.id)!;
+    const there = s.picture.slots[targetOf(s, q)]!;
+    const to = toBoard(l, there.x, there.y);
+    drag(q.id, to.x, to.y + 84, 'touch');
+    expect(at(q.id)).toBe(targetOf(s, q));
   });
 
   test('a tap on a piece and a tap on its outline do the same; the outline glows after two wrong tries, the hand comes after three', () => {

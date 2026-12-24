@@ -1,6 +1,7 @@
 import { createRef } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { GameStage } from './GameStage';
+import './guards';
 import { PauseMenu, Countdown } from './Overlays';
 import { OVER_REST_MS, TouchPad, type PadDir } from './TouchPad';
 import { SHELL_STRINGS } from './strings';
@@ -51,6 +52,55 @@ describe('GameStage and the on-screen keys (D-169)', () => {
     // the screen contains its layout, so `fixed` is the screen the game fills, whatever page it lies in
     expect(dialog.closest('[data-game]')!.className).toContain('[contain:layout]');
     expect(screen.getByRole('button', { name: 'Continuă' })).toHaveFocus();
+  });
+});
+
+describe('a tap on a key beside a hand that rests on the board', () => {
+  const touch = (pointerId: number, x: number) => ({ pointerId, pointerType: 'touch', isPrimary: pointerId === 1, clientX: x, clientY: 9 });
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const setup = () => {
+    const onClick = vi.fn();
+    render(<Stage over={<button type="button" onClick={onClick}>4</button>} />);
+    const key = screen.getByRole('button', { name: '4' });
+    const tap = (id: number, to = 50) => { fireEvent.pointerDown(key, touch(id, 50)); fireEvent.pointerUp(key, touch(id, to)); };
+    const rest = () => fireEvent.pointerDown(screen.getByRole('img', { name: 'Tabla' }), touch(1, 5));
+    const wait = () => act(() => { vi.advanceTimersByTime(100); });
+    return { onClick, key, tap, rest, wait };
+  };
+
+  test('presses the key once, as a pointer’s click, though the browser sends none', () => {
+    const { onClick, key, tap, rest, wait } = setup();
+    rest();
+    tap(2);
+    wait();
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick.mock.calls[0]![0].detail).toBe(1);
+    // a browser that does send one is not answered twice
+    tap(3);
+    fireEvent.click(key, { detail: 1 });
+    wait();
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  test('a finger alone is left to the browser, and a finger that slid is no tap', () => {
+    const { onClick, tap, rest, wait } = setup();
+    tap(1);
+    wait();
+    rest();
+    tap(2, 90);
+    wait();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('a pinch on a laptop’s trackpad', () => {
+  test('does not zoom the page over the board in play; over a panel it does, and a plain wheel is let through', () => {
+    render(<Stage over={<PauseMenu t={t} onResume={() => {}} onRestart={() => {}} onExit={() => {}} />} />);
+    // (`fireEvent` says whether the event may do what the browser does of itself)
+    expect(fireEvent.wheel(screen.getByRole('img', { name: 'Tabla' }), { ctrlKey: true, deltaY: -10 })).toBe(false);
+    expect(fireEvent.wheel(screen.getByRole('img', { name: 'Tabla' }), { deltaY: -10 })).toBe(true);
+    expect(fireEvent.wheel(screen.getByRole('dialog'), { ctrlKey: true, deltaY: -10 })).toBe(true);
   });
 });
 

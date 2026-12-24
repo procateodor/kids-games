@@ -47,6 +47,18 @@ describe('The Tournament’s picture', () => {
     }
   });
 
+  it('draws through a phone’s turn, when the tray at the side leaves an upright box almost no width for a frame', () => {
+    const { r, calls } = make();
+    r.resize(390, 752, 2, BLEED);
+    r.setTray(0, 304);
+    const s = createGame(configFromLevel(LEVELS[0]!, cornerOf(EMPTY_SAVE), 1));
+    r.draw(s, 1, 100);
+    // (the browser throws on a negative radius, and the rest of the frame is not drawn)
+    const radii = calls.filter(([k]) => k === 'roundRect').map(([, a]) => a[4]!);
+    expect(radii.length).toBeGreaterThan(10);
+    expect(Math.min(...radii)).toBeGreaterThanOrEqual(0);
+  });
+
   it('draws the two large on an upright phone, inside the picture, and farther apart the more spots there are between them', () => {
     for (const [w, h, trayB, trayR, tall] of [[390, 752, 304, 0, 150], [320, 476, 262, 0, 90], [844, 298, 0, 304, 100], [1280, 708, 130, 0, 250]] as const) {
       const { r } = make();

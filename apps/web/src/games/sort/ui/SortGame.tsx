@@ -340,6 +340,8 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     if (!r || phaseRef.current !== 'playing') return;
     const before = liftedNow(r.s);
     apply(r.s, press(r.s, basket), before);
+    // a press comes between two frames, so the loop does not see the run end: the last basket (or the last move of a limit) ends it here
+    if (r.s.status !== 'playing') finish(r);
   };
 
   /** The undo key (and U): on a board that can no longer be sorted it is the way back, free, past the undos' count (D-171). */

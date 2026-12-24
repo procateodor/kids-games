@@ -373,12 +373,13 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     // the breath: a pip for each
     const n = Math.max(1, c.maxBreath);
     const gap = n > 18 ? 1 : 2;
-    const pw = (bw - gap * (n - 1)) / n;
+    // (never under a pixel: while a phone turns, the tray at the side leaves the bars almost no room for a frame)
+    const pw = Math.max(1, (bw - gap * (n - 1)) / n);
     const y2 = y + h + 5;
     for (let j = 0; j < n; j++) {
       const idx = right ? n - 1 - j : j;
       ctx.fillStyle = idx < c.breath ? pal.bar.breath : pal.bar.back;
-      ctx.beginPath(); ctx.roundRect(bx + j * (pw + gap), y2, Math.max(1, pw), h * 0.8, Math.min(3, pw / 2)); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(bx + j * (pw + gap), y2, pw, h * 0.8, Math.min(3, pw / 2)); ctx.fill();
     }
     // what holds for now: braced (a pad), cheered on (a star), flustered (a swirl), about to give up (a small flag)
     let ix = right ? x + w - h : x + h;

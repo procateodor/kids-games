@@ -5,7 +5,7 @@
  * after a game played with the arrows, say. The product owner does not want a ring that appears on its own. So the
  * library's ring (poiana.css) waits for a mark on the page's root, and this sets it: on when Tab is pressed, off again
  * at the next press of a pointer. Tab navigation, which needs the ring to say where one is, keeps it; nothing else
- * shows one.
+ * shows one. (A game sets the mark to `pad` while a controller goes from key to key on a panel: apps/web, games/kit/gamepad.ts.)
  *
  * Call once when the app starts. Returns a function that removes the listeners (for tests).
  */
