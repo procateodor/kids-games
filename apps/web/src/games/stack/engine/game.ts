@@ -376,13 +376,14 @@ export function tick(s: GameState): readonly GameEvent[] {
     }
   } else if (--s.wait <= 0) {
     if (s.phase === 'falling') land(s);
-    else if (s.lives <= 0) {
-      s.status = 'lost';
-      s.cause = 'slips';
-      events.push({ type: 'lost', cause: 'slips' });
-    } else if (s.phase === 'settle' && goalMet(s)) {
+    else if (s.phase === 'settle' && goalMet(s)) {
+      // (first: the last floor asked for, on the last try, is a tower finished)
       s.status = 'won';
       events.push({ type: 'won' });
+    } else if (s.lives <= 0) {
+      s.status = 'lost';
+      s.cause = s.phase === 'topple' ? 'lean' : 'slips';
+      events.push({ type: 'lost', cause: s.cause });
     } else spawn(s, s.phase !== 'miss');
   }
   s.input.drop = false;

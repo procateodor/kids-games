@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { focusStops } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
 import { Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, BoltIcon, Button, Card, Character, Confetti, HeartIcon, Kbd, LevelCompleteCard, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
@@ -35,8 +36,6 @@ const TITLE = 'text-h1 font-black text-heading [overflow-wrap:anywhere] max-sm:t
 /** A panel's card: its padding and the gap between its rows. */
 const CARD = 'grid-cols-[minmax(0,1fr)] shadow-[0_8px_0_var(--card-edge)] max-sm:p-4 short:p-3';
 
-const TAB_STOPS = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
-
 /**
  * Tab goes round inside the panel (D-209): it used to walk out onto the bar's keys and the board's, which the panel
  * covers and no finger or mouse can reach. A dialog of the app's own over the game (a camp, a shop) lies outside the
@@ -50,7 +49,7 @@ function useTabInside() {
       if (e.key !== 'Tab' || e.defaultPrevented || !panel) return;
       const at = document.activeElement;
       if (at && at !== document.body && !panel.contains(at) && !panel.closest('[data-game]')?.contains(at)) return;
-      const stops = [...panel.querySelectorAll<HTMLElement>(TAB_STOPS)].filter((el) => !el.closest('[inert]') && (el.checkVisibility?.() ?? true));
+      const stops = focusStops(panel);
       const first = stops[0];
       const last = stops[stops.length - 1];
       if (!first || !last) return;

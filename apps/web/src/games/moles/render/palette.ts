@@ -1,17 +1,24 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import type { PlacedPalette } from '../../kit/place';
 import type { GiftKind } from '../engine/types';
 
 /** A flat thing's three tones: its face, the darker lip under it and a light for its sheen. */
 export interface Tone { face: string; edge: string; light: string }
 
 /** The garden's colours: the theme's own (kit) and what the game mixes from them. */
-export interface Palette extends ThemePalette {
+export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   soil: string;
   /** The lighter rows the burrows and the carrots stand in. */
   soilRow: string;
   pebble: string;
+  /** The furrow between two rows of burrows, and what grows in it: its leaves and what it bears. */
+  furrow: string;
+  crop: Tone;
+  bloom: Tone;
   grass: string;
   grassDark: string;
+  /** The bushes behind the fence. */
+  bush: Tone;
   fence: Tone;
   /** A burrow: the mound round it, the dark of the hole, the crumbs that wiggle before something rises. */
   mound: Tone;
@@ -57,15 +64,32 @@ export function readPalette(el: Element): Palette {
   const earth: RGB = mixRGB(hue.orange[700], hue.night[900], 0.34);
   const soil: RGB = dark ? mixRGB(card, earth, 0.4) : mixRGB(earth, WHITE, 0.5);
   const mole: RGB = dark ? mixRGB(earth, WHITE, 0.14) : mixRGB(earth, hue.night[900], 0.12);
+  // each unit's garden has its own soil, hedge and crop: lettuces in spring, tulips in summer, pumpkins in autumn
+  const garden = (tint: RGB, share: number, leaf: RGB, bears: RGB, plank: RGB) => {
+    const bed = mixRGB(soil, tint, share);
+    const g = (c: RGB, deep: number) => rgb(dark ? mixRGB(card, c, deep) : c);
+    return {
+      soil: rgb(bed),
+      soilRow: rgb(mixRGB(bed, WHITE, dark ? 0.06 : 0.16)),
+      pebble: rgb(mixRGB(bed, BLACK, dark ? 0.2 : 0.1)),
+      furrow: rgb(mixRGB(bed, BLACK, dark ? 0.22 : 0.13)),
+      crop: { face: g(mixRGB(leaf, WHITE, 0.08), 0.62), edge: g(mixRGB(leaf, BLACK, 0.24), 0.5), light: g(mixRGB(leaf, WHITE, 0.42), 0.6) },
+      bloom: { face: g(bears, 0.72), edge: g(mixRGB(bears, BLACK, 0.2), 0.62), light: g(mixRGB(bears, WHITE, 0.4), 0.76) },
+      grass: g(mixRGB(brand[300], tint, share * 2.4), dark ? 0.42 : 1),
+      grassDark: g(mixRGB(brand[500], tint, share * 2.4), dark ? 0.5 : 1),
+      bush: { face: g(mixRGB(leaf, brand[500], 0.35), 0.5), edge: g(mixRGB(leaf, BLACK, 0.2), 0.4), light: g(mixRGB(leaf, WHITE, 0.3), 0.55) },
+      fence: { face: rgb(dark ? mixRGB(mixRGB(card, WHITE, 0.62), plank, 0.2) : plank), edge: rgb(dark ? mixRGB(card, WHITE, 0.4) : mixRGB(plank, earth, 0.32)), light: rgb(WHITE) },
+      mound: { face: rgb(mixRGB(bed, WHITE, dark ? 0.14 : 0.3)), edge: rgb(mixRGB(bed, BLACK, dark ? 0.3 : 0.2)), light: rgb(mixRGB(bed, WHITE, 0.5)) },
+    };
+  };
   return {
     ...t,
-    soil: rgb(soil),
-    soilRow: rgb(mixRGB(soil, WHITE, dark ? 0.06 : 0.16)),
-    pebble: rgb(mixRGB(soil, BLACK, dark ? 0.2 : 0.1)),
-    grass: rgb(dark ? mixRGB(card, brand[700], 0.5) : brand[300]),
-    grassDark: rgb(dark ? mixRGB(card, brand[700], 0.72) : brand[500]),
-    fence: { face: rgb(dark ? mixRGB(card, WHITE, 0.7) : mixRGB(hue.gold[500], WHITE, 0.84)), edge: rgb(dark ? mixRGB(card, WHITE, 0.42) : mixRGB(mixRGB(hue.gold[500], WHITE, 0.84), earth, 0.3)), light: rgb(WHITE) },
-    mound: { face: rgb(mixRGB(soil, WHITE, dark ? 0.14 : 0.3)), edge: rgb(mixRGB(soil, BLACK, dark ? 0.3 : 0.2)), light: rgb(mixRGB(soil, WHITE, 0.5)) },
+    ...garden(hue.green[500], 0, mixRGB(hue.green[500], hue.green[700], 0.3), mixRGB(hue.green[500], WHITE, 0.45), mixRGB(hue.gold[500], WHITE, 0.84)),
+    places: [
+      {},
+      garden(hue.orange[500], 0.12, mixRGB(hue.green[700], hue.green[500], 0.35), hue.pink[500], mixRGB(hue.blue[300], WHITE, 0.72)),
+      garden(hue.purple[700], 0.13, mixRGB(hue.green[700], hue.gold[600], 0.3), hue.orange[500], mixRGB(hue.orange[700], WHITE, 0.52)),
+    ],
     hole: rgb(dark ? mixRGB(hue.night[900], BLACK, 0.45) : mixRGB(earth, hue.night[900], 0.62)),
     crumb: rgb(dark ? mixRGB(soil, WHITE, 0.3) : mixRGB(earth, WHITE, 0.12)),
     mole: tone(mole, dark),

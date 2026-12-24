@@ -139,6 +139,8 @@ export type GameEvent =
   | { type: 'net'; x: number }
   | { type: 'dropped'; left: number; spare: boolean }
   | { type: 'sink'; danger: boolean }
+  /** One more chance spent on a wall that had come all the way down: it went back up. */
+  | { type: 'lifted' }
   | { type: 'wave'; wave: number; bonus: number; life: boolean }
   | { type: 'won'; bonus: number }
   | { type: 'lost'; cause: LostCause };

@@ -14,7 +14,8 @@ export class SortSound extends GameSound {
   }
   back() { this.tone(420, 0.07, { type: 'sine', to: 300, gain: 0.08 }); }
   done() { [660, 880, 1175].forEach((f, i) => this.tone(f, 0.13, { type: 'triangle', delay: i * 0.07, gain: 0.16 })); }
-  wrong() { this.tone(210, 0.12, { type: 'square', to: 160, gain: 0.05 }); }
+  /** A press refused, or a board gone wrong: two low, round notes, never a buzzer. */
+  wrong() { [262, 220].forEach((f, i) => this.tone(f, 0.12, { type: 'sine', delay: i * 0.1, gain: 0.1 })); }
   undo() { this.tone(500, 0.1, { type: 'triangle', to: 330, gain: 0.1 }); }
   hint() { [880, 1320].forEach((f, i) => this.tone(f, 0.12, { type: 'sine', delay: i * 0.09, gain: 0.1 })); }
   reveal() { this.tone(700, 0.08, { type: 'sine', to: 1050, gain: 0.07 }); }

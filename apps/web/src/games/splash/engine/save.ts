@@ -109,7 +109,6 @@ export function loadoutOf(save: Save): Loadout {
   const has = (id: TalentId) => save.talents.includes(id);
   const sp = gear.sprayer as SprayerId;
   const sprayer = { can: [1, 1, 1], fan: [1, 1, 0.9], long: [1.6, 1.4, 1.5], quick: [0.72, 0.66, 1], bubbler: [1.25, 1.3, 0.9] }[sp] as [number, number, number];
-  const card = Math.min(gear.hat === 'crown' ? 2 : 99, has('card4') ? 3 : 99);
   return {
     hero, sprayer: sp, hat: gear.hat,
     shine: 3 + (hero === 'oac' ? 1 : 0) + (gear.hat === 'straw' ? 1 : 0) + (tiers.hat >= 3 ? 1 : 0) + (has('shine1') ? 1 : 0) + (has('shine2') ? 1 : 0),
@@ -121,7 +120,7 @@ export function loadoutOf(save: Save): Loadout {
     pickup: 1.2 * (1 + 0.1 * tiers.pack) * (gear.pack === 'magnet' ? 2.2 : 1) * (has('reach') ? 1.4 : 1),
     coinK: (1 + 0.08 * tiers.pack) * (has('coin') ? 1.12 : 1),
     safe: Math.round(100 * (1 + 0.06 * tiers.hat) * (gear.hat === 'rain' ? 1.5 : 1) * (has('towel') ? 1.25 : 1)),
-    card4: card === 99 ? 0 : card,
+    card4: gear.hat === 'crown' ? (has('card4') ? 6 : 2) : has('card4') ? 3 : 0,
     second: has('second'),
     xpK: has('xp') ? 1.12 : 1,
     windK: has('calm') ? 1.1 : 1,
@@ -143,6 +142,21 @@ export interface StageResult { stage: number; won: boolean; stars: number; coins
 export const MAX_HELP = 2;
 /** How much gentler a trail begins: as many steps as it has been lost running, up to `MAX_HELP`. */
 export const helpFor = (save: Save, stage: number): number => (stage > 0 && save.lostAt === stage ? save.lost : 0);
+
+/**
+ * Nobody is stuck: a trail just lost lends the hero, for the next try alone, the tiers and talents the path counts on
+ * by then (half of them after one loss, all after two). Nothing is spent or kept, and a camp that is that far already
+ * is lent nothing.
+ */
+export function lent(save: Save, stage: number): Save {
+  const k = helpFor(save, stage) / MAX_HELP;
+  if (k <= 0) return save;
+  const tier = Math.round(k * Math.min(MAX_TIER, stage / 16));
+  const row = Math.round(k * Math.min(4, stage / 14));
+  const tiers = { ...save.tiers };
+  for (const slot of SLOTS) tiers[slot] = Math.max(tiers[slot], tier);
+  return { ...save, tiers, talents: BRANCHES.flatMap((b) => TREE[b].filter((id, i) => i < row || hasTalent(save, id))) };
+}
 
 /** What a run gave: the drops gathered, the first finish's gift, the gift for each new star, and what came with it. */
 export interface Rewards { gathered: number; first: number; stars: number; total: number; items: ItemId[]; heroes: HeroId[] }
@@ -206,6 +220,10 @@ export function buyTalent(save: Save, id: TalentId): Save | null {
   if (!talentNext(save, id) || save.coins < talentPrice(id)) return null;
   return { ...save, coins: save.coins - talentPrice(id), talents: [...save.talents, id] };
 }
+
+/** What the drops kept would pay for now, as the camp's screen that sells it: what the camp's key and card show with a small sign. */
+export const campWaits = (save: Save): 'gear' | 'talents' | null =>
+  SLOTS.some((slot) => (tierPrice(save, slot) ?? Infinity) <= save.coins) ? 'gear' : BRANCHES.some((b) => TREE[b].some((id) => buyTalent(save, id))) ? 'talents' : null;
 
 /** The shop sells the gear that has a price; the rest is won on the path. */
 export function buyItem(save: Save, id: ItemId): Save | null {

@@ -56,7 +56,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     hud: { ...shell.ro.hud, acorns: 'Ghinde', powers: 'Puteri active' },
     lost: {
       flip: { title: 'Hopa! Te-ai răsturnat.', hint: 'Gazul ridică botul mașinii: nu-l ține apăsat mereu, iar în aer ia degetul de pe el. Frâna coboară botul la loc.' },
-      time: { title: 'A expirat timpul!', hint: 'Ține gazul apăsat pe drum drept și la urcuș, și nu te opri la ghindele care îți scapă.' },
+      time: { title: 'A expirat timpul!', hint: 'Apasă gazul des, câte puțin, și ia degetul de pe el când se ridică botul. Nu te opri la ghindele care îți scapă.' },
     },
     stats: { ...shell.ro.stats, acorns: 'Ghinde' },
     power: {
@@ -98,7 +98,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     hud: { ...shell.en.hud, acorns: 'Acorns', powers: 'Active power-ups' },
     lost: {
       flip: { title: 'Oops! You turned over.', hint: 'The gas lifts the car’s nose: do not hold it down all the time, and let go of it in the air. The brake puts the nose back down.' },
-      time: { title: 'Time’s up!', hint: 'Hold the gas on the flat and uphill, and do not stop for an acorn you missed.' },
+      time: { title: 'Time’s up!', hint: 'Press the gas often, a little at a time, and let go when the nose lifts. Do not stop for an acorn you missed.' },
     },
     stats: { ...shell.en.stats, acorns: 'Acorns' },
     power: {

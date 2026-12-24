@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { ArrowRight, Check, Droplet, Lock } from 'lucide-react';
 import { Button, Character, SegmentedControl, SegmentedControlItem, cn } from '@poiana/ui';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { HERO_NAMES, ITEM_NAMES, SLOT_NAMES } from '../engine/names';
 import {
-  BRANCHES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, MAX_TIER, SLOTS, TREE, buyItem, buyTalent, buyTier, hasTalent, heroOpen, owns, pickHero, readSave, talentNext, talentPrice,
+  BRANCHES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, MAX_TIER, SLOTS, TREE, buyItem, buyTalent, buyTier, campWaits, hasTalent, heroOpen, owns, pickHero, readSave, talentNext, talentPrice,
   tierPrice, wear, type ItemId, type Save,
 } from '../engine/save';
 import { Art } from '../ui/Art';
@@ -14,6 +14,15 @@ import { CAMP_STRINGS, type CampStrings } from './strings';
 
 const GAME_ID = 'stropii';
 type Tab = 'hero' | 'gear' | 'talents' | 'shop';
+
+/** One press buys once: a double tap, or a key held down, does not pay for the next tier as well. */
+interface Press { key: string; at: number }
+function once(last: RefObject<Press>, key: string, buy: () => void): void {
+  const at = performance.now();
+  const again = last.current.key === key && at - last.current.at < 500;
+  last.current = { key, at };
+  if (!again) buy();
+}
 
 const ROW = 'flex items-center gap-3 rounded-2xl border-2 border-border bg-card p-3';
 /** A trail's number along the path as its place and its number in it. */
@@ -44,8 +53,10 @@ const itemArt = (id: ItemId, size = 48) => <Art size={size} className="rounded-x
 export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean }) {
   const t = CAMP_STRINGS[locale];
   const [save, setSave] = useGameSave(GAME_ID, readSave);
-  const [tab, setTab] = useState<Tab>('hero');
+  // (with drops for a tier or a talent, that is what the child came for)
+  const [tab, setTab] = useState<Tab>(() => campWaits(save) ?? 'hero');
   const [said, setSaid] = useState('');
+  const last = useRef<Press>({ key: '', at: 0 });
   const how = (id: ItemId): string => {
     const d = ITEMS[id];
     return d.stage ? t.comesAt(...place(d.stage)) : d.price ? t.inShop(d.price) : '';
@@ -59,7 +70,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
         </p>
       )}
       <SegmentedControl size="lg" block value={tab} onValueChange={(v) => { if (v) setTab(v as Tab); }} aria-label={t.tabs.label}>
-        {(['hero', 'gear', 'talents', 'shop'] as const).map((id) => <SegmentedControlItem key={id} value={id} className="min-w-0 px-0.5 text-caption max-[359px]:tracking-tighter sm:px-1 sm:text-small">{t.tabs[id]}</SegmentedControlItem>)}
+        {(['hero', 'gear', 'talents', 'shop'] as const).map((id) => <SegmentedControlItem key={id} value={id} className="min-w-0 flex-auto px-0.5 text-caption max-[359px]:tracking-tighter sm:px-1 sm:text-small">{t.tabs[id]}</SegmentedControlItem>)}
       </SegmentedControl>
 
       {tab === 'hero' && (
@@ -105,7 +116,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                   </div>
                   {price === null ? <p className="text-small font-extrabold text-muted-foreground">{t.full}</p> : (
                     <Pay t={t} save={save} price={price} label={t.raise(name, price)}
-                      onPay={() => setSave((s) => { const next = buyTier(s, slot); if (next) setSaid(t.raised(name, next.tiers[slot])); return next ?? s; })} />
+                      onPay={() => once(last, slot, () => setSave((s) => { const next = buyTier(s, slot); if (next) setSaid(t.raised(name, next.tiers[slot])); return next ?? s; }))} />
                   )}
                 </div>
                 <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">

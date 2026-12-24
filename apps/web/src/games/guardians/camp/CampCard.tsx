@@ -1,11 +1,11 @@
 import { Suspense, lazy, useId, useState } from 'react';
-import { ChevronDown, Droplet } from 'lucide-react';
+import { ChevronDown, ChevronsUp, Droplet } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { useLook } from '../../kit/panels';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { PILOT_NAMES, ROCKET_NAMES } from '../engine/names';
-import { readSave } from '../engine/save';
+import { partWaits, readSave } from '../engine/save';
 import { STRINGS } from '../strings';
 import { LOOKS, type PaintId } from '../looks';
 import { drawRocket } from '../render/art';
@@ -14,7 +14,11 @@ import { Art } from '../ui/Art';
 const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
 
 const OPEN = { ro: 'Deschide hangarul', en: 'Open the hangar' } as const;
+const WAITS = { ro: 'Ai destui stropi pentru o piesă nouă!', en: 'You have enough raindrops for a new part!' } as const;
 const SHUT = { ro: 'Închide hangarul', en: 'Close the hangar' } as const;
+
+/** How far the path was when the camp was last looked into: the sign that something waits there rests until the next stage is won. */
+let looked = -1;
 
 /**
  * The camp's card on the game's page (D-200): what the child flies with and how many raindrops are kept, and a key
@@ -25,6 +29,7 @@ export function CampCard({ locale }: { locale: Locale }) {
   const [save] = useGameSave('paznicii', readSave);
   const paint = useLook('paznicii', LOOKS).look as PaintId;
   const [open, setOpen] = useState(false);
+  const waits = !open && partWaits(save) && looked !== save.cleared;
   const titleId = useId();
   const bodyId = useId();
   return (
@@ -36,14 +41,18 @@ export function CampCard({ locale }: { locale: Locale }) {
             <Droplet aria-hidden /> {t.intro.drops(save.drops)}
           </span>
         </div>
-        <Art size={64} draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal)} />
+        <div className="relative shrink-0">
+          <Art size={64} draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal)} />
+          {waits && <span aria-hidden data-waits className="absolute -top-1 -right-1 grid size-7 place-items-center rounded-full bg-green-700 text-white [&_svg]:size-5 [&_svg]:stroke-[3]"><ChevronsUp /></span>}
+        </div>
       </div>
-      <div className="grid gap-3 p-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">
           {t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b> · {t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b>. {t.intro.campAbout}.
+          {waits && <b className="block text-success-text">{WAITS[locale]}</b>}
         </p>
-        <Button type="button" block size="lg" variant="secondary" aria-expanded={open} aria-controls={bodyId}
-          trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => setOpen((o) => !o)}>
+        <Button type="button" block size="lg" variant="secondary" className="max-[359px]:px-3 max-[359px]:tracking-normal" aria-expanded={open} aria-controls={bodyId}
+          trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => { looked = save.cleared; setOpen((o) => !o); }}>
           {open ? SHUT[locale] : OPEN[locale]}
         </Button>
         <div id={bodyId}>

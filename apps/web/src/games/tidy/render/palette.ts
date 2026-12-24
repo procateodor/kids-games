@@ -16,9 +16,15 @@ export interface Palette extends ThemePalette {
   /** The wall's shelf and the little pots on it. */
   plank: Tone;
   decor: readonly string[];
+  decorLeaf: string;
+  decorPale: string;
   table: string;
   tableEdge: string;
   tableLine: string;
+  /** The cloth under the things, its lip and its stitches. */
+  cloth: string;
+  clothEdge: string;
+  clothHem: string;
   /** The moving shelf, the marks that ride on it and the two boxes things come out of and go into. */
   belt: Tone;
   beltMark: string;
@@ -75,7 +81,12 @@ export function readPalette(el: Element): Palette {
     sun: rgb(dark ? mixRGB(hue.gold[500], WHITE, 0.7) : hue.gold[500]),
     plank: tone(night(mixRGB(wood, WHITE, 0.2), 0.55), dark),
     decor: [rgb(night(mixRGB(hue.orange[500], wall, 0.5), 0.5)), rgb(night(mixRGB(hue.blue[500], wall, 0.55), 0.5)), rgb(night(mixRGB(hue.green[500], wall, 0.55), 0.5)), rgb(night(mixRGB(hue.pink[500], wall, 0.55), 0.5))],
+    decorLeaf: rgb(night(mixRGB(hue.green[500], wall, 0.25), 0.5)),
+    decorPale: rgb(dark ? mixRGB(card, WHITE, 0.4) : mixRGB(wall, WHITE, 0.7)),
     table: rgb(table),
+    cloth: rgb(mixRGB(table, dark ? BLACK : WHITE, dark ? 0.28 : 0.72)),
+    clothEdge: rgb(mixRGB(table, dark ? BLACK : WHITE, dark ? 0.55 : 0.3)),
+    clothHem: rgb(dark ? mixRGB(table, WHITE, 0.18) : mixRGB(hue.orange[500], WHITE, 0.45)),
     tableEdge: rgb(mixRGB(table, WHITE, dark ? 0.1 : 0.3)),
     tableLine: rgb(mixRGB(table, BLACK, dark ? 0.16 : 0.07)),
     belt: tone(night(mixRGB(ink, WHITE, 0.62), 0.5), dark),
@@ -88,7 +99,7 @@ export function readPalette(el: Element): Palette {
     labelEdge: rgb(dark ? mixRGB(card, WHITE, 0.5) : mixRGB(ink, WHITE, 0.72)),
     dotOff: rgb(mixRGB(ink, WHITE, 0.72)),
     dotOn: rgb(hue.green[500]),
-    glass: rgb(dark ? mixRGB(hue.blue[300], card, 0.35) : mixRGB(hue.blue[300], WHITE, 0.45), 0.34),
+    glass: rgb(dark ? mixRGB(hue.blue[300], card, 0.35) : mixRGB(hue.blue[300], WHITE, 0.45), 0.14),
     glassBack: rgb(dark ? mixRGB(hue.blue[300], card, 0.72) : mixRGB(hue.blue[300], WHITE, 0.78)),
     glassEdge: rgb(dark ? mixRGB(hue.blue[700], card, 0.3) : mixRGB(hue.blue[500], WHITE, 0.3)),
     glassShine: rgb(WHITE, dark ? 0.35 : 0.7),

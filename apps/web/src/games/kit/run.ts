@@ -337,9 +337,21 @@ export const isTyping = (e: KeyboardEvent): boolean => {
   const target = e.target as HTMLElement | null;
   return !!target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 };
-/** Escape pauses and resumes from anywhere; Space and P too, except on a focused key (where Space presses the key). */
+/** Escape and P pause and resume from anywhere; Space too, except on a focused key (where Space presses the key). A held key is one press. */
 export const isPauseKey = (e: KeyboardEvent): boolean =>
-  e.key === 'Escape' || ((e.key === ' ' || e.key === 'p' || e.key === 'P') && (e.target as HTMLElement | null)?.tagName !== 'BUTTON');
+  !e.repeat && (e.key === 'Escape' || e.key === 'p' || e.key === 'P' || (e.key === ' ' && (e.target as HTMLElement | null)?.tagName !== 'BUTTON'));
+
+/**
+ * Gives the keyboard's focus to the board's box when a panel closes, in a game whose own key is Space (D-210): on a
+ * focused pause key the first Space of a new try stopped the game instead of playing. The box and not the picture: a
+ * screen reader would read the picture's words again each time they change.
+ */
+export const focusBoard = (box: HTMLElement | null): void => {
+  if (!box) return;
+  box.tabIndex = -1;
+  box.style.outline = 'none';
+  box.focus({ preventScroll: true });
+};
 
 /** What a mounted board answers to: its box changed size, the theme changed, it is going away. */
 /**

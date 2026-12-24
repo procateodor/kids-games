@@ -611,10 +611,13 @@ const opposites: Maker = (r, _g, L) => {
 const rhymes: Maker = (r, _g, L) => {
   const families = RHYMES[L];
   const home = randInt(r, families.length);
-  const [word, ans] = some(r, families[home]!, 2) as [string, string];
+  // a word is always asked with the same partner, so its key is the word alone and no round asks it twice
+  const family = families[home]!;
+  const at = randInt(r, family.length);
+  const [word, ans] = [family[at]!, family[(at + 1) % family.length]!];
   const others = [...new Set(families.filter((_, i) => i !== home).flat())];
   return deal(r, {
-    key: `rhyme:${word}:${ans}`, idea: 'rhyme',
+    key: `rhyme:${word}`, idea: 'rhyme',
     text: L === 'ro' ? `Care cuvânt rimează cu ${quote(L, word)}?` : `Which word rhymes with ${quote(L, word)}?`,
     why: L === 'ro' ? `${cap(quote(L, word), L)} și ${quote(L, ans)} se termină la fel: rimează.` : `${quote(L, word)} and ${quote(L, ans)} end with the same sound: they rhyme.`,
   }, cap(ans, L), some(r, others, 3).map((w) => cap(w, L)));

@@ -31,6 +31,11 @@ const SLOW = 0.62;
 const SERVE_STEPS = 66;
 /** After this long without a block hit, the paddle aims the next ball at a block by itself (the last block is no chore). */
 const QUIET_STEPS = 7 * 60;
+/** So far a ball aimed by the paddle is followed to find what it will meet, in blocks of way, and the angles tried. */
+const LOOK_AHEAD = 60;
+const LOOKS = 48;
+/** One more chance, when the wall comes down to the paddle's side: it goes back up this many rows. */
+const LIFT_ROWS = 6;
 export const POINTS = { plain: 10, tough: 20, gift: 10, gold: 30, coin: 50, life: 50, wave: 100 } as const;
 
 /** The boosts an endless run can start with (D-174). */
@@ -132,22 +137,6 @@ function setHeading(b: Ball, dx: number, dy: number): void {
   b.dy = dy / len;
 }
 
-/** The nearest block that can break, from a point: its middle, or null. */
-function nearestBrick(s: GameState, x: number, y: number): { x: number; y: number } | null {
-  let best = Infinity;
-  let bx = 0;
-  let by = 0;
-  for (let i = 0; i < s.bricks.length; i++) {
-    const b = s.bricks[i];
-    if (!b || b.kind === 'stone') continue;
-    const cx = (i % GRID.cols) + 0.5;
-    const cy = GRID.top + (Math.floor(i / GRID.cols) + 0.5) * GRID.bh;
-    const d = (cx - x) * (cx - x) + (cy - y) * (cy - y);
-    if (d < best) { best = d; bx = cx; by = cy; }
-  }
-  return best === Infinity ? null : { x: bx, y: by };
-}
-
 function hitBrick(s: GameState, i: number, ball: Ball): void {
   const b = s.bricks[i]!;
   const x = (i % GRID.cols) + 0.5;
@@ -177,16 +166,20 @@ function hitBrick(s: GameState, i: number, ball: Ball): void {
   ball.speed = Math.min(s.cfg.speed.max, ball.speed + s.cfg.speed.gain * 0.25);
 }
 
-/** Moves one ball a part of a step. False when it has fallen out of the field. */
-function moveBall(s: GameState, b: Ball, dt: number): boolean {
-  const v = b.speed * (s.power.slow > 0 ? SLOW : 1) * dt;
+/** Whether the ball met a side of the field, or its top, on the last part of its way. */
+let metSide = false;
+let metTop = false;
+
+/** Moves a ball `v` blocks on, off the field's sides and top and off the wall. Returns the block it met, or -1. */
+function travel(s: GameState, b: Ball, v: number): number {
   b.x += b.dx * v;
   b.y += b.dy * v;
+  metSide = metTop = false;
 
   // the field's sides and its top
-  if (b.x < BALL_R) { b.x = BALL_R; if (b.dx < 0) { b.dx = -b.dx; events.push({ type: 'wall', x: 0, y: b.y }); } }
-  else if (b.x > FIELD.w - BALL_R) { b.x = FIELD.w - BALL_R; if (b.dx > 0) { b.dx = -b.dx; events.push({ type: 'wall', x: FIELD.w, y: b.y }); } }
-  if (b.y < BALL_R) { b.y = BALL_R; if (b.dy < 0) { b.dy = -b.dy; events.push({ type: 'wall', x: b.x, y: 0 }); } }
+  if (b.x < BALL_R) { b.x = BALL_R; if (b.dx < 0) { b.dx = -b.dx; metSide = true; } }
+  else if (b.x > FIELD.w - BALL_R) { b.x = FIELD.w - BALL_R; if (b.dx > 0) { b.dx = -b.dx; metSide = true; } }
+  if (b.y < BALL_R) { b.y = BALL_R; if (b.dy < 0) { b.dy = -b.dy; metTop = true; } }
 
   // the wall: the block the ball is deepest in, of the few places it can touch
   const c0 = Math.max(0, Math.floor(b.x - BALL_R));
@@ -208,23 +201,63 @@ function moveBall(s: GameState, b: Ball, dt: number): boolean {
       if (d < near) { near = d; hit = i; nx = b.x - qx; ny = b.y - qy; }
     }
   }
-  if (hit >= 0) {
-    const r = Math.floor(hit / GRID.cols);
-    const c = hit % GRID.cols;
-    const top = GRID.top + r * GRID.bh;
-    if (nx === 0 && ny === 0) {
-      // the ball's middle is inside the block (the wall came down on it): out the way it came
-      ny = -b.dy;
+  if (hit < 0) return hit;
+  const r = Math.floor(hit / GRID.cols);
+  const c = hit % GRID.cols;
+  const top = GRID.top + r * GRID.bh;
+  if (nx === 0 && ny === 0) {
+    // the ball's middle is inside the block (the wall came down on it): out the way it came
+    ny = -b.dy;
+  }
+  if (Math.abs(nx) > Math.abs(ny)) {
+    b.dx = (nx > 0 ? 1 : -1) * Math.abs(b.dx);
+    b.x = nx > 0 ? c + GRID.bw + BALL_R : c - BALL_R;
+  } else {
+    b.dy = (ny > 0 ? 1 : -1) * Math.abs(b.dy);
+    b.y = ny > 0 ? top + GRID.bh + BALL_R : top - BALL_R;
+  }
+  setHeading(b, b.dx, b.dy);
+  return hit;
+}
+
+const SCOUT: Ball = { x: 0, y: 0, px: 0, py: 0, dx: 0, dy: -1, speed: 1, stuck: false };
+/**
+ * The angle that brings a ball leaving the paddle at `x` to a block that breaks soonest, off the sides, the top and the
+ * stones where it must (a stone in the straight line to the last block sent every ball back). Null when none does.
+ */
+function wayToBlock(s: GameState, x: number): number | null {
+  let best = Infinity;
+  let angle: number | null = null;
+  for (let k = 0; k <= LOOKS; k++) {
+    // the middle angles first, so that of two ways as long the steeper one is taken
+    const a = ((k & 1 ? -1 : 1) * Math.ceil(k / 2) * MAX_ANGLE) / (LOOKS / 2);
+    if (Math.abs(a) < MIN_ANGLE / 2) continue;
+    SCOUT.x = x;
+    SCOUT.y = PADDLE.y - BALL_R;
+    SCOUT.dx = Math.sin(a);
+    SCOUT.dy = -Math.cos(a);
+    for (let way = 0; way < LOOK_AHEAD && way < best - 0.5; way += 0.085) {
+      const hit = travel(s, SCOUT, 0.085);
+      if (hit >= 0 && s.bricks[hit]!.kind !== 'stone') { best = way; angle = a; break; }
+      if (SCOUT.dy > 0 && SCOUT.y >= PADDLE.y - BALL_R) break;
     }
-    if (Math.abs(nx) > Math.abs(ny)) {
-      b.dx = (nx > 0 ? 1 : -1) * Math.abs(b.dx);
-      b.x = nx > 0 ? c + GRID.bw + BALL_R : c - BALL_R;
-    } else {
-      b.dy = (ny > 0 ? 1 : -1) * Math.abs(b.dy);
-      b.y = ny > 0 ? top + GRID.bh + BALL_R : top - BALL_R;
-    }
-    setHeading(b, b.dx, b.dy);
-    hitBrick(s, hit, b);
+  }
+  return angle;
+}
+
+/** Moves one ball a part of a step. False when it has fallen out of the field. */
+function moveBall(s: GameState, b: Ball, dt: number): boolean {
+  const hit = travel(s, b, b.speed * (s.power.slow > 0 ? SLOW : 1) * dt);
+  if (metSide) events.push({ type: 'wall', x: b.x < FIELD.w / 2 ? 0 : FIELD.w, y: b.y });
+  if (metTop) events.push({ type: 'wall', x: b.x, y: 0 });
+  if (hit >= 0) hitBrick(s, hit, b);
+  // a ball that goes round and round between the stones and the field's top would never come down: after a long quiet
+  // each bounce up there turns it a little, until it finds its way out
+  if (s.quiet > QUIET_STEPS && (metTop || hit >= 0)) {
+    const turn = (rand(s) < 0.5 ? -1 : 1) * (0.08 + 0.2 * rand(s));
+    const up = b.dy < 0;
+    setHeading(b, b.dx * Math.cos(turn) - b.dy * Math.sin(turn), b.dx * Math.sin(turn) + b.dy * Math.cos(turn));
+    if (b.dy < 0 !== up) b.dy = -b.dy;
   }
 
   // the paddle: where the ball lands on it decides where it goes
@@ -234,9 +267,9 @@ function moveBall(s: GameState, b: Ball, dt: number): boolean {
     let angle = off * MAX_ANGLE;
     if (Math.abs(angle) < MIN_ANGLE) angle = (b.dx < 0 ? -1 : 1) * MIN_ANGLE;
     if (s.quiet > QUIET_STEPS) {
-      const to = nearestBrick(s, b.x, PADDLE.y);
-      if (to) {
-        angle = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, Math.atan2(to.x - b.x, PADDLE.y - to.y)));
+      const to = wayToBlock(s, b.x);
+      if (to !== null) {
+        angle = to;
         s.quiet = QUIET_STEPS / 2;
       }
     }
@@ -257,13 +290,23 @@ function moveBall(s: GameState, b: Ball, dt: number): boolean {
   return b.y - BALL_R <= FIELD.h;
 }
 
+/** The ball on the paddle leaves it, leaning a little to one side. */
+function letGo(s: GameState, b: Ball): void {
+  b.stuck = false;
+  const lean = (rand(s) < 0.5 ? -1 : 1) * (0.2 + rand(s) * 0.25);
+  setHeading(b, Math.sin(lean), -Math.cos(lean));
+  events.push({ type: 'serve' });
+}
+
 function takePower(s: GameState, kind: PowerKind): void {
   s.powerUpsUsed++;
   if (kind === 'wide') s.power.wide = POWER_STEPS.wide;
-  else if (kind === 'slow') s.power.slow = POWER_STEPS.slow;
+  // (never less than what is left: the shop's slow start is longer than a gift's)
+  else if (kind === 'slow') s.power.slow = Math.max(s.power.slow, POWER_STEPS.slow);
   else if (kind === 'net') s.net = 1;
   else {
-    // two more balls from each one flying, as far as the field holds
+    // two more balls from each one flying, as far as the field holds (one still waiting on the paddle is served first)
+    if (s.balls.every((b) => b.stuck)) for (const b of s.balls) letGo(s, b);
     const flying = s.balls.filter((b) => !b.stuck);
     for (const b of flying) {
       for (const turn of [-0.5, 0.5]) {
@@ -285,6 +328,14 @@ function sink(s: GameState): boolean {
   s.sunkAt = s.step;
   for (let i = DANGER_ROW * GRID.cols; i < s.bricks.length; i++) if (s.bricks[i] && s.bricks[i]!.kind !== 'stone') return true;
   return false;
+}
+/** The wall goes back up, by `LIFT_ROWS` or as far as there is room. */
+function lift(s: GameState): void {
+  let first = 0;
+  while (first < GRID.rows && s.bricks.slice(first * GRID.cols, (first + 1) * GRID.cols).every((b) => !b)) first++;
+  const by = Math.min(LIFT_ROWS, first) * GRID.cols;
+  for (let i = 0; i < s.bricks.length; i++) s.bricks[i] = i + by < s.bricks.length ? s.bricks[i + by]! : null;
+  s.sunkAt = -1000;
 }
 /** The lowest row a breakable block hangs in (-1: none). */
 export function lowestRow(s: GameState): number {
@@ -321,12 +372,7 @@ export function tick(s: GameState): readonly GameEvent[] {
       b.x = p.x;
       b.y = PADDLE.y - BALL_R;
       b.px = b.x;
-      if (--s.serveIn <= 0 || s.input.serve) {
-        b.stuck = false;
-        const lean = (rand(s) < 0.5 ? -1 : 1) * (0.2 + rand(s) * 0.25);
-        setHeading(b, Math.sin(lean), -Math.cos(lean));
-        events.push({ type: 'serve' });
-      }
+      if (--s.serveIn <= 0 || s.input.serve) letGo(s, b);
       continue;
     }
     // two half steps: the ball never moves further than it is wide between two looks at the wall
@@ -392,7 +438,12 @@ export function tick(s: GameState): readonly GameEvent[] {
     s.sinkIn = Math.round(s.cfg.sinkSec * 60);
     const reached = sink(s);
     events.push({ type: 'sink', danger: reached || lowestRow(s) >= DANGER_ROW - 3 });
-    if (reached) {
+    if (reached && s.spare > 0) {
+      // one more chance: the wall goes back up, as far as there is room over it
+      s.spare--;
+      lift(s);
+      events.push({ type: 'lifted' });
+    } else if (reached) {
       s.status = 'lost';
       s.cause = 'wall';
       events.push({ type: 'lost', cause: 'wall' });

@@ -14,7 +14,7 @@ export function adventureStars(s: GameState): number {
   return 1 + (enoughScore(s) ? 1 : 0) + (movesSpared(s) ? 1 : 0);
 }
 export const enoughScore = (s: GameState) => s.score >= s.cfg.par.score;
-export const movesSpared = (s: GameState) => s.left >= s.cfg.par.moves;
+export const movesSpared = (s: GameState) => !s.refilled && s.left >= s.cfg.par.moves;
 
 /** Endless stars: one per score threshold passed. */
 export function endlessStars(s: GameState): number {

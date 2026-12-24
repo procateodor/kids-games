@@ -272,6 +272,16 @@ describe('PiecesGame', () => {
     }
   });
 
+  test('a piece is named with its colour agreeing, as it is said aloud when it goes in', () => {
+    const { ro, en } = STRINGS;
+    const put = (shape: Parameters<typeof ro.shape>[0], hue: Parameters<typeof ro.hue>[0], left: number) => ro.label.put(ro.label.piece(ro.shape(shape), ro.hue(hue), ''), left);
+    expect(put('star', 'yellow', 2)).toBe('Stea galbenă. Bine! Au mai rămas două.');
+    expect(put('heart', 'red', 1)).toBe('Inimă roșie. Bine! A mai rămas una.');
+    expect(put('circle', 'blue', 3)).toBe('Cerc albastru. Bine! Au mai rămas 3.');
+    expect(put('right', 'green', 0)).toBe('Triunghi verde cu colț drept. Bine! Imaginea e gata.');
+    expect(en.label.put(en.label.piece(en.shape('star'), en.hue('red'), ''), 2)).toBe('Red star. Good! 2 left.');
+  });
+
   test('the module: 64 levels in 8 units, gentle, with no endless mode, and a friend for each unit', () => {
     expect(piecesModule.levels).toHaveLength(PIECES_LEVEL_COUNT);
     expect(PIECES_LEVELS).toHaveLength(64);

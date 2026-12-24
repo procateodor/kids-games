@@ -78,11 +78,11 @@ function Dots({ s, t }: { s: GameState; t: QuizStrings }) {
         const now = !done && i === s.index && s.phase !== 'review';
         return (
           <span key={i} data-dot={right ? 'right' : done ? 'missed' : now ? 'now' : 'todo'}
-            className={cn('grid size-4 shrink-0 place-items-center rounded-full border-2 sm:size-5 slim:size-3',
+            className={cn('grid size-4 shrink-0 place-items-center rounded-full border-2 sm:size-5 slim:size-3 [@media(min-width:700px)_and_(min-height:900px)]:size-7',
               right ? 'border-green-600 bg-green-500 text-white'
                 : done ? 'border-orange-500 bg-transparent'
                   : now ? 'border-blue-500 bg-info-soft' : 'border-border-strong bg-muted')}>
-            {right && <Check aria-hidden strokeWidth={4} className="size-2.5 sm:size-3" />}
+            {right && <Check aria-hidden strokeWidth={4} className="size-2.5 sm:size-3 [@media(min-width:700px)_and_(min-height:900px)]:size-4" />}
             {done && !right && <span className="size-1.5 rounded-full bg-orange-500" />}
           </span>
         );
@@ -127,12 +127,12 @@ function Answer({ i, q, s, t, look, friend, who, onPick }: AnswerProps) {
   return (
     <button type="button" data-nav data-answer={i} data-state={right ? 'right' : yours ? 'yours' : out ? 'out' : hinted ? 'hinted' : 'plain'}
       disabled={shown || out} aria-keyshortcuts={`${i + 1} ${letter}`} onClick={() => onPick(i)}
-      className={cn('relative flex min-h-16 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-base leading-snug font-bold transition-colors short:gap-2 short:px-2',
+      className={cn('relative flex min-h-16 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-base leading-snug font-bold transition-colors short:gap-2 short:px-2', BIG.key,
         'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring', RING,
         right ? 'border-2 border-b-4 border-green-600 bg-success-soft text-success-text'
           : yours ? 'border-2 border-b-4 border-orange-500 bg-warning-soft text-warning-text'
             : cn(style.answer, (shown || out) && '[&>*]:opacity-50', out && 'line-through', hinted && 'outline-3 outline-offset-2 outline-purple-500 outline-dashed'))}>
-      <span aria-hidden className={cn('grid size-9 shrink-0 place-items-center rounded-xl text-base font-extrabold short:size-7 short:rounded-lg short:text-sm',
+      <span aria-hidden className={cn('grid size-9 shrink-0 place-items-center rounded-xl text-base font-extrabold short:size-7 short:rounded-lg short:text-sm', BIG.badge,
         right ? 'bg-green-500 text-white' : yours ? 'bg-orange-500 text-white' : style.badge)}>
         {right ? <Check strokeWidth={3.5} className="size-5" /> : yours ? <X strokeWidth={3.5} className="size-5" /> : letter}
       </span>
@@ -159,7 +159,7 @@ function Help({ which, s, t, icon, onUse }: { which: Lifeline; s: GameState; t: 
   return (
     <button type="button" data-nav data-help={which} disabled={!canUse(s, which) || thinking(s)} title={t.help[which].about}
       aria-keyshortcuts={which === 'half' ? '5' : '6'} onClick={() => onUse(which)}
-      className={cn('flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-sm leading-tight font-bold slab-border bg-card text-heading transition-colors hover:bg-muted',
+      className={cn('flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-sm leading-tight font-bold slab-border bg-card text-heading transition-colors hover:bg-muted', '[@media(min-width:700px)_and_(min-height:900px)]:min-h-18 [@media(min-width:700px)_and_(min-height:900px)]:text-xl',
         'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 disabled:hover:bg-card', RING)}>
       <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-super-soft text-super-text">{icon}</span>
       <span className="min-w-0 flex-1">
@@ -200,7 +200,17 @@ export interface BoardProps {
  * outlines for Tab alone, and a key here may wear the friend's dashed outline at the same time.
  */
 const RING = 'group-data-[keys]/table:focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]';
-const FRAME = 'mx-auto grid min-h-full w-full max-w-3xl content-start gap-3 p-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:content-center sm:gap-4 sm:p-5 sm:pb-5';
+/**
+ * On a tablet held upright (and on any screen as large) the table is read from further off and there is room to spare:
+ * the words, the friends and the keys are drawn larger, so the page is not a small strip in the middle of an empty one.
+ */
+const BIG = {
+  small: '[@media(min-width:700px)_and_(min-height:900px)]:text-lg',
+  key: '[@media(min-width:700px)_and_(min-height:900px)]:min-h-24 [@media(min-width:700px)_and_(min-height:900px)]:text-2xl',
+  badge: '[@media(min-width:700px)_and_(min-height:900px)]:size-12 [@media(min-width:700px)_and_(min-height:900px)]:text-xl',
+  who: '[@media(min-width:700px)_and_(min-height:900px)]:size-24',
+} as const;
+const FRAME = 'mx-auto grid min-h-full w-full max-w-3xl content-start gap-3 p-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:content-center sm:gap-4 sm:p-5 sm:pb-5 [@media(min-width:700px)_and_(min-height:900px)]:max-w-4xl [@media(min-width:700px)_and_(min-height:900px)]:gap-6';
 /** On a small phone the table scrolls: its lower edge fades, so what goes on below is seen to go on. */
 const FADE = '[mask-image:linear-gradient(to_bottom,#000_calc(100%_-_1.5rem),transparent)] sm:[mask-image:none] short:[mask-image:none]';
 
@@ -225,12 +235,12 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
           <ul className="grid gap-2 short:grid-cols-2 sm:gap-3">
             {facts.map((q) => (
               <li key={q.key} data-fact className={cn('relative rounded-2xl p-3', style.card)}>
-                <p className="text-sm font-semibold opacity-80">{q.text}</p>
-                <p className="mt-1 flex items-start gap-2 text-base font-extrabold">
+                <p className={cn('text-sm font-semibold opacity-80', BIG.small)}>{q.text}</p>
+                <p className="mt-1 flex items-start gap-2 text-base font-extrabold [@media(min-width:700px)_and_(min-height:900px)]:text-xl">
                   <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-green-500 text-white"><Check strokeWidth={4} className="size-3" /></span>
                   <span><span className="sr-only">{t.review.answer}: </span>{q.options[q.right]}</span>
                 </p>
-                <p className="mt-1 text-sm font-semibold">{q.why}</p>
+                <p className={cn('mt-1 text-sm font-semibold', BIG.small)}>{q.why}</p>
               </li>
             ))}
           </ul>
@@ -268,10 +278,10 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
             {look === 'gold' && <GoldStars />}
             <div className="relative flex items-start gap-3">
               <SayAgain voice={voice} line={aloud || [q.options[q.right], q.why].join('. ')} label={t.sayAgain} className="short:size-9">
-                <Character who={host} pose={pose} size={56} motion={!still} shadow={false} className={cn('shrink-0 max-[359px]:hidden', voice.can ? 'short:size-9' : 'short:hidden')} />
+                <Character who={host} pose={pose} size={56} motion={!still} shadow={false} className={cn('shrink-0 max-[359px]:hidden', BIG.who, voice.can ? 'short:size-9' : 'short:hidden')} />
               </SayAgain>
-              <h2 ref={questionRef} tabIndex={-1} data-question className="min-w-0 flex-1 text-lg leading-snug font-extrabold text-inherit outline-none sm:text-2xl short:text-base">
-                <span className="mb-0.5 block text-xs font-bold tracking-wide uppercase opacity-70">{t.questionOf(s.index + 1, total)}</span>
+              <h2 ref={questionRef} tabIndex={-1} data-question className="min-w-0 flex-1 text-lg leading-snug font-extrabold text-inherit outline-none sm:text-2xl short:text-base [@media(min-width:700px)_and_(min-height:900px)]:text-4xl [@media(min-width:700px)_and_(min-height:900px)]:leading-tight">
+                <span className={cn('mb-0.5 block text-xs font-bold tracking-wide uppercase opacity-70', BIG.small)}>{t.questionOf(s.index + 1, total)}</span>
                 {q.text}
               </h2>
             </div>
@@ -290,19 +300,19 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
             <div data-feedback={right ? 'right' : 'almost'} className={cn('grid gap-2 rounded-2xl border-2 p-3 short:p-2', !short && 'sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4',
               right ? 'border-green-500 bg-success-soft text-success-text' : 'border-orange-500 bg-warning-soft text-warning-text')}>
               <div className="min-w-0">
-                <p className="flex flex-wrap items-baseline gap-x-2 text-lg leading-tight font-extrabold short:text-base">
+                <p className="flex flex-wrap items-baseline gap-x-2 text-lg leading-tight font-extrabold short:text-base [@media(min-width:700px)_and_(min-height:900px)]:text-3xl">
                   <span>{right ? t.right : t.almost}</span>
-                  {right && <span className="text-sm">{t.points(s.gained)}</span>}
+                  {right && <span className={cn('text-sm', BIG.small)}>{t.points(s.gained)}</span>}
                 </p>
-                {!right && <p className="text-sm font-bold">{t.itWas(q.options[q.right]!)}</p>}
-                <p className="text-sm font-semibold sm:text-base short:text-sm">{q.why}</p>
+                {!right && <p className={cn('text-sm font-bold', BIG.small)}>{t.itWas(q.options[q.right]!)}</p>}
+                <p className={cn('text-sm font-semibold sm:text-base short:text-sm', '[@media(min-width:700px)_and_(min-height:900px)]:text-xl')}>{q.why}</p>
               </div>
               {!short && onward}
             </div>
           ) : (wondering || s.hint >= 0) && (
             <div data-hint={wondering ? 'thinking' : 'said'} className="flex items-center gap-3 rounded-2xl border-2 border-purple-300 bg-super-soft p-2 text-super-text">
               <Character who={friend} pose={wondering ? 'think' : 'point'} size={44} motion={!still} shadow={false} className="shrink-0" />
-              <p className="min-w-0 text-sm leading-tight font-bold">
+              <p className={cn('min-w-0 text-sm leading-tight font-bold', BIG.small)}>
                 {wondering ? t.thinks(friendName) : t.hint(friendName, LETTERS[s.hint] ?? '')}
                 {!wondering && <span className="block text-xs font-semibold opacity-90">{t.hintHonest}</span>}
               </p>

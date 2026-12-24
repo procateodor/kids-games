@@ -11,6 +11,7 @@ import {
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
+import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botThrust } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -88,8 +89,8 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
   // when the bar and the road's description were last refreshed (the loop refreshes them now and then, not every frame)
   const lastHud = useRef(0);
   const lastLabel = useRef(0);
-  // everything that is held down now: keys by name, fingers on the board by pointer, the on-screen keys by side
-  const held = useRef({ keys: new Map<string, Fire>(), fingers: new Map<number, Fire>(), left: false, right: false });
+  // everything that is held down now: keys by name, fingers on the board by pointer, the on-screen keys by side, the gamepad
+  const held = useRef({ keys: new Map<string, Fire>(), fingers: new Map<number, Fire>(), left: false, right: false, pad: null as Fire | null });
 
   const goalLabel = level ? t.goalShort(level.goal) : '';
 
@@ -220,7 +221,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     const h = held.current;
     let left = h.left;
     let right = h.right;
-    for (const f of [...h.keys.values(), ...h.fingers.values()]) {
+    for (const f of [...h.keys.values(), ...h.fingers.values(), ...(h.pad ? [h.pad] : [])]) {
       if (f !== 'right') left = true;
       if (f !== 'left') right = true;
     }
@@ -237,7 +238,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
   };
   const letGo = () => {
     const h = held.current;
-    h.keys.clear(); h.fingers.clear(); h.left = false; h.right = false;
+    h.keys.clear(); h.fingers.clear(); h.left = false; h.right = false; h.pad = null;
     pressed();
   };
   /** An on-screen key held or let go. */
@@ -317,9 +318,10 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
       const fire = KEY_FIRE[e.key];
       if (fire !== undefined && (ph === 'playing' || ph === 'countdown')) {
         e.preventDefault();
-        if (e.repeat) return;
+        // (a repeat says nothing new, except of a key kept down through a pause: that key is held again)
+        if (held.current.keys.has(e.key.toLowerCase())) return;
         sound.unlock();
-        held.current.keys.set(e.key, fire);
+        held.current.keys.set(e.key.toLowerCase(), fire);
         api.current.pressed();
         return;
       }
@@ -328,12 +330,26 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };
     const onUp = (e: KeyboardEvent) => {
-      if (held.current.keys.delete(e.key)) api.current.pressed();
+      // (by its small letter: with Shift or Caps Lock pressed meanwhile, the key that went down as „d” comes up as „D”)
+      if (held.current.keys.delete(e.key.toLowerCase())) api.current.pressed();
     };
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
     return () => { window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp); };
   }, [sound]);
+
+  // a gamepad: the stick or the cross fires as the arrows do (a side one thruster, up both) and A fires both, for as
+  // long as they are held
+  usePad({
+    phase: () => phaseRef.current, pause, resume,
+    hold: (pad) => {
+      const fire = !pad ? null : pad.a || pad.y < -0.5 ? 'both' : pad.x < -0.5 ? 'left' : pad.x > 0.5 ? 'right' : null;
+      if (held.current.pad === fire) return;
+      if (fire) sound.unlock();
+      held.current.pad = fire;
+      pressed();
+    },
+  });
 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());

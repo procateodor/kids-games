@@ -1,22 +1,27 @@
 import { Suspense, lazy, useId, useState } from 'react';
-import { ChevronDown, Coins } from 'lucide-react';
+import { ChevronDown, ChevronsUp, Coins } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { HERO_IDS } from '../engine/data';
-import { choicesDue, ownedIds, readSave, totalStars } from '../engine/save';
+import { teamWaits } from '../engine/advice';
+import { choicesDue, clearedCount, ownedIds, readSave, totalStars } from '../engine/save';
 import { STRINGS } from '../strings';
 import { HeroArt } from '../ui/Art';
 
 const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
 
 const OPEN = { ro: 'Deschide tabăra', en: 'Open the camp' } as const;
+const WAITS = { ro: 'Poți face echipa mai puternică!', en: 'You can make the team stronger!' } as const;
 const SHUT = { ro: 'Închide tabăra', en: 'Close the camp' } as const;
 const LINE = {
   ro: (heroes: number, all: number, level: number, stars: number) => `Nivelul echipei: ${level}. Eroi: ${heroes} din ${all}. Stele: ${stars}.`,
   en: (heroes: number, all: number, level: number, stars: number) => `Team level: ${level}. Heroes: ${heroes} of ${all}. Stars: ${stars}.`,
 } as const;
 const CHOICE = { ro: 'Un erou te așteaptă: alege-l în tabără!', en: 'A hero is waiting: choose one in the camp!' } as const;
+
+/** How far the path was when the camp was last looked into: the sign that something waits there rests until the next stage is won. */
+let looked = -1;
 
 /**
  * The camp's card on the game's page (D-197): who is in the team, the team's level and the coins kept, and a key that
@@ -26,6 +31,7 @@ export function CampCard({ locale }: { locale: Locale }) {
   const t = STRINGS[locale];
   const [save] = useGameSave('eroii', readSave);
   const [open, setOpen] = useState(false);
+  const waits = !open && looked !== clearedCount(save) && !!teamWaits(save);
   const titleId = useId();
   const bodyId = useId();
   const owned = ownedIds(save);
@@ -38,17 +44,18 @@ export function CampCard({ locale }: { locale: Locale }) {
             <Coins aria-hidden /> {t.intro.coins(save.coins)}
           </span>
         </div>
-        <div className="flex -space-x-2" aria-hidden>
+        <div className="relative flex -space-x-2" aria-hidden>
           {owned.slice(0, 3).map((id) => <HeroArt key={id} id={id} size={52} />)}
+          {waits && <span data-waits className="absolute -top-1 -right-1 grid size-7 place-items-center rounded-full bg-green-700 text-white [&_svg]:size-5 [&_svg]:stroke-[3]"><ChevronsUp /></span>}
         </div>
       </div>
       <div className="grid gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">
           {LINE[locale](owned.length, HERO_IDS.length, save.level, totalStars(save))} {t.intro.campAbout}.
-          {choicesDue(save) > 0 && <b className="block text-success-text">{CHOICE[locale]}</b>}
+          {(waits || choicesDue(save) > 0) && <b className="block text-success-text">{choicesDue(save) > 0 ? CHOICE[locale] : WAITS[locale]}</b>}
         </p>
         <Button type="button" block size="lg" variant="secondary" aria-expanded={open} aria-controls={bodyId}
-          trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => setOpen((o) => !o)}>
+          trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => { looked = clearedCount(save); setOpen((o) => !o); }}>
           {open ? SHUT[locale] : OPEN[locale]}
         </Button>
         <div id={bodyId}>

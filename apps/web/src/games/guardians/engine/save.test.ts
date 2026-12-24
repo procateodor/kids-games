@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_TIER, PARTS, PART_IDS, PART_PRICES, PILOTS, PILOT_IDS, ROCKETS, ROCKET_IDS } from './data';
 import {
-  BASE_LOADOUT, EMPTY_SAVE, STAGES, applyRewards, buyPart, firstBonus, loadoutOf, partPrice, pickPilot, pickRocket, pilotOpen, readSave, rocketOpen, starBonus,
+  BASE_LOADOUT, EMPTY_SAVE, STAGES, applyRewards, buyPart, firstBonus, lent, loadoutOf, partPrice, partWaits, pickPilot, pickRocket, pilotOpen, readSave, rocketOpen, starBonus,
   starsOf, type Save,
 } from './save';
 import { spend, tiers } from './sim';
@@ -153,5 +153,27 @@ describe('the hangar', () => {
     expect(got.parts.nose).toBe(2);
     expect(got.drops).toBe(0);
     expect(tiers(spend(rich))).toBe(25);
+  });
+});
+
+describe('the parts a lost stage lends', () => {
+  const all = (n: number): Save['parts'] => ({ nose: n, hull: n, wings: n, engine: n, lamp: n });
+  it('fill what is missing for that stage by how often it was lost; nothing is spent', () => {
+    const save: Save = { ...EMPTY_SAVE, drops: 500 };
+    expect(lent(save, 41, 0)).toBe(save);
+    expect([1, 2, 3].map((help) => lent(save, 41, help).parts)).toEqual([all(2), all(3), all(5)]);
+    expect(lent(save, 96, 3)).toMatchObject({ drops: 500, parts: all(MAX_TIER) });
+    expect(save.parts).toEqual(all(0));
+  });
+  it('a hangar that is as far as the path is lent nothing at the first help', () => {
+    let save = EMPTY_SAVE;
+    for (let stage = 1; stage <= STAGES; stage++) {
+      if (stage > 8) expect(lent(save, stage, 1).parts).toEqual(save.parts);
+      save = spend(applyRewards(save, { stage, won: true, stars: 2, drops: 25 }).save);
+    }
+  });
+  it('the sign that something waits shows when the drops would pay for a part, and not when all are bought', () => {
+    expect([59, 60].map((drops) => partWaits({ ...EMPTY_SAVE, drops }))).toEqual([false, true]);
+    expect(partWaits({ ...rich, parts: all(MAX_TIER) })).toBe(false);
   });
 });

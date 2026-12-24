@@ -15,6 +15,12 @@ const SKY_UNITS = 22;
 /** Where the trees stand, in units from the field's left (most of them beside it, seen on wide screens). */
 const TREES = [-7.4, -5.2, -3.3, -1.5, 0.35, 9.65, 11.4, 13.2, 15.3, 17.2] as const;
 
+/** A tree's crown as lobes [x, y, radius] in its own size. */
+const CROWN = [[-0.5, 0.16, 0.6], [0.52, 0.2, 0.58], [0, -0.28, 0.76]] as const;
+/** What there is to see on the way up, one thing every `SIGHT_STEP` units: by day below, among the stars above. */
+const SIGHTS = ['birds', 'kite', 'balloon', 'birds', 'balloon', 'planet', 'comet', 'ringed'] as const;
+const SIGHT_STEP = 4.4;
+
 /**
  * The Tower's picture: the field (10 units wide) centred in the board's box, the sky and the meadow on to the screen's
  * edges, the tower as flat slabs on darker lips. The camera follows the tower up and the backdrop slides by more
@@ -213,6 +219,14 @@ export class StackRenderer implements StageRenderer<Palette> {
       const x = this.x0 > u * 2.5 ? Math.min(sf.right - r * 1.9, this.x0 + FIELD.w * u + u * 2.4) : sf.left + r * 2.1;
       disc(ctx, x, r * 1.7, r * 1.35, pal.sun.light, pal.sun.light, 0);
       disc(ctx, x, r * 1.7, r, pal.sun.face, pal.sun.edge, 0);
+      if (pal.dark) {
+        // at night it is the moon
+        ctx.fillStyle = pal.sun.edge;
+        ctx.globalAlpha = 0.35 * (1 - night);
+        ctx.beginPath();
+        for (const [dx, dy, d] of [[-0.35, -0.3, 0.2], [0.3, 0.1, 0.26], [-0.2, 0.45, 0.14]] as const) { ctx.moveTo(x + (dx + d) * r, r * (1.7 + dy)); ctx.arc(x + dx * r, r * (1.7 + dy), d * r, 0, TAU); }
+        ctx.fill();
+      }
       ctx.globalAlpha = 1;
     }
 
@@ -237,6 +251,8 @@ export class StackRenderer implements StageRenderer<Palette> {
     }
     ctx.globalAlpha = 1;
 
+    this.sights(ctx, now, far);
+
     // two rows of hills far off: they sink slowly as the tower rises
     this.ridge(ctx, pal.hillFar, this.ground - u * 1.7 + cam * u * 0.22, u * 0.5, u * 5.2, 0.4);
     this.ridge(ctx, pal.hill, this.ground - u * 0.9 + cam * u * 0.42, u * 0.32, u * 3.4, 2.1);
@@ -251,11 +267,32 @@ export class StackRenderer implements StageRenderer<Palette> {
       const r = u * (0.85 + noise(i + 60) * 0.45);
       ctx.fillStyle = pal.trunk;
       ctx.fillRect(x - u * 0.13, floor - tall, u * 0.26, tall + u * 0.3);
-      disc(ctx, x, floor - tall, r, pal.tree.face, pal.tree.edge, r * 0.16);
+      for (let pass = 0; pass < 3; pass++) {
+        // its shade below, its crown, then the lit side up and to the left
+        const lift = pass === 0 ? r * 0.15 : pass === 1 ? 0 : -r * 0.13;
+        ctx.fillStyle = pass === 0 ? pal.tree.edge : pass === 1 ? pal.tree.face : pal.treeLit;
+        ctx.beginPath();
+        for (const [dx, dy, d] of CROWN) {
+          const q = pass === 2 ? d * 0.72 : d;
+          const lx = x + (dx - (pass === 2 ? 0.12 : 0)) * r;
+          ctx.moveTo(lx + q * r, floor - tall + dy * r + lift);
+          ctx.arc(lx, floor - tall + dy * r + lift, q * r, 0, TAU);
+        }
+        ctx.fill();
+      }
     }
     // the meadow: two rolling bands of grass
     this.ridge(ctx, pal.grassDark, floor - u * 0.1, u * 0.14, u * 2.6, 0);
     this.ridge(ctx, pal.grass, floor + u * 0.34, u * 0.12, u * 3.4, 1);
+    this.flowers(ctx, floor + u * 0.62);
+    // the planks still to be laid, stacked beside the tower (the first one is wide)
+    const lip = Math.max(1.5, u * 0.07);
+    const wood = this.look === 'paint' ? pal.wood.pine : pal.wood[this.look];
+    for (let i = 0; i < 5; i++) {
+      const row = i < 3 ? 0 : 1;
+      const col = i < 3 ? i - 1 : i - 3.5;
+      slab(ctx, this.sx(8.75) + (col * 0.58 - 0.26) * u, floor - u * (0.3 + row * 0.35), u * 0.52, u * 0.28, u * 0.06, this.look === 'paint' ? pal.hues[i]!.face : wood.face, this.look === 'paint' ? pal.hues[i]!.edge : wood.edge, lip);
+    }
 
     // Martinel at the foot of the tower: he waves as the building starts, then stays below as the camera rises
     const size = u * 0.6;
@@ -270,6 +307,163 @@ export class StackRenderer implements StageRenderer<Palette> {
     f.lookY = -0.8;
     f.stretch = 1 + wave * 0.08;
     drawFriend(ctx, 'martinel', bx, floor - size - wave * size * 0.35, size, f, 0);
+  }
+
+  /** Tufts and small flowers in the grass from `from` down to the screen's edge, a path for each colour. */
+  private flowers(ctx: CanvasRenderingContext2D, from: number): void {
+    const { surface: sf, pal, unit: u } = this;
+    const step = u * 0.95;
+    const rows = Math.min(8, Math.ceil((sf.bottom - from) / step));
+    const cols = Math.ceil(sf.fullW / step);
+    const k = u / 40;
+    for (let pass = 0; pass < 5; pass++) {
+      ctx.fillStyle = pass === 0 ? pal.tuft : pass < 4 ? pal.petals[pass - 1]! : pal.gold.face;
+      ctx.beginPath();
+      for (let i = 0; i < rows * cols; i++) {
+        const pick = noise(i * 3 + 200);
+        const kind = pick < 0.44 ? 0 : pick < 0.64 ? 1 + (i % 3) : -1;
+        if (kind < 0 || (pass === 4 ? kind < 1 || kind > 2 : kind !== pass)) continue;
+        const x = sf.left + ((i % cols) + 0.15 + noise(i + 300) * 0.7) * step;
+        const y = from + (Math.floor(i / cols) + 0.15 + noise(i + 400) * 0.7) * step;
+        if (kind === 0) {
+          for (let b = -1; b <= 1; b++) {
+            ctx.moveTo(x + (b * 2.6 - 1.9) * k, y);
+            ctx.quadraticCurveTo(x + (b * 3.4 - 1) * k, y - 5 * k, x + b * 6 * k, y - (b ? 8 : 12) * k);
+            ctx.quadraticCurveTo(x + (b * 3.4 + 1.8) * k, y - 4 * k, x + (b * 2.6 + 1.9) * k, y);
+          }
+        } else if (pass === 4) { ctx.moveTo(x + 1.9 * k, y); ctx.arc(x, y, 1.9 * k, 0, TAU); } else {
+          for (let q = 0; q < 5; q++) {
+            const px = x + Math.cos(q * 1.257) * 3.2 * k;
+            const py = y + Math.sin(q * 1.257) * 3.2 * k;
+            ctx.moveTo(px + 2.3 * k, py); ctx.arc(px, py, 2.3 * k, 0, TAU);
+          }
+        }
+      }
+      ctx.fill();
+    }
+  }
+
+  /** What passes on the way up, at the clouds' pace and to one side or the other: birds, a kite, a balloon, then the planets. */
+  private sights(ctx: CanvasRenderingContext2D, now: number, far: number): void {
+    const { surface: sf, pal, unit: u } = this;
+    const t = this.reducedMotion ? 0 : now / 1000;
+    const first = Math.max(0, Math.floor((far - 8) / SIGHT_STEP));
+    const last = Math.floor((far + (this.ground - sf.top) / u - 6.5) / SIGHT_STEP);
+    const reach = Math.min(sf.fullW / 2 - u * 1.3, u * 8);
+    for (let k = first; k <= last; k++) {
+      // (above the last of them the sky's own come round again)
+      const what = k < SIGHTS.length ? SIGHTS[k]! : SIGHTS[5 + ((k - 5) % 3)]!;
+      const side = k % 2 ? 1 : -1;
+      const x = sf.w / 2 + side * reach * (0.74 + noise(k + 77) * 0.26) + Math.sin(t * 0.22 + k * 2) * u * 0.35;
+      const y = this.ground - (6.5 + k * SIGHT_STEP - far) * u + Math.sin(t * 0.7 + k) * u * 0.1;
+      if (y > this.ground - u * 1.5) continue;
+      if (what === 'birds') this.birds(ctx, x, y, t);
+      else if (what === 'kite') this.kite(ctx, x, y, t);
+      else if (what === 'balloon') this.balloon(ctx, x, y, k);
+      else if (what === 'comet') {
+        ctx.fillStyle = pal.star;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath(); ctx.moveTo(x + u * 0.1, y - u * 0.16); ctx.lineTo(x + u * 1.7, y - u * 0.72); ctx.lineTo(x + u * 0.02, y + u * 0.2); ctx.fill();
+        ctx.globalAlpha = 1;
+        // (a round head: a star would look like the one a plank carries)
+        ctx.beginPath(); ctx.arc(x, y, u * 0.21, 0, TAU); ctx.fill();
+      } else {
+        // a planet with its bands, one of them in a ring
+        const tone = pal.hues[what === 'ringed' ? 1 : 5]!;
+        const r = u * 0.48;
+        disc(ctx, x, y, r, tone.face, tone.edge, 0);
+        ctx.fillStyle = tone.edge;
+        ctx.globalAlpha = 0.5;
+        ctx.beginPath(); ctx.ellipse(x - r * 0.3, y - r * 0.3, r * 0.22, r * 0.16, 0, 0, TAU); ctx.ellipse(x + r * 0.36, y + r * 0.2, r * 0.26, r * 0.2, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1;
+        if (what === 'ringed') {
+          ctx.strokeStyle = tone.light;
+          ctx.lineWidth = u * 0.11;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.ellipse(x, y, r * 1.75, r * 0.5, -0.32, Math.PI * -0.08, Math.PI * 1.08); ctx.stroke();
+        }
+      }
+    }
+  }
+
+  /** Three birds, their wings beating slowly. */
+  private birds(ctx: CanvasRenderingContext2D, x: number, y: number, t: number): void {
+    const { pal, unit: u } = this;
+    ctx.strokeStyle = pal.dark ? pal.white : pal.grain;
+    ctx.lineWidth = Math.max(1.5, u * 0.065);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const bx = x + (i - 1) * u * 0.72;
+      const by = y + (i === 1 ? -0.3 : i * 0.08) * u;
+      const s = u * (0.3 - i * 0.03);
+      const flap = 0.55 + Math.sin(t * 5 + i * 1.7) * 0.3;
+      ctx.moveTo(bx - s, by - s * flap * 0.5);
+      ctx.quadraticCurveTo(bx - s * 0.45, by - s * flap, bx, by);
+      ctx.quadraticCurveTo(bx + s * 0.45, by - s * flap, bx + s, by - s * flap * 0.5);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /** A kite of two colours with bows down its tail. */
+  private kite(ctx: CanvasRenderingContext2D, x: number, y: number, t: number): void {
+    const { pal, unit: u } = this;
+    const a = pal.hues[0]!;
+    const b = pal.hues[2]!;
+    const w = u * 0.46;
+    const h = u * 0.62;
+    ctx.strokeStyle = pal.rope;
+    ctx.lineWidth = Math.max(1, u * 0.045);
+    ctx.beginPath(); ctx.moveTo(x, y + h);
+    ctx.bezierCurveTo(x + u * 0.3 * Math.sin(t * 1.6), y + h + u * 0.4, x - u * 0.4, y + h + u * 0.7, x + u * 0.12 * Math.sin(t * 1.3), y + h + u * 1.2);
+    ctx.stroke();
+    ctx.fillStyle = a.edge;
+    ctx.beginPath(); ctx.moveTo(x, y - h * 0.8 + u * 0.07); ctx.lineTo(x + w, y + u * 0.07); ctx.lineTo(x, y + h + u * 0.07); ctx.lineTo(x - w, y + u * 0.07); ctx.fill();
+    ctx.fillStyle = a.face;
+    ctx.beginPath(); ctx.moveTo(x, y - h * 0.8); ctx.lineTo(x + w, y); ctx.lineTo(x, y + h); ctx.lineTo(x - w, y); ctx.fill();
+    ctx.fillStyle = b.face;
+    ctx.beginPath(); ctx.moveTo(x, y - h * 0.8); ctx.lineTo(x + w, y); ctx.lineTo(x, y); ctx.moveTo(x, y); ctx.lineTo(x, y + h); ctx.lineTo(x - w, y); ctx.fill();
+    ctx.fillStyle = pal.hues[4]!.face;
+    ctx.beginPath();
+    for (let i = 0; i < 2; i++) {
+      const by = y + h + u * (0.42 + i * 0.42);
+      const bx = x + (i ? -0.06 : 0) * u;
+      ctx.moveTo(bx, by); ctx.lineTo(bx - u * 0.15, by - u * 0.09); ctx.lineTo(bx - u * 0.15, by + u * 0.09);
+      ctx.moveTo(bx, by); ctx.lineTo(bx + u * 0.15, by - u * 0.09); ctx.lineTo(bx + u * 0.15, by + u * 0.09);
+    }
+    ctx.fill();
+  }
+
+  /** A hot-air balloon in gores of two colours, its basket under it. */
+  private balloon(ctx: CanvasRenderingContext2D, x: number, y: number, k: number): void {
+    const { pal, unit: u } = this;
+    const a = pal.hues[k % 4 === 0 ? 5 : 1]!;
+    const b = pal.hues[k % 4 === 0 ? 2 : 4]!;
+    const r = u * 0.78;
+    const gore = (w: number, color: string, dy = 0) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.34, y + r * 1.12 + dy);
+      ctx.bezierCurveTo(x - w * 0.62, y + r * 0.7 + dy, x - w * 1.04, y + r * 0.42 + dy, x - w, y - r * 0.08 + dy);
+      ctx.bezierCurveTo(x - w * 0.98, y - r * 1.32 + dy, x + w * 0.98, y - r * 1.32 + dy, x + w, y - r * 0.08 + dy);
+      ctx.bezierCurveTo(x + w * 1.04, y + r * 0.42 + dy, x + w * 0.62, y + r * 0.7 + dy, x + w * 0.34, y + r * 1.12 + dy);
+      ctx.fill();
+    };
+    ctx.strokeStyle = pal.rope;
+    ctx.lineWidth = Math.max(1, u * 0.04);
+    ctx.beginPath(); ctx.moveTo(x - r * 0.3, y + r * 1.1); ctx.lineTo(x - r * 0.2, y + r * 1.5); ctx.moveTo(x + r * 0.3, y + r * 1.1); ctx.lineTo(x + r * 0.2, y + r * 1.5); ctx.stroke();
+    slab(ctx, x - r * 0.26, y + r * 1.44, r * 0.52, r * 0.32, r * 0.08, pal.level.face, pal.level.edge, Math.max(1.5, u * 0.05));
+    gore(r, a.edge, u * 0.06);
+    gore(r, a.face);
+    gore(r * 0.62, b.face);
+    gore(r * 0.24, a.face);
+    ctx.fillStyle = pal.white;
+    ctx.globalAlpha = 0.4;
+    ctx.beginPath(); ctx.ellipse(x - r * 0.52, y - r * 0.44, r * 0.1, r * 0.26, 0.5, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
   }
 
   /** A rolling band from a crest down to the screen's bottom. */
@@ -656,5 +850,7 @@ export class StackRenderer implements StageRenderer<Palette> {
     ctx.fillRect(mid + half * LEANING - 1.5, y + h * 0.2, 3, h * 0.6);
     const lean = Math.abs(s.lean);
     disc(ctx, mid + this.bubble * half, y + h / 2, h * 0.22, lean > 0.7 ? pal.danger : lean > LEANING ? pal.gold.edge : pal.ok, pal.level.edge, 0);
+    ctx.fillStyle = pal.glass;
+    ctx.beginPath(); ctx.arc(mid + this.bubble * half - h * 0.07, y + h * 0.43, h * 0.06, 0, TAU); ctx.fill();
   }
 }

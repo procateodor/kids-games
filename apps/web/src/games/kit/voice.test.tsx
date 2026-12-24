@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { SayAgain, useVoice } from './voice';
+import { SayAgain, roSpoken, useVoice } from './voice';
 
 const spoken: Array<{ text: string; lang: string }> = [];
 const cancel = vi.fn();
@@ -34,6 +34,21 @@ describe('the voice of the games for those who cannot read yet', () => {
     expect(spoken).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Mai spune o dată' }));
     expect(spoken).toHaveLength(3);
+  });
+
+  it('says a Romanian count in the gender of what is counted, and leaves every other number alone', async () => {
+    await show(<Reader line="Fă-ți prietenul curat: 2 pete." />);
+    expect(spoken.at(-1)!.text).toBe('Fă-ți prietenul curat: două pete.');
+    for (const [shown, said] of [
+      ['Pune la locul lor 12 lucruri.', 'Pune la locul lor douăsprezece lucruri.'],
+      ['22 de pete cu totul', '20 și două de pete cu totul'],
+      ['21 de pete, 21 de lucruri', '20 și una de pete, 21 de lucruri'],
+      ['102 puncte', '100 două puncte'],
+      ['1 rundă și 1 lucru', 'o rundă și un lucru'],
+      ['Ai grijă de 2 prieteni: 6 pete.', 'Ai grijă de 2 prieteni: 6 pete.'],
+      ['Nivelul 2. Pete și numere de la 1 la 2.', 'Nivelul 2. Pete și numere de la 1 la 2.'],
+      ['2 locuri, 2 locuitori', 'două locuri, 2 locuitori'],
+    ]) expect(roSpoken(shown!)).toBe(said);
   });
 
   it('stops at a pause and says the line once more after it', async () => {

@@ -122,6 +122,9 @@ export interface Friend {
 /** A soap bubble floating up; one in four holds a gem. */
 export interface Bubble { on: boolean; id: number; x: number; y: number; px: number; py: number; gem: boolean }
 
+/** How a friend leaves the tub: covered in foam or only rinsed (the first levels stop there), clean, or clean and fed. */
+export type Standing = 'foam' | 'rinsed' | 'clean' | 'full';
+
 /** A friend arrives, is washed, is fed, is glad; then the next one comes. */
 export type Phase = 'arrive' | 'wash' | 'feed' | 'glad';
 
@@ -183,7 +186,7 @@ export interface GameState {
 }
 
 export type GameEvent =
-  | { type: 'arrive'; who: Who; party: boolean; index: number; spots: number }
+  | { type: 'arrive'; who: Who; party: boolean; index: number; /** those that show (what hides is not told) */ spots: number }
   | { type: 'tool'; tool: Tool; auto: boolean }
   | { type: 'work'; tool: Tool }
   | { type: 'stage'; i: number; x: number; y: number; kind: SpotKind; to: number; done: boolean; points: number; combo: number }

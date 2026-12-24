@@ -20,6 +20,9 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   crown: string;
   crownDark: string;
   blossom: string;
+  /** What lies in the grass: tufts, small flowers, and in autumn the leaves that came down. */
+  tuft: string;
+  daisy: string;
   looks: Record<LookId, CrateLook>;
   /** The six kinds' colours, in the engine's order (apple, drop, acorn, berry, gem, carrot): sparks and the rainbow's ring. */
   kinds: readonly Tone[];
@@ -71,6 +74,7 @@ export function readPalette(el: Element): Palette {
     grass: rgb(dark ? mixRGB(card, grass, 0.36) : mixRGB(grass, WHITE, 0.24)),
     grassDark: rgb(dark ? mixRGB(card, grass, 0.5) : mixRGB(grass, hue.green[700], 0.25)),
     crown: rgb(night(leaf, 0.4)), crownDark: rgb(night(deep, 0.4)), blossom: rgb(night(fruit, 0.2)),
+    tuft: rgb(dark ? mixRGB(card, grass, 0.66) : mixRGB(grass, hue.green[700], 0.42)),
   });
   return {
     ...t,
@@ -88,10 +92,12 @@ export function readPalette(el: Element): Palette {
     crown: rgb(night(mixRGB(hue.green[500], hue.green[700], 0.5), 0.35)),
     crownDark: rgb(night(hue.green[700], 0.35)),
     blossom: rgb(night(hue.red[500], 0.2)),
+    tuft: rgb(dark ? mixRGB(card, hue.green[700], 0.8) : mixRGB(hue.green[500], hue.green[700], 0.5)),
+    daisy: rgb(night(WHITE, 0.3)),
     looks: {
       crate: look(wood, mixRGB(wood, WHITE, 0.72), mixRGB(wood, WHITE, 0.72), mixRGB(wood, BLACK, 0.18)),
       cloth: look(mixRGB(hue.red[500], WHITE, 0.08), mixRGB(hue.red[500], WHITE, 0.82), mixRGB(WHITE, hue.red[500], 0.02), WHITE),
-      tray: look(hue.blue[500], mixRGB(hue.blue[300], WHITE, 0.7), mixRGB(hue.blue[300], WHITE, 0.7), hue.blue[300]),
+      tray: look(hue.blue[500], mixRGB(hue.blue[300], WHITE, 0.7), mixRGB(hue.blue[300], WHITE, 0.7), mixRGB(hue.blue[300], WHITE, 0.35)),
       gold: look(hue.gold[500], mixRGB(hue.gold[500], WHITE, 0.72), mixRGB(hue.gold[500], WHITE, 0.72), mixRGB(hue.gold[500], WHITE, 0.55)),
     },
     kinds: [tone(lime, dark), tone(hue.blue[500], dark), tone(nut, dark), tone(hue.red[500], dark), tone(hue.purple[500], dark), tone(hue.orange[500], dark)],

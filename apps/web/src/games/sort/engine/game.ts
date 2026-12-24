@@ -106,6 +106,22 @@ export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
   if (s.boosts.hints && !was.hints) s.hintsLeft += BOOST.hints;
 }
 
+/** What each step of help gives a level that was lost before: this many moves where they are counted, and this long where a clock runs. */
+export const HELP = { moves: 5, ms: 30_000 } as const;
+/**
+ * A level lost before is eased (kit/help.ts, D-206), before its first step. The stars still count from the puzzle's own
+ * par, so help lets a level be finished and earns no star by itself. Says what was given, for the callout.
+ */
+export function ease(s: GameState, help: number): { moves: number; time: boolean } | null {
+  if (help <= 0 || s.cfg.mode !== 'adventure') return null;
+  const moves = s.limits.moveLimit ? HELP.moves * help : 0;
+  const time = s.limits.timeLimitMs > 0;
+  if (!moves && !time) return null;
+  s.extraMoves += moves;
+  if (time) s.extraMs += HELP.ms * help;
+  return { moves, time };
+}
+
 function finish(dealer: Dealer) {
   for (;;) {
     const deal = dealer.step();

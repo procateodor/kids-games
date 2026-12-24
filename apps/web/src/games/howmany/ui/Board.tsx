@@ -1,11 +1,12 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { Check } from 'lucide-react';
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
+import { Fingers } from '../../kit/fingers';
 import { SayAgain, type Voice } from '../../kit/voice';
 import { cardsOpen, current, have, shook } from '../engine/game';
 import type { GameState, Group, Task } from '../engine/types';
 import type { HowManyStrings } from '../strings';
-import { Arrow, BasketArt, Dots, Hand, NumberFace, ThingArt, boxedDots } from './art';
+import { Arrow, BasketArt, Dots, Hand, NumberFace, ThingArt, boxedDots, faceSize } from './art';
 import { GAP, TOUCH, halves, inset, spots, type Box, type Spot } from './layout';
 
 /**
@@ -54,8 +55,6 @@ export interface BoardProps {
 const RING = 'group-data-[keys]/table:focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]';
 const KEY = cn('cursor-pointer touch-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring', RING);
 const SLIDE = 'transition-[left,top,width,height,opacity] duration-500 ease-out';
-/** How far a press may wander and still be a tap (pixels). */
-const TAP_SLOP = 10;
 
 /** The box an element has on the page (320 × 260 where the page is not laid out, as in a test). */
 function useBox(shape: string): [RefObject<HTMLDivElement | null>, { w: number; h: number }] {
@@ -88,7 +87,7 @@ const rect = (b: Box): CSSProperties => ({ left: b.x, top: b.y, width: b.w, heig
 function Mark({ n, told = false, small = false }: { n: number; told?: boolean; small?: boolean }) {
   return (
     <span data-mark={n} className={cn('pointer-events-none absolute z-10 grid place-items-center rounded-full font-heading leading-none font-black text-white tabular-nums',
-      small ? 'top-1/2 left-1/2 h-4.5 min-w-4.5 -translate-1/2 px-0.5 text-[0.6875rem]' : '-top-1 -right-1 h-7 min-w-7 px-1 text-base',
+      small ? 'top-1/2 left-1/2 h-4.5 min-w-4.5 -translate-1/2 px-0.5 text-[0.6875rem]' : '-top-1 -right-1 h-7 min-w-7 px-1 text-base [@media(min-width:700px)_and_(min-height:900px)]:h-10 [@media(min-width:700px)_and_(min-height:900px)]:min-w-10 [@media(min-width:700px)_and_(min-height:900px)]:text-xl',
       told ? 'bg-blue-600 shadow-[0_2px_0_var(--color-blue-800)]' : 'bg-green-600 shadow-[0_2px_0_var(--color-green-800)]')}>
       {n}
     </span>
@@ -140,8 +139,11 @@ function Boxes({ boxes, n, what, cell, told = 0, want = -1 }: { boxes: number; n
   );
 }
 
+/** How much larger than on a phone things may be drawn in a room `w` by `h`: a tablet's room is filled, not left bare round small things. */
+const grown = (w: number, h: number): number => Math.max(1, Math.min(1.8, Math.min(w, h) / 380));
+
 /** How large a place of the box of ten may be in a room `w` by `h`. */
-const cellFor = (w: number, h: number, boxes: number): number => Math.max(12, Math.min(56, Math.floor(w / 5 - 6), Math.floor((h - (boxes - 1) * 8) / (2 * boxes) - 8)));
+const cellFor = (w: number, h: number, boxes: number): number => Math.max(12, Math.min(56 * grown(w, h), Math.floor(w / 5 - 6), Math.floor((h - (boxes - 1) * 8) / (2 * boxes) - 8)));
 
 interface SceneProps extends Pick<BoardProps, 's' | 't' | 'still' | 'idle' | 'on'> {
   task: Task;
@@ -154,7 +156,7 @@ interface SceneProps extends Pick<BoardProps, 's' | 't' | 'still' | 'idle' | 'on
 interface Drag {
   ghost: { i: number; x: number; y: number } | null;
   basket: RefObject<HTMLButtonElement | null>;
-  thing(i: number): { onPointerDown(e: PointerEvent<HTMLButtonElement>): void; onPointerMove(e: PointerEvent<HTMLButtonElement>): void; onPointerUp(e: PointerEvent<HTMLButtonElement>): void; onPointerCancel(): void; onClick(e: MouseEvent<HTMLButtonElement>): void };
+  thing(i: number): { onPointerDown(e: PointerEvent<HTMLButtonElement>): void; onPointerMove(e: PointerEvent<HTMLButtonElement>): void; onPointerUp(e: PointerEvent<HTMLButtonElement>): void; onPointerCancel(e: PointerEvent<HTMLButtonElement>): void; onClick(e: MouseEvent<HTMLButtonElement>): void };
 }
 
 const CARD = 'absolute inset-0 rounded-3xl slab-border bg-card';
@@ -164,11 +166,12 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
   const pop = !still && s.phase === 'in';
   const move = !still && !idle && s.phase === 'ask';
   const whole: Box = { x: 0, y: 0, w, h };
+  const big = grown(w, h);
   const g = task.groups[0];
 
   if (task.kind === 'count' && g) {
     const zone = inset(whole, 10);
-    const at = spots(g.lay, g.n, zone.w, zone.h, g.seed, TOUCH, 108);
+    const at = spots(g.lay, g.n, zone.w, zone.h, g.seed, TOUCH, 108 * big);
     const next = s.marks.indexOf(0);
     return (
       <>
@@ -192,7 +195,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
 
   if (task.form === 'give' && g) {
     const zone = inset(whole, 12);
-    const at = spots(g.lay, g.n, zone.w, zone.h, g.seed, TOUCH, 96);
+    const at = spots(g.lay, g.n, zone.w, zone.h, g.seed, TOUCH, 96 * big);
     const next = s.hint && s.basket.length < task.n ? at.findIndex((_, i) => !s.basket.includes(i)) : -1;
     return (
       <>
@@ -215,7 +218,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
 
   if (task.form === 'fill') {
     const wide = w >= h * 1.25;
-    const cell = wide ? cellFor(w - 24 - 116, h - 28, task.boxes) : cellFor(w - 24, h - 28 - 92, task.boxes);
+    const cell = wide ? cellFor(w - 44 - 96 * big, h - 28, task.boxes) : cellFor(w - 24, h - 40 - 80 * big, task.boxes);
     return (
       <>
         <div className={CARD} />
@@ -225,10 +228,10 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
             <Boxes boxes={task.boxes} n={s.placed} what={task.what} cell={cell} want={s.paired ? task.n : -1} />
             {s.hint && s.placed > task.n && <Pointer move={move} />}
           </button>
-          <button type="button" data-nav data-heap aria-label={t.label.heap(t.thing(task.what))} onClick={on.add}
+          <button type="button" data-nav data-heap aria-label={t.label.heap(task.what)} onClick={on.add}
             className={cn('relative grid shrink-0 place-items-center rounded-2xl border-2 border-b-4 border-border-strong bg-card hover:bg-muted active:translate-y-0.5 active:border-b-2', KEY,
-              wide ? 'h-28 w-24' : 'h-20 w-40', !still && shook(s, 'heap') && 'animate-shake')}>
-            <span className="relative block h-14 w-20">
+              !still && shook(s, 'heap') && 'animate-shake')} style={wide ? { width: 96 * big, height: 112 * big } : { width: 160 * big, height: 80 * big }}>
+            <span className="relative block h-14 w-20" style={{ transform: `scale(${big})` }}>
               <ThingArt what={task.what} tint={1} className="absolute top-0 left-5 !size-10" />
               <ThingArt what={task.what} className="absolute bottom-0 left-0 !size-10" />
               <ThingArt what={task.what} tint={2} className="absolute right-0 bottom-0 !size-10" />
@@ -254,10 +257,12 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
 
   if (task.kind === 'next') {
     const len = task.row.length;
-    const cw = Math.floor(Math.min(112, (w - 20 - (len - 1) * GAP) / len));
-    const ch = Math.floor(Math.min(h - 20, cw * 1.3, 150));
+    const cw = Math.floor(Math.min(112 * big, (w - 20 - (len - 1) * GAP) / len));
+    const ch = Math.floor(Math.min(h - 20, cw * 1.3, 150 * big));
     // the row and the cards under it show their dots the same way
     const boxed = boxedDots([...task.row, ...task.cards]);
+    // the digit and its dots are as large as the card holds whole: a dot cut off would be a wrong number
+    const em = faceSize(cw - 12, ch - 12, Math.max(...task.row), boxed);
     const done = s.phase === 'out';
     return (
       <>
@@ -270,7 +275,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
                 className={cn('grid place-items-center overflow-hidden rounded-2xl border-2 border-b-4', pop && 'animate-pop',
                   hole ? 'border-dashed border-blue-500 bg-info-soft text-info-text' : i === task.hole ? 'border-green-600 bg-success-soft text-success-text' : 'border-border-strong bg-card text-heading',
                   !still && i === task.hole && done && 'animate-settle')}>
-                {hole && s.teach < 0 ? <span aria-hidden className="font-heading text-4xl font-black">?</span> : <NumberFace n={n} boxed={boxed} ghost={hole} stack className="w-full px-1" />}
+                {hole && s.teach < 0 ? <span aria-hidden className="font-heading text-4xl font-black">?</span> : <NumberFace n={n} boxed={boxed} ghost={hole} stack em={em} className="w-full" />}
               </span>
             );
           })}
@@ -288,7 +293,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
           const sg = task.groups[i];
           const n = sg ? sg.n : task.cards[i]!;
           const room = inset({ x: 0, y: 0, w: zone.w, h: zone.h - 44 }, 10);
-          const at = sg ? spots(sg.lay, sg.n, room.w, room.h, sg.seed, 18, 92) : [];
+          const at = sg ? spots(sg.lay, sg.n, room.w, room.h, sg.seed, 18, 92 * big) : [];
           const off = !!s.off[i];
           return (
             <button key={i} type="button" data-nav={off ? undefined : ''} data-side={i} data-state={done && i === task.answer ? 'right' : off ? 'off' : 'plain'} disabled={off}
@@ -303,7 +308,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
                   : (
                     // (after a wrong try the two numbers grow: it is their dots that say which is more)
                     <span className="absolute inset-0 grid place-items-center">
-                      <NumberFace n={n} boxed={boxedDots(task.cards)} stack className={cn('transition-transform duration-300', s.teach >= 0 ? 'scale-[1.7]' : 'scale-125')} />
+                      <NumberFace n={n} boxed={boxedDots(task.cards)} stack em={Math.max(12, faceSize(zone.w * 0.5, zone.h * 0.4, Math.max(...task.cards), boxedDots(task.cards)))} className={cn('transition-transform duration-300', s.teach >= 0 ? 'scale-[1.7]' : 'scale-125')} />
                     </span>
                   )}
               </span>
@@ -324,9 +329,9 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
 
   if (task.kind === 'onemore' && g) {
     const more = task.form === 'onemore';
-    const door = Math.round(Math.max(52, Math.min(120, w * 0.24)));
+    const door = Math.round(Math.max(52, Math.min(120 * big, w * 0.24)));
     const room: Box = { x: 10, y: 10, w: w - 20 - door - GAP, h: h - 20 };
-    const at = spots(g.lay, g.n, room.w, room.h, g.seed, 22, 84);
+    const at = spots(g.lay, g.n, room.w, room.h, g.seed, 22, 84 * big);
     const size = Math.min(at[0]?.size ?? 40, door - 6);
     const there: Spot = { x: w - 10 - door / 2, y: h / 2, size };
     const last = at[g.n - 1]!;
@@ -357,7 +362,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
     const share = Math.max(0.3, Math.min(0.7, task.groups[0]!.n / task.n));
     const cut = (beside: boolean, gap: number) => {
       const zones = halves(w - 20, h - 20 - strip, share, gap, beside).map((z) => ({ ...z, x: z.x + 10, y: z.y + 10 }));
-      const laid = zones.map((z, i) => { const sg = task.groups[i]!; const room = inset(z, 8); return spots(sg.lay, sg.n, room.w, room.h, sg.seed, 18, 96); });
+      const laid = zones.map((z, i) => { const sg = task.groups[i]!; const room = inset(z, 8); return spots(sg.lay, sg.n, room.w, room.h, sg.seed, 18, 96 * big); });
       return { zones, laid, size: Math.min(...laid.map((l) => l[0]?.size ?? 0)) };
     };
     // (chosen for the two as they lie once joined, so they do not change sides as they come together)
@@ -399,7 +404,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
   // how many: one group to look at
   if (!g) return null;
   const zone = inset(whole, 12);
-  const at = spots(g.lay, g.n, zone.w, zone.h, g.seed, 24, 104);
+  const at = spots(g.lay, g.n, zone.w, zone.h, g.seed, 24, 104 * big);
   return (
     <>
       <div className={CARD} />
@@ -436,7 +441,7 @@ function CardKey({ n, i, s, t, boxed, shown, hinted, still, move, onPick }: { n:
   return (
     <button type="button" data-nav={off || !shown ? undefined : ''} data-card={n} data-state={right ? 'right' : off ? 'off' : 'plain'} disabled={off || !shown} aria-label={t.label.card(n)} aria-keyshortcuts={String(n)}
       onClick={() => onPick(i)}
-      className={cn('relative grid min-h-28 min-w-16 flex-1 place-items-center rounded-2xl border-2 border-b-4 px-1 py-1.5 transition-[background-color,border-color,opacity] short:min-h-18 lg:min-h-32 [@media(max-height:640px)_and_(orientation:portrait)]:min-h-20', KEY,
+      className={cn('relative grid min-h-28 min-w-16 flex-1 place-items-center rounded-2xl border-2 border-b-4 px-1 py-1.5 transition-[background-color,border-color,opacity] short:min-h-18 lg:min-h-32 [@media(min-width:700px)_and_(min-height:900px)]:min-h-40 [@media(max-height:640px)_and_(orientation:portrait)]:min-h-20', KEY,
         right ? 'border-green-600 bg-success-soft text-success-text' : off ? 'border-border bg-muted text-muted-foreground' : 'border-border-strong bg-card text-heading hover:bg-muted active:translate-y-0.5 active:border-b-2',
         !shown && 'opacity-0', shown && !still && s.phase === 'ask' && !off && s.wrongs === 0 && 'animate-pop', !still && shook(s, 'card', i) && 'animate-shake',
         hinted && !done && 'border-blue-500 bg-info-soft')}>
@@ -449,7 +454,7 @@ function CardKey({ n, i, s, t, boxed, shown, hinted, still, move, onPick }: { n:
 /** The card that asks for a number of things (the basket's, the box's): not a key, a sign. */
 function AskCard({ n, t }: { n: number; t: HowManyStrings }) {
   return (
-    <span role="img" aria-label={t.label.asked(n)} data-asked={n} className="grid min-h-28 w-24 shrink-0 place-items-center rounded-2xl border-2 border-blue-500 bg-info-soft px-1 py-1.5 text-info-text short:min-h-18 short:w-28 lg:min-h-32 lg:w-28 [@media(max-height:640px)_and_(orientation:portrait)]:min-h-20 [@media(max-height:640px)_and_(orientation:portrait)]:w-20">
+    <span role="img" aria-label={t.label.asked(n)} data-asked={n} className="grid min-h-28 w-24 shrink-0 place-items-center rounded-2xl border-2 border-blue-500 bg-info-soft px-1 py-1.5 text-info-text short:min-h-18 short:w-28 lg:min-h-32 lg:w-28 [@media(min-width:700px)_and_(min-height:900px)]:min-h-40 [@media(min-width:700px)_and_(min-height:900px)]:w-36 [@media(max-height:640px)_and_(orientation:portrait)]:min-h-20 [@media(max-height:640px)_and_(orientation:portrait)]:w-20">
       <NumberFace n={n} boxed={n > 6} className="w-full" />
     </span>
   );
@@ -475,7 +480,7 @@ function Basket({ s, t, task, still, move, drag }: { s: GameState; t: HowManyStr
   const slots = s.paired ? Math.max(task.n, n) : n;
   return (
     <button ref={drag.basket} type="button" data-nav data-basket={n} aria-label={t.label.basket(t.things(g.what, n))} {...drag.thing(-1)}
-      className={cn('relative h-32 max-w-72 min-w-28 flex-1 rounded-2xl short:h-24 lg:h-40 lg:max-w-80 [@media(max-height:640px)_and_(orientation:portrait)]:h-24', KEY, !still && shook(s, 'basket') && 'animate-shake')}>
+      className={cn('relative h-32 max-w-60 min-w-28 flex-1 rounded-2xl short:h-24 lg:h-40 lg:max-w-72 [@media(max-height:640px)_and_(orientation:portrait)]:h-24', KEY, !still && shook(s, 'basket') && 'animate-shake')}>
       <BasketArt className="absolute inset-x-0 bottom-0 h-[62%] w-full" />
       <span className="absolute inset-x-2 top-0 bottom-[30%] flex flex-wrap content-end items-end justify-center gap-0.5">
         {Array.from({ length: slots }, (_, k) => {
@@ -514,7 +519,7 @@ function Answers({ s, t, task, still, idle, on, drag }: Omit<SceneProps, 'w' | '
     const last = s.phase === 'out';
     return (
       <div data-answers="tally" className="flex items-center justify-center short:content-center">
-        <span data-tally={s.count} className={cn('grid min-h-28 w-28 place-items-center rounded-2xl border-2 border-b-4 px-1 py-1.5 short:min-h-18 short:w-36 lg:min-h-32 lg:w-32 [@media(max-height:640px)_and_(orientation:portrait)]:min-h-20',
+        <span data-tally={s.count} className={cn('grid min-h-28 w-28 place-items-center rounded-2xl border-2 border-b-4 px-1 py-1.5 short:min-h-18 short:w-36 lg:min-h-32 lg:w-32 [@media(min-width:700px)_and_(min-height:900px)]:min-h-40 [@media(min-width:700px)_and_(min-height:900px)]:w-36 [@media(max-height:640px)_and_(orientation:portrait)]:min-h-20',
           s.count === 0 ? 'border-dashed border-border-strong text-transparent' : last ? 'border-green-600 bg-success-soft text-success-text' : 'border-border-strong bg-card text-heading',
           !still && last && 'animate-settle')}>
           <NumberFace n={Math.max(1, s.count)} boxed={task.n > 6} className={cn('w-full', s.count === 0 && 'invisible')} />
@@ -538,8 +543,9 @@ export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: Bo
   const task = current(s);
   const root = useRef<HTMLDivElement>(null);
   const basket = useRef<HTMLButtonElement>(null);
-  // a drag in progress: which thing (-1: the basket's last one), where it began, whether it has left its place
-  const held = useRef<{ i: number; x: number; y: number; moved: boolean } | null>(null);
+  // a drag in progress: the thing that has left its place (-1: the basket's last one)
+  const fingers = useRef(new Fingers());
+  const dragging = useRef<number | null>(null);
   const skipClick = useRef(false);
   const [ghost, setGhost] = useState<{ i: number; x: number; y: number } | null>(null);
 
@@ -554,30 +560,31 @@ export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: Bo
       onPointerDown: (e) => {
         // (a new press starts afresh: the click a drag left unanswered, on a thing that had gone into the basket, is forgotten)
         skipClick.current = false;
-        if ((e.pointerType === 'mouse' && e.button !== 0) || held.current) return;
-        held.current = { i, x: e.clientX, y: e.clientY, moved: false };
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        fingers.current.press(e);
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
       },
       onPointerMove: (e) => {
-        const d = held.current;
-        if (!d || d.i !== i) return;
-        if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= TAP_SLOP) return;
-        d.moved = true;
+        if (!fingers.current.move(e)?.moved) return;
+        dragging.current = i;
         const b = root.current?.getBoundingClientRect();
         const last = s.basket[s.basket.length - 1];
         const which = i >= 0 ? i : last;
         if (b && which !== undefined) setGhost({ i: which, x: e.clientX - b.left, y: e.clientY - b.top });
       },
       onPointerUp: (e) => {
-        const d = held.current;
-        held.current = null;
+        if (!fingers.current.lift(e) || dragging.current !== i) return;
+        dragging.current = null;
         setGhost(null);
-        if (!d || d.i !== i || !d.moved) return;
         // let go after a drag: over the basket a thing goes in, away from it the basket's last comes out; the click that follows is not a tap
         skipClick.current = true;
         if (i >= 0 ? overBasket(e) : !overBasket(e)) { if (i >= 0) on.put(i); else on.back(); }
       },
-      onPointerCancel: () => { held.current = null; setGhost(null); },
+      onPointerCancel: (e) => {
+        if (!fingers.current.lift(e)) return;
+        dragging.current = null;
+        setGhost(null);
+      },
       onClick: (e) => {
         // the click that ends a drag is not a tap; a press from the keys or a gamepad (no pointer: `detail` 0) always is
         const skip = skipClick.current && e.detail !== 0;
@@ -587,6 +594,14 @@ export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: Bo
       },
     }),
   };
+
+  // a pause, the next task, or the thing put into the basket some other way ends the drag: its finger may lift where nothing hears it
+  const gone = idle || (ghost !== null && dragging.current !== -1 && s.basket.includes(ghost.i));
+  useEffect(() => {
+    fingers.current.clear();
+    dragging.current = null;
+    setGhost(null);
+  }, [gone, s.at]);
 
   const counted = task.form === 'countAsk' && s.count >= task.n;
   const done = s.phase === 'out';
@@ -632,7 +647,7 @@ export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: Bo
       </div>
       {/* the thing being dragged, under the finger */}
       {ghost && g && (
-        <span aria-hidden data-ghost className="pointer-events-none absolute z-30 grid size-18 -translate-1/2 place-items-center" style={{ left: ghost.x, top: ghost.y }}>
+        <span aria-hidden data-ghost className="pointer-events-none absolute z-30 grid -translate-1/2 place-items-center" style={{ left: ghost.x, top: ghost.y, width: 72 * grown(box.w, box.h), height: 72 * grown(box.w, box.h) }}>
           <ThingArt what={g.what} tint={g.tints[ghost.i]} size={2} />
         </span>
       )}

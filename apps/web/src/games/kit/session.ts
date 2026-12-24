@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type PointerEvent, type RefObject } from '
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { boostOffers, type BoostOffer } from './BoostShop';
-import { padPressed, readPad, type Pad, type PadButton } from './gamepad';
+import { readPad, usePad, type Pad, type PadButton } from './gamepad';
 import type { CalloutTone } from './Overlays';
 import { chances } from './help';
 import { headingFont } from './palette';
 import { hashString } from './rng';
 import {
-  RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, usePauseOnLeave,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, usePauseOnLeave,
   type Bleed, type CalloutState, type LoopClock,
 } from './run';
 import type { GameSound } from './sound';
@@ -172,7 +172,6 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   const boostCall = useRef('');
   const keysDown = useRef(new Set<string>());
   const resultTimer = useRef(0);
-  const padWas = useRef<Record<PadButton, boolean>>({ a: false, b: false, start: false, left: false, right: false, up: false, down: false });
 
   const io: SessionIO = { shout, say, cheer: () => setCheers((n) => n + 1) };
   const ioRef = useRef(io);
@@ -243,7 +242,11 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     }
     begin();
   };
-  const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
+  /** Where the keyboard's focus goes when a panel closes: the pause key, or the board where Space is the game's own key. */
+  const refocus = () => window.setTimeout(() => {
+    if (latest.current.spaceActs) focusBoard(pauseKey.current?.closest('[data-game]')?.querySelector<HTMLElement>('[data-board-box]') ?? null);
+    else pauseKey.current?.focus({ preventScroll: true });
+  }, 0);
   const pause = () => {
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     setPhase('paused');
@@ -253,14 +256,14 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
     begin();
-    focusPause();
+    refocus();
   };
   const restart = () => {
     const p = latest.current.props;
     if (p.mode === 'adventure' && p.hearts === 0 && p.onOutOfHearts) { p.onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
     begin();
-    focusPause();
+    refocus();
   };
   const exit = () => {
     setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p));
@@ -339,8 +342,8 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
         }
       }
       const onKey = (e.target as HTMLElement | null)?.tagName === 'BUTTON';
-      const pauses = e.key === 'Escape' || (!onKey && (e.key === 'p' || e.key === 'P' || (e.key === ' ' && !l.spaceActs)));
-      if (!pauses) return;
+      const pauses = e.key === 'Escape' || e.key === 'p' || e.key === 'P' || (e.key === ' ' && !onKey && !l.spaceActs);
+      if (!pauses || e.repeat) return; // a held key is one press: it flickered between pause and play
       if (armed) { e.preventDefault(); api.current.pause(); }
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };
@@ -355,30 +358,11 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', blur); };
   }, []);
 
-  // a gamepad, where one is plugged in: its keys once each time they go down (start pauses and resumes; on a panel, A
-  // presses the key that has the focus, which is the panel's main one). Nothing runs until a pad says it is there.
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
-    let raf = 0;
-    const poll = () => {
-      raf = requestAnimationFrame(poll);
-      const pad = readPad();
-      if (!pad) return;
-      const ph = phaseRef.current;
-      const armed = ph === 'playing' || ph === 'countdown';
-      for (const b of padPressed(pad, padWas.current)) {
-        if (b === 'start') { if (armed) api.current.pause(); else if (ph === 'paused') api.current.resume(); continue; }
-        if (armed) { if (run.current) latest.current.onPad?.(b, run.current.s, ph); continue; }
-        if (b === 'a' && document.activeElement instanceof HTMLButtonElement) document.activeElement.click();
-      }
-    };
-    const on = () => { if (!raf) raf = requestAnimationFrame(poll); };
-    const off = () => { if (!readPad()) { cancelAnimationFrame(raf); raf = 0; } };
-    window.addEventListener('gamepadconnected', on);
-    window.addEventListener('gamepaddisconnected', off);
-    if (readPad()) on();
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('gamepadconnected', on); window.removeEventListener('gamepaddisconnected', off); };
-  }, []);
+  // a gamepad, where one is plugged in (kit/gamepad.ts): start pauses and resumes, A presses a panel's key, the rest is the game's
+  usePad({
+    phase: () => phaseRef.current, pause, resume,
+    press: (b, ph) => { if (run.current) latest.current.onPad?.(b, run.current.s, ph); },
+  });
 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());

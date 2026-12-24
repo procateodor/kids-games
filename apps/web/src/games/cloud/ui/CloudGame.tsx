@@ -5,12 +5,13 @@ import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
-  RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
+import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botPuff } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -186,7 +187,8 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     }
     begin();
   };
-  const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
+  /** Space is this game's own key: a panel that closes gives the focus to the board, not to the pause key. */
+  const toBoard = () => window.setTimeout(() => focusBoard(wrap.current), 0);
   const pause = () => {
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     setPhase('paused');
@@ -195,13 +197,13 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
     begin();
-    focusPause();
+    toBoard();
   };
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
     begin();
-    focusPause();
+    toBoard();
   };
   /** A puff, from any of the ways to ask for one: only while the sky is live (not during the countdown). */
   const lift = () => {
@@ -283,13 +285,16 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         api.current.lift();
         return;
       }
-      if (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P') return;
+      if (e.repeat || (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P')) return;
       if (ph === 'playing' || ph === 'countdown') { e.preventDefault(); api.current.pause(); }
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };
     window.addEventListener('keydown', onDown);
     return () => window.removeEventListener('keydown', onDown);
   }, []);
+
+  // a gamepad: A, or the stick or the cross pushed up, puffs
+  usePad({ phase: () => phaseRef.current, pause, resume, press: (b) => { if (b === 'a' || b === 'up') lift(); } });
 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());

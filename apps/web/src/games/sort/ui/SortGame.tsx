@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type FocusEvent, type PointerEvent } from 
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { GameStage } from '../../kit/GameStage';
+import { usePad } from '../../kit/gamepad';
 import { hashString } from '../../kit/rng';
 import {
-  RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -13,7 +14,7 @@ import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botPress } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
 import {
-  BOOSTS, STEP_MS, applyBoosts, between, canHint, canRescue, canUndo, createGame, isDone, judge, judgeSearch, movesLeft, prepare, press, rescue,
+  BOOSTS, STEP_MS, applyBoosts, between, canHint, canRescue, canUndo, createGame, ease, isDone, judge, judgeSearch, movesLeft, prepare, press, rescue,
   resetPuzzle, secondsLeft, takeHint, tick, topRun, undo,
 } from '../engine/game';
 import { levelById } from '../engine/levels';
@@ -71,7 +72,7 @@ const DIRS: Record<string, 'left' | 'right' | 'up' | 'down'> = {
  * Arrows (or WASD) move between baskets, Enter or Space lift and put down, Escape puts back or pauses, U takes a move
  * back, H asks for a hint, P pauses; leaving the window pauses; every start and resume counts down 3-2-1.
  */
-export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, className }: SortGameProps) {
+export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0, boosts, hearts, onOutOfHearts, locale, onExit, onFinish, onNext, seed, autopilot = false, help = 0, className }: SortGameProps) {
   const t = STRINGS[locale];
   const level = mode === 'adventure' ? levelById(levelId ?? '') : undefined;
   if (mode === 'adventure' && !level) throw new Error(`The Baskets: unknown level "${levelId}"`);
@@ -123,7 +124,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   // the search judging the board as it is (D-171), and whether a hint waits for it
   const judgeRef = useRef<{ search: Search; id: number } | null>(null);
   const wantHint = useRef(false);
-  const drag = useRef<{ id: number; basket: number; x0: number; y0: number; left: number; top: number; on: boolean } | null>(null);
+  const drag = useRef<{ id: number; type: string; basket: number; x0: number; y0: number; left: number; top: number; on: boolean; again: boolean } | null>(null);
   const deniedN = useRef(0);
   // frames counted for the endless search's pace
   const prepared = useRef(0);
@@ -180,6 +181,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
+    const eased = ease(s, help);
     run.current = { s, ...newClock(), done: false };
     serial.current++;
     judgeRef.current = null;
@@ -195,7 +197,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     setFresh(null);
     setSeeking(false);
     clearCallout();
-    boostCall.current = '';
+    boostCall.current = eased ? t.eased(eased.moves, eased.time) : '';
   };
 
   /* ---------- what happened: the things' ways, sound, the bar's messages, the screen reader's line ---------- */
@@ -386,7 +388,8 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     }
     begin();
   };
-  const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
+  /** Space is this game's own key: a panel that closes gives the focus to the board, not to the pause key. */
+  const toBoard = () => window.setTimeout(() => focusBoard(wrap.current), 0);
   const pause = () => {
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     const r = run.current;
@@ -399,13 +402,13 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
     begin();
-    focusPause();
+    toBoard();
   };
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
     begin();
-    focusPause();
+    toBoard();
   };
   /** The third helper: in the adventure the level again from its start (no countdown: the child is mid-thought); in endless the puzzle as it was dealt. */
   const again = () => {
@@ -448,6 +451,8 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
         // the canvas can move or grow with the box the same size (the bar grows a line): the ground follows it
         g?.resize(w, h, dpr, bleed);
         if (w === size.current.w && h === size.current.h) return;
+        // (a phone turned with a run under the finger: the board's corner is read again)
+        if (drag.current) { const box = el.getBoundingClientRect(); drag.current.left = box.left; drag.current.top = box.top; }
         size.current = { w, h };
         relayout();
       },
@@ -528,10 +533,11 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
       const ph = phaseRef.current;
       const k = e.key;
       if (ph === 'paused') {
-        if (k === 'Escape' || k === 'p' || k === 'P') { e.preventDefault(); api.current.resume(); }
+        if (!e.repeat && (k === 'Escape' || k === 'p' || k === 'P')) { e.preventDefault(); api.current.resume(); }
         return;
       }
       if (ph !== 'playing' && ph !== 'countdown') return;
+      if (e.repeat && (k === 'Escape' || k === 'p' || k === 'P')) return;
       if (k === 'p' || k === 'P') { e.preventDefault(); api.current.pause(); return; }
       const s = run.current?.s;
       if (k === 'Escape') {
@@ -560,6 +566,19 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     return () => window.removeEventListener('keydown', onDown);
   }, []);
 
+  // a gamepad: the stick or the cross picks a basket as the arrows do, A lifts and puts down; B puts a lifted run back, or takes back the last move
+  usePad({
+    phase: () => phaseRef.current, pause, resume,
+    press: (b, ph) => {
+      if (ph !== 'playing' || b === 'start') return;
+      sound.unlock();
+      if (b === 'a') { setKeys(true); act(cursorRef.current); return; }
+      const held = run.current?.s.held ?? null;
+      if (b === 'b') { if (held !== null) act(held); else doUndo(); return; }
+      moveCursor(b);
+    },
+  });
+
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());
 
@@ -572,12 +591,20 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     sound.unlock();
     const r = run.current;
     if (!r || phaseRef.current !== 'playing') return;
+    if (drag.current?.on) {
+      // a run follows a finger: another one that lands does nothing (unless the first is gone and nobody heard it lift)
+      if (!e.isPrimary || drag.current.type !== e.pointerType) return;
+      view.drag(null);
+    }
+    drag.current = null;
     setCursor(basket);
-    act(basket);
+    // a press on the run already lifted may be the start of a drag: it is put back when the finger lifts without one
+    const again = r.s.held === basket;
+    if (!again) act(basket);
     if (r.s.held === basket && wrap.current) {
       // one read of the board's box, at the press (never in a frame)
       const box = wrap.current.getBoundingClientRect();
-      drag.current = { id: e.pointerId, basket, x0: e.clientX, y0: e.clientY, left: box.left, top: box.top, on: false };
+      drag.current = { id: e.pointerId, type: e.pointerType, basket, x0: e.clientX, y0: e.clientY, left: box.left, top: box.top, on: false, again };
       e.currentTarget.setPointerCapture?.(e.pointerId);
     }
   };
@@ -592,9 +619,9 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
-    if (!d.on) return;
-    const l = layoutRef.current;
     const s = run.current?.s;
+    if (!d.on) { if (d.again && s?.held === d.basket) act(d.basket); return; }
+    const l = layoutRef.current;
     const target = l ? basketAt(l, e.clientX - d.left, e.clientY - d.top) : -1;
     // let go over another basket: the drop (or the refusal); over its own or over nothing it stays lifted
     if (s && target >= 0 && target !== d.basket && s.held === d.basket) act(target);

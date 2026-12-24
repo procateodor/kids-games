@@ -11,6 +11,7 @@ import {
 import { pickBoosts, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
+import { usePad, type PadButton } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { readKeyRoom, useKeyRoom } from '../../kit/overKeys';
 import { configForEndless, configFromLevel, transposeConfig } from '../engine/config';
@@ -37,6 +38,7 @@ interface Run extends LoopClock { s: GameState; prev: number[]; done: boolean }
 const KEY_DIR: Record<string, Dir> = {
   ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3,
 };
+const PAD_DIR: Partial<Record<PadButton, Dir>> = { up: 0, right: 1, down: 2, left: 3 };
 
 /**
  * What the four on-screen keys were once taken to need beside the board, in CSS pixels. They need less (the kit says how
@@ -333,14 +335,26 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     return () => window.removeEventListener('keydown', onKey);
   }, [sound]);
 
+  // a gamepad: the stick or the cross steers
+  usePad({
+    phase: () => phaseRef.current, pause, resume,
+    press: (b) => {
+      const d = PAD_DIR[b];
+      if (d === undefined) return;
+      sound.unlock();
+      turn(d);
+    },
+  });
+
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());
 
   // swipes on the board: a turn each time the finger has travelled far enough, without lifting it
-  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+  // (each finger is followed on its own, so a palm that lands does not take the swipe from the one that steers)
+  const swipes = useRef(new Map<number, { x: number; y: number }>());
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    swipes.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     // The finger keeps steering when it slides off the board's edge. Only for a press on the board itself: capturing
     // a press on a key of a panel over the board would send its click to the board instead, and the key would do nothing.
     // (full screen, D-177: the canvas lies under the box and takes no touches, so a press on the board is on the box)
@@ -349,8 +363,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     }
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const sw = swipe.current;
-    if (!sw || sw.id !== e.pointerId) return;
+    const sw = swipes.current.get(e.pointerId);
+    if (!sw) return;
     const dx = e.clientX - sw.x;
     const dy = e.clientY - sw.y;
     // a short flick is enough (about a third of a cell, between 10 and 22 px): a turn should not wait for a long drag
@@ -361,7 +375,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     sw.x = e.clientX;
     sw.y = e.clientY;
   };
-  const onPointerEnd = () => { swipe.current = null; };
+  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => { swipes.current.delete(e.pointerId); };
 
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
   const next = () => (onNext ? onNext() : onExit());

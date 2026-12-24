@@ -53,6 +53,18 @@ describe('SortGame', () => {
     expect(onFinish).not.toHaveBeenCalled();
   });
 
+  test('a level lost before begins with more moves, and says so', () => {
+    vi.useFakeTimers();
+    const first = render(<SortGame mode="adventure" levelId="u2-2" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    const left = () => Number(/Mutări rămase: (\d+)/.exec(screen.getByRole('img', { name: /^Coșurile\./ }).getAttribute('aria-label')!)![1]);
+    const plain = left();
+    first.unmount();
+    render(<SortGame mode="adventure" levelId="u2-2" locale="ro" help={2} onExit={() => {}} onFinish={() => {}} />);
+    expect(left()).toBe(plain + 10);
+    start();
+    expect(screen.getAllByText('Ai 10 mutări în plus!').length).toBeGreaterThan(0);
+  });
+
   test('every basket says what it holds from the top down; a press lifts at once, a second puts back, and the board says so', () => {
     vi.useFakeTimers();
     render(<SortGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
@@ -64,8 +76,11 @@ describe('SortGame', () => {
     fireEvent.pointerDown(baskets()[0]!, { pointerId: 1, button: 0, pointerType: 'mouse' });
     expect(baskets()[0]).toHaveAttribute('aria-pressed', 'true');
     expect(baskets()[0]!.getAttribute('aria-label')).toMatch(/^Ridicat\. /);
-    // a second press on the same basket puts it back
+    fireEvent.pointerUp(baskets()[0]!, { pointerId: 1, button: 0, pointerType: 'mouse' });
+    // a second press on the same basket puts it back, when it lifts: until then it may be the start of a drag
     fireEvent.pointerDown(baskets()[0]!, { pointerId: 1, button: 0, pointerType: 'mouse' });
+    expect(baskets()[0]).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.pointerUp(baskets()[0]!, { pointerId: 1, button: 0, pointerType: 'mouse' });
     expect(baskets()[0]).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText('Pus la loc.')).toBeInTheDocument();
   });

@@ -268,6 +268,17 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     const right = x0 + FIELD.w * u;
     const bottom = y0 + FIELD.h * u;
     const side = x0 - sf.left;
+    const under = sf.bottom - bottom;
+    // koi just under the surface, each going its own way: beside the field on a wide screen, under it on a tall one
+    const koi = side > u * 3 ? 5 : under > u * 1.6 ? 2 : 0;
+    for (let i = 0; i < koi; i++) {
+      const way = i % 2 ? -1 : 1;
+      const span = sf.fullW + u * 4;
+      const at = (noise(i * 17 + 6) * span + (still ? 0 : (now / 1000) * u * (0.22 + noise(i + 8) * 0.2))) % span;
+      const x = way > 0 ? sf.left - u * 2 + at : sf.right + u * 2 - at;
+      const y = koi === 2 ? bottom + under * (0.34 + i * 0.36) : sf.top + sf.fullH * (0.28 + ((i * 0.37) % 0.62));
+      this.fish(ctx, x, y + (still ? 0 : Math.sin(now / 1500 + i * 2) * u * 0.12), u * (0.5 + noise(i + 90) * 0.16), way, i, now);
+    }
     // lily pads beside the field and under it, each where its number says, some in flower
     const count = Math.max(4, Math.round((sf.fullW * sf.fullH) / (u * u * 46)));
     for (let i = 0; i < count; i++) {
@@ -278,32 +289,104 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       this.pad(ctx, x, y, rx, pal.leaf, noise(i * 3 + 4) * TAU);
       if (i % 3 === 0) this.lotus(ctx, x + rx * 0.2, y - rx * 0.05, rx * 0.42);
     }
+    if (side < u * 0.9 && under > u * 2.2) {
+      // a tall screen has all its open water under the field: a lily in flower there, to the right
+      this.pad(ctx, right - u * 2.1, bottom + under * 0.52, u * 0.95, pal.leaf, 2.2);
+      this.lotus(ctx, right - u * 1.95, bottom + under * 0.52 - u * 0.05, u * 0.42);
+      this.pad(ctx, right - u * 3.6, bottom + under * 0.74, u * 0.6, pal.leaf, 0.6);
+    }
 
     // the field: lighter water, its edges the walls a bubble bounces off
     ctx.fillStyle = pal.field;
     ctx.beginPath(); ctx.roundRect(x0 - u * 0.15, y0 - u * 0.45, (FIELD.w + 0.3) * u, (FIELD.h + 0.45) * u, u * 0.4); ctx.fill();
 
-    // reeds at the field's sides, where the screen has room for them
-    if (side < u * 0.9) return;
-    const n = Math.min(4, Math.floor(side / (u * 0.55)));
-    for (let k = 0; k < n * 2; k++) {
-      const left = k % 2 === 0;
-      const i = k >> 1;
-      const x = left ? x0 - u * (0.5 + i * 0.5) : right + u * (0.5 + i * 0.5);
-      const h = u * (4.2 + noise(k * 11 + 5) * 3.4);
-      const lean = (left ? -1 : 1) * 0.03 + (still ? 0 : Math.sin(now / 1300 + k) * 0.018);
-      ctx.save();
-      ctx.translate(x, bottom + u * 0.1);
-      ctx.rotate(lean);
-      ctx.fillStyle = pal.reed;
+    this.bed(ctx, now);
+
+    // reeds at the field's sides, where the screen has room for them; on a tall one a few stand at its lower corners
+    if (side >= u * 0.9) {
+      const n = Math.min(4, Math.floor(side / (u * 0.55)));
+      for (let k = 0; k < n * 2; k++) {
+        const left = k % 2 === 0;
+        const i = k >> 1;
+        this.reedStalk(ctx, left ? x0 - u * (0.5 + i * 0.5) : right + u * (0.5 + i * 0.5), bottom + u * 0.1, u * (4.2 + noise(k * 11 + 5) * 3.4), left ? -1 : 1, now, k);
+      }
+    } else if (under > u * 1.6) {
+      for (let k = 0; k < 6; k++) {
+        const left = k % 2 === 0;
+        const i = k >> 1;
+        this.reedStalk(ctx, left ? sf.left + u * (0.22 + i * 0.46) : sf.right - u * (0.22 + i * 0.46), sf.bottom + u * 0.2, under + u * (0.7 - i * 0.75 + noise(k * 7 + 2) * 0.4), left ? -1 : 1, now, k);
+      }
+    }
+  }
+
+  private reedStalk(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, out: number, now: number, k: number): void {
+    const { pal, unit: u } = this;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(out * 0.03 + (this.reducedMotion ? 0 : Math.sin(now / 1300 + k) * 0.018));
+    ctx.fillStyle = pal.reed;
+    ctx.beginPath();
+    ctx.roundRect(-u * 0.045, -h, u * 0.09, h, u * 0.04);
+    // a blade beside the stalk
+    ctx.moveTo(0, 0); ctx.quadraticCurveTo(out * u * 0.5, -h * 0.4, out * u * 0.34, -h * 0.72); ctx.quadraticCurveTo(out * u * 0.26, -h * 0.36, u * 0.08 * out, 0);
+    ctx.fill();
+    ctx.fillStyle = pal.reedHead;
+    ctx.beginPath(); ctx.roundRect(-u * 0.12, -h + u * 0.18, u * 0.24, u * 0.9, u * 0.12); ctx.fill();
+    ctx.restore();
+  }
+
+  /** A koi seen from above through the water: its body, tail and fins, and two patches. */
+  private fish(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, way: number, i: number, now: number): void {
+    const { pal } = this;
+    const beat = this.reducedMotion ? 0 : Math.sin(now / 210 + i) * 0.22;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(way, 1);
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = i % 2 ? pal.white : pal.hues[6]!.face;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r, r * 0.4, 0, 0, TAU);
+    ctx.moveTo(-r * 0.8, 0); ctx.quadraticCurveTo(-r * 1.2, r * (beat - 0.1), -r * 1.7, r * (beat - 0.42)); ctx.quadraticCurveTo(-r * 1.42, r * beat, -r * 1.7, r * (beat + 0.42)); ctx.quadraticCurveTo(-r * 1.2, r * (beat + 0.1), -r * 0.8, 0);
+    ctx.moveTo(r * 0.35, r * 0.3); ctx.lineTo(-r * 0.05, r * 0.72); ctx.lineTo(-r * 0.12, r * 0.3);
+    ctx.moveTo(r * 0.35, -r * 0.3); ctx.lineTo(-r * 0.05, -r * 0.72); ctx.lineTo(-r * 0.12, -r * 0.3);
+    ctx.fill();
+    ctx.fillStyle = i % 2 ? pal.hues[6]!.face : pal.white;
+    ctx.beginPath(); ctx.ellipse(r * 0.28, -r * 0.08, r * 0.3, r * 0.2, 0.2, 0, TAU); ctx.ellipse(-r * 0.45, r * 0.06, r * 0.22, r * 0.14, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  /** Inside the field, quiet enough to aim over: light falling in from above and plants on its bed at the two sides. */
+  private bed(ctx: CanvasRenderingContext2D, now: number): void {
+    const { pal, unit: u, x0, y0 } = this;
+    const still = this.reducedMotion;
+    const floor = y0 + FIELD.h * u;
+    ctx.fillStyle = pal.shaft;
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const x = x0 + u * (0.8 + i * 2.6 + (still ? 0 : Math.sin(now / 4200 + i * 1.9) * 0.2));
+      const w = u * (0.45 + noise(i + 21) * 0.45);
+      ctx.moveTo(x, y0 - u * 0.4); ctx.lineTo(x + w, y0 - u * 0.4); ctx.lineTo(x + w * 1.7 + u * 1.6, floor); ctx.lineTo(x + u * 1.2, floor);
+      ctx.closePath();
+    }
+    ctx.fill();
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pal.weeds[pass]!;
       ctx.beginPath();
-      ctx.roundRect(-u * 0.045, -h, u * 0.09, h, u * 0.04);
-      // a blade beside the stalk
-      ctx.moveTo(0, 0); ctx.quadraticCurveTo((left ? -1 : 1) * u * 0.5, -h * 0.4, (left ? -1 : 1) * u * 0.34, -h * 0.72); ctx.quadraticCurveTo((left ? -1 : 1) * u * 0.26, -h * 0.36, u * 0.08 * (left ? -1 : 1), 0);
+      for (let k = 0; k < 10; k++) {
+        if (k % 2 !== pass) continue;
+        const left = k < 5;
+        const i = k % 5;
+        const x = left ? x0 + u * (0.3 + i * 0.42) : x0 + FIELD.w * u - u * (0.3 + i * 0.42);
+        const h = u * (3.1 - i * 0.48 + noise(k + 51) * 0.7);
+        const sway = still ? 0 : Math.sin(now / 1100 + k * 0.8) * u * 0.14;
+        const w = u * 0.15;
+        // (a ribbon that bends one way and back)
+        ctx.moveTo(x - w, floor);
+        ctx.bezierCurveTo(x - w * 3, floor - h * 0.35, x + w * 1.6, floor - h * 0.6, x + sway, floor - h);
+        ctx.bezierCurveTo(x + w * 3.6, floor - h * 0.6, x - w, floor - h * 0.35, x + w, floor);
+        ctx.closePath();
+      }
       ctx.fill();
-      ctx.fillStyle = pal.reedHead;
-      ctx.beginPath(); ctx.roundRect(-u * 0.12, -h + u * 0.18, u * 0.24, u * 0.9, u * 0.12); ctx.fill();
-      ctx.restore();
     }
   }
 
@@ -340,7 +423,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
 
   /* ---------------- the bubbles ---------------- */
 
-  /** A colour's sign as a path about (x, y): heart, drop, star, leaf, ring, dot. */
+  /** A colour's sign as a path about (x, y): heart, drop, star, leaf, ring, crescent. */
   private sign(ctx: CanvasRenderingContext2D, kind: Kind, x: number, y: number, m: number): void {
     ctx.beginPath();
     if (kind === 1) {
@@ -361,7 +444,12 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       ctx.arc(x, y, m * 0.95, 0, TAU);
       ctx.moveTo(x + m * 0.45, y);
       ctx.arc(x, y, m * 0.45, 0, TAU, true);
-    } else ctx.arc(x, y, m * 0.62, 0, TAU);
+    } else {
+      // a crescent, its horns up to the right
+      ctx.arc(x, y, m * 0.98, Math.PI * 0.11, Math.PI * 1.39);
+      ctx.arc(x + m * 0.38, y - m * 0.38, m * 0.895, Math.PI * 1.2075, Math.PI * 0.2925, true);
+      ctx.closePath();
+    }
   }
 
   /** One bubble about (x, y) in pixels, `r` its radius. `id` tells fireflies apart (their wings beat out of step). */

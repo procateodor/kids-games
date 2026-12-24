@@ -74,7 +74,7 @@ export const STRINGS: Record<Locale, RunnerStrings> = {
     controlsTouch: 'Trage cu degetul la stânga sau la dreapta ca să schimbi banda, în sus ca să sari, în jos ca să aluneci. Sau folosește săgețile de pe ecran.',
     hud: { ...shell.ro.hud, powers: 'Puteri active', chances: (n) => `Șanse rămase: ${n}` },
     lost: {
-      obstacle: { title: 'Buf! Te-ai împiedicat.', hint: 'Privește departe pe potecă: schimbă banda din timp, sari peste bușteni și alunecă pe sub crengi.' },
+      obstacle: { title: 'Buf! Te-ai împiedicat.', hint: 'Tufișurile și pietrele se ocolesc: schimbă banda din timp. Peste bușteni sari, iar pe sub crengi aluneci.' },
       time: { title: 'A expirat timpul!', hint: 'Bălțile și poticnelile te încetinesc. Ocolește-le și ține goana.' },
     },
     power: {
@@ -121,7 +121,7 @@ export const STRINGS: Record<Locale, RunnerStrings> = {
     controlsTouch: 'Swipe left or right to change lane, up to jump, down to slide. Or use the arrows on the screen.',
     hud: { ...shell.en.hud, powers: 'Active power-ups', chances: (n) => `Chances left: ${n}` },
     lost: {
-      obstacle: { title: 'Bonk! You stumbled.', hint: 'Look far along the path: change lane early, jump the logs and slide under the boughs.' },
+      obstacle: { title: 'Bonk! You stumbled.', hint: 'Bushes and rocks you go round: change lane early. Logs you jump over, and boughs you slide under.' },
       time: { title: 'Time’s up!', hint: 'Puddles and stumbles slow you down. Go round them and keep the pace.' },
     },
     power: {

@@ -1,3 +1,4 @@
+import { inPlace, placeOf, type Place } from '../../kit/place';
 import { NO_BLEED, type Bleed } from '../../kit/run';
 import { FULL, N } from '../engine/plot';
 import { SHAPES } from '../engine/shapes';
@@ -56,7 +57,7 @@ const LIFT_MS = 90;
 const POPUP_MS = 950;
 const MAX_PETALS = 48;
 /** Full screen (D-177): the lawn round the garden is laid out on a lattice of this many CSS pixels, from the screen's top left corner. */
-const LAWN_CELL = 92;
+const LAWN_CELL = 74;
 /** A tuft's three blades: how far each leans and how tall it is, in CSS pixels. */
 const TUFT = [[-7, 11], [0, 16], [7, 12]] as const;
 
@@ -81,6 +82,9 @@ export class BlocksRenderer {
   layout: Layout = layoutFor(1, 1);
   private readonly ctx: CanvasRenderingContext2D;
   private pal: Palette;
+  /** The theme's palette, and the chapter's lawn the run is on: `pal` is the one with the other's grass (D-205). */
+  private base: Palette;
+  private place: Place = 1;
   private font = 'system-ui, sans-serif';
   private dpr = 1;
   /** The slabs, one small picture each: [kind] for a cell, and the flower of a bed in bloom. */
@@ -121,11 +125,12 @@ export class BlocksRenderer {
     const ctx = canvas.getContext('2d', { desynchronized: true });
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
-    this.pal = palette;
+    this.pal = this.base = palette;
   }
 
   setPalette(p: Palette, font?: string) {
-    this.pal = p;
+    this.base = p;
+    this.pal = inPlace(p, this.place);
     if (font) this.font = font;
     this.stale = true;
     this.dirty = true;
@@ -207,26 +212,20 @@ export class BlocksRenderer {
       const s = cell * 0.2;
       ctx.fillStyle = pal.sprout[kind]!;
       if (kind === WEED) {
-        // a tuft of three blades
+        // a weed: five blades from one foot, the outer ones bent over
         ctx.beginPath();
-        ctx.moveTo(cx - s * 0.95, cy + s * 0.7);
-        ctx.lineTo(cx - s * 1.1, cy - s * 0.55);
-        ctx.lineTo(cx - s * 0.38, cy + s * 0.05);
-        ctx.lineTo(cx, cy - s * 1.1);
-        ctx.lineTo(cx + s * 0.38, cy + s * 0.05);
-        ctx.lineTo(cx + s * 1.1, cy - s * 0.55);
-        ctx.lineTo(cx + s * 0.95, cy + s * 0.7);
-        ctx.closePath();
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = s * 0.3;
-        ctx.strokeStyle = pal.sprout[kind]!;
-        ctx.stroke();
+        for (const [lean, tall] of [[-1.3, 0.35], [-0.72, 1.35], [0, 1.95], [0.72, 1.45], [1.3, 0.45]] as const) {
+          const fy = cy + s * 0.85;
+          ctx.moveTo(cx + (lean * 0.3 - 0.2) * s, fy);
+          ctx.quadraticCurveTo(cx + (lean * 0.45 - 0.14) * s, fy - s * tall * 0.85, cx + lean * s, fy - s * tall);
+          ctx.quadraticCurveTo(cx + (lean * 0.55 + 0.3) * s, fy - s * tall * 0.55, cx + (lean * 0.3 + 0.24) * s, fy);
+          ctx.closePath();
+        }
         ctx.fill();
       } else {
-        // a sprout: a short stem and two leaves
-        ctx.beginPath(); ctx.roundRect(cx - s * 0.14, cy - s * 0.1, s * 0.28, s * 0.95, s * 0.14); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(cx - s * 0.62, cy - s * 0.38, s * 0.68, s * 0.36, 0.55, 0, TAU); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(cx + s * 0.62, cy - s * 0.38, s * 0.68, s * 0.36, -0.55, 0, TAU); ctx.fill();
+        ctx.fillStyle = pal.gloss[kind]!;
+        ctx.beginPath(); ctx.roundRect(gap + size * 0.14, gap + size * 0.07, size * 0.34, Math.max(1.5, size * 0.06), size * 0.03); ctx.fill();
+        this.plant(ctx, kind, cx, cy + size * 0.02, s * 1.12);
       }
       this.tiles.push(c);
     }
@@ -261,9 +260,88 @@ export class BlocksRenderer {
       const oy = plotY - slab.y;
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) ctx.roundRect(ox + x * cell + gap, oy + y * cell + gap, cell - gap * 2, cell - gap * 2, round);
       ctx.fill();
+      // dug, not laid: its back edge in shade, and a crumb or two of earth
+      const deep = cell * 0.08;
+      ctx.fillStyle = pal.soilDeep;
+      ctx.beginPath();
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const px = ox + x * cell + gap;
+        const py = oy + y * cell + gap;
+        const w = cell - gap * 2;
+        ctx.moveTo(px, py + round); ctx.arcTo(px, py, px + round, py, round); ctx.lineTo(px + w - round, py); ctx.arcTo(px + w, py, px + w, py + round, round);
+        ctx.arcTo(px + w, py + deep, px + w - round, py + deep, round); ctx.lineTo(px + round, py + deep); ctx.arcTo(px, py + deep, px, py + round, round);
+        ctx.closePath();
+        const id = y * N + x;
+        for (let k = 0; k < 2; k++) {
+          const cx = px + w * (0.22 + noise(id * 3 + k + 11) * 0.56);
+          const cy = py + w * (0.34 + noise(id * 5 + k + 23) * 0.48);
+          const r = cell * (0.02 + noise(id * 7 + k) * 0.022);
+          ctx.moveTo(cx + r, cy); ctx.arc(cx, cy, r, 0, TAU);
+        }
+      }
+      ctx.fill();
       this.ground = c;
     }
     this.lawn = this.bleeds ? this.paintLawn() : null;
+  }
+
+  /** The plant each kind of patch grows, on its slab in the kind's light tone, `s` about half its height: one plant a kind, so they differ by more than colour. */
+  private plant(ctx: CanvasRenderingContext2D, kind: number, cx: number, cy: number, s: number) {
+    const { pal } = this;
+    const light = pal.sprout[kind]!;
+    const deep = pal.lip[kind]!;
+    const oval = (x: number, y: number, rx: number, ry: number, turn = 0) => {
+      ctx.moveTo(cx + x * s + rx * s * Math.cos(turn), cy + y * s + rx * s * Math.sin(turn));
+      ctx.ellipse(cx + x * s, cy + y * s, rx * s, ry * s, turn, 0, TAU);
+    };
+    const stem = (h: number) => { ctx.roundRect(cx - s * 0.12, cy + s * (0.95 - h), s * 0.24, s * h, s * 0.12); };
+    ctx.fillStyle = light;
+    ctx.beginPath();
+    switch (kind) {
+      case 1: // a sprout of two leaves
+        stem(1.05); oval(-0.62, -0.32, 0.68, 0.36, 0.55); oval(0.62, -0.32, 0.68, 0.36, -0.55);
+        ctx.fill();
+        break;
+      case 2: // three blueberries and a leaf
+        oval(-0.45, 0.35, 0.5, 0.5); oval(0.52, 0.4, 0.46, 0.46); oval(0.08, -0.45, 0.48, 0.48); oval(0.82, -0.56, 0.42, 0.2, -0.5);
+        ctx.fill();
+        ctx.fillStyle = deep;
+        ctx.beginPath(); oval(-0.45, 0.3, 0.15, 0.15); oval(0.52, 0.35, 0.14, 0.14); oval(0.08, -0.5, 0.14, 0.14); ctx.fill();
+        break;
+      case 3: // a carrot, its leaves up
+        ctx.moveTo(cx - s * 0.52, cy - s * 0.18); ctx.quadraticCurveTo(cx, cy - s * 0.52, cx + s * 0.52, cy - s * 0.18); ctx.quadraticCurveTo(cx + s * 0.34, cy + s * 0.66, cx, cy + s * 1.05); ctx.quadraticCurveTo(cx - s * 0.34, cy + s * 0.66, cx - s * 0.52, cy - s * 0.18);
+        oval(0, -0.72, 0.4, 0.16, Math.PI / 2); oval(-0.36, -0.62, 0.38, 0.14, 0.85); oval(0.36, -0.62, 0.38, 0.14, -0.85);
+        ctx.fill();
+        ctx.fillStyle = deep;
+        ctx.beginPath(); ctx.roundRect(cx - s * 0.4, cy + s * 0.08, s * 0.36, s * 0.1, s * 0.05); ctx.roundRect(cx + s * 0.02, cy + s * 0.36, s * 0.26, s * 0.1, s * 0.05); ctx.fill();
+        break;
+      case 4: // a tulip
+        stem(0.9); oval(-0.42, 0.5, 0.42, 0.15, 0.75); oval(0.42, 0.5, 0.42, 0.15, -0.75);
+        ctx.moveTo(cx - s * 0.56, cy - s * 0.95); ctx.lineTo(cx - s * 0.26, cy - s * 0.6); ctx.lineTo(cx, cy - s * 1.02); ctx.lineTo(cx + s * 0.26, cy - s * 0.6); ctx.lineTo(cx + s * 0.56, cy - s * 0.95);
+        ctx.quadraticCurveTo(cx + s * 0.72, cy + s * 0.18, cx, cy + s * 0.2); ctx.quadraticCurveTo(cx - s * 0.72, cy + s * 0.18, cx - s * 0.56, cy - s * 0.95);
+        ctx.fill();
+        break;
+      case 5: // an aubergine under its cap
+        oval(0.02, 0.42, 0.6, 0.62); oval(-0.02, -0.06, 0.42, 0.5);
+        ctx.fill();
+        ctx.fillStyle = deep;
+        ctx.beginPath(); oval(-0.28, -0.42, 0.34, 0.16, 0.5); oval(0.26, -0.42, 0.34, 0.16, -0.5); ctx.roundRect(cx - s * 0.1, cy - s * 0.98, s * 0.2, s * 0.56, s * 0.1); ctx.fill();
+        break;
+      case 6: // a sunflower
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; oval(Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0.36, 0.22, a); }
+        ctx.fill();
+        ctx.fillStyle = deep;
+        ctx.beginPath(); oval(0, 0, 0.44, 0.44); ctx.fill();
+        break;
+      default: // a tomato
+        oval(-0.26, 0.2, 0.66, 0.68); oval(0.26, 0.2, 0.66, 0.68);
+        ctx.fill();
+        ctx.fillStyle = deep;
+        ctx.beginPath();
+        for (let i = -2; i <= 2; i++) oval(i * 0.2, -0.4 + Math.abs(i) * 0.04, 0.26, 0.1, Math.PI / 2 - i * 0.5);
+        ctx.roundRect(cx - s * 0.08, cy - s * 0.88, s * 0.16, s * 0.4, s * 0.08);
+        ctx.fill();
+    }
   }
 
   /**
@@ -281,6 +359,7 @@ export class BlocksRenderer {
     const [c, g] = made;
     g.fillStyle = pal.lawn;
     g.fillRect(0, 0, fullW, fullH);
+    this.edges(g);
     // what to keep clear, in the screen's coordinates: the plot, and the tray, with a little air round both
     const clear = 14;
     const ax = bleed.left;
@@ -310,12 +389,7 @@ export class BlocksRenderer {
         const k = 0.8 + noise(id + 3) * 0.5;
         g.fillStyle = pal.tuft;
         g.beginPath();
-        for (const [lean, tall] of TUFT) {
-          g.moveTo(x + (lean * 0.5 - 3) * k, y);
-          g.quadraticCurveTo(x + (lean * 0.7 - 2) * k, y - tall * 0.6 * k, x + lean * k, y - tall * k);
-          g.quadraticCurveTo(x + (lean * 0.7 + 2.4) * k, y - tall * 0.5 * k, x + (lean * 0.5 + 3) * k, y);
-          g.closePath();
-        }
+        this.tuft(g, x, y, k);
         g.fill();
       } else {
         // a small flower: five round petals about a middle
@@ -334,7 +408,116 @@ export class BlocksRenderer {
         g.beginPath(); g.arc(x, y, 2.9 * k, 0, TAU); g.fill();
       }
     }
+    // where the screen is wide enough: the watering can on one side, the basket on the other
+    const left = ax + l.slab.x;
+    const right = fullW - (ax + last.x + last.w);
+    if (!l.under && Math.min(left, right) > 76) {
+      this.can(g, left * 0.52, ay + l.h - 26, Math.min(52, left * 0.3));
+      this.basket(g, fullW - right * 0.48, ay + l.h - 26, Math.min(52, right * 0.32));
+    }
     return c;
+  }
+
+  /** A tuft added to the path: three blades from one foot. */
+  private tuft(g: CanvasRenderingContext2D, x: number, y: number, k: number) {
+    for (const [lean, tall] of TUFT) {
+      g.moveTo(x + (lean * 0.5 - 3) * k, y);
+      g.quadraticCurveTo(x + (lean * 0.7 - 2) * k, y - tall * 0.6 * k, x + lean * k, y - tall * k);
+      g.quadraticCurveTo(x + (lean * 0.7 + 2.4) * k, y - tall * 0.5 * k, x + (lean * 0.5 + 3) * k, y);
+      g.closePath();
+    }
+  }
+
+  /** The grass growing over the edges of the plot and of the tray's places, so both lie in the lawn: tufts from behind their far edges and along the near ones. */
+  private edges(g: CanvasRenderingContext2D) {
+    const { pal, bleed } = this;
+    const { plotX, plotY, slots, cell } = this.layout;
+    const k = Math.max(0.55, Math.min(1.1, cell / 62));
+    g.save();
+    g.translate(bleed.left, bleed.top);
+    g.fillStyle = pal.tuft;
+    g.beginPath();
+    for (let i = 0; i < N * 2; i++) {
+      const along = (i + 0.5 + (noise(i * 13 + 5) - 0.5) * 0.6) * cell * 0.5;
+      if (noise(i * 13 + 7) < 0.55) this.tuft(g, plotX + along, plotY + cell * 0.12, k * (0.8 + noise(i + 60) * 0.5));
+      if (noise(i * 13 + 9) < 0.4) this.tuft(g, plotX + along, plotY + cell * N + 9 * k, k * (0.5 + noise(i + 90) * 0.3));
+      if (noise(i * 13 + 11) < 0.3) this.tuft(g, plotX - 1, plotY + along, k * 0.7);
+      if (noise(i * 13 + 15) < 0.3) this.tuft(g, plotX + cell * N + 1, plotY + along, k * 0.7);
+    }
+    for (let t = 0; t < slots.length; t++) {
+      const b = slots[t]!;
+      for (let i = 0; i < 14; i++) {
+        if (noise(i * 19 + t * 211) < 0.3) continue;
+        const a = ((i + (noise(i * 23 + t * 97) - 0.5) * 0.7) / 14) * TAU;
+        const up = Math.sin(a);
+        // (the place is drawn over the lawn: a tuft on its near side stands wholly below it, or it would be cut in half)
+        if (up > 0.1 && up < 0.75) continue;
+        const near = up > 0;
+        const size = k * (near ? 0.6 : 0.7 + noise(i + t * 41) * 0.45);
+        this.tuft(g, b.x + b.w / 2 + Math.cos(a) * (b.w / 2 - 1), b.y + b.h / 2 + (up * b.h) / 2 + (near ? 15 * size : 4 * k), size);
+      }
+    }
+    g.fill();
+    g.restore();
+  }
+
+  /** A watering can on the grass, `r` about half its width, standing on (x, y). */
+  private can(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
+    const { pal } = this;
+    const face = pal.face[2]!;
+    g.fillStyle = pal.lawnPatch;
+    g.beginPath(); g.ellipse(x, y + r * 0.02, r * 1.25, r * 0.22, 0, 0, TAU); g.fill();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.strokeStyle = pal.lip[2]!;
+    g.lineWidth = r * 0.17;
+    g.beginPath(); g.arc(x + r * 0.42, y - r * 0.62, r * 0.48, -Math.PI * 0.55, Math.PI * 0.42); g.stroke();
+    g.beginPath(); g.moveTo(x - r * 0.4, y - r * 0.32); g.lineTo(x - r * 0.98, y - r * 1.02); g.stroke();
+    g.fillStyle = pal.lip[2]!;
+    g.beginPath(); g.roundRect(x - r * 0.6, y - r, r * 1.2, r, r * 0.16); g.fill();
+    g.fillStyle = face;
+    g.beginPath(); g.roundRect(x - r * 0.6, y - r, r * 1.2, r * 0.9, r * 0.16); g.fill();
+    g.fillStyle = pal.gloss[2]!;
+    g.beginPath(); g.roundRect(x - r * 0.46, y - r * 0.84, r * 0.5, r * 0.11, r * 0.05); g.fill();
+    // its rose, and the flower painted on it
+    g.save(); g.translate(x - r * 1.04, y - r * 1.1); g.rotate(-0.87);
+    g.beginPath(); g.ellipse(0, 0, r * 0.3, r * 0.13, 0, 0, TAU); g.fill();
+    g.restore();
+    g.fillStyle = pal.sprout[2]!;
+    g.beginPath();
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU - Math.PI / 2; const px = x + Math.cos(a) * r * 0.17; const py = y - r * 0.42 + Math.sin(a) * r * 0.17; g.moveTo(px + r * 0.12, py); g.arc(px, py, r * 0.12, 0, TAU); }
+    g.fill();
+    g.fillStyle = pal.heart;
+    g.beginPath(); g.arc(x, y - r * 0.42, r * 0.1, 0, TAU); g.fill();
+  }
+
+  /** A basket with what the garden has given, `r` about half its width, standing on (x, y). */
+  private basket(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
+    const { pal } = this;
+    g.fillStyle = pal.lawnPatch;
+    g.beginPath(); g.ellipse(x, y + r * 0.02, r * 1.2, r * 0.22, 0, 0, TAU); g.fill();
+    // a tomato, a carrot and an aubergine over the rim
+    g.fillStyle = pal.face[1]!;
+    g.beginPath(); g.ellipse(x + r * 0.02, y - r * 1.2, r * 0.32, r * 0.13, Math.PI / 2, 0, TAU); g.ellipse(x + r * 0.2, y - r * 1.12, r * 0.3, r * 0.12, -0.9, 0, TAU); g.fill();
+    g.fillStyle = pal.face[3]!;
+    g.beginPath(); g.ellipse(x + r * 0.04, y - r * 0.76, r * 0.26, r * 0.36, 0, 0, TAU); g.fill();
+    g.fillStyle = pal.face[7]!;
+    g.beginPath(); g.arc(x - r * 0.46, y - r * 0.8, r * 0.34, 0, TAU); g.fill();
+    g.fillStyle = pal.face[5]!;
+    g.beginPath(); g.ellipse(x + r * 0.54, y - r * 0.82, r * 0.26, r * 0.4, 0.35, 0, TAU); g.fill();
+    g.fillStyle = pal.lip[1]!;
+    g.beginPath(); g.ellipse(x - r * 0.46, y - r * 1.1, r * 0.2, r * 0.07, 0, 0, TAU); g.ellipse(x + r * 0.66, y - r * 1.16, r * 0.17, r * 0.08, 0.35, 0, TAU); g.fill();
+    const side = (inset: number, from: number) => { g.beginPath(); g.moveTo(x - r + inset, y - r * 0.62 + from); g.lineTo(x + r - inset, y - r * 0.62 + from); g.quadraticCurveTo(x + r * 0.82 - inset, y, x + r * 0.6 - inset, y); g.lineTo(x - r * 0.6 + inset, y); g.quadraticCurveTo(x - r * 0.82 + inset, y, x - r + inset, y - r * 0.62 + from); g.closePath(); g.fill(); };
+    g.fillStyle = pal.wicker[1];
+    side(0, 0);
+    g.strokeStyle = pal.wicker[0];
+    g.lineCap = 'round';
+    g.lineWidth = r * 0.11;
+    g.beginPath();
+    for (let row = 0; row < 3; row++) for (let i = -3; i <= 3; i++) { const cx = x + (i + (row % 2 ? 0.5 : 0)) * r * 0.26; if (Math.abs(cx - x) < r * (0.86 - row * 0.12)) { g.moveTo(cx - r * 0.07, y - r * (0.44 - row * 0.15)); g.lineTo(cx + r * 0.07, y - r * (0.44 - row * 0.15)); } }
+    g.stroke();
+    g.fillStyle = pal.wicker[0];
+    g.beginPath(); g.roundRect(x - r * 1.06, y - r * 0.72, r * 2.12, r * 0.2, r * 0.1); g.fill();
   }
 
   /* ---------- what the simulation reports ---------- */
@@ -453,6 +636,8 @@ export class BlocksRenderer {
   }
 
   draw(s: GameState, view: View, now: number) {
+    const place = placeOf(s.cfg);
+    if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); this.stale = this.dirty = true; }
     if (view.holdId !== this.holdId) { this.holdId = view.holdId; this.heldAt = now; this.busy(now + LIFT_MS); }
     // a patch not seen before in its place of the tray grows in
     for (let i = 0; i < s.tray.length; i++) {

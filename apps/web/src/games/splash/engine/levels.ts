@@ -71,8 +71,8 @@ export const hpAt = (stage: number): number => 1 + 0.034 * (stage - 1);
 /** (slow through the first three places, so that a small child has the time to see and to step aside) */
 export const paceAt = (stage: number): number => Math.min(1.15, 0.86 + 0.004 * stage, 0.72 + 0.008 * stage);
 export const coinAt = (stage: number): number => 0.55 + stage / 200;
-/** The third place is where a small child, still in the first clothes, was stopped (D-207): fewer wait in its rooms, by a seventh from its third trail on. */
-const easeAt = (stage: number): number => (stage > 24 || stage < 17 ? 1 : stage < 19 ? 0.93 : 0.86);
+/** The third place is where a small child, still in the first clothes, was stopped (D-207): fewer wait in its rooms, by a seventh from its third trail on, and by a little more on the way to its big one. */
+const easeAt = (stage: number): number => (stage > 24 || stage < 17 ? 1 : stage < 19 ? 0.93 : stage < 24 ? 0.86 : 0.72);
 /** A room's budget of Mudlings: more along the path, and more in a trail's later rooms. */
 const budgetAt = (stage: number, room: number, final: boolean): number => (3.0 + 0.11 * stage) * (0.8 + 0.12 * room) * (final ? 1.2 : 1) * easeAt(stage);
 
@@ -105,12 +105,12 @@ function build(): LevelDef[] {
         const final = k === n - 1;
         const cast = first ? first.casts[k]! : k === 0 && fresh ? [fresh] : undefined;
         rooms.push({
-          // (the first place keeps to the plainest rooms)
+          // (the first place keeps to the plainest rooms; before a big one's room lies a heart)
           tpl: place === 0 ? [0, 1, 6, 8][(index + k) % 4]! : (stage * 3 + k * 7) % 10,
           budget: boss && final ? 0 : budgetAt(stage, k, final),
           boss: boss && final ? place : -1,
           ...(cast && !(boss && final) ? { cast } : {}),
-          ...(first?.pick && k === 1 ? { pick: first.pick } : !first && k === 2 && index % 3 === 2 ? { pick: 'heart' as const } : !first && k === 1 && index % 4 === 3 ? { pick: 'tank' as const } : {}),
+          ...(first?.pick && k === 1 ? { pick: first.pick } : !first && ((k === 2 && index % 3 === 2) || (boss && k === n - 2)) ? { pick: 'heart' as const } : !first && k === 1 && index % 4 === 3 ? { pick: 'tank' as const } : {}),
         });
       }
       const title = first ? first.title : boss ? BOSS_NAMES[place]! : fresh ? KIND_NAMES[fresh] : TRAILS[place]![practice++]!;

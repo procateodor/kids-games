@@ -16,6 +16,26 @@ export interface Voice {
 const plain = (line: string): string => line.replace(/[„”“"]/g, '').replace(/\s*[·—]\s*/g, ', ').trim();
 
 /**
+ * What the read-aloud games count that is not masculine: one of it, many of it. A Romanian voice says a bare number in
+ * the masculine („doi pete”, „unu rundă”), so these are told the number's own form; friends and steps, which are
+ * masculine, are right as they are. The fruit and animals of the quiz have their own list (quiz/questions/words.ts).
+ */
+const HERS = [['pată', 'pete'], ['secundă', 'secunde'], ['rundă', 'runde'], ['bucățică', 'bucățele'], ['stea', 'stele'], ['întrebare', 'întrebări'], ['greșeală', 'greșeli'], ['încercare', 'încercări']] as const;
+const ITS = [['lucru', 'lucruri'], ['loc', 'locuri'], ['punct', 'puncte'], ['răspuns', 'răspunsuri']] as const;
+const HER = new Set<string>(HERS.flat());
+const COUNTED = new RegExp(`(?<![\\d.,:+-])(\\d+)( de)? (${[...HERS, ...ITS].flat().sort((a, b) => b.length - a.length).join('|')})(?!\\p{L})`, 'gu');
+
+/** A Romanian line with its counts as they are said: „2 pete” is „două pete”, „12 lucruri” „douăsprezece lucruri”, „22 de pete” „20 și două de pete”. */
+export const roSpoken = (line: string): string => line.replace(COUNTED, (all, digits: string, de: string | undefined, what: string) => {
+  const n = Number(digits);
+  const last = n % 100;
+  const her = HER.has(what);
+  const said = n === 1 ? (her ? 'o' : 'un') : last === 2 ? 'două' : last === 12 ? 'douăsprezece'
+    : last > 20 && last % 10 === 2 ? `${last - 2} și două` : last > 20 && last % 10 === 1 && her ? `${last - 1} și una` : null;
+  return said === null ? all : `${n > 100 ? `${n - last} ` : ''}${said}${de ?? ''} ${what}`;
+});
+
+/**
  * Reads a game's lines aloud, for a child who cannot read yet (D-207): `line` is said whenever it changes while `on`,
  * a new line over the old one, so the voice never falls behind the play. The words are those a screen reader is given.
  * Only a voice installed on the device speaks (platform/audio/voice.ts: an online one would send the words away), and
@@ -38,7 +58,7 @@ export function useVoice(line: string, on: boolean, locale: Locale): Voice {
   const say = (words: string) => {
     if (!voice || !words || document.hidden) return;
     speechSynthesis.cancel();
-    speakWithSystemVoice(plain(words), voice, loud.current, locale, () => {});
+    speakWithSystemVoice(locale === 'ro' ? roSpoken(plain(words)) : plain(words), voice, loud.current, locale, () => {});
   };
   const latest = useRef(say);
   latest.current = say;

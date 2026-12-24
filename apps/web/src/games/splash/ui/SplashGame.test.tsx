@@ -28,6 +28,9 @@ const board = () => screen.getByRole('img', { name: /(Camera jocului|The game's 
 const countDown = () => { for (let i = 0; i < 9; i++) act(() => { vi.advanceTimersByTime(400); }); };
 const wait = (ms: number) => { for (let t = 0; t < ms; t += 250) act(() => { vi.advanceTimersByTime(250); }); };
 
+/** Longer than a double tap: the next press is one of its own. */
+const rest = () => new Promise((done) => { setTimeout(done, 600); });
+
 describe('SplashGame', () => {
   test('shows the trail, its goal, star rules, the hero and the Mudlings before the start; counts down; pauses and resumes', () => {
     vi.useFakeTimers();
@@ -184,6 +187,9 @@ describe('SplashGame', () => {
     expect(keys[1]).toHaveFocus();
     fireEvent.keyUp(document.activeElement!, { key: 'ArrowLeft' });
     expect(board()).toBe(before);
+    // (held on from walking, an arrow does not spin through them)
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight', repeat: true });
+    expect(keys[1]).toHaveFocus();
     fireEvent.keyDown(window, { key: '2' });
     wait(500);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -207,6 +213,22 @@ describe('SplashGame', () => {
     wait(500);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Skills 1')).toBeInTheDocument();
+  }, 60_000);
+
+  test('a trail lost shows the camp’s key when the drops would pay for something, and it opens where that is sold', async () => {
+    vi.useFakeTimers();
+    keep({ coins: 60 });
+    const onFinish = vi.fn();
+    render(<SplashGame mode="adventure" levelId="u10-8" locale="ro" seed={3} onExit={() => {}} onFinish={onFinish} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    for (let i = 0; i < 900 && !onFinish.mock.calls.length; i++) { wait(250); const card = document.querySelector('[data-skill]'); if (card) fireEvent.click(card); }
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false });
+    wait(2500);
+    expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
+    vi.useRealTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'Tabăra' }));
+    expect(await screen.findByRole('radio', { name: 'Echipament' })).toBeChecked();
   }, 60_000);
 
   test('the camp opens from the start panel, and a talent learnt there counts for the trail that waits', async () => {
@@ -380,6 +402,34 @@ describe('the camp', () => {
     fireEvent.click(open);
     expect(await screen.findByRole('radio', { name: 'Hero' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Close the camp' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('its card shows quietly that something can be had, until the camp is looked into or the next stage is won', () => {
+    keep({ coins: 40, cleared: 3 });
+    const { container } = render(<CampCard locale="ro" />);
+    const sign = () => container.querySelector('[data-waits]');
+    expect(sign()).not.toBeNull();
+    expect(screen.getByText('Ai destui stropi pentru ceva nou!')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Deschide / }));
+    expect(sign()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Închide / }));
+    expect(sign()).toBeNull();
+    keep({ coins: 40, cleared: 4 });
+    expect(sign()).not.toBeNull();
+    keep({ coins: 9, cleared: 5 });
+    expect(sign()).toBeNull();
+  });
+
+  test('one press raises one tier: a double tap does not pay for the next as well', async () => {
+    keep({ coins: 500 });
+    render(<Camp locale="en" />);
+    const raise = () => screen.getByRole('button', { name: /^Raise the Sprayer a tier/ });
+    fireEvent.click(raise());
+    fireEvent.click(raise());
+    expect(kept()).toMatchObject({ coins: 460, tiers: { sprayer: 1 } });
+    await rest();
+    fireEvent.click(raise());
+    expect(kept()).toMatchObject({ coins: 370, tiers: { sprayer: 2 } });
   });
 
   test('friends come along at their trails and are chosen', () => {

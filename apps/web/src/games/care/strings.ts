@@ -1,5 +1,5 @@
 import { SHELL_STRINGS, enCount, roCount, type ShellStrings } from '../kit/strings';
-import type { Food, Locale, Tool, Who } from './engine/types';
+import type { Food, Locale, Standing, Tool, Who } from './engine/types';
 
 /**
  * Bath Time's own words, Romanian first, English second, on top of the words every game shares (kit/strings.ts,
@@ -26,7 +26,7 @@ export interface CareStrings extends ShellStrings {
   who: Record<Who, string>;
   food: Record<Food, string>;
   /** What is shouted beside the bar: a word or two. */
-  short: { party: string; clean: string; more: string; golden: string; sunset: string; take: (tool: Tool) => string };
+  short: { party: string; clean: string; done: string; more: string; golden: string; sunset: string; take: (tool: Tool) => string };
   /** What a screen reader is told, in whole sentences. */
   arrives: (who: Who, spots: number, party: boolean) => string;
   took: (tool: Tool) => string;
@@ -38,7 +38,7 @@ export interface CareStrings extends ShellStrings {
   asks: (who: Who, food: Food) => string;
   asksNext: (food: Food) => string;
   refuses: (want: Food) => string;
-  friendDone: (who: Who, last: boolean) => string;
+  friendDone: (who: Who, last: boolean, how?: Standing) => string;
   golden: string;
   sunset: string;
   /** The result's words for a lost level, which this game never shows: no level of it can be lost. */
@@ -46,7 +46,7 @@ export interface CareStrings extends ShellStrings {
   combo: (m: number) => string;
   looks: { title: string; locked: (stars: number) => string };
   stats: ShellStrings['stats'] & { combo: string };
-  boardLabel: (p: { who: Who; left: number; tool: Tool; wants: Food | null; friend: number; friends: number; score: number; glad: boolean; paused: boolean }) => string;
+  boardLabel: (p: { who: Who; left: number; tool: Tool; wants: Food | null; friend: number; friends: number; score: number; glad: boolean; how?: Standing; paused: boolean }) => string;
 }
 
 const shell = SHELL_STRINGS;
@@ -58,6 +58,11 @@ const WHO: Record<Who, string> = { tup: 'Țup', martinel: 'Martinel', oac: 'Oac'
 const RO_SHE: Record<Who, boolean> = { tup: false, martinel: false, oac: false, mimi: true, ilinca: true };
 const roClean = (who: Who): string => (RO_SHE[who] ? 'curată' : 'curat');
 const roFull = (who: Who): string => (RO_SHE[who] ? 'sătulă' : 'sătul');
+const roStands = (who: Who, how: Standing): string =>
+  (how === 'foam' ? 'e numai spumă' : how === 'rinsed' ? `e ${RO_SHE[who] ? 'clătită' : 'clătit'}` : how === 'clean' ? `e ${roClean(who)}` : `e ${roClean(who)} și ${roFull(who)}`);
+const EN_STANDS: Record<Standing, string> = { foam: 'is all foamy', rinsed: 'is rinsed', clean: 'is clean', full: 'is clean and full' };
+/** „o pată”, „două pete”, „5 pete”: these are read aloud, and a voice says „doi” for a bare 2. */
+const roSaid = (n: number): string => (n === 1 ? 'o pată' : n === 2 ? 'două pete' : roCount(n, 'pată', 'pete'));
 const RO_FOOD: Record<Food, string> = { carrot: 'un morcov', apple: 'un măr', berry: 'o căpșună', acorn: 'o ghindă' };
 const EN_FOOD: Record<Food, string> = { carrot: 'a carrot', apple: 'an apple', berry: 'a strawberry', acorn: 'an acorn' };
 const RO_FOR: Record<Tool, string> = { sponge: 'Buretele e pentru noroi.', shower: 'Stropitoarea e pentru spumă.', towel: 'Prosopul e pentru picături.', brush: 'Peria e pentru frunze și crenguțe.' };
@@ -81,26 +86,26 @@ export const STRINGS: Record<Locale, CareStrings> = {
     tool: RO_TOOL,
     who: WHO,
     food: RO_FOOD,
-    short: { party: 'Petrecere!', clean: 'Curat!', more: 'Încă pete!', golden: 'Nestemată!', sunset: 'A apus soarele', take: (tool) => cap(RO_TOOL[tool]) },
-    arrives: (who, spots, party) => `${party ? 'Petrecerea din băltoacă! ' : ''}Vine ${WHO[who]}, cu ${roCount(spots, 'pată', 'pete')}.`,
+    short: { party: 'Petrecere!', clean: 'Curat!', done: 'Bravo!', more: 'Încă pete!', golden: 'Nestemată!', sunset: 'A apus soarele', take: (tool) => cap(RO_TOOL[tool]) },
+    arrives: (who, spots, party) => `${party ? 'Petrecerea din băltoacă! ' : ''}Vine ${WHO[who]}, cu ${roSaid(spots)}.`,
     took: (tool) => `Ai luat ${RO_TOOL[tool]}.`,
-    nowTake: (tool) => `Acum e rândul: ${RO_TOOL[tool]}.`,
-    needs: (tool) => `Nu cu asta. Aici e nevoie de: ${RO_TOOL[tool]}.`,
+    nowTake: (tool) => `Acum ia ${RO_TOOL[tool]}.`,
+    needs: (tool) => `Nu cu asta. Aici îți trebuie ${RO_TOOL[tool]}.`,
     isFor: (tool) => RO_FOR[tool],
-    revealed: (n) => (n === 1 ? 'Apa a scos la iveală încă o pată.' : `Apa a scos la iveală încă ${roCount(n, 'pată', 'pete')}.`),
+    revealed: (n) => `Apa a scos la iveală încă ${roSaid(n)}.`,
     asks: (who, food) => `${WHO[who]} e ${roClean(who)} și îi e foame: vrea ${RO_FOOD[food]}.`,
     asksNext: (food) => `Mulțumesc! Acum vrea ${RO_FOOD[food]}.`,
     refuses: (want) => `Nu asta. Vrea ${RO_FOOD[want]}.`,
-    friendDone: (who, last) => `${WHO[who]} e ${roClean(who)} și ${roFull(who)}.${last ? '' : ' Vine următorul prieten.'}`,
+    friendDone: (who, last, how = 'full') => `${WHO[who]} ${roStands(who, how)}.${last ? '' : ' Vine următorul prieten.'}`,
     golden: 'Balonul ascundea o piatră prețioasă! Puncte în plus.',
     sunset: 'Soarele a apus. Termină liniștit: nu se pierde nimic.',
     never: { title: 'Mai încearcă', hint: 'Burete, apă, prosop, apoi ceva bun.' },
     combo: (m) => `Combo x${m}`,
     looks: { title: 'Locul de baie', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
     stats: { ...shell.ro.stats, combo: 'Combo' },
-    boardLabel: ({ who, left, tool, wants, friend, friends, score, glad, paused }) =>
+    boardLabel: ({ who, left, tool, wants, friend, friends, score, glad, how = 'full', paused }) =>
       `Baia${paused ? ', în pauză' : ''}. ${friends > 1 ? `Prietenul ${friend} din ${friends}: ` : ''}${WHO[who]}${
-        glad ? ` e ${roClean(who)} și ${roFull(who)}.` : wants ? ` e ${roClean(who)} și vrea ${RO_FOOD[wants]}.` : `. Au rămas ${roCount(left, 'pată', 'pete')}. În mână: ${RO_TOOL[tool]}.`
+        glad ? ` ${roStands(who, how)}.` : wants ? ` e ${roClean(who)} și vrea ${RO_FOOD[wants]}.` : `. ${left === 1 ? 'A rămas' : 'Au rămas'} ${roSaid(left)}. În mână: ${RO_TOOL[tool]}.`
       } Scor ${score}.`,
   },
   en: {
@@ -119,7 +124,7 @@ export const STRINGS: Record<Locale, CareStrings> = {
     tool: EN_TOOL,
     who: WHO,
     food: EN_FOOD,
-    short: { party: 'Party!', clean: 'All clean!', more: 'More spots!', golden: 'A gem!', sunset: 'Sun is down', take: (tool) => cap(EN_TOOL[tool].replace(/^the /, '')) },
+    short: { party: 'Party!', clean: 'All clean!', done: 'Well done!', more: 'More spots!', golden: 'A gem!', sunset: 'Sun is down', take: (tool) => cap(EN_TOOL[tool].replace(/^the /, '')) },
     arrives: (who, spots, party) => `${party ? 'The puddle party! ' : ''}Here comes ${WHO[who]}, with ${enCount(spots, 'spot', 'spots')}.`,
     took: (tool) => `You took ${EN_TOOL[tool]}.`,
     nowTake: (tool) => `Next: ${EN_TOOL[tool]}.`,
@@ -129,16 +134,16 @@ export const STRINGS: Record<Locale, CareStrings> = {
     asks: (who, food) => `${WHO[who]} is clean and hungry, and wants ${EN_FOOD[food]}.`,
     asksNext: (food) => `Thank you! Now ${EN_FOOD[food]}.`,
     refuses: (want) => `Not that one. It is ${EN_FOOD[want]} that is wanted.`,
-    friendDone: (who, last) => `${WHO[who]} is clean and full.${last ? '' : ' The next friend is coming.'}`,
+    friendDone: (who, last, how = 'full') => `${WHO[who]} ${EN_STANDS[how]}.${last ? '' : ' The next friend is coming.'}`,
     golden: 'The bubble hid a gem! Extra points.',
     sunset: 'The sun has set. Finish in peace: nothing is lost.',
     never: { title: 'Try again', hint: 'Sponge, water, towel, then a treat.' },
     combo: (m) => `Combo x${m}`,
     looks: { title: 'The wash place', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
     stats: { ...shell.en.stats, combo: 'Combo' },
-    boardLabel: ({ who, left, tool, wants, friend, friends, score, glad, paused }) =>
+    boardLabel: ({ who, left, tool, wants, friend, friends, score, glad, how = 'full', paused }) =>
       `Bath Time${paused ? ', paused' : ''}. ${friends > 1 ? `Friend ${friend} of ${friends}: ` : ''}${WHO[who]}${
-        glad ? ' is clean and full.' : wants ? ` is clean and wants ${EN_FOOD[wants]}.` : `. ${enCount(left, 'spot', 'spots')} left. In hand: ${EN_TOOL[tool]}.`
+        glad ? ` ${EN_STANDS[how]}.` : wants ? ` is clean and wants ${EN_FOOD[wants]}.` : `. ${enCount(left, 'spot', 'spots')} left. In hand: ${EN_TOOL[tool]}.`
       } Score ${score}.`,
   },
 };

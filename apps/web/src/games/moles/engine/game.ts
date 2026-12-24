@@ -1,7 +1,7 @@
 import { rand, randInt } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
-import { POINTS, buildScript, pickKind } from './script';
-import { FRIENDS, GIFTS, type GameConfig, type GameEvent, type GameState, type GiftKind, type Hole, type Kind, type Leaving, type MoleKind, type Plan } from './types';
+import { POINTS, SWEEP_STEPS, buildScript, pickKind } from './script';
+import { FRIENDS, GIFTS, type GameConfig, type GameEvent, type GameState, type GiftKind, type Goal, type Hole, type Kind, type Leaving, type MoleKind, type Plan } from './types';
 
 export { POINTS } from './script';
 
@@ -28,6 +28,8 @@ export const FENCE = 2;
 export const BREATH_STEPS = 90;
 export const WAIT_STEPS = 150;
 export const MAX_COMBO = 5;
+/** One more chance, where the clock runs out before the goal: this many seconds more. */
+export const MORE_SEC = 15;
 /** Taps that may wait for one step. */
 const MAX_TAPS = 8;
 
@@ -66,7 +68,7 @@ export function createGame(cfg: GameConfig): GameState {
     script: [], next: 0, taps: [], tapAt: -1000, cursor: 0,
     carrots: cfg.carrots, spare: 0, fence: 0, oops: 0,
     score: 0, combo: 0, maxCombo: 0, power: { slow: 0, double: 0 },
-    tickled: 0, golds: 0, stolen: 0, mistakes: 0, gifts: 0, goalMet: false,
+    tickled: 0, golds: 0, stolen: 0, mistakes: 0, gifts: 0, goalMet: false, extra: 0,
     wave: 1, waveLeft: cfg.pace ? cfg.pace.waveSec * 60 : 0, rest: 0, spawnIn: 60, giftIn: -1, nextGrow: cfg.pace ? cfg.pace.regrow : 0,
   };
   if (cfg.plan) s.script = buildScript(s, cfg.plan, cfg.grid.cols, cfg.grid.rows);
@@ -85,7 +87,7 @@ export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
 
 export const multiplier = (s: GameState): number => Math.max(1, Math.min(MAX_COMBO, s.combo));
 /** The steps of an adventure round, and the seconds left on its clock (null in endless, which has none). */
-export const totalSteps = (s: GameState): number => (s.cfg.plan ? s.cfg.plan.sec * 60 : 0);
+export const totalSteps = (s: GameState): number => (s.cfg.plan ? s.cfg.plan.sec * 60 + s.extra : 0);
 export const timeLeft = (s: GameState): number | null => (s.cfg.plan ? Math.max(0, Math.ceil((totalSteps(s) - s.step) / 60)) : null);
 
 /** Whether the level's goal is reached now. */
@@ -216,11 +218,13 @@ function tap(s: GameState, i: number): void {
   }
   h.hitAt = s.step;
   if (h.kind === 'friend') {
-    s.oops++;
+    // (in a round, one more chance also forgives the friend that would have stopped it)
+    const spare = !!s.cfg.plan && s.spare > 0 && s.oops + 1 >= s.cfg.oops;
+    if (spare) s.spare--; else s.oops++;
     s.mistakes++;
     s.combo = 0;
     leave(h, 'oops');
-    events.push({ type: 'oops', hole: i, who: h.who, left: Math.max(0, s.cfg.oops - s.oops) });
+    events.push({ type: 'oops', hole: i, who: h.who, left: Math.max(0, s.cfg.oops - s.oops), spare });
     return;
   }
   if (isGift(h.kind)) {
@@ -311,6 +315,9 @@ function scripted(s: GameState): void {
     const sp = s.script[s.next]!;
     // a pop-up waits for room (a row's moles, which have their own burrows, wait only in a garden that has eased)
     if ((sp.hole < 0 || eased(s) > 0) && !isGift(sp.kind) && busy(s) >= capNow(s)) break;
+    // a row that had to wait (a carrot was just taken) still pops one after another, not all at once
+    const before = sp.hole % s.cfg.grid.cols > 0 ? s.holes[sp.hole - 1]! : null;
+    if (before && before.kind !== null && before.phase === 'tell' && before.t < SWEEP_STEPS) break;
     if (!spawn(s, sp.kind, sp.hole)) break;
     s.next++;
   }
@@ -343,7 +350,27 @@ function waves(s: GameState): void {
   else s.spawnIn = 6;
 }
 
+function win(s: GameState): void {
+  // the carrots still in the garden are worth a little each
+  const bonus = POINTS.carrot * s.carrots;
+  s.score += bonus;
+  s.status = 'won';
+  events.push({ type: 'won', bonus });
+}
+
+/** The clock ran out before the goal, with a chance in hand: some seconds more, and moles to fill them. */
+function moreTime(s: GameState, plan: Plan, goal: Goal): void {
+  s.spare--;
+  s.extra += MORE_SEC * 60;
+  const golds = goal.kind === 'gold' ? goal.n - s.golds : 0;
+  const more = buildScript(s, { ...plan, sec: MORE_SEC, first: new Array<'gold'>(golds).fill('gold'), gifts: [], rows: 0 }, s.cfg.grid.cols, s.cfg.grid.rows);
+  for (const sp of more) { sp.at += s.step; s.script.push(sp); }
+  events.push({ type: 'more' });
+}
+
 function lose(s: GameState, cause: NonNullable<GameState['cause']>): void {
+  // a round that has said its goal is met is won, whatever stops it
+  if (s.cfg.goal?.kind !== 'carrots' && goalReached(s)) { win(s); return; }
   s.status = 'lost';
   s.cause = cause;
   events.push({ type: 'lost', cause });
@@ -383,13 +410,9 @@ export function tick(s: GameState): readonly GameEvent[] {
     events.push({ type: 'goal' });
   }
   if (s.step >= totalSteps(s)) {
-    if (goalReached(s)) {
-      // the carrots still in the garden are worth a little each
-      const bonus = POINTS.carrot * s.carrots;
-      s.score += bonus;
-      s.status = 'won';
-      events.push({ type: 'won', bonus });
-    } else lose(s, 'time');
+    if (goalReached(s)) win(s);
+    else if (s.spare > 0) moreTime(s, plan, goal);
+    else lose(s, 'time');
   }
   return events;
 }

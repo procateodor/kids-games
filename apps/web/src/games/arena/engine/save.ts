@@ -144,10 +144,10 @@ export function placePoint(save: Save, stat: number): Save {
 
 /** How the suggestion weighs the stats: skill and strength a little ahead, charm last. */
 const WEIGHT = [1.1, 1, 1.2, 1, 0.8, 0.6];
-/** All the points left placed by a plain rule: each goes where the champion is thinnest for its weight. */
-export function suggestPoints(save: Save): Save {
+/** All the points left (or all but `keep`) placed by a plain rule: each goes where the champion is thinnest for its weight. */
+export function suggestPoints(save: Save, keep = 0): Save {
   let next = save;
-  while (pointsLeft(next) > 0) {
+  while (pointsLeft(next) > keep) {
     const st = fullStats(next);
     let best = 0;
     for (let i = 1; i < 6; i++) if (st[i]! / WEIGHT[i]! < st[best]! / WEIGHT[best]!) best = i;
@@ -155,6 +155,21 @@ export function suggestPoints(save: Save): Save {
   }
   return next;
 }
+
+/**
+ * Nobody is stuck: with the crowd behind it, the champion is lent, for the next try alone, the points still waiting in
+ * the camp and plain gear of its league (half the way after one loss, all of it after two, a step better after three). Nothing is spent or kept,
+ * and a champion that is that far already is lent nothing.
+ */
+export function lent(save: Save, stage: number): Save {
+  const n = supportFor(save, stage);
+  if (!n) return save;
+  const tier = Math.min(TIERS - 1, Math.floor((Math.ceil(stage / 8) / 2 - 1) * (n > 1 ? 1 : 0.5)) + (n > 2 ? 1 : 0));
+  return suggestPoints({ ...save, wear: save.wear.map((worn) => Math.max(worn, tier)) }, n > 1 ? 0 : pointsLeft(save) >> 1);
+}
+
+/** The champion as it goes into a match: with what it is lent there, and in its own clothes. */
+export const cornerFor = (save: Save, stage: number): Corner => ({ ...cornerOf(lent(save, stage)), look: cornerOf(save).look });
 
 /** Taking every point back to place again costs a few coins, more for a higher level. */
 export const redoPrice = (save: Save): number => (save.pts.some((n) => n > 0) ? 10 + 5 * levelOfSave(save) : 0);
@@ -172,6 +187,10 @@ export function whyNotBuy(save: Save, item: GearItem): 'owned' | 'league' | 'lev
   if (item.price > save.coins) return 'coins';
   return null;
 }
+
+/** What waits in the camp, as its screen: points to place, or gear better than what is worn that the coins would pay for. */
+export const campWaits = (save: Save): 'champion' | 'shop' | null =>
+  pointsLeft(save) > 0 ? 'champion' : GEAR.some((g) => g.tier > (save.wear[g.slot] ?? -1) && !whyNotBuy(save, g)) ? 'shop' : null;
 
 /** The save with a thing bought and put on; null when it cannot be bought. */
 export function buyGear(save: Save, id: number): Save | null {

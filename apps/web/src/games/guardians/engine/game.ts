@@ -42,7 +42,7 @@ export function createGame(cfg: GameConfig): GameState {
     nextId: 1, wave: -1, spec: REST, waveT: 0, pause: 50, left: 0, formT: 0, slots: 0, diveIn: 0, sendIn: 0, sent: 0,
     windT: 0, windDir: 0, push: 0, gust: 0, blowers: 0, blowDir: 1, boss: null,
     score: 0, combo: 0, comboIn: 0, maxCombo: 0, power: { magnet: 0, slow: 0, double: 0 }, flashAt: -1000, flashIn: 0,
-    ease: 0, easedGift: -1, tickled: 0, bumps: 0, drops: 0, gifts: 0, flashesUsed: 0, sky: cfg.sky,
+    ease: cfg.help ?? 0, easedGift: -1, tickled: 0, bumps: 0, drops: 0, gifts: 0, flashesUsed: 0, sky: cfg.sky,
   };
 }
 
@@ -177,7 +177,7 @@ export function bump(s: GameState): void {
   if (!s.cfg.loadout.keepPower && r.power > s.cfg.loadout.power) r.power--;
   r.safe = TIME.safe;
   s.combo = 0;
-  if (s.cfg.ease && s.bumps >= 2) s.ease = Math.min(3, s.bumps - 1);
+  if (s.cfg.ease && s.bumps >= 2) s.ease = Math.max(s.ease, Math.min(3, s.bumps - 1));
   events.push({ type: 'bump', x: r.x, y: r.y, left: r.bubbles });
   if (r.bubbles <= 0) {
     s.status = 'lost';
@@ -677,9 +677,9 @@ function take(s: GameState, kind: 'drop' | GiftKind, x: number, y: number): void
     s.gifts++;
     points = POINTS.gift * twice;
     if (kind === 'shield') r.bubbles = Math.min(L.bubbles + 2, r.bubbles + 1);
-    else if (kind === 'magnet') s.power.magnet = POWER_STEPS.magnet;
-    else if (kind === 'slow') s.power.slow = POWER_STEPS.slow;
-    else if (kind === 'double') s.power.double = POWER_STEPS.double;
+    else if (kind === 'magnet') s.power.magnet = Math.max(s.power.magnet, POWER_STEPS.magnet);
+    else if (kind === 'slow') s.power.slow = Math.max(s.power.slow, POWER_STEPS.slow);
+    else if (kind === 'double') s.power.double = Math.max(s.power.double, POWER_STEPS.double);
     else if (kind === r.beam) { if (r.power < MAX_POWER) r.power++; else points = POINTS.full * twice; }
     else { r.beam = kind; r.fireIn = 6; changed = true; }
   }

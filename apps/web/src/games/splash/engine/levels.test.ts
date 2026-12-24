@@ -80,6 +80,8 @@ describe('splash trail: the path', () => {
     expect(configFromLevel(first[2]!).skills).toBe(false);
     expect(configFromLevel(first[3]!).skills).toBe(true);
     expect(first[4]!.rooms.some((r) => r.pick === 'heart')).toBe(true);
+    // from the second place on, a heart lies in the room before each big one's
+    for (const l of LEVELS.filter((d) => d.boss && d.unit > 1)) expect(l.rooms[l.rooms.length - 2]!.pick, l.id).toBe('heart');
   });
 
   it('every room has a way from the way in to the gate and to everyone who waits in it', () => {

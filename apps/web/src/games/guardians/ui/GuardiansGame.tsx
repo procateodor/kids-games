@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { Bug, Circle, CircleDot, Droplet, House, Magnet, Lightbulb, Rainbow, Snowflake, Sparkles, Sun } from 'lucide-react';
+import { Bug, ChevronsUp, Circle, CircleDot, Droplet, House, Magnet, Lightbulb, Rainbow, Rocket, Snowflake, Sparkles, Sun } from 'lucide-react';
 import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { useShortScreen } from '../../kit/screen';
@@ -15,7 +16,7 @@ import { configForEndless, configFromLevel, equip } from '../engine/config';
 import { BOOSTS, MAX_FLASHES, MAX_POWER, POWER_STEPS, STEP_MS, applyBoosts, createGame, flash, hold, multiplier, nudge, steerTo, tick } from '../engine/game';
 import { LEVELS, levelById, stageNumber } from '../engine/levels';
 import { BEAM_NAMES, BOSS_NAMES, CLOUD_NAMES, PILOT_NAMES, ROCKET_NAMES } from '../engine/names';
-import { applyRewards, loadoutOf, readSave, type Save } from '../engine/save';
+import { applyRewards, lent, loadoutOf, partWaits, readSave, type Save } from '../engine/save';
 import { adventureStars, goalProgress, outcomeOf } from '../engine/scoring';
 import type { BeamKind, GameEvent, GameState } from '../engine/types';
 import { LOOKS, type PaintId } from '../looks';
@@ -96,14 +97,15 @@ function readHud(s: GameState, t: GuardiansStrings, short: boolean): HudState {
 function Crew({ t, locale, save, paint, clouds, onCamp }: { t: GuardiansStrings; locale: Locale; save: Save; paint: PaintId; clouds: readonly Exclude<GameState['enemies'][number]['kind'], 'boss'>[]; onCamp(): void }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-3">
+      {/* (on the narrowest phones the camp's key takes a line of its own) */}
+      <div className="flex flex-wrap items-center gap-3">
         {/* (the smallest phones held sideways have no width for the picture and the drops: they are in the hangar) */}
         <Art size={56} className="slim:hidden" draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal)} />
-        <p className="min-w-0 flex-1 text-small font-bold text-muted-foreground">
+        <p className="min-w-20 flex-1 text-small font-bold text-muted-foreground">
           <span className="block">{t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></span>
           <span className="block">{t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b><span className="slim:hidden"> · {t.intro.drops(save.drops)}</span></span>
         </p>
-        <Button type="button" variant="secondary" size="sm" onClick={onCamp}>{t.intro.camp}</Button>
+        <Button type="button" variant="secondary" size="sm" leading={partWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
       </div>
       {clouds.length > 0 && (
         // (a phone on its side has no height for them: the panel keeps to the goal and the keys there)
@@ -168,11 +170,16 @@ export function GuardiansGame(props: GuardiansGameProps) {
     beam: BEAM_NAMES[s.rocket.beam][locale], flashes: s.rocket.flashes, score: s.score, boss: s.boss ? BOSS_NAMES[s.boss.id]![locale] : '', paused,
   });
 
+  // the rocket as the camp has it, and on a stage lost again and again with the parts it is lent
+  const flies = (kept: Save) => loadoutOf(level ? lent(kept, stageNumber(level.id), props.help ?? 0) : kept);
+  const rocketNow = useRef(flies);
+  rocketNow.current = flies;
+
   const game = useGameSession<GameState, GameEvent, HudState>({
     props, t, sound,
     create: (seed) => {
-      const loadout = loadoutOf(readGameSave(GAME_ID, readSave));
-      return createGame(level ? configFromLevel(level, loadout, seed) : configForEndless(difficulty, seed, loadout));
+      const loadout = flies(readGameSave(GAME_ID, readSave));
+      return createGame(level ? configFromLevel(level, loadout, seed, props.help) : configForEndless(difficulty, seed, loadout));
     },
     stepMs: STEP_MS,
     tick,
@@ -223,6 +230,8 @@ export function GuardiansGame(props: GuardiansGameProps) {
           case 'bored': io.shout(t.call.bored, 'info'); io.say(t.say.bored, true); break;
           case 'wind': sound.warn(); io.shout(t.call.wind, 'danger'); io.say(t.say.wind(e.dir, !!renderer.current?.turned), true); break;
           case 'waveStart':
+            // (a stage lost before begins with a hand, and says so)
+            if (!e.wave && s.cfg.help) { const given = t.easier.given(s.cfg.loadout.bubbles - loadoutOf(readGameSave(GAME_ID, readSave)).bubbles); io.shout(given, 'super'); io.say(given, true); }
             if (e.kind === 'boss') { sound.warn(); io.shout(BOSS_NAMES[e.boss]![locale], 'danger'); io.say(t.say.boss(BOSS_NAMES[e.boss]![locale]), true); }
             else if (e.kind !== 'form') { sound.warn(); io.shout(t.call.twist[e.kind], e.kind === 'bonus' ? 'super' : 'danger'); io.say(t.say.twist[e.kind], true); }
             break;
@@ -275,7 +284,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
   useEffect(() => {
     const s = game.state();
     if (!s || game.phase !== 'intro') return;
-    equip(s, loadoutOf(save));
+    equip(s, rocketNow.current(save));
     game.refresh();
   }, [game, save]);
   // (the pills change their place as the phone turns)
@@ -284,7 +293,10 @@ export function GuardiansGame(props: GuardiansGameProps) {
   // The board under the mouse or a finger. The mouse leads the rocket: it flies to the pointer, and a click is the sun
   // flash. A finger slides anywhere and the rocket moves by as much, so the finger never covers it; a short tap sends
   // the rocket to stand just above the place tapped.
-  const finger = useRef<{ id: number; x: number; y: number; from: number; far: boolean } | null>(null);
+  const fingers = useRef(new Fingers());
+  /** How far the slide of the finger that has the rocket has been followed, on the page. */
+  const slid = useRef({ id: -1, x: 0, y: 0 });
+  useEffect(() => { if (game.phase === 'paused') fingers.current.clear(); }, [game.phase]);
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
     sound.unlock();
@@ -298,7 +310,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
       return;
     }
     capture(e);
-    finger.current = { id: e.pointerId, x: p.x, y: p.y, from: e.timeStamp, far: false };
+    if (fingers.current.press(e)) slid.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
@@ -309,25 +321,25 @@ export function GuardiansGame(props: GuardiansGameProps) {
       if (e.target === e.currentTarget || e.target === canvas.current) steerTo(s, r.fieldX(p.x, p.y), r.fieldY(p.x, p.y));
       return;
     }
-    const f = finger.current;
-    if (!f || f.id !== e.pointerId) return;
-    const dx = p.x - f.x;
-    const dy = p.y - f.y;
-    if (!f.far && Math.hypot(dx, dy) < 6) return;
-    f.far = true;
+    const f = fingers.current.move(e);
+    if (!f?.moved) return;
+    // (a finger that takes over brings the slide it has made so far)
+    const from = slid.current.id === e.pointerId ? slid.current : f;
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
     // (a little faster than the finger, so a thumb crosses the field without lifting)
     nudge(s, r.slideX(dx, dy) * 1.25, r.slideY(dx, dy) * 1.25);
-    f.x = p.x;
-    f.y = p.y;
+    slid.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    const f = finger.current;
-    if (!f || f.id !== e.pointerId) return;
-    finger.current = null;
+    const f = fingers.current.lift(e);
     const s = game.state();
     const r = renderer.current;
-    if (!f.far && e.timeStamp - f.from < 350 && s && r && game.armed()) steerTo(s, r.fieldX(f.x, f.y), r.fieldY(f.x, f.y) - 1.3);
+    if (!f || f.moved || e.timeStamp - f.at >= 350 || !s || !r || !game.armed()) return;
+    const p = boardPoint(e);
+    steerTo(s, r.fieldX(p.x, p.y), r.fieldY(p.x, p.y) - 1.3);
   };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); };
 
   const flashNow = () => { const s = game.state(); if (s && game.live()) flash(s); };
 
@@ -345,10 +357,11 @@ export function GuardiansGame(props: GuardiansGameProps) {
   // described as it stands now, not as it was when the run was made
   const waiting = phase === 'intro' ? game.state() : null;
   const introLabel = waiting ? describe(waiting, false) : null;
-  const start = () => { const s = game.state(); if (s) equip(s, loadoutOf(readGameSave(GAME_ID, readSave))); game.start(); };
+  const openCamp = () => { setCampSeen(true); setCamp(true); };
+  const start = () => { const s = game.state(); if (s) equip(s, flies(readGameSave(GAME_ID, readSave))); game.start(); };
   return (
     <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={introLabel ?? game.boardLabel} said={game.said}
-      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
+      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'sori' }}
@@ -376,14 +389,16 @@ export function GuardiansGame(props: GuardiansGameProps) {
           stars={level ? [t.starFinish, t.starBumps, t.starScore(level.par)] : undefined}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
-          extra={<Crew t={t} locale={locale} save={save} paint={paint} clouds={level ? level.clouds.filter((k) => k !== 'boss') as never : []} onCamp={() => { setCampSeen(true); setCamp(true); }} />}
+          extra={<Crew t={t} locale={locale} save={save} paint={paint} clouds={level ? level.clouds.filter((k) => k !== 'boss') as never : []} onCamp={openCamp} />}
           onStart={start} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="sori"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost.title, hint: gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, icon: <House aria-hidden /> }}
+          lost={{ heading: t.lost.title, hint: gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, icon: <House aria-hidden />,
+            // (with drops for a part, the hangar opens right here; its key stays once it has been used, as the focus comes back to it)
+            more: partWaits(save) || campSeen ? { label: t.intro.camp, leading: <Rocket aria-hidden />, onPress: openCamp } : undefined }}
           extra={{ label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

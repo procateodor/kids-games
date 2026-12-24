@@ -6,6 +6,7 @@ import {
   RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
+import { usePad, type PadButton } from '../../kit/gamepad';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
@@ -40,6 +41,7 @@ const MOVES: Record<string, readonly [number, number]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
   a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1], A: [-1, 0], D: [1, 0], W: [0, -1], S: [0, 1],
 };
+const PAD_MOVE: Partial<Record<PadButton, readonly [number, number]>> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 /** A click this soon after a press (a pointer's, a key's) is that same press, not another. */
 const SAME_PRESS_MS = 700;
 /** With motion off the two cards trade places in one step; their frames stay this long after it, so it can still be seen which two. */
@@ -308,9 +310,20 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     if (r.s.status !== 'playing') finish(r);
   };
 
+  /** An arrow, or a gamepad's push: the first only shows the cursor where it is; from then on each moves it. */
+  const moveBy = (move: readonly [number, number]) => {
+    const r = run.current;
+    if (!r) return;
+    setKeys(true);
+    setCursor((slot) => {
+      const here = Math.min(slot, r.s.cards.length - 1);
+      return keysRef.current ? stepFrom(here, move[0], move[1], r.s.spec.pairs, gridRef.current) : here;
+    });
+  };
+
   // the key listener, the cards and the effects below live longer than a render and call the latest of these
-  const api = useRef({ newRun, pause, resume, press });
-  api.current = { newRun, pause, resume, press };
+  const api = useRef({ newRun, pause, resume, press, moveBy });
+  api.current = { newRun, pause, resume, press, moveBy };
 
   /** A card pressed by a pointer (or clicked by a screen reader): the cursor's frame goes away, the card turns. */
   const onCardPress = useCallback((id: number, click: boolean) => {
@@ -384,12 +397,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       const move = MOVES[e.key];
       if (move && ph === 'playing' && r) {
         e.preventDefault();
-        setKeys(true);
-        // the first key only shows the cursor where it is; from then on each key moves it
-        setCursor((slot) => {
-          const here = Math.min(slot, r.s.cards.length - 1);
-          return keysRef.current ? stepFrom(here, move[0], move[1], r.s.spec.pairs, gridRef.current) : here;
-        });
+        api.current.moveBy(move);
         return;
       }
       if ((e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') && ph === 'playing' && r) {
@@ -403,7 +411,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         if (id !== undefined) api.current.press(id);
         return;
       }
-      if (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P') return;
+      if (e.repeat || (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P')) return;
       if (ph === 'playing' || ph === 'countdown') { e.preventDefault(); api.current.pause(); }
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };
@@ -413,6 +421,22 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     window.addEventListener('keyup', onUp);
     return () => { window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp); };
   }, []);
+  // a gamepad: the stick or the cross moves the cursor as the arrows do, A turns the card under it
+  usePad({
+    phase: () => phaseRef.current, pause, resume,
+    press: (b, ph) => {
+      const r = run.current;
+      if (ph !== 'playing' || !r) return;
+      if (b === 'a') {
+        setKeys(true);
+        const id = cardAt(r.s, Math.min(cursorRef.current, r.s.cards.length - 1))?.id;
+        if (id !== undefined) press(id);
+        return;
+      }
+      const move = PAD_MOVE[b];
+      if (move) moveBy(move);
+    },
+  });
   // while the keys are in use the focus follows the cursor, so a screen reader says the card it is on
   useEffect(() => {
     if (!keys || phase !== 'playing') return;

@@ -161,6 +161,18 @@ describe('the pictures', () => {
     }
   });
 
+  it('two pieces of one shape are the same or plainly not: a side at least a sixth longer, or no eye tells which goes where', () => {
+    for (const l of LEVELS) {
+      const p = plain(l.picture);
+      for (const a of p.slots) for (const b of p.slots) {
+        if (a === b || a.shape !== b.shape || keyOf(a) === keyOf(b)) continue;
+        // (where nothing turns, one that stands and one that lies are told apart by that too)
+        const [m, n] = l.turned ? [a, b] : [boxOf(a), boxOf(b)];
+        expect(Math.max(m.w / n.w, n.w / m.w, m.h / n.h, n.h / m.h), `${l.id} ${keyOf(a)} ${keyOf(b)}`).toBeGreaterThan(1.16);
+      }
+    }
+  });
+
   it('a shadow has no piece lying on another: every piece shows in the edge', () => {
     for (const l of LEVELS.filter((x) => x.outline === 'shadow')) {
       const p = plain(l.picture);

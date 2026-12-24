@@ -239,7 +239,7 @@ export function HowManyGame(props: HowManyGameProps) {
     if (!waits || !byKeys) return;
     const at = document.activeElement;
     const table = wrap.current?.querySelector('[data-board]');
-    if (at && at !== document.body && !table?.contains(at)) return;
+    if (at && at !== document.body && at !== wrap.current && !table?.contains(at)) return;
     const keys = navKeys(wrap.current);
     if (!keys.includes(at as HTMLButtonElement)) keys[0]?.focus();
   }, [waits, byKeys, hud.rev]);

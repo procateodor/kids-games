@@ -6,7 +6,7 @@ import type { Locale } from '../../kit/types';
 import { GEAR, HATS, MAX_LEVEL, SLOT_IDS, TIERS, maxBalance, maxBreath, xpForLevel, type GearItem } from '../engine/data';
 import { LEVELS } from '../engine/levels';
 import { CHAMPIONS, LEAGUES, nickname, quoted } from '../engine/names';
-import { buyGear, buyHat, cornerOf, fullStats, leagueOf, levelOfSave, ownStats, owns, placePoint, pointsLeft, readSave, redoPoints, redoPrice, starsOf, suggestPoints, wearGear, wearHat, whyNotBuy, whyNotHat, type Save } from '../engine/save';
+import { buyGear, buyHat, campWaits, cornerOf, fullStats, leagueOf, levelOfSave, ownStats, owns, placePoint, pointsLeft, readSave, redoPoints, redoPrice, starsOf, suggestPoints, wearGear, wearHat, whyNotBuy, whyNotHat, type Save } from '../engine/save';
 import { STAT_IDS } from '../engine/types';
 import { drawGear, drawHat, drawPortrait } from '../render/art';
 import { Art } from '../ui/Art';
@@ -305,10 +305,10 @@ function Trophies({ t, locale, save }: { t: CampStrings; locale: Locale; save: S
  * The same screens on the game's page and in the dialog over a match's start panel. Everything is paid with the coins
  * won in matches, at the price shown; nothing is random.
  */
-export function Camp({ locale, purse = true, first = 'champion' }: { locale: Locale; purse?: boolean; first?: Tab }) {
+export function Camp({ locale, purse = true, first }: { locale: Locale; purse?: boolean; first?: Tab }) {
   const t = CAMP_STRINGS[locale];
   const [save, setSave] = useGameSave(GAME_ID, readSave);
-  const [tab, setTab] = useState<Tab>(first);
+  const [tab, setTab] = useState<Tab>(() => first ?? campWaits(save) ?? 'champion');
   const [said, setSaid] = useState('');
   const set = (next: Save) => setSave(() => next);
   const left = pointsLeft(save);

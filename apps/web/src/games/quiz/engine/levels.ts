@@ -56,7 +56,7 @@ export const PLANS: readonly UnitPlan[] = [
       { name: { ro: 'Mai mare, mai mic', en: 'Bigger and Smaller' }, sources: ['bigger'],
         tip: { ro: 'Nou: „Jumătate” scoate două răspunsuri greșite. O poți folosi o singură dată într-o rundă.', en: 'New: "Half" takes away two wrong answers. You can use it once in a round.' } },
       { name: { ro: 'Vecinii numerelor', en: 'Number Neighbours' }, sources: ['next'],
-        tip: { ro: 'Nou: „Întreabă un prieten”. Prietenul arată un răspuns și are dreptate de 4 ori din 5, nu mereu.', en: 'New: "Ask a friend". The friend points at an answer and is right 4 times in 5, not always.' } },
+        tip: { ro: 'Nou: „Părerea unui prieten”. Prietenul arată un răspuns și are dreptate de 4 ori din 5, nu mereu.', en: 'New: "A friend\'s hint". The friend points at an answer and is right 4 times in 5, not always.' } },
     ],
     pairs: [{ ro: 'Numărăm și comparăm grupuri', en: 'Counting and Comparing Groups' }, { ro: 'Numere mari, mici și vecine', en: 'Big, Small and Neighbour Numbers' }],
     mix: { ro: 'Numere amestecate', en: 'Numbers All Mixed' },

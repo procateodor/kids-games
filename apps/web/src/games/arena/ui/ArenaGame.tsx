@@ -1,18 +1,18 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Coins, Flag, Megaphone, Waves } from 'lucide-react';
+import { ChevronsUp, Coins, Flag, Megaphone, Tent, Waves } from 'lucide-react';
 import { Button, ClockIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
-import { useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { GameProps, Locale } from '../../kit/types';
 import { SIG_PACE, SUPPORT, specOf } from '../engine/data';
 import { STEP_MS, chanceOf, choose, createGame, endsBy, equip, tick, whyNot } from '../engine/game';
 import { LEVELS, configFromLevel, levelById, limitOf, type LevelDef } from '../engine/levels';
 import { CHAMPIONS, PERSONALITY_ABOUT, PERSONALITY_NAMES, nickname, quoted } from '../engine/names';
-import { applyRewards, cornerOf, levelOfSave, pointsLeft, readSave, supportFor, type Rewards, type Save } from '../engine/save';
+import { applyRewards, campWaits, cornerFor, cornerOf, levelOfSave, pointsLeft, readSave, supportFor, type Rewards, type Save } from '../engine/save';
 import { adventureStars, goalProgress, outcomeOf, scoreOf } from '../engine/scoring';
 import type { GameEvent, GameState, MoveId } from '../engine/types';
 import { drawPortrait } from '../render/art';
@@ -75,15 +75,16 @@ function Corners({ t, locale, save, level, onCamp }: { t: ArenaStrings; locale: 
   const support = supportFor(save, level.stage);
   const mine = cornerOf(save).look;
   return (
-    <div className="grid gap-2" data-corners>
-      <div className="flex items-center gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2" data-corners>
+      {/* (on the narrowest phones the camp's key takes a line of its own) */}
+      <div className="flex flex-wrap items-center gap-2">
         <Art size={56} className="rounded-xl bg-success-soft" draw={(ctx, size, pal) => drawPortrait(ctx, mine, size, pal)} />
-        <p className="min-w-0 flex-1 text-small leading-snug font-bold text-muted-foreground">
+        <p className="min-w-20 flex-1 text-small leading-snug font-bold text-muted-foreground">
           <span className="block truncate"><b className="text-foreground">{save.made ? nickname(save.nick[0], save.nick[1])[locale] : t.intro.champion}</b></span>
           <span className="block">{t.intro.level(levelOfSave(save))} · {t.intro.coins(save.coins)}</span>
           {points > 0 && <span className="block text-success-text">{t.intro.points(points)}</span>}
         </p>
-        <Button type="button" variant="secondary" size="sm" onClick={onCamp}>{t.intro.camp}</Button>
+        <Button type="button" variant="secondary" size="sm" leading={campWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
       </div>
       <div className="flex items-center gap-2 short:hidden">
         <Art size={56} className="rounded-xl bg-muted" draw={(ctx, size, pal) => { ctx.scale(-1, 1); drawPortrait(ctx, level.rival.look, size, pal); }} />
@@ -163,7 +164,7 @@ export function ArenaGame(props: ArenaGameProps) {
     props, t, sound,
     create: (seed) => {
       const kept = readGameSave(GAME_ID, readSave);
-      return createGame(configFromLevel(level, cornerOf(kept), seed, supportFor(kept, level.stage)));
+      return createGame(configFromLevel(level, cornerFor(kept, level.stage), seed, supportFor(kept, level.stage)));
     },
     stepMs: STEP_MS,
     tick,
@@ -264,7 +265,8 @@ export function ArenaGame(props: ArenaGameProps) {
         if (move && !e.repeat && phase === 'playing') pick(move);
         return true;
       }
-      // on a key of the tray, Enter and Space press it as they do any button
+      // on a key of the tray, Enter and Space press it as they do any button; with the focus elsewhere they bring it to the tray
+      if ((e.key === 'Enter' || e.key === ' ') && phase === 'playing' && !onButton(e)) { moveFocus(wrap.current, 1, 0); setByKeys(true); return true; }
       return false;
     },
     onPad: (button, _s, phase) => {
@@ -301,7 +303,7 @@ export function ArenaGame(props: ArenaGameProps) {
   useEffect(() => {
     const s = session.current?.state();
     if (!s || !introOn) return;
-    equip(s, cornerOf(save), supportFor(save, level.stage));
+    equip(s, cornerFor(save, level.stage), supportFor(save, level.stage));
     setEquipped((n) => n + 1);
   }, [introOn, save, level.stage]);
 
@@ -344,10 +346,11 @@ export function ArenaGame(props: ArenaGameProps) {
   // a turn-based board is described as it stands at every change (the champion may change behind the start panel too),
   // not a moment later: whose turn it is must never lag
   const label = s ? describe(s, phase === 'paused') : game.boardLabel;
+  const openCamp = () => { setCampSeen(true); setCamp('camp'); };
   const go = () => {
     const state = game.state();
     const kept = readGameSave(GAME_ID, readSave);
-    if (state) { equip(state, cornerOf(kept), supportFor(kept, level.stage)); setLine(opening(state)); }
+    if (state) { equip(state, cornerFor(kept, level.stage), supportFor(kept, level.stage)); setLine(opening(state)); }
     game.start();
     if (state) game.say(opening(state), true);
   };
@@ -384,7 +387,7 @@ export function ArenaGame(props: ArenaGameProps) {
           stars={[t.starFinish, t.starSteady, t.starTurns(level.par)]}
           best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
-          extra={<Corners t={t} locale={locale} save={save} level={level} onCamp={() => { setCampSeen(true); setCamp('camp'); }} />}
+          extra={<Corners t={t} locale={locale} save={save} level={level} onCamp={openCamp} />}
           onStart={start} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
@@ -392,8 +395,10 @@ export function ArenaGame(props: ArenaGameProps) {
         <StandardResult t={t} outcome={outcome} title={title} boss={level.boss} best={bestScore} still={game.still} goal={null} who="tup"
           lost={{
             heading: t.lost[cause].title,
-            hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support) : ''} ${t.lostMore.camp}`.replace(/\s+/g, ' ').trim(),
+            hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support) : ''} ${campWaits(save) ? t.lostMore.camp(pointsLeft(save)) : ''}`.replace(/\s+/g, ' ').trim(),
             icon: cause === 'flag' ? <Flag aria-hidden /> : cause === 'call' ? <Megaphone aria-hidden /> : <Waves aria-hidden />, pose: 'cheer',
+            // (with something waiting there, the camp opens right here; its key stays once it has been used, as the focus comes back to it)
+            more: campWaits(save) || campSeen ? { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } : undefined,
           }}
           extra={{ label: t.stats.coins, value: `+${gave.coins}`, icon: <Coins aria-hidden />, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />

@@ -11,6 +11,7 @@ import {
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
+import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botDrive } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -90,8 +91,8 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const lastHud = useRef(0);
   const lastLabel = useRef(0);
   const lastHum = useRef(0);
-  // everything that is held down now: keys by name, fingers on the board by pointer, the on-screen pedals
-  const held = useRef({ keys: new Map<string, Pedal>(), fingers: new Map<number, Pedal>(), gas: false, brake: false });
+  // everything that is held down now: keys by name, fingers on the board by pointer, the on-screen pedals, the gamepad
+  const held = useRef({ keys: new Map<string, Pedal>(), fingers: new Map<number, Pedal>(), gas: false, brake: false, pad: null as Pedal | null });
 
   const goalLabel = level ? t.goalShort(level.goal) : '';
   const countsJumps = level?.goal.kind === 'jumps';
@@ -142,6 +143,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     let brake = h.brake;
     for (const p of h.keys.values()) { if (p === 'gas') gas = true; else brake = true; }
     for (const p of h.fingers.values()) { if (p === 'gas') gas = true; else brake = true; }
+    if (h.pad === 'gas') gas = true; else if (h.pad) brake = true;
     return brake ? -1 : gas ? 1 : 0;
   };
   /** After anything is pressed or let go: the on-screen pedals show it (the loop hands it to the car each step). */
@@ -151,7 +153,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   };
   const letGo = () => {
     const h = held.current;
-    h.keys.clear(); h.fingers.clear(); h.gas = false; h.brake = false;
+    h.keys.clear(); h.fingers.clear(); h.gas = false; h.brake = false; h.pad = null;
     pressed();
   };
 
@@ -316,9 +318,10 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       const pedal = KEY_PEDAL[e.key];
       if (pedal !== undefined && (ph === 'playing' || ph === 'countdown')) {
         e.preventDefault();
-        if (e.repeat) return;
+        // (a repeat says nothing new, except of a key kept down through a pause: that key is held again)
+        if (held.current.keys.has(e.key.toLowerCase())) return;
         sound.unlock();
-        held.current.keys.set(e.key, pedal);
+        held.current.keys.set(e.key.toLowerCase(), pedal);
         api.current.pressed();
         return;
       }
@@ -327,12 +330,26 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };
     const onUp = (e: KeyboardEvent) => {
-      if (held.current.keys.delete(e.key)) api.current.pressed();
+      // (by its small letter: with Shift or Caps Lock pressed meanwhile, the key that went down as „d” comes up as „D”)
+      if (held.current.keys.delete(e.key.toLowerCase())) api.current.pressed();
     };
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
     return () => { window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp); };
   }, [sound]);
+
+  // a gamepad: the stick or the cross holds a pedal as the arrows do (right or up the gas, left or down the brake), and
+  // so do A, the gas, and B, the brake
+  usePad({
+    phase: () => phaseRef.current, pause, resume,
+    hold: (pad) => {
+      const pedal = !pad ? null : pad.b || pad.x < -0.5 || pad.y > 0.5 ? 'brake' : pad.a || pad.x > 0.5 || pad.y < -0.5 ? 'gas' : null;
+      if (held.current.pad === pedal) return;
+      if (pedal) sound.unlock();
+      held.current.pad = pedal;
+      pressed();
+    },
+  });
 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());

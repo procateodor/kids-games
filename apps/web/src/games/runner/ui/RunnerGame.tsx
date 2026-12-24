@@ -5,12 +5,13 @@ import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
-  RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
+import { usePad, type PadButton } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
 import { botActs } from '../engine/bot';
@@ -49,6 +50,7 @@ const KEY_ACT: Record<string, Action> = {
   ArrowUp: 'jump', w: 'jump', W: 'jump', ' ': 'jump', Spacebar: 'jump',
   ArrowDown: 'slide', s: 'slide', S: 'slide',
 };
+const PAD_ACT: Partial<Record<PadButton, Action>> = { left: 'left', right: 'right', up: 'jump', a: 'jump', down: 'slide', b: 'slide' };
 
 /**
  * The Dash („Goana”, D-165): one game, two modes on one engine. The adventure runs a path towards its goal; endless
@@ -220,7 +222,8 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     }
     begin();
   };
-  const focusPause = () => window.setTimeout(() => pauseKey.current?.focus({ preventScroll: true }), 0);
+  /** Space is this game's own key: a panel that closes gives the focus to the board, not to the pause key. */
+  const toBoard = () => window.setTimeout(() => focusBoard(wrap.current), 0);
   const pause = () => {
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     setPhase('paused');
@@ -229,13 +232,13 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
     begin();
-    focusPause();
+    toBoard();
   };
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
     begin();
-    focusPause();
+    toBoard();
   };
   /** What a key, a swipe or an on-screen key asks of the runner: only while the path is live (not during the countdown). The very next step does it. */
   const press = (a: Action) => {
@@ -333,13 +336,16 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
         api.current.press(a);
         return;
       }
-      if (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P') return;
+      if (e.repeat || (e.key !== 'Escape' && e.key !== 'p' && e.key !== 'P')) return;
       if (ph === 'playing' || ph === 'countdown') { e.preventDefault(); api.current.pause(); }
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };
     window.addEventListener('keydown', onDown);
     return () => window.removeEventListener('keydown', onDown);
   }, []);
+
+  // a gamepad: the stick or the cross steers, jumps and slides as the arrows do; A jumps, B slides
+  usePad({ phase: () => phaseRef.current, pause, resume, press: (b) => { const a = PAD_ACT[b]; if (a) press(a); } });
 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());
@@ -350,18 +356,19 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
    * the finger is, so one stroke can go on to a second thing (right, then up); the same way again needs a longer
    * stroke, so a quick flick is one lane, never two.
    */
-  const swipe = useRef<{ id: number; x: number; y: number; last: Action | null } | null>(null);
+  // (each finger is followed on its own, so a palm that lands does not take the swipe from the one that steers)
+  const swipes = useRef(new Map<number, { x: number; y: number; last: Action | null }>());
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // a press on a panel's key is that key's: only the picture's own (full screen it lets touches through to the box
     // itself, D-177)
     if (e.target !== e.currentTarget && e.target !== canvas.current) return;
-    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, last: null };
+    swipes.current.set(e.pointerId, { x: e.clientX, y: e.clientY, last: null });
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const sw = swipe.current;
-    if (!sw || sw.id !== e.pointerId) return;
+    const sw = swipes.current.get(e.pointerId);
+    if (!sw) return;
     const dx = e.clientX - sw.x;
     const dy = e.clientY - sw.y;
     const box = e.currentTarget;
@@ -373,7 +380,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     sw.y = e.clientY;
     sw.last = a;
   };
-  const onPointerEnd = () => { swipe.current = null; };
+  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => { swipes.current.delete(e.pointerId); };
 
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
   const next = () => (onNext ? onNext() : onExit());

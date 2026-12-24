@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
 import { Carrot, Droplets, Sunset } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
+import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
@@ -11,10 +12,10 @@ import type { GameProps } from '../../kit/types';
 import { useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, pickTool, pointAt, press, spotsLeft, tick, trayTools } from '../engine/game';
+import { COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, pickTool, pointAt, press, spotsSeen, standing, tick, trayTools } from '../engine/game';
 import { LEVELS, levelById, planSpots } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
-import type { GameEvent, GameState } from '../engine/types';
+import { STAGE, type GameEvent, type GameState } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
 import { readPalette } from '../render/palette';
 import { CareRenderer } from '../render/renderer';
@@ -117,8 +118,8 @@ export function CareGame(props: CareGameProps) {
     sameHud: sameStandardHud,
     settleHud: settledStandardHud,
     describe: (s, paused) => t.boardLabel({
-      who: s.friend.who, left: spotsLeft(s), tool: s.tool, wants: s.phase === 'feed' ? s.friend.wants[s.friend.fed] ?? null : null,
-      friend: s.index + 1, friends: s.cfg.friends.length, score: s.score, glad: s.phase === 'glad', paused,
+      who: s.friend.who, left: spotsSeen(s), tool: s.tool, wants: s.phase === 'feed' ? s.friend.wants[s.friend.fed] ?? null : null,
+      friend: s.index + 1, friends: s.cfg.friends.length, score: s.score, glad: s.phase === 'glad', how: standing(s), paused,
     }),
     onRun: () => { renderer.current?.reset(); keyHold.current = false; },
     onEvents: (events, s, now, io) => {
@@ -146,7 +147,7 @@ export function CareGame(props: CareGameProps) {
           case 'ask': sound.ask(); io.say(t.asks(e.who, e.food), true); break;
           case 'fed': sound.munch(); if (e.next) io.say(t.asksNext(e.next), true); break;
           case 'refuse': sound.nope(); io.say(t.refuses(e.want)); break;
-          case 'friend': sound.friend(); io.shout(t.short.clean, 'super'); io.say(t.friendDone(e.who, e.last), true); io.cheer(); break;
+          case 'friend': sound.friend(); io.shout(s.cfg.last === STAGE.clean ? t.short.clean : t.short.done, 'super'); io.say(t.friendDone(e.who, e.last, standing(s)), true); io.cheer(); break;
           case 'pop': sound.pop(e.gem); if (e.gem) { io.shout(t.short.golden, 'gold'); io.say(t.golden); } break;
           case 'sunset': sound.sunset(); io.shout(t.short.sunset, 'info'); io.say(t.sunset, true); break;
           case 'won': sound.win(); break;
@@ -193,12 +194,11 @@ export function CareGame(props: CareGameProps) {
 
   // A finger or the mouse: a tap on the tray takes a tool or gives a treat; anywhere else the tool goes to the
   // pointer, and works while it is pressed. A tool may also be dragged off the tray straight onto the friend.
-  const finger = useRef<number | null>(null);
-  const aim = (e: PointerEvent<HTMLDivElement>, start: boolean) => {
+  const fingers = useRef(new Fingers());
+  const aim = (e: PointerEvent<HTMLDivElement>, start: boolean, down: boolean) => {
     const s = game.state();
     const r = renderer.current;
     if (!s || !r || !game.armed()) return;
-    const down = finger.current === e.pointerId;
     r.setTouch(e.pointerType !== 'mouse');
     const p = boardPoint(e);
     const h = r.hit(p.x, p.y, s);
@@ -215,18 +215,17 @@ export function CareGame(props: CareGameProps) {
   };
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
-    finger.current = e.pointerId;
     capture(e);
+    if (!fingers.current.press(e)) return;
     sound.unlock();
-    aim(e, true);
+    aim(e, true, true);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const mine = finger.current === e.pointerId;
-    if (e.pointerType === 'mouse' ? mine || e.target === e.currentTarget || e.target === canvas.current : mine) aim(e, false);
+    const mine = fingers.current.move(e) !== null;
+    if (mine || (e.pointerType === 'mouse' && (e.target === e.currentTarget || e.target === canvas.current))) aim(e, false, mine);
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    if (finger.current !== e.pointerId) return;
-    finger.current = null;
+    if (!fingers.current.lift(e)) return;
     const s = game.state();
     if (!s) return;
     press(s, false);

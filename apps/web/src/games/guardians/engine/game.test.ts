@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botMove, makeBot } from './bot';
 import { bossMove } from './boss';
-import { ENDLESS, configForEndless, configFromLevel } from './config';
+import { ENDLESS, configForEndless, configFromLevel, equip } from './config';
 import { BEAM_KINDS, type BeamKind, type CloudKind, type GameConfig, type GameEvent, type GameState, type WaveSpec } from './types';
 import { BOSSES, CLOUDS, beamShot, tickleRate } from './data';
 import {
@@ -387,6 +387,18 @@ describe('what falls', () => {
     expect(hard.ease).toBe(0);
   });
 
+  it('a stage lost before begins with more bubbles and already eased, and a bump never takes that back', () => {
+    const cfg = configFromLevel(LEVELS[40]!, BASE_LOADOUT, 1, 2);
+    const s = createGame(cfg);
+    expect(s.rocket.bubbles).toBe(BASE_LOADOUT.bubbles + 2);
+    expect(s.ease).toBe(2);
+    equip(s, { ...BASE_LOADOUT, bubbles: 6 });
+    expect(s.rocket.bubbles).toBe(8);
+    bump(s); s.rocket.safe = 0; bump(s);
+    expect(s.ease).toBe(2);
+    expect(createGame(configFromLevel(LEVELS[40]!)).rocket.bubbles).toBe(BASE_LOADOUT.bubbles);
+  });
+
   it('an eased game sends a shield to a rocket on its last bubble', () => {
     const s = game([formWave('rows', 'still', ['grump']), formWave('rows', 'still', ['grump'])], { loadout: { ...BASE_LOADOUT, bubbles: 3 } });
     bump(s); s.rocket.safe = 0; bump(s);
@@ -733,6 +745,16 @@ describe('a run', () => {
     applyBoosts(s, BOOSTS);
     expect(s.rocket.bubbles).toBe(BASE_LOADOUT.bubbles + 2);
     expect(s.power.magnet > 0 && s.power.slow > 0 && s.power.double > 0).toBe(true);
+  });
+
+  it('a gift never cuts short a help bought for the run', () => {
+    const s = createGame(configForEndless('calm', 3));
+    applyBoosts(s, BOOSTS);
+    const before = { ...s.power };
+    for (const kind of ['magnet', 'slow', 'double'] as const) spawnPick(s, kind, s.rocket.x, s.rocket.y);
+    tick(s);
+    expect(s.gifts).toBe(3);
+    expect(s.power).toEqual({ magnet: before.magnet - 1, slow: before.slow - 1, double: before.double - 1 });
   });
 
   it('stars: one for finishing, one for few bumps, one for the score', () => {

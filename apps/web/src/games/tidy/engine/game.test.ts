@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BOT_PACE, botMove } from './bot';
 import { cleanScore, configFromLevel, levelThings, parScore } from './config';
-import { SPACING, dealRound, roundThings, ruleOf } from './deal';
+import { LIKE, SPACING, dealRound, roundThings, ruleOf } from './deal';
 import {
   HINT_AFTER, MAX_MULT, POINTS, STEP_MS, SWAP_AT, TURN_STEPS,
   accepts, act, canLift, createGame, cursorThing, dropInto, heldThing, hintBin, hover, inReach, lift, matches, moveCursor, multiplier, pickBin, pointed,
@@ -223,6 +223,14 @@ describe('a round on the table', () => {
       expect(dropInto(s, 0)).toBe(false);
       lift(s, odd[0]!.id);
       expect(dropInto(s, 2)).toBe(true);
+    }
+  });
+
+  it('a stranger is never a food a sign could be read to ask for: no red apple beside a jar for red things', () => {
+    for (const by of ['hue', 'shape'] as const) for (const bins of [3, 4]) for (let seed = 1; seed <= 300; seed++) {
+      const s = game([{ by: [by], bins, things: 9, other: 3 }], seed);
+      const asked = s.bins.filter((b) => !b.rule.other).map((b) => b.rule[by]);
+      for (const t of s.things.filter((x) => x.food >= 0)) expect(asked, `${by} ${bins} seed ${seed}: food ${t.food}`).not.toContain(LIKE[by][t.food]);
     }
   });
 

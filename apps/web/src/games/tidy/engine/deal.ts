@@ -50,11 +50,18 @@ function make(s: GameState, base: Part, vary: ReadonlyArray<readonly [Attr, numb
   return t;
 }
 
-/** A thing from the other cupboard: a toy among the food, a food among the toys. */
-function stranger(s: GameState, food: boolean): Thing {
-  return food
-    ? make(s, { hue: randInt(s, DOMAIN.hue), shape: randInt(s, DOMAIN.shape) }, [], 0, {})
-    : make(s, { food: randInt(s, DOMAIN.food) }, [], 0, {});
+/** What a food looks like among the toys, as it is drawn: apples and strawberries are red; an apple is round, a carrot a triangle, a strawberry a heart (-1: like none). */
+export const LIKE: Readonly<Record<'hue' | 'shape', readonly number[]>> = { hue: [0, -1, 0, -1], shape: [0, 2, 4, -1] };
+
+/**
+ * A thing from the other cupboard: a toy among the food, a food among the toys. Never a food that a sign could be read
+ * to ask for: a red apple does belong with the red things, whatever cupboard it came from.
+ */
+function stranger(s: GameState, food: boolean, signs: readonly Part[]): Thing {
+  if (food) return make(s, { hue: randInt(s, DOMAIN.hue), shape: randInt(s, DOMAIN.shape) }, [], 0, {});
+  const asked = (kind: number) => signs.some((p) => (['hue', 'shape'] as const).some((a) => p[a] !== undefined && p[a] === LIKE[a][kind]));
+  const kinds = Array.from({ length: DOMAIN.food }, (_, i) => i).filter((kind) => !asked(kind));
+  return make(s, { food: kinds[randInt(s, kinds.length)]! }, [], 0, {});
 }
 
 /**
@@ -112,7 +119,7 @@ export function dealRound(s: GameState, def: RoundDef): Thing[] {
       rules.push(ruleOf({ ...part, count: def.count ? counts[i]! : 0 }));
     });
     for (let j = 0; j < odd; j++) {
-      things.push(spare.length && (by.length === 2 || def.near) ? make(s, base, vary, k++, spare[j % spare.length]!) : stranger(s, food));
+      things.push(spare.length && (by.length === 2 || def.near) ? make(s, base, vary, k++, spare[j % spare.length]!) : stranger(s, food, own));
     }
   }
 

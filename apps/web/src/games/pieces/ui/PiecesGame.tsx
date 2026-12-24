@@ -236,7 +236,7 @@ export function PiecesGame(props: PiecesGameProps) {
     if (!waits || !byKeys) return;
     const at = document.activeElement;
     const board = wrap.current?.querySelector('[data-board]');
-    if (at && at !== document.body && !board?.contains(at)) return;
+    if (at && at !== document.body && at !== wrap.current && !board?.contains(at)) return;
     const keys = navKeys(wrap.current);
     if (!keys.includes(at as HTMLButtonElement)) (keys.find((key) => key.dataset.held !== undefined) ?? keys[0])?.focus();
   }, [waits, byKeys, hud.rev]);

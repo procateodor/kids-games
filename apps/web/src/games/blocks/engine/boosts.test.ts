@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { configForEndless } from './config';
-import { BOOSTS, applyBoosts, createGame, fitsSomewhere, place } from './game';
+import { BOOSTS, applyBoosts, createGame, fitsSomewhere, patchesLeft, place } from './game';
 import { FULL, N } from './plot';
 import { DOT, SHAPES } from './shapes';
-import { FREE, type BlocksEvent, type GameState } from './types';
+import { FREE, WEED, type BlocksEvent, type GameState } from './types';
 
 /* Peticele's boosts (D-174): a seedling, or a row cleared, the first time nothing fits. */
 
@@ -73,6 +73,32 @@ describe('Peticele\'s boosts', () => {
     applyBoosts(s, ['clearing', 'seedling']);
     plantDot(s);
     expect(s.rescues).toEqual({ seedling: 0, clearing: 1 });
+  });
+
+  it('the seedling is a gift: it takes none of a level’s counted patches', () => {
+    // three patches of the budget of five are out; one is planted, and the seedling comes in its empty place
+    const s = nearlyStuck(SQUARE);
+    s.cfg = { ...s.cfg, budget: 5 };
+    applyBoosts(s, ['seedling']);
+    expect([s.dealt, patchesLeft(s)]).toEqual([3, 5]);
+    plantDot(s);
+    expect(s.tray.filter(Boolean)).toHaveLength(3);
+    // four of the level's own are still to come, and the gift
+    expect([s.dealt, patchesLeft(s)]).toEqual([3, 5]);
+    expect(s.tray[0]!.id).toBeLessThan(0);
+  });
+
+  it('a row cleared with the last weeds in it wins the level that asks for them', () => {
+    const s = nearlyStuck(LINE);
+    // with the seedling planted the top row has one hole left: the fullest there is, and the one that is cleared
+    s.cells[1] = WEED;
+    s.cfg = { ...s.cfg, goal: { kind: 'weeds' } };
+    s.weedsAtStart = s.weedsLeft = 1;
+    applyBoosts(s, ['clearing']);
+    const ev = plantDot(s);
+    expect(s.weedsLeft).toBe(0);
+    expect(s.status).toBe('won');
+    expect(ev.filter((e) => e.type === 'win')).toHaveLength(1);
   });
 
   it('a run with none of its boosts is the run as it was', () => {

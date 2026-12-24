@@ -12,8 +12,24 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   field: string;
   /** The faint lines of the field's floor. */
   fieldLine: string;
+  /** The field's edge: the sides the ball bounces off. */
+  fieldEdge: string;
   grass: string;
   grassDark: string;
+  /** What stands behind the field: the far hills, the trees on them, the clouds, the sun (the moon in the evening). */
+  hill: string;
+  hillNear: string;
+  tree: Tone;
+  trunk: string;
+  cloud: string;
+  sun: string;
+  sunRim: string;
+  /** On the grass: its tufts, the flowers and their hearts, the frog's pond. */
+  tuft: string;
+  flowers: readonly [string, string, string];
+  heart: string;
+  water: string;
+  waterRim: string;
   /** The six block colours: red, orange, yellow, green, blue, purple. */
   hues: readonly Tone[];
   stone: Tone;
@@ -22,7 +38,7 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   gold: Tone;
   band: string;
   crack: string;
-  ball: Tone;
+  ball: Tone & { ring: string; stripe: string };
   looks: Record<LookId, Tone & { stripes?: readonly string[] }>;
   power: Record<PowerKind | 'coin', Tone>;
   net: string;
@@ -42,18 +58,44 @@ export function readPalette(el: Element): Palette {
   const amber: RGB = mixRGB(hue.gold[500], hue.orange[500], 0.5);
   const wood = mixRGB(hue.orange[700], hue.gold[500], 0.35);
   // the day goes by with the chapters: the morning, a golden afternoon, the evening
+  // (gold over a blue or purple brand would be grey: the golden chapter's meadow is green under every brand)
+  const green = { 300: mixRGB(hue.green[500], WHITE, 0.2), 500: hue.green[500], 700: hue.green[700] };
+  const land = (lit: RGB, share: number, base: Record<300 | 500 | 700, RGB> = brand) => {
+    const near = mixRGB(base[300], lit, share);
+    const far = mixRGB(base[500], lit, share);
+    const leaf = mixRGB(hue.green[700], lit, share * 0.9);
+    const by = (c: RGB, light: number, deep: number) => rgb(dark ? mixRGB(card, c, deep) : mixRGB(c, WHITE, light));
+    return {
+      grass: rgb(dark ? mixRGB(card, mixRGB(base[700], lit, share * 0.6), 0.5) : near), grassDark: rgb(dark ? mixRGB(card, mixRGB(base[700], lit, share * 0.6), 0.72) : far),
+      hill: by(far, 0.62, 0.24), hillNear: by(far, 0.42, 0.34), tuft: rgb(dark ? mixRGB(card, base[500], 0.62) : mixRGB(far, hue.green[700], 0.25)),
+      tree: { face: by(leaf, 0.3, 0.42), edge: by(leaf, 0.14, 0.3), light: by(leaf, 0.44, 0.52) }, trunk: by(hue.orange[700], 0.35, 0.4),
+    };
+  };
   const light = (c: RGB, sky: number) => ({
     sky: rgb(dark ? mixRGB(mixRGB(card, hue.night[900], 0.55), c, 0.14) : mixRGB(c, WHITE, sky)),
-    field: rgb(dark ? mixRGB(card, c, 0.09) : mixRGB(c, WHITE, 0.89)), fieldLine: rgb(dark ? mixRGB(card, WHITE, 0.05) : mixRGB(c, WHITE, 0.78)),
+    field: rgb(dark ? mixRGB(card, c, 0.09) : mixRGB(c, WHITE, 0.89)), fieldLine: rgb(dark ? mixRGB(card, mixRGB(c, WHITE, 0.5), 0.09) : mixRGB(c, WHITE, 0.76)),
+    fieldEdge: rgb(dark ? mixRGB(card, mixRGB(c, WHITE, 0.4), 0.3) : mixRGB(c, WHITE, 0.34)),
   });
+  const moon: RGB = mixRGB(hue.gold[500], WHITE, 0.72);
   return {
     ...t,
-    places: [{}, light(mixRGB(hue.gold[500], hue.orange[500], 0.35), 0.66), light(mixRGB(hue.purple[500], hue.blue[500], 0.3), 0.6)],
+    ...land(hue.green[500], 0),
+    places: [
+      {},
+      { ...light(mixRGB(hue.gold[500], hue.orange[500], 0.35), 0.66), ...land(hue.gold[500], 0.34, green), sun: rgb(dark ? mixRGB(card, moon, 0.8) : mixRGB(hue.orange[500], hue.gold[500], 0.5)), sunRim: rgb(hue.orange[500], dark ? 0.12 : 0.3) },
+      { ...light(mixRGB(hue.purple[500], hue.blue[500], 0.3), 0.6), ...land(mixRGB(hue.blue[700], hue.purple[700], 0.35), 0.3), sun: rgb(dark ? mixRGB(card, moon, 0.8) : moon), sunRim: rgb(WHITE, dark ? 0.1 : 0.5) },
+    ],
     sky: rgb(dark ? mixRGB(card, hue.night[900], 0.55) : mixRGB(hue.blue[300], WHITE, 0.72)),
     field: rgb(dark ? mixRGB(card, hue.blue[700], 0.12) : mixRGB(hue.blue[300], WHITE, 0.88)),
-    fieldLine: rgb(dark ? mixRGB(card, WHITE, 0.05) : mixRGB(hue.blue[300], WHITE, 0.76)),
-    grass: rgb(dark ? mixRGB(card, brand[700], 0.5) : brand[300]),
-    grassDark: rgb(dark ? mixRGB(card, brand[700], 0.72) : brand[500]),
+    fieldLine: rgb(dark ? mixRGB(card, mixRGB(hue.blue[300], WHITE, 0.4), 0.09) : mixRGB(hue.blue[300], WHITE, 0.74)),
+    fieldEdge: rgb(dark ? mixRGB(card, mixRGB(hue.blue[300], WHITE, 0.4), 0.3) : mixRGB(hue.blue[300], WHITE, 0.3)),
+    cloud: rgb(dark ? mixRGB(card, WHITE, 0.13) : WHITE, dark ? 1 : 0.85),
+    sun: rgb(dark ? mixRGB(card, moon, 0.8) : mixRGB(hue.gold[500], WHITE, 0.2)),
+    sunRim: rgb(hue.gold[500], dark ? 0.12 : 0.34),
+    flowers: dark ? [rgb(mixRGB(card, WHITE, 0.7)), rgb(mixRGB(card, hue.pink[500], 0.7)), rgb(mixRGB(card, hue.gold[500], 0.7))] : [rgb(WHITE), rgb(mixRGB(hue.pink[500], WHITE, 0.25)), rgb(yellow)],
+    heart: rgb(dark ? mixRGB(card, hue.orange[500], 0.7) : hue.orange[500]),
+    water: rgb(dark ? mixRGB(card, hue.blue[500], 0.42) : mixRGB(hue.blue[300], WHITE, 0.3)),
+    waterRim: rgb(dark ? mixRGB(card, hue.blue[700], 0.5) : mixRGB(hue.blue[500], WHITE, 0.1)),
     hues: [tone(hue.red[500], dark), tone(hue.orange[500], dark), tone(yellow, dark), tone(hue.green[500], dark), tone(hue.blue[500], dark), tone(hue.purple[500], dark)],
     stone: tone(dark ? mixRGB(card, WHITE, 0.3) : mixRGB(ink, WHITE, 0.52), dark),
     stoneSpeck: rgb(dark ? mixRGB(card, WHITE, 0.18) : mixRGB(ink, WHITE, 0.38)),
@@ -61,7 +103,8 @@ export function readPalette(el: Element): Palette {
     gold: tone(amber, dark),
     band: rgb(dark ? mixRGB(card, WHITE, 0.85) : WHITE),
     crack: rgb(mixRGB(hue.night[900], ink, 0.3)),
-    ball: { face: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE), edge: rgb(dark ? mixRGB(card, WHITE, 0.5) : mixRGB(ink, WHITE, 0.55)), light: rgb(WHITE) },
+    // white with a red stripe and a dark rim: a white ball on the pale field was hard to follow
+    ball: { face: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE), edge: rgb(dark ? mixRGB(card, WHITE, 0.5) : mixRGB(ink, WHITE, 0.55)), light: rgb(WHITE), ring: rgb(dark ? mixRGB(hue.night[900], card, 0.3) : mixRGB(hue.night[900], ink, 0.5)), stripe: rgb(hue.red[500]) },
     looks: {
       plank: tone(wood, dark),
       leaf: tone(hue.green[500], dark),

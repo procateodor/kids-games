@@ -14,19 +14,51 @@ export interface Hit { kind: 'tool' | 'food' | 'tray' | 'board'; i: number; x: n
 interface Heart { on: boolean; x: number; y: number; born: number; size: number }
 
 /** A tool about the origin, `r` pixels to its half-width: flat shapes on a darker lip, as everything in Poiana. */
+/** One oval of a path that has others: moved to first, so no line joins it to the last one. */
+function oval(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number): void {
+  ctx.moveTo(x + rx, y);
+  ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
+}
+
+/** The towel's cloth, hung over a rail: a straight top with round corners, sides in soft waves; `dy` moves it down for the darker lip. */
+function towelPath(ctx: CanvasRenderingContext2D, r: number, dy: number): void {
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.6, -r * 0.8 + dy);
+  ctx.lineTo(r * 0.6, -r * 0.8 + dy);
+  ctx.quadraticCurveTo(r * 0.78, -r * 0.8 + dy, r * 0.78, -r * 0.6 + dy);
+  ctx.bezierCurveTo(r * 0.84, -r * 0.2 + dy, r * 0.7, r * 0.1 + dy, r * 0.8, r * 0.56 + dy);
+  ctx.quadraticCurveTo(r * 0.4, r * 0.74 + dy, 0, r * 0.6 + dy);
+  ctx.quadraticCurveTo(-r * 0.4, r * 0.46 + dy, -r * 0.8, r * 0.6 + dy);
+  ctx.bezierCurveTo(-r * 0.7, r * 0.1 + dy, -r * 0.84, -r * 0.2 + dy, -r * 0.78, -r * 0.6 + dy);
+  ctx.quadraticCurveTo(-r * 0.78, -r * 0.8 + dy, -r * 0.6, -r * 0.8 + dy);
+  ctx.closePath();
+}
+
 function drawTool(ctx: CanvasRenderingContext2D, tool: Tool, r: number, pal: Palette): void {
   const t = pal.tools[tool];
   const lip = Math.max(1.5, r * 0.15);
   if (tool === 'sponge') {
-    slab(ctx, -r * 0.85, -r * 0.58, r * 1.7, r * 1.0, r * 0.3, t.face, t.edge, lip);
+    slab(ctx, -r * 0.88, -r * 0.5, r * 1.76, r * 1.02, r * 0.34, t.face, t.edge, lip);
     ctx.fillStyle = pal.hole;
     ctx.beginPath();
-    ctx.ellipse(-r * 0.42, -r * 0.2, r * 0.15, r * 0.11, 0, 0, TAU);
-    ctx.ellipse(r * 0.1, -r * 0.3, r * 0.1, r * 0.08, 0, 0, TAU);
-    ctx.ellipse(r * 0.5, -r * 0.05, r * 0.14, r * 0.1, 0, 0, TAU);
-    ctx.ellipse(-r * 0.08, r * 0.12, r * 0.12, r * 0.09, 0, 0, TAU);
-    ctx.ellipse(-r * 0.56, r * 0.2, r * 0.08, r * 0.06, 0, 0, TAU);
+    oval(ctx, -r * 0.5, r * 0.02, r * 0.13, r * 0.1);
+    oval(ctx, -r * 0.1, r * 0.22, r * 0.15, r * 0.11);
+    oval(ctx, r * 0.24, -r * 0.02, r * 0.1, r * 0.08);
+    oval(ctx, r * 0.56, r * 0.14, r * 0.13, r * 0.1);
+    oval(ctx, -r * 0.54, r * 0.32, r * 0.07, r * 0.055);
+    oval(ctx, r * 0.24, r * 0.38, r * 0.07, r * 0.055);
     ctx.fill();
+    // a dollop of suds on its back, with a blue edge all round: white on a white key would read as a bite
+    for (let pass = 0; pass < 2; pass++) {
+      const y = pass ? 0 : r * 0.02;
+      const e = pass ? 0 : Math.max(1.2, r * 0.07);
+      ctx.fillStyle = pass ? pal.foam : pal.sudsEdge;
+      ctx.beginPath();
+      oval(ctx, -r * 0.4, -r * 0.48 + y, r * 0.24 + e, r * 0.2 + e);
+      oval(ctx, 0, -r * 0.58 + y, r * 0.31 + e, r * 0.27 + e);
+      oval(ctx, r * 0.38, -r * 0.46 + y, r * 0.21 + e, r * 0.18 + e);
+      ctx.fill();
+    }
   } else if (tool === 'shower') {
     // a watering can: the handle behind, the spout to its rose, the can
     ctx.strokeStyle = t.edge;
@@ -38,26 +70,54 @@ function drawTool(ctx: CanvasRenderingContext2D, tool: Tool, r: number, pal: Pal
     ctx.moveTo(-r * 0.36, r * 0.36); ctx.lineTo(-r * 0.98, -r * 0.42); ctx.lineTo(-r * 0.8, -r * 0.56); ctx.lineTo(-r * 0.3, 0);
     ctx.fill();
     slab(ctx, -r * 0.45, -r * 0.36, r * 0.98, r * 0.92, r * 0.2, t.face, t.edge, lip);
+    ctx.fillStyle = t.edge;
+    ctx.beginPath(); ctx.ellipse(r * 0.04, -r * 0.34, r * 0.38, r * 0.1, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = t.light;
-    ctx.beginPath(); ctx.roundRect(-r * 0.3, -r * 0.2, r * 0.14, r * 0.5, r * 0.07); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-r * 0.3, -r * 0.1, r * 0.14, r * 0.46, r * 0.07); ctx.fill();
     ctx.fillStyle = pal.rose;
     ctx.beginPath(); ctx.ellipse(-r * 0.92, -r * 0.52, r * 0.28, r * 0.17, -0.9, 0, TAU); ctx.fill();
-  } else if (tool === 'towel') {
-    slab(ctx, -r * 0.74, -r * 0.72, r * 1.48, r * 1.3, r * 0.2, t.face, t.edge, lip);
-    ctx.fillStyle = pal.stripe;
-    ctx.fillRect(-r * 0.74, -r * 0.3, r * 1.48, r * 0.17);
-    ctx.fillRect(-r * 0.74, r * 0.06, r * 1.48, r * 0.17);
-    ctx.fillStyle = t.light;
-    ctx.beginPath(); ctx.roundRect(-r * 0.74, -r * 0.72, r * 1.48, r * 0.26, [r * 0.2, r * 0.2, 0, 0]); ctx.fill();
-  } else {
-    // a brush: the bristles under its wooden back
-    ctx.fillStyle = pal.bristle;
+    ctx.fillStyle = t.edge;
     ctx.beginPath();
-    for (let k = 0; k < 6; k++) ctx.roundRect(-r * 0.66 + k * r * 0.235, 0, r * 0.15, r * 0.56, r * 0.06);
+    oval(ctx, -r * 1.01, -r * 0.42, r * 0.04, r * 0.04); oval(ctx, -r * 0.92, -r * 0.53, r * 0.04, r * 0.04); oval(ctx, -r * 0.83, -r * 0.64, r * 0.04, r * 0.04);
     ctx.fill();
-    slab(ctx, -r * 0.86, -r * 0.5, r * 1.72, r * 0.6, r * 0.3, t.face, t.edge, lip);
+  } else if (tool === 'towel') {
+    // the fringe, the cloth with its two bands and its folds
+    ctx.strokeStyle = t.edge;
+    ctx.lineWidth = r * 0.09;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let k = -3; k <= 3; k++) { const x = k * r * 0.23; ctx.moveTo(x, r * 0.55); ctx.lineTo(x * 1.03, r * (0.86 + (k > 0 ? 0.05 : 0))); }
+    ctx.stroke();
+    ctx.fillStyle = t.edge;
+    towelPath(ctx, r, lip * 0.7); ctx.fill();
+    ctx.save();
+    towelPath(ctx, r, 0);
+    ctx.fillStyle = t.face; ctx.fill();
+    ctx.clip();
+    ctx.strokeStyle = pal.stripe;
+    ctx.lineWidth = r * 0.15;
+    ctx.beginPath();
+    for (const y of [0.04, 0.32]) { ctx.moveTo(-r, r * y); ctx.quadraticCurveTo(-r * 0.4, r * (y - 0.12), 0, r * y); ctx.quadraticCurveTo(r * 0.4, r * (y + 0.12), r, r * y); }
+    ctx.stroke();
+    ctx.strokeStyle = t.light;
+    ctx.lineWidth = r * 0.1;
+    ctx.beginPath(); ctx.moveTo(-r * 0.52, -r * 0.58); ctx.quadraticCurveTo(-r * 0.56, -r * 0.4, -r * 0.52, -r * 0.26); ctx.stroke();
+    ctx.strokeStyle = t.edge;
+    ctx.globalAlpha *= 0.4;
+    ctx.lineWidth = r * 0.07;
+    ctx.beginPath(); ctx.moveTo(r * 0.36, -r * 0.62); ctx.quadraticCurveTo(r * 0.46, -r * 0.1, r * 0.34, r * 0.62); ctx.moveTo(-r * 0.12, -r * 0.55); ctx.quadraticCurveTo(-r * 0.2, 0, -r * 0.1, r * 0.5); ctx.stroke();
+    ctx.restore();
+  } else {
+    // a brush: the bristles in tufts under its wooden back
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? pal.bristle : pal.bristleEdge;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) ctx.roundRect(-r * 0.74 + k * r * 0.255, -r * 0.05, r * 0.2, r * (pass ? 0.62 : 0.72), r * 0.08);
+      ctx.fill();
+    }
+    slab(ctx, -r * 0.88, -r * 0.62, r * 1.76, r * 0.6, r * 0.3, t.face, t.edge, lip);
     ctx.fillStyle = t.light;
-    ctx.beginPath(); ctx.roundRect(-r * 0.56, -r * 0.38, r * 0.8, r * 0.12, r * 0.06); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-r * 0.58, -r * 0.48, r * 0.8, r * 0.13, r * 0.06); ctx.fill();
   }
 }
 
@@ -144,16 +204,18 @@ export class CareRenderer implements StageRenderer<Palette> {
     this.sprites.setScale(sf.dpr);
     const { w, h } = sf;
     this.row = h >= w * 0.9;
+    // on a tablet the friend is much larger than on a phone, and so are the keys
+    const most = Math.min(w, h) >= 600 ? 62 : 48;
     if (this.row) {
       // upright: four keys in a row under the friend
-      this.keyR = clamp((w - 24) / 8, 30, 48);
+      this.keyR = clamp((w - 24) / 8, 30, most);
       this.trayH = this.keyR * 2 + 26;
       this.trayW = w; this.trayX = 0; this.trayY = h - this.trayH;
       this.aw = w; this.ah = h - this.trayH;
     } else {
       // sideways: a column at the right, or two columns where four keys do not fit one above the other
       this.cols = h >= 376 ? 1 : 2;
-      this.keyR = this.cols === 1 ? clamp((h - 40) / 8, 40, 48) : clamp((h - 34) / 4, 30, 46);
+      this.keyR = this.cols === 1 ? clamp((h - 40) / 8, 40, most) : clamp((h - 34) / 4, 30, 46);
       this.trayW = this.cols * this.keyR * 2 + (this.cols + 1) * 12;
       this.trayH = h; this.trayX = w - this.trayW; this.trayY = 0;
       this.aw = w - this.trayW; this.ah = h;
@@ -348,11 +410,27 @@ export class CareRenderer implements StageRenderer<Palette> {
     slab(ctx, x - f, y - f, w + f * 2, h + f * 2, f * 1.6, pal.wood.face, pal.wood.edge, f * 0.8);
     ctx.save();
     ctx.beginPath(); ctx.roundRect(x, y, w, h, f); ctx.clip();
-    const night = this.look === 'gold';
+    // at night (the golden tub's, or the dark theme's) the moon is out, with a few stars
+    const night = this.look === 'gold' || pal.dark;
     ctx.fillStyle = night ? pal.nightSky : pal.sky;
     ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = night ? pal.moon : pal.sun.face;
-    ctx.beginPath(); ctx.arc(x + w * 0.74, y + h * 0.3, w * 0.12, 0, TAU); ctx.fill();
+    const mx = x + w * 0.76;
+    const my = y + h * 0.27;
+    if (night) {
+      ctx.fillStyle = pal.moon;
+      ctx.beginPath();
+      ctx.arc(mx, my, w * 0.12, Math.PI * 0.35, Math.PI * 1.65);
+      ctx.arc(mx + w * 0.075, my, w * 0.107, Math.PI * 1.5, Math.PI * 0.5, true);
+      ctx.fill();
+      ctx.beginPath();
+      oval(ctx, x + w * 0.14, y + h * 0.18, w * 0.014, w * 0.014); oval(ctx, x + w * 0.34, y + h * 0.34, w * 0.018, w * 0.018); oval(ctx, x + w * 0.6, y + h * 0.13, w * 0.012, w * 0.012);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = pal.sun.face;
+      ctx.beginPath(); ctx.arc(mx, my, w * 0.12, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.foam;
+      ctx.beginPath(); oval(ctx, x + w * 0.17, y + h * 0.3, w * 0.075, w * 0.06); oval(ctx, x + w * 0.27, y + h * 0.26, w * 0.09, w * 0.08); oval(ctx, x + w * 0.36, y + h * 0.31, w * 0.065, w * 0.05); ctx.fill();
+    }
     ctx.fillStyle = pal.hillFar;
     ctx.beginPath(); ctx.ellipse(x + w * 0.2, y + h * 1.02, w * 0.6, h * 0.42, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = pal.hill;
@@ -374,22 +452,37 @@ export class CareRenderer implements StageRenderer<Palette> {
     const y = cy - 0.1 * this.unit;
     const w = 1.9 * u;
     const lip = Math.max(2, u * 0.05);
-    // the soap
-    slab(ctx, x + u * 0.12, y - u * 0.2, u * 0.4, u * 0.2, u * 0.07, pal.soap.face, pal.soap.edge, 0);
-    // a bottle
+    // the soap in its dish, with two bubbles
+    slab(ctx, x + u * 0.12, y - u * 0.27, u * 0.42, u * 0.2, u * 0.09, pal.soap.face, pal.soap.edge, u * 0.03);
+    ctx.fillStyle = pal.soap.light;
+    ctx.beginPath(); ctx.roundRect(x + u * 0.19, y - u * 0.235, u * 0.2, u * 0.045, u * 0.02); ctx.fill();
+    slab(ctx, x + u * 0.06, y - u * 0.08, u * 0.54, u * 0.08, u * 0.04, pal.plate.face, pal.plate.edge, 0);
+    ctx.fillStyle = pal.bubble;
+    ctx.beginPath(); oval(ctx, x + u * 0.45, y - u * 0.36, u * 0.055, u * 0.055); oval(ctx, x + u * 0.34, y - u * 0.45, u * 0.035, u * 0.035); ctx.fill();
+    // a bottle of shampoo: its pump, and a drop on its label
     const b = pal.tools.shower;
-    slab(ctx, x + u * 0.72, y - u * 0.5, u * 0.26, u * 0.5, u * 0.07, b.face, b.edge, 0);
-    slab(ctx, x + u * 0.79, y - u * 0.62, u * 0.12, u * 0.14, u * 0.03, pal.white, pal.white, 0);
-    // the duck
-    ctx.fillStyle = pal.duck.face;
-    ctx.beginPath();
-    ctx.ellipse(x + u * 1.38, y - u * 0.15, u * 0.24, u * 0.15, 0, 0, TAU);
-    ctx.moveTo(x + u * 1.66, y - u * 0.34); ctx.arc(x + u * 1.53, y - u * 0.34, u * 0.13, 0, TAU);
-    ctx.fill();
+    ctx.fillStyle = pal.plate.edge;
+    ctx.beginPath(); ctx.roundRect(x + u * 0.83, y - u * 0.72, u * 0.06, u * 0.18, u * 0.02); ctx.roundRect(x + u * 0.74, y - u * 0.75, u * 0.17, u * 0.07, u * 0.03); ctx.fill();
+    slab(ctx, x + u * 0.7, y - u * 0.56, u * 0.32, u * 0.56, u * 0.1, b.face, b.edge, 0);
+    ctx.fillStyle = pal.white;
+    ctx.beginPath(); ctx.roundRect(x + u * 0.74, y - u * 0.4, u * 0.24, u * 0.26, u * 0.05); ctx.fill();
+    ctx.fillStyle = b.face;
+    ctx.beginPath(); ctx.moveTo(x + u * 0.86, y - u * 0.37); ctx.quadraticCurveTo(x + u * 0.94, y - u * 0.25, x + u * 0.86, y - u * 0.18); ctx.quadraticCurveTo(x + u * 0.78, y - u * 0.25, x + u * 0.86, y - u * 0.37); ctx.fill();
+    // the duck: its tail up, its wing folded
+    for (let pass = 0; pass < 2; pass++) {
+      const d = pass ? u * 0.03 : 0;
+      ctx.fillStyle = pass ? pal.duck.face : pal.duck.edge;
+      ctx.beginPath();
+      oval(ctx, x + u * 1.4, y - u * 0.15 - d, u * 0.25, u * 0.15);
+      oval(ctx, x + u * 1.55, y - u * 0.37 - d, u * 0.14, u * 0.14);
+      ctx.moveTo(x + u * 1.18, y - u * 0.17 - d); ctx.lineTo(x + u * 1.12, y - u * 0.34 - d); ctx.lineTo(x + u * 1.32, y - u * 0.27 - d);
+      ctx.fill();
+    }
+    ctx.beginPath(); ctx.ellipse(x + u * 1.35, y - u * 0.19, u * 0.13, u * 0.07, 0.15, 0, TAU); ctx.fillStyle = pal.duck.edge; ctx.fill();
     ctx.fillStyle = pal.beak;
-    ctx.beginPath(); ctx.moveTo(x + u * 1.63, y - u * 0.38); ctx.lineTo(x + u * 1.78, y - u * 0.32); ctx.lineTo(x + u * 1.63, y - u * 0.27); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + u * 1.66, y - u * 0.44); ctx.lineTo(x + u * 1.82, y - u * 0.38); ctx.lineTo(x + u * 1.66, y - u * 0.33); ctx.fill();
     ctx.fillStyle = pal.pupil;
-    ctx.beginPath(); ctx.arc(x + u * 1.56, y - u * 0.37, u * 0.025, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + u * 1.59, y - u * 0.43, u * 0.03, 0, TAU); ctx.fill();
     slab(ctx, x, y, w, Math.max(5, u * 0.12), 3, pal.wood.face, pal.wood.edge, lip);
   }
 
@@ -400,7 +493,7 @@ export class CareRenderer implements StageRenderer<Palette> {
     const shore = cy + 0.15 * u;
     sf.fill(P.wall);
     ctx.fillStyle = pal.hillFar;
-    ctx.beginPath(); ctx.ellipse(cx - 2.2 * u, shore, 3.4 * u, 0.95 * u, 0, 0, TAU); ctx.ellipse(cx + 3 * u, shore, 3.2 * u, 0.7 * u, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); oval(ctx, cx - 2.2 * u, shore, 3.4 * u, 0.95 * u); oval(ctx, cx + 3 * u, shore, 3.2 * u, 0.7 * u); ctx.fill();
     ctx.fillStyle = pal.hill;
     ctx.fillRect(sf.left, shore - u * 0.12, sf.fullW, u * 0.3);
     ctx.fillStyle = P.floor;
@@ -651,7 +744,7 @@ export class CareRenderer implements StageRenderer<Palette> {
       this.lumps(ctx, x + jig, y, r, i, t.face);
       ctx.fillStyle = t.light;
       ctx.globalAlpha = a0 * 0.3;
-      ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.3, r * 0.16, 0, TAU); ctx.arc(x + r * 0.3, y + r * 0.1, r * 0.1, 0, TAU); ctx.fill();
+      ctx.beginPath(); oval(ctx, x - r * 0.25, y - r * 0.3, r * 0.16, r * 0.16); oval(ctx, x + r * 0.3, y + r * 0.1, r * 0.1, r * 0.1); ctx.fill();
       ctx.globalAlpha = a0;
       if (sp.tough) {
         ctx.strokeStyle = pal.crack;
@@ -695,7 +788,7 @@ export class CareRenderer implements StageRenderer<Palette> {
     this.lumps(ctx, x, y + lip, r * k * breath, i + 3, pal.foamShade);
     this.lumps(ctx, x, y, r * k * breath, i + 3, pal.foam);
     ctx.fillStyle = pal.foamShade;
-    ctx.beginPath(); ctx.arc(x - r * 0.2 * k, y + r * 0.15 * k, r * 0.13 * k, 0, TAU); ctx.arc(x + r * 0.3 * k, y - r * 0.2 * k, r * 0.09 * k, 0, TAU); ctx.fill();
+    ctx.beginPath(); oval(ctx, x - r * 0.2 * k, y + r * 0.15 * k, r * 0.13 * k, r * 0.13 * k); oval(ctx, x + r * 0.3 * k, y - r * 0.2 * k, r * 0.09 * k, r * 0.09 * k); ctx.fill();
   }
 
   /** Drops left by the rinse: blue beads, fading under the towel. */
@@ -815,8 +908,8 @@ export class CareRenderer implements StageRenderer<Palette> {
         ctx.beginPath(); ctx.arc(x, y, r - ctx.lineWidth / 2, 0, TAU); ctx.stroke();
       }
       ctx.save();
-      ctx.translate(x, y + (tool === 'brush' ? -r * 0.04 : r * 0.04));
-      drawTool(ctx, tool, r * 0.58, pal);
+      ctx.translate(x + (tool === 'shower' ? r * 0.06 : 0), y + (tool === 'sponge' ? r * 0.08 : 0));
+      drawTool(ctx, tool, r * 0.66, pal);
       ctx.restore();
     }
   }
@@ -876,6 +969,10 @@ export class CareRenderer implements StageRenderer<Palette> {
       }
     } else if (down && !still && this.frame % 7 === 0 && s.tool === 'sponge') {
       this.sparks.emit(x + (noise(this.frame) - 0.5) * r, y, 0, -u * 0.5, pal.foam, Math.max(2, u * 0.045), 420);
+    } else if (down && !still && this.frame % 9 === 0 && (s.tool === 'towel' || s.tool === 'brush') && s.friend.spots.some((sp) => s.step - sp.workAt < 3)) {
+      // the towel wipes off a drop, the brush a crumb of leaf
+      const side = noise(this.frame) * 2 - 1;
+      this.sparks.emit(x + side * r * 0.7, y, side * u * 0.7, -u * 0.6, s.tool === 'towel' ? pal.drop.face : pal.leaf.face, Math.max(2, u * 0.035), 460, u * 4);
     }
     ctx.save();
     ctx.translate(tx, ty);

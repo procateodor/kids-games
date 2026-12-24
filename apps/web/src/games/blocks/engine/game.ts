@@ -180,6 +180,10 @@ export function fitsSomewhere(s: GameState, slot: number): boolean {
   return !!patch && fitsAnywhere(s.rows, shapeOf(patch.shape));
 }
 
+/** The patches still to plant where a level counts them (the tray's and those not dealt yet), or null where it does not. */
+export const patchesLeft = (s: GameState): number | null =>
+  s.cfg.budget ? s.cfg.budget - s.dealt + s.tray.filter((p) => p !== null).length : null;
+
 /** Whether the level's goal is met. */
 export function goalMet(s: GameState): boolean {
   const g = s.cfg.goal;
@@ -242,11 +246,7 @@ export function place(s: GameState, slot: number, x: number, y: number): BlocksE
     if (s.chain > 0 && s.idle >= CHAIN_GAP) { s.chain = 0; events.push({ type: 'chainEnd' }); }
   }
 
-  if (goalMet(s)) {
-    s.status = 'won';
-    events.push({ type: 'win' });
-    return events;
-  }
+  if (goalMet(s)) return win(s, events);
   if (s.tray.every((p) => p === null)) {
     if (s.cfg.budget && s.dealt >= s.cfg.budget) return lose(s, 'budget', events);
     deal(s);
@@ -254,6 +254,8 @@ export function place(s: GameState, slot: number, x: number, y: number): BlocksE
   }
   while (!s.tray.some((p, i) => p !== null && fitsSomewhere(s, i))) {
     if (!rescue(s, events)) return lose(s, 'stuck', events);
+    // the row cleared may have held the last of the weeds
+    if (goalMet(s)) return win(s, events);
   }
   return events;
 }
@@ -281,8 +283,8 @@ function rescue(s: GameState, events: BlocksEvent[]): boolean {
       slot = 0;
       for (let i = 1; i < TRAY; i++) if (shapeOf(s.tray[i]!.shape).size > shapeOf(s.tray[slot]!.shape).size) slot = i;
     }
-    s.dealt++;
-    s.tray[slot] = { shape: DOT, id: s.dealt };
+    // (a gift: it is not one of the level's counted patches, so its id is not one of theirs)
+    s.tray[slot] = { shape: DOT, id: -s.placed };
     events.push({ type: 'rescue', kind: 'seedling', slot });
     return true;
   }
@@ -305,6 +307,12 @@ function rescue(s: GameState, events: BlocksEvent[]): boolean {
     return true;
   }
   return false;
+}
+
+function win(s: GameState, events: BlocksEvent[]): BlocksEvent[] {
+  s.status = 'won';
+  events.push({ type: 'win' });
+  return events;
 }
 
 function lose(s: GameState, cause: 'stuck' | 'budget', events: BlocksEvent[]): BlocksEvent[] {
