@@ -140,6 +140,8 @@ export interface GameState {
   /** The thing in hand (its id) or -1, and the container it is over or chosen for (-1 none). */
   held: number;
   over: number;
+  /** The thing that just went back from a wrong container (its id), until another is lifted or it is put right; else -1. */
+  astray: number;
   /** The container the keys last chose: a thing lifted with a key hangs over it. */
   aim: number;
   /** The thing the keyboard's ring is on (its id), and whether the keys are in use (the ring shows). */
