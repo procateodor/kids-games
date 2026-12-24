@@ -176,6 +176,14 @@ function useMoreBelow() {
 }
 
 /**
+ * How the start panel's parts lie: one under another; in two columns on a screen wider than tall and under 820 px tall;
+ * and on a phone on its side they flow through the two columns, evenly filled, so a tip that would lie under the first
+ * column's edge stands at the top of the second, where there is room.
+ */
+const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 [@media(orientation:landscape)_and_(max-height:820px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:820px)]:items-start',
+  'short:block short:columns-2 short:gap-3 short:[&>*]:contents short:[&>*>*]:break-inside-avoid short:[&>*>*+*]:mt-2 short:[&>*+*>*]:mt-2');
+
+/**
  * The start panel's frame: wide, its parts one under another (two columns of them on a screen wider than tall and under
  * 820 px tall, D-176; it was only a phone on its side, and a laptop's panel scrolled), and under them `foot`, the keys,
  * which stay in view: when the board is too small for all of it, only the parts scroll (D-153). `shop`: the panel holds
@@ -187,7 +195,9 @@ export function IntroFrame({ labelledBy, children, foot, shop = false }: { label
     <Panel labelledBy={labelledBy} wide={shop ? 'shop' : true} sudden="start">
       <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 short:gap-2', CARD)}>
         {/* (the room round it is for the friend's ears, which the scrolling box cut) */}
-        <div ref={parts} className="-mx-2 -mt-2 grid min-h-0 grid-cols-[minmax(0,1fr)] gap-5 overflow-y-auto px-2 pt-2 [overflow-wrap:anywhere] data-more:[mask-image:linear-gradient(to_top,transparent,black_1.75rem)] [scrollbar-width:thin] max-sm:gap-3 short:grid-cols-2 short:items-start short:gap-3 [@media(orientation:landscape)_and_(max-height:820px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:820px)]:items-start">{children}</div>
+        <div ref={parts} className="-mx-2 -mt-2 min-h-0 overflow-y-auto px-2 pt-2 [overflow-wrap:anywhere] data-more:[mask-image:linear-gradient(to_top,transparent,black_1.75rem)] [scrollbar-width:thin]">
+          <div className={PARTS}>{children}</div>
+        </div>
         {foot}
       </Card>
     </Panel>
