@@ -7,6 +7,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   soil: string;
   /** The shaded edge of the earth at the back of a cell, and its crumbs. */
   soilDeep: string;
+  /** The earth that flies as a patch is planted. */
+  crumb: string;
   /** A cell's slab by what it holds (index 1 to 7 the seedlings, 8 the weed): its face, its lip, and the sprout drawn on it. */
   face: readonly string[];
   lip: readonly string[];
@@ -83,6 +85,7 @@ export function readPalette(el: Element): Palette {
       lawnOf(hue.gold[500], 0.5, [hue.red[500], hue.orange[500], mixRGB(hue.purple[500], WHITE, 0.2)]),
     ],
     soil: rgb(soil),
+    crumb: rgb(mixRGB(soil, dark ? WHITE : BLACK, dark ? 0.2 : 0.18)),
     soilDeep: rgb(mixRGB(soil, BLACK, dark ? 0.24 : 0.13)),
     face: ['', ...hues.map(([f]) => rgb(dim(f))), rgb(weed)],
     lip: ['', ...hues.map(([, l]) => rgb(dim(l))), rgb(mixRGB(weed, BLACK, 0.35))],

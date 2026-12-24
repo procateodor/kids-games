@@ -556,7 +556,7 @@ export class BlocksRenderer {
             if (this.reducedMotion) continue;
             this.settled[i] = now;
             // crumbs of earth fly from under it
-            this.puff(e.x + cx + 0.15 + this.rand() * 0.7, e.y + cy + 0.85, 0, this.pal.soilDeep, 0.7);
+            this.puff(e.x + cx + 0.15 + this.rand() * 0.7, e.y + cy + 0.85, 0, this.pal.crumb, 0.7);
           }
           this.busy(now + SETTLE_MS);
           break;
