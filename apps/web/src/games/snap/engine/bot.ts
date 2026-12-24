@@ -64,6 +64,8 @@ function keyDown(t: Thing, m: BotMind): boolean {
     case 'beat': return t.lit || (t.pushAge >= 0 && Math.abs(t.drive) < 0.5);
     // down until it is bent far enough, then up until it is nearly straight
     case 'fro': { if (t.pushAge >= 0 && Math.abs(t.drive) >= TUNE.fro.at && t.last === t.dir) return false; return t.pushAge >= 0 || Math.abs(t.drive) < 0.35; }
+    // up to the mark, then left there
+    case 'hold': return Math.abs(t.drive) < t.mark;
     default: return true;
   }
 }

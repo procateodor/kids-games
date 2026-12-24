@@ -21,6 +21,8 @@ const NUDGE_STEPS = 7;
 const HOLD_FROM = 11;
 const HOLD_GAIN = 20;
 const HOLD_MOST = 3.6;
+/** The same for a thing that wants to be held at its mark: slow enough to see the mark come, and let go. */
+const HOLD_CALM = 0.8;
 /** To and fro, one press is one whole swing, however short: these steps, and as many bends in each. */
 const SWING_STEPS = 16;
 const SWING = 0.085;
@@ -244,10 +246,9 @@ function work(s: GameState, t: Thing): void {
     if (t.pushAge >= 0) t.pushAge++;
     t.byPush = true;
     let add = t.nudge-- > 0 ? NUDGE / NUDGE_STEPS : 0;
-    if (t.pushAge > HOLD_FROM) add = Math.min(HOLD_MOST, (t.pushAge - HOLD_FROM) * DT * HOLD_GAIN) * DT;
+    if (t.pushAge > HOLD_FROM) add = Math.min(rule === 'hold' ? HOLD_CALM : HOLD_MOST, (t.pushAge - HOLD_FROM) * DT * HOLD_GAIN) * DT;
+    // (a thing that wants to be held stays where the key has bent it once that is let go: the key's skill is to stop at the mark)
     let to = t.drive + t.dir * add;
-    // held with a key, a thing that wants to be held stops at its mark by itself: the key's skill is not to let go
-    if (rule === 'hold') to = clamp(to, -t.mark, t.mark);
     // (the bend back through straight is no work of the child's)
     if (rule === 'fro') to = t.drive * t.dir < 0 ? t.drive * 0.7 + t.dir * 0.02 : t.dir * Math.min(1, Math.abs(t.drive) + SWING);
     t.drive = to;

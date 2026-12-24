@@ -30,8 +30,8 @@ const NOTHING: readonly GameEvent[] = [];
 const KEY_CAPS = [['Space'], ['←', '→'], ['↑', '↓']] as const;
 
 const isEndless = (s: GameState): boolean => s.cfg.mode === 'endless';
-/** What may still go wrong: slips the table bears; in endless, the orders that may be spoiled before the last. */
-const leftOf = (s: GameState): number => Math.max(0, s.cfg.crumbs - s.slips) + (isEndless(s) ? 1 : 0);
+/** What may still go wrong: slips the table bears; in endless, the spoiled orders that end it (none left when it is over). */
+export const leftOf = (s: GameState): number => Math.max(0, s.cfg.crumbs - s.slips + (isEndless(s) ? 1 : 0));
 function readHud(s: GameState, t: SnapStrings): StandardHudState {
   const { unit } = tableOf(s);
   return {
@@ -115,7 +115,7 @@ export function SnapGame(props: SnapGameProps) {
           case 'ready': tell(`${big ? t.giant(t.thing[kind]) : t.thing[kind]}. ${many ? t.rule.order : ''}${many && s.thing.rule !== 'plain' ? ' ' : ''}${many && s.thing.rule === 'plain' ? '' : ruleWords(t, s.thing.rule, s.thing.way)}`); break;
           case 'creak': sound.creak(kind, e.level); break;
           case 'warn': sound.warn(kind); break;
-          case 'mark': sound.mark(); tell(t.atMark); break;
+          case 'mark': sound.mark(); tell(s.thing.byPush ? t.atMarkKey : t.atMark); break;
           case 'light': sound.light(); tell(t.light); break;
           case 'wear': sound.wear(e.n, kind); break;
           case 'notyet': sound.notyet(); tell(t.notyet); break;

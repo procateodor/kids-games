@@ -409,7 +409,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
 - **Loading**: each place's pictures and voices are packs of their own, fetched behind the start panel; without them
   (no connection) a level is played plainer, with the same rules and signs.
 - **Controls**: one finger, two fingers, a mouse; one key (tap or hold); arrows; a controller's stick, cross, triggers
-  and A (unit-tested and tried in Chromium with a fake pad).
+  and A; a key left down stops nothing by itself, the child lets go at the mark (unit-tested and tried in Chromium with a fake pad).
 - **Known issues**: difficulty is measured by simulated players, not children. Not tried on real devices, with a real
   controller or a screen reader; sound not listened to.
 

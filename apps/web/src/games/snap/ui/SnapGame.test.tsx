@@ -1,19 +1,28 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { STRINGS } from '../strings';
-import { configFromLevel } from '../engine/game';
+import { configFromLevel, createGame, tick } from '../engine/game';
+import { configForEndless } from '../engine/endless';
 import { LEVELS } from '../engine/levels';
 import { fetchArt } from '../render/packs';
 import { SNAP_LEVEL_COUNT } from '../count';
 import { snapModule } from '..';
 import { Hands } from './hands';
 import { PAD_KEY } from '../../kit/TouchPad';
-import { KEY, SnapGame } from './SnapGame';
+import { KEY, leftOf, SnapGame } from './SnapGame';
 
 // (the first place's art is there, as it is once its card has been read)
 beforeAll(async () => { HTMLCanvasElement.prototype.getContext = () => null; await fetchArt({ ...configFromLevel(LEVELS[0]!), cloth: false }); });
 const nop = () => {};
 const board = () => screen.getByRole('img', { name: /^(Trosc|Snap)!/ });
 const go = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+
+test('endless counts the spoiled orders down to none, and only then is it over', () => {
+  // (a key held through whatever comes, let go now and then: careless enough to spoil three)
+  const s = createGame(configForEndless('turbo', 3));
+  const seen = new Set([leftOf(s)]);
+  for (let n = 0; n < 60 * 400 && s.status === 'playing'; n++) { s.input.push = n % 126 < 120 ? 1 : 0; tick(s); seen.add(leftOf(s)); expect(leftOf(s) > 0).toBe(s.status === 'playing'); }
+  expect([...seen]).toEqual([3, 2, 1, 0]);
+});
 
 describe('Snap! on the page', () => {
   beforeEach(() => { vi.useFakeTimers(); });

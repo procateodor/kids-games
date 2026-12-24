@@ -120,6 +120,11 @@ describe('gentle', () => {
 });
 
 describe('hold', () => {
+  test('with the key: up to the mark and let go, it stays there and gives; a key that stays down crushes it', () => {
+    const s = ready('hold');
+    expect(kinds(play(s, 60 * 3, (_, g) => { g.input.push = Math.abs(g.thing.drive) < TUNE.hold.pose && g.thing.stay < 0.4 ? 1 : 0; }))).toContain('snap');
+    expect(slips(play(ready('hold'), 60 * 3, key(() => true)))).toContain('crush');
+  });
   test('gives by itself after a second at the mark; pulled past it, it is crushed; let go, some of the stay is kept', () => {
     const s = ready('hold');
     const ev = play(s, 30, pull(3, TUNE.hold.pose));

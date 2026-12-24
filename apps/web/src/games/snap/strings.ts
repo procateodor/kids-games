@@ -43,6 +43,7 @@ export interface SnapStrings extends ShellStrings {
   lineOff: (left: number) => string;
   light: string;
   atMark: string;
+  atMarkKey: string;
   snapped: (thing: string, done: number, of: number) => string;
   row: (n: number) => string;
   combo: (n: number) => string;
@@ -94,7 +95,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     slip: {
       fray: { brief: 'Mai repede!', line: 'S-a zdrențuit. Încearcă din nou, dintr-odată.' },
       crumble: { brief: 'Mai încet!', line: 'S-a sfărâmat puțin. Încearcă din nou, mai încet.' },
-      crush: { brief: 'Doar până la semn!', line: 'Prea tare. Îndoaie doar până la semn și ține.' },
+      crush: { brief: 'Doar până la semn!', line: 'Prea tare. Îndoaie doar până la semn.' },
       wrong: { brief: 'Cealaltă întâi!', line: 'Cealaltă parte e prima: caută punctul auriu.' },
       early: { brief: 'Așteaptă licuriciul!', line: 'Prea devreme. Așteaptă să treacă licuriciul.' },
       swing: { brief: 'Până la capăt!', line: 'A sărit înapoi. Împinge până la capăt.' },
@@ -106,11 +107,12 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     chosenWish: 'Exact ce voiam!',
     pickRule: 'Tu alegi ce rupi întâi. Ce își dorește prietenul aduce puncte în plus.',
     table: (n) => `Masa ${n}!`,
-    spoiled: (left) => (left === 1 ? 'Comandă stricată. Mai poți strica una singură.' : left > 1 ? `Comandă stricată. Mai rămân ${left}.` : 'Comandă stricată.'),
-    ordersLeft: 'comenzi care se mai pot strica',
+    spoiled: (left) => (left === 1 ? 'Comandă stricată. Încă una și ospățul se încheie.' : left > 1 ? `Comandă stricată. Mai rămân ${left}.` : 'Comandă stricată.'),
+    ordersLeft: 'comenzi stricate până se încheie ospățul',
     lineOff: (left) => (left === 1 ? 'Încă o linie.' : `Încă ${left} linii.`),
     light: 'Acum!',
     atMark: 'Ține așa!',
+    atMarkKey: 'Acum dă drumul!',
     snapped: (thing, done, of) => `${thing}: gata! ${done} din ${of}.`,
     row: (n) => `${n} la rând!`,
     combo: (n) => `Curat x${n}`,
@@ -126,7 +128,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     game: 'Snap!',
     difficulty: {
       calm: { name: 'Calm', about: 'Patient rules, and a second try at every order. The feast lasts as long as you like.' },
-      classic: { name: 'Classic', about: 'Table after table, order after order. Three spoiled orders and the feast is over.' },
+      classic: { name: 'Classic', about: 'One feast after another, order after order. Three spoiled orders and the feast is over.' },
       turbo: { name: 'Turbo', about: 'All the goodies at once, nimble rules and always something to choose.' },
     },
     goal: (n, unit) => `Snap ${enCount(n, 'thing', 'things')} for the ${['picnic', 'campfire', 'garden table', 'winter evening', 'birds’ nest', 'firefly night', 'workshop'][unit - 1] ?? 'great feast'}.`,
@@ -155,7 +157,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     slip: {
       fray: { brief: 'Quicker!', line: 'It frayed. Try again, all in one go.' },
       crumble: { brief: 'Slower!', line: 'It crumbled a little. Try again, more slowly.' },
-      crush: { brief: 'Only to the mark!', line: 'Too hard. Bend it only to the mark and hold.' },
+      crush: { brief: 'Only to the mark!', line: 'Too hard. Bend it only to the mark.' },
       wrong: { brief: 'The other one first!', line: 'The other side comes first: look for the golden dot.' },
       early: { brief: 'Wait for the firefly!', line: 'Too early. Wait for the firefly to pass.' },
       swing: { brief: 'All the way!', line: 'It sprang back. Push it all the way.' },
@@ -167,11 +169,12 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     chosenWish: 'Just what I wanted!',
     pickRule: 'You choose what to snap first. What the friend wishes for brings extra points.',
     table: (n) => `Table ${n}!`,
-    spoiled: (left) => (left === 1 ? 'Order spoiled. There is room for just one more.' : left > 1 ? `Order spoiled. ${left} left.` : 'Order spoiled.'),
-    ordersLeft: 'orders that may still be spoiled',
+    spoiled: (left) => (left === 1 ? 'Order spoiled. One more and the feast is over.' : left > 1 ? `Order spoiled. ${left} left.` : 'Order spoiled.'),
+    ordersLeft: 'spoiled orders until the feast is over',
     lineOff: (left) => (left === 1 ? 'One more line.' : `${left} more lines.`),
     light: 'Now!',
     atMark: 'Hold it there!',
+    atMarkKey: 'Now let go!',
     snapped: (thing, done, of) => `${thing}: done! ${done} of ${of}.`,
     row: (n) => `${n} in a row!`,
     combo: (n) => `Clean x${n}`,
