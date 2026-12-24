@@ -1,6 +1,7 @@
 import type { Locale } from '@poiana/shared';
-import type { AchievementLabels, PathLabels } from '@poiana/ui';
+import { formatCount, type AchievementLabels, type PathLabels } from '@poiana/ui';
 import { enCount, roCount } from '@/games/kit/strings';
+import { roDe } from '@/platform/gamification/strings';
 import type { GameSort } from './progress';
 
 /** The games pages' words (D-128), beside each game's own (the registry and its strings) and the gamification's. */
@@ -15,6 +16,15 @@ export interface GamesStrings {
     /** A card's bookmark key, read with its pressed state (D-168). */
     favourite: (title: string) => string;
   };
+  /** The hub's first card: what to play now, in one tap, and how the day stands. */
+  today: {
+    label: string;
+    titles: Record<'first' | 'back' | 'rest' | 'done' | 'new' | 'go', string>;
+    first: (game: string) => string; back: string; rest: (points: number) => string; done: string; new: string; goal: (xp: number) => string;
+    level: (n: number, total: number) => string; endless: string; best: (n: number) => string; play: string;
+  };
+  /** The day's goal reached, on the way out of a run: a proud moment, and a good place to stop. */
+  dayDone: { title: string; xp: (n: number) => string; chests: (n: number) => string; lead: string; more: string; stop: string };
   /** The hub's filters (D-168): the ages, the progress, the domain and the way to play in the drawer, the favourites beside it. */
   filters: {
     age: string; ages: Record<'3-6' | '7-10', string>;
@@ -32,7 +42,7 @@ export interface GamesStrings {
   /** The hub's orders (D-168): the menu's key, its heading, and each order's name, short name and a line about it. */
   sort: { label: string; menu: string; names: Record<GameSort, string>; short: Record<GameSort, string>; about: Record<GameSort, string> };
   /** A game's own page: the way back and its progress. */
-  game: { back: string; lead: string; /** For a game made of levels only (D-193). */ leadLevels: string; progress: string; levels: string; stars: string; best: string; guide: string; guideLevels: string; top: string };
+  game: { back: string; lead: string; /** For a game made of levels only (D-193). */ leadLevels: string; progress: string; levels: string; stars: string; best: string; guide: string; guideLevels: string; top: string; /** Every level done: what is left to do (stars still to gather, an endless mode). */ finished: (starsLeft: number, endless: boolean) => string };
   /** The dialog a claimed chest opens. */
   chest: { title: string; got: (gems: number) => string; gems: string; continue: string; close: string };
   /** What a key greyed for want of gems says. */
@@ -43,12 +53,12 @@ export interface GamesStrings {
   level: (i: number, n: number) => string;
   boss: string;
   path: PathLabels;
-  endless: { title: string; best: (n: number) => string; play: string; practice: string };
+  endless: { title: string; best: (n: number) => string; play: string; practice: (points: number) => string; beat: (best: number) => string };
   goal: { title: string; done: string; left: (n: number) => string; change: string; earn: (n: number) => string };
-  streak: { title: (n: number) => string; zero: string; atRisk: string; safe: string; freezes: string; freezesCount: (n: number, max: number) => string };
+  streak: { title: (n: number) => string; zero: string; atRisk: (next: number) => string; safe: string; best: (n: number) => string; freezes: string; freezesAbout: string; freezesCount: (n: number, max: number) => string };
   hearts: { title: string; /** The refill's name on its line (the wait or „full” goes under it). */ refillTitle: string; full: string; next: (left: string) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
-  league: { title: (tier: string) => string; endsIn: (left: string) => string; promote: string; demote: string; you: string; unranked: string; ack: string };
-  quests: { title: string; claim: string; claimed: string; resets: (left: string) => string };
+  league: { title: (tier: string) => string; ends: string; endsToday: string; promote: string; demote: string; you: string; unranked: string; ack: string; ackUp: string; finished: (place: number) => string; gems: (n: number) => string };
+  quests: { title: string; claim: string; claimed: string; resets: string; /** All three chests open. */ allDone: string; ready: (n: number) => string };
   /** The counters' popovers (hover, tap or Enter on a counter). */
   pop: { gemsTitle: string; gemsHave: (n: number) => string; gemsEarn: string; heartsTitle: string; heartsHave: (n: number, max: number) => string; heartsAbout: string; xpTitle: string; xpToday: (n: number) => string };
   /** The games' sections, one page each (a side list on a laptop, a bar at the bottom on a phone). */
@@ -56,7 +66,8 @@ export interface GamesStrings {
   /** The league's own page and its short card on the other pages. */
   leaguePage: {
     lead: string; tiers: string; see: string;
-    promoteZone: string; demoteZone: string; middle: string;
+    /** Who is just ahead and what passes them; the first place; who was passed since the last look; and who they all are. */
+    next: (xp: number, name: string) => string; first: string; passed: (name: string) => string; invented: string;
     /** „Ești pe locul” before the place, which is drawn in its zone's colour. */
     placeIs: string;
     /** How many move up, under the league's name. */
@@ -65,8 +76,8 @@ export interface GamesStrings {
   /** The quests' own page: today's quests and the achievements. */
   questsPage: { title: string; lead: string; seeAll: string };
   achievements: { title: string; tier: (t: number, n: number) => string; labels: AchievementLabels };
-  noHearts: { title: string; lead: string; leadLevels: string; practice: string; refill: (cost: number) => string; short: (gems: number) => string; wait: (left: string) => string; back: string };
-  rewards: { xp: (n: number) => string; streak: (n: number) => string; goal: string; heart: string; quest: string; achievement: string; promoted: (tier: string) => string };
+  noHearts: { title: string; lead: (points: number) => string; leadLevels: string; practice: string; other: string; refill: (cost: number) => string; wait: (left: string) => string; back: string };
+  rewards: { xp: (n: number) => string; streak: (n: number) => string; goal: string; heart: string; quest: string; achievement: string; passed: (name: string) => string; promoted: (tier: string) => string };
   days: Array<{ label: string; name: string }>;
   dayStates: Record<'played' | 'today' | 'today-played' | 'not-played' | 'future', string>;
 }
@@ -75,7 +86,7 @@ const ro: GamesStrings = {
   title: 'Jocuri',
   lead: 'Urcă pe potecă, păstrează-ți seria de zile și urcă în ligă.',
   hub: {
-    lead: 'Alege un joc. Fiecare nivel îți aduce XP, iar XP-ul te urcă în ligă.',
+    lead: 'Alege un joc și hai la joacă!',
     gamesLabel: 'Toate jocurile',
     start: 'Începe',
     continue: 'Continuă',
@@ -86,6 +97,27 @@ const ro: GamesStrings = {
     soonTitle: 'Mai multe, în curând',
     soonLead: 'Pregătim și alte jocuri. Le vei găsi aici, cu potecile și recordurile lor.',
     favourite: (t) => `Favorit: ${t}`,
+  },
+  today: {
+    label: 'Joacă acum',
+    titles: { first: 'Bun venit! Hai să ne jucăm!', back: 'Bine ai revenit!', rest: 'Inimile se odihnesc', done: 'Ținta de azi e atinsă!', new: 'Încercăm un joc nou?', go: 'Mergem mai departe?' },
+    first: (game) => `Începem cu ${game}.`,
+    back: 'Nivelurile și stelele tale sunt toate aici.',
+    rest: (n) => `Joacă fără sfârșit: la ${roDe(n)} puncte primești o inimă.`,
+    done: 'Te poți opri aici sau mai joci, cum vrei tu.',
+    new: 'Ai terminat jocurile începute. Bravo!',
+    goal: (xp) => `Încă ${roDe(xp)} XP până la ținta de azi.`,
+    level: (n, total) => `Nivelul ${n} din ${total}`,
+    endless: 'Fără sfârșit',
+    best: (n) => `Poți trece de ${formatCount(n, 'ro')}?`,
+    play: 'Joacă',
+  },
+  dayDone: {
+    title: 'Ținta de azi e atinsă!',
+    xp: (n) => `Ai strâns ${roDe(n)} XP azi`,
+    chests: (n) => (n === 1 ? 'Ai un cufăr de deschis la Misiuni' : `Ai ${n} cufere de deschis la Misiuni`),
+    lead: 'Te poți opri aici sau mai joci, cum vrei tu.',
+    more: 'Mai departe', stop: 'Gata pe azi',
   },
   filters: {
     age: 'Vârstă', ages: { '3-6': '3–6 ani', '7-10': '7–10 ani' },
@@ -108,7 +140,8 @@ const ro: GamesStrings = {
       newest: 'Jocurile venite de curând',
     },
   },
-  game: { back: 'Toate jocurile', lead: 'Urcă pe potecă nivel cu nivel sau joacă fără sfârșit și bate-ți recordul.', leadLevels: 'Urcă pe potecă nivel cu nivel și adună toate stelele.', progress: 'Progresul tău', levels: 'Niveluri', stars: 'Stele', best: 'Record', guide: 'Ghid', guideLevels: 'Nivelurile unității', top: 'Înapoi sus' },
+  game: { back: 'Toate jocurile', lead: 'Urcă pe potecă nivel cu nivel sau joacă fără sfârșit și bate-ți recordul.', leadLevels: 'Urcă pe potecă nivel cu nivel și adună toate stelele.', progress: 'Progresul tău', levels: 'Niveluri', stars: 'Stele', best: 'Record', guide: 'Ghid', guideLevels: 'Nivelurile unității', top: 'Înapoi sus',
+    finished: (left, endless) => `Ai terminat toate nivelurile! ${left > 0 ? `${left === 1 ? 'Mai e o stea' : `Mai sunt ${roCount(left, 'stea', 'stele')}`} de adunat.` : endless ? 'Ai și toate stelele. Hai la un record nou!' : 'Ai și toate stelele. Bravo!'}` },
   chest: { title: 'Cufărul s-a deschis!', got: (n) => `Ai primit ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`, gems: 'pietre prețioase', continue: 'Continuă', close: 'Închide' },
   short: (n) => `Îți mai trebuie ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}`,
   stats: { streak: (n) => (n === 1 ? 'O zi la rând' : `${roCount(n, 'zi', 'zile')} la rând`), gems: (n) => roCount(n, 'piatră prețioasă', 'pietre prețioase'), hearts: (n) => roCount(n, 'inimă', 'inimi'), xp: (n) => `${roCount(n, 'punct', 'puncte')} XP azi` },
@@ -124,15 +157,17 @@ const ro: GamesStrings = {
     title: 'Fără sfârșit',
     best: (n) => `Record: ${n.toLocaleString('ro-RO')}`,
     play: 'Joacă',
-    practice: 'Un joc bun îți aduce o inimă înapoi.',
+    practice: (n) => `La ${roDe(n)} puncte primești o inimă înapoi.`,
+    beat: (n) => `Poți trece de ${formatCount(n, 'ro')}?`,
   },
   goal: { title: 'Ținta zilei', done: 'Ținta de azi e atinsă!', left: (n) => `Încă ${n} XP până la țintă`, change: 'Schimbă ținta', earn: (n) => `Câștigă ${n} XP` },
   streak: {
     title: (n) => (n === 1 ? 'O zi la rând' : `${roCount(n, 'zi', 'zile')} la rând`),
     zero: 'Joacă azi și aprinzi flacăra.',
-    atRisk: 'Joacă azi ca să nu pierzi seria!',
+    atRisk: (n) => `Joacă azi și flacăra ajunge la ${n}!`,
     safe: 'Ai jucat azi. Ne vedem mâine!',
-    freezes: 'Înghețări de serie', freezesCount: (n, max) => `${n} din ${max}`,
+    best: (n) => `Recordul tău: ${roCount(n, 'zi', 'zile')} la rând`,
+    freezes: 'Scuturi pentru flacără', freezesAbout: 'Un scut ține flacăra aprinsă într-o zi în care nu joci.', freezesCount: (n, max) => `${n} din ${max}`,
   },
   hearts: {
     title: 'Inimi',
@@ -140,19 +175,19 @@ const ro: GamesStrings = {
     full: 'Toate sunt pline',
     next: (left) => `Următoarea: ${left}`,
     refill: (c) => `Umple inimile · ${c}`,
-    freeze: (c) => `Înghețare de serie · ${c}`,
+    freeze: (c) => `Scut pentru flacără · ${c}`,
     shop: 'Magazin',
   },
   league: {
     title: (tier) => `Liga ${tier}`,
-    endsIn: (left) => `Se termină în ${left}`,
+    ends: 'Se termină duminică seara', endsToday: 'Se termină în seara asta',
     promote: 'Urcă în liga următoare',
     demote: 'Coboară în liga dinainte',
     you: 'Tu',
-    unranked: 'Câștigă XP săptămâna asta ca să intri în clasament.',
-    ack: 'Am înțeles',
+    unranked: 'Termină un nivel și intri în clasament.',
+    ack: 'Bine!', ackUp: 'Super!', finished: (n) => `Săptămâna trecută ai terminat pe locul ${n}.`, gems: (n) => roCount(n, 'piatră prețioasă', 'pietre prețioase'),
   },
-  quests: { title: 'Misiunile zilei', claim: 'Ia cufărul', claimed: 'Primit', resets: (left) => `Misiuni noi în ${left}` },
+  quests: { title: 'Misiunile zilei', claim: 'Ia cufărul', claimed: 'Primit', resets: 'Mâine vin misiuni noi.', allDone: 'Gata cu misiunile de azi! Mâine vin altele noi.', ready: (n) => (n === 1 ? 'un cufăr de deschis' : `${n} cufere de deschis`) },
   achievements: { title: 'Realizări', tier: (t, n) => `Treapta ${t} din ${n}`, labels: { locked: 'Blocat', tiers: { bronze: 'Bronz', silver: 'Argint', gold: 'Aur', legendary: 'Legendar' } } },
   pop: {
     gemsTitle: 'Pietre prețioase',
@@ -160,7 +195,7 @@ const ro: GamesStrings = {
     gemsEarn: 'Le câștigi din cuferele misiunilor și din clasament.',
     heartsTitle: 'Inimi',
     heartsHave: (n, max) => `${n} din ${max} inimi`,
-    heartsAbout: 'Un nivel pierdut costă o inimă. Un joc bun fără sfârșit îți aduce una înapoi.',
+    heartsAbout: 'Un nivel pierdut ia o inimă. Inimile se întorc singure sau le câștigi jucând fără sfârșit.',
     xpTitle: 'Puncte XP',
     xpToday: (n) => `${n} XP azi`,
   },
@@ -169,21 +204,22 @@ const ro: GamesStrings = {
     lead: 'Fiecare nivel îți aduce XP. Cu XP urci în clasament.',
     tiers: 'Ligile',
     see: 'Vezi liga',
-    promoteZone: 'Ești în zona în care urci de ligă!',
-    demoteZone: 'Mai joacă un nivel ca să ieși din zona de coborâre.',
-    middle: 'Mai câștigă XP ca să urci în clasament.',
+    next: (xp, name) => `Încă ${roDe(xp)} XP și treci de ${name}.`,
+    first: 'Bravo! Ești în fruntea clasamentului.',
+    passed: (name) => `Ai trecut de ${name}!`,
+    invented: 'Animalele din ligă sunt prieteni inventați, nu copii adevărați.',
     placeIs: 'Ești pe locul',
     moveUp: (n) => `Primii ${n} urcă în liga următoare`,
   },
   questsPage: { title: 'Misiuni', lead: 'Termină misiunile și deschide cuferele. În fiecare zi vin altele noi.', seeAll: 'Vezi toate' },
   noHearts: {
-    title: 'Ai rămas fără inimi',
-    lead: 'Fiecare nivel pierdut costă o inimă. Câștigă una jucând fără sfârșit, umple-le cu pietre sau așteaptă puțin.',
-    leadLevels: 'Fiecare nivel pierdut costă o inimă. Umple-le cu pietre sau așteaptă puțin.',
+    title: 'Inimile se odihnesc',
+    lead: (n) => `Hai la o joacă fără sfârșit! La ${roDe(n)} puncte primești o inimă înapoi.`,
+    leadLevels: 'Până se întorc, hai la alt joc!',
     practice: 'Joacă fără sfârșit',
+    other: 'Alege alt joc',
     refill: (c) => `Umple inimile · ${c}`,
-    short: (n) => `Ca să umpli inimile, îți mai trebuie ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`,
-    wait: (left) => `O inimă nouă în ${left}`,
+    wait: (left) => `O inimă se întoarce singură în ${left}`,
     back: 'Înapoi la potecă',
   },
   rewards: {
@@ -193,6 +229,7 @@ const ro: GamesStrings = {
     heart: '+1 inimă',
     quest: 'Misiune gata',
     achievement: 'Realizare nouă',
+    passed: (name) => `Ai trecut de ${name}!`,
     promoted: (t) => `Ai urcat în liga ${t}!`,
   },
   days: [
@@ -206,7 +243,7 @@ const en: GamesStrings = {
   title: 'Games',
   lead: 'Climb the path, keep your streak alive and rise through the league.',
   hub: {
-    lead: 'Pick a game. Every level earns XP, and XP moves you up the league.',
+    lead: 'Pick a game and let’s play!',
     gamesLabel: 'All games',
     start: 'Start',
     continue: 'Continue',
@@ -217,6 +254,27 @@ const en: GamesStrings = {
     soonTitle: 'More on the way',
     soonLead: 'More games are on the way. You’ll find them here, with their paths and records.',
     favourite: (t) => `Favourite: ${t}`,
+  },
+  today: {
+    label: 'Play now',
+    titles: { first: 'Welcome! Let’s play!', back: 'Welcome back!', rest: 'Your hearts are resting', done: 'Today’s goal reached!', new: 'Shall we try a new game?', go: 'Shall we go on?' },
+    first: (game) => `We’ll start with ${game}.`,
+    back: 'Your levels and stars are all here.',
+    rest: (n) => `Play Endless: ${n} points bring a heart back.`,
+    done: 'You can stop here or play some more, as you like.',
+    new: 'You finished the games you started. Well done!',
+    goal: (xp) => `${xp} XP to today’s goal.`,
+    level: (n, total) => `Level ${n} of ${total}`,
+    endless: 'Endless',
+    best: (n) => `Can you pass ${formatCount(n, 'en')}?`,
+    play: 'Play',
+  },
+  dayDone: {
+    title: 'Today’s goal reached!',
+    xp: (n) => `You earned ${n} XP today`,
+    chests: (n) => (n === 1 ? 'You have a chest to open in Quests' : `You have ${n} chests to open in Quests`),
+    lead: 'You can stop here or play some more, as you like.',
+    more: 'Go on', stop: 'Done for today',
   },
   filters: {
     age: 'Age', ages: { '3-6': 'Ages 3–6', '7-10': 'Ages 7–10' },
@@ -239,7 +297,8 @@ const en: GamesStrings = {
       newest: 'The games added most recently',
     },
   },
-  game: { back: 'All games', lead: 'Climb the path level by level, or play Endless and beat your best.', leadLevels: 'Climb the path level by level and gather every star.', progress: 'Your progress', levels: 'Levels', stars: 'Stars', best: 'Best', guide: 'Guide', guideLevels: "The unit's levels", top: 'Back to top' },
+  game: { back: 'All games', lead: 'Climb the path level by level, or play Endless and beat your best.', leadLevels: 'Climb the path level by level and gather every star.', progress: 'Your progress', levels: 'Levels', stars: 'Stars', best: 'Best', guide: 'Guide', guideLevels: "The unit's levels", top: 'Back to top',
+    finished: (left, endless) => `You finished every level! ${left > 0 ? `${enCount(left, 'star', 'stars')} left to gather.` : endless ? 'You have every star too. Let’s go for a new best!' : 'You have every star too. Well done!'}` },
   chest: { title: 'The chest is open!', got: (n) => `You got ${n} ${n === 1 ? 'gem' : 'gems'}.`, gems: 'gems', continue: 'Continue', close: 'Close' },
   short: (n) => `You need ${enCount(n, 'more gem', 'more gems')}`,
   stats: { streak: (n) => `${n} day streak`, gems: (n) => enCount(n, 'gem', 'gems'), hearts: (n) => enCount(n, 'heart', 'hearts'), xp: (n) => `${n} XP today` },
@@ -255,15 +314,17 @@ const en: GamesStrings = {
     title: 'Endless',
     best: (n) => `Best: ${n.toLocaleString('en-GB')}`,
     play: 'Play',
-    practice: 'A good run wins a heart back.',
+    practice: (n) => `${n} points bring a heart back.`,
+    beat: (n) => `Can you pass ${formatCount(n, 'en')}?`,
   },
   goal: { title: 'Daily goal', done: 'Today’s goal reached!', left: (n) => `${n} XP to go`, change: 'Change goal', earn: (n) => `Earn ${n} XP` },
   streak: {
     title: (n) => (n === 1 ? '1 day streak' : `${n} day streak`),
     zero: 'Play today to light the flame.',
-    atRisk: 'Play today to keep your streak!',
+    atRisk: (n) => `Play today and the flame grows to ${n}!`,
     safe: 'You played today. See you tomorrow!',
-    freezes: 'Streak freezes', freezesCount: (n, max) => `${n} of ${max}`,
+    best: (n) => `Your best: ${n} days in a row`,
+    freezes: 'Flame shields', freezesAbout: 'A shield keeps the flame lit on a day you don’t play.', freezesCount: (n, max) => `${n} of ${max}`,
   },
   hearts: {
     title: 'Hearts',
@@ -271,19 +332,19 @@ const en: GamesStrings = {
     full: 'All full',
     next: (left) => `Next in ${left}`,
     refill: (c) => `Refill hearts · ${c}`,
-    freeze: (c) => `Streak freeze · ${c}`,
+    freeze: (c) => `Flame shield · ${c}`,
     shop: 'Shop',
   },
   league: {
     title: (tier) => `${tier} League`,
-    endsIn: (left) => `Ends in ${left}`,
+    ends: 'Ends on Sunday evening', endsToday: 'Ends this evening',
     promote: 'Promotion zone',
     demote: 'Demotion zone',
     you: 'You',
-    unranked: 'Earn XP this week to join the table.',
-    ack: 'Got it',
+    unranked: 'Finish a level to join the table.',
+    ack: 'OK!', ackUp: 'Great!', finished: (n) => `Last week you finished in place ${n}.`, gems: (n) => enCount(n, 'gem', 'gems'),
   },
-  quests: { title: 'Daily quests', claim: 'Open the chest', claimed: 'Claimed', resets: (left) => `New quests in ${left}` },
+  quests: { title: 'Daily quests', claim: 'Open the chest', claimed: 'Claimed', resets: 'New quests come tomorrow.', allDone: 'Today’s quests are done! New ones come tomorrow.', ready: (n) => (n === 1 ? 'a chest to open' : `${n} chests to open`) },
   achievements: { title: 'Achievements', tier: (t, n) => `Level ${t} of ${n}`, labels: { locked: 'Locked', tiers: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', legendary: 'Legendary' } } },
   pop: {
     gemsTitle: 'Gems',
@@ -291,7 +352,7 @@ const en: GamesStrings = {
     gemsEarn: 'You earn them from quest chests and the leaderboard.',
     heartsTitle: 'Hearts',
     heartsHave: (n, max) => `${n} of ${max} hearts`,
-    heartsAbout: 'A lost level costs a heart. A good Endless run brings one back.',
+    heartsAbout: 'A lost level takes a heart. Hearts come back by themselves, or you win them in Endless.',
     xpTitle: 'XP',
     xpToday: (n) => `${n} XP today`,
   },
@@ -300,21 +361,22 @@ const en: GamesStrings = {
     lead: 'Every level brings XP. XP lifts you up the table.',
     tiers: 'The leagues',
     see: 'See league',
-    promoteZone: "You're in the zone that moves up a league!",
-    demoteZone: 'Play one more level to leave the zone that moves down.',
-    middle: 'Earn more XP to climb the table.',
+    next: (xp, name) => `${xp} XP more and you pass ${name}.`,
+    first: 'Well done! You’re at the top of the table.',
+    passed: (name) => `You passed ${name}!`,
+    invented: 'The animals in the league are made-up friends, not real children.',
     placeIs: "You're ranked",
     moveUp: (n) => `The top ${n} move up to the next league`,
   },
   questsPage: { title: 'Quests', lead: 'Finish quests and open the chests. New ones come every day.', seeAll: 'See all' },
   noHearts: {
-    title: 'You’re out of hearts',
-    lead: 'Each lost level costs a heart. Win one back in Endless, refill them with gems or wait a little.',
-    leadLevels: 'Each lost level costs a heart. Refill them with gems or wait a little.',
+    title: 'Your hearts are resting',
+    lead: (n) => `Let’s play Endless! ${n} points bring a heart back.`,
+    leadLevels: 'Until they come back, let’s play another game!',
     practice: 'Play Endless',
+    other: 'Pick another game',
     refill: (c) => `Refill hearts · ${c}`,
-    short: (n) => `To refill your hearts you need ${enCount(n, 'more gem', 'more gems')}.`,
-    wait: (left) => `A new heart in ${left}`,
+    wait: (left) => `A heart comes back by itself in ${left}`,
     back: 'Back to the path',
   },
   rewards: {
@@ -324,6 +386,7 @@ const en: GamesStrings = {
     heart: '+1 heart',
     quest: 'Quest complete',
     achievement: 'New achievement',
+    passed: (name) => `You passed ${name}!`,
     promoted: (t) => `You moved up to the ${t} League!`,
   },
   days: [

@@ -1,0 +1,42 @@
+import type { GameMeta } from '@/games/registry';
+import { selectDailyGoal, selectDaysAway, selectHearts, type GamificationData } from '@/platform/gamification';
+import { orderGames, statusOf, type HubEntry } from './progress';
+
+/**
+ * What the hub's first card says and opens. A child had to find their game in a list of 25, then its level on the path,
+ * then its card, then START; this names one thing to play now, one tap away, in the words the moment asks for:
+ * `first` nobody has played here yet; `back` a child after some days away (never what was lost, only what is kept);
+ * `rest` no hearts, so a run that wins one back; `done` the day's goal is reached, a good place to stop too;
+ * `new` every game started is finished; `go` all other times.
+ */
+export type TodayMood = 'first' | 'back' | 'rest' | 'done' | 'new' | 'go';
+
+export interface Today<G> {
+  mood: TodayMood;
+  entry: G;
+  /** The next level of its path, or an endless run (every level done, or no hearts for one). */
+  mode: 'level' | 'endless';
+  /** The number of that level along the whole path, from 1. */
+  level: number;
+}
+
+/** Away this many days: a warm word on the way in (a weekend off is no absence). */
+export const AWAY_DAYS = 3;
+
+export function todayOf<G extends HubEntry & { game: GameMeta }>(data: GamificationData, entries: readonly G[], now: number): Today<G> {
+  const endless = (e: G) => e.game.facets.modes.includes('endless');
+  const order = orderGames(entries, 'progress', 'ro');
+  const status = (e: G) => statusOf(e.progress);
+  const started = order.filter((e) => status(e) !== 'new');
+  // the game under way; else one not tried yet; else, with everything finished, one with a record to pass
+  const entry = order.find((e) => status(e) === 'progress') ?? order.find((e) => status(e) === 'new') ?? order.find(endless) ?? order[0]!;
+  const rest = selectHearts(data, now).adventureLocked;
+  const mode = endless(entry) && (rest || status(entry) === 'done') ? 'endless' : 'level';
+  const goal = selectDailyGoal(data, now);
+  const mood: TodayMood = started.length === 0 ? 'first'
+    : (selectDaysAway(data, now) ?? 0) >= AWAY_DAYS ? 'back'
+      : rest && mode === 'endless' ? 'rest'
+        : goal.met ? 'done'
+          : status(entry) === 'new' ? 'new' : 'go';
+  return { mood, entry, mode, level: Math.min(entry.progress.done + 1, entry.progress.total) };
+}

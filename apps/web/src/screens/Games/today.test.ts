@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { GAMES } from '@/games/registry';
+import { dayKey, emptyData, type GamificationData } from '@/platform/gamification';
+import { hubProgress } from './progress';
+import { todayOf } from './today';
+
+const NOW = new Date(2026, 11, 23, 16).getTime();
+const DAY = 86_400_000;
+const entriesOf = (d: GamificationData, last: Record<string, number> = {}) =>
+  GAMES.map((game, index) => ({ game, index, progress: hubProgress(d, game), title: game.title.ro, lastPlayed: last[game.id] ?? 0 }));
+const played = (games: Record<string, number>, o: Partial<{ xpToday: number; daysAgo: number; hearts: number }> = {}) => {
+  const d = emptyData();
+  for (const [id, n] of Object.entries(games)) {
+    d.games[id] = { levels: Object.fromEntries(Array.from({ length: n }, (_, i) => [`u${1 + Math.floor(i / 8)}-${1 + (i % 8)}`, { stars: 2 as const, bestScore: 1, completed: true, plays: 1 }])), endlessBest: {} };
+  }
+  d.xp.byDay = { [dayKey(NOW - (o.daysAgo ?? 1) * DAY)]: 30, ...(o.xpToday ? { [dayKey(NOW)]: o.xpToday } : {}) };
+  if (o.hearts !== undefined) d.hearts = { count: o.hearts, regenFrom: NOW };
+  return d;
+};
+const today = (d: GamificationData, last?: Record<string, number>) => {
+  const t = todayOf(d, entriesOf(d, last), NOW);
+  return { mood: t.mood, game: t.entry.game.id, mode: t.mode, level: t.level };
+};
+
+describe('the hub’s first card', () => {
+  it('a first visit: the first game, its first level', () => {
+    expect(today(emptyData())).toEqual({ mood: 'first', game: 'sarpele', mode: 'level', level: 1 });
+  });
+
+  it('goes on where the child left off, in the game played last', () => {
+    const d = played({ sarpele: 3, perechile: 5 });
+    expect(today(d, { sarpele: 1, perechile: 2 })).toEqual({ mood: 'go', game: 'perechile', mode: 'level', level: 6 });
+    expect(today(d, { sarpele: 3, perechile: 2 })).toMatchObject({ game: 'sarpele', level: 4 });
+  });
+
+  it('welcomes a child back after some days, not after a weekend’s gap of a day', () => {
+    expect(today(played({ sarpele: 3 }, { daysAgo: 10 })).mood).toBe('back');
+    expect(today(played({ sarpele: 3 }, { daysAgo: 2 })).mood).toBe('go');
+  });
+
+  it('with no hearts there is still something to play: an endless run', () => {
+    expect(today(played({ sarpele: 3 }, { hearts: 0 }))).toMatchObject({ mood: 'rest', game: 'sarpele', mode: 'endless' });
+  });
+
+  it('the day’s goal reached is said, and the next level is still there', () => {
+    expect(today(played({ sarpele: 3 }, { xpToday: 25 }))).toEqual({ mood: 'done', game: 'sarpele', mode: 'level', level: 4 });
+  });
+
+  it('a finished game gives way to a new one; with every game finished, a record is there to pass', () => {
+    expect(today(played({ sarpele: 24 }))).toMatchObject({ mood: 'new', game: 'autostrada', level: 1 });
+    const d = played(Object.fromEntries(GAMES.map((g) => [g.id, g.levelCount])));
+    expect(today(d)).toMatchObject({ mood: 'go', mode: 'endless' });
+  });
+});

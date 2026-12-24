@@ -91,6 +91,8 @@ export function GamePage({ game, module, Camp }: { game: GameMeta; module: GameM
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [guide, setGuide] = useState(false);
+  // every level done: the page says so, and the endless mode comes before the path (it waited under 24 levels or more)
+  const finished = p.done >= p.total;
 
   return (
     <GamesFrame titleId="game-title" page="games" data={data} now={now} locale={locale} still={still}
@@ -98,7 +100,7 @@ export function GamePage({ game, module, Camp }: { game: GameMeta; module: GameM
       asideTop={module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} className="max-lg:hidden" />}>
       <header className="grid gap-2">
         <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{title}</h1>
-        <p className="max-w-prose text-body-lg text-muted-foreground">{module.endless ? s.game.lead : s.game.leadLevels}</p>
+        <p className="max-w-prose text-body-lg text-muted-foreground">{finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels}</p>
       </header>
       <section aria-labelledby="progress-title" className="grid gap-3">
         <h2 id="progress-title" className="sr-only">{s.game.progress}</h2>
@@ -108,6 +110,7 @@ export function GamePage({ game, module, Camp }: { game: GameMeta; module: GameM
           {module.endless && <Fact icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />}
         </dl>
       </section>
+      {finished && module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} className="lg:hidden" />}
       {/* a game with heroes, gear or a shop shows them here, in its own corner (D-194) */}
       {Camp && <Camp locale={locale} />}
       <div className="grid gap-12">
@@ -160,7 +163,7 @@ export function GamePage({ game, module, Camp }: { game: GameMeta; module: GameM
         </div>
       </div>
       {/* after the levels: the endless mode, then a way back up (it shows once the page has scrolled) */}
-      {module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} />}
+      {module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} className={cn(finished && 'max-lg:hidden')} />}
       <BackToTop label={s.game.top} still={still} />
       <UnitGuide open={guide} onOpenChange={setGuide} title={title} unit={shown} levels={module.levels.filter((l) => l.unit === shown.unit)} locale={locale} />
     </GamesFrame>

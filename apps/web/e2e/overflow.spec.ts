@@ -148,7 +148,7 @@ test.describe('a game with text at 200 % on a phone', () => {
         localStorage.setItem(key, JSON.stringify(saved));
       });
       await page.goto('/joaca/sarpele/nivel/u1-1');
-      await expect(page.getByRole('heading', { name: 'Ai rămas fără inimi' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Inimile se odihnesc' })).toBeVisible();
       await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
       await page.waitForTimeout(400);
       expect(await page.evaluate(() => {
