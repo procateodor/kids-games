@@ -7,7 +7,7 @@ import { ENDLESS, configForEndless, configFromLevel } from './config';
 import { applyBoosts, createGame, lieAt, setPedal, steady as steadyCar, tick } from './game';
 import { LEVELS, UNITS, levelById } from './levels';
 import { adventureStars, secondStar } from './scoring';
-import type { GameConfig, GameState } from './types';
+import type { GameConfig, GameState, LevelDef } from './types';
 
 /** A drive with `pedal` deciding each step, for at most `maxMs`. Also counts the steps the body touched the land. */
 function driven(cfg: GameConfig, pedal: (s: GameState) => -1 | 0 | 1, maxMs = 10 * 60_000): GameState & { touched: number } {
@@ -125,29 +125,46 @@ describe('what a child meets', () => {
     for (const l of roads) expect(secondStar(driven(configFromLevel(l), steady(7, 5))), l.id).toBe(true);
   });
 
+  /** Hands of a child: `late` steps behind, off the gas a share of the time, and now and then stuck on a pedal for half a second. */
+  const child = ([most, late, rests, stuckASecond]: readonly [number, number, number, number], seed: number) => {
+    const dice = { rng: seed * 7919 };
+    const hand = steady(most, late, rests, 45, dice);
+    let stuck = 0;
+    return (s: GameState): -1 | 0 | 1 => { const p = hand(s); if (stuck > 0) { stuck--; return s.pedal; } if (rand(dice) < stuckASecond / 60) stuck = 30; return p; };
+  };
+  const HANDS = { small: [6, 11, 0.35, 0.2], average: [6.5, 8, 0.25, 0.15] } as const;
+  /** The share of `n` children who finish the drive, and of those the share with the second star. */
+  const shares = (l: LevelDef, who: keyof typeof HANDS, help: number, n: number) => {
+    let won = 0;
+    let second = 0;
+    for (let i = 1; i <= n; i++) {
+      const s = createGame(configFromLevel(l));
+      applyBoosts(s, chances(1 + help));
+      steadyCar(s, help);
+      const hand = child(HANDS[who], i);
+      while (s.status === 'playing' && s.timeMs < 180_000) { setPedal(s, hand(s)); tick(s); }
+      if (s.status === 'won') { won++; if (secondStar(s)) second++; }
+    }
+    return { won: won / n, second: second / Math.max(1, won) };
+  };
+
   it('help after losing over and over is help: a small child who tipped over on nearly every drive of the forest finishes most of them with all of it', () => {
     const drives = LEVELS.filter((l) => l.unit === 2);
-    const wins = (help: number) => {
-      let won = 0;
-      for (const l of drives) for (let child = 1; child <= 5; child++) {
-        // hands a fifth of a second late, off the gas a third of the time, and twice in ten seconds stuck on a pedal
-        const dice = { rng: child * 7919 };
-        const hand = steady(6, 11, 0.35, 45, dice);
-        let stuck = 0;
-        const small = (s: GameState): -1 | 0 | 1 => { const p = hand(s); if (stuck > 0) { stuck--; return s.pedal; } if (rand(dice) < 0.2 / 60) stuck = 30; return p; };
-        const s = createGame(configFromLevel(l));
-        applyBoosts(s, chances(1 + help));
-        steadyCar(s, help);
-        while (s.status === 'playing' && s.timeMs < 180_000) { setPedal(s, small(s)); tick(s); }
-        if (s.status === 'won') won++;
-      }
-      return won / (drives.length * 5);
-    };
+    const wins = (help: number) => drives.reduce((sum, l) => sum + shares(l, 'small', help, 5).won, 0) / drives.length;
     const [none, first, all] = [0, 1, 3].map(wins) as [number, number, number];
     expect(none).toBeLessThan(0.5);
     expect(first).toBeGreaterThanOrEqual(none);
     expect(all).toBeGreaterThanOrEqual(0.7);
   }, 60_000);
+
+  it.each(LEVELS.filter((l) => l.unit > 1).map((l) => [l.id, l] as const))('%s is no wall: a small child with all the help finishes it, an average one often without any, and not everyone has the second star', (_id, l) => {
+    expect(shares(l, 'small', 3, 40).won).toBeGreaterThanOrEqual(0.6);
+    const average = shares(l, 'average', 0, 80);
+    // (measured over hundreds: half of them at least, and 47 to 73% of those with the star; the eighty here swing by more)
+    expect(average.won).toBeGreaterThanOrEqual(0.45);
+    expect(average.second).toBeGreaterThanOrEqual(0.35);
+    expect(average.second).toBeLessThanOrEqual(0.85);
+  }, 30_000);
 
   it.each(['u2-3', 'u3-4'])('%s: a flight off a ramp counts as a jump, at a careful pace too', (id) => {
     const def = levelById(id)!;
