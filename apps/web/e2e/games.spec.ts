@@ -445,7 +445,8 @@ for (const g of BOT_GAMES) {
     await expect(page.getByRole('heading', { name: g.title, level: 1 })).toBeVisible();
     await expect(page.getByText(`0/${g.levels ?? 24}`)).toBeVisible();
     await expect(page.locator('[data-slot="unit-divider"]')).toHaveCount(g.units ?? 3);
-    await expect(page.getByRole('heading', { name: 'Fără sfârșit' })).toHaveCount(g.endless === false ? 0 : 2);
+    // (before the first run there is no column beside the path: the endless card stands at its foot alone)
+    await expect(page.getByRole('heading', { name: 'Fără sfârșit' })).toHaveCount(g.endless === false ? 0 : 1);
     expect(await axe(page)).toEqual([]);
     await goInApp(page, `/joaca/${g.slug}/nivel/u1-1?bot=1`);
     const start = page.getByRole('button', { name: 'Start', exact: true });
@@ -456,5 +457,6 @@ for (const g of BOT_GAMES) {
     expect(await axe(page)).toEqual([]);
     await goInApp(page, `/jocuri/${g.slug}/`);
     await expect(page.locator('[data-path-id=u1-1] [data-slot=path-node]')).toHaveAttribute('data-node-state', /completed|perfect/);
+    await expect(page.getByRole('heading', { name: 'Fără sfârșit' })).toHaveCount(g.endless === false ? 0 : 2);
   });
 }
