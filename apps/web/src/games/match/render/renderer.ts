@@ -227,7 +227,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
     for (const e of events) {
       if (e.type === 'clear') {
         this.pick(events, s, e.at, e.points, now);
-        this.pops.add(this.cx(e.at), this.cy(e.at) - u * 0.2, e.points, e.cascade >= 2 ? pal.gold : pal.inkText, now, e.cascade >= 3, u * 1.5);
+        this.pops.add(this.cx(e.at), this.cy(e.at) - u * 0.2, e.points, e.cascade >= 2 ? pal.gold : pal.markEdge, now, e.cascade >= 3, u * 1.5);
         this.lookAt = this.cx(e.at);
         if (e.cascade >= 2) this.cheerAt = now;
       } else if (e.type === 'blast') {
@@ -262,7 +262,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
       } else if (e.type === 'chance') {
         // Mimi throws the new moves up to the counter, one after another
         this.cheerAt = now;
-        this.pops.say(this.x0 + (this.cols * u) / 2, this.y0 + this.rows * u * 0.55, `+${BOOST.chance}`, pal.inkText, now);
+        this.pops.say(this.x0 + (this.cols * u) / 2, this.y0 + this.rows * u * 0.55, `+${BOOST.chance}`, pal.markEdge, now);
         for (let k = 0; k < BOOST.chance; k++) this.fly(FLY_MOVE, this.mimiX, this.mimiY, -1, 0, now + k * 110, 820, this.surface.w / 2, -30);
       } else if (e.type === 'stage') this.cheerAt = now;
       else if (e.type === 'lost') this.lostAt = now;
