@@ -32,7 +32,8 @@ const leagueResult = z.object({
   xp: z.number().int().nonnegative(),
   fromTier: z.number().int().min(0).max(TOP_TIER),
   toTier: z.number().int().min(0).max(TOP_TIER),
-  outcome: z.enum(['promoted', 'demoted', 'stayed']),
+  // (a record from before D-213 may tell of a step down: it is read as staying)
+  outcome: z.enum(['promoted', 'demoted', 'stayed']).transform((o) => (o === 'demoted' ? 'stayed' : o)),
   gems: z.number().int().nonnegative(),
 });
 

@@ -1,13 +1,13 @@
 import * as React from 'react';
 import { motion, useReducedMotionConfig } from 'motion/react';
-import { ArrowBigDown, ArrowBigUp } from 'lucide-react';
+import { ArrowBigUp } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { formatCount } from '../../lib/numbers';
 import { SPRING_POP } from './tones';
 
 /*
- * The weekly league (D-128): a tier emblem and the table of the week, with a promotion zone at the top and a demotion
- * zone at the bottom. The table only draws rows it is given, sorted; who is in it and how they score is the app's.
+ * The weekly league (D-128): a tier emblem and the table of the week, with a promotion zone at the top; nobody
+ * moves down (D-213). The table only draws rows it is given, sorted; who is in it and how they score is the app's.
  */
 
 export type LeagueTier =
@@ -147,10 +147,7 @@ export interface LeagueTableProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   rows: LeagueRow[];
   /** How many at the top move up a tier at the end of the week (0 in the top tier). */
   promote?: number;
-  /** How many at the bottom move down (0 in the first tier). */
-  demote?: number;
   promoteLabel?: React.ReactNode;
-  demoteLabel?: React.ReactNode;
   xpText?: (xp: number) => string;
   /** The accessible name of the list. */
   label?: string;
@@ -185,32 +182,29 @@ function Medal({ place }: { place: number }) {
   );
 }
 
-type Zoned = 'promote' | 'demote' | 'safe';
+type Zoned = 'promote' | 'safe';
 const YOU: Record<Zoned, { row: string; text: string }> = {
   promote: { row: 'bg-success-soft', text: 'text-success-text' },
-  // (never red: the place and the zone's own words say where the row is; a child's own name is no alarm)
-  demote: { row: 'bg-info-soft', text: 'text-info-text' },
+  // (never red: a child's own name is no alarm)
   safe: { row: 'bg-info-soft', text: 'text-info-text' },
 };
 
 /**
- * The week's league table, as an open list on the page: the first three on medals, then every place numbered in its
- * zone's colour (green: moves up, red: moves down), each zone marked by its words between arrows, and the child's own
+ * The week's league table, as an open list on the page: the first three on medals, then every place numbered (in green
+ * where it moves up, a zone marked by its words between arrows), and the child's own
  * row tinted: green in the zone that moves up, a calm blue anywhere else.
  */
 export function LeagueTable({
-  rows, promote = 0, demote = 0, promoteLabel = 'Zona de promovare', demoteLabel = 'Zona de retrogradare',
+  rows, promote = 0, promoteLabel = 'Zona de promovare',
   xpText = (xp) => `${formatCount(xp, 'ro')} XP`, label = 'Clasamentul ligii', className, ...props
 }: LeagueTableProps) {
   const reduce = useReducedMotionConfig();
-  const demoteFrom = demote > 0 ? rows.length - demote : rows.length;
-  const zoneAt = (i: number): Zoned => (i < promote ? 'promote' : i >= demoteFrom ? 'demote' : 'safe');
+  const zoneAt = (i: number): Zoned => (i < promote ? 'promote' : 'safe');
   return (
     <div data-slot="league-table" className={cn('grid', className)} {...props}>
       <ol aria-label={label} className="grid gap-1">
         {rows.map((row, i) => (
           <React.Fragment key={row.id}>
-            {i === demoteFrom && i > 0 && <Zone tone="demote">{demoteLabel}</Zone>}
             <motion.li
               layout={reduce ? false : 'position'}
               transition={SPRING_POP}
@@ -219,7 +213,7 @@ export function LeagueTable({
             >
               <span className={cn(
                 'grid w-10 shrink-0 place-items-center text-body max-[19rem]:w-7 font-extrabold tabular-nums',
-                zoneAt(i) === 'promote' ? 'text-success-text' : zoneAt(i) === 'demote' ? 'text-danger-text' : 'text-muted-foreground',
+                zoneAt(i) === 'promote' ? 'text-success-text' : 'text-muted-foreground',
               )}>
                 {i < 3 ? <><Medal place={i + 1} /><span className="sr-only">{i + 1}</span></> : i + 1}
               </span>
@@ -235,7 +229,7 @@ export function LeagueTable({
               </span>
               <span className={cn('shrink-0 text-small font-bold tabular-nums max-[19rem]:w-full max-[19rem]:text-right', row.you ? YOU[zoneAt(i)].text : 'text-muted-foreground')}>{xpText(row.xp)}</span>
             </motion.li>
-            {i === promote - 1 && i < rows.length - 1 && <Zone tone="promote">{promoteLabel}</Zone>}
+            {i === promote - 1 && i < rows.length - 1 && <PromoteZone>{promoteLabel}</PromoteZone>}
           </React.Fragment>
         ))}
       </ol>
@@ -243,20 +237,16 @@ export function LeagueTable({
   );
 }
 
-/** A zone's mark: its words between two arrows (up for the zone that moves up, down for the one that moves down). */
-function Zone({ tone, children }: { tone: 'promote' | 'demote'; children: React.ReactNode }) {
-  const Icon = tone === 'promote' ? ArrowBigUp : ArrowBigDown;
+/** The mark under the places that move up: its words between two arrows. */
+function PromoteZone({ children }: { children: React.ReactNode }) {
   return (
     <li
       aria-hidden
-      className={cn(
-        'flex items-center justify-center gap-2 py-3 text-caption font-extrabold uppercase tracking-wide [&_svg]:size-5 [&_svg]:fill-current',
-        tone === 'promote' ? 'text-success-text' : 'text-danger-text',
-      )}
+      className="flex items-center justify-center gap-2 py-3 text-caption font-extrabold uppercase tracking-wide text-success-text [&_svg]:size-5 [&_svg]:fill-current"
     >
-      <Icon />
+      <ArrowBigUp />
       {children}
-      <Icon />
+      <ArrowBigUp />
     </li>
   );
 }

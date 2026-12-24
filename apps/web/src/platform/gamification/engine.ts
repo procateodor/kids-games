@@ -8,7 +8,7 @@ import {
   STREAK_FREEZE_COST, STREAK_MILESTONE_GEMS, XP_BONUS, isBoostKind, type BoostKind, type DailyGoal, type XpBonusKind,
 } from './constants';
 import { fullHearts, gainHeart, loseHeart, nextHeartAt, normalizeHearts } from './hearts';
-import { playerRank, rolloverLeague, standings, weekXp } from './league';
+import { playerRank, rolloverLeague, standings } from './league';
 import { chestGems, dailyQuests, progressQuests, questsFor } from './quests';
 import { DEFAULT_DIFFICULTY, emptyGameRecord, emptyLevelRecord } from './records';
 import { canHoldFreeze, extendStreak, normalizeStreak } from './streak';
@@ -54,8 +54,7 @@ export function normalize(data: GamificationData, now: Clock): { data: Gamificat
   return { data: d, events: { freezesUsed: s.freezesUsed, streakLost: s.lost, leagueResult: result } };
 }
 
-const rankNow = (d: GamificationData, now: Clock) =>
-  playerRank(standings(d.league.weekStart ?? weekStartKey(now), d.league.tier, weekXp(d, d.league.weekStart ?? weekStartKey(now)), now));
+const rankNow = (d: GamificationData, now: Clock) => playerRank(standings(d, d.league.weekStart ?? weekStartKey(now), now));
 
 export interface RecordOptions {
   /** A practice (endless) run scoring at least this gives a heart back. */
