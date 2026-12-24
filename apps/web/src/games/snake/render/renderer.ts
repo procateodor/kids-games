@@ -110,6 +110,9 @@ export class SnakeRenderer {
   private shake = 0;
   private lastNow = 0;
   private headAngle = 0;
+  /** Where the head was drawn last. */
+  private headX = 0;
+  private headY = 0;
   private headAngleSet = false;
   private nextBlink = 0;
   private blinkUntil = 0;
@@ -434,6 +437,12 @@ export class SnakeRenderer {
     this.drawEffects(now, dt);
   }
 
+  /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the head. */
+  record(now: number): void {
+    this.ring(this.headX, this.headY, this.pal.gold, now, 2.6, 600, 4);
+    this.burst(this.headX, this.headY, this.pal.gold, 26, 5, 0.12);
+  }
+
   /** The first key (kit/firstKeys.ts): towards the apple that lies to one side, drawn on the other side of the head. */
   first(keys: FirstKeys, s: GameState, now: number) {
     const head = s.snake[0]!;
@@ -629,8 +638,8 @@ export class SnakeRenderer {
     }
 
     // the head
-    const hx = px[0]!;
-    const hy = py[0]!;
+    const hx = this.headX = px[0]!;
+    const hy = this.headY = py[0]!;
     // the head faces the way it is travelling (the step it is on), not towards the piece behind it: mid-turn that piece
     // is still short of the corner, and aiming along the line between them tilted the head 45° through every turn
     // (a turn that waits for its cell shows at once: the head leans that way, up to a quarter of a second before it goes)

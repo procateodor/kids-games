@@ -426,6 +426,9 @@ export class HillsRenderer {
     ctx.stroke();
   }
 
+  /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the car. */
+  record(_now: number): void { this.burst(this.drawn.x, this.drawn.y, this.pal.boost, 28, 6, 0.14, true); }
+
   /** The first key (kit/firstKeys.ts): the gas, while the car stands; drawn in the earth, where nothing is met. */
   first(keys: FirstKeys, s: GameState, now: number) {
     const size = clamp(this.cell * 0.9, 44, 64);

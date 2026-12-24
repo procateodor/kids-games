@@ -110,6 +110,9 @@ export class RocketRenderer {
   private seed = 1;
   /** The course's place at the canvas's left edge at this frame, and the furthest the rocket has been seen. */
   private cam = 0;
+  /** Where the rocket was drawn last (cells). */
+  private rocketX = 0;
+  private rocketY = 0;
   private lead = 0;
   /** How far down the picture has scrolled, in cells (0 where the whole sky fits), and whether to jump there at once. */
   private camY = 0;
@@ -337,6 +340,7 @@ export class RocketRenderer {
     const rx = prev ? mix(prev.x, s.x, share) : s.x;
     const ry = prev ? mix(prev.y, s.y, share) : s.y;
     const tilt = prev ? mix(prev.a, s.tilt, share) : s.tilt;
+    this.rocketX = rx; this.rocketY = ry;
     const cells = this.cssW / cell;
 
     // the camera never goes back, and stops with the pad a little right of the middle
@@ -454,6 +458,9 @@ export class RocketRenderer {
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
   }
+
+  /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the rocket. */
+  record(_now: number): void { this.burst(this.rocketX, this.rocketY, this.pal.firefly, 28, 6, 0.14, true); }
 
   /** The first key (kit/firstKeys.ts): both thrusters, while the rocket lies under the way through; drawn on the meadow, where nothing is met. */
   first(keys: FirstKeys, s: GameState, now: number) {

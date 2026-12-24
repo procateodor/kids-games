@@ -453,6 +453,9 @@ export class HighwayRenderer {
     ctx.stroke();
   }
 
+  /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the car. */
+  record(_now: number): void { this.burst(this.cam, this.across, this.pal.gold, 28, 6, 0.14); }
+
   /** The first key (kit/firstKeys.ts): out of the lane where a car is near, drawn behind the player's car, where nothing comes. */
   first(keys: FirstKeys, s: GameState, now: number) {
     const near = (lane: number) => {

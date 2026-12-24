@@ -418,6 +418,9 @@ export class RunnerRenderer {
     ctx.stroke();
   }
 
+  /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the runner. */
+  record(_now: number): void { this.burst(this.runnerX, this.runnerY, this.pal.gold, 28, 6, 0.12); }
+
   /** The first key (kit/firstKeys.ts): out of a lane that is filled ahead, drawn behind the runner, where nothing comes. */
   first(keys: FirstKeys, s: GameState, now: number) {
     let next: Obstacle | null = null;

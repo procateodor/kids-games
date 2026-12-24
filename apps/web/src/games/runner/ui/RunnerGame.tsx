@@ -5,7 +5,7 @@ import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
-  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -291,7 +291,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing',
     covered: () => phaseRef.current === 'intro' || phaseRef.current === 'paused' || phaseRef.current === 'over',
     stepMs: () => STEP_MS,
-    step: () => {
+    step: (now) => {
       const r = run.current!;
       keepPose(r.prev, r.s.x, r.s.y, r.s.dist);
       r.prevDuck = r.s.duck;
@@ -301,6 +301,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
       }
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s); handle(ev, r.s); }
+      if (recordFalls(run.current!, mode, bestScore)) { renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold'); say(t.newBest, true); setCheers((n) => n + 1); }
     },
     ended: () => finish(run.current!),
     after: (now, steps) => {

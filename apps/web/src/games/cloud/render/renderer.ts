@@ -91,6 +91,8 @@ export class CloudRenderer {
   private seed = 1;
   /** The camera's place along the sky at this frame. */
   private cam = 0;
+  /** Where Nori was drawn last (cells from the top). */
+  private height = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement, palette: Palette) {
     // `desynchronized`: the browser may show the canvas without waiting for the page's own compositing (a frame less
@@ -306,6 +308,7 @@ export class CloudRenderer {
     this.share = share;
     this.cam = prev ? mix(prev.x, s.dist, share) : s.dist;
     const height = prev ? mix(prev.y, s.y, share) : s.y;
+    this.height = height;
 
     // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
     ctx.setTransform(this.dpr, 0, 0, this.dpr, this.bleed.left * this.dpr, this.bleed.top * this.dpr);
@@ -397,6 +400,9 @@ export class CloudRenderer {
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
   }
+
+  /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about Nori. */
+  record(_now: number): void { this.burst(this.cam, this.height, this.pal.gold, 28, 6, 0.14); }
 
   /** The first key (kit/firstKeys.ts): a puff, when he has sunk under the way through; drawn on the meadow, where nothing is met. */
   first(keys: FirstKeys, s: GameState, now: number) {

@@ -415,6 +415,9 @@ export class JetRenderer {
     ctx.stroke();
   }
 
+  /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the car. */
+  record(_now: number): void { this.burst(this.cam, this.across, this.pal.gold, 28, 6, 0.14); }
+
   /** The first key (kit/firstKeys.ts): the thruster that turns the car towards the opening, drawn where nothing more is met. */
   first(keys: FirstKeys, s: GameState, now: number) {
     let way: Way | null = null;
