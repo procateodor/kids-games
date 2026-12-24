@@ -1,12 +1,12 @@
 import { TAU, starPath } from '../../kit/canvas';
 import { CALM_FACE, drawFriend, type FriendFace } from '../../kit/cast';
-import type { HeroId, KindId, PickKind, SkillId } from '../engine/types';
+import type { HeroId, KindId, PickKind } from '../engine/types';
 import type { Palette, Tone } from './palette';
 
 /**
  * What Splash Trail is drawn with (D-198): the Mudlings („Noroieții”, small mischievous blobs of mud, this game's own),
- * the clean puddle sprite each becomes, the hero with its sprayer and hat, what lies on the ground and the skills'
- * small pictures. Flat shapes in the theme's tones, a darker lip under each, no outlines. Everything is drawn about
+ * the clean puddle sprite each becomes, the hero with its sprayer and hat and what lies on the ground (the skills'
+ * small pictures are in skillArt.ts). Flat shapes in the theme's tones, a darker lip under each, no outlines. Everything is drawn about
  * the origin: the caller moves there first. Nothing is made while drawing.
  */
 type Ctx = CanvasRenderingContext2D;
@@ -29,14 +29,14 @@ export interface MudPose {
 }
 export const EASY_POSE: Readonly<MudPose> = { lx: 0, ly: 0, wind: 0, rest: false, wet: false, now: 0 };
 
-const oval = (ctx: Ctx, x: number, y: number, rx: number, ry: number, color: string, turn = 0): void => {
+export const oval = (ctx: Ctx, x: number, y: number, rx: number, ry: number, color: string, turn = 0): void => {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), turn, 0, TAU);
   ctx.fill();
 };
-const dot = (ctx: Ctx, x: number, y: number, r: number, color: string): void => oval(ctx, x, y, r, r, color);
-const bar = (ctx: Ctx, x0: number, y0: number, x1: number, y1: number, w: number, color: string): void => {
+export const dot = (ctx: Ctx, x: number, y: number, r: number, color: string): void => oval(ctx, x, y, r, r, color);
+export const bar = (ctx: Ctx, x0: number, y0: number, x1: number, y1: number, w: number, color: string): void => {
   ctx.strokeStyle = color;
   ctx.lineWidth = w;
   ctx.lineCap = 'round';
@@ -340,7 +340,7 @@ export function heartShape(ctx: Ctx, x: number, y: number, r: number, tone: Tone
 }
 
 /** A can of water with its cap: the big tank. */
-function canShape(ctx: Ctx, x: number, y: number, r: number, pal: Palette): void {
+export function canShape(ctx: Ctx, x: number, y: number, r: number, pal: Palette): void {
   const { tank, stone } = pal;
   ctx.fillStyle = tank.edge;
   ctx.beginPath();
@@ -508,121 +508,4 @@ export function drawHero(ctx: Ctx, who: HeroId, u: number, p: Readonly<HeroPose>
   }
   ctx.restore();
   if (!up) nozzle();
-}
-
-/* ---------------- the skills' small pictures ---------------- */
-
-const arrow = (ctx: Ctx, x0: number, y0: number, x1: number, y1: number, w: number, color: string): void => {
-  bar(ctx, x0, y0, x1, y1, w, color);
-  const a = Math.atan2(y1 - y0, x1 - x0);
-  bar(ctx, x1, y1, x1 - Math.cos(a - 0.6) * w * 2.4, y1 - Math.sin(a - 0.6) * w * 2.4, w, color);
-  bar(ctx, x1, y1, x1 - Math.cos(a + 0.6) * w * 2.4, y1 - Math.sin(a + 0.6) * w * 2.4, w, color);
-};
-
-/** A skill's picture in a square of `size` pixels about the origin: drops, and what the skill does to them. */
-export function drawSkill(ctx: Ctx, id: SkillId, size: number, pal: Palette): void {
-  const s = size / 2;
-  const { water, mud, gold, stone } = pal;
-  const w = Math.max(1.5, s * 0.1);
-  switch (id) {
-    case 'twin': dropShape(ctx, -s * 0.32, 0, s * 0.36, water); dropShape(ctx, s * 0.32, 0, s * 0.36, water); break;
-    case 'side': dropShape(ctx, 0, s * 0.05, s * 0.3, water); arrow(ctx, -s * 0.4, 0, -s * 0.85, 0, w, water.edge); arrow(ctx, s * 0.4, 0, s * 0.85, 0, w, water.edge); break;
-    case 'back': dropShape(ctx, 0, -s * 0.3, s * 0.28, water); arrow(ctx, 0, s * 0.25, 0, s * 0.82, w, water.edge); break;
-    case 'diag': dropShape(ctx, 0, s * 0.3, s * 0.3, water); arrow(ctx, -s * 0.25, -s * 0.2, -s * 0.7, -s * 0.72, w, water.edge); arrow(ctx, s * 0.25, -s * 0.2, s * 0.7, -s * 0.72, w, water.edge); break;
-    case 'bounce':
-      ctx.fillStyle = stone.face;
-      ctx.fillRect(-s * 0.85, -s * 0.85, s * 1.7, s * 0.26);
-      bar(ctx, -s * 0.7, s * 0.6, -s * 0.05, -s * 0.5, w, water.edge);
-      arrow(ctx, -s * 0.05, -s * 0.5, s * 0.6, s * 0.5, w, water.edge);
-      dropShape(ctx, -s * 0.7, s * 0.55, s * 0.2, water);
-      break;
-    case 'pierce': dot(ctx, 0, 0, s * 0.42, mud.face); arrow(ctx, -s * 0.85, 0, s * 0.85, 0, w * 1.2, water.face); break;
-    case 'big': dropShape(ctx, 0, s * 0.1, s * 0.62, water); break;
-    case 'pump': dropShape(ctx, s * 0.25, 0, s * 0.4, water); for (const dy of [-0.35, 0, 0.35]) bar(ctx, -s * 0.8, dy * s + s * 0.1, -s * 0.35, dy * s + s * 0.1, w, water.edge); break;
-    case 'reach': dropShape(ctx, 0, -s * 0.4, s * 0.3, water); bar(ctx, 0, s * 0.1, 0, s * 0.85, w * 1.3, water.light); bar(ctx, -s * 0.3, s * 0.3, -s * 0.3, s * 0.8, w, water.light); bar(ctx, s * 0.3, s * 0.3, s * 0.3, s * 0.8, w, water.light); break;
-    case 'bubble': bubbleShape(ctx, 0, 0, s * 0.68, pal); break;
-    case 'rainbow':
-      pal.rainbow.forEach((c, i) => { ctx.strokeStyle = c; ctx.lineWidth = s * 0.12; ctx.beginPath(); ctx.arc(0, 0, s * (0.82 - i * 0.11), 0, TAU); ctx.stroke(); });
-      break;
-    case 'puddle': oval(ctx, 0, s * 0.25, s * 0.85, s * 0.4, water.edge); oval(ctx, 0, s * 0.18, s * 0.82, s * 0.38, water.face); oval(ctx, -s * 0.3, s * 0.1, s * 0.22, s * 0.08, water.light); break;
-    case 'magnet':
-      ctx.strokeStyle = pal.heart.face;
-      ctx.lineWidth = s * 0.3;
-      ctx.lineCap = 'butt';
-      ctx.beginPath();
-      ctx.arc(0, -s * 0.1, s * 0.45, Math.PI, 0);
-      ctx.lineTo(s * 0.45, s * 0.4);
-      ctx.moveTo(-s * 0.45, -s * 0.1);
-      ctx.lineTo(-s * 0.45, s * 0.4);
-      ctx.stroke();
-      ctx.fillStyle = stone.light;
-      ctx.fillRect(-s * 0.6, s * 0.4, s * 0.3, s * 0.2);
-      ctx.fillRect(s * 0.3, s * 0.4, s * 0.3, s * 0.2);
-      dropShape(ctx, 0, s * 0.45, s * 0.16, water);
-      break;
-    case 'heart': heartShape(ctx, 0, 0, s * 0.62, pal.heart); break;
-    case 'shine': ctx.fillStyle = gold.edge; ctx.beginPath(); starPath(ctx, 0, s * 0.08, s * 0.8); ctx.fill(); ctx.fillStyle = gold.face; ctx.beginPath(); starPath(ctx, 0, 0, s * 0.8); ctx.fill(); break;
-    case 'sprinkler':
-      ctx.fillStyle = stone.face;
-      ctx.fillRect(-s * 0.12, s * 0.2, s * 0.24, s * 0.65);
-      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.5; dropShape(ctx, Math.cos(a) * s * 0.6, Math.sin(a) * s * 0.6 + s * 0.15, s * 0.14, water); }
-      break;
-    case 'cold': for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI; bar(ctx, -Math.cos(a) * s * 0.75, -Math.sin(a) * s * 0.75, Math.cos(a) * s * 0.75, Math.sin(a) * s * 0.75, w * 1.2, water.face); } dot(ctx, 0, 0, s * 0.16, water.light); break;
-    case 'foam': for (const [x, y, r] of [[-0.3, 0.2, 0.42], [0.35, 0.25, 0.34], [0.05, -0.35, 0.36]] as const) { dot(ctx, x * s, y * s, r * s, pal.white); bubbleShape(ctx, x * s, y * s, r * s, pal); } break;
-    case 'chain':
-      dropShape(ctx, -s * 0.55, s * 0.3, s * 0.24, water);
-      dropShape(ctx, s * 0.55, s * 0.3, s * 0.24, water);
-      ctx.strokeStyle = water.edge;
-      ctx.lineWidth = w;
-      ctx.setLineDash([w * 1.5, w * 1.5]);
-      ctx.beginPath();
-      ctx.arc(0, s * 0.2, s * 0.55, Math.PI * 1.1, Math.PI * 1.9);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      break;
-    case 'step': oval(ctx, -s * 0.3, s * 0.25, s * 0.22, s * 0.4, pal.wood.face, -0.2); oval(ctx, s * 0.3, -s * 0.25, s * 0.22, s * 0.4, pal.wood.face, 0.2); dot(ctx, -s * 0.36, -s * 0.3, s * 0.12, pal.wood.face); dot(ctx, s * 0.36, -s * 0.8, s * 0.12, pal.wood.face); break;
-    case 'calm':
-      dot(ctx, 0, 0, s * 0.75, stone.face);
-      dot(ctx, 0, 0, s * 0.6, pal.white);
-      bar(ctx, 0, 0, 0, -s * 0.42, w, pal.inkText);
-      bar(ctx, 0, 0, s * 0.3, s * 0.1, w, pal.inkText);
-      break;
-    case 'tank': canShape(ctx, 0, s * 0.05, s * 0.5, pal); break;
-    case 'geyser':
-      oval(ctx, 0, s * 0.7, s * 0.6, s * 0.18, water.edge);
-      ctx.fillStyle = water.face;
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.22, s * 0.7);
-      ctx.quadraticCurveTo(-s * 0.3, -s * 0.3, -s * 0.55, -s * 0.5);
-      ctx.quadraticCurveTo(0, -s * 1.1, s * 0.55, -s * 0.5);
-      ctx.quadraticCurveTo(s * 0.3, -s * 0.3, s * 0.22, s * 0.7);
-      ctx.fill();
-      bar(ctx, 0, s * 0.5, 0, -s * 0.4, w, water.light);
-      break;
-    case 'cloud':
-      for (const [x, y, r] of [[-0.4, -0.25, 0.3], [0, -0.4, 0.4], [0.42, -0.25, 0.3]] as const) dot(ctx, x * s, y * s, r * s, stone.light);
-      for (const dx of [-0.35, 0.05, 0.4]) dropShape(ctx, dx * s, s * 0.5, s * 0.14, water);
-      break;
-    case 'lucky': dropShape(ctx, -s * 0.1, s * 0.15, s * 0.5, water); ctx.fillStyle = gold.face; ctx.beginPath(); starPath(ctx, s * 0.5, -s * 0.45, s * 0.36); ctx.fill(); break;
-    case 'towel':
-      ctx.fillStyle = pal.white;
-      ctx.beginPath();
-      ctx.roundRect(-s * 0.6, -s * 0.7, s * 1.2, s * 1.4, s * 0.12);
-      ctx.fill();
-      ctx.fillStyle = water.face;
-      ctx.fillRect(-s * 0.6, -s * 0.4, s * 1.2, s * 0.2);
-      ctx.fillRect(-s * 0.6, s * 0.25, s * 1.2, s * 0.2);
-      // (white on a white card: its edge says where it ends)
-      ctx.strokeStyle = water.edge;
-      ctx.lineWidth = s * 0.09;
-      ctx.beginPath();
-      ctx.roundRect(-s * 0.6, -s * 0.7, s * 1.2, s * 1.4, s * 0.12);
-      ctx.stroke();
-      break;
-    case 'burst': dropShape(ctx, 0, -s * 0.38, s * 0.3, water); dropShape(ctx, 0, s * 0.42, s * 0.3, water); break;
-    case 'focus':
-      for (const [r, c] of [[0.8, pal.heart.face], [0.56, pal.white], [0.32, pal.heart.face]] as const) dot(ctx, 0, 0, r * s, c);
-      dropShape(ctx, 0, 0, s * 0.14, water);
-      break;
-  }
 }

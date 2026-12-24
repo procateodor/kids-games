@@ -628,3 +628,73 @@ describe('splash engine: a trail lost begins gentler the next time', () => {
     expect(pass(-0.6)).toBe(0);
   });
 });
+
+describe('splash engine: what makes a practice trail its own', () => {
+  it('of two gifts one is taken and the other goes; a magnet draws neither', () => {
+    const s = start('u2-7');
+    const two = buildRoom(s.cfg, 2).gifts;
+    expect(two.map((g) => g.kind)).toEqual(['tank', 'bubble']);
+    s.muds.length = 0;
+    put(s, 'pic', 5, 1, 9999);
+    s.muds[0]!.state = 'rest'; s.muds[0]!.t = 9999;
+    for (const g of two) s.picks.push({ id: s.nextId++, ...g, px: g.x, py: g.y, value: 1, age: 0, pair: true });
+    s.stats.pickup = 9;
+    run(s, 60);
+    expect(s.picks.map((p) => [p.x, p.y])).toEqual(two.map((g) => [g.x, g.y]));
+    s.hero.x = two[1]!.x;
+    s.hero.y = two[1]!.y;
+    const got = run(s, 1);
+    expect(got.filter((e) => e.type === 'pick').map((e) => e.type === 'pick' && e.kind)).toEqual(['bubble']);
+    expect(s.picks).toEqual([]);
+    expect([s.hero.bubble, s.hero.tank]).toEqual([1, 0]);
+  });
+
+  it('the quiet room of a trail has them, and the one left does not follow into the next', () => {
+    const s = start('u2-7');
+    /** Everyone goes home and the hero stands in the gate until the next room begins. */
+    const on = () => { const at = s.room.index; s.muds.length = 0; for (let i = 0; s.room.index === at && i < 400; i++) { if (s.choice) choose(s, 0); const g = gateOf(s.room); if (s.clear) { s.hero.x = g.x; s.hero.y = g.y; } tick(s); } };
+    on();
+    expect(s.picks.some((p) => p.pair)).toBe(false);
+    on();
+    expect(s.room.index).toBe(2);
+    expect(s.picks.filter((p) => p.pair).map((p) => p.kind)).toEqual(['tank', 'bubble']);
+    on();
+    expect(s.room.index).toBe(3);
+    expect(s.picks).toEqual([]);
+  });
+
+  it('clean puddles stay as long as the room and slow a Mudling, not the hero; mud slows the hero and goes when the room is clean', () => {
+    const lake = start('u4-3');
+    expect(lake.puddles.length).toBeGreaterThan(2);
+    expect(lake.puddles.every((p) => p.water)).toBe(true);
+    const n = lake.puddles.length;
+    run(lake, 400);
+    expect(lake.puddles.length).toBe(n);
+    // the same walk of a Mudling and of the hero, over dry ground, clean water and mud
+    const far = (water: boolean | null, hero: boolean): number => {
+      const s = bare();
+      if (!hero) { put(s, 'pic', 5, 2); s.muds[0]!.state = 'idle'; } else { put(s, 'pic', 1, 1, 9999); s.muds[0]!.state = 'rest'; s.muds[0]!.t = 9999; }
+      if (water !== null) for (let y = 0; y < 12; y++) s.puddles.push({ x: 5, y, r: 0.85, t: Infinity, water });
+      const y0 = hero ? s.hero.y : 2;
+      run(s, 40, hero ? (g) => steer(g, 0, -1) : undefined);
+      return Math.abs((hero ? s.hero.y : s.muds[0]!.y) - y0);
+    };
+    expect(far(true, false)).toBeLessThan(far(null, false) * 0.7);
+    expect(far(true, true)).toBeCloseTo(far(null, true));
+    expect(far(false, true)).toBeLessThan(far(null, true) * 0.7);
+    const mire = start('u10-3');
+    expect(mire.puddles.length).toBeGreaterThan(2);
+    expect(mire.puddles.every((p) => !p.water)).toBe(true);
+    mire.muds.length = 0;
+    run(mire, 2);
+    expect(mire.puddles).toEqual([]);
+  });
+
+  it('a trail of rows sets its Mudlings in line', () => {
+    for (const shape of [false, true, 'low'] as const) {
+      const last = buildRoom(configFromLevel(levelById('u2-3')!, BASE_LOADOUT, undefined, shape), 4);
+      expect(last.spawns.length).toBeGreaterThanOrEqual(4);
+      expect(new Set(last.spawns.slice(0, 4).map((sp) => (shape ? sp.x : sp.y))).size, String(shape)).toBe(1);
+    }
+  });
+});

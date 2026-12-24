@@ -153,7 +153,7 @@ export interface Mark {
 export interface Puddle { x: number; y: number; r: number; t: number; water: boolean }
 
 export type PickKind = 'coin' | 'heart' | 'tank' | 'bubble';
-export interface Pickup { id: number; kind: PickKind; x: number; y: number; px: number; py: number; value: number; age: number }
+export interface Pickup { id: number; kind: PickKind; x: number; y: number; px: number; py: number; value: number; age: number; /** One of two: the other goes when it is taken. */ pair?: boolean }
 
 export type SkillId =
   | 'twin' | 'side' | 'back' | 'diag' | 'bounce' | 'pierce' | 'big' | 'pump' | 'reach' | 'bubble' | 'rainbow' | 'puddle'
@@ -216,6 +216,12 @@ export interface RoomPlan {
   pick?: PickKind;
   /** A fixed cast (the first trails teach with it). */
   cast?: readonly KindId[];
+  /** Whom the room is filled from, where that is not everyone met so far. */
+  kinds?: readonly KindId[];
+  /** Everyone stands in rows, or patches of clean water or of mud lie about from the start. */
+  own?: 'rows' | 'water' | 'mud';
+  /** Two gifts lie in it, one to each side: taking one sends the other away. */
+  gifts?: boolean;
 }
 
 export type LostCause = 'shine';
@@ -270,6 +276,8 @@ export interface LevelDef {
   stage: number;
   rooms: readonly RoomPlan[];
   kinds: readonly KindId[];
+  /** The two or three Mudlings a practice trail is about. */
+  cast?: readonly KindId[];
   /** The Mudling this trail brings for the first time. */
   fresh?: KindId;
   hpK: number;

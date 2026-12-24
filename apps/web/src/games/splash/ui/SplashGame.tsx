@@ -20,9 +20,10 @@ import type { SKILL_LINES as SkillLines } from '../engine/skillLines';
 import { SLOTS, applyRewards, campWaits, helpFor, lent, loadoutOf, readSave, type Save } from '../engine/save';
 import { adventureStars, coinsOf, goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, KindId, SkillId } from '../engine/types';
-import { EASY_POSE, HERO_AT_EASE, drawHero, drawMudling, drawSkill } from '../render/art';
+import { EASY_POSE, HERO_AT_EASE, drawHero, drawMudling } from '../render/art';
 import { readPalette } from '../render/palette';
 import { CORNER, SplashRenderer } from '../render/renderer';
+import type { drawSkill as DrawSkill } from '../render/skillArt';
 import { STRINGS, type SplashStrings } from '../strings';
 import { Art } from './Art';
 import type { firstHint as FirstHint } from './first';
@@ -37,8 +38,10 @@ export const GAME_ID = 'stropii';
 let newsOf: typeof NewsOf | null = null;
 void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
 
-/** The skills' lines, asked for the same way: should they not come, a card still has its name, picture and tier. */
+/** The skills' lines and pictures, asked for the same way: should they not come, a card still has its name and tier. */
 let skillLines: typeof SkillLines | null = null;
+let drawSkill: typeof DrawSkill | null = null;
+void import('../render/skillArt').then((m) => { drawSkill = m.drawSkill; }, () => {});
 void import('../engine/skillLines').then((m) => { skillLines = m.SKILL_LINES; }, () => {});
 
 /** The camp's screens in their dialog, fetched when the camp is first opened (they are not part of playing). */
@@ -199,8 +202,8 @@ function SkillCards({ t, locale, cards, levels, keys, onPick }: { t: SplashStrin
               <button key={id} ref={i === 0 ? first : undefined} type="button" data-skill={id} onClick={() => pick(i)}
                 className={cn('slab-border flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-2xl border-2 bg-card px-3 py-2 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-0.5 sm:max-w-56 sm:flex-col sm:p-4 sm:text-center short:flex-col short:gap-1 short:p-2 short:text-center',
                   look.card)}>
-                <Art size={52} className="max-sm:hidden short:hidden" draw={(ctx, size, pal) => drawSkill(ctx, id, size * 0.9, pal)} />
-                <Art size={36} className="hidden max-sm:block short:block" draw={(ctx, size, pal) => drawSkill(ctx, id, size * 0.9, pal)} />
+                <Art size={52} className="max-sm:hidden short:hidden" draw={(ctx, size, pal) => drawSkill?.(ctx, id, size * 0.9, pal)} />
+                <Art size={36} className="hidden max-sm:block short:block" draw={(ctx, size, pal) => drawSkill?.(ctx, id, size * 0.9, pal)} />
                 <span className="grid min-w-0 flex-1 gap-0.5 sm:flex-none sm:gap-1">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-col short:flex-col">
                     {/* (the card's name for a screen reader is what is written on it, with a stop after each part) */}
@@ -345,7 +348,12 @@ export function SplashGame(props: SplashGameProps) {
             break;
           case 'room':
             if (e.boss >= 0) { sound.warn(); io.shout(BOSS_NAMES[e.boss]![locale], 'danger'); io.say(t.say.boss(BOSS_NAMES[e.boss]![locale]), true); }
-            else if (e.room > 0) io.say(t.say.room(e.room + 1, s.rooms, s.muds.length), true);
+            else if (e.room > 0) {
+              // (the quiet room says what lies in it)
+              const two = s.picks.some((p) => p.pair);
+              if (two) io.shout(t.call.gifts, 'info');
+              io.say(`${t.say.room(e.room + 1, s.rooms, s.muds.length)}${two ? ` ${t.say.gifts}` : ''}`, true);
+            }
             break;
           case 'offer':
             sound.offer();
@@ -537,7 +545,7 @@ export function SplashGame(props: SplashGameProps) {
   const start = () => { const s = game.state(); if (s) equip(s, outfit(readGameSave(GAME_ID, readSave)), wideNow()); game.start(); };
   const pick = (i: number) => { const s = game.state(); if (s && game.live()) choose(s, i); };
   const state = game.state();
-  const met = level ? PLACE_KINDS[level.place]!.filter((k) => level.kinds.includes(k)) : [];
+  const met = level ? level.cast ?? PLACE_KINDS[level.place]!.filter((k) => level.kinds.includes(k)) : [];
   return (
     <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={introLabel ?? game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}

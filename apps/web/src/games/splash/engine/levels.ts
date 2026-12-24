@@ -6,7 +6,8 @@ import type { KindId, LevelDef, PickKind, RoomPlan, Text } from './types';
  * The path (D-198): ten places of eight trails, 80 in all, built from tables. The first place teaches the game one
  * idea a trail (walking and standing, the gate, a told move, the first skill, hearts, a lobbed ball, all together,
  * the first big one). Each later place brings two Mudlings of its own, one at its first trail and one at its
- * fourth, met alone in the trail's first room; its eighth trail ends with its big one. A trail's rooms and its
+ * fourth, met alone in the trail's first room; its eighth trail ends with its big one; the other five each have an
+ * idea of their own (`TRAILS`). A trail's rooms and its
  * numbers come from its place in the path; who stands where comes from the run's seed (rooms.ts).
  */
 const T = (ro: string, en: string): Text => ({ ro, en });
@@ -48,19 +49,86 @@ const FIRST: ReadonlyArray<{ title: Text; tip: Text; casts: ReadonlyArray<readon
   { title: BOSS_NAMES[0]!, tip: BOSS_TIP, casts: [['pic', 'squirt'], ['clump', 'pic', 'pic'], ['clump', 'squirt', 'pic'], []] },
 ];
 
+/**
+ * What makes a trail that brings no new Mudling its own: the grounds of its rooms (a number each, as in data.ts; the last
+ * for the larger last room; a star after one makes it the quiet room with two gifts, of which one is taken), who waits in
+ * them, two or three kinds that go together, and one thing more: they stand in rows, or clean puddles or mud lie about.
+ */
+interface Way { title: Text; grounds: string; cast?: readonly KindId[]; own?: RoomPlan['own']; tip?: Text }
+const W = (ro: string, en: string, grounds: string, cast?: readonly KindId[], own?: Way['own'], tip?: Text): Way => ({ title: T(ro, en), grounds, cast, own, tip });
+
 /** The trails that only practise, five a place (seven in the last, which brings no new Mudling). */
-const TRAILS: ReadonlyArray<readonly Text[]> = [
+const TRAILS: ReadonlyArray<readonly Way[]> = [
   [],
-  [T('Printre morcovi', 'Among the Carrots'), T('Rândul de varză', 'The Cabbage Row'), T('Stratul de ceapă', 'The Onion Bed'), T('Mazărea cățărătoare', 'The Climbing Peas'), T('Dovlecii', 'The Pumpkins')],
-  [T('Sub meri', 'Under the Apple Trees'), T('Perele căzute', 'The Fallen Pears'), T('Scara din livadă', 'The Orchard Ladder'), T('Prunii', 'The Plum Trees'), T('Coșurile pline', 'The Full Baskets')],
-  [T('Pontonul', 'The Jetty'), T('Nuferii', 'The Water Lilies'), T('Pietrele ude', 'The Wet Stones'), T('Barca veche', 'The Old Boat'), T('Trestiile de la mal', 'The Shore Rushes')],
-  [T('Intrarea în stuf', 'Into the Reeds'), T('Cărarea îngustă', 'The Narrow Path'), T('Cotitura', 'The Bend'), T('Luminișul din stuf', 'The Reed Clearing'), T('Puntea', 'The Footbridge')],
-  [T('Poarta ogrăzii', 'The Yard Gate'), T('Căpițele', 'The Haystacks'), T('Jgheabul', 'The Trough'), T('Cotețul', 'The Coop'), T('Căruța', 'The Cart')],
-  [T('Marginea pădurii', 'The Forest’s Edge'), T('Rădăcinile', 'The Roots'), T('Ciupercile', 'The Mushrooms'), T('Buștenii', 'The Logs'), T('Poiana ascunsă', 'The Hidden Glade')],
-  [T('Vadul', 'The Ford'), T('Pietrele de pas', 'The Stepping Stones'), T('Cascada mică', 'The Little Falls'), T('Bolovanii', 'The Boulders'), T('Cotul pârâului', 'The Brook’s Bend')],
-  [T('Poalele dealului', 'The Foot of the Hill'), T('Serpentina', 'The Winding Road'), T('Gardul de piatră', 'The Stone Fence'), T('Fântâna', 'The Well'), T('Culmea', 'The Hilltop')],
-  [T('Coborâșul', 'The Way Down'), T('Marginea gropii', 'The Pit’s Edge'), T('Noroi până la glezne', 'Ankle-deep Mud'), T('Podețul de scânduri', 'The Plank Bridge'), T('Bălțile', 'The Puddles'), T('Alunecușul', 'The Slide'), T('Fundul gropii', 'The Bottom of the Pit')],
+  [
+    W('Printre morcovi', 'Among the Carrots', '158181', ['pic', 'rolly']),
+    W('Rândul de varză', 'The Cabbage Row', '040600', ['squirt', 'pic'], 'rows'),
+    W('Stratul de ceapă', 'The Onion Bed', '38260', ['twosie', 'pic']),
+    W('Mazărea cățărătoare', 'The Climbing Peas', '74922', ['pic', 'clump']),
+    W('Dovlecii', 'The Pumpkins', '589*131', ['rolly', 'twosie'], undefined, T('Într-o cameră te așteaptă două daruri. Alege unul: celălalt pleacă.', 'Two gifts wait in one of the rooms. Choose one: the other goes away.')),
+  ],
+  [
+    W('Sub meri', 'Under the Apple Trees', '636263', ['pic', 'burrow']),
+    W('Perele căzute', 'The Fallen Pears', '104811', ['clump', 'twosie', 'pic']),
+    W('Scara din livadă', 'The Orchard Ladder', '05400', ['triplet', 'pic'], 'rows'),
+    W('Prunii', 'The Plum Trees', '1839*1', ['burrow', 'rolly']),
+    W('Coșurile pline', 'The Full Baskets', '269*072', ['triplet', 'twosie']),
+  ],
+  [
+    W('Pontonul', 'The Jetty', '7472', ['shieldy', 'pic'], 'rows'),
+    W('Nuferii', 'The Water Lilies', '20492', ['shieldy', 'twosie', 'pic'], 'water', T('Băltoacele curate îi încetinesc pe Noroieți, dar nu și pe tine. Stai în spatele lor.', 'Clean puddles slow the Mudlings, but not you. Stand behind them.')),
+    W('Pietrele ude', 'The Wet Stones', '18151', ['pic', 'leapy']),
+    W('Barca veche', 'The Old Boat', '749*20', ['squirt', 'shieldy']),
+    W('Trestiile de la mal', 'The Shore Rushes', '636363', ['clump', 'leapy']),
+  ],
+  [
+    W('Intrarea în stuf', 'Into the Reeds', '5363', ['drizzle', 'pic']),
+    W('Cărarea îngustă', 'The Narrow Path', '53581', ['twosie', 'rolly'], 'rows'),
+    W('Cotitura', 'The Bend', '85381', ['clump', 'dashy']),
+    W('Luminișul din stuf', 'The Reed Clearing', '02060', ['leapy', 'drizzle']),
+    W('Puntea', 'The Footbridge', '749*472', ['squirt', 'dashy'], 'water'),
+  ],
+  [
+    W('Poarta ogrăzii', 'The Yard Gate', '0580', ['puffer', 'pic'], 'rows'),
+    W('Căpițele', 'The Haystacks', '36363', ['burrow', 'puffer']),
+    W('Jgheabul', 'The Trough', '42972', ['clump', 'pic', 'smudge'], 'water'),
+    W('Cotețul', 'The Coop', '10301', ['twosie', 'pic'], 'rows'),
+    W('Căruța', 'The Cart', '859*151', ['dashy', 'rolly']),
+  ],
+  [
+    W('Marginea pădurii', 'The Forest’s Edge', '6133', ['twosie', 'hen']),
+    W('Rădăcinile', 'The Roots', '85181', ['leapy', 'burrow']),
+    W('Ciupercile', 'The Mushrooms', '06260', ['drizzle', 'puffer']),
+    W('Buștenii', 'The Logs', '58531', ['rolly', 'patcher']),
+    W('Poiana ascunsă', 'The Hidden Glade', '369*603', ['pic', 'leapy', 'patcher']),
+  ],
+  [
+    W('Vadul', 'The Ford', '4292', ['twosie', 'dashy', 'mortar'], 'water'),
+    W('Pietrele de pas', 'The Stepping Stones', '14841', ['leapy', 'mortar']),
+    W('Cascada mică', 'The Little Falls', '27420', ['clump', 'drizzle', 'mortar']),
+    W('Bolovanii', 'The Boulders', '85181', ['rolly', 'ricochet']),
+    W('Cotul pârâului', 'The Brook’s Bend', '749*272', ['squirt', 'triplet', 'ricochet']),
+  ],
+  [
+    W('Poalele dealului', 'The Foot of the Hill', '1851', ['pic', 'longshot']),
+    W('Serpentina', 'The Winding Road', '53580', ['twosie', 'ricochet']),
+    W('Gardul de piatră', 'The Stone Fence', '15181', ['longshot', 'biggie'], 'rows'),
+    W('Fântâna', 'The Well', '929*42', ['drizzle', 'biggie'], 'water'),
+    W('Culmea', 'The Hilltop', '010600', ['patcher', 'hen', 'biggie']),
+  ],
+  [
+    W('Coborâșul', 'The Way Down', '0510', ['longshot', 'squirt', 'pic'], 'rows'),
+    W('Marginea gropii', 'The Pit’s Edge', '4292', ['burrow', 'leapy', 'dashy']),
+    W('Noroi până la glezne', 'Ankle-deep Mud', '01680', ['pic', 'twosie', 'biggie'], 'mud', T('Aici noroiul nu se usucă: prin el mergi încet. Caută loc curat și stropește de acolo.', 'Here the mud does not dry: you walk slowly through it. Find a clean spot and spray from there.')),
+    W('Podețul de scânduri', 'The Plank Bridge', '74942', ['ricochet', 'hen'], 'rows'),
+    W('Bălțile', 'The Puddles', '24902', ['leapy', 'smudge', 'puffer'], 'water'),
+    W('Alunecușul', 'The Slide', '58131', ['rolly', 'dashy'], 'mud'),
+    W('Fundul gropii', 'The Bottom of the Pit', '369*750'),
+  ],
 ];
+
+/** Who waits in the quiet room, where two gifts lie. */
+const QUIET: readonly KindId[] = ['pic'];
 
 /** How many rooms a trail has, by its number in its place (the last counts its big one's room); in the second and third places, where few wait in a room, the short ones have more. */
 const ROOMS = [4, 4, 5, 5, 5, 5, 6, 5] as const;
@@ -100,24 +168,30 @@ function build(): LevelDef[] {
       const fresh = place > 0 && !boss ? (index === 1 ? PLACE_KINDS[place]![0] : index === 4 ? PLACE_KINDS[place]![1] : undefined) : undefined;
       const first = place === 0 ? FIRST[index - 1]! : null;
       const n = first ? first.casts.length : (place < 3 ? ROOMS_EARLY : ROOMS)[index - 1]!;
+      const way = first || boss || fresh ? undefined : TRAILS[place]![practice++]!;
+      const grounds = way?.grounds.match(/\d\*?/g);
       const rooms: RoomPlan[] = [];
       for (let k = 0; k < n; k++) {
         const final = k === n - 1;
-        const cast = first ? first.casts[k]! : k === 0 && fresh ? [fresh] : undefined;
+        const ground = grounds?.[k];
+        const gifts = ground?.[1] === '*';
+        const cast = first ? first.casts[k]! : k === 0 && fresh ? [fresh] : gifts ? QUIET : undefined;
         rooms.push({
           // (the first place keeps to the plainest rooms; before a big one's room lies a heart)
-          tpl: place === 0 ? [0, 1, 6, 8][(index + k) % 4]! : (stage * 3 + k * 7) % 10,
+          tpl: ground ? +ground[0]! : place === 0 ? [0, 1, 6, 8][(index + k) % 4]! : (stage * 3 + k * 7) % 10,
           budget: boss && final ? 0 : budgetAt(stage, k, final),
           boss: boss && final ? place : -1,
           ...(cast && !(boss && final) ? { cast } : {}),
-          ...(first?.pick && k === 1 ? { pick: first.pick } : !first && ((k === 2 && index % 3 === 2) || (boss && k === n - 2)) ? { pick: 'heart' as const } : !first && k === 1 && index % 4 === 3 ? { pick: 'tank' as const } : {}),
+          ...(way?.cast && { kinds: way.cast }),
+          ...(way?.own && { own: way.own }),
+          ...(gifts ? { gifts } : first?.pick && k === 1 ? { pick: first.pick } : !first && ((k === 2 && index % 3 === 2) || (boss && k === n - 2)) ? { pick: 'heart' as const } : !first && k === 1 && index % 4 === 3 ? { pick: 'tank' as const } : {}),
         });
       }
-      const title = first ? first.title : boss ? BOSS_NAMES[place]! : fresh ? KIND_NAMES[fresh] : TRAILS[place]![practice++]!;
-      const tip = first ? first.tip : boss ? BOSS_TIP : fresh ? KIND_TIPS[fresh] : undefined;
+      const title = first ? first.title : boss ? BOSS_NAMES[place]! : fresh ? KIND_NAMES[fresh] : way!.title;
+      const tip = first ? first.tip : boss ? BOSS_TIP : fresh ? KIND_TIPS[fresh] : way!.tip;
       levels.push({
         id: `u${place + 1}-${index}`, unit: place + 1, index, ...(boss ? { boss: true } : {}), title, ...(tip ? { tip } : {}),
-        place, stage, rooms, kinds: kindsAt(place, index), ...(fresh ? { fresh } : {}),
+        place, stage, rooms, kinds: kindsAt(place, index), ...(way?.cast && { cast: way.cast }), ...(fresh ? { fresh } : {}),
         hpK: hpAt(stage), paceK: paceAt(stage), coinK: coinAt(stage), par: parOf(rooms, hpAt(stage), boss),
       });
     }

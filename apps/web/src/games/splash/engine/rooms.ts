@@ -1,5 +1,6 @@
 import { rand, randInt, type HasRng } from '../../kit/rng';
 import { BOSSES, FINALS, KINDS, LOW_FINALS, LOW_TEMPLATES, TEMPLATES } from './data';
+import { blocked } from './world';
 import { BUSH, FLOOR, POND, WALL, type GameConfig, type KindId, type PickKind, type Room, type RoomPlan } from './types';
 
 /**
@@ -8,7 +9,14 @@ import { BUSH, FLOOR, POND, WALL, type GameConfig, type KindId, type PickKind, t
  */
 
 export interface Spawn { kind: KindId; boss: number; x: number; y: number }
-export interface Built { room: Room; spawns: Spawn[]; pick: { kind: PickKind; x: number; y: number } | null; hpK: number }
+type Gift = { kind: PickKind; x: number; y: number };
+export interface Built {
+  room: Room; spawns: Spawn[]; pick: Gift | null; hpK: number;
+  /** The two gifts of a quiet room, one to each side. */
+  gifts: Gift[];
+  /** Where clean puddles or mud lie from the start. */
+  patches: Array<{ x: number; y: number }>;
+}
 
 const SIGN: Record<string, number> = { '.': FLOOR, '#': WALL, '~': POND, b: BUSH };
 
@@ -83,6 +91,14 @@ function freeSpot(room: Room, dice: HasRng, taken: ReadonlyArray<{ x: number; y:
   return null;
 }
 
+/** Place `i` of a row of `n`, `abreast` to a row, the first row farthest from the way in; null where something stands there. */
+function rowSpot(room: Room, i: number, n: number, abreast: number): { x: number; y: number } | null {
+  const across = (((i % abreast) + 0.5) / n) * (room.wide ? room.h : room.w);
+  const along = 1.5 + 2 * Math.floor(i / abreast);
+  const at = room.wide ? { x: room.w - along, y: across } : { x: across, y: along };
+  return blocked(room, at.x, at.y, 0.45, true) ? null : at;
+}
+
 /** Room `index` of the run: its ground, who waits in it and what lies in it. */
 export function buildRoom(cfg: GameConfig, index: number): Built {
   const plan = cfg.rooms ? cfg.rooms[Math.min(index, cfg.rooms.length - 1)]! : endlessPlan(cfg, index);
@@ -97,7 +113,7 @@ export function buildRoom(cfg: GameConfig, index: number): Built {
   if (plan.boss >= 0) spawns.push({ kind: 'pic', boss: plan.boss, ...(cfg.low ? { x: room.w - 4.5, y: room.h / 2 } : { x: room.w / 2, y: 3.5 }) });
   const cast: KindId[] = plan.cast ? [...plan.cast] : [];
   if (!plan.cast) {
-    const kinds = cfg.mode === 'endless' ? endlessKinds(cfg, index) : cfg.kinds;
+    const kinds = cfg.mode === 'endless' ? endlessKinds(cfg, index) : plan.kinds ?? cfg.kinds;
     let left = plan.budget;
     while (left >= 1 && cast.length < (cfg.mode === 'endless' ? 12 : 9)) {
       // the newer Mudlings of the list come a little more often
@@ -111,14 +127,26 @@ export function buildRoom(cfg: GameConfig, index: number): Built {
       left -= KINDS[pick].cost;
     }
   }
-  for (const kind of cast) {
-    const at = freeSpot(room, dice, spawns, deep, 1.3) ?? freeSpot(room, dice, spawns, deep, 0.6);
+  // (in rows: five abreast at most, the kinds the trail names first at the back)
+  const rows = plan.own === 'rows';
+  if (rows && plan.kinds) cast.sort((a, b) => plan.kinds!.indexOf(a) - plan.kinds!.indexOf(b));
+  const abreast = Math.min(5, Math.ceil(cast.length / Math.ceil(cast.length / 5)));
+  for (const [i, kind] of cast.entries()) {
+    const at = (rows ? rowSpot(room, i, Math.min(abreast, cast.length - i + (i % abreast)), abreast) : null) ?? freeSpot(room, dice, spawns, deep, 1.3) ?? freeSpot(room, dice, spawns, deep, 0.6);
     if (at) spawns.push({ kind, boss: -1, x: at.x, y: at.y });
   }
   const spot = plan.pick ? freeSpot(room, dice, spawns, (cfg.low ? room.w : room.h) - 3, 1) : null;
   const pick = spot && plan.pick ? { kind: plan.pick, ...spot } : null;
+  const mid = cfg.low ? { x: room.w / 2, y: 1 } : { x: 1, y: room.h / 2 };
+  const gifts: Gift[] = plan.gifts ? [{ kind: 'tank', ...mid }, { kind: 'bubble', x: room.w - mid.x, y: room.h - mid.y }] : [];
+  // (from dice of their own: who stands where stays as it is without them)
+  const patches: Array<{ x: number; y: number }> = [];
+  if (plan.own && !rows) {
+    const other = roomDice(cfg.seed, index, 5);
+    for (let i = 0; i < 30 && patches.length < 6; i++) { const at = freeSpot(room, other, patches, (cfg.low ? room.w : room.h) - 4, 1.9); if (at && !blocked(room, at.x, at.y, 0.7, true)) patches.push(at); }
+  }
   // (the room was made upright; a wide trail has it, and everyone's place in it, turned a quarter;
   // a low one was made as it is)
-  if (cfg.wide && !cfg.low) return { room: turnRoom(room), spawns: spawns.map((sp) => turnPlace(sp, room.h)), pick: pick && turnPlace(pick, room.h), hpK: roomHpK(cfg, index) };
-  return { room, spawns, pick, hpK: roomHpK(cfg, index) };
+  if (cfg.wide && !cfg.low) return { room: turnRoom(room), spawns: spawns.map((sp) => turnPlace(sp, room.h)), pick: pick && turnPlace(pick, room.h), gifts: gifts.map((g) => turnPlace(g, room.h)), patches: patches.map((p) => turnPlace(p, room.h)), hpK: roomHpK(cfg, index) };
+  return { room, spawns, pick, gifts, patches, hpK: roomHpK(cfg, index) };
 }

@@ -106,6 +106,51 @@ describe('splash trail: the path', () => {
     }
   });
 
+  it('gives every trail that brings no new Mudling an idea of its own: its few Mudlings, all of them there, and rooms that are not the last trail’s again', () => {
+    const grounds = (l: (typeof LEVELS)[number]) => l.rooms.slice(0, -1).map((r) => r.tpl);
+    const practice = LEVELS.filter((l) => l.unit > 1 && !l.boss && !l.fresh);
+    expect(practice).toHaveLength(47);
+    const ideas = new Set<string>();
+    for (const l of practice) {
+      const before = LEVELS[l.stage - 2]!;
+      // how many rooms in a row are the same grounds in the same order as in the trail before
+      const [a, b] = [grounds(before), grounds(l)];
+      let run = 0;
+      for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) { let n = 0; while (i + n < a.length && j + n < b.length && a[i + n] === b[j + n]) n++; run = Math.max(run, n); }
+      expect(run, `${l.id} after ${before.id}`).toBeLessThanOrEqual(2);
+      // (the last of all is where everyone comes together)
+      if (l.id === 'u10-7') continue;
+      expect(l.cast!.length, l.id).toBeGreaterThanOrEqual(2);
+      expect(l.cast!.length, l.id).toBeLessThanOrEqual(3);
+      ideas.add([[...l.cast!].sort().join('+'), l.rooms[0]!.own ?? '', l.rooms.some((r) => r.gifts)].join(' '));
+      for (const shape of [false, true, 'low'] as const) {
+        const seen = new Set(l.rooms.flatMap((_, i) => buildRoom(configFromLevel(l, undefined, undefined, shape), i).spawns.map((sp) => sp.kind)));
+        // everyone the start panel names is there; who fills up the last of a room's measure is the plainest one
+        for (const k of l.cast!) expect(seen.has(k), `${l.id} ${k}`).toBe(true);
+        for (const k of seen) expect(l.cast!.includes(k) || k === 'pic', `${l.id} ${k}`).toBe(true);
+      }
+    }
+    expect(ideas.size).toBe(46);
+  });
+
+  it('a quiet room has a gift to each side that feet can reach, and patches lie on open ground, in every shape', () => {
+    let quiet = 0;
+    for (const l of LEVELS) for (const shape of [false, true, 'low'] as const) l.rooms.forEach((plan, i) => {
+      const b = buildRoom(configFromLevel(l, undefined, undefined, shape), i);
+      expect(b.gifts.length).toBe(plan.gifts ? 2 : 0);
+      expect(b.patches.length > 0, `${l.id} room ${i}`).toBe(plan.own === 'water' || plan.own === 'mud');
+      const at = entryOf(b.room);
+      const ok = reach(b.room, at.x, at.y);
+      for (const p of [...b.gifts, ...b.patches]) expect(ok.has(Math.floor(p.y) * b.room.w + Math.floor(p.x)), `${l.id} room ${i}`).toBe(true);
+      if (!plan.gifts) return;
+      quiet++;
+      expect(b.pick).toBeNull();
+      expect(b.spawns.map((sp) => sp.kind)).toEqual(['pic']);
+      expect(Math.hypot(b.gifts[0]!.x - b.gifts[1]!.x, b.gifts[0]!.y - b.gifts[1]!.y)).toBeGreaterThan(5);
+    });
+    expect(quiet).toBeGreaterThan(20);
+  });
+
   it('builds a trail the same way on every try', () => {
     const cfg = configFromLevel(levelById('u5-3')!);
     expect(JSON.stringify(buildRoom(cfg, 2))).toBe(JSON.stringify(buildRoom(configFromLevel(levelById('u5-3')!), 2)));

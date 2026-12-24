@@ -282,8 +282,10 @@ export class SplashRenderer implements StageRenderer<Palette> {
     for (const p of s.picks) {
       const x = this.X(lerp(p.px, p.x, alpha));
       const y = this.Y(lerp(p.py, p.y, alpha));
-      const r = u * (p.kind === 'coin' ? 0.15 : 0.3);
+      const r = u * (p.kind === 'coin' ? 0.15 : p.pair ? 0.36 : 0.3);
       const bob = still ? 0 : Math.sin(now / 260 + p.id) * u * 0.05;
+      // (one of two gifts lies on a light plate with a gold rim, so both sides of the room are seen to have one)
+      if (p.pair) { ctx.fillStyle = pal.white; ctx.strokeStyle = pal.gold.face; ctx.lineWidth = u * 0.08; ctx.beginPath(); ctx.arc(x, y - r * 0.3, u * 0.62, 0, TAU); ctx.fill(); ctx.stroke(); }
       ctx.fillStyle = pal.shade;
       ctx.beginPath();
       ctx.ellipse(x, y + r * 1.1, r * 0.8, r * 0.3, 0, 0, TAU);
@@ -550,7 +552,8 @@ export class SplashRenderer implements StageRenderer<Palette> {
     // patches of mud and water left on the ground
     for (const p of s.puddles) {
       ctx.fillStyle = p.water ? pal.water.light : pal.mudDeep;
-      ctx.globalAlpha = (p.water ? 0.5 : 0.55) * Math.min(1, p.t / 40);
+      // (those that stay as long as the room are plainer to see)
+      ctx.globalAlpha = (p.t > 999 ? 0.8 : p.water ? 0.5 : 0.55) * Math.min(1, p.t / 40);
       ctx.beginPath();
       ctx.ellipse(this.X(p.x), this.Y(p.y), p.r * u, p.r * u * 0.72, 0, 0, TAU);
       ctx.fill();

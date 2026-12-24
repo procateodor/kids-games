@@ -23,10 +23,10 @@ export interface SplashStrings extends ShellStrings {
   /** The choice of a skill: its heading, what a card's tier is called, and a skill's level. */
   choice: { title: string; hint: string; tier: readonly [string, string, string]; level: (n: number) => string };
   /** Called out over the board: short. */
-  call: { gate: string; lastShine: string; eased: string; courier: string; second: string; bossGone: string; pick: Record<Exclude<PickKind, 'coin'>, string> };
+  call: { gifts: string; gate: string; lastShine: string; eased: string; courier: string; second: string; bossGone: string; pick: Record<Exclude<PickKind, 'coin'>, string> };
   /** Said to a screen reader: whole sentences. */
   say: {
-    room: (n: number, of: number, left: number) => string; gate: (wide: boolean) => string; skill: (name: string, level: number) => string; offer: (names: string) => string;
+    gifts: string; room: (n: number, of: number, left: number) => string; gate: (wide: boolean) => string; skill: (name: string, level: number) => string; offer: (names: string) => string;
     boss: (name: string) => string; phase: (name: string) => string; bossGone: (name: string) => string; splat: (left: number) => string; saved: string;
     eased: string; courier: string; second: string; heal: (left: number) => string; pick: Record<Exclude<PickKind, 'coin'>, string>;
   };
@@ -63,10 +63,11 @@ export const STRINGS: Record<Locale, SplashStrings> = {
     },
     call: {
       // (twelve letters at most: on a phone held on its side the bar leaves a callout no more than that)
-      gate: 'La poartă!', lastShine: 'Ai grijă!', eased: 'Mai încet', courier: 'Un balon!', second: 'Încă o dată!', bossGone: 'Curat lună!',
+      gifts: 'Alege unul!', gate: 'La poartă!', lastShine: 'Ai grijă!', eased: 'Mai încet', courier: 'Un balon!', second: 'Încă o dată!', bossGone: 'Curat lună!',
       pick: { heart: 'O inimă!', tank: 'Rezervor!', bubble: 'Un balon!' },
     },
     say: {
+      gifts: 'Aici sunt două daruri: un rezervor mare și un balon de săpun. Alege unul: celălalt pleacă.',
       room: (n, of, left) => `${of ? `Camera ${n} din ${of}` : `Camera ${n}`}. ${left === 1 ? 'Te așteaptă un Noroieț' : `Te așteaptă ${roCount(left, 'Noroieț', 'Noroieți')}`}.`,
       gate: (wide) => `Camera e curată. Poarta ${wide ? 'din dreapta' : 'de sus'} s-a deschis.`,
       skill: (name, level) => (level > 1 ? `Abilitatea ${name} a crescut la nivelul ${level}.` : `Abilitate nouă: ${name}.`),
@@ -110,10 +111,11 @@ export const STRINGS: Record<Locale, SplashStrings> = {
       title: 'Choose a skill', hint: 'It stays with you to the end of the trail.', tier: ['Common', 'Rare', 'Special'], level: (n) => `level ${n}`,
     },
     call: {
-      gate: 'Gate open!', lastShine: 'Last shine!', eased: 'Slower now', courier: 'A bubble!', second: 'One more go!', bossGone: 'All clean!',
+      gifts: 'Pick one!', gate: 'Gate open!', lastShine: 'Last shine!', eased: 'Slower now', courier: 'A bubble!', second: 'One more go!', bossGone: 'All clean!',
       pick: { heart: 'A heart!', tank: 'Big tank!', bubble: 'A bubble!' },
     },
     say: {
+      gifts: 'Two gifts lie here: a big tank and a soap bubble. Choose one: the other goes away.',
       room: (n, of, left) => `${of ? `Room ${n} of ${of}` : `Room ${n}`}. ${left === 1 ? 'One Mudling waits' : `${enCount(left, 'Mudling', 'Mudlings')} wait`}.`,
       gate: (wide) => `The room is clean. The gate ${wide ? 'on the right' : 'at the top'} has opened.`,
       skill: (name, level) => (level > 1 ? `The skill ${name} grew to level ${level}.` : `New skill: ${name}.`),

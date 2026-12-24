@@ -77,6 +77,9 @@ function enterRoom(s: GameState, index: number, ev: GameEvent[]): void {
     if (m.boss >= 0) s.bossId = m.id;
   }
   if (built.pick) s.picks.push({ id: s.nextId++, kind: built.pick.kind, x: built.pick.x, y: built.pick.y, px: built.pick.x, py: built.pick.y, value: 1, age: 0 });
+  for (const g of built.gifts) s.picks.push({ id: s.nextId++, ...g, px: g.x, py: g.y, value: 1, age: 0, pair: true });
+  // (they lie there as long as the room lasts; mud goes when it is clean, as all mud does)
+  for (const p of built.patches) s.puddles.push({ ...p, r: 0.85, t: Infinity, water: s.cfg.rooms?.[index]?.own === 'water' });
   // the bar fills as the room is washed: full at its last Mudling, so the choice of a skill comes with the open gate;
   // in a trail's last room it fills sooner (there is no gate after it), and a big one fills it as it loses its mud
   if (s.cfg.mode === 'endless') s.xpNeed = 2;
@@ -427,9 +430,16 @@ function stepPicks(s: GameState, ev: GameEvent[]): void {
     const dy = h.y - p.y;
     const d = Math.hypot(dx, dy) || 0.001;
     // drops come to the hero from close by, and from anywhere once the room is clean
-    if (p.age > 16 && (d < s.stats.pickup || (s.clear && p.kind === 'coin'))) { const v = Math.min(d, 11 * DT); p.x += (dx / d) * v; p.y += (dy / d) * v; }
-    if (d > 0.5) continue;
+    if (p.age > 16 && !p.pair && (d < s.stats.pickup || (s.clear && p.kind === 'coin'))) { const v = Math.min(d, 11 * DT); p.x += (dx / d) * v; p.y += (dy / d) * v; }
+    if (d > (p.pair ? 0.75 : 0.5)) continue;
     s.picks.splice(i, 1);
+    // one of two gifts: the other goes, with a little splash
+    const other = p.pair ? s.picks.findIndex((o) => o.pair) : -1;
+    if (other >= 0) {
+      const o = s.picks.splice(other, 1)[0]!;
+      ev.push({ type: 'land', x: o.x, y: o.y, r: 0.6, water: true });
+      if (other < i) i--;
+    }
     let value = p.value;
     if (p.kind === 'coin') { value = p.value * s.stats.coinK; s.coins += value; s.score += POINTS.coin; }
     else if (p.kind === 'heart') { if (h.shine < h.maxShine) h.shine++; else s.score += 20; }

@@ -65,6 +65,14 @@ describe('SplashGame', () => {
     expect(onFinish).not.toHaveBeenCalled();
   });
 
+  test('a practice trail’s start panel names the Mudlings that are in it, and says what is new there', () => {
+    render(<SplashGame mode="adventure" levelId="u2-7" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByText('Dublici')).toBeInTheDocument();
+    expect(screen.getByText('Rostogol')).toBeInTheDocument();
+    expect(screen.queryByText('Țâșnel')).not.toBeInTheDocument();
+    expect(screen.getByText('Într-o cameră te așteaptă două daruri. Alege unul: celălalt pleacă.')).toBeInTheDocument();
+  });
+
   test('a place’s last trail names its big Mudling; the long trail shows the difficulty and the record', () => {
     const first = render(<SplashGame mode="adventure" levelId="u3-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
