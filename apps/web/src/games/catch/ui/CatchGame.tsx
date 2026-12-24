@@ -107,6 +107,9 @@ function describe(s: GameState, paused: boolean, t: CatchStrings): string {
   return t.boardLabel(now);
 }
 
+/** A finger down this long without moving is a hand at rest, not one that plays. */
+const RESTING_MS = 1000;
+
 /**
  * The Harvest („Culesul”, D-185): the kit's session (kit/session.ts) run on this game's engine, picture, words and
  * sounds. The basket goes where a finger or the mouse is, or along under the arrow keys or a gamepad's stick or cross.
@@ -195,6 +198,8 @@ export function CatchGame(props: CatchGameProps) {
   // mouse steers without a press; a finger steers while it is down (anywhere on the board: the grass under the basket
   // is the thumb's place on a phone).
   const fingers = useRef(new Fingers());
+  // since when the finger that has the game has been down
+  const since = useRef(0);
   const steer = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
     const r = renderer.current;
@@ -205,6 +210,7 @@ export function CatchGame(props: CatchGameProps) {
     if (!onBoard(e, canvas)) return;
     capture(e);
     if (!fingers.current.press(e)) return;
+    since.current = e.timeStamp;
     sound.unlock();
     steer(e);
   };
@@ -213,7 +219,13 @@ export function CatchGame(props: CatchGameProps) {
     const over = e.pointerType === 'mouse' && (e.target === e.currentTarget || e.target === canvas.current);
     if (fingers.current.move(e) || over) steer(e);
   };
-  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    // a hand that has rested on the glass for a while does not stop the other one's taps
+    if (e.type === 'pointerup' && fingers.current.tapped(e) && e.timeStamp - since.current > RESTING_MS) {
+      steer(e);
+    }
+    fingers.current.lift(e);
+  };
 
   const powers = useMemo(() => ({
     wide: { ...POWER_UI.wide, name: t.power.wide.name },
