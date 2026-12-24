@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **The large games, drawn anew (D-211).** Paznicii, Turnirul, Eroii and Poteca Stropilor have places that look different from one another, bosses with hands and poses of their own, and gear that is seen on whoever wears it.
+- **A place for every chapter in the calm games (D-211).** Isteții, Perechile, Coșurile, Câte sunt?, Bucățele, Baia and Cămara change their scenery as the child moves on: a farm, a pond, a fair, a mountain at dusk. In Câte sunt? the number cards no longer cut off dots above ten.
 - **Fairer levels (D-211).** Slow-motion slows everything on the road, no star is given for nothing on the points levels of four games, clocks stand only where they matter, and each kind of power-up comes before any repeats.
 - **Better sound and a steadier bar (D-211).** Every cue can be heard on a phone's loudspeaker, mistakes no longer buzz, and mute works at once. A result panel ignores taps that were meant for the game, and the signs in the bar no longer run off the screen.
 - **New places, cars and celebrations (D-210).** Șarpele, Autostrada, Racheta, Dealuri, Bolidul, Norișor and Goana are redrawn, with a place of its own for each chapter. Winning is now seen on the board in Zidul, Culesul, Turnul, Cârtițele, Bulele, Livada and Peticele: a rainbow, a fruit fountain, dancing moles, a garden in bloom.
