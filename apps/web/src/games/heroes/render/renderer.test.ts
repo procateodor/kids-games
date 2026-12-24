@@ -126,6 +126,17 @@ describe('the field’s shape', () => {
     expect(seen).toBeGreaterThanOrEqual(2);
   });
 
+  it('while the team is being placed three Grumps in one row stand in three columns, beside the card on a phone held sideways too', () => {
+    const { r } = make();
+    r.resize(844, 390, 2, BLEED);
+    r.setRooms(490, 0);
+    const s = createGame(configFromLevel(LEVELS.find((l) => l.rivals.filter((o) => o.lane === 1).length === 3)!));
+    const row = s.units.filter((u) => u.side === 1 && u.y === 1).sort((a, b) => a.x - b.x);
+    expect(row).toHaveLength(3);
+    const at = [...r.stagger(row, 1, true)];
+    for (let i = 1; i < 3; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThan(r.size * 0.6);
+  });
+
   it('a Grump another would cover steps aside to the right, as heroes do to the left; a boss stays', () => {
     let seen = 0;
     for (const [name, w, h, room] of SCREENS) {

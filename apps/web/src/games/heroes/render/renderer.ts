@@ -313,14 +313,16 @@ export class HeroesRenderer implements StageRenderer<Palette> {
    * Where each one of `order` is drawn (`at`, by its place in the order): its own place, and for one whom those
    * drawn after it (nearer rows) would cover, a step aside: a hero to the left, a Grump to the right. From the front to
    * the back, so whoever stepped aside is where the one behind it sees it. Smooth in the places: nobody jumps.
+   * While the team is being placed (`own`) all stand in their own columns: there the picture tells who stands where.
    */
-  stagger(order: readonly Unit[], alpha: number): readonly number[] {
+  stagger(order: readonly Unit[], alpha: number, own = false): readonly number[] {
     const { at, size: S } = this;
     at.length = order.length;
     for (let i = 0; i < order.length; i++) {
       const u = order[i]!;
       at[i] = this.ux(lerp(u.px, u.x, alpha), lerp(u.py, u.y, alpha), u.side, u.boss >= 0);
     }
+    if (own) return at;
     const least = this.roomL + S * 0.45;
     const most = this.surface.w - S * 0.6;
     for (let i = order.length - 2; i >= 0; i--) {
@@ -489,7 +491,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       while (i > 0 && (order[i - 1]!.y > u.y || (order[i - 1]!.y === u.y && order[i - 1]!.side < u.side))) { order[i] = order[i - 1]!; i--; }
       order[i] = u;
     }
-    this.stagger(order, alpha);
+    this.stagger(order, alpha, s.stage === 'place');
     for (let i = 0; i < order.length; i++) {
       const u = order[i]!;
       const x = this.at[i]!;
