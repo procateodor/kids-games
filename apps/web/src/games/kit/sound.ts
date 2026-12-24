@@ -152,6 +152,8 @@ export class GameSound {
   crash() { this.big(); this.tone(260, 0.14, { type: 'triangle', to: 130, gain: 0.15 }); this.tone(440, 0.34, { type: 'sine', to: 220, delay: 0.09, gain: 0.12 }); }
   win() { this.big(); [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.22, { type: 'triangle', delay: i * 0.1, gain: 0.18 })); }
   lose() { this.big(); [392, 330, 262].forEach((f, i) => this.tone(f, 0.25, { type: 'triangle', delay: i * 0.14, gain: 0.14 })); }
+  /** The record falls in the middle of a run: three short notes and a long high one, as a trumpet would. */
+  record() { this.big(); [784, 784, 784].forEach((f, i) => this.tone(f, 0.08, { type: 'triangle', delay: 0.06 + i * 0.11, gain: 0.14 })); this.tone(1175, 0.4, { type: 'triangle', delay: 0.42, gain: 0.16 }); }
   count(final: boolean) { this.tone(final ? 880 : 440, final ? 0.25 : 0.12, { type: 'square', gain: 0.07 }); }
   click() { this.tone(660, 0.04, { type: 'square', gain: 0.04 }); }
   /** A power gathered: three quick notes up, the same in every game that has them. */

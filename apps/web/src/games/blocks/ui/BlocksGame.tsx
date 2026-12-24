@@ -6,7 +6,7 @@ import { Fingers } from '../../kit/fingers';
 import { usePad, type PadButton } from '../../kit/gamepad';
 import { headingFont } from '../../kit/palette';
 import {
-  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -50,8 +50,6 @@ interface Run extends LoopClock {
   /** Steps since the child last did anything (`rev` is the view's as it was then). */
   quiet: number;
   rev: number;
-  /** An endless run that has passed the record: told once. */
-  beaten: boolean;
 }
 
 /** A drag under way: its pointer, the place of the tray it took its patch from, and whether it has moved beyond a tap. */
@@ -163,7 +161,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     if (helps) applyHelp(s, helps);
     const view = newView();
     view.keys = !coarseRef.current;
-    run.current = { s, ...newClock(), done: false, view, pending: null, botWait: 0, keyAt: null, hudDirty: false, quiet: 0, rev: view.rev, beaten: false };
+    run.current = { s, ...newClock(), done: false, view, pending: null, botWait: 0, keyAt: null, hudDirty: false, quiet: 0, rev: view.rev };
     drag.current = null;
     renderer.current?.reset();
     setHud(readHud(s));
@@ -281,8 +279,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
       }
     }
     // endless: the record is told as it falls, not only on the result once the run is over
-    if (mode === 'endless' && bestScore > 0 && s.score > bestScore && s.status === 'playing' && !run.current!.beaten) {
-      run.current!.beaten = true;
+    if (recordFalls(run.current!, mode, bestScore)) {
       renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold'); words.push(t.newBest);
       setCheers((n) => n + 1);
     }
@@ -675,7 +672,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     <GameStage gameId="peticele" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
       hud={(
-        <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore && Math.max(bestScore, hud.score)} muted={muted} still={still} canPause={canPause}
+        <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won, who: 'ilinca' }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}

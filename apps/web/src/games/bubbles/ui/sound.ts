@@ -23,6 +23,4 @@ export class BubblesSound extends GameSound {
   /** More bubbles: one after another they rise to the frog, each a note higher, with a ring at the end. */
   more() { for (let i = 0; i < 8; i++) this.tone(262 * Math.pow(2, SCALE[i]! / 12), 0.09, { type: 'sine', to: 300 * Math.pow(2, SCALE[i]! / 12), delay: 0.3 + i * 0.075, gain: 0.12 }); this.tone(1047, 0.3, { type: 'triangle', delay: 0.95, gain: 0.12 }); }
   clear() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: i * 0.08, gain: 0.16 })); }
-  /** The record falls in the middle of a run: three short notes and a long high one, as a trumpet would. */
-  record() { [784, 784, 784].forEach((f, i) => this.tone(f, 0.08, { type: 'triangle', delay: 0.06 + i * 0.11, gain: 0.14 })); this.tone(1175, 0.4, { type: 'triangle', delay: 0.42, gain: 0.16 }); }
 }

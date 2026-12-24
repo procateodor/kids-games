@@ -110,8 +110,6 @@ export function MolesGame(props: MolesGameProps) {
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  // this run has passed the record
-  const beaten = useRef(false);
   const { sound, muted, toggleSound } = useGameSound((lvl) => new MolesSound(lvl));
   const looks = useLook('cartitele', LOOKS);
 
@@ -137,7 +135,7 @@ export function MolesGame(props: MolesGameProps) {
     settleHud: (h) => ({ ...settledStandardHud(h), powers: h.powers.filter((p) => p.id === 'oops') }),
     describe: (s, paused) => describe(s, t, paused),
     boosts: { kinds: BOOSTS, apply: applyBoosts },
-    onRun: (s) => { beaten.current = false; renderer.current?.reset(s); },
+    onRun: (s) => renderer.current?.reset(s),
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, s, now);
       for (const e of events) {
@@ -174,12 +172,8 @@ export function MolesGame(props: MolesGameProps) {
           case 'lost': sound.lose(); break;
         }
       }
-      // endless: the record is told as it falls, not only on the result once the run is over
-      if (mode === 'endless' && bestScore > 0 && s.score > bestScore && s.status === 'playing' && !beaten.current) {
-        beaten.current = true;
-        renderer.current?.record(now); sound.record(); io.shout(t.newBest, 'gold'); io.say(t.newBest, true); io.cheer();
-      }
     },
+    onRecord: (now) => renderer.current?.record(now),
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
     onKeyDown: (e, s, phase) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -249,7 +243,7 @@ export function MolesGame(props: MolesGameProps) {
     <GameStage gameId="cartitele" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown }}
       hud={(
-        <StandardHud t={t} hud={hud} title={title} hearts={short ? undefined : hearts} best={bestScore && Math.max(bestScore, hud.score)} muted={muted} still={game.still} canPause={game.canPause}
+        <StandardHud t={t} hud={hud} title={title} hearts={short ? undefined : hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={short ? undefined : { cheers: game.cheers, won: game.won, who: 'ilinca' }}
           combo={t.combo} lives={{ icon: <Carrot aria-hidden />, label: t.carrots }} powers={powers} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />

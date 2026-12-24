@@ -31,6 +31,4 @@ export class StackSound extends GameSound {
   gust(blowing: boolean) { this.tone(blowing ? 280 : 500, blowing ? 0.5 : 0.09, { type: 'sine', to: blowing ? 520 : 640, gain: blowing ? 0.06 : 0.07 }); }
   marker() { this.tone(784, 0.1, { type: 'sine', gain: 0.08, delay: 0.1 }); }
   landing() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: 0.1 + i * 0.08, gain: 0.15 })); }
-  /** The record falls in the middle of a run: three short notes and a long high one, as a trumpet would. */
-  record() { [784, 784, 784].forEach((f, i) => this.tone(f, 0.08, { type: 'triangle', delay: 0.06 + i * 0.11, gain: 0.14 })); this.tone(1175, 0.4, { type: 'triangle', delay: 0.42, gain: 0.16 }); }
 }
