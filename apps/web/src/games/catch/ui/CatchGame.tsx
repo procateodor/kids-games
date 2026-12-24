@@ -45,13 +45,19 @@ const SWATCH: Record<LookId, { body: string; rim: string; mark: string }> = {
 function Swatch({ id }: { id: LookId }) {
   const c = SWATCH[id];
   return (
-    <svg viewBox="0 0 36 36" aria-hidden>
-      <path d="M5 13h26l-3.3 12.6a3 3 0 0 1-2.9 2.2H11.2a3 3 0 0 1-2.9-2.2z" fill={c.body} />
-      {id === 'wicker' && <path d="M7.5 19h21M9 24h18" fill="none" stroke={c.mark} strokeWidth="1.6" strokeLinecap="round" />}
-      {id === 'bucket' && <rect x="7" y="18.5" width="22" height="3.5" fill={c.mark} />}
-      {id === 'flowers' && [11.5, 18, 24.5].map((x) => <circle key={x} cx={x} cy="21" r="2.4" fill={c.mark} />)}
-      {id === 'gold' && <path d="M18 16.8l1.5 3 3.3.4-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.4z" fill={c.mark} />}
-      <rect x="3" y="10" width="30" height="5" rx="2.5" fill={c.rim} />
+    <svg viewBox="0 3 36 36" aria-hidden>
+      <circle cx="12.5" cy="11.5" r="4.6" fill="#FF4B4B" />
+      <circle cx="23.5" cy="11.5" r="4.6" fill="#1CB0F6" />
+      <circle cx="18" cy="9.6" r="4.8" fill="#FF9600" />
+      <path d="M18 5.4c.4-1.9 1.9-2.6 3.6-2.5-.2 1.7-1.5 2.8-3.6 2.5z" fill="#58A700" />
+      <path d="M4.5 15h27l-3.2 13.4a3.4 3.4 0 0 1-3.3 2.6H11a3.4 3.4 0 0 1-3.3-2.6z" fill={c.body} />
+      <path d="M7.1 26l.6 2.4A3.4 3.4 0 0 0 11 31h14a3.4 3.4 0 0 0 3.3-2.6l.6-2.4a3.4 3.4 0 0 1-3.3 2.4H10.4a3.4 3.4 0 0 1-3.3-2.4z" fill="#000000" opacity="0.2" />
+      {id === 'wicker' && <path d="M7 21h22M8 25.5h20M12 21l.6 4.5M18 21v4.5M24 21l-.6 4.5" fill="none" stroke={c.mark} strokeWidth="1.4" strokeLinecap="round" />}
+      {id === 'bucket' && <path d="M6.4 20.5h23.2l-.9 3.6H7.3z" fill={c.mark} />}
+      {id === 'flowers' && [11.5, 18, 24.5].map((x) => <g key={x} fill={c.mark}><circle cx={x} cy="20.9" r="1.5" /><circle cx={x - 1.5} cy="22.3" r="1.5" /><circle cx={x + 1.5} cy="22.3" r="1.5" /><circle cx={x - 0.9} cy="24" r="1.5" /><circle cx={x + 0.9} cy="24" r="1.5" /><circle cx={x} cy="22.6" r="1.1" fill="#FFC800" /></g>)}
+      {id === 'gold' && <path d="M18 18.6l1.4 2.8 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z" fill={c.mark} />}
+      <rect x="2.5" y="13" width="31" height="5" rx="2.5" fill={c.rim} />
+      <path d="M7 14.6h10" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="1.2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -169,7 +175,7 @@ export function CatchGame(props: CatchGameProps) {
           }
           case 'gust': sound.gust(); io.shout(t.gustShort(e.dir), 'info'); io.say(t.gust(e.dir)); break;
           case 'goal': sound.goal(); io.shout(t.goalMet, 'super'); io.say(t.goalMet, true); io.cheer(); break;
-          case 'more': sound.goal(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
+          case 'more': sound.more(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
           case 'wave': sound.wave(); io.shout(t.waveStart(e.wave), 'super'); io.say(t.waveStart(e.wave), true); io.cheer(); break;
           case 'won': sound.win(); break;
           case 'lost': sound.lose(); break;

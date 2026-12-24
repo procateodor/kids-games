@@ -20,6 +20,8 @@ export class CatchSound extends GameSound {
   miss() { this.tone(260, 0.16, { type: 'sine', to: 150, gain: 0.13 }); }
   rustle() { this.tone(1500, 0.03, { type: 'triangle', to: 900, gain: 0.025 }); }
   gust() { this.tone(240, 0.5, { type: 'sine', to: 420, gain: 0.05 }); }
+  /** More time: a clock wound back, tick by tick, and its bell. */
+  more() { [392, 440, 494, 587].forEach((f, i) => this.tone(f, 0.05, { type: 'triangle', delay: i * 0.09, gain: 0.12 })); this.tone(1175, 0.35, { type: 'sine', delay: 0.4, gain: 0.14 }); }
   goal() { [523, 784, 1047].forEach((f, i) => this.tone(f, 0.13, { type: 'triangle', delay: i * 0.08, gain: 0.15 })); }
   wave() { [523, 659, 784].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.07, gain: 0.14 })); }
 }
