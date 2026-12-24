@@ -53,6 +53,11 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   wrapMark: string;
   /** The few quiet marks on the lawn (blades, glints or pebbles, by the place), the shade a wall throws on it. */
   speck: string;
+  /** What the place has on its floor, between the two tones of the chequer and the marks (render/field.ts); what stirs beside the snake. */
+  floor: string;
+  rustle: string;
+  /** Who sits on the hedge: its wings or its coat, the light part, its dark part. */
+  guest: readonly [string, string, string];
   shade: string;
   /** What the hedge carries: blossoms, lights or berries, by the place. */
   bloom: readonly string[];
@@ -139,6 +144,9 @@ export function readPalette(el: Element): Palette {
     hedgeFoot: rgb(dark ? mixRGB(mixRGB(card, brand[700], 0.7), BLACK, 0.45) : brand[700]),
     wrapMark: rgb(dark ? mixRGB(card, brand3, 0.6) : mixRGB(brand3, WHITE, 0.15)),
     speck: rgb(dark ? mixRGB(card, brand[700], 0.48) : mixRGB(brand[100], brand3, 0.3)),
+    floor: rgb(dark ? mixRGB(card, brand[700], 0.4) : mixRGB(brand[100], brand3, 0.05)),
+    rustle: rgb(dark ? mixRGB(card, brand3, 0.5) : mixRGB(brand3, brand[500], 0.35)),
+    guest: [rgb(mixRGB(purple[500], WHITE, 0.35)), rgb(mixRGB(purple[500], WHITE, 0.8)), rgb(t.hue.night[900])],
     shade: dark ? 'rgb(0 0 0 / 0.26)' : 'rgb(20 60 20 / 0.11)',
     bloom: dark ? [rgb(mixRGB(pink[500], card, 0.35)), rgb(mixRGB(WHITE, card, 0.35))] : [rgb(mixRGB(pink[500], WHITE, 0.3)), rgb(WHITE)],
     ...rock(dark ? mixRGB(card, slate, 0.62) : mixRGB(slate, WHITE, 0.22), mixRGB(card, brand[700], 0.34)),
@@ -153,7 +161,8 @@ export function readPalette(el: Element): Palette {
       {
         meadow: soft(purple[500], 0.78, 0.17), meadowPatch: soft(purple[500], 0.66, 0.26), tuft: soft(purple[700], 0.45, 0.5),
         flowers: [soft(blue[300], 0.2, 0.5), soft(WHITE, 0, 0.5)], flowerHeart: soft(gold[500], 0.2, 0.55),
-        lawn: soft(purple[500], 0.93, 0.24), lawnAlt: soft(purple[500], 0.85, 0.31), speck: soft(purple[500], 0.66, 0.48),
+        lawn: soft(purple[500], 0.93, 0.24), lawnAlt: soft(purple[500], 0.85, 0.31), speck: soft(purple[500], 0.66, 0.48), floor: soft(purple[500], 0.77, 0.39), rustle: soft(purple[500], 0.35, 0.8),
+        guest: [soft(gold[500], 0.15, 0.95), soft(WHITE, 0, 0.8), rgb(mixRGB(purple[700], BLACK, 0.45))],
         shade: dark ? 'rgb(0 0 0 / 0.28)' : 'rgb(60 20 90 / 0.12)',
         hedge: soft(mixRGB(purple[700], blue[700], 0.35), 0.18, 0.72), hedgeLight: soft(mixRGB(purple[500], blue[300], 0.35), 0.12, 0.72),
         hedgeFoot: rgb(mixRGB(mixRGB(purple[700], blue[700], 0.35), BLACK, dark ? 0.62 : 0.3)),
@@ -164,7 +173,8 @@ export function readPalette(el: Element): Palette {
       {
         meadow: soft(teal, 0.74, 0.22), meadowPatch: soft(teal, 0.63, 0.32), tuft: soft(teal, 0.35, 0.55),
         flowers: [soft(gold[500], 0.35, 0.45), soft(WHITE, 0, 0.45)], flowerHeart: soft(orange[700], 0.3, 0.5),
-        lawn: soft(teal, 0.91, 0.28), lawnAlt: soft(teal, 0.82, 0.36), speck: soft(teal, 0.64, 0.52),
+        lawn: soft(teal, 0.91, 0.28), lawnAlt: soft(teal, 0.82, 0.36), speck: soft(teal, 0.64, 0.52), floor: soft(teal, 0.73, 0.44), rustle: soft(teal, 0.5, 0.66),
+        guest: [rgb(mixRGB(orange[700], slate, 0.45)), rgb(mixRGB(orange[500], WHITE, 0.7)), rgb(mixRGB(orange[700], t.hue.night[900], 0.62))],
         shade: dark ? 'rgb(0 0 0 / 0.3)' : 'rgb(10 40 60 / 0.13)',
         hedge: soft(mixRGB(teal, BLACK, 0.22), 0.02, 0.8), hedgeLight: soft(teal, 0.28, 0.82), hedgeFoot: rgb(mixRGB(teal, BLACK, dark ? 0.7 : 0.52)),
         bloom: [soft(red[500], 0.1, 0.7), soft(red[500], 0.1, 0.7)], wrapMark: soft(teal, 0.35, 0.6),
