@@ -54,6 +54,16 @@ describe('GameStage and the on-screen keys (D-169)', () => {
   });
 });
 
+describe('a pinch on a laptop’s trackpad', () => {
+  test('does not zoom the page over the board in play; over a panel it does, and a plain wheel is let through', () => {
+    render(<Stage over={<PauseMenu t={t} onResume={() => {}} onRestart={() => {}} onExit={() => {}} />} />);
+    // (`fireEvent` says whether the event may do what the browser does of itself)
+    expect(fireEvent.wheel(screen.getByRole('img', { name: 'Tabla' }), { ctrlKey: true, deltaY: -10 })).toBe(false);
+    expect(fireEvent.wheel(screen.getByRole('img', { name: 'Tabla' }), { deltaY: -10 })).toBe(true);
+    expect(fireEvent.wheel(screen.getByRole('dialog'), { ctrlKey: true, deltaY: -10 })).toBe(true);
+  });
+});
+
 describe('keys laid over the board (D-195)', () => {
   function Over({ onPress = () => {}, axes = 'both' as const, keys = true }: { onPress?: (d: PadDir) => void; axes?: 'both' | 'horizontal'; keys?: boolean }) {
     return (
