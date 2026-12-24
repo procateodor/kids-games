@@ -102,7 +102,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'eat', count: 10 },
     speed: { startMs: 200, minMs: 160, perLenMs: 4 },
     goldenChance: 0.15,
-    par: { score: 170, timeSec: 40 },
+    par: { score: 160, timeSec: 40 },
   },
   {
     id: 'u1-5', unit: 1, index: 5,
@@ -149,7 +149,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 0, goal: { kind: 'eat', count: 12 },
     speed: { startMs: 190, minMs: 150, perLenMs: 3 },
     goldenChance: 0.15,
-    par: { score: 250, timeSec: 55 },
+    par: { score: 240, timeSec: 55 },
   },
   {
     id: 'u1-7', unit: 1, index: 7,
@@ -199,7 +199,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'gems' }, timeLimitSec: 120,
     speed: { startMs: 185, minMs: 130, perLenMs: 3 },
     goldenChance: 0.15,
-    par: { score: 250, timeSec: 55 },
+    par: { score: 220, timeSec: 55 },
   },
 
   /* ---------------- Unit 2: Portaluri și puteri ---------------- */
@@ -226,7 +226,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 0, goal: { kind: 'eat', count: 8 },
     speed: { startMs: 200, minMs: 160, perLenMs: 4 },
     goldenChance: 0.15,
-    par: { score: 220, timeSec: 30 },
+    par: { score: 150, timeSec: 20 },
   },
   {
     id: 'u2-2', unit: 2, index: 2,
@@ -251,7 +251,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'eat', count: 10 },
     speed: { startMs: 190, minMs: 150, perLenMs: 4 },
     goldenChance: 0.15, powerUps: ['shield'], powerEveryMs: 7000,
-    par: { score: 230, timeSec: 35 },
+    par: { score: 220, timeSec: 23 },
   },
   {
     id: 'u2-3', unit: 2, index: 3,
@@ -276,7 +276,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'length', length: 15 },
     speed: { startMs: 185, minMs: 140, perLenMs: 3 },
     goldenChance: 0.15, powerUps: ['ghost', 'shield'], powerEveryMs: 7000,
-    par: { score: 180, timeSec: 50 },
+    par: { score: 180, timeSec: 30 },
   },
   {
     id: 'u2-4', unit: 2, index: 4,
@@ -301,7 +301,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'score', score: 400 }, timeLimitSec: 75,
     speed: { startMs: 175, minMs: 130, perLenMs: 3 },
     goldenChance: 0.25, powerUps: ['magnet', 'double'], powerEveryMs: 6000,
-    par: { score: 400, timeSec: 40 },
+    par: { score: 400, timeSec: 32 },
   },
   {
     id: 'u2-5', unit: 2, index: 5,
@@ -326,7 +326,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'gems' },
     speed: { startMs: 185, minMs: 145, perLenMs: 3 },
     goldenChance: 0.15, powerUps: ['shield', 'magnet'], powerEveryMs: 9000,
-    par: { score: 300, timeSec: 25 },
+    par: { score: 300, timeSec: 12 },
   },
   {
     id: 'u2-6', unit: 2, index: 6,
@@ -351,7 +351,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'length', length: 22 },
     speed: { startMs: 170, minMs: 80, perLenMs: 5 },
     goldenChance: 0.15, powerUps: ['slow', 'shield'], powerEveryMs: 6000,
-    par: { score: 530, timeSec: 55 },
+    par: { score: 530, timeSec: 34 },
   },
   {
     id: 'u2-7', unit: 2, index: 7,
@@ -376,7 +376,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'eat', count: 15 },
     speed: { startMs: 170, minMs: 120, perLenMs: 3 },
     goldenChance: 0.2, powerUps: ALL, powerEveryMs: 6000,
-    par: { score: 430, timeSec: 70 },
+    par: { score: 380, timeSec: 40 },
   },
   {
     id: 'u2-8', unit: 2, index: 8, boss: true,
@@ -401,7 +401,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 2, goal: { kind: 'gems' }, timeLimitSec: 150,
     speed: { startMs: 175, minMs: 120, perLenMs: 3 },
     goldenChance: 0.15, powerUps: ['shield', 'magnet', 'slow'], powerEveryMs: 8000,
-    par: { score: 240, timeSec: 45 },
+    par: { score: 240, timeSec: 25 },
   },
 
   /* ---------------- Unit 3: Pericole ---------------- */
@@ -428,7 +428,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'eat', count: 12 },
     speed: { startMs: 180, minMs: 140, perLenMs: 3 },
     goldenChance: 0.15, poison: 2,
-    par: { score: 290, timeSec: 45 },
+    par: { score: 290, timeSec: 28 },
   },
   {
     id: 'u3-2', unit: 3, index: 2,
@@ -454,7 +454,7 @@ export const LEVELS: readonly LevelDef[] = [
     speed: { startMs: 180, minMs: 140, perLenMs: 3 },
     goldenChance: 0.15,
     patrollers: [{ path: [[3, 7], [16, 7]], every: 2 }],
-    par: { score: 250, timeSec: 45 },
+    par: { score: 240, timeSec: 24 },
   },
   {
     id: 'u3-3', unit: 3, index: 3,
@@ -482,7 +482,7 @@ export const LEVELS: readonly LevelDef[] = [
       { path: [[3, 3], [8, 3], [8, 6], [3, 6]], every: 2, loop: true },
       { path: [[11, 7], [16, 7], [16, 10], [11, 10]], every: 2, loop: true },
     ],
-    par: { score: 340, timeSec: 55 },
+    par: { score: 340, timeSec: 30 },
   },
   {
     id: 'u3-4', unit: 3, index: 4,
@@ -507,7 +507,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'gems' },
     speed: { startMs: 200, minMs: 165, perLenMs: 2 },
     goldenChance: 0.15, poison: 1,
-    par: { score: 150, timeSec: 25 },
+    par: { score: 150, timeSec: 18 },
   },
   {
     id: 'u3-5', unit: 3, index: 5,
@@ -531,7 +531,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'score', score: 350 }, timeLimitSec: 120,
     speed: { startMs: 170, minMs: 120, perLenMs: 3 },
     goldenChance: 0.2, poison: 3, powerUps: ['double', 'magnet', 'shield'], powerEveryMs: 7000,
-    par: { score: 350, timeSec: 30 },
+    par: { score: 350, timeSec: 18 },
   },
   {
     id: 'u3-6', unit: 3, index: 6,
@@ -560,7 +560,7 @@ export const LEVELS: readonly LevelDef[] = [
       { path: [[13, 12], [13, 1]], every: 2 },
       { path: [[1, 7], [18, 7]], every: 3 },
     ],
-    par: { score: 180, timeSec: 25 },
+    par: { score: 180, timeSec: 14 },
   },
   {
     id: 'u3-7', unit: 3, index: 7,
@@ -588,7 +588,7 @@ export const LEVELS: readonly LevelDef[] = [
       { path: [[7, 5], [12, 5], [12, 8], [7, 8]], every: 2, loop: true },
       { path: [[2, 0], [17, 0]], every: 3 },
     ],
-    par: { score: 520, timeSec: 60 },
+    par: { score: 520, timeSec: 40 },
   },
   {
     id: 'u3-8', unit: 3, index: 8, boss: true,
@@ -617,7 +617,7 @@ export const LEVELS: readonly LevelDef[] = [
       { path: [[5, 5], [14, 5]], every: 2 },
       { path: [[14, 8], [5, 8]], every: 2 },
     ],
-    par: { score: 800, timeSec: 45 },
+    par: { score: 800, timeSec: 38 },
   },
 ];
 

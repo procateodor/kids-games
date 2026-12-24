@@ -1,3 +1,4 @@
+import type { Look } from './looks';
 import type { BoostKind, Locale } from './types';
 
 /**
@@ -13,6 +14,9 @@ export function roCount(n: number, one: string, many: string): string {
   return n === 0 || (r >= 1 && r <= 19) ? `${n} ${many}` : `${n} de ${many}`;
 }
 export const enCount = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** A look as a thing to win, within a sentence: „găleata albastră”. */
+export const prizeName = (l: Look, locale: Locale): string => l.prize?.[locale] ?? l.name[locale].toLocaleLowerCase(locale);
 
 /**
  * What the read-aloud games count that is not masculine: one of it, many of it. A Romanian voice says a bare number in
@@ -45,6 +49,8 @@ export interface ShellStrings {
   starsOf(n: number): string;
   /** Before the rule of a star missed, on the card of a level won: for a screen reader, as the empty star is for the eye. */
   starToWin: string;
+  /** The looks of a game (kit/looks.tsx): how far one is, what a won level brought, every one won. */
+  newLook: { left(n: number, look: Look): string; got(look: Look): string; all: string; fresh: string; opens(stars: number): string };
   /** A star's rule on that card, where the run was given more moves (what it spared is then not its own): the rule and what it leaves out. */
   starUnhelped: (rule: string) => string;
   starFinish: string;
@@ -81,6 +87,8 @@ export interface ShellStrings {
   wonBoss: string;
   endlessOver: string;
   newBest: string;
+  /** Endless: the run has come close to the best so far (said once, while it can still be passed). */
+  nearBest: string;
   stats: { score: string; xp: string; time: string; best: string };
   announce: {
     progress: (score: number, goal: string | null) => string;
@@ -135,6 +143,13 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     starsTitle: 'Stele',
     starsOf: (n) => `${n} din 3 stele`,
     starToWin: 'Stea de câștigat:',
+    newLook: {
+      left: (n, l) => `Încă ${n === 1 ? 'o stea' : roCount(n, 'stea', 'stele')} și primești ${prizeName(l, 'ro')}!`,
+      got: (l) => `Ai primit ${prizeName(l, 'ro')}!`,
+      all: 'Le ai pe toate! Alege ce îți place.',
+      fresh: 'Nou',
+      opens: (n) => `Se deschide la ${roCount(n, 'stea', 'stele')} câștigate în joc.`,
+    },
     starUnhelped: (rule) => `${rule}, fără ajutor`,
     starFinish: 'Termină nivelul',
     starTime: (sec) => `Termină în cel mult ${roCount(sec, 'secundă', 'secunde')}`,
@@ -167,6 +182,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     wonBoss: 'Provocare câștigată!',
     endlessOver: 'Joc terminat',
     newBest: 'Record nou!',
+    nearBest: 'Record aproape!',
     stats: { score: 'Scor', xp: 'XP', time: 'Timp', best: 'Record' },
     announce: {
       progress: (score, goal) => `Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -216,6 +232,13 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     starsTitle: 'Stars',
     starsOf: (n) => `${n} of 3 stars`,
     starToWin: 'Star still to win:',
+    newLook: {
+      left: (n, l) => `${enCount(n, 'more star', 'more stars')} and you get ${prizeName(l, 'en')}!`,
+      got: (l) => `You got ${prizeName(l, 'en')}!`,
+      all: 'You have them all! Pick the one you like.',
+      fresh: 'New',
+      opens: (n) => `Opens at ${enCount(n, 'star', 'stars')} won in this game.`,
+    },
     starUnhelped: (rule) => `${rule}, without help`,
     starFinish: 'Finish the level',
     starTime: (sec) => `Finish within ${enCount(sec, 'second', 'seconds')}`,
@@ -248,6 +271,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     wonBoss: 'Challenge won!',
     endlessOver: 'Game over',
     newBest: 'New best!',
+    nearBest: 'Near your best!',
     stats: { score: 'Score', xp: 'XP', time: 'Time', best: 'Best' },
     announce: {
       progress: (score, goal) => `Score ${score}.${goal ? ` ${goal}` : ''}`,

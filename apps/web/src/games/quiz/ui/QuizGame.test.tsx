@@ -114,6 +114,27 @@ describe('QuizGame', () => {
     vi.useRealTimers();
   });
 
+  test('a round lost twice begins with a chance: a wrong answer goes and the question waits', async () => {
+    const [q] = await roundOf('u1-1', 'ro', 3);
+    vi.useFakeTimers();
+    render(<QuizGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} seed={3} help={1} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    expect(screen.getByText(STRINGS.ro.boost.chance.name)).toBeInTheDocument();
+    const wrong = (q!.right + 1) % 4;
+    answers()[wrong]!.focus();
+    fireEvent.click(answers()[wrong]!);
+    wait(200);
+    expect(heading()).toHaveFocus();
+    expect(said()).toBe(STRINGS.ro.saidSpared(q!.options[wrong]!));
+    expect(answers()[wrong]).toBeDisabled();
+    expect(heading()).toHaveTextContent(q!.text);
+    expect(onward()).toBeNull();
+    fireEvent.click(answers()[q!.right]!);
+    wait(200);
+    expect(onward()).not.toBeNull();
+  });
+
   test('a big round and its helps are told, in English too', async () => {
     await readyBank('en');
     render(<QuizGame mode="adventure" levelId="u4-8" locale="en" onExit={() => {}} onFinish={() => {}} />);

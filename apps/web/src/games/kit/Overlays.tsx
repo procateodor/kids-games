@@ -462,6 +462,8 @@ export interface ResultWonProps {
   kept?: RulesKept;
   score: number;
   xp: number;
+  /** How long the run took (ms): where the first star missed asks for a time, the third number is the child's own, beside what the star asks. */
+  ms?: number;
   /** A third number after the score and the XP (the card shows three). */
   extra?: LevelStat;
   still: boolean;

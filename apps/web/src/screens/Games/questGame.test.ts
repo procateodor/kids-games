@@ -1,7 +1,8 @@
 import { DEFAULT_DIFFICULTY } from '@/games/kit/types';
 import { GAMES } from '@/games/registry';
 import { QUEST_POOL, contribution, type QuestKind } from '@/platform/gamification/quests';
-import { QUEST_GAMES, questGame } from './questGame';
+import { readFileSync, readdirSync } from 'node:fs';
+import { NO_BOOSTS, QUEST_GAMES, boostGame, questGame } from './questGame';
 
 describe('the game a quest leads to', () => {
   it('the one played last of those that answer it, else the first; none where any game will do', () => {
@@ -32,4 +33,21 @@ describe('the game a quest leads to', () => {
       expect((await game.load()).endless!.difficulties.some((d) => d.id === DEFAULT_DIFFICULTY)).toBe(true);
     }
   }, 60_000);
+});
+
+describe('the game the gems’ card leads to for its boosts', () => {
+  it('the endless one played last, never one that sells none', () => {
+    expect(boostGame({}).id).toBe('sarpele');
+    expect(boostGame({ goana: 5, sarpele: 2 }).id).toBe('goana');
+    expect(boostGame({ goana: 5, eroii: 9, baia: 10 }).id).toBe('goana');
+  });
+
+  it('the games without boosts are the ones named', () => {
+    const registry = readFileSync('src/games/registry.ts', 'utf8');
+    const folders = [...registry.matchAll(/id: '(\w+)',[\s\S]*?import\('\.\/(\w+)'\)/g)].map((m) => [m[1]!, m[2]!] as const);
+    expect(folders).toHaveLength(GAMES.length);
+    const sells = (folder: string) => readdirSync(`src/games/${folder}/ui`).some((f) => f.endsWith('.tsx') && !f.includes('test') && /boostOffers|boosts=\{game\.offers/.test(readFileSync(`src/games/${folder}/ui/${f}`, 'utf8')));
+    const without = folders.filter(([id, folder]) => GAMES.find((g) => g.id === id)!.facets.modes.includes('endless') && !sells(folder)).map(([id]) => id);
+    expect(without.sort()).toEqual([...NO_BOOSTS].sort());
+  });
 });

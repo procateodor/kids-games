@@ -20,3 +20,11 @@ export function questGame(kind: QuestKind, played: Readonly<Record<string, numbe
   const id = ids.reduce((a, b) => ((played[b] ?? 0) > (played[a] ?? 0) ? b : a));
   return GAMES.find((g) => g.id === id) ?? null;
 }
+
+/** Endless games whose start panel sells no boosts (they have a shop of their own, with coins of their own). */
+export const NO_BOOSTS: readonly string[] = ['stropii', 'eroii'];
+
+/** The game whose boosts the gems' card leads to: the endless one this child played last, else the first. */
+export function boostGame(played: Readonly<Record<string, number>>): GameMeta {
+  return GAMES.filter((g) => g.facets.modes.includes('endless') && !NO_BOOSTS.includes(g.id)).reduce((a, b) => ((played[b.id] ?? 0) > (played[a.id] ?? 0) ? b : a));
+}

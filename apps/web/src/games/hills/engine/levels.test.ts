@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { chances } from '../../kit/help';
+import { rand } from '../../kit/rng';
 import { HILLS_LEVEL_COUNT } from '../count';
 import { botDrive } from './bot';
 import { ENDLESS, configForEndless, configFromLevel } from './config';
-import { createGame, lieAt, setPedal, tick } from './game';
+import { applyBoosts, createGame, lieAt, setPedal, steady as steadyCar, tick } from './game';
 import { LEVELS, UNITS, levelById } from './levels';
-import { adventureStars } from './scoring';
+import { adventureStars, secondStar } from './scoring';
 import type { GameConfig, GameState } from './types';
 
 /** A drive with `pedal` deciding each step, for at most `maxMs`. Also counts the steps the body touched the land. */
@@ -84,10 +86,11 @@ describe('the adventure', () => {
     // it never so much as touches the land with the car's body
     expect(s.touched).toBe(0);
     expect(adventureStars(s)).toBe(3);
-    // the second star does not ask for every acorn: a child may miss a third of them
-    if (def.goal.kind !== 'acorns') expect(s.acorns).toBeGreaterThanOrEqual(Math.ceil(def.par.acorns * 1.4));
-    // where gathering is the goal, it asks for points instead, with as much room (D-205: it repeated the goal, a star for nothing)
-    else { expect(def.par.acorns).toBe(0); expect(s.score).toBeGreaterThanOrEqual(def.par.score * 1.4); }
+    // the second star asks for points, with as much room in the first unit (a child may miss a third of them, D-205) and less later on, where nobody missed it. It never asks for a number
+    // of acorns: they hang where the car passes, so everyone who finished had them, a star for nothing
+    if (def.goal.kind === 'acorns' || def.goal.kind === 'flag') { expect(def.par.score).toBeGreaterThan(0); expect(s.score).toBeGreaterThanOrEqual(def.par.score * (def.unit === 1 ? 1.4 : 1.15)); }
+    // where the goal is points or jumps, more points only say that the drive was longer: there it is for never turning over
+    else expect(def.par.score).toBe(0);
     // nor the third for the autopilot's own pace: a child may take a third longer
     expect(s.timeMs).toBeLessThanOrEqual((def.par.seconds * 1000) / 1.33);
     // a drive is a minute or so, never a slog
@@ -97,6 +100,64 @@ describe('the adventure', () => {
       expect(s.timeMs).toBeLessThan(def.timeLimitSec * 1000 * 0.7);
     }
   }, 30_000);
+});
+
+/** A child who eases off when the nose comes up, turns the car to the land in the air, and goes no faster than `most`; the hands are `late` steps behind; `rests`: the share of the time the finger is off the gas, `every` so many steps anew. */
+function steady(most: number, late: number, rests = 0, every = 60, dice = { rng: 7 }) {
+  const held: (-1 | 0 | 1)[] = [];
+  let idle = false;
+  return (s: GameState): -1 | 0 | 1 => {
+    if (rests && s.tick % every === 0) idle = rand(dice) < rests;
+    const air = !s.g0 && !s.g1;
+    const off = lieAt(s.land, s.x + (air ? s.vx * 0.4 : 0)) - s.a;
+    const soon = off - s.w * 0.12;
+    held.push(air ? (soon < -0.35 ? 1 : soon > 0.35 ? -1 : 0) : off > 0.6 ? -1 : off > 0.3 || s.vx > most || idle ? 0 : 1);
+    return held.length > late ? held.shift()! : held[0]!;
+  };
+}
+
+describe('what a child meets', () => {
+  it('the second star can be missed: a drive that stops and goes loses its rows of acorns, and a steady one keeps it', () => {
+    const roads = LEVELS.filter((l) => l.unit === 1 && l.goal.kind === 'flag' && !l.timeLimitSec);
+    const hands = [() => steady(5, 5, 0.5, 45), () => steady(4, 5, 0.4), () => steady(4, 3, 0.5)];
+    const without = hands.flatMap((hand) => roads.map((l) => driven(configFromLevel(l), hand(), 5 * 60_000)).filter((s) => s.status === 'won' && !secondStar(s)));
+    expect(without.length).toBeGreaterThanOrEqual(4);
+    for (const l of roads) expect(secondStar(driven(configFromLevel(l), steady(7, 5))), l.id).toBe(true);
+  });
+
+  it('help after losing over and over is help: a small child who tipped over on nearly every drive of the forest finishes most of them with all of it', () => {
+    const drives = LEVELS.filter((l) => l.unit === 2);
+    const wins = (help: number) => {
+      let won = 0;
+      for (const l of drives) for (let child = 1; child <= 5; child++) {
+        // hands a fifth of a second late, off the gas a third of the time, and twice in ten seconds stuck on a pedal
+        const dice = { rng: child * 7919 };
+        const hand = steady(6, 11, 0.35, 45, dice);
+        let stuck = 0;
+        const small = (s: GameState): -1 | 0 | 1 => { const p = hand(s); if (stuck > 0) { stuck--; return s.pedal; } if (rand(dice) < 0.2 / 60) stuck = 30; return p; };
+        const s = createGame(configFromLevel(l));
+        applyBoosts(s, chances(1 + help));
+        steadyCar(s, help);
+        while (s.status === 'playing' && s.timeMs < 180_000) { setPedal(s, small(s)); tick(s); }
+        if (s.status === 'won') won++;
+      }
+      return won / (drives.length * 5);
+    };
+    const [none, first, all] = [0, 1, 3].map(wins) as [number, number, number];
+    expect(none).toBeLessThan(0.5);
+    expect(first).toBeGreaterThanOrEqual(none);
+    expect(all).toBeGreaterThanOrEqual(0.7);
+  }, 60_000);
+
+  it.each(['u2-3', 'u3-4'])('%s: a flight off a ramp counts as a jump, at a careful pace too', (id) => {
+    const def = levelById(id)!;
+    for (const most of [6, 7, 9]) {
+      const cfg = configFromLevel(def);
+      const s = driven(cfg, steady(most, 5), 3 * 60_000);
+      expect(s.status, `at ${most}`).toBe('won');
+      expect(s.timeMs, `at ${most}`).toBeLessThanOrEqual(def.par.seconds * 1000);
+    }
+  });
 });
 
 describe('endless', () => {

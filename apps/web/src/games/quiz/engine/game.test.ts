@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOT, botMove } from './bot';
 import { configFromLevel } from './config';
-import { HINT_ODDS, HINT_STEPS, MAX_MULTIPLIER, NEXT_AFTER, POINTS, answer, canAnswer, canNext, canUse, createGame, current, lifeline, missed, multiplier, next, thinking, tick } from './game';
+import { HINT_ODDS, HINT_STEPS, MAX_MULTIPLIER, NEXT_AFTER, POINTS, answer, applyBoosts, canAnswer, canNext, canUse, createGame, current, lifeline, missed, multiplier, next, thinking, tick } from './game';
 import { adventureStars, allRight, goalProgress, noHelp, outcomeOf, perfectScore, xpFor } from './scoring';
 import type { GameConfig, GameEvent, GameState, Lifeline, Question } from './types';
 
@@ -26,6 +26,27 @@ function reply(s: GameState, right: boolean): GameEvent[] {
   return [...ev, ...steps(s)];
 }
 const play = (s: GameState, rights: readonly boolean[]) => { for (const r of rights) reply(s, r); return s; };
+
+describe('a round after two lost ones', () => {
+  it('forgives a wrong answer: it goes, the question waits, and the round can still be won, without the stars for a round with no slip', () => {
+    const s = createGame(round());
+    applyBoosts(s, ['chance']);
+    answer(s, 1);
+    expect(steps(s)).toEqual([{ type: 'spared', option: 1 }]);
+    expect(s).toMatchObject({ phase: 'ask', index: 0, spare: 0, spared: 1, right: 0, picks: [], hidden: [false, true, false, false] });
+    expect(canAnswer(s, 1)).toBe(false);
+    play(s, [true, true, true, true, true, true, true]);
+    expect(s).toMatchObject({ status: 'won', right: 7 });
+    expect([allRight(s), noHelp(s), adventureStars(s)]).toEqual([false, false, 1]);
+    // the next slip counts
+    const once = createGame(round());
+    applyBoosts(once, ['chance']);
+    answer(once, 1);
+    steps(once);
+    answer(once, 2);
+    expect(steps(once)[0]).toMatchObject({ type: 'answered', right: false });
+  });
+});
 
 describe('a question', () => {
   it('waits for an answer, shows it with its fact, and goes on only when asked', () => {

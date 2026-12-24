@@ -11,7 +11,7 @@ export interface HillsStrings extends ShellStrings {
   difficulty: Record<Difficulty, { name: string; about: string }>;
   goal: (g: Goal) => string;
   goalShort: (g: Goal) => string;
-  starAcorns: (n: number) => string;
+  starUpright: string;
   starScore: (score: number) => string;
   controlsKeys: string;
   controlsTouch: string;
@@ -21,6 +21,8 @@ export interface HillsStrings extends ShellStrings {
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
   jump: string;
+  /** A run that begins with help: the car stands steadier (beside the chances, which the bar shows). */
+  steadier: string;
   combo: (m: number) => string;
   pedals: { label: string; gas: string; brake: string };
   boardLabel: (p: { metres: number; score: number; goal: string | null; paused: boolean }) => string;
@@ -49,7 +51,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
       }
     },
     goalShort: (g) => ({ flag: 'Drum', acorns: 'Ghinde', jumps: 'Sărituri', score: 'Puncte' })[g.kind],
-    starAcorns: (n) => `Adună ${roCount(n, 'ghindă', 'ghinde')}`,
+    starUpright: 'Nu te răsturna nicio dată',
     starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
     controlsKeys: 'Săgeata dreapta (sau D) este gazul, săgeata stânga (sau A) este frâna. În aer, gazul ridică botul și frâna îl coboară. Spațiu pentru pauză.',
     controlsTouch: 'Ține apăsat în dreapta pentru gaz și în stânga pentru frână. În aer, gazul ridică botul și frâna îl coboară.',
@@ -66,6 +68,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     },
     shieldBroke: 'Scutul te-a pus pe roți!',
     jump: 'Săritură!',
+    steadier: 'Mașina e mai stabilă!',
     combo: (m) => `Combo x${m}`,
     pedals: { label: 'Pedalele mașinii', gas: 'Gaz', brake: 'Frână' },
     boardLabel: ({ metres, score, goal, paused }) =>
@@ -91,7 +94,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
       }
     },
     goalShort: (g) => ({ flag: 'Way', acorns: 'Acorns', jumps: 'Jumps', score: 'Points' })[g.kind],
-    starAcorns: (n) => `Gather ${enCount(n, 'acorn', 'acorns')}`,
+    starUpright: 'Never turn over',
     starScore: (score) => `Make ${enCount(score, 'point', 'points')}`,
     controlsKeys: 'The right arrow (or D) is the gas, the left arrow (or A) is the brake. In the air the gas lifts the nose and the brake drops it. Space to pause.',
     controlsTouch: 'Hold the right side for the gas and the left side for the brake. In the air the gas lifts the nose and the brake drops it.',
@@ -108,6 +111,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     },
     shieldBroke: 'The shield put you back on your wheels!',
     jump: 'Jump!',
+    steadier: 'A steadier car!',
     combo: (m) => `Combo x${m}`,
     pedals: { label: 'The car’s pedals', gas: 'Gas', brake: 'Brake' },
     boardLabel: ({ metres, score, goal, paused }) =>

@@ -97,6 +97,27 @@ test('the four counters stay on one line after weeks of play', async ({ page }) 
 });
 
 /**
+ * The one key a small child needs is on the first screen of a phone, whole: the landing's stood under the fold on every
+ * phone whose browser shows its bars (390×664 and less), and the games page's on a phone held sideways.
+ */
+test('the way in and the first game’s key are on a phone’s first screen', async ({ page }) => {
+  for (const [w, h] of [[320, 568], [360, 560], [390, 664], [568, 320], [640, 360]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const [path, key] of [['/', '[data-landing] main [data-pad-main]'], ['/jocuri/', '[data-today] a']] as const) {
+      await page.goto(path);
+      const k = page.locator(key).first();
+      await expect(k).toBeVisible();
+      await page.waitForTimeout(700);
+      const under = await k.evaluate((el) => {
+        const tabs = document.querySelector('[data-slot=tab-bar]')?.getBoundingClientRect();
+        return Math.round(el.getBoundingClientRect().bottom - (tabs?.height ? tabs.top : innerHeight));
+      });
+      expect(under, `${path} at ${w}×${h}`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+/**
  * A game with the reader's text at twice its size, on a phone: the bar's and the pad's keys grew with the text and stood
  * past the screen's edge (the pause key, two of the four arrows), and the panels' titles and keys ran out of their card.
  */

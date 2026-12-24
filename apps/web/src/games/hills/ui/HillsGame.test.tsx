@@ -15,7 +15,7 @@ describe('HillsGame', () => {
     render(<HillsGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
     expect(screen.getByRole('dialog', { name: 'Primul drum' })).toBeInTheDocument();
     expect(screen.getByText('Condu 100 de metri până la sosire.')).toBeInTheDocument();
-    expect(screen.getByText('Adună 11 ghinde')).toBeInTheDocument();
+    expect(screen.getByText('Fă 600 de puncte')).toBeInTheDocument();
     expect(screen.getByText('Termină în cel mult 25 de secunde')).toBeInTheDocument();
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toHaveFocus();

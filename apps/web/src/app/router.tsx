@@ -104,9 +104,9 @@ function Root() {
  */
 function gameRoutes(game: GameMeta) {
   const page = async () => {
-    const [{ GamePage }, module] = await Promise.all([import('@/screens/Games/GamePage'), game.load()]);
+    const [{ GamePage }, module, prizes] = await Promise.all([import('@/screens/Games/GamePage'), game.load(), import('@/games/prizes').then((m) => m.loadPrizes(game.id))]);
     const Camp = await module.camp?.();
-    return { Component: () => <GamePage game={game} module={module} Camp={Camp} /> };
+    return { Component: () => <GamePage game={game} module={module} Camp={Camp} prizes={prizes} /> };
   };
   // one component for both play routes, so going from a level to an endless run changes the screen's key, not its type
   let playing: Promise<{ Component: () => ReactNode }> | undefined;

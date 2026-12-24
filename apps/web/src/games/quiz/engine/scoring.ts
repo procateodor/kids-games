@@ -12,8 +12,8 @@ export function adventureStars(s: GameState): number {
 }
 /** The rules of the second and the third star the run kept; the result's card names the first one missed. */
 export const rulesKept = (s: GameState): RulesKept => [allRight(s), noHelp(s)];
-export const allRight = (s: GameState) => s.right === s.cfg.questions.length;
-export const noHelp = (s: GameState) => s.used === 0;
+export const allRight = (s: GameState) => s.right === s.cfg.questions.length && s.spared === 0;
+export const noHelp = (s: GameState) => s.used === 0 && s.spared === 0;
 
 /** What a round of `n` questions gives when every answer is right. */
 export function perfectScore(n: number): number {

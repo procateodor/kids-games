@@ -79,7 +79,8 @@ export function Games() {
     <GamesFrame titleId="games-title" page="games" data={data} now={now} locale={locale} still={still}>
       <header className="grid gap-2">
         <h1 id="games-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{s.title}</h1>
-        <p className="max-w-prose text-body-lg text-muted-foreground">{s.hub.lead}</p>
+        {/* (not on a phone held sideways, where the first card's key stood under the fold) */}
+        <p className="max-w-prose text-body-lg text-muted-foreground short:hidden">{s.hub.lead}</p>
       </header>
       <LeagueNews data={data} locale={locale} still={still} onlyUp />
       <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={(id) => useHub.getState().notePlayed(id, Date.now())} />
@@ -134,7 +135,8 @@ function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onO
         { icon: <StarIcon />, value: `${p.stars}/${p.maxStars}`, label: s.hub.stars(p.stars, p.maxStars) },
         { icon: <TrophyIcon />, value: formatCount(p.best, locale), label: s.hub.best(p.best) },
       ]}
-      cta={started ? s.hub.continue : s.hub.start}
+      // (nothing is left to „continue” in a game with every level done)
+      cta={statusOf(p) === 'done' ? s.endless.play : started ? s.hub.continue : s.hub.start}
       onOpen={onOpen}
       still={still}
     />

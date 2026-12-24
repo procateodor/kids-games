@@ -53,6 +53,10 @@ export function Play({ game, module }: { game: GameMeta; module: GameModule }) {
   return <PlayScreen key={`${levelId ?? ''}/${difficulty ?? ''}`} game={game} module={module} levelId={levelId} difficulty={difficulty} />;
 }
 
+/** The first day's goal, reached and not told yet: it goes with the child from level to level (each is a screen of its own). */
+let waiting: { day: string; news: Omit<DayNews, 'chests'> } | null = null;
+const waitingNews = () => (waiting?.day === new Date().toDateString() ? waiting.news : null);
+
 function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMeta; module: GameModule; levelId?: string; difficulty?: string }) {
   const { t } = useTranslation('shell');
   useLibraryPage();
@@ -72,12 +76,14 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   // the highest rival the last run passed, for its pill
   const [passed, setPassed] = useState<LeagueRow | null>(null);
   // the day's goal was reached on this screen: told as the child leaves it, then on to what they had pressed
-  const proud = useRef<Omit<DayNews, 'chests'> | null>(null);
+  const proud = useRef<Omit<DayNews, 'chests'> | null>(waitingNews());
+  const firstDay = useRef(waitingNews() !== null);
   const [dayDone, setDayDone] = useState<{ news: DayNews; go(): void } | null>(null);
   const leave = (go: () => void) => {
     const news = proud.current;
     if (!news) { go(); return; }
     proud.current = null;
+    waiting = null;
     const chests = selectQuests(data, Date.now()).filter((q) => q.done && !q.claimed).length;
     setDayDone({ news: { ...news, chests }, go });
   };
@@ -121,12 +127,20 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     const climbed = passedRivals(selectLeague(useGamificationStore.getState().data, Date.now()).rows, earned.league.rankBefore, earned.league.rankAfter);
     setPassed(climbed[0] ?? null);
     notePassed(climbed);
+    // the first day of all: the first win reached a goal nobody had told the child of, and its screen stood between them
+    // and their second level. That day it waits until they leave the game
+    if (earned.xp.dailyGoalReached) firstDay.current = data.xp.total + earned.xp.total === earned.xp.today;
     if (earned.xp.dailyGoalReached) proud.current = { xp: earned.xp.today, streak: earned.streak.current, passed: null };
     // (runs after the one that reached the goal, before leaving, add to the news)
     if (proud.current) proud.current = { xp: earned.xp.today, streak: earned.streak.current, passed: climbed[0] ?? proud.current.passed };
   };
   const next = () => {
     const after = module.levels[module.levels.findIndex((l) => l.id === levelId) + 1];
+    if (after && firstDay.current && proud.current) {
+      waiting = { day: new Date().toDateString(), news: proud.current };
+      navigate(playLevelPath(game.slug, after.id), { replace: true });
+      return;
+    }
     leave(() => navigate(after ? playLevelPath(game.slug, after.id) : page, { replace: true }));
   };
 

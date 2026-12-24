@@ -16,7 +16,7 @@ import { useVoice } from '../../kit/voice';
 import { castOf } from '../cast';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { MAX_MULTIPLIER, STEP_MS, answer, canUse, createGame, current, lifeline, missed, multiplier, next, thinking, tick } from '../engine/game';
+import { MAX_MULTIPLIER, STEP_MS, answer, applyBoosts, canUse, createGame, current, lifeline, missed, multiplier, next, thinking, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, Lifeline, Question } from '../engine/types';
@@ -58,7 +58,7 @@ function readHud(s: GameState, t: QuizStrings): QuizHud {
     timeLeft: null,
     combo: s.streak >= 2 ? multiplier(s.streak) : 0,
     lives: null,
-    spare: 0,
+    spare: s.spare,
     powers: [],
     rev: s.rev,
   };
@@ -185,6 +185,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       gamificationActions().saveGame('istetii', { asked: [...keysOf(questions)] });
       return createGame(configFromLevel(level, questions, seed));
     },
+    boosts: { kinds: ['chance'], apply: applyBoosts },
     stepMs: STEP_MS,
     unhurried: true,
     tick,
@@ -212,6 +213,13 @@ function Round(props: QuizGameProps & { bank: Bank }) {
               sound.almost();
               io.say(t.saidAlmost(q.options[q.right] ?? '', q.why), true);
             }
+            break;
+          case 'spared':
+            sound.almost();
+            // (its key goes out: the focus it held goes to the question, not to nowhere)
+            question.current?.focus({ preventScroll: true });
+            io.shout(t.shop.chanceUsed, 'super');
+            io.say(t.saidSpared(q.options[e.option] ?? ''), true);
             break;
           case 'half':
             sound.lifeline();
@@ -313,7 +321,9 @@ function Round(props: QuizGameProps & { bank: Bank }) {
 
   const helps = t.helps(level.lifelines);
   // the question and its answers are read aloud where a voice can, then what is said of them (D-207)
-  const asking = s && s.phase === 'ask' && !thinking(s) && s.hint < 0 ? askedAloud(s) : '';
+  // (a forgiven answer: that it was not the one is said, not the whole question over again)
+  const forgiven = !!s && s.hidden.some((h, i) => h && game.said === t.saidSpared(current(s).options[i] ?? ''));
+  const asking = s && s.phase === 'ask' && !thinking(s) && s.hint < 0 && !forgiven ? askedAloud(s) : '';
   const voice = useVoice(spoken(asking || game.said, locale), phase === 'playing' || phase === 'over', locale);
   // what each star asks: on the start panel, and on the result's card for the first one missed
   const starRules = [t.starWin(level.need, level.questions), t.starAll(level.questions), t.starNoHelp];
@@ -322,7 +332,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: cast.host }}
-          combo={t.combo}
+          combo={t.combo} spare={{ name: t.boost.chance.name }}
           callout={game.callout && playing ? <Callout {...game.callout} /> : null} />
       )}>
       {s && laid && (

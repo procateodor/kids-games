@@ -1,4 +1,4 @@
-import { LEAGUE_DEMOTE, LEAGUE_PROMOTE, LEAGUE_PROMOTION_GEMS, LEAGUE_SIZE, RIVAL_WEEK_XP } from './constants';
+import { LEAGUE_PROMOTE, LEAGUE_PROMOTION_GEMS, LEAGUE_SIZE, MATCHED_FROM, RIVAL_WEEK, RIVAL_WEEK_XP_BEFORE } from './constants';
 import { intBetween, rng, shuffled } from './random';
 import { addDays, dayKey, daysBetween, hourOfDay, startOfDayMs, weekStartKey, type Clock } from './time';
 import type { GamificationData, LeagueResult } from './types';
@@ -49,13 +49,41 @@ interface RivalPlan {
   length: number;
 }
 
-/** The week's rivals for a tier: the same 14, with the same plans, on every device. */
-export function rivalsFor(weekStart: string, tier: number): RivalPlan[] {
+/**
+ * The child's usual week as the week `weekStart` begins, in XP; null when the four weeks before it (all that is kept
+ * through the whole week) hold nothing. Only weeks that have ended count, so playing now never makes the rivals
+ * stronger. Of the weeks played it is the middle one (the lower of two): one great week or one tiny week does not set it.
+ */
+export function usualWeek(d: GamificationData, weekStart: string): number | null {
+  const weeks = [1, 2, 3, 4].map((n) => weekXp(d, addDays(weekStart, -7 * n)));
+  const away = weeks.findIndex((xp) => xp > 0);
+  if (away < 0) return null;
+  const played = weeks.filter((xp) => xp > 0).sort((a, b) => a - b);
+  return Math.max(RIVAL_WEEK.smallest, played[(played.length - 1) >> 1]! * RIVAL_WEEK.rest ** away);
+}
+
+/**
+ * How the best rival of the week compares with the child's usual week. The golden ratio's steps set easier and harder
+ * weeks evenly apart, so neither comes many times in a row. The calendar alone decides, never how the child is doing.
+ */
+function bestOfWeek(weekStart: string): number {
+  const step = (((daysBetween('2026-01-05', weekStart) / 7) * 0.6180339887) % 1 + 1) % 1;
+  return RIVAL_WEEK.best[0] + (RIVAL_WEEK.best[1] - RIVAL_WEEK.best[0]) * step;
+}
+
+/**
+ * The week's rivals: 14, set for the whole week by its date, the tier and the child's usual week. The tier picks who
+ * comes, not how strong they are.
+ */
+export function rivalsFor(weekStart: string, tier: number, usual: number | null): RivalPlan[] {
   const picked = shuffled(RIVALS, rng(`league:${weekStart}:${tier}`)).slice(0, LEAGUE_SIZE - 1);
-  const factor = RIVAL_WEEK_XP.tierFactor ** tier;
-  return picked.map(({ id, animal }) => {
+  const best = (usual ?? RIVAL_WEEK.newcomer) * bestOfWeek(weekStart);
+  const before = RIVAL_WEEK_XP_BEFORE;
+  return picked.map(({ id, animal }, i) => {
     const r = rng(`rival:${weekStart}:${tier}:${id}`);
-    const total = Math.round((RIVAL_WEEK_XP.min + (RIVAL_WEEK_XP.max - RIVAL_WEEK_XP.min) * r() ** 1.2) * factor);
+    const total = Math.round(weekStart < MATCHED_FROM
+      ? (before.min + (before.max - before.min) * r() ** 1.2) * before.tierFactor ** tier
+      : best * (RIVAL_WEEK.least + ((1 - RIVAL_WEEK.least) * (i + r())) / picked.length));
     const weights = Array.from({ length: 7 }, () => (r() < 0.72 ? 0.3 + r() : 0));
     if (!weights.some((w) => w > 0)) weights[intBetween(r, 0, 6)] = 1;
     return { id, animal, total, weights, start: intBetween(r, 7, 16), length: intBetween(r, 1, 5) };
@@ -80,7 +108,8 @@ export function weekXp(d: GamificationData, weekStart: string): number {
   return xp;
 }
 
-export type LeagueZone = 'promote' | 'safe' | 'demote';
+/** The first places move up a tier; nobody moves down. */
+export type LeagueZone = 'promote' | 'safe';
 
 export interface LeagueRow {
   id: 'player' | RivalId;
@@ -92,15 +121,14 @@ export interface LeagueRow {
 }
 
 export const zoneOf = (rank: number, tier: number): LeagueZone =>
-  rank <= LEAGUE_PROMOTE && tier < TOP_TIER ? 'promote'
-    : rank > LEAGUE_SIZE - LEAGUE_DEMOTE && tier > 0 ? 'demote'
-      : 'safe';
+  rank <= LEAGUE_PROMOTE && tier < TOP_TIER ? 'promote' : 'safe';
 
-/** The table, best first; the player wins ties. */
-export function standings(weekStart: string, tier: number, playerXp: number, now: Clock): LeagueRow[] {
+/** The table of a week, best first; the player wins ties. */
+export function standings(d: GamificationData, weekStart: string, now: Clock): LeagueRow[] {
+  const { tier } = d.league;
   const rows = [
-    { id: 'player' as const, animal: null, xp: playerXp, isPlayer: true },
-    ...rivalsFor(weekStart, tier).map((p) => ({ id: p.id, animal: p.animal, xp: rivalXpAt(p, weekStart, now), isPlayer: false })),
+    { id: 'player' as const, animal: null, xp: weekXp(d, weekStart), isPlayer: true },
+    ...rivalsFor(weekStart, tier, usualWeek(d, weekStart)).map((p) => ({ id: p.id, animal: p.animal, xp: rivalXpAt(p, weekStart, now), isPlayer: false })),
   ];
   rows.sort((a, b) => b.xp - a.xp || Number(b.isPlayer) - Number(a.isPlayer) || a.id.localeCompare(b.id));
   return rows.map((r, i) => ({ ...r, rank: i + 1, zone: zoneOf(i + 1, tier) }));
@@ -111,8 +139,8 @@ export const playerRank = (rows: LeagueRow[]): number => rows.find((r) => r.isPl
 type League = GamificationData['league'];
 
 /**
- * Closes the stored week when a new one has started: top 5 go up a tier, bottom 5 down (none below Bronze, none above
- * Diamond). A week in which the player earned no XP is not ranked (they had not joined it). Weeks skipped entirely
+ * Closes the stored week when a new one has started: the top 5 go up a tier, the others stay (all of them in Diamond,
+ * the last). Nobody goes down. A week in which the player earned no XP is not ranked (they had not joined it). Weeks skipped entirely
  * are not ranked either. Returns the result to show once.
  */
 export function rolloverLeague(d: GamificationData, now: Clock): { league: League; result: LeagueResult | null } {
@@ -122,17 +150,17 @@ export function rolloverLeague(d: GamificationData, now: Clock): { league: Leagu
   if (l.weekStart === null || daysBetween(l.weekStart, current) < 0) return { league: { ...l, weekStart: current }, result: null };
   const xp = weekXp(d, l.weekStart);
   if (xp <= 0) return { league: { ...l, weekStart: current }, result: null };
-  const rank = playerRank(standings(l.weekStart, l.tier, xp, startOfDayMs(addDays(l.weekStart, 7))));
+  const rank = playerRank(standings(d, l.weekStart, startOfDayMs(addDays(l.weekStart, 7))));
   return close(l, current, rank, xp);
 }
 
 function close(l: League, current: string, rank: number, xp: number): { league: League; result: LeagueResult } {
-  const zone = zoneOf(rank, l.tier);
-  const toTier = zone === 'promote' ? l.tier + 1 : zone === 'demote' ? l.tier - 1 : l.tier;
+  const up = zoneOf(rank, l.tier) === 'promote';
+  const toTier = up ? l.tier + 1 : l.tier;
   const result: LeagueResult = {
     weekStart: l.weekStart!, rank, xp, fromTier: l.tier, toTier,
-    outcome: toTier > l.tier ? 'promoted' : toTier < l.tier ? 'demoted' : 'stayed',
-    gems: toTier > l.tier ? LEAGUE_PROMOTION_GEMS : 0,
+    outcome: up ? 'promoted' : 'stayed',
+    gems: up ? LEAGUE_PROMOTION_GEMS : 0,
   };
   return { league: { weekStart: current, tier: toTier, pending: result }, result };
 }

@@ -101,6 +101,8 @@ youngest that should not be lost), leave it out and give the path more levels in
 - `gentle: true` on the module says that no level can be lost. Mistakes cost stars only, `outcomeOf` always reports a
   win, and the levels open with no hearts left (the hearts are every game's).
 - With 192 stars to win, looks open at 0, 24, 72 and 132.
+- A game with looks keeps their small pictures in `Swatch.tsx` beside `looks.ts` and has a line in `src/games/prizes.ts`
+  (D-212): its page and the child's collection show them without loading the game.
 
 ## A game with a camp: its own save (D-194)
 

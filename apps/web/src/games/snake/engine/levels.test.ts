@@ -1,9 +1,10 @@
+import { hashString, rand } from '../../kit/rng';
 import { LEVELS, UNITS } from './levels';
 import { SNAKE_LEVEL_COUNT } from '../count';
 import { configFromLevel, fitsBetterTransposed, spawnBody, transposeConfig } from './config';
 import { createGame, nextCell, queueTurn, tick } from './game';
 import { botDirection } from './bot';
-import { adventureStars } from './scoring';
+import { adventureStars, fastEnough } from './scoring';
 import { DX, DY, type Dir, type GameConfig } from './types';
 
 /** Cells reachable from the spawn over floor and through portals. */
@@ -125,6 +126,23 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, def) => {
     }
   });
 
+  test('all three stars can be had on every one of the first tries, golden apple or none', () => {
+    const dice = { rng: 11 };
+    for (const n of [0, 1, 2, 3, 4, 5]) {
+      let most = 0;
+      // (as the game seeds a try; now and then a turn comes a step late, which is another way round)
+      for (let go = 0; go < 6 && most < def.par.score; go++) {
+        const s = createGame(configFromLevel(def, hashString(def.id) + n * 7919));
+        for (let i = 0; i < 3000 && s.status === 'playing'; i++) {
+          if (go < 1 || rand(dice) > 0.08) { s.queue.length = 0; queueTurn(s, botDirection(s)); }
+          tick(s);
+        }
+        if (s.status === 'won') most = Math.max(most, s.score);
+      }
+      expect(most, `try ${n + 1}`).toBeGreaterThanOrEqual(def.par.score);
+    }
+  });
+
   test('a simple bot finishes it on most seeds, and par is within reach', () => {
     let wins = 0;
     let threeStars = 0;
@@ -149,6 +167,32 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, def) => {
     expect(def.speed.minMs).toBeGreaterThanOrEqual(70);
     expect(def.title.ro.length).toBeGreaterThan(2);
     expect(def.title.en.length).toBeGreaterThan(2);
+  });
+});
+
+describe('the star of time', () => {
+  /** How often a child who misses one turn in four when nothing is in the way keeps it, of the levels they finish. */
+  const kept = (unit: number) => {
+    const dice = { rng: unit };
+    let won = 0;
+    let fast = 0;
+    for (const def of LEVELS.filter((l) => l.unit === unit)) for (let n = 0; n < 10; n++) {
+      const cfg = configFromLevel(def, hashString(def.id) + (n % 6) * 7919);
+      const s = createGame(cfg);
+      s.spare = 1;
+      for (let i = 0; i < 3000 && s.status === 'playing'; i++) {
+        const on = nextCell(cfg, s.snake[0]!, s.dir, false);
+        const shut = on.edge || cfg.walls[on.cell] || s.snake.includes(on.cell) || s.patrollers.some((p) => p.cell === on.cell);
+        if (shut || rand(dice) > 0.25) { s.queue.length = 0; queueTurn(s, botDirection(s)); }
+        tick(s);
+      }
+      if (s.status === 'won') { won++; if (fastEnough(s)) fast++; }
+    }
+    return fast / won;
+  };
+  test('comes by itself in the first unit, and is to be earned in the others', () => {
+    expect(kept(1)).toBeGreaterThan(0.95);
+    for (const unit of [2, 3]) { expect(kept(unit), `unit ${unit}`).toBeGreaterThan(0.5); expect(kept(unit), `unit ${unit}`).toBeLessThan(0.9); }
   });
 });
 

@@ -11,7 +11,7 @@ import type { Course, GameConfig, GameState, Goal, HillsEvent, Land } from './ty
 const cfg = (over: Partial<GameConfig> = {}, course: Partial<Course> = {}): GameConfig => ({
   mode: 'adventure', levelId: 'test', seed: 7, goal: { kind: 'flag', cells: 80 }, timeLimitMs: 0,
   course: { shapes: ['hill'], size: 0.8, acorns: 2, mud: 0, boost: 0, ...course },
-  grow: 0, sizeMax: 2, powerUps: [], powerEvery: 70, par: { acorns: 5, score: 0, seconds: 60 }, ...over,
+  grow: 0, sizeMax: 2, powerUps: [], powerEvery: 70, par: { score: 0, seconds: 60 }, ...over,
 });
 /** Flat land, as long as a test needs. */
 const flatLand = (cells = 200): Land => ({ x0: 0, ys: Array.from({ length: Math.round(cells / DX) + 1 }, () => 0), patches: [] });
@@ -355,11 +355,14 @@ describe('how a drive ends', () => {
 describe('stars, XP and the report', () => {
   const won = (over: Partial<GameState>): GameState => ({ ...onFlat(), status: 'won', timeMs: 30_000, acorns: 5, ...over });
 
-  it('gives a star for finishing, one for the acorns and one for the time', () => {
+  it('gives a star for finishing, one for the points (or for never turning over) and one for the time', () => {
+    const asked = (score: number, over: Partial<GameState>) => { const s = won(over); return { ...s, cfg: { ...s.cfg, par: { score, seconds: 60 } } }; };
+    expect(adventureStars(asked(400, { score: 400 }))).toBe(3);
+    expect(adventureStars(asked(400, { score: 390 }))).toBe(2);
     expect(adventureStars(won({}))).toBe(3);
-    expect(adventureStars(won({ acorns: 4 }))).toBe(2);
+    expect(adventureStars(won({ hurt: 1 }))).toBe(2);
     expect(adventureStars(won({ timeMs: 60_001 }))).toBe(2);
-    expect(adventureStars(won({ acorns: 0, timeMs: 99_000 }))).toBe(1);
+    expect(adventureStars(won({ hurt: 1, timeMs: 99_000 }))).toBe(1);
     expect(adventureStars({ ...won({}), status: 'lost' })).toBe(0);
   });
 

@@ -9,15 +9,58 @@ import { GAMES_STRINGS } from './strings';
 describe('the achievements', () => {
   it('say their step in the page’s language (the English page read „Blocat”)', () => {
     const first = render(<AchievementGrid data={emptyData()} locale="en" s={GAMES_STRINGS.en} />);
-    expect(screen.getAllByText('Locked').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Blocat')).toBeNull();
+    expect(screen.getAllByText('On to bronze').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Spre bronz')).toBeNull();
     first.unmount();
     render(<AchievementGrid data={emptyData()} locale="ro" s={GAMES_STRINGS.ro} />);
-    expect(screen.getAllByText('Blocat').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Spre bronz').length).toBeGreaterThan(0);
+  });
+
+  it('show the badge each bar leads to, and one won since the child last looked says it is new, once', () => {
+    const data = { ...emptyData(), achievements: { levels: 1 } };
+    const tile = () => screen.getByText('Explorer').closest<HTMLElement>('[data-slot=achievement]')!;
+    const first = render(<AchievementGrid data={emptyData()} locale="en" s={GAMES_STRINGS.en} />);
+    expect(tile().querySelector('[data-next-badge]')).toHaveAttribute('data-next-badge', 'bronze');
+    expect(screen.queryByText('New!')).toBeNull();
+    first.unmount();
+    const second = render(<AchievementGrid data={data} locale="en" s={GAMES_STRINGS.en} />);
+    expect(tile()).toHaveTextContent('New!');
+    expect(screen.getAllByText('New!')).toHaveLength(1);
+    expect(tile().querySelector('[data-next-badge]')).toHaveAttribute('data-next-badge', 'silver');
+    second.unmount();
+    render(<AchievementGrid data={data} locale="en" s={GAMES_STRINGS.en} />);
+    expect(screen.queryByText('New!')).toBeNull();
+  });
+
+  it('every step reached, a tile still says how much there is, and it goes on growing', () => {
+    const data = { ...emptyData(), achievements: { food: 3, streak: 4 } };
+    data.stats.foodTotal = 28_800;
+    data.streak.longest = 104;
+    const first = render(<AchievementGrid data={data} locale="ro" s={GAMES_STRINGS.ro} />);
+    expect(screen.getByText('Ai mâncat 28.800 de gustări')).toBeInTheDocument();
+    expect(screen.getByText('Recordul tău: 104 zile la rând')).toBeInTheDocument();
+    first.unmount();
+    render(<AchievementGrid data={data} locale="en" s={GAMES_STRINGS.en} />);
+    expect(screen.getByText('You ate 28,800 snacks')).toBeInTheDocument();
   });
 });
 
 describe('the week’s league', () => {
+  it('in the last league, where nobody moves up, a place on the podium is the good news, on the hub too', () => {
+    const news = (rank: number, tier = 9) => {
+      const data = emptyData();
+      data.league = { ...data.league, tier, pending: { weekStart: '2026-12-14', rank, xp: 600, fromTier: tier, toTier: tier, outcome: 'stayed', gems: 0 } };
+      const { container, unmount } = render(<LeagueNews data={data} locale="ro" still onlyUp />);
+      const says = container.querySelector('h2')?.textContent ?? null;
+      unmount();
+      return says;
+    };
+    expect(news(1)).toBe('Bravo! Ai câștigat săptămâna în Liga de Diamant!');
+    expect(news(3)).toBe('Bravo! Ai urcat pe podium în Liga de Diamant!');
+    expect(news(4)).toBeNull();
+    expect(news(1, 8)).toBeNull();
+  });
+
   it('names the league once in last week’s outcome („Ai urcat în Liga de Liga de Argint!”)', () => {
     const data = emptyData();
     const weekStart = '2026-12-14';
@@ -83,8 +126,20 @@ describe('the league, for a child', () => {
     }
   });
 
+  it('nobody moves down, and the last league says that it is the last', () => {
+    for (const [tier, locale, says] of [[1, 'ro', 'Primii 5 urcă în liga următoare'], [9, 'ro', 'Ai ajuns în cea mai înaltă ligă!'], [9, 'en', 'You reached the highest league!']] as const) {
+      const { data } = last();
+      data.league.tier = tier;
+      const { unmount } = render(<LeagueBoard data={data} now={now} locale={locale} titleId="t" />);
+      expect(screen.getByText(says)).toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/coboar|cobor|demotion|move down/i);
+      expect(document.querySelector('[data-slot=league-table] .text-danger-text')).toBeNull();
+      unmount();
+    }
+  });
+
   it('last week’s end is told once: a step up on the hub too, the rest on the league’s page; the focus goes to the title', () => {
-    const at = (outcome: 'promoted' | 'demoted', toTier: number) => {
+    const at = (outcome: 'promoted' | 'stayed', toTier: number) => {
       const data = emptyData();
       data.league = { weekStart: weekStartKey(Date.now()), tier: toTier, pending: { weekStart: '2026-12-14', rank: outcome === 'promoted' ? 3 : 13, xp: 50, fromTier: 1, toTier, outcome, gems: outcome === 'promoted' ? 50 : 0 } };
       act(() => useGamificationStore.setState({ data }));
@@ -97,13 +152,14 @@ describe('the league, for a child', () => {
     expect(useGamificationStore.getState().data.league.pending).toBeNull();
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
     first.unmount();
-    const down = at('demoted', 0);
+    const down = at('stayed', 0);
     const hub = render(<LeagueNews data={down} locale="ro" still onlyUp />);
     expect(hub.container).toBeEmptyDOMElement();
     hub.unmount();
     render(<LeagueNews data={down} locale="ro" still />);
     expect(screen.getByRole('heading')).toHaveTextContent(LEAGUE_TIERS[0] === 'bronze' ? 'Liga de Bronz' : '');
-    expect(document.body.textContent).not.toContain('13'); // the place is left unsaid
+    expect(document.body.textContent).not.toContain('13'); // among the last five the place is left unsaid
+    expect(document.body.textContent).toContain('Începe o săptămână nouă!');
     act(() => useGamificationStore.getState().reset());
   });
 });
@@ -153,7 +209,7 @@ describe('the day', () => {
     const yesterday = dayKey(Date.now() - 86_400_000);
     data.streak = { ...data.streak, current: 6, longest: 9, coveredThrough: yesterday, activeDays: [yesterday] };
     for (const [locale, name, grows, kept] of [['ro', '6 zile la rând', 'Joacă azi și flacăra ajunge la 7!', 'Recordul tău: 9 zile la rând'], ['en', '6 day streak', 'Play today and the flame grows to 7!', 'Your best: 9 days in a row']] as const) {
-      const { unmount } = render(<StatsRow data={data} now={Date.now()} locale={locale} />);
+      const { unmount } = render(<MemoryRouter><StatsRow data={data} now={Date.now()} locale={locale} /></MemoryRouter>);
       fireEvent.click(screen.getByRole('button', { name }));
       const card = await screen.findByRole('dialog');
       expect(card).toHaveTextContent(grows);
@@ -161,6 +217,28 @@ describe('the day', () => {
       expect(card.textContent).not.toMatch(/pierz|lose/i);
       unmount();
     }
+  });
+});
+
+describe('the counters on a phone', () => {
+  const frame = (data = emptyData()) => render(<MemoryRouter><GamesFrame titleId="t" page="games" data={data} now={Date.now()} locale="ro" still>{null}</GamesFrame></MemoryRouter>);
+  // (the laptop's column has its own row of them)
+  const rows = () => screen.getAllByRole('button', { name: /inimi$/ }).length;
+
+  it('come with the first run: nothing stands over the first key of a new child', () => {
+    const { unmount } = frame();
+    expect(rows()).toBe(1);
+    unmount();
+    const data = emptyData();
+    data.stats.runs = 1;
+    frame(data);
+    expect(rows()).toBe(2);
+  });
+
+  it('the gems’ card shows the third thing they buy, and leads to it', async () => {
+    render(<MemoryRouter><StatsRow data={{ ...emptyData(), gems: 7350 }} now={Date.now()} locale="ro" /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /pietre prețioase$/ }));
+    expect(await screen.findByRole('link', { name: 'Alege ajutoare în Șarpele' })).toHaveAttribute('href', '/joaca/sarpele/fara-sfarsit/classic');
   });
 });
 
@@ -174,15 +252,15 @@ describe('the counters', () => {
     return data;
   };
   it('are read out as Romanian counts', () => {
-    const one = render(<StatsRow data={of(1, 1)} now={Date.now()} locale="ro" />);
+    const one = render(<MemoryRouter><StatsRow data={of(1, 1)} now={Date.now()} locale="ro" /></MemoryRouter>);
     for (const name of ['O zi la rând', '1 piatră prețioasă', '0 puncte XP azi']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     one.unmount();
-    render(<StatsRow data={of(25, 120)} now={Date.now()} locale="ro" />);
+    render(<MemoryRouter><StatsRow data={of(25, 120)} now={Date.now()} locale="ro" /></MemoryRouter>);
     for (const name of ['25 de zile la rând', '120 de pietre prețioase']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
   });
 
   it('hand the focus to their card when opened with a key, so its shop is a Tab away', async () => {
-    render(<StatsRow data={of(1, 500)} now={Date.now()} locale="ro" />);
+    render(<MemoryRouter><StatsRow data={of(1, 500)} now={Date.now()} locale="ro" /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: '500 de pietre prețioase' }));
     const card = await screen.findByRole('dialog');
     expect(card).toHaveFocus();
@@ -190,7 +268,7 @@ describe('the counters', () => {
   });
 
   it('say how many gems are missing beside a key greyed for want of them', async () => {
-    render(<StatsRow data={of(1, 5)} now={Date.now()} locale="ro" />);
+    render(<MemoryRouter><StatsRow data={of(1, 5)} now={Date.now()} locale="ro" /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: '5 pietre prețioase' }));
     expect((await screen.findAllByText(/^Îți mai trebuie \d+ de pietre prețioase$/)).length).toBeGreaterThan(0);
   });
@@ -201,7 +279,7 @@ describe('the counters', () => {
     const mouse = { pointerType: 'mouse' };
 
     it('stay shut when the page brings one under a mouse at rest, and open once the mouse moves on it', async () => {
-      render(<StatsRow data={of(1, 500)} now={Date.now()} locale="ro" />);
+      render(<MemoryRouter><StatsRow data={of(1, 500)} now={Date.now()} locale="ro" /></MemoryRouter>);
       fireEvent.pointerEnter(key(), mouse);
       await wait(250);
       expect(screen.queryByRole('dialog')).toBeNull();
@@ -210,7 +288,7 @@ describe('the counters', () => {
     });
 
     it('keep the card the hover has opened when the key is clicked, and shut it on the next click', async () => {
-      render(<StatsRow data={of(1, 500)} now={Date.now()} locale="ro" />);
+      render(<MemoryRouter><StatsRow data={of(1, 500)} now={Date.now()} locale="ro" /></MemoryRouter>);
       fireEvent.pointerEnter(key(), mouse);
       fireEvent.pointerMove(key(), mouse);
       await screen.findByRole('dialog');

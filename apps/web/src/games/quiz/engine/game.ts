@@ -4,6 +4,7 @@
  * pointing. What a player asks for (`answer`, `lifeline`, `next`) is written into the state and taken at the next
  * step, so a test or the bot plays through the same doors as a finger.
  */
+import type { BoostKind } from '../../kit/types';
 import { rand, randInt } from '../../kit/rng';
 import type { Action, GameConfig, GameEvent, GameState, Lifeline, Question } from './types';
 
@@ -25,7 +26,7 @@ export function createGame(cfg: GameConfig): GameState {
     cfg, rng: cfg.seed | 0, status: 'playing', timeMs: 0, steps: 0, since: 0,
     phase: 'ask', index: 0, picked: -1, hidden: [false, false, false, false], hint: -1, hintIn: 0,
     picks: [], score: 0, streak: 0, maxStreak: 0, right: 0,
-    left: [...cfg.lifelines], used: 0, gained: 0, input: null, rev: 0,
+    left: [...cfg.lifelines], used: 0, spare: 0, spared: 0, gained: 0, input: null, rev: 0,
   };
 }
 
@@ -50,6 +51,11 @@ export const answer = (s: GameState, option: number): void => { if (canAnswer(s,
 export const lifeline = (s: GameState, which: Lifeline): void => { if (canUse(s, which)) ask(s, { type: 'lifeline', which }); };
 export const next = (s: GameState): void => { if (canNext(s)) ask(s, { type: 'next' }); };
 
+/** The help after a round was lost twice (kit/help.ts): each chance forgives one wrong answer. */
+export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
+  for (const b of boosts) if (b === 'chance') s.spare++;
+}
+
 /* ---------------- a step ---------------- */
 
 function turn(s: GameState, phase: GameState['phase']) {
@@ -60,6 +66,17 @@ function turn(s: GameState, phase: GameState['phase']) {
 function takeAnswer(s: GameState, option: number) {
   const q = current(s);
   const right = option === q.right;
+  if (!right && s.spare > 0) {
+    // forgiven: the answer goes, and the question can be answered again
+    s.spare--;
+    s.spared++;
+    s.hidden[option] = true;
+    s.streak = 0;
+    if (s.hint === option) s.hint = -1;
+    s.hintIn = 0;
+    EVENTS.push({ type: 'spared', option });
+    return;
+  }
   s.picked = option;
   s.picks.push(option);
   s.hintIn = 0;

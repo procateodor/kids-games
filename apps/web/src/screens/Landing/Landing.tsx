@@ -205,12 +205,12 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
     <section aria-labelledby="welcome-title" className="relative">
       {/* side by side from a laptop up and on any screen held sideways (`split`, D-176): on a phone held sideways the picture
           alone filled the first screen and the way in was two screens down */}
-      <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pt-6 pb-14 short:pt-2 short:pb-10 md:pt-10 split:grid-cols-[1.25fr_1fr] lg:gap-12 lg:pt-20 lg:pb-28 xl:pt-24 xl:pb-32">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pt-6 pb-14 stack:max-md:gap-5 stack:max-md:pt-2 short:pt-2 short:pb-10 md:pt-10 split:grid-cols-[1.25fr_1fr] lg:gap-12 lg:pt-20 lg:pb-28 xl:pt-24 xl:pb-32">
         <Glade still={still} />
         {/* beside the picture (a laptop, a screen held sideways), the words start at the left; under it (a phone or a tablet
             held upright), they are centred */}
         <div className="flex min-w-0 flex-col items-start gap-5 short:gap-3 stack:items-center stack:text-center split:-order-1">
-          <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-caption font-extrabold tracking-[0.08em] text-brand-800 uppercase dark:bg-night-700 dark:text-brand-300">
+          <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 slim:hidden py-1.5 text-caption font-extrabold tracking-[0.08em] text-brand-800 uppercase dark:bg-night-700 dark:text-brand-300">
             <Sparkles className="size-4 shrink-0" aria-hidden />{keepAges(t('welcome.eyebrow'))}
           </p>
           <Title />
@@ -306,7 +306,10 @@ function Glade({ still }: { still: boolean }) {
   };
   const pose = (who: keyof typeof CAST): Pose => (cheer === who ? 'cheer' : who === speaker && !still ? 'talk' : CAST[who].rest);
   return (
-    <div ref={ref} aria-hidden className="relative mx-auto aspect-[5/4] w-full max-w-xl select-none">
+    // over the words (a phone), the picture gives way so that the one key a child needs is on the first screen: it stood
+    // under the fold on a 390×664 px page (a phone with the browser's bars) and on every smaller one. 25.5rem is the bar,
+    // the words down to the key and the gaps; never under 11rem wide
+    <div ref={ref} aria-hidden className="relative mx-auto aspect-[5/4] w-full max-w-xl select-none @container stack:max-w-[clamp(11rem,calc((100svh-25.5rem)*1.25),36rem)]">
       <Sky still={still} />
       <div className={cn('absolute inset-0', !still && 'animate-float')}>
         <Island />
@@ -327,7 +330,7 @@ function Glade({ still }: { still: boolean }) {
       ))}
       {/* the speech bubble on its own layer above the toys (so none covers it), floating in step with the island */}
       <div className={cn('pointer-events-none absolute inset-0 z-20', !still && 'animate-float')}>
-        <div className="absolute top-[22%] -translate-x-1/2 transition-[left] duration-500 ease-out" style={{ left: `${CAST[speaker].x}%` }}>
+        <div className="absolute top-[22%] -translate-x-1/2 transition-[left] @max-[15rem]:top-[8%] duration-500 ease-out" style={{ left: `${CAST[speaker].x}%` }}>
           <SpeechBubble key={`${speaker}${line}`} size="sm" tail="bottom" className="whitespace-nowrap shadow-[0_4px_0_var(--card-edge)]">{t(line as 'welcome.sayTup1')}</SpeechBubble>
         </div>
       </div>

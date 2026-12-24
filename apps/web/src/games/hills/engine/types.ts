@@ -61,8 +61,8 @@ export interface LevelDef {
   powerUps?: readonly PowerKind[];
   /** About how many cells of driving between two power-ups. */
   powerEvery?: number;
-  /** Stars: ★ finish, ★ gather `acorns` (or, on a level whose goal is itself to gather them, where that is 0, make `score` points, D-205), ★ finish within `seconds`. */
-  par: { acorns: number; score: number; seconds: number };
+  /** Stars: ★ finish, ★ make `score` points (acorns one after another; where that is 0, never turn over), ★ finish within `seconds`. */
+  par: { score: number; seconds: number };
 }
 
 /** Everything a drive needs, built from a level or from an endless difficulty. */
@@ -80,7 +80,7 @@ export interface GameConfig {
   sizeMax: number;
   powerUps: readonly PowerKind[];
   powerEvery: number;
-  par: { acorns: number; score: number; seconds: number };
+  par: { score: number; seconds: number };
   /** Endless: the scores for 1, 2 and 3 stars. */
   starsAt?: readonly [number, number, number];
 }
@@ -143,6 +143,8 @@ export interface Body {
   roof: boolean;
   /** The hardest knock of the last step: the speed something met the land at. */
   hit: number;
+  /** How much steadier the car stands: 0 (or none) as it is, up to 3 after a level was lost again and again. */
+  calm?: number;
 }
 
 export type Status = 'playing' | 'won' | 'lost';

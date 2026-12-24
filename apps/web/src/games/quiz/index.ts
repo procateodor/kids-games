@@ -42,4 +42,5 @@ export const quizModule: GameModule = {
     return { ...u, tone: c.tone, friends: [{ who: c.host, pose: c.poses[0] }, { who: c.friend, pose: c.poses[1] }] as const };
   }),
   layout: QUIZ_LAYOUT,
+  eases: true,
 };

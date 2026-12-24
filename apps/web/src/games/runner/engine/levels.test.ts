@@ -143,6 +143,27 @@ describe('the adventure', () => {
     }
   });
 
+  it('a path with no stumbling is no wall: its shield takes a small child\'s one slip, and most of them come through at the first try', () => {
+    for (const def of LEVELS.filter((l) => l.goal.kind === 'clean')) {
+      let won = 0;
+      for (let child = 1; child <= 40; child++) {
+        // up to 0.18 s late, and about every four seconds half a second of looking elsewhere
+        const r = { rng: child * 7919 };
+        let away = 0; let wait = -1; let due: Action[] = [];
+        const small: Player = (s, out) => {
+          if (wait >= 0 && --wait < 0) { out.push(...due); due = []; return; }
+          if (away > 0) { away--; return; }
+          if (rand(r) < 1 / 240) { away = Math.round(18 + rand(r) * 36); return; }
+          if (wait >= 0) return;
+          due = botActs({ ...s, dist: s.dist + s.speed * 0.09 }, []);
+          if (due.length) wait = Math.floor(rand(r) * 11);
+        };
+        if (run(configFromLevel(def), small).status === 'won') won++;
+      }
+      expect(won / 40, def.id).toBeGreaterThanOrEqual(def.unit === 1 ? 0.85 : 0.6);
+    }
+  });
+
   it('a timed path is lost by a runner who keeps stumbling into its puddles', () => {
     for (const def of LEVELS.filter((l) => l.timeLimitSec)) {
       // (the time allows the bot's run and a little more, not a run at puddle pace)

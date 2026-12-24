@@ -6,7 +6,7 @@ import { Fingers } from '../../kit/fingers';
 import { usePad, type PadButton } from '../../kit/gamepad';
 import { headingFont } from '../../kit/palette';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -279,10 +279,9 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
       }
     }
     // endless: the record is told as it falls, not only on the result once the run is over
-    if (recordFalls(run.current!, mode, bestScore)) {
-      renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold', true); words.push(t.newBest);
-      setCheers((n) => n + 1);
-    }
+    tellRecord(run.current!, mode, bestScore, t, {
+      shout, say: (w) => words.push(w), cheer: () => setCheers((n) => n + 1), falls: () => { renderer.current?.record(now); sound.record(); },
+    });
     const g = goalLine(s);
     if (g) words.push(g);
     if (!auto.current || events.some((e) => e.type === 'pick')) say(words.join(' '), true);

@@ -32,7 +32,7 @@ function plain(b: Body, s: GameState): -1 | 0 | 1 {
 
 const copy = (from: Body, to: Body) => {
   to.x = from.x; to.y = from.y; to.vx = from.vx; to.vy = from.vy; to.a = from.a; to.w = from.w;
-  to.c0 = from.c0; to.c1 = from.c1; to.g0 = from.g0; to.g1 = from.g1; to.hull = from.hull; to.roof = from.roof; to.hit = from.hit;
+  to.c0 = from.c0; to.c1 = from.c1; to.g0 = from.g0; to.g1 = from.g1; to.hull = from.hull; to.roof = from.roof; to.hit = from.hit; to.calm = from.calm;
 };
 const trial: Body = { x: 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, c0: 0, c1: 0, g0: false, g1: false, hull: false, roof: false, hit: 0 };
 

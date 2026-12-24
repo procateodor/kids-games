@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } fro
 import { useSettings } from '@/platform/settings/settingsStore';
 import type { CalloutTone } from './Overlays';
 import type { GameSound } from './sound';
+import type { ShellStrings } from './strings';
 
 /*
  * How a game runs, the same for every game (D-143; taken out of Snake as it was): the loop (fixed simulation steps,
@@ -23,7 +24,7 @@ export const COUNT_FROM = { start: 3, again: 1 } as const;
 export const RESULT_DELAY_MS = { won: 1200, lost: 1100 } as const;
 
 /** The loop's clock for one run: time owed to the simulation, the last frame's time (0 = not running), and how far between two steps the frame is. */
-export interface LoopClock { acc: number; last: number; alpha: number; /** The run has passed the record, and it was told (`recordFalls`). */ told?: boolean }
+export interface LoopClock { acc: number; last: number; alpha: number; /** The run has passed the record, and it was told (`recordFalls`). */ told?: boolean; /** The record came close, and it was told (`recordNears`). */ close?: boolean }
 export const newClock = (): LoopClock => ({ acc: 0, last: 0, alpha: 1 });
 
 /**
@@ -33,6 +34,39 @@ export const newClock = (): LoopClock => ({ acc: 0, last: 0, alpha: 1 });
 export function recordFalls(run: LoopClock & { s: { status: string; score?: number } }, mode: string, best = 0): boolean {
   if (run.told || mode !== 'endless' || best <= 0 || run.s.status !== 'playing' || !((run.s.score ?? 0) > best)) return false;
   return (run.told = true);
+}
+
+/** The record is „close” from this share of it on: at a child's pace some two to thirty seconds of play before it falls, by the game. */
+export const RECORD_NEAR = 0.9;
+/** A record under this falls a second after it is „close”, or together with it: there is nothing to tell before it. */
+const RECORD_LEAST = 200;
+
+/**
+ * Whether an endless run has just come close to the record: true once in a run, and only on the way up to it, never
+ * once it has fallen (one jump may go past both). It is said while the child plays and there is something to do about
+ * it; the result says nothing of how close a run came.
+ */
+export function recordNears(run: LoopClock & { s: { status: string; score?: number } }, mode: string, best = 0): boolean {
+  if (run.close || run.told || mode !== 'endless' || best < RECORD_LEAST || run.s.status !== 'playing') return false;
+  const score = run.s.score ?? 0;
+  if (score < best * RECORD_NEAR || score > best) return false;
+  return (run.close = true);
+}
+
+/**
+ * The record told after a step, the same way in every endless game: a word and the friend's hop as it comes close, then
+ * as it falls the gold pill, the hop, and `falls` for the tune and the picture's sparks.
+ */
+export function tellRecord(run: LoopClock & { s: { status: string; score?: number } }, mode: string, best: number | undefined, t: Pick<ShellStrings, 'newBest' | 'nearBest'>, io: {
+  shout(text: string, tone: CalloutTone, hold?: boolean): void; say(text: string, force?: boolean): void; cheer(): void; falls(): void;
+}): void {
+  const near = recordNears(run, mode, best);
+  if (!near && !recordFalls(run, mode, best)) return;
+  if (!near) io.falls();
+  const words = near ? t.nearBest : t.newBest;
+  io.shout(words, near ? 'info' : 'gold', true);
+  io.say(words, true);
+  io.cheer();
 }
 
 export interface GameLoop {
@@ -542,7 +576,7 @@ export function useCallout(): { callout: CalloutState | null; shout(text: string
     callout,
     shout: (text, tone, hold = false) => {
       const now = performance.now();
-      if (now < held.current && tone !== 'danger') return;
+      if (now < held.current && tone !== 'danger' && !hold) return;
       held.current = hold ? now + CALLOUT_MS : 0;
       setCallout({ text, tone, id: ++id.current });
     },

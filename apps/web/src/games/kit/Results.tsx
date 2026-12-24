@@ -9,7 +9,7 @@ import { EarnedXp, HeartWon } from './help';
 const useThrown = (thrown: boolean) => useDeferredValue(thrown, false);
 
 /** A level won: the library's level-complete card (stars, the score, the XP and one number of the game's own). */
-export function Won({ t, title, news, boss = false, stars, rules, kept, score, xp, extra, still, hasNext, onNext, onRetry }: ResultWonProps) {
+export function Won({ t, title, news, boss = false, stars, rules, kept, score, xp, ms, extra, still, hasNext, onNext, onRetry }: ResultWonProps) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const celebrate = useThrown(!still);
@@ -17,6 +17,9 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
   // the first star missed, by its rule: in the start panel's words, so a child need not remember them
   const at = kept ? kept.indexOf(false) + 1 : 0;
   const missed = at > 0 ? rules?.[at] : undefined;
+  // a star of time missed: how long the child took stands beside what it asks (rounded up, so it never reads as kept)
+  const slow = !news && !!ms && !!missed && missed === t.starTime(Number(/\d+/.exec(missed)?.[0]));
+  const third = slow ? { label: t.stats.time, value: `${Math.ceil(ms / 1000)} s`, tone: 'green' as const } : extra;
   const told = `${title}${news ? `. ${news}` : ''}`;
   useEffect(() => { box.current?.querySelector('button')?.focus({ preventScroll: true }); }, []);
   return (
@@ -48,7 +51,7 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
           stats={[
             { label: t.stats.score, value: <Count n={score} />, tone: 'gold' },
             { label: t.stats.xp, value: <>+<Count n={earned} /></>, icon: <BoltIcon />, tone: 'purple' },
-            ...(extra ? [extra] : []),
+            ...(third ? [third] : []),
           ]}
           onContinue={onNext}
           continueLabel={hasNext ? t.next : t.backToMap}

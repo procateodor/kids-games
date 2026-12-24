@@ -55,7 +55,11 @@ describe('the next level, by one address', () => {
 });
 
 describe('the day’s goal reached', () => {
+  /** A child who has played before today: the first day of all has a way of its own (below). */
+  const playedBefore = () => act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total: 90, byDay: {} } } }));
+
   it('is told once on the way out, then goes on to the level that was asked for', () => {
+    playedBefore();
     open('/joaca/sarpele/nivel/u1-1');
     press('win');
     expect(screen.queryByRole('heading', { name: 'Ținta de azi e atinsă!' })).toBeNull(); // the game's own result first
@@ -67,6 +71,21 @@ describe('the day’s goal reached', () => {
     press('win');
     press('next'); // the second time that day nothing stands in the way
     expect(at()).toBe('/joaca/sarpele/nivel/u1-3');
+  });
+
+  it('on the first day of all nothing stands between the first win and the second level: it waits for the way out, once', () => {
+    open('/joaca/sarpele/nivel/u1-1');
+    press('win');
+    press('next');
+    expect(at()).toBe('/joaca/sarpele/nivel/u1-2');
+    press('win');
+    press('next');
+    expect(at()).toBe('/joaca/sarpele/nivel/u1-3');
+    press('exit');
+    expect(screen.getByRole('heading', { name: 'Ținta de azi e atinsă!' })).toBeInTheDocument();
+    expect(document.querySelector('[data-news=xp]')).toHaveTextContent('Ai strâns 80 de XP azi'); // both levels are in it
+    press('Mai departe');
+    expect(at()).toBe('/jocuri/sarpele/');
   });
 
   it('lets the child stop there, back at the games', () => {
