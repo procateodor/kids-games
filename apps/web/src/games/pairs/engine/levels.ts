@@ -65,7 +65,7 @@ export const LEVELS: readonly LevelDef[] = [
       pairs: 7, peek: 6, par: [3, 7] },
   ]),
   ...unit(2, [
-    { title: { ro: 'Fără privire', en: 'No Peeking' }, tip: { ro: 'Cărțile nu se mai arată la început. Uită-te bine la fiecare carte pe care o întorci. O carte întoarsă prima oară nu e niciodată greșeală.', en: 'The cards are not shown at the start any more. Look well at every card you turn. A card turned for the first time is never a mistake.' },
+    { title: { ro: 'Fără privire', en: 'No Peeking' }, tip: { ro: 'Cărțile nu se mai arată la început. E greșeală doar când întorci degeaba o carte deja văzută sau când uiți unde e perechea.', en: 'The cards are not shown at the start any more. It is a mistake only when you turn a card you have already seen for nothing, or forget where its pair is.' },
       pairs: 4, turns: 12, par: [1, 3] },
     { title: { ro: 'Cinci perechi', en: 'Five Pairs' }, tip: { ro: 'Două cărți întoarse sunt o încercare. Ai un număr de încercări: nu le irosi pe cărți pe care le știi deja.', en: 'Two cards turned are one try. You have a number of tries: do not waste them on cards you already know.' },
       pairs: 5, turns: 15, par: [1, 3] },

@@ -12,10 +12,10 @@ import type { GameProps } from '../../kit/types';
 import { useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, pickTool, pointAt, press, spotsLeft, tick, trayTools } from '../engine/game';
+import { COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, pickTool, pointAt, press, spotsSeen, standing, tick, trayTools } from '../engine/game';
 import { LEVELS, levelById, planSpots } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
-import type { GameEvent, GameState } from '../engine/types';
+import { STAGE, type GameEvent, type GameState } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
 import { readPalette } from '../render/palette';
 import { CareRenderer } from '../render/renderer';
@@ -118,8 +118,8 @@ export function CareGame(props: CareGameProps) {
     sameHud: sameStandardHud,
     settleHud: settledStandardHud,
     describe: (s, paused) => t.boardLabel({
-      who: s.friend.who, left: spotsLeft(s), tool: s.tool, wants: s.phase === 'feed' ? s.friend.wants[s.friend.fed] ?? null : null,
-      friend: s.index + 1, friends: s.cfg.friends.length, score: s.score, glad: s.phase === 'glad', paused,
+      who: s.friend.who, left: spotsSeen(s), tool: s.tool, wants: s.phase === 'feed' ? s.friend.wants[s.friend.fed] ?? null : null,
+      friend: s.index + 1, friends: s.cfg.friends.length, score: s.score, glad: s.phase === 'glad', how: standing(s), paused,
     }),
     onRun: () => { renderer.current?.reset(); keyHold.current = false; },
     onEvents: (events, s, now, io) => {
@@ -147,7 +147,7 @@ export function CareGame(props: CareGameProps) {
           case 'ask': sound.ask(); io.say(t.asks(e.who, e.food), true); break;
           case 'fed': sound.munch(); if (e.next) io.say(t.asksNext(e.next), true); break;
           case 'refuse': sound.nope(); io.say(t.refuses(e.want)); break;
-          case 'friend': sound.friend(); io.shout(t.short.clean, 'super'); io.say(t.friendDone(e.who, e.last), true); io.cheer(); break;
+          case 'friend': sound.friend(); io.shout(s.cfg.last === STAGE.clean ? t.short.clean : t.short.done, 'super'); io.say(t.friendDone(e.who, e.last, standing(s)), true); io.cheer(); break;
           case 'pop': sound.pop(e.gem); if (e.gem) { io.shout(t.short.golden, 'gold'); io.say(t.golden); } break;
           case 'sunset': sound.sunset(); io.shout(t.short.sunset, 'info'); io.say(t.sunset, true); break;
           case 'won': sound.win(); break;

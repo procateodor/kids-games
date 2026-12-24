@@ -122,7 +122,7 @@ describe('a bath played through', () => {
     fireEvent.keyDown(window, { key: 'Enter' });
     fireEvent.keyUp(window, { key: 'Enter' });
     act(() => { vi.advanceTimersByTime(2000); });
-    expect(screen.getByText('Nu cu asta. Aici e nevoie de: buretele.')).toBeInTheDocument();
+    expect(screen.getByText('Nu cu asta. Aici îți trebuie buretele.')).toBeInTheDocument();
     expect(boardLabel()).toMatch(/Au rămas 4 pete\. În mână: prosopul\. Scor 0\.$/);
     // the sponge, the water, the towel
     fireEvent.keyDown(window, { key: '1' });
@@ -198,10 +198,15 @@ describe('Bath Time’s words', () => {
     expect(en.asksNext('acorn')).toBe('Thank you! Now an acorn.');
     expect(ro.refuses('apple')).toBe('Nu asta. Vrea un măr.');
     expect(en.friendDone('mimi', false)).toBe('Mimi is clean and full. The next friend is coming.');
+    // said as it is: a level that stops at the foam or asks for no treat leaves nobody „curat și sătul”
+    expect((['foam', 'rinsed', 'clean'] as const).map((how) => ro.friendDone('mimi', true, how))).toEqual(['Mimi e numai spumă.', 'Mimi e clătită.', 'Mimi e curată.']);
+    expect((['foam', 'rinsed', 'clean'] as const).map((how) => en.friendDone('tup', true, how))).toEqual(['Țup is all foamy.', 'Țup is rinsed.', 'Țup is clean.']);
+    expect(ro.boardLabel({ who: 'oac', left: 1, tool: 'towel', wants: null, friend: 1, friends: 1, score: 0, glad: false, paused: false })).toBe('Baia. Oac. A rămas o pată. În mână: prosopul. Scor 0.');
+    expect(ro.arrives('oac', 2, false)).toBe('Vine Oac, cu două pete.');
     expect(ro.friendDone('ilinca', true)).toBe('Ilinca e curată și sătulă.');
     expect(ro.friendDone('martinel', false)).toBe('Martinel e curat și sătul. Vine următorul prieten.');
     expect(ro.asks('mimi', 'apple')).toBe('Mimi e curată și îi e foame: vrea un măr.');
-    expect(ro.needs('shower')).toBe('Nu cu asta. Aici e nevoie de: stropitoarea.');
+    expect(ro.needs('shower')).toBe('Nu cu asta. Aici îți trebuie stropitoarea.');
     expect(en.isFor('towel')).toBe('The towel is for drops.');
     expect(ro.took('brush')).toBe('Ai luat peria.');
     expect(en.nowTake('towel')).toBe('Next: the towel.');

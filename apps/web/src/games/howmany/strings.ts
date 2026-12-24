@@ -32,7 +32,7 @@ export interface HowManyStrings extends ShellStrings {
     toBasket: (thing: string) => string;
     basket: (inside: string) => string;
     box: (inside: string) => string;
-    heap: (thing: string) => string;
+    heap: (what: number) => string;
     done: string;
     side: (i: number, what: string) => string;
     table: (things: string) => string;
@@ -63,6 +63,16 @@ const ro = (what: number) => RO[what % RO.length]!;
 const en = (what: number) => EN[what % EN.length]!;
 const roThings = (what: number, n: number): string => roCount(n, ro(what)[1], ro(what)[2]);
 const enThings = (what: number, n: number): string => enCount(n, en(what)[0], en(what)[1]);
+/**
+ * The number in a sentence about things is a word: a grown-up or a voice reads the line to a child who is learning
+ * just that, and „2 mere” or „12 flori” said as „doi”, „doisprezece” is wrong („două mere”, „douăsprezece flori”; the
+ * eight things are all feminine or neuter, so their plural takes the feminine number). The digit is on the cards.
+ */
+const RO_NUM = ['', '', 'două', 'trei', 'patru', 'cinci', 'șase', 'șapte', 'opt', 'nouă', 'zece', 'unsprezece', 'douăsprezece', 'treisprezece', 'paisprezece', 'cincisprezece', 'șaisprezece', 'șaptesprezece', 'optsprezece', 'nouăsprezece', 'douăzeci de'];
+const EN_NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const roSaid = (t: Task): string => (t.n === 1 ? ro(t.what)[0] : RO_NUM[t.n] ? `${RO_NUM[t.n]} ${ro(t.what)[2]}` : roThings(t.what, t.n));
+const enSaid = (t: Task): string => (EN_NUM[t.n] ? `${EN_NUM[t.n]} ${en(t.what)[t.n === 1 ? 0 : 1]}` : enThings(t.what, t.n));
+const cap = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 /** The two numbers a task compares: the right one, then the other. */
 const pair = (t: Task): [number, number] => {
   const both = t.groups.length ? t.groups.map((g) => g.n) : t.cards;
@@ -74,7 +84,7 @@ function roAsk(t: Task, counted: boolean): string {
     case 'count': return `Atinge fiecare ${ro(t.what)[1]} și numără.`;
     case 'countAsk': return counted ? `Câte ${ro(t.what)[2]} sunt?` : `Atinge fiecare ${ro(t.what)[1]} și numără.`;
     case 'howmany': return `Câte ${ro(t.what)[2]} sunt?`;
-    case 'give': return `Pune ${roThings(t.what, t.n)} în coș.`;
+    case 'give': return `Pune ${roSaid(t)} în coș.`;
     case 'more': return 'Unde sunt mai multe?';
     case 'fewer': return 'Unde sunt mai puține?';
     case 'moreNum': return 'Care număr e mai mare?';
@@ -84,7 +94,7 @@ function roAsk(t: Task, counted: boolean): string {
     case 'next': return 'Ce număr urmează?';
     case 'between': return 'Ce număr lipsește?';
     case 'read': return `Câte ${ro(t.what)[2]} sunt în cutie?`;
-    case 'fill': return `Pune ${roThings(t.what, t.n)} în cutie.`;
+    case 'fill': return `Pune ${roSaid(t)} în cutie.`;
     case 'join': case 'sum': return 'Câte sunt împreună?';
   }
 }
@@ -93,7 +103,7 @@ function enAsk(t: Task, counted: boolean): string {
     case 'count': return `Tap each ${en(t.what)[0]} and count.`;
     case 'countAsk': return counted ? `How many ${en(t.what)[1]}?` : `Tap each ${en(t.what)[0]} and count.`;
     case 'howmany': return `How many ${en(t.what)[1]}?`;
-    case 'give': return `Put ${enThings(t.what, t.n)} in the basket.`;
+    case 'give': return `Put ${enSaid(t)} in the basket.`;
     case 'more': return 'Which has more?';
     case 'fewer': return 'Which has fewer?';
     case 'moreNum': return 'Which number is bigger?';
@@ -103,7 +113,7 @@ function enAsk(t: Task, counted: boolean): string {
     case 'next': return 'Which number comes next?';
     case 'between': return 'Which number is missing?';
     case 'read': return `How many ${en(t.what)[1]} in the box?`;
-    case 'fill': return `Put ${enThings(t.what, t.n)} in the box.`;
+    case 'fill': return `Put ${enSaid(t)} in the box.`;
     case 'join': case 'sum': return 'How many altogether?';
   }
 }
@@ -111,10 +121,10 @@ function enAsk(t: Task, counted: boolean): string {
 function roYes(t: Task): string {
   const n = t.n;
   switch (t.form) {
-    case 'count': return n === 1 ? `Este ${ro(t.what)[0]}.` : `Sunt ${roThings(t.what, n)}.`;
-    case 'countAsk': case 'howmany': return `Da! ${roThings(t.what, n)}.`;
-    case 'give': return `Da! ${roThings(t.what, n)} în coș.`;
-    case 'read': case 'fill': return `Da! ${roThings(t.what, n)} în cutie.`;
+    case 'count': return n === 1 ? `Este ${roSaid(t)}.` : `Sunt ${roSaid(t)}.`;
+    case 'countAsk': case 'howmany': return `Da! ${cap(roSaid(t))}.`;
+    case 'give': return `Da! ${cap(roSaid(t))} în coș.`;
+    case 'read': case 'fill': return `Da! ${cap(roSaid(t))} în cutie.`;
     case 'more': return `Da! ${pair(t)[0]} e mai mult decât ${pair(t)[1]}.`;
     case 'fewer': return `Da! ${pair(t)[0]} e mai puțin decât ${pair(t)[1]}.`;
     case 'moreNum': return `Da! ${pair(t)[0]} e mai mare decât ${pair(t)[1]}.`;
@@ -129,10 +139,10 @@ function roYes(t: Task): string {
 function enYes(t: Task): string {
   const n = t.n;
   switch (t.form) {
-    case 'count': return n === 1 ? `There is one ${en(t.what)[0]}.` : `There are ${enThings(t.what, n)}.`;
-    case 'countAsk': case 'howmany': return `Yes! ${enThings(t.what, n)}.`;
-    case 'give': return `Yes! ${enThings(t.what, n)} in the basket.`;
-    case 'read': case 'fill': return `Yes! ${enThings(t.what, n)} in the box.`;
+    case 'count': return n === 1 ? `There is ${enSaid(t)}.` : `There are ${enSaid(t)}.`;
+    case 'countAsk': case 'howmany': return `Yes! ${cap(enSaid(t))}.`;
+    case 'give': return `Yes! ${cap(enSaid(t))} in the basket.`;
+    case 'read': case 'fill': return `Yes! ${cap(enSaid(t))} in the box.`;
     case 'more': return `Yes! ${pair(t)[0]} is more than ${pair(t)[1]}.`;
     case 'fewer': return `Yes! ${pair(t)[0]} is fewer than ${pair(t)[1]}.`;
     case 'moreNum': return `Yes! ${pair(t)[0]} is bigger than ${pair(t)[1]}.`;
@@ -183,7 +193,7 @@ export const STRINGS: Record<Locale, HowManyStrings> = {
       toBasket: (thing) => `${thing}: pune în coș`,
       basket: (inside) => `Coșul: ${inside}. Apasă ca să scoți unul.`,
       box: (inside) => `Cutia: ${inside}. Apasă ca să scoți unul.`,
-      heap: (thing) => `Grămada: mai pune ${thing} în cutie`,
+      heap: (what) => `Grămada: mai pune ${ro(what)[0]} în cutie`,
       done: 'Gata',
       side: (i, what) => `Grupul ${i + 1}: ${what}`,
       table: (things) => `Pe masă: ${things}`,
@@ -219,7 +229,7 @@ export const STRINGS: Record<Locale, HowManyStrings> = {
       toBasket: (thing) => `${thing}: put in the basket`,
       basket: (inside) => `The basket: ${inside}. Press to take one out.`,
       box: (inside) => `The box: ${inside}. Press to take one out.`,
-      heap: (thing) => `The heap: put one more ${thing} in the box`,
+      heap: (what) => `The heap: put one more ${en(what)[0]} in the box`,
       done: 'Done',
       side: (i, what) => `Group ${i + 1}: ${what}`,
       table: (things) => `On the table: ${things}`,

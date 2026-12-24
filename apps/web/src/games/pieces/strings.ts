@@ -59,7 +59,14 @@ const EN_HUE: Record<Hue, string> = { red: 'red', orange: 'orange', yellow: 'yel
 const RO_KIND: Record<Outline, string> = { colour: 'Fiecare contur are culoarea bucățelei lui.', neutral: 'Contururile au toate aceeași culoare.', shadow: 'Se vede doar umbra imaginii.' };
 const EN_KIND: Record<Outline, string> = { colour: 'Each outline has its piece’s colour.', neutral: 'The outlines are all one colour.', shadow: 'Only the picture’s shadow shows.' };
 
-/** A piece by its shape and colour alone („Triunghi, portocaliu”): said aloud as it goes in, it teaches the name (D-207). */
+/** A star and a heart are feminine: „stea roșie”, „inimă portocalie”. The colour stands by the noun: „triunghi verde cu colț drept”. */
+const RO_HUE_FEM: Partial<Record<string, string>> = { roșu: 'roșie', portocaliu: 'portocalie', galben: 'galbenă', albastru: 'albastră' };
+const roPiece = (shape: string, hue: string): string => {
+  const [noun, ...rest] = shape.split(' ');
+  return [noun, noun === RO_SHAPE.star || noun === RO_SHAPE.heart ? RO_HUE_FEM[hue] ?? hue : hue, ...rest].join(' ');
+};
+
+/** A piece by its shape and colour alone („Triunghi portocaliu”): said aloud as it goes in, it teaches the name (D-207). */
 const named = (piece: string): string => { const n = piece.replace(/^[^:]*:\s*/, ''); return n.charAt(0).toUpperCase() + n.slice(1); };
 
 export const STRINGS: Record<Locale, PiecesStrings> = {
@@ -84,7 +91,7 @@ export const STRINGS: Record<Locale, PiecesStrings> = {
     shape: (shape) => RO_SHAPE[shape],
     hue: (hue) => RO_HUE[hue],
     label: {
-      piece: (shape, hue, size) => `Bucățică: ${shape}, ${hue}${size}`,
+      piece: (shape, hue, size) => `Bucățică: ${roPiece(shape, hue)}${size}`,
       held: (piece) => `${piece}, aleasă`,
       placed: (piece) => `${piece}, pusă la loc`,
       slot: (shape, size) => `Contur: ${shape}${size}`,
@@ -94,7 +101,7 @@ export const STRINGS: Record<Locale, PiecesStrings> = {
       turn: 'Întoarce bucățica un sfert',
       tray: 'Tava cu bucățele',
       picture: 'Imaginea',
-      put: (piece, left) => `${named(piece)}. Bine! ${left === 0 ? 'Imaginea e gata.' : left === 1 ? 'A mai rămas una.' : `Au mai rămas ${left}.`}`,
+      put: (piece, left) => `${named(piece)}. Bine! ${left === 0 ? 'Imaginea e gata.' : left === 1 ? 'A mai rămas una.' : left === 2 ? 'Au mai rămas două.' : `Au mai rămas ${left}.`}`,
     },
     never: { title: 'Mai încearcă', hint: 'Fără grabă: bucățelele te așteaptă.' },
     looks: { title: 'Masa ta de joacă', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },

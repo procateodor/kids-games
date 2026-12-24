@@ -62,6 +62,20 @@ describe('Perechile\'s boosts', () => {
     expect(calm.clockMs).toBe(0);
   });
 
+  it('time given stays given: a pair found on a clock past its top never takes any away', () => {
+    for (const difficulty of ['classic', 'turbo'] as const) {
+      const s = createGame(configForEndless(difficulty, 7));
+      applyBoosts(s, ['time']);
+      const before = s.clockMs;
+      expect(before).toBeGreaterThan(s.cfg.clockCapMs);
+      const a = s.cards[0]!;
+      turn(s, a.id);
+      turn(s, partnerOf(s, a).id);
+      expect(s.found, difficulty).toBe(1);
+      expect(s.clockMs, difficulty).toBe(before);
+    }
+  });
+
   it('two more mistakes in calm: the run ends two mistakes later', () => {
     const plain = createGame(configForEndless('calm', 9));
     const boosted = createGame(configForEndless('calm', 9));

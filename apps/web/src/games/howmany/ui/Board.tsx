@@ -228,7 +228,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
             <Boxes boxes={task.boxes} n={s.placed} what={task.what} cell={cell} want={s.paired ? task.n : -1} />
             {s.hint && s.placed > task.n && <Pointer move={move} />}
           </button>
-          <button type="button" data-nav data-heap aria-label={t.label.heap(t.thing(task.what))} onClick={on.add}
+          <button type="button" data-nav data-heap aria-label={t.label.heap(task.what)} onClick={on.add}
             className={cn('relative grid shrink-0 place-items-center rounded-2xl border-2 border-b-4 border-border-strong bg-card hover:bg-muted active:translate-y-0.5 active:border-b-2', KEY,
               !still && shook(s, 'heap') && 'animate-shake')} style={wide ? { width: 96 * big, height: 112 * big } : { width: 160 * big, height: 80 * big }}>
             <span className="relative block h-14 w-20" style={{ transform: `scale(${big})` }}>

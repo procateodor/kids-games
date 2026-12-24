@@ -40,6 +40,7 @@ export const sortModule: GameModule = {
     { ...UNITS[2]!, tone: 'purple', friends: [{ who: 'mimi', pose: 'talk' }, { who: 'sori', pose: 'celebrate' }] },
   ],
   layout: SORT_LAYOUT,
+  eases: true,
   endless: {
     about: {
       ro: 'Rundă după rundă, cu tot mai multe feluri de bunătăți: umple coșurile cu cât mai puține mutări și bate-ți recordul.',

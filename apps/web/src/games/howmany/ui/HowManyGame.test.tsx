@@ -68,7 +68,7 @@ describe('HowManyGame', () => {
     expect(screen.getByText('Cel mult 3 încercări greșite')).toBeInTheDocument();
     expect(screen.getByText('4 din 5 pași, din prima încercare')).toBeInTheDocument();
     expect(screen.getByText('Săgețile sau Tab mută cercul, Enter sau Spațiu alege. Cifrele aleg cartonașul cu acel număr. P pune pauză.')).toBeInTheDocument();
-    expect(boardLabel()).toBe(`Câte sunt? Pasul 1 din 5. Pune ${STRINGS.ro.things(first.what, first.n)} în coș. Scor 0.`);
+    expect(boardLabel()).toBe(`Câte sunt? Pasul 1 din 5. ${STRINGS.ro.ask(first, false)} Scor 0.`);
     // nothing of the level is shown behind the start panel
     expect(document.querySelector('[data-board]')).not.toBeInTheDocument();
     const start = screen.getByRole('button', { name: 'Start' });
@@ -81,7 +81,7 @@ describe('HowManyGame', () => {
     until(() => table().dataset.phase === 'ask');
     expect(table()).not.toHaveAttribute('inert');
     expect(table().dataset.board).toBe('give');
-    expect(line()).toBe(`Pasul 1 din 5. Pune ${STRINGS.ro.things(first.what, first.n)} în coș.`);
+    expect(line()).toBe(`Pasul 1 din 5. ${STRINGS.ro.ask(first, false)}`);
     // Space is a key of the table here: it does not pause
     press(' ');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -166,8 +166,8 @@ describe('HowManyGame', () => {
     wait(100);
     expect(table().dataset.phase).toBe('out');
     expect(card(first.answer).dataset.state).toBe('right');
-    expect(line()).toBe(`Pasul 1 din 5. Da! ${things}.`);
-    expect(said()).toBe(`Da! ${things}.`);
+    expect(line()).toBe(`Pasul 1 din 5. ${STRINGS.ro.yes(first)}`);
+    expect(said()).toBe(`${STRINGS.ro.yes(first)}`);
     expect(screen.getByText('Ai reușit!')).toBeInTheDocument();
     // the next task comes by itself
     nextTask();
@@ -203,7 +203,7 @@ describe('HowManyGame', () => {
     expect(things().map((b) => b.querySelector('[data-mark]')!.textContent)).toEqual(['2', '3', '1']);
     expect(table().dataset.phase).toBe('out');
     expect(table().querySelector('[data-tally]')!.getAttribute('data-tally')).toBe('3');
-    expect(line()).toBe(`Step 1 of 4. There are ${STRINGS.en.things(first.what, 3)}.`);
+    expect(line()).toBe(`Step 1 of 4. ${STRINGS.en.yes(first)}`);
     wait(1700);
     expect(boardLabel()).toMatch(/Score 20\.$/);
   });
@@ -262,7 +262,7 @@ describe('HowManyGame', () => {
     fireEvent.click(doneKey());
     wait(100);
     expect(table().dataset.phase).toBe('ask');
-    expect(line()).toBe(`Pasul 1 din 5. Sunt prea multe. Mai scoate. Pune ${STRINGS.ro.things(first.what, 3)} în coș.`);
+    expect(line()).toBe(`Pasul 1 din 5. Sunt prea multe. Mai scoate. ${STRINGS.ro.ask(first, false)}`);
     expect(basket().querySelectorAll('[data-slot="in"]')).toHaveLength(3);
     expect(basket().querySelectorAll('[data-slot="extra"]')).toHaveLength(1);
     // a tap on the basket takes the last one out, and it lies on the table again
@@ -273,7 +273,7 @@ describe('HowManyGame', () => {
     fireEvent.click(doneKey());
     wait(100);
     expect(table().dataset.phase).toBe('out');
-    expect(line()).toBe(`Pasul 1 din 5. Da! ${STRINGS.ro.things(first.what, 3)} în coș.`);
+    expect(line()).toBe(`Pasul 1 din 5. ${STRINGS.ro.yes(first)}`);
     wait(1700);
     expect(boardLabel()).toMatch(/Scor 10\.$/);
   });
@@ -490,6 +490,21 @@ describe('How Many?’s words', () => {
     expect(en.yes(task('between', { n: 4, hole: 0 }))).toBe('Yes! 4 comes before 5.');
     expect(ro.yes(task('between', { n: 4, hole: 1 }))).toBe('Da! Între 3 și 5 este 4.');
     expect(ro.yes(task('count', { n: 1, what: 0 }))).toBe('Este un măr.');
+  });
+
+  test('the number of things in a line is a word that agrees with them, so a voice says „două mere”, never „doi mere”', () => {
+    for (let what = 0; what < THINGS.length; what++) for (let n = 1; n <= 20; n++) {
+      for (const form of ['count', 'howmany', 'give', 'read', 'fill'] as const) {
+        const t = task(form, { n, answer: n, what });
+        for (const s of [ro, en]) expect(`${s.ask(t, false)} ${s.yes(t)}`, `${form} ${n}`).not.toMatch(/\d|undefined/);
+      }
+    }
+    expect(ro.ask(task('give', { n: 2, what: 0 }), false)).toBe('Pune două mere în coș.');
+    expect(ro.ask(task('fill', { n: 12, what: 7 }), false)).toBe('Pune douăsprezece flori în cutie.');
+    expect(ro.yes(task('read', { n: 20, what: 5 }))).toBe('Da! Douăzeci de frunze în cutie.');
+    expect(ro.yes(task('howmany', { n: 1, what: 4 }))).toBe('Da! O rățușcă.');
+    expect(en.yes(task('count', { n: 1, what: 1 }))).toBe('There is one acorn.');
+    expect(ro.label.heap(3)).toBe('Grămada: mai pune o ciupercă în cutie');
   });
 
   test('shout a word or two beside the bar, and describe the table for a screen reader', () => {

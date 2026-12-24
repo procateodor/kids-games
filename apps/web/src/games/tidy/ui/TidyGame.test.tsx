@@ -91,7 +91,7 @@ describe('TidyGame', () => {
     render(<TidyGame mode="adventure" levelId="u4-7" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: TIDY_LEVELS.find((l) => l.id === 'u4-7')!.title.en })).toBeInTheDocument();
     expect(screen.getByText(/^Put \d+ things away where they belong\.$/)).toBeInTheDocument();
-    expect(screen.getByText('Things ride the shelf. What you miss comes round again.')).toBeInTheDocument();
+    expect(screen.getByText('Things ride the shelf. What you miss comes round again, but counts as a slip.')).toBeInTheDocument();
     expect(screen.getByText('Golden things: three times the points.')).toBeInTheDocument();
     expect(screen.getByText(/^Score \d+ points$/)).toBeInTheDocument();
     expect(screen.getByText('One slip at most')).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe('The Pantry’s words', () => {
     expect([ro.sign(ruleOf({ hue: 3, size: 2 })), en.sign(ruleOf({ hue: 3, size: 2 }))]).toEqual(['cele verzi și mari', 'large green things']);
     expect([ro.sign(ruleOf({ food: 1, size: 0 })), en.sign(ruleOf({ food: 1, size: 0 }))]).toEqual(['morcovii mici', 'small carrots']);
     expect([ro.sign(ruleOf({ hue: 2, count: 3 })), en.sign(ruleOf({ hue: 2, count: 3 }))]).toEqual(['cele galbene, 3 locuri', 'yellow things, room for 3']);
-    expect([ro.sign(ruleOf({ count: 1 })), en.sign(ruleOf({ count: 4 }))]).toEqual(['orice, 1 loc', 'anything, room for 4']);
+    expect([ro.sign(ruleOf({ count: 1 })), en.sign(ruleOf({ count: 4 }))]).toEqual(['orice, un loc', 'anything, room for 4']);
     expect([ro.sign(ruleOf({ other: true })), en.sign(ruleOf({ other: true }))]).toEqual(['ce nu se potrivește nicăieri', 'whatever fits no label']);
 
     expect([ro.thing(thing({ hue: 0, shape: 0 }), true), en.thing(thing({ hue: 0, shape: 0, size: 0 }), true)]).toEqual(['o minge roșie mijlocie', 'a small red ball']);
@@ -160,8 +160,10 @@ describe('The Pantry’s words', () => {
     expect([ro.thing(thing({ food: 2, golden: true }), false), en.thing(thing({ food: 1, golden: true, size: 2 }), true)]).toEqual(['o căpșună aurie', 'a golden large carrot']);
     expect(ro.thing(thing({ food: 1, golden: true, size: 2 }), true)).toBe('un morcov mare auriu');
     expect(ro.lifted('un măr')).toBe('În mână: un măr.');
-    expect(ro.wrong('un măr', 'morcovii', false)).toBe('Nu acolo: un măr nu merge la morcovii. Încearcă alt borcan.');
-    expect(en.wrong('an apple', 'carrots', true)).toBe('The jar for carrots is full. Count the dots and find another.');
+    expect(ro.wrong('un măr', 'morcovii', false)).toBe('Nu acolo: eticheta cere morcovii, iar tu ai un măr. Încearcă alt borcan.');
+    expect(ro.wrong('un măr', ro.sign(ruleOf({ food: 0, count: 3 })), true)).toBe('Borcanul acesta e plin. Numără punctele și caută altul.');
+    expect(ro.sorted(2)).toBe('Bine! Au mai rămas două lucruri.');
+    expect(en.wrong('an apple', 'carrots', true)).toBe('This jar is full. Count the dots and find another.');
     expect(en.hinted(2)).toBe('Look where it goes: jar 2 is glowing.');
     expect(ro.newLabels(2, ['merele', 'morcovii'], true)).toBe('Runda 2. Etichete noi: 1: merele; 2: morcovii. Lucrurile vin pe raft.');
     expect(en.newLabels(3, ['red things'], false)).toBe('Round 3. New labels: 1: red things.');
