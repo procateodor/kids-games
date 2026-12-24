@@ -534,7 +534,7 @@ export class SnapRenderer {
     g.globalAlpha = fade;
     if (this.by === 'keys') {
       const size = clamp(l.half * 0.17, 38, 58);
-      const x = l.low ? cx + size * 2.4 : cx; const y = cy + o.H + size * 0.95 + 14;
+      const x = l.upright ? cx : cx + size * 2.4; const y = cy + o.H + size * 0.95 + 14;
       const lip = size * 0.14; const down = show.key ? lip * 0.85 : 0;
       slab(g, x - size * 1.25, y - size / 2 + down, size * 2.5, size, size * 0.26, '#ffffff', '#8fa3b5', lip - down);
       g.strokeStyle = '#1568a0'; g.lineWidth = size * 0.09; g.lineCap = g.lineJoin = 'round';
