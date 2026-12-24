@@ -119,7 +119,9 @@ function nameRoom(row: HTMLElement): number {
   const text = document.createRange();
   text.selectNodeContents(name);
   const beside = count.getBoundingClientRect().width;
-  return beside > 1 ? text.getBoundingClientRect().width + beside + 14 : 0;
+  // (a phone on its side gives the name two lines: one that would need a third is cut, so it asks for all there is)
+  if (text.getClientRects().length > 2) return row.clientWidth;
+  return beside > 1 ? Math.min(row.clientWidth / 2, text.getBoundingClientRect().width + beside + 14) : 0;
 }
 
 /** The same on a phone held on its side, where the name shares its line with the goal's count (15rem). */
@@ -149,11 +151,11 @@ function useRoom(row: { current: HTMLDivElement | null }, hasProgress: boolean):
       const taken = others.reduce((sum, w) => sum + w, 0) + gap * others.length;
       if (window.matchMedia?.(SHORT_SCREEN).matches) {
         if (!hasProgress) { setRoom('plenty'); return; }
-        if (shown.current !== 'tight') { full.current = taken; name.current = Math.min(el.clientWidth / 2, nameRoom(el)); }
+        if (shown.current !== 'tight') { full.current = taken; name.current = nameRoom(el); }
         setRoom(el.clientWidth - Math.max(full.current, taken) < Math.max(READABLE_SHORT, name.current) ? 'tight' : 'plenty');
         return;
       }
-      setRoom(el.clientWidth - taken < Math.max(READABLE, Math.min(el.clientWidth / 2, nameRoom(el))) ? 'crowded' : 'plenty');
+      setRoom(el.clientWidth - taken < Math.max(READABLE, nameRoom(el)) ? 'crowded' : 'plenty');
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -253,7 +255,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           {progress ? (
             <ProgressBar value={progress.value} max={progress.max} size="md" aria-label={t.hud.progress}
               // (on a phone on its side a long name takes two lines, which the bar's height has room for)
-              label={<span data-hud-name="" className="block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase short:line-clamp-2 short:leading-[1.1] short:whitespace-normal">{title}</span>}
+              label={<span data-hud-name="" className={cn('block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase short:line-clamp-2 short:leading-[1.1] short:whitespace-normal', tight && 'text-[0.7rem] tracking-tight')}>{title}</span>}
               valueLabel={(
                 // (room for the count's digits from the start, so the line never changes as it grows)
                 <span data-hud-count="" className="whitespace-nowrap text-heading max-sm:sr-only">
@@ -286,7 +288,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         <div className={cn('flex shrink-0 items-center gap-[6px] sm:gap-[8px]', crowded && 'ml-auto max-w-full flex-wrap justify-end short:ml-0 short:flex-nowrap')}>
           {chips.map((c) => (
             // (three readings on an upright phone are slimmer, so they stand on the leave key's line and not under it, D-205)
-            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(!!c.label && 'short:flex-col short:justify-center short:gap-0', full && 'max-[639px]:gap-1 max-[639px]:px-2 max-[639px]:text-[length:min(var(--text-body),5vw)] max-[639px]:[&_svg]:size-5')}>
+            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(!!c.label && 'short:flex-col short:justify-center short:gap-0', full && 'max-[639px]:gap-1 max-[639px]:px-2 short:px-2 max-[639px]:text-[length:min(var(--text-body),5vw)] max-[639px]:[&_svg]:size-5')}>
               {c.icon}
               {/* (on a phone on its side the word stands small over its number: beside it there was no room, and a bare number said nothing) */}
               {c.label && <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only short:not-sr-only short:text-[10px] short:leading-[1.1]">{c.label}</span>}
