@@ -1,4 +1,5 @@
 import type { FriendId } from '../../kit/cast';
+import { roundThings } from './deal';
 import type { Attr, LevelDef, RoundDef, Text } from './types';
 
 /**
@@ -34,8 +35,9 @@ function unit(n: number, rows: Row[]): LevelDef[] {
     ...(row.tip ? { tip: row.tip } : {}),
     ...(row.guest ? { guest: row.guest } : {}),
     rounds: row.rounds,
-    // the youngest may slip twice and keep the star; later once, twice on a boss
-    misses: n === 1 || i === rows.length - 1 ? 2 : 1,
+    // the youngest may slip twice and keep the star, later once, twice on a boss; and on a long level one thing in ten
+    // (one slip in forty things was a star that no child had from unit 4 on)
+    misses: Math.max(n === 1 || i === rows.length - 1 ? 2 : 1, Math.round(roundThings(row.rounds).reduce((a, b) => a + b, 0) / 10)),
   }));
 }
 

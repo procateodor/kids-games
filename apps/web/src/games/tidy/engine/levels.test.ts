@@ -46,7 +46,8 @@ describe('the path', () => {
       // every level but the bosses of units 2 to 4
       if (!l.boss || l.unit === 1 || l.unit > 4) { expect(l.tip?.ro, l.id).toBeTruthy(); expect(l.tip?.en, l.id).toBeTruthy(); }
       expect(l.misses, l.id).toBeGreaterThanOrEqual(0);
-      expect(l.misses, l.id).toBeLessThanOrEqual(2);
+      // one or two, and on a long level a slip for every ten things
+      expect(l.misses, l.id).toBeLessThanOrEqual(Math.max(2, Math.round(levelThings(l) / 10)));
     }
   });
 
