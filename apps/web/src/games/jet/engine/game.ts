@@ -51,6 +51,9 @@ export const SAFE_MS = 1300;
 const FORGIVE = 0.1;
 
 const HALF = PLAYER.wid / 2;
+/** The car as things meet it: half its length and half its width, less what is forgiven. */
+const NOSE = PLAYER.len / 2 - FORGIVE;
+const FLANK = HALF - FORGIVE;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 export function createGame(cfg: GameConfig): GameState {
@@ -215,6 +218,45 @@ function spawnGate(s: GameState) {
   s.nextGateX = x + gap;
 }
 
+/**
+ * Whether the car, turned as it is drawn, touches a barrier whose opening lies between `lo` and `hi` about `x`: the
+ * part of the car that is over the barrier's own stretch of road must be inside the opening.
+ */
+function inBarrier(s: GameState, x: number, lo: number, hi: number): boolean {
+  const cos = Math.cos(s.a);
+  const sin = Math.sin(s.a);
+  const x0 = x - GATE_LEN / 2 - s.dist;
+  const x1 = x + GATE_LEN / 2 - s.dist;
+  for (let i = 0; i < 4; i++) {
+    // one side of the car, from a corner to the next, cut to the barrier's stretch
+    const a = i < 2 ? NOSE : -NOSE;
+    const b = i === 1 || i === 2 ? FLANK : -FLANK;
+    const c = i === 0 || i === 3 ? NOSE : -NOSE;
+    const d = i < 2 ? FLANK : -FLANK;
+    const px = cos * a - sin * b;
+    const py = sin * a + cos * b;
+    const qx = cos * c - sin * d;
+    const qy = sin * c + cos * d;
+    const from = Math.max(x0, Math.min(px, qx));
+    const to = Math.min(x1, Math.max(px, qx));
+    if (from >= to) continue;
+    const slope = (qy - py) / (qx - px);
+    const y0 = s.y + py + slope * (from - px);
+    const y1 = s.y + py + slope * (to - px);
+    if (Math.min(y0, y1) < lo || Math.max(y0, y1) > hi) return true;
+  }
+  return false;
+}
+
+/** Whether the car, turned as it is drawn, touches a round thing of radius `r` at (x, y). */
+function onRock(s: GameState, x: number, y: number, r: number): boolean {
+  const cos = Math.cos(s.a);
+  const sin = Math.sin(s.a);
+  const dx = x - s.dist;
+  const dy = y - s.y;
+  return Math.hypot(Math.max(0, Math.abs(cos * dx + sin * dy) - NOSE), Math.max(0, Math.abs(cos * dy - sin * dx) - FLANK)) < r;
+}
+
 /** One step of the simulation. Returns what happened, for the picture and the sound. */
 export function tick(s: GameState): JetEvent[] {
   const ev: JetEvent[] = [];
@@ -348,8 +390,7 @@ export function tick(s: GameState): JetEvent[] {
       ev.push({ type: 'gate', x: g.x, y: (g.lo + g.hi) / 2, points });
       continue;
     }
-    if (safe || Math.abs(g.x - s.dist) >= (GATE_LEN + PLAYER.len) / 2 - FORGIVE) continue;
-    if (s.y - HALF >= g.lo - FORGIVE && s.y + HALF <= g.hi + FORGIVE) continue;
+    if (safe || !inBarrier(s, g.x, g.lo, g.hi)) continue;
     // through the barrier with a shield: the gate counts as passed, and nothing else can hit for a moment
     g.passed = true;
     if (meet(s.dist + PLAYER.len / 2, s.y)) return ev;
@@ -362,7 +403,7 @@ export function tick(s: GameState): JetEvent[] {
     if (r.passed) continue;
     if (r.x + r.r < s.dist - PLAYER.len / 2) { r.passed = true; continue; }
     if (s.timeMs < s.safeUntilMs) continue;
-    if (Math.abs(r.x - s.dist) >= PLAYER.len / 2 + r.r - FORGIVE || Math.abs(r.y - s.y) >= HALF + r.r - FORGIVE) continue;
+    if (!onRock(s, r.x, r.y, r.r)) continue;
     r.passed = true;
     if (meet((r.x + s.dist) / 2, (r.y + s.y) / 2)) return ev;
     break;

@@ -1,5 +1,5 @@
 import { hashString } from '../../kit/rng';
-import { HANG_Y, POINTS, RIM_Y } from './game';
+import { HANG_Y, POINTS, fallTime } from './game';
 import type { Difficulty, GameConfig, Growth, LevelDef, Rules } from './types';
 
 /** What `n` fruit are worth caught one after another with none missed and none golden: the multiplier grows by one every two, up to five. */
@@ -15,7 +15,7 @@ export function perfect(n: number): number {
  */
 export function expectedFruit(def: Pick<LevelDef, 'goal' | 'clockSec' | 'rules'>): number {
   if (def.clockSec <= 0) return def.goal.n;
-  const lead = def.rules.hang + (RIM_Y - HANG_Y) / def.rules.fall;
+  const lead = def.rules.hang + fallTime(HANG_Y, def.rules.fall);
   return Math.floor(((def.clockSec - lead) / def.rules.gap) * 0.9);
 }
 

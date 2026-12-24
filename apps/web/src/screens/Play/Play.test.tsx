@@ -2,10 +2,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { use } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RivalPassed } from '@/games/kit/help';
+import { LastHeart, RivalPassed, endlessRun } from '@/games/kit/help';
 import type { GameProps } from '@/games/kit/types';
 import { GAMES, type GameModule } from '@/games/registry';
-import { emptyData, useGamificationStore } from '@/platform/gamification';
+import { dailyQuests, dayKey, emptyData, useGamificationStore } from '@/platform/gamification';
 import { Play } from './Play';
 
 const game = GAMES[0]!;
@@ -14,11 +14,11 @@ const levels = [1, 2, 3].map((n) => ({ id: `u1-${n}`, unit: 1, index: n, boss: f
 /** A game that ends at a press. */
 function Stub({ levelId, onFinish, onNext, onExit, onOutOfHearts }: GameProps) {
   const over = (won: boolean) => () => onFinish({ mode: levelId ? 'adventure' : 'endless', levelId: levelId ?? '', won, stars: won ? 3 : 0, score: won ? 60 : 0, durationMs: 1000, xp: won ? 25 : 0 });
-  return <><p>level {levelId}</p><p data-rival="">{use(RivalPassed)}</p><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
+  return <><p>level {levelId}</p><p data-rival="">{use(RivalPassed)}</p><p>{use(LastHeart) ? 'last heart' : ''}</p><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
 }
 const module = (endless = true): GameModule => ({
   Game: Stub, levels, units: [], layout: [{ id: 'unit-1', levels: levels.map((l) => l.id) }],
-  ...(endless ? { endless: { about: { ro: '', en: '' }, difficulties: [{ id: 'classic', name: { ro: 'Clasic', en: 'Classic' }, about: { ro: '', en: '' } }] } } : {}),
+  ...(endless ? { endless: { about: { ro: '', en: '' }, difficulties: [{ id: 'calm', name: { ro: 'Liniștit', en: 'Calm' }, about: { ro: '', en: '' } }, { id: 'classic', name: { ro: 'Clasic', en: 'Classic' }, about: { ro: '', en: '' } }] } } : {}),
 });
 function Where() { const l = useLocation(); return <output data-state={JSON.stringify(l.state)}>{l.pathname}</output>; }
 const at = () => document.querySelector('output')!.textContent;
@@ -129,9 +129,19 @@ describe('no hearts left', () => {
     expect(screen.queryByRole('button', { name: /Umple inimile/ })).toBeNull();
     expect(document.querySelector('button:disabled')).toBeNull();
     press('Joacă fără sfârșit');
-    expect(at()).toBe('/joaca/sarpele/fara-sfarsit/classic');
+    // (the calm pace, for a child who has just lost and has no best score yet)
+    expect(at()).toBe('/joaca/sarpele/fara-sfarsit/calm');
     press('win');
     expect(useGamificationStore.getState().data.hearts.count).toBe(1); // 60 points: the 50 it speaks of are true
+  });
+
+  it('the card of a level lost is told when that was the last heart, and only then', () => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), hearts: { count: 2, regenFrom: Date.now() } } }));
+    open('/joaca/sarpele/nivel/u1-1');
+    press('lose');
+    expect(screen.queryByText('last heart')).toBeNull();
+    press('lose');
+    expect(screen.getByText('last heart')).toBeInTheDocument();
   });
 
   it('a game with levels only leads to the other games, not to a wait', () => {
@@ -150,6 +160,23 @@ describe('no hearts left', () => {
 });
 
 describe('leaving an endless run', () => {
+  // (a day with „Câștigă 30 de XP” among its quests)
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 10, 12) }); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('keeps what was done in it: the score is the record, and the goal it reached is told on the way out', () => {
+    const day = dayKey(Date.now());
+    const nearly = Object.fromEntries(dailyQuests(day).map((q) => [q.id, q.target - 1]));
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total: 90, byDay: {} }, quests: { day, progress: nearly, claimed: [] } } }));
+    open('/joaca/sarpele/fara-sfarsit/classic');
+    endlessRun.keep = () => press('win');
+    press('exit');
+    endlessRun.keep = () => {};
+    expect(Object.values(useGamificationStore.getState().data.games.sarpele!.endlessBest)).toEqual([60]);
+    expect(screen.getByRole('heading', { name: 'Ținta de azi e atinsă!' })).toBeInTheDocument();
+    expect(screen.getByText(/de deschis la Misiuni/)).toBeInTheDocument(); // the quest that very run finished
+  });
+
   it('tells the game’s page which pace it was, so its endless card is in view there; a level leaves nothing', () => {
     const state = () => document.querySelector('output')!.getAttribute('data-state');
     const { unmount } = open('/joaca/sarpele/fara-sfarsit/classic');

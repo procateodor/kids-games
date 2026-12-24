@@ -12,7 +12,6 @@ export const FIELD = { w: 10, h: 12 } as const;
 export const HANG_Y = 1.1;
 export const RIM_Y = 10.2;
 export const GROUND_Y = 11.2;
-const FALL = RIM_Y - HANG_Y;
 /** The nearest a fruit lands to the field's sides. */
 export const X_MIN = 0.7;
 export const X_MAX = FIELD.w - 0.7;
@@ -90,10 +89,28 @@ export function progress(s: GameState): number {
 const clockEnd = (s: GameState): number => (s.cfg.clockSec + s.extra) * 60;
 /** Whole seconds left on the harvest's clock (null where there is none). */
 export const clockLeft = (s: GameState): number | null => (s.cfg.clockSec > 0 ? Math.max(0, Math.ceil((clockEnd(s) - s.t) / 60)) : null);
+/**
+ * A thing that leaves its branch gathers speed as it falls, `GRAVITY` units a second each second, up to its own `speed`,
+ * and keeps that to the grass. `fallen` is the seconds it has been falling when it is at height `y`; `fallTime` the
+ * seconds it still needs from there to the basket's rim.
+ */
+export const GRAVITY = 6;
+const fallen = (y: number, speed: number): number => {
+  const d = Math.max(0, y - HANG_Y);
+  const run = (speed * speed) / (2 * GRAVITY);
+  return d < run ? Math.sqrt((2 * d) / GRAVITY) : speed / GRAVITY + (d - run) / speed;
+};
+export const fallTime = (y: number, speed: number): number => Math.max(0, fallen(RIM_Y, speed) - fallen(y, speed));
+/** How far a thing at height `y` falls in the next `dt` seconds. */
+function fallBy(y: number, speed: number, dt: number): number {
+  const t = fallen(y, speed);
+  const speedUp = Math.max(0, Math.min(dt, speed / GRAVITY - t));
+  return speedUp * GRAVITY * (t + speedUp / 2) + (dt - speedUp) * speed;
+}
 /** Game steps until a thing reaches the basket's rim. */
-export const stepsToRim = (it: Item): number => it.hang + (Math.max(0, RIM_Y - it.y) / it.speed) * 60;
+export const stepsToRim = (it: Item): number => it.hang + fallTime(it.y, it.speed) * 60;
 /** Where a thing will reach the basket's rim if the wind stays as it is: its shadow on the grass lies there. */
-export const landingX = (s: GameState, it: Item): number => clamp(it.x + (s.wind * Math.max(0, RIM_Y - it.y)) / it.speed, SIDE, FIELD.w - SIDE);
+export const landingX = (s: GameState, it: Item): number => clamp(it.x + s.wind * fallTime(it.y, it.speed), SIDE, FIELD.w - SIDE);
 
 /* ---------------- input: plain values the screen writes before a step ---------------- */
 
@@ -125,7 +142,7 @@ function rottenShare(s: GameState): number {
   return g ? Math.min(g.rottenMax, s.cfg.rules.rotten + g.rotten * grown(s)) : s.cfg.rules.rotten;
 }
 /** Game steps from a thing's showing in a crown to its landing, for the slowest thing a group may hold. */
-const leadSteps = (s: GameState): number => (s.cfg.rules.hang + FALL / (fallSpeed(s) * GIFT_SPEED * 0.94)) * 60 + 2;
+const leadSteps = (s: GameState): number => (s.cfg.rules.hang + fallTime(HANG_Y, fallSpeed(s) * GIFT_SPEED * 0.94)) * 60 + 2;
 
 /**
  * Between where fruit may land. A steady wind carries everything the same way, so the fruit is hung upwind of its
@@ -134,12 +151,12 @@ const leadSteps = (s: GameState): number => (s.cfg.rules.hang + FALL / (fallSpee
  */
 function landLo(s: GameState): number {
   const r = s.cfg.rules;
-  const carry = (r.wind * FALL) / fallSpeed(s);
+  const carry = r.wind * fallTime(HANG_Y, fallSpeed(s));
   return r.gusts ? X_MIN + Math.abs(carry) * 0.5 : Math.max(X_MIN, SIDE + carry);
 }
 function landHi(s: GameState): number {
   const r = s.cfg.rules;
-  const carry = (r.wind * FALL) / fallSpeed(s);
+  const carry = r.wind * fallTime(HANG_Y, fallSpeed(s));
   return r.gusts ? X_MAX - Math.abs(carry) * 0.5 : Math.min(X_MAX, FIELD.w - SIDE + carry);
 }
 /** Half the widest the basket gets in this run. */
@@ -156,7 +173,7 @@ function put(s: GameState, landT: number, x: number, kind: FruitKind, variant: V
   // nothing is left in the air when a harvest's clock ends
   if (s.cfg.clockSec > 0 && landT > clockEnd(s) - 12) return;
   const speed = fallSpeed(s) * (power ? GIFT_SPEED : variant === 'golden' ? GOLDEN_SPEED : 1) * (0.94 + 0.12 * rand(s));
-  const fallSteps = (FALL / speed) * 60;
+  const fallSteps = fallTime(HANG_Y, speed) * 60;
   const x0 = clamp(x - (r.gusts ? 0 : r.wind) * (fallSteps / 60), SIDE, FIELD.w - SIDE);
   s.queue.push({ id: s.nextId++, kind, variant, power, must, x: x0, y: HANG_Y, px: x0, py: HANG_Y, speed, hang: r.hang * 60, at: landT - fallSteps - r.hang * 60 });
 }
@@ -430,7 +447,7 @@ export function tick(s: GameState): readonly GameEvent[] {
     it.px = it.x;
     it.py = it.y;
     if (it.hang > 0) { it.hang -= rate; continue; }
-    it.y += it.speed * rate * DT;
+    it.y += fallBy(it.y, it.speed, rate * DT);
     it.x += s.wind * rate * DT;
     if (magnet && it.variant !== 'rotten' && it.y > MAGNET.from && Math.abs(b.x - it.x) < MAGNET.reach) {
       const pull = MAGNET.pull * DT;

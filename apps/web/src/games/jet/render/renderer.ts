@@ -46,6 +46,9 @@ interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; 
 /** A number beside the car: `side` −1 left, 1 right; it moves with the car (its place is kept from the car, not the road). */
 interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
 
+/** The fastest the nose is seen to turn, in radians a second (steering turns it at under two; only a kerb asks for more). */
+const SWING = 14;
+
 export class JetRenderer {
   /** Where the things were at the step before (kit/trail.ts, D-175), and how far between the two steps this frame is. */
   private readonly trail = new Trail();
@@ -314,7 +317,9 @@ export class JetRenderer {
     this.share = share;
     this.cam = prev ? mix(prev.x, s.dist, share) : s.dist;
     this.across = prev ? mix(prev.y, s.y, share) : s.y;
-    this.tilt = prev ? mix(prev.a, s.a, share) : s.a;
+    // (a kerb turns the nose over in one step: the car is seen to swing round, in a tenth of a second)
+    const nose = prev ? mix(prev.a, s.a, share) : s.a;
+    this.tilt += Math.max(-SWING * dt, Math.min(SWING * dt, nose - this.tilt));
 
     if (live) this.watch(s, share, now);
     const { mood } = this;
@@ -614,7 +619,8 @@ export class JetRenderer {
       ctx.save();
       if (swing) { ctx.translate(x, kerb); ctx.rotate(side ? swing : -swing); ctx.translate(-x, -kerb); }
       if (long > 0.05) drawBar(ctx, pal, x, this.sy(from), long * cell, thick, this.sy(0), glow, lamp);
-      drawCone(ctx, pal, x, this.sy(side ? hi : lo), cone);
+      // (it stands on the barrier's end, not in the opening: what looks free is free)
+      drawCone(ctx, pal, x, this.sy(side ? hi : lo) + (side ? cone : -cone), cone);
       ctx.restore();
     }
   }
@@ -646,12 +652,12 @@ export class JetRenderer {
 
     ctx.save();
     ctx.translate(x, this.sy(y));
-    ctx.rotate(still ? 0 : this.tilt + (crashed ? 0.22 * clamp01((now - this.crashAt) / 260) : 0));
+    ctx.rotate(this.tilt + (crashed && !still ? 0.22 * clamp01((now - this.crashAt) / 260) : 0));
     const hop = this.marks.hop(now, still);
     ctx.scale(hop * (1 + bump * 0.06), hop * (1 + bump * 0.1));
     // its shadow on the road, always to the screen's lower right
     ctx.save();
-    ctx.rotate(still ? 0 : -this.tilt); ctx.translate(-cell * 0.1, cell * 0.09); ctx.rotate(still ? 0 : this.tilt);
+    ctx.rotate(-this.tilt); ctx.translate(-cell * 0.1, cell * 0.09); ctx.rotate(this.tilt);
     ctx.fillStyle = pal.roadShade;
     ctx.beginPath(); ctx.roundRect(-L * 0.5, -wid * 0.44, L, wid * 0.88, wid * 0.32); ctx.fill();
     ctx.restore();

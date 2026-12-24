@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { configForEndless, configFromLevel, hasRotten, parScore, perfect } from './config';
 import {
   BASKET, BOOSTS, FIELD, GROUND_Y, HANG_Y, MORE_SEC, POINTS, POWER_MS, POWER_STEPS, RIM_Y, SLOW, STEP_MS, aimAt, applyBoosts, basketWidth, clockLeft, createGame,
-  fallSpeed, hold, landingX, mistakes, multiplier, progress, slipsLeft, stepsToRim, tick,
+  fallSpeed, fallTime, hold, landingX, mistakes, multiplier, progress, slipsLeft, stepsToRim, tick,
 } from './game';
 import { LEVELS, levelById } from './levels';
 import { adventureStars, cleanRun, endlessStars, enoughScore, goalProgress, outcomeOf, xpFor } from './scoring';
@@ -298,6 +298,27 @@ describe('what falls', () => {
     expect(first.y).toBeLessThan(GROUND_Y);
   });
 
+  it('gathers speed as it leaves the branch, then falls evenly, and lands on time in slow time too', () => {
+    for (const rate of [1, SLOW]) {
+      const s = createGame(cfg());
+      while (s.items.length === 0) tick(s);
+      const it = s.items[0]!;
+      s.queue = []; s.plan.nextT = Infinity;
+      it.hang = 0; it.speed = 4;
+      if (rate < 1) s.power.slow = 1e9;
+      const due = stepsToRim(it) / rate;
+      const moves: number[] = [];
+      while (it.y < RIM_Y - 0.2) { const y = it.y; tick(s); moves.push((it.y - y) * 60); }
+      const full = 4 * rate;
+      // let go from rest: a tenth of its speed at most in the first step, half of it no sooner than a fifth of a second on
+      expect(moves[0]!).toBeLessThan(full * 0.1);
+      expect(moves[11]!).toBeLessThan(full * 0.5);
+      for (let i = 1; i < moves.length; i++) expect(moves[i]!).toBeGreaterThanOrEqual(moves[i - 1]! - 1e-6);
+      expect(moves.at(-1)!).toBeCloseTo(full, 5);
+      expect(Math.abs(moves.length + (0.2 / full) * 60 - due)).toBeLessThan(1.5);
+    }
+  });
+
   it('every landing can be reached from the one before at an easy pace, between the field’s sides', () => {
     for (const def of LEVELS) {
       const s = createGame(configFromLevel(def));
@@ -308,7 +329,7 @@ describe('what falls', () => {
         for (const q of s.queue) {
           if (seen.has(q.id) || !q.must) continue;
           seen.add(q.id);
-          const fall = ((RIM_Y - HANG_Y) / q.speed) * 60;
+          const fall = fallTime(HANG_Y, q.speed) * 60;
           const wind = def.rules.gusts ? 0 : def.rules.wind;
           lands.push({ t: q.at + q.hang + fall, x: q.x + (wind * fall) / 60 });
         }
@@ -337,7 +358,7 @@ describe('what falls', () => {
         tick(s);
         for (const q of s.queue) {
           if (seen.has(q.id) || q.power) continue;
-          const fall = ((RIM_Y - HANG_Y) / q.speed) * 60;
+          const fall = fallTime(HANG_Y, q.speed) * 60;
           const wind = def.rules.gusts ? 0 : def.rules.wind;
           seen.set(q.id, { t: q.at + q.hang + fall, x: q.x + (wind * fall) / 60, rotten: q.variant === 'rotten', must: q.must });
         }

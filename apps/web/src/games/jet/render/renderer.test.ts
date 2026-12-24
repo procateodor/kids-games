@@ -156,3 +156,49 @@ describe('a near miss', () => {
     expect(pass(0.6)).toBe(0);
   });
 });
+
+describe('what is drawn is what is met', () => {
+  const scene = (reducedMotion = false) => {
+    const cfg = configFromLevel(LEVELS[0]!, 7);
+    const f = fakeCanvas();
+    const r = new JetRenderer(f.canvas, readPalette(document.body));
+    r.setConfig(cfg);
+    r.reducedMotion = reducedMotion;
+    r.resize(390, 560, 2);
+    return { r, s: createGame(cfg), calls: f.calls };
+  };
+  const turns = (calls: Array<[string, number[]]>) => calls.filter(([k]) => k === 'rotate').map(([, a]) => a[0]!);
+
+  it('the cones stand on the barriers, none of them in the opening', () => {
+    const { r, s, calls } = scene();
+    const g = { id: 1, x: s.dist + 4, mid: 2.5, open: 1.8, amp: 0, rate: 0, phase: 0, lo: 1.6, hi: 3.4, passed: false };
+    s.gates = [g];
+    s.items = []; s.rocks = [];
+    calls.length = 0;
+    r.draw(s, 1, 1000);
+    const [cell, top, at] = ['cell', 'roadTop', 'at'].map((k) => Reflect.get(r, k) as number) as [number, number, number];
+    const x = cell * (at + 4);
+    // the feet of the two cones: squares about the gate's own line
+    const feet = calls.filter(([k, a]) => k === 'roundRect' && Math.abs(a[0]! + a[2]! / 2 - x) < 0.01 && a[2] === a[3] && a[2]! > cell * 0.35).map(([, a]) => [(a[1]! - top) / cell, (a[1]! + a[3]! - top) / cell] as const);
+    expect(feet).toHaveLength(2);
+    expect(feet[0]![1]).toBeCloseTo(g.lo, 5);
+    expect(feet[1]![0]).toBeCloseTo(g.hi, 5);
+  });
+
+  it('a kerb swings the nose round in several frames, not in one; and it is turned with reduced motion as well', () => {
+    for (const still of [false, true]) {
+      const { r, s, calls } = scene(still);
+      s.gates = []; s.rocks = []; s.items = [];
+      const noseAt = (now: number) => { calls.length = 0; r.draw(s, 1, now); return Reflect.get(r, 'tilt') as number; };
+      s.a = 1;
+      for (let i = 0; i < 20; i++) noseAt(1000 + i * 16);
+      expect(noseAt(1320)).toBeCloseTo(1, 5);
+      expect(turns(calls).some((a) => Math.abs(a - 1) < 1e-6)).toBe(true);
+      s.a = -0.5;
+      const first = noseAt(1336);
+      expect(first).toBeGreaterThan(0.7);
+      for (let i = 1; i < 9; i++) noseAt(1336 + i * 16);
+      expect(noseAt(1480)).toBeCloseTo(-0.5, 5);
+    }
+  });
+});

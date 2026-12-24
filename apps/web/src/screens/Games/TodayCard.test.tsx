@@ -34,6 +34,20 @@ describe('the hub’s first card', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', expect.stringContaining('/joaca/sarpele/fara-sfarsit/'));
   });
 
+  it('that run is at the pace of the best score the card names; a calm one before any', () => {
+    const resting = (endlessBest: Record<string, number>): GamificationData => {
+      const d = { ...played(), hearts: { count: 0, regenFrom: NOW } };
+      d.games.sarpele!.endlessBest = endlessBest;
+      return d;
+    };
+    for (const [best, pace] of [[{ classic: 180, calm: 420 }, 'calm'], [{ classic: 420, calm: 180 }, 'classic'], [{}, 'calm']] as const) {
+      const { unmount } = show(resting({ ...best }));
+      expect(screen.getByRole('link')).toHaveAttribute('href', `/joaca/sarpele/fara-sfarsit/${pace}`);
+      if ('classic' in best) expect(screen.getByText('Poți trece de 420?')).toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it('after the day’s goal it says stopping is fine too, in both languages', () => {
     show(played(25)).unmount();
     show(played(25), 'en');
@@ -74,6 +88,23 @@ describe('the hub’s first card', () => {
 
 describe('the endless card', () => {
   afterEach(() => act(() => useGamificationStore.getState().reset()));
+  it('opens with the calm pace before a first run, then with the one of the child’s best score, unless a run at another has just ended', () => {
+    const about = { ro: '', en: '' };
+    const endless = { about, difficulties: (['calm', 'classic', 'turbo'] as const).map((id) => ({ id, name: { ro: id, en: id }, about })) };
+    const chosen = (pace?: 'turbo') => {
+      const { unmount } = render(<EndlessCard game={GAMES[0]!} locale="ro" onPlay={() => {}} endless={endless} pace={pace} />);
+      const name = screen.getByRole('radio', { checked: true }).textContent;
+      unmount();
+      return name;
+    };
+    act(() => useGamificationStore.setState({ data: emptyData() }));
+    expect(chosen()).toBe('calm');
+    const data = emptyData();
+    data.games.sarpele = { levels: {}, endlessBest: { calm: 90, classic: 320 } };
+    act(() => useGamificationStore.setState({ data }));
+    expect(chosen()).toBe('classic');
+    expect(chosen('turbo')).toBe('turbo');
+  });
   it('says a heart can be won while some are missing, else invites past the child’s own record', () => {
     const about = { ro: '', en: '' };
     const card = () => render(<EndlessCard game={GAMES[0]!} locale="ro" onPlay={() => {}} endless={{ about, difficulties: [{ id: 'classic', name: { ro: 'Clasic', en: 'Classic' }, about }] }} />);
