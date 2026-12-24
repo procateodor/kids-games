@@ -18,18 +18,19 @@ export const KINDS: readonly Kind[] = ['count', 'howmany', 'give', 'compare', 'o
  * The forms a kind takes. `count`: tap each thing once; `countAsk`: the same, then choose the card. `howmany`: a
  * group and cards. `give`: put that many in the basket. `more`, `fewer`: two groups; `moreNum`, `fewerNum`: two
  * number cards. `onemore`, `oneless`: a thing arrives or leaves. `next`: the row's last number is missing;
- * `between`: one before the last. `read`: how many are in the box of ten; `fill`: put that many in. `join`: two
- * groups come together; `sum`: the same, written with the signs as well.
+ * `between`: one before the last. `read`: how many are in the box of ten; `fill`: put that many in; `empty`: how many
+ * places of it are free. `join`: two groups come together; `sum`: the same, written with the signs as well. `find`: a
+ * card asks for a number, and one of two groups has it.
  */
 export type Form =
-  | 'count' | 'countAsk' | 'howmany' | 'give' | 'more' | 'fewer' | 'moreNum' | 'fewerNum'
-  | 'onemore' | 'oneless' | 'next' | 'between' | 'read' | 'fill' | 'join' | 'sum';
+  | 'count' | 'countAsk' | 'howmany' | 'give' | 'more' | 'fewer' | 'moreNum' | 'fewerNum' | 'find'
+  | 'onemore' | 'oneless' | 'next' | 'between' | 'read' | 'fill' | 'empty' | 'join' | 'sum';
 
 export const KIND_OF: Record<Form, Kind> = {
   count: 'count', countAsk: 'count', howmany: 'howmany', give: 'give',
-  more: 'compare', fewer: 'compare', moreNum: 'compare', fewerNum: 'compare',
+  more: 'compare', fewer: 'compare', moreNum: 'compare', fewerNum: 'compare', find: 'compare',
   onemore: 'onemore', oneless: 'onemore', next: 'next', between: 'next',
-  read: 'frame', fill: 'frame', join: 'join', sum: 'join',
+  read: 'frame', fill: 'frame', empty: 'frame', join: 'join', sum: 'join',
 };
 
 /** The meadow's things to count, by the number a group carries. */
@@ -38,8 +39,11 @@ export type ThingName = (typeof THINGS)[number];
 /** Each thing comes in this many colours, and in three sizes (0 small, 1 as it is, 2 large). */
 export const TINTS = 3;
 
-/** How a group lies: in rows of five, as the dots of a die (up to six), or scattered. */
-export type Lay = 'line' | 'dice' | 'scatter';
+/**
+ * How a group lies: in rows of five, as the dots of a die (up to six), or scattered; and, where a level says so, two by
+ * two, heaped like a pile of apples, round in a ring, or one behind another along a path.
+ */
+export type Lay = 'line' | 'dice' | 'scatter' | 'pairs' | 'heap' | 'ring' | 'path';
 
 /** Some things of one kind, as the picture shows them. */
 export interface Group {
@@ -78,6 +82,8 @@ export interface Task {
   boxes: number;
   /** Brought back after a wrong try, in an easier arrangement. */
   easy: boolean;
+  /** As many as the task before had: „just as many”. */
+  echo?: boolean;
   /** The first of its kind in a level that introduces it: the game shows how, then points. */
   guide: boolean;
 }
@@ -102,6 +108,22 @@ export interface LevelDef {
   spread: Spread;
   /** Two groups to compare may differ by one (otherwise by two at least). */
   fine?: boolean;
+  /** How this level's groups to look at and to count lie, in place of what `spread` says. */
+  lay?: Lay;
+  /** The level's own things (indexes into `THINGS`), where its story names them. */
+  things?: readonly number[];
+  /** One number all the level long. */
+  day?: number;
+  /** The numbers go up and down one step at a time, from `from` or from a step the seed chooses. */
+  run?: boolean;
+  /** One comes and one goes at the same group all the level long: each task begins with what the one before left. */
+  chain?: boolean;
+  /** Where a run or a chain begins. */
+  from?: number;
+  /** Every second task asks for just as many as the one before it. */
+  echo?: boolean;
+  /** Two groups that come together are twins: as many in each. */
+  twin?: boolean;
   /** The kind this level introduces: its first task of that kind is shown, then pointed at. */
   intro?: Kind;
   /** Wrong tries the second star allows, and tasks that may take more than one try for the third. */

@@ -63,8 +63,8 @@ function curated(r: HasRng, source: string, bank: Bank, used: ReadonlySet<string
 }
 
 /** One question from a source: a maker's name or a subject of the bank. */
-function one(r: HasRng, source: string, level: LevelDef, o: DrawOptions, used: ReadonlySet<string>, avoid: ReadonlySet<string>): Question | null {
-  return source in MAKERS ? generated(r, source, level.grade, o.locale, used, avoid) : curated(r, source, o.bank, used, avoid);
+function one(r: HasRng, source: string, grade: number, o: DrawOptions, used: ReadonlySet<string>, avoid: ReadonlySet<string>): Question | null {
+  return source in MAKERS ? generated(r, source, grade, o.locale, used, avoid) : curated(r, source, o.bank, used, avoid);
 }
 
 /** The questions of a round, in the order they are asked. */
@@ -90,13 +90,14 @@ export function drawRound(level: LevelDef, o: DrawOptions): Question[] {
   const turns = ideas.map((sources) => ({ sources: shuffle(r, [...sources]), at: 0 }));
   for (let i = 0; i < level.questions - back; i++) {
     const idea = turns[(start + i) % turns.length]!;
+    const grade = level.climb ? 1 + Math.round(((level.grade - 1) * (back + i)) / (level.questions - 1)) : level.grade;
     let done = false;
-    for (let k = 0; k < idea.sources.length && !done; k++) done = take(one(r, idea.sources[(idea.at + k) % idea.sources.length]!, level, o, used, avoid));
+    for (let k = 0; k < idea.sources.length && !done; k++) done = take(one(r, idea.sources[(idea.at + k) % idea.sources.length]!, grade, o, used, avoid));
     idea.at++;
     // A source that has run dry, or a bank that did not arrive: a generated question takes the place.
-    for (let k = 0; k < SPARE.length * 2 && !done; k++) done = take(generated(r, SPARE[randInt(r, SPARE.length)]!, level.grade, o.locale, used, avoid));
+    for (let k = 0; k < SPARE.length * 2 && !done; k++) done = take(generated(r, SPARE[randInt(r, SPARE.length)]!, grade, o.locale, used, avoid));
   }
-  return shuffle(r, out);
+  return level.climb ? out : shuffle(r, out);
 }
 
 /** The keys of a round, for the next one to avoid. */

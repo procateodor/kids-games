@@ -83,7 +83,7 @@ describe('the path', () => {
     }
   });
 
-  it('grows inside a unit: one idea a round, then two, then all four; the questions never get easier', () => {
+  it('grows inside a unit: one idea a round, then two, then four; the questions never get easier', () => {
     for (const p of PLANS) {
       const rounds = LEVELS.filter((l) => l.unit === p.unit);
       expect(rounds.map((l) => l.ideas.length)).toEqual([1, 1, 1, 1, 2, 2, 4, 4]);
@@ -101,6 +101,39 @@ describe('the path', () => {
     // every generator and every subject is used somewhere on the path
     const used = new Set(LEVELS.flatMap((l) => l.ideas.flat()));
     for (const name of [...Object.keys(MAKERS), ...SUBJECTS]) expect(used.has(name), name).toBe(true);
+  });
+
+  it('gives no round the feel of the two before it: each but the big one brings a subject they did not have, or climbs', () => {
+    LEVELS.forEach((l, i) => {
+      if (l.boss || i === 0) return;
+      const known = new Set([...LEVELS[i - 1]!.ideas.flat(), ...(LEVELS[i - 2]?.ideas.flat() ?? [])]);
+      expect(l.climb || l.ideas.flat().some((x) => !known.has(x)), `${l.id} ${l.title.ro}`).toBe(true);
+    });
+    for (const loc of LOCALES) expect(new Set(LEVELS.map((l) => l.title[loc])).size).toBe(LEVELS.length);
+    // the seventh of a unit asks nothing a child has not met: its guests come from the units before
+    const met = new Set<string>();
+    for (const p of PLANS) {
+      for (const x of p.ideas.flatMap((i) => i.sources)) met.add(x);
+      const seventh = levelById(`u${p.unit}-7`)!;
+      for (const x of seventh.ideas.flat()) expect(met.has(x), `${seventh.id}: ${x}`).toBe(true);
+      expect(seventh.tip, seventh.id).toBeDefined();
+    }
+  });
+
+  it('climbs like stairs where a round says so: small numbers first, and never past the round\'s own grade', () => {
+    const l = levelById('u1-7')!;
+    expect(LEVELS.filter((x) => x.climb)).toEqual([l]);
+    const top = (q: Question): number => Math.max(...[...q.text.matchAll(/\d+/g), ...q.options.join(' ').matchAll(/\d+/g)].map(Number), 0);
+    let first = 0;
+    let last = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const qs = deal(l, 'ro', seed);
+      // the first question's own answer is a number to ten (or its neighbour)
+      expect(Number(qs[0]!.options[qs[0]!.right]) || 0, `seed ${seed}`).toBeLessThanOrEqual(11);
+      first += top(qs[0]!);
+      last += top(qs[6]!);
+    }
+    expect(last).toBeGreaterThan(first * 1.5);
   });
 
   it('teaches the helps one at a time: none in the first two rounds, „half” in the third, both from the fourth on', () => {

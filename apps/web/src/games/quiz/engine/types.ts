@@ -60,6 +60,8 @@ export interface LevelDef {
    */
   ideas: ReadonlyArray<readonly string[]>;
   grade: number;
+  /** The questions climb: the first is asked at grade 1, the last at the round's own, in that order. */
+  climb?: boolean;
   /** How many questions, and how many right ones win. */
   questions: number;
   need: number;

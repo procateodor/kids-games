@@ -1,12 +1,13 @@
-import { MAX_SPOTS, SIZE } from './game';
+import { MAX_SPOTS, SIZE, layOf } from './game';
 import type { FriendPlan, LevelDef, Text, Tray } from './types';
 
 /**
  * The path: 8 units of 8 baths, the last of each its boss. Units 1 to 4 teach, one thing a level: the bath itself
  * with the tray offering the right tool (the sponge, the water, the towel, a treat after), then choosing the tool
  * (the brush, more treats to choose from, more friends), then the evening (a sun that sets, soap bubbles, dried
- * mud), then the busy evening (two treats, hidden spots, the puddle party). Units 5 to 8 are built by `grown` from a
- * few numbers each: which of those ideas are in the mix and how many spots there are, a little more every level.
+ * mud), then the busy evening (two treats, hidden spots, the puddle party). In units 5 to 8 every bath is a little
+ * story of its own, told by its name and its tip: who comes, what they got dirty with and where, what hops, hides or
+ * comes back, and when they eat. None of it is harder than what was taught; the tools and their order never change.
  * A level fixes how many friends come and what is on them; who they are, where the spots lie and what they ask for
  * come from the run's seed.
  */
@@ -15,9 +16,9 @@ export const UNITS: ReadonlyArray<{ unit: number; title: Text; about: Text }> = 
   { unit: 2, title: { ro: 'Alege unealta', en: 'Choose the Tool' }, about: { ro: 'Toate uneltele sunt pe tavă: tu o alegi pe cea bună.', en: 'Every tool is on the tray: you choose the right one.' } },
   { unit: 3, title: { ro: 'Seara în poiană', en: 'Evening in the Meadow' }, about: { ro: 'Soarele apune, spuma face baloane și noroiul s-a uscat.', en: 'The sun sets, the foam blows bubbles and the mud has dried.' } },
   { unit: 4, title: { ro: 'O seară plină', en: 'A Busy Evening' }, about: { ro: 'Prieteni la rând, pete ascunse și petrecerea din băltoacă.', en: 'Friends in a row, hidden spots and the puddle party.' } },
-  { unit: 5, title: { ro: 'După ploaie', en: 'After the Rain' }, about: { ro: 'Băltoace peste tot: noroi mult, uneori uscat, și frunze ude.', en: 'Puddles everywhere: lots of mud, some of it dried, and wet leaves.' } },
-  { unit: 6, title: { ro: 'Toamna în poiană', en: 'Autumn in the Meadow' }, about: { ro: 'Frunze în blană, pete mărunte și pete care se ascund.', en: 'Leaves in the fur, little spots and spots that hide.' } },
-  { unit: 7, title: { ro: 'Cina cea mare', en: 'The Big Supper' }, about: { ro: 'Toți vor câte două bunătăți, iar soarele apune.', en: 'Everyone wants two treats, and the sun is setting.' } },
+  { unit: 5, title: { ro: 'După ploaie', en: 'After the Rain' }, about: { ro: 'Băltoace peste tot: urme de lăbuțe, pete uriașe și pete care sar.', en: 'Puddles everywhere: paw prints, giant spots and spots that hop.' } },
+  { unit: 6, title: { ro: 'Toamna în poiană', en: 'Autumn in the Meadow' }, about: { ro: 'Paie, pene și vopsea în blană, iar sub frunze se ascunde câte ceva.', en: 'Straw, feathers and paint in the fur, and things hiding under the leaves.' } },
+  { unit: 7, title: { ro: 'Cina cea mare', en: 'The Big Supper' }, about: { ro: 'Unii mănâncă înainte de baie, alții cer încă o porție, și gemul e peste tot.', en: 'Some eat before the bath, some ask for more, and there is jam everywhere.' } },
   { unit: 8, title: { ro: 'Marea petrecere', en: 'The Great Party' }, about: { ro: 'Toată poiana vine la baie: de toate, pentru toți.', en: 'The whole meadow comes for a bath: a bit of everything, for everyone.' } },
 ];
 
@@ -31,19 +32,21 @@ interface Row {
   last?: number;
   tray?: Tray;
   sun?: boolean;
-  bubbles?: boolean;
+  bubbles?: boolean | 'rain';
 }
 
 /** What a unit's levels share: the tray, how soon the hint comes, whether the foam blows bubbles. */
-const TAUGHT: Record<number, { tray: Tray; hintSec: number; bubbles: boolean }> = {
+const SHARED: Record<number, { tray: Tray; hintSec: number; bubbles: boolean }> = {
   1: { tray: 'next', hintSec: 3, bubbles: false },
   2: { tray: 'all', hintSec: 5, bubbles: false },
   3: { tray: 'all', hintSec: 6, bubbles: true },
   4: { tray: 'all', hintSec: 7, bubbles: true },
 };
+/** Units 5 to 8. */
+const LATER = { tray: 'all', hintSec: 8, bubbles: true } as const;
 
 function unit(n: number, rows: Row[]): LevelDef[] {
-  const u = TAUGHT[n]!;
+  const u = SHARED[n] ?? LATER;
   return rows.map((r, i) => ({
     id: `u${n}-${i + 1}`,
     unit: n,
@@ -56,9 +59,10 @@ function unit(n: number, rows: Row[]): LevelDef[] {
     ...(r.last !== undefined ? { last: r.last } : {}),
     tray: r.tray ?? u.tray,
     hintSec: u.hintSec,
-    ...(r.bubbles ?? u.bubbles ? { bubbles: true } : {}),
+    ...(r.bubbles ?? u.bubbles ? { bubbles: r.bubbles ?? true } : {}),
     ...(r.sun ? { sun: true } : {}),
-    misses: 2,
+    // (four or five friends, each with a trouble of its own: a wrong pick or two more is still a fine evening)
+    misses: n < 5 ? 2 : Math.max(2, r.friends.length - 1),
   }));
 }
 
@@ -90,12 +94,12 @@ const TAUGHT_LEVELS: LevelDef[] = [
       friends: [{ mud: 4, wants: 1, choices: 2 }] },
     { title: { ro: 'Peria', en: 'The Brush' }, tip: { ro: 'Frunzele și crenguțele prinse în blană ies cu peria.', en: 'Leaves and twigs caught in the fur come out with the brush.' },
       friends: [{ mud: 0, leaves: 4, wants: 1, choices: 2 }] },
-    { title: { ro: 'Trei bunătăți', en: 'Three Treats' }, tip: { ro: 'Trei bunătăți pe tavă. Uită-te bine în norișor.', en: 'Three treats on the tray. Look closely at the bubble.' },
-      friends: [{ mud: 4, wants: 1, choices: 3 }] },
+    { title: { ro: 'Botic murdar', en: 'A Mucky Face' }, tip: { ro: 'Și-a băgat botul în noroi: fața e cea mai murdară. La masă sunt acum trei bunătăți; uită-te bine în norișor.', en: 'Nose first into the mud: the face is the muckiest. There are three treats at supper now; look closely at the bubble.' },
+      friends: [{ mud: 4, at: 'head', wants: 1, choices: 3 }] },
     { title: { ro: 'Noroi și frunze', en: 'Mud and Leaves' }, tip: { ro: 'Noroi și frunze deodată: fiecare cu unealta ei.', en: 'Mud and leaves at once: each needs its own tool.' },
       friends: [{ mud: 3, leaves: 2, wants: 1, choices: 3 }] },
-    { title: { ro: 'Patru bunătăți', en: 'Four Treats' }, tip: { ro: 'Patru bunătăți, una singură e cea dorită.', en: 'Four treats, and only one is the one wished for.' },
-      friends: [{ mud: 4, leaves: 1, wants: 1, choices: 4 }] },
+    { title: { ro: 'S-a rupt perna', en: 'The Burst Pillow' }, tip: { ro: 'S-a rupt perna și penele i-au rămas în blană: scoate-le cu peria. La masă, una din patru bunătăți e cea dorită.', en: 'The pillow burst and the feathers stayed in the fur: brush them out. At supper, one of the four treats is the one wished for.' },
+      friends: [{ mud: 2, leaves: 4, fluff: 'feather', wants: 1, choices: 4 }] },
     { title: { ro: 'Pete mici', en: 'Little Spots' }, tip: { ro: 'Petele mici se ascund ușor. Caută-le peste tot.', en: 'Little spots hide easily. Look everywhere.' },
       friends: [{ mud: 6, leaves: 1, r: small, wants: 1, choices: 3 }] },
     { title: { ro: 'Doi prieteni', en: 'Two Friends' }, tip: { ro: 'Când un prieten e gata, vine următorul.', en: 'When one friend is done, the next one comes.' },
@@ -114,8 +118,8 @@ const TAUGHT_LEVELS: LevelDef[] = [
       friends: times(2, () => ({ mud: 4, tough: 1, leaves: 1, wants: 1, choices: 3 })), sun: true },
     { title: { ro: 'Frunziș', en: 'Leaf Pile' },
       friends: [{ mud: 3, leaves: 5, r: small, wants: 1, choices: 4 }] },
-    { title: { ro: 'Mărunțișuri', en: 'Tiny Spots' },
-      friends: [{ mud: 7, leaves: 1, r: 0.17, wants: 1, choices: 4 }], sun: true },
+    { title: { ro: 'Întâi masa', en: 'Supper First' }, tip: { ro: 'E tare flămând: întâi mănâncă, apoi vine baia. Petele sunt mărunte de tot, caută-le peste tot.', en: 'So very hungry: supper comes first, then the bath. The spots are tiny, so look everywhere.' },
+      friends: [{ mud: 7, leaves: 1, r: 0.17, early: true, wants: 1, choices: 4 }], sun: true },
     { title: { ro: 'Trei la apus', en: 'Three at Sunset' },
       friends: times(3, () => ({ mud: 4, tough: 2, leaves: 1, wants: 1, choices: 3 })), sun: true },
     { title: { ro: 'Seara cea mare', en: 'The Big Evening' }, tip: { ro: 'Patru prieteni înainte de apus. Ia-i pe rând și sparge baloanele din mers.', en: 'Four friends before sunset. Take them one by one and pop the bubbles as you go.' },
@@ -141,99 +145,92 @@ const TAUGHT_LEVELS: LevelDef[] = [
   ]),
 ];
 
-/* ---------------- units 5 to 8: grown from a few numbers ---------------- */
-
-/** The ideas a grown level may mix (each was taught in units 2 to 4). */
-export type Idea = 'tough' | 'leaves' | 'hidden' | 'two' | 'small' | 'party';
-
-export interface Growth {
-  unit: number;
-  /** The ideas in the unit's mix: a level takes one, then two, then three of them in turn; the boss takes all. */
-  ideas: readonly Idea[];
-  /** The spots of the first level and of the boss, all friends together: every level has a few more than the last. */
-  spots: readonly [number, number];
-  /** The most spots on one friend: more than that and another friend comes. */
-  perFriend: number;
-  /** The sun sets on every other level and on the boss. */
-  sun: boolean;
-  /** The boss's name. */
-  boss: Text;
-}
-
-export const GROWTH: readonly Growth[] = [
-  { unit: 5, ideas: ['tough', 'leaves'], spots: [6, 20], perFriend: 6, sun: false, boss: { ro: 'Băltoaca cea mare', en: 'The Big Puddle' } },
-  { unit: 6, ideas: ['leaves', 'hidden', 'small'], spots: [9, 24], perFriend: 6, sun: true, boss: { ro: 'Furtuna de frunze', en: 'The Leaf Storm' } },
-  { unit: 7, ideas: ['two', 'tough', 'hidden'], spots: [12, 27], perFriend: 7, sun: true, boss: { ro: 'Ospățul', en: 'The Feast' } },
-  { unit: 8, ideas: ['party', 'two', 'small', 'hidden', 'tough', 'leaves'], spots: [14, 30], perFriend: 7, sun: true, boss: { ro: 'Petrecerea tuturor', en: 'Everybody’s Party' } },
-];
-
-const IDEA: Record<Idea, Text> = {
-  tough: { ro: 'noroi uscat', en: 'dried mud' },
-  leaves: { ro: 'frunze', en: 'leaves' },
-  hidden: { ro: 'pete ascunse', en: 'hidden spots' },
-  two: { ro: 'două bunătăți', en: 'two treats' },
-  small: { ro: 'pete mici', en: 'little spots' },
-  party: { ro: 'petrecere', en: 'a party' },
-};
-
-/** „1 pată”, „12 pete”, „20 de pete” (the rule of kit/strings.ts, which an engine does not import). */
-const roSpots = (n: number): string => (n === 1 ? '1 pată' : n % 100 >= 1 && n % 100 <= 19 ? `${n} pete` : `${n} de pete`);
-const enSpots = (n: number): string => `${n} ${n === 1 ? 'spot' : 'spots'}`;
-const cap = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-const list = (words: string[], and: string): string => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ${and} ${words[words.length - 1]}`);
+/* ---------------- units 5 to 8: a little story each ---------------- */
 
 /** The spots of a friend's plan, as the game will lay them. */
-export const planSpots = (f: FriendPlan): number => Math.min(MAX_SPOTS, f.mud + (f.hidden ?? 0) + (f.leaves ?? 0));
+export const planSpots = (f: FriendPlan): number => layOf(f).all;
 
-/** One grown level: `i` from 0 (the unit's first) to 7 (its boss). */
-export function grown(g: Growth, i: number): LevelDef {
-  const boss = i === 7;
-  const n = g.ideas.length;
-  const count = boss ? n : Math.min(n, 1 + Math.floor(i / 3));
-  const ideas: Idea[] = [];
-  for (let k = 0; k < count; k++) ideas.push(g.ideas[(i + k) % n]!);
-  const has = (idea: Idea) => ideas.includes(idea);
+/** Mud, and a treat to choose from four (three in a unit's first baths): what the later friends have, and whatever makes each its own. */
+const bath = (mud: number, more: Partial<FriendPlan> = {}): FriendPlan => ({ mud, wants: 1, choices: 4, ...more });
 
-  const total = Math.round(g.spots[0] + ((g.spots[1] - g.spots[0]) * i) / 7);
-  const friendCount = Math.ceil(total / g.perFriend);
-  const friends: FriendPlan[] = [];
-  for (let k = 0; k < friendCount; k++) {
-    // the last friend of a party level brings the party; so does the middle one of a boss with many friends
-    if (has('party') && (k === friendCount - 1 || (boss && friendCount > 3 && k === 1))) { friends.push(party); continue; }
-    const spots = Math.floor(total / friendCount) + (k < total % friendCount ? 1 : 0);
-    const leaves = Math.min(spots - 2, (k % 2) + (has('leaves') ? 2 : 0));
-    const hidden = has('hidden') ? Math.min(2, spots - leaves - 2) : 0;
-    const mud = spots - leaves - hidden;
-    friends.push({
-      mud,
-      ...(leaves ? { leaves } : {}),
-      ...(hidden ? { hidden } : {}),
-      ...(has('tough') ? { tough: Math.ceil(mud / 2) } : {}),
-      ...(has('small') ? { r: small } : {}),
-      wants: has('two') ? 2 : 1,
-      choices: i < 3 ? 3 : 4,
-    });
-  }
-  const sum = friends.reduce((a, f) => a + planSpots(f), 0);
-  const words = (loc: 'ro' | 'en') => (boss ? g.boss[loc] : cap(list(ideas.map((idea) => IDEA[idea][loc]), loc === 'ro' ? 'și' : 'and')));
-  return {
-    id: `u${g.unit}-${i + 1}`,
-    unit: g.unit,
-    index: i + 1,
-    ...(boss ? { boss: true } : {}),
-    title: { ro: `${words('ro')} · ${roSpots(sum)}`, en: `${words('en')} · ${enSpots(sum)}` },
-    friends,
-    tray: 'all',
-    hintSec: 8,
-    bubbles: true,
-    ...(g.sun && (boss || i % 2 === 1) ? { sun: true } : {}),
-    misses: 2,
-  };
-}
+const TOLD_LEVELS: LevelDef[] = [
+  ...unit(5, [
+    { title: { ro: 'Direct în baltă', en: 'Straight into the Puddle' }, tip: { ro: 'A sărit în baltă cu amândouă picioarele: tot noroiul e pe jos, pe burtică.', en: 'Both feet first into the puddle: all the mud is down on the tummy.' },
+      friends: [bath(5, { at: 'belly', tough: 2, choices: 3 })] },
+    { title: { ro: 'Iar tu?', en: 'You Again?' }, tip: { ro: 'Abia l-ai spălat și a alunecat iar în baltă! Nu-i nimic, îl speli din nou.', en: 'You have only just washed them, and back they slip into the puddle! Never mind, wash them again.' },
+      friends: [bath(4, { choices: 3 }), bath(3, { again: true, leaves: 1, choices: 3 })] },
+    { title: { ro: 'Urme de lăbuțe', en: 'Paw Prints' }, tip: { ro: 'Un pui năstrușnic a alergat peste ei cu lăbuțele murdare. Șterge fiecare urmă!', en: 'A cheeky pup ran all over them with muddy paws. Wipe off every print!' },
+      friends: times(2, () => bath(5, { dirt: 'paw', choices: 3 })) },
+    { title: { ro: 'Pata uriașă', en: 'The Giant Spot' }, tip: { ro: 'O pată cât toată burtica! Freac-o îndelung, până se face un munte de spumă.', en: 'A spot as big as a tummy! Rub it well, until it is a mountain of foam.' },
+      friends: [bath(1, { giant: true, leaves: 3 }), bath(3, { giant: true, leaves: 1 })] },
+    { title: { ro: 'Cineva a început deja', en: 'Somebody Started Already' }, tip: { ro: 'Cineva i-a spălat pe jumătate. Uită-te bine: unde e noroi, unde e spumă și unde sunt doar picături?', en: 'Somebody has washed them halfway. Look well: where is mud, where is foam and where are only drops?' },
+      friends: [bath(6, { started: [2, 2] }), bath(6, { started: [3, 1], leaves: 1 }), bath(4, { started: [1, 2] })] },
+    { title: { ro: 'Pete săltărețe', en: 'Hopping Spots' }, tip: { ro: 'Petele astea se joacă: când le speli, sar în alt loc. Caută-le și mergi după ele!', en: 'These spots like to play: when you wash one, it hops somewhere else. Find it and go after it!' },
+      friends: [bath(3, { hop: true }), bath(4, { hop: true }), bath(4, { hop: true, leaves: 1 })] },
+    { title: { ro: 'Toți cinci în aceeași baltă', en: 'All Five in One Puddle' }, tip: { ro: 'Țup, Oac, Mimi, Ilinca și Martinel au sărit împreună. Fiecare are doar câteva pete.', en: 'Țup, Oac, Mimi, Ilinca and Martinel jumped in together. Each has only a few spots.' },
+      friends: [bath(3, { who: 'tup' }), bath(3, { who: 'oac' }), bath(2, { who: 'mimi', leaves: 1 }), bath(3, { who: 'ilinca' }), bath(3, { who: 'martinel', leaves: 1 })] },
+    { title: { ro: 'Băltoaca cea mare', en: 'The Big Puddle' }, tip: { ro: 'Pete uriașe, urme de lăbuțe și pete săltărețe. Iar ultimul s-a mai tăvălit o dată!', en: 'Giant spots, paw prints and hopping spots. And the last one went back for another roll!' },
+      friends: [bath(2, { giant: true, leaves: 2 }), bath(5, { dirt: 'paw' }), bath(4, { hop: true }), bath(5, { at: 'belly', tough: 2 }), bath(3, { again: true, leaves: 1 })] },
+  ]),
+  ...unit(6, [
+    { title: { ro: 'Un pui de somn în căpiță', en: 'A Nap in the Haystack' }, tip: { ro: 'Au dormit în fân și s-au umplut de paie. Peria le scoate pe toate.', en: 'They slept in the hay and are full of straw. The brush takes it all out.' },
+      friends: [bath(1, { leaves: 5, fluff: 'straw', choices: 3 }), bath(2, { leaves: 4, fluff: 'straw', choices: 3 })] },
+    { title: { ro: 'Vopsea peste tot', en: 'Paint Everywhere' }, tip: { ro: 'Au vopsit gardul… și pe ei! Pete albastre, mov și galbene: toate se spală ca noroiul.', en: 'They painted the fence… and themselves! Blue, purple and yellow spots: all of them wash off like mud.' },
+      friends: times(2, () => bath(5, { dirt: 'paint', choices: 3 })), sun: true },
+    { title: { ro: 'A dormit pe o parte', en: 'Asleep on One Side' }, tip: { ro: 'Unul a dormit pe partea stângă, altul pe dreapta: doar o jumătate e murdară.', en: 'One slept on the left side, another on the right: only one half is dirty.' },
+      friends: [bath(3, { at: 'left', leaves: 2 }), bath(3, { at: 'right', leaves: 2 }), bath(3, { at: 'left', leaves: 1 })] },
+    { title: { ro: 'Ce e sub frunze?', en: 'What Is under the Leaves?' }, tip: { ro: 'Scoate frunza cu peria și vezi ce ascunde: poate o pată de noroi!', en: 'Brush the leaf away and see what it hides: maybe a mud spot!' },
+      friends: [bath(1, { leaves: 4, under: 3 }), bath(1, { leaves: 5, under: 3 })], sun: true },
+    { title: { ro: 'De-a v-ați ascunselea', en: 'Hide and Seek' }, tip: { ro: 'Se vede o singură pată. Clătește-o și uite cine mai era ascuns!', en: 'Only one spot can be seen. Rinse it and look who else was hiding!' },
+      friends: [bath(1, { hidden: 4 }), bath(1, { hidden: 5 }), bath(1, { hidden: 4 })] },
+    { title: { ro: 'Bătaie cu perne', en: 'Pillow Fight' }, tip: { ro: 'S-au bătut cu perne și zboară pene peste tot. Scoate-le din blană cu peria!', en: 'They had a pillow fight, and feathers are flying. Brush them out of the fur!' },
+      friends: [bath(1, { leaves: 6, fluff: 'feather' }), bath(2, { leaves: 5, fluff: 'feather' }), bath(2, { leaves: 5, fluff: 'feather' }), bath(1, { leaves: 5, fluff: 'feather' })], sun: true },
+    { title: { ro: 'Ziua ghindelor', en: 'Acorn Day' }, tip: { ro: 'Astăzi toți vor același lucru: câte o ghindă. O găsești din prima?', en: 'Today they all want the same thing: an acorn. Can you find it straight away?' },
+      friends: [bath(5, { tough: 2, foods: ['acorn'] }), bath(4, { leaves: 2, foods: ['acorn'] }), bath(5, { r: small, foods: ['acorn'] }), bath(4, { leaves: 1, foods: ['acorn'] })] },
+    { title: { ro: 'Furtuna de frunze', en: 'The Leaf Storm' }, tip: { ro: 'Vântul a suflat frunze și paie peste toți. Uită-te și ce se ascunde sub ele!', en: 'The wind blew leaves and straw over everyone. Look at what hides under them too!' },
+      friends: [bath(0, { leaves: 5, under: 3 }), bath(3, { at: 'right', leaves: 3 }), bath(1, { hidden: 4, leaves: 2 }), bath(1, { leaves: 6, fluff: 'straw' })], sun: true },
+  ]),
+  ...unit(7, [
+    { title: { ro: 'Gem pe mustăți', en: 'Jam on the Whiskers' }, tip: { ro: 'După masă rămâne gem lângă gură. Ia iar buretele și mai spală puțin!', en: 'After supper there is jam round the mouth. Take the sponge again and wash a little more!' },
+      friends: [bath(4, { crumbs: 2, choices: 3 }), bath(4, { crumbs: 2, choices: 3 })] },
+    { title: { ro: 'Încă unul la fel!', en: 'Another One, Please!' }, tip: { ro: 'Un morcov… și încă un morcov! Uită-te în norișor: aceeași bunătate, de două ori.', en: 'A carrot… and another carrot! Look at the little cloud: the same treat, twice.' },
+      friends: [bath(5, { foods: ['carrot', 'carrot'], choices: 3 }), bath(5, { leaves: 1, foods: ['apple', 'apple'], choices: 3 })], sun: true },
+    { title: { ro: 'Cine mănâncă primul?', en: 'Who Eats First?' }, tip: { ro: 'Unii sunt așa de flămânzi că mănâncă înainte de baie. Uită-te dacă au norișor când vin.', en: 'Some are so hungry that they eat before the bath. See if they come with a little cloud.' },
+      friends: [bath(4, { early: true }), bath(4, { leaves: 1 }), bath(5, { early: true, leaves: 1 })] },
+    { title: { ro: 'S-a răsturnat oala cu gem', en: 'The Jam Pot Tipped Over' }, tip: { ro: 'Gem de căpșuni pe urechi, pe burtă, peste tot! E lipicios: freacă mai mult unde nu se ia.', en: 'Strawberry jam on the ears, on the tummy, all over! It is sticky: rub longer where it will not budge.' },
+      friends: times(3, () => bath(5, { dirt: 'jam', tough: 2, wants: 2 })), sun: true },
+    { title: { ro: 'Fiecare cu pofta lui', en: 'To Each Their Own Treat' }, tip: { ro: 'Țup vrea morcov, Martinel căpșună, Ilinca ghindă, iar Oac un măr. Ghicești înainte să vezi norișorul?', en: 'Țup wants a carrot, Martinel a strawberry, Ilinca an acorn and Oac an apple. Can you guess before you see the little cloud?' },
+      friends: [bath(5, { who: 'tup', foods: ['carrot'] }), bath(5, { who: 'martinel', foods: ['berry'], leaves: 1 }), bath(4, { who: 'ilinca', foods: ['acorn'], leaves: 1 }), bath(5, { who: 'oac', foods: ['apple'], leaves: 1 })] },
+    { title: { ro: 'Martinel vine iar la masă', en: 'Martinel Is Back for More' }, tip: { ro: 'Martinel s-a spălat, a mâncat… și se întoarce flămând! De două ori!', en: 'Martinel has washed and eaten… and comes back hungry! Twice!' },
+      friends: [bath(6, { who: 'martinel', leaves: 1, crumbs: 2 }), bath(4, { again: true, early: true, wants: 2, crumbs: 2 }), bath(3, { again: true, early: true, wants: 2, crumbs: 3 })], sun: true },
+    { title: { ro: 'Clătita cu gem', en: 'The Jam Pancake' }, tip: { ro: 'S-au așezat pe clătite! Câte o pată uriașă de gem pe fiecare burtică, și gem lângă gură.', en: 'They sat down on the pancakes! A giant jam spot on every tummy, and jam round every mouth.' },
+      friends: [bath(3, { giant: true, dirt: 'jam', crumbs: 2 }), bath(3, { giant: true, dirt: 'jam', leaves: 1, crumbs: 2 }), bath(4, { giant: true, dirt: 'jam', crumbs: 3 })] },
+    { title: { ro: 'Ospățul', en: 'The Feast' }, tip: { ro: 'Unii mănâncă întâi, alții cer de două ori, și gemul e peste tot. Poftă bună!', en: 'Some eat first, some ask twice, and there is jam everywhere. Enjoy your meal!' },
+      friends: [bath(5, { early: true, crumbs: 2 }), bath(5, { leaves: 1, foods: ['berry', 'berry'] }), bath(5, { dirt: 'jam', tough: 2, wants: 2 }), bath(5, { leaves: 1, wants: 2, crumbs: 3 })], sun: true },
+  ]),
+  ...unit(8, [
+    { title: { ro: 'Ploaie de petale', en: 'A Shower of Petals' }, tip: { ro: 'Au aruncat petale la petrecere și le-au rămas în blană. Peria le scoate ușor.', en: 'They threw petals at the party, and the petals stayed in their fur. The brush takes them out.' },
+      friends: [bath(2, { leaves: 5, fluff: 'petal' }), bath(3, { leaves: 5, fluff: 'petal' })] },
+    { title: { ro: 'Baia cu o mie de baloane', en: 'A Thousand Bubbles' }, tip: { ro: 'Din fiecare pată de spumă se ridică un balon. Poc, poc, poc!', en: 'A bubble rises from every spot of foam. Pop, pop, pop!' },
+      friends: times(3, () => bath(5)), bubbles: 'rain', sun: true },
+    { title: { ro: 'Stropi de curcubeu', en: 'Rainbow Splashes' }, tip: { ro: 'Stropi colorați peste tot, de la artificiile de vopsea. Se curăță dintr-o atingere!', en: 'Coloured splashes everywhere from the paint fireworks. One touch cleans each!' },
+      friends: times(3, () => ({ ...party, dirt: 'paint' as const })) },
+    { title: { ro: 'Urmele merg singure', en: 'The Walking Paw Prints' }, tip: { ro: 'Urmele astea de lăbuțe fac pași! Când le speli, pornesc în altă parte.', en: 'These paw prints can walk! When you wash one, off it goes somewhere else.' },
+      friends: [bath(4, { dirt: 'paw', hop: true }), bath(4, { dirt: 'paw', hop: true }), bath(5, { dirt: 'paw', hop: true })], sun: true },
+    { title: { ro: 'Trei băi neterminate', en: 'Three Unfinished Baths' }, tip: { ro: 'Primul e numai spumă, al doilea e doar ud, iar al treilea abia începe. Ce îi trebuie fiecăruia?', en: 'The first is all foam, the second is only wet, and the third has just begun. What does each one need?' },
+      friends: [bath(6, { started: [6, 0], wants: 2 }), bath(6, { started: [0, 6], wants: 2 }), bath(5, { started: [2, 0], leaves: 2, under: 1, wants: 2 })] },
+    { title: { ro: 'Fețe pictate', en: 'Painted Faces' }, tip: { ro: 'La petrecere s-au pictat pe față. Acum e gata joaca: fețele curate, apoi la masă!', en: 'They painted their faces for the party. Now playtime is over: clean faces, then supper!' },
+      friends: (['tup', 'martinel', 'oac', 'tup'] as const).map((who) => bath(5, { who, at: 'head', dirt: 'paint' })), sun: true },
+    { title: { ro: 'Cinci năzbâtii', en: 'Five Bits of Mischief' }, tip: { ro: 'Pene, vopsea, paie, gem și urme de lăbuțe: fiecare a făcut altă năzbâtie.', en: 'Feathers, paint, straw, jam and paw prints: each has been up to something else.' },
+      friends: [bath(1, { leaves: 4, fluff: 'feather' }), bath(4, { dirt: 'paint' }), bath(1, { leaves: 4, fluff: 'straw' }), bath(4, { dirt: 'jam', crumbs: 1 }), bath(4, { dirt: 'paw' })] },
+    { title: { ro: 'Petrecerea tuturor', en: 'Everybody’s Party' }, tip: { ro: 'Toată poiana, cu tot ce ai văzut: petale, pete uriașe, pete săltărețe, două petreceri și baloane.', en: 'The whole meadow, with everything you have seen: petals, giant spots, hopping spots, two parties and bubbles.' },
+      friends: [bath(2, { leaves: 4, fluff: 'petal' }), { ...party, dirt: 'paint' }, bath(3, { giant: true, leaves: 2, wants: 2 }), bath(4, { hop: true, crumbs: 2 }), party], bubbles: 'rain', sun: true },
+  ]),
+];
 
 export const LEVELS: readonly LevelDef[] = [
   ...TAUGHT_LEVELS,
-  ...GROWTH.flatMap((g) => Array.from({ length: 8 }, (_, i) => grown(g, i))),
+  ...TOLD_LEVELS,
 ];
 
 export const levelById = (id: string): LevelDef | undefined => LEVELS.find((l) => l.id === id);

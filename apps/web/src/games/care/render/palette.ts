@@ -33,6 +33,13 @@ export interface Palette extends ThemePalette {
   drop: Tone;
   leaf: Tone;
   leafDry: Tone;
+  /** What else friends get dirty with, and what else the brush takes out. */
+  paint: readonly Tone[];
+  jam: Tone;
+  seed: string;
+  feather: Tone;
+  straw: Tone;
+  petals: readonly Tone[];
   twig: string;
   tools: Record<Tool, Tone>;
   /** The sponge's holes, the towel's stripes, the brush's bristles, the can's rose. */
@@ -111,6 +118,13 @@ export function readPalette(el: Element): Palette {
     drop: tone(hue.blue[500], dark),
     leaf: tone(hue.green[500], false),
     leafDry: tone(hue.orange[500], false),
+    // (no pink: one of the friends is)
+    paint: [tone(hue.blue[500], false), tone(hue.purple[700], false), tone(hue.gold[500], false)],
+    jam: tone(mixRGB(hue.red[500], hue.red[700], 0.35), false),
+    seed: rgb(mixRGB(hue.gold[500], WHITE, 0.4)),
+    feather: { face: rgb(WHITE), edge: rgb(mixRGB(hue.blue[700], WHITE, 0.25)), light: rgb(WHITE) },
+    straw: { face: rgb(hue.gold[500]), edge: rgb(mixRGB(hue.orange[700], BLACK, 0.3)), light: rgb(WHITE) },
+    petals: [{ face: rgb(WHITE), edge: rgb(mixRGB(hue.purple[700], WHITE, 0.2)), light: rgb(WHITE) }, tone(hue.purple[700], false), tone(hue.gold[500], false)],
     twig: rgb(mixRGB(hue.orange[700], BLACK, 0.3)),
     tools: { sponge: tone(sponge, dark), shower: tone(hue.blue[500], dark), towel: tone(hue.pink[500], dark), brush: tone(wood, dark) },
     hole: rgb(mixRGB(sponge, hue.orange[700], 0.5)),

@@ -72,6 +72,8 @@ const RO_NUM = ['', '', 'două', 'trei', 'patru', 'cinci', 'șase', 'șapte', 'o
 const EN_NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const roSaid = (t: Task): string => (t.n === 1 ? ro(t.what)[0] : RO_NUM[t.n] ? `${RO_NUM[t.n]} ${ro(t.what)[2]}` : roThings(t.what, t.n));
 const enSaid = (t: Task): string => (EN_NUM[t.n] ? `${EN_NUM[t.n]} ${en(t.what)[t.n === 1 ? 0 : 1]}` : enThings(t.what, t.n));
+/** A number asked for by itself: „două” for the things, „douăzeci” without its „de”. */
+const roNum = (t: Task): string => (t.n === 1 ? ro(t.what)[0] : (RO_NUM[t.n] ?? String(t.n)).replace(/ de$/, ''));
 const cap = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 /** The two numbers a task compares: the right one, then the other. */
 const pair = (t: Task): [number, number] => {
@@ -84,17 +86,19 @@ function roAsk(t: Task, counted: boolean): string {
     case 'count': return `Atinge fiecare ${ro(t.what)[1]} și numără.`;
     case 'countAsk': return counted ? `Câte ${ro(t.what)[2]} sunt?` : `Atinge fiecare ${ro(t.what)[1]} și numără.`;
     case 'howmany': return `Câte ${ro(t.what)[2]} sunt?`;
-    case 'give': return `Pune ${roSaid(t)} în coș.`;
+    case 'give': return t.echo ? `Acum pune tot atâtea ${ro(t.what)[2]} în coș.` : `Pune ${roSaid(t)} în coș.`;
     case 'more': return 'Unde sunt mai multe?';
     case 'fewer': return 'Unde sunt mai puține?';
     case 'moreNum': return 'Care număr e mai mare?';
     case 'fewerNum': return 'Care număr e mai mic?';
+    case 'find': return `Unde ${t.n === 1 ? 'este' : 'sunt'} ${roNum(t)}?`;
     case 'onemore': return `Mai vine ${ro(t.what)[0]}. Câte sunt acum?`;
     case 'oneless': return `Pleacă ${ro(t.what)[0]}. Câte rămân?`;
     case 'next': return 'Ce număr urmează?';
     case 'between': return 'Ce număr lipsește?';
     case 'read': return `Câte ${ro(t.what)[2]} sunt în cutie?`;
-    case 'fill': return `Pune ${roSaid(t)} în cutie.`;
+    case 'fill': return t.echo ? `Acum pune tot atâtea ${ro(t.what)[2]} în cutie.` : `Pune ${roSaid(t)} în cutie.`;
+    case 'empty': return 'Câte locuri goale sunt?';
     case 'join': case 'sum': return 'Câte sunt împreună?';
   }
 }
@@ -103,17 +107,19 @@ function enAsk(t: Task, counted: boolean): string {
     case 'count': return `Tap each ${en(t.what)[0]} and count.`;
     case 'countAsk': return counted ? `How many ${en(t.what)[1]}?` : `Tap each ${en(t.what)[0]} and count.`;
     case 'howmany': return `How many ${en(t.what)[1]}?`;
-    case 'give': return `Put ${enSaid(t)} in the basket.`;
+    case 'give': return t.echo ? `Now put just as many ${en(t.what)[1]} in the basket.` : `Put ${enSaid(t)} in the basket.`;
     case 'more': return 'Which has more?';
     case 'fewer': return 'Which has fewer?';
     case 'moreNum': return 'Which number is bigger?';
     case 'fewerNum': return 'Which number is smaller?';
+    case 'find': return `Where ${t.n === 1 ? 'is' : 'are'} ${t.n === 1 ? enSaid(t) : EN_NUM[t.n] ?? t.n}?`;
     case 'onemore': return `One more ${en(t.what)[0]} comes. How many now?`;
     case 'oneless': return `One ${en(t.what)[0]} goes away. How many are left?`;
     case 'next': return 'Which number comes next?';
     case 'between': return 'Which number is missing?';
     case 'read': return `How many ${en(t.what)[1]} in the box?`;
-    case 'fill': return `Put ${enSaid(t)} in the box.`;
+    case 'fill': return t.echo ? `Now put just as many ${en(t.what)[1]} in the box.` : `Put ${enSaid(t)} in the box.`;
+    case 'empty': return 'How many empty places are there?';
     case 'join': case 'sum': return 'How many altogether?';
   }
 }
@@ -129,6 +135,8 @@ function roYes(t: Task): string {
     case 'fewer': return `Da! ${pair(t)[0]} e mai puțin decât ${pair(t)[1]}.`;
     case 'moreNum': return `Da! ${pair(t)[0]} e mai mare decât ${pair(t)[1]}.`;
     case 'fewerNum': return `Da! ${pair(t)[0]} e mai mic decât ${pair(t)[1]}.`;
+    case 'find': return `Da! Aici ${n === 1 ? 'este' : 'sunt'} ${roSaid(t)}.`;
+    case 'empty': return n === 1 ? 'Da! Un loc gol.' : `Da! ${cap(RO_NUM[n]!)} locuri goale.`;
     case 'onemore': return `Da! ${n - 1} și cu 1 fac ${n}.`;
     case 'oneless': return `Da! ${n + 1} fără 1 fac ${n}.`;
     case 'next': return `Da! După ${n - 1} vine ${n}.`;
@@ -147,6 +155,8 @@ function enYes(t: Task): string {
     case 'fewer': return `Yes! ${pair(t)[0]} is fewer than ${pair(t)[1]}.`;
     case 'moreNum': return `Yes! ${pair(t)[0]} is bigger than ${pair(t)[1]}.`;
     case 'fewerNum': return `Yes! ${pair(t)[0]} is smaller than ${pair(t)[1]}.`;
+    case 'find': return `Yes! Here ${n === 1 ? 'is' : 'are'} ${enSaid(t)}.`;
+    case 'empty': return n === 1 ? 'Yes! One empty place.' : `Yes! ${cap(EN_NUM[n]!)} empty places.`;
     case 'onemore': return `Yes! ${n - 1} and one more make ${n}.`;
     case 'oneless': return `Yes! ${n + 1} take away one leaves ${n}.`;
     case 'next': return `Yes! After ${n - 1} comes ${n}.`;
@@ -159,6 +169,7 @@ function roHelp(t: Task, over: number): string {
   if (t.form === 'give' || t.form === 'fill') return over > 0 ? 'Sunt prea multe. Mai scoate.' : 'Încă nu sunt destule. Mai pune.';
   if (t.form === 'countAsk') return 'Uită-te la ultimul număr.';
   if (t.kind === 'compare') return t.groups.length ? 'Hai să le numărăm pe amândouă.' : 'Uită-te la puncte.';
+  if (t.form === 'empty') return 'Hai să numărăm locurile goale.';
   if (t.kind === 'next') return 'Uită-te la puncte: cresc cu câte unul.';
   return 'Hai să numărăm împreună.';
 }
@@ -166,6 +177,7 @@ function enHelp(t: Task, over: number): string {
   if (t.form === 'give' || t.form === 'fill') return over > 0 ? 'Too many. Take some out.' : 'Not enough yet. Put some more in.';
   if (t.form === 'countAsk') return 'Look at the last number.';
   if (t.kind === 'compare') return t.groups.length ? 'Let’s count them both.' : 'Look at the dots.';
+  if (t.form === 'empty') return 'Let’s count the empty places.';
   if (t.kind === 'next') return 'Look at the dots: one more each time.';
   return 'Let’s count together.';
 }

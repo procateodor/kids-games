@@ -115,7 +115,7 @@ function Laid({ g, zone, at, t, told = 0, from = 0, pop, glad = false, slide = f
 }
 
 /** A box of ten (or two): two rows of five places, filled from the upper left. */
-function Boxes({ boxes, n, what, cell, told = 0, want = -1 }: { boxes: number; n: number; what: number; cell: number; told?: number; want?: number }) {
+function Boxes({ boxes, n, what, cell, told = 0, want = -1, free = false }: { boxes: number; n: number; what: number; cell: number; told?: number; want?: number; /** It is the empty places that are counted aloud. */ free?: boolean }) {
   return (
     <span className="flex flex-col gap-2">
       {Array.from({ length: boxes }, (_, b) => (
@@ -129,7 +129,8 @@ function Boxes({ boxes, n, what, cell, told = 0, want = -1 }: { boxes: number; n
                 className={cn('relative grid place-items-center rounded-md bg-[#F6E6C8]', want >= 0 && i < want && !full && 'outline-2 -outline-offset-4 outline-blue-500 outline-dashed',
                   want >= 0 && full && i >= want && 'bg-[#FFD0A8] outline-2 -outline-offset-2 outline-orange-500')}>
                 {full && <ThingArt what={what} />}
-                {full && i < told && <Mark n={i + 1} told small />}
+                {full && !free && i < told && <Mark n={i + 1} told small />}
+                {!full && free && i - n < told && <Mark n={i - n + 1} told small />}
               </span>
             );
           })}
@@ -244,13 +245,13 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
     );
   }
 
-  if (task.form === 'read' && g) {
+  if ((task.form === 'read' || task.form === 'empty') && g) {
     const cell = cellFor(w - 24, h - 28, task.boxes);
     return (
       <>
         <div className={CARD} />
         <div role="group" aria-label={t.label.table(t.things(g.what, g.n))} className={cn('absolute inset-0 grid place-items-center', pop && 'animate-pop')}>
-          <Boxes boxes={task.boxes} n={g.n} what={g.what} cell={cell} told={s.told} />
+          <Boxes boxes={task.boxes} n={g.n} what={g.what} cell={cell} told={s.told} free={task.form === 'empty'} />
         </div>
       </>
     );
@@ -528,6 +529,8 @@ function Answers({ s, t, task, still, idle, on, drag }: Omit<SceneProps, 'w' | '
       </div>
     );
   }
+  // (a card asks for one of the two groups: there is nothing here to choose)
+  if (task.form === 'find') return <div data-answers="asked" className="flex items-center justify-center short:content-center"><AskCard n={task.n} t={t} /></div>;
   const counting = task.kind === 'count' && (task.form === 'count' || s.count < task.n);
   if (counting) {
     // the count so far, as a card: the last number said is how many there are
@@ -622,7 +625,7 @@ export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: Bo
   const done = s.phase === 'out';
   const line = done ? t.yes(task) : s.wrongs > 0 ? `${t.help(task, s.over)} ${t.ask(task, counted)}` : t.ask(task, counted);
   const pose: Pose = done ? 'cheer' : s.wrongs > 0 || s.teach >= 0 ? 'talk' : task.kind === 'count' || task.form === 'give' || task.form === 'fill' ? 'point' : 'think';
-  const bare = task.kind === 'compare';
+  const bare = task.kind === 'compare' && task.form !== 'find';
   const [scene, box] = useBox(`${bare}:${line.length > 40}`);
   // the level's own steps: one brought back for practice keeps the number of the step it follows
   const total = s.cfg.tasks;

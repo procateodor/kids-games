@@ -1,3 +1,4 @@
+import type { FriendId } from '../../kit/cast';
 import type { Mode, Text } from '../../kit/types';
 
 export type { Locale, Mode, Text } from '../../kit/types';
@@ -53,6 +54,8 @@ export interface Rule {
   count: number;
   /** The "not ours" basket: what fits no other sign. */
   other: boolean;
+  /** It wants one of each, by this attribute, and these are the values (`count` is how many); null: it does not share. */
+  each: { by: Attr; values: readonly number[] } | null;
 }
 
 export interface Bin {
@@ -74,18 +77,28 @@ export interface RoundDef {
   near?: boolean;
   /** Each container wants exactly as many things as its sign has dots. */
   count?: boolean;
+  /** A recipe: exactly so many things for each sign, one number a container (their sum is `things`). */
+  counts?: readonly number[];
+  /** Sharing out: every container wants one of each kind of this attribute (`things` is containers times kinds). */
+  each?: Attr;
   /** What else differs among the things without being the rule, and in how many values (2 or 3). */
   vary?: Partial<Record<Attr, number>>;
   /** The things of the round before come back out and are sorted again by this round's one attribute. */
   same?: boolean;
   /** The first attribute's values, when the level names them (apples and carrots). */
   fixed?: readonly number[];
+  /** What all the things share, where the level names it: only balls, only yellow ones. */
+  as?: Partial<Record<Attr, number>>;
+  /** The things come in order: all of a sign together (`blocks`), or one of each in turn, like beads (`turns`). */
+  march?: 'blocks' | 'turns';
   /** Toys or food, where the rule does not say (sizes). */
   of?: 'toys' | 'food';
   /** How many of the things are golden. */
   golden?: number;
   /** The things come along the moving shelf, crossing it in this many seconds (left out: they lie on the table). */
   shelf?: number;
+  /** The shelf runs the other way, from the right to the left. */
+  back?: boolean;
 }
 
 export interface LevelDef {
@@ -95,6 +108,8 @@ export interface LevelDef {
   boss?: boolean;
   title: Text;
   tip?: Text;
+  /** The friend who looks on in Ilinca's place. */
+  guest?: FriendId;
   rounds: readonly RoundDef[];
   /** Misses the third star allows. */
   misses: number;
@@ -132,6 +147,8 @@ export interface GameState {
   slots: number;
   /** Seconds a thing takes across the shelf this round; 0: the things lie on the table. */
   shelf: number;
+  /** The shelf runs from the right to the left. */
+  back: boolean;
   /** Sizes differ among this round's things. */
   sized: boolean;
   /** What all this round's things share, for the signs that show a size: their shape and their kind (-1 where they differ or have none). */
@@ -166,7 +183,7 @@ export type GameEvent =
   | { type: 'lift'; id: number }
   | { type: 'down'; id: number }
   | { type: 'sorted'; id: number; bin: number; points: number; streak: number; golden: boolean; full: boolean }
-  | { type: 'wrong'; id: number; bin: number; full: boolean; hint: boolean }
+  | { type: 'wrong'; id: number; bin: number; full: boolean; /** It shares out, and has one of these already. */ twice?: true; hint: boolean }
   | { type: 'lap'; id: number }
   | { type: 'round'; round: number; clean: boolean; bonus: number; last: boolean }
   | { type: 'signs'; round: number }

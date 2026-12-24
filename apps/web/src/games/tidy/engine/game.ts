@@ -31,7 +31,13 @@ export function accepts(s: GameState, t: Thing, bin: Bin): boolean {
     for (const b of s.bins) if (!b.rule.other && matches(t, b.rule)) return false;
     return true;
   }
-  return matches(t, r) && (r.count === 0 || bin.pile.length < r.count);
+  return matches(t, r) && (r.count === 0 || bin.pile.length < r.count) && !hasOne(t, bin);
+}
+
+/** A container that shares out has one like this already. */
+function hasOne(t: Thing, bin: Bin): boolean {
+  const e = bin.rule.each;
+  return !!e && bin.pile.some((o) => o[e.by] === t[e.by]);
 }
 
 /** The container a thing belongs in (the first that takes it), or -1. What the bot reads off the signs, and the hint. */
@@ -61,7 +67,7 @@ export function hintBin(s: GameState): number {
 export function createGame(cfg: GameConfig): GameState {
   const s: GameState = {
     cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0,
-    round: 0, phase: 'play', turnIn: 0, bins: [], things: [], coming: [], slots: 0, shelf: 0, sized: false, base: { shape: -1, food: -1 }, nextId: 1,
+    round: 0, phase: 'play', turnIn: 0, bins: [], things: [], coming: [], slots: 0, shelf: 0, back: false, sized: false, base: { shape: -1, food: -1 }, nextId: 1,
     held: -1, over: -1, astray: -1, aim: 0, cursor: -1, keys: false, cols: 4,
     score: 0, streak: 0, maxStreak: 0, sorted: 0, misses: 0, roundMisses: 0, golden: 0, pending: [],
   };
@@ -128,7 +134,8 @@ export function dropInto(s: GameState, bin: number): boolean {
     s.misses++;
     s.roundMisses++;
     s.streak = 0;
-    s.pending.push({ type: 'wrong', id: t.id, bin, full: !b.rule.other && matches(t, b.rule), hint: t.wrongs >= HINT_AFTER });
+    const twice = hasOne(t, b) && b.pile.length < b.rule.count;
+    s.pending.push({ type: 'wrong', id: t.id, bin, full: !twice && !b.rule.other && matches(t, b.rule), ...(twice ? { twice } : {}), hint: t.wrongs >= HINT_AFTER });
     return false;
   }
   s.things.splice(s.things.indexOf(t), 1);
@@ -173,7 +180,7 @@ export function moveCursor(s: GameState, dx: number, dy: number): void {
   let wrap: Thing | null = null;
   let cost = Infinity;
   const along = s.shelf > 0 || dx !== 0;
-  const dir = s.shelf > 0 ? dx || dy : dx;
+  const dir = s.shelf > 0 ? (s.back ? -dx : dx) || dy : dx;
   const place = (t: Thing): number => (s.shelf > 0 ? t.x : t.slot) * dir;
   for (const t of s.things) {
     if (t === cur || !inReach(s, t)) continue;

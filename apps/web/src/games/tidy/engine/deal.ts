@@ -12,7 +12,7 @@ export const SPACING = 0.26;
 /** Where the first thing waits before it rides in. */
 const ENTRY = -0.06;
 
-const ANY: Rule = { hue: -1, size: -1, shape: -1, food: -1, count: 0, other: false };
+const ANY: Rule = { hue: -1, size: -1, shape: -1, food: -1, count: 0, other: false, each: null };
 export const ruleOf = (part: Partial<Rule> = {}): Rule => ({ ...ANY, ...part });
 
 function shuffle<T>(s: HasRng, list: T[]): T[] {
@@ -64,12 +64,15 @@ function stranger(s: GameState, food: boolean, signs: readonly Part[]): Thing {
   return make(s, { food: kinds[randInt(s, kinds.length)]! }, [], 0, {});
 }
 
+/** Two things that one sign asks for. */
+const sameSign = (a: Thing, b: Thing, by: readonly Attr[]): boolean => by.every((k) => a[k] === b[k]);
+
 /**
  * Deals a round: sets the state's containers (their signs), the table's places, the shelf's pace and whether sizes
  * differ, and returns the round's things in the order they lie (or ride).
  */
 export function dealRound(s: GameState, def: RoundDef): Thing[] {
-  const food = def.of ? def.of === 'food' : def.by.includes('food');
+  const food = def.of ? def.of === 'food' : def.by.includes('food') || def.each === 'food';
   let things: Thing[] = [];
   let rules: Rule[] = [];
   const odd = def.other ?? 0;
@@ -88,7 +91,9 @@ export function dealRound(s: GameState, def: RoundDef): Thing[] {
     let own: Part[] = [];
     let spare: Part[] = [];
     // two containers that ask for the same thing in different numbers, where the signs count
-    const pair = !!def.count && by.length === 1 && m >= 3;
+    const pair = !!def.count && !def.counts && by.length === 1 && m >= 3;
+    // sharing out: the containers are alike, and what they want is one of each kind
+    const kinds = def.each ? order(s, def.each, Math.floor(def.things / m), def.fixed).slice(0, Math.floor(def.things / m)) : [];
     if (by.length === 0) own = Array.from({ length: m }, () => ({}));
     else if (by.length === 1) {
       const a = by[0]!;
@@ -107,35 +112,41 @@ export function dealRound(s: GameState, def: RoundDef): Thing[] {
       spare = grid.slice(m);
     }
     const base: Part = food ? { food: randInt(s, DOMAIN.food) } : { hue: randInt(s, DOMAIN.hue), shape: randInt(s, DOMAIN.shape) };
+    Object.assign(base, def.as);
     const vary = Object.entries(def.vary ?? {}).map(([a, k]) => [a as Attr, order(s, a as Attr, k).slice(0, k)] as const);
 
     const n = def.things - odd;
     const per = Math.floor(n / m);
-    const counts = own.map((_, i) => per + (i < n - per * m ? 1 : 0));
+    const counts = own.map((_, i) => def.counts?.[i] ?? per + (i < n - per * m ? 1 : 0));
     if (pair && counts[0] === counts[1] && counts[1]! > 1) { counts[0]!++; counts[1]!--; }
     let k = randInt(s, 6);
     own.forEach((part, i) => {
-      for (let j = 0; j < counts[i]!; j++) things.push(make(s, base, vary, k++, part));
-      rules.push(ruleOf({ ...part, count: def.count ? counts[i]! : 0 }));
+      for (let j = 0; j < counts[i]!; j++) things.push(make(s, base, vary, k++, def.each ? { [def.each]: kinds[j]! } : part));
+      rules.push(ruleOf({ ...part, count: def.count || def.counts || def.each ? counts[i]! : 0, each: def.each ? { by: def.each, values: [...kinds].sort((x, y) => x - y) } : null }));
     });
     for (let j = 0; j < odd; j++) {
       things.push(spare.length && (by.length === 2 || def.near) ? make(s, base, vary, k++, spare[j % spare.length]!) : stranger(s, food, own));
     }
   }
 
-  things = shuffle(s, things);
+  // (as made, all of a sign are together: in turn is the first of each, then the second of each)
+  const group = def.march === 'turns' ? new Map(things.map((t, i) => [t, things.slice(0, i).filter((o) => sameSign(o, t, def.by)).length] as const)) : null;
+  if (group) things.sort((a, b) => group.get(a)! - group.get(b)!);
+  else if (!def.march) things = shuffle(s, things);
   if (!def.same && def.golden) {
     const lucky = shuffle(s, things.map((_, i) => i)).slice(0, def.golden);
     for (const i of lucky) things[i]!.golden = true;
   }
   things.forEach((t, i) => { t.slot = i; t.x = t.px = ENTRY - i * SPACING; });
   // sizes stand in order of size, as nesting cups do; everything else stands as the seed says
-  if (!(def.by.length === 1 && def.by[0] === 'size')) shuffle(s, rules);
+  // (and signs that only count stand as steps, from the fewest dots to the most)
+  if (!(def.by.length === 1 && def.by[0] === 'size') && !(def.counts && !def.by.length)) shuffle(s, rules);
   if (odd) rules.push(ruleOf({ other: true }));
 
   s.bins = rules.map((rule) => ({ rule, pile: [] }));
   s.slots = things.length;
   s.shelf = def.shelf ?? 0;
+  s.back = !!def.back;
   s.sized = things.some((t) => t.size !== things[0]!.size);
   const first = things[0]!;
   s.base = { shape: things.every((t) => t.shape === first.shape) ? first.shape : -1, food: things.every((t) => t.food === first.food) ? first.food : -1 };

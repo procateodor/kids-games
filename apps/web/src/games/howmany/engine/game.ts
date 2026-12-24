@@ -38,7 +38,7 @@ export const have = (s: GameState): number => (current(s).form === 'fill' ? s.pl
 export const cardsOpen = (s: GameState): boolean => asking(s) && (current(s).form !== 'countAsk' || s.count >= current(s).n);
 /** How many numbers the game says when it counts a task aloud (0: this task is shown another way). */
 export function tellTotal(t: Task): number {
-  return t.kind === 'howmany' || t.kind === 'onemore' || t.kind === 'join' || t.form === 'read' ? t.answer : 0;
+  return t.kind === 'howmany' || t.kind === 'onemore' || t.kind === 'join' || t.form === 'read' || t.form === 'empty' ? t.answer : 0;
 }
 /** The step, from the start of the counting, at which number `n` of `total` is told, and whether it is said aloud. */
 export function tellAt(n: number, total: number): number {
@@ -114,7 +114,9 @@ function right(s: GameState): void {
     else if (s.encores < MAX_ENCORES) {
       // once more, two tasks on (or at the very end), in an easier arrangement
       const dealer: Dealer = { rng: s.rng, lastN: t.n, lastWhat: t.what };
-      s.queue.splice(Math.min(s.at + 2, s.queue.length), 0, easier(dealer, t));
+      // (never between a count and the „just as many” that speaks of it)
+      const later = Math.min(s.at + 2, s.queue.length);
+      s.queue.splice(s.queue[later]?.echo ? later + 1 : later, 0, easier(dealer, t));
       s.rng = dealer.rng;
       s.encores++;
     }

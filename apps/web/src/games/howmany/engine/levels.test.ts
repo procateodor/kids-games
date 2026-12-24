@@ -4,7 +4,7 @@ import { botMove, seen } from './bot';
 import { configFromLevel } from './config';
 import { GIVE_MAX, JOIN_MAX, POOL_MAX, TAP_MAX } from './deal';
 import { MAX_ENCORES, POINTS, createGame, current, tick } from './game';
-import { LEVELS, PLANS, RANGES, UNITS, UNIT_COUNT, levelById } from './levels';
+import { LEVELS, RANGES, UNITS, UNIT_COUNT, levelById } from './levels';
 import { adventureStars, outcomeOf } from './scoring';
 import { KINDS, KIND_OF, THINGS, TINTS, type GameState, type Kind, type LevelDef, type Task } from './types';
 
@@ -54,8 +54,8 @@ describe('the path', () => {
       expect(levelById(l.id)).toBe(l);
       expect(l.title.ro.length, l.id).toBeGreaterThan(0);
       expect(l.title.en.length, l.id).toBeGreaterThan(0);
-      // the taught units: every level but the parties; the built ones: their lessons
-      if (l.unit <= 4 ? !l.boss : l.index <= PLANS[l.unit - 5]!.news.length) { expect(l.tip?.ro, l.id).toBeTruthy(); expect(l.tip?.en, l.id).toBeTruthy(); }
+      // every level but the parties says what is its own
+      if (!l.boss) { expect(l.tip?.ro, l.id).toBeTruthy(); expect(l.tip?.en, l.id).toBeTruthy(); }
       // a level that introduces a kind always says how
       if (l.intro) expect(l.tip, l.id).toBeDefined();
       expect(l.cards, l.id).toBeGreaterThanOrEqual(2);
@@ -98,31 +98,42 @@ describe('the path', () => {
     expect(LEVELS[0]).toMatchObject({ forms: ['count', 'count', 'count', 'count'], lo: 1, hi: 2, intro: 'count' });
   });
 
-  it('builds units 5 to 8 from their numbers: lessons first, then levels that never get shorter, the party the longest', () => {
-    expect(PLANS).toHaveLength(4);
-    PLANS.forEach((p, i) => {
-      const own = LEVELS.filter((l) => l.unit === 5 + i);
-      const mixed = own.slice(p.news.length);
-      const sizes = mixed.map((l) => l.forms.length);
-      for (let k = 1; k < sizes.length; k++) expect(sizes[k]!, mixed[k]!.id).toBeGreaterThanOrEqual(sizes[k - 1]!);
-      expect(sizes[sizes.length - 1]!).toBeGreaterThan(sizes[sizes.length - 2]!);
-      expect(Math.max(...own.map((l) => l.forms.length))).toBe(own[7]!.forms.length);
-      for (let k = 1; k < mixed.length; k++) {
-        expect(mixed[k]!.cards, mixed[k]!.id).toBeGreaterThanOrEqual(mixed[k - 1]!.cards);
-        expect(mixed[k]!.spread, mixed[k]!.id).toBeGreaterThanOrEqual(mixed[k - 1]!.spread);
-      }
-      // every form of the plan's mix turns up somewhere in the unit
-      for (const form of p.mix) expect(own.some((l) => l.forms.includes(form)), `${form} in unit ${5 + i}`).toBe(true);
-      expect(own[7]!.title).toEqual(p.party);
-    });
+  it('grows unit by unit: the party is the longest of its unit, and nothing gets finer and then coarser again', () => {
+    for (let n = 1; n <= UNIT_COUNT; n++) {
+      const own = LEVELS.filter((l) => l.unit === n);
+      for (const l of own.slice(0, 7)) expect(own[7]!.forms.length, l.id).toBeGreaterThan(l.forms.length);
+      if (n < 5) continue;
+      for (let k = 4; k < 8; k++) expect(own[k]!.cards, own[k]!.id).toBeGreaterThanOrEqual(own[k - 1]!.cards);
+    }
     // no level is long: a small child's attention is short
     for (const l of LEVELS) { expect(l.forms.length, l.id).toBeGreaterThanOrEqual(4); expect(l.forms.length, l.id).toBeLessThanOrEqual(11); }
     for (const l of LEVELS.filter((x) => x.unit === 1)) expect(l.forms.length, l.id).toBeLessThanOrEqual(6);
   });
 
+  it('gives no level the feel of the two before it: each but the parties brings an idea they do not have', () => {
+    /** What a child notices of a level: what is asked, how the things lie, and the story the numbers tell. */
+    const ideas = (l: LevelDef): string[] => {
+      const all: string[] = [...new Set(l.forms)];
+      all.push(`lay ${l.lay ?? (l.spread >= 2 && l.forms.some((f) => f !== 'moreNum' && f !== 'fewerNum') ? (l.spread === 3 ? 'sizes' : 'scatter') : l.spread === 1 ? 'dice' : 'line')}`);
+      for (const k of ['day', 'run', 'chain', 'echo', 'twin', 'fine'] as const) if (l[k]) all.push(k);
+      return all;
+    };
+    LEVELS.forEach((l, i) => {
+      if (l.boss || i < 2) return;
+      const known = new Set([...ideas(LEVELS[i - 1]!), ...ideas(LEVELS[i - 2]!)]);
+      expect(ideas(l).filter((x) => !known.has(x)).length, `${l.id} ${l.title.ro}`).toBeGreaterThan(0);
+    });
+    // a story of the numbers comes back only after five other levels, and no two levels are the same one twice
+    for (const k of ['day', 'run', 'chain', 'echo', 'twin'] as const) {
+      const at = LEVELS.flatMap((l, i) => (l[k] ? [i] : []));
+      for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!, `${k} in ${LEVELS[at[i]!]!.id}`).toBeGreaterThan(5);
+    }
+    expect(new Set(LEVELS.map((l) => JSON.stringify([ideas(l), l.lo, l.hi]))).size).toBe(LEVELS.length);
+    for (const loc of ['ro', 'en'] as const) expect(new Set(LEVELS.map((l) => l.title[loc])).size, loc).toBe(LEVELS.length);
+  });
+
   it('gives every built level a name of its own, short enough for a phone’s bar', () => {
     const built = LEVELS.filter((x) => x.unit > 4);
-    for (const p of PLANS) expect(p.then).toHaveLength(7 - 3);
     for (const l of built) for (const loc of ['ro', 'en'] as const) expect(l.title[loc].length, `${l.id} ${l.title[loc]}`).toBeLessThanOrEqual(30);
     for (const loc of ['ro', 'en'] as const) expect(new Set(LEVELS.map((l) => l.title[loc])).size, loc).toBeGreaterThanOrEqual(LEVELS.length - 1);
     // and each but the party says something to a child who has come this far
@@ -141,8 +152,10 @@ describe('what is dealt', () => {
           const where = `${l.id} seed ${seed} task ${i} (${t.form})`;
           expect(t.kind, where).toBe(KIND_OF[t.form]);
           // the number the task is about is one of the level's own
-          expect(t.n, where).toBeGreaterThanOrEqual(Math.min(l.lo, t.kind === 'join' ? 2 : l.lo));
-          expect(t.n, where).toBeLessThanOrEqual(l.hi);
+          // (where the empty places are asked, that is how many the box holds)
+          const own = t.form === 'empty' ? t.boxes * 10 - t.n : t.n;
+          expect(own, where).toBeGreaterThanOrEqual(Math.min(l.lo, t.kind === 'join' ? 2 : l.lo));
+          expect(own, where).toBeLessThanOrEqual(l.hi);
           expect(t.n, where).toBeGreaterThanOrEqual(lo);
           expect(t.n, where).toBeLessThanOrEqual(hi);
           // what the picture shows gives the answer
@@ -155,7 +168,7 @@ describe('what is dealt', () => {
             for (const c of t.cards) { expect(c, where).toBeGreaterThanOrEqual(lo); expect(c, where).toBeLessThanOrEqual(hi); }
             if (t.kind === 'compare') { expect(t.cards).toHaveLength(2); expect(t.cards[t.answer], where).toBe(t.n); }
             else { expect(t.cards, where).toContain(t.answer); expect(t.cards.length, where).toBeLessThanOrEqual(l.cards); }
-          } else expect(['count', 'give', 'more', 'fewer', 'fill'], where).toContain(t.form);
+          } else expect(['count', 'give', 'more', 'fewer', 'find', 'fill'], where).toContain(t.form);
           // no group to count is ever larger than the unit's top number, and none is empty (the spare things beside
           // the basket are not a number anyone is asked: there are always a few more of them than the card wants)
           for (const g of t.groups) {
@@ -196,8 +209,8 @@ describe('what is dealt', () => {
           expect(t.guide, where).toBe(l.intro === t.kind && queue.findIndex((q) => q.kind === t.kind) === i);
           expect(t.easy, where).toBe(false);
         });
-        // neither the number nor the thing comes twice running
-        for (let i = 1; i < queue.length; i++) {
+        // neither the number nor the thing comes twice running (a chain is the same flock from start to end)
+        for (let i = 1; i < queue.length && !l.chain; i++) {
           expect(queue[i]!.what, `${l.id} seed ${seed}`).not.toBe(queue[i - 1]!.what);
         }
       }
@@ -227,6 +240,43 @@ describe('what is dealt', () => {
       }
     }
     expect(trapped).toBeGreaterThan(0);
+  });
+
+  it('tells the level\'s own story of numbers: a day, a run, a chain, just as many, twins', () => {
+    const story = (k: 'day' | 'run' | 'chain' | 'echo' | 'twin'): LevelDef[] => { const own = LEVELS.filter((l) => l[k]); expect(own.length, k).toBeGreaterThan(0); return own; };
+    for (const seed of SEEDS) {
+      for (const l of story('day')) for (const t of dealt(l, seed)) if (t.form !== 'empty') expect(t.n, l.id).toBe(l.day);
+      for (const l of story('run')) {
+        const n = dealt(l, seed).map((t) => t.n);
+        if (l.from) expect(n[0], l.id).toBe(l.from);
+        for (let i = 1; i < n.length; i++) expect(Math.abs(n[i]! - n[i - 1]!), `${l.id} ${n}`).toBe(1);
+      }
+      for (const l of story('chain')) {
+        const q = dealt(l, seed);
+        let left = l.from!;
+        for (const t of q) {
+          // each begins with what the one before left, the same things in the same colour
+          expect(t.groups[0]!.n, l.id).toBe(left);
+          expect([t.what, t.groups[0]!.tints[0]], l.id).toEqual([q[0]!.what, q[0]!.groups[0]!.tints[0]]);
+          left = t.n;
+        }
+      }
+      for (const l of story('echo')) dealt(l, seed).forEach((t, i, q) => {
+        expect(!!t.echo, l.id).toBe(i % 2 === 1);
+        if (t.echo) { expect(t.n, l.id).toBe(q[i - 1]!.n); expect(['give', 'fill']).toContain(t.form); }
+      });
+      for (const l of story('twin')) for (const t of dealt(l, seed)) if (t.kind === 'join') expect(t.groups[0]!.n, l.id).toBe(t.groups[1]!.n);
+      for (const l of LEVELS.filter((x) => x.things)) for (const t of dealt(l, seed)) for (const g of t.groups) expect(l.things, l.id).toContain(g.what);
+    }
+  });
+
+  it('keeps „just as many” right after the count it speaks of, whatever is brought back for practice', () => {
+    for (const l of LEVELS.filter((x) => x.echo)) {
+      const s = play(l, 5, true);
+      expect(s.encores).toBeGreaterThan(0);
+      s.queue.forEach((t, i) => { if (t.echo) { expect(s.queue[i - 1]!.n, `${l.id} ${i}`).toBe(t.n); expect(s.queue[i - 1]!.easy, `${l.id} ${i}`).toBe(false); } });
+      expect(s.queue.some((t) => t.easy && t.echo)).toBe(false);
+    }
   });
 
   it('is the same level from the same seed, and another round from another', () => {

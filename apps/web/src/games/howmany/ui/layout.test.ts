@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Lay } from '../engine/types';
 import { GAP, TOUCH, halves, inset, spots, tooClose, type Spot } from './layout';
 
-const LAYS: readonly Lay[] = ['line', 'dice', 'scatter'];
+const LAYS: readonly Lay[] = ['line', 'dice', 'scatter', 'pairs', 'heap', 'ring', 'path'];
 /** The rooms the picture of a task is given: a phone upright and sideways, small phones, a tablet, a desktop. */
 const ROOMS = [[354, 430], [300, 250], [280, 190], [470, 250], [330, 170], [820, 440], [700, 520]] as const;
 
@@ -59,7 +59,8 @@ describe('where the things stand', () => {
   });
 
   it('comes back in reading order, the order the game counts aloud in', () => {
-    for (const lay of LAYS) {
+    // (a ring is counted round, a path along its way)
+    for (const lay of LAYS.filter((l) => l !== 'ring' && l !== 'path')) {
       for (let n = 2; n <= 10; n++) {
         const at = spots(lay, n, 354, 430, 31, 24, 92);
         for (let i = 1; i < n; i++) {
@@ -71,6 +72,24 @@ describe('where the things stand', () => {
         }
       }
     }
+  });
+
+  it('lays the levels\' own ways: pairs side by side, a heap that widens downwards, a ring round, a path from left to right', () => {
+    const two = spots('pairs', 7, 354, 430, 1, 24, 92);
+    // each thing nearer to its partner than to any other, the odd one alone at the end
+    for (let i = 0; i < 6; i += 2) {
+      expect(two[i + 1]!.y).toBe(two[i]!.y);
+      const near = Math.hypot(two[i + 1]!.x - two[i]!.x, two[i + 1]!.y - two[i]!.y);
+      two.forEach((p, j) => { if (j !== i && j !== i + 1) expect(Math.hypot(p.x - two[i]!.x, p.y - two[i]!.y), `${i} ${j}`).toBeGreaterThan(near); });
+    }
+    const rowsOf = (n: number): number[] => { const at = spots('heap', n, 354, 430, 1, 18, 92); return [...new Set(at.map((p) => p.y))].map((y) => at.filter((p) => p.y === y).length); };
+    expect([rowsOf(3), rowsOf(5), rowsOf(10), rowsOf(20)]).toEqual([[1, 2], [2, 3], [1, 2, 3, 4], [2, 3, 4, 5, 6]]);
+    const round = spots('ring', 8, 354, 430, 1, 24, 92);
+    expect(round[0]!.y).toBe(Math.min(...round.map((p) => p.y)));
+    const turn = (p: Spot): number => (Math.atan2(p.x - 177, 215 - p.y) + 2 * Math.PI) % (2 * Math.PI);
+    for (let i = 1; i < 8; i++) expect(turn(round[i]!)).toBeGreaterThan(turn(round[i - 1]!));
+    const way = spots('path', 7, 354, 430, 1, 24, 92);
+    for (let i = 1; i < 7; i++) expect(way[i]!.x).toBeGreaterThan(way[i - 1]!.x);
   });
 
   it('lays up to six as the dots of a die, and falls back to rows where the room is too small for one', () => {

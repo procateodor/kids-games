@@ -29,7 +29,7 @@ function fresh(s: HasRng, lo: number, hi: number, last: number): number {
 const layOf = (spread: Spread, n: number): Lay => (spread >= 2 ? 'scatter' : spread === 1 && n <= 6 ? 'dice' : 'line');
 
 /** A group of `n` things. `size`: -1 mixes the sizes and colours (the path's later levels), otherwise all are that size. */
-function group(s: HasRng, n: number, what: number, spread: Spread, size = spread === 3 ? -1 : 1): Group {
+function group(s: HasRng, n: number, what: number, spread: Spread, size = spread === 3 ? -1 : 1, lay: Lay = layOf(spread, n)): Group {
   const seed = randInt(s, 0x7fffffff);
   const tint = randInt(s, TINTS);
   const tints: number[] = [];
@@ -38,7 +38,7 @@ function group(s: HasRng, n: number, what: number, spread: Spread, size = spread
     tints.push(spread === 3 ? randInt(s, TINTS) : tint);
     sizes.push(size < 0 ? randInt(s, 3) : size);
   }
-  return { n, what, lay: layOf(spread, n), seed, tints, sizes };
+  return { n, what, lay, seed, tints, sizes };
 }
 
 /**
@@ -72,31 +72,36 @@ const blank = (form: Form, what: number): Task =>
 /** What the dealer remembers between two tasks, so that neither the number nor the thing comes twice in a row. */
 export interface Dealer extends HasRng { lastN: number; lastWhat: number }
 
-/** One task of `form` for a level. */
-export function dealTask(s: Dealer, def: LevelDef, form: Form, range: readonly [number, number]): Task {
+/** One task of `form` for a level. `want`: the number it is about, where the level's story says so (otherwise the seed's). */
+export function dealTask(s: Dealer, def: LevelDef, form: Form, range: readonly [number, number], want?: number): Task {
   let what = randInt(s, THINGS.length);
   if (what === s.lastWhat) what = (what + 1 + randInt(s, THINGS.length - 1)) % THINGS.length;
+  if (def.things) {
+    const own = def.things.filter((x) => x !== s.lastWhat || def.things!.length === 1);
+    what = own[what % own.length]!;
+  }
   s.lastWhat = what;
   const t = blank(form, what);
   const { lo, hi, spread } = def;
   const sorted = def.unit <= 2;
+  const number = (from: number, to: number): number => (want !== undefined ? Math.max(from, Math.min(to, want)) : fresh(s, from, to, s.lastN));
   const cards = (answer: number, skip?: readonly number[]) => cardsFor(s, answer, def.cards, range, sorted, skip);
   switch (form) {
     case 'count':
     case 'countAsk': {
-      t.n = t.answer = fresh(s, Math.min(lo, TAP_MAX), Math.min(hi, TAP_MAX), s.lastN);
-      t.groups = [group(s, t.n, what, spread)];
+      t.n = t.answer = number(Math.min(lo, TAP_MAX), Math.min(hi, TAP_MAX));
+      t.groups = [group(s, t.n, what, spread, undefined, def.lay)];
       if (form === 'countAsk') t.cards = cards(t.n);
       break;
     }
     case 'howmany': {
-      t.n = t.answer = fresh(s, lo, hi, s.lastN);
-      t.groups = [group(s, t.n, what, spread)];
+      t.n = t.answer = number(lo, hi);
+      t.groups = [group(s, t.n, what, spread, undefined, def.lay)];
       t.cards = cards(t.n);
       break;
     }
     case 'give': {
-      t.n = t.answer = fresh(s, Math.min(lo, GIVE_MAX), Math.min(hi, GIVE_MAX), s.lastN);
+      t.n = t.answer = number(Math.min(lo, GIVE_MAX), Math.min(hi, GIVE_MAX));
       // more lie about than are asked for: stopping at the number is the task
       t.groups = [group(s, Math.min(POOL_MAX, t.n + 2 + randInt(s, 2)), what, spread)];
       break;
@@ -104,7 +109,8 @@ export function dealTask(s: Dealer, def: LevelDef, form: Form, range: readonly [
     case 'more':
     case 'fewer':
     case 'moreNum':
-    case 'fewerNum': {
+    case 'fewerNum':
+    case 'find': {
       const gap = def.fine || hi - lo < 2 ? 1 : 2;
       const a = fresh(s, lo, hi, s.lastN);
       // the other one: at least `gap` away, on whichever side has room
@@ -112,23 +118,26 @@ export function dealTask(s: Dealer, def: LevelDef, form: Form, range: readonly [
       const above = a + gap <= hi ? between(s, a + gap, Math.min(hi, a + gap + 2)) : 0;
       const b = below && above ? (randInt(s, 2) ? below : above) : below || above || (a > lo ? a - 1 : a + 1);
       const wantMore = form === 'more' || form === 'moreNum';
-      t.answer = (a > b) === wantMore ? 0 : 1;
+      // (the group a card asks for is either of the two)
+      t.answer = form === 'find' ? randInt(s, 2) : (a > b) === wantMore ? 0 : 1;
       t.n = t.answer === 0 ? a : b;
-      if (form === 'more' || form === 'fewer') {
+      if (form !== 'moreNum' && form !== 'fewerNum') {
         let other = randInt(s, THINGS.length);
         if (other === what) other = (other + 1) % THINGS.length;
         // where sizes differ, the fewer ones are the large ones: it is the count that is asked, not the room they take
         const sized = spread === 3;
-        t.groups = [group(s, a, what, spread, sized ? (a < b ? 2 : 0) : 1), group(s, b, def.unit >= 4 ? other : what, spread, sized ? (b < a ? 2 : 0) : 1)];
+        t.groups = [group(s, a, what, spread, sized ? (a < b ? 2 : 0) : 1, def.lay), group(s, b, def.unit >= 4 && !def.things ? other : what, spread, sized ? (b < a ? 2 : 0) : 1, def.lay)];
+        // (the things a found group is praised by are its own)
+        if (form === 'find') t.what = t.groups[t.answer]!.what;
       } else t.cards = [a, b];
       break;
     }
     case 'onemore':
     case 'oneless': {
       const more = form === 'onemore';
-      const m = more ? fresh(s, lo, hi - 1, s.lastN - 1) : fresh(s, lo + 1, hi, s.lastN + 1);
+      const m = want !== undefined ? (more ? want - 1 : want + 1) : more ? fresh(s, lo, hi - 1, s.lastN - 1) : fresh(s, lo + 1, hi, s.lastN + 1);
       t.n = t.answer = more ? m + 1 : m - 1;
-      t.groups = [group(s, m, what, spread === 1 ? 0 : spread)];
+      t.groups = [group(s, m, what, spread === 1 ? 0 : spread, undefined, def.lay)];
       t.cards = cards(t.answer);
       break;
     }
@@ -144,9 +153,17 @@ export function dealTask(s: Dealer, def: LevelDef, form: Form, range: readonly [
       t.cards = cards(t.answer, t.row);
       break;
     }
+    case 'empty': {
+      // never more free places than fingers of two hands, less one: they are counted, not worked out
+      t.boxes = hi > 10 ? 2 : 1;
+      t.n = t.answer = fresh(s, 1, 9, s.lastN);
+      t.groups = [group(s, t.boxes * 10 - t.n, what, 0)];
+      t.cards = cards(t.n);
+      break;
+    }
     case 'read':
     case 'fill': {
-      t.n = t.answer = fresh(s, lo, hi, s.lastN);
+      t.n = t.answer = number(lo, hi);
       t.boxes = Math.max(hi, t.n) > 10 ? 2 : 1;
       if (form === 'read') { t.groups = [group(s, t.n, what, 0)]; t.cards = cards(t.n); }
       break;
@@ -154,12 +171,13 @@ export function dealTask(s: Dealer, def: LevelDef, form: Form, range: readonly [
     case 'join':
     case 'sum': {
       // past ten, a full ten and some more; up to ten, any two parts
-      const teen = lo >= JOIN_MAX || (hi > JOIN_MAX && randInt(s, 2) === 0);
+      const teen = !def.twin && (lo >= JOIN_MAX || (hi > JOIN_MAX && randInt(s, 2) === 0));
       let a: number;
       let b: number;
-      if (teen) { a = JOIN_MAX; b = fresh(s, 1, hi - JOIN_MAX, s.lastN - JOIN_MAX); }
+      if (def.twin) { a = b = fresh(s, 1, Math.floor(Math.min(hi, JOIN_MAX) / 2), s.lastN / 2); }
+      else if (teen) { a = JOIN_MAX; b = fresh(s, 1, hi - JOIN_MAX, s.lastN - JOIN_MAX); }
       else {
-        const sum = fresh(s, Math.max(2, Math.min(lo, 5)), Math.min(hi, JOIN_MAX), s.lastN);
+        const sum = want ?? fresh(s, Math.max(2, Math.min(lo, 5)), Math.min(hi, JOIN_MAX), s.lastN);
         a = between(s, 1, sum - 1);
         b = sum - a;
       }
@@ -182,14 +200,14 @@ const numbers = (t: Task): string => `${t.form}:${t.n}:${t.kind === 'join' || t.
  * A task the level has not asked yet (D-207): a level is four to six steps, and one step in three used to ask again
  * what an earlier one had. Dealt anew a few times, the least repeated is kept: a small range (1 to 3) has to repeat.
  */
-function dealNew(s: Dealer, def: LevelDef, form: Form, range: readonly [number, number], before: readonly Task[]): Task {
+function dealNew(s: Dealer, def: LevelDef, form: Form, range: readonly [number, number], before: readonly Task[], want?: number): Task {
   const { lastN, lastWhat } = s;
   let best: Task | undefined;
   let least = Infinity;
   for (let i = 0; i < 16 && least > 0; i++) {
     s.lastN = lastN;
     s.lastWhat = lastWhat;
-    const t = dealTask(s, def, form, range);
+    const t = dealTask(s, def, form, range, want);
     const cost = (t.n === lastN ? 20 : 0) + before.reduce((sum, b) => sum + (numbers(b) === numbers(t) ? 4 : 0) + (b.n === t.n ? 1 : 0), 0);
     if (cost < least) { least = cost; best = t; }
   }
@@ -201,7 +219,26 @@ function dealNew(s: Dealer, def: LevelDef, form: Form, range: readonly [number, 
 /** A whole level: its tasks in order, the first of the kind it introduces marked as the one the game shows. */
 export function dealLevel(s: Dealer, def: LevelDef, range: readonly [number, number]): Task[] {
   const tasks: Task[] = [];
-  for (const form of def.forms) tasks.push(dealNew(s, def, form, range, tasks));
+  // a run goes up and down its steps; a chain is one group, to which one comes or from which one goes
+  const steps = def.hi - def.lo;
+  const from = !def.run ? 0 : def.from !== undefined ? def.from - def.lo : randInt(s, 2 * steps);
+  let left = def.from ?? def.lo;
+  const own = def.chain ? { ...def, things: [def.things ? def.things[randInt(s, def.things.length)]! : randInt(s, THINGS.length)] } : def;
+  def.forms.forEach((form, i) => {
+    const before = tasks[i - 1];
+    const one = KIND_OF[form] === 'onemore';
+    const again = !!def.echo && i % 2 === 1 && !!before;
+    let want: number | undefined;
+    if (def.day) want = def.day;
+    else if (def.run) { const k = (from + i) % (2 * steps); want = def.lo + (k <= steps ? k : 2 * steps - k); }
+    else if (def.chain && one) want = left += form === 'onemore' ? 1 : -1;
+    else if (again) want = before.n;
+    const t = dealNew(s, def.chain && one ? own : def, form, range, tasks, want);
+    if (again) t.echo = true;
+    // (the same flock keeps its colour)
+    if (def.chain && one && before && KIND_OF[before.form] === 'onemore') t.groups[0]!.tints.fill(before.groups[0]!.tints[0]!);
+    tasks.push(t);
+  });
   const first = def.intro ? tasks.find((t) => t.kind === def.intro) : undefined;
   if (first) first.guide = true;
   return tasks;
@@ -218,6 +255,7 @@ export function easier(s: Dealer, t: Task): Task {
   const tint = randInt(s, TINTS);
   const calm = (g: Group, n = g.n): Group => ({ n, what, lay: 'line', seed: g.seed, tints: Array.from({ length: n }, () => tint), sizes: Array.from({ length: n }, () => 1) });
   const e: Task = { ...t, what, easy: true, guide: false, row: [...t.row], groups: t.groups.map((g) => calm(g)), cards: [...t.cards] };
+  delete e.echo;
   if (t.form === 'give') e.groups = [calm(t.groups[0]!, Math.min(t.groups[0]!.n, t.n + 1))];
   if (t.kind === 'join') e.groups[1]!.tints.fill((tint + 1) % TINTS);
   if (t.kind !== 'compare' && t.cards.length > 2) {

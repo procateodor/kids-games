@@ -421,7 +421,7 @@ describe('hidden spots and the puddle party', () => {
 
   it('a party’s splashes take one touch a stage and score double', () => {
     const s = arrived({ friends: [{ mud: 8, r: SIZE.small, party: true, wants: 1, choices: 2 }] });
-    expect(of([{ type: 'arrive', who: s.friend.who, party: s.friend.party, index: 0, spots: 8 }], 'arrive')[0]!.party).toBe(true);
+    expect(of([{ type: 'arrive', who: s.friend.who, party: s.friend.party, index: 0, spots: 8, what: null, again: false }], 'arrive')[0]!.party).toBe(true);
     const sp = s.friend.spots[0]!;
     const ev = tap(s, sp);
     expect(of(ev, 'stage')[0]).toMatchObject({ to: STAGE.foam, points: POINTS.stage * 2 });
@@ -735,6 +735,92 @@ describe('the pointer', () => {
     expect(s.input.food).toBe(-1);
     expect(hintTool(s)).toBeNull();
     expect(hintFood(s)).toBe(-1);
+  });
+});
+
+describe('what the later baths tell', () => {
+  it('a leaf hides mud, which shows when the leaf is brushed off, and must be washed too', () => {
+    const s = arrived({ friends: [{ mud: 0, leaves: 2, under: 1 }] });
+    expect(s.spotsTotal).toBe(3);
+    expect([spotsSeen(s), spotsLeft(s)]).toEqual([2, 3]);
+    pickTool(s, 'brush');
+    const ev = pass(s, s.friend.spots[0]!);
+    expect(of(ev, 'under')).toHaveLength(1);
+    expect(s.friend.spots[2]).toMatchObject({ kind: 'mud', hidden: false });
+    bathe(s);
+    expect(s.phase).toBe('glad');
+    expect(s.spotsDone).toBe(3);
+  });
+
+  it('a meal leaves jam round the mouth, washed off before the friend is glad; the first rinse does not bring it out', () => {
+    for (const who of CAST) {
+      const s = arrived({ friends: [{ who, mud: 8, wants: 1, choices: 2, crumbs: 2 }] });
+      expect(of(bathe(s), 'reveal')).toEqual([]);
+      expect(s.phase).toBe('feed');
+      feed(s, s.friend.choices.indexOf(s.friend.wants[0]!));
+      const ev = run(s, 1);
+      expect(of(ev, 'crumbs')).toEqual([{ type: 'crumbs', count: 2 }]);
+      expect(of(ev, 'friend')).toEqual([]);
+      expect(s.phase).toBe('wash');
+      expect(spotsSeen(s)).toBe(2);
+      bathe(s);
+      expect(s.phase, who).toBe('glad');
+      expect(s.spotsDone).toBe(s.spotsTotal);
+    }
+  });
+
+  it('who eats first is washed after', () => {
+    const s = game({ friends: [{ mud: 2, wants: 1, choices: 2, early: true }] });
+    expect(of(run(s, ARRIVE_STEPS), 'ask')).toEqual([{ type: 'ask', who: s.friend.who, food: s.friend.wants[0], early: true }]);
+    expect(s.phase).toBe('feed');
+    feed(s, s.friend.choices.indexOf(s.friend.wants[0]!));
+    expect(of(run(s, 1), 'friend')).toEqual([]);
+    expect(s.phase).toBe('wash');
+    bathe(s);
+    expect(s.phase).toBe('glad');
+  });
+
+  it('a spot that plays tag hops at every change, never onto another, and is still where the finger finds it', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = arrived({ friends: [{ mud: 4, hop: true }] }, seed);
+      const sp = s.friend.spots[0]!;
+      const at = [sp.x, sp.y];
+      pickTool(s, 'sponge');
+      pass(s, sp);
+      expect(sp.stage).toBe(STAGE.foam);
+      expect([sp.x, sp.y]).not.toEqual(at);
+      expect([sp.fromX, sp.fromY]).toEqual(at);
+      for (const o of s.friend.spots) if (o !== sp) expect(Math.hypot(o.x - sp.x, o.y - sp.y)).toBeGreaterThanOrEqual(0.35);
+      bathe(s);
+      expect(s.phase).toBe('glad');
+    }
+  });
+
+  it('a bath somebody began asks only for what is left; the same friend can come back; the same treat twice', () => {
+    const plan: FriendPlan[] = [{ mud: 4, started: [1, 2], foods: ['apple', 'apple'], choices: 3 }, { mud: 2, again: true }];
+    const s = arrived({ friends: plan });
+    expect(s.friend.spots.map((sp) => sp.stage)).toEqual([STAGE.foam, STAGE.wet, STAGE.wet, STAGE.mud]);
+    expect(worksOf(plan[0]!, 0, 3)).toEqual({ stages: 7, treats: 2 });
+    expect(s.friend.wants).toEqual(['apple', 'apple']);
+    expect(s.friend.choices).toHaveLength(3);
+    const who = s.friend.who;
+    bathe(s);
+    for (let k = 0; k < 2; k++) { feed(s, s.friend.choices.indexOf('apple')); expect(of(run(s, 1), 'fed'), `${k}`).toHaveLength(1); }
+    const ev = run(s, GLAD_STEPS + 2);
+    expect(of(ev, 'arrive')[0]).toMatchObject({ who, again: true });
+    expect(s.friend.who).toBe(who);
+  });
+
+  it('spots keep to the part of the body a level names, and clear of the one large spot', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const spots = (plan: FriendPlan) => game({ friends: [plan] }, seed).friend.spots;
+      const mean = (plan: FriendPlan, k: 'x' | 'y') => { const l = spots(plan); return l.reduce((n, sp) => n + sp[k], 0) / l.length; };
+      expect(mean({ mud: 4, at: 'head' }, 'y')).toBeLessThan(mean({ mud: 4, at: 'belly' }, 'y'));
+      expect(mean({ mud: 4, at: 'left' }, 'x')).toBeLessThan(0);
+      expect(mean({ mud: 4, at: 'right' }, 'x')).toBeGreaterThan(0);
+      const [big, ...rest] = spots({ mud: 3, giant: true });
+      for (const o of rest) expect(Math.hypot(o.x - big!.x, o.y - big!.y)).toBeGreaterThan(big!.r);
+    }
   });
 });
 

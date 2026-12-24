@@ -3,9 +3,9 @@ import { CARE_LEVEL_COUNT } from '../count';
 import { botMove } from './bot';
 import { configFromLevel, parScore, perfectScore } from './config';
 import { MAX_SPOTS, createGame, feed, hintTool, lowest, needOf, pickTool, pointAt, press, spotOpen, tick, toolFits, trayTools } from './game';
-import { GROWTH, LEVELS, UNITS, grown, levelById, planSpots } from './levels';
+import { LEVELS, UNITS, levelById, planSpots } from './levels';
 import { adventureStars, outcomeOf } from './scoring';
-import type { GameConfig, GameState, LevelDef } from './types';
+import { CAST, type FriendPlan, type GameConfig, type GameState, type LevelDef } from './types';
 
 /** The bot at the tub, for at most ten minutes. */
 function play(cfg: GameConfig, maxMs = 600_000): GameState {
@@ -87,6 +87,20 @@ function smallHands(seed: number): (s: GameState) => void {
     // the finger lifts now and then, and comes down again wherever it is
     press(s, since % 70 > 6);
   };
+}
+
+/** What a child notices in a bath, numbers left out. */
+function ideasOf(l: LevelDef): string[] {
+  const of = (f: FriendPlan): string[] => [
+    ...(['leaves', 'hidden', 'tough', 'party', 'again', 'under', 'hop', 'giant', 'early', 'crumbs'] as const).filter((k) => f[k]),
+    ...(f.dirt ? [f.dirt] : []), ...(f.fluff ? [f.fluff] : []), ...(f.at ? [f.at === 'right' ? 'left' : f.at] : []),
+    ...(f.started ? ['started'] : []), ...(f.foods ? [`foods ${f.foods.length}`] : f.wants ? [`wants ${f.wants} of ${f.choices ?? 1}`] : []),
+    ...(f.r && f.r < 0.2 && !f.party ? ['small'] : []),
+  ];
+  return [
+    ...new Set(l.friends.flatMap(of)), `tray ${l.tray}`, `tools ${configFromLevel(l).tools.join(' ')}`, `friends ${l.friends.length > 4 ? 'all' : Math.min(3, l.friends.length)}`,
+    ...(l.bubbles ? [`bubbles ${l.bubbles}`] : []), ...(l.first ? [`first ${l.first}`] : []), ...(l.last !== undefined ? [`last ${l.last}`] : []),
+  ];
 }
 
 describe('the path', () => {
@@ -183,35 +197,56 @@ describe('the path', () => {
     for (const id of ['u3-1', 'u3-2', 'u3-3', 'u4-1', 'u4-2', 'u4-3']) expect(levelById(id)!.tip).toBeDefined();
   });
 
-  it('the later units are grown from a few numbers: a few more spots every bath, the boss the largest', () => {
-    expect(GROWTH.map((g) => g.unit)).toEqual([5, 6, 7, 8]);
-    for (const g of GROWTH) {
-      const own = LEVELS.filter((l) => l.unit === g.unit);
-      const spots = own.map((l) => l.friends.reduce((n, f) => n + planSpots(f), 0));
-      for (let i = 1; i < 8; i++) expect(spots[i]!).toBeGreaterThan(spots[i - 1]!);
-      const friends = own.map((l) => l.friends.length);
-      for (let i = 1; i < 8; i++) expect(friends[i]!).toBeGreaterThanOrEqual(friends[i - 1]!);
-      expect(own[7]!.title.ro.startsWith(g.boss.ro)).toBe(true);
-      expect(own[7]!.title.en.startsWith(g.boss.en)).toBe(true);
-      for (let i = 0; i < 8; i++) {
-        // the same numbers give the same bath
-        expect(grown(g, i)).toEqual(own[i]);
-        expect(own[i]!.title.ro).toMatch(/ · \d+ (de )?pete$/);
-        expect(own[i]!.title.en).toMatch(/ · \d+ spots$/);
-        expect(!!own[i]!.sun).toBe(g.sun && (i === 7 || i % 2 === 1));
-      }
-      // a unit's baths never ask for less than the unit before it began with
-      expect(spots[0]!).toBeGreaterThanOrEqual(6);
+  it('no bath feels like the two before it: each brings something they did not have', () => {
+    const all = LEVELS.map(ideasOf);
+    LEVELS.forEach((l, i) => {
+      if (l.boss) return;
+      const near = new Set([...(all[i - 1] ?? []), ...(all[i - 2] ?? [])]);
+      expect(all[i]!.filter((x) => !near.has(x)), `${l.id} ${l.title.en}`).not.toEqual([]);
+    });
+    // in the later units each bath says what is going on, in its own words
+    const told = LEVELS.filter((l) => l.unit >= 5);
+    for (const l of told) {
+      expect(l.tip, l.id).toBeDefined();
+      for (const t of [l.title.ro, l.title.en]) expect(t.length, t).toBeLessThanOrEqual(32);
     }
-    // the plurals of the titles
-    const titles = LEVELS.map((l) => l.title.ro).join('\n');
-    expect(titles).toContain('· 6 pete');
-    expect(titles).toContain('· 20 de pete');
-    expect(titles).not.toMatch(/· (1?\d) de pete/);
-    expect(LEVELS.find((l) => l.id === 'u5-4')!.title).toEqual({ ro: 'Frunze și noroi uscat · 12 pete', en: 'Leaves and dried mud · 12 spots' });
+    expect(new Set(told.map((l) => l.tip!.ro)).size).toBe(told.length);
+    expect(new Set(LEVELS.map((l) => l.title.ro)).size).toBe(LEVELS.length);
+  });
+
+  it('the later units stay gentle: they start small, no bath leaps ahead, the boss is among the largest', () => {
+    for (const unit of [5, 6, 7, 8]) {
+      const spots = LEVELS.filter((l) => l.unit === unit).map((l) => l.friends.reduce((n, f) => n + planSpots(f), 0));
+      expect(spots[0]!, `u${unit}`).toBeLessThanOrEqual(16);
+      expect(Math.max(...spots), `u${unit}`).toBeLessThanOrEqual(34);
+      expect(spots[7]!, `u${unit}`).toBeGreaterThanOrEqual(Math.max(...spots) - 4);
+    }
+    // what a plan names must fit: jam only after a treat, a leaf for whatever lies under one, a friend to come back
+    for (const l of LEVELS) {
+      l.friends.forEach((f, i) => {
+        if (f.crumbs || f.early) expect(f.foods?.length ?? f.wants ?? 0, l.id).toBeGreaterThan(0);
+        if (f.foods) expect(f.choices ?? 1, l.id).toBeGreaterThanOrEqual(new Set(f.foods).size);
+        if (f.started) expect(f.started[0] + f.started[1], l.id).toBeLessThanOrEqual(f.mud);
+        expect(f.under ?? 0, l.id).toBeLessThanOrEqual(f.leaves ?? 0);
+        if (f.again) { expect(i, l.id).toBeGreaterThan(0); expect(f.who, l.id).toBeUndefined(); }
+      });
+    }
     // the party comes only where the unit has it
     for (const l of LEVELS.filter((x) => x.unit >= 5 && x.unit <= 7)) expect(l.friends.some((f) => f.party)).toBe(false);
     expect(levelById('u8-8')!.friends.filter((f) => f.party)).toHaveLength(2);
+  });
+});
+
+describe('whoever comes', () => {
+  it('every friend can carry every plan: as many spots as the level counts, and all of them can be washed', () => {
+    for (const l of LEVELS.filter((x) => x.unit >= 5 || x.friends.some((f) => f.early || f.at))) {
+      for (const who of CAST) {
+        const cfg = configFromLevel(l, 3);
+        const friends = cfg.friends.map((f) => (f.again || f.who ? f : { ...f, who }));
+        const s = play({ ...cfg, friends });
+        expect([s.status, s.spotsDone], `${l.id} ${who}`).toEqual(['won', s.spotsTotal]);
+      }
+    }
   });
 });
 
