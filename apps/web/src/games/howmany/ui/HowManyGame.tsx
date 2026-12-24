@@ -128,6 +128,12 @@ export function HowManyGame(props: HowManyGameProps) {
     r.horizonAt = (w, h, bleed) => overTheCards(w, h, bleed);
     // on a tablet held upright the table fills the sky
     r.sunlessAt = (w, h) => w >= 600 && h > w;
+    // on a tablet or a laptop what stands on the land stands beside the table (56rem at most, ui/Board.tsx), whole, or not at all
+    r.takenAt = (w, h, bleed) => {
+      if (w < 600) return undefined;
+      const side = h <= 520 ? 0 : Math.max(0, (w - 864) / 2);
+      return (left, top, right, bottom) => right > side - 6 && left < w - side + 6 && bottom > bleed.top && top < h - 8;
+    };
     return r;
   }, readSceneryPalette, (r) => r.setScene(place));
   useEffect(() => { renderer.current?.setScene(place); }, [renderer, place]);
