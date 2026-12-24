@@ -14,6 +14,7 @@ import { accountRoutes } from '@/screens/account/routes';
 import { useSession } from '@/platform/session/sessionStore';
 import { useDevice } from '@/platform/session/deviceStore';
 import { reloadAfterPreloadError } from './preloadReload';
+import { useDoubleTap } from './doubleTap';
 import { useRouteFocus } from './useRouteFocus';
 import { CommandHost } from '@/ui/commands/CommandHost';
 import { loadScreenStrings } from '@/platform/i18n/init';
@@ -74,6 +75,7 @@ const showFps = DEV_TOOLS && typeof location !== 'undefined' && new URLSearchPar
 function Root() {
   const { pathname } = useLocation();
   useRouteFocus(pathname);
+  useDoubleTap(pathname);
   // A page opened by a link starts at its top (D-154: it kept the scroll of the page it was opened from, so a game's
   // page came up somewhere down its path). Back and forward keep the place the browser remembers.
   const how = useNavigationType();
