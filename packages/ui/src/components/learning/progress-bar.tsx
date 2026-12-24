@@ -4,8 +4,10 @@ import { cn } from '../../lib/cn';
 import { INSTANT, SPRING_SOFT, TONE_FILL, TONE_STROKE, type Tone } from './tones';
 
 const TRACK = { sm: 'h-2.5', md: 'h-4', lg: 'h-6' } as const;
-const MIN_FILL = { sm: 'min-w-2.5', md: 'min-w-4', lg: 'min-w-6' } as const;
-const GLOSS = { sm: 'inset-x-1.5 top-[2px] h-[2px]', md: 'inset-x-2 top-[3px] h-[4px]', lg: 'inset-x-3 top-[5px] h-[5px]' } as const;
+/** The least of the fill that shows once there is any: a round dot, as wide as the bar is high. */
+const MIN_FILL = { sm: '0.625rem', md: '1rem', lg: '1.5rem' } as const;
+/** The shine along the fill's top: where it runs, and the same way back out to the whole bar's width. */
+const GLOSS = { sm: ['inset-x-1.5 top-[2px] h-[2px]', '-inset-x-1.5', 'inset-x-1.5'], md: ['inset-x-2 top-[3px] h-[4px]', '-inset-x-2', 'inset-x-2'], lg: ['inset-x-3 top-[5px] h-[5px]', '-inset-x-3', 'inset-x-3'] } as const;
 const GAP = { sm: 'gap-1', md: 'gap-1.5', lg: 'gap-2' } as const;
 
 export interface ProgressBarProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -27,17 +29,30 @@ export interface ProgressBarProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   celebrate?: boolean;
 }
 
+/** `SPRING_SOFT` as a curve. */
+const SLIDE = 'transform 450ms cubic-bezier(0.234, 0.128, 0.216, 0.996)';
+
+/**
+ * The fill is as long as the bar and slides in from its left end, cut there by the bar's round end; its own right end is
+ * round. (It grew by its width, which laid the page out again on every frame of the way.)
+ */
 function Fill({ fraction, tone, size, reduce }: { fraction: number; tone: Tone; size: keyof typeof TRACK; reduce: boolean }) {
+  const slide = {
+    transform: fraction > 0 ? `translateX(calc(-100% + max(${fraction * 100}%, ${MIN_FILL[size]})))` : 'translateX(calc(-100% - 2px))', // (clear of the edge, where a part of a pixel would show)
+    transition: reduce ? 'none' : SLIDE,
+  };
+  const [line, out, back] = GLOSS[size];
   return (
-    <motion.div
-      data-slot="progress-fill"
-      className={cn('relative h-full rounded-full transition-colors duration-300', TONE_FILL[tone], fraction > 0 && MIN_FILL[size])}
-      initial={false}
-      animate={{ width: `${fraction * 100}%` }}
-      transition={reduce ? INSTANT : SPRING_SOFT}
-    >
-      {fraction > 0 && <span className={cn('absolute rounded-full bg-white/35', GLOSS[size])} />}
-    </motion.div>
+    <>
+      <div className="absolute inset-0" style={slide}>
+        <div data-slot="progress-fill" className={cn('h-full rounded-full transition-colors duration-300', TONE_FILL[tone])} />
+      </div>
+      {fraction > 0 && (
+        <span className={cn('absolute overflow-hidden rounded-full', line)}>
+          <span className={cn('absolute inset-y-0', out)} style={slide}><span className={cn('absolute inset-y-0 rounded-full bg-white/35', back)} /></span>
+        </span>
+      )}
+    </>
   );
 }
 
