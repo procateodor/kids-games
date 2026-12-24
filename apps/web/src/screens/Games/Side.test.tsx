@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { emptyData } from '@/platform/gamification';
-import { AchievementGrid } from './Side';
+import { AchievementGrid, LeagueBoard, StatsRow } from './Side';
 import { GAMES_STRINGS } from './strings';
 
 describe('the achievements', () => {
@@ -12,5 +12,40 @@ describe('the achievements', () => {
     first.unmount();
     render(<AchievementGrid data={emptyData()} locale="ro" s={GAMES_STRINGS.ro} />);
     expect(screen.getAllByText('Blocat').length).toBeGreaterThan(0);
+  });
+});
+
+describe('the week’s league', () => {
+  it('names the league once in last week’s outcome („Ai urcat în Liga de Liga de Argint!”)', () => {
+    const data = emptyData();
+    const weekStart = '2026-12-14';
+    data.league = { ...data.league, tier: 1, pending: { weekStart, rank: 1, fromTier: 0, toTier: 1, outcome: 'promoted' } as never };
+    const now = Date.now();
+    render(<LeagueBoard data={data} now={now} locale="ro" titleId="t" />);
+    expect(screen.getByText('Bravo! Ai urcat în Liga de Argint!')).toBeInTheDocument();
+  });
+});
+
+describe('the counters', () => {
+  const of = (streak: number, gems: number) => {
+    const data = emptyData();
+    data.gems = gems;
+    data.streak.current = streak;
+    const d = new Date();
+    data.streak.coveredThrough = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` as never;
+    return data;
+  };
+  it('are read out as Romanian counts', () => {
+    const one = render(<StatsRow data={of(1, 1)} now={Date.now()} locale="ro" />);
+    for (const name of ['O zi la rând', '1 piatră prețioasă', '0 puncte XP azi']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    one.unmount();
+    render(<StatsRow data={of(25, 120)} now={Date.now()} locale="ro" />);
+    for (const name of ['25 de zile la rând', '120 de pietre prețioase']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+  });
+
+  it('say how many gems are missing beside a key greyed for want of them', async () => {
+    render(<StatsRow data={of(1, 5)} now={Date.now()} locale="ro" />);
+    fireEvent.click(screen.getByRole('button', { name: '5 pietre prețioase' }));
+    expect((await screen.findAllByText(/^Îți mai trebuie \d+ de pietre prețioase$/)).length).toBeGreaterThan(0);
   });
 });

@@ -295,7 +295,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
             </Chip>
           ))}
           {hearts !== undefined && (
-            <Chip className={cn('max-sm:hidden', tight && 'hidden')} aria-label={`${hearts} ${t.hud.hearts}`}>
+            <Chip className={cn('max-sm:hidden', tight && 'hidden')} aria-label={t.heartsLeft(hearts)}>
               <HeartIcon /><Reading value={hearts} digits={1} still={still} />
             </Chip>
           )}

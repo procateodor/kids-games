@@ -56,7 +56,6 @@ export interface ShellStrings {
     exit: string;
     soundOn: string;
     soundOff: string;
-    hearts: string;
     progress: string;
   };
   dpad: { label: string; up: string; down: string; left: string; right: string };
@@ -140,7 +139,6 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       exit: 'Ieși din joc',
       soundOn: 'Pornește sunetul',
       soundOff: 'Oprește sunetul',
-      hearts: 'inimi',
       progress: 'Progresul nivelului',
     },
     dpad: { label: 'Direcții', up: 'Sus', down: 'Jos', left: 'Stânga', right: 'Dreapta' },
@@ -171,7 +169,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       confirm: 'Atinge iar ca să cumperi',
       ready: 'Gata',
       readyLong: 'Gata pentru tura asta',
-      short: (n) => `Îți mai trebuie ${n}`,
+      short: (n) => `Îți mai trebuie ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}`,
       bought: (name, left) => `Ai cumpărat: ${name}. Îți rămân ${roCount(left, 'piatră prețioasă', 'pietre prețioase')}.`,
       boostsOn: (names) => (names.length === 1 ? `Ajutor: ${names[0]}` : `Ajutoare: ${names.join(', ')}`),
       chanceUsed: 'Încă o șansă!',
@@ -218,7 +216,6 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       exit: 'Leave the game',
       soundOn: 'Turn sound on',
       soundOff: 'Turn sound off',
-      hearts: 'hearts',
       progress: 'Level progress',
     },
     dpad: { label: 'Directions', up: 'Up', down: 'Down', left: 'Left', right: 'Right' },
@@ -249,7 +246,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       confirm: 'Tap again to buy',
       ready: 'Ready',
       readyLong: 'Ready for this run',
-      short: (n) => `${n} more needed`,
+      short: (n) => `You need ${enCount(n, 'more gem', 'more gems')}`,
       bought: (name, left) => `Bought: ${name}. You have ${enCount(left, 'gem', 'gems')} left.`,
       boostsOn: (names) => (names.length === 1 ? `Help: ${names[0]}` : `Help: ${names.join(', ')}`),
       chanceUsed: 'One more chance!',
