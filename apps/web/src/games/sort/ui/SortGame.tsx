@@ -481,7 +481,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
       }
       const ev = tick(r.s);
       if (ev.length) apply(r.s, ev, liftedNow(r.s));
-      if (recordFalls(r, mode, bestScore)) { sound.record(); shout(t.newBest, 'gold'); say(t.newBest, true); setCheers((n) => n + 1); }
+      if (recordFalls(r, mode, bestScore)) { sound.record(); shout(t.newBest, 'gold', true); say(t.newBest, true); setCheers((n) => n + 1); }
     },
     ended: () => finish(run.current!),
     after: (now, steps) => {

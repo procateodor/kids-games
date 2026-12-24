@@ -76,6 +76,8 @@ export function Hud({ t, hud, endless, still, ...bar }: HudProps) {
     : { id: 'moves', icon: <Footprints aria-hidden className="size-5!" />, value: hud.movesLeft, digits: 2, tone: low ? 'alert' : 'plain', ariaLabel: `${t.hud.movesLeft}: ${hud.movesLeft}` };
   return (
     <GameHud t={t} still={still} {...bar}
+      // (the score is no reading of the bar here, so the record is taken along from this side)
+      best={bar.best && Math.max(bar.best, hud.score)}
       progress={endless ? null : hud.goal}
       // endless: the score and the round stand in the band under the bar (a third chip would push the bar's keys off a phone)
       chips={[...(hud.timeLeft !== null ? [timeChip(t, hud.timeLeft)] : []), moves]}
