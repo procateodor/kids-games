@@ -9,6 +9,7 @@ import { campWaits, cornerOf, levelOfSave, pointsLeft, readSave } from '../engin
 import { drawPortrait } from '../render/art';
 import { STRINGS } from '../strings';
 import { Art } from '../ui/Art';
+import { newsOf } from '../ui/news';
 
 const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
 
@@ -31,6 +32,8 @@ export function CampCard({ locale }: { locale: Locale }) {
   const titleId = useId();
   const bodyId = useId();
   const points = pointsLeft(save);
+  // closed, with nothing waiting in it, it says what the path brings next, as the card of a win does
+  const next = open || waits || points > 0 || !save.cleared ? undefined : newsOf(save, save, { coins: 0, xp: 0, levels: 0, points: 0, first: false }, locale)?.line;
   return (
     // (Escape from any key inside; the key that opened the camp shuts it as well)
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
@@ -49,7 +52,8 @@ export function CampCard({ locale }: { locale: Locale }) {
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">
-          {t.intro.champion}: <b className="text-foreground">{nickname(save.nick[0], save.nick[1])[locale]}</b> · {t.intro.level(levelOfSave(save))}. {t.intro.campAbout}
+          {t.intro.champion}: <b className="text-foreground">{nickname(save.nick[0], save.nick[1])[locale]}</b> · {t.intro.level(levelOfSave(save))}. {!next && t.intro.campAbout}
+          {next && <b data-camp-next="" className="block text-foreground">{next}</b>}
           {(points > 0 || waits) && <b className="block text-success-text">{points > 0 ? t.intro.points(points) : WAITS[locale]}</b>}
         </p>
         <Button type="button" block size="lg" variant="secondary" className="max-[359px]:px-3 max-[359px]:tracking-normal" aria-expanded={open} aria-controls={bodyId} data-pad-back={open ? '' : undefined}
