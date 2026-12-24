@@ -20,7 +20,23 @@ export interface Palette extends ThemePalette {
   road: string;
   /** The road's edge lines and the line down its middle. */
   mark: string;
+  /** What is on the road's surface: mended patches and worn lines, cracks, and the flat shadow of what stands on it. */
+  roadWorn: string;
+  roadCrack: string;
+  roadShade: string;
   player: RGB;
+  playerShade: string;
+  puff: string;
+  podLight: string;
+  glassLight: string;
+  goggle: string;
+  goggleGlass: string;
+  /** A barrier's near side and lit edge, and the lamp in its middle; a cone's foot. */
+  barShade: string;
+  barLight: string;
+  lampWarn: string;
+  coneFoot: string;
+  rockDark: string;
   playerLight: string;
   /** Martinel at the wheel: his fur, his ears and his muzzle. */
   fur: string;
@@ -108,6 +124,20 @@ export function readPalette(el: Element): Palette {
     road: rgb(road),
     mark: rgb(dark ? mixRGB(card, WHITE, 0.3) : WHITE),
     // the player's car wears the snake's lime: the lighter step of the brand's ramp (D-137), so "you" are the same green in every game
+    roadWorn: dark ? 'rgb(0 0 0 / 0.13)' : 'rgb(60 50 40 / 0.055)',
+    roadCrack: dark ? 'rgb(0 0 0 / 0.3)' : 'rgb(70 50 30 / 0.2)',
+    roadShade: dark ? 'rgb(0 0 0 / 0.3)' : 'rgb(40 40 50 / 0.16)',
+    playerShade: rgb(brand[500]),
+    puff: rgb(dark ? mixRGB(card, WHITE, 0.4) : WHITE),
+    podLight: rgb(brand[500]),
+    glassLight: rgb(mixRGB(mixRGB(hue.night[900], hue.blue[700], 0.18), hue.blue[300], 0.45)),
+    goggle: rgb(hue.gold[500]),
+    goggleGlass: rgb(mixRGB(hue.blue[700], hue.night[900], 0.35)),
+    barShade: 'rgb(0 0 0 / 0.16)',
+    barLight: 'rgb(255 255 255 / 0.4)',
+    lampWarn: rgb(hue.gold[500]),
+    coneFoot: rgb(dark ? hue.orange[700] : mixRGB(hue.orange[700], hue.orange[500], 0.25)),
+    rockDark: rgb(dark ? mixRGB(card, WHITE, 0.22) : mixRGB(card, t.ink, 0.66)),
     player: brand[300],
     playerLight: rgb(mixRGB(brand[300], WHITE, 0.4)),
     // the bear's own colours (the cast's: bronze 600, gold 700, bronze 500), the same in every theme, as he is
@@ -125,7 +155,7 @@ export function readPalette(el: Element): Palette {
     barrierLight: rgb(dark ? mixRGB(card, WHITE, 0.88) : WHITE),
     cone: rgb(hue.orange[500]),
     rock: rgb(dark ? mixRGB(card, WHITE, 0.34) : mixRGB(card, t.ink, 0.5)),
-    rockLight: rgb(dark ? mixRGB(card, WHITE, 0.5) : mixRGB(card, t.ink, 0.32)),
+    rockLight: rgb(dark ? mixRGB(card, WHITE, 0.5) : mixRGB(card, t.ink, 0.36)),
     // a strawberry: red, with pale seeds
     berry: rgb(hue.red[500]),
     berryShade: rgb(mixRGB(hue.gold[500], WHITE, 0.5)),

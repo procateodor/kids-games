@@ -26,14 +26,16 @@ function box(ctx: Ctx, color: string, x: number, y: number, w: number, h: number
   ctx.fillStyle = color;
   ctx.beginPath(); ctx.roundRect(s > 0 ? x : x - w, y, w, h, r); ctx.fill();
 }
-/** A tree from above: its flat shadow, a big round and a lighter one on it. */
+/** A tree from above: its flat shadow, a crown of rounds and the light on its near side. */
 function tree(ctx: Ctx, x: number, y: number, r: number, dark: string, light: string, shade: string, far = 0.25) {
   ctx.fillStyle = shade;
   ctx.beginPath(); ctx.ellipse(x + r * far, y + r * far * 0.7, r * (1 + far * 0.5), r, 0.5, 0, TAU); ctx.fill();
   ctx.fillStyle = dark;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.beginPath(); dot(ctx, x, y, r * 0.74);
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + r; dot(ctx, x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, r * 0.42); }
+  ctx.fill();
   ctx.fillStyle = light;
-  ctx.beginPath(); ctx.arc(x - r * 0.24, y - r * 0.27, r * 0.5, 0, TAU); ctx.fill();
+  ctx.beginPath(); dot(ctx, x - r * 0.24, y - r * 0.27, r * 0.42); dot(ctx, x + r * 0.38, y - r * 0.12, r * 0.15); dot(ctx, x - r * 0.18, y + r * 0.42, r * 0.13); ctx.fill();
 }
 
 /* ---------------- the town ---------------- */

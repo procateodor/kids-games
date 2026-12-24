@@ -2,6 +2,9 @@ import { WHITE, BLACK, mixRGB, readThemePalette, rgb, type RGB, type ThemePalett
 import type { Place } from '../../kit/place';
 import type { PowerKind } from '../engine/types';
 
+/** One of the traffic's paints: the body, the step in its shade, the lighter roof and the palest. */
+export interface Paint { body: string; shade: string; roof: string; pale: string }
+
 /** The road's colours: the theme's own (kit) and what the Highway mixes from them. */
 export interface Palette extends ThemePalette {
   grass: string;
@@ -19,14 +22,35 @@ export interface Palette extends ThemePalette {
   mark: string;
   player: RGB;
   playerLight: string;
+  playerShade: string;
   ear: string;
   earInner: string;
+  earShade: string;
+  nose: string;
   glass: string;
+  glassLight: string;
   wheel: string;
   lamp: string;
   tail: string;
-  /** The traffic's paints: the body and the lighter roof. */
-  paints: ReadonlyArray<{ body: string; roof: string; pale: string }>;
+  paints: readonly Paint[];
+  /** What the traffic carries: cases and crates, fruit, logs, a tank's steel. */
+  wood: string;
+  caseTwo: string;
+  fruit: string;
+  bark: string;
+  barkLight: string;
+  steel: string;
+  steelLight: string;
+  steelDark: string;
+  /** What is on the road's surface: mended patches and wheel tracks, a drain's cover, and the flat shadow of what drives on it. */
+  roadWorn: string;
+  cover: string;
+  roadShade: string;
+  stone: string;
+  stoneLight: string;
+  apple: string;
+  white: string;
+  puff: string;
   carrot: string;
   carrotShade: string;
   leaf: string;
@@ -55,8 +79,9 @@ export interface Motorway {
 export function readPalette(el: Element): Palette {
   const t = readThemePalette(el);
   const { card, hue, brand, dark } = t;
-  const paint = (c: RGB) => ({ body: rgb(c), roof: rgb(mixRGB(c, WHITE, 0.32)), pale: rgb(mixRGB(c, dark ? card : WHITE, dark ? 0.45 : 0.62)) });
+  const paint = (c: RGB) => ({ body: rgb(c), shade: rgb(mixRGB(c, hue.night[900], 0.24)), roof: rgb(mixRGB(c, WHITE, 0.32)), pale: rgb(mixRGB(c, dark ? card : WHITE, dark ? 0.45 : 0.62)) });
   const grass = dark ? mixRGB(card, brand[700], 0.38) : mixRGB(brand[100], WHITE, 0.15);
+  const glass = mixRGB(hue.night[900], hue.blue[700], 0.18);
   const road = dark ? mixRGB(card, WHITE, 0.09) : mixRGB(card, t.ink, 0.2);
   // what stands beside the road is softer than what is on it: paler by day, nearer the night's own ground in the dark
   const soft = (c: RGB, day = 0.35, night = 0.5) => (dark ? mixRGB(c, card, night) : mixRGB(c, WHITE, day));
@@ -110,7 +135,27 @@ export function readPalette(el: Element): Palette {
     playerLight: rgb(mixRGB(brand[300], WHITE, 0.4)),
     ear: '#f0d9b8',
     earInner: rgb(mixRGB(hue.pink[500], WHITE, 0.35)),
-    glass: rgb(mixRGB(hue.night[900], hue.blue[700], 0.18)),
+    earShade: rgb(mixRGB([240, 217, 184], hue.orange[700], 0.32)),
+    nose: rgb(hue.pink[500]),
+    glass: rgb(glass),
+    glassLight: rgb(mixRGB(glass, hue.blue[300], 0.45)),
+    playerShade: rgb(brand[500]),
+    wood: rgb(mixRGB(hue.orange[700], hue.night[900], 0.12)),
+    caseTwo: rgb(hue.blue[700]),
+    fruit: rgb(hue.red[500]),
+    bark: rgb(mixRGB(hue.orange[700], hue.night[900], 0.42)),
+    barkLight: rgb(mixRGB(hue.orange[700], [240, 217, 184], 0.42)),
+    steel: rgb(dark ? mixRGB(card, WHITE, 0.62) : mixRGB(card, t.ink, 0.13)),
+    steelLight: rgb(dark ? mixRGB(card, WHITE, 0.82) : WHITE),
+    steelDark: rgb(dark ? mixRGB(card, WHITE, 0.4) : mixRGB(card, t.ink, 0.45)),
+    roadWorn: dark ? 'rgb(0 0 0 / 0.12)' : 'rgb(60 50 40 / 0.05)',
+    cover: rgb(dark ? mixRGB(card, WHITE, 0.18) : mixRGB(card, t.ink, 0.36)),
+    roadShade: dark ? 'rgb(0 0 0 / 0.3)' : 'rgb(40 40 50 / 0.17)',
+    stone: rgb(dark ? mixRGB(card, WHITE, 0.3) : mixRGB(card, t.ink, 0.3)),
+    stoneLight: rgb(dark ? mixRGB(card, WHITE, 0.42) : mixRGB(card, t.ink, 0.14)),
+    apple: rgb(soft(hue.red[500], 0.15, 0.3)),
+    white: rgb(dark ? mixRGB(card, WHITE, 0.93) : WHITE),
+    puff: rgb(dark ? mixRGB(card, WHITE, 0.4) : WHITE),
     wheel: rgb(hue.night[900]),
     lamp: rgb(mixRGB(hue.gold[500], WHITE, 0.55)),
     tail: rgb(hue.red[500]),

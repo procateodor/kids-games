@@ -2,6 +2,8 @@ import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { BLINK_AT, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
+import { TAU } from '../../kit/canvas';
+import { drawPlant, drawPlayerCar, drawSurface, drawVehicle, star, type CarLook, type Road } from './actors';
 import type { GameConfig, GameState, HighwayEvent, Item, Vehicle } from '../engine/types';
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
@@ -19,7 +21,6 @@ import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
  * drawn a part of a step back along every speed (`alpha`), so the road glides at the display's own rate.
  */
 
-const TAU = Math.PI * 2;
 const DT = STEP_MS / 1000;
 const MAX_PARTICLES = 90;
 const MAX_POPUPS = 4;
@@ -78,7 +79,7 @@ export function roadTakesKeys(lanes: number, room: KeyRoom): boolean {
   return gains([over.cell, split.cell], [over.cell * room.h, split.cell * room.split.h]);
 }
 
-interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
+interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; paper: boolean; keep: number }
 /** A number beside the car: `side` −1 left, 1 right; it moves with the car (its place is kept from the car, not the road). */
 interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
 
@@ -120,7 +121,7 @@ export class HighwayRenderer {
   private roadTop = 0;
   /** Where the car sits from the left edge, in cells. */
   private at: number = VIEW.at;
-  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '' }));
+  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', paper: false, keep: 0.02 }));
   private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, side: 1, value: 0, text: '', color: '', born: 0, big: false }));
   /** The numbers' font at their base size (made only when the size or the font changes, not every frame). */
   private popFont = '';
@@ -132,6 +133,11 @@ export class HighwayRenderer {
   private across = 0;
   private bumpAt = -1e9;
   private hurtAt = -1e9;
+  private crashAt = -1e9;
+  /** The front wheels' turn, eased towards where the car is going. */
+  private steer = 0;
+  private readonly look: CarLook = { steer: 0, flap: 0, dizzy: false, glad: false };
+  private readonly road: Road = { u0: 0, u1: 0, top: 0, lane: 0, lanes: 0, zero: 0, cell: 1 };
   private puffAt = 0;
   private seed = 1;
   /** The camera's place along the road at this frame. */
@@ -164,6 +170,8 @@ export class HighwayRenderer {
     for (const p of this.popups) p.on = false;
     this.pops.clear();
     this.shake = 0;
+    this.steer = 0;
+    this.bumpAt = this.hurtAt = this.crashAt = -1e9;
     this.tilt = 0;
     this.layout();
   }
@@ -229,8 +237,29 @@ export class HighwayRenderer {
       const v = speed * (0.4 + this.rand() * 0.6);
       const along = Math.cos(a) * v;
       p.on = true; p.x = x - this.cam; p.y = y; p.vx = all || along < 0 ? along : -along * 0.6; p.vy = Math.sin(a) * v;
-      p.max = p.life = 350 + this.rand() * 300; p.size = size * (0.6 + this.rand() * 0.7); p.color = color;
+      p.max = p.life = 350 + this.rand() * 300; p.size = size * (0.6 + this.rand() * 0.7); p.color = color; p.paper = false; p.keep = 0.02;
       count--;
+    }
+  }
+  /** One puff, at (x, y) in cells ahead of the car and across the road. */
+  private puff(x: number, y: number, vx: number, vy: number, life: number, size: number, color: string) {
+    for (const p of this.particles) {
+      if (p.on) continue;
+      p.on = true; p.paper = false; p.keep = 0.3; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.max = p.life = life; p.size = size; p.color = color;
+      return;
+    }
+  }
+  /** Coloured paper thrown from both sides of the road at the finish. */
+  private confetti(lanes: number) {
+    const { pal } = this;
+    let left = this.reducedMotion ? 12 : 56;
+    for (const p of this.particles) {
+      if (p.on) continue;
+      if (left-- <= 0) return;
+      const side = left % 2 ? 1 : -1; const v = 2 + this.rand() * 4;
+      p.on = true; p.paper = true; p.keep = 0.2; p.x = 0.2 + this.rand() * 2.2; p.y = side > 0 ? -0.5 : lanes - 0.5; p.vx = (this.rand() - 0.4) * 3.5; p.vy = side * v;
+      p.max = p.life = 1200 + this.rand() * 900; p.size = 0.1 + this.rand() * 0.06;
+      p.color = [pal.fruit, pal.gold, pal.power.shield, pal.leaf, pal.power.slow][left % 5]!;
     }
   }
   private popup(points: number, color: string, now: number, big: boolean, s: GameState) {
@@ -280,12 +309,13 @@ export class HighwayRenderer {
           this.burst(e.x, e.y, pal.power.shield, 20, 5, 0.12);
           break;
         case 'crash':
+          this.crashAt = now;
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.34);
           this.burst(e.x, e.y, rgb(pal.danger), 22, 5.5, 0.13, true);
           this.burst(e.x, e.y, pal.gold, 10, 4, 0.1, true);
           break;
         case 'win':
-          for (let i = 0; i < 4; i++) this.burst(s.dist + 0.5 + i, s.y, pal.flowers[i % pal.flowers.length]!, 10, 4.5, 0.11, true);
+          this.confetti(this.cfg!.lanes);
           break;
         default:
       }
@@ -344,6 +374,9 @@ export class HighwayRenderer {
     const runs = this.bleeds ? cell : 0;
     ctx.fillStyle = pal.roads[this.place];
     ctx.fillRect(u0 - runs, top, u1 - u0 + runs * 2, roadH);
+    const { road } = this;
+    road.u0 = u0 - runs; road.u1 = u1 + runs; road.top = top; road.lane = cell * LANE; road.lanes = cfg.lanes; road.zero = this.sx(0); road.cell = cell;
+    drawSurface(ctx, pal, road, this.place);
     ctx.fillStyle = pal.mark;
     const edge = Math.max(2, cell * 0.06);
     ctx.fillRect(u0 - runs, top + edge * 1.2, u1 - u0 + runs * 2, edge);
@@ -376,7 +409,7 @@ export class HighwayRenderer {
     // what lies on the road, then what drives on it
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, drift, now);
-    for (const v of s.vehicles) this.drawVehicle(v, s, drift, now);
+    for (const v of s.vehicles) this.drawTraffic(v, s, drift, now);
     this.drawPlayer(s, now, dt);
 
     // sparks
@@ -385,10 +418,17 @@ export class HighwayRenderer {
       p.life -= dt * 1000;
       if (p.life <= 0) { p.on = false; continue; }
       p.x += p.vx * dt; p.y += p.vy * dt;
-      p.vx *= Math.pow(0.02, dt); p.vy *= Math.pow(0.02, dt);
+      const keep = Math.pow(p.keep, dt);
+      p.vx *= keep; p.vy *= keep;
       const k = p.life / p.max;
       ctx.globalAlpha = Math.min(1, k * 1.6);
       ctx.fillStyle = p.color;
+      if (p.paper) {
+        // a slip of paper seen now flat, now on its edge
+        const w = p.size * cell * 1.5; const h = w * Math.abs(Math.sin(p.life / 110 + p.max));
+        ctx.save(); ctx.translate(this.sx(this.cam + p.x), this.sy(p.y)); ctx.rotate(p.life / 260 + p.max); ctx.fillRect(-w / 2, -h / 2, w, Math.max(1, h)); ctx.restore();
+        continue;
+      }
       ctx.beginPath(); ctx.arc(this.sx(this.cam + p.x), this.sy(p.y), Math.max(1, p.size * cell * (0.5 + k * 0.5)), 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -478,38 +518,10 @@ export class HighwayRenderer {
         const py = side ? top + roadH + room * depth + cell * 0.1 : top - room * depth - cell * 0.1;
         const size = cell * (0.22 + noise(key + 3) * 0.2);
         // each plant is drawn at its own origin, the right way up whichever way the road lies
-        const x = 0; const y = 0;
         ctx.save();
         ctx.translate(px, py);
         this.level();
-        if (kind < 0.34) {
-          // a bush: two overlapping rounds, the smaller lighter
-          ctx.fillStyle = pal.bush;
-          ctx.beginPath(); ctx.arc(x, y, size, 0, TAU); ctx.moveTo(x + size * 1.62, y + size * 0.15); ctx.arc(x + size * 0.9, y + size * 0.15, size * 0.72, 0, TAU); ctx.fill();
-          ctx.fillStyle = pal.bushLight;
-          ctx.beginPath(); ctx.arc(x - size * 0.25, y - size * 0.3, size * 0.36, 0, TAU); ctx.fill();
-        } else if (kind < 0.5) {
-          // a tree from above: a big round with a lighter one inside
-          ctx.fillStyle = pal.bush;
-          ctx.beginPath(); ctx.arc(x, y, size * 1.5, 0, TAU); ctx.fill();
-          ctx.fillStyle = pal.bushLight;
-          ctx.beginPath(); ctx.arc(x - size * 0.35, y - size * 0.4, size * 0.75, 0, TAU); ctx.fill();
-        } else if (kind < 0.82) {
-          // flowers: three dots
-          ctx.fillStyle = pal.flowers[Math.floor(noise(key + 4) * pal.flowers.length)]!;
-          const d = Math.max(1.5, cell * 0.055);
-          ctx.beginPath();
-          for (const [fx, fy] of [[0, 0], [3, 1.4], [1.2, -2.6]] as const) { ctx.moveTo(x + d * (fx + 1), y + d * fy); ctx.arc(x + d * fx, y + d * fy, d, 0, TAU); }
-          ctx.fill();
-        } else {
-          // a tuft of grass: three short blades
-          ctx.strokeStyle = pal.bush;
-          ctx.lineWidth = Math.max(1.5, cell * 0.05);
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          for (const a of [-0.5, 0, 0.5]) { ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(a) * size * 0.7, y - Math.cos(a) * size * 0.7); }
-          ctx.stroke();
-        }
+        drawPlant(ctx, pal, kind, size, key, cell);
         ctx.restore();
       }
     }
@@ -537,7 +549,7 @@ export class HighwayRenderer {
     ctx.restore();
   }
 
-  private drawVehicle(v: Vehicle, s: GameState, drift: number, now: number) {
+  private drawTraffic(v: Vehicle, s: GameState, drift: number, now: number) {
     const { ctx, pal, cell } = this;
     const x = this.sx(v.x - drift);
     const L = v.len * cell;
@@ -547,10 +559,11 @@ export class HighwayRenderer {
     ctx.save();
     ctx.translate(x, this.sy(v.y));
     if (v.vy !== 0 && !this.reducedMotion) ctx.rotate(v.vy * 0.1);
-    if (v.kind === 'truck') drawTruck(ctx, L, wid * 1.06, paint, pal);
-    else drawCar(ctx, L, wid, paint.body, paint.roof, pal);
+    drawVehicle(ctx, L, wid, paint, pal, v.kind, v.id);
     // a mover's indicator: on from a way off, on the side it is going to
-    if (v.to >= 0 && v.x - s.dist < BLINK_AT && (this.reducedMotion || Math.floor(now / 210) % 2 === 0)) {
+    const lit = this.reducedMotion ? 1 : clamp01(0.5 + 1.1 * Math.sin(now / 75));
+    if (v.to >= 0 && v.x - s.dist < BLINK_AT && lit > 0) {
+      ctx.globalAlpha = lit;
       const side = v.to > v.y ? 1 : -1;
       ctx.fillStyle = pal.blink;
       const d = wid * 0.13;
@@ -567,6 +580,7 @@ export class HighwayRenderer {
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.strokeStyle = pal.blink;
       ctx.stroke();
+      ctx.globalAlpha = 1;
     }
     ctx.restore();
   }
@@ -582,43 +596,43 @@ export class HighwayRenderer {
     const crashed = s.status === 'lost' && s.cause === 'traffic';
     const hurt = clamp01(1 - (now - this.hurtAt) / 500);
     const bump = this.reducedMotion ? 0 : clamp01(1 - (now - this.bumpAt) / 200);
-    const safe = s.timeMs < s.safeUntilMs;
+    const still = this.reducedMotion;
+    const live = s.status === 'playing';
+    const safe = live && s.timeMs < s.safeUntilMs;
 
-    // a puff behind the car now and then
-    if (s.status === 'playing' && !this.reducedMotion && now > this.puffAt) {
-      this.puffAt = now + 110;
-      for (const p of this.particles) {
-        if (p.on) continue;
-        p.on = true; p.x = -PLAYER.len * 0.55; p.y = y + (this.rand() - 0.5) * 0.2;
-        p.vx = -2.6 - this.rand() * 1.6; p.vy = (this.rand() - 0.5) * 0.5;
-        p.max = p.life = 380; p.size = 0.07; p.color = pal.mark;
-        break;
-      }
+    // a puff behind the car now and then, two off its wheels in a lane change; smoke after a crash
+    if (!still && now > this.puffAt) {
+      const turning = Math.abs(this.tilt) > 0.06;
+      this.puffAt = now + (crashed ? 190 : turning ? 45 : 110);
+      if (live) this.puff(-PLAYER.len * 0.55, y + (turning ? (this.rand() < 0.5 ? -0.22 : 0.22) : (this.rand() - 0.5) * 0.2), -2.6 - this.rand() * 1.6, (this.rand() - 0.5) * 0.5, 380, turning ? 0.09 : 0.07, pal.puff);
+      else if (crashed) this.puff(0.45 + this.rand() * 0.2, y + (this.rand() - 0.5) * 0.3, 0.7, (this.rand() - 0.5) * 0.6, 900, 0.12 + this.rand() * 0.09, pal.stone);
     }
 
+    const turn = still ? 0 : this.tilt + (crashed ? 0.2 * clamp01((now - this.crashAt) / 260) : 0);
     ctx.save();
     ctx.translate(x, this.sy(y));
-    ctx.rotate(this.reducedMotion ? 0 : this.tilt);
+    ctx.rotate(turn);
     ctx.scale(1 + bump * 0.06, 1 + bump * 0.1);
-    if (safe && Math.floor(now / 90) % 2 === 0) ctx.globalAlpha = 0.45;
-    const body = crashed || hurt > 0 ? rgb(mixRGB(pal.player, pal.danger, crashed ? 0.55 : hurt * 0.6)) : rgb(pal.player);
-    drawCar(ctx, L, wid, body, pal.playerLight, pal);
-    // Țup at the wheel: his head through the roof, his ears streaming back
-    const flap = this.reducedMotion || s.status !== 'playing' ? 0 : Math.sin(now / 95) * 0.09;
-    const hx = L * 0.02;
-    for (const side of [-1, 1]) {
-      ctx.save();
-      ctx.translate(hx - wid * 0.06, side * wid * 0.13);
-      ctx.rotate(Math.PI - side * (0.3 + flap));
-      ctx.fillStyle = pal.ear;
-      ctx.beginPath(); ctx.ellipse(L * 0.2, 0, L * 0.2, wid * 0.085, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = pal.earInner;
-      ctx.beginPath(); ctx.ellipse(L * 0.22, 0, L * 0.12, wid * 0.036, 0, 0, TAU); ctx.fill();
-      ctx.restore();
-    }
-    ctx.fillStyle = pal.ear;
-    ctx.beginPath(); ctx.arc(hx, 0, wid * 0.19, 0, TAU); ctx.fill();
+    // its shadow on the road, always to the screen's lower right
+    ctx.save();
+    ctx.rotate(-turn); ctx.translate(-wid * 0.12, wid * 0.14); ctx.rotate(turn);
+    ctx.fillStyle = pal.roadShade;
+    ctx.beginPath(); ctx.roundRect(-L / 2, -wid / 2, L, wid, wid * 0.36); ctx.fill();
+    ctx.restore();
+    // while it cannot be lost after a rescue it is see-through, coming and going softly
+    ctx.globalAlpha = safe ? (still ? 0.7 : 0.72 + 0.28 * Math.cos(now / 90)) : 1;
+    this.steer += ((live ? clamp(s.vy * 0.4, -0.4, 0.4) : 0) - this.steer) * Math.min(1, dt * 16);
+    const { look } = this;
+    look.steer = still ? 0 : this.steer;
+    look.flap = still || !live ? 0 : Math.sin(now / 95) * 0.07;
+    look.dizzy = crashed; look.glad = s.status === 'won';
+    drawPlayerCar(ctx, L, wid, pal, crashed || hurt > 0 ? rgb(mixRGB(pal.player, pal.danger, crashed ? 0.12 : hurt * 0.6)) : rgb(pal.player), look);
     ctx.globalAlpha = 1;
+    if (crashed) {
+      // three stars go round over him
+      ctx.fillStyle = pal.gold; ctx.strokeStyle = pal.goldShade; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, cell * 0.035);
+      for (let k = 0; k < 3; k++) { const a = (still ? 0 : now / 420) + (k * TAU) / 3; ctx.beginPath(); star(ctx, Math.cos(a) * cell * 0.4, Math.sin(a) * cell * 0.4, cell * 0.12); ctx.stroke(); ctx.fill(); }
+    }
 
     // the power-ups it carries: a ring each, emptying as the time goes
     let ring = Math.max(L, wid) * 0.62;
@@ -629,70 +643,16 @@ export class HighwayRenderer {
       ctx.lineCap = 'round';
       ctx.strokeStyle = pal.power[p];
       ctx.globalAlpha = p === 'shield' ? 0.95 : 0.8;
-      ctx.beginPath(); ctx.arc(0, 0, ring, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke();
+      // the whole ring faintly, so what is left reads as a share of it; it comes and goes softly as it runs out
+      const on = ctx.globalAlpha * (left < 0.2 && !still ? 0.65 + 0.35 * Math.cos(now / 95) : 1);
+      ctx.globalAlpha = 0.2;
+      ctx.beginPath(); ctx.arc(0, 0, ring, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = on;
+      ctx.beginPath(); ctx.arc(0, 0, ring, 0, TAU * left); ctx.stroke();
       if (p === 'shield') { ctx.globalAlpha = 0.14; ctx.fillStyle = pal.power.shield; ctx.beginPath(); ctx.arc(0, 0, ring, 0, TAU); ctx.fill(); }
       ring += cell * 0.11;
     }
     ctx.globalAlpha = 1;
     ctx.restore();
   }
-}
-
-/* ---------- the drawings (flat: a body, its glass, its lamps) ---------- */
-
-/** A car from above, its nose to the right, centred on the origin. */
-function drawCar(ctx: CanvasRenderingContext2D, L: number, wid: number, body: string, roof: string, pal: Palette) {
-  // four wheels, showing a little at the sides
-  ctx.fillStyle = pal.wheel;
-  ctx.beginPath();
-  for (const fx of [-0.27, 0.27]) for (const side of [-1, 1]) ctx.roundRect(fx * L - L * 0.1, side * wid * 0.5 - wid * 0.09, L * 0.2, wid * 0.18, wid * 0.06);
-  ctx.fill();
-  ctx.fillStyle = body;
-  ctx.beginPath(); ctx.roundRect(-L / 2, -wid / 2, L, wid, wid * 0.34); ctx.fill();
-  // the glass all round the cabin, and the roof on it
-  ctx.fillStyle = pal.glass;
-  ctx.beginPath(); ctx.roundRect(-L * 0.27, -wid * 0.37, L * 0.5, wid * 0.74, wid * 0.2); ctx.fill();
-  ctx.fillStyle = roof;
-  ctx.beginPath(); ctx.roundRect(-L * 0.17, -wid * 0.3, L * 0.26, wid * 0.6, wid * 0.14); ctx.fill();
-  // lamps at the nose, lights at the tail
-  ctx.fillStyle = pal.lamp;
-  ctx.beginPath();
-  for (const side of [-1, 1]) ctx.roundRect(L * 0.5 - L * 0.07, side * wid * 0.3 - wid * 0.09, L * 0.05, wid * 0.18, wid * 0.04);
-  ctx.fill();
-  ctx.fillStyle = pal.tail;
-  ctx.beginPath();
-  for (const side of [-1, 1]) ctx.roundRect(-L * 0.5 + L * 0.02, side * wid * 0.3 - wid * 0.08, L * 0.04, wid * 0.16, wid * 0.04);
-  ctx.fill();
-}
-
-/** A truck from above: a cab in its paint and a long pale box behind it. */
-function drawTruck(ctx: CanvasRenderingContext2D, L: number, wid: number, paint: { body: string; roof: string; pale: string }, pal: Palette) {
-  const cab = wid * 0.95;
-  ctx.fillStyle = pal.wheel;
-  ctx.beginPath();
-  for (const fx of [-0.36, -0.14, 0.33]) for (const side of [-1, 1]) ctx.roundRect(fx * L - wid * 0.14, side * wid * 0.5 - wid * 0.08, wid * 0.28, wid * 0.16, wid * 0.05);
-  ctx.fill();
-  // the box, with two bands in the cab's paint
-  ctx.fillStyle = paint.pale;
-  ctx.beginPath(); ctx.roundRect(-L / 2, -wid / 2, L - cab - wid * 0.08, wid, wid * 0.16); ctx.fill();
-  ctx.fillStyle = paint.body;
-  ctx.beginPath();
-  ctx.roundRect(-L / 2 + wid * 0.2, -wid * 0.3, L - cab - wid * 0.48, wid * 0.1, wid * 0.05);
-  ctx.roundRect(-L / 2 + wid * 0.2, wid * 0.2, L - cab - wid * 0.48, wid * 0.1, wid * 0.05);
-  ctx.fill();
-  // the cab
-  const cx = L / 2 - cab;
-  ctx.beginPath(); ctx.roundRect(cx, -wid * 0.47, cab, wid * 0.94, wid * 0.24); ctx.fill();
-  ctx.fillStyle = pal.glass;
-  ctx.beginPath(); ctx.roundRect(cx + cab * 0.42, -wid * 0.37, cab * 0.34, wid * 0.74, wid * 0.1); ctx.fill();
-  ctx.fillStyle = paint.roof;
-  ctx.beginPath(); ctx.roundRect(cx + cab * 0.1, -wid * 0.3, cab * 0.3, wid * 0.6, wid * 0.1); ctx.fill();
-  ctx.fillStyle = pal.lamp;
-  ctx.beginPath();
-  for (const side of [-1, 1]) ctx.roundRect(L / 2 - cab * 0.1, side * wid * 0.3 - wid * 0.08, cab * 0.07, wid * 0.16, wid * 0.03);
-  ctx.fill();
-  ctx.fillStyle = pal.tail;
-  ctx.beginPath();
-  for (const side of [-1, 1]) ctx.roundRect(-L / 2 + wid * 0.03, side * wid * 0.32 - wid * 0.07, wid * 0.07, wid * 0.14, wid * 0.03);
-  ctx.fill();
 }

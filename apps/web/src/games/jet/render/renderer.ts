@@ -2,10 +2,11 @@ import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { GATE_LEN, PLAYER, STEP_MS, powerLeft, powerOn, openingAt } from '../engine/game';
-import type { GameConfig, GameState, Gate, Item, JetEvent, Rock } from '../engine/types';
+import type { GameConfig, GameState, Gate, Item, JetEvent } from '../engine/types';
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
+import { drawBar, drawCone, drawPlayerCar, drawRock, drawSurface, star, type CarLook, type Road } from './actors';
 import { drawPlace, type View } from './scenery';
 
 /**
@@ -39,7 +40,7 @@ const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
-interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
+interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; paper: boolean; keep: number }
 /** A number beside the car: `side` −1 left, 1 right; it moves with the car (its place is kept from the car, not the road). */
 interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
 
@@ -79,7 +80,7 @@ export class JetRenderer {
   private roadTop = 0;
   /** Where the car sits from the left edge, in cells. */
   private at: number = VIEW.at;
-  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '' }));
+  private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', paper: false, keep: 0.02 }));
   private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, side: 1, value: 0, text: '', color: '', born: 0, big: false }));
   /** The numbers' font at their base size (made only when the size or the font changes, not every frame). */
   private popFont = '';
@@ -91,6 +92,11 @@ export class JetRenderer {
   private across = 0;
   private bumpAt = -1e9;
   private hurtAt = -1e9;
+  private crashAt = -1e9;
+  /** The front wheels' turn, eased towards where the thrusters push. */
+  private steer = 0;
+  private readonly look: CarLook = { left: false, right: false, flick: 1, steer: 0, dizzy: false, glad: false, lean: 0 };
+  private readonly road: Road = { u0: 0, u1: 0, top: 0, high: 0, zero: 0, cell: 1 };
   private puffAt = 0;
   private seed = 1;
   /** The camera's place along the road at this frame. */
@@ -124,6 +130,8 @@ export class JetRenderer {
     for (const p of this.popups) p.on = false;
     this.pops.clear();
     this.shake = 0;
+    this.steer = 0;
+    this.bumpAt = this.hurtAt = this.crashAt = -1e9;
     this.tilt = 0;
     this.layout();
   }
@@ -180,8 +188,29 @@ export class JetRenderer {
       const v = speed * (0.4 + this.rand() * 0.6);
       const along = Math.cos(a) * v;
       p.on = true; p.x = x - this.cam; p.y = y; p.vx = all || along < 0 ? along : -along * 0.6; p.vy = Math.sin(a) * v;
-      p.max = p.life = 350 + this.rand() * 300; p.size = size * (0.6 + this.rand() * 0.7); p.color = color;
+      p.max = p.life = 350 + this.rand() * 300; p.size = size * (0.6 + this.rand() * 0.7); p.color = color; p.paper = false; p.keep = 0.02;
       count--;
+    }
+  }
+  /** One puff left behind the car, at (x, y) in cells from the camera and across the road. */
+  private puff(x: number, y: number, vx: number, vy: number, life: number, size: number, color: string) {
+    for (const p of this.particles) {
+      if (p.on) continue;
+      p.on = true; p.paper = false; p.keep = 0.3; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.max = p.life = life; p.size = size; p.color = color;
+      return;
+    }
+  }
+  /** Coloured paper thrown from both sides of the road at the finish. */
+  private confetti(width: number) {
+    const { pal } = this;
+    let left = this.reducedMotion ? 12 : 56;
+    for (const p of this.particles) {
+      if (p.on) continue;
+      if (left-- <= 0) return;
+      const side = left % 2 ? 1 : -1; const v = 2.5 + this.rand() * 5;
+      p.on = true; p.paper = true; p.keep = 0.2; p.x = 0.2 + this.rand() * 2.2; p.y = side > 0 ? 0 : width; p.vx = (this.rand() - 0.4) * 3.5; p.vy = side * v;
+      p.max = p.life = 1200 + this.rand() * 900; p.size = 0.1 + this.rand() * 0.06;
+      p.color = [pal.barrier, pal.gold, pal.power.shield, pal.leaf, pal.power.slow][left % 5]!;
     }
   }
   private popup(points: number, color: string, now: number, big: boolean, s: GameState) {
@@ -234,12 +263,13 @@ export class JetRenderer {
           this.burst(e.x, e.y, pal.power.shield, 20, 5, 0.12);
           break;
         case 'crash':
+          this.crashAt = now;
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.34);
           this.burst(e.x, e.y, rgb(pal.danger), 22, 5.5, 0.13, true);
           this.burst(e.x, e.y, pal.gold, 10, 4, 0.1, true);
           break;
         case 'win':
-          for (let i = 0; i < 4; i++) this.burst(s.dist + 0.5 + i, s.y, pal.flowers[i % pal.flowers.length]!, 10, 4.5, 0.11, true);
+          this.confetti(this.cfg!.width);
           break;
         default:
       }
@@ -297,6 +327,9 @@ export class JetRenderer {
     const runs = this.bleeds ? cell : 0;
     ctx.fillStyle = pal.roads[this.place];
     ctx.fillRect(u0 - runs, top, u1 - u0 + runs * 2, roadH);
+    const { road } = this;
+    road.u0 = u0 - runs; road.u1 = u1 + runs; road.top = top; road.high = roadH; road.zero = this.sx(0); road.cell = cell;
+    drawSurface(ctx, pal, road, this.place);
     ctx.fillStyle = pal.mark;
     const edge = Math.max(2, cell * 0.06);
     ctx.fillRect(u0 - runs, top + edge * 1.2, u1 - u0 + runs * 2, edge);
@@ -328,13 +361,16 @@ export class JetRenderer {
     }
 
     // what lies on the road, then what drives on it
-    for (const r of s.rocks) this.drawRock(r);
+    for (const r of s.rocks) {
+      const x = this.sx(r.x);
+      if (x > u0 - cell && x < u1 + cell) drawRock(ctx, pal, x, this.sy(r.y), r.r * cell, r.id);
+    }
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, now);
     // a sliding opening is drawn where it is at this frame's own moment, between two steps
     const at = s.timeMs - (1 - share) * STEP_MS;
-    for (const g of s.gates) this.drawGate(g, cfg.width, at);
-    this.drawPlayer(s, now);
+    for (const g of s.gates) this.drawGate(g, cfg.width, at, now);
+    this.drawPlayer(s, now, dt);
 
     // sparks
     for (const p of this.particles) {
@@ -342,10 +378,17 @@ export class JetRenderer {
       p.life -= dt * 1000;
       if (p.life <= 0) { p.on = false; continue; }
       p.x += p.vx * dt; p.y += p.vy * dt;
-      p.vx *= Math.pow(0.02, dt); p.vy *= Math.pow(0.02, dt);
+      const keep = Math.pow(p.keep, dt);
+      p.vx *= keep; p.vy *= keep;
       const k = p.life / p.max;
       ctx.globalAlpha = Math.min(1, k * 1.6);
       ctx.fillStyle = p.color;
+      if (p.paper) {
+        // a slip of paper seen now flat, now on its edge
+        const w = p.size * cell * 1.5; const h = w * Math.abs(Math.sin(p.life / 110 + p.max));
+        ctx.save(); ctx.translate(this.sx(this.cam + p.x), this.sy(p.y)); ctx.rotate(p.life / 260 + p.max); ctx.fillRect(-w / 2, -h / 2, w, Math.max(1, h)); ctx.restore();
+        continue;
+      }
       ctx.beginPath(); ctx.arc(this.sx(this.cam + p.x), this.sy(p.y), Math.max(1, p.size * cell * (0.5 + k * 0.5)), 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -440,110 +483,71 @@ export class JetRenderer {
   }
 
   /** A gate: a striped barrier from each kerb to the opening, with a cone at each end of the opening. */
-  private drawGate(g: Gate, width: number, timeMs: number) {
+  private drawGate(g: Gate, width: number, timeMs: number, now: number) {
     const { ctx, pal, cell } = this;
     const { lo, hi } = g.amp ? openingAt(g, timeMs, width) : g;
     const x = this.sx(g.x);
     if (x < this.u0 - cell || x > this.u1 + cell) return;
     const thick = GATE_LEN * cell * 0.62;
-    const bar = (from: number, to: number) => {
-      if (to - from < 0.05) return;
-      const y0 = this.sy(from);
-      const len = (to - from) * cell;
-      ctx.save();
-      ctx.beginPath(); ctx.roundRect(x - thick / 2, y0, thick, len, thick * 0.3); ctx.clip();
-      ctx.fillStyle = pal.barrier; ctx.fillRect(x - thick / 2, y0, thick, len);
-      // slanted white stripes, the same in both halves
-      ctx.fillStyle = pal.barrierLight;
-      const step = thick * 1.5;
-      ctx.beginPath();
-      for (let s = this.sy(0) - thick; s < y0 + len + thick; s += step) {
-        if (s + step < y0) continue;
-        ctx.moveTo(x - thick / 2, s); ctx.lineTo(x + thick / 2, s + thick * 0.75); ctx.lineTo(x + thick / 2, s + thick * 0.75 + step / 2); ctx.lineTo(x - thick / 2, s + step / 2);
-        ctx.closePath();
-      }
-      ctx.fill();
-      ctx.restore();
-    };
-    bar(0, lo);
-    bar(hi, width);
-    // a cone at each end of the opening, seen from above: a square foot and a round top
-    for (const y of [lo, hi]) {
-      const cy = this.sy(y);
-      const r = cell * 0.2;
-      ctx.fillStyle = pal.cone;
-      ctx.beginPath(); ctx.roundRect(x - r, cy - r, r * 2, r * 2, r * 0.35); ctx.fill();
-      ctx.fillStyle = pal.barrierLight;
-      ctx.beginPath(); ctx.arc(x, cy, r * 0.62, 0, TAU); ctx.fill();
-      ctx.fillStyle = pal.cone;
-      ctx.beginPath(); ctx.arc(x, cy, r * 0.3, 0, TAU); ctx.fill();
-    }
+    // the lamps on it breathe slowly
+    const glow = this.reducedMotion ? 0.6 : 0.5 + 0.5 * Math.sin(now / 480 + g.id);
+    if (lo > 0.05) drawBar(ctx, pal, x, this.sy(0), lo * cell, thick, this.sy(0), glow);
+    if (width - hi > 0.05) drawBar(ctx, pal, x, this.sy(hi), (width - hi) * cell, thick, this.sy(0), glow);
+    drawCone(ctx, pal, x, this.sy(lo), cell * 0.2);
+    drawCone(ctx, pal, x, this.sy(hi), cell * 0.2);
   }
 
-  /** A rock: a grey round with a lighter one on it. */
-  private drawRock(r: Rock) {
-    const { ctx, pal, cell } = this;
-    const x = this.sx(r.x);
-    if (x < this.u0 - cell || x > this.u1 + cell) return;
-    const y = this.sy(r.y);
-    const R = r.r * cell;
-    ctx.fillStyle = pal.rock;
-    ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.arc(x - R * 0.5, y + R * 0.45, R * 0.62, 0, TAU); ctx.fill();
-    ctx.fillStyle = pal.rockLight;
-    ctx.beginPath(); ctx.arc(x + R * 0.28, y - R * 0.25, R * 0.42, 0, TAU); ctx.fill();
-  }
-
-  private drawPlayer(s: GameState, now: number) {
+  private drawPlayer(s: GameState, now: number, dt: number) {
     const { ctx, pal, cell } = this;
     const y = this.across;
     const x = this.sx(this.cam);
     const L = PLAYER.len * cell;
     const wid = PLAYER.wid * cell;
+    const still = this.reducedMotion;
     const crashed = s.status === 'lost' && s.cause === 'obstacle';
     const hurt = clamp01(1 - (now - this.hurtAt) / 500);
-    const bump = this.reducedMotion ? 0 : clamp01(1 - (now - this.bumpAt) / 200);
-    const safe = s.timeMs < s.safeUntilMs;
+    const bump = still ? 0 : clamp01(1 - (now - this.bumpAt) / 200);
     const live = s.status === 'playing';
+    const safe = live && s.timeMs < s.safeUntilMs;
+
+    // a puff behind each thruster that fires; dust off the wheels on the stony road; smoke after a crash
+    if (!still && now - this.puffAt > (crashed ? 190 : 55)) {
+      this.puffAt = now;
+      const sin = Math.sin(this.tilt); const cos = Math.cos(this.tilt);
+      const behind = (across: number, back: number, size: number, life: number, color: string, out: number) => this.puff(-back * cos - across * sin, y - back * sin + across * cos, -s.speed * 0.45 - 0.8, out + (this.rand() - 0.5) * 0.7, life, size, color);
+      if (live) {
+        if (s.left) behind(-0.37, 1.05, 0.075 + this.rand() * 0.05, 320, pal.puff, -0.8);
+        if (s.right) behind(0.37, 1.05, 0.075 + this.rand() * 0.05, 320, pal.puff, 0.8);
+        if (this.place === 2) behind(this.rand() < 0.5 ? -0.3 : 0.3, 0.6, 0.07 + this.rand() * 0.08, 460, pal.stones.gravel, 0);
+      } else if (crashed) this.puff(0.35 + this.rand() * 0.2, y + (this.rand() - 0.5) * 0.3, 0.7, (this.rand() - 0.5) * 0.6, 900, 0.12 + this.rand() * 0.09, pal.rockLight);
+    }
 
     ctx.save();
     ctx.translate(x, this.sy(y));
-    ctx.rotate(this.reducedMotion ? 0 : this.tilt);
+    ctx.rotate(still ? 0 : this.tilt + (crashed ? 0.22 * clamp01((now - this.crashAt) / 260) : 0));
     ctx.scale(1 + bump * 0.06, 1 + bump * 0.1);
-    if (safe && Math.floor(now / 90) % 2 === 0) ctx.globalAlpha = 0.45;
-    // the thrusters' flames: the left one is on the car's left (towards the kerb at 0) and pushes it the other way
-    const flicker = this.reducedMotion ? 1 : 0.85 + 0.15 * Math.sin(now / 38);
-    for (const side of [-1, 1] as const) {
-      if (!live || !(side < 0 ? s.left : s.right)) continue;
-      const fy = side * wid * 0.5;
-      const len = L * 0.62 * flicker;
-      ctx.fillStyle = pal.flame;
-      ctx.beginPath(); ctx.moveTo(-L * 0.46, fy - wid * 0.17); ctx.quadraticCurveTo(-L * 0.5 - len * 0.6, fy - side * wid * 0.06, -L * 0.46 - len, fy + side * wid * 0.16); ctx.quadraticCurveTo(-L * 0.5 - len * 0.5, fy + wid * 0.1, -L * 0.46, fy + wid * 0.17); ctx.fill();
-      ctx.fillStyle = pal.flameCore;
-      ctx.beginPath(); ctx.moveTo(-L * 0.46, fy - wid * 0.09); ctx.quadraticCurveTo(-L * 0.5 - len * 0.3, fy, -L * 0.46 - len * 0.55, fy + side * wid * 0.08); ctx.quadraticCurveTo(-L * 0.5 - len * 0.25, fy + wid * 0.06, -L * 0.46, fy + wid * 0.09); ctx.fill();
-    }
-    const body = crashed || hurt > 0 ? rgb(mixRGB(pal.player, pal.danger, crashed ? 0.55 : hurt * 0.6)) : rgb(pal.player);
-    // the thrusters themselves: a pod at each side of the tail, its nozzle behind it
-    ctx.fillStyle = pal.wheel;
-    ctx.beginPath();
-    for (const side of [-1, 1]) ctx.roundRect(-L * 0.56, side * wid * 0.5 - wid * 0.13, L * 0.16, wid * 0.26, wid * 0.05);
-    ctx.fill();
-    ctx.fillStyle = pal.pod;
-    ctx.beginPath();
-    for (const side of [-1, 1]) ctx.roundRect(-L * 0.46, side * wid * 0.5 - wid * 0.19, L * 0.4, wid * 0.38, wid * 0.16);
-    ctx.fill();
-    drawCar(ctx, L, wid * 0.86, body, pal.playerLight, pal);
-    // Martinel at the wheel (it is his game): his head through the roof from above, two round ears and his muzzle ahead
-    const hx = L * 0.02;
-    const head = wid * 0.2;
-    ctx.fillStyle = pal.furShade;
-    ctx.beginPath();
-    for (const side of [-1, 1]) { ctx.moveTo(hx - head * 0.35 + head * 0.5, side * head * 0.85); ctx.arc(hx - head * 0.35, side * head * 0.85, head * 0.5, 0, TAU); }
-    ctx.fill();
-    ctx.fillStyle = pal.fur;
-    ctx.beginPath(); ctx.arc(hx, 0, head, 0, TAU); ctx.fill();
-    ctx.fillStyle = pal.muzzle;
-    ctx.beginPath(); ctx.ellipse(hx + head * 0.62, 0, head * 0.42, head * 0.5, 0, 0, TAU); ctx.fill();
+    // its shadow on the road, always to the screen's lower right
+    ctx.save();
+    ctx.rotate(still ? 0 : -this.tilt); ctx.translate(-cell * 0.1, cell * 0.09); ctx.rotate(still ? 0 : this.tilt);
+    ctx.fillStyle = pal.roadShade;
+    ctx.beginPath(); ctx.roundRect(-L * 0.5, -wid * 0.44, L, wid * 0.88, wid * 0.32); ctx.fill();
+    ctx.restore();
+    // (while it cannot be lost after a rescue it is see-through, coming and going softly)
+    const seen = safe ? (still ? 0.7 : 0.72 + 0.28 * Math.cos(now / 90)) : 1;
+    ctx.globalAlpha = seen;
+    this.steer += (((live && s.left ? 1 : 0) - (live && s.right ? 1 : 0)) * 0.38 - this.steer) * Math.min(1, dt * 14);
+    const { look } = this;
+    look.left = live && s.left; look.right = live && s.right;
+    look.flick = still ? 1 : 0.88 + 0.14 * Math.sin(now / 38) + 0.07 * Math.sin(now / 13);
+    look.steer = still ? 0 : this.steer; look.lean = still ? 0 : -this.steer * 2.4;
+    look.dizzy = crashed; look.glad = s.status === 'won';
+    drawPlayerCar(ctx, L, wid, pal, crashed || hurt > 0 ? rgb(mixRGB(pal.player, pal.danger, crashed ? 0.12 : hurt * 0.6)) : rgb(pal.player), look);
     ctx.globalAlpha = 1;
+    if (crashed) {
+      // three stars go round over him
+      ctx.fillStyle = pal.gold; ctx.strokeStyle = pal.goldShade; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, cell * 0.035);
+      for (let k = 0; k < 3; k++) { const a = (still ? 0 : now / 420) + (k * TAU) / 3; ctx.beginPath(); star(ctx, Math.cos(a) * cell * 0.42, Math.sin(a) * cell * 0.42, cell * 0.13); ctx.stroke(); ctx.fill(); }
+    }
 
     // the power-ups it carries: a ring each, emptying as the time goes
     let ring = Math.max(L, wid) * 0.66;
@@ -554,6 +558,11 @@ export class JetRenderer {
       ctx.lineCap = 'round';
       ctx.strokeStyle = pal.power[p];
       ctx.globalAlpha = p === 'shield' ? 0.95 : 0.8;
+      // the whole ring faintly, so what is left reads as a share of it; it comes and goes softly as it runs out
+      const on = ctx.globalAlpha * (left < 0.2 && !still ? 0.65 + 0.35 * Math.cos(now / 95) : 1);
+      ctx.globalAlpha = 0.2;
+      ctx.beginPath(); ctx.arc(0, 0, ring, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = on;
       ctx.beginPath(); ctx.arc(0, 0, ring, 0, TAU * left); ctx.stroke();
       if (p === 'shield') { ctx.globalAlpha = 0.14; ctx.fillStyle = pal.power.shield; ctx.beginPath(); ctx.arc(0, 0, ring, 0, TAU); ctx.fill(); }
       ring += cell * 0.11;
@@ -561,31 +570,4 @@ export class JetRenderer {
     ctx.globalAlpha = 1;
     ctx.restore();
   }
-}
-
-/* ---------- the drawings (flat: a body, its glass, its lamps) ---------- */
-
-/** A car from above, its nose to the right, centred on the origin. */
-function drawCar(ctx: CanvasRenderingContext2D, L: number, wid: number, body: string, roof: string, pal: Palette) {
-  // four wheels, showing a little at the sides
-  ctx.fillStyle = pal.wheel;
-  ctx.beginPath();
-  for (const fx of [-0.27, 0.27]) for (const side of [-1, 1]) ctx.roundRect(fx * L - L * 0.1, side * wid * 0.5 - wid * 0.09, L * 0.2, wid * 0.18, wid * 0.06);
-  ctx.fill();
-  ctx.fillStyle = body;
-  ctx.beginPath(); ctx.roundRect(-L / 2, -wid / 2, L, wid, wid * 0.34); ctx.fill();
-  // the glass all round the cabin, and the roof on it
-  ctx.fillStyle = pal.glass;
-  ctx.beginPath(); ctx.roundRect(-L * 0.27, -wid * 0.37, L * 0.5, wid * 0.74, wid * 0.2); ctx.fill();
-  ctx.fillStyle = roof;
-  ctx.beginPath(); ctx.roundRect(-L * 0.17, -wid * 0.3, L * 0.26, wid * 0.6, wid * 0.14); ctx.fill();
-  // lamps at the nose, lights at the tail
-  ctx.fillStyle = pal.lamp;
-  ctx.beginPath();
-  for (const side of [-1, 1]) ctx.roundRect(L * 0.5 - L * 0.07, side * wid * 0.3 - wid * 0.09, L * 0.05, wid * 0.18, wid * 0.04);
-  ctx.fill();
-  ctx.fillStyle = pal.tail;
-  ctx.beginPath();
-  for (const side of [-1, 1]) ctx.roundRect(-L * 0.5 + L * 0.02, side * wid * 0.3 - wid * 0.08, L * 0.04, wid * 0.16, wid * 0.04);
-  ctx.fill();
 }
