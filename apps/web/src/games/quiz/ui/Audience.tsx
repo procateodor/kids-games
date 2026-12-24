@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { memo, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
 
 /** What the friends round the table are watching. */
@@ -47,8 +47,11 @@ interface AudienceProps {
  * The friends of the meadow standing under the table and watching the round, where the screen has room for them (a
  * tall phone, a tablet, a desktop): they wait with the child, cheer a right answer and wave after another one. They say
  * nothing, take no press and are hidden from a screen reader. When the table needs the room they step out softly.
+ * They answer a moment after the table: the mark on the answer pressed is painted before five friends are drawn anew.
  */
-export function Audience({ host, friend, mood, stage, still }: AudienceProps) {
+export const Audience = memo(function Audience({ host, friend, mood: moodNow, stage: stageNow, still }: AudienceProps) {
+  const mood = useDeferredValue(moodNow);
+  const stage = useDeferredValue(stageNow);
   const place = useRef<HTMLDivElement>(null);
   const { free, wide } = useRoom(place, stage);
   const fits = free - 14;
@@ -76,7 +79,7 @@ export function Audience({ host, friend, mood, stage, still }: AudienceProps) {
       ))}
     </div>
   );
-}
+});
 
 /** Eight sparks that fly out from the right answer's badge, once: a short way, and gone in half a second. */
 export function Burst({ still }: { still: boolean }) {

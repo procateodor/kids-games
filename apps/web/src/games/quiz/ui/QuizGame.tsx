@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Heart, Hourglass, LifeBuoy } from 'lucide-react';
 import { Confetti, TargetIcon, cn } from '@poiana/ui';
 import { gamificationActions } from '@/platform/gamification';
@@ -234,8 +235,8 @@ function Round(props: QuizGameProps & { bank: Bank }) {
           case 'lost': lately.current = { level: level.id, missed: missed(s) }; sound.again(); break;
         }
       }
-      // the table follows at once, not at the bar's next reading
-      session.current?.refresh();
+      // the table follows at once, in this very frame, not at the bar's next reading
+      flushSync(() => session.current?.refresh());
     },
     // the table is the page's own elements; the chapter's place under it is painted once (kit/scenery.ts)
     draw: () => renderer.current?.draw(),
@@ -281,6 +282,8 @@ function Round(props: QuizGameProps & { bank: Bank }) {
   const s = game.state();
   const playing = phase === 'playing';
   const look = looks.look as LookId;
+  // START is answered first (the panel goes), and the table is laid right after it
+  const laid = useDeferredValue(phase !== 'intro');
 
   // The focus follows the round: to the question when one comes (a screen reader reads it), to the key that goes on
   // once it is answered, so Enter is all a keyboard needs between questions.
@@ -320,7 +323,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
           combo={t.combo}
           callout={game.callout && playing ? <Callout {...game.callout} /> : null} />
       )}>
-      {s && phase !== 'intro' && (
+      {s && laid && (
         <Board s={s} t={t} voice={voice} aloud={s.phase === 'ask' ? spoken(askedAloud(s), locale) : ''} look={look} host={cast.host} friend={cast.friend} still={game.still} idle={!playing}
           byKeys={byKeys} onPointer={() => setByKeys(false)}
           questionRef={question} onwardRef={onward} onPick={onPick} onUse={onUse} onNext={onNextKey} />
