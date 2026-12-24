@@ -41,7 +41,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   /** The field lies on its side, and the turn that sets a small picture upright in it. */
   turned = false;
   private tilt = 0;
-  private readonly surface: Surface;
+  readonly surface: Surface;
   private font = 'system-ui, sans-serif';
   private readonly sparks = new Particles(180);
   private readonly pops = new ScorePops(8);
@@ -157,8 +157,8 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   slideX(dx: number, dy: number): number { return (this.turned ? dy : dx) / this.unit; }
   slideY(dx: number, dy: number): number { return (this.turned ? -dx : dy) / this.unit; }
   /** A place of the field in the box, in pixels: across and down the screen. */
-  private X(fx: number, fy: number): number { return this.x0 + (this.turned ? FIELD.h - fy : fx) * this.unit; }
-  private Y(fx: number, fy: number): number { return this.y0 + (this.turned ? fx : fy) * this.unit; }
+  X(fx: number, fy: number): number { return this.x0 + (this.turned ? FIELD.h - fy : fx) * this.unit; }
+  Y(fx: number, fy: number): number { return this.y0 + (this.turned ? fx : fy) * this.unit; }
 
   /** A new run: nothing of the last one stays on the picture. */
   reset(): void {

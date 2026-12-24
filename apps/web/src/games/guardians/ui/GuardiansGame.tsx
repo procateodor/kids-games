@@ -26,11 +26,17 @@ import { readPalette } from '../render/palette';
 import { GuardiansRenderer } from '../render/renderer';
 import { STRINGS, type GuardiansStrings } from '../strings';
 import { Art } from './Art';
+import type { firstHint as FirstHint } from './first';
+import type { News, newsOf as NewsOf } from './news';
 import { GuardiansSound } from './sound';
 
 export type GuardiansGameProps = GameProps;
 
 export const GAME_ID = 'paznicii';
+
+/** What a win has to tell (ui/news.tsx), asked for as the game's file comes: it is first needed at the end of a run. */
+let newsOf: typeof NewsOf | null = null;
+void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
 
 /** The camp's screens in their dialog, fetched when the hangar is first opened (they are not part of playing). */
 /** The sun flash's key over the picture, fetched only on a touch screen. */
@@ -148,6 +154,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
   // (the dialog is fetched at the first press and stays for the next)
   const [campSeen, setCampSeen] = useState(false);
   const [gave, setGave] = useState(0);
+  const [news, setNews] = useState<News | null>(null);
   const session = useRef<Session<GameState, HudState> | null>(null);
   const bot = useRef<((s: GameState) => void) | null>(null);
   useEffect(() => {
@@ -161,6 +168,16 @@ export function GuardiansGame(props: GuardiansGameProps) {
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GuardiansRenderer(cv, pal), readPalette, (r) => { r.setLook(paint); r.setCrew(save.rocket, save.pilot, save.parts); });
   const coarse = useCoarsePointer();
   useEffect(() => { renderer.current?.setLook(paint); renderer.current?.setCrew(save.rocket, save.pilot, save.parts); }, [renderer, paint, save.rocket, save.pilot, save.parts]);
+
+  /** The first stage, until it is won: a finger or a key shows how to steer (a file apart, only for it). */
+  const hint = useRef<ReturnType<typeof FirstHint> | null>(null);
+  const guide = levelId === 'u1-1' && !props.autopilot;
+  useEffect(() => {
+    if (!guide) return;
+    let on = true;
+    void import('./first').then((m) => { if (on) hint.current = m.firstHint(coarse); }, () => {});
+    return () => { on = false; hint.current?.stop(); hint.current = null; };
+  }, [guide, coarse]);
 
   const short = useShortScreen();
   // the sun flash's key lies over the lower right corner on a touch screen: the field keeps clear of it
@@ -204,7 +221,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
     settleHud: (h) => ({ ...h, ...settledStandardHud(h) }),
     describe,
     boosts: { kinds: BOOSTS, apply: applyBoosts },
-    onRun: () => { renderer.current?.reset(); setGave(0); },
+    onRun: () => { renderer.current?.reset(); setGave(0); setNews(null); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);
       for (const e of events) {
@@ -245,7 +262,12 @@ export function GuardiansGame(props: GuardiansGameProps) {
             if (e.type === 'won') sound.win(); else sound.lose();
             // what the run gathered goes home to the camp, won or not; a first finish and new stars give more
             const result = { stage: level ? stageNumber(level.id) : 0, won: e.type === 'won', stars: adventureStars(s), drops: s.drops };
-            setGave(applyRewards(readGameSave(GAME_ID, readSave), result).won.total);
+            const kept = readGameSave(GAME_ID, readSave);
+            const after = applyRewards(kept, result);
+            setGave(after.won.total);
+            const fresh = level && result.won ? newsOf?.(kept, after.save, level.id, result.stars, locale) : null;
+            setNews(fresh ?? null);
+            if (fresh?.call) { sound.fresh(); io.shout(fresh.call, 'gold'); }
             setSave((prev) => applyRewards(prev, result).save);
             break;
           }
@@ -253,7 +275,11 @@ export function GuardiansGame(props: GuardiansGameProps) {
         }
       }
     },
-    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
+    draw: (s, alpha, now) => {
+      const r = renderer.current;
+      r?.draw(s, alpha, now);
+      if (r && session.current?.live()) hint.current?.draw(r, s, now);
+    },
     onKeyDown: (e, s) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown' || k === 'a' || k === 'd' || k === 'w' || k === 's') return true;
@@ -394,12 +420,12 @@ export function GuardiansGame(props: GuardiansGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="sori"
+        <StandardResult t={t} outcome={outcome} title={news ? `${title} · ${news.line}` : title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="sori"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost.title, hint: gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, icon: <House aria-hidden />,
             // (with drops for a part, the hangar opens right here; its key stays once it has been used, as the focus comes back to it)
             more: partWaits(save) || campSeen ? { label: t.intro.camp, leading: <Rocket aria-hidden />, onPress: openCamp } : undefined }}
-          extra={{ label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
+          extra={news?.tile ?? { label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
       {campSeen && (
