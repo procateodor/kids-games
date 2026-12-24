@@ -209,6 +209,8 @@ export function IntroFrame({ labelledBy, children, foot, shop = false }: { label
 export function IntroHeader({ id, eyebrow, badge, title, who = 'tup', pose = 'wave' }: {
   id: string; eyebrow: ReactNode; badge?: string; title: string; who?: CharacterId; pose?: Pose;
 }) {
+  // („Fără sfârșit” over „Fără sfârșit · Clasic”: the line over the name has said it, so the pace alone is seen under it)
+  const said = typeof eyebrow === 'string' && title.startsWith(`${eyebrow} · `) ? `${eyebrow} · ` : '';
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:gap-x-3">
       <Character who={who} pose={pose} size={84} shadow={false} className="-my-2 -ml-2 shrink-0 max-sm:-my-[8px] max-sm:-ml-[8px] max-sm:size-[64px] short:-my-[8px] short:-ml-[8px] short:size-[56px]" />
@@ -218,7 +220,7 @@ export function IntroHeader({ id, eyebrow, badge, title, who = 'tup', pose = 'wa
           {eyebrow}
           {badge && <Badge variant="streak" size="sm"><Zap aria-hidden />{badge}</Badge>}
         </p>
-        <h2 id={id} className={cn(TITLE, 'leading-tight')}>{title}</h2>
+        <h2 id={id} className={cn(TITLE, 'leading-tight')}>{said && <span className="sr-only">{said}</span>}{title.slice(said.length)}</h2>
       </div>
     </div>
   );

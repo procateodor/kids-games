@@ -94,7 +94,7 @@ test('the filters narrow the games, live in the address, and an empty choice off
   // the badge counts every filter on (the age, the progress, the domain); the row says how many games are left
   await expect(page.getByRole('button', { name: 'Filtre 3' })).toBeVisible();
   await expect(page.getByText(`0 din ${games(ALL_GAMES)}`)).toBeVisible();
-  await expect(list.getByRole('heading', { name: 'Încă nu avem un joc aici' })).toBeVisible();
+  await expect(list.getByRole('heading', { name: 'Niciun joc nu se potrivește' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await list.getByRole('button', { name: 'Șterge filtrele' }).click();
   await expect(page).toHaveURL(/\/jocuri\/$/);
