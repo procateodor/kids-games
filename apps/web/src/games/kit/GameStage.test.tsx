@@ -18,6 +18,11 @@ function Stage({ onPress = () => {}, axes = 'both' as const, over = null as Reac
   );
 }
 
+test('the stage is clipped, not merely hidden: what stands past its edge cannot scroll the whole game up', () => {
+  render(<Stage />);
+  expect(document.querySelector('[data-game]')).toHaveClass('supports-[overflow:clip]:overflow-clip');
+});
+
 describe('GameStage and the on-screen keys (D-169)', () => {
   test('the four arrows stand in one row split between the thumbs: across under the left, up and down under the right', () => {
     const onPress = vi.fn();

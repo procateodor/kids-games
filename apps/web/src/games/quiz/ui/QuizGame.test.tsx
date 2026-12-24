@@ -120,6 +120,7 @@ describe('QuizGame', () => {
     render(<QuizGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} seed={3} help={1} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
+    expect(screen.getByText(STRINGS.ro.boost.chance.name)).toBeInTheDocument();
     const wrong = (q!.right + 1) % 4;
     answers()[wrong]!.focus();
     fireEvent.click(answers()[wrong]!);
