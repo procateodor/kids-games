@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { BUBBLES_LEVEL_COUNT } from '../count';
 import { BUBBLES_GAME_ID, BUBBLES_LAYOUT, BUBBLES_LEVELS, bubblesModule } from '../index';
 import { STRINGS } from '../strings';
 import { BubblesGame } from './BubblesGame';
+import { aimBeforeLift } from './lift';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -51,10 +52,10 @@ describe('BubblesGame', () => {
     render(<BubblesGame mode="adventure" levelId="u3-4" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Fireflies in a Hurry' })).toBeInTheDocument();
     expect(screen.getByText('Free 4 fireflies.')).toBeInTheDocument();
-    expect(screen.getByText('You have 26 bubbles to blow.')).toBeInTheDocument();
+    expect(screen.getByText('You have 31 bubbles to blow.')).toBeInTheDocument();
     expect(screen.getByText('The ceiling comes down a row every 6 bubbles blown.')).toBeInTheDocument();
-    expect(screen.getByText('Finish with at least 6 bubbles to spare')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /^Bubbles\. 46 bubbles left in the bunch\. 26 bubbles left to blow\. Fireflies freed: 0 of 4\. Oac holds: .+\. Next: .+\. Score 0\.$/ })).toBeInTheDocument();
+    expect(screen.getByText('Finish with at least 11 bubbles to spare')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Bubbles\. 46 bubbles left in the bunch\. 31 bubbles left to blow\. Fireflies freed: 0 of 4\. Oac holds: .+\. Next: .+\. Score 0\.$/ })).toBeInTheDocument();
   });
 
   test('endless shows the difficulty and the best score; Oac’s pads open with stars', () => {
@@ -127,6 +128,32 @@ describe('BubblesGame', () => {
     vi.useRealTimers();
   });
 
+  test('a hand resting on the glass does not stop the taps of the other one', () => {
+    vi.useFakeTimers();
+    const wait = (ms: number) => { for (let t = 0; t < ms; t += 250) act(() => { vi.advanceTimersByTime(250); }); };
+    const { container } = render(<BubblesGame mode="adventure" levelId="u1-3" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    wait(4000);
+    const pond = container.querySelector('.touch-none')!;
+    const touch = (type: 'pointerDown' | 'pointerUp', pointerId: number, clientX: number, at: number) => {
+      const e = createEvent[type](pond, { pointerId, pointerType: 'touch', clientX, clientY: 200 });
+      Object.defineProperty(e, 'timeStamp', { value: at });
+      fireEvent(pond, e);
+    };
+    touch('pointerDown', 1, 10, 1000);
+    // a palm that lands beside a finger that has just begun to aim blows nothing
+    touch('pointerDown', 2, 300, 1100);
+    touch('pointerUp', 2, 300, 1200);
+    wait(1500);
+    expect(screen.getByLabelText('36 bubbles to blow')).toBeInTheDocument();
+    // but the first one has not moved for two seconds: it rests, and the other hand plays
+    touch('pointerDown', 3, 300, 3000);
+    touch('pointerUp', 3, 300, 3100);
+    wait(1500);
+    expect(screen.getByLabelText('35 bubbles to blow')).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   test('with no hearts left, the pause menu’s restart asks for hearts instead', () => {
     vi.useFakeTimers();
     const onOutOfHearts = vi.fn();
@@ -173,5 +200,16 @@ describe('Bubbles’ words', () => {
     }
     expect(STRINGS.ro.boardLabel({ left: 1, shots: 1, flies: 2, fliesGoal: 0, cur: 7, next: 9, score: 30, paused: false }))
       .toBe('Bulele. A rămas o bulă în ciorchine. Mai ai o bulă de suflat. Licurici eliberați: 2. Oac ține: bulă-curcubeu. Urmează: bulă cu stropi. Scor 30.');
+  });
+});
+
+describe('a finger that lifts', () => {
+  const trail = [{ x: 100, y: 200, at: 0, aim: 0.1 }, { x: 140, y: 200, at: 400, aim: 0.2 }, { x: 141, y: 201, at: 900, aim: 0.21 }, { x: 146, y: 206, at: 960, aim: 0.26 }];
+  test('blows where it aimed before it rolled off the glass', () => {
+    expect(aimBeforeLift(trail, 148, 208, 990)).toBe(0.21);
+  });
+  test('is taken at its word when it taps or is still on its way', () => {
+    expect(aimBeforeLift(trail.slice(0, 1), 100, 200, 60)).toBeNull();
+    expect(aimBeforeLift(trail, 220, 190, 990)).toBeNull();
   });
 });

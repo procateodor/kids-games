@@ -112,6 +112,20 @@ describe('the adventure', () => {
     expect(won / runs).toBeGreaterThan(0.75);
   });
 
+  it('unit 2 opens no harder than a clumsy player can follow: four in five of its first levels are won at the first try', () => {
+    // (a run counted from another shot has other whims, on the same bubbles: the level a child meets)
+    let won = 0;
+    for (const id of ['u2-1', 'u2-3', 'u2-4', 'u2-6']) {
+      for (let k = 0; k < 20; k++) {
+        const s = createGame(configFromLevel(levelById(id)!));
+        s.fired = k * 1000;
+        while (s.status === 'playing') { botMove(s, false); tick(s); }
+        if (s.status === 'won') won++;
+      }
+    }
+    expect(won / 80).toBeGreaterThanOrEqual(0.8);
+  }, 30_000);
+
   it('plays the same level the same way every time', () => {
     const a = play(configFromLevel(levelById('u2-8')!));
     const b = play(configFromLevel(levelById('u2-8')!));
