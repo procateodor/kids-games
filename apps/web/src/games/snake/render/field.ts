@@ -40,7 +40,7 @@ function noise(n: number): number {
 const dot = (g: CanvasRenderingContext2D, x: number, y: number, r: number) => { g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); };
 
 /** How far the field's edge (the hedge, or the arrows) reaches out from the field, in CSS px. */
-export const edgeOf = (cfg: GameConfig, cell: number): number => (cfg.wrap ? Math.max(9, cell * 0.36) : Math.max(9, Math.min(26, cell * 0.56)));
+export const edgeOf = (cfg: Pick<GameConfig, 'wrap'>, cell: number): number => (cfg.wrap ? Math.max(9, cell * 0.36) : Math.max(9, Math.min(26, cell * 0.56)));
 
 /** A crystal of three facets standing on (x, y), `h` tall, leaning by `lean`. */
 function crystal(g: CanvasRenderingContext2D, x: number, y: number, h: number, lean: number, face: string, light: string) {
@@ -63,7 +63,7 @@ function tuft(g: CanvasRenderingContext2D, x: number, y: number, k: number) {
 }
 
 /** The meadow round the board (D-177): a ground to every edge, with what the place grows. Nothing close to the field, nothing moves. */
-export function paintMeadow(g: CanvasRenderingContext2D, b: FieldBox, cfg: GameConfig, pal: Palette, place: Place) {
+export function paintMeadow(g: CanvasRenderingContext2D, b: FieldBox, cfg: GameConfig, pal: Palette, place: Place, seats: ReadonlyArray<{ x: number; y: number; u: number }> = []) {
   const { x0, y0 } = b;
   g.fillStyle = pal.meadow;
   g.fillRect(x0, y0, b.x1 - x0, b.y1 - y0);
@@ -85,6 +85,8 @@ export function paintMeadow(g: CanvasRenderingContext2D, b: FieldBox, cfg: GameC
     const n = noise(id + 3);
     const big = what < 0.2 ? 1.5 * (22 + n * 18) : what < 0.44 ? 30 : 16;
     if (x + big > bx0 && x - big < bx1 && y + big > by0 && y - big < by1) continue;
+    // (nothing grows where a friend stands, or behind it)
+    if (seats.some((s) => Math.abs(x - s.x) < s.u + big && Math.abs(y - 8 - s.y) < s.u * 1.2 + big)) continue;
     if (what < 0.2) {
       // a darker round of grass
       const rr = 22 + n * 18;
@@ -163,9 +165,10 @@ export function paintHedge(g: CanvasRenderingContext2D, b: FieldBox, cfg: GameCo
       for (let i = -1; i <= 1; i++) {
         const a = Math.atan2(ny, nx) + i * 0.62 + (noise(id * 5 + i) - 0.5) * 0.3;
         const c = Math.cos(a); const s = Math.sin(a);
-        g.moveTo(x + c * r * 0.8 - s * r * 0.24, y + dy + s * r * 0.8 + c * r * 0.24);
+        // (wound the way the rounds are: the other way round, the two undo each other and leave holes)
+        g.moveTo(x + c * r * 0.8 + s * r * 0.24, y + dy + s * r * 0.8 - c * r * 0.24);
         g.lineTo(x + c * r * 1.42, y + dy + s * r * 1.42);
-        g.lineTo(x + c * r * 0.8 + s * r * 0.24, y + dy + s * r * 0.8 - c * r * 0.24);
+        g.lineTo(x + c * r * 0.8 - s * r * 0.24, y + dy + s * r * 0.8 + c * r * 0.24);
         g.closePath();
       }
     });
@@ -224,6 +227,52 @@ export function paintWrapMarks(g: CanvasRenderingContext2D, b: FieldBox, cfg: Ga
   g.fill();
 }
 
+/**
+ * What makes the floor this place's own, in tones between the two of the chequer, so nothing on it is ever taken for a
+ * thing: spots of sun that come through leaves and clover in the garden, rings of small stars in the glade, slabs with
+ * cracks in the pass; and along the upper and the left edge the shade of the hedge.
+ */
+function paintFloor(g: CanvasRenderingContext2D, b: FieldBox, cfg: GameConfig, pal: Palette, place: Place) {
+  const { ox, oy, cell } = b;
+  const many = Math.max(3, Math.round((cfg.w * cfg.h) / 34));
+  for (let i = 0; i < many; i++) {
+    // one in each piece of the field, so they lie spread out
+    const cols = Math.max(1, Math.round(Math.sqrt((many * cfg.w) / cfg.h))); const rows = Math.ceil(many / cols);
+    const x = ox + (((i % cols) + 0.2 + noise(i * 5 + 41) * 0.6) / cols) * cfg.w * cell;
+    const y = oy + ((Math.floor(i / cols) + 0.2 + noise(i * 5 + 42) * 0.6) / rows) * cfg.h * cell;
+    const n = noise(i * 5 + 43);
+    g.beginPath();
+    if (place === 1) {
+      if (i & 1) {
+        g.fillStyle = pal.floor;
+        for (let k = 0; k < 7; k++) { const r = cell * (0.1 + noise(i * 9 + k) * 0.16); const px = x + Math.cos(k * 2.4 + n * 6) * cell * 0.36 * Math.sqrt(k); const py = y + Math.sin(k * 2.4 + n * 6) * cell * 0.3 * Math.sqrt(k); g.moveTo(px + r * 1.2, py); g.ellipse(px, py, r * 1.2, r, 0, 0, TAU); }
+      } else {
+        // clover: three round leaves on each of four stalks
+        g.fillStyle = pal.speck;
+        for (let k = 0; k < 4; k++) { const a = k * 2.4 + n * 6; const px = x + Math.cos(a) * cell * 0.24 * k; const py = y + Math.sin(a) * cell * 0.19 * k; for (let q = 0; q < 3; q++) dot(g, px + Math.cos(q * 2.1 + a) * cell * 0.085, py + Math.sin(q * 2.1 + a) * cell * 0.085, cell * 0.068); }
+      }
+      g.fill();
+    } else if (place === 2) {
+      const R = cell * (0.5 + n * 0.55);
+      g.strokeStyle = pal.floor; g.lineWidth = cell * 0.07;
+      g.arc(x, y, R, 0, TAU); g.stroke();
+      g.fillStyle = pal.speck;
+      g.beginPath(); for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU + n * 6; dot(g, x + Math.cos(a) * R, y + Math.sin(a) * R, cell * (k % 2 ? 0.045 : 0.075)); } g.fill();
+    } else {
+      // a crack that runs through a slab and forks once
+      g.strokeStyle = pal.floor; g.lineWidth = Math.max(1.5, cell * 0.06); g.lineCap = g.lineJoin = 'round';
+      const a = n * TAU; const l = cell * 0.42;
+      let px = x; let py = y; g.moveTo(px, py);
+      for (let k = 0; k < 5; k++) { const d = a + (noise(i * 9 + k) - 0.5) * 1.5; px += Math.cos(d) * l; py += Math.sin(d) * l; g.lineTo(px, py); if (k === 2) { g.lineTo(px + Math.cos(d + 1) * l, py + Math.sin(d + 1) * l); g.moveTo(px, py); } }
+      g.stroke();
+    }
+  }
+  if (cfg.wrap) return;
+  g.fillStyle = pal.shade;
+  const s = cell * 0.2;
+  g.beginPath(); g.rect(ox, oy, cfg.w * cell, s); g.rect(ox, oy + s, s * 0.6, cfg.h * cell); g.fill();
+}
+
 /** The field: a mown lawn in a chequer of two tones, straight on the meadow (D-178), with a few quiet marks of the place. The walls stand on it. */
 export function paintLawn(g: CanvasRenderingContext2D, b: FieldBox, cfg: GameConfig, pal: Palette, place: Place) {
   const { ox, oy, cell } = b;
@@ -234,6 +283,7 @@ export function paintLawn(g: CanvasRenderingContext2D, b: FieldBox, cfg: GameCon
   g.clip();
   g.fillStyle = pal.lawnAlt;
   for (let y = 0; y < cfg.h; y++) for (let x = (y & 1); x < cfg.w; x += 2) g.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+  paintFloor(g, b, cfg, pal, place);
   g.fillStyle = pal.speck;
   g.beginPath();
   for (let i = 0; i < cfg.w * cfg.h; i++) {

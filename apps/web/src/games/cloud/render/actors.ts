@@ -188,25 +188,6 @@ export function drawStorm(ctx: G, pal: Palette, x: number, y: number, R: number,
 
 export interface NoriLook { mood: 'calm' | 'puff' | 'glad' | 'dizzy'; blink: number; /** How far the hat and its pompom lag behind him (radians). */ lag: number }
 
-/**
- * A near miss (a friendly sign, worth nothing): three short strokes where the danger was, at the angle `a` from him, and
- * a small puff of breath let out behind him. `t` runs 0 to 1.
- */
-export function drawPhew(ctx: CanvasRenderingContext2D, pal: Palette, a: number, half: number, r: number, t: number, still: boolean) {
-  const go = still ? 0.6 : 1 - (1 - t) * (1 - t);
-  ctx.globalAlpha = Math.min(1, (1 - t) * 3);
-  ctx.strokeStyle = pal.stormDeep; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2.5, r * 0.2);
-  ctx.beginPath();
-  for (let i = -1; i <= 1; i++) { const b = a + i * 0.42; const d = half + r * (0.1 + go * 0.45); const l = r * (i ? 0.36 : 0.52); ctx.moveTo(Math.cos(b) * d, Math.sin(b) * d); ctx.lineTo(Math.cos(b) * (d + l), Math.sin(b) * (d + l)); }
-  ctx.stroke();
-  // (not a drop, as in the other games: here drops are what he gathers)
-  const x = -(half * 0.8 + go * r * 0.9); const y = -r * (0.35 + go * 0.7); const d = r * (0.2 + go * 0.12);
-  ctx.fillStyle = pal.white; ctx.strokeStyle = pal.noriShade; ctx.lineWidth = Math.max(1.5, r * 0.1);
-  ctx.beginPath(); ctx.arc(x, y, d * 1.15, 0, TAU); ctx.moveTo(x - d * 1.5, y + d * 0.3); ctx.arc(x - d * 2.3, y + d * 0.3, d * 0.8, 0, TAU); ctx.moveTo(x - d * 3.4, y - d * 0.2); ctx.arc(x - d * 3.9, y - d * 0.2, d * 0.5, 0, TAU);
-  ctx.stroke(); ctx.fill();
-  ctx.globalAlpha = 1;
-}
-
 /** Nori, `R` about his size, at the origin: the cast's little cloud with a light top and a shaded foot, his beanie and his face. */
 export function drawNori(ctx: G, R: number, pal: Palette, body: string, look: Readonly<NoriLook>) {
   const shape = () => {

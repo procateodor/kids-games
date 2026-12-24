@@ -8,6 +8,7 @@ import { drawPowerToken } from '../../kit/token';
 import { BASKET, FIELD, GROUND_Y, HANG_Y, MORE_SEC, RIM_Y, STEP_MS, multiplier, stepsToRim } from '../engine/game';
 import type { GameConfig, GameEvent, GameState, Item, PowerKind } from '../engine/types';
 import type { LookId } from '../looks';
+import { drawBees, drawBird, drawHedgehog, drawSides, drawSprig, type Seen } from './life';
 import type { BasketTone, Palette } from './palette';
 
 /** A fruit's half-height in the picture's own unit, and the trees' spacing across the field. */
@@ -78,6 +79,9 @@ export class CatchRenderer implements StageRenderer<Palette> {
   /** The basket's width as drawn: it springs to its real one. */
   private shownW = 0;
   private wideV = 0;
+
+  /** What those who live in the orchard see. */
+  private readonly seen: Seen = { now: 0, still: false, x: 0, y: 0, joy: 0, gasp: false };
 
   /** The run whose place is drawn, that place, and the theme's palette as it is there. */
   private cfg: GameConfig | null = null;
@@ -236,7 +240,9 @@ export class CatchRenderer implements StageRenderer<Palette> {
     this.shake.reduced = this.reducedMotion;
     this.shake.step(dt);
 
+    this.watch(s, now);
     this.backdrop(ctx, s, now);
+    drawSides(ctx, pal, sf.left, this.x0, this.x0 + this.fw, sf.right, this.ground, u, this.seen, this.place);
 
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
@@ -527,6 +533,17 @@ export class CatchRenderer implements StageRenderer<Palette> {
     }
   }
 
+  /** What the orchard sees at this moment: the lowest fruit that falls, a catch to be glad of, a fright. */
+  private watch(s: GameState, now: number): void {
+    const { seen } = this;
+    let low = 0;
+    seen.x = this.bx; seen.y = this.rim;
+    for (const it of s.items) if (it.y > low && it.y < RIM_Y) { low = it.y; seen.x = this.sx(it.x); seen.y = this.sy(it.y); }
+    seen.now = now; seen.still = this.reducedMotion;
+    seen.gasp = s.status === 'lost' || (now >= this.gaspAt && now - this.gaspAt < 900);
+    seen.joy = seen.gasp ? 0 : s.status === 'won' ? 1 : clamp01(1 - (now - this.cheerAt) / 1100);
+  }
+
   /** Round bales of hay on the hills, pale and far away. */
   private hayBales(ctx: CanvasRenderingContext2D, wide: number): void {
     const { surface: sf, pal, u, uy, ground } = this;
@@ -549,7 +566,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
 
   /** What stands by the trunks: a nesting box and bushes in flower in the spring, hives and a ladder in the late summer, heaps of leaves in the autumn. */
   private underTrees(ctx: CanvasRenderingContext2D, first: number, last: number): void {
-    const { pal, u, ux, uy, ground } = this;
+    const { pal, u, ux, uy, ground, seen } = this;
     for (let k = first; k <= last; k++) {
       const x = this.sx(TREE.first + TREE.every * k);
       if (this.place === 1 && k % 2) {
@@ -564,6 +581,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
         ctx.moveTo(x + w * 0.19, y + w * 0.44); ctx.arc(x, y + w * 0.44, w * 0.19, 0, TAU);
         ctx.roundRect(x - w * 0.05, y + w * 0.74, w * 0.1, w * 0.12, w * 0.04);
         ctx.fill();
+        drawBird(ctx, pal, x, y - w * 0.36, u, seen, k);
       } else if (this.place === 1) {
         // a bush with a few blossoms
         const bx = x + Math.min(ux * 1.1, u * 1.75);
@@ -587,6 +605,8 @@ export class CatchRenderer implements StageRenderer<Palette> {
         ctx.ellipse(x + u * 0.7, ground, u * (0.9 + noise(k + 5) * 0.4), u * 0.55, 0, Math.PI, 0);
         ctx.ellipse(x - u * 0.6, ground, u * 0.7, u * 0.42, 0, Math.PI, 0);
         ctx.fill();
+        // (beside the field the friends sit)
+        if (k % 2 && x > this.x0 && x + u * 2 < this.x0 + this.fw) drawHedgehog(ctx, pal, x + u * 1.35, ground - u * 0.3, u, seen, k);
       } else if (k % 2) {
         // a ladder against the tree: its two rails and its rungs in one stroke
         const foot = x + Math.min(ux * 1.05, u * 2);
@@ -623,6 +643,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
         }
         ctx.fillStyle = pal.trunk.edge;
         ctx.beginPath(); ctx.arc(hx, seat - ring * 0.45, u * 0.13, 0, TAU); ctx.fill();
+        drawBees(ctx, pal, hx, seat - ring * 2, u, seen, k);
       }
     }
   }
@@ -730,6 +751,9 @@ export class CatchRenderer implements StageRenderer<Palette> {
         if (golden) drawGlints(ctx, 0, 0, r, now, it.id, still, pal.white);
       }
       ctx.restore();
+      // the leaves it hangs from tremble with it, and spring back as it goes
+      const gone = it.hang > 0 ? 0 : clamp01((it.y - HANG_Y) / 1.6);
+      if (gone < 1) drawSprig(ctx, pal, x, this.sy(HANG_Y) - r, u, 1 - it.hang / whole, gone, still, now, it.id);
     }
   }
 

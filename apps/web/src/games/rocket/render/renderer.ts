@@ -1,13 +1,14 @@
 import { BLACK, mixRGB, parseColor, rgb } from '../../kit/palette';
-import { TAU, noise } from '../../kit/canvas';
+import { clamp, clamp01, easeOutBack, easeOutCubic, noise, TAU } from '../../kit/canvas';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, drawRingHalf, sway, tone, type Tone } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import { BURR_R, RING_R, ROCKET_R, ROUND, START_X, STEP_MS, WORLD_H, burrY, guideY, powerLeft, powerOn } from '../engine/game';
 import type { Burr, GameConfig, GameState, Item, Pad, Ring, RocketEvent } from '../engine/types';
 import type { Palette } from './palette';
-import { drawBurr, drawPhew, drawRocket, drawRocks, type RockBox, type RocketLook } from './actors';
+import { drawBurr, drawRocket, drawRocks, type RockBox, type RocketLook } from './actors';
 import { drawFarTrees, drawGround, drawStars, drawSun, type Seen } from './sky';
+import { drawPhew } from '../../kit/phew';
 import { drawVillage, type Watch } from './village';
 import { Trail } from '../../kit/trail';
 import type { FirstKeys } from '../../kit/firstKeys';
@@ -47,10 +48,6 @@ const SKY_MARGIN = 0.15;
 const GRASS_MIN = 0.95;
 /** Everything there is from top to bottom, in cells. */
 const TALL = WORLD_H + GRASS_MIN + SKY_MARGIN;
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
-const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
 /** A spark or a puff, in cells (it stays where it was made while the camera moves on). */
 interface Particle { on: boolean; paper: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; drag: number }
@@ -441,7 +438,7 @@ export class RocketRenderer {
     if (near >= 0 && near < 1) {
       ctx.save();
       ctx.translate(this.sx(rx), this.sy(ry));
-      drawPhew(ctx, pal, this.nearFrom, ROCKET_R * cell * 1.35, cell * 0.46, near, this.reducedMotion);
+      drawPhew(ctx, this.nearFrom, ROCKET_R * cell * 1.35, cell * 0.46, near, this.reducedMotion, -1, pal.burrSpike, pal.drop, pal.white);
       ctx.restore();
     }
     for (const ring of s.rings) this.drawRing(ring, true);
@@ -931,7 +928,7 @@ export class RocketRenderer {
     if (safe) ctx.globalAlpha = still ? 0.7 : 0.72 + 0.28 * Math.cos(now / 90);
     const fallen = s.status === 'lost' && s.cause === 'burr';
     // it tips over where it met the burr
-    if (fallen) ctx.rotate(0.55 * (still ? 1 : easeOut(clamp01((now - this.crashAt) / 380))));
+    if (fallen) ctx.rotate(0.55 * (still ? 1 : easeOutCubic(clamp01((now - this.crashAt) / 380))));
     ctx.rotate(tilt);
     const hop = this.marks.hop(now, still);
     ctx.scale(hop, hop);

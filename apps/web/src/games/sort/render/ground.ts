@@ -25,6 +25,42 @@ export type GroundPalette = SceneryPalette;
 /** Reads the ground's colours from `el`'s computed custom properties, so it follows the brand theme and the night theme. */
 export const readGroundPalette = readSceneryPalette;
 
+/**
+ * The fair's strings of small flags, across the sky over the things' way up: on a phone the baskets leave no room for
+ * its tent and its stall, and this is what says where they stand. Pale, small and clear of the things, which rise
+ * no higher than `under`; painted with the place, once.
+ */
+export function fairFlags(ctx: CanvasRenderingContext2D, W: number, under: number, pal: Readonly<SceneryPalette>): void {
+  const inks = pal.inks.summer;
+  const colors = [inks.pink, inks.gold, inks.blue, inks.white, inks.purple];
+  const strings = Math.max(1, Math.round(W / 420));
+  const span = W / strings;
+  const long = Math.min(17, span * 0.045);
+  const n = Math.round(span / (long * 1.75));
+  const sag = Math.min(26, span * 0.07);
+  const top = under - sag - long;
+  const at = (t: number) => top + sag * 4 * t * (1 - t);
+  ctx.globalAlpha = 0.8;
+  for (let s = 0; s < strings; s++) {
+    ctx.fillStyle = inks.woodDeep;
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) ctx.lineTo((s + i / n) * span, at(i / n));
+    for (let i = n; i >= 0; i--) ctx.lineTo((s + i / n) * span, at(i / n) + 1.4);
+    ctx.fill();
+    for (let c = 0; c < colors.length; c++) {
+      ctx.fillStyle = colors[c]!;
+      ctx.beginPath();
+      for (let i = c; i < n; i += colors.length) {
+        const a = (i + 0.16) / n;
+        const b = (i + 0.84) / n;
+        ctx.moveTo((s + a) * span, at(a) + 1); ctx.lineTo((s + b) * span, at(b) + 1); ctx.lineTo((s + (a + b) / 2) * span, at((a + b) / 2) + long);
+      }
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 export class GroundRenderer {
   private readonly ctx: CanvasRenderingContext2D;
   private pal: GroundPalette;
@@ -125,6 +161,7 @@ export class GroundRenderer {
           return false;
         },
       });
+      if (this.place === 3 && first && l) fairFlags(off, W, this.bleed.top + first.y - l.headroom * 0.86, pal);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(picture, 0, 0);

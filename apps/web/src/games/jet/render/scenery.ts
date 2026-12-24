@@ -1,5 +1,7 @@
+import { noise, TAU } from '../../kit/canvas';
 import type { Palette } from './palette';
-import { drawFriend, newFace, blinkAt, type FriendId } from '../../kit/cast';
+import type { FriendId } from '../../kit/cast';
+import { Watchers, type Watched } from '../../kit/watchers';
 
 /**
  * The places beside the road (D-205), one per unit: the test track, the stony road and the big race. Flat shapes seen
@@ -8,21 +10,11 @@ import { drawFriend, newFace, blinkAt, type FriendId } from '../../kit/cast';
  * like a gate, a rock of the road or a strawberry.
  */
 
-const TAU = Math.PI * 2;
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const clamp01 = (n: number) => clamp(n, 0, 1);
 
 /** What is on screen, and where the road lies in it; `zero` is the height on the screen of the road's own start. */
 export interface View { x0: number; x1: number; y0: number; y1: number; left: number; right: number; zero: number; cell: number }
-/** What those who watch have to feel about: `car` is its height on the screen, `cheer` runs 1 to 0 after a gate, `gasp` after a hit. */
-export interface Mood { now: number; still: boolean; car: number; cheer: number; gasp: boolean; won: boolean }
-
-/** A whole number scrambled into [0, 1): what stands beside the road comes from its place along it. */
-export function noise(n: number): number {
-  let h = Math.imul(n | 0, 0x9e3779b1);
-  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
-  return (h >>> 0) / 4294967296;
-}
+/** What those who watch have to feel about: the car on the screen, `cheer` runs 1 to 0 after a gate, `gasp` after a hit. */
+export type Mood = Watched;
 
 type Ctx = CanvasRenderingContext2D;
 const dot = (ctx: Ctx, x: number, y: number, r: number) => { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); };
@@ -133,57 +125,34 @@ export class Roadside {
 
 /** The friends who came to watch, by turns; not Martinel, who drives. */
 const FANS: readonly FriendId[] = ['tup', 'oac', 'ilinca', 'mimi', 'nori', 'sori'];
-const fan = newFace();
-/** One friend behind the kerb with a small flag: the eyes go with the car, and there is a hop as it passes, or for a gate. */
-function drawFan(ctx: Ctx, pal: Palette, v: View, m: Mood, x: number, y: number, u: number, key: number) {
-  const near = clamp01(1 - Math.abs(m.car - y) / (v.cell * 2.4));
-  const joy = m.gasp ? 0 : m.won ? 1 : Math.max(near, m.cheer);
-  const beat = m.now / 165 + key * 1.3;
-  const hop = m.still ? 0 : Math.abs(Math.sin(beat)) * joy;
-  fan.blink = blinkAt(m.now, key * 0.7);
-  fan.mood = m.gasp ? 2 : joy > 0.1 ? 1 : 0.4;
-  fan.lookX = clamp((v.left + v.right) / 2 - x, -1, 1) * 0.7;
-  fan.lookY = clamp((m.car - y) / (v.cell * 3), -1, 1);
-  fan.stretch = m.still ? 1 : 1 + (hop - 0.45 * joy) * 0.16;
-  ctx.fillStyle = pal.shade;
-  ctx.beginPath(); ctx.ellipse(x, y + u, u * (0.95 - hop * 0.2), u * 0.26, 0, 0, TAU); ctx.fill();
-  const top = y - hop * u * 0.6;
-  // the flag, on the side of the road, waved from the wrist
-  const s = v.left > x ? 1 : -1;
+const row = (first: number, dense: number) => new Watchers(FANS, { first, dense, many: Infinity, far: dense, shift: 0.25, size: 0.36 });
+/** By the test track they stand closer together than by the stony road. */
+const ROWS = { 1: row(-0.09, 6.8), 2: row(0.11, 11) } as const;
+/** The small flag a friend waves from the wrist, on the side of the road. */
+function drawFlag(ctx: Ctx, pal: Palette, m: Mood, x: number, top: number, u: number, key: number, s: number, joy: number) {
   ctx.save();
   ctx.translate(x + s * u * 0.8, top + u * 0.5);
-  ctx.rotate(s * (0.25 + (m.still ? 0 : Math.sin(beat * 0.9) * (0.1 + joy * 0.35))));
+  ctx.rotate(s * (0.25 + (m.still ? 0 : Math.sin((m.now / 165 + key * 1.3) * 0.9) * (0.1 + joy * 0.35))));
   ctx.fillStyle = pal.race.pole; ctx.fillRect(-u * 0.05, -u * 1.7, u * 0.1, u * 1.8);
   ctx.fillStyle = pal.race.flags[key & 3]!;
   ctx.beginPath(); ctx.moveTo(0, -u * 1.7); ctx.lineTo(-s * u * 0.95, -u * 1.35); ctx.lineTo(0, -u); ctx.fill();
   ctx.restore();
-  drawFriend(ctx, FANS[key % FANS.length]!, x, top, u, fan, m.still ? 0 : m.now);
-}
-/** Friends along a side, one every `gap` cells; on a narrow verge they stand at the screen's edge. */
-function drawFans(ctx: Ctx, pal: Palette, v: View, m: Mood, edge: number, s: number, room: number, side: number, gap: number, off: number) {
-  const { cell } = v;
-  const u = Math.min(cell * 0.36, room * 0.4);
-  if (u < 6) return;
-  const x = edge + s * Math.max(Math.min(room * 0.56, cell * 0.72), u + cell * 0.12);
-  for (let k = Math.max(0, Math.floor((v.zero - v.y1) / (gap * cell)) - 1); ; k++) {
-    const y = v.zero - (k * gap + off + side * gap * 0.25) * cell;
-    if (y < v.y0 - cell) break;
-    drawFan(ctx, pal, v, m, x, y, u, k * 2 + side);
-  }
 }
 
 /** Those who watch, drawn anew every frame over the place that stands still: friends with flags, or the crowd in the stands. */
 export function drawLife(ctx: Ctx, pal: Palette, v: View, place: 1 | 2 | 3, m: Mood) {
+  if (place < 3) {
+    const fans = ROWS[place as 1 | 2];
+    fans.lay(v, v.zero, v.cell);
+    fans.draw(ctx, m, pal.shade, undefined, (x, top, u, key, side, joy) => drawFlag(ctx, pal, m, x, top, u, key, side ? -1 : 1, joy));
+    return;
+  }
   for (let side = 0; side < 2; side++) {
     const edge = side ? v.right : v.left;
     const s = side ? 1 : -1;
     const room = side ? v.x1 - edge : edge - v.x0;
-    if (place === 1) drawFans(ctx, pal, v, m, edge, s, room, side, 6.8, -0.6);
-    else if (place === 2) drawFans(ctx, pal, v, m, edge, s, room, side, 11, 1.2);
-    else {
-      const near = v.cell * (room < v.cell ? 0.06 : 0.95);
-      if (room > near) eachStand(v, side, (y, k) => drawCrowd(ctx, pal, edge + s * near, y, s, v.cell, k * 5 + side, m));
-    }
+    const near = v.cell * (room < v.cell ? 0.06 : 0.95);
+    if (room > near) eachStand(v, side, (y, k) => drawCrowd(ctx, pal, edge + s * near, y, s, v.cell, k * 5 + side, m));
   }
 }
 

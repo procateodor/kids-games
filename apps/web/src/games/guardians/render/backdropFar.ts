@@ -1,4 +1,6 @@
-import { TAU, noise } from '../../kit/canvas';
+import { TAU, noise, starPath } from '../../kit/canvas';
+import type { FriendId } from '../../kit/cast';
+import { drawWatcher, type Feeling } from '../../kit/watchers';
 import { BODY, blob, dot, drop, line, registerWear, snowflake, zig, type Wear } from './art';
 import { disc, hill, hills, peak, registerFarSkies, type Scene } from './backdrop';
 
@@ -13,8 +15,123 @@ import { disc, hill, hills, peak, registerFarSkies, type Scene } from './backdro
 
 type Ctx = CanvasRenderingContext2D;
 
+/* ---------------- what answers to the flight ---------------- */
+
+/** Great pale banks of cloud, far off and slow, so a tall sky by day is deep and not one flat blue. */
+function banks(ctx: Ctx, sc: Scene): void {
+  const { sk, box, u, time, sway, w, h, sky } = sc;
+  ctx.fillStyle = sk.drift;
+  ctx.globalAlpha = sc.pal.dark ? 0.12 : 0.24;
+  const r = Math.min(w * 0.17, u * 2.5);
+  const span = w + r * 8;
+  for (let i = 0; i < 3; i++) {
+    const x = box.l - r * 4 + ((((noise(i * 3 + sky * 11 + 401) + i / 3) * span + time * u * 0.07) % span) + span) % span - sway * u * 0.15;
+    const y = box.t + h * (0.24 + i * 0.17 + noise(i + sky * 7 + 420) * 0.05);
+    ctx.beginPath();
+    // (one outline: a row of domes over a flat foot)
+    ctx.moveTo(x - r * 2.2, y);
+    for (const [dx, q] of [[-1.75, 0.45], [-0.75, 0.8], [0.5, 0.62], [1.55, 0.5]] as const) ctx.arc(x + dx * r, y - r * 0.2, q * r, Math.PI, 0);
+    ctx.lineTo(x + r * 2.2, y);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** How far the way is done, told by the sky: a rainbow that grows from one side to the other by day, a row of stars that are joined one by one by night. */
+function way(ctx: Ctx, sc: Scene): void {
+  const { life, pal, sk, box, u, w, h, b } = sc;
+  if (!life) return;
+  const R = Math.min(w * 0.64, h * 0.6);
+  const x = (box.l + box.r) / 2;
+  const y = b + u * 0.5;
+  // (from where it comes in at the screen's side)
+  const a = Math.acos(Math.min(1, (w * 0.5) / R));
+  const from = Math.PI + a;
+  const sweep = Math.PI - a * 2;
+  if (!sk.night) {
+    const wide = u * 0.34;
+    const to = from + sweep * life.done;
+    if (life.done > 0) {
+      ctx.lineCap = 'butt'; ctx.lineWidth = wide + 0.5; ctx.globalAlpha = pal.dark ? 0.26 : 0.38;
+      for (let i = 0; i < 6; i++) { ctx.strokeStyle = pal.rainbow[i]!; ctx.beginPath(); ctx.arc(x, y, R - i * wide, from, to); ctx.stroke(); }
+      if (life.grows) { ctx.globalAlpha = 0.9; ctx.fillStyle = sk.drift; for (let i = 0; i < 3; i++) { ctx.beginPath(); starPath(ctx, x + Math.cos(to) * (R - i * wide * 2.2), y + Math.sin(to) * (R - i * wide * 2.2), u * (0.2 - i * 0.04), sc.time * 2 + i); ctx.fill(); } }
+      ctx.globalAlpha = 1;
+    }
+    return;
+  }
+  const n = 8;
+  const at = (i: number): readonly [number, number] => { const q = from + (sweep * (i + 0.5)) / n; const d = R * (0.94 + noise(i + sc.sky * 5 + 440) * 0.12); return [x + Math.cos(q) * d, y + Math.sin(q) * d]; };
+  const lit = life.done * n;
+  ctx.strokeStyle = ctx.fillStyle = sk.drift; ctx.lineWidth = Math.max(1, u * 0.05); ctx.lineCap = 'round'; ctx.globalAlpha = 0.4;
+  ctx.beginPath();
+  for (let i = 0; i < n - 1 && i + 1 < lit; i++) { const [px, py] = at(i); const [qx, qy] = at(i + 1); const k = Math.min(1, lit - i - 1); ctx.moveTo(px, py); ctx.lineTo(px + (qx - px) * k, py + (qy - py) * k); }
+  ctx.stroke();
+  for (let i = 0; i < n; i++) { const on = Math.max(0, Math.min(1, lit - i)); const [px, py] = at(i); ctx.globalAlpha = 0.3 + 0.55 * on; ctx.beginPath(); starPath(ctx, px, py, u * (0.1 + 0.13 * on)); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+
+/** Those who look up from the ground, by sky; the pilot is not among them. */
+const CREW: readonly FriendId[] = ['tup', 'oac', 'mimi', 'martinel', 'nori', 'ilinca', 'sori'];
+const FEEL: Feeling = { now: 0, still: false, joy: 0, gasp: false };
+/** The `i`th friend of this sky with the feet at (x, y). */
+function friend(ctx: Ctx, sc: Scene, i: number, x: number, y: number): void {
+  const { life, u, sky, time } = sc;
+  if (!life || life.side < 0) return;
+  const crew = CREW.length - 1;
+  let id = CREW[(i + sky * 2) % CREW.length]!;
+  if (id === life.pilot) id = CREW[(CREW.indexOf(id) + crew - 2) % CREW.length]!;
+  const r = Math.max(10, u * 0.46);
+  FEEL.now = time * 1000 + 5000; FEEL.still = life.still; FEEL.joy = life.joy; FEEL.gasp = life.gasp;
+  drawWatcher(ctx, id, x, y - r, r, i, FEEL, (life.x - x) / (u * 4), -0.9, 'rgb(0 0 0 / 0.14)');
+}
+/** Whether a friend at `x` is out of the rocket's way. */
+function clear(sc: Scene, x: number): boolean { const { side } = sc.life!; return side === 0 || (x < sc.box.l + side - sc.u * 0.6 && x > sc.box.l + sc.u * 0.6); }
+/** Friends standing on the near hill (`cx`, `rx` in widths of the screen, `ry` in units), at `ks` of it. */
+function onHill(ctx: Ctx, sc: Scene, ks: readonly number[], cx: number, rx: number, ry: number): void {
+  const wide = Math.min(sc.w, sc.u * 14);
+  const side = sc.life!.side;
+  ks.forEach((k, i) => { const x = side > 0 ? sc.box.l + side - sc.u * (0.75 + i * 1.3) - sc.near : k * wide; if (side > 0 && side < sc.u * (1.3 + i * 1.3)) return; const t = (x / sc.w - cx) / rx; friend(ctx, sc, i, sc.near + x, sc.b - sc.u * (ry * Math.sqrt(Math.max(0, 1 - t * t)) - 0.28)); });
+}
+/** The friends on the ground of a sky that has some. */
+function crowd(ctx: Ctx, sc: Scene): void {
+  const { sky, u, w, near, far, b, box, pal } = sc;
+  if (!sc.life) return;
+  switch (sky) {
+    case 0: onHill(ctx, sc, [-0.13, 0.03, 0.15], 0.05, 0.62, 1.25); break;
+    case 1: {
+      // on a small pier, over the water
+      const side = sc.life.side;
+      const end = box.l + (side > 0 ? Math.min(side, u * 4.6) : Math.min(w * 0.4, u * 4.6));
+      ctx.fillStyle = pal.hazard.pebble.edge;
+      for (let x = end - u * 0.3; x > box.l; x -= u * 1.2) ctx.fillRect(x, b - u * 0.62, u * 0.14, u * 0.7);
+      ctx.beginPath(); ctx.roundRect(box.l - u, b - u * 0.8, end - box.l + u, u * 0.22, u * 0.08); ctx.fill();
+      friend(ctx, sc, 0, end - u * 0.75, b - u * 0.76); friend(ctx, sc, 1, end - u * 2, b - u * 0.76);
+      break;
+    }
+    case 2: { const step = Math.max(u * 2.3, w / 8); for (const [i, k] of [[0, -0.5], [1, 0.5], [2, -1.5], [3, -2.5], [4, -3.5]] as const) if ((i > 2) === sc.life.side > 0 && clear(sc, near + k * step)) friend(ctx, sc, i, near + k * step, b - u * 0.42); break; }
+    case 3: onHill(ctx, sc, [-0.22, -0.07, 0.08], -0.1, 0.5, 1.3); break;
+    case 4: case 7: onHill(ctx, sc, [-0.13, 0.0], -0.24, 0.5, 1.7); break;
+    case 5: onHill(ctx, sc, [-0.2, -0.04, 0.12], 0.05, 0.62, 1.25); break;
+    // two who climbed up to see
+    case 6: for (const i of [1, 2, 0]) if (i ? clear(sc, near + (i - 1.5) * Math.max(u * 4.2, w / 4)) : sc.life.side > 0) friend(ctx, sc, i, near + (i - 1.5) * Math.max(u * 4.2, w / 4), b - u * (1.6 + noise(i + 55)) + u * 0.2); break;
+    case 8: for (const i of [0, 1]) {
+      const x = sc.life.side > 0 ? box.l + sc.life.side - u * (1 + i * 1.7) : far + (0.04 + i * 0.14) * Math.max(w * 0.7, u * 8);
+      if (sc.life.side < 0 || x < box.l + u) continue;
+      const t = (x - far) / Math.max(w * 0.7, u * 8);
+      friend(ctx, sc, i, x, b + u * (0.65 - 2.6 * Math.sqrt(Math.max(0, 1 - t * t))));
+    } break;
+    case 11: if (sc.life.side === 0) { friend(ctx, sc, 0, near - u * 0.86, b - u * 0.05); friend(ctx, sc, 1, near + u * 0.86, b - u * 0.05); } break;
+    default:
+  }
+}
+
 /** What hangs in the sky, behind the first layer of drifting things. */
 function feature(ctx: Ctx, sc: Scene): void {
+  if (!sc.sk.night) banks(ctx, sc);
+  if (sc.sky !== 5) way(ctx, sc);
+  things(ctx, sc);
+}
+function things(ctx: Ctx, sc: Scene): void {
   const { sky, pal, sk, box, u, time, sway, w, h, far, b } = sc;
   switch (sky) {
     case 3: case 11: {
@@ -147,8 +264,12 @@ function house(ctx: Ctx, x: number, y: number, s: number, wall: string, roof: st
   ctx.fillStyle = lamp; ctx.fillRect(x - s * 0.12, y - s * 0.42, s * 0.24, s * 0.24);
 }
 
-/** What stands at the horizon. */
+/** What stands at the horizon, and who looks up from it. */
 function horizon(ctx: Ctx, sc: Scene): void {
+  ground(ctx, sc);
+  crowd(ctx, sc);
+}
+function ground(ctx: Ctx, sc: Scene): void {
   const { sky, pal, sk, box, u, sway, time, w, far, near, b } = sc;
   switch (sky) {
     case 0: {

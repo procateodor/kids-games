@@ -178,26 +178,6 @@ export function drawRock(ctx: G, pal: Palette, x: number, y: number, R: number, 
   ctx.beginPath(); dot(ctx, x - R * 0.5, y - R * 0.5, R * 0.17); dot(ctx, x - R * 0.3, y - R * 0.66, R * 0.13); dot(ctx, x - R * 0.62, y - R * 0.28, R * 0.1); ctx.fill();
 }
 
-/**
- * A near miss (a friendly sign, worth nothing): three short strokes on the side that was close, and the drop of a "phew"
- * that flies off the other way. `t` runs 0 to 1; `side` is where the danger was, −1 left, 1 right; the right way up.
- */
-export function drawPhew(ctx: G, pal: Palette, side: number, half: number, r: number, t: number, still: boolean) {
-  const go = still ? 0.6 : 1 - (1 - t) * (1 - t);
-  ctx.globalAlpha = Math.min(1, (1 - t) * 3);
-  ctx.strokeStyle = pal.barrierLight;
-  ctx.lineCap = 'round';
-  ctx.lineWidth = Math.max(2.5, r * 0.2);
-  ctx.beginPath();
-  for (let i = -1; i <= 1; i++) { const a = i * 0.55; const d = half + r * (0.15 + go * 0.45); const l = r * (i ? 0.4 : 0.58); ctx.moveTo(side * (d + (Math.cos(a) - 1) * r), Math.sin(a) * d); ctx.lineTo(side * (d + (Math.cos(a) - 1) * r + Math.cos(a) * l), Math.sin(a) * (d + l)); }
-  ctx.stroke();
-  const x = -side * (half * 0.6 + go * r * 1.3); const y = -r * 0.9 - Math.sin(Math.min(1, go * 1.15) * Math.PI * 0.8) * r * 0.75; const d = r * 0.3;
-  ctx.fillStyle = pal.drop;
-  ctx.beginPath(); ctx.moveTo(x, y - d * 1.9); ctx.quadraticCurveTo(x + d * 1.1, y - d * 0.5, x + d, y); ctx.arc(x, y, d, 0, Math.PI); ctx.quadraticCurveTo(x - d * 1.1, y - d * 0.5, x, y - d * 1.9);
-  ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.stroke(); ctx.fill();
-  ctx.globalAlpha = 1;
-}
-
 export interface CarLook { left: boolean; right: boolean; /** The flames' length (about 1). */ flick: number; /** The front wheels' turn (radians). */ steer: number; dizzy: boolean; glad: boolean; /** How far the bear leans across. */ lean: number }
 
 /**

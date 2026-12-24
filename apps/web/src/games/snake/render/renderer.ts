@@ -5,6 +5,7 @@ import { fitsBetterTransposed } from '../engine/config';
 import { DX, DY, type GameConfig, type GameState, type Item, type SnakeEvent } from '../engine/types';
 import { BodyPath, drawGuard, drawHead, drawPortal, starPath, type HeadLook } from './actors';
 import { paintHedge, paintLawn, paintMeadow, paintWalls, paintWrapMarks, type FieldBox } from './field';
+import { SnakeLife, seats } from './life';
 import { mixRGB, rgb, type Palette } from './palette';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
 import { Milestones, clothOf } from '../../kit/milestone';
@@ -105,6 +106,11 @@ export class SnakeRenderer {
   oy = 0;
   private layer: HTMLCanvasElement | null = null;
   private layerDirty = true;
+  /** What answers to the snake (render/life.ts), and where the head and the tail were at the last step. */
+  private readonly life = new SnakeLife();
+  private readonly box: FieldBox = { cell: 0, ox: 0, oy: 0, x0: 0, y0: 0, x1: 0, y1: 0 };
+  private wasHead = -1;
+  private wasTail = -1;
   reducedMotion = false;
 
   private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '' }));
@@ -174,6 +180,7 @@ export class SnakeRenderer {
     for (const p of this.popups) p.on = false;
     for (const r of this.rings) r.on = false;
     this.pops.clear();
+    this.wasHead = this.wasTail = -1;
     this.shake = 0;
     this.headAngleSet = false;
     this.waves.fill(-1e9);
@@ -387,7 +394,10 @@ export class SnakeRenderer {
     const b: FieldBox = { cell: this.cell, ox: this.ox, oy: this.oy, x0: this.x0 - room, y0: this.y0 - room, x1: this.x1 + room, y1: this.y1 + room };
     g.clearRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
     const pal = this.pal;
-    if (this.bleeds) paintMeadow(g, b, cfg, pal, this.place);
+    Object.assign(this.box, b);
+    const stand = this.bleeds ? seats({ ...b, x0: this.x0, x1: this.x1 }, cfg) : [];
+    this.life.begin(stand);
+    if (this.bleeds) paintMeadow(g, b, cfg, pal, this.place, stand);
     // the field's edge: a low hedge where it is a wall, arrows where the snake goes through it
     if (cfg.wrap) paintWrapMarks(g, b, cfg, pal);
     else paintHedge(g, b, cfg, pal, this.place);
@@ -431,6 +441,7 @@ export class SnakeRenderer {
     ctx.drawImage(this.layer!, 0, 0);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, (this.bleed.left + sx) * this.dpr, (this.bleed.top + sy) * this.dpr);
 
+    this.stir(s, now);
     this.drawPortals(now);
     for (const it of s.items) this.drawItem(it, s, now);
     this.drawPatrollers(s, a, now);
@@ -439,6 +450,20 @@ export class SnakeRenderer {
     // what was just eaten pops over the head that ate it
     this.pops.draw(this.ctx, now);
     this.drawEffects(now, dt);
+  }
+
+  /** What answers to the snake: the grass it goes through, who watches it. */
+  private stir(s: GameState, now: number) {
+    const { ctx, life, reducedMotion: still } = this;
+    const head = s.snake[0]!; const tail = s.snake[s.snake.length - 1]!;
+    if (!still && s.tick > 0 && s.status === 'playing') {
+      if (tail !== this.wasTail && this.wasTail >= 0) life.leave(this.cx(this.wasTail), this.cy(this.wasTail), now);
+      if (head !== this.wasHead) life.enter(head, this.cx(head), this.cy(head), DX[s.dir]!, DY[s.dir]!, this.cell, now);
+    }
+    this.wasHead = head; this.wasTail = tail;
+    if (!still) life.drawFloor(ctx, this.pal, this.cell, this.place, now);
+    const won = s.status === 'won';
+    life.drawRound(ctx, this.pal, this.box, s.cfg, this.place, this.cx(head), this.cy(head), won ? 1 : clamp01(1 - (now - this.ateAt) / 1100), s.status === 'lost' || now - this.hurtAt < 900, now, still);
   }
 
   /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the head. */

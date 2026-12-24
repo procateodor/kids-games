@@ -1,3 +1,5 @@
+import { noise, TAU } from '../../kit/canvas';
+import type { Watchers } from '../../kit/watchers';
 import type { Palette } from './palette';
 
 /**
@@ -7,17 +9,9 @@ import type { Palette } from './palette';
  * road, and what stands beside it is larger and paler than what is driven round or gathered.
  */
 
-const TAU = Math.PI * 2;
 
 /** What is on screen, and where the road lies in it; `zero` is the height on the screen of the road's own start. */
 export interface View { x0: number; x1: number; y0: number; y1: number; left: number; right: number; zero: number; cell: number }
-
-/** A whole number scrambled into [0, 1): what stands beside the road comes from its place along it. */
-export function noise(n: number): number {
-  let h = Math.imul(n | 0, 0x9e3779b1);
-  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
-  return (h >>> 0) / 4294967296;
-}
 
 type Ctx = CanvasRenderingContext2D;
 const dot = (ctx: Ctx, x: number, y: number, r: number) => { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); };
@@ -44,7 +38,7 @@ function tree(ctx: Ctx, x: number, y: number, r: number, dark: string, light: st
 const PLOT = { len: 3.6, deep: 3.7 } as const;
 
 /** The town: a pavement with its lamps, trees and benches, then houses, shops and small parks behind their hedges. */
-export function drawTown(ctx: Ctx, pal: Palette, v: View) {
+export function drawTown(ctx: Ctx, pal: Palette, v: View, fans: Watchers) {
   const { cell, y0, y1 } = v;
   const c = pal.town;
   const len = PLOT.len * cell;
@@ -79,8 +73,11 @@ export function drawTown(ctx: Ctx, pal: Palette, v: View) {
       if (y + len < y0 - cell) break;
       const x = edge + s * Math.max(pave * 0.6, cell * 0.4);
       drawLamp(ctx, pal, edge + s * pave * 0.3, y, s, cell);
-      box(ctx, c.pit, x - s * cell * 0.2, y - len * 0.5 - cell * 0.2, cell * 0.4, cell * 0.4, s, cell * 0.05);
-      tree(ctx, x, y - len * 0.5, cell * 0.3, c.tree, c.treeLight, c.shade);
+      // (and no tree behind a friend who watches)
+      if (fans.free(x, y - len * 0.5, cell * 0.3)) {
+        box(ctx, c.pit, x - s * cell * 0.2, y - len * 0.5 - cell * 0.2, cell * 0.4, cell * 0.4, s, cell * 0.05);
+        tree(ctx, x, y - len * 0.5, cell * 0.3, c.tree, c.treeLight, c.shade);
+      }
       if (pave > cell * 0.8 && noise(k * 13 + side) < 0.6) drawBench(ctx, pal, edge + s * pave * 0.72, y - len * 0.25, s, cell);
     }
   }
