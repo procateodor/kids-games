@@ -17,6 +17,8 @@ export const MAX_STEPS_PER_FRAME = 4;
 /** How long each of 3, 2, 1 shows, and how long the last word („Hai!”) does. */
 export const COUNT_MS = 600;
 export const GO_MS = 350;
+/** Where the countdown starts: 3 before a first go and after a pause, 1 when trying again (the board is known and the hands are on it: a second less to wait). */
+export const COUNT_FROM = { start: 3, again: 1 } as const;
 /** The pause between the end of a run and its result panel: long enough for the board's own win (D-210) or crash to be seen. */
 export const RESULT_DELAY_MS = { won: 1200, lost: 1100 } as const;
 
@@ -315,9 +317,13 @@ export function useCountdown({ active, count, setCount, sound, go, onGo, onDone 
 }) {
   const latest = useRef({ setCount, onGo, onDone });
   latest.current = { setCount, onGo, onDone };
+  const counting = useRef(false);
   useEffect(() => {
-    if (!active) return;
-    if (count === 3) sound.count(false);
+    if (!active) { counting.current = false; return; }
+    if (!counting.current) {
+      counting.current = true;
+      if (count > 0) sound.count(false); else { sound.count(true); latest.current.onGo(go); }
+    }
     const id = window.setTimeout(() => {
       const l = latest.current;
       if (count > 1) { l.setCount(count - 1); sound.count(false); }

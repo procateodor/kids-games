@@ -136,6 +136,7 @@ export function PiecesGame(props: PiecesGameProps) {
     props, t, sound,
     create: (seed) => createGame(configFromLevel(level, seed)),
     stepMs: STEP_MS,
+    unhurried: true,
     tick,
     bot: (s) => botMove(s),
     outcome: outcomeOf,

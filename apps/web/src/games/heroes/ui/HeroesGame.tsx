@@ -236,6 +236,7 @@ export function HeroesGame(props: HeroesGameProps) {
       return s;
     },
     stepMs: (s) => STEP_MS / s.speed,
+    unhurried: true,
     tick,
     // (the simulated player is a file apart, fetched only when it is asked to play)
     bot: (s) => bot.current?.(s),
@@ -523,7 +524,7 @@ export function HeroesGame(props: HeroesGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={news ? `${title} · ${news.line}` : title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
+        <StandardResult t={t} outcome={outcome} title={title} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost.title, hint: outcome.won ? '' : lostHint(), icon: <Moon aria-hidden />, pose: 'think', more: { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } }}
           extra={news?.tile ?? { label: t.stats.coins, value: `+${gave?.coins ?? 0}`, icon: <Coins aria-hidden />, tone: 'gold' }}

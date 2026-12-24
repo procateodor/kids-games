@@ -432,6 +432,8 @@ export interface ResultWonProps {
   t: ShellStrings;
   /** The level's name. */
   title: string;
+  /** What the win brings, or the next thing to look forward to: a line of its own under the level's name. */
+  news?: string;
   /** The level was a unit's challenge. */
   boss?: boolean;
   stars: number;
@@ -447,17 +449,17 @@ export interface ResultWonProps {
 }
 
 /** A level won: the library's level-complete card (stars, the score, the XP and one number of the game's own). */
-export function ResultWon({ t, title, boss = false, stars, score, xp, extra, still, hasNext, onNext, onRetry }: ResultWonProps) {
+export function ResultWon({ t, title, news, boss = false, stars, score, xp, extra, still, hasNext, onNext, onRetry }: ResultWonProps) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.querySelector('button')?.focus({ preventScroll: true }); }, []);
   return (
     <Panel labelledBy={id} sudden="result">
       <Card ref={box} padding="lg" className={CARD}>
-        <span id={id} className="sr-only">{boss ? t.wonBoss : t.won} {title}</span>
+        <span id={id} className="sr-only">{boss ? t.wonBoss : t.won} {title}{news && `. ${news}`}</span>
         <LevelCompleteCard
           title={boss ? t.wonBoss : t.won}
-          subtitle={title}
+          subtitle={news ? <>{title}<b className="block text-foreground">{news}</b></> : title}
           stars={stars}
           starsLabel={t.starsOf}
           celebrate={!still}

@@ -5,7 +5,7 @@ import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
-  RESULT_DELAY_MS, isPauseKey, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, RESULT_DELAY_MS, isPauseKey, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -173,9 +173,9 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
 
   /* ---------- phases and input ---------- */
 
-  const begin = () => {
+  const begin = (from: number = COUNT_FROM.start) => {
     sound.unlock();
-    setCount(3);
+    setCount(from);
     setPhase('countdown');
   };
   // endless: the run from the start panel takes the boosts bought for it (D-174), called out as it goes
@@ -204,7 +204,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
-    begin();
+    begin(COUNT_FROM.again);
     focusPause();
   };
   /** A lane to the left (-1) or to the right (1), while the road is live (the countdown too: the car may line up before "go"). */

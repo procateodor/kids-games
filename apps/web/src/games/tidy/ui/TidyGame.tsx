@@ -85,6 +85,7 @@ export function TidyGame(props: TidyGameProps) {
     props, t, sound,
     create: (seed) => createGame(configFromLevel(level, seed)),
     stepMs: STEP_MS,
+    unhurried: !level.rounds.some((d) => d.shelf),
     tick,
     // up and down go by the table's columns as the picture lays them out
     before: (s) => { const r = renderer.current; if (r && r.cols !== s.cols) setCols(s, r.cols); },

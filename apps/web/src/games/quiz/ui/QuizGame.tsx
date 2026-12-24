@@ -185,6 +185,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       return createGame(configFromLevel(level, questions, seed));
     },
     stepMs: STEP_MS,
+    unhurried: true,
     tick,
     bot: botMove,
     outcome: outcomeOf,
@@ -344,7 +345,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={news ? `${title} · ${news.line}` : title} boss={level.boss} best={bestScore} still={game.still} who={cast.host}
+        <StandardResult t={t} outcome={outcome} title={title} news={news?.line} boss={level.boss} best={bestScore} still={game.still} who={cast.host}
           goal={{ value: outcome.foodEaten ?? 0, max: level.questions, label: t.stats.right }}
           lost={{ heading: t.lost.heading, hint: t.lost.hint(outcome.foodEaten ?? 0, level.need), icon: <Heart aria-hidden />, pose: 'think' }}
           extra={news?.tile ?? { label: t.stats.right, value: `${outcome.foodEaten ?? 0}/${level.questions}`, tone: 'green' }}

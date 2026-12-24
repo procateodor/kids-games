@@ -8,7 +8,7 @@ import { chances } from './help';
 import { headingFont } from './palette';
 import { hashString } from './rng';
 import {
-  RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, usePauseOnLeave,
+  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, usePauseOnLeave,
   type Bleed, type CalloutState, type LoopClock,
 } from './run';
 import type { GameSound } from './sound';
@@ -82,6 +82,8 @@ export interface SessionSpec<S extends Runnable, E, H> {
   onKeyUp?(e: KeyboardEvent, s: S): void;
   /** A gamepad's key went down while the board is live (the directions too, once each time they are pushed). */
   onPad?(button: PadButton, s: S, phase: Phase): void;
+  /** Nothing moves until the player does (a turn, a question, a thing to put away): no 3-2-1 before it, only the word. */
+  unhurried?: boolean;
   /** Space is the game's own key (a jump, a shot): only Escape and P pause. */
   spaceActs?: boolean;
   /** An adventure level differs on every try (a puzzle dealt anew) rather than being the same from its id. */
@@ -220,9 +222,9 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
 
   /* ---------- phases ---------- */
 
-  const begin = () => {
+  const begin = (from: number = COUNT_FROM.start) => {
     sound.unlock();
-    setCount(3);
+    setCount(latest.current.unhurried ? 0 : from);
     setPhase('countdown');
   };
   const refresh = () => {
@@ -264,7 +266,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     const p = latest.current.props;
     if (p.mode === 'adventure' && p.hearts === 0 && p.onOutOfHearts) { p.onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
-    begin();
+    begin(COUNT_FROM.again);
     refocus();
   };
   const exit = () => {

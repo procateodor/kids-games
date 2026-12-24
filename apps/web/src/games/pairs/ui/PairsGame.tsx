@@ -3,7 +3,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { GameStage } from '../../kit/GameStage';
 import {
-  RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { usePad, type PadButton } from '../../kit/gamepad';
@@ -259,9 +259,9 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
 
   /* ---------- phases and input ---------- */
 
-  const begin = () => {
+  const begin = (from: number = COUNT_FROM.start) => {
     sound.unlock();
-    setCount(3);
+    setCount(from);
     setPhase('countdown');
   };
   // endless: the run from the start panel takes the boosts bought for it (D-174), called out as it goes
@@ -292,7 +292,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
-    begin();
+    begin(COUNT_FROM.again);
     toBoard();
   };
 

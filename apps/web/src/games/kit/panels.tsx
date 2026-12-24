@@ -81,6 +81,8 @@ export interface StandardResultProps {
   t: ShellStrings;
   outcome: GameOutcome;
   title: string;
+  /** A won level: what it brings, or what comes next (a line of its own). */
+  news?: string;
   boss?: boolean;
   /** Endless: the small line under the heading (the mode and the difficulty). */
   subtitle?: string;
@@ -100,9 +102,9 @@ export interface StandardResultProps {
 }
 
 /** The end of a run: a level won, a level lost, or an endless run over. */
-export function StandardResult({ t, outcome, title, boss, subtitle, best, still, goal, lost, extra, who, hasNext, onNext, onRetry, onExit }: StandardResultProps) {
+export function StandardResult({ t, outcome, title, news, boss, subtitle, best, still, goal, lost, extra, who, hasNext, onNext, onRetry, onExit }: StandardResultProps) {
   if (outcome.mode === 'adventure' && outcome.won) {
-    return <ResultWon t={t} title={title} boss={!!boss} stars={outcome.stars} score={outcome.score} xp={outcome.xp} extra={extra} still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />;
+    return <ResultWon t={t} title={title} news={news} boss={!!boss} stars={outcome.stars} score={outcome.score} xp={outcome.xp} extra={extra} still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />;
   }
   if (outcome.mode === 'adventure') {
     return <ResultLost t={t} title={title} heading={lost.heading} icon={lost.icon} hint={lost.hint} who={who} pose={lost.pose ?? 'sad'} score={outcome.score} goal={goal} still={still} more={lost.more} onRetry={onRetry} onExit={onExit} />;

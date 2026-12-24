@@ -173,6 +173,7 @@ export function ArenaGame(props: ArenaGameProps) {
       return createGame(configFromLevel(level, cornerFor(kept, level.stage), seed, supportFor(kept, level.stage)));
     },
     stepMs: STEP_MS,
+    unhurried: true,
     tick,
     // (the simulated player is a file apart, fetched only when it is asked to play)
     bot: (s) => bot.current?.(s),
@@ -401,7 +402,7 @@ export function ArenaGame(props: ArenaGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={news ? `${title} · ${news.line}` : title} boss={level.boss} best={bestScore} still={game.still} goal={null} who="tup"
+        <StandardResult t={t} outcome={outcome} title={title} news={news?.line} boss={level.boss} best={bestScore} still={game.still} goal={null} who="tup"
           lost={{
             heading: t.lost[cause].title,
             hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support, lends(save, level.stage)) : ''} ${campWaits(save) ? t.lostMore.camp(pointsLeft(save)) : ''}`.replace(/\s+/g, ' ').trim(),

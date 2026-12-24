@@ -6,7 +6,7 @@ import { Fingers } from '../../kit/fingers';
 import { usePad, type PadButton } from '../../kit/gamepad';
 import { headingFont } from '../../kit/palette';
 import {
-  RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -304,9 +304,9 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
 
   /* ---------- phases ---------- */
 
-  const begin = () => {
+  const begin = (from: number = COUNT_FROM.start) => {
     sound.unlock();
-    setCount(3);
+    setCount(from);
     setPhase('countdown');
   };
   // endless: the run from the start panel takes the boosts bought for it (D-174), called out as it goes
@@ -341,7 +341,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
-    begin();
+    begin(COUNT_FROM.again);
     toBoard();
   };
 

@@ -6,7 +6,7 @@ import { usePad } from '../../kit/gamepad';
 import { placeOf } from '../../kit/place';
 import { hashString } from '../../kit/rng';
 import {
-  RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -376,9 +376,9 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
 
   /* ---------- phases ---------- */
 
-  const begin = () => {
+  const begin = (from: number = COUNT_FROM.start) => {
     sound.unlock();
-    setCount(3);
+    setCount(from);
     setPhase('countdown');
   };
   // endless: the run from the start panel takes the boosts bought for it (D-174), called out as it goes
@@ -412,7 +412,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
-    begin();
+    begin(COUNT_FROM.again);
     toBoard();
   };
   /** The third helper: in the adventure the level again from its start (no countdown: the child is mid-thought); in endless the puzzle as it was dealt. */

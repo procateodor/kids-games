@@ -15,7 +15,8 @@ import { configForEndless, configFromLevel, endlessLoadout, type Shape } from '.
 import { PLACE_KINDS, SKILLS } from '../engine/data';
 import { STEP_MS, TANK_STEPS, bossOf, choose, createGame, equip, steer, tick, walkTo, xpShare } from '../engine/game';
 import { LEVELS, levelById, stageNumber } from '../engine/levels';
-import { BOSS_NAMES, HERO_NAMES, ITEM_NAMES, KIND_NAMES, SKILL_LINES, SKILL_NAMES } from '../engine/names';
+import { BOSS_NAMES, HERO_NAMES, ITEM_NAMES, KIND_NAMES, SKILL_NAMES } from '../engine/names';
+import type { SKILL_LINES as SkillLines } from '../engine/skillLines';
 import { SLOTS, applyRewards, campWaits, helpFor, lent, loadoutOf, readSave, type Save } from '../engine/save';
 import { adventureStars, coinsOf, goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, KindId, SkillId } from '../engine/types';
@@ -35,6 +36,10 @@ export const GAME_ID = 'stropii';
 /** What a win has to tell (ui/news.tsx), asked for as the game's file comes: it is first needed at the end of a run. */
 let newsOf: typeof NewsOf | null = null;
 void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
+
+/** The skills' lines, asked for the same way: should they not come, a card still has its name, picture and tier. */
+let skillLines: typeof SkillLines | null = null;
+void import('../engine/skillLines').then((m) => { skillLines = m.SKILL_LINES; }, () => {});
 
 /** The camp's screens in their dialog, fetched when the camp is first opened (they are not part of playing). */
 const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
@@ -189,7 +194,7 @@ function SkillCards({ t, locale, cards, levels, keys, onPick }: { t: SplashStrin
             const look = TIER[tier];
             const level = levels[id] + 1;
             const name = SKILL_NAMES[id][locale];
-            const line = SKILL_LINES[id][locale];
+            const line = skillLines?.[id][locale];
             return (
               <button key={id} ref={i === 0 ? first : undefined} type="button" data-skill={id} onClick={() => pick(i)}
                 className={cn('slab-border flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-2xl border-2 bg-card px-3 py-2 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-0.5 sm:max-w-56 sm:flex-col sm:p-4 sm:text-center short:flex-col short:gap-1 short:p-2 short:text-center',
@@ -204,7 +209,7 @@ function SkillCards({ t, locale, cards, levels, keys, onPick }: { t: SplashStrin
                       <span aria-hidden>{look.mark}</span>{t.choice.tier[tier]}{level > 1 ? `, ${t.choice.level(level)}` : ''}<span className="sr-only">. </span>
                     </span>
                   </span>
-                  <span className="text-small font-bold text-muted-foreground short:text-caption">{line}</span>
+                  {line && <span className="text-small font-bold text-muted-foreground short:text-caption">{line}</span>}
                 </span>
                 {keys && <kbd aria-hidden className="hidden rounded-md bg-muted px-2 py-0.5 text-caption font-black text-muted-foreground sm:block short:hidden">{i + 1}</kbd>}
               </button>
@@ -569,7 +574,7 @@ export function SplashGame(props: SplashGameProps) {
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
         // (what a first finish brought, or what comes next, is said in the result itself, after the trail's name)
-        <StandardResult t={t} outcome={outcome} title={news ? `${title} · ${news.line}` : title} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="oac"
+        <StandardResult t={t} outcome={outcome} title={title} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="oac"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost.title, hint: [t.lost.hint, ...(level ? [t.lost.help] : []), ...(gave > 0 ? [t.gave(gave)] : [])].join(' '), icon: <Bath aria-hidden />,
             // (with drops for a tier or a talent, the camp opens right here; its key stays once it has been used, as the focus comes back to it)

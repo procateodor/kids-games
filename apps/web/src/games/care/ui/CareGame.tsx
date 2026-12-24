@@ -103,6 +103,7 @@ export function CareGame(props: CareGameProps) {
     props, t, sound,
     create: (seed) => createGame(configFromLevel(level, seed)),
     stepMs: STEP_MS,
+    unhurried: true,
     tick,
     before: (s, pad) => {
       const held = session.current?.held;
