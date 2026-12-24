@@ -1,3 +1,4 @@
+import { clamp, clamp01, easeOutBack, TAU } from '../../kit/canvas';
 import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
@@ -6,7 +7,8 @@ import type { GameConfig, GameState, Gate, Item, JetEvent } from '../engine/type
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
-import { drawBar, drawCone, drawPhew, drawPlayerCar, drawRock, drawSurface, star, type CarLook, type Road } from './actors';
+import { drawBar, drawCone, drawPlayerCar, drawRock, drawSurface, star, type CarLook, type Road } from './actors';
+import { drawPhew } from '../../kit/phew';
 import { Roadside, drawLife, type Mood, type View } from './scenery';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
@@ -21,7 +23,6 @@ import { Milestones, drawFlag } from '../../kit/milestone';
  * display's own rate.
  */
 
-const TAU = Math.PI * 2;
 const MAX_PARTICLES = 90;
 const MAX_POPUPS = 4;
 /**
@@ -40,9 +41,6 @@ const POP = { back: 0.15, gap: PLAYER.wid / 2 + 0.12, drift: 0.7, out: 0.22 } as
  * into sight 0.7 s before the car, and 0.9 s before it on a phone held upright. Now it is 0.9 s on both.)
  */
 const VIEW = { cells: 12.5, at: 2.7 } as const;
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
 interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; paper: boolean; keep: number }
 /** A number beside the car: `side` −1 left, 1 right; it moves with the car (its place is kept from the car, not the road). */
@@ -65,7 +63,7 @@ export class JetRenderer {
   readonly marks = new Milestones(400);
   /** The place beside the road, painted a stretch at a time; those who watch are drawn over it. */
   private readonly side = new Roadside();
-  private readonly mood: Mood = { now: 0, still: false, car: 0, cheer: 0, gasp: false, won: false };
+  private readonly mood: Mood = { now: 0, still: false, x: 0, y: 0, cheer: 0, gasp: false, won: false, near: 0 };
   private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, zero: 0, cell: 0 };
   /** The gates just passed: they swing after the car (by their place, and when). */
   private readonly passed = [{ x: -1e9, at: -1e9 }, { x: -1e9, at: -1e9 }, { x: -1e9, at: -1e9 }];
@@ -320,7 +318,7 @@ export class JetRenderer {
 
     if (live) this.watch(s, share, now);
     const { mood } = this;
-    mood.now = now; mood.still = this.reducedMotion; mood.car = this.cssH - cell * this.at; mood.won = s.status === 'won';
+    mood.now = now; mood.still = this.reducedMotion; mood.x = this.sy(this.across); mood.y = this.cssH - cell * this.at; mood.near = cell * 2.4; mood.won = s.status === 'won';
     mood.gasp = s.status === 'lost' || now - this.hurtAt < 900;
     mood.cheer = 0;
     for (const g of this.passed) mood.cheer = Math.max(mood.cheer, clamp01(1 - (now - g.at) / 1100));
@@ -441,7 +439,7 @@ export class JetRenderer {
       ctx.save();
       ctx.translate(this.sx(this.cam), this.sy(this.across));
       this.level();
-      drawPhew(ctx, pal, this.nearSide, PLAYER.wid * cell * 0.5, cell * 0.42, near, this.reducedMotion);
+      drawPhew(ctx, this.nearSide > 0 ? 0 : Math.PI, PLAYER.wid * cell * 0.5, cell * 0.42, near, this.reducedMotion, this.nearSide > 0 ? -1 : 1, pal.barrierLight, pal.drop, pal.barrierLight);
       ctx.restore();
     }
     this.drawPopups(now);

@@ -5,7 +5,9 @@ import type { Fruit, GameConfig, GameState, Item, Obstacle, RunnerEvent } from '
 import type { RunnerId } from '../who';
 import { FEET, drawFriend, type FriendPose } from './friends';
 import type { Palette } from './palette';
-import { DANDELIONS, clockAt, clockLane, drawBunting, drawClocks, drawFans, drawPhew, type Mood } from './glade';
+import { drawPhew } from '../../kit/phew';
+import type { Watched } from '../../kit/watchers';
+import { DANDELIONS, clockAt, clockLane, drawBunting, drawClocks, newFans } from './glade';
 import { placeOf, type Place } from '../../kit/place';
 import { TAU, clamp, clamp01, easeOutBack, noise } from '../../kit/canvas';
 import { drawBough, drawBush, drawButterflies, drawFinish, drawHog, drawLog, drawPathBits, drawPuddle, drawRock, star } from './props';
@@ -111,7 +113,8 @@ export class RunnerRenderer {
   readonly marks = new Milestones(400);
   private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, run: 0, cam: 0, m: 0, cell: 0 };
   private readonly plants = new Plants();
-  private readonly mood: Mood = { now: 0, still: false, dist: 0, x: 0, y: 0, cheer: 0, gasp: false, won: false };
+  private readonly fans = newFans();
+  private readonly mood: Watched = { now: 0, still: false, x: 0, y: 0, cheer: 0, gasp: false, won: false, near: 0 };
   /** When the runner last turned, jumped or slid (wall-clock ms): the friends beside the path hop for it. */
   private actAt = -1e9;
   /** The dandelions run through (render/glade.ts), and what tells the game's sound of one. */
@@ -387,7 +390,7 @@ export class RunnerRenderer {
 
     if (live) this.watch(s, now);
     const { mood } = this;
-    mood.now = now; mood.still = this.reducedMotion; mood.dist = this.cam; mood.x = this.laneX(across); mood.y = this.runY;
+    mood.now = now; mood.still = this.reducedMotion; mood.x = this.laneX(across); mood.y = this.runY; mood.near = this.m * 5;
     mood.cheer = clamp01(1 - (now - this.actAt) / 1000); mood.won = s.status === 'won'; mood.gasp = s.status === 'lost' || now - this.tripAt < 900;
 
     // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
@@ -413,9 +416,11 @@ export class RunnerRenderer {
       this.shake *= Math.pow(0.0015, dt);
     } else this.shake = 0;
 
+    const v = this.see();
+    this.fans.lay(v, v.run + v.cam * v.m, v.m);
     this.drawPlace();
     this.drawPath(s, now);
-    drawFans(ctx, pal, this.see(), this.who, mood);
+    this.fans.draw(ctx, mood, pal.shadow, this.who);
     if (this.cam < 40) drawClocks(ctx, pal, this.see(), this.clocks, now, this.reducedMotion);
     if (this.place < 3 && !this.reducedMotion) drawButterflies(ctx, pal, this.see(), now);
     this.drawMark(now);
@@ -440,12 +445,13 @@ export class RunnerRenderer {
     this.drawRunner(s, across, height, duck, now);
     for (const o of s.obstacles) if (o.kind === 'bough' && o.z <= this.cam) this.drawLowBough(o, now);
     this.drawSparks(dt, passed);
-    if (this.cam < 20) drawBunting(ctx, pal, this.see(), mood);
+    if (this.cam < 20) drawBunting(ctx, pal, this.see(), now, this.reducedMotion);
     const near = (now - this.nearAt) / 700;
     if (near >= 0 && near < 1) {
       ctx.save();
       ctx.translate(this.runnerX, this.runnerY);
-      drawPhew(ctx, pal, this.nearSide, this.cell * 0.36, this.cell * 0.3, near, this.reducedMotion);
+      const { nearSide } = this;
+      drawPhew(ctx, nearSide ? (nearSide > 0 ? 0 : Math.PI) : Math.PI / 2, this.cell * 0.36, this.cell * 0.3, near, this.reducedMotion, nearSide > 0 ? -1 : 1, pal.logLip, pal.water, pal.mark);
       ctx.restore();
     }
     this.drawPopups(now);
@@ -539,7 +545,7 @@ export class RunnerRenderer {
 
   /** What grows beside the path: the glade, the grove or the forest (render/scenery.ts). */
   private drawPlace() {
-    this.plants.fit(this.pal, this.cell, this.dpr);
+    this.plants.fit(this.pal, this.cell, this.dpr, this.fans);
     (this.place === 1 ? drawMeadow : this.place === 2 ? drawGrove : drawForest)(this.ctx, this.pal, this.see(), this.plants);
   }
   /** What is on screen at this frame, for the places' drawings (render/scenery.ts); written in place. */

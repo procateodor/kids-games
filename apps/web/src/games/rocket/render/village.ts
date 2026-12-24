@@ -1,6 +1,7 @@
-import { TAU, clamp, clamp01, noise } from '../../kit/canvas';
+import { TAU, clamp01, noise } from '../../kit/canvas';
 import type { Place } from '../../kit/place';
-import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
+import type { FriendId } from '../../kit/cast';
+import { drawWatcher, type Feeling } from '../../kit/watchers';
 import type { Palette } from './palette';
 import type { Seen } from './sky';
 
@@ -99,21 +100,11 @@ function sheep(g: G, pal: Palette, b: Seen, x: number, y: number, u: number, key
 }
 
 const CAST: Record<Place, readonly FriendId[]> = { 1: ['martinel', 'oac', 'ilinca', 'mimi'], 2: ['oac', 'ilinca', 'mimi'], 3: ['nori', 'sori'] };
-const look = newFace();
+const feel: Feeling = { now: 0, still: false, joy: 0, gasp: false };
 function friend(g: G, pal: Palette, b: Seen, w: Watch, who: FriendId, at: number, y: number, u: number, key: number) {
-  const x = (at - b.cam) * b.cell;
-  const near = clamp01(1.25 - Math.abs(w.x - at) / 3.2);
-  const joy = w.gasp ? 0 : w.won ? 1 : Math.max(near, w.joy);
-  const beat = b.now / 170 + key * 1.7;
-  const hop = b.still ? 0 : Math.abs(Math.sin(beat)) * joy;
-  look.blink = blinkAt(b.now, key * 0.6);
-  look.mood = w.gasp ? 2 : joy > 0.1 ? 1 : 0.4;
-  look.lookX = clamp((w.x - at) / 3, -1, 1);
-  look.lookY = -0.9;
-  look.stretch = b.still ? 1 : 1 + (hop - 0.45 * joy) * 0.18;
-  g.fillStyle = pal.village.shade;
-  g.beginPath(); g.ellipse(x, y, u * (0.95 - hop * 0.25), u * 0.2, 0, 0, TAU); g.fill();
-  drawFriend(g, who, x, y - u - hop * u * 0.7, u, look, b.still ? 0 : b.now);
+  feel.now = b.now; feel.still = b.still; feel.gasp = w.gasp;
+  feel.joy = w.won ? 1 : Math.max(clamp01(1.25 - Math.abs(w.x - at) / 3.2), w.joy);
+  drawWatcher(g, who, (at - b.cam) * b.cell, y - u, u, key, feel, (w.x - at) / 3, -0.9, pal.village.shade);
 }
 
 export function drawVillage(g: G, pal: Palette, b: Seen, place: Place, ground: number, w: Watch) {

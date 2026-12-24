@@ -1,3 +1,5 @@
+import { noise, TAU } from '../../kit/canvas';
+import type { Watchers } from '../../kit/watchers';
 import type { Palette } from './palette';
 
 /**
@@ -7,17 +9,9 @@ import type { Palette } from './palette';
  * stands on the path, and the trees keep their crowns off it.
  */
 
-const TAU = Math.PI * 2;
 
 /** What is on screen, and where the path lies in it: `run` is the height the runner's feet are at, `m` pixels to a metre. */
 export interface View { x0: number; x1: number; y0: number; y1: number; left: number; right: number; run: number; cam: number; m: number; cell: number }
-
-/** A whole number scrambled into [0, 1): what stands beside the path comes from its place along it. */
-export function noise(n: number): number {
-  let h = Math.imul(n | 0, 0x9e3779b1);
-  h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
-  return (h >>> 0) / 4294967296;
-}
 
 type Ctx = CanvasRenderingContext2D;
 const dot = (ctx: Ctx, x: number, y: number, r: number) => { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); };
@@ -33,7 +27,10 @@ export class Plants {
   private cell = 0;
   private dpr = 0;
 
-  fit(pal: Palette, cell: number, dpr: number) {
+  private fans?: Watchers;
+
+  fit(pal: Palette, cell: number, dpr: number, fans?: Watchers) {
+    this.fans = fans;
     if (pal === this.pal && cell === this.cell && dpr === this.dpr) return;
     this.pal = pal; this.cell = cell; this.dpr = dpr;
     this.made.clear();
@@ -43,6 +40,8 @@ export class Plants {
   draw(ctx: Ctx, what: number, paint: Paint, kind: number, x: number, y: number, lo: number, hi: number, share: number, wide = 1.28) {
     const size = Math.floor(share * 4);
     const r = this.cell * (lo + ((hi - lo) * size) / 3);
+    // (nothing tall behind a friend who watches: a green one could not be seen there)
+    if (what < 5 && this.fans && !this.fans.free(x, paint === fir ? y - r : y, paint === fir ? r * 1.5 : r)) return;
     const key = (what * 8 + kind) * 4 + size;
     // room for the widest (a mushroom's neighbours, a fern) and the tallest (a fir)
     const up = r * (paint === fir ? 2.75 : 1.25);

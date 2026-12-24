@@ -2,14 +2,16 @@ import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { BLINK_AT, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
-import { TAU } from '../../kit/canvas';
+import { clamp, clamp01, easeOutBack, TAU, noise } from '../../kit/canvas';
 import { drawPlant, drawPlayerCar, drawSurface, drawVehicle, star, type CarLook, type Road } from './actors';
 import type { GameConfig, GameState, HighwayEvent, Item, Vehicle } from '../engine/types';
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
-import { drawMotorway, drawTown, noise, type View } from './scenery';
-import { DAISIES, daisyAt, daisyLane, drawBunting, drawDaisies, drawFans, drawPhew, type Mood } from './verge';
+import { drawMotorway, drawTown, type View } from './scenery';
+import { DAISIES, daisyAt, daisyLane, drawBunting, drawDaisies, newFans } from './verge';
+import { drawPhew } from '../../kit/phew';
+import type { Watched } from '../../kit/watchers';
 import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
@@ -40,9 +42,6 @@ const POP = { back: 0.15, gap: PLAYER.wid / 2 + 0.12, drift: 0.7, out: 0.22 } as
 const VIEW = { cells: 9, at: 1.5 } as const;
 /** How wide a lane is drawn, in cells: wider than the cars by a good margin (D-154; one cell before, which a car all but filled). The engine's lanes are whole numbers either way. */
 const LANE = 1.22;
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
 /** Where the road lies in its box: a lane's cell, the road's left edge from the box's left, and how many cells from the box's bottom the car sits. */
 export interface RoadLayout { cell: number; roadTop: number; at: number }
@@ -144,7 +143,8 @@ export class HighwayRenderer {
   private readonly look: CarLook = { steer: 0, flap: 0, dizzy: false, glad: false };
   private readonly road: Road = { u0: 0, u1: 0, top: 0, lane: 0, lanes: 0, zero: 0, cell: 1 };
   private puffAt = 0;
-  private readonly mood: Mood = { now: 0, still: false, dist: 0, carX: 0, carY: 0, cheer: 0, gasp: false, won: false };
+  private readonly fans = newFans();
+  private readonly mood: Watched = { now: 0, still: false, x: 0, y: 0, cheer: 0, gasp: false, won: false, near: 0 };
   /** The lane the car was last heading for, and when it changed: the friends beside the road hop for it. */
   private lane = -1;
   private steerAt = -1e9;
@@ -363,7 +363,7 @@ export class HighwayRenderer {
 
     if (live) this.watch(s, now);
     const { mood } = this;
-    mood.now = now; mood.still = this.reducedMotion; mood.dist = this.cam; mood.carX = this.sy(this.across); mood.carY = this.cssH - this.sx(this.cam);
+    mood.now = now; mood.still = this.reducedMotion; mood.x = this.sy(this.across); mood.y = this.cssH - this.sx(this.cam); mood.near = this.cell * 2.6;
     mood.cheer = clamp01(1 - (now - this.steerAt) / 1000); mood.won = s.status === 'won'; mood.gasp = s.status === 'lost' || now - this.hurtAt < 900;
 
     // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
@@ -394,6 +394,8 @@ export class HighwayRenderer {
 
     const roadH = cell * LANE * cfg.lanes;
     const top = this.roadTop;
+    const v = this.lay(top, roadH);
+    this.fans.lay(v, v.zero, cell);
     if (this.place === 1) this.drawVerge(top, roadH); else this.drawPlace(top, roadH);
 
     // the road, its edge lines and its lane marks (one path each, so nothing seams); full screen, from the screen's
@@ -422,7 +424,7 @@ export class HighwayRenderer {
     }
     ctx.fill();
 
-    this.box(() => { drawDaisies(ctx, pal, this.lay(top, roadH), cfg.lanes, this.daisies); drawFans(ctx, pal, this.view, this.place, mood); });
+    this.box(() => { drawDaisies(ctx, pal, this.lay(top, roadH), cfg.lanes, this.daisies); if (this.place < 3) this.fans.draw(ctx, mood, pal.roadShade); });
     this.drawMark(top, roadH, now);
     // the finish line, where the road has one
     if (cfg.goal?.kind === 'distance') {
@@ -441,7 +443,7 @@ export class HighwayRenderer {
     for (const it of s.items) this.drawItem(it, drift, now);
     for (const v of s.vehicles) this.drawTraffic(v, s, drift, now);
     this.drawPlayer(s, now, dt);
-    if (this.cam < this.at + 6) this.box(() => drawBunting(ctx, pal, this.lay(top, roadH), mood));
+    if (this.cam < this.at + 6) this.box(() => drawBunting(ctx, pal, this.lay(top, roadH), now, this.reducedMotion));
 
     // sparks
     for (const p of this.particles) {
@@ -477,7 +479,7 @@ export class HighwayRenderer {
       ctx.save();
       ctx.translate(this.sx(this.cam), this.sy(this.across));
       this.level();
-      drawPhew(ctx, pal, this.nearSide, PLAYER.wid * cell * 0.5, cell * 0.36, near, this.reducedMotion);
+      drawPhew(ctx, this.nearSide > 0 ? 0 : Math.PI, PLAYER.wid * cell * 0.5, cell * 0.36, near, this.reducedMotion, this.nearSide > 0 ? -1 : 1, pal.white, pal.paints[0]!.body, pal.white);
       ctx.restore();
     }
     this.drawPopups(now);
@@ -611,7 +613,7 @@ export class HighwayRenderer {
   /** The town or the motorway beside the road (render/scenery.ts), in the box's own frame: the quarter turn undone. */
   private drawPlace(top: number, roadH: number) {
     const v = this.lay(top, roadH);
-    this.box(() => (this.place === 2 ? drawTown : drawMotorway)(this.ctx, this.pal, v));
+    this.box(() => (this.place === 2 ? drawTown(this.ctx, this.pal, v, this.fans) : drawMotorway(this.ctx, this.pal, v)));
   }
   /** What is on screen, for what is drawn in the box's own frame. */
   private lay(top: number, roadH: number): View {
@@ -649,6 +651,8 @@ export class HighwayRenderer {
         const depth = (row + 0.25 + noise(key + 2) * 0.55) / rows;
         const py = side ? top + roadH + room * depth + cell * 0.1 : top - room * depth - cell * 0.1;
         const size = cell * (0.22 + noise(key + 3) * 0.2);
+        // (no tree behind a friend who watches: a green one could not be seen there)
+        if (kind < 0.42 && !this.fans.free(py, this.cssH - px, size * 1.6)) continue;
         // each plant is drawn at its own origin, the right way up whichever way the road lies
         ctx.save();
         ctx.translate(px, py);

@@ -1,12 +1,13 @@
 import { mixRGB, rgb } from '../../kit/palette';
-import { TAU, noise } from '../../kit/canvas';
+import { clamp, clamp01, easeOutBack, noise, TAU } from '../../kit/canvas';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import { GATE_LEN, NORI_R, SKY, flowAt, powerLeft, powerOn, openingAt } from '../engine/game';
 import type { CloudEvent, GameConfig, GameState, Gate, Item, Storm } from '../engine/types';
 import type { Palette } from './palette';
-import { Foliage, drawGate, drawNori, drawPhew, drawStorm, type NoriLook } from './actors';
+import { drawPhew } from '../../kit/phew';
+import { Foliage, drawGate, drawNori, drawStorm, type NoriLook } from './actors';
 import { drawFarTrees, drawGround, drawHills, drawHouse, drawStars, drawSun, type Seen } from './sky';
 import { Trail } from '../../kit/trail';
 import type { FirstKeys } from '../../kit/firstKeys';
@@ -38,9 +39,6 @@ const POP = { gap: 0.62, lift: 0.35, drift: 0.6, up: 0.3 } as const;
  */
 const AHEAD = { wide: 8.5, tall: 6.4 } as const;
 const AT = 0.24;
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
 interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; paper: boolean; fall: number }
 /** A number behind the cloud: its height is where it was made; along the course it keeps its place from the cloud. */
@@ -384,7 +382,7 @@ export class CloudRenderer {
     if (near >= 0 && near < 1) {
       ctx.save();
       ctx.translate(this.sx(this.cam), this.sy(height));
-      drawPhew(ctx, pal, this.nearFrom, NORI_R * cell * 1.45, cell * 0.44, near, this.reducedMotion);
+      drawPhew(ctx, this.nearFrom, NORI_R * cell * 1.45, cell * 0.44, near, this.reducedMotion, -1, pal.stormDeep, pal.white, pal.noriShade, true);
       ctx.restore();
     }
 
