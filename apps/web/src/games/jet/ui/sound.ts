@@ -18,6 +18,8 @@ export class JetSound extends GameSound {
   thrust(side: 'left' | 'right' | 'both') { const f = side === 'left' ? 300 : side === 'right' ? 380 : 340; this.tone(f, 0.08, { type: 'sawtooth', to: f * 1.5, gain: 0.035 }); }
   /** Through a gate. */
   gate() { this.tone(980, 0.05, { type: 'sine', gain: 0.045 }); }
+  /** Past something by a hair: a small breath let out, falling. */
+  near() { this.tone(900, 0.13, { type: 'sine', to: 560, gain: 0.07, delay: 0.03 }); }
   /** Against a kerb. */
   kerb() { this.tone(180, 0.09, { type: 'triangle', to: 110, gain: 0.12 }); this.tap(0.06); }
 }

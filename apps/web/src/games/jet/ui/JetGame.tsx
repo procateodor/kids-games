@@ -269,6 +269,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     const retheme = () => r.setPalette(readPalette(el), headingFont(el));
     retheme();
     renderer.current = r;
+    r.onNear = () => sound.near();
     if (run.current) r.setConfig(run.current.s.cfg);
     return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };
   });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NO_BLEED, type Bleed } from '../../kit/run';
 import { LEVELS } from '../engine/levels';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { createGame } from '../engine/game';
+import { PLAYER, createGame } from '../engine/game';
 import { readPalette } from './palette';
 import { JetRenderer } from './renderer';
 
@@ -95,5 +95,31 @@ describe('the places (D-205)', () => {
   it('gives an endless run the place of its difficulty', () => {
     const kinds = (['calm', 'classic', 'turbo'] as const).map((d) => JSON.stringify(frame(configForEndless(d, 7), false, 1280, 680).map(([k]) => k)));
     expect(new Set(kinds).size).toBe(3);
+  });
+});
+
+describe('a near miss', () => {
+  /** A car driven past one gate, `room` cells from the end of its left arm: how many times the sign was given. */
+  const pass = (room: number) => {
+    const cfg = configFromLevel(LEVELS[0]!, 7);
+    const r = new JetRenderer(fakeCanvas().canvas, readPalette(document.body));
+    r.setConfig(cfg);
+    r.resize(390, 560, 2);
+    let near = 0;
+    r.onNear = () => { near++; };
+    const s = createGame(cfg);
+    const g = { id: 1, x: 10, mid: 2, open: 2, amp: 0, rate: 0, phase: 0, lo: 1, hi: cfg.width, passed: false };
+    s.y = 1 + PLAYER.wid / 2 + room;
+    s.gates = [g];
+    s.rocks = [];
+    const before = JSON.stringify({ score: s.score, status: s.status, hurt: s.hurt });
+    for (let i = 0; i < 40; i++) { s.dist = g.x - 2 + i * 0.1; r.draw(s, 1, 2000 + i * 16); }
+    expect(JSON.stringify({ score: s.score, status: s.status, hurt: s.hurt })).toBe(before);
+    return near;
+  };
+
+  it('is marked once when the car goes by a hair from a barrier, and not with room to spare', () => {
+    expect(pass(0.08)).toBe(1);
+    expect(pass(0.6)).toBe(0);
   });
 });
