@@ -41,7 +41,7 @@ export function Maker({ t, locale, save, onChange }: { t: CampStrings; locale: L
       </div>
       <fieldset className="grid gap-1.5">
         <legend className="text-caption font-extrabold tracking-wide text-muted-foreground uppercase">{t.look.animal}</legend>
-        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+        <div className="grid grid-cols-3 min-[22.5rem]:grid-cols-4 gap-1.5 sm:grid-cols-6">
           {ANIMAL_IDS.map((id, i) => (
             <button key={id} type="button" aria-pressed={save.animal === i} className={CHIP} onClick={() => onChange(setLook(save, { animal: i }))}>
               <Art size={48} draw={(ctx, size, pal) => drawPortrait(ctx, { ...look, animal: i }, size, pal)} />
