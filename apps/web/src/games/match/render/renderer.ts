@@ -280,6 +280,13 @@ export class MatchRenderer implements StageRenderer<Palette> {
     }
   }
 
+  /** The record falls: a fountain of gold from each lower corner of the board. */
+  record(now: number): void {
+    const { unit: u, x0, y0, pal } = this;
+    this.cheerAt = now;
+    for (const side of [-1, 1]) this.sparks.burst(side < 0 ? x0 : x0 + this.cols * u, y0 + this.rows * u, pal.gold, 16, u * 16, u * 0.12, { gravity: u * 14, angle: -Math.PI / 2 - side * 0.28, fan: 0.26, life: 1300, square: true });
+  }
+
   draw(s: GameState, alpha: number, now: number): void {
     const place = placeOf(s.cfg);
     if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }
@@ -1037,6 +1044,14 @@ export class MatchRenderer implements StageRenderer<Palette> {
         // the piece picked up: a whole ring that breathes
         const half = u * (0.46 + 0.02 * breath);
         ctx.beginPath(); ctx.roundRect(this.cx(s.sel) - half, this.cy(s.sel) - half, half * 2, half * 2, u * 0.22); ctx.stroke();
+      }
+      if (s.want.a >= 0 && s.phase !== 'idle') {
+        // a swap waiting for the crate to come to rest: both its pieces
+        const half = u * 0.46;
+        ctx.beginPath();
+        ctx.roundRect(this.cx(s.want.a) - half, this.cy(s.want.a) - half, half * 2, half * 2, u * 0.22);
+        ctx.roundRect(this.cx(s.want.b) - half, this.cy(s.want.b) - half, half * 2, half * 2, u * 0.22);
+        ctx.stroke();
       }
       if (s.cursorOn && s.cursor !== s.sel) {
         // the cursor: four corners

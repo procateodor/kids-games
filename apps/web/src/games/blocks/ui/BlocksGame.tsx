@@ -47,6 +47,11 @@ interface Run extends LoopClock {
   keyAt: { x: number; y: number } | null;
   /** The bar needs reading again (a patch was planted). */
   hudDirty: boolean;
+  /** Steps since the child last did anything (`rev` is the view's as it was then). */
+  quiet: number;
+  rev: number;
+  /** An endless run that has passed the record: told once. */
+  beaten: boolean;
 }
 
 /** A drag under way: its pointer, the place of the tray it took its patch from, and whether it has moved beyond a tap. */
@@ -57,6 +62,10 @@ const TAP_SLOP = 10;
 /** The bot's pace, in steps: before it takes a patch, and while its patch shows where it will go. */
 const BOT_THINK = 20;
 const BOT_SHOW = 24;
+/** Nobody playing, in steps: so long before the garden stirs, and between one stir and the next. In the first unit, until this many patches are planted, it shows how a patch is planted. */
+const QUIET = 5 * 60;
+const QUIET_AGAIN = 8 * 60;
+const SHOW_UNTIL = 3;
 
 const ARROWS: Record<string, readonly [number, number]> = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
@@ -154,7 +163,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     if (helps) applyHelp(s, helps);
     const view = newView();
     view.keys = !coarseRef.current;
-    run.current = { s, ...newClock(), done: false, view, pending: null, botWait: 0, keyAt: null, hudDirty: false };
+    run.current = { s, ...newClock(), done: false, view, pending: null, botWait: 0, keyAt: null, hudDirty: false, quiet: 0, rev: view.rev, beaten: false };
     drag.current = null;
     renderer.current?.reset();
     setHud(readHud(s));
@@ -242,7 +251,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
 
   /* ---------- events: sound, callouts, announcements ---------- */
 
-  const handle = (events: BlocksEvent[], s: GameState) => {
+  const handle = (events: BlocksEvent[], s: GameState, now: number) => {
     const words: string[] = [];
     for (const e of events) {
       switch (e.type) {
@@ -270,6 +279,12 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
         case 'lose': sound.lose(); break;
         default: break;
       }
+    }
+    // endless: the record is told as it falls, not only on the result once the run is over
+    if (mode === 'endless' && bestScore > 0 && s.score > bestScore && s.status === 'playing' && !run.current!.beaten) {
+      run.current!.beaten = true;
+      renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold'); words.push(t.newBest);
+      setCheers((n) => n + 1);
     }
     const g = goalLine(s);
     if (g) words.push(g);
@@ -569,6 +584,21 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
 
   useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
 
+  /** After some quiet seconds with nothing in hand the garden stirs: a patch hops, or a first garden shows one going to its place. */
+  const stir = (r: Run, now: number) => {
+    const v = r.view;
+    if (v.rev !== r.rev || v.slot >= 0) {
+      if (r.quiet >= QUIET) renderer.current?.hush();
+      r.rev = v.rev; r.quiet = 0;
+      return;
+    }
+    if (++r.quiet < QUIET || (r.quiet - QUIET) % QUIET_AGAIN) return;
+    const m = level?.unit === 1 && r.s.placed < SHOW_UNTIL ? botMove(r.s) : null;
+    if (m) { renderer.current?.showMove(m.slot, m.x, m.y, now); return; }
+    const there = [0, 1, 2].filter((i) => r.s.tray[i]);
+    renderer.current?.hopPatch(there[((r.quiet - QUIET) / QUIET_AGAIN) % there.length] ?? 0, now);
+  };
+
   /* ---------- the loop: fixed steps, drawn at the display's rate ---------- */
 
   useGameLoop({
@@ -591,13 +621,14 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
           r.botWait = 0;
         }
       }
+      stir(r, now);
       const m = r.pending;
       if (!m) return;
       r.pending = null;
       const ev = place(r.s, m.slot, m.x, m.y);
       putBack(r);
       r.hudDirty = true;
-      if (ev.length) { renderer.current?.onEvents(ev, now); handle(ev, r.s); }
+      if (ev.length) { renderer.current?.onEvents(ev, now); handle(ev, r.s, now); }
     },
     ended: () => finish(run.current!),
     after: (now) => {
@@ -644,7 +675,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     <GameStage gameId="peticele" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
       hud={(
-        <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
+        <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore && Math.max(bestScore, hud.score)} muted={muted} still={still} canPause={canPause}
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won, who: 'ilinca' }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}

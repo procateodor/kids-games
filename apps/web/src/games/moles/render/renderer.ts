@@ -247,6 +247,13 @@ export class MolesRenderer implements StageRenderer<Palette> {
     }
   }
 
+  /** The record falls: a fountain of gold from each lower corner of the board. */
+  record(now: number): void {
+    const { rx, pal } = this;
+    this.cheerAt = this.danceAt = now;
+    for (const side of [-1, 1]) this.sparks.burst(side < 0 ? rx * 0.3 : this.surface.w - rx * 0.3, this.surface.h, pal.gold.face, 16, rx * 16, rx * 0.12, { gravity: rx * 14, angle: -Math.PI / 2 - side * 0.28, fan: 0.26, life: 1300, square: true });
+  }
+
   draw(s: GameState, alpha: number, now: number): void {
     const place = placeOf(s.cfg);
     if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }

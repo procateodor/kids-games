@@ -122,6 +122,8 @@ export function BubblesGame(props: BubblesGameProps) {
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // this run has passed the record
+  const beaten = useRef(false);
   const { sound, muted, toggleSound } = useGameSound((lvl) => new BubblesSound(lvl));
   const looks = useLook('bulele', LOOKS);
   const session = useRef<Session<GameState, Hud> | null>(null);
@@ -153,7 +155,7 @@ export function BubblesGame(props: BubblesGameProps) {
       cur: s.cur, next: s.next, score: s.score, paused,
     }),
     boosts: { kinds: BOOSTS, apply: applyBoosts },
-    onRun: () => renderer.current?.reset(),
+    onRun: () => { beaten.current = false; renderer.current?.reset(); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);
       let spoke = false;
@@ -182,6 +184,11 @@ export function BubblesGame(props: BubblesGameProps) {
         }
         // the last bubbles are counted out loud
         if (e.type === 'land' && s.cfg.shots && s.status === 'playing' && (s.shotsLeft === 3 || s.shotsLeft === 1) && !spoke) tell(t.call.low(s.shotsLeft), t.shotsLow(s.shotsLeft), 'danger');
+      }
+      // endless: the record is told as it falls, not only on the result once the run is over
+      if (mode === 'endless' && bestScore > 0 && s.score > bestScore && s.status === 'playing' && !beaten.current) {
+        beaten.current = true;
+        renderer.current?.record(now); sound.record(); io.shout(t.newBest, 'gold'); io.say(t.newBest, true); io.cheer();
       }
     },
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
@@ -294,7 +301,7 @@ export function BubblesGame(props: BubblesGameProps) {
     <GameStage gameId="bulele" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
       hud={(
-        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
+        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore && Math.max(bestScore, hud.score)} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'oac' }}
           combo={t.combo} moreChips={shots} powers={powers} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />

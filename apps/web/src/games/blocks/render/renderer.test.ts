@@ -56,3 +56,41 @@ describe('the garden is dug into the lawn, not laid on it as cards (D-178)', () 
     expect(l).toEqual(layoutFor(w, h));
   });
 });
+
+describe('a garden nobody plays in', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+  /** How many things a frame at `now` draws. */
+  const garden = (still: boolean) => {
+    const log: Array<[string, unknown[]]> = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => recorder(log)) as never);
+    const r = new BlocksRenderer(document.createElement('canvas'), readPalette(document.body));
+    r.reducedMotion = still;
+    r.resize(390, 640, 1);
+    const s = createGame(configFromLevel(levelById('u1-1')!));
+    const v = newView();
+    const drawn = (now: number) => { const before = log.length; r.draw(s, v, now); return log.length - before; };
+    drawn(1000);
+    drawn(2000);
+    return { r, drawn };
+  };
+
+  it('is drawn again only while a patch hops or the first planting is shown, and goes back to rest', () => {
+    const { r, drawn } = garden(false);
+    const rest = drawn(3000);
+    expect(rest).toBe(0);
+    r.hopPatch(0, 4000);
+    expect(drawn(4100)).toBeGreaterThan(0);
+    drawn(5000);
+    expect(drawn(5100)).toBe(0);
+    r.showMove(0, 2, 2, 6000);
+    expect(drawn(7000)).toBeGreaterThan(0);
+    drawn(9000);
+    expect(drawn(9100)).toBe(0);
+  });
+
+  it('with reduced motion no patch hops', () => {
+    const { r, drawn } = garden(true);
+    r.hopPatch(0, 4000);
+    expect(drawn(4100)).toBe(0);
+  });
+});

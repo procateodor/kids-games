@@ -96,6 +96,8 @@ export function BricksGame(props: BricksGameProps) {
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // this run has passed the record
+  const beaten = useRef(false);
   const { sound, muted, toggleSound } = useGameSound((lvl) => new BricksSound(lvl));
   const looks = useLook('zidul', LOOKS);
   const session = useRef<Session<GameState, StandardHudState> | null>(null);
@@ -124,7 +126,7 @@ export function BricksGame(props: BricksGameProps) {
     settleHud: settledStandardHud,
     describe: (s, paused) => t.boardLabel({ left: s.left, balls: s.lives, score: s.score, paused }),
     boosts: { kinds: BOOSTS, apply: applyBoosts },
-    onRun: () => renderer.current?.reset(),
+    onRun: () => { beaten.current = false; renderer.current?.reset(); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);
       for (const e of events) {
@@ -161,7 +163,11 @@ export function BricksGame(props: BricksGameProps) {
           case 'lost': sound.lose(); break;
         }
       }
-      void s;
+      // endless: the record is told as it falls, not only on the result once the run is over
+      if (mode === 'endless' && bestScore > 0 && s.score > bestScore && s.status === 'playing' && !beaten.current) {
+        beaten.current = true;
+        renderer.current?.record(now); sound.record(); io.shout(t.newBest, 'gold'); io.say(t.newBest, true); io.cheer();
+      }
     },
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
     onKeyDown: (e, s) => {
@@ -228,7 +234,7 @@ export function BricksGame(props: BricksGameProps) {
     <GameStage gameId="zidul" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
       hud={(
-        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
+        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore && Math.max(bestScore, hud.score)} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won }}
           combo={t.combo} lives={{ icon: <Circle aria-hidden className="fill-current" />, label: t.balls }} powers={powers} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />

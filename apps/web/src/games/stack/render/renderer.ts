@@ -175,6 +175,8 @@ export class StackRenderer implements StageRenderer<Palette> {
         this.cheerAt = now;
         if (e.type === 'won') { this.wonAt = now; this.party = 4; } else {
           const y = this.sy(s.floors.length * FLOOR_H) - u * 1.5;
+          // (a number of its own, over the drop's)
+          this.pops.add(this.sx(FIELD.w / 2), y - u * 2.4, e.bonus, pal.popGold, now, true, 0);
           for (let i = 0; i < 6; i++) this.sparks.burst(this.sx(1.4 + i * 1.44), y, pal.hues[i]!.face, 6, u * 7, u * 0.12, { gravity: u * 14, life: 950, square: true });
         }
       }
@@ -185,6 +187,13 @@ export class StackRenderer implements StageRenderer<Palette> {
   private thud(now: number, x: number, floors: number, fall: number, wait: number): void {
     this.thudX = x;
     this.thudAt = now + wait + Math.sqrt((floors * FLOOR_H) / fall) * 1000;
+  }
+
+  /** The record falls: a fountain of gold from each lower corner of the board. */
+  record(now: number): void {
+    const { unit: u, pal } = this;
+    this.cheerAt = now;
+    for (const side of [-1, 1]) this.sparks.burst(side < 0 ? this.x0 + u * 0.4 : this.x0 + (FIELD.w - 0.4) * u, this.surface.h, pal.gold.face, 16, u * 16, u * 0.12, { gravity: u * 14, angle: -Math.PI / 2 - side * 0.28, fan: 0.26, life: 1300, square: true });
   }
 
   draw(s: GameState, alpha: number, now: number): void {

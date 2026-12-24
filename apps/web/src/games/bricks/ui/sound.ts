@@ -25,4 +25,6 @@ export class BricksSound extends GameSound {
   drop() { this.tone(330, 0.3, { type: 'sine', to: 120, gain: 0.18 }); }
   wave() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: i * 0.08, gain: 0.16 })); }
   sink() { this.tone(140, 0.12, { type: 'sine', to: 100, gain: 0.12 }); this.tap(0.07); }
+  /** The record falls in the middle of a run: three short notes and a long high one, as a trumpet would. */
+  record() { [784, 784, 784].forEach((f, i) => this.tone(f, 0.08, { type: 'triangle', delay: 0.06 + i * 0.11, gain: 0.14 })); this.tone(1175, 0.4, { type: 'triangle', delay: 0.42, gain: 0.16 }); }
 }

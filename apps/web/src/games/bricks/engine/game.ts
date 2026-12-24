@@ -31,6 +31,13 @@ const SLOW = 0.62;
 const SERVE_STEPS = 66;
 /** After this long without a block hit, the paddle aims the next ball at a block by itself (the last block is no chore). */
 const QUIET_STEPS = 7 * 60;
+/**
+ * On a level, the last few blocks (the ones ringed in light): so long without a hit is a ball that went up and missed,
+ * and the next one is aimed. They took a third of a level, most of it a ball flying past them. An endless run keeps
+ * the longer wait, so its records compare.
+ */
+const LAST_FEW = 3;
+const LAST_STEPS = 2.5 * 60;
 /** So far a ball aimed by the paddle is followed to find what it will meet, in blocks of way, and the angles tried. */
 const LOOK_AHEAD = 60;
 const LOOKS = 48;
@@ -266,7 +273,7 @@ function moveBall(s: GameState, b: Ball, dt: number): boolean {
     const off = Math.max(-1, Math.min(1, (b.x - s.paddle.x) / half));
     let angle = off * MAX_ANGLE;
     if (Math.abs(angle) < MIN_ANGLE) angle = (b.dx < 0 ? -1 : 1) * MIN_ANGLE;
-    if (s.quiet > QUIET_STEPS) {
+    if (s.quiet > (s.cfg.mode === 'adventure' && s.left <= LAST_FEW ? LAST_STEPS : QUIET_STEPS)) {
       const to = wayToBlock(s, b.x);
       if (to !== null) {
         angle = to;

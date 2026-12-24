@@ -198,9 +198,18 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       } else if (e.type === 'won' || e.type === 'cleared') {
         this.cheerAt = now;
         if (e.type === 'won') this.wonAt = now; else this.clearedAt = now;
+        // (a number of its own, not added to the last shot's)
+        if (e.type === 'cleared') this.points.add(x0 + (FIELD.w / 2) * u, y0 + 5 * u, e.bonus, pal.gold, now, true, 0);
         for (let k = 1; k <= 6; k++) this.sparks.burst(x0 + (k * 1.43) * u, y0 + 3 * u, pal.hues[k]!.face, 7, u * 7, u * 0.11, this.party);
       }
     }
+  }
+
+  /** The record falls: a fountain of gold from each lower corner of the board. */
+  record(now: number): void {
+    const { unit: u, x0, y0, pal } = this;
+    this.cheerAt = now;
+    for (const side of [-1, 1]) this.sparks.burst(side < 0 ? x0 + u * 0.3 : x0 + (FIELD.w - 0.3) * u, y0 + FIELD.h * u, pal.gold, 16, u * 16, u * 0.12, { gravity: u * 14, angle: -Math.PI / 2 - side * 0.28, fan: 0.26, life: 1300, square: true });
   }
 
   draw(s: GameState, alpha: number, now: number): void {

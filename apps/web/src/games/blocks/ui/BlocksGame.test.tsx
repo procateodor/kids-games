@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { BLOCKS_LAYOUT, BLOCKS_LEVELS, blocksModule } from '../index';
 import { BlocksGame } from './BlocksGame';
+import { BlocksSound } from './sound';
 
 // jsdom has no 2D canvas: the plot stays blank and the rest of the game (the keys included) still works
 beforeAll(() => {
@@ -107,4 +108,22 @@ describe('what the registry is handed', () => {
     expect(blocksModule.units.map((u) => u.unit)).toEqual([1, 2, 3]);
     expect(blocksModule.endless?.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
   });
+});
+
+describe('the record of an endless run', () => {
+  const play = (bestScore: number) => {
+    vi.useFakeTimers();
+    const record = vi.spyOn(BlocksSound.prototype, 'record');
+    const onFinish = vi.fn();
+    render(<BlocksGame mode="endless" difficulty="calm" seed={5} locale="ro" bestScore={bestScore} autopilot onExit={() => {}} onFinish={onFinish} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    let told = false;
+    for (let t = 0; t < 24_000 && !onFinish.mock.calls.length; t += 250) { act(() => { vi.advanceTimersByTime(250); }); told ||= !!screen.queryAllByText('Record nou!').length; }
+    const times = record.mock.calls.length;
+    record.mockRestore();
+    vi.useRealTimers();
+    return { told, times, over: onFinish.mock.calls.length };
+  };
+  test('is told as it falls, once', () => { expect(play(15)).toEqual({ told: true, times: 1, over: 0 }); });
+  test('is not told in a first run, which has none to beat', () => { expect(play(0)).toEqual({ told: false, times: 0, over: 0 }); });
 });

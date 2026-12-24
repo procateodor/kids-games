@@ -100,6 +100,8 @@ export function MatchGame(props: MatchGameProps) {
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // this run has passed the record
+  const beaten = useRef(false);
   const { sound, muted, toggleSound } = useGameSound((lvl) => new MatchSound(lvl));
   const looks = useLook('livada', LOOKS);
   const session = useRef<Session<GameState, MatchHud> | null>(null);
@@ -130,7 +132,7 @@ export function MatchGame(props: MatchGameProps) {
       cursor: s.cursorOn ? cursorWords(s, t) : null,
     }),
     boosts: { kinds: BOOSTS, apply: applyBoosts },
-    onRun: (s) => renderer.current?.reset(s),
+    onRun: (s) => { beaten.current = false; renderer.current?.reset(s); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, s, now);
       for (const e of events) {
@@ -172,6 +174,11 @@ export function MatchGame(props: MatchGameProps) {
           case 'lost': sound.lose(); break;
         }
       }
+      // endless: the record is told as it falls, not only on the result once the run is over
+      if (mode === 'endless' && bestScore > 0 && s.score > bestScore && s.status === 'playing' && !beaten.current) {
+        beaten.current = true;
+        renderer.current?.record(now); sound.record(); io.shout(t.newBest, 'gold'); io.say(t.newBest, true); io.cheer();
+      }
     },
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
     onKeyDown: (e, s) => {
@@ -184,7 +191,7 @@ export function MatchGame(props: MatchGameProps) {
       }
       if (k === ' ' || k === 'Enter') {
         if (onButton(e)) return false;
-        if (!e.repeat) { press(s); session.current?.say(cursorWords(s, t), true); }
+        if (!e.repeat) { press(s); if (s.sel >= 0) sound.take(); session.current?.say(cursorWords(s, t), true); }
         return true;
       }
       if (k === 'Backspace') { cancel(s); return true; }
@@ -193,7 +200,7 @@ export function MatchGame(props: MatchGameProps) {
     onPad: (button, s) => {
       const dir = PAD_DIRS[button];
       if (dir) moveCursor(s, dir[0], dir[1]);
-      else if (button === 'a') press(s);
+      else if (button === 'a') { press(s); if (s.sel >= 0) sound.take(); }
       else if (button === 'b') cancel(s);
     },
     spaceActs: true,
@@ -220,7 +227,9 @@ export function MatchGame(props: MatchGameProps) {
     if (!fingers.current.press(e)) return;
     const before = s.sel;
     if (before !== cell) tapCell(s, cell);
-    drag.current = { id: e.pointerId, cell, x: p.x, y: p.y, done: s.want.a >= 0, fresh: before !== cell };
+    if (s.sel === cell && before !== cell) sound.take();
+    // (the tap swapped it with the piece picked up before: the same finger drags nothing more)
+    drag.current = { id: e.pointerId, cell, x: p.x, y: p.y, done: before >= 0 && s.want.a === before, fresh: before !== cell };
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const f = fingers.current.move(e);
@@ -242,7 +251,9 @@ export function MatchGame(props: MatchGameProps) {
     d.done = true;
     fingers.current.lift(e); // its swap is made: the other hand may go on before this finger is up
     cancel(s);
-    if (Math.abs(dx) > Math.abs(dy)) swipe(s, d.cell, dx > 0 ? 1 : -1, 0); else swipe(s, d.cell, 0, dy > 0 ? 1 : -1);
+    const asked = Math.abs(dx) > Math.abs(dy) ? swipe(s, d.cell, dx > 0 ? 1 : -1, 0) : swipe(s, d.cell, 0, dy > 0 ? 1 : -1);
+    // asked for while the rest still falls: it waits its turn, ringed, and is heard at once
+    if (asked && s.phase !== 'idle') sound.take();
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
@@ -271,7 +282,7 @@ export function MatchGame(props: MatchGameProps) {
     <GameStage gameId="livada" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
       hud={(
-        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
+        <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore && Math.max(bestScore, hud.score)} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'mimi' }}
           combo={t.cascade} powers={powers} spare={{ name: t.boost.chance.name }} moreChips={[movesChip]}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
