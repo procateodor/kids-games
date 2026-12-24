@@ -94,7 +94,7 @@ describe('TidyGame', () => {
     expect(screen.getByText('Things ride the shelf. What you miss comes round again, but counts as a slip.')).toBeInTheDocument();
     expect(screen.getByText('Golden things: three times the points.')).toBeInTheDocument();
     expect(screen.getByText(/^Score \d+ points$/)).toBeInTheDocument();
-    expect(screen.getByText('One slip at most')).toBeInTheDocument();
+    expect(screen.getByText('3 slips at most')).toBeInTheDocument();
     expect(board()).toMatch(/^The pantry\. Round 1 of \d\. The labels ask for: 1: .+; 2: .+\. \d+ things left on the moving shelf\. Score 0\.$/);
   });
 

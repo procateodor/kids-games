@@ -194,6 +194,12 @@ describe('the adventure', () => {
     expect(near(), `${own} beside ${others.join(' ')}`).toBeGreaterThanOrEqual(3);
   }, 30_000);
 
+  it.each(LEVELS.filter((l) => l.unit === 1).map((l) => [l.id, l] as const))('%s: the first unit is generous: a child who looks at one patch at a time has the second star most times', (_id, def) => {
+    let stars = 0;
+    for (let k = 0; k < 100; k++) { const s = play(configFromLevel(def), oneAtATime({ rng: k * 101 + 13 })); if (s.status === 'won' && s.placed <= def.par.patches) stars++; }
+    expect(stars / 100).toBeGreaterThanOrEqual(0.6);
+  });
+
   it('the bot thinks quickly enough for a step of the loop', () => {
     // the quickest of three rounds of ten moves. The bot drives only the autopilot (`?bot=1`) and these tests, never a
     // child's game; this guards that a level's run in the tests stays quick. Alone it takes under 40 ms a move, beside

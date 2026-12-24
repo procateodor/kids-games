@@ -110,7 +110,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Turnul înalt', en: 'The Tall Tower' },
       n: 24, speed: 3.8, gain: 0.03, kinds: 'pppbplpppg', motions: 'ssehv' },
     { title: { ro: 'Șase sute', en: 'Six Hundred' }, tip: { ro: 'Aici contează punctele: scândurile perfecte la rând aduc tot mai multe.', en: 'Points count here: perfect planks in a row bring more and more.' },
-      n: 600, goal: 'score', speed: 3.8, kinds: 'ppbpplppbg', motions: 'sevh', streak: 4, wind: { every: 8, push: 0.9 } },
+      n: 600, goal: 'score', speed: 3.8, kinds: 'ppbpplppbg', motions: 'sevh', streak: 3, wind: { every: 8, push: 0.9 } },
     { title: { ro: 'Printre nori', en: 'Among the Clouds' },
       n: 26, speed: 4, gain: 0.03, start: 3.2, kinds: 'pplpbpppg', motions: 'sevhs', wind: { every: 6, push: 1.1 } },
     { title: { ro: 'Până la stele', en: 'Up to the Stars' }, tip: { ro: 'Cel mai înalt turn din poiană. Vânt, bușteni și scânduri grăbite: ia-le pe rând.', en: 'The tallest tower in the meadow. Wind, logs and hasty planks: take them one at a time.' },

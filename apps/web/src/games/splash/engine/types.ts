@@ -244,8 +244,9 @@ export interface GameConfig {
   paceK: number;
   coinK: number;
   loadout: Loadout;
-  /** Adventure: seconds for the third star. */
+  /** Adventure: seconds for the third star, and the most shine a trail may cost for the second. */
   par: number;
+  splats: number;
   /** Endless: the score each star asks for, and how fast the trail grows harder. */
   starsAt?: readonly [number, number, number];
   growth: number;
@@ -284,6 +285,8 @@ export interface LevelDef {
   paceK: number;
   coinK: number;
   par: number;
+  /** The most shine lost that still earns the second star. */
+  splats: number;
 }
 
 export interface Hero {

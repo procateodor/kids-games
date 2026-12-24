@@ -148,6 +148,16 @@ const budgetAt = (stage: number, room: number, final: boolean): number => (3.0 +
 const parOf = (rooms: readonly RoomPlan[], hpK: number, boss: boolean): number =>
   5 * Math.ceil((1.8 * (26 + 3.5 * rooms.length + 0.29 * rooms.reduce((a, r) => a + r.budget * hpK, 0) + (boss ? 10 : 0))) / 5);
 
+/**
+ * The most shine the second star lets a trail cost: about what a child of average hands loses on it with the gear the
+ * path has given by then (simulated). One for every trail meant that almost nobody but a sharp player had this star
+ * past the second place, however much better they got; a place's big one costs a little more.
+ */
+const SPLATS: readonly number[] = [2, 2, 3, 4, 4, 4, 4, 5, 4, 5];
+/** The trails that cost more than their place's others (many throwers in a small room). */
+const DEAR: Readonly<Record<number, number>> = { 21: 1, 31: 1, 35: 1, 36: 1, 53: 1, 77: 3, 78: 2, 79: 2, 80: 2 };
+const splatsOf = (place: number, index: number): number => SPLATS[place]! + (index === 8 ? 1 : 0) + (DEAR[place * 8 + index] ?? 0);
+
 /** The Mudlings met up to a trail: every earlier place's, and this place's as far as they have come. */
 function kindsAt(place: number, index: number): KindId[] {
   const out: KindId[] = [];
@@ -193,6 +203,7 @@ function build(): LevelDef[] {
         id: `u${place + 1}-${index}`, unit: place + 1, index, ...(boss ? { boss: true } : {}), title, ...(tip ? { tip } : {}),
         place, stage, rooms, kinds: kindsAt(place, index), ...(way?.cast && { cast: way.cast }), ...(fresh ? { fresh } : {}),
         hpK: hpAt(stage), paceK: paceAt(stage), coinK: coinAt(stage), par: parOf(rooms, hpAt(stage), boss),
+        splats: splatsOf(place, index),
       });
     }
   }

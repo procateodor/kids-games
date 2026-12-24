@@ -1,6 +1,6 @@
 import { rand } from '../../kit/rng';
 import { rivalMove } from './ai';
-import { CALL_SOON, EDGE, FIRM, FLUSTER, LOG_SPOTS, LOUD, MOVES, SLIP, PUMP, SIG_EVERY, SIG_PACE, START, START_FAR, START_NEAR, SUPPORT, WOBBLY, braceGain, maxBalance, maxBreath, restGain, specOf } from './data';
+import { CALL_SOON, EDGE, FIRM, FLUSTER, LOG_SPOTS, LOUD, MOVES, SLIP, PUMP, SIG_EVERY, SIG_PACE, START, START_FAR, START_NEAR, WOBBLY, braceGain, maxBalance, maxBreath, supportOf, restGain, specOf } from './data';
 import { AGI, CHA, SKL, STR, type Action, type CallBy, type Contestant, type Corner, type GameConfig, type GameEvent, type GameState, type MoveId, type MoveSpec, type Twist, type Who } from './types';
 
 /**
@@ -111,7 +111,7 @@ export function chanceOf(s: GameState, who: Who, move: MoveId): number {
   if (m.kind === 'cheer') c += edge(me.stats[CHA], you.stats[CHA]) + (has(s.cfg, 'loud') ? LOUD : 0);
   else c += edge(me.stats[SKL], you.stats[AGI]) + (me.pumped ? PUMP : 0);
   if (me.flustered) c -= FLUSTER;
-  if (who === 0) c += SUPPORT * s.cfg.support;
+  if (who === 0) c += supportOf(s.cfg.support, s.cfg.boss);
   return clamp(Math.round(c), 5, 95);
 }
 

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { mulberry } from '../../kit/testChild';
 import { CATCH_LEVEL_COUNT } from '../count';
 import { botMove } from './bot';
 import { ENDLESS, configForEndless, configFromLevel, expectedFruit, hasRotten, parScore, perfect } from './config';
-import { BASKET, FIELD, createGame, mistakes, tick } from './game';
+import { BASKET, FIELD, RIM_Y, aimAt, createGame, mistakes, tick } from './game';
 import { LEVELS, UNITS, levelById } from './levels';
-import { adventureStars } from './scoring';
+import { adventureStars, rulesKept } from './scoring';
 import { FRUITS, POWERS, type GameConfig, type GameState } from './types';
 
 function play(cfg: GameConfig, maxMs = 600_000): GameState {
@@ -23,7 +24,8 @@ describe('the adventure', () => {
       expect([l.unit, l.index]).toEqual([Math.floor(i / 8) + 1, (i % 8) + 1]);
       expect(!!l.boss).toBe(l.index === 8);
       expect(levelById(l.id)).toBe(l);
-      expect(l.slips).toBe(l.boss ? 1 : 0);
+      // (two harvests forgive more: their own test below)
+      if (l.slips < 2) expect(l.slips).toBe(l.boss ? 1 : 0);
     });
     expect(levelById('nope')).toBeUndefined();
     expect(new Set(LEVELS.map((l) => l.title.ro)).size).toBe(24);
@@ -87,6 +89,30 @@ describe('the adventure', () => {
     // a harvest by the clock asks for seven tenths of what a careful basket gathers, at most
     if (def.clockSec > 0 && def.goal.type !== 'score') expect(def.goal.n).toBeLessThanOrEqual(s.caught * 0.7);
     if (def.clockSec > 0) { expect(Math.round(s.t / 60)).toBe(def.clockSec); expect(s.timeMs).toBeGreaterThanOrEqual(def.clockSec * 1000 - 20); }
+  });
+
+  it('the harvests of pairs and of the fast wind forgive a few fruit left on the grass and still give the third star', () => {
+    // (two fall at once far apart: a child who takes one of each pair, as the harvest teaches, leaves the other)
+    expect(LEVELS.filter((l) => l.slips > 1).map((l) => [l.id, l.slips])).toEqual([['u3-4', 10], ['u3-6', 2]]);
+    const def = levelById('u3-4')!;
+    let stars = 0;
+    for (let k = 0; k < 40; k++) {
+      // a child who goes under the lowest good fruit, looking up three times a second or so
+      const r = mulberry(k * 17 + 3);
+      const every = 12 + Math.floor(r() * 12);
+      const s = createGame(configFromLevel(def));
+      let goal = s.basket.x;
+      for (let n = 0; s.status === 'playing'; n++) {
+        if (n % every === 0) {
+          const low = s.items.filter((it) => it.variant !== 'rotten' && it.y < RIM_Y).sort((a, b) => b.y - a.y)[0];
+          if (low) goal = low.x + (r() - 0.5) * 0.8;
+        }
+        aimAt(s, s.basket.x + Math.max(-0.15, Math.min(0.15, goal - s.basket.x)));
+        tick(s);
+      }
+      if (rulesKept(s)[0]) stars++;
+    }
+    expect(stars / 40).toBeGreaterThanOrEqual(0.5);
   });
 
   it('is the same harvest on every try', () => {

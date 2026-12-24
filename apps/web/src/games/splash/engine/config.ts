@@ -12,7 +12,7 @@ export type Shape = boolean | 'low';
 export function configFromLevel(def: LevelDef, loadout: Loadout = BASE_LOADOUT, seed = hashString(def.id), wide: Shape = false, help = 0): GameConfig {
   return {
     mode: 'adventure', levelId: def.id, seed, unit: def.place, stage: def.stage, rooms: def.rooms, kinds: def.kinds,
-    hpK: def.hpK, paceK: def.paceK, coinK: def.coinK, loadout, par: def.par, growth: 0, ease: true,
+    hpK: def.hpK, paceK: def.paceK, coinK: def.coinK, loadout, par: def.par, splats: def.splats, growth: 0, ease: true,
     // the very first trails are about walking and standing: the bar and its skills come with the fourth
     skills: def.stage >= 4,
     wide: !!wide, low: wide === 'low', help: Math.min(MAX_HELP, help),
@@ -38,7 +38,7 @@ export function configForEndless(difficulty: Difficulty, seed: number, loadout: 
   const d = ENDLESS[difficulty];
   return {
     mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, unit: 0, stage: 1, rooms: null, kinds: ALL_KINDS,
-    hpK: d.hpK, paceK: d.paceK, coinK: 1, loadout: endlessLoadout(difficulty, loadout), par: 0, starsAt: d.starsAt, growth: d.growth,
+    hpK: d.hpK, paceK: d.paceK, coinK: 1, loadout: endlessLoadout(difficulty, loadout), par: 0, splats: 0, starsAt: d.starsAt, growth: d.growth,
     ease: false, skills: true, wide: !!wide, low: wide === 'low', help: 0,
   };
 }

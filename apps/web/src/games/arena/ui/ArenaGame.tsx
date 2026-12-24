@@ -8,7 +8,7 @@ import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { GameProps, Locale } from '../../kit/types';
-import { SIG_PACE, SUPPORT, specOf } from '../engine/data';
+import { SIG_PACE, specOf, supportOf } from '../engine/data';
 import { STEP_MS, chanceOf, choose, createGame, endsBy, equip, tick, whyNot } from '../engine/game';
 import { LEVELS, configFromLevel, levelById, limitOf, type LevelDef } from '../engine/levels';
 import { CHAMPIONS, PERSONALITY_ABOUT, PERSONALITY_NAMES, TWIST_NAMES, nickname, quoted } from '../engine/names';
@@ -98,7 +98,7 @@ function Corners({ t, locale, save, level, onCamp }: { t: ArenaStrings; locale: 
           <span className="block">{PERSONALITY_ABOUT[level.rival.personality][locale]}</span>
         </p>
       </div>
-      {support > 0 && <p className="text-small font-bold text-success-text" data-support>{t.intro.support(support * SUPPORT, lends(save, level.stage))}</p>}
+      {support > 0 && <p className="text-small font-bold text-success-text" data-support>{t.intro.support(supportOf(support, level.boss), lends(save, level.stage))}</p>}
     </div>
   );
 }
@@ -370,7 +370,7 @@ export function ArenaGame(props: ArenaGameProps) {
     go();
   };
   const cause = outcome?.cause === 'flag' ? 'flag' : outcome?.cause === 'call' ? 'call' : 'pond';
-  const support = Math.min(3, supportFor(save, level.stage)) * SUPPORT;
+  const support = supportOf(supportFor(save, level.stage), level.boss);
 
   // what each star asks: on the start panel, and on the result's card for the first one missed
   const starRules = [t.starFinish, t.starSteady, t.starTurns(level.par)];
