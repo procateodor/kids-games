@@ -3,11 +3,12 @@ import { TAU, noise } from '../../kit/canvas';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, drawRingHalf, sway, tone, type Tone } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
-import { BURR_R, RING_R, ROUND, START_X, STEP_MS, WORLD_H, burrY, guideY, powerLeft, powerOn } from '../engine/game';
+import { BURR_R, RING_R, ROCKET_R, ROUND, START_X, STEP_MS, WORLD_H, burrY, guideY, powerLeft, powerOn } from '../engine/game';
 import type { Burr, GameConfig, GameState, Item, Pad, Ring, RocketEvent } from '../engine/types';
 import type { Palette } from './palette';
-import { drawBurr, drawRocket, drawRocks, type RockBox, type RocketLook } from './actors';
+import { drawBurr, drawPhew, drawRocket, drawRocks, type RockBox, type RocketLook } from './actors';
 import { drawFarTrees, drawGround, drawStars, drawSun, type Seen } from './sky';
+import { drawVillage, type Watch } from './village';
 import { Trail } from '../../kit/trail';
 import type { FirstKeys } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
@@ -109,6 +110,14 @@ export class RocketRenderer {
   private readonly look: RocketLook = { left: false, right: false, flick: 1, lean: 0, mood: 'calm', blink: 0, lx: 0 };
   private readonly boxes: RockBox[] = Array.from({ length: 32 }, () => ({ id: 0, x: 0, y: 0, w: 0, h: 0, root: 'none' as const }));
   private readonly seen: Seen = { x0: 0, x1: 0, y0: 0, y1: 0, cell: 1, cam: 0, now: 0, still: false };
+  private readonly watch: Watch = { x: 0, y: 0, down: 0, joy: 0, gasp: false, won: false };
+  /** A near miss: a small sign beside the rocket and a soft sound (`onNear`), worth nothing. The burr the rocket is beside, how close it came and from where. */
+  onNear: (() => void) | null = null;
+  private nearAt = -1e9;
+  private nearFrom = 0;
+  private closeTo = -1;
+  private closest = 9;
+  private closeFrom = 0;
   private puffAt = 0;
   private seed = 1;
   /** The course's place at the canvas's left edge at this frame, and the furthest the rocket has been seen. */
@@ -158,7 +167,8 @@ export class RocketRenderer {
     for (const p of this.popups) p.on = false;
     this.pops.clear();
     this.shake = 0;
-    this.crashAt = this.bumpAt = this.hurtAt = this.ringAt = -1e9;
+    this.crashAt = this.bumpAt = this.hurtAt = this.ringAt = this.nearAt = -1e9;
+    this.closeTo = -1;
     this.cam = 0;
     this.lead = 0;
     this.snap = true;
@@ -411,6 +421,11 @@ export class RocketRenderer {
 
     // the grass over the rocks' feet, then what stands on it
     this.drawGrass(ground);
+    const { watch } = this;
+    watch.x = rx; watch.y = ry; watch.down = this.camY; watch.won = s.status === 'won';
+    watch.joy = clamp01(1 - (now - this.ringAt) / 1100);
+    watch.gasp = s.status === 'lost' || now - this.hurtAt < 900;
+    drawVillage(ctx, pal, see, this.place, ground, watch);
     this.drawMark(ground, now);
     this.drawLaunch(ground);
     if (s.pad) this.drawPad(s.pad, now);
@@ -421,6 +436,14 @@ export class RocketRenderer {
     for (const it of s.items) this.drawItem(it, now);
     for (const b of s.burrs) this.drawBurr(b, burrY(b, s.timeMs - back * 1000), rx, ry, now, s.crashId === b.id && s.status === 'lost');
     this.drawRocket(s, rx, ry, tilt, now, dt);
+    if (live) this.brush(s, rx, ry, now);
+    const near = (now - this.nearAt) / 700;
+    if (near >= 0 && near < 1) {
+      ctx.save();
+      ctx.translate(this.sx(rx), this.sy(ry));
+      drawPhew(ctx, pal, this.nearFrom, ROCKET_R * cell * 1.35, cell * 0.46, near, this.reducedMotion);
+      ctx.restore();
+    }
     for (const ring of s.rings) this.drawRing(ring, true);
 
     // sparks and puffs
@@ -462,6 +485,25 @@ export class RocketRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** Keeps how close the rocket came to the burr it is beside; once it is away from it again, a close one is a near miss (the rules know nothing of it). */
+  private brush(s: GameState, x: number, y: number, now: number) {
+    let beside = false;
+    for (const b of s.burrs) {
+      const dx = b.x - x; const dy = burrY(b, s.timeMs) - y;
+      const room = Math.hypot(dx, dy) - ROCKET_R - BURR_R;
+      if (room > 0.7) continue;
+      beside = true;
+      if (this.closeTo !== b.id) { this.closeTo = b.id; this.closest = 9; }
+      if (room < this.closest) { this.closest = room; this.closeFrom = Math.atan2(dy, dx); }
+      break;
+    }
+    if (beside || this.closeTo < 0) return;
+    this.closeTo = -1;
+    if (this.closest > 0.22 || now - this.nearAt < 1500 || now - this.hurtAt < 900) return;
+    this.nearAt = now; this.nearFrom = this.closeFrom;
+    this.onNear?.();
   }
 
   /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { configFromLevel } from '../engine/config';
-import { createGame, setThrust, tick } from '../engine/game';
+import { BURR_R, ROCKET_R, createGame, setThrust, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { readPalette } from './palette';
 import { RocketRenderer } from './renderer';
@@ -97,5 +97,28 @@ describe('the three places (D-205)', () => {
       for (const [k, v] of calls) if (v.some((a) => a === '' || a === undefined || Number.isNaN(a))) throw new Error(`${k}(${v.join(', ')}) in ${id}`);
     }
     expect(skies.size).toBe(3);
+  });
+});
+
+describe('a near miss', () => {
+  /** A rocket flown past one burr with `room` cells between them: how many times the sign was given. */
+  const pass = (room: number) => {
+    const cfg = configFromLevel(levelById('u1-1')!, 1);
+    const r = new RocketRenderer(fakeCanvas(), readPalette(document.body));
+    r.setConfig(cfg);
+    r.resize(390, 724, 1);
+    let near = 0;
+    r.onNear = () => { near++; };
+    const s = createGame(cfg);
+    s.y = 5;
+    s.burrs = [{ id: 1, x: 12, cy: 5 + ROCKET_R + BURR_R + room, amp: 0, phase: 0, rate: 0 }];
+    for (let i = 0; i < 80; i++) { s.x = 8 + i * 0.1; r.draw(s, 1, 2000 + i * 16); }
+    expect([s.score, s.status]).toEqual([0, 'playing']);
+    return near;
+  };
+
+  it('is marked once when the rocket goes by a hair from a burr, and not with room to spare', () => {
+    expect(pass(0.1)).toBe(1);
+    expect(pass(0.5)).toBe(0);
   });
 });
