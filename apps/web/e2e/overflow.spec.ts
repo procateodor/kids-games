@@ -139,3 +139,42 @@ test.describe('a game with text at 200 % on a phone', () => {
     });
   }
 });
+
+/**
+ * The band of a game's bar: a third pill, or the second beside a callout, was cut in two by the screen's edge. A level
+ * that starts with a spare chance shows one pill; more are put beside it, as a run with two powers and a combo has.
+ */
+test.describe('the pills in a game’s bar', () => {
+  for (const locale of ['ro', 'en'] as const) {
+    for (const [w, h] of [[320, 568], [390, 844], [740, 360], [844, 390], [820, 1180]] as const) {
+      test(`stay inside it at ${w}×${h} (${locale})`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await seed(page, locale);
+        await page.goto('/joaca/bolidul/nivel/u1-1');
+        await page.getByRole('button', { name: 'Start', exact: true }).click();
+        const pills = page.locator('[data-band] [data-pills]');
+        await expect(pills.locator('> *').first()).toBeVisible();
+        const measure = (n: number) => page.evaluate(async (count) => {
+          const line = document.querySelector<HTMLElement>('[data-band] [data-pills]')!;
+          for (const old of line.querySelectorAll('[data-more]')) old.remove();
+          for (let i = 1; i < count; i++) {
+            const more = line.firstElementChild!.cloneNode(true) as HTMLElement;
+            more.dataset.more = '';
+            line.append(more);
+          }
+          await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); });
+          const box = line.parentElement!;
+          const here = [...line.children] as HTMLElement[];
+          const last = here.at(-1)!;
+          return { past: last.offsetLeft + last.offsetWidth - (box.offsetLeft + box.clientWidth), named: here.every((p) => /\p{L}{3}/u.test(p.textContent)) };
+        }, n);
+        for (const n of [1, 2, 3, 4]) {
+          const seen = await measure(n);
+          expect(seen.past, `${n} pills`).toBeLessThanOrEqual(0);
+          // a name that is not drawn is still there for a screen reader
+          expect(seen.named).toBe(true);
+        }
+      });
+    }
+  }
+});
