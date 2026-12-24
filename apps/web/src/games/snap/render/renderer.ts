@@ -300,10 +300,10 @@ export class SnapRenderer {
     g.restore();
     const since = now - this.snapAt;
     if (since < this.snapLife) {
-      // over the break, where the falling halves leave the air free; on an upright screen between the two friends
+      // over the break, where the falling halves leave the air free (and over the dots of the lines that are left); on an upright screen between the two friends
       const size = l.low ? 40 : clamp(l.half * 0.3, 44, 96);
       const [x0, x1] = l.upright ? [l.friends[0].x + l.friends[0].u * 0.8, l.friends[1].x - l.friends[1].u * 0.8] : [sf.left, sf.right];
-      drawWord(g, this.snapWord, l.upright ? l.cx : this.snapX, l.upright ? l.friends[0].y - l.friends[0].u * 0.2 : Math.max(size * 1.25, this.snapY - l.half * (l.low ? 0.42 : 0.5)), size, since - HOLD_MS * 0.5, this.font, p, this.still, x0, x1, this.snapInk, this.snapLife);
+      drawWord(g, this.snapWord, l.upright ? l.cx : this.snapX, l.upright ? l.friends[0].y - l.friends[0].u * 0.2 : Math.max(size * 1.25, this.snapY - l.half * (l.low ? 0.42 : 0.5) - (this.snapLife < WORD_MS ? size * 0.4 : 0)), size, since - HOLD_MS * 0.5, this.font, p, this.still, x0, x1, this.snapInk, this.snapLife);
     }
     if (there && s.phase === 'work') this.drawSigns(g, s, t, now);
   }
