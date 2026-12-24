@@ -86,6 +86,11 @@ describe('what a match gives', () => {
     }
     expect({ ...s, sup: rich.sup }).toEqual(rich);
     expect(supportFor(s, 5)).toBe(0);
+    // (a step less of it goes along to the next match; what one lost try brought ends with the match)
+    const on = applyRewards(s, { stage: 4, boss: false, won: true, stars: 1 }).save;
+    expect([supportFor(on, 5), supportFor(applyRewards(on, { stage: 5, boss: false, won: true, stars: 1 }).save, 6)]).toEqual([2, 1]);
+    expect(applyRewards({ ...rich, sup: [4, 1] }, { stage: 4, boss: false, won: true, stars: 1 }).save.sup).toEqual([0, 0]);
+    expect(applyRewards({ ...rich, sup: [96, 3] }, { stage: 96, boss: true, won: true, stars: 1 }).save.sup).toEqual([0, 0]);
     expect(supportFor(applyRewards(s, { stage: 4, boss: false, won: true, stars: 1 }).save, 4)).toBe(0);
   });
 

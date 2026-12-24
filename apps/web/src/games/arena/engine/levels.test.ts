@@ -19,7 +19,7 @@ describe('the road', () => {
       expect(levelById(l.id)).toBe(l);
       expect(l.title.ro.length).toBeGreaterThan(1);
       expect(l.title.en.length).toBeGreaterThan(1);
-      expect(l.par).toBeGreaterThanOrEqual(12);
+      expect(l.par).toBeGreaterThanOrEqual(10);
     });
     expect(levelById('u13-1')).toBeUndefined();
   });

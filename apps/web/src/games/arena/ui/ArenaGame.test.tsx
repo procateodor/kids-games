@@ -319,7 +319,7 @@ describe('the referee’s call', () => {
     const level = LEVELS[0]!;
     const onFinish = vi.fn();
     render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" seed={11} onExit={() => {}} onFinish={onFinish} />);
-    // the start panel says how long a match is and what happens then (the real length here: three times the par)
+    // the start panel says how long a match is and what happens then (the real length here)
     expect(screen.getByText(new RegExp(`^Cel mult ${limitOf(level.par)} de ture, apoi câștigă cine stă mai în față\\.$`))).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();

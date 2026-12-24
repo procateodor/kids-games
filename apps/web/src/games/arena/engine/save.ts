@@ -102,7 +102,8 @@ export interface Rewards { coins: number; xp: number; levels: number; points: nu
 /**
  * The save after a match. A first win gives the whole prize and experience, each star won for the first time a share
  * more, and a match won again a smaller share, so there is never a wall. Charm adds to every prize. A lost match costs
- * nothing and gives the crowd's support for the next try at it.
+ * nothing and gives the crowd's support for the next try at it; the support fades by a step a match won, not all at
+ * once, so a child who needed much of it does not have to lose twice in every match that follows.
  */
 export function applyRewards(save: Save, result: StageResult): { save: Save; won: Rewards } {
   const stage = whole(result.stage, 1, STAGES, 1);
@@ -117,11 +118,14 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
   const charm = 1 + CHARM_SHARE * fullStats(save)[CHA];
   const coins = Math.round((prize * (first ? 1 : REPLAY_PRIZE) + prize * STAR_SHARE * Math.max(0, got - had)) * charm);
   const xp = Math.round(stageXp(stage, result.boss) * (first ? 1 : REPLAY_XP));
+  // (won with the crowd's help of two lost tries or more: a step less of it goes along to the next match)
+  const n = supportFor(save, stage) - 1;
+  const carried: [number, number] = save.sup[0] !== stage ? save.sup : n > 0 && stage < STAGES ? [stage + 1, n] : [0, 0];
   const stars = save.stars.padEnd(STAGES, '0').split('');
   stars[stage - 1] = String(Math.max(had, got));
   const next: Save = {
     ...save, coins: Math.min(999_999, save.coins + coins), xp: Math.min(999_999, save.xp + xp), stars: stars.join(''),
-    cleared: Math.max(save.cleared, stage), sup: save.sup[0] === stage ? [0, 0] : save.sup,
+    cleared: Math.max(save.cleared, stage), sup: carried,
   };
   const levels = levelOfSave(next) - levelOfSave(save);
   return { save: next, won: { coins, xp, levels, points: levels * POINTS_PER_LEVEL, first } };
