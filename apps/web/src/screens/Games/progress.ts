@@ -21,7 +21,7 @@ export function hubProgress(data: GamificationData, game: GameMeta): GameProgres
 }
 
 /**
- * The pace of an endless run the app itself sends a child to (with no hearts, or with every level done): the one their
+ * The pace the endless card opens with, and of a run the app itself sends a child to (with no hearts, or with every level done): the one their
  * best score was made at, since the card asks them to pass that very score; before a first run, the calm one. It was
  * always the classic pace: a child who had just lost five times on Șarpele's walls met walls and a growing speed.
  */
