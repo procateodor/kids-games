@@ -146,7 +146,7 @@ function AgeFace({ age, size }: { age: AgeBand; size: number }) {
 }
 
 const groupHeading = 'px-1 text-small font-extrabold uppercase tracking-[0.08em] text-muted-foreground';
-const groupCard = 'grid overflow-hidden rounded-2xl border-2 border-border py-1';
+const groupCard = 'grid grid-cols-1 overflow-hidden rounded-2xl border-2 border-border py-1';
 const rowLook = 'min-h-13 flex-row-reverse items-center justify-between gap-3 px-4 py-1.5';
 const disc = 'grid size-9 shrink-0 place-items-center overflow-hidden rounded-full [&_svg]:size-5';
 
@@ -158,7 +158,7 @@ function Group<K extends AgeBand | Domain | Status | Mode>({ label, value, optio
   // kept in the options' own order, whatever order they were ticked in (so the address is stable)
   const toggle = (k: K, on: boolean) => onChange(options.filter((o) => (o === k ? on : value.includes(o))));
   return (
-    <section className="grid gap-2">
+    <section className="grid grid-cols-1 gap-2">
       <h3 id={id} className={groupHeading}>{label}</h3>
       <div role="group" aria-labelledby={id} className={groupCard}>
         {options.map((k) => (

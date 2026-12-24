@@ -179,7 +179,7 @@ function HeartsPanel({ data, now, locale, s }: Part) {
   const hearts = selectHearts(data, now);
   const { buyHeartRefill } = gamificationActions();
   return (
-    <div className="grid">
+    <div className="grid grid-cols-1">
       {/* as the other counters' cards: a band in the counter's colour with its own icon, big; the hearts in a row on white */}
       <div data-bright-surface="" className="flex items-start justify-between gap-4 bg-red-500 p-5 text-white">
         <div className="grid gap-1">
@@ -188,12 +188,12 @@ function HeartsPanel({ data, now, locale, s }: Part) {
         </div>
         <BandIcon><HeartIcon /></BandIcon>
       </div>
-      <div className="grid gap-4 p-5">
+      <div className="grid grid-cols-1 gap-4 p-5">
         <div aria-hidden className="flex justify-between rounded-2xl bg-muted p-3">
           {Array.from({ length: hearts.max }, (_, i) => (
             // a refill is seen: the hearts that come back spring up one after another (they turned red all at once)
             <HeartIcon key={i} style={{ transitionDelay: `${Math.max(0, i - 1) * 50}ms` }}
-              className={cn('size-9 transition-[scale,opacity] duration-300 ease-(--ease-spring)', i >= hearts.hearts && 'scale-85 opacity-30 grayscale')} />
+              className={cn('size-9 max-[19rem]:size-5 transition-[scale,opacity] duration-300 ease-(--ease-spring)', i >= hearts.hearts && 'scale-85 opacity-30 grayscale')} />
           ))}
         </div>
         <p className="text-small text-muted-foreground">{s.pop.heartsAbout}</p>

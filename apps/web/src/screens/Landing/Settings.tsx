@@ -87,13 +87,13 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
             <SheetTitle>{t('header.settings')}</SheetTitle>
             <SheetDescription>{t('settings.overline')}</SheetDescription>
           </SheetHeader>
-          <SheetBody className="grid content-start gap-5">
+          <SheetBody className="grid grid-cols-1 content-start gap-5">
             <Group icon={<Palette />} tone="bg-purple-500" label={t('settings.theme')}>
               <RadioGroup aria-label={t('welcome.themePicker')} value={isThemeId(s.brand) ? s.brand : 'poiana'} onValueChange={(v) => { if (isThemeId(v)) s.set('brand', v); }}
-                className="gap-0">
+                className="grid-cols-1 gap-0">
                 {THEMES.map((th) => (
-                  <RadioGroupItem key={th.id} value={th.id} rowClassName="min-h-11 flex-row-reverse items-center justify-between gap-3 px-4 py-1.5"
-                    label={<span className="flex items-center gap-3"><Swatches colors={th.swatches} />{th.name}</span>} />
+                  <RadioGroupItem key={th.id} value={th.id} rowClassName="min-h-11 flex-row-reverse items-center justify-between gap-3 px-4 py-1.5 max-[19rem]:gap-1 max-[19rem]:px-2"
+                    label={<span className="flex items-center gap-3 max-[19rem]:gap-1.5"><Swatches colors={th.swatches} />{th.name}</span>} />
                 ))}
               </RadioGroup>
               <Switch rowClassName={ROW} label={t('welcome.themeDark')} checked={dark} onCheckedChange={(v) => s.set('theme', v ? 'dark' : 'light')} />
@@ -208,13 +208,13 @@ function OfflineRow({ state: saved }: { state: 'ready' | 'preparing' }) {
 function Group({ icon, tone, label, className, children }: { icon: ReactNode; tone: string; label: string; className?: string; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className={cn('grid gap-2', className)}>
+    <section aria-labelledby={id} className={cn('grid grid-cols-1 gap-2', className)}>
       <h3 id={id} className="flex items-center gap-2 px-1 text-small font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
         <span aria-hidden className={cn('grid size-6 shrink-0 place-items-center rounded-md [&_svg]:size-3.5 [&_svg]:text-white', tone)}>{icon}</span>
         {label}
       </h3>
       {/* one card per group, its rows one under another with no lines between them (D-134; inset lines were tried and taken back, D-142) */}
-      <div className="grid overflow-hidden rounded-2xl border-2 border-border py-1">{children}</div>
+      <div className="grid grid-cols-1 overflow-hidden rounded-2xl border-2 border-border py-1">{children}</div>
     </section>
   );
 }
@@ -225,11 +225,11 @@ function Steps({ label, value, options, onChange, disabled = false }: {
 }) {
   const id = useId();
   return (
-    <div className="grid gap-2 px-4 py-2.5">
+    <div className="grid grid-cols-1 gap-2 px-4 py-2.5 max-[19rem]:px-2">
       {/* a waiting row's name stays readable (the muted tone passes AA); its steps are what look off */}
       <span id={id} className={cn('text-body font-bold', disabled ? 'text-muted-foreground' : 'text-foreground')}>{label}</span>
       <SegmentedControl size="sm" block aria-labelledby={id} disabled={disabled} value={value} onValueChange={(v) => { if (v) onChange(v); }}>
-        {options.map(([id2, name]) => <SegmentedControlItem key={id2} value={id2}>{name}</SegmentedControlItem>)}
+        {options.map(([id2, name]) => <SegmentedControlItem key={id2} value={id2} className="max-[19rem]:min-w-0 max-[19rem]:px-0 max-[19rem]:text-[0.75rem] max-[19rem]:tracking-normal">{name}</SegmentedControlItem>)}
       </SegmentedControl>
     </div>
   );

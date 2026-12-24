@@ -177,5 +177,40 @@ for (const [w, h] of [[390, 844], [844, 390]] as const) {
         });
       }
     });
+    // the settings' switches and the loudest volume ran off the panel, the dialogs' keys below their card, and the hub
+    // with nothing to show ran past the screen
+    test('the settings, the question before deleting and a hub with nothing to show', async ({ page }) => {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+      await seed(page, 'ro');
+      const outside = (box: string, keys: string) => page.locator(box).evaluate((el, sel) => {
+        const r = el.getBoundingClientRect();
+        return [...el.querySelectorAll(sel)].filter((k) => k.checkVisibility()).map((k) => ({ k, q: k.getBoundingClientRect() }))
+          .filter(({ q }) => q.left < r.left - 1 || q.right > r.right + 1).map(({ k }) => k.getAttribute('aria-label') ?? k.textContent);
+      }, keys);
+      await page.goto('/jocuri/');
+      await page.getByTestId('header-settings').click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.waitForTimeout(500);
+      const body = page.locator('[data-slot="sheet-body"]');
+      expect(await body.evaluate((el) => [...el.querySelectorAll('section')].filter((s) => s.checkVisibility())
+        .flatMap((s) => { const right = s.getBoundingClientRect().right; return [...s.querySelectorAll('[role=radio], [role=switch]')].filter((k) => k.getBoundingClientRect().right > right).map((k) => k.textContent || k.id); }))).toEqual([]);
+      await page.getByRole('button', { name: /^Șterge progresul/ }).click();
+      const ask = page.getByRole('alertdialog');
+      await expect(ask).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(await outside('[role=alertdialog]', 'button')).toEqual([]);
+      // the last key can be scrolled to, inside the card
+      const cancel = ask.getByRole('button').last();
+      await cancel.scrollIntoViewIfNeeded();
+      const card = (await ask.boundingBox())!, key = (await cancel.boundingBox())!;
+      expect(key.y + key.height).toBeLessThanOrEqual(card.y + card.height + 1);
+      await cancel.click();
+      await expect(ask).toBeHidden();
+      await page.goto('/jocuri/?favorite=1');
+      await expect(page.getByRole('heading', { name: 'Încă nu ai jocuri favorite' })).toBeVisible();
+      await page.waitForTimeout(400);
+      expect(await textOverflows(page)).toEqual([]);
+    });
   });
 }

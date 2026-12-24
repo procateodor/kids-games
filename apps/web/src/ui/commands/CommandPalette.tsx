@@ -79,9 +79,9 @@ export default function CommandPalette({ open, onClose, onLeave }: { open: boole
         {groups.map((g) => (
           <CommandGroup key={g.heading} heading={g.heading}>
             {g.entries.map((e) => (
-              <CommandItem key={e.id} value={`${e.label} ${e.id}`} keywords={e.keywords} onSelect={e.run}>
-                <span aria-hidden className={cn('grid size-8 shrink-0 place-items-center rounded-lg text-white [&_svg]:size-4', e.tone)}>{e.icon}</span>
-                <span className="min-w-0 truncate">{e.label}</span>
+              <CommandItem key={e.id} value={`${e.label} ${e.id}`} keywords={e.keywords} onSelect={e.run} className="max-[19rem]:gap-2 max-[19rem]:px-1.5">
+                <span aria-hidden className={cn('grid size-8 max-[19rem]:size-6 shrink-0 place-items-center rounded-lg text-white [&_svg]:size-4', e.tone)}>{e.icon}</span>
+                <span className="min-w-0 truncate max-[19rem]:whitespace-normal">{e.label}</span>
               </CommandItem>
             ))}
           </CommandGroup>

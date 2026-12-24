@@ -99,11 +99,11 @@ function NoGames({ locale, filters, onClear }: { locale: Locale; filters: GameFi
   const s = GAMES_STRINGS[locale].filters;
   const noFavourites = filters.favourites && filtersOn(filters) === 0;
   return (
-    <li className="grid justify-items-center gap-3 rounded-2xl border-2 border-border bg-card p-8 text-center">
+    <li className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-3 rounded-2xl border-2 border-border bg-card p-8 text-center max-[19rem]:p-4">
       {noFavourites ? <BookmarkIcon className="size-10" /> : <SearchX aria-hidden className="size-10 text-muted-foreground" />}
       <h2 className="text-h3 font-black text-heading">{noFavourites ? s.noFavourites : s.none}</h2>
       <p className="max-w-sm text-small text-muted-foreground">{noFavourites ? s.noFavouritesLead : s.noneLead}</p>
-      <Button variant="secondary" size="sm" onClick={onClear}>{noFavourites ? s.showAll : s.clear}</Button>
+      <Button variant="secondary" size="sm" className="max-[19rem]:h-auto max-[19rem]:min-h-10 max-[19rem]:max-w-full max-[19rem]:shrink max-[19rem]:py-2 max-[19rem]:whitespace-normal" onClick={onClear}>{noFavourites ? s.showAll : s.clear}</Button>
     </li>
   );
 }
