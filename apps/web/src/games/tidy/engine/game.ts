@@ -49,9 +49,12 @@ export const heldThing = (s: GameState): Thing | null => (s.held < 0 ? null : th
 /** A thing a hand can reach: any on the table; on the shelf, those in view. */
 export const inReach = (s: GameState, t: Thing): boolean => s.shelf === 0 || (t.x >= REACH.from && t.x <= REACH.to);
 const playing = (s: GameState): boolean => s.status === 'playing' && s.phase === 'play';
-/** The container that glows for the thing in hand: only once it has been put wrong twice. */
+/**
+ * The container that glows: the one for the thing in hand, or for the one that has just gone back (the game says „look
+ * where” at that very moment), once that thing has been put wrong twice.
+ */
 export function hintBin(s: GameState): number {
-  const t = heldThing(s);
+  const t = heldThing(s) ?? thingById(s, s.astray);
   return t && t.wrongs >= HINT_AFTER ? rightBin(s, t) : -1;
 }
 
@@ -59,7 +62,7 @@ export function createGame(cfg: GameConfig): GameState {
   const s: GameState = {
     cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0,
     round: 0, phase: 'play', turnIn: 0, bins: [], things: [], coming: [], slots: 0, shelf: 0, sized: false, base: { shape: -1, food: -1 }, nextId: 1,
-    held: -1, over: -1, aim: 0, cursor: -1, keys: false, cols: 4,
+    held: -1, over: -1, astray: -1, aim: 0, cursor: -1, keys: false, cols: 4,
     score: 0, streak: 0, maxStreak: 0, sorted: 0, misses: 0, roundMisses: 0, golden: 0, pending: [],
   };
   s.things = dealRound(s, cfg.rounds[0]!);
@@ -80,6 +83,7 @@ export function lift(s: GameState, id: number): boolean {
   if (s.held >= 0) putDown(s);
   s.held = id;
   s.over = -1;
+  s.astray = -1;
   s.cursor = id;
   s.pending.push({ type: 'lift', id });
   return true;
@@ -120,6 +124,7 @@ export function dropInto(s: GameState, bin: number): boolean {
   s.over = -1;
   if (!accepts(s, t, b)) {
     t.wrongs++;
+    s.astray = t.id;
     s.misses++;
     s.roundMisses++;
     s.streak = 0;

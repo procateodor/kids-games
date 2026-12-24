@@ -362,7 +362,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
       : turn > SWAP_AT ? easeInOut(clamp01((TURN_STEPS - 18 - turn) / (TURN_STEPS - 18 - SWAP_AT))) : 1 - easeOutCubic(clamp01((SWAP_AT - turn) / 30));
     const open = turn < 0 || turn > SWAP_AT || this.reducedMotion ? 1 : easeOutBack(clamp01((SWAP_AT - 16 - turn) / 22));
     const hint = hintBin(s);
-    for (let i = 0; i < s.bins.length; i++) this.bin(ctx, s, i, sunk, open, hint === i, now);
+    for (let i = 0; i < s.bins.length; i++) this.bin(ctx, s, i, sunk, open, hint === i, now, hint >= 0);
     this.flying(ctx, s, now);
     this.held(ctx, s, alpha, now, dt);
     ctx.restore();
@@ -787,7 +787,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
    * A container with its sign: a glass jar (what is in it shows through), a wicker basket, a painted crate or a golden
    * pot (what is in them heaps over the rim). The "not ours" basket is a grey one with a handle, whatever the look.
    */
-  private bin(ctx: CanvasRenderingContext2D, s: GameState, i: number, sunk: number, open: number, hint: boolean, now: number): void {
+  private bin(ctx: CanvasRenderingContext2D, s: GameState, i: number, sunk: number, open: number, hint: boolean, now: number, shown = false): void {
     const { pal } = this;
     const b = s.bins[i]!;
     const sc = this.binScale(b);
@@ -808,10 +808,11 @@ export class TidyRenderer implements StageRenderer<Palette> {
     ctx.save();
     ctx.translate(cx, base);
     if (squash) ctx.scale(1 + squash * 0.6, 1 - squash);
-    // it lights up under the thing in hand; the right one glows softly once a thing has gone wrong twice
+    // it lights up under the thing in hand; the right one glows softly once a thing has gone wrong twice, and then it
+    // is the only gold one: another under the hand lights up pale
     if (lit || hint) {
-      ctx.globalAlpha = lit ? 0.6 : 0.3 + (this.reducedMotion ? 0.15 : 0.2 * (0.5 + 0.5 * Math.sin(now / 220)));
-      ctx.fillStyle = pal.glow;
+      ctx.globalAlpha = lit ? (shown && !hint ? 0.4 : 0.6) : 0.3 + (this.reducedMotion ? 0.15 : 0.2 * (0.5 + 0.5 * Math.sin(now / 220)));
+      ctx.fillStyle = shown && !hint ? pal.white : pal.glow;
       ctx.beginPath(); ctx.roundRect(-bw / 2 - 5, -bh - 5, bw + 10, bh + 10 + lip, bw * 0.2); ctx.fill();
       ctx.globalAlpha = 1;
     }

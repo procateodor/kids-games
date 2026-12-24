@@ -184,7 +184,7 @@ export type GameEvent =
   | { type: 'task'; kind: Kind; form: Form; guide: boolean; easy: boolean }
   | { type: 'ask' }
   | { type: 'count'; n: number; last: boolean }
-  | { type: 'tell'; n: number; last: boolean }
+  | { type: 'tell'; n: number; last: boolean; said: boolean }
   | { type: 'put'; n: number }
   | { type: 'back'; n: number }
   | { type: 'nope' }

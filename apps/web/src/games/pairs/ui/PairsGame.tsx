@@ -3,7 +3,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { GameStage } from '../../kit/GameStage';
 import {
-  RESULT_DELAY_MS, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { usePad, type PadButton } from '../../kit/gamepad';
@@ -282,14 +282,18 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     setPhase('paused');
   };
+  // a panel's key goes away with its panel: the focus comes to the table, not to the top of the page
+  const toBoard = () => window.setTimeout(() => focusBoard(wrap.current), 0);
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
     begin();
+    toBoard();
   };
   const restart = () => {
     if (mode === 'adventure' && hearts === 0 && onOutOfHearts) { onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
     begin();
+    toBoard();
   };
 
   /**
@@ -342,11 +346,20 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   useBoard(wrap, canvas, (cv, el) => {
     let r: SceneryRenderer;
     try { r = new SceneryRenderer(cv, readSceneryPalette(el), sceneOf(place)); } catch { return null; }
+    // on a tablet or a laptop what stands on the land stands beside the cards, whole, or not at all; on a phone held upright it looks out from under them
+    r.takenAt = (w, _h, bleed) => {
+      if (w < 600) return undefined;
+      const { x0, y0, cols, rows, cardW, cardH, gap } = gridRef.current;
+      const [x, y] = [x0 + bleed.left, y0 + bleed.top];
+      const [toX, toY] = [x + cols * (cardW + gap) - gap, y + rows * (cardH + gap)];
+      return (left, top, right, bottom) => right > x - 4 && left < toX + 4 && bottom > y && top < toY;
+    };
     renderer.current = r;
     return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme: () => r.setPalette(readSceneryPalette(el)), dispose: () => { renderer.current = null; } };
   });
 
-  useEffect(() => { renderer.current?.setScene(sceneOf(place)); }, [place]);
+  // (a scene handed over anew is painted anew: another board leaves other ground free)
+  useEffect(() => { renderer.current?.setScene({ ...sceneOf(place) }); }, [place, grid]);
 
   /* ---------- the loop: time in fixed steps (the cards themselves are moved by the browser) ---------- */
 

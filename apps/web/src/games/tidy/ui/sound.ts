@@ -23,5 +23,5 @@ export class TidySound extends GameSound {
   round(clean: boolean) { (clean ? [523, 659, 784] : [523, 659]).forEach((f, i) => this.tone(f, 0.13, { type: 'triangle', delay: i * 0.08, gain: 0.14 })); }
   /** The labels turn over. */
   flip() { [660, 880].forEach((f, i) => this.tone(f, 0.09, { type: 'sine', delay: i * 0.09, gain: 0.1 })); }
-  deal() { this.tone(440, 0.08, { type: 'sine', to: 620, gain: 0.08 }); }
+  deal() { [587, 784].forEach((f, i) => this.tone(f, 0.05 + i * 0.01, { type: 'sine', delay: i * 0.06, gain: 0.07 })); }
 }

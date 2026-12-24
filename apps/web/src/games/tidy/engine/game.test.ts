@@ -152,6 +152,11 @@ describe('a round on the table', () => {
     dropInto(s, wrong);
     expect(step(s).at(-1)).toMatchObject({ type: 'wrong', hint: true });
     expect(t.wrongs).toBe(HINT_AFTER);
+    // it glows as the game says „look where”, with the thing back in its place, and goes on while it is in hand
+    expect(hintBin(s)).toBe(rightBin(s, t));
+    const other = s.things.find((o) => o !== t)!;
+    lift(s, other.id);
+    expect(hintBin(s)).toBe(-1);
     lift(s, t.id);
     expect(hintBin(s)).toBe(rightBin(s, t));
     expect(dropInto(s, rightBin(s, t))).toBe(true);

@@ -8,13 +8,13 @@ const note = (n: number): number => SCALE[(n - 1) % SCALE.length]! * (n > SCALE.
 export class HowManySound extends GameSound {
   /** A thing is counted: one soft note, a step higher with every number. */
   counted(n: number) { this.tone(note(n), 0.16, { type: 'sine', gain: 0.16 }); }
-  /** The last number: the same note, and its octave after it („that is how many”). */
-  total(n: number) { this.tone(note(n), 0.18, { type: 'sine', gain: 0.16 }); this.tone(note(n) * 2, 0.3, { type: 'triangle', delay: 0.12, gain: 0.12 }); }
+  /** The last number: its note, and the same one again, warmer („that is how many”). */
+  total(n: number) { this.tone(note(n), 0.12, { type: 'sine', gain: 0.16 }); this.tone(note(n), 0.1, { type: 'triangle', delay: 0.12, gain: 0.12 }); }
   /** A new task comes. */
   turn() { this.tone(392, 0.08, { type: 'sine', gain: 0.07 }); }
   /** Into the basket, and back out of it. */
-  put() { this.tone(330, 0.09, { type: 'sine', to: 494, gain: 0.12 }); }
-  back() { this.tone(440, 0.09, { type: 'sine', to: 294, gain: 0.1 }); }
+  put() { this.tone(330, 0.06, { type: 'sine', gain: 0.11 }); this.tone(494, 0.08, { type: 'sine', delay: 0.06, gain: 0.11 }); }
+  back() { this.tone(494, 0.06, { type: 'sine', gain: 0.09 }); this.tone(330, 0.08, { type: 'sine', delay: 0.06, gain: 0.09 }); }
   /** Right: two warm notes; a third when it was right at the first try. */
   right(first: boolean) {
     this.tone(523, 0.14, { type: 'triangle', gain: 0.15 });
@@ -22,7 +22,7 @@ export class HowManySound extends GameSound {
     if (first) this.tone(784, 0.24, { type: 'triangle', delay: 0.2, gain: 0.14 });
   }
   /** Not this one: a low, round „hm”, never a buzzer. */
-  almost() { this.tone(294, 0.18, { type: 'sine', to: 247, gain: 0.11 }); }
+  almost() { this.tone(349, 0.11, { type: 'sine', gain: 0.1 }); this.tone(277, 0.14, { type: 'sine', delay: 0.12, gain: 0.1 }); }
   /** A touch that asks for nothing (a thing counted already). */
   nope() { this.tone(262, 0.07, { type: 'sine', gain: 0.07 }); }
 }
