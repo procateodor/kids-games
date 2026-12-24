@@ -4,10 +4,10 @@ import { PAIRS_LEVEL_COUNT } from '../count';
 import { BOT_EVERY, botTurn } from './bot';
 import { ENDLESS, configForEndless, configFromLevel } from './config';
 import { MAX_PAIRS, createGame, tick, turn } from './game';
-import { SHAPES } from './layout';
+import { SHAPES, cellOf, cutsLong, halfOf } from './layout';
 import { LEVELS, UNITS, levelById } from './levels';
 import { adventureStars, endlessStars } from './scoring';
-import { FRIENDS, type GameConfig, type GameState } from './types';
+import { FRIENDS, type GameConfig, type GameState, type LevelDef } from './types';
 
 type Player = (s: GameState) => number | null;
 
@@ -82,6 +82,60 @@ describe('the adventure', () => {
     expect(third.at(-1)).toMatchObject({ boss: true, board: { kind: 'belong' } });
     expect(third.at(-1)!.timeLimitSec).toBeGreaterThan(0);
     expect(third.at(-1)!.swapEverySec).toBeGreaterThan(0);
+  });
+
+  it('no board is just one of the two before it with a pair or two more: where the partners lie, the peek, the clock, the trades or what makes a pair is another', () => {
+    const asks = (l: LevelDef): string => [l.board.kind, l.board.lay, l.board.wave ? 'wave' : l.board.peekMs > 0, !!l.turnLimit, !!l.timeLimitSec, !!l.swapEverySec, l.board.pairs > FRIENDS.length].join();
+    LEVELS.forEach((l, i) => {
+      if (l.board.lay || l.board.wave) expect(l.tip, l.id).toBeDefined();
+      // (the first four boards teach the game itself, a pair more at a time; the second unit's second says what the count of tries is)
+      if (i < 4 || l.id === 'u2-2') return;
+      expect([asks(LEVELS[i - 1]!), asks(LEVELS[i - 2]!)], l.id).not.toContain(asks(l));
+    });
+    expect(LEVELS.filter((l) => l.board.lay || l.board.wave)).toHaveLength(10);
+  });
+
+  it.each(LEVELS.filter((l) => l.board.lay).map((l) => [l.id, l.board.lay!, l] as const))('%s: the partners lie as its tip says (%s), on every deal', (_id, lay, def) => {
+    const { pairs } = def.board;
+    const grid = { across: true, cols: SHAPES[pairs]![0], rows: SHAPES[pairs]![1] };
+    const places = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const { cards } = createGame(configFromLevel(def, seed));
+      expect(cards.map((c) => c.slot).sort((a, b) => a - b)).toEqual(cards.map((_, i) => i));
+      places.add(cards.map((c) => c.slot).join());
+      for (let i = 0; i < cards.length; i += 2) {
+        const [a, b] = [cards[i]!, cards[i + 1]!];
+        const [p, q] = [cellOf(a.slot, pairs, grid), cellOf(b.slot, pairs, grid)];
+        if (lay === 'near') { expect(Math.abs(p.col - q.col) + Math.abs(p.row - q.row)).toBe(1); continue; }
+        const of = halfOf(a.slot, pairs);
+        expect(of.half).toBe(0);
+        expect(halfOf(b.slot, pairs).half).toBe(1);
+        if (lay !== 'halves') expect(b.slot).toBe(of[lay]);
+        // a mirror keeps a row (or a column) and turns the other round; a copy moves the whole half over
+        const [d, e] = cutsLong(pairs) ? [p.col + q.col, q.col - p.col] : [p.row + q.row, q.row - p.row];
+        const side = cutsLong(pairs) ? grid.cols : grid.rows;
+        if (lay === 'mirror') expect(d).toBe(side - 1);
+        if (lay === 'copy') expect(e).toBe(side / 2);
+        if (lay !== 'halves') expect(cutsLong(pairs) ? p.row : p.col).toBe(cutsLong(pairs) ? q.row : q.col);
+      }
+    }
+    expect(places.size).toBeGreaterThan(50);
+  });
+
+  it.each(LEVELS.filter((l) => l.board.wave).map((l) => [l.id, l] as const))('%s: the peek shows every line of the table once, one at a time, long enough to look', (_id, def) => {
+    const s = createGame(configFromLevel(def, 3));
+    const lines = SHAPES[def.board.pairs]![0];
+    const shown: number[][] = [s.cards.filter((c) => c.up).map((c) => c.id)];
+    while (s.stage === 'peek') for (const e of tick(s)) if (e.type === 'peekLine') { expect(e.line).toBe(shown.length); shown.push(s.cards.filter((c) => c.up).map((c) => c.id)); }
+    expect(shown).toHaveLength(lines);
+    expect(shown.flat().sort((a, b) => a - b)).toEqual(s.cards.map((c) => c.id));
+    expect(s.cards.every((c) => c.seen && !c.up)).toBe(true);
+    expect(def.board.peekMs / lines).toBeGreaterThanOrEqual(1200);
+    // a press ends it as it does any peek, and only what was shown counts as seen
+    const early = createGame(configFromLevel(def, 3));
+    turn(early, 0);
+    expect(early.stage).toBe('play');
+    expect(early.cards.filter((c) => c.seen).map((c) => c.id)).toEqual(shown[0]);
   });
 
   it.each(LEVELS.map((l) => [l.id, l] as const))('%s: the bot, which remembers everything, finishes it with all three stars on every seed', (_id, def) => {

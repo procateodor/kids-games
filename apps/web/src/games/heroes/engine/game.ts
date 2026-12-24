@@ -69,7 +69,7 @@ function unit(s: GameState, side: 0 | 1, x: number, y: number, max: number, pow:
 function addGrump(s: GameState, kind: GrumpId, x: number, y: number, k: number): Unit {
   const d = GRUMPS[kind];
   const b = kind === 'boss' ? BOSSES[s.cfg.boss] ?? BOSSES[0]! : null;
-  const u = unit(s, 1, x, y, Math.round(d.hp * k * (b ? b.hp * (s.cfg.mode === 'endless' ? TOWER_BOSS : 1) : 1)), d.pow * k * s.cfg.sulkK * (b ? b.pow : 1), d.pace, d.range, d.speed, b ? b.fam : d.fam, 'cheer');
+  const u = unit(s, 1, x, y, Math.round(d.hp * k * (s.cfg.heft ?? 1) * (b ? b.hp * (s.cfg.mode === 'endless' ? TOWER_BOSS : 1) : 1)), d.pow * k * s.cfg.sulkK * Math.sqrt(s.cfg.heft ?? 1) * (b ? b.pow : 1), d.pace, d.range, d.speed, b ? b.fam : d.fam, 'cheer');
   u.grump = kind;
   if (b) { u.boss = s.cfg.boss; u.timer = 300; }
   if (kind === 'puf') u.timer = 240;
@@ -313,7 +313,7 @@ function gone(s: GameState, t: Unit): void {
   EVENTS.push({ type: 'gone', id: t.id, x: t.x, y: t.y, grump: t.grump as GrumpId, boss: t.boss, fam: t.fam, points });
   // a Twin leaves two little ones behind
   if (t.grump === 'geaman' && s.units.length < MAX_UNITS - 1) {
-    const k = t.max / GRUMPS.geaman.hp;
+    const k = t.max / GRUMPS.geaman.hp / (s.cfg.heft ?? 1);
     for (const dy of [-0.45, 0.45]) { const m = addGrump(s, 'mini', t.x + 0.2, Math.max(0, Math.min(2, t.y + dy)), k); m.cd = 40; }
   }
 }

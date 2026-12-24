@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
 import { cn } from '@poiana/ui';
-import { cellOf, type Grid } from '../engine/layout';
-import { friendOf, isFriend, type FaceId, type PairKind } from '../engine/types';
+import { cellOf, cutsLong, type Grid } from '../engine/layout';
+import { friendOf, isFriend, type BoardSpec, type FaceId } from '../engine/types';
 import type { Place } from '../../kit/place';
 import type { PairsStrings } from '../strings';
 import { Back, Sparks, backOf } from './Back';
@@ -187,8 +187,7 @@ const Card = memo(function Card({ card, shown, label, x, y, w, h, belong, marked
 export interface BoardProps {
   t: PairsStrings;
   place: Place;
-  pairs: number;
-  kind: PairKind;
+  spec: BoardSpec;
   cards: readonly CardView[];
   grid: Grid;
   /** Before the start and in a pause: every card that has not found its pair lies face down. */
@@ -204,8 +203,20 @@ export interface BoardProps {
   onPress(id: number, click: boolean): void;
 }
 
+/** Where a board's rule is about its two halves: a dashed line between them, under the cards. */
+function Middle({ pairs, grid }: { pairs: number; grid: Grid }) {
+  // (the halves lie side by side when the cut goes across the side that lies across)
+  const beside = cutsLong(pairs) === grid.across;
+  const w = grid.cols * (grid.cardW + grid.gap) - grid.gap;
+  const h = grid.rows * (grid.cardH + grid.gap) - grid.gap;
+  // (the cards' lip reaches a little into the gap under them)
+  const style: CSSProperties = beside ? { left: grid.x0 + w / 2 - 2, top: grid.y0, height: h } : { left: grid.x0, top: grid.y0 + h / 2, width: w };
+  return <span aria-hidden data-middle className={cn('absolute border-0 border-dashed border-foreground/60', beside ? 'border-l-4' : 'border-t-4')} style={style} />;
+}
+
 /** The table: every card at its place, as a group of buttons. */
-export function Board({ t, place, pairs, kind, cards, grid, covered, idle, still, trade, cursor, tabSlot, onPress }: BoardProps) {
+export function Board({ t, place, spec, cards, grid, covered, idle, still, trade, cursor, tabSlot, onPress }: BoardProps) {
+  const { pairs, kind } = spec;
   // the pair found last is the one the hop starts from, once every card has found its own
   const last = useRef<number[]>([]);
   const seen = useRef<Record<number, number>>({});
@@ -218,6 +229,7 @@ export function Board({ t, place, pairs, kind, cards, grid, covered, idle, still
   const from = cellOf(last.current[last.current.length - 1] ?? 0, pairs, grid);
   return (
     <div role="group" aria-label={t.table} data-board inert={idle} className="absolute inset-0">
+      {spec.lay && spec.lay !== 'near' && <Middle pairs={pairs} grid={grid} />}
       {cards.map((card) => {
         const { col, row } = cellOf(card.slot, pairs, grid);
         const shown = card.matched || (card.up && !covered);

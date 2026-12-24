@@ -7,6 +7,11 @@ import { AGI, CHA, GRD, SKL, STA, STR, type MoveId, type MoveSpec, type Stats } 
 
 export const LOG_SPOTS = 9;
 export const START: readonly [number, number] = [3, 5];
+/** Where the two start when a match begins at the log's ends, or side by side. */
+export const START_FAR: readonly [number, number] = [1, 7];
+export const START_NEAR: readonly [number, number] = [4, 5];
+/** The crowd in the mood: this much more chance for every cheer, whoever makes it. */
+export const LOUD = 40;
 
 /** A stat's worth in what a contestant can do. */
 export const maxBalance = (st: Stats): number => 3 * (10 + st[GRD]);

@@ -188,6 +188,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       switch (e.type) {
         case 'up': sound.flip(); say(t.announce.up(name(e.id)), true); break;
         case 'down': sound.back(); break;
+        case 'peekLine': sound.flip(); break;
         case 'peekEnd': sound.back(); say(t.announce.peekEnd, true); break;
         case 'pair': {
           sound.pair(e.streak);
@@ -479,7 +480,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
       >
-      <Board key={table.key} t={t} place={place} pairs={table.spec.pairs} kind={table.spec.kind} cards={table.cards} grid={grid} covered={!live} idle={phase !== 'playing'} still={still}
+      <Board key={table.key} t={t} place={place} spec={table.spec} cards={table.cards} grid={grid} covered={!live} idle={phase !== 'playing'} still={still}
         trade={trade} cursor={keys && phase === 'playing' ? Math.min(cursor, table.cards.length - 1) : null} tabSlot={Math.min(cursor, Math.max(0, table.cards.length - 1))}
         onPress={onCardPress} />
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}

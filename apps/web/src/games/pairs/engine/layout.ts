@@ -24,6 +24,25 @@ export function holeOf(pairs: number): number {
   return long * short > pairs * 2 ? Math.floor((long * short) / 2) : -1;
 }
 
+/**
+ * The two halves of a board, cut between two lines of cells: across the long side where it can be, else along it (a
+ * shape with an odd long side has an even short one; seven pairs have no two halves).
+ */
+export const cutsLong = (pairs: number): boolean => shapeOf(pairs)[0] % 2 === 0;
+/** A slot's half (0 or 1), and the slots of the other half that match it: folded over the middle, or moved across as it lies. */
+export function halfOf(slot: number, pairs: number): { half: number; mirror: number; copy: number } {
+  const [long, short] = shapeOf(pairs);
+  const c = slot % long;
+  const r = Math.floor(slot / long);
+  if (cutsLong(pairs)) return { half: c < long / 2 ? 0 : 1, mirror: r * long + long - 1 - c, copy: r * long + ((c + long / 2) % long) };
+  return { half: r < short / 2 ? 0 : 1, mirror: (short - 1 - r) * long + c, copy: ((r + short / 2) % short) * long + c };
+}
+/** Which line along the long side a slot is in: the order in which a peek goes over the table. */
+export function lineOf(slot: number, pairs: number): number {
+  const hole = holeOf(pairs);
+  return (hole >= 0 && slot >= hole ? slot + 1 : slot) % shapeOf(pairs)[0];
+}
+
 /** A card can be this small and no smaller where the board allows it (a child's finger), and never larger than `CARD_MAX`. */
 export const CARD_MIN = 56;
 // (a small board on a tablet or a desktop has room for large friends: the youngest players get the biggest cards; on

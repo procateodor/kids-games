@@ -1,5 +1,6 @@
 import { randInt, type HasRng } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
+import { halfOf, lineOf, shapeOf } from './layout';
 import { FRIENDS, THINGS, THING_OF, type BoardSpec, type Card, type FaceId, type GameConfig, type Difficulty, type GameState, type LoseCause, type PairsEvent } from './types';
 
 /** The simulation's fixed step: 60 a second. Only time passes in a step (the clock, the look at two cards that differ, a trade of places); a card turns the moment it is pressed (`turn`). */
@@ -45,11 +46,40 @@ function facesFor(s: HasRng, spec: BoardSpec): Array<readonly [FaceId, FaceId]> 
 /** The most pairs a board can have: every friend and every thing once. */
 export const MAX_PAIRS = FRIENDS.length + THINGS.length;
 
-/** Lays board `board` on the table: its pairs, shuffled over the slots; shown for the peek where the board has one. */
+/** The table covered in neighbours, two and two, at random: each slot in turn takes the one beside it or the one under it; a try that leaves one over starts again. */
+function neighbours(s: HasRng, pairs: number): Array<[number, number]> {
+  const [long, short] = shapeOf(pairs);
+  for (;;) {
+    const taken: boolean[] = [];
+    const out: Array<[number, number]> = [];
+    for (let slot = 0; slot < pairs * 2; slot++) {
+      if (taken[slot]) continue;
+      const beside = slot % long < long - 1 && !taken[slot + 1] ? slot + 1 : -1;
+      const under = slot + long < long * short ? slot + long : -1;
+      const to = beside < 0 ? under : under < 0 || randInt(s, 2) ? beside : under;
+      if (to < 0) break;
+      taken[slot] = taken[to] = true;
+      out.push([slot, to]);
+    }
+    if (out.length === pairs) return out;
+  }
+}
+
+/** Every card's slot, partner after partner: all over the table, or as the board's rule lays them. */
+function slotsFor(s: HasRng, { pairs, lay }: BoardSpec): number[] {
+  const all = shuffled(s, Array.from({ length: pairs * 2 }, (_, i) => i));
+  if (!lay) return all;
+  if (lay === 'near') return shuffled(s, neighbours(s, pairs)).flatMap((two) => shuffled(s, two));
+  const first = all.filter((slot) => !halfOf(slot, pairs).half);
+  const second = all.filter((slot) => halfOf(slot, pairs).half);
+  return first.flatMap((slot, i) => [slot, lay === 'halves' ? second[i]! : halfOf(slot, pairs)[lay]]);
+}
+
+/** Lays board `board` on the table: its pairs, over the slots (`slotsFor`); shown for the peek where the board has one. */
 function deal(s: GameState, board: number): void {
   const spec = s.cfg.boards[Math.min(board, s.cfg.boards.length - 1)]!;
   const faces = facesFor(s, spec);
-  const slots = shuffled(s, Array.from({ length: spec.pairs * 2 }, (_, i) => i));
+  const slots = slotsFor(s, spec);
   // a board with no peek of its own is shown for a moment while the boost of the peek lasts (D-174)
   const boosted = spec.peekMs <= 0 && s.peeksLeft > 0;
   if (boosted) s.peeksLeft--;
@@ -57,7 +87,11 @@ function deal(s: GameState, board: number): void {
   const peek = peekMs > 0;
   const cards: Card[] = [];
   faces.forEach(([a, b], pair) => {
-    for (const face of [a, b]) cards.push({ id: cards.length, face, pair, slot: slots[cards.length]!, up: peek, matched: false, seen: peek });
+    for (const face of [a, b]) {
+      const slot = slots[cards.length]!;
+      const up = peek && (!spec.wave || lineOf(slot, spec.pairs) === 0);
+      cards.push({ id: cards.length, face, pair, slot, up, matched: false, seen: up });
+    }
   });
   s.board = board;
   s.spec = spec;
@@ -264,6 +298,21 @@ function trade(s: GameState, ev: PairsEvent[] | null): PairsEvent[] | null {
   return ev;
 }
 
+/** A peek that goes along the table: the line whose turn it is lies face up, the one before it is turned back. */
+function nextLine(s: GameState): readonly PairsEvent[] {
+  const { pairs, peekMs } = s.spec;
+  const lines = shapeOf(pairs)[0];
+  const line = Math.min(lines - 1, Math.floor(((peekMs - (s.stageUntilMs - s.timeMs)) * lines) / peekMs));
+  let turned = false;
+  for (const c of s.cards) {
+    const up = lineOf(c.slot, pairs) === line;
+    if (up !== c.up) turned = true;
+    c.up = up;
+    if (up) c.seen = true;
+  }
+  return turned ? [{ type: 'peekLine', line }] : NONE;
+}
+
 /** One step of time. Nothing here turns a card up: it ends the peek, turns back two that differ, runs the clock, trades places, and (endless) deals the next board. */
 export function tick(s: GameState): readonly PairsEvent[] {
   if (s.status !== 'playing') return NONE;
@@ -275,7 +324,7 @@ export function tick(s: GameState): readonly PairsEvent[] {
     return [{ type: 'deal', board: s.board }];
   }
   if (s.stage === 'peek') {
-    if (s.timeMs < s.stageUntilMs) return NONE;
+    if (s.timeMs < s.stageUntilMs) return s.spec.wave ? nextLine(s) : NONE;
     const ev: PairsEvent[] = [];
     endPeek(s, ev);
     return ev;

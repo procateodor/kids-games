@@ -1,14 +1,15 @@
 import type { Text } from '../../kit/types';
 import { PACE } from './game';
 import { CALL_AFTER, animalGifts } from './data';
-import { CHAMPIONS, CHAMPION_TIP, LEAGUES, LESSONS, nickname } from './names';
-import type { Corner, GameConfig, Look, MoveId, Personality, Stats } from './types';
+import { CHAMPIONS, CHAMPION_TIP, LEAGUES, LESSONS, nickname, twistTip } from './names';
+import type { Corner, GameConfig, Look, MoveId, Personality, Stats, Twist } from './types';
 
 /**
  * The road (D-199): twelve leagues of eight matches, the eighth against the league's champion. Nothing here is
  * written match by match: a league is a row of a table (its animals, its champion), a rival is made from its place on
  * the road (its animal, colours, personality and name from lists, its stats from the budget of its stage), and only
- * the first league's seven lessons have words of their own.
+ * the first league's seven lessons have words of their own. From the second league on every match but a league's first
+ * and its champion's has something different about it (`WAYS`): measured, 77 of the 84 had only another rival.
  */
 
 export interface RivalDef {
@@ -34,6 +35,8 @@ export interface LevelDef {
   rival: RivalDef;
   /** The moves the child has in this match (the first league opens them one lesson at a time). */
   moves: readonly MoveId[];
+  /** What is different about the match, for both alike. */
+  twists?: readonly Twist[];
   /** The turns the third star allows. */
   par: number;
 }
@@ -91,6 +94,27 @@ const OPEN: readonly (readonly MoveId[])[] = [
   ALL,
 ];
 
+/**
+ * What is different about each league's second to seventh match, a word a match, a letter a twist: they come one by one
+ * in the second and the third league, two together now and then, and after that no two matches near each other are alike.
+ */
+const SIGNS: Readonly<Record<string, Twist>> = { f: 'far', n: 'near', w: 'wet', l: 'loud', a: 'air', t: 'tired', s: 'spur' };
+const WAYS: readonly string[] = [
+  '',
+  'f n l s fl ns',
+  'w t a wf tl an',
+  's wa f lt w ns',
+  't fs l aw n tf',
+  'fw s ta wl f as',
+  'n lt fa s wt l',
+  'wl a ns t fl w',
+  'a tf w sn la nt',
+  'fl w ts a nl wf',
+  'l ta fs n ws al',
+  'wa f ls tn a fw',
+];
+const twistsOf = (league: number, match: number): Twist[] => [...(WAYS[league - 1]!.split(' ')[match - 2] ?? '')].map((c) => SIGNS[c]!);
+
 function build(): LevelDef[] {
   const out: LevelDef[] = [];
   for (let league = 1; league <= LEAGUE_COUNT; league++) {
@@ -119,10 +143,11 @@ function build(): LevelDef[] {
         };
       }
       const lesson = league === 1 && !boss ? LESSONS[match - 1] : undefined;
+      const twists = twistsOf(league, match);
       out.push({
         id: `u${league}-${match}`, unit: league, index: match, boss, stage,
         title: lesson ? lesson.title : rival.name,
-        ...(lesson ? { tip: lesson.tip } : league === 1 ? { tip: CHAMPION_TIP } : {}),
+        ...(lesson ? { tip: lesson.tip } : league === 1 ? { tip: CHAMPION_TIP } : twists.length ? { tip: twistTip(twists), twists } : {}),
         rival,
         moves: league === 1 && !boss ? OPEN[match - 1]! : ALL,
         par: PAR[rival.personality] + (boss ? 2 : 0),
@@ -145,6 +170,6 @@ export function configFromLevel(level: LevelDef, player: Corner, seed = 1, suppo
   return {
     mode: 'adventure', levelId: level.id, seed, stage: level.stage, league: level.unit, match: level.index, boss: level.boss,
     player, rival: { stats: level.rival.stats, look: level.rival.look, personality: level.rival.personality, wit: level.rival.wit, sig: level.rival.sig },
-    moves: level.moves, par: level.par, limit: limitOf(level.par), support: Math.max(0, Math.min(3, support)), pace,
+    moves: level.moves, ...(level.twists && { twists: level.twists }), par: level.par, limit: limitOf(level.par), support: Math.max(0, Math.min(3, support)), pace,
   };
 }

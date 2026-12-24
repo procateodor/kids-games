@@ -1,7 +1,7 @@
 import { rand } from '../../kit/rng';
 import { rivalMove } from './ai';
-import { CALL_SOON, EDGE, FIRM, FLUSTER, LOG_SPOTS, MOVES, SLIP, PUMP, SIG_EVERY, SIG_PACE, START, SUPPORT, WOBBLY, braceGain, maxBalance, maxBreath, restGain, specOf } from './data';
-import { AGI, CHA, SKL, STR, type Action, type CallBy, type Contestant, type Corner, type GameConfig, type GameEvent, type GameState, type MoveId, type MoveSpec, type Stats, type Who } from './types';
+import { CALL_SOON, EDGE, FIRM, FLUSTER, LOG_SPOTS, LOUD, MOVES, SLIP, PUMP, SIG_EVERY, SIG_PACE, START, START_FAR, START_NEAR, SUPPORT, WOBBLY, braceGain, maxBalance, maxBreath, restGain, specOf } from './data';
+import { AGI, CHA, SKL, STR, type Action, type CallBy, type Contestant, type Corner, type GameConfig, type GameEvent, type GameState, type MoveId, type MoveSpec, type Twist, type Who } from './types';
 
 /**
  * The Tournament's rules (D-199): two contestants on a log of nine spots, a turn each, one move a turn. Nothing here
@@ -16,17 +16,27 @@ export const PACE = { act: 54, think: 30, end: 80 } as const;
 const EVENTS: GameEvent[] = [];
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
 
-function contestant(stats: Stats, pos: number): Contestant {
-  return { stats, pos, balance: maxBalance(stats), maxBalance: maxBalance(stats), breath: maxBreath(stats), maxBreath: maxBreath(stats), braced: false, pumped: false, flustered: false };
+/** What is different about this match (engine/levels.ts); both sides have it alike. */
+const has = (cfg: GameConfig, twist: Twist): boolean => !!cfg.twists?.includes(twist);
+const startOf = (cfg: GameConfig): readonly [number, number] => (has(cfg, 'far') ? START_FAR : has(cfg, 'near') ? START_NEAR : START);
+
+function contestant(cfg: GameConfig, who: Who): Contestant {
+  const stats = (who === 0 ? cfg.player : cfg.rival).stats;
+  const maxB = maxBreath(stats);
+  return {
+    stats, pos: startOf(cfg)[who], balance: maxBalance(stats), maxBalance: maxBalance(stats), breath: has(cfg, 'tired') ? Math.ceil(maxB / 2) : maxB, maxBreath: maxB,
+    braced: false, pumped: has(cfg, 'spur'), flustered: false,
+  };
 }
 
 export function createGame(cfg: GameConfig): GameState {
   const first: Who = cfg.player.stats[AGI] >= cfg.rival.stats[AGI] ? 0 : 1;
+  const [p0, p1] = startOf(cfg);
   return {
     cfg, rng: cfg.seed >>> 0, status: 'playing',
-    side: [contestant(cfg.player.stats, START[0]), contestant(cfg.rival.stats, START[1])],
+    side: [contestant(cfg, 0), contestant(cfg, 1)],
     turn: first, phase: 'choose', wait: first === 1 ? cfg.pace.think : 0, pick: null,
-    last: { who: 0, move: 'rest', ok: true, chance: 100, from: [START[0], START[1]], to: [START[0], START[1]], force: 0, shift: 0, oof: 0, gain: 0, slip: 0, blocked: false, out: null, n: 0 },
+    last: { who: 0, move: 'rest', ok: true, chance: 100, from: [p0, p1], to: [p0, p1], force: 0, shift: 0, oof: 0, gain: 0, slip: 0, blocked: false, out: null, n: 0 },
     turns: 0, steady: true, sigWait: 2, sigSeen: false, out: null, call: null, landed: 0, row: 0, maxRow: 0, timeMs: 0,
   };
 }
@@ -41,7 +51,7 @@ export const edge = (mine: number, theirs: number): number => (EDGE * (mine - th
 export function equip(s: GameState, player: Corner, support: number): void {
   if (s.last.n > 0 || s.status !== 'playing') return;
   s.cfg = { ...s.cfg, player, support: clamp(support, 0, 3) };
-  s.side[0] = contestant(player.stats, START[0]);
+  s.side[0] = contestant(s.cfg, 0);
   s.turn = player.stats[AGI] >= s.cfg.rival.stats[AGI] ? 0 : 1;
   s.wait = s.turn === 1 ? s.cfg.pace.think : 0;
 }
@@ -98,12 +108,15 @@ export function chanceOf(s: GameState, who: Who, move: MoveId): number {
   const me = s.side[who];
   const you = s.side[who === 0 ? 1 : 0];
   let c = m.base;
-  if (m.kind === 'cheer') c += edge(me.stats[CHA], you.stats[CHA]);
+  if (m.kind === 'cheer') c += edge(me.stats[CHA], you.stats[CHA]) + (has(s.cfg, 'loud') ? LOUD : 0);
   else c += edge(me.stats[SKL], you.stats[AGI]) + (me.pumped ? PUMP : 0);
   if (me.flustered) c -= FLUSTER;
   if (who === 0) c += SUPPORT * s.cfg.support;
   return clamp(Math.round(c), 5, 95);
 }
+
+/** The breath a rest gives: twice as much in fresh air. */
+export const restOf = (s: GameState, who: Who): number => restGain(s.side[who].stats) * (has(s.cfg, 'air') ? 2 : 1);
 
 /** What a nudge would take and move if it landed now: balance, spots and breath (a brace halves it). The buttons show it. */
 export function nudgeOf(s: GameState, who: Who, move: MoveId): { force: number; shift: number; oof: number } {
@@ -116,6 +129,8 @@ export function nudgeOf(s: GameState, who: Who, move: MoveId): { force: number; 
   // how far it moves the other goes by the balance left: one that stands firm gives a spot less, one that wobbles a spot more
   let shift = (m.shift ?? 0) + (left >= you.maxBalance * FIRM ? -1 : left < you.maxBalance * WOBBLY ? 1 : 0) + (left === 0 ? 1 : 0);
   if (you.braced) shift--;
+  // on a wet log whoever is moved slides a spot more, but never off the end for it
+  if (shift > 0 && has(s.cfg, 'wet') && shift < (who === 0 ? LOG_SPOTS - 1 - you.pos : you.pos)) shift++;
   return { force, shift: Math.max(0, shift), oof: m.oof ?? 0 };
 }
 
@@ -154,7 +169,7 @@ function resolve(s: GameState, who: Who, move: MoveId): void {
   me.braced = false;
   me.breath -= m.cost;
   if (m.kind === 'walk') me.pos += dir * m.steps!;
-  else if (m.kind === 'rest') { a.gain = Math.min(me.maxBreath - me.breath, restGain(me.stats)); me.breath += a.gain; }
+  else if (m.kind === 'rest') { a.gain = Math.min(me.maxBreath - me.breath, restOf(s, who)); me.breath += a.gain; }
   else if (m.kind === 'brace') {
     const give = m.self?.balance ? Math.round(me.maxBalance * m.self.balance) : braceGain(me.stats);
     a.gain = Math.min(me.maxBalance - me.balance, give);

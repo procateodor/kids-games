@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ARENA_LEVEL_COUNT } from '../count';
 import { SIGNATURES, power } from './data';
 import { LEAGUE_COUNT, LEVELS, MATCHES, UNITS, configFromLevel, levelById } from './levels';
-import { CHAMPIONS, LESSONS } from './names';
+import { CHAMPIONS, LESSONS, TWIST_NAMES } from './names';
 import { EMPTY_SAVE, cornerOf } from './save';
 import { adventureStars } from './scoring';
 import { playMatch } from './sim';
+import { TWISTS } from './types';
 
 describe('the road', () => {
   it('has twelve leagues of eight matches, the eighth against the champion', () => {
@@ -43,6 +44,22 @@ describe('the road', () => {
     expect(LEVELS[6]!.moves).toContain('cheer');
     for (const l of LEVELS.slice(0, 8)) expect(l.tip).toBeDefined();
     for (const l of LEVELS.slice(7)) expect(l.moves).toHaveLength(9);
+  });
+
+  it('from the second league on, every match but the first and the champion\'s has something different, never what the one before had', () => {
+    for (const l of LEVELS) {
+      const own = l.twists ?? [];
+      expect(own.length > 0, l.id).toBe(l.unit > 1 && l.index > 1 && !l.boss);
+      if (!own.length) continue;
+      const before = LEVELS[l.stage - 2]!.twists ?? [];
+      expect(own.filter((t) => before.includes(t)), l.id).toEqual([]);
+      // no two matches of a league are the same mix, and the tip says each thing by name
+      expect(LEVELS.filter((o) => o.unit === l.unit && [...(o.twists ?? [])].sort().join() === [...own].sort().join()), l.id).toHaveLength(1);
+      for (const t of own) { expect(l.tip!.ro).toContain(TWIST_NAMES[t].ro); expect(l.tip!.en).toContain(TWIST_NAMES[t].en); }
+      expect(configFromLevel(l, cornerOf(EMPTY_SAVE), 1).twists).toEqual(own);
+    }
+    // each is met again and again on the road
+    for (const t of TWISTS) expect(LEVELS.filter((l) => l.twists?.includes(t)).length, t).toBeGreaterThanOrEqual(8);
   });
 
   it('the rivals grow along the road, and a league\'s champion is its strongest', () => {

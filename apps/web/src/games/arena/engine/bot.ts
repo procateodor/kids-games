@@ -1,5 +1,5 @@
-import { MOVES, PUMP, SLIP, braceGain, restGain } from './data';
-import { callFor, canUse, chanceOf, choose, endsBy, gap, moveSpec, nudgeOf, turnsLeft, weary, wobbly } from './game';
+import { MOVES, PUMP, SLIP, braceGain } from './data';
+import { callFor, canUse, chanceOf, choose, endsBy, gap, moveSpec, nudgeOf, restOf, turnsLeft, weary, wobbly } from './game';
 import { STR, type GameState, type MoveId } from './types';
 
 /**
@@ -36,7 +36,7 @@ export function moveWorth(s: GameState, move: MoveId): number {
       return v;
     }
     case 'rest': {
-      const gain = Math.min(me.maxBreath - me.breath, restGain(me.stats));
+      const gain = Math.min(me.maxBreath - me.breath, restOf(s, 0));
       return (gain / me.maxBreath) * 50 + (weary(me) ? 500 : me.breath <= 0 ? 60 : me.breath <= 2 ? 30 : 0) - (d === 1 && br > 0.4 ? 10 : 0);
     }
     case 'brace': {
